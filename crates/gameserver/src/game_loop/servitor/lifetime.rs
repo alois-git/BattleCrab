@@ -175,7 +175,7 @@ pub(crate) fn handle_life_tick(world: &mut World, servitor_oid: i32) {
             notify_owner(
                 world,
                 owner,
-                sm_ids::SINCE_S1_ALREADY_EXISTS_NEARBY_YOU_CANNOT_SUMMON_IT_AGAIN,
+                sm_ids::SINCE_YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_MAINTAIN_THE_SERVITOR_S_STAY_THE_SERVITOR_WILL_DISAPPEAR,
                 &[],
             );
             unsummon_servitor(world, owner);

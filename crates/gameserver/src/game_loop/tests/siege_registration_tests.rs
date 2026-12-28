@@ -301,6 +301,24 @@ fn a_leader_registers_through_the_packet() {
     );
 }
 
+#[test]
+fn the_castle_owner_is_told_that_it_already_defends() {
+    let (mut world, mut rx) = world_with_castle_owner();
+    keep_registration_open(&mut world);
+    for is_attacker in [1, 0] {
+        drain(&mut rx);
+        crate::game_loop::siege::handle_request_join_siege(
+            &mut world,
+            5,
+            &join_body(CASTLE, is_attacker, 1),
+        );
+        assert_eq!(
+            ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
+            [server_packets::sm_ids::THE_CLAN_THAT_OWNS_THE_CASTLE_IS_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE],
+        );
+    }
+}
+
 /// Cancelling through the packet (`isJoining == 0`) removes the clan.
 #[test]
 fn cancelling_through_the_packet_removes_it() {

@@ -452,7 +452,7 @@ fn the_upkeep_item_is_consumed_when_due() {
 #[test]
 fn running_out_of_the_upkeep_item_dismisses_the_servitor() {
     let (mut world, _db, _l) = servitor_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let gemstone = 2131;
     let oid = summon_servitor(&mut world, OWNER, PANTHER, 283, 0, gemstone, 1).unwrap();
     // The owner has none.
@@ -462,12 +462,17 @@ fn running_out_of_the_upkeep_item_dismisses_the_servitor() {
         .get_component::<ServitorOf>(&oid)
         .unwrap()
         .next_consume_tick;
+    drain(&mut rx);
     handle_life_tick(&mut world, oid);
 
     assert_eq!(
         servitor_of(&world, OWNER),
         None,
         "dismissed for non-payment"
+    );
+    assert_eq!(
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
+        [server_packets::sm_ids::SINCE_YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_MAINTAIN_THE_SERVITOR_S_STAY_THE_SERVITOR_WILL_DISAPPEAR],
     );
 }
 
