@@ -47,7 +47,7 @@ independently from the XML (comments stripped) and CT_0's Java loader.
 | SpawnData | `spawns/**` | 19252 lines | 12 CT_0 NPC types made spawnable (was 519 skipped lines) |
 | BuyListData | `buylists/*` | 619 | |
 | HennaData | `stats/hennaList.xml` | 180 | |
-| CubicData | `stats/cubics/*` | 67 | |
+| CubicData | `stats/cubics/*` | 68 | 67 in CT_0; the C4 Life Cubic for Beginners is added |
 | RecipeData | `Recipes.xml` | 871 | |
 | SellBuffData | `SellBuffData.xml` | 102 | |
 | StaticObjectData | `StaticObjects.xml` | 29 | |
@@ -108,7 +108,7 @@ The CT_0 handlers that used to be on that list are ported
 | `StatModify/debuffVuln/PER` | effect | 1355–1357, 1363 | CT_0 reads `1 + getValue(DEBUFF_VULN, 1)/100`, so PER scales a base of 1: PER −10 is worth 0.1 %. Ported as is |
 | `StatModify/reduceDeathPenaltyBy{Raid,Mob,Pvp}` | effect | 1325, 390 | the Death Penalty chance (below) |
 | `StatModify/shieldDefAngle` | effect | 316, 318 | `calcShldUse` `degreeside`: 360 blocks from every side |
-| `StatModify/skillCritical` | effect | 330, 331 | `calcSkillMastery` selector: 1 = STR, 4 = INT, anything else 0 %. CT_0 writes 2 on both, so **Skill Mastery never procs in CT_0**. Ported as is |
+| `StatModify/skillCritical` | effect | 330, 331 | `calcSkillMastery` selector: 1 = STR, 4 = INT. CT_0 writes 2 on both, so Skill Mastery never procs there; our data has 1 and 4 (see "Combat review 6: skills") |
 | `StatModify/skillCriticalProbability` | effect | 334 | `SkillMasteryRate` |
 | `StatModify/freightLimit` | effect | 1371 | parsed to nothing: in CT_0 only an owner-ful `PlayerFreight.validateCapacity` reads it, and `RequestPackageSend` builds the freight with a null owner, so the stat is dead |
 
@@ -750,8 +750,8 @@ against a transcription of the CT_0 source.
   `calcHp/Mp/CpRegen` (config, residence and movement multipliers applied
   after `REGENERATE_*_RATE`, floor of 1 on the base).
 - **Damage** — `calcPhysDam` (auto-attack and `PhysicalDamage`; no ranged
-  154/70 mod, level mod or split bow crit), `calcMagicDam` (91·√mAtk, ×4 crit,
-  NPC failures leave damage untouched), `calcManaDam`, `calcBlowDamage` /
+  154/70 mod, level mod or split bow crit), spell damage (91·√mAtk, ×4 crit,
+  official C4 resist, see "Combat review 6: skills"), `calcManaDam`, `calcBlowDamage` /
   `calcBackstabDamage`, `EnergyDamage`, `Lethal` (one roll against
   full/half thresholds), `Heal` (no magic crit, no shots bonus). Traits use
   CT_0's clamps (general/attack `[0.05, 2]`, weapon `1 − defence` with no
@@ -765,14 +765,14 @@ against a transcription of the CT_0 source.
   `calcEffectSuccess` (`<basicProperty>` as the target's base stat,
   `debuffVuln`, mAtk mod; config bounds 0/25), `calcProbability` (target INT),
   `calcCancelEffects` / `calcCancelSuccess` (`cancelVuln`), `calcSkillMastery`.
-- **Timing** — `calcSkillTiming` (×0.6 with a spiritshot, 550/500 floors),
-  `calcAtkSpd`, `calculateTimeToHit` per weapon type, bow reuse
+- **Timing** — cast times of official C4 (see "Combat review 6: skills"),
+  `calculateTimeToHit` per weapon type, bow reuse
   (`reuse_delay·333/pAtkSpd`).
 - **On-hit** — reflect and HP/MP absorb only on an auto-attack hit, never with
   a bow, no chance roll (the Classic vampiric chance, `VampiricAttack*` and
   `*ReflectPercentLimit` keys are gone).
-- **MP** — `MpConsumePerLevel` drains `power·(level − 1)/7.5` per tick;
-  `DanceConsumeAdditionalMP` defaults to True; a static skill's MP cost takes
+- **MP** — the upkeep of fighter toggles follows official C4 (see "Combat review
+  6: skills"); `DanceConsumeAdditionalMP` defaults to True; a static skill's MP cost takes
   the physical rate.
 - `EquipArmor` delegates to `ConditionUsingItemType`.
 
@@ -1365,7 +1365,6 @@ the CT_0 source.
 |---|---|---|
 | `data::item_data::tests::parses_extractable_pack_handler_and_capsules` | CT_0 ships no ExtractableItems item (no <capsuledItems> anywhere in stats/items) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::abnormal_tests::gates::irreplacable_buffs_survive_death_like_stay_after_death_ones` | no CT_0 skill declares irreplaceableBuff (CT_0 Skill.java spelling) — the Transform Grail Apostle family is Classic-only | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
-| `game_loop::tests::abnormal_tests::lifecycle::a_next_action_attack_skill_leaves_the_caster_swinging` | no CT_0 skill declares <nextAction> (CT_0 Skill.java reads only nextAction; the 51 <nextActionAttack> tags are read by no CT_0 code), so the parse has no real carrier — the behaviour stays covered by finishing_a_next_action_cast_starts_the_attack_intent | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::abnormal_tests::targeting::the_others_target_type_refuses_the_caster_with_its_own_message` | no CT_0 skill uses targetType OTHERS (CT_0 Battle Stance 426 is SELF, stats/skills/00400-00499.xml) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::admin_tests::castle::admin_castlemanage_ownership_and_side` | CT_0 has no //castlemanage (Classic AdminCastle, castle sides) — no handler in scripts/handlers and no page in html/admin | port the CT_0 admin handler/page |
 | `game_loop::tests::admin_tests::skills::admin_getbuffs_lists_active_buffs` | CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting | port the CT_0 admin handler/page |
@@ -1401,7 +1400,6 @@ the CT_0 source.
 | `game_loop::tests::items_tests::enchant::enchant_support_item_bonus_and_consume` | CT_0 ships no enchant support items — EnchantItemData.xml has no <support>, and Lucky Enchant Stone 12362 is not an item there | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::magic_resist_tests::anti_magic_folds_a_raising_multiplier` | no CT_0 skill carries a magic-success-resist stat (CT_0 Anti Magic 146 and Magic Resistance 147 are plain mDef StatModify, stats/skills/00100-00199.xml) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::magic_resist_tests::real_dist_carriers_parse` | no CT_0 skill carries a magic-success-resist stat (CT_0 Anti Magic 146 and Magic Resistance 147 are plain mDef StatModify, stats/skills/00100-00199.xml) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
-| `game_loop::tests::skills_tests::buffs::mp_consume_per_level_toggle_drains_mp_and_self_deactivates` | CT_0 MpConsumePerLevel drains power x ticksMultiplier x (level-1)/7.5; the engine drains Classic's power x ticksMultiplier | port CT_0 `MpConsumePerLevel` formula |
 | `game_loop::tests::skills_tests::targeting::queued_far_retarget_with_real_datapack_timings` | CT_0 Wind Strike reuse is 6000 ms > its 4000 ms cast, and no CT_0 player TARGET magic skill reuses faster than it casts; the queue flow stays covered by the synthetic-timing test above | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::real_dist_carriers_parse` | CT_0 has no TriggerSkillByAttack carrier (205/209 carry none) and no skills 5603/5604 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::the_triggered_skills_carry_real_effects` | skill 5603 (Dagger Mastery trigger buff) does not exist in CT_0 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
@@ -1415,3 +1413,76 @@ at creation when the account has no character yet, loaded into `Player.newbie`.
 retail False) or the flag; it gates the quests' beginner shots and the newbie
 buffer (`SupportMagicNovice.htm`). The rest of CT_0 `SupportMagic` (per-level
 buff ranges) is not re-ported yet.
+
+## Combat review 6: skills
+
+Skill rules compared with the official C4 server on 2026-12-28. Each point says
+where the port now differs from CT_0.
+
+- **Backstab goes straight to HP** — `<dmgDirectlyToHp>` (30 is the only
+  learnable skill with it) is read, so the CP of the victim stays. The port used
+  to ignore the tag.
+- **Drains** — the `<power>` of a CT_0 `HpDrain` effect is the share that heals,
+  and the damage uses the power of the skill. The port read the share as the
+  power, so Vampiric Touch and every other drain dealt almost nothing and healed
+  nothing. A port bug, not a difference. Curse Death Link (1159) did nothing at
+  all for the same reason: its effect has no `<power>` and was dropped.
+- **Charges** — every skill with a `<chargeConsume>` takes it, once per cast and
+  after the last target, and is refused at the request with fewer charges. Sonic
+  Storm (7), Sonic Buster (9), Force Burst (17) and Force Storm (35) have no cost
+  in the data and take all charges, as in C4; in CT_0 they are free. All charges
+  disappear 10 minutes after the first one; in CT_0 each new charge restarts the
+  time.
+- **Fatal Counter and Death Link** — the damage is multiplied by
+  `max(0, 1.8 − 2 × HP share of the caster)`. CT_0 uses `2 − 2 × share`, of the
+  target for Fatal Counter, and applies it to the power only.
+- **After a cast** — a skill with `<nextActionAttack>` makes the caster attack
+  the target, unless Ctrl was held. After any other skill the caster stops
+  attacking. CT_0 reads none of the 51 tags and goes on attacking after a good
+  skill.
+- **Targets of an area skill** — chosen at the launch and not again at the
+  effect. The limit counts monsters only, never players and summons, and one
+  fewer than its number is hit besides the main target (C4 tests `n < limit`).
+  Only the main target must be in sight: an area skill also hits behind a wall.
+  Fans and squares open towards the main target instead of the direction the
+  caster faces, and always hit it.
+- **Party skills reach the summons** — the servitor and the pet of every member
+  in range get the buff or the heal. The CT_0 rule that copies each buff of a
+  player to their servitor is gone (`<isSharedWithSummon>` only matters for the
+  community board now).
+- **Spell damage** — no random spread, and a shield does not block it. With
+  `d` = target level − magic level of the skill, the spell deals 1 damage in
+  `(7d − 130) × (WIT ratio)²` % of the cases, and otherwise half damage in
+  `(7d − 100) × (WIT ratio)²` % (at least 1 %, 3 % for drains and Death Link; at
+  most 95 %). A weapon above the grade of the caster adds 160 to both. A resisted
+  spell can still be a critical. The base chance of a magic critical is 0.5 % ×
+  WIT bonus, armed or not; CT_0 has 1 %.
+- **Spoil** — certain up to the magic level of the skill, then 5 % less for each
+  level of the monster above it, at least 5 %.
+- **Skill Mastery** — works again (330 by STR, 331 by INT, half as often for
+  spells) for instant active skills. The skill is ready again at once.
+- **Songs and dances** — the MP surcharge stays as in CT_0 and aCis: half the
+  cost for each one already running, 210 MP for a sixth 60 MP song (C4: 360).
+- **Cast time** — physical skills are measured against attack speed 333 (CT_0:
+  300). A spiritshot divides hit, cool and cancel time by 1.4 (CT_0: ×0.6 on the
+  hit time). The effect lands at least 500 ms after the launch (CT_0: 400).
+- **Smaller rules** — a good skill on a flagged or red player needs Ctrl. An HP
+  cost can be paid with the last HP and leaves 1. Reflected damage has no cap.
+  Fighter toggles take `base × (0.0027 L² − 0.00002 L³ + 0.0203 L + 1.2171)` MP.
+- **Cubics** — a cubic has the level of its skill; the port looked for level 0
+  and summoned nothing. An attack cubic acts on the target of its owner, at each
+  attack and at each harmful skill that is not cast all around the owner, with
+  the `<cubicSkillChance>` of its skill and at most once per delay. In CT_0 it
+  tries once per delay during a fight. It wants a target above 33 % or 1000 HP;
+  Viper, Poltergeist, Aqua and Attractive Cubic want 80 % or 4000. The XML
+  `<conditions>` of the cubics are not read. After `maxCount` uses the delay is 5
+  times longer. A cubic with several skills picks one at random. Its damage is
+  `91 × power / mDef`, with no critical, resist or random spread, and counts as
+  the damage of the owner. A Life Cubic looks every 10 s at the two most wounded
+  party members, or at its owner alone, and heals the lowest with the three
+  chances of its skill (at 90, 60 and 30 % HP). The Life Cubic for Beginners
+  (4338) is the C4 cubic of level 20: 68 HP, one hour.
+  Attractive Cubic is not in C4; it follows the debuff cubics.
+- **Not adopted** — C4 lets damage over time tick every 3.3 s, which the 100 ms
+  tick of the port cannot hold (3.33 s here). Three Valakas skills (4683, 4684,
+  4689) have a height limit in C4 and other target rules in our data.
