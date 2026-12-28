@@ -65,7 +65,7 @@ const SIN_EATER_LINES: [&str; 4] = [
 ];
 
 /// Java `Creature.isAlikeDead()` — really dead, or playing dead.
-fn is_alike_dead(world: &World, object_id: i32) -> bool {
+pub(crate) fn is_alike_dead(world: &World, object_id: i32) -> bool {
     is_dead(world, object_id) || is_fake_death(world, object_id)
 }
 

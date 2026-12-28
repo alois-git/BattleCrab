@@ -642,7 +642,8 @@ against a transcription of the CT_0 source.
   now carries the scaled cooldown, so the client's skill bar matches.
 - **Polearm sweep** — every swept target rolls its own `generateHit` (miss,
   crit, shield, damage against its own defences), as in CT_0; the port used
-  to copy the main target's result onto each.
+  to copy the main target's result onto each. A player or a summon sweeps
+  everything it may attack without Ctrl outside peace zones, players included.
 - **Heal without a spiritshot — official rule, a departure from CT_0.**
   CT_0's `Heal.instant` reaches its last `else` with no shot charged and
   doubles √MAtk there, and gives a summon the shot bonus with no shot. The
