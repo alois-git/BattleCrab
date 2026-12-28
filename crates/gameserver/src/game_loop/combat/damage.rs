@@ -171,8 +171,11 @@ pub(crate) fn apply_physical_damage(
         // damage source is a toggle — the toggles that cost HP drain `Vitals`
         // directly as `isHPConsumption`, which never reaches this path — so it
         // is always true here and is not threaded through.
+        //
+        // The same method rolls the stun break, for every creature.
         if !is_dot {
             crate::game_loop::skills::effects::stop_effects_on_damage(world, target);
+            crate::game_loop::skills::effects::try_break_stun(world, target);
         }
         // `skill_magic.is_none()` is Java's `skill == null` — the *auto-attack*
         // discriminator `Attackable.reduceCurrentHp` uses to decide whether
