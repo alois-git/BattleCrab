@@ -159,26 +159,31 @@ fn attack_intent(
         .objects
         .has_component::<crate::model::Player>(&target_object_id);
     let target_dead = target_is_dead(world, target_object_id);
+    // `Creature.onForcedAttack`: no playable is attacked across a peace zone.
+    if target_is_playable
+        && !target_dead
+        && crate::game_loop::space::zones::peace_zone_forbids_attack(
+            world,
+            object_id,
+            target_object_id,
+        )
+    {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE,
+            &[],
+        );
+        return;
+    }
     if target_is_player {
         // `Creature.onForcedAttack` (the Ctrl/force melee path): the client only
         // sends an AttackRequest against a player when it means to — either
         // Ctrl-forced or a target it already knows is attackable (from our
-        // RelationChanged). The server just refuses inside a peace zone; the
-        // clean-player "needs Ctrl" gate is enforced client-side.
+        // RelationChanged). The clean-player "needs Ctrl" gate is enforced
+        // client-side.
         if target_dead {
             helpers::send_action_failed(world, client_id);
-            return;
-        }
-        if crate::game_loop::space::zones::is_inside_peace_zone(world, object_id, target_object_id)
-        {
-            if let Some(client_id) = helpers::client_for_player(world, object_id) {
-                crate::game_loop::helpers::send_sm_and_action_failed(
-                    world,
-                    client_id,
-                    sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE,
-                    &[],
-                );
-            }
             return;
         }
     } else {

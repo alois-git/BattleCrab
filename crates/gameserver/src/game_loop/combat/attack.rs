@@ -56,6 +56,23 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         return;
     }
 
+    // Either side may have entered a peace zone since the attack started, so
+    // every swing checks it. This ends the attack, as `setIntentionActive()`
+    // does.
+    if crate::game_loop::space::zones::peace_zone_forbids_attack(world, attacker_oid, target_oid) {
+        if is_summon {
+            npc::ai::clear_aggro(world, attacker_oid);
+            npc::ai::set_active_intention(world, attacker_oid);
+        } else {
+            world.objects.remove_component::<Intent>(&attacker_oid);
+        }
+        let player_oid = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
+        if let Some(client_id) = helpers::client_for_player(world, player_oid) {
+            helpers::send_action_failed(world, client_id);
+        }
+        return;
+    }
+
     // GeoData LOS check (`doAutoAttack`).
     if !world.geo.can_see_target(
         attacker.x, attacker.y, attacker.z, target.x, target.y, target.z,

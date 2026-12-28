@@ -173,6 +173,7 @@ mod others_scripts_tests;
 mod overhit_tests;
 mod packet_gap_tests;
 mod party_room_tests;
+mod peace_zone_combat_tests;
 mod pc_cafe_tests;
 mod periodic_tests;
 mod petition_tests;
