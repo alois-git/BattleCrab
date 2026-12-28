@@ -448,6 +448,22 @@ pub(crate) fn teleport_player_within(
     teleport_player(world, player_oid, x, y, z);
 }
 
+/// A random point around a destination, but not behind a wall. Without geodata
+/// the walls are unknown, so the destination itself is used.
+pub(crate) fn scattered_teleport_point(
+    world: &mut World,
+    (x, y, z): (i32, i32, i32),
+) -> (i32, i32, i32) {
+    let offset = world.cfg.character.teleport_offset();
+    if offset <= 0 || !world.geo.has_geo(x, y) {
+        return (x, y, z);
+    }
+    let span = offset * 2 + 1;
+    let to_x = x - offset + world.roll(span);
+    let to_y = y - offset + world.roll(span);
+    world.geo.get_valid_location(x, y, z, to_x, to_y, z)
+}
+
 /// `Creature.teleToLocation`: stop moving, vanish from the old neighborhood
 /// (`decayMe` → `DeleteObject`), push the new position, and wait for the
 /// client's `Appearing` before becoming visible again.
@@ -462,13 +478,7 @@ pub(crate) fn teleport_player_scattered(
     y: i32,
     z: i32,
 ) {
-    let offset = world.cfg.character.teleport_offset();
-    let (x, y) = if offset > 0 {
-        let span = offset * 2 + 1;
-        (x - offset + world.roll(span), y - offset + world.roll(span))
-    } else {
-        (x, y)
-    };
+    let (x, y, z) = scattered_teleport_point(world, (x, y, z));
     teleport_player(world, player_oid, x, y, z);
 }
 

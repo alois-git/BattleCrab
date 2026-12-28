@@ -898,13 +898,8 @@ fn move_gourds(world: &mut World, index: usize) {
 
 /// `npc.teleToLocation(x, y, z, 0, true)`.
 fn teleport_npc_scattered(world: &mut World, npc_oid: i32, x: i32, y: i32, z: i32) {
-    let offset = world.cfg.character.teleport_offset();
-    let (x, y) = if offset > 0 {
-        let span = offset * 2 + 1;
-        (x - offset + world.roll(span), y - offset + world.roll(span))
-    } else {
-        (x, y)
-    };
+    let (x, y, z) =
+        crate::game_loop::combat::death::restart::scattered_teleport_point(world, (x, y, z));
     crate::game_loop::net::broadcast::broadcast_from(
         world,
         npc_oid,
