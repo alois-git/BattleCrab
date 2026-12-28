@@ -9,6 +9,7 @@
 //! points.
 
 pub(crate) mod guide;
+pub(crate) mod rooms;
 mod spawns;
 
 use std::collections::BTreeMap;

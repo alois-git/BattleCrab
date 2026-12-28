@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/npcs.xsd">
-	<npc id="18300" level="33" type="Folk" name="Offering of the Branded, Evoked Spirit">
+	<npc id="18300" level="33" type="FestivalMonster" name="Offering of the Branded, Evoked Spirit">
 		<parameters>
 			<param name="RoomIndex" value="1" />
 			<param name="SSQPart" value="TWILIGHT" />
@@ -35,7 +35,7 @@
 			<height normal="21" />
 		</collision>
 	</npc>
-	<npc id="18301" level="46" type="Folk" name="Flame of Apostates">
+	<npc id="18301" level="46" type="FestivalMonster" name="Flame of Apostates">
 		<parameters>
 			<param name="RoomIndex" value="2" />
 			<param name="SSQPart" value="TWILIGHT" />
@@ -71,7 +71,7 @@
 			<height normal="13" />
 		</collision>
 	</npc>
-	<npc id="18302" level="44" type="Folk" name="Offering of Apostates, Evoked Spirit">
+	<npc id="18302" level="44" type="FestivalMonster" name="Offering of Apostates, Evoked Spirit">
 		<parameters>
 			<param name="RoomIndex" value="2" />
 			<param name="SSQPart" value="TWILIGHT" />
@@ -106,7 +106,7 @@
 			<height normal="22" grown="26.4" />
 		</collision>
 	</npc>
-	<npc id="18303" level="57" type="Folk" name="Flame of the Witch">
+	<npc id="18303" level="57" type="FestivalMonster" name="Flame of the Witch">
 		<parameters>
 			<param name="RoomIndex" value="3" />
 			<param name="SSQPart" value="TWILIGHT" />
@@ -142,7 +142,7 @@
 			<height normal="13" />
 		</collision>
 	</npc>
-	<npc id="18304" level="55" type="Folk" name="Offering of the Witch, Evoked Spirit">
+	<npc id="18304" level="55" type="FestivalMonster" name="Offering of the Witch, Evoked Spirit">
 		<parameters>
 			<param name="RoomIndex" value="3" />
 			<param name="SSQPart" value="TWILIGHT" />
@@ -177,7 +177,7 @@
 			<height normal="21.5" />
 		</collision>
 	</npc>
-	<npc id="18305" level="68" type="Folk" name="Flame of Dark Omen">
+	<npc id="18305" level="68" type="FestivalMonster" name="Flame of Dark Omen">
 		<parameters>
 			<param name="RoomIndex" value="4" />
 			<param name="SSQPart" value="TWILIGHT" />
@@ -213,7 +213,7 @@
 			<height normal="13" />
 		</collision>
 	</npc>
-	<npc id="18306" level="66" type="Folk" name="Offering of Dark Omen, Evoked Spirit">
+	<npc id="18306" level="66" type="FestivalMonster" name="Offering of Dark Omen, Evoked Spirit">
 		<parameters>
 			<param name="RoomIndex" value="4" />
 			<param name="SSQPart" value="TWILIGHT" />
@@ -248,7 +248,7 @@
 			<height normal="21.5" />
 		</collision>
 	</npc>
-	<npc id="18307" level="79" type="Folk" name="Flame of Forbidden Path">
+	<npc id="18307" level="79" type="FestivalMonster" name="Flame of Forbidden Path">
 		<parameters>
 			<param name="RoomIndex" value="5" />
 			<param name="SSQPart" value="TWILIGHT" />
@@ -284,7 +284,7 @@
 			<height normal="13" />
 		</collision>
 	</npc>
-	<npc id="18308" level="77" type="Folk" name="Offering of /Forbidden Path, Evoked Spirit">
+	<npc id="18308" level="77" type="FestivalMonster" name="Offering of /Forbidden Path, Evoked Spirit">
 		<parameters>
 			<param name="RoomIndex" value="5" />
 			<param name="SSQPart" value="TWILIGHT" />
@@ -319,7 +319,7 @@
 			<height normal="20" />
 		</collision>
 	</npc>
-	<npc id="18309" level="35" type="Folk" name="Flame of the Branded">
+	<npc id="18309" level="35" type="FestivalMonster" name="Flame of the Branded">
 		<parameters>
 			<param name="RoomIndex" value="1" />
 			<param name="SSQPart" value="DAWN" />
@@ -355,7 +355,7 @@
 			<height normal="13" />
 		</collision>
 	</npc>
-	<npc id="18310" level="33" type="Folk" name="Offering of the Branded, Evoked Spirit">
+	<npc id="18310" level="33" type="FestivalMonster" name="Offering of the Branded, Evoked Spirit">
 		<parameters>
 			<param name="RoomIndex" value="1" />
 			<param name="SSQPart" value="DAWN" />
@@ -390,7 +390,7 @@
 			<height normal="21" />
 		</collision>
 	</npc>
-	<npc id="18311" level="46" type="Folk" name="Flame of Apostates">
+	<npc id="18311" level="46" type="FestivalMonster" name="Flame of Apostates">
 		<parameters>
 			<param name="RoomIndex" value="2" />
 			<param name="SSQPart" value="DAWN" />
@@ -426,7 +426,7 @@
 			<height normal="13" />
 		</collision>
 	</npc>
-	<npc id="18312" level="44" type="Folk" name="Offering of Apostates, Evoked Spirit">
+	<npc id="18312" level="44" type="FestivalMonster" name="Offering of Apostates, Evoked Spirit">
 		<parameters>
 			<param name="RoomIndex" value="2" />
 			<param name="SSQPart" value="DAWN" />
@@ -461,7 +461,7 @@
 			<height normal="22" grown="26.4" />
 		</collision>
 	</npc>
-	<npc id="18313" level="57" type="Folk" name="Flame of the Witch">
+	<npc id="18313" level="57" type="FestivalMonster" name="Flame of the Witch">
 		<parameters>
 			<param name="RoomIndex" value="3" />
 			<param name="SSQPart" value="DAWN" />
@@ -497,7 +497,7 @@
 			<height normal="13" />
 		</collision>
 	</npc>
-	<npc id="18314" level="55" type="Folk" name="Offering of the Witch, Evoked Spirit">
+	<npc id="18314" level="55" type="FestivalMonster" name="Offering of the Witch, Evoked Spirit">
 		<parameters>
 			<param name="RoomIndex" value="3" />
 			<param name="SSQPart" value="DAWN" />
@@ -532,7 +532,7 @@
 			<height normal="21.5" />
 		</collision>
 	</npc>
-	<npc id="18315" level="68" type="Folk" name="Flame of Dark Omen">
+	<npc id="18315" level="68" type="FestivalMonster" name="Flame of Dark Omen">
 		<parameters>
 			<param name="RoomIndex" value="4" />
 			<param name="SSQPart" value="DAWN" />
@@ -568,7 +568,7 @@
 			<height normal="13" />
 		</collision>
 	</npc>
-	<npc id="18316" level="66" type="Folk" name="Offering of Dark Omen, Evoked Spirit">
+	<npc id="18316" level="66" type="FestivalMonster" name="Offering of Dark Omen, Evoked Spirit">
 		<parameters>
 			<param name="RoomIndex" value="4" />
 			<param name="SSQPart" value="DAWN" />
@@ -603,7 +603,7 @@
 			<height normal="21.5" />
 		</collision>
 	</npc>
-	<npc id="18317" level="79" type="Folk" name="Flame of Forbidden Path">
+	<npc id="18317" level="79" type="FestivalMonster" name="Flame of Forbidden Path">
 		<parameters>
 			<param name="RoomIndex" value="5" />
 			<param name="SSQPart" value="DAWN" />
@@ -639,7 +639,7 @@
 			<height normal="13" />
 		</collision>
 	</npc>
-	<npc id="18318" level="77" type="Folk" name="Offering of Forbidden Path, Evoked Spirit">
+	<npc id="18318" level="77" type="FestivalMonster" name="Offering of Forbidden Path, Evoked Spirit">
 		<parameters>
 			<param name="RoomIndex" value="5" />
 			<param name="SSQPart" value="DAWN" />

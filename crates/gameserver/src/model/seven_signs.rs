@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 /// A side of the competition (Java `CABAL_*`, also the wire value).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub enum Cabal {
     #[default]
     None = 0,

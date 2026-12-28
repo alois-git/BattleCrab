@@ -15,6 +15,21 @@ pub const LEVEL_SCORES: [i32; FESTIVAL_COUNT] = [60, 70, 100, 120, 150];
 pub const OFFERING_ID: i32 = 5901;
 pub const OFFERING_VALUE: i64 = 5;
 
+/// One of the ten halls: a side and a level range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct RoomKey {
+    pub side: Cabal,
+    pub festival_id: usize,
+}
+
+impl RoomKey {
+    pub fn all() -> impl Iterator<Item = RoomKey> {
+        [Cabal::Dusk, Cabal::Dawn].into_iter().flat_map(|side| {
+            (0..FESTIVAL_COUNT).map(move |festival_id| RoomKey { side, festival_id })
+        })
+    }
+}
+
 /// One side's best party of one level range in one Seven Signs cycle (a
 /// `seven_signs_festival` row). `members` are names joined by commas.
 #[derive(Clone, Debug, Default, PartialEq)]
