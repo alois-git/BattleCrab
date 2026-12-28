@@ -8,9 +8,10 @@ use crate::game_loop::character::inventory;
 use crate::game_loop::clans::clan_of_or_zero;
 use crate::game_loop::helpers::client_for_player;
 use crate::game_loop::helpers::{send_sm_to_client, send_to_client};
-use crate::game_loop::items::ground_items::reserve_for;
+use crate::game_loop::items::ground_items::{LOOT_PROTECTION_TICKS, reserve_for};
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
+use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::model::Player;
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
@@ -178,8 +179,9 @@ pub(crate) fn calculate_rewards(world: &mut World, npc_oid: i32, killer_oid: i32
         let is_raid = crate::game_loop::raid_curse::gives_raid_curse(world, npc_oid);
         // Loot protection (`ItemData.createItem("loot")`): a raid drop is
         // owned by the privileged command channel's *leader* for
-        // `RaidLootRightsInterval`; an ordinary ground drop by the killer for
-        // 15 s. A raid without an active claim is owned by nobody.
+        // `RaidLootRightsInterval`. Without a command channel it is owned by the
+        // looter for `RaidDropProtectionTime`, as in `Npc.dropItem`. An ordinary
+        // ground drop is owned by the looter for 15 s.
         let (owner_id, protect_ticks) = if is_raid {
             match crate::game_loop::party::command_channel::loot_rights_cc(world, npc_oid)
                 .and_then(|cc| world.command_channels.get(&cc))
@@ -188,10 +190,13 @@ pub(crate) fn calculate_rewards(world: &mut World, npc_oid: i32, killer_oid: i32
                     cc.leader,
                     world.cfg.character.raid_loot_rights_interval * 10,
                 ),
-                None => (0, 0),
+                None => (
+                    looter,
+                    world.cfg.npc.raid_drop_protection_seconds * TICKS_PER_SECOND,
+                ),
             }
         } else {
-            (looter, 150)
+            (looter, LOOT_PROTECTION_TICKS)
         };
         for (item_id, count) in drops {
             if !auto_loots(world, item_id, is_raid) {
