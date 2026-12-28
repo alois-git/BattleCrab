@@ -31,7 +31,42 @@ pub fn map_range(value: f64, from_min: f64, from_max: f64, to_min: f64, to_max: 
     (value - from_min) * (to_max - to_min) / (from_max - from_min) + to_min
 }
 
-/// `Formulas.calcAtkBreak`. `men_bonus` is the target's `BaseStat.MEN` bonus;
+/// A hit taken by a creature that is casting a spell.
+pub struct HitOnCaster {
+    pub damage: f64,
+    pub caster_max_hp: f64,
+    pub caster_level: i32,
+    pub caster_men: i32,
+    pub attacker_level: i32,
+    /// `Stat::AttackCancel`: Concentration level 6 takes 53 off the damage
+    /// that counts here.
+    pub cancel_damage_add: f64,
+    pub cancel_damage_factor: f64,
+}
+
+/// The chance that a hit interrupts the spell, from the official C4 server
+/// (`CSkillAction2::OnDamaged`, 0x6b0aa0). It is twice the share of the
+/// caster's max HP that the hit takes, up to 98 %. A hit too small for the
+/// caster's level and MEN has a flat 5 % chance instead.
+///
+/// For example, with equal levels and 40 MEN, a hit for 10 % of max HP
+/// interrupts 20 % of the time, and a hit for 4 % interrupts 5 % of the time.
+pub fn cast_interruption_chance_percent(hit: &HitOnCaster) -> i32 {
+    let counted_damage =
+        (hit.damage.trunc() * hit.cancel_damage_factor + hit.cancel_damage_add).trunc();
+    let max_hp_share = counted_damage / hit.caster_max_hp.max(1.0);
+    let resisted_max_hp_percent =
+        f64::from(hit.caster_level) + f64::from(hit.caster_men) / 8.0
+            - f64::from(hit.attacker_level);
+    if resisted_max_hp_percent < max_hp_share * 100.0 {
+        ((max_hp_share * 200.0) as i32).clamp(0, 98)
+    } else {
+        5
+    }
+}
+
+/// `Formulas.calcAtkBreak`, the CT_0 rule. Only `CpDamPercent` still uses it.
+/// Hits follow [`cast_interruption_chance_percent`]. `men_bonus` is the target's `BaseStat.MEN` bonus;
 /// `roll` is `Rnd.get(100)`. `cancel_add`/`cancel_mul` are the target's
 /// `Stat.ATTACK_CANCEL` modifiers (Java `getStat().getValue(ATTACK_CANCEL,
 /// init)`), which buffs like Concentration lower. The raid/HP-blocked/
@@ -83,6 +118,53 @@ mod tests {
         assert_eq!(raid_item_drop_gap_chance(48, 40), 10.0);
         assert_eq!(raid_item_drop_gap_chance(49, 40), 0.0);
         assert_eq!(raid_item_drop_gap_chance(60, 40), 0.0);
+    }
+
+    fn interruption_percent(damage: f64, attacker_level: i32) -> i32 {
+        cast_interruption_chance_percent(&HitOnCaster {
+            damage,
+            caster_max_hp: 1000.0,
+            caster_level: 40,
+            caster_men: 40,
+            attacker_level,
+            cancel_damage_add: 0.0,
+            cancel_damage_factor: 1.0,
+        })
+    }
+
+    #[test]
+    fn cast_interruption_chance_follows_the_share_of_max_hp() {
+        assert_eq!(interruption_percent(100.0, 40), 20);
+        assert_eq!(interruption_percent(40.0, 40), 5);
+        assert_eq!(interruption_percent(600.0, 40), 98);
+        // MEN 40 resists hits up to 5 % of max HP between equal levels.
+        assert_eq!(interruption_percent(50.0, 40), 5);
+        assert_eq!(interruption_percent(51.0, 40), 10);
+        // Ten levels below the caster, the limit is 15 %.
+        assert_eq!(interruption_percent(150.0, 30), 5);
+        assert_eq!(interruption_percent(160.0, 30), 32);
+        // Far above the caster, even a tiny hit counts in full.
+        assert_eq!(interruption_percent(10.0, 60), 2);
+    }
+
+    #[test]
+    fn concentration_takes_damage_off_the_interruption_chance() {
+        let chance = |cancel_damage_add, cancel_damage_factor| {
+            cast_interruption_chance_percent(&HitOnCaster {
+                damage: 200.0,
+                caster_max_hp: 1000.0,
+                caster_level: 40,
+                caster_men: 40,
+                attacker_level: 40,
+                cancel_damage_add,
+                cancel_damage_factor,
+            })
+        };
+        assert_eq!(chance(0.0, 1.0), 40);
+        assert_eq!(chance(-50.0, 1.0), 30);
+        assert_eq!(chance(-300.0, 1.0), 5);
+        assert_eq!(chance(0.0, 0.75), 30);
+        assert_eq!(chance(0.0, 1.5), 60);
     }
 
     /// `Util.map` with constrain: the drop level-gap scaling from 100% at

@@ -1,7 +1,6 @@
 use super::attacker_display_name;
 use super::is_npc_oid;
 use super::refresh_attack_stance;
-use crate::game_loop::common::maybe_distance_too_far;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::skills::cast::break_cast;
 use crate::game_loop::space::position;
@@ -14,11 +13,15 @@ use crate::model::formulas;
 use crate::model::npc::NpcAi;
 use crate::model::npc::NpcIntention;
 use crate::model::npc::{AggroList, Npc};
-use crate::model::stats::BaseStat;
+use crate::model::stats::{BaseStat, Stat};
 use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
+
+/// `magic_type` of a physical skill. 1 is magic, 2 a static skill such as a
+/// scroll of escape.
+const PHYSICAL_SKILL_MAGIC_TYPE: i32 = 0;
 
 /// Damage application shared by auto-attacks and skill hits: route to the
 /// right victim kind, waking NPC AI / breaking player casts / killing at 0 HP.
@@ -197,6 +200,68 @@ pub(crate) fn apply_physical_damage(
         }
         player_receive_damage(world, target, attacker, damage);
     }
+    if !is_dot {
+        roll_cast_interruption(world, attacker, target, damage);
+    }
+}
+
+/// A hit may interrupt the spell its target is casting, as on the official C4
+/// server (`CSkillAction2::OnDamaged`). Players, summons, monsters and raid
+/// bosses are all concerned. A physical skill is never interrupted, nor is a
+/// spell that has already launched.
+fn roll_cast_interruption(world: &mut World, attacker: i32, target: i32, damage: f64) {
+    if !world.cfg.character.alt_game_cancel_cast
+        || damage <= 0.0
+        || attacker == target
+        || helpers::is_dead(world, target)
+        || is_unharmed_by_hits(world, target)
+    {
+        return;
+    }
+    let casts_a_spell = world
+        .objects
+        .get_component::<Casting>(&target)
+        .filter(|cast| !cast.0.launched)
+        .and_then(|cast| {
+            world.data.skill_data.get_enchanted(
+                cast.0.skill_id,
+                cast.0.skill_level,
+                cast.0.skill_sub_level,
+            )
+        })
+        .is_some_and(|skill| skill.magic_type != PHYSICAL_SKILL_MAGIC_TYPE);
+    if !casts_a_spell {
+        return;
+    }
+    let max_hp = world
+        .objects
+        .get_component::<Vitals>(&target)
+        .map_or(0, |v| v.max_hp);
+    let chance_percent = formulas::progression::cast_interruption_chance_percent(
+        &formulas::progression::HitOnCaster {
+            damage,
+            caster_max_hp: f64::from(max_hp),
+            caster_level: helpers::level_of(world, target).unwrap_or(1),
+            caster_men: crate::game_loop::skills::effects::base_stat(world, target, BaseStat::Men),
+            attacker_level: helpers::level_of(world, attacker).unwrap_or(1),
+            cancel_damage_add: helpers::stat_add(world, target, Stat::AttackCancel),
+            cancel_damage_factor: helpers::stat_mul(world, target, Stat::AttackCancel),
+        },
+    );
+    if world.roll(100) < chance_percent {
+        break_cast(world, target);
+    }
+}
+
+/// `//invul`, or a summon whose owner is still protected after entering the
+/// world.
+fn is_unharmed_by_hits(world: &World, object_id: i32) -> bool {
+    world
+        .objects
+        .get_component::<crate::model::components::player::AdminFlags>(&object_id)
+        .is_some_and(|flags| flags.invul)
+        || crate::game_loop::servitor::owner_of(world, object_id)
+            .is_some_and(|owner| super::spawn_protection::is_protected(world, owner))
 }
 
 /// `Attackable.reduceCurrentHp` → `addDamage`/`addDamageHate` + the
@@ -459,8 +524,7 @@ pub(crate) fn npc_wake_on_attacked(world: &mut World, npc_oid: i32, attacker_oid
 }
 
 /// `PlayerStatus.reduceHp` for a physical hit: CP absorbs first only against
-/// playable attackers (mobs bite straight into HP), casts can break
-/// (`Formulas.calcAtkBreak`), 0 HP → `doDie`.
+/// playable attackers (mobs bite straight into HP), 0 HP → `doDie`.
 /// `PlayerStatus.reduceHp`'s `TRANSFER_DAMAGE_SUMMON_PERCENT` block — returns
 /// the damage left for the owner after the servitor's share.
 ///
@@ -670,46 +734,5 @@ pub(crate) fn player_receive_damage_ex(
         && vitals.cur_hp <= f64::from(vitals.max_hp) * 0.3
     {
         crate::game_loop::quests::notify_tutorial_event(world, player_oid, "CE45");
-    }
-
-    // Cast break on hit (`Formulas.calcAtkBreak`, same roll as the magic
-    // damage path).
-    let breakable = world
-        .objects
-        .get_component::<Casting>(&player_oid)
-        .is_some_and(|c| !c.0.launched);
-    if breakable {
-        let men_bonus = {
-            let men = world
-                .objects
-                .get_component::<crate::model::components::stats::BaseStats>(&player_oid)
-                .map(|b| b.men)
-                .unwrap_or(0);
-            world.data.stat_bonus.bonus(BaseStat::Men, men)
-        };
-        // `Stat.ATTACK_CANCEL` modifiers (Concentration etc.) lower the rate.
-        let (cancel_add, cancel_mul) = world
-            .objects
-            .get_component::<crate::model::components::stats::StatModifiers>(&player_oid)
-            .map(|m| {
-                use crate::model::stats::Stat::AttackCancel;
-                (
-                    m.add.get(&AttackCancel).copied().unwrap_or(0.0),
-                    m.mul.get(&AttackCancel).copied().unwrap_or(1.0),
-                )
-            })
-            .unwrap_or((0.0, 1.0));
-        let break_roll = world.roll(100);
-        // The caller already established the target is casting and still
-        // abortable, so the `cast` branch is the one that can apply here; the
-        // `bow` branch belongs to an auto-attack in flight, which this path
-        // does not model.
-        let applies = world.cfg.character.alt_game_cancel_cast;
-        if formulas::progression::calc_atk_break(
-            damage, men_bonus, break_roll, cancel_add, cancel_mul, applies,
-        ) {
-            break_cast(world, player_oid);
-            maybe_distance_too_far(world, player_oid);
-        }
     }
 }

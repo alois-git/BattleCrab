@@ -556,11 +556,9 @@ fn queued_far_retarget_with_real_datapack_timings() {
     world.data = dist::game_data_owned();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     // The first cast's damage makes the (passive, level-1) Gremlin retaliate,
-    // and a melee hit on a still-abortable cast rolls `Formulas.calcAtkBreak`
-    // — `15 + sqrt(13 * dmg)`, ~20 % at this damage — which then decides the
-    // *last* assertion below. That made this test fail ~2 % of the time for a
-    // reason it does not cover. `isInvul` returns out of `reduce_hp` ahead of
-    // the break roll, so the retaliation lands no damage and rolls nothing,
+    // and a melee hit can interrupt a cast, which then decides the *last*
+    // assertion below. That made this test fail ~2 % of the time for a
+    // reason it does not cover. An invulnerable player is never interrupted, so the retaliation lands no damage and rolls nothing,
     // leaving the queue/retarget flow under test untouched.
     world.objects.add_components(
         &3001,

@@ -487,9 +487,8 @@ pub struct CharacterConfig {
     /// `AltGameCancelByHit`, split the way Java splits it: one string key
     /// (`bow` / `cast` / `all` / anything else) into two booleans. **`cast`**
     /// here, so a hit can interrupt a *cast* but never a bow shot.
-    /// `Formulas.calcAtkBreak` sets its `init` to 15 when the matching branch
-    /// applies and returns `false` outright when `init <= 0` — so with both
-    /// off nothing is ever interrupted by damage.
+    /// With `cast` off, damage never interrupts a cast. Nothing reads `bow`
+    /// yet.
     pub alt_game_cancel_cast: bool,
     pub alt_game_cancel_bow: bool,
     /// A hit on a stunned target may free them. Not a CT_0 key (Classic
@@ -866,8 +865,7 @@ impl Default for CharacterConfig {
 ///
 /// Java reads the key twice, once per boolean, comparing case-insensitively
 /// against `cast`/`bow` with `all` setting both. Anything else leaves both
-/// off, which makes `Formulas.calcAtkBreak` return `false` outright — damage
-/// then interrupts nothing.
+/// off: damage then interrupts nothing.
 fn cancel_by_hit(raw: &str) -> (bool, bool) {
     match raw.trim().to_ascii_lowercase().as_str() {
         "cast" => (true, false),

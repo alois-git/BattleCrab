@@ -640,6 +640,23 @@ against a transcription of the CT_0 source.
   else (dances and songs are physical in the official data). Static and
   `<staticReuse>` skills, potions included, stay unscaled. `MagicSkillUse`
   now carries the scaled cooldown, so the client's skill bar matches.
+- **Cast interruption by a hit — official C4 rule, a deliberate departure
+  from CT_0.** CT_0's `calcAtkBreak` starts at 15 % and adds
+  `√(13 × damage)`, whatever the caster's max HP. The official server
+  (`CSkillAction2::OnDamaged`, 0x6b0aa0) compares the hit with max HP: the
+  chance is `200 × damage / max HP` %, at most 98 %. When
+  `caster level + MEN / 8 − attacker level` is at least the share of max HP
+  in %, the chance is a flat 5 %. Between equal levels with MEN 40, a hit for
+  10 % of max HP interrupts 20 % of the time, and a hit for 4 % only 5 %.
+  Concentration-type buffs (`cancel`) take their value off the damage that
+  counts, so Concentration level 6 ignores 53 points of each hit. Magic and
+  static skills can be interrupted until they launch, physical skills never.
+  Monsters, summons and raid bosses are interrupted like players. Damage taken
+  by CP counts; damage over time, falls, drowning and zone damage do not. C4
+  turns a negative result (Concentration above the damage, attacker much
+  higher level) into 98 % by an unsigned cast; the port uses 0 %.
+  `AltGameCancelByHit` still turns the rule off. The `CpDamPercent` effect
+  (Wrath, Touch of Death) keeps CT_0's `calcAtkBreak`.
 - **Polearm sweep** — every swept target rolls its own `generateHit` (miss,
   crit, shield, damage against its own defences), as in CT_0; the port used
   to copy the main target's result onto each. A player or a summon sweeps
