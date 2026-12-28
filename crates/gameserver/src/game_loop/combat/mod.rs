@@ -5,12 +5,6 @@
 //! `CreatureAttackTaskManager` → `onHitTimeNotDual` → `onHitTarget`), and the
 //! combat-stance tracker (`AttackStanceTaskManager`).
 //!
-//! Scope: melee swings only — bows/crossbows, dual-weapon
-//! split hits, polearm sweeps, soulshots, and shield blocks are all deferred
-//! (their formula terms are identity for the actors that exist). PvP
-//! auto-attack (force-attacking players) is deferred with the PvP-flag
-//! system.
-//!
 //! This file keeps `Combatant` and the stat readers (crit rates, crit damage,
 //! shield). The rest is re-exported, so callers keep saying `combat::…`:
 //!
@@ -100,8 +94,9 @@ pub(crate) struct Combatant {
     pub z: i32,
     pub heading: i32,
     pub collision_radius: f64,
+    /// Infinite for a siege gate, which can be hit at any height.
+    pub collision_height: f64,
     pub dead: bool,
-    pub p_atk: f64,
     pub accuracy: i32,
     pub evasion: i32,
     pub p_atk_spd: i32,
@@ -118,8 +113,7 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
     // Vitals/Collision/CombatStats — synthesize a stationary combatant from
     // its Position + template pDef so the shared chase/reach geometry
     // (`distance_2d`/`maybe_move_to_pawn`/`pawn_destination`) works uniformly.
-    // `dead` = breached (0 HP); the combat-stat fields are unused for a door
-    // target (`do_door_swing` reads the template directly).
+    // `dead` = breached (0 HP). A gate has no evasion.
     if let Some(door) = world
         .objects
         .get_component::<crate::model::door::Door>(&object_id)
@@ -131,8 +125,8 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
             z: pos.z,
             heading: pos.heading,
             collision_radius: DOOR_COLLISION_RADIUS,
+            collision_height: f64::INFINITY,
             dead: door.current_hp <= 0,
-            p_atk: 0.0,
             accuracy: 0,
             evasion: 0,
             p_atk_spd: 0,
@@ -152,8 +146,8 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
         z: pos.z,
         heading: pos.heading,
         collision_radius: collision.radius,
+        collision_height: collision.height,
         dead: vitals.dead,
-        p_atk: cs.p_atk,
         accuracy: cs.accuracy,
         // `EvasionRateFinalizer` ends in `Stat.defaultValue`, whose move-type
         // term is read against the creature's *live* move type — so it belongs
@@ -253,10 +247,27 @@ fn move_type_evasion_bonus(world: &World, object_id: i32) -> i32 {
 /// calcEnchantedItemBonus)` — the shield's own sDef plus its enchant bonus
 /// (`enchant + 3·overenchant`); `ShieldDefenceRateFinalizer` is
 /// `defaultValue(rShld)`.
+///
+/// A monster has no inventory: its template says how it blocks (`<defence
+/// shield shieldRate>`), as on the official C4 server.
 pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64) {
     use crate::model::components::stats::{BaseStats, StatModifiers};
     use crate::model::inventory::{Inventory, PaperdollSlot};
     use crate::model::stats::Stat;
+    if let Some(template) = crate::game_loop::npc::npc_template(world, object_id) {
+        if template.base_shield_rate_percent <= 0.0 {
+            return (0.0, 0.0);
+        }
+        let no_buffs = crate::model::components::skills::Buffs::default();
+        let buffs = world.objects.get_component(&object_id).unwrap_or(&no_buffs);
+        let mods = crate::model::npc_stats::npc_stat_modifiers(&world.data, template, buffs);
+        let finalize = crate::model::stat_finalize::finalize;
+        let dex_bonus = world.data.stat_bonus.bonus(BaseStat::Dex, template.base_dex);
+        return (
+            finalize(&mods, Stat::ShieldDefence, template.base_shield_defence),
+            finalize(&mods, Stat::ShieldDefenceRate, template.base_shield_rate_percent) * dex_bonus,
+        );
+    }
     let Some(base) = world.objects.get_component::<BaseStats>(&object_id) else {
         return (0.0, 0.0);
     };
@@ -327,11 +338,14 @@ pub(crate) fn roll_shield(
         }
         _ => false,
     };
-    let dex_bonus = world
-        .objects
-        .get_component::<crate::model::components::stats::BaseStats>(&target_oid)
-        .map(|base| world.data.stat_bonus.bonus(BaseStat::Dex, base.dex))
-        .unwrap_or(1.0);
+    let dex = match crate::game_loop::npc::npc_template(world, target_oid) {
+        Some(template) => Some(template.base_dex),
+        None => world
+            .objects
+            .get_component::<crate::model::components::stats::BaseStats>(&target_oid)
+            .map(|base| base.dex),
+    };
+    let dex_bonus = dex.map_or(1.0, |dex| world.data.stat_bonus.bonus(BaseStat::Dex, dex));
     let block_roll = world.roll(10_000) as f64 / 100.0;
     let perfect_roll = world.roll(10_000) as f64 / 100.0;
     let shield = formulas::physical::calc_shield_use(
@@ -439,7 +453,16 @@ pub(crate) fn calc_phys_dam(
     if shield == formulas::physical::SHIELD_SUCCEED {
         defence += shield_stats(world, target_oid).0;
     }
-    let position = position_of(world, attacker_oid, target_oid);
+    // A gate has no side or back for a normal hit.
+    let is_hit_on_gate = skill.is_none()
+        && world
+            .objects
+            .has_component::<crate::model::door::Door>(&target_oid);
+    let position = if is_hit_on_gate {
+        movement::Position::Front
+    } else {
+        position_of(world, attacker_oid, target_oid)
+    };
     let random_mul =
         crate::game_loop::skills::effects::random_damage_multiplier_of(world, attacker_oid);
     // `PVE_BOW_DMG`/`PVE_BOW_SKILL_DMG`/`PVE_PHYSICAL_DMG`: no CT_0 skill or
@@ -551,6 +574,35 @@ pub(crate) fn is_attackable(world: &World, oid: i32) -> bool {
         .get_component::<crate::model::npc::Npc>(&oid)
         .and_then(|n| world.data.npc_data.get(n.npc_id))
         .is_some_and(|t| t.is_attackable_class())
+}
+
+/// Whether a normal attack of `range` reaches the target, as on the official
+/// C4 server: the range counts from body to body, and a height gap between the
+/// two bodies uses up a part of it.
+///
+/// For example, with a range of 40, a target whose feet are 30 above the
+/// attacker's head must stand within √(40² − 30²) = 26 of him.
+pub(crate) fn is_in_attack_range(attacker: &Combatant, target: &Combatant, range: f64) -> bool {
+    let horizontal_gap =
+        distance_2d(attacker, target) - attacker.collision_radius - target.collision_radius;
+    let height_gap = height_gap(attacker, target);
+    if height_gap == 0.0 {
+        return horizontal_gap <= range;
+    }
+    height_gap.hypot(horizontal_gap.max(0.0)) <= range
+}
+
+/// The free height between two bodies, 0 when they are (almost) level.
+fn height_gap(a: &Combatant, b: &Combatant) -> f64 {
+    const TOLERANCE: f64 = 25.0;
+    let bottom_and_top = |c: &Combatant| {
+        let half_height = c.collision_height / 2.0;
+        (f64::from(c.z) - half_height, f64::from(c.z) + half_height)
+    };
+    let (a_bottom, a_top) = bottom_and_top(a);
+    let (b_bottom, b_top) = bottom_and_top(b);
+    let gap = (b_bottom - a_top).max(a_bottom - b_top);
+    if gap > TOLERANCE { gap } else { 0.0 }
 }
 
 /// 2D center-to-center distance between two combat actors.

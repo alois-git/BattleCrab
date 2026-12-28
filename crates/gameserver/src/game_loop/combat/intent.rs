@@ -2,27 +2,21 @@ use super::Combatant;
 use super::combatant;
 use super::distance_2d;
 use super::do_auto_attack;
-use super::refresh_attack_stance;
 use super::target;
 use super::target_is_dead;
-use super::wields_two_handed;
 use crate::game_loop::helpers;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::components;
 
-use crate::game_loop::skills::effects::target_p_def;
 use crate::game_loop::space::position;
 use crate::model::PlayerIntent;
 
-use crate::model::formulas;
 use crate::model::movement;
 use crate::model::movement::MoveData;
 use crate::network::client_packets as cp;
 use crate::network::server_packets;
 use crate::network::server_packets::sm_ids;
-use crate::scheduler::ScheduledTask;
-use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 
 /// Port of `clientpackets/AttackRequest` + `Player.onActionRequest` →
@@ -246,124 +240,9 @@ pub(crate) fn resume_attack_intent(world: &mut World, object_id: i32, target_obj
     player_attack_think(world, object_id);
 }
 
-/// A player's melee swing against a targeted siege gate — the in-reach half of
-/// the `DoorAction` attack path, called from `player_attack_think` once the
-/// chase (`chase_target`) has closed the distance. Doors don't roll
-/// miss/crit/shield and have no AI, so this is a straight pAtk-vs-pDef hit
-/// (front, no shot); paced by the attacker's swing period so the loop
-/// auto-repeats until the gate breaches, and the damage lands at the swing's
-/// `timeToHit` through the same queued-hit machinery as `do_auto_attack`
-/// (so an abort mid-swing drops it).
-fn do_door_swing(world: &mut World, attacker_oid: i32, door_oid: i32) {
-    // Re-check the siege gate (the loop can outlive the siege ending).
-    if !crate::game_loop::siege::attackable_door(world, attacker_oid, door_oid) {
-        world
-            .objects
-            .remove_component::<components::combat::Intent>(&attacker_oid);
-        return;
-    }
-    let Some(attacker) = combatant(world, attacker_oid) else {
-        return;
-    };
-    let Some(dpos) = maybe_position(world, door_oid) else {
-        return;
-    };
-
-    // Damage: pAtk vs the door's pDef (front, no crit, no shot).
-    let door_pdef = target_p_def(world, door_oid);
-    // CT_0 `calcPhysDam` with the identity terms a gate carries (no crit,
-    // no shot, no traits/elements/pvp side): `76 · pAtk · proximity / pDef`.
-    let damage = formulas::physical::calc_phys_dam(&formulas::physical::PhysDam {
-        p_atk: attacker.p_atk,
-        defence: door_pdef,
-        skill_power: None,
-        soulshot_power_boost: false,
-        ss: false,
-        crit: false,
-        position: movement::Position::Front,
-        cd: formulas::physical::CritDamage::default(),
-        attack_trait: 1.0,
-        random_mul: 1.0,
-        pvp_dmg: 1.0,
-        skill_power_stat: (1.0, 0.0),
-        attribute: 1.0,
-        pve_dmg: 1.0,
-    }) as i32;
-
-    // Face the gate (Java `doAttack` `setHeading`).
-    let heading =
-        movement::calculate_heading((dpos.x - attacker.x) as f64, (dpos.y - attacker.y) as f64);
-    if let Some(pos) = world
-        .objects
-        .get_component_mut::<components::space::Position>(&attacker_oid)
-    {
-        pos.heading = heading;
-    }
-
-    // Pace the loop: hold the next swing for the attacker's attack period and
-    // fire the swing-end hook (queued action), exactly like `do_auto_attack`.
-    let time_atk = formulas::timing::calculate_time_between_attacks(attacker.p_atk_spd);
-    let now = world.tick;
-    let mut swing_seq = 0;
-    if let Some(st) = world
-        .objects
-        .get_component_mut::<components::combat::AttackState>(&attacker_oid)
-    {
-        st.attack_end_tick = now + ms_to_ticks(time_atk);
-        swing_seq = st.swing_seq;
-    }
-    world.scheduler.schedule(
-        now + ms_to_ticks(time_atk),
-        ScheduledTask::AttackFinish {
-            object_id: attacker_oid,
-        },
-    );
-    // Land the damage at `timeToHit`, like a creature swing (Java `doAttack`
-    // schedules `onHitTimeNotDual`); the shared `AttackHit` task carries the
-    // door branch, and the seq guard drops it if the swing is aborted.
-    let two_handed = wields_two_handed(world, attacker_oid);
-    let weapon_type = super::ranged::equipped_weapon_type(world, attacker_oid).unwrap_or_default();
-    let time_to_hit =
-        formulas::timing::calculate_time_to_hit(time_atk, weapon_type, two_handed, false);
-    world.scheduler.schedule(
-        now + ms_to_ticks(time_to_hit),
-        ScheduledTask::AttackHit {
-            attacker: attacker_oid,
-            target: door_oid,
-            damage,
-            miss: false,
-            crit: false,
-            swing_seq,
-        },
-    );
-
-    // Broadcast the swing.
-    let hit = server_packets::AttackHit {
-        target_object_id: door_oid,
-        damage,
-        miss: false,
-        crit: false,
-        blocked: false,
-        soulshot: false,
-        ss_grade: 0,
-    };
-    let pkt = server_packets::attack(
-        attacker_oid,
-        std::slice::from_ref(&hit),
-        attacker.x,
-        attacker.y,
-        attacker.z,
-        dpos.x,
-        dpos.y,
-        dpos.z,
-    );
-    broadcast::broadcast_including_self(world, attacker_oid, &pkt);
-    refresh_attack_stance(world, attacker_oid);
-}
-
 /// Apply damage to a siege door's HP and push its refreshed HP bar to nearby
 /// clients (`StatusUpdate`); a breach opens the gate (`siege::damage_door`).
-/// Shared by the melee swing (`do_door_swing`) and offensive skills
+/// Shared by normal hits (`handle_attack_hit`) and offensive skills
 /// (`skills::effects::apply_skill_damage`).
 pub(crate) fn apply_door_damage(
     world: &mut World,
@@ -533,16 +412,20 @@ fn player_attack_think(world: &mut World, object_id: i32) {
     }
     // In reach: stop the chase and swing.
     position::stop_movement(world, object_id);
-    // A siege door takes damage through the gate path (no miss/crit/shield/AI);
-    // everything else goes through the shared creature swing.
-    if world
-        .objects
-        .has_component::<crate::model::door::Door>(&target_object_id)
-    {
-        do_door_swing(world, object_id, target_object_id);
-    } else {
-        do_auto_attack(world, object_id, target_object_id);
+    if super::ranged::is_reloading(world, object_id) {
+        return;
     }
+    // The siege can end while a player keeps hitting the gate.
+    let is_door = world
+        .objects
+        .has_component::<crate::model::door::Door>(&target_object_id);
+    if is_door && !crate::game_loop::siege::attackable_door(world, object_id, target_object_id) {
+        world
+            .objects
+            .remove_component::<components::combat::Intent>(&object_id);
+        return;
+    }
+    do_auto_attack(world, object_id, target_object_id);
 }
 
 /// Java widens the range gate by this much *while a follow is running*
@@ -550,7 +433,7 @@ fn player_attack_think(world: &mut World, object_id: i32) {
 /// It is only safe because Java evaluates a running follow rarely: when the
 /// walk ends, and at the 2 s check of a long leg. [`maybe_move_to_pawn`] keeps
 /// to those moments; reading the wider gate every tick would let every chase
-/// engage 100 units early.
+/// engage 100 units early. A normal attack does not get it (official C4).
 const FOLLOW_ENGAGE_SLACK: f64 = 100.0;
 
 /// How much closer Java aims when the pawn is on the move
@@ -676,6 +559,17 @@ fn maybe_move_to_pawn(
     };
     let reach = offset_value as f64 + actor.collision_radius + target.collision_radius;
     let distance = distance_2d(&actor, target);
+    let is_attacking = matches!(
+        world
+            .objects
+            .get_component::<components::combat::Intent>(&object_id),
+        Some(components::combat::Intent(PlayerIntent::Attack { .. }))
+    );
+    let is_in_reach = if is_attacking {
+        super::is_in_attack_range(&actor, target, offset_value as f64)
+    } else {
+        distance <= reach
+    };
 
     // `target.isCreature() && !target.isDoor()` — only a live creature is
     // followed. A siege gate or a ground item is walked to with a plain
@@ -705,6 +599,16 @@ fn maybe_move_to_pawn(
         let revalidate = world
             .objects
             .has_component::<components::space::FollowRevalidate>(&object_id);
+        // The official C4 server has no extra reach after a chase: an attacker
+        // strikes as soon as the target is in the exact range of his weapon.
+        if is_attacking {
+            if is_in_reach {
+                stop_follow(world, object_id);
+                return false;
+            }
+            follow_step(world, object_id, target_object_id, target, follow.offset);
+            return true;
+        }
         if walking && !revalidate {
             follow_step(world, object_id, target_object_id, target, follow.offset);
             return true;
@@ -723,7 +627,7 @@ fn maybe_move_to_pawn(
         return false;
     }
 
-    if distance <= reach {
+    if is_in_reach {
         stop_follow(world, object_id);
         return false;
     }
@@ -1379,8 +1283,8 @@ pub(crate) fn stationary_pawn(pos: components::space::Position) -> Combatant {
         z: pos.z,
         heading: pos.heading,
         collision_radius: 0.0,
+        collision_height: 0.0,
         dead: false,
-        p_atk: 0.0,
         accuracy: 0,
         evasion: 0,
         p_atk_spd: 0,

@@ -11,7 +11,7 @@
 //! 1. it needs **ammunition** of the weapon's own grade, auto-equipped into the
 //!    left hand,
 //! 2. it costs **MP** per shot,
-//! 3. it is followed by a **reload delay** (`_disableRangedAttackEndTime`)
+//! 3. the swing is followed by a **reload** (`_disableRangedAttackEndTime`)
 //!    during which no further shot is allowed, shown to the player as a red
 //!    `SetupGauge`, and
 //! 4. it consumes one arrow when it fires.
@@ -31,8 +31,12 @@ use crate::game_loop::helpers::client_for_player;
 /// Java `SetupGauge.RED` — the bar colour a reloading bow uses.
 const GAUGE_RED: i32 = 0;
 
-/// The equipped weapon's type, or `None` when unarmed.
+/// The equipped weapon's type, or `None` when unarmed. A monster or a summon
+/// has the attack type of its template (`<attack type="BOW">`).
 pub(crate) fn equipped_weapon_type(world: &World, object_id: i32) -> Option<WeaponType> {
+    if let Some(template) = crate::game_loop::npc::npc_template(world, object_id) {
+        return Some(WeaponType::from_name(&template.base_attack_type));
+    }
     let inv = world.objects.get_component::<Inventory>(&object_id)?;
     let rhand = inv.paperdoll_item_id(PaperdollSlot::RHand);
     if rhand == 0 {
@@ -63,31 +67,63 @@ pub(crate) enum RangedRefusal {
     NotEnoughMp,
 }
 
+/// Whether the attacker's bow is not ready yet for the next shot.
+pub(crate) fn is_reloading(world: &World, attacker_oid: i32) -> bool {
+    world
+        .objects
+        .get_component::<crate::model::components::combat::RangedReload>(&attacker_oid)
+        .is_some_and(|r| r.ready_at_tick > world.tick)
+}
+
 /// The whole pre-shot gate for a ranged weapon (Java's `BOW`/`CROSSBOW` block
 /// in `doAttack`): reload delay, ammunition, MP. On success the arrow is
 /// consumed, the MP spent, the gauge sent and the next-shot time armed, and the
-/// caller proceeds with an ordinary swing.
+/// caller proceeds with an ordinary swing. Returns the time until the next shot.
+///
+/// The reload starts when the swing of `swing_ms` ends, as on the official C4
+/// server: at 300 attack speed a bow with a reuse of 1500 needs 1666 + 1665 ms.
+/// A monster archer reloads as well, but needs neither arrows nor MP.
 pub(crate) fn prepare_ranged_shot(
     world: &mut World,
     attacker_oid: i32,
     weapon_type: WeaponType,
-) -> Result<(), RangedRefusal> {
+    swing_ms: i32,
+) -> Result<i32, RangedRefusal> {
     // 1. Reload delay (`_disableRangedAttackEndTime > now`).
-    if world
-        .objects
-        .get_component::<crate::model::components::combat::RangedReload>(&attacker_oid)
-        .is_some_and(|r| r.ready_at_tick > world.tick)
-    {
+    if is_reloading(world, attacker_oid) {
         return Err(RangedRefusal::Reloading);
     }
+    if !super::is_npc_oid(attacker_oid) {
+        spend_arrow_and_mp(world, attacker_oid, weapon_type)?;
+    }
 
+    let shot_ms = swing_ms + reload_time_ms(world, attacker_oid);
+    world.objects.add_components(
+        &attacker_oid,
+        crate::model::components::combat::RangedReload {
+            ready_at_tick: world.tick + crate::scheduler::ms_to_ticks(shot_ms),
+        },
+    );
+    crate::game_loop::helpers::send_to_player(
+        world,
+        attacker_oid,
+        server_packets::setup_gauge(attacker_oid, GAUGE_RED, shot_ms),
+    );
+    Ok(shot_ms)
+}
+
+fn spend_arrow_and_mp(
+    world: &mut World,
+    attacker_oid: i32,
+    weapon_type: WeaponType,
+) -> Result<(), RangedRefusal> {
     let ammo_type = if is_crossbow(weapon_type) {
         EtcItemType::Bolt
     } else {
         EtcItemType::Arrow
     };
 
-    // 2. Ammunition: already equipped, or find + equip a matching stack.
+    // Ammunition: already equipped, or find + equip a matching stack.
     let equipped = equipped_ammo(world, attacker_oid, ammo_type);
     let ammo_object_id = match equipped {
         Some(oid) => oid,
@@ -97,7 +133,7 @@ pub(crate) fn prepare_ranged_shot(
         },
     };
 
-    // 3. MP for the shot.
+    // MP for the shot.
     let mp_cost = shot_mp_cost(world, attacker_oid);
     if mp_cost > 0.0 {
         let cur_mp = world
@@ -111,20 +147,7 @@ pub(crate) fn prepare_ranged_shot(
         spend_mp(world, attacker_oid, mp_cost);
     }
 
-    // 4. Fire: spend the arrow, arm the reload, show the gauge.
     consume_one(world, attacker_oid, ammo_object_id);
-    let reuse_ms = reuse_time_ms(world, attacker_oid);
-    world.objects.add_components(
-        &attacker_oid,
-        crate::model::components::combat::RangedReload {
-            ready_at_tick: world.tick + crate::scheduler::ms_to_ticks(reuse_ms),
-        },
-    );
-    crate::game_loop::helpers::send_to_player(
-        world,
-        attacker_oid,
-        server_packets::setup_gauge(attacker_oid, GAUGE_RED, reuse_ms),
-    );
     Ok(())
 }
 
@@ -284,17 +307,20 @@ fn shot_mp_cost(world: &mut World, object_id: i32) -> f64 {
 
 /// CT_0 `Formulas.calculateReuseTime`: a ranged weapon's
 /// `reuseDelay × 333 / getPAtkSpd()`.
-fn reuse_time_ms(world: &World, object_id: i32) -> i32 {
+fn reload_time_ms(world: &World, object_id: i32) -> i32 {
     let p_atk_spd = world
         .objects
         .get_component::<crate::model::components::stats::CombatStats>(&object_id)
         .map(|c| c.p_atk_spd)
         .unwrap_or(1);
-    let reuse_delay = world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&object_id)
-        .map(|inv| inv.paperdoll_item_id(crate::model::inventory::PaperdollSlot::RHand))
-        .and_then(|id| world.data.item_data.get(id))
-        .map_or(0, |t| t.reuse_delay);
+    let reuse_delay = match crate::game_loop::npc::npc_template(world, object_id) {
+        Some(template) => template.base_reuse_delay_ms,
+        None => world
+            .objects
+            .get_component::<Inventory>(&object_id)
+            .map(|inv| inv.paperdoll_item_id(PaperdollSlot::RHand))
+            .and_then(|id| world.data.item_data.get(id))
+            .map_or(0, |t| t.reuse_delay),
+    };
     crate::model::formulas::timing::calculate_reuse_time(reuse_delay, p_atk_spd)
 }

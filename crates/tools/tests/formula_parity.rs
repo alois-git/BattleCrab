@@ -669,30 +669,6 @@ mod java {
         50.max((500_000.0 / attack_speed as f64) as i32)
     }
 
-    /// `Formulas.calculateTimeToHit`:
-    ///
-    /// ```java
-    /// case BOW: return (int) (totalAttackTime * 0.95);
-    /// case DUALDAGGER: case DUAL: case DUALFIST: return secondHit ? (int) (totalAttackTime * 0.6) : (int) (totalAttackTime * 0.2726);
-    /// default: return twoHanded ? (int) (totalAttackTime * 0.735) : (int) (totalAttackTime * 0.644);
-    /// ```
-    pub fn time_to_hit(total: i32, bow: bool, dual: bool, two_handed: bool, second: bool) -> i32 {
-        let t = total as f64;
-        if bow {
-            (t * 0.95) as i32
-        } else if dual {
-            if second {
-                (t * 0.6) as i32
-            } else {
-                (t * 0.2726) as i32
-            }
-        } else if two_handed {
-            (t * 0.735) as i32
-        } else {
-            (t * 0.644) as i32
-        }
-    }
-
     /// `Formulas.calculateReuseTime`:
     /// `return (int) ((weapon.getReuseDelay() * 333) / creature.getStat().getPAtkSpd());`
     pub fn reuse_time(reuse_delay: i32, p_atk_spd: i32) -> i32 {
@@ -1585,29 +1561,6 @@ fn timing_formulas_match_java_across_the_grid() {
             formulas::timing::calculate_time_between_attacks(spd),
             java::time_between_attacks(spd)
         );
-        for &total in &[50, 900, 1_500] {
-            for &(weapon, bow, dual) in &[
-                (WeaponType::Bow, true, false),
-                (WeaponType::Dual, false, true),
-                (WeaponType::DualDagger, false, true),
-                (WeaponType::DualFist, false, true),
-                (WeaponType::Sword, false, false),
-                (WeaponType::Pole, false, false),
-            ] {
-                for &two_handed in &[false, true] {
-                    for &second in &[false, true] {
-                        assert_eq!(
-                            formulas::timing::calculate_time_to_hit(
-                                total, weapon, two_handed, second
-                            ),
-                            java::time_to_hit(total, bow, dual, two_handed, second),
-                            "calculateTimeToHit diverged — {weapon:?}"
-                        );
-                        cases += 1;
-                    }
-                }
-            }
-        }
         for &reuse in &[0, 820, 1_500] {
             assert_eq!(
                 formulas::timing::calculate_reuse_time(reuse, spd),

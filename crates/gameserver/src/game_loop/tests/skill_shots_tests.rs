@@ -150,6 +150,7 @@ fn a_swing_that_hits_recharges_the_soulshot() {
     world.force_rolls([0, 0, 0, 99, 10]);
     combat::do_auto_attack(&mut world, CASTER, FIRST_MOB);
     world.clear_forced_rolls();
+    advance_ticks(&mut world, 11);
     assert!(!is_charged(&world, ShotType::Soulshots), "the hit spent it");
     assert_eq!(inv_count_of(&world, SOULSHOT), 18);
 

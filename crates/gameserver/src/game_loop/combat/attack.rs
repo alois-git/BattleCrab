@@ -6,9 +6,11 @@ use super::is_npc_oid;
 use super::refresh_attack_stance;
 use super::vitals_of;
 use super::wields_two_handed;
+use crate::data::item_data::kinds::WeaponType;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position;
 use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::space::sight::can_see;
 use crate::game_loop::{helpers, npc};
 
 use crate::model::components::combat::AttackState;
@@ -22,12 +24,21 @@ use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::scheduler::ScheduledTask;
 use crate::scheduler::ms_to_ticks;
-use crate::game_loop::space::sight::can_see;
 use crate::world::World;
 
+/// Blunts and polearms do five times their damage to a siege gate.
+const GATE_BREAKER_DAMAGE_FACTOR: f64 = 5.0;
+
+fn is_door(world: &World, object_id: i32) -> bool {
+    world
+        .objects
+        .has_component::<crate::model::door::Door>(&object_id)
+}
+
 /// Port of `Creature.doAutoAttack` + `generateAttackTargetData`/`generateHit`
-/// for the melee single-hit case, shared by players and NPCs: roll the hit
-/// now, broadcast `Attack`, land it at `timeToHit` via the scheduler.
+/// shared by players and NPCs: roll the hits now, broadcast `Attack`, land them
+/// later via the scheduler. A siege gate is hit like a creature, but it cannot
+/// dodge and has no shield.
 pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i32) {
     let Some(attacker) = combatant(world, attacker_oid) else {
         return;
@@ -88,27 +99,22 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         return;
     }
 
-    // Ranged weapons run Java's `doAttack` BOW/CROSSBOW gate before the swing:
-    // reload delay, ammunition, MP. Only players carry ammunition — an NPC
-    // archer shoots freely, as in Java (the whole block is `isPlayer()`-gated
-    // apart from the reuse timer).
-    let weapon_type = super::ranged::equipped_weapon_type(world, attacker_oid).unwrap_or_default();
-    if super::ranged::is_ranged(weapon_type)
-        && world
-            .objects
-            .has_component::<crate::model::Player>(&attacker_oid)
-        && let Err(why) = super::ranged::prepare_ranged_shot(world, attacker_oid, weapon_type)
-    {
-        super::ranged::report_refusal(world, attacker_oid, why);
-        return;
-    }
-
     let time_atk = formulas::timing::calculate_time_between_attacks(attacker.p_atk_spd);
-    // Two-handed timing needs the weapon's body part — item kinds are parsed
-    // (G5), so check the equipped right hand for SLOT_LR_HAND.
-    let two_handed = wields_two_handed(world, attacker_oid);
-    let time_to_hit =
-        formulas::timing::calculate_time_to_hit(time_atk, weapon_type, two_handed, false);
+    // Ranged weapons run Java's `doAttack` BOW/CROSSBOW gate before the swing:
+    // reload delay, ammunition, MP.
+    let weapon_type = super::ranged::equipped_weapon_type(world, attacker_oid).unwrap_or_default();
+    let mut next_attack_ms = time_atk;
+    if super::ranged::is_ranged(weapon_type) {
+        match super::ranged::prepare_ranged_shot(world, attacker_oid, weapon_type, time_atk) {
+            Ok(shot_ms) => next_attack_ms = shot_ms,
+            Err(why) => {
+                super::ranged::report_refusal(world, attacker_oid, why);
+                return;
+            }
+        }
+    }
+    let is_dual = formulas::timing::is_dual(weapon_type);
+    let hit_delays_ms = hit_delays_ms(world, attacker_oid, weapon_type, time_atk);
 
     // Face the target (Java `setHeading(calculateHeadingFrom(...))`).
     let heading = movement::calculate_heading(
@@ -116,8 +122,6 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         (target.y - attacker.y) as f64,
     );
     if let Some(pos) = world.objects.get_component_mut::<Position>(&attacker_oid) {
-        pos.heading = heading;
-    } else if let Some(pos) = world.objects.get_component_mut::<Position>(&attacker_oid) {
         pos.heading = heading;
     }
 
@@ -137,24 +141,16 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
 
     // `generateAttackTargetData` — one swing can carry several hits, and a
     // **dual** weapon rolls the whole ladder twice (miss, shield, crit,
-    // damage), each hit at half damage; the soulshot is consumed by the first
-    // non-missing hit and its boost rides the rest of the swing (Java threads
-    // `shotConsumed` through `generateHit`).
+    // damage), each hit at half damage. A charged soulshot boosts every hit of
+    // the swing.
     let weapon_id = world
         .objects
         .get_component::<crate::model::inventory::Inventory>(&attacker_oid)
         .map(|inv| inv.paperdoll_item_id(crate::model::inventory::PaperdollSlot::RHand))
         .unwrap_or(0);
-    let is_dual = matches!(
-        world.data.item_data.weapon_type(weapon_id),
-        crate::data::item_data::kinds::WeaponType::Dual
-            | crate::data::item_data::kinds::WeaponType::DualBlunt
-            | crate::data::item_data::kinds::WeaponType::DualDagger
-            | crate::data::item_data::kinds::WeaponType::DualFist
-    );
+    let has_soulshot = is_soulshot_charged(world, attacker_oid);
 
     let mut rolled: Vec<RolledHit> = Vec::new();
-    let mut shot_consumed = false;
     for _ in 0..if is_dual { 2 } else { 1 } {
         rolled.push(generate_hit(
             world,
@@ -163,7 +159,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
             target_oid,
             &target,
             is_dual,
-            &mut shot_consumed,
+            has_soulshot,
         ));
     }
 
@@ -192,7 +188,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
             extra,
             &extra_target,
             false,
-            &mut shot_consumed,
+            has_soulshot,
         );
         hits.push(hit.to_packet(extra, weapon_grade));
     }
@@ -211,15 +207,21 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         .get_component_mut::<AttackState>(&attacker_oid)
     {
         st.attack_end_tick = now + ms_to_ticks(time_atk);
+        st.has_soulshot_to_spend = has_soulshot;
     }
     // Stamped onto every hit of this swing so an abort can invalidate them.
     let swing_seq = world
         .objects
         .get_component::<AttackState>(&attacker_oid)
         .map_or(0, |st| st.swing_seq);
-    for hit in &hits {
+    for (index, hit) in hits.iter().enumerate() {
+        let delay_ms = if is_dual && index == 1 {
+            hit_delays_ms.last
+        } else {
+            hit_delays_ms.first
+        };
         world.scheduler.schedule(
-            now + ms_to_ticks(time_to_hit),
+            now + ms_to_ticks(delay_ms),
             ScheduledTask::AttackHit {
                 swing_seq,
                 attacker: attacker_oid,
@@ -235,6 +237,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     // think at the swing's end so it re-swings at the weapon's attack rate
     // instead of stalling until the coarse 1 s `AttackableAI` tick — the fix for
     // the "attack, pause a second, attack again" stutter (siege guards & mobs).
+    // An archer thinks again when his bow is reloaded.
     if !is_npc_oid(attacker_oid) {
         world.scheduler.schedule(
             now + ms_to_ticks(time_atk),
@@ -244,7 +247,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         );
     } else {
         world.scheduler.schedule(
-            now + ms_to_ticks(time_atk),
+            now + ms_to_ticks(next_attack_ms),
             ScheduledTask::NpcAttackReady {
                 npc_oid: attacker_oid,
             },
@@ -301,6 +304,77 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     }
 }
 
+/// When the blows of one swing land. Only a pair of weapons strikes twice; for
+/// any other weapon both times are the same.
+struct HitDelaysMs {
+    first: i32,
+    last: i32,
+}
+
+/// A player's blow lands at a fixed part of the swing for his kind of weapon. A
+/// monster has its own part, for example 0.39 for a wolf.
+fn hit_delays_ms(
+    world: &World,
+    attacker_oid: i32,
+    weapon_type: WeaponType,
+    swing_ms: i32,
+) -> HitDelaysMs {
+    use formulas::timing;
+    let (last_factor, first_dual_share) = match npc::npc_template(world, attacker_oid) {
+        Some(template) => (
+            template
+                .hit_time_factor
+                .unwrap_or(timing::ONE_HANDED_HIT_TIME_FACTOR),
+            timing::NPC_FIRST_DUAL_HIT_SHARE,
+        ),
+        None => (
+            timing::player_hit_time_factor(weapon_type, wields_two_handed(world, attacker_oid)),
+            timing::PLAYER_FIRST_DUAL_HIT_SHARE,
+        ),
+    };
+    let last_ms = f64::from(swing_ms) * last_factor;
+    let first_ms = if timing::is_dual(weapon_type) {
+        last_ms * first_dual_share
+    } else {
+        last_ms
+    };
+    HitDelaysMs {
+        first: first_ms as i32,
+        last: last_ms as i32,
+    }
+}
+
+fn is_soulshot_charged(world: &World, attacker_oid: i32) -> bool {
+    if is_npc_oid(attacker_oid) {
+        crate::game_loop::servitor::is_soulshot_charged(world, attacker_oid)
+    } else {
+        world
+            .objects
+            .get_component::<crate::model::Player>(&attacker_oid)
+            .is_some_and(|p| p.is_charged_shot(crate::model::ShotType::Soulshots))
+    }
+}
+
+/// The first blow of a charged swing that lands spends the soulshot. A swing
+/// that misses or is aborted keeps it (official C4).
+fn spend_soulshot_of_swing(world: &mut World, attacker_oid: i32) {
+    let has_soulshot_to_spend = world
+        .objects
+        .get_component_mut::<AttackState>(&attacker_oid)
+        .is_some_and(|state| std::mem::take(&mut state.has_soulshot_to_spend));
+    if !has_soulshot_to_spend {
+        return;
+    }
+    if is_npc_oid(attacker_oid) {
+        crate::game_loop::servitor::uncharge_soulshot(world, attacker_oid);
+    } else if let Some(player) = world
+        .objects
+        .get_component_mut::<crate::model::Player>(&attacker_oid)
+    {
+        player.uncharge_shot(crate::model::ShotType::Soulshots);
+    }
+}
+
 /// One rolled hit of a swing (Java `Hit`).
 #[derive(Clone, Copy)]
 struct RolledHit {
@@ -312,8 +386,7 @@ struct RolledHit {
 }
 
 impl RolledHit {
-    /// The grade is per hit, 0 without a soulshot: when the main target is
-    /// missed, the shot is only spent on the first swept target that is hit.
+    /// The grade is per hit, 0 without a soulshot.
     fn to_packet(self, target_object_id: i32, weapon_grade: i32) -> server_packets::AttackHit {
         server_packets::AttackHit {
             target_object_id,
@@ -329,8 +402,6 @@ impl RolledHit {
 
 /// Java `generateHit`: miss, then crit, shield and damage against `target`.
 /// `half_damage` halves the damage (each hit of a dual weapon's pair).
-/// A charged soulshot is spent on the swing's first non-miss and its boost
-/// rides every later hit of the same swing, swept targets included.
 fn generate_hit(
     world: &mut World,
     attacker_oid: i32,
@@ -338,7 +409,7 @@ fn generate_hit(
     target_oid: i32,
     target: &Combatant,
     half_damage: bool,
-    shot_consumed: &mut bool,
+    has_soulshot: bool,
 ) -> RolledHit {
     let position = get_position(attacker.x, attacker.y, target.x, target.y, target.heading);
     let condition = world.data.hit_condition_bonus.condition_bonus(
@@ -352,23 +423,12 @@ fn generate_hit(
     let miss_roll = world.roll(1000);
     let miss =
         formulas::physical::calc_hit_miss(attacker.accuracy, target.evasion, condition, miss_roll);
-    if !*shot_consumed && !miss {
-        *shot_consumed = if is_npc_oid(attacker_oid) {
-            crate::game_loop::servitor::uncharge_soulshot(world, attacker_oid)
-        } else {
-            world
-                .objects
-                .get_component_mut::<crate::model::Player>(&attacker_oid)
-                .is_some_and(|p| p.uncharge_shot(crate::model::ShotType::Soulshots))
-        };
-    }
-    let ss = *shot_consumed;
     if miss {
         return RolledHit {
             miss,
             crit: false,
             damage: 0,
-            ss,
+            ss: false,
             shield: formulas::physical::SHIELD_NONE,
         };
     }
@@ -376,8 +436,8 @@ fn generate_hit(
     // a crit or a bow shot is blocked three times as often), then
     // `calcPhysDam(…, null, shld, crit, ss)`.
     let crit = super::roll_crit(world, attacker_oid, target_oid, None);
-    let bow = super::ranged::equipped_weapon_type(world, attacker_oid)
-        == Some(crate::data::item_data::kinds::WeaponType::Bow);
+    let weapon_type = super::ranged::equipped_weapon_type(world, attacker_oid);
+    let bow = weapon_type == Some(WeaponType::Bow);
     let shield = super::roll_shield(
         world,
         attacker_oid,
@@ -385,14 +445,26 @@ fn generate_hit(
         false,
         formulas::physical::ShieldAttack::AutoAttack { bow, crit },
     );
-    let damage =
-        super::calc_phys_dam(world, attacker_oid, target_oid, None, shield, crit, ss) as i32;
+    let mut damage = super::calc_phys_dam(
+        world,
+        attacker_oid,
+        target_oid,
+        None,
+        shield,
+        crit,
+        has_soulshot,
+    );
+    let breaks_gates = matches!(weapon_type, Some(WeaponType::Blunt | WeaponType::Pole));
+    if breaks_gates && is_door(world, target_oid) {
+        damage *= GATE_BREAKER_DAMAGE_FACTOR;
+    }
+    let damage = damage as i32;
     let damage = if half_damage { damage / 2 } else { damage };
     RolledHit {
         miss,
         crit,
         damage,
-        ss,
+        ss: has_soulshot,
         shield,
     }
 }
@@ -549,19 +621,8 @@ pub(crate) fn handle_attack_hit(
     if attacker_alive != Some(true) {
         return;
     }
-    // A siege-gate swing (`do_door_swing`): doors have no `Vitals`, so they
-    // take their own branch. `damage_door` checks the siege again, since the
-    // hit can outlive the siege ending mid-swing.
-    if world
-        .objects
-        .has_component::<crate::model::door::Door>(&target)
-    {
-        apply_door_damage(world, attacker, target, damage);
-        return;
-    }
     // Target dead/gone → skipped (Java's per-hit target check).
-    let target_alive = vitals_of(world, target).map(|v| !v.dead);
-    if target_alive != Some(true) {
+    if super::target_is_dead(world, target) {
         return;
     }
 
@@ -605,6 +666,14 @@ pub(crate) fn handle_attack_hit(
                 &[SmParam::Int(damage)],
             );
         }
+    }
+
+    spend_soulshot_of_swing(world, attacker);
+
+    if is_door(world, target) {
+        // It checks the siege again, since it can end during the swing.
+        apply_door_damage(world, attacker, target, damage);
+        return;
     }
 
     if damage > 0 {

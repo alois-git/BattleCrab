@@ -52,6 +52,7 @@ fn elroki_teleporter_refuses_combat_then_ferries() {
             attack_end_tick: 0,
             stance_until_tick: world.tick + 150,
             swing_seq: 0,
+            has_soulshot_to_spend: false,
         },
     );
     bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElrokiTeleporters"));
@@ -927,6 +928,7 @@ fn a_ghost_tyrannosaurus_leaves_when_it_is_not_fighting() {
             attack_end_tick: 0,
             stance_until_tick: world.tick + 10,
             swing_seq: 0,
+            has_soulshot_to_spend: false,
         },
     );
     crate::scripts::primeval_isle::handle_ghost_despawn(&mut world, ISLAND_NPC);

@@ -65,6 +65,7 @@ mod augment_skill_tests;
 mod auth_guard_tests;
 mod auto_play_tests;
 mod auto_potions_tests;
+mod attack_rules_tests;
 mod baby_pets_tests;
 mod baium_tests;
 mod block_list_tests;
