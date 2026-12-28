@@ -415,7 +415,7 @@
 		<isDebuff>true</isDebuff>
 		<magicLevel>85</magicLevel>
 		<overHit>true</overHit>
-		<power>28600</power>
+		<power>11000</power>
 		<trait>SHOCK</trait>
 		<effects>
 			<effect name="PhysicalDamage" />
@@ -445,7 +445,7 @@
 		<isDebuff>true</isDebuff>
 		<magicLevel>85</magicLevel>
 		<overHit>true</overHit>
-		<power>28600</power>
+		<power>11000</power>
 		<trait>SHOCK</trait>
 		<effects>
 			<effect name="PhysicalDamage" />
@@ -632,7 +632,7 @@
 		<effectRange>400</effectRange>
 		<hitTime>2200</hitTime>
 		<magicLevel>85</magicLevel>
-		<power>57200</power>
+		<power>22000</power>
 		<effects>
 			<effect name="PhysicalDamage" />
 		</effects>
@@ -651,7 +651,7 @@
 		<effectRange>400</effectRange>
 		<hitTime>2200</hitTime>
 		<magicLevel>85</magicLevel>
-		<power>57200</power>
+		<power>22000</power>
 		<effects>
 			<effect name="PhysicalDamage" />
 		</effects>

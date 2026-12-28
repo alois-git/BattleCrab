@@ -420,9 +420,9 @@
 		<hitTime>1300</hitTime>
 		<magicLevel>85</magicLevel>
 		<power>
-			<value level="1">1000</value>
-			<value level="2">1500</value>
-			<value level="3">2000</value>
+			<value level="1">15835</value>
+			<value level="2">19096</value>
+			<value level="3">16176</value>
 		</power>
 		<reuseDelay>10000</reuseDelay>
 		<effects>
