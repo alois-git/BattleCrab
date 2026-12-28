@@ -1440,6 +1440,8 @@ Differences from CT_0 found by comparing with the official C4 server
   40 and 95 %. The Cancel Magic of monsters and bosses (`DispelAll`) takes a buff
   with `2 × level gap + 75` %, at least 20 %, and scans again after each success.
   A buff without a magic level is never cancelled.
+- **Cancellation** (1056) has the rate 25 (aCis; CT_0 has 5, the original C4 value
+  is not known).
 - **Fake Death** fools every monster or none, with one 70 % roll per use, and on a
   success the monsters that already attack forget the player. A hit after the
   first 3 s makes him stand up. `PlayerFakeDeathUpProtection` is removed.

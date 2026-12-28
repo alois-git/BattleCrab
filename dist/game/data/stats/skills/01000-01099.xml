@@ -5405,7 +5405,7 @@
 		<effects>
 			<effect name="DispelByCategory">
 				<slot>BUFF</slot>
-				<rate>5</rate>
+				<rate>25</rate>
 				<max>5</max> <!-- Interlude: Decreased rate to 5 from 25 -->
 			</effect>
 		</effects>

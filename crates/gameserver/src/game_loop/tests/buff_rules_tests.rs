@@ -150,7 +150,7 @@ fn cancellation_follows_the_level_gap_and_the_duration() {
     let chance_against = |world: &World, held: (i32, i32)| {
         let cancel = skill_by_id(world, CANCELLATION.0, CANCELLATION.1).unwrap();
         let buff = skill_by_id(world, held.0, held.1).unwrap();
-        let rate = 5;
+        let rate = 25;
         f64::from((cancel.magic_level - buff.magic_level) * 2 + rate + buff.abnormal_time / 120)
             .clamp(25.0, 75.0)
     };
