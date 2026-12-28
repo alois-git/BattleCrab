@@ -294,10 +294,9 @@ fn feed_mount(world: &mut World, _client_id: u32, object_id: i32, item_object_id
 ///   the scroll path: a Scroll of Escape (736 → 2013) casts for 20 s, a
 ///   Scroll: Might (3933 → 2057) for 4 s.
 ///
-/// Consumption follows `checkConsume` (see [`check_consume`]) and, as in
-/// Java, happens as soon as the branch *starts* — a scroll is spent even if
-/// the cast is interrupted, since `useMagic` returning true is what sets
-/// `successfulUse`.
+/// The item is taken once, by its skill or by the handler (see
+/// [`handler_takes_item`]). It is taken when the branch *starts*, so a scroll is
+/// spent even if the cast is interrupted.
 ///
 /// `<cond>` gating is **not** a narrowing any more: `UseItem` runs
 /// `ItemTemplate.checkCondition` (`items::conditions`) before it reaches this
@@ -462,7 +461,8 @@ pub(crate) fn use_item_by_object_id(world: &mut World, player_oid: i32, item_obj
 
 fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     use crate::game_loop::skills::cast::{
-        check_skill_reuse, resolve_cast_target, set_skill_reuse, start_casting,
+        check_skill_reuse, has_skill_reagent, resolve_cast_target, set_skill_reuse,
+        start_casting, take_skill_reagent,
     };
     use crate::game_loop::skills::effects::apply_skill_effects;
     use crate::model::Player;
@@ -505,17 +505,18 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
         }
     }
 
+    let skill_uses_up_an_item = item_skills.iter().any(|&(skill_id, skill_level)| {
+        skills::skill_by_id(world, skill_id, skill_level)
+            .is_some_and(|skill| skill.item_consume_id > 0)
+    });
+    let handler_takes_item =
+        handler_takes_item(default_action, skill_uses_up_an_item, immediate_effect);
     let mut used = false;
-    // `hasConsumeSkill` — Java sets it for every listed skill, *before* any of
-    // the per-skill `continue`s, so a skill that never fires still counts.
-    let mut has_consume_skill = false;
+    let mut is_item_taken = false;
     for (skill_id, skill_level) in item_skills {
         let Some(skill) = skills::skill_by_id(world, skill_id, skill_level) else {
             continue;
         };
-        if skill.item_consume_id > 0 {
-            has_consume_skill = true;
-        }
         if !check_skill_reuse(world, client_id, object_id, &skill) {
             continue;
         }
@@ -535,7 +536,21 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
                 }
             }
         };
+        if !has_skill_reagent(world, object_id, &skill) {
+            helpers::send_message(
+                world,
+                client_id,
+                "There are not enough necessary items to use the skill.",
+            );
+            continue;
+        }
         if skill.without_action || immediate_effect || ex_immediate_effect {
+            // An instant effect cannot be undone, so the item is taken first.
+            if handler_takes_item && !is_item_taken {
+                destroy_used_item(world, object_id, item_object_id);
+                is_item_taken = true;
+            }
+            take_skill_reagent(world, client_id, object_id, &skill);
             if !crate::game_loop::items::cursed_weapon::blocks_support_skill(
                 world, object_id, target_oid, &skill,
             ) {
@@ -556,45 +571,26 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
             }
             // `start_casting` registers the reuse itself.
             start_casting(world, client_id, object_id, &skill, target_oid);
-            // Java `SkillCaster(caster, target, skill, item, …)`: a
-            // `SKILL_REDUCE_ON_SKILL_SUCCESS` item rides the cast and is spent
-            // by `finishSkill` only if it lands.
-            if default_action
-                == crate::data::item_data::kinds::ActionType::SkillReduceOnSkillSuccess
-            {
-                skills::cast::set_cast_trigger_item(world, object_id, item_object_id);
-            }
         }
         used = true;
     }
 
-    if used && check_consume(default_action, has_consume_skill, immediate_effect) {
+    if used && handler_takes_item && !is_item_taken {
         destroy_used_item(world, object_id, item_object_id);
     }
 }
 
-/// Port of `ItemSkillsTemplate.checkConsume`: whether the *item handler* is
-/// the one that destroys the item.
-fn check_consume(
+/// `ItemSkillsTemplate.checkConsume`: whether using the item takes it here. When
+/// its skill uses up an item, the skill takes it instead (`take_skill_reagent`).
+fn handler_takes_item(
     default_action: crate::data::item_data::kinds::ActionType,
-    has_consume_skill: bool,
+    skill_uses_up_an_item: bool,
     immediate_effect: bool,
 ) -> bool {
     use crate::data::item_data::kinds::ActionType;
-    match default_action {
-        // Java: `if (!hasConsumeSkill && hasImmediateEffect()) return true;`
-        // then falls out of the switch to `return hasConsumeSkill`.
-        ActionType::Capsule | ActionType::SkillReduce => has_consume_skill || immediate_effect,
-        // Java returns false: these are destroyed by `SkillCaster.finishSkill`
-        // when the cast actually *lands* — the cast carries the item
-        // (`CastState.trigger_item_object_id`) and the finish phase spends
-        // `itemConsumeCount` of it, so an interrupted cast costs nothing.
-        ActionType::SkillReduceOnSkillSuccess => false,
-        // `servitor::use_beast_shot` takes the shots itself, as many as the
-        // pet's level demands.
-        ActionType::SummonSoulshot | ActionType::SummonSpiritshot => false,
-        ActionType::Other => has_consume_skill,
-    }
+    matches!(default_action, ActionType::Capsule | ActionType::SkillReduce)
+        && !skill_uses_up_an_item
+        && immediate_effect
 }
 
 /// Destroys one unit of a used etc item and notifies the client — the

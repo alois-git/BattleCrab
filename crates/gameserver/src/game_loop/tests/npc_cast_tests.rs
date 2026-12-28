@@ -273,7 +273,6 @@ fn npc_cast(world: &mut World) {
             launched: false,
             cancel_ms: 0,
             cool_ms: 0,
-            trigger_item_object_id: 0,
         }),
     );
 }

@@ -14,7 +14,6 @@ mod target;
 
 pub(crate) use abort::{
     abort_all_skill_casters, abort_cast, abort_cast_when_untargeted, break_cast, known_skill_level,
-    set_cast_trigger_item,
 };
 #[cfg(test)]
 pub(crate) use channeling::buff_level;
@@ -31,7 +30,9 @@ pub(crate) use request::{
     use_item_skill_on, use_magic, use_magic_on,
 };
 pub(crate) use reuse::{check_skill_reuse, set_skill_reuse};
-pub(crate) use start::{begin_cast, start_casting, stop_casting};
+pub(crate) use start::{
+    begin_cast, has_skill_reagent, start_casting, stop_casting, take_skill_reagent,
+};
 pub(crate) use target::{
     finalize_target, in_cast_range, is_artefact, resolve_cast_target, selection_fits, target_state,
 };

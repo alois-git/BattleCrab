@@ -21,6 +21,39 @@ use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
 use crate::scheduler::ms_to_ticks;
 use crate::world::World;
+/// Whether the player holds the item that this skill uses up. A skill that uses
+/// up nothing always passes.
+pub(crate) fn has_skill_reagent(world: &World, object_id: i32, skill: &Skill) -> bool {
+    skill.item_consume_id <= 0
+        || skill.item_consume_count <= 0
+        || world
+            .objects
+            .get_component::<crate::model::inventory::Inventory>(&object_id)
+            .is_some_and(|inventory| {
+                inventory.count_of(skill.item_consume_id) >= i64::from(skill.item_consume_count)
+            })
+}
+
+/// Takes the item that this skill uses up, also when the skill comes from that
+/// same item. The item handler only takes items whose skill uses up nothing, so
+/// nothing is paid twice.
+pub(crate) fn take_skill_reagent(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    skill: &Skill,
+) {
+    if skill.item_consume_id > 0 && skill.item_consume_count > 0 {
+        inventory::take_items(
+            world,
+            client_id,
+            object_id,
+            skill.item_consume_id,
+            i64::from(skill.item_consume_count),
+        );
+    }
+}
+
 /// Port of `SkillCaster.startCasting` (phase 0). Narrowing: no skill mastery,
 /// no `MAGIC_REUSE_RATE` stat (reuse = the skill's `reuseDelay`), no fame/
 /// clan-rep consumes (item reagents ARE consumed — see below), no
@@ -63,30 +96,7 @@ pub(crate) fn start_casting(
     // under the shared group id when the skill has one.
     let reuse_ms = set_skill_reuse(world, object_id, skill);
 
-    // Reagent consume (`SkillCaster.startCasting`): bad skills and pure
-    // reagents (Java `defaultAction == NONE` — this port's `ActionType::Other`
-    // covers NONE plus values `checkConsume` never branches on) pay at cast
-    // start; usable items pay in their own handler, so scrolls don't consume
-    // twice. Volcano's Magic Symbol 8876 lands here.
-    if skill.item_consume_id > 0 && skill.item_consume_count > 0 {
-        let is_reagent = skill.is_bad()
-            || world
-                .data
-                .item_data
-                .get(skill.item_consume_id)
-                .is_none_or(|t| {
-                    t.default_action == crate::data::item_data::kinds::ActionType::Other
-                });
-        if is_reagent {
-            inventory::take_items(
-                world,
-                client_id,
-                object_id,
-                skill.item_consume_id,
-                skill.item_consume_count as i64,
-            );
-        }
-    }
+    take_skill_reagent(world, client_id, object_id, skill);
 
     // The post-cast raid-curse scan (Java runs it at the tail of the cast, so
     // the skill itself goes off first). Catches a high-level player *helping*
@@ -242,8 +252,7 @@ pub(crate) fn start_casting(
 /// Everything caster-specific stays with the callers — the cast-time formulas
 /// differ deliberately (DEX/WIT for a player, raw `atkSpd/333` for an NPC),
 /// and the sequence counter lives on `Player` for one and `NpcAi` for the
-/// other. `trigger_item_object_id` starts 0 for both; the item-skill path
-/// stamps it right after via [`set_cast_trigger_item`].
+/// other.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn begin_cast(
     world: &mut World,
@@ -266,7 +275,6 @@ pub(crate) fn begin_cast(
             launched: false,
             cancel_ms,
             cool_ms,
-            trigger_item_object_id: 0,
         }),
     );
     world.scheduler.schedule(

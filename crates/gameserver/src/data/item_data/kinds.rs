@@ -384,19 +384,14 @@ impl ItemHandler {
 }
 
 /// `<set name="default_action">` (Java `ActionType`), narrowed to the three
-/// values `ItemSkillsTemplate.checkConsume` branches on. Everything else —
-/// `EQUIP`, `PEEL`, `RECIPE`, … — collapses to [`ActionType::Other`], which
-/// takes `checkConsume`'s fallthrough (`return hasConsumeSkill`) exactly like
-/// Java's unlisted cases.
+/// values the item handlers branch on. Everything else — `EQUIP`, `PEEL`,
+/// `RECIPE`, … — collapses to [`ActionType::Other`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum ActionType {
     #[default]
     Other,
     Capsule,
     SkillReduce,
-    /// The item is destroyed by `SkillCaster.finishSkill` when the cast
-    /// actually lands, never by the item handler.
-    SkillReduceOnSkillSuccess,
     /// Beast Soulshot / Beast Spiritshot — a **summon's** shots, charged from
     /// the owner's inventory before the summon swings (Java
     /// `Summon.rechargeShots`). Distinct from the player's own shots, which
@@ -410,7 +405,6 @@ impl ActionType {
         match name {
             Some("CAPSULE") => ActionType::Capsule,
             Some("SKILL_REDUCE") => ActionType::SkillReduce,
-            Some("SKILL_REDUCE_ON_SKILL_SUCCESS") => ActionType::SkillReduceOnSkillSuccess,
             Some("SUMMON_SOULSHOT") => ActionType::SummonSoulshot,
             Some("SUMMON_SPIRITSHOT") => ActionType::SummonSpiritshot,
             _ => ActionType::Other,

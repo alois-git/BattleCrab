@@ -7,7 +7,6 @@ use super::in_cast_range;
 use super::matchup_effects;
 use super::stop_casting;
 use super::target_state;
-use crate::game_loop::character::inventory;
 use crate::game_loop::common::maybe_distance_too_far;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
@@ -205,28 +204,6 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
             );
         }
         crate::game_loop::party::notify_party_vitals(world, player_object_id);
-    }
-
-    // Java `SkillCaster.finishSkill`'s item consume, between the MP/HP spend and
-    // the effects: a `SKILL_REDUCE_ON_SKILL_SUCCESS` item is spent *here*, and
-    // a failed spend (someone dropped/traded it mid-cast) aborts the cast with
-    // no effects at all — Java's `return false`.
-    if cast.trigger_item_object_id != 0 && skill.item_consume_id > 0 && skill.item_consume_count > 0
-    {
-        let taken = world
-            .objects
-            .get_component_mut::<crate::model::inventory::Inventory>(&player_object_id)
-            .and_then(|inv| {
-                inv.remove_by_object_id(
-                    cast.trigger_item_object_id,
-                    i64::from(skill.item_consume_count),
-                )
-            });
-        let Some(change) = taken else {
-            stop_casting(world, player_object_id);
-            return;
-        };
-        inventory::send_inventory_update(world, player_object_id, vec![change]);
     }
 
     // `Skill.forEachTargetAffected` — expand the primary target through the

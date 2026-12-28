@@ -138,7 +138,6 @@ fn arrival_does_not_think_while_the_mob_is_casting() {
             launched: false,
             cancel_ms: 0,
             cool_ms: 0,
-            trigger_item_object_id: 0,
         }),
     );
 

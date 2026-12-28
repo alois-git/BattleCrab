@@ -559,21 +559,14 @@ fn cast_or_walk_into_range(
     // `itemConsumeId × itemConsumeCount` must be in inventory — SM 2156.
     // (Java uses a different message for SUMMON-effect skills; that path is
     // G29's.) The consume itself happens at cast start (`start_casting`).
-    if skill.item_consume_id > 0 && skill.item_consume_count > 0 {
-        let have = world
-            .objects
-            .get_component::<crate::model::inventory::Inventory>(&object_id)
-            .map(|inv| inv.count_of(skill.item_consume_id))
-            .unwrap_or(0);
-        if have < skill.item_consume_count as i64 {
-            helpers::send_message(
-                world,
-                client_id,
-                "There are not enough necessary items to use the skill.",
-            );
-            helpers::send_action_failed(world, client_id);
-            return;
-        }
+    if !super::has_skill_reagent(world, object_id, skill) {
+        helpers::send_message(
+            world,
+            client_id,
+            "There are not enough necessary items to use the skill.",
+        );
+        helpers::send_action_failed(world, client_id);
+        return;
     }
 
     // Shift-click is Java's `dontMove`, and the target handlers test it with a

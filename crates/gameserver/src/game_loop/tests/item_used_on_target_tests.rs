@@ -144,3 +144,62 @@ fn spice_is_refused_by_other_targets() {
         assert_eq!(item_count(&world, PLAYER, spice_id), 1);
     }
 }
+
+/// Pollen has a hostile skill that uses up one Pollen.
+#[test]
+fn a_hostile_item_skill_uses_up_one_item() {
+    const POLLEN: i32 = 6391;
+    let (mut world, pollen, _rx) = world_with_target(POLLEN, MONSTER_NPC, 30);
+    inventory::give_item_with_earned_message(&mut world, 1, PLAYER, POLLEN, 4);
+    on_packet(&mut world, 1, use_item_packet(pollen));
+    advance_world(&mut world, 20);
+    assert_eq!(item_count(&world, PLAYER, POLLEN), 4);
+}
+
+#[test]
+fn an_instant_item_skill_uses_up_one_item() {
+    const FIREWORK: i32 = 6406;
+    let (mut world, firework, _rx) = world_with_target(FIREWORK, MONSTER_NPC, 30);
+    inventory::give_item_with_earned_message(&mut world, 1, PLAYER, FIREWORK, 4);
+    on_packet(&mut world, 1, use_item_packet(firework));
+    advance_world(&mut world, 20);
+    assert_eq!(item_count(&world, PLAYER, FIREWORK), 4);
+}
+
+/// The Key of Enigma turns a Lockup Research Report into another item. The
+/// report is used up, not the key.
+#[test]
+fn an_item_skill_that_uses_up_another_item_keeps_its_own() {
+    const KEY_OF_ENIGMA: i32 = 8060;
+    const LOCKED_REPORT: i32 = 8058;
+    const OPENED_REPORT: i32 = 8059;
+    let (mut world, key, _rx) = world_with_target(KEY_OF_ENIGMA, MONSTER_NPC, 30);
+    on_packet(&mut world, 1, use_item_packet(key));
+    advance_world(&mut world, 20);
+    assert_eq!(item_count(&world, PLAYER, OPENED_REPORT), 0);
+    assert_eq!(item_count(&world, PLAYER, KEY_OF_ENIGMA), 1);
+
+    inventory::give_item_with_earned_message(&mut world, 1, PLAYER, LOCKED_REPORT, 2);
+    on_packet(&mut world, 1, use_item_packet(key));
+    advance_world(&mut world, 20);
+    assert_eq!(item_count(&world, PLAYER, OPENED_REPORT), 1);
+    assert_eq!(item_count(&world, PLAYER, LOCKED_REPORT), 1);
+    assert_eq!(item_count(&world, PLAYER, KEY_OF_ENIGMA), 1);
+}
+
+/// Fortune of Noblesse is a learned skill that uses up four Lucky Charms.
+#[test]
+fn a_learned_skill_uses_up_its_items() {
+    const LUCKY_CHARM: i32 = 5806;
+    let (mut world, _, _rx) = world_with_target(LUCKY_CHARM, MONSTER_NPC, 30);
+    inventory::give_item_with_earned_message(&mut world, 1, PLAYER, LUCKY_CHARM, 5);
+    let fortune_of_noblesse = world.data.skill_data.get(1325, 1).unwrap().clone();
+    crate::game_loop::skills::cast::start_casting(
+        &mut world,
+        1,
+        PLAYER,
+        &fortune_of_noblesse,
+        PLAYER,
+    );
+    assert_eq!(item_count(&world, PLAYER, LUCKY_CHARM), 2);
+}
