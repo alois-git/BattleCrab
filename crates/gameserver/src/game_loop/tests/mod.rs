@@ -238,6 +238,7 @@ mod valakas_tests;
 mod venom_tests;
 mod vervato_tests;
 mod visibility_tests;
+mod walk_interrupt_tests;
 mod walker_tests;
 mod water_tests;
 mod weight_tests;
