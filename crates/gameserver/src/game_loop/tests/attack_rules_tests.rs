@@ -409,7 +409,8 @@ fn a_gate_takes_critical_hits_and_soulshots() {
         .objects
         .get_component_mut::<CombatStats>(&PLAYER)
         .unwrap()
-        .crit_hit = 1000.0;
+        .crit_hit = 500.0;
+    world.force_rolls([0, 0]);
     let (critical_damage, critical_flags) = swing(&mut world);
     assert_eq!(critical_flags & CRITICAL, CRITICAL);
     assert!(critical_damage > plain_damage);
@@ -488,6 +489,77 @@ fn a_target_far_above_is_out_of_reach() {
     );
     assert!(is_in_reach_at(&mut world, half_heights + 35));
     assert!(!is_in_reach_at(&mut world, half_heights + 45));
+}
+
+/// aCis: `70 · P. Atk. / P. Def.`, +5 % from the side and +20 % from behind, and
+/// 88 % to hit when accuracy and evasion are equal, by day and by night.
+#[test]
+fn a_normal_hit_follows_acis() {
+    const NORTH: i32 = 16384;
+    let (mut world, mut rx) = real_world();
+    let wolf = spawn(&mut world, WOLF, 30);
+    let wolf_stats = world
+        .objects
+        .get_component_mut::<CombatStats>(&wolf)
+        .unwrap();
+    wolf_stats.p_def = 50.0;
+    let evasion = wolf_stats.evasion;
+    let stats = world
+        .objects
+        .get_component_mut::<CombatStats>(&PLAYER)
+        .unwrap();
+    (stats.p_atk, stats.crit_hit, stats.random_dmg) = (100.0, 100.0, 0);
+    stats.accuracy = evasion;
+    // The two first rolls of a swing: hit out of 1000, critical out of 1000.
+    let mut swing = |heading: i32, hit_roll: i32, crit_roll: i32| {
+        set_heading(&mut world, wolf, heading);
+        drain(&mut rx);
+        world.force_rolls([hit_roll, crit_roll, 0]);
+        combat::do_auto_attack(&mut world, PLAYER, wolf);
+        world.clear_forced_rolls();
+        first_hit(&mut rx)
+    };
+    assert_eq!(swing(WEST, 0, 999), (140, 0));
+    assert_eq!(swing(NORTH, 0, 999), (147, 0));
+    assert_eq!(swing(0, 0, 999), (168, 0));
+
+    assert_eq!(swing(WEST, 881, 999).1, 0);
+    assert_eq!(swing(WEST, 882, 999).1, MISSED);
+    assert_eq!(swing(0, 979, 999).1, 0);
+    assert_eq!(swing(0, 980, 999).1, MISSED);
+
+    // A critical rate of 100: ×1.1 for the height, and ×1.3 from behind. The
+    // position bonus of 28 is not doubled.
+    assert_eq!(swing(WEST, 0, 109), (280, CRITICAL));
+    assert_eq!(swing(WEST, 0, 111), (140, 0));
+    assert_eq!(swing(0, 0, 142), (308, CRITICAL));
+    assert_eq!(swing(0, 0, 144), (168, 0));
+}
+
+/// The soulshot of a player with two swords is ×2.04 instead of ×2.
+#[test]
+fn two_swords_get_a_stronger_soulshot() {
+    for (weapon, expected) in [(SHORT_SWORD, 280), (DUALS, 285 / 2)] {
+        let (mut world, mut rx) = real_world();
+        wield(&mut world, weapon);
+        let wolf = spawn(&mut world, WOLF, 30);
+        set_heading(&mut world, wolf, WEST);
+        world
+            .objects
+            .get_component_mut::<CombatStats>(&wolf)
+            .unwrap()
+            .p_def = 50.0;
+        pin_swing_damage(&mut world, PLAYER);
+        world
+            .objects
+            .get_component_mut::<CombatStats>(&PLAYER)
+            .unwrap()
+            .p_atk = 100.0;
+        charge_soulshot(&mut world);
+        drain(&mut rx);
+        combat::do_auto_attack(&mut world, PLAYER, wolf);
+        assert_eq!(first_hit(&mut rx).0, expected);
+    }
 }
 
 /// Pins the CT_0 formula of a physical skill, which stays by decision of the

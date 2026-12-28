@@ -1281,7 +1281,6 @@ pub(crate) fn stationary_pawn(pos: components::space::Position) -> Combatant {
         x: pos.x,
         y: pos.y,
         z: pos.z,
-        heading: pos.heading,
         collision_radius: 0.0,
         collision_height: 0.0,
         dead: false,

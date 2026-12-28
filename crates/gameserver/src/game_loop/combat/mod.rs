@@ -92,7 +92,6 @@ pub(crate) struct Combatant {
     pub x: i32,
     pub y: i32,
     pub z: i32,
-    pub heading: i32,
     pub collision_radius: f64,
     /// Infinite for a siege gate, which can be hit at any height.
     pub collision_height: f64,
@@ -123,7 +122,6 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
             x: pos.x,
             y: pos.y,
             z: pos.z,
-            heading: pos.heading,
             collision_radius: DOOR_COLLISION_RADIUS,
             collision_height: f64::INFINITY,
             dead: door.current_hp <= 0,
@@ -144,7 +142,6 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
         x: pos.x,
         y: pos.y,
         z: pos.z,
-        heading: pos.heading,
         collision_radius: collision.radius,
         collision_height: collision.height,
         dead: vitals.dead,
@@ -384,9 +381,28 @@ pub(crate) fn position_of(world: &World, attacker_oid: i32, target_oid: i32) -> 
     }
 }
 
-/// CT_0 `Formulas.calcCrit(attacker, target, skill)`. A skill rolls
-/// `baseCritRate × 10 × STR bonus`; an auto-attack rolls `getCriticalHit()`
-/// × the positional `CRITICAL_RATE`. The target's `DEFENCE_CRITICAL_RATE`
+/// Where a normal hit comes from. A gate has no side or back.
+fn normal_hit_position_of(
+    world: &World,
+    attacker_oid: i32,
+    target_oid: i32,
+) -> movement::Position {
+    let is_gate = world
+        .objects
+        .has_component::<crate::model::door::Door>(&target_oid);
+    match (
+        world.objects.get_component::<Position>(&attacker_oid),
+        world.objects.get_component::<Position>(&target_oid),
+    ) {
+        (Some(a), Some(t)) if !is_gate => {
+            movement::get_position(a.x, a.y, t.x, t.y, t.heading)
+        }
+        _ => movement::Position::Front,
+    }
+}
+
+/// A skill rolls `baseCritRate × 10 × STR bonus` (CT_0 `Formulas.calcCrit`), a
+/// normal hit the rate of [`formulas::physical::auto_attack_crit_rate`]. The target's `DEFENCE_CRITICAL_RATE`
 /// (`getValue(…, rate)`) and `_ADD` decide against `Rnd.get(1000)`.
 pub(crate) fn roll_crit(
     world: &mut World,
@@ -406,10 +422,18 @@ pub(crate) fn roll_crit(
                 .get_component::<CombatStats>(&attacker_oid)
                 .map(|c| c.crit_hit)
                 .unwrap_or(0.0);
-            let position = position_of(world, attacker_oid, target_oid);
+            let position = normal_hit_position_of(world, attacker_oid, target_oid);
+            let z_of = |oid: i32| {
+                world
+                    .objects
+                    .get_component::<Position>(&oid)
+                    .map_or(0, |pos| pos.z)
+            };
             formulas::physical::auto_attack_crit_rate(
                 crit_hit,
                 crit_rate_position_mul(world, attacker_oid, position),
+                position,
+                z_of(attacker_oid) - z_of(target_oid),
             )
         }
     };
@@ -418,9 +442,8 @@ pub(crate) fn roll_crit(
     formulas::physical::calc_crit(rate, def_mul, def_add, roll)
 }
 
-/// CT_0 `Formulas.calcPhysDam(attacker, target, skill, shld, crit, ss)`
-/// against world state. `skill` is `None` for an auto-attack, else the skill
-/// and its `power`. Rolls the attacker's random-damage spread.
+/// The damage of a normal hit (`skill` is `None`, aCis formula) or of a physical
+/// skill with its `power` (CT_0 `Formulas.calcPhysDam`). Rolls the attacker's random-damage spread.
 pub(crate) fn calc_phys_dam(
     world: &mut World,
     attacker_oid: i32,
@@ -453,13 +476,8 @@ pub(crate) fn calc_phys_dam(
     if shield == formulas::physical::SHIELD_SUCCEED {
         defence += shield_stats(world, target_oid).0;
     }
-    // A gate has no side or back for a normal hit.
-    let is_hit_on_gate = skill.is_none()
-        && world
-            .objects
-            .has_component::<crate::model::door::Door>(&target_oid);
-    let position = if is_hit_on_gate {
-        movement::Position::Front
+    let position = if skill.is_none() {
+        normal_hit_position_of(world, attacker_oid, target_oid)
     } else {
         position_of(world, attacker_oid, target_oid)
     };
@@ -473,7 +491,7 @@ pub(crate) fn calc_phys_dam(
     } else {
         Stat::PvePhysicalSkillDamage
     };
-    formulas::physical::calc_phys_dam(&formulas::physical::PhysDam {
+    let hit = formulas::physical::PhysDam {
         p_atk,
         defence,
         skill_power: skill.map(|(_, p)| p),
@@ -513,6 +531,28 @@ pub(crate) fn calc_phys_dam(
             ),
         },
         pve_dmg: pve_dmg(world, attacker_oid, target_oid, pve_stat),
+    };
+    if skill.is_some() {
+        return formulas::physical::calc_phys_dam(&hit);
+    }
+    let has_dual_weapon = ranged::equipped_weapon_type(world, attacker_oid)
+        .is_some_and(formulas::timing::is_dual);
+    formulas::physical::calc_normal_hit_damage(&formulas::physical::NormalHit {
+        p_atk,
+        defence,
+        soulshot_factor: if ss {
+            formulas::physical::soulshot_factor(!is_npc_oid(attacker_oid) && has_dual_weapon)
+        } else {
+            1.0
+        },
+        crit,
+        position,
+        cd: hit.cd,
+        other_factors: hit.attack_trait
+            * hit.random_mul
+            * hit.pvp_dmg
+            * hit.attribute
+            * hit.pve_dmg,
     })
 }
 

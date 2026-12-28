@@ -27,7 +27,6 @@ pub mod experience;
 pub mod dimensional_rift_data;
 pub mod four_sepulchers_data;
 pub mod henna_data;
-pub mod hit_condition_bonus;
 pub mod htm_cache;
 pub mod initial_equipment;
 pub mod initial_shortcut;
@@ -82,7 +81,6 @@ pub use experience::ExperienceData;
 pub use dimensional_rift_data::DimensionalRiftData;
 pub use four_sepulchers_data::FourSepulchersData;
 pub use henna_data::HennaData;
-pub use hit_condition_bonus::HitConditionBonusData;
 pub use initial_equipment::InitialEquipmentData;
 pub use initial_shortcut::InitialShortcutData;
 pub use item_data::ItemData;
@@ -244,7 +242,6 @@ pub struct GameData {
     /// Per-template AI skill buckets — see [`NpcAiSkillIndex`].
     pub npc_ai_skills: NpcAiSkillIndex,
     pub spawn_data: SpawnData,
-    pub hit_condition_bonus: HitConditionBonusData,
     /// `KarmaData` — the per-level divisor `Formulas.calculateKarmaLost` reads.
     pub karma: KarmaData,
     /// `EnchantItemHPBonusData` — the max-HP an enchanted armour piece adds.
@@ -455,7 +452,6 @@ impl GameData {
             pet_data: pet_data::PetData::load_from(file_path),
             npc_ai_skills,
             spawn_data: SpawnData::load_from(file_path),
-            hit_condition_bonus: HitConditionBonusData::load_from(file_path),
             karma: KarmaData::load_from(file_path),
             enchant_hp_bonus: EnchantHpBonusData::load_from(file_path),
             xp_lost: PlayerXpPercentLostData::load_from(file_path),
@@ -550,7 +546,6 @@ impl GameData {
             pet_data: Default::default(),
             npc_ai_skills: NpcAiSkillIndex::default(),
             spawn_data: SpawnData::empty(),
-            hit_condition_bonus: HitConditionBonusData::default(),
             karma: KarmaData::empty(),
             enchant_hp_bonus: EnchantHpBonusData::empty(),
             xp_lost: PlayerXpPercentLostData::empty(),

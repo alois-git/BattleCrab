@@ -98,10 +98,9 @@ fn equip(world: &mut World, item_id: i32) {
     inv.equip_item(&data.item_data, obj_id);
 }
 
-/// Grant Polearm Mastery's `ATTACK_COUNT_MAX` bonus directly (skill 216 is
-/// `HitNumber` amount 5 → 4 extra targets beyond the base 1).
-fn grant_hit_number(world: &mut World, extra: f64) {
-    set_add_modifier(world, ATTACKER, Stat::AttackCountMax, extra);
+/// Lets a polearm hit this number of targets, main target included.
+fn grant_hit_number(world: &mut World, targets: f64) {
+    set_add_modifier(world, ATTACKER, Stat::AttackCountMax, targets + 1.0);
 }
 
 /// The hits carried by the Attack packet: `(target_id, damage)`, first inline
@@ -205,7 +204,7 @@ fn polearm_with_mastery_sweeps_neighbours() {
     let (mut world, _db, _l) = melee_world();
     let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
     equip(&mut world, POLE_ID);
-    grant_hit_number(&mut world, 4.0); // 1 base + 4 extra = 5, like skill 216
+    grant_hit_number(&mut world, 5.0);
 
     // Two mobs straight ahead inside the 66 radius, one far outside it.
     add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
@@ -242,7 +241,7 @@ fn sweep_beside_player(world: &mut World) -> Vec<i32> {
     let mut out = ingame_caster(world, CID, ATTACKER, 0, 0);
     let _neighbour_rx = ingame_caster(world, CID + 1, NEIGHBOUR, 50, 0);
     equip(world, POLE_ID);
-    grant_hit_number(world, 4.0);
+    grant_hit_number(world, 5.0);
     add_test_npc(world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
     drain(&mut out);
     combat::do_auto_attack(world, ATTACKER, NPC_OID);
@@ -276,7 +275,7 @@ fn polearm_sweeps_flagged_players_only() {
         .dead = true;
     make_party(&mut world, &[ATTACKER, NEIGHBOUR + 2], LootRule::FindersKeepers);
     equip(&mut world, POLE_ID);
-    grant_hit_number(&mut world, 4.0);
+    grant_hit_number(&mut world, 5.0);
     add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
     drain(&mut out);
     combat::do_auto_attack(&mut world, ATTACKER, NPC_OID);
@@ -326,7 +325,7 @@ fn polearm_sweeps_enemy_servitors_outside_town() {
             );
         }
         equip(&mut world, POLE_ID);
-        grant_hit_number(&mut world, 4.0);
+        grant_hit_number(&mut world, 5.0);
         add_test_npc(&mut world, MONSTER, 20001, "Monster", 5, 40, 0, 0);
         drain(&mut out);
         combat::do_auto_attack(&mut world, ATTACKER, MONSTER);
@@ -350,7 +349,7 @@ fn a_swept_hit_that_spends_the_soulshot_shows_the_weapon_grade() {
         .set_weapon_type_for_test(POLE_ID, WeaponType::Pole);
     let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
     equip(&mut world, POLE_ID);
-    grant_hit_number(&mut world, 1.0);
+    grant_hit_number(&mut world, 2.0);
     add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
     add_test_npc(&mut world, NPC_OID + 1, 20001, "Monster", 5, 55, 0, 0);
     world
@@ -377,14 +376,14 @@ fn a_swept_hit_that_spends_the_soulshot_shows_the_weapon_grade() {
     assert_eq!(second_flags, 0x10 | CrystalType::C.level() as u8);
 }
 
-/// The sweep is capped by `ATTACK_COUNT_MAX` — one extra target means two hits
-/// total, however many neighbours are in reach.
+/// The sweep is capped by `ATTACK_COUNT_MAX`, main target included: 2 means two
+/// hits, however many neighbours are in reach.
 #[test]
 fn sweep_is_capped_by_attack_count() {
     let (mut world, _db, _l) = melee_world();
     let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
     equip(&mut world, POLE_ID);
-    grant_hit_number(&mut world, 1.0); // 1 base + 1 extra = 2
+    grant_hit_number(&mut world, 2.0);
 
     for i in 0..4 {
         add_test_npc(
@@ -409,7 +408,7 @@ fn sweep_is_capped_by_attack_count() {
     assert_eq!(
         attack_hits(&drain(&mut out)).len(),
         2,
-        "capped at the base + one extra"
+        "the main target and one more"
     );
 }
 
@@ -419,7 +418,7 @@ fn sweep_respects_the_attack_angle() {
     let (mut world, _db, _l) = melee_world();
     let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
     equip(&mut world, POLE_ID);
-    grant_hit_number(&mut world, 4.0);
+    grant_hit_number(&mut world, 5.0);
 
     add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0); // ahead (+x)
     add_test_npc(&mut world, NPC_OID + 1, 20001, "Monster", 5, -40, 0, 0); // directly behind
@@ -451,7 +450,7 @@ fn focus_attack_gives_up_the_polearm_sweep() {
     let (mut world, _db, _l) = melee_world();
     let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
     equip(&mut world, POLE_ID);
-    grant_hit_number(&mut world, 4.0);
+    grant_hit_number(&mut world, 5.0);
 
     add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
     add_test_npc(&mut world, NPC_OID + 1, 20001, "Monster", 5, 55, 0, 0);
@@ -476,6 +475,39 @@ fn focus_attack_gives_up_the_polearm_sweep() {
     );
 }
 
+/// An angle of 120 degrees reaches 60 degrees to each side.
+#[test]
+fn the_sweep_is_120_degrees_wide() {
+    for (degrees, is_swept) in [(55.0, true), (-55.0, true), (65.0, false), (-65.0, false)] {
+        let (mut world, _db, _l) = melee_world();
+        let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
+        equip(&mut world, POLE_ID);
+        grant_hit_number(&mut world, 5.0);
+        add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+        let (y, x) = f64::to_radians(degrees).sin_cos();
+        let (x, y) = ((x * 50.0) as i32, (y * 50.0) as i32);
+        add_test_npc(&mut world, NPC_OID + 1, 20001, "Monster", 5, x, y, 0);
+        drain(&mut out);
+        combat::do_auto_attack(&mut world, ATTACKER, NPC_OID);
+        let targets = attack_hits(&drain(&mut out)).len();
+        assert_eq!(targets == 2, is_swept, "{degrees} degrees");
+    }
+}
+
+/// A sword never sweeps, even with Polearm Mastery.
+#[test]
+fn only_a_polearm_sweeps() {
+    let (mut world, _db, _l) = melee_world();
+    let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
+    equip(&mut world, SWORD_ID);
+    grant_hit_number(&mut world, 5.0);
+    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 30, 0, 0);
+    add_test_npc(&mut world, NPC_OID + 1, 20001, "Monster", 5, 35, 0, 0);
+    drain(&mut out);
+    combat::do_auto_attack(&mut world, ATTACKER, NPC_OID);
+    assert_eq!(attack_hits(&drain(&mut out)).len(), 1);
+}
+
 /// Every swept target gets its own hit roll (Java calls `generateHit` again
 /// for each one): the main target can be missed while the neighbour is hit.
 /// The port used to copy the main target's miss, crit and damage onto every
@@ -485,7 +517,7 @@ fn each_swept_target_rolls_its_own_hit() {
     let (mut world, _db, _l) = melee_world();
     let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
     equip(&mut world, POLE_ID);
-    grant_hit_number(&mut world, 1.0);
+    grant_hit_number(&mut world, 2.0);
 
     add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
     add_test_npc(&mut world, NPC_OID + 1, 20001, "Monster", 5, 55, 0, 0);

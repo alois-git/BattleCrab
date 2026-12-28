@@ -443,3 +443,36 @@ fn the_mp_of_an_item_is_added_as_it_is() {
     put_on_new(&mut world, TUNIC_OF_MAGIC);
     assert_eq!(f64::from(max_mp(&world) - before), item_mp);
 }
+
+/// C4: one target less than `ATTACK_COUNT_MAX`, which is 4 from the polearm
+/// (3599) and 5 or 10 from Polearm Mastery.
+#[test]
+fn a_polearm_hits_3_targets_and_8_or_13_with_its_mastery() {
+    const SHORT_SPEAR: i32 = 15;
+    const POLEARM_MASTERY: i32 = 216;
+    for (mastery_level, targets) in [(0, 3), (8, 8), (9, 13)] {
+        let mut world = real_items_world();
+        let mut chr = dummy_char(PLAYER, "Lancer");
+        chr.level = 40;
+        chr.skills = vec![(EXPERTISE, GRADE_C, 0)];
+        if mastery_level > 0 {
+            chr.skills.push((POLEARM_MASTERY, mastery_level, 0));
+        }
+        let bundle = Player::from_char(&world.data, &chr);
+        let mut rx = ingame_bundle(&mut world, CID, vec![], bundle);
+        put_on_new(&mut world, SHORT_SPEAR);
+        for n in 0..15 {
+            add_test_npc(&mut world, MOB + n, 20001, "Monster", 5, 30 + n, 0, 0);
+        }
+        drain(&mut rx);
+        combat::do_auto_attack(&mut world, PLAYER, MOB);
+        let packets = drain(&mut rx);
+        let attack = packets
+            .iter()
+            .find(|p| p[0] == server_packets::opcodes::ATTACK)
+            .expect("a swing");
+        // The count of the other hits follows the main one and the position.
+        let others = i16::from_le_bytes(attack[26..28].try_into().unwrap());
+        assert_eq!(i32::from(others) + 1, targets, "mastery {mastery_level}");
+    }
+}

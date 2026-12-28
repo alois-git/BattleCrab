@@ -747,16 +747,16 @@ against a transcription of the CT_0 source.
   gone) and max MP (the items' `maxMp` is added last, as in C4); regen per
   `calcHp/Mp/CpRegen` (config, residence and movement multipliers applied
   after `REGENERATE_*_RATE`, floor of 1 on the base).
-- **Damage** — `calcPhysDam` (auto-attack and `PhysicalDamage`; no ranged
-  154/70 mod, level mod or split bow crit), `calcMagicDam` (91·√mAtk, ×4 crit,
+- **Damage** — `calcPhysDam` (`PhysicalDamage` only; normal hits follow aCis,
+  see review 6; no ranged 154/70 mod, level mod or split bow crit), `calcMagicDam` (91·√mAtk, ×4 crit,
   NPC failures leave damage untouched), `calcManaDam`, `calcBlowDamage` /
   `calcBackstabDamage`, `EnergyDamage`, `Lethal` (one roll against
   full/half thresholds), `Heal` (no magic crit, no shots bonus). Traits use
   CT_0's clamps (general/attack `[0.05, 2]`, weapon `1 − defence` with no
   floor); Classic `calcWeaknessBonus`, `calculatePvpPveBonus` and the NPC
   level-gap damage/land penalties (and their `NPC.ini` keys) are gone.
-- **Rolls** — `calcHitMiss`, `calcCrit` (skill `baseCritRate·10·STR`,
-  auto-attack positional `CRITICAL_RATE`, defender `DEFENCE_CRITICAL_RATE`),
+- **Rolls** — `calcCrit` (skill `baseCritRate·10·STR`, defender
+  `DEFENCE_CRITICAL_RATE`; normal hits follow aCis, see review 6),
   the shield roll (official C4, not CT_0 — see below), `calcBlowSuccess` (skill `<blowChance>` ×
   DEX × side, `BLOW_RATE`), `calcPhysicalSkillEvasion` (`pSkillEvas`, never
   for magic or debuffs), `calcMagicSuccess`, `calcMagicAffected`,
@@ -815,6 +815,7 @@ against a transcription of the CT_0 source.
   crit, shield, damage against its own defences), as in CT_0; the port used
   to copy the main target's result onto each. A player or a summon sweeps
   everything it may attack without Ctrl outside peace zones, players included.
+  Its angle and number of targets are in review 6.
 - **Heal without a spiritshot — official rule, a departure from CT_0.**
   CT_0's `Heal.instant` reaches its last `else` with no shot charged and
   doubles √MAtk there, and gives a summon the shot bonus with no shot. The
@@ -1474,3 +1475,27 @@ Pets
 Left as they are: line of sight is checked for all weapons (C4: bows only), the
 damage spread of monsters and bare hands, and the exact split of the damage
 between two swords, which is always half and half here.
+
+Normal hits (aCis)
+
+The hit chance, the critical chance and the damage of a normal hit follow the
+current aCis source (`Formulas.java`), not CT_0. Physical skills are not concerned.
+
+- **Damage**: `70 · P. Atk. / P. Def.` (CT_0: 76). An attacker at the side adds
+  5 % and one behind adds 20 % of the damage without a critical (CT_0: 10 and
+  20 % of everything). A soulshot doubles it, or ×2.04 for a player with two
+  swords or fists.
+- **Hit chance**: `∛((accuracy − evasion + 0.8 · b) · 95³ / b)` %, with b = 26
+  between players or summons and 29 otherwise: 88 % when both are equal (CT_0:
+  80 %). ×1.2 from the side, ×1.3 from behind, less when the target is more than
+  100 above or 300 below, and always between 30 and 98 %. The night no longer
+  matters, so `hitConditionBonus.xml` is gone.
+- **Critical chance**: at most 50 %, then ×1.1 from the side, ×1.3 from behind,
+  and ×0.9 to ×1.3 for the height.
+- **Front, side and back** stay 90 degrees wide each, as in C4 (aCis: front and
+  back 120).
+- **Polearm sweep**: only with a polearm, 60 degrees to each side of the
+  attacker's heading (CT_0: 120). It hits 3 targets, 8 with Polearm Mastery 1 to
+  8 and 13 from level 9, main target included. This is C4; aCis has 6, 11 and 16,
+  and the choice is still open. Flagged players next to a monster are still swept
+  (aCis: only when the main target is a player or a summon).

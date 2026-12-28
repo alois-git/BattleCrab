@@ -18,7 +18,6 @@ use crate::model::components::combat::Intent;
 use crate::model::components::space::Position;
 use crate::model::formulas;
 use crate::model::movement;
-use crate::model::movement::get_position;
 use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
@@ -411,18 +410,16 @@ fn generate_hit(
     half_damage: bool,
     has_soulshot: bool,
 ) -> RolledHit {
-    let position = get_position(attacker.x, attacker.y, target.x, target.y, target.heading);
-    let condition = world.data.hit_condition_bonus.condition_bonus(
-        attacker.z,
-        target.z,
+    let position = super::normal_hit_position_of(world, attacker_oid, target_oid);
+    let hit_chance_percent = formulas::physical::hit_chance_percent(
+        attacker.accuracy,
+        target.evasion,
+        helpers::is_playable(world, attacker_oid) && helpers::is_playable(world, target_oid),
         position,
-        // `World::now_millis` rather than the free function: the night flag is
-        // a decision the client can observe, and tests pin the clock with it.
-        crate::game_loop::upkeep::game_time::is_night_at(world.now_millis()),
+        target.z - attacker.z,
     );
-    let miss_roll = world.roll(1000);
-    let miss =
-        formulas::physical::calc_hit_miss(attacker.accuracy, target.evasion, condition, miss_roll);
+    let hit_roll = world.roll(1000);
+    let miss = !formulas::physical::is_hit(hit_chance_percent, hit_roll);
     if miss {
         return RolledHit {
             miss,
@@ -469,28 +466,25 @@ fn generate_hit(
     }
 }
 
-/// The polearm sweep's extra targets — Java's `ATTACK_COUNT_MAX` loop in
-/// `generateAttackTargetData`.
+/// The polearm sweep's extra targets.
 ///
-/// Returns nothing at all unless the attacker's `ATTACK_COUNT_MAX` exceeds 1,
-/// which on this dist means Polearm Mastery 216 (`HitNumber` 5). Candidates
-/// must be alive, attackable without Ctrl, outside peace zones, inside the
-/// **weapon's** attack radius (66
-/// for a polearm, 40 for most others) and within its attack angle of the
-/// attacker's heading (120° for both — a weapon that declares no
-/// `damage_range` falls back to angle 0, which selects nothing).
+/// `ATTACK_COUNT_MAX` is 4 from the polearm itself (3599) plus 5 or 10 from
+/// Polearm Mastery (216). As in C4 the hits stop one below it, main target
+/// included: 3, 8 or 13. The other targets must be alive, attackable without Ctrl, outside peace
+/// zones, inside the weapon's attack radius (66), and inside its angle: 120
+/// means 60 degrees to each side of the attacker's heading.
 ///
-/// Java also skips the sweep when `PHYSICAL_POLEARM_TARGET_SINGLE > 0` — Focus
-/// Attack (317), a toggle that trades the sweep for accuracy and crit damage.
-/// Its two stat halves landed long before the sweep gate did, so until G34 S4
-/// the toggle was a pure bonus with no cost.
+/// Focus Attack (317) trades the sweep for accuracy and critical damage.
 fn sweep_targets(world: &World, attacker_oid: i32, main_target: i32, weapon_id: i32) -> Vec<i32> {
+    if world.data.item_data.weapon_type(weapon_id) != WeaponType::Pole {
+        return Vec::new();
+    }
     let max_targets = helpers::stat_add(
         world,
         attacker_oid,
         crate::model::stats::Stat::AttackCountMax,
     ) as i32
-        + 1; // the base 1 target
+        - 1;
     if max_targets <= 1 {
         return Vec::new();
     }
@@ -568,9 +562,10 @@ fn sweep_targets(world: &World, attacker_oid: i32, main_target: i32, weapon_id: 
         if (dx * dx + dy * dy).sqrt() > radius as f64 {
             continue;
         }
-        // `Math.abs(calculateDirectionTo(obj) - headingAngle) > angle` → skip.
         let direction = dy.atan2(dx).to_degrees();
-        if crate::model::movement::angle_between_degrees(direction, heading_deg) > angle as f64 {
+        let angle_off_heading =
+            crate::model::movement::angle_between_degrees(direction, heading_deg);
+        if angle_off_heading > f64::from(angle) / 2.0 {
             continue;
         }
         out.push(candidate);
