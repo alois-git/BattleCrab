@@ -299,9 +299,7 @@ fn a_non_noble_captor_gets_no_diary_entry() {
 
 /// **Mid-victory's tail** (Java `Siege.midVictory`): the capture does not just
 /// swap ownership. The new attackers are thrown out of the castle, the captor's
-/// own base camp comes down (`removeDefenderFlags` runs *after* the reshuffle,
-/// so the flags it strips are the new defenders' — i.e. the captor's), and the
-/// control/flame towers are torn down and rebuilt with the count reset to 0.
+/// own base camp comes down, and the control/flame towers are torn down and rebuilt with the count reset to 0.
 #[test]
 fn siege_capture_evicts_the_new_attackers_and_rebuilds_the_towers() {
     use model::siege::{Siege, SiegeClanType, SiegeSpawn};
@@ -311,6 +309,7 @@ fn siege_capture_evicts_the_new_attackers_and_rebuilds_the_towers() {
     // The eviction lands the player in a town, so the real region table has to
     // be there — an empty one resolves no respawn point and nobody moves.
     world.data.map_region = crate::data::MapRegionData::load_from(ROOT);
+    insert_castle_grounds(&mut world);
     world.castles = vec![castle_row(3, "Giran")];
     world
         .clans
@@ -375,7 +374,7 @@ fn siege_capture_evicts_the_new_attackers_and_rebuilds_the_towers() {
     // castle.
     assert!(
         world.sieges[&3].flags.is_empty(),
-        "removeDefenderFlags stripped the captor's flag"
+        "the captor's flag is removed"
     );
     // Towers rebuilt, and the count restarted from 0 rather than accumulating.
     let after: Vec<i32> = world.sieges[&3].spawned_npcs.clone();
@@ -491,4 +490,205 @@ fn tax_zone_npc_wears_owner_crest_when_display_is_on() {
         !world.castles[0].show_npc_crest,
         "capture ran Castle.setOwner's setShowNpcCrest(false)"
     );
+}
+
+/// The grounds of castle 3: the square of 500 units around the origin.
+fn insert_castle_grounds(world: &mut World) {
+    let kind = crate::data::zone_data::ZoneKind::Castle;
+    insert_castle_zone(world, kind, 3, (-500, 500), (-500, 500));
+}
+
+/// The official C4 server only moves people out of the castle itself. Attackers
+/// go next to their headquarters, or to a village when they have none. People
+/// on the battlefield around the castle keep fighting.
+#[test]
+fn a_capture_only_moves_people_inside_the_castle() {
+    use crate::data::castle_zone_data::CastleRespawnPoints;
+    use model::siege::SiegeClanType;
+    const VILLAGE: (i32, i32) = (50_000, 50_000);
+    const CHAOTIC_POINT: (i32, i32) = (60_000, 60_000);
+    const HEADQUARTERS: (i32, i32) = (3000, 3000);
+    const CAPTOR: i32 = 9001;
+    const FORMER_OWNER: i32 = 9002;
+    const RIVAL_WITH_CAMP: i32 = 9003;
+    const RIVAL_WITHOUT_CAMP: i32 = 9004;
+    const RIVAL_OUTSIDE: i32 = 9005;
+    const CHAOTIC_BYSTANDER: i32 = 9006;
+    const ALLIED_FIGHTER: i32 = 9007;
+    const GAME_MASTER: i32 = 9008;
+
+    let (mut world, _db_rx, ()) = siege_world_for_capture();
+    insert_castle_grounds(&mut world);
+    world.data.admin = crate::data::AdminData::load_from(crate::data::DIST_GAME);
+    insert_siege_zone(&mut world, 3, -5000, 5000, -5000, 5000);
+    world.data.castle_restart_points.insert(
+        3,
+        CastleRespawnPoints {
+            other: vec![(VILLAGE.0, VILLAGE.1, 0)],
+            chaotic: vec![(CHAOTIC_POINT.0, CHAOTIC_POINT.1, 0)],
+            ..Default::default()
+        },
+    );
+    world.clans.get_mut(&700).unwrap().ally_id = 7;
+    for (clan_id, ally_id) in [(710, 0), (720, 0), (730, 7)] {
+        world.clans.insert(
+            clan_id,
+            Clan {
+                ally_id,
+                ..siege_clan(clan_id, "Rival", clan_id * 10, 0)
+            },
+        );
+        world
+            .sieges
+            .get_mut(&3)
+            .unwrap()
+            .add_clan(clan_id, SiegeClanType::Attacker);
+    }
+    let headquarters = NPC_OID + 40;
+    add_test_npc(
+        &mut world,
+        headquarters,
+        35062,
+        "Npc",
+        5,
+        HEADQUARTERS.0,
+        HEADQUARTERS.1,
+        0,
+    );
+    let siege = world.sieges.get_mut(&3).unwrap();
+    siege.in_progress = true;
+    siege.add_flag(710, headquarters);
+
+    let inside = (100, 100);
+    let outside_the_walls = (2000, 2000);
+    let people = [
+        (CAPTOR, 700, inside),
+        (FORMER_OWNER, 500, inside),
+        (RIVAL_WITH_CAMP, 710, inside),
+        (RIVAL_WITHOUT_CAMP, 720, inside),
+        (RIVAL_OUTSIDE, 720, outside_the_walls),
+        (CHAOTIC_BYSTANDER, 0, inside),
+        (ALLIED_FIGHTER, 730, inside),
+        (GAME_MASTER, 0, inside),
+    ];
+    let mut receivers = Vec::new();
+    for (client, (oid, clan_id, (x, y))) in (1..).zip(people) {
+        receivers.push(ingame_player(&mut world, client, oid, x, y, 0));
+        world
+            .objects
+            .get_component_mut::<Player>(&oid)
+            .unwrap()
+            .clan_id = clan_id;
+    }
+    world
+        .objects
+        .get_component_mut::<Player>(&CHAOTIC_BYSTANDER)
+        .unwrap()
+        .karma = 100;
+    world
+        .objects
+        .get_component_mut::<Player>(&GAME_MASTER)
+        .unwrap()
+        .access_level = 100;
+
+    crate::game_loop::siege::capture(&mut world, 3, 700);
+
+    let position = |oid: i32| {
+        let p = world.objects.get_component::<Position>(&oid).unwrap();
+        (p.x, p.y)
+    };
+    for not_moved in [CAPTOR, ALLIED_FIGHTER, GAME_MASTER] {
+        assert_eq!(position(not_moved), inside, "{not_moved} stays inside");
+    }
+    assert_eq!(position(RIVAL_OUTSIDE), outside_the_walls);
+    assert_eq!(position(FORMER_OWNER), VILLAGE);
+    assert_eq!(position(RIVAL_WITHOUT_CAMP), VILLAGE);
+    assert_eq!(position(CHAOTIC_BYSTANDER), CHAOTIC_POINT);
+    let (x, y) = position(RIVAL_WITH_CAMP);
+    let (distance_x, distance_y) = ((x - HEADQUARTERS.0).abs(), (y - HEADQUARTERS.1).abs());
+    assert!(
+        (50..=140).contains(&distance_x) && (50..=110).contains(&distance_y),
+        "next to the headquarters, not {x}, {y}"
+    );
+}
+
+/// At a capture, the registered clans of the captor's alliance defend the castle
+/// with it and keep their headquarters. Every other clan attacks, whatever side
+/// it was on.
+#[test]
+fn a_capture_puts_the_captors_allies_on_the_defence() {
+    use model::siege::SiegeClanType;
+    let (mut world, mut db_rx, ()) = siege_world_for_capture();
+    world.clans.get_mut(&700).unwrap().ally_id = 7;
+    let other_clans = [
+        (710, 7, SiegeClanType::Attacker, SiegeClanType::Defender),
+        (720, 8, SiegeClanType::Attacker, SiegeClanType::Attacker),
+        (730, 0, SiegeClanType::Defender, SiegeClanType::Attacker),
+        (
+            740,
+            7,
+            SiegeClanType::DefenderPending,
+            SiegeClanType::Defender,
+        ),
+    ];
+    for (clan_id, ally_id, side_before, _) in other_clans {
+        world.clans.insert(
+            clan_id,
+            Clan {
+                ally_id,
+                ..siege_clan(clan_id, "Clan", clan_id * 10, 0)
+            },
+        );
+        world
+            .sieges
+            .get_mut(&3)
+            .unwrap()
+            .add_clan(clan_id, side_before);
+    }
+    // An ally that did not register stays out of the siege.
+    world.clans.insert(
+        750,
+        Clan {
+            ally_id: 7,
+            ..siege_clan(750, "Clan", 7500, 0)
+        },
+    );
+    crate::game_loop::siege::start_siege(&mut world, 3);
+    let siege = world.sieges.get_mut(&3).unwrap();
+    siege.add_flag(700, 91_001);
+    siege.add_flag(710, 91_002);
+    drain_db(&mut db_rx);
+
+    crate::game_loop::siege::capture(&mut world, 3, 700);
+
+    let siege = &world.sieges[&3];
+    let side = |clan_id: i32| {
+        siege
+            .clans
+            .iter()
+            .find(|c| c.clan_id == clan_id)
+            .map(|c| c.kind)
+    };
+    let saved = drain_db(&mut db_rx);
+    let expected = other_clans
+        .map(|(clan_id, _, _, side_after)| (clan_id, side_after))
+        .into_iter()
+        .chain([(700, SiegeClanType::Owner), (500, SiegeClanType::Attacker)]);
+    for (expected_clan, side_after) in expected {
+        assert_eq!(
+            side(expected_clan),
+            Some(side_after),
+            "clan {expected_clan}"
+        );
+        assert!(
+            saved.iter().any(|c| matches!(
+                c,
+                db::DbCommand::SaveSiegeClan { castle_id: 3, clan_id, kind }
+                    if *clan_id == expected_clan && *kind == side_after.as_db()
+            )),
+            "clan {expected_clan} is saved"
+        );
+    }
+    assert_eq!(side(750), None);
+    assert_eq!(siege.flags, [(710, 91_002)]);
 }
