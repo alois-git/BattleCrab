@@ -275,7 +275,11 @@ fn hit_from(
 }
 
 fn power_of(skill_id: i32) -> f64 {
-    let skill = dist::skills().get(skill_id, 1).unwrap();
+    power_at(skill_id, 1)
+}
+
+fn power_at(skill_id: i32, level: i32) -> f64 {
+    let skill = dist::skills().get(skill_id, level).unwrap();
     let power = skill.effects.iter().find_map(|effect| match effect {
         SkillEffect::PhysicalAttack { power, .. }
         | SkillEffect::PhysicalAttackHpLink { power, .. }
@@ -376,6 +380,144 @@ fn backstab_ignores_the_cp() {
     let (cp_loss, hp_loss) = losses(MORTAL_BLOW);
     assert!(cp_loss > 10.0, "{cp_loss}");
     assert_eq!(hp_loss, 0.0);
+}
+
+/// 20 % for charge skills, 25 % for Hurricane Assault, times the STR bonus.
+#[test]
+fn a_charge_skill_has_its_own_critical_chance() {
+    for (skill_id, weapon, percent) in [(5, DUAL_SWORDS, 20.0), (284, SPIKED_GLOVES, 25.0)] {
+        let damage_at = |crit_roll: i32| {
+            let mut rolls = NOTHING_SUCCEEDS;
+            rolls[1] = crit_roll;
+            hit_from(Side::Back, skill_id, weapon, false, &rolls).0
+        };
+        let str_bonus = effects::caster_str_bonus(&duel(weapon, (skill_id, 1)).world, CASTER);
+        let threshold = (percent * str_bonus * 10_000.0) as i32;
+        let (critical, normal) = (damage_at(threshold - 100), damage_at(threshold + 100));
+        assert!(critical > normal * 1.9, "{skill_id}: {critical} {normal}");
+    }
+}
+
+/// Powers that CT_0 has wrong: C4 and aCis agree on these.
+#[test]
+fn the_powers_of_sting_and_of_monster_skills_are_the_official_ones() {
+    const STING: i32 = 223;
+    let (damage, p_atk, p_def) = hit_from(Side::Back, STING, DAGGER, false, &NOTHING_SUCCEEDS);
+    assert_damage(damage, 70.0 * (p_atk + 82.0) / p_def, "Sting");
+    for (skill_id, level, expected) in [
+        (STING, 49, 1218.0),
+        (4232, 1, 46.0),
+        (4232, 12, 2617.0),
+        (4709, 1, 4181.0),
+        (4709, 6, 7305.0),
+        (4106, 1, 11_000.0),
+        (4107, 1, 11_000.0),
+        (4112, 1, 22_000.0),
+        (4113, 1, 22_000.0),
+        (4220, 1, 7224.0),
+        (4221, 1, 3000.0),
+        (5014, 1, 15_835.0),
+        (5014, 3, 16_176.0),
+    ] {
+        let power = power_at(skill_id, level);
+        assert_eq!(power, expected, "{skill_id} level {level}");
+    }
+}
+
+/// The C4 Cancel formula reads these levels.
+#[test]
+fn buffs_have_their_magic_level() {
+    for (skill_id, level, magic_level) in [
+        (1077, 1, 25),
+        (1078, 6, 68),
+        (1085, 3, 48),
+        (1086, 2, 52),
+        (1087, 3, 52),
+        (1139, 1, 44),
+        (1146, 3, 56),
+        (1182, 1, 25),
+        (1189, 1, 35),
+        (1191, 1, 30),
+    ] {
+        let skill = dist::skills().get(skill_id, level).unwrap();
+        assert_eq!(skill.magic_level, magic_level, "{skill_id} level {level}");
+    }
+}
+
+/// Thunder Storm and Fatal Strike lose damage to a raised shield.
+#[test]
+fn a_shield_blocks_thunder_storm_and_fatal_strike() {
+    const SHORT_SPEAR: i32 = 15;
+    const SMALL_SHIELD: i32 = 102;
+    let damage_with_shield = |skill_id: i32, block_roll: usize, has_shield: bool| {
+        let mut duel = duel(SHORT_SPEAR, (skill_id, 1));
+        let world = &mut duel.world;
+        set_cp(world, VICTIM, 0.0);
+        let victim = world
+            .objects
+            .get_component_mut::<Position>(&VICTIM)
+            .unwrap();
+        victim.heading = 32_768;
+        if has_shield {
+            grant_and_equip(world, VICTIM, VICTIM_CLIENT, SMALL_SHIELD);
+            set_hp(world, VICTIM, 50_000.0, 100_000);
+        }
+        // The shield blocks, but not perfectly.
+        let mut rolls = NOTHING_SUCCEEDS;
+        rolls[block_roll] = 0;
+        rolls[block_roll + 1] = 9_999;
+        cast(
+            world,
+            skill_id,
+            if has_shield {
+                &rolls
+            } else {
+                &NOTHING_SUCCEEDS
+            },
+        );
+        50_000.0 - hp_of(world, VICTIM)
+    };
+    // Thunder Storm also rolls the number of its targets.
+    for (skill_id, block_roll) in [(48, 2), (190, 1)] {
+        let (blocked, open) = (
+            damage_with_shield(skill_id, block_roll, true),
+            damage_with_shield(skill_id, block_roll, false),
+        );
+        assert!(
+            0.0 < blocked && blocked < open * 0.95,
+            "{skill_id}: {blocked} {open}"
+        );
+    }
+}
+
+/// Each running song adds half the cost: the sixth one of 60 MP costs 210.
+#[test]
+fn a_sixth_song_costs_210_mp() {
+    const SONG_OF_EARTH: i32 = 264;
+    let mut duel = duel(LONG_SWORD, (SONG_OF_EARTH, 1));
+    let world = &mut duel.world;
+    set_level(world, CASTER, 80);
+    for song in [265, 266, 267, 268, 269] {
+        let skill = skill_by_id(world, song, 1).unwrap();
+        effects::apply_skill_effects(world, CASTER, CASTER, &skill);
+    }
+    let vitals = world.objects.get_component_mut::<Vitals>(&CASTER).unwrap();
+    vitals.cur_mp = f64::from(vitals.max_mp);
+    let mut last_mp = vitals.cur_mp;
+    request(world, SONG_OF_EARTH);
+    // MP regenerates meanwhile, so the cost is the largest drop.
+    let mut cost: f64 = 0.0;
+    while world.objects.has_component::<Casting>(&CASTER) {
+        advance_ticks(world, 1);
+        let mp = world
+            .objects
+            .get_component::<Vitals>(&CASTER)
+            .unwrap()
+            .cur_mp;
+        cost = cost.max(last_mp - mp);
+        last_mp = mp;
+    }
+    assert!((205.0..=210.0).contains(&cost), "{cost}");
 }
 
 // --- Chance and damage of blows (aCis) -------------------------------------

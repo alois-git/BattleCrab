@@ -1441,6 +1441,14 @@ where the port now differs from CT_0.
 - **Backstab goes straight to HP** — `<dmgDirectlyToHp>` (30 is the only
   learnable skill with it) is read, so the CP of the victim stays. The port used
   to ignore the tag.
+- **Skill data where C4 and aCis agree against CT_0** — the power of Sting (223,
+  CT_0 has half), NPC AE Strike (4232, no power in CT_0), 4709 levels 1 to 6,
+  Antharas (4106, 4107, 4112, 4113), Zaken (4220, 4221) and Frintezza's demons
+  (5014). Charge skills are critical with 20 % × STR bonus, Hurricane Assault with
+  25 % as in aCis (CT_0: 15 %). A shield blocks Thunder Storm (48) and Fatal Strike
+  (190). `<magicLevel>` was missing for Provoke, Body To Mind, 14 buffs (such as Focus,
+  Haste and Resist Fire) and some levels of 3040, 3041, 3061, 3062, 3159, 7006 and
+  7007.
 - **Drains** — the `<power>` of a CT_0 `HpDrain` effect is the share that heals,
   and the damage uses the power of the skill. The port read the share as the
   power, so Vampiric Touch and every other drain dealt almost nothing and healed
