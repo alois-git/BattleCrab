@@ -8,15 +8,19 @@ use super::sync_pet_row;
 use super::unsummon_servitor;
 use crate::game_loop::combat::target;
 use crate::game_loop::npc::ai::force_attack_target;
-use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::combat::{combatant, pawn_destination};
+use crate::game_loop::space::position::stop_movement;
 use crate::game_loop::{helpers, skills};
 use crate::model::components::space::Position;
 use crate::model::components::summons::ServitorOf;
 use crate::world::World;
-/// How close a servitor trails its owner before it stops — Java's
-/// `AI_INTENTION_FOLLOW` keeps roughly this spacing, and the port's own
-/// `FOLLOW_RANGE` for GM-controlled mobs uses the same figure.
-const FOLLOW_RANGE: f64 = 150.0;
+/// A servitor starts to walk when its owner is farther than this.
+const FOLLOW_START_DISTANCE: f64 = 150.0;
+/// The walk ends this far from the owner, plus both collision radii.
+const FOLLOW_STOP_DISTANCE: f64 = 100.0;
+/// A large servitor stops farther away. It then starts later as well, or it
+/// would walk back and forth.
+const FOLLOW_START_MARGIN: f64 = 20.0;
 
 /// Java `SummonAI.onIntentionActive` → `setIntention(AI_INTENTION_FOLLOW,
 /// owner)`: an idle servitor trails its owner.
@@ -45,20 +49,20 @@ pub(crate) fn servitor_follow_tick(world: &mut World, servitor_oid: i32) {
         return;
     }
     let (Some(owner), Some(me)) = (
-        world
-            .objects
-            .get_component::<Position>(&link.owner_object_id)
-            .copied(),
-        maybe_position(world, servitor_oid),
+        combatant(world, link.owner_object_id),
+        combatant(world, servitor_oid),
     ) else {
         return;
     };
-    let dx = (owner.x - me.x) as f64;
-    let dy = (owner.y - me.y) as f64;
-    if (dx * dx + dy * dy).sqrt() <= FOLLOW_RANGE {
+    let distance = crate::game_loop::combat::distance_2d(&me, &owner);
+    let stop_distance = FOLLOW_STOP_DISTANCE + owner.collision_radius + me.collision_radius;
+    if distance <= FOLLOW_START_DISTANCE.max(stop_distance + FOLLOW_START_MARGIN) {
         return;
     }
-    crate::game_loop::ai::move_npc_to(world, servitor_oid, owner.x, owner.y, owner.z);
+    let Some((x, y, z, _)) = pawn_destination(&me, &owner, stop_distance) else {
+        return;
+    };
+    crate::game_loop::ai::move_npc_to(world, servitor_oid, x, y, z);
 }
 
 /// The owner orders are **summon-scoped, not servitor-scoped.** A pet carries
@@ -93,10 +97,13 @@ pub(crate) fn summon_attack(world: &mut World, summon_oid: i32, target_oid: i32)
         }
         return false;
     }
-    // An ordered attack stops the follow, or the summon would drift home
-    // between swings.
-    if let Some(l) = world.objects.get_component_mut::<ServitorOf>(&summon_oid) {
-        l.following = false;
+    // The new order replaces the old one, or the summon would go back to its
+    // former target after this fight.
+    if let Some(aggro) = world
+        .objects
+        .get_component_mut::<crate::model::npc::AggroList>(&summon_oid)
+    {
+        aggro.0.values_mut().for_each(|info| info.hate = 0.0);
     }
     force_attack_target(world, summon_oid, target_oid);
     true
@@ -106,9 +113,7 @@ pub(crate) fn summon_attack(world: &mut World, summon_oid: i32, target_oid: i32)
 /// trailing the owner.
 pub(crate) fn summon_stop(world: &mut World, summon_oid: i32) -> bool {
     crate::game_loop::ai::clear_aggro(world, summon_oid);
-    world
-        .objects
-        .remove_component::<crate::model::components::space::Movement>(&summon_oid);
+    stop_movement(world, summon_oid);
     crate::game_loop::npc::ai::set_active_intention(world, summon_oid);
     if let Some(l) = world.objects.get_component_mut::<ServitorOf>(&summon_oid) {
         l.following = true;
@@ -124,9 +129,7 @@ pub(crate) fn summon_toggle_follow(world: &mut World, summon_oid: i32) -> Option
     let now = l.following;
     if !now {
         // Holding ground: stop where you are.
-        world
-            .objects
-            .remove_component::<crate::model::components::space::Movement>(&summon_oid);
+        stop_movement(world, summon_oid);
     }
     Some(now)
 }
@@ -267,13 +270,7 @@ pub(crate) fn summon_can_attack(
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::YOUR_TARGET_IS_OUT_OF_RANGE);
         return false;
     }
-    let (Some(a), Some(b)) = (
-        maybe_position(world, summon_oid),
-        maybe_position(world, target_oid),
-    ) else {
-        return false;
-    };
-    if !world.geo.can_see_target(a.x, a.y, a.z, b.x, b.y, b.z) {
+    if !crate::game_loop::space::sight::can_see(world, summon_oid, target_oid) {
         set_following(world, summon_oid, true);
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::CANNOT_SEE_TARGET);
         return false;
@@ -315,7 +312,6 @@ pub(crate) fn summon_do_attack(world: &mut World, client_id: u32, summon_oid: i3
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
         return;
     }
-    set_following(world, summon_oid, false);
     force_attack_target(world, summon_oid, target_oid);
 }
 

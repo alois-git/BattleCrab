@@ -360,14 +360,6 @@ fn the_pet_window_orders_reach_the_pet() {
         hate_for(&world, pet, FOE) > 0.0,
         "PetAttack takes the target"
     );
-    assert!(
-        !world
-            .objects
-            .get_component::<ServitorOf>(&pet)
-            .unwrap()
-            .following,
-        "and stops trailing"
-    );
 
     press(&mut world, 17); // PetStop
     assert_eq!(hate_for(&world, pet, FOE), 0.0, "PetStop drops the target");

@@ -199,13 +199,15 @@ fn an_ordered_attack_targets_the_owners_target() {
             .intention,
         NpcIntention::Attack
     );
+    world
+        .objects
+        .get_component_mut::<Position>(&OWNER)
+        .unwrap()
+        .x = 1000;
+    servitor_follow_tick(&mut world, oid);
     assert!(
-        !world
-            .objects
-            .get_component::<ServitorOf>(&oid)
-            .unwrap()
-            .following,
-        "and it stops trailing, or it would drift home between swings"
+        world.objects.get_component::<Movement>(&oid).is_none(),
+        "it does not go back to its owner during the fight"
     );
 }
 
@@ -480,15 +482,8 @@ fn a_stranded_servitor_is_leashed_back_to_following() {
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let oid = summon_servitor(&mut world, OWNER, PANTHER, 283, 0, 0, 0).unwrap();
     add_test_npc(&mut world, FOE, PANTHER, "Monster", 20, 200, 0, 0);
+    servitor_toggle_follow(&mut world, OWNER);
     servitor_attack(&mut world, OWNER, FOE);
-    assert!(
-        !world
-            .objects
-            .get_component::<ServitorOf>(&oid)
-            .unwrap()
-            .following,
-        "off following, mid-order"
-    );
 
     // The owner runs far away.
     world

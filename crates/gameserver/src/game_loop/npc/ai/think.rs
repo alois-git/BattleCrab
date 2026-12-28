@@ -67,22 +67,9 @@ pub(super) fn think(world: &mut World, npc_oid: i32) {
     if npc.core_ai_disabled {
         return;
     }
-    // Only the Attackable subtree has this AI; the slice narrows to monsters —
-    // plus town `Guard`s (Java `Guard extends Attackable`, so they run this same
-    // AI; they're what hunts PKs) and stationed siege guards (`Defender`) while
-    // their castle's siege runs, which use the same scan/attack/chase to defend
-    // against attackers. Both facts are memoized on the `Npc` core — no
-    // template lookup on the every-NPC-every-second path.
-    if !npc.attackable_ai(world)
-        && !(npc.is_defender(world)
-            && game_loop::siege::active_siege_guard_field(world, npc_oid).is_some())
-    {
-        return;
-    }
-    // A servitor runs `SummonAI`, not `AttackableAI`: it trails its owner
-    // instead of scanning for prey, and only fights what its owner points it
-    // at. Once ordered, the ordinary attack think below drives it — "attack the
-    // most-hated" is the right behaviour once the order has seeded the list.
+    // A pet or servitor runs `SummonAI`, not `AttackableAI`: it follows its owner
+    // and only fights what its owner points it at. Its template is not a
+    // monster, so it must be handled before the monster check below.
     if world
         .objects
         .has_component::<components::summons::ServitorOf>(&npc_oid)
@@ -98,8 +85,20 @@ pub(super) fn think(world: &mut World, npc_oid: i32) {
             .get_component::<NpcAi>(&npc_oid)
             .is_some_and(|ai| ai.intention == NpcIntention::Attack)
         {
-            think_attack(world, npc_oid);
+            think_summon_attack(world, npc_oid);
         }
+        return;
+    }
+    // Only the Attackable subtree has this AI; the slice narrows to monsters —
+    // plus town `Guard`s (Java `Guard extends Attackable`, so they run this same
+    // AI; they're what hunts PKs) and stationed siege guards (`Defender`) while
+    // their castle's siege runs, which use the same scan/attack/chase to defend
+    // against attackers. Both facts are memoized on the `Npc` core — no
+    // template lookup on the every-NPC-every-second path.
+    if !npc.attackable_ai(world)
+        && !(npc.is_defender(world)
+            && game_loop::siege::active_siege_guard_field(world, npc_oid).is_some())
+    {
         return;
     }
     let Some(ai) = world.objects.get_component::<NpcAi>(&npc_oid) else {
@@ -624,10 +623,7 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     // Stun (4073) cooled down in 6 — so the SHORT_RANGE rung always had Stun
     // ready and the GENERAL rung that holds Summon (4161) was never reached.
     // Measured over 300 s of melee: 11 stuns, 0 summons.
-    let mid_swing = world
-        .objects
-        .get_component::<components::combat::AttackState>(&npc_oid)
-        .is_some_and(|st| st.attack_end_tick > now);
+    // `stop_and_swing` refuses the next swing instead.
 
     // "Actor should be able to see target" (`thinkAttack`'s geodata gate): a
     // sight line cut by a wall or a tower floor means no faction call, no
@@ -722,9 +718,58 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
         }
     }
 
+    stop_and_swing(world, npc_oid, target_oid);
+}
+
+/// CT_0 `SummonAI.thinkAttack`: chase the target the owner chose and hit it.
+/// When it is dead or gone, the summon goes back to following.
+fn think_summon_attack(world: &mut World, summon_oid: i32) {
+    if world
+        .objects
+        .has_component::<components::combat::Casting>(&summon_oid)
+    {
+        return;
+    }
+    check_hate(world, summon_oid);
+    let target = world
+        .objects
+        .get_component::<AggroList>(&summon_oid)
+        .and_then(AggroList::most_hated);
+    let Some(target_oid) = target else {
+        super::set_active_intention(world, summon_oid);
+        return;
+    };
+    let (Some(attacker), Some(victim)) = (
+        game_loop::combat::combatant(world, summon_oid),
+        game_loop::combat::combatant(world, target_oid),
+    ) else {
+        return;
+    };
+    let can_move = npc::npc_template(world, summon_oid).is_some_and(|t| t.can_move);
+    if !crate::game_loop::space::sight::can_see(world, summon_oid, target_oid) {
+        if can_move {
+            move_npc_to(world, summon_oid, victim.x, victim.y, victim.z);
+        }
+        return;
+    }
+    let reach = attacker.atk_range as f64 + attacker.collision_radius + victim.collision_radius;
+    if game_loop::combat::distance_2d(&attacker, &victim) > reach {
+        if can_move {
+            chase(world, summon_oid, target_oid, reach);
+        }
+        return;
+    }
+    stop_and_swing(world, summon_oid, target_oid);
+}
+
+fn stop_and_swing(world: &mut World, npc_oid: i32, target_oid: i32) {
     // `Creature.doAutoAttack`'s `isAttackDisabled()` refusal — the swing that
     // is still running blocks the next one, and nothing else.
-    if mid_swing {
+    let is_mid_swing = world
+        .objects
+        .get_component::<components::combat::AttackState>(&npc_oid)
+        .is_some_and(|st| st.attack_end_tick > world.tick);
+    if is_mid_swing {
         return;
     }
 

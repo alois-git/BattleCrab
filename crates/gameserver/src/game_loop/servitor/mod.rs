@@ -182,6 +182,7 @@ pub(crate) fn summon_servitor(
             },
         },
     );
+    crate::game_loop::npc::ai::set_running(world, servitor_oid);
     // `summon.setCurrentHp(getMaxHp()); setCurrentMp(getMaxMp())`.
     restore_hp_mp(world, servitor_oid);
     set_summon_link(world, owner_oid, Some(servitor_oid), None, false);

@@ -172,20 +172,12 @@ fn a_pet_fetches_a_ground_item_into_its_own_bag() {
     body.extend_from_slice(&item.to_le_bytes());
     on_packet(&mut world, CID, body);
 
-    // The errand is running and the pet stopped trailing its owner.
+    // The errand is running.
     assert!(
         world
             .objects
             .has_component::<model::components::summons::SummonPickup>(&pet),
         "the fetch order is pending"
-    );
-    assert!(
-        !world
-            .objects
-            .get_component::<ServitorOf>(&pet)
-            .unwrap()
-            .following,
-        "and the pet stopped following"
     );
     assert!(
         world.objects.get_component::<Movement>(&pet).is_some(),

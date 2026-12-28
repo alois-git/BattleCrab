@@ -216,6 +216,8 @@ pub(crate) fn summon_pet(world: &mut World, owner_oid: i32) -> Option<i32> {
         },
     );
 
+    crate::game_loop::npc::ai::set_running(world, pet_oid);
+
     // Stats first: they set max HP/MP, which the vitals below are measured
     // against. A pet's stats come from its per-level pet row, not the NPC
     // template, so this must run before either branch.
@@ -361,12 +363,6 @@ pub(crate) fn handle_request_pet_get_item(world: &mut World, client_id: u32, bod
         return;
     }
 
-    // `setIntention(AI_INTENTION_PICK_UP, item)`: stop trailing the owner and
-    // walk. The follow flag comes back when the errand ends, which is what
-    // Java's `getFollowStatus()` save/restore around `doPickupItem` does.
-    if let Some(l) = world.objects.get_component_mut::<ServitorOf>(&pet_oid) {
-        l.following = false;
-    }
     world.objects.add_components(
         &pet_oid,
         crate::model::components::summons::SummonPickup {
@@ -417,15 +413,10 @@ pub(crate) fn pet_pickup_think(world: &mut World, pet_oid: i32) -> bool {
     false
 }
 
-/// Drop the errand and go back to trailing the owner (Java restores
-/// `getFollowStatus()` after `doPickupItem`).
 fn end_pickup(world: &mut World, pet_oid: i32) {
     world
         .objects
         .remove_component::<crate::model::components::summons::SummonPickup>(&pet_oid);
-    if let Some(l) = world.objects.get_component_mut::<ServitorOf>(&pet_oid) {
-        l.following = true;
-    }
 }
 
 /// `Pet.doPickupItem` — the pet's own version of the lift.
