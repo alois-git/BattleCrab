@@ -124,6 +124,8 @@ pub(crate) fn apply_continuous_effects(
         matches!(
             e,
             SkillEffect::ProtectionBlessing
+                | SkillEffect::ChangeFishingMastery
+                | SkillEffect::Debuff
                 | SkillEffect::DefenceTrait { .. }
                 | SkillEffect::VampiricAttack { .. }
                 | SkillEffect::MagicMpCost { .. }

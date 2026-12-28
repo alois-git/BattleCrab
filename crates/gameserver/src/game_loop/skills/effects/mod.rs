@@ -527,6 +527,12 @@ pub(crate) fn apply_skill_effects(
             // `Distrust.onStart` runs once the debuff has landed — below,
             // after `apply_continuous_effects`.
             SkillEffect::Distrust => {}
+            // The buff itself does the work of these three. `ClanGate` also
+            // sends its message below, once the buff has landed.
+            SkillEffect::ChangeFishingMastery | SkillEffect::Debuff | SkillEffect::ClanGate => {}
+            SkillEffect::StaticDamage { power } => {
+                ct0::static_damage(world, caster_oid, target_oid, skill, *power);
+            }
             SkillEffect::RandomizeHate { chance } => {
                 randomize_hate(world, caster_oid, target_oid, skill, *chance);
             }
@@ -1012,6 +1018,9 @@ pub(crate) fn apply_skill_effects(
     if apply_continuous_effects(world, caster_oid, target_oid, skill, None) {
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::Distrust)) {
             ct0::distrust_start(world, caster_oid, target_oid);
+        }
+        if skill.effects.iter().any(|e| matches!(e, SkillEffect::ClanGate)) {
+            ct0::tell_clan_that_the_gate_is_open(world, target_oid);
         }
         dam_over_time_crit_burst(world, caster_oid, target_oid, skill, mcrit);
         share_with_servitor(world, caster_oid, target_oid, skill);
