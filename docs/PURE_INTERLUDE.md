@@ -1481,3 +1481,7 @@ rules.
   `SetCurse` work. Missing: `IsVs` (the duelling 21104, 21105, 21107), the
   monsters that run to their clan when they are weak (the flight points of C4
   are not in our data), and the buffs of the six `party_private_priest`.
+- **Damage over time** on an NPC counts for the reward but gives no hate, wakes
+  nobody, calls no pack or clan and does not renew the fight timer. This holds
+  for every NPC. In CT_0 each tick is a hit. The landing of the poison keeps its
+  hate.

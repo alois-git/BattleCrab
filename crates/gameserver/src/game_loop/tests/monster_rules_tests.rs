@@ -665,6 +665,31 @@ fn the_monsters_that_attack_on_sight_are_those_of_c4() {
     assert!(!is_aggressive(21400) && !is_aggressive(21424));
 }
 
+#[test]
+fn a_poison_counts_for_the_reward_but_provokes_nobody() {
+    const POISON: i32 = 129;
+    let mut field = field(1500);
+    let victim = field.spawn(OL_MAHUM_DESERTER, 0);
+    let mate = field.spawn(OL_MAHUM_DESERTER, 100);
+    field.world.tick += 80;
+    let mut poison = skill_by_id(&field.world, POISON, 1).expect("the skill");
+    poison.activate_rate = -1;
+    effects::apply_skill_effects(&mut field.world, PLAYER, victim, &poison);
+    field.run(20 * SECOND);
+
+    let aggro = field
+        .world
+        .objects
+        .get_component::<AggroList>(&victim)
+        .unwrap();
+    assert!(aggro.0[&PLAYER].damage > 0.0);
+    assert_eq!(aggro.0[&PLAYER].hate, 0.0);
+    assert_eq!(field.hate(mate, PLAYER), 0.0);
+    let ai = field.world.objects.get_component::<NpcAi>(&victim).unwrap();
+    assert_eq!(ai.intention, NpcIntention::Active);
+    assert_eq!(ai.attack_timeout_tick, 0, "the fight timer did not start");
+}
+
 /// The minions of raid bosses keep the rules of reviews 4 and 5.
 #[test]
 fn a_raid_minion_does_not_follow_the_rules_of_ordinary_monsters() {

@@ -184,7 +184,12 @@ pub(crate) fn apply_physical_damage(
         // `skill_magic.is_none()` is Java's `skill == null` — the *auto-attack*
         // discriminator `Attackable.reduceCurrentHp` uses to decide whether
         // `HATE_ATTACK` applies (G34 S4).
-        npc_receive_damage(world, target, attacker, damage, !from_skill);
+        let cause = match (is_dot, from_skill) {
+            (true, _) => DamageCause::OverTime,
+            (false, true) => DamageCause::Skill,
+            (false, false) => DamageCause::AutoAttack,
+        };
+        npc_lose_hp(world, target, attacker, damage, cause);
     } else {
         // `Creature.reduceCurrentHp`: `if (isPlayer() && isFakeDeath() &&
         // Config.FAKE_DEATH_DAMAGE_STAND && amount > 0) stopFakeDeath(true)`.
@@ -274,6 +279,30 @@ pub(crate) fn npc_receive_damage(
     damage: f64,
     auto_attack: bool,
 ) {
+    let cause = if auto_attack {
+        DamageCause::AutoAttack
+    } else {
+        DamageCause::Skill
+    };
+    npc_lose_hp(world, npc_oid, attacker_oid, damage, cause);
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum DamageCause {
+    AutoAttack,
+    Skill,
+    /// Poison and bleeding. They count for the reward but provoke nobody.
+    OverTime,
+}
+
+fn npc_lose_hp(
+    world: &mut World,
+    npc_oid: i32,
+    attacker_oid: i32,
+    damage: f64,
+    cause: DamageCause,
+) {
+    let provokes = cause != DamageCause::OverTime;
     if helpers::is_dead(world, npc_oid) {
         return;
     }
@@ -323,7 +352,7 @@ pub(crate) fn npc_receive_damage(
         }
     };
 
-    let hate_attack_mul = if auto_attack {
+    let hate_attack_mul = if cause == DamageCause::AutoAttack {
         helpers::stat_mul(world, attacker_oid, crate::model::stats::Stat::HateAttack)
     } else {
         1.0
@@ -384,7 +413,7 @@ pub(crate) fn npc_receive_damage(
         // never fought back.
         let entry = aggro.0.entry(attacker_oid).or_default();
         entry.damage += damage;
-        if summon_retaliates {
+        if summon_retaliates && provokes {
             entry.hate += hate;
             if ai.global_aggro < 0 {
                 ai.global_aggro = 0;
@@ -421,22 +450,24 @@ pub(crate) fn npc_receive_damage(
     }
     // The hit that brings the curse still counts, so this comes after the damage.
     crate::game_loop::raid_curse::on_raid_attacked(world, npc_oid, attacker_oid);
-    if !died {
+    if !died && provokes {
         crate::game_loop::safe_spots::on_hit(world, npc_oid, attacker_oid, hate);
         if is_woken {
             npc::ai::answer_attack_soon(world, npc_oid);
         }
     }
-    hit_response::on_monster_hit(
-        world,
-        &hit_response::Hit {
-            victim: npc_oid,
-            attacker: attacker_oid,
-            damage,
-            victims_target: previous_target,
-            is_deadly: died,
-        },
-    );
+    if provokes {
+        hit_response::on_monster_hit(
+            world,
+            &hit_response::Hit {
+                victim: npc_oid,
+                attacker: attacker_oid,
+                damage,
+                victims_target: previous_target,
+                is_deadly: died,
+            },
+        );
+    }
 
     // Same method's loot-privilege block: a big-enough command channel claims
     // (or refreshes) raid looting rights with this hit.
