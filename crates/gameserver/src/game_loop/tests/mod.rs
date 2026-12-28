@@ -228,6 +228,7 @@ mod social_tests;
 mod special_camera_tests;
 mod stealth_tests;
 mod subclass_tests;
+mod support_hate_tests;
 mod symbol_tests;
 mod target_reconsider_tests;
 mod teleport_cmds_tests;

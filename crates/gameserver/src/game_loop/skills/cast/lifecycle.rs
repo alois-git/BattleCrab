@@ -295,7 +295,9 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
     }
 
     // `Npc.onSkillSee` for each NPC that saw the cast, plus the support-aggro
-    // rule that shares Java's scan.
+    // rule that shares Java's scan. Only a player's or a summon's support
+    // draws hate, not a monster's.
+    let caster_is_playable = helpers::is_playable(world, player_object_id);
     for witness in skill_see_witnesses {
         let npc_id = npc::npc_id_of(world, witness);
         if let Some(npc_id) = npc_id {
@@ -325,7 +327,7 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
             .get_component::<crate::model::npc::NpcAi>(&witness)
             .is_some_and(|ai| ai.intention == crate::model::npc::NpcIntention::Attack)
             && npc::npc_template(world, witness).is_some_and(|tpl| tpl.is_auto_attackable());
-        if skill.effect_point > 0 && fighting {
+        if caster_is_playable && skill.effect_point > 0 && fighting {
             let npc_target = world
                 .objects
                 .get_component::<crate::model::npc::AggroList>(&witness)
