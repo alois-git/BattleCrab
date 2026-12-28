@@ -10301,6 +10301,11 @@
 			<value level="3">-189</value>
 		</effectPoint>
 		<hitTime>1500</hitTime>
+		<magicLevel>
+			<value level="1">43</value>
+			<value level="2">55</value>
+			<value level="3">60</value>
+		</magicLevel>
 		<mpConsume>
 			<value level="1">57</value>
 			<value level="2">75</value>

@@ -1176,6 +1176,14 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
 		<trait>POISON</trait>
+		<magicLevel>
+			<value level="1">46</value>
+			<value level="2">49</value>
+			<value level="3">52</value>
+			<value level="4">55</value>
+			<value level="5">58</value>
+			<value level="6">61</value>
+		</magicLevel>
 		<effects>
 			<effect name="DamOverTime">
 				<power>
@@ -1234,6 +1242,14 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
 		<trait>POISON</trait>
+		<magicLevel>
+			<value level="1">46</value>
+			<value level="2">49</value>
+			<value level="3">52</value>
+			<value level="4">55</value>
+			<value level="5">58</value>
+			<value level="6">61</value>
+		</magicLevel>
 		<effects>
 			<effect name="DamOverTime">
 				<power>
@@ -2158,6 +2174,10 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
 		<trait>POISON</trait>
+		<magicLevel>
+			<value level="1">64</value>
+			<value level="2">67</value>
+		</magicLevel>
 		<effects>
 			<effect name="DamOverTime">
 				<power>
@@ -2186,6 +2206,10 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
 		<trait>POISON</trait>
+		<magicLevel>
+			<value level="1">64</value>
+			<value level="2">67</value>
+		</magicLevel>
 		<effects>
 			<effect name="DamOverTime">
 				<power>224</power>
