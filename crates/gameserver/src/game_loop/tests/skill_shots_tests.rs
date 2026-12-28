@@ -107,7 +107,7 @@ fn cast_and_measure(world: &mut World, skill_id: i32) -> (f64, f64) {
     use_magic(world, 1, CASTER, skill_id, true, false);
     world.clear_forced_rolls();
     let per_target: &[i32] = if skill_id == NUKE {
-        &[999_999, 0]
+        &[999_999, 9_999, 9_999]
     } else {
         &[999_999, 999_999, 999_999, 999_999]
     };
@@ -232,7 +232,7 @@ fn a_servitors_shot_boosts_every_target() {
             crate::game_loop::npc::cast::start_cast(&mut world, servitor, FIRST_MOB, &skill);
             world.clear_forced_rolls();
             let per_target: &[i32] = if skill_id == NUKE {
-                &[999_999, 0]
+                &[999_999, 9_999, 9_999]
             } else {
                 &[999_999, 999_999, 999_999, 999_999]
             };

@@ -41,26 +41,14 @@ pub(super) struct CastCtx {
     pub heal_caster: formulas::heal::HealCaster,
 }
 
-/// CT_0 `calcShldUse(skill)` + `Formulas.calcMagicDam` against world state —
-/// what `MagicalDamage`, `HpDrain`, `DeathLink` and `MagicalDamageByAbnormal`
-/// all run:
-///
-/// - a perfect shield block is a flat 1, a normal one adds sDef to mDef;
-/// - mDef × the PvP defence stat (`PVP_MAGICAL_DEF`, or
-///   `PVP_PHYS_SKILL_DEF` for a non-magic skill) when both sides are
-///   playable;
-/// - `91·√(mAtk·shots)/mDef·power`, the `MagicFailures` half/1 (player
-///   casters only) or the ×4·`MAGIC_CRIT_DMG` crit, the random spread, the
-///   PvP damage stat, the attribute bonus and `PVE_MAGICAL_DMG`.
-///
-/// `is_drain` only picks the wording of the failure messages (Java checks
-/// `skill.hasEffectType(HP_DRAIN)`).
+/// The damage of a spell against world state: official C4's formula and level
+/// resist ([`formulas::magic::calc_magic_dam`]). A shield does not block it.
 fn magic_damage(
     world: &mut World,
     ctx: &CastCtx,
     skill: &Skill,
     power: f64,
-    is_drain: bool,
+    spell: effects::ResistedSpell,
 ) -> f64 {
     use crate::game_loop::combat;
     use crate::model::stats::Stat;
@@ -85,43 +73,20 @@ fn magic_damage(
     if shield == formulas::physical::SHIELD_SUCCEED {
         m_def += combat::shield_stats(world, target_oid).0;
     }
-    let magic = skill.magic_type == 1;
-    m_def *= combat::pvp_def(
-        world,
-        caster_oid,
-        target_oid,
-        if magic {
-            Stat::PvpMagicalSkillDefence
-        } else {
-            Stat::PvpPhysicalSkillDefence
-        },
-    );
     let m_atk = effects::caster_m_atk(world, caster_oid);
-    let failure = effects::roll_magic_failure(world, caster_oid, target_oid, skill, is_drain);
-    let random_mul = effects::random_damage_multiplier_of(world, caster_oid);
+    let resist = effects::roll_magic_resist(world, caster_oid, target_oid, skill, spell);
     formulas::magic::calc_magic_dam(&formulas::magic::MagicDam {
         m_atk,
         m_def,
         power,
         shots_mul: magic_shots_bonus,
-        failure,
+        resist,
         mcrit,
         mcrit_dmg: helpers::stat_value(world, caster_oid, Stat::MagicCriticalDamage, 1.0),
-        random_mul,
-        pvp_dmg: combat::pvp_dmg(
-            world,
-            caster_oid,
-            target_oid,
-            if magic {
-                Stat::PvpMagicalSkillDamage
-            } else {
-                Stat::PvpPhysicalSkillDamage
-            },
-        ),
+        pvp_dmg: combat::pvp_dmg(world, caster_oid, target_oid, pvp_damage_stat),
         attribute: effects::attribute_mod(world, caster_oid, target_oid, skill),
         pve_dmg: combat::pve_dmg(world, caster_oid, target_oid, Stat::PveMagicalSkillDamage),
     })
-    // `(int) calcMagicDam(…)`.
     .trunc()
 }
 
@@ -153,12 +118,12 @@ fn apply_magic_hit(
 
 pub(super) fn magical_attack(world: &mut World, ctx: &CastCtx, skill: &Skill, power: f64) {
     let caster_name = effects::caster_display_name(world, ctx.caster_oid);
-    let damage = magic_damage(world, ctx, skill, power, false);
+    let damage = magic_damage(world, ctx, skill, power, effects::ResistedSpell::Nuke);
     apply_magic_hit(world, ctx, skill, damage, &caster_name);
 }
 
-/// Classic `MagicalAttackRange` — CT_0 has no such handler; its shield term
-/// is `calcMagicDam`'s own, so it runs as a plain [`magical_attack`].
+/// Classic `MagicalAttackRange` — CT_0 has no such handler, so it runs as a
+/// plain [`magical_attack`].
 pub(super) fn magical_attack_range(
     world: &mut World,
     ctx: &CastCtx,
@@ -783,7 +748,7 @@ pub(super) fn death_link(world: &mut World, ctx: &CastCtx, skill: &Skill, power:
     }
     let scaled = power * (-((v.cur_hp * 2.0) / v.max_hp as f64) + 2.0);
     let caster_name = effects::caster_display_name(world, caster_oid);
-    let damage = magic_damage(world, ctx, skill, scaled, false);
+    let damage = magic_damage(world, ctx, skill, scaled, effects::ResistedSpell::DeathLink);
     apply_magic_hit(world, ctx, skill, damage, &caster_name);
 }
 

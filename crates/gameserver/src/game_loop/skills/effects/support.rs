@@ -157,16 +157,7 @@ pub(crate) fn roll_magic_success(
     target_oid: i32,
     skill: &Skill,
 ) -> bool {
-    let effective_level = if world
-        .cfg
-        .character
-        .calculate_magic_success_by_skill_magic_level
-        && skill.magic_level > 0
-    {
-        skill.magic_level
-    } else {
-        player_or_npc_level(world, caster_oid)
-    };
+    let effective_level = effective_magic_level(world, caster_oid, skill);
     let target_level = creature_level(world, target_oid);
     let res = helpers::stat_value(
         world,
@@ -178,99 +169,102 @@ pub(crate) fn roll_magic_success(
     formulas::magic::calc_magic_success(target_level, effective_level, res, roll)
 }
 
-/// `Formulas.calcMagicDam`'s `ALT_GAME_MAGICFAILURES` block: roll
-/// `calcMagicSuccess`, and on a miss roll it a *second* time to pick between
-/// half damage and a flat 1, messaging both sides the way Java does.
+/// The level resist of a damage spell, as official C4 rolls it: first for a
+/// full resist (1 damage), then for half damage. Monsters casting a spell are
+/// resisted like players. Both sides get their system message.
 ///
-/// Two Java quirks are load-bearing here and deliberately preserved:
-/// 1. The second roll — and therefore the damage reduction — only happens when
-///    the attacker is a player. An NPC caster that fails the first roll deals
-///    **full** damage; only the player target's "You resisted" line is sent.
-/// 2. Both the attacker-side and target-side messages fire on the same failure,
-///    so a resisted PvP nuke messages caster and victim.
-pub(crate) fn roll_magic_failure(
+/// `MagicFailures = False` switches it off.
+pub(crate) fn roll_magic_resist(
     world: &mut World,
     caster_oid: i32,
     target_oid: i32,
     skill: &Skill,
-    is_drain: bool,
-) -> formulas::magic::MagicFailure {
+    spell: ResistedSpell,
+) -> formulas::magic::MagicResist {
+    use crate::model::stats::BaseStat;
+    use formulas::magic::{MagicResist, MagicResistChance};
     use server_packets::{SmParam, sm_ids};
 
     if !world.cfg.character.magic_failures {
-        return formulas::magic::MagicFailure::None;
+        return MagicResist::None;
     }
-
-    if roll_magic_success(world, caster_oid, target_oid, skill) {
-        return formulas::magic::MagicFailure::None;
-    }
-
-    let caster_is_player = world
-        .objects
-        .get_component::<crate::model::Player>(&caster_oid)
-        .is_some();
-    let target_is_player = world
-        .objects
-        .get_component::<crate::model::Player>(&target_oid)
-        .is_some();
-
-    let outcome = if caster_is_player {
-        // Java re-runs `calcMagicSuccess` here — an independent second roll,
-        // not a reuse of the first one's result — and only halves within 9
-        // levels of the target (`target.getLevel() − attacker.getLevel() <= 9`).
-        let level_gap = creature_level(world, target_oid) - player_or_npc_level(world, caster_oid);
-        if roll_magic_success(world, caster_oid, target_oid, skill) && level_gap <= 9 {
-            if is_drain {
-                // A drain keeps its own retail line, which says the same thing
-                // in the terms of the skill that caused it.
-                send_sm(
-                    world,
-                    caster_oid,
-                    sm_ids::DRAIN_WAS_ONLY_50_PERCENT_SUCCESSFUL,
-                );
-            } else {
-                // CT_0 `Formulas.calcMagicDam`: the half-damage leg tells the
-                // caster `YOUR_ATTACK_HAS_FAILED`.
-                send_sm(world, caster_oid, sm_ids::YOUR_ATTACK_HAS_FAILED);
-            }
-            formulas::magic::MagicFailure::Half
-        } else {
-            let target_name = creature_name(world, target_oid);
-            send_sm_with(
-                world,
-                caster_oid,
-                sm_ids::S1_HAS_RESISTED_YOUR_S2,
-                &[
-                    SmParam::Text(target_name),
-                    SmParam::SkillName {
-                        id: skill.id,
-                        level: skill.level,
-                    },
-                ],
-            );
-            formulas::magic::MagicFailure::Resisted
-        }
-    } else {
-        // NPC caster: Java leaves `damage` untouched — but the `else if
-        // (mcrit)` branch is still skipped.
-        formulas::magic::MagicFailure::Unchanged
+    let chance = MagicResistChance {
+        level_gap: creature_level(world, target_oid)
+            - effective_magic_level(world, caster_oid, skill),
+        target_wit_bonus: super::base_stat_bonus(world, target_oid, BaseStat::Wit),
+        caster_wit_bonus: super::base_stat_bonus(world, caster_oid, BaseStat::Wit),
+        weapon_grade_penalty: world
+            .objects
+            .get_component::<crate::model::components::stats::ExpertisePenalty>(&caster_oid)
+            .is_some_and(|penalty| penalty.weapon > 0),
     };
-
-    if target_is_player {
-        let caster_name = caster_display_name(world, caster_oid);
+    let lowest_half_percent = match spell {
+        ResistedSpell::Nuke => 1.0,
+        ResistedSpell::Drain | ResistedSpell::DeathLink => 3.0,
+    };
+    let is_drain = spell == ResistedSpell::Drain;
+    let resist = if roll_percent(world) < chance.full_percent() {
+        let target_name = creature_name(world, target_oid);
         send_sm_with(
             world,
-            target_oid,
-            if is_drain {
-                sm_ids::YOU_RESISTED_S1_S_DRAIN
-            } else {
-                sm_ids::YOU_HAVE_RESISTED_S1_S_MAGIC
-            },
-            &[SmParam::Text(caster_name)],
+            caster_oid,
+            sm_ids::S1_HAS_RESISTED_YOUR_S2,
+            &[
+                SmParam::Text(target_name),
+                SmParam::SkillName {
+                    id: skill.id,
+                    level: skill.level,
+                },
+            ],
         );
-    }
+        MagicResist::Full
+    } else if roll_percent(world) < chance.half_percent(lowest_half_percent) {
+        let message = if is_drain {
+            sm_ids::DRAIN_WAS_ONLY_50_PERCENT_SUCCESSFUL
+        } else {
+            sm_ids::YOUR_ATTACK_HAS_FAILED
+        };
+        send_sm(world, caster_oid, message);
+        MagicResist::Half
+    } else {
+        return MagicResist::None;
+    };
 
-    outcome
+    let caster_name = caster_display_name(world, caster_oid);
+    let message = if is_drain {
+        sm_ids::YOU_RESISTED_S1_S_DRAIN
+    } else {
+        sm_ids::YOU_HAVE_RESISTED_S1_S_MAGIC
+    };
+    send_sm_with(world, target_oid, message, &[SmParam::Text(caster_name)]);
+    resist
+}
+
+/// The kinds of damage spells whose resist differs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ResistedSpell {
+    Nuke,
+    Drain,
+    DeathLink,
+}
+
+/// A roll in 0..100 with two decimals.
+fn roll_percent(world: &mut World) -> f64 {
+    f64::from(world.roll(10_000)) / 100.0
+}
+
+/// The skill's magic level, or the caster's own level for a skill without one
+/// (and for every skill when `CalculateMagicSuccessBySkillMagicLevel` is off).
+fn effective_magic_level(world: &World, caster_oid: i32, skill: &Skill) -> i32 {
+    let uses_skill_level = world
+        .cfg
+        .character
+        .calculate_magic_success_by_skill_magic_level;
+    if uses_skill_level && skill.magic_level > 0 {
+        skill.magic_level
+    } else {
+        player_or_npc_level(world, caster_oid)
+    }
 }
 
 // --- arms extracted from the `apply_skill_effects` match -------------------

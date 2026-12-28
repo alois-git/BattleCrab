@@ -254,9 +254,8 @@ fn nuke_on_a_far_higher_level_monster_is_resisted_to_one_damage() {
     );
 }
 
-/// The same nuke against a same-level monster is unaffected: the failure roll
-/// is a 97 % proposition at a 4-level gap, so the damage is the full MDAM
-/// figure. Guards the penalty against over-firing on normal-level content.
+/// The same nuke against a same-level monster is resisted in 1 % of the casts
+/// only: here the damage is the full figure.
 #[test]
 fn nuke_on_a_same_level_monster_deals_full_damage() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -276,10 +275,9 @@ fn nuke_on_a_same_level_monster_deals_full_damage() {
         m_def,
         power: 12.0,
         shots_mul: 1.0,
-        failure: formulas::magic::MagicFailure::None,
+        resist: formulas::magic::MagicResist::None,
         mcrit: false,
         mcrit_dmg: 1.0,
-        random_mul: 1.0,
         pvp_dmg: 1.0,
         attribute: 1.0,
         pve_dmg: 1.0,
@@ -292,8 +290,8 @@ fn nuke_on_a_same_level_monster_deals_full_damage() {
     handle_action(&mut world, 1, &action_body(npc_oid, 0));
     drain(&mut a_rx);
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, false));
-    // Crit misses; the success roll of 0 lands against the 97 % rate.
-    world.force_rolls([999, 0]);
+    // No critical, neither a full nor a half resist.
+    world.force_rolls([999, 9_999, 9_999]);
     advance_world(&mut world, 45);
 
     // Full damage overkills, so the mob dies — the exact figure is pinned by
@@ -871,50 +869,25 @@ fn the_skill_power_stats_scale_finished_skill_damage() {
     );
 }
 
-/// **A nuke carries the caster's random-damage spread**, exactly as a swing
-/// does: `calcMagicDam`'s tail multiplies by
-/// `attacker.getRandomDamageMultiplier()`. Every class template declares
-/// `baseRndDam = 10`, so the same cast on the same target must land on more
-/// than one number — before this the port's magic damage was identical every
-/// time.
+/// As on official C4 a spell has no random spread: the same nuke on the same
+/// target always deals the same damage. A swing does vary.
 #[test]
-fn magic_damage_varies_with_the_casters_random_spread() {
-    use crate::model::formulas;
-    use crate::model::formulas::magic::MagicFailure;
-
-    // The formula's own term first: ±10 % around the deterministic value.
-    let at = |random_mul: f64| {
-        formulas::magic::calc_magic_dam(&formulas::magic::MagicDam {
-            m_atk: 100.0,
-            m_def: 60.0,
-            power: 12.0,
-            shots_mul: 1.0,
-            failure: MagicFailure::None,
-            mcrit: false,
-            mcrit_dmg: 1.0,
-            random_mul,
-            pvp_dmg: 1.0,
-            attribute: 1.0,
-            pve_dmg: 1.0,
-        })
-    };
-    let base = at(1.0);
-    assert!((at(1.1) - base * 1.1).abs() < 1e-9, "the high end");
-    assert!((at(0.9) - base * 0.9).abs() < 1e-9, "the low end");
-
-    // …and it reaches the cast path: 40 nukes from a caster with the template
-    // spread must not all be the same number.
-    let (mut world, _db, _l) = cast_test_world();
+fn magic_damage_has_no_random_spread() {
+    let (mut world, _db, _l) = combat_test_world();
     let _rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-    let mut seen = std::collections::BTreeSet::new();
+    let mob = NPC_OID + 33;
+    add_test_npc(&mut world, mob, 40098, "Monster", 5, 100, 0, 0);
+    let nuke = world.data.skill_data.get(1177, 1).unwrap().clone();
+    let mut damages = std::collections::BTreeSet::new();
     for _ in 0..40 {
-        seen.insert(
-            crate::game_loop::skills::effects::random_damage_multiplier_of(&mut world, 3001)
-                .to_bits(),
-        );
+        let vitals = world.objects.get_component_mut::<Vitals>(&mob).unwrap();
+        vitals.max_hp = 1_000_000;
+        vitals.cur_hp = 1_000_000.0;
+        world.clear_forced_rolls();
+        world.force_rolls([999, 9_999, 9_999]);
+        effects::apply_skill_effects(&mut world, 3001, mob, &nuke);
+        damages.insert((1_000_000.0 - nvit(&world, mob).cur_hp) as i32);
     }
-    assert!(
-        seen.len() > 1,
-        "the caster's spread produced one value in 40 rolls"
-    );
+    assert_eq!(damages.len(), 1, "one damage value, got {damages:?}");
+    assert!(damages.iter().all(|&damage| damage > 1));
 }

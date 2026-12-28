@@ -61,7 +61,7 @@ fn human_mystic_lvl1_full_loadout_matches_java_client() {
     assert_eq!(c.p_atk_spd, 383, "atk speed: round(379 · 1.01)");
     assert_eq!(b.speeds.run_spd as i32, 121, "run speed: 120 · 1.01");
     assert_eq!(c.m_def as i32, 54, "m.def");
-    assert_eq!(c.m_crit_hit as i32, 10, "m.critical: 1 · WIT 1 · 10, armed");
+    assert_eq!(c.m_crit_hit as i32, 5, "m.critical: 0.5 % · WIT 1");
     assert_eq!(c.m_atk_spd, 333, "cast speed (333 · WIT 1, robe)");
 
     // --- Now drive the real enter-world refresh tail (expertise + conditioned

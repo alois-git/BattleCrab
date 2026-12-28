@@ -82,9 +82,9 @@ pub(crate) use summoning::{betray, summon_npc};
 pub(crate) use summoning::{call_party, call_pc, call_pc_player, teleport_to_target};
 pub(crate) use support::send_sm;
 pub(crate) use support::{
-    broadcast_social_action, change_appearance, focus_momentum, give_item, give_item_random,
-    give_sp, grant_and_notify, open_recipe_book, random_damage_multiplier_of, roll_magic_failure,
-    roll_magic_success, send_system_message_to_clan,
+    ResistedSpell, broadcast_social_action, change_appearance, focus_momentum, give_item,
+    give_item_random, give_sp, grant_and_notify, open_recipe_book, random_damage_multiplier_of,
+    roll_magic_resist, roll_magic_success, send_system_message_to_clan,
 };
 pub(crate) use ticks::{
     expire_active_buffs, expire_buffs_where, handle_buff_expire, handle_dam_over_time_tick,

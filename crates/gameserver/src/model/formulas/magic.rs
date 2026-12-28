@@ -1,42 +1,31 @@
-//! The magic path (CT_0 `Formulas`): `calcMagicDam`, `calcManaDam`, the
-//! magic-crit roll, the `calcMagicSuccess` resist check, `calcProbability`
-//! and `calcMagicAffected`.
+//! The magic path: official C4's spell damage, level resist and spoil chance,
+//! and CT_0's `calcManaDam`, `calcProbability` and `calcMagicAffected`.
 
-/// The outcome of `calcMagicDam`'s `ALT_GAME_MAGICFAILURES` block — how a
-/// failed [`calc_magic_success`] roll reshapes the damage. Rolled by the
-/// caller (it needs the RNG and sends the system messages) and handed to
-/// [`calc_magic_dam`] so the adjustment lands at Java's point in the formula.
+/// How much of a damage spell the target resisted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum MagicFailure {
-    /// The spell landed (or `MagicFailures = False`).
+pub enum MagicResist {
     #[default]
     None,
-    /// First roll failed, second succeeded within 9 levels — `damage /= 2`.
+    /// Half damage.
     Half,
-    /// Otherwise — `damage = 1`.
-    Resisted,
-    /// A failed roll by a non-player caster: Java skips both the reduction
-    /// (it is `isPlayer()`-gated) and the `else if (mcrit)` multiplier.
-    Unchanged,
+    /// The spell deals 1 damage (4 on a critical).
+    Full,
 }
 
 /// Inputs of [`calc_magic_dam`].
 #[derive(Debug, Clone, Copy)]
 pub struct MagicDam {
     pub m_atk: f64,
-    /// `target.getMDef(attacker, skill)`, × the PvP defence stat in PvP,
-    /// plus sDef on a normal block. A perfect block never reaches here.
+    /// The target's mDef, × its PvP defence stat in PvP.
     pub m_def: f64,
     /// `skill.getPower(...)`.
     pub power: f64,
     /// `bss ? 4 : sps ? 2 : 1`, applied to mAtk.
     pub shots_mul: f64,
-    pub failure: MagicFailure,
+    pub resist: MagicResist,
     pub mcrit: bool,
     /// `getValue(MAGIC_CRIT_DMG, 1)`.
     pub mcrit_dmg: f64,
-    /// `getRandomDamageMultiplier()` (`RandomizeMagicalSkillDamage`).
-    pub random_mul: f64,
     /// PvP only: `PVP_MAGICAL_DMG` (or `PVP_PHYS_SKILL_DMG` for a
     /// non-magic skill); 1 otherwise.
     pub pvp_dmg: f64,
@@ -45,38 +34,70 @@ pub struct MagicDam {
     pub pve_dmg: f64,
 }
 
-/// CT_0 `Formulas.calcMagicDam`:
+/// Damage of a spell, as official C4 deals it (`CSkillEffect_i_m_attack`):
+/// `91·√mAtk·power / mDef`, reduced by the level resist, ×4 on a critical.
 ///
-/// ```java
-/// mAtk *= bss ? 4 : sps ? 2 : 1;
-/// double damage = ((91 * Math.sqrt(mAtk)) / mDef) * skill.getPower(...);
-/// if (MAGICFAILURES && !calcMagicSuccess(...)) { /2 or = 1 }
-/// else if (mcrit) { damage *= 4; damage *= getValue(MAGIC_CRIT_DMG, 1); }
-/// damage *= randomDamageMultiplier; damage *= pvpDmg;
-/// damage *= calcAttributeBonus(...); damage *= pveDmg;
-/// ```
-///
-/// A resisted spell never crits (`else if`), and there is no trait term
-/// and no `MAGICAL_SKILL_POWER` (both Classic).
+/// Differs from CT_0, where the weapon's random spread applies, a shield can
+/// block the spell, and a resisted spell cannot be a critical.
 pub fn calc_magic_dam(i: &MagicDam) -> f64 {
     let m_atk = i.m_atk * i.shots_mul;
-    let mut damage = ((91.0 * m_atk.sqrt()) / i.m_def) * i.power;
-    match i.failure {
-        MagicFailure::Half => damage /= 2.0,
-        MagicFailure::Resisted => damage = 1.0,
-        MagicFailure::Unchanged => {}
-        MagicFailure::None => {
-            if i.mcrit {
-                damage *= 4.0;
-                damage *= i.mcrit_dmg;
-            }
-        }
+    let unresisted = 91.0 * m_atk.sqrt() * i.power / i.m_def * i.pvp_dmg * i.attribute * i.pve_dmg;
+    let damage = match i.resist {
+        MagicResist::None => unresisted,
+        MagicResist::Half => unresisted / 2.0,
+        MagicResist::Full => 1.0,
+    };
+    if i.mcrit {
+        damage * 4.0 * i.mcrit_dmg
+    } else {
+        damage
     }
-    damage *= i.random_mul;
-    damage *= i.pvp_dmg;
-    damage *= i.attribute;
-    damage *= i.pve_dmg;
-    damage
+}
+
+/// Inputs of the two resist chances of a damage spell.
+#[derive(Debug, Clone, Copy)]
+pub struct MagicResistChance {
+    /// Target level minus the skill's magic level.
+    pub level_gap: i32,
+    pub target_wit_bonus: f64,
+    pub caster_wit_bonus: f64,
+    /// The caster wields a weapon above their grade.
+    pub weapon_grade_penalty: bool,
+}
+
+impl MagicResistChance {
+    /// Percent chance that the spell deals only 1 damage. With equal WIT this
+    /// starts 19 levels above the skill (3 %) and reaches 80 % at 30.
+    pub fn full_percent(&self) -> f64 {
+        self.percent(-130.0, 0.0)
+    }
+
+    /// Percent chance that a spell which was not fully resisted deals half
+    /// damage. With equal WIT: 5 % at a gap of 15, 40 % at 20.
+    pub fn half_percent(&self, lowest_percent: f64) -> f64 {
+        self.percent(-100.0, lowest_percent)
+    }
+
+    fn percent(&self, base: f64, lowest_percent: f64) -> f64 {
+        const HIGHEST_PERCENT: f64 = 95.0;
+        let grade_penalty = if self.weapon_grade_penalty {
+            160.0
+        } else {
+            0.0
+        };
+        let wit_ratio = self.target_wit_bonus / self.caster_wit_bonus;
+        ((7.0 * f64::from(self.level_gap) + base + grade_penalty) * wit_ratio * wit_ratio)
+            .min(HIGHEST_PERCENT)
+            .max(lowest_percent)
+    }
+}
+
+/// Percent chance to spoil a monster (official C4 `CSkillEffect_i_spoil`):
+/// certain up to the skill's level, then 5 % less for every level the monster
+/// is above it, and never below 5 %.
+pub fn spoil_chance_percent(monster_level: i32, skill_magic_level: i32) -> i32 {
+    let level_gap = (monster_level - skill_magic_level).max(0);
+    (5 * (20 - level_gap)).max(5)
 }
 
 /// CT_0 `Formulas.calcProbability` — the chance gate on `Confuse`/
@@ -163,6 +184,12 @@ pub fn calc_magic_affected(m_atk: f64, defence: f64, trait_bonus: f64, gaussian:
     d > 0.0
 }
 
+/// The chance of a magic critical before buffs, in per mille: 0.5 % × WIT
+/// bonus as on official C4, with or without a weapon. CT_0 starts from 1 %.
+pub fn base_magic_crit_per_mille(wit_bonus: f64) -> f64 {
+    5.0 * wit_bonus
+}
+
 /// CT_0 `Formulas.calcMCrit(mRate)`: `mRate > Rnd.get(1000)`, where `mRate` is
 /// `getMCriticalHit` — the truncated `mCritRate` stat capped at
 /// `MaxMCritRate` (already folded into `CombatStats::m_crit_hit`).
@@ -211,16 +238,15 @@ fn java_round_float(v: f64) -> i32 {
 mod tests {
     use super::*;
 
-    fn dam(failure: MagicFailure, mcrit: bool) -> MagicDam {
+    fn dam(resist: MagicResist, mcrit: bool) -> MagicDam {
         MagicDam {
             m_atk: 100.0,
             m_def: 60.0,
             power: 12.0,
             shots_mul: 1.0,
-            failure,
+            resist,
             mcrit,
             mcrit_dmg: 1.0,
-            random_mul: 1.0,
             pvp_dmg: 1.0,
             attribute: 1.0,
             pve_dmg: 1.0,
@@ -229,21 +255,57 @@ mod tests {
 
     /// power 12, mAtk 100, mDef 60: 91·√100/60·12 = 182; a crit ×4.
     #[test]
-    fn magic_dam_matches_java_formula() {
-        let base = calc_magic_dam(&dam(MagicFailure::None, false));
+    fn magic_dam_follows_the_official_formula() {
+        let base = calc_magic_dam(&dam(MagicResist::None, false));
         assert!((base - 182.0).abs() < 1e-9);
-        assert!((calc_magic_dam(&dam(MagicFailure::None, true)) - 728.0).abs() < 1e-9);
-        let mut bss = dam(MagicFailure::None, false);
+        assert!((calc_magic_dam(&dam(MagicResist::None, true)) - 728.0).abs() < 1e-9);
+        let mut bss = dam(MagicResist::None, false);
         bss.shots_mul = 4.0;
         assert!((calc_magic_dam(&bss) - 364.0).abs() < 1e-9);
     }
 
-    /// A failed roll halves or floors the hit — and a resisted spell does not
-    /// crit (`else if`).
     #[test]
-    fn magic_failure_replaces_the_crit() {
-        assert!((calc_magic_dam(&dam(MagicFailure::Half, true)) - 91.0).abs() < 1e-9);
-        assert_eq!(calc_magic_dam(&dam(MagicFailure::Resisted, true)), 1.0);
+    fn a_resisted_spell_can_still_be_a_critical() {
+        assert!((calc_magic_dam(&dam(MagicResist::Half, false)) - 91.0).abs() < 1e-9);
+        assert!((calc_magic_dam(&dam(MagicResist::Half, true)) - 364.0).abs() < 1e-9);
+        assert_eq!(calc_magic_dam(&dam(MagicResist::Full, false)), 1.0);
+        assert_eq!(calc_magic_dam(&dam(MagicResist::Full, true)), 4.0);
+    }
+
+    #[test]
+    fn the_resist_chances_grow_7_percent_a_level() {
+        let at = |level_gap| MagicResistChance {
+            level_gap,
+            target_wit_bonus: 1.0,
+            caster_wit_bonus: 1.0,
+            weapon_grade_penalty: false,
+        };
+        assert_eq!(at(10).full_percent(), 0.0);
+        assert_eq!(at(10).half_percent(1.0), 1.0);
+        assert_eq!(at(10).half_percent(3.0), 3.0);
+        assert_eq!(at(15).half_percent(1.0), 5.0);
+        assert_eq!(at(20).full_percent(), 10.0);
+        assert_eq!(at(20).half_percent(1.0), 40.0);
+        assert_eq!(at(60).full_percent(), 95.0);
+
+        let penalty = MagicResistChance {
+            weapon_grade_penalty: true,
+            ..at(0)
+        };
+        assert_eq!(penalty.full_percent(), 30.0);
+        let twice_the_wit = MagicResistChance {
+            target_wit_bonus: 2.0,
+            ..at(20)
+        };
+        assert_eq!(twice_the_wit.full_percent(), 40.0);
+    }
+
+    #[test]
+    fn the_spoil_chance_drops_5_percent_a_level() {
+        assert_eq!(spoil_chance_percent(30, 40), 100);
+        assert_eq!(spoil_chance_percent(40, 40), 100);
+        assert_eq!(spoil_chance_percent(45, 40), 75);
+        assert_eq!(spoil_chance_percent(60, 40), 5);
     }
 
     #[test]
