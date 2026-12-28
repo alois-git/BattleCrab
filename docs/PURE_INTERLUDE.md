@@ -962,6 +962,19 @@ dungeon flag (`setIn7sDungeon`): the Seven Signs system is not ported. Its
 `Festival` link keeps CT_0's slip of testing the stored teleporter index
 against the priests' npc ids, so it always answers `oracle1.htm`.
 
+The noblesse quests (Q241, Q242, Q246) follow the official C4 scripts where
+CT_0 differs:
+
+- Q241: Caradine gives the letter at cond 21, after Noel's errand. CT_0 gives it
+  only at cond 19, so nobody can finish the quest there.
+- Q241: the Malruk claws and the crimson moss drop at 10 % (CT_0 about 61 % and
+  31 %). The C4 script of Malruk Succubus Turen says 12 %, but it looks edited by
+  the makers of the server pack, and High Five has 10 % for it too.
+- Q241, Q242, Q246: a drop goes to a random party member who is at the right step
+  and on a subclass, whoever made the kill. It is lost when that member is too
+  far away (here `AltPartyRange`, in C4 1500), or already has the Splendor item.
+- Q246: Barakiel's Rain Song also needs the subclass.
+
 Kept CT_0 bugs:
 
 - Q223: the Leto lizardmen give the wrong item, so the quest cannot be
@@ -987,8 +1000,6 @@ Kept CT_0 bugs:
 - Q298: the kill picks a party member at cond 2 but gives the gem to the
   killer, who may not even have the quest; cond 3 is then set on the member
   (pinned by a test). Solo it is the same player.
-- Q241: Caradine's cond-21 page links `31740-05`, which acts only at cond
-  19, so the quest cannot be finished through the dialogue.
 - Q255: `tutorial_newbie004a.htm` (fighters) names spiritshots and
   `tutorial_newbie004b.htm` (mystics) "Soulshot for Novice": the two pages
   are swapped in CT_0's data.

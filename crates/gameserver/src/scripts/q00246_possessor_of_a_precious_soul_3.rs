@@ -1,5 +1,6 @@
 //! Possessor of a Precious Soul - 3 (246) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00246_PossessorOfAPreciousSoul3/Q00246_PossessorOfAPreciousSoul3.java`.
+//! `dist/game/data/scripts/quests/Q00246_PossessorOfAPreciousSoul3/Q00246_PossessorOfAPreciousSoul3.java`,
+//! with the party drops of the C4 server.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -24,7 +25,7 @@ pub struct Q00246PossessorOfAPreciousSoul3;
 
 /// Barakiel's rain song for one player at cond 4.
 fn rain_song(ctx: &mut QuestCtx) {
-    if ctx.has_qs() && ctx.is_cond(4) && !ctx.has_quest_items(&[RAIN_SONG]) {
+    if ctx.has_qs() && ctx.is_cond(4) && ctx.is_subclass_active() && !ctx.has_quest_items(&[RAIN_SONG]) {
         ctx.give_items(RAIN_SONG, 1);
         ctx.set_cond(5, true);
     }
@@ -174,27 +175,27 @@ impl QuestScript for Q00246PossessorOfAPreciousSoul3 {
             }
             return;
         }
-        if !ctx.is_subclass_active() {
+        let Some(member) = ctx.random_party_member_on_subclass(2) else {
+            return;
+        };
+        ctx.retarget(member);
+        if ctx.roll(10) >= 2 {
             return;
         }
-        let has_qs = ctx.has_qs();
-        if has_qs && !ctx.is_cond(2) {
+        let (dropped, other) = if npc_id == PILGRIM_OF_SPLENDOR {
+            (WATERBINDER, EVERGREEN)
+        } else {
+            (EVERGREEN, WATERBINDER)
+        };
+        // As in C4, the drop is lost when the picked member already has the item.
+        if ctx.has_quest_items(&[dropped]) {
             return;
         }
-        if ctx.roll(10) < 2 {
-            let (neklace_or_ring, other) = if npc_id == PILGRIM_OF_SPLENDOR {
-                (WATERBINDER, EVERGREEN)
-            } else {
-                (EVERGREEN, WATERBINDER)
-            };
-            if has_qs && !ctx.has_quest_items(&[neklace_or_ring]) {
-                ctx.give_items(neklace_or_ring, 1);
-                if !ctx.has_quest_items(&[other]) {
-                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-                } else {
-                    ctx.set_cond(3, true);
-                }
-            }
+        ctx.give_items(dropped, 1);
+        if ctx.has_quest_items(&[other]) {
+            ctx.set_cond(3, true);
+        } else {
+            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }
     }
 }

@@ -104,6 +104,26 @@ impl<'w> QuestCtx<'w> {
         self.near_npc(pick).then_some(pick)
     }
 
+    /// C4 party pick of the noblesse quests: a random party member (or the solo
+    /// player) who is at `cond` and playing a subclass. Nobody gets the drop
+    /// when the picked member is too far from the NPC.
+    pub fn random_party_member_on_subclass(&self, cond: i32) -> Option<i32> {
+        let me = self.player;
+        let candidates: Vec<i32> = self
+            .party_of(me)
+            .unwrap_or_else(|| vec![me])
+            .into_iter()
+            .filter(|&member| self.has_active_subclass(member))
+            .filter(|&member| self.qs_of(member).is_some_and(|qs| qs.is_cond(cond)))
+            .collect();
+        let picked = match candidates.as_slice() {
+            [] => return None,
+            [only] => *only,
+            several => several[self.roll(several.len() as i32) as usize],
+        };
+        self.near_npc(picked).then_some(picked)
+    }
+
     /// Q336's own `getRandomPlayerFromParty(Coin)`: the killer counts twice
     /// when started on `memo_state`, with no range check; then every party
     /// member (the killer again among them) on `memo_state` within

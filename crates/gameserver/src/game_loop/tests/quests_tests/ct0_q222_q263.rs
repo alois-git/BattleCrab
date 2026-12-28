@@ -1640,9 +1640,9 @@ fn q241_to_cond_19(w: &mut World, rx: &mut Rx, n: &[i32]) {
     talk_page!(*w, *rx, n[3], Q, "31042-01.htm");
     event_page!(*w, *rx, n[3], Q, "31042-02.htm", "31042-02.htm");
     talk_page!(*w, *rx, n[3], Q, "31042-03.htm");
-    // Succubus claws: `60 >= getRandom(100)`.
-    kill_with(w, 20244, &[61]);
-    kill_with(w, 20245, &[60]);
+    // Succubus claws: 10 %.
+    kill_with(w, 20244, &[10]);
+    kill_with(w, 20245, &[9]);
     assert_eq!(item_count(w, PLAYER, 7597), 1);
     give(w, 7597, 8);
     kill_with(w, 20244, &[0]);
@@ -1668,10 +1668,10 @@ fn q241_to_cond_19(w: &mut World, rx: &mut Rx, n: &[i32]) {
     talk_page!(*w, *rx, n[7], Q, "31336-01.htm");
     event_page!(*w, *rx, n[7], Q, "31336-02.htm", "31336-02.htm");
     talk_page!(*w, *rx, n[7], Q, "31336-03.htm");
-    // Crimson moss: `30 >= getRandom(100)`.
+    // Crimson moss: 10 %.
     give(w, 7598, 4);
-    kill_with(w, 21512, &[31]);
-    kill_with(w, 21508, &[30]);
+    kill_with(w, 21512, &[10]);
+    kill_with(w, 21508, &[9]);
     assert_eq!(quest_cond(w, PLAYER, Q), Some(15));
     talk_page!(*w, *rx, n[7], Q, "31336-04.htm");
     event_page!(*w, *rx, n[7], Q, "31336-05.htm", "31336-05.htm");
@@ -1688,33 +1688,40 @@ fn q241_to_cond_19(w: &mut World, rx: &mut Rx, n: &[i32]) {
     assert_eq!(quest_cond(w, PLAYER, Q), Some(19));
 }
 
-/// CT_0 bug kept: Noel's errand ends at cond 21, whose Caradine page links
-/// "31740-05.htm" — but that event acts at cond 19 only, so the letter never
-/// comes.
+/// Q241 from Noel's errand to the letter.
+fn q241_from_cond_19(w: &mut World, rx: &mut Rx, n: &[i32]) {
+    const Q: &str = "Q00241_PossessorOfAPreciousSoul1";
+    talk_page!(*w, *rx, n[10], Q, "31272-01.htm");
+    event_page!(*w, *rx, n[10], Q, "31272-02.htm", "31272-02.htm");
+    talk_page!(*w, *rx, n[10], Q, "31272-03.htm");
+    event_page!(*w, *rx, n[10], Q, "31272-05.htm", "31272-07.htm");
+    give(w, 6033, 1);
+    give(w, 6029, 5);
+    talk_page!(*w, *rx, n[10], Q, "31272-04.htm");
+    event_page!(*w, *rx, n[10], Q, "31272-05.htm", "31272-05.htm");
+    assert_eq!((quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 6029)), (Some(21), 0));
+    talk_page!(*w, *rx, n[10], Q, "31272-06.htm");
+    talk_page!(*w, *rx, n[9], Q, "31740-04.htm");
+    event_page!(*w, *rx, n[9], Q, "31740-05.htm", "31740-05.htm");
+    assert_eq!(item_count(w, PLAYER, 7677), 1);
+    assert!(quest_completed(w, PLAYER, Q));
+}
+
+/// CT_0 gives the letter only at cond 19, before Noel's errand, so its players
+/// can never finish the quest.
 #[test]
-fn q00241_possessor_of_a_precious_soul_1_to_noel_dead_end() {
+fn q00241_caradine_gives_the_letter_after_noels_errand() {
     const Q: &str = "Q00241_PossessorOfAPreciousSoul1";
     let (mut w, mut rx, n) = setup(50, &q241_items(), &Q241_NPCS);
     set_subclass(&mut w, true);
     q241_to_cond_19(&mut w, &mut rx, &n);
-    talk_page!(w, rx, n[10], Q, "31272-01.htm");
-    event_page!(w, rx, n[10], Q, "31272-05.htm", "31272-07.htm");
-    event_page!(w, rx, n[10], Q, "31272-02.htm", "31272-02.htm");
-    talk_page!(w, rx, n[10], Q, "31272-03.htm");
-    give(&mut w, 6033, 1);
-    give(&mut w, 6029, 5);
-    talk_page!(w, rx, n[10], Q, "31272-04.htm");
-    event_page!(w, rx, n[10], Q, "31272-05.htm", "31272-05.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 6029)), (Some(21), 0));
-    talk_page!(w, rx, n[10], Q, "31272-06.htm");
-    talk_page!(w, rx, n[9], Q, "31740-04.htm");
     event_page!(w, rx, n[9], Q, "31740-05.htm", "31740-05.htm");
     assert_eq!(item_count(&w, PLAYER, 7677), 0);
-    assert!(quest_started(&w, PLAYER, Q));
+    q241_from_cond_19(&mut w, &mut rx, &n);
 }
 
 #[test]
-fn q00241_finish_from_cond_19_and_gates() {
+fn q00241_gates() {
     const Q: &str = "Q00241_PossessorOfAPreciousSoul1";
     let (mut w, mut rx, n) = setup(49, &q241_items(), &Q241_NPCS);
     set_subclass(&mut w, true);
@@ -1726,97 +1733,156 @@ fn q00241_finish_from_cond_19_and_gates() {
     assert!(!quest_started(&w, PLAYER, Q));
     set_subclass(&mut w, true);
     q241_to_cond_19(&mut w, &mut rx, &n);
-    // Back on the main class: no talk, no drops.
+    // Back on the main class, nobody talks about the quest.
     set_subclass(&mut w, false);
     assert_eq!(talk(&mut w, &mut rx, n[9], Q), Some(no_quest(&w)));
-    set_subclass(&mut w, true);
-    // The letter, asked for at cond 19 (no page links it there).
-    talk_page!(w, rx, n[9], Q, "31740-03.htm");
-    event_page!(w, rx, n[9], Q, "31740-05.htm", "31740-05.htm");
-    assert_eq!(item_count(&w, PLAYER, 7677), 1);
-    assert!(quest_completed(&w, PLAYER, Q));
 }
+
+const PARTY_MEMBER: i32 = 3002;
+
+/// The player and a party member, both at `cond` of `quest`. Only the party
+/// member plays a subclass.
+fn party_with_member_on_subclass(quest: &str, cond: i32) -> World {
+    let (mut w, _rx, _) = setup(75, &quest_rows(7587..=7599), &[]);
+    ingame_player(&mut w, 2, PARTY_MEMBER, 10, 0, 0);
+    make_party(&mut w, &[PLAYER, PARTY_MEMBER], LootRule::FindersKeepers);
+    for player in [PLAYER, PARTY_MEMBER] {
+        seed_started(&mut w, player, quest, cond);
+    }
+    w.objects.get_component_mut::<Player>(&PARTY_MEMBER).unwrap().class_index = 1;
+    w
+}
+
+/// The player makes every kill, on the main class.
+#[test]
+fn precious_soul_drops_go_to_the_party_member_on_a_subclass() {
+    let part_1 = "Q00241_PossessorOfAPreciousSoul1";
+    let part_2 = "Q00242_PossessorOfAPreciousSoul2";
+    let part_3 = "Q00246_PossessorOfAPreciousSoul3";
+    for (quest, cond, monster, rolls, item) in [
+        (part_1, 3, 27113, &[][..], 7587),
+        (part_1, 6, 20244, &[9], 7597),
+        (part_1, 14, 21510, &[9], 7598),
+        (part_2, 9, 27317, &[], 7595),
+        (part_3, 2, 21541, &[1], 7591),
+        (part_3, 2, 21544, &[1], 7592),
+        (part_3, 4, 25325, &[], 7593),
+    ] {
+        let mut w = party_with_member_on_subclass(quest, cond);
+        kill_with(&mut w, monster, rolls);
+        let received = (item_count(&w, PLAYER, item), item_count(&w, PARTY_MEMBER, item));
+        assert_eq!(received, (0, 1), "monster {monster}");
+    }
+}
+
+#[test]
+fn precious_soul_drops_are_lost_when_the_picked_member_is_far_away() {
+    let mut w = party_with_member_on_subclass("Q00241_PossessorOfAPreciousSoul1", 6);
+    crate::game_loop::space::position::set_position(&mut w, PARTY_MEMBER, (5000, 0, 0));
+    kill_with(&mut w, 20244, &[0]);
+    assert_eq!(item_count(&w, PARTY_MEMBER, 7597), 0);
+}
+
+/// The pick does not look at who still needs the item.
+#[test]
+fn q00246_drop_is_lost_on_a_member_who_has_the_item() {
+    let mut w = party_with_member_on_subclass("Q00246_PossessorOfAPreciousSoul3", 2);
+    set_subclass(&mut w, true);
+    give(&mut w, 7591, 1);
+    let pick_and_drop_rolls = [0, 0];
+    kill_with(&mut w, 21541, &pick_and_drop_rolls);
+    assert_eq!((item_count(&w, PLAYER, 7591), item_count(&w, PARTY_MEMBER, 7591)), (1, 0));
+    kill_with(&mut w, 21541, &[1, 0]);
+    assert_eq!(item_count(&w, PARTY_MEMBER, 7591), 1);
+}
+
+/// Virgil, Kassandra, Ogmar, Mysterious Knight, Kalis, Matild, Fallen Unicorn,
+/// four Angel Corpses, four Cornerstones.
+const Q242_NPCS: [i32; 15] = [
+    31742, 31743, 31744, 31751, 30759, 30738, 31746, 31752, 31752, 31752, 31752, 31748, 31748, 31748, 31748,
+];
 
 #[test]
 fn q00242_possessor_of_a_precious_soul_2() {
     const Q: &str = "Q00242_PossessorOfAPreciousSoul2";
     let mut items = quest_rows([7590, 7595, 7596]);
     items.extend([(7677, "Virgil's Letter", false), (7678, "Caradine's Letter", false)]);
-    // Virgil, Kassandra, Ogmar, Mysterious Knight, Kalis, Matild, Fallen
-    // Unicorn, four Angel Corpses, four Cornerstones.
-    let npcs = [
-        31742, 31743, 31744, 31751, 30759, 30738, 31746, 31752, 31752, 31752, 31752, 31748, 31748, 31748, 31748,
-    ];
-    let (mut w, mut rx, n) = setup(60, &items, &npcs);
-    register_npc(&mut w, 31746, "Folk", 40);
-    register_npc(&mut w, 31747, "Folk", 40);
+    let (mut w, mut rx, n) = setup(60, &items, &Q242_NPCS);
     assert_eq!(talk(&mut w, &mut rx, n[0], Q), Some(no_quest(&w)));
     give(&mut w, 7677, 1);
     talk_page!(w, rx, n[0], Q, "31742-02.htm");
     set_subclass(&mut w, true);
-    talk_page!(w, rx, n[0], Q, "31742-03.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 7677)), (Some(1), 0));
-    talk_page!(w, rx, n[0], Q, "31742-04.htm");
-    talk_page!(w, rx, n[1], Q, "31743-01.htm");
-    event_page!(w, rx, n[1], Q, "31743-05.htm", "31743-05.htm");
-    talk_page!(w, rx, n[1], Q, "31743-06.htm");
-    talk_page!(w, rx, n[0], Q, "31742-05.htm");
-    talk_page!(w, rx, n[2], Q, "31744-01.htm");
-    event_page!(w, rx, n[2], Q, "31744-02.htm", "31744-02.htm");
-    talk_page!(w, rx, n[2], Q, "31744-03.htm");
-    talk_page!(w, rx, n[3], Q, "31751-01.htm");
-    event_page!(w, rx, n[3], Q, "31751-02.htm", "31751-02.htm");
-    talk_page!(w, rx, n[3], Q, "31751-03.htm");
+    q242_with_letter(&mut w, &mut rx, &n);
+}
+
+/// Q242 from Virgil taking his letter to the end.
+fn q242_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
+    const Q: &str = "Q00242_PossessorOfAPreciousSoul2";
+    register_npc(w, 31746, "Folk", 40);
+    register_npc(w, 31747, "Folk", 40);
+    talk_page!(*w, *rx, n[0], Q, "31742-03.htm");
+    assert_eq!((quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 7677)), (Some(1), 0));
+    talk_page!(*w, *rx, n[0], Q, "31742-04.htm");
+    talk_page!(*w, *rx, n[1], Q, "31743-01.htm");
+    event_page!(*w, *rx, n[1], Q, "31743-05.htm", "31743-05.htm");
+    talk_page!(*w, *rx, n[1], Q, "31743-06.htm");
+    talk_page!(*w, *rx, n[0], Q, "31742-05.htm");
+    talk_page!(*w, *rx, n[2], Q, "31744-01.htm");
+    event_page!(*w, *rx, n[2], Q, "31744-02.htm", "31744-02.htm");
+    talk_page!(*w, *rx, n[2], Q, "31744-03.htm");
+    talk_page!(*w, *rx, n[3], Q, "31751-01.htm");
+    event_page!(*w, *rx, n[3], Q, "31751-02.htm", "31751-02.htm");
+    talk_page!(*w, *rx, n[3], Q, "31751-03.htm");
     // Four angel corpses, each gone once searched.
     for (i, &corpse) in n[7..11].iter().enumerate() {
         let file = if i == 3 { "31752-02.htm" } else { "31752-01.htm" };
-        talk_page!(w, rx, corpse, Q, file);
+        talk_page!(*w, *rx, corpse, Q, file);
         assert!(w.objects.get_component::<crate::model::components::stats::Vitals>(&corpse).is_some_and(|v| v.dead));
     }
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 7590)), (Some(5), 1));
-    talk_page!(w, rx, n[3], Q, "31751-04.htm");
-    talk_page!(w, rx, n[3], Q, "31751-05.htm");
-    talk_page!(w, rx, n[4], Q, "30759-01.htm");
-    event_page!(w, rx, n[4], Q, "30759-02.htm", "30759-02.htm");
-    talk_page!(w, rx, n[4], Q, "30759-03.htm");
-    event_page!(w, rx, n[4], Q, "30759-05.htm", "30759-02.htm");
-    talk_page!(w, rx, n[5], Q, "30738-01.htm");
-    event_page!(w, rx, n[5], Q, "30738-02.htm", "30738-02.htm");
-    talk_page!(w, rx, n[5], Q, "30738-03.htm");
-    talk_page!(w, rx, n[4], Q, "30759-04.htm");
-    event_page!(w, rx, n[4], Q, "30759-05.htm", "30759-05.htm");
-    talk_page!(w, rx, n[4], Q, "30759-06.htm");
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
-    talk_page!(w, rx, n[6], Q, "31746-01.htm");
+    assert_eq!((quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 7590)), (Some(5), 1));
+    talk_page!(*w, *rx, n[3], Q, "31751-04.htm");
+    talk_page!(*w, *rx, n[3], Q, "31751-05.htm");
+    talk_page!(*w, *rx, n[4], Q, "30759-01.htm");
+    event_page!(*w, *rx, n[4], Q, "30759-02.htm", "30759-02.htm");
+    talk_page!(*w, *rx, n[4], Q, "30759-03.htm");
+    event_page!(*w, *rx, n[4], Q, "30759-05.htm", "30759-02.htm");
+    talk_page!(*w, *rx, n[5], Q, "30738-01.htm");
+    event_page!(*w, *rx, n[5], Q, "30738-02.htm", "30738-02.htm");
+    talk_page!(*w, *rx, n[5], Q, "30738-03.htm");
+    talk_page!(*w, *rx, n[4], Q, "30759-04.htm");
+    event_page!(*w, *rx, n[4], Q, "30759-05.htm", "30759-05.htm");
+    talk_page!(*w, *rx, n[4], Q, "30759-06.htm");
+    assert_eq!(quest_cond(w, PLAYER, Q), Some(9));
+    talk_page!(*w, *rx, n[6], Q, "31746-01.htm");
     // Orbs of binding: one a Restrainer, no limit.
-    talk_page!(w, rx, n[11], Q, "31748-01.htm");
+    talk_page!(*w, *rx, n[11], Q, "31748-01.htm");
     for _ in 0..5 {
-        kill_with(&mut w, 27317, &[]);
+        kill_with(w, 27317, &[]);
     }
-    assert_eq!(item_count(&w, PLAYER, 7595), 5);
+    assert_eq!(item_count(w, PLAYER, 7595), 5);
     for (i, &stone) in n[11..15].iter().enumerate() {
-        talk_page!(w, rx, stone, Q, "31748-02.htm");
-        event_page!(w, rx, stone, Q, "31748-03.htm", "31748-03.htm");
-        assert_eq!(item_count(&w, PLAYER, 7595), if i == 3 { 0 } else { 4 - i as i64 });
+        talk_page!(*w, *rx, stone, Q, "31748-02.htm");
+        event_page!(*w, *rx, stone, Q, "31748-03.htm", "31748-03.htm");
+        assert_eq!(item_count(w, PLAYER, 7595), if i == 3 { 0 } else { 4 - i as i64 });
     }
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(10));
+    assert_eq!(quest_cond(w, PLAYER, Q), Some(10));
     // The unicorns trade places.
-    talk_page!(w, rx, n[6], Q, "31746-02.htm");
-    assert!(npcs_of(&mut w, 31746).is_empty());
-    advance_ticks(&mut w, 31);
-    let pure = npcs_of(&mut w, 31747);
+    talk_page!(*w, *rx, n[6], Q, "31746-02.htm");
+    assert!(npcs_of(w, 31746).is_empty());
+    advance_ticks(w, 31);
+    let pure = npcs_of(w, 31747);
     assert_eq!(pure.len(), 1);
-    bring(&mut w, pure[0]);
-    talk_page!(w, rx, pure[0], Q, "31747-01.htm");
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(11));
-    talk_page!(w, rx, pure[0], Q, "31747-02.htm");
-    advance_ticks(&mut w, 31);
-    assert!(npcs_of(&mut w, 31747).is_empty());
-    advance_ticks(&mut w, 21);
-    assert_eq!(npcs_of(&mut w, 31746).len(), 1);
-    talk_page!(w, rx, n[1], Q, "31743-07.htm");
-    assert_eq!(item_count(&w, PLAYER, 7678), 1);
-    assert!(quest_completed(&w, PLAYER, Q));
+    bring(w, pure[0]);
+    talk_page!(*w, *rx, pure[0], Q, "31747-01.htm");
+    assert_eq!(quest_cond(w, PLAYER, Q), Some(11));
+    talk_page!(*w, *rx, pure[0], Q, "31747-02.htm");
+    advance_ticks(w, 31);
+    assert!(npcs_of(w, 31747).is_empty());
+    advance_ticks(w, 21);
+    assert_eq!(npcs_of(w, 31746).len(), 1);
+    talk_page!(*w, *rx, n[1], Q, "31743-07.htm");
+    assert_eq!(item_count(w, PLAYER, 7678), 1);
+    assert!(quest_completed(w, PLAYER, Q));
 }
 
 #[test]
@@ -1842,37 +1908,42 @@ fn q00242_gates() {
 
 #[test]
 fn q00246_possessor_of_a_precious_soul_3() {
-    const Q: &str = "Q00246_PossessorOfAPreciousSoul3";
     let mut items = quest_rows(7591..=7594);
     items.extend([(7678, "Caradine's Letter", false), (7679, "Caradine's Letter", false)]);
     // Caradine, Ossian, Ladd.
     let (mut w, mut rx, n) = setup(65, &items, &[31740, 31741, 30721]);
     set_subclass(&mut w, true);
     give(&mut w, 7678, 1);
-    talk_page!(w, rx, n[0], Q, "31740-01.htm");
-    event_page!(w, rx, n[0], Q, "31740-04.htm", "31740-04.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 7678)), (Some(1), 0));
-    talk_page!(w, rx, n[0], Q, "31740-05.htm");
-    talk_page!(w, rx, n[1], Q, "31741-01.htm");
-    event_page!(w, rx, n[1], Q, "31741-02.htm", "31741-02.htm");
-    talk_page!(w, rx, n[1], Q, "31741-03.htm");
-    kill_with(&mut w, 21541, &[2]);
-    kill_with(&mut w, 21541, &[1]);
-    assert_eq!(item_count(&w, PLAYER, 7591), 1);
-    kill_with(&mut w, 21544, &[0]);
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
-    talk_page!(w, rx, n[1], Q, "31741-04.htm");
-    event_page!(w, rx, n[1], Q, "31741-05.htm", "31741-05.htm");
-    talk_page!(w, rx, n[1], Q, "31741-06.htm");
-    kill_with(&mut w, 25325, &[]);
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
-    talk_page!(w, rx, n[1], Q, "31741-07.htm");
-    event_page!(w, rx, n[1], Q, "31741-08.htm", "31741-08.htm");
-    talk_page!(w, rx, n[1], Q, "31741-09.htm");
-    talk_page!(w, rx, n[2], Q, "30721-01.htm");
-    event_page!(w, rx, n[2], Q, "30721-02.htm", "30721-02.htm");
-    assert_eq!(item_count(&w, PLAYER, 7679), 1);
-    assert!(quest_completed(&w, PLAYER, Q));
+    q246_with_letter(&mut w, &mut rx, &n);
+}
+
+/// Q246 from Caradine asking about her letter to the end.
+fn q246_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
+    const Q: &str = "Q00246_PossessorOfAPreciousSoul3";
+    talk_page!(*w, *rx, n[0], Q, "31740-01.htm");
+    event_page!(*w, *rx, n[0], Q, "31740-04.htm", "31740-04.htm");
+    assert_eq!((quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 7678)), (Some(1), 0));
+    talk_page!(*w, *rx, n[0], Q, "31740-05.htm");
+    talk_page!(*w, *rx, n[1], Q, "31741-01.htm");
+    event_page!(*w, *rx, n[1], Q, "31741-02.htm", "31741-02.htm");
+    talk_page!(*w, *rx, n[1], Q, "31741-03.htm");
+    kill_with(w, 21541, &[2]);
+    kill_with(w, 21541, &[1]);
+    assert_eq!(item_count(w, PLAYER, 7591), 1);
+    kill_with(w, 21544, &[0]);
+    assert_eq!(quest_cond(w, PLAYER, Q), Some(3));
+    talk_page!(*w, *rx, n[1], Q, "31741-04.htm");
+    event_page!(*w, *rx, n[1], Q, "31741-05.htm", "31741-05.htm");
+    talk_page!(*w, *rx, n[1], Q, "31741-06.htm");
+    kill_with(w, 25325, &[]);
+    assert_eq!(quest_cond(w, PLAYER, Q), Some(5));
+    talk_page!(*w, *rx, n[1], Q, "31741-07.htm");
+    event_page!(*w, *rx, n[1], Q, "31741-08.htm", "31741-08.htm");
+    talk_page!(*w, *rx, n[1], Q, "31741-09.htm");
+    talk_page!(*w, *rx, n[2], Q, "30721-01.htm");
+    event_page!(*w, *rx, n[2], Q, "30721-02.htm", "30721-02.htm");
+    assert_eq!(item_count(w, PLAYER, 7679), 1);
+    assert!(quest_completed(w, PLAYER, Q));
 }
 
 #[test]
@@ -1896,30 +1967,69 @@ fn q00246_gates() {
 
 #[test]
 fn q00247_possessor_of_a_precious_soul_4() {
-    const Q: &str = "Q00247_PossessorOfAPreciousSoul4";
     let items = [(7679, "Caradine's Letter", false), (7694, "Noblesse Tiara", false)];
     // Caradine, the Lady of the Lake.
     let (mut w, mut rx, n) = setup(75, &items, &[31740, 31745]);
     set_subclass(&mut w, true);
     give(&mut w, 7679, 1);
-    talk_page!(w, rx, n[0], Q, "31740-01.htm");
-    event_page!(w, rx, n[0], Q, "31740-03.htm", "31740-03.htm");
-    talk_page!(w, rx, n[0], Q, "31740-04.htm");
-    event(&mut w, &mut rx, Q, "TELEPORT");
-    let (x, y, _) = crate::game_loop::space::position::pos_of(&w, PLAYER).unwrap();
-    assert_eq!((x, y, quest_cond(&w, PLAYER, Q)), (143209, 43968, Some(2)));
-    crate::game_loop::space::position::set_position(&mut w, PLAYER, (100, 100, 0));
-    talk_page!(w, rx, n[0], Q, "31740-06.htm");
-    set_level(&mut w, 74);
-    talk_page!(w, rx, n[1], Q, "31745-06.htm");
-    event_page!(w, rx, n[1], Q, "31745-05.htm", "31745-05.htm");
+    q247_with_letter(&mut w, &mut rx, &n);
+}
+
+/// Q247 from Caradine asking about her letter to noble status.
+fn q247_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
+    const Q: &str = "Q00247_PossessorOfAPreciousSoul4";
+    talk_page!(*w, *rx, n[0], Q, "31740-01.htm");
+    event_page!(*w, *rx, n[0], Q, "31740-03.htm", "31740-03.htm");
+    talk_page!(*w, *rx, n[0], Q, "31740-04.htm");
+    event(w, rx, Q, "TELEPORT");
+    let (x, y, _) = crate::game_loop::space::position::pos_of(w, PLAYER).unwrap();
+    assert_eq!((x, y, quest_cond(w, PLAYER, Q)), (143209, 43968, Some(2)));
+    crate::game_loop::space::position::set_position(w, PLAYER, (100, 100, 0));
+    talk_page!(*w, *rx, n[0], Q, "31740-06.htm");
+    set_level(w, 74);
+    talk_page!(*w, *rx, n[1], Q, "31745-06.htm");
+    event_page!(*w, *rx, n[1], Q, "31745-05.htm", "31745-05.htm");
     assert!(!w.objects.get_component::<Player>(&PLAYER).unwrap().is_noble);
-    set_level(&mut w, 75);
-    talk_page!(w, rx, n[1], Q, "31745-01.htm");
-    event_page!(w, rx, n[1], Q, "31745-05.htm", "31745-05.htm");
+    set_level(w, 75);
+    talk_page!(*w, *rx, n[1], Q, "31745-01.htm");
+    event_page!(*w, *rx, n[1], Q, "31745-05.htm", "31745-05.htm");
     assert!(w.objects.get_component::<Player>(&PLAYER).unwrap().is_noble);
-    assert_eq!(item_count(&w, PLAYER, 7694), 1);
-    assert!(quest_completed(&w, PLAYER, Q));
+    assert_eq!(item_count(w, PLAYER, 7694), 1);
+    assert!(quest_completed(w, PLAYER, Q));
+}
+
+/// Each part starts with the letter that the part before it gave.
+#[test]
+fn the_four_precious_soul_quests_lead_to_noble_status() {
+    let mut items = q241_items();
+    items.extend([(7678, "Caradine's Letter", false), (7679, "Caradine's Letter", false), (7694, "Noblesse Tiara", false)]);
+    let (mut w, mut rx, part_1_npcs) = setup(50, &items, &Q241_NPCS);
+    let [caradine, virgil, kassandra, ogmar] = [9, 5, 8, 6].map(|i: usize| part_1_npcs[i]);
+    let add_npc = |w: &mut World, id: i32| {
+        let oid = w.next_npc_object_id;
+        w.next_npc_object_id += 1;
+        add_test_npc(w, oid, id, "Folk", 70, 80, 40, 0);
+        oid
+    };
+    set_subclass(&mut w, true);
+
+    q241_to_cond_19(&mut w, &mut rx, &part_1_npcs);
+    q241_from_cond_19(&mut w, &mut rx, &part_1_npcs);
+
+    set_level(&mut w, 60);
+    let mut part_2_npcs = vec![virgil, kassandra, ogmar];
+    part_2_npcs.extend(Q242_NPCS[3..].iter().map(|&id| add_npc(&mut w, id)));
+    q242_with_letter(&mut w, &mut rx, &part_2_npcs);
+
+    set_level(&mut w, 65);
+    let part_3_npcs = [caradine, add_npc(&mut w, 31741), add_npc(&mut w, 30721)];
+    q246_with_letter(&mut w, &mut rx, &part_3_npcs);
+
+    set_level(&mut w, 75);
+    let part_4_npcs = [caradine, add_npc(&mut w, 31745)];
+    q247_with_letter(&mut w, &mut rx, &part_4_npcs);
+
+    assert!(w.objects.get_component::<Player>(&PLAYER).unwrap().is_noble);
 }
 
 #[test]

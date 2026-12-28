@@ -1,5 +1,6 @@
 //! Possessor of a Precious Soul - 1 (241) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00241_PossessorOfAPreciousSoul1/Q00241_PossessorOfAPreciousSoul1.java`.
+//! `dist/game/data/scripts/quests/Q00241_PossessorOfAPreciousSoul1/Q00241_PossessorOfAPreciousSoul1.java`,
+//! with the drops and the ending of the C4 server.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -35,20 +36,18 @@ const RAHORAKTIS_MEDICINE: i32 = 7599;
 const LUNARGENT: i32 = 6029;
 const HELLFIRE_OIL: i32 = 6033;
 const VIRGILS_LETTER: i32 = 7677;
-// Rewards
-const CRIMSON_MOSS_CHANCE: i32 = 30;
-const MALRUK_SUCCUBUS_CLAW_CHANCE: i32 = 60;
+const DROP_CHANCE_PERCENT: i32 = 10;
 
 pub struct Q00241PossessorOfAPreciousSoul1;
 
-/// A party drop: a member at cond `cond`, on `chance >= getRandom(100)`,
-/// below `cap`; cond `next` when the cap is reached.
-fn party_drop(ctx: &mut QuestCtx, cond: i32, chance: i32, item: i32, cap: i64, next: i32) {
-    let Some(member) = ctx.random_party_member_cond(cond) else {
+/// Gives `item` to a party member at `cond`, who goes on to cond `next` once
+/// they have `cap` of them.
+fn party_drop(ctx: &mut QuestCtx, cond: i32, item: i32, cap: i64, next: i32) {
+    let Some(member) = ctx.random_party_member_on_subclass(cond) else {
         return;
     };
     ctx.retarget(member);
-    if chance >= ctx.roll(100) && ctx.quest_items_count(item) < cap {
+    if ctx.roll(100) < DROP_CHANCE_PERCENT && ctx.quest_items_count(item) < cap {
         ctx.give_items(item, 1);
         if ctx.quest_items_count(item) >= cap {
             ctx.set_cond(next, true);
@@ -160,7 +159,7 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
         // Caradine
         else if is("31740-02.htm") && ctx.is_cond(18) {
             ctx.set_cond(19, false);
-        } else if is("31740-05.htm") && ctx.is_cond(19) {
+        } else if is("31740-05.htm") && ctx.is_cond(21) {
             ctx.give_items(VIRGILS_LETTER, 1);
             ctx.add_exp_and_sp(263043, 0);
             ctx.exit_quest(false, false);
@@ -253,12 +252,9 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.is_subclass_active() {
-            return;
-        }
         match ctx.npc_id {
             BARAHAM => {
-                let Some(member) = ctx.random_party_member_cond(3) else {
+                let Some(member) = ctx.random_party_member_on_subclass(3) else {
                     return;
                 };
                 ctx.retarget(member);
@@ -266,13 +262,13 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
                 ctx.set_cond(4, true);
             }
             MALRUK_SUCCUBUS | MALRUK_SUCCUBUS_TUREN => {
-                party_drop(ctx, 6, MALRUK_SUCCUBUS_CLAW_CHANCE, MALRUK_SUCCUBUS_CLAW, 10, 7);
+                party_drop(ctx, 6, MALRUK_SUCCUBUS_CLAW, 10, 7);
             }
             SPLINTER_STAKATO
             | SPLINTER_STAKATO_WALKER
             | SPLINTER_STAKATO_SOLDIER
             | SPLINTER_STAKATO_DRONE1
-            | SPLINTER_STAKATO_DRONE2 => party_drop(ctx, 14, CRIMSON_MOSS_CHANCE, CRIMSON_MOSS, 5, 15),
+            | SPLINTER_STAKATO_DRONE2 => party_drop(ctx, 14, CRIMSON_MOSS, 5, 15),
             _ => {}
         }
     }

@@ -196,9 +196,13 @@ impl<'w> QuestCtx<'w> {
     /// active one (G17). Several village-master scripts refuse to talk at all
     /// in that state.
     pub fn is_subclass_active(&self) -> bool {
+        self.has_active_subclass(self.player)
+    }
+
+    pub(super) fn has_active_subclass(&self, player: i32) -> bool {
         self.world
             .objects
-            .get_component::<crate::model::Player>(&self.player)
+            .get_component::<crate::model::Player>(&player)
             .is_some_and(|p| p.class_index != 0)
     }
 

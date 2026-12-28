@@ -314,13 +314,10 @@ impl QuestScript for Q00242PossessorOfAPreciousSoul2 {
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
         // One orb every kill with no limit, given to a nearby party member at random rather than to the killer.
-        let Some(member) = ctx.random_party_member_cond(9) else {
+        let Some(member) = ctx.random_party_member_on_subclass(9) else {
             return;
         };
         ctx.retarget(member);
-        if !ctx.is_subclass_active() {
-            return;
-        }
         ctx.give_items(ORB_OF_BINDING, 1);
         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
     }
