@@ -180,7 +180,7 @@ fn a_mob_refuses_to_engage_a_target_it_cannot_see() {
 }
 
 /// The chase leg itself is geodata-clamped: over a low fence the mob *can*
-/// see its target (48-unit see-over) but cannot walk the line, so the chase
+/// see its target (it looks over the fence) but cannot walk the line, so the chase
 /// must re-route through the path worker instead of walking through the
 /// fence — before this slice `chase()` wrote a straight-line `Movement` with
 /// no geodata at all.

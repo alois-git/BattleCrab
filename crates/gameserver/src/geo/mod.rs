@@ -21,7 +21,7 @@ pub mod worker;
 
 use std::path::Path;
 
-use line::{LinePointIterator, LinePointIterator3D};
+use line::LinePointIterator;
 use region::{REGION_CELLS_X, REGION_CELLS_Y, Region};
 use tracing::{info, warn};
 
@@ -55,9 +55,11 @@ pub const TILE_X_MAX: i32 = 28;
 pub const TILE_Y_MIN: i32 = 10;
 pub const TILE_Y_MAX: i32 = 26;
 
-/// `GeoEngine`'s LOS tuning constants.
-const ELEVATED_SEE_OVER_DISTANCE: i32 = 2;
-const MAX_SEE_OVER_HEIGHT: i32 = 48;
+const EYE_HEIGHT: i32 = 40;
+const EYE_GAP_UNDER_CEILING: i32 = 5;
+const SIGHT_PROBE_DISTANCE: f64 = 64.0;
+const SIGHT_PROBE_HEIGHT_ABOVE_EYES: f64 = 16.0;
+const MAX_SIGHT_STEP_UP_HEIGHT: i32 = 32;
 const SPAWN_Z_DELTA_LIMIT: i32 = 100;
 
 pub struct GeoEngine {
@@ -330,179 +332,163 @@ impl GeoEngine {
         }
     }
 
-    /// Java `getLosGeoZ`: the z the sight line is forced to at `(cur_x,
-    /// cur_y)` — ground level if the step is enterable, otherwise the next
-    /// obstacle top.
-    fn get_los_geo_z(
-        &self,
-        prev_x: i32,
-        prev_y: i32,
-        prev_geo_z: i32,
-        cur_x: i32,
-        cur_y: i32,
-        nswe: u8,
-    ) -> i32 {
-        if self.check_nearest_nswe_anti_corner_cut(prev_x, prev_y, prev_geo_z, nswe) {
-            self.get_nearest_z(cur_x, cur_y, prev_geo_z)
-        } else {
-            self.get_next_higher_z(cur_x, cur_y, prev_geo_z)
-        }
-    }
-
-    /// Java `canSeeTarget(x, y, z, tx, ty, tz)` — line of sight along the
-    /// geo-cell bee line, allowing sight over obstacles up to 48 units above
-    /// the line. Closed doors occlude first (`checkIfDoorsBetween`, the
-    /// double-face variant); fence checks are not ported (none exist yet).
+    /// Port of `canSeeTarget`: is there a clear line of sight between two
+    /// positions?
+    ///
+    /// Both ends are raised to eye level. A probe point is placed 64 units from
+    /// the higher end, toward the lower one, and 16 units above the higher eyes.
+    /// The probe must see both ends, and both ends must see the probe. Going
+    /// through the probe is what lets a creature look over a small bump or down
+    /// from a ledge. A closed door always blocks the sight. Fence checks are not
+    /// ported, because this server has no fences.
     pub fn can_see_target(&self, x: i32, y: i32, z: i32, tx: i32, ty: i32, tz: i32) -> bool {
         if self.doors.check_doors_between(x, y, z, tx, ty, tz, true) {
             return false;
         }
-        let mut geo_x = self.get_geo_x(x);
-        let mut geo_y = self.get_geo_y(y);
-        let mut t_geo_x = self.get_geo_x(tx);
-        let mut t_geo_y = self.get_geo_y(ty);
-        let mut nearest_from_z = self.get_nearest_z(geo_x, geo_y, z);
-        let mut nearest_to_z = self.get_nearest_z(t_geo_x, t_geo_y, tz);
-
-        // Fastpath: same cell.
-        if geo_x == t_geo_x && geo_y == t_geo_y {
-            return !self.has_geo_pos(t_geo_x, t_geo_y) || nearest_from_z == nearest_to_z;
+        let (upper, lower) = if tz < z {
+            ((x, y, z), (tx, ty, tz))
+        } else {
+            ((tx, ty, tz), (x, y, z))
+        };
+        let offset_x = (lower.0 - upper.0) as f64;
+        let offset_y = (lower.1 - upper.1) as f64;
+        let offset_z = (lower.2 - upper.2) as f64;
+        if offset_x * offset_x + offset_y * offset_y + offset_z * offset_z < 0.5 {
+            return true;
         }
 
-        // Always trace from the higher end downwards.
-        if nearest_to_z > nearest_from_z {
-            std::mem::swap(&mut nearest_from_z, &mut nearest_to_z);
-            std::mem::swap(&mut geo_x, &mut t_geo_x);
-            std::mem::swap(&mut geo_y, &mut t_geo_y);
+        let horizontal_distance = (offset_x * offset_x + offset_y * offset_y).sqrt();
+        let probe_ratio = if horizontal_distance > 0.0 {
+            SIGHT_PROBE_DISTANCE.min(horizontal_distance) / horizontal_distance
+        } else {
+            0.0
+        };
+        let upper_eye = (upper.0 as f64, upper.1 as f64, self.eye_z(upper) as f64);
+        let lower_eye = (lower.0 as f64, lower.1 as f64, self.eye_z(lower) as f64);
+        let probe = (
+            upper_eye.0 + offset_x * probe_ratio,
+            upper_eye.1 + offset_y * probe_ratio,
+            upper_eye.2 + SIGHT_PROBE_HEIGHT_ABOVE_EYES,
+        );
+        self.is_sight_line_clear(probe, upper_eye)
+            && self.is_sight_line_clear(upper_eye, probe)
+            && self.is_sight_line_clear(probe, lower_eye)
+            && self.is_sight_line_clear(lower_eye, probe)
+    }
+
+    /// Port of `getVerticalLimit`: 40 units above the feet, but below the
+    /// ceiling when there is a floor above, and never under the ground.
+    fn eye_z(&self, (x, y, z): (i32, i32, i32)) -> i32 {
+        let (geo_x, geo_y) = (self.get_geo_x(x), self.get_geo_y(y));
+        let ceiling_z = self
+            .region(geo_x, geo_y)
+            .filter(|region| region.is_multilayer(geo_x, geo_y))
+            .and_then(|region| region.upper_z(geo_x, geo_y, z + 1));
+        match ceiling_z {
+            Some(ceiling_z) => (ceiling_z - EYE_GAP_UNDER_CEILING)
+                .min(z + EYE_HEIGHT)
+                .max(self.get_base_z(geo_x, geo_y, z)),
+            None => z + EYE_HEIGHT,
+        }
+    }
+
+    /// Port of `checkSightLine`: follows the line cell by cell, and stops when
+    /// the line goes under the ground or cannot enter the next cell.
+    fn is_sight_line_clear(&self, from: (f64, f64, f64), to: (f64, f64, f64)) -> bool {
+        let (dx, dy, dz) = (to.0 - from.0, to.1 - from.1, to.2 - from.2);
+        if dx * dx + dy * dy + dz * dz < 0.5 {
+            return true;
+        }
+        let mut geo_x = self.get_geo_x(from.0 as i32);
+        let mut geo_y = self.get_geo_y(from.1 as i32);
+        let target_geo_x = self.get_geo_x(to.0 as i32);
+        let target_geo_y = self.get_geo_y(to.1 as i32);
+        let step_x = if geo_x < target_geo_x { 1 } else { -1 };
+        let step_y = if geo_y < target_geo_y { 1 } else { -1 };
+        let cells_x = (target_geo_x - geo_x).abs();
+        let cells_y = (target_geo_y - geo_y).abs();
+        let x_is_dominant = cells_y <= cells_x;
+        let major = cells_x.max(cells_y);
+        let minor = cells_x.min(cells_y);
+        let step_z = if major > 0 { dz / major as f64 } else { dz };
+        let mut sight_z = from.2;
+        if major == 0 {
+            return !self.is_under_ground(geo_x, geo_y, sight_z, step_z.abs());
         }
 
-        let mut line =
-            LinePointIterator3D::new(geo_x, geo_y, nearest_from_z, t_geo_x, t_geo_y, nearest_to_z);
-        // First point is guaranteed available — our own position.
-        line.advance();
-        let mut prev_x = line.x();
-        let mut prev_y = line.y();
-        let mut prev_geo_z = line.z();
-        let mut pt_index = 0;
-
-        while line.advance() {
-            let cur_x = line.x();
-            let cur_y = line.y();
-            if cur_x == prev_x && cur_y == prev_y {
-                continue;
+        let mut error = minor * 2 - major;
+        let mut cell_z = self.get_base_z(geo_x, geo_y, from.2 as i32);
+        for _ in 0..major {
+            if self.is_under_ground(geo_x, geo_y, sight_z, step_z.abs()) {
+                return false;
             }
-            let bee_cur_z = line.z();
-            let mut cur_geo_z = prev_geo_z;
-
-            if self.has_geo_pos(cur_x, cur_y) {
-                let nswe = compute_nswe(prev_x, prev_y, cur_x, cur_y);
-                cur_geo_z = self.get_los_geo_z(prev_x, prev_y, prev_geo_z, cur_x, cur_y, nswe);
-                let max_height = if pt_index < ELEVATED_SEE_OVER_DISTANCE {
-                    nearest_from_z + MAX_SEE_OVER_HEIGHT
-                } else {
-                    bee_cur_z + MAX_SEE_OVER_HEIGHT
+            let here = (geo_x, geo_y, cell_z);
+            let line_z = sight_z as i32;
+            let beside_x = (geo_x + step_x, geo_y);
+            let beside_y = (geo_x, geo_y + step_y);
+            let (next_cell, next_z) = if error < 1 {
+                error += minor * 2;
+                let next_cell = if x_is_dominant { beside_x } else { beside_y };
+                (next_cell, self.next_sight_z(here, next_cell, line_z))
+            } else {
+                error += (minor - major) * 2;
+                let diagonal = (geo_x + step_x, geo_y + step_y);
+                let through = |beside: (i32, i32)| {
+                    let beside_z = self.next_sight_z(here, beside, line_z)?;
+                    self.next_sight_z((beside.0, beside.1, beside_z), diagonal, line_z)
                 };
-                let mut can_see_through = false;
-                if cur_geo_z <= max_height {
-                    if (nswe & NSWE_NORTH_EAST) == NSWE_NORTH_EAST {
-                        let north = self.get_los_geo_z(
-                            prev_x,
-                            prev_y,
-                            prev_geo_z,
-                            prev_x,
-                            prev_y - 1,
-                            NSWE_EAST,
-                        );
-                        let east = self.get_los_geo_z(
-                            prev_x,
-                            prev_y,
-                            prev_geo_z,
-                            prev_x + 1,
-                            prev_y,
-                            NSWE_NORTH,
-                        );
-                        can_see_through = north <= max_height
-                            && east <= max_height
-                            && north <= self.get_nearest_z(prev_x, prev_y - 1, bee_cur_z)
-                            && east <= self.get_nearest_z(prev_x + 1, prev_y, bee_cur_z);
-                    } else if (nswe & NSWE_NORTH_WEST) == NSWE_NORTH_WEST {
-                        let north = self.get_los_geo_z(
-                            prev_x,
-                            prev_y,
-                            prev_geo_z,
-                            prev_x,
-                            prev_y - 1,
-                            NSWE_WEST,
-                        );
-                        let west = self.get_los_geo_z(
-                            prev_x,
-                            prev_y,
-                            prev_geo_z,
-                            prev_x - 1,
-                            prev_y,
-                            NSWE_NORTH,
-                        );
-                        can_see_through = north <= max_height
-                            && west <= max_height
-                            && north <= self.get_nearest_z(prev_x, prev_y - 1, bee_cur_z)
-                            && west <= self.get_nearest_z(prev_x - 1, prev_y, bee_cur_z);
-                    } else if (nswe & NSWE_SOUTH_EAST) == NSWE_SOUTH_EAST {
-                        let south = self.get_los_geo_z(
-                            prev_x,
-                            prev_y,
-                            prev_geo_z,
-                            prev_x,
-                            prev_y + 1,
-                            NSWE_EAST,
-                        );
-                        let east = self.get_los_geo_z(
-                            prev_x,
-                            prev_y,
-                            prev_geo_z,
-                            prev_x + 1,
-                            prev_y,
-                            NSWE_SOUTH,
-                        );
-                        can_see_through = south <= max_height
-                            && east <= max_height
-                            && south <= self.get_nearest_z(prev_x, prev_y + 1, bee_cur_z)
-                            && east <= self.get_nearest_z(prev_x + 1, prev_y, bee_cur_z);
-                    } else if (nswe & NSWE_SOUTH_WEST) == NSWE_SOUTH_WEST {
-                        let south = self.get_los_geo_z(
-                            prev_x,
-                            prev_y,
-                            prev_geo_z,
-                            prev_x,
-                            prev_y + 1,
-                            NSWE_WEST,
-                        );
-                        let west = self.get_los_geo_z(
-                            prev_x,
-                            prev_y,
-                            prev_geo_z,
-                            prev_x - 1,
-                            prev_y,
-                            NSWE_SOUTH,
-                        );
-                        can_see_through = south <= max_height
-                            && west <= max_height
-                            && south <= self.get_nearest_z(prev_x, prev_y + 1, bee_cur_z)
-                            && west <= self.get_nearest_z(prev_x - 1, prev_y, bee_cur_z);
-                    } else {
-                        can_see_through = true;
-                    }
-                }
-                if !can_see_through {
-                    return false;
-                }
-            }
-
-            prev_x = cur_x;
-            prev_y = cur_y;
-            prev_geo_z = cur_geo_z;
-            pt_index += 1;
+                (diagonal, through(beside_x).or_else(|| through(beside_y)))
+            };
+            let Some(next_z) = next_z else {
+                return false;
+            };
+            (geo_x, geo_y) = next_cell;
+            cell_z = next_z;
+            sight_z += step_z;
         }
         true
+    }
+
+    /// Port of `isUnderGround`. The ground is looked up one vertical step above
+    /// the line, so a steep line cannot jump over a thin floor.
+    fn is_under_ground(&self, geo_x: i32, geo_y: i32, sight_z: f64, step_height: f64) -> bool {
+        if step_height <= 0.0 || !self.has_geo_pos(geo_x, geo_y) {
+            return false;
+        }
+        let z = sight_z as i32;
+        z < self.get_base_z(geo_x, geo_y, z + step_height as i32)
+    }
+
+    /// Port of `getNextSightZ`: the height of the next cell, or `None` when the
+    /// sight cannot enter it. The sight may go down from a ledge that has no
+    /// exit on that side, as long as one could climb back up.
+    fn next_sight_z(&self, from: (i32, i32, i32), to: (i32, i32), sight_z: i32) -> Option<i32> {
+        self.next_cell_z(from, to, sight_z).or_else(|| {
+            let base_z = self.get_base_z(to.0, to.1, sight_z);
+            let steps_back = sight_z >= base_z
+                && self.next_cell_z((to.0, to.1, base_z), (from.0, from.1), base_z) == Some(from.2);
+            steps_back.then_some(base_z)
+        })
+    }
+
+    /// Port of `getNextCellZ`: an open side leads to the ground of the next
+    /// cell. A closed side can only be passed by a step of at most 32 units up.
+    fn next_cell_z(&self, from: (i32, i32, i32), to: (i32, i32), z: i32) -> Option<i32> {
+        let direction = compute_nswe(from.0, from.1, to.0, to.1);
+        if self.check_nearest_nswe(from.0, from.1, from.2, direction) {
+            return Some(self.get_base_z(to.0, to.1, z));
+        }
+        let upper_z = match self.region(to.0, to.1) {
+            Some(region) => region.upper_z(to.0, to.1, z)?,
+            None => z,
+        };
+        (upper_z <= z + MAX_SIGHT_STEP_UP_HEIGHT).then_some(upper_z)
+    }
+
+    /// Port of `getBaseZ`: the ground under a height.
+    fn get_base_z(&self, geo_x: i32, geo_y: i32, z: i32) -> i32 {
+        self.region(geo_x, geo_y)
+            .map_or(z, |region| region.base_z(geo_x, geo_y, z))
     }
 
     /// Java `getValidLocation` (fence checks omitted — none exist yet):
@@ -670,13 +656,12 @@ pub fn wall_column(x: i32, _y: i32) -> (i16, u8) {
     }
 }
 
-/// [`wall_column`] lowered to a 32-unit fence: under `MAX_SEE_OVER_HEIGHT`, so
-/// LOS passes over it while movement is still blocked. Shared for the same
-/// reason as `wall_column` — the "sees but cannot walk" tests are only testing
-/// anything as long as every copy of the terrain keeps both halves of that.
+/// [`wall_column`] lowered to a 32-unit fence. A creature west of it sees over it
+/// but cannot walk through it. The top of the fence has exits, as in real
+/// geodata, because one can step down from it.
 pub fn fence_column(x: i32, y: i32) -> (i16, u8) {
     match wall_column(x, y) {
-        (200, nswe) => (32, nswe),
+        (200, _) => (32, NSWE_ALL),
         cell => cell,
     }
 }
@@ -820,14 +805,13 @@ mod tests {
         assert_eq!(g.get_valid_location(x0, y0, 0, x2, y2, 0), (x2, y2, 0));
     }
 
-    /// A low fence (≤ 48 units, `MAX_SEE_OVER_HEIGHT`) can be seen over but
-    /// not walked through.
+    /// A low fence can be seen over but not walked through.
     #[test]
     fn low_fence_allows_sight_but_not_movement() {
         let g = engine_with(fence_column);
         let (x0, y0) = world(&g, 5, 5);
         let (x1, y1) = world(&g, 15, 5);
-        assert!(g.can_see_target(x0, y0, 0, x1, y1, 0), "48-unit see-over");
+        assert!(g.can_see_target(x0, y0, 0, x1, y1, 0), "sees over it");
         assert!(!g.can_move_to_target(x0, y0, 0, x1, y1, 0));
     }
 
@@ -848,6 +832,66 @@ mod tests {
         );
         let (north_x, north_y) = world(&g, 10, 9);
         assert!(g.can_move_to_target(from_x, from_y, 0, north_x, north_y, 0));
+    }
+
+    /// Two creatures stand on flat ground with a block between them. They see
+    /// over a block of 32 units, which is below their eyes, but not over one of
+    /// 120 units.
+    #[test]
+    fn standing_creatures_see_from_eye_level() {
+        let block_height = |height| {
+            engine_with(move |x, _| match x {
+                7 => (height, NSWE_ALL),
+                6 | 8 => (0, NSWE_ALL & !(NSWE_EAST | NSWE_WEST)),
+                _ => (0, NSWE_ALL),
+            })
+        };
+        let sees_over = |height| {
+            let g = block_height(height);
+            let (x0, y0) = world(&g, 4, 5);
+            let (x1, y1) = world(&g, 15, 5);
+            g.can_see_target(x0, y0, 0, x1, y1, 0)
+        };
+        assert!(sees_over(32));
+        assert!(!sees_over(120));
+    }
+
+    /// A creature on a ledge sees the one below it, although the ledge has no
+    /// exit on that side.
+    #[test]
+    fn a_creature_on_a_ledge_sees_the_ground_below() {
+        let g = engine_with(|x, _| {
+            if x < 8 {
+                (160, if x == 7 { NSWE_ALL & !NSWE_EAST } else { NSWE_ALL })
+            } else {
+                (0, NSWE_ALL)
+            }
+        });
+        let (x0, y0) = world(&g, 7, 5);
+        let (x1, y1) = world(&g, 14, 5);
+        assert!(g.can_see_target(x0, y0, 160, x1, y1, 0));
+        assert!(g.can_see_target(x1, y1, 0, x0, y0, 160));
+    }
+
+    /// Places where the old sight check refused a target that CT_0 and the
+    /// official server both see.
+    #[test]
+    fn real_hillsides_do_not_hide_a_target() {
+        let g = GeoEngine::load(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../dist/game/data/geodata"
+        )));
+        for (from, to) in [
+            ((16904, 142984, -2720), (17144, 143112, -2904)),
+            ((-9304, 175576, -4016), (-9080, 175608, -4112)),
+            ((50552, 141800, -2992), (50312, 141880, -3712)),
+            ((4792, 126008, -3576), (4632, 126200, -3640)),
+        ] {
+            assert!(
+                g.can_see_target(from.0, from.1, from.2, to.0, to.1, to.2),
+                "{from:?} should see {to:?}"
+            );
+        }
     }
 
     #[test]

@@ -35,6 +35,9 @@ const TYPE_FLAT: u8 = 0;
 const TYPE_COMPLEX: u8 = 1;
 const TYPE_MULTILAYER: u8 = 2;
 
+/// How far above a height a layer may be and still count as the ground there.
+const BASE_LAYER_TOLERANCE: i32 = 26;
+
 /// Region bytes: mmap'd from disk in production, owned for synthetic regions
 /// in tests / the future geo editor.
 enum Bytes {
@@ -183,6 +186,37 @@ impl Region {
                 cell_height(self.nearest_layer(cell, world_z))
             }
         }
+    }
+
+    pub fn is_multilayer(&self, geo_x: i32, geo_y: i32) -> bool {
+        self.bytes.as_slice()[self.block_offset(geo_x, geo_y)] == TYPE_MULTILAYER
+    }
+
+    /// Java `getBaseZ`: the highest layer that is at most 26 units above
+    /// `world_z`, else the lowest layer.
+    pub fn base_z(&self, geo_x: i32, geo_y: i32, world_z: i32) -> i32 {
+        if !self.is_multilayer(geo_x, geo_y) {
+            return self.nearest_z(geo_x, geo_y, world_z);
+        }
+        let cell = self.multilayer_cell_offset(self.block_offset(geo_x, geo_y) + 1, geo_x, geo_y);
+        let heights = || self.layers(cell).map(cell_height);
+        heights()
+            .filter(|&height| height <= world_z + BASE_LAYER_TOLERANCE)
+            .max()
+            .or_else(|| heights().min())
+            .unwrap_or(world_z)
+    }
+
+    /// Java `getUpperZ`: the lowest layer at or above `world_z`, if any.
+    pub fn upper_z(&self, geo_x: i32, geo_y: i32, world_z: i32) -> Option<i32> {
+        if !self.is_multilayer(geo_x, geo_y) {
+            return Some(self.nearest_z(geo_x, geo_y, world_z)).filter(|&height| height >= world_z);
+        }
+        let cell = self.multilayer_cell_offset(self.block_offset(geo_x, geo_y) + 1, geo_x, geo_y);
+        self.layers(cell)
+            .map(cell_height)
+            .filter(|&height| height >= world_z)
+            .min()
     }
 
     /// Java `getNextLowerZ` — highest layer at or below `world_z` (or
