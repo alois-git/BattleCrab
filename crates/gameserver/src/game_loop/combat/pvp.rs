@@ -196,43 +196,30 @@ pub(crate) fn is_player_auto_attackable(world: &World, attacker_oid: i32, target
 
     let attacker_clan = clan_of_or_zero(world, attacker_oid);
     let target_clan = clan_of_or_zero(world, target_oid);
-    if attacker_clan != 0 && target_clan != 0 {
-        if attacker_clan != target_clan
-            && let Some(siege) = active_siege_castle(world, target_oid)
-                .and_then(|castle_id| world.sieges.get(&castle_id))
-        {
-            if siege.is_defender(attacker_clan) && siege.is_defender(target_clan) {
-                return false;
-            }
-            // Attackers are allies until the castle's first mid victory.
-            if siege.is_attacker(attacker_clan) && siege.is_attacker(target_clan) {
-                let target_siege_side = world
-                    .objects
-                    .get_component::<Player>(&target_oid)
-                    .map_or(0, |p| p.siege_side);
-                return world
-                    .castles
-                    .iter()
-                    .any(|c| c.id == target_siege_side && c.first_mid_victory)
-                    && !are_allied_clans(world, attacker_clan, target_clan);
-            }
+    if attacker_clan != 0
+        && target_clan != 0
+        && attacker_clan != target_clan
+        && let Some(siege) = active_siege_castle(world, target_oid)
+            .and_then(|castle_id| world.sieges.get(&castle_id))
+    {
+        if siege.is_defender(attacker_clan) && siege.is_defender(target_clan) {
+            return false;
         }
-        // A war fought both ways: neither player wants peace and the target
-        // is not an academy member (the attacker may be one).
-        let wants_peace = |oid: i32| {
-            world
+        // Attackers are allies until the castle's first mid victory.
+        if siege.is_attacker(attacker_clan) && siege.is_attacker(target_clan) {
+            let target_siege_side = world
                 .objects
-                .get_component::<Player>(&oid)
-                .map_or(0, |p| p.wants_peace)
-        };
-        if wants_peace(target_oid) == 0
-            && wants_peace(attacker_oid) == 0
-            && !clans::academy::is_academy_member(world, target_oid)
-            && clans::mutual_war_between(world, attacker_clan, target_clan)
-        {
-            return true;
+                .get_component::<Player>(&target_oid)
+                .map_or(0, |p| p.siege_side);
+            return world
+                .castles
+                .iter()
+                .any(|c| c.id == target_siege_side && c.first_mid_victory)
+                && !are_allied_clans(world, attacker_clan, target_clan);
         }
     }
+    // A war gives no free attack: as on C4 an enemy of the war who is neither
+    // flagged nor red is attacked with Ctrl.
     if is_siege_enemy(world, target_oid, attacker_oid) {
         return true;
     }
@@ -1024,7 +1011,7 @@ pub(crate) fn allows_peace_attack(world: &World, player_oid: i32) -> bool {
 ///
 /// Holding Ctrl lets a damage skill hit the selected target even when it is a
 /// clean stranger, a party member or a clanmate; a pure debuff still needs an
-/// enemy.
+/// enemy. In a war fought both ways Ctrl is enough for a debuff too (C4).
 /// CT_0 means the same but reads the Ctrl key from a field nothing ever sets.
 /// The `STEAL_ABNORMAL` leg is left out (no CT_0 skill has that effect). The
 /// siege-friend leg sends its literal line, as Java does.
@@ -1109,8 +1096,7 @@ pub(crate) fn check_pvp_skill(
     let my_clan = clans::clan_of(world, player_oid);
     let their_clan = clans::clan_of(world, target_player);
     if let (Some(mine), Some(theirs)) = (my_clan, their_clan) {
-        if clans::wars::mutual_war_between(world, mine, theirs) {
-            // "Always return true at war."
+        if is_ctrl_pressed && clans::wars::mutual_war_between(world, mine, theirs) {
             return true;
         }
         let ally_of = |clan_id: i32| world.clans.get(&clan_id).map_or(0, |c| c.ally_id);

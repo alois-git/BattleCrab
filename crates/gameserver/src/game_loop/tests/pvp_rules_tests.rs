@@ -434,6 +434,19 @@ fn world_at_war() -> World {
 }
 
 #[test]
+fn an_enemy_of_a_war_needs_ctrl() {
+    for skill_id in [WIND_STRIKE, SLEEP] {
+        let start = |is_ctrl_pressed: bool| {
+            let mut world = world_at_war();
+            assert!(!pvp::is_player_auto_attackable(&world, A, B));
+            try_cast(&mut world, B, skill_id, is_ctrl_pressed)
+        };
+        assert!(!start(false), "skill {skill_id}");
+        assert!(start(true), "skill {skill_id}");
+    }
+}
+
+#[test]
 fn a_noble_hits_the_enemies_of_his_war_a_tenth_harder() {
     let damage_of = |is_noble: bool, is_at_war: bool| {
         let mut world = world_at_war();

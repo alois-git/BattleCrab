@@ -420,9 +420,9 @@ CT_0's one-way declarations replace Classic's war objects
   `broadcastClanStatus` as `storeClanWars` / `deleteClanWars`; declare and
   stop send user info to both clans.
 - **Engine** — relation bits (one fist when the viewer's clan declared, both
-  when the subject's declared back); `isAutoAttackable` (both ways, neither
-  `wantspeace`, target not academy; `characters.wantspeace` is now loaded,
-  never written, as in CT_0 nothing sets it); kill = PvP kill in a war fought
+  when the subject's declared back); `isAutoAttackable` has no war leg any more
+  (an enemy needs Ctrl, see "Combat review 6: buffs and PvP"); `characters.
+  wantspeace` is loaded, never written, as in CT_0 nothing sets it; kill = PvP kill in a war fought
   both ways, else the normal PK/karma rules (`checkIfPvP` lost its Classic
   war leg); clan reputation `ReputationScorePerKill` on a both-ways war or
   siege kill (not in a non-siege PvP zone, no academy member, no cursed
@@ -442,7 +442,7 @@ CT_0's one-way declarations replace Classic's war objects
   AntiFeed check of the reputation block is not ported (`AntiFeedEnable` is
   off on this dist).
 - **`checkPvpSkill` war leg** — ported with `checkPvpSkill` (see "Karma /
-  PvP"): a mutual war allows a bad single-target skill on the enemy.
+  PvP"): a mutual war allows a bad single-target skill on the enemy, with Ctrl.
 - **Not ported** — `checkSurrender` is dead in CT_0 and not ported.
 
 ## Boats (follow-ups, branch `ct0-followups`)
@@ -1489,6 +1489,8 @@ Differences from CT_0 found by comparing with the official C4 server
 - **Ctrl** lets a damage skill hit the selected clean player, party member or
   clanmate; a pure debuff still needs an enemy. A heal or a buff on an enemy
   needs Ctrl.
+- The **enemies of a war** fought both ways are attacked with Ctrl, as anybody
+  else who is neither flagged nor red. Ctrl then opens debuffs too.
 - **Nobles** deal a tenth more, with hits and skills, to the players of a clan at
   war with theirs (declared by either side) and to their siege enemies.
 

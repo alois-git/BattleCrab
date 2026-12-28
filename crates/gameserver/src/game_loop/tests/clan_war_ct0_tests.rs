@@ -219,35 +219,11 @@ fn a_war_is_fought_both_ways_only_once_both_clans_declare() {
         clans::war_relation_bits(&world, B_LEADER, A_LEADER),
         0x18000
     );
-    assert!(pvp::is_player_auto_attackable(&world, A_LEADER, B_LEADER));
-    assert!(pvp::is_player_auto_attackable(&world, B_LEADER, A_LEADER));
-    // CT_0's `checkIfPvP` has no war leg.
-    assert!(!pvp::check_if_pvp(&world, A_LEADER, B_LEADER));
-
-    // `wantspeace` on either side, or an academy target, takes the war out
-    // of auto-attack.
-    world
-        .objects
-        .get_component_mut::<Player>(&B_LEADER)
-        .unwrap()
-        .wants_peace = 1;
+    // As on C4 an enemy of the war is attacked with Ctrl.
     assert!(!pvp::is_player_auto_attackable(&world, A_LEADER, B_LEADER));
     assert!(!pvp::is_player_auto_attackable(&world, B_LEADER, A_LEADER));
-    world
-        .objects
-        .get_component_mut::<Player>(&B_LEADER)
-        .unwrap()
-        .wants_peace = 0;
-    world
-        .objects
-        .get_component_mut::<Player>(&B_LEADER)
-        .unwrap()
-        .lvl_joined_academy = 20;
-    assert!(!pvp::is_player_auto_attackable(&world, A_LEADER, B_LEADER));
-    assert!(
-        pvp::is_player_auto_attackable(&world, B_LEADER, A_LEADER),
-        "only the target's academy membership counts"
-    );
+    // CT_0's `checkIfPvP` has no war leg.
+    assert!(!pvp::check_if_pvp(&world, A_LEADER, B_LEADER));
 
     // The war list: tab 0 our declarations, tab 1 the clans declared on us.
     world.clan_wars.retain(|w| w.declarer_id != B_CLAN);
@@ -629,8 +605,8 @@ fn the_death_penalty_is_capped_at_a_tenth_of_the_level() {
 
 /// A bad skill on a skill-taking stranger is refused unless the target is
 /// flagged or a PK (CT_0 `checkPvpSkill`); a good skill always passes. Ctrl
-/// opens a clean stranger and a clanmate to damage skills; a war fought both
-/// ways needs none.
+/// opens a clean stranger and a clanmate to damage skills, and an enemy of a war
+/// fought both ways to every skill (C4).
 #[test]
 fn check_pvp_skill_guards_bad_skills_on_players() {
     use crate::model::skill::effects::SkillEffect;
@@ -665,7 +641,8 @@ fn check_pvp_skill_guards_bad_skills_on_players() {
         "a one-way war is no war here"
     );
     world.clan_wars = vec![declare(A_CLAN, B_CLAN), declare(B_CLAN, A_CLAN)];
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
+    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &debuff, true));
     world.clan_wars.clear();
 
     world
