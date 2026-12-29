@@ -3415,6 +3415,7 @@
 	<skill id="325" toLevel="1" name="Strider Siege Assault">
 		<!-- Strider's powerful attack on castle gate and wall. Can only be used while one is riding on a strider. Consumes 5 spirit ores. Power 15005. -->
 		<icon>icon.skill0325</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A1</operateType>
 		<targetType>ENEMY</targetType>
 		<castRange>40</castRange>
@@ -3831,7 +3832,7 @@
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>TOUCH_OF_DEATH</abnormalType>
-		<activateRate>40</activateRate>
+		<activateRate>50</activateRate>
 		<basicProperty>CON</basicProperty>
 		<castRange>40</castRange>
 		<effectPoint>-1338</effectPoint>
@@ -4225,7 +4226,7 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>60</abnormalTime>
+		<abnormalTime>120</abnormalTime>
 		<abnormalType>SILENCE_PHYSICAL</abnormalType>
 		<abnormalVisualEffect>SILENCE</abnormalVisualEffect>
 		<activateRate>40</activateRate>
@@ -4411,7 +4412,7 @@
 		<abnormalTime>9</abnormalTime>
 		<abnormalType>STUN</abnormalType>
 		<abnormalVisualEffect>STUN</abnormalVisualEffect>
-		<activateRate>50</activateRate>
+		<activateRate>40</activateRate>
 		<basicProperty>CON</basicProperty>
 		<castRange>40</castRange>
 		<effectPoint>-360</effectPoint>
@@ -4802,6 +4803,7 @@
 	<skill id="369" toLevel="1" name="Evade Shot">
 		<!-- Inflicts damage to the enemy and instantly increases one's evasion significantly. Usable when one is equipped with a bow. Over-hit possible. Power 2020. -->
 		<icon>icon.skill0369</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A3</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>

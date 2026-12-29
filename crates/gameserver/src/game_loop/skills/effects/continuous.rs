@@ -10,7 +10,8 @@ use super::creature_level;
 use super::creature_name;
 use super::expire_buffs_where;
 use super::fear_can_start;
-use super::handle_buff_expire;
+use super::hidden_buffs;
+use super::ticks::end_buff;
 use super::merge_attack_traits;
 use super::merge_defence_traits;
 use super::merge_skill_rates;
@@ -234,9 +235,11 @@ pub(crate) fn apply_continuous_effects(
         .get_component::<Buffs>(&target_oid)
         .map(|b| b.displaced_by(skill.id, &skill.abnormal_type, skill.buff_slot(), max_held))
         .unwrap_or_default();
+    let hidden = hidden_buffs::hidden_by(world, target_oid, skill);
     for skill_id in displaced {
-        handle_buff_expire(world, target_oid, skill_id);
+        end_buff(world, target_oid, skill_id);
     }
+    hidden_buffs::hide(world, target_oid, &skill.abnormal_type, hidden);
 
     // `CallSkillOnActionTime.onStart`: strip whatever the bearer holds of the
     // pulsed skill's abnormal type, then block that type for as long as the

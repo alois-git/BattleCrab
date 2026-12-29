@@ -75,7 +75,7 @@ pub use seven_signs::ssq_status;
 pub use door::{door_info, door_status_update, show_town_map, static_object_info};
 pub use effect::{
     earthquake, ex_red_sky, ex_show_screen_message, ex_show_screen_message_npc_string,
-    magic_skill_use_raw, sun_rise, sun_set,
+    magic_skill_use_on_ground, magic_skill_use_raw, sun_rise, sun_set,
 };
 pub use enchant::{choose_inventory_item, enchant_result};
 pub use fishing::{ex_fishing_end, ex_fishing_hp_regen, ex_fishing_start, ex_fishing_start_combat};

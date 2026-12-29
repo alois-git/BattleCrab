@@ -42,6 +42,7 @@ pub(crate) mod ct0;
 pub(crate) mod damage;
 mod dispel;
 mod gathering;
+mod hidden_buffs;
 pub(crate) mod summoning;
 pub(crate) mod support;
 mod ticks;
@@ -74,13 +75,14 @@ pub(crate) use damage::{
     schedule_dam_over_time, soulshot_multiplier, target_m_def, target_p_def,
 };
 pub(crate) use dispel::{
-    dispel_all, dispel_by_category, dispel_by_slot_myself, dispel_succeeds, remove_all_effects,
+    dispel_all, dispel_by_category, dispel_by_slot_myself, remove_all_effects,
 };
 pub(crate) use gathering::{
     apply_consume_body, apply_harvesting, apply_sow, apply_spoil, apply_sweeper,
 };
 #[cfg(test)]
 pub(crate) use gathering::{calc_harvest_success, calc_sow_success};
+pub(crate) use hidden_buffs::forget_hidden_buffs;
 pub(crate) use summoning::{betray, summon_npc};
 pub(crate) use summoning::{call_party, call_pc, call_pc_player, teleport_to_target};
 pub(crate) use support::send_sm;
@@ -271,12 +273,11 @@ pub(crate) fn clear_charges(world: &mut World, player_oid: i32) {
     }
 }
 
-/// Takes the Force charges a finished cast costs: the skill's `charge_consume`,
-/// or every charge for a charge attack without one (Sonic Storm 7, Sonic Buster
-/// 9, Force Burst 17, Force Storm 35).
+/// Takes the Force charges a finished cast costs. As in aCis, Sonic Storm (7),
+/// Sonic Buster (9), Force Burst (17) and Force Storm (35) only need charges and
+/// cost none.
 pub(crate) fn spend_skill_charges(world: &mut World, caster_oid: i32, skill: &Skill) {
-    let spends_every_charge = skill.charge_consume <= 0 && skill.is_energy_attack();
-    if !spends_every_charge && skill.charge_consume <= 0 {
+    if skill.charge_consume <= 0 {
         return;
     }
     let Some(p) = world
@@ -285,11 +286,7 @@ pub(crate) fn spend_skill_charges(world: &mut World, caster_oid: i32, skill: &Sk
     else {
         return;
     };
-    p.charges = if spends_every_charge {
-        0
-    } else {
-        (p.charges - skill.charge_consume).max(0)
-    };
+    p.charges = (p.charges - skill.charge_consume).max(0);
     if let Some(client_id) = client_for_player(world, caster_oid) {
         crate::game_loop::helpers::send_etc_status_update(world, client_id, caster_oid);
     }
@@ -822,7 +819,7 @@ pub(crate) fn apply_effect_part(
             // dispatch has nothing to do for it.
             SkillEffect::Grow => {}
             SkillEffect::DispelBySlot { dispel } => instant::dispel_by_slot(world, &ctx, skill, dispel),
-            SkillEffect::DispelBySlotProbability { dispel, rate } => instant::dispel_by_slot_probability(world, &ctx, skill, dispel, *rate),
+            SkillEffect::DispelBySlotProbability { dispel, rate } => instant::dispel_by_slot_probability(world, &ctx, dispel, *rate),
             SkillEffect::DispelByCategory { slot, rate, max } => {
                 dispel_by_category(world, target_oid, skill, slot, *rate, *max);
             }

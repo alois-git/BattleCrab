@@ -22,9 +22,7 @@
 //! (1), `RANGE_SORT_BY_HP` (4 — Chain Heal and later-chronicle heals),
 //! `SUMMON_EXCEPT_MASTER` (22 — the Freya-era Mass Servitor buffs),
 //! `STATIC_OBJECT_SCOPE` (2 — Nornil's Power and a `Test - …` debug skill),
-//! and `BALAKAS_SCOPE`/`WYVERN_SCOPE`, whose Java handlers are empty bodies.
-//! The last matters on this chronicle: Valakas casts Meteor Storm (4690), and
-//! like Java's it lands on nobody.
+//! and `WYVERN_SCOPE`, whose Java handler is an empty body.
 //!
 //! **Deviation worth knowing:** Java sweeps `World.forEachVisibleObjectInRange`,
 //! which walks the region grid and so is bounded by *visibility*, not just the
@@ -33,8 +31,9 @@
 //! which is the same set for every `affect_range` the dist actually uses (the
 //! largest is 2000, comfortably inside a region block).
 //!
-//! **Line of sight:** as on official C4 only the main target must be in sight
-//! (checked by the cast). An area skill also hits what stands behind a wall.
+//! **Line of sight:** as in aCis a wall protects from an area skill. The victim
+//! must be in sight of the middle of the area: the main target for a circle, the
+//! caster for a fan, a square or an area on the ground.
 
 use crate::game_loop::clans;
 use crate::game_loop::clans::clan_of_or_zero;
@@ -42,8 +41,9 @@ use crate::game_loop::helpers::is_dead;
 use crate::game_loop::npc::npc_template;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
+use crate::game_loop::space::sight::can_see;
 use crate::model::Player;
-use crate::model::components::space::{Collision, Position, RegionCell};
+use crate::model::components::space::{Collision, MeteorPlaces, Position, RegionCell};
 use crate::model::skill::Skill;
 use crate::model::skill::target::{AffectObject, AffectScope, TargetType};
 use crate::world::{World, regions_adjacent};
@@ -150,9 +150,9 @@ pub(crate) fn targets_affected(
         AffectScope::StaticObject => {
             sweep_static_objects(world, caster_oid, target_oid, skill, limit)
         }
-        // `BalakasScope.java` / `WyvernScope.java` — `// TODO Unknown affect
-        // scope.` and nothing else: `forEachAffected` never calls `action`.
-        AffectScope::Balakas | AffectScope::Wyvern => Vec::new(),
+        AffectScope::Balakas => sweep_meteors(world, caster_oid, skill),
+        // `WyvernScope.java` is an empty body.
+        AffectScope::Wyvern => Vec::new(),
     }
 }
 
@@ -280,6 +280,9 @@ fn sweep_radius(
             continue;
         }
         if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
+            continue;
+        }
+        if !can_see(world, target_oid, candidate) {
             continue;
         }
         out.push(candidate);
@@ -660,6 +663,9 @@ fn sweep_ground(world: &World, caster_oid: i32, skill: &Skill, limit: i32) -> Ve
         if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
             continue;
         }
+        if !can_see(world, caster_oid, candidate) {
+            continue;
+        }
         out.push(candidate);
         npcs_hit += i32::from(uses_a_place);
     }
@@ -783,8 +789,75 @@ fn sweep_in_front(
         if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
             continue;
         }
+        if !can_see(world, caster_oid, candidate) {
+            continue;
+        }
         out.push(candidate);
         npcs_hit += i32::from(uses_a_place);
+    }
+    out
+}
+
+/// How far from Valakas the middle of a meteor can fall.
+const METEOR_DISTANCE: std::ops::Range<i32> = 350..850;
+
+/// Chooses where the ten meteors of Meteor Storm fall, at least 400 apart. Every
+/// client gets the places at the start of the cast.
+pub(crate) fn choose_meteor_places(world: &mut World, caster_oid: i32) -> Vec<(i32, i32, i32)> {
+    const METEORS: usize = 10;
+    const GAP: f64 = 400.0;
+    const MAX_TRIES: usize = 1000;
+    let Some(caster) = maybe_position(world, caster_oid) else {
+        return Vec::new();
+    };
+    let mut places: Vec<(i32, i32, i32)> = Vec::new();
+    for _ in 0..MAX_TRIES {
+        if places.len() == METEORS {
+            break;
+        }
+        let angle = f64::from(world.roll(360)).to_radians();
+        let distance =
+            METEOR_DISTANCE.start + world.roll(METEOR_DISTANCE.end - METEOR_DISTANCE.start);
+        let x = caster.x + (f64::from(distance) * angle.cos()) as i32;
+        let y = caster.y + (f64::from(distance) * angle.sin()) as i32;
+        let is_far_enough = places
+            .iter()
+            .all(|&(px, py, _)| f64::from(px - x).hypot(f64::from(py - y)) > GAP);
+        if is_far_enough {
+            places.push((x, y, caster.z));
+        }
+    }
+    places
+}
+
+/// Meteor Storm of Valakas (4690): everybody within `affect_range` of a meteor.
+/// Who stands where two meteors overlap is hit twice, as in aCis.
+fn sweep_meteors(world: &World, caster_oid: i32, skill: &Skill) -> Vec<i32> {
+    let Some(MeteorPlaces(places)) = world.objects.get_component::<MeteorPlaces>(&caster_oid)
+    else {
+        return Vec::new();
+    };
+    let Some(caster) = maybe_position(world, caster_oid) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for candidate in candidates(world, caster_oid) {
+        let Some(pos) = maybe_position(world, candidate) else {
+            continue;
+        };
+        if candidate == caster_oid
+            || is_dead(world, candidate)
+            || !within(&caster, &pos, METEOR_DISTANCE.end + skill.affect_range)
+            || !passes_affect_object(world, caster_oid, candidate, skill.affect_object)
+        {
+            continue;
+        }
+        for &(x, y, _) in places {
+            let middle = Position { x, y, ..caster };
+            if within_2d(&middle, &pos, skill.affect_range) {
+                out.push(candidate);
+            }
+        }
     }
     out
 }

@@ -110,6 +110,18 @@ pub fn magic_skill_use_raw(
     skill_level: i32,
     hit_time: i32,
 ) -> Vec<u8> {
+    magic_skill_use_on_ground(caster, target, skill_id, skill_level, hit_time, &[])
+}
+
+/// [`magic_skill_use_raw`] for a skill that strikes several places on the ground.
+pub fn magic_skill_use_on_ground(
+    caster: (i32, i32, i32, i32),
+    target: (i32, i32, i32, i32),
+    skill_id: i32,
+    skill_level: i32,
+    hit_time: i32,
+    ground_places: &[(i32, i32, i32)],
+) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::MAGIC_SKILL_USE);
     w.write_i32(caster.0);
@@ -121,7 +133,13 @@ pub fn magic_skill_use_raw(
     w.write_i32(caster.1);
     w.write_i32(caster.2);
     w.write_i32(caster.3);
-    w.write_i32(0); // not critical (no trailing short)
+    w.write_i16(0); // not critical (no trailing short)
+    w.write_i16(ground_places.len() as i16);
+    for &(x, y, z) in ground_places {
+        w.write_i32(x);
+        w.write_i32(y);
+        w.write_i32(z);
+    }
     w.write_i32(target.1);
     w.write_i32(target.2);
     w.write_i32(target.3);

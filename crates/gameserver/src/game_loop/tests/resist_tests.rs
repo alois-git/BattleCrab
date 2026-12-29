@@ -278,15 +278,15 @@ fn certain_dispel_strips_every_matching_buff() {
     );
 }
 
-/// Each buff has its own roll, against 40 % at least.
+/// Each buff has its own roll.
 #[test]
-fn a_low_rate_dispel_still_works_four_times_in_ten() {
+fn a_dispel_by_type_rolls_for_each_buff() {
     let (mut world, _db, _l) = seed_dispel_world();
     world.data.skill_data.insert_for_test(base_skill(
         9420,
         vec![SkillEffect::DispelBySlotProbability {
             dispel: vec!["SPEED_UP".into(), "IMPROVE_SPEED_AVOID_UP".into()],
-            rate: 0,
+            rate: 40,
         }],
     ));
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);

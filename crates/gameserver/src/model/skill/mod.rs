@@ -576,14 +576,6 @@ impl Skill {
             })
     }
 
-    /// A charge skill such as Sonic Blaster (6) or Force Burst (17): its damage
-    /// grows with the Force charges the caster holds.
-    pub fn is_energy_attack(&self) -> bool {
-        self.effects
-            .iter()
-            .any(|e| matches!(e, SkillEffect::EnergyAttack { .. }))
-    }
-
     /// Java `Skill.useSpiritShot()`.
     pub fn uses_spiritshot(&self) -> bool {
         self.magic_type == 1

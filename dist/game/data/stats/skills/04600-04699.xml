@@ -5331,7 +5331,7 @@
 	<skill id="4690" toLevel="1" name="Valakas Meteor Storm">
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>POINT_BLANK</affectScope>
+		<affectScope>BALAKAS_SCOPE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectRange>300</affectRange>
 		<attributeType>FIRE</attributeType>

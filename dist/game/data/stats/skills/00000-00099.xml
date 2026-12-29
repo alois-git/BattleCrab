@@ -99,6 +99,7 @@
 		<!-- Level 169 (+29 Cost): Inflicts 3 quick slashes on a target. An equipped Dual-Sword Weapon is required to use this skill. Shield defense is ignored. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 2131. -->
 		<!-- Level 170 (+30 Cost): Inflicts 3 quick slashes on a target. An equipped Dual-Sword Weapon is required to use this skill. Shield defense is ignored. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 2131. -->
 		<icon>icon.skill0001</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A1</operateType>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
@@ -405,6 +406,7 @@
 		<!-- Level 8: Gathers power for a fierce strike. Used when equipped with a sword or blunt weapon. Over-hit is possible. Power 65. -->
 		<!-- Level 9: Gathers power for a fierce strike. Used when equipped with a sword or blunt weapon. Over-hit is possible. Power 70. -->
 		<icon>icon.skill0003</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A1</operateType>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
@@ -3729,6 +3731,7 @@
 		<!-- Level 169 (+29 Cost): Exploding arrows inflict damage on multiple enemies at range. Usable when one is equipped with a bow. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 1218. -->
 		<!-- Level 170 (+30 Cost): Exploding arrows inflict damage on multiple enemies at range. Usable when one is equipped with a bow. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 1218. -->
 		<icon>icon.skill0024</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A1</operateType>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
@@ -4731,6 +4734,7 @@
 		<!-- Level 23: Strikes target with a fist of iron. An equipped fist weapon is required to use this skill. Power 357. Over-hit possible. -->
 		<!-- Level 24: Strikes target with a fist of iron. An equipped fist weapon is required to use this skill. Power 380. Over-hit possible. -->
 		<icon>icon.skill0029</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A1</operateType>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
@@ -7585,6 +7589,7 @@
 		<!-- Level 23: A deadly damage-dealing volley from a bow. Power 814. Over-hit possible. -->
 		<!-- Level 24: A deadly damage-dealing volley from a bow. Power 865. Over-hit possible. -->
 		<icon>icon.skill0056</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A1</operateType>
 		<targetType>TARGET</targetType>
 		<castRange>700</castRange>
@@ -8311,7 +8316,7 @@
 		<effectRange>900</effectRange>
 		<hitTime>3000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
-		<lvlBonusRate>1</lvlBonusRate>
+		<lvlBonusRate>0</lvlBonusRate>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -11196,9 +11201,9 @@
 		<!-- Level 170 (+30 Cost): Instantly reduces P. Atk. of undead monsters around oneself. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill0097</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>UNDEAD_REAL_ENEMY</affectObject>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>PA_DOWN</abnormalType>

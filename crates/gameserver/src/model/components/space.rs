@@ -129,6 +129,10 @@ pub struct MoveToPawnState {
     pub is_blocked: bool,
 }
 
+/// Where the meteors of the Meteor Storm that Valakas casts fall.
+#[derive(Component, Debug, Clone)]
+pub struct MeteorPlaces(pub Vec<(i32, i32, i32)>);
+
 /// Java `Player._currentSkillWorldPosition` — the ground point stored by
 /// `RequestExMagicSkillUseGround` (ex 0x41) that a `targetType GROUND` cast
 /// aims at. **Never cleared, only overwritten** by the next ground cast

@@ -89,10 +89,9 @@ pub fn calc_effect_land_rate(i: &EffectSuccess) -> f64 {
     } else {
         i.magic_level
     };
-    // The level gap only ever lowers the chance: the official server caps
-    // `magicLevel − targetLevel + 3` at 0, so a high-level skill gets no bonus
-    // against a low-level target. The Java above leaves it uncapped.
-    let level_gap_term = ((magic_level - i.target_level) + 3).min(0) * i.lvl_bonus_rate;
+    // As in aCis a skill above the target's level gets a bonus. Official C4 caps
+    // `magicLevel − targetLevel + 3` at 0.
+    let level_gap_term = ((magic_level - i.target_level) + 3) * i.lvl_bonus_rate;
     let base_mod = (level_gap_term + i.activate_rate) as f64 + 30.0 - i.target_base_stat as f64;
     let buff_debuff_mod = 1.0 + (i.vuln / 100.0);
     let rate = base_mod * i.element_mod * i.trait_mod * i.m_atk_mod * buff_debuff_mod;
@@ -133,12 +132,9 @@ pub struct DispelAttempt {
 }
 
 pub const CANCEL_CHANCE_RANGE_PERCENT: (f64, f64) = (25.0, 75.0);
-pub const BANE_CHANCE_RANGE_PERCENT: (f64, f64) = (40.0, 95.0);
 
 /// The chance in percent that a dispel removes a buff, as on the official C4
-/// server: `CCreature::DispelByCategory` (0x501180) for the Cancel family and
-/// `CCreature::DispelBySlotProb` (0x500730) for the Banes. They differ only in
-/// the range.
+/// server (`CCreature::DispelByCategory`, 0x501180).
 ///
 /// For example, Cancellation (rate 5, magic level 72) on a 20 minute buff of
 /// magic level 52 gives `20·2 + 5 + 10 = 55` %.
@@ -163,6 +159,14 @@ pub fn dispel_all_chance_percent(dispel_magic_level: i32, buff_magic_level: i32)
         return 0;
     }
     (2 * (dispel_magic_level - buff_magic_level) + 75).max(20)
+}
+
+/// What the level of the target makes of a lethal chance (aCis `IDeath`): the
+/// full chance up to 1 level above the caster, ×0.41 at 5 levels, ×0.22 at 10.
+pub fn lethal_level_factor(target_levels_above_caster: i32) -> f64 {
+    let gap = f64::from(target_levels_above_caster.max(1));
+    let correction = (gap - 1.0) * gap * (gap - 2.0) / (gap + 1.0).powi(6);
+    1.0 - ((gap - 1.0) / gap).powf(2.35) + correction
 }
 
 /// CT_0 `Formulas.calcEffectAbnormalTime`'s debuff tail (only with
@@ -218,34 +222,35 @@ mod tests {
         }
     }
 
-    /// `(min(0, 40 − 40 + 3)·2 + 50) + 30 − MEN 25 = 55`.
+    /// `(40 − 40 + 3)·2 + 50 + 30 − MEN 25 = 61`.
     #[test]
     fn effect_land_rate_subtracts_the_basic_property_stat() {
-        assert!((calc_effect_land_rate(&input(50, 40, 25)) - 55.0).abs() < 1e-9);
-        assert!((calc_effect_land_rate(&input(50, 40, 40)) - 40.0).abs() < 1e-9);
+        assert!((calc_effect_land_rate(&input(50, 40, 25)) - 61.0).abs() < 1e-9);
+        assert!((calc_effect_land_rate(&input(50, 40, 40)) - 46.0).abs() < 1e-9);
         let mut v = input(50, 40, 25);
         v.vuln = 20.0;
-        assert!((calc_effect_land_rate(&v) - 55.0 * 1.2).abs() < 1e-9);
+        assert!((calc_effect_land_rate(&v) - 61.0 * 1.2).abs() < 1e-9);
     }
 
-    /// The level gap lowers the chance against a higher-level target and
-    /// never raises it against a lower-level one.
     #[test]
-    fn the_level_gap_only_ever_lowers_the_land_rate() {
-        let same = calc_effect_land_rate(&input(50, 40, 25));
-        assert_eq!(
-            calc_effect_land_rate(&input(50, 10, 25)),
-            same,
-            "no bonus vs level 10"
-        );
-        // 40 − 50 + 3 = −7 levels, ×2 = −14.
-        assert!((calc_effect_land_rate(&input(50, 50, 25)) - (same - 14.0)).abs() < 1e-9);
+    fn the_land_rate_follows_the_level_gap_both_ways() {
+        assert_eq!(calc_effect_land_rate(&input(50, 45, 25)), 51.0);
+        assert_eq!(calc_effect_land_rate(&input(50, 50, 25)), 41.0);
+        assert_eq!(calc_effect_land_rate(&input(50, 30, 25)), 81.0);
+        assert_eq!(calc_effect_land_rate(&input(50, 10, 25)), 90.0, "highest rate");
+    }
+
+    #[test]
+    fn a_higher_target_lowers_the_lethal_chance() {
+        for (gap, expected) in [(-10, 1.0), (1, 1.0), (5, 0.409), (10, 0.22)] {
+            assert!((lethal_level_factor(gap) - expected).abs() < 0.001, "{gap}");
+        }
     }
 
     #[test]
     fn effect_land_rate_special_cases() {
         assert_eq!(calc_effect_land_rate(&input(-1, 40, 25)), 100.0);
-        assert_eq!(calc_effect_land_rate(&input(100, 40, 45)), 85.0);
+        assert_eq!(calc_effect_land_rate(&input(100, 40, 75)), 61.0);
         let mut none = input(50, 40, 25);
         none.has_basic_property = false;
         assert_eq!(calc_effect_land_rate(&none), 100.0);
@@ -285,10 +290,6 @@ mod tests {
             ..cancellation
         };
         assert_eq!(cancel(low_buff), 75.0);
-        assert_eq!(
-            dispel_chance_percent(&low_buff, BANE_CHANCE_RANGE_PERCENT),
-            95.0
-        );
         let without_level = DispelAttempt {
             buff_magic_level: -1,
             ..cancellation

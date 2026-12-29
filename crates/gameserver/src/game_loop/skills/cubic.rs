@@ -310,19 +310,13 @@ pub(crate) fn on_owner_skill(world: &mut World, owner_oid: i32, target_oid: i32,
     }
 }
 
-/// A cubic leaves a weak target alone. Cubics that wear it down over time want
-/// more than 80 % or 4000 of its HP, the others more than 33 % or 1000. Only
-/// these others act on a door.
+/// A cubic leaves a target alone that has at most 33 % and 1000 of its HP.
+/// Cubics that wear it down over time never act on a door.
 fn has_enough_hp(world: &World, target_oid: i32, cubic_id: i32) -> bool {
     let is_slow = matches!(
         cubic_id,
         VIPER_CUBIC | POLTERGEIST_CUBIC | AQUA_CUBIC | ATTRACTIVE_CUBIC
     );
-    let (hp_share, hp) = if is_slow {
-        (0.8, 4000.0)
-    } else {
-        (0.33, 1000.0)
-    };
     let door = world
         .objects
         .get_component::<crate::model::door::Door>(&target_oid);
@@ -334,7 +328,7 @@ fn has_enough_hp(world: &World, target_oid: i32, cubic_id: i32) -> bool {
             None => return false,
         },
     };
-    cur_hp > max_hp * hp_share || cur_hp > hp
+    cur_hp > max_hp * 0.33 || cur_hp > 1000.0
 }
 
 /// Casts one of the skills of the cubic, chosen at random, and starts its delay.

@@ -1273,6 +1273,7 @@
 		<!-- Level 169 (+29 Cost): Inflicts damage to an enemy's vital areas, causing immediate loss of blood. An equipped sword, dagger or two-handed weapon is required to use this skill. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 1536. Effect 8. -->
 		<!-- Level 170 (+30 Cost): Inflicts damage to an enemy's vital areas, causing immediate loss of blood. An equipped sword, dagger or two-handed weapon is required to use this skill. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 1547. Effect 8. -->
 		<icon>icon.skill0223</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
@@ -3047,6 +3048,7 @@
 		<!-- Level 14: Strike multiple enemies while equipping a pole-arm. Power 306. Over-hit possible. -->
 		<!-- Level 15: Strike multiple enemies while equipping a pole-arm. Power 326. Over-hit possible. -->
 		<icon>icon.skill0245</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A1</operateType>
 		<targetType>TARGET</targetType>
 		<affectScope>FAN</affectScope>
@@ -4511,6 +4513,7 @@
 		<!-- Level 14: Harness a mighty power to smite foes down with. Usable when a sword or blunt weapon is equipped. Power 306. Over-hit possible. -->
 		<!-- Level 15: Harness a mighty power to smite foes down with. Usable when a sword or blunt weapon is equipped. Power 326. Over-hit possible. -->
 		<icon>icon.skill0255</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A1</operateType>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>

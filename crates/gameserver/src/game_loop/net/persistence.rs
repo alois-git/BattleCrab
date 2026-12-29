@@ -186,6 +186,9 @@ pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::Playe
         world
             .objects
             .get_component::<crate::model::components::skills::Buffs>(&object_id),
+        world
+            .objects
+            .get_component::<crate::model::components::skills::HiddenBuffs>(&object_id),
     );
 
     let hennas = world
@@ -409,6 +412,7 @@ pub(super) fn reuses_to_save(
 fn buffs_to_save(
     world: &World,
     buffs: Option<&crate::model::components::skills::Buffs>,
+    hidden_buffs: Option<&crate::model::components::skills::HiddenBuffs>,
 ) -> Vec<db::SkillBuffRow> {
     use crate::model::skill::BuffSlot;
     let Some(buffs) = buffs.filter(|_| world.cfg.character.store_skill_cooltime) else {
@@ -416,7 +420,18 @@ fn buffs_to_save(
     };
     let now_tick = world.tick;
     let mut seen = std::collections::HashSet::new();
-    buffs
+    // The hidden buffs go first: at login the herb lands after them and hides
+    // them again.
+    let hidden_rows = hidden_buffs
+        .into_iter()
+        .flat_map(|hidden| &hidden.0)
+        .filter(|buff| buff.expires_at_tick >= now_tick + 10)
+        .map(|buff| db::SkillBuffRow {
+            skill_id: buff.skill_id,
+            skill_level: buff.skill_level,
+            remaining_time_secs: ((buff.expires_at_tick - now_tick) / 10) as i32,
+        });
+    let rows = buffs
         .0
         .iter()
         .filter(|b| !b.passive)
@@ -438,8 +453,8 @@ fn buffs_to_save(
                 skill_level: b.skill_level,
                 remaining_time_secs,
             })
-        })
-        .collect()
+        });
+    hidden_rows.chain(rows).collect()
 }
 
 /// Flush a player who stays in the world — the periodic autosave and changes

@@ -189,8 +189,8 @@ pub(crate) fn roll_magic_resist(
         return MagicResist::None;
     }
     let chance = MagicResistChance {
-        level_gap: creature_level(world, target_oid)
-            - effective_magic_level(world, caster_oid, skill),
+        target_level: creature_level(world, target_oid),
+        skill_magic_level: effective_magic_level(world, caster_oid, skill),
         target_wit_bonus: super::base_stat_bonus(world, target_oid, BaseStat::Wit),
         caster_wit_bonus: super::base_stat_bonus(world, caster_oid, BaseStat::Wit),
         weapon_grade_penalty: world

@@ -186,7 +186,7 @@ fn loads_real_dist_files() {
 
     // CT_0's `MagicalDamage` / `PhysicalDamage` read the skill-level
     // `<power>` (build/ct0.rs): Prominence 1230 lvl 28 is a plain 108-power
-    // nuke; Power Strike 3 lvl 1 is 25 power with no `<baseCritRate>`.
+    // nuke; Power Strike 3 lvl 1 is 25 power with a critical chance of 15 %.
     assert!(matches!(
         sd.get(1230, 28).expect("Prominence lvl 28").effects.as_slice(),
         [E::MagicalAttack { power }] if *power == 108.0
@@ -194,7 +194,7 @@ fn loads_real_dist_files() {
     assert!(matches!(
         sd.get(3, 1).expect("Power Strike lvl 1").effects.as_slice(),
         [E::PhysicalAttack { power, p_atk_mod, p_def_mod, critical_chance, .. }]
-            if *power == 25.0 && *p_atk_mod == 1.0 && *p_def_mod == 1.0 && *critical_chance == 0.0
+            if *power == 25.0 && *p_atk_mod == 1.0 && *p_def_mod == 1.0 && *critical_chance == 15.0
     ));
 
     // Slow 1160: a single-target bad skill — a -30 % speed debuff on all
@@ -1563,4 +1563,24 @@ fn knock_back_and_blink_effects_parse() {
         }]
     ));
     assert!(out.gaps.into_inner().effects.is_empty());
+}
+
+/// The areas, ranges and debuff numbers that follow aCis.
+#[test]
+fn the_skill_data_follows_acis() {
+    use crate::model::skill::target::{AffectObject, AffectScope, TargetType};
+    let skills = dist::skills();
+    for skill_id in [97, 107] {
+        let aura = skills.get(skill_id, 1).unwrap();
+        assert_eq!(aura.target_type, TargetType::Self_);
+        assert_eq!(aura.affect_scope, AffectScope::PointBlank);
+        assert_eq!(aura.affect_object, AffectObject::UndeadRealEnemy);
+    }
+    assert_eq!(skills.get(405, 1).unwrap().effect_range, 300);
+    assert_eq!(skills.get(412, 1).unwrap().affect_scope, AffectScope::Range);
+    assert_eq!(skills.get(4690, 1).unwrap().affect_scope, AffectScope::Balakas);
+    let shackle = skills.get(403, 1).unwrap();
+    assert_eq!((shackle.activate_rate, shackle.abnormal_time), (90, 10));
+    assert_eq!(skills.get(1366, 1).unwrap().abnormal_time, 30, "Seal of Despair");
+    assert_eq!(skills.get(402, 1).unwrap().abnormal_time, 10, "Arrest");
 }

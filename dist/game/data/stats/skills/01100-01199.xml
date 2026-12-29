@@ -120,7 +120,7 @@
 			<value level="5">7</value>
 			<value level="6">8</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>10</abnormalTime>
 		<abnormalType>DOT_MP</abnormalType>
 		<abnormalVisualEffect>DOT_BLEEDING</abnormalVisualEffect>
 		<activateRate>80</activateRate>
@@ -601,7 +601,7 @@
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>DOT_ATTR</abnormalType>
 		<abnormalVisualEffect>DOT_BLEEDING</abnormalVisualEffect>
-		<activateRate>55</activateRate>
+		<activateRate>50</activateRate>
 		<affectLimit>10-10</affectLimit>
 		<affectRange>450</affectRange>
 		<attributeType>FIRE</attributeType>
@@ -5414,7 +5414,7 @@
 		<hitTime>6000</hitTime>
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
-		<lvlBonusRate>2</lvlBonusRate>
+		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>
 			<value level="1">44</value>
 			<value level="2">48</value>
@@ -6966,7 +6966,7 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>SPEED_DOWN</abnormalType>
 		<activateRate>60</activateRate>
 		<attributeType>WATER</attributeType>

@@ -8,6 +8,7 @@ use super::dot_interval_ticks;
 use super::dot_tick_damage;
 use super::{FEAR_DISTANCE, run_from};
 use super::fear_can_start;
+use super::{forget_hidden_buffs, hidden_buffs};
 use super::recompute_max_vitals;
 use super::recompute_npc_buffed_stats;
 use super::refresh_abnormal_visuals;
@@ -382,6 +383,7 @@ pub(crate) fn expire_buffs_where(
 /// clan/residence pumps that Java never clears here, so a caller that forgets
 /// it silently strips them.
 pub(crate) fn expire_active_buffs(world: &mut World, object_id: i32) -> usize {
+    forget_hidden_buffs(world, object_id, |_| true);
     expire_buffs_where(world, object_id, |_, buff| !buff.passive)
 }
 
@@ -396,6 +398,22 @@ pub(crate) fn expire_active_buffs(world: &mut World, object_id: i32) -> usize {
 /// broadcasts); hanging the end-effects off the wrapper means every removal
 /// route fires them exactly once, which is what Java's single call site does.
 pub(crate) fn handle_buff_expire(world: &mut World, player_object_id: i32, skill_id: i32) {
+    let level = buff_level(world, player_object_id, skill_id);
+    let ended_herb_type = world
+        .data
+        .skill_data
+        .get(skill_id, level)
+        .filter(|skill| skill.abnormal_instant && has_buff(world, player_object_id, skill_id))
+        .map(|skill| skill.abnormal_type.clone());
+    end_buff(world, player_object_id, skill_id);
+    if let Some(abnormal_type) = ended_herb_type {
+        hidden_buffs::bring_back(world, player_object_id, &abnormal_type);
+    }
+}
+
+/// [`handle_buff_expire`] for a buff that makes room for another one: what it hid
+/// does not come back.
+pub(super) fn end_buff(world: &mut World, player_object_id: i32, skill_id: i32) {
     // Read before the removal — the buff has to still be there to know whether
     // this call is the one that actually took it off.
     let was_active = has_buff(world, player_object_id, skill_id);

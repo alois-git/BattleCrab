@@ -466,8 +466,13 @@ pub(super) fn lethal(
     // CT_0 `Lethal.instant`: one roll in [0, 100) at 1/10000 resolution
     // against stacked thresholds — `full` for the lethal strike, `full +
     // half` (capped at 100) for the half-kill — both scaled by
-    // `max(0, attributeBonus · generalTrait(…, false))`.
-    let mult = (effects::attribute_mod(world, caster_oid, target_oid, skill)
+    // `max(0, attributeBonus · generalTrait(…, false))`. A stronger target
+    // lowers both, as in aCis.
+    let level_factor = formulas::land_rate::lethal_level_factor(
+        target_level - effects::creature_level(world, caster_oid),
+    );
+    let mult = (level_factor
+        * effects::attribute_mod(world, caster_oid, target_oid, skill)
         * effects::calc_general_trait_bonus(
             world,
             caster_oid,
@@ -1141,38 +1146,35 @@ pub(super) fn dispel_by_slot(
         })
         .map(|(sid, _)| sid)
         .collect();
+    effects::forget_hidden_buffs(world, target_oid, |buff| {
+        dispel
+            .iter()
+            .any(|(ty, lvl)| buff.abnormal_type == *ty && (*lvl < 0 || *lvl >= buff.abnormal_level))
+    });
     for skill_id in to_dispel {
         effects::handle_buff_expire(world, target_oid, skill_id);
     }
 }
 
 /// Warrior Bane, Mage Bane and the NPC dispels and cures: each held effect of
-/// a listed abnormal type is rolled on its own, with the official C4 chance.
-/// CT_0 uses the flat `rate` of the skill.
+/// a listed abnormal type is rolled on its own against the flat rate of the
+/// skill, as in aCis.
 pub(super) fn dispel_by_slot_probability(
     world: &mut World,
     ctx: &CastCtx,
-    skill: &Skill,
     dispel: &[String],
-    rate: i32,
+    rate_percent: i32,
 ) {
     let CastCtx { target_oid, .. } = *ctx;
     let mut to_dispel: Vec<i32> = Vec::new();
-    for (sid, slvl) in buffs_on(world, target_oid) {
-        let Some(held) = world.data.skill_data.get(sid, slvl).cloned() else {
-            continue;
-        };
-        if dispel.contains(&held.abnormal_type)
-            && effects::dispel_succeeds(
-                world,
-                target_oid,
-                skill,
-                rate,
-                &held,
-                formulas::land_rate::BANE_CHANCE_RANGE_PERCENT,
-            )
-        {
-            to_dispel.push(sid);
+    for (skill_id, level) in buffs_on(world, target_oid) {
+        let is_listed = world
+            .data
+            .skill_data
+            .get(skill_id, level)
+            .is_some_and(|held| dispel.contains(&held.abnormal_type));
+        if is_listed && world.roll(100) < rate_percent {
+            to_dispel.push(skill_id);
         }
     }
     for skill_id in to_dispel {

@@ -38,9 +38,9 @@ pub fn calc_phys_skill_dam(i: &PhysSkillDam) -> f64 {
 }
 
 /// What the Force charges held before the cast make of the damage of a charge
-/// skill: ×1 with one charge, ×2.4 with eight.
+/// skill (official C4): ×1 with one charge, ×2.2 with five.
 pub fn charges_multiplier(charges: i32) -> f64 {
-    0.8 + (0.2 * f64::from(charges))
+    1.0 + 0.3 * f64::from(charges - 1)
 }
 
 /// Inputs of [`calc_blow_damage`].
@@ -230,8 +230,8 @@ mod tests {
     }
 
     #[test]
-    fn charges_add_a_fifth_each() {
+    fn charges_after_the_first_add_30_percent_each() {
         assert!((charges_multiplier(1) - 1.0).abs() < 1e-9);
-        assert!((charges_multiplier(8) - 2.4).abs() < 1e-9);
+        assert!((charges_multiplier(5) - 2.2).abs() < 1e-9);
     }
 }

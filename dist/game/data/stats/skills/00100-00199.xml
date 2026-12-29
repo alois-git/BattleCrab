@@ -17,6 +17,7 @@
 		<!-- Level 14: A stunning blow that inflicts great pain. Target is dazed. The target cannot be stunned, shocked or dazed again while this is in effect. An equipped blunt weapon is required to use this skill. Over-hit possible. Power 102. -->
 		<!-- Level 15: A stunning blow that inflicts great pain. Target is dazed. The target cannot be stunned, shocked or dazed again while this is in effect. An equipped blunt weapon is required to use this skill. Over-hit possible. Power 109. -->
 		<icon>icon.skill0100</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
@@ -211,6 +212,7 @@
 		<!-- Level 169 (+29 Cost): A shocking blow that stuns and inflicts damage to a target with an arrow. An equipped bow is required to use this skill. Over-hit is possible. Enchant Cost: power is increased, MP consumption is decreased. Power 2764. -->
 		<!-- Level 170 (+30 Cost): A shocking blow that stuns and inflicts damage to a target with an arrow. An equipped bow is required to use this skill. Over-hit is possible. Enchant Cost: power is increased, MP consumption is decreased. Power 2784. -->
 		<icon>icon.skill0101</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
@@ -1295,9 +1297,9 @@
 		<!-- Level 170 (+30 Cost): Instantaneous hold attack upon nearby undead monsters. While the effect lasts, targets will not receive any additional hold attack. Enchant Cost: MP consumption is decreased. -->
 		<icon>icon.skill0107</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>UNDEAD_REAL_ENEMY</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>ROOT_MAGICALLY</abnormalType>
@@ -2521,6 +2523,7 @@
 		<!-- Level 14: Damage inflicted stuns enemy into a state of shock. An equipped hand-to-hand combat weapon is required to use this skill. Over-hit is possible. Power 153. -->
 		<!-- Level 15: Damage inflicted stuns enemy into a state of shock. An equipped hand-to-hand combat weapon is required to use this skill. Over-hit is possible. Power 163. -->
 		<icon>icon.skill0120</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>

@@ -153,16 +153,16 @@ fn a_skill_takes_its_charges_or_is_refused() {
     }
 }
 
-/// Sonic Storm, Sonic Buster, Force Burst and Force Storm have no cost in the
-/// data: they take all charges, after every target got the same boost.
+/// Sonic Storm, Sonic Buster, Force Burst and Force Storm need charges but keep
+/// them, as in aCis. Every target gets the same boost.
 #[test]
-fn an_energy_skill_without_a_cost_takes_all_charges() {
+fn an_energy_skill_without_a_cost_keeps_the_charges() {
     const MOMENTUM_STONE: i32 = 5589;
-    for (skill_id, weapon) in [
-        (7, LONG_SWORD),
-        (9, LONG_SWORD),
-        (17, SPIKED_GLOVES),
-        (35, SPIKED_GLOVES),
+    for (skill_id, weapon, needed_charges) in [
+        (7, LONG_SWORD, 2),
+        (9, LONG_SWORD, 2),
+        (17, SPIKED_GLOVES, 1),
+        (35, SPIKED_GLOVES, 1),
     ] {
         let mut duel = duel(weapon, (skill_id, 1));
         let world = &mut duel.world;
@@ -186,7 +186,7 @@ fn an_energy_skill_without_a_cost_takes_all_charges() {
                 .clear();
             let before = mobs.map(|mob| hp_of(world, mob));
             cast(world, skill_id, &NOTHING_SUCCEEDS);
-            assert_eq!(charges(world), 0, "skill {skill_id}");
+            assert_eq!(charges(world), held, "skill {skill_id}");
             [0, 1].map(|i| before[i] - hp_of(world, mobs[i]))
         };
         let boosted_7 = damage_with(world, 7);
@@ -195,14 +195,14 @@ fn an_energy_skill_without_a_cost_takes_all_charges() {
             boosted_7[0], boosted_7[1],
             "skill {skill_id}: both get the full boost"
         );
-        // ((7 − 1)·0.2 + 1) against ((2 − 1)·0.2 + 1).
+        // 1 + 0.3·(7 − 1) against 1 + 0.3·(2 − 1).
         let boosted_2 = damage_with(world, 2);
         assert!(
-            (boosted_7[0] / boosted_2[0] - 2.2 / 1.2).abs() < 0.01,
+            (boosted_7[0] / boosted_2[0] - 2.8 / 1.3).abs() < 0.01,
             "skill {skill_id}"
         );
 
-        set_charges(world, 0);
+        set_charges(world, needed_charges - 1);
         request(world, skill_id);
         assert!(
             !world.objects.has_component::<Casting>(&CASTER),
@@ -313,8 +313,8 @@ fn a_physical_skill_hits_the_same_from_every_side() {
     }
 }
 
-/// A charge skill uses the same formula, times 0.8 + 0.2 for each charge held
-/// (6 make 2.0). Dual swords get 2.04 from a soulshot. A critical doubles.
+/// A charge skill uses the same formula, times 1 + 0.3 for each charge after the
+/// first (6 make 2.5). Dual swords get 2.04 from a soulshot. A critical doubles.
 #[test]
 fn a_charge_skill_uses_the_same_formula() {
     const DOUBLE_SONIC_SLASH: i32 = 5;
@@ -333,7 +333,7 @@ fn a_charge_skill_uses_the_same_formula() {
             &rolls,
         );
         let base = 70.0 * (p_atk + power_of(DOUBLE_SONIC_SLASH)) / p_def;
-        assert_damage(damage, base * 2.0 * multiplier, "Double Sonic Slash");
+        assert_damage(damage, base * 2.5 * multiplier, "Double Sonic Slash");
     }
 }
 
@@ -810,10 +810,9 @@ fn the_limit_of_an_area_skill_counts_only_monsters() {
     assert_eq!(count_hit(&players), 8);
 }
 
-/// Only the main target must be in sight. An area skill also hits what stands
-/// behind a wall.
+/// A wall protects from an area skill, as in aCis.
 #[test]
-fn an_area_skill_reaches_behind_a_wall() {
+fn an_area_skill_does_not_reach_behind_a_wall() {
     let mut duel = duel(LONG_SWORD, (FLAME_STRIKE, 1));
     let world = &mut duel.world;
     install_wall_region(world);
@@ -830,7 +829,7 @@ fn an_area_skill_reaches_behind_a_wall() {
     handle_action(world, CASTER_CLIENT, &action_body(main, 0));
     cast(world, FLAME_STRIKE, &NOTHING_SUCCEEDS);
     assert!(hp_of(world, main) < 1e6);
-    assert!(hp_of(world, behind_the_wall) < 1e6);
+    assert_eq!(hp_of(world, behind_the_wall), 1e6);
 }
 
 // --- Costs, times and chances ----------------------------------------------
