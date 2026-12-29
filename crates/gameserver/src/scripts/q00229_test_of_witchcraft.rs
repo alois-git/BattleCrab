@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const LARA: i32 = 30063;
@@ -181,7 +182,7 @@ impl QuestScript for Q00229TestOfWitchcraft {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        let htmltext = event.to_string();
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
             return Some(htmltext);
         }
@@ -189,6 +190,9 @@ impl QuestScript for Q00229TestOfWitchcraft {
             "30630-08.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30630-08a.htm".into();
+                    }
                     ctx.give_items(ORIM_DIAGRAM, 1);
                 }
             }
@@ -314,7 +318,7 @@ impl QuestScript for Q00229TestOfWitchcraft {
                 }
             }
             "30633-02.htm" => {
-                if ctx.is_cond(8) && !ctx.has_quest_items(&[BRIMSTONE_2]) {
+                if (ctx.is_cond(7) || ctx.is_cond(8)) && !ctx.has_quest_items(&[BRIMSTONE_2]) {
                     ctx.set_cond(9, true);
                     ctx.give_items(BRIMSTONE_2, 1);
                     self.spawn_evert_zeruel(ctx);
@@ -559,7 +563,7 @@ impl QuestScript for Q00229TestOfWitchcraft {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {

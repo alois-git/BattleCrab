@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPC
 const KAIEN: i32 = 30623;
@@ -160,6 +161,9 @@ impl QuestScript for Q00222TestOfTheDuelist {
                     return Some(htmltext);
                 }
                 ctx.start_quest();
+                if give_diamonds_of_level_39(ctx) {
+                    htmltext = "30623-07a.htm".into();
+                }
                 ctx.set_cond(2, false);
                 for id in [ORDER_GLUDIO, ORDER_DION, ORDER_GIRAN, ORDER_OREN, ORDER_ADEN] {
                     ctx.give_items(id, 1);
@@ -225,7 +229,7 @@ impl QuestScript for Q00222TestOfTheDuelist {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         if ctx.is_cond(2) {

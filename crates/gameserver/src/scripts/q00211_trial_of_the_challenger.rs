@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_35, killer_is_in_range};
 
 // NPCs
 const FILAUR: i32 = 30535;
@@ -32,7 +33,6 @@ const TOME_OF_BLOOD_PAGE: i32 = 2030;
 const MITHRIL_SCALE_GAITERS_MATERIAL: i32 = 2918;
 const BRIGANDINE_GAUNTLETS_PATTERN: i32 = 2927;
 const MARK_OF_CHALLENGER: i32 = 2627;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 // `PlayerClass` ordinals.
 const WARRIOR: i32 = 1;
 const ELVEN_KNIGHT: i32 = 19;
@@ -83,6 +83,9 @@ impl QuestScript for Q00211TrialOfTheChallenger {
             "30644-05.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 35 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_35(ctx) {
+                        htmltext = "30644-05a.htm".into();
+                    }
                 }
             }
             "30645-02.htm" => {
@@ -198,7 +201,6 @@ impl QuestScript for Q00211TrialOfTheChallenger {
                             ctx.take_items(BROKEN_KEY, -1);
                             ctx.give_items(MARK_OF_CHALLENGER, 1);
                             ctx.add_exp_and_sp(72394, 11250);
-                            ctx.give_items(DIMENSIONAL_DIAMOND, 8);
                             let player = ctx.player;
                             ctx.broadcast_social_action(player, 3);
                             ctx.exit_quest(false, true);
@@ -229,7 +231,7 @@ impl QuestScript for Q00211TrialOfTheChallenger {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         let npc = ctx.npc;

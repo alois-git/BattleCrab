@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_35, killer_is_in_range};
 
 // NPCs
 const VALKON: i32 = 30103;
@@ -13,14 +14,16 @@ const DUNING: i32 = 30688;
 // Monsters
 const ANT: i32 = 20079;
 const ANT_CAPTAIN: i32 = 20080;
+const ANT_OVERSEER: i32 = 20081;
 const GRANITE_GOLEM: i32 = 20083;
-const MANDRAGORA_SPROUT: i32 = 20154;
+const MANDRAGORA_SPROUT_1: i32 = 20154;
 const MANDRAGORA_SAPLING: i32 = 20155;
 const MANDRAGORA_BLOSSOM: i32 = 20156;
 const SILENOS: i32 = 20168;
 const STRAIN: i32 = 20200;
 const GHOUL: i32 = 20201;
 const DEAD_SEEKER: i32 = 20202;
+const MANDRAGORA_SPROUT_2: i32 = 20223;
 const BREKA_ORC: i32 = 20267;
 const BREKA_ORC_ARCHER: i32 = 20268;
 const BREKA_ORC_SHAMAN: i32 = 20269;
@@ -51,7 +54,6 @@ const JOURNEYMAN_DECO_BEADS: i32 = 3138;
 const JOURNEYMAN_RING: i32 = 3139;
 // Rewards
 const MARK_OF_GUILDSMAN: i32 = 3119;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 // `PlayerClass` ordinals.
 const SCAVENGER: i32 = 54;
 const ARTISAN: i32 = 56;
@@ -97,8 +99,10 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
         &[
             ANT,
             ANT_CAPTAIN,
+            ANT_OVERSEER,
             GRANITE_GOLEM,
-            MANDRAGORA_SPROUT,
+            MANDRAGORA_SPROUT_1,
+            MANDRAGORA_SPROUT_2,
             MANDRAGORA_SAPLING,
             MANDRAGORA_BLOSSOM,
             SILENOS,
@@ -149,6 +153,9 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
                 if ctx.is_created() && ctx.player_level() >= 35 {
                     if ctx.quest_items_count(57) >= 2000 {
                         ctx.start_quest();
+                        if give_diamonds_of_level_35(ctx) {
+                            htmltext = "30103-06d.htm".into();
+                        }
                         ctx.take_items(57, 2000);
                         ctx.give_items(VALKON_RECOMMENDATION, 1);
                     } else {
@@ -170,7 +177,6 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
                     ctx.take_items(JOURNEYMAN_RING, -1);
                     ctx.give_items(MARK_OF_GUILDSMAN, 1);
                     ctx.add_exp_and_sp(80993, 12250);
-                    ctx.give_items(DIMENSIONAL_DIAMOND, 8);
                     let player = ctx.player;
                     ctx.broadcast_social_action(player, 3);
                     ctx.exit_quest(false, true);
@@ -367,11 +373,11 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {
-            MANDRAGORA_SPROUT | MANDRAGORA_SAPLING | MANDRAGORA_BLOSSOM => {
+            MANDRAGORA_SPROUT_1 | MANDRAGORA_SPROUT_2 | MANDRAGORA_SAPLING | MANDRAGORA_BLOSSOM => {
                 if ctx.is_cond(3) {
                     ctx.give_items(MANDRAGORA_BERRY, 1);
                     ctx.set_cond(4, true);
@@ -390,24 +396,18 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
             GRANITE_GOLEM => give_norman_material(ctx, GRANITE_WHETSTONE),
             DEAD_SEEKER => give_norman_material(ctx, RED_PIGMENT),
             SILENOS => give_norman_material(ctx, BRAIDED_YARN),
-            ANT | ANT_CAPTAIN => {
-                let mut count = 0;
-                if ctx.player_class_id() == SCAVENGER
-                    && ctx.npc_is_sweep_active()
-                    && ctx.npc_spoiler_object_id() == ctx.player
-                {
-                    count += 5;
+            ANT | ANT_CAPTAIN | ANT_OVERSEER => {
+                if !ctx.has_quest_items(&[PINTER_INSTRUCTIONS]) {
+                    return;
                 }
-                if ctx.roll_bool() && ctx.player_class_id() == ARTISAN {
+                let class = ctx.player_class_id();
+                if class == ARTISAN && ctx.roll_bool() {
                     ctx.give_items(AMBER_LUMP, 1);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
                 }
-                if ctx.quest_items_count(AMBER_BEAD) + count < 70 {
-                    count += 5;
-                }
-                if count > 0 {
-                    ctx.give_item_randomly(AMBER_BEAD, count, 70, 1.0, true);
-                }
+                let has_spoiled_it = ctx.npc_spoiler_object_id() == ctx.player;
+                let beads = if class == SCAVENGER && has_spoiled_it { 10 } else { 5 };
+                ctx.give_item_randomly(AMBER_BEAD, beads, 70, 1.0, true);
             }
             _ => {}
         }

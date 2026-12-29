@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_37, killer_is_in_range};
 
 // NPCs
 const ASTERIOS: i32 = 30154;
@@ -42,7 +43,6 @@ const HARPY_DOWN: i32 = 3165;
 const TALINS_PIECES: [i32; 6] = [3166, 3167, 3168, 3169, 3170, 3171];
 // Rewards
 const MARK_OF_LIFE: i32 = 3140;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 /// CT_0 `Race.ELF` ordinal.
 const ELF: i32 = 1;
 
@@ -129,6 +129,9 @@ impl QuestScript for Q00218TestimonyOfLife {
             "30460-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 37 && ctx.player_class_level() == 1 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_37(ctx) {
+                        htmltext = "30460-04a.htm".into();
+                    }
                     ctx.give_items(CARDIEN_LETTER, 1);
                 }
             }
@@ -341,7 +344,6 @@ impl QuestScript for Q00218TestimonyOfLife {
                             ctx.take_items(CAMOMILE_CHARM, -1);
                             ctx.give_items(MARK_OF_LIFE, 1);
                             ctx.add_exp_and_sp(104591, 11250);
-                            ctx.give_items(DIMENSIONAL_DIAMOND, 16);
                             let player = ctx.player;
                             ctx.broadcast_social_action(player, 3);
                             ctx.exit_quest(false, true);
@@ -381,7 +383,7 @@ impl QuestScript for Q00218TestimonyOfLife {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {
@@ -435,14 +437,14 @@ impl QuestScript for Q00218TestimonyOfLife {
             }
             20581 | 20582 => {
                 if ctx.is_cond(15) && ctx.roll_bool() {
-                    for item_id in TALINS_PIECES {
-                        if !ctx.has_quest_items(&[item_id]) {
-                            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-                            ctx.give_items(item_id, 1);
-                            return;
-                        }
+                    if let Some(missing) = TALINS_PIECES.into_iter().find(|&id| !ctx.has_quest_items(&[id])) {
+                        ctx.give_items(missing, 1);
                     }
-                    ctx.set_cond(16, true);
+                    if ctx.has_quest_items(&TALINS_PIECES) {
+                        ctx.set_cond(16, true);
+                    } else {
+                        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    }
                 }
             }
             _ => {}

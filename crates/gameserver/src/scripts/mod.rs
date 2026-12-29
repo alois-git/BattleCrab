@@ -449,6 +449,7 @@ pub mod ketra_varka_quests;
 pub mod quest_bingo;
 pub mod quest_common;
 pub mod saga;
+pub mod second_class_quest;
 pub mod race;
 pub mod sailren;
 pub mod shadow_weapons;

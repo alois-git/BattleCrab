@@ -81,6 +81,7 @@ macro_rules! event_page {
     };
 }
 
+mod diamonds;
 mod first_class;
 mod testimonies;
 mod tests_of_summoning;

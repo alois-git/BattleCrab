@@ -1,20 +1,21 @@
 //! Test of the Summoner (230) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00230_TestOfTheSummoner/Q00230_TestOfTheSummoner.java`.
 //!
-//! The Java's static `_duelsInProgress` (opponent template id → the player
-//! and servitor that opened the duel) is a [`Mutex`]ed map on the script,
-//! shared by every player as in CT_0.
+//! The first hit of the player's summon on a monster at full HP opens a duel.
+//! Only that summon may fight it: any other attacker makes the duel a foul, and
+//! the monster leaves. It also leaves two minutes after the first hit, or when
+//! the summon is gone.
 //!
-//! A duel is lost when the opponent kills the servitor (see
-//! `servitors::on_killed`), or when it cannot go on: the servitor or the
-//! opponent is gone, or the server has restarted. The summoner then offers a
-//! new one. CT_0 leaves the player stuck in the lost duel.
+//! A player whose duel cannot go on has lost it, also when the summon was killed
+//! (see `servitors::on_killed`) or the server has restarted. The summoner then
+//! offers a new one. In CT_0 and aCis the player is stuck in the lost duel.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const LARA: i32 = 30063;
@@ -218,33 +219,86 @@ pub(crate) fn on_servitor_killed(ctx: &mut QuestCtx, opponent_npc_id: i32) {
     }
 }
 
-/// Java's `ProgressDuelMob`: who opened the duel, and with which servitor.
+const DUEL_MAX_MS: u64 = 120_000;
+const SUMMON_CHECK_MS: u64 = 5_000;
+const DUEL_END_TIMER: &str = "duel_end";
+const SUMMON_CHECK_TIMER: &str = "duel_check";
+
+/// A duel that is being fought.
 #[derive(Clone, Copy)]
-struct ProgressDuelMob {
-    attacker: i32,
-    pet: Option<i32>,
-    opponent: i32,
+struct RunningDuel {
+    duel: &'static Duel,
+    duelist: i32,
+    summon: i32,
 }
 
 pub struct Q00230TestOfTheSummoner {
-    duels_in_progress: Mutex<HashMap<i32, ProgressDuelMob>>,
+    /// By the object id of the opponent.
+    running_duels: Mutex<HashMap<i32, RunningDuel>>,
 }
 
 impl Q00230TestOfTheSummoner {
     pub fn new() -> Self {
-        Self { duels_in_progress: Mutex::new(HashMap::new()) }
+        Self { running_duels: Mutex::new(HashMap::new()) }
     }
 
-    fn duels(&self) -> std::sync::MutexGuard<'_, HashMap<i32, ProgressDuelMob>> {
-        self.duels_in_progress.lock().unwrap_or_else(|e| e.into_inner())
+    fn running_duels(&self) -> std::sync::MutexGuard<'_, HashMap<i32, RunningDuel>> {
+        self.running_duels.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     fn duel_can_go_on(&self, ctx: &QuestCtx, duel: &Duel) -> bool {
-        self.duels().get(&duel.opponent).is_some_and(|in_progress| {
-            in_progress.attacker == ctx.player
-                && in_progress.pet.is_some_and(|pet| ctx.owner_servitor() == Some(pet) && !ctx.is_oid_dead(pet))
-                && !ctx.is_oid_dead(in_progress.opponent)
+        self.running_duels().iter().any(|(&opponent, running)| {
+            running.duelist == ctx.player
+                && running.duel.opponent == duel.opponent
+                && !ctx.is_oid_dead(running.summon)
+                && !ctx.is_oid_dead(opponent)
         })
+    }
+
+    fn start_duel(&self, ctx: &mut QuestCtx, duel: &'static Duel) {
+        ctx.set_var(duel.var, "3");
+        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+        ctx.take_items(duel.progress(), -1);
+        ctx.give_items(duel.in_progress(), 1);
+        ctx.npc_say_text(duel.start_say);
+        let opponent = ctx.npc;
+        let running = RunningDuel { duel, duelist: ctx.player, summon: ctx.killing_playable() };
+        self.running_duels().insert(opponent, running);
+        ctx.start_script_timer(DUEL_END_TIMER, DUEL_MAX_MS, opponent, 0, false);
+        ctx.start_script_timer(SUMMON_CHECK_TIMER, SUMMON_CHECK_MS, opponent, 0, true);
+    }
+
+    /// The duel with the ctx NPC is over.
+    fn forget_duel(&self, ctx: &mut QuestCtx) {
+        let opponent = ctx.npc;
+        self.running_duels().remove(&opponent);
+        ctx.cancel_script_timer(DUEL_END_TIMER, opponent, 0);
+        ctx.cancel_script_timer(SUMMON_CHECK_TIMER, opponent, 0);
+    }
+
+    fn opponent_leaves(&self, ctx: &mut QuestCtx) {
+        self.forget_duel(ctx);
+        let opponent = ctx.npc;
+        if !ctx.is_oid_dead(opponent) {
+            ctx.remove_and_respawn_npc(opponent);
+        }
+    }
+
+    /// Someone else hit the opponent. The duelist pays for it, whoever it was.
+    fn end_duel_on_foul(&self, ctx: &mut QuestCtx, running: RunningDuel) {
+        let RunningDuel { duel, duelist, .. } = running;
+        if ctx.player_online(duelist) {
+            let striker = ctx.retarget(duelist);
+            if ctx.is_started() && ctx.get_int(duel.var) == 3 {
+                ctx.set_var(duel.var, "5");
+                ctx.take_items(duel.progress(), -1);
+                ctx.take_items(duel.in_progress(), -1);
+                ctx.give_items(duel.foul(), 1);
+            }
+            ctx.retarget(striker);
+        }
+        ctx.npc_say_text(duel.foul_say);
+        self.opponent_leaves(ctx);
     }
 }
 
@@ -350,6 +404,9 @@ impl QuestScript for Q00230TestOfTheSummoner {
             "30634-08.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30634-08a.htm".into();
+                    }
                     for var in ["Belthus", "Brynthea", "Celestiel", "Camoniell", "Basilla", "Almors"] {
                         ctx.set_var(var, "1");
                     }
@@ -515,7 +572,7 @@ impl QuestScript for Q00230TestOfTheSummoner {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         let npc_id = ctx.npc_id;
@@ -537,53 +594,49 @@ impl QuestScript for Q00230TestOfTheSummoner {
                 let Some(duel) = duel_of_opponent(npc_id) else {
                     return;
                 };
-                if ctx.get_int(duel.var) == 3 && self.duels().contains_key(&npc_id) {
+                let opponent = ctx.npc;
+                let running = self.running_duels().get(&opponent).copied();
+                let has_won = running.is_some_and(|running| running.duelist == ctx.player) && ctx.attack_is_summon();
+                if has_won && ctx.get_int(duel.var) == 3 {
                     ctx.set_var(duel.var, "6");
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
                     ctx.take_items(duel.in_progress(), -1);
                     ctx.give_items(duel.victory(), 1);
                     ctx.npc_say_text(duel.win_say);
-                    self.duels().remove(&npc_id);
+                    self.forget_duel(ctx);
                 }
             }
         }
     }
 
     fn on_attack(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        let opponent = ctx.npc;
+        let running = self.running_duels().get(&opponent).copied();
+        if let Some(running) = running {
+            let is_the_duelling_summon = ctx.attack_is_summon() && ctx.killing_playable() == running.summon;
+            if !is_the_duelling_summon {
+                self.end_duel_on_foul(ctx, running);
+            }
             return;
         }
-        let npc_id = ctx.npc_id;
-        let Some(duel) = duel_of_opponent(npc_id) else {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
+            return;
+        }
+        let Some(duel) = duel_of_opponent(ctx.npc_id) else {
             return;
         };
-        let npc = ctx.npc;
-        let is_pet = ctx.attack_is_summon();
-        let stat = ctx.get_int(duel.var);
-        if stat == 2 && is_pet && ctx.npc_current_hp(npc) + ctx.attack_damage() >= ctx.npc_max_hp(npc) {
-            ctx.set_var(duel.var, "3");
-            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-            ctx.take_items(duel.progress(), -1);
-            ctx.give_items(duel.in_progress(), 1);
-            ctx.npc_say_text(duel.start_say);
-            let entry = ProgressDuelMob { attacker: ctx.player, pet: ctx.owner_servitor(), opponent: npc };
-            self.duels().insert(npc_id, entry);
-        } else if stat == 3 {
-            let Some(duel_mob) = self.duels().get(&npc_id).copied() else {
-                return;
-            };
-            // check if the attacker is the same pet as the one that attacked before.
-            if !is_pet || ctx.owner_servitor() != duel_mob.pet {
-                // A foul: the duel's owner is charged, the crystals of the
-                // player who struck are swapped (as CT_0 does).
-                if ctx.set_var_of(duel_mob.attacker, duel.var, "5") {
-                    ctx.take_items(duel.progress(), -1);
-                    ctx.take_items(duel.in_progress(), -1);
-                    ctx.give_items(duel.foul(), 1);
-                    ctx.npc_say_text(duel.foul_say);
-                    ctx.npc_do_die_self(npc);
-                }
-            }
+        let had_full_hp = ctx.npc_current_hp(opponent) + ctx.attack_damage() >= ctx.npc_max_hp(opponent);
+        if ctx.get_int(duel.var) == 2 && ctx.attack_is_summon() && had_full_hp {
+            self.start_duel(ctx, duel);
+        }
+    }
+
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        let opponent = ctx.npc;
+        let summon = self.running_duels().get(&opponent).map(|running| running.summon);
+        let is_summon_gone = summon.is_none_or(|summon| ctx.is_oid_dead(summon));
+        if name == DUEL_END_TIMER || (name == SUMMON_CHECK_TIMER && is_summon_gone) {
+            self.opponent_leaves(ctx);
         }
     }
 }

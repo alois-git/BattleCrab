@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_37, killer_is_in_range};
 
 // NPCs
 const HOLLINT: i32 = 30191;
@@ -64,7 +65,6 @@ const ORDER_OF_NIKOLA: i32 = 2760;
 const HEARTSTONE_OF_PORTA: i32 = 2761;
 // Rewards
 const MARK_OF_TRUST: i32 = 2734;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 /// CT_0 `Race.HUMAN` ordinal.
 const HUMAN: i32 = 0;
 
@@ -85,6 +85,16 @@ fn clayton_part(ctx: &mut QuestCtx, part: i32, product: i32, others: &[i32]) {
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }
     }
+}
+
+/// Whether this Dryad or Lirein calls Actea or Luell: 33 % for the first one,
+/// then 66 % and 99 %. The count starts again when one of them appears.
+fn spirit_appears(ctx: &mut QuestCtx) -> bool {
+    const KILLS: &str = "spirit_kills";
+    let kills = ctx.get_int(KILLS) + 1;
+    let appears = ctx.roll(100) < kills * 33;
+    ctx.set_int(KILLS, if appears { 0 } else { kills });
+    appears
 }
 
 impl QuestScript for Q00217TestimonyOfTrust {
@@ -171,6 +181,9 @@ impl QuestScript for Q00217TestimonyOfTrust {
             "30191-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 37 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_37(ctx) {
+                        htmltext = "30191-04a.htm".into();
+                    }
                     ctx.give_items(LETTER_TO_ELF, 1);
                     ctx.give_items(LETTER_TO_DARK_ELF, 1);
                 }
@@ -394,7 +407,6 @@ impl QuestScript for Q00217TestimonyOfTrust {
                             ctx.take_items(RECOMMENDATION_OF_HOLLINT, -1);
                             ctx.give_items(MARK_OF_TRUST, 1);
                             ctx.add_exp_and_sp(39571, 2500);
-                            ctx.give_items(DIMENSIONAL_DIAMOND, 16);
                             let player = ctx.player;
                             ctx.broadcast_social_action(player, 3);
                             ctx.exit_quest(false, true);
@@ -410,19 +422,19 @@ impl QuestScript for Q00217TestimonyOfTrust {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         let npc = ctx.npc;
         match ctx.npc_id {
             DRYAD | DRYAD_ELDER => {
-                if ctx.is_cond(2) && !ctx.has_quest_items(&[SEED_OF_VERDURE]) && ctx.roll(100) < 33 {
+                if ctx.is_cond(2) && !ctx.has_quest_items(&[SEED_OF_VERDURE]) && spirit_appears(ctx) {
                     ctx.add_spawn_at_object(ACTEA_OF_VERDANT_WILDS, npc, true, 200000);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_BEFORE_BATTLE);
                 }
             }
             LIREIN | LIREIN_ELDER => {
-                if ctx.is_cond(2) && !ctx.has_quest_items(&[BREATH_OF_WINDS]) && ctx.roll(100) < 33 {
+                if ctx.is_cond(2) && !ctx.has_quest_items(&[BREATH_OF_WINDS]) && spirit_appears(ctx) {
                     ctx.add_spawn_at_object(LUELL_OF_ZEPHYR_WINDS, npc, true, 200000);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_BEFORE_BATTLE);
                 }

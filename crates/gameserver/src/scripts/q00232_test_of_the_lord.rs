@@ -10,6 +10,7 @@ use std::sync::atomic::AtomicI32;
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const SOMAK: i32 = 30510;
@@ -144,6 +145,7 @@ impl QuestScript for Q00232TestOfTheLord {
     }
     fn quest_items(&self) -> &[i32] {
         &[
+            ORDEAL_NECKLACE,
             VARKEES_CHARM,
             TANTUS_CHARM,
             HATOS_CHARM,
@@ -167,12 +169,13 @@ impl QuestScript for Q00232TestOfTheLord {
             BEAR_FANG_NECKLACE,
             MARTANKUS_CHARM,
             RAGNA_ORC_HEAD,
+            RAGNA_CHIEF_NOTICE,
             IMMORTAL_FLAME,
         ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        let htmltext = event.to_string();
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
             return Some(htmltext);
         }
@@ -180,6 +183,9 @@ impl QuestScript for Q00232TestOfTheLord {
             "30565-05.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30565-05b.htm".into();
+                    }
                     ctx.give_items(ORDEAL_NECKLACE, 1);
                 }
             }
@@ -289,7 +295,7 @@ impl QuestScript for Q00232TestOfTheLord {
                         if ctx.has_quest_items(&[AXE_OF_CEREMONY]) {
                             htmltext = "30567-05.htm".into();
                         } else if ctx.has_quest_items(&[TANTUS_CHARM]) {
-                            if ctx.quest_items_count(BONE_ARROW) >= 1000 {
+                            if ctx.quest_items_count(BONE_ARROW) >= 1000 && ctx.has_quest_items(&[NERUGA_AXE_BLADE]) {
                                 htmltext = "30567-04.htm".into();
                                 ctx.take_items(BONE_ARROW, 1000);
                                 ctx.take_items(NERUGA_AXE_BLADE, -1);
@@ -446,7 +452,7 @@ impl QuestScript for Q00232TestOfTheLord {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {
@@ -455,14 +461,9 @@ impl QuestScript for Q00232TestOfTheLord {
             20586 => loot(ctx, HATOS_CHARM, 81, TIMAK_ORC_SKULL, 10),
             20587 | 20588 => loot(ctx, HATOS_CHARM, 100, TIMAK_ORC_SKULL, 10),
             20233 => {
-                if ctx.has_quest_items(&[TAKUNA_CHARM]) {
-                    if ctx.quest_items_count(MARSH_SPIDER_FEELER) >= 10 {
-                        ctx.give_items(MARSH_SPIDER_FEET, 1);
-                    } else {
-                        ctx.give_items(MARSH_SPIDER_FEELER, 1);
-                    }
-                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-                }
+                let has_all_feelers = ctx.quest_items_count(MARSH_SPIDER_FEELER) >= 10;
+                let part = if has_all_feelers { MARSH_SPIDER_FEET } else { MARSH_SPIDER_FEELER };
+                loot(ctx, TAKUNA_CHARM, 100, part, 10);
             }
             20269 => loot(ctx, MANAKIAS_ORDERS, 41, BREKA_ORC_FANG, 20),
             20270 => loot(ctx, MANAKIAS_ORDERS, 51, BREKA_ORC_FANG, 20),

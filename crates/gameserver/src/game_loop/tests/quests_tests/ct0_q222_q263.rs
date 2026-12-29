@@ -111,7 +111,7 @@ fn q00222_test_of_the_duelist() {
     set_class(&mut w, 0x01); // Warrior
     talk_page!(w, rx, n[0], Q, "30623-03.htm");
     event_page!(w, rx, n[0], Q, "30623-04.htm", "30623-04.htm");
-    event_page!(w, rx, n[0], Q, "30623-07.htm", "30623-07.htm");
+    event_page!(w, rx, n[0], Q, "30623-07.htm", "30623-07a.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     for id in 2763..=2767 {
         assert_eq!(item_count(&w, PLAYER, id), 1);
@@ -179,7 +179,7 @@ fn q00223_test_of_the_champion() {
     let (mut w, mut rx, n) = setup(39, &items, &[30624, 30625, 30093, 30196]);
     set_class(&mut w, 1); // Warrior
     talk_page!(w, rx, n[0], Q, "30624-03.htm");
-    event_page!(w, rx, n[0], Q, "30624-06.htm", "30624-06.htm");
+    event_page!(w, rx, n[0], Q, "30624-06.htm", "30624-06a.htm");
     assert_eq!(item_count(&w, PLAYER, 3277), 1);
     talk_page!(w, rx, n[0], Q, "30624-07.htm");
     talk_page!(w, rx, n[1], Q, "30625-01.htm");
@@ -295,7 +295,7 @@ fn q00224_test_of_sagittarius() {
     let (mut w, mut rx, n) = setup(39, &items, &[30702, 30626, 30653, 30514, 30717]);
     set_class(&mut w, 22); // Elven Scout
     talk_page!(w, rx, n[0], Q, "30702-03.htm");
-    event_page!(w, rx, n[0], Q, "30702-04.htm", "30702-04.htm");
+    event_page!(w, rx, n[0], Q, "30702-04.htm", "30702-04a.htm");
     talk_page!(w, rx, n[0], Q, "30702-05.htm");
     talk_page!(w, rx, n[1], Q, "30626-01.htm");
     event_page!(w, rx, n[1], Q, "30626-03.htm", "30626-03.htm");
@@ -371,6 +371,20 @@ fn q00224_gates() {
     assert!(!quest_started(&w, PLAYER, Q));
 }
 
+#[test]
+fn q00224_a_bow_part_drops_once() {
+    const Q: &str = "Q00224_TestOfSagittarius";
+    const ROAD_SCAVENGER: i32 = 20551;
+    const MITHRIL_CLIP: i32 = 3302;
+    let (mut w, _rx, _) = setup(39, &quest_rows(3294..=3306), &[]);
+    seed_started(&mut w, PLAYER, Q, 10);
+    for _ in 0..2 {
+        kill_with(&mut w, ROAD_SCAVENGER, &[0]);
+        w.clear_forced_rolls();
+    }
+    assert_eq!(item_count(&w, PLAYER, MITHRIL_CLIP), 1);
+}
+
 // ---------------------------------------------------------------------------
 // Q225 Test of the Searcher
 // ---------------------------------------------------------------------------
@@ -385,7 +399,7 @@ fn q00225_test_of_the_searcher() {
         setup(39, &items, &[30690, 30291, 30728, 30729, 30420, 30730, 30627]);
     set_class(&mut w, 54); // Scavenger
     talk_page!(w, rx, n[0], Q, "30690-04.htm");
-    event_page!(w, rx, n[0], Q, "30690-05.htm", "30690-05.htm");
+    event_page!(w, rx, n[0], Q, "30690-05.htm", "30690-05a.htm");
     talk_page!(w, rx, n[0], Q, "30690-06.htm");
     talk_page!(w, rx, n[1], Q, "30291-01.htm");
     talk_page!(w, rx, n[2], Q, "30728-01.htm");
@@ -507,13 +521,13 @@ fn q00226_test_of_the_healer() {
         &items,
         &[30473, 30428, 30424, 30658, 30660, 30327, 30674, 30661, 30662, 30665],
     );
-    for id in [27134, 27123, 27124, 27125, 27126, 27127] {
+    for id in [27134, 27122, 27123, 27124, 27125, 27126, 27127] {
         register_npc(&mut w, id, "Monster", 40);
     }
     crate::game_loop::space::position::set_position(&mut w, PLAYER, (100, 100, 0));
     set_class(&mut w, 15); // Cleric
     talk_page!(w, rx, n[0], Q, "30473-03.htm");
-    event_page!(w, rx, n[0], Q, "30473-04.htm", "30473-04.htm");
+    event_page!(w, rx, n[0], Q, "30473-04.htm", "30473-04a.htm");
     talk_page!(w, rx, n[0], Q, "30473-05.htm");
     talk_page!(w, rx, n[1], Q, "30428-01.htm");
     event_page!(w, rx, n[1], Q, "30428-02.htm", "30428-02.htm");
@@ -540,10 +554,21 @@ fn q00226_test_of_the_healer() {
     talk_page!(w, rx, n[5], Q, "30327-01.htm");
     talk_page!(w, rx, n[6], Q, "30674-01.htm");
     event_page!(w, rx, n[6], Q, "30674-02.htm", "30674-02.htm");
-    assert_eq!(npcs_of(&mut w, 27123).len(), 1);
-    // Talking again at cond 11 does not spawn a second leader.
+    let ambush = |w: &mut World| (npcs_of(w, 27122).len(), npcs_of(w, 27123).len());
+    assert_eq!(ambush(&mut w), (2, 1));
+    // Daurin calls nobody while all three are there. When only two are left, he
+    // calls an agent and a leader.
     talk_page!(w, rx, n[6], Q, "30674-02a.htm");
-    assert_eq!(npcs_of(&mut w, 27123).len(), 1);
+    assert_eq!(ambush(&mut w), (2, 1));
+    let leader = npcs_of(&mut w, 27123)[0];
+    npc::despawn_npc_by_oid(&mut w, leader);
+    talk_page!(w, rx, n[6], Q, "30674-02a.htm");
+    assert_eq!(ambush(&mut w), (3, 1));
+    // Three agents, but no leader.
+    let leader = npcs_of(&mut w, 27123)[0];
+    npc::despawn_npc_by_oid(&mut w, leader);
+    talk_page!(w, rx, n[6], Q, "30674-02a.htm");
+    assert_eq!(ambush(&mut w), (3, 1));
     kill_with(&mut w, 27123, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(12));
     talk_page!(w, rx, n[6], Q, "30674-03.htm");
@@ -603,14 +628,19 @@ fn q00226_gates_orphan_and_tatoma_timeout() {
     talk_and_click(&mut w, &mut rx, n[1], Q, &["30428-02.htm"]);
     let tatoma = npcs_of(&mut w, 27134);
     assert_eq!(tatoma.len(), 1);
-    npc::npc_do_die(&mut w, tatoma[0], PLAYER);
+    kill_next_to_player(&mut w, tatoma[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
-    // Gupu's "gupu" flag jumps to cond 9 whatever the cond.
+    // A player who refused Gupu's errand skips it.
     seed_started(&mut w, PLAYER, Q, 5);
     talk(&mut w, &mut rx, n[3], Q);
     event(&mut w, &mut rx, Q, "30658-03.htm");
     talk_page!(w, rx, n[3], Q, "30658-07.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
+    // Later in the quest, talking to him again loses nothing.
+    seed_started(&mut w, PLAYER, Q, 19);
+    set_var(&mut w, Q, "gupu", "1");
+    talk(&mut w, &mut rx, n[3], Q);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(19));
 }
 
 // ---------------------------------------------------------------------------
@@ -620,6 +650,15 @@ fn q00226_gates_orphan_and_tatoma_timeout() {
 /// Move a quest-spawned NPC next to the player so it can be talked to.
 fn bring(w: &mut World, oid: i32) {
     crate::game_loop::space::position::set_position(w, oid, (80, 40, 0));
+}
+
+fn kill_next_to_player(w: &mut World, monster: i32) {
+    bring(w, monster);
+    npc::npc_do_die(w, monster, PLAYER);
+}
+
+fn most_hated(w: &World, monster: i32) -> Option<i32> {
+    w.objects.get_component::<AggroList>(&monster).and_then(AggroList::most_hated)
 }
 
 #[test]
@@ -634,7 +673,7 @@ fn q00227_test_of_the_reformer() {
     }
     set_class(&mut w, 42); // Shillien Oracle
     talk_page!(w, rx, n[0], Q, "30118-03.htm");
-    event_page!(w, rx, n[0], Q, "30118-04.htm", "30118-04.htm");
+    event_page!(w, rx, n[0], Q, "30118-04.htm", "30118-04b.htm");
     talk_page!(w, rx, n[0], Q, "30118-04a.htm");
     // Nameless Revenant: only a kill after Disrupt Undead counts.
     let revenant = |w: &mut World, oid: i32, skill: Option<i32>| {
@@ -651,7 +690,7 @@ fn q00227_test_of_the_reformer() {
     assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2831)), (Some(2), 0));
     let aruraune = npcs_of(&mut w, 27128);
     assert_eq!(aruraune.len(), 1);
-    npc::npc_do_die(&mut w, aruraune[0], PLAYER);
+    kill_next_to_player(&mut w, aruraune[0]);
     assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2832)), (Some(3), 1));
     talk_page!(w, rx, n[0], Q, "30118-05.htm");
     event_page!(w, rx, n[0], Q, "30118-06.htm", "30118-06.htm");
@@ -664,7 +703,7 @@ fn q00227_test_of_the_reformer() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
     let (pilgrim, inspector) = (npcs_of(&mut w, 30732), npcs_of(&mut w, 27129));
     assert_eq!((pilgrim.len(), inspector.len()), (1, 1));
-    npc::npc_do_die(&mut w, inspector[0], PLAYER);
+    kill_next_to_player(&mut w, inspector[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
     bring(&mut w, pilgrim[0]);
     talk_page!(w, rx, pilgrim[0], Q, "30732-01.htm");
@@ -675,7 +714,9 @@ fn q00227_test_of_the_reformer() {
     talk_page!(w, rx, n[2], Q, "30668-02.htm");
     let betrayer = npcs_of(&mut w, 27130);
     assert_eq!(betrayer.len(), 1);
-    npc::npc_do_die(&mut w, betrayer[0], PLAYER);
+    advance_ticks(&mut w, 590);
+    assert_eq!(npcs_of(&mut w, 27130), betrayer, "he stays for a minute");
+    kill_next_to_player(&mut w, betrayer[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
     talk_page!(w, rx, n[2], Q, "30668-03.htm");
     talk_page!(w, rx, n[1], Q, "30666-06.htm");
@@ -686,6 +727,9 @@ fn q00227_test_of_the_reformer() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(12));
     let wolf = npcs_of(&mut w, 27131);
     assert_eq!(wolf.len(), 1);
+    let pilgrim = npcs_of(&mut w, 30732);
+    assert_eq!(pilgrim.len(), 1);
+    assert_eq!(most_hated(&w, wolf[0]), Some(pilgrim[0]));
     assert_eq!(
         crate::game_loop::helpers::stat_value(&w, wolf[0], crate::model::stats::Stat::MagicSuccessRes, 1.0),
         0.0
@@ -699,14 +743,20 @@ fn q00227_test_of_the_reformer() {
     event(&mut w, &mut rx, Q, "30669-03.htm");
     let wolf = npcs_of(&mut w, 27131);
     assert_eq!(wolf.len(), 1);
-    npc::npc_do_die(&mut w, wolf[0], PLAYER);
+    kill_next_to_player(&mut w, wolf[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(13));
     talk_page!(w, rx, n[3], Q, "30669-04.htm");
     talk_page!(w, rx, n[4], Q, "30670-01.htm");
     event_page!(w, rx, n[4], Q, "30670-03.htm", "30670-03.htm");
     let krudel = npcs_of(&mut w, 27132);
     assert_eq!(krudel.len(), 1);
-    npc::npc_do_die(&mut w, krudel[0], PLAYER);
+    let attacks_a_pilgrim = |w: &mut World| npcs_of(w, 30732).contains(&most_hated(w, krudel[0]).unwrap());
+    assert!(attacks_a_pilgrim(&mut w));
+    for _ in 0..2 {
+        quests::notify_attack(&mut w, PLAYER, krudel[0], 27132, None, false);
+    }
+    assert_eq!(most_hated(&w, krudel[0]), Some(PLAYER));
+    kill_next_to_player(&mut w, krudel[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(16));
     talk_page!(w, rx, n[4], Q, "30670-04.htm");
     talk_page!(w, rx, n[5], Q, "30667-01.htm");
@@ -736,7 +786,7 @@ fn q00227_nyakuri_calls_the_krudel_lizardman_again() {
     assert!(npcs_of(&mut w, 27132).is_empty());
     talk_and_click(&mut w, &mut rx, n[0], Q, &["30670-03.htm"]);
     let krudel = npcs_of(&mut w, 27132);
-    npc::npc_do_die(&mut w, krudel[0], PLAYER);
+    kill_next_to_player(&mut w, krudel[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(16));
 }
 
@@ -775,7 +825,7 @@ fn q00228_test_of_magus() {
     let (mut w, mut rx, n) = setup(39, &items, &[30629, 30391, 30612, 30413, 30411, 30412, 30409]);
     set_class(&mut w, 39); // Dark Wizard
     talk_page!(w, rx, n[0], Q, "30629-03.htm");
-    event_page!(w, rx, n[0], Q, "30629-04.htm", "30629-04.htm");
+    event_page!(w, rx, n[0], Q, "30629-04.htm", "30629-04a.htm");
     talk_page!(w, rx, n[1], Q, "30391-01.htm");
     event_page!(w, rx, n[1], Q, "30391-02.htm", "30391-02.htm");
     talk_page!(w, rx, n[2], Q, "30612-01.htm");
@@ -863,7 +913,7 @@ fn q00229_test_of_witchcraft() {
     register_npc(&mut w, 27101, "Monster", 40);
     set_class(&mut w, 11); // Wizard
     talk_page!(w, rx, n[0], Q, "30630-03.htm");
-    event_page!(w, rx, n[0], Q, "30630-08.htm", "30630-08.htm");
+    event_page!(w, rx, n[0], Q, "30630-08.htm", "30630-08a.htm");
     talk_page!(w, rx, n[1], Q, "30098-01.htm");
     event_page!(w, rx, n[1], Q, "30098-03.htm", "30098-03.htm");
     assert_eq!((quest_cond(&w, PLAYER, Q), quest_var_int(&w, PLAYER, Q, "gem456")), (Some(2), 1));
@@ -939,13 +989,25 @@ fn q00229_test_of_witchcraft() {
     give(&mut w, 3331, 1);
     give(&mut w, 3324, 1);
     quests::notify_attack(&mut w, PLAYER, zeruel[0], 27101, None, false);
-    npc::npc_do_die(&mut w, zeruel[0], PLAYER);
+    kill_next_to_player(&mut w, zeruel[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(10));
     talk_page!(w, rx, n[9], Q, "30633-03.htm");
     talk_page!(w, rx, n[0], Q, "30630-19.htm");
     event_page!(w, rx, n[0], Q, "30630-22.htm", "30630-22.htm");
     assert_eq!(item_count(&w, PLAYER, 3307), 1);
     assert!(quest_completed(&w, PLAYER, Q));
+}
+
+/// The player goes to Evert without talking to Orim first.
+#[test]
+fn q00229_evert_calls_zeruel_at_cond_7() {
+    const Q: &str = "Q00229_TestOfWitchcraft";
+    let (mut w, mut rx, n) = setup(39, &quest_rows(3308..=3335), &[30633]);
+    register_npc(&mut w, 27101, "Monster", 40);
+    seed_started(&mut w, PLAYER, Q, 7);
+    talk_and_click(&mut w, &mut rx, n[0], Q, &["30633-02.htm"]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
+    assert_eq!(npcs_of(&mut w, 27101).len(), 1);
 }
 
 /// Orim's Zeruel stays two minutes only. Orim goes on without a hit on him.
@@ -977,7 +1039,7 @@ fn q00229_zeruel_without_the_sword_gives_nothing() {
     talk_page!(w, rx, n[1], Q, "30633-02.htm");
     assert_eq!(npcs_of(&mut w, 27101).len(), 1);
     quests::notify_attack(&mut w, PLAYER, zeruel[0], 27101, None, false);
-    npc::npc_do_die(&mut w, zeruel[0], PLAYER);
+    kill_next_to_player(&mut w, zeruel[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
     assert_eq!(item_count(&w, PLAYER, 3333), 0);
     // The flag is cleared: Evert calls a new one.
@@ -1017,7 +1079,7 @@ fn q00230_test_of_the_summoner() {
     let (mut w, mut rx, n) = setup(39, &items, &[30634, 30063, 30635, 30636, 30637, 30638, 30639, 30640]);
     set_class(&mut w, 11); // Wizard
     talk_page!(w, rx, n[0], Q, "30634-03.htm");
-    event_page!(w, rx, n[0], Q, "30634-08.htm", "30634-08.htm");
+    event_page!(w, rx, n[0], Q, "30634-08.htm", "30634-08a.htm");
     assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 1);
     talk_page!(w, rx, n[0], Q, "30634-09.htm");
     talk_page!(w, rx, n[1], Q, "30063-01.htm");
@@ -1076,7 +1138,7 @@ fn q00230_test_of_the_summoner() {
     assert!(said(&drain(&mut rx), "RULE VIOLATION"));
     assert_eq!(quest_var_int(&w, PLAYER, Q, "Camoniell"), 5);
     assert_eq!((item_count(&w, PLAYER, 3366), item_count(&w, PLAYER, 3367)), (0, 1));
-    assert!(w.objects.get_component::<crate::model::components::stats::Vitals>(&racer).is_some_and(|v| v.dead));
+    assert!(npcs_of(&mut w, 27103).is_empty(), "the racer leaves");
     talk_page!(w, rx, n[3], Q, "30636-06.htm");
     // Restarting drops the foul crystal (no arcana left: give one back).
     give(&mut w, 3353, 1);
@@ -1107,7 +1169,7 @@ fn q00230_gates() {
     assert!(!quest_started(&w, PLAYER, Q));
     set_level(&mut w, 39);
     talk_page!(w, rx, n[0], Q, "30634-03.htm");
-    event_page!(w, rx, n[0], Q, "30634-08.htm", "30634-08.htm");
+    event_page!(w, rx, n[0], Q, "30634-08.htm", "30634-08a.htm");
     // No arcana: Almors' offer stays on -02 and the duel cannot start.
     event_page!(w, rx, n[2], Q, "30635-02.htm", "30635-02.htm");
     event_page!(w, rx, n[2], Q, "30635-04.htm", "30635-04.htm");
@@ -1129,6 +1191,91 @@ fn q00230_gates() {
     combat::npc_receive_damage(&mut w, pako, PLAYER, 10.0, false);
     combat::npc_receive_damage(&mut w, pako, servitor, 10.0, false);
     assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 2);
+}
+
+const PAKO: i32 = 27102;
+const PAKO_IN_PROGRESS: i32 = 3361;
+const PAKO_FOUL: i32 = 3362;
+const PAKO_DEFEAT: i32 = 3363;
+const PAKO_VICTORY: i32 = 3364;
+
+/// Almors (the returned NPC) has accepted the duel. The player's servitor has
+/// just given Pako the first hit. Returns the servitor and Pako too.
+fn start_almors_duel() -> (World, Rx, i32, i32, i32) {
+    const Q: &str = "Q00230_TestOfTheSummoner";
+    let (mut w, rx, n) = setup(39, &quest_rows(3337..=3389), &[30635]);
+    register_npc_hp(&mut w, PAKO, "Monster", 40, 100_000.0);
+    seed_started(&mut w, PLAYER, Q, 3);
+    set_var(&mut w, Q, "Almors", "2");
+    give(&mut w, 3360, 1);
+    let servitor = summon(&mut w);
+    let pako = NPC_OID + 60;
+    add_test_npc(&mut w, pako, PAKO, "Monster", 40, 120, 0, 0);
+    combat::npc_receive_damage(&mut w, pako, servitor, 10.0, false);
+    assert_eq!(item_count(&w, PLAYER, PAKO_IN_PROGRESS), 1);
+    (w, rx, n[0], servitor, pako)
+}
+
+/// A friend who is not on the quest wears Pako down for the duelist.
+#[test]
+fn q00230_help_from_a_friend_is_a_foul_for_the_duelist() {
+    const Q: &str = "Q00230_TestOfTheSummoner";
+    const FRIEND: i32 = 3002;
+    let (mut w, mut rx, almors, _, pako) = start_almors_duel();
+    let _friend_rx = ingame_player(&mut w, 2, FRIEND, 100, 0, 0);
+    combat::npc_receive_damage(&mut w, pako, FRIEND, 10.0, false);
+    assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 5);
+    assert_eq!([PAKO_IN_PROGRESS, PAKO_FOUL].map(|id| item_count(&w, PLAYER, id)), [0, 1]);
+    assert_eq!(item_count(&w, FRIEND, PAKO_FOUL), 0);
+    assert!(npcs_of(&mut w, PAKO).is_empty(), "Pako leaves");
+    talk_page!(w, rx, almors, Q, "30635-06.htm");
+}
+
+/// Two duelists at the same time, each with their own Pako.
+#[test]
+fn q00230_two_duels_with_the_same_kind_of_opponent() {
+    const Q: &str = "Q00230_TestOfTheSummoner";
+    let (mut w, _rx, _, servitor, pako) = start_almors_duel();
+    let other_pako = NPC_OID + 61;
+    add_test_npc(&mut w, other_pako, PAKO, "Monster", 40, 130, 0, 0);
+    // A hit on the other Pako neither starts a second duel nor spoils the first.
+    combat::npc_receive_damage(&mut w, other_pako, PLAYER, 10.0, false);
+    assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 3);
+    npc::npc_do_die(&mut w, other_pako, servitor);
+    assert_eq!(item_count(&w, PLAYER, PAKO_VICTORY), 0, "not the opponent of the duel");
+    npc::npc_do_die(&mut w, pako, servitor);
+    assert_eq!(item_count(&w, PLAYER, PAKO_VICTORY), 1);
+}
+
+#[test]
+fn q00230_a_duel_lasts_two_minutes_and_can_be_fought_again() {
+    const Q: &str = "Q00230_TestOfTheSummoner";
+    let (mut w, mut rx, almors, servitor, pako) = start_almors_duel();
+    advance_ticks(&mut w, 1190);
+    assert_eq!(npcs_of(&mut w, PAKO), [pako]);
+    advance_ticks(&mut w, 11);
+    assert!(npcs_of(&mut w, PAKO).is_empty(), "Pako leaves");
+    // The duel is lost. Almors offers a new one for another card.
+    give(&mut w, 3353, 1);
+    talk_page!(w, rx, almors, Q, "30635-05.htm");
+    assert_eq!([PAKO_IN_PROGRESS, PAKO_DEFEAT].map(|id| item_count(&w, PLAYER, id)), [0, 1]);
+    talk_and_click(&mut w, &mut rx, almors, Q, &["30635-02.htm", "30635-04.htm"]);
+    assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 2);
+    let next_pako = NPC_OID + 61;
+    add_test_npc(&mut w, next_pako, PAKO, "Monster", 40, 120, 0, 0);
+    combat::npc_receive_damage(&mut w, next_pako, servitor, 10.0, false);
+    npc::npc_do_die(&mut w, next_pako, servitor);
+    talk_page!(w, rx, almors, Q, "30635-07.htm");
+}
+
+#[test]
+fn q00230_the_opponent_leaves_when_the_servitor_is_gone() {
+    let (mut w, _rx, _, servitor, pako) = start_almors_duel();
+    advance_ticks(&mut w, 60);
+    assert_eq!(npcs_of(&mut w, PAKO), [pako]);
+    npc::despawn_npc_by_oid(&mut w, servitor);
+    advance_ticks(&mut w, 51);
+    assert!(npcs_of(&mut w, PAKO).is_empty());
 }
 
 /// Shadow Turen kills the servitor of a player who fights the third duel.
@@ -1221,7 +1368,7 @@ fn q00231_test_of_the_maestro() {
     register_npc(&mut w, 20150, "Monster", 40);
     set_class(&mut w, 56); // Artisan
     talk_page!(w, rx, n[0], Q, "30531-03.htm");
-    event_page!(w, rx, n[0], Q, "30531-04.htm", "30531-04.htm");
+    event_page!(w, rx, n[0], Q, "30531-04.htm", "30531-04a.htm");
     talk_page!(w, rx, n[0], Q, "30531-05.htm");
     // Balanki: Croto's paint, the Evil Eye Lord's necklace, the letter.
     talk_page!(w, rx, n[1], Q, "30533-01.htm");
@@ -1237,7 +1384,7 @@ fn q00231_test_of_the_maestro() {
     // Arin: the teleport device, three King Bugbears five seconds later.
     talk_page!(w, rx, n[3], Q, "30536-01.htm");
     talk_page!(w, rx, n[4], Q, "30556-01.htm");
-    event(&mut w, &mut rx, Q, "TELEPORT");
+    assert!(event(&mut w, &mut rx, Q, "30556-05.htm").is_some(), "Press the button");
     let (x, y, _) = crate::game_loop::space::position::pos_of(&w, PLAYER).unwrap();
     assert_eq!((x, y), (140352, -194133));
     assert_eq!(item_count(&w, PLAYER, 2916), 1);
@@ -1274,6 +1421,21 @@ fn q00231_test_of_the_maestro() {
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
+/// Toma has two pages with a "Press the button" link.
+#[test]
+fn q00231_both_buttons_teleport() {
+    const Q: &str = "Q00231_TestOfTheMaestro";
+    let to_the_button: [&[&str]; 2] = [&["30556-02.htm", "30556-05.htm"], &["30556-02.htm", "30556-04.htm", "TELEPORT"]];
+    for links in to_the_button {
+        let (mut w, mut rx, n) = setup(39, &quest_rows(2864..=2916), &[30556]);
+        seed_started(&mut w, PLAYER, Q, 1);
+        set_var(&mut w, Q, "aCond", "1");
+        give(&mut w, 2871, 1);
+        talk_and_click(&mut w, &mut rx, n[0], Q, links);
+        assert_eq!(item_count(&w, PLAYER, 2916), 1, "broken teleport device {links:?}");
+    }
+}
+
 #[test]
 fn q00231_gates() {
     const Q: &str = "Q00231_TestOfTheMaestro";
@@ -1284,7 +1446,7 @@ fn q00231_gates() {
     event_page!(w, rx, n[0], Q, "30531-04.htm", "30531-04.htm");
     assert!(!quest_started(&w, PLAYER, Q));
     set_level(&mut w, 39);
-    event_page!(w, rx, n[0], Q, "30531-04.htm", "30531-04.htm");
+    event_page!(w, rx, n[0], Q, "30531-04.htm", "30531-04a.htm");
     talk_page!(w, rx, n[1], Q, "30532-01.htm");
     talk_page!(w, rx, n[2], Q, "30534-01.htm");
     talk_page!(w, rx, n[3], Q, "30672-01.htm");
@@ -1313,7 +1475,7 @@ fn q00232_test_of_the_lord() {
     set_race(&mut w, ORC);
     set_class(&mut w, 50); // Orc Shaman
     talk_page!(w, rx, n[0], Q, "30565-04.htm");
-    event_page!(w, rx, n[0], Q, "30565-05.htm", "30565-05.htm");
+    event_page!(w, rx, n[0], Q, "30565-05.htm", "30565-05b.htm");
     assert_eq!(item_count(&w, PLAYER, 3391), 1);
     talk_page!(w, rx, n[0], Q, "30565-06.htm");
     // Varkees: Manakia's amulet for twenty Breka fangs.
@@ -1340,6 +1502,11 @@ fn q00232_test_of_the_lord() {
     talk_page!(w, rx, n[4], Q, "30558-04.htm");
     talk_page!(w, rx, n[3], Q, "30567-03.htm");
     give(&mut w, 1341, 1000);
+    // The arrows alone are not enough. Jakal sells his blade again.
+    inventory::take_items(&mut w, 1, PLAYER, 3405, 1);
+    talk_page!(w, rx, n[3], Q, "30567-03.htm");
+    give(&mut w, 57, 1000);
+    talk_and_click(&mut w, &mut rx, n[4], Q, &["30558-02.htm"]);
     talk_page!(w, rx, n[3], Q, "30567-04.htm");
     talk_page!(w, rx, n[4], Q, "30558-05.htm");
     // Hatos: Sumari's letter, Somak's blade, ten Timak skulls.
@@ -1365,6 +1532,8 @@ fn q00232_test_of_the_lord() {
     assert_eq!((item_count(&w, PLAYER, 3407), item_count(&w, PLAYER, 3408)), (10, 1));
     talk_page!(w, rx, n[8], Q, "30641-03.htm");
     give(&mut w, 3408, 9);
+    kill_with(&mut w, 20233, &[]);
+    assert_eq!(item_count(&w, PLAYER, 3408), 10, "ten feet are enough");
     talk_page!(w, rx, n[8], Q, "30641-04.htm");
     // Chianta: twenty corneas → cond 2.
     event_page!(w, rx, n[9], Q, "30642-02.htm", "30642-02.htm");
@@ -1426,6 +1595,19 @@ fn q00232_missing_the_first_orc_blocks_nobody() {
 }
 
 #[test]
+fn q00232_abandoning_takes_every_quest_item() {
+    const Q: &str = "Q00232_TestOfTheLord";
+    let (mut w, _rx, _) = setup(39, &quest_rows(3391..=3416), &[]);
+    seed_started(&mut w, PLAYER, Q, 4);
+    for item in 3391..=3416 {
+        give(&mut w, item, 1);
+    }
+    quests::abandon_quest(&mut w, PLAYER, Q);
+    let left: Vec<i32> = (3391..=3416).filter(|&item| item_count(&w, PLAYER, item) > 0).collect();
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
 fn q00232_gates() {
     const Q: &str = "Q00232_TestOfTheLord";
     let (mut w, mut rx, n) = setup(38, &quest_rows(3391..=3416), &[30565, 30566]);
@@ -1437,7 +1619,7 @@ fn q00232_gates() {
     event_page!(w, rx, n[0], Q, "30565-05.htm", "30565-05.htm");
     assert!(!quest_started(&w, PLAYER, Q));
     set_level(&mut w, 39);
-    event_page!(w, rx, n[0], Q, "30565-05.htm", "30565-05.htm");
+    event_page!(w, rx, n[0], Q, "30565-05.htm", "30565-05b.htm");
     // Charms are handed out once; nothing drops without one.
     event_page!(w, rx, n[1], Q, "30566-02.htm", "30566-02.htm");
     event_page!(w, rx, n[1], Q, "30566-02.htm", "30566-02.htm");
@@ -1467,7 +1649,7 @@ fn q00233_test_of_the_war_spirit() {
     set_race(&mut w, ORC);
     set_class(&mut w, 50);
     talk_page!(w, rx, n[0], Q, "30510-04.htm");
-    event_page!(w, rx, n[0], Q, "30510-05.htm", "30510-05.htm");
+    event_page!(w, rx, n[0], Q, "30510-05.htm", "30510-05e.htm");
     talk_page!(w, rx, n[0], Q, "30510-06.htm");
     // Orim: thirty trophies in all, ten of each taken.
     talk_page!(w, rx, n[1], Q, "30630-01.htm");
@@ -1545,7 +1727,7 @@ fn q00233_gates() {
     event_page!(w, rx, n[0], Q, "30510-05.htm", "30510-05.htm");
     assert!(!quest_started(&w, PLAYER, Q));
     set_level(&mut w, 39);
-    event_page!(w, rx, n[0], Q, "30510-05.htm", "30510-05.htm");
+    event_page!(w, rx, n[0], Q, "30510-05.htm", "30510-05e.htm");
     // No contract, no trophies; no warspirit totem, no mark.
     kill_with(&mut w, 20213, &[]);
     assert_eq!(item_count(&w, PLAYER, 2884), 0);

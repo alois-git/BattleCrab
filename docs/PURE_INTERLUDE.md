@@ -995,8 +995,13 @@ official C4 scripts. C4 has no Schuttgart, so its endings in Q414, Q417 and Q418
 follow the texts of the pages.
 
 - Q214: Casian also gives his list at cond 26, on the first visit.
+- Q212: Isael talks from level 36 on (CT_0 35). Q220: Chianta's second task is
+  for level 38 (CT_0 37).
 - Q216: Norman takes the 30 keys together with giving his list, not one page
-  earlier.
+  earlier. The ants give beads only after Pinter has asked for them, also the Ant
+  Overseer (20081). The berry also drops from Mandragora Sprout 20223. The
+  Journeyman Ring also takes 1 Steel and 10 Varnish.
+- Q218: the last piece of Talin's Spear ends the hunt, not the next kill.
 - Q219: Kaira gives the second skull herself, so a player can miss the spirit.
 - Q220: Voltar takes both heads even from a player who fetched a second glove.
 - Q221: the box needs only the key, because crafting it uses up the recipe.
@@ -1005,9 +1010,19 @@ follow the texts of the pages.
 - Q226, Q227, Q229, Q232: an NPC that exists once for all players is called again
   as soon as it is dead or gone (`QuestCtx::spawn_unless_alive`). CT_0 relies on
   a timer that is lost when the player logs out.
-- Q229: Orim goes on without a hit on his Zeruel.
+- Q226: only a player who still has to see Gupu can skip his errand by a refusal.
+  Two agents and a leader attack at Daurin's.
+- Q227: the Betrayer stays 60 seconds (CT_0 40). There is a pilgrim with Kakan and
+  with Nyakuri too, and the monsters there attack him first.
+- Q229: Orim goes on without a hit on his Zeruel. Evert calls his one also at
+  cond 7.
 - Q230: Lara gives as many lists as needed, and a lost duel can be fought again.
+  Any attacker other than the summon of the duelist, whoever it is, makes the duel
+  a foul for the duelist. The opponent leaves after that, after two minutes, or
+  when the summon is gone.
+- Q231: both "Press the button" links of Toma teleport.
 - Q232: Kakai accepts the Immortal Flame without the meeting with the First Orc.
+  Tantus also wants the Neruga Axe Blade.
 - Q409: Allana calls the lizardmen again when they are gone.
 - Q414, Q417, Q418: the second endings (Tazeer, Yasheni, and Obi with Hitchi) can
   be finished.
@@ -1015,18 +1030,24 @@ follow the texts of the pages.
 - Q416: Umos's ritual works at the end of his own path, cond 11.
 - Q417: Mion gives the next parcel after the first delivery already.
 
+Dimensional Diamonds follow aCis: a character gets them with the first quest it
+accepts of Q211 to Q216 (level 35), of Q217 to Q221 (level 37) and of Q222 to Q233
+(level 39). The amounts depend on the class, for level 37 on the race
+(`scripts/second_class_quest.rs`). The character variables `secondClassChange35`,
+`37` and `39` remember it, so an abandoned quest gives no second ones. The quests
+give none at their end (CT_0: 8 or 16). In all these quests a kill counts only
+when the player is within `AltPartyRange` of the monster.
+
 Official C4 drops: a Halisha mark drops one at a time (CT_0 gives 1 to 4, as High
 Five does), and the report pieces of Q212 drop from half of the kills. The spirits
 of Q212 never appear for the first kills (41 for Herod, 4 for Talianus), then get
-more likely with each kill. Norman's materials in Q216 drop two at a time. The
+more likely with each kill. Norman's materials in Q216 drop two at a time. Actea
+and Luell of Q217 appear with a chance of 33 % at the first kill, then 66 % and
+99 %. In Q216 an ant gives 5 beads, and 10 to the Scavenger who spoiled it. The
 other drop chances, party rules and kill credit of these quests are still CT_0's.
 
 Kept CT_0 bugs:
 
-- Q230: the foul branch charges the duel owner's var but swaps the current
-  attacker's crystals.
-- Q232: the quest-item list registers Ragna Orc Head twice and leaves out the
-  Ordeal Necklace and the Ragna Chief Notice.
 - Q233: Orim checks the sum of the three trophies (>= 30) but takes 10 of
   each.
 - Q335: Tor hands out any request id sent as a bypass, listed or not, as

@@ -94,7 +94,7 @@ impl QuestCtx<'_> {
     }
 
     /// CT_0 `npc.doDie(npc)` — an NPC killed by itself, so no player gets
-    /// the kill (Q230's foul).
+    /// the kill (Q242).
     pub fn npc_do_die_self(&mut self, oid: i32) {
         if self.simulated {
             return;

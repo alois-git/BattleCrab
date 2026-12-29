@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_37, killer_is_in_range};
 
 // NPCs
 const WILFORD: i32 = 30005;
@@ -82,7 +83,6 @@ const SPIDER_THORN: i32 = 3275;
 const CRYSTAL_BROOCH: i32 = 3428;
 // Rewards
 const MARK_OF_PROSPERITY: i32 = 3238;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 /// CT_0 `Race.DWARF` ordinal.
 const DWARF: i32 = 4;
 
@@ -289,6 +289,9 @@ impl QuestScript for Q00221TestimonyOfProsperity {
             "30104-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 37 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_37(ctx) {
+                        htmltext = "30104-04e.htm".into();
+                    }
                     ctx.give_items(RING_OF_TESTIMONY_1, 1);
                 }
             }
@@ -454,7 +457,6 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                             ctx.take_items(RING_OF_TESTIMONY_2, -1);
                             ctx.give_items(MARK_OF_PROSPERITY, 1);
                             ctx.add_exp_and_sp(12969, 1000);
-                            ctx.give_items(DIMENSIONAL_DIAMOND, 16);
                             let player = ctx.player;
                             ctx.broadcast_social_action(player, 3);
                             ctx.exit_quest(false, true);
@@ -792,7 +794,7 @@ impl QuestScript for Q00221TestimonyOfProsperity {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {

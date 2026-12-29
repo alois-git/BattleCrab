@@ -241,4 +241,13 @@ mod tests {
         assert_eq!(data.by_recipe_item_id(1666).map(|r| r.id), Some(1));
         assert!(data.by_recipe_item_id(999_999).is_none());
     }
+
+    #[test]
+    fn the_journeyman_ring_takes_steel_and_varnish() {
+        const JOURNEYMAN_RING_RECIPE: i32 = 3024;
+        let data = load();
+        let ring = data.by_recipe_item_id(JOURNEYMAN_RING_RECIPE).expect("ring recipe");
+        // Decoration Beads, Journeyman Gem, Steel, Varnish, Crystal: D-Grade.
+        assert_eq!(ring.ingredients, vec![(3138, 1), (3134, 1), (1880, 1), (1865, 10), (1458, 10)]);
+    }
 }

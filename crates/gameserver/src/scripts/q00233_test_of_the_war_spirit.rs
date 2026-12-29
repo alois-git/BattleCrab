@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const VIVYAN: i32 = 30030;
@@ -155,7 +156,7 @@ impl QuestScript for Q00233TestOfTheWarSpirit {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        let htmltext = event.to_string();
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
             return Some(htmltext);
         }
@@ -163,6 +164,9 @@ impl QuestScript for Q00233TestOfTheWarSpirit {
             "30510-05.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30510-05e.htm".into();
+                    }
                 }
             }
             "30630-04.htm" => totem(ctx, ORIM_CONTRACT),
@@ -360,7 +364,7 @@ impl QuestScript for Q00233TestOfTheWarSpirit {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {

@@ -8,6 +8,7 @@ use std::sync::Mutex;
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const ALEX: i32 = 30291;
@@ -165,6 +166,9 @@ impl QuestScript for Q00225TestOfTheSearcher {
             "30690-05.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30690-05a.htm".into();
+                    }
                     ctx.give_items(LUTHER_LETTER, 1);
                 }
             }
@@ -397,7 +401,7 @@ impl QuestScript for Q00225TestOfTheSearcher {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {
