@@ -86,79 +86,79 @@
 		<!-- Jade Colored Fish Scale -->
 		<ingredient count="100" id="8359" />
 		<!-- Adena -->
-		<ingredient count="15000" id="57" />
+		<ingredient count="10000" id="57" />
 		<!-- Recipe: Pirate's Eye Patch (100%) -->
 		<production count="1" id="6924" />
 	</item>
 	<item>
 		<!-- Red Colored Fish Scale -->
 		<ingredient count="130" id="8352" />
-		<!-- Yellow Colored Fish Scale -->
-		<ingredient count="120" id="8354" />
 		<!-- Green Colored Fish Scale -->
 		<ingredient count="110" id="8353" />
+		<!-- Yellow Colored Fish Scale -->
+		<ingredient count="120" id="8354" />
 		<!-- Adena -->
-		<ingredient count="15000" id="57" />
+		<ingredient count="10000" id="57" />
 		<!-- Recipe: Lady's Hair Pin (100%) -->
 		<production count="1" id="6923" />
 	</item>
 	<item>
 		<!-- Red Colored Fish Scale -->
 		<ingredient count="130" id="8352" />
-		<!-- Yellow Colored Fish Scale -->
-		<ingredient count="120" id="8354" />
 		<!-- Green Colored Fish Scale -->
 		<ingredient count="110" id="8353" />
+		<!-- Yellow Colored Fish Scale -->
+		<ingredient count="120" id="8354" />
 		<!-- Adena -->
-		<ingredient count="15000" id="57" />
+		<ingredient count="10000" id="57" />
 		<!-- Recipe: Monocle (100%) -->
 		<production count="1" id="6925" />
 	</item>
 	<item>
 		<!-- Red Colored Fish Scale -->
 		<ingredient count="130" id="8352" />
-		<!-- Yellow Colored Fish Scale -->
-		<ingredient count="120" id="8354" />
 		<!-- Green Colored Fish Scale -->
 		<ingredient count="110" id="8353" />
+		<!-- Yellow Colored Fish Scale -->
+		<ingredient count="120" id="8354" />
 		<!-- Adena -->
-		<ingredient count="15000" id="57" />
+		<ingredient count="10000" id="57" />
 		<!-- Recipe - Outlaw's Eyepatch (100%) -->
 		<production count="1" id="7690" />
 	</item>
 	<item>
 		<!-- Red Colored Fish Scale -->
 		<ingredient count="130" id="8352" />
-		<!-- Yellow Colored Fish Scale -->
-		<ingredient count="120" id="8354" />
 		<!-- Green Colored Fish Scale -->
 		<ingredient count="110" id="8353" />
+		<!-- Yellow Colored Fish Scale -->
+		<ingredient count="120" id="8354" />
 		<!-- Adena -->
-		<ingredient count="15000" id="57" />
+		<ingredient count="10000" id="57" />
 		<!-- Recipe - Maiden's Hairpin (100%) -->
 		<production count="1" id="7691" />
 	</item>
 	<item>
 		<!-- Red Colored Fish Scale -->
 		<ingredient count="130" id="8352" />
-		<!-- Yellow Colored Fish Scale -->
-		<ingredient count="120" id="8354" />
 		<!-- Green Colored Fish Scale -->
 		<ingredient count="110" id="8353" />
+		<!-- Yellow Colored Fish Scale -->
+		<ingredient count="120" id="8354" />
 		<!-- Adena -->
-		<ingredient count="15000" id="57" />
+		<ingredient count="10000" id="57" />
 		<!-- Recipe: Forget-me-not Hairpin (100%) -->
 		<production count="1" id="7699" />
 	</item>
 	<item>
 		<!-- Red Colored Fish Scale -->
 		<ingredient count="130" id="8352" />
-		<!-- Yellow Colored Fish Scale -->
-		<ingredient count="120" id="8354" />
 		<!-- Green Colored Fish Scale -->
 		<ingredient count="110" id="8353" />
+		<!-- Yellow Colored Fish Scale -->
+		<ingredient count="120" id="8354" />
 		<!-- Adena -->
-		<ingredient count="15000" id="57" />
+		<ingredient count="10000" id="57" />
 		<!-- Recipe: Daisy Hairpin (100%) -->
 		<production count="1" id="7700" />
 	</item>

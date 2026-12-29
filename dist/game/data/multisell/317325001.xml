@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
+	<npcs>
+		<npc>31732</npc> <!-- Adventurers' Guildsman -->
+		<npc>31733</npc> <!-- Adventurers' Guildsman -->
+		<npc>31734</npc> <!-- Adventurers' Guildsman -->
+		<npc>31738</npc> <!-- Adventurers' Guildsman -->
+	</npcs>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="27" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="29" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="5" id="8170" />
+		<!-- Chain Mail Shirt -->
+		<production count="1" id="354" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="17" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="18" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="3" id="8170" />
+		<!-- Chain Gaiters -->
+		<production count="1" id="381" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="34" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="37" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="6" id="8170" />
+		<!-- Dwarven Chain Mail Shirt -->
+		<production count="1" id="355" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="21" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="23" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="4" id="8170" />
+		<!-- Dwarven Chain Gaiters -->
+		<production count="1" id="382" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="82" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="90" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="15" id="8170" />
+		<!-- Composite Armor -->
+		<production count="1" id="60" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="120" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="130" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="22" id="8170" />
+		<!-- Full Plate Armor -->
+		<production count="1" id="356" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="54" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="16" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="54" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="32" id="8171" />
+		<!-- Zubei's Breastplate -->
+		<production count="1" id="357" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="34" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="10" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="34" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="20" id="8171" />
+		<!-- Zubei's Gaiters -->
+		<production count="1" id="383" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="54" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="16" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="54" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="32" id="8171" />
+		<!-- Avadon Breastplate -->
+		<production count="1" id="2376" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="34" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="10" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="34" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="20" id="8171" />
+		<!-- Avadon Gaiters -->
+		<production count="1" id="2379" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="89" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="27" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="89" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="53" id="8171" />
+		<!-- Blue Wolf Breastplate -->
+		<production count="1" id="358" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="55" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="17" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="55" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="33" id="8171" />
+		<!-- Blue Wolf Gaiters -->
+		<production count="1" id="2380" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="130" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="39" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="130" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="78" id="8171" />
+		<!-- Doom Plate Armor -->
+		<production count="1" id="2381" />
+	</item>
+</list>

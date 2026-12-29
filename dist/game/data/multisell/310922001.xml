@@ -2340,30 +2340,6 @@
 		<production count="1" id="7899" />
 	</item>
 	<item>
-		<!-- Spiritual Eye - Mana Up -->
-		<ingredient count="1" id="8147" />
-		<!-- Ancient Adena -->
-		<ingredient count="210000" id="5575" />
-		<!-- Spiritual Eye -->
-		<production count="1" id="7894" />
-	</item>
-	<item>
-		<!-- Spiritual Eye - Magic Poison -->
-		<ingredient count="1" id="8148" />
-		<!-- Ancient Adena -->
-		<ingredient count="210000" id="5575" />
-		<!-- Spiritual Eye -->
-		<production count="1" id="7894" />
-	</item>
-	<item>
-		<!-- Spiritual Eye - Acumen -->
-		<ingredient count="1" id="8149" />
-		<!-- Ancient Adena -->
-		<ingredient count="210000" id="5575" />
-		<!-- Spiritual Eye -->
-		<production count="1" id="7894" />
-	</item>
-	<item>
 		<!-- Meteor Shower - Focus -->
 		<ingredient count="1" id="5599" />
 		<!-- Ancient Adena -->
@@ -3058,5 +3034,29 @@
 		<ingredient count="210000" id="5575" />
 		<!-- Daimon Crystal -->
 		<production count="1" id="8688" />
+	</item>
+	<item>
+		<!-- Spiritual Eye - Mana Up -->
+		<ingredient count="1" id="8147" />
+		<!-- Ancient Adena -->
+		<ingredient count="200000" id="5575" />
+		<!-- Spiritual Eye -->
+		<production count="1" id="7894" />
+	</item>
+	<item>
+		<!-- Spiritual Eye - Magic Poison -->
+		<ingredient count="1" id="8148" />
+		<!-- Ancient Adena -->
+		<ingredient count="200000" id="5575" />
+		<!-- Spiritual Eye -->
+		<production count="1" id="7894" />
+	</item>
+	<item>
+		<!-- Spiritual Eye - Acumen -->
+		<ingredient count="1" id="8149" />
+		<!-- Ancient Adena -->
+		<ingredient count="200000" id="5575" />
+		<!-- Spiritual Eye -->
+		<production count="1" id="7894" />
 	</item>
 </list>

@@ -95,6 +95,7 @@ fn insert_town_prices(world: &mut World, castle_id: i32) {
         base_tax_percent,
         castle_id,
         zone_id,
+        npc_ids: Vec::new(),
     };
     world.data.merchant_prices = MerchantPriceTable {
         configs: vec![

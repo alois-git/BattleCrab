@@ -2469,4 +2469,10 @@
 		<!-- Daimon Crystal -->
 		<production count="1" id="8688" />
 	</item>
+	<item>
+		<!-- Demon's Dagger - Mortal Strike -->
+		<ingredient count="1" id="4782" />
+		<!-- Demon's Dagger -->
+		<production count="1" id="234" />
+	</item>
 </list>

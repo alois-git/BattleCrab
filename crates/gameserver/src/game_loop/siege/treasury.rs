@@ -22,6 +22,7 @@
 
 use crate::db::DbCommand;
 use crate::game_loop::character::inventory;
+use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::upkeep::{daily_tasks, global_vars};
 use crate::world::World;
@@ -145,8 +146,9 @@ impl MerchantTax {
 
 pub(crate) fn merchant_tax(world: &World, npc_oid: i32) -> MerchantTax {
     let prices = &world.data.merchant_prices;
+    let npc_id = npc_id_of(world, npc_oid).unwrap_or(0);
     maybe_position(world, npc_oid)
-        .and_then(|pos| prices.at(&world.data.zone_data, pos.x, pos.y))
+        .and_then(|pos| prices.of_merchant(npc_id, &world.data.zone_data, pos.x, pos.y))
         .map(|config| MerchantTax {
             base_percent: config.base_tax_percent,
             castle_percent: config.castle_id.map_or(0, |id| tax_percent(world, id)),

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
+	<npcs>
+		<npc>31797</npc> <!-- Adventurers' Guildsman -->
+		<npc>31798</npc> <!-- Adventurers' Guildsman -->
+		<npc>31799</npc> <!-- Adventurers' Guildsman -->
+		<npc>31800</npc> <!-- Adventurers' Guildsman -->
+	</npcs>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="10" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="11" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="2" id="8170" />
+		<!-- Chain Hood -->
+		<production count="1" id="2413" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="13" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="14" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="2" id="8170" />
+		<!-- Great Helmet -->
+		<production count="1" id="500" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="21" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="23" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="4" id="8170" />
+		<!-- Composite Helmet -->
+		<production count="1" id="517" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="21" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="23" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="4" id="8170" />
+		<!-- Shining Circlet -->
+		<production count="1" id="1149" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="31" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="33" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="6" id="8170" />
+		<!-- Composite Armor -->
+		<production count="1" id="60" />
+	</item>
+</list>

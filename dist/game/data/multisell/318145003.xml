@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
+	<npcs>
+		<npc>31814</npc> <!-- Adventurers' Guildsman -->
+		<npc>31815</npc> <!-- Adventurers' Guildsman -->
+		<npc>31816</npc> <!-- Adventurers' Guildsman -->
+		<npc>31817</npc> <!-- Adventurers' Guildsman -->
+	</npcs>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="13" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="14" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="2" id="8170" />
+		<!-- Karmian Stockings -->
+		<production count="1" id="471" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="20" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="22" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="4" id="8170" />
+		<!-- Karmian Tunic -->
+		<production count="1" id="439" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="37" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="41" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="7" id="8170" />
+		<!-- Robe of Seal -->
+		<production count="1" id="440" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="61" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="67" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="11" id="8170" />
+		<!-- Divine Tunic -->
+		<production count="1" id="442" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="38" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="42" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="7" id="8170" />
+		<!-- Divine Stockings -->
+		<production count="1" id="473" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="40" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="12" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="40" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="24" id="8171" />
+		<!-- Tunic of Zubei -->
+		<production count="1" id="2397" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="25" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="8" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="25" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="15" id="8171" />
+		<!-- Stockings of Zubei -->
+		<production count="1" id="2402" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="59" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="18" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="59" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="35" id="8171" />
+		<!-- Avadon Robe -->
+		<production count="1" id="2406" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="66" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="20" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="66" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="40" id="8171" />
+		<!-- Blue Wolf Tunic -->
+		<production count="1" id="2398" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="42" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="12" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="42" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="25" id="8171" />
+		<!-- Blue Wolf Stockings -->
+		<production count="1" id="2403" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="66" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="20" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="66" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="40" id="8171" />
+		<!-- Tunic of Doom -->
+		<production count="1" id="2399" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="42" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="12" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="42" id="8165" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="25" id="8171" />
+		<!-- Stockings of Doom -->
+		<production count="1" id="2404" />
+	</item>
+</list>

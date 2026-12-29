@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
+	<npcs>
+		<npc>31805</npc> <!-- Adventurers' Guildsman -->
+		<npc>31806</npc> <!-- Adventurers' Guildsman -->
+		<npc>31807</npc> <!-- Adventurers' Guildsman -->
+		<npc>31808</npc> <!-- Adventurers' Guildsman -->
+	</npcs>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="102" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="28" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="112" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="56" id="8167" />
+		<!-- Chakram -->
+		<production count="1" id="263" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="128" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="35" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="140" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="70" id="8167" />
+		<!-- Knuckle Duster -->
+		<production count="1" id="4233" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="207" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="56" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="226" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="113" id="8167" />
+		<!-- Fisted Blade -->
+		<production count="1" id="265" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="295" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="80" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="322" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="161" id="8167" />
+		<!-- Great Pata -->
+		<production count="1" id="266" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="193" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="58" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="193" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="135" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="116" id="8171" />
+		<!-- Arthro Nail -->
+		<production count="1" id="267" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="309" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="93" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="309" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="216" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="186" id="8171" />
+		<!-- Bellion Cestus -->
+		<production count="1" id="268" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="7" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="8" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="1" id="8170" />
+		<!-- Eldarake -->
+		<production count="1" id="631" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="7" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="8" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="1" id="8170" />
+		<!-- Chain Shield -->
+		<production count="1" id="2495" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="8" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="9" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="1" id="8170" />
+		<!-- Dwarven Chain Shield -->
+		<production count="1" id="2496" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="15" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="16" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="3" id="8170" />
+		<!-- Tower Shield -->
+		<production count="1" id="103" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="15" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="16" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="3" id="8170" />
+		<!-- Composite Shield -->
+		<production count="1" id="107" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="21" id="8158" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="23" id="8164" />
+		<!-- Angel's Soul: C-Grade -->
+		<ingredient count="4" id="8170" />
+		<!-- Full Plate Shield -->
+		<production count="1" id="2497" />
+	</item>
+</list>

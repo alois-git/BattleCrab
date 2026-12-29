@@ -1981,6 +1981,13 @@ These follow aCis, checked against two C4 packs.
   life stones and some enchant scrolls are no longer sold. The final price still
   uses the tax of `MerchantPriceConfig.xml`, which differs from the markups of
   aCis by 5 to 10 % for most merchants.
+  Ten merchants far from any town add 50 % (`npcIds` in that file).
 - **Mercenary tickets** — they cost their item price plus tax, and the window
   shows the price that is charged. Eldon (Aden) sold the Dawn tickets of another
   castle, and Gompus (Rune) had mixed-up prices.
+- **Exchanges** — the Adventurers' Guildsmen trade life crystals for equipment, with
+  another list in each town. The C-grade shadow coupon buys the weapons of aCis
+  and C4. Shadow weapons and the goods of the Seven Signs priests pay the castle
+  tax. The castle crop exchanges and the pet weapons keep our trades, which are
+  exactly those of C4. The clan traders keep the finished Apella armor, where
+  aCis sells the sealed one.

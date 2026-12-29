@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
+	<npcs>
+		<npc>31792</npc> <!-- Adventurers' Guildsman -->
+		<npc>31793</npc> <!-- Adventurers' Guildsman -->
+		<npc>31794</npc> <!-- Adventurers' Guildsman -->
+		<npc>31795</npc> <!-- Adventurers' Guildsman -->
+		<npc>31796</npc> <!-- Adventurers' Guildsman -->
+	</npcs>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="102" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="28" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="112" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="56" id="8167" />
+		<!-- Skull Graver -->
+		<production count="1" id="173" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="128" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="35" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="140" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="70" id="8167" />
+		<!-- Dwarven War Hammer -->
+		<production count="1" id="2502" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="207" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="56" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="226" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="113" id="8167" />
+		<!-- War Axe -->
+		<production count="1" id="162" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="207" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="56" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="226" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="113" id="8167" />
+		<!-- Karik Horn -->
+		<production count="1" id="7898" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="295" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="80" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="322" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="161" id="8167" />
+		<!-- Yaksa Mace -->
+		<production count="1" id="2503" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="295" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="80" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="322" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="161" id="8167" />
+		<!-- Dwarven Hammer -->
+		<production count="1" id="7897" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="193" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="58" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="193" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="135" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="116" id="8171" />
+		<!-- Heavy War Axe -->
+		<production count="1" id="91" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="309" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="93" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="309" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="216" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="186" id="8171" />
+		<!-- Deadman's Glory -->
+		<production count="1" id="171" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="309" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="93" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="309" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="216" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="186" id="8171" />
+		<!-- Art of Battle Axe -->
+		<production count="1" id="175" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="193" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="58" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="193" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="135" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="116" id="8171" />
+		<!-- Ice Storm Hammer -->
+		<production count="1" id="7900" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="309" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="93" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="309" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="216" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="186" id="8171" />
+		<!-- Star Buster -->
+		<production count="1" id="7901" />
+	</item>
+</list>

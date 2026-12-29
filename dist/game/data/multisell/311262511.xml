@@ -4243,4 +4243,636 @@
 		<!-- Pa'agrian Axe -->
 		<production count="1" id="203" />
 	</item>
+	<item>
+		<!-- Mithril Dagger -->
+		<ingredient count="1" id="225" />
+		<!-- Ancient Adena -->
+		<ingredient count="588000" id="5575" />
+		<!-- Wolverine Needle -->
+		<production count="1" id="230" />
+	</item>
+	<item>
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Ancient Adena -->
+		<ingredient count="588000" id="5575" />
+		<!-- Mysterious Sword -->
+		<production count="1" id="7887" />
+	</item>
+	<item>
+		<!-- Crucifix of Blood -->
+		<ingredient count="1" id="318" />
+		<!-- Ancient Adena -->
+		<ingredient count="480000" id="5575" />
+		<!-- Vajra Wands -->
+		<production count="1" id="322" />
+	</item>
+	<item>
+		<!-- Crucifix of Blood -->
+		<ingredient count="1" id="318" />
+		<!-- Ancient Adena -->
+		<ingredient count="480000" id="5575" />
+		<!-- Ancient Reagent -->
+		<production count="1" id="323" />
+	</item>
+	<item>
+		<!-- Eye of Infinity -->
+		<ingredient count="1" id="319" />
+		<!-- Ancient Adena -->
+		<ingredient count="480000" id="5575" />
+		<!-- Vajra Wands -->
+		<production count="1" id="322" />
+	</item>
+	<item>
+		<!-- Eye of Infinity -->
+		<ingredient count="1" id="319" />
+		<!-- Ancient Adena -->
+		<ingredient count="480000" id="5575" />
+		<!-- Ancient Reagent -->
+		<production count="1" id="323" />
+	</item>
+	<item>
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Ancient Adena -->
+		<ingredient count="519600" id="5575" />
+		<!-- Sword of Magic Fog -->
+		<production count="1" id="7886" />
+	</item>
+	<item>
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Ancient Adena -->
+		<ingredient count="519600" id="5575" />
+		<!-- Sword of Magic Fog -->
+		<production count="1" id="7886" />
+	</item>
+	<item>
+		<!-- Spiked Club -->
+		<ingredient count="1" id="157" />
+		<!-- Ancient Adena -->
+		<ingredient count="519600" id="5575" />
+		<!-- Priest Mace -->
+		<production count="1" id="7890" />
+	</item>
+	<item>
+		<!-- Staff of Magic -->
+		<ingredient count="1" id="186" />
+		<!-- Ancient Adena -->
+		<ingredient count="519600" id="5575" />
+		<!-- Titan Hammer -->
+		<production count="1" id="7896" />
+	</item>
+	<item>
+		<!-- Sage's Blood -->
+		<ingredient count="1" id="316" />
+		<!-- Ancient Adena -->
+		<ingredient count="519600" id="5575" />
+		<!-- Eye of Infinity -->
+		<production count="1" id="319" />
+	</item>
+	<item>
+		<!-- Tome of Blood -->
+		<ingredient count="1" id="317" />
+		<!-- Ancient Adena -->
+		<ingredient count="519600" id="5575" />
+		<!-- Eye of Infinity -->
+		<production count="1" id="319" />
+	</item>
+	<item>
+		<!-- Caliburs -->
+		<ingredient count="1" id="75" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Sword -->
+		<production count="1" id="7888" />
+	</item>
+	<item>
+		<!-- Sword of Delusion -->
+		<ingredient count="1" id="76" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Sword -->
+		<production count="1" id="7888" />
+	</item>
+	<item>
+		<!-- Tsurugi -->
+		<ingredient count="1" id="77" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Sword -->
+		<production count="1" id="7888" />
+	</item>
+	<item>
+		<!-- Homunkulus's Sword -->
+		<ingredient count="1" id="84" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Sword -->
+		<production count="1" id="7888" />
+	</item>
+	<item>
+		<!-- Sword of Limit -->
+		<ingredient count="1" id="132" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Sword -->
+		<production count="1" id="7888" />
+	</item>
+	<item>
+		<!-- Sword of Nightmare -->
+		<ingredient count="1" id="134" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Sword -->
+		<production count="1" id="7888" />
+	</item>
+	<item>
+		<!-- Sword of Whispering Death -->
+		<ingredient count="1" id="145" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Sword -->
+		<production count="1" id="7888" />
+	</item>
+	<item>
+		<!-- War Axe -->
+		<ingredient count="1" id="162" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Axe -->
+		<production count="1" id="7891" />
+	</item>
+	<item>
+		<!-- Nirvana Axe -->
+		<ingredient count="1" id="174" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Axe -->
+		<production count="1" id="7891" />
+	</item>
+	<item>
+		<!-- Stick of Eternity -->
+		<ingredient count="1" id="196" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Axe -->
+		<production count="1" id="7891" />
+	</item>
+	<item>
+		<!-- Paradia Staff -->
+		<ingredient count="1" id="197" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Dwarven Hammer -->
+		<production count="1" id="7897" />
+	</item>
+	<item>
+		<!-- Inferno Staff -->
+		<ingredient count="1" id="198" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Dwarven Hammer -->
+		<production count="1" id="7897" />
+	</item>
+	<item>
+		<!-- Pa'agrian Hammer -->
+		<ingredient count="1" id="199" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Dwarven Hammer -->
+		<production count="1" id="7897" />
+	</item>
+	<item>
+		<!-- Sage's Staff -->
+		<ingredient count="1" id="200" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Dwarven Hammer -->
+		<production count="1" id="7897" />
+	</item>
+	<item>
+		<!-- Club of Nature -->
+		<ingredient count="1" id="201" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Axe -->
+		<production count="1" id="7891" />
+	</item>
+	<item>
+		<!-- Mace of Underworld -->
+		<ingredient count="1" id="202" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ecliptic Axe -->
+		<production count="1" id="7891" />
+	</item>
+	<item>
+		<!-- Heathen's Book -->
+		<ingredient count="1" id="326" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Candle of Wisdom -->
+		<production count="1" id="328" />
+	</item>
+	<item>
+		<!-- Heathen's Book -->
+		<ingredient count="1" id="326" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Blessed Branch -->
+		<production count="1" id="329" />
+	</item>
+	<item>
+		<!-- Heathen's Book -->
+		<ingredient count="1" id="326" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Phoenix Feather -->
+		<production count="1" id="330" />
+	</item>
+	<item>
+		<!-- Heathen's Book -->
+		<ingredient count="1" id="326" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Cerberus Eye -->
+		<production count="1" id="331" />
+	</item>
+	<item>
+		<!-- Heathen's Book -->
+		<ingredient count="1" id="326" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Scroll of Destruction -->
+		<production count="1" id="332" />
+	</item>
+	<item>
+		<!-- Heathen's Book -->
+		<ingredient count="1" id="326" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Claws of Black Dragon -->
+		<production count="1" id="333" />
+	</item>
+	<item>
+		<!-- Heathen's Book -->
+		<ingredient count="1" id="326" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Three Eyed Crow's Feather -->
+		<production count="1" id="334" />
+	</item>
+	<item>
+		<!-- Hex Doll -->
+		<ingredient count="1" id="327" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Candle of Wisdom -->
+		<production count="1" id="328" />
+	</item>
+	<item>
+		<!-- Hex Doll -->
+		<ingredient count="1" id="327" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Blessed Branch -->
+		<production count="1" id="329" />
+	</item>
+	<item>
+		<!-- Hex Doll -->
+		<ingredient count="1" id="327" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Phoenix Feather -->
+		<production count="1" id="330" />
+	</item>
+	<item>
+		<!-- Hex Doll -->
+		<ingredient count="1" id="327" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Cerberus Eye -->
+		<production count="1" id="331" />
+	</item>
+	<item>
+		<!-- Hex Doll -->
+		<ingredient count="1" id="327" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Scroll of Destruction -->
+		<production count="1" id="332" />
+	</item>
+	<item>
+		<!-- Hex Doll -->
+		<ingredient count="1" id="327" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Claws of Black Dragon -->
+		<production count="1" id="333" />
+	</item>
+	<item>
+		<!-- Hex Doll -->
+		<ingredient count="1" id="327" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Three Eyed Crow's Feather -->
+		<production count="1" id="334" />
+	</item>
+	<item>
+		<!-- Pa'agrian Sword -->
+		<ingredient count="1" id="7882" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Berserker Blade -->
+		<production count="1" id="5286" />
+	</item>
+	<item>
+		<!-- Karik Horn -->
+		<ingredient count="1" id="7898" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Deadman's Staff -->
+		<production count="1" id="204" />
+	</item>
+	<item>
+		<!-- Karik Horn -->
+		<ingredient count="1" id="7898" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Ghoul's Staff -->
+		<production count="1" id="205" />
+	</item>
+	<item>
+		<!-- Karik Horn -->
+		<ingredient count="1" id="7898" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Demon's Staff -->
+		<production count="1" id="206" />
+	</item>
+	<item>
+		<!-- Karik Horn -->
+		<ingredient count="1" id="7898" />
+		<!-- Ancient Adena -->
+		<ingredient count="2196000" id="5575" />
+		<!-- Dwarven Hammer -->
+		<production count="1" id="7897" />
+	</item>
+	<item>
+		<!-- Cursed Staff -->
+		<ingredient count="1" id="195" />
+		<!-- Ancient Adena -->
+		<ingredient count="1716000" id="5575" />
+		<!-- Karik Horn -->
+		<production count="1" id="7898" />
+	</item>
+	<item>
+		<!-- Tears of Fairy -->
+		<ingredient count="1" id="324" />
+		<!-- Ancient Adena -->
+		<ingredient count="1716000" id="5575" />
+		<!-- Heathen's Book -->
+		<production count="1" id="326" />
+	</item>
+	<item>
+		<!-- Tears of Fairy -->
+		<ingredient count="1" id="324" />
+		<!-- Ancient Adena -->
+		<ingredient count="1716000" id="5575" />
+		<!-- Hex Doll -->
+		<production count="1" id="327" />
+	</item>
+	<item>
+		<!-- Horn of Glory -->
+		<ingredient count="1" id="325" />
+		<!-- Ancient Adena -->
+		<ingredient count="1716000" id="5575" />
+		<!-- Hex Doll -->
+		<production count="1" id="327" />
+	</item>
+	<item>
+		<!-- Mysterious Sword -->
+		<ingredient count="1" id="7887" />
+		<!-- Ancient Adena -->
+		<ingredient count="696000" id="5575" />
+		<!-- Shamshir -->
+		<production count="1" id="73" />
+	</item>
+	<item>
+		<!-- Mysterious Sword -->
+		<ingredient count="1" id="7887" />
+		<!-- Ancient Adena -->
+		<ingredient count="696000" id="5575" />
+		<!-- Katana -->
+		<production count="1" id="74" />
+	</item>
+	<item>
+		<!-- Mysterious Sword -->
+		<ingredient count="1" id="7887" />
+		<!-- Ancient Adena -->
+		<ingredient count="696000" id="5575" />
+		<!-- Spirit Sword -->
+		<production count="1" id="131" />
+	</item>
+	<item>
+		<!-- Mysterious Sword -->
+		<ingredient count="1" id="7887" />
+		<!-- Ancient Adena -->
+		<ingredient count="696000" id="5575" />
+		<!-- Raid Sword -->
+		<production count="1" id="133" />
+	</item>
+	<item>
+		<!-- Bastard Sword*Sword of Revolution -->
+		<ingredient count="1" id="2531" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Bastard Sword*Elven Long Sword -->
+		<production count="1" id="2532" />
+	</item>
+	<item>
+		<!-- Bastard Sword*Sword of Revolution -->
+		<ingredient count="1" id="2531" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Spinebone Sword*Elven Long Sword -->
+		<production count="1" id="2539" />
+	</item>
+	<item>
+		<!-- Bastard Sword*Sword of Revolution -->
+		<ingredient count="1" id="2531" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Artisan's Sword*Elven Long Sword -->
+		<production count="1" id="2545" />
+	</item>
+	<item>
+		<!-- Bastard Sword*Sword of Revolution -->
+		<ingredient count="1" id="2531" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Knight's Sword*Elven Long Sword -->
+		<production count="1" id="2550" />
+	</item>
+	<item>
+		<!-- Bastard Sword*Sword of Revolution -->
+		<ingredient count="1" id="2531" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Crimson Sword*Sword of Revolution -->
+		<production count="1" id="2553" />
+	</item>
+	<item>
+		<!-- Bastard Sword*Sword of Revolution -->
+		<ingredient count="1" id="2531" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Elven Sword*Sword of Revolution -->
+		<production count="1" id="2556" />
+	</item>
+	<item>
+		<!-- Spinebone Sword*Sword of Revolution -->
+		<ingredient count="1" id="2538" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Bastard Sword*Elven Long Sword -->
+		<production count="1" id="2532" />
+	</item>
+	<item>
+		<!-- Spinebone Sword*Sword of Revolution -->
+		<ingredient count="1" id="2538" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Spinebone Sword*Elven Long Sword -->
+		<production count="1" id="2539" />
+	</item>
+	<item>
+		<!-- Spinebone Sword*Sword of Revolution -->
+		<ingredient count="1" id="2538" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Artisan's Sword*Elven Long Sword -->
+		<production count="1" id="2545" />
+	</item>
+	<item>
+		<!-- Spinebone Sword*Sword of Revolution -->
+		<ingredient count="1" id="2538" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Knight's Sword*Elven Long Sword -->
+		<production count="1" id="2550" />
+	</item>
+	<item>
+		<!-- Spinebone Sword*Sword of Revolution -->
+		<ingredient count="1" id="2538" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Crimson Sword*Sword of Revolution -->
+		<production count="1" id="2553" />
+	</item>
+	<item>
+		<!-- Spinebone Sword*Sword of Revolution -->
+		<ingredient count="1" id="2538" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Elven Sword*Sword of Revolution -->
+		<production count="1" id="2556" />
+	</item>
+	<item>
+		<!-- Artisan's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2544" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Bastard Sword*Elven Long Sword -->
+		<production count="1" id="2532" />
+	</item>
+	<item>
+		<!-- Artisan's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2544" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Spinebone Sword*Elven Long Sword -->
+		<production count="1" id="2539" />
+	</item>
+	<item>
+		<!-- Artisan's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2544" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Artisan's Sword*Elven Long Sword -->
+		<production count="1" id="2545" />
+	</item>
+	<item>
+		<!-- Artisan's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2544" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Knight's Sword*Elven Long Sword -->
+		<production count="1" id="2550" />
+	</item>
+	<item>
+		<!-- Artisan's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2544" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Crimson Sword*Sword of Revolution -->
+		<production count="1" id="2553" />
+	</item>
+	<item>
+		<!-- Artisan's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2544" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Elven Sword*Sword of Revolution -->
+		<production count="1" id="2556" />
+	</item>
+	<item>
+		<!-- Knight's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2549" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Bastard Sword*Elven Long Sword -->
+		<production count="1" id="2532" />
+	</item>
+	<item>
+		<!-- Knight's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2549" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Spinebone Sword*Elven Long Sword -->
+		<production count="1" id="2539" />
+	</item>
+	<item>
+		<!-- Knight's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2549" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Artisan's Sword*Elven Long Sword -->
+		<production count="1" id="2545" />
+	</item>
+	<item>
+		<!-- Knight's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2549" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Knight's Sword*Elven Long Sword -->
+		<production count="1" id="2550" />
+	</item>
+	<item>
+		<!-- Knight's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2549" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Crimson Sword*Sword of Revolution -->
+		<production count="1" id="2553" />
+	</item>
+	<item>
+		<!-- Knight's Sword*Sword of Revolution -->
+		<ingredient count="1" id="2549" />
+		<!-- Ancient Adena -->
+		<ingredient count="420000" id="5575" />
+		<!-- Elven Sword*Sword of Revolution -->
+		<production count="1" id="2556" />
+	</item>
 </list>

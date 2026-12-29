@@ -17,6 +17,8 @@ pub struct MerchantPriceConfig {
     pub castle_id: Option<i32>,
     /// The town zone whose merchants use it.
     pub zone_id: Option<i32>,
+    /// Merchants that use it wherever they stand.
+    pub npc_ids: Vec<i32>,
 }
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -45,6 +47,13 @@ impl MerchantPriceTable {
                     base_tax_percent: attr_i32(&e, "baseTax").unwrap_or(0),
                     castle_id: attr_i32(&e, "castleId"),
                     zone_id: attr_i32(&e, "zoneId"),
+                    npc_ids: xml::attr_str(&e, "npcIds")
+                        .map(|ids| {
+                            ids.split_whitespace()
+                                .filter_map(|id| id.parse().ok())
+                                .collect()
+                        })
+                        .unwrap_or_default(),
                 }),
                 _ => {}
             }
@@ -56,17 +65,25 @@ impl MerchantPriceTable {
         table
     }
 
-    /// The config of a merchant at `(x, y)`: the first whose town touches the
-    /// merchant's map tile, even when the merchant stands outside the town.
-    pub fn at(&self, zones: &ZoneData, x: i32, y: i32) -> Option<&MerchantPriceConfig> {
+    /// The config that names the merchant, or else the first whose town touches
+    /// the merchant's map tile, even when the merchant stands outside the town.
+    pub fn of_merchant(
+        &self,
+        npc_id: i32,
+        zones: &ZoneData,
+        x: i32,
+        y: i32,
+    ) -> Option<&MerchantPriceConfig> {
+        let town_is_near = |config: &&MerchantPriceConfig| {
+            config
+                .zone_id
+                .and_then(|id| zones.by_id(id))
+                .is_some_and(|zone| zone.touches_tile_of(x, y))
+        };
         self.configs
             .iter()
-            .find(|config| {
-                config
-                    .zone_id
-                    .and_then(|id| zones.by_id(id))
-                    .is_some_and(|zone| zone.touches_tile_of(x, y))
-            })
+            .find(|config| config.npc_ids.contains(&npc_id))
+            .or_else(|| self.configs.iter().find(town_is_near))
             .or_else(|| self.configs.iter().find(|c| c.id == self.default_id))
     }
 }
@@ -81,15 +98,17 @@ mod tests {
         let zones = ZoneData::load_from(crate::data::DIST_GAME);
         assert_eq!(table.configs.len(), 27);
 
-        let config_at = |x, y| {
+        let config_of = |npc_id, x, y| {
             table
-                .at(&zones, x, y)
+                .of_merchant(npc_id, &zones, x, y)
                 .map(|c| (c.base_tax_percent, c.castle_id))
         };
+        let config_at = |x, y| config_of(0, x, y);
         assert_eq!(config_at(83400, 147900), Some((10, Some(3))), "Giran");
         assert_eq!(config_at(-14000, 123000), Some((20, Some(1))), "Gludio");
         assert_eq!(config_at(17400, 170000), Some((50, Some(2))), "Floran");
         // Config 18, the default: no town near the Valakas lair.
         assert_eq!(config_at(212000, -115000), Some((10, Some(1))));
+        assert_eq!(config_of(30420, -61717, 75401), Some((50, None)), "Tyra");
     }
 }

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
+	<npcs>
+		<npc>31819</npc> <!-- Adventurers' Guildsman -->
+		<npc>31820</npc> <!-- Adventurers' Guildsman -->
+		<npc>31821</npc> <!-- Adventurers' Guildsman -->
+		<npc>31822</npc> <!-- Adventurers' Guildsman -->
+	</npcs>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="102" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="28" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="112" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="56" id="8167" />
+		<!-- Flamberge -->
+		<production count="1" id="71" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="102" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="28" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="112" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="56" id="8167" />
+		<!-- Stormbringer -->
+		<production count="1" id="72" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="128" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="35" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="140" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="70" id="8167" />
+		<!-- Raid Sword -->
+		<production count="1" id="133" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="207" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="56" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="226" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="113" id="8167" />
+		<!-- Caliburs -->
+		<production count="1" id="75" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="207" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="56" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="226" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="113" id="8167" />
+		<!-- Pa'agrian Sword -->
+		<production count="1" id="7882" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="295" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="80" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="322" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="161" id="8167" />
+		<!-- Samurai Longsword -->
+		<production count="1" id="135" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="295" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="80" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="322" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="161" id="8167" />
+		<!-- Berserker Blade -->
+		<production count="1" id="5286" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="193" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="58" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="193" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="135" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="116" id="8171" />
+		<!-- Great Sword -->
+		<production count="1" id="78" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="193" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="58" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="193" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="135" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="116" id="8171" />
+		<!-- Keshanberk -->
+		<production count="1" id="142" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="309" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="93" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="309" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="216" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="186" id="8171" />
+		<!-- Sword of Damascus -->
+		<production count="1" id="79" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="309" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="93" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="309" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="216" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="186" id="8171" />
+		<!-- Guardian Sword -->
+		<production count="1" id="7883" />
+	</item>
+</list>

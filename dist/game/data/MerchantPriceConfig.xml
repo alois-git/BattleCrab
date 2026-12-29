@@ -6,6 +6,7 @@
 <!-- baseTax -> Used on merchant item price calculation (see formula in the end), cannot be ommited. -->
 <!-- castleId -> ID of the castle that controls merchants of this config, castle tax will apply to merchants price. Can be ommited (causes it to assume that no castle controls this config). -->
 <!-- zoneId -> Attaches a given Town Zone to this priceConfig for convenience. -->
+<!-- npcIds -> Merchants that use this priceConfig wherever they stand. Can be ommited. -->
 <!-- Merchant NPCs that dont explicit define an priceConfig will check if they are inside of the zone of an priceConfig, if yes that priceConfig is used for that npc. Can be ommited, then no NPC will be added based on zone (ie priceConfig direct assigned to NPCs through config or when used as the default priceConfig). -->
 <!-- Merchant Price Formula price = baseItemPrice * (1 + baseTax/100 + castleTax/100) -->
 <merchantPriceConfig defaultPriceConfig="18" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="xsd/MerchantPriceConfig.xsd">
@@ -26,7 +27,7 @@
 	<priceConfig id="14" name="Heine Town" baseTax="20" castleId="6" zoneId="11034" />
 	<priceConfig id="15" name="Schuttgart Town" baseTax="20" castleId="9" zoneId="11035" />
 	<priceConfig id="16" name="Floran Village" baseTax="50" castleId="2" zoneId="11036" />
-	<priceConfig id="17" name="Neutral Territory" baseTax="50" />
+	<priceConfig id="17" name="Neutral Territory" baseTax="50" npcIds="30420 30436 30437 31044 31045 31373 31380 31386 31697 32105" />
 	<priceConfig id="18" name="Gludio Castle" baseTax="10" castleId="1" zoneId="11200" />
 	<priceConfig id="19" name="Dion Castle" baseTax="10" castleId="2" zoneId="11201" />
 	<priceConfig id="20" name="Giran Castle" baseTax="10" castleId="3" zoneId="11202" />

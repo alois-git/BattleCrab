@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
+	<npcs>
+		<npc>31788</npc> <!-- Adventurers' Guildsman -->
+		<npc>31789</npc> <!-- Adventurers' Guildsman -->
+		<npc>31790</npc> <!-- Adventurers' Guildsman -->
+		<npc>31791</npc> <!-- Adventurers' Guildsman -->
+	</npcs>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="102" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="28" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="112" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="56" id="8167" />
+		<!-- Dark Elven Dagger -->
+		<production count="1" id="232" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="128" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="35" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="140" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="70" id="8167" />
+		<!-- Stiletto -->
+		<production count="1" id="227" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="207" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="56" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="226" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="113" id="8167" />
+		<!-- Dark Screamer -->
+		<production count="1" id="233" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: C-Grade -->
+		<ingredient count="295" id="8158" />
+		<!-- Dragon's Heart: C-Grade -->
+		<ingredient count="80" id="8161" />
+		<!-- Egg of Earth: C-Grade -->
+		<ingredient count="322" id="8164" />
+		<!-- False Nucleus of Life: C-Grade -->
+		<ingredient count="161" id="8167" />
+		<!-- Crystal Dagger -->
+		<production count="1" id="228" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="193" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="58" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="193" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="135" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="116" id="8171" />
+		<!-- Kris -->
+		<production count="1" id="229" />
+	</item>
+	<item>
+		<!-- Skull of the Dead: B-Grade -->
+		<ingredient count="309" id="8159" />
+		<!-- Dragon's Heart: B-Grade -->
+		<ingredient count="93" id="8162" />
+		<!-- Egg of Earth: B-Grade -->
+		<ingredient count="309" id="8165" />
+		<!-- False Nucleus of Life: B-Grade -->
+		<ingredient count="216" id="8168" />
+		<!-- Angel's Soul: B-Grade -->
+		<ingredient count="186" id="8171" />
+		<!-- Demon's Dagger -->
+		<production count="1" id="234" />
+	</item>
+</list>

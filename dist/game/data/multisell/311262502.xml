@@ -11,19 +11,19 @@
 		<!-- Dualsword Craft Stamp -->
 		<ingredient count="1" id="5126" />
 		<!-- Ancient Adena -->
-		<ingredient count="1757700" id="5575" />
+		<ingredient count="1953000" id="5575" />
 		<!-- Keshanberk*Keshanberk -->
 		<production count="1" id="5233" />
 	</item>
 	<item>
-		<!-- Keshanberk -->
-		<ingredient count="1" id="142" />
 		<!-- Sword of Damascus -->
 		<ingredient count="1" id="79" />
+		<!-- Keshanberk -->
+		<ingredient count="1" id="142" />
 		<!-- Dualsword Craft Stamp -->
 		<ingredient count="1" id="5126" />
 		<!-- Ancient Adena -->
-		<ingredient count="3590100" id="5575" />
+		<ingredient count="3989000" id="5575" />
 		<!-- Keshanberk*Damascus -->
 		<production count="1" id="5705" />
 	</item>
@@ -35,19 +35,19 @@
 		<!-- Dualsword Craft Stamp -->
 		<ingredient count="1" id="5126" />
 		<!-- Ancient Adena -->
-		<ingredient count="2079000" id="5575" />
+		<ingredient count="2310000" id="5575" />
 		<!-- Damascus*Damascus -->
 		<production count="1" id="5706" />
 	</item>
 	<item>
-		<!-- Tallum Blade -->
-		<ingredient count="1" id="80" />
 		<!-- Sword of Damascus -->
 		<ingredient count="1" id="79" />
+		<!-- Tallum Blade -->
+		<ingredient count="1" id="80" />
 		<!-- Dualsword Craft Stamp -->
 		<ingredient count="1" id="5126" />
 		<!-- Ancient Adena -->
-		<ingredient count="3510000" id="5575" />
+		<ingredient count="3900000" id="5575" />
 		<!-- Damascus * Tallum Blade -->
 		<production count="1" id="8938" />
 	</item>

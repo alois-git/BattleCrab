@@ -420,21 +420,18 @@ mod tests {
         let root = dist();
         let items = dist::items();
         let data = MultisellData::load_from(&root, items, true, true);
-        // CT_0 `data/multisell`: 90 lists, plus 118 under `custom/`
-        // (`CustomMultisellLoad`), each file one list (CT_0 `MultisellData`).
-        assert_eq!(data.len(), 208, "CT_0 multisell lists");
-        // Every `<item>`, `<ingredient>` and `<production>` survives: CT_0
-        // ships 12950 / 18252 / 12996 of them (counted off the XML), and the
-        // fame entry of list 103 was removed.
+        // 101 lists in `data/multisell` and 118 under `custom/`.
+        assert_eq!(data.len(), 219, "multisell lists");
+        // Every `<item>`, `<ingredient>` and `<production>` of the files is loaded.
         let entries: Vec<_> = data.by_id.values().flat_map(|l| &l.entries).collect();
-        assert_eq!(entries.len(), 12949);
+        assert_eq!(entries.len(), 13153);
         assert_eq!(
             entries.iter().map(|e| e.ingredients.len()).sum::<usize>(),
-            18251
+            18968
         );
         assert_eq!(
             entries.iter().map(|e| e.products.len()).sum::<usize>(),
-            12995
+            13199
         );
         // 21 `maintainIngredient="true"` ingredients.
         assert_eq!(

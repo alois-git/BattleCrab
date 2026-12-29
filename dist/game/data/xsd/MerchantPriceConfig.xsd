@@ -17,6 +17,7 @@
 						<xs:attribute name="id" type="xs:integer" use="required" />
 						<xs:attribute name="name" type="xs:normalizedString" use="required" />
 						<xs:attribute name="zoneId" type="xs:positiveInteger" />
+						<xs:attribute name="npcIds" type="xs:string" />
 					</xs:complexType>
 				</xs:element>
 			</xs:sequence>

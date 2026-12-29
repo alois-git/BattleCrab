@@ -303,4 +303,34 @@
 		<!-- Arcana Mace - Mana Up -->
 		<production count="1" id="6610" />
 	</item>
+	<item>
+		<!-- Shining Bow -->
+		<ingredient count="1" id="6368" />
+		<!-- Gemstone S -->
+		<ingredient count="82" id="2134" />
+		<!-- Red Soul Crystal: Grade 13 -->
+		<ingredient count="1" id="5908" />
+		<!-- Shining Bow - Cheap Shot -->
+		<production count="1" id="6593" />
+	</item>
+	<item>
+		<!-- Shining Bow -->
+		<ingredient count="1" id="6368" />
+		<!-- Gemstone S -->
+		<ingredient count="82" id="2134" />
+		<!-- Green Soul Crystal: Grade 13 -->
+		<ingredient count="1" id="5911" />
+		<!-- Shining Bow - Focus -->
+		<production count="1" id="6594" />
+	</item>
+	<item>
+		<!-- Shining Bow -->
+		<ingredient count="1" id="6368" />
+		<!-- Gemstone S -->
+		<ingredient count="82" id="2134" />
+		<!-- Blue Soul Crystal: Grade 13 -->
+		<ingredient count="1" id="5914" />
+		<!-- Shining Bow - Critical Slow -->
+		<production count="1" id="6595" />
+	</item>
 </list>

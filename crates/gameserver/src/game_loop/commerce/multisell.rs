@@ -18,7 +18,7 @@
 //! Deliberately not ported, each with a `SKIP(census)` at its site carrying the
 //! evidence: chance multisells (one random product), enchanted
 //! (`enchantmentLevel`) ingredients, and `SpecialItemType` products. All three
-//! were censused across the dist's 104 lists and cannot be reached here; the
+//! were censused across the lists of the dist and cannot be reached here; the
 //! one *reachable* special case — the ten `-200` clan-reputation ingredients on
 //! the spawned Clan Traders' list — is implemented.
 //!
