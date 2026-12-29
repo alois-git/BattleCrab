@@ -98,7 +98,7 @@ impl QuestScript for Q00601WatchingEyes {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(1, 3) else {
+        let Some(member) = ctx.random_party_member_state(1, 1) else {
             return;
         };
         if ctx.roll_bool() {

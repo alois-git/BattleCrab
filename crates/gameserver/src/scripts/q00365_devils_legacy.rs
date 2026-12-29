@@ -16,8 +16,10 @@ const PIRATE_ZOMBIE_CAPTAIN_2: i32 = 21630;
 const PIRATE_TREASURE_CHEST: i32 = 5873;
 const ADENA: i32 = 57;
 const MIN_LEVEL: i32 = 39;
-/// The curse of a bad chest.
-const CHEST_POISON_SKILL: i32 = 4082;
+const CHEST_POISON_SKILL: i32 = 4035;
+const CHEST_POISON_LEVEL: i32 = 2;
+/// Set by a poisoned chest: Collob opens no other until one more chest drops.
+const COLLOB_IS_ILL: &str = "collob_is_ill";
 
 pub struct Q00365DevilsLegacy;
 
@@ -75,6 +77,8 @@ impl QuestScript for Q00365DevilsLegacy {
                     htmltext = "30092-02.htm".into();
                 } else if ctx.quest_items_count(ADENA) < 600 {
                     htmltext = "30092-03.htm".into();
+                } else if ctx.get_int(COLLOB_IS_ILL) == 1 {
+                    htmltext = "30092-04.htm".into();
                 } else {
                     ctx.take_items(PIRATE_TREASURE_CHEST, 1);
                     ctx.take_items(ADENA, 600);
@@ -104,9 +108,10 @@ impl QuestScript for Q00365DevilsLegacy {
                         };
                         ctx.give_items(item, 1);
                         htmltext = "30092-06.htm".into();
+                        ctx.set_var(COLLOB_IS_ILL, "1");
                         let (npc, player) = (ctx.npc, ctx.player);
                         if !ctx.is_affected_by_skill(player, CHEST_POISON_SKILL) {
-                            ctx.apply_skill_effects(npc, player, CHEST_POISON_SKILL, 1);
+                            ctx.apply_skill_effects(npc, player, CHEST_POISON_SKILL, CHEST_POISON_LEVEL);
                         }
                     }
                 }
@@ -129,12 +134,14 @@ impl QuestScript for Q00365DevilsLegacy {
                         htmltext = "30095-03.htm".into();
                     } else {
                         htmltext = "30095-05.htm".into();
-                        let reward = ctx.quest_items_count(PIRATE_TREASURE_CHEST) * 1600;
+                        let reward = ctx.quest_items_count(PIRATE_TREASURE_CHEST) * 400 + 4670;
                         ctx.take_items(PIRATE_TREASURE_CHEST, -1);
                         ctx.give_adena(reward, true);
                     }
                 }
-                COLLOB => htmltext = "30092-01.htm".into(),
+                COLLOB => {
+                    htmltext = if ctx.get_int(COLLOB_IS_ILL) == 1 { "30092-04.htm" } else { "30092-01.htm" }.into();
+                }
                 _ => {}
             },
             _ => {}
@@ -143,11 +150,13 @@ impl QuestScript for Q00365DevilsLegacy {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(-1, 3) else {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
         };
         let chance = if ctx.npc_id == PIRATE_ZOMBIE { 0.36 } else { 0.52 };
         ctx.retarget(member);
-        ctx.give_item_randomly(PIRATE_TREASURE_CHEST, 1, 0, chance, true);
+        if ctx.give_item_randomly(PIRATE_TREASURE_CHEST, 1, 0, chance, true) {
+            ctx.unset(COLLOB_IS_ILL);
+        }
     }
 }

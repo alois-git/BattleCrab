@@ -20,12 +20,13 @@ const STATUE_ORIGINAL: i32 = 4352;
 const STATUE_REPLICA: i32 = 4353;
 const STATUE_FORGERY: i32 = 4354;
 const MIN_LEVEL: i32 = 36;
-/// Of 1000: below the first a bust, below the second Berona's work.
+const ADENA_PER_BUST: i64 = 120;
+/// Of 100: below the first a bust, below the second Berona's work.
 const MOBS: [(i32, i32, i32); 4] = [
-    (TIMAK_ORC_TROOP_LEADER, 560, 684),
-    (TIMAK_ORC_TROOP_SHAMAN, 530, 650),
-    (TIMAK_ORC_TROOP_WARRIOR, 420, 516),
-    (TIMAK_ORC_TROOP_ARCHER, 440, 560),
+    (TIMAK_ORC_TROOP_LEADER, 44, 54),
+    (TIMAK_ORC_TROOP_SHAMAN, 36, 45),
+    (TIMAK_ORC_TROOP_WARRIOR, 35, 43),
+    (TIMAK_ORC_TROOP_ARCHER, 32, 42),
 ];
 
 pub struct Q00355FamilyHonor;
@@ -78,7 +79,7 @@ impl QuestScript for Q00355FamilyHonor {
                 let count = ctx.quest_items_count(GALIBREDO_BUST);
                 if count > 0 {
                     htmltext = "30181-4.htm".into();
-                    let mut reward = count * 232;
+                    let mut reward = 2800 + count * ADENA_PER_BUST;
                     if count >= 100 {
                         htmltext = "30181-4a.htm".into();
                         reward += 5000;
@@ -110,6 +111,10 @@ impl QuestScript for Q00355FamilyHonor {
             }
             "30181-6.htm" => {
                 if ctx.is_started() {
+                    let busts = ctx.quest_items_count(GALIBREDO_BUST);
+                    if busts > 0 {
+                        ctx.give_adena(busts * ADENA_PER_BUST, true);
+                    }
                     ctx.exit_quest(true, true);
                 }
             }
@@ -138,15 +143,15 @@ impl QuestScript for Q00355FamilyHonor {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // As in CT_0, any quest state counts, even a merely created one.
-        if !ctx.has_qs() || !ctx.in_party_range(ctx.player, true) {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
-        }
+        };
         let npc_id = ctx.npc_id;
         let Some(&(_, first, second)) = MOBS.iter().find(|m| m.0 == npc_id) else {
             return;
         };
-        let random = ctx.roll(1000);
+        let random = ctx.roll(100);
+        ctx.retarget(member);
         if random < first {
             ctx.give_item_randomly(GALIBREDO_BUST, 1, 0, 1.0, true);
         } else if random < second {

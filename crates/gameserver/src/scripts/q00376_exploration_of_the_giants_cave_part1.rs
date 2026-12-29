@@ -148,11 +148,17 @@ impl QuestScript for Q00376ExplorationOfTheGiantsCavePart1 {
             return;
         };
         ctx.retarget(member);
-        if ctx.get_var("condBook").as_deref() == Some("1") && ctx.roll(1000) < 9 {
+        if ctx.get_var("condBook").as_deref() == Some("1") && ctx.roll(1000) < 2 {
             ctx.give_items(MYSTERIOUS_BOOK, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
             ctx.unset("condBook");
         }
-        ctx.give_item_randomly(PARCHMENT, 1, 0, 0.12, true);
+        let parchment_chance = match ctx.npc_id {
+            YINTZU => 0.026,
+            PALIOTE => 0.028,
+            HAMRUT => 0.03,
+            _ => 0.032,
+        };
+        ctx.give_item_randomly(PARCHMENT, 1, 0, parchment_chance, true);
     }
 }

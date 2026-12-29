@@ -19,14 +19,13 @@ const MIN_LEVEL: i32 = 58;
 const GAME_COST: i64 = 100;
 /// The weapon parts, one of which a win pays (Dragon Slayer edge to Crystal
 /// of Daemon piece).
-const WEAPON_PARTS: [i32; 33] = [
+const WEAPON_PARTS: [i32; 22] = [
     5529, 5532, 5533, 5534, 5535, 5536, 5537, 5538, 5539, 5541, 5542, 5543, 5544, 5545, 5546, 5547, 5548, 8331, 8341,
-    8342, 8349, 8346, 8712, 8713, 8714, 8715, 8716, 8717, 8718, 8719, 8720, 8721, 8722,
+    8342, 8349, 8346,
 ];
-/// Monster, then its ore chance as `(of, below)`. Crimson Drake's
-/// `getRandom(1000) < 20.200001` is below 21.
+/// Monster, then its ore chance as `(of, below)`.
 const ORE_CHANCES: [(i32, i32, i32); 26] = [
-    (20670, 1000, 21),
+    (20670, 1000, 202),
     (20671, 1000, 211),
     (20954, 1000, 184),
     (20956, 1000, 216),
@@ -160,7 +159,7 @@ impl QuestScript for Q00386StolenDignity {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_started_weighted() else {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
         };
         let Some(&(_, of, below)) = ORE_CHANCES.iter().find(|c| c.0 == ctx.npc_id) else {

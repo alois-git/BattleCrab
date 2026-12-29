@@ -81,7 +81,7 @@ impl QuestScript for Q00368TrespassingIntoTheHolyGround {
                 if fangs == 0 {
                     htmltext = "30926-03.htm".into();
                 } else {
-                    let reward = 250 * fangs + if fangs > 10 { 5730 } else { 2000 };
+                    let reward = 250 * fangs + if fangs >= 10 { 5730 } else { 2000 };
                     htmltext = "30926-04.htm".into();
                     ctx.take_items(FANG, -1);
                     ctx.give_adena(reward, true);
@@ -93,7 +93,7 @@ impl QuestScript for Q00368TrespassingIntoTheHolyGround {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(-1, 3) else {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
         };
         let npc_id = ctx.npc_id;

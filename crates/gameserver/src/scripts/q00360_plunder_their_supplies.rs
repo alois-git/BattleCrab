@@ -90,16 +90,15 @@ impl QuestScript for Q00360PlunderTheirSupplies {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // As in CT_0, any quest state counts, even a merely created one.
-        if !ctx.has_qs() || !ctx.in_party_range(ctx.player, false) {
+        if !ctx.has_qs() || !ctx.is_started() || !ctx.in_party_range(ctx.player, false) {
             return;
         }
-        let chance = if ctx.npc_id == TAIK_ORC_SEEKER { 50 } else { 75 };
+        let chance = if ctx.npc_id == TAIK_ORC_SEEKER { 50 } else { 66 };
         if ctx.roll(100) < chance {
             ctx.give_items(SUPPLY_ITEM, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }
-        if ctx.roll(100) < 10 {
+        if ctx.roll(100) < 5 {
             if ctx.quest_items_count(SUSPICIOUS_DOCUMENT) < 4 {
                 ctx.give_items(SUSPICIOUS_DOCUMENT, 1);
             } else {

@@ -135,12 +135,7 @@ impl QuestScript for Q00371ShrieksOfGhosts {
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let npc_id = ctx.npc_id;
         let killer = ctx.player;
-        let member = if npc_id == HALLATES_COMMANDER {
-            (ctx.has_qs() && ctx.is_started()).then_some(killer)
-        } else {
-            ctx.random_party_member_state(-1, 1)
-        };
-        let Some(member) = member else {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
         };
         if !ctx.in_party_range(killer, true) {

@@ -24,6 +24,13 @@ const MIN_LEVEL: i32 = 24;
 /// Ingredient, chance of 10, count needed.
 const INGREDIENTS: [(i32, i32, i64); 3] = [(RITRON_FRUIT, 1, 4), (MOON_FACE_FLOWER, 5, 20), (LEECH_FLUIDS, 5, 10)];
 
+const RECIPE_IS_WON: &str = "recipe_is_won";
+
+fn give_recipe(ctx: &mut QuestCtx) {
+    ctx.give_items(JELLY_RECIPE, 1);
+    ctx.exit_quest(true, true);
+}
+
 pub struct Q00380BringOutTheFlavorOfIngredients;
 
 impl QuestScript for Q00380BringOutTheFlavorOfIngredients {
@@ -66,11 +73,10 @@ impl QuestScript for Q00380BringOutTheFlavorOfIngredients {
         if event == "30069-04.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
             ctx.start_quest();
         } else if event == "30069-12.htm" && ctx.is_started() {
-            if !ctx.is_cond(6) {
+            if ctx.get_int(RECIPE_IS_WON) != 1 {
                 return None;
             }
-            ctx.give_items(JELLY_RECIPE, 1);
-            ctx.exit_quest(true, true);
+            give_recipe(ctx);
         }
         Some(event.to_string())
     }
@@ -108,9 +114,15 @@ impl QuestScript for Q00380BringOutTheFlavorOfIngredients {
                     htmltext = "30069-10.htm".into();
                     ctx.set_cond(6, true);
                 }
+                // The page with the link to the recipe was closed.
+                6 if ctx.get_int(RECIPE_IS_WON) == 1 => {
+                    give_recipe(ctx);
+                    htmltext = "30069-12.htm".into();
+                }
                 6 => {
                     ctx.give_items(RITRON_JELLY, 1);
                     if ctx.roll(100) < 56 {
+                        ctx.set_var(RECIPE_IS_WON, "1");
                         htmltext = "30069-11.htm".into();
                     } else {
                         htmltext = "30069-13.htm".into();

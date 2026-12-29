@@ -14,7 +14,7 @@ const VALLEY_TREANT_ELDER: i32 = 20597;
 // Item
 const JADE_CRYSTAL: i32 = 5867;
 const MIN_LEVEL: i32 = 47;
-const DROP_DATA: [(i32, f64); 4] = [(FOREST_RUNNER, 0.577), (FLINE_ELDER, 0.6), (LIELE_ELDER, 0.638), (VALLEY_TREANT_ELDER, 0.062)];
+const DROP_DATA: [(i32, f64); 4] = [(FOREST_RUNNER, 0.4), (FLINE_ELDER, 0.41), (LIELE_ELDER, 0.44), (VALLEY_TREANT_ELDER, 0.65)];
 
 pub struct Q00357WarehouseKeepersAmbition;
 
@@ -101,7 +101,7 @@ impl QuestScript for Q00357WarehouseKeepersAmbition {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(-1, 3) else {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
         };
         let npc_id = ctx.npc_id;

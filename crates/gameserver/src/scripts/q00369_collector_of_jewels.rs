@@ -18,14 +18,14 @@ const FLARE_SHARD: i32 = 5882;
 const FREEZING_SHARD: i32 = 5883;
 const ADENA: i32 = 57;
 const MIN_LEVEL: i32 = 25;
-/// Monster, shard, chance of 100, count.
-const MOBS_DROP_CHANCES: [(i32, i32, i32, i64); 6] = [
-    (LAKIN_SALAMANDER, FLARE_SHARD, 75, 1),
-    (SALAMANDER_ROWIN, FLARE_SHARD, 91, 1),
-    (DEATH_FIRE, FLARE_SHARD, 100, 2),
-    (LAKIN_UNDINE, FREEZING_SHARD, 81, 1),
-    (ROWIN_UNDINE, FREEZING_SHARD, 87, 1),
-    (ROXIDE, FREEZING_SHARD, 100, 2),
+/// Monster, shard, chance.
+const MOBS_DROP_CHANCES: [(i32, i32, f64); 6] = [
+    (LAKIN_SALAMANDER, FLARE_SHARD, 0.63),
+    (SALAMANDER_ROWIN, FLARE_SHARD, 0.77),
+    (DEATH_FIRE, FLARE_SHARD, 0.85),
+    (LAKIN_UNDINE, FREEZING_SHARD, 0.6),
+    (ROWIN_UNDINE, FREEZING_SHARD, 0.73),
+    (ROXIDE, FREEZING_SHARD, 0.85),
 ];
 
 pub struct Q00369CollectorOfJewels;
@@ -119,29 +119,22 @@ impl QuestScript for Q00369CollectorOfJewels {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
+            return;
+        };
         let npc_id = ctx.npc_id;
-        let Some(&(_, shard, chance, count)) = MOBS_DROP_CHANCES.iter().find(|m| m.0 == npc_id) else {
+        let Some(&(_, shard, chance)) = MOBS_DROP_CHANCES.iter().find(|m| m.0 == npc_id) else {
             return;
         };
-        if ctx.roll(100) >= chance {
-            return;
-        }
-        let Some(lucky) = ctx.random_party_member_near_npc() else {
-            return;
+        ctx.retarget(member);
+        let (shards_needed, next_cond) = match ctx.cond() {
+            1 => (50, 2),
+            3 => (200, 4),
+            _ => return,
         };
-        ctx.retarget(lucky);
-        if !ctx.has_qs() {
-            return;
-        }
-        // Kept CT_0 bug: nothing sets the memo state, so this is always the
-        // second round (200 of each, cond 4); cond 2 and its 12,500 adena
-        // are never reached.
-        let first_round = ctx.is_memo_state(1);
-        let (limit, cond) = if first_round { (50, 2) } else { (200, 4) };
-        if ctx.give_item_randomly(shard, count, limit, 1.0, true)
-            && ctx.quest_items_count(FLARE_SHARD) + ctx.quest_items_count(FREEZING_SHARD) >= limit * 2
-        {
-            ctx.set_cond(cond, false);
+        ctx.give_item_randomly(shard, 1, shards_needed, chance, true);
+        if [FLARE_SHARD, FREEZING_SHARD].iter().all(|&shard| ctx.quest_items_count(shard) >= shards_needed) {
+            ctx.set_cond(next_cond, false);
         }
     }
 }

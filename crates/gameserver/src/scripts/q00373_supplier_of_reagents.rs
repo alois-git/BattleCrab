@@ -105,7 +105,7 @@ const FORMULAS: [(i64, i32, i32, i32); 15] = [
 ];
 
 /// Temperature: success chance of 100 and products made.
-const TEMPERATURES: [(i32, i32, i64); 3] = [(1, 100, 1), (2, 45, 2), (3, 15, 3)];
+const TEMPERATURES: [(i32, i32, i64); 3] = [(1, 100, 1), (2, 33, 3), (3, 20, 5)];
 
 /// The item id in `event` at characters 9..13 (`31149-03-6011.htm`).
 fn item_in(event: &str) -> Option<i32> {
@@ -215,7 +215,7 @@ impl QuestScript for Q00373SupplierOfReagents {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(-1, 3) else {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
         };
         let Some(drop) = drop_of(ctx.npc_id) else {

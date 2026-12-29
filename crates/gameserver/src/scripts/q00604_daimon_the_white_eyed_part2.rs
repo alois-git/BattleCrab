@@ -2,7 +2,8 @@
 //! `dist/game/data/scripts/quests/Q00604_DaimonTheWhiteEyedPart2/Q00604_DaimonTheWhiteEyedPart2.java`.
 //!
 //! The summon crystal calls Daimon the White-Eyed at his altar; he leaves
-//! after 20 minutes. Everyone nearby in the killer's party who was on the quest
+//! after 20 minutes. If he left or somebody else killed him, the altar calls him
+//! again for free. Everyone nearby in the killer's party who was on the quest
 //! gets his essence. A killed Daimon cannot be called again for 12 to 36 hours
 //! (global variable `DAIMON_THE_WHITE_EYED_RESPAWN_TIME`).
 
@@ -161,12 +162,9 @@ impl QuestScript for Q00604DaimonTheWhiteEyedPart2 {
             } else if memo == 21 {
                 if daimon_present(ctx) {
                     htmltext = "31541-03.html".into();
-                } else if ctx.has_quest_items(&[SUMMON_CRYSTAL]) {
-                    ctx.take_items(SUMMON_CRYSTAL, -1);
+                } else {
                     summon_daimon(ctx);
                     htmltext = "31541-02.html".into();
-                } else {
-                    htmltext = "31541-04.html".into();
                 }
             } else if memo >= 22 {
                 htmltext = "31541-05.html".into();

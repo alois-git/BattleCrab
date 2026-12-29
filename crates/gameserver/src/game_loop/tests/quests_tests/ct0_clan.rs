@@ -171,8 +171,9 @@ fn q00508_raid_trophy_for_reputation() {
     killed_by(&mut w, HEKATON_PRIME, MEMBER);
     killed_by(&mut w, HEKATON_PRIME, PLAYER);
     assert_eq!(item_count(&w, PLAYER, NUCLEUS_OF_HEKATON_PRIME), 1, "one at a time");
+    w.force_rolls([35]);
     talk_page!(w, rx, n[0], Q508, "30868-2b.htm");
-    assert_eq!(reputation(&w), 150);
+    assert_eq!(reputation(&w), 75, "40 to 75 points");
     assert_eq!(item_count(&w, PLAYER, NUCLEUS_OF_HEKATON_PRIME), 0);
     assert!(quest_started(&w, PLAYER, Q508), "repeatable while started");
 }
@@ -194,8 +195,9 @@ fn q00509_level_6_raid_trophy() {
     event_page!(w, rx, n[0], Q509, "5", "31331-5.htm");
     talk_page!(w, rx, n[0], Q509, "31331-5a.htm");
     killed_by(&mut w, 25514, PLAYER);
+    w.force_rolls([0]);
     talk_page!(w, rx, n[0], Q509, "31331-5b.htm");
-    assert_eq!(reputation(&w), 300);
+    assert_eq!(reputation(&w), 130, "130 to 165 points");
     event_page!(w, rx, n[0], Q509, "31331-7.htm", "31331-7.htm");
     assert!(quest_of(&w, PLAYER, Q509).is_none());
 }
@@ -215,9 +217,8 @@ fn q00504_gates_and_no_siege_yet() {
     make_clan(&mut w, 3, true);
     talk_page!(w, rx, n[0], Q504, "35437-04.htm");
     make_clan(&mut w, 4, true);
+    // The owner of a castle may try out, the owner of a clan hall may not.
     w.clans.get_mut(&CLAN_ID).unwrap().castle_id = 1;
-    talk_page!(w, rx, n[0], Q504, "35437-10.htm");
-    w.clans.get_mut(&CLAN_ID).unwrap().castle_id = 0;
     let page = talk(&mut w, &mut rx, n[0], Q504).unwrap();
     assert!(page.contains("Preliminary tryouts begin one hour before"), "{page}");
     assert!(!page.contains("%nextSiege%"));
@@ -225,7 +226,7 @@ fn q00504_gates_and_no_siege_yet() {
 }
 
 /// A started tryout (as if the hall were waiting for its battle): 30 Tarlk
-/// amulets at 60% for one Trophy of Alliance.
+/// amulets at 60 to 90 % for one Trophy of Alliance.
 #[test]
 fn q00504_amulets_for_the_trophy() {
     let (mut w, mut rx, n) = setup(40, &quest_rows([4332, 5009]), &[35437]);
@@ -233,8 +234,12 @@ fn q00504_amulets_for_the_trophy() {
     seed_quest(&mut w, Q504, true, &[("cond", "1"), ("siege", "0")]);
     kill_with(&mut w, 20570, &[6]);
     assert_eq!(item_count(&w, PLAYER, 4332), 0, "roll 6 misses");
-    for _ in 0..30 {
-        kill_with(&mut w, 20571, &[5]);
+    add_test_npc(&mut w, NPC_OID + 50, 20570, "Monster", 40, 30, 0, 0);
+    w.force_rolls([5]);
+    quests::notify_kill(&mut w, PLAYER, NPC_OID + 50, 20570, true);
+    assert_eq!(item_count(&w, PLAYER, 4332), 1, "the kill of a pet counts");
+    for _ in 0..29 {
+        kill_with(&mut w, 20573, &[8]);
     }
     kill_with(&mut w, 20571, &[0]);
     assert_eq!(item_count(&w, PLAYER, 4332), 30, "never more than 30");
@@ -297,6 +302,14 @@ fn q501_items() -> Vec<(i32, &'static str, bool)> {
     items
 }
 
+fn load_kalis_poison(world: &mut World) {
+    let poison = crate::data::skill_data::SkillData::load_from(crate::data::DIST_GAME)
+        .get(4082, 1)
+        .cloned()
+        .expect("Poison of Death");
+    world.data.skill_data.insert_for_test(poison);
+}
+
 #[test]
 fn q00501_rodemai_gates() {
     let (mut w, mut rx, n) = setup(40, &q501_items(), &[30756]);
@@ -320,11 +333,7 @@ fn q00501_rodemai_gates() {
 fn q00501_full_proof() {
     let (mut w, mut rx, n) = setup(40, &q501_items(), &[30756, 30757, 30759, 30758]);
     let (rodemai, statue, kalis, athrea) = (n[0], n[1], n[2], n[3]);
-    let poison = crate::data::skill_data::SkillData::load_from(crate::data::DIST_GAME)
-        .get(4082, 1)
-        .cloned()
-        .expect("Poison of Death");
-    w.data.skill_data.insert_for_test(poison);
+    load_kalis_poison(&mut w);
     for chest in 27173..=27177 {
         register_npc(&mut w, chest, "Monster", 40);
     }
@@ -363,15 +372,15 @@ fn q00501_full_proof() {
     );
     talk_page!(w, rx, kalis, Q501, "30759-10.htm");
 
-    // The herbs drop to the member at 1 in 10, once each.
+    assert_eq!(member_talk(&mut w, &mut member_rx, kalis, Q501), Some(page(Q501, "30759-12.htm", kalis)));
+
+    // The herbs drop to the member at 1 in 10, as many as the clan likes.
     for (mob, herb) in [(20644, 3832), (20685, 3833), (20576, 3834)] {
         killed_by_with(&mut w, mob, MEMBER, &[0]);
         assert_eq!(item_count(&w, MEMBER, herb), 0, "roll 0 misses");
         killed_by_with(&mut w, mob, MEMBER, &[1]);
         killed_by_with(&mut w, mob, MEMBER, &[1]);
-        assert_eq!(item_count(&w, MEMBER, herb), 1, "only while the leader needs it");
-        assert_eq!(w.forced_rolls_front(), Some(1), "no roll once the herb is found");
-        w.clear_forced_rolls();
+        assert_eq!(item_count(&w, MEMBER, herb), 2);
     }
 
     // Athrea's chests: four bingos win the Blood of Eva.
@@ -405,6 +414,101 @@ fn q00501_full_proof() {
     talk_page!(w, rx, rodemai, Q501, "30756-09.htm");
     assert_eq!(item_count(&w, PLAYER, PROOF_OF_ALLIANCE), 1);
     assert!(quest_of(&w, PLAYER, Q501).is_none());
+}
+
+/// A member's failed offering is worth a symbol only when it killed him.
+#[test]
+fn q00501_the_deadly_offering() {
+    let (mut w, _rx, n) = setup(40, &q501_items(), &[30757]);
+    make_clan(&mut w, 3, true);
+    seed_quest(&mut w, Q501, true, &[("cond", "2"), ("state", "2")]);
+    let mut member_rx = add_member(&mut w);
+    w.objects.get_component_mut::<Player>(&MEMBER).unwrap().level = 40;
+    let mut offer = |w: &mut World| {
+        assert_eq!(member_talk(w, &mut member_rx, n[0], Q501), Some(page(Q501, "30757-01.htm", n[0])));
+        w.force_rolls([5]);
+        assert_eq!(member_event(w, &mut member_rx, Q501, "30757-03.htm"), Some(page(Q501, "30757-03.htm", n[0])));
+    };
+    offer(&mut w);
+    advance_ticks(&mut w, 50);
+    assert_eq!(item_count(&w, MEMBER, SYMBOL_OF_LOYALTY), 0, "still alive");
+    offer(&mut w);
+    w.objects.get_component_mut::<model::components::stats::Vitals>(&MEMBER).unwrap().dead = true;
+    advance_ticks(&mut w, 50);
+    assert_eq!(item_count(&w, MEMBER, SYMBOL_OF_LOYALTY), 1);
+}
+
+/// Three symbols were given, the poison ran out: the statue takes offerings again.
+#[test]
+fn q00501_second_try_after_the_poison() {
+    let (mut w, mut rx, n) = setup(40, &q501_items(), &[30757, 30759]);
+    let (statue, kalis) = (n[0], n[1]);
+    load_kalis_poison(&mut w);
+    make_clan(&mut w, 3, true);
+    seed_quest(&mut w, Q501, true, &[("cond", "2"), ("state", "2"), ("symbols", "3")]);
+    give(&mut w, SYMBOL_OF_LOYALTY, 3);
+    talk_page!(w, rx, kalis, Q501, "30759-06.htm");
+    event_page!(w, rx, kalis, Q501, "30759-07.htm", "30759-07.htm");
+    w.objects.get_component_mut::<model::components::skills::Buffs>(&PLAYER).unwrap().0.clear();
+    talk_page!(w, rx, kalis, Q501, "30759-09.htm");
+    give(&mut w, SYMBOL_OF_LOYALTY, 1);
+    talk_page!(w, rx, kalis, Q501, "30759-01.htm");
+    event_page!(w, rx, kalis, Q501, "30759-03.htm", "30759-03.htm");
+    let mut member_rx = add_member(&mut w);
+    w.objects.get_component_mut::<Player>(&MEMBER).unwrap().level = 40;
+    assert_eq!(member_talk(&mut w, &mut member_rx, statue, Q501), Some(page(Q501, "30757-01.htm", statue)));
+    // Blood of Eva won in the first try still counts.
+    give(&mut w, SYMBOL_OF_LOYALTY, 2);
+    talk_page!(w, rx, kalis, Q501, "30759-06.htm");
+    event_page!(w, rx, kalis, Q501, "30759-07.htm", "30759-07.htm");
+    for item in HERBS.into_iter().chain([BLOOD_OF_EVA]) {
+        give(&mut w, item, 1);
+    }
+    talk_page!(w, rx, kalis, Q501, "30759-08.htm");
+}
+
+/// The chests go after five minutes, whoever called them, and then the clan can
+/// pay for new ones.
+#[test]
+fn q00501_chests_go_and_come_back() {
+    let (mut w, _rx, n) = setup(40, &q501_items(), &[30758]);
+    let athrea = n[0];
+    for chest in 27173..=27177 {
+        register_npc(&mut w, chest, "Monster", 40);
+    }
+    insert_adena_template(&mut w);
+    make_clan(&mut w, 3, true);
+    seed_quest(&mut w, Q501, true, &[("cond", "3"), ("state", "3")]);
+    give(&mut w, 3872, 1);
+    let mut member_rx = add_member(&mut w);
+    let chests = |w: &mut World| (27173..=27177).map(|id| npcs_of(w, id).len()).sum::<usize>();
+    assert_eq!(
+        member_talk(&mut w, &mut member_rx, athrea, Q501),
+        Some(page(Q501, "30758-01.htm", athrea)),
+        "no herb needed"
+    );
+    assert_eq!(member_event(&mut w, &mut member_rx, Q501, "30758-02.htm"), Some(page(Q501, "30758-02.htm", athrea)));
+    assert_eq!(member_event(&mut w, &mut member_rx, Q501, "30758-03.htm"), Some(page(Q501, "30758-03.htm", athrea)));
+    assert_eq!(chests(&mut w), 16);
+    advance_ticks(&mut w, 3001);
+    assert_eq!(chests(&mut w), 0);
+    inventory::add_inventory_item(&mut w, MEMBER, 57, 10_000).unwrap();
+    assert_eq!(member_talk(&mut w, &mut member_rx, athrea, Q501), Some(page(Q501, "30758-05.htm", athrea)));
+    assert_eq!(member_event(&mut w, &mut member_rx, Q501, "30758-07.htm"), Some(page(Q501, "30758-07.htm", athrea)));
+    assert_eq!(adena_of(&w, MEMBER), 0);
+    assert_eq!(member_event(&mut w, &mut member_rx, Q501, "30758-03.htm"), Some(page(Q501, "30758-03.htm", athrea)));
+    assert_eq!(chests(&mut w), 16);
+}
+
+/// The offering used to start the quest for a member, who then could never lead it.
+#[test]
+fn q00501_a_former_helper_can_take_the_quest() {
+    let (mut w, mut rx, n) = setup(40, &q501_items(), &[30756]);
+    make_clan(&mut w, 3, true);
+    seed_quest(&mut w, Q501, true, &[("symbol", "1")]);
+    talk_page!(w, rx, n[0], Q501, "30756-04.htm");
+    event_page!(w, rx, n[0], Q501, "30756-07.htm", "30756-07.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q501), Some(1));
 }
 
 /// Without the poison, Kalis sends the leader back to state 1.
@@ -558,8 +662,49 @@ fn q00503_full_pursuit() {
     talk_page!(w, rx, gustav, Q503, "30760-19.htm");
     event_page!(w, rx, gustav, Q503, "30760-20.htm", "30760-20.htm");
     assert_eq!(item_count(&w, PLAYER, SEAL_OF_ASPIRATION), 1);
-    assert!(quest_of(&w, PLAYER, Q503).is_some_and(|q| q.state == crate::model::quest::state::COMPLETED));
+    assert!(quest_of(&w, PLAYER, Q503).is_none(), "the leader's next clan can do it again");
     assert!(quest_of(&w, MEMBER, Q503).is_none(), "finishQuestToClan");
+}
+
+/// Wyrms that were lost can be called again, without more eggs from the bag.
+/// They leave after three minutes, the corpse after ten seconds.
+#[test]
+fn q00503_the_corpses_call_more_wyrms() {
+    let (mut w, mut rx, n) = setup(40, &q503_items(), &[30762, 30761]);
+    register_npc(&mut w, 27178, "Monster", 40);
+    make_clan(&mut w, 4, true);
+    seed_quest(&mut w, Q503, true, &[("cond", "2"), ("kurt", "0"), ("lutz", "1"), ("fritz", "1")]);
+    give(&mut w, 3840, 9);
+    for (corpse, id) in [(n[0], 30762), (n[1], 30761)] {
+        talk_page!(w, rx, corpse, Q503, &format!("{id}-01.htm"));
+        event_page!(w, rx, corpse, Q503, &format!("{id}-02.htm"), &format!("{id}-03.htm"));
+    }
+    assert_eq!(item_count(&w, PLAYER, 3840), 9);
+    assert_eq!(npcs_of(&mut w, 27178).len(), 4);
+    advance_ticks(&mut w, 101);
+    assert!(npcs_of(&mut w, 30762).is_empty(), "the corpse is gone for a while");
+    let wyrm = npcs_of(&mut w, 27178)[0];
+    quests::notify_kill(&mut w, PLAYER, wyrm, 27178, true);
+    assert_eq!(item_count(&w, PLAYER, 3840), 10, "a kill by the leader's pet counts");
+    advance_ticks(&mut w, 1700);
+    assert!(npcs_of(&mut w, 27178).is_empty());
+}
+
+#[test]
+fn q00503_a_seal_for_the_next_clan() {
+    let (mut w, mut rx, n) = setup(40, &q503_items(), &[30760]);
+    make_clan(&mut w, 4, true);
+    seed_quest(&mut w, Q503, false, &[]);
+    w.objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap()
+        .0
+        .get_mut(Q503)
+        .unwrap()
+        .state = crate::model::quest::state::COMPLETED;
+    talk_page!(w, rx, n[0], Q503, "30760-04.htm");
+    event_page!(w, rx, n[0], Q503, "30760-08.htm", "30760-08.htm");
+    assert!(quest_started(&w, PLAYER, Q503));
 }
 
 /// The Imperial Gravekeeper calls 4 slaves at 80/40/20% HP and teleports at

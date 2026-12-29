@@ -98,7 +98,7 @@ impl QuestScript for Q00602ShadowOfLight {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(1, 3) else {
+        let Some(member) = ctx.random_party_member_state(1, 1) else {
             return;
         };
         let chance = if ctx.npc_id == BUFFALO_SLAVE { 45 } else { 50 };

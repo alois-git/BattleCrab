@@ -2,7 +2,7 @@
 //! `dist/game/data/scripts/quests/Q00504_CompetitionForTheBanditStronghold/Q00504_CompetitionForTheBanditStronghold.java`.
 //!
 //! The tryouts for the Bandit Stronghold clan-hall battle: in the hour before
-//! the battle, a clan leader (level-4+ clan, no hall or castle) brings the
+//! the battle, a clan leader (level-4+ clan, no hall) brings the
 //! messenger 30 Tarlk amulets for a Trophy of Alliance.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
@@ -13,6 +13,16 @@ const TARLK_AMULET: i32 = 4332;
 const TROPHY_OF_ALLIANCE: i32 = 5009;
 const CLAN_MIN_LEVEL: i32 = 4;
 const MOBS: [i32; 5] = [20570, 20571, 20572, 20573, 20574];
+
+/// Of 10.
+fn amulet_chance(npc_id: i32) -> i32 {
+    match npc_id {
+        20570 => 6,
+        20571 | 20574 => 7,
+        20572 => 8,
+        _ => 9,
+    }
+}
 
 /// What the quest reads from the Bandit Stronghold (siegable hall 35).
 mod bandit_stronghold {
@@ -89,7 +99,7 @@ impl QuestScript for Q00504CompetitionForTheBanditStronghold {
                     htmltext = "35437-05.htm".into();
                 } else if ctx.clan_level() < CLAN_MIN_LEVEL {
                     htmltext = "35437-04.htm".into();
-                } else if ctx.clan_owns_hall_or_castle() {
+                } else if ctx.clan_owns_hall() {
                     htmltext = "35437-10.htm".into();
                 } else if !bandit_stronghold::is_waiting_battle(ctx.world) {
                     // The tryouts only run in the hour before the battle.
@@ -129,15 +139,10 @@ impl QuestScript for Q00504CompetitionForTheBanditStronghold {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // Clan quest items only drop for the character's own killing blow,
-        // not a pet's or servitor's.
-        if ctx.attack_is_summon() {
-            return;
-        }
         if !ctx.has_qs()
             || !ctx.is_started()
             || ctx.has_quest_items(&[TROPHY_OF_ALLIANCE])
-            || ctx.roll(10) >= 6
+            || ctx.roll(10) >= amulet_chance(ctx.npc_id)
         {
             return;
         }

@@ -223,9 +223,11 @@ impl QuestScript for Q00420LittleWing {
                 }
             }
             "30610-05.htm" | "30610-06.htm" | "30610-12.htm" | "30610-13.htm" => {
-                if ctx.is_cond(1) {
+                let is_replacement = matches!(event, "30610-12.htm" | "30610-13.htm");
+                let may_order = if is_replacement { ctx.get_int("deluxestone") == 2 } else { ctx.is_cond(1) };
+                if may_order {
                     ctx.set_cond(2, true);
-                    if matches!(event, "30610-12.htm" | "30610-13.htm") {
+                    if is_replacement {
                         ctx.set_var("deluxestone", "1");
                     }
                     let list = if matches!(event, "30610-05.htm" | "30610-12.htm") {
@@ -529,7 +531,10 @@ impl QuestScript for Q00420LittleWing {
             20551 => egg_drop(ctx, SCALE_OF_DRAKE_KALIBRAN, EGG_OF_DRAKE_KALIBRAN, "Hey! Everybody watch the eggs!"),
             20270 => egg_drop(ctx, SCALE_OF_WYVERN_SUZET, EGG_OF_WYVERN_SUZET, "I thought I'd caught one share... Whew!"),
             20202 => {
-                if ctx.has_quest_items(&[SCALE_OF_WYVERN_SHAMHAI]) && ctx.quest_items_count(EGG_OF_WYVERN_SHAMHAI) < 20 {
+                if ctx.has_quest_items(&[SCALE_OF_WYVERN_SHAMHAI])
+                    && ctx.quest_items_count(EGG_OF_WYVERN_SHAMHAI) < 20
+                    && ctx.roll(10) < 5
+                {
                     give_counted(ctx, EGG_OF_WYVERN_SHAMHAI, 20);
                 }
             }

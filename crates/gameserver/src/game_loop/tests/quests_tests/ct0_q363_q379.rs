@@ -107,6 +107,7 @@ fn q00364_jovial_accordion() {
     w.force_rolls([1]);
     event_page!(w, rx, cloth, Q, "30961-04.htm", "30961-04.htm");
     assert_eq!((item_count(&w, PLAYER, 4321), item_count(&w, PLAYER, 4322)), (1, 0), "beer found, clothes not");
+    talk_page!(w, rx, swan, Q, "30957-03.htm");
     talk_page!(w, rx, xaber, Q, "30075-02.htm");
     talk_page!(w, rx, sabrin, Q, "30060-01.htm");
     talk_page!(w, rx, swan, Q, "30957-05.htm");
@@ -131,10 +132,19 @@ fn q00365_devils_legacy() {
     w.force_rolls([0, 0]);
     event_page!(w, rx, collob, Q, "30092-05.htm", "30092-05.htm");
     assert_eq!((item_count(&w, PLAYER, 955), adena_of(&w, PLAYER)), (1, 0), "a scroll for 600 adena");
-    give(&mut w, 5873, 2);
+    // A poisoned chest: Collob opens no more until the next one drops.
+    give(&mut w, 57, 1200);
+    give(&mut w, 5873, 1);
+    w.force_rolls([99, 0]);
+    event_page!(w, rx, collob, Q, "30092-05.htm", "30092-06.htm");
+    give(&mut w, 5873, 1);
+    talk_page!(w, rx, collob, Q, "30092-04.htm");
+    event_page!(w, rx, collob, Q, "30092-05.htm", "30092-04.htm");
+    kill_with(&mut w, 20836, &[0]);
+    talk_page!(w, rx, collob, Q, "30092-01.htm");
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, randolf, Q, "30095-05.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 3200);
+    assert_eq!(adena_of(&w, PLAYER) - adena, 2 * 400 + 4670);
     event_page!(w, rx, randolf, Q, "30095-06.htm", "30095-06.htm");
     assert!(done(&w, Q));
 }
@@ -157,39 +167,49 @@ fn q00366_and_q00368_hunts() {
     event_page!(w, rx, restina, Q368, "30926-02.htm", "30926-02.htm");
     kill_with(&mut w, 20795, &[769_999]);
     kill_with(&mut w, 20795, &[770_000]);
-    give(&mut w, 5881, 10);
+    give(&mut w, 5881, 9);
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, restina, Q368, "30926-04.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 250 * 11 + 5730);
+    assert_eq!(adena_of(&w, PLAYER) - adena, 250 * 10 + 5730);
 }
 
+/// Every hit on Catherok may charge the lamp one step or break it.
 #[test]
 fn q00367_electrifying_recharge() {
     const Q: &str = "Q00367_ElectrifyingRecharge";
-    let (mut w, mut rx, n) = setup(37, &items([5875, 5876, 5877, 5878, 5879, 5880], &[4553]), &[30673]);
+    let (mut w, mut rx, n) = setup(37, &items([5875, 5876, 5877, 5878, 5879, 5880], &[4445]), &[30673]);
     register_npc(&mut w, 21035, "Monster", 40);
     add_test_npc(&mut w, NPC_OID + 50, 21035, "Monster", 40, 30, 0, 0);
+    let hit_catherok = |w: &mut World, roll: i32| {
+        w.force_rolls([roll]);
+        quests::notify_attack(w, PLAYER, NPC_OID + 50, 21035, None, false);
+    };
     talk_page!(w, rx, n[0], Q, "30673-01.htm");
     event_page!(w, rx, n[0], Q, "30673-03.htm", "30673-03.htm");
-    // Catherok's lightning charges the lamp: a broken lamp first.
-    w.force_rolls([0]);
-    quests::notify_spell_finished(&mut w, NPC_OID + 50, 21035, 4072, PLAYER);
+    talk_page!(w, rx, n[0], Q, "30673-03.htm");
+    hit_catherok(&mut w, 2);
+    assert_eq!(item_count(&w, PLAYER, 5875), 1, "most hits do nothing");
+    hit_catherok(&mut w, 0);
     assert_eq!((item_count(&w, PLAYER, 5876), item_count(&w, PLAYER, 5875)), (1, 0));
     talk_page!(w, rx, n[0], Q, "30673-04.htm");
     event_page!(w, rx, n[0], Q, "30673-09.htm", "30673-09.htm");
-    assert_eq!(item_count(&w, PLAYER, 5875), 1, "a new lamp");
-    w.force_rolls([3]);
-    quests::notify_spell_finished(&mut w, NPC_OID + 50, 21035, 4072, PLAYER);
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2), "the charged lamp");
-    w.force_rolls([0]);
+    assert_eq!(item_count(&w, PLAYER, 5876), 1, "the player keeps the charge");
+    hit_catherok(&mut w, 1);
+    assert_eq!((item_count(&w, PLAYER, 5876), item_count(&w, PLAYER, 5880)), (0, 1), "a broken lamp");
+    talk_page!(w, rx, n[0], Q, "30673-05.htm");
+    assert_eq!((item_count(&w, PLAYER, 5880), item_count(&w, PLAYER, 5875)), (0, 1), "a new lamp");
+    for _ in 0..4 {
+        hit_catherok(&mut w, 0);
+    }
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 5879)), (Some(2), 1), "the full lamp");
+    w.force_rolls([13]);
     talk_page!(w, rx, n[0], Q, "30673-06.htm");
-    assert_eq!(item_count(&w, PLAYER, 4553), 1, "a recipe");
+    assert_eq!(item_count(&w, PLAYER, 4445), 1, "a dye");
     event_page!(w, rx, n[0], Q, "30673-07.htm", "30673-07.htm");
     assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 5875)), (Some(1), 1), "another round");
 }
 
-/// Kept CT_0 bug: nothing sets the memo state, so the shards always count
-/// to 200 each (cond 4) and cond 2's 12,500 adena never comes.
+/// First 50 shards of each kind, then 200.
 #[test]
 fn q00369_collector_of_jewels() {
     const Q: &str = "Q00369_CollectorOfJewels";
@@ -198,12 +218,19 @@ fn q00369_collector_of_jewels() {
     event_page!(w, rx, n[0], Q, "30376-03.htm", "30376-03.htm");
     give(&mut w, 5882, 50);
     give(&mut w, 5883, 49);
-    kill_with(&mut w, 20616, &[0]);
-    assert_eq!((item_count(&w, PLAYER, 5883), quest_cond(&w, PLAYER, Q)), (50, Some(1)), "no cond 2 at 50 each");
+    kill_with(&mut w, 20616, &[600_001]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
     talk_page!(w, rx, n[0], Q, "30376-04.htm");
-    give(&mut w, 5882, 150);
-    give(&mut w, 5883, 148);
-    kill_with(&mut w, 20747, &[0]);
+    kill_with(&mut w, 20616, &[600_000]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, n[0], Q, "30376-05.htm");
+    assert_eq!((adena_of(&w, PLAYER) - adena, item_count(&w, PLAYER, 5882)), (12500, 0));
+    event_page!(w, rx, n[0], Q, "30376-07.htm", "30376-07.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
+    give(&mut w, 5882, 200);
+    give(&mut w, 5883, 199);
+    kill_with(&mut w, 20747, &[850_000]);
     assert_eq!((item_count(&w, PLAYER, 5883), quest_cond(&w, PLAYER, Q)), (200, Some(4)));
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, n[0], Q, "30376-10.htm");
@@ -236,6 +263,24 @@ fn q00371_shrieks_of_ghosts() {
     assert!(done(&w, Q));
 }
 
+/// The killer counts once, like every other member with the quest.
+#[test]
+fn q00371_every_party_member_has_the_same_chance() {
+    const Q: &str = "Q00371_ShrieksOfGhosts";
+    const MEMBER: i32 = 3002;
+    const HALLATES_COMMANDER: i32 = 20824;
+    let (mut w, _rx, _n) = setup(59, &items([5903, 6002], &[]), &[30867]);
+    let _member_rx = ingame_player(&mut w, 2, MEMBER, 30, 0, 0);
+    make_party(&mut w, &[PLAYER, MEMBER], LootRule::FindersKeepers);
+    for player in [PLAYER, MEMBER] {
+        seed_started(&mut w, player, Q, 1);
+    }
+    kill_with(&mut w, HALLATES_COMMANDER, &[1, 0]);
+    assert_eq!((item_count(&w, PLAYER, 5903), item_count(&w, MEMBER, 5903)), (0, 1));
+    kill_with(&mut w, HALLATES_COMMANDER, &[0, 0]);
+    assert_eq!((item_count(&w, PLAYER, 5903), item_count(&w, MEMBER, 5903)), (1, 1));
+}
+
 #[test]
 fn q00372_legacy_of_insolence() {
     const Q: &str = "Q00372_LegacyOfInsolence";
@@ -244,8 +289,8 @@ fn q00372_legacy_of_insolence() {
     let (walderal, patrin) = (n[0], n[1]);
     talk_page!(w, rx, walderal, Q, "30844-02.htm");
     event_page!(w, rx, walderal, Q, "30844-04.htm", "30844-04.htm");
-    kill_with(&mut w, 20817, &[299_999]);
-    kill_with(&mut w, 20817, &[300_000]);
+    kill_with(&mut w, 20817, &[301_999]);
+    kill_with(&mut w, 20817, &[302_000]);
     assert_eq!(item_count(&w, PLAYER, 5966), 1, "a red parchment");
     event_page!(w, rx, walderal, Q, "30844-07.htm", "30844-06.htm");
     event_page!(w, rx, walderal, Q, "0", "30844-07a.htm");
@@ -292,14 +337,14 @@ fn q00373_supplier_of_reagents() {
     give(&mut w, 6017, 2);
     event_page!(w, rx, urn, Q, "31149-03-6011.htm", "31149-03-6011.htm");
     event_page!(w, rx, urn, Q, "31149-06-6017.htm", "31149-06-6017.htm");
-    // The hottest mix fails above 15 of 100 and still uses the reagents.
-    w.force_rolls([15]);
+    // The hottest mix fails from 20 of 100 and still uses the reagents.
+    w.force_rolls([20]);
     event_page!(w, rx, urn, Q, "31149-12-3.htm", "31149-11.htm");
     assert_eq!((item_count(&w, PLAYER, 6011), item_count(&w, PLAYER, 6017)), (0, 1));
     give(&mut w, 6011, 10);
-    w.force_rolls([14]);
+    w.force_rolls([19]);
     event_page!(w, rx, urn, Q, "31149-12-3.htm", "31149-12-6021.htm");
-    assert_eq!(item_count(&w, PLAYER, 6021), 3, "three dracoplasm");
+    assert_eq!(item_count(&w, PLAYER, 6021), 5, "five dracoplasm");
     event_page!(w, rx, urn, Q, "31149-12-1.htm", "31149-13.htm");
     event_page!(w, rx, wesley, Q, "30166-09.htm", "30166-09.htm");
     assert!(done(&w, Q));
@@ -351,9 +396,10 @@ fn q00376_and_q00377_giants_cave() {
     talk_page!(w, rx, sobling, Q1, "31147-02.htm");
     event_page!(w, rx, sobling, Q1, "31147-03.htm", "31147-03.htm");
     assert_eq!(item_count(&w, PLAYER, 5891), 1, "the basic dictionary");
-    // The book at 8 of 1000, then the parchment roll.
-    kill_with(&mut w, 20647, &[8, 999_999]);
-    assert_eq!((item_count(&w, PLAYER, 5890), item_count(&w, PLAYER, 5944)), (1, 0));
+    // The book below 2 of 1000, then the parchment roll.
+    kill_with(&mut w, 20647, &[2, 26_000]);
+    kill_with(&mut w, 20647, &[1, 26_001]);
+    assert_eq!((item_count(&w, PLAYER, 5890), item_count(&w, PLAYER, 5944)), (1, 1));
     talk_page!(w, rx, sobling, Q1, "31147-07.htm");
     talk_page!(w, rx, cliff, Q1, "30182-01.htm");
     event_page!(w, rx, cliff, Q1, "30182-02.htm", "30182-02.htm");
@@ -369,8 +415,8 @@ fn q00376_and_q00377_giants_cave() {
     // Part 2 needs the intermediate dictionary.
     talk_page!(w, rx, sobling, Q2, "31147-02.htm");
     event_page!(w, rx, sobling, Q2, "31147-03.htm", "31147-03.htm");
-    kill_with(&mut w, 20658, &[239_999]);
-    kill_with(&mut w, 20658, &[999_999]);
+    kill_with(&mut w, 20658, &[15_000]);
+    kill_with(&mut w, 20658, &[15_001]);
     assert_eq!(item_count(&w, PLAYER, 5955), 1);
     for book in 5945..=5949 {
         give(&mut w, book, 1);
