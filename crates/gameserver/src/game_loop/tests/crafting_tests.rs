@@ -379,8 +379,7 @@ fn manufacture_store_craft_for_customer() {
     drain(&mut m_rx);
     drain(&mut c_rx);
 
-    crafting::open_sell_list(&mut world, 2, 3002, 3001);
-    on_packet(&mut world, 2, shop_make_item_packet(RECIPE_LIST, 0));
+    on_packet(&mut world, 2, shop_make_item_packet(RECIPE_LIST, 1000));
 
     let cust = world.objects.get_component::<Inventory>(&3002).unwrap();
     assert_eq!(cust.count_of(PRODUCT), 1, "product delivered to customer");
@@ -676,10 +675,10 @@ fn craft_packet(opcode: u8, values: &[i32]) -> Vec<u8> {
     w.into_bytes()
 }
 
-fn shop_make_item_packet(recipe_id: i32, third_number: i32) -> Vec<u8> {
+fn shop_make_item_packet(recipe_id: i32, price_seen: i32) -> Vec<u8> {
     craft_packet(
         cop::REQUEST_RECIPE_SHOP_MAKE_ITEM,
-        &[MAKER, recipe_id, third_number],
+        &[MAKER, recipe_id, price_seen],
     )
 }
 
@@ -719,32 +718,50 @@ fn refill_maker_mp(world: &mut World) {
     vitals.cur_mp = f64::from(vitals.max_mp);
 }
 
-fn see_the_price_list(world: &mut World) {
-    world
-        .objects
-        .add_components(&CUSTOMER, TargetRef(Some(MAKER)));
+/// The numbers after the opcode of a packet that holds only ints.
+fn ints_of(packet: &[u8]) -> Vec<i32> {
+    packet[1..]
+        .chunks_exact(4)
+        .map(|c| i32::from_le_bytes(c.try_into().unwrap()))
+        .collect()
+}
+
+fn ints_of_opcode(rx: &mut UnboundedReceiver<bytes::Bytes>, opcode: u8) -> Vec<i32> {
+    let packets = drain(rx);
+    let packet = packets.iter().rev().find(|p| p[0] == opcode);
+    ints_of(packet.unwrap_or_else(|| panic!("no packet {opcode:#x}")))
+}
+
+/// Opens the recipe in the workshop and returns the price that the window shows.
+fn price_in_the_window(world: &mut World, rx: &mut UnboundedReceiver<bytes::Bytes>) -> i32 {
+    drain(rx);
     on_packet(
         world,
         CUSTOMER_CLIENT,
-        vec![cop::REQUEST_RECIPE_SHOP_MANAGE_PREV],
+        craft_packet(cop::REQUEST_RECIPE_SHOP_MAKE_INFO, &[MAKER, RECIPE_LIST]),
     );
+    let max_mp = pvit(world, MAKER).max_mp;
+    let shown = ints_of_opcode(rx, server_packets::opcodes::RECIPE_SHOP_ITEM_INFO);
+    let nothing_tried = -1;
+    assert_eq!(shown[..2], [MAKER, RECIPE_LIST]);
+    assert_eq!(shown[3..5], [max_mp, nothing_tried]);
+    shown[5]
 }
 
-/// C4 `User::RecipeStoreBuy` (message 1404). The third number of the packet is
-/// ignored, because the Interlude client may not send the price there.
+/// The customer pays the price that the window shows, or nothing.
 #[test]
 fn a_workshop_price_changed_after_the_customer_saw_it_is_refused() {
     for changed_price in [3000, 500] {
         let (mut world, _maker_rx, mut customer_rx) = maker_and_customer();
         set_workshop_price(&mut world, 1000);
-        see_the_price_list(&mut world);
+        let price_seen = price_in_the_window(&mut world, &mut customer_rx);
+        assert_eq!(price_seen, 1000);
         set_workshop_price(&mut world, changed_price);
-        drain(&mut customer_rx);
 
         on_packet(
             &mut world,
             CUSTOMER_CLIENT,
-            shop_make_item_packet(RECIPE_LIST, 0),
+            shop_make_item_packet(RECIPE_LIST, price_seen),
         );
 
         assert_eq!(adena_of(&world, CUSTOMER), 5000, "nothing paid");
@@ -754,18 +771,23 @@ fn a_workshop_price_changed_after_the_customer_saw_it_is_refused() {
             server_packets::sm_ids::THE_OWNER_OF_THE_PRIVATE_MANUFACTURING_STORE_HAS_CHANGED_THE_PRICE_FOR_CREATING_THIS_ITEM_PLEASE_CHECK_THE_NEW_PRICE_BEFORE_TRYING_AGAIN
         ));
 
-        see_the_price_list(&mut world);
+        let price_seen = price_in_the_window(&mut world, &mut customer_rx);
         advance_ticks(&mut world, FLOOD_PROTECTION_TICKS);
         on_packet(
             &mut world,
             CUSTOMER_CLIENT,
-            shop_make_item_packet(RECIPE_LIST, 0),
+            shop_make_item_packet(RECIPE_LIST, price_seen),
         );
         assert_eq!(
             adena_of(&world, CUSTOMER),
             5000 - i64::from(changed_price),
             "the new price is paid once the customer has seen it"
         );
+        let status_and_price = &ints_of_opcode(
+            &mut customer_rx,
+            server_packets::opcodes::RECIPE_SHOP_ITEM_INFO,
+        )[4..];
+        assert_eq!(status_and_price, [1, changed_price]);
     }
 }
 
@@ -773,14 +795,13 @@ fn a_workshop_price_changed_after_the_customer_saw_it_is_refused() {
 fn a_customer_can_order_twice_from_the_same_price_list() {
     let (mut world, _maker_rx, _customer_rx) = maker_and_customer();
     set_workshop_price(&mut world, 1000);
-    see_the_price_list(&mut world);
 
     for _ in 0..2 {
         refill_maker_mp(&mut world);
         on_packet(
             &mut world,
             CUSTOMER_CLIENT,
-            shop_make_item_packet(RECIPE_LIST, 77),
+            shop_make_item_packet(RECIPE_LIST, 1000),
         );
         advance_ticks(&mut world, FLOOD_PROTECTION_TICKS);
     }
@@ -837,7 +858,6 @@ fn a_trading_customer_cannot_order_from_a_workshop() {
     let (mut world, _maker_rx, mut customer_rx) = maker_and_customer();
     let _partner_rx = ingame_caster(&mut world, PARTNER_CLIENT, PARTNER, 40, 0);
     set_workshop_price(&mut world, 1000);
-    see_the_price_list(&mut world);
     on_packet(
         &mut world,
         CUSTOMER_CLIENT,
@@ -853,7 +873,7 @@ fn a_trading_customer_cannot_order_from_a_workshop() {
     on_packet(
         &mut world,
         CUSTOMER_CLIENT,
-        shop_make_item_packet(RECIPE_LIST, 0),
+        shop_make_item_packet(RECIPE_LIST, 1000),
     );
 
     assert_eq!(adena_of(&world, CUSTOMER), 5000);
@@ -908,5 +928,305 @@ fn a_workshop_cannot_be_opened_in_attack_stance() {
 
     set_workshop_price(&mut world, 1000);
 
+    assert!(!crafting::is_manufacture_owner(&world, MAKER));
+}
+
+fn order_at_the_workshop(world: &mut World) {
+    advance_ticks(world, FLOOD_PROTECTION_TICKS);
+    on_packet(
+        world,
+        CUSTOMER_CLIENT,
+        shop_make_item_packet(RECIPE_LIST, 1000),
+    );
+}
+
+fn open_setup_window(world: &mut World) {
+    const DWARVEN_MANUFACTURE: i32 = 37;
+    let mut w = PacketWriter::new();
+    w.write_u8(cop::REQUEST_ACTION_USE);
+    w.write_i32(DWARVEN_MANUFACTURE);
+    w.write_i32(0);
+    w.write_u8(0);
+    on_packet(world, MAKER_CLIENT, w.into_bytes());
+}
+
+/// The setup window: book, MP and max MP, the known recipes, the chosen ones. The list
+/// is still there after the workshop was closed.
+#[test]
+fn the_setup_window_remembers_the_last_workshop() {
+    let (mut world, mut maker_rx, _customer_rx) = maker_and_customer();
+    let (max_mp, dwarven) = (pvit(&world, MAKER).max_mp, 0);
+    world
+        .objects
+        .get_component_mut::<Vitals>(&MAKER)
+        .unwrap()
+        .cur_mp = 50.0;
+    open_setup_window(&mut world);
+    assert_eq!(
+        ints_of_opcode(
+            &mut maker_rx,
+            server_packets::opcodes::RECIPE_SHOP_MANAGE_LIST
+        ),
+        [dwarven, 50, max_mp, 1, RECIPE_LIST, 1, 0]
+    );
+
+    set_workshop_price(&mut world, 1000);
+    on_packet(
+        &mut world,
+        MAKER_CLIENT,
+        vec![cop::REQUEST_RECIPE_SHOP_MANAGE_QUIT],
+    );
+    assert!(!crafting::is_manufacture_owner(&world, MAKER));
+    drain(&mut maker_rx);
+    open_setup_window(&mut world);
+    assert_eq!(
+        ints_of_opcode(
+            &mut maker_rx,
+            server_packets::opcodes::RECIPE_SHOP_MANAGE_LIST
+        )[6..],
+        [1, RECIPE_LIST, 0, 1000]
+    );
+}
+
+/// A refused list says why and shows the setup window again.
+#[test]
+fn a_workshop_list_that_cannot_be_offered_is_refused() {
+    use server_packets::sm_ids;
+    const KEY_OF_TITAN: i32 = 314;
+    let list = |lines: &[(i32, i32)]| {
+        let mut values = vec![lines.len() as i32];
+        values.extend(lines.iter().flat_map(|&(id, price)| [id, price]));
+        craft_packet(cop::REQUEST_RECIPE_SHOP_LIST_SET, &values)
+    };
+    let known: Vec<(i32, i32)> = (1000..1021).map(|id| (id, 5)).collect();
+    let (mut world, mut maker_rx, _customer_rx) = maker_and_customer();
+    let book = world.objects.get_component_mut::<RecipeBook>(&MAKER);
+    let book = book.unwrap();
+    book.dwarven.extend(known.iter().map(|&(id, _)| id));
+    book.dwarven.push(KEY_OF_TITAN);
+
+    for (lines, message) in [
+        (&[][..], sm_ids::NO_RECIPES_HAVE_BEEN_REGISTERED),
+        (&known[..], sm_ids::UP_TO_S1_RECIPES_CAN_BE_REGISTERED),
+        (&[(RECIPE_LIST, 0)], sm_ids::THE_RECIPE_IS_INCORRECT),
+        (&[(KEY_OF_TITAN, 9)], sm_ids::THE_RECIPE_IS_INCORRECT),
+    ] {
+        drain(&mut maker_rx);
+        on_packet(&mut world, MAKER_CLIENT, list(lines));
+        let out = drain(&mut maker_rx);
+        assert!(has_sm(&out, message), "{message}");
+        assert!(has_opcode(
+            &out,
+            server_packets::opcodes::RECIPE_SHOP_MANAGE_LIST
+        ));
+        assert!(!crafting::is_manufacture_owner(&world, MAKER));
+    }
+
+    on_packet(&mut world, MAKER_CLIENT, list(&known[..20]));
+    assert!(crafting::is_manufacture_owner(&world, MAKER));
+}
+
+/// Opening the craft window shows no result, and a refused craft is no failure.
+#[test]
+fn the_craft_window_shows_no_result_before_the_first_try() {
+    let (mut world, mut maker_rx, _customer_rx) = maker_and_customer();
+    let status = |rx: &mut UnboundedReceiver<bytes::Bytes>| {
+        ints_of_opcode(rx, server_packets::opcodes::RECIPE_ITEM_MAKE_INFO)[4]
+    };
+    on_packet(
+        &mut world,
+        MAKER_CLIENT,
+        craft_packet(cop::REQUEST_RECIPE_ITEM_MAKE_INFO, &[RECIPE_LIST]),
+    );
+    assert_eq!(status(&mut maker_rx), -1);
+
+    world
+        .objects
+        .get_component_mut::<Vitals>(&MAKER)
+        .unwrap()
+        .cur_mp = 5.0;
+    on_packet(
+        &mut world,
+        MAKER_CLIENT,
+        craft_packet(cop::REQUEST_RECIPE_ITEM_MAKE_SELF, &[RECIPE_LIST]),
+    );
+    assert_eq!(status(&mut maker_rx), -1);
+
+    on_packet(
+        &mut world,
+        MAKER_CLIENT,
+        craft_packet(cop::REQUEST_RECIPE_BOOK_OPEN, &[0]),
+    );
+    let book = ints_of_opcode(
+        &mut maker_rx,
+        server_packets::opcodes::RECIPE_BOOK_ITEM_LIST,
+    );
+    assert_eq!(book, [0, 5, 1, RECIPE_LIST, 1], "the current MP");
+}
+
+/// Nothing is used up when the product has no place, the maker cannot take the adena,
+/// or one of the two is dead, casting or fighting.
+#[test]
+fn an_order_that_cannot_be_carried_out_costs_nothing() {
+    use crate::model::components::commerce::ManufactureStore;
+    use server_packets::sm_ids;
+    type Obstacle = fn(&mut World);
+    let obstacles: [(Obstacle, Option<i16>); 6] = [
+        (
+            |world| {
+                let mut heavy = weapon_template(PRODUCT, "Broadsword");
+                heavy.weight = 100_000_000;
+                world.data.item_data.insert_for_test(heavy);
+            },
+            Some(sm_ids::YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT),
+        ),
+        (
+            |world| {
+                for object_id in 9200..9400 {
+                    give_item(world, CUSTOMER, object_id, RARE_PRODUCT, 1);
+                }
+            },
+            Some(sm_ids::YOUR_INVENTORY_IS_FULL),
+        ),
+        (
+            |world| {
+                let almost_full = world.cfg.character.max_adena - 999;
+                give_item(world, MAKER, 9002, 57, almost_full);
+            },
+            Some(sm_ids::YOU_FAILED_AT_MIXING_THE_ITEM),
+        ),
+        (
+            |world| {
+                let vitals = world.objects.get_component_mut::<Vitals>(&CUSTOMER);
+                vitals.unwrap().dead = true;
+            },
+            None,
+        ),
+        (
+            |world| {
+                let vitals = world.objects.get_component_mut::<Vitals>(&MAKER);
+                vitals.unwrap().dead = true;
+            },
+            None,
+        ),
+        (
+            |world| enter_attack_stance(world, MAKER),
+            Some(sm_ids::WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP),
+        ),
+    ];
+    for (index, (put_obstacle, message)) in obstacles.into_iter().enumerate() {
+        let (mut world, _maker_rx, mut customer_rx) = maker_and_customer();
+        set_workshop_price(&mut world, 1000);
+        put_obstacle(&mut world);
+        drain(&mut customer_rx);
+        order_at_the_workshop(&mut world);
+        assert_eq!(adena_of(&world, CUSTOMER), 5000, "obstacle {index}");
+        assert_eq!(count_of_item(&world, CUSTOMER, MATERIAL), 10);
+        assert_eq!(count_of_item(&world, CUSTOMER, PRODUCT), 0);
+        if let Some(message) = message {
+            assert!(
+                has_sm(&drain(&mut customer_rx), message),
+                "obstacle {index}"
+            );
+        }
+        let store = world.objects.get_component::<ManufactureStore>(&MAKER);
+        assert_eq!(store.unwrap().items, [(RECIPE_LIST, 1000)]);
+    }
+}
+
+/// A closed workshop answers, both to a look at a recipe and to an order.
+#[test]
+fn a_closed_workshop_says_that_it_is_closed() {
+    let (mut world, _maker_rx, mut customer_rx) = maker_and_customer();
+    for packet in [
+        craft_packet(cop::REQUEST_RECIPE_SHOP_MAKE_INFO, &[MAKER, RECIPE_LIST]),
+        shop_make_item_packet(RECIPE_LIST, 1000),
+    ] {
+        drain(&mut customer_rx);
+        on_packet(&mut world, CUSTOMER_CLIENT, packet);
+        assert!(has_sm(
+            &drain(&mut customer_rx),
+            server_packets::sm_ids::PRIVATE_STORE_ALREADY_CLOSED
+        ));
+    }
+}
+
+/// The recipe book cannot change while the workshop is open. A deleted recipe takes its
+/// shortcut with it.
+#[test]
+fn the_recipe_book_is_locked_while_the_workshop_is_open() {
+    use crate::model::components::player::Shortcuts;
+    use server_packets::sm_ids;
+    const LOCKED: i16 = sm_ids::YOU_MAY_NOT_ALTER_YOUR_RECIPE_BOOK_WHILE_ENGAGED_IN_MANUFACTURING;
+    const RECIPE_SHORTCUT: i32 = 5;
+    let (mut world, mut maker_rx, _customer_rx) = maker_and_customer();
+    let knows = |world: &World| {
+        let book = world.objects.get_component::<RecipeBook>(&MAKER);
+        book.unwrap().contains(RECIPE_LIST)
+    };
+    let mut register = vec![cop::REQUEST_SHORT_CUT_REG];
+    register.extend(shortcut_reg_body(RECIPE_SHORTCUT, 3, RECIPE_LIST, 0));
+    on_packet(&mut world, MAKER_CLIENT, register);
+    let shortcuts = |world: &World| {
+        let shortcuts = world.objects.get_component::<Shortcuts>(&MAKER);
+        shortcuts.unwrap().0.len()
+    };
+    assert_eq!(shortcuts(&world), 1);
+
+    let delete = || craft_packet(cop::REQUEST_RECIPE_BOOK_DESTROY, &[RECIPE_LIST]);
+    set_workshop_price(&mut world, 1000);
+    drain(&mut maker_rx);
+    on_packet(&mut world, MAKER_CLIENT, delete());
+    assert!(has_sm(&drain(&mut maker_rx), LOCKED));
+    assert!(knows(&world));
+
+    crafting::handle_manage_quit(&mut world, MAKER_CLIENT);
+    let ticks_between_two_transactions = 11;
+    advance_ticks(&mut world, ticks_between_two_transactions);
+    on_packet(&mut world, MAKER_CLIENT, delete());
+    assert!(has_sm(&drain(&mut maker_rx), sm_ids::S1_HAS_BEEN_DELETED));
+    assert!(!knows(&world));
+    assert_eq!(shortcuts(&world), 0);
+}
+
+#[test]
+fn no_recipe_is_learned_while_the_workshop_is_open() {
+    let (mut world, mut maker_rx, _customer_rx) = maker_and_customer();
+    let book = world.objects.get_component_mut::<RecipeBook>(&MAKER);
+    book.unwrap().dwarven.push(RECIPE_LIST_FAIL);
+    on_packet(
+        &mut world,
+        MAKER_CLIENT,
+        craft_packet(
+            cop::REQUEST_RECIPE_SHOP_LIST_SET,
+            &[1, RECIPE_LIST_FAIL, 1000],
+        ),
+    );
+    let book = world.objects.get_component_mut::<RecipeBook>(&MAKER);
+    book.unwrap().dwarven.retain(|&id| id != RECIPE_LIST);
+    give_item(&mut world, MAKER, 9003, RECIPE_ITEM, 1);
+    drain(&mut maker_rx);
+
+    crafting::learn_recipe(&mut world, MAKER_CLIENT, MAKER, 9003);
+
+    assert!(has_sm(
+        &drain(&mut maker_rx),
+        server_packets::sm_ids::YOU_MAY_NOT_ALTER_YOUR_RECIPE_BOOK_WHILE_ENGAGED_IN_MANUFACTURING
+    ));
+    assert_eq!(count_of_item(&world, MAKER, RECIPE_ITEM), 1);
+}
+
+#[test]
+fn a_player_with_a_pvp_flag_cannot_open_a_workshop() {
+    let (mut world, mut maker_rx, _customer_rx) = maker_and_customer();
+    crate::game_loop::combat::pvp::update_pvp_flag(&mut world, MAKER, 1);
+    drain(&mut maker_rx);
+    open_setup_window(&mut world);
+    let out = drain(&mut maker_rx);
+    assert!(!has_opcode(
+        &out,
+        server_packets::opcodes::RECIPE_SHOP_MANAGE_LIST
+    ));
+    set_workshop_price(&mut world, 1000);
     assert!(!crafting::is_manufacture_owner(&world, MAKER));
 }

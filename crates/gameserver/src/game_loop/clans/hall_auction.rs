@@ -1,445 +1,350 @@
-//! Clan-hall auctions (Java `model/residences/ClanHallAuction` +
-//! `ClanHallAuctionManager`) — the bid / outbid / cancel / finalize logic.
+//! Clan hall auctions.
 //!
-//! **Escrow model** (from `ClanHallAuctioneer.processBidBypass`): only the
-//! *current highest* bidder's adena is ever held. A new bid takes the bidder's
-//! adena from the clan warehouse and **refunds the previous highest bidder**; so
-//! at any moment exactly one clan's adena is escrowed per hall. Cancelling only
-//! removes the map entry (Java `removeBid` — no refund; a non-highest clan was
-//! already refunded when it was outbid, and the highest forfeits by cancelling).
-//! At finalize the highest bidder's held adena is consumed and it wins the hall.
+//! Every bid is paid when it is made and held until the auction ends. Then the
+//! highest bidder gets the hall and the others get 90 % back. The same 10 % is
+//! lost when a clan cancels its bid.
 //!
-//! Reachable through the Clan Hall Auctioneer NPC (bid/cancel) and the weekly
-//! [`ScheduledTask::ClanHallAuctionEnd`] close (finalize).
+//! An auction runs until its own saved date. A free hall is always up for auction,
+//! a week at a time. An owner can sell its hall: that costs a deposit of one
+//! week's rent, which comes back with 90 % of the price when the hall is sold.
 
+use models::entity::clanhall_auctions;
+
+use super::hall_ownership::{give_hall, owns_a_hall, schedule_hall_timer};
+use super::hall_rent::MILLIS_PER_WEEK;
 use crate::data::item_data::ADENA_ID;
 use crate::db::DbCommand;
-use crate::game_loop::clans::clan_of_or_zero;
-use crate::model::clan_hall::{ClanHallBid, ClanHallType};
+use crate::game_loop::clans::{broadcast_to_clan, clan_name_or_empty};
+use crate::game_loop::commerce::warehouse::persist_clan_warehouse;
+use crate::game_loop::time::MILLIS_PER_DAY;
+use crate::model::clan_hall::{ClanHallAuction, ClanHallBid, ClanHallSaleOffer, ClanHallSeller};
+use crate::network::server_packets::{SmParam, sm_ids, system_message_with};
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
 
-/// `Inventory.MAX_ADENA` — 999.9 billion.
-const MAX_ADENA: i64 = 99_900_000_000;
-/// Java: only a clan of level 2+ may bid.
-const MIN_CLAN_LEVEL: i32 = 2;
-/// The auction cycle length — one week (Java `ClanHallAuctionManager`'s
-/// `604800000` ms). The port re-arms this from boot rather than aligning to a
-/// fixed wall-clock instant (documented divergence, like the siege schedule's).
-const WEEK_TICKS: u64 = 7 * 24 * 60 * 60 * 10;
+const MIN_CLAN_LEVEL_TO_BID: i32 = 2;
+const HIGHEST_ADENA_STACK: i64 = i32::MAX as i64;
 
-/// What the auctioneer decided about a bid (each is one Java refusal branch).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BidOutcome {
-    /// The bid was placed (and any previous highest bidder refunded).
-    Accepted,
-    /// The hall isn't up for auction (unknown, not auctionable, already owned).
-    HallUnavailable,
-    /// No clan, or a clan below level 2.
-    ClanTooLow,
-    /// The clan already owns a hall.
-    AlreadyOwnsHall,
-    /// The clan is bidding on a different hall.
-    BiddingElsewhere,
-    /// Over the 999.9-billion adena cap.
-    BidTooHigh,
-    /// Not above the current highest bid (or the minimum).
+pub enum BidRefusal {
+    NoSuchAuction,
+    ClanLevelTooLow,
+    OwnsAHall,
+    BidsOnAnotherHall,
     BidTooLow,
-    /// Not enough adena in the clan warehouse.
     NotEnoughAdena,
 }
 
-/// `ClanHallAuction.getHighestBid` — the top bid, or the hall's minimum when
-/// there are none.
-pub(crate) fn highest_bid(world: &World, hall_id: i32) -> i64 {
-    let floor = world
-        .clan_halls
-        .get(&hall_id)
-        .map(|h| h.min_bid)
-        .unwrap_or(0);
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SaleRefusal {
+    NothingToSell,
+    NotEnoughAdena,
+}
+
+/// What is left of an amount after the auctioneer's 10 %.
+pub(crate) fn after_auction_tax(amount: i64) -> i64 {
+    amount * 9 / 10
+}
+
+/// The halls up for auction, by id.
+pub(crate) fn halls_up_for_auction(world: &World) -> Vec<i32> {
+    let mut halls: Vec<i32> = world.clan_hall_auctions.keys().copied().collect();
+    halls.sort_unstable();
+    halls
+}
+
+/// A bid has to be higher than this.
+pub(crate) fn minimum_bid(world: &World, hall_id: i32) -> i64 {
+    let standard = world.clan_halls.get(&hall_id).map_or(0, |h| h.min_bid);
+    let auction = world.clan_hall_auctions.get(&hall_id);
+    let asked = auction.and_then(|a| a.seller).map_or(0, |s| s.min_bid);
+    standard.max(asked)
+}
+
+pub(crate) fn bid_of(world: &World, hall_id: i32, clan_id: i32) -> Option<ClanHallBid> {
+    world.clan_hall_bids.get(&hall_id)?.get(&clan_id).copied()
+}
+
+pub(crate) fn bid_count(world: &World, hall_id: i32) -> usize {
     world
         .clan_hall_bids
         .get(&hall_id)
-        .and_then(|b| b.values().map(|x| x.amount).max())
-        .map(|top| top.max(floor))
-        .unwrap_or(floor)
+        .map_or(0, |bids| bids.len())
 }
 
-/// `ClanHallAuction.getHighestBidder` — the top bidding clan and its amount.
-pub(crate) fn highest_bidder(world: &World, hall_id: i32) -> Option<(i32, i64)> {
-    world
-        .clan_hall_bids
-        .get(&hall_id)?
-        .iter()
-        .max_by_key(|(_, b)| b.amount)
-        .map(|(&clan_id, b)| (clan_id, b.amount))
-}
-
-/// `ClanHallAuctionManager.checkForClanBid` — is the clan bidding on some
-/// *other* hall?
-pub(crate) fn is_bidding_elsewhere(world: &World, hall_id: i32, clan_id: i32) -> bool {
-    world
-        .clan_hall_bids
-        .iter()
-        .any(|(&id, bids)| id != hall_id && bids.contains_key(&clan_id))
-}
-
-/// Whether this clan already owns any hall (Java `getClanHallByClan != null`).
-pub(crate) fn owns_a_hall(world: &World, clan_id: i32) -> bool {
-    world.clan_halls.values().any(|h| h.owner_id == clan_id)
-}
-
-/// The hall this clan is bidding on, if any (Java `getClanHallAuctionByClan`).
-pub(crate) fn clan_bid_hall(world: &World, clan_id: i32) -> Option<i32> {
-    world
-        .clan_hall_bids
-        .iter()
+/// The hall this clan has a bid on.
+pub(crate) fn hall_bid_on(world: &World, clan_id: i32) -> Option<i32> {
+    let mut halls = world.clan_hall_bids.iter();
+    halls
         .find(|(_, bids)| bids.contains_key(&clan_id))
-        .map(|(&id, _)| id)
+        .map(|(&hall_id, _)| hall_id)
 }
 
-/// The hall an agent NPC belongs to (Java `Npc.getClanHall()`) — the hall whose
-/// `<npcs>` list names this template id.
-pub(crate) fn hall_by_npc_id(world: &World, npc_id: i32) -> Option<i32> {
-    world
-        .clan_halls
-        .values()
-        .find(|h| h.npcs.contains(&npc_id))
-        .map(|h| h.id)
+/// The highest bid, and of equal ones the oldest.
+pub(crate) fn highest_bidder(world: &World, hall_id: i32) -> Option<(i32, i64)> {
+    let bids = world.clan_hall_bids.get(&hall_id)?.iter();
+    bids.filter(|(clan_id, _)| world.clans.contains_key(clan_id))
+        .max_by_key(|(clan_id, bid)| (bid.amount, -bid.bid_time, -**clan_id))
+        .map(|(&clan_id, bid)| (clan_id, bid.amount))
 }
 
-/// `(owner clan id, hall id)` for the hall an agent NPC belongs to.
-///
-/// `None` when the NPC is not a hall agent, which for a registered manager or
-/// door manager should not happen — the scripts treat it as "refuse", not as
-/// "unowned", because an unowned hall is `owner_id == 0` and that is a
-/// different answer.
-pub(crate) fn hall_ownership(world: &World, npc_id: i32) -> Option<(i32, i32)> {
-    let hall_id = hall_by_npc_id(world, npc_id)?;
-    let owner_id = world.clan_halls.get(&hall_id).map(|h| h.owner_id)?;
-    Some((owner_id, hall_id))
-}
-
-/// `ClanHall.banishOthers` — eject every player standing inside the hall who
-/// isn't in the owning clan, to the hall's banish point. Uses the `ClanHallZone`
-/// (`clan_hall_at`) to decide who is inside.
-pub(crate) fn banish_others(world: &mut World, hall_id: i32) {
-    let Some((owner_id, banish)) = world
-        .clan_halls
-        .get(&hall_id)
-        .map(|h| (h.owner_id, h.banish))
-    else {
-        return;
-    };
-    let player_oids: Vec<i32> = world.in_game_player_oids().collect();
-    let mut targets = Vec::new();
-    for oid in player_oids {
-        let Some(pos) = world
-            .objects
-            .get_component::<crate::model::components::space::Position>(&oid)
-        else {
-            continue;
-        };
-        if world.data.zone_data.clan_hall_at(pos.x, pos.y, pos.z) != Some(hall_id) {
-            continue;
-        }
-        let clan_id = clan_of_or_zero(world, oid);
-        if clan_id != owner_id {
-            targets.push(oid);
-        }
-    }
-    for oid in targets {
-        crate::game_loop::death::teleport_player(world, oid, banish.0, banish.1, banish.2);
+/// Whether the clan may bid on this hall at all, whatever the amount.
+pub(crate) fn check_bidder(world: &World, hall_id: i32, clan_id: i32) -> Result<(), BidRefusal> {
+    let clan_level = world.clans.get(&clan_id).map_or(0, |c| c.level);
+    if clan_level < MIN_CLAN_LEVEL_TO_BID {
+        Err(BidRefusal::ClanLevelTooLow)
+    } else if owns_a_hall(world, clan_id) {
+        Err(BidRefusal::OwnsAHall)
+    } else if hall_bid_on(world, clan_id).is_some_and(|other| other != hall_id) {
+        Err(BidRefusal::BidsOnAnotherHall)
+    } else if !world.clan_hall_auctions.contains_key(&hall_id) {
+        Err(BidRefusal::NoSuchAuction)
+    } else {
+        Ok(())
     }
 }
 
-/// `ClanHall.openCloseDoors` — open or close every door of a hall.
-pub(crate) fn open_close_hall_doors(world: &mut World, hall_id: i32, open: bool) {
-    let doors = world
-        .clan_halls
-        .get(&hall_id)
-        .map(|h| h.doors.clone())
-        .unwrap_or_default();
-    for door_id in doors {
-        crate::game_loop::npc::doors::set_door_by_id(world, door_id, open);
-    }
-}
-
-/// `processBidBypass` minus the leadership check (a per-player concern the NPC
-/// handler does): validate, take the bidder's adena, refund the previous
-/// highest, and record the bid.
+/// Places a bid or raises the clan's earlier one. Raising costs the difference.
 pub(crate) fn place_bid(
     world: &mut World,
     hall_id: i32,
     clan_id: i32,
     amount: i64,
-    now: i64,
-) -> BidOutcome {
-    // The hall must be a free, auctionable residence.
-    match world.clan_halls.get(&hall_id) {
-        Some(h) if h.hall_type == ClanHallType::Auctionable && h.owner_id == 0 => {}
-        _ => return BidOutcome::HallUnavailable,
+) -> Result<(), BidRefusal> {
+    check_bidder(world, hall_id, clan_id)?;
+    let already_paid = bid_of(world, hall_id, clan_id).map_or(0, |bid| bid.amount);
+    if amount <= minimum_bid(world, hall_id).max(already_paid) {
+        return Err(BidRefusal::BidTooLow);
     }
-    if world
-        .clans
-        .get(&clan_id)
-        .is_none_or(|c| c.level < MIN_CLAN_LEVEL)
-    {
-        return BidOutcome::ClanTooLow;
+    if !take_clan_adena(world, clan_id, amount - already_paid) {
+        return Err(BidRefusal::NotEnoughAdena);
     }
-    if owns_a_hall(world, clan_id) {
-        return BidOutcome::AlreadyOwnsHall;
-    }
-    if is_bidding_elsewhere(world, hall_id, clan_id) {
-        return BidOutcome::BiddingElsewhere;
-    }
-    if amount > MAX_ADENA {
-        return BidOutcome::BidTooHigh;
-    }
-    if amount < highest_bid(world, hall_id) {
-        return BidOutcome::BidTooLow;
-    }
-    // Take the bid from the clan warehouse (Java `destroyItemByItemId`).
-    if !take_clan_adena(world, clan_id, amount) {
-        return BidOutcome::NotEnoughAdena;
-    }
-    // Refund the *previous* highest bidder, then record ours as the new highest.
-    if let Some((prev_clan, prev_amount)) = highest_bidder(world, hall_id) {
-        give_clan_adena(world, prev_clan, prev_amount);
-        if prev_clan != clan_id {
-            crate::game_loop::commerce::warehouse::persist_clan_warehouse(world, prev_clan);
-        }
-    }
-    world.clan_hall_bids.entry(hall_id).or_default().insert(
-        clan_id,
-        ClanHallBid {
-            amount,
-            bid_time: now,
-        },
-    );
-    // Persist the bidder's warehouse (adena moved) and the bid row.
-    crate::game_loop::commerce::warehouse::persist_clan_warehouse(world, clan_id);
+    let bid_time = commons::util::now_millis();
+    let bid = ClanHallBid { amount, bid_time };
+    world
+        .clan_hall_bids
+        .entry(hall_id)
+        .or_default()
+        .insert(clan_id, bid);
     let _ = world.db.send(DbCommand::SaveClanHallBid {
         hall_id,
         clan_id,
         bid: amount,
-        bid_time: now,
+        bid_time,
     });
-    BidOutcome::Accepted
+    Ok(())
 }
 
-/// `ClanHallAuction.removeBid` — cancel a clan's bid. No refund (Java), so the
-/// current highest forfeits by cancelling. Returns whether a bid was removed.
+/// Returns whether there was a bid.
 pub(crate) fn cancel_bid(world: &mut World, hall_id: i32, clan_id: i32) -> bool {
-    let removed = world
-        .clan_hall_bids
-        .get_mut(&hall_id)
-        .is_some_and(|bids| bids.remove(&clan_id).is_some());
-    if removed {
-        let _ = world
-            .db
-            .send(DbCommand::RemoveClanHallBid { hall_id, clan_id });
-    }
-    removed
+    let Some(bid) = remove_bid(world, hall_id, clan_id) else {
+        return false;
+    };
+    give_clan_adena(world, clan_id, after_auction_tax(bid.amount));
+    true
 }
 
-/// `ClanHallAuction.finalizeAuctions` — the weekly close: the highest bidder
-/// wins the hall (its held adena is consumed), and all bids are cleared.
-pub(crate) fn finalize_auction(world: &mut World, hall_id: i32) {
-    let Some((winner, _)) = highest_bidder(world, hall_id) else {
-        return; // no bids — the hall stays free
-    };
-    world.clan_hall_bids.remove(&hall_id);
+pub(super) fn remove_bid(world: &mut World, hall_id: i32, clan_id: i32) -> Option<ClanHallBid> {
+    let bid = world.clan_hall_bids.get_mut(&hall_id)?.remove(&clan_id)?;
+    let _ = world
+        .db
+        .send(DbCommand::RemoveClanHallBid { hall_id, clan_id });
+    Some(bid)
+}
+
+/// A clan that gets a hall in another way, for example in a siege, may not go on
+/// bidding for a second one.
+pub(crate) fn withdraw_bid_of_new_owner(world: &mut World, hall_id: i32, clan_id: i32) {
+    if let Some(other_hall) = hall_bid_on(world, clan_id).filter(|&other| other != hall_id) {
+        cancel_bid(world, other_hall, clan_id);
+    }
+}
+
+/// Pays all the bidders back except the new owner, and tells them who got the hall.
+pub(super) fn settle_bids(world: &mut World, hall_id: i32, new_owner: Option<i32>) {
+    let bids = world.clan_hall_bids.remove(&hall_id).unwrap_or_default();
+    if bids.is_empty() {
+        return;
+    }
     let _ = world.db.send(DbCommand::ClearClanHallBids { hall_id });
-    // `ClanHall.setOwner(clan)` — hand the hall over and start the lease clock.
-    set_hall_owner(world, hall_id, winner);
-}
-
-// ---------------------------------------------------------------------------
-// The lease / rental cycle (Java `ClanHall.setOwner` + `CheckPaymentTask`)
-// ---------------------------------------------------------------------------
-
-const DAY_MS: i64 = 86_400_000;
-/// One rental period (Java `Duration.ofDays(7)`).
-const LEASE_PERIOD_MS: i64 = 7 * DAY_MS;
-/// A week overdue (Java `getCostFailDay() > 8`) and the hall is revoked.
-const FAIL_LIMIT_DAYS: i64 = 8;
-
-/// `ClanHall.setOwner(clan)`: give the hall to a clan and (re)start its lease
-/// clock. A fresh owner's first rent is due in a week.
-pub(crate) fn set_hall_owner(world: &mut World, hall_id: i32, clan_id: i32) {
-    let now = commons::util::now_millis();
-    let paid_until = {
-        let Some(hall) = world.clan_halls.get_mut(&hall_id) else {
-            return;
-        };
-        hall.owner_id = clan_id;
-        if hall.paid_until == 0 {
-            hall.paid_until = now + LEASE_PERIOD_MS;
+    for (clan_id, bid) in bids {
+        if Some(clan_id) != new_owner {
+            give_clan_adena(world, clan_id, after_auction_tax(bid.amount));
         }
-        hall.paid_until
-    };
-    let _ = world.db.send(DbCommand::SaveClanHall {
-        id: hall_id,
-        owner_id: clan_id,
-        paid_until,
-    });
-    arm_lease_check(world, hall_id);
-}
-
-/// `ClanHall.setOwner(null)`: revoke a hall — it returns to the free pool and its
-/// lease clock stops. (The pending `ClanHallLeaseCheck` finds no owner and no-ops.)
-pub(crate) fn revoke_hall(world: &mut World, hall_id: i32) {
-    if let Some(hall) = world.clan_halls.get_mut(&hall_id) {
-        hall.owner_id = 0;
-        hall.paid_until = 0;
-    }
-    let _ = world.db.send(DbCommand::SaveClanHall {
-        id: hall_id,
-        owner_id: 0,
-        paid_until: 0,
-    });
-}
-
-/// Java `getCostFailDay` — whole days the rent is overdue (0 if not yet due).
-fn cost_fail_days(paid_until: i64, now: i64) -> i64 {
-    if now > paid_until {
-        (now - paid_until) / DAY_MS
-    } else {
-        0
-    }
-}
-
-/// Arm the next lease check at the hall's `paidUntil` (immediately if overdue).
-pub(crate) fn arm_lease_check(world: &mut World, hall_id: i32) {
-    let now = commons::util::now_millis();
-    let Some(paid_until) = world.clan_halls.get(&hall_id).map(|h| h.paid_until) else {
-        return;
-    };
-    let delay_ms = (paid_until - now).max(0).min(i32::MAX as i64) as i32;
-    world.scheduler.schedule(
-        world.tick + crate::scheduler::ms_to_ticks(delay_ms),
-        ScheduledTask::ClanHallLeaseCheck { hall_id },
-    );
-}
-
-/// `ClanHall.CheckPaymentTask`: charge the weekly rent from the owner's
-/// warehouse. If it can't pay, retry tomorrow — unless the rent is more than a
-/// week overdue, in which case the hall is revoked.
-pub(crate) fn handle_lease_check(world: &mut World, hall_id: i32) {
-    let now = commons::util::now_millis();
-    let Some((owner_id, paid_until, lease)) = world
-        .clan_halls
-        .get(&hall_id)
-        .filter(|h| h.owner_id != 0)
-        .map(|h| (h.owner_id, h.paid_until, h.lease))
-    else {
-        return; // no owner — nothing to charge
-    };
-
-    let can_pay = world
-        .clans
-        .get(&owner_id)
-        .is_some_and(|c| c.warehouse.0.count_of(ADENA_ID) >= lease);
-
-    if !can_pay {
-        if cost_fail_days(paid_until, now) > FAIL_LIMIT_DAYS {
-            // A week overdue → ownership revoked, and Java tells the clan
-            // before taking the hall (`broadcastToOnlineMembers` then
-            // `setOwner(null)`), so the members learn why the hall vanished.
-            crate::game_loop::clans::broadcast_to_clan(
-                world,
-                owner_id,
-                &crate::network::server_packets::system_message_with(
-                    crate::network::server_packets::sm_ids::THE_CLAN_HALL_FEE_IS_ONE_WEEK_OVERDUE_THEREFORE_THE_CLAN_HALL_OWNERSHIP_HAS_BEEN_REVOKED,
-                    &[],
-                ),
+        if let Some(new_owner) = new_owner {
+            let awarded = system_message_with(
+                sm_ids::THE_CLAN_HALL_WHICH_WAS_PUT_UP_FOR_AUCTION_HAS_BEEN_AWARDED_TO_S1_CLAN,
+                &[SmParam::Text(clan_name_or_empty(world, new_owner))],
             );
-            revoke_hall(world, hall_id);
-        } else {
-            // Java's daily reminder, carrying the outstanding lease so the
-            // clan knows how much to bank.
-            crate::game_loop::clans::broadcast_to_clan(
-                world,
-                owner_id,
-                &crate::network::server_packets::system_message_with(
-                    crate::network::server_packets::sm_ids::PAYMENT_FOR_YOUR_CLAN_HALL_HAS_NOT_BEEN_MADE_PLEASE_MAKE_PAYMENT_TO_YOUR_CLAN_WAREHOUSE_BY_S1_TOMORROW,
-                    &[commons::system_messages::SmParam::Int(lease as i32)],
-                ),
-            );
-            world.scheduler.schedule(
-                world.tick + crate::scheduler::ms_to_ticks(DAY_MS),
-                ScheduledTask::ClanHallLeaseCheck { hall_id },
-            );
+            broadcast_to_clan(world, clan_id, &awarded);
         }
-        return;
     }
+}
 
-    // Pay the rent and advance the clock a week.
-    if let Some(clan) = world.clans.get_mut(&owner_id) {
-        clan.warehouse.0.remove_item(ADENA_ID, lease);
+pub(super) fn start_new_week(world: &mut World, hall_id: i32) {
+    let end_ms = commons::util::now_millis() + MILLIS_PER_WEEK;
+    start_auction(world, hall_id, end_ms, None);
+}
+
+fn start_auction(world: &mut World, hall_id: i32, end_ms: i64, seller: Option<ClanHallSeller>) {
+    let auction = clanhall_auctions::Model {
+        hall_id,
+        end_ms,
+        seller_clan_id: seller.map_or(0, |s| s.clan_id),
+        seller_min_bid: seller.map_or(0, |s| s.min_bid),
+    };
+    let _ = world.db.send(DbCommand::SaveClanHallAuction { auction });
+    schedule_auction_end(world, hall_id, end_ms, seller);
+}
+
+fn schedule_auction_end(
+    world: &mut World,
+    hall_id: i32,
+    end_ms: i64,
+    seller: Option<ClanHallSeller>,
+) {
+    let close_tick =
+        schedule_hall_timer(world, end_ms, ScheduledTask::ClanHallAuctionEnd { hall_id });
+    let auction = ClanHallAuction {
+        end_ms,
+        seller,
+        close_tick,
+    };
+    world.clan_hall_auctions.insert(hall_id, auction);
+}
+
+pub(super) fn remove_auction(world: &mut World, hall_id: i32) {
+    if world.clan_hall_auctions.remove(&hall_id).is_some() {
+        let _ = world.db.send(DbCommand::RemoveClanHallAuction { hall_id });
     }
-    crate::game_loop::commerce::warehouse::persist_clan_warehouse(world, owner_id);
-    let new_paid_until = if let Some(hall) = world.clan_halls.get_mut(&hall_id) {
-        hall.paid_until += LEASE_PERIOD_MS;
-        hall.paid_until
-    } else {
+}
+
+/// Continues the saved auctions, and starts one for each free hall without.
+/// An auction that ended while the server was off is closed right after the start.
+pub(crate) fn restore_auctions(world: &mut World, saved: &[clanhall_auctions::Model]) {
+    let auctionable = world.clan_halls.values().filter(|h| h.is_auctionable());
+    let halls: Vec<(i32, i32)> = auctionable.map(|h| (h.id, h.owner_id)).collect();
+    for (hall_id, owner_id) in halls {
+        let row = saved.iter().find(|row| row.hall_id == hall_id);
+        let seller_clan_id = row.map_or(0, |row| row.seller_clan_id);
+        match row {
+            Some(row) if seller_clan_id == owner_id => {
+                let seller = (owner_id != 0).then_some(ClanHallSeller {
+                    clan_id: owner_id,
+                    min_bid: row.seller_min_bid,
+                });
+                schedule_auction_end(world, hall_id, row.end_ms, seller);
+            }
+            _ if owner_id == 0 => start_new_week(world, hall_id),
+            _ => {}
+        }
+    }
+}
+
+pub(crate) fn handle_auction_timer(world: &mut World, hall_id: i32) {
+    let auction = world.clan_hall_auctions.get(&hall_id);
+    if auction.is_some_and(|a| world.tick >= a.close_tick) {
+        end_auction(world, hall_id);
+    }
+}
+
+pub(crate) fn end_auction(world: &mut World, hall_id: i32) {
+    let Some(auction) = world.clan_hall_auctions.get(&hall_id).copied() else {
         return;
     };
-    let _ = world.db.send(DbCommand::SaveClanHall {
-        id: hall_id,
-        owner_id,
-        paid_until: new_paid_until,
-    });
-    arm_lease_check(world, hall_id);
-}
-
-/// The weekly close (`ClanHallAuctionManager.onEnd`): finalize every hall that
-/// has bids, then re-arm for next week.
-pub(crate) fn handle_auction_end(world: &mut World) {
-    let halls: Vec<i32> = world.clan_hall_bids.keys().copied().collect();
-    for hall_id in halls {
-        finalize_auction(world, hall_id);
+    match (highest_bidder(world, hall_id), auction.seller) {
+        (Some((winner, price)), seller) => {
+            if let Some(seller) = seller {
+                let deposit = world.clan_halls.get(&hall_id).map_or(0, |h| h.lease);
+                give_clan_adena(world, seller.clan_id, after_auction_tax(price) + deposit);
+            }
+            give_hall(world, hall_id, winner);
+        }
+        (None, Some(seller)) => {
+            remove_auction(world, hall_id);
+            let not_sold = system_message_with(
+                sm_ids::THE_CLAN_HALL_WHICH_HAD_BEEN_PUT_UP_FOR_AUCTION_WAS_NOT_SOLD_AND_THEREFORE_HAS_BEEN_RE_LISTED,
+                &[],
+            );
+            broadcast_to_clan(world, seller.clan_id, &not_sold);
+        }
+        (None, None) => start_new_week(world, hall_id),
     }
-    schedule_weekly_close(world);
 }
 
-/// Arm the next weekly auction close.
-pub(crate) fn schedule_weekly_close(world: &mut World) {
-    world.auction_end_tick = world.tick + WEEK_TICKS;
-    world
-        .scheduler
-        .schedule(world.auction_end_tick, ScheduledTask::ClanHallAuctionEnd);
+/// The hall a clan could put up for sale now.
+pub(crate) fn sellable_hall(world: &World, clan_id: i32) -> Option<i32> {
+    super::hall_ownership::hall_of_clan(world, clan_id)
+        .filter(|h| h.is_auctionable() && !world.clan_hall_auctions.contains_key(&h.id))
+        .map(|h| h.id)
 }
 
-/// How many clans have a standing bid on a hall (Java `getBidCount`).
-pub(crate) fn bid_count(world: &World, hall_id: i32) -> usize {
-    world
-        .clan_hall_bids
-        .get(&hall_id)
-        .map(|b| b.len())
-        .unwrap_or(0)
+/// Puts the clan's hall up for auction with the offer it filled in before.
+pub(crate) fn confirm_sale(world: &mut World, clan_id: i32) -> Result<(), SaleRefusal> {
+    let hall_id = sellable_hall(world, clan_id).ok_or(SaleRefusal::NothingToSell)?;
+    let offer: ClanHallSaleOffer = *world
+        .clan_hall_sale_offers
+        .get(&clan_id)
+        .ok_or(SaleRefusal::NothingToSell)?;
+    let deposit = world.clan_halls.get(&hall_id).map_or(0, |h| h.lease);
+    if !take_clan_adena(world, clan_id, deposit) {
+        return Err(SaleRefusal::NotEnoughAdena);
+    }
+    world.clan_hall_sale_offers.remove(&clan_id);
+    let end_ms = commons::util::now_millis() + offer.days * MILLIS_PER_DAY;
+    let seller = ClanHallSeller {
+        clan_id,
+        min_bid: offer.min_bid,
+    };
+    start_auction(world, hall_id, end_ms, Some(seller));
+    Ok(())
 }
 
-/// Take `amount` adena from a clan's warehouse; `false` if it hasn't enough.
-fn take_clan_adena(world: &mut World, clan_id: i32, amount: i64) -> bool {
+/// Takes the clan's hall off the market. The deposit is lost, the bidders get
+/// their 90 % back. Returns whether the hall was for sale.
+pub(crate) fn cancel_sale(world: &mut World, clan_id: i32) -> bool {
+    let mut auctions = world.clan_hall_auctions.iter();
+    let own_sale = auctions.find(|(_, a)| a.seller.is_some_and(|s| s.clan_id == clan_id));
+    let Some(hall_id) = own_sale.map(|(&hall_id, _)| hall_id) else {
+        return false;
+    };
+    settle_bids(world, hall_id, Some(clan_id));
+    remove_auction(world, hall_id);
+    true
+}
+
+/// Takes the adena out of the clan warehouse, or nothing if there is not enough.
+pub(super) fn take_clan_adena(world: &mut World, clan_id: i32, amount: i64) -> bool {
     let Some(clan) = world.clans.get_mut(&clan_id) else {
         return false;
     };
     if clan.warehouse.0.count_of(ADENA_ID) < amount {
         return false;
     }
-    clan.warehouse.0.remove_item(ADENA_ID, amount);
+    if amount > 0 {
+        clan.warehouse.0.remove_item(ADENA_ID, amount);
+        persist_clan_warehouse(world, clan_id);
+    }
     true
 }
 
-/// Return `amount` adena to a clan's warehouse (an outbid refund).
+/// What does not fit in one stack of adena is lost.
 fn give_clan_adena(world: &mut World, clan_id: i32, amount: i64) {
-    let Some(oid) = world.alloc_object_id() else {
+    let held = world
+        .clans
+        .get(&clan_id)
+        .map_or(HIGHEST_ADENA_STACK, |c| c.warehouse.0.count_of(ADENA_ID));
+    let amount = amount.min(HIGHEST_ADENA_STACK - held);
+    if amount <= 0 {
+        return;
+    }
+    let Some(object_id) = world.alloc_object_id() else {
         return;
     };
-    let catalog = &world.data.item_data;
     if let Some(clan) = world.clans.get_mut(&clan_id) {
-        clan.warehouse.0.add_item(catalog, oid, ADENA_ID, amount);
+        clan.warehouse
+            .0
+            .add_item(&world.data.item_data, object_id, ADENA_ID, amount);
+        persist_clan_warehouse(world, clan_id);
     }
 }

@@ -6,8 +6,10 @@
 //! Gap: this server has no clan-hall sieges yet, so registration is never
 //! open and a qualifying clan leader always gets `35627-07.htm` (see Q504).
 
+use crate::game_loop::hall_siege::flag_war::registration_open;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::geo::distance;
+use crate::model::hall_siege::BEAST_FARM;
 use crate::model::quest::state;
 use crate::world::World;
 
@@ -17,7 +19,6 @@ const MESSENGER: i32 = 35627;
 const STONE: i32 = 8084;
 const TRAINER_LICENSE: i32 = 8293;
 const MIN_CLAN_LEVEL: i32 = 4;
-
 
 /// When a clan member tames a beast, their leader gets a stone if they are near.
 pub(crate) fn on_beast_tamed(world: &mut World, tamer: i32) {
@@ -78,7 +79,7 @@ impl QuestScript for Q00655AGrandPlanForTamingWildBeasts {
                     htmltext = "35627-06.htm".into();
                 } else if ctx.clan_owns_hall() {
                     htmltext = "35627-04.htm".into();
-                } else if !crate::game_loop::hall_siege::flag_war::wild_beast_registration_open(ctx.world) {
+                } else if !registration_open(ctx.world, BEAST_FARM) {
                     htmltext = "35627-07.htm".into();
                 } else {
                     htmltext = "35627-01.htm".into();
@@ -86,7 +87,7 @@ impl QuestScript for Q00655AGrandPlanForTamingWildBeasts {
                 }
             }
             state::STARTED => {
-                if !crate::game_loop::hall_siege::flag_war::wild_beast_registration_open(ctx.world) {
+                if !registration_open(ctx.world, BEAST_FARM) {
                     htmltext = "35627-07.htm".into();
                     ctx.exit_quest(true, false);
                 } else if ctx.quest_items_count(STONE) < 10 {

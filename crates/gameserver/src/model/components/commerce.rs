@@ -127,25 +127,16 @@ pub struct EnchantRequest {
     pub scroll_oid: i32,
 }
 
-/// A player's active private *manufacture* store (Java `Player._manufactureItems`
-/// + store title): the recipes they craft-for-hire and the adena fee each.
-///   Present only while the store is open; not persisted (`StoreRecipeShopList =
-/// False`). The store *type* byte (MANUFACTURE) lives on
-///   [`Player::store_type`](crate::model::Player::store_type). `items` are
-///   `(recipe_list_id, cost)`.
+/// The player's workshop: the recipes they craft for others and the price of each, as
+/// `(recipe_list_id, adena)`. The list stays when the workshop closes, so that the
+/// setup window shows it again, and is gone after the logout. The workshop is open
+/// while [`Player::store_type`](crate::model::Player::store_type) is MANUFACTURE.
 #[derive(Component, Debug, Clone, Default)]
 pub struct ManufactureStore {
     pub items: Vec<(i32, i64)>,
     pub title: String,
-}
-
-/// The workshop whose price list a customer was last shown, and the prices on
-/// it as `(recipe_list_id, adena)`. A craft is refused when its price has
-/// changed since.
-#[derive(Component, Debug, Clone)]
-pub struct WorkshopPricesSeen {
-    pub manufacturer: i32,
-    pub prices: Vec<(i32, i64)>,
+    /// Which setup window the player opened last.
+    pub is_dwarven: bool,
 }
 
 /// The player's registered crafting recipes as recipe-*list* ids, split by

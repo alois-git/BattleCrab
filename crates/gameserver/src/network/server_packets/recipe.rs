@@ -7,15 +7,24 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 
+/// What a craft window shows about the last attempt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i32)]
+pub enum CraftStatus {
+    NothingTried = -1,
+    Failed = 0,
+    Succeeded = 1,
+}
+
 /// CT_0 `RecipeBookItemList` — the recipe window contents for
 /// one craft type. `is_dwarven` selects the book (Java `_isDwarvenCraft`); the
 /// wire flag is its negation (`0` = Dwarven, `1` = Common). `recipes` are
 /// recipe-*list* ids in book order.
-pub fn recipe_book_item_list(is_dwarven: bool, max_mp: i32, recipes: &[i32]) -> Vec<u8> {
+pub fn recipe_book_item_list(is_dwarven: bool, cur_mp: i32, recipes: &[i32]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::RECIPE_BOOK_ITEM_LIST);
     w.write_i32((!is_dwarven) as i32); // 0 = Dwarven, 1 = Common
-    w.write_i32(max_mp);
+    w.write_i32(cur_mp);
     w.write_i32(recipes.len() as i32);
     for (i, &recipe_id) in recipes.iter().enumerate() {
         w.write_i32(recipe_id);
@@ -26,14 +35,13 @@ pub fn recipe_book_item_list(is_dwarven: bool, max_mp: i32, recipes: &[i32]) -> 
 
 /// CT_0 `RecipeItemMakeInfo` — the self-craft ("make") window state after
 /// opening it or after a craft attempt: recipe-list id, book flag, current/max
-/// MP and whether the last attempt succeeded (Java defaults it to true when
-/// opening).
+/// MP and the status of the last attempt.
 pub fn recipe_item_make_info(
     id: i32,
     is_dwarven: bool,
     cur_mp: i32,
     max_mp: i32,
-    success: bool,
+    status: CraftStatus,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::RECIPE_ITEM_MAKE_INFO);
@@ -41,26 +49,24 @@ pub fn recipe_item_make_info(
     w.write_i32((!is_dwarven) as i32); // 0 = Dwarven, 1 = Common
     w.write_i32(cur_mp);
     w.write_i32(max_mp);
-    w.write_i32(success as i32);
+    w.write_i32(status as i32);
     w.into_bytes()
 }
 
-/// CT_0 `RecipeShopManageList` — the manufacture-store setup window: the
-/// seller's adena, the book's recipes, then the recipes already in their store.
-/// `recipes` are recipe-list ids (book order); `store` is `(recipe_list_id,
-/// cost)` for the active manufacture list (cost written as an `int`).
+/// `RecipeShopManageList`, the setup window of a workshop: the player's MP as
+/// `(current, max)`, the recipes of the book, then the `(recipe_list_id, price)` lines
+/// that are already chosen.
 pub fn recipe_shop_manage_list(
-    seller_oid: i32,
-    adena: i64,
     is_dwarven: bool,
+    (cur_mp, max_mp): (i32, i32),
     recipes: &[i32],
     store: &[(i32, i64)],
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::RECIPE_SHOP_MANAGE_LIST);
-    w.write_i32(seller_oid);
-    w.write_i32(clamp_int(adena));
     w.write_i32((!is_dwarven) as i32);
+    w.write_i32(cur_mp);
+    w.write_i32(max_mp);
     w.write_i32(recipes.len() as i32);
     for (i, &recipe_id) in recipes.iter().enumerate() {
         w.write_i32(recipe_id);
@@ -106,14 +112,14 @@ pub fn recipe_shop_sell_list(
     w.into_bytes()
 }
 
-/// CT_0 `RecipeShopItemInfo` — the per-recipe make state shown to a buyer in a
-/// manufacturer's shop (their MP + the selected recipe), closed by a constant
-/// `0xffffffff`.
+/// `RecipeShopItemInfo`: one recipe of a workshop as its customer sees it, with the
+/// crafter's MP as `(current, max)`. The client sends the price back with the order.
 pub fn recipe_shop_item_info(
     manufacturer_oid: i32,
     recipe_id: i32,
-    cur_mp: i32,
-    max_mp: i32,
+    (cur_mp, max_mp): (i32, i32),
+    status: CraftStatus,
+    price: i64,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::RECIPE_SHOP_ITEM_INFO);
@@ -121,7 +127,8 @@ pub fn recipe_shop_item_info(
     w.write_i32(recipe_id);
     w.write_i32(cur_mp);
     w.write_i32(max_mp);
-    w.write_i32(-1); // 0xffffffff
+    w.write_i32(status as i32);
+    w.write_i32(clamp_int(price));
     w.into_bytes()
 }
 

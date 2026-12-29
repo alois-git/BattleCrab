@@ -53,6 +53,16 @@ pub(crate) fn ms_to_ticks<T: Millis>(ms: T) -> u64 {
     ms.to_millis().div_ceil(100)
 }
 
+/// What happens again and again during the Rainbow Springs game.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RainbowSpringsEvent {
+    RefillChests,
+    Welcome,
+    CallWord,
+    TellStandings,
+    SulfurPulse { arena: usize, pulses_left: u8 },
+}
+
 /// A scheduled unit of work. Grows one variant per Java `schedule(...)` site as
 /// milestones land; for now it only carries the id-capturing shape and a test
 /// hook, so the loop and heap can be exercised before any real tasks exist.
@@ -124,19 +134,15 @@ pub enum ScheduledTask {
     RemoveWornPreview {
         player_oid: i32,
     },
-    /// The weekly clan-hall auction close (`ClanHallAuctionManager.onEnd`):
-    /// finalize every hall's auction, then re-arm for next week.
-    ClanHallAuctionEnd,
-    /// A clan hall's lease check (`ClanHall.CheckPaymentTask`): charge the weekly
-    /// rent from the owner's warehouse, or revoke the hall if a week overdue.
-    ClanHallLeaseCheck {
+    ClanHallAuctionEnd {
         hall_id: i32,
     },
-    /// A hall function's rental expiry (`ResidenceFunction.onFunctionExpiration`):
-    /// re-pay from the clan warehouse or drop the function.
-    ClanHallFunctionExpire {
+    ClanHallRent {
         hall_id: i32,
-        func_id: i32,
+    },
+    ClanHallFunctionFee {
+        hall_id: i32,
+        function: crate::model::clan_hall::HallFunction,
     },
     /// Writes the grand bosses to the database every five minutes.
     StoreGrandBosses,
@@ -623,26 +629,35 @@ pub enum ScheduledTask {
         index: usize,
         generation: u64,
     },
-    /// A hall script's own boss respawns (Fortress of Resistance's Nurka).
-    HallSiegeBossRespawn { hall_id: i32 },
     /// A flag-war clan's flag comes back; stale once the siege moved on.
     FlagWarFlagRespawn {
         hall_id: i32,
         clan_id: i32,
         generation: u64,
     },
-    /// A flag-war hall teleporter moves the players in its zone.
-    HallTeleportZone { hall_id: i32, index: i32 },
-    /// Rainbow Springs refills its arenas' treasure boxes (every minute while
-    /// the game runs); a stale `generation` was stopped.
-    RainbowSpringsChests { generation: u64 },
-    /// A Rainbow Springs yeti calls the next word (every five minutes). Only
-    /// the task with a `generation` can be stopped, as in CT_0.
-    RainbowSpringsWord {
-        yeti_oid: i32,
-        x: i32,
-        y: i32,
-        generation: Option<u64>,
+    /// The chat countdown to a clan hall battle; stale once the siege moved on.
+    HallSiegeCountdown {
+        hall_id: i32,
+        seconds_left: i32,
+        generation: u64,
+    },
+    FlagWarMarch {
+        hall_id: i32,
+        warrior_oid: i32,
+    },
+    /// A flag-war hall teleporter can be used again.
+    HallTeleporterReady {
+        hall_id: i32,
+        index: i32,
+    },
+    /// Something in the Rainbow Springs game; stale once that game is over.
+    RainbowSprings {
+        event: RainbowSpringsEvent,
+        generation: u64,
+    },
+    /// The sweepers of Rainbow Springs clean the arenas after the game.
+    RainbowSpringsSweep {
+        rounds_left: u8,
     },
     /// Two minutes after Rainbow Springs' game, its players leave the arenas.
     RainbowSpringsArenaExit,

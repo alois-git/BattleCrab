@@ -40,7 +40,7 @@ mod bandit_stronghold {
 
     /// `getSiegeDate().getTime().toString()`.
     pub fn siege_date(world: &World) -> String {
-        flag_war::java_date(next_siege_time(world))
+        flag_war::siege_date_text(next_siege_time(world))
     }
 
     /// `getNextSiegeTime()`.

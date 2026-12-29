@@ -148,6 +148,7 @@ pub struct ClanHallRow {
     pub id: i32,
     pub owner_id: i32,
     pub paid_until: i64,
+    pub rent_is_paid: bool,
 }
 
 /// One `clanhall_auctions_bidders` row — a clan's standing bid.

@@ -24,7 +24,7 @@ use quick_xml::events::Event;
 
 use crate::data::xml;
 use crate::data::xml::{attr_i32, attr_str};
-use crate::model::clan_hall::{ClanHall, ClanHallGrade, ClanHallType};
+use crate::model::clan_hall::{ClanHall, ClanHallType};
 
 const DOOR_FILE: &str = "data/DoorData.xml";
 const ZONE_FILE: &str = "data/zones/clan_hall.xml";
@@ -74,44 +74,35 @@ pub const AUCTIONABLE_HALLS: &[(i32, &str, i64, i32, i64)] = &[
     (61, "Titan Hall", 500_000, 2, 20_000_000),
 ];
 
-/// `(clanHallId, name)` from CT_0 `siegable_clanhall.sql`.
-pub const SIEGABLE_HALLS: &[(i32, &str)] = &[
-    (21, "Fortress of Resistance"),
-    (34, "Devastated Castle"),
-    (35, "Bandit StrongHold"),
-    (62, "Rainbow Springs"),
-    (63, "Beast Farm"),
-    (64, "Fortress of the Dead"),
+/// `(clanHallId, name, town, grade)`. The names are those of CT_0
+/// `siegable_clanhall.sql`, the grades those of aCis.
+pub const SIEGABLE_HALLS: &[(i32, &str, &str, i32)] = &[
+    (21, "Fortress of Resistance", "Dion", 2),
+    (34, "Devastated Castle", "Aden", 3),
+    (35, "Bandit StrongHold", "Oren", 3),
+    (62, "Rainbow Springs", "Goddard", 3),
+    (63, "Beast Farm", "Rune", 3),
+    (64, "Fortress of the Dead", "Rune", 3),
 ];
 
-/// CT_0 stores a hall's grade as the integer `Grade` column (1..3, the
-/// function-level ceiling `ClanHallManager` reads). Mapped onto the Classic
-/// enum by rank; nothing in BattleCrab reads the grade yet.
-fn grade(level: i32) -> ClanHallGrade {
-    match level {
-        1 => ClanHallGrade::C,
-        2 => ClanHallGrade::B,
-        3 => ClanHallGrade::A,
-        _ => ClanHallGrade::None,
+fn town_of_auctionable_hall(hall_id: i32) -> &'static str {
+    match hall_id {
+        22..=25 => "Gludio",
+        26..=30 => "Gludin",
+        31..=33 => "Dion",
+        36..=41 => "Aden",
+        42..=46 => "Giran",
+        47..=50 => "Goddard",
+        51..=57 => "Rune",
+        _ => "Schuttgart",
     }
 }
 
-fn blank(id: i32, name: &str, hall_type: ClanHallType) -> ClanHall {
-    ClanHall {
-        id,
-        name: name.to_string(),
-        grade: ClanHallGrade::None,
-        hall_type,
-        min_bid: 0,
-        lease: 0,
-        deposit: 0,
-        npcs: Vec::new(),
-        doors: Vec::new(),
-        owner_restart: (0, 0, 0),
-        banish: (0, 0, 0),
-        challenger_restarts: Vec::new(),
-        owner_id: 0,
-        paid_until: 0,
+fn description_of_auctionable_hall(town: &str) -> String {
+    match town {
+        "Gludin" => "Clan hall located in Gludin Village".to_string(),
+        "Rune" => "An upscale Clan hall located in the Rune Township".to_string(),
+        town => format!("Clan hall located in the Town of {town}"),
     }
 }
 
@@ -123,15 +114,23 @@ type Polygon = Vec<(i32, i32)>;
 /// overlaid at boot.
 pub fn load_clan_halls(file_path: &str) -> HashMap<i32, ClanHall> {
     let mut out = HashMap::new();
-    for &(id, name, lease, level, bid) in AUCTIONABLE_HALLS {
-        let mut hall = blank(id, name, ClanHallType::Auctionable);
-        hall.grade = grade(level);
+    for &(id, name, lease, grade, bid) in AUCTIONABLE_HALLS {
+        let mut hall = ClanHall::unowned(id, name, ClanHallType::Auctionable);
+        let town = town_of_auctionable_hall(id);
+        hall.town = town.to_string();
+        hall.description = description_of_auctionable_hall(town);
+        hall.size = if grade == 3 { 50 } else { 30 };
+        hall.grade = grade;
         hall.lease = lease;
         hall.min_bid = bid;
         out.insert(id, hall);
     }
-    for &(id, name) in SIEGABLE_HALLS {
-        out.insert(id, blank(id, name, ClanHallType::Siegeable));
+    for &(id, name, town, grade) in SIEGABLE_HALLS {
+        let mut hall = ClanHall::unowned(id, name, ClanHallType::Siegeable);
+        hall.town = town.to_string();
+        hall.description = "Contestable Clan Hall".to_string();
+        hall.grade = grade;
+        out.insert(id, hall);
     }
 
     let doors = std::fs::read_to_string(format!("{file_path}{DOOR_FILE}")).unwrap_or_default();

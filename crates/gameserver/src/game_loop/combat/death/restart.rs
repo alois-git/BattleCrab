@@ -246,14 +246,14 @@ fn restore_clanhall_exp(world: &mut World, player_oid: i32) {
     else {
         return;
     };
-    let Some(percent) = crate::game_loop::clans::hall_function::active_function_value(
+    let percent = crate::game_loop::clans::hall_function::recovery_percent(
         world,
         hall_id,
-        "EXP_RESTORE",
-    ) else {
-        return;
-    };
-    restore_lost_exp(world, player_oid, percent);
+        crate::model::clan_hall::HallFunction::ExpRecovery,
+    );
+    if percent > 0 {
+        restore_lost_exp(world, player_oid, f64::from(percent));
+    }
 }
 
 /// Java `Player.restoreExp` off the castle's `FUNC_RESTORE_EXP` (the levels

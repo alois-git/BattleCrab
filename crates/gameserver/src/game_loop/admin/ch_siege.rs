@@ -5,7 +5,9 @@
 use crate::game_loop::combat::target;
 use crate::game_loop::hall_siege;
 use crate::game_loop::helpers::send_message;
-use crate::game_loop::time::{MILLIS_PER_DAY, MILLIS_PER_HOUR, MILLIS_PER_MINUTE};
+use crate::game_loop::time::{
+    MILLIS_PER_DAY, MILLIS_PER_HOUR, MILLIS_PER_MINUTE, utc_from_wall_clock, wall_clock,
+};
 use crate::model::Player;
 use crate::world::World;
 
@@ -189,7 +191,8 @@ fn pick_clan(
 /// `setSiegeDate <DD-MM-YYYY;HH:MM>`, with CT_0's checks: its month is
 /// counted from 0, so January is refused, March has 28 days and a
 /// thirteenth month rolls into the next year; hour 0 is refused and hour 24
-/// is midnight of the next day. The date is read in UTC.
+/// is midnight of the next day. The date is on the server's
+/// wall clock.
 fn set_siege_date(world: &mut World, client_id: u32, hall_id: i32, raw: Option<&&str>) {
     if !world.hall_sieges[&hall_id].is_registering() {
         send_message(
@@ -224,7 +227,7 @@ fn set_siege_date(world: &mut World, client_id: u32, hall_id: i32, raw: Option<&
     let h = parse_int(hour[0]);
     let min = parse_int(hour[1]);
     let now = commons::util::now_millis();
-    let this_year = commons::util::civil_from_millis(now).0 as i32;
+    let this_year = commons::util::civil_from_millis(wall_clock(now)).0 as i32;
     if (month == 2 && d > 28) || d > 31 || d <= 0 || month <= 0 || month > 12 || year < this_year {
         send_message(world, client_id, "Wrong day/month/year gave!");
         return;
@@ -233,7 +236,7 @@ fn set_siege_date(world: &mut World, client_id: u32, hall_id: i32, raw: Option<&
         send_message(world, client_id, "Wrong hour/minutes gave!");
         return;
     }
-    let date = lenient_date(year, month, d, h, min) + now.rem_euclid(1000);
+    let date = utc_from_wall_clock(lenient_date(year, month, d, h, min));
     if date <= now {
         send_message(world, client_id, "The given time is in the past!");
         return;
@@ -241,13 +244,13 @@ fn set_siege_date(world: &mut World, client_id: u32, hall_id: i32, raw: Option<&
     let text = format!(
         "{} siege: {}",
         hall_siege::hall_name(world, hall_id),
-        hall_siege::flag_war::java_date(date)
+        hall_siege::flag_war::siege_date_text(date)
     );
     send_message(world, client_id, &text);
     hall_siege::set_next_siege(world, hall_id, date);
 }
 
-/// A lenient `Calendar.set` in UTC: a month past December or a day past the
+/// A lenient `Calendar.set`: a month past December or a day past the
 /// month's end carries over. `month` counts from 0.
 fn lenient_date(year: i32, month: i32, day: i32, hour: i32, minute: i32) -> i64 {
     let month_index = i64::from(year) * 12 + i64::from(month);

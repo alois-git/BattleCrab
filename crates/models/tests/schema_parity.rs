@@ -156,6 +156,7 @@ async fn entities_match_the_migrated_schema() {
         clan_variables,
         clan_wars,
         clanhall,
+        clanhall_auctions,
         clanhall_auctions_bidders,
         clanhall_functions,
         clanhall_siege_attackers,

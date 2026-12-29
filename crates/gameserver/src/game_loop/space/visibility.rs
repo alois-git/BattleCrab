@@ -196,6 +196,11 @@ fn send_npc_info(world: &World, session: &ClientSession, npc_id: i32) {
     if let Some(pkt) = npc_info_bytes(world, npc_id) {
         session.send(pkt);
         describe_state(world, session, npc_id);
+        if let Some(decoration) =
+            crate::game_loop::npc::clan_hall::decoration_seen_with(world, npc_id)
+        {
+            session.send(decoration);
+        }
     }
 }
 

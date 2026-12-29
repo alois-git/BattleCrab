@@ -381,6 +381,15 @@ fn npc_bypass(
     ) {
         return;
     }
+    if crate::game_loop::npc::clan_hall::npc_bypass(
+        world,
+        client_id,
+        object_id,
+        npc_object_id,
+        command,
+    ) {
+        return;
+    }
     // CT_0's `Rift` bypass handler, for any NPC.
     if crate::game_loop::seven_signs::rift::npc_bypass(
         world,

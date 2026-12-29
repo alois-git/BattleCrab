@@ -161,8 +161,12 @@ fn save_stock(world: &mut World, list_id: i32, item_id: i32, stock: ProductStock
 /// `Merchant`/`Fisherman` instance classes; the `type` attribute stands in
 /// for the class hierarchy, like the VillageMaster check).
 pub(crate) fn is_merchant(world: &World, npc_object_id: i32) -> bool {
-    npc_template(world, npc_object_id)
-        .is_some_and(|t| t.type_name == "Merchant" || t.type_name == "Fisherman")
+    npc_template(world, npc_object_id).is_some_and(|t| {
+        matches!(
+            t.type_name.as_str(),
+            "Merchant" | "Fisherman" | "ClanHallManager"
+        )
+    })
 }
 
 /// The `Merchant merchant = (target instanceof Merchant) ? … : null` prologue

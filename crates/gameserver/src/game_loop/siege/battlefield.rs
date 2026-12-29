@@ -187,7 +187,9 @@ fn place_hall_flag(
     let Some(hall_id) = crate::game_loop::hall_siege::nearby_hall(world, x, y, 10_000.0) else {
         return false;
     };
-    let ok = world.hall_sieges.get(&hall_id).is_some_and(|s| {
+    let has_camps = crate::game_loop::hall_siege::is_fought_over_with_camps(hall_id);
+    let siege = world.hall_sieges.get(&hall_id).filter(|_| has_camps);
+    let ok = siege.is_some_and(|s| {
         s.is_in_siege() && s.is_attacker(clan_id) && (s.flag_count(clan_id) as i32) < FLAG_MAX_COUNT
     });
     if !ok {

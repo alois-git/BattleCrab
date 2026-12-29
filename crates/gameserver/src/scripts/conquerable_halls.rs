@@ -6,6 +6,7 @@
 
 use crate::game_loop::hall_siege;
 use crate::game_loop::hall_siege::flag_war::{self, Asker, FlagWarHall, Reply};
+use crate::game_loop::hall_siege::fortress_of_resistance::{ATTACKING_NURKA, DEFENDING_NURKA};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::combat::Casting;
 use crate::model::hall_siege::{
@@ -143,10 +144,10 @@ impl QuestScript for FortressOfResistance {
         &[MESSENGER]
     }
     fn kill_npcs(&self) -> &[i32] {
-        &[hall_siege::halls::BLOODY_LORD_NURKA]
+        &[DEFENDING_NURKA, ATTACKING_NURKA]
     }
     fn attack_npcs(&self) -> &[i32] {
-        &[hall_siege::halls::BLOODY_LORD_NURKA]
+        &[DEFENDING_NURKA, ATTACKING_NURKA]
     }
 
     fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
@@ -161,7 +162,8 @@ impl QuestScript for FortressOfResistance {
             .hall_sieges
             .get(&FORTRESS_OF_RESISTANCE)
             .map_or(0, |s| s.next_siege_ms);
-        let (y, mo, d, h, mi, s) = commons::util::civil_from_millis(next);
+        let (y, mo, d, h, mi, s) =
+            commons::util::civil_from_millis(crate::game_loop::time::wall_clock(next));
         let date = format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}");
         Some(ctx.get_htm(MESSENGER_PAGE).replace("%nextSiege%", &date))
     }
@@ -182,14 +184,7 @@ impl QuestScript for FortressOfResistance {
         if !in_siege(ctx, FORTRESS_OF_RESISTANCE) {
             return;
         }
-        if let Some(siege) = ctx.world.hall_sieges.get_mut(&FORTRESS_OF_RESISTANCE) {
-            siege.mission_accomplished = true;
-        }
-        let npc = ctx.npc;
-        hall_siege::halls::forget_boss(ctx.world, FORTRESS_OF_RESISTANCE, npc);
-        ctx.delete_npc();
-        hall_siege::cancel_siege_task(ctx.world, FORTRESS_OF_RESISTANCE);
-        hall_siege::end_siege(ctx.world, FORTRESS_OF_RESISTANCE);
+        hall_siege::mission_accomplished(ctx.world, FORTRESS_OF_RESISTANCE);
     }
 }
 
@@ -419,10 +414,7 @@ impl QuestScript for FlagWarScript {
         flag_war::on_warrior_killed(ctx.world, self.hall_id, npc);
     }
 
-    /// The warriors march to the middle of the hall.
     fn on_spawn(&self, ctx: &mut QuestCtx) {
-        let (x, y, z) = self.hall().center;
-        let npc = ctx.npc;
-        ctx.npc_move_to(npc, x, y, z);
+        flag_war::schedule_march(ctx.world, self.hall_id, ctx.npc);
     }
 }

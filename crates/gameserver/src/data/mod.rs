@@ -12,6 +12,7 @@ pub mod castle_zone_data;
 pub mod category_data;
 pub mod class_master_data;
 pub mod clan_hall_data;
+pub mod clan_hall_deco_data;
 pub mod class_list_data;
 pub mod cubic_data;
 pub mod cursed_weapon_data;
@@ -47,7 +48,7 @@ pub mod pet_skill_data;
 pub mod player_template;
 pub mod pledge_skill_tree;
 pub mod recipe_data;
-pub mod residence_function_data;
+
 pub mod route_data;
 pub mod scheme_buffer;
 pub mod sell_buff_data;
@@ -286,8 +287,8 @@ pub struct GameData {
     /// Mercenary posting tickets per castle (`data/residences/castles/*.xml`
     /// `<siegeGuards>`) — read by `ItemAction`'s pickup refusal.
     pub castle_siege_guards: castle_siege_guards::CastleSiegeGuards,
-    /// The clan-hall function upgrade catalogue (`data/ResidenceFunctions.xml`).
-    pub residence_functions: residence_function_data::ResidenceFunctionData,
+    /// What the clan hall functions cost (`data/ClanHallDeco.xml`).
+    pub clan_hall_deco: clan_hall_deco_data::ClanHallDecoData,
     pub merchant_prices: merchant_price_config::MerchantPriceTable,
     /// Gatekeeper teleport lists (G15.5), see [`TeleporterData`].
     pub teleporters: TeleporterData,
@@ -474,9 +475,7 @@ impl GameData {
             hall_restart_points: castle_zone_data::load_hall_restart_points(file_path),
             clan_halls: clan_hall_data::load_clan_halls(file_path),
             castle_siege_guards: castle_siege_guards::CastleSiegeGuards::load_from(file_path),
-            residence_functions: residence_function_data::ResidenceFunctionData::load_from(
-                file_path,
-            ),
+            clan_hall_deco: clan_hall_deco_data::ClanHallDecoData::load_from(file_path),
             merchant_prices: merchant_price_config::MerchantPriceTable::load_from(file_path),
             teleporters: TeleporterData::load_from(file_path),
             armor_sets: armor_set_data::ArmorSetData::load_from(file_path),
@@ -568,7 +567,7 @@ impl GameData {
             hall_restart_points: std::collections::HashMap::new(),
             clan_halls: std::collections::HashMap::new(),
             castle_siege_guards: castle_siege_guards::CastleSiegeGuards::empty(),
-            residence_functions: residence_function_data::ResidenceFunctionData::default(),
+            clan_hall_deco: clan_hall_deco_data::ClanHallDecoData::default(),
             merchant_prices: Default::default(),
             teleporters: TeleporterData::empty(),
             armor_sets: armor_set_data::ArmorSetData::empty(),

@@ -268,6 +268,9 @@ impl Clan {
     }
 }
 
+// The Interlude client sends and draws these bits. Later chronicles have one more
+// clan right before the clan hall rights, which moves all the following ones.
+
 /// `ClanPrivilege.CL_JOIN_CLAN` (ordinal 1) — required to invite into the clan.
 pub const CL_JOIN_CLAN: i32 = 1 << 1;
 /// `ClanPrivilege.CL_GIVE_TITLE` — set another member's title
@@ -298,49 +301,50 @@ pub const CL_APPRENTICE: i32 = 1 << 8;
 /// delete a clan or large crest.
 pub const CL_REGISTER_CREST: i32 = 1 << 7;
 
-/// `ClanPrivilege.CS_MANOR_ADMIN` (ordinal 17 — second of the CS_ block, right
-/// before [`CS_MANAGE_SIEGE`]) — required to manage the castle manor
+/// `ClanPrivilege.CS_MANOR_ADMIN` — required to manage the castle manor
 /// (seed/crop setup) through the chamberlain.
-pub const CS_MANOR_ADMIN: i32 = 1 << 17;
+pub const CS_MANOR_ADMIN: i32 = 1 << 16;
 
-/// `ClanPrivilege.CS_MANAGE_SIEGE` (ordinal 18 — after the 10 CL_ and 5 CH_
-/// entries, third of the CS_ block; `ALL_CLAN_PRIVILEGES = (1<<24)-1` confirms
-/// the 24-entry layout) — required to register the clan for a castle siege.
-pub const CS_MANAGE_SIEGE: i32 = 1 << 18;
+/// `ClanPrivilege.CS_MANAGE_SIEGE` — required to register the clan for a castle
+/// siege.
+pub const CS_MANAGE_SIEGE: i32 = 1 << 17;
 
-/// `ClanPrivilege.CS_OPEN_DOOR` (ordinal 16 — first of the CS_ block) —
+/// `ClanPrivilege.CS_OPEN_DOOR` —
 /// open/close the castle gates and use the doormen's post teleports.
-pub const CS_OPEN_DOOR: i32 = 1 << 16;
+pub const CS_OPEN_DOOR: i32 = 1 << 15;
 
-/// `ClanPrivilege.CS_USE_FUNCTIONS` (ordinal 19) — use the castle's rented
+/// `ClanPrivilege.CS_USE_FUNCTIONS` — use the castle's rented
 /// functions: the chamberlain's teleport, buffer, products and function list.
-pub const CS_USE_FUNCTIONS: i32 = 1 << 19;
+pub const CS_USE_FUNCTIONS: i32 = 1 << 18;
 
-/// `ClanPrivilege.CS_DISMISS` (ordinal 20) — banish foreigners from the
+/// `ClanPrivilege.CS_DISMISS` — banish foreigners from the
 /// castle grounds.
-pub const CS_DISMISS: i32 = 1 << 20;
+pub const CS_DISMISS: i32 = 1 << 19;
 
-/// `ClanPrivilege.CS_SET_FUNCTIONS` (ordinal 23, the last) — buy/upgrade the
+/// `ClanPrivilege.CS_SET_FUNCTIONS` — buy/upgrade the
 /// castle's functions, doors and traps.
-pub const CS_SET_FUNCTIONS: i32 = 1 << 23;
+pub const CS_SET_FUNCTIONS: i32 = 1 << 22;
 
-/// `ClanPrivilege.CS_TAXES` (ordinal 21) — the chamberlain's castle vault:
+/// `ClanPrivilege.CS_TAXES` — the chamberlain's castle vault:
 /// view the balance, deposit and withdraw.
-pub const CS_TAXES: i32 = 1 << 21;
+pub const CS_TAXES: i32 = 1 << 20;
 
-/// `ClanPrivilege.CS_MERCENARIES` (ordinal 22) — the castle Mercenary
+/// `ClanPrivilege.CS_MERCENARIES` — the castle Mercenary
 /// Manager's console (ticket buy lists).
-pub const CS_MERCENARIES: i32 = 1 << 22;
+pub const CS_MERCENARIES: i32 = 1 << 21;
 
-/// `ClanPrivilege.CH_OPEN_DOOR` (ordinal 11) — open/close clan-hall doors.
-pub const CH_OPEN_DOOR: i32 = 1 << 11;
-/// `ClanPrivilege.CH_OTHER_RIGHTS` (ordinal 12) — use hall functions
+/// `ClanPrivilege.CH_OPEN_DOOR` — open/close clan-hall doors.
+pub const CH_OPEN_DOOR: i32 = 1 << 10;
+/// `ClanPrivilege.CH_OTHER_RIGHTS` — use hall functions
 /// (teleport / buffs / item creation).
-pub const CH_OTHER_RIGHTS: i32 = 1 << 12;
-/// `ClanPrivilege.CH_DISMISS` (ordinal 14) — banish non-members from the hall.
-pub const CH_DISMISS: i32 = 1 << 14;
-/// `ClanPrivilege.CH_SET_FUNCTIONS` (ordinal 15) — buy/remove hall functions.
-pub const CH_SET_FUNCTIONS: i32 = 1 << 15;
+pub const CH_OTHER_RIGHTS: i32 = 1 << 11;
+/// `ClanPrivilege.CH_DISMISS` — banish non-members from the hall.
+pub const CH_DISMISS: i32 = 1 << 13;
+/// `ClanPrivilege.CH_SET_FUNCTIONS` — buy/remove hall functions.
+pub const CH_SET_FUNCTIONS: i32 = 1 << 14;
+
+/// Bid in clan hall auctions and put the clan's own hall up for sale.
+pub const CH_AUCTION: i32 = 1 << 12;
 
 /// Java `CrestType` ordinals (`crests.type` column).
 pub const CREST_TYPE_PLEDGE: i32 = 1;

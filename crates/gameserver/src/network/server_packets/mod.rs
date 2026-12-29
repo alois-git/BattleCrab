@@ -52,9 +52,9 @@ pub use char_info::{CharInfoState, char_info, delete_object};
 pub(crate) use char_info::{augmentation_id, write_speeds};
 pub use chat::{creature_say, creature_say_system, snoop};
 pub use clan::{
-    ClanExtras, alliance_info, ally_crest, ask_join_ally, ask_join_pledge, ex_pledge_emblem,
-    gm_view_pledge_info, join_pledge, manage_pledge_power, pledge_crest, pledge_info,
-    pledge_power_grade_list, pledge_receive_member_info, pledge_receive_power_info,
+    ClanExtras, alliance_info, ally_crest, ask_join_ally, ask_join_pledge, clan_hall_decoration,
+    ex_pledge_emblem, gm_view_pledge_info, join_pledge, manage_pledge_power, pledge_crest,
+    pledge_info, pledge_power_grade_list, pledge_receive_member_info, pledge_receive_power_info,
     pledge_receive_sub_pledge_created, pledge_receive_war_list, pledge_show_info_update,
     pledge_show_member_list_add, pledge_show_member_list_all, pledge_show_member_list_all_burst,
     pledge_show_member_list_delete, pledge_show_member_list_delete_all,
@@ -144,8 +144,8 @@ pub use quest::{
     tutorial_show_question_mark,
 };
 pub use recipe::{
-    recipe_book_item_list, recipe_item_make_info, recipe_shop_item_info, recipe_shop_manage_list,
-    recipe_shop_msg, recipe_shop_sell_list,
+    CraftStatus, recipe_book_item_list, recipe_item_make_info, recipe_shop_item_info,
+    recipe_shop_manage_list, recipe_shop_msg, recipe_shop_sell_list,
 };
 pub use shortcut::{send_all_macros, send_macro_list, shortcut_init, shortcut_register};
 pub use siege::{

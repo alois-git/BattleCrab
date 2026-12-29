@@ -7,6 +7,7 @@ use super::load_buy_list_stock;
 use super::load_castle_functions;
 use super::load_castles;
 use super::load_char_ids_by_name;
+use super::load_clan_hall_auctions;
 use super::load_clan_hall_bidders;
 use super::load_clan_hall_owners;
 use super::load_clan_notices;
@@ -213,9 +214,10 @@ pub(crate) async fn send_boot_events(
     // hall definitions they belong to.
     let _ = event_tx.send(super::load_hall_sieges(db).await);
 
-    // Clan-hall auction bids — restored so escrowed adena stays accounted for.
-    let _ = event_tx.send(DbEvent::ClanHallBiddersLoaded {
-        rows: load_clan_hall_bidders(db).await,
+    // The auctions with their end, and the bids whose adena they hold.
+    let _ = event_tx.send(DbEvent::ClanHallAuctionsLoaded {
+        auctions: load_clan_hall_auctions(db).await,
+        bids: load_clan_hall_bidders(db).await,
     });
 
     // Active clan-hall function upgrades.

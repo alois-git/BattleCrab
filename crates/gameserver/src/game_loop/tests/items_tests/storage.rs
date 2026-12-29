@@ -161,6 +161,10 @@ fn crystallize_item_yields_crystals_when_skilled() {
 
     // No skill → refused, boots keep.
     on_packet(&mut world, 1, crystallize(boots_oid));
+    assert!(has_system_message(
+        &drain(&mut rx),
+        server_packets::sm_ids::YOU_MAY_NOT_CRYSTALLIZE_THIS_ITEM_YOUR_CRYSTALLIZATION_SKILL_LEVEL_IS_TOO_LOW
+    ));
     assert_eq!(
         world
             .objects
@@ -178,7 +182,41 @@ fn crystallize_item_yields_crystals_when_skilled() {
         .unwrap()
         .0
         .insert(248, 1);
+    for wrong_count in [0, 2] {
+        let mut w = PacketWriter::new();
+        w.write_u8(cop::REQUEST_CRYSTALLIZE_ITEM);
+        w.write_i32(boots_oid);
+        w.write_i32(wrong_count);
+        on_packet(&mut world, 1, w.into_bytes());
+        assert_eq!(count_of_item(&world, 9500, 40), 1);
+        assert!(has_system_message(
+            &drain(&mut rx),
+            server_packets::sm_ids::YOU_CANNOT_DESTROY_IT_BECAUSE_THE_NUMBER_IS_INCORRECT
+        ));
+    }
+    let set_dead = |world: &mut World, dead: bool| {
+        let vitals = world.objects.get_component_mut::<Vitals>(&9500);
+        vitals.unwrap().dead = dead;
+    };
+    set_dead(&mut world, true);
     on_packet(&mut world, 1, crystallize(boots_oid));
+    assert_eq!(
+        count_of_item(&world, 9500, 40),
+        1,
+        "dead players keep the boots"
+    );
+    set_dead(&mut world, false);
+    drain(&mut rx);
+    on_packet(&mut world, 1, crystallize(boots_oid));
+    let out = drain(&mut rx);
+    assert!(has_system_message(
+        &out,
+        server_packets::sm_ids::S1_HAS_BEEN_CRYSTALLIZED
+    ));
+    assert!(has_system_message(
+        &out,
+        server_packets::sm_ids::YOU_HAVE_EARNED_S2_S1_S
+    ));
     let inv = world.objects.get_component::<Inventory>(&9500).unwrap();
     assert_eq!(inv.count_of(40), 0, "boots crystallized away");
     assert_eq!(

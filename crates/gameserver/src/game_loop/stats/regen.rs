@@ -7,6 +7,7 @@ use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::region_cell_of;
 use crate::model::Player;
+use crate::model::clan_hall::HallFunction;
 use crate::model::components::skills::Buffs;
 use crate::model::components::stats::{BaseStats, PlayerVitals, StatModifiers, Vitals};
 use crate::model::stats::{BaseStat, MoveType, Stat};
@@ -151,13 +152,15 @@ pub(crate) fn clan_hall_regen_mult(world: &World, object_id: i32) -> (f64, f64) 
     if world.clan_halls.get(&hall_id).map(|h| h.owner_id) != Some(clan_id) {
         return (1.0, 1.0);
     }
-    let hp =
-        crate::game_loop::clans::hall_function::active_function_value(world, hall_id, "HP_REGEN")
-            .unwrap_or(1.0);
-    let mp =
-        crate::game_loop::clans::hall_function::active_function_value(world, hall_id, "MP_REGEN")
-            .unwrap_or(1.0);
-    (hp, mp)
+    let multiplier = |function| {
+        let percent =
+            crate::game_loop::clans::hall_function::recovery_percent(world, hall_id, function);
+        1.0 + f64::from(percent) / 100.0
+    };
+    (
+        multiplier(HallFunction::HpRecovery),
+        multiplier(HallFunction::MpRecovery),
+    )
 }
 
 fn headquarters_regen_mult(world: &World, object_id: i32) -> f64 {

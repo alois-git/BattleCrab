@@ -279,8 +279,8 @@ const CRYSTALLIZE_SKILL_ID: i32 = 248;
 /// crystallizable item and yield its grade's crystals. Gated on the player's
 /// `Crystallize` (248) skill level vs the item grade (D→1 … S→5). With no
 /// `ItemCrystallizationData`, Java's fallback is `getCrystalCount()` of the
-/// grade's crystal at 100%, the enchant bonus included. Hero/augment guards are
-/// skipped; the shadow-item one is enforced.
+/// grade's crystal at 100%, the enchant bonus included. The augment guard is
+/// skipped.
 pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::items::RequestDestroyItem::read(body) else {
         return;
@@ -310,20 +310,12 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
         );
         return;
     }
-    // Java: `_count <= 0` is a punish ("[RequestCrystallizeItem] count <= 0!").
-    if pkt.count <= 0 {
-        crate::game_loop::moderation::punishment::illegal_action(
-            world,
-            player_oid,
-            &format!(
-                "[RequestCrystallizeItem] count <= 0! ban! oid: {} owner: {player_oid}",
-                pkt.object_id
-            ),
-        );
+    if crate::game_loop::helpers::is_dead(world, player_oid) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     }
     // Locate the item + its crystallization facts.
-    let Some((item_id, held, enchant_level, is_stackable)) = world
+    let Some((item_id, held, enchant_level)) = world
         .objects
         .get_component::<Inventory>(&player_oid)
         .and_then(|inv| {
@@ -334,19 +326,6 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
                 // into free D-grade crystals the minute it was handed over.
                 .filter(|it| !crate::game_loop::items::item_mana::is_shadow_item(it.mana_left))
                 .map(|it| (it.item_id, it.count, it.enchant_level))
-        })
-        .map(|(id, cnt, enchant_level)| {
-            (
-                id,
-                cnt,
-                enchant_level,
-                world
-                    .data
-                    .item_data
-                    .get(id)
-                    .map(|t| t.is_stackable)
-                    .unwrap_or(false),
-            )
         })
     else {
         return;
@@ -359,7 +338,7 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
         .crystal_item_id()
         .filter(|_| t.is_crystallizable())
     else {
-        send_item_message(world, client_id, "This item cannot be crystallized.");
+        crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     };
     let crystals_per_item = i64::from(t.crystal_count_at(enchant_level));
@@ -370,17 +349,24 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
         .and_then(|b| b.0.get(&CRYSTALLIZE_SKILL_ID).copied())
         .unwrap_or(0);
     if skill_level < required {
-        send_item_message(
+        crate::game_loop::helpers::send_sm_and_action_failed(
             world,
             client_id,
-            "Your crystallization skill level is too low.",
+            sm_ids::YOU_MAY_NOT_CRYSTALLIZE_THIS_ITEM_YOUR_CRYSTALLIZATION_SKILL_LEVEL_IS_TOO_LOW,
+            &[],
         );
         return;
     }
-    if !is_stackable && pkt.count > 1 {
+    let count = pkt.count;
+    if !(1..=held).contains(&count) {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::YOU_CANNOT_DESTROY_IT_BECAUSE_THE_NUMBER_IS_INCORRECT,
+            &[],
+        );
         return;
     }
-    let count = pkt.count.min(held);
 
     // Unequip first if worn, then destroy, then award the crystals.
     unequip_if_worn(world, client_id, player_oid, pkt.object_id);
@@ -390,6 +376,22 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
         return;
     };
     let total = crystals_per_item * count;
+    for (message, params) in [
+        (
+            sm_ids::S1_HAS_BEEN_CRYSTALLIZED,
+            vec![SmParam::ItemName(item_id)],
+        ),
+        (
+            sm_ids::YOU_HAVE_EARNED_S2_S1_S,
+            vec![SmParam::ItemName(crystal_item), SmParam::Long(total)],
+        ),
+    ] {
+        send_to_client(
+            world,
+            client_id,
+            server_packets::system_message_with(message, &params),
+        );
+    }
     add_inventory_item(world, player_oid, crystal_item, total);
     // InventoryUpdate: the destroyed item + the crystal stack (as a modify).
     let mut changes = vec![removed];

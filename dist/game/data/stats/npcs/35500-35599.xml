@@ -2953,7 +2953,7 @@
 			<height normal="40" />
 		</collision>
 	</npc>
-	<npc id="35592" level="56" type="Folk" name="Enraged Yeti">
+	<npc id="35592" level="56" type="Monster" name="Enraged Yeti">
 		<parameters>
 			<param name="MoveAroundSocial" value="80" />
 			<param name="MoveAroundSocial1" value="80" />
@@ -2982,7 +2982,7 @@
 			<height normal="27.5" />
 		</collision>
 	</npc>
-	<npc id="35593" level="52" type="Chest" name="Treasure Chest">
+	<npc id="35593" level="52" type="Monster" name="Treasure Chest">
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
@@ -3006,7 +3006,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="35594" level="52" type="Folk" name="Treasure Chest">
+	<npc id="35594" level="52" type="Monster" name="Treasure Chest">
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
@@ -3030,7 +3030,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="35595" level="52" type="Folk" name="Treasure Chest">
+	<npc id="35595" level="52" type="Monster" name="Treasure Chest">
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
