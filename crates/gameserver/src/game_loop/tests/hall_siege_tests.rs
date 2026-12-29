@@ -6,6 +6,7 @@ use super::*;
 use std::collections::HashMap;
 
 use crate::game_loop::hall_siege;
+use crate::game_loop::hall_siege::fortress_of_resistance::{ATTACKING_NURKA, DEFENDING_NURKA};
 use crate::model::clan::Clan;
 use crate::model::hall_siege::{
     DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD, HallSiegeStatus,
@@ -23,7 +24,6 @@ const OWNER_CLAN: i32 = 20;
 const BYSTANDER: i32 = 300;
 
 const GUSTAV: i32 = 35410;
-const NURKA: i32 = 35375;
 const LIDIA: i32 = 35629;
 
 /// Inside Devastated Castle's residence zone, which lies in its battlefield.
@@ -101,6 +101,12 @@ impl Halls {
         let guards = vec![
             guard_row(DEVASTATED_CASTLE, GUSTAV, (178298, -17624, -2194), 7200),
             guard_row(FORTRESS_OF_THE_DEAD, LIDIA, (58105, -26105, -1800), 7200),
+            guard_row(
+                FORTRESS_OF_RESISTANCE,
+                DEFENDING_NURKA,
+                (44525, 108867, -2020),
+                10_800,
+            ),
         ];
         hall_siege::apply_loaded(&mut world, halls, Vec::new(), guards);
         let mut halls = Halls {
@@ -591,41 +597,103 @@ fn a_siege_that_runs_out_is_a_draw() {
     ));
 }
 
-/// Fortress of Resistance has no attacker list: its siege starts anyway with
-/// Nurka, every clan's damage counts, and Nurka's death ends it.
+/// The one Nurka in the world.
+fn nurka(world: &mut World, npc_id: i32) -> i32 {
+    let found = npcs_of(world, npc_id);
+    assert_eq!(found.len(), 1, "{npc_id}");
+    found[0]
+}
+
+fn hurt(world: &mut World, player: i32, (npc, npc_id): (i32, i32), damage: f64) {
+    crate::game_loop::quests::notify_attack_with_damage(
+        world, player, npc, npc_id, None, false, damage,
+    );
+}
+
+fn kill(world: &mut World, player: i32, (npc, npc_id): (i32, i32)) {
+    crate::game_loop::quests::notify_kill(world, player, npc, npc_id, false);
+}
+
+fn reputation(halls: &Halls, clan_id: i32) -> i32 {
+    halls.world.clans[&clan_id].reputation_score
+}
+
+/// The whole life of the hall: Nurka defends the free hall with his guards, then
+/// attacks its owner, who loses the hall if nobody kills him.
 #[test]
-fn fortress_of_resistance_goes_to_whoever_hurt_nurka_most() {
+fn nurka_defends_the_free_fortress_and_attacks_its_owner() {
     let mut halls = Halls::new();
     hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
-    assert_eq!(
-        halls.siege(FORTRESS_OF_RESISTANCE).status,
-        HallSiegeStatus::Running
-    );
-    let nurka = halls.siege(FORTRESS_OF_RESISTANCE).boss_oids[0];
-    crate::game_loop::quests::notify_attack_with_damage(
-        &mut halls.world,
-        ATTACKER_LEADER,
-        nurka,
-        NURKA,
-        None,
-        false,
-        300.0,
-    );
-    crate::game_loop::quests::notify_kill(&mut halls.world, ATTACKER_LEADER, nurka, NURKA, false);
+    let boss = (nurka(&mut halls.world, DEFENDING_NURKA), DEFENDING_NURKA);
+    assert_eq!(npc_count(&mut halls.world, 35372), 15, "the patrol");
+    assert_eq!(npc_count(&mut halls.world, ATTACKING_NURKA), 0);
 
+    hurt(&mut halls.world, ATTACKER_LEADER, boss, 300.0);
+    hurt(&mut halls.world, OWNER_LEADER, boss, 200.0);
+    kill(&mut halls.world, OWNER_LEADER, boss);
+    let owner = |halls: &Halls| halls.world.clan_halls[&FORTRESS_OF_RESISTANCE].owner_id;
+    assert_eq!(
+        owner(&halls),
+        ATTACKER_CLAN,
+        "most damage, not the last blow"
+    );
+    assert_eq!(reputation(&halls, ATTACKER_CLAN), 300);
+    for npc_id in [DEFENDING_NURKA, 35372] {
+        assert_eq!(npc_count(&mut halls.world, npc_id), 0);
+    }
+
+    hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    assert_eq!(
+        owner(&halls),
+        ATTACKER_CLAN,
+        "the owner keeps the hall in the battle"
+    );
+    nurka(&mut halls.world, ATTACKING_NURKA);
+    assert_eq!(npc_count(&mut halls.world, DEFENDING_NURKA), 0);
+    assert_eq!(npc_count(&mut halls.world, 35372), 0);
+
+    hall_siege::end_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    assert_eq!(owner(&halls), 0);
+    assert_eq!(reputation(&halls, ATTACKER_CLAN), 0, "300 points lost");
+    assert_eq!(npc_count(&mut halls.world, ATTACKING_NURKA), 0);
+}
+
+#[test]
+fn the_damage_of_an_old_battle_does_not_count() {
+    let mut halls = Halls::new();
+    for _ in 0..2 {
+        hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+        let boss = (nurka(&mut halls.world, DEFENDING_NURKA), DEFENDING_NURKA);
+        hurt(&mut halls.world, ATTACKER_LEADER, boss, 300.0);
+        hall_siege::end_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    }
+    hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    let boss = (nurka(&mut halls.world, DEFENDING_NURKA), DEFENDING_NURKA);
+    hurt(&mut halls.world, OWNER_LEADER, boss, 100.0);
+    halls
+        .world
+        .clan_halls
+        .get_mut(&DEVASTATED_CASTLE)
+        .unwrap()
+        .owner_id = 0;
+    kill(&mut halls.world, OWNER_LEADER, boss);
     assert_eq!(
         halls.world.clan_halls[&FORTRESS_OF_RESISTANCE].owner_id,
-        ATTACKER_CLAN
+        OWNER_CLAN
     );
-    assert!(halls.siege(FORTRESS_OF_RESISTANCE).boss_oids.is_empty());
-    assert!(
-        halls
-            .world
-            .objects
-            .get_component::<Position>(&nurka)
-            .is_none(),
-        "deleted"
-    );
+}
+
+#[test]
+fn a_clan_that_is_too_small_or_has_a_hall_cannot_win_one() {
+    let mut halls = Halls::new();
+    halls.world.clans.get_mut(&ATTACKER_CLAN).unwrap().level = 3;
+    hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    let boss = (nurka(&mut halls.world, DEFENDING_NURKA), DEFENDING_NURKA);
+    hurt(&mut halls.world, ATTACKER_LEADER, boss, 300.0);
+    // This clan already owns Devastated Castle.
+    hurt(&mut halls.world, OWNER_LEADER, boss, 200.0);
+    kill(&mut halls.world, OWNER_LEADER, boss);
+    assert_eq!(halls.world.clan_halls[&FORTRESS_OF_RESISTANCE].owner_id, 0);
 }
 
 /// Fortress of the Dead: Lidia's death decides it.

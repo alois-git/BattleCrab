@@ -3,7 +3,7 @@
 //! and `RequestSiegeAttackerList`, and the hall's `SiegeInfo` window.
 
 use crate::game_loop::helpers::{send_sm_to_player, send_to_client};
-use crate::game_loop::time::MILLIS_PER_DAY;
+use crate::game_loop::time::{MILLIS_PER_DAY, wall_clock};
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
@@ -26,10 +26,10 @@ pub(crate) fn nearby_hall(world: &World, x: i32, y: i32, max_dist: f64) -> Optio
         .min()
 }
 
-/// The weekday (Monday = 0) of an epoch-millisecond date, in UTC, as the
-/// castle siege schedule counts it.
-pub(crate) fn weekday_of(millis: i64) -> i64 {
-    (millis.div_euclid(MILLIS_PER_DAY) + 3).rem_euclid(7)
+/// The weekday (Monday = 0) of a date on the server's wall clock, as the castle
+/// siege schedule counts it.
+pub(crate) fn weekday_of(utc_millis: i64) -> i64 {
+    (wall_clock(utc_millis).div_euclid(MILLIS_PER_DAY) + 3).rem_euclid(7)
 }
 
 /// CT_0 `isClanBusy`: the clan attacks another hall, or takes part in a castle
@@ -137,7 +137,8 @@ pub(crate) fn handle_join(
     hall_id: i32,
     joining: bool,
 ) {
-    if !world.hall_sieges.contains_key(&hall_id) {
+    // The other halls take registrations at their messenger, or none.
+    if !super::is_fought_over_with_camps(hall_id) || !world.hall_sieges.contains_key(&hall_id) {
         return;
     }
     if joining {

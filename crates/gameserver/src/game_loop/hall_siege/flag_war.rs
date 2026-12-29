@@ -1,11 +1,12 @@
 //! CT_0 `conquerablehalls/BanditStronghold` and `WildBeastReserve`: the two
 //! clan halls won in a flag war. The two scripts are the same but for their
-//! NPCs, pages and registration window.
+//! NPCs and pages.
 //!
-//! In the hour before the battle up to five challenger clans register at the
-//! hall's messenger (with Q504's or Q655's trophy, or 200 000 adena), each
+//! In the last hour before the battle, up to five challenger clans register at the
+//! hall's messenger (with Q504's or Q655's trophy, or at Bandit Stronghold with
+//! 200 000 adena), each
 //! leader picks a warrior and lists up to 18 members; the owner is put on the
-//! list too. At the start the outer doors open for five minutes. Then every
+//! list too. At the start the doors open for five minutes. Then every
 //! challenger gets its flag and warrior at its own post; a clan whose warrior
 //! dies is out. The clan with the last warrior standing takes a free hall; with
 //! an owner, it meets the owner in a final round, and the side whose warrior
@@ -24,6 +25,7 @@ use commons::system_messages::SmParam;
 use models::entity::{siegable_hall_flagwar_attackers, siegable_hall_flagwar_attackers_members};
 
 use crate::db::DbCommand;
+use crate::model::components::space::Position;
 use crate::model::hall_siege::{
     BANDIT_STRONGHOLD, BEAST_FARM, FlagWarClan, HallSiegeStatus, HallSiegeStep,
 };
@@ -38,8 +40,15 @@ const DOORS_OPEN_MS: i64 = 300_000;
 const FINAL_ROUND_MS: i64 = 40 * 60_000;
 /// Flags and warriors come back ten seconds after they fall.
 const RESPAWN_MS: i64 = 10_000;
-/// A hall teleporter moves the players in its zone after thirty seconds.
-const TELEPORT_DELAY_MS: i64 = 30_000;
+const TELEPORTER_REST_MS: i64 = 60_000;
+/// How long before the battle its start is announced.
+const COUNTDOWN_SECONDS: [i32; 12] = [60, 20, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+const ANNOUNCEMENT_RADIUS: f64 = 8000.0;
+/// The warriors spread this far in x and y.
+const MARCH_SPREAD: i32 = 401;
+/// The posts of the final round in `flag_coords`.
+const OWNER_POST: i32 = 5;
+const CHALLENGER_POST: i32 = 6;
 /// At most five challengers, and 18 members each.
 const MAX_CHALLENGERS: usize = 5;
 const MAX_MEMBERS: usize = 18;
@@ -58,7 +67,6 @@ pub(crate) struct FlagWarHall {
     pub allies: [i32; 5],
     /// The first of the six teleporters, one per teleport zone.
     pub teleport_1: i32,
-    outer_doors: [i32; 2],
     inner_doors: [i32; 2],
     /// The five challenger posts, then the owner's and the challenger's post
     /// in the final round.
@@ -96,7 +104,6 @@ pub(crate) const BANDIT: FlagWarHall = FlagWarHall {
     flag_red: 35423,
     allies: [35428, 35429, 35430, 35431, 35432],
     teleport_1: 35560,
-    outer_doors: [22170001, 22170002],
     inner_doors: [22170003, 22170004],
     flag_coords: [
         (83699, -17468, -1774, 19048),
@@ -107,7 +114,7 @@ pub(crate) const BANDIT: FlagWarHall = FlagWarHall {
         (81981, -15708, -1858, 60392),
         (84375, -17060, -1860, 27712),
     ],
-    center: (82882, -16280, -1894),
+    center: (83311, -16331, -1840),
     trophy: 5009,
     quest_item: (4332, 30),
     prefix: "35437",
@@ -130,7 +137,6 @@ pub(crate) const WILD_BEAST: FlagWarHall = FlagWarHall {
     flag_red: 35607,
     allies: [35618, 35619, 35620, 35621, 35622],
     teleport_1: 35612,
-    outer_doors: [21150003, 21150004],
     inner_doors: [21150001, 21150002],
     flag_coords: [
         (56963, -92211, -1303, 60611),
@@ -141,7 +147,7 @@ pub(crate) const WILD_BEAST: FlagWarHall = FlagWarHall {
         (59116, -93251, -1302, 31000),
         (56432, -92864, -1303, 64000),
     ],
-    center: (57762, -92696, -1359),
+    center: (57760, -92608, -1312),
     trophy: 8293,
     quest_item: (8084, 10),
     prefix: "35627",
@@ -305,47 +311,11 @@ fn save_member(world: &World, hall_id: i32, clan_id: i32, object_id: i32) {
     });
 }
 
-/// Wild Beast Reserve's `isRegistrationOpen` (Q655 asks the same):
-/// registering, and within the hour before registration closes.
-pub(crate) fn wild_beast_registration_open(world: &World) -> bool {
-    world.hall_sieges.get(&BEAST_FARM).is_some_and(|s| {
-        s.is_registering()
-            && s.next_siege_ms - commons::util::now_millis()
-                <= super::halls::registration_lead_time_ms(BEAST_FARM) + 3_600_000
-    })
-}
-
-/// Whether the hall takes registrations now: Bandit Stronghold while
-/// registering or in the hour before the battle, Wild Beast Reserve in its
-/// registration window. Nobody joins once the siege date has passed, not even
-/// when a restart makes the siege start later than its date.
-fn registration_open(world: &World, hall_id: i32) -> bool {
-    let is_date_past = world
-        .hall_sieges
-        .get(&hall_id)
-        .is_some_and(|s| s.next_siege_ms <= commons::util::now_millis());
-    if is_date_past {
-        return false;
-    }
-    if hall_id == BEAST_FARM {
-        return wild_beast_registration_open(world);
-    }
-    world
-        .hall_sieges
-        .get(&hall_id)
-        .is_some_and(|s| s.is_registering() || s.is_waiting_battle())
-}
-
-/// The owner's automatic registration also follows the window, except that
-/// Bandit Stronghold only takes it while registering.
-fn owner_registration_open(world: &World, hall_id: i32) -> bool {
-    if hall_id == BEAST_FARM {
-        return wild_beast_registration_open(world);
-    }
-    world
-        .hall_sieges
-        .get(&hall_id)
-        .is_some_and(|s| s.is_registering())
+/// Clans register in the last hour before the battle, and never after the siege
+/// date, not even when a restart makes the siege start later than its date.
+pub(crate) fn registration_open(world: &World, hall_id: i32) -> bool {
+    let siege = world.hall_sieges.get(&hall_id);
+    siege.is_some_and(|s| s.is_waiting_battle() && s.next_siege_ms > commons::util::now_millis())
 }
 
 fn list_owner(world: &mut World, hall_id: i32) {
@@ -366,36 +336,49 @@ fn list_owner(world: &mut World, hall_id: i32) {
     }
 }
 
-/// The flag-war `prepareOwner`: the owner joins the list (and keeps the hall
-/// until it loses it), the hall is emptied, registration closes.
+/// An hour before the battle: the owner joins the list, the hall is emptied and
+/// the challengers can register.
 pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
     list_owner(world, hall_id);
     super::banish_foreigners(world, hall_id);
-    let pkt = server_packets::system_message_with(
-        sm_ids::THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED,
-        &[SmParam::Text(super::hall_name(world, hall_id))],
-    );
-    world.broadcast_to_all_online(&pkt);
     super::set_status(world, hall_id, HallSiegeStatus::WaitingBattle);
     super::schedule_start(world, hall_id);
 }
 
 /// The flag-war `startSiege`: without a challenger the battle is cancelled, as
-/// in C4 (`0x7ef150`). Otherwise the outer doors open, the owner's members are
-/// brought inside, and the battle starts five minutes later.
+/// in C4 (`0x7ef150`). Otherwise the doors open, the challengers' flags show their
+/// posts, the owner's members are brought inside, and the battle starts five
+/// minutes later.
 pub(crate) fn start_siege(world: &mut World, hall_id: i32) {
-    let Some(h) = hall(hall_id) else {
-        return;
-    };
     list_owner(world, hall_id);
     if challengers(world, hall_id) == 0 {
         super::cancel_for_lack_of_interest(world, hall_id);
         return;
     }
-    for door in h.outer_doors {
-        crate::game_loop::npc::doors::set_door_by_id(world, door, true);
+    announce_near(
+        world,
+        hall_id,
+        sm_ids::THE_SIEGE_OF_S1_HAS_STARTED,
+        &[hall_name(world, hall_id)],
+    );
+    announce_near(
+        world,
+        hall_id,
+        sm_ids::THE_TRYOUTS_ARE_ABOUT_TO_BEGIN_LINE_UP,
+        &[],
+    );
+    for door in super::hall_door_oids(world, hall_id) {
+        crate::game_loop::npc::doors::open_door(world, door);
+    }
+    if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
+        siege.flag_war.first_phase = true;
     }
     let owner = super::owner_of(world, hall_id);
+    for clan_id in listed_clans(world, hall_id) {
+        if clan_id != owner {
+            raise_flag(world, hall_id, clan_id);
+        }
+    }
     if owner > 0
         && let Some((x, y, z)) = world.clan_halls.get(&hall_id).map(|c| c.owner_restart)
     {
@@ -404,42 +387,68 @@ pub(crate) fn start_siege(world: &mut World, hall_id: i32) {
         }
     }
     super::schedule_step(world, hall_id, HallSiegeStep::Engage, DOORS_OPEN_MS);
+    super::schedule_countdown(world, hall_id, DOORS_OPEN_MS, &COUNTDOWN_SECONDS);
 }
 
-/// Five minutes after the start: the outer doors close, the battle begins
-/// and whoever is not taking part leaves the hall.
-pub(crate) fn engage(world: &mut World, hall_id: i32) {
-    let Some(h) = hall(hall_id) else {
+pub(super) fn count_down(world: &World, hall_id: i32, message: i16, number: i32) {
+    announce_near(world, hall_id, message, &[SmParam::Int(number)]);
+}
+
+/// Sends a message to everybody near the hall's messenger.
+fn announce_near(world: &World, hall_id: i32, message: i16, params: &[SmParam]) {
+    let messenger = hall(hall_id)
+        .and_then(|h| world.npcs_by_id.get(&h.messenger))
+        .and_then(|oids| world.objects.get_component::<Position>(oids.first()?));
+    let Some(center) = messenger else {
         return;
     };
-    for door in h.outer_doors {
-        crate::game_loop::npc::doors::set_door_by_id(world, door, false);
+    let packet = server_packets::system_message_with(message, params);
+    for player in world.in_game_player_oids() {
+        let is_near = world
+            .objects
+            .get_component::<Position>(&player)
+            .is_some_and(|p| p.distance_2d(center) <= ANNOUNCEMENT_RADIUS);
+        if is_near {
+            crate::game_loop::helpers::send_to_player(world, player, packet.clone());
+        }
     }
+}
+
+fn hall_name(world: &World, hall_id: i32) -> SmParam {
+    SmParam::Text(super::hall_name(world, hall_id))
+}
+
+fn listed_clans(world: &World, hall_id: i32) -> Vec<i32> {
+    let siege = world.hall_sieges.get(&hall_id);
+    siege.map_or_else(Vec::new, |s| s.flag_war.clans.keys().copied().collect())
+}
+
+/// Five minutes after the start: the doors close, the battle begins and whoever
+/// is not taking part leaves the hall.
+pub(crate) fn engage(world: &mut World, hall_id: i32) {
+    announce_near(world, hall_id, sm_ids::THE_TRYOUTS_HAVE_BEGUN, &[]);
     super::begin_battle(world, hall_id);
     banish_non_participants(world, hall_id);
     settle_round(world, hall_id);
 }
 
-/// The flag-war `onSiegeStarts`: the first round begins, each challenger's
-/// flag and warrior take their post (the owner waits for the final round),
-/// and members the leader did not list are out of the battle.
+/// The first round begins: each challenger's warrior takes its post (the owner
+/// waits for the final round), and members who are not listed are out of the
+/// battle.
 pub(crate) fn on_siege_starts(world: &mut World, hall_id: i32) {
     let owner = super::owner_of(world, hall_id);
     let clans: Vec<(i32, Vec<i32>)> = match world.hall_sieges.get_mut(&hall_id) {
-        Some(siege) => {
-            siege.flag_war.first_phase = true;
-            siege
-                .flag_war
-                .clans
-                .iter()
-                .map(|(&id, c)| (id, c.players.clone()))
-                .collect()
-        }
+        Some(siege) => siege
+            .flag_war
+            .clans
+            .iter()
+            .map(|(&id, c)| (id, c.players.clone()))
+            .collect(),
         None => return,
     };
     for (clan_id, players) in clans {
         if clan_id != owner {
-            do_spawns(world, hall_id, clan_id);
+            post_warrior(world, hall_id, clan_id);
         }
         for member in crate::game_loop::clans::online_members(world, clan_id) {
             if players.contains(&member) {
@@ -487,49 +496,90 @@ fn is_participant(world: &World, hall_id: i32, oid: i32) -> bool {
         .is_some_and(|c| c.players.contains(&oid))
 }
 
-/// `doSpawns`: the clan's flag and warrior at its post. A clan whose leader
-/// picked no warrior gets neither (CT_0 fails on the missing template).
-fn do_spawns(world: &mut World, hall_id: i32, clan_id: i32) {
+/// Where the clan's flag and warrior stand in this round.
+fn post_of(world: &World, hall_id: i32, clan_id: i32) -> Option<(i32, i32, i32, i32)> {
+    let h = hall(hall_id)?;
+    let war = &world.hall_sieges.get(&hall_id)?.flag_war;
+    let index = if war.first_phase {
+        war.clans.get(&clan_id)?.flag - h.flag_red
+    } else if clan_id == super::owner_of(world, hall_id) {
+        OWNER_POST
+    } else {
+        CHALLENGER_POST
+    };
+    h.flag_coords.get(usize::try_from(index).ok()?).copied()
+}
+
+fn listed_clan(world: &World, hall_id: i32, clan_id: i32) -> Option<&FlagWarClan> {
+    world
+        .hall_sieges
+        .get(&hall_id)?
+        .flag_war
+        .clans
+        .get(&clan_id)
+}
+
+fn listed_clan_mut(world: &mut World, hall_id: i32, clan_id: i32) -> Option<&mut FlagWarClan> {
+    let siege = world.hall_sieges.get_mut(&hall_id)?;
+    siege.flag_war.clans.get_mut(&clan_id)
+}
+
+fn raise_flag(world: &mut World, hall_id: i32, clan_id: i32) {
+    let Some(flag) = listed_clan(world, hall_id, clan_id).map(|c| c.flag) else {
+        return;
+    };
+    let Some(post) = post_of(world, hall_id, clan_id) else {
+        return;
+    };
+    let flag_oid = spawn(world, flag, post);
+    if let Some(clan) = listed_clan_mut(world, hall_id, clan_id) {
+        clan.flag_oid = flag_oid;
+    }
+}
+
+/// A clan whose leader picked no warrior has none in the battle.
+fn post_warrior(world: &mut World, hall_id: i32, clan_id: i32) {
+    let warrior = listed_clan(world, hall_id, clan_id).map(|c| c.npc);
+    let Some(warrior) = warrior.filter(|&npc| world.data.npc_data.get(npc).is_some()) else {
+        return;
+    };
+    let Some(post) = post_of(world, hall_id, clan_id) else {
+        return;
+    };
+    let warrior_oid = spawn(world, warrior, post);
+    if let Some(clan) = listed_clan_mut(world, hall_id, clan_id) {
+        clan.warrior_oid = warrior_oid;
+    }
+}
+
+/// A new warrior stands still for a few seconds before it marches.
+pub(crate) fn schedule_march(world: &mut World, hall_id: i32, warrior_oid: i32) {
+    let delay_ms = i64::from(5 + world.roll(6)) * 1000;
+    crate::game_loop::time::schedule_in_ms(
+        world,
+        delay_ms,
+        ScheduledTask::FlagWarMarch {
+            hall_id,
+            warrior_oid,
+        },
+    );
+}
+
+/// The warriors march to different places in the middle of the hall.
+pub(crate) fn march(world: &mut World, hall_id: i32, warrior_oid: i32) {
     let Some(h) = hall(hall_id) else {
         return;
     };
-    let owner = super::owner_of(world, hall_id);
-    let Some((flag, npc, first_phase)) = world.hall_sieges.get(&hall_id).and_then(|s| {
-        let c = s.flag_war.clans.get(&clan_id)?;
-        Some((c.flag, c.npc, s.flag_war.first_phase))
-    }) else {
-        return;
-    };
-    if world.data.npc_data.get(npc).is_none() || world.data.npc_data.get(flag).is_none() {
-        tracing::warn!(
-            "{}: Could not make clan spawns for clan {clan_id}: flag {flag}, warrior {npc}",
-            h.script
-        );
+    let is_warrior = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&warrior_oid)
+        .is_some_and(|npc| h.allies.contains(&npc.npc_id));
+    if !is_warrior || crate::game_loop::helpers::is_dead(world, warrior_oid) {
         return;
     }
-    let index = if first_phase {
-        flag - h.flag_red
-    } else if clan_id == owner {
-        5
-    } else {
-        6
-    };
-    let Some(&(x, y, z, heading)) = usize::try_from(index)
-        .ok()
-        .and_then(|i| h.flag_coords.get(i))
-    else {
-        return;
-    };
-    let flag_oid = spawn(world, flag, (x, y, z, heading));
-    let warrior_oid = spawn(world, npc, (x, y, z, heading));
-    if let Some(c) = world
-        .hall_sieges
-        .get_mut(&hall_id)
-        .and_then(|s| s.flag_war.clans.get_mut(&clan_id))
-    {
-        c.flag_oid = flag_oid;
-        c.warrior_oid = warrior_oid;
-    }
+    let (x, y, z) = h.center;
+    let (x, y) = (x + world.roll(MARCH_SPREAD), y + world.roll(MARCH_SPREAD));
+    crate::game_loop::npc::ai::set_move_to_intention(world, warrior_oid, x, y, z);
 }
 
 fn spawn(world: &mut World, npc_id: i32, (x, y, z, heading): (i32, i32, i32, i32)) -> Option<i32> {
@@ -552,22 +602,24 @@ fn do_unspawns(world: &mut World, hall_id: i32, clan_id: i32) {
     }
 }
 
-/// `removeParticipant`: the clan leaves the list, its flag and warrior go,
-/// and with `teleport` its listed members who are online go to town.
-fn remove_participant(world: &mut World, hall_id: i32, clan_id: i32, teleport: bool) {
+/// The clan leaves the list, and its flag and warrior go.
+fn remove_participant(world: &mut World, hall_id: i32, clan_id: i32) {
     do_unspawns(world, hall_id, clan_id);
-    let Some(data) = world
-        .hall_sieges
-        .get_mut(&hall_id)
-        .and_then(|s| s.flag_war.clans.remove(&clan_id))
-    else {
+    if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
+        siege.flag_war.clans.remove(&clan_id);
+    }
+}
+
+/// The clan is out: its members on the battlefield have to leave the hall, whether
+/// they are listed or not.
+fn eliminate(world: &mut World, hall_id: i32, clan_id: i32) {
+    remove_participant(world, hall_id, clan_id);
+    let Some((x, y, z)) = world.clan_halls.get(&hall_id).map(|h| h.banish) else {
         return;
     };
-    if teleport {
-        for oid in data.players {
-            if crate::game_loop::helpers::client_for_player(world, oid).is_some() {
-                crate::game_loop::combat::death::restart::teleport_to_town(world, oid, 0);
-            }
+    for player in super::players_on_battlefield(world, hall_id) {
+        if crate::game_loop::clans::clan_of_or_zero(world, player) == clan_id {
+            crate::game_loop::death::teleport_player_scattered(world, player, x, y, z);
         }
     }
 }
@@ -599,7 +651,7 @@ pub(crate) fn on_warrior_killed(world: &mut World, hall_id: i32, npc_oid: i32) {
     {
         c.warrior_oid = None;
     }
-    remove_participant(world, hall_id, clan_id, true);
+    eliminate(world, hall_id, clan_id);
     settle_round(world, hall_id);
 }
 
@@ -650,6 +702,19 @@ fn start_final_round(world: &mut World, hall_id: i32, first_round_winner: i32) {
         return;
     };
     super::cancel_siege_task(world, hall_id);
+    let winner_name = crate::game_loop::clans::clan_name_or_empty(world, first_round_winner);
+    announce_near(
+        world,
+        hall_id,
+        sm_ids::S1_CLAN_HAS_WON_IN_THE_PRELIMINARY_MATCH_OF_S2,
+        &[SmParam::Text(winner_name), hall_name(world, hall_id)],
+    );
+    announce_near(
+        world,
+        hall_id,
+        sm_ids::THE_FINAL_MATCH_IS_ABOUT_TO_BEGIN_LINE_UP,
+        &[],
+    );
     if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
         siege.flag_war.first_phase = false;
         siege.zone_active = false;
@@ -658,39 +723,33 @@ fn start_final_round(world: &mut World, hall_id: i32, first_round_winner: i32) {
         crate::game_loop::npc::doors::set_door_by_id(world, door, true);
     }
     let owner = super::owner_of(world, hall_id);
-    let clan_ids: Vec<i32> = world
-        .hall_sieges
-        .get(&hall_id)
-        .map(|s| s.flag_war.clans.keys().copied().collect())
-        .unwrap_or_default();
-    for clan_id in clan_ids {
+    for clan_id in listed_clans(world, hall_id) {
         if clan_id == owner || clan_id == first_round_winner {
             do_unspawns(world, hall_id, clan_id);
+            raise_flag(world, hall_id, clan_id);
         } else {
-            remove_participant(world, hall_id, clan_id, true);
+            eliminate(world, hall_id, clan_id);
         }
     }
+    banish_non_participants(world, hall_id);
     save_roster(world, hall_id);
     super::schedule_step(world, hall_id, HallSiegeStep::FinalRound, DOORS_OPEN_MS);
 }
 
 /// The final round: the inner doors close, the owner's and the challenger's
-/// flags and warriors take the final posts, the battlefield is live again for
-/// at most 40 minutes.
+/// warriors take the final posts, the battlefield is live again for at most 40
+/// minutes.
 pub(crate) fn final_round(world: &mut World, hall_id: i32) {
     let Some(h) = hall(hall_id) else {
         return;
     };
+    announce_near(world, hall_id, sm_ids::THE_FINALS_HAVE_BEGUN, &[]);
     for door in h.inner_doors {
         crate::game_loop::npc::doors::set_door_by_id(world, door, false);
     }
-    let clan_ids: Vec<i32> = world
-        .hall_sieges
-        .get(&hall_id)
-        .map(|s| s.flag_war.clans.keys().copied().collect())
-        .unwrap_or_default();
-    for clan_id in clan_ids {
-        do_spawns(world, hall_id, clan_id);
+    banish_non_participants(world, hall_id);
+    for clan_id in listed_clans(world, hall_id) {
+        post_warrior(world, hall_id, clan_id);
     }
     if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
         siege.zone_active = true;
@@ -699,31 +758,11 @@ pub(crate) fn final_round(world: &mut World, hall_id: i32) {
     settle_round(world, hall_id);
 }
 
-pub(crate) fn is_final_round(world: &World, hall_id: i32) -> bool {
-    is_flag_war(hall_id)
-        && world
-            .hall_sieges
-            .get(&hall_id)
-            .is_some_and(|s| s.is_in_siege() && !s.flag_war.first_phase)
-}
-
-/// The final round ran out of time: C4 then takes the hall away from its owner
-/// and gives it to nobody (`0x7ee860`).
-pub(crate) fn lose_undecided_final(world: &mut World, hall_id: i32) {
-    super::free_hall(world, hall_id);
-}
-
-/// The flag-war `endSiege` prelude: an owner that lost the battle loses the
-/// hall before the winner gets it; a draw leaves it with the owner.
-pub(crate) fn before_end(world: &mut World, hall_id: i32) {
-    let owner = super::owner_of(world, hall_id);
-    let accomplished = world
-        .hall_sieges
-        .get(&hall_id)
-        .is_some_and(|s| s.mission_accomplished);
-    if owner > 0 && accomplished {
-        super::free_hall(world, hall_id);
-    }
+/// A first round without a winner leaves the hall with its owner. A final round
+/// without a winner takes it away and gives it to nobody, as in C4 (`0x7ee860`).
+pub(super) fn is_first_round(world: &World, hall_id: i32) -> bool {
+    let siege = world.hall_sieges.get(&hall_id);
+    is_flag_war(hall_id) && siege.is_some_and(|s| s.flag_war.first_phase)
 }
 
 /// The flag-war `getWinner`.
@@ -735,24 +774,18 @@ pub(crate) fn winner(world: &World, hall_id: i32) -> Option<i32> {
         .filter(|&id| id > 0)
 }
 
-/// The flag-war `onSiegeEnds`: every clan leaves, all but the owner sent to
-/// town. As in C4 (`0x7e9680`), the owner stays on the list with its warrior,
+/// Every clan leaves the list. As in C4 (`0x7e9680`), the owner stays on the list with its warrior,
 /// so an owner that picks none for the next siege fights with the last one.
 pub(crate) fn on_siege_ends(world: &mut World, hall_id: i32) {
     let owner = super::owner_of(world, hall_id);
-    let clan_ids: Vec<i32> = world
-        .hall_sieges
-        .get(&hall_id)
-        .map(|s| s.flag_war.clans.keys().copied().collect())
-        .unwrap_or_default();
     let owner_warrior = world
         .hall_sieges
         .get(&hall_id)
         .and_then(|s| s.flag_war.clans.get(&owner))
         .map(|c| c.npc)
         .filter(|&npc| npc > 0);
-    for clan_id in clan_ids {
-        remove_participant(world, hall_id, clan_id, clan_id != owner);
+    for clan_id in listed_clans(world, hall_id) {
+        remove_participant(world, hall_id, clan_id);
     }
     if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
         siege.flag_war.first_phase = false;
@@ -803,36 +836,10 @@ pub(crate) fn on_npc_decayed(world: &mut World, npc_oid: i32) -> bool {
 
 /// A flag's respawn timer fired.
 pub(crate) fn handle_flag_respawn(world: &mut World, hall_id: i32, clan_id: i32, generation: u64) {
-    let Some(h) = hall(hall_id) else {
-        return;
-    };
-    let Some((flag, first_phase)) = world.hall_sieges.get(&hall_id).and_then(|s| {
-        let c = s.flag_war.clans.get(&clan_id)?;
-        (s.is_in_siege() && s.timer_generation == generation && c.flag_oid.is_none())
-            .then_some((c.flag, s.flag_war.first_phase))
-    }) else {
-        return;
-    };
-    let index = if first_phase {
-        flag - h.flag_red
-    } else if clan_id == super::owner_of(world, hall_id) {
-        5
-    } else {
-        6
-    };
-    let Some(&at) = usize::try_from(index)
-        .ok()
-        .and_then(|i| h.flag_coords.get(i))
-    else {
-        return;
-    };
-    let oid = spawn(world, flag, at);
-    if let Some(c) = world
-        .hall_sieges
-        .get_mut(&hall_id)
-        .and_then(|s| s.flag_war.clans.get_mut(&clan_id))
-    {
-        c.flag_oid = oid;
+    let siege = world.hall_sieges.get(&hall_id);
+    let is_missing = listed_clan(world, hall_id, clan_id).is_some_and(|c| c.flag_oid.is_none());
+    if is_missing && siege.is_some_and(|s| s.is_in_siege() && s.timer_generation == generation) {
+        raise_flag(world, hall_id, clan_id);
     }
 }
 
@@ -857,28 +864,29 @@ pub(crate) fn inner_spawn(world: &World, hall_id: i32, player_oid: i32) -> Optio
     hall_data.challenger_restarts.get(index).copied()
 }
 
-/// A teleporter was talked to: its zone's players are moved in thirty
-/// seconds, unless that is already pending.
-pub(crate) fn check_teleport_task(world: &mut World, hall_id: i32, index: i32) {
-    let pending = world
-        .hall_sieges
-        .get_mut(&hall_id)
-        .is_some_and(|s| !s.flag_war.pending_teleports.insert(index));
-    if !pending {
-        crate::game_loop::time::schedule_in_ms(
-            world,
-            TELEPORT_DELAY_MS,
-            ScheduledTask::HallTeleportZone { hall_id, index },
-        );
+/// Moves everybody in the teleporter's zone to the battlefield. Then it rests for a
+/// minute. Returns whether it was ready.
+fn use_teleporter(world: &mut World, hall_id: i32, index: i32) -> bool {
+    let siege = world.hall_sieges.get_mut(&hall_id);
+    if !siege.is_some_and(|s| s.flag_war.resting_teleporters.insert(index)) {
+        return false;
+    }
+    crate::game_loop::time::schedule_in_ms(
+        world,
+        TELEPORTER_REST_MS,
+        ScheduledTask::HallTeleporterReady { hall_id, index },
+    );
+    move_players_in_zone(world, hall_id, index);
+    true
+}
+
+pub(crate) fn wake_teleporter(world: &mut World, hall_id: i32, index: i32) {
+    if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
+        siege.flag_war.resting_teleporters.remove(&index);
     }
 }
 
-/// `ResidenceHallTeleportZone.TeleportTask`: everyone in the zone goes to one
-/// of its points.
-pub(crate) fn handle_teleport_zone(world: &mut World, hall_id: i32, index: i32) {
-    if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
-        siege.flag_war.pending_teleports.remove(&index);
-    }
+fn move_players_in_zone(world: &mut World, hall_id: i32, index: i32) {
     let Some((zone, spawns)) = world.data.zone_data.hall_teleport_zone(hall_id, index) else {
         return;
     };
@@ -918,20 +926,11 @@ pub(crate) enum Reply {
     Sent,
 }
 
-/// `Java Date.toString()` of an epoch-millisecond date, in UTC:
-/// `Tue Dec 22 12:00:00 UTC 2026`.
-pub(crate) fn java_date(ms: i64) -> String {
-    const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let (y, mo, d, h, mi, s) = commons::util::civil_from_millis(ms);
-    let weekday = super::weekday_of(ms) as usize;
-    format!(
-        "{} {} {d:02} {h:02}:{mi:02}:{s:02} UTC {y}",
-        DAYS[weekday % 7],
-        MONTHS[(mo as usize).saturating_sub(1) % 12]
-    )
+/// The date on the server's wall clock: `2026-12-22 12:00:00`.
+pub(crate) fn siege_date_text(utc_millis: i64) -> String {
+    let wall_millis = crate::game_loop::time::wall_clock(utc_millis);
+    let (year, month, day, hour, minute, second) = commons::util::civil_from_millis(wall_millis);
+    format!("{year}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}")
 }
 
 impl Asker<'_> {
@@ -964,7 +963,7 @@ fn date_page(world: &World, hall_id: i32, htm: &str) -> Reply {
         .hall_sieges
         .get(&hall_id)
         .map_or(0, |s| s.next_siege_ms);
-    Reply::Html(htm.replace("%nextSiege%", &java_date(next)))
+    Reply::Html(htm.replace("%nextSiege%", &siege_date_text(next)))
 }
 
 /// The input the messenger's event needs from the quest context.
@@ -1055,7 +1054,7 @@ fn messenger_event(
     // The owner stands on the roster for the whole registration; it lists its
     // members and picks its warrior like the challengers.
     if clan_id != 0
-        && owner_registration_open(world, hall_id)
+        && registration_open(world, hall_id)
         && clan_id == owner
         && !listed(world, clan_id)
         && (event.starts_with("RegisterMember") || event.starts_with("Select_NPC"))
@@ -1115,7 +1114,8 @@ fn messenger_event(
         }
         let paid = match event.split(' ').nth(1) {
             Some("wQuest") => Some(pay(world, asker, Payment::Trophy(h.trophy), trophy_taken)),
-            Some("wFee") => Some(pay(
+            // The messenger of Wild Beast Reserve takes no adena.
+            Some("wFee") if hall_id == BANDIT_STRONGHOLD => Some(pay(
                 world,
                 asker,
                 Payment::Adena(REGISTRATION_FEE),
@@ -1366,8 +1366,7 @@ pub(crate) fn messenger_first_talk(world: &World, hall_id: i32, clan_id: i32, ht
     Reply::Html(htm.replace("%clanName%", &name))
 }
 
-/// A teleporter's `onFirstTalk`: the first one refuses in the first round;
-/// otherwise its zone's players are moved in thirty seconds.
+/// The first teleporter is the owner's and refuses in the first round.
 pub(crate) fn teleporter_first_talk(
     world: &mut World,
     hall_id: i32,
@@ -1375,13 +1374,9 @@ pub(crate) fn teleporter_first_talk(
 ) -> Option<String> {
     let h = hall(hall_id)?;
     let index = npc_id - h.teleport_1;
-    let first_phase = world
-        .hall_sieges
-        .get(&hall_id)
-        .is_some_and(|s| s.flag_war.first_phase);
-    if index == 0 && first_phase {
-        return Some(format!("{}-00.htm", h.teleport_prefix));
+    let is_too_early = index == 0 && is_first_round(world, hall_id);
+    if !is_too_early && use_teleporter(world, hall_id, index) {
+        return None;
     }
-    check_teleport_task(world, hall_id, index);
-    Some(format!("{}-01.htm", h.teleport_prefix))
+    Some(format!("{}-00.htm", h.teleport_prefix))
 }

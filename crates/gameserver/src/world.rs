@@ -387,8 +387,18 @@ pub struct World {
     pub clan_hall_bids: HashMap<i32, HashMap<i32, crate::model::clan_hall::ClanHallBid>>,
 
     /// Active clan-hall functions (Java `ClanHall._functions`), keyed by
-    /// `hall_id → func_id → function`. Loaded from `residence_functions`.
-    pub clan_hall_functions: HashMap<i32, HashMap<i32, crate::model::clan_hall::ActiveFunction>>,
+    /// hall id, then function.
+    pub clan_hall_functions: HashMap<
+        i32,
+        HashMap<crate::model::clan_hall::HallFunction, crate::model::clan_hall::ActiveFunction>,
+    >,
+
+    /// The halls up for auction, by hall id.
+    pub clan_hall_auctions: HashMap<i32, crate::model::clan_hall::ClanHallAuction>,
+
+    /// What a clan filled in at the auctioneer to sell its hall, until it confirms.
+    /// By clan id.
+    pub clan_hall_sale_offers: HashMap<i32, crate::model::clan_hall::ClanHallSaleOffer>,
 
     /// Active castle functions, keyed `(castle_id, func_type)` (Java
     /// `Castle._function`). **Runtime-only, like Java on this dist**: the
@@ -401,11 +411,6 @@ pub struct World {
     /// keyed by clan id — the board's clan page edits them. Loaded at boot
     /// beside the clans, saved through `DbCommand::SaveClanNotice`.
     pub clan_notices: HashMap<i32, (bool, String)>,
-
-    /// The `tick` the current clan-hall auction cycle closes (Java
-    /// `ClanHallAuctionManager.getRemainingTime`); set when the weekly close is
-    /// armed. Drives the auctioneer's countdown fields.
-    pub auction_end_tick: u64,
 
     /// Per-castle siege-guard spawn points (`castle_siege_guards`, the stationed
     /// garrison), spawned at siege start (`DbEvent::SiegeGuardsLoaded`).
@@ -695,9 +700,10 @@ impl World {
             hall_sieges: std::collections::BTreeMap::new(),
             clan_hall_bids: HashMap::new(),
             clan_hall_functions: HashMap::new(),
+            clan_hall_auctions: HashMap::new(),
+            clan_hall_sale_offers: HashMap::new(),
             castle_functions: HashMap::new(),
             clan_notices: HashMap::new(),
-            auction_end_tick: 0,
             siege_guards: HashMap::new(),
             buy_list_stock: HashMap::new(),
             mercenaries: HashMap::new(),

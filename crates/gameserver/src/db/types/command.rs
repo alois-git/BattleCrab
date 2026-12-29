@@ -415,11 +415,18 @@ pub enum DbCommand {
     ClearClanHallBids {
         hall_id: i32,
     },
+    SaveClanHallAuction {
+        auction: models::entity::clanhall_auctions::Model,
+    },
+    RemoveClanHallAuction {
+        hall_id: i32,
+    },
     /// `ClanHall.updateDB` — upsert a hall's ownership row (`clanhall`).
     SaveClanHall {
         id: i32,
         owner_id: i32,
         paid_until: i64,
+        rent_is_paid: bool,
     },
     /// `SiegableHall.updateDb`: the hall's owner and next siege date
     /// (`siegable_clanhall`).
@@ -470,7 +477,7 @@ pub enum DbCommand {
         hall_id: i32,
         clan_ids: Vec<i32>,
     },
-    /// `ClanHall.addFunction` — upsert a `residence_functions` row.
+    /// Saves the function and drops any other level of it.
     SaveResidenceFunction {
         residence_id: i32,
         func_id: i32,

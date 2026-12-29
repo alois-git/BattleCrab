@@ -12,9 +12,10 @@ const MIN_CLAN_LEVEL: i32 = 3;
 /// The registering clan and the party sent into an arena need five members.
 const MIN_MEMBERS: usize = 5;
 
-const FIRST_TALK: [i32; 6] = [
+const FIRST_TALK: [i32; 7] = [
     rs::MESSENGER,
     rs::CARETAKER,
+    rs::SWEEPER,
     rs::YETIS[0],
     rs::YETIS[1],
     rs::YETIS[2],
@@ -25,8 +26,8 @@ const KILLS: [i32; 7] = [
     rs::GOURDS[1],
     rs::GOURDS[2],
     rs::GOURDS[3],
-    rs::CHEST,
-    rs::CHEST_MIMIC_B,
+    rs::PHYSICAL_MIMIC,
+    rs::MAGICAL_MIMIC,
     rs::TREASURE_BOX,
 ];
 const SPAWNS: [i32; 5] = [
@@ -47,6 +48,11 @@ fn clan_of(ctx: &QuestCtx) -> i32 {
     crate::game_loop::clans::clan_of_or_zero(ctx.world, ctx.player)
 }
 
+/// The arenas can be entered in the hour before the game.
+fn is_open(ctx: &QuestCtx) -> bool {
+    siege(ctx).is_some_and(|s| s.is_waiting_battle())
+}
+
 /// The clan owns a castle, or a clan hall other than `allowed_hall`.
 fn owns_residence(ctx: &QuestCtx, clan_id: i32, allowed_hall: i32) -> bool {
     let castle = ctx.world.clans.get(&clan_id).map_or(0, |c| c.castle_id);
@@ -54,10 +60,12 @@ fn owns_residence(ctx: &QuestCtx, clan_id: i32, allowed_hall: i32) -> bool {
     castle > 0 || (hideout > 0 && hideout != allowed_hall)
 }
 
-/// `Java Date` as `HH:mm dd.MM.yyyy`, in UTC.
-fn simple_date(ms: i64) -> String {
-    let (y, mo, d, h, mi, _) = commons::util::civil_from_millis(ms);
-    format!("{h:02}:{mi:02} {d:02}.{mo:02}.{y:04}")
+/// When registration closes, on the server's wall clock: `11:00 22.12.2026`.
+fn registration_end(next_siege_ms: i64) -> String {
+    let end = next_siege_ms - hall_siege::halls::registration_lead_time_ms(RAINBOW_SPRINGS);
+    let wall_millis = crate::game_loop::time::wall_clock(end);
+    let (year, month, day, hour, minute, _) = commons::util::civil_from_millis(wall_millis);
+    format!("{hour:02}:{minute:02} {day:02}.{month:02}.{year:04}")
 }
 
 impl RainbowSpringsChateau {
@@ -72,7 +80,6 @@ impl RainbowSpringsChateau {
                     .clans
                     .get(&clan_id)
                     .map_or((0, 0), |c| (c.level, c.members.len()));
-                let attackers = siege(ctx).map_or(0, |s| s.attackers.len());
                 if !leader {
                     "35604-07.htm"
                 } else if owns_residence(ctx, clan_id, 0) {
@@ -81,8 +88,6 @@ impl RainbowSpringsChateau {
                     "35604-11.htm"
                 } else if rs::has_decrees(ctx.world, clan_id) {
                     "35604-10.htm"
-                } else if attackers >= rs::MAX_CLANS {
-                    "35604-18.htm"
                 } else if level < MIN_CLAN_LEVEL || members < MIN_MEMBERS {
                     "35604-08.htm"
                 } else {
@@ -96,37 +101,17 @@ impl RainbowSpringsChateau {
                     }
                 }
             }
-            "Cancel" => {
-                // CT_0 shows the "you need five members" page to a member who
-                // is not the leader.
+            "Cancel" | "Unregister" => {
                 if !leader {
-                    "35604-08.htm"
+                    "35604-07.htm"
                 } else if !rs::has_decrees(ctx.world, clan_id) {
                     "35604-12.htm"
                 } else if !registering {
                     "35604-13.htm"
                 } else {
-                    rs::cancel_registration(ctx.world, clan_id);
-                    "35604-17.htm"
-                }
-            }
-            "Unregister" => {
-                let waiting = siege(ctx).is_some_and(|s| s.is_waiting_battle());
-                if !leader {
-                    "35604-07.htm"
-                } else if registering {
-                    match rs::take_back_decrees(ctx.world, clan_id) {
-                        Some(count) => {
-                            ctx.give_items(rs::WAR_DECREES, count / 2);
-                            "35604-14.htm"
-                        }
-                        None => "35604-16.htm",
-                    }
-                } else if waiting {
-                    rs::leave_game(ctx.world, clan_id);
-                    "35604-16.htm"
-                } else {
-                    return Some(event.to_string());
+                    let count = rs::cancel_registration(ctx.world, clan_id).unwrap_or(0);
+                    ctx.give_items(rs::WAR_DECREES, count / 2);
+                    "35604-14.htm"
                 }
             }
             _ => return Some(event.to_string()),
@@ -137,6 +122,9 @@ impl RainbowSpringsChateau {
     fn caretaker_event(ctx: &mut QuestCtx, event: &str) -> Option<String> {
         if event != "GoToArena" {
             return Some(event.to_string());
+        }
+        if !is_open(ctx) {
+            return Some("35603-00.htm".to_string());
         }
         let clan_id = clan_of(ctx);
         let party = ctx.party_members();
@@ -160,7 +148,7 @@ impl RainbowSpringsChateau {
                 "35603-06.htm"
             } else if owns_residence(ctx, clan_id, RAINBOW_SPRINGS) {
                 "35603-08.htm"
-            } else if level < ctx.world.cfg.conquerable_hall_siege.min_clan_level {
+            } else if level < MIN_CLAN_LEVEL {
                 "35603-09.htm"
             } else if let Some(arena) = rs::arena_of(ctx.world, clan_id) {
                 let leader = ctx.player;
@@ -173,19 +161,18 @@ impl RainbowSpringsChateau {
         Some(page.to_string())
     }
 
-    /// `getItem`: the letters of the word called are traded for a Hot Spring
-    /// item. Before the first word nothing is shown at all.
+    /// The letters of the word are traded for a Hot Spring item.
     fn get_item(ctx: &mut QuestCtx) -> Option<String> {
-        rs::current_word(ctx.world)?;
-        let has = rs::letters_checked(ctx.world)
-            .iter()
-            .all(|&(item, count)| ctx.quest_items_count(item) >= count);
-        if !has {
+        let Some(word) = rs::current_word(ctx.world) else {
+            crate::game_loop::npc::say::npc_say_text(ctx.world, ctx.npc, "Please wait a moment.");
+            return None;
+        };
+        let mut letters = word.letters.iter();
+        if !letters.all(|&(letter, count)| ctx.quest_items_count(letter) >= count) {
             return Some("35596-02.htm".to_string());
         }
-        let letters = rs::current_word(ctx.world).map_or(&[][..], |w| w.letters);
-        for &(item, count) in letters {
-            ctx.take_items(item, count);
+        for &(letter, count) in word.letters {
+            ctx.take_items(letter, count);
         }
         let reward = rs::word_reward(ctx.world);
         ctx.give_items(reward, 1);
@@ -242,7 +229,9 @@ impl QuestScript for RainbowSpringsChateau {
                 } else {
                     "35604-00.htm"
                 };
-                let mut html = ctx.get_htm(page).replace("%nextSiege%", &simple_date(next));
+                let mut html = ctx
+                    .get_htm(page)
+                    .replace("%nextSiege%", &registration_end(next));
                 if owner > 0 {
                     let name = ctx
                         .world
@@ -253,9 +242,21 @@ impl QuestScript for RainbowSpringsChateau {
                 }
                 Some(html)
             }
-            rs::CARETAKER => {
-                let open = siege(ctx).is_some_and(|s| !s.is_in_siege() && s.is_waiting_battle());
-                Some(if open { "35603-01.htm" } else { "35603-00.htm" }.to_string())
+            rs::CARETAKER => Some(
+                if is_open(ctx) {
+                    "35603-01.htm"
+                } else {
+                    "35603-00.htm"
+                }
+                .to_string(),
+            ),
+            rs::SWEEPER => {
+                crate::game_loop::npc::say::npc_say_text(
+                    ctx.world,
+                    ctx.npc,
+                    "Grarr! For the next 2 minutes or so, the game arena are will be cleaned. Throw any items you don't need to the floor now.",
+                );
+                None
             }
             npc_id => {
                 let arena = rs::arena_of(ctx.world, clan_of(ctx));
@@ -269,15 +270,10 @@ impl QuestScript for RainbowSpringsChateau {
         let reply = match ctx.npc_id {
             rs::MESSENGER => Self::messenger_event(ctx, event),
             rs::CARETAKER => Self::caretaker_event(ctx, event),
+            _ if event == "getItem" => Self::get_item(ctx),
+            _ if event == "seeItem" => Self::see_item(ctx),
             _ => Some(event.to_string()),
         };
-        // The yetis' events answer at any of the script's NPCs.
-        if event.starts_with("getItem") {
-            return Self::get_item(ctx);
-        }
-        if event.starts_with("seeItem") {
-            return Self::see_item(ctx);
-        }
         reply
     }
 
@@ -290,8 +286,8 @@ impl QuestScript for RainbowSpringsChateau {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let (killer, npc, npc_id) = (ctx.player, ctx.npc, ctx.npc_id);
-        rs::on_kill(ctx.world, killer, npc, npc_id);
+        let (npc, npc_id) = (ctx.npc, ctx.npc_id);
+        rs::on_kill(ctx.world, npc, npc_id);
     }
 
     fn on_spawn(&self, ctx: &mut QuestCtx) {

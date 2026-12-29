@@ -55,6 +55,7 @@ pub use super::clan_subpledges::Entity as ClanSubpledges;
 pub use super::clan_variables::Entity as ClanVariables;
 pub use super::clan_wars::Entity as ClanWars;
 pub use super::clanhall::Entity as Clanhall;
+pub use super::clanhall_auctions::Entity as ClanhallAuctions;
 pub use super::clanhall_auctions_bidders::Entity as ClanhallAuctionsBidders;
 pub use super::clanhall_functions::Entity as ClanhallFunctions;
 pub use super::clanhall_siege_attackers::Entity as ClanhallSiegeAttackers;

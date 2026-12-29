@@ -1,277 +1,173 @@
-//! Clan-hall function upgrades (Java `ClanHall.addFunction`/`removeFunction` +
-//! `ResidenceFunction`) — the buy / expire / remove economics.
+//! The functions an owner rents for its clan hall: recovery, teleports, support
+//! magic, item creation and decoration.
 //!
-//! Two payers, matching Java: the **initial purchase** is paid from the buying
-//! player's own inventory (`ClanHallManager.setFunction` → `takeItems(player)`);
-//! the weekly **renewal** on expiry (`ResidenceFunction.reactivate`) is paid from
-//! the owning clan's warehouse. A function that can't renew is removed.
-//!
-//! Staged: the buy/remove entry points are wired by the Clan Hall Manager NPC's
-//! function menu; the per-type benefits (HP/MP regen, teleport, buffs) are their
-//! own slices.
+//! The first fee comes from the inventory of the player who orders the function,
+//! all later ones from the clan warehouse. A function that cannot be paid stops.
 
+use super::hall_auction::take_clan_adena;
+use super::hall_ownership::schedule_hall_timer;
+use crate::data::clan_hall_deco_data::HallFunctionPrice;
 use crate::data::item_data::ADENA_ID;
 use crate::db::DbCommand;
-use crate::game_loop::skills::skill_by_id;
-use crate::model::clan_hall::ActiveFunction;
-use crate::model::components::skills::Reuses;
-use crate::model::components::stats::Vitals;
+use crate::game_loop::character::inventory;
+use crate::game_loop::time::MILLIS_PER_DAY;
+use crate::model::clan_hall::{ActiveFunction, HallFunction};
+use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
 
-/// Java `ALLOWED_BUFFS` — the support-magic skills the BUFF function may cast
-/// (the standard NPC-buff line, skills 4342–4360).
-const ALLOWED_BUFFS: &[i32] = &[
-    4342, 4343, 4344, 4346, 4345, 4347, 4349, 4350, 4348, 4351, 4352, 4353, 4358, 4354, 4355, 4356,
-    4357, 4359, 4360,
-];
-
-/// What a buff-function cast decided (Java `ClanHallManager` `buffs` branch).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BuffCastOutcome {
-    /// Buff cast on the caller.
-    Cast,
-    /// The token wasn't a `<id>_<lvl>` in `ALLOWED_BUFFS` (Java ignores it).
-    NotAllowed,
-    /// The manager NPC lacks the MP to cast it.
-    NotEnoughMp,
-    /// The skill is still on the NPC's reuse timer.
-    OnReuse,
+/// 0 when the hall does not have the function.
+pub(crate) fn function_level(world: &World, hall_id: i32, function: HallFunction) -> i32 {
+    active_function(world, hall_id, function).map_or(0, |f| f.level)
 }
 
-/// `ClanHallManager` `useFunctions buffs <id>_<lvl>`: the manager NPC casts a
-/// support buff on the caller, gated on being an allowed buff, the NPC's MP,
-/// and the NPC's reuse timer (Java `castSkill` → `npc.doCast`).
-pub(crate) fn cast_hall_buff(
-    world: &mut World,
-    npc_oid: i32,
-    player_oid: i32,
-    token: &str,
-) -> BuffCastOutcome {
-    let Some((skill_id, skill_lvl)) = token
-        .split_once('_')
-        .and_then(|(id, lvl)| Some((id.parse().ok()?, lvl.parse::<i32>().ok()?)))
-    else {
-        return BuffCastOutcome::NotAllowed;
-    };
-    if !ALLOWED_BUFFS.contains(&skill_id) {
-        return BuffCastOutcome::NotAllowed;
-    }
-    let Some(skill) = skill_by_id(world, skill_id, skill_lvl) else {
-        return BuffCastOutcome::NotAllowed;
-    };
-    // Java: `npc.getCurrentMp() < (mpConsume + mpInitialConsume)`.
-    let cost = (skill.mp_consume + skill.mp_initial_consume) as f64;
-    let npc_mp = world
-        .objects
-        .get_component::<Vitals>(&npc_oid)
-        .map(|v| v.cur_mp)
-        .unwrap_or(0.0);
-    if npc_mp < cost {
-        return BuffCastOutcome::NotEnoughMp;
-    }
-    // Java `npc.isSkillDisabled` — the reuse timer.
-    let on_reuse = world
-        .objects
-        .get_component::<Reuses>(&npc_oid)
-        .and_then(|r| r.0.get(&skill.reuse_key()))
-        .is_some_and(|r| r.until_tick > world.tick);
-    if on_reuse {
-        return BuffCastOutcome::OnReuse;
-    }
-    // Trigger-cast (animation + effects), then charge the NPC's MP and arm its
-    // reuse — Java `npc.doCast` does both as part of the cast.
-    crate::game_loop::npc::support_magic::cast_from_npc(
-        world,
-        npc_oid,
-        player_oid,
-        (skill_id, skill_lvl),
-    );
-    crate::game_loop::helpers::spend_mp(world, npc_oid, cost);
-    crate::game_loop::skills::cast::set_skill_reuse(world, npc_oid, &skill);
-    BuffCastOutcome::Cast
-}
-
-/// What `setFunction` decided.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FunctionOutcome {
-    /// Bought (and scheduled to expire after its rental period).
-    Bought,
-    /// No such `(func_id, level)` in the catalogue.
-    NoSuchFunction,
-    /// The hall already has this exact function level.
-    AlreadyActive,
-    /// The buyer's inventory can't cover the cost.
-    NotEnough,
-}
-
-/// The level of an active function on a hall (0 = none).
-pub(crate) fn function_level(world: &World, hall_id: i32, func_id: i32) -> i32 {
+pub(crate) fn active_function(
+    world: &World,
+    hall_id: i32,
+    function: HallFunction,
+) -> Option<ActiveFunction> {
     world
         .clan_hall_functions
-        .get(&hall_id)
-        .and_then(|f| f.get(&func_id))
-        .map(|f| f.level)
-        .unwrap_or(0)
+        .get(&hall_id)?
+        .get(&function)
+        .copied()
 }
 
-/// The benefit `value` of a hall's active function of a given type (Java
-/// `ResidenceFunction.getValue`), or `None` when the hall hasn't bought it. For
-/// the regen types this is the multiplier applied to a member's HP/MP regen.
-pub(crate) fn active_function_value(world: &World, hall_id: i32, type_name: &str) -> Option<f64> {
-    let func_id = world.data.residence_functions.id_of_type(type_name)?;
-    let level = function_level(world, hall_id, func_id);
-    if level == 0 {
-        return None;
-    }
-    world
-        .data
-        .residence_functions
-        .level(func_id, level)
-        .map(|l| l.value)
+/// How much a recovery function of the hall adds, in percent.
+pub(crate) fn recovery_percent(world: &World, hall_id: i32, function: HallFunction) -> i32 {
+    function.percent(function_level(world, hall_id, function))
 }
 
-/// `ClanHallManager.setFunction`: the owning-clan buyer purchases a function
-/// level, paying its cost from **their own inventory**. The function then rents
-/// for its `duration` before the expiry check.
+pub(crate) fn price_of(
+    world: &World,
+    function: HallFunction,
+    level: i32,
+) -> Option<HallFunctionPrice> {
+    world.data.clan_hall_deco.price(function, level).copied()
+}
+
+/// Orders a function, or changes its level. Returns `false` if the player does not
+/// have the adena. A new level starts a new period at its own price.
 pub(crate) fn buy_function(
     world: &mut World,
+    client_id: u32,
+    player: i32,
     hall_id: i32,
-    buyer_oid: i32,
-    func_id: i32,
-    level: i32,
-    now: i64,
-) -> FunctionOutcome {
-    let Some(tpl) = world
-        .data
-        .residence_functions
-        .level(func_id, level)
-        .copied()
-    else {
-        return FunctionOutcome::NoSuchFunction;
+    (function, level): (HallFunction, i32),
+) -> bool {
+    let Some(price) = price_of(world, function, level) else {
+        return false;
     };
-    // Already at exactly this level? Java refuses (`getFunction(id, lv) != null`).
-    if function_level(world, hall_id, func_id) == level {
-        return FunctionOutcome::AlreadyActive;
+    if !inventory::take_exactly(world, client_id, player, ADENA_ID, price.adena) {
+        return false;
     }
-    // Pay from the buyer's inventory.
-    let has = world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&buyer_oid)
-        .is_some_and(|inv| inv.count_of(tpl.cost_id) >= tpl.cost_count);
-    if !has {
-        return FunctionOutcome::NotEnough;
-    }
-    if let Some(inv) = world
-        .objects
-        .get_component_mut::<crate::model::inventory::Inventory>(&buyer_oid)
-    {
-        inv.remove_item(tpl.cost_id, tpl.cost_count);
-    }
-
-    let expiration = now + tpl.duration_ms;
-    set_function(world, hall_id, func_id, level, expiration);
-    FunctionOutcome::Bought
+    let expiration = commons::util::now_millis() + price.days * MILLIS_PER_DAY;
+    set_function(world, hall_id, function, level, expiration);
+    broadcast_decoration(world, hall_id);
+    true
 }
 
-/// Record an active function, persist it, and arm its expiry (shared by a fresh
-/// purchase and a boot restore).
 pub(crate) fn set_function(
     world: &mut World,
     hall_id: i32,
-    func_id: i32,
+    function: HallFunction,
     level: i32,
     expiration: i64,
 ) {
+    let _ = world.db.send(DbCommand::SaveResidenceFunction {
+        residence_id: hall_id,
+        func_id: function.id(),
+        level,
+        expiration,
+    });
+    restore_function(world, hall_id, function, level, expiration);
+}
+
+/// Activates a function that is already saved.
+pub(crate) fn restore_function(
+    world: &mut World,
+    hall_id: i32,
+    function: HallFunction,
+    level: i32,
+    expiration: i64,
+) {
+    let fee_task = ScheduledTask::ClanHallFunctionFee { hall_id, function };
+    let fee_tick = schedule_hall_timer(world, expiration, fee_task);
+    let active = ActiveFunction {
+        level,
+        expiration,
+        fee_tick,
+    };
     world
         .clan_hall_functions
         .entry(hall_id)
         .or_default()
-        .insert(func_id, ActiveFunction { level, expiration });
-    let _ = world.db.send(DbCommand::SaveResidenceFunction {
-        residence_id: hall_id,
-        func_id,
-        level,
-        expiration,
-    });
-    arm_function_expiry(world, hall_id, func_id);
+        .insert(function, active);
 }
 
-/// `ClanHall.removeFunction` — drop a function. Returns whether one was present.
-pub(crate) fn remove_function(world: &mut World, hall_id: i32, func_id: i32) -> bool {
-    let removed = world
-        .clan_hall_functions
-        .get_mut(&hall_id)
-        .is_some_and(|f| f.remove(&func_id).is_some());
-    if removed {
+/// Returns whether the hall had the function.
+pub(crate) fn remove_function(world: &mut World, hall_id: i32, function: HallFunction) -> bool {
+    let functions = world.clan_hall_functions.get_mut(&hall_id);
+    let was_active = functions.is_some_and(|f| f.remove(&function).is_some());
+    if was_active {
         let _ = world.db.send(DbCommand::RemoveResidenceFunction {
             residence_id: hall_id,
-            func_id,
+            func_id: function.id(),
         });
+        broadcast_decoration(world, hall_id);
     }
-    removed
+    was_active
 }
 
-/// Arm the function's expiry check at its `expiration` (immediately if past).
-pub(crate) fn arm_function_expiry(world: &mut World, hall_id: i32, func_id: i32) {
-    let now = commons::util::now_millis();
-    let Some(expiration) = world
-        .clan_hall_functions
-        .get(&hall_id)
-        .and_then(|f| f.get(&func_id))
-        .map(|f| f.expiration)
-    else {
-        return;
-    };
-    let delay_ms = (expiration - now).max(0).min(i32::MAX as i64) as i32;
-    world.scheduler.schedule(
-        world.tick + crate::scheduler::ms_to_ticks(delay_ms),
-        ScheduledTask::ClanHallFunctionExpire { hall_id, func_id },
-    );
+pub(crate) fn remove_all_functions(world: &mut World, hall_id: i32) {
+    for function in HallFunction::ALL {
+        remove_function(world, hall_id, function);
+    }
 }
 
-/// `ResidenceFunction.onFunctionExpiration` → `reactivate`: charge the rental
-/// again from the owning clan's warehouse and extend it; if the warehouse can't
-/// pay, the function is removed.
-pub(crate) fn handle_function_expiry(world: &mut World, hall_id: i32, func_id: i32) {
-    let now = commons::util::now_millis();
-    // Still the active function? (A newer purchase may have replaced it.)
-    let Some(level) = world
-        .clan_hall_functions
-        .get(&hall_id)
-        .and_then(|f| f.get(&func_id))
-        .filter(|f| f.expiration <= now)
-        .map(|f| f.level)
-    else {
-        return;
+pub(crate) fn handle_fee_timer(world: &mut World, hall_id: i32, function: HallFunction) {
+    let active = active_function(world, hall_id, function);
+    if active.is_some_and(|f| world.tick >= f.fee_tick) {
+        collect_fee(world, hall_id, function);
+    }
+}
+
+pub(crate) fn collect_fee(world: &mut World, hall_id: i32, function: HallFunction) {
+    let level = function_level(world, hall_id, function);
+    let owner_id = world.clan_halls.get(&hall_id).map_or(0, |h| h.owner_id);
+    let price = price_of(world, function, level);
+    let paid = price.filter(|price| take_clan_adena(world, owner_id, price.adena));
+    if let Some(price) = paid {
+        let expiration = commons::util::now_millis() + price.days * MILLIS_PER_DAY;
+        set_function(world, hall_id, function, level, expiration);
+    } else {
+        remove_function(world, hall_id, function);
+    }
+}
+
+/// `ClanHallDecoration`: which furniture the client draws in the hall.
+pub(crate) fn decoration_packet(world: &World, hall_id: i32) -> Vec<u8> {
+    let depth = |function| {
+        let level = function_level(world, hall_id, function);
+        price_of(world, function, level).map_or(0, |price| price.decoration_depth)
     };
-    let Some(tpl) = world
-        .data
-        .residence_functions
-        .level(func_id, level)
-        .copied()
-    else {
-        remove_function(world, hall_id, func_id);
-        return;
-    };
-    let owner_id = world
+    server_packets::clan_hall_decoration(hall_id, depth)
+}
+
+fn broadcast_decoration(world: &World, hall_id: i32) {
+    let packet = decoration_packet(world, hall_id);
+    let npcs = world
         .clan_halls
         .get(&hall_id)
-        .map(|h| h.owner_id)
-        .unwrap_or(0);
-    let can_pay = owner_id != 0
-        && world
-            .clans
-            .get(&owner_id)
-            .is_some_and(|c| c.warehouse.0.count_of(ADENA_ID) >= tpl.cost_count);
+        .map(|h| h.npcs.as_slice())
+        .unwrap_or_default();
+    let managers = npcs.iter().filter(|&&npc_id| is_manager(world, npc_id));
+    for npc in managers.flat_map(|&npc_id| world.npcs_with_id(npc_id)) {
+        crate::game_loop::net::broadcast::broadcast_including_self(world, *npc, &packet);
+    }
+}
 
-    if !can_pay {
-        remove_function(world, hall_id, func_id);
-        return;
-    }
-    if let Some(clan) = world.clans.get_mut(&owner_id) {
-        clan.warehouse.0.remove_item(tpl.cost_id, tpl.cost_count);
-    }
-    crate::game_loop::commerce::warehouse::persist_clan_warehouse(world, owner_id);
-    set_function(world, hall_id, func_id, level, now + tpl.duration_ms);
+pub(crate) fn is_manager(world: &World, npc_id: i32) -> bool {
+    let template = world.data.npc_data.get(npc_id);
+    template.is_some_and(|t| t.type_name == "ClanHallManager")
 }

@@ -36,9 +36,6 @@ pub mod castle_chamberlain;
 mod castle_court_magician;
 mod castle_services;
 mod cave_maiden;
-pub mod clan_hall_auctioneer;
-pub mod clan_hall_door_manager;
-pub mod clan_hall_manager;
 pub mod clan_master;
 pub mod class_master;
 mod den_of_evil;
@@ -857,9 +854,6 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(sailren::Sailren),
         Arc::new(baium::Baium),
         Arc::new(castle_chamberlain::CastleChamberlain),
-        Arc::new(clan_hall_auctioneer::ClanHallAuctioneer),
-        Arc::new(clan_hall_door_manager::ClanHallDoorManager),
-        Arc::new(clan_hall_manager::ClanHallManager),
         Arc::new(valakas::Valakas),
         Arc::new(valakas_teleporters::ValakasTeleporters),
         Arc::new(core_boss::Core),

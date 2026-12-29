@@ -59,6 +59,7 @@ pub mod clan_subpledges;
 pub mod clan_variables;
 pub mod clan_wars;
 pub mod clanhall;
+pub mod clanhall_auctions;
 pub mod clanhall_auctions_bidders;
 pub mod clanhall_functions;
 pub mod clanhall_siege_attackers;

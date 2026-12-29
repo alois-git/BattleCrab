@@ -9,7 +9,7 @@ use super::clan_join_penalty_ms;
 use super::clan_leader_of;
 use super::clan_name_or_empty;
 use super::destroy_clan;
-use super::hall_auction::owns_a_hall;
+use super::hall_ownership::owns_a_hall;
 use super::in_siege_zone;
 use super::online_members;
 use super::refuse_if_busy;

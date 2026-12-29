@@ -396,17 +396,46 @@ pub(super) async fn clear_clan_hall_bids(db: &DatabaseConnection, hall_id: i32) 
     );
 }
 
+pub(super) async fn save_clan_hall_auction(
+    db: &DatabaseConnection,
+    auction: entity::clanhall_auctions::Model,
+) {
+    use entity::clanhall_auctions::{ActiveModel, Column, Entity};
+    let row = ActiveModel {
+        hall_id: Set(auction.hall_id),
+        end_ms: Set(auction.end_ms),
+        seller_clan_id: Set(auction.seller_clan_id),
+        seller_min_bid: Set(auction.seller_min_bid),
+    };
+    let update_existing = OnConflict::column(Column::HallId)
+        .update_columns([Column::EndMs, Column::SellerClanId, Column::SellerMinBid])
+        .to_owned();
+    warn_err(
+        Entity::insert(row)
+            .on_conflict(update_existing)
+            .exec(db)
+            .await,
+    );
+}
+
+pub(super) async fn remove_clan_hall_auction(db: &DatabaseConnection, hall_id: i32) {
+    let delete = entity::clanhall_auctions::Entity::delete_by_id(hall_id);
+    warn_err(delete.exec(db).await);
+}
+
 pub(super) async fn save_clan_hall(
     db: &DatabaseConnection,
     id: i32,
     owner_id: i32,
     paid_until: i64,
+    rent_is_paid: bool,
 ) {
     warn_err(
         entity::clanhall::Entity::insert(entity::clanhall::ActiveModel {
             id: Set(id),
             owner_id: Set(owner_id),
             paid_until: Set(paid_until),
+            paid: Set(i32::from(rent_is_paid)),
             // The CT_0 static columns (`name`, `lease`, …) are seeded by the
             // migrations; an insert here leaves them to the column defaults.
             ..Default::default()
@@ -416,6 +445,7 @@ pub(super) async fn save_clan_hall(
                 .update_columns([
                     entity::clanhall::Column::OwnerId,
                     entity::clanhall::Column::PaidUntil,
+                    entity::clanhall::Column::Paid,
                 ])
                 .to_owned(),
         )
@@ -570,6 +600,15 @@ pub(super) async fn save_residence_function(
     level: i32,
     expiration: i64,
 ) {
+    // The level is part of the key, so the old level would stay beside the new one.
+    warn_err(
+        entity::residence_functions::Entity::delete_many()
+            .filter(entity::residence_functions::Column::ResidenceId.eq(residence_id))
+            .filter(entity::residence_functions::Column::Id.eq(func_id))
+            .filter(entity::residence_functions::Column::Level.ne(level))
+            .exec(db)
+            .await,
+    );
     warn_err(
         entity::residence_functions::Entity::insert(entity::residence_functions::ActiveModel {
             id: Set(func_id),

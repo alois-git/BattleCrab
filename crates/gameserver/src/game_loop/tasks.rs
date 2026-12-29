@@ -204,14 +204,14 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::RemoveWornPreview { player_oid } => {
                 shop::handle_remove_worn_preview(world, player_oid);
             }
-            ScheduledTask::ClanHallAuctionEnd => {
-                clans::hall_auction::handle_auction_end(world);
+            ScheduledTask::ClanHallAuctionEnd { hall_id } => {
+                clans::hall_auction::handle_auction_timer(world, hall_id);
             }
-            ScheduledTask::ClanHallLeaseCheck { hall_id } => {
-                clans::hall_auction::handle_lease_check(world, hall_id);
+            ScheduledTask::ClanHallRent { hall_id } => {
+                clans::hall_rent::handle_rent_timer(world, hall_id);
             }
-            ScheduledTask::ClanHallFunctionExpire { hall_id, func_id } => {
-                clans::hall_function::handle_function_expiry(world, hall_id, func_id);
+            ScheduledTask::ClanHallFunctionFee { hall_id, function } => {
+                clans::hall_function::handle_fee_timer(world, hall_id, function);
             }
             ScheduledTask::StoreGrandBosses => grand_boss::handle_store(world),
             ScheduledTask::RaidBossHomeCheck => {
@@ -472,10 +472,9 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 hall_id,
                 index,
                 generation,
-            } => crate::game_loop::hall_siege::handle_guard_respawn(world, hall_id, index, generation),
-            ScheduledTask::HallSiegeBossRespawn { hall_id } => {
-                crate::game_loop::hall_siege::halls::handle_boss_respawn(world, hall_id)
-            }
+            } => crate::game_loop::hall_siege::handle_guard_respawn(
+                world, hall_id, index, generation,
+            ),
             ScheduledTask::FlagWarFlagRespawn {
                 hall_id,
                 clan_id,
@@ -483,20 +482,26 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             } => crate::game_loop::hall_siege::flag_war::handle_flag_respawn(
                 world, hall_id, clan_id, generation,
             ),
-            ScheduledTask::HallTeleportZone { hall_id, index } => {
-                crate::game_loop::hall_siege::flag_war::handle_teleport_zone(world, hall_id, index)
-            }
-            ScheduledTask::RainbowSpringsChests { generation } => {
-                crate::game_loop::hall_siege::rainbow_springs::refill_chests(world, generation)
-            }
-            ScheduledTask::RainbowSpringsWord {
-                yeti_oid,
-                x,
-                y,
+            ScheduledTask::HallSiegeCountdown {
+                hall_id,
+                seconds_left,
                 generation,
-            } => crate::game_loop::hall_siege::rainbow_springs::call_word(
-                world, yeti_oid, x, y, generation,
-            ),
+            } => crate::game_loop::hall_siege::count_down(world, hall_id, seconds_left, generation),
+            ScheduledTask::FlagWarMarch {
+                hall_id,
+                warrior_oid,
+            } => crate::game_loop::hall_siege::flag_war::march(world, hall_id, warrior_oid),
+            ScheduledTask::HallTeleporterReady { hall_id, index } => {
+                crate::game_loop::hall_siege::flag_war::wake_teleporter(world, hall_id, index)
+            }
+            ScheduledTask::RainbowSprings { event, generation } => {
+                crate::game_loop::hall_siege::rainbow_springs::handle_event(
+                    world, event, generation,
+                )
+            }
+            ScheduledTask::RainbowSpringsSweep { rounds_left } => {
+                crate::game_loop::hall_siege::rainbow_springs::sweep(world, rounds_left)
+            }
             ScheduledTask::RainbowSpringsArenaExit => {
                 crate::game_loop::hall_siege::rainbow_springs::send_players_home(world)
             }

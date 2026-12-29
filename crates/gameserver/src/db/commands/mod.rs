@@ -412,11 +412,18 @@ pub(crate) async fn run(
             DbCommand::ClearClanHallBids { hall_id } => {
                 residences::clear_clan_hall_bids(&db, hall_id).await
             }
+            DbCommand::SaveClanHallAuction { auction } => {
+                residences::save_clan_hall_auction(&db, auction).await
+            }
+            DbCommand::RemoveClanHallAuction { hall_id } => {
+                residences::remove_clan_hall_auction(&db, hall_id).await
+            }
             DbCommand::SaveClanHall {
                 id,
                 owner_id,
                 paid_until,
-            } => residences::save_clan_hall(&db, id, owner_id, paid_until).await,
+                rent_is_paid,
+            } => residences::save_clan_hall(&db, id, owner_id, paid_until, rent_is_paid).await,
             DbCommand::SaveSiegableHall {
                 id,
                 owner_id,

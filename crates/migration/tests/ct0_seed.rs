@@ -25,7 +25,7 @@ const SEEDED: &[(&str, i64)] = &[
     ("seven_signs_status", 1),
     ("seven_signs_festival", 10),
     ("dimensional_rift", 56),
-    ("clanhall_siege_guards", 729),
+    ("clanhall_siege_guards", 727),
     ("random_spawn", 124),
     ("random_spawn_loc", 151),
     ("herb_droplist_groups", 101),

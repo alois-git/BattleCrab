@@ -77,59 +77,38 @@ pub struct FlagWar {
     /// CT_0 `_winner`: starts as the owner at boot.
     pub winner: i32,
     /// The hall teleport zones whose 30-second teleport is pending.
-    pub pending_teleports: BTreeSet<i32>,
+    pub resting_teleporters: BTreeSet<i32>,
 }
 
-/// An NPC Rainbow Springs' chest refill keeps: a treasure box, a mimic or a
-/// sweeper yeti.
+/// A treasure box or a mimic in an arena of Rainbow Springs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RainbowChest {
     pub oid: i32,
     pub npc_id: i32,
-    /// The arena it stands in; -1 for a sweeper yeti, which no arena counts.
-    pub arena: i32,
+    pub arena: usize,
 }
 
-/// The state of Rainbow Springs Château's script (CT_0
-/// `RainbowSpringsChateau`).
-#[derive(Debug, Clone)]
+/// The game of Rainbow Springs Château.
+#[derive(Debug, Clone, Default)]
 pub struct RainbowSprings {
-    /// The War Decrees each clan handed in, by clan id (`_warDecreesCount`).
+    /// The War Decrees each clan handed in, by clan id.
     pub war_decrees: BTreeMap<i32, i64>,
     /// The clans selected for the game; a clan's index is its arena.
     pub accepted: Vec<i32>,
-    /// The players the coordinator sent into the arenas.
-    pub players_on_arena: Vec<i32>,
-    /// The treasure boxes, mimics and sweeper yetis standing (CT_0 `chests`).
-    pub chests: Vec<RainbowChest>,
-    /// The index of the word to spell, -1 while none was called yet.
-    pub generated: i32,
+    /// The clan that owned the hall before the game, 0 for none.
+    pub former_owner: i32,
+    pub winner: i32,
+    /// The index of the word to spell, `None` until one is called.
+    pub word: Option<usize>,
     /// Each arena's gourd and yeti, by arena.
     pub gourds: [Option<i32>; 4],
     pub yetis: [Option<i32>; 4],
-    /// CT_0 `_winner`: the owner at boot, then the clan that broke its gourd.
-    pub winner: i32,
-    /// Bumped to stop the chest refill.
-    pub chest_task_generation: u64,
-    /// Bumped to stop the one word task CT_0 keeps a handle on.
-    pub word_task_generation: u64,
-}
-
-impl Default for RainbowSprings {
-    fn default() -> Self {
-        Self {
-            war_decrees: BTreeMap::new(),
-            accepted: Vec::new(),
-            players_on_arena: Vec::new(),
-            chests: Vec::new(),
-            generated: -1,
-            gourds: [None; 4],
-            yetis: [None; 4],
-            winner: 0,
-            chest_task_generation: 0,
-            word_task_generation: 0,
-        }
-    }
+    pub chests: Vec<RainbowChest>,
+    pub enraged_yetis: Vec<i32>,
+    pub sweepers: Vec<i32>,
+    /// Bumped at the start and at the end of a game, so that the events of an old
+    /// game do nothing.
+    pub game_generation: u64,
 }
 
 /// A siegable hall's siege.

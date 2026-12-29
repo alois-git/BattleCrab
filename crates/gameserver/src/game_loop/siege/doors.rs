@@ -101,8 +101,9 @@ pub(super) fn damage_castle_doors(
 
 /// Whether the attacker may attack this door now: a castle's door while its
 /// siege runs, unless the attacker or their master defends the castle
-/// (`Door.isAutoAttackable`). A siegable clan hall's door is attackable while its siege
-/// runs, and only by its attackers.
+/// (`Door.isAutoAttackable`). The attackers of Devastated Castle and of Fortress
+/// of the Dead can break the doors during the battle; no other clan hall has doors
+/// that can be broken.
 pub(crate) fn attackable_door(world: &World, attacker_oid: i32, door_oid: i32) -> bool {
     if !world.objects.has_component::<Door>(&door_oid) {
         return false;
@@ -110,10 +111,11 @@ pub(crate) fn attackable_door(world: &World, attacker_oid: i32, door_oid: i32) -
     let player = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
     if let Some(hall_id) = crate::game_loop::hall_siege::hall_of_door(world, door_oid) {
         let clan_id = clan_of_or_zero(world, player);
-        return world
-            .hall_sieges
-            .get(&hall_id)
-            .is_some_and(|s| s.is_in_siege() && s.is_attacker(clan_id));
+        return crate::game_loop::hall_siege::is_fought_over_with_camps(hall_id)
+            && world
+                .hall_sieges
+                .get(&hall_id)
+                .is_some_and(|s| s.is_in_siege() && s.is_attacker(clan_id));
     }
     crate::game_loop::combat::pvp::active_siege_castle(world, door_oid)
         .is_some_and(|castle_id| !super::is_siege_defender(world, castle_id, player))

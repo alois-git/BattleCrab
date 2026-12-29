@@ -1026,6 +1026,7 @@ fn hall_camp_deployable(world: &World, caster: i32) -> bool {
         return false;
     }
     crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, HALL_RANGE)
+        .filter(|&hall_id| crate::game_loop::hall_siege::is_fought_over_with_camps(hall_id))
         .and_then(|hall_id| world.hall_sieges.get(&hall_id))
         .is_some_and(|s| s.is_in_siege() && s.is_attacker(p.clan_id))
 }

@@ -2,20 +2,12 @@
 //! registration lead time, the start and end hooks, and who wins. The bosses'
 //! own events are the hall scripts in `scripts/conquerable_halls.rs`.
 
+use crate::game_loop::clans::hall_ownership::hall_of_clan;
 use crate::model::hall_siege::{
     BANDIT_STRONGHOLD, BEAST_FARM, DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD,
     RAINBOW_SPRINGS,
 };
-use crate::scheduler::ScheduledTask;
 use crate::world::World;
-
-/// Bloody Lord Nurka, the Fortress of Resistance boss.
-pub(crate) const BLOODY_LORD_NURKA: i32 = 35375;
-/// CT_0 spawns Nurka at the first of its three locations; the random choice
-/// between them is commented out.
-const NURKA_SPAWN: (i32, i32, i32) = (45109, 112124, -1900);
-/// Nurka's `setRespawnDelay(10800)`.
-const NURKA_RESPAWN_SECONDS: i64 = 10_800;
 
 /// The default `getRegistrationLeadTime`, and Devastated Castle's and
 /// Fortress of the Dead's longer one.
@@ -40,31 +32,13 @@ pub(crate) fn has_engine(hall_id: i32) -> bool {
     )
 }
 
-/// The script's class name, which CT_0 prints in "The registration term for
-/// S1 has ended."
-pub(crate) fn script_name(hall_id: i32) -> &'static str {
-    match hall_id {
-        FORTRESS_OF_RESISTANCE => "FortressOfResistance",
-        DEVASTATED_CASTLE => "DevastatedCastle",
-        FORTRESS_OF_THE_DEAD => "FortressOfTheDead",
-        BANDIT_STRONGHOLD => "BanditStronghold",
-        BEAST_FARM => "WildBeastReserve",
-        RAINBOW_SPRINGS => "RainbowSpringsChateau",
-        _ => "",
-    }
-}
-
-/// CT_0 `getRegistrationLeadTime`.
+/// How long before the battle the registration closes.
 pub(crate) fn registration_lead_time_ms(hall_id: i32) -> i64 {
     match hall_id {
         DEVASTATED_CASTLE | FORTRESS_OF_THE_DEAD => LONG_LEAD_TIME_MS,
+        FORTRESS_OF_RESISTANCE => 0,
         _ => LEAD_TIME_MS,
     }
-}
-
-/// Fortress of Resistance has no attacker list: its siege runs without one.
-pub(crate) fn needs_attackers(hall_id: i32) -> bool {
-    hall_id != FORTRESS_OF_RESISTANCE
 }
 
 /// Fortress of the Dead's `startSiege`: by day the start waits until the next
@@ -86,9 +60,6 @@ pub(crate) fn on_siege_starts(world: &mut World, hall_id: i32) {
             super::banish_foreigners(world, hall_id);
         }
         FORTRESS_OF_THE_DEAD => clear_boss_damage(world, hall_id),
-        // CT_0 never clears the damage dealt to Nurka, so it adds up from one
-        // siege to the next.
-        FORTRESS_OF_RESISTANCE => spawn_nurka(world),
         BANDIT_STRONGHOLD | BEAST_FARM => super::flag_war::on_siege_starts(world, hall_id),
         _ => {}
     }
@@ -112,9 +83,8 @@ fn clear_boss_damage(world: &mut World, hall_id: i32) {
     }
 }
 
-/// The scripts' `getWinner`: the clan that dealt the boss the most damage.
-/// Fortress of Resistance and Fortress of the Dead need more than 0; ties go
-/// to the lowest clan id.
+/// The clan that did most damage to the hall's boss, among those that may own the
+/// hall. A clan can lose levels or get another hall after its registration.
 pub(crate) fn winner(world: &World, hall_id: i32) -> Option<i32> {
     if super::flag_war::is_flag_war(hall_id) {
         return super::flag_war::winner(world, hall_id);
@@ -122,65 +92,17 @@ pub(crate) fn winner(world: &World, hall_id: i32) -> Option<i32> {
     if super::rainbow_springs::is_rainbow_springs(hall_id) {
         return super::rainbow_springs::winner(world);
     }
-    let siege = world.hall_sieges.get(&hall_id)?;
-    let mut best: Option<(i32, i64)> = None;
-    for (&clan_id, &damage) in &siege.boss_damage {
-        let beats = match best {
-            Some((_, top)) => damage > top,
-            None => hall_id == DEVASTATED_CASTLE || damage > 0,
-        };
-        if beats {
-            best = Some((clan_id, damage));
-        }
-    }
-    best.map(|(clan_id, _)| clan_id)
+    let damage_by_clan = &world.hall_sieges.get(&hall_id)?.boss_damage;
+    damage_by_clan
+        .iter()
+        .filter(|&(&clan_id, _)| may_own_hall(world, clan_id, hall_id))
+        .max_by_key(|&(&clan_id, &damage)| (damage, std::cmp::Reverse(clan_id)))
+        .map(|(&clan_id, _)| clan_id)
 }
 
-/// Fortress of Resistance's `onSiegeStarts`: `_nurka.init()`, which spawns
-/// another Nurka even if the last one still stands.
-fn spawn_nurka(world: &mut World) {
-    let (x, y, z) = NURKA_SPAWN;
-    let Some(oid) = crate::game_loop::npc::spawn_npc_at(world, BLOODY_LORD_NURKA, x, y, z, 0)
-    else {
-        return;
-    };
-    crate::game_loop::npc::introduce_npc(world, oid);
-    if let Some(siege) = world.hall_sieges.get_mut(&FORTRESS_OF_RESISTANCE) {
-        siege.boss_oids.push(oid);
-    }
-}
-
-/// A hall boss decayed. Nurka killed in a siege is deleted on the spot
-/// (`stopRespawn` + `deleteMe`) and never decays; killed at any other time it
-/// comes back after its respawn delay, as CT_0's spawn does.
-pub(crate) fn on_boss_decayed(world: &mut World, npc_oid: i32) -> bool {
-    let Some(siege) = world.hall_sieges.get_mut(&FORTRESS_OF_RESISTANCE) else {
-        return false;
-    };
-    let Some(at) = siege.boss_oids.iter().position(|&oid| oid == npc_oid) else {
-        return false;
-    };
-    siege.boss_oids.remove(at);
-    crate::game_loop::time::schedule_in_ms(
-        world,
-        NURKA_RESPAWN_SECONDS * 1000,
-        ScheduledTask::HallSiegeBossRespawn {
-            hall_id: FORTRESS_OF_RESISTANCE,
-        },
-    );
-    true
-}
-
-/// A hall boss's respawn timer fired.
-pub(crate) fn handle_boss_respawn(world: &mut World, hall_id: i32) {
-    if hall_id == FORTRESS_OF_RESISTANCE {
-        spawn_nurka(world);
-    }
-}
-
-/// Nurka died in the siege: `stopRespawn` + `deleteMe`.
-pub(crate) fn forget_boss(world: &mut World, hall_id: i32, npc_oid: i32) {
-    if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
-        siege.boss_oids.retain(|&oid| oid != npc_oid);
-    }
+fn may_own_hall(world: &World, clan_id: i32, hall_id: i32) -> bool {
+    let lowest_level = world.cfg.conquerable_hall_siege.min_clan_level;
+    let clan = world.clans.get(&clan_id);
+    clan.is_some_and(|c| c.level >= lowest_level)
+        && hall_of_clan(world, clan_id).is_none_or(|hall| hall.id == hall_id)
 }

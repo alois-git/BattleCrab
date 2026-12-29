@@ -2,10 +2,26 @@
 //! overlays onto them at boot.
 
 use super::*;
-use crate::game_loop::abnormal::has_buff;
 
 use crate::data::clan_hall_data::load_clan_halls;
-use crate::model::clan_hall::{ClanHallGrade, ClanHallType};
+use crate::data::clan_hall_deco_data::ClanHallDecoData;
+use crate::data::item_data::ADENA_ID;
+use crate::data::zone_data::ZoneData;
+use crate::game_loop::abnormal::has_buff;
+use crate::game_loop::clans::hall_auction::{
+    self, BidRefusal, bid_of, cancel_bid, highest_bidder, place_bid,
+};
+use crate::game_loop::clans::hall_function::{self, function_level, set_function};
+use crate::game_loop::clans::hall_ownership::{
+    banish_others, give_hall, hall_by_npc_id, open_close_hall_doors,
+};
+use crate::game_loop::clans::hall_rent::{self, MILLIS_PER_WEEK};
+use crate::game_loop::stats::regen::clan_hall_regen_mult;
+use crate::game_loop::time::{MILLIS_PER_DAY, MILLIS_PER_HOUR};
+use crate::model::clan::Clan;
+use crate::model::clan_hall::{ClanHallType, HallFunction};
+use crate::model::components::stats::Vitals;
+use crate::model::inventory::Inventory;
 
 const DIST: &str = crate::data::DIST_GAME;
 
@@ -25,12 +41,12 @@ fn all_ct0_clan_halls_load() {
 
     let onyx = halls.get(&27).expect("Onyx Hall (id 27)");
     assert_eq!(onyx.name, "Onyx Hall");
-    assert_eq!(onyx.grade, ClanHallGrade::B);
+    assert_eq!(onyx.grade, 2);
+    assert_eq!(onyx.town, "Gludin");
     assert_eq!(onyx.hall_type, ClanHallType::Auctionable);
     // `ITEM_INIT_DATA` opens Onyx at 20,000,000; `clanhall.sql` lease 500,000.
     assert_eq!(onyx.min_bid, 20_000_000);
     assert_eq!(onyx.lease, 500_000);
-    assert_eq!(onyx.deposit, 0, "CT_0 has no separate deposit");
     // DoorData.xml `clanhallId="27"`.
     assert_eq!(onyx.doors, vec![17220005, 17220006, 17220007, 17220008]);
     // zones/clan_hall.xml: the untyped and the `banish` spawn.
@@ -84,6 +100,7 @@ fn ownership_overlays_at_boot() {
                 id: 27,
                 owner_id: 500,
                 paid_until: 1_700_000_000_000,
+                rent_is_paid: true,
             }],
         },
     );
@@ -109,6 +126,7 @@ fn a_clan_can_be_found_by_the_hall_it_owns() {
                 id: 27,
                 owner_id: 777,
                 paid_until: 0,
+                rent_is_paid: true,
             }],
         },
     );
@@ -122,20 +140,21 @@ fn a_clan_can_be_found_by_the_hall_it_owns() {
 }
 
 // ---------------------------------------------------------------------------
-// Auctions (bid / outbid / cancel / finalize)
+// Helpers
 // ---------------------------------------------------------------------------
 
-use crate::data::item_data::ADENA_ID;
-use crate::game_loop::clans::hall_auction::{
-    BidOutcome, cancel_bid, finalize_auction, highest_bidder, place_bid,
-};
-use crate::model::clan::Clan;
-
-/// Onyx Hall (id 27) — minimum bid 20,000,000 (CT_0
-/// `ClanHallAuctionManager.ITEM_INIT_DATA`; Classic opened at 5,000,000, so
-/// every amount in these tests is the Classic one ×4).
 const ONYX: i32 = 27;
+const ONYX_MINIMUM_BID: i64 = 20_000_000;
+const ONYX_RENT: i64 = 500_000;
 const OTHER_HALL: i32 = 22;
+const CLAN: i32 = 10;
+const RIVAL: i32 = 20;
+const THIRD_CLAN: i32 = 30;
+
+const CLIENT: u32 = 1;
+const PLAYER: i32 = 3001;
+const NPC: i32 = NPC_OID + 700;
+const AUCTIONEER: i32 = 30767;
 
 fn mk_clan(id: i32, level: i32) -> Clan {
     Clan {
@@ -164,10 +183,26 @@ fn mk_clan(id: i32, level: i32) -> Clan {
     }
 }
 
-fn auction_world() -> World {
+fn hall_world() -> World {
     let (mut world, _db, _l) = combat_test_world();
     world.id_pool = 0x3000_0000..0x3000_1000;
-    world.clan_halls = load_clan_halls(DIST);
+    world.data.root = DIST.to_string();
+    world.data.clan_hall_deco = ClanHallDecoData::load_from(DIST);
+    world.data.zone_data = ZoneData::load_from(DIST);
+    world.data.clan_halls = load_clan_halls(DIST);
+    world.clan_halls = world.data.clan_halls.clone();
+    world
+}
+
+/// Every free hall is up for auction, as after a first server start. The three
+/// clans have 100 million adena each.
+fn auction_world() -> World {
+    let mut world = hall_world();
+    for clan_id in [CLAN, RIVAL, THIRD_CLAN] {
+        world.clans.insert(clan_id, mk_clan(clan_id, 5));
+        fund_clan(&mut world, clan_id, 100_000_000);
+    }
+    hall_auction::restore_auctions(&mut world, &[]);
     world
 }
 
@@ -187,380 +222,6 @@ fn clan_adena(world: &World, clan_id: i32) -> i64 {
     world.clans[&clan_id].warehouse.0.count_of(ADENA_ID)
 }
 
-/// A qualified clan places the opening bid; the adena leaves its warehouse.
-#[test]
-fn a_clan_places_the_first_bid() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 40_000_000);
-
-    assert_eq!(
-        place_bid(&mut world, ONYX, 10, 20_000_000, 0),
-        BidOutcome::Accepted
-    );
-    assert_eq!(highest_bidder(&world, ONYX), Some((10, 20_000_000)));
-    assert_eq!(clan_adena(&world, 10), 20_000_000, "the bid was escrowed");
-}
-
-/// **Outbidding refunds the previous highest bidder.** Only the current top
-/// bid's adena is ever held.
-#[test]
-fn outbidding_refunds_the_previous_highest() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    world.clans.insert(20, mk_clan(20, 5));
-    fund_clan(&mut world, 10, 40_000_000);
-    fund_clan(&mut world, 20, 80_000_000);
-
-    place_bid(&mut world, ONYX, 10, 20_000_000, 0);
-    assert_eq!(
-        place_bid(&mut world, ONYX, 20, 24_000_000, 1),
-        BidOutcome::Accepted
-    );
-
-    assert_eq!(highest_bidder(&world, ONYX), Some((20, 24_000_000)));
-    assert_eq!(
-        clan_adena(&world, 10),
-        40_000_000,
-        "clan 10 was refunded in full"
-    );
-    assert_eq!(
-        clan_adena(&world, 20),
-        56_000_000,
-        "clan 20's bid is escrowed"
-    );
-}
-
-/// A bid at or below the current highest is refused.
-#[test]
-fn a_bid_not_above_the_highest_is_refused() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    world.clans.insert(20, mk_clan(20, 5));
-    fund_clan(&mut world, 10, 40_000_000);
-    fund_clan(&mut world, 20, 40_000_000);
-    place_bid(&mut world, ONYX, 10, 24_000_000, 0);
-
-    assert_eq!(
-        place_bid(&mut world, ONYX, 20, 20_000_000, 1),
-        BidOutcome::BidTooLow
-    );
-    assert_eq!(
-        clan_adena(&world, 20),
-        40_000_000,
-        "no adena taken on a refusal"
-    );
-}
-
-/// The opening bid must meet the hall's minimum.
-#[test]
-fn the_first_bid_must_meet_the_minimum() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 40_000_000);
-
-    assert_eq!(
-        place_bid(&mut world, ONYX, 10, 16_000_000, 0),
-        BidOutcome::BidTooLow
-    );
-}
-
-/// Not enough adena in the clan warehouse → refused, nothing taken.
-#[test]
-fn not_enough_adena_is_refused() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 12_000_000);
-
-    assert_eq!(
-        place_bid(&mut world, ONYX, 10, 20_000_000, 0),
-        BidOutcome::NotEnoughAdena
-    );
-    assert!(highest_bidder(&world, ONYX).is_none());
-    assert_eq!(clan_adena(&world, 10), 12_000_000, "untouched");
-}
-
-/// A clan can't have live bids on two different halls.
-#[test]
-fn a_clan_cannot_bid_on_two_halls() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 200_000_000);
-    place_bid(&mut world, ONYX, 10, 20_000_000, 0);
-
-    assert_eq!(
-        place_bid(&mut world, OTHER_HALL, 10, 20_000_000, 1),
-        BidOutcome::BiddingElsewhere
-    );
-}
-
-/// A clan that already owns a hall can't bid on another.
-#[test]
-fn a_hall_owner_cannot_bid() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 200_000_000);
-    world.clan_halls.get_mut(&OTHER_HALL).unwrap().owner_id = 10;
-
-    assert_eq!(
-        place_bid(&mut world, ONYX, 10, 20_000_000, 0),
-        BidOutcome::AlreadyOwnsHall
-    );
-}
-
-/// **Finalize awards the hall to the highest bidder** and clears the bids.
-#[test]
-fn finalize_awards_to_the_highest() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    world.clans.insert(20, mk_clan(20, 5));
-    fund_clan(&mut world, 10, 40_000_000);
-    fund_clan(&mut world, 20, 80_000_000);
-    place_bid(&mut world, ONYX, 10, 20_000_000, 0);
-    place_bid(&mut world, ONYX, 20, 24_000_000, 1);
-
-    finalize_auction(&mut world, ONYX);
-
-    assert_eq!(world.clan_halls[&ONYX].owner_id, 20, "clan 20 won the hall");
-    assert!(
-        !world.clan_hall_bids.contains_key(&ONYX),
-        "the bids are cleared"
-    );
-}
-
-/// Cancelling removes the bid but does not refund (Java `removeBid`).
-#[test]
-fn cancelling_removes_the_bid_without_refund() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 40_000_000);
-    place_bid(&mut world, ONYX, 10, 20_000_000, 0);
-    assert_eq!(clan_adena(&world, 10), 20_000_000);
-
-    assert!(cancel_bid(&mut world, ONYX, 10));
-    assert!(highest_bidder(&world, ONYX).is_none(), "bid gone");
-    assert_eq!(clan_adena(&world, 10), 20_000_000, "no refund on cancel");
-}
-
-// ---------------------------------------------------------------------------
-// Reachability — weekly close, persistence, boot load
-// ---------------------------------------------------------------------------
-
-/// **The weekly close awards every hall's auction and re-arms itself.**
-#[test]
-fn the_weekly_close_finalizes_and_rearms() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    world.clans.insert(20, mk_clan(20, 5));
-    fund_clan(&mut world, 10, 40_000_000);
-    fund_clan(&mut world, 20, 80_000_000);
-    place_bid(&mut world, ONYX, 10, 20_000_000, 0);
-    place_bid(&mut world, ONYX, 20, 24_000_000, 1);
-    let before = world.scheduler.len();
-
-    crate::game_loop::clans::hall_auction::handle_auction_end(&mut world);
-
-    assert_eq!(world.clan_halls[&ONYX].owner_id, 20, "the top bidder won");
-    assert!(!world.clan_hall_bids.contains_key(&ONYX), "bids cleared");
-    assert!(world.scheduler.len() > before, "next week's close is armed");
-}
-
-/// Placing a bid persists it (so escrowed adena stays accounted for).
-#[test]
-fn placing_a_bid_persists_it() {
-    let (mut world, mut db, _l) = combat_test_world();
-    world.id_pool = 0x3100_0000..0x3100_1000;
-    world.clan_halls = load_clan_halls(DIST);
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 40_000_000);
-
-    place_bid(&mut world, ONYX, 10, 20_000_000, 42);
-
-    let saved = drain_db(&mut db).iter().any(|c| {
-        matches!(
-            c,
-            db::DbCommand::SaveClanHallBid {
-                hall_id: 27,
-                clan_id: 10,
-                bid: 20_000_000,
-                ..
-            }
-        )
-    });
-    assert!(saved, "the bid row was persisted");
-}
-
-/// **Bids are restored at boot** and the weekly close is armed.
-#[test]
-fn bids_are_restored_at_boot() {
-    let (mut world, _db, _l) = combat_test_world();
-    world.clan_halls = load_clan_halls(DIST);
-    assert!(world.clan_hall_bids.is_empty());
-
-    let before = world.scheduler.len();
-    handle_db_event(
-        &mut world,
-        DbEvent::ClanHallBiddersLoaded {
-            rows: vec![db::ClanHallBidRow {
-                hall_id: ONYX,
-                clan_id: 10,
-                bid: 20_000_000,
-                bid_time: 7,
-            }],
-        },
-    );
-
-    assert_eq!(
-        highest_bidder(&world, ONYX),
-        Some((10, 20_000_000)),
-        "bid restored"
-    );
-    assert!(
-        world.scheduler.len() > before,
-        "the weekly auction close is armed"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// The lease / rental cycle
-// ---------------------------------------------------------------------------
-
-const DAY_MS: i64 = 86_400_000;
-
-fn own_hall(world: &mut World, hall_id: i32, clan_id: i32, paid_until: i64) {
-    let h = world.clan_halls.get_mut(&hall_id).unwrap();
-    h.owner_id = clan_id;
-    h.paid_until = paid_until;
-}
-
-/// **Winning a hall starts the lease clock** — the first rent is due in a week
-/// and the payment check is armed.
-#[test]
-fn winning_a_hall_starts_the_lease_clock() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 40_000_000);
-    place_bid(&mut world, ONYX, 10, 20_000_000, 0);
-    let before = world.scheduler.len();
-    let now = commons::util::now_millis();
-
-    finalize_auction(&mut world, ONYX);
-
-    let hall = &world.clan_halls[&ONYX];
-    assert_eq!(hall.owner_id, 10, "clan 10 owns it");
-    assert!(hall.paid_until >= now + 6 * DAY_MS, "rent due in ~a week");
-    assert!(world.scheduler.len() > before, "the lease check is armed");
-}
-
-/// A solvent owner pays the weekly rent and keeps the hall; the clock advances.
-#[test]
-fn a_paying_owner_keeps_the_hall() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 2_000_000);
-    let now = commons::util::now_millis();
-    own_hall(&mut world, ONYX, 10, now); // rent due now
-
-    crate::game_loop::clans::hall_auction::handle_lease_check(&mut world, ONYX);
-
-    assert_eq!(world.clan_halls[&ONYX].owner_id, 10, "still owned");
-    assert_eq!(
-        clan_adena(&world, 10),
-        2_000_000 - 500_000,
-        "one lease (500k) was charged"
-    );
-    assert!(
-        world.clan_halls[&ONYX].paid_until >= now + 6 * DAY_MS,
-        "the clock advanced a week"
-    );
-}
-
-/// A delinquent owner who is only a little overdue gets a reminder (a retry),
-/// not eviction.
-#[test]
-fn a_delinquent_owner_gets_a_retry() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5)); // no adena funded
-    let now = commons::util::now_millis();
-    own_hall(&mut world, ONYX, 10, now - 2 * DAY_MS); // 2 days overdue
-    let before = world.scheduler.len();
-
-    crate::game_loop::clans::hall_auction::handle_lease_check(&mut world, ONYX);
-
-    assert_eq!(
-        world.clan_halls[&ONYX].owner_id, 10,
-        "still owned — just a retry"
-    );
-    assert!(world.scheduler.len() > before, "a retry check was armed");
-}
-
-/// **An owner more than a week overdue loses the hall** — it returns to the free
-/// pool.
-#[test]
-fn a_week_overdue_owner_is_evicted() {
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5)); // can't pay
-    let now = commons::util::now_millis();
-    own_hall(&mut world, ONYX, 10, now - 10 * DAY_MS); // 10 days overdue
-
-    crate::game_loop::clans::hall_auction::handle_lease_check(&mut world, ONYX);
-
-    assert_eq!(world.clan_halls[&ONYX].owner_id, 0, "the hall was revoked");
-    assert_eq!(
-        world.clan_halls[&ONYX].paid_until, 0,
-        "the lease clock cleared"
-    );
-}
-
-/// **The clan is told, both times.** Java broadcasts to the owning clan's
-/// online members — a daily reminder carrying the outstanding lease, and the
-/// eviction notice *before* the hall is taken. Without them a clan hall simply
-/// disappeared with no explanation.
-#[test]
-fn the_owning_clan_hears_about_the_overdue_lease() {
-    use crate::network::server_packets::sm_ids;
-
-    // Overdue but inside the week: the reminder.
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&3001)
-        .unwrap()
-        .clan_id = 10;
-    world.clans.get_mut(&10).unwrap().members.push(member(3001));
-    let now = commons::util::now_millis();
-    own_hall(&mut world, ONYX, 10, now - 2 * DAY_MS);
-    drain(&mut rx);
-    crate::game_loop::clans::hall_auction::handle_lease_check(&mut world, ONYX);
-    assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::PAYMENT_FOR_YOUR_CLAN_HALL_HAS_NOT_BEEN_MADE_PLEASE_MAKE_PAYMENT_TO_YOUR_CLAN_WAREHOUSE_BY_S1_TOMORROW),
-        "the clan is reminded while it still has time"
-    );
-
-    // Past the week: the eviction notice, sent before ownership is cleared.
-    let mut world = auction_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&3001)
-        .unwrap()
-        .clan_id = 10;
-    world.clans.get_mut(&10).unwrap().members.push(member(3001));
-    own_hall(&mut world, ONYX, 10, now - 10 * DAY_MS);
-    drain(&mut rx);
-    crate::game_loop::clans::hall_auction::handle_lease_check(&mut world, ONYX);
-    assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::THE_CLAN_HALL_FEE_IS_ONE_WEEK_OVERDUE_THEREFORE_THE_CLAN_HALL_OWNERSHIP_HAS_BEEN_REVOKED),
-        "and told why the hall is gone"
-    );
-    assert_eq!(world.clan_halls[&ONYX].owner_id, 0);
-}
-
 /// A roster entry for the broadcast tests.
 fn member(char_id: i32) -> model::clan::ClanMember {
     model::clan::ClanMember {
@@ -569,11 +230,871 @@ fn member(char_id: i32) -> model::clan::ClanMember {
     }
 }
 
+fn fund_inventory(world: &mut World, oid: i32, adena: i64) {
+    let item_oid = world.alloc_object_id().unwrap();
+    let catalog = &world.data.item_data;
+    world
+        .objects
+        .get_component_mut::<Inventory>(&oid)
+        .unwrap()
+        .add_item(catalog, item_oid, ADENA_ID, adena);
+}
+
+fn inv_adena(world: &World, oid: i32) -> i64 {
+    world
+        .objects
+        .get_component::<Inventory>(&oid)
+        .unwrap()
+        .count_of(ADENA_ID)
+}
+
+fn own_hall(world: &mut World, hall_id: i32, clan_id: i32, paid_until: i64) {
+    let hall = world.clan_halls.get_mut(&hall_id).unwrap();
+    hall.owner_id = clan_id;
+    hall.paid_until = paid_until;
+    world.clan_hall_auctions.remove(&hall_id);
+}
+
+/// A member of the clan at the given place, without any right.
+fn clan_player(
+    world: &mut World,
+    clan_id: i32,
+    at: (i32, i32, i32),
+) -> UnboundedReceiver<bytes::Bytes> {
+    let rx = ingame_player(world, CLIENT, PLAYER, at.0, at.1, at.2);
+    let player = world.objects.get_component_mut::<Player>(&PLAYER).unwrap();
+    player.clan_id = clan_id;
+    let clan = world.clans.get_mut(&clan_id).unwrap();
+    clan.members.push(member(PLAYER));
+    rx
+}
+
+fn make_leader(world: &mut World, clan_id: i32) {
+    world.clans.get_mut(&clan_id).unwrap().leader_id = PLAYER;
+    let player = world.objects.get_component_mut::<Player>(&PLAYER).unwrap();
+    player.clan_leader = true;
+    player.clan_privs = model::clan::ALL_CLAN_PRIVILEGES;
+}
+
+/// What the player in front of an NPC does and sees.
+struct Visit {
+    world: World,
+    rx: UnboundedReceiver<bytes::Bytes>,
+    page: String,
+    messages: Vec<i16>,
+    packets: Vec<Vec<u8>>,
+}
+
+impl Visit {
+    fn new(world: World, rx: UnboundedReceiver<bytes::Bytes>) -> Self {
+        let mut visit = Self {
+            world,
+            rx,
+            page: String::new(),
+            messages: Vec::new(),
+            packets: Vec::new(),
+        };
+        visit.talk();
+        visit
+    }
+
+    fn talk(&mut self) {
+        drain(&mut self.rx);
+        crate::game_loop::combat::target::show_chat_window(&mut self.world, CLIENT, NPC, 0);
+        self.look();
+    }
+
+    fn look(&mut self) {
+        self.packets = drain(&mut self.rx);
+        self.messages = ids_after_opcode(&self.packets, server_packets::opcodes::SYSTEM_MESSAGE);
+        let page = self.packets.iter().rev().find_map(|p| decode_npc_html(p));
+        if let Some(page) = page {
+            self.page = page;
+        }
+    }
+
+    /// Clicks a link of the open page. The server refuses one that is not there.
+    fn click(&mut self, command: &str) {
+        let command = format!("npc_{NPC}_{command}");
+        handle_request_bypass_to_server(&mut self.world, CLIENT, &bypass_body(&command));
+        self.look();
+    }
+
+    fn sees(&self, text: &str) {
+        assert!(
+            self.page.contains(text),
+            "{text:?} is not on the page: {}",
+            self.page
+        );
+    }
+}
+
+fn visit_auctioneer(mut world: World) -> Visit {
+    // Beside the auctioneer of Gludin.
+    let at = (-81376, 151715, -3132);
+    add_test_npc(
+        &mut world,
+        NPC,
+        AUCTIONEER,
+        "Auctioneer",
+        70,
+        at.0,
+        at.1,
+        at.2,
+    );
+    let rx = clan_player(&mut world, CLAN, at);
+    make_leader(&mut world, CLAN);
+    Visit::new(world, rx)
+}
+
 // ---------------------------------------------------------------------------
-// The Clan Hall Door Manager (owner opens/closes doors)
+// Auctions
 // ---------------------------------------------------------------------------
 
-use crate::game_loop::clans::hall_auction::{hall_by_npc_id, open_close_hall_doors};
+#[test]
+fn every_free_hall_is_auctioned_for_a_week() {
+    let world = auction_world();
+    assert_eq!(
+        world.clan_hall_auctions.len(),
+        38,
+        "not the conquerable halls"
+    );
+    let left_ms = world.clan_hall_auctions[&ONYX].end_ms - commons::util::now_millis();
+    assert!((MILLIS_PER_WEEK - left_ms).abs() < 5_000);
+}
+
+#[test]
+fn a_bid_is_paid_and_saved() {
+    let (mut world, mut db, _l) = combat_test_world();
+    world.clan_halls = load_clan_halls(DIST);
+    world.clans.insert(CLAN, mk_clan(CLAN, 2));
+    fund_clan(&mut world, CLAN, 40_000_000);
+    hall_auction::restore_auctions(&mut world, &[]);
+    while db.try_recv().is_ok() {}
+
+    assert_eq!(place_bid(&mut world, ONYX, CLAN, 25_000_000), Ok(()));
+
+    assert_eq!(highest_bidder(&world, ONYX), Some((CLAN, 25_000_000)));
+    assert_eq!(clan_adena(&world, CLAN), 15_000_000);
+    let saved = std::iter::from_fn(|| db.try_recv().ok()).any(|command| {
+        matches!(
+            command,
+            db::DbCommand::SaveClanHallBid {
+                hall_id: ONYX,
+                clan_id: CLAN,
+                bid: 25_000_000,
+                ..
+            }
+        )
+    });
+    assert!(saved);
+}
+
+#[test]
+fn a_bid_has_to_beat_the_minimum_and_the_clans_own_bid() {
+    let mut world = auction_world();
+    let too_low = Err(BidRefusal::BidTooLow);
+    assert_eq!(place_bid(&mut world, ONYX, CLAN, ONYX_MINIMUM_BID), too_low);
+    assert_eq!(place_bid(&mut world, ONYX, CLAN, 30_000_000), Ok(()));
+    assert_eq!(place_bid(&mut world, ONYX, CLAN, 30_000_000), too_low);
+    assert_eq!(place_bid(&mut world, ONYX, CLAN, 40_000_000), Ok(()));
+    assert_eq!(
+        clan_adena(&world, CLAN),
+        60_000_000,
+        "only the difference is paid"
+    );
+}
+
+/// Raising a bid and cancelling it over and over used to create adena.
+#[test]
+fn no_way_of_bidding_creates_adena() {
+    let mut world = auction_world();
+    let total = |world: &World| {
+        let held: i64 = [CLAN, RIVAL]
+            .iter()
+            .map(|&clan| clan_adena(world, clan))
+            .sum();
+        let bids = world.clan_hall_bids.values().flat_map(|bids| bids.values());
+        held + bids.map(|bid| bid.amount).sum::<i64>()
+    };
+    let mut before = total(&world);
+    for round in 1..=4 {
+        let amount = ONYX_MINIMUM_BID + round * 1_000_000;
+        let _ = place_bid(&mut world, ONYX, CLAN, amount);
+        let _ = place_bid(&mut world, ONYX, RIVAL, amount + 500_000);
+        let _ = place_bid(&mut world, OTHER_HALL, CLAN, amount);
+        cancel_bid(&mut world, ONYX, CLAN);
+        cancel_bid(&mut world, ONYX, CLAN);
+        assert!(total(&world) <= before, "round {round}");
+        before = total(&world);
+    }
+    hall_auction::end_auction(&mut world, ONYX);
+    assert!(total(&world) <= before);
+}
+
+#[test]
+fn who_may_not_bid() {
+    let mut world = auction_world();
+    world.clans.get_mut(&CLAN).unwrap().level = 1;
+    assert_eq!(
+        place_bid(&mut world, ONYX, CLAN, 30_000_000),
+        Err(BidRefusal::ClanLevelTooLow)
+    );
+
+    own_hall(&mut world, OTHER_HALL, RIVAL, i64::MAX);
+    assert_eq!(
+        place_bid(&mut world, ONYX, RIVAL, 30_000_000),
+        Err(BidRefusal::OwnsAHall)
+    );
+
+    assert_eq!(place_bid(&mut world, ONYX, THIRD_CLAN, 30_000_000), Ok(()));
+    assert_eq!(
+        place_bid(&mut world, 28, THIRD_CLAN, 30_000_000),
+        Err(BidRefusal::BidsOnAnotherHall)
+    );
+    assert_eq!(
+        place_bid(&mut world, ONYX, THIRD_CLAN, 140_000_000),
+        Err(BidRefusal::NotEnoughAdena)
+    );
+}
+
+#[test]
+fn an_outbid_clan_waits_for_the_end_and_gets_90_percent() {
+    let mut world = auction_world();
+    place_bid(&mut world, ONYX, CLAN, 30_000_000).unwrap();
+    place_bid(&mut world, ONYX, RIVAL, 40_000_000).unwrap();
+    assert_eq!(clan_adena(&world, CLAN), 70_000_000, "still held");
+
+    hall_auction::end_auction(&mut world, ONYX);
+
+    assert_eq!(world.clan_halls[&ONYX].owner_id, RIVAL);
+    assert_eq!(clan_adena(&world, CLAN), 97_000_000);
+    assert_eq!(clan_adena(&world, RIVAL), 60_000_000);
+    assert!(!world.clan_hall_auctions.contains_key(&ONYX));
+    assert!(!world.clan_hall_bids.contains_key(&ONYX));
+}
+
+#[test]
+fn the_oldest_of_equal_bids_wins() {
+    let mut world = auction_world();
+    place_bid(&mut world, ONYX, RIVAL, 30_000_000).unwrap();
+    place_bid(&mut world, ONYX, CLAN, 30_000_000).unwrap();
+    world
+        .clan_hall_bids
+        .get_mut(&ONYX)
+        .unwrap()
+        .get_mut(&RIVAL)
+        .unwrap()
+        .bid_time -= 1;
+    assert_eq!(highest_bidder(&world, ONYX), Some((RIVAL, 30_000_000)));
+}
+
+#[test]
+fn cancelling_a_bid_costs_10_percent() {
+    let mut world = auction_world();
+    place_bid(&mut world, ONYX, CLAN, 30_000_000).unwrap();
+    assert!(cancel_bid(&mut world, ONYX, CLAN));
+    assert_eq!(clan_adena(&world, CLAN), 97_000_000);
+    assert!(!cancel_bid(&mut world, ONYX, CLAN));
+    assert_eq!(clan_adena(&world, CLAN), 97_000_000);
+}
+
+/// The old server started a new week for all halls each time it started.
+#[test]
+fn an_auction_keeps_its_end_and_bids_over_a_restart() {
+    let mut world = hall_world();
+    let end_ms = commons::util::now_millis() + MILLIS_PER_HOUR;
+    let auction = models::entity::clanhall_auctions::Model {
+        hall_id: ONYX,
+        end_ms,
+        seller_clan_id: 0,
+        seller_min_bid: 0,
+    };
+    let bid = db::ClanHallBidRow {
+        hall_id: ONYX,
+        clan_id: CLAN,
+        bid: 30_000_000,
+        bid_time: 5,
+    };
+    handle_db_event(
+        &mut world,
+        DbEvent::ClanHallAuctionsLoaded {
+            auctions: vec![auction],
+            bids: vec![bid],
+        },
+    );
+    assert_eq!(world.clan_hall_auctions[&ONYX].end_ms, end_ms);
+    world.clans.insert(CLAN, mk_clan(CLAN, 5));
+
+    advance_ticks(&mut world, 35_900);
+    assert_eq!(
+        world.clan_halls[&ONYX].owner_id, 0,
+        "a few seconds too early"
+    );
+    advance_ticks(&mut world, 200);
+    assert_eq!(world.clan_halls[&ONYX].owner_id, CLAN);
+}
+
+/// At that moment the clans are not loaded yet, so the auction must wait.
+#[test]
+fn an_auction_that_ended_while_the_server_was_off_closes_after_the_start() {
+    let mut world = hall_world();
+    let auction = models::entity::clanhall_auctions::Model {
+        hall_id: ONYX,
+        end_ms: commons::util::now_millis() - MILLIS_PER_HOUR,
+        seller_clan_id: 0,
+        seller_min_bid: 0,
+    };
+    let bid = model::clan_hall::ClanHallBid {
+        amount: 30_000_000,
+        bid_time: 5,
+    };
+    world
+        .clan_hall_bids
+        .entry(ONYX)
+        .or_default()
+        .insert(CLAN, bid);
+    hall_auction::restore_auctions(&mut world, &[auction]);
+    advance_ticks(&mut world, 10);
+    world.clans.insert(CLAN, mk_clan(CLAN, 5));
+    advance_ticks(&mut world, 600);
+    assert_eq!(world.clan_halls[&ONYX].owner_id, CLAN);
+}
+
+#[test]
+fn a_clan_that_gets_another_hall_takes_its_bid_back() {
+    let mut world = auction_world();
+    place_bid(&mut world, ONYX, CLAN, 30_000_000).unwrap();
+    give_hall(&mut world, OTHER_HALL, CLAN);
+    assert!(bid_of(&world, ONYX, CLAN).is_none());
+    assert_eq!(clan_adena(&world, CLAN), 97_000_000);
+}
+
+// ---------------------------------------------------------------------------
+// The auctioneer
+// ---------------------------------------------------------------------------
+
+#[test]
+fn a_leader_bids_raises_and_cancels_at_the_auctioneer() {
+    let mut world = auction_world();
+    let five_and_a_half_hours_ms = 11 * MILLIS_PER_HOUR / 2 + 30_000;
+    world.clan_hall_auctions.get_mut(&ONYX).unwrap().end_ms =
+        commons::util::now_millis() + five_and_a_half_hours_ms;
+    let mut visit = visit_auctioneer(world);
+    visit.sees("All items for sale");
+    visit.click("list");
+    visit.sees("Onyx Hall [0]");
+    visit.sees("20000000");
+    visit.click("list 2");
+    visit.click("list 1");
+    visit.click("bidding 27");
+    visit.sees("5 hours 30 minutes");
+    visit.click("bid1 27");
+    visit.sees("100000000");
+    visit.click("bid 27 30000000");
+    assert_eq!(
+        visit.messages,
+        [server_packets::sm_ids::YOU_HAVE_BID_IN_A_CLAN_HALL_AUCTION]
+    );
+    visit.sees("30000000");
+    assert_eq!(clan_adena(&visit.world, CLAN), 70_000_000);
+
+    visit.click("rebid");
+    visit.click("bid1 27");
+    visit.click("bid 27 40000000");
+    assert_eq!(clan_adena(&visit.world, CLAN), 60_000_000);
+    visit.click("bidlist");
+    visit.sees("Clan10");
+
+    visit.talk();
+    visit.click("selectedItems");
+    visit.click("cancelBid");
+    visit.sees("36000000");
+    visit.click("doCancelBid");
+    assert_eq!(clan_adena(&visit.world, CLAN), 96_000_000);
+    assert!(visit.world.clan_hall_bids[&ONYX].is_empty());
+}
+
+#[test]
+fn a_member_without_the_right_can_look_but_not_bid() {
+    let mut visit = visit_auctioneer(auction_world());
+    let player = visit
+        .world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap();
+    player.clan_leader = false;
+    player.clan_privs = 0;
+    visit.world.clans.get_mut(&CLAN).unwrap().leader_id = 1;
+    visit.click("list");
+    visit.click("bidding 27");
+    visit.click("bid1 27");
+    assert_eq!(
+        visit.messages,
+        [server_packets::sm_ids::YOU_CANNOT_PARTICIPATE_IN_AN_AUCTION]
+    );
+    visit.click("bidding 27");
+    visit.sees("Onyx Hall");
+}
+
+#[test]
+fn the_auctioneer_shows_the_map_of_its_town() {
+    let mut visit = visit_auctioneer(auction_world());
+    visit.click("location");
+    visit.sees("MAP_AGIT_GLUDIN");
+}
+
+#[test]
+fn the_auctioneer_shows_dates_on_the_servers_clock() {
+    crate::game_loop::time::set_test_zone_offset(2 * MILLIS_PER_HOUR);
+    let mut world = auction_world();
+    // 2030-12-31 23:30 UTC.
+    let last_night_of_2030 = 1_924_990_200_000;
+    world.clan_hall_auctions.get_mut(&ONYX).unwrap().end_ms = last_night_of_2030;
+    let mut visit = visit_auctioneer(world);
+    visit.click("list");
+    visit.sees("2031-01-01");
+    visit.click("bidding 27");
+    visit.sees("01-01-2031 01:30");
+    crate::game_loop::time::set_test_zone_offset(0);
+}
+
+#[test]
+fn an_owner_sells_its_hall() {
+    let mut world = auction_world();
+    own_hall(&mut world, ONYX, CLAN, i64::MAX);
+    let mut visit = visit_auctioneer(world);
+    visit.click("selectedItems");
+    visit.click("sale");
+    visit.sees("500000");
+    visit.click("sale2");
+    visit.click("auction 3 45000000 A fine hall");
+    visit.sees("45000000");
+    assert_eq!(
+        clan_adena(&visit.world, CLAN),
+        100_000_000,
+        "nothing is paid before the confirmation"
+    );
+    visit.click("confirmAuction");
+    assert_eq!(clan_adena(&visit.world, CLAN), 100_000_000 - ONYX_RENT);
+
+    let mut world = visit.world;
+    let left_ms = world.clan_hall_auctions[&ONYX].end_ms - commons::util::now_millis();
+    assert!((3 * MILLIS_PER_DAY - left_ms).abs() < 5_000);
+    assert_eq!(
+        place_bid(&mut world, ONYX, RIVAL, 45_000_000),
+        Err(BidRefusal::BidTooLow)
+    );
+    assert_eq!(place_bid(&mut world, ONYX, RIVAL, 50_000_000), Ok(()));
+
+    hall_auction::end_auction(&mut world, ONYX);
+    assert_eq!(world.clan_halls[&ONYX].owner_id, RIVAL);
+    assert_eq!(
+        clan_adena(&world, CLAN),
+        145_000_000,
+        "90 % and the deposit"
+    );
+    assert_eq!(clan_adena(&world, RIVAL), 50_000_000);
+}
+
+#[test]
+fn a_cancelled_sale_costs_the_deposit_and_refunds_the_bidders() {
+    let mut world = auction_world();
+    own_hall(&mut world, ONYX, CLAN, i64::MAX);
+    let mut visit = visit_auctioneer(world);
+    visit.click("selectedItems");
+    visit.click("sale");
+    visit.click("sale2");
+    visit.click("auction 7 0 ");
+    visit.click("confirmAuction");
+    place_bid(&mut visit.world, ONYX, RIVAL, 50_000_000).unwrap();
+    visit.talk();
+    visit.click("selectedItems");
+    visit.click("bidlist 27");
+    visit.sees("Clan20");
+    visit.click("selectedItems");
+    visit.click("cancelAuction");
+    visit.click("doCancelAuction");
+    let world = visit.world;
+    assert_eq!(world.clan_halls[&ONYX].owner_id, CLAN);
+    assert!(!world.clan_hall_auctions.contains_key(&ONYX));
+    assert_eq!(clan_adena(&world, CLAN), 100_000_000 - ONYX_RENT);
+    assert_eq!(clan_adena(&world, RIVAL), 95_000_000);
+}
+
+#[test]
+fn a_hall_nobody_wants_stays_with_its_seller() {
+    let mut world = auction_world();
+    own_hall(&mut world, ONYX, CLAN, i64::MAX);
+    let offer = model::clan_hall::ClanHallSaleOffer {
+        days: 1,
+        min_bid: 0,
+    };
+    world.clan_hall_sale_offers.insert(CLAN, offer);
+    hall_auction::confirm_sale(&mut world, CLAN).unwrap();
+    hall_auction::end_auction(&mut world, ONYX);
+    assert_eq!(world.clan_halls[&ONYX].owner_id, CLAN);
+    assert!(!world.clan_hall_auctions.contains_key(&ONYX));
+}
+
+// ---------------------------------------------------------------------------
+// The rent
+// ---------------------------------------------------------------------------
+
+#[test]
+fn a_new_owner_has_a_week_until_the_first_rent() {
+    let mut world = auction_world();
+    give_hall(&mut world, ONYX, CLAN);
+    let left_ms = world.clan_halls[&ONYX].paid_until - commons::util::now_millis();
+    assert!((MILLIS_PER_WEEK - left_ms).abs() < 5_000);
+    world.tick = world.clan_halls[&ONYX].rent_tick - 1;
+    apply_due_tasks(&mut world);
+    assert_eq!(
+        clan_adena(&world, CLAN),
+        100_000_000,
+        "not a moment too early"
+    );
+    advance_ticks(&mut world, 1);
+    assert_eq!(clan_adena(&world, CLAN), 100_000_000 - ONYX_RENT);
+    assert_eq!(world.clan_halls[&ONYX].owner_id, CLAN);
+}
+
+#[test]
+fn an_owner_without_the_rent_has_one_day_and_then_loses_the_hall() {
+    use server_packets::sm_ids;
+    let mut world = auction_world();
+    let mut rx = clan_player(&mut world, CLAN, (0, 0, 0));
+    world.clans.get_mut(&CLAN).unwrap().warehouse = Default::default();
+    own_hall(&mut world, ONYX, CLAN, commons::util::now_millis());
+    drain(&mut rx);
+
+    hall_rent::collect_rent(&mut world, ONYX);
+    let heard = |rx: &mut _| ids_after_opcode(&drain(rx), server_packets::opcodes::SYSTEM_MESSAGE);
+    assert!(heard(&mut rx).contains(&sm_ids::PAYMENT_FOR_YOUR_CLAN_HALL_HAS_NOT_BEEN_MADE_PLEASE_MAKE_PAYMENT_TO_YOUR_CLAN_WAREHOUSE_BY_S1_TOMORROW));
+    assert_eq!(world.clan_halls[&ONYX].owner_id, CLAN);
+    let left_ms = world.clan_halls[&ONYX].paid_until - commons::util::now_millis();
+    assert!((MILLIS_PER_DAY - left_ms).abs() < 5_000);
+
+    hall_rent::collect_rent(&mut world, ONYX);
+    assert!(heard(&mut rx).contains(&sm_ids::THE_CLAN_HALL_FEE_IS_ONE_WEEK_OVERDUE_THEREFORE_THE_CLAN_HALL_OWNERSHIP_HAS_BEEN_REVOKED));
+    assert_eq!(world.clan_halls[&ONYX].owner_id, 0);
+    assert!(
+        world.clan_hall_auctions.contains_key(&ONYX),
+        "up for auction again"
+    );
+}
+
+#[test]
+fn an_owner_who_pays_on_the_day_of_grace_keeps_the_hall() {
+    let mut world = auction_world();
+    own_hall(&mut world, ONYX, CLAN, commons::util::now_millis());
+    world.clan_halls.get_mut(&ONYX).unwrap().rent_is_paid = false;
+    hall_rent::collect_rent(&mut world, ONYX);
+    let hall = &world.clan_halls[&ONYX];
+    assert!(hall.owner_id == CLAN && hall.rent_is_paid);
+}
+
+// ---------------------------------------------------------------------------
+// The manager, the doorman and the functions
+// ---------------------------------------------------------------------------
+
+/// The manager of Onyx Hall in Gludio (hall 22) and the middle of that hall.
+const MANAGER: i32 = 35384;
+const DOORMAN: i32 = 35385;
+const INSIDE_ONYX_OF_GLUDIO: (i32, i32, i32) = (-14943, 125584, -3000);
+
+fn visit_hall_npc(npc_id: i32, npc_type: &str) -> Visit {
+    let mut world = auction_world();
+    world.data.teleporters = crate::data::teleporter_data::TeleporterData::load_from(DIST);
+    own_hall(&mut world, OTHER_HALL, CLAN, i64::MAX);
+    world.clan_halls.get_mut(&OTHER_HALL).unwrap().npcs = vec![MANAGER, DOORMAN];
+    add_test_npc(&mut world, NPC, npc_id, npc_type, 70, 0, 0, 0);
+    let rx = clan_player(&mut world, CLAN, (0, 0, 0));
+    make_leader(&mut world, CLAN);
+    fund_inventory(&mut world, PLAYER, 1_000_000);
+    Visit::new(world, rx)
+}
+
+#[test]
+fn an_owner_orders_changes_and_removes_a_function() {
+    let mut visit = visit_hall_npc(MANAGER, "ClanHallManager");
+    visit.click("manage");
+    visit.click("manage recovery");
+    visit.click("manage recovery edit_hp 4");
+    visit.sees("80%");
+    visit.sees("1000</font> Adena / 1 day(s)");
+    visit.click("manage recovery hp 4");
+    let hp = HallFunction::HpRecovery;
+    assert_eq!(function_level(&visit.world, OTHER_HALL, hp), 4);
+    assert_eq!(inv_adena(&visit.world, PLAYER), 999_000);
+    let decorations = visit.packets.iter();
+    assert_eq!(
+        decorations
+            .filter(|p| p[0] == server_packets::opcodes::AGIT_DECO_INFO)
+            .count(),
+        1
+    );
+
+    visit.click("manage");
+    visit.click("manage recovery");
+    visit.sees("Next fee at");
+    visit.click("manage recovery hp_cancel");
+    visit.click("manage recovery hp 0");
+    assert_eq!(function_level(&visit.world, OTHER_HALL, hp), 0);
+}
+
+#[test]
+fn a_function_level_of_another_hall_is_refused() {
+    let mut visit = visit_hall_npc(MANAGER, "ClanHallManager");
+    for command in [
+        "manage recovery edit_hp 30",
+        "manage recovery hp 30",
+        "manage recovery hp 99",
+    ] {
+        bypass_from_open_page(&mut visit.world, CLIENT, &format!("npc_{NPC}_{command}"));
+    }
+    assert_eq!(inv_adena(&visit.world, PLAYER), 1_000_000);
+    assert!(
+        visit
+            .world
+            .clan_hall_functions
+            .get(&OTHER_HALL)
+            .is_none_or(|f| f.is_empty())
+    );
+}
+
+#[test]
+fn a_poor_player_cannot_order_a_function() {
+    let mut visit = visit_hall_npc(MANAGER, "ClanHallManager");
+    let inventory = visit
+        .world
+        .objects
+        .get_component_mut::<Inventory>(&PLAYER)
+        .unwrap();
+    inventory.remove_item(ADENA_ID, 999_900);
+    visit.click("manage");
+    visit.click("manage recovery");
+    visit.click("manage recovery edit_hp 4");
+    visit.click("manage recovery hp 4");
+    assert_eq!(
+        function_level(&visit.world, OTHER_HALL, HallFunction::HpRecovery),
+        0
+    );
+    assert_eq!(inv_adena(&visit.world, PLAYER), 100);
+}
+
+#[test]
+fn later_fees_come_from_the_clan_warehouse() {
+    let mut world = auction_world();
+    own_hall(&mut world, ONYX, CLAN, i64::MAX);
+    let hp = HallFunction::HpRecovery;
+    set_function(&mut world, ONYX, hp, 4, commons::util::now_millis());
+    hall_function::collect_fee(&mut world, ONYX, hp);
+    assert_eq!(clan_adena(&world, CLAN), 99_999_000);
+    assert_eq!(function_level(&world, ONYX, hp), 4);
+
+    world.clans.get_mut(&CLAN).unwrap().warehouse = Default::default();
+    hall_function::collect_fee(&mut world, ONYX, hp);
+    assert_eq!(function_level(&world, ONYX, hp), 0);
+}
+
+#[test]
+fn the_teleport_works_only_at_the_paid_stage() {
+    let mut visit = visit_hall_npc(MANAGER, "ClanHallManager");
+    visit.click("functions");
+    visit.click("functions tele");
+    visit.sees("has not been activated");
+    set_function(
+        &mut visit.world,
+        OTHER_HALL,
+        HallFunction::Teleport,
+        1,
+        i64::MAX / 2,
+    );
+    visit.talk();
+    visit.click("functions");
+    visit.click("functions tele");
+    bypass_from_open_page(
+        &mut visit.world,
+        CLIENT,
+        &format!("npc_{NPC}_teleport tel2 0"),
+    );
+    let position = |world: &World| *world.objects.get_component::<Position>(&PLAYER).unwrap();
+    assert_eq!((position(&visit.world).x, position(&visit.world).y), (0, 0));
+    visit.click("teleport tel1 0");
+    assert_ne!((position(&visit.world).x, position(&visit.world).y), (0, 0));
+}
+
+#[test]
+fn item_creation_opens_the_buy_list_of_its_stage_and_sells() {
+    let mut visit = visit_hall_npc(MANAGER, "ClanHallManager");
+    visit.world.data.buy_lists = buy_lists();
+    set_function(
+        &mut visit.world,
+        OTHER_HALL,
+        HallFunction::ItemCreation,
+        2,
+        i64::MAX / 2,
+    );
+    visit.click("functions");
+    visit.click("functions item_creation 35384");
+    let opened = visit
+        .packets
+        .iter()
+        .any(|p| p[0] == server_packets::opcodes::BUY_LIST);
+    assert!(opened);
+    assert!(crate::game_loop::commerce::shop::is_merchant(
+        &visit.world,
+        NPC
+    ));
+}
+
+fn buy_lists() -> crate::data::BuyListData {
+    let highest_grade = crate::data::item_data::kinds::CrystalType::S;
+    crate::data::BuyListData::load_from(DIST, dist::items(), highest_grade, true, true)
+}
+
+/// The lists have ids like 235384: the manager 35384 at stage 2.
+#[test]
+fn every_manager_has_a_buy_list_for_each_stage() {
+    let lists = buy_lists();
+    let mut halls = load_clan_halls(DIST);
+    crate::data::clan_hall_data::attach_agents(&mut halls, DIST, dist::npcs(), dist::spawns());
+    let managers = halls.values().flat_map(|hall| &hall.npcs).filter(|&&npc| {
+        dist::npcs()
+            .get(npc)
+            .is_some_and(|t| t.type_name == "ClanHallManager")
+    });
+    let mut missing = Vec::new();
+    for &manager in managers {
+        for stage in 1..=3 {
+            let list = lists.get(manager + stage * 100_000);
+            if !list.is_some_and(|list| list.is_npc_allowed(manager)) {
+                missing.push((manager, stage));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn support_magic_costs_the_managers_mana() {
+    let mut visit = visit_hall_npc(MANAGER, "ClanHallManager");
+    let mut wind_walk = visit.world.data.skill_data.get(1068, 1).unwrap().clone();
+    wind_walk.id = 4342;
+    wind_walk.level = 2;
+    wind_walk.mp_consume = 100;
+    wind_walk.mp_initial_consume = 0;
+    visit.world.data.skill_data.insert_for_test(wind_walk);
+    set_function(
+        &mut visit.world,
+        OTHER_HALL,
+        HallFunction::SupportMagic,
+        2,
+        i64::MAX / 2,
+    );
+    let set_mana = |world: &mut World, mana: f64| {
+        world
+            .objects
+            .get_component_mut::<Vitals>(&NPC)
+            .unwrap()
+            .cur_mp = mana;
+    };
+    set_mana(&mut visit.world, 90.0);
+    visit.click("functions");
+    visit.click("functions support");
+    visit.click("support 4342 2");
+    visit.sees("do not have sufficient MP");
+    assert!(!has_buff(&visit.world, PLAYER, 4342));
+
+    set_mana(&mut visit.world, 150.0);
+    visit.click("support_back");
+    visit.click("support 4342 2");
+    visit.sees("You have cast support magic");
+    visit.sees(">50<");
+    assert!(has_buff(&visit.world, PLAYER, 4342));
+}
+
+#[test]
+fn a_stronger_support_magic_than_the_paid_one_is_refused() {
+    let mut visit = visit_hall_npc(MANAGER, "ClanHallManager");
+    set_function(
+        &mut visit.world,
+        OTHER_HALL,
+        HallFunction::SupportMagic,
+        1,
+        i64::MAX / 2,
+    );
+    let mut wind_walk = visit.world.data.skill_data.get(1068, 1).unwrap().clone();
+    wind_walk.id = 4342;
+    wind_walk.level = 2;
+    visit.world.data.skill_data.insert_for_test(wind_walk);
+    bypass_from_open_page(
+        &mut visit.world,
+        CLIENT,
+        &format!("npc_{NPC}_support 4342 2"),
+    );
+    assert!(!has_buff(&visit.world, PLAYER, 4342));
+}
+
+#[test]
+fn strangers_and_members_without_rights_are_turned_away() {
+    let mut visit = visit_hall_npc(MANAGER, "ClanHallManager");
+    let player = visit
+        .world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap();
+    player.clan_privs = 0;
+    visit.world.clans.get_mut(&CLAN).unwrap().leader_id = 1;
+    visit.click("manage");
+    let refused = visit.page.clone();
+    visit.talk();
+    visit.click("door");
+    assert_eq!(visit.page, refused, "not_authorized.htm");
+
+    visit
+        .world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap()
+        .clan_id = RIVAL;
+    visit.talk();
+    assert!(!visit.page.contains("_manage"));
+}
+
+#[test]
+fn the_doorman_opens_and_closes_the_hall() {
+    use crate::data::door_data::DoorOpenMethod;
+    let mut visit = visit_hall_npc(DOORMAN, "ClanHallDoorman");
+    let door_id = 24190001;
+    model::door::spawn_door_for_test(&mut visit.world, test_door(door_id, DoorOpenMethod::None));
+    visit.world.clan_halls.get_mut(&OTHER_HALL).unwrap().doors = vec![door_id];
+    visit.sees("Clan10");
+    visit.click("open_doors");
+    assert!(visit.world.geo.doors.is_open(door_id));
+    visit.talk();
+    visit.click("close_doors");
+    assert!(!visit.world.geo.doors.is_open(door_id));
+
+    visit
+        .world
+        .clan_halls
+        .get_mut(&OTHER_HALL)
+        .unwrap()
+        .owner_id = 0;
+    visit.talk();
+    assert!(!visit.page.contains("_open_doors"));
+}
+
+#[test]
+fn a_new_owner_starts_without_the_functions_of_the_old_one() {
+    let mut world = auction_world();
+    own_hall(&mut world, ONYX, CLAN, i64::MAX);
+    set_function(&mut world, ONYX, HallFunction::Teleport, 1, i64::MAX / 2);
+    give_hall(&mut world, ONYX, RIVAL);
+    assert_eq!(function_level(&world, ONYX, HallFunction::Teleport), 0);
+}
 
 /// An agent NPC resolves to its hall (Java `Npc.getClanHall`). CT_0 places
 /// the agents by location (`ClanHallTable.getNearbyClanHall`, ported as
@@ -605,170 +1126,6 @@ fn opening_a_halls_doors_toggles_them() {
     open_close_hall_doors(&mut world, ONYX, false);
     assert!(!world.geo.doors.is_open(door_id), "the door closed");
 }
-
-// ---------------------------------------------------------------------------
-// Function upgrades (buy / expire / remove)
-// ---------------------------------------------------------------------------
-
-use crate::data::residence_function_data::ResidenceFunctionData;
-use crate::game_loop::clans::hall_function::{
-    FunctionOutcome, buy_function, function_level, handle_function_expiry, remove_function,
-};
-use crate::model::inventory::Inventory;
-
-const HP_REGEN: i32 = 1; // ResidenceFunctions.xml function id
-const FUNC_PLAYER: i32 = 8300;
-
-fn function_world() -> (World, db::CmdRx) {
-    let (mut world, db, _l) = combat_test_world();
-    world.id_pool = 0x3200_0000..0x3200_1000;
-    world.clan_halls = load_clan_halls(DIST);
-    world.data.residence_functions = ResidenceFunctionData::load_from(DIST);
-    (world, db)
-}
-
-fn fund_inventory(world: &mut World, oid: i32, adena: i64) {
-    let item_oid = world.alloc_object_id().unwrap();
-    let catalog = &world.data.item_data;
-    world
-        .objects
-        .get_component_mut::<Inventory>(&oid)
-        .unwrap()
-        .add_item(catalog, item_oid, ADENA_ID, adena);
-}
-
-fn inv_adena(world: &World, oid: i32) -> i64 {
-    world
-        .objects
-        .get_component::<Inventory>(&oid)
-        .unwrap()
-        .count_of(ADENA_ID)
-}
-
-/// **The function catalogue loads** — HP_REGEN level 1 costs 700 adena for a day.
-#[test]
-#[ignore = "pure-interlude: CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty"]
-fn the_function_catalogue_loads() {
-    let data = ResidenceFunctionData::load_from(DIST);
-    assert!(!data.is_empty(), "functions parsed");
-    assert_eq!(data.type_of(HP_REGEN), Some("HP_REGEN"));
-    let lv1 = data.level(HP_REGEN, 1).expect("HP_REGEN lv1");
-    assert_eq!(lv1.cost_id, 57);
-    assert_eq!(lv1.cost_count, 700);
-    assert_eq!(lv1.duration_ms, 86_400_000, "1 day");
-    assert!((lv1.value - 1.2).abs() < 1e-9);
-}
-
-/// **Buying a function takes the price from the buyer's inventory and arms its
-/// expiry.**
-#[test]
-#[ignore = "pure-interlude: CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty"]
-fn buying_a_function_charges_and_activates() {
-    let (mut world, _db) = function_world();
-    let _rx = ingame_player(&mut world, 9, FUNC_PLAYER, 0, 0, 0);
-    fund_inventory(&mut world, FUNC_PLAYER, 5_000);
-    let before = world.scheduler.len();
-    let now = commons::util::now_millis();
-
-    let outcome = buy_function(&mut world, ONYX, FUNC_PLAYER, HP_REGEN, 1, now);
-
-    assert_eq!(outcome, FunctionOutcome::Bought);
-    assert_eq!(
-        function_level(&world, ONYX, HP_REGEN),
-        1,
-        "active at level 1"
-    );
-    assert_eq!(inv_adena(&world, FUNC_PLAYER), 5_000 - 700, "price charged");
-    assert!(world.scheduler.len() > before, "expiry armed");
-}
-
-/// A buyer who can't pay is refused and nothing is charged.
-#[test]
-#[ignore = "pure-interlude: CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty"]
-fn buying_without_the_price_is_refused() {
-    let (mut world, _db) = function_world();
-    let _rx = ingame_player(&mut world, 9, FUNC_PLAYER, 0, 0, 0);
-    fund_inventory(&mut world, FUNC_PLAYER, 100);
-    let now = commons::util::now_millis();
-
-    assert_eq!(
-        buy_function(&mut world, ONYX, FUNC_PLAYER, HP_REGEN, 1, now),
-        FunctionOutcome::NotEnough
-    );
-    assert_eq!(function_level(&world, ONYX, HP_REGEN), 0, "not activated");
-    assert_eq!(inv_adena(&world, FUNC_PLAYER), 100, "untouched");
-}
-
-/// **An expired function renews from the clan warehouse — or is dropped if the
-/// warehouse can't pay.**
-#[test]
-#[ignore = "pure-interlude: CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty"]
-fn an_expired_function_renews_or_drops() {
-    let (mut world, _db) = function_world();
-    let now = commons::util::now_millis();
-    world.clan_halls.get_mut(&ONYX).unwrap().owner_id = 10;
-
-    // Solvent clan → the function renews.
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 5_000);
-    set_function(&mut world, ONYX, HP_REGEN, 1, now - 1000);
-    handle_function_expiry(&mut world, ONYX, HP_REGEN);
-    assert_eq!(function_level(&world, ONYX, HP_REGEN), 1, "renewed");
-    assert!(
-        world.clan_halls[&ONYX].owner_id == 10,
-        "still owned by the paying clan"
-    );
-
-    // Now broke → the next expiry drops it.
-    world
-        .clans
-        .get_mut(&10)
-        .unwrap()
-        .warehouse
-        .0
-        .remove_item(ADENA_ID, 100_000);
-    world
-        .clan_hall_functions
-        .get_mut(&ONYX)
-        .unwrap()
-        .get_mut(&HP_REGEN)
-        .unwrap()
-        .expiration = now - 1000;
-    handle_function_expiry(&mut world, ONYX, HP_REGEN);
-    assert_eq!(
-        function_level(&world, ONYX, HP_REGEN),
-        0,
-        "dropped — couldn't pay"
-    );
-}
-
-/// Removing a function clears it.
-#[test]
-fn removing_a_function_clears_it() {
-    let (mut world, _db) = function_world();
-    let now = commons::util::now_millis();
-    set_function(&mut world, ONYX, HP_REGEN, 1, now + 1000);
-    assert_eq!(function_level(&world, ONYX, HP_REGEN), 1);
-
-    assert!(remove_function(&mut world, ONYX, HP_REGEN));
-    assert_eq!(function_level(&world, ONYX, HP_REGEN), 0, "gone");
-}
-
-/// `removeFunction` names a type, not an id — the reverse lookup the Clan Hall
-/// Manager uses to remove a function.
-#[test]
-#[ignore = "pure-interlude: CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty"]
-fn a_function_id_is_found_by_its_type_name() {
-    let data = ResidenceFunctionData::load_from(DIST);
-    assert_eq!(data.id_of_type("HP_REGEN"), Some(HP_REGEN));
-    assert_eq!(data.id_of_type("NOT_A_TYPE"), None);
-}
-
-// ---------------------------------------------------------------------------
-// ClanHallZone groundwork
-// ---------------------------------------------------------------------------
-
-use crate::data::zone_data::ZoneData;
 
 /// **Clan-hall zones load and resolve a position to their `clanHallId`** — the
 /// groundwork banish and the regen benefits need. The Gludio Onyx Hall zone
@@ -811,7 +1168,7 @@ fn banish_ejects_outsiders_but_not_members() {
         .unwrap()
         .clan_id = 100;
 
-    crate::game_loop::clans::hall_auction::banish_others(&mut world, 23);
+    banish_others(&mut world, 23);
 
     let op = world.objects.get_component::<Position>(&outsider).unwrap();
     assert_eq!((op.x, op.y), (-14684, 125655), "the outsider was banished");
@@ -819,487 +1176,67 @@ fn banish_ejects_outsiders_but_not_members() {
     assert_eq!((mp.x, mp.y), (inside.0, inside.1), "the member stayed put");
 }
 
-// ---------------------------------------------------------------------------
-// HP/MP regen benefit
-// ---------------------------------------------------------------------------
-
-use crate::game_loop::clans::hall_function::{active_function_value, set_function};
-use crate::game_loop::stats::regen::clan_hall_regen_mult;
-
-fn regen_world_with_hall(owner_clan: i32) -> World {
-    let (mut world, _db, _l) = combat_test_world();
-    world.data.zone_data = ZoneData::load_from(DIST);
-    world.clan_halls = load_clan_halls(DIST);
-    world.data.residence_functions = ResidenceFunctionData::load_from(DIST);
-    world.clan_halls.get_mut(&23).unwrap().owner_id = owner_clan;
-    world
+/// The clan-hall rights were one bit too high. The client sends this mask for a
+/// rank that may only open the doors of the hall.
+#[test]
+fn the_hall_rights_are_the_bits_of_the_client() {
+    use model::clan::*;
+    assert_eq!(CH_OPEN_DOOR, 0x400);
+    assert_eq!(CH_OTHER_RIGHTS, 0x800);
+    assert_eq!(CH_AUCTION, 0x1000);
+    assert_eq!(CH_DISMISS, 0x2000);
+    assert_eq!(CH_SET_FUNCTIONS, 0x4000);
 }
 
-/// A bought function's `value` is what the benefit reads.
 #[test]
-#[ignore = "pure-interlude: CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty"]
-fn an_active_functions_value_is_reported() {
-    let mut world = regen_world_with_hall(100);
-    let now = commons::util::now_millis();
-    set_function(&mut world, 23, HP_REGEN, 1, now + 1_000_000);
-
-    assert_eq!(active_function_value(&world, 23, "HP_REGEN"), Some(1.2));
-    assert_eq!(
-        active_function_value(&world, 23, "MP_REGEN"),
-        None,
-        "not bought"
-    );
-}
-
-/// **A member standing in their own hall gets the HP/MP regen boost.**
-#[test]
-#[ignore = "pure-interlude: CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty"]
-fn a_member_in_their_own_hall_is_boosted() {
-    let mut world = regen_world_with_hall(100);
-    let now = commons::util::now_millis();
-    set_function(&mut world, 23, HP_REGEN, 1, now + 1_000_000); // value 1.2
-    let inside = (-14943, 125584, -3000);
-    let member = 8500;
-    let _r = ingame_player(&mut world, 13, member, inside.0, inside.1, inside.2);
+fn recovery_is_faster_in_the_own_hall_only() {
+    let mut world = auction_world();
+    own_hall(&mut world, 23, CLAN, i64::MAX);
+    set_function(&mut world, 23, HallFunction::HpRecovery, 2, i64::MAX / 2);
+    let _rx = clan_player(&mut world, CLAN, INSIDE_ONYX_OF_GLUDIO);
+    assert_eq!(clan_hall_regen_mult(&world, PLAYER), (1.4, 1.0));
     world
         .objects
-        .get_component_mut::<Player>(&member)
+        .get_component_mut::<Player>(&PLAYER)
         .unwrap()
-        .clan_id = 100;
-
-    let (hp, mp) = clan_hall_regen_mult(&world, member);
-    assert!((hp - 1.2).abs() < 1e-9, "HP boosted by the function value");
-    assert_eq!(mp, 1.0, "no MP function → no MP boost");
+        .clan_id = RIVAL;
+    assert_eq!(clan_hall_regen_mult(&world, PLAYER), (1.0, 1.0));
 }
 
-/// A non-member (or a member in someone else's hall) gets no boost.
-#[test]
-fn an_outsider_in_the_hall_is_not_boosted() {
-    let mut world = regen_world_with_hall(100);
-    let now = commons::util::now_millis();
-    set_function(&mut world, 23, HP_REGEN, 1, now + 1_000_000);
-    let inside = (-14943, 125584, -3000);
-    let outsider = 8501;
-    let _r = ingame_player(&mut world, 14, outsider, inside.0, inside.1, inside.2);
-    world
-        .objects
-        .get_component_mut::<Player>(&outsider)
-        .unwrap()
-        .clan_id = 999; // not the owner
-
-    assert_eq!(
-        clan_hall_regen_mult(&world, outsider),
-        (1.0, 1.0),
-        "not your hall — no boost"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Teleport function benefit
-// ---------------------------------------------------------------------------
-
-/// **The teleport function and its lists load** — the hall's TELEPORT level
-/// picks a `tel<level>` list from the manager NPC's teleporter data.
-#[test]
-#[ignore = "pure-interlude: CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty"]
-fn the_teleport_function_and_lists_load() {
-    let data = ResidenceFunctionData::load_from(DIST);
-    let tp = data.id_of_type("TELEPORT").expect("TELEPORT function");
-    assert!(data.level(tp, 1).is_some(), "TELEPORT has a level 1");
-
-    // The manager NPC's tel1/tel2 lists exist (Aden's Korgen, 35447).
-    let tele = crate::data::teleporter_data::TeleporterData::load_from(DIST);
-    assert!(tele.holder(35447, "tel1").is_some(), "tel1 list loads");
-    assert!(tele.holder(35447, "tel2").is_some(), "tel2 list loads");
-}
-
-/// **A hall teleport moves the player** — the manager's `tel1` list (loaded
-/// from the manager NPC's teleporter data) sends them to its first location.
-#[test]
-fn a_hall_teleport_moves_the_player() {
-    let (mut world, _db, _l) = combat_test_world();
-    world.data.teleporters = crate::data::teleporter_data::TeleporterData::load_from(DIST);
-    let npc = NPC_OID + 300;
-    add_test_npc(&mut world, npc, 35447, "Folk", 70, 100, 100, 0); // Korgen
-    let player = 8600;
-    let _rx = ingame_player(&mut world, 15, player, 100, 100, 0);
-
-    crate::game_loop::npc::teleporter::do_teleport(&mut world, 15, player, npc, "tel1", Some(0));
-
-    let pos = world.objects.get_component::<Position>(&player).unwrap();
-    // x/y land exactly; z snaps to ground geometry.
-    assert_eq!(
-        (pos.x, pos.y),
-        (147450, 28081),
-        "teleported to tel1's Village Square"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Support-buff benefit (BUFF function)
-// ---------------------------------------------------------------------------
-
-use crate::game_loop::clans::hall_function::{BuffCastOutcome, cast_hall_buff};
-use crate::model::components::stats::Vitals;
-
-/// Build a world with a clan-hall manager NPC and a nearby player, plus a
-/// synthetic "Wind Walk" (4342_2) branded onto the Might buff template so it
-/// lands in the player's `Buffs`. `mp` is the manager's starting MP.
-fn buff_world(
-    mp: f64,
-) -> (
-    World,
-    db::CmdRx,
-    UnboundedReceiver<LoginLinkCommand>,
-    i32,
-    i32,
-) {
-    let (mut world, db, l) = combat_test_world();
-    // Re-brand the Might buff (1068 → an ActiveBuff producer) as an allowed
-    // hall buff, costing 100 MP with a 5s reuse.
-    let mut buff = world.data.skill_data.get(1068, 1).unwrap().clone();
-    buff.id = 4342;
-    buff.level = 2;
-    buff.name = "Wind Walk".into();
-    buff.mp_consume = 100;
-    buff.mp_initial_consume = 0;
-    buff.reuse_delay = 5000;
-    buff.abnormal_type = "SPEED_UP".into();
-    world.data.skill_data.insert_for_test(buff);
-
-    let npc = NPC_OID + 400;
-    add_test_npc(&mut world, npc, 35447, "Merchant", 70, 100, 100, 0);
-    world
-        .objects
-        .get_component_mut::<Vitals>(&npc)
-        .unwrap()
-        .cur_mp = mp;
-    let player = 8700;
-    let _rx = ingame_player(&mut world, 16, player, 120, 100, 0);
-    (world, db, l, npc, player)
-}
-
-fn player_has_buff(world: &World, player: i32, skill_id: i32) -> bool {
-    has_buff(world, player, skill_id)
-}
-
-/// **A hall buff is cast and paid for from the manager's MP.**
-#[test]
-fn a_hall_buff_is_cast_and_costs_the_managers_mp() {
-    let (mut world, _db, _l, npc, player) = buff_world(300.0);
-
-    assert_eq!(
-        cast_hall_buff(&mut world, npc, player, "4342_2"),
-        BuffCastOutcome::Cast
-    );
-    assert!(
-        player_has_buff(&world, player, 4342),
-        "the player got the buff"
-    );
-    assert_eq!(
-        world.objects.get_component::<Vitals>(&npc).unwrap().cur_mp,
-        200.0,
-        "the manager's MP paid the 100 cost"
-    );
-}
-
-/// **A buff the manager can't afford is refused, and casts nothing.**
-#[test]
-fn a_hall_buff_needs_the_managers_mp() {
-    let (mut world, _db, _l, npc, player) = buff_world(50.0); // < 100 cost
-
-    assert_eq!(
-        cast_hall_buff(&mut world, npc, player, "4342_2"),
-        BuffCastOutcome::NotEnoughMp
-    );
-    assert!(!player_has_buff(&world, player, 4342), "no buff applied");
-    assert_eq!(
-        world.objects.get_component::<Vitals>(&npc).unwrap().cur_mp,
-        50.0,
-        "no MP spent on a refusal"
-    );
-}
-
-/// **The reuse timer blocks a second cast** (Java `npc.isSkillDisabled`).
-#[test]
-fn a_hall_buff_respects_the_reuse_timer() {
-    let (mut world, _db, _l, npc, player) = buff_world(1000.0);
-
-    assert_eq!(
-        cast_hall_buff(&mut world, npc, player, "4342_2"),
-        BuffCastOutcome::Cast
-    );
-    // Immediately again — the 5s reuse is still running.
-    assert_eq!(
-        cast_hall_buff(&mut world, npc, player, "4342_2"),
-        BuffCastOutcome::OnReuse
-    );
-}
-
-/// **Only skills in `ALLOWED_BUFFS` can be cast** — a real skill outside the
-/// list, and a malformed token, are both ignored.
-#[test]
-fn only_listed_buffs_are_castable() {
-    let (mut world, _db, _l, npc, player) = buff_world(1000.0);
-
-    // 1068 (Might) is a real buff but not in the clan-hall ALLOWED_BUFFS list.
-    assert_eq!(
-        cast_hall_buff(&mut world, npc, player, "1068_1"),
-        BuffCastOutcome::NotAllowed
-    );
-    assert_eq!(
-        cast_hall_buff(&mut world, npc, player, "not-a-skill"),
-        BuffCastOutcome::NotAllowed
-    );
-    assert!(!player_has_buff(&world, player, 1068));
-}
-
-// ---------------------------------------------------------------------------
-// Item-creation benefit (ITEM function)
-// ---------------------------------------------------------------------------
-
-/// **The item function maps to the manager's buylists** — Java's
-/// `showBuyWindow(player, npcId·"0"·(level-1))` is `npcId*100 + (level-1)`, and
-/// each tier's buylist must exist and allow the manager NPC.
-#[test]
-#[ignore = "pure-interlude: CT_0 item-creation buylists are npcId + level*100000 (buylists/0135447..0335447.xml, ClanHallManager.java item_creation); the engine still computes the Classic npcId*100 + level-1"]
-fn the_item_functions_map_to_the_managers_buylists() {
-    let items = dist::items();
-    let buy_lists = crate::data::BuyListData::load_from(
-        DIST,
-        items,
-        crate::data::item_data::kinds::CrystalType::S,
-        true,
-        true,
-    );
-    let npc_id = 35447; // Korgen (Aden)
-
-    for level in 1..=3 {
-        let list_id = npc_id * 100 + (level - 1);
-        let list = buy_lists
-            .get(list_id)
-            .unwrap_or_else(|| panic!("buylist {list_id} for item level {level}"));
-        assert!(
-            list.is_npc_allowed(npc_id),
-            "buylist {list_id} allows the manager"
+/// Lost 400 experience points, respawns at the hall: experience and place.
+fn respawn_at_hall(function_level: i32) -> (i64, (i32, i32)) {
+    let mut world = auction_world();
+    own_hall(&mut world, ONYX, CLAN, i64::MAX);
+    if function_level > 0 {
+        set_function(
+            &mut world,
+            ONYX,
+            HallFunction::ExpRecovery,
+            function_level,
+            i64::MAX / 2,
         );
     }
-    // A 4th tier has no buylist → the manager's noFunction fallback.
-    assert!(buy_lists.get(npc_id * 100 + 3).is_none());
-}
-
-/// **A manager serves a clan-hall buylist** — the item benefit's buy window
-/// reaches the player through the shop path.
-#[test]
-fn a_manager_serves_its_item_buylist() {
-    let (mut world, _db, _l) = combat_test_world();
-    let npc = NPC_OID + 500;
-    add_test_npc(&mut world, npc, 35447, "Merchant", 70, 100, 100, 0);
-    world
-        .data
-        .buy_lists
-        .insert_for_test(crate::data::buy_list_data::BuyList {
-            list_id: 3544700, // 35447 * 100 + 0 (item level 1)
-            npcs: vec![35447],
-            products: vec![crate::data::buy_list_data::Product::unlimited(6902, 1000)],
-        });
-    let player = 8800;
-    let mut rx = ingame_player(&mut world, 17, player, 120, 100, 0);
-
-    crate::game_loop::commerce::shop::show_buy_window(&mut world, 17, player, npc, 3544700);
-
-    // The CT_0 BuyList packet reaches the client.
-    let sent = drain(&mut rx);
-    assert!(
-        sent.iter()
-            .any(|p| p[0] == server_packets::opcodes::BUY_LIST),
-        "the buy window was sent"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// EXP_RESTORE benefit (respawn at the clan hall)
-// ---------------------------------------------------------------------------
-
-/// Set up a dead player (clan 42) whose clan owns Onyx Hall, respawn them "to
-/// clanhall", and return their exp/lost-exp/position afterward. `restore_level`
-/// = the EXP_RESTORE function level to buy (0 = none).
-fn respawn_at_hall(restore_level: i32, exp: i64, lost: i64) -> (i64, i64, (i32, i32, i32)) {
-    let (mut world, _db, _l) = combat_test_world();
-    world.clan_halls = load_clan_halls(DIST);
-    world.data.residence_functions = ResidenceFunctionData::load_from(DIST);
-    world.clan_halls.get_mut(&ONYX).unwrap().owner_id = 42;
-    if restore_level > 0 {
-        let exp_func = world
-            .data
-            .residence_functions
-            .id_of_type("EXP_RESTORE")
-            .unwrap();
-        set_function(&mut world, ONYX, exp_func, restore_level, i64::MAX);
-    }
-
-    let player = 8900;
-    let _rx = ingame_player(&mut world, 18, player, 100, 100, 0);
-    {
-        let p = world.objects.get_component_mut::<Player>(&player).unwrap();
-        p.clan_id = 42;
-        p.exp = exp;
-        p.lost_exp_on_death = lost;
-    }
+    let _rx = clan_player(&mut world, CLAN, (100, 100, 0));
+    let player = world.objects.get_component_mut::<Player>(&PLAYER).unwrap();
+    player.exp = 1000;
+    player.lost_exp_on_death = 400;
     world
         .objects
-        .get_component_mut::<Vitals>(&player)
+        .get_component_mut::<Vitals>(&PLAYER)
         .unwrap()
         .dead = true;
-
-    handle_request_restart_point(&mut world, 18, &1i32.to_le_bytes());
-
-    let p = world.objects.get_component::<Player>(&player).unwrap();
-    let pos = world.objects.get_component::<Position>(&player).unwrap();
-    (p.exp, p.lost_exp_on_death, (pos.x, pos.y, pos.z))
+    handle_request_restart_point(&mut world, CLIENT, &1i32.to_le_bytes());
+    let position = world.objects.get_component::<Position>(&PLAYER).unwrap();
+    let place = (position.x, position.y);
+    (
+        world.objects.get_component::<Player>(&PLAYER).unwrap().exp,
+        place,
+    )
 }
 
-/// **Respawning at the hall restores lost exp** via the EXP_RESTORE function
-/// (level 1 = 5%), and lands the player at the hall's owner-restart point.
 #[test]
-#[ignore = "pure-interlude: CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty"]
-fn respawning_at_the_hall_restores_exp() {
-    let restart = load_clan_halls(DIST)[&ONYX].owner_restart;
-    let (exp, lost, pos) = respawn_at_hall(1, 1000, 400);
-    assert_eq!(exp, 1020, "5% of the 400 lost exp restored");
-    assert_eq!(lost, 0, "the restore is consumed");
-    // x/y land exactly; z snaps to ground geometry.
-    assert_eq!(
-        (pos.0, pos.1),
-        (restart.0, restart.1),
-        "respawned at the hall"
-    );
-}
-
-/// **Without the EXP_RESTORE function, no exp is restored** — the player still
-/// respawns at the hall, but keeps their post-death exp.
-#[test]
-fn a_hall_without_the_function_restores_nothing() {
-    let restart = load_clan_halls(DIST)[&ONYX].owner_restart;
-    let (exp, lost, pos) = respawn_at_hall(0, 1000, 400);
-    assert_eq!(exp, 1000, "no exp restored");
-    assert_eq!(lost, 400, "the lost-exp record is untouched");
-    assert_eq!(
-        (pos.0, pos.1),
-        (restart.0, restart.1),
-        "still respawns at the hall"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Auctioneer dynamic-page templating
-// ---------------------------------------------------------------------------
-
-use crate::model::clan_hall::ClanHallBid;
-use crate::scripts::clan_hall_auctioneer::{
-    render_bid_form, render_bidder_list, render_hall_info, render_hall_list,
-};
-
-fn put_bid(world: &mut World, hall: i32, clan: i32, amount: i64, bid_time: i64) {
-    world
-        .clan_hall_bids
-        .entry(hall)
-        .or_default()
-        .insert(clan, ClanHallBid { amount, bid_time });
-}
-
-/// An auction world whose `root` points at the dist tree so the auctioneer's
-/// html templates load.
-fn auctioneer_world() -> World {
-    let mut world = auction_world();
-    world.data.root = DIST.to_string();
-    world
-}
-
-/// **The hall list templates every free hall with its highest bid**, and omits
-/// owned halls (Java `getFreeAuctionableHall`).
-#[test]
-#[ignore = "pure-interlude: CT_0 has no ClanHallAuctioneer script html (data/scripts/ai/others/ClanHallAuctioneer); its Auctioneer NPC instance renders html/auction/Agit*.htm"]
-fn the_hall_list_lists_free_halls_with_bids() {
-    let mut world = auctioneer_world();
-    put_bid(&mut world, ONYX, 10, 6_000_000, 100);
-    world.clan_halls.get_mut(&OTHER_HALL).unwrap().owner_id = 99; // owned → excluded
-
-    let html = render_hall_list(&world, 0);
-    assert!(!html.contains("%agitList%"), "the row template is filled");
-    assert!(!html.contains("%pages%"), "the pager placeholder is filled");
-    assert!(
-        html.contains("auctionList id=27\""),
-        "Onyx (free) is listed"
-    );
-    assert!(html.contains("6000000"), "with its highest bid");
-    assert!(
-        !html.contains("auctionList id=22\""),
-        "the owned hall is not listed"
-    );
-}
-
-/// **A hall's info page fills in its auction fields** — rent, grade, current
-/// minimum bid, and the bid count.
-#[test]
-#[ignore = "pure-interlude: CT_0 has no ClanHallAuctioneer script html (data/scripts/ai/others/ClanHallAuctioneer); its Auctioneer NPC instance renders html/auction/Agit*.htm"]
-fn the_info_page_fills_the_auction_fields() {
-    let mut world = auctioneer_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    world.clans.insert(20, mk_clan(20, 5));
-    put_bid(&mut world, ONYX, 10, 5_000_000, 100);
-    put_bid(&mut world, ONYX, 20, 6_000_000, 200);
-
-    let html = render_hall_info(&world, ONYX, 0).expect("info page");
-    for ph in [
-        "%id%",
-        "%owner%",
-        "%rent%",
-        "%grade%",
-        "%minBid%",
-        "%bidNumber%",
-    ] {
-        assert!(!html.contains(ph), "placeholder {ph} was filled");
-    }
-    assert!(html.contains("6000000"), "the highest bid is the minimum");
-    assert!(html.contains("500000"), "Onyx's rent (lease)");
-    assert!(html.contains("30 square feet"), "grade B = 30");
-    assert!(html.contains(">2<"), "two bids counted");
-}
-
-/// **The bidder list shows every bidding clan, newest first.**
-#[test]
-#[ignore = "pure-interlude: CT_0 has no ClanHallAuctioneer script html (data/scripts/ai/others/ClanHallAuctioneer); its Auctioneer NPC instance renders html/auction/Agit*.htm"]
-fn the_bidder_list_orders_by_most_recent() {
-    let mut world = auctioneer_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    world.clans.insert(20, mk_clan(20, 5));
-    put_bid(&mut world, ONYX, 10, 5_000_000, 100); // older
-    put_bid(&mut world, ONYX, 20, 6_000_000, 200); // newer
-
-    let html = render_bidder_list(&world, ONYX, 0).expect("bidder list");
-    assert!(!html.contains("%bidderList%"), "the rows are filled");
-    let i20 = html.find("Clan20").expect("clan 20 listed");
-    let i10 = html.find("Clan10").expect("clan 10 listed");
-    assert!(i20 < i10, "the most recent bidder is listed first");
-    assert!(html.contains("6000000") && html.contains("5000000"));
-}
-
-/// **The bid form shows the clan's warehouse adena and the current minimum.**
-#[test]
-#[ignore = "pure-interlude: CT_0 has no ClanHallAuctioneer script html (data/scripts/ai/others/ClanHallAuctioneer); its Auctioneer NPC instance renders html/auction/Agit*.htm"]
-fn the_bid_form_shows_clan_adena() {
-    let mut world = auctioneer_world();
-    world.clans.insert(10, mk_clan(10, 5));
-    fund_clan(&mut world, 10, 12_345_678);
-    put_bid(&mut world, ONYX, 20, 6_000_000, 100);
-
-    let html = render_bid_form(&world, 10, ONYX, 0).expect("bid form");
-    assert!(!html.contains("%clanAdena%") && !html.contains("%minBid%"));
-    assert!(html.contains("12345678"), "the clan's adena");
-    assert!(html.contains("6000000"), "the current minimum bid");
-    assert!(
-        html.contains("id=27"),
-        "the hall id is baked into the bypass"
-    );
+fn a_member_who_respawns_at_the_hall_gets_experience_back() {
+    let (x, y, _) = load_clan_halls(DIST)[&ONYX].owner_restart;
+    assert_eq!(respawn_at_hall(3), (1060, (x, y)), "15 % of 400");
+    assert_eq!(respawn_at_hall(0), (1000, (x, y)));
 }

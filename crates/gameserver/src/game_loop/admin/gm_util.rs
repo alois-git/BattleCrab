@@ -850,7 +850,11 @@ pub(super) fn admin_clanhall(world: &mut World, client_id: u32, object_id: i32, 
                 send_message(world, client_id, "Target a member of the receiving clan.");
                 return;
             };
-            clans::hall_auction::set_hall_owner(world, hall_id, clan_id);
+            if clans::hall_ownership::owns_a_hall(world, clan_id) {
+                send_message(world, client_id, "That clan already owns a hall.");
+                return;
+            }
+            clans::hall_ownership::give_hall(world, hall_id, clan_id);
             send_message(
                 world,
                 client_id,
@@ -858,7 +862,7 @@ pub(super) fn admin_clanhall(world: &mut World, client_id: u32, object_id: i32, 
             );
         }
         Some("take") => {
-            clans::hall_auction::revoke_hall(world, hall_id);
+            clans::hall_ownership::free_hall(world, hall_id);
             send_message(
                 world,
                 client_id,

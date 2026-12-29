@@ -58,8 +58,8 @@ struct FlagWar {
 }
 
 impl FlagWar {
-    /// Both flag-war halls half an hour before registration closes, without
-    /// an owner, and three clans whose leaders carry the fee.
+    /// Both flag-war halls half an hour before the battle, without an owner, and
+    /// three clans whose leaders carry the fee.
     fn new() -> Self {
         let (mut world, db, _link) = quest_test_world();
         world.data.npc_data = dist::npcs_owned();
@@ -72,7 +72,7 @@ impl FlagWar {
         ] {
             world.clans.insert(id, clan(id, leader));
         }
-        let soon = commons::util::now_millis() + 90 * 60_000;
+        let soon = commons::util::now_millis() + 30 * 60_000;
         hall_siege::apply_loaded(
             &mut world,
             vec![
@@ -82,6 +82,9 @@ impl FlagWar {
             Vec::new(),
             Vec::new(),
         );
+        for hall_id in [BANDIT_STRONGHOLD, BEAST_FARM] {
+            hall_siege::prepare_owner(&mut world, hall_id);
+        }
         let mut war = FlagWar {
             world,
             db,
@@ -168,9 +171,15 @@ impl FlagWar {
         run_next_hall_step(&mut self.world, BANDIT_STRONGHOLD)
     }
 
+    fn open_registration(&mut self) {
+        assert_eq!(self.run_next_step().0, HallSiegeStep::PrepareOwner);
+    }
+
     /// Runs Bandit Stronghold from the registration to the battle.
     fn start_battle(&mut self) {
-        assert_eq!(self.run_next_step().0, HallSiegeStep::PrepareOwner);
+        if self.siege(BANDIT_STRONGHOLD).is_registering() {
+            self.open_registration();
+        }
         assert_eq!(self.run_next_step().0, HallSiegeStep::Start);
         assert_eq!(self.run_next_step(), (HallSiegeStep::Engage, 300_000));
     }
@@ -285,7 +294,10 @@ fn registration_refusals_follow_ct0() {
 fn wild_beast_reserve_takes_the_q655_trophy() {
     let mut war = FlagWar::new();
     give_item(&mut war.world, RED_LEADER, 9001, 8293, 1);
-    assert!(flag_war::wild_beast_registration_open(&war.world));
+    assert!(flag_war::registration_open(&war.world, BEAST_FARM));
+    // Its messenger takes no adena, even if the client asks for it.
+    war.ask(BEAST_FARM, RED_LEADER, "Register wFee");
+    assert!(!war.siege(BEAST_FARM).is_attacker(RED_CLAN));
 
     assert_eq!(
         war.ask(BEAST_FARM, RED_LEADER, "Register wQuest"),
@@ -297,13 +309,6 @@ fn wild_beast_reserve_takes_the_q655_trophy() {
         crate::game_loop::character::inventory::count_of(&war.world, RED_LEADER, 8293),
         0
     );
-    // A week away the window is shut.
-    war.world
-        .hall_sieges
-        .get_mut(&BEAST_FARM)
-        .unwrap()
-        .next_siege_ms += 7 * 86_400_000;
-    assert!(!flag_war::wild_beast_registration_open(&war.world));
 }
 
 #[test]
@@ -348,8 +353,6 @@ fn the_leader_picks_a_warrior_and_lists_members() {
         war.siege(BANDIT_STRONGHOLD).flag_war.clans[&OWNER_CLAN].flag,
         ROYAL_FLAG
     );
-    // The roster page during the hour before the battle.
-    hall_siege::prepare_owner(&mut war.world, BANDIT_STRONGHOLD);
     assert_eq!(
         war.ask(BANDIT_STRONGHOLD, BLUE_LEADER, "Attackers"),
         "Owner 1 Red 2 Empty pos. Empty pos."
@@ -402,7 +405,6 @@ fn a_clan_with_a_residence_or_below_level_four_cannot_register() {
 fn a_battle_without_a_challenger_is_cancelled_and_the_next_one_planned() {
     let mut war = FlagWar::new();
     war.give_hall(BANDIT_STRONGHOLD);
-    war.run_next_step();
     drain_db(&mut war.db);
 
     assert_eq!(war.run_next_step().0, HallSiegeStep::Start);
@@ -419,6 +421,10 @@ fn a_battle_without_a_challenger_is_cancelled_and_the_next_one_planned() {
         }
     )));
 
+    // Nobody registers until the last hour before the next battle.
+    war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
+    assert!(!war.siege(BANDIT_STRONGHOLD).is_attacker(RED_CLAN));
+    war.open_registration();
     war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
     war.start_battle();
     assert!(war.siege(BANDIT_STRONGHOLD).is_in_siege());
@@ -473,6 +479,7 @@ fn an_owner_that_picks_no_warrior_fights_with_its_last_one() {
     war.start_battle();
     assert_eq!(war.owner(), RED_CLAN);
 
+    war.open_registration();
     war.register(BANDIT_STRONGHOLD, BLUE_LEADER, SCOUT);
     war.start_battle();
     assert_eq!(war.run_next_step().0, HallSiegeStep::FinalRound);
@@ -649,10 +656,14 @@ fn the_first_teleporter_refuses_during_the_first_round() {
     );
     assert_eq!(
         flag_war::teleporter_first_talk(&mut war.world, BANDIT_STRONGHOLD, 35561).as_deref(),
-        Some("35560-01.htm")
+        None,
+        "the players are moved at once"
     );
-    // Talking again does not queue a second move.
-    flag_war::teleporter_first_talk(&mut war.world, BANDIT_STRONGHOLD, 35561);
+    assert_eq!(
+        flag_war::teleporter_first_talk(&mut war.world, BANDIT_STRONGHOLD, 35561).as_deref(),
+        Some("35560-00.htm"),
+        "it rests for a minute"
+    );
     let queued = war
         .world
         .scheduler
@@ -661,7 +672,7 @@ fn the_first_teleporter_refuses_during_the_first_round() {
         .filter(|t| {
             matches!(
                 t,
-                ScheduledTask::HallTeleportZone {
+                ScheduledTask::HallTeleporterReady {
                     hall_id: BANDIT_STRONGHOLD,
                     index: 1
                 }
@@ -712,11 +723,99 @@ fn the_messenger_greets_strangers_with_the_owner_name() {
     assert_ne!(listed, stranger);
 }
 
+/// A flag war as the players near the messenger see it.
 #[test]
-fn dates_read_like_java() {
-    // 2027-01-02 21:00:00 UTC was a Saturday.
-    assert_eq!(
-        flag_war::java_date(1_798_923_600_000),
-        "Sat Jan 02 21:00:00 UTC 2027"
+fn a_flag_war_is_announced_near_the_messenger() {
+    let mut war = FlagWar::new();
+    war.give_hall(BANDIT_STRONGHOLD);
+    war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
+    war.register(BANDIT_STRONGHOLD, BLUE_LEADER, SCOUT);
+    let (x, y, z) = ELSEWHERE;
+    add_test_npc(&mut war.world, 9300, 35437, "Folk", 70, x + 5000, y, z);
+    war.world.npcs_by_id.insert(35437, vec![9300]);
+    let messages = |war: &mut FlagWar| -> Vec<i32> {
+        drain(war.rxs.get_mut(&BLUE_LEADER).unwrap())
+            .iter()
+            .filter(|p| p[0] == 0x64)
+            .map(|p| i32::from_le_bytes(p[1..5].try_into().unwrap()))
+            .collect()
+    };
+    messages(&mut war);
+
+    assert_eq!(war.run_next_step().0, HallSiegeStep::Start);
+    assert!(messages(&mut war).starts_with(&[711, 815]));
+    assert!(
+        war.siege(BANDIT_STRONGHOLD).flag_war.clans[&RED_CLAN]
+            .flag_oid
+            .is_some(),
+        "the flags show the posts"
     );
+    let generation = war.siege(BANDIT_STRONGHOLD).timer_generation;
+    hall_siege::count_down(&war.world, BANDIT_STRONGHOLD, 60, generation);
+    hall_siege::count_down(&war.world, BANDIT_STRONGHOLD, 3, generation);
+    assert_eq!(messages(&mut war), [1826, 1828]);
+
+    war.run_next_step();
+    assert!(messages(&mut war).contains(&789));
+    hall_siege::count_down(&war.world, BANDIT_STRONGHOLD, 3, generation);
+    assert!(
+        !messages(&mut war).contains(&1828),
+        "an old countdown is silent"
+    );
+    war.kill_warrior(BLUE_CLAN, RED_LEADER);
+    let after_first_round = messages(&mut war);
+    assert!(
+        after_first_round.starts_with(&[857, 791]),
+        "{after_first_round:?}"
+    );
+    war.run_next_step();
+    assert!(messages(&mut war).contains(&790));
+}
+
+/// Everybody of a beaten clan who is on the battlefield leaves the hall, and
+/// nobody else is moved.
+#[test]
+fn a_beaten_clan_leaves_the_battlefield() {
+    let mut war = FlagWar::new();
+    war.register(BANDIT_STRONGHOLD, BLUE_LEADER, SCOUT);
+    war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
+    war.register(BANDIT_STRONGHOLD, OWNER_LEADER, BERSERKER);
+    war.start_battle();
+    let post = (83699, -17468, -1774);
+    assert_eq!(
+        war.world
+            .data
+            .zone_data
+            .siege_hall_at(post.0, post.1, post.2),
+        Some(BANDIT_STRONGHOLD)
+    );
+    let place = |war: &mut FlagWar, oid: i32| {
+        let p = war
+            .world
+            .objects
+            .get_component_mut::<Position>(&oid)
+            .unwrap();
+        (p.x, p.y, p.z) = post;
+    };
+    place(&mut war, RED_MEMBER);
+    place(&mut war, BLUE_LEADER);
+
+    war.kill_warrior(RED_CLAN, BLUE_LEADER);
+
+    let banish = war.world.clan_halls[&BANDIT_STRONGHOLD].banish;
+    let (x, y) = war.position(RED_MEMBER);
+    assert!(
+        (x - banish.0).abs() <= 100 && (y - banish.1).abs() <= 100,
+        "{x} {y}"
+    );
+    assert_eq!(war.position(BLUE_LEADER), (post.0, post.1));
+    assert_eq!(war.position(RED_LEADER), (ELSEWHERE.0, ELSEWHERE.1));
+}
+
+#[test]
+fn dates_are_shown_on_the_servers_clock() {
+    crate::game_loop::time::set_test_zone_offset(3_600_000);
+    let text = flag_war::siege_date_text(1_798_923_600_000);
+    crate::game_loop::time::set_test_zone_offset(0);
+    assert_eq!(text, "2027-01-02 22:00:00");
 }

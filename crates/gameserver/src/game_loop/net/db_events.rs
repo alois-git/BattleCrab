@@ -312,11 +312,12 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 if let Some(hall) = halls.get_mut(&row.id) {
                     hall.owner_id = row.owner_id;
                     hall.paid_until = row.paid_until;
+                    hall.rent_is_paid = row.rent_is_paid;
                 }
             }
             let owned: Vec<i32> = halls
                 .values()
-                .filter(|h| h.owner_id != 0)
+                .filter(|h| h.owner_id != 0 && h.is_auctionable())
                 .map(|h| h.id)
                 .collect();
             info!(
@@ -325,10 +326,8 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 owned.len()
             );
             world.clan_halls = halls;
-            // Java `ClanHall.setOwner` on load arms each owned hall's lease
-            // check; restore those timers here.
             for hall_id in owned {
-                crate::game_loop::clans::hall_auction::arm_lease_check(world, hall_id);
+                crate::game_loop::clans::hall_rent::schedule_next_rent(world, hall_id);
             }
         }
         DbEvent::HallSiegesLoaded {
@@ -347,48 +346,33 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             );
             crate::game_loop::hall_siege::rainbow_springs::apply_loaded(world, rainbow_attackers);
         }
-        DbEvent::ClanHallBiddersLoaded { rows } => {
+        DbEvent::ClanHallAuctionsLoaded { auctions, bids } => {
             use crate::model::clan_hall::ClanHallBid;
-            for row in &rows {
-                world.clan_hall_bids.entry(row.hall_id).or_default().insert(
-                    row.clan_id,
-                    ClanHallBid {
-                        amount: row.bid,
-                        bid_time: row.bid_time,
-                    },
-                );
+            for row in &bids {
+                let bid = ClanHallBid {
+                    amount: row.bid,
+                    bid_time: row.bid_time,
+                };
+                let bids_on_hall = world.clan_hall_bids.entry(row.hall_id).or_default();
+                bids_on_hall.insert(row.clan_id, bid);
             }
-            info!("GameLoop: loaded {} clan-hall auction bids.", rows.len());
-            // Arm the weekly auction close now that the bids exist.
-            crate::game_loop::clans::hall_auction::schedule_weekly_close(world);
+            info!("GameLoop: loaded {} clan-hall auction bids.", bids.len());
+            crate::game_loop::clans::hall_auction::restore_auctions(world, &auctions);
         }
         DbEvent::ResidenceFunctionsLoaded { rows } => {
-            use crate::model::clan_hall::ActiveFunction;
+            use crate::model::clan_hall::HallFunction;
             for row in &rows {
-                world
-                    .clan_hall_functions
-                    .entry(row.residence_id)
-                    .or_default()
-                    .insert(
-                        row.func_id,
-                        ActiveFunction {
-                            level: row.level,
-                            expiration: row.expiration,
-                        },
+                if let Some(function) = HallFunction::from_id(row.func_id) {
+                    crate::game_loop::clans::hall_function::restore_function(
+                        world,
+                        row.residence_id,
+                        function,
+                        row.level,
+                        row.expiration,
                     );
+                }
             }
             info!("GameLoop: loaded {} clan-hall functions.", rows.len());
-            // Re-arm each function's expiry (Java `ResidenceFunction.init`).
-            let funcs: Vec<(i32, i32)> = world
-                .clan_hall_functions
-                .iter()
-                .flat_map(|(&hall, fs)| fs.keys().map(move |&f| (hall, f)))
-                .collect();
-            for (hall_id, func_id) in funcs {
-                crate::game_loop::clans::hall_function::arm_function_expiry(
-                    world, hall_id, func_id,
-                );
-            }
         }
         DbEvent::CustomMailLoaded { rows } => {
             crate::game_loop::upkeep::custom_mail::apply_loaded(world, rows);

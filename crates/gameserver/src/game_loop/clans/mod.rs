@@ -41,6 +41,8 @@ pub mod clan_skills;
 mod crests;
 pub(crate) mod hall_auction;
 pub(crate) mod hall_function;
+pub(crate) mod hall_ownership;
+pub(crate) mod hall_rent;
 mod membership;
 mod ranks;
 mod sub_pledge;
@@ -441,7 +443,7 @@ pub(crate) fn add_clan_reputation(world: &mut World, clan_id: i32, points: i32) 
 /// models: broadcast `CLAN_HAS_DISPERSED`, reset every member's clan state (in
 /// memory for the online ones + a blanket DB reset for all), close their clan
 /// windows, and drop the clan with its war declarations (made by it or on it).
-/// Siege/fort/clan-hall/ally teardown, apprentice links, and clan-skill
+/// Siege/fort/ally teardown, apprentice links, and clan-skill
 /// removal are deferred (those systems are unported).
 pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
     let (leader_id, member_ids) = {
@@ -456,6 +458,7 @@ pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
     // CT_0 `destroyClan` takes the clan off the clan-hall sieges, or frees the
     // siegable hall it owns.
     crate::game_loop::hall_siege::on_clan_destroyed(world, clan_id);
+    hall_ownership::on_clan_destroyed(world, clan_id);
     // Java broadcasts the dispersal message before tearing the roster down.
     broadcast_to_clan(
         world,

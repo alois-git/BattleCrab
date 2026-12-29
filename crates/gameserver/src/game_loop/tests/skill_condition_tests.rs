@@ -704,19 +704,12 @@ fn hall(
     owner_restart: (i32, i32, i32),
 ) -> crate::model::clan_hall::ClanHall {
     crate::model::clan_hall::ClanHall {
-        id,
-        name: format!("Hall {id}"),
-        grade: crate::model::clan_hall::ClanHallGrade::None,
-        hall_type: crate::model::clan_hall::ClanHallType::Auctionable,
-        min_bid: 0,
-        lease: 0,
-        deposit: 0,
-        npcs: Vec::new(),
-        doors: Vec::new(),
         owner_restart,
-        banish: (0, 0, 0),
-        challenger_restarts: Vec::new(),
         owner_id,
-        paid_until: 0,
+        ..crate::model::clan_hall::ClanHall::unowned(
+            id,
+            &format!("Hall {id}"),
+            crate::model::clan_hall::ClanHallType::Auctionable,
+        )
     }
 }

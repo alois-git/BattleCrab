@@ -936,7 +936,7 @@ async fn character_create_inserts_into_real_schema() {
         clan_halls: std::collections::HashMap::new(),
         castle_siege_guards: crate::data::castle_siege_guards::CastleSiegeGuards::empty(),
         merchant_prices: Default::default(),
-        residence_functions: crate::data::residence_function_data::ResidenceFunctionData::default(),
+        clan_hall_deco: crate::data::clan_hall_deco_data::ClanHallDecoData::default(),
         teleporters: crate::data::TeleporterData::empty(),
         armor_sets: crate::data::armor_set_data::ArmorSetData::empty(),
         enchant: crate::data::EnchantData::empty(),

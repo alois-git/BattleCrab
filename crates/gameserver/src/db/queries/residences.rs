@@ -148,9 +148,20 @@ pub(crate) async fn load_clan_hall_owners(db: &DatabaseConnection) -> Vec<ClanHa
             id: r.id,
             owner_id: r.owner_id,
             paid_until: r.paid_until,
+            rent_is_paid: r.paid != 0,
         })
         .collect()
 }
+
+pub(crate) async fn load_clan_hall_auctions(
+    db: &DatabaseConnection,
+) -> Vec<entity::clanhall_auctions::Model> {
+    entity::clanhall_auctions::Entity::find()
+        .all(db)
+        .await
+        .unwrap_or_default()
+}
+
 /// The `clanhall_auctions_bidders` table — the live auction bids.
 pub(crate) async fn load_clan_hall_bidders(db: &DatabaseConnection) -> Vec<ClanHallBidRow> {
     entity::clanhall_auctions_bidders::Entity::find()

@@ -1,5 +1,6 @@
 //! Clan / pledge / alliance packets — CT_0 Interlude layouts.
 
+use crate::model::clan_hall::HallFunction;
 use commons::network::PacketWriter;
 
 use super::opcodes;
@@ -435,5 +436,31 @@ pub fn ex_pledge_emblem(crest_id: i32, data: Option<&[u8]>) -> Vec<u8> {
     w.write_i16(opcodes::EX_PLEDGE_EMBLEM);
     w.write_i32(0);
     write_crest(&mut w, crest_id, data);
+    w.into_bytes()
+}
+
+/// `ClanHallDecoration`: the furniture of a clan hall. `depth_of` tells how richly
+/// a function is decorated, 0 for one that the hall does not have.
+pub fn clan_hall_decoration(hall_id: i32, depth_of: impl Fn(HallFunction) -> u8) -> Vec<u8> {
+    let slots = [
+        Some(HallFunction::HpRecovery),
+        Some(HallFunction::MpRecovery),
+        None,
+        Some(HallFunction::ExpRecovery),
+        Some(HallFunction::Teleport),
+        None,
+        Some(HallFunction::Curtains),
+        None,
+        Some(HallFunction::SupportMagic),
+        None,
+        Some(HallFunction::Fixtures),
+        Some(HallFunction::ItemCreation),
+    ];
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::AGIT_DECO_INFO);
+    w.write_i32(hall_id);
+    for function in slots {
+        w.write_u8(function.map_or(0, &depth_of));
+    }
     w.into_bytes()
 }

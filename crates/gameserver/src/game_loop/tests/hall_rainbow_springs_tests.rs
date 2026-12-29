@@ -10,11 +10,12 @@ use crate::game_loop::hall_siege::{self, rainbow_springs as rs};
 use crate::game_loop::npc::spawn_npc_at;
 use crate::game_loop::quests;
 use crate::model::clan::Clan;
+use crate::model::components::stats::Vitals;
 use crate::model::hall_siege::{
     DEVASTATED_CASTLE, HallSiegeStatus, HallSiegeStep, RAINBOW_SPRINGS,
 };
 use crate::network::server_packets::sm_ids;
-use crate::scheduler::ScheduledTask;
+use crate::scheduler::{RainbowSpringsEvent, ScheduledTask};
 use models::entity::siegable_clanhall;
 
 const OWNER_LEADER: i32 = 100;
@@ -32,7 +33,6 @@ const GM: i32 = 900;
 
 const WAR_DECREES: i32 = 8034;
 const NECTAR: i32 = 8030;
-const LETTER_A: i32 = 8035;
 const LETTER_I: i32 = 8043;
 const LETTER_N: i32 = 8047;
 const LETTER_O: i32 = 8048;
@@ -41,7 +41,7 @@ const LETTER_T: i32 = 8052;
 
 const MESSENGER_AT: (i32, i32, i32) = (143944, -119196, -2133);
 const CARETAKER_AT: (i32, i32, i32) = (152924, -126604, -2304);
-/// The second arena's yeti.
+const FIRST_YETI_AT: (i32, i32, i32) = (151562, -127080, -2214);
 const SECOND_YETI_AT: (i32, i32, i32) = (153129, -125337, -2221);
 
 fn hall_row(id: i32, owner: i32, next_siege: i64) -> siegable_clanhall::Model {
@@ -217,6 +217,47 @@ impl Springs {
         generation
     }
 
+    fn run_start(&mut self) {
+        let step = run_next_hall_step(&mut self.world, RAINBOW_SPRINGS).0;
+        assert_eq!(step, HallSiegeStep::Start);
+    }
+
+    fn event(&mut self, event: RainbowSpringsEvent) {
+        let generation = self.rainbow().game_generation;
+        rs::handle_event(&mut self.world, event, generation);
+    }
+
+    fn use_item(&mut self, player: i32, arena: usize, skill_id: i32) {
+        let yeti = self.yeti(arena);
+        quests::notify_skill_see(
+            &mut self.world,
+            player,
+            yeti,
+            rs::YETIS[arena],
+            skill_id,
+            true,
+        );
+    }
+
+    fn gourd_hp(&self, arena: usize) -> f64 {
+        hp_of(&self.world, self.gourd(arena))
+    }
+
+    fn set_gourd_hp(&mut self, arena: usize, hp: f64) {
+        let gourd = self.gourd(arena);
+        let vitals = self.world.objects.get_component_mut::<Vitals>(&gourd);
+        vitals.unwrap().cur_hp = hp;
+    }
+
+    fn move_to_npc(&mut self, npc: i32, (x, y, z): (i32, i32, i32)) {
+        let place = self
+            .world
+            .objects
+            .get_component_mut::<Position>(&npc)
+            .unwrap();
+        (place.x, place.y, place.z) = (x, y, z);
+    }
+
     fn gourd(&self, arena: usize) -> i32 {
         self.rainbow().gourds[arena].expect("the arena's gourd")
     }
@@ -232,28 +273,19 @@ impl Springs {
     }
 }
 
-fn is_spawned(world: &World, oid: i32) -> bool {
-    world.objects.get_component::<Position>(&oid).is_some()
-}
-
 fn position(world: &World, oid: i32) -> (i32, i32) {
     let p = world.objects.get_component::<Position>(&oid).unwrap();
     (p.x, p.y)
 }
 
-/// A leader hands in all their decrees once; cancelling only deletes the
-/// saved row, and the refund gives half the decrees back.
+/// A leader hands in all their decrees once. Whoever cancels gets half of them back
+/// and is off the list for good.
 #[test]
 fn war_decrees_register_a_clan_once_and_half_come_back() {
     let mut s = Springs::new(0);
     s.register(RED_LEADER, 7);
     assert_eq!(s.count(RED_LEADER, WAR_DECREES), 0, "every decree is taken");
     assert_eq!(s.rainbow().war_decrees.get(&RED_CLAN), Some(&7));
-    assert!(
-        s.world.hall_sieges[&RAINBOW_SPRINGS]
-            .attackers
-            .contains(&RED_CLAN)
-    );
     assert!(drain_db(&mut s.db).iter().any(|c| matches!(
         c,
         DbCommand::SaveRainbowSpringsAttacker {
@@ -262,38 +294,24 @@ fn war_decrees_register_a_clan_once_and_half_come_back() {
         }
     )));
     let messenger = s.messenger;
-    assert!(
-        s.ask(RED_LEADER, messenger, "Register")
-            .contains("already registered")
-    );
-    assert!(
-        s.ask(RED_MEMBERS[0], messenger, "Register")
-            .contains("Clan Leader has to come")
-    );
-    assert!(
-        s.ask(BLUE_LEADER, messenger, "Register")
-            .contains("Clan Hall War Decrees, and you")
-    );
+    let mut answers = |player, event, text: &str| {
+        let page = s.ask(player, messenger, event);
+        assert!(page.contains(text), "{event}: {page}");
+    };
+    answers(RED_LEADER, "Register", "already registered");
+    answers(RED_MEMBERS[0], "Register", "Clan Leader has to come");
+    answers(BLUE_LEADER, "Register", "Clan Hall War Decrees, and you");
 
-    assert!(
-        s.ask(RED_LEADER, messenger, "Cancel")
-            .contains("all the applications back")
-    );
+    answers(RED_LEADER, "Cancel", "here is your application");
+    answers(RED_LEADER, "Cancel", "can't find your name");
+    answers(RED_LEADER, "Unregister", "can't find your name");
+    assert_eq!(s.count(RED_LEADER, WAR_DECREES), 3);
+    assert!(!rs::has_decrees(&s.world, RED_CLAN));
+    assert!(!s.world.hall_sieges[&RAINBOW_SPRINGS].is_attacker(RED_CLAN));
     assert!(drain_db(&mut s.db).iter().any(|c| matches!(
         c,
         DbCommand::RemoveRainbowSpringsAttacker { clan_id: RED_CLAN }
     )));
-    assert!(
-        rs::has_decrees(&s.world, RED_CLAN),
-        "CT_0 keeps the clan listed"
-    );
-
-    assert!(
-        s.ask(RED_LEADER, messenger, "Unregister")
-            .contains("here is your application")
-    );
-    assert_eq!(s.count(RED_LEADER, WAR_DECREES), 3);
-    assert!(!rs::has_decrees(&s.world, RED_CLAN));
 }
 
 /// A clan of four and a clan that owns a hall are turned away.
@@ -319,10 +337,17 @@ fn a_small_clan_or_a_hall_owner_cannot_register() {
 }
 
 /// Registration closes: the owner and the three clans with the most decrees
-/// play; a clan being dissolved loses its decrees.
+/// play; a clan being dissolved loses its decrees, and the others are told.
 #[test]
 fn registration_closes_with_the_owner_and_the_most_decrees() {
     let mut s = Springs::new(OWNER_CLAN);
+    const WHITE_LEADER: i32 = 600;
+    const WHITE_CLAN: i32 = 60;
+    s.world
+        .clans
+        .insert(WHITE_CLAN, clan(WHITE_CLAN, WHITE_LEADER));
+    s.spawn(WHITE_LEADER, WHITE_CLAN, true, MESSENGER_AT);
+    s.register(WHITE_LEADER, 2);
     s.register(RED_LEADER, 7);
     s.register(BLUE_LEADER, 3);
     s.register(GREEN_LEADER, 9);
@@ -334,8 +359,14 @@ fn registration_closes_with_the_owner_and_the_most_decrees() {
         .dissolving_expiry_time = commons::util::now_millis() + 86_400_000;
     drain_db(&mut s.db);
     s.out(RED_LEADER);
+    s.out(WHITE_LEADER);
 
     hall_siege::prepare_owner(&mut s.world, RAINBOW_SPRINGS);
+    assert!(has_sm(
+        &s.out(WHITE_LEADER),
+        sm_ids::YOU_HAVE_FAILED_IN_YOUR_ATTEMPT_TO_REGISTER_FOR_THE_CLAN_HALL_WAR_PLEASE_TRY_AGAIN
+    ));
+    assert!(!s.world.hall_sieges[&RAINBOW_SPRINGS].is_attacker(WHITE_CLAN));
     assert_eq!(
         s.rainbow().accepted,
         vec![OWNER_CLAN, GREEN_CLAN, RED_CLAN, BLUE_CLAN]
@@ -348,7 +379,7 @@ fn registration_closes_with_the_owner_and_the_most_decrees() {
         c,
         DbCommand::SaveRainbowSpringsAttacker {
             clan_id: OWNER_CLAN,
-            war_decrees: 10_000
+            war_decrees: 0
         }
     )));
     let out = s.out(RED_LEADER);
@@ -394,8 +425,7 @@ fn a_game_with_one_clan_is_cancelled_and_the_next_one_planned() {
     assert_eq!(s.pending_step(), Some(HallSiegeStep::FinishGame));
 }
 
-/// The game: a gourd and a yeti for each clan, a sweeper yeti in every arena,
-/// and ten treasure boxes and two mimics in each arena in play.
+/// All four arenas are set up, even for two clans.
 #[test]
 fn the_game_sets_up_gourds_yetis_and_chests() {
     let mut s = Springs::new(0);
@@ -403,13 +433,13 @@ fn the_game_sets_up_gourds_yetis_and_chests() {
     s.register(BLUE_LEADER, 3);
     s.start_game();
     assert_eq!(s.rainbow().accepted, vec![RED_CLAN, BLUE_CLAN]);
-    assert_eq!(npc_count(&mut s.world, rs::GOURDS[0]), 1);
-    assert_eq!(npc_count(&mut s.world, rs::GOURDS[1]), 1);
-    assert_eq!(npc_count(&mut s.world, rs::GOURDS[2]), 0);
-    assert_eq!(npc_count(&mut s.world, rs::YETIS[1]), 1);
-    assert_eq!(npc_count(&mut s.world, 35600), 4, "the sweeper yetis");
+    for npc_id in rs::GOURDS.into_iter().chain(rs::YETIS) {
+        assert_eq!(npc_count(&mut s.world, npc_id), 1, "{npc_id}");
+    }
+    let fourth_yeti = s.yeti(3);
+    assert_eq!(position(&s.world, fourth_yeti), (155657, -125752));
     assert_eq!(s.pending_step(), Some(HallSiegeStep::FinishGame));
-    assert_eq!(s.status(), HallSiegeStatus::WaitingBattle, "never running");
+    assert_eq!(s.status(), HallSiegeStatus::Running);
     let gourd = s.gourd(0);
     assert!(
         s.world
@@ -417,14 +447,13 @@ fn the_game_sets_up_gourds_yetis_and_chests() {
             .has_component::<crate::model::components::combat::Immobilized>(&gourd)
     );
 
-    let generation = s.rainbow().chest_task_generation;
-    rs::refill_chests(&mut s.world, generation);
-    rs::refill_chests(&mut s.world, generation);
-    assert_eq!(npc_count(&mut s.world, rs::TREASURE_BOX), 20);
-    assert_eq!(npc_count(&mut s.world, rs::CHEST), 2);
-    assert_eq!(npc_count(&mut s.world, rs::CHEST_MIMIC_B), 2);
+    s.event(RainbowSpringsEvent::RefillChests);
+    s.event(RainbowSpringsEvent::RefillChests);
+    assert_eq!(npc_count(&mut s.world, rs::TREASURE_BOX), 40);
+    assert_eq!(npc_count(&mut s.world, rs::PHYSICAL_MIMIC), 4);
+    assert_eq!(npc_count(&mut s.world, rs::MAGICAL_MIMIC), 4);
     let page = s.first_talk(RED_LEADER, s.caretaker);
-    assert!(page.contains("Enter the arena"), "{page}");
+    assert!(page.contains("The arena is closed"), "{page}");
 }
 
 /// The coordinator sends a party of five clan members led by the clan leader
@@ -434,7 +463,9 @@ fn the_coordinator_sends_a_full_clan_party_into_its_arena() {
     let mut s = Springs::new(0);
     s.register(RED_LEADER, 7);
     s.register(BLUE_LEADER, 9);
-    s.start_game();
+    hall_siege::prepare_owner(&mut s.world, RAINBOW_SPRINGS);
+    let page = s.first_talk(RED_LEADER, s.caretaker);
+    assert!(page.contains("Enter the arena"), "{page}");
     for oid in [
         RED_LEADER,
         RED_MEMBERS[0],
@@ -475,7 +506,6 @@ fn the_coordinator_sends_a_full_clan_party_into_its_arena() {
             .contains("Clan Leader must be the one")
     );
     s.ask(RED_LEADER, caretaker, "GoToArena");
-    assert_eq!(s.rainbow().players_on_arena.len(), 5);
     let (x, y) = position(&s.world, RED_MEMBERS[3]);
     assert!(
         (x - 153141).abs() < 500 && (y + 125335).abs() < 500,
@@ -483,15 +513,15 @@ fn the_coordinator_sends_a_full_clan_party_into_its_arena() {
     );
 
     // Two minutes after the game, the arena empties.
-    rs::finish_game(&mut s.world);
+    s.run_start();
+    hall_siege::end_siege(&mut s.world, RAINBOW_SPRINGS);
+    assert_eq!(position(&s.world, RED_MEMBERS[3]), (x, y));
     rs::send_players_home(&mut s.world);
-    assert!(s.rainbow().players_on_arena.is_empty());
     let (x, _) = position(&s.world, RED_MEMBERS[3]);
     assert!((x - 153141).abs() > 500, "back to town");
 }
 
-/// The yeti calls a word; the letters of the word earn a Hot Spring item.
-/// TRITON wants an O that it does not take.
+/// All yetis call the same word; its letters earn a Hot Spring item.
 #[test]
 fn a_spelled_word_earns_a_hot_spring_item() {
     let mut s = Springs::new(0);
@@ -499,32 +529,34 @@ fn a_spelled_word_earns_a_hot_spring_item() {
     s.register(RED_LEADER, 7);
     s.start_game();
     s.move_to(RED_LEADER, SECOND_YETI_AT);
+    s.move_to(BLUE_LEADER, FIRST_YETI_AT);
     let yeti = s.yeti(1);
     assert!(
         s.first_talk(RED_LEADER, yeti)
             .contains("I brought the word")
     );
-    assert!(s.first_talk(BLUE_LEADER, yeti).contains("nothing with you"));
     assert!(s.ask(RED_LEADER, yeti, "seeItem").contains("Undecided"));
+    s.ask(RED_LEADER, yeti, "getItem");
     assert_eq!(
-        s.ask(RED_LEADER, yeti, "getItem"),
-        "",
+        s.count(RED_LEADER, NECTAR),
+        0,
         "nothing before the first word"
     );
 
     s.out(RED_LEADER);
+    s.out(BLUE_LEADER);
     s.world.force_roll(5);
-    let generation = s.rainbow().word_task_generation;
-    let (x, y, _) = SECOND_YETI_AT;
-    rs::call_word(&mut s.world, yeti, x, y, Some(generation));
-    assert!(
-        find_ex_opcode(
-            s.rxs.get_mut(&RED_LEADER).unwrap(),
-            server_packets::opcodes::EX_SHOW_SCREEN_MESSAGE
-        )
-        .is_some(),
-        "the word is shown near the yeti"
-    );
+    s.event(RainbowSpringsEvent::CallWord);
+    for player in [RED_LEADER, BLUE_LEADER] {
+        assert!(
+            find_ex_opcode(
+                s.rxs.get_mut(&player).unwrap(),
+                server_packets::opcodes::EX_SHOW_SCREEN_MESSAGE
+            )
+            .is_some(),
+            "every arena sees the word"
+        );
+    }
     assert!(s.ask(RED_LEADER, yeti, "seeItem").contains("TRITON"));
     for (n, (item, count)) in [(LETTER_T, 2), (LETTER_R, 1), (LETTER_I, 1), (LETTER_N, 1)]
         .into_iter()
@@ -543,44 +575,58 @@ fn a_spelled_word_earns_a_hot_spring_item() {
             .contains("native to our Clan Hall")
     );
     assert_eq!(s.count(RED_LEADER, NECTAR), 1);
-    assert_eq!(s.count(RED_LEADER, LETTER_T), 0);
-    assert_eq!(s.count(RED_LEADER, LETTER_O), 1, "CT_0 leaves the O");
+    for letter in [LETTER_T, LETTER_R, LETTER_I, LETTER_O, LETTER_N] {
+        assert_eq!(s.count(RED_LEADER, letter), 0, "{letter}");
+    }
 }
 
-/// Nectar on the clan's own yeti hurts its gourd; breaking it wins the hall,
-/// which the owner loses either way.
+/// Every word can be spelled with the letters that the treasure boxes drop.
+#[test]
+fn the_boxes_hold_the_letters_of_every_word() {
+    for word in &rs::WORDS {
+        for (letter, _) in word.letters {
+            assert!(rs::CHEST_LETTERS.contains(letter), "{}", word.name);
+        }
+        let count: i64 = word.letters.iter().map(|(_, count)| count).sum();
+        assert_eq!(count, word.name.len() as i64, "{}", word.name);
+    }
+}
+
+/// The clan's own yeti takes the Nectar and hurts the clan's gourd. The clan that
+/// breaks its gourd gets the hall, which its owner lost when the game began.
 #[test]
 fn breaking_the_own_gourd_wins_the_hall() {
     let mut s = Springs::new(OWNER_CLAN);
     s.register(RED_LEADER, 7);
     s.start_game();
-    assert_eq!(s.rainbow().accepted, vec![OWNER_CLAN, RED_CLAN]);
-    let gourd = s.gourd(1);
-    s.world
-        .objects
-        .get_component_mut::<crate::model::components::stats::Vitals>(&gourd)
-        .unwrap()
-        .cur_hp = 1500.0;
-    s.move_to(RED_LEADER, SECOND_YETI_AT);
-    let yeti = s.yeti(1);
-    s.world.force_roll(50);
-    quests::notify_skill_see(&mut s.world, RED_LEADER, yeti, rs::YETIS[1], 2240, true);
-    assert_eq!(hp_of(&s.world, gourd), 500.0);
-    assert_eq!(hall_siege::owner_of(&s.world, RAINBOW_SPRINGS), OWNER_CLAN);
+    assert_eq!(hall_siege::owner_of(&s.world, RAINBOW_SPRINGS), 0);
+    s.set_gourd_hp(1, 150_000.0);
 
-    // Out of reach, the item does nothing.
-    s.move_to(RED_LEADER, (153129 + 200, -125337, -2221));
-    quests::notify_skill_see(&mut s.world, RED_LEADER, yeti, rs::YETIS[1], 2240, true);
-    assert_eq!(hp_of(&s.world, gourd), 500.0);
+    s.world.force_roll(95);
+    s.use_item(RED_LEADER, 1, 2240);
+    assert_eq!(s.gourd_hp(1), 150_000.0);
+    assert_eq!(
+        npc_count(&mut s.world, rs::ENRAGED_YETI),
+        1,
+        "an angry yeti"
+    );
 
-    s.move_to(RED_LEADER, SECOND_YETI_AT);
     s.world.force_roll(50);
-    quests::notify_skill_see(&mut s.world, RED_LEADER, yeti, rs::YETIS[1], 2240, true);
+    s.use_item(RED_LEADER, 0, 2240);
+    assert_eq!(s.gourd_hp(1), 150_000.0, "not the clan's yeti");
+
+    for _ in 0..2 {
+        s.world.force_roll(50);
+        s.use_item(RED_LEADER, 1, 2240);
+    }
     assert_eq!(hall_siege::owner_of(&s.world, RAINBOW_SPRINGS), RED_CLAN);
+    assert_eq!(s.world.clans[&RED_CLAN].reputation_score, 300);
+    assert_eq!(s.world.clans[&OWNER_CLAN].reputation_score, -300);
     assert_eq!(s.status(), HallSiegeStatus::Registering);
     assert_eq!(s.pending_step(), Some(HallSiegeStep::PrepareOwner));
-    assert!(!is_spawned(&s.world, yeti), "the yetis go");
-    assert_eq!(npc_count(&mut s.world, 35600), 0, "the sweepers go");
+    for npc_id in rs::YETIS.into_iter().chain([rs::ENRAGED_YETI]) {
+        assert_eq!(npc_count(&mut s.world, npc_id), 0, "{npc_id}");
+    }
     assert!(
         s.world
             .scheduler
@@ -590,77 +636,114 @@ fn breaking_the_own_gourd_wins_the_hall() {
     );
 }
 
-/// After 58 minutes without a broken gourd the game is a draw, and the
-/// owner still loses the hall.
+/// The owner that breaks its gourd gets its hall back and loses no reputation.
+#[test]
+fn the_owner_can_win_its_hall_back() {
+    let mut s = Springs::new(OWNER_CLAN);
+    s.register(RED_LEADER, 7);
+    s.start_game();
+    s.set_gourd_hp(0, 1000.0);
+    s.world.force_roll(0);
+    s.use_item(OWNER_LEADER, 0, 2240);
+    assert_eq!(hall_siege::owner_of(&s.world, RAINBOW_SPRINGS), OWNER_CLAN);
+    assert_eq!(s.world.clans[&OWNER_CLAN].reputation_score, 0);
+}
+
+/// After 58 minutes without a broken gourd nobody has the hall, and every decree is
+/// used up.
 #[test]
 fn the_game_ends_in_a_draw_and_the_owner_loses_the_hall() {
     let mut s = Springs::new(OWNER_CLAN);
     s.register(RED_LEADER, 7);
     s.start_game();
     s.out(BLUE_LEADER);
-    let generation = s.world.hall_sieges[&RAINBOW_SPRINGS].timer_generation;
-    hall_siege::handle_timer(
-        &mut s.world,
-        RAINBOW_SPRINGS,
-        HallSiegeStep::FinishGame,
-        generation,
-    );
+    drain_db(&mut s.db);
+    let (step, waited_ms) = run_next_hall_step(&mut s.world, RAINBOW_SPRINGS);
+    assert_eq!((step, waited_ms), (HallSiegeStep::FinishGame, 58 * 60_000));
     assert!(has_sm(
         &s.out(BLUE_LEADER),
         sm_ids::THE_SIEGE_OF_S1_HAS_ENDED_IN_A_DRAW
     ));
     assert_eq!(hall_siege::owner_of(&s.world, RAINBOW_SPRINGS), 0);
+    assert_eq!(s.world.clans[&OWNER_CLAN].reputation_score, -300);
     assert_eq!(s.status(), HallSiegeStatus::Registering);
-    // CT_0 keeps the clans' decrees in memory after the game.
-    assert!(rs::has_decrees(&s.world, RED_CLAN));
+    assert!(!rs::has_decrees(&s.world, RED_CLAN));
+    assert!(s.rainbow().accepted.is_empty());
+    assert!(
+        drain_db(&mut s.db)
+            .iter()
+            .any(|c| matches!(c, DbCommand::ClearRainbowSpringsAttackers))
+    );
 }
 
-/// Mineral Water heals another arena's gourd. Water is meant to swap gourds,
-/// but CT_0 rewrites the array it walks: the first gourd lands on the
-/// second's spot and the second is forgotten, left standing after the game.
+/// Mineral Water heals the three other gourds, and Water exchanges the HP of two.
 #[test]
-fn mineral_water_heals_another_gourd_and_water_loses_one() {
+fn mineral_water_and_water_change_the_gourds() {
     let mut s = Springs::new(0);
     s.register(GREEN_LEADER, 9);
     s.register(RED_LEADER, 7);
-    s.register(BLUE_LEADER, 3);
     s.start_game();
-    assert_eq!(s.rainbow().accepted, vec![GREEN_CLAN, RED_CLAN, BLUE_CLAN]);
-    let (green, red, blue) = (s.gourd(0), s.gourd(1), s.gourd(2));
-    s.world
-        .objects
-        .get_component_mut::<crate::model::components::stats::Vitals>(&blue)
-        .unwrap()
-        .cur_hp = 100_000.0;
-    s.move_to(RED_LEADER, SECOND_YETI_AT);
-    let yeti = s.yeti(1);
-    // `rndEx` rolls again while it lands on the caster's own arena.
-    s.world.force_rolls([1, 2]);
-    quests::notify_skill_see(&mut s.world, RED_LEADER, yeti, rs::YETIS[1], 2241, true);
-    assert_eq!(hp_of(&s.world, blue), 101_000.0);
+    for (arena, hp) in [1000.0, 2000.0, 3000.0, 4000.0].into_iter().enumerate() {
+        s.set_gourd_hp(arena, hp);
+    }
+    s.use_item(RED_LEADER, 1, 2241);
+    let hp = |s: &Springs| [0, 1, 2, 3].map(|arena| s.gourd_hp(arena));
+    assert_eq!(hp(&s), [41_000.0, 2000.0, 43_000.0, 44_000.0]);
 
-    let red_spot = position(&s.world, red);
-    s.world.force_roll(2);
-    quests::notify_skill_see(&mut s.world, RED_LEADER, yeti, rs::YETIS[1], 2242, true);
-    let (x, y) = position(&s.world, green);
-    assert!((x - red_spot.0).abs() <= 200 && (y - red_spot.1).abs() <= 200);
-    assert_eq!(s.rainbow().gourds[..2], [Some(green), Some(green)]);
-
-    rs::finish_game(&mut s.world);
-    assert!(!is_spawned(&s.world, green));
-    assert!(is_spawned(&s.world, red), "the forgotten gourd stays");
+    s.world.force_roll(1);
+    s.use_item(RED_LEADER, 1, 2242);
+    assert_eq!(hp(&s), [41_000.0, 43_000.0, 2000.0, 44_000.0]);
 }
 
-/// A box broken by a player in the game drops a letter and is refilled; one
-/// broken by anyone else stays counted.
+/// Sulfur slows down the players in the other arenas for a minute.
 #[test]
-fn treasure_boxes_drop_letters_for_the_players_in_the_game() {
+fn sulfur_slows_down_the_other_arenas() {
+    let mut s = Springs::new(0);
+    s.world.data.skill_data = dist::skills_owned();
+    s.register(BLUE_LEADER, 9);
+    s.register(RED_LEADER, 7);
+    s.start_game();
+    s.move_to(BLUE_LEADER, FIRST_YETI_AT);
+    s.use_item(RED_LEADER, 1, 2243);
+    let is_slow = |s: &Springs, player: i32| {
+        let buffs = s
+            .world
+            .objects
+            .get_component::<crate::model::components::skills::Buffs>(&player);
+        buffs.is_some_and(|b| b.0.iter().any(|buff| buff.skill_id == 4991))
+    };
+    assert!(is_slow(&s, BLUE_LEADER));
+    assert!(!is_slow(&s, RED_LEADER));
+    let pulses = s
+        .world
+        .scheduler
+        .pending_tasks_for_test()
+        .into_iter()
+        .filter(|t| {
+            matches!(
+                t,
+                ScheduledTask::RainbowSprings {
+                    event: RainbowSpringsEvent::SulfurPulse {
+                        pulses_left: 11,
+                        ..
+                    },
+                    ..
+                }
+            )
+        })
+        .count();
+    assert_eq!(pulses, 3, "one for each other arena");
+}
+
+/// A box drops one or two letters, whoever broke it. After the game the sweepers
+/// pick up what lies around.
+#[test]
+fn treasure_boxes_drop_letters_and_the_sweepers_clean_up() {
     let mut s = Springs::new(0);
     s.register(RED_LEADER, 7);
     s.register(BLUE_LEADER, 3);
     s.start_game();
-    let generation = s.rainbow().chest_task_generation;
-    rs::refill_chests(&mut s.world, generation);
+    s.event(RainbowSpringsEvent::RefillChests);
     let boxes: Vec<i32> = s
         .rainbow()
         .chests
@@ -668,27 +751,27 @@ fn treasure_boxes_drop_letters_for_the_players_in_the_game() {
         .filter(|c| c.npc_id == rs::TREASURE_BOX && c.arena == 0)
         .map(|c| c.oid)
         .collect();
-    let ground_letters = |world: &World| {
-        world
-            .ground_item_regions
-            .values()
-            .flatten()
-            .filter(|oid| {
-                world
-                    .objects
-                    .get_component::<crate::model::components::commerce::GroundItem>(oid)
-                    .is_some_and(|g| g.item_id == LETTER_A)
-            })
-            .count()
-    };
-    s.world.force_roll(3);
+    let letters = |s: &Springs| s.world.ground_item_regions.values().flatten().count();
+    s.move_to_npc(boxes[0], FIRST_YETI_AT);
+    s.move_to_npc(boxes[1], FIRST_YETI_AT);
+    s.world.force_rolls([1, 3, 19]);
     quests::notify_kill(&mut s.world, RED_LEADER, boxes[0], rs::TREASURE_BOX, false);
-    assert_eq!(ground_letters(&s.world), 1);
+    assert_eq!(letters(&s), 2);
+    s.world.force_rolls([0, 3]);
     quests::notify_kill(&mut s.world, GRAY_LEADER, boxes[1], rs::TREASURE_BOX, false);
-    assert_eq!(ground_letters(&s.world), 1);
+    assert_eq!(letters(&s), 3);
     let listed = |s: &Springs, oid| s.rainbow().chests.iter().any(|c| c.oid == oid);
-    assert!(!listed(&s, boxes[0]));
-    assert!(listed(&s, boxes[1]), "kept counted");
+    assert!(
+        !listed(&s, boxes[0]) && !listed(&s, boxes[1]),
+        "both come back"
+    );
+
+    assert_eq!(npc_count(&mut s.world, rs::SWEEPER), 0);
+    hall_siege::end_siege(&mut s.world, RAINBOW_SPRINGS);
+    assert_eq!(npc_count(&mut s.world, rs::SWEEPER), 4);
+    assert_eq!(letters(&s), 0);
+    rs::sweep(&mut s.world, 0);
+    assert_eq!(npc_count(&mut s.world, rs::SWEEPER), 0);
 }
 
 /// The `//chsiege_*` commands: the hall page, the siege date with CT_0's

@@ -849,17 +849,24 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
         crate::game_loop::npc::doorman::show_chat_window(world, client_id, viewer_oid, npc_object_id);
         return;
     }
+    if value == 0
+        && crate::game_loop::npc::clan_hall::show_chat_window(
+            world,
+            client_id,
+            viewer_oid,
+            npc_object_id,
+        )
+    {
+        return;
+    }
     use crate::game_loop::seven_signs::npc_pages::{self, LandingPage};
     let seven_signs_page = match npc_pages::landing_page(world, client_id, viewer_oid, t.id, value) {
         LandingPage::Refused => return,
         LandingPage::File(file) => Some(file),
         LandingPage::NotSevenSigns => None,
     };
-    // Java bails on the landing page of an `Auctioneer`, and on the id ranges
-    // that belong to NPCs driven entirely by their own script windows.
-    if (t.type_name == "Auctioneer" && value == 0)
-        || matches!(t.id, 31093..=31094 | 31172..=31201 | 31239..=31254)
-    {
+    // These NPCs are driven entirely by their own script windows.
+    if matches!(t.id, 31093..=31094 | 31172..=31201 | 31239..=31254) {
         return;
     }
     // `Teleporter.showChatWindow`: a gatekeeper standing on castle ground has

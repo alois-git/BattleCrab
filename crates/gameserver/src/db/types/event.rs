@@ -150,9 +150,11 @@ pub enum DbEvent {
     /// The `clanhall` table (Java `ClanHall` ownership load) — id → owner/paidUntil.
     /// Overlaid onto the static hall defs on the game thread.
     ClanHallsLoaded { rows: Vec<ClanHallRow> },
-    /// The `clanhall_auctions_bidders` table (Java `ClanHallAuction.loadBidder`) —
-    /// the live bids per hall, restored at boot.
-    ClanHallBiddersLoaded { rows: Vec<ClanHallBidRow> },
+    /// The running clan hall auctions and the bids on them.
+    ClanHallAuctionsLoaded {
+        auctions: Vec<models::entity::clanhall_auctions::Model>,
+        bids: Vec<ClanHallBidRow>,
+    },
     /// The `residence_functions` table — active hall function upgrades, restored
     /// at boot.
     ResidenceFunctionsLoaded { rows: Vec<ResidenceFunctionRow> },

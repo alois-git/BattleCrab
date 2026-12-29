@@ -168,7 +168,7 @@ async fn a_restart_just_before_a_boss_hall_siege_does_not_move_it() {
 
     assert_eq!(server.owner(DEVASTATED_CASTLE), OWNER_CLAN);
     let (step, waited_ms) = server.run_next_step(DEVASTATED_CASTLE);
-    assert_eq!((step, waited_ms), (HallSiegeStep::PrepareOwner, 0));
+    assert_eq!((step, waited_ms), (HallSiegeStep::PrepareOwner, 60_000));
     assert_eq!(
         server.siege(DEVASTATED_CASTLE).status,
         HallSiegeStatus::WaitingBattle
@@ -217,10 +217,11 @@ async fn a_restart_during_the_final_round_leads_back_to_it() {
     let mut server = Server::first_boot("hall_final_round").await;
     server.give_hall(BANDIT_STRONGHOLD);
     server.set_siege_in(BANDIT_STRONGHOLD, 7 * DAY_MS);
+    server.run_next_step(BANDIT_STRONGHOLD);
     server.register_at_bandit_stronghold(BLUE_LEADER, SCOUT);
     server.register_at_bandit_stronghold(RED_LEADER, BERSERKER);
     server.ask_bandit_messenger(OWNER_LEADER, &format!("Select_NPC {GUARD_CAPTAIN}"));
-    for _ in 0..3 {
+    for _ in 0..2 {
         server.run_next_step(BANDIT_STRONGHOLD);
     }
     server.kill_bandit_warrior(BLUE_CLAN);
@@ -268,6 +269,7 @@ async fn a_former_owner_leaves_the_saved_list_at_boot() {
     let mut server = Server::first_boot("hall_former_owner").await;
     server.give_hall(BANDIT_STRONGHOLD);
     server.set_siege_in(BANDIT_STRONGHOLD, 7 * DAY_MS);
+    server.run_next_step(BANDIT_STRONGHOLD);
     server.ask_bandit_messenger(OWNER_LEADER, &format!("Select_NPC {GUARD_CAPTAIN}"));
     server
         .world
@@ -278,6 +280,7 @@ async fn a_former_owner_leaves_the_saved_list_at_boot() {
     server.set_siege_in(BANDIT_STRONGHOLD, 7 * DAY_MS);
 
     let mut server = server.restart().await;
+    server.run_next_step(BANDIT_STRONGHOLD);
     server.ask_bandit_messenger(RED_LEADER, &format!("Select_NPC {BERSERKER}"));
 
     let server = server.restart().await;
@@ -291,8 +294,8 @@ async fn nobody_joins_a_siege_that_a_restart_delayed() {
     let mut server = Server::first_boot("hall_late_registration").await;
     server.give_hall(BANDIT_STRONGHOLD);
     server.set_siege_in(BANDIT_STRONGHOLD, 7 * DAY_MS);
-    server.register_at_bandit_stronghold(RED_LEADER, BERSERKER);
     server.run_next_step(BANDIT_STRONGHOLD);
+    server.register_at_bandit_stronghold(RED_LEADER, BERSERKER);
     server.run_next_step(BANDIT_STRONGHOLD);
 
     let mut server = server.restart().await;
@@ -302,8 +305,8 @@ async fn nobody_joins_a_siege_that_a_restart_delayed() {
     assert!(!server.siege(BANDIT_STRONGHOLD).is_attacker(BLUE_CLAN));
 }
 
-/// Rainbow Springs restarts its game with the decrees that were handed in. The
-/// owner's made-up decrees are not read back as real ones.
+/// Rainbow Springs restarts its game with the same clans, the former owner
+/// included.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_restart_during_the_rainbow_springs_game_starts_it_again() {
     let mut server = Server::first_boot("hall_rainbow_springs").await;
@@ -315,13 +318,13 @@ async fn a_restart_during_the_rainbow_springs_game_starts_it_again() {
 
     let mut server = server.restart().await;
 
-    assert!(!rainbow_springs::has_decrees(&server.world, OWNER_CLAN));
+    assert_eq!(server.owner(RAINBOW_SPRINGS), 0, "lost when the game began");
     server.run_next_step(RAINBOW_SPRINGS);
     let (step, waited_ms) = server.run_next_step(RAINBOW_SPRINGS);
     assert_eq!((step, waited_ms), (HallSiegeStep::Start, 60_000));
     assert_eq!(
         rainbow_springs::accepted(&server.world),
-        [OWNER_CLAN, RED_CLAN]
+        [RED_CLAN, OWNER_CLAN]
     );
     let (_, step) = pending_hall_step(&server.world, RAINBOW_SPRINGS).unwrap();
     assert_eq!(step, HallSiegeStep::FinishGame);
