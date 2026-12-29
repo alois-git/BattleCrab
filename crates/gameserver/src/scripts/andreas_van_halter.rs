@@ -5,6 +5,7 @@
 //! fight. Left alone for five hours she resets.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
+use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::model::components::space::Position;
 use crate::network::server_packets;
 use std::sync::Mutex;
@@ -32,9 +33,44 @@ const ALTAR_DOOR_2: i32 = 19160017;
 
 const RITUAL_VICTIM_SPAWN: (i32, i32, i32, i32) = (-16384, -53197, -10439, 15992);
 const CAMERA_SPAWN: (i32, i32, i32) = (-16362, -53754, -10439);
-const BOSS_FALLBACK: (i32, i32, i32) = (-16393, -53433, -10439);
-const BALCONY_DOOR_1_FALLBACK: (i32, i32, i32) = (-15690, -54030, -10439);
-const BALCONY_DOOR_2_FALLBACK: (i32, i32, i32) = (-17150, -54064, -10439);
+const ALTAR_PLACES: [(i32, i32, i32); 3] = [
+    (-16393, -53433, -10439),
+    (-17150, -54064, -10439),
+    (-15690, -54030, -10439),
+];
+const GUARD_PLACES: [(i32, i32, i32); 3] = [
+    (-16385, -53268, -10439),
+    (-17150, -54046, -10439),
+    (-15690, -54030, -10439),
+];
+const GUARDS_AT_EACH_PLACE: [i32; 3] = [22191, 22192, 22193];
+const GUARD_HEADING: i32 = 15992;
+
+/// Below this part of her health she moves to another place at the altar.
+struct Retreat {
+    health_ratio: f64,
+    places: &'static [(i32, i32, i32)],
+    calls_guards: bool,
+}
+const RETREATS: [Retreat; 3] = [
+    Retreat {
+        health_ratio: 0.6,
+        places: ALTAR_PLACES.split_at(1).1,
+        calls_guards: true,
+    },
+    Retreat {
+        health_ratio: 0.3,
+        places: &ALTAR_PLACES,
+        calls_guards: true,
+    },
+    Retreat {
+        health_ratio: 0.1,
+        places: ALTAR_PLACES.split_at(1).0,
+        calls_guards: false,
+    },
+];
+const REST_AFTER_RETREAT_MS: u64 = 10_000;
+
 const ALTAR_GATEKEEPER_SPAWNS: [(i32, i32, i32, i32); 4] = [
     (-17248, -54832, -10424, 16384),
     (-15547, -54835, -10424, 16384),
@@ -45,7 +81,9 @@ const ALTAR_GATEKEEPER_SPAWNS: [(i32, i32, i32, i32); 4] = [
 const RITUAL_SKILL: i32 = 1168;
 const RITUAL_SKILL_LEVEL: i32 = 7;
 const BALCONY_KILLS_THRESHOLD: u32 = 16;
-const RAID_RESET_DELAY_MS: i64 = 5 * 60 * 60 * 1000;
+const FIGHT_RESET_DELAY_TICKS: u64 = 30 * 60 * TICKS_PER_SECOND;
+/// When only the balcony was attacked.
+const BALCONY_RESET_DELAY_TICKS: u64 = 5 * 60 * 60 * TICKS_PER_SECOND;
 const RESET_CHECK_PERIOD_MS: u64 = 60_000;
 const CAMERA_LIFETIME_MS: u64 = 30_000;
 const RITUAL_HEADING: i32 = 16384;
@@ -65,11 +103,14 @@ enum Status {
 struct AltarState {
     status: Status,
     balcony_kills: u32,
-    last_attack_ms: i64,
+    last_attack_tick: u64,
     boss: i32,
     camera: i32,
     ritual_victim: i32,
-    /// The gatekeepers, the offering and the camera, removed on a reset.
+    retreats: usize,
+    last_attacker: i32,
+    /// The gatekeepers, the offering, the camera and the guards she called,
+    /// removed on a reset.
     spawned: Vec<i32>,
 }
 
@@ -202,23 +243,30 @@ impl QuestScript for AndreasVanHalter {
                     .objects
                     .get_component::<crate::model::components::combat::AttackState>(&boss)
                     .is_some_and(|state| state.attack_end_tick > ctx.world.tick);
-                let quiet_ms = ctx.wall_clock_ms() - self.state().last_attack_ms;
-                if is_alive(ctx, boss) && !attacking_now && quiet_ms >= RAID_RESET_DELAY_MS {
+                let quiet_ticks = ctx.world.tick - self.state().last_attack_tick;
+                let reset_delay_ticks = if self.state().status == Status::Dormant {
+                    BALCONY_RESET_DELAY_TICKS
+                } else {
+                    FIGHT_RESET_DELAY_TICKS
+                };
+                if is_alive(ctx, boss) && !attacking_now && quiet_ticks >= reset_delay_ticks {
                     self.reset_raid(ctx);
                 }
             }
+            "END_REST" => self.end_rest(ctx),
             _ => {}
         }
     }
 
     fn on_spawn(&self, ctx: &mut QuestCtx) {
-        let now_ms = ctx.wall_clock_ms();
+        let now = ctx.world.tick;
         {
             let mut state = self.state();
             state.boss = ctx.npc;
             state.status = Status::Dormant;
             state.balcony_kills = 0;
-            state.last_attack_ms = now_ms;
+            state.last_attack_tick = now;
+            state.retreats = 0;
         }
         set_doors_for_the_balcony(ctx);
         ctx.start_script_timer("RESET_CHECK", RESET_CHECK_PERIOD_MS, ctx.npc, 0, true);
@@ -228,17 +276,24 @@ impl QuestScript for AndreasVanHalter {
         if ctx.player == 0 {
             return;
         }
-        self.state().last_attack_ms = ctx.wall_clock_ms();
+        {
+            let mut state = self.state();
+            state.last_attack_tick = ctx.world.tick;
+            state.last_attacker = ctx.player;
+        }
         let boss = ctx.npc;
+        if self.retreat(ctx) {
+            return;
+        }
         let Some((x, y, z)) = position_of(ctx, boss) else {
             return;
         };
         let fallback = if z <= ANTI_GLITCH_Z {
-            Some(BOSS_FALLBACK)
+            Some(ALTAR_PLACES[0])
         } else if door_within(ctx, ALTAR_DOOR_1, x, y) {
-            Some(BALCONY_DOOR_1_FALLBACK)
+            Some(ALTAR_PLACES[2])
         } else if door_within(ctx, ALTAR_DOOR_2, x, y) {
-            Some(BALCONY_DOOR_2_FALLBACK)
+            Some(ALTAR_PLACES[1])
         } else {
             None
         };
@@ -272,7 +327,11 @@ impl AndreasVanHalter {
         if !is_alive(ctx, boss) {
             return;
         }
-        self.state().status = Status::Cinematic;
+        {
+            let mut state = self.state();
+            state.status = Status::Cinematic;
+            state.last_attack_tick = ctx.world.tick;
+        }
         for (door, open) in [
             (BALCONY_DOOR_1, false),
             (BALCONY_DOOR_2, false),
@@ -300,15 +359,59 @@ impl AndreasVanHalter {
         ctx.start_script_timer("CINEMATIC_1", 3000, boss, 0, false);
     }
 
+    /// She moves to another place at the altar, calls her guards and rests.
+    fn retreat(&self, ctx: &mut QuestCtx) -> bool {
+        let boss = ctx.npc;
+        let Some(retreat) = RETREATS.get(self.state().retreats) else {
+            return false;
+        };
+        if ctx.npc_current_hp(boss) >= ctx.npc_max_hp(boss) * retreat.health_ratio {
+            return false;
+        }
+        self.state().retreats += 1;
+        let (x, y, z) = retreat.places[ctx.roll(retreat.places.len() as i32) as usize];
+        crate::game_loop::npc::ai::clear_aggro(ctx.world, boss);
+        ctx.npc_teleport(boss, x, y, z);
+        set_core_ai_disabled(ctx, boss, true);
+        ctx.start_script_timer("END_REST", REST_AFTER_RETREAT_MS, boss, 0, false);
+        if retreat.calls_guards {
+            for (x, y, z) in GUARD_PLACES {
+                for guard in GUARDS_AT_EACH_PLACE {
+                    let guard = ctx.add_spawn(guard, x, y, z, GUARD_HEADING, false, 0);
+                    self.state().spawned.extend(guard);
+                }
+            }
+        }
+        true
+    }
+
+    fn end_rest(&self, ctx: &mut QuestCtx) {
+        let (boss, attacker, status) = {
+            let state = self.state();
+            (state.boss, state.last_attacker, state.status)
+        };
+        if !is_alive(ctx, boss) {
+            return;
+        }
+        ctx.cancel_script_timer("END_REST", boss, 0);
+        set_core_ai_disabled(ctx, boss, false);
+        if status != Status::Dormant && is_alive(ctx, attacker) {
+            crate::scripts::mob_behaviours::add_attack_desire(ctx, boss, attacker);
+        }
+    }
+
     fn reset_raid(&self, ctx: &mut QuestCtx) {
-        let now_ms = ctx.wall_clock_ms();
+        let now = ctx.world.tick;
         let boss = {
             let mut state = self.state();
             state.status = Status::Dormant;
             state.balcony_kills = 0;
-            state.last_attack_ms = now_ms;
+            state.last_attack_tick = now;
+            state.retreats = 0;
             state.boss
         };
+        self.end_rest(ctx);
+        crate::game_loop::npc::ai::clear_aggro(ctx.world, boss);
         // After a failed raid she returns to her spot.
         let spawn_loc = ctx
             .world
@@ -382,6 +485,16 @@ fn set_doors_for_the_balcony(ctx: &mut QuestCtx) {
         (ALTAR_DOOR_2, false),
     ] {
         crate::game_loop::npc::doors::set_door_by_id(ctx.world, door, open);
+    }
+}
+
+fn set_core_ai_disabled(ctx: &mut QuestCtx, npc: i32, disabled: bool) {
+    let npc = ctx
+        .world
+        .objects
+        .get_component_mut::<crate::model::npc::Npc>(&npc);
+    if let Some(npc) = npc {
+        npc.core_ai_disabled = disabled;
     }
 }
 

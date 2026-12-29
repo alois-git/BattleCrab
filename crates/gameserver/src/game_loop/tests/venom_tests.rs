@@ -12,7 +12,7 @@ const TELEPORT_CUBE: i32 = 29055;
 const DUNGEON_KEEPER: i32 = 35506;
 const PLAYER: i32 = 3001;
 const DUNGEON: (i32, i32, i32) = (11882, -49216, -3008);
-const THRONE: (i32, i32, i32) = (11025, -49152, -537);
+const THRONE: (i32, i32, i32) = (11563, -49152, -537);
 const PRISON_ENTRANCE: (i32, i32, i32) = (12589, -49044, -3008);
 const ONE_SECOND_TICKS: u64 = 10;
 
@@ -86,46 +86,35 @@ fn venom_waits_in_the_dungeon_unless_he_was_killed() {
 }
 
 #[test]
-fn massymore_opens_the_prison_the_day_before_the_siege() {
+fn massymore_opens_the_prison_while_no_siege_is_on() {
     let mut rune = rune(0);
-    let now_ms = rune
-        .world
-        .quests
-        .by_name("Venom")
-        .map(|_| ())
-        .map_or(0, |_| {
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_millis() as i64
-        });
-    rune.world.castles[0].siege_date = now_ms + 30 * 3_600_000;
+    rune.world.sieges.get_mut(&RUNE).unwrap().in_progress = true;
     assert_eq!(talk_to_keeper(&mut rune).as_deref(), Some("35506-02.html"));
 
-    rune.world.castles[0].siege_date = now_ms + 3_600_000;
+    rune.world.sieges.get_mut(&RUNE).unwrap().in_progress = false;
     assert_eq!(talk_to_keeper(&mut rune), None);
     let (x, y, z) = PRISON_ENTRANCE;
     assert_eq!(position(&rune.world, PLAYER), (x, y, z + 5));
 }
 
 #[test]
-fn venom_takes_the_throne_when_the_towers_fall_and_goes_back_after_the_siege() {
+fn venom_takes_the_throne_when_a_tower_falls_and_goes_back_after_the_siege() {
     let mut rune = rune(0);
     let venom = venom(&rune).unwrap();
     rune.world
         .sieges
         .get_mut(&RUNE)
         .unwrap()
-        .control_tower_count = 2;
+        .control_tower_count = 3;
     quests::notify_castle_siege_start(&mut rune.world, RUNE);
     advance_ticks(&mut rune.world, 30 * ONE_SECOND_TICKS);
-    assert_eq!(position(&rune.world, venom), DUNGEON, "two towers stand");
+    assert_eq!(position(&rune.world, venom), DUNGEON, "all towers stand");
 
     rune.world
         .sieges
         .get_mut(&RUNE)
         .unwrap()
-        .control_tower_count = 1;
+        .control_tower_count = 2;
     advance_ticks(&mut rune.world, 30 * ONE_SECOND_TICKS);
     assert_eq!(position(&rune.world, venom), THRONE);
 
@@ -151,8 +140,10 @@ fn killed_venom_leaves_a_cube_and_comes_back_after_the_siege() {
             .map_or(0, Vec::len)
     };
     assert_eq!(cubes(&rune), 1);
-    advance_ticks(&mut rune.world, 120 * ONE_SECOND_TICKS + 1);
-    assert_eq!(cubes(&rune), 0, "the cube is gone after two minutes");
+    advance_ticks(&mut rune.world, 19 * 60 * ONE_SECOND_TICKS);
+    assert_eq!(cubes(&rune), 1);
+    advance_ticks(&mut rune.world, 60 * ONE_SECOND_TICKS + 1);
+    assert_eq!(cubes(&rune), 0, "the cube is gone after 20 minutes");
 
     crate::game_loop::npc::despawn_npc_by_oid(&mut rune.world, venom);
     quests::notify_castle_siege_finish(&mut rune.world, RUNE);
@@ -182,4 +173,32 @@ fn venom_teleport_sends_the_target_around_the_castle() {
         .map(|e| e.hate);
     assert_eq!(hate.unwrap_or(0.0), 0.0, "he no longer hates the player");
     drain(&mut rune.rx);
+}
+
+#[test]
+fn venom_seldom_teleports_his_attackers() {
+    let mut rune = rune(0);
+    let venom = venom(&rune).unwrap();
+    quests::notify_castle_siege_start(&mut rune.world, RUNE);
+    let casts_after = |rune: &mut Rune, rolls: &[i32]| {
+        rune.world.force_rolls(rolls.iter().copied());
+        quests::notify_attack(&mut rune.world, PLAYER, venom, VENOM, None, false);
+        rune.world.clear_forced_rolls();
+        let casting = rune
+            .world
+            .objects
+            .get_component::<model::components::combat::Casting>(&venom);
+        casting.map(|casting| casting.0.skill_id)
+    };
+    for skill_id in [4994, 4995] {
+        rune.world.data.skill_data.insert_for_test(Skill {
+            id: skill_id,
+            level: 1,
+            hit_time: 1000,
+            cast_range: 3000,
+            ..Default::default()
+        });
+    }
+    assert_eq!(casts_after(&mut rune, &[1, 1, 1, 1]), None);
+    assert_eq!(casts_after(&mut rune, &[0]), Some(4995));
 }
