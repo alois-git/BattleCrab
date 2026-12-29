@@ -1,12 +1,13 @@
-# Running the pure Interlude (CT_0, protocol 746) server locally
+# Running the server locally
 
-You don't need Postgres. The login server, the game server and the optional dashboard share a single
+You don't need PostgreSQL. The login server, the game server and the optional dashboard share a single
 SQLite file. The datapack is in `dist/` in this repository.
+
+Run every command from the root of this repository.
 
 ## 1. Build
 
 ```sh
-cd ~/git/personal/BattleCrab
 cargo build --release
 ```
 
@@ -31,7 +32,6 @@ a server. Otherwise `$DB` is empty and the server fails with
 ## 3. Login server (terminal 1)
 
 ```sh
-cd ~/git/personal/BattleCrab
 export DB="jdbc:sqlite:$PWD/interlude.db?journal_mode=WAL&busy_timeout=5000"
 DIST_LOGIN_CONFIG_LOGINSERVER_URL="$DB" \
 DIST_LOGIN_CONFIG_LOGINSERVER_AUTOCREATEACCOUNTS=True \
@@ -45,7 +45,6 @@ that relative path. It listens on **2106** for game clients and on **9014** for 
 ## 4. Game server (terminal 2)
 
 ```sh
-cd ~/git/personal/BattleCrab
 export DB="jdbc:sqlite:$PWD/interlude.db?journal_mode=WAL&busy_timeout=5000"
 CONFIG_DATABASE_URL="$DB" CONFIG_SERVER_LOGINHOST=127.0.0.1 ./target/release/gameserver
 ```
@@ -68,7 +67,7 @@ Point the client's `l2.ini` (or a hosts entry) at the login server, `127.0.0.1` 
 ### Test bot (`l2_rust`, branch `ct0`)
 
 ```sh
-cd ~/git/personal/l2_rust
+# in the l2_rust checkout
 git checkout ct0
 L2_LOGIN_SERVER=127.0.0.1 L2_HEADLESS=1 username=bot1 password=bot1 RUST_LOG=info cargo run
 ```
@@ -81,8 +80,8 @@ L2_LOGIN_SERVER=127.0.0.1 L2_HEADLESS=1 username=bot1 password=bot1 RUST_LOG=inf
 | `L2_START_COMBAT_AFTER=<seconds>` | Start fighting that long after connecting. |
 | `RUST_LOG` | Log level (`info`, `debug`). |
 
-CT_0's `Server.ini` ships `PacketEncryption = False`: the server tells the client in `KeyPacket` not to
-encrypt, and both the stock client and the bot (since l2_rust `709b628`) follow that flag, so no override
+`Server.ini` has `PacketEncryption = False`: the server tells the client in `KeyPacket` not to
+encrypt, and both the stock client and the bot follow that flag, so no override
 is needed.
 
 When the account has no character, the bot creates one by itself: a male Human Fighter named after the

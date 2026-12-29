@@ -1,198 +1,81 @@
-# Project layout & conventions
+# Project layout
 
-Where things live, and where a new thing should go. If you are about to add a
-file and are not sure which directory it belongs in, the answer is here.
+Where things live, and where a new thing goes.
 
-The organising principle: **this is a port**, so the layout mirrors the Java
-tree closely enough that a Java class name usually predicts the Rust module
-name, and departures from it are deliberate and documented at the top of the
-module that departs.
-
----
-
-## 1. The workspace
+## The workspace
 
 | Crate | What it is |
 |---|---|
-| `crates/commons` | Infrastructure both servers need: network core (framing, tokio transport), L2 crypto, the `.ini` config reader, the SQLite handle, system messages, cron, shutdown signals. Java's `commons/`. |
-| `crates/loginserver` | The login server binary. |
-| `crates/gameserver` | The game server binary — the bulk of the port. |
-| `crates/models` | SeaORM entities for every table, plus thin shared repositories. |
-| `crates/migration` | The schema as SeaORM migrations, and the `l2r-migrate` binary. |
-| `crates/tools` | Offline datapack/client tools and the `l2r-tools` binary ([README](../crates/tools/README.md)). |
-| `crates/dashboard_api` | HTTP API behind the web dashboard ([DASHBOARD.md](DASHBOARD.md)). |
-| `crates/launcher` | The player-facing updater/launcher (egui). |
-| `web/dashboard` | The dashboard SPA (React + Bun + Biome). |
-| `dist/` | The runtime tree — datapack, configs, SQL. **Not ours to change**; see §6. |
+| `crates/commons` | What both servers need: networking, L2 encryption, the `.ini` reader, the database connection, system messages, logging and metrics. |
+| `crates/loginserver` | The login server. |
+| `crates/gameserver` | The game server. |
+| `crates/models` | SeaORM entities for every table, and the queries that several programs share. |
+| `crates/migration` | The database schema and the `l2r-migrate` program. |
+| `crates/tools` | Tools for the datapack and the client files, `l2r-tools` ([README](../crates/tools/README.md)). |
+| `crates/dashboard_api` | The HTTP API of the web dashboard ([DASHBOARD.md](DASHBOARD.md)). |
+| `crates/launcher` | The updater and launcher for players. |
+| `web/dashboard` | The dashboard itself (React, Bun, Biome). |
+| `dist/` | What the servers read at run time: datapack and settings. |
 
----
-
-## 2. Inside `gameserver`
+## Inside `gameserver`
 
 ```
 crates/gameserver/src/
-├── main.rs            boot order (mirrors Java GameServer), channel wiring, shutdown
-├── lib.rs             what the binary and the tests can see
-├── world.rs           World — the single owner of all mutable game state
-├── store.rs           the ECS: entity ↔ object-id index. `Entity` never leaves this file
-├── scheduler.rs       one-shot timers, keyed by tick (Java ThreadPool.schedule)
-├── session.rs         per-connection session state machine
-├── db/                the DB thread: DbCommand in, DbEvent out, plus the row structs it returns
-├── enums.rs           shared enums that are not any one model's
-│
-├── config/            one module per .ini file — parse only, no behaviour
-├── data/              one module per data/xml/* loader — the datapack, read-only
-├── model/             the domain types: Player, Npc, Clan, Skill, Item, Siege…
-├── network/           packets, cipher, connection tasks
-│   ├── client_packets/       inbound opcode → typed struct
-│   └── server_packets/       one module per outbound packet family
-├── game_loop/         the tick loop and every handler and system that runs on it
-├── scripts/           compiled-in quest/AI scripts (Java's data/scripts/**.java)
-├── geo/               geodata: regions, LOS, pathfinding + the path worker thread
-└── loginlink/         the game↔login TCP link
+├── main.rs        boot order, channels between threads, shutdown
+├── world.rs       World, the single owner of everything that changes in the game
+├── store.rs       links object ids to ECS entities; `Entity` never leaves this file
+├── scheduler.rs   one-shot timers
+├── session.rs     the state of one connection, from login to playing
+├── db/            the database thread: DbCommand in, DbEvent out
+├── config/        one module per settings file, reading only
+├── data/          one module per kind of datapack file, read once at boot
+├── model/         the things of the game: Player, Npc, Clan, Skill, Item…
+├── network/       packets, encryption, connections
+├── game_loop/     the loop, and all behaviour that runs on it
+├── scripts/       quests and NPC scripts
+├── geo/           geodata: heights, line of sight, path finding
+└── loginlink/     the connection to the login server
 ```
 
-### Where does my code go?
+| I am adding… | It goes in |
+|---|---|
+| A setting | `config/<file>.rs`. Use it in the same change: a setting that nothing reads misleads people. |
+| A kind of datapack file | `data/<name>_data.rs` |
+| A thing of the game | `model/<thing>.rs`: data and calculations. It sends no packets and saves nothing. |
+| Behaviour | `game_loop/<subsystem>/` |
+| A packet to the client | `network/server_packets/<family>.rs` |
+| A packet from the client | `network/client_packets/`, and a handler in `game_loop/` |
+| A quest or NPC script | `scripts/<name>.rs`, registered in `scripts::build_registry` |
+| A GM command | `game_loop/admin/<area>.rs`. `AdminCommands.xml` says who may use it. |
+| A table | a migration, a generated entity ([DATABASE.md](DATABASE.md)), and code in `db/` that both reads and writes it |
+| A query that two programs need | `crates/models/src/repo/` |
 
-| I am adding… | It goes in | Notes |
-|---|---|---|
-| A new `.ini` key | `config/<file>.rs` | Parsing only. A parsed key with no reader is this project's most-repeated failure — wire the consumer in the same change. |
-| A loader for a datapack XML | `data/<name>_data.rs` | Named after the Java `data/xml/` class. Read-only after boot. |
-| A domain type (a thing in the world) | `model/<thing>.rs` | Data + pure methods. No packet sends, no DB. |
-| Behaviour that runs on the game thread | `game_loop/<subsystem>.rs` | Handlers, tick systems, and the rules. This is where most porting lands. |
-| An outbound packet | `network/server_packets/<family>.rs` | Serialization only. |
-| An inbound packet | `network/client_packets/` + a handler in `game_loop/` | Parse in the first, act in the second. |
-| A quest or NPC script | `scripts/<name>.rs` + register in `scripts::build_registry` | Mirrors the datapack script's name. |
-| A new table's row type | `crates/models/src/entity/` | See §3 — do not hand-write it. |
-| A query used by more than one binary | `crates/models/src/repo/` | See §3. |
-| A GM command | `game_loop/admin/<area>.rs` | Gating comes from `AdminCommands.xml`; the body is yours. |
+A `model` type knows only its own data. Anything that involves two objects, or talks to a
+client, is a function in `game_loop` that takes `&mut World`. Only `db/` reads or writes the
+database: game code sends a `DbCommand` and handles the `DbEvent` that comes back.
 
-**The split that matters most is `model/` vs `game_loop/`.** A `model` type
-knows its own data and can compute from it; it cannot send a packet, touch the
-database, or reach another object. Anything that coordinates two objects, or
-talks to a client, is a `game_loop` function taking `&mut World`. This is what
-keeps the model types testable and the borrow checker satisfied — a system
-holding `&mut world.objects` and `&world.geo` is two disjoint field borrows, and
-that only works if the model layer does not try to reach sideways.
+## Main decisions
 
----
+- **One thread owns the world**, so game code needs no locks. See
+  [THREADING_MODEL.md](THREADING_MODEL.md).
+- **Objects refer to each other by id**, never by reference. If the other object is gone, the
+  lookup finds nothing. Timers keep ids too.
+- **Players, monsters and items are entities with components** (`bevy_ecs`), not a tree of
+  classes. A state that ends, such as a walk or a cast, is a component that exists only while it lasts.
+- **Quests and scripts are compiled into the server.** A script handles events, such as a talk
+  or a kill, through `QuestScript`.
+- **SQLite is the normal database.** PostgreSQL works too and passes the same tests.
 
-## 3. Database code
+## Conventions
 
-Three layers, and the boundaries are strict:
-
-```
-crates/models/src/entity/   one module per table, GENERATED from the migrated schema
-crates/models/src/repo/     table-level queries with more than one consumer
-crates/gameserver/src/db/    the DB thread + domain aggregates (store_player, …)
-```
-
-- **Entities are generated, not written.** They come from a database built by
-  the migrations, via sea-orm-codegen and a normalizer script; see
-  [DATABASE.md](DATABASE.md) for the regeneration procedure. Column names stay
-  verbatim — `charId`, `accessLevel` — because the schema is shared with the
-  Java server and is not ours to modernise.
-- **`repo/` is for queries with two or more consumers**, or one that encodes a
-  rule worth naming once ("a temporary ban masks the access level"). Single-table
-  CRUD does *not* belong there: `Entity::find_by_id(..).one(db)` is already that
-  layer and wrapping it adds a hop and no information. Every function is generic
-  over `C: ConnectionTrait`, so it composes inside a transaction.
-- **Domain aggregates stay out of `models`.** `store_player` and the
-  character-load bundle mix game structs with a Java-parity contract, so they
-  live in the crate that owns those structs. `models` must never learn what a
-  `Player` is.
-- **Nothing outside `db/` performs I/O.** Game code sends a `DbCommand` and
-  handles a `DbEvent` next tick. See [THREADING_MODEL.md](THREADING_MODEL.md) §4.
-
-A schema change is therefore three coordinated edits: a migration in
-`crates/migration`, a regenerated entity, and the reader/writer in `db/`. A
-column persists only once **both** ends carry it — a migration alone changes
-nothing observable.
-
----
-
-## 4. Conventions
-
-### Module headers carry the Java source
-
-Every module opens with a `//!` header naming the Java class it ports and any
-deliberate departure. This is the single most useful convention in the repo:
-
-```rust
-//! `org.l2jmobius.gameserver.model.World` — the single owner of all mutable
-//! game state. Exactly one thread (the game thread) ever touches it, so it
-//! holds no locks (THREADING_MODEL §1, challenge #2).
-```
-
-### Record every skipped behaviour at the site
-
-When a port intentionally skips part of the Java behaviour, leave a
-`TODO(G<N>): …` comment **at the exact spot**, naming what the Java source does
-("Java also fires `EVT_FORGET_OBJECT` at the AI here"). Never silently drop a
-Java side effect — that is how parity bugs like the missing
-`TargetUnselected`-on-visibility-drop happen.
-
-These markers are load-bearing, not litter: they are counted by
-`deferral_markers_match_the_recorded_inventory`, which currently expects exactly
-one (`TODO(antharas-cc)`). Adding a gap without recording it there fails the
-build; so does closing one without taking it off. See [SCOPE.md](SCOPE.md).
-
-### `PLAN_*.md` in a comment means a retired plan
-
-Comments cite plan documents (`PLAN_G19_SYMBOLS.md`) that no longer exist as
-files — they were deleted once their work shipped. The name still identifies
-*which* plan, and it is one `git log --diff-filter=D -- docs/<name>` away (see
-[README.md](README.md#history)). Do not add new such references; point at the
-code.
-
-### Java side effects hide in overrides
-
-When porting a call, check the `Player`/`Creature` override chain, not just the
-method named at the call site. `Player.setTarget(null)` broadcasts
-`TargetUnselected` with `includeSelf` — nothing at the call site says so.
-
-### Tests
-
-- Unit tests live in the module they test (`#[cfg(test)] mod tests`).
-- Game-loop behaviour tests live in `game_loop/tests/<subsystem>_tests.rs`.
-- Cross-crate and end-to-end tests live in each crate's `tests/`.
-- **Run with `cargo nextest run`**, not `cargo test` — see the README for why
-  (process isolation; plain `cargo test` hangs on globals).
-- **Verify the test detects the bug**: disable the fix and confirm the test
-  fails. A test that passes both ways tests nothing.
-
-### Naming
-
-Rust module names follow the Java class they port, snake_cased
-(`SkillTreeData` → `data/skill_tree.rs`, `AttackableAI` → `game_loop/npc/ai/`).
-Where a Rust module deliberately merges or splits Java classes, the header says
-which ones.
-
----
-
-## 5. Formatting & lint
-
-`cargo fmt` (default rustfmt) and
-`cargo clippy --workspace --all-targets -- -D warnings`. Pre-existing stylistic
-lints are grandfathered in `[workspace.lints.clippy]` at the workspace root —
-delete an entry, fix what surfaces, commit both together to burn the list down.
-
-Frontend is Biome (`web/dashboard`), plus an ESLint config that exists solely
-for the Tailwind class rules. The pre-commit hook runs both, scoped to what is
-staged; activate it once per clone with `git config core.hooksPath .githooks`.
-
----
-
-## 6. `dist/` and the reference servers
-
-When the server behaves differently from what the XML, SQL and `.ini` under
-`dist/` imply, suspect the code first. Do not edit the datapack to match the
-code — the Elven Ruins "to village" bug looked like a bad `respawn.xml` and was
-a missing `RespawnZone` port. Change a value only when aCis or official C4 shows
-that it is wrong, and record the change in
-[PURE_INTERLUDE.md](PURE_INTERLUDE.md).
-
-The reference is **aCis** (<https://gitlab.com/Tryskell/acis>), checked against
-the official C4 server; the rules for weighing them are in
-[PURE_INTERLUDE.md](PURE_INTERLUDE.md#sources). L2J Mobius CT_0 Interlude, where
-the code and the datapack were ported from, is only the fallback.
+- A comment says what a reader cannot see in the code, in one or two plain sentences. Where a
+  rule comes from belongs in [GAME_RULES.md](GAME_RULES.md) when it differs from aCis or C4.
+- When the server does not behave as the datapack says, suspect the code first. Change a value in
+  `dist/` only when aCis or C4 shows that it is wrong.
+- Unit tests are in the module they test, tests of game behaviour in
+  `game_loop/tests/<subsystem>_tests.rs`, and tests of a whole program in the `tests/` folder of its crate.
+- Run tests with `cargo nextest run`, which gives each test its own process.
+- Check that a new test fails without the change it is for.
+- `cargo clippy --workspace --all-targets -- -D warnings` must pass. Lints still to fix are listed in
+  `[workspace.lints.clippy]` in the root `Cargo.toml`.
+- The pre-commit hook checks staged files. Turn it on once with `git config core.hooksPath .githooks`.

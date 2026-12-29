@@ -17,38 +17,36 @@ BattleCrab is an Interlude server based on [aCis](https://gitlab.com/Tryskell/ac
 an emulator made only for Interlude. aCis is the reference for how the game
 should behave, and every rule is checked against the official Chronicle 4 (C4)
 server. How the two are weighed is in
-[docs/PURE_INTERLUDE.md](docs/PURE_INTERLUDE.md#sources).
+[docs/PURE_INTERLUDE.md](docs/GAME_RULES.md#sources).
 
 - **Stock client.** It speaks the Interlude protocol, revision 746, so an
   unmodified Interlude client connects. See [docs/PROTOCOL.md](docs/PROTOCOL.md).
 - **Datapack and config.** The XML, HTML and `.ini` files under `dist/` come from
   L2J Mobius CT_0 Interlude, with corrections from C4 and aCis.
-- **SQLite database.** The schema also comes from CT_0. No other database server
-  is needed.
+- **SQLite database.** No database server is needed. PostgreSQL works too.
 
-**History.** The code was first ported from [L2J Mobius](https://l2jmobius.org),
-from its *Classic* Interlude and then from its CT_0 Interlude project. CT_0 is no
-longer the reference, but much of the code and data still comes from it. Not
-every system has been compared with aCis yet: combat has.
+**History.** The first version was ported from [L2J Mobius](https://l2jmobius.org), last from its
+CT_0 Interlude project. CT_0 is no longer the reference, but much of the code and data still
+comes from it.
 
 ## Status
 
-The server is complete: login, world, combat, skills, all 344 CT_0 quests, the NPC
+The server is complete: login, world, combat, skills, all 344 quests, the NPC
 scripts, clans and clan wars, castle and clan-hall sieges, Seven Signs, the
 Olympiad, grand bosses, pets, fishing and the GM commands. The project is now in
 testing: playing the server and fixing where it differs from aCis and C4.
 
-What it deliberately does not do is in [docs/SCOPE.md](docs/SCOPE.md).
+What it does not have is in
+[docs/GAME_RULES.md](docs/GAME_RULES.md#what-this-server-does-not-have).
 
 ## Documentation
 
 | | |
 |---|---|
 | [Protocol](docs/PROTOCOL.md) | Protocol revision, opcode tables, encryption, how they were generated |
-| [Interlude ledger](docs/PURE_INTERLUDE.md) | Which source decides a rule, what changed from Classic to CT_0, and every difference from CT_0 |
-| [Running locally](docs/pure-interlude/RUNNING.md) | Server and test bot, step by step |
+| [Game rules](docs/GAME_RULES.md) | Which source decides a rule, and every rule that differs from one |
+| [Running locally](docs/RUNNING.md) | Server and test bot, step by step |
 | [Threading model](docs/THREADING_MODEL.md) | Why one game thread owns the world, and what it costs |
-| [Java → Rust decisions](docs/JAVA_TO_RUST_CHALLENGES.md) | Inheritance, a garbage-collected object graph, scripts: what was decided |
 | [Project layout](docs/PROJECT_LAYOUT.md) | Where code lives and where new code goes |
 | [All documentation](docs/README.md) | Database, logging, security, the dashboard |
 
@@ -64,11 +62,11 @@ channels, so game logic takes no locks. Game objects live in an ECS
 
 | Crate | |
 |---|---|
-| `crates/commons` | Shared code: networking, L2 crypto, config, SQLite |
+| `crates/commons` | Shared code: networking, L2 encryption, config, database |
 | `crates/loginserver` | The login server |
 | `crates/gameserver` | The game server |
 | `crates/models` | SeaORM entities and shared repositories |
-| `crates/migration` | The schema as migrations, and the `l2r-migrate` tool |
+| `crates/migration` | The database schema, and the `l2r-migrate` tool |
 | `crates/tools` | Datapack and client tools (`l2r-tools`) |
 | `crates/dashboard_api`, `web/dashboard` | The web dashboard and its API |
 | `crates/launcher` | The player updater |
@@ -110,7 +108,7 @@ through the dashboard, or on first login with
 `DIST_LOGIN_CONFIG_LOGINSERVER_AUTOCREATEACCOUNTS=True`.
 
 The dashboard, the test bot and the details are in
-[RUNNING.md](docs/pure-interlude/RUNNING.md) and
+[RUNNING.md](docs/RUNNING.md) and
 [DATABASE.md](docs/DATABASE.md).
 
 ## Tools
@@ -121,7 +119,7 @@ edits and repacks the client's `system` files. See
 
 ## Testing
 
-About 4,200 tests, run with [cargo-nextest](https://nexte.st):
+About 5,000 tests, run with [cargo-nextest](https://nexte.st):
 
 ```sh
 cargo install cargo-nextest --locked   # once
