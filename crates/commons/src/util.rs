@@ -128,6 +128,18 @@ pub fn now_millis() -> i64 {
         .unwrap_or(0)
 }
 
+/// How far the server's time zone is ahead of UTC at this moment, summer time included.
+/// The zone is the one of the operating system, or of the `TZ` variable.
+pub fn local_offset_millis(utc_millis: i64) -> i64 {
+    use chrono::{Local, Offset, TimeZone};
+    match Local.timestamp_millis_opt(utc_millis) {
+        chrono::LocalResult::Single(moment) => {
+            i64::from(moment.offset().fix().local_minus_utc()) * 1000
+        }
+        _ => 0,
+    }
+}
+
 /// Howard Hinnant's `civil_from_days`: days-since-epoch → `(year, month, day)`.
 /// The port pulls in no date crate, so this is the one place the calendar math
 /// lives; every date/time formatter below is expressed on top of it.

@@ -25,6 +25,7 @@ tracing-appender.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 time.workspace = true
+chrono.workspace = true
 thiserror.workspace = true
 libc.workspace = true
 # Log search (`logsearch`): the pattern matcher and the per-line field scan.
