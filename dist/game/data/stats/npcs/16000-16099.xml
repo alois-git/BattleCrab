@@ -309,7 +309,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="2145" sp="200" />
+		<acquire exp="2145.742" sp="200" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="253165" hpRegen="13.43" mp="9999" mpRegen="3.09" />
 			<attack physical="4500" magical="3240" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -351,7 +351,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="2145" sp="200" />
+		<acquire exp="2145.742" sp="200" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="253165" hpRegen="13.43" mp="9999" mpRegen="3.09" />
 			<attack physical="4500" magical="3240" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -409,7 +409,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="2275" sp="218" />
+		<acquire exp="2275.758" sp="218" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="253165" hpRegen="13.43" mp="9999" mpRegen="3.09" />
 			<attack physical="4500" magical="3240" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -451,7 +451,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="2275" sp="218" />
+		<acquire exp="2275.758" sp="218" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="253165" hpRegen="13.43" mp="9999" mpRegen="3.09" />
 			<attack physical="4500" magical="3240" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -510,7 +510,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="2019" sp="183" />
+		<acquire exp="2019.55" sp="183" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="253165" hpRegen="13.43" mp="9999" mpRegen="3.09" />
 			<attack physical="4500" magical="3240" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -552,7 +552,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="2019" sp="183" />
+		<acquire exp="2019.55" sp="183" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="253165" hpRegen="13.43" mp="9999" mpRegen="3.09" />
 			<attack physical="4500" magical="3240" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />

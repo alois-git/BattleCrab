@@ -219,8 +219,8 @@ missing key).
   run again).
 - **Notable value changes** (BattleCrab's old file → CT_0): rates ×10/×15 →
   ×1 (`RateXp`, `RateSp`, `RatePartyXp/Sp`, the adena/seal-stone drop
-  multipliers), `DropMaxOccurrencesNormal` 1 → 2, `DropMaxOccurrencesRaidboss`
-  1 → 7, player karma drops 0, `MaxAdena` 9 999 999 999 999 → 2 000 000 000,
+  multipliers), `DropMaxOccurrences*` (removed since, see "Monster rewards"),
+  player karma drops 0, `MaxAdena` 9 999 999 999 999 → 2 000 000 000,
   `MaxSp` 50 bn → 2 bn, `AutoLoot` off, `EnableVitality` off, `AutoLearnSkills`
   off, `AltSubClassWithoutQuests` off, `AltSubclassEverywhere` off,
   `MaxSubclass` 5 → 3, `MaxBuffAmount` 24 → 20, `MaxDanceAmount` 16 → 12 (removed
@@ -1946,3 +1946,19 @@ where the port now differs from CT_0.
 - **Not adopted** — C4 lets damage over time tick every 3.3 s, which the 100 ms
   tick of the port cannot hold (3.33 s here). Three Valakas skills (4683, 4684,
   4689) have a height limit in C4 and other target rules in our data.
+
+## Monster rewards (2026-12-29)
+
+XP, SP, adena, drops, herbs and spoil of the monsters, raid bosses, rift
+monsters, feedable beasts and chests are those of aCis. Against C4 most monsters
+of level 20 to 69 give 20 % more XP, SP and adena, and raid bosses more XP and
+drops; from level 60 the item drops are lower.
+
+- **The roll** — a group is rolled once and gives at most one of its items, and
+  every group of a kill can pay. The Mobius roll tested each line of a group
+  against the sum of the chances before it, which paid the later lines too often,
+  and `DropMaxOccurrencesNormal = 2` took earlier items such as adena back out.
+  That setting is gone.
+- **Not from aCis** — siege NPCs (35000 to 35999) and festival monsters keep our
+  values. So does the loot of Zaken's Elite Guard (21625) and Tasaba Lizardman
+  Shaman (21640), which have none in aCis although they are ordinary monsters.

@@ -12,7 +12,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="67" lhand="633" /> <!-- rhand: Orcish Sword lhand: Zubei's Shield -->
-		<acquire exp="714843" sp="67170" />
+		<acquire exp="2690116.96" sp="69902" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="40330.25972324" hpRegen="17.5347470979605" mp="231.96" mpRegen="1.5" />
 			<attack physical="62.85327646485" magical="3.96218033323786" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -35,25 +35,23 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="16.4788">
-					<item id="69" min="1" max="1" chance="25" /> <!-- Bastard Sword -->
-					<item id="128" min="1" max="1" chance="25" /> <!-- Knight's Sword -->
-					<item id="126" min="1" max="1" chance="25" /> <!-- Artisan's Sword -->
-					<item id="125" min="1" max="1" chance="25" /> <!-- Spinebone Sword -->
+				<group chance="65.1693">
+					<item id="348" min="1" max="1" chance="41.8439" /> <!-- Scale Mail -->
+					<item id="377" min="4" max="12" chance="8.3639" /> <!-- Scale Gaiters -->
+					<item id="1935" min="53" max="157" chance="11.4099" /> <!-- Scale Mail Fragment -->
+					<item id="1937" min="24" max="72" chance="38.3823" /> <!-- Scale Gaiters Fragment -->
 				</group>
-				<group chance="43.1641">
-					<item id="377" min="1" max="1" chance="61.4886" /> <!-- Scale Gaiters -->
-					<item id="348" min="1" max="1" chance="38.5114" /> <!-- Scale Mail -->
+				<group chance="62.3687">
+					<item id="69" min="1" max="1" chance="10.8535" /> <!-- Bastard Sword -->
+					<item id="125" min="1" max="1" chance="10.8535" /> <!-- Spinebone Sword -->
+					<item id="126" min="1" max="1" chance="10.8535" /> <!-- Artisan's Sword -->
+					<item id="128" min="1" max="1" chance="10.8535" /> <!-- Knight's Sword -->
+					<item id="2021" min="3" max="9" chance="56.586" /> <!-- Spinebone Sword Blade -->
 				</group>
-				<group chance="76.6686">
-					<item id="1937" min="24" max="72" chance="25.8061" /> <!-- Scale Gaiters Fragment -->
-					<item id="1935" min="53" max="157" chance="7.67146" /> <!-- Scale Mail Fragment -->
-					<item id="2021" min="3" max="9" chance="36.4098" /> <!-- Spinebone Sword Blade -->
-					<item id="6575" min="1" max="1" chance="4.15346" /> <!-- Blessed Scroll: Enchant Weapon (Grade D) -->
-					<item id="956" min="12" max="36" chance="25.9591" /> <!-- Scroll: Enchant Armor (Grade D) -->
-				</group>
-				<group chance="28.6595">
-					<item id="6576" min="1" max="1" chance="100" /> <!-- Blessed Scroll: Enchant Armor (Grade D) -->
+				<group chance="65.421">
+					<item id="6575" min="1" max="1" chance="6.1538" /> <!-- Blessed Scroll: Enchant Weapon (Grade D) -->
+					<item id="6576" min="1" max="1" chance="55.3846" /> <!-- Blessed Scroll: Enchant Armor (Grade D) -->
+					<item id="956" min="12" max="36" chance="38.4616" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -90,13 +88,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="91.9333">
-					<item id="17" min="10" max="30" chance="100" /> <!-- Wooden Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13.5" />
 			<height normal="25" />
@@ -128,13 +119,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="40.8593">
-					<item id="1060" min="1" max="1" chance="100" /> <!-- Lesser Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13.5" />
 			<height normal="25" />
@@ -152,7 +136,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="124" /> <!-- rhand: Two-Handed Sword -->
-		<acquire exp="1424160" sp="129276" />
+		<acquire exp="1868578.879" sp="150667" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="70742.0690017771" hpRegen="28.5646425862605" mp="329.4" mpRegen="1.5" />
 			<attack physical="208.03648068846" magical="25.0177222049995" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -175,24 +159,22 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="9.1142">
-					<item id="224" min="1" max="1" chance="50" /> <!-- Maingauche -->
-					<item id="1660" min="1" max="1" chance="50" /> <!-- Cursed Maingauche -->
+				<group chance="60.1444">
+					<item id="352" min="1" max="1" chance="23.9206" /> <!-- Brigandine Tunic -->
+					<item id="2377" min="6" max="16" chance="3.4785" /> <!-- Mithril Scale Gaiters -->
+					<item id="2378" min="1" max="1" chance="38.263" /> <!-- Brigandine Gaiters -->
+					<item id="1941" min="140" max="420" chance="3.9021" /> <!-- Brigandine Temper -->
+					<item id="2918" min="40" max="120" chance="20.3744" /> <!-- Mithril Scale Gaiters Material -->
+					<item id="2919" min="81" max="243" chance="10.0614" /> <!-- Brigandine Gaiters Material -->
 				</group>
-				<group chance="39.8095">
-					<item id="352" min="1" max="1" chance="23.8217" /> <!-- Brigandine Tunic -->
-					<item id="2378" min="1" max="1" chance="38.0891" /> <!-- Brigandine Gaiters -->
-					<item id="2377" min="1" max="1" chance="38.0891" /> <!-- Mithril Scale Gaiters -->
+				<group chance="48.2174">
+					<item id="224" min="1" max="1" chance="14.3583" /> <!-- Maingauche -->
+					<item id="1660" min="1" max="1" chance="14.3583" /> <!-- Cursed Maingauche -->
+					<item id="2038" min="24" max="72" chance="16.9722" /> <!-- Maingauche Edge -->
+					<item id="2044" min="8" max="22" chance="54.3112" /> <!-- Cursed Maingauche Edge -->
 				</group>
-				<group chance="58.3127">
-					<item id="2919" min="81" max="243" chance="8.90406" /> <!-- Brigandine Gaiters Material -->
-					<item id="1941" min="14" max="42" chance="34.5324" /> <!-- Brigandine Temper -->
-					<item id="2918" min="40" max="120" chance="18.0309" /> <!-- Mithril Scale Gaiters Material -->
-					<item id="2044" min="8" max="22" chance="38.5326" /> <!-- Cursed Maingauche Edge -->
-				</group>
-				<group chance="69.6975">
-					<item id="2038" min="4" max="12" chance="60.4472" /> <!-- Maingauche Edge -->
-					<item id="6387" min="60" max="180" chance="39.5528" /> <!-- Blessed Scroll of Resurrection for Pets -->
+				<group chance="32.1287">
+					<item id="6387" min="60" max="180" chance="100" /> <!-- Blessed Scroll of Resurrection for Pets -->
 				</group>
 			</drop>
 		</dropLists>
@@ -227,13 +209,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="ARCHER" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="0.8594">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="14" />
 			<height normal="25" />
@@ -260,13 +235,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="85.9422">
-					<item id="1341" min="10" max="30" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="12" grown="14" />
 			<height normal="22" grown="26.4" />
@@ -283,7 +251,7 @@
 		</parameters>
 		<race>BUG</race>
 		<sex>MALE</sex>
-		<acquire exp="2299956" sp="251972" />
+		<acquire exp="3062104.558" sp="303198" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="139295.030977834" hpRegen="50.7215148259463" mp="531" mpRegen="2.1" />
 			<attack physical="508.63187231375" magical="93.7876495257711" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -306,26 +274,28 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="6.5276">
-					<item id="282" min="1" max="1" chance="50" /> <!-- Elemental Bow -->
-					<item id="285" min="1" max="1" chance="50" /> <!-- Noble Elven Bow -->
+				<group chance="100">
+					<item id="8164" min="1" max="5" chance="73" /> <!-- Egg of Earth: C-Grade -->
+					<item id="8176" min="1" max="2" chance="73" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="34.9953">
-					<item id="419" min="1" max="1" chance="29.5437" /> <!-- Rind Leather Gaiters -->
-					<item id="418" min="1" max="1" chance="31.9789" /> <!-- Plated Leather Gaiters -->
-					<item id="399" min="1" max="1" chance="18.4725" /> <!-- Rind Leather Armor -->
-					<item id="398" min="1" max="1" chance="20.005" /> <!-- Plated Leather -->
+				<group chance="71.4274">
+					<item id="398" min="1" max="1" chance="16.102" /> <!-- Plated Leather -->
+					<item id="418" min="7" max="19" chance="1.9806" /> <!-- Plated Leather Gaiters -->
+					<item id="399" min="1" max="1" chance="14.8467" /> <!-- Rind Leather Armor -->
+					<item id="419" min="1" max="1" chance="23.7752" /> <!-- Rind Leather Gaiters -->
+					<item id="1966" min="192" max="576" chance="2.6255" /> <!-- Plated Leather Fragment -->
+					<item id="1967" min="116" max="346" chance="6.52" /> <!-- Plated Leather Gaiters Material -->
+					<item id="1975" min="23" max="67" chance="20.1565" /> <!-- Rind Leather Armor Design -->
+					<item id="1976" min="60" max="180" chance="13.9935" /> <!-- Rind Leather Gaiters Material -->
 				</group>
-				<group chance="81.3034">
-					<item id="1975" min="23" max="67" chance="14.0157" /> <!-- Rind Leather Armor Design -->
-					<item id="1967" min="116" max="346" chance="4.53376" /> <!-- Plated Leather Gaiters Material -->
-					<item id="1966" min="16" max="48" chance="21.9077" /> <!-- Plated Leather Fragment -->
-					<item id="1976" min="60" max="180" chance="9.73022" /> <!-- Rind Leather Gaiters Material -->
-					<item id="2085" min="4" max="12" chance="49.8127" /> <!-- Crossbow Shaft -->
+				<group chance="46.53">
+					<item id="282" min="1" max="1" chance="11.5105" /> <!-- Elemental Bow -->
+					<item id="285" min="1" max="1" chance="11.5105" /> <!-- Noble Elven Bow -->
+					<item id="2085" min="24" max="72" chance="18.3283" /> <!-- Crossbow Shaft -->
+					<item id="2086" min="8" max="22" chance="58.6507" /> <!-- Elven Bow of Nobility Shaft -->
 				</group>
-				<group chance="89.0571">
-					<item id="2086" min="8" max="22" chance="24.2539" /> <!-- Elven Bow of Nobility Shaft -->
-					<item id="952" min="12" max="36" chance="75.7461" /> <!-- Scroll: Enchant Armor (Grade C) -->
+				<group chance="85.2299">
+					<item id="952" min="12" max="36" chance="100" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -361,13 +331,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="1.6213">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="26" />
 			<height normal="25.5" />
@@ -393,13 +356,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="81.0667">
-					<item id="1341" min="20" max="60" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="26" />
 			<height normal="25.5" />
@@ -416,7 +372,7 @@
 		</parameters>
 		<race>ELEMENTAL</race>
 		<sex>MALE</sex>
-		<acquire exp="2988757" sp="448385" />
+		<acquire exp="3983097.546" sp="535296" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="262379.847926583" hpRegen="88.6953584956072" mp="889.8" mpRegen="2.4" />
 			<attack physical="1142.75903411993" magical="324.540533096856" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -439,27 +395,27 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="3.2033">
-					<item id="300" min="1" max="1" chance="100" /> <!-- Great Axe -->
+				<group chance="100">
+					<item id="8171" min="2" max="7" chance="72" /> <!-- Angel's Soul: B-Grade -->
+					<item id="8176" min="1" max="3" chance="80" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="13.0208">
-					<item id="2397" min="1" max="1" chance="30.4183" /> <!-- Tunic of Zubei -->
-					<item id="2402" min="1" max="1" chance="48.7689" /> <!-- Stockings of Zubei -->
-					<item id="2406" min="1" max="1" chance="20.8129" /> <!-- Avadon Robe -->
+				<group chance="68.816">
+					<item id="2397" min="1" max="1" chance="9.4025" /> <!-- Tunic of Zubei -->
+					<item id="2402" min="1" max="1" chance="15.0405" /> <!-- Stockings of Zubei -->
+					<item id="2406" min="1" max="1" chance="5.7836" /> <!-- Avadon Robe -->
+					<item id="4069" min="81" max="243" chance="8.1898" /> <!-- Tunic of Zubei Fabric -->
+					<item id="4070" min="40" max="120" chance="25.1809" /> <!-- Stockings of Zubei Fabric -->
+					<item id="4071" min="14" max="42" chance="36.4027" /> <!-- Avadon Robe Fabric -->
 				</group>
-				<group chance="99.1818">
-					<item id="4069" min="81" max="243" chance="4.53319" /> <!-- Tunic of Zubei Fabric -->
-					<item id="4070" min="40" max="120" chance="13.9378" /> <!-- Stockings of Zubei Fabric -->
-					<item id="4071" min="14" max="42" chance="20.1491" /> <!-- Avadon Robe Fabric -->
-					<item id="4113" min="12" max="36" chance="30.0527" /> <!-- Great Axe Head -->
-					<item id="4622" min="1" max="3" chance="31.3272" /> <!-- Greater Dye of MEN <Men+4 Wit-4> -->
+				<group chance="42.5807">
+					<item id="300" min="1" max="1" chance="12.2523" /> <!-- Great Axe -->
+					<item id="4113" min="12" max="36" chance="87.7477" /> <!-- Great Axe Head -->
 				</group>
-				<group chance="98.2635">
-					<item id="4623" min="2" max="4" chance="21.0801" /> <!-- Greater Dye of WIT <Wit+4 Int-4> -->
-					<item id="4624" min="2" max="6" chance="15.8099" /> <!-- Greater Dye of WIT <Wit+4 Men-4> -->
-					<item id="6572" min="1" max="1" chance="12.2264" /> <!-- Blessed Scroll: Enchant Armor (Grade B) -->
-					<item id="8171" min="1" max="1" chance="25.4418" /> <!-- Angel's Soul: B-Grade -->
-					<item id="8176" min="1" max="1" chance="25.4418" /> <!-- Destruction Tombstone -->
+				<group chance="99.4474">
+					<item id="4622" min="1" max="3" chance="39.1645" /> <!-- Greater Dye of MEN (Men+4 Wit-4) -->
+					<item id="4623" min="2" max="4" chance="26.1097" /> <!-- Greater Dye of WIT (Wit+4 Int-4) -->
+					<item id="4624" min="2" max="6" chance="19.5822" /> <!-- Greater Dye of WIT (Wit+4 Men-4) -->
+					<item id="6572" min="1" max="1" chance="15.1436" /> <!-- Blessed Scroll: Enchant Armor (Grade B) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -494,13 +450,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="ARCHER" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="18.8978">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" />
 			<height normal="30" />
@@ -527,13 +476,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="85.04">
-					<item id="1342" min="20" max="60" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="9" />
 			<height normal="20" />
@@ -553,7 +495,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="145" /> <!-- rhand: Sword of Whispering Death -->
-		<acquire exp="2494222" sp="346727" />
+		<acquire exp="3551193.057" sp="422350" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="213145.164737758" hpRegen="73.9338965895966" mp="747.8" mpRegen="2.1" />
 			<attack physical="857.796934516553" magical="196.056732211217" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -580,29 +522,27 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="2.6354">
-					<item id="300" min="1" max="1" chance="100" /> <!-- Great Axe -->
+				<group chance="100">
+					<item id="8158" min="2" max="5" chance="77" /> <!-- Skull of the Dead: C-Grade -->
+					<item id="8176" min="1" max="3" chance="67" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="10.7127">
-					<item id="2384" min="1" max="1" chance="30.4181" /> <!-- Zubei's Leather Shirt -->
-					<item id="2388" min="1" max="1" chance="48.7692" /> <!-- Zubei's Leather Gaiters -->
-					<item id="2390" min="1" max="1" chance="20.8127" /> <!-- Avadon Leather Armor -->
+				<group chance="57.7678">
+					<item id="2384" min="1" max="1" chance="9.4025" /> <!-- Zubei's Leather Shirt -->
+					<item id="2388" min="1" max="1" chance="15.0405" /> <!-- Zubei's Leather Gaiters -->
+					<item id="2390" min="1" max="1" chance="5.7836" /> <!-- Avadon Leather Armor -->
+					<item id="4066" min="81" max="243" chance="8.1898" /> <!-- Zubei's Leather Shirt Fabric -->
+					<item id="4067" min="40" max="120" chance="25.1809" /> <!-- Zubei's Leather Gaiter Texture -->
+					<item id="4068" min="14" max="42" chance="36.4027" /> <!-- Avadon Leather Armor Lining -->
 				</group>
-				<group chance="97.3965">
-					<item id="4068" min="14" max="42" chance="16.8813" /> <!-- Avadon Leather Armor Lining -->
-					<item id="4066" min="9" max="27" chance="34.1813" /> <!-- Zubei's Leather Shirt Fabric -->
-					<item id="4067" min="40" max="120" chance="11.6773" /> <!-- Zubei's Leather Gaiter Texture -->
-					<item id="4113" min="12" max="36" chance="25.1785" /> <!-- Great Axe Head -->
-					<item id="952" min="21" max="63" chance="12.0815" /> <!-- Scroll: Enchant Armor (Grade C) -->
+				<group chance="35.7445">
+					<item id="300" min="1" max="1" chance="12.2523" /> <!-- Great Axe -->
+					<item id="4113" min="12" max="36" chance="87.7477" /> <!-- Great Axe Head -->
 				</group>
-				<group chance="75.7946">
-					<item id="4604" min="2" max="6" chance="27.1687" /> <!-- Greater Dye of CON <Con+3 Dex-3> -->
-					<item id="4605" min="3" max="7" chance="21.7349" /> <!-- Greater Dye of DEX <Dex+3 Str-3> -->
-					<item id="4606" min="3" max="9" chance="18.1125" /> <!-- Greater Dye of DEX <Dex+3 Con-3> -->
-					<item id="8159" min="4" max="4" chance="32.9839" /> <!-- Skull of the Dead: B-Grade -->
-				</group>
-				<group chance="25">
-					<item id="8176" min="7" max="7" chance="100" /> <!-- Destruction Tombstone -->
+				<group chance="80.0162">
+					<item id="4604" min="2" max="6" chance="32.9154" /> <!-- Greater Dye of CON (Con+3 Dex-3) -->
+					<item id="4605" min="3" max="7" chance="26.3323" /> <!-- Greater Dye of DEX (Dex+3 Str-3) -->
+					<item id="4606" min="3" max="9" chance="21.9436" /> <!-- Greater Dye of DEX (Dex+3 Con-3) -->
+					<item id="952" min="21" max="63" chance="18.8087" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -639,13 +579,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="15.4489">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" grown="13" />
 			<height normal="25" grown="31" />
@@ -675,13 +608,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="ARCHER" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="69.52">
-					<item id="1342" min="20" max="60" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" />
 			<height normal="27" />
@@ -698,7 +624,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="3346092" sp="522780" />
+		<acquire exp="4154684.046" sp="587467" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="307124.575734241" hpRegen="101.297743589404" mp="1036.8" mpRegen="2.4" />
 			<attack physical="1468.52522558981" magical="462.900273177621" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -722,30 +648,29 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="2.4403">
-					<item id="268" min="1" max="1" chance="100" /> <!-- Bellion Cestus -->
+				<group chance="100">
+					<item id="8168" min="2" max="7" chance="74" /> <!-- False Nucleus of Life: B-Grade -->
+					<item id="8176" min="1" max="3" chance="83" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="26.5068">
-					<item id="601" min="1" max="1" chance="25" /> <!-- Boots of Doom -->
-					<item id="2439" min="1" max="1" chance="25" /> <!-- Blue Wolf Boots -->
-					<item id="2475" min="1" max="1" chance="25" /> <!-- Doom Gloves -->
-					<item id="2487" min="1" max="1" chance="25" /> <!-- Blue Wolf Gloves -->
+				<group chance="61.5153">
+					<item id="601" min="1" max="1" chance="15.7283" /> <!-- Sealed Doom Boots -->
+					<item id="2439" min="1" max="1" chance="15.7283" /> <!-- Sealed Blue Wolf Boots -->
+					<item id="2475" min="1" max="1" chance="15.7283" /> <!-- Sealed Doom Gloves -->
+					<item id="2487" min="1" max="1" chance="15.7283" /> <!-- Sealed Blue Wolf Gloves -->
+					<item id="4099" min="60" max="180" chance="18.2056" /> <!-- Doom Boots Part -->
+					<item id="4090" min="116" max="346" chance="9.4574" /> <!-- Blue Wolf Boots Design -->
+					<item id="4091" min="192" max="576" chance="5.6892" /> <!-- Doom Gloves Part -->
+					<item id="4096" min="293" max="877" chance="3.7346" /> <!-- Blue Wolf Gloves Fabric -->
 				</group>
-				<group chance="94.6553">
-					<item id="4091" min="192" max="576" chance="3.29025" /> <!-- Doom Gloves Part -->
-					<item id="4090" min="116" max="346" chance="5.46953" /> <!-- Blue Wolf Boots Design -->
-					<item id="4099" min="60" max="180" chance="10.5288" /> <!-- Doom Boots Part -->
-					<item id="4096" min="23" max="67" chance="28.0768" /> <!-- Blue Wolf Gloves Fabric -->
-					<item id="4120" min="12" max="36" chance="30.7452" /> <!-- Bellion Cestus Edge -->
-					<item id="947" min="1" max="1" chance="21.8893" /> <!-- Scroll: Enchant Weapon (Grade B) -->
+				<group chance="36.2626">
+					<item id="268" min="1" max="1" chance="9.8165" /> <!-- Bellion Cestus -->
+					<item id="4120" min="12" max="36" chance="90.1835" /> <!-- Bellion Cestus Edge -->
 				</group>
-				<group chance="77.4">
-					<item id="4619" min="1" max="3" chance="46.1539" /> <!-- Greater Dye of INT <Int+4 Men-4> -->
-					<item id="4620" min="2" max="4" chance="30.7691" /> <!-- Greater Dye of INT <Int+4 Wit-4> -->
-					<item id="4621" min="2" max="6" chance="23.077" /> <!-- Greater Dye of MEN <Men+4 Int-4> -->
-				</group>
-				<group chance="25">
-					<item id="8176" min="8" max="8" chance="100" /> <!-- Destruction Tombstone -->
+				<group chance="78.1454">
+					<item id="4619" min="5" max="15" chance="10.274" /> <!-- Greater Dye of INT (Int+4 Men-4) -->
+					<item id="4620" min="2" max="4" chance="34.2466" /> <!-- Greater Dye of INT (Int+4 Wit-4) -->
+					<item id="4621" min="2" max="6" chance="25.6849" /> <!-- Greater Dye of MEN (Men+4 Int-4) -->
+					<item id="947" min="1" max="1" chance="29.7945" /> <!-- Scroll: Enchant Weapon (Grade B) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -781,13 +706,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="22.7733">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13" />
 			<height normal="22" />
@@ -814,13 +732,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="34.16">
-					<item id="1342" min="60" max="180" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13" />
 			<height normal="22" />
@@ -837,7 +748,7 @@
 		<race>FAIRY</race>
 		<sex>MALE</sex>
 		<equipment rhand="291" /> <!-- rhand: Trident -->
-		<acquire exp="730469" sp="69595" />
+		<acquire exp="2541012.481" sp="79280" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="86632.6170728744" hpRegen="46.0963284168942" mp="259.2" mpRegen="1.5" />
 			<attack physical="148.444637760902" magical="18.7186896910546" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -863,22 +774,20 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="8.9774">
-					<item id="316" min="1" max="1" chance="50" /> <!-- Blood of Saints -->
-					<item id="317" min="1" max="1" chance="50" /> <!-- Tome of Blood -->
+				<group chance="63.9842">
+					<item id="393" min="1" max="1" chance="26.1614" /> <!-- Mithril Banded Mail -->
+					<item id="394" min="1" max="1" chance="26.1614" /> <!-- Reinforced Leather Shirt -->
+					<item id="415" min="4" max="12" chance="5.2269" /> <!-- Mithril Banded Gaiters -->
+					<item id="416" min="5" max="13" chance="4.6461" /> <!-- Reinforced Leather Gaiters -->
+					<item id="1938" min="53" max="157" chance="9.7987" /> <!-- Mithril Banded Mail Material -->
+					<item id="1939" min="24" max="72" chance="28.0055" /> <!-- Mithril Banded Gaiters Material -->
 				</group>
-				<group chance="49.4336">
-					<item id="416" min="1" max="1" chance="30.7443" /> <!-- Reinforced Leather Gaiters -->
-					<item id="393" min="1" max="1" chance="19.2557" /> <!-- Mithril Banded Mail -->
-					<item id="394" min="1" max="1" chance="19.2557" /> <!-- Reinforced Leather Shirt -->
-					<item id="415" min="1" max="1" chance="30.7443" /> <!-- Mithril Banded Gaiters -->
+				<group chance="73.0704">
+					<item id="316" min="1" max="1" chance="10.8148" /> <!-- Sage's Blood -->
+					<item id="317" min="1" max="1" chance="10.8148" /> <!-- Tome of Blood -->
+					<item id="2030" min="3" max="9" chance="78.3704" /> <!-- Tome of Blood Page -->
 				</group>
-				<group chance="60.1751">
-					<item id="1939" min="24" max="72" chance="21.999" /> <!-- Mithril Banded Gaiters Material -->
-					<item id="1938" min="53" max="157" chance="7.6972" /> <!-- Mithril Banded Mail Material -->
-					<item id="2030" min="3" max="9" chance="70.3038" /> <!-- Tome of Blood Page -->
-				</group>
-				<group chance="58.6108">
+				<group chance="79.3367">
 					<item id="956" min="12" max="36" chance="100" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
@@ -900,7 +809,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="8" /> <!-- rhand: Willow Staff -->
-		<acquire exp="1174184" sp="135023" />
+		<acquire exp="1918616.992" sp="135504" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="65791.6741786232" hpRegen="25.6128307622386" mp="387.72" mpRegen="1.8" />
 			<attack physical="151.742801059792" magical="12.040611940131" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -924,26 +833,24 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="5.4285">
-					<item id="159" min="1" max="1" chance="20" /> <!-- Bonebreaker -->
-					<item id="190" min="1" max="1" chance="20" /> <!-- Atuba Mace -->
-					<item id="189" min="1" max="1" chance="20" /> <!-- Staff of Life -->
-					<item id="188" min="1" max="1" chance="20" /> <!-- Ghost Staff -->
-					<item id="187" min="1" max="1" chance="20" /> <!-- Atuba Hammer -->
+				<group chance="72.5609">
+					<item id="396" min="1" max="1" chance="29.0162" /> <!-- Salamander Skin Mail -->
+					<item id="1952" min="12" max="36" chance="70.9838" /> <!-- Salamander Skin Mail Texture -->
 				</group>
-				<group chance="15.1836">
-					<item id="396" min="1" max="1" chance="100" /> <!-- Salamander Skin Mail -->
+				<group chance="78.8605">
+					<item id="159" min="1" max="1" chance="2.117" /> <!-- Bonebreaker -->
+					<item id="187" min="1" max="1" chance="2.117" /> <!-- Atuba Hammer -->
+					<item id="188" min="1" max="1" chance="2.117" /> <!-- Ghost Staff -->
+					<item id="189" min="1" max="1" chance="2.117" /> <!-- Staff of Life -->
+					<item id="190" min="1" max="1" chance="2.117" /> <!-- Atuba Mace -->
+					<item id="2048" min="2" max="6" chance="30.3479" /> <!-- Bonebreaker Head -->
+					<item id="2049" min="3" max="7" chance="24.2784" /> <!-- Atuba Hammer Head -->
+					<item id="2050" min="7" max="21" chance="9.1939" /> <!-- Ghost Staff Head -->
+					<item id="2051" min="12" max="36" chance="5.3631" /> <!-- Staff of Life Shaft -->
+					<item id="2058" min="3" max="9" chance="20.2317" /> <!-- Atuba Mace Head -->
 				</group>
-				<group chance="82.7787">
-					<item id="1952" min="12" max="36" chance="52.5096" /> <!-- Salamander Skin Mail Texture -->
-					<item id="2058" min="3" max="9" chance="16.2666" /> <!-- Atuba Mace Head -->
-					<item id="2051" min="12" max="36" chance="4.31198" /> <!-- Staff of Life Shaft -->
-					<item id="2050" min="7" max="21" chance="7.39188" /> <!-- Ghost Staff Head -->
-					<item id="2049" min="3" max="7" chance="19.5199" /> <!-- Atuba Hammer Head -->
-				</group>
-				<group chance="56.3853">
-					<item id="2048" min="2" max="6" chance="35.821" /> <!-- Bonebreaker Head -->
-					<item id="6574" min="1" max="1" chance="64.179" /> <!-- Blessed Scroll: Enchant Armor (Grade C) -->
+				<group chance="42.8808">
+					<item id="6574" min="1" max="1" chance="100" /> <!-- Blessed Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -981,13 +888,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="1.072">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="8" />
 			<height normal="23" />
@@ -1016,13 +916,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="53.6">
-					<item id="1341" min="20" max="60" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="10" />
 			<height normal="30" />
@@ -1041,7 +934,7 @@
 		<race>BUG</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="150" /> <!-- rhand: Elemental Sword -->
-		<acquire exp="1753455" sp="156895" />
+		<acquire exp="2316589.526" sp="188679" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="87402.9727104333" hpRegen="33.958547538795" mp="387.72" mpRegen="1.8" />
 			<attack physical="284.019718709791" magical="41.7771853910081" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1066,20 +959,18 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="7.5089">
-					<item id="262" min="1" max="1" chance="100" /> <!-- Scallop Jamadhr -->
+				<group chance="61.4014">
+					<item id="353" min="1" max="1" chance="30.8014" /> <!-- Half Plate Armor -->
+					<item id="380" min="4" max="12" chance="6.1603" /> <!-- Plate Gaiters -->
+					<item id="1950" min="53" max="157" chance="14.3198" /> <!-- Half Plate Temper -->
+					<item id="1951" min="24" max="72" chance="48.7185" /> <!-- Plate Gaiters Part -->
 				</group>
-				<group chance="29.9871">
-					<item id="353" min="1" max="1" chance="38.4252" /> <!-- Half Plate Armor -->
-					<item id="380" min="1" max="1" chance="61.5748" /> <!-- Plate Gaiters -->
+				<group chance="41.7039">
+					<item id="262" min="1" max="1" chance="29.5049" /> <!-- Scallop Jamadhr -->
+					<item id="2053" min="12" max="36" chance="70.4951" /> <!-- Scallop Jamadhr Edge -->
 				</group>
-				<group chance="53.9365">
-					<item id="1950" min="53" max="157" chance="12.9102" /> <!-- Half Plate Temper -->
-					<item id="1951" min="24" max="72" chance="43.9226" /> <!-- Plate Gaiters Part -->
-					<item id="2053" min="12" max="36" chance="43.1672" /> <!-- Scallop Jamadhr Edge -->
-				</group>
-				<group chance="79.6395">
-					<item id="951" min="1" max="3" chance="100" /> <!-- Scroll: Enchant Weapon (Grade C) -->
+				<group chance="33.5203">
+					<item id="951" min="3" max="9" chance="100" /> <!-- Scroll: Enchant Weapon (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -1113,13 +1004,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="1.072">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="9" grown="11" />
 			<height normal="24" grown="26.4" />
@@ -1146,13 +1030,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="53.6">
-					<item id="1341" min="20" max="60" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="10" grown="18" />
 			<height normal="25" grown="30.8" />
@@ -1170,7 +1047,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="84" /> <!-- rhand: Homunkulus's Sword -->
-		<acquire exp="1655129" sp="248433" />
+		<acquire exp="2328069.171" sp="284981" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="148076.094026853" hpRegen="51.7193112926872" mp="720" mpRegen="2.1" />
 			<attack physical="431.283359498593" magical="51.9275982726895" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1193,29 +1070,27 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="2.2858">
-					<item id="286" min="1" max="1" chance="100" /> <!-- Eminence Bow -->
+				<group chance="100">
+					<item id="8158" min="1" max="3" chance="87" /> <!-- Skull of the Dead: C-Grade -->
+					<item id="8176" min="1" max="1" chance="87" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="23.8962">
-					<item id="119" min="1" max="1" chance="23.0622" /> <!-- Necklace of Binding -->
-					<item id="886" min="1" max="1" chance="46.2061" /> <!-- Ring of Binding -->
-					<item id="855" min="1" max="1" chance="30.7317" /> <!-- Nassen's Earring -->
+				<group chance="65.2917">
+					<item id="119" min="1" max="1" chance="14.8393" /> <!-- Necklace of Seal -->
+					<item id="855" min="1" max="1" chance="19.7857" /> <!-- Nassen's Earring -->
+					<item id="886" min="1" max="1" chance="29.6786" /> <!-- Ring of Seal -->
+					<item id="1920" min="140" max="420" chance="3.9388" /> <!-- Necklace of Binding Chain -->
+					<item id="1918" min="81" max="243" chance="8.6166" /> <!-- Nassen's Earring Gemstone -->
+					<item id="2917" min="40" max="120" chance="23.141" /> <!-- Ring of Binding Gemstone -->
 				</group>
-				<group chance="89.5739">
-					<item id="2917" min="40" max="120" chance="12.479" /> <!-- Ring of Binding Gemstone -->
-					<item id="1920" min="14" max="42" chance="21.24" /> <!-- Necklace of Binding Chain -->
-					<item id="1918" min="81" max="243" chance="4.64655" /> <!-- Nassen's Earring Gemstone -->
-					<item id="2121" min="3" max="9" chance="59.9447" /> <!-- Eminence Bow Shaft -->
-					<item id="6573" min="1" max="1" chance="1.68978" /> <!-- Blessed Scroll: Enchant Weapon (Grade C) -->
+				<group chance="76.5996">
+					<item id="286" min="1" max="1" chance="5.2457" /> <!-- Eminence Bow -->
+					<item id="2121" min="3" max="9" chance="94.7543" /> <!-- Eminence Bow Shaft -->
 				</group>
-				<group chance="92.4979">
-					<item id="4609" min="1" max="1" chance="54.5455" /> <!-- Greater Dye of MEN <Men+3 Int-3> -->
-					<item id="4608" min="2" max="4" chance="18.1818" /> <!-- Greater Dye of INT <Int+3 Wit-3> -->
-					<item id="4607" min="1" max="3" chance="27.2727" /> <!-- Greater Dye of INT <Int+3 Men-3> -->
-				</group>
-				<group chance="50">
-					<item id="8158" min="4" max="6" chance="50" /> <!-- Skull of the Dead: C-Grade -->
-					<item id="8176" min="2" max="3" chance="50" /> <!-- Destruction Tombstone -->
+				<group chance="75.9277">
+					<item id="4607" min="1" max="3" chance="44.9102" /> <!-- Greater Dye of INT (Int+3 Men-3) -->
+					<item id="4608" min="2" max="4" chance="29.9401" /> <!-- Greater Dye of INT (Int+3 Wit-3) -->
+					<item id="4609" min="2" max="6" chance="22.4551" /> <!-- Greater Dye of MEN (Men+3 Int-3) -->
+					<item id="6573" min="1" max="1" chance="2.6946" /> <!-- Blessed Scroll: Enchant Weapon (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -1250,13 +1125,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="ARCHER" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="66.64">
-					<item id="1342" min="20" max="60" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="12" />
 			<height normal="27" />
@@ -1283,13 +1151,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="14.8089">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="12" grown="14" />
 			<height normal="24" grown="28.8" />
@@ -1306,7 +1167,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="3145490" sp="461913" />
+		<acquire exp="3895771.537" sp="516213" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="242937.111327544" hpRegen="82.9561669443548" mp="832.4" mpRegen="2.4" />
 			<attack physical="1023.10031543056" magical="279.752902373776" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1329,27 +1190,29 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="3.5465">
-					<item id="284" min="1" max="1" chance="100" /> <!-- Dark Elven Long Bow -->
+				<group chance="100">
+					<item id="8168" min="2" max="6" chance="79" /> <!-- False Nucleus of Life: B-Grade -->
+					<item id="8176" min="1" max="3" chance="79" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="32.0166">
-					<item id="503" min="1" max="1" chance="20.5971" /> <!-- Zubei's Helmet -->
-					<item id="633" min="1" max="1" chance="29.4029" /> <!-- Zubei's Shield -->
-					<item id="673" min="1" max="1" chance="29.4029" /> <!-- Avadon Shield -->
-					<item id="2415" min="1" max="1" chance="20.5971" /> <!-- Avadon Circlet -->
+				<group chance="75.7492">
+					<item id="503" min="1" max="1" chance="12.6448" /> <!-- Zubei's Helmet -->
+					<item id="633" min="1" max="1" chance="18.0649" /> <!-- Zubei's Shield -->
+					<item id="673" min="1" max="1" chance="18.0649" /> <!-- Avadon Shield -->
+					<item id="2415" min="1" max="1" chance="12.6448" /> <!-- Avadon Circlet -->
+					<item id="4102" min="192" max="576" chance="4.4266" /> <!-- Zubei's Helmet Design -->
+					<item id="4101" min="116" max="346" chance="9.4977" /> <!-- Zubei's Shield Fragment -->
+					<item id="4439" min="60" max="180" chance="21.7506" /> <!-- Avadon Shield Fragment -->
+					<item id="4072" min="293" max="877" chance="2.9057" /> <!-- Avadon Circlet Pattern -->
 				</group>
-				<group chance="82.4113">
-					<item id="4101" min="116" max="346" chance="7.81167" /> <!-- Zubei's Shield Fragment -->
-					<item id="4439" min="60" max="180" chance="17.8893" /> <!-- Avadon Shield Fragment -->
-					<item id="4072" min="293" max="877" chance="2.38984" /> <!-- Avadon Circlet Pattern -->
-					<item id="4102" min="192" max="576" chance="3.64076" /> <!-- Zubei's Helmet Design -->
-					<item id="4112" min="12" max="36" chance="44.0583" /> <!-- Dark Elven Longbow Shaft -->
-					<item id="947" min="1" max="1" chance="24.2101" /> <!-- Scroll: Enchant Weapon (Grade B) -->
+				<group chance="45.727">
+					<item id="284" min="1" max="1" chance="11.2615" /> <!-- Dark Elven Long Bow -->
+					<item id="4112" min="12" max="36" chance="88.7385" /> <!-- Dark Elven Longbow Shaft -->
 				</group>
-				<group chance="74.5331">
-					<item id="4613" min="1" max="3" chance="46.1539" /> <!-- Greater Dye of STR <Str+4 Con-4> -->
-					<item id="4614" min="2" max="4" chance="30.7692" /> <!-- Greater Dye of STR <Str+4 Dex-4> -->
-					<item id="4615" min="2" max="6" chance="23.077" /> <!-- Greater Dye of CON <Con+4 Str-4> -->
+				<group chance="74.8367">
+					<item id="4613" min="5" max="15" chance="10.274" /> <!-- Greater Dye of STR (Str+4 Con-4) -->
+					<item id="4614" min="2" max="4" chance="34.2466" /> <!-- Greater Dye of STR (Str+4 Dex-4) -->
+					<item id="4615" min="2" max="6" chance="25.6849" /> <!-- Greater Dye of CON (Con+4 Str-4) -->
+					<item id="947" min="1" max="1" chance="29.7945" /> <!-- Scroll: Enchant Weapon (Grade B) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -1385,13 +1248,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="17.4578">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13" />
 			<height normal="22" />
@@ -1417,13 +1273,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="78.56">
-					<item id="1342" min="20" max="60" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="15" />
 			<height normal="28" />
@@ -1441,7 +1290,7 @@
 		<race>DEMONIC</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="3939" /> <!-- rhand: Lady's Fan -->
-		<acquire exp="1820975" sp="806823" />
+		<acquire exp="4092905.014" sp="566683" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="290050.43916039" hpRegen="96.6048021593169" mp="977.4" mpRegen="2.4" />
 			<attack physical="1334.36258276291" magical="398.973953284864" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1466,23 +1315,25 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="2.5525">
-					<item id="288" min="1" max="1" chance="100" /> <!-- Carnage Bow -->
+				<group chance="100">
+					<item id="8159" min="2" max="6" chance="82" /> <!-- Skull of the Dead: B-Grade -->
+					<item id="8176" min="1" max="3" chance="82" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="9.8181">
-					<item id="5297" min="1" max="1" chance="30.4682" /> <!-- Sealed Dark Crystal Leather Armor -->
-					<item id="5298" min="1" max="1" chance="48.7202" /> <!-- Sealed Dark Crystal Leggings -->
-					<item id="5301" min="1" max="1" chance="20.8116" /> <!-- Sealed Tallum Leather Armor -->
+				<group chance="54.9566">
+					<item id="5297" min="1" max="1" chance="6.8601" /> <!-- Sealed Dark Crystal Leather Armor -->
+					<item id="5298" min="1" max="1" chance="10.9721" /> <!-- Sealed Dark Crystal Leggings -->
+					<item id="5301" min="1" max="1" chance="4.221" /> <!-- Sealed Tallum Leather Armor -->
+					<item id="5478" min="9" max="27" chance="42.8005" /> <!-- Sealed Dark Crystal Leather Armor Pattern -->
+					<item id="5482" min="28" max="84" chance="21.5934" /> <!-- Sealed Dark Crystal Leggings Design -->
+					<item id="5479" min="20" max="60" chance="13.5529" /> <!-- Sealed Tallum Leather Armor Pattern -->
 				</group>
-				<group chance="94.1791">
-					<item id="5478" min="9" max="27" chance="25.7446" /> <!-- Sealed Dark Crystal Leather Armor Pattern -->
-					<item id="5482" min="28" max="84" chance="12.9884" /> <!-- Sealed Dark Crystal Leggings Design -->
-					<item id="5479" min="20" max="60" chance="8.15213" /> <!-- Sealed Tallum Leather Armor Pattern -->
-					<item id="5535" min="12" max="36" chance="35.2559" /> <!-- Carnage Bow Stave -->
-					<item id="729" min="1" max="1" chance="17.859" /> <!-- Scroll: Enchant Weapon (Grade A) -->
+				<group chance="35.4261">
+					<item id="288" min="1" max="1" chance="9.0731" /> <!-- Carnage Bow -->
+					<item id="5535" min="12" max="36" chance="90.9269" /> <!-- Carnage Bow Stave -->
 				</group>
-				<group chance="16.8194">
-					<item id="6570" min="1" max="1" chance="100" /> <!-- Blessed Scroll: Enchant Armor (Grade A) -->
+				<group chance="32.6339">
+					<item id="6570" min="1" max="1" chance="50" /> <!-- Blessed Scroll: Enchant Armor (Grade A) -->
+					<item id="729" min="1" max="1" chance="50" /> <!-- Scroll: Enchant Weapon (Grade A) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -1519,13 +1370,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="87.1429">
-					<item id="1343" min="20" max="60" chance="100" /> <!-- Silver Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13" />
 			<height normal="32" />
@@ -1558,13 +1402,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="87.1429">
-					<item id="1343" min="20" max="60" chance="100" /> <!-- Silver Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" />
 			<height normal="28.5" />
@@ -1582,7 +1419,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="189" /> <!-- rhand: Staff of Life -->
-		<acquire exp="1915900" sp="918808" />
+		<acquire exp="4596479.211" sp="802604" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="373386.071242416" hpRegen="117.68436242886" mp="1345.8" mpRegen="2.7" />
 			<attack physical="2154.88111713047" magical="717.403871261232" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1607,28 +1444,29 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="47.8648">
-					<item id="5313" min="1" max="1" chance="25" /> <!-- Sealed Gauntlets of Nightmare -->
-					<item id="5314" min="1" max="1" chance="25" /> <!-- Sealed Boots of Nightmare -->
-					<item id="5318" min="1" max="1" chance="25" /> <!-- Sealed Majestic Gauntlets -->
-					<item id="5319" min="1" max="1" chance="25" /> <!-- Sealed Majestic Boots -->
-				</group>
-				<group chance="78.9684">
-					<item id="5503" min="293" max="877" chance="3.84989" /> <!-- Sealed Majestic Boots Lining -->
-					<item id="5502" min="116" max="346" chance="9.74947" /> <!-- Sealed Boots of Nightmare Lining -->
-					<item id="5515" min="192" max="576" chance="5.865" /> <!-- Sealed Majestic Gauntlets Design -->
-					<item id="5514" min="60" max="180" chance="18.7676" /> <!-- Sealed Gauntlets of Nightmare Design -->
-					<item id="6577" min="1" max="1" chance="0.92201" /> <!-- Blessed Scroll: Enchant Weapon (Grade S) -->
-					<item id="959" min="1" max="1" chance="5.53145" /> <!-- Scroll: Enchant Weapon (Grade S) -->
-					<item id="960" min="1" max="1" chance="55.3145" /> <!-- Scroll: Enchant Armor (Grade S) -->
-				</group>
-				<group chance="75">
-					<item id="8160" min="1" max="3" chance="33.3333" /> <!-- Skull of the Dead: A-Grade -->
-					<item id="8176" min="3" max="9" chance="33.3333" /> <!-- Destruction Tombstone -->
-					<item id="8619" min="1" max="1" chance="33.3333" /> <!-- Ancient Book - Divine Inspiration (Original Language Version) -->
-				</group>
 				<group chance="100">
-					<item id="8619" min="1" max="1" chance="75" /> <!-- Ancient Book - Divine Inspiration (Original Language Version) -->
+					<item id="8619" min="1" max="1" chance="52" /> <!-- Ancient Book - Divine Inspiration (Original Language Version) -->
+					<item id="8160" min="3" max="8" chance="74" /> <!-- Skull of the Dead: A-Grade -->
+					<item id="8176" min="2" max="3" chance="82" /> <!-- Destruction Tombstone -->
+				</group>
+				<group chance="62.8201">
+					<item id="5313" min="1" max="1" chance="8.645" /> <!-- Sealed Gauntlets of Nightmare -->
+					<item id="5314" min="1" max="1" chance="8.645" /> <!-- Sealed Boots of Nightmare -->
+					<item id="5318" min="1" max="1" chance="8.645" /> <!-- Sealed Majestic Gauntlets -->
+					<item id="5319" min="1" max="1" chance="8.645" /> <!-- Sealed Majestic Boots -->
+					<item id="5514" min="60" max="180" chance="8.2433" /> <!-- Sealed Gauntlets of Nightmare Design -->
+					<item id="5502" min="116" max="346" chance="4.2822" /> <!-- Sealed Boots of Nightmare Lining -->
+					<item id="5515" min="16" max="48" chance="30.9123" /> <!-- Sealed Majestic Gauntlets Design -->
+					<item id="5503" min="23" max="67" chance="21.9822" /> <!-- Sealed Majestic Boots Lining -->
+				</group>
+				<group chance="27.3544">
+					<item id="305" min="1" max="1" chance="7.7821" /> <!-- Tallum Glaive -->
+					<item id="5541" min="12" max="36" chance="92.2179" /> <!-- Tallum Glaive Edge -->
+				</group>
+				<group chance="42.6081">
+					<item id="959" min="1" max="1" chance="8.9552" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="89.5522" /> <!-- Scroll: Enchant Armor (Grade S) -->
+					<item id="6577" min="1" max="1" chance="1.4926" /> <!-- Blessed Scroll: Enchant Weapon (Grade S) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -1665,13 +1503,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="ARCHER" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="89.85">
-					<item id="1344" min="20" max="60" chance="100" /> <!-- Mithril Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" />
 			<height normal="27" />
@@ -1700,13 +1531,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="89.85">
-					<item id="1344" min="20" max="60" chance="100" /> <!-- Mithril Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="6" />
 			<height normal="12" />
@@ -1725,7 +1549,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="750326" sp="74683" />
+		<acquire exp="2390044.804" sp="97281" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="48983.9727616865" hpRegen="20.2128543987694" mp="300.96" mpRegen="1.5" />
 			<attack physical="94.803457233182" magical="6.05989363604939" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1752,24 +1576,22 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="12.7611">
-					<item id="83" min="1" max="1" chance="23.69" /> <!-- Sword of Magic -->
-					<item id="144" min="1" max="1" chance="23.69" /> <!-- Sword of Occult -->
-					<item id="130" min="1" max="1" chance="17.54" /> <!-- Elven Sword -->
-					<item id="127" min="1" max="1" chance="17.54" /> <!-- Crimson Sword -->
-					<item id="124" min="1" max="1" chance="17.54" /> <!-- Two-Handed Sword -->
+				<group chance="50.3817">
+					<item id="849" min="4" max="10" chance="18.484" /> <!-- Tiger's Eye Earring -->
+					<item id="880" min="3" max="7" chance="38.7379" /> <!-- Black Pearl Ring -->
+					<item id="912" min="4" max="12" chance="12.124" /> <!-- Near Forest Necklace -->
+					<item id="1901" min="72" max="216" chance="30.6541" /> <!-- Tiger's Eye Earring Stone -->
 				</group>
-				<group chance="67.3474">
-					<item id="849" min="1" max="1" chance="49.9829" /> <!-- Tiger's Eye Earring -->
-					<item id="912" min="1" max="1" chance="37.5018" /> <!-- Near Forest Necklace -->
-					<item id="880" min="3" max="9" chance="12.5153" /> <!-- Black Pearl Ring -->
+				<group chance="56.9862">
+					<item id="83" min="1" max="1" chance="10.2596" /> <!-- Sword of Magic -->
+					<item id="144" min="1" max="1" chance="10.2596" /> <!-- Sword of Occult -->
+					<item id="124" min="1" max="1" chance="7.6006" /> <!-- Two-Handed Sword -->
+					<item id="127" min="1" max="1" chance="7.6006" /> <!-- Crimson Sword -->
+					<item id="130" min="1" max="1" chance="7.6006" /> <!-- Elven Sword -->
+					<item id="2026" min="3" max="9" chance="56.679" /> <!-- Two-Handed Sword Edge -->
 				</group>
-				<group chance="77.5845">
-					<item id="1901" min="60" max="180" chance="16.0557" /> <!-- Tiger's Eye Earring Stone -->
-					<item id="2026" min="1" max="3" chance="83.9443" /> <!-- Two-Handed Sword Edge -->
-				</group>
-				<group chance="84.1741">
-					<item id="955" min="1" max="3" chance="100" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+				<group chance="41.7444">
+					<item id="955" min="3" max="9" chance="100" /> <!-- Scroll: Enchant Weapon (Grade D) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -1805,13 +1627,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="0.7812">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" grown="13" />
 			<height normal="27" grown="34" />
@@ -1841,13 +1656,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="78.12">
-					<item id="1341" min="10" max="30" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" grown="13" />
 			<height normal="25" grown="31" />
@@ -1865,7 +1673,7 @@
 		<race>BUG</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="221" lhand="109" /> <!-- rhand: Assassin Knife lhand: Shield of Solar Eclipse -->
-		<acquire exp="1018607" sp="103175" />
+		<acquire exp="1912394.618" sp="144137" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="69449.5684546156" hpRegen="26.794392073316" mp="402.6" mpRegen="1.8" />
 			<attack physical="163.695648646951" magical="12.9299967753255" random="10" critical="8" accuracy="0" attackSpeed="253" type="DAGGER" range="40" distance="80" width="120" />
@@ -1888,22 +1696,26 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="6.7384">
-					<item id="61" min="9" max="25" chance="18.9704" /> <!-- Mithril Gloves -->
-					<item id="2451" min="11" max="33" chance="14.6593" /> <!-- Sage's Worn Gloves -->
-					<item id="2428" min="11" max="31" chance="15.3568" /> <!-- Plate Boots -->
-					<item id="2427" min="10" max="30" chance="16.124" /> <!-- Salamander Skin Boots -->
-					<item id="1125" min="10" max="28" chance="16.9729" /> <!-- Assault Boots -->
-					<item id="607" min="9" max="27" chance="17.9167" /> <!-- Ogre Power Gauntlets -->
+				<group chance="78.2773">
+					<item id="61" min="9" max="25" chance="1.3428" /> <!-- Mithril Plate Gloves -->
+					<item id="607" min="9" max="27" chance="1.2682" /> <!-- Ogre Power Gauntlets -->
+					<item id="1125" min="10" max="28" chance="1.2015" /> <!-- Assault Boots -->
+					<item id="2427" min="10" max="30" chance="1.1414" /> <!-- Salamander Skin Boots -->
+					<item id="2428" min="1" max="1" chance="22.8284" /> <!-- Plate Boots -->
+					<item id="2451" min="1" max="1" chance="22.8284" /> <!-- Sage's Worn Gloves -->
+					<item id="1949" min="112" max="336" chance="4.2767" /> <!-- Mithril Gloves Design -->
+					<item id="1963" min="203" max="607" chance="2.3654" /> <!-- Ogre Power Gauntlets Part -->
+					<item id="1957" min="320" max="960" chance="1.4968" /> <!-- Assault Boots Part -->
+					<item id="2931" min="28" max="82" chance="17.4178" /> <!-- Salamander Skin Boot Lining -->
+					<item id="2932" min="36" max="108" chance="13.3052" /> <!-- Plate Boots Design -->
+					<item id="2933" min="46" max="136" chance="10.5274" /> <!-- Sage's Worn Gloves Lining -->
 				</group>
-				<group chance="89.4767">
-					<item id="2933" min="46" max="136" chance="14.5647" /> <!-- Sage's Worn Gloves Lining -->
-					<item id="2932" min="36" max="108" chance="18.4083" /> <!-- Plate Boots Design -->
-					<item id="2931" min="28" max="82" chance="24.0981" /> <!-- Salamander Skin Boot Lining -->
-					<item id="1963" min="203" max="607" chance="3.2727" /> <!-- Ogre Power Gauntlets Part -->
-					<item id="1957" min="320" max="960" chance="2.07104" /> <!-- Assault Boots Part -->
-					<item id="1949" min="112" max="336" chance="5.91696" /> <!-- Mithril Gloves Design -->
-					<item id="6574" min="1" max="1" chance="31.6682" /> <!-- Blessed Scroll: Enchant Armor (Grade C) -->
+				<group chance="29.5519">
+					<item id="262" min="1" max="1" chance="29.5049" /> <!-- Scallop Jamadhr -->
+					<item id="2053" min="12" max="36" chance="70.4951" /> <!-- Scallop Jamadhr Edge -->
+				</group>
+				<group chance="44.7912">
+					<item id="6574" min="1" max="1" chance="100" /> <!-- Blessed Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -1938,13 +1750,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="ARCHER" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="56.5333">
-					<item id="1341" min="20" max="60" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" />
 			<height normal="21.5" />
@@ -1971,13 +1776,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="1.1307">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="10" />
 			<height normal="20" />
@@ -1995,7 +1793,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="70" /> <!-- rhand: Claymore -->
-		<acquire exp="1624139" sp="238098" />
+		<acquire exp="2205664.618" sp="257531" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="134366.203995058" hpRegen="47.4740881903858" mp="665" mpRegen="2.1" />
 			<attack physical="380.236376471706" magical="42.8987594363472" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2020,31 +1818,35 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="47.1405">
-					<item id="2463" min="1" max="1" chance="19.5042" /> <!-- Divine Gloves -->
-					<item id="2462" min="1" max="1" chance="19.5042" /> <!-- Full Plate Gauntlets -->
-					<item id="2461" min="1" max="1" chance="19.5042" /> <!-- Drake Leather Gloves -->
-					<item id="2460" min="11" max="31" chance="1.20915" /> <!-- Theca Leather Gloves -->
-					<item id="2438" min="1" max="1" chance="19.5042" /> <!-- Full Plate Boots -->
-					<item id="2437" min="1" max="1" chance="19.5042" /> <!-- Drake Leather Boots -->
-					<item id="2436" min="10" max="30" chance="1.26961" /> <!-- Theca Leather Boots -->
+				<group chance="100">
+					<item id="8158" min="1" max="3" chance="81" /> <!-- Skull of the Dead: C-Grade -->
+					<item id="8176" min="1" max="1" chance="81" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="55.4086">
-					<item id="2960" min="396" max="1188" chance="2.04228" /> <!-- Drake Leather Boots Design -->
-					<item id="2964" min="60" max="180" chance="13.4779" /> <!-- Divine Gloves Pattern -->
-					<item id="2963" min="49" max="147" chance="16.5036" /> <!-- Full Plate Gauntlets Part -->
-					<item id="2962" min="858" max="2574" chance="0.94263" /> <!-- Drake Leather Gloves Design -->
-					<item id="2961" min="570" max="1710" chance="1.41891" /> <!-- Full Plate Boots Part -->
-					<item id="2955" min="255" max="765" chance="3.68625" /> <!-- Theca Leather Gloves Texture -->
-					<item id="2954" min="144" max="432" chance="6.52751" /> <!-- Theca Leather Boots Texture -->
-					<item id="4606" min="3" max="9" chance="14.9733" /> <!-- Greater Dye of DEX <Dex+3 Con-3> -->
-					<item id="4605" min="3" max="7" chance="17.9678" /> <!-- Greater Dye of DEX <Dex+3 Str-3> -->
-					<item id="4604" min="2" max="6" chance="22.4599" /> <!-- Greater Dye of CON <Con+3 Dex-3> -->
+				<group chance="71.6689">
+					<item id="2436" min="1" max="1" chance="11.0508" /> <!-- Theca Leather Boots -->
+					<item id="2460" min="1" max="1" chance="11.0508" /> <!-- Theca Leather Gloves -->
+					<item id="2437" min="1" max="1" chance="8.5" /> <!-- Drake Leather Boots -->
+					<item id="2438" min="1" max="1" chance="8.5" /> <!-- Full Plate Boots -->
+					<item id="2461" min="1" max="1" chance="8.5" /> <!-- Drake Leather Gloves -->
+					<item id="2462" min="1" max="1" chance="8.5" /> <!-- Full Plate Gauntlets -->
+					<item id="2463" min="1" max="1" chance="8.5" /> <!-- Divine Gloves -->
+					<item id="2954" min="144" max="432" chance="2.5694" /> <!-- Theca Leather Boots Texture -->
+					<item id="2955" min="255" max="765" chance="1.451" /> <!-- Theca Leather Gloves Texture -->
+					<item id="2960" min="396" max="1188" chance="0.8038" /> <!-- Drake Leather Boots Design -->
+					<item id="2961" min="30" max="90" chance="10.6106" /> <!-- Full Plate Boots Part -->
+					<item id="2962" min="39" max="117" chance="8.162" /> <!-- Drake Leather Gloves Design -->
+					<item id="2963" min="49" max="147" chance="6.4963" /> <!-- Full Plate Gauntlets Part -->
+					<item id="2964" min="60" max="180" chance="5.3053" /> <!-- Divine Gloves Pattern -->
 				</group>
-				<group chance="99.7786">
-					<item id="952" min="3" max="9" chance="49.889" /> <!-- Scroll: Enchant Armor (Grade C) -->
-					<item id="8158" min="1" max="2" chance="25.0555" /> <!-- Skull of the Dead: C-Grade -->
-					<item id="8176" min="2" max="3" chance="25.0555" /> <!-- Destruction Tombstone -->
+				<group chance="70.5529">
+					<item id="228" min="1" max="1" chance="5.2914" /> <!-- Crystal Dagger -->
+					<item id="2119" min="3" max="9" chance="94.7086" /> <!-- Crystal Dagger Blade -->
+				</group>
+				<group chance="48.1251">
+					<item id="4604" min="2" max="6" chance="32.9154" /> <!-- Greater Dye of CON (Con+3 Dex-3) -->
+					<item id="4605" min="3" max="7" chance="26.3323" /> <!-- Greater Dye of DEX (Dex+3 Str-3) -->
+					<item id="4606" min="3" max="9" chance="21.9436" /> <!-- Greater Dye of DEX (Dex+3 Con-3) -->
+					<item id="952" min="21" max="63" chance="18.8087" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -2081,13 +1883,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="61.2">
-					<item id="1342" min="20" max="60" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" />
 			<height normal="16" />
@@ -2117,13 +1912,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="13.6">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" grown="13" />
 			<height normal="27" grown="34" />
@@ -2143,7 +1931,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="131" /> <!-- rhand: Spirit Sword -->
-		<acquire exp="1412364" sp="185123" />
+		<acquire exp="2328069.171" sp="284981" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="148076.094026853" hpRegen="51.7193112926872" mp="720" mpRegen="2.1" />
 			<attack physical="431.283359498593" magical="51.9275982726895" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2170,36 +1958,35 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="1.7743">
-					<item id="228" min="1" max="1" chance="100" /> <!-- Crystal Dagger -->
+				<group chance="100">
+					<item id="8158" min="1" max="3" chance="87" /> <!-- Skull of the Dead: C-Grade -->
+					<item id="8176" min="1" max="1" chance="87" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="21.9997">
-					<item id="2463" min="1" max="1" chance="13.1515" /> <!-- Divine Gloves -->
-					<item id="2462" min="1" max="1" chance="13.1515" /> <!-- Full Plate Gauntlets -->
-					<item id="2461" min="1" max="1" chance="13.1515" /> <!-- Drake Leather Gloves -->
-					<item id="2460" min="1" max="1" chance="17.1211" /> <!-- Theca Leather Gloves -->
-					<item id="2438" min="1" max="1" chance="13.1515" /> <!-- Full Plate Boots -->
-					<item id="2437" min="1" max="1" chance="13.1515" /> <!-- Drake Leather Boots -->
-					<item id="2436" min="1" max="1" chance="17.1211" /> <!-- Theca Leather Boots -->
+				<group chance="77.1391">
+					<item id="2436" min="1" max="1" chance="11.0508" /> <!-- Theca Leather Boots -->
+					<item id="2460" min="1" max="1" chance="11.0508" /> <!-- Theca Leather Gloves -->
+					<item id="2437" min="1" max="1" chance="8.5" /> <!-- Drake Leather Boots -->
+					<item id="2438" min="1" max="1" chance="8.5" /> <!-- Full Plate Boots -->
+					<item id="2461" min="1" max="1" chance="8.5" /> <!-- Drake Leather Gloves -->
+					<item id="2462" min="1" max="1" chance="8.5" /> <!-- Full Plate Gauntlets -->
+					<item id="2463" min="1" max="1" chance="8.5" /> <!-- Divine Gloves -->
+					<item id="2954" min="144" max="432" chance="2.5694" /> <!-- Theca Leather Boots Texture -->
+					<item id="2955" min="255" max="765" chance="1.451" /> <!-- Theca Leather Gloves Texture -->
+					<item id="2960" min="396" max="1188" chance="0.8038" /> <!-- Drake Leather Boots Design -->
+					<item id="2961" min="30" max="90" chance="10.6106" /> <!-- Full Plate Boots Part -->
+					<item id="2962" min="39" max="117" chance="8.162" /> <!-- Drake Leather Gloves Design -->
+					<item id="2963" min="49" max="147" chance="6.4963" /> <!-- Full Plate Gauntlets Part -->
+					<item id="2964" min="60" max="180" chance="5.3053" /> <!-- Divine Gloves Pattern -->
 				</group>
-				<group chance="90.3875">
-					<item id="2955" min="15" max="45" chance="12.0882" /> <!-- Theca Leather Gloves Texture -->
-					<item id="2961" min="30" max="90" chance="5.19994" /> <!-- Full Plate Boots Part -->
-					<item id="2960" min="22" max="66" chance="7.0908" /> <!-- Drake Leather Boots Design -->
-					<item id="2963" min="49" max="147" chance="3.18363" /> <!-- Full Plate Gauntlets Part -->
-					<item id="2954" min="9" max="27" chance="20.1469" /> <!-- Theca Leather Boots Texture -->
-					<item id="2964" min="60" max="180" chance="2.60014" /> <!-- Divine Gloves Pattern -->
-					<item id="2962" min="39" max="117" chance="4" /> <!-- Drake Leather Gloves Design -->
-					<item id="2119" min="3" max="9" chance="45.6904" /> <!-- Crystal Dagger Blade -->
+				<group chance="75.938">
+					<item id="228" min="1" max="1" chance="5.2914" /> <!-- Crystal Dagger -->
+					<item id="2119" min="3" max="9" chance="94.7086" /> <!-- Crystal Dagger Blade -->
 				</group>
-				<group chance="81.8676">
-					<item id="4610" min="1" max="3" chance="23.918" /> <!-- Greater Dye of MEN <Men+3 Wit-3> -->
-					<item id="4611" min="2" max="4" chance="15.9454" /> <!-- Greater Dye of WIT <Wit+3 Int-3> -->
-					<item id="4612" min="1" max="1" chance="47.8359" /> <!-- Greater Dye of WIT <Wit+3 Men-3> -->
-					<item id="6574" min="1" max="1" chance="12.3007" /> <!-- Blessed Scroll: Enchant Armor (Grade C) -->
-				</group>
-				<group chance="25">
-					<item id="8158" min="9" max="9" chance="100" /> <!-- Skull of the Dead: C-Grade -->
+				<group chance="91.4185">
+					<item id="4610" min="1" max="3" chance="37.3002" /> <!-- Greater Dye of MEN (Men+3 Wit-3) -->
+					<item id="4611" min="2" max="4" chance="24.8668" /> <!-- Greater Dye of WIT (Wit+3 Int-3) -->
+					<item id="4612" min="2" max="6" chance="18.6501" /> <!-- Greater Dye of WIT (Wit+3 Men-3) -->
+					<item id="6574" min="1" max="1" chance="19.1829" /> <!-- Blessed Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -2235,13 +2022,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="66.64">
-					<item id="1342" min="20" max="60" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="10" />
 			<height normal="25" />
@@ -2271,13 +2051,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="14.8089">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" grown="13" />
 			<height normal="27" grown="34" />
@@ -2294,7 +2067,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="1472" /> <!-- rhand: Dreadbane -->
-		<acquire exp="1381165" sp="185853" />
+		<acquire exp="2256714.085" sp="285537" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="324092.589187485" hpRegen="139.95474844594" mp="775.8" mpRegen="2.4" />
 			<attack physical="973.55312336269" magical="271.8169963621" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2322,23 +2095,27 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="12.9684">
-					<item id="2384" min="1" max="1" chance="30.4186" /> <!-- Zubei's Leather Shirt -->
-					<item id="2388" min="1" max="1" chance="48.7685" /> <!-- Zubei's Leather Gaiters -->
-					<item id="2390" min="1" max="1" chance="20.8129" /> <!-- Avadon Leather Armor -->
+				<group chance="100">
+					<item id="8158" min="1" max="3" chance="85" /> <!-- Skull of the Dead: C-Grade -->
+					<item id="8176" min="1" max="1" chance="85" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="88.2913">
-					<item id="4066" min="81" max="243" chance="5.07185" /> <!-- Zubei's Leather Shirt Fabric -->
-					<item id="4067" min="40" max="120" chance="15.5938" /> <!-- Zubei's Leather Gaiter Texture -->
-					<item id="4068" min="14" max="42" chance="22.5431" /> <!-- Avadon Leather Armor Lining -->
-					<item id="6574" min="1" max="1" chance="11.6164" /> <!-- Blessed Scroll: Enchant Armor (Grade C) -->
-					<item id="4612" min="1" max="1" chance="45.1748" /> <!-- Greater Dye of WIT <Wit+3 Men-3> -->
+				<group chance="60.4778">
+					<item id="2384" min="1" max="1" chance="5.6807" /> <!-- Zubei's Leather Shirt -->
+					<item id="2388" min="1" max="1" chance="9.0869" /> <!-- Zubei's Leather Gaiters -->
+					<item id="2390" min="1" max="1" chance="3.4942" /> <!-- Avadon Leather Armor -->
+					<item id="4066" min="9" max="27" chance="44.5318" /> <!-- Zubei's Leather Shirt Fabric -->
+					<item id="4067" min="40" max="120" chance="15.2133" /> <!-- Zubei's Leather Gaiter Texture -->
+					<item id="4068" min="14" max="42" chance="21.9931" /> <!-- Avadon Leather Armor Lining -->
 				</group>
-				<group chance="83.2378">
-					<item id="4611" min="2" max="4" chance="15.9724" /> <!-- Greater Dye of WIT <Wit+3 Int-3> -->
-					<item id="4610" min="1" max="3" chance="23.9587" /> <!-- Greater Dye of MEN <Men+3 Wit-3> -->
-					<item id="8159" min="2" max="3" chance="30.0344" /> <!-- Skull of the Dead: B-Grade -->
-					<item id="8176" min="2" max="2" chance="30.0344" /> <!-- Destruction Tombstone -->
+				<group chance="22.6088">
+					<item id="300" min="1" max="1" chance="12.2523" /> <!-- Great Axe -->
+					<item id="4113" min="12" max="36" chance="87.7477" /> <!-- Great Axe Head -->
+				</group>
+				<group chance="89.3234">
+					<item id="4610" min="1" max="3" chance="37.3002" /> <!-- Greater Dye of MEN (Men+3 Wit-3) -->
+					<item id="4611" min="2" max="4" chance="24.8668" /> <!-- Greater Dye of WIT (Wit+3 Int-3) -->
+					<item id="4612" min="2" max="6" chance="18.6501" /> <!-- Greater Dye of WIT (Wit+3 Men-3) -->
+					<item id="6574" min="1" max="1" chance="19.1829" /> <!-- Blessed Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -2358,7 +2135,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>FEMALE</sex>
-		<acquire exp="3674504" sp="679343" />
+		<acquire exp="4489692.748" sp="746626" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="344100.501827331" hpRegen="110.823040573561" mp="1188.8" mpRegen="2.7" />
 			<attack physical="1815.50759772758" magical="606.309452565447" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2382,28 +2159,26 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="2.0469">
-					<item id="235" min="1" max="1" chance="100" /> <!-- Bloody Orchid -->
+				<group chance="100">
+					<item id="8160" min="3" max="7" chance="80" /> <!-- Skull of the Dead: A-Grade -->
+					<item id="8176" min="2" max="3" chance="80" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="5.9076">
-					<item id="5287" min="1" max="1" chance="30.432" /> <!-- Sealed Dark Crystal breastplate -->
-					<item id="5288" min="1" max="1" chance="48.7542" /> <!-- Sealed Dark Crystal Gaiters -->
-					<item id="5293" min="1" max="1" chance="20.8139" /> <!-- Sealed Tallum Plate Armor -->
+				<group chance="78.0374">
+					<item id="5287" min="1" max="1" chance="3.4556" /> <!-- Sealed Dark Crystal breastplate -->
+					<item id="5288" min="1" max="1" chance="5.5295" /> <!-- Sealed Dark Crystal Gaiters -->
+					<item id="5293" min="1" max="1" chance="2.1266" /> <!-- Sealed Tallum Plate Armor -->
+					<item id="5520" min="9" max="27" chance="22.048" /> <!-- Sealed Dark Crystal Breastplate Pattern -->
+					<item id="5524" min="28" max="84" chance="10.8318" /> <!-- Sealed Dark Crystal Gaiters Pattern -->
+					<item id="5521" min="3" max="7" chance="56.0085" /> <!-- Sealed Tallum Plate Armor Pattern -->
 				</group>
-				<group chance="86.6591">
-					<item id="5520" min="9" max="27" chance="17.2051" /> <!-- Sealed Dark Crystal Breastplate Pattern -->
-					<item id="5524" min="28" max="84" chance="8.45255" /> <!-- Sealed Dark Crystal Gaiters Pattern -->
-					<item id="5521" min="3" max="7" chance="43.706" /> <!-- Sealed Tallum Plate Armor Pattern -->
-					<item id="5536" min="12" max="36" chance="30.6364" /> <!-- Bloody Orchid Head -->
+				<group chance="33.7037">
+					<item id="235" min="1" max="1" chance="9.097" /> <!-- Bloody Orchid -->
+					<item id="5536" min="12" max="36" chance="90.903" /> <!-- Bloody Orchid Head -->
 				</group>
-				<group chance="77.5085">
-					<item id="730" min="1" max="1" chance="87.007" /> <!-- Scroll: Enchant Armor (Grade A) -->
+				<group chance="89.4441">
 					<item id="729" min="1" max="1" chance="11.6009" /> <!-- Scroll: Enchant Weapon (Grade A) -->
-					<item id="6569" min="1" max="1" chance="1.39211" /> <!-- Blessed Scroll: Enchant Weapon (Grade A) -->
-				</group>
-				<group chance="50">
-					<item id="8160" min="1" max="3" chance="50" /> <!-- Skull of the Dead: A-Grade -->
-					<item id="8176" min="3" max="9" chance="50" /> <!-- Destruction Tombstone -->
+					<item id="730" min="1" max="1" chance="87.007" /> <!-- Scroll: Enchant Armor (Grade A) -->
+					<item id="6569" min="1" max="1" chance="1.3921" /> <!-- Blessed Scroll: Enchant Weapon (Grade A) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -2439,13 +2214,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="87.1429">
-					<item id="1343" min="20" max="60" chance="100" /> <!-- Silver Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="10" />
 			<height normal="25" />
@@ -2472,13 +2240,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="87.1429">
-					<item id="1343" min="20" max="60" chance="100" /> <!-- Silver Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="10" />
 			<height normal="42" />
@@ -2497,7 +2258,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="2238750" sp="1054472" />
+		<acquire exp="5231148.023" sp="864099" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="397437.25144009" hpRegen="123.216289543832" mp="1507.8" mpRegen="3" />
 			<attack physical="2451.2234804188" magical="868.876026814078" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -2524,30 +2285,28 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="1.1317">
-					<item id="6371" min="1" max="1" chance="100" /> <!-- Demon Splinter -->
+				<group chance="69.4399">
+					<item id="6676" min="1" max="1" chance="2.2665" /> <!-- Sealed Imperial Crusader Gauntlet -->
+					<item id="6677" min="1" max="1" chance="2.2665" /> <!-- Sealed Imperial Crusader Boots -->
+					<item id="6681" min="1" max="1" chance="2.2665" /> <!-- Sealed Draconic Leather Glove -->
+					<item id="6682" min="1" max="1" chance="2.2665" /> <!-- Sealed Draconic Leather Boots -->
+					<item id="6685" min="1" max="1" chance="2.2665" /> <!-- Sealed Major Arcana Glove -->
+					<item id="6686" min="1" max="1" chance="2.2665" /> <!-- Sealed Major Arcana Boots -->
+					<item id="6703" min="8" max="24" chance="32.2205" /> <!-- Sealed Imperial Crusader Gauntlets Design -->
+					<item id="6704" min="14" max="40" chance="19.0936" /> <!-- Sealed Imperial Crusader Boots Design -->
+					<item id="6708" min="20" max="60" chance="12.8882" /> <!-- Sealed Draconic Leather Gloves Fabric -->
+					<item id="6709" min="28" max="82" chance="9.3732" /> <!-- Sealed Draconic Leather Boots Design -->
+					<item id="6712" min="36" max="108" chance="7.1601" /> <!-- Sealed Major Arcana Gloves fabric -->
+					<item id="6713" min="46" max="136" chance="5.6654" /> <!-- Sealed Major Arcana Boots Design -->
 				</group>
-				<group chance="10.2846">
-					<item id="6686" min="1" max="1" chance="16.6667" /> <!-- Sealed Major Arcana Boots -->
-					<item id="6685" min="1" max="1" chance="16.6667" /> <!-- Sealed Major Arcana Glove -->
-					<item id="6682" min="1" max="1" chance="16.6667" /> <!-- Sealed Draconic Leather Boots -->
-					<item id="6681" min="1" max="1" chance="16.6667" /> <!-- Sealed Draconic Leather Glove -->
-					<item id="6677" min="1" max="1" chance="16.6667" /> <!-- Sealed Imperial Crusader Boots -->
-					<item id="6676" min="1" max="1" chance="16.6667" /> <!-- Sealed Imperial Crusader Gauntlet -->
+				<group chance="21.0537">
+					<item id="6371" min="1" max="1" chance="5.0271" /> <!-- Demon Splinter -->
+					<item id="6695" min="12" max="36" chance="94.9729" /> <!-- Demon Splinter Blade -->
 				</group>
-				<group chance="73.0572">
-					<item id="6713" min="46" max="136" chance="6.57074" /> <!-- Sealed Major Arcana Boots Design -->
-					<item id="6712" min="36" max="108" chance="8.30486" /> <!-- Sealed Major Arcana Gloves fabric -->
-					<item id="6709" min="28" max="82" chance="10.8718" /> <!-- Sealed Draconic Leather Boots Design -->
-					<item id="6708" min="20" max="60" chance="14.9487" /> <!-- Sealed Draconic Leather Gloves Fabric -->
-					<item id="6704" min="14" max="40" chance="22.1461" /> <!-- Sealed Imperial Crusader Boots Design -->
-					<item id="6703" min="112" max="336" chance="2.66942" /> <!-- Sealed Imperial Crusader Gauntlets Design -->
-					<item id="6695" min="12" max="36" chance="33.3996" /> <!-- Demon Splinter Blade -->
-					<item id="6577" min="1" max="1" chance="1.08887" /> <!-- Blessed Scroll: Enchant Weapon (Grade S) -->
-				</group>
-				<group chance="52.4998">
-					<item id="960" min="1" max="1" chance="90.9091" /> <!-- Scroll: Enchant Armor (Grade S) -->
-					<item id="959" min="1" max="1" chance="9.09089" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+				<group chance="43.6733">
+					<item id="959" min="1" max="1" chance="8.9552" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="89.5522" /> <!-- Scroll: Enchant Armor (Grade S) -->
+					<item id="6577" min="1" max="1" chance="1.4926" /> <!-- Blessed Scroll: Enchant Weapon (Grade S) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -2583,13 +2342,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="34.9167">
-					<item id="1344" min="60" max="180" chance="100" /> <!-- Mithril Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="15" grown="25" />
 			<height normal="45" grown="52" />
@@ -2618,13 +2370,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="34.9167">
-					<item id="1344" min="60" max="180" chance="100" /> <!-- Mithril Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="12" grown="14.5" />
 			<height normal="31" grown="36" />
@@ -2641,7 +2386,7 @@
 		</parameters>
 		<race>BEAST</race>
 		<sex>MALE</sex>
-		<acquire exp="1358394" sp="171282" />
+		<acquire exp="2085509.669" sp="229987" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="121183.101253532" hpRegen="43.342559280568" mp="610.8" mpRegen="2.1" />
 			<attack physical="333.674474509607" magical="35.7320100968747" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2664,29 +2409,27 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="2.4846">
-					<item id="233" min="1" max="1" chance="50" /> <!-- Dark Screamer -->
-					<item id="231" min="1" max="1" chance="50" /> <!-- Grace Dagger -->
+				<group chance="100">
+					<item id="8164" min="1" max="3" chance="75" /> <!-- Egg of Earth: C-Grade -->
+					<item id="8176" min="1" max="1" chance="75" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="29.07">
-					<item id="64" min="1" max="1" chance="50" /> <!-- Composite Boots -->
-					<item id="608" min="1" max="1" chance="50" /> <!-- Mithril Gauntlets -->
+				<group chance="76.5669">
+					<item id="64" min="1" max="1" chance="37.4047" /> <!-- Composite Boots -->
+					<item id="608" min="1" max="1" chance="37.4047" /> <!-- Mithril Gauntlets -->
+					<item id="2956" min="192" max="576" chance="5.409" /> <!-- Composite Boots Part -->
+					<item id="1981" min="53" max="157" chance="19.7816" /> <!-- Mithril Gauntlets Design -->
 				</group>
-				<group chance="98.5044">
-					<item id="2956" min="24" max="72" chance="22.1516" /> <!-- Composite Boots Part -->
-					<item id="1981" min="53" max="157" chance="10.1265" /> <!-- Mithril Gauntlets Design -->
-					<item id="2107" min="2" max="4" chance="49.2523" /> <!-- Dark Screamer Edge -->
-					<item id="2106" min="4" max="12" chance="18.4696" /> <!-- Grace Dagger Edge -->
+				<group chance="47.2675">
+					<item id="231" min="1" max="1" chance="5.193" /> <!-- Grace Dagger -->
+					<item id="233" min="1" max="1" chance="5.193" /> <!-- Dark Screamer -->
+					<item id="2106" min="4" max="12" chance="58.4439" /> <!-- Grace Dagger Edge -->
+					<item id="2107" min="8" max="22" chance="31.1701" /> <!-- Dark Screamer Edge -->
 				</group>
-				<group chance="94.2472">
-					<item id="952" min="3" max="9" chance="40.8163" /> <!-- Scroll: Enchant Armor (Grade C) -->
-					<item id="4604" min="2" max="6" chance="10.2041" /> <!-- Greater Dye of CON <Con+3 Dex-3> -->
-					<item id="4605" min="3" max="7" chance="8.16332" /> <!-- Greater Dye of DEX <Dex+3 Str-3> -->
-					<item id="4606" min="1" max="1" chance="40.8163" /> <!-- Greater Dye of DEX <Dex+3 Con-3> -->
-				</group>
-				<group chance="50">
-					<item id="8164" min="5" max="5" chance="50" /> <!-- Egg of Earth: C-Grade -->
-					<item id="8176" min="2" max="2" chance="50" /> <!-- Destruction Tombstone -->
+				<group chance="94.4307">
+					<item id="4604" min="2" max="6" chance="15.4639" /> <!-- Greater Dye of CON (Con+3 Dex-3) -->
+					<item id="4605" min="3" max="7" chance="12.3711" /> <!-- Greater Dye of DEX (Dex+3 Str-3) -->
+					<item id="4606" min="3" max="9" chance="10.3093" /> <!-- Greater Dye of DEX (Dex+3 Con-3) -->
+					<item id="952" min="3" max="9" chance="61.8557" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -2723,13 +2466,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="ARCHER" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="55.92">
-					<item id="1342" min="20" max="60" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" />
 			<height normal="27" />
@@ -2758,13 +2494,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="12.4267">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="10" />
 			<height normal="25" />
@@ -2781,7 +2510,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>FEMALE</sex>
-		<acquire exp="606920" sp="51383" />
+		<acquire exp="2584114.117" sp="74037" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="41750.9956905562" hpRegen="17.9607701717791" mp="245.52" mpRegen="1.5" />
 			<attack physical="68.3204528618992" magical="4.30075262894831" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2807,21 +2536,19 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="10.6632">
-					<item id="275" min="1" max="1" chance="50" /> <!-- Long Bow -->
-					<item id="276" min="1" max="1" chance="50" /> <!-- Elven Bow -->
+				<group chance="42.7486">
+					<item id="605" min="4" max="12" chance="65.2174" /> <!-- Leather Gauntlets -->
+					<item id="1123" min="8" max="22" chance="34.7826" /> <!-- Blue Buckskin Boots -->
 				</group>
-				<group chance="47.2582">
-					<item id="605" min="4" max="12" chance="27.2727" /> <!-- Leather Gauntlets -->
-					<item id="1123" min="2" max="4" chance="72.7273" /> <!-- Blue Buckskin Boots -->
+				<group chance="39.9911">
+					<item id="275" min="1" max="1" chance="28.8143" /> <!-- Long Bow -->
+					<item id="276" min="1" max="1" chance="28.8143" /> <!-- Elven Bow -->
+					<item id="2024" min="12" max="36" chance="42.3714" /> <!-- Elven Bow Shaft -->
 				</group>
-				<group chance="85.2673">
-					<item id="2024" min="3" max="9" chance="47.801" /> <!-- Elven Bow Shaft -->
-					<item id="955" min="1" max="1" chance="52.199" /> <!-- Scroll: Enchant Weapon (Grade D) -->
-				</group>
-				<group chance="33.9998">
-					<item id="956" min="8" max="22" chance="72.7272" /> <!-- Scroll: Enchant Armor (Grade D) -->
-					<item id="6387" min="24" max="72" chance="27.2728" /> <!-- Blessed Scroll of Resurrection for Pets -->
+				<group chance="67.1128">
+					<item id="6387" min="24" max="72" chance="22.9759" /> <!-- Blessed Scroll of Resurrection for Pets -->
+					<item id="955" min="4" max="10" chance="15.7549" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+					<item id="956" min="8" max="22" chance="61.2692" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -2857,13 +2584,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="11.6364">
-					<item id="1061" min="1" max="1" chance="100" /> <!-- Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13" />
 			<height normal="22" />
@@ -2894,13 +2614,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="21.3333">
-					<item id="1832" min="1" max="1" chance="100" /> <!-- Greater Antidote -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="10" />
 			<height normal="42" />
@@ -2917,7 +2630,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="78" /> <!-- rhand: Great Sword -->
-		<acquire exp="1018607" sp="103175" />
+		<acquire exp="1912394.618" sp="144137" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="138899.136909231" hpRegen="66.9859801832901" mp="402.6" mpRegen="1.8" />
 			<attack physical="327.391297293902" magical="51.7199871013021" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2943,22 +2656,20 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="4.2504">
-					<item id="297" min="1" max="1" chance="100" /> <!-- Glaive -->
+				<group chance="62.1017">
+					<item id="630" min="6" max="16" chance="4.9799" /> <!-- Square Shield -->
+					<item id="2412" min="1" max="1" chance="38.3646" /> <!-- Plate Helmet -->
+					<item id="2494" min="6" max="18" chance="4.5649" /> <!-- Plate Shield -->
+					<item id="1956" min="40" max="120" chance="30.7004" /> <!-- Square Shield Fragment -->
+					<item id="2930" min="140" max="420" chance="6.2295" /> <!-- Plate Helmet Design -->
+					<item id="2934" min="81" max="243" chance="15.1607" /> <!-- Plate Shield Fragment -->
 				</group>
-				<group chance="44.5782">
-					<item id="630" min="1" max="1" chance="37.0277" /> <!-- Square Shield -->
-					<item id="2412" min="1" max="1" chance="25.9445" /> <!-- Plate Helmet -->
-					<item id="2494" min="1" max="1" chance="37.0277" /> <!-- Plate Shield -->
+				<group chance="29.5519">
+					<item id="297" min="1" max="1" chance="29.5049" /> <!-- Glaive -->
+					<item id="2055" min="12" max="36" chance="70.4951" /> <!-- Glaive Edge -->
 				</group>
-				<group chance="73.1813">
-					<item id="1956" min="40" max="120" chance="16.4813" /> <!-- Square Shield Fragment -->
-					<item id="2930" min="140" max="420" chance="3.3443" /> <!-- Plate Helmet Design -->
-					<item id="2934" min="81" max="243" chance="8.13896" /> <!-- Plate Shield Fragment -->
-					<item id="2055" min="3" max="9" chance="72.0355" /> <!-- Glaive Edge -->
-				</group>
-				<group chance="90.159">
-					<item id="951" min="1" max="1" chance="100" /> <!-- Scroll: Enchant Weapon (Grade C) -->
+				<group chance="71.2587">
+					<item id="951" min="1" max="3" chance="100" /> <!-- Scroll: Enchant Weapon (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -2981,7 +2692,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="90" /> <!-- rhand: Goat Head Staff -->
-		<acquire exp="1091654" sp="139773" />
+		<acquire exp="2030965.179" sp="181264" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="91937.3861400206" hpRegen="34.0387779378852" mp="478.8" mpRegen="1.8" />
 			<attack physical="236.34363334721" magical="18.6629186045602" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -3007,43 +2718,41 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="4.1048">
-					<item id="89" min="1" max="1" chance="12.5" /> <!-- Big Hammer -->
-					<item id="161" min="1" max="1" chance="12.5" /> <!-- Silver Axe -->
-					<item id="194" min="1" max="1" chance="12.5" /> <!-- Heavy Doom Axe -->
-					<item id="193" min="1" max="1" chance="12.5" /> <!-- Stick of Faith -->
-					<item id="192" min="1" max="1" chance="12.5" /> <!-- Crystal Staff -->
-					<item id="191" min="1" max="1" chance="12.5" /> <!-- Heavy Doom Hammer -->
-					<item id="173" min="1" max="1" chance="12.5" /> <!-- Skull Graver -->
-					<item id="160" min="1" max="1" chance="12.5" /> <!-- Battle Axe -->
+				<group chance="100">
+					<item id="8170" min="1" max="3" chance="64" /> <!-- Angel's Soul: C-Grade -->
+					<item id="8176" min="1" max="1" chance="64" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="43.8401">
-					<item id="915" min="1" max="1" chance="23.0139" /> <!-- Aquastone Necklace -->
-					<item id="883" min="1" max="1" chance="46.2513" /> <!-- Aquastone Ring -->
-					<item id="852" min="1" max="1" chance="30.7349" /> <!-- Moonstone Earring -->
+				<group chance="64.1428">
+					<item id="852" min="1" max="1" chance="40.3267" /> <!-- Moonstone Earring -->
+					<item id="883" min="6" max="16" chance="5.5014" /> <!-- Aquastone Ring -->
+					<item id="915" min="1" max="1" chance="30.2577" /> <!-- Aquastone Necklace -->
+					<item id="1908" min="81" max="243" chance="14.0613" /> <!-- Moonstone Earring Wire -->
+					<item id="1909" min="480" max="1440" chance="3.3838" /> <!-- Aquastone Ring Wire -->
+					<item id="1910" min="140" max="420" chance="6.4691" /> <!-- Aquastone Necklace Chain -->
 				</group>
-				<group chance="88.6816">
-					<item id="1910" min="140" max="420" chance="3.16684" /> <!-- Aquastone Necklace Chain -->
-					<item id="1908" min="81" max="243" chance="6.88328" /> <!-- Moonstone Earring Wire -->
-					<item id="1909" min="40" max="120" chance="19.8772" /> <!-- Aquastone Ring Wire -->
-					<item id="2064" min="3" max="9" chance="8.533" /> <!-- Silver Axe Head -->
-					<item id="2065" min="4" max="10" chance="7.31403" /> <!-- Skull Graver Head -->
-					<item id="2066" min="10" max="30" chance="2.59761" /> <!-- Heavy Doom Hammer Head -->
-					<item id="2067" min="4" max="12" chance="5.96742" /> <!-- Crystal Staff Head -->
-					<item id="2068" min="5" max="13" chance="5.30437" /> <!-- Stick of Faith Shaft -->
-					<item id="2061" min="2" max="6" chance="12.7995" /> <!-- Big Hammer Head -->
-					<item id="2069" min="2" max="4" chance="17.3171" /> <!-- Heavy Doom Axe Blade -->
-					<item id="2063" min="3" max="7" chance="10.2397" /> <!-- Battle Axe Head -->
+				<group chance="79.0619">
+					<item id="89" min="1" max="1" chance="1.2454" /> <!-- Big Hammer -->
+					<item id="160" min="1" max="1" chance="1.2454" /> <!-- Battle Axe -->
+					<item id="161" min="1" max="1" chance="1.2454" /> <!-- Silver Axe -->
+					<item id="173" min="1" max="1" chance="1.2454" /> <!-- Skull Graver -->
+					<item id="191" min="1" max="1" chance="1.2454" /> <!-- Heavy Doom Hammer -->
+					<item id="192" min="1" max="1" chance="1.2454" /> <!-- Crystal Staff -->
+					<item id="193" min="1" max="1" chance="1.2454" /> <!-- Stick of Faith -->
+					<item id="194" min="1" max="1" chance="1.2454" /> <!-- Heavy Doom Axe -->
+					<item id="2061" min="2" max="6" chance="21.2119" /> <!-- Big Hammer Head -->
+					<item id="2063" min="3" max="7" chance="16.9695" /> <!-- Battle Axe Head -->
+					<item id="2064" min="3" max="9" chance="14.1412" /> <!-- Silver Axe Head -->
+					<item id="2065" min="4" max="10" chance="12.1211" /> <!-- Skull Graver Head -->
+					<item id="2066" min="10" max="30" chance="4.3048" /> <!-- Heavy Doom Hammer Head -->
+					<item id="2067" min="4" max="12" chance="9.8893" /> <!-- Crystal Staff Head -->
+					<item id="2068" min="5" max="13" chance="8.7905" /> <!-- Stick of Faith Shaft -->
+					<item id="2069" min="17" max="49" chance="2.6085" /> <!-- Heavy Doom Axe Blade -->
 				</group>
-				<group chance="82.6806">
-					<item id="4593" min="2" max="6" chance="15.3488" /> <!-- Greater Dye of DEX <Dex+2 Str-2> -->
-					<item id="4592" min="2" max="4" chance="20.4651" /> <!-- Greater Dye of CON <Con+2 Dex-2> -->
-					<item id="4591" min="1" max="3" chance="30.6976" /> <!-- Greater Dye of CON <Con+2 Str-2> -->
-					<item id="951" min="1" max="1" chance="33.4884" /> <!-- Scroll: Enchant Weapon (Grade C) -->
-				</group>
-				<group chance="50">
-					<item id="8170" min="5" max="5" chance="50" /> <!-- Angel's Soul: C-Grade -->
-					<item id="8176" min="1" max="1" chance="50" /> <!-- Destruction Tombstone -->
+				<group chance="89.437">
+					<item id="4591" min="1" max="3" chance="41.9314" /> <!-- Greater Dye of CON (Con+2 Str-2) -->
+					<item id="4592" min="2" max="4" chance="27.9543" /> <!-- Greater Dye of CON (Con+2 Dex-2) -->
+					<item id="4593" min="2" max="6" chance="20.9657" /> <!-- Greater Dye of DEX (Dex+2 Str-2) -->
+					<item id="951" min="3" max="7" chance="9.1486" /> <!-- Scroll: Enchant Weapon (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3077,13 +2786,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="73.6">
-					<item id="1341" min="20" max="60" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" />
 			<height normal="32" />
@@ -3110,13 +2812,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="1.472">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13" />
 			<height normal="35" />
@@ -3134,7 +2829,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="71" /> <!-- rhand: Flamberge -->
-		<acquire exp="2909180" sp="424683" />
+		<acquire exp="3849013.17" sp="503876" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="233042.036499315" hpRegen="79.9874690783067" mp="804" mpRegen="2.4" />
 			<attack physical="966.027115925598" magical="254.224308932378" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3157,33 +2852,31 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="3.1503">
-					<item id="78" min="1" max="1" chance="33.3333" /> <!-- Great Sword -->
-					<item id="148" min="1" max="1" chance="33.3333" /> <!-- Sword of Valhalla -->
-					<item id="142" min="1" max="1" chance="33.3333" /> <!-- Keshanberk -->
+				<group chance="100">
+					<item id="8165" min="2" max="6" chance="79" /> <!-- Egg of Earth: B-Grade -->
+					<item id="8176" min="1" max="3" chance="79" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="12.8054">
-					<item id="2397" min="1" max="1" chance="30.4184" /> <!-- Tunic of Zubei -->
-					<item id="2402" min="1" max="1" chance="48.7693" /> <!-- Stockings of Zubei -->
-					<item id="2406" min="1" max="1" chance="20.8123" /> <!-- Avadon Robe -->
+				<group chance="67.2597">
+					<item id="2397" min="1" max="1" chance="9.4025" /> <!-- Tunic of Zubei -->
+					<item id="2402" min="1" max="1" chance="15.0405" /> <!-- Stockings of Zubei -->
+					<item id="2406" min="1" max="1" chance="5.7836" /> <!-- Avadon Robe -->
+					<item id="4069" min="81" max="243" chance="8.1898" /> <!-- Tunic of Zubei Fabric -->
+					<item id="4070" min="40" max="120" chance="25.1809" /> <!-- Stockings of Zubei Fabric -->
+					<item id="4071" min="14" max="42" chance="36.4027" /> <!-- Avadon Robe Fabric -->
 				</group>
-				<group chance="87.1815">
-					<item id="4071" min="14" max="42" chance="22.5432" /> <!-- Avadon Robe Fabric -->
-					<item id="4069" min="81" max="243" chance="5.07183" /> <!-- Tunic of Zubei Fabric -->
-					<item id="4070" min="40" max="120" chance="15.5939" /> <!-- Stockings of Zubei Fabric -->
-					<item id="4108" min="14" max="42" chance="10.5176" /> <!-- Sword of Valhalla Blade -->
-					<item id="4107" min="9" max="27" chance="16.3607" /> <!-- Keshanberk Blade -->
-					<item id="4104" min="5" max="15" chance="29.9128" /> <!-- Great Sword Blade -->
+				<group chance="66.781">
+					<item id="78" min="1" max="1" chance="2.5452" /> <!-- Great Sword -->
+					<item id="142" min="1" max="1" chance="2.5452" /> <!-- Keshanberk -->
+					<item id="148" min="1" max="1" chance="2.5452" /> <!-- Sword of Valhalla -->
+					<item id="4104" min="5" max="15" chance="48.6498" /> <!-- Great Sword Blade -->
+					<item id="4107" min="9" max="27" chance="26.6089" /> <!-- Keshanberk Blade -->
+					<item id="4108" min="14" max="42" chance="17.1057" /> <!-- Sword of Valhalla Blade -->
 				</group>
-				<group chance="99.783">
-					<item id="952" min="21" max="63" chance="14.0963" /> <!-- Scroll: Enchant Armor (Grade C) -->
-					<item id="4604" min="2" max="6" chance="24.6686" /> <!-- Greater Dye of CON <Con+3 Dex-3> -->
-					<item id="4605" min="3" max="7" chance="19.7349" /> <!-- Greater Dye of DEX <Dex+3 Str-3> -->
-					<item id="4606" min="3" max="9" chance="16.4458" /> <!-- Greater Dye of DEX <Dex+3 Con-3> -->
-					<item id="8165" min="1" max="1" chance="25.0544" /> <!-- Egg of Earth: B-Grade -->
-				</group>
-				<group chance="25">
-					<item id="8176" min="1" max="1" chance="100" /> <!-- Destruction Tombstone -->
+				<group chance="93.1639">
+					<item id="4604" min="2" max="6" chance="32.9154" /> <!-- Greater Dye of CON (Con+3 Dex-3) -->
+					<item id="4605" min="3" max="7" chance="26.3323" /> <!-- Greater Dye of DEX (Dex+3 Str-3) -->
+					<item id="4606" min="3" max="9" chance="21.9436" /> <!-- Greater Dye of DEX (Dex+3 Con-3) -->
+					<item id="952" min="21" max="63" chance="18.8087" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3218,13 +2911,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="ARCHER" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="16.7822">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="14" />
 			<height normal="25" />
@@ -3251,13 +2937,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="75.52">
-					<item id="1342" min="20" max="60" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="23" />
 			<height normal="61" />
@@ -3274,7 +2953,7 @@
 		</parameters>
 		<race>ELEMENTAL</race>
 		<sex>MALE</sex>
-		<acquire exp="1707842" sp="285150" />
+		<acquire exp="2477106.815" sp="327038" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="189660.129360453" hpRegen="64.1713408913048" mp="889.8" mpRegen="2.4" />
 			<attack physical="610.439011291351" magical="93.5186493178929" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3297,32 +2976,30 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="1.7826">
-					<item id="78" min="1" max="1" chance="33.3333" /> <!-- Great Sword -->
-					<item id="148" min="1" max="1" chance="33.3333" /> <!-- Sword of Valhalla -->
-					<item id="142" min="1" max="1" chance="33.3333" /> <!-- Keshanberk -->
+				<group chance="100">
+					<item id="8171" min="1" max="4" chance="75" /> <!-- Angel's Soul: B-Grade -->
+					<item id="8176" min="1" max="1" chance="90" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="18.4391">
-					<item id="856" min="1" max="1" chance="30.7694" /> <!-- Adamantite Earring -->
-					<item id="887" min="1" max="1" chance="46.1536" /> <!-- Adamantite Ring -->
-					<item id="918" min="1" max="1" chance="23.0771" /> <!-- Adamantite Necklace -->
+				<group chance="59.2595">
+					<item id="856" min="1" max="1" chance="16.3105" /> <!-- Adamantite Earring -->
+					<item id="887" min="1" max="1" chance="24.4657" /> <!-- Adamantite Ring -->
+					<item id="918" min="1" max="1" chance="12.2329" /> <!-- Adamantite Necklace -->
+					<item id="4049" min="81" max="243" chance="12.302" /> <!-- Adamantite Earring Gemstone -->
+					<item id="4050" min="40" max="120" chance="29.4263" /> <!-- Adamantite Ring Wire -->
+					<item id="4051" min="140" max="420" chance="5.2626" /> <!-- Adamantite Necklace Chain -->
 				</group>
-				<group chance="87.0786">
-					<item id="4049" min="81" max="243" chance="6.39204" /> <!-- Adamantite Earring Gemstone -->
-					<item id="4051" min="14" max="42" chance="27.3438" /> <!-- Adamantite Necklace Chain -->
-					<item id="4050" min="40" max="120" chance="15.2894" /> <!-- Adamantite Ring Wire -->
-					<item id="4108" min="2" max="6" chance="41.7066" /> <!-- Sword of Valhalla Blade -->
-					<item id="4107" min="9" max="27" chance="9.26818" /> <!-- Keshanberk Blade -->
+				<group chance="39.7263">
+					<item id="78" min="1" max="1" chance="2.5452" /> <!-- Great Sword -->
+					<item id="142" min="1" max="1" chance="2.5452" /> <!-- Keshanberk -->
+					<item id="148" min="1" max="1" chance="2.5452" /> <!-- Sword of Valhalla -->
+					<item id="4104" min="5" max="15" chance="48.6498" /> <!-- Great Sword Blade -->
+					<item id="4107" min="9" max="27" chance="26.6089" /> <!-- Keshanberk Blade -->
+					<item id="4108" min="14" max="42" chance="17.1057" /> <!-- Sword of Valhalla Blade -->
 				</group>
-				<group chance="98.3225">
-					<item id="4104" min="5" max="15" chance="15.0075" /> <!-- Great Sword Blade -->
-					<item id="948" min="1" max="1" chance="84.9925" /> <!-- Scroll: Enchant Armor (Grade B) -->
-				</group>
-				<group chance="64.3258">
-					<item id="947" min="1" max="1" chance="20.7859" /> <!-- Scroll: Enchant Weapon (Grade B) -->
-					<item id="6571" min="1" max="1" chance="1.48479" /> <!-- Blessed Scroll: Enchant Weapon (Grade B) -->
-					<item id="8171" min="1" max="2" chance="38.8646" /> <!-- Angel's Soul: B-Grade -->
-					<item id="8176" min="2" max="3" chance="38.8646" /> <!-- Destruction Tombstone -->
+				<group chance="73.4891">
+					<item id="947" min="1" max="1" chance="23.8298" /> <!-- Scroll: Enchant Weapon (Grade B) -->
+					<item id="948" min="1" max="3" chance="74.4681" /> <!-- Scroll: Enchant Armor (Grade B) -->
+					<item id="6571" min="1" max="1" chance="1.7021" /> <!-- Blessed Scroll: Enchant Weapon (Grade B) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3358,13 +3035,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="18.8978">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="11" />
 			<height normal="35" />
@@ -3395,13 +3065,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="85.04">
-					<item id="1342" min="20" max="60" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="14" />
 			<height normal="30" />
@@ -3418,7 +3081,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="1894878" sp="895518" />
+		<acquire exp="4576840.894" sp="791290" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="368045.729972487" hpRegen="116.468584127042" mp="1314" mpRegen="2.7" />
 			<attack physical="2089.25224537619" magical="693.379601444671" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3443,30 +3106,25 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="1.8425">
-					<item id="289" min="1" max="1" chance="100" /> <!-- Soul Bow -->
-				</group>
-				<group chance="4.2904">
-					<item id="5326" min="1" max="1" chance="50" /> <!-- Sealed Nightmare Robe -->
-					<item id="5329" min="1" max="1" chance="50" /> <!-- Sealed Majestic Robe -->
-				</group>
-				<group chance="71.5577">
-					<item id="5488" min="8" max="22" chance="34.7826" /> <!-- Sealed Majestic Robe Fabric -->
-					<item id="5487" min="4" max="12" chance="65.2174" /> <!-- Sealed Nightmare Robe Fabric -->
-				</group>
-				<group chance="76.4579">
-					<item id="5534" min="12" max="36" chance="37.2129" /> <!-- Soul Bow Stave -->
-					<item id="960" min="1" max="1" chance="56.2272" /> <!-- Scroll: Enchant Armor (Grade S) -->
-					<item id="959" min="1" max="1" chance="5.6227" /> <!-- Scroll: Enchant Weapon (Grade S) -->
-					<item id="6577" min="1" max="1" chance="0.93725" /> <!-- Blessed Scroll: Enchant Weapon (Grade S) -->
-				</group>
-				<group chance="75">
-					<item id="8160" min="1" max="3" chance="33.3333" /> <!-- Skull of the Dead: A-Grade -->
-					<item id="8176" min="3" max="6" chance="33.3333" /> <!-- Destruction Tombstone -->
-					<item id="8619" min="1" max="1" chance="33.3333" /> <!-- Ancient Book - Divine Inspiration (Original Language Version) -->
-				</group>
 				<group chance="100">
-					<item id="8619" min="1" max="1" chance="75" /> <!-- Ancient Book - Divine Inspiration (Original Language Version) -->
+					<item id="8619" min="1" max="1" chance="52" /> <!-- Ancient Book - Divine Inspiration (Original Language Version) -->
+					<item id="8160" min="2" max="8" chance="76" /> <!-- Skull of the Dead: A-Grade -->
+					<item id="8176" min="1" max="4" chance="81" /> <!-- Destruction Tombstone -->
+				</group>
+				<group chance="67.6683">
+					<item id="5326" min="1" max="1" chance="3.2792" /> <!-- Sealed Robe of Nightmare -->
+					<item id="5329" min="1" max="1" chance="3.2792" /> <!-- Sealed Majestic Robe -->
+					<item id="5487" min="4" max="12" chance="60.9401" /> <!-- Sealed Nightmare Robe Fabric -->
+					<item id="5488" min="8" max="22" chance="32.5015" /> <!-- Sealed Majestic Robe Fabric -->
+				</group>
+				<group chance="27.2599">
+					<item id="289" min="1" max="1" chance="7.7743" /> <!-- Soul Bow -->
+					<item id="5534" min="12" max="36" chance="92.2257" /> <!-- Soul Bow Stave -->
+				</group>
+				<group chance="42.4183">
+					<item id="959" min="1" max="1" chance="8.9552" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="89.5522" /> <!-- Scroll: Enchant Armor (Grade S) -->
+					<item id="6577" min="1" max="1" chance="1.4926" /> <!-- Blessed Scroll: Enchant Weapon (Grade S) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3503,13 +3161,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="87.05">
-					<item id="1344" min="20" max="60" chance="100" /> <!-- Mithril Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="9" />
 			<height normal="23" />
@@ -3537,13 +3188,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="87.05">
-					<item id="1344" min="20" max="60" chance="100" /> <!-- Mithril Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="14" />
 			<height normal="36" />
@@ -3562,7 +3206,7 @@
 		</parameters>
 		<race>BEAST</race>
 		<sex>MALE</sex>
-		<acquire exp="730469" sp="69595" />
+		<acquire exp="2541012.481" sp="79280" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="43316.3085364372" hpRegen="18.4385313667577" mp="259.2" mpRegen="1.5" />
 			<attack physical="74.2223188804512" magical="4.67967242276365" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -3587,20 +3231,20 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="13.466">
-					<item id="296" min="1" max="1" chance="50" /> <!-- Dwarven Pike -->
+				<group chance="77.9717">
+					<item id="58" min="1" max="1" chance="15.2584" /> <!-- Mithril Breastplate -->
+					<item id="349" min="1" max="1" chance="15.2584" /> <!-- Compound Scale Mail -->
+					<item id="350" min="1" max="1" chance="15.2584" /> <!-- Dwarven Scale Mail -->
+					<item id="59" min="1" max="3" chance="11.0295" /> <!-- Mithril Gaiters -->
+					<item id="351" min="1" max="1" chance="13.7833" /> <!-- Blast Plate -->
+					<item id="378" min="2" max="4" chance="7.353" /> <!-- Compound Scale Gaiters -->
+					<item id="379" min="1" max="1" chance="22.059" /> <!-- Dwarven Scale Gaiters -->
+				</group>
+				<group chance="23.7073">
 					<item id="293" min="1" max="1" chance="50" /> <!-- War Hammer -->
+					<item id="296" min="1" max="1" chance="50" /> <!-- Dwarven Pike -->
 				</group>
-				<group chance="55.7351">
-					<item id="58" min="1" max="1" chance="12.1591" /> <!-- Mithril Breastplate -->
-					<item id="379" min="1" max="1" chance="17.5204" /> <!-- Dwarven Scale Gaiters -->
-					<item id="378" min="1" max="1" chance="17.5206" /> <!-- Compound Scale Gaiters -->
-					<item id="351" min="1" max="1" chance="10.9611" /> <!-- Blast Plate -->
-					<item id="350" min="1" max="1" chance="12.1591" /> <!-- Dwarven Scale Mail -->
-					<item id="349" min="1" max="1" chance="12.1591" /> <!-- Compound Scale Mail -->
-					<item id="59" min="1" max="1" chance="17.5206" /> <!-- Mithril Gaiters -->
-				</group>
-				<group chance="9.3777">
+				<group chance="12.6939">
 					<item id="6575" min="1" max="1" chance="100" /> <!-- Blessed Scroll: Enchant Weapon (Grade D) -->
 				</group>
 			</drop>
@@ -3634,13 +3278,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="22.5319">
-					<item id="1834" min="1" max="1" chance="100" /> <!-- Emergency Dressing -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="21" />
 			<height normal="40" />
@@ -3666,13 +3303,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="50.6967">
-					<item id="17" min="20" max="60" chance="100" /> <!-- Wooden Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="21" />
 			<height normal="40" />
@@ -3689,7 +3319,7 @@
 		</parameters>
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
-		<acquire exp="1329219" sp="122342" />
+		<acquire exp="1868578.879" sp="150667" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="70742.0690017771" hpRegen="28.5646425862605" mp="329.4" mpRegen="1.5" />
 			<attack physical="208.03648068846" magical="25.0177222049995" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3711,18 +3341,18 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="8.2146">
-					<item id="318" min="1" max="1" chance="100" /> <!-- Crucifix of Blood -->
+				<group chance="51.1703">
+					<item id="437" min="1" max="1" chance="56.3214" /> <!-- Mithril Tunic -->
+					<item id="470" min="4" max="12" chance="11.2434" /> <!-- Mithril Stockings -->
+					<item id="1944" min="53" max="157" chance="23.5297" /> <!-- Mithril Tunic Fabric -->
+					<item id="1945" min="216" max="648" chance="8.9055" /> <!-- Mithril Stocking Design -->
 				</group>
-				<group chance="44.4956">
-					<item id="437" min="1" max="1" chance="38.4616" /> <!-- Mithril Tunic -->
-					<item id="470" min="1" max="1" chance="61.5384" /> <!-- Mithril Stockings -->
+				<group chance="42.4758">
+					<item id="318" min="1" max="1" chance="32.5983" /> <!-- Crucifix of Blood -->
+					<item id="2042" min="12" max="36" chance="67.4017" /> <!-- Crucifix of Blood Piece -->
 				</group>
-				<group chance="85.1092">
-					<item id="1944" min="53" max="157" chance="10.9403" /> <!-- Mithril Tunic Fabric -->
-					<item id="1945" min="192" max="576" chance="4.65837" /> <!-- Mithril Stocking Design -->
-					<item id="2042" min="12" max="36" chance="26.014" /> <!-- Crucifix of Blood Piece -->
-					<item id="955" min="3" max="9" chance="58.3873" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+				<group chance="64.2575">
+					<item id="955" min="3" max="9" chance="100" /> <!-- Scroll: Enchant Weapon (Grade D) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3759,13 +3389,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="0.8594">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="9" />
 			<height normal="22" />
@@ -3792,13 +3415,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="85.9422">
-					<item id="1341" min="10" max="30" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13.5" />
 			<height normal="25" />
@@ -3815,7 +3431,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="1078255" sp="134578" />
+		<acquire exp="1988451.023" sp="173127" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="86871.3492917109" hpRegen="32.4117473308651" mp="463.32" mpRegen="1.8" />
 			<attack physical="219.969353828243" magical="17.2993902271801" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3838,24 +3454,22 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="4.0272">
-					<item id="71" min="1" max="1" chance="50" /> <!-- Flamberge -->
-					<item id="72" min="1" max="1" chance="50" /> <!-- Stormbringer -->
+				<group chance="72.0697">
+					<item id="439" min="1" max="1" chance="21.4917" /> <!-- Karmian Tunic -->
+					<item id="471" min="1" max="1" chance="34.3442" /> <!-- Karmian Stockings -->
+					<item id="1962" min="53" max="157" chance="9.53" /> <!-- Karmian Tunic Pattern -->
+					<item id="1954" min="24" max="72" chance="34.6341" /> <!-- Karmian Stocking Design -->
 				</group>
-				<group chance="21.0811">
-					<item id="439" min="1" max="1" chance="38.4743" /> <!-- Karmian Tunic -->
-					<item id="471" min="1" max="1" chance="61.5257" /> <!-- Karmian Stockings -->
+				<group chance="57.9631">
+					<item id="71" min="1" max="1" chance="6.6165" /> <!-- Flamberge -->
+					<item id="72" min="1" max="1" chance="6.6165" /> <!-- Stormbringer -->
+					<item id="2059" min="8" max="22" chance="28.8809" /> <!-- Flamberge Blade -->
+					<item id="2060" min="4" max="12" chance="57.8861" /> <!-- Stormbringer Blade -->
 				</group>
-				<group chance="84.1114">
-					<item id="1962" min="8" max="22" chance="38.9827" /> <!-- Karmian Tunic Pattern -->
-					<item id="1954" min="24" max="72" chance="20.2388" /> <!-- Karmian Stocking Design -->
-					<item id="2060" min="4" max="12" chance="27.2051" /> <!-- Stormbringer Blade -->
-					<item id="2059" min="8" max="22" chance="13.5734" /> <!-- Flamberge Blade -->
-				</group>
-				<group chance="66.7292">
-					<item id="4589" min="1" max="3" chance="49.7629" /> <!-- Greater Dye of STR <Str+2 Con-2> -->
-					<item id="4590" min="2" max="4" chance="33.1754" /> <!-- Greater Dye of STR <Str+2 Dex-2> -->
-					<item id="6574" min="1" max="1" chance="17.0617" /> <!-- Blessed Scroll: Enchant Armor (Grade C) -->
+				<group chance="97.8437">
+					<item id="4589" min="1" max="3" chance="49.763" /> <!-- Greater Dye of STR (Str+2 Con-2) -->
+					<item id="4590" min="2" max="4" chance="33.1754" /> <!-- Greater Dye of STR (Str+2 Dex-2) -->
+					<item id="6574" min="1" max="1" chance="17.0616" /> <!-- Blessed Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3890,13 +3504,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="69.8667">
-					<item id="1341" min="20" max="60" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="8" />
 			<height normal="15" />
@@ -3926,13 +3533,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="1.3973">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="9" />
 			<height normal="16" />
@@ -3950,7 +3550,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="157" /> <!-- rhand: Spiked Club -->
-		<acquire exp="2352182" sp="262175" />
+		<acquire exp="3196387.259" sp="320242" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="156185.297318604" hpRegen="56.1136610991755" mp="584" mpRegen="2.1" />
 			<attack physical="583.326323136591" magical="113.079818837386" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -3973,22 +3573,23 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="34.0422">
-					<item id="854" min="7" max="19" chance="8.07204" /> <!-- Earring of Binding -->
-					<item id="917" min="1" max="1" chance="78.7666" /> <!-- Necklace of Mermaid -->
-					<item id="885" min="6" max="18" chance="13.1613" /> <!-- Ring of Ages -->
+				<group chance="100">
+					<item id="8164" min="2" max="4" chance="75" /> <!-- Egg of Earth: C-Grade -->
+					<item id="8176" min="1" max="2" chance="75" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="99.7519">
-					<item id="1916" min="220" max="660" chance="5.10837" /> <!-- Necklace of Mermaid Teardrop -->
-					<item id="1915" min="280" max="840" chance="8.31042" /> <!-- Ring of Ages Gemstone -->
-					<item id="1914" min="81" max="243" chance="18.3176" /> <!-- Earring of Binding Gemstone -->
-					<item id="951" min="3" max="7" chance="11.2044" /> <!-- Scroll: Enchant Weapon (Grade C) -->
-					<item id="4601" min="1" max="3" chance="34.2355" /> <!-- Greater Dye of STR <Str+3 Con-3> -->
-					<item id="4602" min="2" max="4" chance="22.8237" /> <!-- Greater Dye of STR <Str+3 Dex-3> -->
+				<group chance="55.9727">
+					<item id="854" min="7" max="19" chance="8.1969" /> <!-- Earring of Seal -->
+					<item id="885" min="6" max="16" chance="14.5276" /> <!-- Ring of Ages -->
+					<item id="917" min="7" max="21" chance="5.7092" /> <!-- Necklace of Mermaid -->
+					<item id="1914" min="81" max="243" chance="41.8683" /> <!-- Earring of Binding Gemstone -->
+					<item id="1915" min="280" max="840" chance="18.9949" /> <!-- Ring of Ages Gemstone -->
+					<item id="1916" min="240" max="720" chance="10.7031" /> <!-- Necklace of Mermaid Teardrop -->
 				</group>
-				<group chance="42.0753">
-					<item id="4603" min="2" max="6" chance="40.5827" /> <!-- Greater Dye of CON <Con+3 Str-3> -->
-					<item id="8164" min="3" max="3" chance="59.4173" /> <!-- Egg of Earth: C-Grade -->
+				<group chance="72.7344">
+					<item id="4601" min="6" max="18" chance="10.0365" /> <!-- Greater Dye of STR (Str+3 Con-3) -->
+					<item id="4602" min="2" max="4" chance="40.146" /> <!-- Greater Dye of STR (Str+3 Dex-3) -->
+					<item id="4603" min="2" max="6" chance="30.1095" /> <!-- Greater Dye of CON (Con+3 Str-3) -->
+					<item id="951" min="3" max="7" chance="19.708" /> <!-- Scroll: Enchant Weapon (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -4023,13 +3624,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="ARCHER" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="1.7813">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="12" />
 			<height normal="27" />
@@ -4056,13 +3650,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="89.0667">
-					<item id="1341" min="20" max="60" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="12" />
 			<height normal="29" />
@@ -4078,7 +3665,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="2492637" sp="273103" />
+		<acquire exp="3128858.288" sp="311947" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="295133.674501199" hpRegen="133.418313858623" mp="557.4" mpRegen="2.1" />
 			<attack physical="1089.9199091275" magical="412.56626918897" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -4104,23 +3691,24 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="7.3228">
-					<item id="227" min="1" max="1" chance="50" /> <!-- Stiletto -->
-					<item id="242" min="1" max="1" chance="50" /> <!-- Soulfire Dirk -->
+				<group chance="100">
+					<item id="8167" min="2" max="4" chance="74" /> <!-- False Nucleus of Life: C-Grade -->
+					<item id="8176" min="1" max="2" chance="74" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="28.2612">
-					<item id="355" min="1" max="1" chance="38.4909" /> <!-- Dwarven Chain Mail Shirt -->
-					<item id="382" min="1" max="1" chance="61.5091" /> <!-- Dwarven Chain Gaiters -->
+				<group chance="55.1501">
+					<item id="355" min="1" max="1" chance="29.2819" /> <!-- Dwarven Chain Mail Shirt -->
+					<item id="382" min="1" max="1" chance="46.8492" /> <!-- Dwarven Chain Gaiters -->
+					<item id="1968" min="53" max="157" chance="16.6485" /> <!-- Dwarven Chain Mail Shirt Material -->
+					<item id="1969" min="192" max="576" chance="7.2204" /> <!-- Dwarven Chain Gaiters Material -->
 				</group>
-				<group chance="59.2021">
-					<item id="1969" min="24" max="72" chance="47.1091" /> <!-- Dwarven Chain Gaiters Material -->
-					<item id="1968" min="53" max="157" chance="13.5779" /> <!-- Dwarven Chain Mail Shirt Material -->
-					<item id="2084" min="8" max="22" chance="39.313" /> <!-- Soulfire Dirk Blade -->
+				<group chance="45.7553">
+					<item id="227" min="1" max="1" chance="11.8715" /> <!-- Stiletto -->
+					<item id="242" min="1" max="1" chance="11.8715" /> <!-- Soulfire Dirk -->
+					<item id="2083" min="24" max="72" chance="18.1564" /> <!-- Stiletto Edge -->
+					<item id="2084" min="8" max="22" chance="58.1006" /> <!-- Soulfire Dirk Blade -->
 				</group>
-				<group chance="77.72">
-					<item id="2083" min="4" max="12" chance="56.1489" /> <!-- Stiletto Edge -->
-					<item id="6573" min="1" max="1" chance="11.6844" /> <!-- Blessed Scroll: Enchant Weapon (Grade C) -->
-					<item id="8176" min="3" max="3" chance="32.1668" /> <!-- Destruction Tombstone -->
+				<group chance="10.3727">
+					<item id="6573" min="1" max="1" chance="100" /> <!-- Blessed Scroll: Enchant Weapon (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -4140,7 +3728,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="2072981" sp="415763" />
+		<acquire exp="2684275.294" sp="381459" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="215207.60963262" hpRegen="71.371053660127" mp="1007" mpRegen="2.4" />
 			<attack physical="748.775260587043" magical="122.635476321723" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -4163,33 +3751,31 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="1.5744">
-					<item id="171" min="1" max="1" chance="33.3333" /> <!-- Deadman's Glory -->
-					<item id="210" min="1" max="1" chance="33.3333" /> <!-- Staff of Evil Spirits -->
-					<item id="175" min="1" max="1" chance="33.3333" /> <!-- Art of Battle Axe -->
+				<group chance="100">
+					<item id="8165" min="1" max="4" chance="83" /> <!-- Egg of Earth: B-Grade -->
+					<item id="8176" min="1" max="2" chance="70" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="16.1259">
-					<item id="864" min="1" max="1" chance="30.758" /> <!-- Earring of Black Ore -->
-					<item id="895" min="1" max="1" chance="46.1363" /> <!-- Ring of Black Ore -->
-					<item id="926" min="1" max="1" chance="23.1057" /> <!-- Necklace of Black Ore -->
+				<group chance="60.5827">
+					<item id="864" min="1" max="1" chance="11.7667" /> <!-- Earring of Black Ore -->
+					<item id="895" min="1" max="1" chance="17.6501" /> <!-- Ring of Black Ore -->
+					<item id="926" min="1" max="1" chance="8.8251" /> <!-- Necklace of Black Ore -->
+					<item id="4052" min="81" max="243" chance="9.142" /> <!-- Earring of Black Ore Piece -->
+					<item id="4053" min="28" max="84" chance="32.0179" /> <!-- Ring of Black Ore Gemstone -->
+					<item id="4054" min="20" max="60" chance="20.5982" /> <!-- Necklace of Black Ore Beads -->
 				</group>
-				<group chance="92.7701">
-					<item id="4052" min="81" max="243" chance="5.39829" /> <!-- Earring of Black Ore Piece -->
-					<item id="4053" min="28" max="84" chance="18.9064" /> <!-- Ring of Black Ore Gemstone -->
-					<item id="4054" min="20" max="60" chance="12.1632" /> <!-- Necklace of Black Ore Beads -->
-					<item id="4118" min="2" max="6" chance="38.3476" /> <!-- Evil Spirit Head -->
-					<item id="4117" min="9" max="27" chance="8.99449" /> <!-- Art of Battle Axe Blade -->
-					<item id="4116" min="5" max="15" chance="16.19" /> <!-- Deadman's Glory Stone -->
+				<group chance="67.4465">
+					<item id="171" min="1" max="1" chance="1.117" /> <!-- Deadman's Glory -->
+					<item id="175" min="1" max="1" chance="1.117" /> <!-- Art of Battle Axe -->
+					<item id="210" min="1" max="1" chance="1.117" /> <!-- Staff of Evil Spirits -->
+					<item id="4116" min="5" max="15" chance="24.6292" /> <!-- Deadman's Glory Stone -->
+					<item id="4117" min="9" max="27" chance="13.6829" /> <!-- Art of Battle Axe Blade -->
+					<item id="4118" min="2" max="6" chance="58.3369" /> <!-- Evil Spirit Head -->
 				</group>
-				<group chance="93.4154">
-					<item id="4616" min="1" max="3" chance="24.6711" /> <!-- Greater Dye of CON <Con+4 Dex-4> -->
-					<item id="4617" min="2" max="4" chance="16.4474" /> <!-- Greater Dye of DEX <Dex+4 Str-4> -->
-					<item id="4618" min="1" max="1" chance="49.3421" /> <!-- Greater Dye of DEX <Dex+4 Con-4> -->
-					<item id="6572" min="1" max="1" chance="9.53943" /> <!-- Blessed Scroll: Enchant Armor (Grade B) -->
-				</group>
-				<group chance="50">
-					<item id="8165" min="1" max="3" chance="50" /> <!-- Egg of Earth: B-Grade -->
-					<item id="8176" min="1" max="2" chance="50" /> <!-- Destruction Tombstone -->
+				<group chance="65.0788">
+					<item id="4616" min="1" max="3" chance="39.1645" /> <!-- Greater Dye of CON (Con+4 Dex-4) -->
+					<item id="4617" min="2" max="4" chance="26.1097" /> <!-- Greater Dye of DEX (Dex+4 Str-4) -->
+					<item id="4618" min="2" max="6" chance="19.5822" /> <!-- Greater Dye of DEX (Dex+4 Con-4) -->
+					<item id="6572" min="1" max="1" chance="15.1436" /> <!-- Blessed Scroll: Enchant Armor (Grade B) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -4225,13 +3811,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="21.9556">
-					<item id="1539" min="1" max="1" chance="100" /> <!-- Greater Healing Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13" />
 			<height normal="11" />
@@ -4261,13 +3840,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="98.8">
-					<item id="1342" min="20" max="60" chance="100" /> <!-- Fine Steel Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="19" />
 			<height normal="36" />
@@ -4287,7 +3859,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="201" /> <!-- rhand: Club of Nature -->
-		<acquire exp="3859833" sp="738431" />
+		<acquire exp="4596479.211" sp="802604" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="373386.071242416" hpRegen="117.68436242886" mp="1345.8" mpRegen="2.7" />
 			<attack physical="2154.88111713047" magical="717.403871261232" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -4313,31 +3885,26 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="1.4329">
-					<item id="305" min="1" max="1" chance="100" /> <!-- Tallum Glaive -->
-				</group>
-				<group chance="11.1604">
-					<item id="5312" min="1" max="1" chance="29.18" /> <!-- Sealed Helm of Nightmare -->
-					<item id="5315" min="1" max="1" chance="41.6401" /> <!-- Sealed Shield of Nightmare -->
-					<item id="5317" min="1" max="1" chance="29.18" /> <!-- Sealed Majestic Circlet -->
-				</group>
-				<group chance="77.1712">
-					<item id="5527" min="9" max="27" chance="36.9992" /> <!-- Sealed Helm of Nightmare Design -->
-					<item id="5495" min="40" max="120" chance="10.5731" /> <!-- Sealed Shield of Nightmare Fragment -->
-					<item id="5528" min="14" max="42" chance="23.7853" /> <!-- Sealed Majestic Circlet Design -->
-					<item id="5541" min="12" max="36" chance="28.6424" /> <!-- Tallum Glaive Edge -->
-				</group>
-				<group chance="82.8125">
-					<item id="730" min="1" max="3" chance="63.0824" /> <!-- Scroll: Enchant Armor (Grade A) -->
-					<item id="6578" min="1" max="1" chance="6.72894" /> <!-- Blessed Scroll: Enchant Armor (Grade S) -->
-					<item id="8160" min="1" max="3" chance="30.1887" /> <!-- Skull of the Dead: A-Grade -->
-				</group>
-				<group chance="50">
-					<item id="8176" min="3" max="9" chance="50" /> <!-- Destruction Tombstone -->
-					<item id="8619" min="1" max="1" chance="50" /> <!-- Ancient Book - Divine Inspiration (Original Language Version) -->
-				</group>
 				<group chance="100">
-					<item id="8619" min="1" max="1" chance="75" /> <!-- Ancient Book - Divine Inspiration (Original Language Version) -->
+					<item id="8619" min="1" max="1" chance="52" /> <!-- Ancient Book - Divine Inspiration (Original Language Version) -->
+					<item id="8160" min="3" max="7" chance="81" /> <!-- Skull of the Dead: A-Grade -->
+					<item id="8176" min="1" max="4" chance="81" /> <!-- Destruction Tombstone -->
+				</group>
+				<group chance="79.4028">
+					<item id="5312" min="1" max="1" chance="6.0811" /> <!-- Sealed Helm of Nightmare -->
+					<item id="5315" min="1" max="1" chance="8.6898" /> <!-- Sealed Shield of Nightmare -->
+					<item id="5317" min="1" max="1" chance="6.0811" /> <!-- Sealed Majestic Circlet -->
+					<item id="5527" min="9" max="27" chance="41.0386" /> <!-- Sealed Helm of Nightmare Design -->
+					<item id="5495" min="40" max="120" chance="11.7274" /> <!-- Sealed Shield of Nightmare Fragment -->
+					<item id="5528" min="14" max="42" chance="26.382" /> <!-- Sealed Majestic Circlet Design -->
+				</group>
+				<group chance="27.3544">
+					<item id="305" min="1" max="1" chance="7.7821" /> <!-- Tallum Glaive -->
+					<item id="5541" min="12" max="36" chance="92.2179" /> <!-- Tallum Glaive Edge -->
+				</group>
+				<group chance="65.9784">
+					<item id="6578" min="1" max="1" chance="9.6386" /> <!-- Blessed Scroll: Enchant Armor (Grade S) -->
+					<item id="730" min="1" max="3" chance="90.3614" /> <!-- Scroll: Enchant Armor (Grade A) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -4371,13 +3938,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="89.85">
-					<item id="1344" min="20" max="60" chance="100" /> <!-- Mithril Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13" />
 			<height normal="31" />
@@ -4404,13 +3964,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="89.85">
-					<item id="1344" min="20" max="60" chance="100" /> <!-- Mithril Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="13" />
 			<height normal="29" />
@@ -4427,7 +3980,7 @@
 		</parameters>
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
-		<acquire exp="755659" sp="76955" />
+		<acquire exp="2345715.482" sp="104160" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="51235.8374191156" hpRegen="20.9291966395288" mp="315.12" mpRegen="1.5" />
 			<attack physical="102.72029617436" magical="6.5563877303319" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -4452,22 +4005,18 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="4.6382">
-					<item id="279" min="1" max="1" chance="100" /> <!-- Strengthened Long Bow -->
+				<group chance="58.7452">
+					<item id="395" min="1" max="1" chance="32.8894" /> <!-- Manticore Skin Shirt -->
+					<item id="417" min="4" max="12" chance="6.5657" /> <!-- Manticore Skin Gaiters -->
+					<item id="1942" min="53" max="157" chance="13.7404" /> <!-- Manticore Skin Shirt Texture -->
+					<item id="1943" min="24" max="72" chance="46.8045" /> <!-- Manticore Skin Gaiters Pattern -->
 				</group>
-				<group chance="25.1236">
-					<item id="395" min="1" max="1" chance="38.4614" /> <!-- Manticore Skin Shirt -->
-					<item id="417" min="1" max="1" chance="61.5386" /> <!-- Manticore Skin Gaiters -->
+				<group chance="33.3137">
+					<item id="279" min="1" max="1" chance="27.8645" /> <!-- Reinforced Long Bow -->
+					<item id="2040" min="12" max="36" chance="72.1355" /> <!-- Strengthened Long Bow Shaft -->
 				</group>
-				<group chance="54.7101">
-					<item id="1942" min="8" max="22" chance="67.2666" /> <!-- Manticore Skin Shirt Texture -->
-					<item id="1943" min="24" max="72" chance="32.7334" /> <!-- Manticore Skin Gaiters Pattern -->
-				</group>
-				<group chance="62.6083">
-					<item id="2040" min="3" max="9" chance="100" /> <!-- Strengthened Long Bow Shaft -->
-				</group>
-				<group chance="84.1745">
-					<item id="6576" min="1" max="1" chance="100" /> <!-- Blessed Scroll: Enchant Armor (Grade D) -->
+				<group chance="64.6178">
+					<item id="6576" min="1" max="3" chance="100" /> <!-- Blessed Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -4502,13 +4051,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="0.8212">
-					<item id="6036" min="1" max="1" chance="100" /> <!-- Greater Magic Haste Potion -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="5" />
 			<height normal="4.5" />
@@ -4538,13 +4080,6 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai clanHelpRange="300" isAggressive="false" />
-		<dropLists>
-			<drop>
-				<group chance="82.1156">
-					<item id="1341" min="10" max="30" chance="100" /> <!-- Bone Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="35" />
 			<height normal="27" />
@@ -4560,7 +4095,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="1018607" sp="103175" />
+		<acquire exp="1912394.618" sp="144137" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="138899.136909231" hpRegen="66.9859801832901" mp="402.6" mpRegen="1.8" />
 			<attack physical="327.391297293902" magical="51.7199871013021" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -4586,22 +4121,20 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="4.2504">
-					<item id="70" min="1" max="1" chance="50" /> <!-- Claymore -->
-					<item id="2499" min="1" max="1" chance="50" /> <!-- Elven Long Sword -->
+				<group chance="75.7935">
+					<item id="396" min="1" max="1" chance="29.0162" /> <!-- Salamander Skin Mail -->
+					<item id="1952" min="12" max="36" chance="70.9838" /> <!-- Salamander Skin Mail Texture -->
 				</group>
-				<group chance="11.8891">
-					<item id="396" min="1" max="1" chance="100" /> <!-- Salamander Skin Mail -->
+				<group chance="59.4231">
+					<item id="70" min="1" max="1" chance="7.3366" /> <!-- Claymore -->
+					<item id="2499" min="1" max="1" chance="7.3366" /> <!-- Elven Long Sword -->
+					<item id="2047" min="4" max="12" chance="55.9111" /> <!-- Claymore Blade -->
+					<item id="2967" min="8" max="22" chance="29.4157" /> <!-- Elven Long Sword Blade -->
 				</group>
-				<group chance="66.1119">
-					<item id="1952" min="12" max="36" chance="51.4818" /> <!-- Salamander Skin Mail Texture -->
-					<item id="2047" min="4" max="12" chance="31.7919" /> <!-- Claymore Blade -->
-					<item id="2967" min="8" max="22" chance="16.7263" /> <!-- Elven Long Sword Blade -->
-				</group>
-				<group chance="61.5251">
+				<group chance="97.2548">
+					<item id="4589" min="2" max="6" chance="22.3881" /> <!-- Greater Dye of STR (Str+2 Con-2) -->
+					<item id="4590" min="3" max="7" chance="17.9104" /> <!-- Greater Dye of STR (Str+2 Dex-2) -->
 					<item id="952" min="3" max="9" chance="59.7015" /> <!-- Scroll: Enchant Armor (Grade C) -->
-					<item id="4589" min="2" max="6" chance="22.3881" /> <!-- Greater Dye of STR <Str+2 Con-2> -->
-					<item id="4590" min="3" max="7" chance="17.9104" /> <!-- Greater Dye of STR <Str+2 Dex-2> -->
 				</group>
 			</drop>
 		</dropLists>
@@ -4621,7 +4154,7 @@
 		</parameters>
 		<race>PLANT</race>
 		<sex>MALE</sex>
-		<acquire exp="1344111" sp="167614" />
+		<acquire exp="2030766.847" sp="217826" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="114863.791375267" hpRegen="41.3470424277186" mp="584" mpRegen="2.1" />
 			<attack physical="312.062128648025" magical="32.6327246088761" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -4646,36 +4179,35 @@
 		<ai type="BALANCED" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="2.4678">
-					<item id="76" min="1" max="1" chance="16.6667" /> <!-- Sword of Delusion -->
-					<item id="145" min="1" max="1" chance="16.6667" /> <!-- Sword of Whispering Death -->
-					<item id="134" min="1" max="1" chance="16.6667" /> <!-- Sword of Nightmare -->
-					<item id="84" min="1" max="1" chance="16.6667" /> <!-- Homunkulus's Sword -->
-					<item id="77" min="1" max="1" chance="16.6667" /> <!-- Tsurugi -->
-					<item id="75" min="1" max="1" chance="16.6667" /> <!-- Caliburs -->
+				<group chance="100">
+					<item id="8164" min="1" max="3" chance="72" /> <!-- Egg of Earth: C-Grade -->
+					<item id="8176" min="1" max="1" chance="72" /> <!-- Destruction Tombstone -->
 				</group>
-				<group chance="28.8734">
-					<item id="64" min="1" max="1" chance="50" /> <!-- Composite Boots -->
-					<item id="608" min="1" max="1" chance="50" /> <!-- Mithril Gauntlets -->
+				<group chance="73.6004">
+					<item id="64" min="1" max="1" chance="37.4047" /> <!-- Composite Boots -->
+					<item id="608" min="1" max="1" chance="37.4047" /> <!-- Mithril Gauntlets -->
+					<item id="2956" min="192" max="576" chance="5.409" /> <!-- Composite Boots Part -->
+					<item id="1981" min="53" max="157" chance="19.7816" /> <!-- Mithril Gauntlets Design -->
 				</group>
-				<group chance="96.2937">
-					<item id="1981" min="53" max="157" chance="10.2888" /> <!-- Mithril Gauntlets Design -->
-					<item id="2956" min="24" max="72" chance="22.5069" /> <!-- Composite Boots Part -->
-					<item id="2095" min="3" max="9" chance="8.34094" /> <!-- Sword of Nightmare Blade -->
-					<item id="2092" min="3" max="7" chance="10.0092" /> <!-- Homunkulus's Sword Blade -->
-					<item id="2096" min="4" max="10" chance="7.14948" /> <!-- Sword of Whispering Death Blade -->
-					<item id="2090" min="2" max="4" chance="16.6819" /> <!-- Delusional Blade -->
-					<item id="2089" min="1" max="3" chance="25.0228" /> <!-- Caliburs Edge -->
+				<group chance="65.5526">
+					<item id="75" min="1" max="1" chance="1.1998" /> <!-- Caliburs -->
+					<item id="76" min="1" max="1" chance="1.1998" /> <!-- Sword of Delusion -->
+					<item id="77" min="1" max="1" chance="1.1998" /> <!-- Tsurugi -->
+					<item id="84" min="1" max="1" chance="1.1998" /> <!-- Homunkulus's Sword -->
+					<item id="134" min="1" max="1" chance="1.1998" /> <!-- Sword of Nightmare -->
+					<item id="145" min="1" max="1" chance="1.1998" /> <!-- Sword of Whispering Death -->
+					<item id="2089" min="8" max="24" chance="6.7516" /> <!-- Caliburs Edge -->
+					<item id="2090" min="14" max="40" chance="4.001" /> <!-- Delusional Blade -->
+					<item id="2091" min="2" max="6" chance="27.0066" /> <!-- Tsurugi Blade -->
+					<item id="2092" min="3" max="7" chance="21.6052" /> <!-- Homunkulus's Sword Blade -->
+					<item id="2095" min="3" max="9" chance="18.0044" /> <!-- Sword of Nightmare Blade -->
+					<item id="2096" min="4" max="10" chance="15.4324" /> <!-- Sword of Whispering Death Blade -->
 				</group>
-				<group chance="67.4495">
-					<item id="2091" min="2" max="6" chance="17.8618" /> <!-- Tsurugi Blade -->
-					<item id="4606" min="1" max="1" chance="56.6468" /> <!-- Greater Dye of DEX <Dex+3 Con-3> -->
-					<item id="4605" min="3" max="7" chance="11.3295" /> <!-- Greater Dye of DEX <Dex+3 Str-3> -->
-					<item id="4604" min="2" max="6" chance="14.1618" /> <!-- Greater Dye of CON <Con+3 Dex-3> -->
-				</group>
-				<group chance="63.208">
-					<item id="952" min="3" max="9" chance="60.448" /> <!-- Scroll: Enchant Armor (Grade C) -->
-					<item id="8164" min="1" max="1" chance="39.552" /> <!-- Egg of Earth: C-Grade -->
+				<group chance="90.7721">
+					<item id="4604" min="2" max="6" chance="15.4639" /> <!-- Greater Dye of CON (Con+3 Dex-3) -->
+					<item id="4605" min="3" max="7" chance="12.3711" /> <!-- Greater Dye of DEX (Dex+3 Str-3) -->
+					<item id="4606" min="3" max="9" chance="10.3093" /> <!-- Greater Dye of DEX (Dex+3 Con-3) -->
+					<item id="952" min="3" max="9" chance="61.8557" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>

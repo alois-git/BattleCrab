@@ -1159,8 +1159,7 @@ mod tests {
         // So does an `<ai>`-less non-monster stay passive (`Npc.isAggressive`).
         assert!(!data.get(30141).expect("Folk 30141").is_aggressive);
 
-        // Goblin (20003): CT_0 writes every death drop inside a `<group>` —
-        // 9 groups, the first being adena 30–42 at 70%.
+        // Goblin (20003): adena 30 to 42 at 70 %, items and herbs, each in its group.
         let goblin = data.get(20003).expect("npc 20003");
         assert!(!goblin.is_aggressive);
         assert!(goblin.drop_list_death.is_empty());
@@ -1170,14 +1169,14 @@ mod tests {
         let adena = first.items.iter().find(|d| d.item_id == 57).expect("adena");
         assert_eq!((adena.min, adena.max, adena.chance), (30, 42, 100.0));
         // <spoil> lines land in `drop_list_spoil` (Goblin 20003: Magic Ring
-        // 34.3131%, Recipe: Broad Sword, Charcoal).
+        // 33.3333%, Recipe: Broad Sword, Charcoal).
         assert_eq!(goblin.drop_list_spoil.len(), 3);
         let magic_ring = goblin
             .drop_list_spoil
             .iter()
             .find(|d| d.item_id == 116)
             .expect("spoil Magic Ring");
-        assert_eq!(magic_ring.chance, 34.3131);
+        assert_eq!(magic_ring.chance, 33.3333);
 
         // <corpseTime> element text (pet Wolf 12077: 1200); absent = None.
         assert_eq!(data.get(12077).unwrap().corpse_time, Some(1200));
@@ -1289,7 +1288,7 @@ mod tests {
     /// not overwrite the parent's `cur` (which used to swallow the parent's
     /// whole body — stats *and* the `<dropLists>` that follow `<parameters>`).
     /// Raid boss 25001 (Greyclaw Kutus, CT_0 25000-25099.xml) declares
-    /// minions 25002 x3 / 25003 x1 then a 4-group drop list.
+    /// minions 25002 x3 / 25003 x1 then a 3-group drop list.
     #[test]
     fn npc_with_nested_minions_keeps_its_body_and_drops() {
         let data = dist::npcs();
@@ -1299,7 +1298,7 @@ mod tests {
             .expect("npc 25001 must load despite nested minions");
         assert_eq!(boss.type_name, "RaidBoss");
         assert_eq!(boss.level, 23);
-        assert_eq!(boss.drop_groups.len(), 4, "all 4 death-drop groups parsed");
+        assert_eq!(boss.drop_groups.len(), 3, "all 3 death-drop groups parsed");
         assert!(
             boss.drop_groups
                 .iter()

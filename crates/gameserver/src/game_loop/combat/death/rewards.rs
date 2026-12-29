@@ -2,7 +2,7 @@ use super::add_exp_and_sp;
 use super::consume_kill_vitality;
 use super::overhit_bonus;
 use crate::data::item_data::ADENA_ID;
-use crate::data::npc_data::DropHolder;
+use crate::data::npc_data::{DropGroup, DropHolder};
 use crate::data::npc_data::NpcTemplate;
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::client_for_player;
@@ -378,10 +378,6 @@ pub(crate) fn calculate_rewards(world: &mut World, npc_oid: i32, killer_oid: i32
     }
 }
 
-/// `NpcTemplate.calculateDrops(DROP)` — grouped + ungrouped lists with the
-/// level-gap gates, per-item rate multipliers, and the max-occurrence cap.
-/// The temporary "replace highest-chance random drop" reshuffling Java does
-/// when the cap is hit mid-list is simplified to a hard stop at the cap.
 #[cfg(test)]
 pub(crate) fn roll_spoil_drops_for_test(
     world: &mut World,
@@ -454,10 +450,6 @@ struct DropCtx {
     victim_level: i32,
     adena_gap_chance: f64,
     item_gap_chance: f64,
-    /// `victim.isRaid() ? DROP_MAX_OCCURRENCES_RAIDBOSS : DROP_MAX_OCCURRENCES_NORMAL`
-    /// — **per list**: Java gives the grouped and ungrouped passes a counter
-    /// each, so a template carrying both can pay out two random drops.
-    occurrences: i32,
     is_raid: bool,
     champion: bool,
     premium: bool,
@@ -557,157 +549,79 @@ fn is_herb(world: &World, item_id: i32) -> bool {
         .is_some_and(|i| i.ex_immediate_effect)
 }
 
-/// The occurrence budget's bookkeeping, which is the part of Java's drop
-/// algorithm that reads like a bug and is load-bearing anyway.
+/// As in C4 and aCis a group gives at most one of its items. It is rolled first,
+/// then the item in it. Example: a group of 70 % that holds only adena gives
+/// adena from 7 kills in 10.
 ///
-/// `DropMaxOccurrences*` is 1 on this dist, so at most one *random* line pays
-/// out per list. Java does not simply stop at the cap: when the budget is spent
-/// and another random line comes up, it **takes the earliest random drop back
-/// out** of the results (`randomDrops.remove(0)`, and the same holder out of
-/// `calculatedDrops`), parks it in `cachedItem` and gives the counter one more
-/// unit — so the *last* eligible line wins, not the first. If nothing replaces
-/// the parked drop, it is added back at the end.
-///
-/// The port used to `continue` at the cap instead, which kept the first line
-/// and dropped the rest.
-#[derive(Default)]
-struct OccurrenceBudget {
-    counter: i32,
-    calculated: Vec<(i32, i64)>,
-    random: Vec<(i32, i64)>,
-    cached: Option<(i32, i64)>,
-}
-
-impl OccurrenceBudget {
-    fn new(counter: i32) -> Self {
-        Self {
-            counter,
-            ..Default::default()
+/// A line with a changed chance rate gets a roll of its own, because the raised
+/// chances of a group can add up to more than 100 %.
+fn roll_drop_group(
+    world: &mut World,
+    group: &DropGroup,
+    ctx: &DropCtx,
+    out: &mut Vec<(i32, i64)>,
+) {
+    let mut lines_at_normal_rate = Vec::new();
+    for drop in &group.items {
+        let rate = death_rate_chance(world, ctx, drop.item_id);
+        if rate == 1.0 {
+            lines_at_normal_rate.push(drop);
+        } else if percent_roll(world) < drop.chance * (group.chance / 100.0) * rate {
+            give_unless_level_gap(world, drop, ctx, out);
         }
     }
-
-    /// Java's `if ((dropOccurrenceCounter == 0) && (chance < 100) && …)` block.
-    /// `evict` is Java's `rateChance == 1` guard on the grouped path; the
-    /// ungrouped path evicts unconditionally.
-    fn make_room(&mut self, chance: f64, evict: bool) {
-        if self.counter != 0
-            || chance >= 100.0
-            || self.random.is_empty()
-            || self.calculated.is_empty()
-        {
-            return;
-        }
-        if evict {
-            let cached = self.random.remove(0);
-            if let Some(pos) = self.calculated.iter().position(|&item| item == cached) {
-                self.calculated.remove(pos);
-            }
-            self.cached = Some(cached);
-        }
-        self.counter = 1;
+    if lines_at_normal_rate.is_empty() || percent_roll(world) >= group.chance {
+        return;
     }
-
-    /// The post-drop bookkeeping: a line whose **computed** chance is under
-    /// 100 % spends a unit of the budget and becomes evictable. Java tests the
-    /// computed chance times the per-item override *again* on the by-id arm —
-    /// double-counting a multiplier it already applied — and this reproduces
-    /// that rather than the intent.
-    fn record(
-        &mut self,
-        ctx: &DropCtx,
-        item_id: i32,
-        chance: f64,
-        item: (i32, i64),
-        evictable: bool,
-    ) {
-        let under_100 = match ctx.by_id_chance.get(&item_id) {
-            Some(&by_id) => chance * by_id < 100.0,
-            None => chance < 100.0,
-        };
-        if under_100 {
-            self.counter -= 1;
-            if evictable {
-                self.random.push(item);
-            }
-        }
-        self.calculated.push(item);
-    }
-
-    /// `if ((dropOccurrenceCounter > 0) && (cachedItem != null)) calculatedDrops.add(cachedItem);`
-    fn finish(mut self) -> Vec<(i32, i64)> {
-        if self.counter > 0
-            && let Some(cached) = self.cached
-        {
-            self.calculated.push(cached);
-        }
-        self.calculated
+    let roll = percent_roll(world);
+    let mut chance_so_far = 0.0;
+    let picked = lines_at_normal_rate.into_iter().find(|drop| {
+        chance_so_far += drop.chance;
+        roll < chance_so_far
+    });
+    if let Some(drop) = picked {
+        give_unless_level_gap(world, drop, ctx, out);
     }
 }
 
-/// `calculateGroupDrops`. Each `<group>` is a roulette, not a set of
-/// independent lines: at x1 rates the group's own chances **accumulate**
-/// (`totalChance += dropItem.getChance()`) so each successive line is tested
-/// against the running total, and the group `break`s after its first payout.
-/// The port used to roll every line of every group independently at
-/// `line.chance × group.chance / 100`, which both pays out too often and
-/// weights the lines wrongly. All 17 templates with groups on this dist are
-/// the Spiked Stakato Nest mobs (22105–22121), 46 groups between them.
+fn percent_roll(world: &mut World) -> f64 {
+    world.roll_f64() * 100.0
+}
+
+fn passes_level_gap(world: &mut World, item_id: i32, ctx: &DropCtx) -> bool {
+    percent_roll(world) <= ctx.gap_chance(item_id)
+}
+
+fn give_unless_level_gap(
+    world: &mut World,
+    drop: &DropHolder,
+    ctx: &DropCtx,
+    out: &mut Vec<(i32, i64)>,
+) {
+    if passes_level_gap(world, drop.item_id, ctx) {
+        let rate_amount = death_rate_amount(world, ctx, drop.item_id);
+        out.push((drop.item_id, rolled_count(world, drop, rate_amount)));
+    }
+}
+
 fn calculate_group_drops(world: &mut World, t: &NpcTemplate, ctx: &DropCtx) -> Vec<(i32, i64)> {
-    let mut budget = OccurrenceBudget::new(ctx.occurrences);
-    if ctx.occurrences > 0 {
-        for group in &t.drop_groups {
-            let mut total_chance = 0.0;
-            for drop in &group.items {
-                let rate_chance = death_rate_chance(world, ctx, drop.item_id);
-                // "only use total chance on x1, custom rates break this logic
-                // because total chance is more than 100%"
-                if rate_chance == 1.0 {
-                    total_chance += drop.chance;
-                } else {
-                    total_chance = drop.chance;
-                }
-                let group_item_chance = total_chance * (group.chance / 100.0) * rate_chance;
-                budget.make_room(group_item_chance, rate_chance == 1.0);
-                if world.roll_f64() * 100.0 > ctx.gap_chance(drop.item_id) {
-                    continue;
-                }
-                if world.roll_f64() * 100.0 >= group_item_chance {
-                    continue;
-                }
-                let rate_amount = death_rate_amount(world, ctx, drop.item_id);
-                let item = (drop.item_id, rolled_count(world, drop, rate_amount));
-                budget.record(
-                    ctx,
-                    drop.item_id,
-                    group_item_chance,
-                    item,
-                    rate_chance == 1.0,
-                );
-                if rate_chance == 1.0 {
-                    break;
-                }
-            }
-        }
+    let mut out = Vec::new();
+    for group in &t.drop_groups {
+        roll_drop_group(world, group, ctx, &mut out);
     }
-    let mut out = budget.finish();
     champion_reward_items(world, ctx, &mut out);
     out
 }
 
-/// `calculateUngroupedDrops`, for both `<drop>` (death) and `<spoil>`: one
-/// independent roll per line, with the same occurrence bookkeeping.
+/// One roll per line, for the lines outside a group and for spoil.
 ///
-/// The `SPOIL` arm of `calculateUngroupedDrop` seeds its rates from the spoil
-/// multipliers and reads **no** per-item `RATE_DROP_*_BY_ID` override — but
-/// note the occurrence test in the enclosing loop consults that map either way,
-/// because Java's lookup there is not drop-type aware.
+/// Spoil has its own rates and ignores the rates per item.
 fn calculate_ungrouped_drops(
     world: &mut World,
     list: &[DropHolder],
     spoil: bool,
     ctx: &DropCtx,
 ) -> Vec<(i32, i64)> {
-    let mut budget = OccurrenceBudget::new(ctx.occurrences);
     let (spoil_chance_mult, spoil_amount_mult) = if spoil {
         let r = &world.cfg.rates;
         let (mut chance, mut amount) = (
@@ -722,30 +636,26 @@ fn calculate_ungrouped_drops(
     } else {
         (1.0, 1.0)
     };
-    if ctx.occurrences > 0 {
-        for drop in list {
-            budget.make_room(drop.chance, true);
-            if world.roll_f64() * 100.0 > ctx.gap_chance(drop.item_id) {
-                continue;
-            }
-            let rate_chance = if spoil {
-                spoil_chance_mult
-            } else {
-                death_rate_chance(world, ctx, drop.item_id)
-            };
-            if world.roll_f64() * 100.0 >= drop.chance * rate_chance {
-                continue;
-            }
-            let rate_amount = if spoil {
-                spoil_amount_mult
-            } else {
-                death_rate_amount(world, ctx, drop.item_id)
-            };
-            let item = (drop.item_id, rolled_count(world, drop, rate_amount));
-            budget.record(ctx, drop.item_id, drop.chance, item, true);
+    let mut out = Vec::new();
+    for drop in list {
+        if !passes_level_gap(world, drop.item_id, ctx) {
+            continue;
         }
+        let rate_chance = if spoil {
+            spoil_chance_mult
+        } else {
+            death_rate_chance(world, ctx, drop.item_id)
+        };
+        if percent_roll(world) >= drop.chance * rate_chance {
+            continue;
+        }
+        let rate_amount = if spoil {
+            spoil_amount_mult
+        } else {
+            death_rate_amount(world, ctx, drop.item_id)
+        };
+        out.push((drop.item_id, rolled_count(world, drop, rate_amount)));
     }
-    let mut out = budget.finish();
     if !spoil {
         champion_reward_items(world, ctx, &mut out);
     }
@@ -790,9 +700,6 @@ fn champion_reward_items(world: &mut World, ctx: &DropCtx, out: &mut Vec<(i32, i
     }
 }
 
-/// `NpcTemplate.calculateDrops(DropType.DROP)` — the grouped pass, then the
-/// ungrouped one, each with its own occurrence budget, exactly as Java
-/// concatenates `groupDrops` and `ungroupedDrops`.
 fn roll_drops(
     world: &mut World,
     t: &NpcTemplate,
@@ -849,11 +756,6 @@ fn drop_ctx(
         victim_level: t.level,
         adena_gap_chance,
         item_gap_chance,
-        occurrences: if is_raid {
-            r.drop_max_occurrences_raidboss
-        } else {
-            r.drop_max_occurrences_normal
-        },
         is_raid,
         champion,
         premium: world.cfg.premium.enabled
@@ -975,10 +877,6 @@ fn auto_loots(world: &World, item_id: i32, is_raid: bool) -> bool {
     }
 }
 
-/// `NpcTemplate.calculateDrops(DropType.SPOIL)` — the `<spoil>` list through
-/// the shared ungrouped pass, which is exactly what Java does: same loop, same
-/// occurrence budget and level-gap gate, with the `SPOIL` arm of
-/// `calculateUngroupedDrop` supplying the rates.
 fn roll_spoil_drops(world: &mut World, t: &NpcTemplate, killer_oid: i32) -> Vec<(i32, i64)> {
     if t.drop_list_spoil.is_empty() {
         return Vec::new();

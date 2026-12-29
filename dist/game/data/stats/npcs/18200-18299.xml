@@ -8,7 +8,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -49,7 +49,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -90,7 +90,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -131,7 +131,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -172,7 +172,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -213,7 +213,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -254,7 +254,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -295,7 +295,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -336,7 +336,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -377,7 +377,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -418,7 +418,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -459,7 +459,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="126242" sp="15456" />
+		<acquire exp="136142.912" sp="15459" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="654.265638" magical="312.7728489192" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -505,7 +505,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="6722" /> <!-- rhand: Monster Only(Ahrimanes) -->
-		<acquire exp="160990" sp="19710" />
+		<acquire exp="173610.432" sp="19713" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="791.661474" magical="457.930728288" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -555,7 +555,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="6722" /> <!-- rhand: Monster Only(Ahrimanes) -->
-		<acquire exp="160990" sp="19710" />
+		<acquire exp="173610.432" sp="19713" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="791.661474" magical="457.930728288" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -605,7 +605,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="6722" /> <!-- rhand: Monster Only(Ahrimanes) -->
-		<acquire exp="160990" sp="19710" />
+		<acquire exp="173610.432" sp="19713" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="791.661474" magical="457.930728288" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -655,7 +655,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="6722" /> <!-- rhand: Monster Only(Ahrimanes) -->
-		<acquire exp="160990" sp="19710" />
+		<acquire exp="173610.432" sp="19713" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="791.661474" magical="457.930728288" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -705,7 +705,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="6722" /> <!-- rhand: Monster Only(Ahrimanes) -->
-		<acquire exp="160990" sp="19710" />
+		<acquire exp="173610.432" sp="19713" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="791.661474" magical="457.930728288" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -755,7 +755,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="6722" /> <!-- rhand: Monster Only(Ahrimanes) -->
-		<acquire exp="160990" sp="19710" />
+		<acquire exp="173610.432" sp="19713" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="791.661474" magical="457.930728288" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -805,7 +805,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="6722" /> <!-- rhand: Monster Only(Ahrimanes) -->
-		<acquire exp="160990" sp="19710" />
+		<acquire exp="173610.432" sp="19713" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="791.661474" magical="457.930728288" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -855,7 +855,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="6722" /> <!-- rhand: Monster Only(Ahrimanes) -->
-		<acquire exp="160990" sp="19710" />
+		<acquire exp="173610.432" sp="19713" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="791.661474" magical="457.930728288" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -904,7 +904,7 @@
 		<race>DEMONIC</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="3939" /> <!-- rhand: Lady's Fan -->
-		<acquire exp="52672" sp="6450" />
+		<acquire exp="56803.168" sp="6450" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="1053.70182" magical="811.2522194028" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -953,7 +953,7 @@
 		<race>DEMONIC</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="3939" /> <!-- rhand: Lady's Fan -->
-		<acquire exp="54084" sp="6618" />
+		<acquire exp="58328.9984" sp="6623" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="1053.70182" magical="811.2522194028" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1000,7 +1000,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="51241" sp="6270" />
+		<acquire exp="55261.28" sp="6275" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="1274.97858" magical="1187.754369768" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1041,7 +1041,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="38424" sp="4704" />
+		<acquire exp="41438.2272" sp="4705" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="957.910356" magical="670.4563793364" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1082,7 +1082,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="51759" sp="6336" />
+		<acquire exp="55823.4304" sp="6339" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="1274.97858" magical="1187.754369768" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1125,7 +1125,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="51241" sp="6270" />
+		<acquire exp="55261.28" sp="6275" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="957.910356" magical="670.4563793364" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1168,7 +1168,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="37902" sp="4638" />
+		<acquire exp="40876.0768" sp="4641" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="1274.97858" magical="1187.754369768" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1211,7 +1211,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="65130" sp="7974" />
+		<acquire exp="70239.808" sp="7976" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="957.910356" magical="670.4563793364" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1256,7 +1256,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="48966" sp="5994" />
+		<acquire exp="52811.9296" sp="5997" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="1274.97858" magical="1187.754369768" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1300,7 +1300,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="50434" sp="6174" />
+		<acquire exp="54393.9712" sp="6176" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="957.910356" magical="670.4563793364" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1342,7 +1342,7 @@
 		</parameters>
 		<race>BUG</race>
 		<sex>MALE</sex>
-		<acquire exp="20851" sp="2553" />
+		<acquire exp="22485.8624" sp="2553" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="26.163" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="1542.7245" magical="1738.991176812" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1383,7 +1383,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1422,7 +1422,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1461,7 +1461,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1500,7 +1500,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1539,7 +1539,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1578,7 +1578,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1617,7 +1617,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1656,7 +1656,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1695,7 +1695,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1734,7 +1734,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1773,7 +1773,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1812,7 +1812,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1856,7 +1856,7 @@
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<equipment rhand="5795" /> <!-- rhand: Tomb Guard A -->
-		<acquire exp="62031" sp="7596" />
+		<acquire exp="66895.104" sp="7596" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2975.2369188" hpRegen="52.326" mp="1742.976" mpRegen="3.0702" />
 			<attack physical="870.827652" magical="554.0961810204" random="30" critical="4" accuracy="7.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2395,20 +2395,20 @@
 				<group chance="70">
 					<item id="57" min="1370" max="2743" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.0006">
-					<item id="2500" min="1" max="1" chance="33.3333" /> <!-- Dark Legion's Edge -->
-					<item id="151" min="1" max="1" chance="33.3333" /> <!-- Sword of Miracles -->
-					<item id="81" min="1" max="1" chance="33.3333" /> <!-- Dragon Slayer -->
+				<group chance="0.1364">
+					<item id="81" min="1" max="1" chance="0.0869" /> <!-- Dragon Slayer -->
+					<item id="5529" min="1" max="1" chance="32.1905" /> <!-- Dragon Slayer Edge -->
+					<item id="151" min="1" max="1" chance="0.0869" /> <!-- Sword of Miracles -->
+					<item id="5546" min="1" max="1" chance="35.3582" /> <!-- Sword of Miracles Edge -->
+					<item id="2500" min="1" max="1" chance="0.0869" /> <!-- Dark Legion's Edge -->
+					<item id="5545" min="1" max="1" chance="32.1906" /> <!-- Dark Legion's Edge Blade -->
 				</group>
-				<group chance="6.9672">
-					<item id="5545" min="1" max="1" chance="0.63153" /> <!-- Dark Legion's Edge Blade -->
-					<item id="5529" min="1" max="1" chance="0.63153" /> <!-- Dragon Slayer Edge -->
-					<item id="5546" min="1" max="1" chance="0.69325" /> <!-- Sword of Miracles Edge -->
-					<item id="1895" min="1" max="1" chance="78.7375" /> <!-- Metallic Fiber -->
-					<item id="959" min="1" max="1" chance="0.01148" /> <!-- Scroll: Enchant Weapon (Grade S) -->
-					<item id="4042" min="1" max="1" chance="4.59439" /> <!-- Enria -->
-					<item id="4043" min="1" max="1" chance="9.18733" /> <!-- Asofe -->
-					<item id="4040" min="1" max="1" chance="5.51298" /> <!-- Mold Lubricant -->
+				<group chance="6.8305">
+					<item id="1895" min="1" max="1" chance="80.3123" /> <!-- Metallic Fiber -->
+					<item id="4040" min="1" max="1" chance="5.6219" /> <!-- Mold Lubricant -->
+					<item id="4042" min="1" max="1" chance="4.6849" /> <!-- Enria -->
+					<item id="4043" min="1" max="1" chance="9.3698" /> <!-- Asofe -->
+					<item id="959" min="1" max="1" chance="0.0111" /> <!-- Scroll: Enchant Weapon (Grade S) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -2633,17 +2633,11 @@
 				<group chance="70">
 					<item id="57" min="480" max="858" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="3.4902">
-					<item id="955" min="1" max="1" chance="10.7157" /> <!-- Scroll: Enchant Weapon (Grade D) -->
-					<item id="956" min="1" max="1" chance="89.2843" /> <!-- Scroll: Enchant Armor (Grade D) -->
+				<group chance="3.4901">
+					<item id="955" min="1" max="1" chance="10.7143" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+					<item id="956" min="1" max="1" chance="89.2857" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1864" min="1" max="1" chance="100" /> <!-- Stem -->
-				<item id="1864" min="1" max="1" chance="87.9656" /> <!-- Stem -->
-				<item id="1869" min="1" max="1" chance="93.9828" /> <!-- Iron Ore -->
-				<item id="1926" min="1" max="1" chance="9.4932" /> <!-- Piece Bone Breastplate Fragment -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -2674,16 +2668,11 @@
 				<group chance="70">
 					<item id="57" min="483" max="891" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="3.5977">
-					<item id="955" min="1" max="1" chance="10.7152" /> <!-- Scroll: Enchant Weapon (Grade D) -->
-					<item id="956" min="1" max="1" chance="89.2848" /> <!-- Scroll: Enchant Armor (Grade D) -->
+				<group chance="3.5976">
+					<item id="955" min="1" max="1" chance="10.7143" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+					<item id="956" min="1" max="1" chance="89.2857" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="2151" min="1" max="1" chance="30.5968" /> <!-- Recipe: Necklace of Devotion -->
-				<item id="1928" min="1" max="1" chance="16.0004" /> <!-- Piece Bone Gaiters Fragment -->
-				<item id="2176" min="1" max="1" chance="52.5564" /> <!-- Recipe: Leather Boots -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -2714,17 +2703,11 @@
 				<group chance="70">
 					<item id="57" min="484" max="932" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="3.6446">
-					<item id="955" min="1" max="1" chance="10.7145" /> <!-- Scroll: Enchant Weapon (Grade D) -->
-					<item id="956" min="1" max="1" chance="89.2855" /> <!-- Scroll: Enchant Armor (Grade D) -->
+				<group chance="3.6445">
+					<item id="955" min="1" max="1" chance="10.7143" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+					<item id="956" min="1" max="1" chance="89.2857" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1899" min="1" max="1" chance="19.8352" /> <!-- Necklace of Devotion Chain -->
-				<item id="1871" min="1" max="1" chance="100" /> <!-- Charcoal -->
-				<item id="1871" min="1" max="1" chance="26.9448" /> <!-- Charcoal -->
-				<item id="5220" min="1" max="1" chance="5.078" /> <!-- Metal Hardener -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -2755,16 +2738,11 @@
 				<group chance="70">
 					<item id="57" min="708" max="1417" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="5.4171">
-					<item id="955" min="1" max="1" chance="10.7142" /> <!-- Scroll: Enchant Weapon (Grade D) -->
-					<item id="956" min="1" max="1" chance="89.2858" /> <!-- Scroll: Enchant Armor (Grade D) -->
+				<group chance="5.417">
+					<item id="955" min="1" max="1" chance="10.7143" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+					<item id="956" min="1" max="1" chance="89.2857" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1061" min="1" max="1" chance="88.5052" /> <!-- Healing Potion -->
-				<item id="1900" min="1" max="1" chance="15.9772" /> <!-- Enchanted Necklace Chain -->
-				<item id="2250" min="1" max="1" chance="36.5084" /> <!-- Recipe: Bone Arrow -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -2795,16 +2773,11 @@
 				<group chance="70">
 					<item id="57" min="732" max="1465" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="5.5432">
-					<item id="955" min="1" max="1" chance="10.7158" /> <!-- Scroll: Enchant Weapon (Grade D) -->
-					<item id="956" min="1" max="1" chance="89.2842" /> <!-- Scroll: Enchant Armor (Grade D) -->
+				<group chance="5.5431">
+					<item id="955" min="1" max="1" chance="10.7143" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+					<item id="956" min="1" max="1" chance="89.2857" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1901" min="1" max="1" chance="24.0608" /> <!-- Tiger's Eye Earring Stone -->
-				<item id="2154" min="1" max="1" chance="18.6508" /> <!-- Recipe: Elven Earring -->
-				<item id="1938" min="1" max="1" chance="11.7108" /> <!-- Mithril Banded Mail Material -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -2835,17 +2808,11 @@
 				<group chance="70">
 					<item id="57" min="758" max="1520" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="5.752">
-					<item id="955" min="1" max="1" chance="10.7145" /> <!-- Scroll: Enchant Weapon (Grade D) -->
-					<item id="956" min="1" max="1" chance="89.2855" /> <!-- Scroll: Enchant Armor (Grade D) -->
+				<group chance="5.7519">
+					<item id="955" min="1" max="1" chance="10.7143" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+					<item id="956" min="1" max="1" chance="89.2857" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1864" min="2" max="6" chance="100" /> <!-- Stem -->
-				<item id="1864" min="1" max="3" chance="4.9668" /> <!-- Stem -->
-				<item id="1880" min="1" max="1" chance="20.4968" /> <!-- Steel -->
-				<item id="1939" min="1" max="1" chance="18.0032" /> <!-- Mithril Banded Gaiters Material -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -2876,16 +2843,11 @@
 				<group chance="70">
 					<item id="57" min="789" max="1572" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="5.9154">
-					<item id="955" min="1" max="1" chance="10.7144" /> <!-- Scroll: Enchant Weapon (Grade D) -->
-					<item id="956" min="1" max="1" chance="89.2856" /> <!-- Scroll: Enchant Armor (Grade D) -->
+				<group chance="5.9153">
+					<item id="955" min="1" max="1" chance="10.7143" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+					<item id="956" min="1" max="1" chance="89.2857" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="2157" min="1" max="1" chance="19.7684" /> <!-- Recipe: Omen Beast's Eye Earring -->
-				<item id="1902" min="1" max="1" chance="24.2352" /> <!-- Elven Earring Beads -->
-				<item id="2158" min="1" max="1" chance="29.604" /> <!-- Recipe: Mithril Ring -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -2921,13 +2883,6 @@
 					<item id="952" min="1" max="1" chance="88" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1905" min="1" max="1" chance="26.8516" /> <!-- Omen Beast's Eye Earring Gemstone -->
-				<item id="1871" min="2" max="2" chance="100" /> <!-- Charcoal -->
-				<item id="1871" min="1" max="1" chance="76.0332" /> <!-- Charcoal -->
-				<item id="1866" min="1" max="1" chance="100" /> <!-- Suede -->
-				<item id="1866" min="1" max="1" chance="84.0224" /> <!-- Suede -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -2958,16 +2913,11 @@
 				<group chance="70">
 					<item id="57" min="1293" max="2582" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="3.836">
-					<item id="951" min="1" max="1" chance="12.0021" /> <!-- Scroll: Enchant Weapon (Grade C) -->
-					<item id="952" min="1" max="1" chance="87.9979" /> <!-- Scroll: Enchant Armor (Grade C) -->
+				<group chance="3.8359">
+					<item id="951" min="1" max="1" chance="12" /> <!-- Scroll: Enchant Weapon (Grade C) -->
+					<item id="952" min="1" max="1" chance="88" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="4553" min="1" max="1" chance="1.2688" /> <!-- Greater Dye of STR <Str+1 Con-1> -->
-				<item id="1908" min="1" max="1" chance="30.038" /> <!-- Moonstone Earring Wire -->
-				<item id="2163" min="1" max="1" chance="16.1836" /> <!-- Recipe: Earring of Protection -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -2998,16 +2948,11 @@
 				<group chance="70">
 					<item id="57" min="1330" max="2656" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="3.8763">
-					<item id="951" min="1" max="1" chance="12.0011" /> <!-- Scroll: Enchant Weapon (Grade C) -->
-					<item id="952" min="1" max="1" chance="87.9989" /> <!-- Scroll: Enchant Armor (Grade C) -->
+				<group chance="3.8762">
+					<item id="951" min="1" max="1" chance="12" /> <!-- Scroll: Enchant Weapon (Grade C) -->
+					<item id="952" min="1" max="1" chance="88" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1966" min="1" max="1" chance="13.1788" /> <!-- Plated Leather Fragment -->
-				<item id="2166" min="1" max="1" chance="12.236" /> <!-- Recipe: Earrings of Binding (100%) -->
-				<item id="1967" min="1" max="1" chance="19.6872" /> <!-- Plated Leather Gaiters Material -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3038,18 +2983,11 @@
 				<group chance="70">
 					<item id="57" min="1952" max="3909" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="5.5982">
-					<item id="951" min="1" max="1" chance="12.0003" /> <!-- Scroll: Enchant Weapon (Grade C) -->
-					<item id="952" min="1" max="1" chance="87.9997" /> <!-- Scroll: Enchant Armor (Grade C) -->
+				<group chance="5.5981">
+					<item id="951" min="1" max="1" chance="12" /> <!-- Scroll: Enchant Weapon (Grade C) -->
+					<item id="952" min="1" max="1" chance="88" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1878" min="1" max="1" chance="100" /> <!-- Braided Hemp -->
-				<item id="1878" min="1" max="1" chance="63.6268" /> <!-- Braided Hemp -->
-				<item id="1884" min="2" max="2" chance="100" /> <!-- Cord -->
-				<item id="1884" min="1" max="1" chance="51.7332" /> <!-- Cord -->
-				<item id="4601" min="1" max="1" chance="0.9092" /> <!-- Greater Dye of STR <Str+3 Con-3> -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3080,16 +3018,11 @@
 				<group chance="70">
 					<item id="57" min="1997" max="3995" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.0644">
-					<item id="947" min="1" max="1" chance="13.7918" /> <!-- Scroll: Enchant Weapon (Grade B) -->
-					<item id="948" min="1" max="1" chance="86.2082" /> <!-- Scroll: Enchant Armor (Grade B) -->
+				<group chance="1.0643">
+					<item id="947" min="1" max="1" chance="13.7931" /> <!-- Scroll: Enchant Weapon (Grade B) -->
+					<item id="948" min="1" max="1" chance="86.2069" /> <!-- Scroll: Enchant Armor (Grade B) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1984" min="1" max="1" chance="9.8744" /> <!-- Theca Leather Armor Pattern -->
-				<item id="4126" min="1" max="1" chance="7.6012" /> <!-- Recipe: Adamantite Earrings -->
-				<item id="1985" min="1" max="1" chance="15.884" /> <!-- Theca Leather Gaiters Pattern -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3120,16 +3053,11 @@
 				<group chance="70">
 					<item id="57" min="2049" max="4095" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.039">
-					<item id="947" min="1" max="1" chance="13.7921" /> <!-- Scroll: Enchant Weapon (Grade B) -->
-					<item id="948" min="1" max="1" chance="86.2079" /> <!-- Scroll: Enchant Armor (Grade B) -->
+				<group chance="1.0389">
+					<item id="947" min="1" max="1" chance="13.7931" /> <!-- Scroll: Enchant Weapon (Grade B) -->
+					<item id="948" min="1" max="1" chance="86.2069" /> <!-- Scroll: Enchant Armor (Grade B) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="4129" min="1" max="1" chance="5.5856" /> <!-- Recipe: Earrings of Black Ore -->
-				<item id="4049" min="1" max="1" chance="27.0704" /> <!-- Adamantite Earring Gemstone -->
-				<item id="947" min="1" max="1" chance="0.2064" /> <!-- Scroll: Enchant Weapon (Grade B) -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3160,18 +3088,11 @@
 				<group chance="70">
 					<item id="57" min="2683" max="5361" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.3609">
-					<item id="947" min="1" max="1" chance="13.7923" /> <!-- Scroll: Enchant Weapon (Grade B) -->
-					<item id="948" min="1" max="1" chance="86.2077" /> <!-- Scroll: Enchant Armor (Grade B) -->
+				<group chance="1.3608">
+					<item id="947" min="1" max="1" chance="13.7931" /> <!-- Scroll: Enchant Weapon (Grade B) -->
+					<item id="948" min="1" max="1" chance="86.2069" /> <!-- Scroll: Enchant Armor (Grade B) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1867" min="2" max="10" chance="100" /> <!-- Animal Skin -->
-				<item id="1867" min="1" max="5" chance="55.5704" /> <!-- Animal Skin -->
-				<item id="1872" min="2" max="10" chance="100" /> <!-- Animal Bone -->
-				<item id="1872" min="1" max="5" chance="55.5704" /> <!-- Animal Bone -->
-				<item id="4613" min="1" max="1" chance="0.7932" /> <!-- Greater Dye of STR <Str+4 Con-4> -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3202,16 +3123,11 @@
 				<group chance="70">
 					<item id="57" min="2736" max="5473" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.3885">
-					<item id="947" min="1" max="1" chance="13.7991" /> <!-- Scroll: Enchant Weapon (Grade B) -->
-					<item id="948" min="1" max="1" chance="86.2009" /> <!-- Scroll: Enchant Armor (Grade B) -->
+				<group chance="1.3884">
+					<item id="947" min="1" max="1" chance="13.7931" /> <!-- Scroll: Enchant Weapon (Grade B) -->
+					<item id="948" min="1" max="1" chance="86.2069" /> <!-- Scroll: Enchant Armor (Grade B) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="4052" min="1" max="1" chance="22.614" /> <!-- Earring of Black Ore Piece -->
-				<item id="5230" min="1" max="1" chance="0.8516" /> <!-- Recipe: Mithril Arrow (100%) -->
-				<item id="4053" min="1" max="1" chance="27.378" /> <!-- Ring of Black Ore Gemstone -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3242,16 +3158,11 @@
 				<group chance="70">
 					<item id="57" min="2790" max="5576" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.461">
-					<item id="729" min="1" max="1" chance="11.7787" /> <!-- Scroll: Enchant Weapon (Grade A) -->
-					<item id="730" min="1" max="1" chance="88.2213" /> <!-- Scroll: Enchant Armor (Grade A) -->
+				<group chance="0.4609">
+					<item id="729" min="1" max="1" chance="11.7647" /> <!-- Scroll: Enchant Weapon (Grade A) -->
+					<item id="730" min="1" max="1" chance="88.2353" /> <!-- Scroll: Enchant Armor (Grade A) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="5438" min="1" max="1" chance="0.3864" /> <!-- Recipe: Meteor Shower(60%) -->
-				<item id="4054" min="1" max="1" chance="13.9208" /> <!-- Necklace of Black Ore Beads -->
-				<item id="5550" min="1" max="1" chance="9.4236" /> <!-- Durable Metal Plate -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3282,16 +3193,11 @@
 				<group chance="70">
 					<item id="57" min="2849" max="5701" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.4712">
-					<item id="729" min="1" max="1" chance="11.7784" /> <!-- Scroll: Enchant Weapon (Grade A) -->
-					<item id="730" min="1" max="1" chance="88.2216" /> <!-- Scroll: Enchant Armor (Grade A) -->
+				<group chance="0.4711">
+					<item id="729" min="1" max="1" chance="11.7647" /> <!-- Scroll: Enchant Weapon (Grade A) -->
+					<item id="730" min="1" max="1" chance="88.2353" /> <!-- Scroll: Enchant Armor (Grade A) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1874" min="1" max="1" chance="51.9132" /> <!-- Oriharukon Ore -->
-				<item id="5478" min="1" max="1" chance="6.548" /> <!-- Sealed Dark Crystal Leather Armor Pattern -->
-				<item id="5434" min="1" max="1" chance="0.2884" /> <!-- Recipe: Dragon Slayer(60%) -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3323,16 +3229,11 @@
 				<group chance="70">
 					<item id="57" min="4009" max="8028" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.6635">
-					<item id="729" min="1" max="1" chance="11.7709" /> <!-- Scroll: Enchant Weapon (Grade A) -->
-					<item id="730" min="1" max="1" chance="88.2291" /> <!-- Scroll: Enchant Armor (Grade A) -->
+				<group chance="0.6634">
+					<item id="729" min="1" max="1" chance="11.7647" /> <!-- Scroll: Enchant Weapon (Grade A) -->
+					<item id="730" min="1" max="1" chance="88.2353" /> <!-- Scroll: Enchant Armor (Grade A) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="5479" min="1" max="1" chance="5.0588" /> <!-- Sealed Tallum Leather Armor Pattern -->
-				<item id="5440" min="1" max="1" chance="0.3168" /> <!-- Recipe: Elysian(60%) -->
-				<item id="5482" min="1" max="1" chance="11.2844" /> <!-- Sealed Dark Crystal Leggings Design -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3364,16 +3265,11 @@
 				<group chance="70">
 					<item id="57" min="4078" max="8168" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.3146">
-					<item id="959" min="1" max="1" chance="9.09091" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+				<group chance="0.3145">
+					<item id="959" min="1" max="1" chance="9.0909" /> <!-- Scroll: Enchant Weapon (Grade S) -->
 					<item id="960" min="1" max="1" chance="90.9091" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="1875" min="1" max="1" chance="62.3424" /> <!-- Stone of Purity -->
-				<item id="4041" min="1" max="1" chance="8.1316" /> <!-- Mold Hardener -->
-				<item id="5480" min="1" max="1" chance="4.196" /> <!-- Sealed Leather Armor of Nightmare Fabric -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3405,16 +3301,11 @@
 				<group chance="70">
 					<item id="57" min="4146" max="8295" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.3195">
-					<item id="959" min="1" max="1" chance="9.10798" /> <!-- Scroll: Enchant Weapon (Grade S) -->
-					<item id="960" min="1" max="1" chance="90.892" /> <!-- Scroll: Enchant Armor (Grade S) -->
+				<group chance="0.3194">
+					<item id="959" min="1" max="1" chance="9.0909" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="90.9091" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="6901" min="1" max="1" chance="1.0188" /> <!-- Recipe: Shining Arrow (100%) -->
-				<item id="5481" min="1" max="1" chance="4.5716" /> <!-- Sealed Majestic Leather Armor Fabric -->
-				<item id="1808" min="1" max="1" chance="0.4528" /> <!-- Recipe: Soulshot: S Grade -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3446,16 +3337,11 @@
 				<group chance="70">
 					<item id="57" min="5312" max="10638" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.4097">
-					<item id="959" min="1" max="1" chance="9.10422" /> <!-- Scroll: Enchant Weapon (Grade S) -->
-					<item id="960" min="1" max="1" chance="90.8958" /> <!-- Scroll: Enchant Armor (Grade S) -->
+				<group chance="0.4096">
+					<item id="959" min="1" max="1" chance="9.0909" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="90.9091" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="5487" min="1" max="1" chance="4.98" /> <!-- Sealed Nightmare Robe Fabric -->
-				<item id="4039" min="1" max="1" chance="36.8624" /> <!-- Mold Glue -->
-				<item id="4041" min="1" max="1" chance="9.6164" /> <!-- Mold Hardener -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3487,16 +3373,11 @@
 				<group chance="70">
 					<item id="57" min="5393" max="10798" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.4158">
-					<item id="959" min="1" max="1" chance="9.09091" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+				<group chance="0.4157">
+					<item id="959" min="1" max="1" chance="9.0909" /> <!-- Scroll: Enchant Weapon (Grade S) -->
 					<item id="960" min="1" max="1" chance="90.9091" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
-			<spoil>
-				<item id="6688" min="1" max="1" chance="2.5784" /> <!-- Forgotten Blade Edge -->
-				<item id="6689" min="1" max="1" chance="2.53" /> <!-- Basalt Battlehammer Head -->
-				<item id="6690" min="1" max="1" chance="2.5836" /> <!-- Imperial Staff Head -->
-			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="8.5" />
@@ -3532,9 +3413,9 @@
 				<group chance="70">
 					<item id="57" min="186" max="372" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.4068">
-					<item id="955" min="1" max="1" chance="10.7194" /> <!-- Scroll: Enchant Weapon (Grade D) -->
-					<item id="956" min="1" max="1" chance="89.2806" /> <!-- Scroll: Enchant Armor (Grade D) -->
+				<group chance="1.4067">
+					<item id="955" min="1" max="1" chance="10.7143" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+					<item id="956" min="1" max="1" chance="89.2857" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3572,9 +3453,9 @@
 				<group chance="70">
 					<item id="57" min="207" max="413" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.5677">
-					<item id="955" min="1" max="1" chance="10.7163" /> <!-- Scroll: Enchant Weapon (Grade D) -->
-					<item id="956" min="1" max="1" chance="89.2837" /> <!-- Scroll: Enchant Armor (Grade D) -->
+				<group chance="1.5676">
+					<item id="955" min="1" max="1" chance="10.7143" /> <!-- Scroll: Enchant Weapon (Grade D) -->
+					<item id="956" min="1" max="1" chance="89.2857" /> <!-- Scroll: Enchant Armor (Grade D) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3612,9 +3493,9 @@
 				<group chance="70">
 					<item id="57" min="308" max="617" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.9324">
-					<item id="951" min="1" max="1" chance="12.0013" /> <!-- Scroll: Enchant Weapon (Grade C) -->
-					<item id="952" min="1" max="1" chance="87.9987" /> <!-- Scroll: Enchant Armor (Grade C) -->
+				<group chance="0.9323">
+					<item id="951" min="1" max="1" chance="12" /> <!-- Scroll: Enchant Weapon (Grade C) -->
+					<item id="952" min="1" max="1" chance="88" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3652,9 +3533,9 @@
 				<group chance="70">
 					<item id="57" min="338" max="676" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.0038">
-					<item id="951" min="1" max="1" chance="12.0044" /> <!-- Scroll: Enchant Weapon (Grade C) -->
-					<item id="952" min="1" max="1" chance="87.9956" /> <!-- Scroll: Enchant Armor (Grade C) -->
+				<group chance="1.0037">
+					<item id="951" min="1" max="1" chance="12" /> <!-- Scroll: Enchant Weapon (Grade C) -->
+					<item id="952" min="1" max="1" chance="88" /> <!-- Scroll: Enchant Armor (Grade C) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3692,9 +3573,9 @@
 				<group chance="70">
 					<item id="57" min="472" max="944" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.2515">
-					<item id="947" min="1" max="1" chance="13.7972" /> <!-- Scroll: Enchant Weapon (Grade B) -->
-					<item id="948" min="1" max="1" chance="86.2028" /> <!-- Scroll: Enchant Armor (Grade B) -->
+				<group chance="0.2514">
+					<item id="947" min="1" max="1" chance="13.7931" /> <!-- Scroll: Enchant Weapon (Grade B) -->
+					<item id="948" min="1" max="1" chance="86.2069" /> <!-- Scroll: Enchant Armor (Grade B) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3732,9 +3613,9 @@
 				<group chance="70">
 					<item id="57" min="519" max="1010" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.2717">
-					<item id="947" min="1" max="1" chance="13.802" /> <!-- Scroll: Enchant Weapon (Grade B) -->
-					<item id="948" min="1" max="1" chance="86.198" /> <!-- Scroll: Enchant Armor (Grade B) -->
+				<group chance="0.2716">
+					<item id="947" min="1" max="1" chance="13.7931" /> <!-- Scroll: Enchant Weapon (Grade B) -->
+					<item id="948" min="1" max="1" chance="86.2069" /> <!-- Scroll: Enchant Armor (Grade B) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3772,9 +3653,9 @@
 				<group chance="70">
 					<item id="57" min="681" max="1361" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.1126">
-					<item id="729" min="1" max="1" chance="11.8117" /> <!-- Scroll: Enchant Weapon (Grade A) -->
-					<item id="730" min="1" max="1" chance="88.1883" /> <!-- Scroll: Enchant Armor (Grade A) -->
+				<group chance="0.1125">
+					<item id="729" min="1" max="1" chance="11.7647" /> <!-- Scroll: Enchant Weapon (Grade A) -->
+					<item id="730" min="1" max="1" chance="88.2353" /> <!-- Scroll: Enchant Armor (Grade A) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3812,9 +3693,9 @@
 				<group chance="70">
 					<item id="57" min="728" max="1457" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.1205">
-					<item id="729" min="1" max="1" chance="11.7842" /> <!-- Scroll: Enchant Weapon (Grade A) -->
-					<item id="730" min="1" max="1" chance="88.2158" /> <!-- Scroll: Enchant Armor (Grade A) -->
+				<group chance="0.1204">
+					<item id="729" min="1" max="1" chance="11.7647" /> <!-- Scroll: Enchant Weapon (Grade A) -->
+					<item id="730" min="1" max="1" chance="88.2353" /> <!-- Scroll: Enchant Armor (Grade A) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3852,9 +3733,9 @@
 				<group chance="70">
 					<item id="57" min="938" max="1879" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.1553">
-					<item id="729" min="1" max="1" chance="11.7836" /> <!-- Scroll: Enchant Weapon (Grade A) -->
-					<item id="730" min="1" max="1" chance="88.2164" /> <!-- Scroll: Enchant Armor (Grade A) -->
+				<group chance="0.1552">
+					<item id="729" min="1" max="1" chance="11.7647" /> <!-- Scroll: Enchant Weapon (Grade A) -->
+					<item id="730" min="1" max="1" chance="88.2353" /> <!-- Scroll: Enchant Armor (Grade A) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3892,9 +3773,9 @@
 				<group chance="70">
 					<item id="57" min="995" max="1993" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.0768">
-					<item id="959" min="1" max="1" chance="9.11458" /> <!-- Scroll: Enchant Weapon (Grade S) -->
-					<item id="960" min="1" max="1" chance="90.8854" /> <!-- Scroll: Enchant Armor (Grade S) -->
+				<group chance="0.0767">
+					<item id="959" min="1" max="1" chance="9.0909" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="90.9091" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3932,9 +3813,9 @@
 				<group chance="70">
 					<item id="57" min="1239" max="2481" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.0956">
-					<item id="959" min="1" max="1" chance="9.10042" /> <!-- Scroll: Enchant Weapon (Grade S) -->
-					<item id="960" min="1" max="1" chance="90.8996" /> <!-- Scroll: Enchant Armor (Grade S) -->
+				<group chance="0.0955">
+					<item id="959" min="1" max="1" chance="9.0909" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="90.9091" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
 		</dropLists>
@@ -3972,9 +3853,9 @@
 				<group chance="70">
 					<item id="57" min="1301" max="2604" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.1004">
-					<item id="959" min="1" max="1" chance="9.16335" /> <!-- Scroll: Enchant Weapon (Grade S) -->
-					<item id="960" min="1" max="1" chance="90.8367" /> <!-- Scroll: Enchant Armor (Grade S) -->
+				<group chance="0.1003">
+					<item id="959" min="1" max="1" chance="9.0909" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="90.9091" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
 		</dropLists>

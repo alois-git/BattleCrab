@@ -684,7 +684,7 @@
 		</parameters>
 		<race>BEAST</race>
 		<sex>MALE</sex>
-		<acquire exp="421" sp="14" />
+		<acquire exp="421.9488" sp="14" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="163.28607" hpRegen="2" mp="108.4" mpRegen="0.9" />
 			<attack physical="19.33758" magical="13.20506" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -711,11 +711,11 @@
 				<group chance="0.1159">
 					<item id="6529" min="1" max="1" chance="100" /> <!-- Baby Duck Rod -->
 				</group>
-				<group chance="33.8151">
-					<item id="6519" min="1" max="1" chance="25.7143" /> <!-- Green Colored Lure - Low Grade -->
-					<item id="6522" min="1" max="1" chance="17.1429" /> <!-- Purple Colored Lure - Low Grade -->
-					<item id="6525" min="1" max="1" chance="21.4286" /> <!-- Yellow Colored Lure - Low Grade -->
-					<item id="6535" min="12" max="36" chance="35.7142" /> <!-- Fishing Shot: non-grade -->
+				<group chance="14.2857">
+					<item id="6535" min="12" max="36" chance="35.7143" /> <!-- Fishing Shot: non-grade -->
+					<item id="6520" min="1" max="1" chance="25.7143" /> <!-- Green Colored Lure -->
+					<item id="6523" min="1" max="1" chance="17.1429" /> <!-- Purple Colored Lure -->
+					<item id="6526" min="1" max="1" chance="21.4285" /> <!-- Yellow Colored Lure -->
 				</group>
 			</drop>
 		</dropLists>
@@ -734,7 +734,7 @@
 		</parameters>
 		<race>ELEMENTAL</race>
 		<sex>FEMALE</sex>
-		<acquire exp="843" sp="37" />
+		<acquire exp="843.8976" sp="37" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="342.5127" hpRegen="2.5" mp="192" mpRegen="1.2" />
 			<attack physical="44.32863" magical="30.2707" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -761,11 +761,11 @@
 				<group chance="0.0527">
 					<item id="6530" min="1" max="1" chance="100" /> <!-- Albatross Rod -->
 				</group>
-				<group chance="43.904">
-					<item id="6519" min="1" max="1" chance="30" /> <!-- Green Colored Lure - Low Grade -->
-					<item id="6522" min="1" max="1" chance="20" /> <!-- Purple Colored Lure - Low Grade -->
-					<item id="6525" min="1" max="1" chance="25" /> <!-- Yellow Colored Lure - Low Grade -->
+				<group chance="14.2857">
 					<item id="6536" min="12" max="36" chance="25" /> <!-- Fishing Shot: D-grade -->
+					<item id="6520" min="1" max="1" chance="30" /> <!-- Green Colored Lure -->
+					<item id="6523" min="1" max="1" chance="20" /> <!-- Purple Colored Lure -->
+					<item id="6526" min="1" max="1" chance="25" /> <!-- Yellow Colored Lure -->
 				</group>
 			</drop>
 		</dropLists>
@@ -785,7 +785,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="156" /> <!-- rhand: Hand Axe -->
-		<acquire exp="1550" sp="85" />
+		<acquire exp="1550.016" sp="85" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="604.08419" hpRegen="3.5" mp="329.4" mpRegen="1.5" />
 			<attack physical="92.64226" magical="63.26266" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -812,11 +812,11 @@
 				<group chance="0.02">
 					<item id="6531" min="1" max="1" chance="100" /> <!-- Pelican Rod -->
 				</group>
-				<group chance="39.5843">
-					<item id="6520" min="2" max="6" chance="8.40005" /> <!-- Green Colored Lure -->
-					<item id="6523" min="1" max="1" chance="28" /> <!-- Purple Colored Lure -->
-					<item id="6526" min="1" max="1" chance="33.5999" /> <!-- Yellow Colored Lure -->
+				<group chance="14.2857">
 					<item id="6537" min="12" max="36" chance="30" /> <!-- Fishing Shot: C-grade -->
+					<item id="6520" min="2" max="6" chance="8.4" /> <!-- Green Colored Lure -->
+					<item id="6523" min="1" max="1" chance="28" /> <!-- Purple Colored Lure -->
+					<item id="6526" min="1" max="1" chance="33.6" /> <!-- Yellow Colored Lure -->
 				</group>
 			</drop>
 		</dropLists>
@@ -836,7 +836,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="131" /> <!-- rhand: Spirit Sword -->
-		<acquire exp="2755" sp="178" />
+		<acquire exp="2755.584" sp="178" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="966.57792" hpRegen="4.5" mp="478.8" mpRegen="1.8" />
 			<attack physical="176.36077" magical="120.43155" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -863,11 +863,11 @@
 				<group chance="0.0108">
 					<item id="6532" min="1" max="1" chance="100" /> <!-- KingFisher Rod -->
 				</group>
-				<group chance="32.6944">
-					<item id="6520" min="2" max="6" chance="20.6613" /> <!-- Green Colored Lure -->
-					<item id="6523" min="1" max="1" chance="55.0963" /> <!-- Purple Colored Lure -->
-					<item id="6526" min="3" max="9" chance="11.0193" /> <!-- Yellow Colored Lure -->
+				<group chance="14.2857">
 					<item id="6538" min="15" max="45" chance="13.2231" /> <!-- Fishing Shot: B-grade -->
+					<item id="6520" min="2" max="6" chance="20.6612" /> <!-- Green Colored Lure -->
+					<item id="6523" min="1" max="1" chance="55.0964" /> <!-- Purple Colored Lure -->
+					<item id="6526" min="3" max="9" chance="11.0193" /> <!-- Yellow Colored Lure -->
 				</group>
 			</drop>
 		</dropLists>
@@ -887,7 +887,7 @@
 		<race>ELEMENTAL</race>
 		<sex>MALE</sex>
 		<equipment rhand="291" /> <!-- rhand: Trident -->
-		<acquire exp="4305" sp="324" />
+		<acquire exp="4305.6" sp="324" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="1421.00103" hpRegen="5.5" mp="747.8" mpRegen="2.1" />
 			<attack physical="305.54906" magical="208.6504" random="30" critical="4" accuracy="0" attackSpeed="253" type="POLE" range="80" distance="80" width="120" />
@@ -914,11 +914,11 @@
 				<group chance="0.0041">
 					<item id="6533" min="1" max="1" chance="100" /> <!-- Cygnus Pole -->
 				</group>
-				<group chance="48.4814">
-					<item id="6521" min="2" max="6" chance="13.9536" /> <!-- Green Colored Lure - High Grade -->
-					<item id="6524" min="1" max="1" chance="41.8604" /> <!-- Purple Colored Lure - High Grade -->
-					<item id="6527" min="2" max="6" chance="9.30233" /> <!-- Yellow Colored Lure - High Grade -->
+				<group chance="14.2857">
 					<item id="6539" min="3" max="9" chance="34.8837" /> <!-- Fishing Shot: A-grade -->
+					<item id="6520" min="2" max="6" chance="13.9535" /> <!-- Green Colored Lure -->
+					<item id="6523" min="1" max="1" chance="41.8605" /> <!-- Purple Colored Lure -->
+					<item id="6526" min="2" max="6" chance="9.3023" /> <!-- Yellow Colored Lure -->
 				</group>
 			</drop>
 		</dropLists>
@@ -937,7 +937,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="6200" sp="538" />
+		<acquire exp="6200.064" sp="538" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="1933.24044" hpRegen="6.5" mp="1036.8" mpRegen="2.4" />
 			<attack physical="481.34551" magical="328.69659" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -964,11 +964,11 @@
 				<group chance="0.0061">
 					<item id="6533" min="1" max="1" chance="100" /> <!-- Cygnus Pole -->
 				</group>
-				<group chance="58.4812">
-					<item id="6521" min="2" max="6" chance="13.9535" /> <!-- Green Colored Lure - High Grade -->
-					<item id="6524" min="1" max="1" chance="41.8605" /> <!-- Purple Colored Lure - High Grade -->
-					<item id="6527" min="2" max="6" chance="9.30231" /> <!-- Yellow Colored Lure - High Grade -->
+				<group chance="14.2857">
 					<item id="6539" min="3" max="9" chance="34.8837" /> <!-- Fishing Shot: A-grade -->
+					<item id="6520" min="2" max="6" chance="13.9535" /> <!-- Green Colored Lure -->
+					<item id="6523" min="1" max="1" chance="41.8605" /> <!-- Purple Colored Lure -->
+					<item id="6526" min="2" max="6" chance="9.3023" /> <!-- Yellow Colored Lure -->
 				</group>
 			</drop>
 		</dropLists>
@@ -987,7 +987,7 @@
 		</parameters>
 		<race>PLANT</race>
 		<sex>MALE</sex>
-		<acquire exp="8438" sp="837" />
+		<acquire exp="8438.976" sp="837" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2444.46819" hpRegen="7.5" mp="1345.8" mpRegen="2.7" />
 			<attack physical="688.86373" magical="470.40463" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1014,11 +1014,11 @@
 				<group chance="0.0017">
 					<item id="6534" min="1" max="1" chance="100" /> <!-- Triton Pole -->
 				</group>
-				<group chance="47.1824">
-					<item id="6521" min="2" max="6" chance="15.0001" /> <!-- Green Colored Lure - High Grade -->
-					<item id="6524" min="1" max="1" chance="44.9998" /> <!-- Purple Colored Lure - High Grade -->
-					<item id="6527" min="2" max="6" chance="10.0001" /> <!-- Yellow Colored Lure - High Grade -->
+				<group chance="14.2857">
 					<item id="6540" min="3" max="9" chance="30" /> <!-- Fishing Shot: S-grade -->
+					<item id="6520" min="2" max="6" chance="15" /> <!-- Green Colored Lure -->
+					<item id="6523" min="1" max="1" chance="45" /> <!-- Purple Colored Lure -->
+					<item id="6526" min="2" max="6" chance="10" /> <!-- Yellow Colored Lure -->
 				</group>
 			</drop>
 		</dropLists>
@@ -1037,7 +1037,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="10478" sp="1237" />
+		<acquire exp="11022.336" sp="1237" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2880.37628" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="894.75854" magical="635.688655236" random="50" critical="1" accuracy="11" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1064,11 +1064,11 @@
 				<group chance="0.003">
 					<item id="6534" min="1" max="1" chance="100" /> <!-- Triton Pole -->
 				</group>
-				<group chance="57.1824">
-					<item id="6521" min="2" max="6" chance="15.0001" /> <!-- Green Colored Lure - High Grade -->
-					<item id="6524" min="1" max="1" chance="44.9999" /> <!-- Purple Colored Lure - High Grade -->
-					<item id="6527" min="2" max="6" chance="10.0001" /> <!-- Yellow Colored Lure - High Grade -->
+				<group chance="14.2857">
 					<item id="6540" min="3" max="9" chance="30" /> <!-- Fishing Shot: S-grade -->
+					<item id="6520" min="2" max="6" chance="15" /> <!-- Green Colored Lure -->
+					<item id="6523" min="1" max="1" chance="45" /> <!-- Purple Colored Lure -->
+					<item id="6526" min="2" max="6" chance="10" /> <!-- Yellow Colored Lure -->
 				</group>
 			</drop>
 		</dropLists>
@@ -1167,6 +1167,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="78" /> <!-- rhand: Great Sword -->
+		<acquire exp="38688.6272" sp="4290" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="30" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1212,6 +1213,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="326" /> <!-- rhand: Heathen's Book -->
+		<acquire exp="29018.88" sp="3105" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1255,6 +1257,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="142" /> <!-- rhand: Keshanberk -->
+		<acquire exp="31387.6352" sp="3443" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="30" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1300,6 +1303,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="124" /> <!-- rhand: Two-Handed Sword -->
+		<acquire exp="30626.7456" sp="3320" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="30" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1343,6 +1347,7 @@
 		</parameters>
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
+		<acquire exp="29875.2" sp="3201" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1380,6 +1385,7 @@
 	<npc id="18334" level="83" type="Monster" name="Dark Choir Captain">
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
+		<acquire exp="41535.936" sp="4607" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1407,13 +1413,6 @@
 				<clan>DARKBAND</clan>
 			</clanList>
 		</ai>
-		<dropLists>
-			<drop>
-				<group chance="100">
-					<item id="8192" min="10" max="20" chance="100" /> <!-- Breaking Arrow -->
-				</group>
-			</drop>
-		</dropLists>
 		<collision>
 			<radius normal="21" grown="24" />
 			<height normal="50" grown="60" />
@@ -1427,6 +1426,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
+		<acquire exp="31387.6352" sp="3443" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1469,6 +1469,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="1472" /> <!-- rhand: Dreadbane -->
+		<acquire exp="31387.6352" sp="3443" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1513,6 +1514,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="279" /> <!-- rhand: Reinforced Long Bow -->
+		<acquire exp="31387.6352" sp="3443" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1557,6 +1559,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
+		<acquire exp="23952.2304" sp="2626" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1599,6 +1602,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="150" lhand="103" /> <!-- rhand: Elemental Sword lhand: Tower Shield -->
+		<acquire exp="29875.2" sp="3201" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3835.59060587002" hpRegen="8.5" mp="1777.4" mpRegen="3" />
 			<attack physical="1099.42361669366" magical="750.763809564873" random="30" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1717,7 +1721,7 @@
 		</parameters>
 		<race>FAIRY</race>
 		<sex>MALE</sex>
-		<acquire exp="29" sp="2" />
+		<acquire exp="29.39" sp="2" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="39.74519" hpRegen="2" mp="40" mpRegen="0.9" />
 			<attack physical="8.47458" magical="5.78704" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1736,7 +1740,7 @@
 		<ai aggroRange="1000" clanHelpRange="300" isAggressive="false" />
 		<dropLists>
 			<drop>
-				<group chance="100">
+				<group chance="70">
 					<item id="57" min="7" max="13" chance="100" /> <!-- Adena -->
 				</group>
 			</drop>
@@ -1828,6 +1832,7 @@
 		</parameters>
 		<race>ETC</race>
 		<sex>MALE</sex>
+		<acquire exp="8266.8032" sp="961" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2974.35686398316" hpRegen="8.5" mp="1607.4" mpRegen="3" />
 			<attack physical="890.50085998804" magical="608.096657928153" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1843,10 +1848,15 @@
 		<ai type="BALANCED" aggroRange="300" clanHelpRange="300" />
 		<dropLists>
 			<drop>
-				<group chance="25">
+				<group chance="14.2857">
 					<item id="8787" min="1" max="1" chance="100" /> <!-- Sprigant's Fruit -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="960" min="1" max="1" chance="0.0931" /> <!-- Scroll: Enchant Armor (Grade S) -->
+				<item id="1894" min="1" max="1" chance="8.168" /> <!-- Crafted Leather -->
+				<item id="4039" min="1" max="1" chance="7.7596" /> <!-- Mold Glue -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="45" />
@@ -1862,6 +1872,7 @@
 		</parameters>
 		<race>ETC</race>
 		<sex>MALE</sex>
+		<acquire exp="8266.8032" sp="961" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="2974.35686398316" hpRegen="8.5" mp="1607.4" mpRegen="3" />
 			<attack physical="890.50085998804" magical="608.096657928153" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1877,10 +1888,15 @@
 		<ai type="BALANCED" aggroRange="300" clanHelpRange="300" />
 		<dropLists>
 			<drop>
-				<group chance="25">
+				<group chance="14.2857">
 					<item id="8787" min="1" max="1" chance="100" /> <!-- Sprigant's Fruit -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6701" min="1" max="1" chance="0.6885" /> <!-- Sealed Imperial Crusader Breastplate Part -->
+				<item id="6901" min="1" max="1" chance="0.2328" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6702" min="1" max="1" chance="0.8863" /> <!-- Sealed Imperial Crusader Gaiters Pattern -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="45" />

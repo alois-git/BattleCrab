@@ -935,14 +935,13 @@ async fn drop_check() {
     std::env::set_current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist/game")).unwrap();
 
     let (login_addr, gs_addr) = start_login().await;
-    // The **dist** config: DropMaxOccurrences = 1, adena's per-id ×50/×30, and
+    // The **dist** config: adena's per-id ×50/×30, and
     // AutoLoot = True, which is what puts the drops in the chat window.
     let mut cfg = gameserver::config::Config::load_from("").combat();
     cfg.flood_protector
         .disable(gameserver::config::flood_protector::FloodAction::CharacterSelect);
     println!(
-        "config: occurrences={} adena chance x{:?} amount x{:?} autoloot={}",
-        cfg.rates.drop_max_occurrences_normal,
+        "config: adena chance x{:?} amount x{:?} autoloot={}",
         cfg.rates.drop_chance_by_id.get(&57),
         cfg.rates.drop_amount_by_id.get(&57),
         cfg.character.auto_loot,

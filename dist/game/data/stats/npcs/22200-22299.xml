@@ -20,7 +20,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="60614" sp="7860" />
+		<acquire exp="57852.03757" sp="5548" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -45,26 +45,39 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="6036" max="12300" chance="100" /> <!-- Adena -->
+					<item id="57" min="6033" max="12317" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="6.1053">
-					<item id="5533" min="1" max="1" chance="3.2496" /> <!-- Elysian Head -->
-					<item id="8342" min="1" max="1" chance="6.4993" /> <!-- Flaming Dragon Skull Piece -->
-					<item id="8349" min="1" max="1" chance="3.2496" /> <!-- Doom Crusher Head -->
-					<item id="8954" min="1" max="1" chance="11.2181" /> <!-- Blue Primeval Crystal -->
-					<item id="8897" min="1" max="1" chance="14.8903" /> <!-- Ancient Tactical Manual: Symbol of the Sniper -->
-					<item id="8878" min="1" max="1" chance="33.4267" /> <!-- Spellbook: Summon Feline King -->
-					<item id="8633" min="1" max="1" chance="6.4993" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8627" min="1" max="1" chance="9.7489" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8955" min="1" max="1" chance="11.2181" /> <!-- Green Primeval Crystal -->
+				<group chance="0.6218">
+					<item id="164" min="1" max="1" chance="0.0876" /> <!-- Elysian -->
+					<item id="5533" min="1" max="1" chance="24.9198" /> <!-- Elysian Head -->
+					<item id="213" min="1" max="1" chance="0.0876" /> <!-- Branch of the Mother Tree -->
+					<item id="5544" min="1" max="1" chance="24.8952" /> <!-- Branch of The Mother Tree Head -->
+					<item id="7895" min="1" max="1" chance="0.0876" /> <!-- Flaming Dragon Skull -->
+					<item id="8342" min="1" max="1" chance="24.9198" /> <!-- Flaming Dragon Skull Piece -->
+					<item id="7902" min="1" max="1" chance="0.0876" /> <!-- Doom Crusher -->
+					<item id="8349" min="1" max="1" chance="24.9148" /> <!-- Doom Crusher Head -->
 				</group>
-				<group chance="100">
-					<item id="8888" min="1" max="1" chance="1.2858" /> <!-- Amulet: Pa'agrio's Fist -->
+				<group chance="13.8749">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
 				</group>
-				<group chance="100">
-					<item id="8886" min="1" max="1" chance="1.2858" /> <!-- Amulet: Victories of Pa'agrio -->
+				<group chance="0.0744">
+					<item id="8888" min="1" max="1" chance="75.0113" /> <!-- Amulet: Pa'agrio's Fist -->
+					<item id="8886" min="1" max="1" chance="24.9887" /> <!-- Amulet: Victories of Pa'agrio -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6901" min="1" max="1" chance="1.2238" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6694" min="1" max="1" chance="2.6933" /> <!-- Saint Spear Blade -->
+				<item id="960" min="1" max="1" chance="0.4895" /> <!-- Scroll: Enchant Armor (Grade S) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="15" />
@@ -80,7 +93,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="60614" sp="7860" />
+		<acquire exp="57852.03757" sp="5548" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -105,28 +118,38 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="6034" max="12320" chance="100" /> <!-- Adena -->
+					<item id="57" min="6033" max="12317" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="4.3156">
-					<item id="5533" min="1" max="1" chance="2.2291" /> <!-- Elysian Head -->
-					<item id="5544" min="1" max="1" chance="3.1235" /> <!-- Branch of The Mother Tree Head -->
-					<item id="8342" min="1" max="1" chance="1.7842" /> <!-- Flaming Dragon Skull Piece -->
-					<item id="8349" min="1" max="1" chance="3.1235" /> <!-- Doom Crusher Head -->
-					<item id="8955" min="1" max="1" chance="1.724" /> <!-- Green Primeval Crystal -->
-					<item id="8954" min="1" max="1" chance="1.337" /> <!-- Blue Primeval Crystal -->
-					<item id="8888" min="1" max="1" chance="32.1832" /> <!-- Amulet: Pa'agrio's Fist -->
-					<item id="8886" min="1" max="1" chance="40.6525" /> <!-- Amulet: Victories of Pa'agrio -->
-					<item id="8633" min="1" max="1" chance="4.9101" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8627" min="1" max="1" chance="8.4878" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8956" min="1" max="1" chance="0.4449" /> <!-- Red Primeval Crystal -->
+				<group chance="0.6218">
+					<item id="164" min="1" max="1" chance="0.0876" /> <!-- Elysian -->
+					<item id="5533" min="1" max="1" chance="24.9198" /> <!-- Elysian Head -->
+					<item id="213" min="1" max="1" chance="0.0876" /> <!-- Branch of the Mother Tree -->
+					<item id="5544" min="1" max="1" chance="24.8952" /> <!-- Branch of The Mother Tree Head -->
+					<item id="7895" min="1" max="1" chance="0.0876" /> <!-- Flaming Dragon Skull -->
+					<item id="8342" min="1" max="1" chance="24.9198" /> <!-- Flaming Dragon Skull Piece -->
+					<item id="7902" min="1" max="1" chance="0.0876" /> <!-- Doom Crusher -->
+					<item id="8349" min="1" max="1" chance="24.9148" /> <!-- Doom Crusher Head -->
 				</group>
-				<group chance="100">
-					<item id="8889" min="1" max="1" chance="0.8571" /> <!-- Amulet: Gate Chant -->
+				<group chance="13.8749">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
 				</group>
-				<group chance="100">
-					<item id="8882" min="1" max="1" chance="0.8571" /> <!-- Spellbook: Salvation -->
+				<group chance="0.0734">
+					<item id="8882" min="1" max="1" chance="33.303" /> <!-- Spellbook: Salvation -->
+					<item id="8889" min="1" max="1" chance="66.697" /> <!-- Amulet: Gate Chant -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="1895" min="1" max="7" chance="33.3333" /> <!-- Metallic Fiber -->
+				<item id="4040" min="1" max="1" chance="24.4769" /> <!-- Mold Lubricant -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="15" />
@@ -149,7 +172,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="60614" sp="7860" />
+		<acquire exp="57852.03757" sp="5548" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -174,23 +197,38 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="4475" max="13610" chance="100" /> <!-- Adena -->
+					<item id="57" min="6033" max="12317" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="4.838">
-					<item id="5533" min="1" max="1" chance="2.6023" /> <!-- Elysian Head -->
-					<item id="5544" min="1" max="1" chance="2.6023" /> <!-- Branch of The Mother Tree Head -->
-					<item id="8342" min="1" max="1" chance="3.0343" /> <!-- Flaming Dragon Skull Piece -->
-					<item id="8349" min="1" max="1" chance="5.2067" /> <!-- Doom Crusher Head -->
-					<item id="8889" min="1" max="1" chance="38.9996" /> <!-- Amulet: Gate Chant -->
-					<item id="8882" min="1" max="1" chance="35.6366" /> <!-- Spellbook: Salvation -->
-					<item id="8633" min="1" max="1" chance="2.6023" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8627" min="1" max="1" chance="7.8007" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8954" min="1" max="1" chance="1.5151" /> <!-- Blue Primeval Crystal -->
+				<group chance="0.6218">
+					<item id="164" min="1" max="1" chance="0.0876" /> <!-- Elysian -->
+					<item id="5533" min="1" max="1" chance="24.9198" /> <!-- Elysian Head -->
+					<item id="213" min="1" max="1" chance="0.0876" /> <!-- Branch of the Mother Tree -->
+					<item id="5544" min="1" max="1" chance="24.8952" /> <!-- Branch of The Mother Tree Head -->
+					<item id="7895" min="1" max="1" chance="0.0876" /> <!-- Flaming Dragon Skull -->
+					<item id="8342" min="1" max="1" chance="24.9198" /> <!-- Flaming Dragon Skull Piece -->
+					<item id="7902" min="1" max="1" chance="0.0876" /> <!-- Doom Crusher -->
+					<item id="8349" min="1" max="1" chance="24.9148" /> <!-- Doom Crusher Head -->
 				</group>
-				<group chance="100">
-					<item id="8896" min="1" max="1" chance="0.2373" /> <!-- Ancient Tactical Manual: Symbol of Energy -->
+				<group chance="13.8749">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
+				</group>
+				<group chance="0.0264">
+					<item id="8896" min="1" max="1" chance="100" /> <!-- Ancient Tactical Manual: Symbol of Energy -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6901" min="1" max="1" chance="1.2238" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6696" min="1" max="1" chance="2.6873" /> <!-- Heavens Divider Edge -->
+				<item id="6901" min="1" max="1" chance="1.2238" /> <!-- Recipe: Shining Arrow (100%) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="15" />
@@ -217,7 +255,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="54743" sp="6846" />
+		<acquire exp="54241.57793" sp="5265" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -242,19 +280,32 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="5953" max="12100" chance="100" /> <!-- Adena -->
+					<item id="57" min="5934" max="12114" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="8.6353">
-					<item id="5534" min="1" max="1" chance="6.6552" /> <!-- Soul Bow Stave -->
-					<item id="8627" min="1" max="1" chance="40.3483" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8879" min="1" max="1" chance="46.3215" /> <!-- Spellbook: Summon Magnus the Unicorn -->
-					<item id="8954" min="1" max="1" chance="3.3375" /> <!-- Blue Primeval Crystal -->
-					<item id="8956" min="1" max="1" chance="3.3375" /> <!-- Red Primeval Crystal -->
+				<group chance="0.6122">
+					<item id="289" min="1" max="1" chance="0.35" /> <!-- Soul Bow -->
+					<item id="5534" min="1" max="1" chance="99.65" /> <!-- Soul Bow Stave -->
 				</group>
-				<group chance="100">
-					<item id="8883" min="1" max="1" chance="0.8571" /> <!-- Spellbook: Mystic Immunity -->
+				<group chance="13.6461">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
+				</group>
+				<group chance="0.0282">
+					<item id="8883" min="1" max="1" chance="100" /> <!-- Spellbook: Mystic Immunity -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6697" min="1" max="1" chance="2.5527" /> <!-- Arcana Mace Head -->
+				<item id="959" min="1" max="1" chance="0.0481" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+				<item id="1875" min="1" max="1" chance="33.3333" /> <!-- Stone of Purity -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="14" />
@@ -269,7 +320,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="54743" sp="6846" />
+		<acquire exp="52895.79294" sp="5134" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -294,21 +345,32 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="5790" max="11810" chance="100" /> <!-- Adena -->
+					<item id="57" min="5786" max="11812" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="4.1913">
-					<item id="5534" min="1" max="1" chance="11.0467" /> <!-- Soul Bow Stave -->
-					<item id="8627" min="1" max="1" chance="7.6468" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8633" min="1" max="1" chance="9.3193" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8883" min="1" max="1" chance="68.1674" /> <!-- Spellbook: Mystic Immunity -->
-					<item id="8954" min="1" max="1" chance="2.5457" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="0.8494" /> <!-- Green Primeval Crystal -->
-					<item id="8956" min="1" max="1" chance="0.4247" /> <!-- Red Primeval Crystal -->
+				<group chance="0.597">
+					<item id="289" min="1" max="1" chance="0.35" /> <!-- Soul Bow -->
+					<item id="5534" min="1" max="1" chance="99.65" /> <!-- Soul Bow Stave -->
 				</group>
-				<group chance="100">
-					<item id="8887" min="1" max="1" chance="1.2858" /> <!-- Amulet: Pa'agrio's Emblem -->
+				<group chance="13.3061">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
+				</group>
+				<group chance="0.0835">
+					<item id="8887" min="1" max="1" chance="100" /> <!-- Amulet: Pa'agrio's Emblem -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="1885" min="1" max="3" chance="33.3333" /> <!-- High Grade Suede -->
+				<item id="6698" min="1" max="1" chance="23.0538" /> <!-- Sealed Tateossian Earring Part -->
+				<item id="6901" min="1" max="1" chance="1.1737" /> <!-- Recipe: Shining Arrow (100%) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="14" />
@@ -331,7 +393,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="54743" sp="6846" />
+		<acquire exp="54241.57793" sp="5265" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -356,20 +418,31 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="5987" max="12110" chance="100" /> <!-- Adena -->
+					<item id="57" min="5934" max="12114" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="5.4183">
-					<item id="5534" min="1" max="1" chance="9.0471" /> <!-- Soul Bow Stave -->
-					<item id="8627" min="1" max="1" chance="20.5064" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8633" min="1" max="1" chance="2.2682" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8887" min="1" max="1" chance="63.6417" /> <!-- Amulet: Pa'agrio's Emblem -->
-					<item id="8954" min="1" max="1" chance="2.2682" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="2.2682" /> <!-- Green Primeval Crystal -->
+				<group chance="0.6122">
+					<item id="289" min="1" max="1" chance="0.35" /> <!-- Soul Bow -->
+					<item id="5534" min="1" max="1" chance="99.65" /> <!-- Soul Bow Stave -->
 				</group>
-				<group chance="100">
-					<item id="8880" min="1" max="1" chance="1.9713" /> <!-- Spellbook: Summon Spectral Knight -->
+				<group chance="13.6461">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
+				</group>
+				<group chance="0.0253">
+					<item id="8880" min="1" max="1" chance="100" /> <!-- Spellbook: Summon Spectral Knight -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6699" min="1" max="1" chance="26.2349" /> <!-- Sealed Tateossian Ring Gem -->
+				<item id="6901" min="1" max="1" chance="1.2037" /> <!-- Recipe: Shining Arrow (100%) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="14" />
@@ -396,7 +469,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="58095" sp="7806" />
+		<acquire exp="66098.18121" sp="6267" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -417,13 +490,27 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="6613" max="13420" chance="100" /> <!-- Adena -->
+					<item id="57" min="6577" max="13427" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.0549">
-					<item id="5537" min="1" max="1" chance="57.1049" /> <!-- Soul Separator Head -->
-					<item id="8954" min="1" max="1" chance="42.8951" /> <!-- Blue Primeval Crystal -->
+				<group chance="0.6782">
+					<item id="236" min="1" max="1" chance="0.3502" /> <!-- Soul Separator -->
+					<item id="5537" min="1" max="1" chance="99.6498" /> <!-- Soul Separator Head -->
+				</group>
+				<group chance="0.5412">
+					<item id="8954" min="1" max="1" chance="52.0156" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.0078" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.0039" /> <!-- Red Primeval Crystal -->
+					<item id="8752" min="1" max="1" chance="2.7091" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.5418" /> <!-- Top-Grade Life Stone: level 76 -->
+					<item id="959" min="1" max="1" chance="0.5202" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.2016" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6901" min="1" max="1" chance="1.3341" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6703" min="1" max="1" chance="18.9953" /> <!-- Sealed Imperial Crusader Gauntlets Design -->
+				<item id="959" min="1" max="1" chance="0.0534" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="22" />
@@ -438,7 +525,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="58095" sp="7806" />
+		<acquire exp="60788.83255" sp="5761" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -459,17 +546,27 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="6054" max="12340" chance="100" /> <!-- Adena -->
+					<item id="57" min="6047" max="12344" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.9996">
-					<item id="5537" min="1" max="1" chance="58.1633" /> <!-- Soul Separator Head -->
-					<item id="960" min="1" max="1" chance="4.8519" /> <!-- Scroll: Enchant Armor (Grade S) -->
-					<item id="8954" min="1" max="1" chance="24.2797" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="4.8519" /> <!-- Green Primeval Crystal -->
-					<item id="8956" min="1" max="1" chance="4.8519" /> <!-- Red Primeval Crystal -->
-					<item id="8752" min="1" max="1" chance="3.0012" /> <!-- High-Grade Life Stone: level 76 -->
+				<group chance="0.6235">
+					<item id="236" min="1" max="1" chance="0.3502" /> <!-- Soul Separator -->
+					<item id="5537" min="1" max="1" chance="99.6498" /> <!-- Soul Separator Head -->
+				</group>
+				<group chance="0.4975">
+					<item id="8954" min="1" max="1" chance="52.0156" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.0078" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.0039" /> <!-- Red Primeval Crystal -->
+					<item id="8752" min="1" max="1" chance="2.7091" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.5418" /> <!-- Top-Grade Life Stone: level 76 -->
+					<item id="959" min="1" max="1" chance="0.5202" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.2016" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="1894" min="1" max="1" chance="33.3333" /> <!-- Crafted Leather -->
+				<item id="4042" min="1" max="1" chance="20.4429" /> <!-- Enria -->
+				<item id="6704" min="1" max="1" chance="17.4638" /> <!-- Sealed Imperial Crusader Boots Design -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="22" />
@@ -491,7 +588,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="58095" sp="7806" />
+		<acquire exp="66098.18121" sp="6267" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -512,17 +609,30 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="6608" max="13420" chance="100" /> <!-- Adena -->
+					<item id="57" min="6577" max="13427" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.5247">
-					<item id="5537" min="1" max="1" chance="33.2918" /> <!-- Soul Separator Head -->
-					<item id="8954" min="1" max="1" chance="50.0623" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="16.6459" /> <!-- Green Primeval Crystal -->
+				<group chance="0.6782">
+					<item id="236" min="1" max="1" chance="0.3502" /> <!-- Soul Separator -->
+					<item id="5537" min="1" max="1" chance="99.6498" /> <!-- Soul Separator Head -->
 				</group>
-				<group chance="100">
-					<item id="8884" min="1" max="1" chance="2.1429" /> <!-- Spellbook: Spell Turning -->
+				<group chance="0.5412">
+					<item id="8954" min="1" max="1" chance="52.0156" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.0078" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.0039" /> <!-- Red Primeval Crystal -->
+					<item id="8752" min="1" max="1" chance="2.7091" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.5418" /> <!-- Top-Grade Life Stone: level 76 -->
+					<item id="959" min="1" max="1" chance="0.5202" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.2016" /> <!-- Scroll: Enchant Armor (Grade S) -->
+				</group>
+				<group chance="0.008">
+					<item id="8884" min="1" max="1" chance="100" /> <!-- Spellbook: Spell Turning -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6901" min="1" max="1" chance="1.3341" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6705" min="1" max="1" chance="18.6058" /> <!-- Sealed Imperial Crusader Shield Part -->
+				<item id="6901" min="1" max="1" chance="1.3341" /> <!-- Recipe: Shining Arrow (100%) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="22" />
@@ -549,7 +659,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="58095" sp="7806" />
+		<acquire exp="62239.47426" sp="5899" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -570,15 +680,24 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="6423" max="12630" chance="100" /> <!-- Adena -->
+					<item id="57" min="6191" max="12640" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.7495">
-					<item id="5538" min="1" max="1" chance="49.9666" /> <!-- Dragon Grinder Edge -->
-					<item id="960" min="1" max="1" chance="8.33889" /> <!-- Scroll: Enchant Armor (Grade S) -->
-					<item id="8954" min="1" max="1" chance="33.3556" /> <!-- Blue Primeval Crystal -->
-					<item id="8956" min="1" max="1" chance="8.33889" /> <!-- Red Primeval Crystal -->
+				<group chance="0.6383">
+					<item id="270" min="1" max="1" chance="0.3503" /> <!-- Dragon Grinder -->
+					<item id="5538" min="1" max="1" chance="99.6497" /> <!-- Dragon Grinder Edge -->
+				</group>
+				<group chance="0.69">
+					<item id="8954" min="1" max="1" chance="53.7634" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.8817" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.4409" /> <!-- Red Primeval Crystal -->
+					<item id="959" min="1" max="1" chance="0.5376" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.3764" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6706" min="1" max="1" chance="20.3741" /> <!-- Sealed Imperial Crusader Helmet Pattern -->
+				<item id="960" min="1" max="1" chance="0.5024" /> <!-- Scroll: Enchant Armor (Grade S) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="32" />
@@ -594,7 +713,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="58095" sp="7806" />
+		<acquire exp="59715.35769" sp="5659" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -615,16 +734,25 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="5944" max="12130" chance="100" /> <!-- Adena -->
+					<item id="57" min="5939" max="12126" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.9679">
-					<item id="5538" min="1" max="1" chance="57.7229" /> <!-- Dragon Grinder Edge -->
-					<item id="960" min="1" max="1" chance="3.84337" /> <!-- Scroll: Enchant Armor (Grade S) -->
-					<item id="8954" min="1" max="1" chance="26.9036" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="3.84337" /> <!-- Green Primeval Crystal -->
-					<item id="8956" min="1" max="1" chance="7.68674" /> <!-- Red Primeval Crystal -->
+				<group chance="0.6123">
+					<item id="270" min="1" max="1" chance="0.3503" /> <!-- Dragon Grinder -->
+					<item id="5538" min="1" max="1" chance="99.6497" /> <!-- Dragon Grinder Edge -->
+				</group>
+				<group chance="0.6619">
+					<item id="8954" min="1" max="1" chance="53.7634" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.8817" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.4409" /> <!-- Red Primeval Crystal -->
+					<item id="959" min="1" max="1" chance="0.5376" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.3764" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="4041" min="1" max="1" chance="10.4767" /> <!-- Mold Hardener -->
+				<item id="6707" min="1" max="1" chance="5.9697" /> <!-- Sealed Draconic Leather Armor Part -->
+				<item id="6901" min="1" max="1" chance="1.2048" /> <!-- Recipe: Shining Arrow (100%) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="32" />
@@ -646,7 +774,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="58095" sp="7806" />
+		<acquire exp="62239.47426" sp="5899" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -667,13 +795,25 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="6262" max="12640" chance="100" /> <!-- Adena -->
+					<item id="57" min="6191" max="12640" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.4606">
-					<item id="5538" min="1" max="1" chance="72.8331" /> <!-- Dragon Grinder Edge -->
-					<item id="8954" min="1" max="1" chance="27.1669" /> <!-- Blue Primeval Crystal -->
+				<group chance="0.6383">
+					<item id="270" min="1" max="1" chance="0.3503" /> <!-- Dragon Grinder -->
+					<item id="5538" min="1" max="1" chance="99.6497" /> <!-- Dragon Grinder Edge -->
+				</group>
+				<group chance="0.69">
+					<item id="8954" min="1" max="1" chance="53.7634" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.8817" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.4409" /> <!-- Red Primeval Crystal -->
+					<item id="959" min="1" max="1" chance="0.5376" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.3764" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6708" min="1" max="1" chance="17.8823" /> <!-- Sealed Draconic Leather Gloves Fabric -->
+				<item id="6901" min="1" max="1" chance="1.256" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6709" min="1" max="1" chance="17.8823" /> <!-- Sealed Draconic Leather Boots Design -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="32" />
@@ -701,7 +841,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="58095" sp="7806" />
+		<acquire exp="58709.28326" sp="5586" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -721,19 +861,29 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="5873" max="11940" chance="100" /> <!-- Adena -->
+					<item id="57" min="5863" max="11970" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="2.984">
-					<item id="5502" min="1" max="1" chance="36.4276" /> <!-- Sealed Boots of Nightmare Lining -->
-					<item id="5503" min="1" max="1" chance="13.6227" /> <!-- Sealed Majestic Boots Lining -->
-					<item id="5514" min="1" max="1" chance="9.08177" /> <!-- Sealed Gauntlets of Nightmare Design -->
-					<item id="5515" min="1" max="1" chance="27.2453" /> <!-- Sealed Majestic Gauntlets Design -->
-					<item id="8954" min="1" max="1" chance="13.6227" /> <!-- Blue Primeval Crystal -->
+				<group chance="3.7407">
+					<item id="5313" min="1" max="1" chance="0.2166" /> <!-- Sealed Gauntlets of Nightmare -->
+					<item id="5514" min="1" max="1" chance="24.7834" /> <!-- Sealed Gauntlets of Nightmare Design -->
+					<item id="5314" min="1" max="1" chance="0.2166" /> <!-- Sealed Boots of Nightmare -->
+					<item id="5502" min="1" max="1" chance="24.7834" /> <!-- Sealed Boots of Nightmare Lining -->
+					<item id="5318" min="1" max="1" chance="0.2166" /> <!-- Sealed Majestic Gauntlets -->
+					<item id="5515" min="1" max="1" chance="24.7834" /> <!-- Sealed Majestic Gauntlets Design -->
+					<item id="5319" min="1" max="1" chance="0.2166" /> <!-- Sealed Majestic Boots -->
+					<item id="5503" min="1" max="1" chance="24.7834" /> <!-- Sealed Majestic Boots Lining -->
+				</group>
+				<group chance="0.6535">
+					<item id="8954" min="1" max="1" chance="53.7634" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.8817" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.4409" /> <!-- Red Primeval Crystal -->
+					<item id="959" min="1" max="1" chance="0.5376" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.3764" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
 			<spoil>
-				<item id="1889" min="1" max="1" chance="51" /> <!-- Compound Braid -->
-				<item id="5549" min="1" max="1" chance="75" /> <!-- Metallic Thread -->
+				<item id="959" min="1" max="1" chance="0.0476" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+				<item id="5549" min="1" max="3" chance="33.3333" /> <!-- Metallic Thread -->
 			</spoil>
 		</dropLists>
 		<collision>
@@ -777,7 +927,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="120471" sp="8406" />
+		<acquire exp="750612.5263" sp="69817" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="339687.157685998" hpRegen="195.708888732201" mp="1674.8" mpRegen="3" />
 			<attack physical="7476.5080117304" magical="5105.4857482389" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -802,23 +952,33 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="80380" max="138860" chance="100" /> <!-- Adena -->
+					<item id="57" min="68305" max="139448" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="51.5217">
-					<item id="5541" min="1" max="1" chance="3.8819" /> <!-- Tallum Glaive Edge -->
-					<item id="8627" min="1" max="1" chance="8.8223" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8633" min="1" max="1" chance="11.4171" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8894" min="1" max="1" chance="10.2155" /> <!-- Ancient Tactical Manual: Symbol of Resistance -->
-					<item id="8895" min="1" max="1" chance="64.6976" /> <!-- Ancient Tactical Manual: Symbol of Honor -->
-					<item id="8956" min="1" max="1" chance="0.9656" /> <!-- Red Primeval Crystal -->
+				<group chance="7.0394">
+					<item id="305" min="1" max="1" chance="0.3504" /> <!-- Tallum Glaive -->
+					<item id="5541" min="1" max="1" chance="99.6496" /> <!-- Tallum Glaive Edge -->
 				</group>
-				<group chance="100">
-					<item id="8894" min="1" max="1" chance="4.4775" /> <!-- Ancient Tactical Manual: Symbol of Resistance -->
+				<group chance="14.2857">
+					<item id="1879" min="3" max="9" chance="37.0597" /> <!-- Cokes -->
+					<item id="1885" min="2" max="6" chance="27.7948" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="10.4639" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="7.0218" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="5.8006" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="9.2649" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="2.3162" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.2316" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0465" /> <!-- Top-Grade Life Stone: level 76 -->
 				</group>
-				<group chance="100">
-					<item id="8895" min="1" max="1" chance="2.9412" /> <!-- Ancient Tactical Manual: Symbol of Honor -->
+				<group chance="0.8243">
+					<item id="8894" min="1" max="1" chance="60.3548" /> <!-- Ancient Tactical Manual: Symbol of Resistance -->
+					<item id="8895" min="1" max="1" chance="39.6452" /> <!-- Ancient Tactical Manual: Symbol of Honor -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6710" min="1" max="5" chance="33.3333" /> <!-- Sealed Draconic Leather Helmet Pattern -->
+				<item id="6901" min="1" max="1" chance="13.8558" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6711" min="1" max="1" chance="33.3333" /> <!-- Sealed Major Arcana Robe Part -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="60" />
@@ -863,7 +1023,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="120471" sp="8406" />
+		<acquire exp="750612.5263" sp="69817" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="339687.157685998" hpRegen="195.708888732201" mp="1674.8" mpRegen="3" />
 			<attack physical="7476.5080117304" magical="5105.4857482389" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -884,23 +1044,32 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="54300" max="110530" chance="100" /> <!-- Adena -->
+					<item id="57" min="68305" max="139448" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="80.6469">
-					<item id="5541" min="1" max="1" chance="7.2939" /> <!-- Tallum Glaive Edge -->
-					<item id="8900" min="1" max="1" chance="17.3596" /> <!-- Ancient Spellbook: Cyclone -->
-					<item id="8905" min="1" max="1" chance="17.3596" /> <!-- Ancient Spellbook: Purification Field -->
-					<item id="8627" min="1" max="1" chance="43.3991" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8633" min="1" max="1" chance="7.2939" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8762" min="1" max="1" chance="7.2939" /> <!-- Top-Grade Life Stone: level 76 -->
+				<group chance="7.0394">
+					<item id="305" min="1" max="1" chance="0.3504" /> <!-- Tallum Glaive -->
+					<item id="5541" min="1" max="1" chance="99.6496" /> <!-- Tallum Glaive Edge -->
 				</group>
-				<group chance="100">
-					<item id="8905" min="1" max="1" chance="7.317" /> <!-- Ancient Spellbook: Purification Field -->
+				<group chance="14.2857">
+					<item id="1879" min="3" max="9" chance="37.0597" /> <!-- Cokes -->
+					<item id="1885" min="2" max="6" chance="27.7948" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="10.4639" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="7.0218" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="5.8006" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="9.2649" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="2.3162" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.2316" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0465" /> <!-- Top-Grade Life Stone: level 76 -->
 				</group>
-				<group chance="100">
-					<item id="8900" min="1" max="1" chance="7.2858" /> <!-- Ancient Spellbook: Cyclone -->
+				<group chance="0.813">
+					<item id="8905" min="1" max="1" chance="100" /> <!-- Ancient Spellbook: Purification Field -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6901" min="1" max="1" chance="13.8558" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6712" min="1" max="5" chance="33.3333" /> <!-- Sealed Major Arcana Gloves fabric -->
+				<item id="960" min="1" max="1" chance="5.5423" /> <!-- Scroll: Enchant Armor (Grade S) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="60" />
@@ -944,7 +1113,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="120471" sp="8406" />
+		<acquire exp="750612.5263" sp="69817" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="339687.157685998" hpRegen="195.708888732201" mp="1674.8" mpRegen="3" />
 			<attack physical="7476.5080117304" magical="5105.4857482389" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -965,22 +1134,32 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="77220" max="132850" chance="100" /> <!-- Adena -->
+					<item id="57" min="68305" max="139448" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="25.411">
-					<item id="5541" min="1" max="1" chance="17.8875" /> <!-- Tallum Glaive Edge -->
-					<item id="8627" min="1" max="1" chance="13.1176" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8633" min="1" max="1" chance="23.149" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8903" min="1" max="1" chance="20.7123" /> <!-- Ancient Spellbook: Gehenna -->
-					<item id="8908" min="1" max="1" chance="20.7123" /> <!-- Ancient Spellbook: Mass Recharge -->
-					<item id="8954" min="1" max="1" chance="4.4213" /> <!-- Blue Primeval Crystal -->
+				<group chance="7.0394">
+					<item id="305" min="1" max="1" chance="0.3504" /> <!-- Tallum Glaive -->
+					<item id="5541" min="1" max="1" chance="99.6496" /> <!-- Tallum Glaive Edge -->
 				</group>
-				<group chance="100">
-					<item id="8903" min="1" max="1" chance="3.3705" /> <!-- Ancient Spellbook: Gehenna -->
+				<group chance="14.2857">
+					<item id="1879" min="3" max="9" chance="37.0597" /> <!-- Cokes -->
+					<item id="1885" min="2" max="6" chance="27.7948" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="10.4639" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="7.0218" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="5.8006" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="9.2649" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="2.3162" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.2316" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0465" /> <!-- Top-Grade Life Stone: level 76 -->
+				</group>
+				<group chance="0.749">
+					<item id="8903" min="1" max="1" chance="50" /> <!-- Ancient Spellbook: Gehenna -->
+					<item id="8908" min="1" max="1" chance="50" /> <!-- Ancient Spellbook: Mass Recharge -->
 				</group>
 			</drop>
 			<spoil>
-				<item id="4042" min="1" max="3" chance="30" /> <!-- Enria -->
+				<item id="4042" min="1" max="5" chance="33.3333" /> <!-- Enria -->
+				<item id="4043" min="1" max="9" chance="33.3333" /> <!-- Asofe -->
+				<item id="6713" min="1" max="5" chance="33.3333" /> <!-- Sealed Major Arcana Boots Design -->
 			</spoil>
 		</dropLists>
 		<collision>
@@ -994,7 +1173,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="57274" sp="8106" />
+		<acquire exp="57631.649" sp="5397" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
 			<vitals hp="3290.11306877694" hpRegen="8.5" mp="1674.8" mpRegen="3" />
 			<attack physical="970.537548504614" magical="662.751329129412" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1022,20 +1201,35 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="4524" max="12800" chance="100" /> <!-- Adena -->
+					<item id="57" min="5469" max="11164" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="2.853">
-					<item id="5529" min="1" max="1" chance="22.4676" /> <!-- Dragon Slayer Edge -->
-					<item id="5546" min="1" max="1" chance="11.1952" /> <!-- Sword of Miracles Edge -->
-					<item id="8627" min="1" max="1" chance="11.1952" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8633" min="1" max="1" chance="28.0407" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8906" min="1" max="1" chance="21.5037" /> <!-- Ancient Spellbook: Miracle -->
-					<item id="8954" min="1" max="1" chance="5.59762" /> <!-- Blue Primeval Crystal -->
+				<group chance="0.582">
+					<item id="81" min="1" max="1" chance="0.1131" /> <!-- Dragon Slayer -->
+					<item id="5529" min="1" max="1" chance="32.1652" /> <!-- Dragon Slayer Edge -->
+					<item id="151" min="1" max="1" chance="0.1131" /> <!-- Sword of Miracles -->
+					<item id="5546" min="1" max="1" chance="35.3304" /> <!-- Sword of Miracles Edge -->
+					<item id="2500" min="1" max="1" chance="0.1131" /> <!-- Dark Legion's Edge -->
+					<item id="5545" min="1" max="1" chance="32.1651" /> <!-- Dark Legion's Edge Blade -->
 				</group>
-				<group chance="100">
-					<item id="8906" min="1" max="1" chance="0.2133" /> <!-- Ancient Spellbook: Miracle -->
+				<group chance="12.5763">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
+				</group>
+				<group chance="0.0237">
+					<item id="8906" min="1" max="1" chance="100" /> <!-- Ancient Spellbook: Miracle -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6688" min="1" max="1" chance="2.3977" /> <!-- Forgotten Blade Edge -->
+				<item id="6901" min="1" max="1" chance="1.1093" /> <!-- Recipe: Shining Arrow (100%) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="20" />
@@ -1048,7 +1242,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="14514" sp="2715" />
+		<acquire exp="52682.28422" sp="5050" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="7788" hpRegen="13.43" mp="2211" mpRegen="3.09" />
 			<attack physical="1149" magical="699.84" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1073,22 +1267,38 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="5493" max="11210" chance="100" /> <!-- Adena -->
+					<item id="57" min="5492" max="11212" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="3.1678">
-					<item id="5533" min="1" max="1" chance="10.25" /> <!-- Elysian Head -->
-					<item id="5544" min="1" max="1" chance="5.58747" /> <!-- Branch of The Mother Tree Head -->
-					<item id="8342" min="1" max="1" chance="1.86249" /> <!-- Flaming Dragon Skull Piece -->
-					<item id="8349" min="1" max="1" chance="4.65623" /> <!-- Doom Crusher Head -->
-					<item id="8954" min="1" max="1" chance="1.86249" /> <!-- Blue Primeval Crystal -->
-					<item id="8896" min="1" max="1" chance="57.3963" /> <!-- Ancient Tactical Manual: Symbol of Energy -->
-					<item id="8633" min="1" max="1" chance="4.65623" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8627" min="1" max="1" chance="11.8663" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8955" min="1" max="1" chance="1.86249" /> <!-- Green Primeval Crystal -->
+				<group chance="0.566">
+					<item id="164" min="1" max="1" chance="0.0876" /> <!-- Elysian -->
+					<item id="5533" min="1" max="1" chance="24.9198" /> <!-- Elysian Head -->
+					<item id="213" min="1" max="1" chance="0.0876" /> <!-- Branch of the Mother Tree -->
+					<item id="5544" min="1" max="1" chance="24.8952" /> <!-- Branch of The Mother Tree Head -->
+					<item id="7895" min="1" max="1" chance="0.0876" /> <!-- Flaming Dragon Skull -->
+					<item id="8342" min="1" max="1" chance="24.9198" /> <!-- Flaming Dragon Skull Piece -->
+					<item id="7902" min="1" max="1" chance="0.0876" /> <!-- Doom Crusher -->
+					<item id="8349" min="1" max="1" chance="24.9148" /> <!-- Doom Crusher Head -->
+				</group>
+				<group chance="12.63">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
+				</group>
+				<group chance="0.0679">
+					<item id="8878" min="1" max="1" chance="37.1932" /> <!-- Spellbook: Summon Feline King -->
+					<item id="8900" min="1" max="1" chance="62.8068" /> <!-- Ancient Spellbook: Cyclone -->
 				</group>
 			</drop>
 			<spoil>
-				<item id="6901" min="1" max="1" chance="0.7812" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6901" min="1" max="1" chance="1.114" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6694" min="1" max="1" chance="2.4516" /> <!-- Saint Spear Blade -->
+				<item id="960" min="1" max="1" chance="0.4456" /> <!-- Scroll: Enchant Armor (Grade S) -->
 			</spoil>
 		</dropLists>
 		<collision>
@@ -1102,7 +1312,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="14514" sp="2715" />
+		<acquire exp="44767.25162" sp="4341" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="7711" hpRegen="13.43" mp="2168" mpRegen="3.09" />
 			<attack physical="1347.5" magical="679.32" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1127,20 +1337,31 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="4893" max="9986" chance="100" /> <!-- Adena -->
+					<item id="57" min="4893" max="9989" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="3.1876">
-					<item id="5534" min="1" max="1" chance="16.5109" /> <!-- Soul Bow Stave -->
-					<item id="8627" min="1" max="1" chance="4.12222" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8633" min="1" max="1" chance="6.8641" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8880" min="1" max="1" chance="61.5134" /> <!-- Spellbook: Summon Spectral Knight -->
-					<item id="8954" min="1" max="1" chance="5.49316" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="4.12222" /> <!-- Green Primeval Crystal -->
-					<item id="8956" min="1" max="1" chance="1.37407" /> <!-- Red Primeval Crystal -->
+				<group chance="0.5048">
+					<item id="289" min="1" max="1" chance="0.35" /> <!-- Soul Bow -->
+					<item id="5534" min="1" max="1" chance="99.65" /> <!-- Soul Bow Stave -->
+				</group>
+				<group chance="11.2526">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
+				</group>
+				<group chance="0.0253">
+					<item id="8879" min="1" max="1" chance="100" /> <!-- Spellbook: Summon Magnus the Unicorn -->
 				</group>
 			</drop>
 			<spoil>
-				<item id="1875" min="1" max="3" chance="68" /> <!-- Stone of Purity -->
+				<item id="6697" min="1" max="1" chance="2.1049" /> <!-- Arcana Mace Head -->
+				<item id="959" min="1" max="1" chance="0.0397" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+				<item id="1875" min="1" max="1" chance="33.3333" /> <!-- Stone of Purity -->
 			</spoil>
 		</dropLists>
 		<collision>
@@ -1151,7 +1372,7 @@
 	<npc id="22221" level="80" type="Monster" name="Pachycephalosaurus">
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="14514" sp="2715" />
+		<acquire exp="50949.71823" sp="4884" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="7788" hpRegen="13.43" mp="2211" mpRegen="3.09" />
 			<attack physical="1149" magical="699.84" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1172,17 +1393,29 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="5317" max="10840" chance="100" /> <!-- Adena -->
+					<item id="57" min="5310" max="10842" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="3.9366">
-					<item id="5537" min="1" max="1" chance="20.4872" /> <!-- Soul Separator Head -->
-					<item id="8627" min="1" max="1" chance="8.35493" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8633" min="1" max="1" chance="4.6436" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8884" min="1" max="1" chance="59.0764" /> <!-- Spellbook: Spell Turning -->
-					<item id="8954" min="1" max="1" chance="3.71895" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="3.71895" /> <!-- Green Primeval Crystal -->
+				<group chance="0.5476">
+					<item id="236" min="1" max="1" chance="0.3502" /> <!-- Soul Separator -->
+					<item id="5537" min="1" max="1" chance="99.6498" /> <!-- Soul Separator Head -->
+				</group>
+				<group chance="12.2128">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6901" min="1" max="1" chance="1.0772" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6703" min="1" max="1" chance="15.3376" /> <!-- Sealed Imperial Crusader Gauntlets Design -->
+				<item id="959" min="1" max="1" chance="0.0431" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="22" />
@@ -1195,7 +1428,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="14514" sp="2715" />
+		<acquire exp="51881.89246" sp="4914" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="7866" hpRegen="13.43" mp="2253" mpRegen="3.09" />
 			<attack physical="1064.5" magical="719.82" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1216,19 +1449,26 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="5157" max="10520" chance="100" /> <!-- Adena -->
+					<item id="57" min="5157" max="10528" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.8639">
-					<item id="5538" min="1" max="1" chance="60.6089" /> <!-- Dragon Grinder Edge -->
-					<item id="960" min="1" max="1" chance="2.63919" /> <!-- Scroll: Enchant Armor (Grade S) -->
-					<item id="8954" min="1" max="1" chance="26.3688" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="3.97037" /> <!-- Green Primeval Crystal -->
-					<item id="8956" min="1" max="1" chance="3.97037" /> <!-- Red Primeval Crystal -->
-					<item id="8752" min="1" max="1" chance="2.44241" /> <!-- High-Grade Life Stone: level 76 -->
+				<group chance="0.5316">
+					<item id="270" min="1" max="1" chance="0.3503" /> <!-- Dragon Grinder -->
+					<item id="5538" min="1" max="1" chance="99.6497" /> <!-- Dragon Grinder Edge -->
+				</group>
+				<group chance="0.4243">
+					<item id="8954" min="1" max="1" chance="52.0156" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.0078" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.0039" /> <!-- Red Primeval Crystal -->
+					<item id="8752" min="1" max="1" chance="2.7091" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.5418" /> <!-- Top-Grade Life Stone: level 76 -->
+					<item id="959" min="1" max="1" chance="0.5202" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.2016" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
 			<spoil>
-				<item id="1875" min="1" max="1" chance="63" /> <!-- Stone of Purity -->
+				<item id="6706" min="1" max="1" chance="16.9702" /> <!-- Sealed Imperial Crusader Helmet Pattern -->
+				<item id="960" min="1" max="1" chance="0.4185" /> <!-- Scroll: Enchant Armor (Grade S) -->
+				<item id="1875" min="1" max="1" chance="33.3333" /> <!-- Stone of Purity -->
 			</spoil>
 		</dropLists>
 		<collision>
@@ -1251,7 +1491,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="24829" sp="2715" />
+		<acquire exp="60131.82067" sp="5632" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="7945" hpRegen="13.43" mp="2296" mpRegen="3.09" />
 			<attack physical="1099.5" magical="741.42" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1278,18 +1518,25 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="4413" max="13460" chance="100" /> <!-- Adena -->
+					<item id="57" min="5707" max="11651" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="6.7171">
-					<item id="5545" min="1" max="1" chance="19.8493" /> <!-- Dark Legion's Edge Blade -->
-					<item id="8898" min="1" max="1" chance="70.8922" /> <!-- Ancient Tactical Manual: Symbol of the Assassin -->
-					<item id="8627" min="1" max="1" chance="3.08169" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8633" min="1" max="1" chance="6.17677" /> <!-- Elixir of Mental Strength (S-Grade) -->
+				<group chance="1.4187">
+					<item id="81" min="1" max="1" chance="0.1131" /> <!-- Dragon Slayer -->
+					<item id="5529" min="1" max="1" chance="32.1652" /> <!-- Dragon Slayer Edge -->
+					<item id="151" min="1" max="1" chance="0.1131" /> <!-- Sword of Miracles -->
+					<item id="5546" min="1" max="1" chance="35.3304" /> <!-- Sword of Miracles Edge -->
+					<item id="2500" min="1" max="1" chance="0.1131" /> <!-- Dark Legion's Edge -->
+					<item id="5545" min="1" max="1" chance="32.1651" /> <!-- Dark Legion's Edge Blade -->
 				</group>
-				<group chance="100">
-					<item id="8898" min="1" max="1" chance="0.2571" /> <!-- Ancient Tactical Manual: Symbol of the Assassin -->
+				<group chance="0.0712">
+					<item id="8898" min="1" max="1" chance="40.1032" /> <!-- Ancient Tactical Manual: Symbol of the Assassin -->
+					<item id="8901" min="1" max="1" chance="59.8968" /> <!-- Ancient Spellbook: Raging Waves -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6688" min="1" max="1" chance="2.5022" /> <!-- Forgotten Blade Edge -->
+				<item id="6901" min="1" max="1" chance="1.1576" /> <!-- Recipe: Shining Arrow (100%) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="20" />
@@ -1316,7 +1563,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="14514" sp="2715" />
+		<acquire exp="54079.51485" sp="5185" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="7788" hpRegen="13.43" mp="2211" mpRegen="3.09" />
 			<attack physical="1149" magical="699.84" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1341,24 +1588,34 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="56398" max="11510" chance="100" /> <!-- Adena -->
+					<item id="57" min="5638" max="11511" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.1975">
-					<item id="960" min="1" max="1" chance="11.7578" /> <!-- Scroll: Enchant Armor (Grade S) -->
-					<item id="5533" min="1" max="1" chance="5.87891" /> <!-- Elysian Head -->
-					<item id="5544" min="1" max="1" chance="23.524" /> <!-- Branch of The Mother Tree Head -->
-					<item id="8342" min="1" max="1" chance="17.6534" /> <!-- Flaming Dragon Skull Piece -->
-					<item id="8349" min="1" max="1" chance="5.87891" /> <!-- Doom Crusher Head -->
-					<item id="8954" min="1" max="1" chance="17.6534" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="17.6534" /> <!-- Green Primeval Crystal -->
+				<group chance="0.5811">
+					<item id="164" min="1" max="1" chance="0.0876" /> <!-- Elysian -->
+					<item id="5533" min="1" max="1" chance="24.9198" /> <!-- Elysian Head -->
+					<item id="213" min="1" max="1" chance="0.0876" /> <!-- Branch of the Mother Tree -->
+					<item id="5544" min="1" max="1" chance="24.8952" /> <!-- Branch of The Mother Tree Head -->
+					<item id="7895" min="1" max="1" chance="0.0876" /> <!-- Flaming Dragon Skull -->
+					<item id="8342" min="1" max="1" chance="24.9198" /> <!-- Flaming Dragon Skull Piece -->
+					<item id="7902" min="1" max="1" chance="0.0876" /> <!-- Doom Crusher -->
+					<item id="8349" min="1" max="1" chance="24.9148" /> <!-- Doom Crusher Head -->
 				</group>
-				<group chance="100">
-					<item id="8897" min="1" max="1" chance="2.1429" /> <!-- Ancient Tactical Manual: Symbol of the Sniper -->
+				<group chance="0.6284">
+					<item id="8954" min="1" max="1" chance="53.7634" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.8817" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.4409" /> <!-- Red Primeval Crystal -->
+					<item id="959" min="1" max="1" chance="0.5376" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.3764" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
-				<group chance="100">
-					<item id="8878" min="1" max="1" chance="2.1429" /> <!-- Spellbook: Summon Feline King -->
+				<group chance="0.0282">
+					<item id="8897" min="1" max="1" chance="100" /> <!-- Ancient Tactical Manual: Symbol of the Sniper -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6901" min="1" max="1" chance="1.1437" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6694" min="1" max="1" chance="2.5169" /> <!-- Saint Spear Blade -->
+				<item id="960" min="1" max="1" chance="0.4575" /> <!-- Scroll: Enchant Armor (Grade S) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="15" />
@@ -1385,7 +1642,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="14514" sp="2715" />
+		<acquire exp="48993.01648" sp="4753" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="7711" hpRegen="13.43" mp="2168" mpRegen="3.09" />
 			<attack physical="1347.5" magical="679.32" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1410,19 +1667,29 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="5361" max="10920" chance="100" /> <!-- Adena -->
+					<item id="57" min="5357" max="10937" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="3.9761">
-					<item id="5534" min="1" max="1" chance="8.24677" /> <!-- Soul Bow Stave -->
-					<item id="8627" min="1" max="1" chance="14.4539" /> <!-- Elixir of Life (S-Grade) -->
-					<item id="8633" min="1" max="1" chance="10.3066" /> <!-- Elixir of Mental Strength (S-Grade) -->
-					<item id="8888" min="1" max="1" chance="62.8757" /> <!-- Amulet: Pa'agrio's Fist -->
-					<item id="8954" min="1" max="1" chance="4.1171" /> <!-- Blue Primeval Crystal -->
+				<group chance="0.5527">
+					<item id="289" min="1" max="1" chance="0.35" /> <!-- Soul Bow -->
+					<item id="5534" min="1" max="1" chance="99.65" /> <!-- Soul Bow Stave -->
 				</group>
-				<group chance="100">
-					<item id="8879" min="1" max="1" chance="2.1429" /> <!-- Spellbook: Summon Magnus the Unicorn -->
+				<group chance="12.3201">
+					<item id="1879" min="1" max="1" chance="60.3115" /> <!-- Cokes -->
+					<item id="1885" min="1" max="1" chance="30.1558" /> <!-- High Grade Suede -->
+					<item id="5550" min="1" max="1" chance="2.8382" /> <!-- Durable Metal Plate -->
+					<item id="4044" min="1" max="1" chance="1.9046" /> <!-- Thons -->
+					<item id="4042" min="1" max="1" chance="1.5733" /> <!-- Enria -->
+					<item id="8732" min="1" max="1" chance="2.513" /> <!-- Life Stone: level 76 -->
+					<item id="8742" min="1" max="1" chance="0.6282" /> <!-- Mid-Grade Life Stone: level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0628" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.0126" /> <!-- Top-Grade Life Stone: level 76 -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6697" min="1" max="1" chance="2.3046" /> <!-- Arcana Mace Head -->
+				<item id="959" min="1" max="1" chance="0.0435" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+				<item id="1875" min="1" max="1" chance="33.3333" /> <!-- Stone of Purity -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="14" />
@@ -1444,7 +1711,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="14514" sp="2715" />
+		<acquire exp="59135.101" sp="5604" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="7866" hpRegen="13.43" mp="2253" mpRegen="3.09" />
 			<attack physical="1064.5" magical="719.82" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1465,16 +1732,27 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="6613" max="13420" chance="100" /> <!-- Adena -->
+					<item id="57" min="5881" max="12007" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="0.8232">
-					<item id="5537" min="1" max="1" chance="61.0423" /> <!-- Soul Separator Head -->
-					<item id="960" min="1" max="1" chance="17.7843" /> <!-- Scroll: Enchant Armor (Grade S) -->
-					<item id="8954" min="1" max="1" chance="7.81098" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="7.81098" /> <!-- Green Primeval Crystal -->
-					<item id="8752" min="1" max="1" chance="5.55151" /> <!-- High-Grade Life Stone: level 76 -->
+				<group chance="0.6065">
+					<item id="236" min="1" max="1" chance="0.3502" /> <!-- Soul Separator -->
+					<item id="5537" min="1" max="1" chance="99.6498" /> <!-- Soul Separator Head -->
+				</group>
+				<group chance="0.4839">
+					<item id="8954" min="1" max="1" chance="52.0156" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.0078" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.0039" /> <!-- Red Primeval Crystal -->
+					<item id="8752" min="1" max="1" chance="2.7091" /> <!-- High-Grade Life Stone: level 76 -->
+					<item id="8762" min="1" max="1" chance="0.5418" /> <!-- Top-Grade Life Stone: level 76 -->
+					<item id="959" min="1" max="1" chance="0.5202" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.2016" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6901" min="1" max="1" chance="1.1931" /> <!-- Recipe: Shining Arrow (100%) -->
+				<item id="6703" min="1" max="1" chance="16.9868" /> <!-- Sealed Imperial Crusader Gauntlets Design -->
+				<item id="959" min="1" max="1" chance="0.0477" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="22" />
@@ -1496,7 +1774,7 @@
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
-		<acquire exp="14514" sp="2715" />
+		<acquire exp="58322.74165" sp="5527" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="7866" hpRegen="13.43" mp="2253" mpRegen="3.09" />
 			<attack physical="1064.5" magical="719.82" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1517,14 +1795,25 @@
 		<dropLists>
 			<drop>
 				<group chance="70">
-					<item id="57" min="4700" max="14230" chance="100" /> <!-- Adena -->
+					<item id="57" min="5800" max="11842" chance="100" /> <!-- Adena -->
 				</group>
-				<group chance="1.6937">
-					<item id="5538" min="1" max="1" chance="79.7839" /> <!-- Dragon Grinder Edge -->
-					<item id="8954" min="1" max="1" chance="10.1081" /> <!-- Blue Primeval Crystal -->
-					<item id="8955" min="1" max="1" chance="10.1081" /> <!-- Green Primeval Crystal -->
+				<group chance="0.5979">
+					<item id="270" min="1" max="1" chance="0.3503" /> <!-- Dragon Grinder -->
+					<item id="5538" min="1" max="1" chance="99.6497" /> <!-- Dragon Grinder Edge -->
+				</group>
+				<group chance="0.6464">
+					<item id="8954" min="1" max="1" chance="53.7634" /> <!-- Blue Primeval Crystal -->
+					<item id="8955" min="1" max="1" chance="26.8817" /> <!-- Green Primeval Crystal -->
+					<item id="8956" min="1" max="1" chance="13.4409" /> <!-- Red Primeval Crystal -->
+					<item id="959" min="1" max="1" chance="0.5376" /> <!-- Scroll: Enchant Weapon (Grade S) -->
+					<item id="960" min="1" max="1" chance="5.3764" /> <!-- Scroll: Enchant Armor (Grade S) -->
 				</group>
 			</drop>
+			<spoil>
+				<item id="6706" min="1" max="1" chance="19.0869" /> <!-- Sealed Imperial Crusader Helmet Pattern -->
+				<item id="960" min="1" max="1" chance="0.4706" /> <!-- Scroll: Enchant Armor (Grade S) -->
+				<item id="1875" min="1" max="1" chance="33.3333" /> <!-- Stone of Purity -->
+			</spoil>
 		</dropLists>
 		<collision>
 			<radius normal="32" />

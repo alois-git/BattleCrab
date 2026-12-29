@@ -52,9 +52,6 @@ pub struct RatesConfig {
     /// herb drop groups at NPC-template load. Both 1.
     pub herb_drop_amount_multiplier: f64,
     pub herb_drop_chance_multiplier: f64,
-    /// `DropMaxOccurrencesRaidboss` — how many times one raid-boss drop group
-    /// may roll. 1 here.
-    pub drop_max_occurrences_raidboss: i32,
     /// `EventItemMaxLevelDifference` — the level gap past which an event drop
     /// is withheld. **9**, the one non-neutral value in this block, and inert
     /// only because no event drop is configured.
@@ -101,10 +98,6 @@ pub struct RatesConfig {
     /// still applies the death multipliers to raids (raid loot is deferred).
     pub raid_drop_chance_multiplier: f64,
     pub raid_drop_amount_multiplier: f64,
-
-    /// `DropMaxOccurrencesNormal` — how many sub-100%-chance drop rolls one
-    /// kill can award (raid variant deferred with raids).
-    pub drop_max_occurrences_normal: i32,
 
     /// Classic `RateQuestDrop` — multiplies quest-kill drop chance *and*
     /// amount (`AbstractScript.giveItemRandomly`). Not a CT_0 key: always 1
@@ -214,7 +207,6 @@ impl Default for RatesConfig {
             rate_quest_reward_material: 1.0,
             herb_drop_amount_multiplier: 1.0,
             herb_drop_chance_multiplier: 1.0,
-            drop_max_occurrences_raidboss: 1,
             event_item_max_level_difference: 9,
             boss_drop_enable: false,
             boss_drop_min_level: 40,
@@ -232,7 +224,6 @@ impl Default for RatesConfig {
             drop_amount_by_id: HashMap::new(),
             raid_drop_chance_multiplier: 1.0,
             raid_drop_amount_multiplier: 1.0,
-            drop_max_occurrences_normal: 2,
             rate_quest_drop: 1.0,
             quest_item_drop_amount_multiplier: 1.0,
             rate_quest_reward: 1.0,
@@ -299,7 +290,6 @@ impl RatesConfig {
             rate_quest_reward_material: f64::from(p.get_float("RateQuestRewardMaterial", 1.0)),
             herb_drop_amount_multiplier: f64::from(p.get_float("HerbDropAmountMultiplier", 1.0)),
             herb_drop_chance_multiplier: f64::from(p.get_float("HerbDropChanceMultiplier", 1.0)),
-            drop_max_occurrences_raidboss: p.get_int("DropMaxOccurrencesRaidboss", 7),
             event_item_max_level_difference: p.get_int("EventItemMaxLevelDifference", 9),
             boss_drop_enable: p.get_bool("BossDropEnable", false),
             boss_drop_min_level: p.get_int("BossDropMinLevel", 40),
@@ -336,8 +326,6 @@ impl RatesConfig {
             drop_amount_by_id: parse_id_multiplier_list(
                 &p.get_string("DropAmountMultiplierByItemId", "57,1;6656,1;6657,1;6658,1;6659,1;6660,1;6661,1;6662,1;8191,1"),
             ),
-            drop_max_occurrences_normal: p
-                .get_int("DropMaxOccurrencesNormal", d.drop_max_occurrences_normal),
             // Not a CT_0 key: CT_0 scales no quest drop chance.
             rate_quest_drop: 1.0,
             quest_item_drop_amount_multiplier: f64::from(

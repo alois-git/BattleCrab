@@ -106,7 +106,7 @@ mod death_drop_tests;
 mod defence_crit_tests;
 mod dev_grid_config_tests;
 mod dr_chaos_tests;
-mod drop_parity_tests;
+mod drop_roll_tests;
 mod duel_tests;
 mod effect_level_tests;
 mod effect_scope_tests;
