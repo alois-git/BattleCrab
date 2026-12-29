@@ -1593,7 +1593,9 @@ rules.
   leader uses its special attack once, below 20 % HP. Casters also try every 5
   seconds against a target that does not hit back.
 - **A fresh monster** picks nobody by sight for 3 to 7 seconds
-  (`SetAggressiveTime`), and later only inside its territory. A wall or a floor
+  (`SetAggressiveTime`), and later only inside its territory. It looks 450 units
+  far, whatever `aggroRange` says; only bosses and scripted monsters use that
+  value (`ordinary::sight_range`, C4 `LookNeighbor`, aCis). A wall or a floor
   does not hide a player (C4 and aCis); only guards need to see him.
 - **Shots**: a hit taken can load a soulshot or a spiritshot (`SoulShotRate`,
   `SpiritShotRate` %, as often as `SoulShot`, `SpiritShot` say per life), which

@@ -18,11 +18,29 @@ const EVENT_MONSTER_IDS: std::ops::Range<i32> = 18000..19000;
 const GRAND_BOSS_HELPER_IDS: std::ops::Range<i32> = 29000..30000;
 const SIEGE_MONSTER_IDS: std::ops::Range<i32> = 35000..36000;
 
+const SIGHT_RANGE: i32 = 450;
+
+fn has_own_script(template: &NpcTemplate) -> bool {
+    EVENT_MONSTER_IDS.contains(&template.id)
+        || GRAND_BOSS_HELPER_IDS.contains(&template.id)
+        || SIEGE_MONSTER_IDS.contains(&template.id)
+}
+
 fn has_shared_script(template: &NpcTemplate) -> bool {
-    template.type_name == "Monster"
-        && !EVENT_MONSTER_IDS.contains(&template.id)
-        && !GRAND_BOSS_HELPER_IDS.contains(&template.id)
-        && !SIEGE_MONSTER_IDS.contains(&template.id)
+    template.type_name == "Monster" && !has_own_script(template)
+}
+
+/// How far a monster looks for players to attack. As in C4 and aCis the
+/// `aggroRange` of the data counts only for bosses and scripted monsters.
+/// Example: a Ketra Orc Footman (300) and a Giant Spider (1000) both see 450 far.
+pub(super) fn sight_range(template: &NpcTemplate) -> i32 {
+    if template.is_raid() {
+        template.aggro_range.max(SIGHT_RANGE)
+    } else if has_own_script(template) {
+        template.aggro_range
+    } else {
+        SIGHT_RANGE
+    }
 }
 
 /// False for raid bosses and their minions, for guards, siege and festival

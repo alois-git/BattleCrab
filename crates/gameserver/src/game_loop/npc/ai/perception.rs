@@ -2,6 +2,7 @@
 //! aggro-range candidate scans, `isAggressiveTowards` and guard PK scans.
 
 use super::movement_disabled;
+use crate::game_loop::npc::ordinary::sight_range;
 use crate::game_loop::combat;
 use crate::game_loop::combat::target;
 use crate::game_loop::helpers::{instance_of, is_dead};
@@ -106,7 +107,7 @@ pub(super) fn aggro_range_candidates(world: &mut World, npc_oid: i32) -> Vec<i32
     if !template.is_aggressive {
         return Vec::new();
     }
-    let range = template.aggro_range as f64;
+    let range = sight_range(template) as f64;
     let (Some(pos), Some(region)) = (
         maybe_position(world, npc_oid),
         region_cell_of(world, npc_oid),

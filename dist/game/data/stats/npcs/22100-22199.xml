@@ -808,7 +808,7 @@
 		<shots shotChance="30" spiritChance="30" />
 		<exCrtEffect>false</exCrtEffect>
 		<sNpcPropHpRate>4</sNpcPropHpRate>
-		<ai aggroRange="1000" clanHelpRange="500" isAggressive="false">
+		<ai aggroRange="1000" clanHelpRange="500">
 			<clanList>
 				<clan>SPIKE</clan>
 			</clanList>
@@ -1113,7 +1113,7 @@
 		<shots shotChance="30" spiritChance="30" />
 		<exCrtEffect>false</exCrtEffect>
 		<sNpcPropHpRate>4</sNpcPropHpRate>
-		<ai aggroRange="1000" clanHelpRange="500" isAggressive="false">
+		<ai aggroRange="1000" clanHelpRange="500">
 			<clanList>
 				<clan>SPIKE</clan>
 			</clanList>
@@ -1475,7 +1475,7 @@
 		</skillList>
 		<exCrtEffect>false</exCrtEffect>
 		<sNpcPropHpRate>4</sNpcPropHpRate>
-		<ai aggroRange="1000" clanHelpRange="500" isAggressive="false">
+		<ai aggroRange="1000" clanHelpRange="500">
 			<clanList>
 				<clan>SPIKE</clan>
 			</clanList>

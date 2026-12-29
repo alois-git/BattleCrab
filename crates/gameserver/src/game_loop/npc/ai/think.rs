@@ -32,7 +32,7 @@ use super::target_reconsider;
 use crate::data::npc_data::AiType;
 use crate::data::npc_data::NpcTemplate;
 use crate::game_loop;
-use crate::game_loop::npc::ordinary::is_ordinary_monster;
+use crate::game_loop::npc::ordinary::{is_ordinary_monster, sight_range};
 use crate::game_loop::upkeep::game_time::game_time_minutes;
 use crate::game_loop::{helpers, npc};
 use crate::model::components;
@@ -322,7 +322,7 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
                 // the `PASSIVE` flag (Veil 106, Requiem 1049) stops aggroing
                 // whatever its template says (G34 S3).
                 && !game_loop::abnormal::is_pacified(world, npc_oid),
-            t.map(|t| t.aggro_range).unwrap_or(0),
+            t.map_or(0, sight_range),
         )
     };
     let Some(region) = position::region_cell_of(world, npc_oid) else {

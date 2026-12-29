@@ -93,8 +93,8 @@ fn observe_paths(world: &mut World) -> std::sync::mpsc::Receiver<PathRequest> {
 
 // ---------------------------------------------------------------------------
 
-/// `World.forEachVisibleObjectInRange` measures in 3D: a player 380 units
-/// above a mob's head is outside its 300 aggro range even while horizontally
+/// `World.forEachVisibleObjectInRange` measures in 3D: a player 440 units
+/// above a mob's head is outside its 450 sight range even while horizontally
 /// on top of it — with no geodata loaded at all, so the distance metric (not
 /// LOS) is what decides.
 #[test]
@@ -106,8 +106,8 @@ fn the_aggro_range_is_a_3d_sphere_not_a_cylinder() {
         v.max_hp = 5000;
         v.cur_hp = 5000.0;
     }
-    // 150 away horizontally (inside 300) but 380 below the player: 3D ≈ 409.
-    add_test_npc(&mut world, NPC_OID, MOB_ID, "Monster", 20, 150, 0, 380);
+    // 150 away horizontally (inside 450) but 440 above the player: 3D ≈ 465.
+    add_test_npc(&mut world, NPC_OID, MOB_ID, "Monster", 20, 150, 0, 440);
     drain(&mut rx);
 
     // Past the 10-think calm-down and well into scan territory.
@@ -127,6 +127,26 @@ fn the_aggro_range_is_a_3d_sphere_not_a_cylinder() {
         NpcIntention::Attack,
         "the same offset in-plane is inside the sphere"
     );
+}
+
+/// C4 and aCis: monsters see 450 far, whatever `aggroRange` the data gives them.
+#[test]
+fn ordinary_monsters_see_450_far_whatever_the_data_says() {
+    for data_range in [300, 1000] {
+        for (distance, expected) in [(440, NpcIntention::Attack), (460, NpcIntention::Active)] {
+            let (mut world, _db, _l) = combat_test_world();
+            aggressive_template(&mut world, data_range);
+            let mut rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
+            if let Some(v) = world.objects.get_component_mut::<Vitals>(&PLAYER) {
+                v.max_hp = 5000;
+                v.cur_hp = 5000.0;
+            }
+            add_test_npc(&mut world, NPC_OID, MOB_ID, "Monster", 20, distance, 0, 0);
+            drain(&mut rx);
+            advance_world(&mut world, 140);
+            assert_eq!(intention(&world, NPC_OID), expected, "{data_range} in the data, {distance} away");
+        }
+    }
 }
 
 /// `thinkAttack`'s geodata gate: a mob whose hated target is behind a tall
@@ -263,12 +283,11 @@ fn a_chase_with_sight_but_no_walkable_line_asks_for_a_route() {
 }
 
 /// The reported bug, on the real Cruma Tower geodata: a mob on the ground
-/// layer of a stacked cell may notice a player on the floor above, but must not
+/// layer of a stacked cell that hates a player on the floor above must not
 /// attack through the slab or glide vertically up to engage it.
 #[test]
 fn a_tower_mob_neither_attacks_nor_glides_to_the_floor_above() {
     let (mut world, _db, _l) = combat_test_world();
-    // Wide range so the 3D sphere covers the player.
     aggressive_template(&mut world, 1000);
     let geo = Arc::new(crate::geo::GeoEngine::load(std::path::Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -300,7 +319,7 @@ fn a_tower_mob_neither_attacks_nor_glides_to_the_floor_above() {
     drain(&mut rx);
 
     advance_world(&mut world, 140);
-    assert!(hate_on(&world, NPC_OID, PLAYER) > 0.0, "noticed");
+    assert_eq!(hate_on(&world, NPC_OID, PLAYER), 0.0, "more than 450 away: not noticed");
     force_attack(&mut world, NPC_OID, PLAYER);
     advance_world(&mut world, 10);
     let packets = drain(&mut rx);
