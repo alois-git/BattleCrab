@@ -264,20 +264,8 @@ pub(crate) async fn send_boot_events(
     });
 }
 
-/// Java `IdManager`'s `Config.DATABASE_CLEAN_UP` block: delete every child row
-/// whose owner is gone. Runs once at boot, before the used-id walk.
-///
-/// Java spells out 50 statements; they are four shapes over 43 tables, so they
-/// are a table here instead. Each entry is
-/// `(table, column, parent_table, parent_column)` and becomes
-/// `DELETE FROM t WHERE t.c NOT IN (SELECT pc FROM pt)`. **Every one of Java's
-/// 43 target tables exists in this schema**, so nothing is skipped; the four
-/// statements that do not fit the shape are spelled out below it.
-///
-/// Deleting nothing is the expected outcome on a healthy database. It is worth
-/// running anyway because the rows it removes are invisible: an orphaned
-/// `items` row still consumes its object id, which is exactly what the walk
-/// after this reads.
+/// Deletes rows whose owner no longer exists. Runs once at boot, before the used object
+/// ids are read, because an orphaned item would still take up its id.
 pub(crate) async fn clean_up_database(db: &DatabaseConnection) {
     use models::sea_orm::{ConnectionTrait, Statement};
 
@@ -289,30 +277,22 @@ pub(crate) async fn clean_up_database(db: &DatabaseConnection) {
             "characters",
             "account_name",
         ),
-        ("character_contacts", "charId", "characters", "charId"),
-        ("character_contacts", "contactId", "characters", "charId"),
         ("character_friends", "charId", "characters", "charId"),
         ("character_friends", "friendId", "characters", "charId"),
         ("character_hennas", "charId", "characters", "charId"),
         ("character_macroses", "charId", "characters", "charId"),
         ("character_quests", "charId", "characters", "charId"),
         ("character_recipebook", "charId", "characters", "charId"),
-        ("character_recipeshoplist", "charId", "characters", "charId"),
         ("character_shortcuts", "charId", "characters", "charId"),
         ("character_skills", "charId", "characters", "charId"),
         ("character_skills_save", "charId", "characters", "charId"),
         ("character_subclasses", "charId", "characters", "charId"),
-        ("character_instance_time", "charId", "characters", "charId"),
-        ("item_auction_bid", "playerObjId", "characters", "charId"),
         ("item_augmentations", "itemId", "items", "object_id"),
-        ("item_elementals", "itemId", "items", "object_id"),
-        ("item_variables", "id", "items", "object_id"),
         ("cursed_weapons", "charId", "characters", "charId"),
         ("heroes", "charId", "characters", "charId"),
         ("olympiad_nobles", "charId", "characters", "charId"),
         ("olympiad_nobles_eom", "charId", "characters", "charId"),
         ("pets", "item_obj_id", "items", "object_id"),
-        ("merchant_lease", "player_id", "characters", "charId"),
         ("character_recommends", "charId", "characters", "charId"),
         ("clan_data", "leader_id", "characters", "charId"),
         ("clan_data", "clan_id", "characters", "clanid"),
@@ -326,9 +306,7 @@ pub(crate) async fn clean_up_database(db: &DatabaseConnection) {
             "characters",
             "charId",
         ),
-        ("character_tpbookmark", "charId", "characters", "charId"),
         ("character_variables", "charId", "characters", "charId"),
-        ("bot_reported_char_data", "botId", "characters", "charId"),
         ("clan_privs", "clan_id", "clan_data", "clan_id"),
         ("clan_skills", "clan_id", "clan_data", "clan_id"),
         ("clan_subpledges", "clan_id", "clan_data", "clan_id"),
@@ -336,26 +314,12 @@ pub(crate) async fn clean_up_database(db: &DatabaseConnection) {
         ("clan_wars", "clan2", "clan_data", "clan_id"),
         ("siege_clans", "clan_id", "clan_data", "clan_id"),
         ("clan_notices", "clan_id", "clan_data", "clan_id"),
-        ("auction_bid", "bidderId", "clan_data", "clan_id"),
-        ("posts", "post_forum_id", "forums", "forum_id"),
-        ("topic", "topic_forum_id", "forums", "forum_id"),
     ];
 
-    /// The four Java statements that are not a plain single-parent orphan test.
-    const IRREGULAR: &[&str] = &[
-        // An item belongs to a character *or* a clan warehouse; `-1` is the
-        // mail/auction holding owner and is exempt.
-        "DELETE FROM items WHERE items.owner_id NOT IN (SELECT \"charId\" FROM characters) \
-         AND items.owner_id NOT IN (SELECT clan_id FROM clan_data) AND items.owner_id != -1",
-        // …and the `-1` ones are orphaned only when their mail is gone.
-        "DELETE FROM items WHERE items.owner_id = -1 AND upper(loc) = 'MAIL' \
-         AND loc_data NOT IN (SELECT \"messageId\" FROM messages WHERE \"senderId\" = -1)",
-        // A forum's owner is a clan or a character depending on `forum_parent`.
-        "DELETE FROM forums WHERE forums.forum_owner_id NOT IN (SELECT clan_id FROM clan_data) \
-         AND forums.forum_parent=2",
-        "DELETE FROM forums WHERE forums.forum_owner_id NOT IN (SELECT \"charId\" FROM characters) \
-         AND forums.forum_parent=3",
-    ];
+    /// An item belongs to a character or to a clan warehouse.
+    const ITEMS_WITHOUT_OWNER: &str = "DELETE FROM items \
+        WHERE owner_id NOT IN (SELECT \"charId\" FROM characters) \
+        AND owner_id NOT IN (SELECT clan_id FROM clan_data)";
 
     let started = std::time::Instant::now();
     let mut cleaned = 0u64;
@@ -369,8 +333,6 @@ pub(crate) async fn clean_up_database(db: &DatabaseConnection) {
         {
             Ok(r) => r.rows_affected(),
             Err(e) => {
-                // A missing table is not fatal: Java logs and carries on too,
-                // and an operator on a trimmed schema should still boot.
                 warn!("DB cleanup: {sql} failed: {e}");
                 0
             }
@@ -385,9 +347,7 @@ pub(crate) async fn clean_up_database(db: &DatabaseConnection) {
         ))
         .await;
     }
-    for sql in IRREGULAR {
-        cleaned += exec((*sql).to_string()).await;
-    }
+    cleaned += exec(ITEMS_WITHOUT_OWNER.to_string()).await;
     info!(
         "DB cleanup: removed {cleaned} orphaned row(s) in {} ms.",
         started.elapsed().as_millis()

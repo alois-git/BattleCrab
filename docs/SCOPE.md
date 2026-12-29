@@ -73,8 +73,3 @@ The inventory of those markers is an assertion, not prose:
 `crates/tools/tests/coverage_census.rs::deferral_markers_match_the_recorded_inventory`
 fails the build when a marker is added without being recorded, or closed without
 being removed. It currently expects exactly one — `TODO(antharas-cc)`.
-
-The same shape guards persistence:
-`crates/tools/tests/persistence_census.rs` holds the list of tables Java writes
-and this server does not, and fails the moment the db layer starts writing one
-of them.

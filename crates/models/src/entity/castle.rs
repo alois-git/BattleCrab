@@ -12,14 +12,8 @@ pub struct Model {
     pub treasury: i64,
     #[sea_orm(column_name = "siegeDate")]
     pub siege_date: i64,
-    #[sea_orm(column_name = "regTimeOver")]
-    pub reg_time_over: String,
-    #[sea_orm(column_name = "regTimeEnd")]
-    pub reg_time_end: i64,
     #[sea_orm(column_name = "showNpcCrest")]
     pub show_npc_crest: String,
-    #[sea_orm(column_name = "ticketBuyCount")]
-    pub ticket_buy_count: i32,
     #[sea_orm(column_name = "taxPercent")]
     pub tax_percent: i32,
 }

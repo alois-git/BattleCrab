@@ -20,7 +20,6 @@ pub struct Model {
     pub crest_id: Option<i32>,
     pub crest_large_id: Option<i32>,
     pub ally_crest_id: Option<i32>,
-    pub auction_bid_at: i32,
     pub ally_penalty_expiry_time: i64,
     pub ally_penalty_type: i32,
     pub char_penalty_expiry_time: i64,

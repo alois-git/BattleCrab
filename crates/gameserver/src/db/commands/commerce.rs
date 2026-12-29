@@ -62,7 +62,6 @@ pub(super) async fn add_freight_items(
                 custom_type2: Set(Some(0)),
                 mana_left: Set(-1),
                 time: Set(0),
-                ..Default::default()
             })
             .exec(db)
             .await,

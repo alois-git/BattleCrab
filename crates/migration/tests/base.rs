@@ -44,22 +44,6 @@ async fn a_second_update_changes_nothing() {
     assert_eq!(number(&db, "SELECT COUNT(*) FROM castle").await, 9);
 }
 
-#[tokio::test]
-async fn new_rows_are_numbered_after_the_starting_rows() {
-    let (_test_db, db) = new_database("base_numbers").await;
-    db.execute_unprepared(
-        "INSERT INTO announcements (type, author, content) VALUES (0, 'GM', 'Welcome')",
-    )
-    .await
-    .unwrap();
-    let id = number(
-        &db,
-        "SELECT CAST(id AS BIGINT) FROM announcements WHERE author = 'GM'",
-    )
-    .await;
-    assert_eq!(id, 3);
-}
-
 /// The table names of a schema file with their columns.
 fn columns_by_table(schema: &str) -> BTreeMap<&str, Vec<&str>> {
     let mut tables = BTreeMap::new();

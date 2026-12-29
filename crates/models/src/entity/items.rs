@@ -13,7 +13,6 @@ pub struct Model {
     pub enchant_level: Option<i32>,
     pub loc: Option<String>,
     pub loc_data: Option<i32>,
-    pub time_of_use: Option<i32>,
     pub custom_type1: Option<i32>,
     pub custom_type2: Option<i32>,
     pub mana_left: i32,

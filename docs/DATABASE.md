@@ -17,7 +17,7 @@ three files in `crates/migration/src/base`:
 |---|---|
 | `schema_sqlite.sql` | the tables and indexes on SQLite |
 | `schema_postgres.sql` | the same tables and indexes on PostgreSQL |
-| `data.sql` | the starting rows, for both: castles, clan halls, grand bosses, Seven Signs, the Dimensional Rift, random spawns and herb drops |
+| `data.sql` | the starting rows, for both: castles, clan halls, grand bosses, Seven Signs, the Dimensional Rift and random spawns |
 
 A database from before the base version cannot be updated. Delete it and run `up` again.
 
@@ -49,7 +49,7 @@ l2r-migrate fresh   --yes -u …    # drop every table, rebuild from scratch
 l2r-migrate up -u jdbc:sqlite:interlude_classic.db
 ```
 
-That creates all 122 tables, their indexes and the starting rows. Add the one row the login server
+That creates all 78 tables, their indexes and the starting rows. Add the one row the login server
 needs to know about a game server — either through the server's own
 registration handshake, or by hand:
 
@@ -114,12 +114,6 @@ Back the file up before every `up` — `deploy.sh` (untracked, per-operator) is
 the natural place for `cp interlude_classic.db interlude_classic.db.bak-$(date
 +%Y%m%d)` followed by `l2r-migrate up`, before the services start. To go back, stop the
 services and restore the copy.
-
-## Which tables are in use
-
-All 122 are created; the Rust server currently reads or writes 57 of them. The
-rest belong to features that are not ported yet (forums, offline trade, instance
-timers, …) and exist so that porting one of them needs no schema work.
 
 ## PostgreSQL
 

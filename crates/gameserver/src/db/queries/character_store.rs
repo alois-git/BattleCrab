@@ -240,7 +240,6 @@ pub(crate) async fn create_character(
                 custom_type2: Set(Some(0)),
                 mana_left: Set(-1),
                 time: Set(0),
-                ..Default::default()
             }),
         )
         .await;
@@ -704,7 +703,6 @@ pub(crate) async fn delete_char(db: &DatabaseConnection, char_id: i32) {
     use models::sea_orm::{ConnectionTrait, Statement};
     let id = char_id;
     let statements = [
-        format!(r#"DELETE FROM character_contacts WHERE "charId" = {id} OR "contactId" = {id}"#),
         format!(r#"DELETE FROM character_friends WHERE "charId" = {id} OR "friendId" = {id}"#),
         format!(r#"DELETE FROM character_hennas WHERE "charId" = {id}"#),
         format!(r#"DELETE FROM character_macroses WHERE "charId" = {id}"#),
@@ -725,10 +723,8 @@ pub(crate) async fn delete_char(db: &DatabaseConnection, char_id: i32) {
             r#"DELETE FROM item_augmentations WHERE "itemId" IN (SELECT object_id FROM items WHERE owner_id = {id})"#
         ),
         format!("DELETE FROM items WHERE owner_id = {id}"),
-        format!("DELETE FROM merchant_lease WHERE player_id = {id}"),
         format!(r#"DELETE FROM character_raid_points WHERE "charId" = {id}"#),
         format!(r#"DELETE FROM character_recommends WHERE "charId" = {id} OR target_id = {id}"#),
-        format!(r#"DELETE FROM character_instance_time WHERE "charId" = {id}"#),
         format!(r#"DELETE FROM character_variables WHERE "charId" = {id}"#),
     ];
     let backend = db.get_database_backend();

@@ -45,52 +45,6 @@ CREATE TABLE "accounts_ipauth" (
     "type" varchar(10) DEFAULT 'allow'
 );
 
-CREATE TABLE "airships" (
-    "owner_id" INT,
-    "fuel" decimal(5,0) NOT NULL DEFAULT 600,
-    PRIMARY KEY ("owner_id")
-);
-
-CREATE TABLE "announcements" (
-    "id" integer PRIMARY KEY AUTOINCREMENT,
-    "type" INT NOT NULL,
-    "initial" bigint NOT NULL DEFAULT 0,
-    "delay" bigint NOT NULL DEFAULT 0,
-    "repeat" INT NOT NULL DEFAULT 0,
-    "author" TEXT NOT NULL,
-    "content" TEXT NOT NULL
-);
-
-CREATE TABLE "auction" (
-    "id" INT NOT NULL DEFAULT 0,
-    "sellerId" INT NOT NULL DEFAULT 0,
-    "sellerName" varchar(50) NOT NULL DEFAULT 'NPC',
-    "sellerClanName" varchar(50) NOT NULL DEFAULT '',
-    "itemType" varchar(25) NOT NULL DEFAULT '',
-    "itemId" INT NOT NULL DEFAULT 0,
-    "itemObjectId" INT NOT NULL DEFAULT 0,
-    "itemName" varchar(40) NOT NULL DEFAULT '',
-    "itemQuantity" bigint NOT NULL DEFAULT 0,
-    "startingBid" bigint NOT NULL DEFAULT 0,
-    "currentBid" bigint NOT NULL DEFAULT 0,
-    "endDate" bigint NOT NULL DEFAULT 0,
-    "description" varchar(255) NOT NULL DEFAULT '',
-    PRIMARY KEY ("itemType", "itemId", "itemObjectId")
-);
-CREATE INDEX "idx_auction_id" ON "auction" ("id");
-
-CREATE TABLE "auction_bid" (
-    "id" INT NOT NULL DEFAULT 0,
-    "auctionId" INT NOT NULL DEFAULT 0,
-    "bidderId" INT NOT NULL DEFAULT 0,
-    "bidderName" varchar(50) NOT NULL,
-    "clan_name" varchar(50) NOT NULL,
-    "maxBid" BIGINT NOT NULL DEFAULT 0,
-    "time_bid" bigint NOT NULL DEFAULT '0',
-    PRIMARY KEY ("auctionId", "bidderId")
-);
-CREATE INDEX "id" ON "auction_bid" ("id");
-
 CREATE TABLE "bbs_favorites" (
     "favId" integer PRIMARY KEY AUTOINCREMENT,
     "playerId" INT NOT NULL,
@@ -99,26 +53,6 @@ CREATE TABLE "bbs_favorites" (
     "favAddDate" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE UNIQUE INDEX "favId_playerId" ON "bbs_favorites" ("favId", "playerId");
-
-CREATE TABLE "bbs_mail" (
-    "id" INT NOT NULL DEFAULT 0,
-    "receiver_id" INT NOT NULL DEFAULT 0,
-    "sender_id" INT NOT NULL DEFAULT 0,
-    "location" VARCHAR(15) NOT NULL,
-    "recipients" VARCHAR(200),
-    "subject" VARCHAR(128),
-    "message" VARCHAR(3000),
-    "sent_date" timestamp,
-    "is_unread" SMALLINT DEFAULT 1,
-    PRIMARY KEY ("id")
-);
-
-CREATE TABLE "bot_reported_char_data" (
-    "botId" INT NOT NULL DEFAULT 0,
-    "reporterId" INT NOT NULL DEFAULT 0,
-    "reportDate" BIGINT NOT NULL DEFAULT '0',
-    PRIMARY KEY ("botId", "reporterId")
-);
 
 CREATE TABLE "buffer_schemes" (
     "object_id" INT NOT NULL DEFAULT '0',
@@ -141,19 +75,9 @@ CREATE TABLE "castle" (
     "side" varchar(10) NOT NULL DEFAULT 'NEUTRAL',
     "treasury" BIGINT NOT NULL DEFAULT 0,
     "siegeDate" bigint NOT NULL DEFAULT '0',
-    "regTimeOver" varchar(10) NOT NULL DEFAULT 'true',
-    "regTimeEnd" bigint NOT NULL DEFAULT '0',
     "showNpcCrest" varchar(10) NOT NULL DEFAULT 'false',
-    "ticketBuyCount" smallint NOT NULL DEFAULT 0,
     "taxPercent" INT NOT NULL DEFAULT 15,
     PRIMARY KEY ("id")
-);
-
-CREATE TABLE "castle_doorupgrade" (
-    "doorId" INT NOT NULL DEFAULT '0',
-    "ratio" tinyint NOT NULL DEFAULT '0',
-    "castleId" tinyint NOT NULL DEFAULT '0',
-    PRIMARY KEY ("doorId")
 );
 
 CREATE TABLE "castle_functions" (
@@ -199,28 +123,6 @@ CREATE TABLE "castle_siege_guards" (
     "isHired" tinyint NOT NULL DEFAULT '1'
 );
 
-CREATE TABLE "castle_trapupgrade" (
-    "castleId" tinyint NOT NULL DEFAULT '0',
-    "towerIndex" tinyint NOT NULL DEFAULT '0',
-    "level" tinyint NOT NULL DEFAULT '0',
-    PRIMARY KEY ("towerIndex", "castleId")
-);
-
-CREATE TABLE "character_contacts" (
-    "charId" INT NOT NULL DEFAULT 0,
-    "contactId" INT NOT NULL DEFAULT 0,
-    PRIMARY KEY ("charId", "contactId")
-);
-
-CREATE TABLE "character_daily_rewards" (
-    "charId" INT NOT NULL,
-    "rewardId" INT NOT NULL,
-    "status" tinyint NOT NULL DEFAULT 1,
-    "progress" INT NOT NULL DEFAULT 0,
-    "lastCompleted" bigint NOT NULL,
-    PRIMARY KEY ("charId", "rewardId")
-);
-
 CREATE TABLE "character_friends" (
     "charId" INT NOT NULL DEFAULT 0,
     "friendId" INT NOT NULL DEFAULT 0,
@@ -239,22 +141,6 @@ CREATE TABLE "character_hennas" (
 CREATE INDEX "idx_charId_classIndex" ON "character_hennas" ("charId", "class_index");
 CREATE INDEX "idx_charId_slot_classIndex" ON "character_hennas" ("charId", "slot", "class_index");
 
-CREATE TABLE "character_instance_time" (
-    "charId" INT NOT NULL DEFAULT '0',
-    "instanceId" INT NOT NULL DEFAULT '0',
-    "time" bigint NOT NULL DEFAULT '0',
-    PRIMARY KEY ("charId", "instanceId")
-);
-
-CREATE TABLE "character_item_reuse_save" (
-    "charId" INT NOT NULL DEFAULT 0,
-    "itemId" INT NOT NULL DEFAULT 0,
-    "itemObjId" INT NOT NULL DEFAULT 1,
-    "reuseDelay" INT NOT NULL DEFAULT 0,
-    "systime" BIGINT NOT NULL DEFAULT 0,
-    PRIMARY KEY ("charId", "itemId", "itemObjId")
-);
-
 CREATE TABLE "character_macroses" (
     "charId" INT NOT NULL DEFAULT 0,
     "id" INT NOT NULL DEFAULT 0,
@@ -264,11 +150,6 @@ CREATE TABLE "character_macroses" (
     "acronym" VARCHAR(4),
     "commands" VARCHAR(500),
     PRIMARY KEY ("charId", "id")
-);
-
-CREATE TABLE "character_mentees" (
-    "charId" INT NOT NULL DEFAULT '0',
-    "mentorId" INT NOT NULL DEFAULT '0'
 );
 
 CREATE TABLE "character_offline_trade" (
@@ -287,26 +168,6 @@ CREATE TABLE "character_offline_trade_items" (
 );
 CREATE INDEX "charId" ON "character_offline_trade_items" ("charId");
 CREATE INDEX "item" ON "character_offline_trade_items" ("item");
-
-CREATE TABLE "character_pet_skills_save" (
-    "petObjItemId" INT NOT NULL DEFAULT 0,
-    "skill_id" INT NOT NULL DEFAULT 0,
-    "skill_level" INT NOT NULL DEFAULT 1,
-    "skill_sub_level" INT NOT NULL DEFAULT '0',
-    "remaining_time" INT NOT NULL DEFAULT 0,
-    "buff_index" INT NOT NULL DEFAULT 0,
-    PRIMARY KEY ("petObjItemId", "skill_id", "skill_level")
-);
-
-CREATE TABLE "character_premium_items" (
-    "charId" INT NOT NULL,
-    "itemNum" INT NOT NULL,
-    "itemId" INT NOT NULL,
-    "itemCount" bigint NOT NULL,
-    "itemSender" varchar(50) NOT NULL
-);
-CREATE INDEX "itemId" ON "character_premium_items" ("itemId");
-CREATE INDEX "itemNum" ON "character_premium_items" ("itemNum");
 
 CREATE TABLE "character_quests" (
     "charId" INT NOT NULL DEFAULT 0,
@@ -332,14 +193,6 @@ CREATE TABLE "character_recipebook" (
     "classIndex" TINYINT NOT NULL DEFAULT 0,
     "type" INT NOT NULL DEFAULT 0,
     PRIMARY KEY ("id", "charId", "classIndex")
-);
-
-CREATE TABLE "character_recipeshoplist" (
-    "charId" INT NOT NULL DEFAULT 0,
-    "recipeId" INT NOT NULL DEFAULT 0,
-    "price" bigint NOT NULL DEFAULT 0,
-    "index" tinyint NOT NULL DEFAULT 0,
-    PRIMARY KEY ("charId", "recipeId")
 );
 
 CREATE TABLE "character_recommends" (
@@ -421,18 +274,6 @@ CREATE TABLE "character_summons" (
     PRIMARY KEY ("ownerId", "summonId", "summonSkillId")
 );
 
-CREATE TABLE "character_tpbookmark" (
-    "charId" INT NOT NULL,
-    "Id" INT NOT NULL,
-    "x" INT NOT NULL,
-    "y" INT NOT NULL,
-    "z" INT NOT NULL,
-    "icon" INT NOT NULL,
-    "tag" varchar(50),
-    "name" varchar(50) NOT NULL,
-    PRIMARY KEY ("charId", "Id")
-);
-
 CREATE TABLE "character_variables" (
     "charId" INT NOT NULL,
     "var" varchar(255) NOT NULL,
@@ -464,25 +305,20 @@ CREATE TABLE "characters" (
     "expBeforeDeath" BIGINT DEFAULT 0,
     "sp" BIGINT NOT NULL DEFAULT 0,
     "karma" INT,
-    "raidbossPoints" MEDIUMINT NOT NULL DEFAULT 0,
     "pvpkills" SMALLINT,
     "pkkills" SMALLINT,
     "clanid" INT,
     "race" TINYINT,
     "classid" TINYINT,
     "base_class" TINYINT NOT NULL DEFAULT 0,
-    "transform_id" SMALLINT NOT NULL DEFAULT 0,
     "deletetime" bigint NOT NULL DEFAULT '0',
-    "cancraft" TINYINT,
     "title" VARCHAR(21),
-    "title_color" MEDIUMINT NOT NULL DEFAULT 0xECF9A2,
     "accesslevel" MEDIUMINT DEFAULT 0,
     "online" TINYINT,
     "onlinetime" INT,
     "char_slot" TINYINT,
     "lastAccess" bigint NOT NULL DEFAULT '0',
     "clan_privs" INT DEFAULT 0,
-    "wantspeace" TINYINT DEFAULT 0,
     "power_grade" TINYINT,
     "nobless" TINYINT NOT NULL DEFAULT 0,
     "subpledge" SMALLINT NOT NULL DEFAULT 0,
@@ -491,11 +327,8 @@ CREATE TABLE "characters" (
     "sponsor" INT NOT NULL DEFAULT 0,
     "clan_join_expiry_time" bigint NOT NULL DEFAULT '0',
     "clan_create_expiry_time" bigint NOT NULL DEFAULT '0',
-    "bookmarkslot" SMALLINT NOT NULL DEFAULT 0,
     "vitality_points" MEDIUMINT NOT NULL DEFAULT 0,
     "createDate" date NOT NULL DEFAULT '2015-01-01',
-    "language" VARCHAR(2),
-    "faction" TINYINT NOT NULL DEFAULT '0',
     "pccafe_points" INT NOT NULL DEFAULT '0',
     "newbie" integer NOT NULL DEFAULT 0,
     "isin7sdungeon" integer NOT NULL DEFAULT 0,
@@ -527,7 +360,6 @@ CREATE TABLE "clan_data" (
     "crest_id" INT,
     "crest_large_id" INT,
     "ally_crest_id" INT,
-    "auction_bid_at" INT NOT NULL DEFAULT 0,
     "ally_penalty_expiry_time" bigint NOT NULL DEFAULT '0',
     "ally_penalty_type" tinyint NOT NULL DEFAULT 0,
     "char_penalty_expiry_time" bigint NOT NULL DEFAULT '0',
@@ -536,7 +368,6 @@ CREATE TABLE "clan_data" (
     PRIMARY KEY ("clan_id")
 );
 CREATE INDEX "ally_id" ON "clan_data" ("ally_id");
-CREATE INDEX "auction_bid_at" ON "clan_data" ("auction_bid_at");
 CREATE INDEX "leader_id" ON "clan_data" ("leader_id");
 
 CREATE TABLE "clan_notices" (
@@ -569,12 +400,6 @@ CREATE TABLE "clan_subpledges" (
     "name" varchar(45),
     "leader_id" INT NOT NULL DEFAULT '0',
     PRIMARY KEY ("clan_id", "sub_pledge_id")
-);
-
-CREATE TABLE "clan_variables" (
-    "clanId" INT NOT NULL,
-    "var" varchar(255) NOT NULL,
-    "val" TEXT NOT NULL
 );
 
 CREATE TABLE "clan_wars" (
@@ -615,16 +440,6 @@ CREATE TABLE "clanhall_auctions_bidders" (
     PRIMARY KEY ("clanHallId", "clanId")
 );
 
-CREATE TABLE "clanhall_functions" (
-    "hall_id" INT NOT NULL DEFAULT 0,
-    "type" INT NOT NULL DEFAULT 0,
-    "lvl" INT NOT NULL DEFAULT 0,
-    "lease" INT NOT NULL DEFAULT 0,
-    "rate" decimal(20,0) NOT NULL DEFAULT 0,
-    "endTime" bigint NOT NULL DEFAULT 0,
-    PRIMARY KEY ("hall_id", "type")
-);
-
 CREATE TABLE "clanhall_siege_attackers" (
     "clanhall_id" INT NOT NULL DEFAULT 0,
     "attacker_id" INT NOT NULL DEFAULT 0
@@ -641,15 +456,6 @@ CREATE TABLE "clanhall_siege_guards" (
     "isSiegeBoss" varchar(10) NOT NULL DEFAULT 'false'
 );
 CREATE INDEX "idx_clanhall_siege_guards_clanHallId" ON "clanhall_siege_guards" ("clanHallId");
-
-CREATE TABLE "commission_items" (
-    "commission_id" integer PRIMARY KEY AUTOINCREMENT,
-    "item_object_id" INT NOT NULL,
-    "price_per_unit" BIGINT NOT NULL,
-    "start_time" TIMESTAMP NOT NULL,
-    "duration_in_days" TINYINT NOT NULL,
-    "discount_in_percentage" TINYINT NOT NULL
-);
 
 CREATE TABLE "crests" (
     "crest_id" INT,
@@ -676,18 +482,6 @@ CREATE TABLE "custom_mail" (
     "items" TEXT NOT NULL
 );
 
-CREATE TABLE "custom_teleport" (
-    "Description" varchar(75),
-    "id" mediumint NOT NULL DEFAULT '0',
-    "loc_x" mediumint,
-    "loc_y" mediumint,
-    "loc_z" mediumint,
-    "price" INT,
-    "fornoble" tinyint NOT NULL DEFAULT '0',
-    "itemId" smallint NOT NULL DEFAULT '57',
-    PRIMARY KEY ("id")
-);
-
 CREATE TABLE "dimensional_rift" (
     "type" tinyint NOT NULL,
     "room_id" tinyint NOT NULL,
@@ -704,111 +498,17 @@ CREATE TABLE "dimensional_rift" (
     PRIMARY KEY ("type", "room_id")
 );
 
-CREATE TABLE "event_schedulers" (
-    "id" integer PRIMARY KEY AUTOINCREMENT,
-    "eventName" varchar(255) NOT NULL,
-    "schedulerName" varchar(255) NOT NULL,
-    "lastRun" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE UNIQUE INDEX "eventName_schedulerName_unique" ON "event_schedulers" ("eventName", "schedulerName");
-
 CREATE TABLE "fishing_championship" (
     "player_name" VARCHAR(35) NOT NULL,
     "fish_length" double NOT NULL,
     "rewarded" INT NOT NULL
 );
 
-CREATE TABLE "fort" (
-    "id" INT NOT NULL DEFAULT 0,
-    "name" varchar(25) NOT NULL,
-    "siegeDate" bigint NOT NULL DEFAULT '0',
-    "lastOwnedTime" bigint NOT NULL DEFAULT '0',
-    "owner" INT NOT NULL DEFAULT 0,
-    "fortType" INT NOT NULL DEFAULT 0,
-    "state" INT NOT NULL DEFAULT 0,
-    "castleId" INT NOT NULL DEFAULT 0,
-    "supplyLvL" INT NOT NULL DEFAULT 0,
-    PRIMARY KEY ("id")
-);
-CREATE INDEX "idx_fort_owner" ON "fort" ("owner");
-
-CREATE TABLE "fort_doorupgrade" (
-    "doorId" INT NOT NULL DEFAULT '0',
-    "fortId" INT NOT NULL,
-    "hp" INT NOT NULL DEFAULT '0',
-    "pDef" INT NOT NULL DEFAULT '0',
-    "mDef" INT NOT NULL DEFAULT '0',
-    PRIMARY KEY ("doorId")
-);
-
-CREATE TABLE "fort_functions" (
-    "fort_id" INT NOT NULL DEFAULT '0',
-    "type" INT NOT NULL DEFAULT '0',
-    "lvl" INT NOT NULL DEFAULT '0',
-    "lease" INT NOT NULL DEFAULT '0',
-    "rate" decimal(20,0) NOT NULL DEFAULT '0',
-    "endTime" bigint NOT NULL DEFAULT '0',
-    PRIMARY KEY ("fort_id", "type")
-);
-
-CREATE TABLE "fort_siege_guards" (
-    "fortId" tinyint NOT NULL DEFAULT '0',
-    "id" integer PRIMARY KEY AUTOINCREMENT,
-    "npcId" smallint NOT NULL DEFAULT '0',
-    "x" mediumint NOT NULL DEFAULT '0',
-    "y" mediumint NOT NULL DEFAULT '0',
-    "z" mediumint NOT NULL DEFAULT '0',
-    "heading" mediumint NOT NULL DEFAULT '0',
-    "respawnDelay" mediumint NOT NULL DEFAULT '0',
-    "isHired" tinyint NOT NULL DEFAULT '1'
-);
-
-CREATE TABLE "fort_spawnlist" (
-    "fortId" tinyint NOT NULL DEFAULT '0',
-    "id" integer PRIMARY KEY AUTOINCREMENT,
-    "npcId" smallint NOT NULL DEFAULT '0',
-    "x" mediumint NOT NULL DEFAULT '0',
-    "y" mediumint NOT NULL DEFAULT '0',
-    "z" mediumint NOT NULL DEFAULT '0',
-    "heading" mediumint NOT NULL DEFAULT '0',
-    "spawnType" tinyint NOT NULL DEFAULT '0',
-    "castleId" tinyint NOT NULL DEFAULT '0'
-);
-CREATE INDEX "idx_fortId" ON "fort_spawnlist" ("fortId");
-
-CREATE TABLE "fortsiege_clans" (
-    "fort_id" INT NOT NULL DEFAULT '0',
-    "clan_id" INT NOT NULL DEFAULT '0',
-    PRIMARY KEY ("clan_id", "fort_id")
-);
-
-CREATE TABLE "forums" (
-    "forum_id" INT NOT NULL DEFAULT '0',
-    "forum_name" varchar(255) NOT NULL DEFAULT '',
-    "forum_parent" INT NOT NULL DEFAULT '0',
-    "forum_post" INT NOT NULL DEFAULT '0',
-    "forum_type" INT NOT NULL DEFAULT '0',
-    "forum_perm" INT NOT NULL DEFAULT '0',
-    "forum_owner_id" INT NOT NULL DEFAULT '0',
-    PRIMARY KEY ("forum_id")
-);
-CREATE INDEX "idx_forums_owner_id" ON "forums" ("forum_owner_id");
-
 CREATE TABLE "gameservers" (
     "server_id" INT NOT NULL DEFAULT '0',
     "hexid" varchar(50) NOT NULL DEFAULT '',
     "host" varchar(50) NOT NULL DEFAULT '',
     PRIMARY KEY ("server_id")
-);
-
-CREATE TABLE "global_tasks" (
-    "id" integer NOT NULL PRIMARY KEY AUTOINCREMENT,
-    "task" varchar(50) NOT NULL DEFAULT '',
-    "type" varchar(50) NOT NULL DEFAULT '',
-    "last_activation" bigint NOT NULL DEFAULT '0',
-    "param1" varchar(100) NOT NULL DEFAULT '',
-    "param2" varchar(100) NOT NULL DEFAULT '',
-    "param3" varchar(255) NOT NULL DEFAULT ''
 );
 
 CREATE TABLE "global_variables" (
@@ -828,22 +528,6 @@ CREATE TABLE "grandboss_data" (
     "currentMP" double NOT NULL,
     "status" tinyint NOT NULL DEFAULT '0',
     PRIMARY KEY ("boss_id")
-);
-
-CREATE TABLE "grandboss_list" (
-    "player_id" decimal(11,0) NOT NULL,
-    "zone" decimal(11,0) NOT NULL,
-    PRIMARY KEY ("player_id", "zone")
-);
-
-CREATE TABLE "herb_droplist_groups" (
-    "groupId" tinyint NOT NULL DEFAULT 0,
-    "itemId" smallint NOT NULL DEFAULT 0,
-    "min" smallint NOT NULL DEFAULT 0,
-    "max" smallint NOT NULL DEFAULT 0,
-    "category" smallint NOT NULL DEFAULT 0,
-    "chance" mediumint NOT NULL DEFAULT 0,
-    PRIMARY KEY ("groupId", "itemId", "category")
 );
 
 CREATE TABLE "heroes" (
@@ -872,43 +556,11 @@ CREATE TABLE "ip_bans" (
     PRIMARY KEY ("ip")
 );
 
-CREATE TABLE "item_auction" (
-    "auctionId" INT NOT NULL,
-    "instanceId" INT NOT NULL,
-    "auctionItemId" INT NOT NULL,
-    "startingTime" bigint NOT NULL DEFAULT '0',
-    "endingTime" bigint NOT NULL DEFAULT '0',
-    "auctionStateId" tinyint NOT NULL,
-    PRIMARY KEY ("auctionId")
-);
-
-CREATE TABLE "item_auction_bid" (
-    "auctionId" INT NOT NULL,
-    "playerObjId" INT NOT NULL,
-    "playerBid" bigint NOT NULL,
-    PRIMARY KEY ("auctionId", "playerObjId")
-);
-
 CREATE TABLE "item_augmentations" (
     "itemId" INT NOT NULL DEFAULT 0,
     "augAttributes" INT NOT NULL DEFAULT -1,
     PRIMARY KEY ("itemId")
 );
-
-CREATE TABLE "item_elementals" (
-    "itemId" INT NOT NULL DEFAULT 0,
-    "elemType" tinyint NOT NULL DEFAULT -1,
-    "elemValue" INT NOT NULL DEFAULT -1,
-    PRIMARY KEY ("itemId", "elemType")
-);
-CREATE INDEX "idx_itemId_elemType" ON "item_elementals" ("itemId", "elemType");
-
-CREATE TABLE "item_variables" (
-    "id" INT NOT NULL,
-    "var" varchar(255) NOT NULL,
-    "val" TEXT NOT NULL
-);
-CREATE INDEX "idx_id" ON "item_variables" ("id");
 
 CREATE TABLE "items" (
     "owner_id" INT,
@@ -918,7 +570,6 @@ CREATE TABLE "items" (
     "enchant_level" INT,
     "loc" VARCHAR(10),
     "loc_data" INT,
-    "time_of_use" INT,
     "custom_type1" INT DEFAULT 0,
     "custom_type2" INT DEFAULT 0,
     "mana_left" decimal(5,0) NOT NULL DEFAULT -1,
@@ -935,7 +586,6 @@ CREATE INDEX "idx_owner_id_loc_locdata_enchant" ON "items" ("owner_id", "loc", "
 CREATE INDEX "item_id" ON "items" ("item_id");
 CREATE INDEX "loc" ON "items" ("loc");
 CREATE INDEX "owner_id" ON "items" ("owner_id");
-CREATE INDEX "time_of_use" ON "items" ("time_of_use");
 
 CREATE TABLE "itemsonground" (
     "object_id" INT NOT NULL DEFAULT '0',
@@ -977,36 +627,6 @@ CREATE TABLE "mdt_history" (
     "second" INT DEFAULT 0,
     "odd_rate" DOUBLE(10,2) DEFAULT 0,
     PRIMARY KEY ("race_id")
-);
-
-CREATE TABLE "merchant_lease" (
-    "merchant_id" INT NOT NULL DEFAULT 0,
-    "player_id" INT NOT NULL DEFAULT 0,
-    "bid" INT,
-    "type" INT NOT NULL DEFAULT 0,
-    "player_name" varchar(35),
-    PRIMARY KEY ("merchant_id", "player_id", "type")
-);
-
-CREATE TABLE "messages" (
-    "messageId" INT NOT NULL DEFAULT 0,
-    "senderId" INT NOT NULL DEFAULT 0,
-    "receiverId" INT NOT NULL DEFAULT 0,
-    "subject" TINYTEXT,
-    "content" TEXT,
-    "expiration" bigint NOT NULL DEFAULT '0',
-    "reqAdena" BIGINT NOT NULL DEFAULT 0,
-    "hasAttachments" varchar(10) NOT NULL DEFAULT 'false',
-    "isUnread" varchar(10) NOT NULL DEFAULT 'true',
-    "isDeletedBySender" varchar(10) NOT NULL DEFAULT 'false',
-    "isDeletedByReceiver" varchar(10) NOT NULL DEFAULT 'false',
-    "isLocked" varchar(10) NOT NULL DEFAULT 'false',
-    "sendBySystem" tinyint NOT NULL DEFAULT 0,
-    "isReturned" varchar(10) NOT NULL DEFAULT 'false',
-    "itemId" INT NOT NULL DEFAULT '0',
-    "enchantLvl" INT NOT NULL DEFAULT '0',
-    "elementals" VARCHAR(25),
-    PRIMARY KEY ("messageId")
 );
 
 CREATE TABLE "npc_respawns" (
@@ -1064,12 +684,6 @@ CREATE TABLE "olympiad_nobles_eom" (
     PRIMARY KEY ("charId")
 );
 
-CREATE TABLE "party_matching_history" (
-    "id" integer PRIMARY KEY AUTOINCREMENT,
-    "title" VARCHAR(21),
-    "leader" VARCHAR(35)
-);
-
 CREATE TABLE "petition_feedback" (
     "charName" VARCHAR(35) NOT NULL,
     "gmName" VARCHAR(35) NOT NULL,
@@ -1091,39 +705,6 @@ CREATE TABLE "pets" (
     "restore" varchar(10) NOT NULL DEFAULT 'false',
     PRIMARY KEY ("item_obj_id")
 );
-
-CREATE TABLE "pledge_applicant" (
-    "charId" INT NOT NULL,
-    "clanId" INT NOT NULL,
-    "karma" tinyint NOT NULL,
-    "message" varchar(255) NOT NULL,
-    PRIMARY KEY ("charId", "clanId")
-);
-
-CREATE TABLE "pledge_recruit" (
-    "clan_id" INT NOT NULL,
-    "karma" tinyint NOT NULL,
-    "information" varchar(50) NOT NULL,
-    "detailed_information" varchar(255) NOT NULL,
-    "application_type" tinyint NOT NULL,
-    "recruit_type" tinyint NOT NULL
-);
-
-CREATE TABLE "pledge_waiting_list" (
-    "char_id" INT NOT NULL,
-    "karma" tinyint NOT NULL
-);
-
-CREATE TABLE "posts" (
-    "post_id" INT NOT NULL DEFAULT '0',
-    "post_owner_name" varchar(255) NOT NULL DEFAULT '',
-    "post_ownerid" INT NOT NULL DEFAULT '0',
-    "post_date" bigint NOT NULL DEFAULT '0',
-    "post_topic_id" INT NOT NULL DEFAULT '0',
-    "post_forum_id" INT NOT NULL DEFAULT '0',
-    "post_txt" TEXT NOT NULL
-);
-CREATE INDEX "post_forum_id" ON "posts" ("post_forum_id");
 
 CREATE TABLE "punishments" (
     "id" integer PRIMARY KEY AUTOINCREMENT,
@@ -1270,15 +851,4 @@ CREATE TABLE "siege_clans" (
     "type" INT,
     "castle_owner" INT,
     PRIMARY KEY ("clan_id", "castle_id")
-);
-
-CREATE TABLE "topic" (
-    "topic_id" INT NOT NULL DEFAULT '0',
-    "topic_forum_id" INT NOT NULL DEFAULT '0',
-    "topic_name" varchar(255) NOT NULL DEFAULT '',
-    "topic_date" bigint NOT NULL DEFAULT '0',
-    "topic_ownername" varchar(255) NOT NULL DEFAULT '0',
-    "topic_ownerid" INT NOT NULL DEFAULT '0',
-    "topic_type" INT NOT NULL DEFAULT '0',
-    "topic_reply" INT NOT NULL DEFAULT '0'
 );
