@@ -264,7 +264,7 @@ impl QuestScript for Q00118ToLeadAndBeLed {
                 }
             }
             KING_OF_THE_ARANEID => {
-                if ctx.is_memo_state(4) && !ctx.is_in_party() && ctx.sponsor() > 0 {
+                if ctx.is_memo_state(4) && ctx.sponsor() > 0 {
                     let sponsor = ctx.sponsor();
                     if ctx.online_player(sponsor).is_some()
                         && ctx.in_party_range(sponsor, true)

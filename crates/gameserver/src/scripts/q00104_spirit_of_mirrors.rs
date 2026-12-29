@@ -19,7 +19,6 @@ const SPIRITSHOT_NO_GRADE: i32 = 2509;
 const SOULSHOT_NO_GRADE: i32 = 1835;
 const WAND_OF_ADEPT: i32 = 747;
 const SPIRITSHOT_FOR_BEGINNERS: i32 = 5790;
-const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 const LESSER_HEALING_POT: i32 = 1060;
 const ECHO_BATTLE: i32 = 4412;
 const ECHO_LOVE: i32 = 4413;
@@ -130,25 +129,12 @@ impl QuestScript for Q00104SpiritOfMirrors {
                             if ctx.is_newbie() {
                                 let mut new_player_rewards_received =
                                     ctx.player_var_int(NEWBIE_SHOTS_RECEIVED, 0);
-                                if new_player_rewards_received < 2 {
+                                if new_player_rewards_received < 2 && ctx.is_mage_class() {
                                     ctx.tutorial_show_question_mark(26);
-                                    if ctx.is_mage_class() {
-                                        ctx.play_tutorial_voice("tutorial_voice_027");
-                                        ctx.give_items(SPIRITSHOT_FOR_BEGINNERS, 3000);
-                                        new_player_rewards_received += 1;
-                                        ctx.set_player_var_int(
-                                            NEWBIE_SHOTS_RECEIVED,
-                                            new_player_rewards_received,
-                                        );
-                                    } else {
-                                        ctx.play_tutorial_voice("tutorial_voice_026");
-                                        ctx.give_items(SOULSHOT_FOR_BEGINNERS, 7000);
-                                        new_player_rewards_received += 1;
-                                        ctx.set_player_var_int(
-                                            NEWBIE_SHOTS_RECEIVED,
-                                            new_player_rewards_received,
-                                        );
-                                    }
+                                    ctx.play_tutorial_voice("tutorial_voice_027");
+                                    ctx.give_items(SPIRITSHOT_FOR_BEGINNERS, 3000);
+                                    new_player_rewards_received += 1;
+                                    ctx.set_player_var_int(NEWBIE_SHOTS_RECEIVED, new_player_rewards_received);
                                 }
                             }
 

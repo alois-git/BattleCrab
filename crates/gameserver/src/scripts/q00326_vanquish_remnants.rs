@@ -78,7 +78,7 @@ impl QuestScript for Q00326VanquishRemnants {
                     ctx.take_items(BLUE_CROSS_BADGE, -1);
                     ctx.take_items(BLACK_CROSS_BADGE, -1);
                     let bonus = if badges_sum >= 10 { 4320 } else { 0 };
-                    ctx.give_adena(red_badges * 60 + blue_badges * 65 + black_badges * 70 + bonus, true);
+                    ctx.give_adena(red_badges * 46 + blue_badges * 52 + black_badges * 58 + bonus, true);
                     if badges_sum >= 100 {
                         if !ctx.has_quest_items(&[BLACK_LION_MARK]) {
                             htmltext = "30435-06.htm".into();
@@ -104,9 +104,13 @@ impl QuestScript for Q00326VanquishRemnants {
             return;
         }
         let (badge, chance) = match ctx.npc_id {
-            20053 | 20437 | 20058 => (RED_CROSS_BADGE, 33),
-            20436 | 20061 | 20439 | 20063 => (BLUE_CROSS_BADGE, 16),
-            20066 | 20438 => (BLACK_CROSS_BADGE, 12),
+            20053 | 20058 => (RED_CROSS_BADGE, 50),
+            20437 => (RED_CROSS_BADGE, 47),
+            20063 | 20439 => (BLUE_CROSS_BADGE, 50),
+            20061 => (BLUE_CROSS_BADGE, 46),
+            20436 => (BLUE_CROSS_BADGE, 44),
+            20438 => (BLACK_CROSS_BADGE, 50),
+            20066 => (BLACK_CROSS_BADGE, 48),
             _ => return,
         };
         if ctx.roll(100) < chance {

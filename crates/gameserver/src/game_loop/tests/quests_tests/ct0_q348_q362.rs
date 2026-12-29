@@ -87,14 +87,12 @@ fn q00348_the_fabrics() {
     event_page!(w, rx, hanellin, Q, "30864-33.htm", "30864-33.htm");
     event_page!(w, rx, hanellin, Q, "30864-37.htm", "30864-37.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(25));
-    // Platinum tribe blood soaks it: 20000 + 700 per hit, done past 25000.
-    for _ in 0..3 {
+    // Platinum tribe blood soaks it: 20,000 + 700 per kill, done past 100,000.
+    for _ in 0..113 {
         kill_with(&mut w, 20829, &[]);
     }
     assert_eq!(item_count(&w, PLAYER, 4294), 1, "not soaked yet");
-    for _ in 0..4 {
-        kill_with(&mut w, 20829, &[]);
-    }
+    kill_with(&mut w, 20829, &[]);
     assert_eq!((item_count(&w, PLAYER, 4295), item_count(&w, PLAYER, 4294)), (1, 0), "a blooded fabric");
     // A swordsman (class 0 counts as none: 49000 adena).
     let adena = adena_of(&w, PLAYER);
@@ -139,7 +137,7 @@ fn q00350_enhance_your_weapon() {
     w.data.soul_crystal_data.insert_npc_level_for_test(
         MOB,
         0,
-        LevelingInfo { absorb_type: AbsorbType::LastHit, skill_needed: true, chance: 50 },
+        LevelingInfo { absorb_type: AbsorbType::LastHit, skill_needed: true, chance: 50, kill_chance_per_mille: None },
     );
     w.quests = std::sync::Arc::new(crate::scripts::build_registry(vec![MOB], Vec::new()));
     talk_page!(w, rx, rolento, Q, "30115-lvl.htm");
@@ -192,23 +190,71 @@ fn q00350_enhance_your_weapon() {
 }
 
 #[test]
+fn q00350_a_raid_boss_rolls_once_and_draws_a_member_with_the_quest() {
+    const Q: &str = "Q00350_EnhanceYourWeapon";
+    const RED10: i32 = 4639;
+    const RED11: i32 = 5577;
+    const RED12: i32 = 5580;
+    const RED13: i32 = 5908;
+    const CLOE: i32 = 25109;
+    const ANAKAZEL: i32 = 25338;
+    const EMBER: i32 = 25319;
+    const TYRANNOSAURUS: i32 = 22216;
+    const MEMBER: i32 = 3002;
+    let (mut w, _rx, _) = setup(75, &items([], &[RED10, RED11, RED12, RED13]), &[]);
+    w.data.soul_crystal_data = crate::data::soul_crystal_data::SoulCrystalData::load_from(crate::data::DIST_GAME);
+    let bosses = vec![CLOE, ANAKAZEL, EMBER, TYRANNOSAURUS];
+    w.quests = std::sync::Arc::new(crate::scripts::build_registry(bosses, Vec::new()));
+    let _member_rx = ingame_player(&mut w, 2, MEMBER, 0, 0, 0);
+    make_party(&mut w, &[PLAYER, MEMBER], LootRule::FindersKeepers);
+    seed_started(&mut w, MEMBER, Q, 1);
+    let give_member = |w: &mut World, item| inventory::add_inventory_item(w, MEMBER, item, 1).unwrap();
+    give_member(&mut w, RED10);
+    kill_with(&mut w, CLOE, &[164]);
+    assert_eq!(item_count(&w, MEMBER, RED10), 1, "16.4 %");
+    // The killer has no quest and is never drawn, whatever the draw says.
+    kill_with(&mut w, CLOE, &[163, 0, 100]);
+    assert_eq!((item_count(&w, MEMBER, RED10), item_count(&w, MEMBER, RED11)), (0, 1));
+    kill_with(&mut w, TYRANNOSAURUS, &[0, 100]);
+    assert_eq!((item_count(&w, MEMBER, RED11), item_count(&w, MEMBER, RED12)), (0, 1), "certain");
+    // Anakazel and Ember raise the crystals of the whole party.
+    seed_started(&mut w, PLAYER, Q, 1);
+    give(&mut w, RED12, 1);
+    kill_with(&mut w, ANAKAZEL, &[130]);
+    kill_with(&mut w, EMBER, &[18]);
+    assert_eq!(item_count(&w, PLAYER, RED13), 0);
+    kill_with(&mut w, ANAKAZEL, &[129, 100, 100]);
+    assert_eq!((item_count(&w, PLAYER, RED13), item_count(&w, MEMBER, RED13)), (1, 1));
+}
+
+#[test]
 fn q00351_black_swan() {
     const Q: &str = "Q00351_BlackSwan";
     let (mut w, mut rx, n) = setup(32, &items([4296, 4297, 4298], &[4407]), &[30916, 30969, 30897]);
     let (gosta, iason, roman) = (n[0], n[1], n[2]);
     talk_page!(w, rx, gosta, Q, "30916-01.htm");
     event_page!(w, rx, gosta, Q, "30916-03.htm", "30916-03.htm");
-    kill_with(&mut w, 20784, &[2, 0]);
+    kill_with(&mut w, 20784, &[2, 4]);
     assert_eq!((item_count(&w, PLAYER, 4297), item_count(&w, PLAYER, 4298)), (2, 1));
     kill_with(&mut w, 21640, &[3, 2]);
-    assert_eq!(item_count(&w, PLAYER, 4298), 2, "a barrel under 3 of 10");
+    kill_with(&mut w, 21640, &[3, 3]);
+    kill_with(&mut w, 20784, &[3, 4]);
+    assert_eq!(item_count(&w, PLAYER, 4298), 2, "3% from a shaman, 4% from the others");
     talk_page!(w, rx, iason, Q, "30969-01.htm");
     let adena = adena_of(&w, PLAYER);
     event_page!(w, rx, iason, Q, "30969-02a.htm", "30969-02.htm");
     assert_eq!(adena_of(&w, PLAYER) - adena, 40);
     event_page!(w, rx, iason, Q, "30969-03a.htm", "30969-03.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 80, "20 for each fang and barrel");
     assert_eq!((item_count(&w, PLAYER, 4407), quest_cond(&w, PLAYER, Q)), (2, Some(2)));
     talk_page!(w, rx, roman, Q, "30897-01.htm");
+    for (goods, link, page) in [(4297, "30969-02a.htm", "30969-02.htm"), (4298, "30969-03a.htm", "30969-03.htm")] {
+        give(&mut w, goods, 10);
+        let adena = adena_of(&w, PLAYER);
+        talk_page!(w, rx, iason, Q, "30969-01.htm");
+        event_page!(w, rx, iason, Q, link, page);
+        assert_eq!(adena_of(&w, PLAYER) - adena, 200 + 3880);
+    }
     event_page!(w, rx, iason, Q, "30969-06.htm", "30969-07.htm");
     assert!(done(&w, Q));
 }
@@ -248,33 +294,31 @@ fn q00354_conquest_of_alligator_island() {
     talk_page!(w, rx, n[0], Q, "30895-01.htm");
     event_page!(w, rx, n[0], Q, "30895-02.htm", "30895-02.htm");
     // giveItemRandomly rolls of 1,000,000: tooth, then map fragment.
-    kill_with(&mut w, 20804, &[839_999, 99_999]);
+    kill_with(&mut w, 20804, &[489_999, 99_999]);
     assert_eq!((item_count(&w, PLAYER, 5863), item_count(&w, PLAYER, 5864)), (1, 1));
-    kill_with(&mut w, 20991, &[68, 0, 100_000]);
-    assert_eq!(item_count(&w, PLAYER, 5863), 3, "two teeth");
+    kill_with(&mut w, 20991, &[600_001, 100_001]);
+    kill_with(&mut w, 20991, &[600_000, 100_001]);
+    assert_eq!(item_count(&w, PLAYER, 5863), 2, "never more than one tooth");
     talk_page!(w, rx, n[0], Q, "30895-03a.htm");
     give(&mut w, 5864, 9);
     event_page!(w, rx, n[0], Q, "30895-07.htm", "30895-08.htm");
     assert_eq!(item_count(&w, PLAYER, 5915), 1, "the pirate's map");
     let adena = adena_of(&w, PLAYER);
     event_page!(w, rx, n[0], Q, "30895-05.htm", "30895-05a.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 3 * 220 + 3100);
+    assert_eq!(adena_of(&w, PLAYER) - adena, 2 * 220 + 3100);
     event_page!(w, rx, n[0], Q, "30895-09.htm", "30895-09.htm");
     assert!(done(&w, Q));
 }
 
-/// Kept CT_0 bug: a party member's quest makes the teeth drop, but to the
-/// killer, who has no quest.
 #[test]
-fn q00354_kept_bug_the_killer_gets_the_teeth() {
+fn q00354_the_member_with_the_quest_gets_the_teeth() {
     const Q: &str = "Q00354_ConquestOfAlligatorIsland";
     let (mut w, _rx, _n) = setup(38, &items([5863, 5864], &[]), &[30895]);
     let _rx2 = ingame_player(&mut w, 2, 3002, 30, 0, 0);
     make_party(&mut w, &[PLAYER, 3002], LootRule::FindersKeepers);
     seed_started(&mut w, 3002, Q, 1);
-    kill_with(&mut w, 20804, &[0, 0, 999_999]);
-    assert_eq!(item_count(&w, PLAYER, 5863), 1, "the killer's tooth");
-    assert_eq!(item_count(&w, 3002, 5863), 0);
+    kill_with(&mut w, 20804, &[0, 999_999]);
+    assert_eq!((item_count(&w, PLAYER, 5863), item_count(&w, 3002, 5863)), (0, 1));
 }
 
 #[test]

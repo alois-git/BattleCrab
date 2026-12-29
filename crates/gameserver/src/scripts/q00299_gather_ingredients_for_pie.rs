@@ -16,7 +16,8 @@ const FRUIT_BASKET: i32 = 7136;
 const AVELLAN_SPICE: i32 = 7137;
 const HONEY_POUCH: i32 = 7138;
 // Reward resources
-const VARNISH: i32 = 1865;
+/// Varnish, coal, iron ore and charcoal.
+const MATERIALS: [i32; 4] = [1865, 1870, 1869, 1871];
 const MIN_LEVEL: i32 = 34;
 
 pub struct Q00299GatherIngredientsForPie;
@@ -93,10 +94,9 @@ impl QuestScript for Q00299GatherIngredientsForPie {
                 if ctx.has_quest_items(&[FRUIT_BASKET]) {
                     htmltext = "30620-7.htm".into();
                     ctx.take_items(FRUIT_BASKET, -1);
-                    if ctx.roll(100) < 70 {
-                        ctx.give_adena(25000, true);
-                    } else {
-                        ctx.give_items(VARNISH, 50);
+                    match ctx.roll(100) {
+                        ..40 => ctx.give_adena(25000, true),
+                        roll => ctx.give_items(MATERIALS[(roll as usize - 40) / 15], 50),
                     }
                     ctx.exit_quest(true, true);
                 } else {
@@ -157,7 +157,7 @@ impl QuestScript for Q00299GatherIngredientsForPie {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(1, 3) else {
+        let Some(member) = ctx.random_nearby_party_member(Some(1)) else {
             return;
         };
         let chance = if ctx.npc_id == WASP_WORKER { 571 } else { 625 };

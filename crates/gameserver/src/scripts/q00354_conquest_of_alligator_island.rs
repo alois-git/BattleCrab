@@ -18,10 +18,14 @@ const ALLIGATOR_TOOTH: i32 = 5863;
 const TORN_MAP_FRAGMENT: i32 = 5864;
 const PIRATE_TREASURE_MAP: i32 = 5915;
 const MIN_LEVEL: i32 = 38;
-/// Tooth chance of the lads.
-const MOB1: [(i32, f64); 4] = [(CROKIAN_LAD, 0.84), (DAILAON_LAD, 0.91), (CROKIAN_LAD_WARRIOR, 0.88), (FARHITE_LAD, 0.92)];
-/// Chance of 100 that these drop two teeth instead of one.
-const MOB2: [(i32, i32); 2] = [(NOS_LAD, 14), (SWAMP_TRIBE, 69)];
+const TOOTH_CHANCES: [(i32, f64); 6] = [
+    (CROKIAN_LAD, 0.49),
+    (DAILAON_LAD, 0.56),
+    (CROKIAN_LAD_WARRIOR, 0.50),
+    (FARHITE_LAD, 0.60),
+    (NOS_LAD, 0.69),
+    (SWAMP_TRIBE, 0.60),
+];
 
 pub struct Q00354ConquestOfAlligatorIsland;
 
@@ -122,17 +126,13 @@ impl QuestScript for Q00354ConquestOfAlligatorIsland {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // Kept CT_0 bug: a started party member is picked, but the teeth go
-        // to the killer, quest or not.
-        if ctx.random_party_member_state(-1, 3).is_none() {
+        let Some(member) = ctx.random_nearby_party_member(None) else {
             return;
-        }
+        };
         let npc_id = ctx.npc_id;
-        if let Some(&(_, chance)) = MOB1.iter().find(|m| m.0 == npc_id) {
+        ctx.retarget(member);
+        if let Some(&(_, chance)) = TOOTH_CHANCES.iter().find(|(id, _)| *id == npc_id) {
             ctx.give_item_randomly(ALLIGATOR_TOOTH, 1, 0, chance, true);
-        } else {
-            let two = MOB2.iter().find(|m| m.0 == npc_id).is_some_and(|m| ctx.roll(100) < m.1);
-            ctx.give_item_randomly(ALLIGATOR_TOOTH, if two { 2 } else { 1 }, 0, 1.0, true);
         }
         ctx.give_item_randomly(TORN_MAP_FRAGMENT, 1, 0, 0.1, false);
     }

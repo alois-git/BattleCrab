@@ -185,6 +185,17 @@ fn q00154_sacrifice_to_the_sea() {
 }
 
 #[test]
+fn q00154_the_fur_goes_to_the_killer_only() {
+    const Q: &str = "Q00154_SacrificeToTheSea";
+    let (mut w, _rx, _) = setup(2, &[(1032, "Fox Fur", true)], &[]);
+    let _member_rx = ingame_player(&mut w, 2, 3002, 0, 0, 0);
+    make_party(&mut w, &[PLAYER, 3002], LootRule::FindersKeepers);
+    seed_started(&mut w, 3002, Q, 1);
+    kill_mob(&mut w, NPC_OID + 100, 20481, 5, 0);
+    assert_eq!(item_count(&w, 3002, 1032), 0);
+}
+
+#[test]
 fn q00155_find_sir_windawood() {
     const Q: &str = "Q00155_FindSirWindawood";
     let (mut w, mut rx, n) = setup(3, &[(1019, "Official Letter", true), (734, "Haste Potion", false)], &[30042, 30311]);
@@ -249,6 +260,8 @@ fn q00158_seed_of_evil_and_nerkas_last_words() {
     talk_page!(w, rx, n[0], Q, "30031-06.htm");
     assert_eq!(item_count(&w, PLAYER, 956), 1);
     assert!(quest_completed(&w, PLAYER, Q));
+    kill_mob(&mut w, NPC_OID + 101, 27016, 21, 0);
+    assert_eq!(item_count(&w, PLAYER, 1025), 0, "no tablet after the quest");
 }
 
 #[test]
@@ -408,6 +421,18 @@ fn q00167_dwarven_kinship_norman_ending() {
 }
 
 #[test]
+fn q00167_refusing_the_second_letter_pays_15000() {
+    const Q: &str = "Q00167_DwarvenKinship";
+    let (mut w, mut rx, n) = setup(15, &[(1076, "Carlon's Letter", true)], &[30255]);
+    seed_started(&mut w, PLAYER, Q, 1);
+    give(&mut w, 1076, 1);
+    talk_page!(w, rx, n[0], Q, "30255-01.htm");
+    event_page!(w, rx, n[0], Q, "30255-04.htm", "30255-04.htm");
+    assert_eq!(item_count(&w, PLAYER, 57), 15_000);
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
 fn q00168_deliver_supplies() {
     const Q: &str = "Q00168_DeliverSupplies";
     let items: Vec<(i32, &str, bool)> = (1153..=1157).map(|id| (id, "Item", true)).collect();
@@ -479,7 +504,11 @@ fn q00171_acts_of_evil() {
     assert_eq!(item_count(&w, PLAYER, 4239), 4);
     kill_mob(&mut w, NPC_OID + 101, 20496, 27, 529_999);
     assert_eq!(item_count(&w, PLAYER, 4239), 5);
-    assert_eq!(npcs_of(&mut w, 27190).len(), 1, "support troop spawned");
+    let troop = npcs_of(&mut w, 27190)[0];
+    let hated = w.objects.get_component::<AggroList>(&troop).unwrap();
+    assert!(hated.0.contains_key(&PLAYER), "the support troop attacks");
+    advance_ticks(&mut w, 2_010);
+    assert!(npcs_of(&mut w, 27190).is_empty(), "it leaves after 200 s");
     give(&mut w, 4239, 15);
     talk_page!(w, rx, n[2], Q, "30420-01.htm");
     talk_page!(w, rx, n[1], Q, "30207-03.htm");
@@ -605,8 +634,10 @@ fn q00116_beyond_the_hills_of_winter() {
     give(&mut w, 5589, 5);
     give(&mut w, 1661, 10);
     talk_page!(w, rx, n[0], Q, "30535-03.htm");
-    assert_eq!(item_count(&w, PLAYER, 1833), 0);
+    // Closing this window costs nothing.
+    talk_page!(w, rx, n[0], Q, "30535-03.htm");
     event_page!(w, rx, n[0], Q, "30535-05.htm", "30535-05.htm");
+    assert_eq!([1833, 5589, 1661].map(|item| item_count(&w, PLAYER, item)), [0; 3]);
     assert_eq!(item_count(&w, PLAYER, 8098), 1);
     talk_page!(w, rx, n[1], Q, "32052-00.htm");
     let adena = item_count(&w, PLAYER, 57);
@@ -695,8 +726,9 @@ fn q00118_to_lead_and_be_led_sponsor_pays_and_the_heavy_set_is_given() {
     talk_page!(w, rx, pinter, Q, "30298-15.html");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
     give(&mut w, 8063, 7);
+    make_party(&mut w, &[PLAYER, 3002], LootRule::FindersKeepers);
     kill_mob(&mut w, NPC_OID + 101, 20927, 20, 0);
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(8), "a party does not stop the drop");
     talk_page!(w, rx, pinter, Q, "30298-17.html");
     for id in [7850, 7851, 7852, 7853] {
         assert_eq!(item_count(&w, PLAYER, id), 1, "heavy set {id}");
@@ -828,7 +860,9 @@ fn q00121_pavel_the_giant_and_q00122_ominous_news() {
     event(&mut w, &mut rx, Q121, "31961-2.htm");
     talk_page!(w, rx, n[0], Q121, "31961-2a.htm");
     talk_page!(w, rx, n[1], Q121, "32041-1.htm");
+    let exp = w.objects.get_component::<Player>(&PLAYER).unwrap().exp;
     event(&mut w, &mut rx, Q121, "32041-2.htm");
+    assert_eq!(w.objects.get_component::<Player>(&PLAYER).unwrap().exp - exp, 10_000);
     assert!(quest_completed(&w, PLAYER, Q121));
 
     const Q122: &str = "Q00122_OminousNews";
@@ -882,7 +916,10 @@ fn q00125_the_name_of_evil_1() {
     kill_mob(&mut w, NPC_OID + 101, 22200, 76, 49);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
     talk_page!(w, rx, n[1], Q, "32117-10.htm");
+    // Closing this window costs nothing.
+    talk_page!(w, rx, n[1], Q, "32117-10.htm");
     event(&mut w, &mut rx, Q, "32117-14.htm");
+    assert_eq!([8779, 8780].map(|item| item_count(&w, PLAYER, item)), [0, 0]);
     talk_page!(w, rx, n[2], Q, "32119-01.htm");
     event(&mut w, &mut rx, Q, "32119-14.htm");
     talk_then(&mut w, &mut rx, n[3], Q, "32120-15.htm");
@@ -952,7 +989,7 @@ fn q00127_kamael_a_window_to_the_future() {
     talk_page!(w, rx, n[0], Q, "31350-05.htm");
     let adena = item_count(&w, PLAYER, 57);
     event(&mut w, &mut rx, Q, "31350-06.htm");
-    assert_eq!(item_count(&w, PLAYER, 57) - adena, 159100);
+    assert_eq!(item_count(&w, PLAYER, 57) - adena, 0);
     for id in 8939..=8944 {
         assert_eq!(item_count(&w, PLAYER, id), 0);
     }

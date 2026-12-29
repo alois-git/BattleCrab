@@ -81,8 +81,7 @@ impl QuestScript for Q00158SeedOfEvil {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // `qs != null` only: the Java does not check the state.
-        if ctx.has_qs() && !ctx.has_quest_items(&[CLAY_TABLET]) {
+        if ctx.has_qs() && ctx.is_cond(1) {
             ctx.give_items(CLAY_TABLET, 1);
             ctx.set_cond(2, true);
         }

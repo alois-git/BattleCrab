@@ -80,58 +80,58 @@ const PARAM_3: &str = "param3";
 const FLAG: &str = "flag";
 const MIN_LEVEL: i32 = 40;
 
-/// Each monster's coin and its chance of 1,000. The Harit lizardmen drop
+/// Each monster's coin, which it drops half of the time. The Harit lizardmen drop
 /// Kaldis's coin and are handled apart.
-const KILL_DROPS: [(i32, i32, i32); 49] = [
-    (20235, Q_GOLD_WYVERN, 70),  // Shackle
-    (20279, Q_GOLD_WYVERN, 70),  // Shackle (hold)
-    (20146, Q_GOLD_WYVERN, 80),  // Headless Knight
-    (20583, Q_GOLD_WYVERN, 80),  // Timak Orc
-    (20280, Q_GOLD_WYVERN, 85),  // Headless Knight (hold)
-    (20240, Q_GOLD_WYVERN, 100), // Royal Cave Servant
-    (20245, Q_GOLD_WYVERN, 100), // Malruk Succubus Turen
-    (20276, Q_GOLD_WYVERN, 100), // Royal Cave Servant (hold)
-    (21276, Q_GOLD_WYVERN, 100), // Kukaburo B
-    (21278, Q_GOLD_WYVERN, 100), // Antelope
-    (21279, Q_GOLD_WYVERN, 100), // Antelope A
-    (21280, Q_GOLD_WYVERN, 100), // Antelope B
-    (20284, Q_GOLD_WYVERN, 100), // Malruk Succubus Turen (hold)
-    (21286, Q_GOLD_WYVERN, 110), // Buffalo
-    (21287, Q_GOLD_WYVERN, 110), // Buffalo A
-    (21288, Q_GOLD_WYVERN, 110), // Buffalo B
-    (21274, Q_GOLD_WYVERN, 110), // Kukaburo
-    (21275, Q_GOLD_WYVERN, 110), // Kukaburo A
-    (21006, Q_GOLD_WYVERN, 140), // Doom Servant
-    (20674, Q_GOLD_WYVERN, 210), // Doom Knight
-    (20685, Q_SILVER_UNICORN, 70),  // Vanor Silenos Shaman
-    (20960, Q_SILVER_UNICORN, 80),  // Bloody Ghost
-    (20572, Q_SILVER_UNICORN, 80),  // Tarlk Bugbear Boss
-    (20161, Q_SILVER_UNICORN, 80),  // Oel Mahum
-    (20575, Q_SILVER_UNICORN, 90),  // Oel Mahum Warrior
-    (20954, Q_SILVER_UNICORN, 100), // Hungry Corpse
-    (20568, Q_SILVER_UNICORN, 110), // Byfoot
-    (20569, Q_SILVER_UNICORN, 120), // Byfoot Sigel
-    (20959, Q_SILVER_UNICORN, 150), // Dark Guard
-    (21521, Q_SILVER_UNICORN, 150), // Brilliant Claw
-    (21522, Q_SILVER_UNICORN, 150), // Brilliant Claw
-    (20576, Q_SILVER_UNICORN, 200), // Oel Mahum Witch Doctor
-    (21539, Q_SILVER_UNICORN, 210), // Brilliant Anguish
-    (21540, Q_SILVER_UNICORN, 210), // Brilliant Anguish
-    (20604, Q_BLOOD_MEDUSA, 60),  // Lakin
-    (20663, Q_BLOOD_MEDUSA, 70),  // Hatar Hanishee
-    (20678, Q_BLOOD_MEDUSA, 80),  // Punishment of Undead
-    (21003, Q_BLOOD_MEDUSA, 90),  // Float of Grave
-    (21283, Q_BLOOD_MEDUSA, 90),  // Bandersnatch A
-    (21284, Q_BLOOD_MEDUSA, 90),  // Bandersnatch B
-    (21282, Q_BLOOD_MEDUSA, 100), // Bandersnatch
-    (20957, Q_BLOOD_MEDUSA, 110), // Nihil Invader
-    (20587, Q_BLOOD_MEDUSA, 130), // Timak Orc Shaman
-    (20584, Q_BLOOD_MEDUSA, 140), // Timak Orc Archer
-    (20585, Q_BLOOD_MEDUSA, 140), // Timak Orc Soldier
-    (21008, Q_BLOOD_MEDUSA, 160), // Doom Archer
-    (21526, Q_BLOOD_MEDUSA, 160), // Brilliant Wisdom
-    (21531, Q_BLOOD_MEDUSA, 160), // Brilliant Vengeance
-    (21658, Q_BLOOD_MEDUSA, 160), // Brilliant Vengeance
+const KILL_DROPS: [(i32, i32); 49] = [
+    (20235, Q_GOLD_WYVERN), // Shackle
+    (20279, Q_GOLD_WYVERN), // Shackle (hold)
+    (20146, Q_GOLD_WYVERN), // Headless Knight
+    (20583, Q_GOLD_WYVERN), // Timak Orc
+    (20280, Q_GOLD_WYVERN), // Headless Knight (hold)
+    (20240, Q_GOLD_WYVERN), // Royal Cave Servant
+    (20245, Q_GOLD_WYVERN), // Malruk Succubus Turen
+    (20276, Q_GOLD_WYVERN), // Royal Cave Servant (hold)
+    (21276, Q_GOLD_WYVERN), // Kukaburo B
+    (21278, Q_GOLD_WYVERN), // Antelope
+    (21279, Q_GOLD_WYVERN), // Antelope A
+    (21280, Q_GOLD_WYVERN), // Antelope B
+    (20284, Q_GOLD_WYVERN), // Malruk Succubus Turen (hold)
+    (21286, Q_GOLD_WYVERN), // Buffalo
+    (21287, Q_GOLD_WYVERN), // Buffalo A
+    (21288, Q_GOLD_WYVERN), // Buffalo B
+    (21274, Q_GOLD_WYVERN), // Kukaburo
+    (21275, Q_GOLD_WYVERN), // Kukaburo A
+    (21006, Q_GOLD_WYVERN), // Doom Servant
+    (20674, Q_GOLD_WYVERN), // Doom Knight
+    (20685, Q_SILVER_UNICORN), // Vanor Silenos Shaman
+    (20960, Q_SILVER_UNICORN), // Bloody Ghost
+    (20572, Q_SILVER_UNICORN), // Tarlk Bugbear Boss
+    (20161, Q_SILVER_UNICORN), // Oel Mahum
+    (20575, Q_SILVER_UNICORN), // Oel Mahum Warrior
+    (20954, Q_SILVER_UNICORN), // Hungry Corpse
+    (20568, Q_SILVER_UNICORN), // Byfoot
+    (20569, Q_SILVER_UNICORN), // Byfoot Sigel
+    (20959, Q_SILVER_UNICORN), // Dark Guard
+    (21521, Q_SILVER_UNICORN), // Brilliant Claw
+    (21522, Q_SILVER_UNICORN), // Brilliant Claw
+    (20576, Q_SILVER_UNICORN), // Oel Mahum Witch Doctor
+    (21539, Q_SILVER_UNICORN), // Brilliant Anguish
+    (21540, Q_SILVER_UNICORN), // Brilliant Anguish
+    (20604, Q_BLOOD_MEDUSA), // Lakin
+    (20663, Q_BLOOD_MEDUSA), // Hatar Hanishee
+    (20678, Q_BLOOD_MEDUSA), // Punishment of Undead
+    (21003, Q_BLOOD_MEDUSA), // Float of Grave
+    (21283, Q_BLOOD_MEDUSA), // Bandersnatch A
+    (21284, Q_BLOOD_MEDUSA), // Bandersnatch B
+    (21282, Q_BLOOD_MEDUSA), // Bandersnatch
+    (20957, Q_BLOOD_MEDUSA), // Nihil Invader
+    (20587, Q_BLOOD_MEDUSA), // Timak Orc Shaman
+    (20584, Q_BLOOD_MEDUSA), // Timak Orc Archer
+    (20585, Q_BLOOD_MEDUSA), // Timak Orc Soldier
+    (21008, Q_BLOOD_MEDUSA), // Doom Archer
+    (21526, Q_BLOOD_MEDUSA), // Brilliant Wisdom
+    (21531, Q_BLOOD_MEDUSA), // Brilliant Vengeance
+    (21658, Q_BLOOD_MEDUSA), // Brilliant Vengeance
 ];
 
 const KILL_NPCS: [i32; 51] = {
@@ -189,7 +189,7 @@ const COLLECTORS: [Collector; 9] = [
             (Q_SILVER_DRYAD, Q_SILVER_UNDINE, Q_SILVER_DRAGON),
             (Q_BLOOD_BASILISK, Q_BLOOD_SUCCUBUS, Q_BLOOD_DRAGON),
         ]),
-        prizes: [Q_BERETHS_SILVER_DRAGON, Q_GOLD_DRAGON, Q_SILVER_DRAGON, Q_SILVER_DRAGON],
+        prizes: [Q_BERETHS_SILVER_DRAGON, Q_GOLD_DRAGON, Q_SILVER_DRAGON, Q_BLOOD_DRAGON],
     },
     Collector {
         npc_id: COLLOB,
@@ -814,7 +814,7 @@ impl QuestScript for Q00336CoinsOfMagic {
         let npc_id = ctx.npc_id;
         if npc_id == HARIT_LIZARDMAN_SHAMAN || npc_id == HARIT_LIZARDM_MATRIARCH {
             if let Some(oid) = ctx.random_party_member_memo_weighted(2, Some(Q_KALDIS_GOLD_DRAGON))
-                && ctx.roll(1000) < 63
+                && ctx.roll_bool()
             {
                 ctx.retarget(oid);
                 ctx.give_item_randomly(Q_KALDIS_GOLD_DRAGON, 1, 0, 1.0, true);
@@ -825,8 +825,8 @@ impl QuestScript for Q00336CoinsOfMagic {
         let Some(oid) = ctx.random_party_member_memo_weighted(3, None) else {
             return;
         };
-        if let Some(&(_, coin, chance)) = KILL_DROPS.iter().find(|d| d.0 == npc_id)
-            && ctx.roll(1000) < chance
+        if let Some(&(_, coin)) = KILL_DROPS.iter().find(|d| d.0 == npc_id)
+            && ctx.roll_bool()
         {
             ctx.retarget(oid);
             ctx.give_item_randomly(coin, 1, 0, 1.0, true);

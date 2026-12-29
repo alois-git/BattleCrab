@@ -57,7 +57,7 @@ const HERALD_OF_SLAYER: i32 = 3890;
 const THIRD_FRAGMENT_OF_ABYSS_JEWEL: i32 = 3861;
 const PORTAL_STONE: i32 = 3865;
 const MIN_LEVEL: i32 = 50;
-const SPAWN_DESPAWN_MS: u64 = 60_000;
+const SPAWN_DESPAWN_MS: u64 = 180_000;
 
 /// Whether each jewel may call its guardians again: set once the jewel is
 /// back above 90% HP, cleared when they come. Java keeps these in static
@@ -146,7 +146,7 @@ fn abyssal_talk(ctx: &mut QuestCtx, n: i32, wanted: [i32; 2], npc_id: i32) -> St
     }
 }
 
-/// `addSpawn(id, npc x/y ± spread, z, heading, true, 60000)`.
+/// `addSpawn(id, npc x/y ± spread, z, heading, true, 180000)`.
 fn spawn_near(ctx: &mut QuestCtx, npc_id: i32, spread: i32) -> Option<i32> {
     let npc = ctx.npc;
     let (x, y, z) = ctx.npc_xyz(npc)?;

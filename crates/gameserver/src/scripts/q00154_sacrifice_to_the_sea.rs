@@ -126,10 +126,9 @@ impl QuestScript for Q00154SacrificeToTheSea {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(1, 3) else {
+        if !ctx.has_qs() || !ctx.is_cond(1) {
             return;
-        };
-        ctx.retarget(member);
+        }
         if ctx.give_item_randomly(FOX_FUR, 1, 10, 0.4, true) {
             ctx.set_cond(2, false);
         }

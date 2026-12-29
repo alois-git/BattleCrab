@@ -360,31 +360,31 @@
 			<detail chance="10" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
 		</item>
 		<item npcId="25163"> <!-- Roaring Skylancer -->
-			<detail chance="5" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
+			<detail chance="100" killChancePerMille="164" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
 		</item>
 		<item npcId="25269"> <!-- Beast Lord Behemoth -->
-			<detail chance="5" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
+			<detail chance="100" killChancePerMille="164" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
 		</item>
 		<item npcId="25453"> <!-- Meanas Anor -->
-			<detail chance="5" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
+			<detail chance="100" killChancePerMille="164" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
 		</item>
 		<item npcId="25328"> <!-- Eilhalder von Hellmann -->
-			<detail chance="5" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
+			<detail chance="100" killChancePerMille="164" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
 		</item>
 		<item npcId="25109"> <!-- Antharas Priest Cloe -->
-			<detail chance="5" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
+			<detail chance="100" killChancePerMille="164" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
 		</item>
 		<item npcId="25202"> <!-- Krokian Padisha Sobekk -->
-			<detail chance="5" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
+			<detail chance="100" killChancePerMille="164" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
 		</item>
 		<item npcId="29020"> <!-- Baium -->
 			<detail chance="100" absorbType="FULL_PARTY" levelList="10, 11" />
 		</item>
 		<item npcId="25338"> <!-- Anakazel -->
-			<detail chance="10" absorbType="PARTY_ONE_RANDOM" levelList="12" />
+			<detail chance="100" killChancePerMille="130" absorbType="FULL_PARTY" levelList="12" />
 		</item>
 		<item npcId="29065"> <!-- Sailren -->
-			<detail chance="10" absorbType="LAST_HIT" levelList="10, 11" />
+			<detail chance="100" killChancePerMille="164" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
 		</item>
 		<item npcId="25283"> <!-- Lilith -->
 			<detail chance="100" absorbType="FULL_PARTY" levelList="10, 11" />
@@ -393,16 +393,10 @@
 			<detail chance="100" absorbType="FULL_PARTY" levelList="10, 11" />
 		</item>
 		<item npcId="25319"> <!-- Ember -->
-			<detail chance="10" absorbType="FULL_PARTY" levelList="12" />
-		</item>
-		<item npcId="22215"> <!-- Tyrannosaurus -->
-			<detail chance="10" absorbType="LAST_HIT" levelList="10, 11" />
+			<detail chance="100" killChancePerMille="18" absorbType="FULL_PARTY" levelList="12" />
 		</item>
 		<item npcId="22216"> <!-- Tyrannosaurus -->
-			<detail chance="10" absorbType="LAST_HIT" levelList="10, 11" />
-		</item>
-		<item npcId="22217"> <!-- Tyrannosaurus -->
-			<detail chance="10" absorbType="LAST_HIT" levelList="10, 11" />
+			<detail chance="100" absorbType="PARTY_ONE_RANDOM" levelList="10, 11" />
 		</item>
 		<item npcId="29047"> <!-- Scarlet van Halisha -->
 			<detail chance="100" absorbType="FULL_PARTY" levelList="12" />

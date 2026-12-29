@@ -164,26 +164,23 @@ impl QuestScript for Q00340SubjugationOfLizardmen {
     fn on_kill(&self, ctx: &mut QuestCtx) {
         match ctx.npc_id {
             FELIM_LIZARDMAN_WARRIOR | FELIM_LIZARDMAN_SCOUT | FELIM_LIZARDMAN => {
-                let member = ctx.random_party_member_cond(1);
+                if !ctx.has_qs() || !ctx.is_cond(1) {
+                    return;
+                }
                 let chance = match ctx.npc_id {
                     FELIM_LIZARDMAN => 50,
                     FELIM_LIZARDMAN_SCOUT => 52,
                     _ => 55,
                 };
-                let Some(member) = member else {
-                    return;
-                };
-                ctx.retarget(member);
                 if ctx.quest_items_count(CARGO) < 30 && ctx.roll(100) < chance {
                     ctx.give_items(CARGO, 1);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                 }
             }
             LANGK_LIZARDMAN | LANGK_LIZARDMAN_SCOUT | LANGK_LIZARDMAN_WARRIOR => {
-                let Some(member) = ctx.random_party_member_cond(3) else {
+                if !ctx.has_qs() || !ctx.is_cond(3) {
                     return;
-                };
-                ctx.retarget(member);
+                }
                 let holy = ctx.has_quest_items(&[HOLY]);
                 if !holy && ctx.roll(100) < 10 {
                     ctx.give_items(HOLY, 1);

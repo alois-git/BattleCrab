@@ -342,24 +342,24 @@ fn quest_kill_credit_reaches_a_party_member() {
     use crate::model::components::social::PartyRef;
 
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
-    add_quest_items(&mut world, &[(1032, "Fox Fur", true)]);
-    register_npc(&mut world, 20481, "Monster", 11);
-    add_test_npc(&mut world, NPC_OID, 30312, "Folk", 5, 100, 0, 0);
+    add_quest_items(&mut world, &[(4337, "Alligator Pelt", true)]);
+    register_npc(&mut world, 20135, "Monster", 11);
+    add_test_npc(&mut world, NPC_OID, 30892, "Folk", 5, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0); // the killer, questless
     let _rx2 = ingame_player(&mut world, 2, 3005, 40, 0, 0); // the collector
     world
         .objects
         .get_component_mut::<Player>(&3005)
         .unwrap()
-        .level = 10;
+        .level = 40;
     drain_db(&mut db_rx);
     drain(&mut rx);
 
     // The collector accepts the quest.
-    bypass_from_open_page(&mut world, 2, &format!("npc_{NPC_OID}_Quest Q00154_SacrificeToTheSea"));
-    bypass_from_open_page(&mut world, 2, &format!( "npc_{NPC_OID}_Quest Q00154_SacrificeToTheSea 30312-04.htm" ));
+    bypass_from_open_page(&mut world, 2, &format!("npc_{NPC_OID}_Quest Q00338_AlligatorHunter"));
+    bypass_from_open_page(&mut world, 2, &format!( "npc_{NPC_OID}_Quest Q00338_AlligatorHunter 30892-02.htm" ));
     assert_eq!(
-        quest_cond(&world, 3005, "Q00154_SacrificeToTheSea"),
+        quest_cond(&world, 3005, "Q00338_AlligatorHunter"),
         Some(1)
     );
 
@@ -374,18 +374,18 @@ fn quest_kill_credit_reaches_a_party_member() {
     world.objects.add_components(&3001, PartyRef(party_id));
     crate::game_loop::party::add_party_member(&mut world, party_id, 3005);
 
-    // The questless killer fells the keltir: the pick (roll 0 over one
-    // candidate) and the 40% drop roll both forced.
+    // The questless killer fells an alligator; the pick is forced (roll 0
+    // over one candidate).
     let mob = NPC_OID + 40;
-    add_test_npc(&mut world, mob, 20481, "Monster", 11, 30, 0, 0);
-    world.force_rolls([0, 0]);
+    add_test_npc(&mut world, mob, 20135, "Monster", 11, 30, 0, 0);
+    world.force_rolls([0]);
     npc::npc_do_die(&mut world, mob, 3001);
     assert_eq!(
-        item_count(&world, 3005, 1032),
+        item_count(&world, 3005, 4337),
         1,
-        "the fox fur landed on the started party mate"
+        "the pelt landed on the started party mate"
     );
-    assert_eq!(item_count(&world, 3001, 1032), 0, "not on the killer");
+    assert_eq!(item_count(&world, 3001, 4337), 0, "not on the killer");
 
     // Across the map (past AltPartyRange 1500), the mate collects nothing.
     world
@@ -393,11 +393,11 @@ fn quest_kill_credit_reaches_a_party_member() {
         .get_component_mut::<Position>(&3005)
         .unwrap()
         .x = 99_999;
-    add_test_npc(&mut world, mob + 1, 20481, "Monster", 11, 30, 0, 0);
-    world.force_rolls([0, 0]);
+    add_test_npc(&mut world, mob + 1, 20135, "Monster", 11, 30, 0, 0);
+    world.force_rolls([0]);
     npc::npc_do_die(&mut world, mob + 1, 3001);
     assert_eq!(
-        item_count(&world, 3005, 1032),
+        item_count(&world, 3005, 4337),
         1,
         "an out-of-range mate collects nothing"
     );

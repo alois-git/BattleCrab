@@ -56,7 +56,6 @@ impl QuestScript for Q00113StatusOfTheBeaconTower {
             }
             ctx.take_items(BOX, -1);
             ctx.give_adena(21578, true);
-            ctx.add_exp_and_sp(76665, 5333);
             ctx.exit_quest(false, true);
         }
 

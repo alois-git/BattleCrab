@@ -3147,7 +3147,7 @@ fn q00262_trade_with_the_ivory_tower() {
     assert!(!quest_started(&w, PLAYER, Q));
 }
 
-/// Also `AltVillagesRepQuestReward`: with it on, no +1000 for ten items.
+/// Also `AltVillagesRepQuestReward`: with it on, no +1100 for ten items.
 #[test]
 fn q00263_orc_subjugation() {
     const Q: &str = "Q00263_OrcSubjugation";
@@ -3168,7 +3168,7 @@ fn q00263_orc_subjugation() {
     give(&mut w, 1116, 8);
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, n[0], Q, "30346-05.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 9 * 20 + 30 + 1000);
+    assert_eq!(adena_of(&w, PLAYER) - adena, 9 * 20 + 30 + 1100);
     w.cfg.general.alt_villages_rep_quest_reward = true;
     give(&mut w, 1116, 10);
     let adena = adena_of(&w, PLAYER);

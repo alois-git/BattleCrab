@@ -79,7 +79,6 @@ impl QuestScript for Q00127KamaelAWindowToTheFuture {
                     ctx.take_items(MARK_DELF, -1);
                     ctx.take_items(MARK_ORC, -1);
                     ctx.take_items(MARK_DOMINIC, -1);
-                    ctx.give_adena(159100, true);
                     ctx.exit_quest(false, true);
                 }
             }

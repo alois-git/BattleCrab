@@ -1136,18 +1136,12 @@ Kept CT_0 bugs:
 - Q335: Tor hands out any request id sent as a bypass, listed or not, as
   often as asked (pinned by a test). Java only accepts links of a page it
   served.
-- Q354: the kill picks a started party member (the killer counted three
-  times) but gives the teeth and map fragments to the killer, who may not
-  have the quest (pinned by a test).
 - Q355, Q360: any quest state counts for the kill drops, even a merely
   created one (the player has only talked to the NPC).
 - Q348: one Angel Killer, Elberoth and Shadow Fang at a time, shared by every
   player, as in Java's fields.
 - Q337: the jewels' "may call guardians" flags are static, shared by every
   player and every jewel of a kind, as in Java.
-- Q298: the kill picks a party member at cond 2 but gives the gem to the
-  killer, who may not even have the quest; cond 3 is then set on the member
-  (pinned by a test). Solo it is the same player.
 - Q255: `tutorial_newbie004a.htm` (fighters) names spiritshots and
   `tutorial_newbie004b.htm` (mystics) "Soulshot for Novice": the two pages
   are swapped in CT_0's data.
@@ -1217,6 +1211,31 @@ Finishable again:
   Jonas pays aCis' adena and no XP.
 - Q333: Redfoot gives tips again after new trophies. Delu Headhunters and Stakato
   Marquesses come now and then. A player keeps up to eight Lion's Eyes.
+
+Closed windows cost nothing: Q116 and Q125 take their materials with the link, as C4.
+
+Who gets the drop: the killer in Q125, Q154, Q171 (reports and contract), Q340, Q341,
+Q343, Q345 and Q347. One member with the quest, everybody counted once and no roll when
+there is only one, in Q298, Q300, Q350 and Q354 (`random_nearby_party_member`). Q118's
+King of the Araneid also counts for a player in a party, Q158's tablet only at step 1.
+
+Chances and monsters:
+- Q264, Q266, Q334, Q345, Q351, Q354: drop and reward chances of aCis. Q326 and Q336
+  (50 % for every coin) are C4's. Q111, Q118 and Q344 keep ours.
+- Q171's support troop attacks and leaves after 200 s, Q334's wish monsters after 200 s
+  (Rupina 120 s), Q337's after 180 s.
+- Q334: a wish is kept in `wish` and pays once. Rupina only pays the one who wished.
+- Q335: seven kinds of blood crystal lizardmen, several items per drop where C4 has them,
+  five different offers at Tor's.
+- Q348: 20830 instead of 20859 has fabric; the blood is done above 80,000 or 100,000.
+- Q350: `killChancePerMille` in `LevelUpCrystalData.xml` is rolled once per kill: 16.4 %
+  for the raid bosses and Sailren, 13 % for Anakazel, 1.8 % for Ember (both whole party).
+  Tyrannosaurus 22216 always raises one member's crystal, 22215 and 22217 none.
+
+Rewards: aCis in Q113 (no XP or SP), Q121 (10,000 XP), Q127 (no adena), Q264, Q266, Q293
+(one bonus), Q296, Q300, Q306, Q328, Q331, Q351 (20 adena per barrel). C4 in Q167 (15,000
+for refusing), Q263 (1,100 extra), Q299 and Q326. Q292 pays for a contract or memos alone.
+Fighters get no beginner soulshots in Q104 and Q106.
 
 ## Castle sieges
 

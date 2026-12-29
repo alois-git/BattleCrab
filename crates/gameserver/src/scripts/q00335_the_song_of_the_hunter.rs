@@ -60,7 +60,7 @@ const SPAWN_DESPAWN_MS: u64 = 300_000;
 
 /// Cybellin's blood crystals, by level 0 (broken) to 10.
 const BLOOD_CRYSTALS: [i32; 11] = [3708, 3698, 3699, 3700, 3701, 3702, 3703, 3704, 3705, 3706, 3707];
-const BLOOD_CRYSTAL_LIZARDMEN: [i32; 10] = [20578, 20579, 20580, 20581, 20582, 20641, 20642, 20643, 20644, 20645];
+const BLOOD_CRYSTAL_LIZARDMEN: [i32; 7] = [20578, 20579, 20581, 20582, 20641, 20642, 20643];
 
 /// A test goal: the items counted together, how many are needed, and the
 /// monsters that drop the first item with their chance of 100.
@@ -92,7 +92,8 @@ const SECOND_CIRCLE: [Goal; 6] = [
 ];
 
 /// One of Tor's hunting requests: its paper, the item asked for and how
-/// many, the adena paid, the list text, the drops (monster, chance of 100)
+/// many, the adena paid, the list text, the drops (monster, chance of 100:
+/// 150 is one item for sure and a second one half of the time)
 /// and the spawns (killed monster, spawned monster, chance of 100).
 struct Request {
     id: i32,
@@ -287,6 +288,18 @@ fn gen_list(ctx: &mut QuestCtx) {
         return;
     }
     let pins = ctx.quest_items_count(LAUREL_LEAF_PIN);
+    let mut list = loop {
+        let offers = draw_offers(ctx, pins);
+        let is_repeated = (1..offers.len()).any(|i| offers[..i].contains(&offers[i]));
+        if !is_repeated {
+            break offers;
+        }
+    };
+    list.sort_unstable();
+    ctx.set_var("list", pack_list(&list).to_string());
+}
+
+fn draw_offers(ctx: &mut QuestCtx, pins: i64) -> [i32; 5] {
     let mut list = [0; 5];
     if pins < 4 {
         if pins == 0 || ctx.roll(100) < 80 {
@@ -307,8 +320,7 @@ fn gen_list(ctx: &mut QuestCtx) {
         list[3] = 6 + ctx.roll(6);
         list[4] = ctx.roll(12);
     }
-    list.sort_unstable();
-    ctx.set_var("list", pack_list(&list).to_string());
+    list
 }
 
 /// Tor's list page. Java fills five `%reply%` slots from six unpacked
@@ -688,10 +700,14 @@ impl QuestScript for Q00335TheSongOfTheHunter {
             let request = current_request(ctx, &REQUESTS1).or_else(|| current_request(ctx, &REQUESTS2));
             if let Some(r) = request {
                 if let Some(&(_, chance)) = r.drops.iter().find(|d| d.0 == npc_id)
-                    && ctx.roll(100) < chance
                     && ctx.quest_items_count(r.item) < r.count
                 {
-                    ctx.give_items(r.item, 1);
+                    let extra = i64::from(ctx.roll(100) < chance % 100);
+                    let dropped = i64::from(chance / 100) + extra;
+                    let missing = r.count - ctx.quest_items_count(r.item);
+                    if dropped > 0 {
+                        ctx.give_items(r.item, dropped.min(missing));
+                    }
                 }
                 if let Some(&(_, spawned, chance)) = r.spawns.iter().find(|s| s.0 == npc_id)
                     && ctx.quest_items_count(r.item) < r.count

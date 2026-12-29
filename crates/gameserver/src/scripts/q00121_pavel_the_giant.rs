@@ -38,7 +38,7 @@ impl QuestScript for Q00121PavelTheGiant {
         if event == "31961-2.htm" && ctx.is_created() && ctx.player_level() >= 46 {
             ctx.start_quest();
         } else if event == "32041-2.htm" && ctx.is_cond(1) {
-            ctx.add_exp_and_sp(76960, 5793);
+            ctx.add_exp_and_sp(10_000, 0);
             ctx.exit_quest(false, true);
         }
         Some(htmltext)

@@ -163,17 +163,17 @@ fn q00300_party_member_with_the_quest_is_credited_for_the_killers_kill() {
     let _rx2 = ingame_player(&mut world, 2, 3002, 10, 0, 0);
     make_party(&mut world, &[PLAYER, 3002], LootRule::FindersKeepers);
     seed_started(&mut world, 3002, Q, 1);
-    // Killer 3001 has no quest; the only candidate is 3002 (one roll for the
-    // pick), then the drop roll: 299_999 < 300_000.
+    // Killer 3001 has no quest; the only candidate is 3002, so no roll for the
+    // pick, then the drop roll: 299_999 < 300_000.
     add_test_npc(&mut world, NPC_OID, 20577, "Monster", 36, 30, 0, 0);
-    world.force_rolls([0, 299_999]);
+    world.force_rolls([299_999]);
     npc::npc_do_die(&mut world, NPC_OID, PLAYER);
     assert_eq!(item_count(&world, 3002, 7139), 1, "member credited");
     assert_eq!(item_count(&world, PLAYER, 7139), 0);
 
     // 300_000 is not < 300_000.
     add_test_npc(&mut world, NPC_OID + 1, 20577, "Monster", 36, 30, 0, 0);
-    world.force_rolls([0, 300_000]);
+    world.force_rolls([300_000]);
     npc::npc_do_die(&mut world, NPC_OID + 1, PLAYER);
     assert_eq!(item_count(&world, 3002, 7139), 1);
 }
@@ -198,7 +198,7 @@ fn q00300_sixty_bracelets_then_a_repeatable_turn_in() {
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(2), "60th bracelet → cond 2");
 
     assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(page(Q, "30126-04.htm", NPC_OID)));
-    world.force_roll(1); // getRandom(3) == 1 → 50 Animal Skin
+    world.force_roll(50); // under 50: adena; under 75: 50 Animal Skin
     assert_eq!(
         event(&mut world, &mut rx, Q, "30126-05.htm"),
         Some(page(Q, "30126-06.htm", NPC_OID))

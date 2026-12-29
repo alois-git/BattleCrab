@@ -27,8 +27,8 @@ const IASON_HEINE: i32 = 30969;
 const LESSER_GIANT_MAGE: i32 = 20657;
 const PLATINUM_TRIBE_SHAMAN: i32 = 20828;
 const PLATINUM_TRIBE_OVERLORD: i32 = 20829;
+const GUARDIAN_ANGEL: i32 = 20830;
 const SEAL_ANGEL: i32 = 20831;
-const GUARDIAN_ANGEL: i32 = 20859;
 const SEAL_ANGEL_2: i32 = 20860;
 const ANGEL_KILLER: i32 = 27184;
 const ARK_GUARDIAN_ELBEROTH: i32 = 27182;
@@ -323,12 +323,12 @@ impl Q00348AnArrogantSearch {
         let ex = ctx.memo_state_ex(1) + points;
         ctx.set_memo_state_ex(1, ex);
         if ctx.is_memo_state(12) {
-            if ex + points > 15000 {
+            if ex + points > 80_000 {
                 ctx.take_items(WHITE_FABRIC, 1);
                 ctx.give_items(BLOODED_FABRIC, 1);
                 ctx.exit_quest(true, true);
             }
-        } else if ex + points > 25000 {
+        } else if ex + points > 100_000 {
             ctx.take_items(WHITE_FABRIC, 1);
             ctx.give_items(BLOODED_FABRIC, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);

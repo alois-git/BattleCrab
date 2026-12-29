@@ -26,6 +26,10 @@ fn deinonychus(npc_id: i32) -> Option<i32> {
     matches!(npc_id, 22203 | 22204 | 22205 | 22220 | 22225).then_some(50)
 }
 
+fn has_claws_and_bones(ctx: &QuestCtx) -> bool {
+    ctx.quest_items_count(ORNITHOMIMUS_CLAW) >= 2 && ctx.quest_items_count(DEINONYCHUS_BONE) >= 2
+}
+
 pub struct Q00125TheNameOfEvil1;
 
 impl Q00125TheNameOfEvil1 {
@@ -92,7 +96,9 @@ impl QuestScript for Q00125TheNameOfEvil1 {
                 }
             }
             "32117-14.htm" => {
-                if ctx.is_cond(4) {
+                if ctx.is_cond(4) && has_claws_and_bones(ctx) {
+                    ctx.take_items(ORNITHOMIMUS_CLAW, -1);
+                    ctx.take_items(DEINONYCHUS_BONE, -1);
                     ctx.set_cond(5, true);
                 }
             }
@@ -152,13 +158,8 @@ impl QuestScript for Q00125TheNameOfEvil1 {
                         } else if cond == 3 {
                             htmltext = "32117-09.htm".into();
                         } else if cond == 4 {
-                            if ctx.quest_items_count(ORNITHOMIMUS_CLAW) >= 2
-                                && ctx.quest_items_count(DEINONYCHUS_BONE) >= 2
-                            {
+                            if has_claws_and_bones(ctx) {
                                 htmltext = "32117-10.htm".into();
-                                ctx.take_items(ORNITHOMIMUS_CLAW, -1);
-                                ctx.take_items(DEINONYCHUS_BONE, -1);
-                                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
                             } else {
                                 htmltext = "32117-09.htm".into();
                                 ctx.set_cond(3, false);
@@ -205,11 +206,9 @@ impl QuestScript for Q00125TheNameOfEvil1 {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(party_member) = ctx.random_party_member_cond(3) else {
+        if !ctx.has_qs() || !ctx.is_cond(3) {
             return;
-        };
-        // As in CT_0: the claws and bones go to the killer, the cond to the
-        // chosen member.
+        }
         let npc_id = ctx.npc_id;
         if let Some(chance) = ornithomimus(npc_id) {
             if ctx.quest_items_count(ORNITHOMIMUS_CLAW) < 2 && ctx.roll(1000) < chance {
@@ -223,10 +222,7 @@ impl QuestScript for Q00125TheNameOfEvil1 {
             ctx.give_items(DEINONYCHUS_BONE, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }
-        if ctx.quest_items_count(ORNITHOMIMUS_CLAW) >= 2
-            && ctx.quest_items_count(DEINONYCHUS_BONE) >= 2
-        {
-            ctx.retarget(party_member);
+        if has_claws_and_bones(ctx) {
             ctx.set_cond(4, true);
         }
     }

@@ -339,10 +339,9 @@ impl QuestScript for Q00343UnderTheShadowOfTheIvoryTower {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_cond(1) else {
+        if !ctx.has_qs() || !ctx.is_cond(1) {
             return;
-        };
-        ctx.retarget(member);
+        }
         if !is_wizard(ctx) || ctx.roll_bool() {
             return;
         }

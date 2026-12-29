@@ -118,11 +118,8 @@ impl QuestScript for Q00298LizardmensConspiracy {
         Some(htmltext)
     }
 
-    /// CT_0 picks a party member at cond 2 but gives the gems to the killer
-    /// (`giveItems(player, …)`), and sets cond 3 on the member when the
-    /// killer's counts are full. Solo it is the same player.
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(2, 3) else {
+        let Some(member) = ctx.random_nearby_party_member(Some(2)) else {
             return;
         };
         let (gem, other_gem, chance) = match ctx.npc_id {
@@ -135,13 +132,15 @@ impl QuestScript for Q00298LizardmensConspiracy {
         if ctx.roll(100) >= chance {
             return;
         }
+        ctx.retarget(member);
+        if ctx.quest_items_count(gem) >= 50 {
+            return;
+        }
         ctx.give_items(gem, 1);
         if ctx.quest_items_count(gem) < 50 {
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         } else if ctx.quest_items_count(other_gem) >= 50 {
-            let killer = ctx.retarget(member);
             ctx.set_cond(3, true);
-            ctx.retarget(killer);
         }
     }
 }

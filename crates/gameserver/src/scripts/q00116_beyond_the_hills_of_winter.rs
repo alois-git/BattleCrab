@@ -17,6 +17,12 @@ const SSD: i32 = 1463;
 /// `Race.DWARF`.
 const DWARF: i32 = 4;
 
+fn has_all_materials(ctx: &QuestCtx) -> bool {
+    ctx.quest_items_count(BANDAGE) >= 20
+        && ctx.quest_items_count(ENERGY_STONE) >= 5
+        && ctx.quest_items_count(THIEF_KEY) >= 10
+}
+
 pub struct Q00116BeyondTheHillsOfWinter;
 
 impl QuestScript for Q00116BeyondTheHillsOfWinter {
@@ -55,6 +61,12 @@ impl QuestScript for Q00116BeyondTheHillsOfWinter {
             }
             "30535-05.htm" => {
                 if ctx.is_cond(1) {
+                    if !has_all_materials(ctx) {
+                        return Some("30535-04.htm".into());
+                    }
+                    ctx.take_items(BANDAGE, 20);
+                    ctx.take_items(ENERGY_STONE, 5);
+                    ctx.take_items(THIEF_KEY, 10);
                     ctx.set_cond(2, true);
                     ctx.give_items(GOODS, 1);
                 }
@@ -97,14 +109,8 @@ impl QuestScript for Q00116BeyondTheHillsOfWinter {
                 match ctx.npc_id {
                     FILAUR => {
                         if cond == 1 {
-                            if ctx.quest_items_count(BANDAGE) >= 20
-                                && ctx.quest_items_count(ENERGY_STONE) >= 5
-                                && ctx.quest_items_count(THIEF_KEY) >= 10
-                            {
+                            if has_all_materials(ctx) {
                                 htmltext = "30535-03.htm".into();
-                                ctx.take_items(BANDAGE, 20);
-                                ctx.take_items(ENERGY_STONE, 5);
-                                ctx.take_items(THIEF_KEY, 10);
                             } else {
                                 htmltext = "30535-04.htm".into();
                             }

@@ -74,17 +74,6 @@ fn kill_with(world: &mut World, oid: i32, npc_id: i32, rolls: &[i32]) {
     npc::npc_do_die(world, oid, PLAYER);
 }
 
-fn set_quest_var(world: &mut World, quest: &str, var: &str, value: &str) {
-    let q = world
-        .objects
-        .get_component_mut::<model::components::social::Quests>(&PLAYER)
-        .unwrap();
-    q.0.entry(quest.to_string())
-        .or_default()
-        .vars
-        .insert(var.into(), value.into());
-}
-
 fn seed_completed(world: &mut World, quest: &str) {
     let q = world
         .objects
@@ -452,7 +441,7 @@ fn q00104_wand_kills_and_the_reward() {
     assert_eq!(talk(&mut world, &mut rx, gallint, Q104), Some(page(Q104, "30017-05.htm", gallint)));
     assert_eq!(item_count(&world, PLAYER, 747), 1);
     assert_eq!(item_count(&world, PLAYER, 1135) + item_count(&world, PLAYER, 1136), 0);
-    assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 7000);
+    assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 0, "only mystics get shots here");
     assert_echoes(&world);
     assert!(quest_completed(&world, PLAYER, Q104));
 }
@@ -587,9 +576,26 @@ fn q00106_full_chain_to_the_eldritch_dagger() {
     assert_eq!(talk(&mut world, &mut rx, thifiell, Q106), Some(page(Q106, "30358-07.htm", thifiell)));
     assert_eq!(item_count(&world, PLAYER, 989), 1);
     assert_eq!(item_count(&world, PLAYER, 988), 0);
-    assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 7000);
+    assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 0, "only mystics get shots here");
     assert_echoes(&world);
     assert!(quest_completed(&world, PLAYER, Q106));
+}
+
+#[test]
+fn q00106_mystics_get_beginner_spiritshots() {
+    let (mut world, mut rx) = world_with_player(10);
+    set_level_race(&mut world, PLAYER, 10, DARK_ELF);
+    // `is_mage_class` reads the class categories.
+    world.data.categories = crate::data::CategoryData::load_from(crate::data::DIST_GAME);
+    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().class_id = 38;
+    add_newbie_reward_items(&mut world);
+    add_quest_items(&mut world, &[(988, "Kartia's Translation", true), (989, "Eldritch Dagger", false)]);
+    let thifiell = folks(&mut world, &[30358])[0];
+    seed_started(&mut world, PLAYER, Q106, 4);
+    inventory::add_inventory_item(&mut world, PLAYER, 988, 1).unwrap();
+    assert_eq!(talk(&mut world, &mut rx, thifiell, Q106), Some(page(Q106, "30358-07.htm", thifiell)));
+    assert_eq!(item_count(&world, PLAYER, SPIRITSHOT_FOR_BEGINNERS), 3000);
+    assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 0);
 }
 
 #[test]
@@ -988,7 +994,7 @@ fn q00113_box_delivery() {
     event(&mut world, &mut rx, Q113, "32016-02.htm");
     assert_eq!(item_count(&world, PLAYER, 8086), 0);
     assert_eq!(item_count(&world, PLAYER, ADENA), 21578);
-    assert!(player_exp(&world) > exp);
+    assert_eq!(player_exp(&world), exp);
     assert!(quest_completed(&world, PLAYER, Q113));
 }
 

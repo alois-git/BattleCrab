@@ -35,6 +35,13 @@ fn crystal_of(ctx: &mut QuestCtx, member: i32) -> Option<i32> {
     crystal
 }
 
+fn has_quest_started(ctx: &mut QuestCtx, member: i32) -> bool {
+    let prev = ctx.retarget(member);
+    let is_started = ctx.has_qs() && ctx.is_started();
+    ctx.retarget(prev);
+    is_started
+}
+
 /// Java `levelCrystal`: `member`'s crystal `item` may absorb this monster's
 /// soul.
 fn level_crystal(ctx: &mut QuestCtx, member: i32, item: Option<i32>) {
@@ -105,11 +112,19 @@ fn level_soul_crystals(ctx: &mut QuestCtx) {
         ctx.reset_absorbers();
         return;
     }
+    if let Some(chance) = level_info.kill_chance_per_mille
+        && ctx.roll(1000) >= chance
+    {
+        return;
+    }
     match level_info.absorb_type {
         AbsorbType::PartyOneRandom => match &party {
             Some(members) => {
-                let lucky = members[ctx.roll(members.len() as i32) as usize];
-                level_crystal(ctx, lucky, crystals.get(&lucky).copied());
+                let with_quest: Vec<i32> = members.iter().copied().filter(|&m| has_quest_started(ctx, m)).collect();
+                if !with_quest.is_empty() {
+                    let lucky = with_quest[ctx.roll(with_quest.len() as i32) as usize];
+                    level_crystal(ctx, lucky, crystals.get(&lucky).copied());
+                }
             }
             None => level_crystal(ctx, killer, crystals.get(&killer).copied()),
         },
