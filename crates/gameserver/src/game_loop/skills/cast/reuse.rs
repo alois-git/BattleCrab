@@ -7,6 +7,16 @@ use crate::model::skill::Skill;
 use crate::network::server_packets;
 use crate::scheduler::ms_to_ticks;
 use crate::world::World;
+
+/// Whether the skill, or another one of its reuse group, is still reloading.
+pub(crate) fn is_reloading(world: &World, object_id: i32, skill: &Skill) -> bool {
+    world
+        .objects
+        .get_component::<crate::model::components::skills::Reuses>(&object_id)
+        .and_then(|reuses| reuses.0.get(&skill.reuse_key()))
+        .is_some_and(|reuse| reuse.until_tick > world.tick)
+}
+
 /// Reuse gate shared by `use_magic_on` and the `ItemSkills` item handler
 /// (Java `Player.isSkillDisabled`/`getSkillRemainingReuseTime`), keyed by the
 /// shared reuse group when the skill has one. `true` means the skill is off
@@ -20,18 +30,7 @@ pub(crate) fn check_skill_reuse(
 ) -> bool {
     use server_packets::{SmParam, sm_ids};
 
-    let Some(&crate::model::SkillReuse {
-        until_tick,
-        total_ms,
-        ..
-    }) = world
-        .objects
-        .get_component::<crate::model::components::skills::Reuses>(&object_id)
-        .and_then(|r| r.0.get(&skill.reuse_key()))
-    else {
-        return true;
-    };
-    if until_tick <= world.tick {
+    if !is_reloading(world, object_id, skill) {
         return true;
     }
     let name_param = SmParam::SkillName {
@@ -40,7 +39,6 @@ pub(crate) fn check_skill_reuse(
     };
     // CT_0 `Player.useMagic` has a single reuse refusal (no remaining-time
     // breakdown): `S1_IS_NOT_AVAILABLE_AT_THIS_TIME_BEING_PREPARED_FOR_REUSE`.
-    let _ = total_ms;
     send_sm_and_action_failed(
         world,
         client_id,

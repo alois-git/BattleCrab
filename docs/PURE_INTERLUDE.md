@@ -670,6 +670,20 @@ rule is used instead (scripts `raid_boss_standard`, `raid_boss_party`,
   (`m20261222_000011_drop_item_variations`).
 - Not ported: the `OnPlayerAugment` event (no listener in CT_0).
 
+Follows aCis since the systems review:
+
+- **Roll** — `RetailLikeAugmentation = False`: a skill comes with 15, 30, 45 or
+  60 % by the grade of the life stone, else STR, CON, INT or MEN + 1 with 1 %.
+  That bonus now works.
+- **Skills on being hit** (3207–3237, and the Apella armor sets) work: the
+  wearer casts them, on itself or on the attacker, and they reload.
+- **Skills on a hit or a cast** announce themselves (`S1_HAS_BEEN_ACTIVATED`)
+  and reload. A critical hit rolls the attack skills as well.
+- **Removal price** — by the crystals of the plain weapon; the enchant does not
+  count.
+- **Conditions** — the smith must be near, and a stunned, sleeping or fleeing
+  player is refused.
+
 ## Recommendations (backlog #11, branch `ct0-followups`)
 
 CT_0 `Recommendations` replaces Classic's reco bonus:

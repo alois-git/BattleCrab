@@ -407,7 +407,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             hp_percent: param("hpPercent").unwrap_or(100.0) as i32,
             attacker_playable_only: value_at(cx.params, "attackerType", cx.level)
                 == Some("Playable"),
-            on_attacker: value_at(cx.params, "targetType", cx.level) == Some("ENEMY"),
+            on_attacker: value_at(cx.params, "targetType", cx.level) == Some("TARGET"),
         }],
         _ => return None,
     })

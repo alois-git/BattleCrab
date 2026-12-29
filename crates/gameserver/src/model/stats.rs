@@ -13,7 +13,9 @@ use enum_ordinalize::Ordinalize;
 /// [`from_name`](Self::from_name)). `Ordinalize` derives the pair from the
 /// declaration, which is what keeps the two halves of that round trip from
 /// disagreeing if a variant is ever inserted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ordinalize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Ordinalize, serde::Serialize, serde::Deserialize,
+)]
 #[repr(i32)]
 #[ordinalize(ordinal(pub const fn ordinal, doc = "This enum's discriminant — the value `SkillMastery` stores. **Not** Java's `BaseStat.ordinal()`."))]
 #[ordinalize(from_ordinal(pub const fn from_ordinal, doc = "Inverse of [`BaseStat::ordinal`] — `None` for a number no stat has."))]

@@ -25,6 +25,7 @@ use crate::game_loop::helpers::{
     is_dead, level_of, player_of, send_sm_bare_to_client, send_sm_to_client, send_to_client,
 };
 use crate::game_loop::items::item_mana;
+use crate::model::components::player::LastFolkNpc;
 use crate::model::inventory::{Inventory, ItemInstance};
 use crate::network::client_packets as cp;
 use crate::network::server_packets as sp;
@@ -85,32 +86,20 @@ fn gemstone_count(grade: CrystalType) -> i32 {
     }
 }
 
-/// CT_0 `Item.getCrystalCount()` for a weapon: `ItemTemplate.getCrystalCount`
-/// with the per-enchant weapon bonus.
-fn weapon_crystal_count(template: &ItemTemplate, enchant_level: i32) -> i32 {
-    let bonus = template.crystal_type.crystal_enchant_bonus_weapon();
-    if enchant_level > 3 {
-        template.crystal_count + bonus * (2 * enchant_level - 3)
-    } else if enchant_level <= 0 {
-        template.crystal_count
-    } else {
-        template.crystal_count + bonus * enchant_level
-    }
-}
-
 /// The adena price of removing an augmentation, by weapon grade and crystal
-/// count (`RequestConfirmCancelItem` / `RequestRefineCancel` share the table).
-/// `None` for a grade that cannot be augmented.
-fn cancel_price(template: &ItemTemplate, enchant_level: i32) -> Option<i64> {
-    let crystals = weapon_crystal_count(template, enchant_level);
+/// count without the enchant (aCis). `None` for a grade that cannot be
+/// augmented.
+fn cancel_price(template: &ItemTemplate) -> Option<i64> {
+    let crystals = template.crystal_count;
     Some(match template.crystal_type {
-        CrystalType::C if crystals < 1720 => 95_000,
-        CrystalType::C if crystals < 2452 => 150_000,
+        CrystalType::C if crystals < 988 => 95_000,
+        CrystalType::C if crystals < 1336 => 115_000,
+        CrystalType::C if crystals < 1912 => 150_000,
         CrystalType::C => 210_000,
-        CrystalType::B if crystals < 1746 => 240_000,
+        CrystalType::B if crystals < 1273 => 240_000,
         CrystalType::B => 270_000,
-        CrystalType::A if crystals < 2160 => 330_000,
-        CrystalType::A if crystals < 2824 => 390_000,
+        CrystalType::A if crystals < 1928 => 330_000,
+        CrystalType::A if crystals < 2803 => 390_000,
         CrystalType::A => 420_000,
         CrystalType::S => 480_000,
         _ => return None,
@@ -140,18 +129,25 @@ pub(crate) fn open_window(world: &mut World, client_id: u32, arg: i32) {
     send_to_client(world, client_id, packet);
 }
 
-/// `Creature.isParalyzed()`: the GM `//para` flag or a paralyze abnormal. The
-/// port folds paralysis into `BLOCK_ACTIONS` with stun and sleep, so the
-/// paralyze half is read off the abnormal type.
-fn is_paralyzed(world: &World, player: i32) -> bool {
-    world
+/// Paralyzed, stunned, asleep or running in fear.
+fn is_out_of_control(world: &World, player: i32) -> bool {
+    use crate::model::skill::effect_flag::{BLOCK_ACTIONS, BLOCK_CONTROL};
+    let is_paralyzed_by_gm = world
         .objects
         .get_component::<crate::model::components::player::AdminFlags>(&player)
-        .is_some_and(|f| f.paralyzed)
-        || world
-            .objects
-            .get_component::<crate::model::components::skills::Buffs>(&player)
-            .is_some_and(|b| b.0.iter().any(|buff| buff.abnormal_type == "PARALYZE"))
+        .is_some_and(|flags| flags.paralyzed);
+    let flags = crate::game_loop::skills::abnormal::flags_of(world, player);
+    is_paralyzed_by_gm || flags & (BLOCK_ACTIONS | BLOCK_CONTROL) != 0
+}
+
+/// Whether the player still stands by the NPC they last spoke to, the smith.
+fn is_smith_near(world: &World, player: i32) -> bool {
+    world
+        .objects
+        .get_component::<LastFolkNpc>(&player)
+        .is_some_and(|&LastFolkNpc(npc)| {
+            crate::game_loop::combat::target::can_interact(world, player, npc)
+        })
 }
 
 /// `Player.isProcessingTransaction()`: a pending request or an open trade.
@@ -179,16 +175,13 @@ pub(crate) fn player_can_augment(world: &World, client_id: u32, player: i32) -> 
             sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP_IS_IN_OPERATION,
         );
     }
-    if world
-        .objects
-        .has_component::<crate::model::components::commerce::Trade>(&player)
-    {
+    if is_processing_transaction(world, player) {
         return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_ENGAGED_IN_TRADE_ACTIVITIES);
     }
     if is_dead(world, player) {
         return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_DEAD);
     }
-    if is_paralyzed(world, player) {
+    if is_out_of_control(world, player) {
         return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_PARALYZED);
     }
     if crate::game_loop::activities::fishing::is_fishing(world, player)
@@ -203,10 +196,7 @@ pub(crate) fn player_can_augment(world: &World, client_id: u32, player: i32) -> 
     }
     // CT_0 also tests `isEnchanting()`, but nothing ever sets that flag, so an
     // open enchant window does not get in the way.
-    if is_processing_transaction(world, player) {
-        return false;
-    }
-    true
+    is_smith_near(world, player)
 }
 
 /// `AbstractRefinePacket.isValid(Player, Item)`: the player gate, then the
@@ -269,7 +259,15 @@ fn is_valid_refiner(
     let Some(stone) = life_stone(refiner_item_id) else {
         return false;
     };
-    level_of(world, player).unwrap_or(0) >= stone.player_level()
+    if level_of(world, player).unwrap_or(0) < stone.player_level() {
+        send_sm_bare_to_client(
+            world,
+            client_id,
+            sp::sm_ids::THE_LEVEL_OF_THE_HARDENER_IS_TOO_HIGH_TO_BE_USED,
+        );
+        return false;
+    }
+    true
 }
 
 /// `AbstractRefinePacket.isValid(Player, Item, Item, Item)`: the refiner
@@ -532,7 +530,7 @@ pub(crate) fn handle_confirm_cancel_item(world: &mut World, client_id: u32, body
         .data
         .item_data
         .get(target.item_id)
-        .and_then(|t| cancel_price(t, target.enchant_level))
+        .and_then(cancel_price)
     else {
         return;
     };
@@ -578,7 +576,7 @@ pub(crate) fn handle_refine_cancel(world: &mut World, client_id: u32, body: &[u8
         .data
         .item_data
         .get(target.item_id)
-        .and_then(|t| cancel_price(t, target.enchant_level))
+        .and_then(cancel_price)
     else {
         fail(world);
         return;
@@ -611,4 +609,10 @@ pub(crate) fn handle_refine_cancel(world: &mut World, client_id: u32, body: &[u8
     send_to_client(world, client_id, sp::ex_variation_cancel_result(true));
     let changes = inventory::modified_changes(world, player, &[target_obj]);
     inventory::send_inventory_update(world, player, changes);
+    send_sm_to_client(
+        world,
+        client_id,
+        sp::sm_ids::AUGMENTATION_HAS_BEEN_SUCCESSFULLY_REMOVED_FROM_YOUR_S1,
+        &[SmParam::ItemName(target.item_id)],
+    );
 }

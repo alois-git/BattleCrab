@@ -20,7 +20,7 @@ use quick_xml::events::Event;
 use tracing::info;
 
 use crate::model::skill::effects::StatModifierEffect;
-use crate::model::stats::StatModifierType;
+use crate::model::stats::{BaseStat, StatModifierType};
 
 pub const OPTIONS_DIR: &str = "data/stats/augmentation/options";
 
@@ -48,9 +48,11 @@ pub struct OptionEntry {
     pub id: i32,
     /// Stat contributions, already mapped to the port's stat vocabulary.
     /// Effect names the port doesn't model yet (`DefenceTrait`,
-    /// `DefenceAttribute`, `AttackTrait`, `StatUp`, …) are dropped here, the
-    /// same way an unmapped skill effect is.
+    /// `DefenceAttribute`, `AttackTrait`, …) are dropped here, the same way an
+    /// unmapped skill effect is.
     pub effects: Vec<StatModifierEffect>,
+    /// The `StatUp` effect: STR, CON, INT or MEN + 1.
+    pub base_stat: Option<(BaseStat, i32)>,
     pub passive_skills: Vec<(i32, i32)>,
     pub active_skills: Vec<(i32, i32)>,
     pub triggers: Vec<OptionTrigger>,
@@ -59,6 +61,11 @@ pub struct OptionEntry {
 impl OptionEntry {
     pub fn has_effects(&self) -> bool {
         !self.effects.is_empty()
+    }
+
+    /// The skills that go in the skill list of the wearer, as (id, level).
+    pub fn granted_skills(&self) -> impl Iterator<Item = (i32, i32)> + '_ {
+        std::iter::chain(&self.active_skills, &self.passive_skills).copied()
     }
 }
 
@@ -131,6 +138,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, OptionEntry>) {
     let mut effect_name: Option<String> = None;
     let mut amount: Option<f64> = None;
     let mut mode = StatModifierType::Diff;
+    let mut base_stat: Option<BaseStat> = None;
     let mut text_target: Option<&'static str> = None;
 
     loop {
@@ -152,7 +160,9 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, OptionEntry>) {
                         effect_name = attr("name");
                         amount = None;
                         mode = StatModifierType::Diff;
+                        base_stat = None;
                     }
+                    "stat" => text_target = Some("stat"),
                     "amount" => text_target = Some("amount"),
                     "mode" => text_target = Some("mode"),
                     tag @ ("passive_skill" | "active_skill" | "attack_skill" | "magic_skill"
@@ -185,6 +195,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, OptionEntry>) {
                 let value = t.into_inner().trim().to_string();
                 match text_target.take() {
                     Some("amount") => amount = value.parse().ok(),
+                    Some("stat") => base_stat = BaseStat::from_name(&value),
                     Some("mode") => {
                         mode = if value == "PER" {
                             StatModifierType::Per
@@ -199,8 +210,15 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, OptionEntry>) {
                 "effect" => {
                     if let (Some(o), Some(name), Some(amount)) =
                         (current.as_mut(), effect_name.take(), amount.take())
-                        && let Some(stat) = crate::data::skill_data::stat_for_effect_name(&name)
                     {
+                        if name == "StatUp" {
+                            o.base_stat = base_stat.map(|stat| (stat, amount as i32));
+                            continue;
+                        }
+                        let Some(stat) = crate::data::skill_data::stat_for_effect_name(&name)
+                        else {
+                            continue;
+                        };
                         o.effects.push(StatModifierEffect {
                             stat,
                             mode,
@@ -273,9 +291,9 @@ mod tests {
             vec![(3143, 1)]
         );
 
-        // The 40 `StatUp` options (16341.., `<stat>STR|CON|INT|MEN</stat>`)
-        // have no engine stat to land on — there is no base-stat modifier —
-        // so their `<effects>` drop out (recorded in docs/PURE_INTERLUDE.md).
-        assert!(data.get(16341).expect("16341").effects.is_empty());
+        let base_stats: Vec<_> = all.iter().filter_map(|o| o.base_stat).collect();
+        assert_eq!(base_stats.len(), 40);
+        assert_eq!(data.get(16341).unwrap().base_stat, Some((BaseStat::Str, 1)));
+        assert_eq!(data.get(16351).unwrap().base_stat, Some((BaseStat::Int, 1)));
     }
 }
