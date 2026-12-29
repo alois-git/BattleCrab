@@ -2,9 +2,10 @@
 //! them on and off; the Mammon landing pages.
 
 use super::*;
+use crate::data::spawn_data::{FixedLoc, NpcSpawnDef, SpawnGroup, SpawnTemplate};
 use crate::game_loop::seven_signs::spawns::{
-    ANAKIM, CREST_OF_DAWN, CREST_OF_DUSK, LILITH, MAMMON_BLACKSMITH, MAMMON_MERCHANT,
-    ORATOR_OF_REVELATIONS, PREACHER_OF_DOOM,
+    CREST_OF_DAWN, CREST_OF_DUSK, MAMMON_BLACKSMITH, MAMMON_MERCHANT, ORATOR_OF_REVELATIONS,
+    PREACHER_OF_DOOM,
 };
 use crate::game_loop::{auto_spawn, seven_signs};
 use crate::model::seven_signs::{Cabal, Period, Seal};
@@ -46,6 +47,9 @@ fn spot(group_id: i32, x: i32, y: i32) -> random_spawn_loc::Model {
 }
 
 /// CT_0's rows for one of each NPC, each standing at its own place.
+const LILITH: i32 = 25283;
+const ANAKIM: i32 = 25286;
+
 fn ct0_rows() -> (Vec<random_spawn::Model>, Vec<random_spawn_loc::Model>) {
     let groups = vec![
         group(11, MAMMON_MERCHANT, -1, -1, true, true),
@@ -54,8 +58,6 @@ fn ct0_rows() -> (Vec<random_spawn::Model>, Vec<random_spawn_loc::Model>) {
         group(41, PREACHER_OF_DOOM, 60, 0, false, false),
         group(82, CREST_OF_DUSK, 60, 0, false, false),
         group(83, CREST_OF_DAWN, 60, 0, false, false),
-        group(110, LILITH, 86400, 0, false, false),
-        group(111, ANAKIM, 86400, 0, false, false),
         group(133, TANTAN, 3_600_000, 0, false, true),
     ];
     let mut locations: Vec<_> = MERCHANT_SPOTS
@@ -89,6 +91,7 @@ fn world_with(period: Period) -> (World, db::CmdRx) {
 }
 
 fn load(world: &mut World) {
+    add_necropolis_bosses(world, Vec::new());
     let (groups, locations) = ct0_rows();
     auto_spawn::apply_loaded(world, groups, locations);
     seven_signs::spawns::update(world);
@@ -110,6 +113,43 @@ fn dawn_holds_avarice_and_gnosis(world: &mut World) {
     world.seven_signs.seal_owners[Seal::Gnosis.index()] = Cabal::Dawn;
 }
 
+/// Lilith and Anakim as `RaidbossSpawns.xml` has them, with the stored rows.
+fn add_necropolis_bosses(world: &mut World, stored: Vec<db::NpcRespawnRow>) {
+    let boss_group = |name: &str, npc_id: i32, y: i32| SpawnGroup {
+        name: Some(name.to_string()),
+        spawn_by_default: false,
+        picks_one_line: false,
+        territories: Vec::new(),
+        npcs: vec![NpcSpawnDef {
+            npc_id,
+            count: 1,
+            loc: Some(FixedLoc {
+                x: 9000,
+                y,
+                z: 0,
+                heading: 0,
+            }),
+            respawn_secs: 36 * 3600,
+            respawn_random_secs: 24 * 3600,
+            chase_range: 0,
+            db_save: true,
+        }],
+    };
+    world.data.spawn_data.spawns.push(SpawnTemplate {
+        name: Some("RaidbossSpawns".to_string()),
+        file: "RaidbossSpawns.xml".to_string(),
+        ai: None,
+        parameters: Default::default(),
+        territories: Vec::new(),
+        banned_territories: Vec::new(),
+        groups: vec![
+            boss_group("necropolis_lilith", LILITH, 1000),
+            boss_group("necropolis_anakim", ANAKIM, 3000),
+        ],
+    });
+    crate::game_loop::boss_respawn::resolve_boot(world, stored);
+}
+
 #[test]
 fn every_group_starts_on_and_spawns_thirty_seconds_after_boot() {
     let (mut world, _db) = world_with(Period::SealValidation);
@@ -118,13 +158,7 @@ fn every_group_starts_on_and_spawns_thirty_seconds_after_boot() {
     wait_seconds(&mut world, 29);
     assert_eq!(standing(&mut world, TANTAN), 0);
     wait_seconds(&mut world, 1);
-    for id in [
-        TANTAN,
-        ORATOR_OF_REVELATIONS,
-        LILITH,
-        ANAKIM,
-        MAMMON_MERCHANT,
-    ] {
+    for id in [TANTAN, ORATOR_OF_REVELATIONS, MAMMON_MERCHANT] {
         assert_eq!(standing(&mut world, id), 1, "{id}");
     }
     wait_seconds(&mut world, 7200);
@@ -335,4 +369,76 @@ fn the_festival_guides_say_when_the_festival_resumes() {
     handle_action(&mut world, 1, &action_body(701, 0));
     let html = served_html(&mut rx).expect("the guide's page");
     assert!(!html.contains("%festivalMins%"));
+}
+
+#[test]
+fn a_killed_lilith_returns_in_the_same_period() {
+    let (mut world, mut db) = world_with(Period::SealValidation);
+    dawn_holds_avarice_and_gnosis(&mut world);
+    load(&mut world);
+    let lilith = find_npc_object_id(&mut world, LILITH).expect("she waits for Dawn");
+    drain_db(&mut db);
+    world.force_roll(0);
+    crate::game_loop::npc::npc_do_die(&mut world, lilith, 0);
+    let respawn_time = drain_db(&mut db)
+        .into_iter()
+        .find_map(|command| match command {
+            db::DbCommand::StoreNpcRespawn {
+                npc_id: LILITH,
+                respawn_time,
+                ..
+            } => Some(respawn_time),
+            _ => None,
+        })
+        .expect("her death is stored at once");
+    crate::game_loop::npc::handle_npc_decay(&mut world, lilith);
+    assert_eq!(standing(&mut world, LILITH), 0);
+    world.forced_now_millis = Some(respawn_time);
+    wait_seconds(&mut world, 12 * 3600);
+    assert_eq!(standing(&mut world, LILITH), 1);
+}
+
+#[test]
+fn a_restart_does_not_bring_a_killed_lilith_back() {
+    let (mut world, _db) = world_with(Period::SealValidation);
+    dawn_holds_avarice_and_gnosis(&mut world);
+    let respawn_time = world.now_millis() + 3_600_000;
+    let killed = db::NpcRespawnRow {
+        npc_id: LILITH,
+        x: 0,
+        y: 0,
+        z: 0,
+        heading: 0,
+        respawn_time,
+        cur_hp: 0.0,
+        cur_mp: 0.0,
+    };
+    add_necropolis_bosses(&mut world, vec![killed]);
+    auto_spawn::apply_loaded(&mut world, Vec::new(), Vec::new());
+    seven_signs::spawns::update(&mut world);
+    assert_eq!(standing(&mut world, LILITH), 0);
+    world.forced_now_millis = Some(respawn_time);
+    wait_seconds(&mut world, 3600);
+    assert_eq!(standing(&mut world, LILITH), 1);
+}
+
+#[test]
+fn lilith_keeps_her_wounds_until_dawn_wins_again() {
+    let (mut world, _db) = world_with(Period::SealValidation);
+    dawn_holds_avarice_and_gnosis(&mut world);
+    load(&mut world);
+    let lilith = find_npc_object_id(&mut world, LILITH).unwrap();
+    world
+        .objects
+        .get_component_mut::<Vitals>(&lilith)
+        .unwrap()
+        .cur_hp = 400.0;
+    world.seven_signs.period = Period::Competition;
+    seven_signs::spawns::update(&mut world);
+    assert_eq!(standing(&mut world, LILITH), 0);
+    world.seven_signs.period = Period::SealValidation;
+    seven_signs::spawns::update(&mut world);
+    let lilith = find_npc_object_id(&mut world, LILITH).unwrap();
+    let health = world.objects.get_component::<Vitals>(&lilith).unwrap();
+    assert_eq!(health.cur_hp, 400.0);
 }

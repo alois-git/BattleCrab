@@ -7,6 +7,7 @@
 //! winner's crests and its raid boss (Lilith for Dawn, Anakim for Dusk).
 
 use crate::game_loop::auto_spawn;
+use crate::game_loop::npc::spawn_scripts;
 use crate::model::seven_signs::{Cabal, Seal};
 use crate::world::World;
 
@@ -17,8 +18,9 @@ pub(crate) const PREACHER_OF_DOOM: i32 = 31093;
 pub(crate) const ORATOR_OF_REVELATIONS: i32 = 31094;
 pub(crate) const CREST_OF_DUSK: i32 = 31170;
 pub(crate) const CREST_OF_DAWN: i32 = 31171;
-pub(crate) const LILITH: i32 = 25283;
-pub(crate) const ANAKIM: i32 = 25286;
+/// Names of their groups in `RaidbossSpawns.xml`.
+const LILITH_GROUP: &str = "necropolis_lilith";
+const ANAKIM_GROUP: &str = "necropolis_anakim";
 
 /// Runs once both the Seven Signs state and the spawn groups have loaded.
 pub(crate) fn update(world: &mut World) {
@@ -26,8 +28,7 @@ pub(crate) fn update(world: &mut World) {
         return;
     }
     let groups = |world: &World, npc_id| world.auto_spawns.groups_of(npc_id);
-    // Java looks the Mammon, Lilith and Anakim groups up one by one: the first
-    // of each.
+    // Java looks the Mammon groups up one by one: the first of each.
     let first = |world: &World, npc_id| {
         groups(world, npc_id)
             .into_iter()
@@ -36,8 +37,6 @@ pub(crate) fn update(world: &mut World) {
     };
     let merchant = first(world, MAMMON_MERCHANT);
     let blacksmith = first(world, MAMMON_BLACKSMITH);
-    let lilith = first(world, LILITH);
-    let anakim = first(world, ANAKIM);
     let dawn_crests = groups(world, CREST_OF_DAWN);
     let dusk_crests = groups(world, CREST_OF_DUSK);
     let orators = groups(world, ORATOR_OF_REVELATIONS);
@@ -54,8 +53,6 @@ pub(crate) fn update(world: &mut World) {
         for list in [
             &merchant,
             &blacksmith,
-            &lilith,
-            &anakim,
             &dawn_crests,
             &dusk_crests,
             &orators,
@@ -64,6 +61,7 @@ pub(crate) fn update(world: &mut World) {
         ] {
             switch(world, list, false);
         }
+        set_necropolis_boss(world, None);
         return;
     }
     // Java switches the marketeers on again even when they are on, which arms
@@ -84,18 +82,31 @@ pub(crate) fn update(world: &mut World) {
     if avarice_owner == winner && avarice_owner != Cabal::None {
         quiet_unless_configured(world, &merchant);
         switch_on_if_off(world, &merchant);
-        let (boss_on, boss_off, crests_on, crests_off) = if winner == Cabal::Dawn {
-            (&lilith, &anakim, &dawn_crests, &dusk_crests)
+        let (crests_on, crests_off) = if winner == Cabal::Dawn {
+            (&dawn_crests, &dusk_crests)
         } else {
-            (&anakim, &lilith, &dusk_crests, &dawn_crests)
+            (&dusk_crests, &dawn_crests)
         };
-        switch_on_if_off(world, boss_on);
-        switch(world, boss_off, false);
+        set_necropolis_boss(world, Some(winner));
         switch_on_if_off(world, crests_on);
         switch(world, crests_off, false);
     } else {
-        for list in [&merchant, &lilith, &anakim, &dawn_crests, &dusk_crests] {
+        for list in [&merchant, &dawn_crests, &dusk_crests] {
             switch(world, list, false);
+        }
+        set_necropolis_boss(world, None);
+    }
+}
+
+/// Lilith waits for the winners when Dawn owns the Seal of Avarice, Anakim when
+/// Dusk does. A killed one returns after 12 to 60 hours like other raid bosses,
+/// also in a later period.
+fn set_necropolis_boss(world: &mut World, avarice_owner: Option<Cabal>) {
+    for (group, cabal) in [(LILITH_GROUP, Cabal::Dawn), (ANAKIM_GROUP, Cabal::Dusk)] {
+        if avarice_owner == Some(cabal) {
+            spawn_scripts::spawn_group_named(world, group);
+        } else {
+            spawn_scripts::despawn_group_named(world, group);
         }
     }
 }

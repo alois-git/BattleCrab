@@ -250,6 +250,7 @@ pub struct World {
     pub queen_ant_larva: Option<i32>,
     pub zaken: crate::scripts::zaken::ZakenState,
     pub pending_boss_spawns: Vec<(usize, usize, usize)>,
+    pub boss_records: crate::game_loop::boss_respawn::BossRecords,
     /// npc id → its `dbSave` spawn definition, for the death/respawn writes
     /// (Java's `DBSpawnManager._spawns`).
     pub boss_spawn_refs: HashMap<i32, (usize, usize, usize)>,
@@ -657,6 +658,7 @@ impl World {
             queen_ant_larva: None,
             zaken: Default::default(),
             pending_boss_spawns: Vec::new(),
+            boss_records: Default::default(),
             boss_spawn_refs: HashMap::new(),
             door_regions: HashMap::new(),
             static_regions: HashMap::new(),

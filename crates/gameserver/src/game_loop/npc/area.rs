@@ -30,16 +30,13 @@ const TOMA_LOCS: [(i32, i32, i32, i32); 3] = [
 const TOMA_RELOCATE_TICKS: u64 = 30 * 60 * 10;
 
 /// Boot: Toma is not in the spawn data — the script owns him entirely (Java
-/// ctor fires `RESPAWN_TOMA` immediately, then every 30 minutes). Eilhalder
-/// von Hellmann's day/night watch starts here too, treating boot as a
-/// transition so a night boot spawns him right away.
+/// ctor fires `RESPAWN_TOMA` immediately, then every 30 minutes).
 pub(crate) fn spawn_at_boot(world: &mut World) {
     relocate_toma(world);
     let night = crate::game_loop::upkeep::game_time::is_night_at(commons::util::now_millis());
     // `ai/others/Spawns/DayNightSpawns.onSpawnActivate` — place the half of
     // every day/night template that matches the phase we booted into.
     super::spawn_scripts::activate_at_boot(world);
-    eilhalder_on_day_night_change(world, night);
     world.scheduler.schedule(
         world.tick + DAY_NIGHT_CHECK_TICKS,
         ScheduledTask::DayNightCheck { was_night: night },
@@ -178,18 +175,9 @@ pub(crate) fn handle_castle_mass_teleport(world: &mut World, npc_oid: i32) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Eilhalder von Hellmann — the Forest of the Dead night raid boss
-// ---------------------------------------------------------------------------
-
-pub(crate) const EILHALDER: i32 = 25328;
-const EILHALDER_SPAWN: (i32, i32, i32) = (59090, -42188, -3003);
-
 /// The day/night poll cadence (1 real minute = 6 game-minutes; transitions
 /// land within one beat, like Java's minute-tick task manager).
 const DAY_NIGHT_CHECK_TICKS: u64 = 600;
-/// Java's `startQuestTimer("despawn", 30000, …)` retry while he fights.
-const EILHALDER_DESPAWN_RETRY_TICKS: u64 = 300;
 
 /// The minute beat: fire the transition handler when day/night flipped,
 /// re-arm carrying the new state (state lives in the task itself).
@@ -197,9 +185,8 @@ pub(crate) fn handle_day_night_check(world: &mut World, was_night: bool) {
     let night = crate::game_loop::upkeep::game_time::is_night_at(commons::util::now_millis());
     if night != was_night {
         // Java fires `OnDayNightChange` to every listener: the day/night spawn
-        // groups swap, and Eilhalder von Hellmann comes or goes.
+        // groups swap.
         super::spawn_scripts::on_day_night_change(world, night);
-        eilhalder_on_day_night_change(world, night);
         crate::scripts::zaken::on_day_night_change(world, night);
         // `NightStatModify`'s global `OnDayNightChange` listener: re-pump every
         // bearer's night-gated stat and message the Shadow Sense holders.
@@ -216,55 +203,6 @@ fn npc_in_combat(world: &World, oid: i32) -> bool {
         .objects
         .get_component::<crate::model::npc::AggroList>(&oid)
         .is_some_and(|a| !a.0.is_empty())
-}
-
-/// Java `onDayNightChange`: day + alive → despawn (30 s retry while he is
-/// fighting); otherwise if he is absent or dead, spawn him.
-pub(crate) fn eilhalder_on_day_night_change(world: &mut World, night: bool) {
-    let alive = find_by_npc_id(world, EILHALDER).and_then(|oid| {
-        world
-            .objects
-            .get_component::<crate::model::components::stats::Vitals>(&oid)
-            .map(|v| (oid, !v.dead))
-    });
-    match alive {
-        Some((oid, true)) if !night => {
-            if npc_in_combat(world, oid) {
-                world.scheduler.schedule(
-                    world.tick + EILHALDER_DESPAWN_RETRY_TICKS,
-                    ScheduledTask::EilhalderDespawnRetry,
-                );
-            } else {
-                despawn_npc_by_oid(world, oid);
-            }
-        }
-        Some((_, true)) => {}
-        _ => {
-            crate::game_loop::npc::spawn_npc_at(
-                world,
-                EILHALDER,
-                EILHALDER_SPAWN.0,
-                EILHALDER_SPAWN.1,
-                EILHALDER_SPAWN.2,
-                0,
-            );
-        }
-    }
-}
-
-/// The `"despawn"` retry: still fighting → try again in 30 s, else vanish.
-pub(crate) fn handle_eilhalder_despawn_retry(world: &mut World) {
-    let Some(oid) = find_by_npc_id(world, EILHALDER) else {
-        return;
-    };
-    if npc_in_combat(world, oid) {
-        world.scheduler.schedule(
-            world.tick + EILHALDER_DESPAWN_RETRY_TICKS,
-            ScheduledTask::EilhalderDespawnRetry,
-        );
-    } else {
-        despawn_npc_by_oid(world, oid);
-    }
 }
 
 // ---------------------------------------------------------------------------

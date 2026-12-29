@@ -39,6 +39,8 @@ mod m20261228_000002_drop_fame;
 mod m20261228_000010_unnamed_pets;
 mod m20261228_000020_festival_records;
 mod m20261228_000040_running_castle_sieges;
+mod m20261229_000030_necropolis_bosses;
+mod m20261229_000031_grand_boss_health;
 
 pub struct Migrator;
 
@@ -66,6 +68,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20261228_000010_unnamed_pets::Migration),
             Box::new(m20261228_000020_festival_records::Migration),
             Box::new(m20261228_000040_running_castle_sieges::Migration),
+            Box::new(m20261229_000030_necropolis_bosses::Migration),
+            Box::new(m20261229_000031_grand_boss_health::Migration),
         ]
     }
 }
