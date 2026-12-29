@@ -150,14 +150,6 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::ai::seed_attack(self.world, npc_oid, target_oid);
     }
 
-    /// Removes a living NPC. Its spawn replaces it later, as after a kill.
-    pub fn remove_and_respawn_npc(&mut self, npc_oid: i32) {
-        if self.simulated {
-            return;
-        }
-        crate::game_loop::npc::remove_and_respawn(self.world, npc_oid);
-    }
-
     /// `npc.getCurrentHp()` of any NPC (0 when gone).
     pub fn npc_current_hp(&self, npc_oid: i32) -> f64 {
         self.world

@@ -280,7 +280,7 @@ impl Q00230TestOfTheSummoner {
         self.forget_duel(ctx);
         let opponent = ctx.npc;
         if !ctx.is_oid_dead(opponent) {
-            ctx.remove_and_respawn_npc(opponent);
+            ctx.remove_npc_until_respawn();
         }
     }
 

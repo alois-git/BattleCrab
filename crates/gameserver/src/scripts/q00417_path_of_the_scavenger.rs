@@ -255,7 +255,7 @@ impl QuestScript for Q00417PathOfTheScavenger {
                     ctx.set_cond(11, true);
                     ctx.take_items(RAUT_TELEPORT_SCROLL, -1);
                     ctx.give_items(SUCCUBUS_UNDIES, 1);
-                    crate::game_loop::npc::remove_and_respawn(ctx.world, ctx.npc);
+                    ctx.remove_npc_until_respawn();
                 }
             }
             "31958-02.htm" => {
