@@ -45,6 +45,14 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
     match handler {
         ItemHandler::ExtractableItems => extract_item(world, client_id, object_id, item_object_id),
         ItemHandler::ItemSkills => use_item_skills(world, client_id, object_id, item_object_id),
+        ItemHandler::CharmOfCourage => {
+            crate::game_loop::combat::death::charm_of_courage::use_charm(
+                world,
+                client_id,
+                object_id,
+                item_object_id,
+            )
+        }
         ItemHandler::Seed => use_seed_item(world, client_id, object_id, item_object_id),
         ItemHandler::SoulShots | ItemHandler::SpiritShot | ItemHandler::BlessedSpiritShot => {
             let item_id = inventory::item_id_of(world, object_id, item_object_id);
@@ -574,7 +582,7 @@ fn handler_takes_item(
 
 /// Destroys one unit of a used etc item and notifies the client — the
 /// consume tail shared by `ExtractableItems` and `ItemSkills`.
-fn destroy_used_item(world: &mut World, object_id: i32, item_object_id: i32) {
+pub(crate) fn destroy_used_item(world: &mut World, object_id: i32, item_object_id: i32) {
     let Some(destroyed) = ({
         let Some(inventory) = world.objects.get_component_mut::<Inventory>(&object_id) else {
             return;

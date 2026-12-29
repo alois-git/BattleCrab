@@ -89,7 +89,9 @@ pub(crate) fn refresh_expertise_penalty(world: &mut World, object_id: i32) {
     }
     let penalty = compute_penalties(
         expertise,
-        equipped.iter().map(|&(_, _, weapon, grade)| (weapon, grade)),
+        equipped
+            .iter()
+            .map(|&(_, _, weapon, grade)| (weapon, grade)),
     );
 
     let current = world
@@ -128,32 +130,8 @@ pub(crate) fn refresh_expertise_penalty(world: &mut World, object_id: i32) {
 
     // Java sends `EtcStatusUpdate` on change; the stat change (Java's
     // addSkill/removeSkill → broadcastUserInfo) also needs a fresh `UserInfo`.
-    if let Some(client_id) = crate::game_loop::helpers::client_for_player(world, object_id)
-        && let Some(view) = crate::model::PlayerView::of_world(world, object_id)
-    {
-        let silence = world
-            .objects
-            .get_component::<crate::model::components::player::AdminFlags>(&object_id)
-            .is_some_and(|f| f.silence);
-        // The packet carries all three penalties at once, so the sibling's
-        // current value has to ride along or it would be cleared on the client.
-        let weight_penalty = world
-            .objects
-            .get_component::<crate::model::components::stats::WeightPenalty>(&object_id)
-            .map_or(0, |w| w.level);
-        let charges = view.p.charges;
-        crate::game_loop::helpers::send_to_client(
-            world,
-            client_id,
-            crate::network::enter_world::etc_status_update(
-                charges,
-                weight_penalty,
-                penalty.weapon,
-                penalty.armor,
-                silence,
-                crate::game_loop::combat::death::death_penalty::level(world, object_id),
-            ),
-        );
+    if let Some(client_id) = crate::game_loop::helpers::client_for_player(world, object_id) {
+        crate::game_loop::helpers::send_etc_status_update(world, client_id, object_id);
         crate::game_loop::character::player_info::send_user_info(world, object_id);
     }
 }

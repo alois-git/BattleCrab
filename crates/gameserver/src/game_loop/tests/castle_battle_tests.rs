@@ -538,3 +538,97 @@ fn a_refused_headquarters_says_why() {
     );
     assert!(refusal(&mut battle, RIVAL_LEADER, (FIELD.0 + 201, FIELD.1)).0);
 }
+
+/// A charm of the right grade saves the exp of one death on the battlefield. Dying anywhere
+/// else costs exp, and the resurrection ends the charm.
+#[test]
+fn a_charm_of_courage_saves_the_exp_of_one_death_in_a_siege() {
+    const CHARM_FOR_BEGINNERS: i32 = 8515;
+    const CHARM_FROM_LEVEL_20: i32 = 8516;
+    const FAR_AWAY: (i32, i32) = (-90_000, -90_000);
+    let mut battle = Battle::started();
+    battle.world.cfg.character.player_delevel = true;
+    battle.world.data.experience = crate::data::ExperienceData::load_from(crate::data::DIST_GAME);
+    let items = dist::items();
+    for item_id in [CHARM_FOR_BEGINNERS, CHARM_FROM_LEVEL_20] {
+        let charm = items.get(item_id).unwrap().clone();
+        battle.world.data.item_data.insert_for_test(charm);
+        crate::game_loop::character::inventory::add_inventory_item(
+            &mut battle.world,
+            RIVAL_LEADER,
+            item_id,
+            2,
+        );
+    }
+    let first_exp_of_level_11 = battle.world.data.experience.exp_for_level(11);
+    {
+        let player = battle
+            .world
+            .objects
+            .get_component_mut::<Player>(&RIVAL_LEADER)
+            .unwrap();
+        player.level = 10;
+        player.exp = first_exp_of_level_11 - 1;
+    }
+    let use_charm = |battle: &mut Battle, item_id: i32| {
+        let inventory = battle
+            .world
+            .objects
+            .get_component::<Inventory>(&RIVAL_LEADER)
+            .unwrap();
+        let charm = inventory
+            .items()
+            .iter()
+            .find(|i| i.item_id == item_id)
+            .unwrap()
+            .object_id;
+        battle.world.tick += TICKS_PER_MINUTE;
+        items::handle_use_item(&mut battle.world, 4, &use_item_body(charm));
+        item_count(&battle.world, RIVAL_LEADER, item_id)
+    };
+    let shows_charm = |battle: &mut Battle| {
+        drain(battle.receivers.get_mut(&RIVAL_LEADER).unwrap())
+            .iter()
+            .rfind(|p| p[0] == server_packets::opcodes::ETC_STATUS_UPDATE)
+            .map(|p| i32::from_le_bytes(p[21..25].try_into().unwrap()) == 1)
+    };
+    let loses_exp_at = |battle: &mut Battle, place: (i32, i32)| {
+        battle.put(RIVAL_LEADER, place);
+        crate::game_loop::space::zones::refresh_siege_zone_for_all(&mut battle.world);
+        let exp = |world: &World| {
+            world
+                .objects
+                .get_component::<Player>(&RIVAL_LEADER)
+                .unwrap()
+                .exp
+        };
+        let exp_before = exp(&battle.world);
+        crate::game_loop::death::player_do_die(&mut battle.world, RIVAL_LEADER, OWNER_LEADER);
+        exp(&battle.world) < exp_before
+    };
+    let revive = |battle: &mut Battle| {
+        crate::game_loop::death::do_revive(&mut battle.world, RIVAL_LEADER);
+    };
+
+    assert_eq!(
+        use_charm(&mut battle, CHARM_FROM_LEVEL_20),
+        2,
+        "wrong grade"
+    );
+    assert!(loses_exp_at(&mut battle, FIELD));
+    revive(&mut battle);
+
+    assert_eq!(use_charm(&mut battle, CHARM_FOR_BEGINNERS), 1);
+    assert_eq!(shows_charm(&mut battle), Some(true));
+    assert!(!loses_exp_at(&mut battle, FIELD));
+    assert_eq!(shows_charm(&mut battle), Some(false));
+    revive(&mut battle);
+    assert!(loses_exp_at(&mut battle, FIELD), "it saves one death");
+    revive(&mut battle);
+
+    assert_eq!(use_charm(&mut battle, CHARM_FOR_BEGINNERS), 0);
+    assert!(loses_exp_at(&mut battle, FAR_AWAY));
+    revive(&mut battle);
+    assert_eq!(shows_charm(&mut battle), Some(false));
+    assert!(loses_exp_at(&mut battle, FIELD));
+}

@@ -332,6 +332,7 @@ pub(crate) fn do_revive(world: &mut World, player_oid: i32) {
         p.revive_request = None;
         restore_pools(&mut vitals, &mut pvitals, hp, mp, cp);
     }
+    super::charm_of_courage::use_up(world, player_oid);
     broadcast::broadcast_including_self(world, player_oid, &server_packets::revive(player_oid));
     crate::game_loop::seven_signs::rift::on_player_revived(world, player_oid);
     crate::game_loop::party::notify_party_vitals(world, player_oid);
@@ -394,5 +395,3 @@ fn revive_pet(
     // The revived state is what should persist if the owner logs out now.
     crate::game_loop::servitor::sync_pet_row(world, owner_oid);
 }
-
-

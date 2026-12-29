@@ -406,8 +406,10 @@ end (`Player.karma`, never negative, > 0 = PK):
   `PeaceZoneDeathNoPenalty` (Character.ini, CT_0 default True) is on; applied in
   siege zones and quartered there or when the victim's clan declared war on the
   killer's. The loss is capped at a tenth of the level's exp span and can take
-  several levels (Classic's `DelevelMinimum` key is removed). Charm of Courage
-  is not modelled.
+  several levels (Classic's `DelevelMinimum` key is removed).
+- **Charm of Courage** — as in aCis, the next death in a siege costs no exp. The
+  charm ends with that death, with a resurrection or at logout. Unlike aCis, the item is
+  used up. Each grade is for one range of levels.
 - **`checkPvpSkill`** (`combat::pvp::check_pvp_skill`) — a bad (debuff or
   `isBad`) single-target skill on a player, cast by a player or by a summon for
   its owner, is refused with `THAT_IS_THE_INCORRECT_TARGET` unless one of
@@ -1372,8 +1374,6 @@ crash loses 10 seconds at most. The row is removed when the siege ends.
   karma. CT_0 leaves defenders where they are and sends every attacker to town.
   Peace zones and game masters are left alone.
 
-## Clan-hall sieges
-
 ## Castle manor
 
 The rules are those of aCis, with these differences:
@@ -1382,6 +1382,8 @@ The rules are those of aCis, with these differences:
 - The plans are saved with each change of the lord and with each sale.
 - The areas of the castles are those of C4.
 - The adena reserved for crops that nobody sold comes back untaxed (aCis taxes it).
+
+## Clan-hall sieges
 
 The conquerable halls (`game_loop/hall_siege/`): Devastated Castle,
 Fortress of Resistance and Fortress of the Dead are won on a boss; Bandit

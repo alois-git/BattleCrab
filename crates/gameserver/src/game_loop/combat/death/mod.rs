@@ -21,6 +21,7 @@
 //! - `resurrect` — revive requests/answers, the restore percentages, pet
 //!   revive, and raid points.
 
+pub(crate) mod charm_of_courage;
 pub(crate) mod death_penalty;
 mod item_drop;
 mod player_death;
@@ -39,13 +40,14 @@ pub(crate) use player_death::{apply_death_exp_penalty, is_lucky, player_do_die};
 #[cfg(test)]
 pub(crate) use progression::check_player_skills;
 pub(crate) use progression::{
-    add_exp_and_sp, cap_level, consume_kill_vitality, give_all_available_skills, level_for_exp, maybe_skill_remove_on_delevel,
-    overhit_bonus, remove_exp_and_sp, reward_skill_grants, reward_skills, set_level,
+    add_exp_and_sp, cap_level, consume_kill_vitality, give_all_available_skills, level_for_exp,
+    maybe_skill_remove_on_delevel, overhit_bonus, remove_exp_and_sp, reward_skill_grants,
+    reward_skills, set_level,
 };
 pub(crate) use restart::{
     TELEPORT_WATCHDOG_PERIOD, die_options, handle_appearing, handle_request_restart_point,
-    teleport_player, teleport_player_scattered, teleport_player_within, teleport_to_object, teleport_to_town,
-    teleport_watchdog_tick,
+    teleport_player, teleport_player_scattered, teleport_player_within, teleport_to_object,
+    teleport_to_town, teleport_watchdog_tick,
 };
 #[cfg(test)]
 pub(crate) use resurrect::do_revive_with;
@@ -58,10 +60,10 @@ pub(crate) use resurrect::{
 pub(crate) use rewards::{PremiumDropRate, premium_drop_mult};
 
 #[cfg(test)]
+pub(crate) use item_drop::drop_player_items;
+#[cfg(test)]
 pub(crate) use rewards::{
     auto_loots_for_test, chest_drop_template_for_test, roll_champion_drops_for_test,
     roll_drops_for_test, roll_spoil_drops_for_test,
 };
-#[cfg(test)]
-pub(crate) use item_drop::drop_player_items;
 pub(crate) use rewards::{calculate_rewards, give_item};
