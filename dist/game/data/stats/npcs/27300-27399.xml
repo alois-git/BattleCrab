@@ -105,6 +105,7 @@
 			</speed>
 			<hitTime>760</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="1" /> <!-- Heavy Armor Type -->
@@ -137,6 +138,7 @@
 			</speed>
 			<hitTime>760</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="1" /> <!-- Heavy Armor Type -->
@@ -169,6 +171,7 @@
 			</speed>
 			<hitTime>760</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="1" /> <!-- Heavy Armor Type -->
@@ -201,6 +204,7 @@
 			</speed>
 			<hitTime>760</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="1" /> <!-- Heavy Armor Type -->
@@ -233,6 +237,7 @@
 			</speed>
 			<hitTime>760</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="1" /> <!-- Heavy Armor Type -->
@@ -265,6 +270,7 @@
 			</speed>
 			<hitTime>760</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="1" /> <!-- Heavy Armor Type -->
@@ -297,6 +303,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="1" /> <!-- Heavy Armor Type -->
@@ -329,6 +336,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="3" /> <!-- Light Armor Type -->
@@ -360,6 +368,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="1" /> <!-- Heavy Armor Type -->
@@ -391,6 +400,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="1" /> <!-- Heavy Armor Type -->
@@ -422,6 +432,7 @@
 			</speed>
 			<hitTime>610</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4408" level="17" /> <!-- HP Increase (9x) -->
 			<skill id="4414" level="3" /> <!-- Light Armor Type -->

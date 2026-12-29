@@ -186,8 +186,8 @@ pub struct NpcTemplate {
     /// monster accepts manor seeds (the `Sow` effect's `canBeSown()` gate).
     pub can_be_sown: bool,
     /// `<status undying>` (Java `NpcTemplate.isUndying`, default false) — the
-    /// NPC cannot be killed. 681 NPCs carry it on this dist. Read by the
-    /// champion-monster lottery, which must never pick one.
+    /// NPC cannot be killed: damage leaves it at least 1 HP. Such a monster never
+    /// becomes a champion.
     pub undying: bool,
     pub flying: bool,
     pub random_walk: bool,

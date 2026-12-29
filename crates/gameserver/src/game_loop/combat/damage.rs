@@ -393,10 +393,14 @@ fn npc_lose_hp(
     };
     // CT_0 `setInvul`: the hit still counts for hate and scripts, only the HP
     // stays.
-    let is_invulnerable = world
+    let flags = world
         .objects
         .get_component::<crate::model::components::player::AdminFlags>(&npc_oid)
-        .is_some_and(|flags| flags.invul);
+        .copied()
+        .unwrap_or_default();
+    let is_invulnerable = flags.invul;
+    let is_undying =
+        flags.undying || npc::npc_template(world, npc_oid).is_some_and(|t| t.undying);
     // `AttackableAI.onEvtAttacked`: an NPC whose core AI a script disabled
     // still hates and runs, but does not turn on its attacker.
     let core_ai_disabled = npc::core_ai_disabled(world, npc_oid);
@@ -452,7 +456,9 @@ fn npc_lose_hp(
         if !is_invulnerable {
             vitals.cur_hp -= damage / champion_divisor;
         }
-        if vitals.cur_hp <= 0.0 {
+        if is_undying {
+            vitals.cur_hp = vitals.cur_hp.max(1.0);
+        } else if vitals.cur_hp <= 0.0 {
             vitals.cur_hp = 0.0;
             died = true;
         }
