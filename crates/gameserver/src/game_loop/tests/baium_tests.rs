@@ -28,7 +28,7 @@ const FAR_FROM_THE_ROOF: (i32, i32, i32) = (147450, 27120, -2208);
 
 const TICKS_PER_MINUTE: u64 = 600;
 /// From the click on the statue until the archangels come.
-const AWAKENING_TICKS: u64 = 200 + 60 + 30 + 80;
+const AWAKENING_TICKS: u64 = 115 + 73 + 80;
 
 const BAIUM_GIFT: i32 = 4136;
 const NORMAL_ATTACK: i32 = 4127;
@@ -165,14 +165,16 @@ fn baium_wakes_up_and_strikes_who_woke_him() {
             }
         }
         match tick {
-            259 => assert!(is_near(&world, PLAYER, ENTRANCE, 0)),
-            260 => assert!(is_near(&world, PLAYER, GIFT_PLACE, 0)),
-            290 => assert_eq!(cast_of(&world, baium), Some((BAIUM_GIFT, PLAYER))),
+            187 => assert!(is_near(&world, PLAYER, ENTRANCE, 0)),
+            188 => {
+                assert!(is_near(&world, PLAYER, GIFT_PLACE, 0));
+                assert_eq!(cast_of(&world, baium), Some((BAIUM_GIFT, PLAYER)));
+            }
             _ => {}
         }
     }
-    assert_eq!(poses, [(25, 2), (200, 3), (290, 1)]);
-    assert_eq!(earthquakes, [60]);
+    assert_eq!(poses, [(115, 3), (188, 1)]);
+    assert_eq!(earthquakes, [20]);
     assert_eq!(npc_count(&mut world, ARCHANGEL), 0);
 
     advance_ticks(&mut world, 1);
@@ -186,7 +188,7 @@ fn another_player_takes_the_blow_when_the_first_one_left() {
     let _other_rx = player_at(&mut world, 2, OTHER, (115500, 17000, 10078));
     let baium = wake_baium(&mut world);
     move_player(&mut world, PLAYER, FAR_FROM_THE_ROOF);
-    advance_ticks(&mut world, 290);
+    advance_ticks(&mut world, 188);
     assert_eq!(cast_of(&world, baium), Some((BAIUM_GIFT, OTHER)));
 }
 
@@ -215,7 +217,7 @@ fn baium_mocks_a_hero() {
         let player = world.objects.get_component_mut::<Player>(&PLAYER).unwrap();
         player.is_hero = is_hero;
         drain(&mut rx);
-        fire_timer(&mut world, baium, "PLAYER_KILL");
+        fire_timer(&mut world, baium, "STRIKE_VICTIM");
         let message = server_packets::opcodes::EX_SHOW_SCREEN_MESSAGE;
         drain(&mut rx).iter().any(|packet| is_ex(packet, message))
     };
@@ -329,6 +331,36 @@ fn an_archangel_attacks_players_first_and_baium_when_there_are_none() {
         is_wounded(&world)
     });
     assert!(wounded_after.is_some());
+}
+
+#[test]
+fn archangels_turn_against_baium_while_both_sides_are_wounded_alike() {
+    let ((mut world, _db, _link), baium, _rx) = fight_world();
+    let archangels = npcs_of(&mut world, ARCHANGEL);
+    let mut turned_after = |damage_to_baium: f64, damage_to_archangels: f64, pair: i32| {
+        world.baium.damage_to_baium = damage_to_baium;
+        world.baium.damage_to_archangels = damage_to_archangels;
+        world.force_rolls([pair]);
+        fire_timer(&mut world, baium, "TURN_ARCHANGELS");
+        world.clear_forced_rolls();
+        for &archangel in &archangels {
+            let (x, y, z) = place_of(&world, baium);
+            relocate_npc(&mut world, archangel, x + 30, y, z, 0);
+            move_player(&mut world, PLAYER, (x + 60, y, z));
+            fire_timer(&mut world, archangel, "SELECT_TARGET");
+        }
+        let hates_baium = |archangel: &i32| {
+            let aggro = world
+                .objects
+                .get_component::<model::npc::AggroList>(archangel);
+            aggro.unwrap().most_hated() == Some(baium)
+        };
+        archangels.iter().filter(|oid| hates_baium(oid)).count()
+    };
+    assert_eq!(turned_after(2730.0, 1000.0, 0), 2);
+    assert_eq!(turned_after(2730.0, 1000.0, 3), 3);
+    assert_eq!(turned_after(2730.0, 100.0, 0), 0);
+    assert_eq!(turned_after(100.0, 1000.0, 0), 0);
 }
 
 #[test]

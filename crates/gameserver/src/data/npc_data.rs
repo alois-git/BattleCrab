@@ -153,6 +153,8 @@ pub struct NpcTemplate {
     // <acquire> (consumed in G9, trivially cheap to carry now).
     pub exp: f64,
     pub sp: f64,
+    /// Raid points for the whole kill, shared by those who made it.
+    pub raid_points: i32,
 
     /// `<corpseTime>` (seconds); `None` = `Config.DEFAULT_CORPSE_TIME`.
     pub corpse_time: Option<i32>,
@@ -615,6 +617,7 @@ pub fn default_template(id: i32) -> NpcTemplate {
         base_shield_rate_percent: 0.0,
         exp: 0.0,
         sp: 0.0,
+        raid_points: 0,
         corpse_time: None,
         ex_crt_effect: true,
         drop_list_death: Vec::new(),
@@ -924,6 +927,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                 if let Some(t) = cur.as_mut() {
                     set_f64(&e, "exp", &mut t.exp);
                     set_f64(&e, "sp", &mut t.sp);
+                    set_i32(&e, "raidPoints", &mut t.raid_points);
                 }
             }
             "equipment" => {

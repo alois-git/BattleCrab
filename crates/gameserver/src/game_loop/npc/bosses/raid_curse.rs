@@ -11,8 +11,6 @@
 //!
 //! | skill | effects | duration | when |
 //! |---|---|---|---|
-//! | 4215 `RAID_CURSE`  | `Mute` + `PhysicalMute` | 3600 s | casting a **good** skill nearby |
-//! | 4515 `RAID_CURSE2` | `BlockActions`          | 120 s  | attacking it, or casting a **bad** skill nearby |
 
 use crate::game_loop::npc::lvl_of_npc;
 use crate::game_loop::skills::skill_by_id;
@@ -96,13 +94,12 @@ pub(crate) fn on_raid_attacked(world: &mut World, npc_oid: i32, attacker_oid: i3
 }
 
 /// The post-cast check: a creature casting **near** a raid boss that is in
-/// combat is cursed even without touching it — silenced for a good skill,
-/// petrified for a bad one.
+/// combat is silenced even without touching it.
 ///
 /// Java scans every `Attackable` within `ALT_PARTY_RANGE` of the caster, so
 /// helping a low-level party from outside the fight is caught too. The boss
 /// must be `isInCombat()`: casting near an idle boss is free.
-pub(crate) fn on_skill_cast_near_raid(world: &mut World, caster_oid: i32, skill_is_bad: bool) {
+pub(crate) fn on_skill_cast_near_raid(world: &mut World, caster_oid: i32) {
     if world.cfg.npc.disable_raid_curse || !is_playable(world, caster_oid) {
         return;
     }
@@ -117,12 +114,7 @@ pub(crate) fn on_skill_cast_near_raid(world: &mut World, caster_oid: i32, skill_
         if !in_combat(world, npc_oid) || !should_curse(world, npc_oid, caster_oid) {
             continue;
         }
-        let curse = if skill_is_bad {
-            RAID_CURSE2
-        } else {
-            RAID_CURSE
-        };
-        apply_curse(world, npc_oid, caster_oid, curse);
+        apply_curse(world, npc_oid, caster_oid, RAID_CURSE);
         return; // one curse is enough
     }
 }

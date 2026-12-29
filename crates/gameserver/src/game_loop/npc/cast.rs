@@ -812,7 +812,7 @@ fn start_ordered_cast(
     crate::game_loop::skills::cast::begin_cast(
         world, npc_oid, target_oid, skill, seq, hit_ms, 0, cool_ms,
     );
-    crate::game_loop::raid_curse::on_skill_cast_near_raid(world, npc_oid, skill.is_bad());
+    crate::game_loop::raid_curse::on_skill_cast_near_raid(world, npc_oid);
 }
 
 pub(super) fn collision_radius(world: &World, oid: i32) -> f64 {

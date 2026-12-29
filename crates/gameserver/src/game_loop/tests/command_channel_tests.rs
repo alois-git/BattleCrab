@@ -365,9 +365,9 @@ fn the_ground_item(world: &World) -> i32 {
 }
 
 /// A ≥`RaidLootRightsCCSize` command channel that strikes a raid boss first
-/// claims looting rights ("You have looting rights!" on channel 16), the kill
-/// drops to the ground owned by the CC leader (`AutoLootRaids` off overrides
-/// `AutoLoot` on), and only channel members may pick the drop up.
+/// claims looting rights, the kill drops to the ground owned by the leader of the
+/// channel (`AutoLootRaids` off overrides `AutoLoot` on), and only the leader's
+/// party may pick the drop up.
 #[test]
 fn raid_loot_rights_protect_the_drop_for_the_channel() {
     let (mut world, ..) = test_world();
@@ -392,14 +392,8 @@ fn raid_loot_rights_protect_the_drop_for_the_channel() {
         "the channel holds the claim"
     );
     for rx in &mut rxs {
-        let pkts = drain(rx);
-        let say = pkts
-            .iter()
-            .find(|p| p[0] == opcodes::CREATURE_SAY)
-            .expect("looting-rights announcement");
-        let (oid, ty, _, text, _) = parse_creature_say(say);
-        assert_eq!((oid, ty), (0, 16), "sender 0 on PARTYROOM_ALL");
-        assert_eq!(text, "You have looting rights!");
+        let messages = ids_after_opcode(&drain(rx), opcodes::SYSTEM_MESSAGE);
+        assert!(messages.contains(&sm_ids::S1_S_COMMAND_CHANNEL_HAS_LOOTING_RIGHTS));
     }
 
     // Kill: the drop lands on the ground (AutoLootRaids=False beats
@@ -432,15 +426,30 @@ fn raid_loot_rights_protect_the_drop_for_the_channel() {
             .is_some()
     );
 
-    // A member of the *other* CC party may (isInLooterParty via the channel).
+    // Nor may the other party of the channel, although it killed the boss.
     ground_items::pickup_ground_item(&mut world, 4, 3004, ground);
+    assert_eq!(count_of_item(&world, 3004, 9550), 0);
+
+    ground_items::pickup_ground_item(&mut world, 2, 3002, ground);
     assert!(
         world
             .objects
             .get_component::<model::components::commerce::GroundItem>(&ground)
             .is_none()
     );
-    assert_eq!(count_of_item(&world, 3004, 9550), 1);
+    assert_eq!(count_of_item(&world, 3002, 9550), 1);
+}
+
+#[test]
+fn queen_ant_gives_her_loot_only_to_a_channel_of_36() {
+    use crate::scripts::queen_ant::QUEEN_ANT;
+    let (mut world, ..) = test_world();
+    world.cfg.character.raid_loot_rights_cc_size = 4;
+    let _rxs = two_parties(&mut world);
+    form_channel(&mut world);
+    spawn_dropper(&mut world, 9100, QUEEN_ANT, "GrandBoss", 9550);
+    combat::npc_receive_damage(&mut world, 9100, 3004, 10.0, false);
+    assert_eq!(command_channel::loot_rights_cc(&world, 9100), None);
 }
 
 /// Without a command channel, the drop of a raid boss belongs to the player who

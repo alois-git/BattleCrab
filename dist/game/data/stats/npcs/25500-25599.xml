@@ -29,7 +29,7 @@
 	<npc id="25501" level="30" type="RaidBoss" name="Boss Akata" title="Raid Boss">
 		<parameters>
 			<minions name="Privates">
-				<npc id="25502" count="2" respawnTime="360" weightPoint="1" /> <!-- Akata's Thug -->
+				<npc id="25502" count="3" respawnTime="360" weightPoint="1" /> <!-- Akata's Thug -->
 				<npc id="25503" count="2" respawnTime="360" weightPoint="1" /> <!-- Akata's Lackey -->
 			</minions>
 			<param name="RaidSpawnMusic" value="Rm03_A" />
@@ -37,7 +37,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="8528" /> <!-- rhand: For Monsters Only (Doom Hammer) -->
-		<acquire exp="2308288.111" sp="111484" />
+		<acquire exp="2308288.111" sp="111484" raidPoints="416" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="53690.0336885106" hpRegen="21.714038575401" mp="329.4" mpRegen="1.5" />
 			<attack physical="111.218777383212" magical="7.21487767094488" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -143,7 +143,7 @@
 	<npc id="25504" level="39" type="RaidBoss" name="Nellis' Vengeful Spirit" title="Raid Boss">
 		<parameters>
 			<minions name="Privates">
-				<npc id="25505" count="2" respawnTime="360" weightPoint="1" /> <!-- Nellis' Follower -->
+				<npc id="25505" count="3" respawnTime="360" weightPoint="1" /> <!-- Nellis' Follower -->
 			</minions>
 			<param name="RaidSpawnMusic" value="Rm01_A" />
 			<skill name="RangeHold_a" id="4197" level="3" /> <!-- Hold -->
@@ -151,7 +151,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="8532" /> <!-- rhand: For Monsters Only (Spinebone Sword) -->
-		<acquire exp="1988451.023" sp="173127" />
+		<acquire exp="1988451.023" sp="173127" raidPoints="608" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="86871.3492917109" hpRegen="32.4117473308651" mp="463.32" mpRegen="1.8" />
 			<attack physical="219.969353828243" magical="17.2993902271801" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -251,8 +251,8 @@
 	<npc id="25506" level="37" type="RaidBoss" name="Rayito the Looter" title="Raid Boss">
 		<parameters>
 			<minions name="Privates">
-				<npc id="25507" count="2" respawnTime="360" weightPoint="1" /> <!-- Rayito's Henchman -->
-				<npc id="25508" count="2" respawnTime="360" weightPoint="1" /> <!-- Rayito's Henchman -->
+				<npc id="25507" count="1" respawnTime="360" weightPoint="1" /> <!-- Rayito's Henchman -->
+				<npc id="25508" count="3" respawnTime="360" weightPoint="1" /> <!-- Rayito's Henchman -->
 			</minions>
 			<param name="RaidSpawnMusic" value="Rm02_A" />
 			<skill name="RangeHold_a" id="4197" level="3" /> <!-- Hold -->
@@ -260,7 +260,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="67" lhand="633" /> <!-- rhand: Orcish Sword lhand: Zubei's Shield -->
-		<acquire exp="1932589.238" sp="153693" />
+		<acquire exp="1932589.238" sp="153693" raidPoints="564" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="77592.6570606263" hpRegen="29.4232868171158" mp="432.72" mpRegen="1.8" />
 			<attack physical="190.062213768403" magical="15.0683165832128" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -370,8 +370,8 @@
 	<npc id="25509" level="53" type="RaidBoss" name="Dark Shaman Varangka" title="Raid Boss">
 		<parameters>
 			<minions name="Privates">
-				<npc id="25511" count="2" respawnTime="360" weightPoint="1" /> <!-- Varangka's Page -->
-				<npc id="25510" count="2" respawnTime="360" weightPoint="1" /> <!-- Varangka's Descendant -->
+				<npc id="25511" count="4" respawnTime="360" weightPoint="1" /> <!-- Varangka's Page -->
+				<npc id="25510" count="1" respawnTime="360" weightPoint="1" /> <!-- Varangka's Descendant -->
 			</minions>
 			<param name="RaidSpawnMusic" value="Rm01_A" />
 			<skill name="DDMagic_a" id="4195" level="5" /> <!-- BOSS Twister -->
@@ -381,7 +381,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="316" /> <!-- rhand: Sage's Blood -->
-		<acquire exp="2368104.298" sp="300304" />
+		<acquire exp="2368104.298" sp="300304" raidPoints="1004" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="175997.603312156" hpRegen="60.1633937196702" mp="832.4" mpRegen="2.4" />
 			<attack physical="546.57712453747" magical="80.622272933299" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -509,7 +509,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="2313339.772" sp="287521" />
+		<acquire exp="2313339.772" sp="287521" raidPoints="972" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="338083.307894979" hpRegen="145.221991187936" mp="804" mpRegen="2.4" />
 			<attack physical="1032.30240396227" magical="293.0909536533" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -580,15 +580,15 @@
 	<npc id="25514" level="80" type="RaidBoss" name="Queen Shyeed" title="Raid Boss">
 		<parameters>
 			<minions name="Privates">
-				<npc id="25516" count="2" respawnTime="360" weightPoint="1" /> <!-- Spiked Stakato -->
-				<npc id="25515" count="2" respawnTime="360" weightPoint="1" /> <!-- Spiked Stakato -->
+				<npc id="25516" count="1" respawnTime="360" weightPoint="1" /> <!-- Spiked Stakato -->
+				<npc id="25515" count="3" respawnTime="360" weightPoint="1" /> <!-- Spiked Stakato -->
 			</minions>
 			<param name="RaidSpawnMusic" value="Rm02_A" />
 			<skill name="RangeHold_a" id="4197" level="8" /> <!-- Hold -->
 		</parameters>
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
-		<acquire exp="3775960.823" sp="557272" />
+		<acquire exp="3775960.823" sp="557272" raidPoints="1896" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="300327.053710865" hpRegen="92.3387631310317" mp="1674.8" mpRegen="3" />
 			<attack physical="1445.33274686674" magical="280.52213944732" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -828,7 +828,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="5168419.02" sp="839126" />
+		<acquire exp="5168419.02" sp="839126" raidPoints="3056" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="776489.863367776" hpRegen="302.659981219819" mp="1442.4" mpRegen="3" />
 			<attack physical="4680.09940116917" magical="3338.16498534774" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -894,7 +894,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="5267107.728" sp="1171763" />
+		<acquire exp="5267107.728" sp="1171763" raidPoints="3228" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="401886.766608773" hpRegen="124.302529182249" mp="1540.8" mpRegen="3" />
 			<attack physical="2501.79548333906" magical="888.048862829437" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1001,7 +1001,7 @@
 			<height normal="20" grown="24" />
 		</collision>
 	</npc>
-	<npc id="25527" level="80" type="RaidBoss" name="Uruka" title="Raid Boss">
+	<npc id="25527" level="86" type="RaidBoss" name="Uruka" title="Raid Boss">
 		<parameters>
 			<param name="RaidSpawnMusic" value="Rm03_A" />
 			<skill name="SelfRangeCancel_a" id="4177" level="10" /> <!-- BOSS Cancel Magic -->
@@ -1011,7 +1011,7 @@
 		</parameters>
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
-		<acquire exp="4363594.726" sp="557272" />
+		<acquire exp="4363594.726" sp="557272" raidPoints="2100" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="675862.82488359" hpRegen="259.751563024682" mp="203.52" mpRegen="3.18" />
 			<attack physical="3068.49967024509" magical="1381.13520659718" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -1024,12 +1024,12 @@
 		<status undying="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
-			<skill id="4172" level="5" /> <!-- Shock -->
-			<skill id="4173" level="4" /> <!-- BOSS Might -->
-			<skill id="4177" level="3" /> <!-- BOSS Cancel Magic -->
+			<skill id="4172" level="10" /> <!-- Shock -->
+			<skill id="4173" level="10" /> <!-- BOSS Might -->
+			<skill id="4177" level="10" /> <!-- BOSS Cancel Magic -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
 			<skill id="4494" level="1" /> <!-- Raid Boss -->
-			<skill id="4721" level="5" /> <!-- BOSS Strike -->
+			<skill id="4721" level="10" /> <!-- BOSS Strike -->
 			<skill id="5179" level="1" /> <!-- Raid Boss - Level 86 -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>

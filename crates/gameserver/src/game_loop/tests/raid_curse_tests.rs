@@ -112,32 +112,17 @@ fn the_disable_config_is_honoured() {
     assert!(!has_buff(&world, PLAYER, RAID_CURSE2));
 }
 
-/// Casting a **bad** skill near a boss that is fighting petrifies; a **good**
-/// one silences. This is the clause the damage-side check never sees — a
-/// high-level player buffing a low-level party from outside the fight.
 #[test]
-fn casting_near_a_fighting_raid_boss_curses_by_skill_kind() {
-    for (is_bad, expected) in [(true, RAID_CURSE2), (false, RAID_CURSE)] {
-        let (mut world, _db, _l) = curse_world();
-        let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-        add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
-        set_level(&mut world, PLAYER, 40);
-        // The boss must be in combat: someone else is fighting it.
-        world
-            .objects
-            .get_component_mut::<AggroList>(&BOSS)
-            .unwrap()
-            .0
-            .entry(PLAYER + 1)
-            .or_default()
-            .damage = 100.0;
+fn casting_near_a_fighting_raid_boss_silences() {
+    let (mut world, _db, _l) = curse_world();
+    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
+    set_level(&mut world, PLAYER, 40);
+    record_damage(&mut world, PLAYER + 1, 100.0);
 
-        crate::game_loop::raid_curse::on_skill_cast_near_raid(&mut world, PLAYER, is_bad);
-        assert!(
-            has_buff(&world, PLAYER, expected),
-            "is_bad={is_bad} should apply {expected}"
-        );
-    }
+    crate::game_loop::raid_curse::on_skill_cast_near_raid(&mut world, PLAYER);
+    assert!(has_buff(&world, PLAYER, RAID_CURSE));
+    assert!(!has_buff(&world, PLAYER, RAID_CURSE2));
 }
 
 /// An **idle** boss curses nobody — casting near one that is not fighting is
@@ -149,9 +134,9 @@ fn casting_near_an_idle_raid_boss_is_free() {
     add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
     set_level(&mut world, PLAYER, 40);
 
-    crate::game_loop::raid_curse::on_skill_cast_near_raid(&mut world, PLAYER, true);
+    crate::game_loop::raid_curse::on_skill_cast_near_raid(&mut world, PLAYER);
     assert!(
-        !has_buff(&world, PLAYER, RAID_CURSE2),
+        !has_buff(&world, PLAYER, RAID_CURSE),
         "an idle boss does not curse"
     );
 }
@@ -348,60 +333,122 @@ fn points_of(world: &World, oid: i32) -> i32 {
     world.raid_points.total(oid)
 }
 
-/// CT_0 `level / 2 + Rnd.get(-5, 5)`, with the roll forced to its middle.
-fn expected_points(world: &World) -> i32 {
-    crate::game_loop::helpers::level_of(world, BOSS).unwrap() / 2
+const BOSS_POINTS: i32 = 1000;
+
+fn record_damage(world: &mut World, player: i32, damage: f64) {
+    let aggro = world.objects.get_component_mut::<AggroList>(&BOSS).unwrap();
+    aggro.0.entry(player).or_default().damage = damage;
 }
 
-/// Killing a raid boss gives the killer `level / 2 ± 5` points for that boss,
-/// and the record shows them with rank 1.
-#[test]
-fn killing_a_raid_boss_awards_raid_points() {
+/// Players stand near a level 20 boss who is worth [`BOSS_POINTS`].
+fn boss_fight(players: &[i32]) -> (World, Vec<UnboundedReceiver<bytes::Bytes>>) {
     let (mut world, _db, _l) = curse_world();
-    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    let mut template = world.data.npc_data.get(BOSS_NPC).unwrap().clone();
+    template.raid_points = BOSS_POINTS;
+    world.data.npc_data.insert_for_test(template);
     add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
-
-    world.force_rolls(std::iter::repeat_n(5, 64));
-    crate::game_loop::npc::npc_do_die(&mut world, BOSS, PLAYER);
-    let want = expected_points(&world);
-    assert!(want > 0);
-    assert_eq!(points_of(&world, PLAYER), want);
-    assert_eq!(world.raid_points.0[&PLAYER][&BOSS_NPC], want, "kept per boss");
-    assert_eq!(world.raid_points.rank_list()[&PLAYER], 1);
+    let receivers = (CID..)
+        .zip(players)
+        .map(|(client_id, &player)| ingame_caster(&mut world, client_id, player, 0, 0))
+        .collect();
+    for &player in players {
+        set_level(&mut world, player, 20);
+    }
+    (world, receivers)
 }
 
-/// An ordinary monster awards none.
+fn kill_boss(world: &mut World, damages: &[(i32, f64)]) {
+    for &(player, damage) in damages {
+        record_damage(world, player, damage);
+    }
+    crate::game_loop::npc::npc_do_die(world, BOSS, damages[0].0);
+}
+
+#[test]
+fn raid_points_are_shared_by_damage() {
+    const OTHER: i32 = PLAYER + 1;
+    let (mut world, mut receivers) = boss_fight(&[PLAYER, OTHER]);
+    for rx in &mut receivers {
+        drain(rx);
+    }
+    kill_boss(&mut world, &[(PLAYER, 750.0), (OTHER, 250.0)]);
+
+    assert_eq!(points_of(&world, PLAYER), 750);
+    assert_eq!(points_of(&world, OTHER), 250);
+    assert_eq!(
+        world.raid_points.0[&PLAYER][&BOSS_NPC], 750,
+        "kept per boss"
+    );
+    assert_eq!(world.raid_points.rank_list()[&PLAYER], 1);
+    let messages = ids_after_opcode(
+        &drain(&mut receivers[1]),
+        server_packets::opcodes::SYSTEM_MESSAGE,
+    );
+    let sm_ids = [
+        server_packets::sm_ids::YOU_HAVE_EARNED_S1_RAID_POINT_S,
+        server_packets::sm_ids::CONGRATULATIONS_YOUR_RAID_WAS_SUCCESSFUL,
+    ];
+    for id in sm_ids {
+        assert!(messages.contains(&id), "{id}");
+    }
+}
+
+#[test]
+fn a_high_level_player_earns_fewer_raid_points() {
+    let (mut world, _receivers) = boss_fight(&[PLAYER]);
+    set_level(&mut world, PLAYER, 26);
+    kill_boss(&mut world, &[(PLAYER, 100.0)]);
+    assert_eq!(points_of(&world, PLAYER), 833, "6 levels above the boss");
+}
+
 #[test]
 fn an_ordinary_monster_awards_no_raid_points() {
     let (mut world, _db, _l) = curse_world();
     let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_test_npc(&mut world, BOSS, MOB_NPC, "Monster", 20, 60, 0, 0);
-
-    crate::game_loop::npc::npc_do_die(&mut world, BOSS, PLAYER);
+    kill_boss(&mut world, &[(PLAYER, 100.0)]);
     assert_eq!(points_of(&world, PLAYER), 0);
 }
 
-/// Every party member gets the full award, wherever they stand (CT_0 has no
-/// split and no range check).
 #[test]
-fn every_party_member_earns_the_raid_points() {
+fn a_party_shares_its_raid_points_among_those_near_the_boss() {
+    const HEALER: i32 = PLAYER + 1;
+    const FAR_AWAY: i32 = PLAYER + 2;
+    let (mut world, _receivers) = boss_fight(&[PLAYER, HEALER, FAR_AWAY]);
+    make_party(
+        &mut world,
+        &[PLAYER, HEALER, FAR_AWAY],
+        LootRule::FindersKeepers,
+    );
+    let far = world.objects.get_component_mut::<Position>(&FAR_AWAY);
+    far.unwrap().x += 100_000;
+    kill_boss(&mut world, &[(PLAYER, 100.0)]);
+
+    let bonus = crate::model::party::exp_sp_bonus(2, 1.0);
+    let share = (f64::from(BOSS_POINTS) * bonus / 2.0) as i32;
+    assert_eq!(points_of(&world, PLAYER), share);
+    assert_eq!(points_of(&world, HEALER), share, "without a hit");
+    assert_eq!(points_of(&world, FAR_AWAY), 0);
+}
+
+#[test]
+fn a_small_clan_earns_nothing_from_the_monthly_reset() {
     let (mut world, _db, _l) = curse_world();
     let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    let mate = PLAYER + 1;
-    let _rx2 = ingame_caster(&mut world, CID + 1, mate, 40, 0);
-    add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
-    make_party(&mut world, &[PLAYER, mate], LootRule::FindersKeepers);
+    let clan_id = 77;
+    let mut clan = test_clan(clan_id, PLAYER);
+    clan.level = 4;
+    clan.members.push(clan_leader(PLAYER));
+    world.clans.insert(clan_id, clan);
     world
-        .objects
-        .get_component_mut::<Position>(&mate)
-        .unwrap()
-        .x += 100_000;
-
-    world.force_rolls(std::iter::repeat_n(5, 64));
-    crate::game_loop::npc::npc_do_die(&mut world, BOSS, PLAYER);
-    let want = expected_points(&world);
-    assert_eq!(points_of(&world, PLAYER), want);
-    assert_eq!(points_of(&world, mate), want, "far away, still rewarded");
+        .raid_points
+        .0
+        .entry(PLAYER)
+        .or_default()
+        .insert(BOSS_NPC, 10);
+    crate::game_loop::npc::raid_points::reset(&mut world);
+    assert_eq!(world.clans[&clan_id].reputation_score, 0);
+    assert!(world.raid_points.0.is_empty());
 }
 
 /// The monthly reset pays the clan of a ranked member and wipes the points.
@@ -420,16 +467,37 @@ fn the_monthly_reset_pays_clan_reputation_and_wipes_the_points() {
     assert!(world.raid_points.0.is_empty());
 }
 
-/// CT_0's datapack carries no `<acquire raidPoints>`: raid points come from
-/// `RaidBoss.doDie`'s formula, and the port no longer reads the attribute.
 #[test]
-fn the_ct0_datapack_ships_no_raid_points() {
-    let dir = format!("{}data/stats/npcs", crate::data::DIST_GAME);
-    for entry in std::fs::read_dir(&dir).expect("npc dir") {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|e| e == "xml") {
-            let body = std::fs::read_to_string(&path).unwrap();
-            assert!(!body.contains("raidPoints"), "{path:?}");
-        }
+fn the_datapack_says_what_each_boss_is_worth() {
+    let npcs = crate::data::NpcData::load_from(crate::data::DIST_GAME);
+    for (npc_id, points) in [
+        (29068, 38_248),
+        (29028, 30_780),
+        (29001, 1680),
+        (25339, 1352),
+    ] {
+        assert_eq!(npcs.get(npc_id).unwrap().raid_points, points, "{npc_id}");
     }
+}
+
+#[test]
+fn the_monthly_reset_follows_the_clock_of_the_server() {
+    const HOUR_MS: i64 = 3_600_000;
+    let (mut world, _db, _l) = curse_world();
+    world
+        .raid_points
+        .0
+        .entry(PLAYER)
+        .or_default()
+        .insert(BOSS_NPC, 10);
+    let first_of_january_2027_ms = 1_798_761_600_000;
+    world.forced_now_millis = Some(first_of_january_2027_ms - HOUR_MS);
+
+    crate::game_loop::npc::raid_points::handle_reset(&mut world);
+    assert!(!world.raid_points.0.is_empty(), "31 December at 23:00");
+
+    crate::game_loop::time::set_test_zone_offset(2 * HOUR_MS);
+    crate::game_loop::npc::raid_points::handle_reset(&mut world);
+    crate::game_loop::time::set_test_zone_offset(0);
+    assert!(world.raid_points.0.is_empty(), "1 January at 01:00");
 }

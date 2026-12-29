@@ -12,6 +12,7 @@ use crate::game_loop::npc::bosses::threats::{
     Threats, is_in_combat, lost_quarters, weighted_damage,
 };
 use crate::game_loop::npc::{self, ai, cast, say};
+use crate::game_loop::party::command_channel;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::space::zones::{broadcast_to_zone, players_in_zone};
 use crate::game_loop::time::TICKS_PER_SECOND;
@@ -70,12 +71,18 @@ const ARCHANGEL_PLACES: [(i32, i32, i32, i32); 5] = [
     (114239, 17168, 10136, -1992),
 ];
 
+const ARCHANGEL_PAIRS: [&[usize]; 4] = [&[0, 1], &[2, 3], &[0, 2], &[1, 3, 4]];
+const TURN_ARCHANGELS_MS: u64 = 30_000;
+
+const MEMBERS_FOR_LOOT_RIGHTS: usize = 55;
+
 const MINUTE_MS: u64 = 60_000;
 const TICKS_PER_MINUTE: u64 = 60 * TICKS_PER_SECOND;
 const CUBE_LIFETIME_MS: u64 = 15 * MINUTE_MS;
 const MAX_TICKS_WITHOUT_ATTACK: u64 = 30 * TICKS_PER_MINUTE;
 const TICKS_BEFORE_HEAL: u64 = 5 * TICKS_PER_MINUTE;
 const SELECT_TARGET_MS: u64 = 5000;
+const MAX_TARGET_DISTANCE: f64 = 9000.0;
 const VICTIM_RANGE: f64 = 16000.0;
 const RANDOM_VICTIM_RANGE: f64 = 2000.0;
 const ARCHANGEL_SIGHT_RANGE: f64 = 1000.0;
@@ -89,6 +96,12 @@ pub struct BaiumState {
     /// Who woke Baium, or who takes the blow in their place.
     victim: i32,
     threats: Threats,
+    archangels: [i32; ARCHANGEL_PLACES.len()],
+    /// The archangels, by their place in `archangels`, who attack Baium now.
+    archangels_against_baium: &'static [usize],
+    /// By players, since the archangels were last turned.
+    pub(crate) damage_to_baium: f64,
+    pub(crate) damage_to_archangels: f64,
 }
 
 fn status_of(world: &World) -> i32 {
@@ -137,7 +150,7 @@ fn start_state(world: &mut World, victim: i32) {
         last_attack_tick: world.tick,
         last_attack_on_baium_tick: world.tick,
         victim,
-        threats: Threats::default(),
+        ..Default::default()
     };
 }
 
@@ -151,8 +164,11 @@ pub(crate) fn resume_fight(world: &mut World, baium: i32) {
 }
 
 fn spawn_archangels(ctx: &mut QuestCtx) {
-    for (x, y, z, heading) in ARCHANGEL_PLACES {
+    let baium = ctx.npc;
+    ctx.start_script_timer("TURN_ARCHANGELS", MINUTE_MS, baium, 0, false);
+    for (index, (x, y, z, heading)) in ARCHANGEL_PLACES.into_iter().enumerate() {
         if let Some(archangel) = ctx.add_spawn(ARCHANGEL, x, y, z, heading, false, 0) {
+            ctx.world.baium.archangels[index] = archangel;
             // Or it leaves Baium again as soon as it has reached him.
             npc::spawn_scripts::disable_random_walk(ctx.world, archangel);
             ctx.set_npc_can_return_to_spawn_point(archangel, false);
@@ -171,6 +187,33 @@ pub(crate) fn on_boss_killed(world: &mut World, baium: i32) {
     ctx.start_script_timer("CLEAR_ZONE", CUBE_LIFETIME_MS, 0, 0, false);
     ctx.cancel_script_timer("CHECK_ATTACK", baium, 0);
     ctx.cancel_script_timers("SELECT_TARGET");
+    ctx.cancel_script_timers("TURN_ARCHANGELS");
+}
+
+/// While the players wound Baium about as much as his archangels, some of
+/// these attack him too.
+fn turn_archangels(ctx: &mut QuestCtx) {
+    const WEIGHT_OF_ARCHANGELS: f64 = 2.73;
+    const BALANCED_WITHIN: f64 = 0.3;
+    let to_baium = 1.0 + ctx.world.baium.damage_to_baium;
+    let to_archangels = (1.0 + ctx.world.baium.damage_to_archangels) * WEIGHT_OF_ARCHANGELS;
+    let is_balanced =
+        (to_baium - to_archangels).abs() <= BALANCED_WITHIN * (to_baium + to_archangels);
+    ctx.world.baium.archangels_against_baium = if is_balanced {
+        ARCHANGEL_PAIRS[ctx.roll(ARCHANGEL_PAIRS.len() as i32) as usize]
+    } else {
+        &[]
+    };
+    ctx.world.baium.damage_to_baium = 0.0;
+    ctx.world.baium.damage_to_archangels = 0.0;
+    let baium = ctx.npc;
+    ctx.start_script_timer("TURN_ARCHANGELS", TURN_ARCHANGELS_MS, baium, 0, false);
+}
+
+fn is_against_baium(world: &World, archangel: i32) -> bool {
+    let state = &world.baium;
+    let mut attackers = state.archangels_against_baium.iter();
+    attackers.any(|&index| state.archangels[index] == archangel)
 }
 
 fn enter_roof(ctx: &mut QuestCtx) -> Option<String> {
@@ -200,11 +243,19 @@ fn wake_up(ctx: &mut QuestCtx) {
     grand_boss::set_status(ctx.world, BAIUM, status::IN_FIGHT);
     set_core_ai_disabled(ctx.world, baium, true);
     start_state(ctx.world, ctx.player);
-    ctx.start_script_timer("WAKEUP_ACTION", 2500, baium, 0, false);
-    ctx.start_script_timer("MANAGE_EARTHQUAKE", 6000, baium, 0, false);
-    ctx.start_script_timer("SOCIAL_ACTION", 20_000, baium, 0, false);
+    grant_loot_rights_to_channel_of(ctx.world, ctx.player, baium);
+    ctx.start_script_timer("MANAGE_EARTHQUAKE", 2000, baium, 0, false);
+    ctx.start_script_timer("SOCIAL_ACTION", 11_500, baium, 0, false);
     ctx.start_script_timer("CHECK_ATTACK", MINUTE_MS, baium, 0, false);
     ctx.delete_npc_oid(ctx.npc);
+}
+
+fn grant_loot_rights_to_channel_of(world: &mut World, player: i32, baium: i32) {
+    if let Some(channel) = command_channel::channel_of(world, player)
+        && command_channel::cc_members(world, channel).len() >= MEMBERS_FOR_LOOT_RIGHTS
+    {
+        command_channel::grant_loot_rights(world, baium, channel);
+    }
 }
 
 fn set_core_ai_disabled(world: &mut World, baium: i32, disabled: bool) {
@@ -228,24 +279,16 @@ fn player_near(world: &World, baium: i32) -> Option<i32> {
     })
 }
 
-fn bring_victim(ctx: &mut QuestCtx) {
+fn strike_victim(ctx: &mut QuestCtx) {
     let baium = ctx.npc;
     if !within_3d(ctx.world, baium, ctx.world.baium.victim, VICTIM_RANGE) {
         ctx.world.baium.victim = player_near(ctx.world, baium).unwrap_or(0);
     }
     let victim = ctx.world.baium.victim;
+    show_to_roof(ctx.world, &social_action(baium, 1));
     if victim != 0 {
         let (x, y, z) = GIFT_PLACE;
         death::teleport_player(ctx.world, victim, x, y, z);
-    }
-    ctx.start_script_timer("PLAYER_KILL", 3000, baium, 0, false);
-}
-
-fn strike_victim(ctx: &mut QuestCtx) {
-    let baium = ctx.npc;
-    let victim = ctx.world.baium.victim;
-    if victim != 0 && within_3d(ctx.world, baium, victim, VICTIM_RANGE) {
-        show_to_roof(ctx.world, &social_action(baium, 1));
         let threat = "How dare you wake me! Now you shall die!";
         say::npc_say_text(ctx.world, baium, threat);
         cast::do_cast(ctx.world, baium, Some(victim), BAIUM_GIFT, 1);
@@ -283,16 +326,20 @@ fn start_fight(ctx: &mut QuestCtx) {
     }
 }
 
-/// An archangel attacks the players, or Baium when there are none.
+/// An archangel attacks the players, or Baium when there are none or when it is
+/// its turn.
 fn select_archangel_target(ctx: &mut QuestCtx) {
     let archangel = ctx.npc;
     let Some(baium) = grand_boss::find_alive(ctx.world, BAIUM) else {
         ctx.delete_npc_oid(archangel);
         return;
     };
-    if let Some(player) = hated_player_on_roof(ctx.world, archangel) {
+    let only_baium = is_against_baium(ctx.world, archangel);
+    let hated_player = hated_player_on_roof(ctx.world, archangel).filter(|_| !only_baium);
+    let playable = playable_near(ctx.world, archangel).filter(|_| !only_baium);
+    if let Some(player) = hated_player {
         add_attack_desire(ctx, archangel, player);
-    } else if let Some(playable) = playable_near(ctx.world, archangel) {
+    } else if let Some(playable) = playable {
         ai::clear_aggro(ctx.world, archangel);
         add_attack_desire(ctx, archangel, playable);
     } else if within_3d(ctx.world, archangel, baium, ARCHANGEL_REACH_OF_BAIUM) {
@@ -340,6 +387,7 @@ fn check_attack(ctx: &mut QuestCtx) {
 fn give_up_fight(ctx: &mut QuestCtx) {
     ctx.cancel_script_timers("CHECK_ATTACK");
     ctx.cancel_script_timers("SELECT_TARGET");
+    ctx.cancel_script_timers("TURN_ARCHANGELS");
     clear_roof(ctx);
     // He can be off the roof for a moment.
     if let Some(baium) = grand_boss::find_alive(ctx.world, BAIUM) {
@@ -366,7 +414,7 @@ fn remember_threat(ctx: &mut QuestCtx, creature: i32, danger: i64, aggro: i64) {
 
 fn pick_target(ctx: &mut QuestCtx) -> Option<i32> {
     let mut threats = ctx.world.baium.threats;
-    threats.forget_unreachable(ctx.world, ctx.npc);
+    threats.forget_unreachable(ctx.world, ctx.npc, MAX_TARGET_DISTANCE);
     let mut most_hated = 0;
     for slot in 1..threats.0.len() {
         if threats.0[slot].hate > threats.0[most_hated].hate {
@@ -413,6 +461,7 @@ fn pick_skill(ctx: &QuestCtx) -> i32 {
 
 fn on_archangel_attacked(ctx: &mut QuestCtx) {
     let (archangel, attacker) = (ctx.npc, ctx.player);
+    ctx.world.baium.damage_to_archangels += ctx.attack_damage();
     if ctx.roll(100) < 10 {
         let most_hated = most_hated(ctx.world, archangel).filter(|&oid| {
             within_3d(ctx.world, archangel, oid, ARCHANGEL_SIGHT_RANGE)
@@ -516,15 +565,14 @@ impl QuestScript for Baium {
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
         let baium = ctx.npc;
         match name {
-            "WAKEUP_ACTION" => show_to_roof(ctx.world, &social_action(baium, 2)),
             "MANAGE_EARTHQUAKE" => shake_roof(ctx),
             "SOCIAL_ACTION" => {
                 show_to_roof(ctx.world, &social_action(baium, 3));
-                ctx.start_script_timer("PLAYER_PORT", 6000, baium, 0, false);
+                ctx.start_script_timer("STRIKE_VICTIM", 7300, baium, 0, false);
             }
-            "PLAYER_PORT" => bring_victim(ctx),
-            "PLAYER_KILL" => strike_victim(ctx),
+            "STRIKE_VICTIM" => strike_victim(ctx),
             "SPAWN_ARCHANGEL" => start_fight(ctx),
+            "TURN_ARCHANGELS" => turn_archangels(ctx),
             "SELECT_TARGET" => select_archangel_target(ctx),
             "CHECK_ATTACK" => check_attack(ctx),
             "CLEAR_ZONE" => clear_roof(ctx),
@@ -541,6 +589,9 @@ impl QuestScript for Baium {
             return;
         }
         ctx.world.baium.last_attack_on_baium_tick = ctx.world.tick;
+        if !ctx.attack_is_summon() {
+            ctx.world.baium.damage_to_baium += ctx.attack_damage();
+        }
         if strider_needs_debuff(ctx.world, player) {
             cast::do_cast(ctx.world, npc, Some(player), ANTI_STRIDER, 1);
         }

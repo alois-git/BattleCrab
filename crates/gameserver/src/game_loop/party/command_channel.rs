@@ -62,6 +62,10 @@ pub(crate) fn cc_id_of_party(world: &World, party_id: u32) -> Option<u32> {
         .map(|(&id, _)| id)
 }
 
+pub(crate) fn channel_of(world: &World, player: i32) -> Option<u32> {
+    cc_id_of_party(world, party_id_of(world, player)?)
+}
+
 /// `CommandChannel.getMembers()` — every member of every party, party join
 /// order (Java's set iteration order is unspecified; nothing depends on it).
 pub(crate) fn cc_members(world: &World, cc_id: u32) -> Vec<i32> {
@@ -630,7 +634,17 @@ pub(crate) fn on_party_leader_changed(
 // ---------------------------------------------------------------------------
 
 use crate::game_loop::helpers::send_sm_to_player as send_sm;
+use crate::game_loop::net::broadcast::broadcast_from;
+use crate::game_loop::npc;
 use crate::model::components::commerce::RaidLootRights;
+use crate::scripts::antharas;
+use crate::scripts::baium::BAIUM;
+use crate::scripts::core_boss::CORE;
+use crate::scripts::frintezza::is_scarlet;
+use crate::scripts::orfen::ORFEN;
+use crate::scripts::queen_ant::QUEEN_ANT;
+use crate::scripts::valakas::VALAKAS;
+use crate::scripts::zaken::ZAKEN;
 
 /// `Attackable.reduceCurrentHp`'s loot-privilege block: the first command
 /// channel of `RaidLootRightsCCSize`+ members to strike a raid boss (never a
@@ -657,9 +671,6 @@ pub(crate) fn on_raid_attacked_loot_rights(world: &mut World, npc_oid: i32, atta
     let Some(cc_id) = party_id_of(world, player).and_then(|pid| cc_id_of_party(world, pid)) else {
         return;
     };
-    if (cc_members(world, cc_id).len() as i32) < world.cfg.character.raid_loot_rights_cc_size {
-        return;
-    }
     let now = world.tick;
     match loot_rights_cc(world, npc_oid) {
         // Same channel: refresh the claim.
@@ -670,29 +681,83 @@ pub(crate) fn on_raid_attacked_loot_rights(world: &mut World, npc_oid: i32, atta
         }
         // Another channel still holds an unexpired claim: nothing.
         Some(_) => {}
-        // Free (or expired): claim + announce. Java's announcement is a
-        // `CreatureSay(null, PARTYROOM_ALL, "", ...)` — object id 0, empty
-        // name (retail SM 1869/1870 are unused there).
+        // Free, or expired.
         None => {
-            world.objects.add_components(
-                &npc_oid,
-                RaidLootRights {
-                    cc_id,
-                    last_attack_tick: now,
-                },
-            );
-            broadcast_to_cc(
-                world,
-                cc_id,
-                &server_packets::creature_say(
-                    0,
-                    crate::enums::ChatType::PartyroomAll,
-                    "",
-                    "You have looting rights!",
-                ),
-            );
+            let needed = members_needed_for_loot_rights(world, npc_oid);
+            if needed.is_some_and(|needed| cc_members(world, cc_id).len() >= needed) {
+                grant_loot_rights(world, npc_oid, cc_id);
+            }
         }
     }
+}
+
+/// How large a command channel must be when it hits this boss. `None` for the
+/// bosses who give the right to the channel that enters their lair.
+fn members_needed_for_loot_rights(world: &World, npc_oid: i32) -> Option<usize> {
+    const MEMBERS_FOR_LAIR_BOSSES: usize = 36;
+    match npc::npc_id_of(world, npc_oid)? {
+        QUEEN_ANT | CORE | ORFEN | ZAKEN => Some(MEMBERS_FOR_LAIR_BOSSES),
+        BAIUM | VALAKAS => None,
+        id if antharas::is_antharas(id) || is_scarlet(id) => None,
+        _ => Some(world.cfg.character.raid_loot_rights_cc_size.max(0) as usize),
+    }
+}
+
+/// The channel earns the loot of the boss, and everyone around is told.
+pub(crate) fn grant_loot_rights(world: &mut World, boss_oid: i32, cc_id: u32) {
+    let Some(leader) = world
+        .command_channels
+        .get(&cc_id)
+        .map(|channel| crate::game_loop::helpers::player_name_or_empty(world, channel.leader))
+    else {
+        return;
+    };
+    let rights = RaidLootRights {
+        cc_id,
+        last_attack_tick: world.tick,
+    };
+    world.objects.add_components(&boss_oid, rights);
+    broadcast_sm_to_cc(
+        world,
+        cc_id,
+        server_packets::sm_ids::S1_S_COMMAND_CHANNEL_HAS_LOOTING_RIGHTS,
+        &[SmParam::Text(leader.clone())],
+    );
+    let on_screen = format!("{leader}'s Command Channel has looting rights.");
+    broadcast_from(
+        world,
+        boss_oid,
+        &server_packets::ex_show_screen_message(&on_screen, 2, 10_000),
+    );
+}
+
+/// Gives the loot of a boss to the largest command channel in its lair, if it
+/// has enough members there.
+pub(crate) fn grant_loot_rights_in_lair(
+    world: &mut World,
+    boss_oid: i32,
+    players_in_lair: &[i32],
+    needed: usize,
+) {
+    let mut members_by_channel: std::collections::BTreeMap<u32, usize> = Default::default();
+    for &player in players_in_lair {
+        if let Some(channel) = channel_of(world, player) {
+            *members_by_channel.entry(channel).or_default() += 1;
+        }
+    }
+    let largest = members_by_channel
+        .into_iter()
+        .max_by_key(|&(_, member_count)| member_count);
+    if let Some((channel, member_count)) = largest
+        && member_count >= needed
+    {
+        grant_loot_rights(world, boss_oid, channel);
+    }
+}
+
+pub(crate) fn leader_with_loot_rights(world: &World, npc_oid: i32) -> Option<i32> {
+    let channel = loot_rights_cc(world, npc_oid)?;
+    Some(world.command_channels.get(&channel)?.leader)
 }
 
 /// The command channel currently holding looting rights on this NPC, if the
@@ -715,8 +780,11 @@ pub(crate) fn is_in_looter_party(world: &World, picker: i32, owner: i32) -> bool
     if let Some(cc_id) = cc_id_of_party(world, picker_party) {
         return cc_members(world, cc_id).contains(&owner);
     }
-    world
-        .parties
-        .get(&picker_party)
-        .is_some_and(|p| p.contains(owner))
+    is_in_party_with(world, picker, owner)
+}
+
+pub(crate) fn is_in_party_with(world: &World, player: i32, other: i32) -> bool {
+    party_id_of(world, player)
+        .and_then(|party| world.parties.get(&party))
+        .is_some_and(|party| party.contains(other))
 }

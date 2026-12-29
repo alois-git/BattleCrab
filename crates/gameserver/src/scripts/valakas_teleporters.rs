@@ -55,7 +55,7 @@ impl QuestScript for ValakasTeleporters {
         if ctx.npc_id != KLEIN {
             return Some(format!("{}.htm", ctx.npc_id));
         }
-        let page = match ctx.world.valakas.players_entered {
+        let page = match valakas::players_entered(ctx.world) {
             0..50 => "31540-01.htm",
             50..100 => "31540-02.htm",
             100..150 => "31540-03.htm",
@@ -107,12 +107,13 @@ fn enter_lair(ctx: &mut QuestCtx) -> Option<&'static str> {
             "31385-04.htm"
         });
     }
-    if ctx.world.valakas.players_entered >= MAX_PLAYERS {
+    let entered = valakas::players_entered(ctx.world);
+    if entered >= MAX_PLAYERS {
         return Some("31385-03.htm");
     }
     ctx.unset(ALLOW_ENTER);
     teleport_near(ctx, LAIR_ENTRY, 600);
-    ctx.world.valakas.players_entered += 1;
+    valakas::set_players_entered(ctx.world, entered + 1);
     if !valakas::is_fighting(ctx.world) && !valakas::is_waiting(ctx.world) {
         valakas::start_waiting(ctx.world);
     }

@@ -43,17 +43,46 @@ const DROP_MAX_Z_DIFF: i32 = 50;
 /// their own window to [`reserve_for`] rather than this.
 pub(crate) const LOOT_PROTECTION_TICKS: u64 = 150;
 
-/// Reserve a freshly dropped stack for `owner_oid` for `ticks`.
-///
-/// A no-op when `owner_oid` is 0, which means that nobody owns the stack.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct LootProtection {
+    pub(crate) owner_oid: i32,
+    pub(crate) ticks: u64,
+    /// The rest of the owner's command channel may not take it either.
+    pub(crate) only_for_owners_party: bool,
+}
+
+/// Reserves a freshly dropped stack for a player and those of their group.
 pub(crate) fn reserve_for(world: &mut World, ground_oid: i32, owner_oid: i32, ticks: u64) {
-    if owner_oid == 0 {
+    let protection = LootProtection {
+        owner_oid,
+        ticks,
+        only_for_owners_party: false,
+    };
+    protect_loot(world, ground_oid, protection);
+}
+
+/// An owner of 0 means that nobody owns the loot.
+pub(crate) fn protect_loot(world: &mut World, ground_oid: i32, protection: LootProtection) {
+    if protection.owner_oid == 0 {
         return;
     }
-    let until = world.tick + ticks;
-    if let Some(g) = world.objects.get_component_mut::<GroundItem>(&ground_oid) {
-        g.owner_id = owner_oid;
-        g.owner_until_tick = until;
+    let until = world.tick + protection.ticks;
+    if let Some(item) = world.objects.get_component_mut::<GroundItem>(&ground_oid) {
+        item.owner_id = protection.owner_oid;
+        item.owner_until_tick = until;
+        item.only_for_owners_party = protection.only_for_owners_party;
+    }
+}
+
+/// The item still belongs to somebody else's party or command channel.
+pub(crate) fn is_reserved_for_others(world: &World, item: &GroundItem, picker_oid: i32) -> bool {
+    if item.owner_id == 0 || world.tick >= item.owner_until_tick || item.owner_id == picker_oid {
+        return false;
+    }
+    if item.only_for_owners_party {
+        !command_channel::is_in_party_with(world, picker_oid, item.owner_id)
+    } else {
+        !command_channel::is_in_looter_party(world, picker_oid, item.owner_id)
     }
 }
 
@@ -175,6 +204,7 @@ pub(crate) fn spawn_ground_item(
                 enchant,
                 owner_id: 0,
                 owner_until_tick: 0,
+                only_for_owners_party: false,
                 // Java stamps `System.currentTimeMillis()` and flips it to -1
                 // for a protected item; the auto-destroy decision below is the
                 // same one, so reuse it rather than recomputing the gates.
@@ -281,11 +311,7 @@ pub(crate) fn pickup_ground_item(
     }
     // Loot protection (`Player.doPickupItem`): while owned, only the owner,
     // their party, or their command channel (raid drops) may take it.
-    if g.owner_id != 0
-        && world.tick < g.owner_until_tick
-        && g.owner_id != player_oid
-        && !command_channel::is_in_looter_party(world, player_oid, g.owner_id)
-    {
+    if is_reserved_for_others(world, &g, player_oid) {
         use crate::network::server_packets::{SmParam, sm_ids};
         let sm = if g.item_id == crate::data::item_data::ADENA_ID {
             server_packets::system_message_with(
@@ -650,6 +676,7 @@ pub(crate) fn restore_from_db(world: &mut World, rows: &[crate::db::GroundItemRo
                     // frees a reserved drop for anyone. Ported as written.
                     owner_id: 0,
                     owner_until_tick: 0,
+                    only_for_owners_party: false,
                     drop_time_ms: row.drop_time_ms,
                 },
                 Position {

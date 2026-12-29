@@ -119,7 +119,7 @@ pub(crate) fn start_casting(
     // the skill itself goes off first). Catches a high-level player *helping*
     // a low-level raid party from outside the fight, which the damage-side
     // check never sees.
-    crate::game_loop::raid_curse::on_skill_cast_near_raid(world, object_id, skill.is_bad());
+    crate::game_loop::raid_curse::on_skill_cast_near_raid(world, object_id);
 
     // A new cast wipes the queue slot — Java clears `_queuedSkill` on every
     // successful `useMagic`, `changeIntention` drops `_nextIntention` for

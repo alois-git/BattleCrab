@@ -4,11 +4,12 @@
 //! Velociraptors come a minute later, then a Pterosaur, a Tyrannosaurus and,
 //! three minutes after it, Sailren.
 
-use crate::game_loop::npc::bosses::common::{in_boss_zone_strict, send_to_town};
+use crate::game_loop::combat::death::teleport_player;
+use crate::game_loop::npc::bosses::common::in_boss_zone_strict;
 use crate::game_loop::npc::cast;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::space::zones::{broadcast_to_zone, players_in_zone};
-use crate::game_loop::time::TICKS_PER_SECOND;
+use crate::game_loop::time::{MILLIS_PER_HOUR, TICKS_PER_SECOND};
 use crate::geo::distance::within_3d;
 use crate::model::components::combat::Immobilized;
 use crate::model::components::summons::{PetOf, ServitorOf};
@@ -21,7 +22,7 @@ const STATUE: i32 = 32109;
 const MOVIE_NPC: i32 = 32110;
 const VELOCIRAPTOR: i32 = 22218;
 const PTEROSAUR: i32 = 22199;
-const TREX: i32 = 22217;
+const TREX: i32 = 22215;
 const TELEPORT_CUBE: i32 = 32107;
 const GAZKH: i32 = 8784;
 const SAILREN_PRODUCTION: i32 = 5090;
@@ -31,17 +32,18 @@ const LAIR_CENTER: (i32, i32, i32) = (27549, -6638, -2008);
 const DINOSAUR_PLACE: (i32, i32, i32) = (27313, -6766, -1975);
 const VELOCIRAPTOR_SPREAD: i32 = 150;
 const CUBE_PLACE: (i32, i32, i32) = (27644, -6638, -2008);
+const EXITS: [(i32, i32, i32); 2] = [(23575, -7727, -1272), (23421, -8167, -1326)];
+const EXIT_SPREAD: i32 = 100;
 const ENTRY_RANGE: f64 = 1000.0;
 const VELOCIRAPTORS_PER_WAVE: u32 = 3;
 
 pub(crate) const RESPAWN_VAR: &str = "SailrenRespawn";
-const RESPAWN_DELAY_MS: i64 = 3_600_000;
 const FIGHT_TIME_LIMIT_MS: u64 = 3_200_000;
 const TICKS_WITHOUT_ATTACK_LIMIT: u64 = 600 * TICKS_PER_SECOND;
 const INACTIVITY_CHECK_MS: u64 = 120_000;
 const FIRST_WAVE_DELAY_MS: u64 = 60_000;
 const TREX_TO_SAILREN_MS: u64 = 180_000;
-const CUBE_LIFETIME_MS: u64 = 300_000;
+const CUBE_LIFETIME_MS: u64 = 900_000;
 const INTRO_MS: u64 = 24_600;
 const FIRST_CAMERA_DELAY_MS: u64 = 4_100;
 const CAMERA_STEP_MS: u64 = 3_000;
@@ -115,6 +117,18 @@ fn spawn_at(ctx: &mut QuestCtx, npc_id: i32, (x, y, z): (i32, i32, i32), lifetim
         .unwrap_or(0)
 }
 
+fn leave_nest(world: &mut World, player: i32) {
+    let (x, y, z) = EXITS[world.roll(EXITS.len() as i32) as usize];
+    let (x, y) = (x + world.roll(EXIT_SPREAD), y + world.roll(EXIT_SPREAD));
+    teleport_player(world, player, x, y, z);
+}
+
+fn clear_nest_of_players(world: &mut World) {
+    for player in players_in_zone(world, NEST_ZONE) {
+        leave_nest(world, player);
+    }
+}
+
 fn enter(ctx: &mut QuestCtx) -> Option<String> {
     let page = |name: &str| Some(name.to_string());
     let Some(members) = ctx.party_members_of(ctx.player) else {
@@ -138,13 +152,14 @@ fn enter(ctx: &mut QuestCtx) -> Option<String> {
         killed_velociraptors: 0,
         last_attack_tick: ctx.world.tick,
     };
+    clear_nest_of_players(ctx.world);
     let statue = ctx.npc;
     let near = members
         .into_iter()
         .filter(|&member| within_3d(ctx.world, member, statue, ENTRY_RANGE));
     let (x, y, z) = LAIR_CENTER;
     for member in near.collect::<Vec<_>>() {
-        crate::game_loop::combat::death::teleport_player(ctx.world, member, x, y, z);
+        teleport_player(ctx.world, member, x, y, z);
     }
     after(ctx, "SPAWN_VELOCIRAPTORS", FIRST_WAVE_DELAY_MS, 0);
     after(ctx, "TIME_OUT", FIGHT_TIME_LIMIT_MS, 0);
@@ -179,12 +194,10 @@ fn spawn_sailren(ctx: &mut QuestCtx) {
     after(ctx, "CAMERA_1", FIRST_CAMERA_DELAY_MS, movie_npc);
 }
 
-/// Everyone in the nest goes to town and every NPC there is deleted.
+/// Everyone leaves the nest and every NPC there is deleted.
 fn end_fight(ctx: &mut QuestCtx) {
     ctx.world.sailren.fighting = false;
-    for player in players_in_zone(ctx.world, NEST_ZONE) {
-        send_to_town(ctx.world, player);
-    }
+    clear_nest_of_players(ctx.world);
     let npcs = ctx.world.npc_regions.values().flatten().copied();
     let in_nest: Vec<i32> = npcs.filter(|&oid| is_in_nest(ctx.world, oid)).collect();
     for npc in in_nest {
@@ -203,10 +216,6 @@ fn check_inactivity(ctx: &mut QuestCtx) {
     if !ctx.world.sailren.fighting {
         return;
     }
-    // Nobody left in the nest: the fight ends only with its time limit.
-    if players_in_zone(ctx.world, NEST_ZONE).is_empty() {
-        return;
-    }
     let idle_ticks = ctx
         .world
         .tick
@@ -223,7 +232,11 @@ fn check_inactivity(ctx: &mut QuestCtx) {
 fn on_sailren_killed(ctx: &mut QuestCtx) {
     ctx.world.sailren.fighting = false;
     spawn_at(ctx, TELEPORT_CUBE, CUBE_PLACE, CUBE_LIFETIME_MS);
-    let respawn_at_ms = ctx.wall_clock_ms() + RESPAWN_DELAY_MS;
+    let window = ctx.world.cfg.grand_boss.sailren;
+    let spread_ms = window.random_hours * MILLIS_PER_HOUR as i32;
+    let delay_ms = i64::from(window.interval_hours) * MILLIS_PER_HOUR
+        + i64::from(ctx.roll_range(-spread_ms, spread_ms));
+    let respawn_at_ms = ctx.wall_clock_ms() + delay_ms;
     ctx.set_global(RESPAWN_VAR, respawn_at_ms);
     ctx.cancel_script_timers("CHECK_ATTACK");
     ctx.cancel_script_timers("TIME_OUT");
@@ -274,12 +287,8 @@ impl QuestScript for Sailren {
             "ENTER" => enter(ctx),
             "EXIT" => {
                 if ctx.player != 0 {
-                    send_to_town(ctx.world, ctx.player);
+                    leave_nest(ctx.world, ctx.player);
                 }
-                None
-            }
-            "TIME_OUT" => {
-                end_fight(ctx);
                 None
             }
             _ => None,

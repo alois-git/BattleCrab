@@ -333,15 +333,14 @@ fn a_healer_minion_never_jumps() {
     assert!(!is_brought_along(true));
 }
 
-/// The minions with the C4 script `raid_healer`, except those of the shadows of
-/// Halisha, which are no raid minions here.
+/// The minions with the C4 script `raid_healer`.
 #[test]
 fn the_healer_minions_are_the_ones_of_c4() {
-    const C4_HEALERS: [i32; 45] = [
+    const C4_HEALERS: [i32; 48] = [
         25008, 25017, 25021, 25030, 25045, 25052, 25074, 25080, 25100, 25135, 25144, 25160, 25167,
-        25174, 25183, 25203, 25227, 25236, 25239, 25278, 25287, 25292, 25313, 25321, 25359, 25368,
-        25377, 25396, 25400, 25417, 25422, 25432, 25449, 25452, 25455, 25458, 25465, 25480, 25483,
-        25525, 29031, 29039, 29043, 29057, 29064,
+        25174, 25183, 25203, 25227, 25236, 25239, 25278, 25287, 25292, 25313, 25321, 25340, 25343,
+        25351, 25359, 25368, 25377, 25396, 25400, 25417, 25422, 25432, 25449, 25452, 25455, 25458,
+        25465, 25480, 25483, 25525, 29031, 29039, 29043, 29057, 29064,
     ];
     let npc_data = crate::data::npc_data::NpcData::load_from(crate::data::DIST_GAME);
     let mut healers: Vec<i32> = npc_data

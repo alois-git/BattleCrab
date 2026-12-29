@@ -413,10 +413,14 @@
 		<!-- Level 3: Demon 3 general attack. -->
 		<operateType>A1</operateType>
 		<targetType>TARGET</targetType>
+		<affectScope>FAN</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<attributeType>DARK</attributeType>
 		<castRange>150</castRange>
+		<coolTime>1200</coolTime>
 		<effectPoint>-100</effectPoint>
 		<effectRange>225</effectRange>
+		<fanRange>0;0;150;150</fanRange>
 		<hitTime>1300</hitTime>
 		<magicLevel>85</magicLevel>
 		<power>
@@ -424,7 +428,6 @@
 			<value level="2">19096</value>
 			<value level="3">16176</value>
 		</power>
-		<reuseDelay>10000</reuseDelay>
 		<effects>
 			<effect name="PhysicalDamage" />
 		</effects>

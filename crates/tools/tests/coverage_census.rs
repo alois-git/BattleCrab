@@ -295,7 +295,7 @@ fn datapack_skill_coverage_census() {
     );
     assert_eq!(
         reach.len(),
-        1810,
+        1815,
         "skill ids the datapack references at all (learnable + npc + item + pet)"
     );
 
