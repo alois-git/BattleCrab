@@ -166,11 +166,8 @@ impl QuestScript for Orfen {
     fn faction_call_npcs(&self) -> &[i32] {
         &[ORFEN, RAIKEL_LEOS, RIBA_IREN]
     }
-    // CT_0 also listens to the attacks on Riba Iren, but nothing comes of it:
-    // her heal targets the attacker, and a monster never casts a good skill on
-    // a player.
     fn attack_npcs(&self) -> &[i32] {
-        &[ORFEN]
+        &[ORFEN, RIBA_IREN]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[ORFEN, RAIKEL_LEOS]
@@ -236,9 +233,16 @@ impl QuestScript for Orfen {
         if ctx.npc_is_dead() {
             return;
         }
+        if ctx.npc_id == RIBA_IREN {
+            let riba_iren = ctx.npc;
+            if ctx.npc_current_hp(riba_iren) < ctx.npc_max_hp(riba_iren) / 2.0 {
+                ai::stop_npc(ctx.world, riba_iren);
+                cast::do_cast(ctx.world, riba_iren, Some(riba_iren), ORFEN_HEAL, 1);
+            }
+            return;
+        }
         let (orfen, player) = (ctx.npc, ctx.player);
-        // CT_0 subtracts the damage a second time.
-        let hp = ctx.npc_current_hp(orfen) - ctx.attack_damage();
+        let hp = ctx.npc_current_hp(orfen);
         if !ctx.world.orfen.is_in_nest && hp < ctx.npc_max_hp(orfen) * 0.5 {
             ctx.world.orfen.is_in_nest = true;
             move_orfen(ctx.world, orfen, NEST);

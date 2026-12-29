@@ -195,3 +195,22 @@ fn a_wounded_core_is_stored_and_comes_back_wounded() {
     let vitals = world.objects.get_component::<Vitals>(&core).unwrap();
     assert_eq!(vitals.cur_hp, 1234.0);
 }
+
+#[test]
+fn a_killed_minion_of_core_returns_after_280_to_319_seconds() {
+    let (mut world, _db, _link) = core_world();
+    spawn_core(&mut world);
+    let _rx = player_at_core(&mut world);
+    let minion = npcs_of(&mut world, SUSCEPTOR)[0];
+    crate::game_loop::npc::npc_do_die(&mut world, minion, PLAYER);
+    let living = |world: &mut World| {
+        let minions = npcs_of(world, SUSCEPTOR);
+        let is_alive = |oid: &&i32| !crate::game_loop::helpers::is_dead(world, **oid);
+        minions.iter().filter(is_alive).count()
+    };
+
+    advance_ticks(&mut world, 2790);
+    assert_eq!(living(&mut world), 3);
+    advance_ticks(&mut world, 410);
+    assert_eq!(living(&mut world), 4);
+}

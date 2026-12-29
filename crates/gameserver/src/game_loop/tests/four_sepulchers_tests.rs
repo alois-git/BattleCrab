@@ -174,12 +174,18 @@ fn members_too_far_from_the_leader_stay_outside() {
     let (x, y, z) = MANAGER_LOC;
     let far_away = (x - 2000, y, z);
     move_to(&mut world, PARTY[3], far_away);
+    move_to(&mut world, PARTY[2], (x - 1000, y, z));
 
     enter_at(&mut world, LEADER, ENTRY_TIME_MS);
 
     let pos = *world.objects.get_component::<Position>(&PARTY[3]).unwrap();
     assert_eq!((pos.x, pos.y, pos.z), far_away);
     assert_eq!(item_count(&world, PARTY[3], ENTRANCE_PASS), 1);
+    assert_eq!(
+        item_count(&world, PARTY[2], ENTRANCE_PASS),
+        0,
+        "he is inside"
+    );
 }
 
 #[test]

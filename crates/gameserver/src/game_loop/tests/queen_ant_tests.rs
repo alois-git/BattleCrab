@@ -172,8 +172,9 @@ fn a_nurse_returns_after_10_seconds_and_a_royal_guard_after_5_minutes() {
     assert_eq!(alive(&mut world, NURSE_ANT), 3);
     assert_eq!(alive(&mut world, ROYAL_GUARD_ANT), 3);
 
-    // The usual 5 minutes of raid minions come before the script's 6.
-    advance_ticks(&mut world, 290 * SECOND);
+    advance_ticks(&mut world, 265 * SECOND);
+    assert_eq!(alive(&mut world, ROYAL_GUARD_ANT), 3);
+    advance_ticks(&mut world, 45 * SECOND);
     assert_eq!(alive(&mut world, ROYAL_GUARD_ANT), 4);
 }
 

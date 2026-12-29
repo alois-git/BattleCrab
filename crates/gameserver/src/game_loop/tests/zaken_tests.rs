@@ -182,3 +182,53 @@ fn the_crew_leaves_when_zaken_dies() {
     kill(&mut world, zaken, PLAYER);
     assert_eq!(crew_size(&mut world), 0);
 }
+
+#[test]
+fn a_spell_near_zaken_may_provoke_a_skill() {
+    let ((mut world, _db, _link), zaken) = zaken_world();
+    let _rx = player_near_zaken(&mut world);
+    let _tank_rx = ingame_player(
+        &mut world,
+        2,
+        9993,
+        ZAKEN_SPAWN.0,
+        ZAKEN_SPAWN.1,
+        ZAKEN_SPAWN.2,
+    );
+    add_hate(&mut world, zaken, 9993, 1_000_000.0);
+    const HEAL: i32 = 1011;
+    const RANGE_ATTACK: i32 = 4221;
+    let mut see_heal = |rolls: [i32; 2]| {
+        world.force_rolls(rolls);
+        quests::notify_skill_see(&mut world, PLAYER, zaken, ZAKEN, HEAL, false);
+        world.clear_forced_rolls();
+        cast_of(&world, zaken)
+    };
+    assert_eq!(see_heal([1, 0]), None);
+    assert_eq!(see_heal([0, 8]), Some((RANGE_ATTACK, zaken)));
+}
+
+#[test]
+fn at_night_zaken_comes_to_a_crew_member_who_is_hit_lightly() {
+    let ((mut world, _db, _link), zaken) = zaken_world();
+    advance_ticks(&mut world, 17 * 8);
+    let _rx = player_near_zaken(&mut world);
+    let member = npcs_of(&mut world, CREW[0])[0];
+    let place_of_member = place_of(&world, member);
+    let mut hit_member = |hour: i32, damage: f64| {
+        let script = world.quests.by_name("Zaken").unwrap();
+        let mut ctx = QuestCtx::new_for_test(&mut world, CID, PLAYER, member, script);
+        ctx.world.force_roll(0);
+        zaken::on_crew_attacked_at(&mut ctx, hour, damage);
+        world.clear_forced_rolls();
+        cast_of(&world, zaken)
+    };
+    assert_eq!(hit_member(DAY, 5.0), None);
+    assert_eq!(hit_member(NIGHT, 50.0), None);
+    assert_eq!(hit_member(NIGHT, 5.0), Some((INSTANT_MOVE, zaken)));
+
+    advance_ticks(&mut world, 100);
+    let (x, y, _) = place_of(&world, zaken);
+    let from_member = f64::from(x - place_of_member.0).hypot(f64::from(y - place_of_member.1));
+    assert!(from_member < 400.0, "he is at {x} {y}");
+}

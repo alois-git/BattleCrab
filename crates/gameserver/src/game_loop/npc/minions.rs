@@ -277,7 +277,9 @@ pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
         .get(&minion_npc_id)
     {
         Some(&secs) => secs * 1000,
-        None if master_is_raid => world.cfg.npc.raid_minion_respawn_time,
+        None if master_is_raid => {
+            raid_minion_delay_ms(world, master_oid, minion_npc_id).unwrap_or(0)
+        }
         None if is_ordinary_monster(world, master_oid) => {
             escort_entry(world, master_oid, minion_npc_id).map_or(0, |entry| entry.respawn_secs)
                 * 1000
@@ -287,6 +289,39 @@ pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
     if delay_ms > 0 {
         respawn_minion_after(world, minion_oid, delay_ms);
     }
+}
+
+/// How many minions this boss has called back.
+#[derive(Debug, Default, Clone, Copy, bevy_ecs::component::Component)]
+struct CalledBackMinions(i32);
+
+/// C4: a raid boss's minion returns after 270 to 329 seconds. Ixion has faster
+/// minions, but he calls back only a limited number.
+fn raid_minion_delay_ms(world: &mut World, boss: i32, minion_npc_id: i32) -> Option<i32> {
+    if npc_id_of(world, boss) == Some(crate::scripts::core_boss::CORE) {
+        return Some(guard_of_grand_boss_delay_ms());
+    }
+    let limit = npc_template(world, boss)?.ai_param_i32("MaxPrivateNumber", 0);
+    if limit > 0 {
+        let entry_ms = escort_entry(world, boss, minion_npc_id)?.respawn_secs * 1000;
+        let called_back = world
+            .objects
+            .get_component::<CalledBackMinions>(&boss)
+            .map_or(0, |count| count.0);
+        world
+            .objects
+            .add_components(&boss, CalledBackMinions(called_back + 1));
+        return (called_back < limit).then_some(entry_ms);
+    }
+    let average_ms = world.cfg.npc.raid_minion_respawn_time;
+    let spread_ms = average_ms / 10;
+    Some(average_ms - spread_ms + rnd::get((2 * spread_ms).max(1)))
+}
+
+/// The royal guards of Queen Ant and the guards of Core return after 280 to 319
+/// seconds.
+pub(crate) fn guard_of_grand_boss_delay_ms() -> i32 {
+    (280 + rnd::get(40)) * 1000
 }
 
 fn escort_entry(world: &World, leader: i32, minion_npc_id: i32) -> Option<&MinionHolder> {

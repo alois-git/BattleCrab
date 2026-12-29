@@ -37,7 +37,6 @@ const HEAL_MS: u64 = 1000;
 const ACTION_MS: u64 = 10_000;
 const DISTANCE_CHECK_MS: u64 = 5000;
 const GUARD_CHECK_MS: u64 = 10_000;
-const ROYAL_GUARD_RESPAWN_MS: i32 = 360_000;
 const NURSE_RESPAWN_MS: i32 = 10_000;
 
 const NURSE_HEAL_1: i32 = 4020;
@@ -405,7 +404,8 @@ impl QuestScript for QueenAnt {
                 }
             }
             ROYAL_GUARD_ANT => {
-                minions::respawn_minion_after(ctx.world, ant, ROYAL_GUARD_RESPAWN_MS);
+                let delay_ms = minions::guard_of_grand_boss_delay_ms();
+                minions::respawn_minion_after(ctx.world, ant, delay_ms);
             }
             NURSE_ANT => minions::respawn_minion_after(ctx.world, ant, NURSE_RESPAWN_MS),
             _ => {}

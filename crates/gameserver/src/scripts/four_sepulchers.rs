@@ -55,7 +55,7 @@ const GOBLET_BASE: i32 = 7255;
 const PETRIFY: (i32, i32) = (4616, 1);
 
 const PARTY_MEMBER_COUNT: usize = 4;
-const ENTRY_RANGE: f64 = 700.0;
+const ENTRY_RANGE: f64 = 1000.0;
 const ENTRY_SPREAD: i32 = 80;
 const ENTRY_MINUTE: i64 = 55;
 const EVICTION_MINUTE: i64 = 50;
