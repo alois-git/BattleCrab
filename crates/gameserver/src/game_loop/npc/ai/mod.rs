@@ -379,7 +379,7 @@ pub(crate) use movement::move_npc_to;
 use movement::{chase, npc_leash_return_home};
 pub(crate) use perception::notices_target;
 use perception::{
-    check_target, guard_aggro_scan, players_in_range_los, summons_in_range_los, target_reconsider,
+    check_target, guard_aggro_scan, players_in_range, summons_in_range, target_reconsider,
     target_reconsider_random,
 };
 pub(crate) use tactics::raid_target_chaos;

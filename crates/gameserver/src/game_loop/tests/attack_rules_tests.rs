@@ -4,7 +4,7 @@
 use super::*;
 
 use crate::game_loop::npc::spawn_npc_at;
-use crate::model::components::combat::{AttackState, RangedReload};
+use crate::model::components::combat::{AttackState, RangedReload, ShotsUsedInLife};
 use crate::model::components::space::Collision;
 use crate::model::components::stats::Speeds;
 use crate::model::door::Door;
@@ -135,13 +135,49 @@ fn charge_soulshot(world: &mut World) {
         .charge_shot(crate::model::ShotType::Soulshots);
 }
 
-/// `√73 · 6 + 23` is 74.3 for both, before the bonus of the template.
+/// `√73 · 6 + 23` is 74.3 for both. The template adds to the accuracy only.
 #[test]
-fn a_raid_boss_has_the_accuracy_and_evasion_of_its_template() {
+fn a_raid_boss_has_the_evasion_of_its_level_and_dex() {
     let (mut world, _rx) = real_world();
     let boss = spawn(&mut world, GREYCLAW_KUTUS, 500);
     let stats = pcs(&world, boss);
-    assert_eq!((stats.accuracy, stats.evasion), (79, 56));
+    assert_eq!((stats.accuracy, stats.evasion), (79, 74));
+}
+
+/// A hit on the Tanor Silenos Chieftain loads a soulshot with a chance of 10 %.
+/// Its next blow that lands spends it.
+#[test]
+fn a_hit_may_load_the_soulshot_of_a_monster() {
+    const TANOR_SILENOS_CHIEFTAIN: i32 = 20941;
+    use crate::game_loop::skills::shots::is_shot_charged;
+    use crate::model::ShotType::Soulshots;
+    let (mut world, _rx) = real_world();
+    let monster = spawn(&mut world, TANOR_SILENOS_CHIEFTAIN, 40);
+    make_sturdy(&mut world, monster);
+    let shot_after_roll = |world: &mut World, roll: i32| {
+        world.clear_forced_rolls();
+        world.force_roll(roll);
+        crate::game_loop::npc::shots::load_shots_after_a_hit(world, monster);
+        world.clear_forced_rolls();
+        is_shot_charged(world, monster, Soulshots)
+    };
+    assert!(!shot_after_roll(&mut world, 10));
+    assert!(shot_after_roll(&mut world, 9));
+
+    combat::npc_receive_damage(&mut world, monster, PLAYER, 1.0, true);
+    for _ in 0..200 {
+        advance_world(&mut world, 1);
+        if !is_shot_charged(&world, monster, Soulshots) {
+            return;
+        }
+        // Only the shot loaded above counts.
+        world.objects.remove_component::<ShotsUsedInLife>(&monster);
+        world.objects.add_components(
+            &monster,
+            ShotsUsedInLife { soulshots: 1_000, spiritshots: 1_000 },
+        );
+    }
+    panic!("the soulshot was never spent");
 }
 
 #[test]

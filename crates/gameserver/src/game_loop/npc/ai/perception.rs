@@ -190,13 +190,10 @@ pub(crate) fn notices_target(world: &World, npc_oid: i32, target_oid: i32) -> bo
     true
 }
 
-/// The shared body of the AI proximity scans: live players within `range`
-/// (3D — `World.forEachVisibleObjectInRange` uses `calculateDistance3D`, so a
-/// player a floor above is outside a ground mob's aggro sphere) of (nx,ny,nz)
-/// with geodata line of sight, drawn from the `player_regions` index (≤9
-/// cells) instead of a full player-table sweep. Like Java's knownlist it
-/// includes unattended shops — they are `Player` objects in the region index.
-pub(super) fn players_in_range_los(
+/// The live players within `range` of (nx, ny, nz), walls or not. The distance is
+/// 3D: a player a floor above is outside a ground monster's aggro sphere.
+/// Unattended shops are included.
+pub(super) fn players_in_range(
     world: &World,
     region: (i32, i32),
     nx: i32,
@@ -218,7 +215,6 @@ pub(super) fn players_in_range_los(
                 + ((pos.y - ny) as f64).powi(2)
                 + ((pos.z - nz) as f64).powi(2)
                 <= range_sq
-            && world.geo.can_see_target(nx, ny, nz, pos.x, pos.y, pos.z)
         {
             out.push(pid);
         }
@@ -226,8 +222,8 @@ pub(super) fn players_in_range_los(
     out
 }
 
-/// The pets and servitors of the players around, as in [`players_in_range_los`].
-pub(super) fn summons_in_range_los(
+/// The pets and servitors of the players around, as in [`players_in_range`].
+pub(super) fn summons_in_range(
     world: &World,
     region: (i32, i32),
     npc_oid: i32,
@@ -240,7 +236,6 @@ pub(super) fn summons_in_range_los(
             !is_dead(world, summon)
                 && within_3d(world, npc_oid, summon, range)
                 && instance_of(world, npc_oid) == instance_of(world, summon)
-                && can_see(world, npc_oid, summon)
         })
         .collect()
 }
@@ -270,7 +265,9 @@ pub(super) fn guard_aggro_scan(world: &mut World, npc_oid: i32, region: (i32, i3
         };
         (pos.x, pos.y, pos.z)
     };
-    let mut pks = players_in_range_los(world, region, nx, ny, nz, GUARD_AGGRO_RANGE);
+    let mut pks = players_in_range(world, region, nx, ny, nz, GUARD_AGGRO_RANGE);
+    // Unlike a monster, a guard does not notice anybody through a wall.
+    pks.retain(|&pid| can_see(world, npc_oid, pid));
     // `getKarma() > 0` is the whole test: a clean player walks past a
     // guard untouched no matter how close.
     pks.retain(|&pid| {

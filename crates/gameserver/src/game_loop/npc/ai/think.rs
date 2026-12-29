@@ -17,13 +17,13 @@ use super::move_npc_to;
 use super::notices_target;
 use super::npc_leash_return_home;
 use super::pack::stay_with_leader;
-use super::players_in_range_los;
+use super::players_in_range;
 use super::raid_target_chaos;
 use super::set_active;
 use super::shuffle_off_a_stacked_mob;
 use super::spells;
 use super::stop_npc;
-use super::summons_in_range_los;
+use super::summons_in_range;
 use super::target_choice::{
     choose_target, fade_hate, follows_c4_target_rules, forget_far_enemies, give_up_long_chase,
     is_in_territory,
@@ -345,16 +345,17 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
         .map(|ai| ai.global_aggro)
         .unwrap_or(0);
 
-    // Aggro-range scan (`isAggressiveTowards` narrowed: alive, in range,
-    // geodata-visible; invisibility/silent-move/GM states don't exist).
+    // Aggro-range scan (`isAggressiveTowards` narrowed: alive and in range).
+    // As in C4 and aCis a wall does not hide anybody. The monster then walks
+    // round it.
     let may_pick_by_sight = global_aggro >= 0 && (!is_ordinary || is_in_territory(world, npc_oid));
     if aggressive && may_pick_by_sight {
         let (nx, ny, nz) = {
             let pos = position::position(world, npc_oid);
             (pos.x, pos.y, pos.z)
         };
-        let mut in_range = players_in_range_los(world, region, nx, ny, nz, aggro_range as f64);
-        in_range.extend(summons_in_range_los(
+        let mut in_range = players_in_range(world, region, nx, ny, nz, aggro_range as f64);
+        in_range.extend(summons_in_range(
             world,
             region,
             npc_oid,

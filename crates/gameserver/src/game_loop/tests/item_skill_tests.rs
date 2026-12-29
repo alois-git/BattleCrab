@@ -444,13 +444,12 @@ fn the_mp_of_an_item_is_added_as_it_is() {
     assert_eq!(f64::from(max_mp(&world) - before), item_mp);
 }
 
-/// C4: one target less than `ATTACK_COUNT_MAX`, which is 4 from the polearm
-/// (3599) and 5 or 10 from Polearm Mastery.
+/// aCis: 6 targets from the polearm (3599) and 5 or 10 more from Polearm Mastery.
 #[test]
-fn a_polearm_hits_3_targets_and_8_or_13_with_its_mastery() {
+fn a_polearm_hits_6_targets_and_11_or_16_with_its_mastery() {
     const SHORT_SPEAR: i32 = 15;
     const POLEARM_MASTERY: i32 = 216;
-    for (mastery_level, targets) in [(0, 3), (8, 8), (9, 13)] {
+    for (mastery_level, targets) in [(0, 6), (8, 11), (9, 16)] {
         let mut world = real_items_world();
         let mut chr = dummy_char(PLAYER, "Lancer");
         chr.level = 40;
@@ -461,7 +460,7 @@ fn a_polearm_hits_3_targets_and_8_or_13_with_its_mastery() {
         let bundle = Player::from_char(&world.data, &chr);
         let mut rx = ingame_bundle(&mut world, CID, vec![], bundle);
         put_on_new(&mut world, SHORT_SPEAR);
-        for n in 0..15 {
+        for n in 0..20 {
             add_test_npc(&mut world, MOB + n, 20001, "Monster", 5, 30 + n, 0, 0);
         }
         drain(&mut rx);

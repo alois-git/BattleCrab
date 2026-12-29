@@ -100,7 +100,7 @@ fn equip(world: &mut World, item_id: i32) {
 
 /// Lets a polearm hit this number of targets, main target included.
 fn grant_hit_number(world: &mut World, targets: f64) {
-    set_add_modifier(world, ATTACKER, Stat::AttackCountMax, targets + 1.0);
+    set_add_modifier(world, ATTACKER, Stat::AttackCountMax, targets);
 }
 
 /// The hits carried by the Attack packet: `(target_id, damage)`, first inline
