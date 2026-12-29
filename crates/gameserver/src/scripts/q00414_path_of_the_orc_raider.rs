@@ -7,6 +7,7 @@
 //! ending can never start there.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::npc::FirstAttackerMark;
 use crate::model::quest::state;
 
 // NPCs
@@ -74,6 +75,10 @@ impl QuestScript for Q00414PathOfTheOrcRaider {
         &[GOBLIN_TOMB_RAIDER_LEADER, KURUKA_RATMAN_LEADER, UMBAR_ORC, TIMORA_ORC]
     }
 
+    fn attack_npcs(&self) -> &[i32] {
+        &[GOBLIN_TOMB_RAIDER_LEADER, KURUKA_RATMAN_LEADER, UMBAR_ORC]
+    }
+
     fn quest_items(&self) -> &[i32] {
         &[
             GREEN_BLOOD,
@@ -124,6 +129,7 @@ impl QuestScript for Q00414PathOfTheOrcRaider {
                     ctx.set_cond(5, true);
                     ctx.take_items(GOBLIN_DWELLING_MAP, -1);
                     ctx.take_items(KURUKA_RATMAN_TOOTH, -1);
+                    ctx.give_items(BETRAYER_REPORT_2, 1);
                 }
             }
             "31978-03.htm" => {
@@ -179,6 +185,7 @@ impl QuestScript for Q00414PathOfTheOrcRaider {
                             htmltext = "31978-04.htm".into();
                         } else if cond == 7 {
                             htmltext = "31978-05.htm".into();
+                            ctx.take_items(BETRAYER_REPORT_2, -1);
                             ctx.take_items(TIMORA_ORC_HEAD, -1);
                             award_mark_of_raider(ctx);
                         }
@@ -191,8 +198,16 @@ impl QuestScript for Q00414PathOfTheOrcRaider {
         Some(htmltext)
     }
 
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        ctx.mark_first_attacker();
+    }
+
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        // The Timora Orc pays its killer.
+        if ctx.npc_id != TIMORA_ORC && !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared) {
+            return;
+        }
+        if !ctx.is_started() {
             return;
         }
 

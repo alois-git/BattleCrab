@@ -97,6 +97,7 @@ pub(crate) fn npc_string_text(npc_string_id: i32) -> Option<&'static str> {
         40307 => "I must do something about this shameful incident...",
         40909 => "The sacred flame is ours!",
         40910 => "Arrghh...we shall never.. surrender...",
+        40911 | 40912 => "The sacred flame is ours",
         40913 => "As you wish, master!",
         60000 => "I'll start the furnace mechanism. Watch for the pattern.",
         99702 => "What are you looking at?",

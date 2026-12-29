@@ -2,6 +2,7 @@
 //! `dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/Q00402_PathOfTheHumanKnight.java`.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::npc::FirstAttackerMark;
 use crate::model::quest::state;
 
 // NPCs
@@ -211,6 +212,10 @@ impl QuestScript for Q00402PathOfTheHumanKnight {
         ]
     }
 
+    fn attack_npcs(&self) -> &[i32] {
+        self.kill_npcs()
+    }
+
     fn quest_items(&self) -> &[i32] {
         &[
             MARK_OF_ESQUIRE,
@@ -328,8 +333,12 @@ impl QuestScript for Q00402PathOfTheHumanKnight {
         Some(htmltext)
     }
 
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        ctx.mark_first_attacker();
+    }
+
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared) {
             return;
         }
 

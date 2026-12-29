@@ -75,6 +75,24 @@ pub struct NpcLooks {
     pub collision_height: Option<f64>,
 }
 
+/// Who gets the quest items of a monster, for the quests that pay its first attacker
+/// (see `game_loop/quests/ctx_first_attacker.rs`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum KillCredit {
+    #[default]
+    Open,
+    To(i32),
+    Lost,
+}
+
+/// Quests with the same mark spoil a monster for each other. Q401 and Q403 use the
+/// second one, so they do not disturb the others.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FirstAttackerMark {
+    Shared,
+    WarriorAndRogue,
+}
+
 /// The NPC residual core: identity + spawn-line bookkeeping — nothing any
 /// per-tick system sweeps. Everything system-shaped lives in the extracted
 /// components: `Position`/`RegionCell` (phase 1), `Vitals`/`Speeds`/
@@ -130,6 +148,8 @@ pub struct Npc {
     /// `None` = use the template.
     pub title_override: Option<String>,
     pub looks: NpcLooks,
+    /// By [`FirstAttackerMark`].
+    pub kill_credits: [KillCredit; 2],
     /// `Chest._specialDrop` — set by a successful `OpenChest` (the Unlock
     /// skill). It selects **which drop table the corpse rolls**: a chest that
     /// was merely beaten to death rolls a *different* npc id's list (Java
@@ -422,6 +442,7 @@ impl Npc {
             vars: std::collections::HashMap::new(),
             title_override: None,
             looks: NpcLooks::default(),
+            kill_credits: Default::default(),
             special_drop: false,
             must_reward_exp_sp: true,
             spoiler_object_id: 0,

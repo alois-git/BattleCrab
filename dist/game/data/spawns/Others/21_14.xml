@@ -37,13 +37,13 @@
 		<npc id="22006" x="47503" y="-108855" z="-1831" heading="48247" respawnTime="60sec" /> <!-- Grave Robber Guard -->
 		<npc id="22006" x="47620" y="-107941" z="-1572" heading="17395" respawnTime="60sec" /> <!-- Grave Robber Guard -->
 		<npc id="22006" x="47627" y="-108013" z="-1580" heading="17395" respawnTime="60sec" /> <!-- Grave Robber Guard -->
-		<npc id="27319" x="35206" y="-119929" z="-1136" heading="6162" respawnTime="60sec" /> <!-- Black Leopard -->
-		<npc id="27319" x="35440" y="-120159" z="-1136" heading="62981" respawnTime="60sec" /> <!-- Black Leopard -->
-		<npc id="27319" x="35629" y="-119692" z="-1160" heading="12961" respawnTime="60sec" /> <!-- Black Leopard -->
-		<npc id="27319" x="36884" y="-117942" z="-1360" heading="25240" respawnTime="60sec" /> <!-- Black Leopard -->
-		<npc id="27319" x="36955" y="-117936" z="-1360" heading="27966" respawnTime="60sec" /> <!-- Black Leopard -->
-		<npc id="27320" x="56868" y="-117272" z="-3672" heading="8424" respawnTime="60sec" /> <!-- Timora Orc -->
-		<npc id="27320" x="56910" y="-117317" z="-3672" heading="48617" respawnTime="60sec" /> <!-- Timora Orc -->
+		<npc id="27319" x="35206" y="-119929" z="-1136" heading="6162" respawnTime="30sec" /> <!-- Black Leopard -->
+		<npc id="27319" x="35440" y="-120159" z="-1136" heading="62981" respawnTime="30sec" /> <!-- Black Leopard -->
+		<npc id="27319" x="35629" y="-119692" z="-1160" heading="12961" respawnTime="30sec" /> <!-- Black Leopard -->
+		<npc id="27319" x="36884" y="-117942" z="-1360" heading="25240" respawnTime="30sec" /> <!-- Black Leopard -->
+		<npc id="27319" x="36955" y="-117936" z="-1360" heading="27966" respawnTime="30sec" /> <!-- Black Leopard -->
+		<npc id="27320" x="56868" y="-117272" z="-3672" heading="8424" respawnTime="20sec" /> <!-- Timora Orc -->
+		<npc id="27320" x="56910" y="-117317" z="-3672" heading="48617" respawnTime="20sec" /> <!-- Timora Orc -->
 		<npc id="32017" x="47674" y="-115928" z="-3749" heading="12603" respawnTime="60sec" /> <!-- Karuda -->
 		<npc id="32026" x="59718" y="-115112" z="-3418" heading="14369" respawnTime="60sec" /> <!-- Hestui Guard -->
 		<npc id="32026" x="59824" y="-115038" z="-3400" heading="25408" respawnTime="60sec" /> <!-- Hestui Guard -->

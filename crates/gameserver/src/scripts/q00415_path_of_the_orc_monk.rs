@@ -3,9 +3,10 @@
 //!
 //! Two endings: Kasman's (cond 9–13, through Toruku) or Moira's (cond 14–20,
 //! through Aren), chosen with Gantaki's `30587-09a` / `30587-09b` at cond 8.
-//! Killing with a weapon that is not a fist weapon abandons the quest.
+//! A monster hit with a weapon that is not a fist weapon gives nothing.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::npc::FirstAttackerMark;
 use crate::model::quest::state;
 
 // NPCs
@@ -131,6 +132,10 @@ impl QuestScript for Q00415PathOfTheOrcMonk {
 
     fn kill_npcs(&self) -> &[i32] {
         &[20014, 20017, 20024, 20359, 20415, 20476, 20478, 20479, 21118]
+    }
+
+    fn attack_npcs(&self) -> &[i32] {
+        &[20014, 20017, 20024, 20359, 20415, 20478, 20479]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -352,13 +357,26 @@ impl QuestScript for Q00415PathOfTheOrcMonk {
         Some(htmltext)
     }
 
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        let has_fists = ctx.is_bare_or_fist_handed();
+        ctx.mark_first_attacker_with_weapon(FirstAttackerMark::Shared, has_fists);
+    }
+
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
-            return;
+        // Aren's monsters pay their killer, who needs fists for the last blow only.
+        if ctx.is_started() && ctx.is_bare_or_fist_handed() {
+            match ctx.npc_id {
+                20476 | 20478 => kasha_spider_tooth(ctx),
+                21118 => {
+                    if ctx.is_cond(17) {
+                        ctx.set_cond(18, true);
+                        ctx.give_items(HORN_OF_BAAR_DRE_VANUL, 1);
+                    }
+                }
+                _ => {}
+            }
         }
-        if !ctx.is_bare_or_fist_handed() {
-            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_GIVEUP);
-            ctx.exit_quest(true, false);
+        if !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared) {
             return;
         }
 
@@ -371,11 +389,8 @@ impl QuestScript for Q00415PathOfTheOrcMonk {
             20478 => {
                 if ctx.is_cond(4) {
                     fill_pouch(ctx, KASHA_BLADE_SPIDER_TALON, LEATHER_POUCH_2, LEATHER_POUCH_FULL_2, 4);
-                } else {
-                    kasha_spider_tooth(ctx);
                 }
             }
-            20476 => kasha_spider_tooth(ctx),
             20415 => {
                 if ctx.is_cond(6) {
                     fill_pouch(ctx, SCARLET_SALAMANDER_SCALE, LEATHER_POUCH_3, LEATHER_POUCH_FULL_3, 6);
@@ -399,12 +414,6 @@ impl QuestScript for Q00415PathOfTheOrcMonk {
             20359 => {
                 if ctx.is_cond(11) {
                     toruku_trophy(ctx, RATMAN_FANG);
-                }
-            }
-            21118 => {
-                if ctx.is_cond(17) {
-                    ctx.set_cond(18, true);
-                    ctx.give_items(HORN_OF_BAAR_DRE_VANUL, 1);
                 }
             }
             _ => {}

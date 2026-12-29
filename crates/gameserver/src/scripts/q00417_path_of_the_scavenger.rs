@@ -3,14 +3,14 @@
 //!
 //! Mion hands out one of three errand items at random (Bronk's ingot, Shari's
 //! axe or Zimenf's potion). The `id` var counts errands in its tens and Mion's
-//! small talk in its units. Honey bears and tarantulas only count when the
-//! player spoiled them.
+//! small talk in its units. Honey bears and tarantulas pay the first player who
+//! hit them, if anybody used Spoil on them.
 //!
 //! At cond 8 Toma offers two endings, Raut's (`30556-05b`) or Yasheni's
-//! (`30556-06b`). CT_0 accepts the second one only at cond 11, which it never
-//! reaches.
+//! (`30556-06b`).
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::npc::FirstAttackerMark;
 use crate::model::quest::state;
 
 // NPCs
@@ -53,6 +53,10 @@ const SCAVENGER: i32 = 54;
 
 /// The Honey Bear a Hunter Bear may summon stays 5 minutes.
 const HONEY_BEAR_DESPAWN_MS: u64 = 300_000;
+
+const SPOIL: i32 = 254;
+/// NPC var: somebody used Spoil on the monster, successfully or not.
+const WAS_SPOIL_USED: &str = "wasSpoilUsed";
 
 pub struct Q00417PathOfTheScavenger;
 
@@ -99,10 +103,6 @@ fn award_ring_of_raven(ctx: &mut QuestCtx) {
     ctx.exit_quest(true, true);
 }
 
-fn spoiled_by_player(ctx: &QuestCtx) -> bool {
-    ctx.npc_spoiler_object_id() == ctx.player
-}
-
 impl QuestScript for Q00417PathOfTheScavenger {
     fn id(&self) -> i32 {
         417
@@ -132,6 +132,10 @@ impl QuestScript for Q00417PathOfTheScavenger {
 
     fn kill_npcs(&self) -> &[i32] {
         &[HUNTER_TARANTULA, PLUNDER_TARANTULA, HUNTER_BEAR, HONEY_BEAR]
+    }
+
+    fn attack_npcs(&self) -> &[i32] {
+        self.kill_npcs()
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -251,6 +255,7 @@ impl QuestScript for Q00417PathOfTheScavenger {
                     ctx.set_cond(11, true);
                     ctx.take_items(RAUT_TELEPORT_SCROLL, -1);
                     ctx.give_items(SUCCUBUS_UNDIES, 1);
+                    crate::game_loop::npc::remove_and_respawn(ctx.world, ctx.npc);
                 }
             }
             "31958-02.htm" => {
@@ -384,8 +389,23 @@ impl QuestScript for Q00417PathOfTheScavenger {
         Some(htmltext)
     }
 
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        if ctx.npc_id == HUNTER_BEAR {
+            ctx.mark_first_attacker();
+            return;
+        }
+        ctx.mark_first_attacker_of_all();
+        if ctx.attack_skill_id() == Some(SPOIL) {
+            ctx.set_npc_var_int(WAS_SPOIL_USED, 1);
+        }
+    }
+
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        let needs_spoil = ctx.npc_id != HUNTER_BEAR;
+        if needs_spoil && !ctx.has_npc_var(WAS_SPOIL_USED) {
+            return;
+        }
+        if !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared) {
             return;
         }
 
@@ -403,8 +423,7 @@ impl QuestScript for Q00417PathOfTheScavenger {
                 }
             }
             HONEY_BEAR => {
-                if ctx.is_cond(5) && spoiled_by_player(ctx) && ctx.quest_items_count(HONEY_JAR) < 5
-                {
+                if ctx.is_cond(5) && ctx.quest_items_count(HONEY_JAR) < 5 {
                     ctx.give_items(HONEY_JAR, 1);
                     if ctx.quest_items_count(HONEY_JAR) >= 5 {
                         ctx.set_cond(6, true);
@@ -419,11 +438,7 @@ impl QuestScript for Q00417PathOfTheScavenger {
                 } else {
                     60
                 };
-                if ctx.is_cond(7)
-                    && spoiled_by_player(ctx)
-                    && ctx.roll(100) < chance
-                    && ctx.quest_items_count(BEAD) < 20
-                {
+                if ctx.is_cond(7) && ctx.roll(100) < chance && ctx.quest_items_count(BEAD) < 20 {
                     ctx.give_items(BEAD, 1);
                     if ctx.quest_items_count(BEAD) >= 20 {
                         ctx.set_cond(8, true);

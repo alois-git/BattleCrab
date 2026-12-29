@@ -2,6 +2,7 @@
 //! `dist/game/data/scripts/quests/Q00406_PathOfTheElvenKnight/Q00406_PathOfTheElvenKnight.java`.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::npc::FirstAttackerMark;
 use crate::model::quest::state;
 
 // NPCs
@@ -61,6 +62,10 @@ impl QuestScript for Q00406PathOfTheElvenKnight {
 
     fn kill_npcs(&self) -> &[i32] {
         &[20035, 20042, 20045, 20051, 20054, 20060, 20782]
+    }
+
+    fn attack_npcs(&self) -> &[i32] {
+        self.kill_npcs()
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -170,8 +175,12 @@ impl QuestScript for Q00406PathOfTheElvenKnight {
         Some(htmltext)
     }
 
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        ctx.mark_first_attacker();
+    }
+
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared) {
             return;
         }
 

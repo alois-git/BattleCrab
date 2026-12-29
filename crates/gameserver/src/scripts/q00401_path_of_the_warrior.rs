@@ -9,6 +9,7 @@
 //! master's (`ElfHumanFighterChange1`), not the quest's.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::npc::FirstAttackerMark;
 use crate::model::quest::state;
 
 // Items
@@ -58,6 +59,10 @@ impl QuestScript for Q00401PathOfTheWarrior {
 
     fn kill_npcs(&self) -> &[i32] {
         &[20035, 20038, 20042, 20043]
+    }
+
+    fn attack_npcs(&self) -> &[i32] {
+        &[20038, 20043]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -174,8 +179,18 @@ impl QuestScript for Q00401PathOfTheWarrior {
         Some(htmltext)
     }
 
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        let has_sword = ctx.equipped_weapon_id() == RUSTED_BRONZE_SWORD_3;
+        ctx.mark_first_attacker_with_weapon(FirstAttackerMark::WarriorAndRogue, has_sword);
+    }
+
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        // A skeleton pays its killer, a spider its first attacker.
+        let is_spider = matches!(ctx.npc_id, 20038 | 20043);
+        if is_spider && !ctx.retarget_to_first_attacker(FirstAttackerMark::WarriorAndRogue) {
+            return;
+        }
+        if !ctx.is_started() {
             return;
         }
 
@@ -195,7 +210,6 @@ impl QuestScript for Q00401PathOfTheWarrior {
             }
             20038 | 20043 => {
                 if ctx.is_cond(5)
-                    && ctx.equipped_weapon_id() == RUSTED_BRONZE_SWORD_3
                     && ctx.quest_items_count(POISON_SPIDER_LEG) < 20
                 {
                     ctx.give_items(POISON_SPIDER_LEG, 1);

@@ -2,6 +2,7 @@
 //! `dist/game/data/scripts/quests/Q00410_PathOfThePalusKnight/Q00410_PathOfThePalusKnight.java`.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::npc::FirstAttackerMark;
 use crate::model::quest::state;
 
 // NPCs
@@ -54,6 +55,10 @@ impl QuestScript for Q00410PathOfThePalusKnight {
 
     fn kill_npcs(&self) -> &[i32] {
         &[POISON_SPIDER, ARACHNID_TRACKER, LYCANTHROPE]
+    }
+
+    fn attack_npcs(&self) -> &[i32] {
+        self.kill_npcs()
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -184,8 +189,12 @@ impl QuestScript for Q00410PathOfThePalusKnight {
         Some(htmltext)
     }
 
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        ctx.mark_first_attacker();
+    }
+
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared) {
             return;
         }
 

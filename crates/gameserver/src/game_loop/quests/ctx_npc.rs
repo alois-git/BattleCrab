@@ -660,8 +660,6 @@ impl<'w> QuestCtx<'w> {
 
     /// `attacker.sendPacket(new NpcSay(npc, NPC_GENERAL, npcStringId))` — the
     /// same line as [`Self::npc_say`] but delivered to the acting player only.
-    /// Quest 403's Cat's Eye Bandit taunts its attacker this way while its
-    /// death line broadcasts, so the two are not interchangeable.
     pub fn npc_say_to_player(&mut self, npc_string_id: i32) {
         let Some(npc) = self
             .world
