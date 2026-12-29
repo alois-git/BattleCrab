@@ -748,6 +748,23 @@ fn q24_items(world: &mut World) {
 }
 
 #[test]
+fn q00024_the_killer_must_be_near_to_get_the_totem() {
+    const TOTEM: i32 = 7151;
+    const BONE_SNATCHER: i32 = 21557;
+    let (mut world, _rx) = world_with_player(65);
+    add_quest_items(&mut world, &[(TOTEM, "Suspicious Totem Doll", true)]);
+    seed_started(&mut world, PLAYER, Q24, 9);
+    for (monster, distance, totems) in [(NPC_OID + 1, 5000, 0), (NPC_OID + 2, 50, 1)] {
+        add_test_npc(&mut world, monster, BONE_SNATCHER, "Monster", 60, distance, 0, 0);
+        world.force_roll(9);
+        npc::npc_do_die(&mut world, monster, PLAYER);
+        world.clear_forced_rolls();
+        assert_eq!(item_count(&world, PLAYER, TOTEM), totems);
+    }
+    assert_eq!(quest_cond(&world, PLAYER, Q24), Some(10));
+}
+
+#[test]
 fn q00024_start_and_tombstone() {
     let (mut world, mut rx) = world_with_player(65);
     q24_items(&mut world);

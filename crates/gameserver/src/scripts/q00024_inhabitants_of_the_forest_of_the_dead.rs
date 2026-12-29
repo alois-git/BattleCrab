@@ -278,7 +278,7 @@ impl QuestScript for Q00024InhabitantsOfTheForestOfTheDead {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if ctx.has_qs() && ctx.is_cond(9) && ctx.roll(100) < 10 {
+        if ctx.has_qs() && ctx.is_cond(9) && ctx.in_party_range(ctx.player, true) && ctx.roll(100) < 10 {
             ctx.give_items(TOTEM, 1);
             ctx.set_cond(10, true);
         }
