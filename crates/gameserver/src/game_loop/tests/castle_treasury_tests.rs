@@ -12,8 +12,8 @@ use crate::data::zone_data::{Zone, ZoneKind};
 use crate::game_loop::commerce::multisell;
 use crate::game_loop::commerce::shop;
 use crate::game_loop::siege::treasury::{
-    add_to_treasury, add_to_treasury_no_tax, apply_next_tax_percents, castle_function,
-    next_tax_percent, tax_percent, treasury,
+    add_to_treasury_no_tax, apply_next_tax_percents, castle_function, close_tax_day,
+    earn_seed_income, earn_tax, next_tax_percent, seed_income, tax_percent, tax_revenue, treasury,
 };
 use crate::model::castle::{Castle, FUNC_RESTORE_HP, FUNC_TELEPORT};
 use crate::model::clan::Clan;
@@ -179,46 +179,55 @@ fn each_change_writes_the_row() {
     assert_eq!(writes, vec![700], "one write; the refusal wrote nothing");
 }
 
-/// **Tax income pays the liege castle first.** Gludio feeds Aden (Java's name
-/// `switch`), so Aden's 15 % takes 150 of a 1000 income and Gludio
-/// keeps 850. `addToTreasuryNoTax` bypasses the cascade entirely.
+/// The system keeps 40 % of Gludio's income and Aden gets a quarter of the rest. The
+/// money is in the treasury from midnight on.
 #[test]
-fn tax_income_pays_the_liege_castle() {
+fn the_income_of_a_castle_is_shared_and_paid_at_midnight() {
     let (mut world, ..) = quest_test_world();
     with_castles(&mut world);
     own(&mut world, GLUDIO, 500);
     own(&mut world, ADEN, 501);
 
-    add_to_treasury(&mut world, GLUDIO, 1_000);
-    assert_eq!(treasury(&world, ADEN), 150, "Aden's 15% off the top");
-    assert_eq!(treasury(&world, GLUDIO), 850);
+    earn_tax(&mut world, GLUDIO, 1_000);
+    earn_seed_income(&mut world, GLUDIO, 2_000);
+    assert_eq!(tax_revenue(&world, GLUDIO), 450);
+    assert_eq!(seed_income(&world, GLUDIO), 900);
+    assert_eq!(tax_revenue(&world, ADEN), 150 + 300);
+    assert_eq!(treasury(&world, GLUDIO), 0, "nothing before midnight");
 
-    add_to_treasury_no_tax(&mut world, GLUDIO, 1_000);
-    assert_eq!(
-        treasury(&world, ADEN),
-        150,
-        "the no-tax path skips the liege"
-    );
-    assert_eq!(treasury(&world, GLUDIO), 1_850);
+    close_tax_day(&mut world);
+    assert_eq!(treasury(&world, GLUDIO), 1_350);
+    assert_eq!(treasury(&world, ADEN), 450);
+    assert_eq!(tax_revenue(&world, GLUDIO) + seed_income(&world, GLUDIO), 0);
+    close_tax_day(&mut world);
+    assert_eq!(treasury(&world, GLUDIO), 1_350, "paid only once");
 }
 
-/// **An unowned liege still takes its cut out of circulation.** Java subtracts
-/// `adenTax` from the vassal's income *outside* the `getOwnerId() > 0` check,
-/// so the money disappears rather than staying with the vassal — kept verbatim.
 #[test]
-fn an_unowned_liege_still_takes_its_cut() {
+fn an_unowned_parent_castle_still_takes_its_share() {
     let (mut world, ..) = quest_test_world();
     with_castles(&mut world);
-    own(&mut world, GLUDIO, 500); // Aden stays unowned
+    own(&mut world, GLUDIO, 500);
 
-    add_to_treasury(&mut world, GLUDIO, 1_000);
+    earn_tax(&mut world, GLUDIO, 1_000);
 
-    assert_eq!(treasury(&world, ADEN), 0, "an unowned Aden banks nothing");
-    assert_eq!(
-        treasury(&world, GLUDIO),
-        850,
-        "and Gludio keeps only 850 — the cut is gone"
-    );
+    assert_eq!(tax_revenue(&world, ADEN), 0);
+    assert_eq!(tax_revenue(&world, GLUDIO), 450);
+}
+
+#[test]
+fn a_castle_without_owner_keeps_neither_money_nor_tax_rate() {
+    let (mut world, ..) = quest_test_world();
+    with_castles(&mut world);
+    let gludio = world.castle_mut(GLUDIO).unwrap();
+    gludio.treasury = 5_000;
+    gludio.tax_percent = 3;
+
+    earn_tax(&mut world, GLUDIO, 1_000);
+    close_tax_day(&mut world);
+
+    assert_eq!(treasury(&world, GLUDIO), 0);
+    assert_eq!(tax_percent(&world, GLUDIO), 15);
 }
 
 /// The owner's new rate waits for midnight, then replaces the current one.
@@ -280,8 +289,9 @@ fn forged_chamberlain_commands_do_nothing() {
     assert!(castle_function(&world, GLUDIO, FUNC_RESTORE_HP).is_none());
 }
 
+/// The upgrades last for one siege, the functions only end with a change of owner.
 #[test]
-fn a_captured_castle_loses_its_upgrades() {
+fn a_siege_ends_the_upgrades_of_a_castle_but_not_its_functions() {
     use crate::game_loop::siege::treasury;
     let (mut world, mut rx) = chamberlain_vault_world();
     own_as_leader(&mut world, GLUDIO, 500);
@@ -295,6 +305,8 @@ fn a_captured_castle_loses_its_upgrades() {
 
     treasury::remove_upgrades(&mut world, GLUDIO);
     assert_eq!(treasury::trap_upgrade_level(&world, GLUDIO, 0), 0);
+    assert!(castle_function(&world, GLUDIO, FUNC_TELEPORT).is_some());
+    treasury::remove_functions(&mut world, GLUDIO);
     assert!(castle_function(&world, GLUDIO, FUNC_TELEPORT).is_none());
 }
 
@@ -357,8 +369,8 @@ fn restored_functions_charge_an_overdue_fee() {
 // ------------------------------------------------------------ merchant tax
 
 /// Item 41 costs 100. The town adds 20 % and Gludio 15 %, so the buyer pays 135.
-/// Gludio's share is 15 % of the 135 paid, which is 20, and its liege Aden takes
-/// 3 of those.
+/// Gludio's tax is 15 % of the 135 paid, which is 20. The system leaves 12 of those, and
+/// Aden takes 3.
 #[test]
 fn a_purchase_in_a_town_feeds_the_treasury() {
     let (mut world, _db, _rx) = shop_world();
@@ -372,8 +384,8 @@ fn a_purchase_in_a_town_feeds_the_treasury() {
 
     assert_eq!(adena_of(&world, 3001), 1_000 - 135, "the taxed price");
     assert_eq!(count_of_item(&world, 3001, 41), 1);
-    assert_eq!(treasury(&world, GLUDIO), 17, "the castle banked its tax");
-    assert_eq!(treasury(&world, ADEN), 3, "and its liege took a cut");
+    assert_eq!(tax_revenue(&world, GLUDIO), 9);
+    assert_eq!(tax_revenue(&world, ADEN), 3);
 }
 
 #[test]
@@ -386,7 +398,11 @@ fn a_purchase_far_from_any_town_pays_the_default_base_tax() {
     shop::handle_request_buy_item(&mut world, 1, &buy_body(3, &[(41, 1)]));
 
     assert_eq!(adena_of(&world, 3001), 1_000 - 150);
-    assert_eq!(treasury(&world, GLUDIO), 0, "the base tax goes to nobody");
+    assert_eq!(
+        tax_revenue(&world, GLUDIO),
+        0,
+        "the base tax goes to nobody"
+    );
 }
 
 #[test]
@@ -399,7 +415,7 @@ fn a_purchase_is_taxed_even_when_the_castle_is_unowned() {
     shop::handle_request_buy_item(&mut world, 1, &buy_body(3, &[(41, 1)]));
 
     assert_eq!(adena_of(&world, 3001), 1_000 - 135, "still the taxed price");
-    assert_eq!(treasury(&world, GLUDIO), 0, "but nobody banks it");
+    assert_eq!(tax_revenue(&world, GLUDIO), 0, "but nobody banks it");
 }
 
 /// The buy window shows the price that the purchase charges.
@@ -478,7 +494,7 @@ fn insert_taxed_multisell(world: &mut World, list_id: i32, adena_cost: i64, appl
     });
 }
 
-/// 100 adena at Gludio's 15 % costs 115. The castle's share is 15, of which Aden
+/// 100 adena at Gludio's 15 % costs 115. The system leaves 9 of the tax of 15, and Aden
 /// takes 2.
 #[test]
 fn a_taxed_multisell_feeds_the_treasury() {
@@ -507,8 +523,8 @@ fn a_taxed_multisell_feeds_the_treasury() {
         "taxed ingredient count"
     );
     assert_eq!(count_of_item(&world, 3001, 41), 1, "the product arrived");
-    assert_eq!(treasury(&world, GLUDIO), 13, "only the tax slice is banked");
-    assert_eq!(treasury(&world, ADEN), 2, "the liege's cut of that tax");
+    assert_eq!(tax_revenue(&world, GLUDIO), 7);
+    assert_eq!(tax_revenue(&world, ADEN), 2);
 }
 
 #[test]
@@ -523,7 +539,7 @@ fn a_multisell_without_apply_taxes_is_untaxed() {
     multisell::handle_multi_sell_choose(&mut world, 1, &multisell_choose_body(9002, 100_000, 1));
 
     assert_eq!(adena_of(&world, 3001), 900, "the bare ingredient count");
-    assert_eq!(treasury(&world, GLUDIO), 0);
+    assert_eq!(tax_revenue(&world, GLUDIO), 0);
 }
 
 /// CT_0 taxes a multisell only while a clan owns the castle, unlike a shop.
@@ -562,7 +578,11 @@ fn own_as_leader(world: &mut World, castle_id: i32, clan_id: i32) {
 }
 
 fn chamberlain(world: &mut World, event: &str) {
-    bypass_from_open_page(world, 1, &format!("npc_701_Quest CastleChamberlain {event}"));
+    bypass_from_open_page(
+        world,
+        1,
+        &format!("npc_701_Quest CastleChamberlain {event}"),
+    );
 }
 
 /// **Deposit then withdraw through the chamberlain.** The adena moves both
@@ -595,6 +615,23 @@ fn the_chamberlain_deposits_and_withdraws() {
     chamberlain(&mut world, "withdraw 50000");
     assert_eq!(treasury(&world, GLUDIO), 100_000);
     assert_eq!(adena_of(&world, 100), 100_000, "the adena came back");
+}
+
+/// The vault page shows what the castle earned today, which cannot be taken out yet.
+#[test]
+fn the_vault_page_shows_the_income_of_the_day() {
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    earn_tax(&mut world, GLUDIO, 10_000);
+    earn_seed_income(&mut world, GLUDIO, 100_000);
+    drain(&mut rx);
+
+    chamberlain(&mut world, "manage_vault");
+    let page = served_html(&mut rx).expect("the vault page");
+    assert!(page.contains("4,500") && page.contains("45,000"), "{page}");
+
+    chamberlain(&mut world, "withdraw 1000");
+    assert_eq!(adena_of(&world, 100), 0);
 }
 
 /// **Withdrawing more than the vault holds serves the "not enough balance"
@@ -909,6 +946,44 @@ fn the_crown_is_granted_once() {
     );
 }
 
+/// The crown belongs to the lord of a castle. It goes with the castle, even when the lord is
+/// not in the game.
+#[test]
+fn a_lord_who_loses_the_castle_loses_the_crown() {
+    const CROWN: i32 = 6841;
+    const LORD: i32 = 100;
+    let lose_castle = |is_online: bool| {
+        let (mut world, mut db, _link) = quest_test_world();
+        with_castles(&mut world);
+        own(&mut world, GLUDIO, 500);
+        world.clans.get_mut(&500).unwrap().leader_id = LORD;
+        add_quest_items(&mut world, &[(CROWN, "Lord's Crown", false)]);
+        let _rx = is_online.then(|| {
+            let rx = ingame_player(&mut world, 1, LORD, 0, 0, 0);
+            inventory::add_inventory_item(&mut world, LORD, CROWN, 1);
+            rx
+        });
+        drain_db(&mut db);
+        crate::game_loop::siege::leave_castle_without_owner(&mut world, GLUDIO);
+        let deleted_offline = drain_db(&mut db).iter().any(|c| {
+            matches!(
+                c,
+                db::DbCommand::DeleteItemOfCharacter {
+                    char_id: LORD,
+                    item_id: CROWN
+                }
+            )
+        });
+        let crowns = world
+            .objects
+            .get_component::<Inventory>(&LORD)
+            .map_or(0, |inventory| inventory.count_of(CROWN));
+        (crowns, deleted_offline)
+    };
+    assert_eq!(lose_castle(true), (0, false));
+    assert_eq!(lose_castle(false), (0, true));
+}
+
 /// `RequestBuyItem`'s slot gate — the "same G5 deferral as `shop.rs`" that both
 /// the shop and multisell module docs used to describe as absent.
 ///
@@ -992,7 +1067,12 @@ fn winning_the_seal_of_strife_lowers_the_taxes() {
     assert_eq!(next_tax_percent(&world, ADEN), 5);
     let writes = drain_db(&mut db)
         .into_iter()
-        .filter(|c| matches!(c, db::DbCommand::UpdateCastleTaxPercent { tax_percent: 5, .. }))
+        .filter(|c| {
+            matches!(
+                c,
+                db::DbCommand::UpdateCastleTaxPercent { tax_percent: 5, .. }
+            )
+        })
         .count();
     assert_eq!(writes, world.castles.len());
 
@@ -1000,9 +1080,9 @@ fn winning_the_seal_of_strife_lowers_the_taxes() {
     assert_eq!(tax_percent(&world, GLUDIO), 5, "a lower tax stays");
 }
 
-/// Siege functions are sold only during the seal validation.
+/// Unlike CT_0, aCis sells the siege functions at any time.
 #[test]
-fn siege_functions_wait_for_the_seal_validation() {
+fn siege_functions_are_open_during_the_competition() {
     use crate::model::seven_signs::Period;
     let (mut world, mut rx) = chamberlain_vault_world();
     own_as_leader(&mut world, GLUDIO, 500);
@@ -1010,49 +1090,86 @@ fn siege_functions_wait_for_the_seal_validation() {
     drain(&mut rx);
     chamberlain(&mut world, "siege_functions");
     let page = served_html(&mut rx).expect("a page");
-    assert!(page.contains("seal validation") || page.contains("Seal Validation"), "{page}");
-
-    world.seven_signs.period = Period::SealValidation;
-    chamberlain(&mut world, "siege_functions");
-    let page = served_html(&mut rx).expect("a page");
     assert!(!page.contains("eal validation"), "{page}");
 }
 
-/// A castle lord of Dawn buys Lord of the Manor's Certificates during the
-/// competition, ten at a time.
-#[test]
-fn a_dawn_lord_buys_certificates_during_the_competition() {
+const CERTIFICATE: i32 = 6388;
+
+/// The chamberlain sells Lord of the Manor's Certificates of Approval during the
+/// competition. The buyer, a member of Dawn, has 25,000 adena.
+fn certificate_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     use crate::model::seven_signs::{Cabal, Period, Seal};
-    const CERTIFICATE: i32 = 6388;
     let (mut world, mut rx) = chamberlain_vault_world();
     own_as_leader(&mut world, GLUDIO, 500);
     inventory::add_inventory_item(&mut world, 100, ADENA_ID, 25_000);
-    world.data.item_data.insert_for_test(crate::data::item_data::template::ItemTemplate {
-        item_id: CERTIFICATE,
-        name: "Lord of the Manor's Certificate of Approval".into(),
-        is_stackable: true,
-        ..crate::data::item_data::template::ItemTemplate::for_test()
-    });
-    drain(&mut rx);
-
-    chamberlain(&mut world, "manors_cert");
-    let page = served_html(&mut rx).expect("a page");
-    assert!(!page.contains("%DawnTicketLeft%") && !page.contains("300"), "not signed: {page}");
-
+    world
+        .data
+        .item_data
+        .insert_for_test(crate::data::item_data::template::ItemTemplate {
+            item_id: CERTIFICATE,
+            name: "Lord of the Manor's Certificate of Approval".into(),
+            is_stackable: true,
+            ..crate::data::item_data::template::ItemTemplate::for_test()
+        });
     world.seven_signs.period = Period::Competition;
     world.seven_signs.sign_up(100, Cabal::Dawn, Seal::Strife);
+    drain(&mut rx);
+    (world, rx)
+}
+
+#[test]
+fn certificates_are_only_for_dawn() {
+    use crate::model::seven_signs::{Cabal, Seal};
+    let (mut world, mut rx) = certificate_world();
+    world.seven_signs.players.clear();
+    world.seven_signs.sign_up(100, Cabal::Dusk, Seal::Strife);
+    chamberlain(&mut world, "manors_cert");
+    let page = served_html(&mut rx).expect("a page");
+    assert!(!page.contains(">300<"), "{page}");
+    chamberlain(&mut world, "manors_cert_confirm");
+    assert_eq!(item_count(&world, 100, CERTIFICATE), 0);
+}
+
+/// Every member with the clan right may buy, not only the lord.
+#[test]
+fn a_member_with_the_clan_right_buys_certificates() {
+    use crate::model::clan::CS_USE_FUNCTIONS;
+    let (mut world, mut rx) = certificate_world();
+    world.clans.get_mut(&500).unwrap().leader_id = 999;
+    chamberlain(&mut world, "manors_cert");
+    assert!(!served_html(&mut rx).expect("the refusal").contains(">300<"));
+
+    world
+        .objects
+        .get_component_mut::<Player>(&100)
+        .unwrap()
+        .clan_privs = CS_USE_FUNCTIONS;
     chamberlain(&mut world, "manors_cert");
     let page = served_html(&mut rx).expect("the sale");
-    assert!(page.contains(">300<") && page.contains(">10000<"), "{page}");
+    assert!(page.contains(">300<") && page.contains(">1000<"), "{page}");
 
     chamberlain(&mut world, "manors_cert_confirm");
     chamberlain(&mut world, "manors_cert_confirm");
     assert_eq!(item_count(&world, 100, CERTIFICATE), 20);
     assert_eq!(adena_of(&world, 100), 5_000);
-    assert_eq!(world.castle(GLUDIO).unwrap().ticket_buy_count, 2);
 
     drain(&mut rx);
     chamberlain(&mut world, "manors_cert_confirm");
     let page = served_html(&mut rx).expect("too poor");
     assert_eq!(item_count(&world, 100, CERTIFICATE), 20, "{page}");
+}
+
+/// A character buys at most 30 bundles of ten in one Seven Signs cycle.
+#[test]
+fn the_certificates_of_a_cycle_are_limited() {
+    let (mut world, _rx) = certificate_world();
+    inventory::add_inventory_item(&mut world, 100, ADENA_ID, 1_000_000);
+    for _ in 0..31 {
+        chamberlain(&mut world, "manors_cert_confirm");
+    }
+    assert_eq!(item_count(&world, 100, CERTIFICATE), 300);
+
+    world.seven_signs.current_cycle += 1;
+    chamberlain(&mut world, "manors_cert_confirm");
+    assert_eq!(item_count(&world, 100, CERTIFICATE), 310);
 }

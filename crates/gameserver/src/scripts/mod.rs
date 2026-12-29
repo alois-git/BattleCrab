@@ -9,7 +9,6 @@
 //! `if`), which keeps them diffable against the Java.
 #![allow(clippy::collapsible_match)]
 
-
 /// The 90 village masters that the clan and alliance dialogs both attach to —
 /// Java's identical `NPCS` array in `ClanMaster` and `AllianceMaster`.
 ///
@@ -38,12 +37,10 @@ mod castle_services;
 mod cave_maiden;
 pub mod clan_master;
 pub mod class_master;
-mod den_of_evil;
+mod conquerable_halls;
 pub(crate) mod core_boss;
+mod den_of_evil;
 pub(crate) mod dr_chaos;
-pub(crate) mod orfen;
-pub(crate) mod queen_ant;
-pub(crate) mod zaken;
 mod elroki_teleporters;
 pub mod feedable_beasts;
 mod forge_of_the_gods;
@@ -52,48 +49,47 @@ pub mod frintezza;
 mod frozen_labyrinth;
 mod healer_trainer;
 mod manor_manager;
+pub(crate) mod orfen;
+pub(crate) mod queen_ant;
 mod rafforty;
-mod rooney;
-mod conquerable_halls;
 mod rainbow_springs_chateau;
+mod rooney;
 mod siege_guards;
-mod andreas_van_halter;
-mod imperial_tomb_rooms;
-mod ice_queens_castle;
-mod monastery_of_silence;
-mod venom;
-mod vervato;
-mod hot_springs;
-mod misc_npcs;
-mod mob_behaviours;
-pub mod monument_of_heroes;
+pub(crate) mod zaken;
+#[cfg(test)]
+pub(crate) use siege_guards::is_siege_guard;
 pub mod abercrombie;
+mod andreas_van_halter;
 pub mod area_ais;
 pub mod area_spawn_ais;
 pub mod asamah;
+mod black_judge;
+mod cabale_buffer;
 pub mod chests;
 pub mod clan_trader;
 pub mod cruma_tower;
 pub mod dorian;
-pub mod guild_master;
-pub mod kier;
-pub mod monster_ais;
-pub mod oracle_teleport;
-mod cabale_buffer;
-pub(crate) mod npc_buffers;
-mod turek_orcs;
+pub mod echo_crystals;
 mod gatekeeper_spirit;
+pub mod guild_master;
+mod hot_springs;
 mod hunting_grounds_teleport;
-mod seven_signs_dungeon_guard;
-pub mod selina;
-pub mod town_pets;
-pub mod varka_ketra;
-pub mod village_master;
+mod ice_queens_castle;
+mod imperial_tomb_rooms;
+pub mod ketra_varka_quests;
+pub mod kier;
+mod misc_npcs;
+mod mob_behaviours;
+mod monastery_of_silence;
+pub mod monster_ais;
+pub mod monument_of_heroes;
 pub mod newbie_helper;
 pub mod newbie_travel_token;
 pub mod nobless_master;
+pub(crate) mod npc_buffers;
 pub mod npc_location_info;
 pub mod oly_buffer;
+pub mod oracle_teleport;
 mod pagan_keys;
 mod pagan_teleporters;
 mod plains_of_dion;
@@ -431,7 +427,6 @@ pub mod q00648_an_ice_merchants_dream;
 pub mod q00649_a_looter_and_a_railroad_man;
 pub mod q00650_a_broken_dream;
 pub mod q00651_runaway_youth;
-pub mod runaway;
 pub mod q00652_an_aged_ex_adventurer;
 pub mod q00653_wild_maiden;
 pub mod q00654_journey_to_a_settlement;
@@ -443,26 +438,32 @@ pub mod q00662_a_game_of_cards;
 pub mod q00663_seductive_whispers;
 pub mod q00688_defeat_the_elrokian_raiders;
 pub mod q00999_tutorial;
-pub mod ketra_varka_quests;
 pub mod quest_bingo;
 pub mod quest_common;
-pub mod saga;
-pub mod second_class_quest;
 pub mod race;
+pub mod runaway;
+pub mod saga;
 pub mod sailren;
-pub mod echo_crystals;
-pub mod shadow_weapons;
+pub mod second_class_quest;
+pub mod selina;
 pub(crate) mod servitors;
+mod seven_signs_dungeon_guard;
+pub mod shadow_weapons;
 pub(crate) mod sin_eater;
 mod teleport_to_race_track;
 pub mod teleport_with_charm;
 mod toma;
-mod black_judge;
+pub mod town_pets;
 mod tribe_support;
 mod tunatun;
+mod turek_orcs;
 pub mod tutorial;
 pub mod valakas;
 mod valakas_teleporters;
+pub mod varka_ketra;
+mod venom;
+mod vervato;
+pub mod village_master;
 mod warrior_fishing_block;
 pub mod wyvern_manager;
 
@@ -472,7 +473,10 @@ use crate::game_loop::quests::{QuestRegistry, QuestScript};
 
 /// Java's `ScriptEngineManager.executeScriptList()` + the `Quest`
 /// constructor self-registration, collapsed into one boot-time list.
-pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i32>) -> QuestRegistry {
+pub fn build_registry(
+    soul_crystal_npc_ids: Vec<i32>,
+    berserker_kill_ids: Vec<i32>,
+) -> QuestRegistry {
     let mut scripts: Vec<Arc<dyn QuestScript>> = vec![
         Arc::new(q00001_letters_of_love::Q00001LettersOfLove),
         Arc::new(q00002_what_women_want::Q00002WhatWomenWant),
@@ -497,7 +501,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00021_hidden_truth::Q00021HiddenTruth::default()),
         Arc::new(q00022_tragedy_in_von_hellmann_forest::Q00022TragedyInVonHellmannForest),
         Arc::new(q00023_lidias_heart::Q00023LidiasHeart),
-        Arc::new(q00024_inhabitants_of_the_forest_of_the_dead::Q00024InhabitantsOfTheForestOfTheDead),
+        Arc::new(
+            q00024_inhabitants_of_the_forest_of_the_dead::Q00024InhabitantsOfTheForestOfTheDead,
+        ),
         Arc::new(q00025_hiding_behind_the_truth::Q00025HidingBehindTheTruth),
         Arc::new(q00027_chest_caught_with_a_bait_of_wind::Q00027ChestCaughtWithABaitOfWind),
         Arc::new(q00028_chest_caught_with_a_bait_of_icy_air::Q00028ChestCaughtWithABaitOfIcyAir),
@@ -516,7 +522,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00043_help_the_sister::Q00043HelpTheSister),
         Arc::new(q00044_help_the_son::Q00044HelpTheSon),
         Arc::new(q00045_to_talking_island::Q00045ToTalkingIsland),
-        Arc::new(q00046_once_more_in_the_arms_of_the_mother_tree::Q00046OnceMoreInTheArmsOfTheMotherTree),
+        Arc::new(
+            q00046_once_more_in_the_arms_of_the_mother_tree::Q00046OnceMoreInTheArmsOfTheMotherTree,
+        ),
         Arc::new(q00047_into_the_dark_elven_forest::Q00047IntoTheDarkElvenForest),
         Arc::new(q00048_to_the_immortal_plateau::Q00048ToTheImmortalPlateau),
         Arc::new(q00049_the_road_home::Q00049TheRoadHome),
@@ -620,7 +628,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00345_method_to_raise_the_dead::Q00345MethodToRaiseTheDead),
         Arc::new(q00347_go_get_the_calculator::Q00347GoGetTheCalculator),
         Arc::new(q00348_an_arrogant_search::Q00348AnArrogantSearch),
-        Arc::new(q00350_enhance_your_weapon::Q00350EnhanceYourWeapon::new(soul_crystal_npc_ids)),
+        Arc::new(q00350_enhance_your_weapon::Q00350EnhanceYourWeapon::new(
+            soul_crystal_npc_ids,
+        )),
         Arc::new(q00351_black_swan::Q00351BlackSwan),
         Arc::new(q00352_help_rood_raise_a_new_pet::Q00352HelpRoodRaiseANewPet),
         Arc::new(q00353_power_of_darkness::Q00353PowerOfDarkness),
@@ -654,7 +664,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00653_wild_maiden::Q00653WildMaiden),
         Arc::new(q00654_journey_to_a_settlement::Q00654JourneyToASettlement),
         Arc::new(q00655_a_grand_plan_for_taming_wild_beasts::Q00655AGrandPlanForTamingWildBeasts),
-        Arc::new(q00659_id_rather_be_collecting_fairy_breath::Q00659IdRatherBeCollectingFairyBreath),
+        Arc::new(
+            q00659_id_rather_be_collecting_fairy_breath::Q00659IdRatherBeCollectingFairyBreath,
+        ),
         Arc::new(q00660_aiding_the_floran_village::Q00660AidingTheFloranVillage),
         Arc::new(q00661_making_the_harvest_grounds_safe::Q00661MakingTheHarvestGroundsSafe),
         Arc::new(q00662_a_game_of_cards::Q00662AGameOfCards),
@@ -667,7 +679,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00111_elrokian_hunters_proof::Q00111ElrokianHuntersProof),
         Arc::new(q00112_walk_of_fate::Q00112WalkOfFate),
         Arc::new(q00113_status_of_the_beacon_tower::Q00113StatusOfTheBeaconTower),
-        Arc::new(q00114_resurrection_of_an_old_manager::Q00114ResurrectionOfAnOldManager::default()),
+        Arc::new(
+            q00114_resurrection_of_an_old_manager::Q00114ResurrectionOfAnOldManager::default(),
+        ),
         Arc::new(q00235_mimirs_elixir::Q00235MimirsElixir),
         Arc::new(q00222_test_of_the_duelist::Q00222TestOfTheDuelist),
         Arc::new(q00223_test_of_the_champion::Q00223TestOfTheChampion),
@@ -724,7 +738,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00432_birthday_party_song::Q00432BirthdayPartySong),
         Arc::new(q00501_proof_of_clan_alliance::Q00501ProofOfClanAlliance),
         Arc::new(q00503_pursuit_of_clan_ambition::Q00503PursuitOfClanAmbition),
-        Arc::new(q00504_competition_for_the_bandit_stronghold::Q00504CompetitionForTheBanditStronghold),
+        Arc::new(
+            q00504_competition_for_the_bandit_stronghold::Q00504CompetitionForTheBanditStronghold,
+        ),
         Arc::new(q00505_blood_offering::Q00505BloodOffering),
         Arc::new(q00508_a_clans_reputation::Q00508AClansReputation),
         Arc::new(q00509_a_clans_fame::Q00509AClansFame),
@@ -774,8 +790,12 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00373_supplier_of_reagents::Q00373SupplierOfReagents),
         Arc::new(q00374_whisper_of_dreams_part1::Q00374WhisperOfDreamsPart1),
         Arc::new(q00375_whisper_of_dreams_part2::Q00375WhisperOfDreamsPart2),
-        Arc::new(q00376_exploration_of_the_giants_cave_part1::Q00376ExplorationOfTheGiantsCavePart1),
-        Arc::new(q00377_exploration_of_the_giants_cave_part2::Q00377ExplorationOfTheGiantsCavePart2),
+        Arc::new(
+            q00376_exploration_of_the_giants_cave_part1::Q00376ExplorationOfTheGiantsCavePart1,
+        ),
+        Arc::new(
+            q00377_exploration_of_the_giants_cave_part2::Q00377ExplorationOfTheGiantsCavePart2,
+        ),
         Arc::new(q00378_grand_feast::Q00378GrandFeast),
         Arc::new(q00379_fantasy_wine::Q00379FantasyWine),
         Arc::new(q00380_bring_out_the_flavor_of_ingredients::Q00380BringOutTheFlavorOfIngredients),
@@ -933,7 +953,10 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(andreas_van_halter::AndreasVanHalter::default()),
         Arc::new(imperial_tomb_rooms::ImperialTombRooms::default()),
     ];
-    let after_q053 = scripts.iter().position(|script| script.id() == 101).unwrap_or(0);
+    let after_q053 = scripts
+        .iter()
+        .position(|script| script.id() == 101)
+        .unwrap_or(0);
     scripts.splice(after_q053..after_q053, saga::scripts());
     QuestRegistry::new(scripts)
 }

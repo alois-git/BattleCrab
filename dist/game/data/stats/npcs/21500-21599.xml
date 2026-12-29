@@ -36,7 +36,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4072" level="6" /> <!-- Shock -->
@@ -106,7 +106,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -177,7 +177,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4073" level="6" /> <!-- Shock -->
 			<skill id="4074" level="2" /> <!-- NPC Haste -->
@@ -257,7 +257,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4232" level="6" /> <!-- NPC AE Strike -->
@@ -341,7 +341,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4072" level="6" /> <!-- Shock -->
@@ -426,7 +426,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -503,7 +503,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
 			<skill id="4408" level="12" /> <!-- HP Increase (4x) -->
@@ -570,7 +570,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -1685,7 +1685,7 @@
 			</speed>
 			<hitTime>340</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4035" level="6" /> <!-- Poison -->
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
@@ -2353,7 +2353,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4102" level="2" /> <!-- Surrender To Fire -->
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
@@ -3009,7 +3009,7 @@
 			</speed>
 			<hitTime>280</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4076" level="3" /> <!-- Decrease Speed -->
 			<skill id="4410" level="9" /> <!-- Slightly Weak P. Atk. -->
@@ -3449,7 +3449,7 @@
 			</speed>
 			<hitTime>280</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4104" level="6" /> <!-- Flame -->
 			<skill id="4155" level="6" /> <!-- NPC Twister - Magic -->

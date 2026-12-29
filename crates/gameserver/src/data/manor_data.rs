@@ -209,6 +209,15 @@ mod tests {
         assert!(!seed.alternative);
         assert_eq!(seed.limit_seeds, 8100);
 
+        let seed_count: usize = m.by_castle.values().map(Vec::len).sum();
+        assert_eq!(seed_count, 246);
+        let thorn_cobol = m.seed(5, 5053).unwrap();
+        assert_eq!(
+            (thorn_cobol.limit_seeds, thorn_cobol.limit_crops),
+            (1345, 1494)
+        );
+        assert!(m.seed(8, 8523).is_some_and(|s| s.level == 82));
+
         // The same-level alternative line is flagged.
         assert!(
             m.seed(1, 5650).is_some_and(|s| s.alternative),

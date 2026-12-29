@@ -2,23 +2,11 @@
 //! `Castle.addToTreasuryNoTax` / `Castle.getTaxPercent` (Java
 //! `model/siege/Castle`).
 //!
-//! The treasury (`castle.treasury`) is the castle owner's vault. Money reaches
-//! it three ways, all of them routed through this module:
-//!
-//! - **tax** on what merchants and exchanges sell ([`add_to_treasury`], which
-//!   pays the liege castle its cut first),
-//! - **manor** seed sales at the Manor Manager ([`add_to_treasury_no_tax`]),
-//! - the owner's **chamberlain deposits** (also no-tax).
-//!
-//! It drains through chamberlain withdrawals and (once the manor settlement
-//! lands) the period's manor cost. Java persists on *every* change with a
-//! single-row `UPDATE castle SET treasury = ?`, before which nothing is
-//! cached — the port does the same through [`DbCommand::UpdateCastleTreasury`],
-//! so a crash can lose at most the in-flight command.
-//!
-//! **An unowned castle has no treasury**: Java's `_ownerId <= 0` guard makes
-//! every add a no-op returning `false`, so seed money spent at a castle nobody
-//! holds simply vanishes (and the tax cascade skips a liege with no owner).
+//! Merchants and seeds earn money for the castle ([`earn_tax`],
+//! [`earn_seed_income`]). The system and the parent castle take their shares, and
+//! the rest waits for midnight ([`close_tax_day`]). Only then is it in the
+//! treasury, where the lord can take it out. A castle that nobody owns earns
+//! nothing.
 
 use crate::db::DbCommand;
 use crate::game_loop::character::inventory;
@@ -39,6 +27,16 @@ pub(crate) fn tax_rate(world: &World, castle_id: i32) -> f64 {
 
 fn next_tax_key(castle_id: i32) -> String {
     format!("CastleNextTax{castle_id}")
+}
+
+/// What merchants earned for the castle since the last midnight.
+fn tax_revenue_key(castle_id: i32) -> String {
+    format!("CastleTaxRevenue{castle_id}")
+}
+
+/// What the seeds earned for the castle since the last midnight.
+fn seed_income_key(castle_id: i32) -> String {
+    format!("CastleSeedIncome{castle_id}")
 }
 
 fn next_tax_time_key(castle_id: i32) -> String {
@@ -78,6 +76,58 @@ pub(crate) fn apply_next_tax_percents(world: &mut World) {
         });
         global_vars::remove(world, &next_tax_key(castle_id));
         global_vars::remove(world, &next_tax_time_key(castle_id));
+    }
+}
+
+/// The tax rate of a castle that nobody owns.
+const DEFAULT_TAX_PERCENT: i32 = 15;
+
+/// At midnight the income of the day reaches the treasury. A castle that nobody
+/// owns keeps nothing.
+pub(crate) fn close_tax_day(world: &mut World) {
+    let castle_ids: Vec<i32> = world.castles.iter().map(|c| c.id).collect();
+    for castle_id in castle_ids {
+        if !is_owned(world, castle_id) {
+            reset_finances(world, castle_id);
+            continue;
+        }
+        let income = tax_revenue(world, castle_id) + seed_income(world, castle_id);
+        if income > 0 {
+            add_to_treasury_no_tax(world, castle_id, income);
+            forget_income_of_day(world, castle_id);
+        }
+    }
+    apply_next_tax_percents(world);
+}
+
+fn forget_income_of_day(world: &mut World, castle_id: i32) {
+    global_vars::remove(world, &tax_revenue_key(castle_id));
+    global_vars::remove(world, &seed_income_key(castle_id));
+}
+
+/// The castle has no owner any more: its money is gone and its taxes are the
+/// usual ones.
+pub(crate) fn reset_finances(world: &mut World, castle_id: i32) {
+    forget_income_of_day(world, castle_id);
+    global_vars::remove(world, &next_tax_key(castle_id));
+    global_vars::remove(world, &next_tax_time_key(castle_id));
+    let Some(castle) = world.castle_mut(castle_id) else {
+        return;
+    };
+    let had_treasury = std::mem::take(&mut castle.treasury) != 0;
+    let had_other_tax =
+        std::mem::replace(&mut castle.tax_percent, DEFAULT_TAX_PERCENT) != DEFAULT_TAX_PERCENT;
+    if had_treasury {
+        let _ = world.db.send(DbCommand::UpdateCastleTreasury {
+            castle_id,
+            treasury: 0,
+        });
+    }
+    if had_other_tax {
+        let _ = world.db.send(DbCommand::UpdateCastleTaxPercent {
+            castle_id,
+            tax_percent: DEFAULT_TAX_PERCENT,
+        });
     }
 }
 
@@ -156,13 +206,13 @@ pub(crate) fn merchant_tax(world: &World, npc_oid: i32) -> MerchantTax {
         .unwrap_or_default()
 }
 
-/// `npc.getCastle().addToTreasury(amount)`.
+/// The castle of the merchant earns the tax of a purchase.
 pub(crate) fn pay_castle_of_npc(world: &mut World, npc_oid: i32, amount: i64) {
     if amount <= 0 {
         return;
     }
     if let Some(castle_id) = castle_of_npc(world, npc_oid) {
-        add_to_treasury(world, castle_id, amount);
+        earn_tax(world, castle_id, amount);
     }
 }
 
@@ -175,29 +225,82 @@ pub(crate) fn treasury(world: &World, castle_id: i32) -> i64 {
         .map_or(0, |c| c.treasury)
 }
 
-/// Java `Castle.addToTreasury(amount)` — credit tax income, paying the castle's
-/// **liege** its own buy-tax cut off the top first.
-///
-/// The liege map is Java's `switch (getName().toLowerCase())`, verbatim: the two
-/// north-eastern castles feed Rune, the five original ones feed Aden, and Aden /
-/// Rune themselves (and Schuttgart's own liege chain) keep everything. Note the
-/// asymmetry Java has and the port keeps: the cut is **subtracted from the
-/// payer regardless** of whether the liege is owned — an unowned Aden makes that
-/// tax evaporate rather than staying with the vassal.
-pub(crate) fn add_to_treasury(world: &mut World, castle_id: i32, amount: i64) {
-    // Java's first check: an unowned castle takes nothing (and pays no liege).
-    if !is_owned(world, castle_id) {
-        return;
+pub(crate) fn tax_revenue(world: &World, castle_id: i32) -> i64 {
+    global_vars::get_i64(world, &tax_revenue_key(castle_id), 0)
+}
+
+pub(crate) fn seed_income(world: &World, castle_id: i32) -> i64 {
+    global_vars::get_i64(world, &seed_income_key(castle_id), 0)
+}
+
+/// The castle earns the tax of a sale. It reaches the treasury at midnight.
+pub(crate) fn earn_tax(world: &mut World, castle_id: i32, amount: i64) {
+    let income = income_after_shares(world, castle_id, amount);
+    add_tax_revenue(world, castle_id, income);
+}
+
+/// The castle earns the price of seeds. It reaches the treasury at midnight.
+pub(crate) fn earn_seed_income(world: &mut World, castle_id: i32, amount: i64) {
+    let income = seed_income(world, castle_id) + income_after_shares(world, castle_id, amount);
+    if income > 0 {
+        global_vars::set(world, &seed_income_key(castle_id), income);
     }
-    let mut amount = amount;
-    if let Some(liege_id) = liege_castle_id(world, castle_id) {
-        let liege_tax = (amount as f64 * tax_rate(world, liege_id)) as i64;
-        if is_owned(world, liege_id) {
-            add_to_treasury(world, liege_id, liege_tax);
-        }
-        amount -= liege_tax;
+}
+
+fn add_tax_revenue(world: &mut World, castle_id: i32, amount: i64) {
+    if amount > 0 && is_owned(world, castle_id) {
+        let revenue = tax_revenue(world, castle_id) + amount;
+        global_vars::set(world, &tax_revenue_key(castle_id), revenue);
     }
-    add_to_treasury_no_tax(world, castle_id, amount);
+}
+
+/// What the castle keeps of its income. The system takes its share first. Then the
+/// parent castle takes a share of the rest; it is lost when nobody owns the parent.
+fn income_after_shares(world: &mut World, castle_id: i32, amount: i64) -> i64 {
+    if amount <= 0 || !is_owned(world, castle_id) {
+        return 0;
+    }
+    let shares = income_shares(castle_id);
+    let after_system = amount * (100 - shares.system_percent) / 100;
+    let parent_income = after_system * shares.parent_percent / 100;
+    if let Some(parent_castle_id) = shares.parent_castle_id {
+        add_tax_revenue(world, parent_castle_id, parent_income);
+    }
+    after_system - parent_income
+}
+
+struct IncomeShares {
+    system_percent: i64,
+    parent_castle_id: Option<i32>,
+    parent_percent: i64,
+}
+
+/// `castles.xml` of aCis. C4 has the same values, but there Rune also pays a
+/// parent castle.
+fn income_shares(castle_id: i32) -> IncomeShares {
+    const GLUDIO: i32 = 1;
+    const DION: i32 = 2;
+    const GIRAN: i32 = 3;
+    const OREN: i32 = 4;
+    const ADEN: i32 = 5;
+    const INNADRIL: i32 = 6;
+    const GODDARD: i32 = 7;
+    const RUNE: i32 = 8;
+    const SCHUTTGART: i32 = 9;
+
+    let (system_percent, parent_castle_id, parent_percent) = match castle_id {
+        GLUDIO | DION | OREN => (40, Some(ADEN), 25),
+        GIRAN => (75, Some(ADEN), 50),
+        INNADRIL => (0, Some(ADEN), 25),
+        GODDARD | SCHUTTGART => (40, Some(RUNE), 25),
+        ADEN | RUNE => (40, None, 0),
+        _ => (0, None, 0),
+    };
+    IncomeShares {
+        system_percent,
+        parent_castle_id,
+        parent_percent,
+    }
 }
 
 /// Java `Castle.addToTreasuryNoTax(amount)`. Returns `false` (changing nothing)
@@ -236,28 +339,6 @@ fn is_owned(world: &World, castle_id: i32) -> bool {
     crate::game_loop::siege::owner_clan_id_opt(world, castle_id).is_some()
 }
 
-/// The castle whose buy tax is skimmed off this castle's tax income, from
-/// Java's name `switch` in `addToTreasury`. Names are matched case-insensitively
-/// against the `castle` table, exactly as Java does.
-fn liege_castle_id(world: &World, castle_id: i32) -> Option<i32> {
-    let name = world
-        .castles
-        .iter()
-        .find(|c| c.id == castle_id)?
-        .name
-        .to_lowercase();
-    let liege = match name.as_str() {
-        "schuttgart" | "goddard" => "rune",
-        "dion" | "giran" | "gludio" | "innadril" | "oren" => "aden",
-        _ => return None,
-    };
-    world
-        .castles
-        .iter()
-        .find(|c| c.name.eq_ignore_ascii_case(liege))
-        .map(|c| c.id)
-}
-
 /// Java `CastleManager._castleCirclets` — castle id → its circlet item id.
 /// Index 0 is unused (castle ids are 1..=9), exactly as Java's array is.
 const CASTLE_CIRCLETS: [i32; 10] = [0, 6838, 6835, 6839, 6837, 6840, 6834, 6836, 8182, 8183];
@@ -271,46 +352,48 @@ pub(crate) fn circlet_of(castle_id: i32) -> i32 {
     }
 }
 
-/// Java `CastleManager.removeCirclet(ClanMember, castleId)` — take this
-/// castle's circlet off one character, unequipping it first if worn.
-///
-/// Java has an online and an offline branch (the latter edits the `items` rows
-/// directly). This port is memory-first and keeps every logged-in character's
-/// inventory in the ECS, so the online branch covers everyone it can reach;
-/// a member who is offline keeps the circlet until they log in, where Java
-/// would have deleted the row. Recorded rather than silently equivalent.
+/// Takes the castle's circlet from a clan member, who may be offline.
 pub(crate) fn remove_circlet(world: &mut World, member_oid: i32, castle_id: i32) {
     let circlet_id = circlet_of(castle_id);
-    if circlet_id == 0 {
-        return;
+    if circlet_id != 0 {
+        take_item_from_member(world, member_oid, circlet_id);
     }
-    // `if (circlet.isEquipped()) unEquipItemInSlot(...)` — a worn circlet is
-    // taken off before it is destroyed, so the paperdoll does not keep
-    // referencing a deleted object.
-    let equipped_oid = world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&member_oid)
-        .and_then(|inv| {
-            inv.equipped_items()
-                .into_iter()
-                .find(|i| i.item_id == circlet_id)
-                .map(|i| i.object_id)
+}
+
+pub(crate) const LORDS_CROWN: i32 = 6841;
+
+/// Only the lord of a castle may keep the crown.
+pub(super) fn take_lords_crown(world: &mut World, clan_id: i32) {
+    if let Some(leader_id) = world.clans.get(&clan_id).map(|c| c.leader_id) {
+        take_item_from_member(world, leader_id, LORDS_CROWN);
+    }
+}
+
+fn take_item_from_member(world: &mut World, member_oid: i32, item_id: i32) {
+    use crate::model::inventory::Inventory;
+
+    let Some(inventory) = world.objects.get_component::<Inventory>(&member_oid) else {
+        let _ = world.db.send(DbCommand::DeleteItemOfCharacter {
+            char_id: member_oid,
+            item_id,
         });
-    if let Some(oid) = equipped_oid
-        && let Some(inv) = world
-            .objects
-            .get_component_mut::<crate::model::inventory::Inventory>(&member_oid)
-    {
-        inv.unequip_item(oid);
-    }
-    let changes = crate::game_loop::items::destroy_item_by_id(world, member_oid, circlet_id, 1);
-    if changes.is_empty() {
         return;
+    };
+    let worn_oid = inventory
+        .equipped_items()
+        .into_iter()
+        .find(|item| item.item_id == item_id)
+        .map(|item| item.object_id);
+    if let Some(worn_oid) = worn_oid
+        && let Some(inventory) = world.objects.get_component_mut::<Inventory>(&member_oid)
+    {
+        inventory.unequip_item(worn_oid);
     }
-    inventory::send_inventory_update(world, member_oid, changes);
-    // Java's `broadcastUserInfo()` after removal — the circlet is a
-    // head-slot item, so onlookers must stop drawing it.
-    crate::game_loop::character::player_info::broadcast_user_info(world, member_oid);
+    let changes = crate::game_loop::items::destroy_item_by_id(world, member_oid, item_id, 1);
+    if !changes.is_empty() {
+        inventory::send_inventory_update(world, member_oid, changes);
+        crate::game_loop::character::player_info::broadcast_user_info(world, member_oid);
+    }
 }
 
 /// Java `CastleManager.removeCirclet(Clan, castleId)` — every member of the
@@ -386,8 +469,7 @@ pub(crate) fn restore_castle_functions(world: &mut World, functions: Vec<(i32, i
     }
 }
 
-/// `Castle.removeUpgrade`: a castle taken by another clan loses its
-/// reinforced doors, its traps and its functions.
+/// Reinforced doors and traps last for one siege, and never go to the next owner.
 pub(crate) fn remove_upgrades(world: &mut World, castle_id: i32) {
     let trap_prefix = trap_upgrade_key_prefix(castle_id);
     let trap_keys: Vec<String> = world
@@ -405,7 +487,6 @@ pub(crate) fn remove_upgrades(world: &mut World, castle_id: i32) {
             apply_door_upgrade(world, door_id, 1);
         }
     }
-    remove_functions(world, castle_id);
 }
 
 pub(crate) fn remove_functions(world: &mut World, castle_id: i32) {

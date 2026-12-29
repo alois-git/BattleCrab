@@ -16,7 +16,6 @@ use sqlx::{Row, SqlitePool};
 const SEEDED: &[(&str, i64)] = &[
     ("castle", 9),
     ("clanhall", 38),
-    ("castle_siege_guards", 3689),
     ("grandboss_data", 9),
     ("announcements", 2),
     ("forums", 4),
@@ -109,27 +108,6 @@ async fn a_fresh_database_holds_ct0s_static_rows() {
     );
     assert_eq!(onyx.get::<String, _>(4), "Gludin");
     assert_eq!(onyx.get::<i64, _>(6), 2);
-
-    // castle_siege_guards.sql: CT_0's ids 1..=3689, all stationed garrison.
-    assert_eq!(
-        count(
-            &pool,
-            "SELECT COUNT(*) FROM castle_siege_guards WHERE \"isHired\" = 0"
-        )
-        .await,
-        3689
-    );
-    let last = sqlx::query(
-        "SELECT \"castleId\", \"npcId\", x, y, z, heading, \"respawnDelay\" \
-         FROM castle_siege_guards WHERE id = 3689",
-    )
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!(
-        (0..7).map(|i| last.get::<i64, _>(i)).collect::<Vec<_>>(),
-        vec![8, 35477, 8505, -49355, 1252, 63418, 10800]
-    );
 
     // grandboss_data.sql: Antharas 29019 (Classic shipped 29068 instead),
     // Zaken at CT_0's spot, and Dr. Chaos from the second INSERT.
@@ -261,7 +239,9 @@ async fn reapplying_the_seed_adds_nothing() {
     // run them again over the rows.
     migration::Migrator::down(
         &db,
-        Some(common::steps_back_through("m20261218_000002_ct0_interlude_seed")),
+        Some(common::steps_back_through(
+            "m20261218_000002_ct0_interlude_seed",
+        )),
     )
     .await
     .unwrap();
@@ -358,7 +338,7 @@ async fn a_classic_database_keeps_its_rows() {
         10
     );
 
-    // The mercenary keeps id 5; the garrison arrives in full around it.
+    // The mercenary is kept. The garrison came and left again.
     assert_eq!(
         count(
             &pool,
@@ -373,7 +353,7 @@ async fn a_classic_database_keeps_its_rows() {
             "SELECT COUNT(*) FROM castle_siege_guards WHERE \"isHired\" = 0"
         )
         .await,
-        3689
+        0
     );
 
     // An operator's announcement is not joined by CT_0's two.

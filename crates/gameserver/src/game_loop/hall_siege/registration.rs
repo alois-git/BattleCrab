@@ -3,7 +3,6 @@
 //! and `RequestSiegeAttackerList`, and the hall's `SiegeInfo` window.
 
 use crate::game_loop::helpers::{send_sm_to_player, send_to_client};
-use crate::game_loop::time::{MILLIS_PER_DAY, wall_clock};
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
@@ -26,15 +25,11 @@ pub(crate) fn nearby_hall(world: &World, x: i32, y: i32, max_dist: f64) -> Optio
         .min()
 }
 
-/// The weekday (Monday = 0) of a date on the server's wall clock, as the castle
-/// siege schedule counts it.
-pub(crate) fn weekday_of(utc_millis: i64) -> i64 {
-    (wall_clock(utc_millis).div_euclid(MILLIS_PER_DAY) + 3).rem_euclid(7)
-}
-
-/// CT_0 `isClanBusy`: the clan attacks another hall, or takes part in a castle
-/// siege on the same weekday as this hall's.
+/// Whether the clan attacks another hall, or is in a castle siege at about the same
+/// time.
 pub(super) fn is_clan_busy(world: &World, clan_id: i32, hall_id: i32) -> bool {
+    use crate::game_loop::siege::{siege_start_millis, sieges_overlap};
+
     if world
         .hall_sieges
         .values()
@@ -42,19 +37,12 @@ pub(super) fn is_clan_busy(world: &World, clan_id: i32, hall_id: i32) -> bool {
     {
         return true;
     }
-    let Some(day) = world
-        .hall_sieges
-        .get(&hall_id)
-        .map(|s| weekday_of(s.next_siege_ms))
-    else {
+    let Some(hall_siege_start) = world.hall_sieges.get(&hall_id).map(|s| s.next_siege_ms) else {
         return false;
     };
-    let now = commons::util::now_millis();
-    world.sieges.iter().any(|(&castle_id, siege)| {
-        weekday_of(crate::game_loop::siege::effective_siege_millis(
-            world, castle_id, now,
-        )) == day
-            && siege.is_registered(clan_id)
+    world.sieges.values().any(|siege| {
+        siege.is_registered(clan_id)
+            && sieges_overlap(hall_siege_start, siege_start_millis(world, siege.castle_id))
     })
 }
 

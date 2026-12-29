@@ -175,6 +175,7 @@ pub(crate) fn send_etc_status_update(world: &World, client_id: u32, object_id: i
             ep.weapon,
             ep.armor,
             silence,
+            crate::game_loop::combat::death::charm_of_courage::is_active(world, object_id),
             death_penalty,
         ));
     }

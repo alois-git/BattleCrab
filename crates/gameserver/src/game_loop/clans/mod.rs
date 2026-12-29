@@ -459,6 +459,7 @@ pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
     // siegable hall it owns.
     crate::game_loop::hall_siege::on_clan_destroyed(world, clan_id);
     hall_ownership::on_clan_destroyed(world, clan_id);
+    crate::game_loop::siege::on_clan_destroyed(world, clan_id);
     // Java broadcasts the dispersal message before tearing the roster down.
     broadcast_to_clan(
         world,

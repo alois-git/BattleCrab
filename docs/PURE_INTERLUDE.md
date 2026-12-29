@@ -63,7 +63,8 @@ independently from the XML (comments stripped) and CT_0's Java loader.
 | InterludeFishingData (new) | `stats/fishing/*` | 278 fish, 6 rods, 8 monsters | drives fishing (`game_loop::activities::fishing`); the Classic `FishingData` loader is removed |
 | BoatData (new) | `BoatData.xml` | 5 boats (24/37/50/38/12 stations) | drives the boat engine (CT_0 `BoatManager`) |
 | ClanHallData | `zones/clan_hall.xml` + DoorData `clanhallId` + SQL `clanhall` | 44 halls | agents attached by location |
-| CastleSiegeGuards / merc tickets | CT_0 `MercTicketManager` tables | 468 tickets | compiled in, as in CT_0 |
+| Mercenary tickets | `MercenaryTickets.xml` | 499 tickets | aCis |
+| Castle garrisons | `CastleGarrisons.xml` | 9 castles | aCis: one garrison without a lord, a small one with a lord |
 | ArmorSetData | `stats/armorsets/*` | 51 sets | CT_0 slot format |
 | NpcData | `stats/npcs/**` | 6543 templates | absent `isAggressive` on a monster = aggressive (CT_0 default) |
 | ItemData | `stats/items/*` | | `<conditions>` (CT_0) read like `<cond>`; `critRate`; CT_0 scroll types |
@@ -405,8 +406,10 @@ end (`Player.karma`, never negative, > 0 = PK):
   `PeaceZoneDeathNoPenalty` (Character.ini, CT_0 default True) is on; applied in
   siege zones and quartered there or when the victim's clan declared war on the
   killer's. The loss is capped at a tenth of the level's exp span and can take
-  several levels (Classic's `DelevelMinimum` key is removed). Charm of Courage
-  is not modelled.
+  several levels (Classic's `DelevelMinimum` key is removed).
+- **Charm of Courage** — as in aCis, the next death in a siege costs no exp. The
+  charm ends with that death, with a resurrection or at logout. Unlike aCis, the item is
+  used up. Each grade is for one range of levels.
 - **`checkPvpSkill`** (`combat::pvp::check_pvp_skill`) — a bad (debuff or
   `isBad`) single-target skill on a player, cast by a player or by a summon for
   its owner, is refused with `THAT_IS_THE_INCORRECT_TARGET` unless one of
@@ -1294,7 +1297,36 @@ Fighters get no beginner soulshots in Q104 and Q106.
 
 The timetable is in `game_loop/siege/schedule.rs`, the battle in the rest of
 `game_loop/siege/`. The end of a siege, or its cancellation, sets the next
-date, opens the owner's 24 hours to choose the hour, and arms the next timer.
+date and arms the next timer.
+
+Rules of aCis:
+- **Dates** — Saturday 20:00 or Sunday 16:00 on the server's clock
+  (`SiegeSchedule.xml`), at most five castles at one time. The lord can change the
+  time within the week until the registration closes, 24 hours before the siege.
+- **Registration** — a clan can be in two sieges if there are 30 minutes between
+  them. Clans of one alliance cannot be on both sides. While Dusk owns the Seal of
+  Strife, only the owner's alliance keeps defending when the siege starts.
+- **Towers, headquarters and traps** — 10,000 HP for a tower, 50,000 for a
+  headquarters, twice that for the advanced one. The traps that the lord bought
+  work from the start of the siege until their tower falls or the castle is taken.
+- **Garrison** — a castle with a lord has 21 to 52 guards, and the mercenaries of
+  the lord. Tickets are used up when the mercenaries appear. After a capture, the
+  guards of the new lord take over.
+- **Upgrades** of gates, walls and traps end with every siege.
+- **Capture** — a castle changes hands at most once in five minutes. The siege
+  golems are gone and the former lord loses the Lord's Crown. The new lord leaves the
+  other sieges he wanted to attack in.
+- **Start and end** — only people inside the castle who do not defend it are moved.
+- **After death** — a defender of Dusk who does not belong to the lord's clan goes to
+  a village. While Dawn owns the Seal of Strife, "to village" is a village further
+  away.
+- **Headquarters** — 200 units apart, and the clan hears when its own is hit.
+- **Reputation** — 1000 for taking a castle, 500 for keeping it, 2000 lost with it,
+  for clans of level 5 or more.
+- **Taxes and seeds** — the system takes its share first, then the parent castle. The
+  rest reaches the treasury at midnight. A castle without a lord loses its money.
+- **Certificates of the lord** — any member of Dawn with the clan right buys up to 30
+  bundles of ten in a Seven Signs cycle.
 
 Deliberate differences (the first five are the official C4 server's rules):
 - Resurrection on the battlefield: a defender needs two standing control
@@ -1317,8 +1349,12 @@ Deliberate differences (the first five are the official C4 server's rules):
   registered for the next one).
 - Pets damage the gates like servitors do. CT_0's `PetsCanDamageGates = False`
   is not read, and C4 has no such rule.
-- `SiegeCycle = 2` is not read: the next siege is the first weekly slot that
-  falls in a seal validation.
+- `SiegeCycle = 2` is not read: the next siege is the first free time that falls in a
+  seal validation.
+- The registrations stay when the siege date passed while the server was down. aCis
+  deletes them.
+- A dead lord, or a member of his clan, always restarts in the castle if he asks for it,
+  siege or not.
 
 A siege that was running when the server stopped continues at the next boot
 (`game_loop/siege/resume.rs`), as on C4 and unlike CT_0. It keeps the time it
@@ -1343,6 +1379,15 @@ crash loses 10 seconds at most. The row is removed when the siege ends.
   clan's headquarters, and anyone else in a village, or at a chaotic point with
   karma. CT_0 leaves defenders where they are and sends every attacker to town.
   Peace zones and game masters are left alone.
+
+## Castle manor
+
+The rules are those of aCis, with these differences:
+- The state of the manor and the time of its last change are saved, as on C4. A step that
+  was missed while the server was down is made up at the next boot, and only once.
+- The plans are saved with each change of the lord and with each sale.
+- The areas of the castles are those of C4.
+- The adena reserved for crops that nobody sold comes back untaxed (aCis taxes it).
 
 ## Clan-hall sieges
 
@@ -1570,7 +1615,6 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
 - Ground items carry no augmentation: an augmented item dropped (or scattered
   on a PK death) while `AltAllowAugmentTrade` is on loses its augment.
   Freight rows written for an offline recipient carry none either.
-- `RequestProcureCropList`'s weight and slot checks.
 - Classic NPC scripts whose html folder does not exist in CT_0 (their NPCs are
   silent): OlyBuffer,
   the Mammons,

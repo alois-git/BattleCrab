@@ -3,7 +3,6 @@
 
 use super::*;
 
-use crate::data::siege_data::SiegeScheduleEntry;
 use crate::game_loop::siege::{
     RegisterOutcome, approve_defender, check_can_register, is_registration_over, register,
     remove_registration,
@@ -13,8 +12,8 @@ use crate::model::siege::{Siege, SiegeClanType};
 
 const DAY_MS: i64 = 86_400_000;
 const HOUR_MS: i64 = 3_600_000;
-/// Epoch is Thursday(3); a Sunday(6)@16:00 slot is ~3.7 days out, so with
-/// `now = 0` registration is comfortably open.
+/// Both castles are besieged on the first Sunday after 1970-01-01, a Thursday.
+const SIEGE_START: i64 = 3 * DAY_MS + 16 * HOUR_MS;
 const OPEN_NOW: i64 = 0;
 
 const CASTLE: i32 = 1;
@@ -47,23 +46,14 @@ fn mk_clan(id: i32, level: i32, castle_id: i32, ally_id: i32) -> Clan {
     }
 }
 
-/// A world with two Sunday@16:00 castles and their (empty) sieges.
 fn siege_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db, l) = combat_test_world();
-    world.castles = vec![
-        castle_row(CASTLE, "Gludio"),
-        castle_row(OTHER_CASTLE, "Dion"),
-    ];
-    for id in [CASTLE, OTHER_CASTLE] {
+    for (id, name) in [(CASTLE, "Gludio"), (OTHER_CASTLE, "Dion")] {
+        world.castles.push(crate::model::castle::Castle {
+            siege_date: SIEGE_START,
+            ..castle_row(id, name)
+        });
         world.sieges.insert(id, Siege::new(id));
-        world.data.siege_schedule.insert(
-            id,
-            SiegeScheduleEntry {
-                weekday: 6,
-                hour: 16,
-                enabled: true,
-            },
-        );
     }
     (world, db, l)
 }
@@ -145,17 +135,43 @@ fn registering_twice_is_refused() {
     assert_eq!(attackers(&world, CASTLE).len(), 1, "still just the one");
 }
 
-/// **A clan may only take part in one siege per day.** Registered for the other
-/// Sunday castle, it is refused here.
+/// A clan needs the two hours of a battle and a break of 30 minutes between two sieges.
 #[test]
-fn same_day_registration_is_refused() {
+fn a_clan_cannot_be_in_two_sieges_at_the_same_time() {
+    for (minutes_between, expected) in [
+        (0, RegisterOutcome::AlreadyInAnotherSiege),
+        (149, RegisterOutcome::AlreadyInAnotherSiege),
+        (150, RegisterOutcome::Approved),
+    ] {
+        let (mut world, _db, _l) = siege_world();
+        world.clans.insert(10, mk_clan(10, 5, 0, 0));
+        world.castle_mut(OTHER_CASTLE).unwrap().siege_date += minutes_between * 60_000;
+        register(&mut world, OTHER_CASTLE, 10, true, OPEN_NOW);
+        assert_eq!(
+            register(&mut world, CASTLE, 10, true, OPEN_NOW),
+            expected,
+            "{minutes_between} minutes"
+        );
+    }
+}
+
+/// Two clans of an alliance cannot fight each other, not even while one of them still waits
+/// for the lord's approval.
+#[test]
+fn an_alliance_cannot_be_on_both_sides() {
     let (mut world, _db, _l) = siege_world();
-    world.clans.insert(10, mk_clan(10, 5, 0, 0));
-    register(&mut world, OTHER_CASTLE, 10, true, OPEN_NOW);
+    world.clans.insert(99, mk_clan(99, 5, CASTLE, 0));
+    world.clans.insert(10, mk_clan(10, 5, 0, 7));
+    world.clans.insert(11, mk_clan(11, 5, 0, 7));
+    register(&mut world, CASTLE, 10, false, OPEN_NOW);
 
     assert_eq!(
-        register(&mut world, CASTLE, 10, true, OPEN_NOW),
-        RegisterOutcome::AlreadyRegisteredSameDay
+        register(&mut world, CASTLE, 11, true, OPEN_NOW),
+        RegisterOutcome::AllyOnOtherSide
+    );
+    assert_eq!(
+        register(&mut world, CASTLE, 11, false, OPEN_NOW),
+        RegisterOutcome::Approved
     );
 }
 
@@ -189,14 +205,12 @@ fn defending_an_npc_castle_is_refused() {
 #[test]
 fn registration_closes_24h_before_the_siege() {
     let (world, _db, _l) = siege_world();
-    let slot = 3 * DAY_MS + 16 * HOUR_MS; // the first Sunday@16:00 after epoch
-
     assert!(
-        !is_registration_over(&world, CASTLE, slot - 25 * HOUR_MS),
+        !is_registration_over(&world, CASTLE, SIEGE_START - 25 * HOUR_MS),
         "open 25 h before"
     );
     assert!(
-        is_registration_over(&world, CASTLE, slot - 12 * HOUR_MS),
+        is_registration_over(&world, CASTLE, SIEGE_START - 12 * HOUR_MS),
         "closed 12 h before"
     );
 }
@@ -253,12 +267,10 @@ fn join_body(castle_id: i32, attacker: i32, joining: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Disable the schedules so `is_registration_over` (which reads the real
-/// wall-clock in the packet handlers) is deterministically **open** — the 24 h
-/// window is exercised separately by `registration_closes_24h_before_the_siege`.
+/// The packet handlers read the real clock.
 fn keep_registration_open(world: &mut World) {
-    for e in world.data.siege_schedule.values_mut() {
-        e.enabled = false;
+    for castle in &mut world.castles {
+        castle.siege_date = commons::util::now_millis() + 7 * DAY_MS;
     }
 }
 
@@ -544,7 +556,8 @@ fn set_time_body(castle_id: i32, time_secs: i32) -> Vec<u8> {
     b
 }
 
-/// The owner leader of CASTLE with the time-registration window open, ingame.
+/// The leader of the clan that owns CASTLE. The siege is on Sunday at 16:00, in the week
+/// after the next one, and the lord may move it to the Saturday before at 20:00.
 fn world_with_castle_owner() -> (World, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, _db, _l) = siege_world();
     world.clans.insert(10, mk_clan(10, 5, CASTLE, 0)); // clan 10 owns CASTLE
@@ -555,87 +568,88 @@ fn world_with_castle_owner() -> (World, UnboundedReceiver<bytes::Bytes>) {
         .get_component_mut::<Player>(&LEADER)
         .unwrap()
         .clan_id = 10;
-    // Open the window (default is closed).
-    world
-        .castles
-        .iter_mut()
-        .find(|c| c.id == CASTLE)
-        .unwrap()
-        .time_registration_over = false;
+    world.data.siege_schedule =
+        crate::data::siege_data::load_siege_schedule(crate::data::DIST_GAME);
+    world.castle_mut(CASTLE).unwrap().siege_date = sunday_after_next();
     (world, rx)
 }
 
-/// **The owner picks a valid siege hour** — it's stored, the window closes, and
-/// the refreshed `SiegeInfo` (0xC9) goes back.
+fn sunday_after_next() -> i64 {
+    crate::game_loop::siege::next_siege_millis(commons::util::now_millis() + 7 * DAY_MS, 6, 16)
+}
+
+fn choose_siege_time(world: &mut World, siege_time: i64) -> i64 {
+    crate::game_loop::siege::handle_request_set_castle_siege_time(
+        world,
+        5,
+        &set_time_body(CASTLE, (siege_time / 1000) as i32),
+    );
+    world.castle(CASTLE).unwrap().siege_date
+}
+
+/// The lord may choose again and again until the registration closes, a day before the siege.
 #[test]
 fn the_owner_sets_the_siege_time() {
-    use crate::game_loop::siege::next_siege_millis;
     let (mut world, mut rx) = world_with_castle_owner();
-    let now = commons::util::now_millis();
-    let chosen = next_siege_millis(now, 6, 16); // CASTLE = Sunday 16:00 slot
+    let sunday = sunday_after_next();
+    let saturday = sunday - 20 * HOUR_MS;
 
-    crate::game_loop::siege::handle_request_set_castle_siege_time(
-        &mut world,
-        5,
-        &set_time_body(CASTLE, (chosen / 1000) as i32),
-    );
-
-    let castle = world.castles.iter().find(|c| c.id == CASTLE).unwrap();
-    assert_eq!(castle.siege_date, chosen, "the chosen siege time is stored");
-    assert!(castle.time_registration_over, "the window is now closed");
+    assert_eq!(choose_siege_time(&mut world, saturday), saturday);
+    let packets = drain(&mut rx);
+    assert!(packets.iter().any(|p| p[0] == 0xC9), "the siege window");
     assert!(
-        sent_opcode(&mut rx, 0xC9),
-        "the SiegeInfo window was refreshed"
+        ids_after_opcode(&packets, server_packets::opcodes::SYSTEM_MESSAGE)
+            .contains(&server_packets::sm_ids::S1_HAS_ANNOUNCED_THE_CASTLE_SIEGE_TIME)
     );
+    assert_eq!(choose_siege_time(&mut world, sunday), sunday);
+
+    let tomorrow = commons::util::now_millis() + 23 * HOUR_MS;
+    world.castle_mut(CASTLE).unwrap().siege_date = tomorrow;
+    assert_eq!(choose_siege_time(&mut world, saturday), tomorrow);
 }
 
-/// **A time that isn't one of the `SIEGE_HOUR_LIST` slots is rejected** — nothing
-/// is stored and the window stays open.
 #[test]
-fn an_invalid_siege_time_is_rejected() {
-    use crate::game_loop::siege::next_siege_millis;
+fn a_time_outside_the_schedule_is_rejected() {
     let (mut world, _rx) = world_with_castle_owner();
-    let now = commons::util::now_millis();
-    let bad = next_siege_millis(now, 6, 16) + 123_456; // not on an allowed hour
-
-    crate::game_loop::siege::handle_request_set_castle_siege_time(
-        &mut world,
-        5,
-        &set_time_body(CASTLE, (bad / 1000) as i32),
-    );
-
-    let castle = world.castles.iter().find(|c| c.id == CASTLE).unwrap();
-    assert_eq!(castle.siege_date, 0, "no time is stored");
-    assert!(!castle.time_registration_over, "the window stays open");
+    let sunday = sunday_after_next();
+    for wrong_time in [
+        sunday + 123_000,
+        sunday + 4 * HOUR_MS,
+        sunday - 7 * DAY_MS,
+        sunday + 7 * DAY_MS,
+    ] {
+        assert_eq!(choose_siege_time(&mut world, wrong_time), sunday);
+    }
 }
 
-/// **A player who isn't the owning clan's leader cannot set the time.**
+/// At most five castles are besieged at the same time.
+#[test]
+fn a_time_taken_by_five_castles_is_rejected() {
+    let (mut world, _rx) = world_with_castle_owner();
+    let sunday = sunday_after_next();
+    let saturday = sunday - 20 * HOUR_MS;
+    let others_on_saturday = |world: &mut World, count: i32| {
+        world.castles.retain(|c| c.id == CASTLE);
+        for id in 2..2 + count {
+            world.castles.push(crate::model::castle::Castle {
+                siege_date: saturday,
+                ..castle_row(id, "Other")
+            });
+        }
+    };
+    others_on_saturday(&mut world, 5);
+    assert_eq!(choose_siege_time(&mut world, saturday), sunday);
+    others_on_saturday(&mut world, 4);
+    assert_eq!(choose_siege_time(&mut world, saturday), saturday);
+}
+
 #[test]
 fn a_non_owner_cannot_set_the_siege_time() {
-    use crate::game_loop::siege::next_siege_millis;
     let (mut world, _rx) = world_with_castle_owner();
-    // A different clan owns CASTLE now.
     world.clans.get_mut(&10).unwrap().castle_id = 0;
     world.clans.insert(99, mk_clan(99, 5, CASTLE, 0));
-    let now = commons::util::now_millis();
-    let chosen = next_siege_millis(now, 6, 16);
-
-    crate::game_loop::siege::handle_request_set_castle_siege_time(
-        &mut world,
-        5,
-        &set_time_body(CASTLE, (chosen / 1000) as i32),
-    );
-
-    assert_eq!(
-        world
-            .castles
-            .iter()
-            .find(|c| c.id == CASTLE)
-            .unwrap()
-            .siege_date,
-        0,
-        "a non-owner set no time"
-    );
+    let sunday = sunday_after_next();
+    assert_eq!(choose_siege_time(&mut world, sunday - 20 * HOUR_MS), sunday);
 }
 
 /// **`SiegeInfo` offers the hour list when the window is open** — the packet
@@ -913,26 +927,17 @@ fn a_headquarters_needs_an_hq_zone() {
 // Refusal feedback — the player must be told *why* (G24)
 // ---------------------------------------------------------------------------
 
-/// **Every refusal now says something.** Five of Java's registration refusals
-/// went out as silence: the window simply did not change, so a player could not
-/// tell "the deadline passed" from "you are allied with the owner".
-///
-/// Two of the five are not plain SystemMessage ids, which is why they lagged —
-/// the deadline message carries a **castle-name parameter**, and the NPC-castle
-/// refusal is a `sendMessage` free-text line in Java with no id at all.
 #[test]
 fn each_registration_refusal_sends_its_own_message() {
     use crate::network::server_packets::sm_ids;
 
-    // Defending an NPC-held castle → Java's free-text line, delivered as
-    // S1_2 because there is no message id for it.
     let (mut world, mut rx) = world_with_leader();
     drain(&mut rx);
     crate::game_loop::siege::handle_request_join_siege(&mut world, 5, &join_body(CASTLE, 0, 1));
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::S1_2),
-        "the NPC-castle refusal is a text line, not a message id"
+            .contains(&sm_ids::NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_DEFENDER_SIDE),
+        "a castle of the NPCs cannot be defended"
     );
 
     // An ally of the castle owner, attacking → SM 690.

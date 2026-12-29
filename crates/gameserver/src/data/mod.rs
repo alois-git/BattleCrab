@@ -7,15 +7,16 @@ pub mod armor_set_data;
 pub mod augmentation_data;
 pub mod boat_data;
 pub mod buy_list_data;
-pub mod castle_siege_guards;
+pub mod castle_garrisons;
 pub mod castle_zone_data;
 pub mod category_data;
-pub mod class_master_data;
 pub mod clan_hall_data;
 pub mod clan_hall_deco_data;
 pub mod class_list_data;
+pub mod class_master_data;
 pub mod cubic_data;
 pub mod cursed_weapon_data;
+pub mod dimensional_rift_data;
 /// The real datapack, loaded once per test process — the fixture every test
 /// that wants dist content should go through.
 #[cfg(test)]
@@ -25,7 +26,6 @@ pub mod enchant_data;
 pub mod enchant_hp_bonus;
 pub mod enchant_skill_tree_data;
 pub mod experience;
-pub mod dimensional_rift_data;
 pub mod four_sepulchers_data;
 pub mod henna_data;
 pub mod htm_cache;
@@ -38,6 +38,7 @@ pub mod item_data;
 pub mod karma_data;
 pub mod manor_data;
 pub mod map_region;
+pub mod mercenary_tickets;
 pub mod merchant_price_config;
 pub mod multisell_data;
 pub mod npc_ai_skills;
@@ -75,11 +76,11 @@ pub use buy_list_data::BuyListData;
 pub use category_data::CategoryData;
 pub use cubic_data::CubicData;
 pub use cursed_weapon_data::CursedWeaponData;
+pub use dimensional_rift_data::DimensionalRiftData;
 pub use door_data::DoorData;
 pub use enchant_data::EnchantData;
 pub use enchant_hp_bonus::EnchantHpBonusData;
 pub use experience::ExperienceData;
-pub use dimensional_rift_data::DimensionalRiftData;
 pub use four_sepulchers_data::FourSepulchersData;
 pub use henna_data::HennaData;
 pub use initial_equipment::InitialEquipmentData;
@@ -271,22 +272,21 @@ pub struct GameData {
     /// The class master's switches and payment options (`config/ClassMaster.xml`).
     pub class_master: class_master_data::ClassMasterData,
     pub cursed_weapons: CursedWeaponData,
-    /// Control/flame tower spawns per castle, from `Siege.ini`.
+    /// Life and flame towers per castle, from `Siege.ini`.
     pub siege_towers: std::collections::HashMap<i32, Vec<crate::model::siege::SiegeSpawn>>,
-    /// The weekly per-castle siege calendar (`config/SiegeSchedule.xml`).
-    pub siege_schedule: std::collections::HashMap<i32, siege_data::SiegeScheduleEntry>,
+    pub flame_towers: std::collections::HashMap<i32, Vec<siege_data::FlameTower>>,
+    pub siege_schedule: siege_data::SiegeSchedule,
     /// Castle residence respawn points per castle, from `castle_hall.xml` — where
     /// defenders respawn while the control towers stand.
     pub castle_restart_points:
         std::collections::HashMap<i32, castle_zone_data::CastleRespawnPoints>,
-    pub hall_restart_points:
-        std::collections::HashMap<i32, castle_zone_data::CastleRespawnPoints>,
+    pub hall_restart_points: std::collections::HashMap<i32, castle_zone_data::CastleRespawnPoints>,
     /// The 48 clan-hall definitions (`data/residences/clanHalls/**`), keyed by id.
     /// Static defs only; ownership is overlaid onto `World::clan_halls` at boot.
     pub clan_halls: std::collections::HashMap<i32, crate::model::clan_hall::ClanHall>,
-    /// Mercenary posting tickets per castle (`data/residences/castles/*.xml`
-    /// `<siegeGuards>`) — read by `ItemAction`'s pickup refusal.
-    pub castle_siege_guards: castle_siege_guards::CastleSiegeGuards,
+    pub mercenary_tickets: mercenary_tickets::MercenaryTickets,
+    /// Per castle.
+    pub garrisons: std::collections::HashMap<i32, castle_garrisons::Garrison>,
     /// What the clan hall functions cost (`data/ClanHallDeco.xml`).
     pub clan_hall_deco: clan_hall_deco_data::ClanHallDecoData,
     pub merchant_prices: merchant_price_config::MerchantPriceTable,
@@ -377,13 +377,17 @@ impl GameData {
     /// never saved. No skill tree teaches one of them.
     pub fn is_skill_from_gear(&self, skill_id: i32) -> bool {
         self.armor_sets.is_armor_set_skill(skill_id)
-            || (self.item_data.is_worn_item_skill(skill_id) && !self.is_cursed_weapon_skill(skill_id))
+            || (self.item_data.is_worn_item_skill(skill_id)
+                && !self.is_cursed_weapon_skill(skill_id))
     }
 
     /// The skill of Zariche or Akamanah. The item lists it too, but its level
     /// follows the number of kills, so the cursed weapon code gives it.
     pub fn is_cursed_weapon_skill(&self, skill_id: i32) -> bool {
-        self.cursed_weapons.weapons.iter().any(|w| w.skill_id == skill_id)
+        self.cursed_weapons
+            .weapons
+            .iter()
+            .any(|w| w.skill_id == skill_id)
     }
 
     /// The datapack, with `MaxEquipableItemGrade` at this dist's shipped **S**.
@@ -470,11 +474,13 @@ impl GameData {
             class_master: class_master_data::ClassMasterData::load_from(file_path),
             cursed_weapons: CursedWeaponData::load_from(file_path),
             siege_towers: siege_data::load_siege_towers(file_path),
+            flame_towers: siege_data::load_flame_towers(file_path),
             siege_schedule: siege_data::load_siege_schedule(file_path),
             castle_restart_points: castle_zone_data::load_castle_restart_points(file_path),
             hall_restart_points: castle_zone_data::load_hall_restart_points(file_path),
             clan_halls: clan_hall_data::load_clan_halls(file_path),
-            castle_siege_guards: castle_siege_guards::CastleSiegeGuards::load_from(file_path),
+            mercenary_tickets: mercenary_tickets::MercenaryTickets::load_from(file_path),
+            garrisons: castle_garrisons::load_garrisons(file_path),
             clan_hall_deco: clan_hall_deco_data::ClanHallDecoData::load_from(file_path),
             merchant_prices: merchant_price_config::MerchantPriceTable::load_from(file_path),
             teleporters: TeleporterData::load_from(file_path),
@@ -562,11 +568,13 @@ impl GameData {
             class_master: class_master_data::ClassMasterData::default(),
             cursed_weapons: CursedWeaponData::empty(),
             siege_towers: std::collections::HashMap::new(),
-            siege_schedule: std::collections::HashMap::new(),
+            flame_towers: std::collections::HashMap::new(),
+            siege_schedule: Default::default(),
             castle_restart_points: std::collections::HashMap::new(),
             hall_restart_points: std::collections::HashMap::new(),
             clan_halls: std::collections::HashMap::new(),
-            castle_siege_guards: castle_siege_guards::CastleSiegeGuards::empty(),
+            mercenary_tickets: Default::default(),
+            garrisons: Default::default(),
             clan_hall_deco: clan_hall_deco_data::ClanHallDecoData::default(),
             merchant_prices: Default::default(),
             teleporters: TeleporterData::empty(),

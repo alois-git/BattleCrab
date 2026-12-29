@@ -342,8 +342,8 @@ pub(crate) fn handle_request_pet_get_item(world: &mut World, client_id: u32, bod
         .is_some_and(|castle_id| {
             world
                 .data
-                .castle_siege_guards
-                .by_item(castle_id, ground.item_id)
+                .mercenary_tickets
+                .of_castle(castle_id, ground.item_id)
                 .is_some()
         });
     if on_castle_ticket {
@@ -476,6 +476,7 @@ fn pet_pickup_item(world: &mut World, pet_oid: i32, item_oid: i32) {
         return;
     };
     crate::game_loop::items::ground_items::despawn_ground_item(world, item_oid, region);
+    crate::game_loop::siege::cancel_mercenary_posting(world, item_oid);
     let World { data, objects, .. } = world;
     let Some(oid) = objects
         .get_component::<crate::model::inventory::PetInventory>(&owner_oid)

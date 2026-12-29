@@ -19,7 +19,13 @@ pub(crate) fn apply_spoil(world: &mut World, caster_oid: i32, target_oid: i32, s
     let is_attack = try_spoil(world, caster_oid, target_oid, skill);
     if is_attack && let Some(npc_id) = crate::game_loop::npc::npc_id_of(world, target_oid) {
         crate::game_loop::quests::notify_attack_with_damage(
-            world, caster_oid, target_oid, npc_id, Some(skill.id), false, 0.0,
+            world,
+            caster_oid,
+            target_oid,
+            npc_id,
+            Some(skill.id),
+            false,
+            0.0,
         );
     }
 }
@@ -150,14 +156,8 @@ pub(crate) fn apply_sweeper(world: &mut World, caster_oid: i32, target_oid: i32)
     }
 }
 
-/// `handlers/effecthandlers/Sow.java` — the manor sow (skill 2097). The Seed
-/// item handler has already flagged the mob (`seed_id`/`seeder_object_id`); on a
-/// live `canBeSown` monster the caster sowed and hasn't yet seeded, roll
-/// `calcSuccess` and — on success — mark it seeded and stash the crop it yields.
-///
-/// Java consumes the seed item inside this effect; this port consumes it via the
-/// item-skill path that cast the sow skill (the Seed handler), so no consume
-/// here — the same one-seed cost.
+/// Sows the seed that was used for the cast. It is used up, also when the sowing
+/// fails, but not when somebody else was faster.
 pub(crate) fn apply_sow(world: &mut World, caster_oid: i32, target_oid: i32) {
     use crate::model::Player;
     use crate::model::npc::Npc;
@@ -170,37 +170,34 @@ pub(crate) fn apply_sow(world: &mut World, caster_oid: i32, target_oid: i32) {
     else {
         return;
     };
-    if !crate::game_loop::combat::is_npc_oid(target_oid) {
-        return;
-    }
-    let Some((seed_id, seeder, seeded, can_be_sown, target_level, skill_ids)) = world
+    let Some((seeded, target_level, skill_ids)) = world
         .objects
         .get_component::<Npc>(&target_oid)
         .and_then(|npc| {
-            let state = (npc.seed_id, npc.seeder_object_id, npc.seeded);
-            npc.template(world).map(|t| {
-                (
-                    state.0,
-                    state.1,
-                    state.2,
-                    t.can_be_sown,
-                    t.level,
-                    t.skill_list.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
-                )
-            })
+            let template = npc.template(world).filter(|t| t.can_be_sown)?;
+            let skill_ids: Vec<i32> = template.skill_list.iter().map(|(id, _)| *id).collect();
+            Some((npc.seeded, template.level, skill_ids))
         })
     else {
         return;
     };
-    let dead = world
-        .objects
-        .get_component::<Vitals>(&target_oid)
-        .map(|v| v.dead)
-        .unwrap_or(true);
-    // Java: dead / !canBeSown / already seeded / not this player's seed → bail.
-    if dead || !can_be_sown || seeded || seed_id == 0 || seeder != caster_oid {
+    if crate::game_loop::helpers::is_dead(world, target_oid) {
         return;
     }
+    if seeded {
+        send_sm(world, caster_oid, sm_ids::THE_SEED_HAS_BEEN_SOWN);
+        return;
+    }
+    let Some(seed_id) = world
+        .objects
+        .get_component::<crate::model::components::combat::Casting>(&caster_oid)
+        .and_then(|cast| cast.0.item_object_id)
+        .and_then(|item_object_id| {
+            crate::game_loop::character::inventory::item_id_of(world, caster_oid, item_object_id)
+        })
+    else {
+        return;
+    };
     let Some((crop_id, seed_level, alternative)) = world
         .data
         .manor
@@ -209,13 +206,18 @@ pub(crate) fn apply_sow(world: &mut World, caster_oid: i32, target_oid: i32) {
     else {
         return;
     };
+    let used_seed = crate::game_loop::items::destroy_item_by_id(world, caster_oid, seed_id, 1);
+    if used_seed.is_empty() {
+        return;
+    }
+    crate::game_loop::character::inventory::send_inventory_update(world, caster_oid, used_seed);
 
     let sown = calc_sow_success(
         seed_level,
         alternative,
         player_level,
         target_level,
-        world.roll(99),
+        world.roll(100),
     );
     if sown {
         // `player.sendPacket(QuestSound.ITEMSOUND_QUEST_ITEMGET.getPacket())`,
@@ -241,6 +243,7 @@ pub(crate) fn apply_sow(world: &mut World, caster_oid: i32, target_oid: i32) {
         let harvest_count = count * world.cfg.rates.rate_drop_manor as i64;
         if let Some(npc) = world.objects.get_component_mut::<Npc>(&target_oid) {
             npc.seeded = true;
+            npc.seeder_object_id = caster_oid;
             npc.harvest_item = Some((crop_id, harvest_count));
         }
     }
@@ -271,10 +274,8 @@ pub(crate) fn apply_sow(world: &mut World, caster_oid: i32, target_oid: i32) {
     crate::game_loop::npc::ai::set_active_intention(world, target_oid);
 }
 
-/// `Sow.calcSuccess`: a level-scaled chance (base 90 %, or 20 % for the
-/// alternative seed). **Java quirk kept**: its `Math.max(basicSuccess, 1)` is a
-/// discarded statement, so `basic` is never floored — a large level mismatch
-/// yields a ≤0 % (always-fail) chance.
+/// 90 %, or 20 % for an alternative seed. Large level differences lower the
+/// chance, but never below 1 %.
 pub(crate) fn calc_sow_success(
     seed_level: i32,
     alternative: bool,
@@ -295,7 +296,7 @@ pub(crate) fn calc_sow_success(
     if diff > 5 {
         basic -= 5 * (diff - 5);
     }
-    roll < basic
+    roll < basic.max(1)
 }
 
 /// `handlers/effecthandlers/Harvesting.java` — the manor harvest (skill 2098):
@@ -336,16 +337,16 @@ pub(crate) fn apply_harvesting(world: &mut World, caster_oid: i32, target_oid: i
     else {
         return;
     };
-    if caster_oid != seeder && !crate::game_loop::party::same_party(world, caster_oid, seeder) {
-        send_sm(world, caster_oid, sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_HARVEST);
-        return;
-    }
     if !seeded {
         send_sm(
             world,
             caster_oid,
             sm_ids::THE_HARVEST_FAILED_BECAUSE_THE_SEED_WAS_NOT_SOWN,
         );
+        return;
+    }
+    if caster_oid != seeder && !crate::game_loop::party::same_party(world, caster_oid, seeder) {
+        send_sm(world, caster_oid, sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_HARVEST);
         return;
     }
     let is_harvested = calc_harvest_success(player_level, target_level, world.roll(99));

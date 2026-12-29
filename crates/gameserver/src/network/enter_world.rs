@@ -284,6 +284,7 @@ pub fn etc_status_update(
     weapon_grade_penalty: i32,
     armor_grade_penalty: i32,
     message_refusal: bool,
+    has_charm_of_courage: bool,
     death_penalty_level: i32,
 ) -> Vec<u8> {
     // CT_0 `EtcStatusUpdate`: seven ints — charges, weight penalty, chat
@@ -295,7 +296,7 @@ pub fn etc_status_update(
     w.write_i32(message_refusal as i32);
     w.write_i32(0); // danger area
     w.write_i32((weapon_grade_penalty > 0 || armor_grade_penalty > 0) as i32);
-    w.write_i32(0); // charm of courage
+    w.write_i32(has_charm_of_courage as i32);
     w.write_i32(death_penalty_level);
     w.into_bytes()
 }

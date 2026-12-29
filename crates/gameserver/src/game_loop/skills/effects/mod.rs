@@ -54,25 +54,24 @@ use crate::game_loop::admin::refresh_skill_list;
 use crate::game_loop::npc::ai::force_attack_target;
 pub(crate) use aggro::{add_hate, delete_hate, delete_hate_of_me, randomize_hate, target_me};
 pub(crate) use continuous::{
-    apply_continuous_effects, broadcast_change_wait_type, effect_success, refresh_abnormal_visuals,
-    end_fake_death_protection, has_just_stood_up, restore_persisted_buffs, set_collision_grown,
-    stop_fake_death,
+    apply_continuous_effects, broadcast_change_wait_type, effect_success,
+    end_fake_death_protection, has_just_stood_up, refresh_abnormal_visuals,
+    restore_persisted_buffs, set_collision_grown, stop_fake_death,
 };
 pub(crate) use control::{
-    apply_block_actions_interrupt, apply_mute_interrupt, apply_root_interrupt, blink, bluff,
-    FEAR_DISTANCE, break_fake_death_on_hit,
-    confuse_chance_passes, end_walk, fake_death, fear_can_start, run_from,
-    knock_back, confusion_victim, retarget_onto, skill_turning, stop_effects_on_damage,
-    try_break_stun,
+    FEAR_DISTANCE, apply_block_actions_interrupt, apply_mute_interrupt, apply_root_interrupt,
+    blink, bluff, break_fake_death_on_hit, confuse_chance_passes, confusion_victim, end_walk,
+    fake_death, fear_can_start, knock_back, retarget_onto, run_from, skill_turning,
+    stop_effects_on_damage, try_break_stun,
 };
 #[cfg(test)]
 pub(crate) use creature::creature_level_for_test;
 pub(crate) use creature::{creature_level, creature_name, credited_creature};
 pub(crate) use damage::{
-    PhysSkillHit, SkillHit, apply_buff_to_npc, apply_skill_damage, attribute_mod, attribute_mod_no_skill,
-    broadcast_vitals, caster_m_atk, dot_interval_ticks, dot_tick_damage,
-    phys_skill_damage, physical_attack, recompute_max_vitals, recompute_npc_buffed_stats, refresh_summon_info,
-    schedule_dam_over_time, soulshot_multiplier, target_m_def, target_p_def,
+    PhysSkillHit, SkillHit, apply_buff_to_npc, apply_skill_damage, attribute_mod,
+    attribute_mod_no_skill, broadcast_vitals, caster_m_atk, dot_interval_ticks, dot_tick_damage,
+    phys_skill_damage, physical_attack, recompute_max_vitals, recompute_npc_buffed_stats,
+    refresh_summon_info, schedule_dam_over_time, soulshot_multiplier, target_m_def, target_p_def,
 };
 pub(crate) use dispel::{
     dispel_all, dispel_by_category, dispel_by_slot_myself, remove_all_effects,
@@ -96,10 +95,10 @@ pub(crate) use ticks::{
 };
 pub(crate) use traits::{
     base_stat, base_stat_bonus, buff_level, calc_attack_trait_bonus, calc_general_trait_bonus,
-    calc_weapon_trait_bonus, caster_display_name, caster_str_bonus,
-    merge_attack_traits, merge_defence_traits, merge_skill_rates, mp_consume_for,
-    player_or_npc_level, refresh_passive_skill_rates, refresh_passive_traits,
-    remove_attack_traits, remove_defence_traits, remove_skill_rates, reuse_time_for,
+    calc_weapon_trait_bonus, caster_display_name, caster_str_bonus, merge_attack_traits,
+    merge_defence_traits, merge_skill_rates, mp_consume_for, player_or_npc_level,
+    refresh_passive_skill_rates, refresh_passive_traits, remove_attack_traits,
+    remove_defence_traits, remove_skill_rates, reuse_time_for,
 };
 pub(crate) use triggers::{
     fire_attack_triggers, fire_damage_received_triggers, fire_magic_type_triggers,
@@ -999,19 +998,29 @@ pub(crate) fn apply_effect_part(
         // the tick chain (`handle_dam_over_time_tick`), which
         // `schedule_dam_over_time` arms alongside the buff. A seated victim only
         // stands up at first.
-        if skill.effects.iter().any(|e| matches!(e, SkillEffect::Fear { .. }))
+        if skill
+            .effects
+            .iter()
+            .any(|e| matches!(e, SkillEffect::Fear { .. }))
             && fear_can_start(world, target_oid)
         {
             crate::game_loop::skills::cast::abort_cast(world, target_oid);
             crate::game_loop::character::sit_stand::interrupt_rest(world, target_oid);
             crate::game_loop::activities::fishing::stop_fishing(world, target_oid);
             if let Some(caster_at) = maybe_position(world, caster_oid) {
-                let source = FearSource { x: caster_at.x, y: caster_at.y };
+                let source = FearSource {
+                    x: caster_at.x,
+                    y: caster_at.y,
+                };
                 world.objects.add_components(&target_oid, source);
                 run_from(world, Some((source.x, source.y)), target_oid, FEAR_DISTANCE);
             }
         }
-        if skill.effects.iter().any(|e| matches!(e, SkillEffect::ClanGate)) {
+        if skill
+            .effects
+            .iter()
+            .any(|e| matches!(e, SkillEffect::ClanGate))
+        {
             ct0::tell_clan_that_the_gate_is_open(world, target_oid);
         }
     }
@@ -1208,9 +1217,8 @@ mod manor_calc_tests {
         // The alternative seed's base is only 20%.
         assert!(calc_sow_success(10, true, 10, 10, 19));
         assert!(!calc_sow_success(10, true, 10, 10, 20));
-        // Java quirk: a big mismatch is NOT floored at 1% — a mob 20 levels over
-        // the seed's band drives the chance ≤0, so even roll 0 fails.
-        assert!(!calc_sow_success(10, false, 10, 40, 0));
+        assert!(calc_sow_success(10, false, 10, 40, 0));
+        assert!(!calc_sow_success(10, false, 10, 40, 1));
     }
 
     #[test]

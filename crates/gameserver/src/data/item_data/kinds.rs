@@ -335,6 +335,7 @@ pub enum ItemHandler {
     /// fell through to [`ItemHandler::None`] and a collar was eaten in silence,
     /// which left the whole pet system with no way in from the client.
     SummonItems,
+    CharmOfCourage,
     /// `handlers/itemhandlers/Book` — a readable book: opens
     /// `data/html/help/<itemId>.htm` in a dialog. Not consumed.
     Book,
@@ -501,7 +502,10 @@ impl EtcItemType {
     /// `EnchantScroll._isBlessed` — the item survives a failure, its enchant
     /// resets to 0.
     pub fn is_blessed(self) -> bool {
-        matches!(self, EtcItemType::BlessScrlEnchantWp | EtcItemType::BlessScrlEnchantAm)
+        matches!(
+            self,
+            EtcItemType::BlessScrlEnchantWp | EtcItemType::BlessScrlEnchantAm
+        )
     }
 
     /// `EnchantScroll._isSafe` — the enchant level is kept on a failure.

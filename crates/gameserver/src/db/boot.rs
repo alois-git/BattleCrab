@@ -16,13 +16,12 @@ use super::load_clans;
 use super::load_crests;
 use super::load_cursed_weapons;
 use super::load_favorites;
+use super::load_fishing_championship;
 use super::load_global_variables;
 use super::load_grandboss_data;
 use super::load_ground_items;
 use super::load_hero_records;
 use super::load_heroes;
-use super::load_hired_siege_guards;
-use super::load_fishing_championship;
 use super::load_lottery;
 use super::load_lottery_draws;
 use super::load_manor_procure;
@@ -32,11 +31,11 @@ use super::load_mdt_history;
 use super::load_npc_respawns;
 use super::load_offline_traders;
 use super::load_olympiad;
+use super::load_posted_mercenaries;
 use super::load_premium;
 use super::load_punishments;
 use super::load_residence_functions;
 use super::load_siege_clans;
-use super::load_siege_guards;
 use models::sea_orm::DatabaseConnection;
 use tracing::info;
 use tracing::warn;
@@ -234,7 +233,11 @@ pub(crate) async fn send_boot_events(
     // `Hero.init` — every hero ever; the crowned ones (`played = 1`) also
     // get their diary and fight history.
     let heroes = load_heroes(db).await;
-    let crowned: Vec<i32> = heroes.iter().filter(|h| h.played).map(|h| h.char_id).collect();
+    let crowned: Vec<i32> = heroes
+        .iter()
+        .filter(|h| h.played)
+        .map(|h| h.char_id)
+        .collect();
     let (diary, fights) = load_hero_records(db, &crowned).await;
     let _ = event_tx.send(DbEvent::HeroesLoaded {
         heroes,
@@ -248,13 +251,8 @@ pub(crate) async fn send_boot_events(
         rows: load_buy_list_stock(db).await,
     });
 
-    // `SiegeGuardManager` — the stationed siege guards, spawned at siege start,
-    // and the mercenaries the owning clans hired between sieges.
-    let _ = event_tx.send(DbEvent::SiegeGuardsLoaded {
-        guards: load_siege_guards(db).await,
-    });
     let _ = event_tx.send(DbEvent::MercenariesLoaded {
-        guards: load_hired_siege_guards(db).await,
+        guards: load_posted_mercenaries(db).await,
     });
 
     // `ClanTable`'s boot restore, likewise unprompted.

@@ -3,21 +3,22 @@
 //! to enter the world and display correctly. Inventory, skills, effects, and the
 //! full stat pipeline arrive in later milestones.
 
+pub mod auto_spawn;
 pub mod boat;
 pub mod castle;
 pub mod clan;
 pub mod clan_hall;
 pub mod class_names;
-pub mod player_class;
 pub mod command_channel;
 pub mod components;
 pub mod cursed_weapon;
 pub mod door;
 pub mod enchant_bonus;
-pub mod html_actions;
+pub mod festival;
 pub mod formulas;
 pub mod grand_boss;
 pub mod hall_siege;
+pub mod html_actions;
 pub mod instance;
 pub mod inventory;
 pub mod lottery;
@@ -30,13 +31,12 @@ pub mod npc;
 pub mod olympiad;
 pub mod party;
 pub mod petition;
+pub mod player_class;
 pub mod punishment;
 pub mod quest;
-pub mod shortcut;
-pub mod auto_spawn;
-pub mod festival;
 pub mod rift;
 pub mod seven_signs;
+pub mod shortcut;
 pub mod siege;
 pub mod skill;
 pub mod static_object;
@@ -95,6 +95,8 @@ pub struct CastState {
     pub affected: Vec<i32>,
     /// The caster starts attacking the target when the cast ends.
     pub attacks_after: bool,
+    /// The item whose skill is cast, for example the seed that is sown.
+    pub item_object_id: Option<i32>,
     /// `SkillCaster._cancelTime`/`_coolTime` (ms), fixed at cast start so a
     /// mid-cast stat change can't shift the already-announced timing.
     pub cancel_ms: i32,

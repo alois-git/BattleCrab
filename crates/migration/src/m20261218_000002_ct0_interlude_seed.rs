@@ -107,7 +107,7 @@ async fn insert_if_empty(manager: &SchemaManager<'_>, t: &SeedTable) -> Result<(
 /// * no garrison, but a hired mercenary holds one of those ids → the garrison
 ///   without its ids, numbered after it. The loader ignores the id; a hired
 ///   row is never overwritten.
-async fn seed_castle_siege_guards(manager: &SchemaManager<'_>) -> Result<(), DbErr> {
+pub(crate) async fn seed_castle_siege_guards(manager: &SchemaManager<'_>) -> Result<(), DbErr> {
     let t = &seed::CASTLE_SIEGE_GUARDS;
     let garrison = count(
         manager,

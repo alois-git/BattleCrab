@@ -106,9 +106,7 @@ fn siege_capture_transfers_ownership_and_endsiege_declares_victor() {
         "old owner cleared"
     );
 
-    // Give the former owner some reputation, so the settlement below has
-    // something to take and to cap against.
-    world.clans.get_mut(&500).unwrap().reputation_score = 2000;
+    world.clans.get_mut(&500).unwrap().reputation_score = 1500;
 
     // endSiege → the captor (owner changed) is declared victorious.
     crate::game_loop::siege::end_siege(&mut world, 3);
@@ -119,66 +117,52 @@ fn siege_capture_transfers_ownership_and_endsiege_declares_victor() {
         "victor announced"
     );
 
-    // `Castle.updateClansReputation`: the former owner is docked
-    // `LooseCastlePoints` (3000) and the captor gains
-    // `min(TakeCastlePoints, what the loser had)` — 1500 vs 2000, so the full
-    // 1500. **Clan reputation goes negative**: Java's `setReputationScore`
-    // has an explicit arm for crossing below zero (it strips the clan skills),
-    // so 2000 - 3000 = -1000 rather than a floor at 0.
-    assert_eq!(
-        world.clans[&500].reputation_score, -1000,
-        "former owner docked LooseCastlePoints, into the negative"
-    );
-    assert_eq!(
-        world.clans[&700].reputation_score, 1500,
-        "captor gains TakeCastlePoints, capped by the loser's balance"
-    );
+    assert_eq!(world.clans[&500].reputation_score, 1500 - 2000);
+    assert_eq!(world.clans[&700].reputation_score, 1000);
 }
 
-/// **Taking a castle off a bankrupt clan pays nothing.** Java caps the
-/// captor's gain at `maxreward` — the former owner's score *before* it is
-/// docked — so `min(TakeCastlePoints, 0)` is 0. Without the cap the captor
-/// would be paid 1500 out of thin air.
+/// The clan is told what the siege earned or cost it. A clan below level 5 has no reputation.
 #[test]
-fn castle_capture_reputation_is_capped_by_what_the_loser_had() {
-    let (mut world, _db_rx, _l) = siege_world_for_capture();
-    world.clans.get_mut(&500).unwrap().reputation_score = 0;
-    crate::game_loop::siege::start_siege(&mut world, 3);
-    crate::game_loop::siege::capture(&mut world, 3, 700);
-    crate::game_loop::siege::end_siege(&mut world, 3);
-    assert_eq!(
-        world.clans[&700].reputation_score, 0,
-        "nothing to take, so nothing paid"
-    );
+fn a_siege_changes_the_reputation_of_both_owners() {
+    use server_packets::sm_ids;
+    const LOST: i16 = sm_ids::SINCE_YOUR_CLAN_WAS_DEFEATED_IN_A_SIEGE_S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_YOUR_CLAN_S_REPUTATION_SCORE_AND_GIVEN_TO_THE_OPPOSING_CLAN;
+    const WON: i16 = sm_ids::SINCE_YOUR_CLAN_EMERGED_VICTORIOUS_FROM_THE_SIEGE_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE;
+    let fight = |clan_level: i32, is_captured: bool| {
+        let (mut world, _db_rx, _l) = siege_world_for_capture();
+        for clan in world.clans.values_mut() {
+            clan.level = clan_level;
+        }
+        let mut defender = ingame_player(&mut world, 1, 8002, 0, 0, 0);
+        let mut attacker = ingame_player(&mut world, 2, 8003, 0, 0, 0);
+        crate::game_loop::siege::start_siege(&mut world, 3);
+        if is_captured {
+            crate::game_loop::siege::capture(&mut world, 3, 700);
+        }
+        drain(&mut defender);
+        drain(&mut attacker);
+        crate::game_loop::siege::end_siege(&mut world, 3);
+        let points_message = |rx: &mut UnboundedReceiver<bytes::Bytes>| {
+            ids_after_opcode(&drain(rx), server_packets::opcodes::SYSTEM_MESSAGE)
+                .into_iter()
+                .find(|id| [LOST, WON].contains(id))
+        };
+        (
+            world.clans[&500].reputation_score,
+            points_message(&mut defender),
+            world.clans[&700].reputation_score,
+            points_message(&mut attacker),
+        )
+    };
+    assert_eq!(fight(5, true), (-2000, Some(LOST), 1000, Some(WON)));
+    assert_eq!(fight(5, false), (500, Some(WON), 0, None));
+    assert_eq!(fight(4, true), (0, None, 0, None));
 }
 
-/// **Holding your own castle pays `CastleDefendedPoints`.** The other arm of
-/// the settlement — Java's `else` when the owner has not changed.
-#[test]
-fn a_successful_defence_pays_castle_defended_points() {
-    let (mut world, _db_rx, _l) = siege_world_for_capture();
-    world.clans.get_mut(&500).unwrap().reputation_score = 100;
-    crate::game_loop::siege::start_siege(&mut world, 3);
-    // No capture: the defenders hold.
-    crate::game_loop::siege::end_siege(&mut world, 3);
-    assert_eq!(
-        world.clans[&500].reputation_score,
-        100 + 750,
-        "defenders paid CastleDefendedPoints"
-    );
-}
-
-/// A siege-end helper world: castle 3 (with `tickets` placed) owned by clan
-/// 500, attacker clan 700, siege started so `first_owner_clan_id == 500`.
-#[cfg(test)]
-fn siege_end_world(tickets: i32) -> (World, UnboundedReceiver<db::DbCommand>) {
-    use model::castle::Castle;
+/// Castle 3 is owned by clan 500 and attacked by clan 700. Its siege is running.
+fn siege_end_world() -> (World, UnboundedReceiver<db::DbCommand>) {
     use model::siege::{Siege, SiegeClanType};
     let (mut world, _db_tx, db_rx, _link) = test_world();
-    world.castles = vec![Castle {
-        ticket_buy_count: tickets,
-        ..castle_row(3, "Giran")
-    }];
+    world.castles = vec![castle_row(3, "Giran")];
     let mut siege = Siege::new(3);
     siege.add_clan(500, SiegeClanType::Owner);
     siege.add_clan(700, SiegeClanType::Attacker);
@@ -190,13 +174,10 @@ fn siege_end_world(tickets: i32) -> (World, UnboundedReceiver<db::DbCommand>) {
     (world, db_rx)
 }
 
-/// **When the defenders hold their castle, the owner gets the blood-alliance
-/// reward and the ticket count is left alone** (Java `endSiege`'s
-/// owner-unchanged branch). The reward is 0 on this dist, so the count stays 0;
-/// the untouched ticket count is what distinguishes this from the capture path.
+/// The reward is 0 on this dist, but the count is saved.
 #[test]
 fn siege_defenders_hold_awards_blood_alliance() {
-    let (mut world, mut db_rx) = siege_end_world(5);
+    let (mut world, mut db_rx) = siege_end_world();
     // No capture — clan 500 still owns castle 3 at the end.
     crate::game_loop::siege::end_siege(&mut world, 3);
 
@@ -204,10 +185,6 @@ fn siege_defenders_hold_awards_blood_alliance() {
         world.clans[&500].blood_alliance_count,
         crate::game_loop::siege::BLOOD_ALLIANCE_REWARD,
         "the defender was awarded the blood-alliance reward"
-    );
-    assert_eq!(
-        world.castles[0].ticket_buy_count, 5,
-        "the ticket count is untouched when the owner is unchanged"
     );
     assert!(
         drain_db(&mut db_rx).iter().any(|c| matches!(
@@ -218,42 +195,12 @@ fn siege_defenders_hold_awards_blood_alliance() {
     );
 }
 
-/// **When an attacker captures the castle, its mercenary ticket count is reset
-/// to 0** (Java `endSiege`'s owner-changed branch → `setTicketBuyCount(0)`), and
-/// the captor gets no blood-alliance reward.
-#[test]
-fn siege_capture_resets_ticket_count() {
-    let (mut world, mut db_rx) = siege_end_world(5);
-    crate::game_loop::siege::capture(&mut world, 3, 700);
-    drain_db(&mut db_rx);
-    crate::game_loop::siege::end_siege(&mut world, 3);
-
-    assert_eq!(
-        world.castles[0].ticket_buy_count, 0,
-        "the captured castle's ticket count is cleared"
-    );
-    assert_eq!(
-        world.clans[&700].blood_alliance_count, 0,
-        "the captor gets no blood-alliance reward"
-    );
-    assert!(
-        drain_db(&mut db_rx).iter().any(|c| matches!(
-            c,
-            db::DbCommand::UpdateCastleTicketCount {
-                castle_id: 3,
-                count: 0
-            }
-        )),
-        "the reset ticket count was persisted"
-    );
-}
-
 /// **When a castle is captured, the captor's online noble members get a
 /// `heroes_diary` "castle taken" entry** (Java `endSiege` → `Hero.setCastleTaken`).
 /// A non-noble member gets nothing.
 #[test]
 fn capturing_a_castle_diaries_the_captors_nobles() {
-    let (mut world, mut db_rx) = siege_end_world(0);
+    let (mut world, mut db_rx) = siege_end_world();
     // Clan 700's member (char id 7000) is online; make it a noble.
     let _rx = ingame_player(&mut world, 9, 7000, 0, 0, 0);
     world
@@ -283,7 +230,7 @@ fn capturing_a_castle_diaries_the_captors_nobles() {
 /// A non-noble captor gets no diary entry (the `isNoble` gate).
 #[test]
 fn a_non_noble_captor_gets_no_diary_entry() {
-    let (mut world, mut db_rx) = siege_end_world(0);
+    let (mut world, mut db_rx) = siege_end_world();
     let _rx = ingame_player(&mut world, 9, 7000, 0, 0, 0); // online but not noble
     crate::game_loop::siege::capture(&mut world, 3, 700);
     drain_db(&mut db_rx);
@@ -336,6 +283,13 @@ fn siege_capture_evicts_the_new_attackers_and_rebuilds_the_towers() {
         .data
         .siege_towers
         .insert(3, vec![tower(13007), tower(13004)]);
+    world.data.flame_towers.insert(
+        3,
+        vec![crate::data::siege_data::FlameTower {
+            spawn: tower(13004),
+            trap_zone_ids: Vec::new(),
+        }],
+    );
 
     let mut siege = Siege::new(3);
     siege.in_progress = true;
@@ -378,7 +332,11 @@ fn siege_capture_evicts_the_new_attackers_and_rebuilds_the_towers() {
     );
     // Towers rebuilt, and the count restarted from 0 rather than accumulating.
     let after: Vec<i32> = world.sieges[&3].spawned_npcs.clone();
-    assert_eq!(after.len(), 2, "a fresh tower set stands");
+    assert_eq!(
+        after.len(),
+        1,
+        "the life tower stands again, the flame tower does not"
+    );
     assert!(
         after.iter().all(|oid| !before.contains(oid)),
         "they are new objects, not the old ones: {before:?} vs {after:?}"
@@ -719,9 +677,7 @@ fn logging_in_on_the_siege_field_moves_everyone_to_their_side() {
             ..Default::default()
         },
     );
-    world
-        .clans
-        .insert(710, siege_clan(710, "Camped", 7100, 0));
+    world.clans.insert(710, siege_clan(710, "Camped", 7100, 0));
     let headquarters = NPC_OID + 40;
     let (x, y) = HEADQUARTERS;
     add_test_npc(&mut world, headquarters, 35062, "Npc", 5, x, y, 0);
@@ -730,15 +686,24 @@ fn logging_in_on_the_siege_field_moves_everyone_to_their_side() {
     siege.add_flag(710, headquarters);
 
     // Before the siege, everyone appears where they logged out.
-    assert_eq!(login_position(&mut world, 0, 0, ON_FIELD), (ON_FIELD.0, ON_FIELD.1));
+    assert_eq!(
+        login_position(&mut world, 0, 0, ON_FIELD),
+        (ON_FIELD.0, ON_FIELD.1)
+    );
 
     world.sieges.get_mut(&3).unwrap().in_progress = true;
     assert_eq!(login_position(&mut world, 500, 0, ON_FIELD), INSIDE_CASTLE);
     assert_eq!(login_position(&mut world, 700, 0, ON_FIELD), VILLAGE);
     assert_eq!(login_position(&mut world, 0, 0, ON_FIELD), VILLAGE);
     assert_eq!(login_position(&mut world, 0, 100, ON_FIELD), CHAOTIC_POINT);
-    assert_eq!(login_position(&mut world, 0, 0, OFF_FIELD), (OFF_FIELD.0, OFF_FIELD.1));
-    assert_eq!(login_position(&mut world, 0, 0, IN_PEACE_ZONE), (IN_PEACE_ZONE.0, IN_PEACE_ZONE.1));
+    assert_eq!(
+        login_position(&mut world, 0, 0, OFF_FIELD),
+        (OFF_FIELD.0, OFF_FIELD.1)
+    );
+    assert_eq!(
+        login_position(&mut world, 0, 0, IN_PEACE_ZONE),
+        (IN_PEACE_ZONE.0, IN_PEACE_ZONE.1)
+    );
     let (x, y) = login_position(&mut world, 710, 0, ON_FIELD);
     let (distance_x, distance_y) = ((x - HEADQUARTERS.0).abs(), (y - HEADQUARTERS.1).abs());
     assert!(

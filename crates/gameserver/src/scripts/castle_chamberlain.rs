@@ -9,16 +9,16 @@
 //! left open after the level dropped is refused.
 
 use crate::data::item_data::ADENA_ID;
-use crate::game_loop::helpers::format_amount;
+use crate::game_loop::helpers::{format_amount, player_var, set_player_var};
 use crate::game_loop::manor::{castle_owner_clan_id, chamberlain_castle_id};
 use crate::game_loop::npc::doors::set_door_by_id;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::seven_signs::castles;
-use crate::model::seven_signs::{Cabal, Seal};
 use crate::game_loop::siege::treasury::{
-    add_to_treasury_no_tax, banish_foreigners, castle_function, door_upgrade_ratio,
-    next_tax_percent, remove_castle_function, set_door_upgrade, set_next_tax_percent,
-    set_trap_upgrade, tax_percent, trap_upgrade_level, treasury, update_castle_function,
+    LORDS_CROWN, add_to_treasury_no_tax, banish_foreigners, castle_function, door_upgrade_ratio,
+    next_tax_percent, remove_castle_function, seed_income, set_door_upgrade, set_next_tax_percent,
+    set_trap_upgrade, tax_percent, tax_revenue, trap_upgrade_level, treasury,
+    update_castle_function,
 };
 use crate::model::Player;
 use crate::model::castle::{
@@ -28,10 +28,9 @@ use crate::model::clan::{
     CS_DISMISS, CS_MANAGE_SIEGE, CS_MANOR_ADMIN, CS_OPEN_DOOR, CS_SET_FUNCTIONS, CS_TAXES,
     CS_USE_FUNCTIONS,
 };
+use crate::model::seven_signs::{Cabal, Seal};
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
-
-const CROWN: i32 = 6841;
 
 /// Java `BUFFS` — the buffer function's 28-entry cast list, indexed by the
 /// `cast_buff <index>` bypass off `castlebuff-05/08.html`.
@@ -254,27 +253,18 @@ fn set_tax(ctx: &mut QuestCtx, tax: i64) -> Option<String> {
     )
 }
 
-/// `manage_vault`: the balance and what the current manor period's seeds
-/// brought in.
+/// `manage_vault`: the treasury, and what will be added to it at midnight.
 fn vault_page(ctx: &mut QuestCtx) -> Option<String> {
     if !vault_access(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
     let castle_id = chamberlain_castle_id(ctx.npc_id)?;
-    let seed_income: i64 = if ctx.world.cfg.general.allow_manor {
-        ctx.world
-            .manor
-            .seed_production(castle_id, false)
-            .iter()
-            .map(|seed| (seed.start_amount - seed.amount) * seed.price)
-            .sum()
-    } else {
-        0
-    };
+    let tax_revenue = tax_revenue(ctx.world, castle_id);
+    let seed_income = seed_income(ctx.world, castle_id);
     Some(
         ctx.get_htm("castlemanagevault.html")
             .replace("%tax_income%", &format_amount(castle_treasury(ctx)))
-            .replace("%tax_income_reserved%", "0")
+            .replace("%tax_income_reserved%", &format_amount(tax_revenue))
             .replace("%seed_income%", &format_amount(seed_income)),
     )
 }
@@ -362,8 +352,6 @@ fn siege_functions(ctx: &mut QuestCtx) -> Option<String> {
             "chamberlain-21.html"
         } else if siege_in_progress(ctx) {
             "chamberlain-08.html"
-        } else if !ctx.world.seven_signs.is_seal_validation() {
-            "chamberlain-26.html"
         } else {
             "chamberlain-12.html"
         }
@@ -393,7 +381,10 @@ fn receive_report(ctx: &mut QuestCtx) -> Option<String> {
             .replace("%clanname%", &clan_name)
             .replace("%castlename%", &castle_name(ctx))
             .replace("%ss_event%", castles::period_name(ctx.world))
-            .replace("%ss_avarice%", castles::owner_name(ctx.world, Seal::Avarice))
+            .replace(
+                "%ss_avarice%",
+                castles::owner_name(ctx.world, Seal::Avarice),
+            )
             .replace("%ss_gnosis%", castles::owner_name(ctx.world, Seal::Gnosis))
             .replace("%ss_strife%", castles::owner_name(ctx.world, Seal::Strife)),
     )
@@ -986,7 +977,7 @@ fn give_crown(ctx: &mut QuestCtx) -> Option<String> {
     if !is_my_lord(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
-    if ctx.quest_items_count(CROWN) > 0 {
+    if ctx.quest_items_count(LORDS_CROWN) > 0 {
         return Some("chamberlain-24.html".to_string());
     }
     let name = ctx
@@ -999,15 +990,27 @@ fn give_crown(ctx: &mut QuestCtx) -> Option<String> {
         .get_htm("chamberlain-25.html")
         .replace("%owner_name%", &name)
         .replace("%feud_name%", &castle_name(ctx));
-    ctx.give_items(CROWN, 1);
+    ctx.give_items(LORDS_CROWN, 1);
     Some(html)
 }
 
-/// `manors_cert` / `manors_cert_confirm`: during the competition, a castle
-/// lord of Dawn buys Lord of the Manor's Certificates in bundles, up to the
-/// castle's stock.
+/// How many bundles of certificates a character bought, with the Seven Signs cycle
+/// in which it did, as in "12:3".
+const CERTIFICATE_BUNDLES_VAR: &str = "CERTIFICATE_BUNDLES";
+
+fn certificate_bundles_bought(ctx: &QuestCtx) -> i32 {
+    player_var(ctx.world, ctx.player, CERTIFICATE_BUNDLES_VAR)
+        .and_then(|saved| saved.split_once(':'))
+        .filter(|(cycle, _)| *cycle == ctx.world.seven_signs.current_cycle.to_string())
+        .and_then(|(_, bundles)| bundles.parse().ok())
+        .unwrap_or(0)
+}
+
+/// `manors_cert` / `manors_cert_confirm`: during the competition, a member of the
+/// owning clan who is on the side of Dawn buys Lord of the Manor's Certificates.
+/// Each character has a limit for each Seven Signs cycle.
 fn manors_cert(ctx: &mut QuestCtx, confirmed: bool) -> Option<String> {
-    if !is_my_lord(ctx) {
+    if !use_func_access(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
     if siege_in_progress(ctx) {
@@ -1017,8 +1020,7 @@ fn manors_cert(ctx: &mut QuestCtx, confirmed: bool) -> Option<String> {
     if state.player_cabal(ctx.player) != Cabal::Dawn || !state.is_competition() {
         return Some("ssq_notdawnorevent.html".to_string());
     }
-    let castle_id = chamberlain_castle_id(ctx.npc_id)?;
-    let tickets_bought = ctx.world.castle(castle_id).map_or(0, |c| c.ticket_buy_count);
+    let cycle = state.current_cycle;
     let feature = &ctx.world.cfg.feature;
     let (quantity, bundle, price) = (
         feature.seven_signs_dawn_ticket_quantity,
@@ -1026,30 +1028,28 @@ fn manors_cert(ctx: &mut QuestCtx, confirmed: bool) -> Option<String> {
         feature.seven_signs_dawn_ticket_price,
     );
     let certificate = feature.seven_signs_manors_agreement_id;
-    if tickets_bought >= quantity / bundle {
+    let mut bundles_bought = certificate_bundles_bought(ctx);
+    if bundles_bought >= quantity / bundle {
         return Some("ssq_notenoughticket.html".to_string());
     }
-    if !confirmed {
-        return Some(
-            ctx.get_htm("ssq_selldawnticket.html")
-                .replace("%DawnTicketLeft%", &(quantity - tickets_bought * bundle).to_string())
-                .replace("%DawnTicketBundle%", &bundle.to_string())
-                .replace("%DawnTicketPrice%", &(price * i64::from(bundle)).to_string()),
-        );
+    if confirmed {
+        if !ctx.take_exactly(ADENA_ID, price * i64::from(bundle)) {
+            return Some("chamberlain-09.html".to_string());
+        }
+        ctx.give_items(certificate, i64::from(bundle));
+        bundles_bought += 1;
+        let saved = format!("{cycle}:{bundles_bought}");
+        set_player_var(ctx.world, ctx.player, CERTIFICATE_BUNDLES_VAR, saved);
     }
-    let total_cost = price * i64::from(bundle);
-    if !ctx.take_exactly(ADENA_ID, total_cost) {
-        return Some("chamberlain-09.html".to_string());
-    }
-    ctx.give_items(certificate, i64::from(bundle));
-    if let Some(castle) = ctx.world.castle_mut(castle_id) {
-        castle.ticket_buy_count = tickets_bought + 1;
-    }
-    let _ = ctx.world.db.send(crate::db::DbCommand::UpdateCastleTicketCount {
-        castle_id,
-        count: tickets_bought + 1,
-    });
-    None
+    Some(
+        ctx.get_htm("ssq_selldawnticket.html")
+            .replace(
+                "%DawnTicketLeft%",
+                &(quantity - bundles_bought * bundle).to_string(),
+            )
+            .replace("%DawnTicketBundle%", &bundle.to_string())
+            .replace("%DawnTicketPrice%", &price.to_string()),
+    )
 }
 
 // ---------------------------------------------------------------------------

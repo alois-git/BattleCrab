@@ -1,19 +1,19 @@
 //! Registration rules: who may register on which side, the caps, and the
-//! same-day exclusivity check.
+//! rule against two sieges at the same time.
 
-use super::effective_siege_millis;
+use super::SIEGE_LENGTH_MS;
 use super::owner_clan_id_opt;
+use super::schedule::siege_start_millis;
 use crate::db::DbCommand;
+use crate::game_loop::time::{MILLIS_PER_DAY, MILLIS_PER_MINUTE};
 use crate::model::siege::SiegeClanType;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
-/// CT_0 `Siege.ini`: `SiegeClanMinLevel`, also the clan level that gives the
-/// leader the siege skills; each side holds up to 500 clans.
+/// Also the clan level that gives the leader the siege skills.
 pub(crate) const SIEGE_CLAN_MIN_LEVEL: i32 = 4;
-const ATTACKER_MAX_CLANS: usize = 500;
-const DEFENDER_MAX_CLANS: usize = 500;
-/// Java closes registration 24 h before the siege (`getSiegeDate - 86400000`).
-const REGISTRATION_CLOSE_BEFORE_MS: i64 = 86_400_000;
+const ATTACKER_MAX_CLANS: usize = 256;
+const DEFENDER_MAX_CLANS: usize = 255;
+pub(super) const REGISTRATION_CLOSE_BEFORE_MS: i64 = MILLIS_PER_DAY;
 
 /// The result of a clan trying to register for a siege — each variant is one
 /// branch of Java's `checkIfCanRegister` (plus the two side-specific pre-checks
@@ -25,6 +25,8 @@ pub enum RegisterOutcome {
     Approved,
     /// Attacker-only: the clan is allied with the castle owner.
     AllianceWithOwner,
+    /// A clan of the same alliance is on the other side.
+    AllyOnOtherSide,
     /// Defender-only: the castle is held by an NPC, so there is nothing to defend.
     DefendingNpcCastle,
     /// The registration deadline (24 h before the siege) has passed.
@@ -39,25 +41,18 @@ pub enum RegisterOutcome {
     OwnsAnotherCastle,
     /// Already registered for *this* siege.
     AlreadyRegistered,
-    /// Already registered for another siege on the same weekday.
-    AlreadyRegisteredSameDay,
+    /// Already registered for another siege at about the same time.
+    AlreadyInAnotherSiege,
     /// The attacker side is full.
     AttackerSideFull,
     /// The defender side is full.
     DefenderSideFull,
 }
 
-/// Has this castle's registration window closed? True once we are within 24 h of
-/// the next scheduled siege. A castle with no (or a disabled) schedule never
-/// auto-closes — it is GM-driven, so registration stays open until the siege
-/// runs (the `in_progress` check covers that case separately).
+/// Registration closes a day before the siege. Without a siege date it stays open.
 pub(crate) fn is_registration_over(world: &World, castle_id: i32, now_millis: i64) -> bool {
-    // No schedule and no chosen date → GM-driven, never auto-closes.
-    let next = effective_siege_millis(world, castle_id, now_millis);
-    if next == 0 {
-        return false;
-    }
-    next - now_millis <= REGISTRATION_CLOSE_BEFORE_MS
+    let siege_start = siege_start_millis(world, castle_id);
+    siege_start != 0 && siege_start - now_millis <= REGISTRATION_CLOSE_BEFORE_MS
 }
 
 /// Whether clans may still join or leave the castle's siege.
@@ -66,40 +61,42 @@ pub(crate) fn is_registration_open(world: &World, castle_id: i32, now_millis: i6
         && !is_registration_over(world, castle_id, now_millis)
 }
 
-/// Java `checkIfAlreadyRegisteredForSameDay`: is the clan registered (in any
-/// role) for a *different* castle whose siege falls on the same weekday? A clan
-/// can only take part in one siege per day. CT_0 counts a clan-hall siege the
-/// clan attacks on that weekday as well.
-fn registered_same_day(world: &World, this_castle: i32, clan_id: i32) -> bool {
-    let Some(this_weekday) = world
-        .data
-        .siege_schedule
-        .get(&this_castle)
-        .map(|e| e.weekday)
-    else {
+/// Whether a clan cannot be in both sieges. It needs 30 minutes between two battles.
+pub(crate) fn sieges_overlap(one_start_millis: i64, other_start_millis: i64) -> bool {
+    const BREAK_MS: i64 = 30 * MILLIS_PER_MINUTE;
+    (one_start_millis - other_start_millis).abs() < SIEGE_LENGTH_MS + BREAK_MS
+}
+
+/// Whether the clan takes part in the siege of another castle, or attacks a clan
+/// hall, at about the same time.
+fn is_in_another_siege(world: &World, castle_id: i32, clan_id: i32) -> bool {
+    let siege_start = siege_start_millis(world, castle_id);
+    let attacks_hall = world
+        .hall_sieges
+        .values()
+        .any(|hall| hall.is_attacker(clan_id) && sieges_overlap(siege_start, hall.next_siege_ms));
+    let is_at_another_castle = world.sieges.values().any(|siege| {
+        siege.castle_id != castle_id
+            && siege.is_registered(clan_id)
+            && sieges_overlap(siege_start, siege_start_millis(world, siege.castle_id))
+    });
+    attacks_hall || is_at_another_castle
+}
+
+/// An alliance cannot fight itself. Clans that asked to defend count as defenders.
+fn is_ally_on_other_side(world: &World, castle_id: i32, clan_id: i32, attacker: bool) -> bool {
+    let ally_id = world.clans.get(&clan_id).map_or(0, |c| c.ally_id);
+    let Some(siege) = world.sieges.get(&castle_id).filter(|_| ally_id != 0) else {
         return false;
     };
-    let attacks_hall_that_day = world.hall_sieges.values().any(|hall| {
-        hall.is_attacker(clan_id)
-            && crate::game_loop::hall_siege::weekday_of(hall.next_siege_ms) == i64::from(this_weekday)
-    });
-    attacks_hall_that_day
-        || world.sieges.iter().any(|(&cid, siege)| {
-        cid != this_castle
+    siege.clans.iter().any(|registered| {
+        let is_attacker = registered.kind == SiegeClanType::Attacker;
+        registered.clan_id != clan_id
+            && is_attacker != attacker
             && world
-                .data
-                .siege_schedule
-                .get(&cid)
-                .is_some_and(|e| e.weekday == this_weekday)
-            && siege.clans.iter().any(|c| {
-                c.clan_id == clan_id
-                    && matches!(
-                        c.kind,
-                        SiegeClanType::Attacker
-                            | SiegeClanType::Defender
-                            | SiegeClanType::DefenderPending
-                    )
-            })
+                .clans
+                .get(&registered.clan_id)
+                .is_some_and(|c| c.ally_id == ally_id)
     })
 }
 
@@ -129,6 +126,9 @@ pub(crate) fn check_can_register(
         // Nothing to defend on an NPC-held castle.
         return RegisterOutcome::DefendingNpcCastle;
     }
+    if is_ally_on_other_side(world, castle_id, clan_id, attacker) {
+        return RegisterOutcome::AllyOnOtherSide;
+    }
 
     // The common ladder.
     if is_registration_over(world, castle_id, now_millis) {
@@ -157,8 +157,8 @@ pub(crate) fn check_can_register(
     {
         return RegisterOutcome::AlreadyRegistered;
     }
-    if registered_same_day(world, castle_id, clan_id) {
-        return RegisterOutcome::AlreadyRegisteredSameDay;
+    if is_in_another_siege(world, castle_id, clan_id) {
+        return RegisterOutcome::AlreadyInAnotherSiege;
     }
 
     let (attackers, defenders) = side_counts(world, castle_id);

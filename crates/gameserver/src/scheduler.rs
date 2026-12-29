@@ -539,11 +539,18 @@ pub enum ScheduledTask {
     /// out.
     DailyReset,
     /// `DailyResetManager.applyCastleTaxes`: every midnight.
-    CastleTaxChange,
+    CastleTaxDay,
     /// `Siege.ScheduleEndSiegeTask`: a castle siege's timed window elapsed —
     /// auto-end the siege. Dropped unless `timer_seq` is still the siege's own.
     SiegeEnd {
         castle_id: i32,
+        timer_seq: u64,
+    },
+    /// Tells both sides of a running siege how much time is left. Dropped unless
+    /// `timer_seq` is still the siege's own.
+    SiegeTimeLeft {
+        castle_id: i32,
+        seconds_left: i64,
         timer_seq: u64,
     },
     /// Saves a running siege, then again every 10 seconds. Dropped unless
@@ -562,10 +569,6 @@ pub enum ScheduledTask {
     /// advances APPROVED → MAINTENANCE → MODIFIABLE → APPROVED on the wall
     /// clock, rolls the production/procure period, and re-arms the next change.
     ManorModeChange,
-    /// `CastleManorManager`'s autosave (`ThreadPool.scheduleAtFixedRate(this::
-    /// storeMe, rate, rate)`), armed only when `AltManorSaveAllActions` is off
-    /// — with it on, every action writes and the timer is never scheduled.
-    ManorAutosave,
     /// `InventoryEnableTask` — 1500 ms after a shop/warehouse/wear window
     /// opened, inventory refreshes are answered again.
     InventoryEnable {
@@ -603,9 +606,14 @@ pub enum ScheduledTask {
     SevenSignsStatusSave,
     /// A `random_spawn` group's spawn timer (Java `AutoSpawner`). Ignored
     /// when the group was switched on or off since it was armed.
-    AutoSpawn { group: usize, generation: u32 },
+    AutoSpawn {
+        group: usize,
+        generation: u32,
+    },
     /// A `random_spawn` group's despawn timer (Java `AutoDespawner`).
-    AutoDespawn { group: usize },
+    AutoDespawn {
+        group: usize,
+    },
     /// The clock and the halls of the Festival of Darkness, every second.
     FestivalUpdate,
     /// A Dimensional Rift timer of a party; a stale `generation` lapses.
@@ -616,7 +624,12 @@ pub enum ScheduledTask {
     },
     /// A Dimensional Rift monster's spot fills again, unless its room
     /// emptied meanwhile.
-    RiftRespawn { area: u8, room: u8, spot: usize, generation: u32 },
+    RiftRespawn {
+        area: u8,
+        room: u8,
+        spot: usize,
+        generation: u32,
+    },
     /// A clan-hall siege step; a stale `generation` was cancelled.
     HallSiege {
         hall_id: i32,

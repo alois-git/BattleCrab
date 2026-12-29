@@ -73,23 +73,22 @@ fn clan_leader_apply(world: &mut World) {
     }
 }
 
-/// The midnight a castle tax rate set at `now` takes effect.
 pub(crate) fn next_midnight_millis(now: i64) -> i64 {
     next_local_time_of_day(now, 0)
 }
 
-pub(crate) fn schedule_castle_tax_change(world: &mut World) {
+pub(crate) fn schedule_castle_tax_day(world: &mut World) {
     let now = commons::util::now_millis();
     let delay_ticks = ms_to_ticks(next_midnight_millis(now) - now);
     // One tick late, so the clock is past midnight when the task runs.
     world
         .scheduler
-        .schedule(world.tick + delay_ticks + 1, ScheduledTask::CastleTaxChange);
+        .schedule(world.tick + delay_ticks + 1, ScheduledTask::CastleTaxDay);
 }
 
-pub(crate) fn handle_castle_tax_change(world: &mut World) {
-    crate::game_loop::siege::treasury::apply_next_tax_percents(world);
-    schedule_castle_tax_change(world);
+pub(crate) fn handle_castle_tax_day(world: &mut World) {
+    crate::game_loop::siege::treasury::close_tax_day(world);
+    schedule_castle_tax_day(world);
 }
 
 /// Schedule the first `DailyReset` for the next 06:30 (Java

@@ -8,8 +8,11 @@
 use tracing::{info, warn};
 
 use super::battlefield::{plant_headquarters, spawn_siege_npc};
-use super::doors::{damage_castle_doors, damaged_castle_doors};
-use super::{arm_battle_end, battlefield_spawns, owner_clan_id_opt, schedule, spawn_castle_doors};
+use super::doors::{
+    FULL_HP_PERCENT, close_castle_doors, damage_castle_doors, damaged_castle_doors,
+    repair_castle_doors,
+};
+use super::{arm_battle_end, battlefield_spawns, owner_clan_id_opt, schedule};
 use crate::db::DbCommand;
 use crate::game_loop::helpers::is_dead;
 use crate::game_loop::space::position::maybe_position;
@@ -29,6 +32,7 @@ pub(super) fn save_running_siege(world: &World, castle_id: i32) {
         return;
     };
     let battlefield = SavedBattlefield {
+        mercenaries: siege.mercenaries.clone(),
         doors: damaged_castle_doors(world, castle_id),
         npcs: siege
             .battlefield_npcs
@@ -190,20 +194,22 @@ fn resume_siege(world: &mut World, saved: running_castle_sieges::Model) -> Resul
     }
 
     siege.in_progress = true;
+    siege.mercenaries = battlefield.mercenaries;
     siege.first_owner_clan_id = saved.first_owner_clan_id;
     if let Some(owner) = owner {
         siege.enlist_owner(owner);
     }
     if let Some(castle) = world.castle_mut(castle_id) {
         castle.first_mid_victory = captured;
-        castle.time_registration_over = true;
     }
     arm_battle_end(world, castle_id, saved.time_left_ms);
     arm_periodic_save(world, castle_id);
 
-    spawn_castle_doors(world, castle_id, false);
+    repair_castle_doors(world, castle_id, FULL_HP_PERCENT);
+    close_castle_doors(world, castle_id);
     damage_castle_doors(world, castle_id, &battlefield.doors);
     spawn_surviving_npcs(world, castle_id, battlefield.npcs);
+    super::traps::turn_on_traps(world, castle_id);
     for headquarters in &battlefield.headquarters {
         restore_headquarters(world, castle_id, headquarters);
     }

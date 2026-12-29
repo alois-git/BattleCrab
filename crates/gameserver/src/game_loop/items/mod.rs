@@ -14,7 +14,9 @@ pub(crate) mod item_mana;
 pub(crate) mod item_skills;
 mod shots;
 
-pub(crate) use conditions::{check_condition, check_item_restriction, is_condition_attached, is_hero_item};
+pub(crate) use conditions::{
+    check_condition, check_item_restriction, is_condition_attached, is_hero_item,
+};
 
 use equip::cursed_weapon_blocks_equip;
 
@@ -25,7 +27,7 @@ pub(crate) use equip::{
 };
 use etc_item::use_etc_item;
 
-pub(crate) use etc_item::use_item_by_object_id;
+pub(crate) use etc_item::{destroy_used_item, use_item_by_object_id};
 
 pub(crate) use handlers::{
     handle_request_crystallize_item, handle_request_destroy_item, handle_request_item_list,

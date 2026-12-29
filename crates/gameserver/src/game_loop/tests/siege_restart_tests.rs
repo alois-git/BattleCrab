@@ -79,8 +79,6 @@ impl Server {
         let save_date = DbCommand::UpdateCastleSiegeTime {
             castle_id: GLUDIO,
             siege_date,
-            time_registration_over: false,
-            siege_time_registration_end: None,
         };
         server.world.db.send(save_date).unwrap();
         start_siege(&mut server.world, GLUDIO);
@@ -94,6 +92,12 @@ impl Server {
         world.data.zone_data = crate::data::zone_data::ZoneData::load_from(crate::data::DIST_GAME);
         world.data.siege_towers =
             crate::data::siege_data::load_siege_towers(crate::data::DIST_GAME);
+        world.data.flame_towers =
+            crate::data::siege_data::load_flame_towers(crate::data::DIST_GAME);
+        world.data.garrisons =
+            crate::data::castle_garrisons::load_garrisons(crate::data::DIST_GAME);
+        world.data.mercenary_tickets =
+            crate::data::mercenary_tickets::MercenaryTickets::load_from(crate::data::DIST_GAME);
         world.data.siege_schedule =
             crate::data::siege_data::load_siege_schedule(crate::data::DIST_GAME);
         for door in crate::data::door_data::DoorData::load_from(crate::data::DIST_GAME).doors {
@@ -108,7 +112,6 @@ impl Server {
                     | DbEvent::CastlesLoaded { .. }
                     | DbEvent::SevenSignsLoaded { .. }
                     | DbEvent::SiegesLoaded { .. }
-                    | DbEvent::SiegeGuardsLoaded { .. }
                     | DbEvent::MercenariesLoaded { .. }
                     | DbEvent::ClansLoaded { .. }
             ) {

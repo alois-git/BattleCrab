@@ -22,7 +22,7 @@ pub(crate) mod rainbow_springs;
 mod registration;
 
 pub(crate) use registration::{
-    add_attacker, handle_attacker_list, handle_join, nearby_hall, send_siege_info, weekday_of,
+    add_attacker, handle_attacker_list, handle_join, nearby_hall, send_siege_info,
 };
 
 use commons::system_messages::SmParam;
@@ -37,7 +37,8 @@ use crate::model::Player;
 use crate::model::components::space::Position;
 use crate::model::door::Door;
 use crate::model::hall_siege::{
-    DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD, HallGuardSpawn, HallSiege, HallSiegeStatus, HallSiegeStep, parse_schedule,
+    DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD, HallGuardSpawn, HallSiege,
+    HallSiegeStatus, HallSiegeStep, parse_schedule,
 };
 use crate::network::server_packets::{self, sm_ids};
 use crate::scheduler::ScheduledTask;

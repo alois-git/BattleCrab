@@ -4,7 +4,6 @@
 use super::commerce::offline_trade;
 use super::events;
 use super::items::cursed_weapon;
-use super::manor;
 use super::net;
 use super::olympiad;
 use super::space::boats;
@@ -30,7 +29,7 @@ pub(super) fn boot(world: &mut World) {
     // Java `DailyTaskManager`: the daily 06:30 reset (recommends + vitality
     // refill). Scheduled once here; the task reschedules itself every 24 h.
     daily_tasks::schedule_initial_daily_reset(world);
-    daily_tasks::schedule_castle_tax_change(world);
+    daily_tasks::schedule_castle_tax_day(world);
     crate::game_loop::character::reco::schedule_recommend_reset(world);
     restart::schedule_server_restart(world);
     // Grand bosses spawn/respawn once their data lands — the `grandboss_data`
@@ -87,10 +86,6 @@ pub(super) fn shutdown_flush(world: &mut World) {
     if world.cfg.general.alt_fish_championship_enabled {
         crate::game_loop::activities::fishing::championship::save(world);
     }
-    // `Shutdown`: "Save all manor data", guarded by `!ALT_MANOR_SAVE_ALL_ACTIONS`
-    // exactly as Java guards it — with per-action saving on, the rows are
-    // already current and the sweep is redundant.
-    manor::save_all_on_shutdown(world);
     // `Shutdown` → `ItemsOnGroundManager.saveInDb()`: the ground set is
     // in-memory between periodic writes, so without this every item dropped
     // since the last one is lost. A no-op while `SaveDroppedItem` is off.

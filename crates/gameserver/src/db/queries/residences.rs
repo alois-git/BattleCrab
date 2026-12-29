@@ -30,26 +30,12 @@ pub(crate) async fn load_cursed_weapons(db: &DatabaseConnection) -> Vec<CursedWe
         })
         .collect()
 }
-/// The **hired** mercenaries (`castle_siege_guards WHERE isHired=1`) — the
-/// postings the owning clan paid for between sieges.
-pub(crate) async fn load_hired_siege_guards(
+/// The mercenaries that castle owners have posted, by castle id.
+pub(crate) async fn load_posted_mercenaries(
     db: &DatabaseConnection,
-) -> Vec<(i32, crate::model::siege::SiegeSpawn)> {
-    load_guards_where(db, 1).await
-}
-/// The stationed siege guards (`castle_siege_guards WHERE isHired=0`) — the
-/// non-mercenary garrison spawned at siege start.
-pub(crate) async fn load_siege_guards(
-    db: &DatabaseConnection,
-) -> Vec<(i32, crate::model::siege::SiegeSpawn)> {
-    load_guards_where(db, 0).await
-}
-async fn load_guards_where(
-    db: &DatabaseConnection,
-    is_hired: i32,
 ) -> Vec<(i32, crate::model::siege::SiegeSpawn)> {
     entity::castle_siege_guards::Entity::find()
-        .filter(entity::castle_siege_guards::Column::IsHired.eq(is_hired))
+        .filter(entity::castle_siege_guards::Column::IsHired.eq(1))
         .all(db)
         .await
         .unwrap_or_default()
@@ -203,13 +189,10 @@ pub(crate) async fn load_castles(db: &DatabaseConnection) -> Vec<crate::model::c
             id: r.id,
             name: r.name,
             side: crate::model::castle::CastleSide::from_string(&r.side).unwrap_or_default(),
-            ticket_buy_count: r.ticket_buy_count,
             show_npc_crest: r.show_npc_crest == "true",
             // Runtime-only in Java too — a restart clears it.
             first_mid_victory: false,
             // `regTimeOver` is an enum('true','false'); default (missing) is true.
-            time_registration_over: r.reg_time_over != "false",
-            siege_time_registration_end: r.reg_time_end,
             siege_date: r.siege_date,
             treasury: r.treasury,
             tax_percent: r.tax_percent,

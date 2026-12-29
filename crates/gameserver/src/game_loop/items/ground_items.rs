@@ -71,6 +71,8 @@ pub(crate) enum DropSource {
     /// `_item.setDropTime(0)` to exempt it from `ItemsAutoDestroy` — the
     /// `CursedWeapon` remove-task owns its lifetime instead.
     CursedWeapon,
+    /// The ticket of a mercenary. It lies there until the siege starts.
+    PostedMercenary,
 }
 
 /// The auto-destroy delay (seconds) for a freshly dropped item, or `None` when
@@ -102,7 +104,7 @@ fn auto_destroy_delay(world: &World, item_id: i32, source: DropSource) -> Option
         return None;
     }
     match source {
-        DropSource::CursedWeapon => None,
+        DropSource::CursedWeapon | DropSource::PostedMercenary => None,
         DropSource::Npc => Some(delay),
         DropSource::Player => {
             if !g.destroy_dropped_player_item {
@@ -313,6 +315,7 @@ pub(crate) fn pickup_ground_item(
         &server_packets::get_item(player_oid, item_oid, pos.x, pos.y, pos.z),
     );
     despawn_ground_item(world, item_oid, region);
+    crate::game_loop::siege::cancel_mercenary_posting(world, item_oid);
     inventory::give_item_with_earned_message_enchanted(
         world, client_id, player_oid, g.item_id, g.count, g.enchant,
     );
@@ -490,8 +493,7 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         return;
     }
     // `player.isFishing()` — "You cannot do that while fishing."
-    if crate::game_loop::activities::fishing::is_fishing(world, player_oid)
-    {
+    if crate::game_loop::activities::fishing::is_fishing(world, player_oid) {
         send_to_client(
             world,
             client_id,
@@ -708,6 +710,8 @@ pub(crate) fn store_all(world: &mut World) {
     // would otherwise write a second one. Also fills in `equipable`, which the
     // loader uses only for the `DestroyEquipableItem` recycle sweep.
     items.retain(|row| !super::cursed_weapon::is_cursed_item(world, row.item_id));
+    // The postings have their own table and put their tickets down again.
+    items.retain(|row| !crate::game_loop::siege::is_posted_ticket(world, row.object_id));
     for row in &mut items {
         row.equipable = world
             .data

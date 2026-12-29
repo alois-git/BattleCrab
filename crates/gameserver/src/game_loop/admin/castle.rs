@@ -207,30 +207,10 @@ fn set_owner(world: &mut World, client_id: u32, gm_object_id: i32, idx: usize, r
 /// Java `takeCastle`: strip the current owner (`Castle.removeOwner`).
 fn take_castle(world: &mut World, client_id: u32, idx: usize) {
     let castle_id = world.castles[idx].id;
-    match owner_clan(world, castle_id) {
-        Some(clan_id) => {
-            if let Some(clan) = world.clans.get_mut(&clan_id) {
-                clan.castle_id = 0;
-            }
-            let _ = world.db.send(DbCommand::UpdateClanCastle {
-                clan_id,
-                castle_id: 0,
-            });
-            // Java `removeOwner` reverts the castle to NEUTRAL (`setSide`).
-            world.castles[idx].side = CastleSide::Neutral;
-            let _ = world.db.send(DbCommand::UpdateCastleSide {
-                castle_id,
-                side: CastleSide::Neutral.as_db().to_string(),
-            });
-            // `Castle.removeOwner` → `setOwner(null)`: the crest display
-            // resets, then the skill half.
-            super::super::siege::set_show_npc_crest(world, castle_id, false);
-            super::super::clans::strip_residential_skills_from_clan(world, clan_id, castle_id);
-            // `removeOwner` also calls `removeCirclet(clan, residenceId)`.
-            super::super::siege::treasury::remove_circlets_from_clan(world, clan_id, castle_id);
-            super::super::siege::treasury::remove_functions(world, castle_id);
-        }
-        None => helpers::send_message(world, client_id, "Error during removing castle!"),
+    if owner_clan(world, castle_id).is_some() {
+        super::super::siege::leave_castle_without_owner(world, castle_id);
+    } else {
+        helpers::send_message(world, client_id, "Error during removing castle!");
     }
     show_castle_menu(world, client_id, idx);
 }

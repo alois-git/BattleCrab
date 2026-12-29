@@ -287,6 +287,9 @@ pub(crate) async fn run(
                 )
                 .await
             }
+            DbCommand::DeleteItemOfCharacter { char_id, item_id } => {
+                residences::delete_item_of_character(&db, char_id, item_id).await
+            }
             DbCommand::UpdateCastleSide { castle_id, side } => {
                 residences::update_castle_side(&db, castle_id, side).await
             }
@@ -301,9 +304,6 @@ pub(crate) async fn run(
             }
             DbCommand::UpdateClanBloodAlliance { clan_id, count } => {
                 clans::update_clan_blood_alliance(&db, clan_id, count).await
-            }
-            DbCommand::UpdateCastleTicketCount { castle_id, count } => {
-                residences::update_castle_ticket_count(&db, castle_id, count).await
             }
             DbCommand::SaveBuyListStock {
                 list_id,
@@ -365,18 +365,7 @@ pub(crate) async fn run(
             DbCommand::UpdateCastleSiegeTime {
                 castle_id,
                 siege_date,
-                time_registration_over,
-                siege_time_registration_end,
-            } => {
-                residences::update_castle_siege_time(
-                    &db,
-                    castle_id,
-                    siege_date,
-                    time_registration_over,
-                    siege_time_registration_end,
-                )
-                .await
-            }
+            } => residences::update_castle_siege_time(&db, castle_id, siege_date).await,
             DbCommand::SaveGlobalVariable { var, value } => {
                 world::save_global_variable(&db, var, value).await
             }

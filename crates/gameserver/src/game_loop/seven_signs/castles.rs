@@ -1,10 +1,10 @@
 //! What the Seal of Strife does to castles (CT_0 `CastleManager.validateTaxes`,
-//! `CastleChamberlain`, `P/MDefenseFinalizer`, `MercTicket`,
-//! `SevenSigns.checkSummonConditions`, `checkIs*PostingTicket` and
-//! `isDateInSealValidPeriod`).
+//! `CastleChamberlain`, `P/MDefenseFinalizer`,
+//! `SevenSigns.checkSummonConditions` and `isDateInSealValidPeriod`), and to
+//! their mercenaries (aCis `ItemCastleGuard`).
 
+use crate::data::mercenary_tickets::MercenaryTicket;
 use crate::db::DbCommand;
-use crate::game_loop::helpers::send_sm_and_action_failed;
 use crate::game_loop::siege::treasury::{next_tax_percent, set_next_tax_percent};
 use crate::model::seven_signs::{Cabal, Period, Seal};
 use crate::network::server_packets::sm_ids;
@@ -108,39 +108,19 @@ pub(crate) fn strife_forbids_siege_golem(world: &World, player: i32) -> bool {
         && state.player_cabal(player) == Cabal::Dusk
 }
 
-/// `SevenSigns.checkIsDawnPostingTicket`: the tickets of the elite
-/// mercenaries only Dawn's Seal of Strife allows.
-pub(crate) fn is_dawn_posting_ticket(item_id: i32) -> bool {
-    matches!(item_id,
-        6115..=6174 | 6802..=6811 | 7998..=8007 | 7941..=7950 | 6295..=6306 | 6832..=6833
-        | 8028..=8029 | 7971..=7972)
-}
-
-/// `SevenSigns.checkIsRookiePostingTicket`: the only tickets allowed while
-/// Dusk holds the Seal of Strife.
-pub(crate) fn is_rookie_posting_ticket(item_id: i32) -> bool {
-    matches!(item_id, 6175..=6294 | 6812..=6831 | 7951..=7970 | 8008..=8027)
-}
-
-/// `MercTicket.onItemUse`'s Seven Signs checks: mercenaries are posted only
-/// during the seal validation, and the Seal of Strife decides which.
-pub(crate) fn refuses_mercenary_ticket(world: &World, client_id: u32, item_id: i32) -> bool {
-    let state = &world.seven_signs;
-    let refused = state.period != Period::SealValidation
-        || match state.seal_owner(Seal::Strife) {
-            Cabal::None => is_dawn_posting_ticket(item_id),
-            Cabal::Dusk => !is_rookie_posting_ticket(item_id),
-            Cabal::Dawn => false,
-        };
-    if refused {
-        send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE,
-            &[],
-        );
+/// Mercenaries are posted only during the seal validation, and the Seal of Strife
+/// decides which. Returns the message that refuses the ticket.
+pub(crate) fn refusal_of_mercenary_ticket(world: &World, ticket: &MercenaryTicket) -> Option<i16> {
+    if !world.seven_signs.is_seal_validation() {
+        Some(sm_ids::A_MERCENARY_CAN_BE_ASSIGNED_TO_A_POSITION_FROM_THE_BEGINNING_OF_THE_SEAL_VALIDATION_PERIOD_UNTIL_THE_TIME_WHEN_A_SIEGE_STARTS)
+    } else if !ticket
+        .strife_owner
+        .allows(world.seven_signs.seal_owner(Seal::Strife))
+    {
+        Some(sm_ids::THIS_MERCENARY_CANNOT_BE_ASSIGNED_TO_A_POSITION_BY_USING_THE_SEAL_OF_STRIFE)
+    } else {
+        None
     }
-    refused
 }
 
 /// `SevenSigns.isDateInSealValidPeriod`: whether `date_ms` falls in a seal

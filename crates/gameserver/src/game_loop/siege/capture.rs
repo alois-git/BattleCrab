@@ -2,22 +2,25 @@
 //! bookkeeping (blood alliance, hero diary, ticket reset), and the battlefield
 //! teleports.
 
+use super::doors::{repair_castle_doors, return_castle_doors_to_normal};
 use super::is_siege_defender;
 use super::mercenaries;
 use super::owner_clan_id_opt;
-use super::spawn_castle_doors;
 use super::spawn_siege_npcs;
 use super::update_player_siege_state_flags;
 use crate::data::castle_zone_data::CastleRespawnPoints;
 use crate::data::zone_data::ZoneKind;
 use crate::db::DbCommand;
-use crate::game_loop::clans::clan_of_or_zero;
-use crate::game_loop::hall_siege;
-use crate::game_loop::npc::npc_template;
+use crate::game_loop::admin::mounts;
+use crate::game_loop::clans::{self, clan_of_or_zero};
 use crate::game_loop::space::position::{maybe_position, pos_of};
+use crate::game_loop::{hall_siege, servitor};
+use crate::model::castle::CastleSide;
+use crate::model::components::player::Observing;
 use crate::model::components::space::{Position, RegionCell};
+use crate::model::siege::{SiegeClanType, SiegeSide};
 use crate::model::{Player, PlayerData};
-use crate::model::siege::SiegeClanType;
+use crate::network::server_packets::sm_ids;
 use crate::world::{World, region_of};
 /// `SiegeManager.getBloodAllianceReward()` — `Siege.ini BloodAllianceReward = 0`
 /// on this dist, so holding a castle awards nothing in Interlude Classic. Kept
@@ -38,34 +41,20 @@ pub(super) fn increase_blood_alliance(world: &mut World, clan_id: i32) {
         .send(DbCommand::UpdateClanBloodAlliance { clan_id, count });
 }
 
-/// Java `Castle.setTicketBuyCount(0)` + `SiegeGuardManager.deleteTickets` — the
-/// castle changed hands, so the former owner's mercenary postings and the
-/// counter behind them both go. A no-op (and no DB write) when the count was
-/// already 0.
-pub(super) fn reset_castle_ticket_count(world: &mut World, castle_id: i32) {
-    // The postings themselves are cleared regardless of the counter: a castle
-    // restored from the DB has mercenaries but no live buy count.
-    mercenaries::clear_castle(world, castle_id);
-    let Some(castle) = world.castle_mut(castle_id) else {
-        return;
-    };
-    if castle.ticket_buy_count == 0 {
-        return;
-    }
-    castle.ticket_buy_count = 0;
-    let _ = world.db.send(DbCommand::UpdateCastleTicketCount {
-        castle_id,
-        count: 0,
-    });
-}
-
-/// Java `endSiege`'s `Hero.setCastleTaken` loop: every online **noble** member
-/// of the capturing clan gets a `heroes_diary` "castle taken" entry (the
-/// hero-eligibility record). A player's object id is their character id, so it
-/// keys the diary row directly.
-pub(super) fn record_castle_taken_for_nobles(world: &mut World, clan_id: i32, castle_id: i32) {
-    let nobles: Vec<i32> = crate::game_loop::clans::online_members(world, clan_id)
+/// The nobles of the clans that hold the castle after a capture get an entry in the hero
+/// diary.
+pub(super) fn record_castle_taken_for_nobles(world: &mut World, castle_id: i32) {
+    let defending_clans: Vec<i32> = world
+        .sieges
+        .get(&castle_id)
         .into_iter()
+        .flat_map(|siege| &siege.clans)
+        .filter(|c| SiegeSide::Defenders.includes(c.kind))
+        .map(|c| c.clan_id)
+        .collect();
+    let nobles: Vec<i32> = defending_clans
+        .into_iter()
+        .flat_map(|clan_id| clans::online_members(world, clan_id))
         .filter(|oid| {
             world
                 .objects
@@ -114,20 +103,79 @@ pub(crate) fn set_show_npc_crest(world: &mut World, castle_id: i32, show: bool) 
     }
 }
 
+/// The clan loses the castle, and everything that only its owner may have.
+fn take_castle_from(world: &mut World, castle_id: i32, clan_id: i32) {
+    let Some(clan) = world.clans.get_mut(&clan_id) else {
+        return;
+    };
+    clan.castle_id = 0;
+    let leader_id = clan.leader_id;
+    let _ = world.db.send(DbCommand::UpdateClanCastle {
+        clan_id,
+        castle_id: 0,
+    });
+    set_show_npc_crest(world, castle_id, false);
+    clans::strip_residential_skills_from_clan(world, clan_id, castle_id);
+    super::treasury::remove_circlets_from_clan(world, clan_id, castle_id);
+    super::treasury::take_lords_crown(world, clan_id);
+    let is_on_wyvern = world
+        .objects
+        .get_component::<Player>(&leader_id)
+        .is_some_and(|lord| lord.mount_type == mounts::WYVERN);
+    if is_on_wyvern {
+        mounts::dismount(world, leader_id);
+    }
+    if let Some(clan_info) = clans::pledge_show_info_update_of(world, clan_id) {
+        clans::broadcast_to_clan(world, clan_id, &clan_info);
+    }
+    for member in clans::online_members(world, clan_id) {
+        crate::game_loop::items::check_item_restriction(world, member);
+    }
+}
+
+/// A game master takes the castle away, or its clan is dissolved.
+pub(crate) fn leave_castle_without_owner(world: &mut World, castle_id: i32) {
+    let Some(clan_id) = owner_clan_id_opt(world, castle_id) else {
+        return;
+    };
+    take_castle_from(world, castle_id, clan_id);
+    if let Some(castle) = world.castle_mut(castle_id) {
+        castle.side = CastleSide::Neutral;
+    }
+    let _ = world.db.send(DbCommand::UpdateCastleSide {
+        castle_id,
+        side: CastleSide::Neutral.as_db().to_string(),
+    });
+    super::remove_registration(world, castle_id, clan_id);
+    mercenaries::clear_castle(world, castle_id);
+    super::treasury::remove_upgrades(world, castle_id);
+    super::treasury::remove_functions(world, castle_id);
+    if world.sieges.get(&castle_id).is_some_and(|s| s.in_progress) {
+        replace_battlefield_npcs(world, castle_id);
+    }
+    super::treasury::reset_finances(world, castle_id);
+    crate::game_loop::manor::clear_plans(world, castle_id);
+}
+
+/// A dissolved clan leaves its castle and every siege.
+pub(crate) fn on_clan_destroyed(world: &mut World, clan_id: i32) {
+    let castle_id = world.clans.get(&clan_id).map_or(0, |c| c.castle_id);
+    if castle_id != 0 {
+        leave_castle_without_owner(world, castle_id);
+    }
+    let castle_ids: Vec<i32> = world.sieges.keys().copied().collect();
+    for castle_id in castle_ids {
+        super::remove_registration(world, castle_id, clan_id);
+    }
+}
+
 pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
     if !world.sieges.get(&castle_id).is_some_and(|s| s.in_progress) {
         return;
     }
     let old_owner = owner_clan_id_opt(world, castle_id);
-    // Transfer ownership: the old owner loses `hasCastle`, the captor gains it.
-    if let Some(old) = old_owner {
-        if let Some(c) = world.clans.get_mut(&old) {
-            c.castle_id = 0;
-        }
-        let _ = world.db.send(DbCommand::UpdateClanCastle {
-            clan_id: old,
-            castle_id: 0,
-        });
+    if let Some(old_owner) = old_owner {
+        take_castle_from(world, castle_id, old_owner);
     }
     if let Some(c) = world.clans.get_mut(&new_clan_id) {
         c.castle_id = castle_id;
@@ -140,18 +188,18 @@ pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
     // resets the crest display.
     set_show_npc_crest(world, castle_id, false);
 
-    // Java `Castle.setOwner`: strip the castle's residential skills from the
-    // former owner's online members, and grant them to the captor's.
-    if let Some(old) = old_owner {
-        crate::game_loop::clans::strip_residential_skills_from_clan(world, old, castle_id);
-        // …and take back this castle's circlet (`RemoveCastleCirclets`, True
-        // on this dist). Java runs it once, guarded by `_formerOwner == null`,
-        // so a second mid-siege flip does not strip the *new* former owner
-        // twice — here `capture` is the only caller, so once per flip.
-        super::treasury::remove_circlets_from_clan(world, old, castle_id);
+    if let Some(clan_info) = clans::pledge_show_info_update_of(world, new_clan_id) {
+        clans::broadcast_to_clan(world, new_clan_id, &clan_info);
     }
     crate::game_loop::clans::grant_residential_skills_to_clan(world, new_clan_id, castle_id);
 
+    super::announce(
+        world,
+        castle_id,
+        SiegeSide::Attackers,
+        sm_ids::THE_TEMPORARY_ALLIANCE_OF_THE_CASTLE_ATTACKER_TEAM_HAS_BEEN_DISSOLVED,
+        &[],
+    );
     // Reshuffle the sides, then persist them.
     let captor_allies = allies_of(world, new_clan_id);
     let changed: Vec<(i32, i32)> = match world.sieges.get_mut(&castle_id) {
@@ -189,26 +237,43 @@ pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
     if let Some(c) = world.castle_mut(castle_id) {
         c.first_mid_victory = true;
     }
-    expel_non_defenders(world, castle_id);
+    banish_non_defenders(world, castle_id, BanishedAttackers::ToHeadquarters);
 
     // The captor has no use for a headquarters once the castle is theirs.
     remove_headquarters_of(world, castle_id, new_clan_id);
 
+    super::traps::turn_off_all_traps(world, castle_id);
     super::treasury::remove_upgrades(world, castle_id);
-    // `_castle.restoreDoors(true)` — the captor's gates come back at 50% HP.
-    spawn_castle_doors(world, castle_id, true);
+    super::treasury::remove_functions(world, castle_id);
+    repair_castle_doors(world, castle_id, CAPTURED_DOOR_HP_PERCENT);
+    return_castle_doors_to_normal(world, castle_id);
 
-    // `removeTowers()` then `spawnControlTower()`/`spawnFlameTower()` with
-    // `_controlTowerCount = 0` in between — "each new siege midvictory CT are
-    // completely respawned". The count reset matters: without it the respawn
-    // would add to a stale count, and destroying the towers would no longer stop
-    // the resurrection of the defenders.
-    respawn_siege_towers(world, castle_id);
+    replace_battlefield_npcs(world, castle_id);
+    unsummon_siege_weapons(world, castle_id);
 
     // `updatePlayerSiegeStateFlags(false)` — every side just changed, so every
     // member's icon and attackability has to be re-pushed.
     update_player_siege_state_flags(world, castle_id, false);
     super::resume::save_running_siege(world, castle_id);
+}
+
+const CAPTURED_DOOR_HP_PERCENT: i32 = 50;
+
+fn unsummon_siege_weapons(world: &mut World, castle_id: i32) {
+    let owners: Vec<i32> = world
+        .in_game_player_oids()
+        .filter(|owner| {
+            servitor::servitor_of(world, *owner).is_some_and(|summon| {
+                servitor::is_siege_weapon(world, summon)
+                    && maybe_position(world, summon)
+                        .and_then(|p| world.data.zone_data.siege_castle_at(p.x, p.y, p.z))
+                        == Some(castle_id)
+            })
+        })
+        .collect();
+    for owner in owners {
+        servitor::unsummon_servitor(world, owner);
+    }
 }
 
 fn allies_of(world: &World, clan_id: i32) -> Vec<i32> {
@@ -237,12 +302,21 @@ fn remove_headquarters_of(world: &mut World, castle_id: i32, clan_id: i32) {
     }
 }
 
+/// Where attackers go whose clan has a headquarters.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum BanishedAttackers {
+    ToHeadquarters,
+    ToVillage,
+}
+
 /// `CCastle::BanNonDefendingPlayers` of the official C4 server: everyone inside
-/// the castle's walls who does not defend it is moved out. An attacker goes next
-/// to their clan's headquarters. Anyone else goes to a village, or to a chaotic
-/// restart point when they have karma. The siege field around the castle is left
-/// alone.
-fn expel_non_defenders(world: &mut World, castle_id: i32) {
+/// the castle's walls who does not defend it is moved out, to a village, or to a chaotic
+/// restart point when they have karma. The siege field around the castle is left alone.
+pub(super) fn banish_non_defenders(
+    world: &mut World,
+    castle_id: i32,
+    attackers: BanishedAttackers,
+) {
     let intruders: Vec<i32> = world
         .in_game_player_oids()
         .filter(|oid| {
@@ -257,6 +331,7 @@ fn expel_non_defenders(world: &mut World, castle_id: i32) {
                 .get_component::<Player>(oid)
                 .is_some_and(|p| !p.is_gm(&world.data))
         })
+        .filter(|oid| !world.objects.has_component::<Observing>(oid))
         .collect();
     for oid in intruders {
         let clan_id = clan_of_or_zero(world, oid);
@@ -264,8 +339,12 @@ fn expel_non_defenders(world: &mut World, castle_id: i32) {
             .objects
             .get_component::<Player>(&oid)
             .is_some_and(|p| p.karma > 0);
-        let destination = point_near_headquarters(world, castle_id, clan_id)
-            .or_else(|| village_restart_point(world, castle_id, has_karma));
+        let destination = if attackers == BanishedAttackers::ToHeadquarters {
+            point_near_headquarters(world, castle_id, clan_id)
+        } else {
+            None
+        }
+        .or_else(|| village_restart_point(world, castle_id, has_karma));
         match destination {
             Some((x, y, z)) => crate::game_loop::death::teleport_player(world, oid, x, y, z),
             None => crate::game_loop::death::teleport_to_town(world, oid, 0),
@@ -328,7 +407,10 @@ fn point_inside_castle(world: &World, castle_id: i32, clan_id: i32) -> Option<(i
     if !super::is_defending_clan(world, castle_id, clan_id) {
         return None;
     }
-    random_point(world, &world.data.castle_restart_points.get(&castle_id)?.spawn)
+    random_point(
+        world,
+        &world.data.castle_restart_points.get(&castle_id)?.spawn,
+    )
 }
 
 fn random_point(world: &World, points: &[(i32, i32, i32)]) -> Option<(i32, i32, i32)> {
@@ -338,11 +420,7 @@ fn random_point(world: &World, points: &[(i32, i32, i32)]) -> Option<(i32, i32, 
     Some(points[world.roll(points.len() as i32) as usize])
 }
 
-fn point_near_headquarters(
-    world: &World,
-    castle_id: i32,
-    clan_id: i32,
-) -> Option<(i32, i32, i32)> {
+fn point_near_headquarters(world: &World, castle_id: i32, clan_id: i32) -> Option<(i32, i32, i32)> {
     let siege = world.sieges.get(&castle_id)?;
     if !siege.is_attacker(clan_id) {
         return None;
@@ -393,65 +471,24 @@ pub(crate) fn random_village_point(
     random_point(world, candidates)
 }
 
-/// `removeTowers()` + `spawnControlTower()` / `spawnFlameTower()`: tear down the
-/// castle's control and flame towers and put a fresh set up for the new owner.
-///
-/// Only the *towers* are recycled — the stationed siege guards are left alone,
-/// matching Java (`midVictory` never touches `spawnSiegeGuard`).
-fn respawn_siege_towers(world: &mut World, castle_id: i32) {
-    let towers: Vec<i32> = world
-        .sieges
-        .get(&castle_id)
-        .map(|s| {
-            s.spawned_npcs
-                .iter()
-                .copied()
-                .filter(|&oid| is_siege_tower(world, oid))
-                .collect()
-        })
-        .unwrap_or_default();
-    for oid in towers {
-        crate::game_loop::npc::despawn_npc_by_oid(world, oid);
-        if let Some(siege) = world.sieges.get_mut(&castle_id) {
-            siege.spawned_npcs.retain(|&o| o != oid);
-        }
+/// The captor gets every life tower back, and the guards of a castle with an
+/// owner. The flame towers are gone for the rest of the siege, as on aCis.
+fn replace_battlefield_npcs(world: &mut World, castle_id: i32) {
+    let Some(siege) = world.sieges.get_mut(&castle_id) else {
+        return;
+    };
+    siege.control_tower_count = 0;
+    siege.mercenaries.clear();
+    let old_npcs: Vec<i32> = std::mem::take(&mut siege.battlefield_npcs)
+        .into_iter()
+        .filter_map(|npc| npc.npc_oid)
+        .collect();
+    siege.spawned_npcs.retain(|oid| !old_npcs.contains(oid));
+    for npc_oid in old_npcs {
+        crate::game_loop::npc::despawn_npc_by_oid(world, npc_oid);
     }
-    if let Some(siege) = world.sieges.get_mut(&castle_id) {
-        siege.control_tower_count = 0;
-        siege
-            .battlefield_npcs
-            .retain(|npc| !is_siege_tower_id(&world.data, npc.spawn.npc_id));
-    }
-    let spawns = world
-        .data
-        .siege_towers
-        .get(&castle_id)
-        .cloned()
-        .unwrap_or_default();
+    let spawns = super::battlefield_spawns(world, castle_id);
     spawn_siege_npcs(world, castle_id, &spawns);
-}
-
-/// Send each player home to their own race's town respawn — Java
-/// `Siege.teleportPlayer(…, TeleportWhereType.TOWN)`, used both when a side is
-/// unregistered mid-siege and when the zone is cleared at the end.
-///
-/// Anyone who has left the world in the meantime is skipped, and a race with
-/// no respawn entry falls back to Human as the port does elsewhere.
-pub(super) fn teleport_all_to_town(world: &mut World, targets: Vec<i32>) {
-    for oid in targets {
-        crate::game_loop::death::teleport_to_town(world, oid, 0);
-    }
-}
-
-/// A control or flame tower, by template type.
-fn is_siege_tower(world: &World, npc_oid: i32) -> bool {
-    npc_template(world, npc_oid).is_some_and(|t| is_siege_tower_id(&world.data, t.id))
-}
-
-fn is_siege_tower_id(data: &crate::data::GameData, npc_id: i32) -> bool {
-    data.npc_data
-        .get(npc_id)
-        .is_some_and(|t| matches!(t.type_name.as_str(), "ControlTower" | "FlameTower"))
 }
 
 #[cfg(test)]

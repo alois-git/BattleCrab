@@ -119,8 +119,11 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         // is checked in `apply_death_exp_penalty_ex`). An arena death is free;
         // a siege-zone death costs a quarter, as does a death to a clan the
         // victim's clan has declared war on (`isAtWarWith(pk)`, one-way,
-        // neither in the academy). Charm of Courage is not modelled.
+        // neither in the academy).
+        let is_spared_by_charm =
+            inside_siege_zone && super::charm_of_courage::use_up(world, player_oid);
         if world.cfg.character.player_delevel
+            && !is_spared_by_charm
             && (inside_siege_zone || !inside_pvp_zone)
             && !crate::game_loop::events::is_on_event(world, player_oid)
             && !peace_zone_no_penalty
@@ -332,7 +335,9 @@ pub(crate) fn apply_death_exp_penalty_ex(
     let mut lost = ((level_exp as f64) * percent / 100.0).round() as i64;
     // "Capping loss to 10% of current level experience."
     lost = lost.min(level_exp / 10);
-    if at_war_with_killer || crate::game_loop::seven_signs::festival::is_inside_a_hall(world, player_oid) {
+    if at_war_with_killer
+        || crate::game_loop::seven_signs::festival::is_inside_a_hall(world, player_oid)
+    {
         lost /= 4;
     }
 

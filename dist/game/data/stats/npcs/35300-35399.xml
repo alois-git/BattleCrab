@@ -2279,7 +2279,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2311,7 +2311,7 @@
 			</speed>
 			<hitTime>300</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2342,7 +2342,7 @@
 			</speed>
 			<hitTime>630</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2373,7 +2373,7 @@
 			</speed>
 			<hitTime>930</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2404,7 +2404,7 @@
 			</speed>
 			<hitTime>460</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2435,7 +2435,7 @@
 			</speed>
 			<hitTime>300</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2466,7 +2466,7 @@
 			</speed>
 			<hitTime>930</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2507,7 +2507,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2539,7 +2539,7 @@
 			</speed>
 			<hitTime>300</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2570,7 +2570,7 @@
 			</speed>
 			<hitTime>630</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2601,7 +2601,7 @@
 			</speed>
 			<hitTime>930</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2632,7 +2632,7 @@
 			</speed>
 			<hitTime>460</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2663,7 +2663,7 @@
 			</speed>
 			<hitTime>300</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->
@@ -2694,7 +2694,7 @@
 			</speed>
 			<hitTime>930</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="6" /> <!-- Humanoids -->

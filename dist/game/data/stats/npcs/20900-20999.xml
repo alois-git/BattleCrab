@@ -3900,7 +3900,7 @@
 			</speed>
 			<hitTime>410</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4250" level="7" /> <!-- NPC Twister - Slow -->
 			<skill id="4273" level="3" /> <!-- Resist Daggers -->

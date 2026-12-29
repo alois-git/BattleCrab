@@ -1,8 +1,8 @@
 //! Packet handlers: the setup gates, set_seed/set_crop writes and the
 //! buy-seed / procure-crop trades.
 
-use super::persist::save_after_action;
-use super::reference_price;
+use super::persist::store_manor;
+use super::{reference_price, reject_under_maintenance};
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::send_action_failed;
@@ -17,6 +17,7 @@ use crate::game_loop::npc::npc_template;
 use crate::model::Player;
 use crate::model::clan::CS_MANOR_ADMIN;
 use crate::model::components::player::LastFolkNpc;
+use crate::model::inventory::Inventory;
 use crate::model::manor::CropProcure;
 use crate::model::manor::SeedProduction;
 use crate::network::server_packets;
@@ -76,8 +77,9 @@ fn read_batch_header(r: &mut PacketReader, batch: usize) -> Option<(i32, i32)> {
 
 /// Port of `clientpackets/RequestSetSeed` — the owner submits the next-period
 /// seed setup. Reads `manorId, count, [seedId, sales, price]*` (CT_0: all
-/// `int`); keeps only known seeds within their limit/price band; replaces the
-/// castle's next-period seed production.
+/// `int`); keeps only the castle's own seeds within their limit/price band;
+/// replaces the castle's next-period seed production. Lines with 0 are left out,
+/// so a list of zeros clears the plan.
 pub(crate) fn handle_request_set_seed(world: &mut World, client_id: u32, body: &[u8]) {
     const BATCH: usize = 4 + 4 + 4; // seedId + sales + price
     let mut r = PacketReader::new(body);
@@ -97,9 +99,6 @@ pub(crate) fn handle_request_set_seed(world: &mut World, client_id: u32, body: &
             items.push((item_id, i64::from(sales), i64::from(price)));
         }
     }
-    if items.is_empty() {
-        return;
-    }
     let Some(_player) = manor_setup_gate(world, client_id, manor_id) else {
         return;
     };
@@ -108,7 +107,7 @@ pub(crate) fn handle_request_set_seed(world: &mut World, client_id: u32, body: &
     let list: Vec<SeedProduction> = items
         .into_iter()
         .filter_map(|(seed_id, sales, price)| {
-            let seed = world.data.manor.seed_by_id(seed_id)?;
+            let seed = world.data.manor.seed(manor_id, seed_id)?;
             let ref_price = reference_price(world, seed_id);
             let min = (ref_price as f64 * 0.6) as i64;
             let max = ref_price as i64 * 10;
@@ -123,7 +122,7 @@ pub(crate) fn handle_request_set_seed(world: &mut World, client_id: u32, body: &
         })
         .collect();
     world.manor.set_next_seed_production(manor_id, list);
-    save_after_action(world, manor_id);
+    store_manor(world, manor_id);
 }
 
 /// Port of `clientpackets/RequestSetCrop` — the owner submits the next-period
@@ -153,9 +152,6 @@ pub(crate) fn handle_request_set_crop(world: &mut World, client_id: u32, body: &
                 reward_type as i32,
             ));
         }
-    }
-    if items.is_empty() {
-        return;
     }
     let Some(_player) = manor_setup_gate(world, client_id, manor_id) else {
         return;
@@ -187,7 +183,7 @@ pub(crate) fn handle_request_set_crop(world: &mut World, client_id: u32, body: &
         })
         .collect();
     world.manor.set_next_crop_procure(manor_id, list);
-    save_after_action(world, manor_id);
+    store_manor(world, manor_id);
 }
 
 /// CT_0 `Inventory.MAX_ADENA` (`MaxAdena` default 2 000 000 000 — Interlude
@@ -234,10 +230,12 @@ pub(crate) fn handle_request_buy_seed(world: &mut World, client_id: u32, body: &
         Some(crate::session::ClientSession::InGame(s)) => s.player_object_id(),
         _ => return,
     };
-    // Java gate: not under maintenance, the castle exists, and the last folk NPC
-    // is this castle's Manor Manager in range.
-    if world.manor.is_under_maintenance()
-        || !world.data.manor.manor_castle_ids().contains(&manor_id)
+    if reject_under_maintenance(world, client_id) {
+        send_action_failed(world, client_id);
+        return;
+    }
+    // The castle exists, and the last folk NPC is its Manor Manager in range.
+    if !world.data.manor.manor_castle_ids().contains(&manor_id)
         || manor_manager_castle(world, player_oid) != Some(manor_id)
     {
         send_action_failed(world, client_id);
@@ -332,12 +330,8 @@ pub(crate) fn handle_request_buy_seed(world: &mut World, client_id: u32, body: &
             added.extend(changes);
         }
     }
-    // Java: the sale price goes to the castle's vault, untaxed. An unowned
-    // castle takes nothing (`addToTreasuryNoTax` returns false on `_ownerId <= 0`),
-    // so the adena the buyer just paid simply leaves the economy.
-    if total_price > 0 {
-        crate::game_loop::siege::treasury::add_to_treasury_no_tax(world, manor_id, total_price);
-    }
+    crate::game_loop::siege::treasury::earn_seed_income(world, manor_id, total_price);
+    store_manor(world, manor_id);
     inventory::send_inventory_update(world, player_oid, added);
     if total_price > 0 {
         send_sm_to_client(
@@ -349,160 +343,226 @@ pub(crate) fn handle_request_buy_seed(world: &mut World, client_id: u32, body: &
     }
 }
 
-/// Port of `clientpackets/RequestProcureCropList` — a player sells crops to a
-/// Manor Manager for the crop's reward item. Reads
-/// `count, [objId, cropId, manorId, cnt]*` (CT_0: all `int`); validates every line against the
-/// inventory + `CropProcure` state, then per line pays out
-/// `price / rewardReferencePrice` of the reward item, charging a 5 % adena fee
-/// when selling to a manor other than where the crop's procurement is set.
-pub(crate) fn handle_request_procure_crop_list(world: &mut World, client_id: u32, body: &[u8]) {
-    use crate::model::inventory::Inventory;
-    const BATCH: usize = 4 + 4 + 4 + 4; // objId + cropId + manorId + cnt
-    let mut r = PacketReader::new(body);
-    let Some(count) = r.read_i32() else {
-        return;
-    };
-    if count <= 0 || count > 1000 || r.remaining() != count as usize * BATCH {
-        return;
-    }
-    let mut items = Vec::with_capacity(count as usize);
-    for _ in 0..count {
-        let (Some(obj_id), Some(crop_id), Some(item_manor), Some(cnt)) =
-            (r.read_i32(), r.read_i32(), r.read_i32(), r.read_i32())
-        else {
-            return;
-        };
-        if obj_id < 1 || crop_id < 1 || item_manor < 0 || cnt < 0 {
-            return;
-        }
-        items.push((obj_id, crop_id, item_manor, i64::from(cnt)));
-    }
+/// One line of `RequestProcureCropList`.
+struct CropSale {
+    crop_object_id: i32,
+    crop_id: i32,
+    /// The castle that buys the crops.
+    castle_id: i32,
+    count: i64,
+}
 
-    let player_oid = match world.clients.get(&client_id) {
-        Some(crate::session::ClientSession::InGame(s)) => s.player_object_id(),
-        _ => return,
+/// What a player gets for a [`CropSale`].
+struct CropReward {
+    item_id: i32,
+    count: i64,
+    /// The value of the crops in adena.
+    crops_price: i64,
+}
+
+fn read_crop_sales(body: &[u8]) -> Option<Vec<CropSale>> {
+    const LINE_BYTES: usize = 4 * 4;
+    const MAX_LINES: i32 = 1000;
+    let mut r = PacketReader::new(body);
+    let count = r.read_i32()?;
+    if count <= 0 || count > MAX_LINES || r.remaining() != count as usize * LINE_BYTES {
+        return None;
+    }
+    (0..count)
+        .map(|_| {
+            let sale = CropSale {
+                crop_object_id: r.read_i32()?,
+                crop_id: r.read_i32()?,
+                castle_id: r.read_i32()?,
+                count: i64::from(r.read_i32()?),
+            };
+            let is_valid = sale.crop_object_id > 0
+                && sale.crop_id > 0
+                && sale.castle_id >= 0
+                && sale.count >= 0;
+            is_valid.then_some(sale)
+        })
+        .collect()
+}
+
+/// A player sells crops to a Manor Manager and gets the material that the castle
+/// offers for them. A castle other than the manager's own takes a fee of 5 %.
+pub(crate) fn handle_request_procure_crop_list(world: &mut World, client_id: u32, body: &[u8]) {
+    let Some(sales) = read_crop_sales(body) else {
+        return;
     };
-    // Gate: not under maintenance, and the last folk NPC is a Manor Manager in
-    // range (its `manor_id` param is the manager's castle).
-    let Some(castle_id) = (if world.manor.is_under_maintenance() {
-        None
-    } else {
-        manor_manager_castle(world, player_oid)
-    }) else {
+    let Some(player_oid) = world.player_oid(client_id) else {
+        return;
+    };
+    if reject_under_maintenance(world, client_id) {
+        send_action_failed(world, client_id);
+        return;
+    }
+    let Some(managers_castle_id) = manor_manager_castle(world, player_oid) else {
         send_action_failed(world, client_id);
         return;
     };
-
-    // Loop 1: validate every line (any failure rejects the whole packet).
-    for &(obj_id, crop_id, item_manor, cnt) in &items {
-        let item_ok = world
-            .objects
-            .get_component::<Inventory>(&player_oid)
-            .and_then(|i| i.item_by_object_id(obj_id))
-            .is_some_and(|(id, held)| id == crop_id && held >= cnt);
-        let cp_ok = world
-            .manor
-            .crop_procure_for(item_manor, crop_id, false)
-            .is_some_and(|cp| cp.amount >= cnt);
-        if !item_ok || !cp_ok {
-            send_action_failed(world, client_id);
-            return;
-        }
+    if !sales
+        .iter()
+        .all(|sale| can_be_sold(world, player_oid, sale))
+    {
+        send_action_failed(world, client_id);
+        return;
     }
-
-    // Loop 2: execute, skipping (with a message) lines that can't pay out.
-    let mut crop_changes = Vec::new();
-    let mut reward_changes: Vec<crate::model::inventory::ItemChange> = Vec::new();
-    for &(obj_id, crop_id, item_manor, cnt) in &items {
-        let (price, reward_type) = world
-            .manor
-            .crop_procure_for(item_manor, crop_id, false)
-            .map(|cp| (cnt * cp.price, cp.reward_type))
-            .expect("validated in loop 1");
-        let Some(reward_id) = world
-            .data
-            .manor
-            .seed_by_crop(crop_id)
-            .map(|s| s.reward(reward_type))
-        else {
-            continue;
-        };
-        let reward_price = reference_price(world, reward_id) as i64;
-        if reward_price == 0 {
-            continue;
-        }
-        let reward_count = price / reward_price;
-        if reward_count < 1 {
-            // Java reports the line and skips it.
-            send_to_client(
-                world,
-                client_id,
-                server_packets::system_message_with(
-                    sm_ids::FAILED_IN_TRADING_S2_OF_CROP_S1,
-                    &[SmParam::ItemName(crop_id), SmParam::Long(cnt)],
-                ),
-            );
-            continue;
-        }
-        // A 5 % adena fee when selling at a manor other than the crop's own.
-        let fee = if castle_id == item_manor {
-            0
-        } else {
-            (price as f64 * 0.05) as i64
-        };
-        if fee > 0 {
-            let adena = world
-                .objects
-                .get_component::<Inventory>(&player_oid)
-                .map_or(0, |i| i.adena());
-            if adena < fee {
-                send_to_client(
-                    world,
-                    client_id,
-                    server_packets::system_message_with(sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA, &[]),
-                );
-                continue;
-            }
-        }
-
-        // Loop 1 checked every line against the stock it started with, so a
-        // crop line repeated in the packet passed twice. The crops are taken
-        // first and the line is dropped when they are no longer there; CT_0
-        // decreases the procurement and takes the fee before destroying the
-        // crops, so its later lines lost both for nothing.
-        let crops_held = world
-            .objects
-            .get_component::<Inventory>(&player_oid)
-            .and_then(|i| i.item_by_object_id(obj_id))
-            .is_some_and(|(_, held)| cnt > 0 && held >= cnt);
-        let procure_left = world
-            .manor
-            .crop_procure_for(item_manor, crop_id, false)
-            .is_some_and(|cp| cp.amount >= cnt);
-        if !crops_held || !procure_left {
-            continue;
-        }
-        let Some(change) = inventory::remove_inventory_item_change(world, player_oid, obj_id, cnt)
-        else {
-            continue;
-        };
-        crop_changes.push(change);
-        world.manor.decrease_crop_amount(item_manor, crop_id, cnt);
-        if fee > 0 {
-            inventory::take_items(world, client_id, player_oid, ADENA_ID, fee);
-        }
-        if let Some(changes) =
-            inventory::add_inventory_item_changes(world, player_oid, reward_id, reward_count)
-        {
-            reward_changes.extend(changes);
-        }
+    let sales: Vec<(CropSale, CropReward)> = sales
+        .into_iter()
+        .filter(|sale| sale.count > 0)
+        .filter_map(|sale| roll_crop_reward(world, &sale).map(|reward| (sale, reward)))
+        .collect();
+    let rewards: Vec<&CropReward> = sales.iter().map(|(_, reward)| reward).collect();
+    if let Err(message_id) = has_room_for_rewards(world, player_oid, &rewards) {
+        send_sm_to_client(world, client_id, message_id, &[]);
+        return;
     }
-
-    // Reflect the sold crops and the received rewards.
-    if !crop_changes.is_empty() {
-        inventory::send_inventory_update(world, player_oid, crop_changes);
+    for (sale, reward) in &sales {
+        sell_crops(
+            world,
+            client_id,
+            player_oid,
+            managers_castle_id,
+            sale,
+            reward,
+        );
     }
-    if !reward_changes.is_empty() {
-        inventory::send_inventory_update(world, player_oid, reward_changes);
+}
+
+fn can_be_sold(world: &World, player_oid: i32, sale: &CropSale) -> bool {
+    let has_crops = world
+        .objects
+        .get_component::<Inventory>(&player_oid)
+        .and_then(|i| i.item_by_object_id(sale.crop_object_id))
+        .is_some_and(|(id, held)| id == sale.crop_id && held >= sale.count);
+    let castle_buys = world
+        .manor
+        .crop_procure_for(sale.castle_id, sale.crop_id, false)
+        .is_some_and(|procure| procure.amount >= sale.count);
+    has_crops && castle_buys
+}
+
+/// The crops are seldom worth a whole number of rewards. The rest is the chance
+/// for one more: crops worth 250 adena give 2 rewards of 100 adena each, and a
+/// third one half of the time.
+fn roll_crop_reward(world: &mut World, sale: &CropSale) -> Option<CropReward> {
+    let procure = world
+        .manor
+        .crop_procure_for(sale.castle_id, sale.crop_id, false)?;
+    let crops_price = sale.count * procure.price;
+    let item_id = world
+        .data
+        .manor
+        .seed_by_crop(sale.crop_id)?
+        .reward(procure.reward_type);
+    let reward_price = reference_price(world, item_id);
+    if reward_price == 0 {
+        return None;
+    }
+    let rest = crops_price % i64::from(reward_price);
+    let has_one_more = i64::from(world.roll(reward_price)) < rest;
+    Some(CropReward {
+        item_id,
+        count: crops_price / i64::from(reward_price) + i64::from(has_one_more),
+        crops_price,
+    })
+}
+
+fn has_room_for_rewards(
+    world: &World,
+    player_oid: i32,
+    rewards: &[&CropReward],
+) -> Result<(), i16> {
+    use crate::game_loop::stats::weight;
+    let mut count_by_item = std::collections::HashMap::<i32, i64>::new();
+    for reward in rewards {
+        *count_by_item.entry(reward.item_id).or_default() += reward.count;
+    }
+    count_by_item.retain(|_, count| *count > 0);
+    let total_weight = count_by_item
+        .iter()
+        .map(|(&item_id, count)| {
+            let template = world.data.item_data.get(item_id);
+            count * template.map_or(0, |t| i64::from(t.weight))
+        })
+        .sum();
+    if !weight::validate_weight(world, player_oid, total_weight) {
+        return Err(sm_ids::YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
+    }
+    let slots = count_by_item
+        .iter()
+        .map(|(&item_id, &count)| weight::slots_needed(world, player_oid, item_id, count))
+        .sum();
+    if !weight::validate_capacity(world, player_oid, slots) {
+        return Err(sm_ids::YOUR_INVENTORY_IS_FULL);
+    }
+    Ok(())
+}
+
+fn sell_crops(
+    world: &mut World,
+    client_id: u32,
+    player_oid: i32,
+    managers_castle_id: i32,
+    sale: &CropSale,
+    reward: &CropReward,
+) {
+    // The same crops can be in the packet twice.
+    if !can_be_sold(world, player_oid, sale) {
+        return;
+    }
+    let crop_and_count = [SmParam::ItemName(sale.crop_id), SmParam::Long(sale.count)];
+    let fee = if managers_castle_id == sale.castle_id {
+        0
+    } else {
+        reward.crops_price / 20
+    };
+    if fee > inventory::adena(world, player_oid) {
+        send_sm_to_client(
+            world,
+            client_id,
+            sm_ids::FAILED_IN_TRADING_S2_OF_CROP_S1,
+            &crop_and_count,
+        );
+        send_sm_to_client(world, client_id, sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA, &[]);
+        return;
+    }
+    let Some(taken_crops) =
+        inventory::remove_inventory_item_change(world, player_oid, sale.crop_object_id, sale.count)
+    else {
+        return;
+    };
+    world
+        .manor
+        .decrease_crop_amount(sale.castle_id, sale.crop_id, sale.count);
+    store_manor(world, sale.castle_id);
+    inventory::send_inventory_update(world, player_oid, vec![taken_crops]);
+    if fee > 0 {
+        inventory::take_items(world, client_id, player_oid, ADENA_ID, fee);
+    }
+    if reward.count > 0 {
+        inventory::give_item_with_earned_message(
+            world,
+            client_id,
+            player_oid,
+            reward.item_id,
+            reward.count,
+        );
+    }
+    send_sm_to_client(
+        world,
+        client_id,
+        sm_ids::TRADED_S2_OF_CROP_S1,
+        &crop_and_count,
+    );
+    if fee > 0 {
+        send_sm_to_client(
+            world,
+            client_id,
+            sm_ids::S1_ADENA_HAS_BEEN_WITHDRAWN_TO_PAY_FOR_PURCHASING_FEES,
+            &[SmParam::Long(fee)],
+        );
     }
 }

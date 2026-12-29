@@ -35,6 +35,10 @@ pub(crate) fn get_bool(world: &World, name: &str, default: bool) -> bool {
         .unwrap_or(default)
 }
 
+pub(crate) fn get<'a>(world: &'a World, name: &str) -> Option<&'a str> {
+    world.global_vars.get(name).map(String::as_str)
+}
+
 /// `remove(name)`.
 pub(crate) fn remove(world: &mut World, name: &str) {
     if world.global_vars.remove(name).is_some() {

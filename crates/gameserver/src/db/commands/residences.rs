@@ -50,6 +50,16 @@ pub(super) async fn remove_cursed_weapon(db: &DatabaseConnection, item_id: i32) 
     );
 }
 
+pub(super) async fn delete_item_of_character(db: &DatabaseConnection, char_id: i32, item_id: i32) {
+    warn_err(
+        entity::items::Entity::delete_many()
+            .filter(entity::items::Column::OwnerId.eq(char_id))
+            .filter(entity::items::Column::ItemId.eq(item_id))
+            .exec(db)
+            .await,
+    );
+}
+
 pub(super) async fn restore_offline_cursed_owner(
     db: &DatabaseConnection,
     char_id: i32,
@@ -58,13 +68,7 @@ pub(super) async fn restore_offline_cursed_owner(
     pk_kills: i32,
     skill_ids: Vec<i32>,
 ) {
-    warn_err(
-        entity::items::Entity::delete_many()
-            .filter(entity::items::Column::OwnerId.eq(char_id))
-            .filter(entity::items::Column::ItemId.eq(item_id))
-            .exec(db)
-            .await,
-    );
+    delete_item_of_character(db, char_id, item_id).await;
     set_char_cols(
         db,
         char_id,
@@ -99,20 +103,6 @@ pub(super) async fn update_castle_show_npc_crest(
         castle_id,
         entity::castle::Column::ShowNpcCrest,
         if show { "true" } else { "false" }.into(),
-    )
-    .await;
-}
-
-pub(super) async fn update_castle_ticket_count(
-    db: &DatabaseConnection,
-    castle_id: i32,
-    count: i32,
-) {
-    set_castle_col(
-        db,
-        castle_id,
-        entity::castle::Column::TicketBuyCount,
-        count.into(),
     )
     .await;
 }
@@ -240,27 +230,14 @@ pub(super) async fn update_castle_siege_time(
     db: &DatabaseConnection,
     castle_id: i32,
     siege_date: i64,
-    time_registration_over: bool,
-    siege_time_registration_end: Option<i64>,
 ) {
-    // `regTimeOver` is an enum('true','false') stored as text.
-    let flag = if time_registration_over {
-        "true"
-    } else {
-        "false"
-    };
-    let mut update = entity::castle::Entity::update_many()
-        .col_expr(entity::castle::Column::SiegeDate, siege_date.into())
-        .col_expr(entity::castle::Column::RegTimeOver, flag.into());
-    if let Some(end) = siege_time_registration_end {
-        update = update.col_expr(entity::castle::Column::RegTimeEnd, end.into());
-    }
-    warn_err(
-        update
-            .filter(entity::castle::Column::Id.eq(castle_id))
-            .exec(db)
-            .await,
-    );
+    set_castle_col(
+        db,
+        castle_id,
+        entity::castle::Column::SiegeDate,
+        siege_date.into(),
+    )
+    .await;
 }
 
 pub(super) async fn save_siege_clan(
@@ -503,7 +480,12 @@ pub(super) async fn save_hall_siege_attackers(
     );
 }
 
-pub(super) async fn save_flag_war_clan(db: &DatabaseConnection, hall_id: i32, flag: i32, clan_id: i32) {
+pub(super) async fn save_flag_war_clan(
+    db: &DatabaseConnection,
+    hall_id: i32,
+    flag: i32,
+    clan_id: i32,
+) {
     warn_err(
         entity::siegable_hall_flagwar_attackers::Entity::insert(
             entity::siegable_hall_flagwar_attackers::ActiveModel {
