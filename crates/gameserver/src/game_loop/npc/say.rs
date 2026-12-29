@@ -91,6 +91,7 @@ pub(crate) fn npc_string_text(npc_string_id: i32) -> Option<&'static str> {
         23074 => "Ugh! I lost...!",
         23075 => "I'll walk all over you!",
         23077 => "Ugh! Can this be happening?!",
+        23434 => "Who dares to try and steal my noble blood?",
         31603 => "Why do you oppress us so?",
         33511 => "We'll take the property of the ancient empire!",
         40306 => "You childish fool, do you think you can catch me?",

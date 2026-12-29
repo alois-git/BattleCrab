@@ -115,6 +115,15 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::npc::despawn_npc_by_oid(self.world, npc_oid);
     }
 
+    /// Takes the in-context NPC away. Its spawn line brings it back after its
+    /// usual respawn time, as after a kill (aCis `npc.despawn()`).
+    pub fn remove_npc_until_respawn(&mut self) {
+        if self.simulated {
+            return;
+        }
+        crate::game_loop::npc::remove_and_respawn(self.world, self.npc);
+    }
+
     /// `npc.getAI().setIntentionMoveTo(new Location(x, y, z))`.
     pub fn npc_move_to(&mut self, npc_oid: i32, x: i32, y: i32, z: i32) {
         if self.simulated {

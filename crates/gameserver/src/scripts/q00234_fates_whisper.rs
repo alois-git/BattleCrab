@@ -24,6 +24,7 @@ const CRYSTAL_B: i32 = 1460;
 const STAR_OF_DESTINY: i32 = 5011;
 // Baium
 const BAIUM: i32 = 29020;
+const WHO_DARES_TO_STEAL_MY_NOBLE_BLOOD: i32 = 23434;
 /// Chest Spawn: boss → its chest.
 const CHEST_SPAWN: [(i32, i32); 4] = [(25035, 31027), (25054, 31028), (25126, 31029), (25220, 31030)];
 /// Weapons: the B-grade weapons Reorin takes, with their names.
@@ -302,6 +303,7 @@ impl QuestScript for Q00234FatesWhisper {
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
             ctx.take_items(PIPETTE_KNIFE, 1);
             ctx.give_items(RED_PIPETTE_KNIFE, 1);
+            ctx.npc_say(WHO_DARES_TO_STEAL_MY_NOBLE_BLOOD);
         }
     }
 

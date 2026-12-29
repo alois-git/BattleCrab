@@ -21,6 +21,8 @@ const NOEL: i32 = 31272;
 const BARAHAM: i32 = 27113;
 const MALRUK_SUCCUBUS: i32 = 20244;
 const MALRUK_SUCCUBUS_TUREN: i32 = 20245;
+const MALRUK_SUCCUBUS_2: i32 = 20283;
+const MALRUK_SUCCUBUS_TUREN_2: i32 = 20284;
 const SPLINTER_STAKATO: i32 = 21508;
 const SPLINTER_STAKATO_WALKER: i32 = 21509;
 const SPLINTER_STAKATO_SOLDIER: i32 = 21510;
@@ -81,6 +83,8 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
             BARAHAM,
             MALRUK_SUCCUBUS,
             MALRUK_SUCCUBUS_TUREN,
+            MALRUK_SUCCUBUS_2,
+            MALRUK_SUCCUBUS_TUREN_2,
             SPLINTER_STAKATO,
             SPLINTER_STAKATO_WALKER,
             SPLINTER_STAKATO_SOLDIER,
@@ -165,9 +169,9 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
             ctx.exit_quest(false, false);
         }
         // Noel
-        else if is("31272-02.htm") && ctx.is_started() {
+        else if is("31272-02.htm") && ctx.is_cond(19) {
             ctx.set_cond(20, false);
-        } else if is("31272-05.htm") {
+        } else if is("31272-05.htm") && ctx.is_cond(20) {
             if ctx.has_quest_items(&[HELLFIRE_OIL]) && ctx.quest_items_count(LUNARGENT) >= 5 {
                 ctx.take_items(LUNARGENT, 5);
                 ctx.take_items(HELLFIRE_OIL, 1);
@@ -261,7 +265,7 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
                 ctx.give_items(LEGEND_OF_SEVENTEEN, 1);
                 ctx.set_cond(4, true);
             }
-            MALRUK_SUCCUBUS | MALRUK_SUCCUBUS_TUREN => {
+            MALRUK_SUCCUBUS | MALRUK_SUCCUBUS_TUREN | MALRUK_SUCCUBUS_2 | MALRUK_SUCCUBUS_TUREN_2 => {
                 party_drop(ctx, 6, MALRUK_SUCCUBUS_CLAW, 10, 7);
             }
             SPLINTER_STAKATO

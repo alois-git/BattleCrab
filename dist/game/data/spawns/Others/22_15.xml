@@ -9,7 +9,7 @@
 				<node x="86108" y="-76140" />
 			</territory>
 		</territories>
-		<npc id="27317" count="2" respawnTime="360sec" /> <!-- Restrainer of Glory -->
+		<npc id="27317" count="4" respawnTime="360sec" /> <!-- Restrainer of Glory -->
 	</spawn>
 	<spawn name="rune08_qm2215_02">
 		<territories>
