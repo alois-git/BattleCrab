@@ -217,7 +217,7 @@ fn saga_q070_full_ladder_to_phoenix_knight() {
     assert_eq!(archon.len(), 1);
     assert_eq!(
         npc_says(&drain(&mut rx)),
-        vec!["Paying homage to those who disrupt the orderly will be P3001's death!".to_string()]
+        vec!["P3001! Are you doing this because they're Halisha's minions?".to_string()]
     );
     kill(&mut world, 21646);
     assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 681, "marks go on while the archon lives");
@@ -325,9 +325,9 @@ fn saga_cond_8_knight_says_and_despawns_after_five_minutes() {
     advance_ticks(&mut world, 6);
     let says = npc_says(&drain(&mut rx));
     assert_eq!(says.len(), 1);
-    assert!(says[0].starts_with("P3001! Pursued to here!"), "{says:?}");
+    assert_eq!(says[0], "I came here, P3001, to prove my strength. I'll kill you!");
     advance_ticks(&mut world, 3000);
-    assert_eq!(npc_says(&drain(&mut rx)), vec!["... Oh ... good! So it was ... let's begin!".to_string()]);
+    assert_eq!(npc_says(&drain(&mut rx)), vec!["Ha! You failed! Are you ready to quit?".to_string()]);
     assert!(npcs_of(&mut world, MOB0).is_empty());
     // It can be called again.
     assert_eq!(ev(&mut world, &mut rx, "7-1"), Some(page(Q, "7-02.htm", n7)));
