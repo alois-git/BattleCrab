@@ -17,8 +17,6 @@ const GIANT_SPIDER_SKIN: i32 = 1495;
 const ADENA: i32 = 57;
 const HEALING_POTION: i32 = 1061;
 const WOODEN_ARROW: i32 = 17;
-const SOULSHOT_NO_GRADE: i32 = 1835;
-const SPIRITSHOT_NO_GRADE: i32 = 2509;
 
 const INCORRECT_ITEM_COUNT: &str = "<html><body>Incorrect item count</body></html>";
 
@@ -78,10 +76,8 @@ impl QuestScript for Q00259RequestFromTheFarmOwner {
                     ctx.exit_quest(true, true);
                 }
             }
-            "30405-04.htm" => htmltext = trade_skins(ctx, event, HEALING_POTION, 2),
+            "30405-04.htm" => htmltext = trade_skins(ctx, event, HEALING_POTION, 1),
             "30405-05.htm" => htmltext = trade_skins(ctx, event, WOODEN_ARROW, 50),
-            "30405-05a.htm" => htmltext = trade_skins(ctx, event, SOULSHOT_NO_GRADE, 60),
-            "30405-05c.htm" => htmltext = trade_skins(ctx, event, SPIRITSHOT_NO_GRADE, 30),
             "30405-07.htm" => {
                 if ctx.quest_items_count(GIANT_SPIDER_SKIN) >= 10 {
                     htmltext = "30405-06.htm".into();

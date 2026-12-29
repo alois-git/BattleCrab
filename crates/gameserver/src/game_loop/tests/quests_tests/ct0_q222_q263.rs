@@ -3047,7 +3047,7 @@ fn q00259_request_from_the_farm_owner() {
     talk_page!(w, rx, n[1], Q, "30405-02.htm");
     event_page!(w, rx, n[1], Q, "30405-07.htm", "30405-06.htm");
     event_page!(w, rx, n[1], Q, "30405-04.htm", "30405-04.htm");
-    assert_eq!((item_count(&w, PLAYER, 1495), item_count(&w, PLAYER, 1061)), (0, 2));
+    assert_eq!((item_count(&w, PLAYER, 1495), item_count(&w, PLAYER, 1061)), (0, 1));
     assert_eq!(event(&mut w, &mut rx, Q, "30405-05.htm"), Some(INCORRECT.to_string()));
     event_page!(w, rx, n[1], Q, "30405-07.htm", "30405-07.htm");
     give(&mut w, 1495, 10);
