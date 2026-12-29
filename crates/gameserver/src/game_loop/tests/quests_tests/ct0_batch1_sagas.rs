@@ -97,6 +97,23 @@ fn npc_says(pkts: &[Vec<u8>]) -> Vec<String> {
         .collect()
 }
 
+fn bring_to_player(world: &mut World, npc_oid: i32) {
+    game_loop::space::position::set_position(world, npc_oid, (PX + 5, PX, 0));
+}
+
+fn hit_attacker(world: &mut World, attacker: i32, hits: usize) {
+    for _ in 0..hits {
+        quests::notify_attack(world, PLAYER, attacker, MOB2, None, false);
+    }
+}
+
+fn chat_with_defender(world: &mut World, rx: &mut Rx, defender: i32) -> Option<String> {
+    world.objects.add_components(&PLAYER, LastFolkNpc(defender));
+    drain(rx);
+    assert!(quests::notify_first_talk(world, 1, PLAYER, defender, N4));
+    last_html(&drain(rx))
+}
+
 fn ev(world: &mut World, rx: &mut Rx, e: &str) -> Option<String> {
     event(world, rx, Q, e)
 }
@@ -128,9 +145,7 @@ fn saga_q070_full_ladder_to_phoenix_knight() {
     assert_eq!(talk(&mut world, &mut rx, n1, Q), Some(page(Q, "1-01.htm", n1)));
     assert_eq!(ev(&mut world, &mut rx, "1-3"), Some(page(Q, "1-05.htm", n1)));
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(3));
-    // Cond 3 without the Ice Crystal: npc[1] has nothing to say.
-    let no_quest = talk(&mut world, &mut rx, n1, Q).unwrap();
-    assert_ne!(no_quest, page(Q, "1-02.htm", n1));
+    assert_eq!(talk(&mut world, &mut rx, n1, Q), Some(page(Q, "1-02.htm", n1)), "both items missing");
     inventory::add_inventory_item(&mut world, PLAYER, ICE_CRYSTAL, 1).unwrap();
     assert_eq!(talk(&mut world, &mut rx, n1, Q), Some(page(Q, "1-02.htm", n1)), "item 11 missing");
     inventory::add_inventory_item(&mut world, PLAYER, I11, 1).unwrap();
@@ -154,9 +169,11 @@ fn saga_q070_full_ladder_to_phoenix_knight() {
     assert_eq!(quest_var_int(&world, PLAYER, Q, "kills"), 9);
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(6));
     kill(&mut world, 27216);
+    assert_eq!(quest_cond(&world, PLAYER, Q), Some(6), "the guardian of another saga");
+    kill(&mut world, 27214);
     assert_eq!((quest_cond(&world, PLAYER, Q), item_count(&world, PLAYER, I5)), (Some(7), 1));
 
-    // Second tablet; the knight spawned by the third must be killed solo.
+    // Second tablet; the knight spawned by the third.
     assert_eq!(talk(&mut world, &mut rx, n6, Q), Some(page(Q, "6-02.htm", n6)));
     assert_eq!(ev(&mut world, &mut rx, "6-1"), Some(page(Q, "6-03.htm", n6)));
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(8));
@@ -165,10 +182,9 @@ fn saga_q070_full_ladder_to_phoenix_knight() {
     assert_eq!(ev(&mut world, &mut rx, "7-1"), Some(page(Q, "7-03.htm", n7)), "already spawned");
     let knight = npcs_of(&mut world, MOB0);
     assert_eq!(knight.len(), 1);
+    bring_to_player(&mut world, knight[0]);
     game_loop::npc::npc_do_die(&mut world, knight[0], PLAYER);
     assert_eq!((quest_cond(&world, PLAYER, Q), item_count(&world, PLAYER, I6)), (Some(9), 1));
-    assert_eq!(quest_var_int(&world, PLAYER, Q, "spawned"), 0);
-    assert!(npcs_of(&mut world, MOB0).is_empty(), "deleteSpawn");
     assert_eq!(talk(&mut world, &mut rx, n7, Q), Some(page(Q, "7-05.htm", n7)));
     assert_eq!(ev(&mut world, &mut rx, "7-2"), Some(page(Q, "7-06.htm", n7)));
 
@@ -189,7 +205,7 @@ fn saga_q070_full_ladder_to_phoenix_knight() {
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(15));
 
     // An archon minion gives one mark. At 700 marks the next minion calls
-    // Archon Hellisha onto the player instead.
+    // Archon Hellisha instead.
     add_test_npc(&mut world, NPC_OID + 200, 21646, "Monster", 70, PX + 30, PX, 0);
     game_loop::npc::npc_do_die(&mut world, NPC_OID + 200, PLAYER);
     assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 1);
@@ -197,16 +213,14 @@ fn saga_q070_full_ladder_to_phoenix_knight() {
     drain(&mut rx);
     kill(&mut world, 21651);
     assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 680, "20 marks paid");
-    assert_eq!(quest_var_int(&world, PLAYER, Q, "spawned"), 1);
     let archon = npcs_of(&mut world, ARCHON);
     assert_eq!(archon.len(), 1);
     assert_eq!(
         npc_says(&drain(&mut rx)),
-        vec!["Only engaged in the battle to bar their choice. Perhaps you should regret.".to_string()]
+        vec!["Paying homage to those who disrupt the orderly will be P3001's death!".to_string()]
     );
-    // While spawned, further minions give nothing.
     kill(&mut world, 21646);
-    assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 680);
+    assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 681, "marks go on while the archon lives");
     game_loop::npc::npc_do_die(&mut world, archon[0], PLAYER);
     assert_eq!((quest_cond(&world, PLAYER, Q), item_count(&world, PLAYER, I8)), (Some(16), 1));
     assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 0);
@@ -218,40 +232,23 @@ fn saga_q070_full_ladder_to_phoenix_knight() {
     // The finale: the boss and the companion (npc[4]) spawn together.
     assert_eq!(talk(&mut world, &mut rx, n10, Q), Some(page(Q, "10-01.htm", n10)));
     assert_eq!(ev(&mut world, &mut rx, "10-1"), Some(page(Q, "10-02.htm", n10)));
-    assert_eq!(ev(&mut world, &mut rx, "10-1"), Some(page(Q, "10-03.htm", n10)), "Quest1 still 45");
-    let boss = npcs_of(&mut world, MOB2);
-    let companion = npcs_of(&mut world, N4);
-    assert_eq!((boss.len(), companion.len()), (1, 1));
-    assert_eq!(quest_var_int(&world, PLAYER, Q, "Mob_2"), companion[0]);
-    // Companion Timer 1 (500 ms) clears Quest1 (their chat is broadcast at
-    // the spawn point, out of the player's sight here).
-    advance_ticks(&mut world, 25);
-    assert_eq!(quest_var_int(&world, PLAYER, Q, "Quest1"), 0);
-    assert_eq!(ev(&mut world, &mut rx, "10-1"), Some(page(Q, "10-04.htm", n10)));
+    assert_eq!(ev(&mut world, &mut rx, "10-1"), Some(page(Q, "10-03.htm", n10)));
+    let attacker = npcs_of(&mut world, MOB2)[0];
+    let defender = npcs_of(&mut world, N4)[0];
+    bring_to_player(&mut world, attacker);
+    bring_to_player(&mut world, defender);
+    assert_eq!(chat_with_defender(&mut world, &mut rx, defender), Some(page(Q, "4-01.htm", defender)));
 
-    // Fifteen hits drive the boss off (Quest0 starts at 1 after 10-1).
-    for _ in 0..14 {
-        quests::notify_attack(&mut world, PLAYER, boss[0], MOB2, None, false);
-    }
-    assert_eq!(quest_var_int(&world, PLAYER, Q, "Quest0"), 15);
+    hit_attacker(&mut world, attacker, 15);
     assert_eq!(npcs_of(&mut world, MOB2).len(), 1);
-    quests::notify_attack(&mut world, PLAYER, boss[0], MOB2, None, false);
-    assert_eq!(quest_var_int(&world, PLAYER, Q, "Quest0"), 1);
-    assert_eq!(quest_var_int(&world, PLAYER, Q, "Tab"), 1);
-    assert!(npcs_of(&mut world, MOB2).is_empty(), "boss retreated");
+    hit_attacker(&mut world, attacker, 1);
+    assert!(npcs_of(&mut world, MOB2).is_empty(), "driven off by the sixteenth hit");
 
-    // The companion's first talk (the owner, Tab 1, Quest0 1) → 4-06. It
-    // stands at its spawn point; bring it within talking range.
-    game_loop::space::position::set_position(&mut world, companion[0], (PX + 5, PX, 0));
-    world.objects.add_components(&PLAYER, LastFolkNpc(companion[0]));
-    drain(&mut rx);
-    assert!(quests::notify_first_talk(&mut world, 1, PLAYER, companion[0], N4));
-    assert_eq!(last_html(&drain(&mut rx)), Some(page(Q, "4-06.htm", companion[0])));
-    assert_eq!(ev(&mut world, &mut rx, "4-2"), Some(page(Q, "4-011.htm", companion[0])));
+    assert_eq!(chat_with_defender(&mut world, &mut rx, defender), Some(page(Q, "4-06.htm", defender)));
+    assert_eq!(ev(&mut world, &mut rx, "4-1"), Some(page(Q, "4-010.htm", defender)));
+    assert_eq!(ev(&mut world, &mut rx, "4-3"), None);
     assert_eq!((quest_cond(&world, PLAYER, Q), item_count(&world, PLAYER, I9)), (Some(18), 1));
-    drain(&mut rx);
-    assert!(quests::notify_first_talk(&mut world, 1, PLAYER, companion[0], N4));
-    assert_eq!(last_html(&drain(&mut rx)), Some(page(Q, "4-08.htm", companion[0])));
+    assert!(npcs_of(&mut world, N4).is_empty(), "the defender leaves");
 
     assert_eq!(talk(&mut world, &mut rx, n10, Q), Some(page(Q, "10-05.htm", n10)));
     assert_eq!(ev(&mut world, &mut rx, "10-2"), Some(page(Q, "10-06.htm", n10)));
@@ -260,7 +257,14 @@ fn saga_q070_full_ladder_to_phoenix_knight() {
 
     // The rite: rewards, class change, quest completed.
     let adena = item_count(&world, PLAYER, 57);
-    assert_eq!(ev(&mut world, &mut rx, "0-2"), Some(page(Q, "0-07.htm", n0)));
+    world.data.categories.insert_for_test("FOURTH_CLASS_GROUP", &[PHOENIX_KNIGHT]);
+    drain(&mut rx);
+    bypass_from_open_page(&mut world, 1, &format!("Script {Q} 0-2"));
+    let packets = drain(&mut rx);
+    assert_eq!(last_html(&packets), Some(page(Q, "0-07.htm", n0)));
+    let third_class_message =
+        server_packets::sm_ids::CONGRATULATIONS_YOU_VE_COMPLETED_THE_THIRD_CLASS_TRANSFER_QUEST;
+    assert!(packets.iter().any(|p| sysmsg_id(p) == Some(third_class_message)));
     assert!(quest_completed(&world, PLAYER, Q));
     assert_eq!(world.objects.get_component::<Player>(&PLAYER).unwrap().class_id, PHOENIX_KNIGHT);
     assert_eq!(item_count(&world, PLAYER, 6622), 1);
@@ -324,7 +328,6 @@ fn saga_cond_8_knight_says_and_despawns_after_five_minutes() {
     assert!(says[0].starts_with("P3001! Pursued to here!"), "{says:?}");
     advance_ticks(&mut world, 3000);
     assert_eq!(npc_says(&drain(&mut rx)), vec!["... Oh ... good! So it was ... let's begin!".to_string()]);
-    assert_eq!(quest_var_int(&world, PLAYER, Q, "spawned"), 0);
     assert!(npcs_of(&mut world, MOB0).is_empty());
     // It can be called again.
     assert_eq!(ev(&mut world, &mut rx, "7-1"), Some(page(Q, "7-02.htm", n7)));
@@ -353,6 +356,212 @@ fn saga_archon_minion_marks_need_the_saga_class_and_cond_15() {
     assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 0);
 }
 
+const HELPER: i32 = 3002;
+const HELPER_CLIENT: u32 = 2;
+/// Q071 Saga of Eva's Templar, the saga of the Temple Knight.
+const OTHER_SAGA: &str = "Q00071_SagaOfEvasTemplar";
+const TEMPLE_KNIGHT: i32 = 20;
+const OTHER_HALISHA_MARK: i32 = 7486;
+const OTHER_I8: i32 = 7393;
+
+/// A second player beside the first, at step `cond` of `quest`.
+fn add_helper(world: &mut World, class_id: i32, quest: &str, cond: i32) -> Rx {
+    let rx = ingame_player(world, HELPER_CLIENT, HELPER, PX, PX, 0);
+    world.objects.get_component_mut::<Player>(&HELPER).unwrap().class_id = class_id;
+    seed_started(world, HELPER, quest, cond);
+    rx
+}
+
+fn log_out(world: &mut World, client_id: u32) {
+    game_loop::net::on_disconnect(world, client_id);
+}
+
+fn open_tablet(world: &mut World, rx: &mut Rx, client_id: u32, tablet: i32, link: &str) -> Option<String> {
+    drain(rx);
+    bypass_from_open_page(world, client_id, &format!("npc_{tablet}_Script {Q}"));
+    drain(rx);
+    bypass_from_open_page(world, client_id, &format!("Script {Q} {link}"));
+    last_html(&drain(rx))
+}
+
+fn page_for_helper(file: &str, tablet: i32) -> String {
+    page(Q, file, tablet).replace(&format!("P{PLAYER}"), &format!("P{HELPER}"))
+}
+
+fn save_vars_of_old_code(world: &mut World, vars: &[(&str, &str)]) {
+    let quests = world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap();
+    let state = quests.0.get_mut(Q).unwrap();
+    for (name, value) in vars {
+        state.vars.insert(name.to_string(), value.to_string());
+    }
+}
+
+#[test]
+fn saga_fights_locked_by_the_old_code_can_be_started_again() {
+    let (mut world, mut rx) = saga_world(76);
+    let n7 = npc_at(&mut world, 7, N7);
+    let n10 = npc_at(&mut world, 10, N10);
+
+    seed_started(&mut world, PLAYER, Q, 8);
+    save_vars_of_old_code(&mut world, &[("spawned", "1")]);
+    assert_eq!(open_tablet(&mut world, &mut rx, 1, n7, "7-1"), Some(page(Q, "7-02.htm", n7)));
+
+    set_quest_cond(&mut world, PLAYER, Q, 15);
+    add_test_npc(&mut world, NPC_OID + 100, 21646, "Monster", 70, PX + 30, PX, 0);
+    game_loop::npc::npc_do_die(&mut world, NPC_OID + 100, PLAYER);
+    assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 1);
+
+    set_quest_cond(&mut world, PLAYER, Q, 17);
+    save_vars_of_old_code(&mut world, &[("Quest0", "1"), ("Quest1", "4"), ("Tab", "1"), ("Mob_2", "77")]);
+    assert_eq!(open_tablet(&mut world, &mut rx, 1, n10, "10-1"), Some(page(Q, "10-02.htm", n10)));
+}
+
+#[test]
+fn saga_duel_is_for_one_player_at_a_time_and_ends_when_he_is_offline() {
+    let (mut world, mut rx) = saga_world(76);
+    let mut helper_rx = add_helper(&mut world, PALADIN, Q, 8);
+    let n7 = npc_at(&mut world, 7, N7);
+    seed_started(&mut world, PLAYER, Q, 8);
+
+    assert_eq!(open_tablet(&mut world, &mut rx, 1, n7, "7-1"), Some(page(Q, "7-02.htm", n7)));
+    assert_eq!(
+        open_tablet(&mut world, &mut helper_rx, HELPER_CLIENT, n7, "7-1"),
+        Some(page_for_helper("7-04.htm", n7))
+    );
+
+    log_out(&mut world, 1);
+    advance_ticks(&mut world, 3010);
+    assert!(npcs_of(&mut world, MOB0).is_empty(), "the duelist leaves without the player");
+    assert_eq!(
+        open_tablet(&mut world, &mut helper_rx, HELPER_CLIENT, n7, "7-1"),
+        Some(page_for_helper("7-02.htm", n7))
+    );
+}
+
+#[test]
+fn saga_duel_won_by_a_helper_gives_nothing_and_frees_the_tablet() {
+    let (mut world, mut rx) = saga_world(76);
+    let _helper_rx = add_helper(&mut world, PALADIN, Q, 3);
+    let n7 = npc_at(&mut world, 7, N7);
+    seed_started(&mut world, PLAYER, Q, 8);
+
+    open_tablet(&mut world, &mut rx, 1, n7, "7-1");
+    let duelist = npcs_of(&mut world, MOB0)[0];
+    bring_to_player(&mut world, duelist);
+    game_loop::npc::npc_do_die(&mut world, duelist, HELPER);
+    assert_eq!(quest_cond(&world, PLAYER, Q), Some(8));
+    assert_eq!(open_tablet(&mut world, &mut rx, 1, n7, "7-1"), Some(page(Q, "7-02.htm", n7)));
+}
+
+#[test]
+fn saga_duel_and_archon_can_be_won_by_a_party_member() {
+    let (mut world, mut rx) = saga_world(76);
+    let _helper_rx = add_helper(&mut world, PALADIN, Q, 3);
+    make_party(&mut world, &[PLAYER, HELPER], LootRule::FindersKeepers);
+    let n7 = npc_at(&mut world, 7, N7);
+    seed_started(&mut world, PLAYER, Q, 8);
+
+    open_tablet(&mut world, &mut rx, 1, n7, "7-1");
+    let duelist = npcs_of(&mut world, MOB0)[0];
+    bring_to_player(&mut world, duelist);
+    game_loop::npc::npc_do_die(&mut world, duelist, PLAYER);
+    assert_eq!(quest_cond(&world, PLAYER, Q), Some(9));
+
+    set_quest_cond(&mut world, PLAYER, Q, 15);
+    inventory::add_inventory_item(&mut world, PLAYER, HALISHA_MARK, 700).unwrap();
+    add_test_npc(&mut world, NPC_OID + 100, 21646, "Monster", 70, PX + 30, PX, 0);
+    game_loop::npc::npc_do_die(&mut world, NPC_OID + 100, HELPER);
+    let archon = npcs_of(&mut world, ARCHON)[0];
+    quests::notify_attack(&mut world, HELPER, archon, ARCHON, None, false);
+    assert_eq!(npcs_of(&mut world, ARCHON), vec![archon], "others may help");
+    game_loop::npc::npc_do_die(&mut world, archon, PLAYER);
+    assert_eq!(quest_cond(&world, PLAYER, Q), Some(16));
+}
+
+#[test]
+fn saga_party_with_two_sagas_gets_one_halisha_mark_per_kill() {
+    let (mut world, _rx) = saga_world(76);
+    let _helper_rx = add_helper(&mut world, TEMPLE_KNIGHT, OTHER_SAGA, 15);
+    add_quest_items(&mut world, &[(OTHER_HALISHA_MARK, "Halisha's Mark", true), (OTHER_I8, "Amulet", true)]);
+    make_party(&mut world, &[PLAYER, HELPER], LootRule::FindersKeepers);
+    seed_started(&mut world, PLAYER, Q, 15);
+
+    for (kill, picked) in [(1, 0), (2, 1), (3, 1)] {
+        add_test_npc(&mut world, NPC_OID + kill, 21646, "Monster", 70, PX + 30, PX, 0);
+        world.force_roll(picked);
+        game_loop::npc::npc_do_die(&mut world, NPC_OID + kill, PLAYER);
+    }
+    assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 1);
+    assert_eq!(item_count(&world, HELPER, OTHER_HALISHA_MARK), 2);
+
+    // An archon of the Four Sepulchers counts for the whole party.
+    add_test_npc(&mut world, NPC_OID + 9, 18213, "Monster", 70, PX + 30, PX, 0);
+    game_loop::npc::npc_do_die(&mut world, NPC_OID + 9, PLAYER);
+    assert_eq!((quest_cond(&world, PLAYER, Q), item_count(&world, PLAYER, I8)), (Some(16), 1));
+    assert_eq!(
+        (quest_cond(&world, HELPER, OTHER_SAGA), item_count(&world, HELPER, OTHER_I8)),
+        (Some(16), 1)
+    );
+}
+
+#[test]
+fn saga_last_fight_can_be_repeated_after_a_loss_and_after_a_win_without_talk() {
+    let (mut world, mut rx) = saga_world(76);
+    let n10 = npc_at(&mut world, 10, N10);
+    seed_started(&mut world, PLAYER, Q, 17);
+
+    assert_eq!(open_tablet(&mut world, &mut rx, 1, n10, "10-1"), Some(page(Q, "10-02.htm", n10)));
+    advance_ticks(&mut world, 610);
+    assert!(npcs_of(&mut world, N4).is_empty() && npcs_of(&mut world, MOB2).is_empty());
+
+    assert_eq!(open_tablet(&mut world, &mut rx, 1, n10, "10-1"), Some(page(Q, "10-02.htm", n10)));
+    let attacker = npcs_of(&mut world, MOB2)[0];
+    bring_to_player(&mut world, attacker);
+    hit_attacker(&mut world, attacker, 16);
+    advance_ticks(&mut world, 610);
+    assert_eq!(quest_cond(&world, PLAYER, Q), Some(17));
+
+    assert_eq!(open_tablet(&mut world, &mut rx, 1, n10, "10-1"), Some(page(Q, "10-02.htm", n10)));
+    let defender = npcs_of(&mut world, N4)[0];
+    bring_to_player(&mut world, defender);
+    assert_eq!(
+        chat_with_defender(&mut world, &mut rx, defender),
+        Some(page(Q, "4-01.htm", defender)),
+        "the earlier win is forgotten"
+    );
+}
+
+#[test]
+fn saga_attacker_and_defender_survive_any_hit() {
+    let (mut world, _rx) = saga_world(76);
+    for npc_id in [MOB2, N4] {
+        let template = crate::data::dist::npcs().get(npc_id).unwrap().clone();
+        world.data.npc_data.insert_for_test(template);
+        let oid = NPC_OID + npc_id;
+        add_test_npc(&mut world, oid, npc_id, "", 70, PX + 20, PX, 0);
+        game_loop::combat::npc_receive_damage(&mut world, oid, PLAYER, 1_000_000.0, true);
+        let vitals = world.objects.get_component::<model::components::stats::Vitals>(&oid).unwrap();
+        assert_eq!((vitals.cur_hp, vitals.dead), (1.0, false), "npc {npc_id}");
+    }
+}
+
+/// The 62 NPCs of the last fights, and four that nobody can attack.
+#[test]
+fn only_npcs_nobody_has_to_kill_are_undying() {
+    const NOT_ATTACKABLE: [i32; 4] = [13003, 13005, 29025, 80000];
+    const ATTACKERS: [std::ops::RangeInclusive<i32>; 4] =
+        [27254..=27256, 27262..=27265, 27273..=27285, 27302..=27312];
+    let undying: Vec<_> = crate::data::dist::npcs().iter().filter(|t| t.undying).collect();
+    assert_eq!(undying.len(), 62 + NOT_ATTACKABLE.len());
+    for t in undying {
+        let is_attacker = ATTACKERS.iter().any(|ids| ids.contains(&t.id));
+        assert!(is_attacker || !t.attackable, "npc {}", t.id);
+    }
+}
+
 /// Every page the engine serves ships in each of the 31 saga folders, and
 /// each data table names its own folder.
 #[test]
@@ -363,7 +572,7 @@ fn saga_every_quest_ships_the_engine_pages() {
         "1-05.htm", "1-06.htm", "2-01.htm", "2-02.htm", "2-03.htm", "2-04.htm", "2-05.htm",
         "2-06.htm", "3-01.htm", "3-02.htm", "3-03.htm", "3-04.htm", "3-05.htm", "3-06.htm",
         "3-07.htm", "3-08.htm", "4-01.htm", "4-02.htm", "4-03.htm", "4-04.htm", "4-05.htm",
-        "4-06.htm", "4-07.htm", "4-08.htm", "4-010.htm", "4-011.htm", "5-01.htm", "5-02.htm",
+        "4-06.htm", "4-07.htm", "4-08.htm", "4-09.htm", "4-010.htm", "4-011.htm", "5-01.htm", "5-02.htm",
         "5-03.htm", "6-01.htm", "6-02.htm", "6-03.htm", "6-04.htm", "7-01.htm", "7-02.htm",
         "7-03.htm", "7-04.htm", "7-05.htm", "7-06.htm", "7-07.htm", "8-01.htm", "8-02.htm",
         "8-03.htm", "9-01.htm", "9-02.htm", "9-03.htm", "9-04.htm", "10-01.htm", "10-02.htm",
