@@ -30,6 +30,7 @@ use crate::model::components::combat::Casting;
 use crate::model::components::stats::Vitals;
 use crate::model::npc;
 use crate::scheduler::{ScheduledTask, ms_to_ticks};
+use crate::scripts::queen_ant;
 use crate::world::World;
 use commons::util::rnd;
 
@@ -291,6 +292,8 @@ pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
     }
 }
 
+const NURSE_ANT_RETURN_MS: i32 = 10_000;
+
 /// How many minions this boss has called back.
 #[derive(Debug, Default, Clone, Copy, bevy_ecs::component::Component)]
 struct CalledBackMinions(i32);
@@ -298,7 +301,12 @@ struct CalledBackMinions(i32);
 /// C4: a raid boss's minion returns after 270 to 329 seconds. Ixion has faster
 /// minions, but he calls back only a limited number.
 fn raid_minion_delay_ms(world: &mut World, boss: i32, minion_npc_id: i32) -> Option<i32> {
-    if npc_id_of(world, boss) == Some(crate::scripts::core_boss::CORE) {
+    if minion_npc_id == queen_ant::NURSE_ANT {
+        return Some(NURSE_ANT_RETURN_MS);
+    }
+    if minion_npc_id == queen_ant::ROYAL_GUARD_ANT
+        || npc_id_of(world, boss) == Some(crate::scripts::core_boss::CORE)
+    {
         return Some(guard_of_grand_boss_delay_ms());
     }
     let limit = npc_template(world, boss)?.ai_param_i32("MaxPrivateNumber", 0);
@@ -320,7 +328,7 @@ fn raid_minion_delay_ms(world: &mut World, boss: i32, minion_npc_id: i32) -> Opt
 
 /// The royal guards of Queen Ant and the guards of Core return after 280 to 319
 /// seconds.
-pub(crate) fn guard_of_grand_boss_delay_ms() -> i32 {
+fn guard_of_grand_boss_delay_ms() -> i32 {
     (280 + rnd::get(40)) * 1000
 }
 
@@ -332,7 +340,7 @@ fn escort_entry(world: &World, leader: i32, minion_npc_id: i32) -> Option<&Minio
 }
 
 /// `MinionList.onMinionDie` with the respawn time of a script.
-pub(crate) fn respawn_minion_after(world: &mut World, minion_oid: i32, delay_ms: i32) {
+fn respawn_minion_after(world: &mut World, minion_oid: i32, delay_ms: i32) {
     let Some(MinionOf(master_oid)) = world.objects.get_component(&minion_oid).copied() else {
         return;
     };

@@ -19,9 +19,9 @@ use crate::world::World;
 
 pub(crate) const QUEEN_ANT: i32 = 29001;
 const LARVA: i32 = 29002;
-const NURSE_ANT: i32 = 29003;
+pub(crate) const NURSE_ANT: i32 = 29003;
 const GUARD_ANT: i32 = 29004;
-const ROYAL_GUARD_ANT: i32 = 29005;
+pub(crate) const ROYAL_GUARD_ANT: i32 = 29005;
 const ANTS: [i32; 5] = [QUEEN_ANT, LARVA, NURSE_ANT, GUARD_ANT, ROYAL_GUARD_ANT];
 
 const NEST_ZONE: i32 = 12012;
@@ -37,7 +37,6 @@ const HEAL_MS: u64 = 1000;
 const ACTION_MS: u64 = 10_000;
 const DISTANCE_CHECK_MS: u64 = 5000;
 const GUARD_CHECK_MS: u64 = 10_000;
-const NURSE_RESPAWN_MS: i32 = 10_000;
 
 const NURSE_HEAL_1: i32 = 4020;
 const NURSE_HEAL_2: i32 = 4024;
@@ -179,8 +178,7 @@ fn answer_hit(ctx: &mut QuestCtx, queen: i32, attacker: i32, chances: &AnswerCha
 }
 
 fn is_fire_skill(world: &World, skill_id: i32) -> bool {
-    skill_by_id(world, skill_id, 1)
-        .is_some_and(|skill| skill.attribute_type == Some(Element::Fire))
+    skill_by_id(world, skill_id, 1).is_some_and(|skill| skill.attribute_type == Some(Element::Fire))
 }
 
 /// The queen strikes at once, or runs to the target until she is close enough.
@@ -394,21 +392,14 @@ impl QuestScript for QueenAnt {
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let ant = ctx.npc;
-        match ctx.npc_id {
-            QUEEN_ANT => {
-                for timer in ["action", "heal", "DISTANCE_CHECK"] {
-                    ctx.cancel_script_timer(timer, ant, 0);
-                }
-                if let Some(larva) = ctx.world.queen_ant_larva.take() {
-                    ctx.delete_npc_oid(larva);
-                }
-            }
-            ROYAL_GUARD_ANT => {
-                let delay_ms = minions::guard_of_grand_boss_delay_ms();
-                minions::respawn_minion_after(ctx.world, ant, delay_ms);
-            }
-            NURSE_ANT => minions::respawn_minion_after(ctx.world, ant, NURSE_RESPAWN_MS),
-            _ => {}
+        if ctx.npc_id != QUEEN_ANT {
+            return;
+        }
+        for timer in ["action", "heal", "DISTANCE_CHECK"] {
+            ctx.cancel_script_timer(timer, ant, 0);
+        }
+        if let Some(larva) = ctx.world.queen_ant_larva.take() {
+            ctx.delete_npc_oid(larva);
         }
     }
 }
