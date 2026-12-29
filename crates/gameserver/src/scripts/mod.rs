@@ -452,6 +452,7 @@ pub mod saga;
 pub mod second_class_quest;
 pub mod race;
 pub mod sailren;
+pub mod echo_crystals;
 pub mod shadow_weapons;
 pub(crate) mod servitors;
 pub(crate) mod sin_eater;
@@ -831,6 +832,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(oly_buffer::OlyBuffer),
         Arc::new(monument_of_heroes::MonumentOfHeroes),
         Arc::new(nobless_master::NoblessMaster),
+        Arc::new(echo_crystals::EchoCrystals),
         Arc::new(shadow_weapons::ShadowWeapons),
         Arc::new(npc_location_info::NpcLocationInfo),
         Arc::new(village_master::DARK_ELF_CHANGE1),

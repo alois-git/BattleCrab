@@ -251,3 +251,21 @@ fn q00431_and_q00432_echo_crystals() {
     assert_eq!(item_count(&w, PLAYER, 7061), 25);
     assert!(done(&w, Q32));
 }
+
+/// The page of the musician links to the crystals; the score is kept.
+#[test]
+fn echo_crystals_from_a_score() {
+    const TRAVEL_SCORE: i32 = 4410;
+    const TRAVEL_CRYSTAL: i32 = 4411;
+    let (mut w, mut rx, n) = setup(20, &items([], &[TRAVEL_SCORE, TRAVEL_CRYSTAL]), &[31042]);
+    let default_page = std::fs::read_to_string("../../dist/game/data/html/default/31042.htm").unwrap();
+    assert!(default_page.contains("Script EchoCrystals 4410\">[Create an Echo Crystal - Travel Theme]"));
+    assert!(talk(&mut w, &mut rx, n[0], "EchoCrystals").unwrap().contains("Echo Crystals"));
+    let mut order = |w: &mut World| event(w, &mut rx, "EchoCrystals", "4410").unwrap();
+    assert!(order(&mut w).contains("if you don't bring me a score"));
+    give(&mut w, TRAVEL_SCORE, 1);
+    assert!(order(&mut w).contains("it'll cost you 200 adena"));
+    give(&mut w, 57, 250);
+    assert!(order(&mut w).contains("Here is your crystal"));
+    assert_eq!([TRAVEL_CRYSTAL, TRAVEL_SCORE, 57].map(|item| item_count(&w, PLAYER, item)), [1, 1, 50]);
+}
