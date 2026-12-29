@@ -268,7 +268,7 @@ impl QuestScript for Q00024InhabitantsOfTheForestOfTheDead {
     fn on_aggro_range_enter(&self, ctx: &mut QuestCtx) {
         // Java's `isPet` branch (`npc.getAttackByList().remove(player.getSummon())`)
         // never runs here: the aggro scan notifies players only, never a summon.
-        // TODO(attack-by-list): `npc.getAttackByList().remove(player)` — the engine keeps no attack-by list apart from the hate list.
+        // There is no attack-by list apart from the hate list.
         if ctx.has_qs() && ctx.quest_items_count(SILVER_CROSS) > 0 {
             ctx.take_items(SILVER_CROSS, -1);
             ctx.give_items(BROKEN_SILVER_CROSS, 1);

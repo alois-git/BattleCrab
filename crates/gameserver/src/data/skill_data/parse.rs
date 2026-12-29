@@ -8,10 +8,8 @@ use super::RangedRow;
 use super::SkillGaps;
 use super::effect_level_attrs;
 use super::finalize_skill;
-use super::is_recorded_decision;
 use super::ranged_bounds;
 use super::record_dropped_scope;
-use super::recorded_reason;
 use crate::data::xml;
 use crate::data::xml::attr_f64;
 use crate::data::xml::attr_i32;
@@ -423,45 +421,8 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
     }
 }
 
-/// Boot-time report of everything the skill parser dropped (G34 §S0).
-///
-/// The parser is **fail-open**: an unrecognised `<effect name>` / `<condition>`
-/// / `targetType` / … is silently ignored, so a skill can cast, animate, burn
-/// MP and enter reuse while doing nothing. This report exists so that is not
-/// rediscovered one player report at a time.
-///
-/// It reports *why* a gap is ignored rather than only how many there are, by
-/// splitting each category against the skill trees:
-///
-/// * **Reachable** — the name sits on a skill some tree can actually put on a
-///   character. That is real parity debt, so the line is a `warn!` naming the
-///   exact skill ids: someone can hit it in game today.
-/// * **Off-chronicle** — everything else, and it is the bulk. The dist's
-///   `skills/*.xml` is shared with far later chronicles and carries Territory
-///   War / Gracia / Freya content (`StatUp`, `SummonAgathion`, `ExpModify`, …)
-///   that no Interlude tree references. Ignoring those is a *decision*, so the
-///   line is an `info!` — porting them would grow the port without changing
-///   anything a player can reach.
-///
-/// The split needs the skill trees, which is why this runs from
-/// `GameData::load` once they are parsed rather than inside
-/// `SkillData::load_from` (where the old version could only ever print raw
-/// totals, and said so).
-///
-/// **This is a log line, not the gate.** The authority is
-/// `coverage_census::datapack_skill_coverage_census`, which does the same
-/// intersection against the raw XML — deliberately not through these loaders,
-/// so it cannot measure the port against itself — and asserts a named
-/// `(skill_id, reason)` list rather than a count.
-///
-/// That list is [`super::RECORDED_OUT_OF_SCOPE`], which both readers share, and
-/// it splits the reachable half again. A reachable name every one of whose
-/// learnable carriers is recorded there is a *decision* and logs at `info!`
-/// with its reason; only an unrecorded one is the `warn!`. Without the split
-/// the two were one line, so Sweeper's deliberately apply-time `OpSweeper` gate
-/// re-raised itself as parity debt on every datapack load — a warning an
-/// operator cannot act on, which is how the category as a whole stops being
-/// read.
+/// Logs the names in the skill data that the parser does not know: a warning if a player can
+/// learn a skill that uses one, otherwise only a summary.
 pub fn log_gaps(gaps: &SkillGaps, learnable: &BTreeSet<i32>) {
     /// The learnable ids behind one gap name, ascending.
     fn hits(ids: &BTreeSet<i32>, learnable: &BTreeSet<i32>) -> Vec<i32> {
@@ -483,22 +444,6 @@ pub fn log_gaps(gaps: &SkillGaps, learnable: &BTreeSet<i32>) {
                     .map(i32::to_string)
                     .collect::<Vec<_>>()
                     .join("/");
-                format!("{name} (skill {shown})")
-            })
-            .collect::<Vec<_>>()
-            .join("; ")
-    }
-
-    /// `Name (skill 42: <recorded reason>); …` — the decisions, each with the
-    /// reason it is not a gap, so the line answers "why" without a code read.
-    fn reasons(rows: &[(&String, &BTreeSet<i32>)], learnable: &BTreeSet<i32>) -> String {
-        rows.iter()
-            .map(|(name, ids)| {
-                let shown = hits(ids, learnable)
-                    .iter()
-                    .map(|id| format!("{id}: {}", recorded_reason(*id).unwrap_or("?")))
-                    .collect::<Vec<_>>()
-                    .join(", ");
                 format!("{name} (skill {shown})")
             })
             .collect::<Vec<_>>()
@@ -534,46 +479,25 @@ pub fn log_gaps(gaps: &SkillGaps, learnable: &BTreeSet<i32>) {
         }
 
         // Split the names by whether any skill carrying them is learnable.
-        let (reachable, off_chronicle): (Vec<_>, Vec<_>) = map
+        let (reachable, not_learnable): (Vec<_>, Vec<_>) = map
             .iter()
             .partition(|(_, ids)| ids.iter().any(|id| learnable.contains(id)));
 
-        // A reachable name is only an *alarm* when nobody has decided about
-        // it. Split it again by `RECORDED_OUT_OF_SCOPE`: a name whose every
-        // learnable carrier is on that list is a decision with a census test
-        // behind it, and re-raising it once per datapack load is how a real
-        // warning gets trained away.
-        let (recorded, unrecorded): (Vec<_>, Vec<_>) = reachable
-            .into_iter()
-            .partition(|(_, ids)| is_recorded_decision(ids, learnable));
-
-        if !unrecorded.is_empty() {
+        if !reachable.is_empty() {
             warn!(
-                "SkillData: <{label}> — {} name(s) unhandled on skills a player can actually \
-                 learn, so those skills are wrong in game: {}. Each of these should be a \
-                 recorded decision in `skill_data::RECORDED_OUT_OF_SCOPE` (asserted by \
-                 coverage_census::datapack_skill_coverage_census); one that is not on that \
-                 list is an unrecorded gap.",
-                unrecorded.len(),
-                named(&unrecorded, learnable),
+                "SkillData: <{label}> — {} unknown name(s) on skills a player can learn, so \
+                 those skills are wrong in game: {}.",
+                reachable.len(),
+                named(&reachable, learnable),
             );
         }
 
-        if !recorded.is_empty() {
-            info!(
-                "SkillData: <{label}> — {} name(s) unhandled on a learnable skill, each a \
-                 recorded decision in `skill_data::RECORDED_OUT_OF_SCOPE`: {}.",
-                recorded.len(),
-                reasons(&recorded, learnable),
-            );
-        }
-
-        if !off_chronicle.is_empty() {
-            let skills: BTreeSet<i32> = off_chronicle
+        if !not_learnable.is_empty() {
+            let skills: BTreeSet<i32> = not_learnable
                 .iter()
                 .flat_map(|(_, ids)| ids.iter().copied())
                 .collect();
-            let top = off_chronicle
+            let top = not_learnable
                 .iter()
                 .map(|(name, ids)| (name.as_str(), ids.len()))
                 .collect();
@@ -581,7 +505,7 @@ pub fn log_gaps(gaps: &SkillGaps, learnable: &BTreeSet<i32>) {
                 "SkillData: <{label}> — {} unhandled name(s) across {} skill(s) that no \
                  player skill tree teaches (NPC, item, pet or otherwise untaught skills — \
                  they still lose this part wherever they are cast): {}",
-                off_chronicle.len(),
+                not_learnable.len(),
                 skills.len(),
                 summarise(top, 12),
             );

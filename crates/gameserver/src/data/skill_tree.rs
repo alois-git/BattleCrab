@@ -325,9 +325,9 @@ impl SkillTreeData {
         // Java splits these into two arrays — race-scoped entries are
         // matched against the player's race, race-less ones against
         // everyone — and both are consulted, so one predicate covers it.
-        self.fishing.iter().any(|f| {
-            f.skill_id == skill_id && f.skill_level == level && f.allows_race(race)
-        })
+        self.fishing
+            .iter()
+            .any(|f| f.skill_id == skill_id && f.skill_level == level && f.allows_race(race))
     }
 
     /// Whether `skill_id` is a hero or noble grant — the two other trees Java
@@ -846,20 +846,9 @@ mod tests {
         }
     }
 
-    /// The boot gap report claims that of everything the skill parser drops,
-    /// only a named set sits on a skill a player can actually learn. That claim
-    /// is the whole point of the report, so it is asserted against the real
-    /// dist rather than left to the log to state.
-    ///
-    /// On CT_0's datapack that set is **empty**: every effect, condition and
-    /// scope a class or fishing tree reaches is ported. Anything that does
-    /// appear must be on that list.
-    ///
-    /// A new name appearing here means a parser gap became reachable, which is
-    /// exactly the moment someone should look — the count alone would not say
-    /// which skill or why.
+    /// Every effect, condition and target of a skill that a player can learn is known.
     #[test]
-    fn only_the_recorded_gap_is_reachable_from_a_skill_tree() {
+    fn learnable_skills_use_only_known_names() {
         let trees = dist::skill_trees();
         let skills = dist::skills();
         let learnable = trees.all_learnable_skill_ids();
@@ -887,19 +876,8 @@ mod tests {
         assert_eq!(
             reachable,
             Vec::<String>::new(),
-            "the set of parser gaps reachable from a skill tree changed"
+            "unknown names on learnable skills"
         );
-        for line in &reachable {
-            let ids = line[line.find('[').unwrap() + 1..line.len() - 1]
-                .split(", ")
-                .map(|n| n.parse::<i32>().unwrap());
-            for id in ids {
-                assert!(
-                    crate::data::skill_data::recorded_reason(id).is_some(),
-                    "{line}: skill {id} is not on RECORDED_OUT_OF_SCOPE"
-                );
-            }
-        }
     }
 
     /// `isSkillAllowed`, against the **real dist trees** rather than a

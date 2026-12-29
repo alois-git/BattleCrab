@@ -88,25 +88,11 @@ pub(crate) const EFFECT_REGISTRY: &[(&str, Stat)] = &[
 /// as `xml name → the skill ids that declared it`.
 pub type GapMap = BTreeMap<String, BTreeSet<i32>>;
 
-/// **The G34 coverage harness** (PLAN_G34_SKILL_PARITY.md §S0).
+/// The names in the skill data that the parser does not know, and the skills using them.
 ///
-/// The skill parser is *fail-open* by design: an `<effect name>` it doesn't
-/// recognise yields no [`SkillEffect`], an effect list that ends up empty is
-/// then dropped by `apply_skill_effects`' empty-effects guard, and a
-/// `<condition>` it doesn't recognise is simply not enforced. The skill still
-/// loads, still casts, still burns MP and reuse — and does nothing, or fires
-/// where Java would have refused it. Nothing on the Rust side says so.
-///
-/// This records what was dropped, per category, while parsing. Two consumers:
-/// [`SkillData::load_from`] logs a summary at boot, and the coverage census in
-/// the `tools` crate (`crates/tools/tests/coverage_census.rs`) asserts the
-/// exact set so the gap can only ever shrink deliberately.
-///
-/// **This is a record of what the *parser* dropped, not of what the datapack
-/// contains.** A name that appears here is unhandled; a name that does *not*
-/// appear is only "recognised", which is not the same as "correctly ported" —
-/// an effect can resolve to a `SkillEffect` variant that nothing downstream
-/// consumes ([[l2r-skill-rate-stats]]). Absence from this list is not evidence.
+/// Such a skill still loads and can be cast, but this part of it does nothing. The server
+/// logs these names at boot, and `coverage_census.rs` in the `tools` crate fails if a skill
+/// that a player can get uses one.
 #[derive(Default, Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SkillGaps {
     /// `<effect name>`s that matched neither a handler arm nor
@@ -133,57 +119,6 @@ pub struct SkillGaps {
     pub affect_objects: GapMap,
     /// `<operateType>` values that fell to [`OperateType::Other`].
     pub operate_types: GapMap,
-}
-
-/// **The recorded out-of-scope decisions** — the learnable skills that still
-/// carry an unhandled `<effect>` or an unenforced `<condition>` *on purpose*,
-/// each with the reason it is not a gap.
-///
-/// `parse::log_gaps` warns about a reachable gap because a skill a
-/// player can learn is wrong in game. That is the right alarm for a gap nobody
-/// has looked at, and the wrong one for a decision — re-deciding one once per
-/// datapack load teaches operators to ignore the whole category.
-///
-/// So the list lives here rather than only in the census, and both readers take
-/// it from one place:
-///
-/// * `parse::log_gaps` demotes a reachable name to `info!` (with
-///   the reason) when every learnable skill behind it is recorded here, and
-///   keeps the `warn!` for anything that is not.
-/// * `coverage_census::datapack_skill_coverage_census` asserts that the
-///   *unexplained* remainder is empty, and that no entry here has since been
-///   ported — so an id cannot sit here excusing a gap that no longer exists.
-///
-/// Adding an entry is therefore a deliberate act with a test behind it, which
-/// is the property the census was built for; what changes is only that the
-/// running server can now tell a decision from an unrecorded gap.
-pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[];
-
-/// The recorded reason skill `id` is out of scope, if it is on
-/// [`RECORDED_OUT_OF_SCOPE`]. A linear scan over its entries, called once per
-/// learnable carrier of a reachable gap at boot.
-pub fn recorded_reason(id: i32) -> Option<&'static str> {
-    RECORDED_OUT_OF_SCOPE
-        .iter()
-        .find(|(recorded, _)| *recorded == id)
-        .map(|(_, reason)| *reason)
-}
-
-/// Is a reachable gap name a recorded *decision* rather than an alarm?
-///
-/// True when **every** learnable skill carrying it is on
-/// [`RECORDED_OUT_OF_SCOPE`]. `all` and not `any` on purpose: a name that is
-/// decided for one carrier and unexamined for another is still an unrecorded
-/// gap, and demoting it would hide the carrier nobody has looked at behind the
-/// one somebody has.
-///
-/// Both readers of the list go through this: `parse::log_gaps` to pick the
-/// log level, and the coverage census to assert that a clean gate means a quiet
-/// boot.
-pub fn is_recorded_decision(ids: &BTreeSet<i32>, learnable: &BTreeSet<i32>) -> bool {
-    ids.iter()
-        .filter(|id| learnable.contains(id))
-        .all(|id| recorded_reason(*id).is_some())
 }
 
 impl SkillGaps {

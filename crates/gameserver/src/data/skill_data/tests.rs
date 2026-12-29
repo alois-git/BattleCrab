@@ -1028,41 +1028,6 @@ fn every_datapack_abnormal_visual_name_resolves() {
     assert_eq!(abnormal_visual_index("INVINCIBILITY"), Some(34));
 }
 
-/// **A recorded decision is not an alarm.** A gap on a recorded skill is
-/// reported as a decision rather than re-raised as parity debt on every
-/// datapack load — which is what happened to `OpSweeper` until this split
-/// existed. The list is empty since the CT_0 fishing skills (1312–1315) were
-/// ported, so every reachable gap is a warning again.
-#[test]
-fn the_recorded_out_of_scope_list_demotes_a_recorded_gap() {
-    use super::is_recorded_decision;
-
-    let learnable = BTreeSet::from([1312, 1313, 4242]);
-
-    // Nothing is recorded: a reachable carrier stays a warning.
-    assert!(!is_recorded_decision(&BTreeSet::from([1312]), &learnable));
-    assert!(!is_recorded_decision(&BTreeSet::from([4242]), &learnable));
-    assert!(!is_recorded_decision(
-        &BTreeSet::from([1312, 4242]),
-        &learnable
-    ));
-    // Carriers no tree can reach are not this report's business either way —
-    // the off-chronicle `info` line already covers them.
-    assert!(is_recorded_decision(&BTreeSet::from([999_999]), &learnable));
-}
-
-/// The list is only worth sharing with the census if it stays a `(id, reason)`
-/// record: an entry with no reason is the count the census was built to reject.
-#[test]
-fn every_recorded_decision_carries_a_reason() {
-    for (id, reason) in super::RECORDED_OUT_OF_SCOPE {
-        assert!(
-            !reason.trim().is_empty(),
-            "skill {id} is excused with no reason"
-        );
-    }
-}
-
 /// `SkillOperateType.isFlyType()`: the DA family are active casts that carry
 /// a rush, DA2/DA4/DA5 are additionally continuous, and an ordinary active
 /// carries none.
