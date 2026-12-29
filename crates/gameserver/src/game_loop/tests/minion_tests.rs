@@ -632,6 +632,46 @@ fn nothing_spawns_inside_a_banned_area() {
     assert!(placed.iter().all(|&(_, x)| x > 500), "{placed:?}");
 }
 
+/// The aCis areas of Pagan Watcher Cerberon and Magus Kenishee. A quarter of Kenishee's
+/// area has its ground at another height.
+#[test]
+fn a_random_spawn_point_has_ground_within_the_heights_of_its_area() {
+    let dist_dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist/game/");
+    let (mut world, _db, _l) = minion_world();
+    world.geo = std::sync::Arc::new(crate::geo::GeoEngine::load(
+        &std::path::Path::new(dist_dir).join("data/geodata"),
+    ));
+    let spawn_data = crate::data::spawn_data::SpawnData::load_from(dist_dir);
+    for boss_id in [25280, 25481] {
+        let (template, group) = spawn_data
+            .spawns
+            .iter()
+            .flat_map(|template| template.groups.iter().map(move |group| (template, group)))
+            .find(|(_, group)| group.npcs.iter().any(|npc| npc.npc_id == boss_id))
+            .unwrap();
+        let mut template = template.clone();
+        template.groups = vec![group.clone()];
+        template.groups[0].npcs[0].npc_id = MINION_ID;
+        template.groups[0].npcs[0].count = 50;
+        template.groups[0].npcs[0].db_save = false;
+        let heights = group.territories[0].min_z..=group.territories[0].max_z;
+        let spawn_idx = world.data.spawn_data.spawns.len();
+        world.data.spawn_data.spawns.push(template);
+        crate::game_loop::npc::spawn_all(&mut world);
+
+        let mut spawned = 0;
+        world
+            .objects
+            .for_each_mut::<(&Npc, &crate::model::components::space::Position)>(|(npc, position)| {
+                if npc.spawn_template == Some(spawn_idx) {
+                    spawned += 1;
+                    assert!(heights.contains(&position.z), "{boss_id}: {position:?}");
+                }
+            });
+        assert_eq!(spawned, 50);
+    }
+}
+
 /// A caller with one reinforcement line of two NPCs in the same spawn.
 fn add_caller_with_reinforcements(world: &mut World, leave_when_caller_returns: bool) -> usize {
     let spawn_idx = add_spawn_line(world, MINION_ID, 60);

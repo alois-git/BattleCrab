@@ -1148,7 +1148,15 @@
 			<npc id="25277" respawnTime="36hour" respawnRandom="24hour" dbSave="true" /> <!-- Lilith's Witch Marilion (50) -->
 		</group>
 		<group>
-			<npc id="25280" x="85556" y="88734" z="-5080" respawnTime="36hour" respawnRandom="24hour" dbSave="true" /> <!-- Pagan Watcher Cerberon (55) -->
+			<territories>
+				<territory minZ="-8225" maxZ="-8075">
+					<node x="-13398" y="-240762" />
+					<node x="-12033" y="-240756" />
+					<node x="-12030" y="-240140" />
+					<node x="-13401" y="-240139" />
+				</territory>
+			</territories>
+			<npc id="25280" respawnTime="36hour" respawnRandom="24hour" dbSave="true" /> <!-- Pagan Watcher Cerberon (55) -->
 		</group>
 		<group>
 			<territories>
@@ -1831,7 +1839,18 @@
 			<npc id="25478" respawnTime="36hour" respawnRandom="24hour" dbSave="true" /> <!-- Shilen's Priest Hisilrome (65) -->
 		</group>
 		<group>
-			<npc id="25481" x="53517" y="205413" z="-3728" respawnTime="36hour" respawnRandom="24hour" dbSave="true" /> <!-- Magus Kenishee (53) -->
+			<territories>
+				<territory minZ="-3788" maxZ="-3588">
+					<node x="52976" y="205080" />
+					<node x="54060" y="205136" />
+					<node x="54244" y="205656" />
+					<node x="53820" y="205740" />
+					<node x="52992" y="205728" />
+					<node x="52768" y="205648" />
+					<node x="52760" y="205172" />
+				</territory>
+			</territories>
+			<npc id="25481" respawnTime="36hour" respawnRandom="24hour" dbSave="true" /> <!-- Magus Kenishee (53) -->
 		</group>
 		<group>
 			<territories>

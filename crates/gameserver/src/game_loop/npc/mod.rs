@@ -656,12 +656,19 @@ fn spawn_npc_entity(
     world.objects.contains_id(&object_id).then_some(object_id)
 }
 
-/// How often a spawn point is drawn again when it falls inside a banned area.
 const MAX_SPAWN_POINT_TRIES: usize = 100;
 
-/// `NpcSpawnTemplate.getSpawnLocation`, minus the unused zone path: fixed location if declared, else a random point in a group
-/// territory, else in a spawn-template territory. Returns `(x, y, z, heading)`
-/// with `heading == -1` meaning "randomize".
+/// How well a random point suits a new NPC, from worst to best.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum SpawnPointQuality {
+    InBannedArea,
+    WrongHeight,
+    AgainstWall,
+    Good,
+}
+
+/// Where an NPC appears, as `(x, y, z, heading)`: at the place its line names, or at a
+/// random point of its area. A heading of -1 stands for a random one.
 fn resolve_location(
     rng: &mut rand::rngs::StdRng,
     geo: &crate::geo::GeoEngine,
@@ -672,28 +679,67 @@ fn resolve_location(
     if let Some(loc) = def.loc {
         return Some((loc.x, loc.y, loc.z, loc.heading));
     }
-    let territories = if !group.territories.is_empty() {
-        &group.territories
-    } else if !template.territories.is_empty() {
+    let territories = if group.territories.is_empty() {
         &template.territories
     } else {
-        return None;
+        &group.territories
     };
+    if territories.is_empty() {
+        return None;
+    }
     let territory = &territories[rnd::get(territories.len() as i32) as usize];
-    let mut point = None;
+    let mut best: Option<(SpawnPointQuality, (i32, i32, i32))> = None;
     for _ in 0..MAX_SPAWN_POINT_TRIES {
         let (x, y) = random_point_2d(rng, territory)?;
-        let z = geo.get_height(x, y, territory.mid_z());
-        point = Some((x, y, z, -1));
-        if !template
-            .banned_territories
-            .iter()
-            .any(|banned| banned.contains(x, y, z))
-        {
+        let point = (x, y, geo.get_height(x, y, territory.mid_z()));
+        let quality = spawn_point_quality(geo, template, territory, point);
+        if best.is_none_or(|(best_quality, _)| quality > best_quality) {
+            best = Some((quality, point));
+        }
+        if quality == SpawnPointQuality::Good {
             break;
         }
     }
-    point
+    best.map(|(_, (x, y, z))| (x, y, z, -1))
+}
+
+/// The ground must lie within the heights of the area, as in aCis. Without this check a
+/// monster could appear on another floor, for example inside the rock of Devil's Isle.
+fn spawn_point_quality(
+    geo: &crate::geo::GeoEngine,
+    template: &SpawnTemplate,
+    territory: &Territory,
+    (x, y, z): (i32, i32, i32),
+) -> SpawnPointQuality {
+    let is_banned = template
+        .banned_territories
+        .iter()
+        .any(|banned| banned.contains(x, y, z));
+    if is_banned {
+        SpawnPointQuality::InBannedArea
+    } else if !(territory.min_z..=territory.max_z).contains(&z) {
+        SpawnPointQuality::WrongHeight
+    } else if !has_room_around(geo, (x, y, z)) {
+        SpawnPointQuality::AgainstWall
+    } else {
+        SpawnPointQuality::Good
+    }
+}
+
+/// Whether an NPC can walk 100 units from here in each of the four directions.
+fn has_room_around(geo: &crate::geo::GeoEngine, (x, y, z): (i32, i32, i32)) -> bool {
+    const FREE_DISTANCE: i32 = 100;
+    [
+        (FREE_DISTANCE, 0),
+        (-FREE_DISTANCE, 0),
+        (0, FREE_DISTANCE),
+        (0, -FREE_DISTANCE),
+    ]
+    .into_iter()
+    .all(|(dx, dy)| {
+        let (to_x, to_y) = (x + dx, y + dy);
+        geo.can_move_to_target(x, y, z, to_x, to_y, geo.get_height(to_x, to_y, z))
+    })
 }
 
 /// `ZoneForm.getRandomPoint`: uniform in the bounding box, rejection-sampled
