@@ -821,7 +821,7 @@ fn the_dist_ships_day_night_templates_and_non_default_groups() {
         .count();
     assert_eq!(
         non_default,
-        116,
+        142,
         "groups a script owns rather than the boot pass"
     );
     assert!(

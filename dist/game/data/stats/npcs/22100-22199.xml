@@ -4230,9 +4230,9 @@
 			<param name="MoveAroundSocial1" value="80" />
 			<param name="MoveAroundSocial2" value="98" />
 			<minions name="Privates">
-				<npc id="22156" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22157" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22158" count="1" respawnTime="0" weightPoint="1" />
+				<npc id="22156" count="2" respawnTime="0" weightPoint="1" /> <!-- Triol's Priest -->
+				<npc id="22157" count="1" respawnTime="0" weightPoint="1" /> <!-- Triol's Priest -->
+				<npc id="22158" count="2" respawnTime="0" weightPoint="1" /> <!-- Triol's Believer -->
 			</minions>
 			<skill name="PhysicalSpecial" id="4032" level="9" /> <!-- NPC Strike -->
 			<skill name="SpecialAttack" id="4641" level="10" /> <!-- NPC Super Strike -->
@@ -4534,9 +4534,9 @@
 			<param name="MoveAroundSocial1" value="80" />
 			<param name="MoveAroundSocial2" value="98" />
 			<minions name="Privates">
-				<npc id="22160" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22161" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22162" count="1" respawnTime="0" weightPoint="1" />
+				<npc id="22160" count="1" respawnTime="0" weightPoint="1" /> <!-- Triol's Priest -->
+				<npc id="22161" count="2" respawnTime="0" weightPoint="1" /> <!-- Ritual Sacrifice -->
+				<npc id="22162" count="2" respawnTime="0" weightPoint="1" /> <!-- Triol's Believer -->
 			</minions>
 			<skill name="PhysicalSpecial" id="4032" level="9" /> <!-- NPC Strike -->
 			<skill name="SpecialAttack" id="4641" level="10" /> <!-- NPC Super Strike -->
@@ -4839,9 +4839,9 @@
 			<param name="MoveAroundSocial1" value="80" />
 			<param name="MoveAroundSocial2" value="98" />
 			<minions name="Privates">
-				<npc id="22164" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22165" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22166" count="1" respawnTime="0" weightPoint="1" />
+				<npc id="22164" count="2" respawnTime="0" weightPoint="1" /> <!-- Triol's Believer -->
+				<npc id="22165" count="1" respawnTime="0" weightPoint="1" /> <!-- Triol's Priest -->
+				<npc id="22166" count="2" respawnTime="0" weightPoint="1" /> <!-- Triol's Believer -->
 			</minions>
 			<param name="SpecialDDMagicUse" value="30" />
 			<skill name="SpecialAttack" id="4641" level="10" /> <!-- NPC Super Strike -->
@@ -5151,9 +5151,9 @@
 			<param name="MoveAroundSocial1" value="80" />
 			<param name="MoveAroundSocial2" value="98" />
 			<minions name="Privates">
-				<npc id="22168" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22169" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22170" count="1" respawnTime="0" weightPoint="1" />
+				<npc id="22168" count="1" respawnTime="0" weightPoint="1" /> <!-- Triol's Priest -->
+				<npc id="22169" count="1" respawnTime="0" weightPoint="1" /> <!-- Ritual Sacrifice -->
+				<npc id="22170" count="3" respawnTime="0" weightPoint="1" /> <!-- Triol's Believer -->
 			</minions>
 			<skill name="PhysicalSpecial" id="4032" level="9" /> <!-- NPC Strike -->
 			<skill name="SpecialAttack" id="4641" level="10" /> <!-- NPC Super Strike -->
@@ -5439,9 +5439,9 @@
 			<param name="MoveAroundSocial1" value="80" />
 			<param name="MoveAroundSocial2" value="98" />
 			<minions name="Privates">
-				<npc id="22172" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22173" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22174" count="1" respawnTime="0" weightPoint="1" />
+				<npc id="22172" count="2" respawnTime="0" weightPoint="1" /> <!-- Ritual Sacrifice -->
+				<npc id="22173" count="1" respawnTime="0" weightPoint="1" /> <!-- Triol's Priest -->
+				<npc id="22174" count="2" respawnTime="0" weightPoint="1" /> <!-- Triol's Priest -->
 			</minions>
 			<param name="SpecialDDMagicUse" value="30" />
 			<skill name="SpecialAttack" id="4641" level="10" /> <!-- NPC Super Strike -->

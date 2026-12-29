@@ -138,27 +138,72 @@ pub(crate) fn despawn_group_named(world: &mut World, name: &str) {
     }
 }
 
+/// `ai="CallsReinforcements"`: once the corpse of the `caller` is gone, the
+/// group `reinforcements` of the same spawn appears.
+const CALLS_REINFORCEMENTS_AI: &str = "CallsReinforcements";
+const REINFORCEMENTS_GROUP: &str = "reinforcements";
+
+/// The reinforcements group of the spawn that this NPC is the caller of.
+fn reinforcements_called_by(world: &World, npc: &Npc) -> Option<(usize, usize)> {
+    let (spawn_idx, _, _) = npc.spawn_ref;
+    let template = world.data.spawn_data.spawns.get(spawn_idx)?;
+    let is_caller = template.ai.as_deref() == Some(CALLS_REINFORCEMENTS_AI)
+        && template.parameters.get("caller").is_some_and(|id| *id == npc.npc_id.to_string());
+    let group_idx = template
+        .groups
+        .iter()
+        .position(|group| group.name.as_deref() == Some(REINFORCEMENTS_GROUP))?;
+    is_caller.then_some((spawn_idx, group_idx))
+}
+
+pub(crate) fn call_reinforcements(world: &mut World, removed_npc: &Npc) {
+    if let Some((spawn_idx, group_idx)) = reinforcements_called_by(world, removed_npc) {
+        fill_group(world, spawn_idx, group_idx);
+    }
+}
+
+fn dismiss_reinforcements(world: &mut World, npc_oid: i32) {
+    let Some(npc) = world.objects.get_component::<Npc>(&npc_oid).cloned() else {
+        return;
+    };
+    let Some((spawn_idx, group_idx)) = reinforcements_called_by(world, &npc) else {
+        return;
+    };
+    let leave = world.data.spawn_data.spawns[spawn_idx]
+        .parameters
+        .get("reinforcementsLeaveWhenCallerReturns")
+        .is_some_and(|value| value == "true");
+    if leave {
+        despawn_group(world, spawn_idx, group_idx);
+    }
+}
+
 /// CT_0 `ImperialTombRooms.fillGroup`: every `<npc>` line of the named
 /// group is topped up to its `count` of living NPCs.
 pub(crate) fn fill_group_named(world: &mut World, name: &str) {
     for (spawn_idx, group_idx) in groups_named(world, name) {
         world.stopped_spawn_groups.remove(&(spawn_idx, group_idx));
-        let lines = world.data.spawn_data.spawns[spawn_idx].groups[group_idx].npcs.len();
-        for npc_idx in 0..lines {
-            let line = &world.data.spawn_data.spawns[spawn_idx].groups[group_idx].npcs[npc_idx];
-            let (npc_id, count) = (line.npc_id, line.count);
-            let alive = world.npcs_by_id.get(&npc_id).map_or(0, |oids| {
-                oids.iter()
-                    .filter(|oid| {
-                        world.objects.get_component::<Npc>(oid).is_some_and(|npc| npc.spawn_ref == (spawn_idx, group_idx, npc_idx))
-                            && !crate::game_loop::helpers::is_dead(world, **oid)
-                    })
-                    .count()
-            });
-            for _ in alive..count.max(0) as usize {
-                if let Some(oid) = crate::game_loop::npc::spawn_one(world, spawn_idx, group_idx, npc_idx) {
-                    crate::game_loop::npc::introduce_npc(world, oid);
-                }
+        fill_group(world, spawn_idx, group_idx);
+    }
+}
+
+/// Tops up every line of the group to its `count` of living NPCs.
+fn fill_group(world: &mut World, spawn_idx: usize, group_idx: usize) {
+    let lines = world.data.spawn_data.spawns[spawn_idx].groups[group_idx].npcs.len();
+    for npc_idx in 0..lines {
+        let line = &world.data.spawn_data.spawns[spawn_idx].groups[group_idx].npcs[npc_idx];
+        let (npc_id, count) = (line.npc_id, line.count);
+        let alive = world.npcs_by_id.get(&npc_id).map_or(0, |oids| {
+            oids.iter()
+                .filter(|oid| {
+                    world.objects.get_component::<Npc>(oid).is_some_and(|npc| npc.spawn_ref == (spawn_idx, group_idx, npc_idx))
+                        && !crate::game_loop::helpers::is_dead(world, **oid)
+                })
+                .count()
+        });
+        for _ in alive..count.max(0) as usize {
+            if let Some(oid) = crate::game_loop::npc::spawn_one(world, spawn_idx, group_idx, npc_idx) {
+                crate::game_loop::npc::introduce_npc(world, oid);
             }
         }
     }
@@ -252,9 +297,9 @@ pub struct SpawnActivity {
 }
 
 /// Apply the spawn template's `ai=` script to a freshly placed NPC. Called
-/// from the spawn path (Java's `onSpawnNpc` notification); only
-/// `NoRandomActivity` acts on individual NPCs.
+/// from the spawn path (Java's `onSpawnNpc` notification).
 pub(crate) fn apply_spawn_ai(world: &mut World, npc_oid: i32, spawn_idx: usize) {
+    dismiss_reinforcements(world, npc_oid);
     let Some(template) = world.data.spawn_data.spawns.get(spawn_idx) else {
         return;
     };

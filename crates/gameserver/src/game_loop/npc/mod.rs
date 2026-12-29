@@ -1004,6 +1004,7 @@ pub(crate) fn handle_npc_decay(world: &mut World, npc_oid: i32) {
     // despawn below drops along with the entity — so read it first.
     let corpse_pos = maybe_position(world, npc_oid);
     despawn_npc(world, npc_oid, region);
+    spawn_scripts::call_reinforcements(world, &npc);
     schedule_respawn(world, &npc, corpse_pos);
 }
 

@@ -13,6 +13,7 @@ const CID: u32 = 1;
 const LEADER_ID: i32 = 42000;
 const RAID_LEADER_ID: i32 = 42001;
 const MINION_ID: i32 = 42002;
+const REINFORCEMENT_ID: i32 = 42003;
 const LEADER_OID: i32 = NPC_OID;
 
 fn leader_template(
@@ -39,6 +40,8 @@ fn minion_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     m.base_hp_max = 200.0;
     m.collision_radius = 10.0;
     world.data.npc_data.insert_for_test(m);
+    let no_minions = vec![];
+    world.data.npc_data.insert_for_test(leader_template(REINFORCEMENT_ID, "Monster", no_minions));
     world.data.npc_data.insert_for_test(leader_template(
         LEADER_ID,
         "Monster",
@@ -627,4 +630,45 @@ fn nothing_spawns_inside_a_banned_area() {
     let placed = npcs_of_spawn(&mut world, spawn_idx);
     assert_eq!(placed.len(), 61);
     assert!(placed.iter().all(|&(_, x)| x > 500), "{placed:?}");
+}
+
+/// A caller with one reinforcement line of two NPCs in the same spawn.
+fn add_caller_with_reinforcements(world: &mut World, leave_when_caller_returns: bool) -> usize {
+    let spawn_idx = add_spawn_line(world, MINION_ID, 60);
+    let template = &mut world.data.spawn_data.spawns[spawn_idx];
+    template.ai = Some("CallsReinforcements".into());
+    template.parameters.insert("caller".into(), MINION_ID.to_string());
+    template.parameters.insert(
+        "reinforcementsLeaveWhenCallerReturns".into(),
+        leave_when_caller_returns.to_string(),
+    );
+    let mut reinforcements = template.groups[0].clone();
+    reinforcements.name = Some("reinforcements".into());
+    reinforcements.spawn_by_default = false;
+    reinforcements.npcs[0].npc_id = REINFORCEMENT_ID;
+    reinforcements.npcs[0].count = 2;
+    reinforcements.npcs[0].respawn_secs = 0;
+    template.groups.push(reinforcements);
+    spawn_idx
+}
+
+#[test]
+fn a_killed_caller_brings_reinforcements_once() {
+    for leave_when_caller_returns in [false, true] {
+        let (mut world, _db, _l) = minion_world();
+        let spawn_idx = add_caller_with_reinforcements(&mut world, leave_when_caller_returns);
+        crate::game_loop::npc::spawn_all(&mut world);
+        assert_eq!(npcs_of_spawn(&mut world, spawn_idx).len(), 1, "only the caller at first");
+
+        for _ in 0..2 {
+            let caller = world.npcs_by_id[&MINION_ID].iter().copied().next().unwrap();
+            world.objects.get_component_mut::<Vitals>(&caller).unwrap().dead = true;
+            crate::game_loop::npc::handle_npc_decay(&mut world, caller);
+            assert_eq!(npcs_of_spawn(&mut world, spawn_idx).len(), 2, "topped up to two");
+
+            crate::game_loop::npc::handle_npc_respawn(&mut world, spawn_idx, 0, 0);
+            let standing = if leave_when_caller_returns { 1 } else { 3 };
+            assert_eq!(npcs_of_spawn(&mut world, spawn_idx).len(), standing);
+        }
+    }
 }

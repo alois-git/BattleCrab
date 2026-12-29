@@ -2002,5 +2002,7 @@ These follow aCis, checked against two C4 packs.
 - **Areas from aCis** — official C4 does not cover Primeval Isle, the Crypts of
   Disgrace, the Den of Evil, the Pavel Ruins and the Frozen Labyrinth, so their
   monsters, treasure boxes and leaders' followers come from the aCis spawn lists.
+  So do those of the Pagan Temple, where a killed priest calls reinforcements
+  (`ai="CallsReinforcements"`); only the guards of Andreas van Halter stay ours.
   Ketra, Varka and the Stakato Nest keep our numbers, which are those of C4. Left
   out: the extra Ragna Orcs that aCis places while the raid boss Baranka is dead.
