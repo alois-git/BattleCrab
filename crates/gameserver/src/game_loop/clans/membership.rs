@@ -317,7 +317,7 @@ pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, 
         return;
     };
     clan.members.push(member.clone());
-    let pledge_class = clan.pledge_class_of(player_oid);
+    let clan_rank = clan.pledge_class_of(player_oid);
     // Java `player.setClanPrivileges(clan.getRankPrivs(player.getPowerGrade()))`.
     let privs = clan.rank_privs_of(grade);
     sync_clan_insignia(world, clan_id, player_oid);
@@ -327,7 +327,7 @@ pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, 
         p.clan_leader = false;
         p.power_grade = grade;
         p.pledge_type = pledge_type;
-        p.pledge_class = pledge_class;
+        p.set_clan_rank(clan_rank);
         p.clan_join_expiry_time = 0; // Java `setClanJoinExpiryTime(0)`
     }
     // Java's `Player.setPledgeClass` ends with `checkItemRestriction()`: the
@@ -487,7 +487,7 @@ pub(crate) fn remove_clan_member(
             p.clan_id = 0;
             p.clan_privs = 0;
             p.clan_leader = false;
-            p.pledge_class = 0;
+            p.set_clan_rank(0);
             p.ally_id = 0;
             p.clan_join_expiry_time = clan_join_expiry;
             if was_leader {
@@ -495,7 +495,7 @@ pub(crate) fn remove_clan_member(
             }
         }
         // `setPledgeClass` → `checkItemRestriction()`: leaving the clan drops
-        // the rank to 0 and takes the clan-gated gear off with it.
+        // the rank and takes the clan-gated gear off with it.
         crate::game_loop::items::check_item_restriction(world, member_oid);
         send_to_member(
             world,

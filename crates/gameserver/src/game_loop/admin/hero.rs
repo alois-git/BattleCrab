@@ -98,6 +98,7 @@ pub(crate) fn set_hero(world: &mut World, target: i32, hero: bool) {
         p.is_hero = hero;
         p.hero_aura = hero || (is_gm && gm_aura);
     }
+    crate::game_loop::clans::clan_skills::refresh_social_rank(world, target);
     super::skills::refresh_skill_list(world, target);
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
 }
@@ -147,6 +148,7 @@ pub(crate) fn set_noble(world: &mut World, target: i32, noble: bool) {
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
         p.is_noble = noble;
     }
+    crate::game_loop::clans::clan_skills::refresh_social_rank(world, target);
     super::skills::refresh_skill_list(world, target);
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
 }

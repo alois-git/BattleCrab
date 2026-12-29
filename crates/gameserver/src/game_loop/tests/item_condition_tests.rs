@@ -191,6 +191,23 @@ fn a_clan_leader_passes_any_pledge_class_and_minus_one_means_leaders_only() {
     );
 }
 
+/// The Apella armour: a noble without a clan has the rank for it, and loses the
+/// armour with his status.
+#[test]
+fn a_noble_without_a_clan_wears_what_asks_for_his_rank() {
+    use crate::game_loop::admin::hero::set_noble;
+    let (mut world, _rx, _db) = world_with_gated_item(Cond::PledgeClass(5), 1518);
+    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
+    assert!(!is_equipped(&world, ITEM_OID), "no rank yet");
+
+    set_noble(&mut world, PLAYER, true);
+    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
+    assert!(is_equipped(&world, ITEM_OID));
+
+    set_noble(&mut world, PLAYER, false);
+    assert!(!is_equipped(&world, ITEM_OID));
+}
+
 /// `GMItemRestriction` is **True** on this dist, which is what makes the
 /// override inert here — the whole reason the key had nothing to gate before
 /// the conditions landed.

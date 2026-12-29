@@ -354,18 +354,16 @@ fn siege_zone(world: &World, who: &Effector, value: i32) -> bool {
     (value & COND_CAST_NEUTRAL) != 0 && state == 0
 }
 
-/// `ConditionPlayerPledgeClass`: a clan is required, a **leader** passes any
-/// value, and `-1` means leaders only.
+/// `ConditionPlayerPledgeClass`: a clan leader passes any value, and `-1` means
+/// leaders only. No clan is needed, so a noble without one has his own rank
+/// (aCis `ItemCondSocialClass`; CT_0 asks for a clan).
 fn pledge_class(world: &World, who: &Effector, min: i32) -> bool {
     let Some(player_oid) = who.player else {
         return false;
     };
-    if acting_clan_of(world, who).is_none() {
-        return false;
-    }
-    let leader = is_clan_leader(world, player_oid);
-    if min == -1 && !leader {
-        return false;
+    let leader = acting_clan_of(world, who).is_some() && is_clan_leader(world, player_oid);
+    if min == -1 {
+        return leader;
     }
     leader
         || world

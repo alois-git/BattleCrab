@@ -347,10 +347,11 @@ pub struct Player {
     pub clan_id: i32,
     pub clan_privs: i32,
     pub clan_leader: bool,
-    /// `ClanMember.calculatePledgeClass` result, denormalized here so the
-    /// UserInfo/CharInfo builders (store-only, no `World.clans` access) can
-    /// write it. Drives the on-head clan-rank crown; recomputed alongside
-    /// `clan_leader` whenever clan membership or level changes.
+    /// The social rank (aCis `ClanMember.calculatePledgeClass`), kept here so
+    /// the UserInfo/CharInfo builders (store-only, no `World.clans` access) can
+    /// write it. Drives the on-head clan-rank crown. Set it with
+    /// [`Self::set_clan_rank`] whenever the clan, its level or the noble or
+    /// hero status changes.
     pub pledge_class: u8,
     /// `characters.clan_create_expiry_time` — the 10-day recreate cooldown.
     pub clan_create_expiry_time: i64,
@@ -583,6 +584,11 @@ impl ShotType {
     }
 }
 
+/// Baron.
+const NOBLE_SOCIAL_RANK: u8 = 5;
+/// Marquis.
+const HERO_SOCIAL_RANK: u8 = 8;
+
 impl Player {
     /// Java `PlayerAppearance.getVisibleClanId()` and its crest/ally siblings:
     /// while a cursed weapon is held the wielder shows **no pledge at all** —
@@ -665,6 +671,22 @@ impl Player {
     /// Java `canOverrideCond(PlayerCondOverride)` — bit = the enum ordinal.
     pub fn can_override_cond(&self, ordinal: u8) -> bool {
         self.cond_overrides & (1u64 << ordinal) != 0
+    }
+
+    /// The rank nobles and heroes have at least, also without a clan.
+    pub fn minimum_social_rank(&self) -> u8 {
+        if self.is_hero {
+            HERO_SOCIAL_RANK
+        } else if self.is_noble {
+            NOBLE_SOCIAL_RANK
+        } else {
+            0
+        }
+    }
+
+    /// Sets the social rank from the rank in the clan (0 without a clan).
+    pub fn set_clan_rank(&mut self, clan_rank: u8) {
+        self.pledge_class = clan_rank.max(self.minimum_social_rank());
     }
 
     /// `Creature.isFlying()` for a player. Java flips an explicit `_isFlying`

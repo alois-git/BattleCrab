@@ -377,14 +377,14 @@ fn elf_human_change1_html_pages_exist_in_dist() {
     let sets: [(&str, &[i32], &[u32], &[u32], &str); 2] = [
         (
             "ai/others/VillageMaster/ElfHumanFighterChange1",
-            &[30066, 30288, 30373, 32094],
+            &[30066, 30288, 30373],
             &[21, 25, 29, 33, 37],
             &[1, 11, 18, 19, 20],
             "30066-41.htm",
         ),
         (
             "ai/others/VillageMaster/ElfHumanWizardChange1",
-            &[30037, 30070, 30289, 32095, 32098],
+            &[30037, 30070, 30289, 32098],
             &[18, 22, 26, 30],
             &[1, 8, 15, 16, 17],
             "30037-34.htm",
@@ -1489,4 +1489,34 @@ fn village_master_links_open_only_the_listed_pages() {
     assert_eq!(event(&mut world, &mut rx, "OrcChange1", "30500-14.htm"), None, "the success page is not a link");
     assert_eq!(event(&mut world, &mut rx, "OrcChange1", "46"), None, "Destroyer is not a first transfer");
     assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().class_id, 44);
+}
+
+/// Schule and Marie of Schuttgart: masters of the second class change, reached
+/// from the link of their own window.
+#[test]
+fn the_schuttgart_masters_do_the_second_class_change() {
+    let cases = [
+        (32094, "ElfHumanFighterChange2", 1, 2, [2627, 2734, 2762]),
+        (32095, "ElfHumanClericChange2", 15, 16, [2721, 2734, 2820]),
+    ];
+    for (master, script, first_class, second_class, marks) in cases {
+        let (mut world, _db_rx, _link_rx) = quest_test_world();
+        world.data = dist::game_data_owned();
+        add_test_npc(&mut world, NPC_OID, master, "VillageMaster", 70, 100, 0, 0);
+        let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+        set_level_race_class(&mut world, 3001, 40, 0, first_class);
+        for mark in marks {
+            inventory::add_inventory_item(&mut world, 3001, mark, 1);
+        }
+        handle_action(&mut world, 1, &action_body(NPC_OID, 0));
+        drain(&mut rx);
+        handle_action(&mut world, 1, &action_body(NPC_OID, 0));
+        let window = drain(&mut rx).iter().rev().find_map(|p| decode_npc_html(p)).expect("the master's window");
+        assert!(window.contains(&format!("Script {script}\"")), "{window}");
+        assert!(window.contains("Script GuildMaster Subclass 0\""), "{window}");
+        assert!(!window.contains("Change1"), "{window}");
+
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {script} {second_class}"));
+        assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().class_id, second_class, "{master}");
+    }
 }

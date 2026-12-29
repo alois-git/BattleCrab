@@ -43,12 +43,16 @@ fn member_qualifies_for_clan_skill(
     else {
         return true;
     };
-    let pledge_class = world
+    let clan_rank = world
         .clans
         .get(&clan_id)
         .map(|c| c.pledge_class_of(member_oid))
         .unwrap_or(0);
-    pledge_class as i32 + 1 >= req as i32
+    let status_rank = world
+        .objects
+        .get_component::<Player>(&member_oid)
+        .map_or(0, Player::minimum_social_rank);
+    i32::from(clan_rank.max(status_rank)) + 1 >= i32::from(req)
 }
 
 /// Fold a clan (passive) skill's stat effects onto a member as a hidden
@@ -137,6 +141,47 @@ pub(crate) fn apply_clan_skills_to_member(world: &mut World, clan_id: i32, membe
         let pkt = server_packets::pledge_skill_list(&clan_skill_pairs(world, clan_id));
         helpers::send_to_client(world, cid, pkt);
     }
+}
+
+/// Works the social rank out again after the noble or hero status changed, with
+/// what depends on it: clan skills and worn items (aCis
+/// `Player.refreshPledgeClass`).
+pub(crate) fn refresh_social_rank(world: &mut World, player_oid: i32) {
+    let Some(player) = world.objects.get_component::<Player>(&player_oid) else {
+        return;
+    };
+    let (clan_id, old_rank) = (player.clan_id, player.pledge_class);
+    let clan_rank = world.clans.get(&clan_id).map_or(0, |clan| clan.pledge_class_of(player_oid));
+    let Some(player) = world.objects.get_component_mut::<Player>(&player_oid) else {
+        return;
+    };
+    player.set_clan_rank(clan_rank);
+    if player.pledge_class == old_rank {
+        return;
+    }
+    if world.clans.contains_key(&clan_id) && !crate::game_loop::olympiad::matches::in_match(world, player_oid) {
+        remove_clan_skills_above_rank(world, clan_id, player_oid);
+        apply_clan_skills_to_member(world, clan_id, player_oid);
+    }
+    crate::game_loop::items::check_item_restriction(world, player_oid);
+}
+
+fn remove_clan_skills_above_rank(world: &mut World, clan_id: i32, member_oid: i32) {
+    let held: Vec<(i32, i32)> = world
+        .objects
+        .get_component::<ClanSkills>(&member_oid)
+        .map(|skills| skills.0.iter().map(|(&id, &level)| (id, level)).collect())
+        .unwrap_or_default();
+    for (id, level) in held {
+        if member_qualifies_for_clan_skill(world, clan_id, member_oid, id, level) {
+            continue;
+        }
+        crate::game_loop::skills::effects::handle_buff_expire(world, member_oid, id);
+        if let Some(skills) = world.objects.get_component_mut::<ClanSkills>(&member_oid) {
+            skills.0.remove(&id);
+        }
+    }
+    refresh_skill_list(world, member_oid);
 }
 
 /// CT_0 `SkillData.getSiegeSkills(noble, hasCastle)`.
@@ -325,14 +370,14 @@ pub(crate) fn force_new_leader(world: &mut World, clan_id: i32, new_leader: i32)
         // Java `Clan.setNewLeader` re-derives **both** ranks through
         // `setPledgeClass(calculatePledgeClass(...))` — the handover moves the
         // crown, and with it the pledge class the clan-rank gear is gated on.
-        let pledge_class = world
+        let clan_rank = world
             .clans
             .get(&clan_id)
             .map_or(0, |c| c.pledge_class_of(oid));
         if let Some(p) = world.objects.get_component_mut::<Player>(&oid) {
             p.clan_leader = is_leader;
             p.clan_privs = if is_leader { ALL_CLAN_PRIVILEGES } else { 0 };
-            p.pledge_class = pledge_class;
+            p.set_clan_rank(clan_rank);
         } else {
             let _ = world.db.send(DbCommand::UpdateCharClan {
                 char_id: oid,

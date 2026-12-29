@@ -335,7 +335,7 @@ pub(crate) fn create_clan(world: &mut World, leader_oid: i32, name: &str) -> Opt
         p.clan_privs = ALL_CLAN_PRIVILEGES;
         p.clan_leader = true;
         p.power_grade = 1;
-        p.pledge_class = clan.pledge_class_of(leader_oid); // 0 at level 0
+        p.set_clan_rank(clan.pledge_class_of(leader_oid));
     }
 
     send_to_client(
@@ -390,12 +390,12 @@ pub(crate) fn set_clan_level(world: &mut World, clan_id: i32, level: i32) {
     for oid in member_ids {
         // The level change may cross a pledge-class boundary (the on-head crown);
         // recompute per member before the UserInfo/CharInfo re-broadcast.
-        let pledge_class = world
+        let clan_rank = world
             .clans
             .get(&clan_id)
             .map_or(0, |c| c.pledge_class_of(oid));
         if let Some(p) = world.objects.get_component_mut::<Player>(&oid) {
-            p.pledge_class = pledge_class;
+            p.set_clan_rank(clan_rank);
         }
         // `setPledgeClass` → `checkItemRestriction()`.
         crate::game_loop::items::check_item_restriction(world, oid);
@@ -472,7 +472,7 @@ pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
                 p.clan_id = 0;
                 p.clan_privs = 0;
                 p.clan_leader = false;
-                p.pledge_class = 0;
+                p.set_clan_rank(0);
                 p.ally_id = 0;
                 if *oid == leader_id {
                     p.clan_create_expiry_time = leader_expiry;
@@ -539,7 +539,7 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
         return;
     }
     let level = p.level;
-    let (is_leader, pledge_class) = world
+    let (is_leader, clan_rank) = world
         .clans
         .get(&clan_id)
         .map(|c| (c.leader_id == object_id, c.pledge_class_of(object_id)))
@@ -559,7 +559,7 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
     crate::game_loop::hall_siege::on_enter_world(world, object_id);
     if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
         p.clan_leader = is_leader;
-        p.pledge_class = pledge_class;
+        p.set_clan_rank(clan_rank);
         if is_leader {
             p.clan_privs = ALL_CLAN_PRIVILEGES;
             p.power_grade = 1;
