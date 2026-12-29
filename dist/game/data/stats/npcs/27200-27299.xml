@@ -724,6 +724,7 @@
 			</speed>
 			<hitTime>350</hitTime>
 		</stats>
+		<status undying="true" />
 		<skillList>
 			<skill id="4073" level="6" /> <!-- Shock -->
 			<skill id="4414" level="1" /> <!-- Heavy Armor Type -->
