@@ -15,10 +15,8 @@ const ATTACKER_MAX_CLANS: usize = 256;
 const DEFENDER_MAX_CLANS: usize = 255;
 pub(super) const REGISTRATION_CLOSE_BEFORE_MS: i64 = MILLIS_PER_DAY;
 
-/// The result of a clan trying to register for a siege — each variant is one
-/// branch of Java's `checkIfCanRegister` (plus the two side-specific pre-checks
-/// in `registerAttacker`/`registerDefender`), so the caller can pick the right
-/// SystemMessage without re-deriving why.
+/// The result of a clan trying to register for a siege. Each refusal has its own message
+/// for the player.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RegisterOutcome {
     /// The clan may register (and, from [`register`], now has).
@@ -100,9 +98,8 @@ fn is_ally_on_other_side(world: &World, castle_id: i32, clan_id: i32, attacker: 
     })
 }
 
-/// Java `checkIfCanRegister` plus the side-specific pre-checks of
-/// `registerAttacker`/`registerDefender`, in Java's order. Pure — decides only,
-/// changes nothing.
+/// Whether the clan may register on this side. The order of the checks decides which
+/// message the player sees.
 pub(crate) fn check_can_register(
     world: &World,
     castle_id: i32,
@@ -112,7 +109,6 @@ pub(crate) fn check_can_register(
 ) -> RegisterOutcome {
     let owner = owner_clan_id_opt(world, castle_id);
 
-    // Side-specific pre-checks (Java runs these before checkIfCanRegister).
     if attacker {
         // Allied with the owner? A castle owner's allies can't besiege it.
         if let Some(owner_id) = owner {
@@ -196,10 +192,8 @@ fn side_counts(world: &World, castle_id: i32) -> (usize, usize) {
     (attackers, defenders)
 }
 
-/// Register a clan for a siege (Java `registerAttacker`/`registerDefender`). On
-/// [`RegisterOutcome::Approved`] the clan is added — attackers as `Attacker`,
-/// defenders as `DefenderPending` (awaiting the owner's approval) — and the row
-/// is persisted. Any other outcome changes nothing.
+/// Registers a clan if [`check_can_register`] allows it. A defender then waits for the
+/// owner's approval.
 pub(crate) fn register(
     world: &mut World,
     castle_id: i32,
@@ -227,8 +221,7 @@ pub(crate) fn register(
     RegisterOutcome::Approved
 }
 
-/// Java `approveSiegeDefenderClan`: the owner promotes a pending defender to a
-/// full defender. Returns whether a pending row was found and promoted.
+/// The owner approves a waiting defender. Returns whether that clan was waiting.
 pub(crate) fn approve_defender(world: &mut World, castle_id: i32, clan_id: i32) -> bool {
     let promoted = world.sieges.get_mut(&castle_id).is_some_and(|siege| {
         siege
@@ -272,8 +265,7 @@ pub(crate) fn cancel_registration(
     Ok(())
 }
 
-/// Java `removeSiegeClan`: drops a clan's registration, whatever the moment.
-/// Returns whether it was registered.
+/// Removes a clan's registration, even during the siege. Returns whether it was registered.
 pub(crate) fn remove_registration(world: &mut World, castle_id: i32, clan_id: i32) -> bool {
     if clan_id <= 0 {
         return false;

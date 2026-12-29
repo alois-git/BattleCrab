@@ -253,9 +253,7 @@ fn close_registration(world: &mut World, castle_id: i32) {
     clear_siege_waiting_clans(world, castle_id);
 }
 
-/// Java `Siege.clearSiegeWaitingClan()` — drop every defender still awaiting the
-/// owner's approval (`siege_clans.type = 2`) once registration closes. An
-/// unapproved defender does not become one by default.
+/// Drops the defenders whom the owner has not approved when the registration closes.
 fn clear_siege_waiting_clans(world: &mut World, castle_id: i32) {
     let waiting: Vec<i32> = world
         .sieges

@@ -22,14 +22,10 @@ use crate::model::siege::{SiegeClanType, SiegeSide};
 use crate::model::{Player, PlayerData};
 use crate::network::server_packets::sm_ids;
 use crate::world::{World, region_of};
-/// `SiegeManager.getBloodAllianceReward()` — `Siege.ini BloodAllianceReward = 0`
-/// on this dist, so holding a castle awards nothing in Interlude Classic. Kept
-/// as the single knob: raising it lights up the whole [`increase_blood_alliance`]
-/// path without any other change.
+/// Holding a castle through a siege awards no Blood Alliances in Interlude.
 pub(crate) const BLOOD_ALLIANCE_REWARD: i32 = 0;
 
-/// Java `Clan.increaseBloodAllianceCount` — the owner held its castle through
-/// the siege, so bump (and persist) its blood-alliance count by the reward.
+/// The owner held its castle through the siege.
 pub(super) fn increase_blood_alliance(world: &mut World, clan_id: i32) {
     let Some(clan) = world.clans.get_mut(&clan_id) else {
         return;
@@ -72,26 +68,7 @@ pub(super) fn record_castle_taken_for_nobles(world: &mut World, castle_id: i32) 
     }
 }
 
-/// Java `Castle.setOwner` (from the throne-room artifact) + `Siege.midVictory`
-/// core: an attacker captures the castle mid-siege. Ownership transfers to
-/// `new_clan_id`. The registered clans of the captor's alliance now defend with
-/// it, and every other clan attacks.
-///
-/// Reached in production: the Holy Artifact (type `Artefact`, e.g. Gludio's
-/// 35063) is a permanent castle spawn, and an attacking clan's leader who
-/// finishes an Imprint cast on it during an active siege lands in
-/// [`super::engrave`] → here.
-///
-/// Castle crests are modelled end to end even though the display is inert on
-/// this dist: `Npc.onSpawn`'s tax-zone `setClanId` lives in
-/// `spawn_npc_entity` (gated on `ShowCrestWithoutQuest ||
-/// castle.show_npc_crest` — `NPC.ini` ships the former `False`, the DB column
-/// defaults `'false'`, and `setShowNpcCrest(true)` appears nowhere in the
-/// Java tree, so only an operator flipping one of them shows anything),
-/// `NpcInfo` carries the CLAN component (`visibility::npc_clan_block`), and
-/// every ownership change resets the castle flag to false exactly like
-/// `Castle.setOwner`.
-/// `Castle.setShowNpcCrest` — flip the flag and persist it when it changes.
+/// Shows or hides the owner's crest on the castle's NPCs.
 pub(crate) fn set_show_npc_crest(world: &mut World, castle_id: i32, show: bool) {
     if let Some(c) = world.castle_mut(castle_id)
         && c.show_npc_crest != show
@@ -184,8 +161,7 @@ pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
         clan_id: new_clan_id,
         castle_id,
     });
-    // `Castle.setOwner` → `setShowNpcCrest(false)`: a change of hands always
-    // resets the crest display.
+    // A new owner starts with its crest hidden.
     set_show_npc_crest(world, castle_id, false);
 
     if let Some(clan_info) = clans::pledge_show_info_update_of(world, new_clan_id) {
@@ -231,9 +207,7 @@ pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
         });
     }
 
-    // `_castle.setFirstMidVictory(true)` — the castle has now been engraved
-    // once, which is what finally lets two *attacker* clans fight each other
-    // (`isAutoAttackable`'s siege block reads this).
+    // From the first capture on, attacking clans can also fight each other.
     if let Some(c) = world.castle_mut(castle_id) {
         c.first_mid_victory = true;
     }
@@ -352,12 +326,11 @@ pub(super) fn banish_non_defenders(
     }
 }
 
-/// `User::AdjustStartPoint` of the official C4 server: a character who logs in on
-/// the field of a running siege appears somewhere else. Game masters are left
-/// alone.
+/// A character who logs in on the field of a running siege appears somewhere else, as on
+/// the official C4 server. Game masters are left alone.
 ///
-/// This runs before the client is told where the character stands, so the player
-/// sees no teleport.
+/// This runs before the client is told where the character stands, so the player sees no
+/// teleport.
 pub(crate) fn move_off_battlefield_at_login(world: &World, character: &mut PlayerData) {
     if character.player.is_gm(&world.data) {
         return;

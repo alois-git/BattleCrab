@@ -53,10 +53,8 @@ pub(crate) fn use_ticket(
     );
 }
 
-/// `MercTicket.onPlayerDlgAnswer` — the confirmation came back.
-///
-/// Returns whether this handler claimed the answer, so the shared `DlgAnswer`
-/// dispatch can fall through to its other claimants.
+/// The player answered the question whether to post the mercenary. Returns false when the
+/// answer belongs to another question.
 pub(crate) fn handle_confirm(world: &mut World, object_id: i32, accepted: bool) -> bool {
     let Some(item_object_id) = world
         .objects

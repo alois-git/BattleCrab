@@ -13,8 +13,7 @@ use crate::model::door::Door;
 use crate::model::siege::{SavedDoorDamage, SiegeSide};
 use crate::network::server_packets::{SmParam, sm_ids};
 use crate::world::World;
-/// Despawn every NPC spawned for this siege (Java `removeSiegeGuards` + the
-/// control/flame towers — the latter unported yet).
+/// Removes the guards and towers that this siege spawned.
 pub(super) fn despawn_siege_npcs(world: &mut World, castle_id: i32) {
     let oids = world
         .sieges
@@ -30,9 +29,7 @@ pub(super) fn despawn_siege_npcs(world: &mut World, castle_id: i32) {
     }
 }
 
-/// The object ids of a castle's doors — the doors standing inside its siege
-/// zone (Java `Door.getCastle()` is region-based; the siege-zone polygon is the
-/// port's proxy for the castle grounds).
+/// The doors that stand inside the castle's siege zone.
 fn castle_door_oids(world: &World, castle_id: i32) -> Vec<i32> {
     world
         .door_regions
@@ -112,11 +109,11 @@ pub(super) fn damage_castle_doors(
     }
 }
 
-/// Whether the attacker may attack this door now: a castle's door while its
-/// siege runs, unless the attacker or their master defends the castle
-/// (`Door.isAutoAttackable`). The attackers of Devastated Castle and of Fortress
-/// of the Dead can break the doors during the battle; no other clan hall has doors
-/// that can be broken.
+/// Whether the attacker may attack this door now.
+///
+/// A castle's doors can be attacked while its siege runs, but not by its defenders or their
+/// summons. Devastated Castle and Fortress of the Dead are the only clan halls with doors
+/// that can be broken, and only their attackers can do it.
 pub(crate) fn attackable_door(world: &World, attacker_oid: i32, door_oid: i32) -> bool {
     if !world.objects.has_component::<Door>(&door_oid) {
         return false;
@@ -177,10 +174,7 @@ pub(crate) fn damage_door(
         crate::game_loop::npc::doors::open_door(world, door_oid);
         tell_defenders_of_breach(world, door_oid);
     } else {
-        // Java `Door.reduceCurrentHp` → `broadcastStatusUpdate`: the gate's HP
-        // and its 0..6 crack grade go out on **every** hit, which is what makes
-        // a gate under attack visibly fall apart. Only the breach was announced
-        // before, so a besieged gate looked untouched until it burst open.
+        // Every hit is announced, so players see the gate fall apart step by step.
         crate::game_loop::npc::doors::broadcast_status(world, door_oid);
     }
     breached
@@ -263,10 +257,7 @@ pub(crate) fn engrave(world: &mut World, player_oid: i32, artifact_oid: i32, sid
     capture(world, castle_id, clan_id);
 }
 
-/// Java `Castle.oustAllPlayers()` → `getTeleZone().oustAllPlayers()`: every
-/// player standing in the castle's `ResidenceTeleportZone` (the owner-restart
-/// territory) is dropped on one of the zone's `<spawn>` points — the inner
-/// castle. Used by the mass gatekeeper's `MASS_TELEPORT`.
+/// Teleports everyone in the castle to its inner spawn points. The mass gatekeeper uses it.
 pub(crate) fn oust_all_players(world: &mut World, castle_id: i32) {
     let Some(zone) = world.data.zone_data.residence_teleport_zone(castle_id) else {
         return;

@@ -37,7 +37,6 @@ pub(super) fn spawn_siege_npc(world: &mut World, castle_id: i32, spawn: SiegeSpa
         spawn.heading,
     )?;
     crate::game_loop::npc::introduce_npc(world, oid);
-    // Java `spawnControlTower` counts the live control towers.
     let is_control_tower = world
         .data
         .npc_data
@@ -56,9 +55,7 @@ pub(super) fn spawn_siege_npc(world: &mut World, castle_id: i32, spawn: SiegeSpa
     Some(oid)
 }
 
-/// The castle whose siege is **currently running** over `(x, y, z)` — the siege
-/// zone lookup plus the `in_progress` test every "is this spot a live
-/// battlefield" check needs.
+/// The castle whose siege is running at this spot.
 pub(crate) fn active_siege_castle_at(world: &World, x: i32, y: i32, z: i32) -> Option<i32> {
     let castle_id = world.data.zone_data.siege_castle_at(x, y, z)?;
     world
@@ -68,9 +65,8 @@ pub(crate) fn active_siege_castle_at(world: &World, x: i32, y: i32, z: i32) -> O
         .map(|_| castle_id)
 }
 
-/// The battlefield whose battle runs at `(x, y, z)`: a castle's id, or a
-/// siegable clan hall's (CT_0 `SiegeZone.isActive()`, which both kinds of
-/// siege share). The two id ranges do not overlap.
+/// The id of the castle or clan hall whose battle is running at this spot. The two id
+/// ranges do not overlap.
 pub(crate) fn active_siege_field_at(world: &World, x: i32, y: i32, z: i32) -> Option<i32> {
     active_siege_castle_at(world, x, y, z)
         .or_else(|| crate::game_loop::hall_siege::active_hall_at(world, x, y, z))
@@ -358,8 +354,7 @@ pub(crate) fn headquarters_of_clan(world: &World, clan_id: i32) -> Vec<i32> {
         .collect()
 }
 
-/// Whether an NPC is a registered HQ flag standing in an active siege —
-/// attackable so defenders can destroy it (Java `SiegeFlag.isAutoAttackable`).
+/// Whether an NPC is the headquarters flag of a running siege. Defenders can destroy it.
 pub(crate) fn attackable_siege_flag(world: &World, npc_oid: i32) -> bool {
     world
         .sieges
@@ -371,8 +366,7 @@ pub(crate) fn attackable_siege_flag(world: &World, npc_oid: i32) -> bool {
             .any(|s| s.is_in_siege() && s.flags.values().any(|oids| oids.contains(&npc_oid)))
 }
 
-/// Java `Siege.killedFlag` — a defender destroyed an attacker's HQ flag; drop it
-/// so the attacker loses that respawn point.
+/// A destroyed headquarters flag is no longer a respawn point of its clan.
 pub(crate) fn killed_siege_flag(world: &mut World, npc_oid: i32) {
     for siege in world.sieges.values_mut() {
         if siege.remove_flag(npc_oid) {
@@ -386,9 +380,7 @@ pub(crate) fn killed_siege_flag(world: &mut World, npc_oid: i32) {
     }
 }
 
-/// Whether `player_oid`'s clan defends `castle_id` — the castle owner or a
-/// registered defender clan (Java `Siege.checkIsDefender`, which counts the
-/// owner). Non-players and clanless players are never defenders.
+/// Whether the player's clan owns the castle or is registered to defend it.
 pub(crate) fn is_siege_defender(world: &World, castle_id: i32, player_oid: i32) -> bool {
     let Some(clan_id) = world
         .objects
@@ -438,16 +430,13 @@ pub(crate) fn active_siege_guard_field(world: &World, guard_oid: i32) -> Option<
     active_siege_field_at(world, pos.x, pos.y, pos.z)
 }
 
-/// Whether a stationed siege guard (`Defender`) is attackable by `attacker_oid`:
-/// the guard stands in an active siege zone and the attacker is not one of that
-/// castle's defenders (Java `Defender.isAutoAttackable` — attackable during the
-/// siege by anyone who isn't a registered defender of this field). The same
-/// predicate decides who a guard aggros (its enemies).
+/// Whether a castle or hall guard is an enemy of the attacker. This also decides whom the
+/// guard attacks.
 ///
-/// A clan hall's guards follow CT_0 `Defender.isAutoAttackable` to the letter:
-/// they are enemies of players outside every siege and of other fields'
-/// defenders, but not of the hall's attackers (siege state 1), who must force
-/// the attack.
+/// A castle's guards are enemies of everyone in the siege zone who does not defend the
+/// castle. A clan hall's guards are enemies of players outside every siege and of the
+/// defenders of other fields, but not of the hall's own attackers, who must force the
+/// attack.
 pub(crate) fn attackable_siege_guard(world: &World, guard_oid: i32, attacker_oid: i32) -> bool {
     match active_siege_guard_field(world, guard_oid) {
         Some(hall_id) if world.hall_sieges.contains_key(&hall_id) => {

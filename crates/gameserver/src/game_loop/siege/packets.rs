@@ -77,9 +77,8 @@ fn send_register_outcome(world: &World, client_id: u32, castle_id: i32, outcome:
     }
 }
 
-/// `RequestJoinSiege` (0xAD): a `CS_MANAGE_SIEGE` clan leader registers as
-/// attacker/defender (`isJoining==1`) or cancels (`isJoining==0`) for a castle
-/// siege, then gets the refreshed `SiegeInfo` window (Java `listRegisterClan`).
+/// `RequestJoinSiege` (0xAD): a clan registers for a siege or cancels its registration. The
+/// player then gets the refreshed siege window.
 pub(crate) fn handle_request_join_siege(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -99,7 +98,6 @@ pub(crate) fn handle_request_join_siege(world: &mut World, client_id: u32, body:
         return;
     }
 
-    // `hasClanPrivilege(CS_MANAGE_SIEGE)`.
     let authorized = world
         .clans
         .get(&clan_id)
@@ -108,7 +106,7 @@ pub(crate) fn handle_request_join_siege(world: &mut World, client_id: u32, body:
         send_sm_to(world, client_id, sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
         return;
     }
-    // Not a castle: CT_0 goes on to the siegable hall with that id.
+    // The id belongs to a clan hall with a siege.
     if !world.castles.iter().any(|c| c.id == castle_id) {
         crate::game_loop::hall_siege::handle_join(
             world,
@@ -146,9 +144,7 @@ pub(crate) fn handle_request_join_siege(world: &mut World, client_id: u32, body:
     send_siege_info(world, client_id, castle_id, clan_id, player, now);
 }
 
-/// Java `Siege.listRegisterClan(player)` — the same window, opened by talking
-/// to a castle's Siege Manager NPC as a non-owner (`ai/others/
-/// CastleSiegeManager`). Resolves the caller's clan itself.
+/// Opens the siege window for a player who talks to the castle's siege manager.
 pub(crate) fn list_register_clan(world: &World, client_id: u32, player: i32, castle_id: i32) {
     let clan_id = clan_of_or_zero(world, player);
     send_siege_info(
@@ -161,7 +157,6 @@ pub(crate) fn list_register_clan(world: &World, client_id: u32, player: i32, cas
     );
 }
 
-/// Java `Siege.listRegisterClan` → `new SiegeInfo(castle, player)`.
 pub(crate) fn send_siege_info(
     world: &World,
     client_id: u32,
@@ -285,8 +280,8 @@ pub(crate) fn handle_request_confirm_siege_waiting_list(
     send_defender_list(world, client_id, castle_id);
 }
 
-/// Java `RequestSetCastleSiegeTime` (client 0xAF): the castle owner's clan leader
-/// chooses another time for the next siege.
+/// `RequestSetCastleSiegeTime` (0xAF): the leader of the owning clan chooses another time
+/// for the next siege.
 pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -297,7 +292,6 @@ pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id:
     };
     let chosen_millis = time_secs as i64 * 1000;
 
-    // `getCastleById == null → return`.
     if !world.castles.iter().any(|c| c.id == castle_id) {
         return;
     }
@@ -310,12 +304,9 @@ pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id:
         .clans
         .get(&clan_id)
         .is_some_and(|c| c.leader_id == player);
-    // Gates: the owner's clan (or an unowned castle) + clan leader + the window
-    // still open (Java's warnings on each failed branch, which we just drop).
     if (owner_id != 0 && owner_id != clan_id) || !is_leader {
         return;
     }
-    // `isSiegeTimeValid`.
     let now = commons::util::now_millis();
     if !selectable_siege_times(world, castle_id, now).contains(&chosen_millis) {
         return;
@@ -325,8 +316,7 @@ pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id:
     send_siege_info(world, client_id, castle_id, clan_id, player, now);
 }
 
-/// Java `new SiegeDefenderList(castle)`: the owner clan first, then confirmed
-/// defenders, then pending defenders.
+/// Lists the owner first, then the approved defenders, then those who wait for approval.
 fn send_defender_list(world: &World, client_id: u32, castle_id: i32) {
     let owner_id = owner_clan_id_opt(world, castle_id).unwrap_or(0);
     let mut entries: Vec<server_packets::DefenderEntry> = Vec::new();
@@ -358,8 +348,7 @@ fn send_defender_list(world: &World, client_id: u32, castle_id: i32) {
     send_to_client(world, client_id, pkt);
 }
 
-/// Java `RequestSiegeAttackerList` (client 0xAB): send the castle's registered
-/// attacker clans to the viewer (Java gates on nothing — any in-game player).
+/// `RequestSiegeAttackerList` (0xAB): any player can see the registered attackers.
 pub(crate) fn handle_request_siege_attacker_list(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(castle_id) = commons::network::PacketReader::new(body).read_i32() else {
         return;
@@ -385,8 +374,7 @@ pub(crate) fn handle_request_siege_attacker_list(world: &mut World, client_id: u
     send_to_client(world, client_id, pkt);
 }
 
-/// Java `RequestSiegeDefenderList` (client 0xAC): send the castle's owner +
-/// defender roster to the viewer (reusing the owner-approval list builder).
+/// `RequestSiegeDefenderList` (0xAC): any player can see the owner and the defenders.
 pub(crate) fn handle_request_siege_defender_list(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(castle_id) = commons::network::PacketReader::new(body).read_i32() else {
         return;
@@ -397,8 +385,6 @@ pub(crate) fn handle_request_siege_defender_list(world: &mut World, client_id: u
     send_defender_list(world, client_id, castle_id);
 }
 
-/// Build one attacker row from a clan (Java `SiegeAttackerList` — no type byte,
-/// and the ally-leader name is always written empty).
 pub(crate) fn attacker_entry(world: &World, clan_id: i32) -> Option<server_packets::AttackerEntry> {
     let clan = world.clans.get(&clan_id)?;
     Some(server_packets::AttackerEntry {

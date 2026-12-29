@@ -1,24 +1,10 @@
-//! Castle siege lifecycle — Java `Siege.startSiege`/`endSiege`, the timed-event
-//! skeleton: announce the start to everyone, set the in-progress flag, and
-//! schedule the auto-end after the siege length; the auto-end announces the
-//! finish and clears the flag.
-//!
-//! The battlefield landed with G24 and lives here too: control/flame towers and
-//! siege guards (`spawn_siege_npcs`), the siege zone and its PvP
-//! (`zones::refresh_siege_zone_for_all`), siege flags, and the winner's
-//! ownership change (`capture`).
-//!
-//! What is still deferred is marked at its own site.
+//! Castle sieges: registration, the battle, the capture of the castle and its treasury.
 
 mod battlefield;
 mod capture;
 mod countdown;
 mod doors;
 mod mercenaries;
-// Unlike the tick drivers in `game_loop/mod.rs`, this re-export is load-bearing:
-// `game_loop::tests` is a **sibling** of `siege`, not a descendant, so it cannot
-// name `siege::mercenaries` while that module is private. Deleting this line
-// does not compile.
 pub(crate) use countdown::handle_time_left;
 pub(crate) use mercenaries::cancel_posting as cancel_mercenary_posting;
 #[cfg(test)]
@@ -182,8 +168,7 @@ fn leave_other_sieges(world: &mut World, won_castle_id: i32, clan_id: i32) {
 
 fn begin_battle(world: &mut World, castle_id: i32) {
     cancel_defenders_by_seal_of_strife(world, castle_id);
-    // The castle owner at start — `endSiege` compares against it (Java
-    // `_firstOwnerClanId = _castle.getOwnerId()`).
+    // The end of the siege compares the owner with this one.
     let first_owner = owner_clan_id(world, castle_id);
     let Some(siege) = world.sieges.get_mut(&castle_id) else {
         return;
@@ -195,10 +180,8 @@ fn begin_battle(world: &mut World, castle_id: i32) {
         siege.enlist_owner(first_owner);
     }
 
-    // Java `updatePlayerSiegeStateFlags(false)` + `updateZoneStatusForCharacters
-    // Inside`: now that the siege is active, participants standing in the zone
-    // gain the in-siege crown (UserInfo 0x80) + attackable icon. Runs before the
-    // teleport below, matching Java's order.
+    // Participants in the zone now get the siege crown and can be attacked. This must
+    // happen before the teleport below.
     super::space::zones::refresh_siege_zone_for_all(world);
 
     // "The <castle> siege has started." + the siege sound, to everyone.
@@ -212,7 +195,6 @@ fn begin_battle(world: &mut World, castle_id: i32) {
         &[],
     );
 
-    // Auto-end after the siege length (Java `ScheduleEndSiegeTask`).
     arm_battle_end(world, castle_id, SIEGE_LENGTH_MS);
 
     banish_non_defenders(world, castle_id, BanishedAttackers::ToVillage);
@@ -298,20 +280,17 @@ fn tower_spawns(world: &World, castle_id: i32) -> Vec<SiegeSpawn> {
         .collect()
 }
 
-/// Port of `Siege.updatePlayerSiegeStateFlags(clear)`: stamp (or wipe) the
-/// per-member siege side on every **online** member of every registered clan,
-/// then re-push their appearance so nearby clients recolour them.
+/// Sets or clears the siege side of every online member of the registered clans, and shows
+/// it to the players around them.
 ///
-/// The side is a *clan* property projected onto its members, and it is
-/// deliberately **not** "is standing in the siege zone": a registered attacker
-/// carries state 1 wherever they are, which is what makes two attacker clans
-/// unable to fight each other anywhere on the map for the duration.
+/// The side does not depend on where the member stands. Members of two attacking clans
+/// therefore cannot fight each other anywhere on the map during the siege.
 pub(crate) fn update_player_siege_state_flags(world: &mut World, castle_id: i32, clear: bool) {
     let Some(siege) = world.sieges.get(&castle_id) else {
         return;
     };
-    // (clan_id, side) for every clan with a side — owner/defender = 2,
-    // attacker = 1. Pending defenders have no side, as in Java.
+    // 2 for the owner and the defenders, 1 for the attackers. Defenders who wait for
+    // approval have no side.
     let sides: Vec<(i32, u8)> = siege
         .clans
         .iter()
@@ -328,17 +307,13 @@ pub(crate) fn update_player_siege_state_flags(world: &mut World, castle_id: i32,
             touched.push(member);
         }
     }
-    // `member.updateUserInfo()` + the `RelationChanged` sweep: the port's
-    // `broadcast_user_info` carries both (UserInfo to self, CharInfo to the
-    // neighbours), and the relation refresh rides the same path.
     for member in touched {
         super::character::player_info::broadcast_user_info(world, member);
         pvp::broadcast_siege_relation(world, member);
     }
 }
 
-/// CT_0 `EnterWorld`: a member of a clan registered for a siege that is under
-/// way takes that clan's side.
+/// A member of a registered clan who logs in during the siege takes the clan's side.
 pub(crate) fn on_enter_world(world: &mut World, player_oid: i32) {
     let clan_id = super::clans::clan_of_or_zero(world, player_oid);
     let Some((castle_id, side)) = world
@@ -416,10 +391,7 @@ pub(crate) fn end_siege(world: &mut World, castle_id: i32) {
     resume::forget_running_siege(world, castle_id);
     traps::turn_off_all_traps(world, castle_id);
 
-    // Java `updatePlayerSiegeStateFlags(true)`: the siege is over, so clear the
-    // side off every registered clan's members (and the in-siege crown/icon
-    // from everyone on the now-inactive field). Runs **before** the ownership
-    // bookkeeping below, while the roster still names the clans that fought.
+    // Clears the sides while the siege still knows which clans fought.
     update_player_siege_state_flags(world, castle_id, true);
     // `endSiege` then walks both rosters calling `checkItemRestriction()` on
     // every online member: the siege that let a `<cond SiegeZone>` item be
