@@ -606,12 +606,9 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
             }
         }
         cop::REQUEST_RECIPE_SHOP_MAKE_ITEM => {
-            if let Some((manufacturer, recipe)) = cp::commerce::read_recipe_shop_make_item(body) {
+            if let Some(order) = cp::commerce::read_recipe_shop_make_item(body) {
                 crate::game_loop::commerce::crafting::handle_shop_make_item(
-                    world,
-                    client_id,
-                    manufacturer,
-                    recipe,
+                    world, client_id, order,
                 );
             }
         }

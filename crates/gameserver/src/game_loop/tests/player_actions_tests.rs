@@ -359,7 +359,7 @@ fn the_manufacture_actions_open_their_book() {
     let flag = |pkts: Vec<Vec<u8>>| {
         pkts.into_iter()
             .find(|p| p[0] == opcodes::RECIPE_SHOP_MANAGE_LIST)
-            .map(|p| i32::from_le_bytes([p[9], p[10], p[11], p[12]]))
+            .map(|p| i32::from_le_bytes([p[1], p[2], p[3], p[4]]))
     };
 
     press(&mut world, 1, actions::action::DWARVEN_MANUFACTURE);

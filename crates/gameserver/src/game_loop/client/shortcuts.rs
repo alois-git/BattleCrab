@@ -89,6 +89,27 @@ pub(crate) fn handle_request_short_cut_del(world: &mut World, client_id: u32, bo
     delete_shortcut(world, client_id, object_id, pkt.slot, pkt.page);
 }
 
+/// Removes every shortcut to a recipe that the player no longer has.
+pub(crate) fn delete_recipe_shortcuts(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    recipe_id: i32,
+) {
+    let Some(shortcuts) = world.objects.get_component::<Shortcuts>(&object_id) else {
+        return;
+    };
+    let places: Vec<(i32, i32)> = shortcuts
+        .0
+        .values()
+        .filter(|s| s.kind == ShortcutType::Recipe && s.id == recipe_id)
+        .map(|s| (s.slot, s.page))
+        .collect();
+    for (slot, page) in places {
+        delete_shortcut(world, client_id, object_id, slot, page);
+    }
+}
+
 /// CT_0 `Shortcuts.deleteShortcut`: remove + persist; an ITEM slot holding an
 /// auto-used shot disarms it (`ExAutoSoulShot(id, 0)`); then the whole panel
 /// is re-sent (`ShortcutInit`, there is no per-slot delete packet) followed by

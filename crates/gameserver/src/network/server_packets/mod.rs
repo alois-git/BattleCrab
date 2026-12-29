@@ -144,8 +144,8 @@ pub use quest::{
     tutorial_show_question_mark,
 };
 pub use recipe::{
-    recipe_book_item_list, recipe_item_make_info, recipe_shop_item_info, recipe_shop_manage_list,
-    recipe_shop_msg, recipe_shop_sell_list,
+    CraftStatus, recipe_book_item_list, recipe_item_make_info, recipe_shop_item_info,
+    recipe_shop_manage_list, recipe_shop_msg, recipe_shop_sell_list,
 };
 pub use shortcut::{send_all_macros, send_macro_list, shortcut_init, shortcut_register};
 pub use siege::{

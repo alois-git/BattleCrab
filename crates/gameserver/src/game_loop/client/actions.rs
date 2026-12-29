@@ -452,6 +452,12 @@ fn manufacture(world: &mut World, ctx: &Ctx, is_dwarven: bool) {
         .objects
         .get_component::<Player>(&ctx.owner)
         .is_some_and(|p| p.store_type != 0);
+    if !in_store
+        && !crate::game_loop::commerce::crafting::may_open_workshop(world, ctx.client_id, ctx.owner)
+    {
+        send_action_failed(world, ctx.client_id);
+        return;
+    }
     if in_store {
         if let Some(p) = world.objects.get_component_mut::<Player>(&ctx.owner) {
             p.store_type = 0;

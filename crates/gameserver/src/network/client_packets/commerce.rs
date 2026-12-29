@@ -248,42 +248,42 @@ pub struct ManufactureLine {
     pub cost: i64,
 }
 
-/// CT_0 `RequestRecipeShopListSet`: `count(int)` then `count × (id:int,
-/// cost:int)`. Java leaves `_items` null when the count is outside 1..=10, the
-/// batch length (8) disagrees with the bytes left, or a cost is negative; that
-/// case comes back as an **empty** list, which the handler treats as Java's
-/// null branch (close the workshop). `None` only for a truncated header.
+/// `RequestRecipeShopListSet`: `count(int)`, then `count` times `(id:int, price:int)`.
+/// The list is empty when the count does not fit the packet. `None` when there is not
+/// even a count.
 pub fn read_recipe_shop_list_set(body: &[u8]) -> Option<Vec<ManufactureLine>> {
-    const BATCH_LENGTH: usize = 8;
+    const LINE_BYTES: usize = 8;
     let mut r = PacketReader::new(body);
-    let count = r.read_i32()?;
-    if !(1..=10).contains(&count) || count as usize * BATCH_LENGTH != r.remaining() {
+    let count = usize::try_from(r.read_i32()?).unwrap_or(0);
+    if count.checked_mul(LINE_BYTES) != Some(r.remaining()) {
         return Some(Vec::new());
     }
-    let mut items = Vec::with_capacity(count as usize);
-    for _ in 0..count {
-        let recipe_id = r.read_i32()?;
-        let cost = r.read_i32()?;
-        if cost < 0 {
-            return Some(Vec::new());
-        }
-        items.push(ManufactureLine {
-            recipe_id,
-            cost: i64::from(cost),
-        });
-    }
-    Some(items)
+    (0..count)
+        .map(|_| {
+            Some(ManufactureLine {
+                recipe_id: r.read_i32()?,
+                cost: i64::from(r.read_i32()?),
+            })
+        })
+        .collect()
 }
 
-/// CT_0 `RequestRecipeShopMakeItem`: `manufacturerId(int)`, `recipeId(int)`,
-/// then an int CT_0 ignores. The C4 server reads it as the price the customer
-/// saw.
-pub fn read_recipe_shop_make_item(body: &[u8]) -> Option<(i32, i32)> {
+/// `RequestRecipeShopMakeItem`: a customer orders an item at the price that their
+/// window shows.
+#[derive(Debug, Clone, Copy)]
+pub struct WorkshopOrder {
+    pub manufacturer: i32,
+    pub recipe_id: i32,
+    pub price_seen: i64,
+}
+
+pub fn read_recipe_shop_make_item(body: &[u8]) -> Option<WorkshopOrder> {
     let mut r = PacketReader::new(body);
-    let manufacturer = r.read_i32()?;
-    let recipe_id = r.read_i32()?;
-    let _price_seen_in_c4 = r.read_i32()?;
-    Some((manufacturer, recipe_id))
+    Some(WorkshopOrder {
+        manufacturer: r.read_i32()?,
+        recipe_id: r.read_i32()?,
+        price_seen: i64::from(r.read_i32()?),
+    })
 }
 
 /// CT_0 `RequestRecipeShopMakeInfo`: `playerObjectId(int)`, `recipeId(int)`.

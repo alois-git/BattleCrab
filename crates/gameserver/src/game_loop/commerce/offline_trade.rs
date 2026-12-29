@@ -594,6 +594,7 @@ fn restore_one(world: &mut World, row: db::OfflineTraderRow, store_type: u8) -> 
                 ManufactureStore {
                     items,
                     title: row.title,
+                    ..Default::default()
                 },
             );
         }
