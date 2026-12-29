@@ -5,36 +5,38 @@
 <h1 align="center">BattleCrab</h1>
 
 <p align="center">
-  A Lineage 2 <b>Interlude</b> server in Rust, ported from
-  <b>L2J Mobius CT_0 Interlude</b>.
+  A Lineage 2 <b>Interlude</b> server in Rust, based on the rules of
+  <b>aCis</b>.
 </p>
 
 ---
 
 ## What it is
 
-BattleCrab is a port of [L2J Mobius](https://l2jmobius.org) CT_0 Interlude (the
-`L2J_Mobius_CT_0_Interlude` project). The Java server is the reference for every
-behaviour question, and its datapack is the specification: when the Rust code and
-the data disagree, the code is wrong.
+BattleCrab is an Interlude server based on [aCis](https://gitlab.com/Tryskell/acis),
+an emulator made only for Interlude. aCis is the reference for how the game
+should behave, and every rule is checked against the official Chronicle 4 (C4)
+server. How the two are weighed is in
+[docs/PURE_INTERLUDE.md](docs/PURE_INTERLUDE.md#sources).
 
 - **Stock client.** It speaks the Interlude protocol, revision 746, so an
   unmodified Interlude client connects. See [docs/PROTOCOL.md](docs/PROTOCOL.md).
-- **CT_0's datapack and config.** The XML, HTML and `.ini` files under `dist/`
-  are CT_0's, read with the same keys and defaults.
-- **CT_0's database schema**, on SQLite. No other database server is needed.
+- **Datapack and config.** The XML, HTML and `.ini` files under `dist/` come from
+  L2J Mobius CT_0 Interlude, with corrections from C4 and aCis.
+- **SQLite database.** The schema also comes from CT_0. No other database server
+  is needed.
 
-The project started as a port of Mobius *Classic* Interlude and was moved to
-CT_0: Classic-only systems were removed and the rest re-ported from CT_0. Where
-it deliberately differs from CT_0, the difference is listed in
-[docs/PURE_INTERLUDE.md](docs/PURE_INTERLUDE.md).
+**History.** The code was first ported from [L2J Mobius](https://l2jmobius.org),
+from its *Classic* Interlude and then from its CT_0 Interlude project. CT_0 is no
+longer the reference, but much of the code and data still comes from it. Not
+every system has been compared with aCis yet: combat has.
 
 ## Status
 
-The port is complete: login, world, combat, skills, all 344 CT_0 quests, the NPC
+The server is complete: login, world, combat, skills, all 344 CT_0 quests, the NPC
 scripts, clans and clan wars, castle and clan-hall sieges, Seven Signs, the
 Olympiad, grand bosses, pets, fishing and the GM commands. The project is now in
-testing: playing the server and fixing where it differs from CT_0.
+testing: playing the server and fixing where it differs from aCis and C4.
 
 What it deliberately does not do is in [docs/SCOPE.md](docs/SCOPE.md).
 
@@ -43,7 +45,7 @@ What it deliberately does not do is in [docs/SCOPE.md](docs/SCOPE.md).
 | | |
 |---|---|
 | [Protocol](docs/PROTOCOL.md) | Protocol revision, opcode tables, encryption, how they were generated |
-| [CT_0 ledger](docs/PURE_INTERLUDE.md) | What changed from Classic to CT_0, and every deliberate difference from CT_0 |
+| [Interlude ledger](docs/PURE_INTERLUDE.md) | Which source decides a rule, what changed from Classic to CT_0, and every difference from CT_0 |
 | [Running locally](docs/pure-interlude/RUNNING.md) | Server and test bot, step by step |
 | [Threading model](docs/THREADING_MODEL.md) | Why one game thread owns the world, and what it costs |
 | [Java → Rust decisions](docs/JAVA_TO_RUST_CHALLENGES.md) | Inheritance, a garbage-collected object graph, scripts: what was decided |

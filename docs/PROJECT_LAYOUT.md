@@ -183,15 +183,16 @@ staged; activate it once per clone with `git config core.hooksPath .githooks`.
 
 ---
 
-## 6. `dist/` is the specification
+## 6. `dist/` and the reference servers
 
-The XML, SQL and `.ini` under `dist/` define real, retail-faithful behaviour and
-are **treated as 100% correct**. When the port behaves differently from what the
-data implies, the bug is in the port. Do not edit the datapack to match the
-code, and do not write off a datapack value as wrong — the Elven Ruins
-"to village" bug looked like a bad `respawn.xml` and was a missing `RespawnZone`
-port.
+When the server behaves differently from what the XML, SQL and `.ini` under
+`dist/` imply, suspect the code first. Do not edit the datapack to match the
+code — the Elven Ruins "to village" bug looked like a bad `respawn.xml` and was
+a missing `RespawnZone` port. Change a value only when aCis or official C4 shows
+that it is wrong, and record the change in
+[PURE_INTERLUDE.md](PURE_INTERLUDE.md).
 
-The Java tree of L2J Mobius CT_0 Interlude (`L2J_Mobius_CT_0_Interlude` in the
-L2J Mobius repository) is the reference implementation to port *from*; work
-happens here.
+The reference is **aCis** (<https://gitlab.com/Tryskell/acis>), checked against
+the official C4 server; the rules for weighing them are in
+[PURE_INTERLUDE.md](PURE_INTERLUDE.md#sources). L2J Mobius CT_0 Interlude, where
+the code and the datapack were ported from, is only the fallback.

@@ -8,6 +8,9 @@ Last updated: 2026-12-18 (after the datapack merge). Read this first when resumi
 > `apply_renames.py`, `drop_arms.py`, `rm.py`, `inventory.py`, `ct0_protocol.json`). The `_work/` folder outside the
 > repo is not needed (old `_work` paths in the finished briefs are historical).
 
+> **Reference since 2026-12-29: aCis, checked against official C4, no longer L2J Mobius CT_0.** See "Sources" in
+> [`PURE_INTERLUDE.md`](../PURE_INTERLUDE.md). Where the sessions below call CT_0 the source of truth, they are history.
+
 > **Open: the third CT_0 review (2026-12-28) left 23 findings to fix, listed in
 > [`review_3_findings.md`](review_3_findings.md).**
 

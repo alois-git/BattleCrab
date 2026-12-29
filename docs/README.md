@@ -1,9 +1,12 @@
 # Documentation
 
-A Rust port of the L2J Mobius CT_0 Interlude server. These documents
+A Rust Interlude server based on aCis and checked against the official C4
+server; the first version was ported from L2J Mobius. These documents
 explain **how it is built and why it was built that way**. They are not a
 backlog: the port is finished, and the work now is finding and fixing places
-where the server diverges from Java.
+where the server differs from aCis and C4 (see
+[PURE_INTERLUDE.md](PURE_INTERLUDE.md#sources)). "Java" and "CT_0" in older
+texts mean the L2J Mobius server.
 
 ## Architecture — why it looks like this
 
@@ -13,7 +16,7 @@ where the server diverges from Java.
 | [JAVA_TO_RUST_CHALLENGES.md](JAVA_TO_RUST_CHALLENGES.md) | Every place Java relies on something Rust does not have — inheritance, a GC'd object graph, runtime-compiled scripts — and the decision taken for each. The numbered decisions other docs cite. |
 | [PROJECT_LAYOUT.md](PROJECT_LAYOUT.md) | Where code lives, where new code goes, and the conventions that keep it there. |
 | [PROTOCOL.md](PROTOCOL.md) | The Interlude protocol (revision 746): connection, encryption, opcode tables, system messages. |
-| [PURE_INTERLUDE.md](PURE_INTERLUDE.md) | The move from Classic to CT_0, and every deliberate difference from CT_0. |
+| [PURE_INTERLUDE.md](PURE_INTERLUDE.md) | Which source decides a rule, the move from Classic to CT_0, and every difference from CT_0. |
 | [SCOPE.md](SCOPE.md) | What this server deliberately does **not** do, and how a deliberate gap is recorded so it cannot be silently forgotten. |
 
 ## Reference

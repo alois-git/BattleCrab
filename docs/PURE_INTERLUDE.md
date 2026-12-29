@@ -2,16 +2,42 @@
 
 The `pure-interlude` line turns this Classic Interlude port (protocol 110, a
 modded Classic client) into a **pure Interlude** server for the stock client
-(protocol 746). Its specification is **L2J Mobius CT_0_Interlude**: its
-datapack, its Java, its installer SQL.
+(protocol 746). The move was made from **L2J Mobius CT_0_Interlude**: its
+datapack, its Java, its installer SQL. Since 2026-12-29 CT_0 is no longer the
+reference; see "Sources".
 
 This file records what that move changed, what it knowingly left behind, and
 the tests that were adjusted on the way. It is the place to look before
 "fixing" something that behaves differently from the Classic port.
 
+## Sources
+
+BattleCrab is based on **aCis**, an emulator made only for Interlude
+(<https://gitlab.com/Tryskell/acis>), and checked against the **official C4
+server**. For every rule, read both:
+
+1. **They agree:** follow them, also where CT_0 differs.
+2. **They differ a little:** follow aCis, unless a rule is already decided.
+3. **They differ a lot:** the project owner decides. Until then the last decided
+   rule stays, and the question goes on a list, such as
+   [`review_6_questions.md`](pure-interlude/review_6_questions.md).
+
+C4 is official but older than Interlude; aCis is made for Interlude but not
+official. Rules the owner has already decided stay as they are, also where they
+differ from aCis.
+
+**L2J Mobius CT_0** is where most of the code, the datapack, the config and the
+database schema come from. It is now only the fallback for what neither aCis nor
+C4 answers.
+
+Only combat has been compared with aCis so far (review 6). Sections below that
+name CT_0 as their source describe what was ported at the time: they are correct
+about the code, but no proof that the rule is right for Interlude.
+
 ## Datapack
 
-`dist/game/data/` is CT_0_Interlude's `dist/game/data/`, **unmodified**
+`dist/game/data/` started as CT_0_Interlude's `dist/game/data/`, unmodified; the
+reviews against C4 and aCis have corrected values in it since, as listed below
 (BattleCrab's `geodata/` is kept; CT_0 ships none). The Classic-era operator
 data edits recorded in `CUSTOM_DIST_DEVIATIONS.md` no longer apply to the
 data; see that file. `dist/game/config/` is CT_0's too (see "Config" below).
