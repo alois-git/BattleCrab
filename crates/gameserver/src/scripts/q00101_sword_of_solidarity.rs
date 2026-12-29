@@ -16,8 +16,6 @@ const ROIENS_LETTER: i32 = 796;
 const DIR_TO_RUINS: i32 = 937;
 const ALTRANS_NOTE: i32 = 742;
 const SWORD_OF_SOLIDARITY: i32 = 738;
-const SPIRITSHOT_FOR_BEGINNERS: i32 = 5790;
-const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 const LESSER_HEALING_POT: i32 = 1060;
 const ECHO_BATTLE: i32 = 4412;
 const ECHO_LOVE: i32 = 4413;
@@ -25,8 +23,6 @@ const ECHO_SOLITUDE: i32 = 4414;
 const ECHO_FEAST: i32 = 4415;
 const ECHO_CELEBRATION: i32 = 4416;
 
-/// `PlayerVariables.NEWBIE_SHOTS_RECEIVED`.
-const NEWBIE_SHOTS_RECEIVED: &str = "NEWBIE_SHOTS_RECEIVED";
 /// `Race.HUMAN`.
 const HUMAN: i32 = 0;
 
@@ -62,7 +58,14 @@ impl QuestScript for Q00101SwordOfSolidarity {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[BROKEN_SWORD_HANDLE, BROKEN_BLADE_BOTTOM, BROKEN_BLADE_TOP]
+        &[
+            BROKEN_SWORD_HANDLE,
+            BROKEN_BLADE_BOTTOM,
+            BROKEN_BLADE_TOP,
+            ROIENS_LETTER,
+            DIR_TO_RUINS,
+            ALTRANS_NOTE,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -91,32 +94,7 @@ impl QuestScript for Q00101SwordOfSolidarity {
                     ctx.give_items(SWORD_OF_SOLIDARITY, 1);
                     ctx.give_items(LESSER_HEALING_POT, 100);
 
-                    // Give newbie reward if player is eligible
-                    if ctx.is_newbie() {
-                        let mut new_player_rewards_received =
-                            ctx.player_var_int(NEWBIE_SHOTS_RECEIVED, 0);
-                        if new_player_rewards_received < 2 {
-                            ctx.tutorial_show_question_mark(26);
-                            if ctx.is_mage_class() {
-                                ctx.play_tutorial_voice("tutorial_voice_027");
-                                ctx.give_items(SPIRITSHOT_FOR_BEGINNERS, 3000);
-                                new_player_rewards_received += 1;
-                                ctx.set_player_var_int(
-                                    NEWBIE_SHOTS_RECEIVED,
-                                    new_player_rewards_received,
-                                );
-                            } else {
-                                ctx.play_tutorial_voice("tutorial_voice_026");
-                                ctx.give_items(SOULSHOT_FOR_BEGINNERS, 7000);
-                                new_player_rewards_received += 1;
-                                ctx.set_player_var_int(
-                                    NEWBIE_SHOTS_RECEIVED,
-                                    new_player_rewards_received,
-                                );
-                            }
-                        }
-                    }
-
+                    ctx.reward_beginner_shots(7000, 0);
                     ctx.give_items(ECHO_BATTLE, 10);
                     ctx.give_items(ECHO_LOVE, 10);
                     ctx.give_items(ECHO_SOLITUDE, 10);
