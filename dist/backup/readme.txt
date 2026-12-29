@@ -1,3 +1,2 @@
-MySQL backups are stored in this folder.
-Separate game and login server backups are possible.
-Just enable the 'BackupDatabase' option in the equivalent server config file.
+The login server copies the SQLite database into this folder when it stops, if
+BackupDatabase is True in login/config/LoginServer.ini.

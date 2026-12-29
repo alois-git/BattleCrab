@@ -10,14 +10,4 @@
 			</for>
 		</for>
 	</file>
-	<file pattern="Helios" isSafePackage="true">
-		<node name="data" reader="UINT" />
-		<for name="music" size="#data" hidden="false">
-			<node name="id" reader="UINT" />
-			<node name="title" reader="UINT" />
-			<for name="title" size="#title">
-				<node name="name" reader="MAP_INT" />
-			</for>
-		</for>
-	</file>
 </list>

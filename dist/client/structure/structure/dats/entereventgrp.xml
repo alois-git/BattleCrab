@@ -14,17 +14,4 @@
 			<node name="anim_name" reader="UNICODE" />
 		</for>
 	</file>
-	<file pattern="Helios" isSafePackage="true">
-		<node name="data" reader="UINT" />
-		<for name="enterevent" size="#data" hidden="false">
-			<node name="id" reader="UINT" />
-			<node name="sound_name" reader="MAP_INT" />
-			<node name="sound_vol" reader="FLOAT" />
-			<node name="sound_rad" reader="FLOAT" />
-			<node name="isrise" reader="UINT" />
-			<node name="spawn_type" reader="UINT" />
-			<node name="effect_name" reader="MAP_INT" />
-			<node name="anim_name" reader="MAP_INT" />
-		</for>
-	</file>
 </list>
