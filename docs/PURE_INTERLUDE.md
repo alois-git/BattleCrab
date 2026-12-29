@@ -292,14 +292,13 @@ along with the loader:
   short-buff slot, not in the AbnormalStatusUpdate.
 - **Die** — the fixed-resurrection flag (access level `allowFixedRes`);
   restart point 4 revives a GM in place with all XP back.
-- **Raid points** — CT_0 `RaidBossPointsManager`: on a raid/grand boss kill,
-  every party member (no range) or the killer gets `level/2 + Rnd(-5,5)`
-  for that boss (`character_raid_points`); ExGetBossRecord shows rank, total
-  and per-boss points; on the 1st of the month at 05:00 the top 100 earn clan
-  reputation (Feature.ini) and the points are wiped. The Classic template
-  points, party split and `RateRaidbossPointsReward` are gone; the
-  `characters.raidbossPoints` column is unused. Hero diary entry on a raid
-  kill (`Hero.setRBkilled`) not ported.
+- **Raid points** (aCis) — each boss is worth a number of points (`raidPoints` in
+  the NPC data). They are shared by damage, and within a party or command channel
+  among the members near the boss, by the square of the level. Players of a much
+  higher level than the boss earn less. ExGetBossRecord shows rank, total and per-boss points. On the 1st of the
+  month at 05:00, server time, the top 100 earn reputation (Feature.ini) for a clan
+  of level 5 or more, and the points are wiped. The `characters.raidbossPoints`
+  column is unused. Hero diary entry on a raid kill (`Hero.setRBkilled`) not ported.
 - **MaxAdena** — CT_0 reads it as an int: default 2 000 000 000.
 - **SkillCoolTime** — CT_0's reuse key hashes skill id and level; no CT_0
   skill has `reuseDelayGroup`, so the written id is always right.
@@ -650,6 +649,55 @@ rule is used instead (scripts `raid_boss_standard`, `raid_boss_party`,
   casts on itself spares that NPC.
 - **Valakas** is also stored at once when his fight begins or is given up, so a
   crash does not bring him back at the wrong place.
+
+## Raid bosses against aCis (2026-12-29)
+
+aCis and C4 agree on most of this. Where they differ, the source is named.
+
+- **Raid bosses**
+  - A death is stored at once and not when the corpse disappears.
+  - Lilith, Anakim (36 ± 24 h) and Eilhalder (at night, 3 ± 1 h) are raid bosses
+    of `RaidbossSpawns.xml` with a stored respawn time.
+  - Bosses appear at a random place of their territory. Cerberon (25280) and
+    Kenishee (25481) keep their fixed place, because the aCis territory does not
+    fit our geodata.
+  - The four Shadows of Halisha in the Four Sepulchers are raid bosses.
+  - Killed minions return after 270 to 329 s (C4; aCis has 100 to 149 s). Ixion's
+    return after 30 s, at most 32 times. The guards of Queen Ant and Core return
+    after 280 to 319 s.
+  - A harmful spell near a fighting boss silences a player of too high a level (4215).
+- **Loot rights** (aCis) — a command channel needs 18 members for an ordinary boss,
+  36 for Queen Ant, Core, Orfen and Zaken, 55 for Baium, 99 for Valakas and 225 for
+  Antharas. For the last three the members are counted at entry or at the wake-up.
+  Frintezza's loot belongs to the channel that was let in. Only the party of the
+  channel leader may pick the loot up.
+- **Grand bosses** — 23 of them have the stats of aCis. Respawn: Antharas and
+  Valakas 264 ± 72 h, Frintezza 48 ± 24 h, Sailren 36 ± 24 h (aCis), Baium
+  120 ± 8 h (C4).
+- **Antharas** has three strengths (aCis): fewer than 300 players in the lair when
+  he wakes up, fewer than 400, and more. Each player still enters alone; in aCis the
+  leader of a command channel brings everybody in.
+- **Valakas** has the fight that aCis and C4 share: he remembers his three biggest
+  threats, chooses his skills by the quarter of his health, strikes back at those
+  behind him, answers players above him and flies to a nearby point. Hits from
+  outside the lair throw the attacker out. CT_0 killed him.
+- **Baium** — two or three of his five archangels attack him while his damage and
+  that of the players are balanced.
+- **Sailren** — the nest is free again 10 minutes after the last hit.
+- **High Priestess van Halter** (aCis) goes to an altar at 60, 30 and 10 % of her
+  health and calls nine guards at the first two. She recovers 30 minutes after the
+  last hit.
+- **Benom** (aCis) goes to the throne room when the first tower falls. His prison is
+  open whenever there is no siege.
+- **Frintezza** (aCis) — Scarlet changes at 60 and 20 % of her health. The chance of
+  each song depends on her form, and for the last form on her health. aCis tests
+  the health limits in an order that never reaches the lower ones; here each limit
+  counts. Three of the four alarm devices may call helpers
+  instead of opening the way.
+- **Zaken** answers spells cast near him, and at night comes to a crew member who is
+  hit lightly.
+- **Not taken over:** Core's extra guards behind door 20210001. aCis has them only
+  while the door is open; here they always stand there.
 
 ## Augmentation (follow-ups, branch `ct0-followups`)
 
