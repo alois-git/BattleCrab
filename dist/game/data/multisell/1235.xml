@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
+<list applyTaxes="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
 	<npcs>
 		<npc>32024</npc> <!-- Mulia (Clan Trader) -->
 		<npc>32025</npc> <!-- Ilia (Clan Trader) -->
@@ -8,80 +8,100 @@
 		<!-- Clan Reputation Points -->
 		<ingredient count="3480" id="-200" />
 		<!-- Adena -->
-		<ingredient count="435000" id="57" />
-		<!-- Apella Helm -->
-		<production count="1" id="7860" />
+		<ingredient count="174000" id="57" />
+		<!-- Base of the castle tax -->
+		<ingredient count="1740000" id="57" isTaxIngredient="true" />
+		<!-- Sealed Apella Helm -->
+		<production count="1" id="7870" />
 	</item>
 	<item>
 		<!-- Clan Reputation Points -->
 		<ingredient count="13540" id="-200" />
 		<!-- Adena -->
-		<ingredient count="1680000" id="57" />
-		<!-- Apella Plate Armor -->
-		<production count="1" id="7861" />
+		<ingredient count="667000" id="57" />
+		<!-- Base of the castle tax -->
+		<ingredient count="6670000" id="57" isTaxIngredient="true" />
+		<!-- Sealed Apella Plate Armor -->
+		<production count="1" id="7871" />
 	</item>
 	<item>
 		<!-- Clan Reputation Points -->
 		<ingredient count="2320" id="-200" />
 		<!-- Adena -->
-		<ingredient count="285000" id="57" />
-		<!-- Apella Gauntlet - Heavy Armor -->
-		<production count="1" id="7862" />
+		<ingredient count="116000" id="57" />
+		<!-- Base of the castle tax -->
+		<ingredient count="1160000" id="57" isTaxIngredient="true" />
+		<!-- Sealed Apella Gauntlet -->
+		<production count="1" id="7872" />
 	</item>
 	<item>
 		<!-- Clan Reputation Points -->
 		<ingredient count="2320" id="-200" />
 		<!-- Adena -->
-		<ingredient count="285000" id="57" />
-		<!-- Apella Solleret - Heavy Armor -->
-		<production count="1" id="7863" />
+		<ingredient count="116000" id="57" />
+		<!-- Base of the castle tax -->
+		<ingredient count="1160000" id="57" isTaxIngredient="true" />
+		<!-- Sealed Apella Solleret -->
+		<production count="1" id="7873" />
 	</item>
 	<item>
 		<!-- Clan Reputation Points -->
 		<ingredient count="10160" id="-200" />
 		<!-- Adena -->
-		<ingredient count="1260000" id="57" />
-		<!-- Apella Brigandine -->
-		<production count="1" id="7864" />
+		<ingredient count="508000" id="57" />
+		<!-- Base of the castle tax -->
+		<ingredient count="5080000" id="57" isTaxIngredient="true" />
+		<!-- Sealed Apella Brigandine -->
+		<production count="1" id="7874" />
 	</item>
 	<item>
 		<!-- Clan Reputation Points -->
 		<ingredient count="2320" id="-200" />
 		<!-- Adena -->
-		<ingredient count="285000" id="57" />
-		<!-- Apella Leather Gloves - Light Armor -->
-		<production count="1" id="7865" />
+		<ingredient count="116000" id="57" />
+		<!-- Base of the castle tax -->
+		<ingredient count="1160000" id="57" isTaxIngredient="true" />
+		<!-- Sealed Apella Leather Gloves -->
+		<production count="1" id="7875" />
 	</item>
 	<item>
 		<!-- Clan Reputation Points -->
 		<ingredient count="2320" id="-200" />
 		<!-- Adena -->
-		<ingredient count="285000" id="57" />
-		<!-- Apella Boots - Light Armor -->
-		<production count="1" id="7866" />
+		<ingredient count="116000" id="57" />
+		<!-- Base of the castle tax -->
+		<ingredient count="1160000" id="57" isTaxIngredient="true" />
+		<!-- Sealed Apella Boots -->
+		<production count="1" id="7876" />
 	</item>
 	<item>
 		<!-- Clan Reputation Points -->
 		<ingredient count="10160" id="-200" />
 		<!-- Adena -->
-		<ingredient count="1260000" id="57" />
-		<!-- Apella Doublet -->
-		<production count="1" id="7867" />
+		<ingredient count="508000" id="57" />
+		<!-- Base of the castle tax -->
+		<ingredient count="5080000" id="57" isTaxIngredient="true" />
+		<!-- Sealed Apella Doublet -->
+		<production count="1" id="7877" />
 	</item>
 	<item>
 		<!-- Clan Reputation Points -->
 		<ingredient count="2320" id="-200" />
 		<!-- Adena -->
-		<ingredient count="285000" id="57" />
-		<!-- Apella Silk Gloves - Robe -->
-		<production count="1" id="7868" />
+		<ingredient count="116000" id="57" />
+		<!-- Base of the castle tax -->
+		<ingredient count="1160000" id="57" isTaxIngredient="true" />
+		<!-- Sealed Apella Silk Gloves -->
+		<production count="1" id="7878" />
 	</item>
 	<item>
 		<!-- Clan Reputation Points -->
 		<ingredient count="2320" id="-200" />
 		<!-- Adena -->
-		<ingredient count="285000" id="57" />
-		<!-- Apella Sandals - Robe -->
-		<production count="1" id="7869" />
+		<ingredient count="116000" id="57" />
+		<!-- Base of the castle tax -->
+		<ingredient count="1160000" id="57" isTaxIngredient="true" />
+		<!-- Sealed Apella Sandals -->
+		<production count="1" id="7879" />
 	</item>
 </list>

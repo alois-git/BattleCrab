@@ -427,7 +427,7 @@ mod tests {
         assert_eq!(entries.len(), 13153);
         assert_eq!(
             entries.iter().map(|e| e.ingredients.len()).sum::<usize>(),
-            18968
+            18978
         );
         assert_eq!(
             entries.iter().map(|e| e.products.len()).sum::<usize>(),

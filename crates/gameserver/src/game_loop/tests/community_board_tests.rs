@@ -944,13 +944,11 @@ fn a_multisell_can_charge_clan_reputation_and_refuses_in_javas_order() {
     use crate::model::clan::{Clan, ClanMember};
 
     const PLAYER: i32 = 7290;
-    /// 1235 entry 1: 3,480 reputation + 435,000 adena → Apella Helm (CT_0's
-    /// dist/game/data/multisell/1235.xml; Classic sold the Sealed Apella Helm
-    /// 7870 for 1,740,000 adena).
+    /// The first trade of list 1235: 3,480 clan reputation and 174,000 adena for a Sealed Apella Helm.
     const LIST: i32 = 1235;
-    const HELM: i32 = 7860;
+    const HELM: i32 = 7870;
     const REP_COST: i32 = 3_480;
-    const ADENA_COST: i64 = 435_000;
+    const ADENA_COST: i64 = 174_000;
     const CLAN: i32 = 4242;
 
     let build = |rep: i32, in_clan: bool, leader: bool| {
