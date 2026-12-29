@@ -18,7 +18,7 @@ impl QuestCtx<'_> {
     pub fn living_npc_count(&self, npc_id: i32) -> usize {
         self.world
             .npcs_with_id(npc_id)
-            .into_iter()
+            .iter()
             .filter(|&&npc| !crate::game_loop::helpers::is_dead(self.world, npc))
             .count()
     }
@@ -29,16 +29,6 @@ impl QuestCtx<'_> {
             .and_then(|id| self.world.clans.get(&id))
             .map(|c| c.level)
             .unwrap_or(0)
-    }
-
-    /// `clan.getHideoutId() > 0 || clan.getCastleId() > 0`: the player's clan
-    /// owns a clan hall or a castle.
-    pub fn clan_owns_hall_or_castle(&self) -> bool {
-        let Some(clan_id) = self.player_clan_id() else {
-            return false;
-        };
-        let owns_castle = self.world.clans.get(&clan_id).is_some_and(|c| c.castle_id > 0);
-        owns_castle || self.world.clan_halls.values().any(|h| h.owner_id == clan_id)
     }
 
     /// `clan.getHideoutId() > 0`: the player's clan owns a clan hall.

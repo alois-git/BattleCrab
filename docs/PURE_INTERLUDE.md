@@ -1142,6 +1142,24 @@ Quests Q355 to Q604, from aCis and C4:
 - Q420: a new Deluxe Fairy Stone can be made after the first one broke.
 - Q604: the altar calls Daimon again, for free, when he left before he was killed. The
   altar waits 12 to 36 hours after a kill.
+- In a party, every started member has the same chance to get the item. CT_0 counted the
+  killer three times.
+- Q355, Q357, Q360, Q370, Q372, Q376, Q377, Q386, Q504: drop chances of aCis. Q355 pays
+  2,800 adena and 120 per bust.
+- Q364: Swan ends the errand only when nothing is left to deliver.
+- Q365: Randolf pays 400 per chest and 4,670 on top, as in C4. After a trapped chest,
+  Collob opens no other until one more drops.
+- Q367: any hit on Catherok can charge the lamp one step or break it (1 of 37 each).
+- Q369: 50 shards of each kind first, for 12,500 adena, then 200 of each.
+- Q373: the risky mixes make 3 and 5 products, with the chances of C4 (33 and 20 %).
+- Q380: one jelly only, and the recipe is not lost when its page is closed.
+- Q386: the 22 weapon parts of aCis.
+- Q426: the monsters of aCis.
+- Q504: the owner of a castle may try out.
+- Q508, Q509: random clan points per boss, as in aCis. Kelone, Palatanos and the
+  Flamestone Giant of Q509 are not in aCis and keep their fixed points.
+- The musicians Kantabilon and Octavia put a music score into an echo crystal for
+  200 adena (`echo_crystals.rs`). The player keeps the score.
 
 Kept CT_0 bugs:
 
@@ -1153,8 +1171,6 @@ Kept CT_0 bugs:
 - Q354: the kill picks a started party member (the killer counted three
   times) but gives the teeth and map fragments to the killer, who may not
   have the quest (pinned by a test).
-- Q355, Q360: any quest state counts for the kill drops, even a merely
-  created one (the player has only talked to the NPC).
 - Q348: one Angel Killer, Elberoth and Shadow Fang at a time, shared by every
   player, as in Java's fields.
 - Q337: the jewels' "may call guardians" flags are static, shared by every
@@ -1165,9 +1181,6 @@ Kept CT_0 bugs:
 - Q255: `tutorial_newbie004a.htm` (fighters) names spiritshots and
   `tutorial_newbie004b.htm` (mystics) "Soulshot for Novice": the two pages
   are swapped in CT_0's data.
-- Q369: nothing sets the memo state, so the shards always count to 200 each
-  (cond 4) and cond 2's 50-shard round with its 12,500 adena never comes
-  (pinned by a test).
 - Q627: choosing a reward without the Gem of Saints serves `31518-7.htm`,
   which CT_0 does not ship.
 - Q635: the way back reads `COORD[id]` with `id` = gatekeeper − 31493
@@ -1199,7 +1212,7 @@ which the leader lookup already makes.
 Q421 moves the hatchling's pet row to the strider bugle in memory too
 (`PlayerPets`), since this port keeps the rows loaded from login. Q422's
 `Pk` bypass with the Penitent Manacles gone serves no page (Java throws).
-Q432 is fixed the same way: Octavia pays at cond 2 (CT_0 checks cond 1, which the 50th crystal has left). Q380's jelly recipe link `30069-12` and Q383's pirate chest `31148-02` now check their step (cond 6, cond 2); CT_0 let them be sent at once. Q386 serves `30843-09.html` and `30843-09a.htm` where CT_0 swaps the extensions, naming files that do not exist. Q379 is fixed where CT_0 is broken: Harlan's wine page checks cond 1, but the last leaf or stone sets cond 2, so the quest could not be finished; the port checks cond 2. Q234 is fixed (on the user's word): the weapon-exchange links need cond 10; CT_0 checks no cond, so any quest state could trade a B-grade weapon for an A-grade one and a Star of Destiny. Q420 is fixed (on the user's word): Mimyu's hatching links (`30747-12/13/14`) need cond 7; CT_0 checks no step, so any player could send `30747-13` for a free Dragonflute. Q362 is fixed (on the user's word): Swan's `30957-7` reward link needs cond 5, like `30957-8`; CT_0's `a || b && c` let it pay in any state. Q347 is fixed too (on the user's word): Brunon pays at cond 6, when the calculator is actually held, not CT_0's unreachable cond 4. Q335 is fixed where CT_0 is broken: its script never creates a quest state
+Q432 is fixed the same way: Octavia pays at cond 2 (CT_0 checks cond 1, which the 50th crystal has left). Q380's jelly recipe link `30069-12` and Q383's pirate chest `31148-02` now check their step (the recipe is won, cond 2); CT_0 let them be sent at once. Q386 serves `30843-09.html` and `30843-09a.htm` where CT_0 swaps the extensions, naming files that do not exist. Q379 is fixed where CT_0 is broken: Harlan's wine page checks cond 1, but the last leaf or stone sets cond 2, so the quest could not be finished; the port checks cond 2. Q234 is fixed (on the user's word): the weapon-exchange links need cond 10; CT_0 checks no cond, so any quest state could trade a B-grade weapon for an A-grade one and a Star of Destiny. Q420 is fixed (on the user's word): Mimyu's hatching links (`30747-12/13/14`) need cond 7; CT_0 checks no step, so any player could send `30747-13` for a free Dragonflute. Q362 is fixed (on the user's word): Swan's `30957-7` reward link needs cond 5, like `30957-8`; CT_0's `a || b && c` let it pay in any state. Q347 is fixed too (on the user's word): Brunon pays at cond 6, when the calculator is actually held, not CT_0's unreachable cond 4. Q335 is fixed where CT_0 is broken: its script never creates a quest state
 and tests the state numbers of an older L2J (1 = created, 2 = started; on
 CT_0 they mean STARTED and COMPLETED), so CT_0's quest cannot be started.
 The port creates the state on talk and reads 1 as CREATED and 2 as STARTED.

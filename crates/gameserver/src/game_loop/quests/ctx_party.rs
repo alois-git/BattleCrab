@@ -146,12 +146,6 @@ impl<'w> QuestCtx<'w> {
         self.killer_weighted_pick(ok)
     }
 
-    /// Q384's and Q386's own `getRandomPlayerFromParty`: as
-    /// [`Self::random_party_member_memo_weighted`], on any started quest.
-    pub fn random_party_member_started_weighted(&self) -> Option<i32> {
-        self.killer_weighted_pick(|oid| self.qs_of(oid).is_some_and(|qs| qs.is_started()))
-    }
-
     /// The killer twice if `ok`, then every `ok` party member (the killer
     /// again among them) near the NPC once; one `getRandom(size)` picks.
     fn killer_weighted_pick(&self, ok: impl Fn(i32) -> bool) -> Option<i32> {
@@ -273,34 +267,6 @@ impl<'w> QuestCtx<'w> {
             return me;
         }
         same[self.roll(same.len() as i32) as usize]
-    }
-
-    /// CT_0 `getRandomPartyMember(player, npc)` with the default
-    /// `checkPartyMember = true` (no CT_0 quest overrides it): the player must
-    /// be near `ctx.npc`; in a party, each member rolls `getRandom(1000)` and
-    /// the highest roll wins (a roll of 0 never wins); the winner must also be
-    /// near the NPC.
-    pub fn random_party_member_near_npc(&self) -> Option<i32> {
-        let me = self.player;
-        if !self.near_npc(me) {
-            return None;
-        }
-        let lucky = match self.party_of(me) {
-            None => Some(me),
-            Some(members) => {
-                let mut best = 0;
-                let mut lucky = None;
-                for m in members {
-                    let rnd = self.roll(1000);
-                    if rnd > best {
-                        best = rnd;
-                        lucky = Some(m);
-                    }
-                }
-                lucky
-            }
-        };
-        lucky.filter(|&p| self.near_npc(p))
     }
 
     /// The players CT_0 `executeForEachPlayer(player, npc, isSummon,

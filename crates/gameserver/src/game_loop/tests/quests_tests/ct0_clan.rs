@@ -171,8 +171,9 @@ fn q00508_raid_trophy_for_reputation() {
     killed_by(&mut w, HEKATON_PRIME, MEMBER);
     killed_by(&mut w, HEKATON_PRIME, PLAYER);
     assert_eq!(item_count(&w, PLAYER, NUCLEUS_OF_HEKATON_PRIME), 1, "one at a time");
+    w.force_rolls([35]);
     talk_page!(w, rx, n[0], Q508, "30868-2b.htm");
-    assert_eq!(reputation(&w), 150);
+    assert_eq!(reputation(&w), 75, "40 to 75 points");
     assert_eq!(item_count(&w, PLAYER, NUCLEUS_OF_HEKATON_PRIME), 0);
     assert!(quest_started(&w, PLAYER, Q508), "repeatable while started");
 }
@@ -194,8 +195,9 @@ fn q00509_level_6_raid_trophy() {
     event_page!(w, rx, n[0], Q509, "5", "31331-5.htm");
     talk_page!(w, rx, n[0], Q509, "31331-5a.htm");
     killed_by(&mut w, 25514, PLAYER);
+    w.force_rolls([0]);
     talk_page!(w, rx, n[0], Q509, "31331-5b.htm");
-    assert_eq!(reputation(&w), 300);
+    assert_eq!(reputation(&w), 130, "130 to 165 points");
     event_page!(w, rx, n[0], Q509, "31331-7.htm", "31331-7.htm");
     assert!(quest_of(&w, PLAYER, Q509).is_none());
 }
@@ -215,9 +217,8 @@ fn q00504_gates_and_no_siege_yet() {
     make_clan(&mut w, 3, true);
     talk_page!(w, rx, n[0], Q504, "35437-04.htm");
     make_clan(&mut w, 4, true);
+    // The owner of a castle may try out, the owner of a clan hall may not.
     w.clans.get_mut(&CLAN_ID).unwrap().castle_id = 1;
-    talk_page!(w, rx, n[0], Q504, "35437-10.htm");
-    w.clans.get_mut(&CLAN_ID).unwrap().castle_id = 0;
     let page = talk(&mut w, &mut rx, n[0], Q504).unwrap();
     assert!(page.contains("Preliminary tryouts begin one hour before"), "{page}");
     assert!(!page.contains("%nextSiege%"));
@@ -225,7 +226,7 @@ fn q00504_gates_and_no_siege_yet() {
 }
 
 /// A started tryout (as if the hall were waiting for its battle): 30 Tarlk
-/// amulets at 60% for one Trophy of Alliance.
+/// amulets at 60 to 90 % for one Trophy of Alliance.
 #[test]
 fn q00504_amulets_for_the_trophy() {
     let (mut w, mut rx, n) = setup(40, &quest_rows([4332, 5009]), &[35437]);
@@ -233,8 +234,12 @@ fn q00504_amulets_for_the_trophy() {
     seed_quest(&mut w, Q504, true, &[("cond", "1"), ("siege", "0")]);
     kill_with(&mut w, 20570, &[6]);
     assert_eq!(item_count(&w, PLAYER, 4332), 0, "roll 6 misses");
-    for _ in 0..30 {
-        kill_with(&mut w, 20571, &[5]);
+    add_test_npc(&mut w, NPC_OID + 50, 20570, "Monster", 40, 30, 0, 0);
+    w.force_rolls([5]);
+    quests::notify_kill(&mut w, PLAYER, NPC_OID + 50, 20570, true);
+    assert_eq!(item_count(&w, PLAYER, 4332), 1, "the kill of a pet counts");
+    for _ in 0..29 {
+        kill_with(&mut w, 20573, &[8]);
     }
     kill_with(&mut w, 20571, &[0]);
     assert_eq!(item_count(&w, PLAYER, 4332), 30, "never more than 30");
@@ -297,7 +302,6 @@ fn q501_items() -> Vec<(i32, &'static str, bool)> {
     items
 }
 
-#[test]
 fn load_kalis_poison(world: &mut World) {
     let poison = crate::data::skill_data::SkillData::load_from(crate::data::DIST_GAME)
         .get(4082, 1)
@@ -306,6 +310,7 @@ fn load_kalis_poison(world: &mut World) {
     world.data.skill_data.insert_for_test(poison);
 }
 
+#[test]
 fn q00501_rodemai_gates() {
     let (mut w, mut rx, n) = setup(40, &q501_items(), &[30756]);
     make_clan(&mut w, 3, false);
@@ -411,7 +416,6 @@ fn q00501_full_proof() {
     assert!(quest_of(&w, PLAYER, Q501).is_none());
 }
 
-/// Without the poison, Kalis sends the leader back to state 1.
 /// A member's failed offering is worth a symbol only when it killed him.
 #[test]
 fn q00501_the_deadly_offering() {
@@ -507,6 +511,7 @@ fn q00501_a_former_helper_can_take_the_quest() {
     assert_eq!(quest_cond(&w, PLAYER, Q501), Some(1));
 }
 
+/// Without the poison, Kalis sends the leader back to state 1.
 #[test]
 fn q00501_kalis_restarts_an_unpoisoned_leader() {
     let (mut w, mut rx, n) = setup(40, &q501_items(), &[30759]);
@@ -661,7 +666,6 @@ fn q00503_full_pursuit() {
     assert!(quest_of(&w, MEMBER, Q503).is_none(), "finishQuestToClan");
 }
 
-/// The Imperial Gravekeeper calls 4 slaves at 80/40/20% HP and teleports at
 /// Wyrms that were lost can be called again, without more eggs from the bag.
 /// They leave after three minutes, the corpse after ten seconds.
 #[test]
@@ -703,6 +707,7 @@ fn q00503_a_seal_for_the_next_clan() {
     assert!(quest_started(&w, PLAYER, Q503));
 }
 
+/// The Imperial Gravekeeper calls 4 slaves at 80/40/20% HP and teleports at
 /// 50/30%, while the leader is at cond 10.
 #[test]
 fn q00503_imperial_gravekeeper() {

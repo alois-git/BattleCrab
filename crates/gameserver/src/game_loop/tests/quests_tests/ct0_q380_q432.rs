@@ -48,6 +48,13 @@ fn q00380_bring_out_the_flavor_of_ingredients() {
     event_page!(w, rx, n[0], Q, "30069-12.htm", "30069-12.htm");
     assert_eq!(item_count(&w, PLAYER, 5959), 1, "the recipe");
     assert!(done(&w, Q));
+    // The recipe is not lost with the page, and there is one jelly only.
+    seed_started(&mut w, PLAYER, Q, 6);
+    w.force_rolls([55]);
+    talk_page!(w, rx, n[0], Q, "30069-11.htm");
+    talk_page!(w, rx, n[0], Q, "30069-12.htm");
+    assert_eq!((item_count(&w, PLAYER, 5960), item_count(&w, PLAYER, 5959)), (2, 2));
+    assert!(done(&w, Q));
 }
 
 #[test]
@@ -137,7 +144,7 @@ fn q00384_warehouse_keepers_pastime_bingo() {
     talk_page!(w, rx, cliff, Q, "30182-06.html");
     talk_page!(w, rx, baxt, Q, "30685-06.html");
     // Medals: 22 of 100 for a Hunter Gargoyle.
-    kill_with(&mut w, 20241, &[0, 21]);
+    kill_with(&mut w, 20241, &[21]);
     assert_eq!(item_count(&w, PLAYER, 5964), 1);
     give(&mut w, 5964, 9);
     talk_page!(w, rx, cliff, Q, "30182-07.html");
@@ -186,9 +193,9 @@ fn q00386_stolen_dignity_bingo() {
     let (mut w, mut rx, n) = setup(58, &items([6363], &[5529]), &[30843]);
     talk_page!(w, rx, n[0], Q, "30843-01.htm");
     event_page!(w, rx, n[0], Q, "QUEST_ACCEPTED", "30843-05.htm");
-    // Crimson Drake: below 21 of 1000.
-    kill_with(&mut w, 20670, &[0, 20]);
-    kill_with(&mut w, 20670, &[0, 21]);
+    // Crimson Drake: below 202 of 1000.
+    kill_with(&mut w, 20670, &[201]);
+    kill_with(&mut w, 20670, &[202]);
     assert_eq!(item_count(&w, PLAYER, 6363), 1);
     event_page!(w, rx, n[0], Q, "3", "30843-09a.htm");
     event_page!(w, rx, n[0], Q, "9", "30843-09.html");
@@ -212,16 +219,19 @@ fn q00426_quest_for_fishing_shot() {
     talk_page!(w, rx, n[0], Q, "01.htm");
     event_page!(w, rx, n[0], Q, "03.htm", "03.htm");
     talk_page!(w, rx, n[0], Q, "04.htm");
-    // 20005: one more fluid at or below 45 of 1000, none above.
+    // 20005: one more fluid below 45 of 1000.
+    kill_with(&mut w, 20005, &[44]);
     kill_with(&mut w, 20005, &[45]);
-    kill_with(&mut w, 20005, &[46]);
     assert_eq!(item_count(&w, PLAYER, 7586), 1);
-    // 21068 always gives 11, 12 at or below 565.
+    // 21068 always gives 11, 12 below 565.
     kill_with(&mut w, 21068, &[999]);
     assert_eq!(item_count(&w, PLAYER, 7586), 12);
-    // 21263 is in two tables; the first (no base fluid) wins, once.
-    kill_with(&mut w, 21263, &[650]);
+    // 21263 has no base fluid.
+    kill_with(&mut w, 21263, &[649]);
     assert_eq!(item_count(&w, PLAYER, 7586), 13);
+    // Added after aCis: one fluid, a second below 170.
+    kill_with(&mut w, 21262, &[169]);
+    assert_eq!(item_count(&w, PLAYER, 7586), 15);
     talk_page!(w, rx, n[0], Q, "05.htm");
 }
 

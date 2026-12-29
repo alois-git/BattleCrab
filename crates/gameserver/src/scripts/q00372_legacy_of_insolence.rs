@@ -32,12 +32,12 @@ const MIN_LEVEL: i32 = 59;
 
 /// Monster, parchment (red, blue, black, white), chance of 1,000,000.
 const MONSTERS_DROPS: [(i32, i32, i32); 6] = [
-    (CORRUPT_SAGE, 5966, 300_000),
-    (ERIN_EDIUNCE, 5966, 400_000),
-    (HALLATES_INSPECTOR, 5966, 460_000),
-    (PLATINUM_TRIBE_OVERLORD, 5967, 400_000),
-    (PLATINUM_GUARDIAN_PREFECT, 5968, 250_000),
-    (MESSENGER_ANGEL, 5969, 250_000),
+    (CORRUPT_SAGE, 5966, 302_000),
+    (ERIN_EDIUNCE, 5966, 410_000),
+    (HALLATES_INSPECTOR, 5966, 447_000),
+    (PLATINUM_TRIBE_OVERLORD, 5967, 451_000),
+    (PLATINUM_GUARDIAN_PREFECT, 5968, 280_000),
+    (MESSENGER_ANGEL, 5969, 290_000),
 ];
 
 /// An armor set's three parts (boots lining, gloves, helmet) and three
@@ -196,12 +196,7 @@ impl QuestScript for Q00372LegacyOfInsolence {
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let npc_id = ctx.npc_id;
-        let member = if npc_id == HALLATES_INSPECTOR || npc_id == PLATINUM_TRIBE_OVERLORD {
-            (ctx.has_qs() && ctx.is_started()).then_some(ctx.player)
-        } else {
-            ctx.random_party_member_state(-1, 1)
-        };
-        let Some(member) = member else {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
         };
         let Some(&(_, parchment, chance)) = MONSTERS_DROPS.iter().find(|d| d.0 == npc_id) else {

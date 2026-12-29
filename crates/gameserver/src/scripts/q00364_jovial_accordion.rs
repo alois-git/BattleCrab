@@ -112,7 +112,10 @@ impl QuestScript for Q00364JovialAccordion {
                     SWAN => match cond {
                         1 => htmltext = "30957-01.htm".into(),
                         2 => {
-                            if stolen_items > 0 {
+                            let has_errands_left = ctx.has_at_least_one_quest_item(&[KEY_1, KEY_2, STOLEN_BEER, STOLEN_CLOTHES]);
+                            if has_errands_left {
+                                htmltext = "30957-03.htm".into();
+                            } else if stolen_items > 0 {
                                 ctx.set_cond(3, true);
                                 if stolen_items == 2 {
                                     htmltext = "30957-04.htm".into();
@@ -120,11 +123,9 @@ impl QuestScript for Q00364JovialAccordion {
                                 } else {
                                     htmltext = "30957-05.htm".into();
                                 }
-                            } else if !ctx.has_quest_items(&[KEY_1]) && !ctx.has_quest_items(&[KEY_2]) {
+                            } else {
                                 htmltext = "30957-06.htm".into();
                                 ctx.exit_quest(true, true);
-                            } else {
-                                htmltext = "30957-03.htm".into();
                             }
                         }
                         3 => htmltext = "30957-07.htm".into(),

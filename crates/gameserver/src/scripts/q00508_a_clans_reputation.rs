@@ -34,20 +34,21 @@ const VERMILION_SHARD: i32 = 8278;
 struct RaidChoice {
     boss: i32,
     trophy: i32,
-    clan_points: i32,
+    /// Lowest and highest, one at random.
+    clan_points: (i32, i32),
     radar: (i32, i32, i32),
 }
 
 /// Java's `REWARD_LIST` and `radar`, in the order of `30868-0c.htm`.
 const RAIDS: [RaidChoice; 8] = [
-    RaidChoice { boss: PALIBATI_QUEEN_THEMIS, trophy: THEMIS_SCALE, clan_points: 200, radar: (192346, 21528, -3648) },
-    RaidChoice { boss: HEKATON_PRIME, trophy: NUCLEUS_OF_HEKATON_PRIME, clan_points: 150, radar: (191979, 54902, -7658) },
-    RaidChoice { boss: GARGOYLE_LORD_TIPHON, trophy: TIPHON_SHARD, clan_points: 150, radar: (170038, -26236, -3824) },
-    RaidChoice { boss: LAST_LESSER_GIANT_GLAKI, trophy: GLAKIS_NUCLEUS, clan_points: 300, radar: (171762, 55028, -5992) },
-    RaidChoice { boss: RAHHA, trophy: RAHHAS_FANG, clan_points: 150, radar: (117232, -9476, -3320) },
-    RaidChoice { boss: FLAMESTONE_GIANT, trophy: NUCLEUS_OF_FLAMESTONE_GIANT, clan_points: 250, radar: (144218, -5816, -4722) },
-    RaidChoice { boss: KERNONS_FAITHFUL_SERVANT_KELONE, trophy: SEKINAS_SCALE, clan_points: 200, radar: (144400, -28192, -1920) },
-    RaidChoice { boss: PALATANOS_OF_HORRIFIC_POWER, trophy: VERMILION_SHARD, clan_points: 250, radar: (147104, -20560, -3377) },
+    RaidChoice { boss: PALIBATI_QUEEN_THEMIS, trophy: THEMIS_SCALE, clan_points: (65, 100), radar: (192346, 21528, -3648) },
+    RaidChoice { boss: HEKATON_PRIME, trophy: NUCLEUS_OF_HEKATON_PRIME, clan_points: (40, 75), radar: (191979, 54902, -7658) },
+    RaidChoice { boss: GARGOYLE_LORD_TIPHON, trophy: TIPHON_SHARD, clan_points: (30, 65), radar: (170038, -26236, -3824) },
+    RaidChoice { boss: LAST_LESSER_GIANT_GLAKI, trophy: GLAKIS_NUCLEUS, clan_points: (105, 140), radar: (171762, 55028, -5992) },
+    RaidChoice { boss: RAHHA, trophy: RAHHAS_FANG, clan_points: (40, 75), radar: (117232, -9476, -3320) },
+    RaidChoice { boss: FLAMESTONE_GIANT, trophy: NUCLEUS_OF_FLAMESTONE_GIANT, clan_points: (60, 95), radar: (144218, -5816, -4722) },
+    RaidChoice { boss: KERNONS_FAITHFUL_SERVANT_KELONE, trophy: SEKINAS_SCALE, clan_points: (200, 200), radar: (144400, -28192, -1920) },
+    RaidChoice { boss: PALATANOS_OF_HORRIFIC_POWER, trophy: VERMILION_SHARD, clan_points: (250, 250), radar: (147104, -20560, -3377) },
 ];
 
 /// The choice stored in the `raid` var (1-based); `None` for a missing or
@@ -160,7 +161,9 @@ impl QuestScript for Q00508AClansReputation {
                     } else if count == 1 {
                         htmltext = format!("30868-{raid}b.htm");
                         ctx.take_items(choice.trophy, 1);
-                        ctx.add_clan_quest_reputation(choice.clan_points);
+                        let (lowest, highest) = choice.clan_points;
+                        let points = ctx.roll_range(lowest, highest);
+                        ctx.add_clan_quest_reputation(points);
                     }
                 }
             }

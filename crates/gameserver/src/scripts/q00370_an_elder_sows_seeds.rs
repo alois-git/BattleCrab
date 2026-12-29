@@ -24,21 +24,13 @@ const CHAPTER_OF_EARTH: i32 = 5920;
 
 const MONSTERS: [i32; 5] = [20082, 20084, 20086, 20089, 20090];
 
-/// `MOBS1` — `getRandom(100) <` chance, then `giveItemRandomly(…, 1.0)`.
-fn mobs1_chance(npc_id: i32) -> Option<i32> {
+fn page_chance(npc_id: i32) -> f64 {
     match npc_id {
-        20082 => Some(9),  // ant_recruit
-        20086 => Some(9),  // ant_guard
-        20090 => Some(22), // noble_ant_leader
-        _ => None,
-    }
-}
-
-/// `MOBS2` — the `giveItemRandomly` chance itself.
-fn mobs2_chance(npc_id: i32) -> f64 {
-    match npc_id {
-        20084 => 0.101, // ant_patrol
-        20089 => 0.100, // noble_ant
+        20082 => 0.086, // ant_recruit
+        20084 => 0.094, // ant_patrol
+        20086 => 0.09,  // ant_guard
+        20089 => 0.1,   // noble_ant
+        20090 => 0.202, // noble_ant_leader
         _ => 0.0,
     }
 }
@@ -133,19 +125,10 @@ impl QuestScript for Q00370AnElderSowsSeeds {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(holder) = ctx.random_party_member_state(-1, 3) else {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
         };
-        if let Some(chance) = mobs1_chance(ctx.npc_id) {
-            if ctx.roll(100) < chance
-                && let Some(lucky) = ctx.random_party_member_near_npc()
-            {
-                ctx.retarget(lucky);
-                ctx.give_item_randomly(SPELLBOOK_PAGE, 1, 0, 1.0, true);
-            }
-        } else {
-            ctx.retarget(holder);
-            ctx.give_item_randomly(SPELLBOOK_PAGE, 1, 0, mobs2_chance(ctx.npc_id), true);
-        }
+        ctx.retarget(member);
+        ctx.give_item_randomly(SPELLBOOK_PAGE, 1, 0, page_chance(ctx.npc_id), true);
     }
 }

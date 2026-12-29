@@ -137,7 +137,7 @@ impl QuestScript for Q00385YokeOfThePast {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(-1, 3) else {
+        let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
         };
         let Some(&(_, chance)) = CHANCES.iter().find(|c| c.0 == ctx.npc_id) else {

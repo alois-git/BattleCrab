@@ -107,9 +107,10 @@ impl QuestScript for Q00377ExplorationOfTheGiantsCavePart2 {
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let chance = match ctx.npc_id {
-            LESSER_GIANT_SOLDIER | LESSER_GIANT_SCOUT => 0.36,
-            LESSER_GIANT_MAGE => 0.28,
-            _ => 0.24,
+            LESSER_GIANT_SOLDIER => 0.025,
+            LESSER_GIANT_SCOUT => 0.022,
+            LESSER_GIANT_MAGE => 0.016,
+            _ => 0.015,
         };
         if let Some(member) = ctx.random_party_member_with_state(state::STARTED) {
             ctx.retarget(member);

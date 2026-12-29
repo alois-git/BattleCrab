@@ -13,13 +13,16 @@ const LORAIN_LAMP: i32 = 5875;
 const TITAN_LAMP_1: i32 = 5876;
 const TITAN_LAMP_2: i32 = 5877;
 const TITAN_LAMP_3: i32 = 5878;
-const TITAN_LAMP_4: i32 = 5879;
-const TITAN_LAMP_5: i32 = 5880;
+const FULL_LAMP: i32 = 5879;
+const BROKEN_LAMP: i32 = 5880;
 const MIN_LEVEL: i32 = 37;
-/// Catherok's lightning that charges the lamp.
-const CHARGE_SKILL: i32 = 4072;
-/// Recipes, one at random.
-const REWARD: [i32; 12] = [4553, 4554, 4555, 4556, 4557, 4558, 4559, 4560, 4561, 4562, 4563, 4564];
+const LIGHTNING_SKILL: i32 = 4072;
+/// Dyes, one of 14 at random: the last one twice as often.
+const REWARD: [i32; 14] = [4553, 4554, 4555, 4556, 4557, 4558, 4559, 4560, 4561, 4562, 4563, 4564, 4445, 4445];
+/// The lamp from empty to full.
+const LAMP_STAGES: [i32; 5] = [LORAIN_LAMP, TITAN_LAMP_1, TITAN_LAMP_2, TITAN_LAMP_3, FULL_LAMP];
+/// Of 37 hits on Catherok, one charges the lamp and one breaks it.
+const HITS_PER_LAMP_EVENT: i32 = 37;
 
 pub struct Q00367ElectrifyingRecharge;
 
@@ -49,10 +52,10 @@ impl QuestScript for Q00367ElectrifyingRecharge {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[LORAIN_LAMP, TITAN_LAMP_1, TITAN_LAMP_2, TITAN_LAMP_3, TITAN_LAMP_4, TITAN_LAMP_5]
+        &[LORAIN_LAMP, TITAN_LAMP_1, TITAN_LAMP_2, TITAN_LAMP_3, FULL_LAMP, BROKEN_LAMP]
     }
 
-    fn spell_finished_npcs(&self) -> &[i32] {
+    fn attack_npcs(&self) -> &[i32] {
         &[CATHEROK]
     }
 
@@ -60,7 +63,6 @@ impl QuestScript for Q00367ElectrifyingRecharge {
         if !ctx.has_qs() {
             return Some(event.to_string());
         }
-        let started = ctx.is_started();
         match event {
             "30673-03.htm" => {
                 if ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
@@ -68,17 +70,8 @@ impl QuestScript for Q00367ElectrifyingRecharge {
                     ctx.give_items(LORAIN_LAMP, 1);
                 }
             }
-            "30673-09.htm" | "30673-07.htm" => {
-                if started && !ctx.has_quest_items(&[LORAIN_LAMP]) {
-                    if event == "30673-07.htm" {
-                        ctx.set_cond(1, false);
-                    }
-                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ACCEPT);
-                    ctx.give_items(LORAIN_LAMP, 1);
-                }
-            }
             "30673-08.htm" => {
-                if started {
+                if ctx.is_started() {
                     ctx.exit_quest(true, true);
                 }
             }
@@ -95,47 +88,73 @@ impl QuestScript for Q00367ElectrifyingRecharge {
                 htmltext = if ctx.player_level() < MIN_LEVEL { "30673-02.htm" } else { "30673-01.htm" }.into();
             }
             state::STARTED => {
-                let cond = ctx.cond();
-                if cond == 1 {
-                    if ctx.has_quest_items(&[TITAN_LAMP_5]) {
-                        htmltext = "30673-05.htm".into();
-                        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ACCEPT);
-                        ctx.take_items(TITAN_LAMP_5, 1);
-                        ctx.give_items(LORAIN_LAMP, 1);
-                    } else if let Some(&lamp) =
-                        [TITAN_LAMP_1, TITAN_LAMP_2, TITAN_LAMP_3].iter().find(|&&l| ctx.has_quest_items(&[l]))
-                    {
-                        htmltext = "30673-04.htm".into();
-                        ctx.take_items(lamp, 1);
-                    } else {
-                        htmltext = "30673-03.htm".into();
-                    }
-                } else if cond == 2 && ctx.has_quest_items(&[TITAN_LAMP_4]) {
-                    htmltext = "30673-06.htm".into();
-                    ctx.take_items(TITAN_LAMP_4, 1);
+                htmltext = if ctx.has_quest_items(&[FULL_LAMP]) {
+                    ctx.take_items(FULL_LAMP, -1);
                     let reward = REWARD[ctx.roll(REWARD.len() as i32) as usize];
                     ctx.reward_items(reward, 1);
-                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_FINISH);
+                    give_empty_lamp(ctx);
+                    "30673-06.htm"
+                } else if ctx.has_quest_items(&[BROKEN_LAMP]) {
+                    ctx.take_items(BROKEN_LAMP, -1);
+                    give_empty_lamp(ctx);
+                    "30673-05.htm"
+                } else if ctx.has_at_least_one_quest_item(&[TITAN_LAMP_1, TITAN_LAMP_2, TITAN_LAMP_3]) {
+                    "30673-04.htm"
+                } else {
+                    if !ctx.has_quest_items(&[LORAIN_LAMP]) {
+                        give_empty_lamp(ctx);
+                    }
+                    "30673-03.htm"
                 }
+                .into();
             }
             _ => {}
         }
         Some(htmltext)
     }
 
-    fn on_spell_finished(&self, ctx: &mut QuestCtx, skill_id: i32) {
-        if !ctx.has_qs() || !ctx.is_cond(1) {
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        let (catherok, attacker) = (ctx.npc, ctx.player);
+        let Some(member) = ctx.random_party_member_state(1, 1) else {
             return;
-        }
-        if skill_id == CHARGE_SKILL && ctx.has_quest_items(&[LORAIN_LAMP]) {
-            let lamp = ctx.roll_range(TITAN_LAMP_1, TITAN_LAMP_5);
-            ctx.take_items(LORAIN_LAMP, -1);
-            ctx.give_items(lamp, 1);
-            if lamp == TITAN_LAMP_4 {
-                ctx.set_cond(2, true);
-            } else {
-                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-            }
+        };
+        ctx.npc_cast(catherok, attacker, LIGHTNING_SKILL, 1);
+        ctx.retarget(member);
+        match ctx.roll(HITS_PER_LAMP_EVENT) {
+            0 => charge_lamp(ctx),
+            1 => break_lamp(ctx),
+            _ => {}
         }
     }
+}
+
+fn give_empty_lamp(ctx: &mut QuestCtx) {
+    ctx.set_cond(1, false);
+    ctx.give_items(LORAIN_LAMP, 1);
+    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ACCEPT);
+}
+
+fn charge_lamp(ctx: &mut QuestCtx) {
+    let next_stage = LAMP_STAGES.windows(2).find(|stages| ctx.has_quest_items(&[stages[0]]));
+    let Some(&[lamp, brighter_lamp]) = next_stage else {
+        return;
+    };
+    ctx.take_items(lamp, -1);
+    ctx.give_items(brighter_lamp, 1);
+    if brighter_lamp == FULL_LAMP {
+        ctx.set_cond(2, true);
+    } else {
+        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+    }
+}
+
+fn break_lamp(ctx: &mut QuestCtx) {
+    if ctx.has_quest_items(&[BROKEN_LAMP]) {
+        return;
+    }
+    for lamp in LAMP_STAGES {
+        ctx.take_items(lamp, -1);
+    }
+    ctx.give_items(BROKEN_LAMP, 1);
+    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
 }

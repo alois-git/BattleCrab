@@ -231,20 +231,17 @@ fn q00370_give_item_randomly_paths_and_the_chapter_turn_in() {
     event(&mut world, &mut rx, Q, "30612-3.htm");
     assert!(quest_started(&world, PLAYER, Q));
 
-    // Ant patrol: `giveItemRandomly(…, 0.101)` — 0.1 ≤ 0.101 drops, 0.2 does not.
-    kill_mob(&mut world, NPC_OID + 10, 20084, 30, 100_000);
+    // Ant patrol: 9.4 %.
+    kill_mob(&mut world, NPC_OID + 10, 20084, 30, 94_000);
     assert_eq!(item_count(&world, PLAYER, 5916), 1);
-    kill_mob(&mut world, NPC_OID + 11, 20084, 30, 200_000);
+    kill_mob(&mut world, NPC_OID + 11, 20084, 30, 94_001);
     assert_eq!(item_count(&world, PLAYER, 5916), 1);
 
-    // Noble ant leader: `getRandom(100) < 22`, then the lucky looter
-    // (solo: the player) gets `giveItemRandomly(…, 1.0)`.
-    add_test_npc(&mut world, NPC_OID + 12, 20090, "Monster", 30, 30, 0, 0);
-    world.force_rolls([21, 999_999]);
-    npc::npc_do_die(&mut world, NPC_OID + 12, PLAYER);
+    // Noble ant leader: 20.2 %.
+    kill_mob(&mut world, NPC_OID + 12, 20090, 30, 202_000);
     assert_eq!(item_count(&world, PLAYER, 5916), 2);
-    kill_mob(&mut world, NPC_OID + 13, 20090, 30, 22);
-    assert_eq!(item_count(&world, PLAYER, 5916), 2, "22 is not < 22");
+    kill_mob(&mut world, NPC_OID + 13, 20090, 30, 202_001);
+    assert_eq!(item_count(&world, PLAYER, 5916), 2);
 
     // CT_0 `QuestItemDropAmountMultiplier` scales the amount (no chance rate).
     world.cfg.rates.quest_item_drop_amount_multiplier = 3.0;

@@ -30,18 +30,19 @@ const NUCLEUS_OF_FLAMESTONE_GIANT: i32 = 8494;
 struct RaidChoice {
     boss: i32,
     trophy: i32,
-    clan_points: i32,
+    /// Lowest and highest, one at random.
+    clan_points: (i32, i32),
     radar: (i32, i32, i32),
 }
 
 /// Java's `REWARD_LIST` and `radar`, in the order of `31331-0c.htm`.
 const RAIDS: [RaidChoice; 6] = [
-    RaidChoice { boss: DAIMON_THE_WHITE_EYED, trophy: DAIMONS_EYES, clan_points: 300, radar: (186320, -43904, -3175) },
-    RaidChoice { boss: HESTIA_GUARDIAN_DEITY, trophy: HESTIAS_FAIRY_STONE, clan_points: 300, radar: (134672, -115600, -1216) },
-    RaidChoice { boss: PLAGUE_GOLEM, trophy: NUCLEUS_OF_LESSER_GOLEM, clan_points: 250, radar: (170000, -59900, -3848) },
-    RaidChoice { boss: DEMONS_AGENT_FALSTON, trophy: FALSTON_FANG, clan_points: 200, radar: (93296, -75104, -1824) },
-    RaidChoice { boss: QUEEN_SHYEED, trophy: SHAIDS_TALON, clan_points: 300, radar: (79635, -55612, -5980) },
-    RaidChoice { boss: FLAMESTONE_GIANT, trophy: NUCLEUS_OF_FLAMESTONE_GIANT, clan_points: 250, radar: (144218, -5816, -4722) },
+    RaidChoice { boss: DAIMON_THE_WHITE_EYED, trophy: DAIMONS_EYES, clan_points: (180, 215), radar: (186320, -43904, -3175) },
+    RaidChoice { boss: HESTIA_GUARDIAN_DEITY, trophy: HESTIAS_FAIRY_STONE, clan_points: (430, 465), radar: (134672, -115600, -1216) },
+    RaidChoice { boss: PLAGUE_GOLEM, trophy: NUCLEUS_OF_LESSER_GOLEM, clan_points: (380, 415), radar: (170000, -59900, -3848) },
+    RaidChoice { boss: DEMONS_AGENT_FALSTON, trophy: FALSTON_FANG, clan_points: (220, 255), radar: (93296, -75104, -1824) },
+    RaidChoice { boss: QUEEN_SHYEED, trophy: SHAIDS_TALON, clan_points: (130, 165), radar: (79635, -55612, -5980) },
+    RaidChoice { boss: FLAMESTONE_GIANT, trophy: NUCLEUS_OF_FLAMESTONE_GIANT, clan_points: (250, 250), radar: (144218, -5816, -4722) },
 ];
 
 /// The choice stored in the `raid` var (1-based); `None` for a missing or
@@ -150,7 +151,9 @@ impl QuestScript for Q00509AClansFame {
                     } else if count == 1 {
                         htmltext = format!("31331-{raid}b.htm");
                         ctx.take_items(choice.trophy, 1);
-                        ctx.add_clan_quest_reputation(choice.clan_points);
+                        let (lowest, highest) = choice.clan_points;
+                        let points = ctx.roll_range(lowest, highest);
+                        ctx.add_clan_quest_reputation(points);
                     }
                 }
             }

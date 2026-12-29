@@ -284,9 +284,9 @@ fn q00355_family_honor() {
     let (galibredo, patrin) = (n[0], n[1]);
     talk_page!(w, rx, galibredo, Q, "30181-0.htm");
     event_page!(w, rx, galibredo, Q, "30181-2.htm", "30181-2.htm");
-    kill_with(&mut w, 20767, &[559, 0]);
-    kill_with(&mut w, 20767, &[560, 0]);
-    kill_with(&mut w, 20767, &[684]);
+    kill_with(&mut w, 20767, &[43, 0]);
+    kill_with(&mut w, 20767, &[44, 0]);
+    kill_with(&mut w, 20767, &[54]);
     assert_eq!((item_count(&w, PLAYER, 4252), item_count(&w, PLAYER, 4350)), (1, 1));
     talk_page!(w, rx, patrin, Q, "30929-0.htm");
     w.force_rolls([60]);
@@ -294,8 +294,11 @@ fn q00355_family_honor() {
     assert_eq!(item_count(&w, PLAYER, 4354), 1, "a forgery");
     let adena = adena_of(&w, PLAYER);
     event_page!(w, rx, galibredo, Q, "30181-4b.htm", "30181-4.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 232);
+    assert_eq!(adena_of(&w, PLAYER) - adena, 2800 + 120);
+    give(&mut w, 4252, 3);
+    let adena = adena_of(&w, PLAYER);
     event_page!(w, rx, galibredo, Q, "30181-6.htm", "30181-6.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 3 * 120, "the busts are paid when he leaves");
     assert!(done(&w, Q));
 }
 
@@ -314,16 +317,13 @@ fn q00356_dig_up_the_sea_of_spores() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
     talk_page!(w, rx, n[0], Q, "30717-10.htm");
     let adena = adena_of(&w, PLAYER);
+    event_page!(w, rx, n[0], Q, "30717-15.htm", "30717-15.htm");
+    w.force_rolls([20]);
     event_page!(w, rx, n[0], Q, "30717-16.htm", "30717-16.htm");
     assert_eq!(adena_of(&w, PLAYER) - adena, 20950);
     assert!(done(&w, Q));
-    event_page!(w, rx, n[0], Q, "30717-15.htm", "30717-15.htm");
-    w.force_rolls([20]);
 }
 
-#[test]
-fn q00357_to_q00360_hunts() {
-    let (mut w, mut rx, n) = setup(63, &items([5867, 5868, 5869, 5870, 5871, 5872], &[6329, 6341]), &[30686, 30862, 30857, 30873]);
 /// One kind sold and collected again is not both kinds.
 #[test]
 fn q00356_selling_one_pouch() {
@@ -342,12 +342,15 @@ fn q00356_selling_one_pouch() {
     assert!(done(&w, Q), "he quits");
 }
 
+#[test]
+fn q00357_to_q00360_hunts() {
+    let (mut w, mut rx, n) = setup(63, &items([5867, 5868, 5869, 5870, 5871, 5872], &[6329, 6341]), &[30686, 30862, 30857, 30873]);
     let (silva, oltlin, orven, coleman) = (n[0], n[1], n[2], n[3]);
     const Q357: &str = "Q00357_WarehouseKeepersAmbition";
     talk_page!(w, rx, silva, Q357, "30686-0.htm");
     event_page!(w, rx, silva, Q357, "30686-2.htm", "30686-2.htm");
-    kill_with(&mut w, 20594, &[576_999]);
-    kill_with(&mut w, 20594, &[999_999]);
+    kill_with(&mut w, 20594, &[400_000]);
+    kill_with(&mut w, 20594, &[400_001]);
     assert_eq!(item_count(&w, PLAYER, 5867), 1);
     let adena = adena_of(&w, PLAYER);
     event_page!(w, rx, silva, Q357, "30686-7.htm", "30686-7.htm");
@@ -375,7 +378,7 @@ fn q00356_selling_one_pouch() {
     talk_page!(w, rx, coleman, Q360, "30873-0.htm");
     event_page!(w, rx, coleman, Q360, "30873-2.htm", "30873-2.htm");
     give(&mut w, 5871, 4);
-    kill_with(&mut w, 20669, &[74, 9]);
+    kill_with(&mut w, 20669, &[65, 4]);
     assert_eq!((item_count(&w, PLAYER, 5872), item_count(&w, PLAYER, 5870), item_count(&w, PLAYER, 5871)), (1, 1, 0));
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, coleman, Q360, "30873-5.htm");
