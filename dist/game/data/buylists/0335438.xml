@@ -19,7 +19,6 @@
 	<item id="6937" count="1" restock_delay="60" /> <!-- Recipe: Magic Haste Potion (100%) -->
 	<item id="6920" count="1" restock_delay="60" /> <!-- Recipe: Greater Fish Oil (100%) -->
 	<item id="8368" count="1" restock_delay="60" /> <!-- Recipe: Artisan's Goggles (100%) -->
-	<item id="6925" count="1" restock_delay="60" /> <!-- Recipe: Monocle (100%) -->
 	<item id="6943" count="1" restock_delay="60" /> <!-- Recipe: Dye Potion - A (100%) -->
 	<item id="6944" count="1" restock_delay="60" /> <!-- Recipe: Dye Potion - B (100%) -->
 	<item id="6945" count="1" restock_delay="60" /> <!-- Recipe: Dye Potion - C (100%) -->
@@ -38,4 +37,5 @@
 	<item id="7001" count="1" restock_delay="60" /> <!-- Recipe: Greater Dye of WIT<Wit+3 Men-3> (100%) -->
 	<item id="8645" count="1" restock_delay="60" /> <!-- Recipe: Elixir of Life (S-Grade) (100%) -->
 	<item id="8651" count="1" restock_delay="60" /> <!-- Recipe: Elixir of Mental Strength (S-Grade) (100%) -->
+	<item id="6923" count="1" restock_delay="60" /> <!-- Recipe: Lady's Hair Pin (100%) -->
 </list>

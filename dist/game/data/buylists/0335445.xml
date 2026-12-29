@@ -8,15 +8,12 @@
 	<item id="1829" count="5" restock_delay="60" /> <!-- Scroll of Escape: Clan Hall -->
 	<item id="5858" count="3" restock_delay="60" /> <!-- Blessed Scroll of Escape: Clan Hall -->
 	<item id="5169" count="10" restock_delay="60" /> <!-- Deluxe Food for Strider -->
-	<item id="7134" count="1" restock_delay="60" /> <!-- Scroll of Escape to the Rune Township -->
-	<item id="7126" count="1" restock_delay="60" /> <!-- Scroll of Escape to Giran Castle Town -->
 	<item id="7584" count="1" restock_delay="120" /> <!-- Pet Exchange Ticket: Cougar -->
 	<item id="6928" count="1" restock_delay="60" /> <!-- Recipe: Greater Healing Potion (100%) -->
 	<item id="6935" count="1" restock_delay="60" /> <!-- Recipe: Greater Haste Potion (100%) -->
 	<item id="6936" count="1" restock_delay="60" /> <!-- Recipe: Greater Swift Attack Potion (100%) -->
 	<item id="6938" count="1" restock_delay="60" /> <!-- Recipe: Greater Magic Haste Potion (100%) -->
 	<item id="6921" count="1" restock_delay="60" /> <!-- Recipe: Premium Fish Oil(100%) -->
-	<item id="8371" count="1" restock_delay="60" /> <!-- Recipe: Little Angel Wings (100%) -->
 	<item id="7691" count="1" restock_delay="60" /> <!-- Recipe - Maiden's Hairpin (100%) -->
 	<item id="6947" count="1" restock_delay="60" /> <!-- Recipe: Hair Style Change Potion - A (100%) -->
 	<item id="6948" count="1" restock_delay="60" /> <!-- Recipe: Hair Style Change Potion - B (100%) -->
@@ -39,6 +36,7 @@
 	<item id="7013" count="1" restock_delay="60" /> <!-- Recipe: Greater Dye of WIT<Wit+4 Men-4> (100%) -->
 	<item id="8644" count="1" restock_delay="120" /> <!-- Recipe: Elixir of Life (A-Grade) (100%) -->
 	<item id="8650" count="1" restock_delay="120" /> <!-- Recipe: Elixir of Mental Strength (A-Grade) (100%) -->
-	<item id="948" count="1" restock_delay="240" /> <!-- Scroll: Enchant Armor (Grade B) -->
-	<item id="730" count="1" restock_delay="360" /> <!-- Scroll: Enchant Armor (Grade A) -->
+	<item id="7124" count="1" restock_delay="60" /> <!-- Scroll of Escape to the Town of Dion -->
+	<item id="7125" count="1" restock_delay="60" /> <!-- Scroll of Escape to Floran -->
+	<item id="6923" count="1" restock_delay="60" /> <!-- Recipe: Lady's Hair Pin (100%) -->
 </list>

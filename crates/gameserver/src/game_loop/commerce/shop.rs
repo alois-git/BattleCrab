@@ -183,20 +183,6 @@ pub(crate) fn show_buy_window(
     npc_oid: i32,
     list_id: i32,
 ) {
-    show_buy_window_taxed(world, client_id, player, npc_oid, list_id, true);
-}
-
-/// `Merchant.showBuyWindow(player, listId, applyTax)`. The mercenary manager
-/// opens its ticket lists without tax, but CT_0 still charges it on the
-/// purchase, so the player pays more than the window shows.
-pub(crate) fn show_buy_window_taxed(
-    world: &mut World,
-    client_id: u32,
-    player: i32,
-    npc_oid: i32,
-    list_id: i32,
-    apply_tax: bool,
-) {
     let npc_id = npc_id_of(world, npc_oid).unwrap_or(0);
     let Some(list) = world.data.buy_lists.get(list_id) else {
         warn!("Shop: buylist {list_id} not found.");
@@ -208,11 +194,7 @@ pub(crate) fn show_buy_window_taxed(
         send_action_failed(world, client_id);
         return;
     }
-    let tax_rate = if apply_tax {
-        merchant_tax(world, npc_oid).total_rate()
-    } else {
-        0.0
-    };
+    let tax_rate = merchant_tax(world, npc_oid).total_rate();
     let packet = trade::buy_list(
         list,
         inventory::adena(world, player),

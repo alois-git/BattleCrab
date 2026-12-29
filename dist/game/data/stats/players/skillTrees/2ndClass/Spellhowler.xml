@@ -54,8 +54,8 @@
 		<skill skillName="Anti Magic" skillId="146" skillLevel="16" getLevel="44" levelUpSp="12000" learnedByNpc="true" />
 		<skill skillName="Anti Magic" skillId="146" skillLevel="17" getLevel="44" levelUpSp="12000" learnedByNpc="true" />
 		<skill skillName="Anti Magic" skillId="146" skillLevel="18" getLevel="44" levelUpSp="12000" learnedByNpc="true" />
-		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="11" getLevel="44" levelUpSp="12000" learnedByNpc="true" />
-		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="12" getLevel="44" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="11" getLevel="44" levelUpSp="18000" learnedByNpc="true" />
+		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="12" getLevel="44" levelUpSp="18000" learnedByNpc="true" />
 		<skill skillName="Sleep" skillId="1069" skillLevel="13" getLevel="44" levelUpSp="12000" learnedByNpc="true" />
 		<skill skillName="Sleep" skillId="1069" skillLevel="14" getLevel="44" levelUpSp="12000" learnedByNpc="true" />
 		<skill skillName="Sleep" skillId="1069" skillLevel="15" getLevel="44" levelUpSp="12000" learnedByNpc="true" />
@@ -194,14 +194,14 @@
 		<skill skillName="Robe Mastery" skillId="234" skillLevel="25" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
 		<skill skillName="Anti Magic" skillId="146" skillLevel="28" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
 		<skill skillName="Anti Magic" skillId="146" skillLevel="29" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
-		<skill skillName="Vampiric Claw" skillId="1234" skillLevel="11" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
-		<skill skillName="Vampiric Claw" skillId="1234" skillLevel="12" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
-		<skill skillName="Sleep" skillId="1069" skillLevel="25" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
-		<skill skillName="Sleep" skillId="1069" skillLevel="26" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
-		<skill skillName="Hurricane" skillId="1239" skillLevel="11" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
-		<skill skillName="Hurricane" skillId="1239" skillLevel="12" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
-		<skill skillName="Curse Death Link" skillId="1159" skillLevel="5" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
-		<skill skillName="Curse Death Link" skillId="1159" skillLevel="6" getLevel="58" levelUpSp="53000" learnedByNpc="true" />
+		<skill skillName="Vampiric Claw" skillId="1234" skillLevel="11" getLevel="58" levelUpSp="52000" learnedByNpc="true" />
+		<skill skillName="Vampiric Claw" skillId="1234" skillLevel="12" getLevel="58" levelUpSp="52000" learnedByNpc="true" />
+		<skill skillName="Sleep" skillId="1069" skillLevel="25" getLevel="58" levelUpSp="52000" learnedByNpc="true" />
+		<skill skillName="Sleep" skillId="1069" skillLevel="26" getLevel="58" levelUpSp="52000" learnedByNpc="true" />
+		<skill skillName="Hurricane" skillId="1239" skillLevel="11" getLevel="58" levelUpSp="52000" learnedByNpc="true" />
+		<skill skillName="Hurricane" skillId="1239" skillLevel="12" getLevel="58" levelUpSp="52000" learnedByNpc="true" />
+		<skill skillName="Curse Death Link" skillId="1159" skillLevel="5" getLevel="58" levelUpSp="105000" learnedByNpc="true" />
+		<skill skillName="Curse Death Link" skillId="1159" skillLevel="6" getLevel="58" levelUpSp="105000" learnedByNpc="true" />
 		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="19" getLevel="58" levelUpSp="105000" learnedByNpc="true" />
 		<skill skillName="Fast HP Recovery" skillId="212" skillLevel="4" getLevel="58" levelUpSp="105000" learnedByNpc="true" />
 		<skill skillName="Tempest" skillId="1176" skillLevel="7" getLevel="58" levelUpSp="105000" learnedByNpc="true" />

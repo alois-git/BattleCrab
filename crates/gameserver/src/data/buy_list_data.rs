@@ -401,8 +401,8 @@ mod tests {
                 }
             }
         }
-        assert_eq!(limited, 2031, "limited-stock product lines");
-        assert_eq!(limited_files.len(), 146, "files declaring limited stock");
+        assert_eq!(limited, 1895, "limited-stock product lines");
+        assert_eq!(limited_files.len(), 137, "files declaring limited stock");
         // 0135384.xml: clan-hall steward Black (35384).
         let hall = data.get(135384).expect("buylist 135384");
         let soe = hall.product(1829).expect("Scroll of Escape: Clan Hall");

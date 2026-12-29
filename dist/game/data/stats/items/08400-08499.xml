@@ -1221,7 +1221,7 @@
 		<!-- Eyes obtained by killing Daimon the White-Eyed. -->
 		<set name="icon" val="icon.etc_eyeball_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1232,7 +1232,7 @@
 		<!-- Fairy Stone obtained by defeating Hestia, the Guardian Deity of the Hot Springs. -->
 		<set name="icon" val="icon.etc_crystal_gold_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1243,7 +1243,7 @@
 		<!-- Nucleus obtained by defeating the Lesser Golem. -->
 		<set name="icon" val="icon.etc_bead_white_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1254,7 +1254,7 @@
 		<!-- Fangs obtained by killing Falston, the Demon's Agent. -->
 		<set name="icon" val="icon.etc_fang_ivory_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1265,7 +1265,7 @@
 		<!-- Talon obtained by defeating Spike Stakato Queen Shaid. -->
 		<set name="icon" val="icon.etc_claw_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1276,7 +1276,7 @@
 		<!-- Nucleus obtained by defeating Flamestone Giant -->
 		<set name="icon" val="icon.etc_bead_red_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />

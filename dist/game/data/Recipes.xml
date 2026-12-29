@@ -6744,8 +6744,6 @@
 		<ingredient id="6857" count="1" />
 		<ingredient id="6703" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="60" />
-		<ingredient id="1885" count="36" />
 		<ingredient id="4043" count="12" />
 		<ingredient id="1462" count="16" />
 		<ingredient id="2134" count="2" />
@@ -6756,8 +6754,6 @@
 		<ingredient id="6858" count="1" />
 		<ingredient id="6703" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="155" />
-		<ingredient id="1885" count="93" />
 		<ingredient id="4043" count="31" />
 		<ingredient id="1462" count="30" />
 		<ingredient id="2134" count="2" />
@@ -6768,8 +6764,6 @@
 		<ingredient id="6859" count="1" />
 		<ingredient id="6704" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="60" />
-		<ingredient id="1885" count="36" />
 		<ingredient id="4043" count="12" />
 		<ingredient id="1462" count="16" />
 		<ingredient id="2134" count="2" />
@@ -6780,8 +6774,6 @@
 		<ingredient id="6860" count="1" />
 		<ingredient id="6704" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="155" />
-		<ingredient id="1885" count="93" />
 		<ingredient id="4043" count="31" />
 		<ingredient id="1462" count="30" />
 		<ingredient id="2134" count="2" />
@@ -6793,7 +6785,6 @@
 		<ingredient id="6705" count="17" />
 		<ingredient id="5551" count="1" />
 		<ingredient id="1890" count="36" />
-		<ingredient id="1894" count="12" />
 		<ingredient id="1888" count="12" />
 		<ingredient id="4043" count="12" />
 		<ingredient id="1462" count="17" />
@@ -6806,7 +6797,6 @@
 		<ingredient id="6705" count="17" />
 		<ingredient id="5551" count="1" />
 		<ingredient id="1890" count="87" />
-		<ingredient id="1894" count="29" />
 		<ingredient id="1888" count="29" />
 		<ingredient id="4043" count="29" />
 		<ingredient id="1462" count="32" />
@@ -6818,8 +6808,6 @@
 		<ingredient id="6863" count="1" />
 		<ingredient id="6706" count="17" />
 		<ingredient id="5551" count="1" />
-		<ingredient id="1894" count="170" />
-		<ingredient id="4043" count="17" />
 		<ingredient id="1462" count="25" />
 		<ingredient id="2134" count="4" />
 		<production id="6679" count="1" />
@@ -6829,7 +6817,6 @@
 		<ingredient id="6864" count="1" />
 		<ingredient id="6706" count="17" />
 		<ingredient id="5551" count="1" />
-		<ingredient id="1894" count="370" />
 		<ingredient id="4043" count="37" />
 		<ingredient id="1462" count="43" />
 		<ingredient id="2134" count="4" />
@@ -6840,7 +6827,6 @@
 		<ingredient id="6865" count="1" />
 		<ingredient id="6707" count="17" />
 		<ingredient id="5553" count="3" />
-		<ingredient id="1894" count="336" />
 		<ingredient id="1895" count="168" />
 		<ingredient id="1889" count="84" />
 		<ingredient id="4043" count="84" />
@@ -6853,7 +6839,6 @@
 		<ingredient id="6866" count="1" />
 		<ingredient id="6707" count="17" />
 		<ingredient id="5553" count="6" />
-		<ingredient id="1894" count="608" />
 		<ingredient id="1895" count="304" />
 		<ingredient id="1889" count="152" />
 		<ingredient id="4043" count="152" />
@@ -6866,8 +6851,6 @@
 		<ingredient id="6867" count="1" />
 		<ingredient id="6708" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="60" />
-		<ingredient id="1885" count="36" />
 		<ingredient id="4043" count="12" />
 		<ingredient id="1462" count="16" />
 		<ingredient id="2134" count="2" />
@@ -6878,8 +6861,6 @@
 		<ingredient id="6868" count="1" />
 		<ingredient id="6708" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="155" />
-		<ingredient id="1885" count="93" />
 		<ingredient id="4043" count="31" />
 		<ingredient id="1462" count="30" />
 		<ingredient id="2134" count="2" />
@@ -6890,8 +6871,6 @@
 		<ingredient id="6869" count="1" />
 		<ingredient id="6709" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="60" />
-		<ingredient id="1885" count="36" />
 		<ingredient id="4043" count="12" />
 		<ingredient id="1462" count="16" />
 		<ingredient id="2134" count="2" />
@@ -6902,8 +6881,6 @@
 		<ingredient id="6870" count="1" />
 		<ingredient id="6709" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="155" />
-		<ingredient id="1885" count="93" />
 		<ingredient id="4043" count="31" />
 		<ingredient id="1462" count="30" />
 		<ingredient id="2134" count="2" />
@@ -6914,8 +6891,6 @@
 		<ingredient id="6871" count="1" />
 		<ingredient id="6710" count="17" />
 		<ingredient id="5551" count="1" />
-		<ingredient id="1894" count="170" />
-		<ingredient id="4043" count="17" />
 		<ingredient id="1462" count="25" />
 		<ingredient id="2134" count="4" />
 		<production id="6683" count="1" />
@@ -6925,7 +6900,6 @@
 		<ingredient id="6872" count="1" />
 		<ingredient id="6710" count="17" />
 		<ingredient id="5551" count="1" />
-		<ingredient id="1894" count="370" />
 		<ingredient id="4043" count="37" />
 		<ingredient id="1462" count="43" />
 		<ingredient id="2134" count="4" />
@@ -6936,7 +6910,6 @@
 		<ingredient id="6873" count="1" />
 		<ingredient id="6711" count="17" />
 		<ingredient id="5553" count="3" />
-		<ingredient id="1894" count="336" />
 		<ingredient id="1895" count="168" />
 		<ingredient id="1889" count="84" />
 		<ingredient id="4043" count="84" />
@@ -6949,7 +6922,6 @@
 		<ingredient id="6874" count="1" />
 		<ingredient id="6711" count="17" />
 		<ingredient id="5553" count="6" />
-		<ingredient id="1894" count="608" />
 		<ingredient id="1895" count="304" />
 		<ingredient id="1889" count="152" />
 		<ingredient id="4043" count="152" />
@@ -6962,8 +6934,6 @@
 		<ingredient id="6875" count="1" />
 		<ingredient id="6712" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="60" />
-		<ingredient id="1885" count="36" />
 		<ingredient id="4043" count="12" />
 		<ingredient id="1462" count="16" />
 		<ingredient id="2134" count="2" />
@@ -6974,8 +6944,6 @@
 		<ingredient id="6876" count="1" />
 		<ingredient id="6712" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="155" />
-		<ingredient id="1885" count="93" />
 		<ingredient id="4043" count="31" />
 		<ingredient id="1462" count="30" />
 		<ingredient id="2134" count="2" />
@@ -6986,8 +6954,6 @@
 		<ingredient id="6877" count="1" />
 		<ingredient id="6713" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="60" />
-		<ingredient id="1885" count="36" />
 		<ingredient id="4043" count="12" />
 		<ingredient id="1462" count="16" />
 		<ingredient id="2134" count="2" />
@@ -6998,8 +6964,6 @@
 		<ingredient id="6878" count="1" />
 		<ingredient id="6713" count="17" />
 		<ingredient id="5552" count="1" />
-		<ingredient id="1894" count="155" />
-		<ingredient id="1885" count="93" />
 		<ingredient id="4043" count="31" />
 		<ingredient id="1462" count="30" />
 		<ingredient id="2134" count="2" />
@@ -7010,8 +6974,6 @@
 		<ingredient id="6879" count="1" />
 		<ingredient id="6714" count="17" />
 		<ingredient id="5551" count="1" />
-		<ingredient id="1894" count="170" />
-		<ingredient id="4043" count="17" />
 		<ingredient id="1462" count="25" />
 		<ingredient id="2134" count="4" />
 		<production id="6687" count="1" />
@@ -7021,7 +6983,6 @@
 		<ingredient id="6880" count="1" />
 		<ingredient id="6714" count="17" />
 		<ingredient id="5551" count="1" />
-		<ingredient id="1894" count="370" />
 		<ingredient id="4043" count="37" />
 		<ingredient id="1462" count="43" />
 		<ingredient id="2134" count="4" />
@@ -7746,13 +7707,12 @@
 		<ingredient id="7580" count="1" />
 		<ingredient id="7579" count="17" />
 		<ingredient id="5554" count="4" />
-		<ingredient id="1890" count="385" />
-		<ingredient id="5550" count="154" />
-		<ingredient id="1885" count="77" />
-		<ingredient id="1889" count="77" />
-		<ingredient id="4042" count="77" />
-		<ingredient id="1462" count="214" />
+		<ingredient id="1890" count="375" />
+		<ingredient id="5550" count="150" />
+		<ingredient id="4042" count="75" />
+		<ingredient id="1462" count="212" />
 		<ingredient id="2134" count="43" />
+		<ingredient id="1888" count="75" />
 		<production id="7575" count="1" />
 		<statUse name="MP" value="225" />
 	</item>
@@ -7760,13 +7720,12 @@
 		<ingredient id="7581" count="1" />
 		<ingredient id="7579" count="17" />
 		<ingredient id="5554" count="8" />
-		<ingredient id="1890" count="715" />
-		<ingredient id="5550" count="286" />
-		<ingredient id="1885" count="143" />
-		<ingredient id="1889" count="143" />
-		<ingredient id="4042" count="143" />
-		<ingredient id="1462" count="399" />
+		<ingredient id="1890" count="695" />
+		<ingredient id="5550" count="278" />
+		<ingredient id="4042" count="139" />
+		<ingredient id="1462" count="397" />
 		<ingredient id="2134" count="43" />
+		<ingredient id="1888" count="139" />
 		<production id="7575" count="1" />
 		<statUse name="MP" value="225" />
 	</item>
@@ -8484,7 +8443,7 @@
 		<ingredient id="4047" count="4" />
 		<ingredient id="1890" count="468" />
 		<ingredient id="5550" count="234" />
-		<ingredient id="1888" count="234" />
+		<ingredient id="1888" count="420" />
 		<ingredient id="4042" count="234" />
 		<ingredient id="1461" count="480" />
 		<ingredient id="2133" count="100" />

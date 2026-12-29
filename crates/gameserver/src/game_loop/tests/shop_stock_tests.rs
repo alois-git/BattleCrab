@@ -312,8 +312,8 @@ fn the_siege_guard_rate_scales_only_castle_guard_items() {
     assert_eq!(count_of_item(&world, 3001, MERC_TICKET), 1);
     assert_eq!(
         before - adena_of(&world, 3001),
-        180_000,
-        "the 60 000 CT_0's buylists/0351021.xml declares × 3, and no baseTax"
+        150_000,
+        "the 50 000 of the ticket × 3; the test world has no town tax"
     );
 
     // A plain item on a plain list is untouched by the same rate.

@@ -38,34 +38,34 @@
 			<item id="3048" count="1" /> <!-- Spellbook: Reflect Damage -->
 		</skill>
 
-		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="12" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="13" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="14" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="19" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="20" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="21" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Magic Resistance" skillId="147" skillLevel="18" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Magic Resistance" skillId="147" skillLevel="19" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Magic Resistance" skillId="147" skillLevel="20" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Shield Stun" skillId="92" skillLevel="19" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Shield Stun" skillId="92" skillLevel="20" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Shield Stun" skillId="92" skillLevel="21" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Drain Health" skillId="70" skillLevel="20" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Drain Health" skillId="70" skillLevel="21" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Drain Health" skillId="70" skillLevel="22" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Aggression" skillId="28" skillLevel="16" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Aggression" skillId="28" skillLevel="17" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Aggression" skillId="28" skillLevel="18" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Aura of Hate" skillId="18" skillLevel="4" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Aura of Hate" skillId="18" skillLevel="5" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Aura of Hate" skillId="18" skillLevel="6" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
-		<skill skillName="Hamstring" skillId="127" skillLevel="1" getLevel="43" levelUpSp="38000" learnedByNpc="true">
+		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="12" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="13" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="14" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="19" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="20" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="21" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Magic Resistance" skillId="147" skillLevel="18" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Magic Resistance" skillId="147" skillLevel="19" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Magic Resistance" skillId="147" skillLevel="20" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Shield Stun" skillId="92" skillLevel="19" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Shield Stun" skillId="92" skillLevel="20" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Shield Stun" skillId="92" skillLevel="21" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Drain Health" skillId="70" skillLevel="20" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Drain Health" skillId="70" skillLevel="21" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Drain Health" skillId="70" skillLevel="22" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Aggression" skillId="28" skillLevel="16" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Aggression" skillId="28" skillLevel="17" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Aggression" skillId="28" skillLevel="18" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Aura of Hate" skillId="18" skillLevel="4" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Aura of Hate" skillId="18" skillLevel="5" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Aura of Hate" skillId="18" skillLevel="6" getLevel="43" levelUpSp="12000" learnedByNpc="true" />
+		<skill skillName="Hamstring" skillId="127" skillLevel="1" getLevel="43" levelUpSp="35000" learnedByNpc="true">
 			<item id="3052" count="1" /> <!-- Spellbook: Hamstring -->
 		</skill>
-		<skill skillName="Life Scavenge" skillId="46" skillLevel="2" getLevel="43" levelUpSp="38000" learnedByNpc="true" />
-		<skill skillName="Deflect Arrow" skillId="112" skillLevel="3" getLevel="43" levelUpSp="38000" learnedByNpc="true" />
-		<skill skillName="Focus Mind" skillId="191" skillLevel="2" getLevel="43" levelUpSp="38000" learnedByNpc="true" />
-		<skill skillName="Iron Will" skillId="72" skillLevel="1" getLevel="43" levelUpSp="38000" learnedByNpc="true">
+		<skill skillName="Life Scavenge" skillId="46" skillLevel="2" getLevel="43" levelUpSp="35000" learnedByNpc="true" />
+		<skill skillName="Deflect Arrow" skillId="112" skillLevel="3" getLevel="43" levelUpSp="35000" learnedByNpc="true" />
+		<skill skillName="Focus Mind" skillId="191" skillLevel="2" getLevel="43" levelUpSp="35000" learnedByNpc="true" />
+		<skill skillName="Iron Will" skillId="72" skillLevel="1" getLevel="43" levelUpSp="35000" learnedByNpc="true">
 			<item id="3047" count="1" /> <!-- Spellbook: Iron Will -->
 		</skill>
 

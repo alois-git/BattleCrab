@@ -316,13 +316,12 @@ impl QuestScript for CastleMercenaryManager {
             "buy" => {
                 let list = words.next()?;
                 let list_id = format!("{}{list}", ctx.npc_id).parse().ok()?;
-                crate::game_loop::commerce::shop::show_buy_window_taxed(
+                crate::game_loop::commerce::shop::show_buy_window(
                     ctx.world,
                     ctx.client_id,
                     ctx.player,
                     ctx.npc,
                     list_id,
-                    false,
                 );
                 None
             }

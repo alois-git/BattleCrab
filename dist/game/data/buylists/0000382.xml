@@ -42,13 +42,10 @@
 	<item id="8597" price="37800" /> <!-- Scroll: Recovery (Grade B) -->
 	<item id="8622" price="1526" /> <!-- Elixir of Life (No Grade) -->
 	<item id="8623" price="4050" /> <!-- Elixir of Life (D-Grade) -->
-	<item id="8624" /> <!-- Elixir of Life (C-Grade) -->
-	<item id="8629" /> <!-- Elixir of Mental Strength (D-Grade) -->
 	<item id="8634" price="704" /> <!-- Elixir of CP (No Grade) -->
 	<item id="8635" price="1643" /> <!-- Elixir of CP (D-Grade) -->
 	<item id="8636" price="3522" /> <!-- Elixir of CP (C-Grade) -->
 	<item id="8637" price="4695" /> <!-- Elixir of CP (B-Grade) -->
-	<item id="8615" /> <!-- Summoning Crystal -->
 	<item id="4625" price="600" /> <!-- Dice (Heart) -->
 	<item id="4626" price="600" /> <!-- Dice (Spade) -->
 	<item id="4627" price="600" /> <!-- Dice (Clover) -->

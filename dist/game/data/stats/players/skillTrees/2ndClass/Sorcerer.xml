@@ -123,8 +123,8 @@
 		<skill skillName="Anti Magic" skillId="146" skillLevel="22" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
 		<skill skillName="Anti Magic" skillId="146" skillLevel="23" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
 		<skill skillName="Anti Magic" skillId="146" skillLevel="24" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="15" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="16" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
+		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="15" getLevel="52" levelUpSp="47000" learnedByNpc="true" />
+		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="16" getLevel="52" levelUpSp="47000" learnedByNpc="true" />
 		<skill skillName="Sleep" skillId="1069" skillLevel="19" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
 		<skill skillName="Sleep" skillId="1069" skillLevel="20" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
 		<skill skillName="Sleep" skillId="1069" skillLevel="21" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
@@ -242,11 +242,11 @@
 		<skill skillName="Prominence" skillId="1230" skillLevel="16" getLevel="62" levelUpSp="110000" learnedByNpc="true" />
 		<skill skillName="Sleep" skillId="1069" skillLevel="29" getLevel="62" levelUpSp="110000" learnedByNpc="true" />
 		<skill skillName="Sleep" skillId="1069" skillLevel="30" getLevel="62" levelUpSp="110000" learnedByNpc="true" />
-		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="21" getLevel="62" levelUpSp="110000" learnedByNpc="true" />
-		<skill skillName="Clear Mind" skillId="1297" skillLevel="4" getLevel="62" levelUpSp="110000" learnedByNpc="true" />
-		<skill skillName="Blazing Circle" skillId="1171" skillLevel="13" getLevel="62" levelUpSp="110000" learnedByNpc="true" />
-		<skill skillName="Surrender To Fire" skillId="1083" skillLevel="11" getLevel="62" levelUpSp="110000" learnedByNpc="true" />
-		<skill skillName="Slow" skillId="1160" skillLevel="9" getLevel="62" levelUpSp="110000" learnedByNpc="true" />
+		<skill skillName="Higher Mana Gain" skillId="285" skillLevel="21" getLevel="62" levelUpSp="220000" learnedByNpc="true" />
+		<skill skillName="Clear Mind" skillId="1297" skillLevel="4" getLevel="62" levelUpSp="220000" learnedByNpc="true" />
+		<skill skillName="Blazing Circle" skillId="1171" skillLevel="13" getLevel="62" levelUpSp="220000" learnedByNpc="true" />
+		<skill skillName="Surrender To Fire" skillId="1083" skillLevel="11" getLevel="62" levelUpSp="220000" learnedByNpc="true" />
+		<skill skillName="Slow" skillId="1160" skillLevel="9" getLevel="62" levelUpSp="220000" learnedByNpc="true" />
 		<skill skillName="Surrender To Wind" skillId="1074" skillLevel="8" getLevel="62" levelUpSp="220000" learnedByNpc="true" />
 		<skill skillName="Cancellation" skillId="1056" skillLevel="6" getLevel="62" levelUpSp="220000" learnedByNpc="true" />
 		<skill skillName="Aura Bolt" skillId="1275" skillLevel="8" getLevel="62" levelUpSp="220000" learnedByNpc="true" />

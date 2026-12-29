@@ -3,7 +3,7 @@
 	<npcs>
 		<npc>35186</npc> <!-- Arvid -->
 	</npcs>
-	<item id="3996" price="120000" /> <!-- Mercenary Posting Ticket (Teleporter1) -->
-	<item id="3997" price="120000" /> <!-- Mercenary Posting Ticket (Teleporter2) -->
-	<item id="3998" price="120000" /> <!-- Mercenary Posting Ticket (Teleporter3) -->
+	<item id="3996" /> <!-- Mercenary Posting Ticket (Teleporter1) -->
+	<item id="3997" /> <!-- Mercenary Posting Ticket (Teleporter2) -->
+	<item id="3998" /> <!-- Mercenary Posting Ticket (Teleporter3) -->
 </list>

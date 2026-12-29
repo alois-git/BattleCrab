@@ -78,7 +78,6 @@
 	<item id="1380" /> <!-- Spellbook: Entangle -->
 	<item id="1382" /> <!-- Spellbook: Power Break -->
 	<item id="1381" /> <!-- Spellbook: Freezing Strike -->
-	<item id="3038" /> <!-- Blueprint: Summon Mechanic Golem -->
 	<item id="8616" count="10" restock_delay="60" /> <!-- Spellbook: Summon Friend -->
 	<item id="8890" count="10" restock_delay="60" /> <!-- Spellbook: Summon Attractive Cubic -->
 	<item id="8891" count="10" restock_delay="60" /> <!-- Spellbook: Aura Flash -->

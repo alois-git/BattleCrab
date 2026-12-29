@@ -15,8 +15,6 @@
 	<item id="17" /> <!-- Wooden Arrow -->
 	<item id="1341" /> <!-- Bone Arrow -->
 	<item id="1342" /> <!-- Fine Steel Arrow -->
-	<item id="1343" /> <!-- Silver Arrow -->
-	<item id="1344" /> <!-- Mithril Arrow -->
 	<item id="1060" /> <!-- Lesser Healing Potion -->
 	<item id="1061" /> <!-- Healing Potion -->
 	<item id="1831" /> <!-- Antidote -->
@@ -30,7 +28,6 @@
 	<item id="736" /> <!-- Scroll of Escape -->
 	<item id="737" /> <!-- Scroll of Resurrection -->
 	<item id="1829" /> <!-- Scroll of Escape: Clan Hall -->
-	<item id="1830" /> <!-- Scroll of Escape: Castle -->
 	<item id="3031" /> <!-- Spirit Ore -->
 	<item id="1785" /> <!-- Soul Ore -->
 	<item id="5589" /> <!-- Energy Stone -->
@@ -38,18 +35,11 @@
 	<item id="5192" /> <!-- Rope of Magic: D-Grade -->
 	<item id="5193" /> <!-- Rope of Magic: C-Grade -->
 	<item id="5194" /> <!-- Rope of Magic: B-Grade -->
-	<item id="5195" /> <!-- Rope of Magic: A-Grade -->
-	<item id="5196" /> <!-- Rope of Magic: S Grade -->
 	<item id="2130" /> <!-- Gemstone D -->
-	<item id="2131" /> <!-- Gemstone C -->
-	<item id="2132" /> <!-- Gemstone B -->
-	<item id="4679" /> <!-- Bless of Eva -->
 	<item id="8594" /> <!-- Scroll: Recovery (No Grade) -->
 	<item id="8595" /> <!-- Scroll: Recovery (Grade D) -->
 	<item id="8596" /> <!-- Scroll: Recovery (Grade C) -->
 	<item id="8597" /> <!-- Scroll: Recovery (Grade B) -->
-	<item id="8598" /> <!-- Scroll: Recovery (Grade A) -->
-	<item id="8599" /> <!-- Scroll: Recovery (Grade S) -->
 	<item id="8622" /> <!-- Elixir of Life (No Grade) -->
 	<item id="8623" /> <!-- Elixir of Life (D-Grade) -->
 	<item id="8624" /> <!-- Elixir of Life (C-Grade) -->
@@ -57,10 +47,7 @@
 	<item id="8635" /> <!-- Elixir of CP (D-Grade) -->
 	<item id="8636" /> <!-- Elixir of CP (C-Grade) -->
 	<item id="8637" /> <!-- Elixir of CP (B-Grade) -->
-	<item id="8638" /> <!-- Elixir of CP (A-Grade) -->
-	<item id="8639" /> <!-- Elixir of CP (S-Grade) -->
 	<item id="8615" /> <!-- Summoning Crystal -->
-	<item id="8658" /> <!-- Mysterious Solvent -->
 	<item id="4625" /> <!-- Dice (Heart) -->
 	<item id="4626" /> <!-- Dice (Spade) -->
 	<item id="4627" /> <!-- Dice (Clover) -->

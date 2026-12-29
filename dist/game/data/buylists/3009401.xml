@@ -10,7 +10,6 @@
 	<item id="100" /> <!-- Voodoo Doll -->
 	<item id="178" /> <!-- Bone Staff -->
 	<item id="101" /> <!-- Scroll of Wisdom -->
-	<item id="7885" /> <!-- Priest Sword	 -->
 	<item id="312" /> <!-- Branch of Life -->
 	<item id="314" /> <!-- Proof of Revenge -->
 	<item id="179" /> <!-- Mace of Prayer -->
@@ -29,8 +28,6 @@
 	<item id="316" /> <!-- Blood of Saints -->
 	<item id="317" /> <!-- Tome of Blood -->
 	<item id="90" /> <!-- Goat Head Staff -->
-	<item id="7886" /> <!-- Sword of Magic Fog -->
-	<item id="7890" /> <!-- Priest Mace -->
 	<item id="318" /> <!-- Crucifix of Blood -->
 	<item id="321" /> <!-- Demon Fangs -->
 	<item id="1104" /> <!-- Stockings of Devotion -->
@@ -70,4 +67,7 @@
 	<item id="45" /> <!-- Bone Helmet -->
 	<item id="46" /> <!-- Bronze Helmet -->
 	<item id="47" /> <!-- Helmet -->
+	<item id="17" /> <!-- Wooden Arrow -->
+	<item id="1341" /> <!-- Bone Arrow -->
+	<item id="1342" /> <!-- Fine Steel Arrow -->
 </list>

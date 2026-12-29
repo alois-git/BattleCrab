@@ -71,7 +71,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FINE_STEEL" />
 		<set name="weight" val="1560" />
-		<set name="price" val="768" />
+		<set name="price" val="0" />
 		<set name="soulshots" val="2" />
 		<set name="spiritshots" val="2" />
 		<set name="for_npc" val="true" />
@@ -208,7 +208,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FINE_STEEL" />
 		<set name="weight" val="1560" />
-		<set name="price" val="768" />
+		<set name="price" val="0" />
 		<set name="soulshots" val="2" />
 		<set name="spiritshots" val="2" />
 		<set name="for_npc" val="true" />
@@ -228,7 +228,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CHRYSOLITE" />
 		<set name="weight" val="1570" />
-		<set name="price" val="768" />
+		<set name="price" val="0" />
 		<set name="soulshots" val="1" />
 		<set name="spiritshots" val="1" />
 		<set name="for_npc" val="true" />
@@ -249,7 +249,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CHRYSOLITE" />
 		<set name="weight" val="1570" />
-		<set name="price" val="768" />
+		<set name="price" val="0" />
 		<set name="soulshots" val="1" />
 		<set name="spiritshots" val="1" />
 		<set name="for_npc" val="true" />
@@ -270,7 +270,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BLOOD_STEEL" />
 		<set name="weight" val="1920" />
-		<set name="price" val="768" />
+		<set name="price" val="0" />
 		<set name="soulshots" val="1" />
 		<set name="spiritshots" val="1" />
 		<set name="for_npc" val="true" />
@@ -291,7 +291,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FINE_STEEL" />
 		<set name="weight" val="2090" />
-		<set name="price" val="768" />
+		<set name="price" val="0" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
 		<set name="for_npc" val="true" />
@@ -311,7 +311,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="ADAMANTAITE" />
 		<set name="weight" val="1350" />
-		<set name="price" val="768" />
+		<set name="price" val="0" />
 		<set name="soulshots" val="1" />
 		<set name="spiritshots" val="1" />
 		<set name="for_npc" val="true" />
@@ -373,7 +373,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FINE_STEEL" />
 		<set name="weight" val="1560" />
-		<set name="price" val="768" />
+		<set name="price" val="0" />
 		<set name="soulshots" val="2" />
 		<set name="spiritshots" val="2" />
 		<set name="for_npc" val="true" />
@@ -393,7 +393,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="WOOD" />
 		<set name="weight" val="1950" />
-		<set name="price" val="768" />
+		<set name="price" val="0" />
 		<set name="soulshots" val="1" />
 		<set name="spiritshots" val="1" />
 		<set name="mp_consume" val="1" />
@@ -416,7 +416,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BLOOD_STEEL" />
 		<set name="weight" val="1920" />
-		<set name="price" val="768" />
+		<set name="price" val="0" />
 		<set name="soulshots" val="1" />
 		<set name="spiritshots" val="1" />
 		<set name="for_npc" val="true" />
@@ -1153,7 +1153,7 @@
 		<set name="icon" val="icon.etc_old_key_i03" />
 		<set name="default_action" val="SKILL_REDUCE" />
 		<set name="material" val="STEEL" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
 		<skills>
@@ -1165,7 +1165,7 @@
 		<set name="icon" val="icon.etc_old_key_i03" />
 		<set name="default_action" val="SKILL_REDUCE" />
 		<set name="material" val="STEEL" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
 		<skills>
@@ -1177,7 +1177,7 @@
 		<set name="icon" val="icon.etc_old_key_i03" />
 		<set name="default_action" val="SKILL_REDUCE" />
 		<set name="material" val="STEEL" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
 		<skills>
@@ -1188,7 +1188,7 @@
 		<!-- The scale obtained by defeating Sekina, Malruk's Witch. -->
 		<set name="icon" val="icon.etc_scale_of_medusa_blue_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1199,7 +1199,7 @@
 		<!-- Obtain this scale by defeating Palibati Queen Themis. -->
 		<set name="icon" val="icon.etc_scale_of_medusa_red_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1210,7 +1210,7 @@
 		<!-- Debris obtained by defeating Vermilion, the Blood Tree. -->
 		<set name="icon" val="icon.etc_bark_gold_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1221,7 +1221,7 @@
 		<!-- Nucleus obtained by defeating Hekaton Prime -->
 		<set name="icon" val="icon.etc_bead_silver_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1232,7 +1232,7 @@
 		<!-- Debris obtained by defeating Tiphon, Gargoyle Lord. -->
 		<set name="icon" val="icon.etc_gargoyle_claw_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1243,7 +1243,7 @@
 		<!-- Nucleus obtained by defeating Glaki, the last lesser Giant. -->
 		<set name="icon" val="icon.etc_bead_gold_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1254,7 +1254,7 @@
 		<!-- Fangs obtained by defeating Rahha. -->
 		<set name="icon" val="icon.etc_fang_red_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1265,7 +1265,7 @@
 		<!-- Evidence that a monster has been destroyed for the safety of the Strip Mine. Take it to Warehouse Keeper Norman in Gludin Village. -->
 		<set name="icon" val="icon.etc_sting_a_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1276,7 +1276,7 @@
 		<!-- Evidence that a monster has been destroyed for the safety of the Strip Mine. Take it to Warehouse Keeper Norman in Gludin Village. -->
 		<set name="icon" val="icon.etc_oriharukon_ore_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1287,7 +1287,7 @@
 		<!-- Evidence that a monster has been destroyed for the safety of the Strip Mine. Take it to Warehouse Keeper Norman in Gludin Village. -->
 		<set name="icon" val="icon.etc_claw_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1298,7 +1298,7 @@
 		<!-- The last breath of the crazy Wind Fairy. Take it to Galatea, Gludin Village's Summoner, for the study of balancing spirit power. -->
 		<set name="icon" val="icon.etc_dragons_blood_i01" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1309,7 +1309,7 @@
 		<!-- The Starstone that slipped out of the box. -->
 		<set name="icon" val="icon.etc_crystal_blue_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1320,7 +1320,7 @@
 		<!-- The letter from Yumi to Newyear, the Head Blacksmith. -->
 		<set name="icon" val="icon.etc_letter_red_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1331,7 +1331,7 @@
 		<!-- The Starstone that Yumi asked you to find and bring back. -->
 		<set name="icon" val="icon.etc_crystal_blue_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1342,7 +1342,7 @@
 		<!-- The strange flower from Atlanta. -->
 		<set name="icon" val="icon.etc_flower_i02" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1353,7 +1353,7 @@
 		<!-- The stone found where Atlanta was last seen. It should be given to Wendy. -->
 		<set name="icon" val="icon.etc_inf_ore_medium_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1364,7 +1364,7 @@
 		<!-- The necklace that became Wendy's last gift. It's not powerful, but it has great historical significance. -->
 		<set name="icon" val="icon.accessary_necklace_of_devotion_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -1375,7 +1375,7 @@
 		<!-- Mark needed to participate in a Clan Hall War. -->
 		<set name="icon" val="icon.etc_paper_red_i00" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="1" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />

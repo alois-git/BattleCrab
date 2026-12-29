@@ -10,4 +10,6 @@
 	<item id="956" count="1" restock_delay="60" /> <!-- Scroll: Enchant Armor (Grade D) -->
 	<item id="7133" count="1" restock_delay="60" /> <!-- Scroll of Escape to the Town of Goddard -->
 	<item id="7134" count="1" restock_delay="60" /> <!-- Scroll of Escape to the Rune Township -->
+	<item id="8645" count="1" restock_delay="120" /> <!-- Recipe: Elixir of Life (S-Grade) (100%) -->
+	<item id="8651" count="1" restock_delay="120" /> <!-- Recipe: Elixir of Mental Strength (S-Grade) (100%) -->
 </list>

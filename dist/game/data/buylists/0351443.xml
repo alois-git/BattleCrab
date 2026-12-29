@@ -3,7 +3,7 @@
 	<npcs>
 		<npc>35144</npc> <!-- Mercenary Manager Sanford -->
 	</npcs>
-	<item id="3983" price="120000" /> <!-- Mercenary Posting Ticket (Teleporter1) -->
-	<item id="3984" price="120000" /> <!-- Mercenary Posting Ticket (Teleporter2) -->
-	<item id="3985" price="120000" /> <!-- Mercenary Posting Ticket (Teleporter3) -->
+	<item id="3983" /> <!-- Mercenary Posting Ticket (Teleporter1) -->
+	<item id="3984" /> <!-- Mercenary Posting Ticket (Teleporter2) -->
+	<item id="3985" /> <!-- Mercenary Posting Ticket (Teleporter3) -->
 </list>

@@ -73,18 +73,18 @@
 		<skill skillName="Greater Heal" skillId="1217" skillLevel="6" getLevel="44" levelUpSp="14000" learnedByNpc="true" />
 		<skill skillName="Might of Heaven" skillId="1028" skillLevel="3" getLevel="44" levelUpSp="21000" learnedByNpc="true" />
 		<skill skillName="Might of Heaven" skillId="1028" skillLevel="4" getLevel="44" levelUpSp="21000" learnedByNpc="true" />
-		<skill skillName="Fast HP Recovery" skillId="212" skillLevel="2" getLevel="44" levelUpSp="41000" learnedByNpc="true" />
-		<skill skillName="Fast Mana Recovery" skillId="229" skillLevel="3" getLevel="44" levelUpSp="41000" learnedByNpc="true" />
-		<skill skillName="Peace" skillId="1075" skillLevel="3" getLevel="44" levelUpSp="41000" learnedByNpc="true" />
-		<skill skillName="Requiem" skillId="1049" skillLevel="2" getLevel="44" levelUpSp="41000" learnedByNpc="true" />
-		<skill skillName="Repose" skillId="1034" skillLevel="1" getLevel="44" levelUpSp="41000" learnedByNpc="true">
+		<skill skillName="Fast HP Recovery" skillId="212" skillLevel="2" getLevel="44" levelUpSp="43000" learnedByNpc="true" />
+		<skill skillName="Fast Mana Recovery" skillId="229" skillLevel="3" getLevel="44" levelUpSp="43000" learnedByNpc="true" />
+		<skill skillName="Peace" skillId="1075" skillLevel="3" getLevel="44" levelUpSp="43000" learnedByNpc="true" />
+		<skill skillName="Requiem" skillId="1049" skillLevel="2" getLevel="44" levelUpSp="43000" learnedByNpc="true" />
+		<skill skillName="Repose" skillId="1034" skillLevel="1" getLevel="44" levelUpSp="43000" learnedByNpc="true">
 			<item id="3069" count="1" /> <!-- Spellbook: Repose -->
 		</skill>
-		<skill skillName="Mass Resurrection" skillId="1254" skillLevel="2" getLevel="44" levelUpSp="41000" learnedByNpc="true" />
-		<skill skillName="Purify" skillId="1018" skillLevel="1" getLevel="44" levelUpSp="41000" learnedByNpc="true">
+		<skill skillName="Mass Resurrection" skillId="1254" skillLevel="2" getLevel="44" levelUpSp="43000" learnedByNpc="true" />
+		<skill skillName="Purify" skillId="1018" skillLevel="1" getLevel="44" levelUpSp="43000" learnedByNpc="true">
 			<item id="3072" count="1" /> <!-- Spellbook: Purify -->
 		</skill>
-		<skill skillName="Restore Life" skillId="1258" skillLevel="1" getLevel="44" levelUpSp="41000" learnedByNpc="true">
+		<skill skillName="Restore Life" skillId="1258" skillLevel="1" getLevel="44" levelUpSp="43000" learnedByNpc="true">
 			<item id="4200" count="1" /> <!-- Spellbook: Restore Life -->
 		</skill>
 
@@ -348,7 +348,7 @@
 		<skill skillName="Anti Magic" skillId="146" skillLevel="35" getLevel="64" levelUpSp="100000" learnedByNpc="true" />
 		<skill skillName="Light Armor Mastery" skillId="236" skillLevel="30" getLevel="64" levelUpSp="100000" learnedByNpc="true" />
 		<skill skillName="Light Armor Mastery" skillId="236" skillLevel="31" getLevel="64" levelUpSp="100000" learnedByNpc="true" />
-		<skill skillName="Fast HP Recovery" skillId="212" skillLevel="5" getLevel="64" levelUpSp="210000" learnedByNpc="true" />
+		<skill skillName="Fast HP Recovery" skillId="212" skillLevel="5" getLevel="64" levelUpSp="190000" learnedByNpc="true" />
 		<skill skillName="Sleep" skillId="1069" skillLevel="31" getLevel="64" levelUpSp="100000" learnedByNpc="true" />
 		<skill skillName="Sleep" skillId="1069" skillLevel="32" getLevel="64" levelUpSp="100000" learnedByNpc="true" />
 		<skill skillName="Greater Group Heal" skillId="1219" skillLevel="22" getLevel="64" levelUpSp="100000" learnedByNpc="true" />

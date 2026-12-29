@@ -974,9 +974,7 @@ fn buy<'a>(ctx: &mut QuestCtx, tokens: &mut impl Iterator<Item = &'a str>) -> Op
         return None;
     }
     let (client_id, player, npc) = (ctx.client_id, ctx.player, ctx.npc);
-    crate::game_loop::commerce::shop::show_buy_window_taxed(
-        ctx.world, client_id, player, npc, list_id, true,
-    );
+    crate::game_loop::commerce::shop::show_buy_window(ctx.world, client_id, player, npc, list_id);
     None
 }
 

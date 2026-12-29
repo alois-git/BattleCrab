@@ -38,40 +38,40 @@
 			<item id="3041" count="1" /> <!-- Spellbook: Summon Phantom Cubic -->
 		</skill>
 
-		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="12" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="13" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="14" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="19" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="20" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="21" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Magic Resistance" skillId="147" skillLevel="18" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Magic Resistance" skillId="147" skillLevel="19" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Magic Resistance" skillId="147" skillLevel="20" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Aggression" skillId="28" skillLevel="16" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Aggression" skillId="28" skillLevel="17" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Aggression" skillId="28" skillLevel="18" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Aura of Hate" skillId="18" skillLevel="4" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Aura of Hate" skillId="18" skillLevel="5" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Aura of Hate" skillId="18" skillLevel="6" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Drain Health" skillId="70" skillLevel="20" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Drain Health" skillId="70" skillLevel="21" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Drain Health" skillId="70" skillLevel="22" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Sting" skillId="223" skillLevel="16" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Sting" skillId="223" skillLevel="17" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Sting" skillId="223" skillLevel="18" getLevel="43" levelUpSp="10000" learnedByNpc="true" />
-		<skill skillName="Freezing Strike" skillId="105" skillLevel="5" getLevel="43" levelUpSp="14000" learnedByNpc="true" />
-		<skill skillName="Freezing Strike" skillId="105" skillLevel="6" getLevel="43" levelUpSp="14000" learnedByNpc="true" />
-		<skill skillName="Life Leech" skillId="289" skillLevel="2" getLevel="43" levelUpSp="29000" learnedByNpc="true" />
-		<skill skillName="Deflect Arrow" skillId="112" skillLevel="3" getLevel="43" levelUpSp="29000" learnedByNpc="true" />
-		<skill skillName="Focus Mind" skillId="191" skillLevel="2" getLevel="43" levelUpSp="29000" learnedByNpc="true" />
-		<skill skillName="Cubic Mastery" skillId="143" skillLevel="1" getLevel="43" levelUpSp="29000" learnedByNpc="true" />
-		<skill skillName="Summon Vampiric Cubic" skillId="22" skillLevel="1" getLevel="43" levelUpSp="29000" learnedByNpc="true">
+		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="12" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="13" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="14" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="19" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="20" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Heavy Armor Mastery" skillId="232" skillLevel="21" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Magic Resistance" skillId="147" skillLevel="18" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Magic Resistance" skillId="147" skillLevel="19" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Magic Resistance" skillId="147" skillLevel="20" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Aggression" skillId="28" skillLevel="16" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Aggression" skillId="28" skillLevel="17" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Aggression" skillId="28" skillLevel="18" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Aura of Hate" skillId="18" skillLevel="4" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Aura of Hate" skillId="18" skillLevel="5" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Aura of Hate" skillId="18" skillLevel="6" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Drain Health" skillId="70" skillLevel="20" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Drain Health" skillId="70" skillLevel="21" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Drain Health" skillId="70" skillLevel="22" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Sting" skillId="223" skillLevel="16" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Sting" skillId="223" skillLevel="17" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Sting" skillId="223" skillLevel="18" getLevel="43" levelUpSp="9000" learnedByNpc="true" />
+		<skill skillName="Freezing Strike" skillId="105" skillLevel="5" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
+		<skill skillName="Freezing Strike" skillId="105" skillLevel="6" getLevel="43" levelUpSp="13000" learnedByNpc="true" />
+		<skill skillName="Life Leech" skillId="289" skillLevel="2" getLevel="43" levelUpSp="26000" learnedByNpc="true" />
+		<skill skillName="Deflect Arrow" skillId="112" skillLevel="3" getLevel="43" levelUpSp="26000" learnedByNpc="true" />
+		<skill skillName="Focus Mind" skillId="191" skillLevel="2" getLevel="43" levelUpSp="26000" learnedByNpc="true" />
+		<skill skillName="Cubic Mastery" skillId="143" skillLevel="1" getLevel="43" levelUpSp="26000" learnedByNpc="true" />
+		<skill skillName="Summon Vampiric Cubic" skillId="22" skillLevel="1" getLevel="43" levelUpSp="26000" learnedByNpc="true">
 			<item id="3040" count="1" /> <!-- Spellbook: Summon Vampiric Cubic -->
 		</skill>
-		<skill skillName="Confusion" skillId="2" skillLevel="6" getLevel="43" levelUpSp="29000" learnedByNpc="true" />
-		<skill skillName="Power Break" skillId="115" skillLevel="4" getLevel="43" levelUpSp="29000" learnedByNpc="true" />
-		<skill skillName="Hex" skillId="122" skillLevel="2" getLevel="43" levelUpSp="29000" learnedByNpc="true" />
-		<skill skillName="Guard Stance" skillId="288" skillLevel="1" getLevel="43" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Confusion" skillId="2" skillLevel="6" getLevel="43" levelUpSp="26000" learnedByNpc="true" />
+		<skill skillName="Power Break" skillId="115" skillLevel="4" getLevel="43" levelUpSp="26000" learnedByNpc="true" />
+		<skill skillName="Hex" skillId="122" skillLevel="2" getLevel="43" levelUpSp="26000" learnedByNpc="true" />
+		<skill skillName="Guard Stance" skillId="288" skillLevel="1" getLevel="43" levelUpSp="26000" learnedByNpc="true" />
 
 		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="15" getLevel="46" levelUpSp="13000" learnedByNpc="true" />
 		<skill skillName="Sword Blunt Mastery" skillId="217" skillLevel="16" getLevel="46" levelUpSp="13000" learnedByNpc="true" />

@@ -2,20 +2,20 @@
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../xsd/skillTrees.xsd">
 	<!-- Scavenger -->
 	<skillTree type="classSkillTree" classId="54" parentClassId="53">
-		<skill skillName="Blunt Mastery" skillId="205" skillLevel="1" getLevel="20" levelUpSp="4100" learnedByNpc="true" />
-		<skill skillName="Polearm Mastery" skillId="216" skillLevel="1" getLevel="20" levelUpSp="4100" learnedByNpc="true" />
-		<skill skillName="Light Armor Mastery" skillId="227" skillLevel="1" getLevel="20" levelUpSp="2100" learnedByNpc="true" />
-		<skill skillName="Light Armor Mastery" skillId="227" skillLevel="2" getLevel="20" levelUpSp="2100" learnedByNpc="true" />
-		<skill skillName="Heavy Armor Mastery" skillId="231" skillLevel="1" getLevel="20" levelUpSp="2100" learnedByNpc="true" />
-		<skill skillName="Heavy Armor Mastery" skillId="231" skillLevel="2" getLevel="20" levelUpSp="2100" learnedByNpc="true" />
-		<skill skillName="Stun Attack" skillId="100" skillLevel="1" getLevel="20" levelUpSp="1400" learnedByNpc="true" />
-		<skill skillName="Stun Attack" skillId="100" skillLevel="2" getLevel="20" levelUpSp="1400" learnedByNpc="true" />
-		<skill skillName="Stun Attack" skillId="100" skillLevel="3" getLevel="20" levelUpSp="1400" learnedByNpc="true" />
-		<skill skillName="Wild Sweep" skillId="245" skillLevel="1" getLevel="20" levelUpSp="1400" learnedByNpc="true" />
-		<skill skillName="Wild Sweep" skillId="245" skillLevel="2" getLevel="20" levelUpSp="1400" learnedByNpc="true" />
-		<skill skillName="Wild Sweep" skillId="245" skillLevel="3" getLevel="20" levelUpSp="1400" learnedByNpc="true" />
-		<skill skillName="Boost HP" skillId="211" skillLevel="1" getLevel="20" levelUpSp="4100" learnedByNpc="true" />
-		<skill skillName="Bandage" skillId="34" skillLevel="1" getLevel="20" levelUpSp="4100" learnedByNpc="true" />
+		<skill skillName="Blunt Mastery" skillId="205" skillLevel="1" getLevel="20" levelUpSp="3700" learnedByNpc="true" />
+		<skill skillName="Polearm Mastery" skillId="216" skillLevel="1" getLevel="20" levelUpSp="3700" learnedByNpc="true" />
+		<skill skillName="Light Armor Mastery" skillId="227" skillLevel="1" getLevel="20" levelUpSp="1900" learnedByNpc="true" />
+		<skill skillName="Light Armor Mastery" skillId="227" skillLevel="2" getLevel="20" levelUpSp="1900" learnedByNpc="true" />
+		<skill skillName="Heavy Armor Mastery" skillId="231" skillLevel="1" getLevel="20" levelUpSp="1900" learnedByNpc="true" />
+		<skill skillName="Heavy Armor Mastery" skillId="231" skillLevel="2" getLevel="20" levelUpSp="1900" learnedByNpc="true" />
+		<skill skillName="Stun Attack" skillId="100" skillLevel="1" getLevel="20" levelUpSp="1200" learnedByNpc="true" />
+		<skill skillName="Stun Attack" skillId="100" skillLevel="2" getLevel="20" levelUpSp="1200" learnedByNpc="true" />
+		<skill skillName="Stun Attack" skillId="100" skillLevel="3" getLevel="20" levelUpSp="1200" learnedByNpc="true" />
+		<skill skillName="Wild Sweep" skillId="245" skillLevel="1" getLevel="20" levelUpSp="1200" learnedByNpc="true" />
+		<skill skillName="Wild Sweep" skillId="245" skillLevel="2" getLevel="20" levelUpSp="1200" learnedByNpc="true" />
+		<skill skillName="Wild Sweep" skillId="245" skillLevel="3" getLevel="20" levelUpSp="1200" learnedByNpc="true" />
+		<skill skillName="Boost HP" skillId="211" skillLevel="1" getLevel="20" levelUpSp="3700" learnedByNpc="true" />
+		<skill skillName="Bandage" skillId="34" skillLevel="1" getLevel="20" levelUpSp="3700" learnedByNpc="true" />
 		<skill skillName="Spoil" skillId="254" skillLevel="2" getLevel="20" levelUpSp="4100" learnedByNpc="true" />
 
 		<skill skillName="Blunt Mastery" skillId="205" skillLevel="2" getLevel="24" levelUpSp="7700" learnedByNpc="true" />

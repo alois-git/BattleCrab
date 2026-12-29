@@ -122,35 +122,35 @@
 		<skill skillName="Hex" skillId="122" skillLevel="4" getLevel="49" levelUpSp="61000" learnedByNpc="true" />
 		<skill skillName="Poison" skillId="129" skillLevel="2" getLevel="49" levelUpSp="61000" learnedByNpc="true" />
 
-		<skill skillName="Dagger Mastery" skillId="209" skillLevel="21" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Dagger Mastery" skillId="209" skillLevel="22" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Dagger Mastery" skillId="209" skillLevel="23" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Light Armor Mastery" skillId="233" skillLevel="23" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Light Armor Mastery" skillId="233" skillLevel="24" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Light Armor Mastery" skillId="233" skillLevel="25" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Deadly Blow" skillId="263" skillLevel="13" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Deadly Blow" skillId="263" skillLevel="14" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Deadly Blow" skillId="263" skillLevel="15" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Backstab" skillId="30" skillLevel="13" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Backstab" skillId="30" skillLevel="14" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Backstab" skillId="30" skillLevel="15" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Drain Health" skillId="70" skillLevel="29" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Drain Health" skillId="70" skillLevel="30" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Drain Health" skillId="70" skillLevel="31" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Sting" skillId="223" skillLevel="25" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Sting" skillId="223" skillLevel="26" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Sting" skillId="223" skillLevel="27" getLevel="52" levelUpSp="31000" learnedByNpc="true" />
-		<skill skillName="Freezing Strike" skillId="105" skillLevel="11" getLevel="52" levelUpSp="47000" learnedByNpc="true" />
-		<skill skillName="Freezing Strike" skillId="105" skillLevel="12" getLevel="52" levelUpSp="47000" learnedByNpc="true" />
-		<skill skillName="Vicious Stance" skillId="312" skillLevel="10" getLevel="52" levelUpSp="94000" learnedByNpc="true" />
-		<skill skillName="Veil" skillId="106" skillLevel="4" getLevel="52" levelUpSp="94000" learnedByNpc="true" />
-		<skill skillName="Trick" skillId="11" skillLevel="2" getLevel="52" levelUpSp="94000" learnedByNpc="true" />
-		<skill skillName="Unlock" skillId="27" skillLevel="9" getLevel="52" levelUpSp="94000" learnedByNpc="true" />
-		<skill skillName="Esprit" skillId="171" skillLevel="5" getLevel="52" levelUpSp="94000" learnedByNpc="true" />
-		<skill skillName="Critical Power" skillId="193" skillLevel="4" getLevel="52" levelUpSp="94000" learnedByNpc="true" />
-		<skill skillName="Confusion" skillId="2" skillLevel="9" getLevel="52" levelUpSp="94000" learnedByNpc="true" />
-		<skill skillName="Power Break" skillId="115" skillLevel="7" getLevel="52" levelUpSp="94000" learnedByNpc="true" />
-		<skill skillName="Hex" skillId="122" skillLevel="5" getLevel="52" levelUpSp="94000" learnedByNpc="true" />
+		<skill skillName="Dagger Mastery" skillId="209" skillLevel="21" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Dagger Mastery" skillId="209" skillLevel="22" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Dagger Mastery" skillId="209" skillLevel="23" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Light Armor Mastery" skillId="233" skillLevel="23" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Light Armor Mastery" skillId="233" skillLevel="24" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Light Armor Mastery" skillId="233" skillLevel="25" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Deadly Blow" skillId="263" skillLevel="13" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Deadly Blow" skillId="263" skillLevel="14" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Deadly Blow" skillId="263" skillLevel="15" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Backstab" skillId="30" skillLevel="13" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Backstab" skillId="30" skillLevel="14" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Backstab" skillId="30" skillLevel="15" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Drain Health" skillId="70" skillLevel="29" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Drain Health" skillId="70" skillLevel="30" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Drain Health" skillId="70" skillLevel="31" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Sting" skillId="223" skillLevel="25" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Sting" skillId="223" skillLevel="26" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Sting" skillId="223" skillLevel="27" getLevel="52" levelUpSp="29000" learnedByNpc="true" />
+		<skill skillName="Freezing Strike" skillId="105" skillLevel="11" getLevel="52" levelUpSp="44000" learnedByNpc="true" />
+		<skill skillName="Freezing Strike" skillId="105" skillLevel="12" getLevel="52" levelUpSp="44000" learnedByNpc="true" />
+		<skill skillName="Vicious Stance" skillId="312" skillLevel="10" getLevel="52" levelUpSp="88000" learnedByNpc="true" />
+		<skill skillName="Veil" skillId="106" skillLevel="4" getLevel="52" levelUpSp="88000" learnedByNpc="true" />
+		<skill skillName="Trick" skillId="11" skillLevel="2" getLevel="52" levelUpSp="88000" learnedByNpc="true" />
+		<skill skillName="Unlock" skillId="27" skillLevel="9" getLevel="52" levelUpSp="88000" learnedByNpc="true" />
+		<skill skillName="Esprit" skillId="171" skillLevel="5" getLevel="52" levelUpSp="88000" learnedByNpc="true" />
+		<skill skillName="Critical Power" skillId="193" skillLevel="4" getLevel="52" levelUpSp="88000" learnedByNpc="true" />
+		<skill skillName="Confusion" skillId="2" skillLevel="9" getLevel="52" levelUpSp="88000" learnedByNpc="true" />
+		<skill skillName="Power Break" skillId="115" skillLevel="7" getLevel="52" levelUpSp="88000" learnedByNpc="true" />
+		<skill skillName="Hex" skillId="122" skillLevel="5" getLevel="52" levelUpSp="88000" learnedByNpc="true" />
 
 		<skill skillName="Dagger Mastery" skillId="209" skillLevel="24" getLevel="55" levelUpSp="39000" learnedByNpc="true" />
 		<skill skillName="Dagger Mastery" skillId="209" skillLevel="25" getLevel="55" levelUpSp="39000" learnedByNpc="true" />

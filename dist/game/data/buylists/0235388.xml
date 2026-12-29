@@ -7,8 +7,8 @@
 	<item id="1829" count="5" restock_delay="60" /> <!-- Scroll of Escape: Clan Hall -->
 	<item id="5858" count="1" restock_delay="60" /> <!-- Blessed Scroll of Escape: Clan Hall -->
 	<item id="5169" count="10" restock_delay="60" /> <!-- Deluxe Food for Strider -->
-	<item id="7130" count="1" restock_delay="60" /> <!-- Scroll of Escape to Ivory Tower -->
 	<item id="7127" count="1" restock_delay="60" /> <!-- Scroll of Escape to Hardin's Private Academy -->
 	<item id="8643" count="1" restock_delay="120" /> <!-- Recipe: Elixir of Life (B-Grade) (100%) -->
 	<item id="8648" count="1" restock_delay="120" /> <!-- Recipe: Elixir of Mental Strength (C-Grade) (100%) -->
+	<item id="7126" count="1" restock_delay="60" /> <!-- Scroll of Escape to Giran Castle Town -->
 </list>

@@ -4,7 +4,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -16,7 +16,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -28,7 +28,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -40,7 +40,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -52,7 +52,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -64,7 +64,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -76,7 +76,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -88,7 +88,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -101,7 +101,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -114,7 +114,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -127,7 +127,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -140,7 +140,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -153,7 +153,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -168,7 +168,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -182,7 +182,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="ex_immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="is_depositable" val="false" />
 		<set name="handler" val="ItemSkills" />
 		<set name="for_npc" val="true" />
@@ -223,7 +223,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
-		<set name="price" val="100000" />
+		<set name="price" val="0" />
 	</item>
 	<item id="8619" type="EtcItem" name="Ancient Book - Divine Inspiration (Original Language Version)">
 		<!-- Restores forgotten abilities. This book was published by ancient scholars for research purposes. It contains more information than the modern language version. (Can only be used by characters level 61 or higher.) -->
@@ -231,7 +231,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
-		<set name="price" val="500000" />
+		<set name="price" val="0" />
 	</item>
 	<item id="8620" type="EtcItem" name="Ancient Book - Divine Inspiration (Manuscript)">
 		<!-- Restores forgotten abilities. This book is a hand-written copy of the original. It is almost the same as the original version. (Can only be used by characters level 76 or higher.) -->
@@ -239,7 +239,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
-		<set name="price" val="1000000" />
+		<set name="price" val="0" />
 	</item>
 	<item id="8621" type="EtcItem" name="Ancient Book - Divine Inspiration (Original Version)">
 		<!-- Restores forgotten abilities. Those who lack the requisite knowledge cannot understand its contents. (Can only be used by characters level 76 or higher.) This item cannot be exchanged or dropped. -->
@@ -247,7 +247,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
-		<set name="price" val="5000000" />
+		<set name="price" val="0" />
 	</item>
 	<item id="8622" type="EtcItem" name="Elixir of Life (No Grade)">
 		<!-- Regenerates HP. Can only be used by characters below level 19 upon themselves. Re-use delay is 5 minutes. -->
@@ -596,7 +596,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="480" />
+		<set name="price" val="260" />
 		<set name="recipe_id" val="826" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -609,7 +609,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="2000" />
+		<set name="price" val="700" />
 		<set name="recipe_id" val="827" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -622,7 +622,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="4000" />
+		<set name="price" val="1440" />
 		<set name="recipe_id" val="828" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -674,7 +674,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="480" />
+		<set name="price" val="280" />
 		<set name="recipe_id" val="832" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -687,7 +687,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="2000" />
+		<set name="price" val="640" />
 		<set name="recipe_id" val="833" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -752,7 +752,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="480" />
+		<set name="price" val="120" />
 		<set name="recipe_id" val="838" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -765,7 +765,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="2000" />
+		<set name="price" val="280" />
 		<set name="recipe_id" val="839" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -778,7 +778,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="4000" />
+		<set name="price" val="600" />
 		<set name="recipe_id" val="840" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -791,7 +791,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="7000" />
+		<set name="price" val="800" />
 		<set name="recipe_id" val="841" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -804,7 +804,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="12000" />
+		<set name="price" val="1000" />
 		<set name="recipe_id" val="842" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -817,7 +817,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="30" />
-		<set name="price" val="29000" />
+		<set name="price" val="1200" />
 		<set name="recipe_id" val="843" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="Recipes" />
@@ -852,7 +852,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="WOOD" />
 		<set name="weight" val="10" />
-		<set name="price" val="147" />
+		<set name="price" val="0" />
 	</item>
 	<item id="8661" type="Armor" name="Mask of Spirits">
 		<!-- A hair accessory for the 2006 Halloween Event. -->
@@ -862,7 +862,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="10" />
-		<set name="price" val="147" />
+		<set name="price" val="0" />
 	</item>
 	<item id="8662" type="Armor" name="Fairy Antennae (Event)">
 		<!-- Cute antennae hair accessory with stars. This is an event item which cannot be exchanged or dropped. -->
@@ -872,7 +872,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="WOOD" />
 		<set name="weight" val="10" />
-		<set name="price" val="147" />
+		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
@@ -885,7 +885,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="SummonItems" />
@@ -900,7 +900,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -915,7 +915,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -930,7 +930,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -945,7 +945,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -960,7 +960,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -975,7 +975,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -990,7 +990,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -1008,7 +1008,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -1023,7 +1023,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -1038,7 +1038,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -1053,7 +1053,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -1068,7 +1068,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -1083,7 +1083,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
@@ -1098,7 +1098,7 @@
 		<set name="etcitem_type" val="POTION" />
 		<set name="material" val="LIQUID" />
 		<set name="weight" val="50" />
-		<set name="price" val="2" />
+		<set name="price" val="0" />
 		<set name="reuse_delay" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />

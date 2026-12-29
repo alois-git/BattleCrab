@@ -781,7 +781,7 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CLOTH" />
 		<set name="weight" val="50" />
-		<set name="price" val="9500" />
+		<set name="price" val="0" />
 	</item>
 	<item id="5577" type="EtcItem" name="Red Soul Crystal - Stage 11">
 		<!-- A red crystal that absorbs souls, stage 11. Once saturated, it bestows special abilities to a weapon. Consumes 26 MP. Once a soul stone reaches this stage, it can absorb souls independently. No targeting is necessary. -->

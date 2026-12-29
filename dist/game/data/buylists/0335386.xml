@@ -7,7 +7,6 @@
 	<item id="1829" count="5" restock_delay="60" /> <!-- Scroll of Escape: Clan Hall -->
 	<item id="5858" count="1" restock_delay="60" /> <!-- Blessed Scroll of Escape: Clan Hall -->
 	<item id="5169" count="10" restock_delay="60" /> <!-- Deluxe Food for Strider -->
-	<item id="7130" count="1" restock_delay="60" /> <!-- Scroll of Escape to Ivory Tower -->
 	<item id="7127" count="1" restock_delay="60" /> <!-- Scroll of Escape to Hardin's Private Academy -->
 	<item id="7583" count="1" restock_delay="120" /> <!-- Pet Exchange Ticket: Buffalo -->
 	<item id="6927" count="1" restock_delay="60" /> <!-- Recipe: Healing Potion (100%) -->
@@ -37,6 +36,5 @@
 	<item id="6977" count="1" restock_delay="60" /> <!-- Recipe: Greater Dye of WIT<Wit+1 Men-1> (100%) -->
 	<item id="8643" count="1" restock_delay="120" /> <!-- Recipe: Elixir of Life (B-Grade) (100%) -->
 	<item id="8648" count="1" restock_delay="120" /> <!-- Recipe: Elixir of Mental Strength (C-Grade) (100%) -->
-	<item id="952" count="1" restock_delay="120" /> <!-- Scroll: Enchant Armor (Grade C) -->
-	<item id="948" count="1" restock_delay="240" /> <!-- Scroll: Enchant Armor (Grade B) -->
+	<item id="7126" count="1" restock_delay="60" /> <!-- Scroll of Escape to Giran Castle Town -->
 </list>

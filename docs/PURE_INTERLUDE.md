@@ -1962,3 +1962,25 @@ drops; from level 60 the item drops are lower.
 - **Not from aCis** — siege NPCs (35000 to 35999) and festival monsters keep our
   values. So does the loot of Zaken's Elite Guard (21625) and Tasaba Lizardman
   Shaman (21640), which have none in aCis although they are ordinary monsters.
+
+## SP costs, recipes, prices and shops (2026-12-29)
+
+These follow aCis, checked against two C4 packs.
+
+- **SP** — the total per class stays within 3 % for most classes; Bounty Hunter
+  and Warsmith pay 11 % less, Elven Elder 6 %. Not adopted, because C4 has our cost and
+  aCis two or four times as much: Day of Doom, Gehenna, Victories of Pa'agrio,
+  Pa'agrio's Fist and Summon Swoop Cannon.
+- **Recipes** — the S-grade armor recipes ask for no Crafted Leather and fewer
+  materials, Sword of Ipos (100 %) for 420 Synthetic Cokes instead of 234.
+- **Prices** — crystals are worth 3000 (C), 9000 (B), 15000 (A) and 25000 (S).
+  Ziggo's Gemstone, a prize of Q662, keeps our price: at the 200 million of aCis
+  it could be sold for 100 million. So do Elrokian Trap and the hats 8560 to
+  8565, which our exchanges sell for less than half the price of aCis.
+- **Shops** — the goods of 89 merchants. Silver and Mithril Arrows, high-grade
+  life stones and some enchant scrolls are no longer sold. The final price still
+  uses the tax of `MerchantPriceConfig.xml`, which differs from the markups of
+  aCis by 5 to 10 % for most merchants.
+- **Mercenary tickets** — they cost their item price plus tax, and the window
+  shows the price that is charged. Eldon (Aden) sold the Dawn tickets of another
+  castle, and Gompus (Rune) had mixed-up prices.

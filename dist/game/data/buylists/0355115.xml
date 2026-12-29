@@ -3,6 +3,6 @@
 	<npcs>
 		<npc>35511</npc> <!-- Gompus -->
 	</npcs>
-	<item id="8028" price="3000000" /> <!-- Nephilim Warrior Posting Ticket -->
-	<item id="8029" price="6000000" /> <!-- Nephilim Shaman Posting Ticket -->
+	<item id="8028" /> <!-- Nephilim Warrior Posting Ticket -->
+	<item id="8029" /> <!-- Nephilim Shaman Posting Ticket -->
 </list>
