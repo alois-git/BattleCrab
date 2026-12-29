@@ -561,10 +561,9 @@ mod tests {
     #[test]
     fn loads_real_dist_files() {
         let data = dist::spawns();
-        // CT_0 `SpawnData` logs every `<npc>` of every group: 19256 lines
-        // across the 187 files of data/spawns (comments stripped).
+        // Every `<npc>` of every group in data/spawns.
         let lines = data.npc_line_count();
-        assert_eq!(lines, 19256);
+        assert_eq!(lines, 19639);
 
         // Giran/GiranNPCs.xml is a plain fixed-location file: first line is
         // <npc id="30080" x="83396" y="147904" z="-3404" heading="16384" respawnTime="60sec"/>.
@@ -586,9 +585,9 @@ mod tests {
         assert_eq!(first.respawn_secs, 60);
 
         let random_groups = data.spawns.iter().flat_map(|s| &s.groups).filter(|g| g.picks_one_line).count();
-        assert_eq!(random_groups, 1064, "treasure boxes, the Wasteland and three smaller files");
+        assert_eq!(random_groups, 1312, "treasure boxes, the Wasteland, Primeval Isle and Schuttgart");
         let banned_areas: usize = data.spawns.iter().map(|s| s.banned_territories.len()).sum();
-        assert_eq!(banned_areas, 61);
+        assert_eq!(banned_areas, 87);
 
         // At least one template carries territories with a polygon.
         assert!(

@@ -1327,11 +1327,8 @@ mod clan_tests {
         let leaders = data.all().filter(|t| !t.minions.is_empty()).count();
         let entries: usize = data.all().map(|t| t.minions.len()).sum();
         println!("MINION LEADERS={leaders} ENTRIES={entries}");
-        // CT_0: 296 `<minions>` blocks, one per leader, holding 538 `<npc>`
-        // rows (counted off stats/npcs with comments stripped). The entry
-        // count is the check that matters: every row is captured.
-        assert_eq!(leaders, 296, "expected CT_0's 296 minion-leading NPCs");
-        assert_eq!(entries, 538, "expected CT_0's 538 minion entries");
+        assert_eq!(leaders, 305, "NPCs with followers in stats/npcs");
+        assert_eq!(entries, 534, "follower lines in stats/npcs");
 
         // Greyclaw Kutus 25001 declares 25002 x3 and 25003 x1.
         let boss = data.get(25001).expect("25001 loads");

@@ -5588,6 +5588,9 @@
 			<skill name="PhysicalSpecial" id="4032" level="6" /> <!-- NPC Strike -->
 			<skill name="SelfRangePhysicalSpecial" id="4232" level="5" /> <!-- NPC AE Strike -->
 			<skill name="DeBuff" id="4663" level="1" /> <!-- NPC Hate -->
+			<minions name="Privates">
+				<npc id="22053" count="2" respawnTime="0" weightPoint="1" /> <!-- Horrifying Cannon Golem I -->
+			</minions>
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -6851,6 +6854,9 @@
 			<skill name="PhysicalSpecial" id="4032" level="6" /> <!-- NPC Strike -->
 			<skill name="SelfRangePhysicalSpecial" id="4232" level="5" /> <!-- NPC AE Strike -->
 			<skill name="DeBuff" id="4663" level="1" /> <!-- NPC Hate -->
+			<minions name="Privates">
+				<npc id="22075" count="2" respawnTime="0" weightPoint="1" /> <!-- Epic Cannon Golem Adjunct -->
+			</minions>
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -7330,7 +7336,7 @@
 			<param name="LongRangeGuardRate" value="5" />
 			<skill name="PhysicalSpecial" id="4032" level="5" /> <!-- NPC Strike -->
 			<minions name="Privates">
-				<npc id="22079" count="3" respawnTime="0" weightPoint="1" />
+				<npc id="22079" count="3" respawnTime="0" weightPoint="1" /> <!-- Lost Bandersnatch -->
 			</minions>
 		</parameters>
 		<race>ANIMAL</race>
@@ -7711,7 +7717,7 @@
 			<param name="LongRangeGuardRate" value="5" />
 			<skill name="PhysicalSpecial" id="4032" level="5" /> <!-- NPC Strike -->
 			<minions name="Privates">
-				<npc id="22083" count="2" respawnTime="0" weightPoint="1" />
+				<npc id="22083" count="3" respawnTime="0" weightPoint="1" /> <!-- Baby Panthera -->
 			</minions>
 		</parameters>
 		<race>ANIMAL</race>
@@ -8484,7 +8490,7 @@
 			<param name="LongRangeGuardRate" value="5" />
 			<skill name="DDMagicSlow" id="4247" level="5" /> <!-- NPC Windstrike - Slow -->
 			<minions name="Privates">
-				<npc id="22091" count="3" respawnTime="0" weightPoint="1" />
+				<npc id="22091" count="3" respawnTime="0" weightPoint="1" /> <!-- Lost Iron Golem -->
 			</minions>
 		</parameters>
 		<race>CONSTRUCT</race>
@@ -8831,7 +8837,7 @@
 			<param name="LongRangeGuardRate" value="5" />
 			<skill name="PhysicalSpecial" id="4032" level="5" /> <!-- NPC Strike -->
 			<minions name="Privates">
-				<npc id="22095" count="3" respawnTime="0" weightPoint="1" />
+				<npc id="22095" count="3" respawnTime="0" weightPoint="1" /> <!-- Ursus Cub -->
 			</minions>
 		</parameters>
 		<race>ANIMAL</race>

@@ -1,181 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
 	<spawn name="FrozenLabyrinth" ai="DayNightSpawns">
-		<npc id="22080" x="123587" y="-127107" z="-2584" heading="20253" respawnTime="60sec" /> <!-- Massive Maze Bandersnatch -->
-		<npc id="22080" x="127212" y="-119964" z="-2607" heading="1288" respawnTime="60sec" /> <!-- Massive Maze Bandersnatch -->
-		<npc id="22080" x="124734" y="-121992" z="-2608" heading="28083" respawnTime="60sec" /> <!-- Massive Maze Bandersnatch -->
-		<npc id="22080" x="124417" y="-122116" z="-2609" heading="30191" respawnTime="60sec" /> <!-- Massive Maze Bandersnatch -->
-		<npc id="22080" x="123888" y="-120766" z="-2580" heading="60835" respawnTime="60sec" /> <!-- Massive Maze Bandersnatch -->
-		<npc id="22080" x="122605" y="-123367" z="-2579" heading="47373" respawnTime="60sec" /> <!-- Massive Maze Bandersnatch -->
-		<npc id="22080" x="128547" y="-122828" z="-2567" heading="38243" respawnTime="60sec" /> <!-- Massive Maze Bandersnatch -->
-		<npc id="22080" x="128906" y="-122393" z="-2576" heading="23761" respawnTime="60sec" /> <!-- Massive Maze Bandersnatch -->
-		<npc id="22082" x="103581" y="-112887" z="-3470" heading="4992" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="104073" y="-116399" z="-2774" heading="20526" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="104121" y="-112573" z="-3324" heading="5336" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="104174" y="-116637" z="-2774" heading="47633" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="104608" y="-103680" z="-3682" heading="20650" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="104947" y="-115101" z="-2774" heading="63325" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="105571" y="-103914" z="-3682" heading="23294" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="106154" y="-115180" z="-2774" heading="1350" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="106724" y="-103305" z="-3682" heading="59899" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="106908" y="-111595" z="-2679" heading="27790" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="107285" y="-116947" z="-2774" heading="32930" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="107563" y="-116434" z="-2774" heading="28739" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="107995" y="-116038" z="-2778" heading="52877" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="108374" y="-112358" z="-2276" heading="25924" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="110087" y="-113285" z="-2015" heading="35100" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="110958" y="-113042" z="-1736" heading="46287" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="111372" y="-100370" z="-3646" heading="49170" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="111722" y="-101449" z="-3646" heading="55743" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="112540" y="-99896" z="-3646" heading="35021" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="112670" y="-101938" z="-3646" heading="62837" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="112731" y="-100615" z="-3646" heading="29750" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="112844" y="-120267" z="-2774" heading="46596" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="113085" y="-101091" z="-3646" heading="60844" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="113393" y="-118901" z="-2774" heading="8192" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="113649" y="-101871" z="-3646" heading="2880" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="113975" y="-100244" z="-3646" heading="28695" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="114065" y="-100711" z="-3646" heading="36007" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="115162" y="-101071" z="-3646" heading="7717" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="115241" y="-118448" z="-2789" heading="7603" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="121119" y="-106768" z="-2142" heading="36871" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="121429" y="-106768" z="-2143" heading="15919" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="121616" y="-106520" z="-2160" heading="1622" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22082" x="121800" y="-106340" z="-2192" heading="62654" respawnTime="60sec" /> <!-- Elder Lost Watcher -->
-		<npc id="22084" x="112378" y="-118771" z="-2774" heading="54509" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="112525" y="-120018" z="-2774" heading="4093" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="112594" y="-100048" z="-3646" heading="25909" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="112741" y="-101203" z="-3646" heading="62692" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="113375" y="-119754" z="-2774" heading="384" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="113846" y="-118850" z="-2774" heading="14524" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="114241" y="-101228" z="-3646" heading="65269" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="115689" y="-100900" z="-3646" heading="60384" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="117320" y="-121570" z="-2890" heading="8046" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="117705" y="-120517" z="-2890" heading="52466" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="118110" y="-121139" z="-2890" heading="36047" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="118142" y="-121811" z="-2889" heading="32514" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="119191" y="-121350" z="-2890" heading="56016" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="122595" y="-104447" z="-2734" heading="64161" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="122776" y="-104980" z="-2733" heading="2951" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="123519" y="-103363" z="-2740" heading="59899" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="124377" y="-103067" z="-2686" heading="49704" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="127374" y="-107986" z="-2774" heading="62980" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="127954" y="-106903" z="-2774" heading="62980" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="128041" y="-107758" z="-2774" heading="12210" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="128599" y="-107117" z="-2774" heading="14509" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="104426" y="-104684" z="-3682" heading="36799" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="105108" y="-104058" z="-3682" heading="59000" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="106092" y="-103244" z="-3682" heading="9005" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22084" x="106141" y="-104687" z="-3682" heading="23917" respawnTime="60sec" /> <!-- Panthera -->
-		<npc id="22086" x="104441" y="-104188" z="-3682" heading="23985" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="105416" y="-105268" z="-3666" heading="323" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="105717" y="-104319" z="-3682" heading="53357" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="105824" y="-102602" z="-3691" heading="36402" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="106832" y="-102253" z="-3683" heading="59290" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="117791" y="-105441" z="-1312" heading="20294" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="117812" y="-104741" z="-1313" heading="58513" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="118330" y="-104541" z="-1286" heading="20294" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="118639" y="-121741" z="-2890" heading="22813" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="120334" y="-112728" z="-2314" heading="33237" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="120603" y="-114097" z="-2314" heading="8110" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="121211" y="-106635" z="-2142" heading="946" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="121220" y="-106261" z="-2146" heading="19918" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="121342" y="-113418" z="-2317" heading="8110" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="124534" y="-103756" z="-2686" heading="19028" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="124838" y="-104783" z="-2686" heading="17916" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22086" x="124923" y="-103771" z="-2686" heading="16590" respawnTime="60sec" /> <!-- Lost Gargoyle Youngling -->
-		<npc id="22088" x="127578" y="-110473" z="-2774" heading="17039" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22088" x="127742" y="-107522" z="-2774" heading="46567" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22088" x="127858" y="-111631" z="-2774" heading="17113" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22088" x="127911" y="-107555" z="-2774" heading="63524" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22088" x="128069" y="-106794" z="-2774" heading="20718" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22088" x="128230" y="-106844" z="-2774" heading="43250" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22088" x="120598" y="-112915" z="-2319" heading="47203" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22088" x="120997" y="-112981" z="-2328" heading="58111" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22088" x="120999" y="-113692" z="-2314" heading="15152" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22088" x="123688" y="-110502" z="-2592" heading="19662" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22088" x="124189" y="-110685" z="-2592" heading="57659" respawnTime="60sec" /> <!-- Pronghorn -->
-		<npc id="22089" x="121716" y="-118715" z="-2543" heading="59007" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22089" x="124089" y="-113758" z="-2591" heading="32615" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22089" x="124501" y="-114037" z="-2591" heading="35981" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22089" x="124819" y="-110959" z="-2592" heading="27701" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22089" x="126334" y="-115872" z="-2583" heading="20650" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22089" x="126808" y="-116348" z="-2575" heading="20650" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22089" x="126862" y="-115190" z="-2584" heading="27260" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22089" x="126993" y="-110580" z="-2774" heading="38473" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22089" x="127622" y="-111878" z="-2774" heading="51085" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22089" x="127995" y="-111151" z="-2774" heading="26885" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22089" x="128039" y="-115754" z="-2577" heading="33168" respawnTime="60sec" /> <!-- Ice Tarantula -->
-		<npc id="22090" x="122008" y="-118996" z="-2602" heading="59802" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="122979" y="-110835" z="-2592" heading="23781" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="123177" y="-116618" z="-2598" heading="22701" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="123215" y="-111149" z="-2592" heading="53120" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="123271" y="-116072" z="-2593" heading="26676" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="123717" y="-109282" z="-2647" heading="39429" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="123825" y="-110738" z="-2592" heading="42666" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="123885" y="-116140" z="-2603" heading="3234" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="124171" y="-110282" z="-2592" heading="42666" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="124222" y="-117167" z="-2585" heading="53759" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="124857" y="-114222" z="-2593" heading="59566" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="124980" y="-113896" z="-2624" heading="60389" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="125551" y="-116217" z="-2584" heading="26704" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="126859" y="-114774" z="-2584" heading="51747" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="127083" y="-115938" z="-2579" heading="37001" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="127778" y="-115563" z="-2576" heading="64576" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="128072" y="-111592" z="-2774" heading="1601" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22090" x="128362" y="-110834" z="-2775" heading="9046" respawnTime="60sec" /> <!-- Frost Tarantula -->
-		<npc id="22092" x="123278" y="-116851" z="-2634" heading="20918" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="123498" y="-116385" z="-2630" heading="29800" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="123695" y="-113455" z="-2548" heading="65362" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="124348" y="-114139" z="-2584" heading="62810" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="124515" y="-121567" z="-2613" heading="24454" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="125342" y="-113427" z="-2587" heading="41149" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="126039" y="-116720" z="-2582" heading="40159" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="126437" y="-118775" z="-2584" heading="53429" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="126665" y="-114173" z="-2492" heading="20714" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="127052" y="-120130" z="-2591" heading="36636" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="127232" y="-115502" z="-2584" heading="32313" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="127249" y="-114518" z="-2580" heading="64979" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="127976" y="-119797" z="-2587" heading="22405" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="128305" y="-118771" z="-2584" heading="46786" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22092" x="121408" y="-126698" z="-2781" heading="57099" respawnTime="60sec" /> <!-- Frost Iron Golem -->
-		<npc id="22094" x="124884" y="-122294" z="-2613" heading="3430" respawnTime="60sec" /> <!-- Frost Buffalo -->
-		<npc id="22094" x="126719" y="-119870" z="-2598" heading="11830" respawnTime="60sec" /> <!-- Frost Buffalo -->
-		<npc id="22094" x="127530" y="-119487" z="-2606" heading="41604" respawnTime="60sec" /> <!-- Frost Buffalo -->
-		<npc id="22094" x="127533" y="-125092" z="-2572" heading="63520" respawnTime="60sec" /> <!-- Frost Buffalo -->
-		<npc id="22094" x="128358" y="-118728" z="-2584" heading="42475" respawnTime="60sec" /> <!-- Frost Buffalo -->
-		<npc id="22094" x="128449" y="-123008" z="-2571" heading="37662" respawnTime="60sec" /> <!-- Frost Buffalo -->
-		<npc id="22094" x="128560" y="-123306" z="-2571" heading="40908" respawnTime="60sec" /> <!-- Frost Buffalo -->
-		<npc id="22094" x="128732" y="-125210" z="-2572" heading="34150" respawnTime="60sec" /> <!-- Frost Buffalo -->
-		<npc id="22096" x="120768" y="-126762" z="-2808" heading="40644" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="122564" y="-124074" z="-2584" heading="65159" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="123090" y="-124548" z="-2584" heading="16970" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="123106" y="-125372" z="-2586" heading="24944" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="123722" y="-125481" z="-2584" heading="42114" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="124173" y="-124929" z="-2581" heading="10462" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="124342" y="-127259" z="-2581" heading="62365" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="124450" y="-126603" z="-2584" heading="47609" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="124981" y="-126477" z="-2583" heading="9248" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="127725" y="-125025" z="-2572" heading="34137" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="128507" y="-122496" z="-2584" heading="37253" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22096" x="128862" y="-123133" z="-2571" heading="61737" respawnTime="60sec" /> <!-- Ursus -->
-		<npc id="22098" x="122954" y="-122960" z="-2571" heading="1641" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="124364" y="-121400" z="-2606" heading="17639" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="124439" y="-122775" z="-2579" heading="8925" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="124571" y="-121768" z="-2608" heading="26333" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="124841" y="-127247" z="-2579" heading="15316" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="124968" y="-126183" z="-2606" heading="37810" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="125172" y="-122173" z="-2608" heading="31222" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="125404" y="-126157" z="-2578" heading="20177" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="126815" y="-118978" z="-2579" heading="57647" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="126980" y="-119993" z="-2597" heading="18423" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="127559" y="-120375" z="-2579" heading="52408" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="127784" y="-119186" z="-2579" heading="38848" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="127877" y="-118728" z="-2579" heading="35362" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="127956" y="-120193" z="-2579" heading="9942" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="128299" y="-119611" z="-2578" heading="20229" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="128413" y="-118621" z="-2579" heading="25252" respawnTime="60sec" /> <!-- Frost Yeti -->
-		<npc id="22098" x="128905" y="-123406" z="-2567" heading="23968" respawnTime="60sec" /> <!-- Frost Yeti -->
 		<npc id="32020" x="113808" y="-109344" z="-846" heading="8192" respawnTime="60sec" /> <!-- Rafforty -->
 		<npc id="32021" x="117920" y="-126592" z="-2584" heading="8192" respawnTime="60sec" /> <!-- Ice Sculpture -->
 		<npc id="32022" x="104512" y="-107648" z="-3688" heading="28672" respawnTime="60sec" /> <!-- Kierre -->
@@ -185,6 +10,1053 @@
 		<npc id="32079" x="117840" y="-126528" z="-2584" heading="0" respawnTime="60sec" /> <!-- Ice Sculpture -->
 		<group name="nightTime" spawnByDefault="false">
 			<npc id="32018" x="107888" y="-120464" z="-3744" heading="24576" respawnTime="60sec" /> <!-- Misa -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_2314_01">
+		<territories>
+			<territory name="schuttgart12_2314_01" minZ="-3096" maxZ="-2396">
+				<node x="105313" y="-115297" />
+				<node x="108270" y="-115860" />
+				<node x="107646" y="-114609" />
+				<node x="104868" y="-114681" />
+			</territory>
+		</territories>
+		<npc id="22080" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Massive Maze Bandersnatch -->
+	</spawn>
+	<spawn name="schuttgart12_2314_02">
+		<territories>
+			<territory name="schuttgart12_2314_02" minZ="-2936" maxZ="-2236">
+				<node x="103826" y="-117679" />
+				<node x="104554" y="-116458" />
+				<node x="104939" y="-115260" />
+				<node x="104380" y="-115064" />
+				<node x="104131" y="-116113" />
+				<node x="103223" y="-116437" />
+			</territory>
+		</territories>
+		<npc id="22081" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Watcher -->
+		<npc id="22082" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+	</spawn>
+	<spawn name="schuttgart12_2314_03">
+		<territories>
+			<territory name="schuttgart12_2314_03" minZ="-2976" maxZ="-2276">
+				<node x="105137" y="-118958" />
+				<node x="106043" y="-119100" />
+				<node x="106794" y="-118067" />
+				<node x="105242" y="-117482" />
+				<node x="104685" y="-118015" />
+				<node x="105328" y="-118322" />
+			</territory>
+		</territories>
+		<npc id="22080" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Massive Maze Bandersnatch -->
+	</spawn>
+	<spawn name="schuttgart12_2314_04">
+		<territories>
+			<territory name="schuttgart12_2314_04" minZ="-2920" maxZ="-2220">
+				<node x="106806" y="-118059" />
+				<node x="107818" y="-116958" />
+				<node x="110214" y="-117388" />
+				<node x="109144" y="-116037" />
+				<node x="107414" y="-115693" />
+				<node x="106217" y="-117817" />
+			</territory>
+		</territories>
+		<npc id="22080" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Massive Maze Bandersnatch -->
+		<npc id="22081" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Watcher -->
+		<npc id="22082" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+	</spawn>
+	<spawn name="schuttgart12_2314_05">
+		<territories>
+			<territory name="schuttgart12_2314_05" minZ="-2952" maxZ="-2252">
+				<node x="112188" y="-120985" />
+				<node x="113254" y="-120995" />
+				<node x="113762" y="-119223" />
+				<node x="111542" y="-118132" />
+				<node x="112210" y="-119294" />
+			</territory>
+		</territories>
+		<npc id="22081" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Watcher -->
+		<npc id="22082" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+		<npc id="22084" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Panthera -->
+	</spawn>
+	<spawn name="schuttgart12_2314_06">
+		<territories>
+			<territory name="schuttgart12_2314_06" minZ="-2952" maxZ="-2252">
+				<node x="113584" y="-119107" />
+				<node x="115965" y="-118714" />
+				<node x="114787" y="-117850" />
+				<node x="111417" y="-118067" />
+			</territory>
+		</territories>
+		<npc id="22081" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Watcher -->
+		<npc id="22082" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+		<npc id="22084" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Panthera -->
+	</spawn>
+	<spawn name="schuttgart12_2314_07">
+		<territories>
+			<territory name="schuttgart12_2314_07" minZ="-3156" maxZ="-2456">
+				<node x="117055" y="-122031" />
+				<node x="119463" y="-121746" />
+				<node x="119061" y="-120288" />
+				<node x="119945" y="-119719" />
+				<node x="118592" y="-119242" />
+				<node x="116179" y="-121448" />
+			</territory>
+		</territories>
+		<npc id="22084" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Panthera -->
+		<npc id="22085" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle -->
+		<npc id="22086" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle Youngling -->
+	</spawn>
+	<spawn name="schuttgart12_2314_08">
+		<territories>
+			<territory name="schuttgart12_2314_08" minZ="-1596" maxZ="-996">
+				<node x="117738" y="-105679" />
+				<node x="118697" y="-105963" />
+				<node x="118778" y="-104571" />
+				<node x="117562" y="-104449" />
+			</territory>
+		</territories>
+		<npc id="22080" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Massive Maze Bandersnatch -->
+	</spawn>
+	<spawn name="schuttgart12_2314_09">
+		<territories>
+			<territory name="schuttgart12_2314_09" minZ="-2640" maxZ="-1940">
+				<node x="121051" y="-107210" />
+				<node x="122281" y="-107061" />
+				<node x="121780" y="-105953" />
+				<node x="120835" y="-106129" />
+			</territory>
+		</territories>
+		<npc id="22081" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Watcher -->
+		<npc id="22082" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+	</spawn>
+	<spawn name="schuttgart12_2314_10">
+		<territories>
+			<territory name="schuttgart12_2314_10" minZ="-3020" maxZ="-2320">
+				<node x="123012" y="-105411" />
+				<node x="123686" y="-105356" />
+				<node x="123131" y="-103910" />
+				<node x="122227" y="-104493" />
+			</territory>
+		</territories>
+		<npc id="22084" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Panthera -->
+	</spawn>
+	<spawn name="schuttgart12_2314_11">
+		<territories>
+			<territory name="schuttgart12_2314_11" minZ="-3120" maxZ="-2420">
+				<node x="124161" y="-103587" />
+				<node x="124714" y="-104644" />
+				<node x="125201" y="-104254" />
+				<node x="124562" y="-102940" />
+			</territory>
+		</territories>
+		<npc id="22085" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle -->
+		<npc id="22086" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle Youngling -->
+	</spawn>
+	<spawn name="schuttgart12_2314_12">
+		<territories>
+			<territory name="schuttgart12_2314_12" minZ="-2855" maxZ="-2355">
+				<node x="127163" y="-107967" />
+				<node x="127927" y="-108134" />
+				<node x="129021" y="-106727" />
+				<node x="127772" y="-105965" />
+				<node x="127270" y="-106870" />
+			</territory>
+		</territories>
+		<npc id="22088" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Pronghorn -->
+		<npc id="22084" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Panthera -->
+	</spawn>
+	<spawn name="schuttgart12_2314_13">
+		<territories>
+			<territory name="schuttgart12_2314_13" minZ="-2848" maxZ="-2148">
+				<node x="123051" y="-111586" />
+				<node x="125523" y="-111656" />
+				<node x="125048" y="-109571" />
+				<node x="123808" y="-108593" />
+				<node x="122395" y="-110407" />
+			</territory>
+		</territories>
+		<npc id="22088" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Pronghorn -->
+		<npc id="22089" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ice Tarantula -->
+		<npc id="22090" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Tarantula -->
+		<npc id="22092" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Iron Golem -->
+	</spawn>
+	<spawn name="schuttgart12_2314_14">
+		<territories>
+			<territory name="schuttgart12_2314_14" minZ="-3196" maxZ="-2496">
+				<node x="128102" y="-112295" />
+				<node x="128770" y="-111302" />
+				<node x="128178" y="-109679" />
+				<node x="127195" y="-110520" />
+				<node x="127534" y="-111154" />
+				<node x="127209" y="-111995" />
+			</territory>
+		</territories>
+		<npc id="22088" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Pronghorn -->
+		<npc id="22089" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ice Tarantula -->
+		<npc id="22090" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Tarantula -->
+	</spawn>
+	<spawn name="schuttgart12_2314_15">
+		<territories>
+			<territory name="schuttgart12_2314_15" minZ="-2804" maxZ="-2104">
+				<node x="119682" y="-114587" />
+				<node x="121200" y="-114894" />
+				<node x="122078" y="-111994" />
+				<node x="120341" y="-111808" />
+			</territory>
+		</territories>
+		<npc id="22085" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle -->
+		<npc id="22086" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle Youngling -->
+		<npc id="22088" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Pronghorn -->
+	</spawn>
+	<spawn name="schuttgart12_2314_16">
+		<territories>
+			<territory name="schuttgart12_2314_16" minZ="-2956" maxZ="-2256">
+				<node x="123477" y="-113391" />
+				<node x="123986" y="-114295" />
+				<node x="124870" y="-114366" />
+				<node x="126279" y="-114094" />
+				<node x="124507" y="-113029" />
+			</territory>
+		</territories>
+		<npc id="22089" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ice Tarantula -->
+		<npc id="22090" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Tarantula -->
+	</spawn>
+	<spawn name="schuttgart12_2314_17">
+		<territories>
+			<territory name="schuttgart12_2314_17" minZ="-2980" maxZ="-2280">
+				<node x="125940" y="-116971" />
+				<node x="128483" y="-115159" />
+				<node x="127126" y="-113912" />
+				<node x="124886" y="-114383" />
+				<node x="126048" y="-115748" />
+				<node x="125091" y="-116172" />
+			</territory>
+		</territories>
+		<npc id="22089" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ice Tarantula -->
+		<npc id="22090" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Tarantula -->
+		<npc id="22092" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Iron Golem -->
+	</spawn>
+	<spawn name="schuttgart12_2314_18">
+		<territories>
+			<territory name="schuttgart12_2314_18" minZ="-3060" maxZ="-2360">
+				<node x="124317" y="-117339" />
+				<node x="124679" y="-116119" />
+				<node x="123047" y="-115934" />
+				<node x="122759" y="-116345" />
+				<node x="123417" y="-118121" />
+			</territory>
+		</territories>
+		<npc id="22089" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ice Tarantula -->
+		<npc id="22090" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Tarantula -->
+		<npc id="22092" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Iron Golem -->
+	</spawn>
+	<spawn name="schuttgart12_2314_19">
+		<territories>
+			<territory name="schuttgart12_2314_19" minZ="-2916" maxZ="-2216">
+				<node x="126739" y="-120275" />
+				<node x="127262" y="-119304" />
+				<node x="126233" y="-118516" />
+				<node x="125666" y="-119281" />
+			</territory>
+		</territories>
+		<npc id="22089" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ice Tarantula -->
+		<npc id="22090" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Tarantula -->
+		<npc id="22092" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Iron Golem -->
+	</spawn>
+	<spawn name="schuttgart12_2314_20">
+		<territories>
+			<territory name="schuttgart12_2314_20" minZ="-2658" maxZ="-2058">
+				<node x="126810" y="-120160" />
+				<node x="127724" y="-120438" />
+				<node x="128715" y="-119079" />
+				<node x="127879" y="-118484" />
+			</territory>
+		</territories>
+		<npc id="22092" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Iron Golem -->
+		<npc id="22094" count="2" respawnTime="50sec" respawnRandom="10sec" /> <!-- Frost Buffalo -->
+	</spawn>
+	<spawn name="schuttgart12_2314_21">
+		<territories>
+			<territory name="schuttgart12_2314_21" minZ="-2920" maxZ="-2220">
+				<node x="127519" y="-123863" />
+				<node x="129306" y="-123319" />
+				<node x="128821" y="-122075" />
+				<node x="126284" y="-122986" />
+			</territory>
+		</territories>
+		<npc id="22096" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ursus -->
+		<npc id="22097" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Yeti -->
+		<npc id="22098" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Yeti -->
+	</spawn>
+	<spawn name="schuttgart12_2314_22">
+		<territories>
+			<territory name="schuttgart12_2314_22" minZ="-2852" maxZ="-2152">
+				<node x="127020" y="-125557" />
+				<node x="128740" y="-125572" />
+				<node x="128928" y="-124921" />
+				<node x="127020" y="-124808" />
+			</territory>
+		</territories>
+		<npc id="22096" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ursus -->
+		<npc id="22097" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Yeti -->
+		<npc id="22098" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Yeti -->
+	</spawn>
+	<spawn name="schuttgart12_2314_23">
+		<territories>
+			<territory name="schuttgart12_2314_23" minZ="-3104" maxZ="-2404">
+				<node x="123171" y="-127577" />
+				<node x="125006" y="-127378" />
+				<node x="125540" y="-126301" />
+				<node x="125112" y="-125819" />
+				<node x="123180" y="-127080" />
+			</territory>
+		</territories>
+		<npc id="22096" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ursus -->
+		<npc id="22097" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Yeti -->
+		<npc id="22098" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Yeti -->
+	</spawn>
+	<spawn name="schuttgart12_2314_24">
+		<territories>
+			<territory name="schuttgart12_2314_24" minZ="-3080" maxZ="-2380">
+				<node x="123946" y="-125293" />
+				<node x="123460" y="-125252" />
+				<node x="123245" y="-124636" />
+				<node x="122818" y="-124615" />
+				<node x="122930" y="-125197" />
+				<node x="122368" y="-125474" />
+				<node x="123825" y="-125921" />
+			</territory>
+		</territories>
+		<npc id="22096" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ursus -->
+	</spawn>
+	<spawn name="schuttgart12_2314_25">
+		<territories>
+			<territory name="schuttgart12_2314_25" minZ="-2936" maxZ="-1936">
+				<node x="124748" y="-122966" />
+				<node x="125382" y="-122480" />
+				<node x="124539" y="-121429" />
+				<node x="123990" y="-121829" />
+				<node x="123911" y="-122440" />
+				<node x="124229" y="-122850" />
+			</territory>
+		</territories>
+		<npc id="22092" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Iron Golem -->
+		<npc id="22094" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Frost Buffalo -->
+	</spawn>
+	<spawn name="schuttgart12_2314_26">
+		<territories>
+			<territory name="schuttgart12_2314_26" minZ="-3276" maxZ="-2576">
+				<node x="121295" y="-127706" />
+				<node x="121878" y="-126820" />
+				<node x="121324" y="-126288" />
+				<node x="120349" y="-126816" />
+				<node x="121139" y="-127078" />
+			</territory>
+		</territories>
+		<npc id="22096" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ursus -->
+		<npc id="22092" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Iron Golem -->
+	</spawn>
+	<spawn name="schuttgart12_2314_27">
+		<territories>
+			<territory name="schuttgart12_2314_27" minZ="-3455" maxZ="-2955">
+				<node x="119275" y="-102188" />
+				<node x="120959" y="-102262" />
+				<node x="121521" y="-100792" />
+				<node x="119433" y="-100432" />
+			</territory>
+		</territories>
+		<npc id="22085" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle -->
+		<npc id="22086" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle Youngling -->
+		<npc id="22088" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Pronghorn -->
+	</spawn>
+	<spawn name="schuttgart12_2314_28">
+		<territories>
+			<territory name="schuttgart12_2314_28" minZ="-4184" maxZ="-3484">
+				<node x="112260" y="-102338" />
+				<node x="114820" y="-101810" />
+				<node x="115263" y="-99992" />
+				<node x="111630" y="-100579" />
+			</territory>
+		</territories>
+		<npc id="22081" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Watcher -->
+		<npc id="22082" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+		<npc id="22080" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Massive Maze Bandersnatch -->
+		<npc id="22084" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Panthera -->
+	</spawn>
+	<spawn name="schuttgart12_2314_29">
+		<territories>
+			<territory name="schuttgart12_2314_29" minZ="-3884" maxZ="-3184">
+				<node x="106052" y="-105180" />
+				<node x="107914" y="-103747" />
+				<node x="107574" y="-101927" />
+				<node x="104411" y="-104629" />
+			</territory>
+		</territories>
+		<npc id="22085" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle -->
+		<npc id="22086" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle Youngling -->
+		<npc id="22084" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Panthera -->
+	</spawn>
+	<spawn name="schuttgart12_2314_30">
+		<territories>
+			<territory name="schuttgart12_2314_30" minZ="-3656" maxZ="-2956">
+				<node x="103172" y="-113631" />
+				<node x="104355" y="-112867" />
+				<node x="104355" y="-112012" />
+				<node x="102747" y="-112922" />
+			</territory>
+		</territories>
+		<npc id="22081" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Watcher -->
+		<npc id="22082" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+	</spawn>
+	<spawn name="schuttgart12_2314_31">
+		<territories>
+			<territory name="schuttgart12_2314_31" minZ="-3352" maxZ="-2552">
+				<node x="104393" y="-112858" />
+				<node x="105237" y="-112106" />
+				<node x="105406" y="-111153" />
+				<node x="104381" y="-112015" />
+			</territory>
+		</territories>
+		<npc id="22081" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Watcher -->
+	</spawn>
+	<spawn name="schuttgart12_2314_32">
+		<territories>
+			<territory name="schuttgart12_2314_32" minZ="-3236" maxZ="-2336">
+				<node x="105352" y="-111555" />
+				<node x="107179" y="-112053" />
+				<node x="107506" y="-111635" />
+				<node x="105437" y="-111052" />
+			</territory>
+		</territories>
+		<npc id="22082" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+	</spawn>
+	<spawn name="schuttgart12_2314_33">
+		<territories>
+			<territory name="schuttgart12_2314_33" minZ="-2636" maxZ="-1936">
+				<node x="107255" y="-111989" />
+				<node x="109274" y="-113294" />
+				<node x="109670" y="-113004" />
+				<node x="107525" y="-111626" />
+			</territory>
+		</territories>
+		<npc id="22081" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Watcher -->
+		<npc id="22082" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+	</spawn>
+	<spawn name="schuttgart12_2314_34">
+		<territories>
+			<territory name="schuttgart12_2314_34" minZ="-2336" maxZ="-1836">
+				<node x="109126" y="-114370" />
+				<node x="110110" y="-113540" />
+				<node x="109677" y="-113006" />
+				<node x="108783" y="-114091" />
+			</territory>
+		</territories>
+		<npc id="22082" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+	</spawn>
+	<spawn name="schuttgart12_2314_35">
+		<territories>
+			<territory name="schuttgart12_2314_35" minZ="-1924" maxZ="-1224">
+				<node x="110806" y="-113394" />
+				<node x="111461" y="-112847" />
+				<node x="111122" y="-112393" />
+				<node x="110491" y="-112940" />
+			</territory>
+		</territories>
+		<npc id="22082" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Elder Lost Watcher -->
+	</spawn>
+	<spawn name="schuttgart12_2314_36">
+		<territories>
+			<territory name="schuttgart12_2314_36" minZ="-1240" maxZ="-640">
+				<node x="115834" y="-112323" />
+				<node x="115988" y="-112146" />
+				<node x="115611" y="-111653" />
+				<node x="115465" y="-111745" />
+			</territory>
+		</territories>
+		<npc id="22085" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle -->
+	</spawn>
+	<spawn name="schuttgart12_2314_37">
+		<territories>
+			<territory name="schuttgart12_2314_37" minZ="-1716" maxZ="-916">
+				<node x="116031" y="-114373" />
+				<node x="116444" y="-113869" />
+				<node x="116229" y="-112368" />
+				<node x="116019" y="-112491" />
+			</territory>
+		</territories>
+		<npc id="22085" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle -->
+	</spawn>
+	<spawn name="schuttgart12_2314_38">
+		<territories>
+			<territory name="schuttgart12_2314_38" minZ="-2048" maxZ="-1448">
+				<node x="116777" y="-116047" />
+				<node x="117057" y="-115745" />
+				<node x="116444" y="-114799" />
+				<node x="116102" y="-114906" />
+			</territory>
+		</territories>
+		<npc id="22086" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle Youngling -->
+	</spawn>
+	<spawn name="schuttgart12_2314_39">
+		<territories>
+			<territory name="schuttgart12_2314_39" minZ="-2436" maxZ="-1636">
+				<node x="117270" y="-116618" />
+				<node x="118327" y="-116884" />
+				<node x="118519" y="-116585" />
+				<node x="117093" y="-116260" />
+			</territory>
+		</territories>
+		<npc id="22086" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle Youngling -->
+	</spawn>
+	<spawn name="schuttgart12_2314_40">
+		<territories>
+			<territory name="schuttgart12_2314_40" minZ="-2696" maxZ="-2096">
+				<node x="120459" y="-117827" />
+				<node x="121431" y="-118682" />
+				<node x="121639" y="-118488" />
+				<node x="120684" y="-117674" />
+			</territory>
+		</territories>
+		<npc id="22089" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Ice Tarantula -->
+	</spawn>
+	<spawn name="schuttgart12_2314_41">
+		<territories>
+			<territory name="schuttgart12_2314_41" minZ="-2888" maxZ="-2288">
+				<node x="121860" y="-119480" />
+				<node x="122187" y="-119726" />
+				<node x="122402" y="-118835" />
+				<node x="121852" y="-118708" />
+			</territory>
+		</territories>
+		<npc id="22090" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Tarantula -->
+	</spawn>
+	<spawn name="schuttgart12_2314_42">
+		<territories>
+			<territory name="schuttgart12_2314_42" minZ="-2936" maxZ="-2436">
+				<node x="121941" y="-121703" />
+				<node x="122228" y="-121584" />
+				<node x="122490" y="-120573" />
+				<node x="122211" y="-120605" />
+			</territory>
+		</territories>
+		<npc id="22097" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Yeti -->
+	</spawn>
+	<spawn name="schuttgart12_2314_43">
+		<territories>
+			<territory name="schuttgart12_2314_43" minZ="-2892" maxZ="-2292">
+				<node x="120725" y="-122839" />
+				<node x="121055" y="-123127" />
+				<node x="121339" y="-122074" />
+				<node x="121143" y="-121895" />
+			</territory>
+		</territories>
+		<npc id="22097" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Yeti -->
+	</spawn>
+	<spawn name="schuttgart12_2314_44">
+		<territories>
+			<territory name="schuttgart12_2314_44" minZ="-3080" maxZ="-2480">
+				<node x="120600" y="-123995" />
+				<node x="120847" y="-123958" />
+				<node x="121005" y="-123182" />
+				<node x="120851" y="-123042" />
+			</territory>
+		</territories>
+		<npc id="22098" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Yeti -->
+	</spawn>
+	<spawn name="schuttgart12_2314_45">
+		<territories>
+			<territory name="schuttgart12_2314_45" minZ="-2984" maxZ="-2384">
+				<node x="120428" y="-125618" />
+				<node x="120693" y="-125283" />
+				<node x="120247" y="-124711" />
+				<node x="119991" y="-124841" />
+			</territory>
+		</territories>
+		<npc id="22098" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Yeti -->
+	</spawn>
+	<spawn name="schuttgart12_2314_46">
+		<territories>
+			<territory name="schuttgart12_2314_46" minZ="-3204" maxZ="-2304">
+				<node x="109289" y="-104938" />
+				<node x="109922" y="-105171" />
+				<node x="109614" y="-103262" />
+				<node x="108990" y="-103967" />
+			</territory>
+		</territories>
+		<npc id="22081" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Watcher -->
+	</spawn>
+	<spawn name="schuttgart12_2314_47">
+		<territories>
+			<territory name="schuttgart12_2314_47" minZ="-2656" maxZ="-1756">
+				<node x="110209" y="-106521" />
+				<node x="110486" y="-106041" />
+				<node x="109943" y="-105215" />
+				<node x="109348" y="-104981" />
+			</territory>
+		</territories>
+		<npc id="22085" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle -->
+	</spawn>
+	<spawn name="schuttgart12_2314_48">
+		<territories>
+			<territory name="schuttgart12_2314_48" minZ="-2941" maxZ="-2441">
+				<node x="126220" y="-104753" />
+				<node x="127489" y="-104895" />
+				<node x="127837" y="-104168" />
+				<node x="126348" y="-103970" />
+			</territory>
+		</territories>
+		<npc id="22088" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Pronghorn -->
+		<npc id="22086" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Lost Gargoyle Youngling -->
+		<npc id="22090" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Frost Tarantula -->
+	</spawn>
+	<spawn name="schuttgart12_2314_49">
+		<territories>
+			<territory name="schuttgart12_2314_49" minZ="-2720" maxZ="-2320">
+				<node x="127850" y="-127844" />
+				<node x="128364" y="-127758" />
+				<node x="128326" y="-127159" />
+				<node x="127802" y="-127539" />
+			</territory>
+		</territories>
+		<npc id="22094" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Frost Buffalo -->
+	</spawn>
+	<spawn name="schuttgart12_2314_50">
+		<territories>
+			<territory name="schuttgart12_2314_50" minZ="-2728" maxZ="-2328">
+				<node x="122576" y="-123720" />
+				<node x="122862" y="-123751" />
+				<node x="122990" y="-123248" />
+				<node x="122732" y="-123260" />
+			</territory>
+		</territories>
+		<npc id="22094" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Frost Buffalo -->
+	</spawn>
+	<spawn name="schuttgart12_2314_51">
+		<territories>
+			<territory name="schuttgart12_2314_51" minZ="-2728" maxZ="-2328">
+				<node x="126866" y="-127904" />
+				<node x="127174" y="-127977" />
+				<node x="127307" y="-127688" />
+				<node x="126916" y="-127575" />
+			</territory>
+		</territories>
+		<npc id="22094" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Frost Buffalo -->
+	</spawn>
+	<spawn name="schuttgart12_tb2314_01">
+		<territories>
+			<territory name="schuttgart12_tb2314_01" minZ="-3096" maxZ="-2396">
+				<node x="105313" y="-115297" />
+				<node x="108270" y="-115860" />
+				<node x="107646" y="-114609" />
+				<node x="104868" y="-114681" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_02">
+		<territories>
+			<territory name="schuttgart12_tb2314_02" minZ="-2936" maxZ="-2236">
+				<node x="103826" y="-117679" />
+				<node x="104554" y="-116458" />
+				<node x="104939" y="-115260" />
+				<node x="104380" y="-115064" />
+				<node x="104131" y="-116113" />
+				<node x="103223" y="-116437" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_03">
+		<territories>
+			<territory name="schuttgart12_tb2314_03" minZ="-2976" maxZ="-2276">
+				<node x="105137" y="-118958" />
+				<node x="106043" y="-119100" />
+				<node x="106794" y="-118067" />
+				<node x="105242" y="-117482" />
+				<node x="104685" y="-118015" />
+				<node x="105328" y="-118322" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_04">
+		<territories>
+			<territory name="schuttgart12_tb2314_04" minZ="-2920" maxZ="-2220">
+				<node x="106806" y="-118059" />
+				<node x="107818" y="-116958" />
+				<node x="110214" y="-117388" />
+				<node x="109144" y="-116037" />
+				<node x="107414" y="-115693" />
+				<node x="106217" y="-117817" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_05">
+		<territories>
+			<territory name="schuttgart12_tb2314_05" minZ="-2952" maxZ="-2252">
+				<node x="112188" y="-120985" />
+				<node x="113254" y="-120995" />
+				<node x="113762" y="-119223" />
+				<node x="111542" y="-118132" />
+				<node x="112210" y="-119294" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_06">
+		<territories>
+			<territory name="schuttgart12_tb2314_06" minZ="-2952" maxZ="-2252">
+				<node x="113584" y="-119107" />
+				<node x="115965" y="-118714" />
+				<node x="114787" y="-117850" />
+				<node x="111417" y="-118067" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_07">
+		<territories>
+			<territory name="schuttgart12_tb2314_07" minZ="-2984" maxZ="-2284">
+				<node x="116812" y="-122168" />
+				<node x="119630" y="-122019" />
+				<node x="119061" y="-120288" />
+				<node x="119945" y="-119719" />
+				<node x="118501" y="-118939" />
+				<node x="116012" y="-121418" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_08">
+		<territories>
+			<territory name="schuttgart12_tb2314_08" minZ="-1596" maxZ="-996">
+				<node x="117738" y="-105679" />
+				<node x="118697" y="-105963" />
+				<node x="118778" y="-104571" />
+				<node x="117562" y="-104449" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_09">
+		<territories>
+			<territory name="schuttgart12_tb2314_09" minZ="-2640" maxZ="-1940">
+				<node x="121051" y="-107210" />
+				<node x="122281" y="-107061" />
+				<node x="121780" y="-105953" />
+				<node x="120835" y="-106129" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_10">
+		<territories>
+			<territory name="schuttgart12_tb2314_10" minZ="-3020" maxZ="-2320">
+				<node x="123012" y="-105411" />
+				<node x="123686" y="-105356" />
+				<node x="123131" y="-103910" />
+				<node x="122227" y="-104493" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_11">
+		<territories>
+			<territory name="schuttgart12_tb2314_11" minZ="-3120" maxZ="-2420">
+				<node x="124161" y="-103587" />
+				<node x="124714" y="-104644" />
+				<node x="125201" y="-104254" />
+				<node x="124562" y="-102940" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_12">
+		<territories>
+			<territory name="schuttgart12_tb2314_12" minZ="-3236" maxZ="-2536">
+				<node x="127134" y="-108026" />
+				<node x="128133" y="-108216" />
+				<node x="129189" y="-106634" />
+				<node x="127730" y="-105835" />
+				<node x="127220" y="-106869" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_13">
+		<territories>
+			<territory name="schuttgart12_tb2314_13" minZ="-2848" maxZ="-2148">
+				<node x="123051" y="-111586" />
+				<node x="125523" y="-111656" />
+				<node x="125048" y="-109571" />
+				<node x="123808" y="-108593" />
+				<node x="122395" y="-110407" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18277" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21813" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_14">
+		<territories>
+			<territory name="schuttgart12_tb2314_14" minZ="-3196" maxZ="-2496">
+				<node x="128102" y="-112295" />
+				<node x="128770" y="-111302" />
+				<node x="128178" y="-109679" />
+				<node x="127195" y="-110520" />
+				<node x="127534" y="-111154" />
+				<node x="127209" y="-111995" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18277" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21813" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_15">
+		<territories>
+			<territory name="schuttgart12_tb2314_15" minZ="-2804" maxZ="-2104">
+				<node x="119682" y="-114587" />
+				<node x="121200" y="-114894" />
+				<node x="122078" y="-111994" />
+				<node x="120341" y="-111808" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18277" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21813" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_16">
+		<territories>
+			<territory name="schuttgart12_tb2314_16" minZ="-2956" maxZ="-2256">
+				<node x="123477" y="-113391" />
+				<node x="123986" y="-114295" />
+				<node x="124870" y="-114366" />
+				<node x="126279" y="-114094" />
+				<node x="124507" y="-113029" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18277" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21813" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_17">
+		<territories>
+			<territory name="schuttgart12_tb2314_17" minZ="-2980" maxZ="-2280">
+				<node x="125940" y="-116971" />
+				<node x="128483" y="-115159" />
+				<node x="127126" y="-113912" />
+				<node x="124886" y="-114383" />
+				<node x="126048" y="-115748" />
+				<node x="125091" y="-116172" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18277" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21813" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_18">
+		<territories>
+			<territory name="schuttgart12_tb2314_18" minZ="-3060" maxZ="-2360">
+				<node x="124317" y="-117339" />
+				<node x="124679" y="-116119" />
+				<node x="123047" y="-115934" />
+				<node x="122759" y="-116345" />
+				<node x="123417" y="-118121" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18277" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21813" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_19">
+		<territories>
+			<territory name="schuttgart12_tb2314_19" minZ="-2916" maxZ="-2216">
+				<node x="126739" y="-120275" />
+				<node x="127262" y="-119304" />
+				<node x="126233" y="-118516" />
+				<node x="125666" y="-119281" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18277" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21813" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_20">
+		<territories>
+			<territory name="schuttgart12_tb2314_20" minZ="-2852" maxZ="-2152">
+				<node x="126730" y="-120277" />
+				<node x="127724" y="-120438" />
+				<node x="128856" y="-118856" />
+				<node x="127774" y="-118415" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18278" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21814" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_21">
+		<territories>
+			<territory name="schuttgart12_tb2314_21" minZ="-2920" maxZ="-2220">
+				<node x="127519" y="-123863" />
+				<node x="129306" y="-123319" />
+				<node x="128821" y="-122075" />
+				<node x="126284" y="-122986" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18278" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21814" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_22">
+		<territories>
+			<territory name="schuttgart12_tb2314_22" minZ="-2852" maxZ="-2152">
+				<node x="127020" y="-125557" />
+				<node x="128740" y="-125572" />
+				<node x="128928" y="-124921" />
+				<node x="127020" y="-124808" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18278" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21814" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_23">
+		<territories>
+			<territory name="schuttgart12_tb2314_23" minZ="-3104" maxZ="-2404">
+				<node x="123171" y="-127577" />
+				<node x="125006" y="-127378" />
+				<node x="125540" y="-126301" />
+				<node x="125112" y="-125819" />
+				<node x="123180" y="-127080" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18278" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21814" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_24">
+		<territories>
+			<territory name="schuttgart12_tb2314_24" minZ="-3080" maxZ="-2380">
+				<node x="123946" y="-125293" />
+				<node x="123460" y="-125252" />
+				<node x="123245" y="-124636" />
+				<node x="122818" y="-124615" />
+				<node x="122930" y="-125197" />
+				<node x="122368" y="-125474" />
+				<node x="123825" y="-125921" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18278" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21814" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_25">
+		<territories>
+			<territory name="schuttgart12_tb2314_25" minZ="-3388" maxZ="-2388">
+				<node x="124748" y="-122966" />
+				<node x="125382" y="-122480" />
+				<node x="124539" y="-121429" />
+				<node x="123990" y="-121829" />
+				<node x="123911" y="-122440" />
+				<node x="123485" y="-123096" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18278" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21814" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_26">
+		<territories>
+			<territory name="schuttgart12_tb2314_26" minZ="-3276" maxZ="-2576">
+				<node x="121295" y="-127706" />
+				<node x="121878" y="-126820" />
+				<node x="121324" y="-126288" />
+				<node x="120349" y="-126816" />
+				<node x="121139" y="-127078" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18278" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21814" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_27">
+		<territories>
+			<territory name="schuttgart12_tb2314_27" minZ="-3956" maxZ="-3256">
+				<node x="119090" y="-102280" />
+				<node x="120959" y="-102263" />
+				<node x="121530" y="-100700" />
+				<node x="119294" y="-100333" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18277" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21813" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart12_tb2314_28">
+		<territories>
+			<territory name="schuttgart12_tb2314_28" minZ="-4184" maxZ="-3484">
+				<node x="112260" y="-102338" />
+				<node x="114820" y="-101810" />
+				<node x="115263" y="-99992" />
+				<node x="111630" y="-100579" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18276" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21812" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
 		</group>
 	</spawn>
 </list>

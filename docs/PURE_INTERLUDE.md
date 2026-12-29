@@ -1999,3 +1999,8 @@ These follow aCis, checked against two C4 packs.
   so there were about 4.6 times too many treasure boxes and 3 times too many
   monsters in the Wasteland.
 - **Banned areas** — random spawn points avoid the `<banned_territory>` shapes.
+- **Areas from aCis** — official C4 does not cover Primeval Isle, the Crypts of
+  Disgrace, the Den of Evil, the Pavel Ruins and the Frozen Labyrinth, so their
+  monsters, treasure boxes and leaders' followers come from the aCis spawn lists.
+  Ketra, Varka and the Stakato Nest keep our numbers, which are those of C4. Left
+  out: the extra Ragna Orcs that aCis places while the raid boss Baranka is dead.

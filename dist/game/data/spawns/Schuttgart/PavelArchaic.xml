@@ -1,186 +1,936 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn name="PavelArchaic">
-		<npc id="22051" x="89098" y="-124602" z="-3842" heading="2635" respawnTime="60sec" />
-		<npc id="22051" x="88544" y="-124762" z="-3777" heading="35700" respawnTime="60sec" />
-		<npc id="22051" x="87830" y="-125027" z="-3742" heading="34447" respawnTime="60sec" />
-		<npc id="22051" x="87005" y="-125372" z="-3757" heading="38003" respawnTime="60sec" />
-		<npc id="22051" x="86709" y="-125763" z="-3779" heading="44841" respawnTime="60sec" />
-		<npc id="22051" x="87609" y="-125909" z="-3820" heading="61137" respawnTime="60sec" />
-		<npc id="22051" x="87238" y="-126346" z="-3833" heading="56116" respawnTime="60sec" />
-		<npc id="22051" x="91842" y="-128029" z="-4267" heading="6604" respawnTime="60sec" />
-		<npc id="22051" x="92263" y="-128775" z="-4220" heading="42569" respawnTime="60sec" />
-		<npc id="22051" x="91021" y="-128385" z="-4280" heading="64561" respawnTime="60sec" />
-		<npc id="22051" x="91968" y="-127135" z="-4284" heading="12066" respawnTime="60sec" />
-		<npc id="22051" x="91598" y="-126345" z="-4252" heading="14946" respawnTime="60sec" />
-		<npc id="22051" x="85577" y="-121148" z="-4389" heading="41620" respawnTime="60sec" />
-		<npc id="22051" x="85153" y="-122148" z="-4397" heading="44902" respawnTime="60sec" />
-		<npc id="22051" x="85978" y="-122457" z="-4393" heading="62424" respawnTime="60sec" />
-		<npc id="22051" x="86680" y="-122273" z="-4396" heading="2665" respawnTime="60sec" />
-		<npc id="22051" x="87250" y="-121741" z="-4390" heading="8706" respawnTime="60sec" />
-		<npc id="22052" x="90340" y="-126932" z="-4280" heading="58930" respawnTime="60sec" />
-		<npc id="22052" x="91504" y="-127738" z="-4275" heading="58352" respawnTime="60sec" />
-		<npc id="22052" x="91601" y="-128482" z="-4268" heading="48186" respawnTime="60sec" />
-		<npc id="22052" x="91009" y="-128536" z="-4281" heading="23822" respawnTime="60sec" />
-		<npc id="22052" x="92828" y="-127179" z="-4256" heading="4867" respawnTime="60sec" />
-		<npc id="22052" x="86193" y="-123026" z="-4397" heading="11548" respawnTime="60sec" />
-		<npc id="22052" x="86624" y="-121908" z="-4360" heading="11476" respawnTime="60sec" />
-		<npc id="22052" x="86623" y="-120805" z="-4389" heading="17598" respawnTime="60sec" />
-		<npc id="22052" x="85905" y="-120259" z="-4377" heading="34904" respawnTime="60sec" />
-		<npc id="22053" x="93647" y="-122619" z="-4536" heading="2945" respawnTime="60sec" />
-		<npc id="22053" x="85133" y="-120617" z="-4388" heading="40426" respawnTime="60sec" />
-		<npc id="22053" x="85990" y="-122087" z="-4397" heading="61518" respawnTime="60sec" />
-		<npc id="22053" x="86442" y="-120206" z="-4373" heading="57995" respawnTime="60sec" />
-		<npc id="22053" x="84729" y="-106465" z="-3327" heading="49252" respawnTime="60sec" />
-		<npc id="22053" x="85816" y="-106863" z="-3327" heading="64818" respawnTime="60sec" />
-		<npc id="22053" x="87007" y="-106305" z="-3327" heading="8612" respawnTime="60sec" />
-		<npc id="22053" x="86317" y="-105108" z="-3327" heading="30984" respawnTime="60sec" />
-		<npc id="22053" x="89813" y="-109850" z="-3331" heading="330" respawnTime="60sec" />
-		<npc id="22053" x="90750" y="-110136" z="-3331" heading="60340" respawnTime="60sec" />
-		<npc id="22053" x="89576" y="-109972" z="-3331" heading="17888" respawnTime="60sec" />
-		<npc id="22053" x="90362" y="-109654" z="-3331" heading="4333" respawnTime="60sec" />
-		<npc id="22053" x="91151" y="-110521" z="-3373" heading="13589" respawnTime="60sec" />
-		<npc id="22053" x="91362" y="-109884" z="-3372" heading="6850" respawnTime="60sec" />
-		<npc id="22053" x="90898" y="-110295" z="-3332" heading="44845" respawnTime="60sec" />
-		<npc id="22054" x="94931" y="-122130" z="-4545" heading="1810" respawnTime="60sec" />
-		<npc id="22054" x="92775" y="-128041" z="-4285" heading="1889" respawnTime="60sec" />
-		<npc id="22054" x="92289" y="-127149" z="-4284" heading="23858" respawnTime="60sec" />
-		<npc id="22054" x="91203" y="-126897" z="-4265" heading="47350" respawnTime="60sec" />
-		<npc id="22054" x="91521" y="-128084" z="-4283" heading="51210" respawnTime="60sec" />
-		<npc id="22054" x="87241" y="-122114" z="-4402" heading="2585" respawnTime="60sec" />
-		<npc id="22054" x="87383" y="-121247" z="-4349" heading="19162" respawnTime="60sec" />
-		<npc id="22054" x="91072" y="-111073" z="-3367" heading="47559" respawnTime="60sec" />
-		<npc id="22055" x="94936" y="-121543" z="-4547" heading="65086" respawnTime="60sec" />
-		<npc id="22055" x="93783" y="-122327" z="-4537" heading="39639" respawnTime="60sec" />
-		<npc id="22055" x="93049" y="-121132" z="-4555" heading="26464" respawnTime="60sec" />
-		<npc id="22055" x="93908" y="-120652" z="-4533" heading="6353" respawnTime="60sec" />
-		<npc id="22055" x="94959" y="-119866" z="-4541" heading="2236" respawnTime="60sec" />
-		<npc id="22055" x="91626" y="-114631" z="-3354" heading="62965" respawnTime="60sec" />
-		<npc id="22055" x="90792" y="-113992" z="-3333" heading="20294" respawnTime="60sec" />
-		<npc id="22055" x="89528" y="-113677" z="-3402" heading="27794" respawnTime="60sec" />
-		<npc id="22055" x="89784" y="-112870" z="-3341" heading="5637" respawnTime="60sec" />
-		<npc id="22055" x="88238" y="-114239" z="-3261" heading="23250" respawnTime="60sec" />
-		<npc id="22055" x="86744" y="-113789" z="-3041" heading="28110" respawnTime="60sec" />
-		<npc id="22055" x="88443" y="-112403" z="-3302" heading="65472" respawnTime="60sec" />
-		<npc id="22055" x="87801" y="-111895" z="-3121" heading="23378" respawnTime="60sec" />
-		<npc id="22055" x="87925" y="-111169" z="-3305" heading="1135" respawnTime="60sec" />
-		<npc id="22055" x="85808" y="-112705" z="-2768" heading="48324" respawnTime="60sec" />
-		<npc id="22055" x="87431" y="-117037" z="-3473" heading="55336" respawnTime="60sec" />
-		<npc id="22056" x="94127" y="-120161" z="-4547" heading="16828" respawnTime="60sec" />
-		<npc id="22056" x="94224" y="-122202" z="-4533" heading="58977" respawnTime="60sec" />
-		<npc id="22056" x="95291" y="-122440" z="-4550" heading="60246" respawnTime="60sec" />
-		<npc id="22056" x="95623" y="-121397" z="-4566" heading="8432" respawnTime="60sec" />
-		<npc id="22056" x="87067" y="-120977" z="-4354" heading="21013" respawnTime="60sec" />
-		<npc id="22056" x="85486" y="-120699" z="-4363" heading="32463" respawnTime="60sec" />
-		<npc id="22056" x="85313" y="-121732" z="-4389" heading="49465" respawnTime="60sec" />
-		<npc id="22056" x="85643" y="-122505" z="-4386" heading="54777" respawnTime="60sec" />
-		<npc id="22056" x="86862" y="-122530" z="-4395" heading="64717" respawnTime="60sec" />
-		<npc id="22056" x="91460" y="-113203" z="-3310" heading="58716" respawnTime="60sec" />
-		<npc id="22056" x="91647" y="-113923" z="-3304" heading="49185" respawnTime="60sec" />
-		<npc id="22056" x="90864" y="-114175" z="-3337" heading="30446" respawnTime="60sec" />
-		<npc id="22056" x="90812" y="-113027" z="-3342" heading="20204" respawnTime="60sec" />
-		<npc id="22056" x="88331" y="-114433" z="-3306" heading="21333" respawnTime="60sec" />
-		<npc id="22056" x="87553" y="-114205" z="-3115" heading="54477" respawnTime="60sec" />
-		<npc id="22056" x="86624" y="-113027" z="-2968" heading="44438" respawnTime="60sec" />
-		<npc id="22056" x="87813" y="-112754" z="-3218" heading="62070" respawnTime="60sec" />
-		<npc id="22056" x="87553" y="-111705" z="-3046" heading="13326" respawnTime="60sec" />
-		<npc id="22056" x="87581" y="-110215" z="-3314" heading="18865" respawnTime="60sec" />
-		<npc id="22056" x="87214" y="-109748" z="-3311" heading="20795" respawnTime="60sec" />
-		<npc id="22056" x="86132" y="-111924" z="-2830" heading="41700" respawnTime="60sec" />
-		<npc id="22056" x="85747" y="-113330" z="-2774" heading="49493" respawnTime="60sec" />
-		<npc id="22056" x="86809" y="-116278" z="-3441" heading="53385" respawnTime="60sec" />
-		<npc id="22057" x="89525" y="-118184" z="-3811" heading="34914" respawnTime="60sec" />
-		<npc id="22057" x="89304" y="-118703" z="-3805" heading="47343" respawnTime="60sec" />
-		<npc id="22057" x="89098" y="-119321" z="-3640" heading="43266" respawnTime="60sec" />
-		<npc id="22057" x="89134" y="-119261" z="-3655" heading="10748" respawnTime="60sec" />
-		<npc id="22057" x="88758" y="-118231" z="-3658" heading="21017" respawnTime="60sec" />
-		<npc id="22057" x="88252" y="-118830" z="-3683" heading="42368" respawnTime="60sec" />
-		<npc id="22057" x="87606" y="-118489" z="-3556" heading="21921" respawnTime="60sec" />
-		<npc id="22057" x="88524" y="-117667" z="-3395" heading="3545" respawnTime="60sec" />
-		<npc id="22057" x="89034" y="-117575" z="-3443" heading="10646" respawnTime="60sec" />
-		<npc id="22057" x="95100" y="-121560" z="-4552" heading="34616" respawnTime="60sec" />
-		<npc id="22057" x="94301" y="-119962" z="-4555" heading="15288" respawnTime="60sec" />
-		<npc id="22057" x="93625" y="-120729" z="-4555" heading="47733" respawnTime="60sec" />
-		<npc id="22057" x="93968" y="-121829" z="-4549" heading="54996" respawnTime="60sec" />
-		<npc id="22057" x="89984" y="-112526" z="-3359" heading="12248" respawnTime="60sec" />
-		<npc id="22057" x="88439" y="-113759" z="-3256" heading="38814" respawnTime="60sec" />
-		<npc id="22057" x="87152" y="-113733" z="-3103" heading="43430" respawnTime="60sec" />
-		<npc id="22057" x="87132" y="-112668" z="-3012" heading="4568" respawnTime="60sec" />
-		<npc id="22057" x="87224" y="-111848" z="-2986" heading="34904" respawnTime="60sec" />
-		<npc id="22057" x="86925" y="-109517" z="-3314" heading="25922" respawnTime="60sec" />
-		<npc id="22057" x="86277" y="-115679" z="-3434" heading="51434" respawnTime="60sec" />
-		<npc id="22057" x="87704" y="-116621" z="-3467" heading="15720" respawnTime="60sec" />
-		<npc id="22060" x="94491" y="-120274" z="-4555" heading="12066" respawnTime="60sec" />
-		<npc id="22060" x="93576" y="-120023" z="-4553" heading="30480" respawnTime="60sec" />
-		<npc id="22060" x="94089" y="-121836" z="-4550" heading="52113" respawnTime="60sec" />
-		<npc id="22060" x="87046" y="-105250" z="-3327" heading="56549" respawnTime="60sec" />
-		<npc id="22060" x="86522" y="-106203" z="-3327" heading="28597" respawnTime="60sec" />
-		<npc id="22060" x="85608" y="-106276" z="-3327" heading="31668" respawnTime="60sec" />
-		<npc id="22060" x="85276" y="-105649" z="-3327" heading="15811" respawnTime="60sec" />
-		<npc id="22060" x="85481" y="-104858" z="-3327" heading="7650" respawnTime="60sec" />
-		<npc id="22062" x="87600" y="-107713" z="-3327" heading="37604" respawnTime="60sec" />
-		<npc id="22062" x="87879" y="-107653" z="-3327" heading="44409" respawnTime="60sec" />
-		<npc id="22062" x="87008" y="-105771" z="-3327" heading="29026" respawnTime="60sec" />
-		<npc id="22062" x="85539" y="-105278" z="-3327" heading="30266" respawnTime="60sec" />
-		<npc id="22062" x="84770" y="-105694" z="-3327" heading="44290" respawnTime="60sec" />
-		<npc id="22062" x="86088" y="-106496" z="-3327" heading="59307" respawnTime="60sec" />
-		<npc id="22062" x="87170" y="-105836" z="-3327" heading="9618" respawnTime="60sec" />
-		<npc id="22062" x="86390" y="-104851" z="-3327" heading="28084" respawnTime="60sec" />
-		<npc id="22062" x="89944" y="-110264" z="-3331" heading="30071" respawnTime="60sec" />
-		<npc id="22062" x="89765" y="-109756" z="-3331" heading="20015" respawnTime="60sec" />
-		<npc id="22062" x="90546" y="-110464" z="-3331" heading="9915" respawnTime="60sec" />
-		<npc id="22062" x="91040" y="-109997" z="-3337" heading="14487" respawnTime="60sec" />
-		<npc id="22062" x="87898" y="-104504" z="-3327" heading="6624" respawnTime="60sec" />
-		<npc id="22062" x="87576" y="-104041" z="-3327" heading="24226" respawnTime="60sec" />
-		<npc id="22062" x="92526" y="-107716" z="-3327" heading="57105" respawnTime="60sec" />
-		<npc id="22062" x="92197" y="-107545" z="-3327" heading="26148" respawnTime="60sec" />
-		<npc id="22062" x="92580" y="-104308" z="-3327" heading="47790" respawnTime="60sec" />
-		<npc id="22062" x="92020" y="-104450" z="-3327" heading="35393" respawnTime="60sec" />
-		<npc id="22062" x="95822" y="-104354" z="-3327" heading="33551" respawnTime="60sec" />
-		<npc id="22062" x="95768" y="-103938" z="-3327" heading="17731" respawnTime="60sec" />
-		<npc id="22062" x="95747" y="-107353" z="-3327" heading="15228" respawnTime="60sec" />
-		<npc id="22062" x="95442" y="-107720" z="-3327" heading="35064" respawnTime="60sec" />
-		<npc id="22062" x="88838" y="-109937" z="-3327" heading="38489" respawnTime="60sec" />
-		<npc id="22062" x="89046" y="-108984" z="-3327" heading="12491" respawnTime="60sec" />
-		<npc id="22063" x="94865" y="-106084" z="-3327" heading="54031" respawnTime="60sec" />
-		<npc id="22063" x="94124" y="-106374" z="-3327" heading="34271" respawnTime="60sec" />
-		<npc id="22063" x="94013" y="-107008" z="-3327" heading="7485" respawnTime="60sec" />
-		<npc id="22063" x="94783" y="-106599" z="-3327" heading="4933" respawnTime="60sec" />
-		<npc id="22063" x="95291" y="-105599" z="-3327" heading="13322" respawnTime="60sec" />
-		<npc id="22065" x="93796" y="-105517" z="-3327" heading="13208" respawnTime="60sec" />
-		<npc id="22065" x="94625" y="-105476" z="-3327" heading="0" respawnTime="60sec" />
-		<npc id="22065" x="94380" y="-106539" z="-3327" heading="55737" respawnTime="60sec" />
-		<npc id="22065" x="95008" y="-105313" z="-3327" heading="12745" respawnTime="60sec" />
-		<npc id="22072" x="92407" y="-107355" z="-3327" heading="50987" respawnTime="60sec" />
-		<npc id="22072" x="92921" y="-108094" z="-3327" heading="30908" respawnTime="60sec" />
-		<npc id="22072" x="92372" y="-104138" z="-3327" heading="8906" respawnTime="60sec" />
-		<npc id="22072" x="92389" y="-104458" z="-3327" heading="49705" respawnTime="60sec" />
-		<npc id="22072" x="95987" y="-104094" z="-3327" heading="62777" respawnTime="60sec" />
-		<npc id="22072" x="95575" y="-104126" z="-3327" heading="35911" respawnTime="60sec" />
-		<npc id="22072" x="96198" y="-107479" z="-3327" heading="9896" respawnTime="60sec" />
-		<npc id="22072" x="95660" y="-107528" z="-3327" heading="7532" respawnTime="60sec" />
-		<npc id="22072" x="88738" y="-109757" z="-3327" heading="11882" respawnTime="60sec" />
-		<npc id="22072" x="88943" y="-109247" z="-3327" heading="12398" respawnTime="60sec" />
-		<npc id="22074" x="87931" y="-107324" z="-3327" heading="62234" respawnTime="60sec" />
-		<npc id="22074" x="88184" y="-104735" z="-3327" heading="23744" respawnTime="60sec" />
-		<npc id="22074" x="87460" y="-104039" z="-3327" heading="21162" respawnTime="60sec" />
-		<npc id="22074" x="92061" y="-107138" z="-3327" heading="54253" respawnTime="60sec" />
-		<npc id="22074" x="92184" y="-107288" z="-3327" heading="16441" respawnTime="60sec" />
-		<npc id="22074" x="92234" y="-104599" z="-3327" heading="11105" respawnTime="60sec" />
-		<npc id="22074" x="92612" y="-104045" z="-3327" heading="8434" respawnTime="60sec" />
-		<npc id="22074" x="95482" y="-103919" z="-3327" heading="54408" respawnTime="60sec" />
-		<npc id="22074" x="96048" y="-104337" z="-3327" heading="58509" respawnTime="60sec" />
-		<npc id="22074" x="96313" y="-107130" z="-3327" heading="38213" respawnTime="60sec" />
-		<npc id="22074" x="95688" y="-107883" z="-3327" heading="41572" respawnTime="60sec" />
-		<npc id="22074" x="88971" y="-109543" z="-3327" heading="41929" respawnTime="60sec" />
-		<npc id="22074" x="88574" y="-110113" z="-3327" heading="41174" respawnTime="60sec" />
-		<npc id="22076" x="94675" y="-106114" z="-3327" heading="46749" respawnTime="60sec" />
-		<npc id="22076" x="93721" y="-106283" z="-3327" heading="32918" respawnTime="60sec" />
-		<npc id="22076" x="94505" y="-105159" z="-3327" heading="29609" respawnTime="60sec" />
-		<npc id="22076" x="93310" y="-106210" z="-3327" heading="42285" respawnTime="60sec" />
-		<npc id="22077" x="93195" y="-105836" z="-3327" heading="3821" respawnTime="60sec" />
-		<npc id="22077" x="94375" y="-105617" z="-3327" heading="65310" respawnTime="60sec" />
-		<npc id="22077" x="94166" y="-105164" z="-3327" heading="11009" respawnTime="60sec" />
-		<npc id="22077" x="93935" y="-106327" z="-3327" heading="48011" respawnTime="60sec" />
+	<spawn name="schuttgart14_2214_01">
+		<territories>
+			<territory name="schuttgart14_2214_01" minZ="-4350" maxZ="-3950">
+				<node x="90451" y="-128694" />
+				<node x="90897" y="-129200" />
+				<node x="91215" y="-128816" />
+				<node x="91451" y="-128910" />
+				<node x="91271" y="-129380" />
+				<node x="91844" y="-129345" />
+				<node x="92400" y="-128726" />
+				<node x="91337" y="-127982" />
+			</territory>
+		</territories>
+		<npc id="22050" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Prodigy IV -->
+		<npc id="22051" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Spider -->
+		<npc id="22052" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Menacing Jackhammer Golem -->
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_02">
+		<territories>
+			<territory name="schuttgart14_2214_02" minZ="-4434" maxZ="-3934">
+				<node x="91923" y="-128332" />
+				<node x="92674" y="-128829" />
+				<node x="93448" y="-128481" />
+				<node x="93577" y="-127631" />
+				<node x="93430" y="-126845" />
+			</territory>
+		</territories>
+		<npc id="22050" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Prodigy IV -->
+		<npc id="22052" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Menacing Jackhammer Golem -->
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+		<npc id="22054" count="1" respawnTime="360sec" /> <!-- Horrifying Cannon Golem IV -->
+	</spawn>
+	<spawn name="schuttgart14_2214_03">
+		<territories>
+			<territory name="schuttgart14_2214_03" minZ="-4354" maxZ="-3854">
+				<node x="92137" y="-126786" />
+				<node x="91073" y="-127740" />
+				<node x="91860" y="-128311" />
+				<node x="92842" y="-127394" />
+			</territory>
+		</territories>
+		<npc id="22050" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Prodigy IV -->
+		<npc id="22052" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Menacing Jackhammer Golem -->
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+		<npc id="22054" count="1" respawnTime="360sec" /> <!-- Horrifying Cannon Golem IV -->
+	</spawn>
+	<spawn name="schuttgart14_2214_04">
+		<territories>
+			<territory name="schuttgart14_2214_04" minZ="-4354" maxZ="-3854">
+				<node x="91917" y="-126010" />
+				<node x="91750" y="-126417" />
+				<node x="92854" y="-127370" />
+				<node x="93436" y="-126786" />
+				<node x="92543" y="-125881" />
+			</territory>
+		</territories>
+		<npc id="22050" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Prodigy IV -->
+		<npc id="22051" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Spider -->
+		<npc id="22052" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Menacing Jackhammer Golem -->
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_05">
+		<territories>
+			<territory name="schuttgart14_2214_05" minZ="-4350" maxZ="-3850">
+				<node x="91133" y="-126404" />
+				<node x="90846" y="-126518" />
+				<node x="91228" y="-127533" />
+				<node x="91895" y="-125978" />
+				<node x="91041" y="-125983" />
+			</territory>
+		</territories>
+		<npc id="22050" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Prodigy IV -->
+		<npc id="22051" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Spider -->
+		<npc id="22052" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Menacing Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart14_2214_06">
+		<territories>
+			<territory name="schuttgart14_2214_06" minZ="-4326" maxZ="-3926">
+				<node x="90185" y="-126729" />
+				<node x="89695" y="-127697" />
+				<node x="90242" y="-128245" />
+				<node x="91228" y="-127573" />
+				<node x="90651" y="-126086" />
+			</territory>
+		</territories>
+		<npc id="22050" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Prodigy IV -->
+		<npc id="22051" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Spider -->
+		<npc id="22052" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Menacing Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart14_2214_07">
+		<territories>
+			<territory name="schuttgart14_2214_07" minZ="-4538" maxZ="-4138">
+				<node x="84948" y="-122423" />
+				<node x="84388" y="-122778" />
+				<node x="85869" y="-123907" />
+				<node x="86654" y="-123522" />
+				<node x="86167" y="-122367" />
+			</territory>
+		</territories>
+		<npc id="22051" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Spider -->
+		<npc id="22052" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Menacing Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart14_2214_08">
+		<territories>
+			<territory name="schuttgart14_2214_08" minZ="-4558" maxZ="-4158">
+				<node x="85470" y="-121851" />
+				<node x="85903" y="-121961" />
+				<node x="85801" y="-122364" />
+				<node x="86491" y="-122306" />
+				<node x="86875" y="-121907" />
+				<node x="85780" y="-121205" />
+			</territory>
+		</territories>
+		<npc id="22052" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Menacing Jackhammer Golem -->
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_09">
+		<territories>
+			<territory name="schuttgart14_2214_09" minZ="-4454" maxZ="-4054">
+				<node x="87884" y="-120880" />
+				<node x="86515" y="-122320" />
+				<node x="87175" y="-123218" />
+				<node x="88049" y="-122693" />
+				<node x="88157" y="-121820" />
+			</territory>
+		</territories>
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_10">
+		<territories>
+			<territory name="schuttgart14_2214_10" minZ="-4570" maxZ="-4170">
+				<node x="86526" y="-121018" />
+				<node x="86205" y="-121451" />
+				<node x="86893" y="-121895" />
+				<node x="87862" y="-120853" />
+				<node x="86434" y="-120717" />
+			</territory>
+		</territories>
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+		<npc id="22054" count="1" respawnTime="360sec" /> <!-- Horrifying Cannon Golem IV -->
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_11">
+		<territories>
+			<territory name="schuttgart14_2214_11" minZ="-4470" maxZ="-4070">
+				<node x="86386" y="-119576" />
+				<node x="85659" y="-119771" />
+				<node x="85854" y="-120643" />
+				<node x="87880" y="-120833" />
+				<node x="87278" y="-120031" />
+			</territory>
+		</territories>
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+		<npc id="22054" count="1" respawnTime="360sec" /> <!-- Horrifying Cannon Golem IV -->
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_12">
+		<territories>
+			<territory name="schuttgart14_2214_12" minZ="-4490" maxZ="-4090">
+				<node x="85232" y="-119848" />
+				<node x="84499" y="-120483" />
+				<node x="84263" y="-122287" />
+				<node x="85332" y="-122349" />
+				<node x="85470" y="-121780" />
+				<node x="85916" y="-120872" />
+			</territory>
+		</territories>
+		<npc id="22051" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Spider -->
+		<npc id="22052" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Menacing Jackhammer Golem -->
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_13">
+		<territories>
+			<territory name="schuttgart14_2214_13" minZ="-4686" maxZ="-4286">
+				<node x="92653" y="-122399" />
+				<node x="92601" y="-122775" />
+				<node x="94087" y="-123462" />
+				<node x="94125" y="-121496" />
+				<node x="93284" y="-121438" />
+				<node x="93070" y="-122163" />
+				<node x="92566" y="-121898" />
+				<node x="92296" y="-122288" />
+			</territory>
+		</territories>
+		<npc id="22053" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+		<npc id="22056" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_14">
+		<territories>
+			<territory name="schuttgart14_2214_14" minZ="-4702" maxZ="-4302">
+				<node x="94325" y="-122820" />
+				<node x="94524" y="-123420" />
+				<node x="95868" y="-122618" />
+				<node x="94152" y="-121469" />
+				<node x="94135" y="-122881" />
+			</territory>
+		</territories>
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_15">
+		<territories>
+			<territory name="schuttgart14_2214_15" minZ="-4650" maxZ="-4250">
+				<node x="95477" y="-122333" />
+				<node x="95701" y="-122044" />
+				<node x="96112" y="-122288" />
+				<node x="96549" y="-121400" />
+				<node x="95884" y="-121598" />
+				<node x="95788" y="-121302" />
+				<node x="94190" y="-121459" />
+			</territory>
+		</territories>
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+		<npc id="22056" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_16">
+		<territories>
+			<territory name="schuttgart14_2214_16" minZ="-4670" maxZ="-4270">
+				<node x="96087" y="-121042" />
+				<node x="96236" y="-121426" />
+				<node x="96572" y="-121357" />
+				<node x="96435" y="-120819" />
+				<node x="96044" y="-120506" />
+				<node x="94714" y="-120846" />
+				<node x="95161" y="-121327" />
+				<node x="95715" y="-121271" />
+			</territory>
+		</territories>
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+		<npc id="22056" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_17">
+		<territories>
+			<territory name="schuttgart14_2214_17" minZ="-4726" maxZ="-4326">
+				<node x="94065" y="-119499" />
+				<node x="95049" y="-120433" />
+				<node x="95862" y="-119972" />
+				<node x="95380" y="-118968" />
+				<node x="94916" y="-118824" />
+			</territory>
+		</territories>
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22054" count="1" respawnTime="360sec" /> <!-- Horrifying Cannon Golem IV -->
+		<npc id="22056" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_18">
+		<territories>
+			<territory name="schuttgart14_2214_18" minZ="-4634" maxZ="-4234">
+				<node x="93032" y="-118456" />
+				<node x="92394" y="-119755" />
+				<node x="93436" y="-120393" />
+				<node x="94076" y="-119396" />
+			</territory>
+		</territories>
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22054" count="1" respawnTime="360sec" /> <!-- Horrifying Cannon Golem IV -->
+		<npc id="22056" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_19">
+		<territories>
+			<territory name="schuttgart14_2214_19" minZ="-4618" maxZ="-4218">
+				<node x="92228" y="-120319" />
+				<node x="91775" y="-121186" />
+				<node x="92266" y="-122299" />
+				<node x="93254" y="-120668" />
+			</territory>
+		</territories>
+		<npc id="22053" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Cannon Golem I -->
+		<npc id="22054" count="1" respawnTime="360sec" /> <!-- Horrifying Cannon Golem IV -->
+		<npc id="22056" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_20">
+		<territories>
+			<territory name="schuttgart14_2214_20" minZ="-4630" maxZ="-4230">
+				<node x="94033" y="-119505" />
+				<node x="92868" y="-121362" />
+				<node x="94044" y="-121462" />
+				<node x="95094" y="-121320" />
+				<node x="94524" y="-120665" />
+				<node x="94818" y="-120261" />
+			</territory>
+		</territories>
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22056" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_21">
+		<territories>
+			<territory name="schuttgart14_2214_21" minZ="-3946" maxZ="-3246">
+				<node x="88057" y="-118853" />
+				<node x="89093" y="-119711" />
+				<node x="89782" y="-118320" />
+				<node x="89463" y="-117389" />
+			</territory>
+		</territories>
+		<npc id="22057" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+	</spawn>
+	<spawn name="schuttgart14_2214_22">
+		<territories>
+			<territory name="schuttgart14_2214_22" minZ="-3663" maxZ="-3063">
+				<node x="86202" y="-116990" />
+				<node x="87991" y="-118869" />
+				<node x="89248" y="-117249" />
+				<node x="86992" y="-116224" />
+			</territory>
+		</territories>
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22056" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+	</spawn>
+	<spawn name="schuttgart14_2214_23">
+		<territories>
+			<territory name="schuttgart14_2214_23" minZ="-3612" maxZ="-2712">
+				<node x="91484" y="-111751" />
+				<node x="89496" y="-112124" />
+				<node x="87856" y="-110852" />
+				<node x="85516" y="-112661" />
+				<node x="86245" y="-113920" />
+				<node x="87919" y="-115001" />
+				<node x="89123" y="-115138" />
+				<node x="89983" y="-115688" />
+				<node x="92802" y="-114382" />
+				<node x="92424" y="-112422" />
+			</territory>
+		</territories>
+		<npc id="22055" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22058" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Excavator Golem III -->
+	</spawn>
+	<spawn name="schuttgart14_2214_24">
+		<territories>
+			<territory name="schuttgart14_2214_24" minZ="-3428" maxZ="-2528">
+				<node x="86328" y="-113875" />
+				<node x="87445" y="-114626" />
+				<node x="88557" y="-113358" />
+				<node x="86605" y="-111884" />
+				<node x="85580" y="-112692" />
+			</territory>
+		</territories>
+		<npc id="22055" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+	</spawn>
+	<spawn name="schuttgart14_2214_25">
+		<territories>
+			<territory name="schuttgart14_2214_25" minZ="-3472" maxZ="-2672">
+				<node x="89957" y="-113621" />
+				<node x="89140" y="-112735" />
+				<node x="87475" y="-114649" />
+				<node x="89072" y="-115086" />
+			</territory>
+		</territories>
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+		<npc id="22058" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Excavator Golem III -->
+	</spawn>
+	<spawn name="schuttgart14_2214_26">
+		<territories>
+			<territory name="schuttgart14_2214_26" minZ="-3516" maxZ="-2716">
+				<node x="89970" y="-113642" />
+				<node x="89133" y="-115083" />
+				<node x="89984" y="-115622" />
+				<node x="91440" y="-114928" />
+			</territory>
+		</territories>
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22058" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Excavator Golem III -->
+	</spawn>
+	<spawn name="schuttgart14_2214_27">
+		<territories>
+			<territory name="schuttgart14_2214_27" minZ="-3584" maxZ="-2884">
+				<node x="92755" y="-114350" />
+				<node x="92337" y="-112414" />
+				<node x="90115" y="-113699" />
+				<node x="91481" y="-114937" />
+			</territory>
+		</territories>
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22058" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Excavator Golem III -->
+	</spawn>
+	<spawn name="schuttgart14_2214_28">
+		<territories>
+			<territory name="schuttgart14_2214_28" minZ="-3480" maxZ="-2780">
+				<node x="92289" y="-112379" />
+				<node x="91461" y="-111813" />
+				<node x="89553" y="-112147" />
+				<node x="89131" y="-112679" />
+				<node x="90066" y="-113679" />
+			</territory>
+		</territories>
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22058" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Excavator Golem III -->
+	</spawn>
+	<spawn name="schuttgart14_2214_29">
+		<territories>
+			<territory name="schuttgart14_2214_29" minZ="-3412" maxZ="-2412">
+				<node x="86639" y="-111869" />
+				<node x="88582" y="-113340" />
+				<node x="89497" y="-112167" />
+				<node x="87837" y="-110895" />
+			</territory>
+		</territories>
+		<npc id="22055" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Cruel Vice Golem -->
+		<npc id="22056" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Probe Golem Champion I -->
+		<npc id="22057" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Ant -->
+		<npc id="22058" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Horrifying Excavator Golem III -->
+	</spawn>
+	<spawn name="schuttgart14_2214_95">
+		<territories>
+			<territory name="schuttgart14_2214_95" minZ="-3918" maxZ="-3518">
+				<node x="86164" y="-125939" />
+				<node x="87679" y="-126082" />
+				<node x="88580" y="-125517" />
+				<node x="89301" y="-124338" />
+				<node x="88384" y="-124193" />
+				<node x="86883" y="-125040" />
+			</territory>
+		</territories>
+		<npc id="22051" count="4" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Spider -->
+	</spawn>
+	<spawn name="schuttgart14_2214_96">
+		<territories>
+			<territory name="schuttgart14_2214_96" minZ="-3566" maxZ="-2966">
+				<node x="94914" y="-130462" />
+				<node x="95751" y="-130717" />
+				<node x="96867" y="-128005" />
+				<node x="96041" y="-127250" />
+			</territory>
+		</territories>
+		<npc id="22051" count="4" respawnTime="30sec" respawnRandom="5sec" /> <!-- Spelunking Spider -->
+	</spawn>
+	<spawn name="schuttgart14_tb01">
+		<territories>
+			<territory name="schuttgart14_tb2214_01" minZ="-4350" maxZ="-3950">
+				<node x="90451" y="-128694" />
+				<node x="90897" y="-129200" />
+				<node x="91215" y="-128816" />
+				<node x="91451" y="-128910" />
+				<node x="91271" y="-129380" />
+				<node x="91844" y="-129345" />
+				<node x="92400" y="-128726" />
+				<node x="91337" y="-127982" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18273" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21809" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart14_tb04">
+		<territories>
+			<territory name="schuttgart14_tb2214_04" minZ="-4354" maxZ="-3854">
+				<node x="91917" y="-126010" />
+				<node x="91750" y="-126417" />
+				<node x="92854" y="-127370" />
+				<node x="93436" y="-126786" />
+				<node x="92543" y="-125881" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18273" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21809" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart14_tb09">
+		<territories>
+			<territory name="schuttgart14_tb2214_09" minZ="-4454" maxZ="-4054">
+				<node x="87884" y="-120880" />
+				<node x="86515" y="-122320" />
+				<node x="87175" y="-123218" />
+				<node x="88049" y="-122693" />
+				<node x="88157" y="-121820" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18273" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21809" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart14_tb12">
+		<territories>
+			<territory name="schuttgart14_tb2214_12" minZ="-4490" maxZ="-4090">
+				<node x="85232" y="-119848" />
+				<node x="84499" y="-120483" />
+				<node x="84263" y="-122287" />
+				<node x="85332" y="-122349" />
+				<node x="85470" y="-121780" />
+				<node x="85916" y="-120872" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18273" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21809" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart14_tb14">
+		<territories>
+			<territory name="schuttgart14_tb2214_14" minZ="-4702" maxZ="-4302">
+				<node x="94325" y="-122820" />
+				<node x="94524" y="-123420" />
+				<node x="95868" y="-122618" />
+				<node x="94152" y="-121469" />
+				<node x="94135" y="-122881" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart14_tb17">
+		<territories>
+			<territory name="schuttgart14_tb2214_17" minZ="-4726" maxZ="-4326">
+				<node x="94065" y="-119499" />
+				<node x="95049" y="-120433" />
+				<node x="95862" y="-119972" />
+				<node x="95380" y="-118968" />
+				<node x="94916" y="-118824" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart14_tb19">
+		<territories>
+			<territory name="schuttgart14_tb2214_19" minZ="-4618" maxZ="-4218">
+				<node x="92228" y="-120319" />
+				<node x="91775" y="-121186" />
+				<node x="92266" y="-122299" />
+				<node x="93254" y="-120668" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart14_tb22">
+		<territories>
+			<territory name="schuttgart14_tb2214_22" minZ="-3663" maxZ="-3063">
+				<node x="86202" y="-116990" />
+				<node x="87991" y="-118869" />
+				<node x="89248" y="-117249" />
+				<node x="86992" y="-116224" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18275" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21811" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart14_tb25">
+		<territories>
+			<territory name="schuttgart14_tb2214_25" minZ="-3472" maxZ="-2672">
+				<node x="89957" y="-113621" />
+				<node x="89140" y="-112735" />
+				<node x="87475" y="-114649" />
+				<node x="89072" y="-115086" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18275" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21811" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart14_tb26">
+		<territories>
+			<territory name="schuttgart14_tb2214_26" minZ="-3516" maxZ="-2716">
+				<node x="89970" y="-113642" />
+				<node x="89133" y="-115083" />
+				<node x="89984" y="-115622" />
+				<node x="91440" y="-114928" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="18275" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21811" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+		</group>
+	</spawn>
+	<spawn name="schuttgart21_2214_31">
+		<territories>
+			<territory name="schuttgart21_2214_31" minZ="-3508" maxZ="-3108">
+				<node x="90881" y="-111469" />
+				<node x="91473" y="-110929" />
+				<node x="91351" y="-110749" />
+				<node x="90611" y="-110591" />
+			</territory>
+		</territories>
+		<npc id="22060" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Cannon Golem -->
+		<npc id="22059" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Bloodthirsty Ginzu Golem VII -->
+		<npc id="22064" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Bloodthirsty Ginzu Golem II -->
+	</spawn>
+	<spawn name="schuttgart21_2214_32">
+		<territories>
+			<territory name="schuttgart21_2214_32" minZ="-3476" maxZ="-3076">
+				<node x="90419" y="-110540" />
+				<node x="91434" y="-110759" />
+				<node x="91632" y="-110590" />
+				<node x="91616" y="-110254" />
+				<node x="90733" y="-110135" />
+			</territory>
+		</territories>
+		<npc id="22060" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Cannon Golem -->
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22059" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Bloodthirsty Ginzu Golem VII -->
+		<npc id="22064" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Bloodthirsty Ginzu Golem II -->
+	</spawn>
+	<spawn name="schuttgart21_2214_33">
+		<territories>
+			<territory name="schuttgart21_2214_33" minZ="-3448" maxZ="-3048">
+				<node x="90735" y="-110126" />
+				<node x="91613" y="-110244" />
+				<node x="91596" y="-109552" />
+				<node x="90959" y="-109850" />
+			</territory>
+		</territories>
+		<npc id="22060" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Cannon Golem -->
+		<npc id="22059" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Bloodthirsty Ginzu Golem VII -->
+		<npc id="22064" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Bloodthirsty Ginzu Golem II -->
+	</spawn>
+	<spawn name="schuttgart21_2214_34">
+		<territories>
+			<territory name="schuttgart21_2214_34" minZ="-3412" maxZ="-3012">
+				<node x="90412" y="-110524" />
+				<node x="90938" y="-109857" />
+				<node x="90521" y="-109482" />
+				<node x="89965" y="-109892" />
+			</territory>
+		</territories>
+		<npc id="22060" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Cannon Golem -->
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22059" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Bloodthirsty Ginzu Golem VII -->
+		<npc id="22064" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Bloodthirsty Ginzu Golem II -->
+	</spawn>
+	<spawn name="schuttgart21_2214_35">
+		<territories>
+			<territory name="schuttgart21_2214_35" minZ="-3424" maxZ="-3024">
+				<node x="89497" y="-109718" />
+				<node x="89515" y="-110203" />
+				<node x="90493" y="-109480" />
+				<node x="89709" y="-109480" />
+			</territory>
+		</territories>
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart21_2214_36">
+		<territories>
+			<territory name="schuttgart21_2214_36" minZ="-3432" maxZ="-3032">
+				<node x="89882" y="-110652" />
+				<node x="90378" y="-110500" />
+				<node x="89953" y="-109899" />
+				<node x="89503" y="-110224" />
+			</territory>
+		</territories>
+		<npc id="22060" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Cannon Golem -->
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22059" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Bloodthirsty Ginzu Golem VII -->
+		<npc id="22064" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Bloodthirsty Ginzu Golem II -->
+	</spawn>
+	<spawn name="schuttgart21_2214_46">
+		<territories>
+			<territory name="schuttgart21_2214_46" minZ="-3372" maxZ="-2972">
+				<node x="95443" y="-108395" />
+				<node x="96593" y="-107192" />
+				<node x="96048" y="-106964" />
+				<node x="95190" y="-107791" />
+			</territory>
+		</territories>
+		<npc id="22066" count="1" respawnTime="3600sec" /> <!-- Horrifying Cannon Golem VI -->
+		<npc id="22074" count="1" respawnTime="80sec" respawnRandom="12sec" /> <!-- Epic Cannon Golem -->
+		<npc id="22062" count="2" respawnTime="80sec" respawnRandom="12sec" /> <!-- Horrifying Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart21_2214_48">
+		<territories>
+			<territory name="schuttgart21_2214_48" minZ="-3388" maxZ="-2988">
+				<node x="95188" y="-104093" />
+				<node x="96018" y="-104920" />
+				<node x="96732" y="-104636" />
+				<node x="95461" y="-103386" />
+			</territory>
+		</territories>
+		<npc id="22067" count="1" respawnTime="3600sec" /> <!-- Horrifying Cannon Golem VI -->
+		<npc id="22074" count="1" respawnTime="80sec" respawnRandom="12sec" /> <!-- Epic Cannon Golem -->
+		<npc id="22062" count="2" respawnTime="80sec" respawnRandom="12sec" /> <!-- Horrifying Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart21_2214_50">
+		<territories>
+			<territory name="schuttgart21_2214_50" minZ="-3404" maxZ="-3004">
+				<node x="92313" y="-104920" />
+				<node x="93105" y="-104130" />
+				<node x="92833" y="-103432" />
+				<node x="91627" y="-104644" />
+			</territory>
+		</territories>
+		<npc id="22068" count="1" respawnTime="3600sec" /> <!-- Horrifying Cannon Golem VI -->
+		<npc id="22074" count="1" respawnTime="80sec" respawnRandom="12sec" /> <!-- Epic Cannon Golem -->
+		<npc id="22062" count="2" respawnTime="80sec" respawnRandom="12sec" /> <!-- Horrifying Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart21_2214_52">
+		<territories>
+			<territory name="schuttgart21_2214_52" minZ="-3404" maxZ="-3004">
+				<node x="92879" y="-108414" />
+				<node x="93130" y="-107747" />
+				<node x="92331" y="-106983" />
+				<node x="91718" y="-107232" />
+			</territory>
+		</territories>
+		<npc id="22069" count="1" respawnTime="3600sec" /> <!-- Horrifying Cannon Golem VI -->
+		<npc id="22074" count="1" respawnTime="80sec" respawnRandom="12sec" /> <!-- Epic Cannon Golem -->
+		<npc id="22062" count="2" respawnTime="80sec" respawnRandom="12sec" /> <!-- Horrifying Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart21_2214_54">
+		<territories>
+			<territory name="schuttgart21_2214_54" minZ="-3412" maxZ="-3012">
+				<node x="93551" y="-107388" />
+				<node x="94815" y="-107382" />
+				<node x="95236" y="-106937" />
+				<node x="94649" y="-106385" />
+				<node x="93693" y="-106385" />
+				<node x="93132" y="-106956" />
+			</territory>
+		</territories>
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22063" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Ginzu Golem Prodigy X -->
+		<npc id="22076" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem V -->
+		<npc id="22065" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem V -->
+		<npc id="22077" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem VIII -->
+		<npc id="22078" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem VIII -->
+	</spawn>
+	<spawn name="schuttgart21_2214_55">
+		<territories>
+			<territory name="schuttgart21_2214_55" minZ="-3380" maxZ="-2980">
+				<node x="95257" y="-106932" />
+				<node x="95644" y="-106544" />
+				<node x="95644" y="-105254" />
+				<node x="95345" y="-104948" />
+				<node x="94640" y="-105422" />
+				<node x="94670" y="-106382" />
+			</territory>
+		</territories>
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22063" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Ginzu Golem Prodigy X -->
+		<npc id="22076" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem V -->
+		<npc id="22065" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem V -->
+		<npc id="22077" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem VIII -->
+		<npc id="22078" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem VIII -->
+	</spawn>
+	<spawn name="schuttgart21_2214_56">
+		<territories>
+			<territory name="schuttgart21_2214_56" minZ="-3384" maxZ="-2984">
+				<node x="94665" y="-105389" />
+				<node x="95332" y="-104937" />
+				<node x="94803" y="-104451" />
+				<node x="93526" y="-104451" />
+				<node x="92885" y="-105094" />
+				<node x="93577" y="-105388" />
+			</territory>
+		</territories>
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22063" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Ginzu Golem Prodigy X -->
+		<npc id="22076" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem V -->
+		<npc id="22065" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem V -->
+		<npc id="22077" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem VIII -->
+		<npc id="22078" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem VIII -->
+	</spawn>
+	<spawn name="schuttgart21_2214_57">
+		<territories>
+			<territory name="schuttgart21_2214_57" minZ="-3373" maxZ="-2973">
+				<node x="93116" y="-106937" />
+				<node x="93687" y="-106366" />
+				<node x="93685" y="-105867" />
+				<node x="92720" y="-105476" />
+				<node x="92731" y="-106541" />
+			</territory>
+		</territories>
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22063" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Ginzu Golem Prodigy X -->
+		<npc id="22076" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem V -->
+		<npc id="22065" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem V -->
+		<npc id="22077" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem VIII -->
+		<npc id="22078" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem VIII -->
+	</spawn>
+	<spawn name="schuttgart21_2214_61">
+		<territories>
+			<territory name="schuttgart21_2214_61" minZ="-3384" maxZ="-2984">
+				<node x="87314" y="-108385" />
+				<node x="88464" y="-107182" />
+				<node x="87919" y="-106953" />
+				<node x="87061" y="-107780" />
+			</territory>
+		</territories>
+		<npc id="22070" count="1" respawnTime="3600sec" /> <!-- Horrifying Cannon Golem VI -->
+		<npc id="22074" count="1" respawnTime="80sec" respawnRandom="12sec" /> <!-- Epic Cannon Golem -->
+		<npc id="22062" count="2" respawnTime="80sec" respawnRandom="12sec" /> <!-- Horrifying Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart21_2214_63">
+		<territories>
+			<territory name="schuttgart21_2214_63" minZ="-3392" maxZ="-2992">
+				<node x="87055" y="-104083" />
+				<node x="87885" y="-104910" />
+				<node x="88599" y="-104625" />
+				<node x="87328" y="-103375" />
+			</territory>
+		</territories>
+		<npc id="22071" count="1" respawnTime="3600sec" /> <!-- Horrifying Cannon Golem VI -->
+		<npc id="22074" count="1" respawnTime="80sec" respawnRandom="12sec" /> <!-- Epic Cannon Golem -->
+		<npc id="22062" count="2" respawnTime="80sec" respawnRandom="12sec" /> <!-- Horrifying Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart21_2214_65">
+		<territories>
+			<territory name="schuttgart21_2214_65" minZ="-3412" maxZ="-3012">
+				<node x="84180" y="-104909" />
+				<node x="84972" y="-104120" />
+				<node x="84700" y="-103422" />
+				<node x="83494" y="-104634" />
+			</territory>
+		</territories>
+		<npc id="22072" count="1" respawnTime="3600sec" /> <!-- Horrifying Cannon Golem VI -->
+		<npc id="22074" count="1" respawnTime="80sec" respawnRandom="12sec" /> <!-- Epic Cannon Golem -->
+		<npc id="22062" count="2" respawnTime="80sec" respawnRandom="12sec" /> <!-- Horrifying Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart21_2214_67">
+		<territories>
+			<territory name="schuttgart21_2214_67" minZ="-3512" maxZ="-3112">
+				<node x="84727" y="-108432" />
+				<node x="84993" y="-107737" />
+				<node x="84194" y="-106973" />
+				<node x="83553" y="-107236" />
+			</territory>
+		</territories>
+		<npc id="22073" count="1" respawnTime="3600sec" /> <!-- Horrifying Cannon Golem VI -->
+		<npc id="22074" count="1" respawnTime="80sec" respawnRandom="12sec" /> <!-- Epic Cannon Golem -->
+		<npc id="22062" count="2" respawnTime="80sec" respawnRandom="12sec" /> <!-- Horrifying Jackhammer Golem -->
+	</spawn>
+	<spawn name="schuttgart21_2214_69">
+		<territories>
+			<territory name="schuttgart21_2214_69" minZ="-3396" maxZ="-2996">
+				<node x="85375" y="-107385" />
+				<node x="86639" y="-107379" />
+				<node x="87046" y="-106943" />
+				<node x="86472" y="-106382" />
+				<node x="85506" y="-106372" />
+				<node x="84977" y="-106986" />
+			</territory>
+		</territories>
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22063" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Ginzu Golem Prodigy X -->
+		<npc id="22076" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem V -->
+		<npc id="22065" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem V -->
+		<npc id="22077" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem VIII -->
+		<npc id="22078" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem VIII -->
+	</spawn>
+	<spawn name="schuttgart21_2214_70">
+		<territories>
+			<territory name="schuttgart21_2214_70" minZ="-3424" maxZ="-3024">
+				<node x="87070" y="-106947" />
+				<node x="87462" y="-106538" />
+				<node x="87455" y="-105242" />
+				<node x="86511" y="-105731" />
+				<node x="86484" y="-106365" />
+			</territory>
+		</territories>
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22063" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Ginzu Golem Prodigy X -->
+		<npc id="22076" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem V -->
+		<npc id="22065" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem V -->
+		<npc id="22077" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem VIII -->
+		<npc id="22078" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem VIII -->
+	</spawn>
+	<spawn name="schuttgart21_2214_71">
+		<territories>
+			<territory name="schuttgart21_2214_71" minZ="-3400" maxZ="-3000">
+				<node x="86459" y="-105465" />
+				<node x="87234" y="-105013" />
+				<node x="86636" y="-104438" />
+				<node x="85350" y="-104418" />
+				<node x="84914" y="-104859" />
+				<node x="85502" y="-105443" />
+			</territory>
+		</territories>
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22063" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Ginzu Golem Prodigy X -->
+		<npc id="22076" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem V -->
+		<npc id="22065" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem V -->
+		<npc id="22077" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem VIII -->
+		<npc id="22078" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem VIII -->
+	</spawn>
+	<spawn name="schuttgart21_2214_72">
+		<territories>
+			<territory name="schuttgart21_2214_72" minZ="-3397" maxZ="-2997">
+				<node x="84967" y="-106971" />
+				<node x="85495" y="-106355" />
+				<node x="85502" y="-105469" />
+				<node x="84906" y="-104868" />
+				<node x="84525" y="-105273" />
+				<node x="84535" y="-106528" />
+			</territory>
+		</territories>
+		<npc id="22062" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Jackhammer Golem -->
+		<npc id="22063" count="1" respawnTime="80sec" respawnRandom="24sec" /> <!-- Ginzu Golem Prodigy X -->
+		<npc id="22076" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem V -->
+		<npc id="22065" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem V -->
+		<npc id="22077" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Horrifying Ginzu Golem VIII -->
+		<npc id="22078" count="2" respawnTime="80sec" respawnRandom="24sec" /> <!-- Deadly Ginzu Golem VIII -->
 	</spawn>
 </list>

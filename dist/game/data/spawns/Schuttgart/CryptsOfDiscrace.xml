@@ -1,187 +1,503 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn name="CryptsOfDiscrace">
-		<npc id="22007" x="51003" y="-118403" z="-4154" heading="54153" respawnTime="60sec" />
-		<npc id="22007" x="49735" y="-120081" z="-4143" heading="26814" respawnTime="60sec" />
-		<npc id="22007" x="49732" y="-120239" z="-4143" heading="57247" respawnTime="60sec" />
-		<npc id="22007" x="49663" y="-120556" z="-4257" heading="18586" respawnTime="60sec" />
-		<npc id="22007" x="48056" y="-121272" z="-3741" heading="42520" respawnTime="60sec" />
-		<npc id="22007" x="47679" y="-121022" z="-3879" heading="24730" respawnTime="60sec" />
-		<npc id="22007" x="48066" y="-120891" z="-3885" heading="4324" respawnTime="60sec" />
-		<npc id="22007" x="47936" y="-123021" z="-3880" heading="52024" respawnTime="60sec" />
-		<npc id="22007" x="47924" y="-123077" z="-3877" heading="46950" respawnTime="60sec" />
-		<npc id="22007" x="46898" y="-124107" z="-3655" heading="28847" respawnTime="60sec" />
-		<npc id="22007" x="46704" y="-123622" z="-3712" heading="22148" respawnTime="60sec" />
-		<npc id="22007" x="46013" y="-123352" z="-3701" heading="10158" respawnTime="60sec" />
-		<npc id="22007" x="45987" y="-124907" z="-3372" heading="34348" respawnTime="60sec" />
-		<npc id="22007" x="46152" y="-124627" z="-3342" heading="60795" respawnTime="60sec" />
-		<npc id="22007" x="46422" y="-125366" z="-3343" heading="2599" respawnTime="60sec" />
-		<npc id="22007" x="46393" y="-125833" z="-3611" heading="49040" respawnTime="60sec" />
-		<npc id="22007" x="46659" y="-125494" z="-3459" heading="6846" respawnTime="60sec" />
-		<npc id="22007" x="46980" y="-125746" z="-3655" heading="28723" respawnTime="60sec" />
-		<npc id="22007" x="47339" y="-122709" z="-3881" heading="50819" respawnTime="60sec" />
-		<npc id="22007" x="47216" y="-123978" z="-3689" heading="53422" respawnTime="60sec" />
-		<npc id="22007" x="47077" y="-124617" z="-3463" heading="46124" respawnTime="60sec" />
-		<npc id="22007" x="50859" y="-121605" z="-4124" heading="25731" respawnTime="60sec" />
-		<npc id="22007" x="52223" y="-122929" z="-3873" heading="31988" respawnTime="60sec" />
-		<npc id="22007" x="52526" y="-122581" z="-3682" heading="3624" respawnTime="60sec" />
-		<npc id="22007" x="52562" y="-122467" z="-3618" heading="13194" respawnTime="60sec" />
-		<npc id="22007" x="53178" y="-122072" z="-3877" heading="6692" respawnTime="60sec" />
-		<npc id="22007" x="53155" y="-121252" z="-3887" heading="19890" respawnTime="60sec" />
-		<npc id="22007" x="52098" y="-121379" z="-3674" heading="49946" respawnTime="60sec" />
-		<npc id="22007" x="50676" y="-125740" z="-3673" heading="54694" respawnTime="60sec" />
-		<npc id="22007" x="50824" y="-125571" z="-3673" heading="8866" respawnTime="60sec" />
-		<npc id="22007" x="49891" y="-124338" z="-3480" heading="33966" respawnTime="60sec" />
-		<npc id="22007" x="50999" y="-123936" z="-3798" heading="60550" respawnTime="60sec" />
-		<npc id="22007" x="50868" y="-124457" z="-3633" heading="41113" respawnTime="60sec" />
-		<npc id="22007" x="50737" y="-124669" z="-3559" heading="43378" respawnTime="60sec" />
-		<npc id="22007" x="50737" y="-124669" z="-3477" heading="43378" respawnTime="60sec" />
-		<npc id="22007" x="50519" y="-124611" z="-3344" heading="30056" respawnTime="60sec" />
-		<npc id="22007" x="49081" y="-125179" z="-3687" heading="50449" respawnTime="60sec" />
-		<npc id="22007" x="49186" y="-125222" z="-3681" heading="61481" respawnTime="60sec" />
-		<npc id="22007" x="51260" y="-124236" z="-3795" heading="2556" respawnTime="60sec" />
-		<npc id="22007" x="51242" y="-124310" z="-3766" heading="46663" respawnTime="60sec" />
-		<npc id="22007" x="51355" y="-125374" z="-3792" heading="45202" respawnTime="60sec" />
-		<npc id="22007" x="52771" y="-125128" z="-3690" heading="59238" respawnTime="60sec" />
-		<npc id="22007" x="53233" y="-125189" z="-3496" heading="64599" respawnTime="60sec" />
-		<npc id="22007" x="53283" y="-125110" z="-3442" heading="10499" respawnTime="60sec" />
-		<npc id="22007" x="53786" y="-125546" z="-3430" heading="51895" respawnTime="60sec" />
-		<npc id="22007" x="53846" y="-125538" z="-3410" heading="1383" respawnTime="60sec" />
-		<npc id="22007" x="53249" y="-125737" z="-3651" heading="25510" respawnTime="60sec" />
-		<npc id="22007" x="53101" y="-125923" z="-3780" heading="45481" respawnTime="60sec" />
-		<npc id="22007" x="53823" y="-126019" z="-3694" heading="874" respawnTime="60sec" />
-		<npc id="22007" x="54208" y="-125432" z="-3418" heading="18181" respawnTime="60sec" />
-		<npc id="22007" x="54143" y="-125446" z="-3403" heading="34980" respawnTime="60sec" />
-		<npc id="22007" x="54085" y="-125405" z="-3374" heading="26350" respawnTime="60sec" />
-		<npc id="22007" x="54587" y="-124929" z="-3491" heading="22273" respawnTime="60sec" />
-		<npc id="22007" x="54236" y="-124632" z="-3320" heading="34583" respawnTime="60sec" />
-		<npc id="22007" x="54236" y="-124632" z="-3287" heading="24784" respawnTime="60sec" />
-		<npc id="22007" x="53732" y="-123973" z="-3643" heading="40322" respawnTime="60sec" />
-		<npc id="22007" x="53063" y="-123647" z="-3969" heading="37421" respawnTime="60sec" />
-		<npc id="22007" x="52955" y="-124460" z="-3645" heading="63943" respawnTime="60sec" />
-		<npc id="22007" x="47607" y="-125468" z="-3650" heading="53936" respawnTime="60sec" />
-		<npc id="22007" x="51449" y="-123555" z="-4034" heading="27280" respawnTime="60sec" />
-		<npc id="22007" x="49888" y="-121873" z="-3940" heading="2556" respawnTime="60sec" />
-		<npc id="22007" x="51733" y="-118363" z="-4349" heading="20064" respawnTime="60sec" />
-		<npc id="22007" x="52852" y="-119828" z="-4184" heading="52258" respawnTime="60sec" />
-		<npc id="22007" x="53091" y="-120954" z="-3951" heading="57116" respawnTime="60sec" />
-		<npc id="22007" x="52059" y="-124772" z="-3791" heading="29813" respawnTime="60sec" />
-		<npc id="22007" x="47712" y="-119860" z="-4049" heading="10292" respawnTime="60sec" />
-		<npc id="22009" x="50358" y="-118134" z="-4143" heading="35032" respawnTime="60sec" />
-		<npc id="22009" x="49595" y="-119413" z="-3964" heading="46204" respawnTime="60sec" />
-		<npc id="22009" x="50285" y="-119842" z="-4027" heading="20689" respawnTime="60sec" />
-		<npc id="22009" x="50549" y="-119601" z="-3937" heading="20110" respawnTime="60sec" />
-		<npc id="22009" x="51058" y="-119990" z="-4137" heading="7012" respawnTime="60sec" />
-		<npc id="22009" x="50003" y="-120137" z="-4123" heading="7012" respawnTime="60sec" />
-		<npc id="22009" x="48521" y="-121163" z="-3881" heading="9611" respawnTime="60sec" />
-		<npc id="22009" x="47913" y="-121006" z="-3881" heading="34002" respawnTime="60sec" />
-		<npc id="22009" x="47952" y="-120824" z="-3903" heading="14604" respawnTime="60sec" />
-		<npc id="22009" x="48292" y="-121166" z="-3840" heading="42230" respawnTime="60sec" />
-		<npc id="22009" x="48975" y="-121478" z="-3880" heading="61530" respawnTime="60sec" />
-		<npc id="22009" x="48198" y="-122248" z="-3444" heading="59402" respawnTime="60sec" />
-		<npc id="22009" x="47583" y="-124017" z="-3855" heading="50562" respawnTime="60sec" />
-		<npc id="22009" x="45997" y="-124056" z="-3655" heading="48438" respawnTime="60sec" />
-		<npc id="22009" x="46111" y="-124489" z="-3409" heading="48647" respawnTime="60sec" />
-		<npc id="22009" x="46043" y="-125026" z="-3364" heading="53739" respawnTime="60sec" />
-		<npc id="22009" x="46378" y="-124818" z="-3238" heading="24298" respawnTime="60sec" />
-		<npc id="22009" x="46287" y="-125063" z="-3237" heading="51495" respawnTime="60sec" />
-		<npc id="22009" x="46744" y="-125390" z="-3383" heading="905" respawnTime="60sec" />
-		<npc id="22009" x="46849" y="-125313" z="-3397" heading="6455" respawnTime="60sec" />
-		<npc id="22009" x="46917" y="-125540" z="-3483" heading="52216" respawnTime="60sec" />
-		<npc id="22009" x="47143" y="-125851" z="-3654" heading="43592" respawnTime="60sec" />
-		<npc id="22009" x="47217" y="-122884" z="-3889" heading="8805" respawnTime="60sec" />
-		<npc id="22009" x="51299" y="-121829" z="-3874" heading="32272" respawnTime="60sec" />
-		<npc id="22009" x="51175" y="-121740" z="-3889" heading="25220" respawnTime="60sec" />
-		<npc id="22009" x="51700" y="-122331" z="-3690" heading="60246" respawnTime="60sec" />
-		<npc id="22009" x="51275" y="-122132" z="-3877" heading="28201" respawnTime="60sec" />
-		<npc id="22009" x="51491" y="-122321" z="-3795" heading="60529" respawnTime="60sec" />
-		<npc id="22009" x="52463" y="-122947" z="-3873" heading="45796" respawnTime="60sec" />
-		<npc id="22009" x="51831" y="-122985" z="-3876" heading="32922" respawnTime="60sec" />
-		<npc id="22009" x="53011" y="-122506" z="-3878" heading="21088" respawnTime="60sec" />
-		<npc id="22009" x="52737" y="-122088" z="-3691" heading="23078" respawnTime="60sec" />
-		<npc id="22009" x="52548" y="-121718" z="-3518" heading="1155" respawnTime="60sec" />
-		<npc id="22009" x="53362" y="-121664" z="-3908" heading="9932" respawnTime="60sec" />
-		<npc id="22009" x="49826" y="-125590" z="-3472" heading="55735" respawnTime="60sec" />
-		<npc id="22009" x="50131" y="-125592" z="-3481" heading="10210" respawnTime="60sec" />
-		<npc id="22009" x="51085" y="-125201" z="-3673" heading="14971" respawnTime="60sec" />
-		<npc id="22009" x="50052" y="-124699" z="-3245" heading="28310" respawnTime="60sec" />
-		<npc id="22009" x="50010" y="-124305" z="-3253" heading="17280" respawnTime="60sec" />
-		<npc id="22009" x="49753" y="-123990" z="-3677" heading="20322" respawnTime="60sec" />
-		<npc id="22009" x="52858" y="-125067" z="-3648" heading="47732" respawnTime="60sec" />
-		<npc id="22009" x="53795" y="-125085" z="-3205" heading="63325" respawnTime="60sec" />
-		<npc id="22009" x="53751" y="-125615" z="-3481" heading="39872" respawnTime="60sec" />
-		<npc id="22009" x="54218" y="-126079" z="-3748" heading="0" respawnTime="60sec" />
-		<npc id="22009" x="54511" y="-125245" z="-3332" heading="2040" respawnTime="60sec" />
-		<npc id="22009" x="54763" y="-125275" z="-3594" heading="46713" respawnTime="60sec" />
-		<npc id="22009" x="54139" y="-123158" z="-4056" heading="27276" respawnTime="60sec" />
-		<npc id="22009" x="52155" y="-123578" z="-4007" heading="39085" respawnTime="60sec" />
-		<npc id="22009" x="50463" y="-123318" z="-4017" heading="34231" respawnTime="60sec" />
-		<npc id="22009" x="49636" y="-122561" z="-4028" heading="10697" respawnTime="60sec" />
-		<npc id="22009" x="50624" y="-120953" z="-4268" heading="9114" respawnTime="60sec" />
-		<npc id="22009" x="51719" y="-120294" z="-4220" heading="2110" respawnTime="60sec" />
-		<npc id="22009" x="51883" y="-118911" z="-4391" heading="18490" respawnTime="60sec" />
-		<npc id="22009" x="52828" y="-120631" z="-4077" heading="46751" respawnTime="60sec" />
-		<npc id="22010" x="50002" y="-119101" z="-3734" heading="30805" respawnTime="60sec" />
-		<npc id="22010" x="49377" y="-118505" z="-4139" heading="24625" respawnTime="60sec" />
-		<npc id="22010" x="50813" y="-120171" z="-4138" heading="5148" respawnTime="60sec" />
-		<npc id="22010" x="49942" y="-120224" z="-4141" heading="42773" respawnTime="60sec" />
-		<npc id="22010" x="48077" y="-120920" z="-3880" heading="64496" respawnTime="60sec" />
-		<npc id="22010" x="47818" y="-122198" z="-3483" heading="15052" respawnTime="60sec" />
-		<npc id="22010" x="48317" y="-122598" z="-3653" heading="51271" respawnTime="60sec" />
-		<npc id="22010" x="46190" y="-124876" z="-3244" heading="51402" respawnTime="60sec" />
-		<npc id="22010" x="46225" y="-125438" z="-3444" heading="48655" respawnTime="60sec" />
-		<npc id="22010" x="46579" y="-125046" z="-3238" heading="58589" respawnTime="60sec" />
-		<npc id="22010" x="47314" y="-122554" z="-3880" heading="64735" respawnTime="60sec" />
-		<npc id="22010" x="46848" y="-124757" z="-3267" heading="38923" respawnTime="60sec" />
-		<npc id="22010" x="52394" y="-122469" z="-3565" heading="30352" respawnTime="60sec" />
-		<npc id="22010" x="51945" y="-122592" z="-3771" heading="21305" respawnTime="60sec" />
-		<npc id="22010" x="52901" y="-122868" z="-3674" heading="56475" respawnTime="60sec" />
-		<npc id="22010" x="52971" y="-121862" z="-3728" heading="62015" respawnTime="60sec" />
-		<npc id="22010" x="52555" y="-120776" z="-3907" heading="25874" respawnTime="60sec" />
-		<npc id="22010" x="51886" y="-121631" z="-3567" heading="50010" respawnTime="60sec" />
-		<npc id="22010" x="51661" y="-120917" z="-3936" heading="20502" respawnTime="60sec" />
-		<npc id="22010" x="49767" y="-124425" z="-3461" heading="55150" respawnTime="60sec" />
-		<npc id="22010" x="49700" y="-125245" z="-3337" heading="46972" respawnTime="60sec" />
-		<npc id="22010" x="50852" y="-125072" z="-3527" heading="28052" respawnTime="60sec" />
-		<npc id="22010" x="50667" y="-124761" z="-3399" heading="31411" respawnTime="60sec" />
-		<npc id="22010" x="50499" y="-123714" z="-3693" heading="2498" respawnTime="60sec" />
-		<npc id="22010" x="49936" y="-125096" z="-3271" heading="45574" respawnTime="60sec" />
-		<npc id="22010" x="49155" y="-125323" z="-3679" heading="28468" respawnTime="60sec" />
-		<npc id="22010" x="49078" y="-125083" z="-3684" heading="19623" respawnTime="60sec" />
-		<npc id="22010" x="51308" y="-124329" z="-3789" heading="62612" respawnTime="60sec" />
-		<npc id="22010" x="51481" y="-125533" z="-3927" heading="56141" respawnTime="60sec" />
-		<npc id="22010" x="52951" y="-124919" z="-3638" heading="9236" respawnTime="60sec" />
-		<npc id="22010" x="53342" y="-125151" z="-3409" heading="59201" respawnTime="60sec" />
-		<npc id="22010" x="53727" y="-125564" z="-3460" heading="20972" respawnTime="60sec" />
-		<npc id="22010" x="53334" y="-125808" z="-3648" heading="36243" respawnTime="60sec" />
-		<npc id="22010" x="53101" y="-125923" z="-3765" heading="49152" respawnTime="60sec" />
-		<npc id="22010" x="53561" y="-126041" z="-3726" heading="63360" respawnTime="60sec" />
-		<npc id="22010" x="54225" y="-125666" z="-3664" heading="16188" respawnTime="60sec" />
-		<npc id="22010" x="54735" y="-125166" z="-3621" heading="19838" respawnTime="60sec" />
-		<npc id="22010" x="53466" y="-123356" z="-4050" heading="21059" respawnTime="60sec" />
-		<npc id="22010" x="52945" y="-124146" z="-3765" heading="54262" respawnTime="60sec" />
-		<npc id="22010" x="53221" y="-124547" z="-3531" heading="8375" respawnTime="60sec" />
-		<npc id="22010" x="48904" y="-122311" z="-3654" heading="53546" respawnTime="60sec" />
-		<npc id="22010" x="49042" y="-122620" z="-3881" heading="53546" respawnTime="60sec" />
-		<npc id="22010" x="49021" y="-122709" z="-3880" heading="37817" respawnTime="60sec" />
-		<npc id="22010" x="48330" y="-123195" z="-3867" heading="38611" respawnTime="60sec" />
-		<npc id="22010" x="47665" y="-123294" z="-3881" heading="37153" respawnTime="60sec" />
-		<npc id="22010" x="55031" y="-123280" z="-4039" heading="22197" respawnTime="60sec" />
-		<npc id="22010" x="53311" y="-123037" z="-4026" heading="34769" respawnTime="60sec" />
-		<npc id="22010" x="52744" y="-123352" z="-4009" heading="31621" respawnTime="60sec" />
-		<npc id="22010" x="49904" y="-122973" z="-4071" heading="26184" respawnTime="60sec" />
-		<npc id="22010" x="49313" y="-122108" z="-3906" heading="7731" respawnTime="60sec" />
-		<npc id="22010" x="52044" y="-120280" z="-4187" heading="450" respawnTime="60sec" />
-		<npc id="22010" x="51957" y="-119575" z="-4258" heading="16491" respawnTime="60sec" />
-		<npc id="22010" x="53936" y="-122780" z="-4091" heading="52138" respawnTime="60sec" />
-		<npc id="22010" x="54035" y="-123639" z="-3845" heading="37506" respawnTime="60sec" />
-		<npc id="22010" x="46878" y="-119203" z="-3924" heading="37450" respawnTime="60sec" />
-		<npc id="22011" x="49891" y="-119274" z="-3733" heading="57076" respawnTime="60sec" />
-		<npc id="22011" x="48565" y="-121952" z="-3511" heading="44831" respawnTime="60sec" />
-		<npc id="22011" x="47875" y="-122603" z="-3690" heading="16142" respawnTime="60sec" />
-		<npc id="22011" x="46456" y="-124773" z="-3238" heading="5458" respawnTime="60sec" />
-		<npc id="22011" x="52148" y="-122137" z="-3446" heading="65486" respawnTime="60sec" />
-		<npc id="22011" x="50386" y="-124779" z="-3245" heading="32320" respawnTime="60sec" />
-		<npc id="22011" x="53662" y="-125017" z="-3205" heading="37382" respawnTime="60sec" />
+	<spawn name="burial_2114_01">
+		<territories>
+			<territory name="schuttgart17_2114_01" minZ="-1880" maxZ="-1080">
+				<node x="39743" y="-112275" />
+				<node x="41414" y="-111194" />
+				<node x="40000" y="-109863" />
+				<node x="38965" y="-110737" />
+			</territory>
+		</territories>
+		<npc id="22002" count="4" respawnTime="25sec" /> <!-- Grim Grizzly -->
+		<npc id="22004" count="4" respawnTime="25sec" /> <!-- Grave Robber Lookout -->
+	</spawn>
+	<spawn name="burial_2114_02">
+		<territories>
+			<territory name="schuttgart17_2114_02" minZ="-2437" maxZ="-1637">
+				<node x="40708" y="-113549" />
+				<node x="42498" y="-113318" />
+				<node x="41247" y="-111415" />
+				<node x="40157" y="-112144" />
+			</territory>
+		</territories>
+		<npc id="22001" count="4" respawnTime="25sec" /> <!-- Grim Wolf -->
+		<npc id="22003" count="3" respawnTime="25sec" /> <!-- Grave Robber Scout -->
+	</spawn>
+	<spawn name="burial_2114_03">
+		<territories>
+			<territory name="schuttgart17_2114_03" minZ="-2469" maxZ="-1469">
+				<node x="48804" y="-110882" />
+				<node x="49059" y="-109698" />
+				<node x="48187" y="-109196" />
+				<node x="46636" y="-111339" />
+				<node x="47284" y="-111801" />
+			</territory>
+		</territories>
+		<npc id="22003" count="2" respawnTime="25sec" /> <!-- Grave Robber Scout -->
+		<npc id="22004" count="3" respawnTime="25sec" /> <!-- Grave Robber Lookout -->
+	</spawn>
+	<spawn name="burial_2114_04">
+		<territories>
+			<territory name="schuttgart17_2114_04" minZ="-2203" maxZ="-1203">
+				<node x="48535" y="-109183" />
+				<node x="48967" y="-108284" />
+				<node x="46776" y="-107002" />
+				<node x="46198" y="-108720" />
+				<node x="46840" y="-110063" />
+			</territory>
+		</territories>
+		<npc id="22004" count="3" respawnTime="25sec" /> <!-- Grave Robber Lookout -->
+		<npc id="22005" count="3" respawnTime="25sec" /> <!-- Grave Robber Ranger -->
+		<npc id="22006" count="3" respawnTime="25sec" /> <!-- Grave Robber Guard -->
+	</spawn>
+	<spawn name="burial_2114_05">
+		<territories>
+			<territory name="schuttgart17_2114_05" minZ="-3321" maxZ="-2421">
+				<node x="56406" y="-113244" />
+				<node x="56421" y="-111531" />
+				<node x="55147" y="-110680" />
+				<node x="54736" y="-112137" />
+				<node x="55135" y="-113527" />
+			</territory>
+		</territories>
+		<npc id="22004" count="2" respawnTime="25sec" /> <!-- Grave Robber Lookout -->
+		<npc id="22005" count="3" respawnTime="25sec" /> <!-- Grave Robber Ranger -->
+		<npc id="22006" count="3" respawnTime="25sec" /> <!-- Grave Robber Guard -->
+	</spawn>
+	<spawn name="burial_2114_06">
+		<territories>
+			<territory name="schuttgart17_2114_06" minZ="-3915" maxZ="-3215">
+				<node x="47026" y="-116310" />
+				<node x="46766" y="-115287" />
+				<node x="45643" y="-115490" />
+				<node x="46015" y="-116147" />
+			</territory>
+		</territories>
+		<npc id="22001" count="2" respawnTime="60sec" /> <!-- Grim Wolf -->
+	</spawn>
+	<spawn name="burial_2114_07">
+		<territories>
+			<territory name="schuttgart17_2114_07" minZ="-3915" maxZ="-3215">
+				<node x="51177" y="-114850" />
+				<node x="50217" y="-114678" />
+				<node x="48892" y="-115296" />
+				<node x="49450" y="-116206" />
+				<node x="51519" y="-115389" />
+			</territory>
+		</territories>
+		<npc id="22001" count="2" respawnTime="60sec" /> <!-- Grim Wolf -->
+		<npc id="22002" count="2" respawnTime="60sec" /> <!-- Grim Grizzly -->
+	</spawn>
+	<spawn name="burial_2114_08">
+		<territories>
+			<territory name="schuttgart17_2114_08" minZ="-4029" maxZ="-3229">
+				<node x="46834" y="-119758" />
+				<node x="46445" y="-118930" />
+				<node x="44925" y="-119926" />
+				<node x="44510" y="-120874" />
+				<node x="45425" y="-122120" />
+			</territory>
+		</territories>
+		<npc id="22005" count="3" respawnTime="25sec" /> <!-- Grave Robber Ranger -->
+		<npc id="22006" count="2" respawnTime="25sec" /> <!-- Grave Robber Guard -->
+	</spawn>
+	<spawn name="burial_2114_09">
+		<territories>
+			<territory name="schuttgart17_2114_09" minZ="-3570" maxZ="-2970">
+				<node x="44994" y="-119750" />
+				<node x="43872" y="-119050" />
+				<node x="42713" y="-119534" />
+				<node x="42934" y="-121196" />
+				<node x="43956" y="-121581" />
+			</territory>
+		</territories>
+		<npc id="22006" count="2" respawnTime="25sec" /> <!-- Grave Robber Guard -->
+		<npc id="22008" count="4" respawnTime="25sec" /> <!-- Grave Robber Fighter -->
+	</spawn>
+	<spawn name="burial_2114_10">
+		<territories>
+			<territory name="schuttgart17_2114_10" minZ="-4447" maxZ="-3047">
+				<node x="55595" y="-125163" />
+				<node x="53837" y="-121438" />
+				<node x="50129" y="-117214" />
+				<node x="46637" y="-121233" />
+				<node x="45611" y="-124214" />
+				<node x="46068" y="-125648" />
+				<node x="47012" y="-126059" />
+				<node x="50404" y="-126823" />
+				<node x="54418" y="-126412" />
+			</territory>
+			<banned_territory name="schuttgart17_2114_1021b" minZ="-4253" maxZ="-3553">
+				<node x="51326" y="-119150" />
+				<node x="50984" y="-118300" />
+				<node x="50158" y="-117953" />
+				<node x="49317" y="-118297" />
+				<node x="48976" y="-119131" />
+				<node x="49337" y="-119954" />
+				<node x="50178" y="-120314" />
+				<node x="51017" y="-119972" />
+			</banned_territory>
+			<banned_territory name="schuttgart17_2114_1022b" minZ="-4030" maxZ="-3330">
+				<node x="49293" y="-122053" />
+				<node x="48950" y="-121202" />
+				<node x="48124" y="-120856" />
+				<node x="47284" y="-121199" />
+				<node x="46943" y="-122034" />
+				<node x="47303" y="-122856" />
+				<node x="48144" y="-123216" />
+				<node x="48983" y="-122875" />
+			</banned_territory>
+			<banned_territory name="schuttgart17_2114_1023b" minZ="-4030" maxZ="-3330">
+				<node x="53378" y="-122038" />
+				<node x="53035" y="-121188" />
+				<node x="52209" y="-120841" />
+				<node x="51369" y="-121185" />
+				<node x="51027" y="-122019" />
+				<node x="51388" y="-122842" />
+				<node x="52229" y="-123202" />
+				<node x="53068" y="-122860" />
+			</banned_territory>
+			<banned_territory name="schuttgart17_2114_1024b" minZ="-3825" maxZ="-3125">
+				<node x="55046" y="-124946" />
+				<node x="54704" y="-124096" />
+				<node x="53878" y="-123749" />
+				<node x="53037" y="-124093" />
+				<node x="52696" y="-124927" />
+				<node x="53057" y="-125749" />
+				<node x="53898" y="-126110" />
+				<node x="54737" y="-125768" />
+			</banned_territory>
+			<banned_territory name="schuttgart17_2114_1025b" minZ="-3835" maxZ="-3135">
+				<node x="51316" y="-124939" />
+				<node x="50973" y="-124088" />
+				<node x="50147" y="-123742" />
+				<node x="49307" y="-124085" />
+				<node x="48966" y="-124920" />
+				<node x="49326" y="-125742" />
+				<node x="50167" y="-126102" />
+				<node x="51006" y="-125761" />
+			</banned_territory>
+			<banned_territory name="schuttgart17_2114_1026b" minZ="-3732" maxZ="-3032">
+				<node x="47612" y="-124917" />
+				<node x="47300" y="-124152" />
+				<node x="46523" y="-123820" />
+				<node x="45759" y="-124156" />
+				<node x="45617" y="-124699" />
+				<node x="45940" y="-125618" />
+				<node x="46577" y="-126012" />
+				<node x="47305" y="-125678" />
+			</banned_territory>
+		</territories>
+		<npc id="22007" count="10" respawnTime="25sec" /> <!-- Ghost of a Soldier -->
+		<npc id="22008" count="10" respawnTime="25sec" /> <!-- Grave Robber Fighter -->
+	</spawn>
+	<spawn name="burial_2114_11">
+		<territories>
+			<territory name="schuttgart17_2114_11" minZ="-3620" maxZ="-3120">
+				<node x="52807" y="-114853" />
+				<node x="51630" y="-114708" />
+				<node x="51271" y="-115328" />
+				<node x="51466" y="-115652" />
+				<node x="53288" y="-115503" />
+			</territory>
+		</territories>
+		<npc id="22004" count="2" respawnTime="25sec" /> <!-- Grave Robber Lookout -->
+	</spawn>
+	<spawn name="burial_2114_12">
+		<territories>
+			<territory name="schuttgart17_2114_12" minZ="-3604" maxZ="-3004">
+				<node x="55808" y="-115700" />
+				<node x="54394" y="-114852" />
+				<node x="53076" y="-115267" />
+				<node x="53991" y="-117035" />
+				<node x="55359" y="-116863" />
+			</territory>
+		</territories>
+		<npc id="22003" count="2" respawnTime="25sec" /> <!-- Grave Robber Scout -->
+		<npc id="22005" count="3" respawnTime="25sec" /> <!-- Grave Robber Ranger -->
+	</spawn>
+	<spawn name="burial_2114_13">
+		<territories>
+			<territory name="schuttgart17_2114_13" minZ="-4419" maxZ="-3019">
+				<node x="55578" y="-118909" />
+				<node x="53186" y="-118692" />
+				<node x="52286" y="-119278" />
+				<node x="52797" y="-119796" />
+				<node x="55755" y="-119266" />
+			</territory>
+		</territories>
+		<npc id="22006" count="2" respawnTime="25sec" /> <!-- Grave Robber Guard -->
+		<npc id="22008" count="3" respawnTime="25sec" /> <!-- Grave Robber Fighter -->
+	</spawn>
+	<spawn name="burial_2114_14">
+		<territories>
+			<territory name="schuttgart17_2114_14" minZ="-4108" maxZ="-3208">
+				<node x="55112" y="-120232" />
+				<node x="54414" y="-119968" />
+				<node x="53767" y="-120651" />
+				<node x="54238" y="-121144" />
+				<node x="55417" y="-120617" />
+			</territory>
+		</territories>
+		<npc id="22008" count="2" respawnTime="25sec" /> <!-- Grave Robber Fighter -->
+	</spawn>
+	<spawn name="burial_2114_15">
+		<territories>
+			<territory name="schuttgart17_2114_15" minZ="-4305" maxZ="-3405">
+				<node x="55338" y="-121526" />
+				<node x="54151" y="-121600" />
+				<node x="55799" y="-125025" />
+				<node x="56765" y="-124281" />
+				<node x="56575" y="-123049" />
+			</territory>
+		</territories>
+		<npc id="22008" count="3" respawnTime="25sec" /> <!-- Grave Robber Fighter -->
+		<npc id="22010" count="4" respawnTime="25sec" /> <!-- Ghost of a General -->
+	</spawn>
+	<spawn name="burial_2114_21">
+		<territories>
+			<territory name="schuttgart17_2114_21" minZ="-4253" maxZ="-3553">
+				<node x="51326" y="-119150" />
+				<node x="50984" y="-118300" />
+				<node x="50158" y="-117953" />
+				<node x="49317" y="-118297" />
+				<node x="48976" y="-119131" />
+				<node x="49337" y="-119954" />
+				<node x="50178" y="-120314" />
+				<node x="51017" y="-119972" />
+			</territory>
+		</territories>
+		<npc id="22009" count="3" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+		<npc id="22010" count="3" respawnTime="25sec" /> <!-- Ghost of a General -->
+	</spawn>
+	<spawn name="burial_2114_22">
+		<territories>
+			<territory name="schuttgart17_2114_22" minZ="-4030" maxZ="-3330">
+				<node x="49293" y="-122053" />
+				<node x="48950" y="-121202" />
+				<node x="48124" y="-120856" />
+				<node x="47284" y="-121199" />
+				<node x="46943" y="-122034" />
+				<node x="47303" y="-122856" />
+				<node x="48144" y="-123216" />
+				<node x="48983" y="-122875" />
+			</territory>
+		</territories>
+		<npc id="22009" count="3" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+		<npc id="22010" count="3" respawnTime="25sec" /> <!-- Ghost of a General -->
+	</spawn>
+	<spawn name="burial_2114_23">
+		<territories>
+			<territory name="schuttgart17_2114_23" minZ="-4030" maxZ="-3330">
+				<node x="53378" y="-122038" />
+				<node x="53035" y="-121188" />
+				<node x="52209" y="-120841" />
+				<node x="51369" y="-121185" />
+				<node x="51027" y="-122019" />
+				<node x="51388" y="-122842" />
+				<node x="52229" y="-123202" />
+				<node x="53068" y="-122860" />
+			</territory>
+		</territories>
+		<npc id="22009" count="3" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+		<npc id="22010" count="3" respawnTime="25sec" /> <!-- Ghost of a General -->
+	</spawn>
+	<spawn name="burial_2114_24">
+		<territories>
+			<territory name="schuttgart17_2114_24" minZ="-3825" maxZ="-3125">
+				<node x="55046" y="-124946" />
+				<node x="54704" y="-124096" />
+				<node x="53878" y="-123749" />
+				<node x="53037" y="-124093" />
+				<node x="52696" y="-124927" />
+				<node x="53057" y="-125749" />
+				<node x="53898" y="-126110" />
+				<node x="54737" y="-125768" />
+			</territory>
+		</territories>
+		<npc id="22009" count="3" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+		<npc id="22010" count="3" respawnTime="25sec" /> <!-- Ghost of a General -->
+	</spawn>
+	<spawn name="burial_2114_25">
+		<territories>
+			<territory name="schuttgart17_2114_25" minZ="-3835" maxZ="-3135">
+				<node x="51316" y="-124939" />
+				<node x="50973" y="-124088" />
+				<node x="50147" y="-123742" />
+				<node x="49307" y="-124085" />
+				<node x="48966" y="-124920" />
+				<node x="49326" y="-125742" />
+				<node x="50167" y="-126102" />
+				<node x="51006" y="-125761" />
+			</territory>
+		</territories>
+		<npc id="22009" count="3" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+		<npc id="22010" count="3" respawnTime="25sec" /> <!-- Ghost of a General -->
+	</spawn>
+	<spawn name="burial_2114_26">
+		<territories>
+			<territory name="schuttgart17_2114_26" minZ="-3732" maxZ="-3032">
+				<node x="47612" y="-124917" />
+				<node x="47300" y="-124152" />
+				<node x="46523" y="-123820" />
+				<node x="45759" y="-124156" />
+				<node x="45617" y="-124699" />
+				<node x="45940" y="-125618" />
+				<node x="46577" y="-126012" />
+				<node x="47305" y="-125678" />
+			</territory>
+		</territories>
+		<npc id="22009" count="3" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+		<npc id="22010" count="3" respawnTime="25sec" /> <!-- Ghost of a General -->
+	</spawn>
+	<spawn name="burial_2114_31">
+		<territories>
+			<territory name="schuttgart17_2114_31" minZ="-4432" maxZ="-3732">
+				<node x="51986" y="-119089" />
+				<node x="51501" y="-118083" />
+				<node x="50265" y="-117274" />
+				<node x="48711" y="-118001" />
+				<node x="48312" y="-119249" />
+				<node x="48834" y="-120317" />
+				<node x="50218" y="-120932" />
+				<node x="51636" y="-120169" />
+			</territory>
+			<banned_territory name="schuttgart17_2114_32b" minZ="-3858" maxZ="-3558">
+				<node x="49868" y="-119412" />
+				<node x="50456" y="-119426" />
+				<node x="50456" y="-118819" />
+				<node x="49860" y="-118820" />
+			</banned_territory>
+		</territories>
+		<npc id="22007" count="4" respawnTime="25sec" /> <!-- Ghost of a Soldier -->
+		<npc id="22009" count="2" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+	</spawn>
+	<spawn name="burial_2114_32">
+		<npc id="22011" x="50158" y="-119238" z="-3733" heading="48928" respawnTime="1hour" respawnRandom="10min" /> <!-- Ghost of a Batur Chief -->
+	</spawn>
+	<spawn name="burial_2114_33">
+		<territories>
+			<territory name="schuttgart17_2114_33" minZ="-4312" maxZ="-3612">
+				<node x="50014" y="-121953" />
+				<node x="49236" y="-120715" />
+				<node x="47742" y="-120344" />
+				<node x="46868" y="-121143" />
+				<node x="46513" y="-122472" />
+				<node x="47257" y="-123456" />
+				<node x="48409" y="-123686" />
+				<node x="49530" y="-123043" />
+			</territory>
+			<banned_territory name="schuttgart17_2114_34b" minZ="-3568" maxZ="-3268">
+				<node x="47850" y="-122314" />
+				<node x="48439" y="-122329" />
+				<node x="48438" y="-121721" />
+				<node x="47843" y="-121722" />
+			</banned_territory>
+		</territories>
+		<npc id="22007" count="4" respawnTime="25sec" /> <!-- Ghost of a Soldier -->
+		<npc id="22009" count="2" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+	</spawn>
+	<spawn name="burial_2114_34">
+		<npc id="22012" x="48196" y="-122142" z="-3444" heading="55320" respawnTime="1hour" respawnRandom="10min" /> <!-- Ghost of a Batur Chief -->
+	</spawn>
+	<spawn name="burial_2114_35">
+		<territories>
+			<territory name="schuttgart17_2114_35" minZ="-4317" maxZ="-3617">
+				<node x="53902" y="-122006" />
+				<node x="53498" y="-120991" />
+				<node x="52169" y="-120345" />
+				<node x="50964" y="-120893" />
+				<node x="50424" y="-122116" />
+				<node x="51211" y="-123470" />
+				<node x="52407" y="-123656" />
+				<node x="53495" y="-123089" />
+			</territory>
+			<banned_territory name="schuttgart17_2114_36b" minZ="-3582" maxZ="-3282">
+				<node x="51918" y="-122314" />
+				<node x="52507" y="-122329" />
+				<node x="52506" y="-121721" />
+				<node x="51911" y="-121722" />
+			</banned_territory>
+		</territories>
+		<npc id="22007" count="4" respawnTime="25sec" /> <!-- Ghost of a Soldier -->
+		<npc id="22009" count="2" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+	</spawn>
+	<spawn name="burial_2114_36">
+		<npc id="22013" x="52036" y="-122009" z="-3445" heading="32432" respawnTime="1hour" respawnRandom="10min" /> <!-- Ghost of a Morek Chief -->
+	</spawn>
+	<spawn name="burial_2114_37">
+		<territories>
+			<territory name="schuttgart17_2114_37" minZ="-4141" maxZ="-3441">
+				<node x="55604" y="-124959" />
+				<node x="55064" y="-123802" />
+				<node x="53768" y="-123249" />
+				<node x="52456" y="-123886" />
+				<node x="52023" y="-125116" />
+				<node x="52586" y="-126124" />
+				<node x="53735" y="-126674" />
+				<node x="55037" y="-126125" />
+			</territory>
+			<banned_territory name="schuttgart17_2114_38b" minZ="-3333" maxZ="-3033">
+				<node x="53598" y="-125216" />
+				<node x="54187" y="-125231" />
+				<node x="54186" y="-124623" />
+				<node x="53590" y="-124624" />
+			</banned_territory>
+		</territories>
+		<npc id="22007" count="4" respawnTime="25sec" /> <!-- Ghost of a Soldier -->
+		<npc id="22009" count="2" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+	</spawn>
+	<spawn name="burial_2114_38">
+		<npc id="22014" x="53770" y="-124818" z="-3205" heading="25760" respawnTime="1hour" respawnRandom="10min" /> <!-- Ghost of a Morek Chief -->
+	</spawn>
+	<spawn name="burial_2114_39">
+		<territories>
+			<territory name="schuttgart17_2114_39" minZ="-4158" maxZ="-3458">
+				<node x="51878" y="-124938" />
+				<node x="51339" y="-123780" />
+				<node x="50042" y="-123227" />
+				<node x="48730" y="-123864" />
+				<node x="48297" y="-125095" />
+				<node x="48860" y="-126103" />
+				<node x="50010" y="-126652" />
+				<node x="51311" y="-126103" />
+			</territory>
+			<banned_territory name="schuttgart17_2114_40b" minZ="-3382" maxZ="-3082">
+				<node x="49862" y="-125212" />
+				<node x="50451" y="-125226" />
+				<node x="50450" y="-124618" />
+				<node x="49854" y="-124619" />
+			</banned_territory>
+		</territories>
+		<npc id="22007" count="4" respawnTime="25sec" /> <!-- Ghost of a Soldier -->
+		<npc id="22009" count="2" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+	</spawn>
+	<spawn name="burial_2114_40">
+		<npc id="22015" x="50091" y="-124801" z="-3248" heading="15456" respawnTime="1hour" respawnRandom="10min" /> <!-- Ghost of a Turka Chief -->
+	</spawn>
+	<spawn name="burial_2114_41">
+		<territories>
+			<territory name="schuttgart17_2114_41" minZ="-3971" maxZ="-3271">
+				<node x="48076" y="-125172" />
+				<node x="47885" y="-124099" />
+				<node x="46767" y="-123336" />
+				<node x="45984" y="-123595" />
+				<node x="45502" y="-124218" />
+				<node x="46470" y="-126007" />
+				<node x="47551" y="-126057" />
+			</territory>
+			<banned_territory name="schuttgart17_2114_42b" minZ="-3373" maxZ="-3073">
+				<node x="46233" y="-125206" />
+				<node x="46821" y="-125220" />
+				<node x="46820" y="-124613" />
+				<node x="46225" y="-124613" />
+			</banned_territory>
+		</territories>
+		<npc id="22007" count="4" respawnTime="25sec" /> <!-- Ghost of a Soldier -->
+		<npc id="22009" count="2" respawnTime="25sec" /> <!-- Ghost of a Loyal Vassal -->
+	</spawn>
+	<spawn name="burial_2114_42">
+		<npc id="22016" x="46519" y="-124749" z="-3237" heading="3424" respawnTime="1hour" respawnRandom="10min" /> <!-- Ghost of a Turka Chief -->
 	</spawn>
 </list>

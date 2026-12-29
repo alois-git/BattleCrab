@@ -7,9 +7,7 @@
 			<param name="ProbPhysicalSpecial1" value="33" />
 			<param name="ProbPhysicalSpecial2" value="5" />
 			<minions name="Privates">
-				<npc id="22201" count="1" max="1" respawnTime="0" />
-				<npc id="22202" count="1" max="1" respawnTime="0" />
-				<npc id="22219" count="1" max="1" respawnTime="0" />
+				<npc id="22201" count="3" respawnTime="0" weightPoint="1" /> <!-- Ornithomimus -->
 			</minions>
 			<param name="BroadCastRange" value="100" />
 			<param name="BroadCastReception" value="1" />
@@ -169,6 +167,9 @@
 			<skill name="SelfRangeBuff1" id="5080" level="1" /> <!-- NPC Mighty Haste -->
 			<skill name="PhysicalSpecial1" id="5084" level="1" /> <!-- NPC Blinding Blow -->
 			<skill name="PhysicalSpecial2" id="5083" level="1" /> <!-- Stun -->
+			<minions name="Privates">
+				<npc id="22201" count="3" respawnTime="0" weightPoint="1" /> <!-- Ornithomimus -->
+			</minions>
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
@@ -242,9 +243,7 @@
 			<param name="ProbPhysicalSpecial1" value="33" />
 			<param name="ProbPhysicalSpecial2" value="20" />
 			<minions name="Privates">
-				<npc id="22204" count="1" max="1" respawnTime="0" />
-				<npc id="22205" count="1" max="1" respawnTime="0" />
-				<npc id="22220" count="1" max="1" respawnTime="0" />
+				<npc id="22204" count="4" respawnTime="0" weightPoint="1" /> <!-- Deinonychus -->
 			</minions>
 			<param name="BroadCastRange" value="100" />
 			<param name="BroadCastReception" value="1" />
@@ -252,6 +251,9 @@
 			<skill name="SelfRangeBuff1" id="5079" level="1" /> <!-- NPC Focused Haste -->
 			<skill name="PhysicalSpecial1" id="5084" level="1" /> <!-- NPC Blinding Blow -->
 			<skill name="PhysicalSpecial2" id="5082" level="1" /> <!-- NPC Spinning, Slashing Trick -->
+			<minions name="Privates">
+				<npc id="22204" count="4" respawnTime="0" weightPoint="1" /> <!-- Deinonychus -->
+			</minions>
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
@@ -456,9 +458,7 @@
 			<param name="ProbPhysicalSpecial1" value="33" />
 			<param name="ProbPhysicalSpecial2" value="5" />
 			<minions name="Privates">
-				<npc id="22209" count="1" max="1" respawnTime="0" />
-				<npc id="22210" count="1" max="1" respawnTime="0" />
-				<npc id="22221" count="1" max="1" respawnTime="0" />
+				<npc id="22209" count="3" respawnTime="0" weightPoint="1" /> <!-- Pachycephalosaurus -->
 			</minions>
 			<param name="BroadCastRange" value="100" />
 			<param name="BroadCastReception" value="1" />
@@ -585,6 +585,9 @@
 			<skill name="SelfRangeBuff1" id="5080" level="1" /> <!-- NPC Mighty Haste -->
 			<skill name="PhysicalSpecial1" id="4067" level="10" /> <!-- NPC Mortal Blow -->
 			<skill name="PhysicalSpecial2" id="5083" level="1" /> <!-- Stun -->
+			<minions name="Privates">
+				<npc id="22209" count="3" respawnTime="0" weightPoint="1" /> <!-- Pachycephalosaurus -->
+			</minions>
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
@@ -646,9 +649,7 @@
 			<param name="ProbPhysicalSpecial1" value="3" />
 			<param name="ProbPhysicalSpecial2" value="33" />
 			<minions name="Privates">
-				<npc id="22212" count="1" max="1" respawnTime="0" />
-				<npc id="22213" count="1" max="1" respawnTime="0" />
-				<npc id="22222" count="1" max="1" respawnTime="0" />
+				<npc id="22212" count="3" respawnTime="0" weightPoint="1" /> <!-- Wild Strider -->
 			</minions>
 			<param name="BroadCastRange" value="100" />
 			<param name="BroadCastReception" value="1" />
@@ -771,6 +772,9 @@
 			<skill name="SelfRangeBuff1" id="5079" level="1" /> <!-- NPC Focused Haste -->
 			<skill name="PhysicalSpecial1" id="5081" level="1" /> <!-- Silence -->
 			<skill name="PhysicalSpecial2" id="4232" level="10" /> <!-- NPC AE Strike -->
+			<minions name="Privates">
+				<npc id="22212" count="3" respawnTime="0" weightPoint="1" /> <!-- Wild Strider -->
+			</minions>
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
@@ -1488,6 +1492,9 @@
 			<skill name="SelfRangeBuff1" id="5079" level="1" /> <!-- NPC Focused Haste -->
 			<skill name="PhysicalSpecial1" id="5081" level="1" /> <!-- Silence -->
 			<skill name="PhysicalSpecial2" id="5082" level="1" /> <!-- NPC Spinning, Slashing Trick -->
+			<minions name="Privates">
+				<npc id="22197" count="1" respawnTime="0" weightPoint="1" /> <!-- Velociraptor -->
+			</minions>
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
@@ -1547,9 +1554,7 @@
 		<parameters>
 			<param name="ag_type" value="0" />
 			<minions name="Privates">
-				<npc id="22201" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22202" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22219" count="1" respawnTime="0" weightPoint="1" />
+				<npc id="22201" count="1" respawnTime="0" weightPoint="1" /> <!-- Ornithomimus -->
 			</minions>
 			<param name="ProbSelfRangeBuff1" value="50" />
 			<param name="ProbPhysicalSpecial1" value="33" />
@@ -1626,9 +1631,7 @@
 		<parameters>
 			<param name="ag_type" value="0" />
 			<minions name="Privates">
-				<npc id="22204" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22205" count="1" respawnTime="0" weightPoint="1" />
-				<npc id="22220" count="1" respawnTime="0" weightPoint="1" />
+				<npc id="22204" count="1" respawnTime="0" weightPoint="1" /> <!-- Deinonychus -->
 			</minions>
 			<param name="ProbSelfRangeBuff1" value="100" />
 			<param name="ProbPhysicalSpecial1" value="33" />
@@ -1708,6 +1711,9 @@
 			<skill name="SelfRangeBuff1" id="5080" level="1" /> <!-- NPC Mighty Haste -->
 			<skill name="PhysicalSpecial1" id="4067" level="10" /> <!-- NPC Mortal Blow -->
 			<skill name="PhysicalSpecial2" id="5083" level="1" /> <!-- Stun -->
+			<minions name="Privates">
+				<npc id="22209" count="1" respawnTime="0" weightPoint="1" /> <!-- Pachycephalosaurus -->
+			</minions>
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
@@ -1771,6 +1777,9 @@
 			<skill name="SelfRangeBuff1" id="5079" level="1" /> <!-- NPC Focused Haste -->
 			<skill name="PhysicalSpecial1" id="5081" level="1" /> <!-- Silence -->
 			<skill name="PhysicalSpecial2" id="4232" level="10" /> <!-- NPC AE Strike -->
+			<minions name="Privates">
+				<npc id="22212" count="1" respawnTime="0" weightPoint="1" /> <!-- Wild Strider -->
+			</minions>
 		</parameters>
 		<race>ANIMAL</race>
 		<sex>MALE</sex>
