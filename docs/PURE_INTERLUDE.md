@@ -1373,8 +1373,8 @@ Deliberate differences:
   castle or a hall, is refused when it registers, whichever way it pays. CT_0
   only checks this on the page before. C4 checks the level and the hall when the
   clan pays with adena, and leaves the trophy to the checks of its quest; the
-  castle comes from CT_0's page. Nobody registers any more once the siege date
-  has passed.
+  castle comes from CT_0's page. Registration is open only in the last hour before
+  the battle, as in aCis.
 - **The owner of a boss hall keeps it until the siege starts, and keeps it for
   good if nobody registered — official C4 rule** (0x794210, 0x796380). CT_0
   takes the hall away when registration closes.
@@ -1400,13 +1400,7 @@ Deliberate differences:
 - Hall guards use the generic aggro with CT_0's `Defender` rule, not
   CT_0's 3-second `checkGuardsAggro` task.
 - The boss halls' attacker list is saved on every change (CT_0 at the end
-  and on shutdown); headquarters flags are removed at the end; siege dates
-  are computed in UTC.
-- Rainbow Springs forgets its yetis when the game ends (for the user to
-  confirm). CT_0 keeps the deleted yetis in its static array and spawns a
-  yeti only into an empty slot, so after the first game since a restart no
-  yeti comes: nobody can trade words for items, no gourd can be broken, and
-  every later game is a draw that costs the owner the hall.
+  and on shutdown); headquarters flags are removed at the end.
 - Rainbow Springs keeps its list only in `rainbowsprings_attacker_list`.
   CT_0 also writes the clans that registered through the hall's attacker map
   into `clanhall_siege_attackers` at shutdown, and never reads them back; the
@@ -1414,53 +1408,50 @@ Deliberate differences:
 - `//chsiege_startSiege` and `//chsiege_forwardSiege` replace the hall's
   pending step; CT_0 leaves an already scheduled `PrepareOwner` running, so it
   fires again later.
-- Rainbow Springs' messenger shows the date in UTC (`HH:mm dd.MM.yyyy`), and
-  `//chsiege_setSiegeDate` reads the date in UTC.
 
-Kept from CT_0, Rainbow Springs:
-- The owner loses the hall at the end of every game, a draw included; only a
-  winner gets it back.
-- The hall's status stays "waiting for battle" through the game and never
-  becomes "running": the siege zone stays off, nobody gets a siege state,
-  and `//chsiege_endsSiege` always answers "not in siege"
-  (`//chsiege_forwardSiege` during the game starts it again).
-- The War Decrees and the selected clans stay in memory after the game (the
-  saved list is cleared): until a restart a clan that played is "already
-  registered" and is selected again with its old decrees; the coordinator
-  still sends last game's clans into the arenas on a hand-made bypass.
-- "Cancel" deletes the saved row only: the clan stays listed with its
-  decrees until it takes the refund ("Unregister", half the decrees, rounded
-  down), which in turn leaves the saved row alone. Cancel shows the "five
-  members" page to a member who is not the leader.
-- "Unregister" while waiting, which includes the game itself, takes the clan
-  out of the selection without a refund; during the game that shifts the
-  other clans' arenas, and the last arena's gourd and yeti are not removed at
-  the end.
-- After a restart the attacker map starts empty, so the four-clan limit at
-  registration counts only the clans registered since.
-- Every yeti picks and shows its own word at the same moment; the last one
-  picked is the one that counts, so the other arenas see a wrong word
-  ("What's the problem?" shows the right one). Only the last yeti's word task
-  stops at the end; the others keep picking words every five minutes for
-  good.
-- TRITON is checked for an O that is not taken.
-- `getItem` before the first word shows nothing.
-- Water (`moveGourds`) rewrites the array it walks: with two clans nothing
-  moves; with more, one gourd lands on another's spot and the other is
-  forgotten, standing in its arena after the game.
-- Sulfur never curses anyone: CT_0 would curse the user's own party, and only
-  if the arena picked were the user's own, which `rndEx` avoids.
-- A treasure box broken by a player outside the game stays counted, so its
-  arena gets one box fewer from then on.
-- The fourth yeti stands at x 156657, 1000 off its arena.
-- `//chsiege_setSiegeDate` counts the month from 0 in its checks: January
-  is refused, March has 28 days, a 13th month is January of the next year;
-  hour 0 is refused and hour 24 is the next midnight.
-- The Enraged Yeti that Nectar may wake is never removed.
+Rules of aCis (user's decision, 2026-12-29):
 
-Note: the treasure boxes 35594 and 35595 are `Folk` in CT_0's data; with
-this dist's `AltAttackableNpcs = False` players cannot hit them, so only the
-mimic 35593 drops letters.
+- Every date and hour of the halls and their auctions is in the server's local
+  time, on the pages, in `//chsiege_setSiegeDate` and in the calculations.
+- 10 clans can attack a hall (`MaxAttackers`).
+- A won hall gives 300 clan reputation, a lost one costs 300, for clans of level 5
+  and up.
+- Only Devastated Castle and Fortress of the Dead have a siege window, siege camps
+  and doors to break.
+- **Fortress of Resistance**: the clan that kills Nurka gets the hall. Outside of the
+  siege another Nurka stands there and comes back three hours after its death.
+- **Flag wars**: the doors are open for five minutes while a countdown runs, the
+  flags mark the posts, and the warriors come when the battle begins. A beaten
+  clan's members leave the battlefield. Both halls let the players in one group at
+  a time, with a minute between two groups.
+- **Rainbow Springs** is the complete aCis game. The owner loses the hall when the
+  game begins. All four arenas get a gourd, a yeti and treasure boxes, and share
+  one word that changes every three minutes. Nectar, Mineral Water, Water and
+  Sulfur work as in aCis. After the game yetis clean the arenas for five minutes, and
+  the players leave after two.
+
+Differences from aCis in Rainbow Springs:
+
+- The treasure boxes also drop the letter Y. In aCis they never do, so one word
+  cannot be spelled.
+- A cancelled game keeps the decrees for the next one.
+- The owner's saved row holds no decrees, so that nobody can get back decrees that
+  were never handed in.
+
+## Clan-hall auctions, rent and functions (2026-12-29)
+
+Ported from aCis, with its pages (`html/auction`, `html/clanHallManager`,
+`html/clanHallDoorman`). The code is in `game_loop/clans/hall_*.rs` and
+`game_loop/npc/clan_hall/`.
+
+- The end of an auction is saved in `clanhall_auctions`, so a restart no longer
+  starts it again. An auction that ended while the server was off is closed a minute
+  after the start.
+- A bid is taken from the clan warehouse. Raising it costs the difference. A losing
+  or cancelled bid is paid back once, less the auctioneer's 10 %.
+- The rent is due every week. A clan that cannot pay has one more day, then it
+  loses the hall.
+- The hall functions and their prices come from `data/ClanHallDeco.xml`.
 
 ## Olympiad and heroes
 
@@ -1512,10 +1503,16 @@ rule is used instead.
   trade windows open when the check fails.
 - **A package is refused during a trade**, as in CT_0. C4 has no such check.
 - **A workshop price that changed is refused** with C4's message 1404, whether it
-  went up or down. CT_0 charges the new price. C4 compares the price with the
-  third number of `RequestRecipeShopMakeItem`. That the Interlude client sends
-  the price there is not proven, so the server remembers the price list it last
-  showed to each customer and compares with that.
+  went up or down. CT_0 charges the new price. As in C4 and aCis, the recipe window
+  (0xDA) carries the price and the client sends it back with the order.
+- **Workshop rules of aCis and C4** (2026-12-29): up to 20 recipes, each with a price
+  of at least 1 adena, and no quest recipes. The list and prices stay until the
+  logout. The recipe book cannot change while the workshop is open.
+- **A craft is refused before anything is used up** when the product is too heavy or
+  has no slot, when the crafter could not hold the fee, or when the crafter or the
+  customer is dead, casting, in a duel or in combat.
+- A workshop cannot be opened in a duel, with a PvP flag, while casting or while
+  fishing.
 
 - **One-piece armor gives fewer crystals from +4 up**, as in C4 (`0x8701f0`,
   `0x81bc10`): 4 times the grade's bonus at +4, 7 times at +5. CT_0 gives 6 and
@@ -1525,9 +1522,9 @@ Brought in line with CT_0:
 
 - Crystallizing gives the crystals of the enchant level too
   (`Item.getCrystalCount`), and is refused while the player's own store is open.
-- `CraftingInCombat` (False) is read: a player in attack stance cannot craft
-  from their own recipe book. As in CT_0, it does not concern the customers of a
-  workshop. C4 has no such rule.
+- `CraftingInCombat` (False) is read: a player in attack stance cannot craft.
+  As in aCis, this also counts for a workshop's crafter and customer. C4 has no such
+  rule.
 - A workshop cannot be opened during the whole attack stance (15 seconds after
   the last blow), and not only during a swing. C4 has the same rule.
 
@@ -1548,9 +1545,7 @@ empty.
 
 Found while moving the tests; each is a CT_0 rule the engine does not have yet:
 
-- Clan-hall functions and auction,
-  clan-hall item buylists (`npcId + level*100000`),
-  multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
+- Multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
   augment options (no engine stat).
 - Ground items carry no augmentation: an augmented item dropped (or scattered
   on a PK death) while `AltAllowAugmentTrade` is on loses its augment.
@@ -1558,7 +1553,7 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
 - `RequestProcureCropList`'s weight and slot checks.
 - Classic NPC scripts whose html folder does not exist in CT_0 (their NPCs are
   silent): OlyBuffer,
-  ClanHallAuctioneer, ClanHallDoorManager, ClanHallManager, the Mammons,
+  the Mammons,
   DenOfEvil, DragonValley, LairOfAntharas,
   Q10866, Q10993–Q11023.
 - Admin pages missing in CT_0: castlemanage, cond_override, getbuffs,
@@ -1582,20 +1577,6 @@ the CT_0 source.
 | `game_loop::tests::admin_tests::skills::admin_getbuffs_pages_at_three` | CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting | port the CT_0 admin handler/page |
 | `game_loop::tests::admin_tests::skills::getbuffs_follows_an_npc_target_and_a_name_argument` | CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting | port the CT_0 admin handler/page |
 | `game_loop::tests::area_scripts_tests::ketra_teleporter_serves_only_level_four_allies` | CT_0 KetraOrcSupport.java answers TELEPORT with TeleporterData list<allianceLevel> (Ketra.xml has list1/list2); the Classic script answers Teleport with 31376-04/05.html, which CT_0 does not ship | re-port `KetraOrcSupport` / `VarkaSilenosSupport` from CT_0 |
-| `game_loop::tests::clan_hall_tests::a_function_id_is_found_by_its_type_name` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
-| `game_loop::tests::clan_hall_tests::a_member_in_their_own_hall_is_boosted` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
-| `game_loop::tests::clan_hall_tests::an_active_functions_value_is_reported` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
-| `game_loop::tests::clan_hall_tests::an_expired_function_renews_or_drops` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
-| `game_loop::tests::clan_hall_tests::buying_a_function_charges_and_activates` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
-| `game_loop::tests::clan_hall_tests::buying_without_the_price_is_refused` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
-| `game_loop::tests::clan_hall_tests::respawning_at_the_hall_restores_exp` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
-| `game_loop::tests::clan_hall_tests::the_bid_form_shows_clan_adena` | CT_0 has no ClanHallAuctioneer script html (data/scripts/ai/others/ClanHallAuctioneer); its Auctioneer NPC instance renders html/auction/Agit*.htm | port CT_0 `Auctioneer` instance + `html/auction` |
-| `game_loop::tests::clan_hall_tests::the_bidder_list_orders_by_most_recent` | CT_0 has no ClanHallAuctioneer script html (data/scripts/ai/others/ClanHallAuctioneer); its Auctioneer NPC instance renders html/auction/Agit*.htm | port CT_0 `Auctioneer` instance + `html/auction` |
-| `game_loop::tests::clan_hall_tests::the_function_catalogue_loads` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
-| `game_loop::tests::clan_hall_tests::the_hall_list_lists_free_halls_with_bids` | CT_0 has no ClanHallAuctioneer script html (data/scripts/ai/others/ClanHallAuctioneer); its Auctioneer NPC instance renders html/auction/Agit*.htm | port CT_0 `Auctioneer` instance + `html/auction` |
-| `game_loop::tests::clan_hall_tests::the_info_page_fills_the_auction_fields` | CT_0 has no ClanHallAuctioneer script html (data/scripts/ai/others/ClanHallAuctioneer); its Auctioneer NPC instance renders html/auction/Agit*.htm | port CT_0 `Auctioneer` instance + `html/auction` |
-| `game_loop::tests::clan_hall_tests::the_item_functions_map_to_the_managers_buylists` | CT_0 item-creation buylists are npcId + level*100000 (buylists/0135447..0335447.xml, ClanHallManager.java item_creation); the engine still computes the Classic npcId*100 + level-1 | port CT_0 clan-hall functions (`ClanHallManager`) |
-| `game_loop::tests::clan_hall_tests::the_teleport_function_and_lists_load` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
 | `game_loop::tests::clans_tests::residence::residential_skills_load_per_castle` | CT_0 ships no residential skills — stats/players/skillTrees/pledgeSkillTree.xml has no residenceId rows and Residence Health 593 is not a CT_0 skill | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::community_board_tests::scheme_create_enforces_max_schemes` | CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html | none — CT_0 has no scheme buffer board |
 | `game_loop::tests::community_board_tests::scheme_create_without_buffs_shows_error` | CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html | none — CT_0 has no scheme buffer board |
