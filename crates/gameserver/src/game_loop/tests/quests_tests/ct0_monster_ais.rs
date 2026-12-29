@@ -437,7 +437,7 @@ fn hot_springs_disease_needs_the_monster_as_a_target() {
     quests::notify_skill_see(&mut w, PLAYER, flava, 21316, 1177, false);
     assert_eq!(w.roll(100), 77, "no disease roll for a spell aimed elsewhere");
     w.clear_forced_rolls();
-    w.force_rolls([77, 78]);
+    w.force_rolls([77, 78, 79]);
     quests::notify_skill_see(&mut w, PLAYER, flava, 21316, 1177, true);
-    assert_ne!(w.roll(100), 77, "a targeted spell rolls for disease");
+    assert_eq!(w.roll(100), 79, "a targeted spell rolls for two diseases");
 }

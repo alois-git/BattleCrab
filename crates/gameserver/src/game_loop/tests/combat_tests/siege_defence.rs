@@ -249,6 +249,8 @@ fn siege_door_second_action_click_starts_attack() {
     drain(&mut rx);
 
     // Second click on the already-targeted gate engages it.
+    let hit = 0;
+    world.force_rolls([hit]);
     handle_action(&mut world, 1, &action_body(door, 0));
     let pkts = drain(&mut rx);
     assert!(

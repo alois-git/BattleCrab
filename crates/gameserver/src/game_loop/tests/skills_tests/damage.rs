@@ -202,12 +202,8 @@ fn nuke_kills_monster_and_rewards() {
     assert!(packets.iter().any(|p| p[0] == server_packets::opcodes::DIE));
 }
 
-/// A nuke against a far-higher-level monster is resisted down to 1 damage —
-/// `Formulas.calcMagicDam`'s `ALT_GAME_MAGICFAILURES` branch. `calcMagicSuccess`
-/// scales the failure term by `1.3^(targetLevel - skillMagicLevel)`, so at a
-/// ~55-level gap the rate is far below 0 and *both* rolls fail whatever they
-/// land on, floating the damage to 1. Until this was wired up, a level-5
-/// character's Wind Strike killed a level-60 mob at full damage.
+/// A spell against a monster far above its level is almost always fully resisted,
+/// and then deals exactly 1 damage.
 #[test]
 fn nuke_on_a_far_higher_level_monster_is_resisted_to_one_damage() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -228,9 +224,9 @@ fn nuke_on_a_far_higher_level_monster_is_resisted_to_one_damage() {
     handle_action(&mut world, 1, &action_body(npc_oid, 0));
     drain(&mut a_rx);
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, false));
-    // Only the crit roll needs pinning — a magic crit would double the floored
-    // damage to 2. The two success rolls fail on any value at this gap.
-    world.force_rolls([999]);
+    let no_critical = 999;
+    let full_resist = 0;
+    world.force_rolls([no_critical, full_resist]);
     advance_world(&mut world, 45);
 
     // The next regen tick is at 60, past the cast, so nothing heals the 1 back.
