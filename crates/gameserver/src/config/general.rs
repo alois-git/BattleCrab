@@ -183,19 +183,6 @@ pub struct GeneralConfig {
     pub debug_ex_client_packets: bool,
     /// `DebugServerPackets` (dist **False**) — trace outbound packets.
     pub debug_server_packets: bool,
-    /// `DebugUnknownPackets` (dist **True**) — trace an opcode with no handler.
-    ///
-    /// **Inert on this dist, and not because of its own value.** Java nests it
-    /// *inside* the two client-packet switches — `if (DEBUG_CLIENT_PACKETS) {
-    /// … else if (DEBUG_UNKNOWN_PACKETS) … }` — so with tracing off the
-    /// unknown-packet line never runs either, whatever this says.
-    ///
-    /// The port keeps its own unconditional `error!` for an unhandled opcode
-    /// **as a deliberate deviation**: it is the only signal that a client is
-    /// sending something the server cannot serve, and measured-gaps row 15 was
-    /// derived from exactly those lines. Gating it behind a key that is
-    /// effectively off would have hidden that work.
-    pub debug_unknown_packets: bool,
     /// `ExcludedPacketList` (dist **empty**) — comma-separated entries the
     /// trace skips, trimmed as Java trims them. Matched against the same text
     /// the trace prints, so here that is `0x49` / `0xD0:0x005F` rather than
@@ -242,15 +229,6 @@ pub struct GeneralConfig {
     /// template — and no instance on this dist overrides it, so all six use the
     /// configured minute.
     pub eject_dead_player_time_min: i32,
-    /// `DefaultFinishTime` (dist **5**, minutes) — the delay
-    /// `Instance.finishInstance()` uses when called without one.
-    ///
-    /// **No consumer here, and none in the datapack either.** Java's only
-    /// no-arg caller is `AbstractInstance.finishInstance(Player)`, a protected
-    /// helper of the script framework that **no script on this dist calls**.
-    /// The port's instances end through the empty-destroy timer or an explicit
-    /// `destroy`, so there is no "finish" state for the delay to apply to.
-    pub instance_finish_time_min: i32,
     /// `RestorePlayerInstance` (dist **True**) — whether logging out inside an
     /// instance puts you back in it on your next login, rather than at the
     /// instance's exit location.
@@ -344,12 +322,6 @@ pub struct GeneralConfig {
     /// total sell value of what it hands out. Read by both here through
     /// [`crate::data::DataOptions`], since it decides how the catalogue parses.
     pub correct_prices: bool,
-    /// `CustomTeleportTable` (dist **True**) — **dead in Java**: `Config`
-    /// parses it into `CUSTOM_TELEPORT_TABLE` and nothing anywhere reads that
-    /// field. Given a field here so the key is accounted for and the next
-    /// audit does not re-derive it; deliberately unused, like the eight dead
-    /// `Player.ini` keys named in `config::character`'s header.
-    pub custom_teleport_table: bool,
     /// `HtmCache` (dist **True**, an operator deviation — upstream ships
     /// False; Java default `true`) — whether every `data/` html is loaded at
     /// boot. True keeps dialog opens off the disk entirely; the cache is then
@@ -420,18 +392,6 @@ pub struct GeneralConfig {
     /// forum is gone. Java runs 50 statements over 43 tables in `IdManager`;
     /// all 43 exist in this schema.
     pub database_clean_up: bool,
-    /// `LazyItemsUpdate` (dist **False**, Java default `false`) — in Java,
-    /// whether an item row is written on *every* change or only when something
-    /// forces it.
-    ///
-    /// **No consumer here, and it cannot have one as things stand.** The port
-    /// is memory-first by design: item state lives in components and reaches
-    /// the database through the periodic flush and the logout store, so there
-    /// is no per-change write for this key to make lazy. Turning it on in Java
-    /// makes that engine behave more like this one; turning it off cannot make
-    /// this one behave like that. Carried so the key is accounted for rather
-    /// than looking unexamined.
-    pub lazy_items_update: bool,
 
     /// `GMSkillRestriction` (dist **True**, Java default `false`) — whether a
     /// character holding `PlayerCondOverride.SKILL_CONDITIONS` is **still**
@@ -575,18 +535,6 @@ pub struct GeneralConfig {
     /// `AllowRace`: whether the Monster Race Track runs (G26.5). Dist ships
     /// `False`; the race engine exists regardless so an operator can enable it.
     pub allow_race: bool,
-
-    /// `AltItemAuctionEnabled`: whether the item-auction house runs (G30.5).
-    /// Dist ships `True`, but `ItemAuctions.xml` is empty, so nothing auctions
-    /// until an operator adds instances.
-    pub alt_item_auction_enabled: bool,
-    /// `AltItemAuctionExpiredAfter` (days, dist 14): how long a finished auction
-    /// + its bids linger before cleanup / after which a bid can't be canceled.
-    pub alt_item_auction_expired_after_days: i32,
-    /// `AltItemAuctionTimeExtendsOnBid` (seconds, dist 0): the extra
-    /// bid-driven ending extension past the built-in 5-/3-minute phases. `0`
-    /// disables the config phases.
-    pub alt_item_auction_time_extends_on_bid: i64,
 
     /// The `Dimension Rift` section.
     pub rift: RiftConfig,
@@ -762,7 +710,6 @@ impl GeneralConfig {
             debug_client_packets: dev.get_bool("DebugClientPackets", false),
             debug_ex_client_packets: dev.get_bool("DebugExClientPackets", false),
             debug_server_packets: dev.get_bool("DebugServerPackets", false),
-            debug_unknown_packets: dev.get_bool("DebugUnknownPackets", true),
             excluded_packets: dev
                 .get_string(
                     "ExcludedPacketList",
@@ -785,7 +732,6 @@ impl GeneralConfig {
             peace_zone_mode: p.get_int("PeaceZoneMode", 0),
             jail_is_pvp: p.get_bool("JailIsPvp", false),
             eject_dead_player_time_min: p.get_int("EjectDeadPlayerTime", 60),
-            instance_finish_time_min: p.get_int("DefaultFinishTime", 300),
             restore_player_instance: p.get_bool("RestorePlayerInstance", true),
             // Not a CT_0 key: CT_0 collects the quests in a `HashSet`, so its
             // order is arbitrary; sorting by id is the deterministic stand-in.
@@ -808,7 +754,6 @@ impl GeneralConfig {
             custom_multisell_load: p.get_bool("CustomMultisellLoad", true),
             custom_buylist_load: p.get_bool("CustomBuyListLoad", true),
             correct_prices: p.get_bool("CorrectPrices", true),
-            custom_teleport_table: p.get_bool("CustomTeleportTable", true),
             // Java's code defaults are `true` for these three.
             htm_cache: p.get_bool("HtmCache", false),
             check_html_encoding: p.get_bool("CheckHtmlEncoding", true),
@@ -828,7 +773,6 @@ impl GeneralConfig {
             multiple_item_drop: p.get_bool("MultipleItemDrop", true),
             update_items_on_char_store: p.get_bool("UpdateItemsOnCharStore", true),
             database_clean_up: id_manager.get_bool("DatabaseCleanUp", true),
-            lazy_items_update: p.get_bool("LazyItemsUpdate", false),
             // The GM-restriction family. Java's code defaults are all
             // `false`; this dist raises three of them.
             gm_skill_restriction: p.get_bool("GMSkillRestriction", true),
@@ -873,12 +817,6 @@ impl GeneralConfig {
                 p.get_int("AltFishChampionshipReward5", 100000),
             ],
             allow_race: p.get_bool("AllowRace", true),
-            alt_item_auction_enabled: p.get_bool("AltItemAuctionEnabled", true),
-            alt_item_auction_expired_after_days: p.get_int("AltItemAuctionExpiredAfter", 14),
-            // Java parses seconds then converts to millis for the extend amount.
-            alt_item_auction_time_extends_on_bid: p.get_int("AltItemAuctionTimeExtendsOnBid", 0)
-                as i64
-                * 1000,
             rift: RiftConfig::from_parser(p),
             log_chat: p.get_bool("LogChat", d.log_chat),
             log_items: p.get_bool("LogItems", d.log_items),
@@ -980,10 +918,6 @@ mod tests {
             [800000, 500000, 300000, 200000, 100000]
         );
         assert!(g.allow_race, "AllowRace=True");
-        assert!(
-            g.alt_item_auction_enabled,
-            "AltItemAuctionEnabled=True on this dist"
-        );
     }
 
     /// The dist ground-item auto-destroy block: NPC drops decay after 600 s,

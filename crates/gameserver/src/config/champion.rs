@@ -74,8 +74,6 @@ pub struct ChampionConfig {
     /// `ChampionRewardItems` — `id,count;id,count` pairs appended to a
     /// champion's drop list.
     pub reward_items: Vec<ItemHolder>,
-    /// `ChampionEnableInInstances` — allow the roll inside an instance.
-    pub enable_in_instances: bool,
 }
 
 impl Default for ChampionConfig {
@@ -103,7 +101,6 @@ impl Default for ChampionConfig {
             reward_higher_level_item_chance: 0,
             // Java's default string is "4356,10", parsed the same way.
             reward_items: vec![(4356, 10)],
-            enable_in_instances: false,
         }
     }
 }
@@ -151,7 +148,6 @@ impl ChampionConfig {
             ),
             reward_higher_level_item_chance: p.get_int("ChampionRewardHigherLvlItemChance", 100),
             reward_items: parse_reward_items(&p.get_string("ChampionRewardItems", "6393,1")),
-            enable_in_instances: p.get_bool("ChampionEnableInInstances", d.enable_in_instances),
         }
     }
 
@@ -230,7 +226,6 @@ mod tests {
         assert_eq!(c.reward_items, vec![(6393, 1)]);
         assert_eq!(c.reward_lower_level_item_chance, 0);
         assert_eq!(c.reward_higher_level_item_chance, 100);
-        assert!(!c.enable_in_instances);
     }
 
     #[test]

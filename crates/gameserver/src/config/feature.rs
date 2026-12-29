@@ -113,15 +113,10 @@ pub struct FeatureConfig {
     /// `ReinforceKnightUnitCost` — sub-pledge reputation prices.
     pub create_royal_guard_cost: i32,
     pub create_knight_unit_cost: i32,
-    pub reinforce_knight_unit_cost: i32,
     /// `ClanLevel{6,7,8}Cost`: the reputation each clan level costs.
     pub clan_level_reputation_costs: [i32; 3],
     /// `ClanLevel{6,7,8}Requirement`: the members each clan level needs.
     pub clan_level_member_requirements: [i32; 3],
-    /// `FortressBloodOathCount` — Blood Oaths paid per fortress owned. Read by
-    /// `Clan` in Java, but forts do not exist on this dist, so nothing ever
-    /// asks.
-    pub fortress_blood_oath_count: i32,
     /// `BloodAlliancePoints` / `BloodOathPoints` / `KnightsEpaulettePoints`
     /// — the clan reputation the Clan Traders give per exchange.
     pub blood_alliance_points: i32,
@@ -184,10 +179,8 @@ impl Default for FeatureConfig {
             reputation_score_per_kill: 1,
             create_royal_guard_cost: 5000,
             create_knight_unit_cost: 10_000,
-            reinforce_knight_unit_cost: 5000,
             clan_level_reputation_costs: [10_000, 20_000, 40_000],
             clan_level_member_requirements: [30, 80, 120],
-            fortress_blood_oath_count: 1,
             blood_alliance_points: 500,
             blood_oath_points: 200,
             knights_epaulette_points: 20,
@@ -378,8 +371,6 @@ impl FeatureConfig {
                 .get_int("ReputationScorePerKill", d.reputation_score_per_kill),
             create_royal_guard_cost: p.get_int("CreateRoyalGuardCost", d.create_royal_guard_cost),
             create_knight_unit_cost: p.get_int("CreateKnightUnitCost", d.create_knight_unit_cost),
-            reinforce_knight_unit_cost: p
-                .get_int("ReinforceKnightUnitCost", d.reinforce_knight_unit_cost),
             clan_level_reputation_costs: [
                 p.get_int("ClanLevel6Cost", d.clan_level_reputation_costs[0]),
                 p.get_int("ClanLevel7Cost", d.clan_level_reputation_costs[1]),
@@ -390,8 +381,6 @@ impl FeatureConfig {
                 p.get_int("ClanLevel7Requirement", d.clan_level_member_requirements[1]),
                 p.get_int("ClanLevel8Requirement", d.clan_level_member_requirements[2]),
             ],
-            fortress_blood_oath_count: p
-                .get_int("FortressBloodOathCount", d.fortress_blood_oath_count),
             blood_alliance_points: p.get_int("BloodAlliancePoints", d.blood_alliance_points),
             blood_oath_points: p.get_int("BloodOathPoints", d.blood_oath_points),
             knights_epaulette_points: p
@@ -414,7 +403,6 @@ mod row14_tests {
         assert_eq!(f.reputation_score_per_kill, 1);
         assert_eq!(f.create_royal_guard_cost, 5000);
         assert_eq!(f.create_knight_unit_cost, 10_000);
-        assert_eq!(f.reinforce_knight_unit_cost, 5000);
         assert_eq!(f.clan_level_reputation_costs, [10_000, 20_000, 40_000]);
         assert_eq!(f.clan_level_member_requirements, [30, 80, 120]);
         // **Every band is 0**, which is what makes the level-up grant inert.

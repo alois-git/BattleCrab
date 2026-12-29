@@ -175,13 +175,10 @@ fn the_summon_speed_cap_is_separate_from_the_players() {
 fn the_protection_and_karma_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert_eq!(c.player_spawn_protection, 600, "PlayerSpawnProtection");
-    assert_eq!(c.player_teleport_protection, 0, "never arms here");
     assert!(c.offset_on_teleport_enabled);
     assert_eq!(c.max_offset_on_teleport, 50);
     assert!(!c.alt_karma_player_can_be_killed_in_peace_zone);
-    assert!(c.alt_karma_player_can_teleport, "criminals teleport freely");
     assert!(c.alt_karma_player_can_trade, "criminals trade freely");
-    assert!(!c.disconnect_after_death);
     assert_eq!(c.teleport_offset(), 50, "enabled → the radius");
 }
 
@@ -270,9 +267,7 @@ fn the_enchant_and_augment_keys_parse_to_the_shipped_values() {
     assert!(c.disable_over_enchanting);
     assert!(c.over_enchant_protection);
     assert_eq!(c.over_enchant_punishment, IllegalActionPunishment::Jail);
-    assert!(!c.alt_allow_augment_pvp_items);
     assert!(!c.alt_allow_augment_trade);
-    assert!(c.alt_allow_augment_destroy);
     assert!(
         c.enchant_black_list.len() >= 19,
         "EnchantBlackList ships a real list, got {}",
@@ -526,9 +521,7 @@ fn the_over_enchant_sweep_destroys_only_the_offending_instance() {
 fn the_interruption_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert!(c.alt_game_cancel_cast, "`cast` enables the cast branch");
-    assert!(!c.alt_game_cancel_bow, "…and leaves the bow branch off");
     assert!(c.alt_game_stun_break, "CT_0 always lets a hit break a stun");
-    assert!(!c.fake_death_untarget);
     assert_eq!(c.effect_tick_ratio_ms, 666);
 }
 
@@ -619,14 +612,6 @@ fn a_roll_coexists_with_a_live_read_borrow_of_the_world() {
 fn the_cooldown_and_persistence_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert_eq!(c.armor_set_equip_active_skill_reuse_ms, 0, "not a CT_0 key");
-    assert!(!c.enable_modify_skill_reuse, "the override map is off…");
-    assert!(c.skill_reuse_list.is_empty(), "…and empty besides");
-    assert!(!c.subclass_store_skill_cooltime);
-    assert!(c.summon_store_skill_cooltime);
-    assert!(
-        !c.store_recipe_shop_list,
-        "manufacture stores are transient"
-    );
 }
 
 /// Completing an armour set grants its active skills; Java stamps a reuse on
@@ -710,15 +695,12 @@ fn a_zero_armour_set_reuse_stamps_nothing() {
 #[test]
 fn the_creation_and_loot_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
-    assert_eq!(c.starting_level, 1, "Java's `> 1` guard never fires");
-    assert_eq!(c.starting_sp, 0, "…nor its `> 0`");
     assert!(
         c.forbidden_names.contains(&"annou".to_string()),
         "the announcement lookalikes ship: {:?}",
         c.forbidden_names
     );
     assert!(!c.auto_loot_herbs, "herbs fall to the ground here");
-    assert!(c.auto_loot_slot_limit);
     assert!(
         !c.auto_loot_item_ids.contains(&57),
         "the list ships as `0`, which is not an item id"
@@ -849,7 +831,6 @@ fn the_subclass_keys_parse_to_the_shipped_values() {
     assert_eq!(c.base_subclass_level, 40);
     assert_eq!(c.max_subclass_level, 80);
     assert!(!c.alt_game_subclass_everywhere);
-    assert!(!c.auto_learn_fs_skills);
 }
 
 /// `SubClassHolder.MAX_LEVEL` — a subclass has its own ceiling,
@@ -903,13 +884,6 @@ fn a_subclass_stops_at_its_own_ceiling_and_the_base_class_does_not() {
 // ---------------------------------------------------------------------------
 // Cluster 9 — the last of Player.ini
 // ---------------------------------------------------------------------------
-
-#[test]
-fn the_last_character_keys_parse_to_the_shipped_values() {
-    let c = CharacterConfig::load_from(crate::data::DIST_GAME);
-    assert_eq!(c.player_movement_block_time_ms, 0, "seconds x 1000");
-    assert!(!c.silence_mode_exclude);
-}
 
 // ---------------------------------------------------------------------------
 // `MaximumPlayerLevel` — the level cap (docs/SCOPE.md, "The level cap")

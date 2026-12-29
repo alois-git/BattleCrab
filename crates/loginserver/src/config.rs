@@ -24,7 +24,6 @@ pub struct LoginConfig {
 
     pub show_licence: bool,
     pub auto_create_accounts: bool,
-    pub datapack_root: String,
 
     pub login_server_schedule_restart: bool,
     pub login_server_schedule_restart_time: i64,
@@ -83,8 +82,6 @@ impl LoginConfig {
 
             show_licence: p.get_bool("ShowLicence", true),
             auto_create_accounts: p.get_bool("AutoCreateAccounts", true),
-            datapack_root: p.get_string("DatapackRoot", "."),
-
             login_server_schedule_restart: p.get_bool("LoginRestartSchedule", false),
             login_server_schedule_restart_time: p.get_long("LoginRestartTime", 24),
 

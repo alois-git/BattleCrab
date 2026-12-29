@@ -195,7 +195,6 @@ pub struct CustomNpcConfig {
     /// exactly the same position; the feature is ported so that a GM spawn or
     /// an operator's own spawn file behaves the same in both.
     pub nobless_master_enabled: bool,
-    pub nobless_master_npc_id: i32,
     pub nobless_master_level: i32,
     /// `ItemId` / `ItemCount` — the price of the nobless (none when the
     /// count is 0).
@@ -210,7 +209,6 @@ impl Default for CustomNpcConfig {
         Self {
             chat_admin: false,
             nobless_master_enabled: false,
-            nobless_master_npc_id: 1003000,
             nobless_master_level: 80,
             nobless_master_item_id: 57,
             nobless_master_item_count: 0,
@@ -227,10 +225,11 @@ impl CustomNpcConfig {
         Self {
             chat_admin: chat.get_bool("ChatAdmin", true),
             nobless_master_enabled: nobless.get_bool("Enabled", d.nobless_master_enabled),
-            nobless_master_npc_id: nobless.get_int("NpcId", d.nobless_master_npc_id),
             nobless_master_level: nobless.get_int("LevelRequirement", d.nobless_master_level),
             nobless_master_item_id: nobless.get_int("ItemId", d.nobless_master_item_id),
-            nobless_master_item_count: i64::from(nobless.get_int("ItemCount", d.nobless_master_item_count as i32)),
+            nobless_master_item_count: i64::from(
+                nobless.get_int("ItemCount", d.nobless_master_item_count as i32),
+            ),
             nobless_master_tiara: nobless.get_bool("RewardTiara", d.nobless_master_tiara),
         }
     }

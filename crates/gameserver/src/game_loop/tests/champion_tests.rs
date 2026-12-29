@@ -40,7 +40,6 @@ fn champion_on() -> ChampionConfig {
         reward_items: vec![(6393, 1)],
         reward_lower_level_item_chance: 0,
         reward_higher_level_item_chance: 100,
-        ..Default::default()
     }
 }
 

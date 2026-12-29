@@ -21,9 +21,6 @@ pub struct AutoPlayConfig {
     pub potion: bool,
     pub skill: bool,
     pub item: bool,
-    /// `ResumeAutoPlay` (**False** here) — whether logging in restarts a loop
-    /// that was running at logout. The settings are restored either way.
-    pub resume: bool,
     /// `AssistLeader` (**False** here) — a party member targets whatever the
     /// leader targets, and follows them when the leader has no target.
     pub assist_leader: bool,
@@ -33,9 +30,6 @@ pub struct AutoPlayConfig {
     /// `DisabledSkillIds` / `DisabledItemIds` — both empty here.
     pub disabled_skills: HashSet<i32>,
     pub disabled_items: HashSet<i32>,
-    /// `AutoPlayLoginMessage` — an announcement on login; empty here, and Java
-    /// skips the packet entirely when it is.
-    pub login_message: String,
 }
 
 impl Default for AutoPlayConfig {
@@ -49,12 +43,10 @@ impl Default for AutoPlayConfig {
             potion: true,
             skill: true,
             item: true,
-            resume: false,
             assist_leader: false,
             premium_only: false,
             disabled_skills: HashSet::new(),
             disabled_items: HashSet::new(),
-            login_message: String::new(),
         }
     }
 }
@@ -77,12 +69,10 @@ impl AutoPlayConfig {
             potion: p.get_bool("EnableAutoPotion", d.potion),
             skill: p.get_bool("EnableAutoSkill", d.skill),
             item: p.get_bool("EnableAutoItem", d.item),
-            resume: p.get_bool("ResumeAutoPlay", d.resume),
             assist_leader: p.get_bool("AssistLeader", d.assist_leader),
             premium_only: p.get_bool("AutoPlayPremium", d.premium_only),
             disabled_skills: ids("DisabledSkillIds", "42"),
             disabled_items: ids("DisabledItemIds", ""),
-            login_message: p.get_string("AutoPlayLoginMessage", ""),
         }
     }
 }
@@ -96,7 +86,6 @@ mod tests {
         let cfg = AutoPlayConfig::load_from(crate::data::DIST_GAME);
         assert!(!cfg.enabled, "EnableAutoPlay = False (CT_0)");
         assert!(cfg.potion && cfg.skill && cfg.item, "all three sub-panels");
-        assert!(!cfg.resume, "a logout stops the loop");
         assert!(!cfg.assist_leader, "party assist ships off");
         assert!(!cfg.premium_only, "AutoPlayPremium = False");
         assert_eq!(
@@ -105,7 +94,6 @@ mod tests {
             "DisabledSkillIds = 42"
         );
         assert!(cfg.disabled_items.is_empty());
-        assert!(cfg.login_message.is_empty(), "no announcement configured");
     }
 
     /// The code defaults have to be **Java's**, not `bool::default()` — the

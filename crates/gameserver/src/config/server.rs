@@ -50,29 +50,18 @@ pub struct ServerConfig {
     pub packet_encryption: bool,
     pub request_id: i32,
     pub accept_alternate_id: bool,
-    /// `EnableHardwareInfo` (Server.ini): whether the server collects client
-    /// hardware fingerprints (False on this dist). Java gates the server-side
-    /// request on it; HWID punishments only bite when it is on (G31).
-    pub enable_hardware_info: bool,
 
     // Database.
     pub database_url: String,
-    pub database_login: String,
-    pub database_password: String,
     pub database_max_connections: u32,
-    pub database_test_connections: bool,
     pub backup_database: bool,
     pub backup_path: String,
-    pub backup_days: i32,
 
     // Data roots.
-    pub datapack_root: String,
-    pub script_root: String,
 
     // Player / world limits.
     pub pet_name_template: String,
     pub clan_name_template: String,
-    pub char_name_template: String,
     pub max_characters_number_per_account: i32,
     pub maximum_online_users: i32,
 
@@ -87,45 +76,15 @@ pub struct ServerConfig {
     // Thread pools (kept for parity/logging; the Rust runtime sizes itself).
     pub scheduled_thread_pool_size: i32,
     pub instant_thread_pool_size: i32,
-    pub threads_for_loading: bool,
 
     // Stability.
-    /// **Parsed and deliberately unread.** Java's `DeadlockWatcher` calls
-    /// `ThreadMXBean.findDeadlockedThreads()`, which reports cycles in monitor
-    /// ownership — a real hazard in Mobius, where game state is shared across a
-    /// thread pool behind `synchronized`. This port owns all mutable game state
-    /// on the single game thread and has **exactly one lock in the whole
-    /// gameserver** (`geo::GeoEngine::nswe_overrides`), taken only as a leaf:
-    /// every call site acquires it, reads or inserts, and drops it without
-    /// calling out. A deadlock needs two locks ordered differently or a
-    /// re-entrant acquisition; neither is expressible here, so the detector
-    /// would be a thread searching for a condition the architecture excludes.
-    ///
-    /// A stall watchdog behind this key — restarting when the game loop stops
-    /// advancing — **will not be ported**: it answers a different question
-    /// (wedged loop, not lock cycle), and putting it here would tell an
-    /// operator who set `DeadlockWatcher = True` that they have Java's
-    /// guarantee. If wanted, it is a separate feature under its own key.
-    ///
-    /// Kept because an operator's `Server.ini` sets it and a silently-dropped
-    /// key is worse than an honestly-inert one. **Re-check the lock count**
-    /// (`rg 'Mutex<|RwLock<' crates/gameserver/src`) before assuming this still
-    /// holds — the moment a second lock appears, the reasoning does not.
-    pub deadlock_detector: bool,
-    pub deadlock_check_interval: i32,
-    pub restart_on_deadlock: bool,
 
     // Scheduled restart.
     pub server_restart_schedule_enabled: bool,
-    pub server_restart_schedule_message: bool,
     pub server_restart_schedule_countdown: i32,
     pub server_restart_schedule: Vec<String>,
     pub server_restart_days: Vec<i32>,
-
     // Precautionary restart.
-    pub precautionary_restart_enabled: bool,
-    pub precautionary_restart_percentage: i32,
-    pub precautionary_restart_delay: i32,
 }
 
 impl ServerConfig {
@@ -154,26 +113,15 @@ impl ServerConfig {
             packet_encryption: p.get_bool("PacketEncryption", false),
             request_id: p.get_int("RequestServerID", 1),
             accept_alternate_id: p.get_bool("AcceptAlternateID", true),
-            enable_hardware_info: p.get_bool("EnableHardwareInfo", false),
-
             database_url: db.get_string(
                 "URL",
                 "jdbc:sqlite:interlude_classic.db?journal_mode=WAL&busy_timeout=5000",
             ),
-            database_login: db.get_string("Login", "root"),
-            database_password: db.get_string("Password", ""),
             database_max_connections: db.get_int("MaximumDatabaseConnections", 100).max(1) as u32,
-            database_test_connections: db.get_bool("TestDatabaseConnections", false),
             backup_database: db.get_bool("BackupDatabase", false),
             backup_path: super::datapack_path(root, &db.get_string("BackupPath", "../backup/")),
-            backup_days: db.get_int("BackupDays", 30),
-
-            datapack_root: super::datapack_path(root, &p.get_string("DatapackRoot", ".")),
-            script_root: super::datapack_path(root, &p.get_string("ScriptRoot", "./data/scripts")),
-
             pet_name_template: p.get_string("PetNameTemplate", ".*"),
             clan_name_template: p.get_string("ClanNameTemplate", ".*"),
-            char_name_template: p.get_string("CnameTemplate", ".*"),
             max_characters_number_per_account: p.get_int("CharMaxNumber", 7),
             maximum_online_users: p.get_int("MaximumOnlineUsers", 2000),
 
@@ -184,21 +132,10 @@ impl ServerConfig {
 
             scheduled_thread_pool_size: threads.get_int("ScheduledThreadPoolSize", -1),
             instant_thread_pool_size: threads.get_int("InstantThreadPoolSize", -1),
-            threads_for_loading: threads.get_bool("ThreadsForLoading", false),
-
-            deadlock_detector: p.get_bool("DeadlockWatcher", true),
-            deadlock_check_interval: p.get_int("DeadlockCheckInterval", 20),
-            restart_on_deadlock: p.get_bool("RestartOnDeadlock", false),
-
             server_restart_schedule_enabled: p.get_bool("ServerRestartScheduleEnabled", false),
-            server_restart_schedule_message: p.get_bool("ServerRestartScheduleMessage", false),
             server_restart_schedule_countdown: p.get_int("ServerRestartScheduleCountdown", 600),
             server_restart_schedule,
             server_restart_days,
-
-            precautionary_restart_enabled: p.get_bool("PrecautionaryRestartEnabled", false),
-            precautionary_restart_percentage: p.get_int("PrecautionaryRestartPercentage", 95),
-            precautionary_restart_delay: p.get_int("PrecautionaryRestartDelay", 60) * 1000,
         }
     }
 }

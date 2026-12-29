@@ -54,8 +54,6 @@ pub struct OlympiadConfig {
     pub hero_points: i32,
     /// `OlympiadMaxPoints` — the most a single match can move.
     pub max_points: i32,
-    /// `OlympiadLogFights`.
-    pub log_fights: bool,
     /// `OlympiadShowMonthlyWinners` — the ranking page shows last round.
     pub show_monthly_winners: bool,
     /// `OlympiadAnnounceGames` — match starts are announced to everyone.
@@ -100,7 +98,6 @@ impl Default for OlympiadConfig {
             gate_passes_per_point: 1000,
             hero_points: 300,
             max_points: 10,
-            log_fights: false,
             show_monthly_winners: true,
             announce_games: true,
             restricted_items: Vec::new(),
@@ -119,7 +116,11 @@ impl OlympiadConfig {
     pub fn load_from(root: &str) -> Self {
         let d = Self::default();
         let p = PropertiesParser::load_rel(root, OLYMPIAD_CONFIG_FILE);
-        let int_list = |raw: String| -> Vec<i32> { raw.split(',').filter_map(|s| s.trim().parse().ok()).collect() };
+        let int_list = |raw: String| -> Vec<i32> {
+            raw.split(',')
+                .filter_map(|s| s.trim().parse().ok())
+                .collect()
+        };
         let wait_time_secs = i64::from(p.get_int("OlympiadWaitTime", d.wait_time_secs as i32));
         Self {
             enabled: p.get_bool("OlympiadEnabled", d.enabled),
@@ -130,38 +131,50 @@ impl OlympiadConfig {
             weekly_period_ms: p.get_long("OlympiadWPeriod", d.weekly_period_ms),
             start_points: p.get_int("OlympiadStartPoints", d.start_points),
             weekly_points: p.get_int("OlympiadWeeklyPoints", d.weekly_points),
-            classed_participants: p.get_int("OlympiadClassedParticipants", d.classed_participants as i32).max(0)
-                as usize,
-            nonclassed_participants: p
-                .get_int("OlympiadNonClassedParticipants", d.nonclassed_participants as i32)
+            classed_participants: p
+                .get_int("OlympiadClassedParticipants", d.classed_participants as i32)
                 .max(0) as usize,
-            registration_display_number: p
-                .get_int("OlympiadRegistrationDisplayNumber", d.registration_display_number),
+            nonclassed_participants: p
+                .get_int(
+                    "OlympiadNonClassedParticipants",
+                    d.nonclassed_participants as i32,
+                )
+                .max(0) as usize,
+            registration_display_number: p.get_int(
+                "OlympiadRegistrationDisplayNumber",
+                d.registration_display_number,
+            ),
             battle_reward_item: p.get_int("OlympiadBattleRewItem", d.battle_reward_item),
             classed_reward_count: i64::from(
                 p.get_int("OlympiadClassedRewItemCount", d.classed_reward_count as i32),
             ),
-            nonclassed_reward_count: i64::from(
-                p.get_int("OlympiadNonClassedRewItemCount", d.nonclassed_reward_count as i32),
-            ),
+            nonclassed_reward_count: i64::from(p.get_int(
+                "OlympiadNonClassedRewItemCount",
+                d.nonclassed_reward_count as i32,
+            )),
             comp_reward_item: p.get_int("OlympiadCompRewItem", d.comp_reward_item),
-            gate_passes_per_point: i64::from(p.get_int("OlympiadGPPerPoint", d.gate_passes_per_point as i32)),
+            gate_passes_per_point: i64::from(
+                p.get_int("OlympiadGPPerPoint", d.gate_passes_per_point as i32),
+            ),
             hero_points: p.get_int("OlympiadHeroPoints", d.hero_points),
             max_points: p.get_int("OlympiadMaxPoints", d.max_points),
-            log_fights: p.get_bool("OlympiadLogFights", d.log_fights),
             show_monthly_winners: p.get_bool("OlympiadShowMonthlyWinners", d.show_monthly_winners),
             announce_games: p.get_bool("OlympiadAnnounceGames", d.announce_games),
             restricted_items: int_list(p.get_string("OlympiadRestrictedItems", "")),
-            disable_blessed_spiritshots: p
-                .get_bool("OlympiadDisableBlessedSpiritShots", d.disable_blessed_spiritshots),
+            disable_blessed_spiritshots: p.get_bool(
+                "OlympiadDisableBlessedSpiritShots",
+                d.disable_blessed_spiritshots,
+            ),
             enchant_limit: p.get_int("OlympiadEnchantLimit", d.enchant_limit),
             wait_time_secs: if ALLOWED_WAIT_TIMES_SECS.contains(&wait_time_secs) {
                 wait_time_secs
             } else {
                 FALLBACK_WAIT_TIME_SECS
             },
-            use_custom_period_settings: p
-                .get_bool("OlympiadUseCustomPeriodSettings", d.use_custom_period_settings),
+            use_custom_period_settings: p.get_bool(
+                "OlympiadUseCustomPeriodSettings",
+                d.use_custom_period_settings,
+            ),
             period: match p.get_string("OlympiadPeriod", "MONTH").trim() {
                 "DAY" => OlympiadPeriod::Day,
                 "WEEK" => OlympiadPeriod::Week,

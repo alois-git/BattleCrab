@@ -100,10 +100,6 @@ pub struct CharacterConfig {
     /// (`Player.getPrivateBuyStoreLimit`, race-dependent).
     pub max_pvtstore_buy_slots_dwarf: i32,
     pub max_pvtstore_buy_slots_other: i32,
-    /// `MaxPvtStoreSellSlots{Dwarf,Other}` (4 / 3 on this dist) — the sell
-    /// twin (`Player.getPrivateSellStoreLimit`).
-    pub max_pvtstore_sell_slots_dwarf: i32,
-    pub max_pvtstore_sell_slots_other: i32,
     /// `AltPartyRange`: also the max reward distance from a killed monster.
     pub alt_party_range: i32,
     /// `Delevel` (CT_0 `PLAYER_DELEVEL`): whether a death costs experience at
@@ -292,10 +288,6 @@ pub struct CharacterConfig {
     /// (and Java's default) — `storeEffect` drops them at logout; this dist's
     /// Player.ini turns them on.
     pub alt_store_dances: bool,
-    /// `DanceCancelBuff`: whether a dance/song may be stripped by the client's
-    /// alt+click buff-cancel (`RequestDispel`). Java default False; this dist's
-    /// Player.ini sets it True.
-    pub dance_cancel_buff: bool,
     /// `DebuffOverridesBuff`: a buff cannot replace a debuff of its abnormal
     /// type at the same level. Java default False; this dist sets it True.
     pub debuff_overrides_buff: bool,
@@ -323,11 +315,6 @@ pub struct CharacterConfig {
     /// The port's peace-zone gate is already unconditional, which is the same
     /// behaviour.
     pub alt_karma_player_can_be_killed_in_peace_zone: bool,
-    /// `AltKarmaPlayerCanTeleport` — **True**, and Java's guards are all
-    /// `if (!ALT_GAME_KARMA_PLAYER_CAN_TELEPORT && getKarma() > 0)`, so with it
-    /// on a criminal teleports freely. Inert at this value; carried beside its
-    /// two siblings so the trio reads as one rule.
-    pub alt_karma_player_can_teleport: bool,
     /// `AltKarmaPlayerCanTrade` — **True**, same shape: the `TradeRequest` and
     /// `RequestGiveItemToPet` refusals never fire.
     pub alt_karma_player_can_trade: bool,
@@ -340,21 +327,11 @@ pub struct CharacterConfig {
     /// (`Player.onActionRequest`), so the 600 here is a ceiling and not ten
     /// minutes of safety.
     pub player_spawn_protection: i32,
-    /// `PlayerTeleportProtection` (seconds) — the same idea after a teleport,
-    /// except that this one *is* real invulnerability
-    /// (`Player.isInvul() = super.isInvul() || isTeleportProtected()`).
-    /// **0 on this dist**, so it never arms; the port parses it and does not
-    /// wire the invulnerability, because that branch cannot fire here.
-    pub player_teleport_protection: i32,
     /// `OffsetOnTeleportEnabled` / `MaxOffsetOnTeleport` — scatter a teleport
     /// arrival inside a radius instead of stacking everyone on the exact point
     /// (`Creature.teleToLocation`'s `randomOffset`).
     pub offset_on_teleport_enabled: bool,
     pub max_offset_on_teleport: i32,
-    /// `DisconnectAfterDeath` — **False**. Java would kick the player when the
-    /// "to village" window is dismissed and shorten the corpse decay to an
-    /// hour; neither fires at this value.
-    pub disconnect_after_death: bool,
 
     // --- What may be enchanted, and what may be augmented ------------------
     /// `EnchantBlackList` — item ids that refuse enchanting outright. Java
@@ -401,10 +378,6 @@ pub struct CharacterConfig {
     /// `JAIL` here; shares the `Util.handleIllegalPlayerAction` plumbing with
     /// `General.ini`'s `DefaultPunish`.
     pub over_enchant_punishment: crate::model::punishment::IllegalActionPunishment,
-    /// `AltAllowAugmentPvPItems` — **False**, and **unreachable on this dist**:
-    /// the gate is `item.isPvp() && !config`, and no item in
-    /// `data/stats/items` declares `is_pvp` at all.
-    pub alt_allow_augment_pvp_items: bool,
     /// `AltAllowAugmentTrade` — CT_0 default **False**. CT_0 `Item.isTradeable`,
     /// `isSellable` and `isDropable` check the template flag first, then
     /// answer this for an augmented item (`items::augment_trade_allowed`):
@@ -413,9 +386,6 @@ pub struct CharacterConfig {
     pub alt_allow_augment_trade: bool,
     /// `AltBlacksmithUseRecipes`: multisell crafting consumes the recipe.
     pub alt_blacksmith_use_recipes: bool,
-    /// `AltAllowAugmentDestroy` — **True**, so `Item.isDestroyable`'s
-    /// `if (!config && isAugmented()) return false` never fires.
-    pub alt_allow_augment_destroy: bool,
 
     // --- Clan and alliance timers -----------------------------------------
     /// `DaysBeforeJoinAClan` — the rejoin penalty stamped on a member who
@@ -462,13 +432,8 @@ pub struct CharacterConfig {
     /// With `cast` off, damage never interrupts a cast. Nothing reads `bow`
     /// yet.
     pub alt_game_cancel_cast: bool,
-    pub alt_game_cancel_bow: bool,
     /// A hit on a stunned target may free them. `true` outside tests.
     pub alt_game_stun_break: bool,
-    /// `FakeDeathUntarget` — **False**, so the sweep that clears the feigning
-    /// player out of everyone else's target slot never runs. The port has no
-    /// such sweep, which is the same behaviour.
-    pub fake_death_untarget: bool,
     /// `EffectTickRatio` (ms) — the period of one effect "tick", so a
     /// `ticks="N"` effect fires every `N × ratio` ms and each tick is worth
     /// `power × N × ratio / 1000` (`AbstractEffect.getTicksMultiplier`).
@@ -479,34 +444,8 @@ pub struct CharacterConfig {
     /// armour set's active skills when the set completes. Not a CT_0 key:
     /// CT_0 stamps nothing, so this is `0` (disabled) outside tests.
     pub armor_set_equip_active_skill_reuse_ms: i32,
-    /// `EnableModifySkillReuse` / `SkillReuseList` — an override map keyed by
-    /// skill id that replaces a skill's declared reuse. **The flag is False and
-    /// the list is empty**, and Java's guard is
-    /// `if (ENABLE_MODIFY_SKILL_REUSE && SKILL_REUSE_LIST.containsKey(id))`, so
-    /// neither half can fire. The list is parsed so a value put there is
-    /// visible; honouring it would go in `Skill`'s reuse lookup.
-    pub enable_modify_skill_reuse: bool,
-    pub skill_reuse_list: HashMap<i32, i32>,
-    /// `SubclassStoreSkillCooltime` — Java's `setActiveClass` calls
-    /// `store(SUBCLASS_STORE_SKILL_COOLTIME)`. Despite its name the key decides
-    /// whether the *buffs* are kept for the class being left; cooldowns always
-    /// are. Not read: only the shipped value, False, is supported.
-    pub subclass_store_skill_cooltime: bool,
-    /// `SummonStoreSkillCooltime` — whether a pet/servitor's effects and skill
-    /// cooldowns survive an unsummon (`Pet.storeEffect`). The port does not
-    /// persist summon effects at all, so nothing reads this yet.
-    pub summon_store_skill_cooltime: bool,
-    /// `StoreRecipeShopList` — whether a manufacture store's contents survive a
-    /// logout. **False**, which is exactly the port's behaviour: manufacture
-    /// stores are transient. Turning it on would need the persistence added.
-    pub store_recipe_shop_list: bool,
 
     // --- Character creation, and what a kill drops in your lap ------------
-    /// `StartingLevel` / `StartingSP` — what a freshly created character
-    /// starts on. Java guards both (`> 1`, `> 0`), and this dist ships the
-    /// neutral 1 and 0, so neither add fires.
-    pub starting_level: i32,
-    pub starting_sp: i64,
     /// `ForbiddenNames` — substrings a character name may not contain, matched
     /// case-insensitively. The shipped list is announcement lookalikes
     /// (`annou`, `ammou`, …), which stop a player naming themselves something
@@ -522,12 +461,6 @@ pub struct CharacterConfig {
     /// flags say. Ships as `0`, which is not an item id, so the set is
     /// effectively empty.
     pub auto_loot_item_ids: std::collections::HashSet<i32>,
-    /// `AutoLootSlotLimit` — **True**, which reduces
-    /// `PlayerInventory.validateCapacity` to "quest items against the quest
-    /// limit, everything else against the normal one" — what the port already
-    /// does. The `False` branch is Java's quirk of checking a zero-slot add
-    /// against the *quest* limit.
-    pub auto_loot_slot_limit: bool,
 
     /// `MaximumPlayerLevel` (dist **80**), **stored the way Java stores it**:
     /// `Config.PLAYER_MAXIMUM_LEVEL` is the ini value **plus one**, because
@@ -557,22 +490,8 @@ pub struct CharacterConfig {
     /// than only one matching the class's race and teach type. The port has no
     /// such gate, which is the same behaviour.
     pub alt_game_subclass_everywhere: bool,
-    /// `AutoLearnForgottenScrollSkills` — whether the `AutoLearnSkills` grant
-    /// also hands out Forgotten Scroll skills. Reachable here (`AutoLearnSkills`
-    /// is **True**) but empty-handed: this dist's base-class trees carry no
-    /// forgotten-scroll entries for it to include.
-    pub auto_learn_fs_skills: bool,
 
     // --- The last of Player.ini ----------------------------------------
-    /// `NpcTalkBlockingTime`, in **milliseconds** (Java multiplies the key by
-    /// 1000 at parse) — how long a player is pinned in place after opening an
-    /// NPC dialog. **0**, and every use site is guarded on `> 0`.
-    pub player_movement_block_time_ms: i32,
-    /// `SilenceModeExclude` — whether silence mode keeps a per-player
-    /// exclusion list (friends still get through). **False**, and the port
-    /// models no player-facing silence mode at all — only the GM startup flag
-    /// in `General.ini` — so there is no list to exclude from.
-    pub silence_mode_exclude: bool,
     /// `TeleportWhileSiegeInProgress`: may a gatekeeper send anyone to (or from)
     /// a castle town whose siege is running? **False** on this dist (Java's
     /// default is true), so both gates in `TeleportHolder.doTeleport` are live.
@@ -604,13 +523,6 @@ pub struct CharacterConfig {
     /// `Formulas.calcMagicDam`/`calcManaDam` resist branch. With it off, magic
     /// damage always lands at full strength regardless of the level gap.
     pub magic_failures: bool,
-    /// `EnableModifySkillDuration` + `SkillDurationList` (`skillId,seconds;…`):
-    /// when enabled, a landed buff/debuff's `abnormalTime` is overridden by the
-    /// list value at skill-load time (Java `Skill` constructor), overriding the
-    /// XML `abnormalTime`. On this dist it stretches songs/dances/buffs to 2h.
-    /// Toggles (`operateType=T`) are exempt; enchanted levels (100–139) add the
-    /// override to the base time instead of replacing it.
-    pub enable_modify_skill_duration: bool,
     pub skill_duration_list: HashMap<i32, i32>,
 }
 
@@ -641,8 +553,6 @@ impl Default for CharacterConfig {
             alt_party_range: 1500,
             max_pvtstore_buy_slots_dwarf: 5,
             max_pvtstore_buy_slots_other: 4,
-            max_pvtstore_sell_slots_dwarf: 4,
-            max_pvtstore_sell_slots_other: 3,
             player_delevel: true,
             peace_zone_death_no_penalty: true,
             random_respawn_in_town: true,
@@ -707,20 +617,16 @@ impl Default for CharacterConfig {
             dance_consume_additional_mp: true,
             store_skill_cooltime: true,
             alt_store_dances: false,
-            dance_cancel_buff: false,
             debuff_overrides_buff: false,
             max_free_teleport_level: 99,
             alt_recommend: false,
             alt_karma_player_can_use_gk: false,
             alt_karma_player_can_shop: true,
             alt_karma_player_can_be_killed_in_peace_zone: false,
-            alt_karma_player_can_teleport: true,
             alt_karma_player_can_trade: true,
             player_spawn_protection: 600,
-            player_teleport_protection: 0,
             offset_on_teleport_enabled: true,
             max_offset_on_teleport: 50,
-            disconnect_after_death: false,
             enchant_black_list: Vec::new(),
             augmentation_black_list: Vec::new(),
             retail_like_augmentation: false,
@@ -731,10 +637,8 @@ impl Default for CharacterConfig {
             disable_over_enchanting: true,
             over_enchant_protection: true,
             over_enchant_punishment: crate::model::punishment::IllegalActionPunishment::Jail,
-            alt_allow_augment_pvp_items: false,
             alt_allow_augment_trade: false,
             alt_blacksmith_use_recipes: true,
-            alt_allow_augment_destroy: true,
             alt_clan_join_days: 1,
             alt_clan_create_days: 10,
             alt_clan_dissolve_days: 1,
@@ -747,36 +651,22 @@ impl Default for CharacterConfig {
             alt_command_channel_friends: true,
             life_crystal_needed: true,
             alt_game_cancel_cast: true,
-            alt_game_cancel_bow: false,
             alt_game_stun_break: true,
-            fake_death_untarget: false,
             effect_tick_ratio_ms: 666,
             armor_set_equip_active_skill_reuse_ms: 60_000,
-            enable_modify_skill_reuse: false,
-            skill_reuse_list: HashMap::new(),
-            subclass_store_skill_cooltime: true,
-            summon_store_skill_cooltime: true,
-            store_recipe_shop_list: false,
-            starting_level: 1,
-            starting_sp: 0,
             forbidden_names: Vec::new(),
             auto_loot_herbs: false,
             auto_loot_item_ids: std::collections::HashSet::new(),
-            auto_loot_slot_limit: true,
             // The dist's 80, incremented as Java does.
             maximum_player_level: 81,
             base_subclass_level: 40,
             max_subclass_level: 80,
             alt_game_subclass_everywhere: true,
-            auto_learn_fs_skills: true,
-            player_movement_block_time_ms: 0,
-            silence_mode_exclude: false,
             teleport_while_siege_in_progress: true,
             unstuck_interval: 300,
             teleport_watchdog_timeout_ticks: 0,
             calculate_magic_success_by_skill_magic_level: true,
             magic_failures: true,
-            enable_modify_skill_duration: false,
             skill_duration_list: HashMap::new(),
         }
     }
@@ -925,10 +815,6 @@ impl CharacterConfig {
                 .get_int("MaxPvtStoreBuySlotsDwarf", d.max_pvtstore_buy_slots_dwarf),
             max_pvtstore_buy_slots_other: p
                 .get_int("MaxPvtStoreBuySlotsOther", d.max_pvtstore_buy_slots_other),
-            max_pvtstore_sell_slots_dwarf: p
-                .get_int("MaxPvtStoreSellSlotsDwarf", d.max_pvtstore_sell_slots_dwarf),
-            max_pvtstore_sell_slots_other: p
-                .get_int("MaxPvtStoreSellSlotsOther", d.max_pvtstore_sell_slots_other),
             alt_party_range: p.get_int("AltPartyRange", d.alt_party_range),
             player_delevel: p.get_bool("Delevel", d.player_delevel),
             peace_zone_death_no_penalty: p
@@ -1024,7 +910,6 @@ impl CharacterConfig {
                 .get_bool("DanceConsumeAdditionalMP", d.dance_consume_additional_mp),
             store_skill_cooltime: p.get_bool("StoreSkillCooltime", d.store_skill_cooltime),
             alt_store_dances: p.get_bool("AltStoreDances", true),
-            dance_cancel_buff: p.get_bool("DanceCancelBuff", d.dance_cancel_buff),
             debuff_overrides_buff: p.get_bool("DebuffOverridesBuff", d.debuff_overrides_buff),
             max_free_teleport_level: p.get_int("MaxFreeTeleportLevel", 40),
             alt_recommend: p.get_bool("AltRecommend", d.alt_recommend),
@@ -1036,17 +921,12 @@ impl CharacterConfig {
                 "AltKarmaPlayerCanBeKilledInPeaceZone",
                 d.alt_karma_player_can_be_killed_in_peace_zone,
             ),
-            alt_karma_player_can_teleport: p
-                .get_bool("AltKarmaPlayerCanTeleport", d.alt_karma_player_can_teleport),
             alt_karma_player_can_trade: p
                 .get_bool("AltKarmaPlayerCanTrade", d.alt_karma_player_can_trade),
             player_spawn_protection: p.get_int("PlayerSpawnProtection", d.player_spawn_protection),
-            player_teleport_protection: p
-                .get_int("PlayerTeleportProtection", d.player_teleport_protection),
             offset_on_teleport_enabled: p
                 .get_bool("OffsetOnTeleportEnabled", d.offset_on_teleport_enabled),
             max_offset_on_teleport: p.get_int("MaxOffsetOnTeleport", d.max_offset_on_teleport),
-            disconnect_after_death: p.get_bool("DisconnectAfterDeath", d.disconnect_after_death),
             enchant_black_list: parse_id_list(&p.get_string("EnchantBlackList", "7816,7817,7818,7819,7820,7821,7822,7823,7824,7825,7826,7827,7828,7829,7830,7831,13293,13294,13296")),
             augmentation_black_list: parse_id_list(&p.get_string("AugmentationBlackList", "6656,6657,6658,6659,6660,6661,6662,8191")),
             retail_like_augmentation: p
@@ -1089,13 +969,9 @@ impl CharacterConfig {
                 crate::model::punishment::IllegalActionPunishment::find_by_name(
                     &p.get_string("OverEnchantPunishment", "JAIL"),
                 ),
-            alt_allow_augment_pvp_items: p
-                .get_bool("AltAllowAugmentPvPItems", d.alt_allow_augment_pvp_items),
             alt_allow_augment_trade: p.get_bool("AltAllowAugmentTrade", d.alt_allow_augment_trade),
             alt_blacksmith_use_recipes: p
                 .get_bool("AltBlacksmithUseRecipes", d.alt_blacksmith_use_recipes),
-            alt_allow_augment_destroy: p
-                .get_bool("AltAllowAugmentDestroy", d.alt_allow_augment_destroy),
             alt_clan_join_days: p.get_int("DaysBeforeJoinAClan", d.alt_clan_join_days),
             alt_clan_create_days: p.get_int("DaysBeforeCreateAClan", d.alt_clan_create_days),
             alt_clan_dissolve_days: p
@@ -1127,26 +1003,10 @@ impl CharacterConfig {
                 .get_bool("AltCommandChannelFriends", false),
             life_crystal_needed: p.get_bool("LifeCrystalNeeded", d.life_crystal_needed),
             alt_game_cancel_cast: cancel_by_hit(&p.get_string("AltGameCancelByHit", "cast")).0,
-            alt_game_cancel_bow: cancel_by_hit(&p.get_string("AltGameCancelByHit", "cast")).1,
             alt_game_stun_break: true,
-            fake_death_untarget: p.get_bool("FakeDeathUntarget", d.fake_death_untarget),
             effect_tick_ratio_ms: p.get_long("EffectTickRatio", d.effect_tick_ratio_ms),
             // Not a CT_0 key: CT_0 armor sets put no reuse on equip.
             armor_set_equip_active_skill_reuse_ms: 0,
-            enable_modify_skill_reuse: p
-                .get_bool("EnableModifySkillReuse", d.enable_modify_skill_reuse),
-            // Same `id,value;…` shape the Olympiad items list uses.
-            skill_reuse_list: parse_tuples_separated_by_semicolon(
-                &p.get_string("SkillReuseList", ""),
-            ),
-            subclass_store_skill_cooltime: p.get_bool(
-                "SubclassStoreSkillCooltime",
-                false),
-            summon_store_skill_cooltime: p
-                .get_bool("SummonStoreSkillCooltime", d.summon_store_skill_cooltime),
-            store_recipe_shop_list: p.get_bool("StoreRecipeShopList", d.store_recipe_shop_list),
-            starting_level: p.get_int("StartingLevel", d.starting_level),
-            starting_sp: p.get_long("StartingSP", d.starting_sp),
             forbidden_names: p
                 .get_string("ForbiddenNames", "annou,ammou,amnou,anmou,anou,amou")
                 .split(',')
@@ -1159,7 +1019,6 @@ impl CharacterConfig {
                 .split(',')
                 .filter_map(|id| id.trim().parse().ok())
                 .collect(),
-            auto_loot_slot_limit: p.get_bool("AutoLootSlotLimit", d.auto_loot_slot_limit),
             // `PLAYER_MAXIMUM_LEVEL = getByte("MaximumPlayerLevel", 90);
             // PLAYER_MAXIMUM_LEVEL++;` — the increment is part of the read.
             maximum_player_level: p.get_int("MaximumPlayerLevel", 80) + 1,
@@ -1167,11 +1026,6 @@ impl CharacterConfig {
             max_subclass_level: p.get_int("MaxSubclassLevel", d.max_subclass_level),
             alt_game_subclass_everywhere: p
                 .get_bool("AltSubclassEverywhere", false),
-            auto_learn_fs_skills: p
-                .get_bool("AutoLearnForgottenScrollSkills", false),
-            // Java stores this one already in millis (`getInt(...) * 1000`).
-            player_movement_block_time_ms: p.get_int("NpcTalkBlockingTime", 0) * 1000,
-            silence_mode_exclude: p.get_bool("SilenceModeExclude", d.silence_mode_exclude),
             teleport_while_siege_in_progress: p.get_bool(
                 "TeleportWhileSiegeInProgress",
                 false),
@@ -1186,11 +1040,9 @@ impl CharacterConfig {
                 d.calculate_magic_success_by_skill_magic_level,
             ),
             magic_failures: p.get_bool("MagicFailures", d.magic_failures),
-            enable_modify_skill_duration: p
-                .get_bool("EnableModifySkillDuration", d.enable_modify_skill_duration),
             // Java only builds the map when the flag is set; keep it empty otherwise.
             skill_duration_list: if p
-                .get_bool("EnableModifySkillDuration", d.enable_modify_skill_duration)
+                .get_bool("EnableModifySkillDuration", false)
             {
                 parse_tuples_separated_by_semicolon(&p.get_string("SkillDurationList", ""))
             } else {

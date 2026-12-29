@@ -263,7 +263,6 @@ fn raid_multipliers_scale_only_raids_and_are_neutral_at_the_shipped_value() {
     let mut cfg = world.cfg.clone();
     cfg.npc.raid_p_atk_multiplier = 2.0;
     cfg.npc.raid_m_atk_multiplier = 3.0;
-    cfg.npc.raid_p_def_multiplier = 4.0;
     cfg.npc.raid_m_def_multiplier = 5.0;
     let boosted_raid = finalize(&cfg, true);
     let boosted_plain = finalize(&cfg, false);
@@ -274,13 +273,6 @@ fn raid_multipliers_scale_only_raids_and_are_neutral_at_the_shipped_value() {
     let ratio = |a: f64, b: f64| (a / b).round() as i32;
     assert_eq!(ratio(boosted_raid.p_atk, shipped_raid.p_atk), 2, "p.atk ×2");
     assert_eq!(ratio(boosted_raid.m_atk, shipped_raid.m_atk), 3, "m.atk ×3");
-    // CT_0 `PDefenseFinalizer` has no raid pass: `RaidPDefenceMultiplier`
-    // is loaded and read by nothing.
-    assert_eq!(
-        ratio(boosted_raid.p_def, shipped_raid.p_def),
-        1,
-        "p.def untouched"
-    );
     assert_eq!(ratio(boosted_raid.m_def, shipped_raid.m_def), 5, "m.def ×5");
 }
 
@@ -319,7 +311,6 @@ fn the_thirteen_npc_keys_parse_to_the_shipped_values() {
     // The four stat multipliers ship as `100` and Java divides by 100.
     assert_eq!(c.raid_p_atk_multiplier, 1.0, "RaidPAttackMultiplier");
     assert_eq!(c.raid_m_atk_multiplier, 1.0, "RaidMAttackMultiplier");
-    assert_eq!(c.raid_p_def_multiplier, 1.0, "RaidPDefenceMultiplier");
     assert_eq!(c.raid_m_def_multiplier, 1.0, "RaidMDefenceMultiplier");
     assert_eq!(
         c.raid_min_respawn_multiplier, 1.0,
@@ -331,10 +322,4 @@ fn the_thirteen_npc_keys_parse_to_the_shipped_values() {
     );
     assert!(c.alt_attackable_npcs, "AltAttackableNpcs");
     // The three inert ones, at the values that make them inert.
-    assert!(c.alt_mob_agro_in_peace_zone, "AltMobAgroInPeaceZone");
-    assert!(
-        !c.attackables_camp_player_corpses,
-        "AttackablesCampPlayerCorpses"
-    );
-    assert!(!c.guard_attack_aggro_mob, "GuardAttackAggroMob");
 }

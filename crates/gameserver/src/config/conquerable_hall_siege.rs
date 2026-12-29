@@ -11,9 +11,6 @@ pub struct ConquerableHallSiegeConfig {
     pub min_clan_level: i32,
     /// `MaxAttackers`: the most clans one hall accepts.
     pub max_attackers: usize,
-    /// `MaxFlagsPerClan`. CT_0 reads it but nothing uses it: the headquarters
-    /// limit of a hall siege is Siege.ini's `MaxFlags`, like a castle's.
-    pub max_flags_per_clan: i32,
 }
 
 /// The shipped values, built without a parser so that a default does not
@@ -23,7 +20,6 @@ impl Default for ConquerableHallSiegeConfig {
         Self {
             min_clan_level: 4,
             max_attackers: 10,
-            max_flags_per_clan: 1,
         }
     }
 }
@@ -40,7 +36,6 @@ impl ConquerableHallSiegeConfig {
         Self {
             min_clan_level: p.get_int("MinClanLevel", 4),
             max_attackers: p.get_int("MaxAttackers", 10).max(0) as usize,
-            max_flags_per_clan: p.get_int("MaxFlagsPerClan", 1),
         }
     }
 }

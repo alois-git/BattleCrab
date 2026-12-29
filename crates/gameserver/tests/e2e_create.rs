@@ -68,7 +68,6 @@ fn login_config() -> loginserver::config::LoginConfig {
         max_connection_per_ip: 50,
         show_licence: true,
         auto_create_accounts: true,
-        datapack_root: ".".into(),
         login_server_schedule_restart: false,
         login_server_schedule_restart_time: 24,
         backup_database: false,
@@ -598,7 +597,11 @@ async fn full_login_to_character_create() {
     // CT_0 `initNewChar` sends a fresh CharSelectionInfo (now 1 character),
     // then CharCreateOk (int 1).
     let list = g.recv().await;
-    assert_eq!(list[0], sop::CHAR_SELECT_INFO, "CharSelectionInfo after create");
+    assert_eq!(
+        list[0],
+        sop::CHAR_SELECT_INFO,
+        "CharSelectionInfo after create"
+    );
     assert_eq!(i32::from_le_bytes(list[1..5].try_into().unwrap()), 1);
     let created = g.recv().await;
     assert_eq!(
@@ -982,7 +985,11 @@ async fn drop_check() {
     w.write_i32(0);
     w.write_i32(0);
     g.send(&w.into_bytes()).await;
-    assert_eq!(g.recv().await[0], sop::CHAR_SELECT_INFO, "CharSelectionInfo");
+    assert_eq!(
+        g.recv().await[0],
+        sop::CHAR_SELECT_INFO,
+        "CharSelectionInfo"
+    );
     assert_eq!(g.recv().await[0], sop::CHAR_CREATE_OK, "CharCreateOk");
     drop(g);
     tokio::time::sleep(Duration::from_millis(300)).await;

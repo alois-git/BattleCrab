@@ -20,15 +20,10 @@ pub struct DualboxConfig {
     /// `DualboxCheckMaxPlayersPerIP` — characters per IP allowed in game at
     /// once (0 here: unlimited). Read at character select.
     pub max_players_per_ip: i32,
-    /// `DualboxCheckMaxOlympiadParticipantsPerIP` (1 here). No consumer yet.
-    pub max_olympiad_participants_per_ip: i32,
     /// `DualboxCheckMaxL2EventParticipantsPerIP` (**1** here) — participants per
     /// IP in an event. No consumer yet. `0` means unlimited,
     /// and Java skips the check entirely at 0 rather than treating it as a cap.
     pub max_event_participants_per_ip: i32,
-    /// `DualboxCountOfflineTraders` (False here) — whether an offline shop still
-    /// counts against its IP. No consumer yet.
-    pub count_offline_traders: bool,
     /// `DualboxCheckWhitelist` — `address,extra;address,extra…`, an *additional*
     /// allowance per address on top of every cap above. Java hashes the resolved
     /// `InetAddress`; the port keys by the literal string, which is equivalent
@@ -45,10 +40,7 @@ impl DualboxConfig {
         let whitelist = parse_whitelist(&p.get_string("DualboxCheckWhitelist", "127.0.0.1,0"));
         Self {
             max_players_per_ip: p.get_int("DualboxCheckMaxPlayersPerIP", 0),
-            max_olympiad_participants_per_ip: p
-                .get_int("DualboxCheckMaxOlympiadParticipantsPerIP", 0),
             max_event_participants_per_ip: p.get_int("DualboxCheckMaxL2EventParticipantsPerIP", 0),
-            count_offline_traders: p.get_bool("DualboxCountOfflineTraders", false),
             whitelist,
         }
     }

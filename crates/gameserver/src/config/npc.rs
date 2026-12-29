@@ -118,7 +118,6 @@ pub struct NpcConfig {
     /// a hundredfold.
     pub raid_p_atk_multiplier: f64,
     pub raid_m_atk_multiplier: f64,
-    pub raid_p_def_multiplier: f64,
     pub raid_m_def_multiplier: f64,
     /// `RaidMinRespawnMultiplier` / `RaidMaxRespawnMultiplier` — scale a raid
     /// boss's respawn window. Both 1.0 here.
@@ -137,12 +136,6 @@ pub struct NpcConfig {
     // with it. They are carried so the values are visible and so a change of
     // mind is an edit at one named place rather than a new concept.
     //
-    /// `AltMobAgroInPeaceZone` — **True**. `AttackableAI:169` reads
-    /// `if (!ALT_MOB_AGRO_IN_PEACEZONE && target.isInsideZone(PEACE) &&
-    /// target.isInsideZone(NO_PVP))`, so with it on the skip never fires and
-    /// mobs aggro everywhere. The port has no peace-zone aggro gate, which is
-    /// that same behaviour.
-    pub alt_mob_agro_in_peace_zone: bool,
     /// `AltAttackableNpcs` — **False** on this dist (Java/retail default
     /// `True`). It feeds `Npc.canBeAttacked()`, not
     /// `isAttackable()`, and the one caller is `Creature.onForcedAttack`'s
@@ -151,21 +144,6 @@ pub struct NpcConfig {
     /// `combat::target::npc_can_be_attacked` on the Ctrl-attack path; skills
     /// never consult it (Java's `Enemy.java` doesn't either).
     pub alt_attackable_npcs: bool,
-    /// `AttackablesCampPlayerCorpses` — **False**: `AttackableAI:486` folds
-    /// `(target.isPlayer() && !ATTACKABLES_CAMP_PLAYER_CORPSES &&
-    /// target.isAlikeDead())` into the drift-home test, so a mob that killed
-    /// someone out past `MaxDriftRange` walks back instead of standing over
-    /// the body. The port lands there by a shorter route: `think_attack` drops
-    /// a dead target from the aggro list, so the very next think takes the
-    /// no-target branch and goes home. Wiring `True` would mean *keeping* a
-    /// corpse as a target, which is a real change to the attack loop for no
-    /// gain at this dist's value.
-    pub attackables_camp_player_corpses: bool,
-    /// `GuardAttackAggroMob` — **False**, and `Monster:74` reads
-    /// `if (GUARD_ATTACK_AGGRO_MOB && getTemplate().isAggressive() &&
-    /// (attacker instanceof Guard))`, so the branch never runs: a guard
-    /// hitting an aggressive monster does not make it turn on the guard.
-    pub guard_attack_aggro_mob: bool,
 }
 
 impl Default for NpcConfig {
@@ -207,16 +185,12 @@ impl Default for NpcConfig {
             inventory_maximum_pet: 12,
             raid_p_atk_multiplier: 1.0,
             raid_m_atk_multiplier: 1.0,
-            raid_p_def_multiplier: 1.0,
             raid_m_def_multiplier: 1.0,
             raid_min_respawn_multiplier: 1.0,
             raid_max_respawn_multiplier: 1.0,
             spoiled_corpse_extend_time: 10,
             corpse_consume_skill_allowed_time_before_decay: 2000,
-            alt_mob_agro_in_peace_zone: true,
             alt_attackable_npcs: true,
-            attackables_camp_player_corpses: false,
-            guard_attack_aggro_mob: false,
         }
     }
 }
@@ -291,7 +265,6 @@ impl NpcConfig {
             // Java stores these already divided by 100 — see the field docs.
             raid_p_atk_multiplier: f64::from(p.get_float("RaidPAttackMultiplier", 100.0)) / 100.0,
             raid_m_atk_multiplier: f64::from(p.get_float("RaidMAttackMultiplier", 100.0)) / 100.0,
-            raid_p_def_multiplier: f64::from(p.get_float("RaidPDefenceMultiplier", 100.0)) / 100.0,
             raid_m_def_multiplier: f64::from(p.get_float("RaidMDefenceMultiplier", 100.0)) / 100.0,
             raid_min_respawn_multiplier: f64::from(p.get_float(
                 "RaidMinRespawnMultiplier",
@@ -307,14 +280,7 @@ impl NpcConfig {
                 "CorpseConsumeSkillAllowedTimeBeforeDecay",
                 d.corpse_consume_skill_allowed_time_before_decay,
             ),
-            alt_mob_agro_in_peace_zone: p
-                .get_bool("AltMobAgroInPeaceZone", d.alt_mob_agro_in_peace_zone),
             alt_attackable_npcs: p.get_bool("AltAttackableNpcs", d.alt_attackable_npcs),
-            attackables_camp_player_corpses: p.get_bool(
-                "AttackablesCampPlayerCorpses",
-                d.attackables_camp_player_corpses,
-            ),
-            guard_attack_aggro_mob: p.get_bool("GuardAttackAggroMob", d.guard_attack_aggro_mob),
         }
     }
 }

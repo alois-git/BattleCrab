@@ -143,10 +143,8 @@ impl BankingConfig {
 #[derive(Debug, Clone, Default)]
 pub struct BossAnnouncementsConfig {
     pub raidboss_spawn: bool,
-    pub raidboss_defeat: bool,
     pub raidboss_instance: bool,
     pub grandboss_spawn: bool,
-    pub grandboss_defeat: bool,
     pub grandboss_instance: bool,
 }
 
@@ -161,10 +159,8 @@ impl BossAnnouncementsConfig {
     pub fn from_parser(p: &PropertiesParser) -> Self {
         Self {
             raidboss_spawn: p.get_bool("RaidBossSpawnAnnouncements", false),
-            raidboss_defeat: p.get_bool("RaidBossDefeatAnnouncements", false),
             raidboss_instance: p.get_bool("RaidBossInstanceAnnouncements", false),
             grandboss_spawn: p.get_bool("GrandBossSpawnAnnouncements", false),
-            grandboss_defeat: p.get_bool("GrandBossDefeatAnnouncements", false),
             grandboss_instance: p.get_bool("GrandBossInstanceAnnouncements", false),
         }
     }
@@ -247,10 +243,6 @@ mod tests {
         assert!(
             !boss.raidboss_spawn && !boss.grandboss_spawn,
             "spawn lines off (CT_0)"
-        );
-        assert!(
-            !boss.raidboss_defeat && !boss.grandboss_defeat,
-            "defeat lines off — those arms are parsed and never taken"
         );
 
         let races = AllowedRacesConfig::load_from(DIST);

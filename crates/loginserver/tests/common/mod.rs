@@ -48,7 +48,6 @@ pub fn test_config() -> LoginConfig {
         max_connection_per_ip: 50,
         show_licence: true,
         auto_create_accounts: true,
-        datapack_root: ".".into(),
         login_server_schedule_restart: false,
         login_server_schedule_restart_time: 24,
         backup_database: false,

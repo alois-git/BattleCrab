@@ -36,7 +36,6 @@ pub struct CommunityBoardConfig {
 
     /// `CommunityCurrencyId`: item id charged for board actions (dist 57 adena).
     pub currency_id: i32,
-    pub enable_multisells: bool,
     pub enable_teleports: bool,
     pub enable_buffs: bool,
     pub enable_heal: bool,
@@ -79,7 +78,6 @@ impl Default for CommunityBoardConfig {
             bbs_default: "_bbshome".to_string(),
             custom_enabled: false,
             currency_id: 57,
-            enable_multisells: true,
             enable_teleports: true,
             enable_buffs: true,
             enable_heal: true,
@@ -120,7 +118,6 @@ impl CommunityBoardConfig {
             bbs_default: general.get_string("BBSDefault", &d.bbs_default),
             custom_enabled: cb.get_bool("CustomCommunityBoard", d.custom_enabled),
             currency_id: cb.get_int("CommunityCurrencyId", d.currency_id),
-            enable_multisells: cb.get_bool("CommunityEnableMultisells", d.enable_multisells),
             enable_teleports: cb.get_bool("CommunityEnableTeleports", d.enable_teleports),
             enable_buffs: cb.get_bool("CommunityEnableBuffs", d.enable_buffs),
             enable_heal: cb.get_bool("CommunityEnableHeal", d.enable_heal),

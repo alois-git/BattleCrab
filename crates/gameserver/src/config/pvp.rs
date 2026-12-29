@@ -32,13 +32,6 @@ pub struct PvpConfig {
     /// `CanGMDropEquipment` (Java `KARMA_DROP_GM`) — whether a GM's corpse
     /// drops like anyone else's. False here, so a GM never drops.
     pub karma_drop_gm: bool,
-    /// `AntiFeedEnable` — the master switch for everything below. **False**;
-    /// see the module note.
-    pub antifeed_enable: bool,
-    pub antifeed_dualbox: bool,
-    pub antifeed_disconnected_as_dualbox: bool,
-    /// `AntiFeedInterval` (ms).
-    pub antifeed_interval_ms: i32,
 }
 
 impl Default for PvpConfig {
@@ -50,10 +43,6 @@ impl Default for PvpConfig {
             pvp_pvp_time_ms: 20_000,
             karma_award_pk_kill: false,
             karma_drop_gm: false,
-            antifeed_enable: false,
-            antifeed_dualbox: true,
-            antifeed_disconnected_as_dualbox: true,
-            antifeed_interval_ms: 120,
         }
     }
 }
@@ -67,13 +56,6 @@ impl PvpConfig {
             pvp_pvp_time_ms: p.get_int("PvPVsPvPTime", d.pvp_pvp_time_ms),
             karma_award_pk_kill: p.get_bool("AwardPKKillPVPPoint", d.karma_award_pk_kill),
             karma_drop_gm: p.get_bool("CanGMDropEquipment", d.karma_drop_gm),
-            antifeed_enable: p.get_bool("AntiFeedEnable", d.antifeed_enable),
-            antifeed_dualbox: p.get_bool("AntiFeedDualbox", d.antifeed_dualbox),
-            antifeed_disconnected_as_dualbox: p.get_bool(
-                "AntiFeedDisconnectedAsDualbox",
-                d.antifeed_disconnected_as_dualbox,
-            ),
-            antifeed_interval_ms: p.get_int("AntiFeedInterval", d.antifeed_interval_ms),
         }
     }
 
@@ -99,9 +81,5 @@ mod tests {
         let loaded = PvpConfig::load_from(crate::data::DIST_GAME);
         assert_eq!(loaded, PvpConfig::default());
         assert!(!loaded.karma_award_pk_kill, "killing a PK is no pvp kill");
-        assert!(
-            !loaded.antifeed_enable,
-            "the anti-feed manager is inert here"
-        );
     }
 }
