@@ -1,381 +1,340 @@
+use std::collections::HashSet;
+
 use super::add_exp_and_sp;
 use super::consume_kill_vitality;
 use super::overhit_bonus;
 use crate::data::item_data::ADENA_ID;
-use crate::data::npc_data::{DropGroup, DropHolder};
 use crate::data::npc_data::NpcTemplate;
+use crate::data::npc_data::{DropGroup, DropHolder};
 use crate::game_loop::character::inventory;
+use crate::game_loop::combat::pvp::acting_player;
 use crate::game_loop::helpers::client_for_player;
 use crate::game_loop::helpers::{send_sm_to_client, send_to_client};
-use crate::game_loop::items::ground_items::{LOOT_PROTECTION_TICKS, reserve_for};
+use crate::game_loop::items::ground_items::{
+    DropSource, LOOT_PROTECTION_TICKS, reserve_for, spawn_ground_item,
+};
+use crate::game_loop::party::command_channel;
 use crate::game_loop::space::position::region_cell_of;
 use crate::game_loop::time::TICKS_PER_SECOND;
+use crate::geo::distance::within_2d_xy;
 use crate::model::Player;
+use crate::model::components::social::PartyRef;
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::model::formulas;
+use crate::model::npc::{AggroList, Npc};
 use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
 use crate::world::regions_adjacent;
 
-/// XP/SP shares from the aggro list + drops to the top damage dealer.
-/// Party members pool shares and split via `Party.distributeXpAndSp` (G10).
-/// Narrowings: no overhit bonus (no overhit skills), no raid points, no
-/// champion mods, no command channels.
+/// A killed monster, with what the loot and the experience both need.
+struct Kill<'a> {
+    npc_oid: i32,
+    template: &'a NpcTemplate,
+    corpse: Position,
+    is_champion: bool,
+    uses_vitality: bool,
+}
+
+/// The damage players did to a monster, their summons' damage included.
+#[derive(Default)]
+struct DamageShares {
+    by_player: Vec<(i32, f64)>,
+    total: f64,
+    top_dealer: Option<(i32, f64)>,
+}
+
+/// Hands out the loot of a killed monster, then its experience.
 pub(crate) fn calculate_rewards(world: &mut World, npc_oid: i32, killer_oid: i32) {
-    let Some(npc) = world
-        .objects
-        .get_component::<crate::model::npc::Npc>(&npc_oid)
-    else {
+    let Some(npc) = world.objects.get_component::<Npc>(&npc_oid) else {
         return;
     };
-    let Some(t) = npc.template(world).cloned() else {
+    let is_champion = world.cfg.champion.enable && npc.champion;
+    let Some(template) = npc.template(world).cloned() else {
         return;
     };
-    let Some(npc_region) = region_cell_of(world, npc_oid) else {
+    let Some(corpse) = world.objects.get_component::<Position>(&npc_oid).copied() else {
         return;
     };
-    let (nx, ny, nz) = {
-        let Some(pos) = world.objects.get_component::<Position>(&npc_oid) else {
-            return;
-        };
-        (pos.x, pos.y, pos.z)
-    };
-    // `Config.CHAMPION_ENABLE && _champion` — multiplies the drops below and
-    // the exp/sp further down, and decides `useVitalityRate()`, which gates
-    // whether this kill charges vitality and pays PA points at all.
-    let is_champion = world.cfg.champion.enable
-        && world
-            .objects
-            .get_component::<crate::model::npc::Npc>(&npc_oid)
-            .is_some_and(|n| n.champion);
-    let use_vitality_rate = world.cfg.champion.uses_vitality_rate(is_champion);
-
-    // Damage shares (players only, > 1 damage, still within reward range —
-    // `Util.checkIfInRange(ALT_PARTY_RANGE, …)`).
-    let reward_range = world.cfg.character.alt_party_range as f64;
-    let mut shares: Vec<(i32, f64)> = Vec::new();
-    let mut total_damage = 0.0;
-    let mut max_dealer: Option<(i32, f64)> = None;
-    // Java `calculateRewards`: `info.getAttacker().getActingPlayer()` — every
-    // damage dealer is resolved to the player behind it, so a **summon's**
-    // damage counts for its owner. Without this a summoner's pet did all the
-    // work and the owner earned nothing.
-    //
-    // Collected first because resolving borrows the store while the aggro list
-    // is still borrowed.
-    let entries: Vec<(i32, f64)> = {
-        let Some(aggro) = world
-            .objects
-            .get_component::<crate::model::npc::AggroList>(&npc_oid)
-        else {
-            return;
-        };
-        aggro
-            .0
-            .iter()
-            .map(|(&oid, info)| (oid, info.damage))
-            .collect()
-    };
-    for (dealer_oid, damage) in entries {
-        let player_oid = crate::game_loop::combat::pvp::acting_player(world, dealer_oid);
-        // Only players earn. A summon resolves to its owner; a mob to itself,
-        // which is not a player and so is skipped as before.
-        if !world.objects.has_component::<Player>(&player_oid) {
-            continue;
-        }
-        // Range is measured from the **earner**, as Java does — a pet fighting
-        // out of its owner's reward range earns them nothing.
-        let Some(ppos) = world.objects.get_component::<Position>(&player_oid) else {
-            continue;
-        };
-        if damage <= 1.0 {
-            continue;
-        }
-        let dist = (((ppos.x - nx) as f64).powi(2) + ((ppos.y - ny) as f64).powi(2)).sqrt();
-        if dist > reward_range {
-            continue;
-        }
-        total_damage += damage;
-        // A player who both hit the mob and had a pet hit it appears twice;
-        // merge rather than double-counting them in the share split.
-        if let Some(existing) = shares.iter_mut().find(|(id, _)| *id == player_oid) {
-            existing.1 += damage;
-        } else {
-            shares.push((player_oid, damage));
-        }
-        let merged = shares
-            .iter()
-            .find(|(id, _)| *id == player_oid)
-            .map(|(_, d)| *d)
-            .unwrap_or(damage);
-        if max_dealer.is_none_or(|(_, d)| merged > d) {
-            max_dealer = Some((player_oid, merged));
-        }
+    if region_cell_of(world, npc_oid).is_none() {
+        return;
     }
+    let Some(shares) = damage_shares(world, npc_oid, corpse) else {
+        return;
+    };
+    let kill = Kill {
+        npc_oid,
+        template: &template,
+        corpse,
+        is_champion,
+        uses_vitality: world.cfg.champion.uses_vitality_rate(is_champion),
+    };
 
-    // Drops go to the top damage dealer (fall back to the killer); a looter
-    // in a party routes every item through `Party.distributeItem`
-    // (`Player.doAutoLoot`).
-    // The killer fallback resolves too: a pet's killing blow loots for its
-    // owner.
-    let killer_oid = crate::game_loop::combat::pvp::acting_player(world, killer_oid);
-
-    // CT_0 `RaidBoss.doDie` / `GrandBoss.doDie`: the killer's party earns
-    // the raid points.
+    // The owner of a pet or summon counts as the killer.
+    let killer_oid = acting_player(world, killer_oid);
     crate::game_loop::npc::raid_points::on_raid_boss_killed(world, npc_oid, killer_oid);
     record_boss_kill_in_diaries(world, npc_oid, killer_oid);
-    let looter = max_dealer.map(|(id, _)| id).or_else(|| {
-        world
-            .objects
-            .has_component::<Player>(&killer_oid)
-            .then_some(killer_oid)
-    });
+
+    let killer_is_player = world.objects.has_component::<Player>(&killer_oid);
+    let looter = shares
+        .top_dealer
+        .map(|(player_oid, _)| player_oid)
+        .or(killer_is_player.then_some(killer_oid));
     if let Some(looter) = looter {
-        // `doItemDrop`: a mob that died spoiled rolls its `<spoil>` list into
-        // the sweep loot (`DropType.SPOIL`), stashed on the corpse until a
-        // `Sweeper` cast claims it. The level-gap gate uses the same main
-        // damage dealer as the death drops (Java passes the same `player`).
-        let spoiled = world
-            .objects
-            .get_component::<crate::model::npc::Npc>(&npc_oid)
-            .map(|n| n.spoiler_object_id != 0)
-            .unwrap_or(false);
-        if spoiled {
-            let sweep = roll_spoil_drops(world, &t, looter);
-            if let Some(npc) = world
-                .objects
-                .get_component_mut::<crate::model::npc::Npc>(&npc_oid)
-            {
-                // `_sweepItems.set(...)`: `null`/empty → `isSweepActive()` false.
-                npc.sweep_items = if sweep.is_empty() { None } else { Some(sweep) };
-            }
-        }
+        fill_sweep_loot(world, &kill, looter);
+        hand_out_drops(world, &kill, looter);
+    }
+    if shares.total > 0.0 && gives_exp_and_sp(world, npc_oid) {
+        reward_exp_and_sp(world, &kill, &shares);
+    }
+}
 
-        // `Chest.doItemDrop` — a chest that was **not** unlocked rolls a
-        // *different* npc id's drop list (18265-18286 shift by +3536, the
-        // 18287-18298 pairs map onto six fixed ids). So smashing a box open
-        // and picking its lock are two different loot tables, and only the
-        // Unlock path (`setSpecialDrop`) gets the box's own.
-        let drop_template = chest_drop_template(world, npc_oid, &t);
-        let drops = roll_drops(
-            world,
-            drop_template.as_ref().unwrap_or(&t),
-            looter,
-            is_champion,
-        );
-        let party_id = world
-            .objects
-            .get_component::<crate::model::components::social::PartyRef>(&looter)
-            .map(|r| r.0);
-        // A raid's drops follow `AutoLootRaids` (off on this dist — they hit
-        // the ground even though `AutoLoot` is on), everything else `AutoLoot`
-        // (Java `Attackable.doItemDrop`).
-        let is_raid = crate::game_loop::raid_curse::gives_raid_curse(world, npc_oid);
-        // Loot protection (`ItemData.createItem("loot")`): a raid drop is
-        // owned by the privileged command channel's *leader* for
-        // `RaidLootRightsInterval`. Without a command channel it is owned by the
-        // looter for `RaidDropProtectionTime`, as in `Npc.dropItem`. An ordinary
-        // ground drop is owned by the looter for 15 s.
-        let (owner_id, protect_ticks) = if is_raid {
-            match crate::game_loop::party::command_channel::loot_rights_cc(world, npc_oid)
-                .and_then(|cc| world.command_channels.get(&cc))
-            {
-                Some(cc) => (
-                    cc.leader,
-                    world.cfg.character.raid_loot_rights_interval * 10,
-                ),
-                None => (
-                    looter,
-                    world.cfg.npc.raid_drop_protection_seconds * TICKS_PER_SECOND,
-                ),
-            }
-        } else {
-            (looter, LOOT_PROTECTION_TICKS)
-        };
-        for (item_id, count) in drops {
-            if !auto_loots(world, item_id, is_raid) {
-                let ground_oid = crate::game_loop::items::ground_items::spawn_ground_item(
-                    world,
-                    item_id,
-                    count,
-                    0,
-                    nx,
-                    ny,
-                    nz,
-                    npc_oid,
-                    crate::game_loop::items::ground_items::DropSource::Npc,
-                );
-                reserve_for(world, ground_oid, owner_id, protect_ticks);
-                continue;
-            }
-            match party_id {
-                Some(pid) => crate::game_loop::party::distribute_item(
-                    world,
-                    pid,
-                    looter,
-                    item_id,
-                    count,
-                    (nx, ny),
-                ),
-                None => give_item(world, looter, item_id, count),
-            }
+/// `None` when the monster keeps no aggro list. Players out of reward range and
+/// damage of 1 or less don't count.
+fn damage_shares(world: &World, npc_oid: i32, corpse: Position) -> Option<DamageShares> {
+    let aggro = world.objects.get_component::<AggroList>(&npc_oid)?;
+    let reward_range = world.cfg.character.alt_party_range as f64;
+    let mut shares = DamageShares::default();
+    for (&dealer_oid, info) in &aggro.0 {
+        let player_oid = acting_player(world, dealer_oid);
+        if info.damage <= 1.0
+            || !world.objects.has_component::<Player>(&player_oid)
+            || !within_2d_xy(world, player_oid, corpse.x, corpse.y, reward_range)
+        {
+            continue;
+        }
+        shares.total += info.damage;
+        let known = shares
+            .by_player
+            .iter()
+            .position(|(oid, _)| *oid == player_oid);
+        let index = known.unwrap_or_else(|| {
+            shares.by_player.push((player_oid, 0.0));
+            shares.by_player.len() - 1
+        });
+        shares.by_player[index].1 += info.damage;
+        let damage = shares.by_player[index].1;
+        if shares.top_dealer.is_none_or(|(_, top)| damage > top) {
+            shares.top_dealer = Some((player_oid, damage));
         }
     }
+    Some(shares)
+}
 
-    if total_damage <= 0.0 {
-        return;
-    }
-    // `Attackable.calculateRewards`: `if (!_mustRewardExpSp) return;` — an
-    // unlocked chest hands out its loot but pays no exp or sp.
-    if world
+/// Rolls the spoil of a spoiled monster and keeps it on the corpse until a
+/// player sweeps it.
+fn fill_sweep_loot(world: &mut World, kill: &Kill, looter: i32) {
+    let is_spoiled = world
         .objects
-        .get_component::<crate::model::npc::Npc>(&npc_oid)
-        .is_some_and(|n| !n.must_reward_exp_sp)
-    {
+        .get_component::<Npc>(&kill.npc_oid)
+        .is_some_and(|npc| npc.spoiler_object_id != 0);
+    if !is_spoiled {
         return;
     }
-    // `calculateExpAndSp` per attacker: template reward × rate × damage
-    // share × level-gap multiplier. Attackers in a party pool their shares
-    // once (the Java party branch); the rest reward solo.
-    let (rate_xp, rate_sp) = (world.cfg.rates.rate_xp, world.cfg.rates.rate_sp);
-    let champion_exp_sp = if is_champion {
+    let sweep = roll_spoil_drops(world, kill.template, looter);
+    if let Some(npc) = world.objects.get_component_mut::<Npc>(&kill.npc_oid) {
+        npc.sweep_items = (!sweep.is_empty()).then_some(sweep);
+    }
+}
+
+/// Gives each drop to the looter or their party, or leaves it on the ground.
+fn hand_out_drops(world: &mut World, kill: &Kill, looter: i32) {
+    let chest_template = chest_drop_template(world, kill.npc_oid, kill.template);
+    let drops = roll_drops(
+        world,
+        chest_template.as_ref().unwrap_or(kill.template),
+        looter,
+        kill.is_champion,
+    );
+    let party_id = party_of(world, looter);
+    let is_raid = crate::game_loop::raid_curse::gives_raid_curse(world, kill.npc_oid);
+    let (owner_oid, protection_ticks) = loot_owner(world, kill.npc_oid, looter, is_raid);
+    let Position { x, y, z, .. } = kill.corpse;
+    for (item_id, count) in drops {
+        if !auto_loots(world, item_id, is_raid) {
+            let ground_oid = spawn_ground_item(
+                world,
+                item_id,
+                count,
+                0,
+                x,
+                y,
+                z,
+                kill.npc_oid,
+                DropSource::Npc,
+            );
+            reserve_for(world, ground_oid, owner_oid, protection_ticks);
+        } else if let Some(party_id) = party_id {
+            crate::game_loop::party::distribute_item(
+                world,
+                party_id,
+                looter,
+                item_id,
+                count,
+                (x, y),
+            );
+        } else {
+            give_item(world, looter, item_id, count);
+        }
+    }
+}
+
+/// Who may pick up a drop first, and for how many ticks. The loot of a raid
+/// belongs to the leader of the command channel that earned it.
+fn loot_owner(world: &World, npc_oid: i32, looter: i32, is_raid: bool) -> (i32, u64) {
+    if !is_raid {
+        return (looter, LOOT_PROTECTION_TICKS);
+    }
+    let channel = command_channel::loot_rights_cc(world, npc_oid)
+        .and_then(|channel_id| world.command_channels.get(&channel_id));
+    match channel {
+        Some(channel) => (
+            channel.leader,
+            world.cfg.character.raid_loot_rights_interval * TICKS_PER_SECOND,
+        ),
+        None => (
+            looter,
+            world.cfg.npc.raid_drop_protection_seconds * TICKS_PER_SECOND,
+        ),
+    }
+}
+
+/// An unlocked chest gives its loot but no experience.
+fn gives_exp_and_sp(world: &World, npc_oid: i32) -> bool {
+    world
+        .objects
+        .get_component::<Npc>(&npc_oid)
+        .is_none_or(|npc| npc.must_reward_exp_sp)
+}
+
+fn party_of(world: &World, player_oid: i32) -> Option<u32> {
+    world
+        .objects
+        .get_component::<PartyRef>(&player_oid)
+        .map(|party| party.0)
+}
+
+/// Rewards every player who did damage: alone, or once for their whole party.
+fn reward_exp_and_sp(world: &mut World, kill: &Kill, shares: &DamageShares) {
+    let mut rewarded_with_party = HashSet::new();
+    for &(player_oid, damage) in &shares.by_player {
+        if rewarded_with_party.contains(&player_oid) {
+            continue;
+        }
+        match party_of(world, player_oid) {
+            Some(party_id) => {
+                rewarded_with_party.insert(player_oid);
+                reward_party(world, kill, shares, party_id, &mut rewarded_with_party);
+            }
+            None => reward_lone_player(world, kill, player_oid, damage / shares.total),
+        }
+    }
+}
+
+/// The experience and SP of a kill for `damage_share` of its damage.
+fn exp_and_sp_share(
+    world: &World,
+    kill: &Kill,
+    player_level: i32,
+    damage_share: f64,
+) -> (f64, f64) {
+    let gap = formulas::progression::exp_sp_level_gap_multiplier(player_level, kill.template.level);
+    let champion_factor = if kill.is_champion {
         world.cfg.champion.rewards_exp_sp
     } else {
         1.0
     };
-    let mut processed: std::collections::HashSet<i32> = std::collections::HashSet::new();
-    for &(player_oid, damage) in &shares {
-        if processed.contains(&player_oid) {
-            continue;
-        }
-        let party_id = world
-            .objects
-            .get_component::<crate::model::components::social::PartyRef>(&player_oid)
-            .map(|r| r.0);
-        let Some(party_id) = party_id else {
-            // Solo branch (unchanged from G9).
-            let Some(p) = world.objects.get_component::<Player>(&player_oid) else {
-                continue;
-            };
-            let Some(pregion) = region_cell_of(world, player_oid) else {
-                continue;
-            };
-            if !regions_adjacent(npc_region, pregion) {
-                continue; // Java `isInSurroundingRegion(attacker)`.
-            }
-            let player_level = p.level;
-            let gap = formulas::progression::exp_sp_level_gap_multiplier(player_level, t.level);
-            let mut exp = (t.exp * rate_xp * damage / total_damage * gap).max(0.0);
-            let mut sp = (t.sp * rate_sp * damage / total_damage * gap).max(0.0);
-            // Java multiplies both by `CHAMPION_REWARDS_EXP_SP` here — before
-            // the over-hit bonus and before the premium rates.
-            exp *= champion_exp_sp;
-            sp *= champion_exp_sp;
-            // `Attackable.onKill`: the over-hit bonus rides on this attacker's
-            // share, but only for whoever actually landed the killing blow.
-            exp += overhit_bonus(world, npc_oid, player_oid, exp);
-            // A servitor costs its lone owner exp but no SP. In a party it costs
-            // both (aCis `Monster.calculateRewards`).
-            exp *= crate::game_loop::servitor::exp_share_beside_servitor(world, player_oid);
-            // `Attackable.onKill`: premium rates apply *before* the vitality /
-            // skill bonus multiplier `addExpAndSp` folds in.
-            if crate::game_loop::admin::premium::has_premium_status(world, player_oid) {
-                exp *= world.cfg.premium.rate_xp;
-                sp *= world.cfg.premium.rate_sp;
-            }
-            add_exp_and_sp(world, player_oid, exp, sp, use_vitality_rate);
-            // Java consumes vitality only when `exp > 0`, and keys the amount on
-            // the *pre-bonus* exp — the same value it just handed to
-            // `addExpAndSp`. A champion kill skips the whole block unless
-            // `ChampionEnableVitality` (Java `useVitalityRate()`).
-            if exp > 0.0 && use_vitality_rate {
-                consume_kill_vitality(world, player_oid, player_level, &t, exp);
-                // Java pairs the PA-point award with `updateVitalityPoints`
-                // inside `if (useVitalityRate())` — but it is *not* behind
-                // `Config.ENABLE_VITALITY`, which `consume_kill_vitality`
-                // early-returns on, so it has to sit out here.
-                crate::game_loop::character::pc_cafe::give_point(world, player_oid, exp);
-            }
-            continue;
-        };
+    let factor = damage_share * gap * champion_factor;
+    (
+        (kill.template.exp * world.cfg.rates.rate_xp * factor).max(0.0),
+        (kill.template.sp * world.cfg.rates.rate_sp * factor).max(0.0),
+    )
+}
 
-        // Party branch: pool every member's share; alive members within
-        // `ALT_PARTY_RANGE` of the corpse are rewarded, the top rewarded
-        // level keys the level-gap multiplier and the cutoff. In a command
-        // channel the *whole channel* shares (Java `Attackable` line 621:
-        // `isInCommandChannel() ? cc.getMembers() : party.getMembers()`).
-        let cc_id = crate::game_loop::party::command_channel::cc_id_of_party(world, party_id);
-        let members =
-            crate::game_loop::party::command_channel::cc_or_party_members(world, party_id);
-        let share_of: std::collections::HashMap<i32, f64> = shares.iter().copied().collect();
-        let mut party_dmg = 0.0;
-        let mut rewarded: Vec<(i32, i32)> = Vec::new();
-        let mut party_lvl = 0;
-        for &m in &members {
-            let dead = world
-                .objects
-                .get_component::<Vitals>(&m)
-                .map(|v| v.dead)
-                .unwrap_or(true);
-            if dead {
-                continue; // their leftover share rewards nothing (Java parity)
-            }
-            if !crate::geo::distance::within_2d_xy(world, m, nx, ny, reward_range) {
-                continue;
-            }
-            if let Some(&share) = share_of.get(&m) {
-                party_dmg += share;
-                processed.insert(m);
-            }
-            rewarded.push((
-                m,
-                world
-                    .objects
-                    .get_component::<Player>(&m)
-                    .map(|p| p.level)
-                    .unwrap_or(0),
-            ));
-            party_lvl = party_lvl.max(rewarded.last().unwrap().1);
-        }
-        // In a CC the level-gap key is the channel's level (its highest party
-        // level), not the rewarded members' max (Java lines 642-646).
-        if let Some(id) = cc_id
-            && let Some(cc) = world.command_channels.get(&id)
-        {
-            party_lvl = cc.level;
-        }
-        processed.insert(player_oid);
-        if party_dmg <= 0.0 || rewarded.is_empty() {
+fn reward_lone_player(world: &mut World, kill: &Kill, player_oid: i32, damage_share: f64) {
+    let Some(player_level) = world
+        .objects
+        .get_component::<Player>(&player_oid)
+        .map(|player| player.level)
+    else {
+        return;
+    };
+    let is_near = region_cell_of(world, kill.npc_oid)
+        .zip(region_cell_of(world, player_oid))
+        .is_some_and(|(npc_region, player_region)| regions_adjacent(npc_region, player_region));
+    if !is_near {
+        return;
+    }
+    let (mut exp, mut sp) = exp_and_sp_share(world, kill, player_level, damage_share);
+    exp += overhit_bonus(world, kill.npc_oid, player_oid, exp);
+    // A servitor costs its lone owner exp but no SP. In a party it costs
+    // both (aCis `Monster.calculateRewards`).
+    exp *= crate::game_loop::servitor::exp_share_beside_servitor(world, player_oid);
+    if crate::game_loop::admin::premium::has_premium_status(world, player_oid) {
+        exp *= world.cfg.premium.rate_xp;
+        sp *= world.cfg.premium.rate_sp;
+    }
+    add_exp_and_sp(world, player_oid, exp, sp, kill.uses_vitality);
+    if exp > 0.0 && kill.uses_vitality {
+        consume_kill_vitality(world, player_oid, player_level, kill.template, exp);
+        crate::game_loop::character::pc_cafe::give_point(world, player_oid, exp);
+    }
+}
+
+/// Pools the damage of the party, or of its whole command channel, and splits
+/// the reward between the living members near the corpse.
+fn reward_party(
+    world: &mut World,
+    kill: &Kill,
+    shares: &DamageShares,
+    party_id: u32,
+    rewarded_with_party: &mut HashSet<i32>,
+) {
+    let reward_range = world.cfg.character.alt_party_range as f64;
+    let mut party_damage = 0.0;
+    let mut rewarded_with_level: Vec<(i32, i32)> = Vec::new();
+    for member in command_channel::cc_or_party_members(world, party_id) {
+        let is_alive = world
+            .objects
+            .get_component::<Vitals>(&member)
+            .is_some_and(|vitals| !vitals.dead);
+        if !is_alive || !within_2d_xy(world, member, kill.corpse.x, kill.corpse.y, reward_range) {
             continue;
         }
-        // `calculateExpAndSp(partyLvl, partyDmg, totalDamage)` then
-        // `exp *= partyMul` — Java applies the damage fraction twice when
-        // outsiders contributed; kept for parity.
-        let party_mul = if party_dmg < total_damage {
-            party_dmg / total_damage
-        } else {
-            1.0
-        };
-        let gap = formulas::progression::exp_sp_level_gap_multiplier(party_lvl, t.level);
-        let exp = (t.exp * rate_xp * party_dmg / total_damage * gap).max(0.0)
-            * party_mul
-            * champion_exp_sp;
-        let sp = (t.sp * rate_sp * party_dmg / total_damage * gap).max(0.0)
-            * party_mul
-            * champion_exp_sp;
-        crate::game_loop::party::distribute_xp_and_sp(
-            world,
-            &rewarded,
-            party_lvl,
-            exp,
-            sp,
-            &t,
-            use_vitality_rate,
-        );
+        if let Some((_, damage)) = shares.by_player.iter().find(|(oid, _)| *oid == member) {
+            party_damage += damage;
+            rewarded_with_party.insert(member);
+        }
+        let level = world
+            .objects
+            .get_component::<Player>(&member)
+            .map_or(0, |player| player.level);
+        rewarded_with_level.push((member, level));
     }
+    if party_damage <= 0.0 {
+        return;
+    }
+    let channel_level = command_channel::cc_id_of_party(world, party_id)
+        .and_then(|channel_id| world.command_channels.get(&channel_id))
+        .map(|channel| channel.level);
+    let top_member_level = rewarded_with_level.iter().map(|&(_, level)| level).max();
+    let party_level = channel_level.or(top_member_level).unwrap_or(0);
+
+    // The share counts twice when others also hit the monster. A party that did
+    // half of the damage gets a quarter of the experience.
+    let damage_share = party_damage / shares.total;
+    let (exp, sp) = exp_and_sp_share(world, kill, party_level, damage_share * damage_share);
+    crate::game_loop::party::distribute_xp_and_sp(
+        world,
+        &rewarded_with_level,
+        party_level,
+        exp,
+        sp,
+        kill.template,
+        kill.uses_vitality,
+    );
 }
 
 #[cfg(test)]
@@ -405,10 +364,6 @@ pub(crate) fn roll_champion_drops_for_test(
     roll_drops(world, t, killer_oid, true)
 }
 
-/// `Chest.doItemDrop`'s template swap. Returns `Some(other_template)` when
-/// this corpse is a chest that was killed *without* being unlocked — every
-/// other NPC (and every unlocked chest) drops from its own list.
-/// Test hook for [`chest_drop_template`], which is private to this module.
 #[cfg(test)]
 pub(crate) fn chest_drop_template_for_test(
     world: &World,
@@ -418,13 +373,14 @@ pub(crate) fn chest_drop_template_for_test(
     chest_drop_template(world, npc_oid, t)
 }
 
+/// The other drop list used by a chest that was smashed instead of unlocked.
 fn chest_drop_template(world: &World, npc_oid: i32, t: &NpcTemplate) -> Option<NpcTemplate> {
     if t.type_name != "Chest" {
         return None;
     }
     if world
         .objects
-        .get_component::<crate::model::npc::Npc>(&npc_oid)
+        .get_component::<Npc>(&npc_oid)
         .is_some_and(|n| n.special_drop)
     {
         return None;
@@ -555,12 +511,7 @@ fn is_herb(world: &World, item_id: i32) -> bool {
 ///
 /// A line with a changed chance rate gets a roll of its own, because the raised
 /// chances of a group can add up to more than 100 %.
-fn roll_drop_group(
-    world: &mut World,
-    group: &DropGroup,
-    ctx: &DropCtx,
-    out: &mut Vec<(i32, i64)>,
-) {
+fn roll_drop_group(world: &mut World, group: &DropGroup, ctx: &DropCtx, out: &mut Vec<(i32, i64)>) {
     let mut lines_at_normal_rate = Vec::new();
     for drop in &group.items {
         let rate = death_rate_chance(world, ctx, drop.item_id);
@@ -819,12 +770,7 @@ pub(crate) fn premium_drop_mult(
     if let Some(mult) = by_id.get(&item_id) {
         return *mult;
     }
-    let is_herb = world
-        .data
-        .item_data
-        .get(item_id)
-        .is_some_and(|i| i.ex_immediate_effect);
-    if is_herb || is_raid {
+    if is_herb(world, item_id) || is_raid {
         return 1.0;
     }
     match which {
@@ -862,12 +808,7 @@ fn auto_loots(world: &World, item_id: i32, is_raid: bool) -> bool {
     if cfg.auto_loot_item_ids.contains(&item_id) {
         return true;
     }
-    let is_herb = world
-        .data
-        .item_data
-        .get(item_id)
-        .is_some_and(|t| t.ex_immediate_effect);
-    if is_herb {
+    if is_herb(world, item_id) {
         return cfg.auto_loot_herbs;
     }
     if is_raid {
@@ -889,8 +830,6 @@ fn roll_spoil_drops(world: &mut World, t: &NpcTemplate, killer_oid: i32) -> Vec<
 }
 
 /// `Player.addItem` (auto-loot path): stack or create, persist, notify.
-/// Ground drops (`AutoLoot = False`) are not ported — with the dist config's
-/// `AutoLoot = True` this is the live path.
 pub(crate) fn give_item(world: &mut World, player_oid: i32, item_id: i32, count: i64) {
     if !world.cfg.character.auto_loot {
         return; // ground-drop path unported.
@@ -926,17 +865,13 @@ pub(crate) fn give_item(world: &mut World, player_oid: i32, item_id: i32, count:
     inventory::send_inventory_update(world, player_oid, changes);
 }
 
-// ---------------------------------------------------------------------------
-// XP/SP gain and level-ups (`PlayableStat.addExp` / `PlayerStat.addLevel`)
-// ---------------------------------------------------------------------------
-
 /// `RaidBoss.doDie` / `GrandBoss.doDie`'s `Hero.setRBkilled`: a boss killed
 /// by a player (or their summon) goes in the diary of every noble in the
 /// killer's party.
 fn record_boss_kill_in_diaries(world: &mut World, npc_oid: i32, killer_oid: i32) {
     let Some(npc_id) = world
         .objects
-        .get_component::<crate::model::npc::Npc>(&npc_oid)
+        .get_component::<Npc>(&npc_oid)
         .map(|n| n.npc_id)
     else {
         return;
