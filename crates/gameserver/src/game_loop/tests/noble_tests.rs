@@ -124,3 +124,82 @@ fn real_dist_noble_tree_has_the_expected_skills() {
         "Build Advanced Headquarters"
     );
 }
+
+// ---------------------------------------------------------------------------
+// The social rank of nobles and heroes (aCis `ClanMember.calculatePledgeClass`).
+
+const BARON: u8 = 5;
+const MARQUIS: u8 = 8;
+
+fn social_rank(world: &World) -> u8 {
+    world.objects.get_component::<Player>(&PLAYER).unwrap().pledge_class
+}
+
+#[test]
+fn nobles_and_heroes_have_a_rank_without_a_clan() {
+    use crate::game_loop::admin::hero::{set_hero, set_noble};
+    let (mut world, _db, _l) = noble_world();
+    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    assert_eq!(social_rank(&world), 0);
+    set_noble(&mut world, PLAYER, true);
+    assert_eq!(social_rank(&world), BARON);
+    set_hero(&mut world, PLAYER, true);
+    assert_eq!(social_rank(&world), MARQUIS);
+    set_hero(&mut world, PLAYER, false);
+    assert_eq!(social_rank(&world), BARON);
+    set_noble(&mut world, PLAYER, false);
+    assert_eq!(social_rank(&world), 0);
+}
+
+/// Clan skill 371 asks for a Count (rank 7): a hero gets it in a level 5 clan,
+/// where a member has rank 2, and loses it with the hero status.
+#[test]
+fn a_hero_gets_the_clan_skills_of_his_rank_and_keeps_the_rank_after_leaving() {
+    use crate::game_loop::admin::hero::{set_hero, set_noble};
+    let (mut world, _db, _l) = quest_test_world();
+    world.data.skill_data.insert_for_test(passive_clan_test_skill(371));
+    world.data.pledge_skill_trees.insert_for_test(
+        crate::data::pledge_skill_tree::PledgeSkillLearn {
+            skill_id: 371,
+            skill_level: 1,
+            get_level: 3,
+            social_class: Some(8),
+            residencial: false,
+            residence_ids: Vec::new(),
+            level_up_sp: 0,
+            required_items: Vec::new(),
+        },
+        false,
+    );
+    let _rx = ingame_player(&mut world, 1, PLAYER, 0, 0, 0);
+    let mut clan = test_clan(77, PLAYER + 1);
+    clan.members = vec![clan_member_p(PLAYER), clan_member_p(PLAYER + 1)];
+    clan.skills.insert(371, 1);
+    world.clans.insert(77, clan);
+    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().clan_id = 77;
+
+    set_noble(&mut world, PLAYER, true);
+    assert!(!has_clan_skill(&world, PLAYER, 371), "a Baron is not enough");
+    set_hero(&mut world, PLAYER, true);
+    assert!(has_clan_skill(&world, PLAYER, 371));
+    set_hero(&mut world, PLAYER, false);
+    assert!(!has_clan_skill(&world, PLAYER, 371));
+
+    crate::game_loop::clans::destroy_clan(&mut world, 77);
+    assert_eq!(social_rank(&world), BARON);
+}
+
+#[test]
+fn a_noble_enters_the_world_with_his_rank() {
+    let (mut world, _db, _l) = noble_world();
+    let mut chr = dummy_char(PLAYER, "Noble");
+    chr.noble = true;
+    let (out_tx, _out_rx) = tokio::sync::mpsc::unbounded_channel();
+    let session = lobby_session(CID, out_tx, "bob", vec![chr]);
+    world.clients.insert(CID, ClientSession::InLobby(session));
+    let mut first_slot = PacketWriter::new();
+    first_slot.write_i32(0);
+    handle_character_select(&mut world, CID, &first_slot.into_bytes());
+    handle_enter_world(&mut world, CID);
+    assert_eq!(social_rank(&world), BARON);
+}

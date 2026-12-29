@@ -400,6 +400,7 @@ pub(crate) fn handle_character_select(world: &mut World, client_id: u32, body: &
     // `from_char` folds the corrected passives (Spellcraft casting speed, etc.)
     // and the enter-world `UserInfo` is right the first time — no post-spawn
     // recompute. Panel shortcuts for changed skills are synced to match.
+    crate::game_loop::character::subclass::give_missing_start_skills(world, &mut chr);
     filter_skills_on_select(world, &mut chr);
     let mut bundle = crate::model::Player::from_char(&world.data, &chr);
     // Java `restoreEffects` (skill-reuse half): re-arm persisted cooldowns off
@@ -556,10 +557,10 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // the restored `Clan` object) — fix it before the first UserInfo.
     if let Some(clan) = world.clans.get(&bundle.player.clan_id) {
         bundle.player.clan_leader = clan.leader_id == bundle.player.object_id;
-        bundle.player.pledge_class = clan.pledge_class_of(bundle.player.object_id);
+        bundle.player.set_clan_rank(clan.pledge_class_of(bundle.player.object_id));
     } else {
         bundle.player.clan_leader = false;
-        bundle.player.pledge_class = 0;
+        bundle.player.set_clan_rank(0);
     }
 
     // `Player.rewardSkills` on char-load: grant any reachable skills the book

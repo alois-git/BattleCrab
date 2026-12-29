@@ -1012,6 +1012,43 @@ CT_0 differs:
   far away (here `AltPartyRange`, in C4 1500), or already has the Splendor item.
 - Q246: Barakiel's Rain Song also needs the subclass.
 
+From the comparison with aCis (2026-12-29):
+
+- Q234: Baium shouts when the Pipette Knife hits him.
+- Q241: Noel's links need cond 19 and 20. Without the check, a hand-made message
+  skipped the whole quest. The monsters 20283 and 20284 count too; no spawn file
+  has them.
+- Q242: the unicorns change places on their own timers, and the Fallen Unicorn
+  comes back by its normal respawn after a minute (aCis, C4). CT_0's timers belong
+  to the player, so a logout at the wrong moment left the server without a unicorn.
+  The Pure Unicorn stays until somebody at cond 10 talks to it, and there is never
+  a second one. Kalis's and the Cornerstones' links check their step.
+- Q242: 8 Restrainers of Glory (CT_0 6). The Mysterious Knight and the Angel Corpses
+  stand where aCis has them; CT_0 and C4 have two other places, so this one is not
+  certain.
+
+**Subclasses** at the masters (`scripts/guild_master.rs`, `character/subclass.rs`):
+
+- A new or replaced subclass knows every skill of its class up to level 40, free
+  and without books (aCis, C4, CT_0). Older subclasses get what they miss at the
+  next character select, once: the player variable `SUBCLASS_START_SKILLS_GIVEN_<slot>`
+  marks it. A higher or enchanted level stays, and the base class is not touched.
+  This is no migration because the skill trees are in the datapack, which a
+  migration does not read.
+- A master switches only to classes he teaches, the base class included, and adds
+  only those, also when the message is made by hand.
+- A third occupation (Duelist) gets the list of its second one (Gladiator).
+- The level of the subclass being played counts at once for the next subclass. It
+  used to count only after a switch or a new login.
+- Schule (32094) and Marie (32095) of Schuttgart are masters of the second class
+  change and of subclasses (aCis and the C4 pack), no longer of the first.
+
+**Social rank** — a noble has at least rank 5 (Baron) and a hero 8 (Marquis), with or
+without a clan (aCis `ClanMember.calculatePledgeClass`, CT_0). Clan skills, the
+command channel and the Apella armour (rank 5, no clan needed) use it. The C4
+server has no social rank: it has no function for it, and its item conditions know
+only the clan level, the clan leader, noble and hero.
+
 The class change quests are fixed where a player got stuck. Most fixes follow the
 official C4 scripts. C4 has no Schuttgart, so its endings in Q414, Q417 and Q418
 follow the texts of the pages.
@@ -1126,9 +1163,7 @@ Kept CT_0 bugs:
 
 Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
 `onDeath` is not ported (no quest death hook; CT_0 throws there anyway, as
-`killer.asPlayer()` is null right after it sets var 4). Q242 starts its
-`spu` timer with no NPC, because a timer bound to a deleted NPC never fires
-here (CT_0 fires it), and `stopRespawn`/`startRespawn` have no counterpart.
+`killer.asPlayer()` is null right after it sets var 4).
 Q235's Pure Silver comes only from Q373.
 Q663 keeps CT_0's slips in its card arithmetic: Wilbert's same-suit draw
 adds his suit, not his number, and the practice game's other-suit five

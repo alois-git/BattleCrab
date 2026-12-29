@@ -136,7 +136,7 @@ fn has_forming_right(world: &World, object_id: i32) -> bool {
         if clan.leader_id == object_id && clan.level >= FORMING_CLAN_LEVEL {
             return true;
         }
-        if clan.pledge_class_of(object_id) >= FORMING_PLEDGE_CLASS
+        if player.pledge_class >= FORMING_PLEDGE_CLASS
             && world
                 .objects
                 .get_component::<crate::model::components::skills::SkillBook>(&object_id)

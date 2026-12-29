@@ -96,11 +96,62 @@ pub(crate) fn add_subclass(
         exp,
         sp: 0,
     };
+    let start_skills = start_skills_beyond(world, class_id, &HashMap::new());
     if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
         p.subclasses.push(slot);
+        p.skills_by_index.insert(index, start_skills.into_iter().map(|(id, level)| (id, level, 0)).collect());
     }
+    crate::game_loop::helpers::set_player_var(world, player_oid, &start_skills_given_var(index), "1");
     persist_slot(world, player_oid, slot);
     Ok(index)
+}
+
+/// The player variable that says the subclass in this slot has had its start
+/// skills.
+fn start_skills_given_var(class_index: i32) -> String {
+    format!("SUBCLASS_START_SKILLS_GIVEN_{class_index}")
+}
+
+/// A subclass starts with every skill of its class up to its start level, free
+/// and without books (aCis `Player.addSubClass`). Returns those that are new or
+/// of a higher level than in `known`.
+fn start_skills_beyond(world: &World, class_id: i32, known: &HashMap<i32, i32>) -> Vec<(i32, i32)> {
+    let start_level = world.cfg.character.base_subclass_level;
+    world.data.skill_trees.all_available_skills(class_id, start_level, known, true, true)
+}
+
+/// Gives the start skills to subclasses made before the server did so, once per
+/// subclass. Runs at character select, before the `Player` is built, so that
+/// the passive skills count from the start; the skills and the variable are
+/// saved together.
+pub(crate) fn give_missing_start_skills(world: &World, chr: &mut crate::db::CharData) {
+    use crate::model::shortcut::ShortcutType;
+
+    for subclass in chr.subclasses.clone() {
+        let given_var = start_skills_given_var(subclass.class_index);
+        if chr.variables.iter().any(|(var, _)| *var == given_var) {
+            continue;
+        }
+        let (skills, shortcuts) = if subclass.class_id == chr.class_id {
+            (&mut chr.skills, &mut chr.shortcuts)
+        } else {
+            (
+                chr.skills_by_index.entry(subclass.class_index).or_default(),
+                chr.shortcuts_by_index.entry(subclass.class_index).or_default(),
+            )
+        };
+        let known: HashMap<i32, i32> = skills.iter().map(|&(id, level, _)| (id, level)).collect();
+        for (skill_id, skill_level) in start_skills_beyond(world, subclass.class_id, &known) {
+            match skills.iter_mut().find(|(id, _, _)| *id == skill_id) {
+                Some(learned) => learned.1 = skill_level,
+                None => skills.push((skill_id, skill_level, 0)),
+            }
+            for shortcut in shortcuts.iter_mut().filter(|s| s.kind == ShortcutType::Skill && s.id == skill_id) {
+                shortcut.level = skill_level;
+            }
+        }
+        chr.variables.push((given_var, "1".into()));
+    }
 }
 
 /// `Player.setActiveClass` — swap to `class_index` (0 = base class).

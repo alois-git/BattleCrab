@@ -1812,8 +1812,10 @@ fn q00234_fates_whisper() {
     quests::notify_attack(&mut w, PLAYER, baium, 29020, None, false);
     assert_eq!(item_count(&w, PLAYER, 4673), 0);
     equip_weapon_row(&mut w, PLAYER, 4665);
+    drain(&mut rx);
     quests::notify_attack(&mut w, PLAYER, baium, 29020, None, false);
     assert_eq!((item_count(&w, PLAYER, 4665), item_count(&w, PLAYER, 4673)), (0, 1));
+    assert!(said(&drain(&mut rx), "Who dares to try and steal my noble blood?"));
     talk_page!(w, rx, n[4], Q, "30833-03.htm");
     talk_page!(w, rx, n[4], Q, "30833-04.htm");
     talk_page!(w, rx, n[0], Q, "31002-09.htm");
@@ -1977,7 +1979,7 @@ fn q241_to_cond_19(w: &mut World, rx: &mut Rx, n: &[i32]) {
     kill_with(w, 20245, &[9]);
     assert_eq!(item_count(w, PLAYER, 7597), 1);
     give(w, 7597, 8);
-    kill_with(w, 20244, &[0]);
+    kill_with(w, 20283, &[0]);
     assert_eq!(quest_cond(w, PLAYER, Q), Some(7));
     talk_page!(*w, *rx, n[3], Q, "31042-04.htm");
     event_page!(*w, *rx, n[3], Q, "31042-05.htm", "31042-05.htm");
@@ -2068,6 +2070,21 @@ fn q00241_gates() {
     // Back on the main class, nobody talks about the quest.
     set_subclass(&mut w, false);
     assert_eq!(talk(&mut w, &mut rx, n[9], Q), Some(no_quest(&w)));
+}
+
+/// A hand-made message to Noel cannot skip the quest to its last steps.
+#[test]
+fn q00241_noels_links_need_his_step() {
+    const Q: &str = "Q00241_PossessorOfAPreciousSoul1";
+    let (mut w, mut rx, n) = setup(50, &q241_items(), &Q241_NPCS);
+    set_subclass(&mut w, true);
+    give(&mut w, 6033, 1);
+    give(&mut w, 6029, 5);
+    seed_started(&mut w, PLAYER, Q, 1);
+    talk(&mut w, &mut rx, n[10], Q);
+    event(&mut w, &mut rx, Q, "31272-02.htm");
+    event(&mut w, &mut rx, Q, "31272-05.htm");
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 6029)), (Some(1), 5));
 }
 
 const PARTY_MEMBER: i32 = 3002;
@@ -2200,8 +2217,8 @@ fn q242_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
     assert_eq!(quest_cond(w, PLAYER, Q), Some(10));
     // The unicorns trade places.
     talk_page!(*w, *rx, n[6], Q, "31746-02.htm");
-    assert!(npcs_of(w, 31746).is_empty());
     advance_ticks(w, 31);
+    assert!(npcs_of(w, 31746).is_empty());
     let pure = npcs_of(w, 31747);
     assert_eq!(pure.len(), 1);
     bring(w, pure[0]);
@@ -2210,11 +2227,121 @@ fn q242_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
     talk_page!(*w, *rx, pure[0], Q, "31747-02.htm");
     advance_ticks(w, 31);
     assert!(npcs_of(w, 31747).is_empty());
-    advance_ticks(w, 21);
-    assert_eq!(npcs_of(w, 31746).len(), 1);
     talk_page!(*w, *rx, n[1], Q, "31743-07.htm");
     assert_eq!(item_count(w, PLAYER, 7678), 1);
     assert!(quest_completed(w, PLAYER, Q));
+}
+
+/// The player at step 10 with the Fallen Unicorn of the spawn files next to him.
+fn q242_at_the_fallen_unicorn() -> (World, Rx) {
+    use crate::data::spawn_data::{FixedLoc, NpcSpawnDef, SpawnGroup, SpawnTemplate};
+    let (mut w, rx, _) = setup(60, &quest_rows([7590, 7595, 7596]), &[]);
+    register_npc(&mut w, 31746, "Folk", 40);
+    register_npc(&mut w, 31747, "Folk", 40);
+    w.data.spawn_data.spawns = vec![SpawnTemplate {
+        file: "Test.xml".into(),
+        name: None,
+        ai: None,
+        parameters: Default::default(),
+        territories: Vec::new(),
+        groups: vec![SpawnGroup {
+            name: None,
+            spawn_by_default: true,
+            territories: Vec::new(),
+            npcs: vec![NpcSpawnDef {
+                npc_id: 31746,
+                count: 1,
+                loc: Some(FixedLoc { x: 80, y: 40, z: 0, heading: 0 }),
+                respawn_secs: 60,
+                respawn_random_secs: 0,
+                chase_range: 0,
+                db_save: false,
+            }],
+        }],
+    }];
+    npc::spawn_one(&mut w, 0, 0, 0).unwrap();
+    set_subclass(&mut w, true);
+    seed_started(&mut w, PLAYER, "Q00242_PossessorOfAPreciousSoul2", 10);
+    (w, rx)
+}
+
+const ONE_MINUTE_IN_TICKS: u64 = 600;
+
+#[test]
+fn q00242_the_unicorns_change_places_when_the_player_logs_out() {
+    const Q: &str = "Q00242_PossessorOfAPreciousSoul2";
+    let (mut w, mut rx) = q242_at_the_fallen_unicorn();
+    let fallen = npcs_of(&mut w, 31746)[0];
+    talk_page!(w, rx, fallen, Q, "31746-02.htm");
+    on_disconnect(&mut w, 1);
+    assert!(!w.objects.has_component::<Player>(&PLAYER));
+    advance_ticks(&mut w, 31);
+    assert_eq!((npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()), (0, 1));
+    advance_ticks(&mut w, ONE_MINUTE_IN_TICKS);
+    assert_eq!((npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()), (1, 1));
+}
+
+#[test]
+fn q00242_the_pure_unicorn_leaves_when_the_player_logs_out() {
+    const Q: &str = "Q00242_PossessorOfAPreciousSoul2";
+    let (mut w, mut rx) = q242_at_the_fallen_unicorn();
+    let fallen = npcs_of(&mut w, 31746)[0];
+    talk_page!(w, rx, fallen, Q, "31746-02.htm");
+    advance_ticks(&mut w, 31);
+    let pure = npcs_of(&mut w, 31747)[0];
+    talk_page!(w, rx, pure, Q, "31747-01.htm");
+    on_disconnect(&mut w, 1);
+    advance_ticks(&mut w, ONE_MINUTE_IN_TICKS);
+    assert_eq!((npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()), (1, 0));
+}
+
+/// While a Pure Unicorn waits, the Fallen Unicorn does not call a second one.
+#[test]
+fn q00242_there_is_only_one_pure_unicorn() {
+    const Q: &str = "Q00242_PossessorOfAPreciousSoul2";
+    let (mut w, mut rx) = q242_at_the_fallen_unicorn();
+    for _ in 0..2 {
+        let fallen = npcs_of(&mut w, 31746)[0];
+        talk_page!(w, rx, fallen, Q, "31746-02.htm");
+        advance_ticks(&mut w, 31 + ONE_MINUTE_IN_TICKS);
+        assert_eq!((npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()), (1, 1));
+    }
+}
+
+/// Hand-made messages: Kalis's last link before her step, and the link of a
+/// Cornerstone sent to the Fallen Unicorn.
+#[test]
+fn q00242_links_need_their_step_and_npc() {
+    const Q: &str = "Q00242_PossessorOfAPreciousSoul2";
+    let (mut w, mut rx, n) = setup(60, &quest_rows([7590, 7595, 7596]), &[30759, 31746]);
+    set_subclass(&mut w, true);
+    seed_started(&mut w, PLAYER, Q, 1);
+    talk(&mut w, &mut rx, n[0], Q);
+    assert_eq!(event(&mut w, &mut rx, Q, "30759-05.htm"), None);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
+    seed_started(&mut w, PLAYER, Q, 9);
+    give(&mut w, 7595, 1);
+    talk_page!(w, rx, n[1], Q, "31746-01.htm");
+    assert_eq!(event(&mut w, &mut rx, Q, "31748-03.htm"), None);
+    assert_eq!(item_count(&w, PLAYER, 7595), 1);
+}
+
+#[test]
+fn q00242_spawns_follow_acis() {
+    let data = dist::game_data_owned();
+    let lines = |npc_id: i32| {
+        data.spawn_data
+            .spawns
+            .iter()
+            .flat_map(|spawn| &spawn.groups)
+            .flat_map(|group| &group.npcs)
+            .filter(move |line| line.npc_id == npc_id)
+    };
+    assert_eq!(lines(27317).map(|line| line.count).sum::<i32>(), 8, "Restrainers of Glory");
+    let knight = lines(31751).next().unwrap().loc.unwrap();
+    assert_eq!((knight.x, knight.y), (94912, -60800));
+    assert_eq!(lines(31752).count(), 4);
+    assert!(lines(31746).all(|unicorn| unicorn.respawn_secs > 0));
 }
 
 #[test]

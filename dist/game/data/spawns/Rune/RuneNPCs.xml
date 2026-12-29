@@ -155,11 +155,11 @@
 		<npc id="31663" x="78832" y="-61536" z="-2308" heading="0" respawnTime="60sec" /> <!-- Forgotten Monument -->
 		<npc id="31664" x="91840" y="-52471" z="-2620" heading="53787" respawnTime="60sec" /> <!-- Forgotten Monument -->
 		<npc id="31665" x="83168" y="-54320" z="-2328" heading="0" respawnTime="60sec" /> <!-- Corpse of Dwarf -->
-		<npc id="31751" x="97077" y="-60168" z="-2471" heading="35000" respawnTime="60sec" /> <!-- Mysterious Dark Knight -->
-		<npc id="31752" x="96990" y="-60111" z="-2470" heading="8000" respawnTime="60sec" /> <!-- Corpse of Angel -->
-		<npc id="31752" x="97030" y="-60245" z="-2484" heading="27000" respawnTime="60sec" /> <!-- Corpse of Angel -->
-		<npc id="31752" x="97100" y="-60088" z="-2478" heading="0" respawnTime="60sec" /> <!-- Corpse of Angel -->
-		<npc id="31752" x="97183" y="-60218" z="-2490" heading="16000" respawnTime="60sec" /> <!-- Corpse of Angel -->
+		<npc id="31751" x="94912" y="-60800" z="-2512" heading="12288" respawnTime="60sec" /> <!-- Mysterious Dark Knight -->
+		<npc id="31752" x="94880" y="-60768" z="-2496" heading="12288" respawnTime="60sec" /> <!-- Corpse of Angel -->
+		<npc id="31752" x="94960" y="-60768" z="-2496" heading="0" respawnTime="60sec" /> <!-- Corpse of Angel -->
+		<npc id="31752" x="94976" y="-60832" z="-2496" heading="28672" respawnTime="60sec" /> <!-- Corpse of Angel -->
+		<npc id="31752" x="94864" y="-60844" z="-2512" heading="0" respawnTime="60sec" /> <!-- Corpse of Angel -->
 		<npc id="31518" x="68064" y="-71712" z="-3712" heading="30000" respawnTime="60sec" /> <!-- Mysterious Necromancer -->
 		<npc id="31367" x="67737" y="-72369" z="-3722" heading="33486" respawnTime="60sec" /> <!-- Voice of Glory -->
 		<npc id="31508" x="76656" y="-76416" z="-3602" heading="30000" respawnTime="60sec" /> <!-- Altar of Saints -->

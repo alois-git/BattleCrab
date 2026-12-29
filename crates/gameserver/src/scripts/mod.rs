@@ -695,7 +695,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00233_test_of_the_war_spirit::Q00233TestOfTheWarSpirit),
         Arc::new(q00234_fates_whisper::Q00234FatesWhisper),
         Arc::new(q00241_possessor_of_a_precious_soul_1::Q00241PossessorOfAPreciousSoul1),
-        Arc::new(q00242_possessor_of_a_precious_soul_2::Q00242PossessorOfAPreciousSoul2::new()),
+        Arc::new(q00242_possessor_of_a_precious_soul_2::Q00242PossessorOfAPreciousSoul2),
         Arc::new(q00246_possessor_of_a_precious_soul_3::Q00246PossessorOfAPreciousSoul3),
         Arc::new(q00247_possessor_of_a_precious_soul_4::Q00247PossessorOfAPreciousSoul4),
         Arc::new(q00401_path_of_the_warrior::Q00401PathOfTheWarrior),

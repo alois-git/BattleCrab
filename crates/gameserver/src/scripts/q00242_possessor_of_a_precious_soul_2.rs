@@ -1,12 +1,9 @@
 //! Possessor of a Precious Soul - 2 (242) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00242_PossessorOfAPreciousSoul2/Q00242_PossessorOfAPreciousSoul2.java`.
 //!
-//! The Java's static `_unicorn` is an [`AtomicBool`] on the script, shared by
-//! every player as in CT_0. Its `getSpawn().stopRespawn()` /
-//! `startRespawn()` around the unicorn swap have no counterpart: a deleted
-//! NPC is never respawned here, so delete and spawn do the whole job.
-
-use std::sync::atomic::{AtomicBool, Ordering};
+//! The unicorns change places as in aCis and C4, not as in CT_0: the timers
+//! belong to the unicorn, not to the player, who may log out, and the Fallen
+//! Unicorn comes back like any other NPC of the spawn files.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -31,20 +28,19 @@ const SORCERY_INGREDIENT: i32 = 7596;
 const ORB_OF_BINDING: i32 = 7595;
 const CARADINE_LETTER: i32 = 7678;
 
-pub struct Q00242PossessorOfAPreciousSoul2 {
-    unicorn: AtomicBool,
-}
+const FALLEN_UNICORN_LEAVES: &str = "fallen_unicorn_leaves";
+const PURE_UNICORN_LEAVES: &str = "pure_unicorn_leaves";
+const UNICORN_LEAVES_AFTER_MS: u64 = 3000;
+const NO_PLAYER: i32 = 0;
 
-impl Q00242PossessorOfAPreciousSoul2 {
-    pub fn new() -> Self {
-        Self { unicorn: AtomicBool::new(false) }
-    }
-}
+pub struct Q00242PossessorOfAPreciousSoul2;
 
-impl Default for Q00242PossessorOfAPreciousSoul2 {
-    fn default() -> Self {
-        Self::new()
-    }
+/// Whether a Pure Unicorn is there and nobody has sent it away yet.
+fn pure_unicorn_stays(ctx: &QuestCtx) -> bool {
+    ctx.world
+        .npcs_with_id(PURE_UNICORN)
+        .iter()
+        .any(|&unicorn| !ctx.has_script_timer(PURE_UNICORN_LEAVES, unicorn, NO_PLAYER))
 }
 
 impl QuestScript for Q00242PossessorOfAPreciousSoul2 {
@@ -101,6 +97,9 @@ impl QuestScript for Q00242PossessorOfAPreciousSoul2 {
                 }
             }
             "30759-05.htm" => {
+                if !ctx.is_cond(8) && !ctx.is_cond(7) {
+                    return None;
+                }
                 if ctx.has_quest_items(&[SORCERY_INGREDIENT]) {
                     ctx.set_var("cornerstone", "0");
                     ctx.set_cond(9, true);
@@ -118,7 +117,7 @@ impl QuestScript for Q00242PossessorOfAPreciousSoul2 {
                 }
             }
             "31748-03.htm" => {
-                if !ctx.has_quest_items(&[ORB_OF_BINDING]) {
+                if ctx.npc_id != CORNERSTONE || !ctx.is_cond(9) || !ctx.has_quest_items(&[ORB_OF_BINDING]) {
                     return None;
                 }
                 let npc = ctx.npc;
@@ -141,17 +140,16 @@ impl QuestScript for Q00242PossessorOfAPreciousSoul2 {
 
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
         match name {
-            "spu" => {
-                ctx.add_spawn(PURE_UNICORN, 85884, -76588, -3470, 0, false, 0);
+            FALLEN_UNICORN_LEAVES => {
+                let Some((x, y, z, heading)) = ctx.npc_location(ctx.npc) else {
+                    return;
+                };
+                ctx.remove_npc_until_respawn();
+                if !pure_unicorn_stays(ctx) {
+                    ctx.add_spawn(PURE_UNICORN, x, y, z, heading, false, 0);
+                }
             }
-            "dspu" => {
-                let (npc, player) = (ctx.npc, ctx.player);
-                ctx.delete_npc_oid(npc);
-                ctx.start_script_timer("sfu", 2000, 0, player, false);
-            }
-            "sfu" => {
-                ctx.add_spawn(FALLEN_UNICORN, 85884, -76588, -3470, 0, false, 0);
-            }
+            PURE_UNICORN_LEAVES => ctx.delete_npc_oid(ctx.npc),
             _ => {}
         }
     }
@@ -277,27 +275,14 @@ impl QuestScript for Q00242PossessorOfAPreciousSoul2 {
                         if cond == 9 {
                             htmltext = "31746-01.htm".into();
                         } else if cond == 10 {
-                            // Global variable check to prevent multiple spawns
-                            if !self.unicorn.swap(true, Ordering::Relaxed) {
-                                let (npc, player) = (ctx.npc, ctx.player);
-                                ctx.delete_npc_oid(npc); // Despawn fallen unicorn
-                                // CT_0 binds the timer to the unicorn it has just
-                                // deleted, and it fires anyway; here a timer whose
-                                // NPC is gone is dropped, so it is left unbound
-                                // ("spu" does not use the NPC).
-                                ctx.start_script_timer("spu", 3000, 0, player, false);
-                            }
+                            ctx.start_script_timer(FALLEN_UNICORN_LEAVES, UNICORN_LEAVES_AFTER_MS, ctx.npc, NO_PLAYER, false);
                             htmltext = "31746-02.htm".into();
                         }
                     }
                     PURE_UNICORN => {
                         if cond == 10 {
                             ctx.set_cond(11, true);
-                            // Global variable check to prevent multiple spawns
-                            if self.unicorn.swap(false, Ordering::Relaxed) {
-                                let (npc, player) = (ctx.npc, ctx.player);
-                                ctx.start_script_timer("dspu", 3000, npc, player, false);
-                            }
+                            ctx.start_script_timer(PURE_UNICORN_LEAVES, UNICORN_LEAVES_AFTER_MS, ctx.npc, NO_PLAYER, false);
                             htmltext = "31747-01.htm".into();
                         } else if cond == 11 {
                             htmltext = "31747-02.htm".into();

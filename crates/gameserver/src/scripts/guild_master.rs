@@ -7,11 +7,12 @@
 //! replace a held subclass. A master offers only the subclasses of what it
 //! teaches: a Human or Elf master its type (fighter, mystic, priest) of
 //! Human and Elf classes, any other master the classes of its own race
-//! (unless `AltSubclassEverywhere`).
+//! (unless `AltSubclassEverywhere`). Switching to a held class needs a master
+//! of that class too, as in aCis and C4.
 
 use crate::game_loop::character::subclass::{self, SUBCLASS_MIN_LEVEL};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::model::Player;
+use crate::model::{Player, SubClass};
 use crate::model::player_class::{self, ClassType};
 use crate::network::server_packets::sm_ids;
 
@@ -83,7 +84,11 @@ fn held_subclasses(ctx: &QuestCtx) -> Vec<(i32, i32, i32)> {
         .world
         .objects
         .get_component::<Player>(&ctx.player)
-        .map(|p| p.subclasses.iter().map(|s| (s.class_index, s.class_id, s.level)).collect())
+        .map(|p| {
+            // The slot of the class being played is only written on a switch.
+            let level_of = |s: &SubClass| if s.class_index == p.class_index { p.level } else { s.level };
+            p.subclasses.iter().map(|s| (s.class_index, s.class_id, level_of(s))).collect()
+        })
         .unwrap_or_default();
     subs.sort_unstable();
     subs
@@ -97,29 +102,38 @@ fn class_name(ctx: &QuestCtx, class_id: i32) -> String {
     ctx.world.data.class_list.class_name(class_id)
 }
 
-/// `getSubclasses(player, classId)`: the third classes `class_id` (a third
-/// or fourth class) may take as a subclass.
-fn subclasses_for(ctx: &QuestCtx, class_id: i32) -> Option<Vec<i32>> {
+/// The second occupations a character may take as a subclass, whatever he holds
+/// already (aCis `ClassId.getAvailableSubclasses`). Empty before his second
+/// class change.
+fn subclasses_for_base(ctx: &QuestCtx, base_class: i32) -> Vec<i32> {
+    let base = second_occupation_of(base_class);
     let categories = &ctx.world.data.categories;
-    if !categories.contains("THIRD_CLASS_GROUP", class_id) && !categories.contains("FOURTH_CLASS_GROUP", class_id) {
-        return None;
+    if !categories.contains("THIRD_CLASS_GROUP", base) {
+        return Vec::new();
     }
     let race = ctx.player_race();
-    let current = ctx.player_class_id();
-    let blocked = SUBCLASS_SETS.iter().find(|set| set.contains(&class_id)).copied().unwrap_or(&[]);
+    let similar = SUBCLASS_SETS.iter().find(|set| set.contains(&base)).copied().unwrap_or(&[]);
     let mut subs: Vec<i32> = categories
         .ids("THIRD_CLASS_GROUP")
         .into_iter()
-        .filter(|&c| !NEVER_SUBCLASSED.contains(&c) && c != class_id)
+        .filter(|&c| !NEVER_SUBCLASSED.contains(&c) && c != base)
         .filter(|&c| {
             let r = player_class::race(c);
             !(race == ELF && r == Some(DARK_ELF) || race == DARK_ELF && r == Some(ELF))
         })
-        .filter(|c| !blocked.contains(c))
-        .filter(|&c| !player_class::equals_or_child_of(current, c))
+        .filter(|c| !similar.contains(c))
         .collect();
     subs.sort_unstable();
-    Some(subs)
+    subs
+}
+
+/// A third occupation (Duelist) counts as its second one (Gladiator).
+fn second_occupation_of(class_id: i32) -> i32 {
+    if player_class::level(class_id) > 2 {
+        player_class::parent(class_id).unwrap_or(class_id)
+    } else {
+        class_id
+    }
 }
 
 fn teach_type(npc_id: i32) -> ClassType {
@@ -132,53 +146,30 @@ fn teach_type(npc_id: i32) -> ClassType {
     }
 }
 
-/// `getAvailableSubClasses(npc, player)`.
-fn available_subclasses(ctx: &QuestCtx) -> Option<Vec<i32>> {
-    let base = player_field(ctx, |p| p.base_class_id)?;
-    let mut subs = subclasses_for(ctx, base)?;
-    let held = held_subclasses(ctx);
-    let npc_race = ctx.npc_race().unwrap_or(-1);
-    let teach = teach_type(ctx.npc_id);
-    let everywhere = ctx.world.cfg.character.alt_game_subclass_everywhere;
-    subs.retain(|&sub| {
-        if held.iter().any(|&(_, id, _)| id == sub) {
-            return false;
+/// Whether this master teaches `class_id` (aCis
+/// `VillageMaster.checkVillageMaster`).
+fn is_taught_here(ctx: &QuestCtx, class_id: i32) -> bool {
+    if ctx.world.cfg.character.alt_game_subclass_everywhere {
+        return true;
+    }
+    let class_race = player_class::race(class_id);
+    match ctx.npc_race() {
+        Some(HUMAN | ELF) => {
+            matches!(class_race, Some(HUMAN | ELF)) && player_class::is_of_type(class_id, teach_type(ctx.npc_id))
         }
-        let clashes = held.iter().any(|&(_, id, _)| {
-            let id = if id >= 88 { player_class::parent(id).unwrap_or(id) } else { id };
-            sub == id || sub == base
-        });
-        if clashes {
-            return false;
-        }
-        if !everywhere {
-            if npc_race == HUMAN || npc_race == ELF {
-                let of_race = matches!(player_class::race(sub), Some(HUMAN) | Some(ELF));
-                if !player_class::is_of_type(sub, teach) || !of_race {
-                    return false;
-                }
-            } else if player_class::race(sub) != Some(npc_race) {
-                return false;
-            }
-        }
-        true
-    });
-    Some(subs)
+        master_race => master_race.is_some() && class_race == master_race,
+    }
 }
 
-/// `isValidNewSubClass(player, classId)`.
-fn is_valid_new_subclass(ctx: &QuestCtx, class_id: i32) -> bool {
-    if !player_class::exists(class_id) {
-        return false;
-    }
-    if held_subclasses(ctx).iter().any(|&(_, id, _)| player_class::equals_or_child_of(id, class_id)) {
-        return false;
-    }
+/// `getAvailableSubClasses(npc, player)`: what this master may add.
+fn available_subclasses(ctx: &QuestCtx) -> Vec<i32> {
     let Some(base) = player_field(ctx, |p| p.base_class_id) else {
-        return false;
+        return Vec::new();
     };
-    let base = if player_class::level(base) > 2 { player_class::parent(base).unwrap_or(base) } else { base };
-    subclasses_for(ctx, base).is_some_and(|subs| subs.contains(&class_id))
+    let held = held_subclasses(ctx);
+    let mut subs = subclasses_for_base(ctx, base);
+    subs.retain(|&sub| is_taught_here(ctx, sub) && !held.iter().any(|&(_, id, _)| player_class::equals_or_child_of(id, sub)));
+    subs
 }
 
 /// `checkQuests`: a noble, or Fate's Whisper and Mimir's Elixir completed.
@@ -229,7 +220,7 @@ fn subclass_command(ctx: &mut QuestCtx, command: &str) -> Option<String> {
                 page(ctx, "SubClass_Fail.htm")
             } else {
                 match available_subclasses(ctx) {
-                    Some(subs) if !subs.is_empty() => {
+                    subs if !subs.is_empty() => {
                         let list: String = subs
                             .iter()
                             .map(|&c| {
@@ -251,14 +242,18 @@ fn subclass_command(ctx: &mut QuestCtx, command: &str) -> Option<String> {
                 page(ctx, "SubClass_ChangeNo.htm")
             } else {
                 let base = player_field(ctx, |p| p.base_class_id).unwrap_or(0);
-                let mut list = format!("<a action=\"bypass -h Script GuildMaster Subclass 5 0\">{}</a><br>", class_name(ctx, base));
-                for &(index, id, _) in &held {
-                    list.push_str(&format!(
-                        "<a action=\"bypass -h Script GuildMaster Subclass 5 {index}\">{}</a><br>",
-                        class_name(ctx, id)
-                    ));
+                let list: String = std::iter::once((0, base))
+                    .chain(held.iter().map(|&(index, id, _)| (index, id)))
+                    .filter(|&(_, id)| is_taught_here(ctx, id))
+                    .map(|(index, id)| {
+                        format!("<a action=\"bypass -h Script GuildMaster Subclass 5 {index}\">{}</a><br>", class_name(ctx, id))
+                    })
+                    .collect();
+                if list.is_empty() {
+                    page(ctx, "SubClass_ChangeNotFound.htm")
+                } else {
+                    page(ctx, "SubClass_Change.htm").replace("%list%", &list)
                 }
-                page(ctx, "SubClass_Change.htm").replace("%list%", &list)
             }
         }
         3 => {
@@ -305,7 +300,7 @@ fn subclass_command(ctx: &mut QuestCtx, command: &str) -> Option<String> {
             if allow && !ctx.world.cfg.character.alt_sub_class_without_quests {
                 allow = quests_done(ctx);
             }
-            if allow && is_valid_new_subclass(ctx, param_one) {
+            if allow && available_subclasses(ctx).contains(&param_one) {
                 let Ok(index) = subclass::add_subclass(ctx.world, player, param_one) else {
                     return None;
                 };
@@ -323,7 +318,14 @@ fn subclass_command(ctx: &mut QuestCtx, command: &str) -> Option<String> {
             if player_field(ctx, |p| p.class_index) == Some(param_one) {
                 page(ctx, "SubClass_Current.htm")
             } else {
-                subclass::set_active_class(ctx.world, player, param_one);
+                let target_class = if param_one == 0 {
+                    player_field(ctx, |p| p.base_class_id)
+                } else {
+                    held.iter().find(|&&(index, _, _)| index == param_one).map(|&(_, id, _)| id)
+                };
+                if !target_class.is_some_and(|id| is_taught_here(ctx, id)) || !subclass::set_active_class(ctx.world, player, param_one) {
+                    return None;
+                }
                 ctx.send_sm(sm_ids::THE_TRANSFER_OF_SUB_CLASS_HAS_BEEN_COMPLETED);
                 ctx.broadcast_npc_self_cast(player, CLASS_CHANGE_SKILL, 1, 0);
                 return None;
@@ -334,7 +336,7 @@ fn subclass_command(ctx: &mut QuestCtx, command: &str) -> Option<String> {
                 return None;
             }
             let subs = match available_subclasses(ctx) {
-                Some(subs) if !subs.is_empty() => subs,
+                subs if !subs.is_empty() => subs,
                 _ => {
                     ctx.send_message("There are no sub classes available at this time.");
                     return None;
@@ -356,7 +358,7 @@ fn subclass_command(ctx: &mut QuestCtx, command: &str) -> Option<String> {
             page(ctx, &file).replace("%list%", &list)
         }
         7 => {
-            if !flood_ok(ctx) || !is_valid_new_subclass(ctx, param_two) {
+            if !flood_ok(ctx) || !available_subclasses(ctx).contains(&param_two) {
                 return None;
             }
             if subclass::modify_subclass(ctx.world, player, param_one, param_two) {

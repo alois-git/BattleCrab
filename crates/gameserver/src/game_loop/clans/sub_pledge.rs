@@ -206,13 +206,13 @@ fn create_sub_pledge(
     send_to_member(world, player_oid, sm);
 
     if leader_id != 0 {
-        let pledge_class = world
+        let clan_rank = world
             .clans
             .get(&clan_id)
             .map(|c| c.pledge_class_of(leader_id))
             .unwrap_or(0);
         if let Some(lp) = world.objects.get_component_mut::<Player>(&leader_id) {
-            lp.pledge_class = pledge_class;
+            lp.set_clan_rank(clan_rank);
         }
         crate::game_loop::character::player_info::broadcast_user_info(world, leader_id);
     }
@@ -383,13 +383,13 @@ pub(crate) fn handle_assign_subpledge_leader(
         leader_id: member.char_id,
     });
 
-    let pledge_class = world
+    let clan_rank = world
         .clans
         .get(&clan_id)
         .map(|c| c.pledge_class_of(member.char_id))
         .unwrap_or(0);
     if let Some(lp) = world.objects.get_component_mut::<Player>(&member.char_id) {
-        lp.pledge_class = pledge_class;
+        lp.set_clan_rank(clan_rank);
     }
     crate::game_loop::character::player_info::broadcast_user_info(world, member.char_id);
     broadcast_clan_status(world, clan_id);

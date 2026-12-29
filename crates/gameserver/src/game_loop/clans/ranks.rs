@@ -741,14 +741,14 @@ pub(crate) fn handle_request_pledge_reorganize_member(
             char_id: oid,
             pledge_type,
         });
-        let pledge_class = world
+        let clan_rank = world
             .clans
             .get(&clan_id)
             .map(|c| c.pledge_class_of(oid))
             .unwrap_or(0);
         if let Some(mp) = world.objects.get_component_mut::<Player>(&oid) {
             mp.pledge_type = pledge_type;
-            mp.pledge_class = pledge_class;
+            mp.set_clan_rank(clan_rank);
         }
         crate::game_loop::character::player_info::broadcast_user_info(world, oid);
     }
