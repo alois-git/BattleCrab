@@ -96,6 +96,11 @@ fn q00603_and_q00604_daimon_the_white_eyed() {
     assert_eq!(daimon.len(), 1, "Daimon is called");
     assert_eq!(quest_cond(&w, PLAYER, Q2), Some(2));
     talk_page!(w, rx, altar, Q2, "31541-03.html");
+    advance_ticks(&mut w, 12_001);
+    assert!(npcs_of(&mut w, 25290).is_empty(), "he leaves after 20 minutes");
+    talk_page!(w, rx, altar, Q2, "31541-02.html");
+    let daimon = npcs_of(&mut w, 25290);
+    assert_eq!(daimon.len(), 1, "called again without a crystal");
     kill_oid(&mut w, daimon[0], &[0]);
     assert_eq!((quest_cond(&w, PLAYER, Q2), item_count(&w, PLAYER, 7194)), (Some(3), 1), "his essence");
     assert!(

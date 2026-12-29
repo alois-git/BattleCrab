@@ -313,18 +313,35 @@ fn q00356_dig_up_the_sea_of_spores() {
     kill_with(&mut w, 20562, &[75]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
     talk_page!(w, rx, n[0], Q, "30717-10.htm");
-    event_page!(w, rx, n[0], Q, "30717-16.htm", "30717-16.htm");
-    assert!(!done(&w, Q), "cond 2 only");
-    seed_started(&mut w, PLAYER, Q, 2);
     let adena = adena_of(&w, PLAYER);
     event_page!(w, rx, n[0], Q, "30717-16.htm", "30717-16.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 44000);
+    assert_eq!(adena_of(&w, PLAYER) - adena, 20950);
     assert!(done(&w, Q));
+    event_page!(w, rx, n[0], Q, "30717-15.htm", "30717-15.htm");
+    w.force_rolls([20]);
 }
 
 #[test]
 fn q00357_to_q00360_hunts() {
     let (mut w, mut rx, n) = setup(63, &items([5867, 5868, 5869, 5870, 5871, 5872], &[6329, 6341]), &[30686, 30862, 30857, 30873]);
+/// One kind sold and collected again is not both kinds.
+#[test]
+fn q00356_selling_one_pouch() {
+    const Q: &str = "Q00356_DigUpTheSeaOfSpores";
+    let (mut w, mut rx, n) = setup(43, &items([5865, 5866], &[]), &[30717]);
+    seed_started(&mut w, PLAYER, Q, 1);
+    for _ in 0..2 {
+        give(&mut w, 5866, 49);
+        kill_with(&mut w, 20558, &[0]);
+        assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
+        talk_page!(w, rx, n[0], Q, "30717-08.htm");
+        event_page!(w, rx, n[0], Q, "30717-12.htm", "30717-12.htm");
+        assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 5866)), (Some(1), 0));
+    }
+    event_page!(w, rx, n[0], Q, "30717-17.htm", "30717-17.htm");
+    assert!(done(&w, Q), "he quits");
+}
+
     let (silva, oltlin, orven, coleman) = (n[0], n[1], n[2], n[3]);
     const Q357: &str = "Q00357_WarehouseKeepersAmbition";
     talk_page!(w, rx, silva, Q357, "30686-0.htm");

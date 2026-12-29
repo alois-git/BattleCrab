@@ -1129,6 +1129,20 @@ First class quests (Q401 to Q418), from aCis and C4:
   in aCis (for example the monsters of the Frozen Labyrinth split).
 - SP rewards and the 33 % bead chance of Q417 stay as in aCis, where C4 differs.
 
+Quests Q355 to Q604, from aCis and C4:
+
+- Q501: a second try after the poison ran out works, and so does a new clan leader who
+  was a helper before. The chests stay five minutes and come again once at most two are
+  left. The statue asks for the step of the leader only. A player who refuses the
+  offering's death gets no symbol.
+- Q503: each visit to a corpse with an egg calls two Blitz Wyrms again. The quest can be done
+  again for another clan. Each of the three eggs is given once.
+- Q356: the pouches in the bag decide, not the step, so the full reward can be reached.
+  Asking for adena only pays 44,000 (20 %), 20,950 (50 %) or 10,400 (30 %), as in C4.
+- Q420: a new Deluxe Fairy Stone can be made after the first one broke.
+- Q604: the altar calls Daimon again, for free, when he left before he was killed. The
+  altar waits 12 to 36 hours after a kill.
+
 Kept CT_0 bugs:
 
 - Q233: Orim checks the sum of the three trophies (>= 30) but takes 10 of
@@ -1175,8 +1189,7 @@ as a chat message). Q640 and Q642 ignore a reward index past their table
 and Q651/Q653's runaways are as in Java; Q636's zone entry needed a quest
 `on_enter_zone` hook (`QuestScript::enter_zones`, fired edge-triggered from
 `revalidate_zone`).
-Q501's statue offering and its `die` timer skip the whole step when the clan
-leader is offline (Java throws halfway through it). Q503 gives the online
+Q501 refuses an offering while the clan leader is offline. Q503 gives the online
 members a copy of the leader's quest state, where Java shares the one
 object; the members' pages read the leader's cond, so nothing shows it. The
 Q503 Imperial Gravekeeper times its Dark Heal on the game clock, not the wall

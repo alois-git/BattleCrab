@@ -166,6 +166,22 @@ fn q00420_plain_stone_to_a_dragonflute() {
     assert!(quest_of(&w, PLAYER, Q420).is_none());
 }
 
+/// Dragon Valley breaks the deluxe stone: Cronos hands out a new list.
+#[test]
+fn q00420_a_new_stone_for_the_broken_one() {
+    for (cond, link, list) in [(2, "30610-12.htm", 3818), (4, "30610-13.htm", 3819)] {
+        let (mut w, mut rx, n) = setup(35, &q420_items(), &[30610]);
+        seed_started(&mut w, PLAYER, Q420, cond);
+        give(&mut w, 3817, 1);
+        kill_with(&mut w, 20589, &[29]);
+        assert_eq!(item_count(&w, PLAYER, 3817), 0, "broken");
+        talk_page!(w, rx, n[0], Q420, "30610-10.htm");
+        event_page!(w, rx, n[0], Q420, link, link);
+        assert_eq!((quest_cond(&w, PLAYER, Q420), item_count(&w, PLAYER, list)), (Some(2), 1));
+        talk_page!(w, rx, n[0], Q420, "30610-07.htm");
+    }
+}
+
 /// CT_0 checks no quest step on the hatching links; the port needs cond 7,
 /// so a player who only opened Cooper's window gets nothing.
 #[test]

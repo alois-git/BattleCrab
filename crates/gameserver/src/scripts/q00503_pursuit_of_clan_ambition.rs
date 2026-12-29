@@ -73,6 +73,9 @@ const DROPLIST: [(i32, i32, i64, f64, i32); 5] = [
     (BLITZ_WYRM, 2, 10, 1_000_000.0, BLITZ_WYRM_EGG),
 ];
 
+const BLITZ_WYRM_LIFE_MS: u64 = 180_000;
+const CORPSE_LEAVES: &str = "corpse_leaves";
+
 pub struct Q00503PursuitOfClanAmbition;
 
 /// The clan leader's (state, cond) through `getClanLeaderQuestState`;
@@ -85,12 +88,22 @@ fn leader_state(ctx: &mut QuestCtx) -> Option<(u8, i32)> {
     result
 }
 
+/// The corpse calls two Blitz Wyrms at every visit, so that a lost wyrm can be
+/// replaced, and is gone for a while after 10 seconds.
+fn call_blitz_wyrms(ctx: &mut QuestCtx) {
+    let corpse = ctx.npc;
+    for _ in 0..2 {
+        spawn_at(ctx, BLITZ_WYRM, corpse, true, BLITZ_WYRM_LIFE_MS);
+    }
+    ctx.start_script_timer(CORPSE_LEAVES, 10_000, corpse, 0, false);
+}
+
 /// Both of Gustav's endings: the scepter for the Seal of Aspiration.
 fn give_seal(ctx: &mut QuestCtx) {
     ctx.take_items(SCEPTER_OF_JUDGMENT, -1);
     ctx.give_items(SEAL_OF_ASPIRATION, 1);
     ctx.add_exp_and_sp(0, 250_000);
-    ctx.exit_quest(false, true);
+    ctx.exit_quest(true, true);
     ctx.finish_quest_to_clan();
 }
 
@@ -226,7 +239,9 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
                 }
             }
             "30763-02.htm" => {
-                if leader && ctx.is_cond(2) {
+                if ctx.get_int("kurt") != 0 {
+                    htmltext = "30763-03.htm".into();
+                } else if leader && ctx.is_cond(2) {
                     ctx.give_items(MIST_DRAKE_EGG, 6);
                     ctx.give_items(BROOCH_OF_THE_MAGPIE, 1);
                     ctx.set_var("kurt", "1");
@@ -234,21 +249,25 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
             }
             "30762-02.htm" => {
                 if leader && ctx.is_cond(2) {
-                    ctx.give_items(MIST_DRAKE_EGG, 4);
-                    ctx.give_items(BLITZ_WYRM_EGG, 3);
-                    let npc = ctx.npc;
-                    spawn_at(ctx, BLITZ_WYRM, npc, true, 0);
-                    spawn_at(ctx, BLITZ_WYRM, npc, true, 0);
-                    ctx.set_var("lutz", "1");
+                    if ctx.get_int("lutz") == 0 {
+                        ctx.give_items(MIST_DRAKE_EGG, 4);
+                        ctx.give_items(BLITZ_WYRM_EGG, 3);
+                        ctx.set_var("lutz", "1");
+                    } else {
+                        htmltext = "30762-03.htm".into();
+                    }
+                    call_blitz_wyrms(ctx);
                 }
             }
             "30761-02.htm" => {
                 if leader && ctx.is_cond(2) {
-                    ctx.give_items(BLITZ_WYRM_EGG, 3);
-                    let npc = ctx.npc;
-                    spawn_at(ctx, BLITZ_WYRM, npc, true, 0);
-                    spawn_at(ctx, BLITZ_WYRM, npc, true, 0);
-                    ctx.set_var("fritz", "1");
+                    if ctx.get_int("fritz") == 0 {
+                        ctx.give_items(BLITZ_WYRM_EGG, 3);
+                        ctx.set_var("fritz", "1");
+                    } else {
+                        htmltext = "30761-03.htm".into();
+                    }
+                    call_blitz_wyrms(ctx);
                 }
             }
             "30512-03.htm" => {
@@ -316,6 +335,12 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
         Some(htmltext)
     }
 
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        if name == CORPSE_LEAVES {
+            ctx.remove_npc_until_respawn();
+        }
+    }
+
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         let leader_st = leader_state(ctx);
         let leader = ctx.is_clan_leader();
@@ -325,6 +350,10 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
         }
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
+        // The quest used to close for good, but the next clan needs a seal too.
+        if ctx.is_completed() {
+            ctx.set_state(state::CREATED);
+        }
         let mut quest_state = ctx.state();
         if !leader && quest_state == state::CREATED && leader_started {
             quest_state = state::STARTED;
@@ -410,11 +439,6 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // Clan quest items only drop for the character's own killing blow,
-        // not a pet's or servitor's.
-        if ctx.attack_is_summon() {
-            return;
-        }
         // `getClanLeaderQuestState` already requires the leader within
         // `AltPartyRange` (1500) of the monster, which is Java's distance
         // check below too.
@@ -548,12 +572,12 @@ fn started_talk(ctx: &mut QuestCtx, leader: bool, cond: i32, member_cond: i32) -
             if !leader || cond != 2 {
                 return None;
             }
-            let (var, done_value, done, first) = match ctx.npc_id {
-                CORPSE_OF_LUTZ => ("lutz", 1, "30762-03.htm", "30762-01.htm"),
-                CORPSE_OF_KURTZ => ("kurt", 1, "30763-03.htm", "30763-01.htm"),
-                _ => ("fritz", 1, "30761-03.htm", "30761-01.htm"),
-            };
-            if ctx.get_int(var) == done_value { done } else { first }
+            match ctx.npc_id {
+                CORPSE_OF_LUTZ => "30762-01.htm",
+                CORPSE_OF_FRITZ => "30761-01.htm",
+                _ if ctx.get_int("kurt") == 0 => "30763-01.htm",
+                _ => "30763-03.htm",
+            }
         }
         KUSTO => {
             if leader {

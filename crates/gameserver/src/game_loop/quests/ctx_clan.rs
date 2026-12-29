@@ -14,6 +14,15 @@ impl QuestCtx<'_> {
             .filter(|&c| c != 0)
     }
 
+    /// How many `npc_id` are alive, anywhere in the world.
+    pub fn living_npc_count(&self, npc_id: i32) -> usize {
+        self.world
+            .npcs_with_id(npc_id)
+            .into_iter()
+            .filter(|&&npc| !crate::game_loop::helpers::is_dead(self.world, npc))
+            .count()
+    }
+
     /// `player.getClan().getLevel()`; 0 without a clan.
     pub fn clan_level(&self) -> i32 {
         self.player_clan_id()
