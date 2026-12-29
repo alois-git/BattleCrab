@@ -1,13 +1,15 @@
 //! Test of the Healer (226) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00226_TestOfTheHealer/Q00226_TestOfTheHealer.java`.
 //!
-//! The Java's `_tatoma` / `_letoLeader` fields are [`AtomicI32`] object ids,
-//! 0 for `null`.
+//! The Java's `_tatoma` field is an [`AtomicI32`] object id, 0 for `null`.
 
+use std::sync::Mutex;
 use std::sync::atomic::AtomicI32;
 
+use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const BANDELLOS: i32 = 30473;
@@ -24,6 +26,7 @@ const KAIN_FLYING_KNIFE: i32 = 30664;
 const KRISTINA: i32 = 30665;
 const DAURIN_HAMMERCRUSH: i32 = 30674;
 // Monsters
+const LETO_LIZARDMAN_AGENT: i32 = 27122;
 const LETO_LIZARDMAN_LEADER: i32 = 27123;
 const LETO_LIZARDMAN_ASSASSIN: i32 = 27124;
 const LETO_LIZARDMAN_SNIPER: i32 = 27125;
@@ -50,21 +53,46 @@ const CLERIC: i32 = 15;
 const ELVEN_KNIGHT: i32 = 19;
 const ORACLE: i32 = 29;
 
-/// How long Tatoma and the Leto Lizardman Leader stay.
+/// How long Tatoma and the Leto lizardmen stay.
 const DESPAWN_MS: u64 = 200_000;
 
 pub struct Q00226TestOfTheHealer {
     tatoma: AtomicI32,
-    leto_leader: AtomicI32,
+    /// The object ids of the lizardmen that attacked at Daurin's.
+    daurin_ambush: Mutex<Vec<i32>>,
 }
 
 impl Q00226TestOfTheHealer {
     pub fn new() -> Self {
-        Self { tatoma: AtomicI32::new(0), leto_leader: AtomicI32::new(0) }
+        Self { tatoma: AtomicI32::new(0), daurin_ambush: Mutex::new(Vec::new()) }
     }
 
-    fn spawn_leto_leader(&self, ctx: &mut QuestCtx) {
-        ctx.spawn_unless_alive(&self.leto_leader, LETO_LIZARDMAN_LEADER, (-97441, 106585, -3405), DESPAWN_MS);
+    fn daurin_ambush(&self) -> std::sync::MutexGuard<'_, Vec<i32>> {
+        self.daurin_ambush.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn call_daurin_ambush(&self, ctx: &mut QuestCtx, npc_ids: &[i32]) {
+        let daurin = ctx.npc;
+        for &npc_id in npc_ids {
+            if let Some(lizardman) = ctx.add_spawn_at_object(npc_id, daurin, true, DESPAWN_MS) {
+                self.daurin_ambush().push(lizardman);
+            }
+        }
+    }
+
+    /// The ambush is shared by all players. The leader must be there for each of
+    /// them, because only his death counts.
+    fn call_daurin_ambush_again(&self, ctx: &mut QuestCtx) {
+        let mut ambush = self.daurin_ambush().clone();
+        ambush.retain(|&lizardman| !ctx.is_oid_dead(lizardman));
+        let is_leader_there = ambush.iter().any(|&lizardman| npc_id_of(ctx.world, lizardman) == Some(LETO_LIZARDMAN_LEADER));
+        let is_small = ambush.len() < 3;
+        *self.daurin_ambush() = ambush;
+        if is_small {
+            self.call_daurin_ambush(ctx, &[LETO_LIZARDMAN_AGENT, LETO_LIZARDMAN_LEADER]);
+        } else if !is_leader_there {
+            self.call_daurin_ambush(ctx, &[LETO_LIZARDMAN_LEADER]);
+        }
     }
 }
 
@@ -83,18 +111,18 @@ fn check_spawn(ctx: &mut QuestCtx, npc_id: i32, count: usize) {
         found = ctx.visible_npc_count(npc_id);
         if found < count {
             let player = ctx.player;
-            if ctx.add_spawn_at_object(npc_id, player, true, 300_000).is_none() {
+            if ctx.add_spawn_at_object(npc_id, player, true, DESPAWN_MS).is_none() {
                 return;
             }
         }
     }
 }
 
-/// Three `addSpawn(id, player, true, 300000)`.
+/// Three `addSpawn(id, player, true, …)`.
 fn spawn_on_player(ctx: &mut QuestCtx, ids: [i32; 3]) {
     let player = ctx.player;
     for id in ids {
-        ctx.add_spawn_at_object(id, player, true, 300_000);
+        ctx.add_spawn_at_object(id, player, true, DESPAWN_MS);
     }
 }
 
@@ -165,6 +193,9 @@ impl QuestScript for Q00226TestOfTheHealer {
             "30473-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30473-04a.htm".into();
+                    }
                     ctx.give_items(REPORT_OF_PERRIN, 1);
                 }
             }
@@ -213,7 +244,7 @@ impl QuestScript for Q00226TestOfTheHealer {
                     ctx.set_cond(11, true);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_BEFORE_BATTLE);
                     ctx.take_items(ORDER_OF_SORIUS, -1);
-                    self.spawn_leto_leader(ctx);
+                    self.call_daurin_ambush(ctx, &[LETO_LIZARDMAN_AGENT, LETO_LIZARDMAN_AGENT, LETO_LIZARDMAN_LEADER]);
                 }
             }
             "30665-02.htm" => {
@@ -286,7 +317,7 @@ impl QuestScript for Q00226TestOfTheHealer {
                         }
                     }
                     GUPU => {
-                        if ctx.get_int("gupu") == 1 && cond != 9 {
+                        if ctx.get_int("gupu") == 1 && (5..=8).contains(&cond) {
                             htmltext = "30658-07.htm".into();
                             ctx.set_cond(9, true);
                         } else if cond == 5 {
@@ -332,7 +363,7 @@ impl QuestScript for Q00226TestOfTheHealer {
                             htmltext = "30674-01.htm".into();
                         } else if cond == 11 {
                             htmltext = "30674-02a.htm".into();
-                            self.spawn_leto_leader(ctx);
+                            self.call_daurin_ambush_again(ctx);
                         } else if cond == 12 {
                             htmltext = "30674-03.htm".into();
                             ctx.set_cond(13, true);
@@ -404,7 +435,7 @@ impl QuestScript for Q00226TestOfTheHealer {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         let cond = ctx.cond();

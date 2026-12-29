@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const PARINA: i32 = 30391;
@@ -163,7 +164,7 @@ impl QuestScript for Q00228TestOfMagus {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        let htmltext = event.to_string();
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
             return Some(htmltext);
         }
@@ -171,6 +172,9 @@ impl QuestScript for Q00228TestOfMagus {
             "30629-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30629-04a.htm".into();
+                    }
                     ctx.give_items(RUKAL_LETTER, 1);
                 }
             }
@@ -377,7 +381,7 @@ impl QuestScript for Q00228TestOfMagus {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         let cond = ctx.cond();

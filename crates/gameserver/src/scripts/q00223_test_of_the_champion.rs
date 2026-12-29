@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const ASCALON: i32 = 30624;
@@ -157,7 +158,7 @@ impl QuestScript for Q00223TestOfTheChampion {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        let htmltext = event.to_string();
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
             return Some(htmltext);
         }
@@ -165,6 +166,9 @@ impl QuestScript for Q00223TestOfTheChampion {
             "30624-06.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30624-06a.htm".into();
+                    }
                     ctx.give_items(ASCALON_LETTER_1, 1);
                 }
             }
@@ -362,7 +366,7 @@ impl QuestScript for Q00223TestOfTheChampion {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         let npc_id = ctx.npc_id;

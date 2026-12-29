@@ -10,6 +10,7 @@ use std::sync::Mutex;
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_37, killer_is_in_range};
 
 // NPCs
 const KASMAN: i32 = 30501;
@@ -25,6 +26,7 @@ const DRIKO: i32 = 30619;
 const CHIANTA: i32 = 30642;
 // Monsters
 const TYRANT: i32 = 20192;
+const TYRANT_KINGPIN: i32 = 20193;
 const MARSH_STAKATO_DRONE: i32 = 20234;
 const GUARDIAN_BASILISK: i32 = 20550;
 const MANASHEN_GARGOYLE: i32 = 20563;
@@ -80,7 +82,6 @@ const SCEPTER_OF_TANTOS: i32 = 3236;
 const RITUAL_BOX: i32 = 3237;
 // Rewards
 const MARK_OF_GLORY: i32 = 3203;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 /// CT_0 `Race.ORC` ordinal.
 const ORC: i32 = 3;
 
@@ -98,6 +99,8 @@ const MAKUM_BUGBEAR_THUGS: [(i32, i32, i32, i32); 2] = [
     (MAKUM_BUGBEAR_THUG, -94292, 110781, -3701),
     (MAKUM_BUGBEAR_THUG, -94293, 110861, -3701),
 ];
+
+const CHIANTA_SECOND_TASK_MIN_LEVEL: i32 = 38;
 
 #[derive(Default)]
 pub struct Q00220TestimonyOfGlory {
@@ -239,6 +242,7 @@ impl QuestScript for Q00220TestimonyOfGlory {
     fn kill_npcs(&self) -> &[i32] {
         &[
             TYRANT,
+            TYRANT_KINGPIN,
             MARSH_STAKATO_DRONE,
             GUARDIAN_BASILISK,
             MANASHEN_GARGOYLE,
@@ -307,6 +311,9 @@ impl QuestScript for Q00220TestimonyOfGlory {
             "30514-05.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 37 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_37(ctx) {
+                        htmltext = "30514-05a.htm".into();
+                    }
                     ctx.give_items(VOKIAN_ORDER_1, 1);
                 }
             }
@@ -332,7 +339,7 @@ impl QuestScript for Q00220TestimonyOfGlory {
                     ] {
                         ctx.take_items(id, -1);
                     }
-                    if ctx.player_level() >= 37 {
+                    if ctx.player_level() >= CHIANTA_SECOND_TASK_MIN_LEVEL {
                         ctx.set_cond(6, true);
                         ctx.give_items(CHIANTA_ORDER_3, 1);
                     } else {
@@ -473,7 +480,7 @@ impl QuestScript for Q00220TestimonyOfGlory {
                             htmltext = "30642-04.htm".into();
                         } else if cond == 5 {
                             if ctx.has_quest_items(&[CHIANTA_ORDER_2]) {
-                                if ctx.player_level() >= 37 {
+                                if ctx.player_level() >= CHIANTA_SECOND_TASK_MIN_LEVEL {
                                     htmltext = "30642-09.htm".into();
                                     ctx.set_cond(6, true);
                                     ctx.take_items(CHIANTA_ORDER_2, -1);
@@ -656,7 +663,6 @@ impl QuestScript for Q00220TestimonyOfGlory {
                             ctx.take_items(RITUAL_BOX, -1);
                             ctx.give_items(MARK_OF_GLORY, 1);
                             ctx.add_exp_and_sp(91457, 2500);
-                            ctx.give_items(DIMENSIONAL_DIAMOND, 16);
                             let player = ctx.player;
                             ctx.broadcast_social_action(player, 3);
                             ctx.exit_quest(false, true);
@@ -698,11 +704,11 @@ impl QuestScript for Q00220TestimonyOfGlory {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {
-            TYRANT => {
+            TYRANT | TYRANT_KINGPIN => {
                 let hit = ctx.is_cond(1) && ctx.quest_items_count(TYRANT_TALON) < 10 && ctx.roll(10) < 5;
                 vokian_trophy(ctx, TYRANT_TALON, [GUARDIAN_BASILISK_FANG, MANASHEN_SHARD], hit);
             }

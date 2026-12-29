@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_35, killer_is_in_range};
 
 // NPCs
 const HANNAVALT: i32 = 30109;
@@ -29,7 +30,6 @@ const LETTER_OF_WINDAWOOD: i32 = 2646;
 const OLD_KNIGHT_SWORD: i32 = 3027;
 // Rewards
 const MARK_OF_DUTY: i32 = 2633;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 // `PlayerClass` ordinals.
 const KNIGHT: i32 = 4;
 const ELVEN_KNIGHT: i32 = 19;
@@ -107,12 +107,15 @@ impl QuestScript for Q00212TrialOfDuty {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        let htmltext = event.to_string();
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
             return Some(htmltext);
         }
         if event == "30109-04.htm" && ctx.is_created() && ctx.player_level() >= 35 {
             ctx.start_quest();
+            if give_diamonds_of_level_35(ctx) {
+                htmltext = "30109-04a.htm".into();
+            }
         } else if event == "30116-05.htm"
             && ctx.is_cond(13)
             && ctx.has_quest_items(&[TEAR_OF_LOYALTY])
@@ -147,7 +150,6 @@ impl QuestScript for Q00212TrialOfDuty {
                             ctx.take_items(LETTER_OF_DUSTIN, -1);
                             ctx.give_items(MARK_OF_DUTY, 1);
                             ctx.add_exp_and_sp(79832, 3750);
-                            ctx.give_items(DIMENSIONAL_DIAMOND, 8);
                             let player = ctx.player;
                             ctx.broadcast_social_action(player, 3);
                             ctx.exit_quest(false, true);
@@ -204,7 +206,7 @@ impl QuestScript for Q00212TrialOfDuty {
                     }
                     SILVERSHADOW => {
                         if cond == 10 {
-                            if ctx.player_level() < 35 {
+                            if ctx.player_level() < 36 {
                                 htmltext = "30655-01.htm".into();
                             } else {
                                 htmltext = "30655-02.htm".into();
@@ -264,7 +266,7 @@ impl QuestScript for Q00212TrialOfDuty {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         let npc = ctx.npc;

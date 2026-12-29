@@ -8,6 +8,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_35, killer_is_in_range};
 
 // NPCs
 const SYLVAIN: i32 = 30070;
@@ -83,7 +84,6 @@ const ENCHANTED_GARGOYLE_NAIL: i32 = 2719;
 const SYMBOL_OF_CRONOS: i32 = 2720;
 // Rewards
 const MARK_OF_SCHOLAR: i32 = 2674;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 // `PlayerClass` ordinals.
 const WIZARD: i32 = 11;
 const ELVEN_WIZARD: i32 = 26;
@@ -200,6 +200,9 @@ impl QuestScript for Q00214TrialOfTheScholar {
             "30461-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 35 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_35(ctx) {
+                        htmltext = "30461-04a.htm".into();
+                    }
                     ctx.give_items(MIRIEN_SIGIL_1, 1);
                 }
             }
@@ -427,7 +430,6 @@ impl QuestScript for Q00214TrialOfTheScholar {
                             ctx.take_items(SYMBOL_OF_CRONOS, -1);
                             ctx.give_items(MARK_OF_SCHOLAR, 1);
                             ctx.add_exp_and_sp(80265, 30000);
-                            ctx.give_items(DIMENSIONAL_DIAMOND, 8);
                             let player = ctx.player;
                             ctx.broadcast_social_action(player, 3);
                             ctx.exit_quest(false, true);
@@ -681,7 +683,7 @@ impl QuestScript for Q00214TrialOfTheScholar {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         let jurek = [(SHACKLE_SCALP, 2), (MONSTER_EYE_DESTROYER_SKIN, 5), (SHAMAN_NECKLACE, 5)];

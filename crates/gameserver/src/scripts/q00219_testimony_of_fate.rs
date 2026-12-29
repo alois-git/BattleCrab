@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_37, killer_is_in_range};
 
 // NPCs
 const KAIRA: i32 = 30476;
@@ -64,7 +65,6 @@ const BLIGHT_TREANT_SAP: i32 = 3201;
 const ARKENIA_LETTER: i32 = 3202;
 // Rewards
 const MARK_OF_FATE: i32 = 3172;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 /// CT_0 `Race.DARK_ELF` ordinal.
 const DARK_ELF: i32 = 2;
 
@@ -216,6 +216,9 @@ impl QuestScript for Q00219TestimonyOfFate {
             "30476-05.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 37 && ctx.player_class_level() == 1 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_37(ctx) {
+                        htmltext = "30476-05a.htm".into();
+                    }
                     ctx.give_items(KAIRA_LETTER, 1);
                 }
             }
@@ -427,7 +430,6 @@ impl QuestScript for Q00219TestimonyOfFate {
                             ctx.take_items(ARKENIA_LETTER, -1);
                             ctx.give_items(MARK_OF_FATE, 1);
                             ctx.add_exp_and_sp(68183, 1750);
-                            ctx.give_items(DIMENSIONAL_DIAMOND, 16);
                             let player = ctx.player;
                             ctx.broadcast_social_action(player, 3);
                             ctx.exit_quest(false, true);
@@ -508,7 +510,7 @@ impl QuestScript for Q00219TestimonyOfFate {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {

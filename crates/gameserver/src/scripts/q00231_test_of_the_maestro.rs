@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const LOCKIRIN: i32 = 30531;
@@ -104,7 +105,7 @@ impl QuestScript for Q00231TestOfTheMaestro {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        let htmltext = event.to_string();
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
             return Some(htmltext);
         }
@@ -112,6 +113,9 @@ impl QuestScript for Q00231TestOfTheMaestro {
             "30531-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30531-04a.htm".into();
+                    }
                 }
             }
             "30533-02.htm" => ctx.set_var("bCond", "1"),
@@ -121,7 +125,9 @@ impl QuestScript for Q00231TestOfTheMaestro {
                     ctx.give_items(PAINT_OF_KAMURU, 1);
                 }
             }
-            "TELEPORT" => {
+            // Both of Toma's "Press the button" links.
+            "30556-05.htm" | "TELEPORT" => {
+                htmltext = "30556-05.htm".into();
                 if ctx.is_started() && ctx.has_quest_items(&[PAINT_OF_TELEPORT_DEVICE]) {
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                     ctx.take_items(PAINT_OF_TELEPORT_DEVICE, -1);
@@ -309,7 +315,7 @@ impl QuestScript for Q00231TestOfTheMaestro {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_cond(1) {
+        if !ctx.has_qs() || !ctx.is_cond(1) || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {

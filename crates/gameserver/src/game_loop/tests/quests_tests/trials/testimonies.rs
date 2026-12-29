@@ -30,17 +30,17 @@ fn q00217_testimony_of_trust() {
     talk_page!(w, rx, hollint, Q, "30191-01.htm");
     set_level(&mut w, 37);
     talk_page!(w, rx, hollint, Q, "30191-03.htm");
-    event_page!(w, rx, hollint, Q, "30191-04.htm", "30191-04.htm");
+    event_page!(w, rx, hollint, Q, "30191-04.htm", "30191-04a.htm");
     assert_eq!((item_count(&w, PLAYER, 2735), item_count(&w, PLAYER, 2736)), (1, 1));
     talk_page!(w, rx, asterios, Q, "30154-01.htm");
     event_page!(w, rx, asterios, Q, "30154-03.htm", "30154-03.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
-    // A Dryad calls Actea 33 % of the time (spawned with a random offset).
+    // A Dryad calls Actea with a chance of 33 %, then 66 %.
     register_npc(&mut w, 27121, "Monster", 40);
     kill_with(&mut w, 20013, &[33]);
     assert!(npcs_of(&mut w, 27121).is_empty());
     drain(&mut rx);
-    kill_with(&mut w, 20013, &[32, 0, 0, 0, 0]);
+    kill_with(&mut w, 20013, &[65, 0, 0, 0, 0]);
     assert_eq!(npcs_of(&mut w, 27121).len(), 1);
     assert!(sound_names(&drain(&mut rx)).iter().any(|s| s == "ItemSound.quest_before_battle"));
     kill_with(&mut w, 27121, &[]);
@@ -95,7 +95,7 @@ fn q00217_testimony_of_trust() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(23));
     talk_page!(w, rx, biotin, Q, "30031-01.htm");
     assert_eq!(item_count(&w, PLAYER, 2734), 1);
-    assert_eq!(item_count(&w, PLAYER, 7562), 16);
+    assert_eq!(item_count(&w, PLAYER, 7562), 96);
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
@@ -116,7 +116,8 @@ fn q00218_testimony_of_life() {
     assert!(!quest_started(&w, PLAYER, Q));
     set_first_occupation(&mut w, 19); // ELVEN_KNIGHT
     talk_page!(w, rx, cardien, Q, "30460-03.htm");
-    event_page!(w, rx, cardien, Q, "30460-04.htm", "30460-04.htm");
+    event_page!(w, rx, cardien, Q, "30460-04.htm", "30460-04a.htm");
+    assert_eq!(item_count(&w, PLAYER, 7562), 102);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
     talk_page!(w, rx, asterios, Q, "30154-01.htm");
     event_page!(w, rx, asterios, Q, "30154-07.htm", "30154-07.htm");
@@ -154,14 +155,14 @@ fn q00218_testimony_of_life() {
     talk_page!(w, rx, thalia, Q, "30371-13.htm");
     talk_page!(w, rx, isael, Q, "30655-01.htm");
     event_page!(w, rx, isael, Q, "30655-02.htm", "30655-02.htm");
-    // Leto warriors hand out Talin's pieces in order; with all six → cond 16.
-    for id in 3166..=3170 {
+    // Leto warriors hand out Talin's pieces in order. The sixth one ends the hunt.
+    for id in 3166..=3169 {
         give(&mut w, id, 1);
     }
     kill_with(&mut w, 20581, &[0]);
-    assert_eq!(item_count(&w, PLAYER, 3171), 1);
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(15));
+    assert_eq!((item_count(&w, PLAYER, 3170), quest_cond(&w, PLAYER, Q)), (1, Some(15)));
     kill_with(&mut w, 20582, &[0]);
+    assert_eq!(item_count(&w, PLAYER, 3171), 1);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(16));
     talk_page!(w, rx, isael, Q, "30655-04.htm");
     assert_eq!(item_count(&w, PLAYER, 3026), 1, "Talin's spear");
@@ -177,7 +178,6 @@ fn q00218_testimony_of_life() {
     talk_page!(w, rx, asterios, Q, "30154-09.htm");
     talk_page!(w, rx, cardien, Q, "30460-07.htm");
     assert_eq!(item_count(&w, PLAYER, 3140), 1);
-    assert_eq!(item_count(&w, PLAYER, 7562), 16);
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
@@ -197,7 +197,7 @@ fn q00219_testimony_of_fate() {
     talk_page!(w, rx, kaira, Q, "30476-01.htm");
     set_first_occupation(&mut w, 32); // PALUS_KNIGHT
     talk_page!(w, rx, kaira, Q, "30476-03.htm");
-    event_page!(w, rx, kaira, Q, "30476-05.htm", "30476-05.htm");
+    event_page!(w, rx, kaira, Q, "30476-05.htm", "30476-05a.htm");
     talk_page!(w, rx, metheus, Q, "30614-01.htm");
     kill_with(&mut w, 20144, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
@@ -261,7 +261,7 @@ fn q00219_testimony_of_fate() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(18));
     talk_page!(w, rx, thifiell, Q, "30358-04.htm");
     assert_eq!(item_count(&w, PLAYER, 3172), 1);
-    assert_eq!(item_count(&w, PLAYER, 7562), 16);
+    assert_eq!(item_count(&w, PLAYER, 7562), 98);
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
@@ -309,14 +309,16 @@ fn q00220_testimony_of_glory() {
     talk_page!(w, rx, vokian, Q, "30514-01a.htm");
     set_first_occupation(&mut w, 45); // ORC_RAIDER
     talk_page!(w, rx, vokian, Q, "30514-03.htm");
-    event_page!(w, rx, vokian, Q, "30514-05.htm", "30514-05.htm");
+    event_page!(w, rx, vokian, Q, "30514-05.htm", "30514-05a.htm");
     // Vokian's trophies: a tyrant talon on getRandom(10) < 5.
     give(&mut w, 3206, 9);
     give(&mut w, 3207, 10);
     give(&mut w, 3205, 10);
     kill_with(&mut w, 20192, &[5]);
     assert_eq!(item_count(&w, PLAYER, 3206), 9);
-    kill_with(&mut w, 20192, &[4]);
+    kill_with(&mut w, 20193, &[5]);
+    assert_eq!(item_count(&w, PLAYER, 3206), 9);
+    kill_with(&mut w, 20193, &[4]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     talk_page!(w, rx, vokian, Q, "30514-08.htm");
     talk_page!(w, rx, chianta, Q, "30642-01.htm");
@@ -374,7 +376,11 @@ fn q00220_testimony_of_glory() {
     talk_page!(w, rx, driko, Q, "30619-05.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
     talk_page!(w, rx, chianta, Q, "30642-05.htm");
-    event_page!(w, rx, chianta, Q, "30642-07.htm", "30642-07.htm");
+    event_page!(w, rx, chianta, Q, "30642-07.htm", "30642-06.htm");
+    talk_page!(w, rx, chianta, Q, "30642-08.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
+    set_level(&mut w, 38);
+    talk_page!(w, rx, chianta, Q, "30642-09.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
     assert_eq!(item_count(&w, PLAYER, 3211), 0, "scepters handed in");
     // Timak heads: 500000 + (id - 20583) * 100000 per million.
@@ -396,7 +402,7 @@ fn q00220_testimony_of_glory() {
     talk_page!(w, rx, tanapi, Q, "30571-05.htm");
     talk_page!(w, rx, kakai, Q, "30565-02.htm");
     assert_eq!(item_count(&w, PLAYER, 3203), 1);
-    assert_eq!(item_count(&w, PLAYER, 7562), 16);
+    assert_eq!(item_count(&w, PLAYER, 7562), 109);
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
@@ -454,7 +460,7 @@ fn q00221_testimony_of_prosperity() {
     talk_page!(w, rx, parman, Q, "30104-01a.htm");
     set_first_occupation(&mut w, 54); // SCAVENGER
     talk_page!(w, rx, parman, Q, "30104-03.htm");
-    event_page!(w, rx, parman, Q, "30104-04.htm", "30104-04.htm");
+    event_page!(w, rx, parman, Q, "30104-04.htm", "30104-04e.htm");
     // Lockirin's collection: five notices, five receipts.
     talk_page!(w, rx, lockirin, Q, "30531-01.htm");
     event_page!(w, rx, lockirin, Q, "30531-02.htm", "30531-02.htm");
@@ -546,6 +552,6 @@ fn q00221_testimony_of_prosperity() {
     assert_eq!((item_count(&w, PLAYER, 3030), item_count(&w, PLAYER, 3023)), (0, 0));
     talk_page!(w, rx, parman, Q, "30104-13.htm");
     assert_eq!(item_count(&w, PLAYER, 3238), 1);
-    assert_eq!(item_count(&w, PLAYER, 7562), 16);
+    assert_eq!(item_count(&w, PLAYER, 7562), 50);
     assert!(quest_completed(&w, PLAYER, Q));
 }

@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_35, killer_is_in_range};
 
 // NPCs
 const SANTIAGO: i32 = 30648;
@@ -35,7 +36,6 @@ const DEBRIS_OF_WILLOW: i32 = 2732;
 const TAG_OF_RUMOR: i32 = 2733;
 // Rewards
 const MARK_OF_PILGRIM: i32 = 2721;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 // `PlayerClass` ordinals.
 const CLERIC: i32 = 15;
 const ORACLE: i32 = 29;
@@ -104,6 +104,9 @@ impl QuestScript for Q00215TrialOfThePilgrim {
             "30648-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 35 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_35(ctx) {
+                        htmltext = "30648-04a.htm".into();
+                    }
                     ctx.give_items(VOUCHER_OF_TRIAL, 1);
                 }
             }
@@ -178,7 +181,6 @@ impl QuestScript for Q00215TrialOfThePilgrim {
                             ctx.take_items(BOOK_OF_SAGE, -1);
                             ctx.give_items(MARK_OF_PILGRIM, 1);
                             ctx.add_exp_and_sp(77382, 16000);
-                            ctx.give_items(DIMENSIONAL_DIAMOND, 8);
                             let player = ctx.player;
                             ctx.broadcast_social_action(player, 3);
                             ctx.exit_quest(false, true);
@@ -320,7 +322,7 @@ impl QuestScript for Q00215TrialOfThePilgrim {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {

@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicI32, Ordering};
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 use crate::model::stats::Stat;
 
 // NPCs
@@ -71,10 +72,16 @@ const CLERIC: i32 = 15;
 const SHILLIEN_ORACLE: i32 = 42;
 
 const OL_MAHUM_DESPAWN_MS: u64 = 300_000;
+const BETRAYER_DESPAWN_MS: u64 = 60_000;
+/// How much the Crimson Werewolf and the Krudel Lizardman hate their first
+/// target, the Pilgrim, and then whoever hits them, for each hit.
+const ATTACK_DESIRE: f64 = 2000.0;
 
 pub struct Q00227TestOfTheReformer {
     ol_mahum_inspector: AtomicI32,
-    ol_mahum_pilgrim: AtomicI32,
+    ol_mahum_pilgrim_katari: AtomicI32,
+    ol_mahum_pilgrim_kakan: AtomicI32,
+    ol_mahum_pilgrim_nyakuri: AtomicI32,
     ol_mahum_betrayer: AtomicI32,
     crimson_werewolf: AtomicI32,
     krudel_lizardman: AtomicI32,
@@ -84,15 +91,17 @@ impl Q00227TestOfTheReformer {
     pub fn new() -> Self {
         Self {
             ol_mahum_inspector: AtomicI32::new(0),
-            ol_mahum_pilgrim: AtomicI32::new(0),
+            ol_mahum_pilgrim_katari: AtomicI32::new(0),
+            ol_mahum_pilgrim_kakan: AtomicI32::new(0),
+            ol_mahum_pilgrim_nyakuri: AtomicI32::new(0),
             ol_mahum_betrayer: AtomicI32::new(0),
             crimson_werewolf: AtomicI32::new(0),
             krudel_lizardman: AtomicI32::new(0),
         }
     }
 
-    fn spawn_pilgrim(&self, ctx: &mut QuestCtx) {
-        ctx.spawn_unless_alive(&self.ol_mahum_pilgrim, OL_MAHUM_PILGRIM, (-4015, 40141, -3664), OL_MAHUM_DESPAWN_MS);
+    fn spawn_katari_pilgrim(&self, ctx: &mut QuestCtx) {
+        ctx.spawn_unless_alive(&self.ol_mahum_pilgrim_katari, OL_MAHUM_PILGRIM, (-4015, 40141, -3664), OL_MAHUM_DESPAWN_MS);
     }
 }
 
@@ -100,6 +109,13 @@ impl Default for Q00227TestOfTheReformer {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// `monster` turns on the pilgrim, and leaves him for a player who hits it.
+fn attack_pilgrim(ctx: &mut QuestCtx, monster: i32, pilgrim: &AtomicI32) {
+    ctx.add_damage_hate(monster, pilgrim.load(Ordering::Relaxed), 0.0, ATTACK_DESIRE);
+    ctx.npc_set_running(monster);
+    ctx.set_npc_attack_intention(monster);
 }
 
 /// A cond-18 bone fragment: once; with the four others → cond 19.
@@ -134,7 +150,7 @@ impl QuestScript for Q00227TestOfTheReformer {
         &[PUPINA, SLA, RAMUS, KATARI, KAKAN, NYAKURI, OL_MAHUM_PILGRIM]
     }
     fn attack_npcs(&self) -> &[i32] {
-        &[NAMELESS_REVENANT, CRIMSON_WEREWOLF]
+        &[NAMELESS_REVENANT, CRIMSON_WEREWOLF, KRUDEL_LIZARDMAN]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[
@@ -176,7 +192,7 @@ impl QuestScript for Q00227TestOfTheReformer {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        let htmltext = event.to_string();
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
             return Some(htmltext);
         }
@@ -184,6 +200,9 @@ impl QuestScript for Q00227TestOfTheReformer {
             "30118-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30118-04b.htm".into();
+                    }
                     ctx.give_items(BOOK_OF_REFORM, 1);
                 }
             }
@@ -206,11 +225,13 @@ impl QuestScript for Q00227TestOfTheReformer {
                 if !ctx.is_cond(12) {
                     ctx.set_cond(12, true);
                 }
+                ctx.spawn_unless_alive(&self.ol_mahum_pilgrim_kakan, OL_MAHUM_PILGRIM, (-9282, -89975, -2331), OL_MAHUM_DESPAWN_MS);
                 // It may only be hunted with low level spells, so it never resists magic whatever magic success formula is configured.
                 if let Some(werewolf) =
                     ctx.spawn_unless_alive(&self.crimson_werewolf, CRIMSON_WEREWOLF, (-9382, -89852, -2333), 299_000)
                 {
                     ctx.set_fixed_stat(werewolf, Stat::MagicSuccessRes, 0.0);
+                    attack_pilgrim(ctx, werewolf, &self.ol_mahum_pilgrim_kakan);
                 }
             }
             "30670-03.htm" => {
@@ -218,7 +239,12 @@ impl QuestScript for Q00227TestOfTheReformer {
                     ctx.set_cond(15, true);
                 }
                 if ctx.is_cond(15) {
-                    ctx.spawn_unless_alive(&self.krudel_lizardman, KRUDEL_LIZARDMAN, (126019, -179983, -1781), 299_000);
+                    ctx.spawn_unless_alive(&self.ol_mahum_pilgrim_nyakuri, OL_MAHUM_PILGRIM, (125947, -180049, -1778), OL_MAHUM_DESPAWN_MS);
+                    if let Some(krudel) =
+                        ctx.spawn_unless_alive(&self.krudel_lizardman, KRUDEL_LIZARDMAN, (126019, -179983, -1781), 299_000)
+                    {
+                        attack_pilgrim(ctx, krudel, &self.ol_mahum_pilgrim_nyakuri);
+                    }
                 }
             }
             _ => {}
@@ -292,7 +318,7 @@ impl QuestScript for Q00227TestOfTheReformer {
                                 ctx.set_cond(6, true);
                                 ctx.take_items(SLA_LETTER, -1);
                             }
-                            self.spawn_pilgrim(ctx);
+                            self.spawn_katari_pilgrim(ctx);
                             let inspector = ctx.spawn_unless_alive(
                                 &self.ol_mahum_inspector,
                                 OL_MAHUM_INSPECTOR,
@@ -300,16 +326,16 @@ impl QuestScript for Q00227TestOfTheReformer {
                                 OL_MAHUM_DESPAWN_MS,
                             );
                             if let Some(inspector) = inspector {
-                                ctx.npc_attack(inspector, self.ol_mahum_pilgrim.load(Ordering::Relaxed));
+                                ctx.npc_attack(inspector, self.ol_mahum_pilgrim_katari.load(Ordering::Relaxed));
                                 // TODO : make Npc be able to attack Attackable. (CT_0 comment)
                             }
                         } else if cond == 7 {
                             htmltext = "30668-01.htm".into();
-                            self.spawn_pilgrim(ctx);
+                            self.spawn_katari_pilgrim(ctx);
                         } else if cond == 8 {
                             htmltext = "30668-02.htm".into();
                             if let Some(betrayer) =
-                                ctx.spawn_unless_alive(&self.ol_mahum_betrayer, OL_MAHUM_BETRAYER, (-4106, 40174, -3660), 40_000)
+                                ctx.spawn_unless_alive(&self.ol_mahum_betrayer, OL_MAHUM_BETRAYER, (-4106, 40174, -3660), BETRAYER_DESPAWN_MS)
                             {
                                 ctx.npc_set_running(betrayer);
                                 ctx.npc_move_to(betrayer, -7732, 36787, -3709);
@@ -400,6 +426,10 @@ impl QuestScript for Q00227TestOfTheReformer {
             ctx.start_script_timer("werewolf_despawn", 1000, npc, 0, false);
             return;
         }
+        if ctx.npc_id == CRIMSON_WEREWOLF || ctx.npc_id == KRUDEL_LIZARDMAN {
+            let (npc, attacker) = (ctx.npc, ctx.killing_playable());
+            ctx.add_damage_hate(npc, attacker, 0.0, ATTACK_DESIRE);
+        }
         if !ctx.has_qs() {
             return;
         }
@@ -413,7 +443,7 @@ impl QuestScript for Q00227TestOfTheReformer {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         let cond = ctx.cond();

@@ -16,7 +16,7 @@ fn q00211_trial_of_the_challenger() {
     talk_page!(w, rx, n[0], Q, "30644-01.htm");
     set_level(&mut w, 35);
     talk_page!(w, rx, n[0], Q, "30644-03.htm");
-    event_page!(w, rx, n[0], Q, "30644-05.htm", "30644-05.htm");
+    event_page!(w, rx, n[0], Q, "30644-05.htm", "30644-05a.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
     // Shyslassys: scroll + broken key, and the chest appears where it fell.
     register_npc(&mut w, 30647, "Folk", 40);
@@ -64,7 +64,7 @@ fn q00211_trial_of_the_challenger() {
     event_page!(w, rx, chest, Q, "30647-04.htm", "30647-04.htm");
     talk_page!(w, rx, n[2], Q, "30646-07.htm");
     assert_eq!(item_count(&w, PLAYER, 2627), 1);
-    assert_eq!(item_count(&w, PLAYER, 7562), 8);
+    assert_eq!(item_count(&w, PLAYER, 7562), 61);
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
@@ -78,7 +78,8 @@ fn q00212_trial_of_duty() {
     talk_page!(w, rx, n[0], Q, "30109-02.htm");
     set_class(&mut w, 4); // KNIGHT
     talk_page!(w, rx, n[0], Q, "30109-03.htm");
-    event_page!(w, rx, n[0], Q, "30109-04.htm", "30109-04.htm");
+    event_page!(w, rx, n[0], Q, "30109-04.htm", "30109-04a.htm");
+    assert_eq!(item_count(&w, PLAYER, 7562), 45);
     talk_page!(w, rx, n[0], Q, "30109-04a.htm");
     talk_page!(w, rx, n[1], Q, "30653-01.htm");
     assert_eq!(item_count(&w, PLAYER, 3027), 1, "Old Knight's Sword");
@@ -125,6 +126,8 @@ fn q00212_trial_of_duty() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
     assert!(npcs_of(&mut w, 30656).is_empty(), "the spirit leaves");
     talk_page!(w, rx, n[2], Q, "30654-05.htm");
+    talk_page!(w, rx, n[3], Q, "30655-01.htm");
+    set_level(&mut w, 36);
     talk_page!(w, rx, n[3], Q, "30655-02.htm");
     give(&mut w, 2641, 19);
     kill_with(&mut w, 20580, &[]);
@@ -146,7 +149,6 @@ fn q00212_trial_of_duty() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(18));
     talk_page!(w, rx, n[0], Q, "30109-05.htm");
     assert_eq!(item_count(&w, PLAYER, 2633), 1);
-    assert_eq!(item_count(&w, PLAYER, 7562), 8);
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
@@ -160,7 +162,7 @@ fn q00213_trial_of_the_seeker() {
     talk_page!(w, rx, n[0], Q, "30106-00.htm");
     set_class(&mut w, 7); // ROGUE
     talk_page!(w, rx, n[0], Q, "30106-03.htm");
-    event_page!(w, rx, n[0], Q, "30106-05.htm", "30106-05.htm");
+    event_page!(w, rx, n[0], Q, "30106-05.htm", "30106-05a.htm");
     assert_eq!(item_count(&w, PLAYER, 2647), 1);
     talk_page!(w, rx, n[1], Q, "30064-01.htm");
     event_page!(w, rx, n[1], Q, "30064-03.htm", "30064-03.htm");
@@ -240,7 +242,7 @@ fn q00214_trial_of_the_scholar() {
     talk_page!(w, rx, mirien, Q, "30461-01.htm");
     set_class(&mut w, 11); // WIZARD
     talk_page!(w, rx, mirien, Q, "30461-03.htm");
-    event_page!(w, rx, mirien, Q, "30461-04.htm", "30461-04.htm");
+    event_page!(w, rx, mirien, Q, "30461-04.htm", "30461-04a.htm");
     assert_eq!(item_count(&w, PLAYER, 2675), 1);
     talk_page!(w, rx, sylvain, Q, "30070-01.htm");
     event_page!(w, rx, sylvain, Q, "30070-02.htm", "30070-02.htm");
@@ -332,7 +334,7 @@ fn q00214_trial_of_the_scholar() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(31));
     talk_page!(w, rx, mirien, Q, "30461-14.htm");
     assert_eq!(item_count(&w, PLAYER, 2674), 1);
-    assert_eq!(item_count(&w, PLAYER, 7562), 8);
+    assert_eq!(item_count(&w, PLAYER, 7562), 168);
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
@@ -379,7 +381,7 @@ fn q00215_trial_of_the_pilgrim() {
     talk_page!(w, rx, santiago, Q, "30648-02.htm");
     set_class(&mut w, 15); // CLERIC
     talk_page!(w, rx, santiago, Q, "30648-03.htm");
-    event_page!(w, rx, santiago, Q, "30648-04.htm", "30648-04.htm");
+    event_page!(w, rx, santiago, Q, "30648-04.htm", "30648-04a.htm");
     assert_eq!(item_count(&w, PLAYER, 2723), 1);
     talk_page!(w, rx, tanapi, Q, "30571-01.htm");
     talk_page!(w, rx, martankus, Q, "30649-01.htm");
@@ -444,7 +446,7 @@ fn q00216_trial_of_the_guildsman() {
     event_page!(w, rx, valkon, Q, "30103-06.htm", "30103-05a.htm");
     assert!(!quest_started(&w, PLAYER, Q));
     give(&mut w, 57, 2000);
-    event_page!(w, rx, valkon, Q, "30103-06.htm", "30103-06.htm");
+    event_page!(w, rx, valkon, Q, "30103-06.htm", "30103-06d.htm");
     assert_eq!(item_count(&w, PLAYER, 57), 0);
     talk_page!(w, rx, valkon, Q, "30103-06c.htm");
     event_page!(w, rx, valkon, Q, "30103-07c.htm", "30103-07c.htm");
@@ -506,25 +508,40 @@ fn q00216_trial_of_the_guildsman() {
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
-/// The Scavenger's ant bonus: +5 beads on a corpse they spoiled whose sweep
-/// is active, on top of the regular 5.
+/// The Scavenger who spoiled the ant gets five more beads, also when nothing
+/// was left to sweep. Another player's spoil brings nothing.
 #[test]
 fn q00216_scavenger_spoil_doubles_the_ant_beads() {
     const Q: &str = "Q00216_TrialOfTheGuildsman";
-    let (mut w, _rx, _n) = setup(36, &quest_rows(&[3136, 3137]), &[]);
+    const PINTER_INSTRUCTIONS: i32 = 3135;
+    const ANT: i32 = 20079;
+    let (mut w, _rx, _n) = setup(36, &quest_rows(&[PINTER_INSTRUCTIONS, 3136, 3137]), &[]);
     set_class(&mut w, 54); // SCAVENGER
     seed_started(&mut w, PLAYER, Q, 5);
-    let ant = NPC_OID + 50;
-    add_test_npc(&mut w, ant, 20079, "Monster", 40, 30, 0, 0);
-    {
-        let npc = w.objects.get_component_mut::<model::npc::Npc>(&ant).unwrap();
-        npc.spoiler_object_id = PLAYER;
-        npc.sweep_items = Some(vec![]);
-    }
-    let script = w.quests.clone().by_name(Q).unwrap();
-    w.force_rolls([1, 0]);
-    let mut ctx = quests::QuestCtx::new_for_test(&mut w, 1, PLAYER, ant, script.clone());
-    script.on_kill(&mut ctx);
-    assert_eq!(item_count(&w, PLAYER, 3136), 10);
+    let kill_ant_spoiled_by = |w: &mut World, spoiler: i32| {
+        let ant = w.next_npc_object_id;
+        w.next_npc_object_id += 1;
+        add_test_npc(w, ant, ANT, "Monster", 40, 30, 0, 0);
+        w.objects.get_component_mut::<model::npc::Npc>(&ant).unwrap().spoiler_object_id = spoiler;
+        npc::npc_do_die(w, ant, PLAYER);
+        item_count(w, PLAYER, 3136)
+    };
+    assert_eq!(kill_ant_spoiled_by(&mut w, PLAYER), 0, "Pinter has not asked for beads yet");
+    give(&mut w, PINTER_INSTRUCTIONS, 1);
+    assert_eq!(kill_ant_spoiled_by(&mut w, PLAYER), 10);
+    assert_eq!(kill_ant_spoiled_by(&mut w, PLAYER + 1), 15);
+    kill_with(&mut w, 20081, &[]); // Ant Overseer
+    assert_eq!(item_count(&w, PLAYER, 3136), 20);
+    give(&mut w, 3136, 46);
+    assert_eq!(kill_ant_spoiled_by(&mut w, PLAYER), 70);
     assert_eq!(item_count(&w, PLAYER, 3137), 0, "no lump for a Scavenger");
+}
+
+#[test]
+fn q00216_the_berry_also_drops_from_the_second_mandragora_sprout() {
+    const Q: &str = "Q00216_TrialOfTheGuildsman";
+    let (mut w, _rx, _n) = setup(35, &quest_rows(&(3120..=3139).collect::<Vec<_>>()), &[]);
+    seed_started(&mut w, PLAYER, Q, 3);
+    kill_with(&mut w, 20223, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
 }

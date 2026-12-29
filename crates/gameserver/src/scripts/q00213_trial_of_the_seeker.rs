@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_35, killer_is_in_range};
 
 // NPCs
 const TERRY: i32 = 30064;
@@ -50,7 +51,6 @@ const ABYSS_RUNESTONE_4: i32 = 2671;
 const TERRY_REPORT: i32 = 2672;
 // Rewards
 const MARK_OF_SEEKER: i32 = 2673;
-const DIMENSIONAL_DIAMOND: i32 = 7562;
 // `PlayerClass` ordinals.
 const ROGUE: i32 = 7;
 const ELVEN_SCOUT: i32 = 22;
@@ -145,6 +145,9 @@ impl QuestScript for Q00213TrialOfTheSeeker {
             "30106-05.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 35 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_35(ctx) {
+                        htmltext = "30106-05a.htm".into();
+                    }
                     ctx.give_items(DUFNER_LETTER, 1);
                 }
             }
@@ -278,7 +281,6 @@ impl QuestScript for Q00213TrialOfTheSeeker {
                                 ctx.take_items(TERRY_REPORT, -1);
                                 ctx.give_items(MARK_OF_SEEKER, 1);
                                 ctx.add_exp_and_sp(72126, 11000);
-                                ctx.give_items(DIMENSIONAL_DIAMOND, 8);
                                 let player = ctx.player;
                                 ctx.broadcast_social_action(player, 3);
                                 ctx.exit_quest(false, true);
@@ -383,7 +385,7 @@ impl QuestScript for Q00213TrialOfTheSeeker {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         let c4 = ctx.is_cond(4);

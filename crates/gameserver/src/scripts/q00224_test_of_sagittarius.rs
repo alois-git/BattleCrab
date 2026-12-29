@@ -3,6 +3,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const BERNARD: i32 = 30702;
@@ -61,7 +62,7 @@ pub struct Q00224TestOfSagittarius;
 
 /// A cond-10 part (10 % per kill): with the other three → cond 11.
 fn bow_part(ctx: &mut QuestCtx, item: i32, others: &[i32]) {
-    if ctx.is_cond(10) && ctx.roll(10) < 1 {
+    if ctx.is_cond(10) && !ctx.has_quest_items(&[item]) && ctx.roll(10) < 1 {
         ctx.give_items(item, 1);
         if ctx.has_quest_items(others) {
             ctx.set_cond(11, true);
@@ -137,7 +138,7 @@ impl QuestScript for Q00224TestOfSagittarius {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        let htmltext = event.to_string();
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
             return Some(htmltext);
         }
@@ -145,6 +146,9 @@ impl QuestScript for Q00224TestOfSagittarius {
             "30702-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
+                    if give_diamonds_of_level_39(ctx) {
+                        htmltext = "30702-04a.htm".into();
+                    }
                     ctx.give_items(BERNARD_INTRODUCTION, 1);
                 }
             }
@@ -281,7 +285,7 @@ impl QuestScript for Q00224TestOfSagittarius {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
         match ctx.npc_id {

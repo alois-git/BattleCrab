@@ -53,15 +53,6 @@ impl<'w> QuestCtx<'w> {
         helpers::class_level(self.world, self.player_class_id())
     }
 
-    /// CT_0 `Attackable.isSweepActive()` of the involved NPC — a spoiled
-    /// corpse whose sweep items were rolled at death (Q216).
-    pub fn npc_is_sweep_active(&self) -> bool {
-        self.world
-            .objects
-            .get_component::<crate::model::npc::Npc>(&self.npc)
-            .is_some_and(|n| n.sweep_items.is_some())
-    }
-
     /// CT_0 `player.sendPacket(ExShowSlideshowKamael.STATIC_PACKET)` (Q127):
     /// `FE 5B 00`, no body.
     pub fn send_slideshow_kamael(&self) {
