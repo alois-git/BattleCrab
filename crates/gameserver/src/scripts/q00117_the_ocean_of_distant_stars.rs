@@ -101,8 +101,7 @@ impl QuestScript for Q00117TheOceanOfDistantStars {
             }
             "32054-03.htm" => {
                 if ctx.is_cond(10) {
-                    ctx.give_adena(17647, true);
-                    ctx.add_exp_and_sp(107387, 7369);
+                    ctx.add_exp_and_sp(63591, 0);
                     ctx.exit_quest(false, true);
                 }
             }
@@ -187,16 +186,12 @@ impl QuestScript for Q00117TheOceanOfDistantStars {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let killer = ctx.player;
-        let Some(member) = ctx.random_party_member_state(7, 3) else {
-            return;
-        };
-        if !ctx.in_party_range(killer, true) {
-            return;
-        }
-        // As in CT_0: the star goes to the killer, the cond to the chosen member.
-        if ctx.give_item_randomly(GREY_STAR, 1, 1, 0.2, true) {
-            ctx.retarget(member);
+        // Older versions could set step 8 without giving the star.
+        let is_missing_the_star = ctx.is_cond(8) && !ctx.has_quest_items(&[GREY_STAR]);
+        if (ctx.is_cond(7) || is_missing_the_star)
+            && ctx.in_party_range(ctx.player, true)
+            && ctx.give_item_randomly(GREY_STAR, 1, 1, 0.2, true)
+        {
             ctx.set_cond(8, false);
         }
     }

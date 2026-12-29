@@ -16,7 +16,7 @@ const EWA: i32 = 729;
 /// `Q00125_TheNameOfEvil1.class.getSimpleName()`.
 const Q125: &str = "Q00125_TheNameOfEvil1";
 
-/// The plain `if (!st.isCond(from)) break; st.setCond(to, true);` events.
+/// The pages that move the quest from one step to the next.
 const STEPS: &[(&str, i32, i32)] = &[
     ("32115-10.htm", 1, 2),
     ("32119-02.htm", 2, 3),
@@ -57,6 +57,16 @@ const NOTES: &[(&str, &str, &str)] = &[
 pub struct Q00126TheNameOfEvil2;
 
 impl Q00126TheNameOfEvil2 {
+    /// A page moves the quest on in the same way whether a link or an NPC shows it.
+    /// An NPC skips to such a page after a closed window.
+    fn step_of_page(ctx: &mut QuestCtx, page: &str) {
+        if let Some(&(_, from, to)) = STEPS.iter().find(|(step_page, _, _)| *step_page == page)
+            && ctx.is_cond(from)
+        {
+            ctx.set_cond(to, true);
+        }
+    }
+
     fn note(ctx: &mut QuestCtx, var: &str) {
         if ctx.get_int(var) < 1 {
             ctx.set_var(var, "1");
@@ -64,20 +74,18 @@ impl Q00126TheNameOfEvil2 {
     }
 
     /// `getSongOne` / `getSongTwo` / `getSongTri`: when every note of the
-    /// song is set at `cond`, advance and clear `unset` (Java's own list —
-    /// song two clears a misspelt `FA3_2`, leaving `FA_2` set).
+    /// song is set at `cond`, advance and clear the notes.
     fn song(
         ctx: &mut QuestCtx,
         cond: i32,
         notes: [&str; 5],
-        unset: [&str; 5],
         fail: &str,
         ok: &str,
     ) -> String {
         if ctx.is_cond(cond) && notes.iter().all(|n| ctx.get_int(n) > 0) {
             ctx.set_cond(cond + 1, true);
-            for v in unset {
-                ctx.unset(v);
+            for note in notes {
+                ctx.unset(note);
             }
             return ok.into();
         }
@@ -118,12 +126,7 @@ impl QuestScript for Q00126TheNameOfEvil2 {
         if !ctx.has_qs() {
             return Some(htmltext);
         }
-        if let Some(&(_, from, to)) = STEPS.iter().find(|(e, _, _)| *e == event) {
-            if ctx.is_cond(from) {
-                ctx.set_cond(to, true);
-            }
-            return Some(htmltext);
-        }
+        Self::step_of_page(ctx, event);
         if let Some(&(_, page, var)) = NOTES.iter().find(|(e, _, _)| *e == event) {
             htmltext = page.into();
             Self::note(ctx, var);
@@ -158,7 +161,6 @@ impl QuestScript for Q00126TheNameOfEvil2 {
                     ctx,
                     14,
                     ["DO", "MI", "FA", "SOL", "FA_2"],
-                    ["DO", "MI", "FA", "SOL", "FA_2"],
                     "32122-24.htm",
                     "32122-42.htm",
                 );
@@ -169,7 +171,6 @@ impl QuestScript for Q00126TheNameOfEvil2 {
                     ctx,
                     15,
                     ["FA", "SOL", "TI", "SOL_2", "FA_2"],
-                    ["FA", "SOL", "TI", "SOL_2", "FA3_2"],
                     "32122-45.htm",
                     "32122-63.htm",
                 );
@@ -179,7 +180,6 @@ impl QuestScript for Q00126TheNameOfEvil2 {
                 htmltext = Self::song(
                     ctx,
                     16,
-                    ["SOL", "FA", "MI", "FA_2", "MI_2"],
                     ["SOL", "FA", "MI", "FA_2", "MI_2"],
                     "32122-66.htm",
                     "32122-84.htm",
@@ -272,6 +272,7 @@ impl QuestScript for Q00126TheNameOfEvil2 {
                     _ => "",
                 };
                 if !page.is_empty() {
+                    Self::step_of_page(ctx, page);
                     htmltext = page.into();
                 }
             }

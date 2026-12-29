@@ -60,6 +60,7 @@ const HEALING_POTION: i32 = 1061;
 const SOULSHOT_D: i32 = 1463;
 const SPIRITSHOT_D: i32 = 2510;
 const MIN_LEVEL: i32 = 25;
+const MAX_LION_EYES: i64 = 8;
 
 const LETTERS: [i32; 4] = [SOPHYA_LETTER_1, SOPHYA_LETTER_2, SOPHYA_LETTER_3, SOPHYA_LETTER_4];
 const CARGO_BOXES: [i32; 4] = [CARGO_BOX_1, CARGO_BOX_2, CARGO_BOX_3, CARGO_BOX_4];
@@ -107,13 +108,18 @@ const DROPLIST: [Drop; 18] = [
     drop(SOPHYA_LETTER_4, 20234, STAKATO_TALON, CARGO_BOX_4, 130_000), // Marsh Stakato Drone
 ];
 
-const KILL_NPCS: [i32; 18] = {
-    let mut ids = [0; 18];
+const DELU_HEADHUNTER: i32 = 27151;
+const STAKATO_MARQUESS: i32 = 27152;
+
+const KILL_NPCS: [i32; 20] = {
+    let mut ids = [0; 20];
     let mut i = 0;
     while i < 18 {
         ids[i] = DROPLIST[i].npc_id;
         i += 1;
     }
+    ids[18] = DELU_HEADHUNTER;
+    ids[19] = STAKATO_MARQUESS;
     ids
 };
 
@@ -149,7 +155,7 @@ fn quarter(roll: i32, pieces: [i32; 4]) -> i32 {
     pieces[(roll / 25).clamp(0, 3) as usize]
 }
 
-/// Sophya's prize for 10 claws: a lion eye (up to 9), and a supply bundle
+/// Sophya's prize for 10 claws: a lion eye (up to 8), and a supply bundle
 /// that grows with the eyes already held. `amounts` are healing potions,
 /// spiritshots, soulshots, escape scrolls and swift attack potions.
 fn claw_prize(ctx: &mut QuestCtx, amounts: [i64; 5]) {
@@ -244,16 +250,19 @@ impl QuestScript for Q00333HuntOfTheBlackLion {
                 if ctx.quest_items_count(LION_CLAW) > 9 {
                     ctx.take_items(LION_CLAW, 10);
                     let eyes = ctx.quest_items_count(LION_EYE);
-                    if eyes < 5 {
+                    if eyes < 4 {
                         htmltext = "30735-17a.htm".into();
                         ctx.give_items(LION_EYE, 1);
                         claw_prize(ctx, [20, 50, 100, 20, 3]);
-                    } else if eyes < 9 {
+                    } else if eyes < MAX_LION_EYES {
                         htmltext = "30735-18b.htm".into();
                         ctx.give_items(LION_EYE, 1);
                         claw_prize(ctx, [25, 100, 200, 20, 3]);
                     } else {
                         htmltext = "30735-19b.htm".into();
+                        if eyes > MAX_LION_EYES {
+                            ctx.take_items(LION_EYE, eyes - MAX_LION_EYES);
+                        }
                         claw_prize(ctx, [50, 200, 400, 30, 4]);
                     }
                 }
@@ -329,7 +338,8 @@ impl QuestScript for Q00333HuntOfTheBlackLion {
                 }
             }
             "30736-07.htm" => {
-                // Redfoot sells up to three tips, each 200 adena dearer.
+                // Redfoot sells up to three tips, each 200 adena dearer, until the
+                // player brings Sophya new trophies.
                 let tips = ctx.get_int("state");
                 let price = i64::from(200 + tips * 200);
                 if ctx.quest_items_count(ADENA) > price {
@@ -433,6 +443,7 @@ impl QuestScript for Q00333HuntOfTheBlackLion {
                                 ctx.take_items(trophy, -1);
                             }
                             ctx.give_items(ADENA, count * 35);
+                            ctx.unset("state");
                             let claws = match count {
                                 20..50 => 1,
                                 50..100 => 2,
@@ -498,6 +509,18 @@ impl QuestScript for Q00333HuntOfTheBlackLion {
             return;
         }
         let npc_id = ctx.npc_id;
+        if npc_id == DELU_HEADHUNTER || npc_id == STAKATO_MARQUESS {
+            let (letter, trophy, count) = if npc_id == DELU_HEADHUNTER {
+                (SOPHYA_LETTER_3, DELU_FANG, 4)
+            } else {
+                (SOPHYA_LETTER_4, STAKATO_TALON, 8)
+            };
+            if ctx.has_quest_items(&[letter]) {
+                ctx.give_items(trophy, count);
+                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+            }
+            return;
+        }
         let Some(info) = DROPLIST.iter().find(|d| ctx.has_quest_items(&[d.letter]) && d.npc_id == npc_id) else {
             return;
         };
@@ -512,6 +535,16 @@ impl QuestScript for Q00333HuntOfTheBlackLion {
         }
         if play_sound {
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+        }
+        match info.letter {
+            SOPHYA_LETTER_3 if ctx.roll(100) < 3 => {
+                ctx.spawn_attacker(DELU_HEADHUNTER, true);
+                ctx.spawn_attacker(DELU_HEADHUNTER, true);
+            }
+            SOPHYA_LETTER_4 if ctx.roll(100) < 2 => {
+                ctx.spawn_attacker(STAKATO_MARQUESS, true);
+            }
+            _ => {}
         }
     }
 }

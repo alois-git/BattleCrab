@@ -1195,6 +1195,29 @@ No open points: Q504 and Q655 read the Bandit Stronghold and Wild Beast
 Reserve sieges since the flag wars were ported (see "Clan-hall sieges"),
 and Q426 uses CT_0's fishing (see "Fishing").
 
+### Quests 104 to 354 against aCis and C4 (2026-12-29)
+
+aCis decides, C4 is the check. `quests_tests/quest_walks.rs` plays the quests that
+nobody could finish the way a client does: open a page, click one of its links.
+
+Finishable again:
+- Q111: the fossils drop at step 4 and the trophies at step 10, 50 % each, to a random
+  started party member near the monster (CT_0 tests a memo state nothing sets). Kirikashin
+  takes the letter with the link, not when he is spoken to.
+- Q114: the Starstone paths of Wendy's three answers all end. One guardian golem at a
+  time for everybody, for five minutes, then it can be called again. No XP or SP.
+- Q115: the first two sculptures searched, in any order, hide nothing, the third has the
+  tablet, the fourth leads on. The reward stays ours.
+- Q117: only the killer gets the star, and he moves on with it. 63,591 XP, no adena.
+- Q120: the bookshelf gives the locked report, which the Key of Enigma opens. The reward
+  is the earring only.
+- Q126: a page that moves the quest on does so also when an NPC opens on it, so a closed
+  window costs nothing. Each verse starts without the notes of the one before.
+- Q330: 40 roots (20 mosses) of both kinds together are enough for the plain ingredient.
+  Jonas pays aCis' adena and no XP.
+- Q333: Redfoot gives tips again after new trophies. Delu Headhunters and Stakato
+  Marquesses come now and then. A player keeps up to eight Lion's Eyes.
+
 ## Castle sieges
 
 The timetable is in `game_loop/siege/schedule.rs`, the battle in the rest of

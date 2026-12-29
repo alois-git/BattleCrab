@@ -1,10 +1,5 @@
 //! Elrokian Hunter's Proof (111) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00111_ElrokianHuntersProof/Q00111_ElrokianHuntersProof.java`.
-//!
-//! CT_0 quirk kept as is: `onKill` drops only when the mob's
-//! `ItemChanceHolder.getCount()` (4 or 11) equals `qs.getMemoState()`, and
-//! this quest never calls `setMemoState`, so the memo stays 0 and the kill
-//! stages (cond 4 and 10) never drop anything in CT_0 either.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -22,24 +17,22 @@ const DEINONYCHUS_BONE: i32 = 8771;
 const PACHYCEPHALOSAURUS_SKIN: i32 = 8772;
 const PRACTICE_ELROKIAN_TRAP: i32 = 8773;
 
-/// `MOBS_DROP_CHANCES`: npc → `ItemChanceHolder(item, chance, count)`.
-const MOBS_DROP_CHANCES: [(i32, (i32, f64, i32)); 13] = [
-    (22197, (DIARY_FRAGMENT, 0.5, 4)),           // velociraptor1
-    (22198, (DIARY_FRAGMENT, 0.5, 4)),           // velociraptor2
-    (22218, (DIARY_FRAGMENT, 0.5, 4)),           // velociraptor3
-    (22201, (ORNITHOMINUS_CLAW, 0.5, 11)),       // ornithomimus1
-    (22202, (ORNITHOMINUS_CLAW, 0.5, 11)),       // ornithomimus2
-    (22219, (ORNITHOMINUS_CLAW, 0.5, 11)),       // ornithomimus3
-    (22204, (DEINONYCHUS_BONE, 0.5, 11)),        // deinonychus1
-    (22205, (DEINONYCHUS_BONE, 0.5, 11)),        // deinonychus2
-    (22220, (DEINONYCHUS_BONE, 0.5, 11)),        // deinonychus3
-    (22208, (PACHYCEPHALOSAURUS_SKIN, 0.5, 11)), // pachycephalosaurus
-    (22209, (PACHYCEPHALOSAURUS_SKIN, 0.5, 11)), // pachycephalosaurus1
-    (22210, (PACHYCEPHALOSAURUS_SKIN, 0.5, 11)), // pachycephalosaurus2
-    (22221, (PACHYCEPHALOSAURUS_SKIN, 0.5, 11)), // pachycephalosaurus3
-];
+const DROP_CHANCE: f64 = 0.5;
+const FRAGMENTS_NEEDED: i64 = 50;
+const TROPHIES_NEEDED: i64 = 10;
+const TROPHIES: [i32; 3] = [ORNITHOMINUS_CLAW, DEINONYCHUS_BONE, PACHYCEPHALOSAURUS_SKIN];
 
-/// `MOBS_DROP_CHANCES.keySet()`.
+/// What a monster drops, and the step it drops it at.
+fn drop_of(npc_id: i32) -> Option<(i32, i32)> {
+    Some(match npc_id {
+        22197 | 22198 | 22218 => (DIARY_FRAGMENT, 4),
+        22201 | 22202 | 22219 => (ORNITHOMINUS_CLAW, 10),
+        22204 | 22205 | 22220 => (DEINONYCHUS_BONE, 10),
+        22208 | 22209 | 22210 | 22221 => (PACHYCEPHALOSAURUS_SKIN, 10),
+        _ => return None,
+    })
+}
+
 const KILL_IDS: [i32; 13] = [
     22197, 22198, 22218, 22201, 22202, 22219, 22204, 22205, 22220, 22208, 22209, 22210, 22221,
 ];
@@ -116,8 +109,10 @@ impl QuestScript for Q00111ElrokianHuntersProof {
                 }
             }
             "32116-003.htm" => {
-                if ctx.is_cond(6) && ctx.has_quest_items(&[EXPEDITION_MEMBERS_LETTER]) {
+                // No check of the letter: older versions took it one page too early.
+                if ctx.is_cond(6) {
                     ctx.set_cond(7, false);
+                    ctx.take_items(EXPEDITION_MEMBERS_LETTER, -1);
                     ctx.play_sound(QuestSound::ETCSOUND_ELROKI_SONG_FULL);
                 }
             }
@@ -209,7 +204,6 @@ impl QuestScript for Q00111ElrokianHuntersProof {
                             htmltext = "32116-008.htm".into();
                         } else if cond == 6 {
                             htmltext = "32116-001.htm".into();
-                            ctx.take_items(EXPEDITION_MEMBERS_LETTER, -1);
                         } else if cond == 7 {
                             htmltext = "32116-004.htm".into();
                         } else if cond == 12 {
@@ -227,27 +221,24 @@ impl QuestScript for Q00111ElrokianHuntersProof {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-        let Some(member) = ctx.random_party_member_state(-1, 3) else {
+        let Some((item, hunting_step)) = drop_of(ctx.npc_id) else {
             return;
         };
-        let Some(&(_, (item_id, chance, count))) =
-            MOBS_DROP_CHANCES.iter().find(|(npc, _)| *npc == ctx.npc_id)
-        else {
+        let Some(member) = ctx.random_nearby_party_member(None) else {
             return;
         };
-        ctx.retarget(member); // qs.getPlayer()
-        if count == ctx.memo_state() {
-            if ctx.is_cond(4) && ctx.give_item_randomly(item_id, 1, 50, chance, true) {
+        ctx.retarget(member);
+        if !ctx.is_cond(hunting_step) {
+            return;
+        }
+        if item == DIARY_FRAGMENT {
+            if ctx.give_item_randomly(item, 1, FRAGMENTS_NEEDED, DROP_CHANCE, true) {
                 ctx.set_cond(5, false);
-            } else if ctx.is_cond(10)
-                && ctx.give_item_randomly(item_id, 1, 10, chance, true)
-                && ctx.quest_items_count(ORNITHOMINUS_CLAW) >= 10
-                && ctx.quest_items_count(DEINONYCHUS_BONE) >= 10
-                && ctx.quest_items_count(PACHYCEPHALOSAURUS_SKIN) >= 10
-            {
-                ctx.set_cond(11, false);
             }
+        } else if ctx.give_item_randomly(item, 1, TROPHIES_NEEDED, DROP_CHANCE, true)
+            && TROPHIES.iter().all(|&trophy| ctx.quest_items_count(trophy) >= TROPHIES_NEEDED)
+        {
+            ctx.set_cond(11, false);
         }
     }
 }

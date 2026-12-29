@@ -554,13 +554,17 @@ fn q00115_the_other_side_of_truth() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
     talk_then(&mut w, &mut rx, n[1], Q, "32018-04.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
-    talk_page!(w, rx, n[2], Q, "Sculpture-03.htm");
+    let quests = w.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
+    for other_sculpture in ["32077", "32078", "32079"] {
+        quests.0.get_mut(Q).unwrap().vars.insert(other_sculpture.into(), "1".into());
+    }
+    give(&mut w, 8081, 1);
+    talk_page!(w, rx, n[2], Q, "Sculpture-06.htm");
     // The sculpture spawns the suspicious man (at a fixed spot, out of the
-    // player's sight here) for 4 s; the tablet is handed over.
+    // player's sight here) for 4 s.
     register_npc_vitals(&mut w, 32019, "Folk", 70, 100.0, 50.0);
     event_page!(w, rx, n[2], Q, "Sculpture-04a.htm", "Sculpture-04.htm");
     assert_eq!(npcs_of(&mut w, 32019).len(), 1);
-    assert_eq!(item_count(&w, PLAYER, 8081), 1, "tablet");
     advance_ticks(&mut w, 45);
     assert!(npcs_of(&mut w, 32019).is_empty(), "despawned after 4 s");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
@@ -792,7 +796,6 @@ fn q00120_pavels_last_research() {
     event_page!(w, rx, n[0], Q, "32046-06.htm", "32046-06.htm");
     event(&mut w, &mut rx, Q, "32046-08.htm");
     talk_page!(w, rx, n[1], Q, "32041-01.htm");
-    event(&mut w, &mut rx, Q, "32041-03.htm");
     event(&mut w, &mut rx, Q, "32041-04.htm");
     talk_then(&mut w, &mut rx, n[2], Q, "32047-06.htm");
     talk_then(&mut w, &mut rx, n[0], Q, "32046-12.htm");
@@ -811,11 +814,9 @@ fn q00120_pavels_last_research() {
     // The end: the necklace for the Earring of Binding.
     set_quest_cond(&mut w, PLAYER, Q, 25);
     give(&mut w, 8292, 1);
-    let adena = item_count(&w, PLAYER, 57);
     talk_page!(w, rx, n[1], Q, "32041-26.htm");
     event(&mut w, &mut rx, Q, "32041-32.htm");
     assert_eq!(item_count(&w, PLAYER, 854), 1);
-    assert_eq!(item_count(&w, PLAYER, 57) - adena, 174160);
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
@@ -909,13 +910,12 @@ fn q00126_the_name_of_evil_2_songs() {
     }
     event_page!(w, rx, n[1], Q, "FA_2One", "32122-42.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(15));
-    // Song two clears `FA3_2`, not `FA_2`, as in CT_0.
     for ev in ["FATwo", "SOLTwo", "TITwo", "SOL_2Two"] {
         event(&mut w, &mut rx, Q, ev);
     }
     event_page!(w, rx, n[1], Q, "FA_2Two", "32122-63.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(16));
-    assert_eq!(quest_var_int(&w, PLAYER, Q, "FA_2"), 1);
+    assert_eq!(quest_var_int(&w, PLAYER, Q, "FA_2"), 0);
     // The end.
     set_quest_cond(&mut w, PLAYER, Q, 23);
     talk_page!(w, rx, n[2], Q, "32114-04.htm");

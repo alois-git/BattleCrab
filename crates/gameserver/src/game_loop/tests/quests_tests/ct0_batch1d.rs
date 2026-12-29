@@ -870,25 +870,19 @@ fn q00111_talk_chain_to_the_diary_hunt() {
     assert_eq!(talk(&mut world, &mut rx, marquez, Q111), Some(page(Q111, "32113-003.htm", marquez)));
     event(&mut world, &mut rx, Q111, "32113-009.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q111), Some(4));
-
-    // CT_0 quirk: memoState is never set, so `count (4) == memoState (0)`
-    // fails and nothing drops.
-    kill_with(&mut world, NPC_OID + 10, 22197, &[0]);
-    assert_eq!(item_count(&world, PLAYER, 8768), 0);
 }
 
 #[test]
-fn q00111_drops_when_the_memo_matches_the_holder_count() {
+fn q00111_fragments_drop_at_half_of_the_kills() {
     let (mut world, mut rx, n) = q111_world();
     let (marquez, kirikashin) = (n[0], n[3]);
     seed_started(&mut world, PLAYER, Q111, 4);
-    set_quest_var(&mut world, Q111, "memoState", "4");
     // 0.5 chance: roll / 1e6 <= 0.5.
     kill_with(&mut world, NPC_OID + 10, 22198, &[500_001]);
     assert_eq!(item_count(&world, PLAYER, 8768), 0);
     kill_with(&mut world, NPC_OID + 11, 22218, &[500_000]);
     assert_eq!(item_count(&world, PLAYER, 8768), 1);
-    // A count-11 mob does nothing at memo 4.
+    // The trophies come later.
     kill_with(&mut world, NPC_OID + 12, 22201, &[0]);
     assert_eq!(item_count(&world, PLAYER, 8770), 0);
     inventory::add_inventory_item(&mut world, PLAYER, 8768, 48).unwrap();
@@ -901,12 +895,10 @@ fn q00111_drops_when_the_memo_matches_the_holder_count() {
     assert_eq!(quest_cond(&world, PLAYER, Q111), Some(6));
     assert_eq!((item_count(&world, PLAYER, 8768), item_count(&world, PLAYER, 8769)), (0, 1));
 
-    // Kirikashin takes the letter on talk (CT_0), so the 32116-003 button,
-    // which needs it, no longer advances.
     assert_eq!(talk(&mut world, &mut rx, kirikashin, Q111), Some(page(Q111, "32116-001.htm", kirikashin)));
-    assert_eq!(item_count(&world, PLAYER, 8769), 0);
+    assert_eq!(item_count(&world, PLAYER, 8769), 1);
     event(&mut world, &mut rx, Q111, "32116-003.htm");
-    assert_eq!(quest_cond(&world, PLAYER, Q111), Some(6));
+    assert_eq!((quest_cond(&world, PLAYER, Q111), item_count(&world, PLAYER, 8769)), (Some(7), 0));
 }
 
 #[test]
@@ -914,7 +906,6 @@ fn q00111_trophies_then_the_trap_reward() {
     let (mut world, mut rx, n) = q111_world();
     let (asamah, kirikashin) = (n[2], n[3]);
     seed_started(&mut world, PLAYER, Q111, 10);
-    set_quest_var(&mut world, Q111, "memoState", "11");
     inventory::add_inventory_item(&mut world, PLAYER, 8770, 10).unwrap();
     inventory::add_inventory_item(&mut world, PLAYER, 8771, 10).unwrap();
     inventory::add_inventory_item(&mut world, PLAYER, 8772, 9).unwrap();
@@ -942,8 +933,6 @@ fn q00111_flute_song_on_the_letter_event() {
     let kirikashin = n[3];
     seed_started(&mut world, PLAYER, Q111, 6);
     talk(&mut world, &mut rx, kirikashin, Q111);
-    // The talk took the letter; hand one back so the button's guard passes.
-    inventory::add_inventory_item(&mut world, PLAYER, 8769, 1).unwrap();
     drain(&mut rx);
     bypass_from_open_page(&mut world, 1, &format!("Script {Q111} 32116-003.htm"));
     let pkts = drain(&mut rx);
@@ -1099,7 +1088,6 @@ fn q00114_opening_dialogues_and_the_golem_path() {
     );
     let golems = npcs_of(&mut world, GOLEM);
     assert_eq!(golems.len(), 1);
-    assert_eq!(quest_var_int(&world, PLAYER, Q114, "golemSpawned"), 1);
     assert_eq!(
         event(&mut world, &mut rx, Q114, "32047-15a.htm"),
         Some(page(Q114, "32047-19a.htm", wendy))
@@ -1108,23 +1096,9 @@ fn q00114_opening_dialogues_and_the_golem_path() {
 
     npc::npc_do_die(&mut world, golems[0], PLAYER);
     assert_eq!(quest_cond(&world, PLAYER, Q114), Some(11));
-    assert!(!quest_of(&world, PLAYER, Q114).unwrap().vars.contains_key("golemSpawned"));
     assert_eq!(talk(&mut world, &mut rx, wendy, Q114), Some(page(Q114, "32047-16a.htm", wendy)));
     event(&mut world, &mut rx, Q114, "32047-17a.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q114), Some(12));
-}
-
-#[test]
-fn q00114_golem_despawn_timer_clears_the_flag() {
-    let (mut world, mut rx, n) = q114_world();
-    seed_started(&mut world, PLAYER, Q114, 10);
-    talk(&mut world, &mut rx, n[1], Q114);
-    event(&mut world, &mut rx, Q114, "32047-15a.htm");
-    assert_eq!(quest_var_int(&world, PLAYER, Q114, "golemSpawned"), 1);
-    advance_ticks(&mut world, 8_990);
-    assert_eq!(quest_var_int(&world, PLAYER, Q114, "golemSpawned"), 1);
-    advance_ticks(&mut world, 20);
-    assert!(!quest_of(&world, PLAYER, Q114).unwrap().vars.contains_key("golemSpawned"));
 }
 
 #[test]
@@ -1164,8 +1138,6 @@ fn q00114_starstone_detector_and_the_end() {
     assert_eq!(talk(&mut world, &mut rx, yumi, Q114), Some(page(Q114, "32041-27.htm", yumi)));
     event(&mut world, &mut rx, Q114, "32041-28.htm");
     assert_eq!(item_count(&world, PLAYER, 8091), 0);
-    event(&mut world, &mut rx, Q114, "32041-36.htm");
-    assert_eq!(quest_cond(&world, PLAYER, Q114), Some(20));
     event(&mut world, &mut rx, Q114, "32041-32.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q114), Some(21));
     assert_eq!(item_count(&world, PLAYER, 8288), 1);
@@ -1178,9 +1150,7 @@ fn q00114_starstone_detector_and_the_end() {
     assert_eq!(talk(&mut world, &mut rx, yumi, Q114), Some(page(Q114, "32041-34.htm", yumi)));
     assert_eq!(quest_cond(&world, PLAYER, Q114), Some(27));
     assert_eq!(talk(&mut world, &mut rx, stone, Q114), Some(page(Q114, "32046-03.htm", stone)));
-    let exp = player_exp(&world);
     event(&mut world, &mut rx, Q114, "32046-06.htm");
-    assert!(player_exp(&world) > exp);
     assert_eq!(item_count(&world, PLAYER, 8289), 0);
     assert!(quest_completed(&world, PLAYER, Q114));
 }
