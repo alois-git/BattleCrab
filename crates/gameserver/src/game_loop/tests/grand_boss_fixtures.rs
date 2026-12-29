@@ -1,5 +1,3 @@
-//! Worlds with one grand boss from the datapack.
-
 use super::*;
 
 use crate::game_loop::grand_boss;

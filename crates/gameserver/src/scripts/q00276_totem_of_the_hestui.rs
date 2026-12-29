@@ -1,5 +1,4 @@
-//! Totem of the Hestui (276) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00276_TotemOfTheHestui/Q00276_TotemOfTheHestui.java`.
+//! Quest 276: Totem of the Hestui.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

@@ -1,5 +1,4 @@
-//! Will the Seal be Broken? (3) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00003_WillTheSealBeBroken/Q00003_WillTheSealBeBroken.java`.
+//! Quest 3: Will the Seal be Broken?
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -129,7 +128,6 @@ impl QuestScript for Q00003WillTheSealBeBroken {
     }
 }
 
-/// `giveItem(player, qs, item, getRegisteredItemIds())`.
 fn give_item(ctx: &mut QuestCtx, item: i32) {
     if !ctx.has_quest_items(&[item]) {
         ctx.give_items(item, 1);

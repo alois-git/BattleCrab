@@ -1,17 +1,10 @@
-//! Embeds the Windows icon resource into the executable.
+//! Puts the icon into the Windows executable, for Explorer, the pinned taskbar entry and
+//! Alt-Tab. The icon set with `ViewportBuilder::with_icon` only applies to the open window,
+//! so both are needed.
 //!
-//! This is what Explorer, the pinned taskbar entry and Alt-Tab read. It is separate
-//! from the icon set at runtime via `ViewportBuilder::with_icon` — that one only
-//! affects the live window, and a binary with no resource icon still shows the
-//! generic default in Explorer. Both are needed; neither substitutes for the other.
-//!
-//! Rust ships no resource compiler, so this drives LLVM's. The resource object must
-//! be built for the *target* machine, not the host: linking an arm64 resource into an
-//! x64 binary fails with `machine type arm64 conflicts with x64`.
-//!
-//! If no resource compiler is present the build still succeeds, just without a file
-//! icon — failing here would block anyone building the rest of the workspace without
-//! LLVM installed.
+//! Rust has no resource compiler, so this uses LLVM's. The resource must be built for the
+//! target machine: an arm64 resource cannot be linked into an x64 binary. Without a
+//! resource compiler the build still succeeds, but the file has no icon.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -55,10 +48,8 @@ fn main() {
     let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     let obj = out_dir.join("icon.o");
 
-    // Native Windows builds (the MSVC toolchain) need no COFF conversion at all:
-    // link.exe takes a compiled `.res` straight on its command line. This is also
-    // the only route the Windows LLVM installer supports — it ships `llvm-rc` but
-    // neither `llvm-windres` nor `llvm-cvtres`.
+    // On Windows with MSVC, link.exe accepts the compiled `.res` directly. The LLVM
+    // installer for Windows has `llvm-rc`, but not `llvm-windres` or `llvm-cvtres`.
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         let Some(rc_tool) = which(&["llvm-rc", "rc"]) else {
             warn("no llvm-rc or rc.exe found; install LLVM to embed the file icon");
@@ -95,15 +86,13 @@ fn main() {
     }
 }
 
-/// Bakes the client URL and server address into the binary.
+/// Puts the client URL and the server address into the binary.
 ///
-/// These are build-time properties, not user settings — a given build talks to a
-/// given deployment. Keeping them out of the persisted config also avoids the stale
-/// -config trap, where a user who ran an early build keeps a saved placeholder URL
-/// that silently overrides the one compiled in.
+/// They belong to the build, not to the user's settings. A saved setting from an old build
+/// would otherwise win over the new address.
 ///
-/// Values come from `.env` next to this file, and a real environment variable of the
-/// same name overrides it — so CI can retarget a build without editing the file.
+/// The values come from `.env` next to this file. An environment variable with the same
+/// name wins over the file.
 fn bake_in_config() {
     println!("cargo:rerun-if-changed=.env");
     let dotenv = read_dotenv();
@@ -125,11 +114,8 @@ fn bake_in_config() {
     }
 }
 
-/// Minimal `KEY=VALUE` parser. A dependency would be overkill for this, and build
-/// dependencies are compiled for the host on every clean build.
-///
-/// Blank lines and `#` comments are skipped; surrounding quotes are stripped so both
-/// `KEY=value` and `KEY="value"` work.
+/// Reads `KEY=VALUE` lines. Blank lines and `#` comments are skipped, and quotes around a
+/// value are removed.
 fn read_dotenv() -> std::collections::HashMap<String, String> {
     let path = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join(".env");
     let Ok(text) = std::fs::read_to_string(&path) else {
@@ -173,12 +159,10 @@ fn windres(bfd_target: &str, rc_path: &Path, obj: &Path) -> bool {
     )
 }
 
-/// MSVC-style two step: `.rc` to `.res`, then `.res` to a COFF object for `machine`.
+/// Compiles `.rc` to `.res`, then to a COFF object for `machine`.
 ///
-/// Both tools take MSVC-style `/FLAG` options, which on Unix collides with absolute
-/// paths — `/Users/…/icon.res` is parsed as an option and the tool fails with
-/// "Exactly one input file should be provided". Everything is therefore run from
-/// `out_dir` with bare relative filenames.
+/// Both tools read `/Users/…/icon.res` as an option, because their options start with `/`.
+/// They therefore run in `out_dir` with plain file names.
 fn rc_then_cvtres(machine: &str, rc_path: &Path, out_dir: &Path, obj: &Path) -> bool {
     let (Some(rc_tool), Some(cvt)) = (which(&["llvm-rc"]), which(&["llvm-cvtres"])) else {
         warn("llvm-rc/llvm-cvtres not found; install LLVM to embed the file icon");

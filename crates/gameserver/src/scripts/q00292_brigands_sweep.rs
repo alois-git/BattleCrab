@@ -1,5 +1,4 @@
-//! Brigands Sweep (292) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00292_BrigandsSweep/Q00292_BrigandsSweep.java`.
+//! Quest 292: Brigands Sweep.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -50,11 +49,23 @@ impl QuestScript for Q00292BrigandsSweep {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[GOBLIN_BRIGAND, GOBLIN_BRIGAND_LEADER, GOBLIN_BRIGAND_LIEUTENANT, GOBLIN_SNOOPER, GOBLIN_LORD]
+        &[
+            GOBLIN_BRIGAND,
+            GOBLIN_BRIGAND_LEADER,
+            GOBLIN_BRIGAND_LIEUTENANT,
+            GOBLIN_SNOOPER,
+            GOBLIN_LORD,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[GOBLIN_NECKLACE, GOBLIN_PENDANT, GOBLIN_LORD_PENDANT, SUSPICIOUS_MEMO, SUSPICIOUS_CONTRACT]
+        &[
+            GOBLIN_NECKLACE,
+            GOBLIN_PENDANT,
+            GOBLIN_LORD_PENDANT,
+            SUSPICIOUS_MEMO,
+            SUSPICIOUS_CONTRACT,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -160,7 +171,10 @@ fn spiron_talk(ctx: &mut QuestCtx) -> &'static str {
         ctx.set_cond(1, false);
         ctx.take_items(SUSPICIOUS_CONTRACT, -1);
     }
-    let mut reward = 12 * goblin_necklaces + 36 * goblin_pendants + 33 * goblin_lord_pendants + if has_contract { 1120 } else { 0 };
+    let mut reward = 12 * goblin_necklaces
+        + 36 * goblin_pendants
+        + 33 * goblin_lord_pendants
+        + if has_contract { 1120 } else { 0 };
     if !ctx.alt_villages_rep_quest_reward() && count_all >= 10 {
         reward += 1000;
     }

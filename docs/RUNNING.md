@@ -19,8 +19,8 @@ Use an **absolute** path. With a relative one, each binary looks for the file ne
 creates an empty database there.
 
 ```sh
-./target/release/l2r-migrate up -u "jdbc:sqlite:$PWD/interlude.db"
-export DB="jdbc:sqlite:$PWD/interlude.db?journal_mode=WAL&busy_timeout=5000"
+./target/release/l2r-migrate up -u "jdbc:sqlite:$PWD/battlecrab.db"
+export DB="jdbc:sqlite:$PWD/battlecrab.db?journal_mode=WAL&busy_timeout=5000"
 ```
 
 Running the migration again on an existing database is safe.
@@ -32,7 +32,7 @@ a server. Otherwise `$DB` is empty and the server fails with
 ## 3. Login server (terminal 1)
 
 ```sh
-export DB="jdbc:sqlite:$PWD/interlude.db?journal_mode=WAL&busy_timeout=5000"
+export DB="jdbc:sqlite:$PWD/battlecrab.db?journal_mode=WAL&busy_timeout=5000"
 DIST_LOGIN_CONFIG_LOGINSERVER_URL="$DB" \
 DIST_LOGIN_CONFIG_LOGINSERVER_AUTOCREATEACCOUNTS=True \
   ./target/release/loginserver
@@ -45,7 +45,7 @@ that relative path. It listens on **2106** for game clients and on **9014** for 
 ## 4. Game server (terminal 2)
 
 ```sh
-export DB="jdbc:sqlite:$PWD/interlude.db?journal_mode=WAL&busy_timeout=5000"
+export DB="jdbc:sqlite:$PWD/battlecrab.db?journal_mode=WAL&busy_timeout=5000"
 CONFIG_DATABASE_URL="$DB" CONFIG_SERVER_LOGINHOST=127.0.0.1 ./target/release/gameserver
 ```
 

@@ -1,22 +1,12 @@
-//! Auto use — port of `taskmanager/AutoUseTaskManager` and the `.playskills` /
-//! `.playitems` / `.playpotion` pages, the second half of auto play
-//! (`PLAN_G33_AUTO_PLAY.md`).
+//! The automatic use of items, a healing potion, buffs and attack skills, in this order,
+//! every 300 ms. Their pages are `.playitems`, `.playpotion` and `.playskills`.
 //!
-//! Four loops share one 300 ms pass, in Java's order: **supply items**, the
-//! **healing potion**, **buffs**, then **attack skills**. Each is
-//! independently config-gated (`EnableAutoItem` / `EnableAutoPotion` /
-//! `EnableAutoSkill`), and the first three plus attack skills are additionally
-//! **suppressed inside a peace zone** — buffs are not, so a player can pre-buff
-//! in town and walk out ready.
-//!
-//! **A configured entry that the player no longer has is dropped from the
-//! list**, not merely skipped: Java removes the id the moment the item is gone
-//! or the skill unknown, so the panel self-cleans rather than accumulating
-//! dead entries.
+//! Only buffs also work in a peace zone, so a player can prepare in town. An item that ran
+//! out or a skill that was forgotten is removed from the player's list.
 
 use crate::game_loop::character::inventory;
-use crate::game_loop::helpers::{hp_pair, send_npc_html};
 use crate::game_loop::helpers::is_dead;
+use crate::game_loop::helpers::{hp_pair, send_npc_html};
 use crate::game_loop::skills::item_skills;
 use crate::model::Player;
 use crate::model::components::player::{AutoPlaySettings, AutoUseSettings};
@@ -26,10 +16,6 @@ use crate::world::World;
 
 use crate::game_loop::helpers::client_for_player;
 
-// Java's pool is 300 ms; this loop shares the play loop's 3-tick cadence
-// (`play::TICK_PERIOD`) rather than keeping a second constant in step.
-
-/// `AutoUseTaskManager.AutoUse.run` — one pass over every active player.
 pub(crate) fn tick(world: &mut World) {
     if !world.cfg.auto_play.enabled {
         return;
@@ -47,8 +33,6 @@ pub(crate) fn tick(world: &mut World) {
 }
 
 fn run_for_player(world: &mut World, player_oid: i32) {
-    // `isSitting() || hasBlockActions() || isControlBlocked() || isAlikeDead()
-    // || isMounted() || (isTransformed() && isRiding())`.
     let blocked = world
         .objects
         .get_component::<Player>(&player_oid)
@@ -79,8 +63,8 @@ fn run_for_player(world: &mut World, player_oid: i32) {
     }
 }
 
-/// The supply-item loop: use each configured item whose skill the player is not
-/// already under. An id the player no longer carries is dropped from the list.
+/// Uses each configured item whose effect the player does not have yet. Items that ran out
+/// leave the list.
 fn use_supply_items(world: &mut World, player_oid: i32) {
     let ids = setting_list(world, player_oid, |s| &s.supply_items);
     for item_id in ids {
@@ -88,7 +72,6 @@ fn use_supply_items(world: &mut World, player_oid: i32) {
             forget_item(world, player_oid, item_id);
             continue;
         };
-        // `isAffectedBySkill(skill)` — don't re-apply a shot/buff already up.
         if item_skills(world, item_id)
             .iter()
             .any(|&(sid, _)| crate::game_loop::abnormal::has_buff(world, player_oid, sid))
@@ -99,8 +82,8 @@ fn use_supply_items(world: &mut World, player_oid: i32) {
     }
 }
 
-/// The healing potion: below `AutoPlaySettings.potion_percent` of max HP, drink
-/// the one chosen on `.playpotion`. A potion that has run out clears the slot.
+/// Drinks the chosen healing potion when the HP are below `potion_percent`. A potion that
+/// has run out is removed from the setting.
 fn use_potion(world: &mut World, player_oid: i32) {
     let percent = crate::game_loop::automation::play::settings(world, player_oid)
         .map(|s| s.potion_percent)
@@ -122,7 +105,6 @@ fn use_potion(world: &mut World, player_oid: i32) {
         return;
     }
     let Some(item_object_id) = inventory::carried_item(world, player_oid, item_id) else {
-        // `setAutoPotionItem(0)` — the slot empties itself.
         let mut s = settings(world, player_oid);
         s.potion_item = 0;
         store(world, player_oid, s);
@@ -131,8 +113,7 @@ fn use_potion(world: &mut World, player_oid: i32) {
     crate::game_loop::items::use_item_by_object_id(world, player_oid, item_object_id);
 }
 
-/// The buff loop — the one that also runs **in town**. A skill the player has
-/// forgotten is dropped; one already up is skipped.
+/// Casts missing buffs, also in town. Forgotten skills leave the list.
 fn cast_buffs(world: &mut World, player_oid: i32) {
     let ids = setting_list(world, player_oid, |s| &s.buffs);
     for skill_id in ids {
@@ -151,8 +132,7 @@ fn cast_buffs(world: &mut World, player_oid: i32) {
     }
 }
 
-/// The attack-skill loop: needs a live hostile target, and casts one skill per
-/// pass. Java also refuses a target inside a peace zone.
+/// Casts one attack skill per pass at a living, hostile target outside a peace zone.
 fn cast_attack_skills(world: &mut World, player_oid: i32) {
     let ids = setting_list(world, player_oid, |s| &s.skills);
     if ids.is_empty() {
@@ -184,14 +164,8 @@ fn cast_attack_skills(world: &mut World, player_oid: i32) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// The three sub-pages
-// ---------------------------------------------------------------------------
-
-/// `.playskills` / `.playitems` / `.playpotion` — each lists what the player
-/// could add and what they have added, with a toggle link per row. Java pages
-/// these seven at a time; the port lists them whole, which is the same
-/// information without the paging state.
+/// The pages `.playskills`, `.playitems` and `.playpotion`. Each lists what the player can
+/// add and what is already on the list.
 pub(crate) fn handle_voiced(
     world: &mut World,
     client_id: u32,
@@ -199,8 +173,6 @@ pub(crate) fn handle_voiced(
     command: &str,
     args: &[&str],
 ) {
-    // Java gates each page on its own config flag — a disabled one has no
-    // button on the main panel and no handler behind it.
     let allowed = match command {
         "playskills" => world.cfg.auto_play.skill,
         "playitems" => world.cfg.auto_play.item,
@@ -218,7 +190,6 @@ pub(crate) fn handle_voiced(
     send_page(world, client_id, player_oid, command);
 }
 
-/// Add or remove one entry (Java's per-row link).
 fn toggle(world: &mut World, player_oid: i32, command: &str, id: i32) {
     let mut s = settings(world, player_oid);
     match command {
@@ -226,8 +197,8 @@ fn toggle(world: &mut World, player_oid: i32, command: &str, id: i32) {
             if world.cfg.auto_play.disabled_skills.contains(&id) {
                 return;
             }
-            // Java files a skill under buffs or attack skills by whether it
-            // targets the caster — a self-target skill is a buff.
+            // A skill the player casts on themselves counts as a buff, any other as an
+            // attack skill.
             let is_buff = world
                 .data
                 .skill_data
@@ -357,8 +328,6 @@ fn row(name: &str, on: bool, command: &str, id: i32) -> String {
     )
 }
 
-// --- helpers ---------------------------------------------------------------
-
 pub(crate) fn settings(world: &World, player_oid: i32) -> AutoUseSettings {
     world
         .objects
@@ -367,9 +336,7 @@ pub(crate) fn settings(world: &World, player_oid: i32) -> AutoUseSettings {
         .unwrap_or_default()
 }
 
-/// One configured list, cloned alone. The 300 ms loops need an owned id list
-/// (their bodies mutate `world`), but `settings()` clones all three `Vec`s to
-/// hand out one — 3–4 times per active player per pass.
+/// One of the lists, copied, because the callers change the world while they go through it.
 fn setting_list(
     world: &World,
     player_oid: i32,

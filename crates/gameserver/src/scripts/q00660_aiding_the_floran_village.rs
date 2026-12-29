@@ -1,5 +1,4 @@
-//! Aiding the Floran Village (660) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00660_AidingTheFloranVillage/Q00660_AidingTheFloranVillage.java`.
+//! Quest 660: Aiding the Floran Village.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -25,7 +24,9 @@ const ENCHANT_ARMOR_D: i32 = 956;
 const MIN_LEVEL: i32 = 30;
 
 fn proof_count(ctx: &QuestCtx) -> i64 {
-    ctx.quest_items_count(WATCHING_EYES) + ctx.quest_items_count(LIZARDMEN_SCALE) + ctx.quest_items_count(GOLEM_SHARD)
+    ctx.quest_items_count(WATCHING_EYES)
+        + ctx.quest_items_count(LIZARDMEN_SCALE)
+        + ctx.quest_items_count(GOLEM_SHARD)
 }
 
 /// 100 adena each, and 9,000 more for a sale of 45 proofs or more.
@@ -39,8 +40,8 @@ fn take_all_proofs(ctx: &mut QuestCtx) {
     ctx.take_items(WATCHING_EYES, -1);
 }
 
-/// `verifyAndRemoveItems`: take `needed` proofs, eyes first, then scales,
-/// then shards; false (and nothing taken) when the player has fewer.
+/// Takes `needed` proofs: first eyes, then scales, then shards. Takes nothing and returns
+/// false if the player has fewer.
 fn verify_and_remove_items(ctx: &mut QuestCtx, needed: i64) -> bool {
     let eyes = ctx.quest_items_count(WATCHING_EYES);
     let scale = ctx.quest_items_count(LIZARDMEN_SCALE);
@@ -92,7 +93,15 @@ impl QuestScript for Q00660AidingTheFloranVillage {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[CURSED_SEER, PLAIN_WATCHMAN, ROCK_GOLEM, LIZARDMEN_SHAMAN, LIZARDMEN_SUPPLIER, LIZARDMEN_COMMANDER, LIZARDMEN_AGENT]
+        &[
+            CURSED_SEER,
+            PLAIN_WATCHMAN,
+            ROCK_GOLEM,
+            LIZARDMEN_SHAMAN,
+            LIZARDMEN_SUPPLIER,
+            LIZARDMEN_COMMANDER,
+            LIZARDMEN_AGENT,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -190,7 +199,14 @@ impl QuestScript for Q00660AidingTheFloranVillage {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match (ctx.state(), ctx.npc_id) {
-            (state::CREATED, MARIA) => htmltext = if ctx.player_level() < MIN_LEVEL { "30608-01.htm" } else { "30608-02.htm" }.into(),
+            (state::CREATED, MARIA) => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30608-01.htm"
+                } else {
+                    "30608-02.htm"
+                }
+                .into()
+            }
             (state::CREATED, ALEX) => htmltext = "30291-01.htm".into(),
             (state::STARTED, MARIA) => htmltext = "30608-06.htm".into(),
             (state::STARTED, ALEX) => match ctx.cond() {
@@ -199,7 +215,11 @@ impl QuestScript for Q00660AidingTheFloranVillage {
                     ctx.set_cond(2, true);
                 }
                 2 => {
-                    htmltext = if ctx.has_at_least_one_quest_item(&[WATCHING_EYES, LIZARDMEN_SCALE, GOLEM_SHARD]) {
+                    htmltext = if ctx.has_at_least_one_quest_item(&[
+                        WATCHING_EYES,
+                        LIZARDMEN_SCALE,
+                        GOLEM_SHARD,
+                    ]) {
                         "30291-04.htm"
                     } else {
                         "30291-05a.htm"

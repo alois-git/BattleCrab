@@ -1,10 +1,8 @@
-//! Formulas that scale a result by the level gap or the config multipliers
-//! rather than by combat stats, plus `calcAtkBreak`.
+//! Formulas that depend on the difference in level, and the chance to interrupt a cast.
 
-/// CT_0 `Attackable.calculateExpAndSp`'s level-gap multiplier: full exp and
-/// SP up to 5 levels above the mob, then ÷1.2 per further level (+6 → 0.83,
-/// +10 → 0.40). The official C4 server uses the same curve
-/// (`(5/6)^(diff − 5)`). No penalty when the mob is the higher one.
+/// The factor for experience and SP by level. A player gets everything up to 5 levels above
+/// the monster, and then a sixth less for each level: 0.83 at 6 levels, 0.40 at 10. A
+/// stronger monster changes nothing.
 pub fn exp_sp_level_gap_multiplier(attacker_level: i32, npc_level: i32) -> f64 {
     let levels_above = attacker_level - npc_level;
     if levels_above > 5 {
@@ -14,18 +12,15 @@ pub fn exp_sp_level_gap_multiplier(attacker_level: i32, npc_level: i32) -> f64 {
     }
 }
 
-/// CT_0 `NpcTemplate.calculateDrops`' raid item-drop chance, in percent: a
-/// raid or grand boss loses 15 % per level once the killer is 3 or more levels
-/// above it, so nothing drops from 9 levels above. The official C4 server
-/// uses the same rule. Ordinary monsters use the `DropItem*LevelDifference`
-/// curve instead.
+/// The chance in percent that a raid boss drops an item. It falls by 15 for each level from
+/// 3 levels above the boss, so there is nothing from 9 levels above.
 pub fn raid_item_drop_gap_chance(killer_level: i32, boss_level: i32) -> f64 {
     let levels_above = (killer_level - boss_level) as f64;
     (100.0 - 15.0 * (levels_above - 2.0)).clamp(0.0, 100.0)
 }
 
-/// `Util.map(value, min, max, targetMin, targetMax)` with the clamping Java's
-/// `constrain` performs first — used by the drop level-gap chances.
+/// Maps a value from one range to another. Values outside the range are limited to it
+/// first.
 pub fn map_range(value: f64, from_min: f64, from_max: f64, to_min: f64, to_max: f64) -> f64 {
     let value = value.clamp(from_min.min(from_max), from_min.max(from_max));
     (value - from_min) * (to_max - to_min) / (from_max - from_min) + to_min
@@ -44,20 +39,18 @@ pub struct HitOnCaster {
     pub cancel_damage_factor: f64,
 }
 
-/// The chance that a hit interrupts the spell, from the official C4 server
-/// (`CSkillAction2::OnDamaged`, 0x6b0aa0). It is twice the share of the
-/// caster's max HP that the hit takes, up to 98 %. A hit too small for the
-/// caster's level and MEN has a flat 5 % chance instead.
+/// The chance in percent that a hit interrupts the spell, as on the official C4 server. It
+/// is twice the share of the caster's maximum HP that the hit takes, up to 98 %. A hit that
+/// is too small for the caster's level and MEN has a flat chance of 5 %.
 ///
-/// For example, with equal levels and 40 MEN, a hit for 10 % of max HP
-/// interrupts 20 % of the time, and a hit for 4 % interrupts 5 % of the time.
+/// For example, with equal levels and 40 MEN, a hit for 10 % of the maximum HP interrupts
+/// 20 % of the time, and a hit for 4 % interrupts 5 % of the time.
 pub fn cast_interruption_chance_percent(hit: &HitOnCaster) -> i32 {
     let counted_damage =
         (hit.damage.trunc() * hit.cancel_damage_factor + hit.cancel_damage_add).trunc();
     let max_hp_share = counted_damage / hit.caster_max_hp.max(1.0);
-    let resisted_max_hp_percent =
-        f64::from(hit.caster_level) + f64::from(hit.caster_men) / 8.0
-            - f64::from(hit.attacker_level);
+    let resisted_max_hp_percent = f64::from(hit.caster_level) + f64::from(hit.caster_men) / 8.0
+        - f64::from(hit.attacker_level);
     if resisted_max_hp_percent < max_hp_share * 100.0 {
         ((max_hp_share * 200.0) as i32).clamp(0, 98)
     } else {
@@ -65,20 +58,11 @@ pub fn cast_interruption_chance_percent(hit: &HitOnCaster) -> i32 {
     }
 }
 
-/// `Formulas.calcAtkBreak`, the CT_0 rule. Only `CpDamPercent` still uses it.
-/// Hits follow [`cast_interruption_chance_percent`]. `men_bonus` is the target's `BaseStat.MEN` bonus;
-/// `roll` is `Rnd.get(100)`. `cancel_add`/`cancel_mul` are the target's
-/// `Stat.ATTACK_CANCEL` modifiers (Java `getStat().getValue(ATTACK_CANCEL,
-/// init)`), which buffs like Concentration lower. The raid/HP-blocked/
-/// channeling guards still don't apply to players yet.
+/// The older rule for interrupting a cast, which only `CpDamPercent` uses. Hits follow
+/// [`cast_interruption_chance_percent`].
 ///
-/// `applies` is Java's `init > 0` test — it starts at **0** and only reaches
-/// 15 when a branch of `AltGameCancelByHit` matches what the target is doing
-/// (`ALT_GAME_CANCEL_CAST` while casting abortably, `ALT_GAME_CANCEL_BOW`
-/// while mid-shot with a bow). `init <= 0` returns `false` outright, so with
-/// the key set to neither, damage interrupts nothing at all. The port used to
-/// hardcode the 15, which meant a cast was always interruptible however the
-/// key was set.
+/// `applies` says whether `AltGameCancelByHit` allows it. `cancel_add` and `cancel_mul`
+/// come from buffs such as Concentration.
 pub fn calc_atk_break(
     dmg: f64,
     men_bonus: f64,
@@ -99,7 +83,8 @@ pub fn calc_atk_break(
 mod tests {
     use super::*;
 
-    /// Full exp up to +5 levels above the mob, then ÷1.2 per level.
+    /// Full XP up to 5 levels above the monster, then 1.2 times less for each further
+    /// level.
     #[test]
     fn exp_gap_multiplier() {
         assert_eq!(exp_sp_level_gap_multiplier(10, 20), 1.0);
@@ -167,8 +152,8 @@ mod tests {
         assert_eq!(chance(0.0, 1.5), 60);
     }
 
-    /// `Util.map` with constrain: the drop level-gap scaling from 100% at
-    /// −min to the floor at −max, clamped outside.
+    /// The drop chance for a difference in level. It goes down evenly from 100 % at `-min`
+    /// to the lowest value at `-max`.
     #[test]
     fn map_range_matches_util_map() {
         assert!((map_range(-8.0, -15.0, -8.0, 10.0, 100.0) - 100.0).abs() < 1e-9);
@@ -192,12 +177,11 @@ mod tests {
         // Huge MEN bonus can't push the rate below 1%.
         assert!(calc_atk_break(0.0, 2.0, 0, 0.0, 1.0, true));
         assert!(!calc_atk_break(0.0, 2.0, 1, 0.0, 1.0, true));
-        // Massive damage caps at 99% — roll 99 still survives.
+        // The chance is at most 99 %, so a roll of 99 always survives.
         assert!(!calc_atk_break(1e9, 1.0, 99, 0.0, 1.0, true));
     }
 
-    /// `Stat.ATTACK_CANCEL`: Concentration's -18 DIFF lowers the interrupt rate
-    /// (≈51.06 → ≈33.06), so a roll of 40 now survives where it broke before.
+    /// Concentration lowers the chance from about 51 % to 33 %.
     #[test]
     fn atk_break_honors_cancel_stat() {
         assert!(

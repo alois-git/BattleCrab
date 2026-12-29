@@ -1,7 +1,6 @@
-//! Raw ("RSA/ECB/nopadding") RSA keypair for the GS↔LS link
-//! (`GameServerTable.initRSAKeys`: 512-bit, F4). The modulus travels to the
-//! game server as `BigInteger.toByteArray()` — big-endian two's complement,
-//! so a leading 0x00 appears when the top bit is set.
+//! The login server's RSA key pair (512 bit, without padding) for the link to the game
+//! servers. The modulus is sent as a signed big-endian number, so it starts with 0x00 when
+//! its top bit is set.
 
 use num_bigint_dig::BigUint;
 use rsa::RsaPrivateKey;
@@ -37,7 +36,8 @@ impl RawRsaKeyPair {
         &self.n
     }
 
-    /// `BigInteger.toByteArray()` of the modulus.
+    /// The modulus as bytes, with a leading 0 if the first byte would otherwise make it
+    /// negative.
     pub fn modulus_java_bytes(&self) -> Vec<u8> {
         let mut bytes = self.n.to_bytes_be();
         if bytes[0] & 0x80 != 0 {

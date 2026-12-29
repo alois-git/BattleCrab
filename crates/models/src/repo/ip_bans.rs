@@ -1,13 +1,8 @@
-//! `ip_bans` — the IP ban list, and the only one: placed from the dashboard,
-//! by the login server (failed passwords, a game server's temp ban) and by the
-//! game server's unauthenticated-connection strikes; enforced by both servers
-//! on every new connection. Being a table, it survives restarts.
+//! `ip_bans`: the only list of banned addresses. The dashboard and both servers add to it,
+//! and both servers check it for every new connection.
 //!
-//! The matching rule is Java's `isBannedAddress`: a ban on an address covers
-//! that address, and a ban whose trailing octets are `0` covers the whole
-//! subnet — `10.1.2.0` is 10.1.2.*, `10.1.0.0` is 10.1.*.*. [`covering`] is
-//! that rule, in one place for the login server's in-memory list, this table,
-//! and the dashboard's "who does this ban disconnect".
+//! A ban that ends in `0` covers the whole range: `10.1.2.0` means 10.1.2.*, and `10.1.0.0`
+//! means 10.1.*.*. [`covering`] holds this rule.
 
 use sea_orm::ActiveValue::Set;
 use sea_orm::sea_query::OnConflict;
@@ -83,9 +78,9 @@ pub async fn ban<C: ConnectionTrait>(
         .await
 }
 
-/// An automatic ban: like [`ban`], but never shortens a ban already in force
-/// on `ip` — a 15-minute failed-password ban must not cut an admin's
-/// permanent one down to 15 minutes. Returns whether it wrote anything.
+/// Bans an address automatically. Unlike [`ban`], it never shortens a ban: 15 minutes for
+/// wrong passwords must not replace a permanent ban by an admin. Returns whether it wrote
+/// anything.
 pub async fn ban_at_least<C: ConnectionTrait + TransactionTrait>(
     db: &C,
     ip: &str,

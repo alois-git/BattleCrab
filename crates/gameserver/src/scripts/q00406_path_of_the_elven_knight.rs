@@ -1,5 +1,4 @@
-//! Path to an Elven Knight (406) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00406_PathOfTheElvenKnight/Q00406_PathOfTheElvenKnight.java`.
+//! Quest 406: Path to an Elven Knight.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -69,7 +68,13 @@ impl QuestScript for Q00406PathOfTheElvenKnight {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[SORIUS_LETTER, KLUTO_BOX, TOPAZ_PIECE, EMERALD_PIECE, KLUTO_MEMO]
+        &[
+            SORIUS_LETTER,
+            KLUTO_BOX,
+            TOPAZ_PIECE,
+            EMERALD_PIECE,
+            KLUTO_MEMO,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {

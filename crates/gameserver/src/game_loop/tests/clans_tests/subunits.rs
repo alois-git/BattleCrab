@@ -13,15 +13,27 @@ fn reorganize_body(member_name: &str, new_pledge_type: i32, selected_member: &st
 }
 
 fn create_academy_bypass(world: &mut World, client: u32, name: &str) {
-    bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script ClanMaster create_academy {name}"));
+    bypass_from_open_page(
+        world,
+        client,
+        &format!("npc_{NPC_OID}_Script ClanMaster create_academy {name}"),
+    );
 }
 
 fn create_royal_bypass(world: &mut World, client: u32, name: &str, leader: &str) {
-    bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script ClanMaster create_royal {name} {leader}"));
+    bypass_from_open_page(
+        world,
+        client,
+        &format!("npc_{NPC_OID}_Script ClanMaster create_royal {name} {leader}"),
+    );
 }
 
 fn create_knight_bypass(world: &mut World, client: u32, name: &str, leader: &str) {
-    bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script ClanMaster create_knight {name} {leader}"));
+    bypass_from_open_page(
+        world,
+        client,
+        &format!("npc_{NPC_OID}_Script ClanMaster create_knight {name} {leader}"),
+    );
 }
 
 /// Academy creation + the invite/accept flow: the level-5 gate, name clash
@@ -190,7 +202,7 @@ fn royal_and_knight_creation_and_pledge_class() {
         .unwrap()
         .level = 40;
     create_knight_bypass(&mut world, 1, "Blades", "P3001");
-    // P3001 is the clan leader — Java's `_leader.getObjectId() == leaderId` reject.
+    // The clan leader cannot also lead a unit.
     assert!(!world.clans[&5000].sub_pledges.contains_key(&1001));
 }
 
@@ -211,7 +223,11 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
     drain_db(&mut db_rx);
 
     // Rename.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script ClanMaster rename_pledge 100 Sentinels"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Script ClanMaster rename_pledge 100 Sentinels"),
+    );
     assert_eq!(world.clans[&5000].sub_pledges[&100].name, "Sentinels");
     assert!(drain_db(&mut db_rx).iter().any(|c| matches!(
         c,
@@ -223,17 +239,19 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
     )));
 
     // Assign a new captain (P3003 steps down for P3005).
-    bypass_from_open_page(&mut world, 1, &format!( "npc_{NPC_OID}_Script ClanMaster assign_subpl_leader Sentinels P3005" ));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Script ClanMaster assign_subpl_leader Sentinels P3005"),
+    );
     assert_eq!(world.clans[&5000].sub_pledges[&100].leader_id, 3005);
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::S1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2)
     );
 
-    // Reorganize: P3003 (main pledge) trades places with the royal unit's
-    // plain roster slot — captaincy (a separate `leader_id` lookup) stays with
-    // P3005 regardless of P3005's own `pledge_type`, matching Java where a
-    // captain's `pledge_type` never changes just because they lead a unit.
+    // The member 3003 changes places with a member of the royal guard. The guard's captain
+    // stays the same.
     clans::handle_request_pledge_reorganize_member(
         &mut world,
         1,
@@ -254,8 +272,7 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
         "captaincy untouched by the roster swap"
     );
 
-    // The captain (P3005) leaves the clan — Java clears the vacated
-    // captaincy on departure.
+    // When the captain leaves the clan, the unit has no captain any more.
     clans::handle_request_withdrawal_pledge(&mut world, 3);
     assert_eq!(
         world.clans[&5000].sub_pledges[&100].leader_id, 0,
@@ -272,8 +289,6 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
     )));
 }
 
-// --- G18 slice 7: crests ---
-
 /// Put `oid` into clan 5000's academy at `joined_level`, as a real accept would.
 fn put_in_academy(world: &mut World, oid: i32, joined_level: i32) {
     if let Some(c) = world.clans.get_mut(&5000)
@@ -289,9 +304,7 @@ fn put_in_academy(world: &mut World, oid: i32, joined_level: i32) {
     }
 }
 
-/// **Joining the academy stamps the level the reward is computed from.** It is
-/// the *joining* level, not the graduating one, so it has to be captured here
-/// or the reward is unknowable later.
+/// The reward for the clan depends on the level at which the member joined the academy.
 #[test]
 fn joining_the_academy_records_the_joining_level() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -352,9 +365,8 @@ fn joining_the_academy_records_the_joining_level() {
     );
 }
 
-/// **Graduation is the whole point of the academy**: the 2nd class transfer
-/// pays the clan on a sliding scale, expels the graduate with *no* rejoin
-/// penalty, and hands over the circlet.
+/// The second class change ends the academy. The clan gets reputation, and the graduate
+/// gets a circlet and may join a new clan at once.
 #[test]
 fn graduating_pays_the_clan_and_frees_the_graduate() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -373,8 +385,7 @@ fn graduating_pays_the_clan_and_frees_the_graduate() {
     drain(&mut b_rx);
     drain_db(&mut db_rx);
 
-    // Class 2 (gladiator) is in THIRD_CLASS_GROUP — Java's name for the
-    // *2nd*-transfer classes.
+    // Class 2 (gladiator) is reached with the second class change.
     assert!(subclass::set_class_id(&mut world, 3003, 2));
 
     // 650 - (20 - 16) * 20 = 570.
@@ -414,8 +425,8 @@ fn graduating_pays_the_clan_and_frees_the_graduate() {
     );
 }
 
-/// The reward brackets, at their edges. Java's three arms are not a clamp —
-/// the middle formula would give a different number at both ends.
+/// The formula only applies between the two limits. Below and above them the reward is a
+/// fixed number.
 #[test]
 fn the_graduation_reward_brackets_are_javas() {
     for (joined, expected) in [
@@ -447,8 +458,8 @@ fn the_graduation_reward_brackets_are_javas() {
     }
 }
 
-/// **An academy member is a second-class citizen**: they cannot be re-ranked,
-/// cannot be nominated leader, and their kills don't count for a clan war.
+/// An academy member cannot get another rank or become the leader, and the member's kills
+/// do not count in a clan war.
 #[test]
 fn academy_members_are_barred_from_rank_and_leadership() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -526,7 +537,7 @@ fn a_sponsor_can_be_paired_and_unpaired() {
             .filter(|c| matches!(c, db::DbCommand::UpdateCharApprenticeSponsor { .. }))
             .count(),
         2,
-        "both rows are written at once — Java: 'both must match'"
+        "both rows are written at once"
     );
     assert!(
         ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
@@ -555,8 +566,6 @@ fn a_sponsor_can_be_paired_and_unpaired() {
     assert_eq!((apprentice.apprentice, apprentice.sponsor), (0, 0));
 }
 
-/// Leaving the clan clears the academy trio — otherwise a graduate's next clan
-/// would inherit a phantom sponsor, and `isAcademyMember()` would stay true.
 #[test]
 fn leaving_the_clan_clears_the_academy_state() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();

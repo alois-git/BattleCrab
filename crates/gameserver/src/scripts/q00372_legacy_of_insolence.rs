@@ -1,10 +1,9 @@
-//! Legacy of Insolence (372) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00372_LegacyOfInsolence/Q00372_LegacyOfInsolence.java`.
+//! Quest 372: Legacy of Insolence.
 //!
-//! Ancient parchments drop; full sets of the numbered texts buy armor parts
-//! and recipes: the 13 blueprints from Walderal (pick the armor set), the
-//! genealogies from Holly, the epics from Patrin, the revelations from
-//! Claudia or Desmond.
+//! Monsters drop ancient parchments. Full sets of the numbered texts buy armor parts and
+//! recipes: the 13 blueprints from Walderal (the player picks the armor set), the
+//! genealogies from Holly, the epics from Patrin and the revelations from Claudia or
+//! Desmond.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -47,10 +46,22 @@ struct ArmorSet {
     recipes: [i32; 3],
 }
 
-const DARK_CRYSTAL: ArmorSet = ArmorSet { parts: [5496, 5508, 5525], recipes: [5368, 5392, 5426] };
-const TALLUM: ArmorSet = ArmorSet { parts: [5497, 5509, 5526], recipes: [5370, 5394, 5428] };
-const NIGHTMARE: ArmorSet = ArmorSet { parts: [5502, 5514, 5527], recipes: [5380, 5404, 5430] };
-const MAJESTIC: ArmorSet = ArmorSet { parts: [5503, 5515, 5528], recipes: [5382, 5406, 5432] };
+const DARK_CRYSTAL: ArmorSet = ArmorSet {
+    parts: [5496, 5508, 5525],
+    recipes: [5368, 5392, 5426],
+};
+const TALLUM: ArmorSet = ArmorSet {
+    parts: [5497, 5509, 5526],
+    recipes: [5370, 5394, 5428],
+};
+const NIGHTMARE: ArmorSet = ArmorSet {
+    parts: [5502, 5514, 5527],
+    recipes: [5380, 5404, 5430],
+};
+const MAJESTIC: ArmorSet = ArmorSet {
+    parts: [5503, 5515, 5528],
+    recipes: [5382, 5406, 5432],
+};
 
 fn has_set(ctx: &QuestCtx, (first, last): (i32, i32)) -> bool {
     (first..=last).all(|item| ctx.has_quest_items(&[item]))
@@ -119,7 +130,14 @@ impl QuestScript for Q00372LegacyOfInsolence {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[CORRUPT_SAGE, ERIN_EDIUNCE, HALLATES_INSPECTOR, PLATINUM_TRIBE_OVERLORD, PLATINUM_GUARDIAN_PREFECT, MESSENGER_ANGEL]
+        &[
+            CORRUPT_SAGE,
+            ERIN_EDIUNCE,
+            HALLATES_INSPECTOR,
+            PLATINUM_TRIBE_OVERLORD,
+            PLATINUM_GUARDIAN_PREFECT,
+            MESSENGER_ANGEL,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -164,7 +182,12 @@ impl QuestScript for Q00372LegacyOfInsolence {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30844-01.htm" } else { "30844-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30844-01.htm"
+                } else {
+                    "30844-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let npc_id = ctx.npc_id;

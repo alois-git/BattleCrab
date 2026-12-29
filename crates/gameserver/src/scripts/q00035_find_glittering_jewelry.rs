@@ -1,8 +1,7 @@
-//! Find Glittering Jewelry (35) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00035_FindGlitteringJewelry/Q00035_FindGlitteringJewelry.java`.
+//! Quest 35: Find Glittering Jewelry.
 //!
-//! One of the four Formal Wear sub-quests: it only opens while
-//! `Q00037_MakeFormalWear` is at cond 6.
+//! One of the four quests that belong to Make Formal Wear (quest 37). It is only offered
+//! while that quest is at condition 6.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

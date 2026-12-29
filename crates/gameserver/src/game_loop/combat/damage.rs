@@ -24,15 +24,11 @@ use crate::world::World;
 /// scroll of escape.
 const PHYSICAL_SKILL_MAGIC_TYPE: i32 = 0;
 
-/// Damage application shared by auto-attacks and skill hits: route to the
-/// right victim kind, waking NPC AI / breaking player casts / killing at 0 HP.
-/// `is_dot` is Java `CreatureStatus.reduceHp`'s `isDOT` — the one exemption
-/// from `HP_BLOCK` (Celestial Shield, …).
+/// Applies the damage of a normal attack or a skill to a player or an NPC.
 ///
-/// `skill_magic` is `None` for an auto-attack and `Some(is_magic)` for a skill
-/// hit. CT_0 `Creature.onHitTimer` — the auto-attack hit only — wraps the HP
-/// reduction with the target's **damage reflect** and the attacker's
-/// **vampiric absorb**; skill damage gets neither.
+/// `skill_magic` is `None` for a normal attack and tells for a skill whether it is magic.
+/// Only a normal attack can be reflected or give the attacker HP. Damage over time
+/// (`is_dot`) also hurts a target whose HP are protected.
 pub(crate) fn apply_attack_damage(
     world: &mut World,
     attacker: i32,
@@ -81,10 +77,7 @@ pub(crate) fn apply_attack_damage_ex(
         absorb_damage(world, attacker, damage);
     }
     crate::game_loop::servitor::tamed_beast::on_owner_attacked(world, target, attacker);
-    // Java `OnCreatureDamageReceived`, fired from `reduceCurrentHp` alongside
-    // `OnCreatureDamageDealt` — so unlike the attack-side twin (which the
-    // autoattack path fires, since `allowSkillAttack` defaults false) this one
-    // sees **skill damage too**. `TriggerSkillByDamage` listens on it.
+    // The target's own skills may answer to any damage, also that of a skill.
     crate::game_loop::skills::effects::fire_damage_received_triggers(
         world,
         target,
@@ -111,10 +104,9 @@ fn absorb_damage(world: &mut World, attacker: i32, damage: f64) {
     }
 }
 
-/// The part of a normal hit that comes back at the attacker,
-/// `(int)(REFLECT_DAMAGE_PERCENT / 100 · damage)`, unless the target is
-/// invulnerable. As on the official C4 server it has no upper limit, and a raid
-/// boss reflects whatever the attacker's level is.
+/// The part of a normal hit that comes back at the attacker, unless the target is
+/// invulnerable. As on the official C4 server it has no upper limit, and a raid boss
+/// reflects whatever the attacker's level is.
 pub(crate) fn reflected_damage(world: &World, target: i32, damage: f64) -> f64 {
     use crate::model::stats::Stat;
     if helpers::is_dead(world, target)
@@ -133,10 +125,8 @@ pub(crate) fn reflected_damage(world: &World, target: i32, damage: f64) -> f64 {
     ((percent / 100.0) * damage).trunc()
 }
 
-/// `from_skill` is Java's `skill != null` at the `reduceCurrentHp` call — the
-/// discriminator `Attackable.reduceCurrentHp` uses to decide whether the
-/// attacker's `HATE_ATTACK` scales the hate generated. Reflect and zone damage
-/// pass `false`: Java hands `null` for the skill on both paths.
+/// `from_skill` is false for a normal attack, for reflected damage and for the damage of a
+/// zone. Only then the attacker's bonus to hate counts.
 pub(crate) fn apply_physical_damage(
     world: &mut World,
     attacker: i32,
@@ -161,26 +151,13 @@ fn apply_physical_damage_ex(
         return;
     }
     if is_npc_oid(target) {
-        // `CreatureStatus.reduceHp`: `if (!isDOT && !isHPConsumption) { if
-        // (awake) creature.stopEffectsOnDamage(); … }` — a slept mob wakes on
-        // the first blow, but a DoT tick alone will not rouse it. (The player
-        // twin below is deliberately *not* DoT-gated; see there.)
-        //
-        // Java's `awake` is `(skill == null) || !skill.isToggle()`. No ported
-        // damage source is a toggle — the toggles that cost HP drain `Vitals`
-        // directly as `isHPConsumption`, which never reaches this path — so it
-        // is always true here and is not threaded through.
-        //
-        // The same method rolls the stun break, for every creature.
+        // A hit wakes a sleeping monster and can end a stun. Damage over time does neither.
         if !is_dot {
             crate::game_loop::skills::effects::stop_effects_on_damage(world, target);
             if damage > 0.0 {
                 crate::game_loop::skills::effects::try_break_stun(world, attacker, target);
             }
         }
-        // `skill_magic.is_none()` is Java's `skill == null` — the *auto-attack*
-        // discriminator `Attackable.reduceCurrentHp` uses to decide whether
-        // `HATE_ATTACK` applies (G34 S4).
         let cause = match (is_dot, from_skill) {
             (true, _) => DamageCause::OverTime,
             (false, true) => DamageCause::Skill,
@@ -201,10 +178,9 @@ fn apply_physical_damage_ex(
     }
 }
 
-/// A hit may interrupt the spell its target is casting, as on the official C4
-/// server (`CSkillAction2::OnDamaged`). Players, summons, monsters and raid
-/// bosses are all concerned. A physical skill is never interrupted, nor is a
-/// spell that has already launched.
+/// A hit may interrupt the spell its target is casting, as on the official C4 server. This
+/// is the same for players, summons, monsters and raid bosses. A physical skill is never
+/// interrupted, nor is a spell that has already launched.
 fn roll_cast_interruption(world: &mut World, attacker: i32, target: i32, damage: f64) {
     if !world.cfg.character.alt_game_cancel_cast
         || damage <= 0.0
@@ -260,8 +236,7 @@ fn is_unharmed_by_hits(world: &World, object_id: i32) -> bool {
             .is_some_and(|owner| super::spawn_protection::is_protected(world, owner))
 }
 
-/// `Attackable.reduceCurrentHp` → `addDamage`/`addDamageHate` + the
-/// `onEvtAttacked` AI reaction, then the HP cut and `doDie`.
+/// An NPC takes damage: it hates the attacker, fights back, loses HP and may die.
 pub(crate) fn npc_receive_damage(
     world: &mut World,
     npc_oid: i32,
@@ -303,24 +278,15 @@ fn npc_lose_hp(
     if attacker_oid != npc_oid && crate::game_loop::servitor::owner_of(world, npc_oid).is_some() {
         refresh_attack_stance(world, npc_oid);
     }
-    // `Summon.isInvul() = super.isInvul() || _owner.isSpawnProtected()`: while
-    // a character is inside their entry grace period their *servitor* is
-    // genuinely invulnerable — an asymmetry with the owner, who is only
-    // ignored by monsters. Nothing else in the port makes an NPC invulnerable
-    // through its owner, so the check lives here rather than in a shared
-    // predicate.
+    // While the owner is protected after logging in, the servitor cannot be hurt.
     if crate::game_loop::servitor::owner_of(world, npc_oid)
         .is_some_and(|owner| super::spawn_protection::is_protected(world, owner))
     {
         return;
     }
-    // `ai/others/Servitors/SinEater`'s `ON_CREATURE_ATTACKED` bark (a no-op for
-    // every other NPC).
+    // The Sin Eater complains when it is hit.
     crate::scripts::sin_eater::on_attacked(world, npc_oid);
-    // `SiegeFlagStatus.reduceHp` — an advanced HQ takes half. **Deliberately
-    // not** Java's arithmetic, which omits an `else` and so applies `value/2`
-    // *and* `value` for 1.5x; see `AdvancedHeadquarter` and
-    // docs/CUSTOM_DIST_DEVIATIONS.md.
+    // An advanced headquarters takes half the damage.
     let damage = if world
         .objects
         .has_component::<crate::model::components::player::AdvancedHeadquarter>(&npc_oid)
@@ -333,8 +299,7 @@ fn npc_lose_hp(
         return;
     }
     let now = world.tick;
-    // Resolved before the component borrow below. `CHAMPION_HP == 0` disables
-    // the division in Java (the `!= 0` guard), so it maps to a ×1 divisor.
+    // A `ChampionHp` of 0 means no change.
     let champion_divisor = {
         let cfg = &world.cfg.champion;
         let is_champion = cfg.enable
@@ -351,18 +316,8 @@ fn npc_lose_hp(
 
     let mut became_running = false;
     let mut died = false;
-    // `SummonAI.onEvtAttacked` — an **owned summon** is not an `Attackable` in
-    // Java and does not retaliate on its own. It reacts only in the
-    // `ServitorMode` "defending" stance (`_isDefending`, action 1104); the
-    // passive stance runs `avoidAttack` instead, which merely sidesteps.
-    //
-    // SKIP(census): the sidestep. `avoidAttack` sets `_startAvoid`, and the
-    // summon shuffles a few units away on the next AI run — cosmetic movement
-    // with no combat consequence, and the port has no avoid state to hang it
-    // on.
-    //
-    // Java's `defendAttack` also declines when the attacker *is* the owner, so
-    // a stray AoE from its own master cannot turn a summon on them.
+    // A summon only fights back in its defending mode, and never against its owner. In
+    // passive mode it should step aside, which is not implemented.
     let summon_retaliates = match world
         .objects
         .get_component::<crate::model::components::summons::ServitorOf>(&npc_oid)
@@ -370,8 +325,7 @@ fn npc_lose_hp(
         Some(link) => link.defending && link.owner_object_id != attacker_oid,
         None => true,
     };
-    // CT_0 `setInvul`: the hit still counts for hate and scripts, only the HP
-    // stays.
+    // An invulnerable NPC keeps its HP, but the hit still counts for hate and scripts.
     let flags = world
         .objects
         .get_component::<crate::model::components::player::AdminFlags>(&npc_oid)
@@ -379,16 +333,11 @@ fn npc_lose_hp(
         .unwrap_or_default();
     let is_invulnerable = flags.invul;
     let is_undying = flags.undying || npc::npc_template(world, npc_oid).is_some_and(|t| t.undying);
-    // `AttackableAI.onEvtAttacked`: an NPC whose core AI a script disabled
-    // still hates and runs, but does not turn on its attacker.
+    // A script can switch off the AI of an NPC. It then still hates and runs, but does not
+    // turn on its attacker.
     let core_ai_disabled = npc::core_ai_disabled(world, npc_oid);
-    // `addDamage`: hate = damage·100 / (level + 7).
-    //
-    // `Attackable.reduceCurrentHp` then scales it by the attacker's
-    // `HATE_ATTACK` — but **only when `skill == null`**, i.e. for an
-    // auto-attack. A skill's hate is deliberately not amplified, which is
-    // why Sword/Blunt Weapon Mastery (217) helps a tank hold aggro through
-    // ordinary swings and does nothing for their taunts.
+    // Only normal attacks get the attacker's bonus to hate. Sword/Blunt Weapon Mastery
+    // (217) therefore helps a tank with ordinary swings, not with skills.
     let hate = hit_response::hate_of_hit(world, npc_oid, attacker_oid, damage);
     let previous_target = world
         .objects
@@ -403,9 +352,8 @@ fn npc_lose_hp(
         else {
             return;
         };
-        // The damage tally is kept either way — it is what `doDie` reads to
-        // decide who gets the kill credit, and that is true of a summon that
-        // never fought back.
+        // The damage is always counted, because it decides who gets the reward for the
+        // kill.
         let entry = aggro.0.entry(attacker_oid).or_default();
         entry.damage += damage;
         if summon_retaliates && provokes {
@@ -424,13 +372,8 @@ fn npc_lose_hp(
             }
         }
 
-        // `Creature.reduceCurrentHp`'s champion arm: the hit is divided by
-        // `ChampionHp` — Java models a champion's bulk as damage reduction,
-        // **not** as a bigger HP pool, so the health bar still reads 100 % and
-        // the mob simply takes ten times as many swings to fall. Hate above is
-        // deliberately computed from the *undivided* damage, as in Java, where
-        // `Attackable.reduceCurrentHp` calls `addDamageHate` before delegating
-        // the HP cut to `super`.
+        // A champion does not have more HP. Instead each hit is divided by `ChampionHp`,
+        // while the hate comes from the full damage.
         if !is_invulnerable {
             vitals.cur_hp -= damage / champion_divisor;
         }
@@ -466,8 +409,7 @@ fn npc_lose_hp(
         );
     }
 
-    // Same method's loot-privilege block: a big-enough command channel claims
-    // (or refreshes) raid looting rights with this hit.
+    // A large enough command channel earns the right to the loot with this hit.
     crate::game_loop::party::command_channel::on_raid_attacked_loot_rights(
         world,
         npc_oid,
@@ -482,10 +424,8 @@ fn npc_lose_hp(
         is_skill,
     );
 
-    // Quest `onAttack` (Java `addAttackId` scripts, notified from
-    // `Attackable.reduceCurrentHp` before any death processing). The acting
-    // player is the attacker itself, or — for a servitor/pet blow, Java's
-    // `isSummon` branch — its owner.
+    // Quest scripts hear about the attack before the monster can die. The blow of a summon
+    // counts for its owner.
     let quest_attacker = if world
         .objects
         .has_component::<crate::model::Player>(&attacker_oid)
@@ -517,7 +457,6 @@ fn npc_lose_hp(
         npc::npc_do_die(world, npc_oid, attacker_oid);
         return;
     }
-    // `broadcastStatusUpdate` — the HP bar for everyone targeting it.
     broadcast::broadcast_near_region_in(
         world,
         region,
@@ -532,21 +471,16 @@ fn npc_lose_hp(
     );
 }
 
-/// `AttackableAI.MAX_ATTACK_TIMEOUT`: 1200 game ticks (120 s) without combat
-/// activity against the target ends the chase.
+/// A chase ends after 120 s without a fight.
 pub(crate) const ATTACK_TIMEOUT_TICKS: u64 = 1200;
 
-/// `AI.notifyEvent(EVT_ATTACKED, attacker)` → `AttackableAI.onEvtAttacked`
-/// with no HP change: the aggro/wake half of `npc_receive_damage`, used by
-/// non-damaging offensive effects (Spoil). `addDamageHate(attacker, 0, 1)`
-/// (hate += 1), reset the calm-after-spawn counter, arm the timeout, run, and
-/// switch to the attack intention. No StatusUpdate — HP didn't move.
+/// Makes an NPC fight back although it lost no HP, for example after Spoil. The attacker
+/// gets 1 hate.
 pub(crate) fn npc_wake_on_attacked(world: &mut World, npc_oid: i32, attacker_oid: i32) {
     if helpers::is_dead(world, npc_oid) {
         return;
     }
-    // `Attackable.addDamageHate` → `MinionList.onAssist`: hitting one member of
-    // a pack pulls in the leader and the rest of the escort.
+    // Hitting one member of a pack makes the leader and the others help.
     npc::minions::on_assist(world, npc_oid, attacker_oid);
     let now = world.tick;
     let core_ai_disabled = npc::core_ai_disabled(world, npc_oid);
@@ -630,8 +564,8 @@ fn damage_left_after_transfer(
     damage - transferred
 }
 
-/// `PlayerStatus.reduceHp` for a physical hit: CP absorbs first only against
-/// playable attackers (mobs bite straight into HP), 0 HP → `doDie`.
+/// A player takes the damage of a hit. Against players and summons the CP take it first.
+/// Monsters hurt the HP directly.
 #[cfg(test)]
 pub(crate) fn player_receive_damage(
     world: &mut World,
@@ -642,10 +576,8 @@ pub(crate) fn player_receive_damage(
     player_receive_damage_ex(world, player_oid, attacker_oid, damage, false)
 }
 
-/// [`player_receive_damage`] with Java's `directlyToHp` flag exposed —
-/// `reduceCurrentHp`'s fifth argument, which `PlayerStatus.reduceHp` reads as
-/// "skip the CP pool entirely". Environmental damage and Backstab set it;
-/// ordinary hits go through the wrapper above.
+/// Like [`player_receive_damage`]. With `directly_to_hp` the CP are skipped, for example
+/// for Backstab and for falling.
 pub(crate) fn player_receive_damage_ex(
     world: &mut World,
     player_oid: i32,
@@ -653,47 +585,24 @@ pub(crate) fn player_receive_damage_ex(
     damage: f64,
     directly_to_hp: bool,
 ) {
-    // A duel is consequence-free: the losing blow stops at 1 HP and ends the
-    // duel instead of killing (Java caps it in the duel damage path, which is
-    // why a duel loser stands back up rather than dying).
+    // Nobody dies in a duel. The last blow leaves 1 HP and ends it.
     if crate::game_loop::combat::duel::duel_lethal_guard(world, attacker_oid, player_oid, damage) {
         return;
     }
-    // `PlayerStatus.reduceHp`'s `OFFLINE_MODE_NO_DAMAGE` gate: an unattended
-    // shop cannot be hurt at all. Java's condition also re-checks the store
-    // type, which is what `is_damage_immune` folds in.
+    // An offline shop cannot be hurt.
     if crate::game_loop::commerce::offline_trade::is_damage_immune(world, player_oid) {
         return;
     }
-    // `PlayerStatus.reduceHp`: `if (!isHPConsumption) { if (awake)
-    // stopEffectsOnDamage(); … }` — being hit strips every `<removedOnDamage>`
-    // buff, which is what wakes a slept player and un-hides a hidden one.
-    //
-    // Note this is *not* gated on `isDOT` the way the NPC twin in
-    // `apply_physical_damage` is: Java puts the player's `stopEffectsOnDamage`
-    // above the `if (!isDOT)` block that guards the stun/real-target breaks, so
-    // a poison tick wakes a sleeping player even though it would not wake a
-    // sleeping mob. Sits above the stand-up below because Java runs it first.
+    // Any damage wakes a sleeping player and ends hiding. Unlike for monsters this includes
+    // damage over time.
     crate::game_loop::skills::effects::stop_effects_on_damage(world, player_oid);
-    // `PlayerStatus.reduceHp`: being hit stands a seated victim up — and a
-    // crafter/shopkeeper loses their store with it. This is why you cannot
-    // sit-tank.
+    // A sitting player stands up when hit. A private shop closes with it.
     crate::game_loop::character::sit_stand::interrupt_rest(world, player_oid);
-    // Summons are NPC objects here, so "playable" can't be read off the
-    // object id: a servitor's or pet's hit lands on CP first too.
     let attacker_is_playable = helpers::is_playable(world, attacker_oid);
-    // `PlayerStatus.reduceHp` wraps its whole attacker-aware block — the CP
-    // absorb *and* the `C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2` line — in
-    // `if ((attacker != null) && (attacker != getActiveChar()))`. Damage you
-    // deal to yourself is silent and bypasses CP.
-    //
-    // This is not a corner case: the environmental-damage paths all name the
-    // victim as their own attacker (Java's `WaterTask` passes `_player`), so
-    // without the guard drowning printed "Bob has received 4 damage from Bob"
-    // next to its own "unable to breathe" line, and lava let CP soak the tick.
+    // Damage from oneself, such as drowning or lava, goes directly to the HP and sends no
+    // damage message.
     let attacker_is_other = attacker_oid != player_oid;
-    // GM `//invul`/`//undying` (Java `isInvul`/`isUndying`): invul ignores the
-    // hit entirely; undying lets damage apply but floors HP at 1.
+    // With `//invul` a GM takes no damage. With `//undying` the GM keeps at least 1 HP.
     let flags = world
         .objects
         .get_component::<crate::model::components::player::AdminFlags>(&player_oid)
@@ -732,19 +641,14 @@ pub(crate) fn player_receive_damage_ex(
         (pvitals.cur_cp as i32, vitals.cur_hp as i32)
     };
 
-    // Dropping into an HP-conditioned passive's band turns it on — Java's
-    // `ON_CREATURE_HP_CHANGE` listener forcing a stat recompute. This is the
-    // *down* direction, and the one that has to be immediate: it is what makes
-    // Final Frenzy pay off in the fight that triggered it.
+    // Some passives, such as Final Frenzy, start to work below a certain HP.
     crate::game_loop::stats::passive_skills::refresh_on_hp_change(world, player_oid);
 
-    // Victim-side damage message + stance. Self-inflicted damage says nothing
-    // (see `attacker_is_other`) — the environmental sources send their own
-    // line instead, e.g. drowning's "you were unable to breathe".
+    // Damage from oneself has its own message, for example that one cannot breathe under
+    // water.
     if let Some(client_id) =
         helpers::client_for_player(world, player_oid).filter(|_| attacker_is_other)
     {
-        // CT_0 `PlayerStatus.reduceHp`: `S1_HIT_YOU_FOR_S2_DAMAGE`.
         let attacker_name = attacker_display_name(world, attacker_oid);
         helpers::send_to_client(
             world,
@@ -774,14 +678,13 @@ pub(crate) fn player_receive_damage_ex(
 
     if died {
         crate::game_loop::death::player_do_die(world, player_oid, attacker_oid);
-        // CT_0 `PlayerStatus.reduceHp`: after `doDie`, the tutorial's `CE30`.
+        // The tutorial reacts to the first death.
         if !world.cfg.character.disable_tutorial {
             crate::game_loop::quests::notify_tutorial_event(world, player_oid, "CE30");
         }
         return;
     }
-    // CT_0 `PlayerStatus.setCurrentHp`: at or under 30 % HP, the tutorial's
-    // `CE45`.
+    // The tutorial reacts when the HP fall to 30 %.
     if !world.cfg.character.disable_tutorial
         && let Some(vitals) = world.objects.get_component::<Vitals>(&player_oid)
         && vitals.cur_hp <= f64::from(vitals.max_hp) * 0.3

@@ -20,8 +20,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
         }
         // Aggression 28/18, Judgment 401, Tribunal 400: no params.
         "GetAgro" => vec![skill::effects::SkillEffect::GetAgro],
-        // Charm 15, Lure 51: `power` (default 0, Java always
-        // instantiates the handler even with no param).
+        // Charm (15) and Lure (51). Without `power` it is 0.
         "AddHate" => {
             vec![skill::effects::SkillEffect::AddHate {
                 power: param("power").unwrap_or(0.0),

@@ -1,13 +1,9 @@
-//! Auto play — port of `taskmanager/AutoPlayTaskManager` and the `.play`
-//! voiced command, gated on `Custom/AutoPlay.ini` (`EnableAutoPlay = True`).
-//!
-//! **No packets are involved.** This build registers no Classic auto-hunt
-//! opcode; the feature is a voiced command that opens an html panel, and the
-//! loop below drives the ordinary target/attack/pickup paths on the player's
-//! behalf. See `PLAN_G33_AUTO_PLAY.md`.
+//! Auto play: the `.play` command opens a panel with its settings, and the loop below then
+//! targets, attacks and picks up items for the player. It is on if `EnableAutoPlay` allows
+//! it. There are no special packets for it.
 
-use crate::game_loop::helpers::{is_dead, send_npc_html};
 use crate::game_loop::helpers::nth_arg;
+use crate::game_loop::helpers::{is_dead, send_npc_html};
 use crate::game_loop::space::position::maybe_position;
 use crate::model::Player;
 use crate::model::components::commerce::GroundItem;
@@ -20,23 +16,20 @@ use crate::game_loop::helpers::client_for_player;
 use crate::game_loop::items::ground_items;
 use crate::game_loop::space::position::region_cell_of;
 
-/// Java's pool runs every 300 ms; the loop ticks at 100 ms, so every 3 ticks.
+/// In game ticks: every 300 ms.
 pub(crate) const TICK_PERIOD: u64 = 3;
-/// `AutoPlayTaskManager.IDLE_COUNT`'s threshold — passes doing nothing before
-/// the player is nudged to a fresh spot.
+/// After this many checks without a target the player walks to another place.
 const IDLE_LIMIT: u32 = 10;
 /// Loot within this radius is picked up.
 const PICKUP_RANGE: f64 = 200.0;
 /// …and walked to from this far.
 const PICKUP_REACH: f64 = 70.0;
-/// The two target-scan radii (`isShortRange()`).
 const SHORT_RANGE: f64 = 600.0;
 const LONG_RANGE: f64 = 1400.0;
-/// Java skips a creature more than this far above or below.
+/// Creatures higher or lower than this are ignored.
 const MAX_Z_DIFF: i32 = 180;
 
-/// `.play` / `.playskills` / `.playitems` / `.playpotion` — slice 1 answers the
-/// main panel and its toggles; the three sub-pages land with auto-use.
+/// Handles `.play`, `.playskills`, `.playitems` and `.playpotion`.
 pub(crate) fn handle_voiced(
     world: &mut World,
     client_id: u32,
@@ -62,7 +55,6 @@ pub(crate) fn handle_voiced(
     send_panel(world, client_id, player_oid);
 }
 
-/// One `.play <toggle>` press. Java's switch, verbatim.
 fn apply_toggle(world: &mut World, player_oid: i32, args: &[&str]) {
     let Some(&verb) = args.first() else {
         return;
@@ -120,15 +112,14 @@ fn send_panel(world: &World, client_id: u32, player_oid: i32) {
         .replace("%attack%", checkbox(s.auto_attack))
         .replace("%loot%", checkbox(s.pickup))
         .replace("%respect%", checkbox(s.respectful_hunting))
-        // Java inverts this one: the box is "long range".
+        // The checkbox says "long range", the setting stores the opposite.
         .replace("%range%", checkbox(!s.short_range))
         .replace("%mode0%", radio(s.next_target_mode == 0))
         .replace("%mode1%", radio(s.next_target_mode == 1))
         .replace("%mode2%", radio(s.next_target_mode == 2))
         .replace("%mode3%", radio(s.next_target_mode == 3))
         .replace("%percent%", &s.potion_percent.to_string());
-    // Each sub-panel button exists only when its own config flag is on, which
-    // is how Java hides a disabled half of the feature.
+    // A button is only shown if its part of the feature is enabled in the config.
     for (token, on, cmd, label) in [
         (
             "%skill_button%",
@@ -168,7 +159,6 @@ fn send_panel(world: &World, client_id: u32, player_oid: i32) {
     send_npc_html(world, client_id, 0, &html);
 }
 
-/// `AutoPlayTaskManager.AutoPlay.run` — one pass over every active player.
 pub(crate) fn tick(world: &mut World) {
     if !world.cfg.auto_play.enabled {
         return;
@@ -183,8 +173,7 @@ pub(crate) fn tick(world: &mut World) {
 }
 
 fn run_for_player(world: &mut World, player_oid: i32) {
-    // `isSitting() || isCastingNow() || getQueuedSkill() != null` — skip the
-    // pass rather than stopping, so a cast finishes uninterrupted.
+    // Skips this pass but keeps auto play on, so that a cast can finish.
     let busy = world
         .objects
         .get_component::<Player>(&player_oid)
@@ -199,7 +188,7 @@ fn run_for_player(world: &mut World, player_oid: i32) {
         return;
     };
 
-    // A live, still-valid target means "keep going" — the pass ends here.
+    // The player goes on fighting the current target.
     if let Some(target) = target::current(world, player_oid) {
         if target_still_valid(world, player_oid, target, s.next_target_mode) {
             keep_attacking(world, player_oid, target, &s);
@@ -210,12 +199,11 @@ fn run_for_player(world: &mut World, player_oid: i32) {
     reset_idle(world, player_oid);
 
     if s.pickup && try_pickup(world, player_oid) {
-        return; // Java `continue PLAY` — one action per pass.
+        return;
     }
     if let Some(found) = find_target(world, player_oid, &s) {
         set_target(world, player_oid, found);
-        // `isMageCaster` is a misnomer: it means auto-attack is **off**, so an
-        // unticked box acquires a target and leaves the swinging to the skills.
+        // Without auto attack the player only gets a target, and skills do the rest.
         if s.auto_attack {
             attack(world, player_oid, found);
         }
@@ -238,8 +226,8 @@ fn keep_attacking(world: &mut World, player_oid: i32, target: i32, s: &AutoPlayS
         reset_idle(world, player_oid);
         return;
     }
-    // Idle: after `IDLE_LIMIT` passes doing nothing, step to a fresh spot so a
-    // melee wedged on geometry unsticks itself (Java's `IDLE_COUNT` nudge).
+    // After `IDLE_LIMIT` passes without doing anything the player moves a little, in case
+    // something blocks the way.
     let idle = world
         .auto_play_idle
         .entry(player_oid)
@@ -253,8 +241,7 @@ fn keep_attacking(world: &mut World, player_oid: i32, target: i32, s: &AutoPlayS
     attack(world, player_oid, target);
 }
 
-/// Java's reposition: a point one collision-diameter beyond the target, so the
-/// player walks *through* whatever it is stuck on.
+/// Walks to a point just behind the target, so that the player gets past an obstacle.
 fn nudge(world: &mut World, player_oid: i32, target: i32) {
     let (Some(p), Some(t)) = (
         maybe_position(world, player_oid),
@@ -275,8 +262,7 @@ fn nudge(world: &mut World, player_oid: i32, target: i32) {
     move_to(world, player_oid, p, (x, y, p.z));
 }
 
-/// Walk to a point through the ordinary move path (Java
-/// `AI_INTENTION_MOVE_TO`), pathfinding left to the mover as for a click.
+/// Walks to a point as if the player had clicked there.
 fn move_to(world: &mut World, player_oid: i32, from: Position, dest: (i32, i32, i32)) {
     if let Some(cid) = client_for_player(world, player_oid) {
         crate::game_loop::space::position::start_move(world, cid, player_oid, from, dest, None);
@@ -306,7 +292,7 @@ fn try_pickup(world: &mut World, player_oid: i32) -> bool {
         if d > PICKUP_RANGE {
             continue;
         }
-        // `isProtected() || ownerId == player` — someone else's drop is left.
+        // A drop that is still reserved for someone else is left alone.
         if owner_id != 0 && owner_id != player_oid {
             continue;
         }
@@ -332,7 +318,7 @@ fn find_target(world: &World, player_oid: i32, s: &AutoPlaySettings) -> Option<i
     }
     let pos = maybe_position(world, player_oid)?;
     let region = region_cell_of(world, player_oid)?;
-    // Characters mode ignores the short-range setting, as Java does.
+    // The mode for players always uses the long range.
     let range = if s.short_range && s.next_target_mode != 2 {
         SHORT_RANGE
     } else {
@@ -350,7 +336,7 @@ fn find_target(world: &World, player_oid: i32, s: &AutoPlaySettings) -> Option<i
         if (pos.z - opos.z).abs() >= MAX_Z_DIFF {
             continue;
         }
-        // `isRespectfulHunting`: leave a mob that is already fighting someone.
+        // Leaves a monster alone that is already fighting someone else.
         if s.respectful_hunting && is_busy_with_someone_else(world, other, player_oid) {
             continue;
         }
@@ -388,8 +374,8 @@ fn leader_target(world: &World, player_oid: i32) -> Option<i32> {
         .then_some(target)
 }
 
-/// `isTargetModeValid`: 0 = anything attackable, 1 = monsters, 2 = playables,
-/// 3 = NPCs. Slice 1 scans NPCs only, so mode 2 finds nothing yet.
+/// The target modes are 0 for everything attackable, 1 for monsters, 2 for players and 3
+/// for NPCs. Mode 2 never finds a target, because the scan only looks at NPCs.
 fn mode_allows(world: &World, player_oid: i32, other: i32, mode: i32) -> bool {
     let Some(npc) = world
         .objects
@@ -407,7 +393,7 @@ fn mode_allows(world: &World, player_oid: i32, other: i32, mode: i32) -> bool {
     let _ = player_oid;
     match mode {
         1 => attackable,
-        2 => false, // playables — slice 1 does not scan players
+        2 => false,
         3 => !t.is_monster(),
         _ => attackable,
     }
@@ -424,8 +410,6 @@ fn target_still_valid(world: &World, player_oid: i32, target: i32, mode: i32) ->
     }
     mode_allows(world, player_oid, target, mode)
 }
-
-// --- small helpers ---------------------------------------------------------
 
 fn distance_2d(a: &Position, b: &Position) -> f64 {
     let (dx, dy) = ((a.x - b.x) as f64, (a.y - b.y) as f64);

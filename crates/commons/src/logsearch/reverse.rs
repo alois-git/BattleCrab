@@ -1,9 +1,7 @@
-//! Lines of a file, newest first — `docs/MONITORING.md` §6, step 2.
+//! Reads the lines of a file, newest first (`docs/MONITORING.md` §6).
 //!
-//! Reads fixed-size chunks backwards from an end offset. A line that
-//! straddles a chunk boundary is reassembled before it is returned, so every
-//! line comes back whole and exactly once, and a search pattern can never be
-//! missed for having been split across two reads.
+//! It reads chunks backwards from an end offset. A line that crosses a chunk boundary is
+//! put together before it is returned, so a search never misses a match there.
 
 use std::io::{Read, Seek, SeekFrom};
 
@@ -20,8 +18,7 @@ pub struct ReverseLines<R> {
     chunk: usize,
     /// Bytes before this offset have not been read yet.
     pos: u64,
-    /// The head of the oldest line seen so far, whose start lies before
-    /// `pos` — the next chunk read completes it.
+    /// The end of a line whose start has not been read yet. The next chunk completes it.
     carry: Vec<u8>,
     /// Inside a line already over `MAX_LINE`: discard until its start.
     oversized: bool,
@@ -29,8 +26,8 @@ pub struct ReverseLines<R> {
     pending: Vec<(u64, Vec<u8>)>,
     pub bytes_read: u64,
     pub skipped_oversized: u64,
-    /// Offset of the oldest line the caller has finished with — where a
-    /// search that stops now resumes. Starts at `end`: nothing consumed yet.
+    /// Where a search that stops now can continue: the start of the oldest line that was
+    /// used. At first this is `end`.
     pub consumed_to: u64,
 }
 

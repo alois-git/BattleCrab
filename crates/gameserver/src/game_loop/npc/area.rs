@@ -1,12 +1,6 @@
-//! Global, player-less lifecycles from the `ai/areas` and `ai/others`
-//! scripts — beats that cannot ride the quest-timer machinery because that is
-//! anchored to a player (`QuestTimerSeqs`), while these run from boot with
-//! nobody online.
-//!
-//! First resident: **Toma** (`ai/areas/DwarvenVillage/Toma`). Java spawns him
-//! at one of three haunts and relocates him every 30 minutes
-//! (`RESPAWN_TOMA`); his chat window is `scripts::toma`. The three **Mammon**
-//! merchants (`ai/others/Mammons/*`) are the same shape and live here too.
+//! NPCs and events of the world that run on a timer, even when no player is online. One of
+//! them is Toma, who moves to another place every 30 minutes. The Merchants of Mammon are
+//! here too.
 
 use crate::game_loop::npc::despawn_npc_by_oid;
 use crate::game_loop::npc::npc_id_of;
@@ -19,23 +13,21 @@ use crate::world::World;
 
 pub(crate) const TOMA: i32 = 30556;
 
-/// Java's `LOCATIONS` — the three spots Toma wanders between.
+/// The three places that Toma moves between.
 const TOMA_LOCS: [(i32, i32, i32, i32); 3] = [
     (151680, -174891, -1782, 0),
     (154153, -220105, -3402, 0),
     (178834, -184336, -355, 41400),
 ];
 
-/// `TELEPORT_DELAY` (30 min) in ticks.
+/// 30 minutes.
 const TOMA_RELOCATE_TICKS: u64 = 30 * 60 * 10;
 
-/// Boot: Toma is not in the spawn data — the script owns him entirely (Java
-/// ctor fires `RESPAWN_TOMA` immediately, then every 30 minutes).
+/// Toma is not in the spawn data, so he is spawned here when the server starts.
 pub(crate) fn spawn_at_boot(world: &mut World) {
     relocate_toma(world);
     let night = crate::game_loop::upkeep::game_time::is_night_at(commons::util::now_millis());
-    // `ai/others/Spawns/DayNightSpawns.onSpawnActivate` — place the half of
-    // every day/night template that matches the phase we booted into.
+    // Places the monsters of the day or of the night.
     super::spawn_scripts::activate_at_boot(world);
     world.scheduler.schedule(
         world.tick + DAY_NIGHT_CHECK_TICKS,
@@ -46,8 +38,7 @@ pub(crate) fn spawn_at_boot(world: &mut World) {
         .schedule(world.tick + FOG_REFRESH_TICKS, ScheduledTask::FogRefresh);
 }
 
-/// Forge of the Gods: the 15 s escalation-counter reset (Java's repeating
-/// `"refresh"` quest timer).
+/// Forge of the Gods: how often the kill counter goes back to 0, 15 seconds.
 const FOG_REFRESH_TICKS: u64 = 150;
 
 pub(crate) fn handle_fog_refresh(world: &mut World) {
@@ -57,8 +48,7 @@ pub(crate) fn handle_fog_refresh(world: &mut World) {
         .schedule(world.tick + FOG_REFRESH_TICKS, ScheduledTask::FogRefresh);
 }
 
-/// The `RESPAWN_TOMA` beat: despawn the old Toma, spawn him at a random
-/// haunt, re-arm.
+/// Moves Toma to another place and plans the next move.
 pub(crate) fn relocate_toma(world: &mut World) {
     if let Some(oid) = find_toma(world) {
         despawn_npc_by_oid(world, oid);
@@ -88,8 +78,7 @@ pub fn find_by_npc_id(world: &mut World, npc_id: i32) -> Option<i32> {
     found
 }
 
-/// `npc.getCastle().getName()` — the nearest castle by
-/// `CastleManager.findNearestCastle`; empty in a test world with no castles.
+/// The name of the nearest castle.
 fn nearest_castle_name(world: &World, x: i32, y: i32, z: i32) -> String {
     world
         .data
@@ -100,15 +89,8 @@ fn nearest_castle_name(world: &World, x: i32, y: i32, z: i32) -> String {
         .unwrap_or_default()
 }
 
-// ---------------------------------------------------------------------------
-// The castle mass gatekeeper (CT_0 `ai/others/CastleTeleporter`)
-// ---------------------------------------------------------------------------
-
-/// CT_0 `startScriptTimer("TELEPORT_EXECUTE", time, npc)`. The timer is
-/// npc-anchored with **no player**, so it cannot ride `QuestTimerSeqs` (which
-/// hangs off the player) — it is a plain scheduled task, like the other beats
-/// in this module. Re-arming is prevented by the caller's `scriptValue` gate,
-/// the same way Java's is.
+/// Starts the countdown of a castle gatekeeper that teleports everybody at once. The caller
+/// makes sure that only one countdown runs.
 pub(crate) fn arm_castle_mass_teleport(world: &mut World, npc_oid: i32, delay_ms: u64) {
     world.scheduler.schedule(
         world.tick + ms_to_ticks(delay_ms),
@@ -116,9 +98,8 @@ pub(crate) fn arm_castle_mass_teleport(world: &mut World, npc_oid: i32, delay_ms
     );
 }
 
-/// The `TELEPORT_EXECUTE` timer: move everyone standing in the castle's
-/// owner-restart territory to the inner castle, shout it to the region, and
-/// let the gatekeeper be used again.
+/// The mass teleport of a castle: takes everyone in the owner's area to the inner castle
+/// and announces it. After that the gatekeeper can be used again.
 pub(crate) fn handle_castle_mass_teleport(world: &mut World, npc_oid: i32) {
     let Some((npc_id, x, y, z)) = npc_id_of(world, npc_oid)
         .zip(pos_of(world, npc_oid))
@@ -139,10 +120,8 @@ pub(crate) fn handle_castle_mass_teleport(world: &mut World, npc_oid: i32) {
         npc_id,
         &format!("The defenders of {name} castle will be teleported to the inner castle."),
     );
-    // Java scopes the shout to `MapRegionManager.getMapRegionLocId` — every
-    // player in the gatekeeper's map region hears it, whether or not they can
-    // see the NPC. Same bucket rule as the SHOUT chat path: two off-map
-    // players share Java's `0` region.
+    // Every player in the gatekeeper's map region hears the shout, even without seeing the
+    // NPC.
     let from_region = world
         .data
         .map_region
@@ -166,7 +145,7 @@ pub(crate) fn handle_castle_mass_teleport(world: &mut World, npc_oid: i32) {
         }
     }
 
-    // `npc.setScriptValue(0)` — the gatekeeper is armable again.
+    // The gatekeeper can be used again.
     if let Some(n) = world
         .objects
         .get_component_mut::<crate::model::npc::Npc>(&npc_oid)
@@ -175,21 +154,18 @@ pub(crate) fn handle_castle_mass_teleport(world: &mut World, npc_oid: i32) {
     }
 }
 
-/// The day/night poll cadence (1 real minute = 6 game-minutes; transitions
-/// land within one beat, like Java's minute-tick task manager).
+/// How often the server checks whether day or night has begun: once a minute, which is 6
+/// minutes in the game.
 const DAY_NIGHT_CHECK_TICKS: u64 = 600;
 
-/// The minute beat: fire the transition handler when day/night flipped,
-/// re-arm carrying the new state (state lives in the task itself).
+/// Checks once a minute whether day or night has begun.
 pub(crate) fn handle_day_night_check(world: &mut World, was_night: bool) {
     let night = crate::game_loop::upkeep::game_time::is_night_at(commons::util::now_millis());
     if night != was_night {
-        // Java fires `OnDayNightChange` to every listener: the day/night spawn
-        // groups swap.
+        // Some monsters only spawn by day or by night.
         super::spawn_scripts::on_day_night_change(world, night);
         crate::scripts::zaken::on_day_night_change(world, night);
-        // `NightStatModify`'s global `OnDayNightChange` listener: re-pump every
-        // bearer's night-gated stat and message the Shadow Sense holders.
+        // Some skills only work at night, such as Shadow Sense.
         crate::game_loop::stats::night_stats::on_day_night_change(world, night);
     }
     world.scheduler.schedule(
@@ -205,17 +181,11 @@ fn npc_in_combat(world: &World, oid: i32) -> bool {
         .is_some_and(|a| !a.0.is_empty())
 }
 
-// ---------------------------------------------------------------------------
-// RandomWalkingGuards (`ai/others/RandomWalkingGuards`)
-// ---------------------------------------------------------------------------
-
-/// `MIN_WALK_DELAY` / `MAX_WALK_DELAY` (15–45 s) in ticks.
+/// 15 to 45 seconds.
 const GUARD_WALK_MIN_TICKS: u64 = 150;
 const GUARD_WALK_MAX_TICKS: u64 = 450;
 
-/// Java `startQuestTimer("RANDOM_WALK", getRandom(MIN, MAX), npc, null)` — an
-/// NPC-anchored timer with no player, so it rides the scheduler directly like
-/// this module's other beats.
+/// Plans the next walk of a guard after a random time.
 pub(crate) fn arm_guard_walk(world: &mut World, npc_oid: i32) {
     let span = (GUARD_WALK_MAX_TICKS - GUARD_WALK_MIN_TICKS) as i32;
     let delay = GUARD_WALK_MIN_TICKS + world.roll(span + 1) as u64;
@@ -225,9 +195,8 @@ pub(crate) fn arm_guard_walk(world: &mut World, npc_oid: i32) {
     );
 }
 
-/// The `RANDOM_WALK` beat: a guard out of combat strolls to a random point
-/// within `MaxDriftRange` of its post, then re-arms. A guard in combat skips
-/// the stroll but keeps the beat, exactly like Java.
+/// A guard who is not fighting walks to a random point near its post, at most
+/// `MaxDriftRange` away. A fighting guard stays, and the next walk is planned all the same.
 pub(crate) fn handle_guard_random_walk(world: &mut World, npc_oid: i32) {
     let Some(spawn) = world
         .objects
@@ -241,8 +210,7 @@ pub(crate) fn handle_guard_random_walk(world: &mut World, npc_oid: i32) {
         .get_component::<crate::model::components::stats::Vitals>(&npc_oid)
         .is_some_and(|v| !v.dead);
     if alive && !npc_in_combat(world, npc_oid) {
-        // `Util.getRandomPosition(spawnLoc, 0, MAX_DRIFT_RANGE)`: an
-        // independent offset per axis, rotated by a random angle.
+        // A random point around the spawn point.
         let drift = world.cfg.npc.max_drift_range;
         let (rx, ry) = (world.roll(drift + 1), world.roll(drift + 1));
         let angle = (world.roll(360) as f64).to_radians();

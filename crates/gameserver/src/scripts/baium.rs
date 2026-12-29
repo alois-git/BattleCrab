@@ -1,5 +1,4 @@
-//! `ai/bosses/Baium`. When Baium dies and comes back is handled in
-//! [`crate::game_loop::grand_boss`].
+//! Baium. When he dies and comes back is handled in [`crate::game_loop::grand_boss`].
 //!
 //! Outside the fight there is only his statue. A player wakes him from it.
 
@@ -271,7 +270,6 @@ fn shake_roof(ctx: &QuestCtx) {
     }
 }
 
-/// `getRandomPlayer`.
 fn player_near(world: &World, baium: i32) -> Option<i32> {
     let players = players_in_zone(world, ROOF_ZONE);
     players.into_iter().find(|&player| {
@@ -405,7 +403,6 @@ fn clear_roof(ctx: &mut QuestCtx) {
     }
 }
 
-/// `refreshAiParams`.
 fn remember_threat(ctx: &mut QuestCtx, creature: i32, danger: i64, aggro: i64) {
     let hate = danger + i64::from(ctx.roll(3000));
     let threats = &mut ctx.world.baium.threats;
@@ -426,7 +423,6 @@ fn pick_target(ctx: &mut QuestCtx) -> Option<i32> {
     target
 }
 
-/// `manageSkills`.
 fn cast_next_skill(ctx: &mut QuestCtx) {
     let baium = ctx.npc;
     let has_core_ai = ctx
@@ -617,7 +613,7 @@ impl QuestScript for Baium {
     }
 
     fn on_spell_finished(&self, ctx: &mut QuestCtx, _skill_id: i32) {
-        // CT_0's script hears nothing of the skills Baium casts on himself.
+        // Baium's skills on himself are ignored.
         if ctx.player == 0 {
             return;
         }

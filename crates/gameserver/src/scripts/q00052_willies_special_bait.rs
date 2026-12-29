@@ -1,5 +1,4 @@
-//! Willie's Special Bait (52) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00052_WilliesSpecialBait/Q00052_WilliesSpecialBait.java`.
+//! Quest 52: Willie's Special Bait.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

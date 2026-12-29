@@ -1,4 +1,4 @@
-//! `ai/others` slice 1 — the `multisell` NPC bypass.
+//! The `multisell` command of NPCs, and the staff of the castles.
 
 use super::*;
 use crate::game_loop::character::inventory;
@@ -12,11 +12,8 @@ use crate::model::components::commerce::ActiveMultisell;
 
 const DIST: &str = crate::data::DIST_GAME;
 
-/// The Blacksmith of Mammon's SA-removal list — `<npcs><npc>31126</npc>`,
-/// i.e. openable *only* from him. CT_0 numbers it 311262509
-/// (dist/game/data/multisell/311262509.xml, offered by
-/// html/seven_signs/mammblack_1b.htm "Remove a weapon's special capability";
-/// Classic's 31126001 does not ship).
+/// The Blacksmith of Mammon (31126) removes special abilities with this list. Only he can
+/// open it.
 const BLACKSMITH_LIST: i32 = 311262509;
 
 /// `bypass -h npc_<oid>_multisell 311262509` on the Blacksmith of Mammon opens
@@ -95,8 +92,6 @@ fn npc_restricted_list_is_refused_without_an_npc() {
     );
 }
 
-/// A list opened from the *wrong* NPC is refused as well (Java's
-/// `!isNpcAllowed(npc.getId())`).
 #[test]
 fn multisell_bypass_refuses_a_foreign_npc() {
     let (mut world, ..) = test_world();
@@ -154,8 +149,7 @@ fn nearest_castle_resolves_town_points() {
 use crate::model::clan::{CS_MERCENARIES, CS_OPEN_DOOR};
 use crate::model::siege::Siege;
 
-/// Gludio's castle staff, at their real dist spawn points (inside the castle,
-/// so `nearest_castle_at` resolves castle 1).
+/// The staff of Gludio castle at their real places, so that the nearest castle is castle 1.
 const GLUDIO_BLACKSMITH: i32 = 35098;
 const GLUDIO_MERC_MANAGER: i32 = 35102;
 const GLUDIO_DOORMAN_OUTER: i32 = 35096;
@@ -186,11 +180,11 @@ fn make_castle_lord(world: &mut World, player: i32) {
     world.clans.insert(77, clan);
     let p = world.objects.get_component_mut::<Player>(&player).unwrap();
     p.clan_id = 77;
-    p.clan_leader = true; // Java `isClanLeader()` = clan.leaderId == objectId
+    p.clan_leader = true;
     p.clan_privs = 0; // the leader holds every privilege regardless
 }
 
-/// Click an NPC (Java's target-then-interact pair) and return the html it sent.
+/// Clicks an NPC twice, to select it and then to talk, and returns its html.
 fn talk_to_npc(world: &mut World, client_id: u32, rx: &mut PktRx) -> String {
     handle_action(world, client_id, &action_body(NPC_OID, 0));
     handle_action(world, client_id, &action_body(NPC_OID, 0));
@@ -202,7 +196,7 @@ fn talk_to_npc(world: &mut World, client_id: u32, rx: &mut PktRx) -> String {
 
 type PktRx = UnboundedReceiver<bytes::Bytes>;
 
-/// The blacksmith serves the castle's lord and nobody else (Java `hasRights`).
+/// The blacksmith serves only the lord of the castle.
 #[test]
 fn castle_blacksmith_answers_only_the_castle_lord() {
     let (mut world, _db, _l) = castle_world(GLUDIO_BLACKSMITH, BLACKSMITH_POS);
@@ -216,9 +210,6 @@ fn castle_blacksmith_answers_only_the_castle_lord() {
     );
     drain(&mut rx);
 
-    // A clanless passer-by is turned away. (CT_0's console pages link with
-    // `bypass Script <name>` — handlers/bypass/npc/ScriptLink.java — where
-    // Classic's used `Quest <name>`.)
     let html = talk_to_npc(&mut world, 1, &mut rx);
     assert!(
         !html.is_empty() && !html.contains("Script CastleBlacksmith"),
@@ -578,9 +569,8 @@ fn wound(world: &mut World, oid: i32, percent: f64) {
     v.cur_hp = f64::from(v.max_hp) * percent / 100.0;
 }
 
-/// An Ol Mahum Transcender between 50% and 70% HP sheds into its next stage
-/// on the chance roll, and the new form is already hating whoever was hitting
-/// the old one.
+/// An Ol Mahum Transcender between 50 and 70 % HP may turn into its next form, which goes
+/// on attacking the same players.
 #[test]
 fn a_wounded_mob_polymorphs_into_its_next_form() {
     const TRANSCENDER_1: i32 = 21261;
@@ -655,7 +645,6 @@ fn a_failed_chance_roll_leaves_the_mob_alone() {
     assert_eq!(npc_count(&mut world, 21262), 0, "nothing was spawned");
 }
 
-/// Killing one angel raises its twin on the corpse.
 #[test]
 fn killing_an_angel_raises_its_twin() {
     const ANGEL: i32 = 20830;
@@ -787,8 +776,6 @@ fn a_fairy_tree_felled_from_afar_stays_quiet() {
     );
 }
 
-/// A fairy tree is rooted where it stands (Java `setImmobilized(true)` +
-/// `setRandomWalking(false)`).
 #[test]
 fn a_fairy_tree_is_immobile() {
     const FAIRY_TREE: i32 = 27187;
@@ -828,7 +815,6 @@ fn the_siege_headquarters_ignores_a_lethal_blow() {
 use crate::game_loop;
 use crate::game_loop::npc::spawn_scripts;
 
-/// The dist really does ship the two spawn-script families this slice serves.
 #[test]
 fn the_dist_ships_day_night_templates_and_non_default_groups() {
     let spawns = dist::spawns();
@@ -853,8 +839,7 @@ fn the_dist_ships_day_night_templates_and_non_default_groups() {
         .filter(|g| !g.spawn_by_default)
         .count();
     assert_eq!(
-        non_default,
-        145,
+        non_default, 145,
         "groups a script owns rather than the boot pass"
     );
     assert!(
@@ -902,13 +887,7 @@ fn only_the_in_phase_half_of_a_day_night_template_stands() {
     assert_eq!(npc_count(&mut world, DAY_MOB), 0);
 }
 
-/// **A phase change under a live player has to be visible.** Placing an NPC
-/// and telling the people standing there about it are two steps (Java's
-/// `Spawn.doSpawn` does both); the boot pass skips the second because there is
-/// no audience yet, and the phase swap used to inherit that — so nightfall put
-/// the night mobs in the world and the player saw an empty field until they
-/// walked out of the region and back. (GitHub #1's sibling: the same hole the
-/// `//respawnall` report found.)
+/// At nightfall the new monsters must also be shown to the players who are already there.
 #[test]
 fn a_phase_change_shows_the_new_half_to_players_already_there() {
     const DAY_MOB: i32 = 24052;
@@ -938,8 +917,6 @@ fn a_phase_change_shows_the_new_half_to_players_already_there() {
     );
 }
 
-/// The boot pass leaves both halves alone — before this slice it placed *both*,
-/// so every day/night map stood with a double population.
 #[test]
 fn the_boot_pass_skips_groups_a_script_owns() {
     const DAY_MOB: i32 = 24052;
@@ -1286,11 +1263,8 @@ fn rows_of(world: &World, player: i32) -> Vec<model::components::commerce::Prepa
         .unwrap_or_default()
 }
 
-/// **An `exc_multisell` window shows only what the player is carrying.** The
-/// Blacksmith's SA-removal list has hundreds of entries; a player holding one
-/// SA weapon (Stormbringer — Critical Anger, 4681) sees exactly the row for it,
-/// carrying that instance's enchant level. The plain `multisell` verb still
-/// opens the whole list.
+/// An `exc_multisell` window lists only the exchanges for items that the player carries,
+/// here a Stormbringer with a special ability (4681). A plain `multisell` lists everything.
 #[test]
 fn an_exchange_window_lists_only_the_players_own_items() {
     let (mut world, mut rx) = mammon_world();
@@ -1323,9 +1297,7 @@ fn an_exchange_window_lists_only_the_players_own_items() {
     );
 }
 
-/// **An equipped item is not offered for exchange** (Java skips
-/// `item.isEquipped()`), so a player wearing their only SA weapon sees an empty
-/// window.
+/// An equipped item cannot be exchanged, so the window is empty.
 #[test]
 fn an_equipped_item_is_not_offered() {
     let (mut world, mut rx) = mammon_world();
@@ -1349,10 +1321,8 @@ fn an_equipped_item_is_not_offered() {
     );
 }
 
-/// **The exchange consumes the exact instance the row was paired with.** With
-/// two Stormbringers of different enchant in the bag, the row's paired one is
-/// taken and the other left alone — the case that fails if the ingredient is
-/// taken by item id.
+/// The two Stormbringers have different enchant levels. The exchange must take the one
+/// shown in the window.
 #[test]
 fn the_exchange_consumes_the_paired_instance() {
     let (mut world, mut rx) = mammon_world();
@@ -1368,8 +1338,7 @@ fn the_exchange_consumes_the_paired_instance() {
         1,
         &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"),
     );
-    // CT_0 `PreparedListContainer` pairs each entry with the **first** matching
-    // instance (`break`), so the two Stormbringers share one row.
+    // Each exchange is shown once, for the first matching item in the bag.
     let rows = rows_of(&world, 8801);
     assert_eq!(rows.len(), 1, "one row per entry, paired to one instance");
     let paired = rows[0].item_object_id;
@@ -1399,9 +1368,8 @@ fn the_exchange_consumes_the_paired_instance() {
     assert_eq!(inv.count_of(72), 1, "and the plain Stormbringer arrived");
 }
 
-/// **A forged choose on an item-paired row is refused.** Java compares the
-/// client's echoed stats against the paired item and drops the window; an amount
-/// above 1 is refused the same way. Neither takes anything.
+/// The client sends the enchant of the item back. A wrong value or an amount above 1 closes
+/// the window and takes nothing.
 #[test]
 fn a_mismatched_echo_is_refused() {
     let (mut world, mut rx) = mammon_world();
@@ -1433,8 +1401,7 @@ fn a_mismatched_echo_is_refused() {
     );
 }
 
-/// CT_0 `MultiSellChoose` checks the NPC again on every exchange: a window
-/// opened at the blacksmith cannot be used once the player has walked away.
+/// The NPC is checked again for every exchange, not only when the window opens.
 #[test]
 fn a_multisell_exchange_is_refused_away_from_the_npc() {
     let (mut world, mut rx) = mammon_world();
@@ -1483,9 +1450,8 @@ fn a_multisell_exchange_is_refused_away_from_the_npc() {
     );
 }
 
-/// **`maintainEnchantment` carries the enchant onto the new item.** List 1005
-/// (the town blacksmiths' weapon-SA exchange) declares it, so a +7 Bow of
-/// Peril comes back out as a +7 SA version.
+/// List 1005 has `maintainEnchantment`, so a +7 Bow of Peril becomes a +7 bow with a
+/// special ability.
 #[test]
 fn maintain_enchantment_carries_the_enchant_over() {
     let (mut world, ..) = test_world();
@@ -1553,10 +1519,8 @@ fn maintain_enchantment_carries_the_enchant_over() {
     );
 }
 
-/// `ItemAction`'s mercenary-ticket refusal: a posting ticket lying inside a
-/// castle's siege zone can only be picked up by an owning-clan member with
-/// `CS_MERCENARIES` — everyone else gets SM 654 and no pickup walk. The gate
-/// has no siege-active requirement, as in Java.
+/// Only a member of the owning clan with `CS_MERCENARIES` may pick up a mercenary ticket in
+/// the castle's siege zone. Everyone else gets message 654.
 #[test]
 fn mercenary_ticket_pickup_needs_the_privilege() {
     use crate::game_loop::items::ground_items::{DropSource, spawn_ground_item};

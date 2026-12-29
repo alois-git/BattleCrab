@@ -1,7 +1,5 @@
-//! `items` is **strictly read-only** to this crate, for the same reason as
-//! `characters` (DASHBOARD.md §3.2): live inventories are memory-first in the
-//! game server, and a write from here would be clobbered or would resurrect
-//! stale rows. There are deliberately no write helpers in this module.
+//! Reads items. This module never writes them (DASHBOARD.md §3.2): the game server keeps
+//! inventories in memory and would overwrite the change.
 
 use models::entity::items::{Column, Entity, Model};
 use models::sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter};
@@ -21,7 +19,7 @@ pub struct OwnedItem {
     pub count: i64,
     pub enchant: i32,
     pub loc: String,
-    /// Slot index within `loc` — the paperdoll slot or bag position.
+    /// The place within `loc`: the equipment slot or the position in the bag.
     pub loc_data: i32,
 }
 

@@ -1,5 +1,4 @@
-//! Go Get the Calculator (347) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00347_GoGetTheCalculator/Q00347_GoGetTheCalculator.java`.
+//! Quest 347: Go Get the Calculator.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -74,8 +73,8 @@ impl QuestScript for Q00347GoGetTheCalculator {
             "30532-02.htm" => {
                 ctx.set_cond(if ctx.is_cond(2) { 4 } else { 3 }, true);
             }
-            // CT_0 checks cond 4 here, but Silvera hands the calculator over
-            // at cond 6, so the quest could never end; fixed to cond 6.
+            // Silvera hands over the calculator at condition 6. The original script checks
+            // condition 4, which would make the quest impossible to finish.
             "30526-08.htm" => {
                 if ctx.is_cond(6) && ctx.has_quest_items(&[CALCULATOR_QUEST]) {
                     ctx.take_items(CALCULATOR_QUEST, -1);
@@ -100,17 +99,40 @@ impl QuestScript for Q00347GoGetTheCalculator {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30526-00.htm" } else { "30526-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30526-00.htm"
+                } else {
+                    "30526-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
                 match ctx.npc_id {
                     BRUNON => {
-                        htmltext =
-                            if ctx.has_quest_items(&[CALCULATOR_QUEST]) { "30526-07.htm" } else { "30526-06.htm" }.into();
+                        htmltext = if ctx.has_quest_items(&[CALCULATOR_QUEST]) {
+                            "30526-07.htm"
+                        } else {
+                            "30526-06.htm"
+                        }
+                        .into();
                     }
-                    SPIRON => htmltext = if cond < 4 { "30532-01.htm" } else { "30532-05.htm" }.into(),
-                    BALANKI => htmltext = if cond < 4 { "30533-01.htm" } else { "30533-04.htm" }.into(),
+                    SPIRON => {
+                        htmltext = if cond < 4 {
+                            "30532-01.htm"
+                        } else {
+                            "30532-05.htm"
+                        }
+                        .into()
+                    }
+                    BALANKI => {
+                        htmltext = if cond < 4 {
+                            "30533-01.htm"
+                        } else {
+                            "30533-04.htm"
+                        }
+                        .into()
+                    }
                     SILVERA => match cond {
                         ..4 => htmltext = "30527-00.htm".into(),
                         4 => {

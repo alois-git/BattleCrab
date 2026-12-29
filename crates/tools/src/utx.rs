@@ -1,21 +1,13 @@
-//! Icon textures out of the client's Unreal packages.
+//! Reads icons from the client's Unreal packages (`systextures/*.utx`).
 //!
-//! The `.utx` files under `systextures/` are UE2 packages behind the same
-//! `Lineage2Ver` header as everything else, but XOR-ciphered even in clients
-//! whose `.dat` files moved to RSA — and the key is derived from the file
-//! *name*, not the version, so it is recovered here from the known package
-//! magic instead of a table.
+//! These files have the usual `Lineage2Ver` header and a simple XOR cipher. The key depends
+//! on the file name, so it is found from the known first bytes of a package.
 //!
-//! Inside, each icon is its own 32x32 `Texture` export (there is no atlas):
-//! `icon.weapon_arcana_mace_i00` in a grp file means package `Icon.utx`,
-//! export `weapon_arcana_mace_i00`. The export's properties give the pixel
-//! format and size, and its mipmaps follow — but this client's engine writes
-//! extra material data (source path, shader text) between the two, with no
-//! length prefix. Rather than reverse that, the mip is anchored on what *is*
-//! verifiable: each mip ends `USize:u32 VSize:u32 UBits:u8 VBits:u8`, its
-//! data length is fixed by format and size, and the `u32` lazy-array skip
-//! offset before the data must equal the data's end — three independent
-//! checks, so a match is not luck.
+//! Each icon is a `Texture` of its own: `icon.weapon_arcana_mace_i00` is the texture
+//! `weapon_arcana_mace_i00` in `Icon.utx`. Between a texture's properties and its image
+//! data lie extra bytes without a length. So the image is found from its end, where the
+//! size is stored, and checked in three ways: the sizes, the length of the data, and the
+//! offset before it.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -156,10 +148,8 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// Strip the `Lineage2Ver` header and undo the XOR. The key is whatever maps
-/// the first ciphered byte onto the package magic — verified against the
-/// remaining three magic bytes, so a non-XOR or corrupt file cannot slip
-/// through as garbage.
+/// Removes the `Lineage2Ver` header and the XOR cipher. The key turns the first byte into
+/// the first byte of every package, and the next three bytes confirm it.
 fn decipher(raw: &[u8]) -> Result<Vec<u8>, String> {
     let version =
         crate::client_dat::read_version(raw).ok_or_else(|| "no Lineage2Ver header".to_string())?;
@@ -270,10 +260,8 @@ impl Package {
         }
     }
 
-    /// Names of every `Texture` export addressable by name, in file order. A
-    /// few dozen names recur under different package groups; those collapse
-    /// to their first occurrence here because that is the one [`Self::texture`]'s
-    /// first-match lookup — like the client's — would resolve anyway.
+    /// The names of all textures, in file order. When a name occurs twice, only the first
+    /// counts, as in [`Self::texture`].
     pub fn texture_names(&self) -> impl Iterator<Item = &str> {
         let mut seen = std::collections::BTreeSet::new();
         self.exports
@@ -314,13 +302,11 @@ impl Package {
         let format = Format::from_id(format_id as u8)
             .ok_or_else(|| format!("{name}: unsupported texture format {format_id}"))?;
 
-        // One mip record is `skip:u32, count:compact, data, USize:u32,
-        // VSize:u32, UBits:u8, VBits:u8`, and they are stored largest level
-        // first. Some icons carry only the full-size level, others a whole
-        // chain down to 1x1 — so walk record-by-record backwards from the
-        // object's end, each step validated by its dimensions being powers of
-        // two and its lazy-array skip offset landing exactly on its data's
-        // end, and keep the last record the walk reaches: the full-size one.
+        // An image record is `skip:u32, count:compact, data, USize:u32, VSize:u32,
+        // UBits:u8, VBits:u8`, with the largest image first. Some icons only have the full
+        // size, others a series down to 1x1. So walk backwards from the end, one record at
+        // a time. Each record must have sizes that are powers of two and an offset that
+        // ends exactly at its data. The last one found is the full size.
         let mut end = object.len();
         let mut full: Option<(u32, u32, usize)> = None; // width, height, data start
         while end >= 10 {
@@ -438,7 +424,7 @@ fn compact_len(value: i64) -> usize {
 // --- pixel decoding ----------------------------------------------------------
 
 enum DxtAlpha {
-    /// DXT1: alpha only via the punch-through palette slot.
+    /// DXT1: a pixel is either solid or fully transparent.
     Opaque,
     /// DXT3: 4 bits per pixel, stored before each colour block.
     Explicit,
@@ -547,7 +533,7 @@ fn bgra_to_rgba(data: &[u8]) -> Vec<u8> {
 
 // --- output ------------------------------------------------------------------
 
-/// Encode as a plain 8-bit RGBA PNG (no filtering — icons are tiny).
+/// Writes a PNG with 8 bits for each channel. It has no filters, because icons are tiny.
 pub fn to_png(image: &Rgba) -> Vec<u8> {
     use flate2::{Compression, write::ZlibEncoder};
     use std::io::Write as _;
@@ -582,29 +568,23 @@ pub fn to_png(image: &Rgba) -> Vec<u8> {
     png
 }
 
-/// Encode as WebP in libwebp's lossless mode — ~20% smaller than PNG's floor
-/// for the atlas's DXT-quantized content even at `near_lossless: 100` (fully
-/// lossless), where PNG's filters cannot help (delta-coding destroys the
-/// repeated block patterns deflate feeds on). Real libwebp, because the
-/// pure-Rust WebP encoders were measured *larger* than the PNG here.
+/// Encodes an image as lossless WebP, which is about 20 % smaller than PNG for these icons.
+/// It uses the original libwebp, because the encoders written in Rust gave larger files
+/// than PNG.
 ///
-/// `near_lossless` is libwebp's preprocessing level: 100 changes nothing
-/// (pixel-exact), lower values nudge pixel values where the eye cannot tell,
-/// buying another ~15% at 40. The result stays losslessly *coded* either way
-/// — this is not DCT lossy mode with its ringing artifacts.
+/// With `near_lossless` at 100 the pixels stay exact. Lower values change them slightly,
+/// which nobody sees: 40 saves another 15 %.
 pub fn to_webp(image: &Rgba, near_lossless: u8) -> Result<Vec<u8>, String> {
     let encoder = webp::Encoder::from_rgba(&image.pixels, image.width, image.height);
-    // Maximum effort (cwebp's `-z 9`): in lossless mode `quality` spends
-    // encoding time, not pixels — at the default effort the file came out
-    // *larger* than the PNG.
+    // The highest effort. In lossless mode `quality` only costs time. With the default the
+    // file was larger than the PNG.
     let mut config = webp::WebPConfig::new().map_err(|()| "webp config".to_string())?;
     config.lossless = 1;
     config.quality = 100.0;
     config.method = 6;
     config.near_lossless = near_lossless.min(100) as i32;
-    // Keep RGB under fully-transparent pixels too — without this libwebp
-    // rewrites them for compression, which is invisible but would make even
-    // `near_lossless: 100` not byte-for-byte checkable against the PNG.
+    // Also keeps the colour of transparent pixels. Otherwise libwebp changes them, and the
+    // result could not be compared with the PNG byte by byte.
     config.exact = 1;
     let bytes = encoder
         .encode_advanced(&config)

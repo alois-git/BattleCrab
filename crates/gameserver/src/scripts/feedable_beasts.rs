@@ -114,7 +114,7 @@ fn growth_of(npc_id: i32) -> Option<Growth> {
     let t = |wild: &'static [i32]| Some(NextBeasts { wild, tamed: &[] });
     let t2 = |wild: &'static [i32], tamed: &'static [i32]| Some(NextBeasts { wild, tamed });
     match npc_id {
-        // --- Alpen Kookaburra ---
+        // Alpen Kookaburra
         21451 => g(
             0,
             100,
@@ -129,7 +129,7 @@ fn growth_of(npc_id: i32) -> Option<Growth> {
         21461 | 21463 => g(2, 25, t2(&[21469, 21825], &[16017, 16018]), None),
         21464 | 21466 => g(2, 25, None, t2(&[21468, 21824], &[16017, 16018])),
         21465 | 21467 => g(2, 25, None, t2(&[21469, 21825], &[16017, 16018])),
-        // --- Alpen Buffalo ---
+        // Alpen Buffalo
         21470 => g(
             0,
             100,
@@ -144,7 +144,7 @@ fn growth_of(npc_id: i32) -> Option<Growth> {
         21480 | 21482 => g(2, 25, t2(&[21488, 21827], &[16013, 16014]), None),
         21483 | 21485 => g(2, 25, None, t2(&[21487, 21826], &[16013, 16014])),
         21484 | 21486 => g(2, 25, None, t2(&[21488, 21827], &[16013, 16014])),
-        // --- Alpen Cougar ---
+        // Alpen Cougar
         21489 => g(
             0,
             100,
@@ -159,7 +159,7 @@ fn growth_of(npc_id: i32) -> Option<Growth> {
         21499 | 21501 => g(2, 25, t2(&[21507, 21829], &[16015, 16016]), None),
         21502 | 21504 => g(2, 25, None, t2(&[21506, 21828], &[16015, 16016])),
         21503 | 21505 => g(2, 25, None, t2(&[21507, 21829], &[16015, 16016])),
-        // --- Tiny babies ---
+        // Tiny babies
         16019 => g(2, 100, t2(&[16019, 16019], &[16020, 16020]), None),
         16021 => g(2, 100, t2(&[16021, 16021], &[16022, 16022]), None),
         16023 => g(2, 100, t2(&[16023, 16023], &[16024, 16024]), None),

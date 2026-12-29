@@ -1,12 +1,9 @@
-//! Server monitoring — the dashboard half (`docs/MONITORING.md` §3, §5).
+//! The dashboard's side of monitoring (`docs/MONITORING.md` §3, §5).
 //!
-//! Each game/login server samples itself into an in-memory ring
-//! (`commons::monitor`). This module polls those rings over loopback, is the
-//! sole writer of `metrics.db`, prunes past the retention window, and answers
-//! the `/admin/monitor` queries. It also asks
-//! the servers for their live client lists on demand (§10), which are never
-//! stored, passes on the Audit page's disconnects, and carries log searches to
-//! the server whose files they read (§6).
+//! Each server keeps its latest samples in memory (`commons::monitor`). This module fetches
+//! them, stores them in `metrics.db`, deletes old ones, and answers the `/admin/monitor`
+//! queries. It also asks the servers for their client lists (§10), disconnects clients, and
+//! passes on log searches (§6).
 
 pub mod store;
 pub mod wire;
@@ -25,16 +22,16 @@ use commons::monitor::clients::ClientRecord;
 use crate::config::DashboardConfig;
 use store::MetricsDb;
 
-/// The servers' sample period (`Monitor.ini`'s `SampleSeconds` default). Query
-/// buckets are whole multiples of it, so a bucket never splits a sample.
+/// How often the servers take a sample, which is the default of `SampleSeconds`. Each
+/// bucket is a multiple of this, so a sample is never split.
 pub const SAMPLE_STEP_MS: i64 = 5000;
 
 /// How long one poll may take, connect to last byte. Loopback and at most an
 /// hour of samples, so anything near this is a wedged server.
 const POLL_TIMEOUT: Duration = Duration::from_secs(3);
 
-/// A full ring is ~720 lines of well under 1 KB; this is generous headroom and
-/// still a hard stop for anything misbehaving on the port.
+/// The most that one poll may read. All samples of a server are about 720 lines of less
+/// than 1 KB.
 const MAX_POLL_BYTES: u64 = 8 * 1024 * 1024;
 
 /// A search answer carries up to `logsearch::MAX_HIT_BYTES` of matching lines,
@@ -46,13 +43,12 @@ const MAX_LOG_BYTES: u64 = 64 * 1024 * 1024;
 /// serializing the hits, and the trip, on top.
 const LOG_TIMEOUT_SLACK: Duration = Duration::from_secs(5);
 
-/// Polls run this long after each period boundary, so the servers — which
-/// sample *on* the boundary — have already pushed the sample being fetched.
+/// The servers take their samples at the start of each period. We ask a little later, so
+/// the new sample is there.
 const POLL_OFFSET_MS: u64 = 1500;
 
 const PRUNE_EVERY: Duration = Duration::from_secs(3600);
 
-/// One `service=host:port` entry of `MonitorTargets`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Target {
     pub service: String,
@@ -173,8 +169,8 @@ impl Monitor {
             .collect()
     }
 
-    /// Poll one target and store what it returned. Never fails the caller:
-    /// the outcome lands in the target's status instead.
+    /// Asks one server for its samples and stores them. An error is only written to the
+    /// status of that server.
     pub async fn poll(&self, target: &Target) {
         let outcome = self.poll_inner(target).await;
         let mut status = self.lock_status();
@@ -227,9 +223,8 @@ impl Monitor {
                 parsed.malformed
             );
         }
-        // A target answering as some other service is almost always two ports
-        // swapped in MonitorTargets. Storing its samples under the configured
-        // name would put game traffic on the login server's charts.
+        // When a target answers as another service, two ports in `MonitorTargets` are
+        // probably swapped. Do not store its samples under the wrong name.
         if let Some(other) = parsed.samples.iter().find(|s| s.service != target.service) {
             return Err(format!(
                 "answered as service {:?}, expected {:?} — check MonitorTargets",
@@ -472,12 +467,12 @@ pub fn epoch_ms() -> i64 {
         .unwrap_or(0)
 }
 
-/// The bucket width for a `range_ms` query returning at most `max_points`.
+/// The width of a time bucket, so that a range of `range_ms` gives at most `max_points`
+/// points.
 ///
-/// Buckets are epoch-aligned, so a range generally touches one more bucket
-/// than `range / width` — a width of at least `range / (max_points - 1)` is
-/// what keeps the count at or under `max_points`. Rounded up to a whole
-/// number of sample periods, so no bucket ever splits a sample.
+/// Buckets start at multiples of their width, so a range usually touches one more bucket
+/// than `range / width`. The width is rounded up to whole sample periods, so no sample is
+/// split.
 pub fn bucket_ms(range_ms: i64, max_points: i64) -> i64 {
     let gaps = max_points.max(2) - 1;
     let raw = (range_ms.max(1) + gaps - 1) / gaps;
@@ -500,9 +495,8 @@ pub async fn start(config: &DashboardConfig) -> Option<Arc<Monitor>> {
             return None;
         }
     };
-    // Resolved like the game database's URL — against the executable's
-    // directory — and logged absolute, so "where did the graphs go" has an
-    // answer in the journal (§7).
+    // A relative path starts at the folder of the program, as for the game database. The
+    // full path is logged, so that the file can be found (§7).
     let path = PathBuf::from(&config.metrics_database);
     let path = if path.is_absolute() {
         path

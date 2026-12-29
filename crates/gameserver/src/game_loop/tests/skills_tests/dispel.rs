@@ -2,11 +2,7 @@
 
 use super::*;
 
-/// Cure Poison (1012) cleanses a POISON debuff via `DispelBySlot`: it removes a
-/// landed Poison (129) DoT whose `abnormalLevel` is at or below the cure's
-/// dispel level, and leaves a higher-level poison alone. Before the fix
-/// `DispelBySlot` fell through the effect registry and the cure was a silent
-/// no-op (the poison kept ticking).
+/// Cure Poison (1012) removes a poison only up to its own level.
 #[test]
 fn cure_poison_dispels_matching_poison_debuff() {
     use model::components::skills::Buffs;
@@ -19,9 +15,8 @@ fn cure_poison_dispels_matching_poison_debuff() {
     let npc_oid = NPC_OID + 31;
     spawn_targeted_monster(&mut world, &mut a_rx, npc_oid, 50);
 
-    // The test world builds skills by hand (no real XML) — mirror the dist
-    // values: Poison 129 (abnormalType POISON, abnormalLevel 3 @ lvl 1 / 7 @
-    // lvl 4, a DamOverTime debuff) and Cure Poison 1012 (DispelBySlot POISON,3).
+    // The values of the real skills: Poison (129) has abnormal level 3 at level 1 and 7 at
+    // level 4, and Cure Poison (1012) removes up to 3.
     let poison = |level: i32, abnormal_level: i32| Skill {
         charge_consume: 0,
         damage_directly_to_hp: false,
@@ -228,11 +223,8 @@ fn cure_poison_dispels_matching_poison_debuff() {
     );
 }
 
-/// G19 `DispelByCategory` (the "Cancel" family: Cancellation, Cleanse,
-/// Purification Field, Touch of Death) — unlike `DispelBySlot`/
-/// `DispelBySlotProbability` (a fixed abnormal-type list) this steals
-/// *whatever* is up. Before this slice the effect name fell through
-/// unregistered and every skill in the family cast but stripped nothing.
+/// Cancellation, Cleanse and similar skills remove any buffs or debuffs, not only certain
+/// types.
 mod dispel_by_category {
     use super::*;
     use model::components::skills::Buffs;

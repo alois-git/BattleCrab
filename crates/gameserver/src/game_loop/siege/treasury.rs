@@ -12,12 +12,12 @@ use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::upkeep::{daily_tasks, global_vars};
 use crate::world::World;
 
-/// `Castle.getTaxPercent()`; 0 for an unknown castle.
+/// 0 if the castle does not exist.
 pub(crate) fn tax_percent(world: &World, castle_id: i32) -> i32 {
     world.castle(castle_id).map_or(0, |c| c.tax_percent)
 }
 
-/// `Castle.getTaxRate()`: [`tax_percent`] as a fraction.
+/// The tax as a fraction, for example 0.15.
 pub(crate) fn tax_rate(world: &World, castle_id: i32) -> f64 {
     f64::from(tax_percent(world, castle_id)) / 100.0
 }
@@ -40,20 +40,20 @@ fn next_tax_time_key(castle_id: i32) -> String {
     format!("CastleNextTaxTime{castle_id}")
 }
 
-/// `Castle.getNextTaxPercent()`: the rate from midnight on.
+/// The tax from midnight on.
 pub(crate) fn next_tax_percent(world: &World, castle_id: i32) -> i32 {
     let current = i64::from(tax_percent(world, castle_id));
     global_vars::get_i64(world, &next_tax_key(castle_id), current) as i32
 }
 
-/// `Castle.setNextTaxPercent(taxPercent)`: takes effect at the next midnight.
+/// The new tax is used from the next midnight on.
 pub(crate) fn set_next_tax_percent(world: &mut World, castle_id: i32, tax_percent: i32) {
     let midnight = daily_tasks::next_midnight_millis(commons::util::now_millis());
     global_vars::set(world, &next_tax_key(castle_id), tax_percent);
     global_vars::set(world, &next_tax_time_key(castle_id), midnight);
 }
 
-/// `Castle.applyNextTaxPercent()` for every castle whose midnight has passed.
+/// Changes the tax of every castle whose midnight has passed.
 pub(crate) fn apply_next_tax_percents(world: &mut World) {
     let now = commons::util::now_millis();
     let castle_ids: Vec<i32> = world.castles.iter().map(|c| c.id).collect();
@@ -144,7 +144,7 @@ pub(crate) fn npc_tax_castle(world: &World, npc_oid: i32) -> Option<i32> {
         .filter(|&id| id > 0)
 }
 
-/// `Npc.getCastle()`: the castle that taxes the NPC's town, else the nearest.
+/// The castle that gets the taxes of the NPC's town, or else the nearest one.
 pub(crate) fn castle_of_npc(world: &World, npc_oid: i32) -> Option<i32> {
     let pos = maybe_position(world, npc_oid)?;
     let zones = &world.data.zone_data;
@@ -166,7 +166,7 @@ pub(crate) fn town_tax_rate(world: &World, npc_oid: i32) -> Option<f64> {
         .map(|castle_id| tax_rate(world, castle_id))
 }
 
-/// `Merchant.getMpc()`: what a merchant adds to its prices.
+/// What a merchant adds to its prices.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(crate) struct MerchantTax {
     pub base_percent: i32,
@@ -436,8 +436,8 @@ fn save_castle_function(world: &World, castle_id: i32, func_type: i32) {
     }
 }
 
-/// `Castle.loadFunctions`: each function's next fee falls due when its paid
-/// period ends, or now when that passed while the server was down.
+/// The next fee is due when the paid time ends. If that was while the server was down, it
+/// is due now.
 pub(crate) fn restore_castle_functions(world: &mut World, functions: Vec<(i32, i32, CastleFunc)>) {
     let now = commons::util::now_millis();
     for (castle_id, func_type, function) in functions {
@@ -488,7 +488,6 @@ pub(crate) fn remove_functions(world: &mut World, castle_id: i32) {
     }
 }
 
-/// `Door.getCastle()`: the castle a door belongs to.
 fn castle_of_door(world: &World, door_id: i32) -> Option<i32> {
     let door = world.data.door_data.get(door_id)?;
     world
@@ -555,7 +554,7 @@ pub(crate) fn update_castle_function(
                 },
             );
         }
-        // A cheaper/equal change rides the already-paid period.
+        // A function that costs the same or less is free for the time already paid.
         Some(old) => {
             world.castle_functions.insert(
                 (castle_id, func_type),
@@ -583,7 +582,7 @@ pub(crate) fn handle_function_renew(
         return;
     };
     let Some(owner_id) = crate::game_loop::siege::owner_clan_id_opt(world, castle_id) else {
-        return; // Java: `_ownerId <= 0` → the task dies silently
+        return;
     };
     let can_pay = world
         .clans

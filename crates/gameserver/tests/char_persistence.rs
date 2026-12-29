@@ -1,8 +1,5 @@
-//! G3 persistence test: drive the real DB thread through
-//! create → load → mark-delete → restore against a temp database (SQLite, or
-//! PostgreSQL under `L2R_TEST_DATABASE_URL`) using
-//! the stock `characters` schema. This is the heart of the G3 gate
-//! ("create a character, it persists, delete works").
+//! Creates, loads, deletes and restores a character through the real database thread, with
+//! a temporary database (SQLite, or PostgreSQL if `L2R_TEST_DATABASE_URL` is set).
 
 use std::time::Duration;
 
@@ -40,10 +37,8 @@ fn new_char(name: &str) -> NewCharacter {
     }
 }
 
-/// Build a full `PlayerSaveData` from a loaded character, mirroring what the
-/// game thread's `build_save_data` gathers — the memory-first flush unit. Tests
-/// mutate the child vecs, then send one `StorePlayer` to exercise the DB
-/// thread's transactional reconcile (adds, in-place updates, and deletions).
+/// The full save data of a loaded character, like that of the game thread. Tests change it
+/// and send it as one `StorePlayer`.
 fn save_from(c: &gameserver::db::CharData) -> db::PlayerSaveData {
     db::PlayerSaveData {
         store_items: true,
@@ -122,7 +117,6 @@ fn recv(rx: &std::sync::mpsc::Receiver<gameserver::events::GameEvent>) -> DbEven
             | DbEvent::CharNamesLoaded { .. }
             | DbEvent::GroundItemsLoaded { .. }
             | DbEvent::PunishmentsLoaded { .. }
-            | DbEvent::BufferSchemesLoaded { .. }
             | DbEvent::FavoritesLoaded { .. }
             | DbEvent::GrandBossesLoaded { .. }
             | DbEvent::CursedWeaponsLoaded { .. }
@@ -181,7 +175,7 @@ async fn create_persist_delete_restore() {
             data: new_char("Hero"),
         })
         .unwrap();
-    // CT_0 sends the fresh list before CharCreateOk.
+    // The new character list comes before `CharCreateOk`.
     let char_id = match recv(&event_rx) {
         DbEvent::CharactersLoaded { chars, .. } => {
             assert_eq!(chars.len(), 1);
@@ -222,7 +216,7 @@ async fn create_persist_delete_restore() {
         _ => panic!("expected CharactersLoaded"),
     }
 
-    // Mark for deletion (3-day timer) → still listed, now with a delete time.
+    // A character marked for deletion stays in the list and shows the time.
     let delete_time = commons::util::now_millis() + 3 * 86_400_000;
     cmd_tx
         .send(DbCommand::MarkDelete {
@@ -240,7 +234,6 @@ async fn create_persist_delete_restore() {
         _ => panic!("expected CharactersLoaded"),
     }
 
-    // Restore → delete time cleared.
     cmd_tx
         .send(DbCommand::RestoreCharacter {
             client_id: 1,
@@ -280,11 +273,9 @@ async fn create_persist_delete_restore() {
     test_db.remove().await;
 }
 
-/// The login server-select char count (`CountCharacters` → `ReplyCharacters`)
-/// must match the char-select list the client sees: a character whose deletion
-/// timer has expired is purged and excluded from the count, while one still
-/// counting down is kept. Regression for the login screen over-reporting when
-/// an expired-deletion row lingered (no GS load had purged it yet).
+/// The character count on the server list must match the character selection. A character
+/// whose deletion time has passed is removed and not counted. One still waiting for its
+/// deletion counts.
 #[tokio::test]
 async fn login_char_count_excludes_expired_deletions() {
     let test_db = commons::db::testing::TestDb::new("charcount").await;
@@ -332,8 +323,8 @@ async fn login_char_count_excludes_expired_deletions() {
     let id_of = |n: &str| chars.iter().find(|c| c.name == n).unwrap().object_id;
     let now = commons::util::now_millis();
 
-    // "Pending" is counting down (future); "Doomed" already expired — stamped
-    // directly so no `LoadCharacters` purge intervenes before the count.
+    // "Pending" will be deleted later. The time of "Doomed" is already over, and it is
+    // written directly so that nothing removes the character before the count.
     cmd_tx
         .send(DbCommand::MarkDelete {
             client_id: 1,
@@ -357,7 +348,8 @@ async fn login_char_count_excludes_expired_deletions() {
         db.close().await.unwrap();
     }
 
-    // The login count: 3 rows → 2 (Doomed purged), 1 pending-deletion timestamp.
+    // "Doomed" was deleted, so two of three characters are left, and one of them is marked
+    // for deletion.
     cmd_tx
         .send(DbCommand::CountCharacters {
             account: "acc".into(),
@@ -403,10 +395,9 @@ async fn login_char_count_excludes_expired_deletions() {
     test_db.remove().await;
 }
 
-/// G9.6: initial shortcuts/macros persist at creation (ITEM entries resolved
-/// to the created items' object ids, missing items dropped), the runtime
-/// upsert/delete commands round-trip, and macro commands survive the
-/// `type,d1,d2[,cmd];` column encoding.
+/// The first shortcuts and macros are saved when the character is created. Shortcuts to
+/// items use the object ids of the new items, and those to missing items are dropped. Macro
+/// commands are stored as `type,d1,d2[,cmd];`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn shortcuts_and_macros_persist() {
     use gameserver::model::shortcut::{Macro, MacroCmd, MacroType, ShortcutType};
@@ -480,7 +471,7 @@ async fn shortcuts_and_macros_persist() {
     cmd_tx
         .send(DbCommand::CreateCharacter { client_id: 1, data })
         .unwrap();
-    // CT_0 sends the fresh list before CharCreateOk.
+    // The new character list comes before `CharCreateOk`.
     let loaded = match recv(&event_rx) {
         DbEvent::CharactersLoaded { chars, .. } => {
             let c = &chars[0];
@@ -520,15 +511,11 @@ async fn shortcuts_and_macros_persist() {
         _ => panic!("expected CharacterCreated"),
     }
 
-    // Memory-first flush: the game thread mutates its in-memory copy (overwrite
-    // slot 0, delete slot 3, replace the preset macro with a user macro) and
-    // sends one `StorePlayer`. The DB thread's `store_player` reconciles every
-    // child table in a transaction — in-place updates, deletions, and untouched
-    // rows (the item + skill + surviving shortcuts) all in one write.
+    // Overwrites slot 0, deletes slot 3 and replaces the macro, all in one `StorePlayer`.
+    // The rows that did not change must stay.
     let mut save = save_from(&loaded);
     // A base `characters` column (pccafe_points) round-trips through the flush.
     save.base.pccafe_points = 4200;
-    // CT_0 `isin7sdungeon` too.
     save.base.in_seven_signs_dungeon = true;
     for sc in save
         .shortcuts
@@ -602,9 +589,8 @@ async fn shortcuts_and_macros_persist() {
     test_db.remove().await;
 }
 
-/// G10: friendship rows round-trip — the pair insert writes both directions,
-/// the reload joins the friend's name/level/class, and the pair delete
-/// removes both rows.
+/// Adding a friend writes a row for both characters, and removing one deletes both. The
+/// list also has the friend's name, level and class.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn friendships_persist() {
     let test_db = commons::db::testing::TestDb::new("g10").await;
@@ -709,9 +695,7 @@ async fn friendships_persist() {
     test_db.remove().await;
 }
 
-/// G11: quest-state rows persist and reload through the real DB thread —
-/// var upserts, the repeatable/non-repeatable delete split, and the
-/// orphan-var filter (vars without a `<state>` row don't load).
+/// Variables of a quest without a `<state>` row are not loaded.
 #[tokio::test]
 async fn quest_states_persist() {
     use gameserver::model::quest::{QuestState, state};
@@ -784,10 +768,7 @@ async fn quest_states_persist() {
         _ => panic!("expected CharactersLoaded"),
     }
 
-    // Non-repeatable exit (COMPLETED, vars cleared): flushing the quest with an
-    // empty var set makes the reconcile drop the old `cond` row and keep only
-    // the `<state>` row — Java's `keep_state` delete, now a consequence of the
-    // full-state rewrite.
+    // A completed quest keeps only its `<state>` row.
     {
         let mut save = save_from(&loaded);
         save.quests.insert(
@@ -844,10 +825,8 @@ async fn quest_states_persist() {
     test_db.remove().await;
 }
 
-/// Recommendations round-trip through the CT_0 `characters` columns and
-/// `character_recommends`: a new character has nothing to give (CT_0
-/// `Player.create`), a flush persists the counters and the day stamp, and the
-/// day's list is added to and cleared.
+/// A new character has no recommendations to give. The list of characters recommended today
+/// is stored and can be cleared.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn recommendations_persist() {
     let test_db = commons::db::testing::TestDb::new("reco").await;
@@ -871,14 +850,14 @@ async fn recommendations_persist() {
         db::EventTx(event_tx),
     );
 
-    // Create → nothing to give until the next 13:00.
+    // A new character has no recommendations to give until the next 13:00.
     cmd_tx
         .send(DbCommand::CreateCharacter {
             client_id: 1,
             data: new_char("Recruit"),
         })
         .unwrap();
-    // CT_0 sends the fresh list before CharCreateOk.
+    // The new character list comes before `CharCreateOk`.
     let loaded = match recv(&event_rx) {
         DbEvent::CharactersLoaded { chars, .. } => {
             assert_eq!(
@@ -910,7 +889,6 @@ async fn recommendations_persist() {
         })
         .unwrap();
 
-    // Reload → the flushed counts survive.
     cmd_tx
         .send(DbCommand::LoadCharacters {
             client_id: 1,
@@ -976,10 +954,8 @@ async fn recommendations_persist() {
     test_db.remove().await;
 }
 
-/// G13.9: skill reuse cooldowns round-trip through `character_skills_save`
-/// (Java `storeEffect`/`restoreEffects`, reuse half). A cooldown ending in the
-/// future survives the reload; one that already elapsed while offline is
-/// filtered out; and a flush with no cooldowns clears the table.
+/// A skill's cooldown is stored with the time it ends. One that has ended while the player
+/// was offline is not loaded. Saving without cooldowns clears the table.
 #[tokio::test]
 async fn skill_reuse_cooldowns_persist() {
     let test_db = commons::db::testing::TestDb::new("g139").await;
@@ -1087,13 +1063,8 @@ async fn skill_reuse_cooldowns_persist() {
     test_db.remove().await;
 }
 
-/// Active buffs round-trip through `character_skills_save` (Java
-/// `storeEffect`/`restoreEffects`, buff half). The stored `remaining_time` is
-/// relative and comes back **verbatim** however much wall-clock time passed —
-/// a buff's countdown is frozen while the character is offline, which is the
-/// whole difference between this and `skill_reuse_cooldowns_persist` above.
-/// Buff and reuse rows also have to coexist in the one table without either
-/// kind bleeding into the other's load.
+/// Buffs do not run out while the player is offline, so their remaining time comes back
+/// unchanged. Buffs and cooldowns share the table `character_skills_save` and must not mix.
 #[tokio::test]
 async fn active_buffs_persist_with_frozen_countdown() {
     let test_db = commons::db::testing::TestDb::new("buffsave").await;
@@ -1214,12 +1185,8 @@ async fn active_buffs_persist_with_frozen_countdown() {
     test_db.remove().await;
 }
 
-/// G29: a pet row round-trips through the real `pets` table — written by the
-/// character flush, keyed by its collar's object id, and reloaded at login.
-///
-/// This is the gate's "and it persists": the in-memory half is covered by
-/// `servitor_tests`, but only this exercises the actual schema, so a column
-/// name or bind-order mistake shows up here rather than in production.
+/// A pet's row in `pets` is saved with the character and belongs to the object id of its
+/// collar.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn pets_persist() {
     let test_db = commons::db::testing::TestDb::new("g29pets").await;
@@ -1253,7 +1220,7 @@ async fn pets_persist() {
     cmd_tx
         .send(DbCommand::CreateCharacter { client_id: 1, data })
         .unwrap();
-    // CT_0 sends the fresh list before CharCreateOk.
+    // The new character list comes before `CharCreateOk`.
     let loaded = match recv(&event_rx) {
         DbEvent::CharactersLoaded { chars, .. } => {
             assert!(chars[0].pets.is_empty(), "a new character owns no pets");
@@ -1278,18 +1245,16 @@ async fn pets_persist() {
         exp: 12_345,
         sp: 67,
         fed: 140,
-        // Java stores this as the literal string "true"/"false"; the reconnect
-        // resummon reads it back to decide whether the pet was out at logout.
+        // Tells whether the pet was out at logout. It is then summoned again at login.
         restore: true,
     }];
-    // A servitor row rides along: unlike a pet it has no collar, so it is
-    // rebuilt from the summoning skill id on the next login.
+    // A servitor has no collar as pets have. It is made again from its summoning skill at
+    // the next login.
     save.summons = vec![db::SummonRow {
         summon_skill_id: 1111,
         cur_hp: 320,
         cur_mp: 45,
         remaining_secs: 900,
-        // The servitor's own buffs ride with it.
         buffs: vec![db::SkillBuffRow {
             skill_id: 1144,
             skill_level: 1,
@@ -1343,8 +1308,8 @@ async fn pets_persist() {
         _ => panic!("expected CharactersLoaded"),
     };
 
-    // A second flush must *update* the row, not duplicate it — the upsert runs
-    // on every save, so a wrong conflict target would grow the table forever.
+    // The second save must change the row and not add another. This runs on every save, so
+    // the table would grow forever.
     let mut save = save_from(&reloaded);
     save.pets[0].fed = 30;
     save.pets[0].level = 6;
@@ -1382,10 +1347,7 @@ async fn pets_persist() {
     test_db.remove().await;
 }
 
-/// Current CP round-trips through `characters.curCp` (Java `storeCharBase`
-/// writes it, `Player.restore` reads it back). The loader used to drop the
-/// column entirely, so a flushed CP value was written and then ignored on the
-/// next login.
+/// The current CP is stored in `characters.curCp`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn current_cp_persists() {
     let test_db = commons::db::testing::TestDb::new("cp").await;
@@ -1415,10 +1377,9 @@ async fn current_cp_persists() {
             data: new_char("Cepe"),
         })
         .unwrap();
-    // CT_0 sends the fresh list before CharCreateOk.
+    // The new character list comes before `CharCreateOk`.
     let loaded = match recv(&event_rx) {
         DbEvent::CharactersLoaded { chars, .. } => {
-            // Java stores a fresh character's `curCp` as the status default, 0.
             assert_eq!(chars[0].cur_cp, 0.0, "new character starts at 0 CP");
             chars[0].clone()
         }
@@ -1463,11 +1424,8 @@ async fn current_cp_persists() {
     test_db.remove().await;
 }
 
-/// **`characters.expBeforeDeath` survives the relog.** Java writes it in
-/// `UPDATE_CHARACTER` and reads it in `restore`, which is what lets a player
-/// die, log out, come back and *then* be resurrected with a share of the exp
-/// the death took. The port kept the value on the live `Player` only, so the
-/// logout threw it away and the resurrection restored nothing.
+/// A player who logs out while dead can still be resurrected after the next login and get
+/// back a share of the lost XP (`characters.expBeforeDeath`).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn restorable_exp_survives_a_relog() {
     let test_db = commons::db::testing::TestDb::new("rexp").await;
@@ -1497,7 +1455,7 @@ async fn restorable_exp_survives_a_relog() {
             data: new_char("Cepe"),
         })
         .unwrap();
-    // CT_0 sends the fresh list before CharCreateOk.
+    // The new character list comes before `CharCreateOk`.
     let loaded = match recv(&event_rx) {
         DbEvent::CharactersLoaded { chars, .. } => {
             assert_eq!(
@@ -1516,8 +1474,7 @@ async fn restorable_exp_survives_a_relog() {
         }
     ));
 
-    // Die (the penalty already applied), then log out: the column holds the
-    // **pre-death** total, which is what Java's `restoreExp` subtracts from.
+    // The column holds the XP from before the death.
     let mut save = save_from(&loaded);
     save.base.exp = 1_000_000;
     save.base.exp_before_death = 1_240_000;
@@ -1551,8 +1508,8 @@ async fn restorable_exp_survives_a_relog() {
     test_db.remove().await;
 }
 
-/// Starts a DB thread on `url` and returns it with its first id block — the
-/// one it hands the game thread unprompted at boot.
+/// Starts the database thread and returns it with its first block of ids, which it sends
+/// without being asked.
 fn boot_db_thread(
     url: &str,
 ) -> (
@@ -1590,10 +1547,8 @@ fn boot_db_thread(
     (cmd_tx, event_rx, handle, start)
 }
 
-/// After a restart, object ids must resume above every id already stored.
-/// The high-water mark comes from `MAX(charId)` / `MAX(object_id)`; on
-/// PostgreSQL an `INTEGER`'s `MAX` decoded as `i64` failed, read as "no rows",
-/// and ids restarted from the bottom — onto existing characters and items.
+/// New object ids must be higher than every stored one, or they would clash with existing
+/// characters and items.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn ids_resume_above_the_stored_ones_after_a_restart() {
     let test_db = commons::db::testing::TestDb::new("nextid").await;
@@ -1613,7 +1568,7 @@ async fn ids_resume_above_the_stored_ones_after_a_restart() {
             data: hero,
         })
         .unwrap();
-    // CT_0 sends the fresh list before CharCreateOk.
+    // The new character list comes before `CharCreateOk`.
     let char_id = match recv(&event_rx) {
         DbEvent::CharactersLoaded { chars, .. } => chars[0].object_id,
         _ => panic!("expected CharactersLoaded"),
@@ -1644,8 +1599,7 @@ async fn ids_resume_above_the_stored_ones_after_a_restart() {
     test_db.remove().await;
 }
 
-/// CT_0 `Player.create`: only the first character created on an account is a
-/// newbie (`accountCharNumber == 0`), and the flag survives a reload.
+/// Only the first character of an account is a newbie.
 #[tokio::test]
 async fn only_the_first_character_of_an_account_is_a_newbie() {
     let test_db = commons::db::testing::TestDb::new("newbie").await;
@@ -1700,8 +1654,7 @@ async fn only_the_first_character_of_an_account_is_a_newbie() {
         .unwrap();
 }
 
-/// CT_0 `CharacterCreate.startTutorialQuest`: the tutorial's state is created
-/// STARTED with the character, and loads back with it.
+/// The tutorial starts when the character is created.
 #[tokio::test]
 async fn quests_started_at_creation_load_back_started() {
     let test_db = commons::db::testing::TestDb::new("created_quests").await;
@@ -1824,10 +1777,8 @@ async fn castle_tax_and_functions_survive_a_restart() {
     test_db.remove().await;
 }
 
-/// CT_0 `saveSevenSignsData` UPDATEs and only `setPlayerInfo` INSERTs: the
-/// periodic save of a player whose row is gone (the character was deleted)
-/// must not bring the row back, or it would count as a cabal member again
-/// after the next restart.
+/// The periodic save must not bring back the row of a deleted character, or it would count
+/// as a member of its side again after a restart.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_seven_signs_save_never_recreates_a_deleted_row() {
     use models::entity::seven_signs;

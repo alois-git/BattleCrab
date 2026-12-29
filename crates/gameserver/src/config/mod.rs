@@ -1,8 +1,4 @@
-//! Port of the game-server sections of `org.l2jmobius.Config`.
-//!
-//! Reads the **existing** `dist/game/config/*.ini` files verbatim through the
-//! shared [`PropertiesParser`](commons::config::PropertiesParser). Ported
-//! incrementally: each milestone adds the ini files / keys its subsystem needs.
+//! The settings of the game server, read from the `.ini` files in `dist/game/config`.
 
 pub mod auto_play;
 pub mod auto_potions;
@@ -63,47 +59,41 @@ pub use rates::RatesConfig;
 pub use security::SecurityConfig;
 pub use server::ServerConfig;
 
-/// The config keys the combat/AI/reward systems read at runtime, bundled so
-/// they travel to the game thread as one value (`World.cfg`). Tests get Java
-/// defaults via `Default` (notably ×1 rates).
+/// The settings that the game thread needs while the server runs.
 #[derive(Debug, Clone, Default)]
 pub struct CombatConfig {
-    /// `Server.ini`. Carried here so the game loop can reach the scheduled
-    /// restart settings; the network half is read once at boot in `main`.
+    /// `Server.ini`. The game loop needs it for the scheduled restarts.
     pub server: ServerConfig,
     pub character: CharacterConfig,
     pub npc: NpcConfig,
     pub rates: RatesConfig,
-    /// `PVP.ini` — flag timers, `AwardPKKillPVPPoint`, the (inert) anti-feed block.
+    /// `PVP.ini`: how long the PvP flag lasts, and what happens after a kill.
     pub pvp: PvpConfig,
-    /// `Olympiad.ini` — the season clock, point economy and match rules.
+    /// `Olympiad.ini`: the seasons, the points and the rules of the matches.
     pub olympiad: OlympiadConfig,
-    /// `GrandBoss.ini` respawn windows, read by the grand-boss lifecycle.
+    /// `GrandBoss.ini`: when the grand bosses come back.
     pub grand_boss: GrandBossConfig,
-    /// General.ini runtime keys the game thread reads (ground-item auto-destroy,
-    /// …). The GM-startup keys of `GeneralConfig` travel separately via
-    /// `data.gm`; this carries the rest.
+    /// `General.ini`, except for the keys about the login of a GM, which are in `data.gm`.
     pub general: GeneralConfig,
     /// Community board (BBS) settings + the buff/teleport whitelists.
     pub community_board: CommunityBoardConfig,
     /// `Custom/PremiumSystem.ini` — the account-premium reward multipliers.
     pub premium: PremiumConfig,
-    /// `Feature.ini` — the wyvern-riding gates (WyvernManager reads them).
+    /// `Feature.ini`: castles, wyverns and clan reputation.
     pub feature: FeatureConfig,
-    /// `ConquerableHallSiege.ini` — the clan-hall siege rules.
+    /// `ConquerableHallSiege.ini`: the rules for clan halls that are won in a siege.
     pub conquerable_hall_siege: ConquerableHallSiegeConfig,
     /// `Custom/OfflineTrade.ini` — the offline-shop lifecycle.
     pub offline_trade: OfflineTradeConfig,
     /// `Custom/DualboxCheck.ini` — the per-IP participation caps.
     pub dualbox: DualboxConfig,
-    /// `Custom/ChampionMonsters.ini` — the champion-monster lottery and its
-    /// stat / reward multipliers.
+    /// `Custom/ChampionMonsters.ini`: stronger versions of ordinary monsters.
     pub champion: ChampionConfig,
     /// `Custom/Banking.ini` — the adena ↔ goldbar voiced commands.
     pub banking: BankingConfig,
-    /// `Custom/BossAnnouncements.ini` — the server-wide boss spawn lines.
+    /// `Custom/BossAnnouncements.ini`: the messages when a boss appears.
     pub boss_announcements: BossAnnouncementsConfig,
-    /// `Custom/OnlineInfo.ini` + `PrivateStoreRange.ini` + `WalkerBotProtection.ini`.
+    /// `Custom/OnlineInfo.ini`, `PrivateStoreRange.ini` and `WalkerBotProtection.ini`
     pub custom_misc: CustomMiscConfig,
     /// `Custom/AllowedPlayerRaces.ini` — read by character creation, which runs
     /// on the game thread like everything else.
@@ -124,16 +114,13 @@ pub struct CombatConfig {
     pub custom_mail: CustomMailConfig,
     /// `Custom/AutoPlay.ini` — the `.play` auto-hunt panel and loops.
     pub auto_play: AutoPlayConfig,
-    /// `FloodProtector.ini` — the per-client packet rate limits, read by the
-    /// dispatch gate.
+    /// `FloodProtector.ini`: how often a client may send certain packets.
     pub flood_protector: FloodProtectorsConfig,
-    /// The `Say2` filters — `chatfilter.txt` + `BanChatChannels`.
+    /// The forbidden words in chat.
     pub chat_filter: ChatFilterConfig,
 }
 
-/// Aggregate of every loaded config section, owned for the process lifetime
-/// (mirrors the giant static `Config` class, but as an owned value we pass
-/// around rather than global mutable state — decision #4).
+/// All settings. They are loaded once and passed to the parts that need them.
 pub struct Config {
     pub server: ServerConfig,
     pub character: CharacterConfig,
@@ -164,40 +151,29 @@ pub struct Config {
     pub custom_mail: CustomMailConfig,
     pub auto_play: AutoPlayConfig,
     pub flood_protector: FloodProtectorsConfig,
-    /// `Network.ini` — the outbound drop policy (Java `ConnectionConfig`).
+    /// `Network.ini`: which packets are dropped when a client is too slow.
     pub network: network::NetworkConfig,
-    /// `Security.ini` — transport-level flood limits (no Java counterpart).
+    /// `Security.ini`: limits on connections and packets.
     pub security: SecurityConfig,
     pub chat_filter: ChatFilterConfig,
 
     /// Network (subnet, host) pairs advertised to the login server.
     pub ip_config: IpConfig,
 
-    /// Game-server identity on the login server (`hexid.txt` / generated).
+    /// How the game server identifies itself to the login server.
     pub hex_id: Vec<u8>,
     pub server_id: i32,
 
-    /// Whether the login server should reserve the GS host on login
-    /// (`RESERVE_HOST_ON_LOGIN`) — still a stock default, the key is not in
-    /// any `.ini` this port reads.
+    /// Whether the login server keeps this server's address for the login. There is no
+    /// setting for it.
     pub reserve_host_on_login: bool,
-    /// `General.ini`'s `ServerGMOnly` (**False** here): register with the login
-    /// server as `STATUS_GM_ONLY` rather than `STATUS_AUTO`.
-    ///
-    /// Java also restores *this* value when a shutdown is aborted
-    /// (`Shutdown.java`: `setServerStatus(SERVER_GMONLY ? GM_ONLY : AUTO)`),
-    /// which is the difference between a cancelled restart reopening the server
-    /// and reopening it to GMs only.
+    /// The server registers as open only to GMs. It also goes back to this state when a
+    /// shutdown is cancelled.
     pub server_gmonly: bool,
 }
 
-/// Joins a datapack-relative path from an ini file onto the datapack root.
-///
-/// Leading `./` is stripped first, because the shipped inis write paths as
-/// `./data/geodata/` and `{root}./data/...` would only work by accident.
-/// Absolute paths are returned untouched: an operator who wrote one meant it,
-/// and silently reinterpreting it under the datapack would be worse than
-/// ignoring the root.
+/// Joins a path from an ini file with the data directory. A leading `./` is removed. An
+/// absolute path is returned as it is.
 pub(crate) fn datapack_path(root: &str, value: &str) -> String {
     if std::path::Path::new(value).is_absolute() {
         return value.to_string();
@@ -206,21 +182,15 @@ pub(crate) fn datapack_path(root: &str, value: &str) -> String {
 }
 
 impl Config {
-    /// Java: `Config.load(ServerMode.GAME)`. Reads from the process working
-    /// directory; `load_from` is the form that takes an explicit datapack root.
+    /// Loads from the working directory.
     pub fn load() -> Self {
         Self::load_from("")
     }
 
-    /// Loads every ini under `root`, which is a **prefix** joined directly onto
-    /// each file's relative path — so it must end in `/` (or be empty, meaning
-    /// the working directory). Same convention as `GameData::load_from`.
+    /// Loads all files under `root`, a prefix that must end in `/` or be empty.
     ///
-    /// This is what lets the server run without chdir'ing into `dist/game`:
-    /// the datapack is addressed explicitly, so paths that are *not* part of
-    /// the datapack — above all the SQLite `URL`, which is shared with the
-    /// login server — keep resolving against the directory the process was
-    /// actually started in.
+    /// The server does not change its working directory. Paths that do not belong to the
+    /// data, such as the SQLite `URL`, are therefore not affected by `root`.
     pub fn load_from(root: &str) -> Self {
         let server = ServerConfig::load_from(root);
         let character = CharacterConfig::load_from(root);
@@ -294,11 +264,6 @@ impl Config {
             hex_id: hex.hex_id,
             server_id: hex.server_id,
             reserve_host_on_login: false,
-            // `General.ini`'s `ServerGMOnly` — this used to be a hard-coded
-            // `false` beside a note saying "wired to config in a later
-            // milestone". The status it drives is what the login server shows
-            // in the server list, so an operator who set the key was
-            // advertising an open server while believing it closed.
             server_gmonly: server_gm_only,
         }
     }
@@ -363,8 +328,7 @@ mod datapack_path_tests {
 
     #[test]
     fn keeps_parent_traversal_so_backup_path_still_escapes_the_datapack() {
-        // BackupPath is `../backup/`, i.e. dist/backup — trimming this the way
-        // `./` is trimmed would silently relocate backups inside the datapack.
+        // A leading `../` must stay, or the backups would end up inside the data directory.
         assert_eq!(
             datapack_path("dist/game/", "../backup/"),
             "dist/game/../backup/"

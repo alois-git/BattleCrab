@@ -1,15 +1,12 @@
-//! CT_0 `ai/areas/ImperialTomb/ImperialTombRooms`: the rooms of the Imperial
-//! Tomb refill the way the retail makers did. Groups are named after them,
+//! Refills the rooms of the Imperial Tomb with monsters. The spawn groups are named
 //! `godard14_<room>_<maker>`.
 //!
-//! - Rooms 05-08: killing the unique Soldier Scarab fills the room's second
-//!   maker.
-//! - Rooms 09-11: each death fills one of the three makers at random, after
-//!   the delay of the dead one's maker.
-//! - Rooms 12-14: the first maker refills seven times, then the elite second
-//!   maker comes; its deaths start the seven again.
-//! - Rooms 18-20: the first maker stands only while the Seer of Blood is
-//!   dead.
+//! - Rooms 05-08: killing the unique Soldier Scarab fills the room's second group.
+//! - Rooms 09-11: each death fills one of the three groups at random, after the delay of
+//!   the dead monster's group.
+//! - Rooms 12-14: the first group refills seven times, then the elite second group comes.
+//!   Its deaths start the seven refills again.
+//! - Rooms 18-20: the first group is there only while the Seer of Blood is dead.
 
 use crate::game_loop::npc::spawn_scripts;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -69,7 +66,7 @@ const SEER_ROOMS: [&str; 3] = ["18", "19", "20"];
 
 #[derive(Default)]
 pub struct ImperialTombRooms {
-    /// Serial room → refills of its first maker left before the elites.
+    /// How often the first maker of each room still refills before the elites come.
     serial_loops: Mutex<HashMap<String, u32>>,
 }
 

@@ -1,6 +1,6 @@
-//! Saga of the Arcana Lord (91) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00091_SagaOfTheArcanaLord/Q00091_SagaOfTheArcanaLord.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 91: Saga of the Arcana Lord.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00091_SagaOfTheArcanaLord",
         description: "Saga of the Arcana Lord",
         html_dir: "quests/Q00091_SagaOfTheArcanaLord",
-        npc: [31605, 31622, 31585, 31608, 31586, 31646, 31647, 31651, 31654, 31655, 31658, 31608],
-        items: [7080, 7604, 7081, 7506, 7289, 7320, 7351, 7382, 7413, 7444, 7110, 0],
+        npc: [
+            31605, 31622, 31585, 31608, 31586, 31646, 31647, 31651, 31654, 31655, 31658, 31608,
+        ],
+        items: [
+            7080, 7604, 7081, 7506, 7289, 7320, 7351, 7382, 7413, 7444, 7110, 0,
+        ],
         mob: [27313, 27240, 27310],
         guardian: 27214,
         class_id: 96,

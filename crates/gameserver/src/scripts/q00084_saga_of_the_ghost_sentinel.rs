@@ -1,6 +1,6 @@
-//! Saga of the Ghost Sentinel (84) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00084_SagaOfTheGhostSentinel/Q00084_SagaOfTheGhostSentinel.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 84: Saga of the Ghost Sentinel.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00084_SagaOfTheGhostSentinel",
         description: "Saga of the Ghost Sentinel",
         html_dir: "quests/Q00084_SagaOfTheGhostSentinel",
-        npc: [30702, 31587, 31604, 31640, 31635, 31646, 31649, 31652, 31654, 31655, 31659, 31641],
-        items: [7080, 7521, 7081, 7499, 7282, 7313, 7344, 7375, 7406, 7437, 7107, 0],
+        npc: [
+            30702, 31587, 31604, 31640, 31635, 31646, 31649, 31652, 31654, 31655, 31659, 31641,
+        ],
+        items: [
+            7080, 7521, 7081, 7499, 7282, 7313, 7344, 7375, 7406, 7437, 7107, 0,
+        ],
         mob: [27298, 27233, 27307],
         guardian: 27216,
         class_id: 109,

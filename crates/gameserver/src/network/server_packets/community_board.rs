@@ -1,17 +1,13 @@
-//! `ShowBoard` (0x7B) — the community-board (BBS) window. Port of
-//! `serverpackets/ShowBoard`. The board content is delivered as up to three
-//! packets tagged `101`/`102`/`103` (the client reassembles them); see
-//! [`crate::game_loop::community_board::send_cb_html`] for the chunker that is
-//! the runtime side of Java's `Util.sendCBHtml`.
+//! The window of the community board (0x6E). Its content is sent in up to three packets
+//! with the ids 101, 102 and 103, which the client puts together.
+//! [`crate::game_loop::community_board::send_cb_html`] splits it.
 
 use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// The eight fixed leading strings Java's `writeImpl` always writes before the
-/// content: the top nav bypasses the client binds to its board buttons. We
-/// send the same set verbatim (the retail boards behind most of them are not
-/// ported yet — the client just needs the strings present).
+/// The commands of the buttons at the top of the board. The client expects all eight before
+/// the content.
 const NAV_BYPASSES: [&str; 8] = [
     "bypass _bbshome",    // top
     "bypass _bbsgetfav",  // favorite
@@ -23,15 +19,13 @@ const NAV_BYPASSES: [&str; 8] = [
     "bypass bbs_add_fav", // add fav.
 ];
 
-/// `new ShowBoard(htmlCode, id)`: one content packet. `id` is the client's
-/// reassembly tag (`"101"`/`"102"`/`"103"`, or `"1001"` for the multi-edit
-/// window). A `None` chunk reproduces Java's `id + "" + null` — the
-/// literal string `"null"` the client treats as an empty continuation.
+/// One part of the content. `id` is 101, 102 or 103, or 1001 for a form. `None` is sent as
+/// the text "null", which the client treats as empty.
 pub fn show_board(id: &str, html: Option<&str>) -> Vec<u8> {
     write(1, &format!("{id}\u{0008}{}", html.unwrap_or("null")))
 }
 
-/// `new ShowBoard()`: the hide/close variant — `showBoard = 0`, empty content.
+/// Closes the community board.
 pub fn show_board_hide() -> Vec<u8> {
     write(0, "")
 }
@@ -47,11 +41,8 @@ fn write(show_board: u8, content: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `RadarControl` (0xF1) — place/remove a world-map marker. Port of
-/// `serverpackets/RadarControl`: `showRadar` (0 = show, 1 = delete, 2 = add),
-/// `type`, then the target `x`/`y`/`z`. Used by the community-board drop
-/// search's `_bbs_npc_trace` (Java `Radar.addMarker`, which sends the pair
-/// `(2, 2, …)` then `(0, 1, …)`).
+/// Shows or removes a mark on the map (0xEB). `show_radar` is 0 to show, 1 to delete and 2
+/// to add. The drop search uses it to show a monster.
 pub fn radar_control(show_radar: i32, radar_type: i32, x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::RADAR_CONTROL);

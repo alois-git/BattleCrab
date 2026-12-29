@@ -1,5 +1,4 @@
-//! Watching Eyes (601) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00601_WatchingEyes/Q00601_WatchingEyes.java`.
+//! Quest 601: Watching Eyes.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -17,7 +16,12 @@ const PROOF_OF_AVENGER: i32 = 7188;
 const MIN_LEVEL: i32 = 71;
 /// Reward item (0 = adena only, no exp), adena, and the roll (of 100) it
 /// is below.
-const REWARDS: [(i32, i64, i32); 4] = [(6699, 90000, 20), (6698, 80000, 40), (6700, 40000, 50), (0, 230000, 100)];
+const REWARDS: [(i32, i64, i32); 4] = [
+    (6699, 90000, 20),
+    (6698, 80000, 40),
+    (6700, 40000, 50),
+    (0, 230000, 100),
+];
 
 pub struct Q00601WatchingEyes;
 
@@ -47,7 +51,13 @@ impl QuestScript for Q00601WatchingEyes {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[DISCIPLES_OF_PROTECTION, DISCIPLES_OF_PUNISHMENT, DISCIPLES_OF_PUNISHMENT_2, DISCIPLES_OF_AUTHORITY, DISCIPLES_OF_AUTHORITY_2]
+        &[
+            DISCIPLES_OF_PROTECTION,
+            DISCIPLES_OF_PUNISHMENT,
+            DISCIPLES_OF_PUNISHMENT_2,
+            DISCIPLES_OF_AUTHORITY,
+            DISCIPLES_OF_AUTHORITY_2,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -87,7 +97,12 @@ impl QuestScript for Q00601WatchingEyes {
             state::CREATED => htmltext = "31683-01.htm".into(),
             state::STARTED => match ctx.cond() {
                 1 => {
-                    htmltext = if ctx.has_quest_items(&[PROOF_OF_AVENGER]) { "31683-05.htm" } else { "31683-04.htm" }.into();
+                    htmltext = if ctx.has_quest_items(&[PROOF_OF_AVENGER]) {
+                        "31683-05.htm"
+                    } else {
+                        "31683-04.htm"
+                    }
+                    .into();
                 }
                 2 => htmltext = "31683-06.htm".into(),
                 _ => {}

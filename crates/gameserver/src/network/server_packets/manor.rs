@@ -5,17 +5,14 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// `ExSetCompassZoneCode` values this slice can produce (Java declares
-/// seven; the siege/PvP/altered codes wait for their zone types).
+/// The kinds of zones that the compass can show.
 pub mod compass_zone {
     pub const PEACE: i32 = 0x0C;
     pub const SEVEN_SIGNS: i32 = 0x0D;
     pub const GENERAL: i32 = 0x0F;
 }
 
-/// Port of `serverpackets/ExSetCompassZoneCode` — the client's compass zone
-/// indicator (peace icon vs general), sent by `Player.revalidateZone` when
-/// the code changes.
+/// What the compass shows (0xFE 0x32), such as a peace zone. Sent when it changes.
 pub fn ex_set_compass_zone_code(code: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -24,8 +21,7 @@ pub fn ex_set_compass_zone_code(code: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `ExSendManorList` — every castle, sorted by residence id, as
-/// `id` + lower-cased name. Java sends it whatever `AllowManor` says.
+/// The names of all castles, sorted by id (0xFE 0x1B). Sent even if `AllowManor` is off.
 pub fn ex_send_manor_list(castles: &[(i32, String)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -38,18 +34,16 @@ pub fn ex_send_manor_list(castles: &[(i32, String)]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// One seed line for [`ex_show_seed_setting`] — the owner's editable seed setup
-/// (`ExShowSeedSetting`). The static half comes from the seed catalogue + item
-/// reference prices; `current`/`next` are the `(start_amount, price)` the owner
-/// has set for each period (`None` = unset, written as `0, 0`).
+/// One seed in the window where the owner of a castle chooses what to sell. `current` and
+/// `next` are the amount and price for this period and the next, or `None` if not set.
 pub struct SeedSettingEntry {
     pub seed_id: i32,
     pub level: i32,
     pub reward1_item_id: i32,
     pub reward2_item_id: i32,
-    /// `Seed.getSeedLimit` — the max sales the owner may set next period.
+    /// How many seeds the owner can sell at most.
     pub seed_limit: i32,
-    /// `Seed.getSeedReferencePrice` — the castle's per-unit production cost.
+    /// What one seed costs the castle.
     pub seed_reference_price: i32,
     pub seed_min_price: i32,
     pub seed_max_price: i32,
@@ -57,9 +51,7 @@ pub struct SeedSettingEntry {
     pub next: Option<(i32, i32)>,
 }
 
-/// CT_0 `ExShowSeedSetting` — the owner's "Edit Seed Setup"
-/// window (`manor_menu_select` request 7). One line per seed the castle can
-/// farm.
+/// The window where the owner of a castle chooses the seeds to sell (0xFE 0x1F).
 pub fn ex_show_seed_setting(manor_id: i32, seeds: &[SeedSettingEntry]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -87,14 +79,14 @@ pub fn ex_show_seed_setting(manor_id: i32, seeds: &[SeedSettingEntry]) -> Vec<u8
     w.into_bytes()
 }
 
-/// One crop line for [`ex_show_crop_setting`] — the owner's editable crop setup
-/// (`ExShowCropSetting`). `current`/`next` are `(start_amount, price, reward)`.
+/// One crop in [`ex_show_crop_setting`]. `current` and `next` are `(start_amount, price,
+/// reward)`.
 pub struct CropSettingEntry {
     pub crop_id: i32,
     pub level: i32,
     pub reward1_item_id: i32,
     pub reward2_item_id: i32,
-    /// `Seed.getCropLimit` — the max buys the owner may set next period.
+    /// How many crops the owner can buy at most.
     pub crop_limit: i32,
     pub crop_min_price: i32,
     pub crop_max_price: i32,
@@ -102,8 +94,7 @@ pub struct CropSettingEntry {
     pub next: Option<(i32, i32, u8)>,
 }
 
-/// CT_0 `ExShowCropSetting` — the owner's "Edit Crop Setup"
-/// window (`manor_menu_select` request 8).
+/// The window where the owner of a castle chooses the crops to buy (0xFE 0x20).
 pub fn ex_show_crop_setting(manor_id: i32, crops: &[CropSettingEntry]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -118,7 +109,7 @@ pub fn ex_show_crop_setting(manor_id: i32, crops: &[CropSettingEntry]) -> Vec<u8
         w.write_u8(1);
         w.write_i32(c.reward2_item_id);
         w.write_i32(c.crop_limit);
-        w.write_i32(0); // Java "???"
+        w.write_i32(0);
         w.write_i32(c.crop_min_price);
         w.write_i32(c.crop_max_price);
         let (cur_buy, cur_price, cur_reward) = c.current.unwrap_or((0, 0, 0));
@@ -133,26 +124,20 @@ pub fn ex_show_crop_setting(manor_id: i32, crops: &[CropSettingEntry]) -> Vec<u8
     w.into_bytes()
 }
 
-/// One reference-crop line for [`ex_show_manor_default_info`] — the static seed
-/// catalogue view (Java resolves the two reference prices from item data).
+/// One crop in the overview of all crops.
 pub struct ManorDefaultEntry {
     pub crop_id: i32,
     pub level: i32,
-    /// `Seed.getSeedReferencePrice()` = the seed item's reference price.
     pub seed_reference_price: i32,
-    /// `Seed.getCropReferencePrice()` = the crop item's reference price.
     pub crop_reference_price: i32,
-    /// `Seed.getReward(1)` / `getReward(2)` item ids.
+    /// The two items that the crop can be exchanged for.
     pub reward1_item_id: i32,
     pub reward2_item_id: i32,
 }
 
-/// CT_0 `ExShowManorDefaultInfo` — the "Seed/Crop reference" table the manor
-/// menu opens (`manor_menu_select` request 5; the chamberlain hides the
-/// purchase/sales buttons, the Manor Manager shows them). Java builds it
-/// from `CastleManorManager.getCrops()` (one seed per distinct crop id). The
-/// two per-line prices are the seed/crop items' reference prices, resolved from
-/// item data by the caller.
+/// The overview of all crops, one line each (0xFE 0x1E). `hide_buttons` hides the buttons
+/// for buying and selling, which only the Manor Manager shows. The caller looks up the
+/// reference prices.
 pub fn ex_show_manor_default_info(crops: &[ManorDefaultEntry], hide_buttons: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -172,14 +157,12 @@ pub fn ex_show_manor_default_info(crops: &[ManorDefaultEntry], hide_buttons: boo
     w.into_bytes()
 }
 
-/// One seed-production line for [`ex_show_seed_info`], flattening the fields
-/// Java reads from a `SeedProduction` plus its resolved `Seed`. Unknown seed ⇒
-/// `seed_level = 0` and both reward item ids `0` (Java's `s == null` branch).
+/// One seed that a castle sells. For an unknown seed the level and both rewards are 0.
 pub struct SeedInfoEntry {
     pub seed_id: i32,
-    /// `SeedProduction.getAmount` — quantity left to sell.
+    /// How many are left to sell.
     pub amount: i32,
-    /// `SeedProduction.getStartAmount` — the quantity originally set up.
+    /// How many there were at the start.
     pub start_amount: i32,
     pub price: i32,
     pub seed_level: i32,
@@ -187,10 +170,8 @@ pub struct SeedInfoEntry {
     pub reward2_item_id: i32,
 }
 
-/// CT_0 `ExShowSeedInfo` — the "Seed Purchase" manor dialog
-/// (`OnNpcManorBypass` request 3), listing what the castle's manor currently
-/// sells. `seeds = None` mirrors Java's `_seeds == null` (a next-period view
-/// with no setup): the header is written with a `0` count and nothing else.
+/// The seeds that a castle sells (0xFE 0x1C). `None` means that nothing is set for the next
+/// period yet, and sends an empty list.
 pub fn ex_show_seed_info(
     manor_id: i32,
     hide_buttons: bool,
@@ -221,30 +202,25 @@ pub fn ex_show_seed_info(
     w.into_bytes()
 }
 
-/// One crop-procurement line for [`ex_show_crop_info`], flattening the fields
-/// Java reads from a `CropProcure` plus its resolved `Seed`. When the seed
-/// can't be resolved Java writes `seed_level = 0` and both reward item ids as
-/// `0`, so a caller with no seed data supplies those defaults directly.
+/// One crop that a castle buys. For an unknown crop the level and both rewards are 0.
 pub struct CropInfoEntry {
     pub crop_id: i32,
-    /// `CropProcure.getAmount` — remaining quantity the manor will still buy.
+    /// How many the castle still buys.
     pub amount: i32,
-    /// `CropProcure.getStartAmount` — the quantity originally offered.
+    /// How many it wanted at the start.
     pub start_amount: i32,
     pub price: i32,
-    /// `CropProcure.getReward` — the reward-type id (0/1/2).
+    /// The kind of reward: 0, 1 or 2.
     pub reward: u8,
-    /// `Seed.getLevel`, or 0 when the seed is unknown.
+    /// 0 if the seed is unknown.
     pub seed_level: i32,
-    /// `Seed.getReward(1)` / `getReward(2)` item ids, or 0 when unknown.
+    /// The two items that the crop can be exchanged for, or 0 if unknown.
     pub reward1_item_id: i32,
     pub reward2_item_id: i32,
 }
 
-/// CT_0 `ExShowCropInfo` — the "Crop Sales" manor dialog a
-/// castle owner opens through the chamberlain (`OnNpcManorBypass` request 4).
-/// `crops = None` mirrors Java's `_crops == null`: the header plus a 0 count.
-/// Sent from [`crate::game_loop::manor`] off the castle's `CropProcure` state.
+/// The crops that a castle buys (0xFE 0x1D). `None` means that nothing is set for the next
+/// period yet, and sends an empty list.
 pub fn ex_show_crop_info(
     manor_id: i32,
     hide_buttons: bool,
@@ -280,13 +256,13 @@ pub fn ex_show_crop_info(
 /// still has in stock at a non-zero price.
 pub struct SeedBuyEntry {
     pub seed_id: i32,
-    /// `SeedProduction.getAmount` — stock left.
+    /// How many are left.
     pub amount: i32,
     pub price: i32,
 }
 
-/// CT_0 `BuyListSeed` — the Manor Manager's "Seed Purchase" window (request
-/// 1): the buyer's adena, the manor id, then one fixed-shape row per seed.
+/// The window for buying seeds from a Manor Manager (0xE8): the player's adena, the castle
+/// and the seeds.
 pub fn buy_list_seed(money: i32, manor_id: i32, seeds: &[SeedBuyEntry]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::BUY_LIST_SEED);
@@ -305,9 +281,8 @@ pub fn buy_list_seed(money: i32, manor_id: i32, seeds: &[SeedBuyEntry]) -> Vec<u
     w.into_bytes()
 }
 
-/// One inventory crop for [`ex_show_sell_crop_list`]. `procure` is the
-/// `(amount, price, reward)` of this manor's current procurement when it still
-/// buys the crop, `None` otherwise (Java writes manor `-1` and zeros).
+/// One crop that the player has. `procure` is the amount, price and reward if this castle
+/// buys it. With `None` the castle is sent as -1 and the rest as 0.
 pub struct SellCropEntry {
     pub object_id: i32,
     pub crop_id: i32,
@@ -319,8 +294,8 @@ pub struct SellCropEntry {
     pub count: i32,
 }
 
-/// CT_0 `ExShowSellCropList` — the Manor Manager's "Crop Sales" window
-/// (request 2): every crop the player carries, with this manor's offer.
+/// The window for selling crops to a Manor Manager (0xFE 0x21): all crops the player has,
+/// with the offer of this castle.
 pub fn ex_show_sell_crop_list(manor_id: i32, crops: &[SellCropEntry]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -354,9 +329,8 @@ pub fn ex_show_sell_crop_list(manor_id: i32, crops: &[SellCropEntry]) -> Vec<u8>
     w.into_bytes()
 }
 
-/// CT_0 `ExShowProcureCropDetail` — which manors buy `crop_id` this period
-/// (request 9): one `(castle_id, amount, price, reward)` line per castle whose
-/// current procurement still has room.
+/// The castles that still buy a crop in this period, with amount, price and reward (0xFE
+/// 0x22).
 pub fn ex_show_procure_crop_detail(crop_id: i32, castles: &[(i32, i32, i32, u8)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -372,10 +346,8 @@ pub fn ex_show_procure_crop_detail(crop_id: i32, castles: &[(i32, i32, i32, u8)]
     w.into_bytes()
 }
 
-/// CT_0 `ExPCCafePointInfo(points, pointsToAdd, time)` — updates the client's
-/// PC-cafe point display: period type 1 (acquisition), remain time 42 (the
-/// retail constant), point type 3 when spending (`add < 0`) else 0, and the
-/// trailing `time * 3` seconds value.
+/// The player's PC cafe points (0xFE 0x31). `add_point` is below 0 when points are spent.
+/// The last value is `time * 3` seconds.
 pub fn ex_pccafe_point_info(points: i32, add_point: i32, time: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -383,15 +355,14 @@ pub fn ex_pccafe_point_info(points: i32, add_point: i32, time: i32) -> Vec<u8> {
     w.write_i32(points); // num points
     w.write_i32(add_point); // points inc display
     w.write_u8(1); // period type (1 = acquisition)
-    w.write_i32(42); // remain time (retail sends 42)
+    w.write_i32(42); // remain time
     w.write_u8(if add_point < 0 { 3 } else { 0 }); // point type (3 = using points)
     w.write_i32(time * 3); // seconds * 3
     w.into_bytes()
 }
 
-/// CT_0 `ShowMiniMap` — opens the world-map window. `map_id` 0 = the base
-/// world map. The trailing byte is `SevenSigns.getCurrentPeriod()`; the port
-/// does not model Seven Signs, so it is always 0.
+/// Opens the map of the world (0x9D). `seven_signs_period` is the current period of the
+/// Seven Signs.
 pub fn show_mini_map(map_id: i32, seven_signs_period: u8) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SHOW_MINI_MAP);
@@ -408,8 +379,7 @@ mod tests {
 
     #[test]
     fn ex_show_crop_info_layout_matches_java() {
-        // One crop line, buttons hidden. Byte layout hand-computed against
-        // CT_0 `ExShowCropInfo.writeImpl`.
+        // One crop, with the buttons hidden.
         let crops = [CropInfoEntry {
             crop_id: 5000,
             amount: 10,
@@ -441,7 +411,7 @@ mod tests {
         exp.write_i32(6001);
         assert_eq!(bytes, exp.into_bytes());
 
-        // `crops = None` (Java `_crops == null`): header plus a 0 count.
+        // Without crops the count is 0.
         let none = ex_show_crop_info(7, false, None);
         let mut exp_none = PacketWriter::new();
         exp_none.write_u8(opcodes::EX);

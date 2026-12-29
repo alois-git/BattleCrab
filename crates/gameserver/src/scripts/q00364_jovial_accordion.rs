@@ -1,5 +1,4 @@
-//! Jovial Accordion (364) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00364_JovialAccordion/Q00364_JovialAccordion.java`.
+//! Quest 364: Jovial Accordion.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -94,7 +93,12 @@ impl QuestScript for Q00364JovialAccordion {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30959-00.htm" } else { "30959-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30959-00.htm"
+                } else {
+                    "30959-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
@@ -112,7 +116,12 @@ impl QuestScript for Q00364JovialAccordion {
                     SWAN => match cond {
                         1 => htmltext = "30957-01.htm".into(),
                         2 => {
-                            let has_errands_left = ctx.has_at_least_one_quest_item(&[KEY_1, KEY_2, STOLEN_BEER, STOLEN_CLOTHES]);
+                            let has_errands_left = ctx.has_at_least_one_quest_item(&[
+                                KEY_1,
+                                KEY_2,
+                                STOLEN_BEER,
+                                STOLEN_CLOTHES,
+                            ]);
                             if has_errands_left {
                                 htmltext = "30957-03.htm".into();
                             } else if stolen_items > 0 {
@@ -132,12 +141,20 @@ impl QuestScript for Q00364JovialAccordion {
                         _ => {}
                     },
                     BEER_CHEST => {
-                        htmltext =
-                            if cond == 2 && ctx.has_quest_items(&[KEY_2]) { "30960-01.htm" } else { "30960-03.htm" }.into();
+                        htmltext = if cond == 2 && ctx.has_quest_items(&[KEY_2]) {
+                            "30960-01.htm"
+                        } else {
+                            "30960-03.htm"
+                        }
+                        .into();
                     }
                     CLOTH_CHEST => {
-                        htmltext =
-                            if cond == 2 && ctx.has_quest_items(&[KEY_1]) { "30961-01.htm" } else { "30961-03.htm" }.into();
+                        htmltext = if cond == 2 && ctx.has_quest_items(&[KEY_1]) {
+                            "30961-01.htm"
+                        } else {
+                            "30961-03.htm"
+                        }
+                        .into();
                     }
                     SABRIN | XABER => {
                         let (loot, found, empty) = if ctx.npc_id == SABRIN {

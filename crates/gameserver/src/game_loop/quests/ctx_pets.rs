@@ -5,11 +5,15 @@ use super::QuestCtx;
 use crate::model::inventory::Inventory;
 
 impl QuestCtx<'_> {
-    /// Q421's strider: `player.addItem(new_collar_item_id, 1, level)` with the
-    /// hatchling's level as the enchant, then the old collar's `pets` row
-    /// moves to the new collar with the strider's full HP, MP and food at that
-    /// level. Returns whether the new collar was given.
-    pub fn hand_pet_record_to_new_collar(&mut self, old_collar_oid: i32, new_collar_item_id: i32, level: i32) -> bool {
+    /// Turns a hatchling into a strider: gives the new collar with the hatchling's level as
+    /// its enchant level, and moves the pet's record to it with full HP, MP and food.
+    /// Returns whether the collar was given.
+    pub fn hand_pet_record_to_new_collar(
+        &mut self,
+        old_collar_oid: i32,
+        new_collar_item_id: i32,
+        level: i32,
+    ) -> bool {
         if self.simulated {
             return false;
         }
@@ -59,16 +63,22 @@ impl QuestCtx<'_> {
         self.world
             .objects
             .get_component::<Inventory>(&self.player)
-            .map(|inv| inv.items().iter().filter(|i| i.item_id == item_id).map(|i| i.object_id).collect())
+            .map(|inv| {
+                inv.items()
+                    .iter()
+                    .filter(|i| i.item_id == item_id)
+                    .map(|i| i.object_id)
+                    .collect()
+            })
             .unwrap_or_default()
     }
 
-    /// `npc.asMonster().getMinionList().getSpawnedMinions()`, the living ones.
+    /// The minions that are alive.
     pub fn live_minions(&self, npc_oid: i32) -> Vec<i32> {
         crate::game_loop::npc::minions::live_pack(self.world, npc_oid)
     }
 
-    /// `player.getSummon().getId()`: the npc id of the pet or servitor out.
+    /// The NPC id of the pet or servitor that is out.
     pub fn summon_npc_id(&self) -> Option<i32> {
         let summon = crate::game_loop::servitor::pet_of(self.world, self.player)
             .or_else(|| crate::game_loop::servitor::servitor_of(self.world, self.player))?;
@@ -78,12 +88,15 @@ impl QuestCtx<'_> {
             .map(|n| n.npc_id)
     }
 
-    /// `player.setPkKills(n); player.updateUserInfo()` (Q422's penance).
     pub fn set_pk_kills(&mut self, pk_kills: i32) {
         if self.simulated {
             return;
         }
-        if let Some(p) = self.world.objects.get_component_mut::<crate::model::Player>(&self.player) {
+        if let Some(p) = self
+            .world
+            .objects
+            .get_component_mut::<crate::model::Player>(&self.player)
+        {
             p.pk_kills = pk_kills;
         }
         crate::game_loop::character::player_info::broadcast_user_info(self.world, self.player);

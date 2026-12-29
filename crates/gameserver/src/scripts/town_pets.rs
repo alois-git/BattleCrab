@@ -1,9 +1,6 @@
-//! Town Pets AI — CT_0 port of
-//! `dist/game/data/scripts/ai/others/TownPets/TownPets.java`.
-//!
-//! The town pets (Maximus, Katz, Ruby, …) run around their spawn point: every
-//! 5 seconds a pet with players nearby picks a spot within 50 of its spawn
-//! and runs there; with nobody around it waits three times as long.
+//! The town pets (Maximus, Katz, Ruby and others) run around their spawn point. Every 5
+//! seconds a pet with players nearby runs to a spot within 50 units of it. With nobody
+//! around, it waits three times as long.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -85,7 +82,9 @@ impl QuestScript for TownPets {
         let loc_x = spawn_x + ctx.roll_range(-WANDER_RADIUS, WANDER_RADIUS);
         let loc_y = spawn_y + ctx.roll_range(-WANDER_RADIUS, WANDER_RADIUS);
         let (mx, my, mz) = ctx.world.geo.get_valid_location(x, y, z, loc_x, loc_y, z);
-        let distance = f64::from(mx - x).hypot(f64::from(my - y)).hypot(f64::from(mz - z));
+        let distance = f64::from(mx - x)
+            .hypot(f64::from(my - y))
+            .hypot(f64::from(mz - z));
         if distance > MIN_MOVE_DISTANCE {
             ctx.npc_move_to(npc, mx, my, mz);
         }

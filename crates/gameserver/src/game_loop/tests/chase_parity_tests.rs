@@ -1,26 +1,8 @@
-//! `CreatureAI.maybeMoveToPawn` parity — the one helper Java runs for
-//! `thinkAttack`, `thinkCast`, `thinkInteract` and `thinkPickUp` alike.
+//! How a character walks up to its target to attack, cast, talk or pick something up.
 //!
-//! What the port used to be missing:
-//!
-//! 1. the 100-unit engage hysteresis granted *while a follow is running*, read
-//!    only at Java's think moments (walk ended, 2 s revalidate) and not on
-//!    every tick. A normal attack does not get it, as on the official C4 server,
-//! 2. the 100-unit deeper aim at a pawn that is moving,
-//! 3. the `isMovementDisabled()` branch — which is Java's one deliberate
-//!    attack-versus-cast asymmetry (ATTACK gives up, everything else waits),
-//! 4. a walk destination free of the collision radii (they belong to the range
-//!    *test*), and the raw offset in the `MoveToPawn` packet,
-//! 5. `moveToPawn`'s own 1 s re-path throttle,
-//! 6. the follow task's 3D range test and its 3000-unit bail,
-//! 7. `moveToLocation`'s `offset -= |dz|` slope compensation, and
-//! 8. a shift-cast refusal measured *without* the collision radii, unlike the
-//!    walk gate beside it.
-//!
-//! Test-world geometry: player `base_atk_range` 20, collision radius 9;
-//! monster 40001 collision radius 10 — so melee reach is 20 + 9 + 10 = 39 and
-//! the slack band is (39, 139]. Skill 1177 has `cast_range` 600, so the cast
-//! reach is 619 and its band is (619, 719].
+//! In the test world the player has an attack range of 20 and a collision radius of 9, and
+//! monster 40001 has a radius of 10. Melee reach is therefore 20 + 9 + 10 = 39. Skill 1177
+//! has a cast range of 600, so it reaches 619.
 
 use super::*;
 use crate::game_loop;
@@ -90,11 +72,8 @@ fn distance_at_first_swing(
     panic!("no swing within 200 ticks");
 }
 
-/// Java thinks about a running follow only when the walk ends (or at the 2 s
-/// revalidate), so a standing target is walked right up to before the first
-/// swing: the leg ends `offset − 5` = 15 short of its centre, inside the strict
-/// reach of 39. Reading the `+100` gate every tick used to swing from up to
-/// 139 away.
+/// A normal attack gets no extra range while walking. The walk ends 15 units from the
+/// target's centre, well inside the reach of 39.
 #[test]
 fn a_standing_target_is_walked_up_to_before_the_first_swing() {
     // 45, 100 and 138 sit inside `reach + 100`; 150 and 200 start outside it.
@@ -174,7 +153,12 @@ fn a_fleeing_target_is_caught_in_the_exact_reach() {
     speeds.walk_spd = 60.0;
     world.objects.add_components(
         &npc_oid,
-        Movement(model::movement::MoveData::new((300, 0, 0), (1500, 0, 0), 1200.0, world.tick)),
+        Movement(model::movement::MoveData::new(
+            (300, 0, 0),
+            (1500, 0, 0),
+            1200.0,
+            world.tick,
+        )),
     );
     handle_action(&mut world, 1, &action_body(npc_oid, 0));
     drain(&mut rx);
@@ -183,8 +167,7 @@ fn a_fleeing_target_is_caught_in_the_exact_reach() {
     assert!(distance <= 39, "swung {distance} away");
 }
 
-/// `setIntentionAttack` → `stopFollow()`: clicking attack again mid-walk starts
-/// from the strict gate, so it cannot be used to swing from the slack band.
+/// Clicking attack again during the walk must not allow a swing from further away.
 #[test]
 fn repeating_the_attack_does_not_grant_the_slack() {
     let (mut world, mut rx, npc_oid) = attack_gremlin_at(100);
@@ -194,12 +177,8 @@ fn repeating_the_attack_does_not_grant_the_slack() {
     assert!(world.objects.get_component::<Following>(&3001).is_some());
 }
 
-/// `maybeMoveToPawn`: `if (((Creature) target).isMoving()) offset -= 100;`
-/// (floored at 5). Aiming *past* the reach point is what makes the chase
-/// converge on a runner instead of trailing it at exactly reach.
-///
-/// Driven at bow range so the subtraction lands clear of the floor: offset 500
-/// static vs 400 moving ⇒ the destination sits exactly 100 units deeper.
+/// The walk aims 100 units closer to a target that moves, so the chaser catches up with it.
+/// The bow range of 500 keeps the result above the minimum of 5.
 #[test]
 fn a_moving_pawn_is_chased_100_units_deeper() {
     fn chase_destination(target_moving: bool) -> i32 {
@@ -207,7 +186,7 @@ fn a_moving_pawn_is_chased_100_units_deeper() {
         let mut rx = ingame_caster(&mut world, 1, 3001, 0, 0);
         let npc_oid = NPC_OID + 23;
         spawn_gremlin(&mut world, npc_oid, 1000);
-        // Long-range weapon: `getPhysicalAttackRange()` 500, as a bow declares.
+        // A bow has an attack range of 500.
         world
             .objects
             .get_component_mut::<CombatStats>(&3001)
@@ -216,7 +195,12 @@ fn a_moving_pawn_is_chased_100_units_deeper() {
         if target_moving {
             world.objects.add_components(
                 &npc_oid,
-                Movement(model::movement::MoveData::new((1000, 0, 0), (3000, 0, 0), 2000.0, world.tick)),
+                Movement(model::movement::MoveData::new(
+                    (1000, 0, 0),
+                    (3000, 0, 0),
+                    2000.0,
+                    world.tick,
+                )),
             );
         }
 
@@ -242,19 +226,13 @@ fn a_moving_pawn_is_chased_100_units_deeper() {
     );
 }
 
-/// `maybeMoveToPawn`'s movement-disabled branch, attack half: "If player is
-/// trying attack target but he cannot move to attack target change his
-/// intention to idle." The port used to walk the rooted player anyway — the
-/// chase leg never consulted `isMovementDisabled()` at all, and neither does
-/// the movement tick that advances the path it lays down.
 #[test]
 fn a_rooted_attacker_gives_up_instead_of_walking() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
     let mut rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let npc_oid = NPC_OID + 24;
     spawn_gremlin(&mut world, npc_oid, 400);
-    // `Creature.setImmobilized(true)` — movement-only, so the click itself is
-    // still allowed through (`isAttackDisabled()` stays false).
+    // `Immobilized` only stops movement, so the attack order itself is accepted.
     world.objects.add_components(&3001, Immobilized);
 
     handle_action(&mut world, 1, &action_body(npc_oid, 0));
@@ -281,10 +259,7 @@ fn a_rooted_attacker_gives_up_instead_of_walking() {
     );
 }
 
-/// The same branch, cast half — and Java's one deliberate asymmetry between
-/// the two: `maybeMoveToPawn` returns true without touching a CAST intention,
-/// so the caster stands still and keeps waiting for the root to lift, where an
-/// attacker would have given up.
+/// A rooted caster waits for the root to end, while a rooted attacker gives up.
 #[test]
 fn a_rooted_caster_keeps_waiting_where_an_attacker_gives_up() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -310,7 +285,7 @@ fn a_rooted_caster_keeps_waiting_where_an_attacker_gives_up() {
             world.objects.get_component::<Intent>(&3001),
             Some(Intent(crate::model::PlayerIntent::Cast { .. }))
         ),
-        "but the CAST intention survives — Java only flips ATTACK to IDLE here"
+        "but the CAST intention survives"
     );
 }
 
@@ -353,12 +328,8 @@ fn a_pickup_walk_never_follows_and_so_never_gets_the_slack() {
     );
 }
 
-/// `moveToPawn` hands `moveToLocation` the **raw offset**: collision radii are
-/// part of the range *test* (`offsetWithCollision`) and of nothing else. The
-/// walk therefore ends `offset − 5` from the pawn's centre, and the
-/// `MoveToPawn` packet carries that same raw offset for the client to stop at.
-///
-/// Player radius 9 + gremlin radius 10 = 19 units the port used to add to both.
+/// The collision radii only count when the range is checked. The walk and the `MoveToPawn`
+/// packet use the plain range, and the walk ends 5 units closer than that.
 #[test]
 fn the_walk_destination_and_packet_carry_the_raw_offset() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -395,10 +366,8 @@ fn the_walk_destination_and_packet_carry_the_raw_offset() {
     );
 }
 
-/// `moveToLocation`: "approximation for moving closer when z coordinates are
-/// different" — `offset -= Math.abs(dz)`, floored at 5. A pawn 300 units up a
-/// slope is walked to 300 units more tightly, because the 2D geometry cannot
-/// see the height the offset is really being spent on.
+/// The height difference is subtracted from the distance to keep, down to a minimum of 5,
+/// because the walk is computed in two dimensions.
 #[test]
 fn a_height_difference_shortens_the_walk_offset() {
     fn destination(target_z: i32) -> i32 {
@@ -430,14 +399,7 @@ fn a_height_difference_shortens_the_walk_offset() {
     );
 }
 
-/// `moveToPawn`'s own throttle: "prevent possible extra calls to this
-/// function, also don't send movetopawn packets too often". While already
-/// walking toward the same pawn at the same offset, a re-path waits out
-/// `_moveToPawnTimeout` — one second, i.e. 10 ticks at 100 ms apiece.
-///
-/// The port used to re-path on every 5th tick instead, which is Java's *follow
-/// task* period — but the follow task's calls land on this same throttle, so
-/// the real cadence is 1 s, not 500 ms.
+/// A new path to the same target is computed at most once a second (10 ticks).
 #[test]
 fn a_chase_re_paths_once_a_second_not_twice() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -481,11 +443,6 @@ fn a_chase_re_paths_once_a_second_not_twice() {
     );
 }
 
-/// `CreatureFollowTaskManager.follow`: `if (!creature.isInsideRadius3D(
-/// followTarget, 3000)) { ai.setIntention(AI_INTENTION_IDLE); return; }` —
-/// past 3000 units the follow gives up outright ("the target is too far, maybe
-/// also teleported") instead of starting a cross-map walk. `addAttackFollow`
-/// runs `follow()` once immediately, so this fires on the very first think.
 #[test]
 fn a_follow_gives_up_past_3000_units() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -545,16 +502,8 @@ fn a_follow_inside_3000_units_still_chases() {
     );
 }
 
-/// A shift-cast's `dontMove` refusal and the walk gate measure differently, and
-/// Java means them to. The target handlers test `if (dontMove &&
-/// (creature.calculateDistance2D(target) > skill.getCastRange()))` — raw
-/// centre-to-centre, **no collision radii** — while the range the AI would have
-/// walked into is `Util.checkIfInRange`'s `castRange + both radii`. So the
-/// refusal is strictly the tighter of the two, and the port used the loose one
-/// for both.
-///
-/// Skill 1177 has `castRange` 600, the radii add 19: at 610 units the shift
-/// refuses while a plain click casts on the spot without moving.
+/// A shift-cast is refused beyond the plain cast range of 600, while a normal cast also
+/// adds both collision radii (619). At 610 units only the normal cast works.
 #[test]
 fn a_shift_cast_refuses_without_collision_radii() {
     fn cast(shift: bool) -> (bool, bool, Vec<Vec<u8>>) {

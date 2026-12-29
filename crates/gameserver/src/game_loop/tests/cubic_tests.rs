@@ -108,7 +108,6 @@ fn a_cubic_skill_summons_a_cubic_of_its_level() {
     }
 }
 
-/// Every level of every cubic skill has its cubic in the datapack.
 #[test]
 fn every_cubic_skill_level_has_a_template() {
     let data = dist::game_data_owned();
@@ -518,7 +517,7 @@ fn a_cubic_and_its_entity_end_with_the_owner() {
     }
 }
 
-/// The cubic borrows the **level** of its owner for resist checks.
+/// A cubic uses the level of its owner when a target resists.
 #[test]
 fn the_cubic_borrows_its_owners_level() {
     let (mut world, _rx) = cubic_world();
@@ -531,9 +530,6 @@ fn the_cubic_borrows_its_owners_level() {
     );
 }
 
-/// A cubic must reach other players' clients: `CharInfo` carries the id list,
-/// and it was hard-coded to zero before this slice — the same shape as the
-/// abnormal-visual bug G19 found.
 #[test]
 fn char_info_carries_the_cubic_ids() {
     let (mut world, _rx) = cubic_world();

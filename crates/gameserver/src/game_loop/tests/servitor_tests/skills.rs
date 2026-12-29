@@ -4,9 +4,7 @@
 
 use super::*;
 
-/// The summon skills parse, and `npcId` is **per level** — each level summons a
-/// stronger template, which is why the effect carries the id rather than the
-/// skill.
+/// Each level of the skill summons its own NPC.
 #[test]
 fn real_dist_summon_skills_parse_per_level_npc_ids() {
     let skills = dist::skills();
@@ -61,10 +59,6 @@ fn every_learnable_summon_skill_parses() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Follow / attack (slice 2)
-// ---------------------------------------------------------------------------
-
 /// The Summoner support kit — 18 learnable skills, all of which resolved to
 /// `INVALID_TARGET` before `TargetType::Summon` existed. Servitor Heal is the
 /// representative case: it must reach the servitor, not the caster.
@@ -100,8 +94,7 @@ fn a_summon_target_skill_reaches_the_servitor() {
     );
 }
 
-/// Target resolution picks the caster's own servitor without needing it
-/// selected — Java's handler ignores the current target entirely.
+/// The current target does not matter.
 #[test]
 fn summon_targeting_finds_the_casters_own_servitor() {
     let (mut world, _db, _l) = servitor_world();
@@ -120,10 +113,8 @@ fn summon_targeting_without_a_summon_finds_nothing() {
     assert!(servitor_of(&world, OWNER).is_none());
 }
 
-/// The fixture above builds its own skill, so it cannot catch a parse-arm
-/// mistake. This reads the **real** Summoner kit out of the datapack: if
-/// `<targetType>SUMMON</targetType>` stops mapping, all 18 skills silently
-/// return to `INVALID_TARGET`.
+/// The real skills of the summoner. Without the target type `SUMMON`, none of them would
+/// find a target.
 #[test]
 fn the_real_servitor_skills_parse_as_summon_targeted() {
     let skills = dist::skills();
@@ -141,13 +132,6 @@ fn the_real_servitor_skills_parse_as_summon_targeted() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Summon buff visibility (slice 20)
-// ---------------------------------------------------------------------------
-
-/// Buffing a servitor must change its stats server-side. This is the
-/// end-to-end check slice 19 did not make: it proved a *heal* lands, not that
-/// a **stat buff** actually moves the servitor's numbers.
 #[test]
 fn a_stat_buff_on_a_servitor_changes_its_stats() {
     let (mut world, _db, _l) = servitor_world();
@@ -174,9 +158,7 @@ fn a_stat_buff_on_a_servitor_changes_its_stats() {
     );
 }
 
-/// The buff's stat change must reach the **client**, not just the server:
-/// `PetInfo` carries the summon's speeds, so the owner gets a fresh one.
-/// Without this Servitor Haste and Wind Walk look like no-ops.
+/// `PetInfo` contains the speeds, so the owner needs a new one to see the change.
 #[test]
 fn buffing_a_servitor_refreshes_its_client_info() {
     let (mut world, _db, _l) = servitor_world();
@@ -200,14 +182,8 @@ fn buffing_a_servitor_refreshes_its_client_info() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Summon PvP flagging (slice 21)
-// ---------------------------------------------------------------------------
-
-/// NPC skill cooldowns must actually apply. `set_skill_reuse` writes through
-/// `if let Some(Reuses)` — a **silent no-op** when the component is absent —
-/// and the check in `npc_cast` treats absence as "ready". If NPCs are never
-/// given the component, a mob re-casts as fast as its AI loop allows.
+/// An NPC needs a `Reuses` component. Without it, the reuse time is lost and the NPC casts
+/// again at once.
 #[test]
 fn an_npc_records_its_skill_reuse() {
     let (mut world, _db, _l) = servitor_world();
@@ -230,9 +206,6 @@ fn an_npc_records_its_skill_reuse() {
     );
 }
 
-/// And the recorded cooldown must actually **block** the re-cast. Recording it
-/// is only half the fix: the check reads the same component, so a test that
-/// stops at "it was written" would not notice if the gate were bypassed.
 #[test]
 fn an_npc_skill_on_cooldown_cannot_be_recast() {
     let (mut world, _db, _l) = servitor_world();
@@ -268,12 +241,7 @@ fn an_npc_skill_on_cooldown_cannot_be_recast() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Pet equipment (slice 25)
-// ---------------------------------------------------------------------------
-
-/// A skill the player no longer knows (a subclass change between sessions)
-/// restores nothing, and the row is consumed so it is not retried every login.
+/// This happens when the player changed the subclass before logging out.
 #[test]
 fn an_unlearned_summon_skill_restores_nothing_and_is_not_retried() {
     let (mut world, _db, _l) = servitor_world();
@@ -295,9 +263,6 @@ fn an_unlearned_summon_skill_restores_nothing_and_is_not_retried() {
     );
 }
 
-/// A Summoner's investment in buffing their servitor survives a relog — Java
-/// keeps `character_summon_skills_save` for exactly this. Slice 27 brought the
-/// servitor back but dropped everything cast on it.
 #[test]
 fn a_servitors_buffs_survive_a_relog() {
     let (mut world, _db, _l) = servitor_world();
@@ -342,16 +307,15 @@ fn a_servitors_buffs_survive_a_relog() {
     );
 }
 
-/// Bind `name` → `(skill_id, 1)` in [`PANTHER`]'s `<parameters>` — how CT_0
-/// summon templates carry the skills their buttons cast.
+/// Gives [`PANTHER`] a skill under this name. The buttons of a summon cast the skills that
+/// its template lists by name.
 fn give_panther_param_skill(world: &mut World, name: &str, skill_id: i32) {
     let mut tpl = world.data.npc_data.get(PANTHER).unwrap().clone();
     tpl.ai_skill_params.insert(name.into(), (skill_id, 1));
     world.data.npc_data.insert_for_test(tpl);
 }
 
-/// CT_0 `RequestActionUse` 43..48 call `useSkill(player, "DDMagic", false)`:
-/// the skill is the one the summon's template binds to that AI parameter.
+/// Buttons 43 to 48 cast a skill by its name in the template, such as "DDMagic".
 #[test]
 fn a_servitor_casts_the_skill_its_template_binds_to_the_button() {
     let (mut world, _db, _l) = servitor_world();
@@ -387,9 +351,7 @@ fn a_servitor_casts_the_skill_its_template_binds_to_the_button() {
     );
 }
 
-/// `OWNER_PET` aims at the **owner**, whatever they have selected
-/// (`Summon.useMagic`: `if (targetType == OWNER_PET) target = _owner`).
-/// CT_0 action 45 (Boxer the Unicorn - Master Recharge, "HealMagic").
+/// Button 45 is Master Recharge of Boxer the Unicorn.
 #[test]
 fn an_owner_pet_skill_targets_the_owner_not_their_selection() {
     let (mut world, _db, _l) = servitor_world();
@@ -438,10 +400,8 @@ fn an_owner_pet_skill_targets_the_owner_not_their_selection() {
     );
 }
 
-/// **A summon only casts what its own template binds.** A button whose
-/// parameter the summon does not carry (CT_0 `getSkillHolder(name) == null`)
-/// and an id-based button with no `PetSkillData` row (level 0) both cast
-/// nothing.
+/// A button does nothing if the template of the summon does not have its skill, or if the
+/// skill has no level for this pet.
 #[test]
 fn a_servitor_refuses_a_skill_it_does_not_have() {
     let (mut world, _db, _l) = servitor_world();
@@ -491,8 +451,8 @@ fn a_servitor_refuses_a_skill_it_does_not_have() {
     );
 }
 
-/// CT_0 1000 (Siege Hammer) and 41 (Wild Hog Cannon): only a door or an HQ
-/// flag is a valid target; anything else is "invalid target" and no cast.
+/// Siege Hammer (1000) and Wild Hog Cannon (41) can only be aimed at doors and headquarters
+/// flags.
 #[test]
 fn siege_weapon_buttons_need_a_door_or_flag() {
     let (mut world, _db, _l) = servitor_world();
@@ -500,9 +460,7 @@ fn siege_weapon_buttons_need_a_door_or_flag() {
     world.data.pet_skill_data.insert_for_test(PANTHER, 4079, 1);
     let _servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
     add_test_npc(&mut world, FOE, PANTHER + 1, "Monster", 20, 50, 0, 0);
-    world
-        .objects
-        .add_components(&OWNER, TargetRef(Some(FOE)));
+    world.objects.add_components(&OWNER, TargetRef(Some(FOE)));
     drain(&mut rx);
 
     press(&mut world, 1000);
@@ -535,25 +493,35 @@ fn summon_buttons_without_a_summon_say_so() {
     );
 }
 
-/// `validateSummon(…, checkPet = true)` also accepts a **servitor**: the pet
-/// window's buttons drive whichever summon is out.
 #[test]
 fn pet_buttons_drive_a_servitor_too() {
     let (mut world, _db, _l) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
-    let following = |w: &World| w.objects.get_component::<ServitorOf>(&servitor).unwrap().following;
+    let following = |w: &World| {
+        w.objects
+            .get_component::<ServitorOf>(&servitor)
+            .unwrap()
+            .following
+    };
     let before = following(&world);
 
     press(&mut world, 15); // Change Movement Mode (Pets)
-    assert_ne!(following(&world), before, "the pet button toggled the servitor");
+    assert_ne!(
+        following(&world),
+        before,
+        "the pet button toggled the servitor"
+    );
     press(&mut world, 21); // Change Movement Mode (Servitors)
-    assert_eq!(following(&world), before, "and the servitor button toggles it back");
+    assert_eq!(
+        following(&world),
+        before,
+        "and the servitor button toggles it back"
+    );
 }
 
-/// CT_0 52 (Unsummon Servitor): refused while its owner is in combat, then
-/// dismissed; 19 (Unsummon Pet) on a servitor refuses with the
-/// hunting-helper line instead.
+/// Unsummon Servitor (52) is refused while the owner fights. Unsummon Pet (19) does not
+/// work on a servitor and shows another message.
 #[test]
 fn unsummon_buttons_follow_ct0() {
     let (mut world, _db, _l) = servitor_world();
@@ -567,7 +535,9 @@ fn unsummon_buttons_follow_ct0() {
         .filter_map(|p| system_message_text(p))
         .collect();
     assert!(
-        texts.iter().any(|t| t.starts_with("The hunting helper pet cannot be returned")),
+        texts
+            .iter()
+            .any(|t| t.starts_with("The hunting helper pet cannot be returned")),
         "{texts:?}"
     );
     assert!(servitor_of(&world, OWNER).is_some());
@@ -596,49 +566,8 @@ fn unsummon_buttons_follow_ct0() {
     assert!(servitor_of(&world, OWNER).is_none(), "dismissed");
 }
 
-// ---------------------------------------------------------------------------
-// Summon spiritshots (slice 30)
-// ---------------------------------------------------------------------------
-
-/// **The community-board "Pet" button buffs the player's summon** (Java
-/// `getPet()`/`getServitors()`), not the player; with no summon it refuses.
-#[test]
-fn community_board_pet_buffer_targets_the_summon() {
-    let (mut world, _db, _l) = servitor_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 100, 200);
-    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).expect("summoned");
-
-    // A one-buff scheme: Might (1068), a synthetic PA_UP buff in the test world.
-    world.data.scheme_buffer.insert_for_test(1068, 1);
-    world.cfg.community_board.available_buffs.insert(1068);
-    world
-        .buffer_schemes
-        .insert(OWNER, vec![("s".to_string(), vec![1068])]);
-
-    let has_buff = |world: &World, oid: i32| has_buff(world, oid, 1068);
-
-    crate::game_loop::community_board::apply_scheme(&mut world, CID, OWNER, "s", true)
-        .expect("applied to the summon");
-    assert!(has_buff(&world, servitor), "the summon got the scheme buff");
-    assert!(
-        !has_buff(&world, OWNER),
-        "the owner was not buffed by the Pet button"
-    );
-
-    // No summon → the Pet button refuses (Java's no-pet branch).
-    unsummon_servitor(&mut world, OWNER);
-    assert!(
-        crate::game_loop::community_board::apply_scheme(&mut world, CID, OWNER, "s", true).is_err(),
-        "with no summon the Pet button refuses"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Fear on a summon (Java Fear.canStart's isSummon leg)
-// ---------------------------------------------------------------------------
-
-/// **A servitor can be feared** (Java `Fear.canStart`'s `isSummon()` leg) even
-/// though its NPC type isn't Attackable; a plain non-attackable NPC is not.
+/// A servitor can be feared although its NPC type cannot be attacked. Other such NPCs
+/// cannot.
 #[test]
 fn a_servitor_can_be_feared() {
     use crate::model::components::space::{Movement, Position};
@@ -714,8 +643,7 @@ fn learn_buff(world: &mut World, target_type: TargetType, affect_scope: AffectSc
     learn_skill(world, OWNER, &buff);
 }
 
-/// As on official C4 a buff on the owner alone stays with the owner. CT_0 copies
-/// it to the servitor.
+/// As on the official C4 server, a buff cast on the owner does not reach the servitor.
 #[test]
 fn a_buff_on_the_owner_is_not_shared_with_their_servitor() {
     let (mut world, _db, _l) = servitor_world();
@@ -745,10 +673,6 @@ fn a_party_buff_reaches_the_summons_of_the_members() {
         assert_eq!(live_buffs(&world, oid), vec![CHANT], "{oid}");
     }
 }
-
-// ---------------------------------------------------------------------------
-// The active pet's collar (Java `Item.isAvailable` / `ExBuySellList`)
-// ---------------------------------------------------------------------------
 
 /// `SUMMON_EXCEPT_MASTER` — the owner's servitor, never the owner, whether the
 /// cast is aimed at the owner or at the servitor itself.

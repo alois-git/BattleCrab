@@ -1,10 +1,8 @@
-//! Fate's Whisper (234) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00234_FatesWhisper/Q00234_FatesWhisper.java`.
+//! Quest 234: Fate's Whisper.
 //!
-//! Fixed on the user's word: CT_0's `selectBGrade_` / `confirmWeapon` /
-//! `selectAGrade_` bypasses check no cond, so a player who had only talked
-//! to Maestro Reorin could trade a B-grade weapon for an A-grade one and the
-//! Star of Destiny. The port needs cond 10, where Reorin offers the lists.
+//! The weapon exchange needs condition 10, where Maestro Reorin offers the lists. Without
+//! this check, a player who had only talked to him could trade a B-grade weapon for an
+//! A-grade one and the Star of Destiny.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -25,8 +23,13 @@ const STAR_OF_DESTINY: i32 = 5011;
 // Baium
 const BAIUM: i32 = 29020;
 const WHO_DARES_TO_STEAL_MY_NOBLE_BLOOD: i32 = 23434;
-/// Chest Spawn: boss → its chest.
-const CHEST_SPAWN: [(i32, i32); 4] = [(25035, 31027), (25054, 31028), (25126, 31029), (25220, 31030)];
+/// Each boss and the chest that appears when it dies.
+const CHEST_SPAWN: [(i32, i32); 4] = [
+    (25035, 31027),
+    (25054, 31028),
+    (25126, 31029),
+    (25220, 31030),
+];
 /// Weapons: the B-grade weapons Reorin takes, with their names.
 const WEAPONS: [(i32, &str); 13] = [
     (79, "Sword of Damascus"),
@@ -44,13 +47,17 @@ const WEAPONS: [(i32, &str); 13] = [
     (7901, "Star Buster"),
 ];
 /// Rewards offered by 31002-AGradeList.htm
-const A_GRADE_WEAPONS: [i32; 12] = [80, 98, 150, 212, 235, 269, 288, 2504, 5233, 7884, 7894, 7899];
+const A_GRADE_WEAPONS: [i32; 12] = [
+    80, 98, 150, 212, 235, 269, 288, 2504, 5233, 7884, 7894, 7899,
+];
 
 fn weapon_name(id: i32) -> Option<&'static str> {
-    WEAPONS.iter().find(|(w, _)| *w == id).map(|(_, name)| *name)
+    WEAPONS
+        .iter()
+        .find(|(w, _)| *w == id)
+        .map(|(_, name)| *name)
 }
 
-/// Java's `StringUtil.isNumeric` + `Integer.parseInt`.
 fn numeric(s: &str) -> Option<i32> {
     if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
         return None;
@@ -77,7 +84,9 @@ impl QuestScript for Q00234FatesWhisper {
         &[31002]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[31002, 30182, 30847, 30178, 30833, 31028, 31029, 31030, 31027]
+        &[
+            31002, 30182, 30847, 30178, 30833, 31028, 31029, 31030, 31027,
+        ]
     }
     fn kill_npcs(&self) -> &[i32] {
         // The 4 bosses which spawn chests
@@ -97,7 +106,10 @@ impl QuestScript for Q00234FatesWhisper {
         }
         if event == "31002-03.htm" && ctx.is_created() && ctx.player_level() >= 75 {
             ctx.start_quest();
-        } else if event == "30182-01c.htm" && ctx.is_started() && !ctx.has_quest_items(&[INFERNIUM_VARNISH]) {
+        } else if event == "30182-01c.htm"
+            && ctx.is_started()
+            && !ctx.has_quest_items(&[INFERNIUM_VARNISH])
+        {
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
             ctx.give_items(INFERNIUM_VARNISH, 1);
         } else if event == "30178-01a.htm" && ctx.is_cond(5) {
@@ -126,9 +138,11 @@ impl QuestScript for Q00234FatesWhisper {
             if ctx.get_int("bypass") == 1 {
                 let item_id = ctx.get_int("weaponId");
                 if ctx.has_quest_items(&[item_id]) {
-                    let a_grade_item_id = numeric(a_grade_id).filter(|id| A_GRADE_WEAPONS.contains(id))?;
-                    htmltext =
-                        ctx.get_htm("31002-12.htm").replace("%weaponname%", &ctx.item_name(a_grade_item_id));
+                    let a_grade_item_id =
+                        numeric(a_grade_id).filter(|id| A_GRADE_WEAPONS.contains(id))?;
+                    htmltext = ctx
+                        .get_htm("31002-12.htm")
+                        .replace("%weaponname%", &ctx.item_name(a_grade_item_id));
                     ctx.take_items(item_id, 1);
                     ctx.give_items(a_grade_item_id, 1);
                     ctx.give_items(STAR_OF_DESTINY, 1);
@@ -136,7 +150,9 @@ impl QuestScript for Q00234FatesWhisper {
                     ctx.broadcast_social_action(player, 3);
                     ctx.exit_quest(false, true);
                 } else {
-                    htmltext = ctx.get_htm("31002-15.htm").replace("%weaponname%", weapon_name(item_id).unwrap_or(""));
+                    htmltext = ctx
+                        .get_htm("31002-15.htm")
+                        .replace("%weaponname%", weapon_name(item_id).unwrap_or(""));
                 }
             } else {
                 htmltext = "31002-16.htm".into();
@@ -150,7 +166,12 @@ impl QuestScript for Q00234FatesWhisper {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < 75 { "31002-01.htm" } else { "31002-02.htm" }.into();
+                htmltext = if ctx.player_level() < 75 {
+                    "31002-01.htm"
+                } else {
+                    "31002-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
@@ -217,8 +238,9 @@ impl QuestScript for Q00234FatesWhisper {
                                 } else {
                                     "31002-15.htm"
                                 };
-                                htmltext =
-                                    ctx.get_htm(file).replace("%weaponname%", weapon_name(item_id).unwrap_or(""));
+                                htmltext = ctx
+                                    .get_htm(file)
+                                    .replace("%weaponname%", weapon_name(item_id).unwrap_or(""));
                             } else {
                                 // B weapon is still not selected
                                 htmltext = "31002-BGradeList.htm".into();
@@ -255,7 +277,9 @@ impl QuestScript for Q00234FatesWhisper {
                         if cond == 6 {
                             htmltext = "30833-01.htm".into();
                         } else if cond == 7 {
-                            if ctx.has_quest_items(&[PIPETTE_KNIFE]) && !ctx.has_quest_items(&[RED_PIPETTE_KNIFE]) {
+                            if ctx.has_quest_items(&[PIPETTE_KNIFE])
+                                && !ctx.has_quest_items(&[RED_PIPETTE_KNIFE])
+                            {
                                 htmltext = "30833-02.htm".into();
                             } else {
                                 htmltext = "30833-03.htm".into();

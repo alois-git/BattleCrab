@@ -1,7 +1,6 @@
-//! Runaway Youth (651) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00651_RunawayYouth/Q00651_RunawayYouth.java`.
+//! Quest 651: Runaway Youth.
 //!
-//! Ivan runs off on an escape scroll (see [`runaway`](super::runaway)).
+//! Ivan runs away with an escape scroll (see [`runaway`](super::runaway)).
 
 use super::runaway::Runaway;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -92,7 +91,14 @@ impl QuestScript for Q00651RunawayYouth {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "32014-01.htm" } else { "32014-02.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "32014-01.htm"
+                } else {
+                    "32014-02.htm"
+                }
+                .into()
+            }
             state::STARTED => match ctx.npc_id {
                 BATIDAE => {
                     htmltext = "31989-01.htm".into();

@@ -4,8 +4,7 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// Port of `serverpackets/PlaySound`'s quest-sound shape (`new
-/// PlaySound(soundFile)`): every non-string field 0.
+/// Plays a sound of a quest (0x98).
 pub fn play_sound(sound_file: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLAY_SOUND);
@@ -20,14 +19,8 @@ pub fn play_sound(sound_file: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `new PlaySound(1, soundFile, 0, 0, 0, 0, 0)` — the **music** shape: type 1
-/// like the positioned roars, but with the ship/position fields left at zero
-/// so the track plays flat rather than attenuating with distance. The boss
-/// lair themes use it.
-///
-/// Distinct from [`play_sound`], which writes type **0** — the quest-sound
-/// form. The client treats the two differently, so a lair theme sent as a
-/// quest sound is not the same packet with a cosmetic difference.
+/// Plays music (0x98), such as in the lairs of bosses. It is equally loud everywhere. The
+/// type is 1 here, while [`play_sound`] uses 0 for the sounds of quests.
 pub fn play_music(sound_file: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLAY_SOUND);
@@ -42,16 +35,21 @@ pub fn play_music(sound_file: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of the positioned `PlaySound` shape (`new PlaySound(1, soundFile, 1,
-/// objectId, x, y, z)`) — the grand-boss roars are anchored to the boss so the
-/// client attenuates them by distance instead of playing them flat.
+/// Plays a sound that comes from a creature (0x98), such as the roar of a boss. It gets
+/// quieter with the distance.
 pub fn play_sound_at(sound_file: &str, object_id: i32, x: i32, y: i32, z: i32) -> Vec<u8> {
     play_sound_of_type_at(1, sound_file, object_id, x, y, z)
 }
 
-/// [`play_sound_at`] with the sound type Java passes first (`new
-/// PlaySound(type, soundFile, 1, objectId, x, y, z)`).
-pub fn play_sound_of_type_at(sound_type: i32, sound_file: &str, object_id: i32, x: i32, y: i32, z: i32) -> Vec<u8> {
+/// Like [`play_sound_at`], with the given type of sound.
+pub fn play_sound_of_type_at(
+    sound_type: i32,
+    sound_file: &str,
+    object_id: i32,
+    x: i32,
+    y: i32,
+    z: i32,
+) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLAY_SOUND);
     w.write_i32(sound_type);
@@ -65,24 +63,20 @@ pub fn play_sound_of_type_at(sound_type: i32, sound_file: &str, object_id: i32, 
     w.into_bytes()
 }
 
-/// The `QuestSound` file names this slice plays.
+/// The sounds of quests.
 pub mod quest_sounds {
     pub const ACCEPT: &str = "ItemSound.quest_accept";
     pub const MIDDLE: &str = "ItemSound.quest_middle";
     pub const FINISH: &str = "ItemSound.quest_finish";
     pub const ITEMGET: &str = "ItemSound.quest_itemget";
     pub const JACKPOT: &str = "ItemSound.quest_jackpot";
-    /// `QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE` — played when a quest
-    /// conjures something hostile (quest 416's Durka Spirit).
+    /// Played when a quest calls an enemy, such as the Durka Spirit of quest 416.
     pub const BEFORE_BATTLE: &str = "ItemSound.quest_before_battle";
-    /// `QuestSound.ETCSOUND_ELROKI_SONG_FULL` — the Elroki flute cue (quest
-    /// 111). The client sound name has the "elcroki" spelling; keep it.
+    /// The flute of quest 111. The client really spells it "elcroki".
     pub const ELROKI_SONG_FULL: &str = "EtcSound.elcroki_song_full";
 }
 
-/// Port of the tutorial-voice `PlaySound` shape (`new PlaySound(2, voice, 0,
-/// 0, x, y, z)` — Java `AbstractScript.playTutorialVoice` anchors the voice
-/// line at the player's own position).
+/// Plays a voice of the tutorial at the player's position (0x98).
 pub fn play_tutorial_voice(voice: &str, x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLAY_SOUND);
@@ -97,8 +91,7 @@ pub fn play_tutorial_voice(voice: &str, x: i32, y: i32, z: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/TutorialShowHtml`: the tutorial window — just
-/// the html.
+/// Opens the tutorial window (0xA0).
 pub fn tutorial_show_html(html: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TUTORIAL_SHOW_HTML);
@@ -106,8 +99,7 @@ pub fn tutorial_show_html(html: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/TutorialShowQuestionMark`: the blinking "?"
-/// with its mark id.
+/// Shows the blinking question mark of the tutorial (0xA1).
 pub fn tutorial_show_question_mark(mark_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TUTORIAL_SHOW_QUESTION_MARK);
@@ -115,8 +107,8 @@ pub fn tutorial_show_question_mark(mark_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/TutorialEnableClientEvent`: ask the client
-/// to report `event_id` back (`RequestTutorialClientEvent`) when it happens.
+/// Asks the client to report when something happens (0xA2). It answers with
+/// `RequestTutorialClientEvent`.
 pub fn tutorial_enable_client_event(event_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TUTORIAL_ENABLE_CLIENT_EVENT);
@@ -124,15 +116,14 @@ pub fn tutorial_enable_client_event(event_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/TutorialCloseHtml`. No body.
+/// Closes the tutorial window (0xA3). It has no content.
 pub fn tutorial_close_html() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TUTORIAL_CLOSE_HTML);
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/ExShowQuestInfo`: opens the client's own list of
-/// quests. It has no body.
+/// Opens the client's own list of quests (0xFE 0x19). It has no content.
 pub fn ex_show_quest_info() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -140,9 +131,7 @@ pub fn ex_show_quest_info() -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/ExShowQuestMark` — the on-screen quest marker,
-/// sent after every cond change (Java `QuestState.setCond`). Interlude carries
-/// only the quest id.
+/// Shows the mark of a quest on the screen (0xFE 0x1A), after every progress in the quest.
 pub fn ex_show_quest_mark(quest_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);

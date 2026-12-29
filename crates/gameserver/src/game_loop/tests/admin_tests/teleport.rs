@@ -44,10 +44,6 @@ fn admin_recall_brings_player_to_gm() {
     );
 }
 
-/// The Character panel's "Go To" button (`admin_goto_char_menu <name>`) sends
-/// the GM to the character already picked on the previous page — it must resolve
-/// the name argument (Java `World.getPlayer(command.substring(21))`) and never
-/// demand a live target, which is what the `//teleto` alias used to do.
 #[test]
 fn admin_goto_char_menu_uses_the_named_character_not_the_target() {
     use model::components::space::Position;
@@ -100,12 +96,6 @@ fn admin_gonorth_moves_gm() {
     );
 }
 
-/// The "Additional Movement Options" button on `teleports.htm` fires
-/// `bypass -h admin_tele`, which Java answers with `showTeleportWindow` →
-/// `html/admin/move.htm`: the nudge pad, the click-to-move mode row, the GM
-/// speed row and the tele/walk box. The port used to alias `admin_tele` onto
-/// the *coordinate* teleport, so the button answered "Usage: //teleport <x> <y>
-/// <z>" and the window never opened.
 #[test]
 fn admin_tele_opens_the_additional_movement_options_window() {
     let (mut world, ..) = admin_world();
@@ -117,8 +107,7 @@ fn admin_tele_opens_the_additional_movement_options_window() {
     let out = drain(&mut gm_rx);
     let html = last_admin_html(&out).expect("a page came back");
     assert!(
-        // CT_0's move.htm has no `admin_instant_move` (a Classic toggle); its
-        // click-to-move row is `admin_teleto`, which teleports.htm lacks.
+        // Only `move.htm` has the `admin_teleto` buttons.
         html.contains("Teleport Menu") && html.contains("admin_teleto"),
         "move.htm, not teleports.htm: {html}"
     );
@@ -130,10 +119,8 @@ fn admin_tele_opens_the_additional_movement_options_window() {
     );
 }
 
-/// The "Move:" row of `move.htm` arms `Player.setTeleMode(...)`; the click that
-/// follows is consumed by `MoveBackwardToLocation`. Each of the three armed
-/// modes announces itself with Java's exact line; "Normal mode" (`//teleto
-/// end`) disarms silently.
+/// A mode is used up by the next click on the ground. "Normal mode" (`//teleto end`) ends
+/// it without a message.
 #[test]
 fn teleto_mode_words_arm_the_click_to_move_latch() {
     use crate::enums::AdminTeleportType;
@@ -193,9 +180,6 @@ fn bare_teleto_still_teleports_to_the_target() {
     );
 }
 
-/// `//walk <x> <y> <z>` — the "Walk" button beside "Tele" on `move.htm`. Java
-/// sets `AI_INTENTION_MOVE_TO`, so the GM *walks* there; the port used to alias
-/// it onto the coordinate teleport, which made the two buttons identical.
 #[test]
 fn admin_walk_walks_instead_of_teleporting() {
     use model::components::space::Movement;
@@ -234,8 +218,6 @@ fn admin_walk_walks_instead_of_teleporting() {
     );
 }
 
-/// **The movement toggle draws the walk line.** Enabling while standing is
-/// clean; once the GM walks, the beat sends the green destination line.
 #[test]
 fn debug_panel_movement_toggle_draws_walk_line() {
     let (mut world, ..) = admin_world();
@@ -303,9 +285,6 @@ fn goto_char_reopens_the_page_except_on_an_unresolved_target() {
     );
 }
 
-/// `//teleportto <name>` sends the GM to a *named* player. Java's two guards:
-/// an unknown name answers `INVALID_TARGET`, and your own name answers
-/// `YOU_CANNOT_USE_THIS_ON_YOURSELF` — neither moves anybody.
 #[test]
 fn admin_teleportto_moves_the_gm_to_a_named_player() {
     use model::components::space::Position;
@@ -336,7 +315,6 @@ fn admin_teleportto_moves_the_gm_to_a_named_player() {
     );
     assert_eq!(gm_pos(&world), start, "and moves nothing");
 
-    // Own name: refused with Java's own message, not the success line.
     let gm_name = world
         .objects
         .get_component::<Player>(&7120)
@@ -361,9 +339,7 @@ fn admin_teleportto_moves_the_gm_to_a_named_player() {
     );
 }
 
-/// `//instancezone` draws the per-character reuse page. The table is always
-/// empty here — no template on this dist ever writes a reuse time — so what
-/// this pins is the page, the subject resolution and the clear's messaging.
+/// No instance has a reuse time, so the table is always empty.
 #[test]
 fn admin_instancezone_draws_the_reuse_page_for_a_named_player() {
     let (mut world, ..) = admin_world();

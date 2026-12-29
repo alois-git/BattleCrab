@@ -1,12 +1,11 @@
-//! CT_0 `ai/others/TurekOrcs`: a hurt Turek orc may run to its flee point,
-//! warn the orcs there and come back with them.
+//! A wounded Turek orc may run to its flee point, warn the orcs there and come back with
+//! them.
 //!
-//! The flee point is the NPC's `fleeX`/`fleeY`/`fleeZ` parameters. No
-//! template or spawn of the CT_0 datapack sets them, so on this dist the orcs
-//! never flee, exactly as in CT_0.
+//! The flee point comes from the NPC's parameters `fleeX`, `fleeY` and `fleeZ`. No template
+//! or spawn sets them, so the orcs never flee.
 //!
-//! The NPC variable `state` walks 0 → 1 (fleeing) → 2 (at the flee point,
-//! warned the others) → 3 (going home, or a warned orc attacking) → removed.
+//! The NPC variable `state` is 1 while the orc flees, 2 when it has warned the others, and
+//! 3 while it returns or a warned orc attacks. Then it is removed.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::stats::Vitals;
@@ -165,9 +164,6 @@ impl QuestScript for TurekOrcs {
         let npc = ctx.npc;
         let state = ctx.npc_var_int(STATE);
         if state == FLEEING {
-            // Java reads the parameters with `getInt`, which throws when they
-            // are missing; they are always set here, since only they start a
-            // flight.
             let Some((x, y, z)) = flee_point(ctx) else {
                 return;
             };
@@ -178,7 +174,7 @@ impl QuestScript for TurekOrcs {
                 ctx.disable_core_ai(npc, false);
                 ctx.start_script_timer(CHECK_STATE, CHECK_STATE_DELAY_MS, npc, 0, false);
                 ctx.set_npc_var_int(STATE, AT_FLEE_POINT);
-                // `World.getPlayer(id)`: null once the attacker logged out.
+                // The attacker may have logged out.
                 let attacker = ctx.npc_var_int(ATTACKER);
                 let reference = if ctx.player_online(attacker) {
                     attacker
@@ -196,7 +192,7 @@ impl QuestScript for TurekOrcs {
     }
 }
 
-/// `fleeX`/`fleeY`/`fleeZ` of the NPC's parameters, when all three are set.
+/// The flee point from the NPC's parameters, if all three are set.
 fn flee_point(ctx: &QuestCtx) -> Option<(i32, i32, i32)> {
     let has_all = ["fleeX", "fleeY", "fleeZ"]
         .iter()

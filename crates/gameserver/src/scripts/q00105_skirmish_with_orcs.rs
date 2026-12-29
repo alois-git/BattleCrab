@@ -1,5 +1,4 @@
-//! Skirmish with the Orcs (105) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00105_SkirmishWithOrcs/Q00105_SkirmishWithOrcs.java`.
+//! Quest 105: Skirmish with the Orcs.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

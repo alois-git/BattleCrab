@@ -1,6 +1,4 @@
-//! Talking to other players and choosing who may talk back — the chat
-//! channels and their `.` voiced commands ([`chat`], which owns the per-player
-//! block list) and the friend roster ([`friends`]).
+//! The chat with its commands and block lists, and the friends.
 
 pub(crate) mod char_names;
 pub(crate) mod chat;

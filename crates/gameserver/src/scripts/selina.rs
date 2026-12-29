@@ -1,7 +1,5 @@
-//! Selina AI — CT_0 port of `dist/game/data/scripts/ai/others/Selina/Selina.java`.
-//!
-//! The Golden Ram mercenaries' healer (31556) sells buffs for Golden Ram
-//! Coins; the coins are taken once her cast lands.
+//! Selina (31556), the healer of the Golden Ram mercenaries, sells buffs for Golden Ram
+//! Coins. She takes the coins once her cast has finished.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -63,7 +61,10 @@ impl QuestScript for Selina {
                     return None;
                 }
             }
-            None => tracing::warn!("Selina AI: player {} sent invalid bypass: {event}", ctx.player),
+            None => tracing::warn!(
+                "Selina AI: player {} sent invalid bypass: {event}",
+                ctx.player
+            ),
         }
         Some("31556-02.html".into())
     }

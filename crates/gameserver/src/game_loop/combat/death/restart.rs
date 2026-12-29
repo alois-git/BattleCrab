@@ -17,15 +17,11 @@ use crate::network::client_packets as cp;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// Port of `clientpackets/RequestRestartPoint`: pick the respawn point for the
-/// requested restart type — the siege "to castle"/"to siege HQ" cases when the
-/// dead player is a participant, else the map-region town respawn — and start
-/// the teleport; the revive itself lands on `Appearing`.
 /// The restart type of the "To castle" button.
 const TO_CASTLE: i32 = 2;
 /// The restart type of the "To siege HQ" button.
 const TO_SIEGE_HQ: i32 = 3;
-/// The restart type of the "Fixed" button (revive where you fell).
+/// The restart type of the "Fixed" button, which revives the player on the spot.
 const FIXED: i32 = 4;
 
 pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, body: &[u8]) {
@@ -39,9 +35,7 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     {
         return;
     }
-    // Case 4, "fixed": a GM revives in place with all the lost exp back
-    // (`doRevive(100)`); anyone else is refused (no CT_0 item allows a self
-    // resurrection).
+    // A GM comes back to life on the spot with all lost XP. Nobody else can.
     if pkt.point_type == FIXED {
         if helpers::is_gm(world, object_id) {
             restore_lost_exp(world, object_id, 100.0);
@@ -53,8 +47,7 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
         }
         return;
     }
-    // CT_0 `getInnerSpawnLoc`: without a flag, a flag-war hall's owner or
-    // challenger restarts inside the hall.
+    // In a clan hall war without a flag, the owner or challenger restarts inside the hall.
     let mut inner_spawn = None;
     if pkt.point_type == TO_SIEGE_HQ && !may_restart_at_headquarters(world, object_id) {
         inner_spawn = flag_war_inner_spawn(world, object_id);
@@ -67,18 +60,15 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     } else {
         0
     };
-    // Java `RequestRestartPoint.portPlayer` case 1 ("to clanhall"): respawn at
-    // the clan's hall, and give back the EXP_RESTORE function's share of the
-    // exp the death cost before the teleport.
+    // At the clan hall the player gets back a part of the lost XP, if the hall has that
+    // function.
     let clanhall_spawn = clanhall_restart_location(world, object_id, pkt.point_type);
     if clanhall_spawn.is_some() {
         restore_clanhall_exp(world, object_id);
     }
-    // The siege restart cases (Java `RequestRestartPoint.portPlayer`); everything
-    // else, and a non-participant, falls through to the map-region town respawn.
+    // Everyone who may not restart at the castle or headquarters goes to town.
     let siege_spawn = siege_restart_location(world, object_id, pkt.point_type, pick);
-    // Java case 2 ("to castle"): the castle's EXP-restore function gives back
-    // its share of the death penalty, exactly like the clan hall's.
+    // The castle can give back a part of the lost XP too.
     if pkt.point_type == TO_CASTLE && siege_spawn.is_some() {
         restore_castle_exp(world, object_id);
     }
@@ -96,13 +86,7 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     teleport_player(world, object_id, x, y, z);
 }
 
-/// Java `RequestRestartPoint.portPlayer` case 1 ("to clanhall"): a player whose
-/// clan owns a hall respawns at the hall's owner-restart point
-/// (`MapRegionManager.getTeleToLocation(CLANHALL)`, which is the hall's
-/// `ownerRestartPoint`). `None` for any other restart type, a clanless player,
-/// `Die`'s `_allowFixedRes`: the access level's `allowFixedRes`. CT_0 also
-/// offers it to anyone carrying an `allow_self_resurrection` item outside the
-/// olympiad and events, but no CT_0 item sets that flag.
+/// Whether the player may come back to life on the spot. Only game masters can.
 fn allows_fixed_res(world: &World, player_oid: i32) -> bool {
     world
         .objects
@@ -110,15 +94,9 @@ fn allows_fixed_res(world: &World, player_oid: i32) -> bool {
         .is_some_and(|p| p.access_level_def(&world.data).allow_fixed_res)
 }
 
-/// Java `Die`'s constructor: which restart buttons this corpse is offered.
+/// The restart buttons that a dead player sees. The client can only ask for one of these.
 ///
-/// **The client only sends a `RequestRestartPoint` for a button it was told
-/// exists**, so these flags are what makes `clanhall_restart_location` and
-/// `siege_restart_location` reachable at all — both were fully implemented and
-/// entirely unreachable, because every flag here was a hard-coded 0.
-///
-/// `to_village` is `canRevive() && !isPendingRevive()`; a revive already
-/// proposed hides the button so the player answers the dialog instead.
+/// While somebody offers a resurrection there is no "To village" button.
 pub(crate) fn die_options(world: &World, player_oid: i32) -> server_packets::DieOptions {
     use crate::model::siege::SiegeClanType;
     let mut opts = server_packets::DieOptions {
@@ -134,11 +112,10 @@ pub(crate) fn die_options(world: &World, player_oid: i32) -> server_packets::Die
     };
     opts.to_clan_hall = world.clan_halls.values().any(|h| h.owner_id == clan_id);
     opts.to_castle = world.clans.get(&clan_id).is_some_and(|c| c.castle_id > 0);
-    // CT_0 also offers the headquarters to any attacker of the siegable hall
-    // within 10 000, siege running or not, flag or not.
+    // Attackers of a clan hall within 10,000 units can always choose the headquarters.
     opts.to_outpost = nearby_hall_attacked_by(world, player_oid, clan_id).is_some();
 
-    // The siege half needs the corpse to be standing on a battlefield.
+    // Only for a player who died on a battlefield.
     let Some(castle_id) = world
         .objects
         .get_component::<Position>(&player_oid)
@@ -160,19 +137,15 @@ pub(crate) fn die_options(world: &World, player_oid: i32) -> server_packets::Die
                 .clans
                 .get(&clan_id)
                 .is_some_and(|c| c.castle_id == castle_id));
-    // `_toCastle = (clan.getCastleId() > 0) || isInCastleDefense` — a defender
-    // gets the button even for a castle they do not own.
+    // Defenders also get the button for a castle they do not own.
     opts.to_castle |= is_castle_defence;
-    // `_toOutpost` needs an attacker **with a flag still standing**: Java reads
-    // `!siegeClan.getFlag().isEmpty()`, so a razed base camp removes the button
-    // rather than offering a respawn that would fail.
+    // Attackers of a castle need a flag that still stands.
     opts.to_outpost |= role == Some(SiegeClanType::Attacker)
         && !is_castle_defence
         && siege.flag_of(clan_id).is_some();
     opts
 }
 
-/// CT_0 `CHSiegeManager.getNearbyClanHall(player)`'s range.
 const NEARBY_HALL_RANGE: f64 = 10_000.0;
 
 /// The siegable hall within 10 000 of the player, if their clan attacks it.
@@ -187,10 +160,8 @@ fn nearby_hall_attacked_by(world: &World, player_oid: i32, clan_id: i32) -> Opti
         .map(|_| hall_id)
 }
 
-/// CT_0 `RequestRestartPoint` case 3 ("to siege HQ") goes ahead only for an
-/// attacker of a running siege whose clan still has a flag standing: a castle
-/// siege at the corpse's spot, else the siegable hall within 10 000. Anyone
-/// else stays dead (the hall scripts with an inner spawn point are not ported).
+/// Whether the player may restart at the headquarters. In a castle siege this needs a flag
+/// that still stands. Otherwise it needs a clan hall nearby that the clan attacks.
 fn may_restart_at_headquarters(world: &World, player_oid: i32) -> bool {
     let clan_id = clan_of(world, player_oid).unwrap_or(0);
     let Some(pos) = world.objects.get_component::<Position>(&player_oid) else {
@@ -210,8 +181,8 @@ fn may_restart_at_headquarters(world: &World, player_oid: i32) -> bool {
         .is_some_and(|s| s.is_in_siege() && s.is_attacker(clan_id) && s.flag_count(clan_id) > 0)
 }
 
-/// The flag-war hall within reach whose owner or listed challenger the
-/// player is, siege running or not.
+/// The clan hall with a flag war near the player, if the player's clan owns it or is on the
+/// list of challengers. The siege need not be running.
 fn flag_war_inner_spawn(world: &World, player_oid: i32) -> Option<(i32, i32, i32)> {
     let pos = world.objects.get_component::<Position>(&player_oid)?;
     let hall_id =
@@ -236,11 +207,7 @@ fn clanhall_restart_location(
         .map(|h| h.owner_restart)
 }
 
-/// Java `Player.restoreExp`: when respawning at the clan hall, the hall's
-/// EXP_RESTORE function (if bought) restores that percentage of the exp the
-/// death penalty cost. The port pre-computes the lost amount into
-/// `lost_exp_on_death` (as the resurrection path does), so this reads it
-/// directly rather than `_expBeforeDeath - getExp()`.
+/// Gives back the share of the lost XP that the clan hall's function promises.
 fn restore_clanhall_exp(world: &mut World, player_oid: i32) {
     let Some(clan_id) = clan_of(world, player_oid) else {
         return;
@@ -263,9 +230,8 @@ fn restore_clanhall_exp(world: &mut World, player_oid: i32) {
     }
 }
 
-/// Java `Player.restoreExp` off the castle's `FUNC_RESTORE_EXP` (the levels
-/// are the restore *percent*, 45 or 50 on this dist) — the castle twin of
-/// [`restore_clanhall_exp`].
+/// Gives back the share of the lost XP that the castle's function promises, 45 or 50
+/// percent.
 fn restore_castle_exp(world: &mut World, player_oid: i32) {
     let Some(clan_id) = clan_of(world, player_oid) else {
         return;
@@ -289,20 +255,15 @@ fn restore_castle_exp(world: &mut World, player_oid: i32) {
     restore_lost_exp(world, player_oid, percent);
 }
 
-/// The siege restart-point cases of Java `RequestRestartPoint.portPlayer` /
-/// `MapRegionManager.getTeleToLocation` we can honor at a castle under an active
-/// siege:
-/// - **to castle** (type 2): the clan of a castle lord respawns in its own castle, siege
-///   or not. A registered defender respawns inside the castle under siege.
-/// - **to siege HQ** (type 3): an *attacker* respawns at their planted HQ flag
-///   (`getFlag`), if one still stands. A clan hall's attacker goes to town:
-///   CT_0's `getTeleToLocation(SIEGEFLAG)` only looks for a castle's flags.
+/// Where a player restarts in connection with a siege, or `None` for the town.
 ///
-/// `None` (→ the caller's town respawn) for every other type/role. Note the
-/// castle respawn is *not* gated on the control-tower count, which only decides
-/// whether a defender may be resurrected. The attacker respawn delay
-/// (`getAttackerRespawnDelay`) is **0** on this dist
-/// (`Siege.ini: AttackerRespawn = 0`), so there is no delay to apply.
+/// - To castle: the clan that owns a castle restarts there, siege or not. A registered
+///   defender restarts inside the castle under siege.
+/// - To headquarters: an attacker of a castle restarts at the clan's flag. An attacker of a
+///   clan hall goes to town.
+///
+/// The number of control towers does not matter here. It only decides whether a defender
+/// can be resurrected.
 fn siege_restart_location(
     world: &World,
     player_oid: i32,
@@ -364,19 +325,7 @@ fn has_karma(world: &World, player_oid: i32) -> bool {
         .is_some_and(|p| p.karma > 0)
 }
 
-/// Java's `Creature.teleToLocation(ILocational)` overload — send `subject` to
-/// wherever `anchor` currently stands.
-///
-/// "Teleport to another object" was open-coded at six sites, each re-reading
-/// `Position` and unpacking the same `x, y, z` triple by hand. The returned
-/// `bool` is what the cursed-weapon `//gocw` branches need: they try the holder,
-/// then the dropped item, and fall through to a "not in the World" message only
-/// if neither had a position — a plain no-op helper could not express that.
-///
-/// Note this reads the anchor's position *per call*. Callers that recall a whole
-/// group to one spot (party recall, `//recall_all`) deliberately read it once up
-/// front instead, so every member lands on the same coordinates even if the
-/// anchor were to move mid-loop.
+/// Teleports a player to another object. Returns false if that object has no position.
 pub(crate) fn teleport_to_object(world: &mut World, subject: i32, anchor: i32) -> bool {
     let Some(pos) = maybe_position(world, anchor) else {
         return false;
@@ -385,8 +334,8 @@ pub(crate) fn teleport_to_object(world: &mut World, subject: i32, anchor: i32) -
     true
 }
 
-/// Where "to town" takes this player from where he stands: his race decides the
-/// town, and with karma he lands outside of it.
+/// Where a player arrives who goes to town from here. The race decides the town, and with
+/// karma the player arrives outside of it.
 fn town_respawn_of(world: &World, player_oid: i32, pick: usize) -> Option<(i32, i32, i32)> {
     let pos = maybe_position(world, player_oid)?;
     if let Some(point) = village_of_battlefield(world, player_oid, &pos) {
@@ -419,13 +368,9 @@ fn village_of_battlefield(
     siege::random_village_point(world, restart_points, has_karma(world, player_oid))
 }
 
-/// `MapRegionManager.getTeleToLocation(player, TeleportWhereType.TOWN)` plus the
-/// teleport — the whole "send them back to town" step: the respawn of the region
-/// they stand in, for their own race, `pick` choosing among that region's points
-/// (the caller rolls it; see [`MapRegion::town_respawn`]).
-///
-/// A no-op when the player has no position or the region has no respawn entry,
-/// which is the same "leave them put" the open-coded sites all spelled out.
+/// Teleports a player to the town of the region they are in, to a point for their race.
+/// `pick` chooses one of several points, see [`MapRegion::town_respawn`]. Without a town
+/// for the region nothing happens.
 ///
 /// [`MapRegion::town_respawn`]: crate::data::map_region::MapRegion::town_respawn
 pub(crate) fn teleport_to_town(world: &mut World, player_oid: i32, pick: usize) {
@@ -435,8 +380,7 @@ pub(crate) fn teleport_to_town(world: &mut World, player_oid: i32, pick: usize) 
     teleport_player(world, player_oid, x, y, z);
 }
 
-/// `teleToLocation(loc, randomOffset)`: up to `spread` away from the point on
-/// x and y, but not behind a wall.
+/// Teleports to a random point up to `spread` away on x and y, but not behind a wall.
 pub(crate) fn teleport_player_within(
     world: &mut World,
     player_oid: i32,
@@ -465,13 +409,8 @@ pub(crate) fn scattered_teleport_point(
     world.geo.get_valid_location(x, y, z, to_x, to_y, z)
 }
 
-/// `Creature.teleToLocation`: stop moving, vanish from the old neighborhood
-/// (`decayMe` → `DeleteObject`), push the new position, and wait for the
-/// client's `Appearing` before becoming visible again.
-/// `teleToLocation(x, y, z, heading, randomOffset = true)` — the scattering
-/// flavour, for the handful of callers that ask not to stack arrivals on one
-/// tile. Java's offset is `Rnd.get(-o, o)` on x and y, inclusive at both ends.
-/// Everything else must use [`teleport_player`], which lands exactly.
+/// Teleports a player to a random point near the destination, so that several players do
+/// not arrive on the same spot. [`teleport_player`] is exact.
 pub(crate) fn teleport_player_scattered(
     world: &mut World,
     player_oid: i32,
@@ -487,12 +426,11 @@ pub(crate) fn teleport_player(world: &mut World, player_oid: i32, x: i32, y: i32
     if world.objects.get_component::<Player>(&player_oid).is_none() {
         return;
     }
-    // Java grounds the z on the geodata (`GeoEngine.getHeight`, non-flying)
-    // and then lifts it "a bit" (`z += 5`).
+    // The player arrives slightly above the ground.
     let z = world.geo.get_height(x, y, z) + 5;
     crate::game_loop::activities::fishing::stop_fishing(world, player_oid);
     crate::game_loop::servitor::tamed_beast::dismiss_beasts_of(world, player_oid);
-    // `Player.teleToLocation`: a teleport takes the player off their boat.
+    // A teleport takes the player off their boat.
     world
         .objects
         .remove_component::<crate::model::boat::InVehicle>(&player_oid);
@@ -501,12 +439,8 @@ pub(crate) fn teleport_player(world: &mut World, player_oid: i32, x: i32, y: i32
     world
         .objects
         .remove_component::<crate::model::components::combat::QueuedAction>(&player_oid);
-    // The rest of `teleToLocation`'s prologue, in Java's order: cancel the
-    // client's pending action, `abortCast()`, then `setTarget(null)` — all
-    // before `decayMe`. The abort is what tells the client to stop drawing
-    // the cast animation; a skill that teleports on landing (`/unstuck`'s
-    // Escape, Recall) would otherwise leave the FX playing at the destination
-    // for the client's own skill duration.
+    // Stops the cast first. Otherwise the client would go on playing its animation at the
+    // destination.
     helpers::send_to_player(world, player_oid, server_packets::action_failed());
     crate::game_loop::skills::cast::abort_cast_when_untargeted(world, player_oid);
     crate::game_loop::combat::target::drop_target_notify(world, player_oid);
@@ -522,35 +456,24 @@ pub(crate) fn teleport_player(world: &mut World, player_oid: i32, x: i32, y: i32
         player_oid,
         &server_packets::teleport_to_location(player_oid, x, y, z, heading),
     );
-    // `decayMe`: DeleteObject to everyone who could see the old position
-    // (also drops their dangling targets).
+    // The players around the old place no longer see the player.
     crate::game_loop::space::visibility::on_leave_world(world, player_oid);
     if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
         p.teleporting = true;
     }
-    // Java `Player.setTeleporting(true)` arms the watchdog here.
     arm_teleport_watchdog(world, player_oid);
     position::set_position(world, player_oid, (x, y, z));
-    // Through `World`, not the component directly, so `player_regions` moves
-    // with the cell (an untracked teleport would leave the player receiving
-    // broadcasts for the region they left).
+    // Through `World`, because it also keeps the list of players per region. Otherwise the
+    // player would still get the packets of the old region.
     world.set_player_region(player_oid, crate::world::region_of(x, y));
-    // Java: `if (!isPlayer() || client.isDetached()) onTeleported()` — with no
-    // client to answer `Appearing`, the teleport is completed inline. Offline
-    // traders are the case that reaches this, and without it they stay
-    // `teleporting` for ever: the flag gates position validation and the
-    // watchdog cannot clear it either, so a GM-teleported shop was left in a
-    // state nothing could resolve short of a relog.
+    // An offline shop has no client that could answer, so its teleport ends here.
     if helpers::client_for_player(world, player_oid).is_none() {
         on_teleported(world, None, player_oid);
     }
 }
 
-/// Port of `clientpackets/Appearing`: the client finished loading after a
-/// teleport — `onTeleported` (spawnMe → mutual CharInfo/NpcInfo, pending
-/// revive resolves, fresh `UserInfo`) when teleporting; CT_0 then calls
-/// `updateUserInfo()` unconditionally, so a stray `Appearing` still gets a
-/// fresh `UserInfo`.
+/// `Appearing`: the client has finished loading, for example after a teleport. The player
+/// becomes visible at the destination. The answer always contains a fresh `UserInfo`.
 pub(crate) fn handle_appearing(world: &mut World, client_id: u32) {
     let Some(object_id) = world.player_oid(client_id) else {
         return;
@@ -560,31 +483,17 @@ pub(crate) fn handle_appearing(world: &mut World, client_id: u32) {
         .get_component::<Player>(&object_id)
         .is_some_and(|p| p.teleporting)
     {
-        // `on_teleported` already ends with the fresh `UserInfo`.
         on_teleported(world, Some(client_id), object_id);
     } else {
         crate::game_loop::character::player_info::send_user_info(world, object_id);
     }
 }
 
-/// `Creature.onTeleported` + `Player.onTeleported`: leave the teleporting
-/// state, become visible again at the destination, and refresh the client.
+/// Ends a teleport: the player becomes visible at the destination.
 ///
-/// Split out of [`handle_appearing`] because the client's packet is not the
-/// only way in — [`teleport_watchdog_tick`] calls this too when the client
-/// never answers, exactly as Java's `TeleportWatchdogTask` calls the same
-/// `onTeleported`. The caller has already checked `teleporting`.
-/// `Player.onTeleported`. `client_id` is `None` for a **detached** character —
-/// an unattended shop — which Java reaches through the `isDetached()` branch
-/// above rather than through `Appearing`.
-///
-/// The client-facing halves (the visibility exchange and the fresh `UserInfo`)
-/// are skipped in that case because there is no session to send to. Onlookers
-/// still learn about the move: `set_player_region` has already re-indexed the
-/// shop, and every other player's visibility scan reads that index — which is
-/// why offline traders are indexed there in the first place.
+/// An offline shop has no client (`client_id` is `None`). Other players still see it,
+/// because their own update finds it at the new place.
 fn on_teleported(world: &mut World, client_id: Option<u32>, object_id: i32) {
-    // Java `setTeleporting(false)` — which also cancels the watchdog.
     world.teleport_watchdog_due.remove(&object_id);
     if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
         p.teleporting = false;
@@ -596,17 +505,12 @@ fn on_teleported(world: &mut World, client_id: Option<u32>, object_id: i32) {
     {
         do_revive(world, object_id);
     }
-    // `spawnMe`-equivalent visibility exchange at the new position.
     if let Some(cid) = client_id {
         crate::game_loop::space::visibility::on_enter_world(world, cid, object_id);
     }
-    // Java `onTeleported` → `revalidateZone(true)`. Runs for a detached
-    // character too: the destination's zone membership is what later decides
-    // whether the shop is still allowed to be there.
+    // This also matters for an offline shop, which is only allowed in some zones.
     crate::game_loop::space::zones::revalidate_zone(world, object_id, true);
-    // `checkItemRestriction()`, immediately after the revalidation Java pairs
-    // it with: this is how the zone- and instance-gated items come off when a
-    // teleport takes the wearer out of the place that allowed them.
+    // Some items can only be worn in certain zones or instances.
     crate::game_loop::items::check_item_restriction(world, object_id);
     if let (Some(pkt), Some(cid)) = (
         crate::game_loop::character::player_info::user_info_packet(world, object_id),
@@ -616,22 +520,12 @@ fn on_teleported(world: &mut World, client_id: Option<u32>, object_id: i32) {
     }
 }
 
-/// How often [`teleport_watchdog_tick`] sweeps for expired teleports — 1 s,
-/// well under any sane `TeleportWatchdogTimeout` (the ini recommends ≥ 60 s),
-/// so the sweep granularity is noise next to the timeout itself.
+/// How often [`teleport_watchdog_tick`] runs: every second.
 pub(crate) const TELEPORT_WATCHDOG_PERIOD: u64 = 10;
 
-/// Java `Player.setTeleporting(true)`'s watchdog arm:
-///
-/// ```java
-/// if ((_teleportWatchdog == null) && (Config.TELEPORT_WATCHDOG_TIMEOUT > 0))
-///     _teleportWatchdog = ThreadPool.schedule(new TeleportWatchdogTask(this), TIMEOUT * 1000L);
-/// ```
-///
-/// The `== null` guard is why this is `or_insert` and not a plain insert: a
-/// second teleport that starts before the first completed keeps the *original*
-/// deadline rather than pushing it out. `0` leaves the feature off, in which
-/// case a stuck client stays stuck until it relogs — Java's default too.
+/// Remembers when to give up waiting for the client after a teleport. A second teleport
+/// before the first one has ended keeps the first deadline. A timeout of 0 switches this
+/// off.
 fn arm_teleport_watchdog(world: &mut World, player_oid: i32) {
     let timeout = world.cfg.character.teleport_watchdog_timeout_ticks;
     if timeout == 0 {
@@ -641,24 +535,8 @@ fn arm_teleport_watchdog(world: &mut World, player_oid: i32) {
     world.teleport_watchdog_due.entry(player_oid).or_insert(due);
 }
 
-/// Java `TeleportWatchdogTask.run()`, swept for every armed player:
-///
-/// ```java
-/// if ((_player == null) || !_player.isTeleporting()) return;
-/// _player.onTeleported();
-/// ```
-///
-/// A teleport only ends when the client answers `ExTeleportToLocationActivate`
-/// with `Appearing`. If it never does — hung zone load, dropped packet, a
-/// client that crashed on the loading screen — the character stays decayed out
-/// of the world: invisible to everyone, its `ValidatePosition` reports ignored
-/// (`position.rs`), recoverable only by relogging. This forces the teleport
-/// through server-side instead.
-///
-/// The `isTeleporting()` re-check is Java's and it still matters here: an entry
-/// can outlive the teleport it was armed for (removal races a same-tick
-/// completion), and a fired watchdog must not disturb a player who has already
-/// arrived.
+/// Ends teleports that the client never confirmed, for example because it hung while
+/// loading. Otherwise the player would stay invisible to everyone until the next login.
 pub(crate) fn teleport_watchdog_tick(world: &mut World) {
     if world.teleport_watchdog_due.is_empty() {
         return;
@@ -676,12 +554,9 @@ pub(crate) fn teleport_watchdog_tick(world: &mut World) {
             .get_component::<Player>(&oid)
             .is_some_and(|p| p.teleporting)
         {
-            continue; // Java's `_player == null || !isTeleporting()` bail.
+            continue;
         }
-        // `onTeleported` → `spawnMe` needs a session to send the visibility
-        // exchange and `UserInfo` to. A player with no client left (logout
-        // raced the sweep) has nothing to be made visible *to*; the logout
-        // path despawns them regardless.
+        // The player has logged out in the meantime.
         let Some(client_id) = helpers::client_for_player(world, oid) else {
             continue;
         };

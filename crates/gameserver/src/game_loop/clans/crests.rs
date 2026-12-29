@@ -13,7 +13,6 @@ use crate::world::World;
 use commons::network::PacketReader;
 use commons::util::now_millis;
 
-/// `CrestTable.createCrest`: allocate the next id, store the bitmap, persist.
 fn create_crest(world: &mut World, data: &[u8], kind: i32) -> i32 {
     let id = world.next_crest_id;
     world.next_crest_id += 1;
@@ -33,9 +32,8 @@ fn create_crest(world: &mut World, data: &[u8], kind: i32) -> i32 {
     id
 }
 
-/// `CrestTable.removeCrest`: drop the bitmap, but never delete (or let a
-/// caller reuse) the most recently allocated id — Java's guard against a
-/// stale client cache showing the wrong image for a brand-new crest.
+/// Deletes a crest. The id of the newest crest is never used again, because clients may
+/// still have its old image in their cache.
 fn remove_crest(world: &mut World, crest_id: i32) {
     world.crests.remove(&crest_id);
     if crest_id == world.next_crest_id - 1 {
@@ -44,9 +42,6 @@ fn remove_crest(world: &mut World, crest_id: i32) {
     let _ = world.db.send(DbCommand::DeleteCrest { id: crest_id });
 }
 
-/// Sync every online member's denormalized `Player.clan_crest_id` /
-/// `clan_crest_large_id` with the clan and re-broadcast their
-/// UserInfo/CharInfo — `Clan.changeClanCrest`'s `for (member : getOnlineMembers()) broadcastUserInfo()`.
 #[cfg(test)]
 pub(crate) fn refresh_clan_crest_on_members_for_test(world: &mut World, clan_id: i32) {
     refresh_clan_crest_on_members(world, clan_id);
@@ -75,10 +70,7 @@ fn read_crest_data(r: &mut PacketReader, length: i32) -> Option<Vec<u8>> {
     }
 }
 
-/// The gate `RequestSetPledgeCrest` and `RequestExSetPledgeCrestLarge` open
-/// with, in Java's order: a clan scheduled for dissolution may not touch its
-/// crest at all, and the actor needs `CL_REGISTER_CREST`. `false` means the
-/// request is refused and its system message has already gone out.
+/// Whether the player may change the clan's crest. The player gets a message if not.
 fn may_edit_crest(world: &mut World, player: i32, clan_id: i32, privs: i32) -> bool {
     let Some(clan) = world.clans.get(&clan_id) else {
         return false;
@@ -112,7 +104,7 @@ pub(crate) fn handle_request_set_pledge_crest(world: &mut World, client_id: u32,
     let mut r = PacketReader::new(body);
     let Some(length) = r.read_i32() else { return };
     if length > 256 {
-        return; // Java's own readImpl bails before the length even reaches runImpl
+        return;
     }
     let Some(data) = read_crest_data(&mut r, length) else {
         return;
@@ -231,10 +223,6 @@ pub(crate) fn handle_request_ex_set_pledge_crest_large(
                 clan_id,
                 crest_large_id: 0,
             });
-            // Java broadcasts UserInfo to every online member here too, even
-            // though the large crest id isn't part of that packet (only
-            // fetched on demand via `RequestExPledgeCrestLarge`) — kept
-            // faithful; it's a no-op refresh for everyone but the actor.
             for oid in online_members(world, clan_id) {
                 crate::game_loop::character::player_info::broadcast_user_info(world, oid);
             }
@@ -289,8 +277,8 @@ pub(crate) fn handle_request_ex_pledge_crest_large(world: &World, client_id: u32
     );
 }
 
-/// `RequestSetAllyCrest` (0x91): the alliance crest (≤192 bytes) — only the
-/// alliance leader (the leader-clan's own clan leader) may set it.
+/// `RequestSetAllyCrest` (0x91): the leader of the alliance sets its crest, with at most
+/// 192 bytes.
 pub(crate) fn handle_request_set_ally_crest(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -358,8 +346,7 @@ pub(crate) fn handle_request_set_ally_crest(world: &mut World, client_id: u32, b
     );
 }
 
-/// `Clan.changeAllyCrest(id, onlyThisClan=false)`: push the crest id to every
-/// clan in the alliance and refresh their online members.
+/// Sets the crest of the alliance for all its clans.
 fn set_alliance_crest(world: &mut World, ally_id: i32, crest_id: i32) {
     let clan_ids = ally_clan_ids(world, ally_id);
     for cid in &clan_ids {

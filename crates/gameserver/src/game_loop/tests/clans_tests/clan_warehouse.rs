@@ -38,7 +38,6 @@ fn clan_warehouse_withdrawal_is_leader_only_at_the_shipped_setting() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     for oid in [3001, 3002] {
@@ -48,9 +47,7 @@ fn clan_warehouse_withdrawal_is_leader_only_at_the_shipped_setting() {
             .unwrap()
             .clan_id = clan_id;
     }
-    // **3002 holds the view-warehouse privilege.** That is the whole point:
-    // under the port's old unconditional privilege gate this member could
-    // withdraw, and on this dist they must not be able to.
+    // The member 3002 may look into the clan warehouse, but may not take anything out.
     world
         .objects
         .get_component_mut::<Player>(&3001)
@@ -119,7 +116,6 @@ fn clan_warehouse_shared_deposit_withdraw_and_privilege() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     for oid in [3001, 3002] {
@@ -226,9 +222,8 @@ fn clan_warehouse_shared_deposit_withdraw_and_privilege() {
     );
 }
 
-/// The withdraw right is checked again when the items are asked for, not only
-/// when the window opens: a member holding a clan-warehouse window (opened
-/// while they had the right) takes nothing once they no longer have it.
+/// The right is checked again when the items are taken, because the member may have lost it
+/// while the window was open.
 #[test]
 fn a_clan_warehouse_withdrawal_rechecks_the_right() {
     use crate::game_loop::commerce::warehouse;
@@ -263,7 +258,6 @@ fn a_clan_warehouse_withdrawal_rechecks_the_right() {
         crest_id: 0,
         crest_large_id: 0,
         ally_crest_id: 0,
-        blood_alliance_count: 0,
     };
     let stored_oid = world.alloc_object_id().unwrap();
     clan.warehouse
@@ -306,8 +300,7 @@ fn a_clan_warehouse_withdrawal_rechecks_the_right() {
     ));
 }
 
-/// CT_0 `Item.isDepositable(false)`: the clan warehouse refuses augmented and
-/// shadow items, which cannot be traded either. The private one takes them.
+/// The private warehouse accepts these items.
 #[test]
 fn the_clan_warehouse_refuses_augmented_and_shadow_items() {
     use crate::game_loop::commerce::warehouse;

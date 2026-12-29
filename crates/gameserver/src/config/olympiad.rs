@@ -1,5 +1,4 @@
-//! `Olympiad.ini` — CT_0 `OlympiadConfig`: the season clock, the point
-//! economy and the match rules.
+//! `Olympiad.ini`: the seasons, the points and the rules of the matches.
 
 use commons::config::PropertiesParser;
 
@@ -46,9 +45,9 @@ pub struct OlympiadConfig {
     pub battle_reward_item: i32,
     pub classed_reward_count: i64,
     pub nonclassed_reward_count: i64,
-    /// `OlympiadCompRewItem` — the gate pass the round's points are traded for.
+    /// `OlympiadCompRewItem`: the item that a noble gets for the points of the season.
     pub comp_reward_item: i32,
-    /// `OlympiadGPPerPoint` — gate passes per point.
+    /// `OlympiadGPPerPoint`: how many of these items one point gives.
     pub gate_passes_per_point: i64,
     /// `OlympiadHeroPoints` — points a hero adds to their pass count.
     pub hero_points: i32,
@@ -64,12 +63,10 @@ pub struct OlympiadConfig {
     pub disable_blessed_spiritshots: bool,
     /// `OlympiadEnchantLimit` — -1 is no limit.
     pub enchant_limit: i32,
-    /// `OlympiadWaitTime` (seconds) — the pause before fighters are ported
-    /// in; one of 120, 60, 30, 15 or 5.
+    /// The pause before the fighters are teleported in: 120, 60, 30, 15 or 5 seconds.
     pub wait_time_secs: i64,
-    /// `OlympiadUseCustomPeriodSettings` and the custom round:
-    /// `OlympiadPeriod` × `OlympiadPeriodMultiplier`, competing on
-    /// `OlympiadCompetitionDays` (Java `Calendar` numbering, Sunday = 1).
+    /// Uses a season of `OlympiadPeriod` times `OlympiadPeriodMultiplier`, with matches
+    /// only on `OlympiadCompetitionDays` (Sunday is 1).
     pub use_custom_period_settings: bool,
     pub period: OlympiadPeriod,
     pub period_multiplier: i32,
@@ -77,7 +74,6 @@ pub struct OlympiadConfig {
 }
 
 impl Default for OlympiadConfig {
-    /// The dist's own values, so a test world matches production.
     fn default() -> Self {
         Self {
             enabled: true,

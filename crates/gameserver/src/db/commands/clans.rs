@@ -24,8 +24,6 @@ pub(super) async fn insert_clan(
             clan_name: Set(Some(name)),
             clan_level: Set(Some(0)),
             has_castle: Set(Some(0)),
-            blood_alliance_count: Set(0),
-            blood_oath_count: Set(0),
             ally_id: Set(Some(0)),
             ally_name: Set(None),
             leader_id: Set(Some(leader_id)),
@@ -139,16 +137,6 @@ pub(super) async fn update_clan_castle(db: &DatabaseConnection, clan_id: i32, ca
         clan_id,
         entity::clan_data::Column::HasCastle,
         castle_id.into(),
-    )
-    .await;
-}
-
-pub(super) async fn update_clan_blood_alliance(db: &DatabaseConnection, clan_id: i32, count: i32) {
-    set_clan_col(
-        db,
-        clan_id,
-        entity::clan_data::Column::BloodAllianceCount,
-        count.into(),
     )
     .await;
 }
@@ -446,11 +434,8 @@ pub(super) async fn update_ally_crest_for_alliance(
 }
 
 pub(super) async fn save_clan_war(db: &DatabaseConnection, declarer: i32, target: i32) {
-    // The clan-id columns are `varchar(35)`; SQLite stores the bound
-    // integers as text anyway, and `load_clan_wars` parses them back.
-    // `wantspeace1`/`wantspeace2` keep their default 0, the only value Java
-    // writes. A row already there is left as it is (Java's REPLACE would
-    // write the same row back).
+    // The clan id columns are `varchar(35)`, so the ids are stored as text.
+    // `load_clan_wars` parses them. A row that is already there is left as it is.
     warn_err(
         entity::clan_wars::Entity::insert(entity::clan_wars::ActiveModel {
             clan1: Set(declarer.to_string()),

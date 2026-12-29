@@ -2,10 +2,8 @@
 
 use commons::network::PacketReader;
 
-/// Port of `clientpackets/RequestPartyMatchConfig` (`ddd`): the auto flag
-/// (unused by CT_0), the location (community-board region) filter, and the
-/// level limit (`0` = only rooms whose band holds my level, anything else =
-/// all).
+/// Opens the list of party rooms (0x6F): an unused flag, the region, and the level filter.
+/// 0 only shows rooms for the player's level, and any other value shows all.
 pub struct RequestPartyMatchConfig {
     pub auto: i32,
     pub location: i32,
@@ -23,8 +21,7 @@ impl RequestPartyMatchConfig {
     }
 }
 
-/// Port of `clientpackets/RequestPartyMatchList` (`dddddS`): create a room
-/// (`room_id <= 0`) or edit an existing one.
+/// Creates a party room (0x70) or, if `room_id` is above 0, changes one.
 pub struct RequestPartyMatchList {
     pub room_id: i32,
     pub max_members: i32,
@@ -48,9 +45,7 @@ impl RequestPartyMatchList {
     }
 }
 
-/// Port of `clientpackets/RequestPartyMatchDetail` (`dddd`): join a room by
-/// id. The three trailing ints are unknowns CT_0 reads and ignores (all 0 when
-/// a room is clicked, `-1, 1, 1` on auto-join).
+/// Joins a party room by its id (0x71). Three more numbers follow, which are not used.
 pub struct RequestPartyMatchDetail {
     pub room_id: i32,
 }
@@ -64,8 +59,8 @@ impl RequestPartyMatchDetail {
     }
 }
 
-/// Port of `clientpackets/RequestListPartyMatchingWaitingRoom` (`dddd`): the
-/// looking-for-party browse filter. `mode == 0` asks for the empty list.
+/// Asks for the players who are looking for a party (0xD0 0x16). With `mode` 0 the answer
+/// is an empty list.
 pub struct RequestListPartyMatchingWaitingRoom {
     pub page: i32,
     pub min_level: i32,
@@ -85,8 +80,7 @@ impl RequestListPartyMatchingWaitingRoom {
     }
 }
 
-/// Port of `clientpackets/RequestExAskJoinMPCC` (`S`): invite a player's party
-/// into a command channel by the clicked player's name.
+/// Invites the party of a player to the command channel (0xD0 0x0D).
 pub struct RequestExAskJoinMpcc {
     pub name: String,
 }
@@ -101,7 +95,7 @@ pub(crate) fn read_named<T>(body: &[u8], ctor: impl FnOnce(String) -> T) -> Opti
     PacketReader::new(body).read_string().map(ctor)
 }
 
-/// Port of `clientpackets/RequestExAcceptJoinMPCC` (`d`): 1 = accept.
+/// Answers an invitation to a command channel (0xD0 0x0E). 1 accepts it.
 pub struct RequestExAcceptJoinMpcc {
     pub response: i32,
 }
@@ -115,8 +109,7 @@ impl RequestExAcceptJoinMpcc {
     }
 }
 
-/// Port of `clientpackets/RequestExOustFromMPCC` (`S`): dismiss the named
-/// player's whole party from the channel.
+/// Removes the party of a player from the command channel (0xD0 0x0F).
 pub struct RequestExOustFromMpcc {
     pub name: String,
 }
@@ -127,8 +120,8 @@ impl RequestExOustFromMpcc {
     }
 }
 
-/// Port of `clientpackets/RequestExMPCCShowPartyMembersInfo` (`d`): the CC
-/// window queries a party's roster by its leader's object id.
+/// Asks for the members of a party in the command channel (0xD0 0x26), by the object id of
+/// its leader.
 pub struct RequestExMpccShowPartyMembersInfo {
     pub party_leader_object_id: i32,
 }
@@ -142,8 +135,7 @@ impl RequestExMpccShowPartyMembersInfo {
     }
 }
 
-/// Port of `clientpackets/RequestJoinParty`: invitee name + the loot rule a
-/// brand-new party would use.
+/// Invites a player to the party (0x29), with the loot rule if the party is new.
 pub struct RequestJoinParty {
     pub name: String,
     pub loot_rule_id: i32,
@@ -158,7 +150,7 @@ impl RequestJoinParty {
     }
 }
 
-/// `RequestAnswerJoinParty` — one int (1 = yes, -1 = auto-refuse mode).
+/// The answer to an invitation: 1 for yes, and -1 if the player refuses all invitations.
 pub fn read_answer(body_after_opcode: &[u8]) -> Option<i32> {
     PacketReader::new(body_after_opcode).read_i32()
 }

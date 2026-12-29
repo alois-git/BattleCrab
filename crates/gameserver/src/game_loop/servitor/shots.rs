@@ -9,7 +9,7 @@ use crate::model::inventory::Inventory;
 use crate::network::server_packets::{self, sm_ids};
 use crate::world::World;
 
-/// Blessed Beast Spiritshot (CT_0 `BeastSpiritShot` also names it by id).
+/// Blessed Beast Spiritshot.
 const BLESSED_BEAST_SPIRITSHOT: i32 = 6647;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -60,14 +60,8 @@ impl SummonShot {
     }
 }
 
-/// Java `Player.disableAutoShot` — take an item off the auto-use list and tell
-/// the client, so the lit toggle in the shot bar actually goes dark.
-///
-/// The echo is the point: the server is turning this off on the player's
-/// behalf, and without `ExAutoSoulShot` the client keeps showing auto-use
-/// armed for a shot that will never fire again.
-///
-/// Returns whether the item was on the list.
+/// Switches off the automatic use of a shot and tells the client, which would otherwise
+/// still show it as on. Returns whether it was on.
 fn disable_auto_shot(world: &mut World, owner: i32, item_id: i32) -> bool {
     if !crate::game_loop::items::remove_auto_shot(world, owner, item_id) {
         return false;
@@ -86,9 +80,8 @@ fn disable_auto_shot(world: &mut World, owner: i32, item_id: i32) -> bool {
     true
 }
 
-/// CT_0 `BeastSoulShot`/`BeastSpiritShot.onItemUse`: charges the owner's pet or
-/// servitor with one of the owner's Beast shots. Both a click on the item and
-/// the automatic use come through here.
+/// Charges the owner's pet or servitor with a Beast shot. Used by a click on the shot and
+/// by the automatic use.
 pub(crate) fn use_beast_shot(world: &mut World, owner: i32, item_id: i32) {
     let Some(shot) = SummonShot::of_item(world, item_id) else {
         return;
@@ -179,12 +172,8 @@ fn show_shot_on_summon(world: &World, owner: i32, summon_oid: i32, item_id: i32)
     broadcast::broadcast_including_self(world, owner, &packet);
 }
 
-/// Java `Summon.rechargeShots`: uses every Beast shot of the wanted kind that
-/// the owner has switched on for automatic use.
-///
-/// Running out switches the automatic use off, also when the last shot is gone
-/// from the bag. Otherwise the player keeps a lit toggle over a summon that
-/// silently stopped using shots.
+/// Uses all Beast shots of the wanted kind that are set to automatic. A shot that has run
+/// out is switched off.
 fn use_auto_shots(world: &mut World, summon_oid: i32, is_wanted: fn(SummonShot) -> bool) {
     let Some(owner) = super::owner_of(world, summon_oid) else {
         return;
@@ -196,8 +185,8 @@ fn use_auto_shots(world: &mut World, summon_oid: i32, is_wanted: fn(SummonShot) 
     }
 }
 
-/// Charges a summon's Beast Soulshot before it swings. Returns whether it is
-/// charged. `physical` false is the no-op arm of Java's `rechargeShots(physical, …)`.
+/// Charges the soulshot of a summon before an attack and returns whether it is charged.
+/// Does nothing if `physical` is false.
 pub(crate) fn recharge_shots(world: &mut World, summon_oid: i32, physical: bool) -> bool {
     if physical {
         use_auto_shots(world, summon_oid, |shot| shot == SummonShot::Soulshot);
@@ -209,8 +198,8 @@ pub(crate) fn is_soulshot_charged(world: &World, summon_oid: i32) -> bool {
     charged_shots(world, summon_oid).soulshot
 }
 
-/// Spend a summon's charged soulshot (Java `unchargeShot(SOULSHOTS)`), which
-/// happens on a landed hit only — a miss keeps the charge.
+/// Uses up the soulshot of a summon. This only happens when it hits, so a miss keeps the
+/// charge.
 pub(crate) fn uncharge_soulshot(world: &mut World, summon_oid: i32) -> bool {
     match world.objects.get_component_mut::<ChargedShots>(&summon_oid) {
         Some(c) if c.soulshot => {
@@ -229,9 +218,7 @@ pub(crate) fn recharge_spiritshots(world: &mut World, summon_oid: i32) -> bool {
     charged.spiritshot || charged.blessed_spiritshot
 }
 
-/// Spend a summon's charged spiritshot. Unlike the soulshot — spent by a
-/// landed swing — a magic shot is consumed by the **cast**, so this is called
-/// from the effect path.
+/// Uses up the spiritshot of a summon. This happens at every cast, not only when it hits.
 pub(crate) fn uncharge_spiritshot(world: &mut World, summon_oid: i32) -> bool {
     match world.objects.get_component_mut::<ChargedShots>(&summon_oid) {
         Some(c) if c.spiritshot => {

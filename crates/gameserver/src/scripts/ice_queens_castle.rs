@@ -1,8 +1,7 @@
-//! CT_0 `ai/areas/FrozenLabyrinth/IceQueensCastle`: the Steward of the Ice
-//! Queen's Castle lets one party at a time into Freya's garden for ten
-//! Silver Hemocytes each. He closes the gates, the garden fills with
-//! Freya's servants, and the party has about 35 minutes to defeat Ice Fairy
-//! Sirra before the garden opens again.
+//! The Steward of the Ice Queen's Castle lets one party at a time into Freya's garden for
+//! ten Silver Hemocytes each. He closes the gates and the garden fills with Freya's
+//! servants. The party has about 35 minutes to defeat Ice Fairy Sirra before the garden
+//! opens again.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::space::Position;

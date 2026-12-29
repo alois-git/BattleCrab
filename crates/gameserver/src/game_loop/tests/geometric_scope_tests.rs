@@ -1,6 +1,4 @@
-//! Geometric affect scopes (G19, PLAN_G19_GEOMETRIC_SCOPES.md): FAN's
-//! heading-relative arc, SQUARE's rotated rectangle, RING_RANGE's annulus,
-//! and the Range.java minion-buff fix folded into the same slice.
+//! The area shapes of skills: a fan, a rotated square and a ring.
 
 use super::*;
 
@@ -39,7 +37,7 @@ fn face(world: &mut World, oid: i32, heading: i32) {
         .heading = heading;
 }
 
-/// Heading units for a given degree bearing (Java divides by 182.044444444).
+/// A heading has 65536 units for a full circle, which is about 182 per degree.
 fn heading_units(deg: f64) -> i32 {
     (deg * 182.044444444).round() as i32
 }
@@ -48,10 +46,7 @@ fn heading_units(deg: f64) -> i32 {
 // FAN
 // ---------------------------------------------------------------------------
 
-/// Sonic Buster's shape: a 180° fan of radius 200. Facing east (heading 0),
-/// both mobs ahead are swept — the primary *and* the bystander, which is what
-/// a single-target fallback can't produce — and the mob behind is not, even
-/// though all three sit well inside the radius.
+/// Sonic Buster hits everything within 200 units in the half circle in front of the caster.
 #[test]
 fn fan_hits_ahead_and_misses_behind() {
     let (mut world, _db, _l) = cast_test_world();
@@ -145,9 +140,8 @@ fn the_fan_angle_wraps_around_360_degrees() {
     }
 }
 
-/// `fanHalfAngle = fanAngle / 2` is integer division: a 35° fan tests against
-/// 17.0, so a target 17.4° off-axis is **hit** (|17.4| ≤ 17 fails… pinned the
-/// other way: 17.4 > 17.0 misses, 16.5 hits).
+/// Half of the angle is rounded down, so a fan of 35° reaches 17° to each side. A monster
+/// at 16.7° is hit and one at 17.35° is not.
 #[test]
 fn fan_half_angle_is_integer_division() {
     let (mut world, _db, _l) = cast_test_world();
@@ -251,9 +245,8 @@ fn square_rotates_with_heading() {
 // RING_RANGE
 // ---------------------------------------------------------------------------
 
-/// Divine Judgment's shape: a 100..270 annulus around the target. The mob in
-/// the ring is hit; the mob inside the inner radius and the **epicenter
-/// target itself** are not — that is the donut hole.
+/// The skill hits a ring from 100 to 270 units around the target. The target itself is not
+/// hit.
 #[test]
 fn ring_range_is_a_donut_around_the_target() {
     let (mut world, _db, _l) = cast_test_world();
@@ -275,14 +268,7 @@ fn ring_range_is_a_donut_around_the_target() {
     assert!(!hit.contains(&outside), "400 is past the outer radius");
 }
 
-// ---------------------------------------------------------------------------
-// Range.java's minion-buff fix (folded-in parity)
-// ---------------------------------------------------------------------------
-
-/// The dist's `Range.java` carries a local fix ("Fix minion buffs are given
-/// to players"): a monster's *good* RANGE skill never sweeps players in. The
-/// same sweep with a *bad* skill still hits the player — the gate is
-/// good-skill-from-monster specifically.
+/// A buff that a monster casts on its group does not reach players. A harmful skill does.
 #[test]
 fn monster_group_buffs_do_not_sweep_players_in() {
     let (mut world, _db, _l) = cast_test_world();

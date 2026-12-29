@@ -1,13 +1,5 @@
-//! Wire-traffic counters for the login server — `docs/MONITORING.md` §2.
-//!
-//! The login server had no `commons::metrics` series at all before this —
-//! `docs/LOGGING.md`'s gap list named it explicitly. The wire series are the
-//! same ones the game server records ([`commons::network::traffic`]), so the
-//! two services graph the same shape side by side.
-//!
-//! The login server does not coalesce outbound writes the way the game
-//! server's connection task does — one `send()` call is one frame — so
-//! `packets_out` is simpler here: one `note_outbound_frame` per send.
+//! Counts the login server's network traffic (`docs/MONITORING.md` §2), with the same names
+//! as the game server ([`commons::network::traffic`]). Every `send()` call is one packet.
 
 use commons::monitor::clients::ConnectionStats;
 use commons::network::HEADER_SIZE;
@@ -15,12 +7,12 @@ use commons::network::traffic::{
     bytes_in, bytes_out, connections_accepted, connections_open, packets_in, packets_out,
 };
 
-/// Where each open connection is in the login flow. A connection holds exactly
-/// one of these at a time ([`LoginStage`]), so together they sum to
-/// `connections_open`: `sessions_handshaking` is everyone before a successful
-/// `RequestAuthLogin` (key exchange, GameGuard, the login form),
-/// `sessions_logged_in` everyone past it, looking at the server list. After
-/// `PlayOk` the client leaves for the game server and the connection closes.
+/// Where each open connection is in the login. A connection is in exactly one of these
+/// ([`LoginStage`]), so together they equal `connections_open`.
+///
+/// - `sessions_handshaking`: before a successful `RequestAuthLogin`.
+/// - `sessions_logged_in`: after it, looking at the server list. After `PlayOk` the client
+///   goes to the game server and the connection closes.
 fn sessions_handshaking() -> &'static commons::metrics::Gauge {
     static G: std::sync::OnceLock<commons::metrics::Gauge> = std::sync::OnceLock::new();
     G.get_or_init(|| commons::metrics::gauge("sessions_handshaking"))
@@ -52,8 +44,7 @@ impl LoginStage {
     }
 }
 
-/// One frame read off the socket, counted before decrypt — "what arrived on
-/// the wire", regardless of what `dispatch` later makes of it.
+/// Counts a packet that arrived, before it is decrypted.
 pub fn note_inbound_frame(conn: &ConnectionStats, payload_len: usize) {
     let wire = (payload_len + HEADER_SIZE) as u64;
     packets_in().incr();
@@ -61,8 +52,7 @@ pub fn note_inbound_frame(conn: &ConnectionStats, payload_len: usize) {
     conn.note_in(wire);
 }
 
-/// One frame handed to `write_frame`, counted after encryption (the encrypted
-/// body is what actually goes on the wire).
+/// Counts one packet that is sent, with its size after encryption.
 pub fn note_outbound_frame(encrypted_len: usize) {
     let wire = (encrypted_len + HEADER_SIZE) as u64;
     packets_out().incr();
@@ -100,9 +90,8 @@ mod tests {
 
     #[test]
     fn inbound_and_outbound_frames_add_the_header_back() {
-        // These are process-global counters (commons::metrics is a shared
-        // registry), so assert on deltas rather than absolute values — this
-        // test runs alongside others touching the same series.
+        // All tests in this program share the counters, so only the differences are
+        // compared.
         let before_in = packets_in().get();
         let before_bytes_in = bytes_in().get();
         let conn = ConnectionStats::new();

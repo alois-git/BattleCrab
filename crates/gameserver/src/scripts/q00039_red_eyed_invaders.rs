@@ -1,5 +1,4 @@
-//! Red-Eyed Invaders (39) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00039_RedEyedInvaders/Q00039_RedEyedInvaders.java`.
+//! Quest 39: Red-Eyed Invaders.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -20,7 +19,7 @@ const RED_BONE_NECKLACE: i32 = 7179;
 const INCENSE_POUCH: i32 = 7180;
 const GEM_OF_MAILLE: i32 = 7181;
 
-/// First droplist: npc → { item, other item, chance (of 1,000,000) }.
+/// The item, the other item that is needed too, and the chance out of 1,000,000.
 fn first_dp(npc_id: i32) -> Option<[i32; 3]> {
     match npc_id {
         MAILLE_LIZARDMAN_GUARD => Some([RED_BONE_NECKLACE, BLACK_BONE_NECKLACE, 500_000]),
@@ -30,7 +29,7 @@ fn first_dp(npc_id: i32) -> Option<[i32; 3]> {
     }
 }
 
-/// Second droplist: npc → { item, other item, chance (of 1,000,000) }.
+/// The item, the other item that is needed too, and the chance out of 1,000,000.
 fn second_dp(npc_id: i32) -> Option<[i32; 3]> {
     match npc_id {
         ARANEID => Some([GEM_OF_MAILLE, INCENSE_POUCH, 500_000]),

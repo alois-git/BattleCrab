@@ -1,8 +1,5 @@
-//! CT_0 `Quest` statics and the `Npc`/`Player` calls CT_0 quests make that
-//! had no ctx counterpart yet: generic `addSpawn`, NPC movement/aggro,
-//! broadcast social actions, `sendMessage`, class predicates.
-//!
-//! The mapping table for porters lives in `docs/pure-interlude/quest_port_brief.md`.
+//! `QuestCtx` helpers for spawning, moving and steering NPCs, for social actions and
+//! messages, and for questions about the player's class.
 
 use super::QuestCtx;
 use crate::game_loop::net::broadcast;
@@ -10,18 +7,17 @@ use crate::game_loop::space::position::pos_of;
 use crate::network::server_packets;
 
 impl<'w> QuestCtx<'w> {
-    /// CT_0 `player.setTarget(null)`.
     pub fn clear_target_of(&mut self, player: i32) {
         if let Some(client) = crate::game_loop::helpers::client_for_player(self.world, player) {
             crate::game_loop::combat::target::set_target(self.world, client, player, None);
         }
     }
 
-    /// CT_0 `Quest.addSpawn(npcId, x, y, z, heading, randomOffset,
-    /// despawnDelay)` — a fresh, non-respawning NPC. `random_offset` moves x
-    /// and y each by ±`Rnd.get(50, 100)`; `despawn_ms > 0` schedules its
-    /// removal. `(0, 0)` coordinates are refused like Java. Returns the new
-    /// NPC's object id.
+    /// Spawns an NPC that does not respawn and returns its object id.
+    ///
+    /// `random_offset` moves x and y each by 50 to 100 in a random direction. If
+    /// `despawn_ms` is above 0, the NPC disappears after that time. Nothing spawns at (0,
+    /// 0).
     pub fn add_spawn(
         &mut self,
         npc_id: i32,
@@ -35,10 +31,7 @@ impl<'w> QuestCtx<'w> {
         self.add_spawn_inner(false, npc_id, (x, y, z), heading, random_offset, despawn_ms)
     }
 
-    /// CT_0 `addSpawn(npcId, IPositionable pos, randomOffset, despawnDelay)` at
-    /// an object's position (an NPC or a player; `npc.getLocation()` /
-    /// `player.getLocation()`), heading kept from Java's `pos.getHeading()` as
-    /// 0.
+    /// Like [`add_spawn`](Self::add_spawn), at the position of an object, with heading 0.
     pub fn add_spawn_at_object(
         &mut self,
         npc_id: i32,
@@ -50,9 +43,8 @@ impl<'w> QuestCtx<'w> {
         self.add_spawn_inner(false, npc_id, pos, 0, random_offset, despawn_ms)
     }
 
-    /// CT_0 `addSpawn(summoner = npc, npcId, x, y, z, …)` — as
-    /// [`add_spawn`](Self::add_spawn) but recorded as summoned by the
-    /// in-context NPC (`npc.getSummonedNpcCount()` counts it).
+    /// Like [`add_spawn`](Self::add_spawn), but the NPC counts as summoned by this script's
+    /// NPC (see [`summoned_npc_count`](Self::summoned_npc_count)).
     pub fn add_spawn_summoned(
         &mut self,
         npc_id: i32,
@@ -106,8 +98,7 @@ impl<'w> QuestCtx<'w> {
         Some(spawned)
     }
 
-    /// `npc.deleteMe()` on any NPC (the in-context one is
-    /// [`delete_npc`](Self::delete_npc)).
+    /// Removes any NPC. See [`delete_npc`](Self::delete_npc) for the one of this event.
     pub fn delete_npc_oid(&mut self, npc_oid: i32) {
         if self.simulated {
             return;
@@ -115,8 +106,7 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::npc::despawn_npc_by_oid(self.world, npc_oid);
     }
 
-    /// Takes the in-context NPC away. Its spawn line brings it back after its
-    /// usual respawn time, as after a kill (aCis `npc.despawn()`).
+    /// Removes the NPC. It comes back after its usual respawn time, as after a kill.
     pub fn remove_npc_until_respawn(&mut self) {
         if self.simulated {
             return;
@@ -124,7 +114,6 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::npc::remove_and_respawn(self.world, self.npc);
     }
 
-    /// `npc.getAI().setIntentionMoveTo(new Location(x, y, z))`.
     pub fn npc_move_to(&mut self, npc_oid: i32, x: i32, y: i32, z: i32) {
         if self.simulated {
             return;
@@ -132,7 +121,6 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::npc::ai::set_move_to_intention(self.world, npc_oid, x, y, z);
     }
 
-    /// `npc.setRunning()` — switch `npc_oid` to its run speed.
     pub fn npc_set_running(&mut self, npc_oid: i32) {
         if self.simulated {
             return;
@@ -140,9 +128,7 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::npc::ai::set_running(self.world, npc_oid);
     }
 
-    /// `addAttackDesire(npc, target)` / `npc.getAI().setIntentionAttack(target)`
-    /// / `npc.asAttackable().addDamageHate(target, 0, n)` — set `npc_oid` on
-    /// `target_oid`.
+    /// Makes the NPC attack the target.
     pub fn npc_attack(&mut self, npc_oid: i32, target_oid: i32) {
         if self.simulated {
             return;
@@ -150,7 +136,7 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::ai::seed_attack(self.world, npc_oid, target_oid);
     }
 
-    /// `npc.getCurrentHp()` of any NPC (0 when gone).
+    /// 0 if the NPC is gone.
     pub fn npc_current_hp(&self, npc_oid: i32) -> f64 {
         self.world
             .objects
@@ -158,7 +144,7 @@ impl<'w> QuestCtx<'w> {
             .map_or(0.0, |v| v.cur_hp)
     }
 
-    /// `npc.getMaxHp()` of any NPC (0 when gone).
+    /// 0 if the NPC is gone.
     pub fn npc_max_hp(&self, npc_oid: i32) -> f64 {
         self.world
             .objects
@@ -166,9 +152,8 @@ impl<'w> QuestCtx<'w> {
             .map_or(0.0, |v| f64::from(v.max_hp))
     }
 
-    /// `creature.broadcastPacket(new SocialAction(objectId, action))` — seen by
-    /// everyone around (the class-path quests' victory pose on the player).
-    /// [`social_action`](Self::social_action) is Java's `sendPacket` variant.
+    /// Shows a social action to everyone around. [`social_action`](Self::social_action)
+    /// shows it only to the player.
     pub fn broadcast_social_action(&mut self, object_id: i32, action_id: i32) {
         if self.simulated {
             return;
@@ -177,22 +162,32 @@ impl<'w> QuestCtx<'w> {
         broadcast::broadcast_from(self.world, object_id, &pkt);
     }
 
-    /// `npc.broadcastPacket(new MagicSkillUse(npc, npc, skill, level,
-    /// hitTime, 0))`: the NPC plays a cast animation on itself (Q651/Q653's
-    /// escape scroll).
-    pub fn broadcast_npc_self_cast(&mut self, npc_oid: i32, skill_id: i32, skill_level: i32, hit_time_ms: i32) {
+    /// The NPC plays a cast animation on itself, for example the escape scroll in Q651 and
+    /// Q653.
+    pub fn broadcast_npc_self_cast(
+        &mut self,
+        npc_oid: i32,
+        skill_id: i32,
+        skill_level: i32,
+        hit_time_ms: i32,
+    ) {
         if self.simulated {
             return;
         }
         let Some((x, y, z)) = self.object_pos(npc_oid) else {
             return;
         };
-        let pkt = server_packets::magic_skill_use_raw((npc_oid, x, y, z), (npc_oid, x, y, z), skill_id, skill_level, hit_time_ms);
+        let pkt = server_packets::magic_skill_use_raw(
+            (npc_oid, x, y, z),
+            (npc_oid, x, y, z),
+            skill_id,
+            skill_level,
+            hit_time_ms,
+        );
         broadcast::broadcast_from(self.world, npc_oid, &pkt);
     }
 
-    /// `player.sendMessage(text)` — also what `showResult` does with a result
-    /// that is neither a file name nor `<html…>`.
+    /// Also used for a script result that is neither a file name nor HTML.
     pub fn send_message(&self, text: &str) {
         if self.simulated {
             return;
@@ -200,8 +195,6 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::helpers::send_message(self.world, self.client_id, text);
     }
 
-    /// `player.isMageClass()` — `PlayerClass.isMage()`, i.e. the
-    /// `MAGE_GROUP` category for every Interlude class id.
     pub fn is_mage_class(&self) -> bool {
         self.world
             .data
@@ -209,7 +202,6 @@ impl<'w> QuestCtx<'w> {
             .contains("MAGE_GROUP", self.player_class_id())
     }
 
-    /// `player.isNoble()`.
     pub fn is_noble(&self) -> bool {
         self.world
             .objects
@@ -217,7 +209,6 @@ impl<'w> QuestCtx<'w> {
             .is_some_and(|p| p.is_noble)
     }
 
-    /// `player.getPkKills()`.
     pub fn pk_kills(&self) -> i32 {
         self.world
             .objects
@@ -225,25 +216,22 @@ impl<'w> QuestCtx<'w> {
             .map_or(0, |p| p.pk_kills)
     }
 
-    /// `getRandom(min, max)` — `Rnd.get(min, max)`, both ends inclusive.
-    /// Under a forced test roll the forced value is added to `min`.
+    /// A random number from `min` to `max`, both included. A forced roll in a test is added
+    /// to `min`.
     pub fn roll_range(&self, min: i32, max: i32) -> i32 {
         min + self.roll(max - min + 1)
     }
 
-    /// `getRandomBoolean()`.
     pub fn roll_bool(&self) -> bool {
         self.roll(2) == 0
     }
 
-    /// `Util.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, oid, includeZ)`
-    /// against `ctx.npc` — the range check CT_0 quests apply to party members.
+    /// Whether the object is within `AltPartyRange` of the NPC.
     pub fn in_party_range(&self, oid: i32, include_z: bool) -> bool {
         let range = self.world.cfg.character.alt_party_range;
         self.in_range_of_npc(oid, range, include_z)
     }
 
-    /// `quest.getDescription()` — the `super(id, "…")` title.
     pub fn quest_description(&self) -> &'static str {
         self.script.description()
     }

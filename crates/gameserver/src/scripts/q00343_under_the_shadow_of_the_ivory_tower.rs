@@ -1,9 +1,8 @@
-//! Under the Shadow of the Ivory Tower (343) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00343_UnderTheShadowOfTheIvoryTower/Q00343_UnderTheShadowOfTheIvoryTower.java`.
+//! Quest 343: Under the Shadow of the Ivory Tower.
 //!
-//! Mages collect nebulite orbs. Cema buys them, Icarus trades ectoplasm for
-//! prizes, Marsha plays rock-paper-scissors (at most 25 games, games count
-//! down again while hunting) and Trumpin flips coins.
+//! Mages collect nebulite orbs. Cema buys them, Icarus trades ectoplasm for prizes, and
+//! Trumpin flips coins. Marsha plays rock-paper-scissors, at most 25 games. Hunting makes
+//! more games possible.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 
@@ -25,7 +24,9 @@ const ORB_PRICE: i64 = 120;
 const MAX_GAMES: i32 = 25;
 
 /// The mage classes, the only ones the quest talks to.
-const WIZARDS: [i32; 20] = [10, 11, 12, 13, 14, 25, 26, 27, 28, 38, 39, 40, 41, 94, 95, 96, 103, 104, 110, 111];
+const WIZARDS: [i32; 20] = [
+    10, 11, 12, 13, 14, 25, 26, 27, 28, 38, 39, 40, 41, 94, 95, 96, 103, 104, 110, 111,
+];
 
 /// Pages shown as they are once the quest is started.
 const STARTED_PAGES: [&str; 13] = [
@@ -109,7 +110,12 @@ impl QuestScript for Q00343UnderTheShadowOfTheIvoryTower {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[MANASHEN_GARGOYLE, ENCHANTED_MONSTER_EYE, ENCHANTED_STONE_GOLEM, ENCHANTED_IRON_GOLEM]
+        &[
+            MANASHEN_GARGOYLE,
+            ENCHANTED_MONSTER_EYE,
+            ENCHANTED_STONE_GOLEM,
+            ENCHANTED_IRON_GOLEM,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -198,7 +204,11 @@ impl QuestScript for Q00343UnderTheShadowOfTheIvoryTower {
                 } else if chance < 50 {
                     let games = ctx.get_int("games") + 4;
                     ctx.set_var("games", games.to_string());
-                    let hand = if ctx.roll_bool() { hint } else { (hint + 1) % 3 };
+                    let hand = if ctx.roll_bool() {
+                        hint
+                    } else {
+                        (hint + 1) % 3
+                    };
                     ctx.set_var("hand", hand.to_string());
                     format!("30934-09{suffix}.htm")
                 } else {
@@ -250,7 +260,14 @@ impl QuestScript for Q00343UnderTheShadowOfTheIvoryTower {
                 if coin != if heads { 0 } else { 1 } {
                     ctx.take_items(ORB, 10);
                     ctx.set_var("streak", "0");
-                    return Some(if heads { "30935-06.htm" } else { "30935-07.htm" }.into());
+                    return Some(
+                        if heads {
+                            "30935-06.htm"
+                        } else {
+                            "30935-07.htm"
+                        }
+                        .into(),
+                    );
                 }
                 let streak = ctx.get_int("streak");
                 let base = if heads { "30935-05" } else { "30935-08" };
@@ -317,7 +334,12 @@ impl QuestScript for Q00343UnderTheShadowOfTheIvoryTower {
                     }
                     .into();
                 } else if started {
-                    htmltext = if ctx.has_quest_items(&[ORB]) { "30834-07.htm" } else { "30834-06.htm" }.into();
+                    htmltext = if ctx.has_quest_items(&[ORB]) {
+                        "30834-07.htm"
+                    } else {
+                        "30834-06.htm"
+                    }
+                    .into();
                 }
             }
             ICARUS if started && wizard => htmltext = "30835-01.htm".into(),

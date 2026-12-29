@@ -1,4 +1,4 @@
-//! Which items a multisell exchange may count and take (CT_0 `MultiSellChoose`).
+//! Which items a multisell exchange may count and take.
 
 use super::*;
 use crate::data::item_data::kinds::ItemKind;

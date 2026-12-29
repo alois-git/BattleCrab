@@ -59,8 +59,7 @@ pub(super) fn store_manor(world: &World, castle_id: i32) {
     });
 }
 
-/// Java's `clanLeader.isOnline()` notification — send `message_id` to the owner
-/// clan's leader if they are logged in.
+/// Sends a message to the leader of the owner's clan, if online.
 pub(super) fn notify_leader(world: &World, castle_id: i32, message_id: i16) {
     let Some(leader_oid) = castle_owner_clan_id(world, castle_id)
         .and_then(|clan_id| world.clans.get(&clan_id))

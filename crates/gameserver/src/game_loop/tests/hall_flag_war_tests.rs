@@ -430,8 +430,8 @@ fn a_battle_without_a_challenger_is_cancelled_and_the_next_one_planned() {
     assert!(war.siege(BANDIT_STRONGHOLD).is_in_siege());
 }
 
-/// C4 holds the battle for a single challenger, but never lets it win. The port
-/// gives it the free hall, because no other warrior stands.
+/// A single challenger gets a hall without an owner, because no other warrior stands. The
+/// official C4 server never lets a single challenger win.
 #[test]
 fn a_lone_challenger_takes_a_free_hall() {
     let mut war = FlagWar::new();

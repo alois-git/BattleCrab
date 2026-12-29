@@ -1,8 +1,8 @@
-//! The items a dead player leaves on the ground (aCis `Player.onDieDropItem`).
+//! The items a dead player leaves on the ground, as in aCis.
 //!
-//! One roll decides whether anything falls at all, then every item is rolled on
-//! its own. The chances are settings: `Karma*` for a red player with enough
-//! PKs, whoever killed him, and `Player*` for a monster kill.
+//! One roll decides whether anything falls at all, then every item is rolled on its own.
+//! The chances are settings: `Karma*` for a red player with enough PKs, whoever the killer
+//! is, and `Player*` for a kill by a monster.
 
 use crate::config::rates::DeathDropRates;
 use crate::data::item_data::{self, ADENA_ID};
@@ -119,7 +119,11 @@ pub(crate) fn drop_player_items(world: &mut World, victim_oid: i32, killer_oid: 
     let Some(rates) = drop_rates_for(world, victim_oid, killer_oid) else {
         return;
     };
-    let Some(bag) = world.objects.get_component::<Inventory>(&victim_oid).cloned() else {
+    let Some(bag) = world
+        .objects
+        .get_component::<Inventory>(&victim_oid)
+        .cloned()
+    else {
         return;
     };
     let falling = pick_falling_items(world, &bag, rates);
@@ -132,12 +136,12 @@ pub(crate) fn drop_player_items(world: &mut World, victim_oid: i32, killer_oid: 
             if let Some(inv) = world.objects.get_component_mut::<Inventory>(&victim_oid) {
                 inv.unequip_item(item.object_id);
             }
-            // While the instance is still in the bag: afterwards nothing is
-            // left to read its augment options from.
+            // Before the item leaves the inventory, because its augmentation is read from
+            // it.
             stats::options::remove_item_options(world, victim_oid, item.object_id);
             dropped_worn_item = true;
         }
-        // The picked instance itself, not another copy of the same item.
+        // This very item, not another one with the same item id.
         let removed = world
             .objects
             .get_component_mut::<Inventory>(&victim_oid)
@@ -157,8 +161,8 @@ pub(crate) fn drop_player_items(world: &mut World, victim_oid: i32, killer_oid: 
         );
     }
     if dropped_worn_item {
-        // The client draws the worn gear from its own snapshot, and lost gear
-        // can change the grade and weight penalties.
+        // The client must draw the character again, and the grade and weight penalties can
+        // change.
         items::refresh_equip_state(world, client_id, victim_oid);
         items::refresh_after_paperdoll_change(world, victim_oid);
     }

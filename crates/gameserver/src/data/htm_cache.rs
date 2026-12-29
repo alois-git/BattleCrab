@@ -1,53 +1,28 @@
-//! Port of `org.l2jmobius.gameserver.cache.HtmCache`.
+//! Reads the HTML dialogs and keeps them in memory.
 //!
-//! Java preloads every datapack `.htm`/`.html` at startup and normalizes the
-//! text once, on the way into the cache (`HtmCache.loadFile`):
+//! Comments, tabs and line breaks are removed from every file. The client does not
+//! understand `<!-- -->` and would show parts of it as text.
 //!
-//! ```java
-//! content = content.replaceAll("(?s)<!--.*?-->", ""); // Remove html comments.
-//! content = content.replaceAll("[\\t\\n]", "");       // Remove tabs and new lines.
-//! ```
+//! The setting `HtmCache` chooses how the files are read ([`install_cache`], at boot):
 //!
-//! Every html the client ever sees has been through that filter, so datapack
-//! authors comment out buttons freely (see `html/default/31076.htm`, the
-//! Talking Island Harbor Newbie Guide). The L2 client does not understand
-//! `<!-- -->`: it eats `<!-- <Button …>` as one unknown tag and renders the
-//! trailing `-->` as literal text in the dialog. Reading these files raw is
-//! therefore not "close enough" — it is visibly wrong.
+//! - On: all files are loaded at the start, about 6 MB. The game thread then never reads
+//!   the disk, and a file that was added later does not exist until `//reload html`.
+//! - Off: a file is read when it is needed for the first time.
 //!
-//! **The cache.** Every read goes through [`read_htm`], so the normalization
-//! is applied in exactly one place and the file is read from disk at most once.
-//! `General.ini`'s `HtmCache` picks Java's branch ([`install_cache`], at boot):
-//!
-//! - **True — eager.** The whole `data/` tree's `.htm`/`.html` (~9.8k files,
-//!   ~6 MB) is loaded before the game thread starts, and a miss means "no such
-//!   file": a dialog open never touches the disk, which is what
-//!   THREADING_MODEL rule 1 (no file syscalls on the game thread) asks for.
-//!   The cache is the existence oracle, as in Java — a file added after boot
-//!   stays invisible until `//reload html`.
-//! - **False — lazy.** A miss reads the disk once and remembers the hit (Java's
-//!   `ConcurrentHashMap` branch); misses are not remembered, so a fallback
-//!   chain still probes the disk for files that do not exist.
-//!
-//! Either way an edited `.htm` needs `//reload html` to show. With no cache
-//! installed — every unit test — reads go straight to disk, uncached, so a
-//! fixture that rewrites a file sees its own write.
+//! A changed file always needs `//reload html`. Without an installed cache, as in the
+//! tests, every read goes to the disk.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{OnceLock, RwLock};
 
-/// The `General.ini` keys `HtmCache.loadFile` applies to every file it reads.
-///
-/// A module-level setting rather than a parameter because `read_htm` has ~40
-/// call sites and Java holds the same values in `Config` statics. Installed
-/// once at boot; the derived `Default` is Java's own code defaults, so an
-/// uninitialised test still behaves like a stock server.
+/// The settings that change the text of every HTML file. They are set once at boot. The
+/// default values are for the tests.
 #[derive(Debug, Clone, Copy)]
 pub struct HtmlSettings {
-    /// `HideBypassRemoval` — strip `-h` from the three named bypasses.
+    /// `HideBypassRemoval`: removes the `-h` from three kinds of links.
     pub hide_bypass_removal: bool,
-    /// `CheckHtmlEncoding` — warn when a file is not pure ASCII.
+    /// `CheckHtmlEncoding`: logs a warning if a file is not pure ASCII.
     pub check_encoding: bool,
 }
 
@@ -62,8 +37,7 @@ impl Default for HtmlSettings {
 
 static HTML_SETTINGS: OnceLock<HtmlSettings> = OnceLock::new();
 
-/// Install the boot-time settings. Ignored if called twice — the second call
-/// would be a second `Config` load, which cannot happen on this server.
+/// Sets the settings at boot. A second call does nothing.
 pub fn set_html_settings(settings: HtmlSettings) {
     let _ = HTML_SETTINGS.set(settings);
 }
@@ -72,24 +46,17 @@ fn settings() -> HtmlSettings {
     HTML_SETTINGS.get().copied().unwrap_or_default()
 }
 
-/// Apply the `HtmCache.loadFile` text normalization: strip html comments, then
-/// tabs and newlines. Carriage returns are left alone, matching Java's
-/// character class.
-///
-/// Then `HideBypassRemoval`'s three replacements, in Java's order and on the
-/// already-stripped text — which matters, because a `-h` inside an html comment
-/// is gone by the time this runs.
+/// Removes comments, tabs and line feeds, then applies `HideBypassRemoval`.
 pub fn strip_htm(content: &str) -> String {
     strip_htm_with(content, settings(), "")
 }
 
-/// [`strip_htm`] with explicit settings and a path for the encoding warning —
-/// the form the tests drive, so neither behaviour depends on boot order.
+/// Like [`strip_htm`], with the settings as a parameter and the path for the warning about
+/// the encoding.
 pub fn strip_htm_with(content: &str, settings: HtmlSettings, path: &str) -> String {
     let out = strip_htm_inner(content);
     let out = if settings.hide_bypass_removal {
-        // Java's three literal replacements, verbatim. Note the trailing space
-        // on the first: `_Chat ` takes an argument, the other two do not.
+        // The first of these has a space at the end, because `_Chat` takes an argument.
         out.replace(
             "bypass -h npc_%objectId%_Chat ",
             "bypass npc_%objectId%_Chat ",
@@ -105,8 +72,7 @@ pub fn strip_htm_with(content: &str, settings: HtmlSettings, path: &str) -> Stri
     } else {
         out
     };
-    // `Config.CHECK_HTML_ENCODING && !filePath.startsWith("data/lang")` — a
-    // load-time diagnostic, not a refusal: the file is served either way.
+    // Only a warning. The file is used anyway.
     if settings.check_encoding && !path.is_empty() && !out.is_ascii() {
         let rel = match path.find("data/") {
             Some(i) => &path[i..],
@@ -124,9 +90,7 @@ fn strip_htm_inner(content: &str) -> String {
     let mut rest = content;
     while let Some(start) = rest.find("<!--") {
         out.push_str(&rest[..start]);
-        // An unterminated comment swallows the remainder, as `(?s)<!--.*?-->`
-        // simply fails to match and Java leaves it — but a dangling `<!--`
-        // with no `-->` is malformed either way; drop it so nothing leaks.
+        // A comment without an end hides the rest of the file.
         match rest[start..].find("-->") {
             Some(end) => rest = &rest[start + end + "-->".len()..],
             None => {
@@ -140,13 +104,10 @@ fn strip_htm_inner(content: &str) -> String {
     out
 }
 
-/// The process-wide html cache — Java's `HTML_CACHE`. Keyed by the path the
-/// callers build (`{root}data/html/…`); `Path`'s equality and hash compare
-/// components, so the boot walk's `{root}data` + joins match them exactly.
+/// The HTML files in memory, by the path `{root}data/html/…`.
 ///
-/// After boot only the game thread reads it, and the only writer besides the
-/// lazy branch's own inserts is the `//reload html` swap, so the lock is never
-/// held across I/O and never contended in practice.
+/// Only the game thread uses it after boot, and the lock is never held while reading a
+/// file.
 struct Cache {
     eager: bool,
     files: RwLock<HashMap<PathBuf, String>>,
@@ -154,12 +115,11 @@ struct Cache {
 
 static CACHE: OnceLock<Cache> = OnceLock::new();
 
-/// What a (re)load put in memory — Java's `Cache[HTML]: %.3f megabytes on %d
-/// files loaded.`
+/// How much was loaded into memory.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct CacheStats {
     pub files: usize,
-    /// Raw file bytes, as Java counts them (`bis.available()`).
+    /// The size of the files before anything was removed.
     pub bytes: u64,
 }
 
@@ -169,9 +129,8 @@ impl CacheStats {
     }
 }
 
-/// Install the cache once at boot, after [`set_html_settings`] (the loads
-/// normalize with them). `eager` is `General.ini`'s `HtmCache`; on true the
-/// whole `{root}data` tree is loaded here. A second call is ignored.
+/// Creates the cache at boot, after [`set_html_settings`]. With `eager` (the setting
+/// `HtmCache`) it loads all files under `{root}data` now. A second call does nothing.
 pub fn install_cache(root: &str, eager: bool) -> CacheStats {
     let (files, stats) = if eager {
         load_tree(&data_dir(root))
@@ -185,10 +144,8 @@ pub fn install_cache(root: &str, eager: bool) -> CacheStats {
     stats
 }
 
-/// `HtmCache.reload()`: eager rebuilds the whole tree (read without the lock,
-/// then one swap — files deleted since boot drop out too), lazy forgets
-/// everything so the next read of each file goes to disk. With no cache
-/// installed there is nothing to reload.
+/// Loads all files again, or forgets them if `HtmCache` is off. Without a cache it does
+/// nothing.
 pub fn reload_cache(root: &str) -> CacheStats {
     let Some(cache) = CACHE.get() else {
         return CacheStats::default();
@@ -202,9 +159,8 @@ pub fn reload_cache(root: &str) -> CacheStats {
     stats
 }
 
-/// `HtmCache.reload(File)`: re-read one file, or a directory's html, into the
-/// cache — the `//reload html <path>` form. `None` when the path does not
-/// exist.
+/// Loads one file, or all files of a folder, again (`//reload html <path>`). Returns `None`
+/// if the path does not exist.
 pub fn reload_cache_path(path: &Path) -> Option<CacheStats> {
     if !path.exists() {
         return None;
@@ -237,14 +193,14 @@ fn write(cache: &Cache) -> std::sync::RwLockWriteGuard<'_, HashMap<PathBuf, Stri
     cache.files.write().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Java's `HTML_FILTER`: the name ends `.htm`/`.html`, any case.
+/// Whether the file name ends in `.htm` or `.html`, in any case.
 fn is_html(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .is_some_and(|e| e.eq_ignore_ascii_case("htm") || e.eq_ignore_ascii_case("html"))
 }
 
-/// `HtmCache.parseDir`: every html file under `dir`, normalized.
+/// Loads all HTML files in this folder and the folders below it.
 fn load_tree(dir: &Path) -> (HashMap<PathBuf, String>, CacheStats) {
     let mut files = HashMap::new();
     let mut stats = CacheStats::default();
@@ -271,17 +227,15 @@ fn load_tree(dir: &Path) -> (HashMap<PathBuf, String>, CacheStats) {
     (files, stats)
 }
 
-/// `HtmCache.loadFile`: read and normalize one file; the raw byte length rides
-/// along for the stats line.
+/// Reads one file and cleans it up. Also returns its original size.
 fn load_file(path: &Path) -> Option<(String, u64)> {
     let raw = std::fs::read_to_string(path).ok()?;
     let shown = path.to_string_lossy();
     Some((strip_htm_with(&raw, settings(), &shown), raw.len() as u64))
 }
 
-/// Read a datapack html file and normalize it like Java's `HtmCache`.
-/// Returns `None` when the file is missing, so callers keep their existing
-/// fallback chains (`.or_else(…)`, "text is missing" stubs).
+/// Reads an HTML file. Returns `None` if it does not exist, so that the caller can try
+/// another one.
 pub fn read_htm(path: impl AsRef<Path>) -> Option<String> {
     let p = path.as_ref();
     let Some(cache) = CACHE.get() else {
@@ -299,18 +253,8 @@ pub fn read_htm(path: impl AsRef<Path>) -> Option<String> {
     Some(text)
 }
 
-/// [`read_htm`] for a file being served **to a player** — Java's
-/// `HtmCache.getHtm(player, path)`, as opposed to the `getHtm(null, path)` the
-/// loaders and scans use.
-///
-/// The recipient is the whole difference: it carries `Config.GM_DEBUG_HTML_PATHS`
-/// (**True** on this dist), which sends a GM the path of every html the server
-/// hands them. It is how a GM answers "which file is this dialog?" without
-/// grepping the datapack, and it is why the parameter exists in Java's
-/// signature at all.
-///
-/// Java prints `newPath.substring(5)`, dropping the leading `data/` — the
-/// path as the datapack author would write it.
+/// Like [`read_htm`], for a page that is shown to a player. If `GMDebugHtmlPaths` is on, a
+/// GM also gets the file's path in the chat.
 pub fn read_htm_for(
     world: &crate::world::World,
     player_object_id: i32,
@@ -321,8 +265,7 @@ pub fn read_htm_for(
         && crate::game_loop::helpers::is_gm(world, player_object_id)
     {
         let shown = path.as_ref().to_string_lossy().into_owned();
-        // The port reads under the datapack root rather than Java's cache key,
-        // so strip whatever prefix precedes `data/` instead of a fixed 5.
+        // Only show the part of the path after `data/`.
         let shown = match shown.find("data/") {
             Some(i) => shown[i + "data/".len()..].to_string(),
             None => shown,
@@ -339,9 +282,8 @@ pub fn read_htm_for(
     content
 }
 
-/// [`read_htm_for`] keyed by client id, for the many handlers that hold one
-/// rather than an object id. A client with no in-game player reads the file
-/// with no debug line, which is Java's `getHtm(null, path)`.
+/// Like [`read_htm_for`], but with a client id. If the client has no player in the game, no
+/// path is shown.
 pub fn read_htm_for_client(
     world: &crate::world::World,
     client_id: u32,
@@ -389,8 +331,7 @@ mod tests {
         assert_eq!(strip_htm("keep<!-- dangling"), "keep");
     }
 
-    /// A scratch datapack root (`…/` with a trailing slash, like
-    /// `DATAPACK_ROOT`) holding `data/html/…`.
+    /// A temporary data folder with `data/html/…`. The path ends in a slash.
     fn scratch_root(name: &str) -> String {
         let dir = std::env::temp_dir().join(format!("htm_cache_{name}_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -399,8 +340,8 @@ mod tests {
         format!("{}/", dir.display())
     }
 
-    /// `parseDir`: every `.htm`/`.html` under `data/`, any case, nested, and
-    /// nothing else — normalized on the way in, raw bytes counted.
+    /// Every `.htm` and `.html` file under `data/` is loaded, in upper or lower case and in
+    /// any subfolder, and nothing else. The size is counted before the clean-up.
     #[test]
     fn tree_load_takes_html_only_and_normalizes() {
         let root = scratch_root("tree");
@@ -414,7 +355,6 @@ mod tests {
         assert_eq!(stats.files, 2);
         assert_eq!(stats.bytes, raw.len() as u64 + 1);
         assert_eq!(files.len(), 2);
-        // Looked up by the path a caller builds — the key must match it.
         let key = PathBuf::from(format!("{root}data/html/default/30001.htm"));
         assert_eq!(files.get(&key).map(String::as_str), Some("<html>hi</html>"));
         assert!(files.contains_key(&PathBuf::from(format!(
@@ -436,8 +376,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
-    /// The real tree: the preload finds the dist's html, and the key a dialog
-    /// builds (`show_chat_window`'s `{root}data/html/<dir>/<id>.htm`) hits.
+    /// The path that a dialog builds must find a preloaded file.
     #[test]
     fn preloads_the_dist_tree_and_serves_dialog_paths() {
         let root = crate::data::DIST_GAME;
@@ -450,7 +389,6 @@ mod tests {
             started.elapsed()
         );
         assert!(stats.files > 9000, "dist html present? {}", stats.files);
-        // CT_0 keeps the village-master pages with their script.
         let page = PathBuf::from(format!(
             "{root}data/scripts/ai/others/VillageMaster/ClanMaster/NoMoreSkills.htm"
         ));

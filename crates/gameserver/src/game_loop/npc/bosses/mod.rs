@@ -1,12 +1,7 @@
-//! Raid and grand bosses: the per-boss encounter scripts plus the shared
-//! framework they sit on (persistent status in [`grand_boss`], DB-backed
-//! respawns in [`boss_respawn`], the three most dangerous attackers in
-//! [`threats`], the level-gap curse in [`raid_curse`], the jump
-//! onto players it cannot reach in [`safe_spots`], and small lair
-//! helpers in [`common`]).
-//!
-//! Submodules are re-exported from [`crate::game_loop`] (`game_loop`), so callers keep
-//! addressing them as `game_loop::grand_boss`, etc.
+//! Raid bosses and grand bosses: their scripts, and what they share. That is their stored
+//! state ([`grand_boss`]), the respawns ([`boss_respawn`]), the most dangerous attackers
+//! ([`threats`]), the curse for high levels ([`raid_curse`]), the jump to players they
+//! cannot reach ([`safe_spots`]) and small helpers ([`common`]).
 
 pub(crate) mod boss_respawn;
 pub(crate) mod combat;

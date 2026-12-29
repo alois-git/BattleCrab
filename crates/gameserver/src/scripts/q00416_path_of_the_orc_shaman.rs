@@ -1,9 +1,8 @@
-//! Path to an Orc Shaman (416) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00416_PathOfTheOrcShaman/Q00416_PathOfTheOrcShaman.java`.
+//! Quest 416: Path to an Orc Shaman.
 //!
-//! Two endings: Umos's (cond 5–11, through the Duda-Mara totem spirit) or
-//! Moira's (cond 12–21, through the spirit of Gandi and the dead leopard),
-//! chosen with Tataru's `30585-11b` / `30585-11c` at cond 4.
+//! There are two endings: Umos's (conditions 5 to 11, through the Duda-Mara totem spirit)
+//! or Moira's (conditions 12 to 21, through the spirit of Gandi and the dead leopard). The
+//! player chooses with Tataru's buttons `30585-11b` and `30585-11c` at condition 4.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -362,7 +361,8 @@ impl QuestScript for Q00416PathOfTheOrcShaman {
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
         // The Black Leopard pays its killer.
-        if ctx.npc_id != BLACK_LEOPARD && !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared) {
+        if ctx.npc_id != BLACK_LEOPARD && !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared)
+        {
             return;
         }
         if !ctx.is_started() {

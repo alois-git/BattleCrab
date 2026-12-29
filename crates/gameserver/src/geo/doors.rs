@@ -1,18 +1,13 @@
-//! Door collision — the port of `DoorData.checkIfDoorsBetween`, the check
-//! Java runs at the head of `GeoEngine.canSeeTarget` / `getValidLocation` /
-//! `canMoveToTarget` (doors don't carve the geodata; every geo query just
-//! also tests the segment against nearby closed doors' collision polygons).
+//! Closed doors block sight, walking and paths.
 //!
-//! The grid lives *inside* [`super::GeoEngine`] like Java, so the path
-//! worker's `canMoveToTarget` postfilter sees doors for free. Geometry is
-//! registered once at boot (`&mut` before the engine is `Arc`-wrapped);
-//! the only mutable state — each door's open flag — is an `AtomicBool` the
-//! game thread flips through the shared handle (`set_open`).
+//! The geodata does not contain doors, so every query also checks whether its line crosses
+//! a closed door nearby. The shapes are registered at boot. Later only the open flag of a
+//! door changes, which the path worker sees at once.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// One door's collision state (Java `Door`'s geometry accessors + `_open`).
+/// The shape of a door and whether it is open.
 pub struct DoorShape {
     pub door_id: i32,
     node_x: [i32; 4],
@@ -26,11 +21,8 @@ pub struct DoorShape {
 pub struct DoorGrid {
     doors: Vec<DoorShape>,
     by_id: HashMap<i32, u32>,
-    /// Visibility-region cell (`world::REGION_SHIFT`) → door indexes. Doors
-    /// register into their own cell *and* the 8 surrounding ones (Java
-    /// `WorldRegion.addVisibleObject` pushes a door into every surrounding
-    /// region's `_doors`), so a lookup at a segment's start cell finds every
-    /// door near it.
+    /// The doors near each region. A door is listed in its own region and the 8 around it,
+    /// so the region where a line starts has every door near it.
     by_region: HashMap<(i32, i32), Vec<u32>>,
 }
 
@@ -39,8 +31,8 @@ impl DoorGrid {
         self.doors.is_empty()
     }
 
-    /// Register a door's collision polygon (boot / tests; `&mut` — geometry
-    /// is fixed once the engine is shared).
+    /// Registers the shape of a door. Only possible before the geodata is shared, so at
+    /// boot and in tests.
     pub fn register(
         &mut self,
         door_id: i32,
@@ -101,8 +93,7 @@ impl DoorGrid {
             .filter(|door| !door.open.load(Ordering::Relaxed))
     }
 
-    /// Port of `DoorData.checkIfDoorsBetween` with `doubleFaceCheck`: a closed
-    /// door blocks the sight when the line crosses two of its faces. One can see
+    /// A closed door blocks the sight when the line crosses two of its faces. One can see
     /// into a doorway, but not through it.
     pub fn is_sight_blocked(
         &self,
@@ -176,10 +167,9 @@ fn is_at_walking_height(z: i32, door_bottom_z: i32, door_top_z: i32) -> bool {
 
 /// A closed door as the path search sees it.
 ///
-/// Its outline is one geodata cell larger on each side, as in CT_0
-/// `PathBlocker`. Otherwise a path could slip through the gap between the door
-/// and the wall that holds it. A walker who stands closer than that would be
-/// locked in, so the real outline is used for them.
+/// Its outline is one geodata cell larger on each side. Otherwise a path could slip through
+/// the gap between the door and the wall that holds it. A walker who stands closer than
+/// that would be locked in, so the real outline is used for them.
 pub struct PathObstacle {
     node_x: [i32; 4],
     node_y: [i32; 4],
@@ -233,8 +223,7 @@ fn crossed_edges<'a>(
 ) -> impl Iterator<Item = f64> + 'a {
     (0..4usize).filter_map(move |i| {
         let j = (i + 1) % 4;
-        // Segment-segment intersection via the two line-equation
-        // multipliers (integer denominator like Java — 0 = parallel).
+        // Where the two lines cross. A denominator of 0 means that they are parallel.
         let denominator = ((ty - y) as i64 * (node_x[i] - node_x[j]) as i64)
             - ((tx - x) as i64 * (node_y[i] - node_y[j]) as i64);
         if denominator == 0 {
@@ -335,10 +324,7 @@ mod tests {
         assert!(!g.is_sight_blocked((0, 0, -150), (200, 0, -150)));
     }
 
-    /// The engine-level wiring: a closed door blocks `can_see_target` /
-    /// `can_move_to_target` and pins `get_valid_location` to the origin,
-    /// even with no geodata loaded (`NullRegion` everywhere); opening it
-    /// restores all three.
+    /// Doors also work where no geodata is loaded.
     #[test]
     fn geo_engine_queries_respect_doors() {
         let mut engine = crate::geo::GeoEngine::empty();

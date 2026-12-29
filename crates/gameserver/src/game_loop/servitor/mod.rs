@@ -1,15 +1,8 @@
-//! Servitors — the summoned-creature half of G29.
+//! Pets and servitors.
 //!
-//! Java models a servitor as a `Summon` (a `Creature` subclass) owned by a
-//! player. This port reuses the existing NPC entity and marks it with a
-//! [`ServitorOf`] component instead: a servitor is already "an NPC with a
-//! template, stats, position and an AI", and the only genuinely new state is
-//! the owner link and the lifetime.
-//!
-//! **Scope of this slice:** summoning, ownership, unsummon and the owner's
-//! `PetInfo` view. The servitor stands where it was summoned; follow/attack AI
-//! and the `SummonInfo` packet that shows it to *other* players are separate
-//! slices (see `PLAN_G29_SERVITOR_SUMMON.md`).
+//! Both are ordinary NPCs with a [`ServitorOf`] component that names the owner. A servitor
+//! is summoned by a skill and has a limited time. A pet is summoned with its collar, needs
+//! food and gains experience.
 
 mod ai;
 mod death;
@@ -66,23 +59,10 @@ pub(crate) use shots::{
 };
 pub(crate) use stats::recalculate_pet_stats;
 
-/// Java's `Servitor.run()` period — a fixed `usedtime = 5000` ms.
 const LIFE_TICK_SECS: u64 = 5;
 
-/// Java's default `consumeItemInterval`:
-///
-/// ```java
-/// final int consumeItemInterval = (_consumeItemInterval > 0 ? _consumeItemInterval
-///     : (template.getRace() != Race.SIEGE_WEAPON ? 240 : 60)) * 1000;
-/// ```
-///
-/// **240 s for an ordinary servitor, 60 s for a siege weapon.** The split is
-/// not decoration: Summon Siege Golem (13) is learnable and costs 40 C-grade
-/// gemstones a go, so running it on the ordinary interval quarters the price of
-/// the most expensive summon in the game.
-///
-/// No skill on this dist declares a `consumeItemInterval` of its own, so the
-/// default arm is the whole of it.
+/// How often a servitor takes the items that its skill needs to keep it. A siege weapon
+/// takes them more often.
 const CONSUME_INTERVAL_SECS: u64 = 240;
 const SIEGE_WEAPON_CONSUME_INTERVAL_SECS: u64 = 60;
 
@@ -105,8 +85,7 @@ pub(crate) fn is_swoop_cannon(world: &World, object_id: i32) -> bool {
         .is_some_and(|t| (14_839..=14_869).contains(&t.id))
 }
 
-/// The consume period for one servitor — [`CONSUME_INTERVAL_SECS`] unless the
-/// template's `<race>` is `SIEGE_WEAPON`.
+/// How often this servitor takes the item that keeps it.
 fn consume_interval_secs(world: &World, npc_id: i32) -> u64 {
     if is_siege_weapon_template(world, npc_id) {
         SIEGE_WEAPON_CONSUME_INTERVAL_SECS
@@ -115,16 +94,13 @@ fn consume_interval_secs(world: &World, npc_id: i32) -> u64 {
     }
 }
 
-/// Java's leash: further than this from its owner and the servitor is forced
-/// back into follow, regardless of what it was doing.
+/// A servitor farther away than this comes back to its owner, whatever it was doing.
 const LEASH_DISTANCE: f64 = 2000.0;
 
-/// The Sin Eater's display id — the one species Java summons at its *owner's*
-/// level rather than its template level (`Pet`'s three-arg constructor).
+/// The Sin Eater has the level of its owner, not the one in its NPC data.
 const SIN_EATER_DISPLAY_ID: i32 = 12564;
 
-/// Java `Player.getServitors()` — this port scans rather than caching a second
-/// index, because a player has at most one servitor on this dist.
+/// The servitor of the player. There is at most one.
 pub(crate) fn servitor_of(world: &World, owner_oid: i32) -> Option<i32> {
     let oid = world
         .objects
@@ -138,10 +114,7 @@ pub(crate) fn servitor_of(world: &World, owner_oid: i32) -> Option<i32> {
         .map(|_| oid)
 }
 
-/// The inverse of [`servitor_of`] — given a servitor, who owns it. The owner
-/// link lives on the servitor as `ServitorOf`, which is also what makes Java's
-/// `canStart` (`effected.isSummon()`) expressible: no component, not a
-/// servitor, no owner.
+/// The owner of a pet or servitor.
 pub(crate) fn owner_of(world: &World, servitor_oid: i32) -> Option<i32> {
     world
         .objects
@@ -150,10 +123,7 @@ pub(crate) fn owner_of(world: &World, servitor_oid: i32) -> Option<i32> {
         .filter(|&owner| owner != 0)
 }
 
-/// `Summon.instant` — spawn a servitor for `owner_oid`.
-///
-/// Java unsummons any existing servitors first (`player.getServitors().values()
-/// .forEach(s -> s.unSummon(player))`), so re-casting swaps rather than stacks.
+/// Summons a servitor. It replaces the one the player already has.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn summon_servitor(
     world: &mut World,
@@ -164,7 +134,6 @@ pub(crate) fn summon_servitor(
     consume_item_id: i32,
     consume_item_count: i64,
 ) -> Option<i32> {
-    // Players only (Java's `if (!effected.isPlayer()) return`).
     world
         .objects
         .get_component::<crate::model::Player>(&owner_oid)?;
@@ -174,8 +143,7 @@ pub(crate) fn summon_servitor(
     let servitor_oid =
         crate::game_loop::npc::spawn_npc_at(world, npc_id, pos.x, pos.y, pos.z, pos.heading)?;
 
-    // `lifeTime <= 0` → Java's `Integer.MAX_VALUE` ("Classic hack. Resummon
-    // upon entering game."), i.e. no expiry while the session lasts.
+    // Without a lifetime the servitor stays until the player leaves.
     let expires_at_tick = if life_time > 0 {
         world.tick + (life_time as u64) * TICKS_PER_SECOND
     } else {
@@ -188,7 +156,6 @@ pub(crate) fn summon_servitor(
             reference_skill,
             expires_at_tick,
             life_time_secs: life_time,
-            // Java: a fresh summon follows (`getFollowStatus()` defaults true).
             following: true,
             defending: false,
             consume_item_id,
@@ -201,24 +168,19 @@ pub(crate) fn summon_servitor(
         },
     );
     crate::game_loop::npc::ai::set_running(world, servitor_oid);
-    // `summon.setCurrentHp(getMaxHp()); setCurrentMp(getMaxMp())`.
     restore_hp_mp(world, servitor_oid);
     set_summon_link(world, owner_oid, Some(servitor_oid), None, false);
-    // Java arms `_summonLifeTask` at a fixed 5 s period.
     world.scheduler.schedule(
         world.tick + LIFE_TICK_SECS * TICKS_PER_SECOND,
         crate::scheduler::ScheduledTask::ServitorLifeTick { servitor_oid },
     );
     send_pet_info(world, owner_oid, servitor_oid, PetInfoKind::Summoned);
-    // Everyone else nearby gets `SummonInfo` with the spawn animation — Java's
-    // `setShowSummonAnimation(true)` before `spawnMe()`.
+    // The others see the summoning animation.
     broadcast_summon_info(world, servitor_oid, true);
     Some(servitor_oid)
 }
 
-/// `Summon.unSummon` — remove the owner's servitor from the world.
-///
-/// Returns the object id that went away, so callers can report it.
+/// Removes the pet or servitor from the world and returns its object id.
 pub(crate) fn unsummon_servitor(world: &mut World, owner_oid: i32) -> Option<i32> {
     // A pet also carries `ServitorOf`, so this one path retires either kind;
     // clear both halves of the link rather than guessing which it was.
@@ -241,17 +203,15 @@ pub(crate) fn unsummon_servitor(world: &mut World, owner_oid: i32) -> Option<i32
     Some(servitor_oid)
 }
 
-/// The `value` byte of `PetInfo`: 0 = teleported, 1 = default, 2 = summoned
-/// (Java sends 2 whenever `isShowSummonAnimation()`).
+/// Why `PetInfo` is sent. The packet has 0 for teleported, 1 for default and 2 for
+/// summoned.
 #[derive(Clone, Copy)]
 pub(crate) enum PetInfoKind {
     Summoned,
     Default,
 }
 
-/// CT_0 `Summon.updateAndBroadcastStatus`'s owner half: `PetInfo` followed by
-/// `PetStatusUpdate`. Other players get `SummonInfo` (see
-/// [`broadcast_summon_info`]).
+/// Sends the owner the data of the summon. Others get it through [`broadcast_summon_info`].
 pub(crate) fn send_pet_info(world: &World, owner_oid: i32, servitor_oid: i32, kind: PetInfoKind) {
     let Some(pkt) = build_pet_info(world, owner_oid, servitor_oid, kind) else {
         return;
@@ -279,7 +239,7 @@ fn build_pet_info(
     )
 }
 
-/// Java `getSummonType()`: 2 for a pet, 1 for a servitor.
+/// 2 for a pet, 1 for a servitor.
 pub(crate) fn summon_type(world: &World, servitor_oid: i32) -> i32 {
     if world
         .objects
@@ -291,8 +251,7 @@ pub(crate) fn summon_type(world: &World, servitor_oid: i32) -> i32 {
     }
 }
 
-/// Gather the CT_0 `PetInfo` fields for the owner's summon and hand them to
-/// `build` (`PetInfo` or `PetStatusUpdate`).
+/// Collects what the packets about a summon show and passes it to `build`.
 fn with_pet_info_view(
     world: &World,
     owner_oid: i32,
@@ -324,8 +283,7 @@ fn with_pet_info_view(
         .map_or(0, |s| s.flag as i32);
     let live = crate::game_loop::space::visibility::npc_live_state(world, servitor_oid);
 
-    // `getLifeTimeRemaining()` / `getLifeTime()` ride in the fed/max-fed pair
-    // for a servitor — this is what draws the summon's remaining-time bar.
+    // A servitor has no food. The bar shows its remaining time instead.
     let fed = match pet {
         Some(p) => (p.fed, p.max_fed),
         None if servitor.life_time_secs > 0 => {
@@ -339,7 +297,6 @@ fn with_pet_info_view(
     let level = pet.map_or(template.level, |p| p.level);
     let (exp, exp_this_level, exp_next_level) = match (pet, pet_template) {
         (Some(p), Some(t)) => (p.exp, t.exp_for_level(level), t.exp_for_level(level + 1)),
-        // `Summon.getExpForThisLevel` reads the player table for a servitor.
         _ => (
             0,
             world.data.experience.exp_for_level(level),
@@ -358,8 +315,7 @@ fn with_pet_info_view(
             crate::game_loop::stats::weight::total_load(&inv.0, &world.data) as i32,
         )
     });
-    // `Summon.getSoulShotsPerHit` defaults to 1 (no template shot counts are
-    // modelled); a pet reads its level row.
+    // A servitor uses one shot per attack. For a pet it depends on its level.
     let (soulshots, spiritshots) = pet_template
         .and_then(|t| t.level_row(level))
         .map_or((1, 1), |r| (r.soulshot_count, r.spiritshot_count));
@@ -421,7 +377,7 @@ fn with_pet_info_view(
     Some(build(&view))
 }
 
-/// CT_0 `PetStatusUpdate` — the owner's HP/MP/food/exp bars.
+/// Updates the owner's window with the HP, MP, food and experience.
 fn send_pet_status_update(world: &World, owner_oid: i32, servitor_oid: i32) {
     if let Some(pkt) = with_pet_info_view(
         world,

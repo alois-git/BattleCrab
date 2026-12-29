@@ -113,8 +113,7 @@ pub(crate) fn open_close_hall_doors(world: &mut World, hall_id: i32, open: bool)
     }
 }
 
-/// `ClanTable.destroyClan`: the hall goes back to auction, and a bid is lost
-/// with the warehouse it came from.
+/// The hall of a destroyed clan goes back to auction. A bid is lost.
 pub(crate) fn on_clan_destroyed(world: &mut World, clan_id: i32) {
     if let Some(hall_id) = hall_auction::hall_bid_on(world, clan_id) {
         hall_auction::remove_bid(world, hall_id, clan_id);

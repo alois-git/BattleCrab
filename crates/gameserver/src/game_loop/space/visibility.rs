@@ -1,10 +1,7 @@
-//! Player↔player visibility, driven by the world-region grid — the port of
-//! Java `World.addVisibleObject` / `switchRegion` / `removeVisibleObject` plus
-//! `WorldObject.updateWorldRegion`. Two players see each other exactly while
-//! their region cells are within each other's 3×3 surrounding block
-//! (`world::regions_adjacent`); entering that block exchanges `CharInfo`,
-//! leaving it exchanges `DeleteObject`, and every broadcast helper is scoped
-//! by the same rule (`helpers::broadcast_to_others`).
+//! Which players can see each other and the NPCs. The world is divided into regions, and
+//! everything in a player's own region or the eight around it is visible. When something
+//! comes into view, the client gets the packet that describes it, and `DeleteObject` when
+//! it goes out of view.
 
 use crate::game_loop::combat::pvp;
 use crate::game_loop::helpers::send_to_client;
@@ -20,9 +17,8 @@ use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::doors;
 use crate::game_loop::space::position::region_cell_of;
 
-/// `CreatureAI.describeStateToPlayer`: right after a player, NPC, pet or
-/// servitor has been introduced, tells the observer that it is walking. Without
-/// this, it would stand still on the observer's screen until its next move.
+/// Tells the observer that the creature is walking. Without this it would stand still on
+/// the observer's screen until its next move.
 fn describe_state(world: &World, observer: &ClientSession, object_id: i32) {
     if let Some(Movement(m)) = world.objects.get_component::<Movement>(&object_id)
         && let Some(pos) = world.objects.get_component::<Position>(&object_id)
@@ -33,10 +29,8 @@ fn describe_state(world: &World, observer: &ClientSession, object_id: i32) {
     }
 }
 
-/// Re-send a player's `CharInfo` to everyone who can currently see them.
-///
-/// Used when a field that only `CharInfo` carries changes — the cubic id list
-/// has no incremental packet on this chronicle, so the whole record goes again.
+/// Sends the player's `CharInfo` again to everyone who can see the player. Needed for
+/// changes that no smaller packet can show, for example new cubics.
 pub(crate) fn refresh_char_info(world: &World, player_id: i32) {
     use crate::model::components::space::RegionCell;
     let Some(from) = world
@@ -46,8 +40,6 @@ pub(crate) fn refresh_char_info(world: &World, player_id: i32) {
     else {
         return;
     };
-    // One player, many observers — build the packet once (see
-    // `char_info_bytes`) and refcount it out.
     let Some(packet) = char_info_bytes(world, player_id) else {
         return;
     };
@@ -62,9 +54,7 @@ pub(crate) fn refresh_char_info(world: &World, player_id: i32) {
     }
 }
 
-/// `CharInfo` + follow-up state for one player, to one observer session.
-/// A GM with `//hide` on (`AdminFlags.hidden`) is not described to others —
-/// Java's `isInvisible()` filter in `Creature.broadcastInfo`/knownlist.
+/// Describes one player to another. An invisible game master is left out.
 fn send_char_info(world: &World, observer: &ClientSession, player_id: i32) {
     let Some(packet) = char_info_bytes(world, player_id) else {
         return;
@@ -72,14 +62,8 @@ fn send_char_info(world: &World, observer: &ClientSession, player_id: i32) {
     send_char_info_with(world, observer, player_id, &packet);
 }
 
-/// The `CharInfo` bytes describing one player.
-///
-/// These are the same for every observer, so a loop introducing one player to
-/// several of them builds this **once** — the packet is the biggest the server
-/// sends, and rebuilding it per observer meant re-reading the whole component
-/// set, the abnormal visuals and the party state each time. The observer-
-/// dependent parts (the hidden-GM filter, `RelationChanged`, the in-flight move)
-/// live in [`send_char_info_with`].
+/// The `CharInfo` packet of a player. It is the same for everyone, so build it once when
+/// several players need it. What depends on the viewer is in [`send_char_info_with`].
 fn char_info_bytes(world: &World, player_id: i32) -> Option<bytes::Bytes> {
     let v = crate::model::PlayerView::of_world(world, player_id)?;
     Some(bytes::Bytes::from(server_packets::char_info(
@@ -101,8 +85,7 @@ fn send_char_info_with(
         .get_component::<crate::model::components::player::AdminFlags>(&player_id)
         .is_some_and(|f| f.hidden)
     {
-        // `isVisibleFor`: a hidden player is still described to observers
-        // holding the SEE_ALL_PLAYERS cond-override (`//exceptions`).
+        // Game masters with the right to see all players also see hidden ones.
         let sees_all = match observer {
             ClientSession::InGame(s) => world
                 .objects
@@ -117,8 +100,7 @@ fn send_char_info_with(
         }
     }
     observer.send(packet.clone());
-    // Java `Player.sendInfo`: a player aboard a boat is followed by the
-    // `GetOnVehicle` that seats them on its deck.
+    // The player is on a boat.
     if let Some(v) = world
         .objects
         .get_component::<crate::model::boat::InVehicle>(&player_id)
@@ -131,8 +113,7 @@ fn send_char_info_with(
             v.seat_z,
         ));
     }
-    // CT_0 `Player.sendInfo`: "Show a late arrival the player seated on the
-    // throne."
+    // The player sits on a throne.
     if let Some(seat) = world
         .objects
         .get_component::<crate::model::components::player::ThroneSeat>(&player_id)
@@ -140,10 +121,8 @@ fn send_char_info_with(
     {
         observer.send(server_packets::chair_sit(player_id, seat.0));
     }
-    // Java `Player.sendInfo` pairs each CharInfo with a RelationChanged, so the
-    // viewer learns the relation bits CharInfo can't carry — notably the
-    // clan-leader crown (`RELATION_LEADER`). Without it a leader shows no crown
-    // to others outside a siege.
+    // `CharInfo` does not say who is a clan leader. Without this packet the crown would be
+    // missing.
     if let ClientSession::InGame(s) = observer {
         observer.send(pvp::sendinfo_relation_changed(
             world,
@@ -154,14 +133,8 @@ fn send_char_info_with(
     describe_state(world, observer, player_id);
 }
 
-/// Send one NPC's `NpcInfo` to a session (skipping NPCs whose template went
-/// missing — can't happen with a consistent datapack).
-/// A servitor is introduced with `SummonInfo` rather than `NpcInfo` — the
-/// client needs the summon packet to render the owner's name under it and to
-/// treat it as a summon rather than a monster.
-///
-/// The **owner** is excluded here: they already got `PetSummonInfo` when it was
-/// summoned, and Java likewise splits the two in `Summon.sendInfo`.
+/// Describes a pet or servitor to a player. This packet also shows the name of the owner.
+/// The owner is left out, because `PetInfo` was already sent.
 fn send_summon_info(
     world: &World,
     session: &ClientSession,
@@ -204,8 +177,8 @@ fn send_npc_info(world: &World, session: &ClientSession, npc_id: i32) {
     }
 }
 
-/// One `NpcInfo` payload as refcountable `Bytes` — build once, send to any
-/// number of observers.
+/// The `NpcInfo` packet of an NPC. It is the same for everyone, so build it once when
+/// several players need it.
 pub(crate) fn npc_info_bytes(world: &World, npc_id: i32) -> Option<bytes::Bytes> {
     let v = crate::model::npc::NpcView::of(&world.objects, npc_id)?;
     let t = v.npc.template(world)?;
@@ -219,8 +192,8 @@ pub(crate) fn npc_info_bytes(world: &World, npc_id: i32) -> Option<bytes::Bytes>
     )))
 }
 
-/// The live half of CT_0's `AbstractNpcInfo` for an NPC, servitor or pet:
-/// visual masks, combat stance, death, attack speeds, water, the crest block.
+/// The changing part of the packet for an NPC, a pet or a servitor: visible effects,
+/// fighting, dead, attack speeds, swimming and the clan crest.
 pub(crate) fn npc_live_state(world: &World, object_id: i32) -> server_packets::NpcLiveState {
     let combat = world
         .objects
@@ -254,10 +227,8 @@ pub(crate) fn npc_live_state(world: &World, object_id: i32) -> server_packets::N
     }
 }
 
-/// `NpcInfo`'s CLAN gate — the spawn-time `crest_clan_id` (a TAX-zone NPC of
-/// an owned castle with the crest display on), resolved to the owner clan's
-/// crest ids at send time. Java shows it only for a non-monster standing in a
-/// peace zone (`!npc.isMonster() && npc.isInsideZone(ZoneId.PEACE)`).
+/// The crest of the clan that owns the castle. Only shown by NPCs that are not monsters and
+/// stand in a peace zone.
 pub(crate) fn npc_clan_block(world: &World, npc_oid: i32) -> Option<[i32; 5]> {
     let npc = world
         .objects
@@ -269,8 +240,7 @@ pub(crate) fn npc_clan_block(world: &World, npc_oid: i32) -> Option<[i32; 5]> {
     if t.is_monster() {
         return None;
     }
-    // Positional (`zones_at`), not `ZoneFlags` — the flag component is
-    // maintained by the player zone tick and never exists on an NPC.
+    // The stored zone flags only exist for players.
     let pos = world.objects.get_component::<Position>(&npc_oid)?;
     let in_peace = world
         .data
@@ -295,10 +265,8 @@ fn player_region(world: &World, object_id: i32) -> Option<(i32, i32)> {
     region_cell_of(world, object_id)
 }
 
-/// Java `World.addVisibleObject` for a player spawning in (`EnterWorld` →
-/// `spawnMe`): mutual `CharInfo` with every player already visible from the
-/// spawn region, plus `NpcInfo` for every NPC in the 3×3 block (NPCs are
-/// told nothing — they get aggro/AI eyes in G9).
+/// A player enters the world. The players nearby and the new one see each other, and the
+/// new one sees the NPCs.
 pub(crate) fn on_enter_world(world: &World, client_id: u32, object_id: i32) {
     let Some(my_region) = player_region(world, object_id) else {
         return;
@@ -328,10 +296,7 @@ pub(crate) fn on_enter_world(world: &World, client_id: u32, object_id: i32) {
     send_surroundings(world, my_session, object_id, my_region, my_instance);
 }
 
-/// Java `RequestRecordInfo.runImpl`: `updateUserInfo()`, then `sendInfo` for
-/// every object visible to the player — a one-way refresh of the client's
-/// whole view (players with their in-flight moves, NPCs, servitors, doors,
-/// static objects, ground items).
+/// `RequestRecordInfo`: the client wants the description of everything it can see again.
 pub(crate) fn resend_visible_info(world: &World, client_id: u32, object_id: i32) {
     crate::game_loop::character::player_info::send_user_info(world, object_id);
     let Some(my_region) = player_region(world, object_id) else {
@@ -357,9 +322,8 @@ pub(crate) fn resend_visible_info(world: &World, client_id: u32, object_id: i32)
     send_surroundings(world, my_session, object_id, my_region, my_instance);
 }
 
-/// Everything but the session-owning players that a player standing in
-/// `my_region` sees: unattended shops, NPCs/servitors, doors, static objects
-/// and ground items — each `sendInfo` one-way to `my_session`.
+/// Shows a player everything around except the other players who are online: offline shops,
+/// NPCs, doors, static objects and items on the ground.
 fn send_surroundings(
     world: &World,
     my_session: &ClientSession,
@@ -367,9 +331,7 @@ fn send_surroundings(
     my_region: (i32, i32),
     my_instance: i32,
 ) {
-    // The unattended shops: no session, so the loop above never reaches them,
-    // but they are standing right there and must be drawn (Java's knownlist is
-    // registry-driven and does not care whether a client is attached).
+    // Offline shops have no session, so the loop above misses them.
     for &trader_id in world.offline_traders.keys() {
         if trader_id == object_id {
             continue;
@@ -394,8 +356,6 @@ fn send_surroundings(
         }
         send_npc_info(world, my_session, npc_id);
     }
-    // Doors render like NPCs (Java `Door.sendInfo`: StaticObjectInfo +
-    // DoorStatusUpdate).
     for door_id in world.doors_visible_from(my_region) {
         if crate::game_loop::helpers::instance_of(world, door_id) != my_instance {
             continue;
@@ -421,7 +381,6 @@ fn send_surroundings(
     }
 }
 
-/// `StaticObject.sendInfo(player)`.
 fn send_static_object_info(world: &World, session: &ClientSession, object_id: i32) {
     if let Some(so) = world
         .objects
@@ -434,20 +393,15 @@ fn send_static_object_info(world: &World, session: &ClientSession, object_id: i3
     }
 }
 
-/// Java `updateWorldRegion` → `World.switchRegion`: re-derive the region cell
-/// from the current position and, when it changed, fire the visibility deltas
-/// against every other in-game player — `DeleteObject` both ways for players
-/// dropping out of the 3×3 block (clearing dangling targets, as Java's forget
-/// event does), `CharInfo` both ways for players entering it. Call after any
-/// position mutation (movement tick, `ValidatePosition` snap, future
-/// teleports).
+/// Updates the region of a player who has moved. If it changed, players who came into view
+/// are shown to each other, and those who went out of view are removed. Must be called
+/// after every change of the position.
 pub(crate) fn update_region(world: &mut World, object_id: i32) {
     let Some(pos) = maybe_position(world, object_id) else {
         return;
     };
     let new = region_of(pos.x, pos.y);
-    // Moves the `RegionCell` and `World.player_regions` together; `None` means
-    // the cell did not change, which is this function's early-out.
+    // `None` means that the region did not change.
     let Some(old) = world.set_player_region(object_id, new) else {
         return;
     };
@@ -455,10 +409,7 @@ pub(crate) fn update_region(world: &mut World, object_id: i32) {
     // Visibility deltas vs every other in-game player (client id included so
     // the send phase needs no per-player session scan).
     let mut deltas: Vec<(i32, u32, bool)> = Vec::new(); // (other_id, client_id, appeared)
-    // Only players in the union of the old and new 3×3 blocks can have a
-    // delta — everyone else was invisible before and stays invisible. Walking
-    // both blocks costs at most 18 cells; the client scan this replaced cost
-    // one adjacency test per player online.
+    // Only players in the old or the new area can be affected.
     let mut seen: std::collections::HashSet<i32> = std::collections::HashSet::new();
     for other_id in world
         .in_game_players_visible_from(old)
@@ -484,11 +435,8 @@ pub(crate) fn update_region(world: &mut World, object_id: i32) {
             deltas.push((other_id, cid, now));
         }
     }
-    // Dangling-target drop first: Java `switchRegion` runs `setTarget(null)`
-    // *before* the target's `DeleteObject`, and `Player.setTarget(null)`
-    // broadcasts `TargetUnselected` including the owner's own client — without
-    // that packet our client keeps the object id selected and the ground ring
-    // re-attaches when the same id re-enters via `NpcInfo`/`CharInfo`.
+    // Drop the target first. Otherwise the client keeps it selected and marks it again when
+    // it comes back.
     if let Some(target) = crate::game_loop::combat::target::current(world, object_id) {
         let target_region = region_cell_of(world, target);
         if target_region.is_some_and(|r| !regions_adjacent(new, r)) {
@@ -496,13 +444,8 @@ pub(crate) fn update_region(world: &mut World, object_id: i32) {
         }
     }
 
-    // Java also fires `EVT_FORGET_OBJECT` at the AI of everything that just
-    // dropped out of the mover's block. For an `Attackable` mid-fight that
-    // lands on `Attackable.setTarget(null)` — the mover's aggro entry is
-    // removed and, if it was the last one, the mob stands down for ~25 s
-    // instead of instantly re-aggroing whoever is still standing there.
-    // (Adjacency is symmetric: the NPCs the mover can no longer see are
-    // exactly the ones that can no longer see the mover.)
+    // Monsters that the player has left behind forget the player. If nobody else is on
+    // their list, they calm down for about 25 seconds.
     let departed: Vec<i32> = world
         .npcs_visible_from(old)
         .into_iter()
@@ -604,13 +547,8 @@ pub(crate) fn update_region(world: &mut World, object_id: i32) {
                 cs.send(server_packets::delete_object(item_id));
             }
         }
-        // Unattended shops, same shape: they have no session so the `deltas`
-        // scan above never sees them, and they never move — only the mover's
-        // own screen changes. They *are* `Player` entities in the region
-        // index, so the two blocks are inspected instead of every shop on
-        // the server. A shop from the old block always has `was == true`
-        // (its cell is in that 3×3), so only the leave test remains — and
-        // symmetrically for the new block.
+        // Offline shops have no session, so the loop above misses them. They never move, so
+        // only this player's screen changes.
         for trader_id in world.players_visible_from(old) {
             if trader_id == object_id || !world.offline_traders.contains_key(&trader_id) {
                 continue;
@@ -636,10 +574,8 @@ pub(crate) fn update_region(world: &mut World, object_id: i32) {
             }
         }
     }
-    // The mover is described to every observer that just gained sight of them,
-    // so their CharInfo is built once for the whole delta set. The reverse
-    // direction is one packet per newly-visible *other* player and cannot be
-    // shared. Built lazily: most region crossings produce no `appeared` delta.
+    // The description of the player is the same for everyone, so it is built once, and only
+    // if someone needs it.
     let mut mover_info: Option<bytes::Bytes> = None;
     for (other_id, other_client, appeared) in deltas {
         if appeared {
@@ -659,9 +595,7 @@ pub(crate) fn update_region(world: &mut World, object_id: i32) {
                 send_char_info(world, cs, other_id);
             }
         } else {
-            // Target drops (with their TargetUnselected) precede the
-            // DeleteObject, as in Java. The mover's own target was already
-            // handled above; the guard makes a second call a no-op anyway.
+            // The target must be dropped before `DeleteObject` is sent.
             drop_target_if_pointing_at(world, other_id, object_id);
             drop_target_if_pointing_at(world, object_id, other_id);
             send_to_client(
@@ -676,13 +610,8 @@ pub(crate) fn update_region(world: &mut World, object_id: i32) {
     }
 }
 
-/// Java `World.removeVisibleObject` for a player leaving the world (logout /
-/// restart / disconnect): `DeleteObject` to every player that could see them,
-/// dropping dangling targets. The Java side also deletes every visible object
-/// from the *leaver's* screen; their client is leaving the game scene anyway
-/// (and the session may already be gone on the restart path), so that
-/// direction is skipped. Call *before* removing the player from
-/// `world.objects`.
+/// A player leaves the world and disappears for everyone nearby. Must be called before the
+/// player is removed from `world.objects`.
 pub(crate) fn on_leave_world(world: &mut World, object_id: i32) {
     let Some(region) = player_region(world, object_id) else {
         return;
@@ -703,23 +632,18 @@ pub(crate) fn on_leave_world(world: &mut World, object_id: i32) {
         }
     }
     for (cid, other_id) in observers {
-        // TargetUnselected before DeleteObject (Java `removeVisibleObject`
-        // runs `setTarget(null)` first) — see `drop_target_notify`.
         drop_target_if_pointing_at(world, other_id, object_id);
         send_to_client(world, cid, server_packets::delete_object(object_id));
     }
 
-    // `EVT_FORGET_OBJECT` at the surrounding NPCs' AI — logging out mid-fight
-    // is the other way a mob loses its target. See `npc_ai::on_forget_object`.
+    // The monsters nearby forget a player who leaves.
     for npc_oid in world.npcs_visible_from(region) {
         crate::game_loop::npc::ai::on_forget_object(world, npc_oid, object_id);
     }
 }
 
-/// Java `updateWorldRegion`/`switchRegion` for a *moving NPC* (G9): re-derive
-/// its region cell, re-index `World.npc_regions`, and send `NpcInfo` /
-/// `DeleteObject` deltas to players whose 3×3 adjacency changed (dropping
-/// dangling targets, as the player-side path does).
+/// Updates the region of an NPC that has moved, and shows or removes it for the players
+/// nearby.
 pub(crate) fn update_npc_region(world: &mut World, npc_object_id: i32) {
     let Some((new, old)) = world
         .objects
@@ -747,18 +671,10 @@ pub(crate) fn update_npc_region(world: &mut World, npc_object_id: i32) {
         .or_default()
         .push(npc_object_id);
 
-    // Deltas are collected first so the target drop (which needs `&mut World`
-    // for its TargetUnselected broadcast) can run before the DeleteObject
-    // send, matching Java `switchRegion` order.
     let npc_instance = crate::game_loop::helpers::instance_of(world, npc_object_id);
     let mut deltas: Vec<(u32, i32, bool)> = Vec::new(); // (client_id, player_id, appeared)
-    // Same argument as the player-side delta: only the old and new 3×3 blocks
-    // can contain a player whose view of this NPC changed. This runs for every
-    // moving NPC that crosses a cell boundary, so it was the client scan that
-    // hurt most during mass combat.
+    // Only players in the old or the new area can be affected.
     let mut seen: std::collections::HashSet<i32> = std::collections::HashSet::new();
-    // The loop body only reads, so the chained index iterators feed it
-    // directly — no collected id Vec.
     for player_id in world
         .in_game_players_visible_from(old)
         .chain(world.in_game_players_visible_from(new))
@@ -781,10 +697,7 @@ pub(crate) fn update_npc_region(world: &mut World, npc_object_id: i32) {
             deltas.push((cid, player_id, now));
         }
     }
-    // The NpcInfo payload is identical for every gaining observer — build it
-    // once and refcount it into each session (the `char_info_bytes` shape),
-    // instead of re-running NpcView + visual effects + a 256-byte build per
-    // observer on the mass-combat hot path.
+    // The description is the same for everyone, so it is built once.
     let info: Option<bytes::Bytes> = deltas
         .iter()
         .any(|&(_, _, appeared)| appeared)
@@ -803,28 +716,17 @@ pub(crate) fn update_npc_region(world: &mut World, npc_object_id: i32) {
     }
 }
 
-/// The per-tick movement system plus Java's `setXYZ` → `updateWorldRegion`
-/// coupling: advance every mover (`movement::tick`), then fire region switches
-/// for anyone whose cell changed. `update_region` early-outs on an unchanged
-/// cell, so the sweep is a cheap comparison per player on quiet ticks.
+/// Moves everything by one tick, then updates the regions of whatever has moved.
 pub(crate) fn movement_tick(world: &mut World) {
-    // `World.player_regions` backs every broadcast, and a site that relocates a
-    // player without `World::set_player_region` would break it silently rather
-    // than loudly. Re-derive it from the ECS and compare, once per tick, in
-    // debug and test builds — this is the tick entry point the test harness
-    // drives too (`tests::advance_world`), so the whole suite stands behind the
-    // invariant. Compiled out of release entirely.
+    // Debug builds check here that every player is registered in the right region.
     #[cfg(debug_assertions)]
     world.debug_check_player_regions();
 
     let outcome = crate::model::movement::tick(world);
-    // Only a player who moved this tick can have crossed a cell or zone
-    // boundary here — everyone else's membership was settled by whichever
-    // site last wrote their Position (see `TickOutcome::moved_players`).
+    // Everyone else is still in the same region.
     for id in &outcome.moved_players {
         update_region(world, *id);
-        // Java couples `updatePosition` with `revalidateZone(false)` — the
-        // 100-unit `last_validate` filter inside keeps this cheap per tick.
+        // This only does something after 100 units.
         crate::game_loop::space::zones::revalidate_zone(world, *id, false);
     }
     for id in outcome.moved_npcs {
@@ -834,16 +736,10 @@ pub(crate) fn movement_tick(world: &mut World) {
     for id in outcome.stopped_by_door {
         crate::game_loop::skills::effects::end_walk(world, id);
     }
-    // `CreatureAI.onEvtArrived`: "if the Intention was AI_INTENTION_MOVE_TO,
-    // set the Intention to AI_INTENTION_ACTIVE" — a mob that finishes its flee
-    // leg starts thinking again (and re-acquires a target if the fear has since
-    // worn off; if it hasn't, the next fear tick shoves it onward) — and then
-    // `onEvtThink()`, right here on the 100 ms movement tick rather than at the
-    // next 1 s AI period. That trailing think is what lets a mob that just
-    // closed on its target swing immediately: the chase destination is already
-    // shortened to attack range, so arrival means "in range".
+    // A creature that has arrived decides at once what to do next. A monster that has
+    // reached its target can therefore attack without a delay.
     for id in &outcome.arrived {
-        // CT_0 `RequestActionUse` 0 pressed mid-walk: sit on arrival.
+        // The player pressed "sit" while walking.
         if world
             .objects
             .has_component::<crate::model::components::player::SitOnArrival>(id)
@@ -860,9 +756,7 @@ pub(crate) fn movement_tick(world: &mut World) {
         if ai.intention == crate::model::npc::NpcIntention::MoveTo {
             ai.intention = crate::model::npc::NpcIntention::Active;
         }
-        // `notifyActionArrived` skips everything for a caster, the script
-        // event included; Java runs that event asynchronously, after the
-        // think.
+        // A creature that is casting does nothing here.
         let casting = world
             .objects
             .has_component::<crate::model::components::combat::Casting>(id);
@@ -871,9 +765,7 @@ pub(crate) fn movement_tick(world: &mut World) {
             crate::game_loop::quests::notify_move_finished(world, *id);
         }
     }
-    // Route advances need a `MoveToLocation` for the new segment — unlike
-    // plain moves, the client only knows the previous segment's endpoint
-    // (Java `moveToNextRoutePoint` → `broadcastMoveToLocation`).
+    // The client only knows the next point of the way, so every new part must be sent.
     for id in outcome.route_advanced {
         let Some(Movement(m)) = world.objects.get_component::<Movement>(&id) else {
             continue;
@@ -885,12 +777,8 @@ pub(crate) fn movement_tick(world: &mut World) {
     }
 }
 
-/// Clear `viewer`'s selection if it points at `object_id`.
-///
-/// Java's `removeVisibleObject` runs `setTarget(null)` before `DeleteObject`,
-/// so a client never keeps a selection on something it can no longer see. The
-/// no-op-when-it-points-elsewhere behaviour is what makes the symmetric pair of
-/// calls on a mutual despawn safe to issue unconditionally.
+/// Drops the player's target if it is this object. Otherwise the client would keep
+/// something selected that it cannot see.
 fn drop_target_if_pointing_at(world: &mut World, viewer: i32, object_id: i32) {
     if crate::game_loop::combat::target::current(world, viewer) == Some(object_id) {
         crate::game_loop::combat::target::drop_target_notify(world, viewer);
@@ -898,26 +786,13 @@ fn drop_target_if_pointing_at(world: &mut World, viewer: i32, object_id: i32) {
 }
 
 // Moved from helpers.
-/// Java `World.forEachVisibleObject(origin, Creature.class, …)` — every living
-/// creature (player **or** NPC) in `origin`'s own region cell or an adjacent
-/// one, excluding `origin` itself.
-///
-/// Java's "visible" is exactly this region-neighbourhood test; there is no
-/// line-of-sight or radius term in `forEachVisibleObject`, so none is applied
-/// here either. Callers that need a distance or LOS filter add it themselves.
-///
-/// This is the general neighbour query the `RandomizeHate` deferral in the
-/// hate-effects slice was waiting on: `faction_call`'s scan only ever walked
-/// NPCs, so a mob could never be pointed at a *player* it wasn't already
-/// fighting.
+/// All living players and NPCs in the same region or one of the eight around it, without
+/// the origin itself. Neither the distance nor the line of sight is checked.
 pub(crate) fn visible_creatures(world: &mut World, origin_object_id: i32) -> Vec<i32> {
     use crate::model::components::stats::Vitals;
     let Some(origin) = region_cell_of(world, origin_object_id) else {
         return Vec::new();
     };
-    // Both halves come from the region indexes. This used to sweep every
-    // entity in the store — all ~34.9k NPCs — and discard the 99.9% that were
-    // nowhere near the origin.
     let mut out: Vec<i32> = world
         .players_visible_from(origin)
         .chain(world.npcs_visible_from(origin))
@@ -929,10 +804,7 @@ pub(crate) fn visible_creatures(world: &mut World, origin_object_id: i32) -> Vec
                     .is_some_and(|v| !v.dead)
         })
         .collect();
-    // Sorted so the caller's `Rnd.get(size)` index maps to a stable candidate.
-    // Java's iteration order is arbitrary too, and a uniform index over a
-    // sorted list is still uniform — but this makes a forced roll in tests
-    // pick a *known* creature instead of whatever the ECS happened to yield.
+    // Sorted, so that tests with a fixed roll always choose the same creature.
     out.sort_unstable();
     out
 }

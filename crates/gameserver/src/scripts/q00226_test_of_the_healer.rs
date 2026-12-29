@@ -1,7 +1,6 @@
-//! Test of the Healer (226) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00226_TestOfTheHealer/Q00226_TestOfTheHealer.java`.
+//! Quest 226: Test of the Healer.
 //!
-//! The Java's `_tatoma` field is an [`AtomicI32`] object id, 0 for `null`.
+//! The script stores the object id of Tatoma, 0 for none.
 
 use std::sync::Mutex;
 use std::sync::atomic::AtomicI32;
@@ -64,7 +63,10 @@ pub struct Q00226TestOfTheHealer {
 
 impl Q00226TestOfTheHealer {
     pub fn new() -> Self {
-        Self { tatoma: AtomicI32::new(0), daurin_ambush: Mutex::new(Vec::new()) }
+        Self {
+            tatoma: AtomicI32::new(0),
+            daurin_ambush: Mutex::new(Vec::new()),
+        }
     }
 
     fn daurin_ambush(&self) -> std::sync::MutexGuard<'_, Vec<i32>> {
@@ -85,7 +87,9 @@ impl Q00226TestOfTheHealer {
     fn call_daurin_ambush_again(&self, ctx: &mut QuestCtx) {
         let mut ambush = self.daurin_ambush().clone();
         ambush.retain(|&lizardman| !ctx.is_oid_dead(lizardman));
-        let is_leader_there = ambush.iter().any(|&lizardman| npc_id_of(ctx.world, lizardman) == Some(LETO_LIZARDMAN_LEADER));
+        let is_leader_there = ambush
+            .iter()
+            .any(|&lizardman| npc_id_of(ctx.world, lizardman) == Some(LETO_LIZARDMAN_LEADER));
         let is_small = ambush.len() < 3;
         *self.daurin_ambush() = ambush;
         if is_small {
@@ -102,23 +106,24 @@ impl Default for Q00226TestOfTheHealer {
     }
 }
 
-/// `checkSpawn(npcId, count, player)`: spawn `npc_id` on the player until
-/// `count` of them are visible around it. A refused spawn ends the loop
-/// (Java would spin forever).
+/// Spawns the NPC at the player until `count` of them are visible there. Stops when a spawn
+/// fails.
 fn check_spawn(ctx: &mut QuestCtx, npc_id: i32, count: usize) {
     let mut found = 0;
     while found < count {
         found = ctx.visible_npc_count(npc_id);
         if found < count {
             let player = ctx.player;
-            if ctx.add_spawn_at_object(npc_id, player, true, DESPAWN_MS).is_none() {
+            if ctx
+                .add_spawn_at_object(npc_id, player, true, DESPAWN_MS)
+                .is_none()
+            {
                 return;
             }
         }
     }
 }
 
-/// Three `addSpawn(id, player, true, …)`.
 fn spawn_on_player(ctx: &mut QuestCtx, ids: [i32; 3]) {
     let player = ctx.player;
     for id in ids {
@@ -214,7 +219,12 @@ impl QuestScript for Q00226TestOfTheHealer {
                     ctx.set_cond(2, true);
                 }
                 if ctx.is_cond(2) {
-                    ctx.spawn_unless_alive(&self.tatoma, TATOMA, (-93254, 147559, -2679), DESPAWN_MS);
+                    ctx.spawn_unless_alive(
+                        &self.tatoma,
+                        TATOMA,
+                        (-93254, 147559, -2679),
+                        DESPAWN_MS,
+                    );
                 }
             }
             "30658-02.htm" => {
@@ -244,12 +254,24 @@ impl QuestScript for Q00226TestOfTheHealer {
                     ctx.set_cond(11, true);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_BEFORE_BATTLE);
                     ctx.take_items(ORDER_OF_SORIUS, -1);
-                    self.call_daurin_ambush(ctx, &[LETO_LIZARDMAN_AGENT, LETO_LIZARDMAN_AGENT, LETO_LIZARDMAN_LEADER]);
+                    self.call_daurin_ambush(
+                        ctx,
+                        &[
+                            LETO_LIZARDMAN_AGENT,
+                            LETO_LIZARDMAN_AGENT,
+                            LETO_LIZARDMAN_LEADER,
+                        ],
+                    );
                 }
             }
             "30665-02.htm" => {
                 if ctx.is_started()
-                    && ctx.has_quest_items(&[SECRET_LETTER_1, SECRET_LETTER_2, SECRET_LETTER_3, SECRET_LETTER_4])
+                    && ctx.has_quest_items(&[
+                        SECRET_LETTER_1,
+                        SECRET_LETTER_2,
+                        SECRET_LETTER_3,
+                        SECRET_LETTER_4,
+                    ])
                 {
                     ctx.set_cond(22, true);
                     ctx.take_items(SECRET_LETTER_1, -1);
@@ -270,7 +292,11 @@ impl QuestScript for Q00226TestOfTheHealer {
         match ctx.state() {
             state::CREATED => {
                 let class_id = ctx.player_class_id();
-                htmltext = if class_id != KNIGHT && class_id != ELVEN_KNIGHT && class_id != CLERIC && class_id != ORACLE {
+                htmltext = if class_id != KNIGHT
+                    && class_id != ELVEN_KNIGHT
+                    && class_id != CLERIC
+                    && class_id != ORACLE
+                {
                     "30473-01.htm"
                 } else if ctx.player_level() < 39 {
                     "30473-02.htm"
@@ -403,7 +429,14 @@ impl QuestScript for Q00226TestOfTheHealer {
                             htmltext = "30661-03.htm".into();
                             ctx.set_cond(18, false);
                             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_BEFORE_BATTLE);
-                            spawn_on_player(ctx, [LETO_LIZARDMAN_WIZARD, LETO_LIZARDMAN_WIZARD, LETO_LIZARDMAN_LORD]);
+                            spawn_on_player(
+                                ctx,
+                                [
+                                    LETO_LIZARDMAN_WIZARD,
+                                    LETO_LIZARDMAN_WIZARD,
+                                    LETO_LIZARDMAN_LORD,
+                                ],
+                            );
                         } else if cond == 18 {
                             htmltext = "30661-03.htm".into();
                             check_spawn(ctx, LETO_LIZARDMAN_WIZARD, 2);

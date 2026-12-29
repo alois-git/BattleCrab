@@ -1,6 +1,5 @@
-//! Port of `data/xml/StaticObjectData` — `data/StaticObjects.xml` (29
-//! entries: town map panels, castle thrones and arena signboards).
-//! What a click on one does is in `game_loop::space::static_objects`.
+//! The town maps, thrones and signs that players can click (`data/StaticObjects.xml`).
+//! `game_loop::space::static_objects` says what a click does.
 
 use crate::data::xml;
 use crate::data::xml::attr_str;
@@ -9,7 +8,6 @@ use tracing::info;
 
 pub const STATIC_OBJECT_FILE: &str = "data/StaticObjects.xml";
 
-/// The `type` values of `StaticObjects.xml`.
 pub const TOWN_MAP: i32 = 0;
 pub const THRONE: i32 = 1;
 pub const SIGNBOARD: i32 = 2;
@@ -93,7 +91,6 @@ mod tests {
     #[test]
     fn loads_real_dist_file() {
         let data = StaticObjectData::load_from(crate::data::DIST_GAME);
-        // CT_0 StaticObjects.xml: 29 <object> lines, none commented out.
         assert_eq!(data.objects.len(), 29);
         let map = data
             .objects

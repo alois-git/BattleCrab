@@ -1,5 +1,4 @@
-//! Pleas of Pixies (266) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00266_PleasOfPixies/Q00266_PleasOfPixies.java`.
+//! Quest 266: Pleas of Pixies.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -63,7 +62,12 @@ impl QuestScript for Q00266PleasOfPixies {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[DAMSEL_OF_DARKNESS, ARACHNID_TRACKER, RED_BEAR, ELDER_RED_BEAR]
+        &[
+            DAMSEL_OF_DARKNESS,
+            ARACHNID_TRACKER,
+            RED_BEAR,
+            ELDER_RED_BEAR,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {

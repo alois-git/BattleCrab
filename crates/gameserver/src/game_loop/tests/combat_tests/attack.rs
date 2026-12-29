@@ -54,13 +54,8 @@ fn action_on_monster_colors_target_and_never_talks() {
     );
 }
 
-/// Regression: the Ctrl-click force-attack. Java's `ClientPackets` binds *both*
-/// `ATTACK` (0x01) and `ATTACK_REQUEST` (0x32) to `AttackRequest`; the Interlude
-/// client sends 0x01 on a Ctrl-click. It must route through `on_packet` to the
-/// attack handler, and — since a Ctrl-click is a *force attack* — one click both
-/// selects the target (`MyTargetSelected`) and engages it (`Attack` intent +
-/// broadcast), without waiting for a second click. Before the 0x01 arm existed
-/// the packet fell through to the unhandled branch and nothing happened.
+/// The client sends 0x01 for a Ctrl-click. One such click selects the target and attacks
+/// it.
 #[test]
 fn ctrl_click_opcode_0x01_switches_target_and_attacks() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -111,11 +106,8 @@ fn ctrl_click_opcode_0x01_switches_target_and_attacks() {
     );
 }
 
-/// **There is no `dontMove` for melee.** `AttackRequest` reads its trailing
-/// byte ("0 for simple click 1 for shift-click") into `_attackId`, a field Java
-/// marks `@SuppressWarnings("unused")` and never reads again — so a shift-click
-/// walks the target down exactly like a plain click does. The port used to
-/// refuse with SM 22 instead, which is a behaviour retail does not have.
+/// The client sends a flag for a shift-click, but it has no effect on a melee attack. The
+/// player walks to the target as usual.
 #[test]
 fn shift_attack_request_chases_because_java_discards_the_flag() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -169,7 +161,7 @@ fn shift_attack_request_chases_because_java_discards_the_flag() {
             .iter()
             .any(|p| p[0] == server_packets::opcodes::SYSTEM_MESSAGE
                 && sm_id(p) == server_packets::sm_ids::YOUR_TARGET_IS_OUT_OF_RANGE),
-        "and no out-of-range refusal — Java has no melee dontMove to refuse with"
+        "and no out-of-range refusal"
     );
 
     // A plain (non-shift) attack behaves identically.
@@ -187,10 +179,8 @@ fn shift_attack_request_chases_because_java_discards_the_flag() {
     );
 }
 
-/// Chasing: an `AttackRequest` from out of melee reach walks the player
-/// toward the monster (`MoveToPawn`) and only swings once in reach; the hurt
-/// monster retaliates through its AI think (run mode + `Attack` back), and
-/// its damage bites the player's HP directly (no CP soak from NPCs).
+/// The player walks up to the monster and only swings in reach. The monster fights back,
+/// and its damage does not touch CP.
 #[test]
 fn attack_out_of_reach_chases_and_monster_retaliates() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -228,11 +218,9 @@ fn attack_out_of_reach_chases_and_monster_retaliates() {
             .any(|p| p[0] == server_packets::opcodes::ATTACK)
     );
 
-    // Player run speed 115 u/s over ~170 units ⇒ in reach in ~1.5 s. Force
-    // every swing in the window to a plain hit: each non-miss swing rolls
-    // miss(1000), shield-rate(100), shield-perfect(100), crit(100), random(2r+1)
-    // — [0, 0, 0, 99, 10] = hit / no shield / no crit / random mul 1.0. Repeated
-    // generously so all swings (player + monster) in the window stay deterministic.
+    // The player runs 115 units per second and needs about 1.5 s for the 170 units. Each
+    // swing uses five rolls: miss, shield, perfect shield, critical and random damage.
+    // These values give a plain hit.
     for _ in 0..8 {
         world.force_rolls([0, 0, 0, 99, 10]);
     }
@@ -291,10 +279,8 @@ fn attack_out_of_reach_chases_and_monster_retaliates() {
     );
 }
 
-/// `Creature.onForcedAttack`'s `!target.canBeAttacked() && !allowPeaceAttack`
-/// gate on a Ctrl-attack at a plain NPC: `Npc.canBeAttacked()` is
-/// `AltAttackableNpcs`, so a teleporter is engaged with it on and refused with
-/// it off — unless the attacker's access level has `allowPeaceAttack`.
+/// A teleporter can only be attacked if `AltAttackableNpcs` is on or the attacker's access
+/// level has `allowPeaceAttack`.
 #[test]
 fn forced_attack_on_folk_follows_alt_attackable_npcs() {
     use crate::model::components::combat::Intent;
@@ -321,8 +307,6 @@ fn forced_attack_on_folk_follows_alt_attackable_npcs() {
     );
 }
 
-/// An `Artefact` refuses a forced attack whatever the config or access level
-/// (Java's `Artefact.onForcedAttack` is a no-op).
 #[test]
 fn forced_attack_never_reaches_an_artefact() {
     use crate::model::components::combat::Intent;

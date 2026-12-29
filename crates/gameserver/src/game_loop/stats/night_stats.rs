@@ -1,32 +1,18 @@
-//! `handlers/effecthandlers/NightStatModify.java` — the night-only stat grant
-//! behind Shadow Sense (294), "increases Accuracy by 3 **at night**".
+//! Bonuses that only work at night, such as Shadow Sense (294), which gives 3 accuracy.
 //!
-//! Java's `pump` returns early during the day, so the stat is granted or not
-//! depending on the clock, and a single global `OnDayNightChange` listener
-//! re-pumps every bearer when it flips. This port arrives at the same
-//! behaviour from the other end: `stat_modifier_effects` (which has no clock)
-//! never emits the grant, and this module rewrites the *landed buff's* stored
-//! modifiers whenever the answer changes. The stat hot path stays clock-free.
-//!
-//! Java keeps its bearers in a static `Set<Creature>` populated by
-//! `onStart`/`onExit`. There is no equivalent registry here, so the sweep walks
-//! the in-game players and asks each buff list — the same
-//! scan-instead-of-subscribe trade the trigger effects make, and for the same
-//! reason: at a handful of players per flip it is not worth an index.
+//! When day or night begins, the bonus is added to or removed from the buff itself. The
+//! calculation of the stats therefore never has to look at the clock.
 
 use crate::game_loop::helpers::send_sm_to_player;
 use crate::model::skill::effects::SkillEffect;
 use crate::network::server_packets::{SmParam, sm_ids};
 use crate::world::World;
 
-/// `CommonSkill.SHADOW_SENSE` — the one skill whose bearers get the message.
+/// Only players with this skill get the message.
 const SHADOW_SENSE: i32 = 294;
 
-/// Re-apply every night-gated stat grant for `object_id` against the current
-/// clock, rebuilding the modifier maps if anything moved.
-///
-/// Returns `true` when a grant was added or removed, which is what decides
-/// whether the caller needs to broadcast the new stats.
+/// Adds or removes the night bonuses of a creature. Returns true if something changed, and
+/// then the caller must send the new stats.
 pub(crate) fn refresh_one(world: &mut World, object_id: i32, night: bool) -> bool {
     // What the buffs *should* contribute right now, keyed by skill id.
     let wanted: Vec<(i32, Vec<crate::model::skill::effects::StatModifierEffect>)> = {
@@ -53,14 +39,12 @@ pub(crate) fn refresh_one(world: &mut World, object_id: i32, night: bool) -> boo
                                 ..Default::default()
                             })
                         }
-                        // During the day the grant is simply absent, which is
-                        // Java's early `return` from `pump`.
+                        // There is no bonus during the day.
                         SkillEffect::NightStatModify { .. } => None,
                         _ => None,
                     })
                     .collect();
-                // Only buffs that *carry* the effect are rewritten; everything
-                // else keeps whatever it merged when it landed.
+                // Other buffs stay as they are.
                 skill
                     .effects
                     .iter()
@@ -97,12 +81,8 @@ pub(crate) fn refresh_one(world: &mut World, object_id: i32, night: bool) -> boo
     true
 }
 
-/// `onDayNightChange` — re-pump every bearer, then message the ones who
-/// actually **know** Shadow Sense.
-///
-/// That second clause is Java's, and it is a real quirk rather than an
-/// optimisation: a character carrying the effect from some other source gets
-/// the stat and no message at all.
+/// Day or night has begun: updates all players. Only those who have learned Shadow Sense
+/// get a message.
 pub(crate) fn on_day_night_change(world: &mut World, night: bool) {
     let players: Vec<i32> = world.in_game_player_oids().collect();
     let sm = if night {

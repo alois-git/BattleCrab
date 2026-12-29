@@ -1,5 +1,4 @@
-//! Trial of the Guildsman (216) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00216_TrialOfTheGuildsman/Q00216_TrialOfTheGuildsman.java`.
+//! Quest 216: Trial of the Guildsman.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -193,7 +192,11 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
             "30210-10.htm" => {
                 if ctx.is_cond(5)
                     && ctx.has_quest_items(&[NORMAN_INSTRUCTIONS])
-                    && !ctx.has_at_least_one_quest_item(&[NORMAN_LIST, NORMAN_RECEIPT, DUNING_INSTRUCTIONS])
+                    && !ctx.has_at_least_one_quest_item(&[
+                        NORMAN_LIST,
+                        NORMAN_RECEIPT,
+                        DUNING_INSTRUCTIONS,
+                    ])
                 {
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                     ctx.take_items(DUNING_KEY, -1);
@@ -201,7 +204,8 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
                 }
             }
             "30283-03.htm" => {
-                if ctx.is_cond(4) && ctx.has_quest_items(&[MANDRAGORA_BERRY, VALKON_RECOMMENDATION]) {
+                if ctx.is_cond(4) && ctx.has_quest_items(&[MANDRAGORA_BERRY, VALKON_RECOMMENDATION])
+                {
                     ctx.set_cond(5, true);
                     ctx.take_items(MANDRAGORA_BERRY, -1);
                     ctx.take_items(VALKON_RECOMMENDATION, -1);
@@ -406,7 +410,11 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
                 }
                 let has_spoiled_it = ctx.npc_spoiler_object_id() == ctx.player;
-                let beads = if class == SCAVENGER && has_spoiled_it { 10 } else { 5 };
+                let beads = if class == SCAVENGER && has_spoiled_it {
+                    10
+                } else {
+                    5
+                };
                 ctx.give_item_randomly(AMBER_BEAD, beads, 70, 1.0, true);
             }
             _ => {}

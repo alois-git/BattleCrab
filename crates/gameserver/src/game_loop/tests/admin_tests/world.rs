@@ -24,8 +24,6 @@ fn admin_serverinfo_runs_for_gm() {
     assert_eq!(count_system_messages(&pkts), 3, "three server-info lines");
 }
 
-/// `//instancelist id=<t>` (G27) serves the real detail html with the live
-/// instances of that template, each carrying teleport/destroy bypasses.
 #[test]
 fn admin_instance_detail_lists_live_instances() {
     use crate::data::instance_data::{ExitType, InstanceTemplate};
@@ -232,7 +230,7 @@ fn admin_announce_screen_broadcasts_a_banner() {
     drain(&mut gm);
     drain(&mut user);
 
-    /// Decode CT_0 `ExShowScreenMessage`: the 10-int field block, then the text.
+    /// Reads an `ExShowScreenMessage`: ten numbers, then the text.
     fn decode_screen(pkt: &[u8]) -> Option<(i32, i32, i32, String)> {
         if pkt[0] != server_packets::opcodes::EX
             || i16::from_le_bytes([pkt[1], pkt[2]])
@@ -269,8 +267,7 @@ fn admin_announce_screen_broadcasts_a_banner() {
     );
 }
 
-/// `AbstractHtmlPacket.setHtml`'s guard, ported to the packet builder: an
-/// oversized html is clipped to 17 200 chars instead of crashing the client.
+/// A html longer than 17,200 characters would crash the client.
 #[test]
 fn oversized_html_is_clipped_to_java_limit() {
     let big = "a".repeat(20_000);
@@ -287,10 +284,6 @@ fn oversized_html_is_clipped_to_java_limit() {
 // GM invisibility (`admin_invis` family) + the Debug panel
 // ---------------------------------------------------------------------------
 
-/// **The Debug button opens the real Debug panel.** `admin_debug` used to
-/// dump chat text; Java serves `debug.htm` with every `%…_status%` token
-/// substituted. The packets toggle round-trips through `World::debug_packets`
-/// and re-renders the panel with the flipped label.
 #[test]
 fn debug_menu_renders_and_packet_toggle_works() {
     let (mut world, ..) = admin_world();
@@ -334,10 +327,6 @@ fn debug_menu_renders_and_packet_toggle_works() {
 // Category-4 sweep: punishment console, clan leader override, spawn controls
 // ---------------------------------------------------------------------------
 
-/// **`//server_shutdown` runs a real countdown** — announce on start, marks
-/// while ticking, and the final beat requests the game-thread stop
-/// (`shutdown_signal`; a test world's `None` just skips the request).
-/// `//server_abort` cancels a pending countdown.
 #[test]
 fn server_shutdown_countdown_and_abort() {
     let (mut world, ..) = admin_world();
@@ -384,7 +373,6 @@ fn server_shutdown_countdown_and_abort() {
     );
 }
 
-/// **`//server_gm_only` pushes a `ServerStatus` over the login link.**
 #[test]
 fn server_gm_only_sends_server_status() {
     use crate::loginlink::LoginLinkCommand;
@@ -403,8 +391,6 @@ fn server_gm_only_sends_server_status() {
     assert!(got, "ServerStatus command reached the login link");
 }
 
-/// **`//tradeoff on` refuses incoming trade requests** (Java
-/// `getTradeRefusal` in `TradeRequest`).
 #[test]
 fn tradeoff_refuses_trade_requests() {
     use model::components::combat::TargetRef;
@@ -440,7 +426,6 @@ fn tradeoff_refuses_trade_requests() {
     );
 }
 
-/// **`//reload config` re-reads the ini values from disk.**
 #[test]
 fn reload_config_rereads_ini() {
     let (mut world, ..) = admin_world();
@@ -469,9 +454,6 @@ fn reload_config_rereads_ini() {
 // Debug panel drawing toggles
 // ---------------------------------------------------------------------------
 
-/// **All four Debug-panel toggles are live.** The geodata toggle draws the
-/// NSWE arrow grid as `ExServerPrimitive` (FE:11) packets and redraws after
-/// the GM moves; toggling off erases; the panel reflects each state.
 #[test]
 fn debug_panel_geodata_toggle_draws_grid() {
     let (mut world, ..) = admin_world();
@@ -521,12 +503,8 @@ fn debug_panel_geodata_toggle_draws_grid() {
     );
 }
 
-/// **`//geogrid` draws the NSWE grid, `//geogrid off` erases it.** Java's
-/// `AdminGeodata.admin_geogrid` is one-shot (`GeoUtils.debugGrid` /
-/// `hideDebugGrid`): it arms no redraw beat and leaves the Debug panel's
-/// `geodata` flag untouched. Draw frames carry 40 cells × 16 arrow lines;
-/// the erase frames carry one zero-length line, so the two are told apart by
-/// packet size, not just by count.
+/// The packets that draw carry 40 cells of 16 lines each. The ones that erase carry a
+/// single line of zero length, so their size tells them apart.
 #[test]
 fn admin_geogrid_draws_and_erases_grid() {
     let (mut world, ..) = admin_world();
@@ -570,7 +548,7 @@ fn admin_geogrid_draws_and_erases_grid() {
     advance_ticks(&mut world, 20);
     assert!(
         prims(&drain(&mut gm_rx)).is_empty(),
-        "//geogrid arms no redraw task (Java's is one-shot)"
+        "//geogrid arms no redraw task"
     );
 
     on_packet(&mut world, 1, build_admin("geogrid off"));
@@ -586,20 +564,13 @@ fn admin_geogrid_draws_and_erases_grid() {
     );
 }
 
-/// **`//world_missing_htmls`** lists talkable NPCs with no dialog page of
-/// their own — the datapack audit a builder runs before shipping content.
-///
-/// The three exclusions are the point, and each is a different reason to skip:
-/// a **monster** is not folk, a **non-talkable** NPC has no chat window to
-/// miss, and an NPC whose chat window is supplied by a **script**
-/// (`ON_NPC_FIRST_TALK`) needs no file at all. A sweep that only checked "is
-/// there a .htm" would report all three as broken.
+/// Monsters, NPCs that cannot be talked to, and NPCs with a chat window from a script do
+/// not need a page.
 #[test]
 fn missing_htmls_reports_folk_without_a_page_and_skips_the_three_exclusions() {
     let (mut world, ..) = admin_world();
 
-    // A talkable Folk with no `data/html/default/<id>.htm` — the real finding.
-    // 90501 is synthetic, so no dist file can exist for it.
+    // 90501 is an invented id, so it has no html file.
     add_test_npc(&mut world, 7001, 90501, "Folk", 20, 100, 0, 0);
     // A monster: excluded regardless of html.
     add_test_npc(&mut world, 7002, 90502, "Monster", 20, 120, 0, 0);
@@ -652,12 +623,7 @@ fn geomap_missing_htmls_is_scoped_to_the_tile() {
     );
 }
 
-/// **`//forge_send sc`** puts the forged bytes on the GM's own socket — the
-/// whole point of the tool, and the half that unit tests of the encoder cannot
-/// see.
-///
-/// `$oid` is resolved before the operand is written, so the packet carries the
-/// GM's object id rather than the literal token.
+/// `$oid` is replaced by the GM's object id.
 #[test]
 fn forge_send_sc_writes_the_forged_packet_to_the_gm() {
     let (mut world, ..) = admin_world();
@@ -687,9 +653,6 @@ fn forge_send_sc_writes_the_forged_packet_to_the_gm() {
     );
 }
 
-/// `cs` refuses rather than forging an inbound packet — matching Java, whose
-/// branch throws `UnsupportedOperationException`. The refusal is the ported
-/// behaviour, so it must be visible rather than silent.
 #[test]
 fn forge_send_cs_refuses_like_java() {
     let (mut world, ..) = admin_world();
@@ -717,8 +680,6 @@ fn forge_send_cs_refuses_like_java() {
     );
 }
 
-/// `//instancedestroy` warns everyone inside with the "destroyed by Game
-/// Master" screen banner before the teleport-out, like Java's AdminInstance.
 #[test]
 fn admin_instancedestroy_warns_the_players_inside() {
     use crate::data::instance_data::{ExitType, InstanceTemplate};
@@ -871,12 +832,6 @@ fn zone_visual_takes_a_zone_id() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Row 16: the last commands that were absent against ported systems
-// ---------------------------------------------------------------------------
-
-/// `//config_server` draws the live rates, and `//setconfig` writes them back —
-/// the only three parameters Java's `switch` has cases for.
 #[test]
 fn admin_setconfig_edits_the_three_live_rates() {
     let (mut world, ..) = admin_world();
@@ -910,8 +865,8 @@ fn admin_setconfig_edits_the_three_live_rates() {
     assert_eq!(world.cfg.rates.rate_sp, 2.5);
     assert_eq!(world.cfg.rates.spoil_drop_chance_multiplier, 4.0);
 
-    // A parameter Java has no case for is announced and does nothing; a
-    // non-numeric value is the usage line.
+    // An unknown parameter is announced and changes nothing. A value that is not a number
+    // shows the usage.
     drain(&mut rx);
     on_packet(&mut world, 1, build_admin("setconfig RateDropItems 9"));
     assert_eq!(world.cfg.rates.rate_xp, 3.0, "nothing else moved");
@@ -924,8 +879,7 @@ fn admin_setconfig_edits_the_three_live_rates() {
 #[test]
 fn admin_server_login_draws_the_management_page() {
     let (mut world, ..) = admin_world();
-    // The page is a datapack file (`data/html/admin/login.htm`), so the world
-    // needs the real root to read it.
+    // The page is read from the real data folder.
     world.data.root = crate::data::DIST_GAME.to_string();
     let mut rx = ingame_player_access(&mut world, 1, 7406, 100);
     world.login.server_name = Some("Bartz".into());
@@ -941,8 +895,6 @@ fn admin_server_login_draws_the_management_page() {
     assert!(page.contains("Normal+Free"), "the type mask spelled out");
     assert!(page.contains("100"), "max players");
 
-    // The status commands remember what they pushed and redraw the page with
-    // it — Java's `showMainPage` at the end of every branch.
     on_packet(&mut world, 1, build_admin("server_gm_only"));
     let page = last_admin_html(&drain(&mut rx)).expect("page redrawn");
     assert!(page.contains("Gm Only"), "the pushed status is shown back");
@@ -956,10 +908,6 @@ fn admin_server_login_draws_the_management_page() {
     );
 }
 
-/// **`//find_dualbox` renders the panel** (GitHub #6). Java fills
-/// `dualbox.htm`'s `%multibox%` / `%results%` and sends it; the port printed the
-/// hits to system chat, losing both the `admin_find_ip` links and the
-/// re-run buttons.
 #[test]
 fn find_dualbox_sends_the_panel_not_chat_lines() {
     let (mut world, ..) = admin_world();

@@ -1,12 +1,6 @@
-//! Port of CT_0's `data/xml/KarmaLossData` (Classic's `KarmaData`) —
-//! `data/stats/players/karmaLoss.xml` (`<modifier level= val=>`), the per-level
-//! divisor in `Formulas.calculateKarmaLost` (`getModifier(player.getLevel())`).
-//!
-//! One number per level, and it is what makes karma decay *slower* the higher a
-//! PK is: the level-1 divisor is 0.77 and the level-80 one is 33, so the same
-//! experience buys a level-80 character roughly a 40th of the redemption it
-//! buys a beginner. Without this table the port had no karma decay at all — a
-//! PK could never work their reputation off by hunting, only by dying.
+//! How slowly karma goes down, by level (`data/stats/players/karmaLoss.xml`). The XP gained
+//! is divided by this number. It is 0.77 at level 1 and 33 at level 80, so a high-level
+//! character needs about 40 times as much XP.
 
 use crate::data::xml;
 use quick_xml::events::Event;
@@ -51,14 +45,7 @@ impl KarmaData {
         Self { by_level }
     }
 
-    /// Java `KarmaLossData.getModifier(level)`.
-    ///
-    /// CT_0 keeps a `double[PLAYER_MAXIMUM_LEVEL]` (81 here) pre-filled with
-    /// `1.0`, skips rows at `level >= PLAYER_MAXIMUM_LEVEL`, and answers a level
-    /// at or past the cap with the array's last slot (80). The shipped file
-    /// declares every level 1–80, so answering from the declared row — and,
-    /// past the file's end, from the highest row below — gives Java's value at
-    /// every level a character can hold.
+    /// The divisor for this level. Above the last level in the file, the last one counts.
     pub fn multiplier(&self, level: i32) -> Option<f64> {
         self.by_level.get(&level).copied().or_else(|| {
             self.by_level
@@ -86,9 +73,8 @@ impl KarmaData {
 mod tests {
     use crate::data::dist;
 
-    /// The shipped table loads, and the divisor climbs steeply with level —
-    /// which is the whole mechanic: redemption by hunting gets slower the
-    /// deeper a PK is.
+    /// The divisor grows quickly with the level, so a character of a high level loses less
+    /// karma for each monster.
     #[test]
     fn real_dist_karma_table_loads() {
         let d = dist::karma();
@@ -105,8 +91,7 @@ mod tests {
             "the divisor grows by more than 5x over 50 levels ({low} → {high})"
         );
 
-        // Past the file's end, the top row stands in rather than vanishing.
-        // (Java: `getModifier(level >= 81)` → `_levelModifiers[80]`.)
+        // Above the last level in the file, the last one counts.
         assert_eq!(d.multiplier(150), d.multiplier(80));
     }
 }

@@ -1,5 +1,4 @@
-//! NPC pathfinding (G21 slice 7): the geodata half of `Creature.moveToLocation`
-//! for mobs, which until now moved in straight lines through walls.
+//! Monsters find their way around walls.
 
 use super::*;
 
@@ -147,8 +146,6 @@ fn a_second_think_does_not_queue_a_duplicate_request() {
 
 #[test]
 fn the_reply_starts_a_route_move_for_an_npc() {
-    // The reply path was player-only before this slice; an NPC riding it is
-    // the main risk in the change.
     let (mut world, rx, oid) = path_world();
     let target = blocked_target();
     ai::move_npc_to(&mut world, oid, target.0, target.1, target.2);
@@ -234,8 +231,7 @@ fn pathfinding_disabled_falls_back_to_the_old_straight_move() {
 
 #[test]
 fn the_npc_takes_the_geodata_corrected_z() {
-    // Java: `if (!isPlayer()) z = destiny.getZ()` — a player keeps the z its
-    // client asked for, an NPC does not.
+    // A player keeps the height that the client asked for, but an NPC does not.
     let (mut world, _rx, oid) = path_world();
     let absurd_z = GIRAN.2 + 5000;
 

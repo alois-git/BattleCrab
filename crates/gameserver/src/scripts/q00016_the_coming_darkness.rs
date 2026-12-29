@@ -1,5 +1,4 @@
-//! The Coming Darkness (16) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00016_TheComingDarkness/Q00016_TheComingDarkness.java`.
+//! Quest 16: The Coming Darkness.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -38,7 +37,14 @@ impl QuestScript for Q00016TheComingDarkness {
     }
 
     fn talk_npcs(&self) -> &[i32] {
-        &[HIERARCH, EVIL_ALTAR_1, EVIL_ALTAR_2, EVIL_ALTAR_3, EVIL_ALTAR_4, EVIL_ALTAR_5]
+        &[
+            HIERARCH,
+            EVIL_ALTAR_1,
+            EVIL_ALTAR_2,
+            EVIL_ALTAR_3,
+            EVIL_ALTAR_4,
+            EVIL_ALTAR_5,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -50,7 +56,7 @@ impl QuestScript for Q00016TheComingDarkness {
         if !ctx.has_qs() {
             return Some(htmltext);
         }
-        // Altar n's button: "3151(1+n)-1.htm" at cond n → cond n + 1.
+        // The button of altar n leads from condition n to n + 1.
         let altar_step = match event {
             "31512-1.htm" => Some(1),
             "31513-1.htm" => Some(2),

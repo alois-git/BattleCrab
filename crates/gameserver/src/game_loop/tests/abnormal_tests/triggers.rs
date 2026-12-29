@@ -3,12 +3,7 @@
 
 use super::*;
 
-/// G34 S4 sub-slice 4 — `SkillEvasion` (Ultimate Evasion 111, Evasion 446).
-///
-/// Java keeps this in a **per-`magicType` map**, not a `Stat`: both learnable
-/// sources are bucket 0 (physical skills), so the buff must dodge those and
-/// leave magic alone. A single global dodge stat would pass any test that only
-/// ever fires one kind of skill.
+/// Ultimate Evasion (111) and Dodge (446) dodge physical skills only.
 #[test]
 fn skill_evasion_dodges_only_its_own_magic_type() {
     let (mut world, _db, _l) = cc2_world();
@@ -32,11 +27,7 @@ fn skill_evasion_dodges_only_its_own_magic_type() {
             .unwrap_or(0.0)
     };
     assert_eq!(evasion(&world, 0), 100.0, "the physical-skill bucket");
-    assert_eq!(
-        evasion(&world, 1),
-        0.0,
-        "…and nothing in the magic bucket — Java keys the map by magicType"
-    );
+    assert_eq!(evasion(&world, 1), 0.0, "…and nothing in the magic bucket");
 
     // The merge is only half of it — the *roll* has to consume the map, or the
     // buff is a number nobody reads. A physical-skill nuke (magicType 0) at
@@ -53,7 +44,7 @@ fn skill_evasion_dodges_only_its_own_magic_type() {
         "NONE",
     );
     nuke.magic_type = 0; // the bucket the buff covers
-    // CT_0 `calcPhysicalSkillEvasion` never dodges a debuff.
+    // A debuff is never dodged.
     nuke.is_debuff = false;
     world.data.skill_data.insert_for_test(nuke);
     let hp_before = hp_of(&world, NPC_OID);
@@ -64,8 +55,6 @@ fn skill_evasion_dodges_only_its_own_magic_type() {
         "a 100 % dodge takes no damage — the map has to reach the roll"
     );
 
-    // `onExit` unmerges: a per-bucket map has no `Stat` recompute to fall back
-    // on, so without it Ultimate Evasion's dodge would be permanent.
     effects::handle_buff_expire(&mut world, NPC_OID, 9341);
     assert_eq!(
         evasion(&world, 0),
@@ -74,9 +63,8 @@ fn skill_evasion_dodges_only_its_own_magic_type() {
     );
 }
 
-/// `SkillTurning` — Spell Turning (1412). The name suggests a reflect; the
-/// handler is an offensive `ENEMY_ONLY` instant that **breaks the target's
-/// cast**. Java bails on a self-cast and on raid bosses.
+/// Spell Turning (1412) breaks the target's cast. It does nothing to the caster or to a
+/// raid boss.
 #[test]
 fn skill_turning_breaks_the_targets_cast_but_not_a_raids() {
     let (mut world, _db, _l) = cc2_world();
@@ -92,7 +80,6 @@ fn skill_turning_breaks_the_targets_cast_but_not_a_raids() {
     let victim = 5961;
     let _v = ingame_player_access(&mut world, 2, victim, 0);
 
-    // A self-cast is a no-op even at 100 % — Java returns before the break.
     land(&mut world, 9342, CASTER);
 
     // Against another caster it breaks the cast.
@@ -118,13 +105,8 @@ fn skill_turning_breaks_the_targets_cast_but_not_a_raids() {
     );
 }
 
-/// `CounterPhysicalSkill` — Shield of Revenge (439) at 20 %, Counterattack
-/// (447) at 90 %. The effect grants a **chance**, not a multiplier, and Java
-/// runs the counter from `reduceCurrentHp` *before* the damage lands.
-///
-/// Two guards decide whether it can fire at all, and both are asserted because
-/// dropping either would look correct in a melee-only test: **magic skills
-/// cannot be countered**, and neither can anything with `castRange > 40`.
+/// Shield of Revenge (439) and Counterattack (447) give a chance to answer a skill. Magic
+/// and skills with a cast range above 40 cannot be countered.
 #[test]
 fn counter_physical_skill_answers_melee_skills_only() {
     use crate::model::stats::Stat;
@@ -185,11 +167,7 @@ fn counter_physical_skill_answers_melee_skills_only() {
             ..Default::default()
         },
     );
-    assert_eq!(
-        hp_of(&world, CASTER),
-        before,
-        "magic is not counterable — Java bails on skill.isMagic()"
-    );
+    assert_eq!(hp_of(&world, CASTER), before, "magic is not counterable");
 
     // Nor is a ranged one: `castRange > MELEE_ATTACK_RANGE` (40).
     let mut ranged = cc_skill(9353, SkillEffect::Root, "NONE");
@@ -215,15 +193,8 @@ fn counter_physical_skill_answers_melee_skills_only() {
     );
 }
 
-/// **`TriggerSkillByDamage`** (Mirage 445) — the mirror of
-/// `TriggerSkillByAttack`: it fires when the bearer **takes** a hit, and casts
-/// back at the attacker rather than on itself.
-///
-/// Two gates separate it from the attack-side twin, and both are the half a
-/// "copy the attack trigger" port would drop: `attackerType` (Mirage takes
-/// `Playable` only, so a monster hitting you never sets it off) and the
-/// requirement that the carrier actually be *up* — Mirage is a timed buff,
-/// unlike the always-on weapon masteries the attack twin reads.
+/// Mirage (445) is a timed buff that casts back at a player who hits its bearer. Hits by
+/// monsters do not trigger it.
 #[test]
 fn mirage_fires_back_at_a_player_attacker_but_not_a_monster() {
     let (mut world, _db, _l) = cc2_world();
@@ -256,9 +227,7 @@ fn mirage_fires_back_at_a_player_attacker_but_not_a_monster() {
 
     let has = |world: &World, oid: i32| has_buff(world, oid, 9416);
 
-    // Not cast yet: nothing to listen, so nothing triggers. (Java attaches the
-    // listener to the *buff*, which is why this is the meaningful negative —
-    // knowing Mirage and being under it are different things.)
+    // Mirage is known but not cast yet, so nothing triggers.
     combat::apply_attack_damage(&mut world, attacker, CASTER, 50.0, false, None);
     assert!(!has(&world, attacker), "no Mirage buff up, no counter-cast");
 

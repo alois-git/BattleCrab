@@ -1,7 +1,7 @@
 //! The ex_show_* packet entry builders for seeds and crops.
 
-/// `ExShowSeedSetting`'s list — every seed the castle can farm, with its
-/// catalogue limits/prices and the owner's current/next-period settings.
+/// Every seed the castle can sell, with the limits, the prices and what the owner has set
+/// for the current and the next period.
 use crate::network::server_packets;
 use crate::world::World;
 pub(super) fn seed_setting_entries(
@@ -38,8 +38,8 @@ pub(super) fn seed_setting_entries(
         .collect()
 }
 
-/// `ExShowCropSetting`'s list — every crop the castle can buy, with its
-/// catalogue limits/prices and the owner's current/next-period settings.
+/// Every crop the castle can buy, with the limits, the prices and what the owner has set
+/// for the current and the next period.
 pub(super) fn crop_setting_entries(
     world: &World,
     castle_id: i32,
@@ -73,11 +73,7 @@ pub(super) fn crop_setting_entries(
         .collect()
 }
 
-/// `ExShowSeedInfo`'s list — the castle's live [`SeedProduction`] for the
-/// period, each line's level/rewards resolved from the seed catalogue (Java's
-/// `getSeed(seedId)`; unknown ⇒ level 0, rewards 0).
-///
-/// [`SeedProduction`]: SeedProduction
+/// The seeds the castle sells in a period, with the level and the rewards of each.
 pub(super) fn seed_info_entries(
     world: &World,
     castle_id: i32,
@@ -102,11 +98,7 @@ pub(super) fn seed_info_entries(
         .collect()
 }
 
-/// `ExShowCropInfo`'s list — the castle's live [`CropProcure`] for the period,
-/// each line's level/rewards resolved via the crop's seed (Java's
-/// `getSeedByCrop(cropId)`; unknown ⇒ level 0, rewards 0).
-///
-/// [`CropProcure`]: CropProcure
+/// The crops the castle buys in a period, with the level and the rewards of each.
 pub(super) fn crop_info_entries(
     world: &World,
     castle_id: i32,
@@ -132,10 +124,8 @@ pub(super) fn crop_info_entries(
         .collect()
 }
 
-/// `ExShowManorDefaultInfo`'s crop list — one line per distinct crop
-/// ([`ManorData::all_crops`]) with the seed/crop reference prices resolved from
-/// item data (Java `Seed` resolves these from `ItemData` at load; missing item
-/// ⇒ price 1, matching Java's `(item != null) ? … : 1`).
+/// Every crop with the normal prices of the seed and the crop. An item that does not exist
+/// costs 1.
 pub(super) fn default_entries(world: &World) -> Vec<server_packets::ManorDefaultEntry> {
     world
         .data
@@ -161,13 +151,12 @@ pub(super) fn reference_price(world: &World, item_id: i32) -> i32 {
         .map_or(1, |t| t.price as i32)
 }
 
-/// An amount/price narrowed to the `int` the CT_0 manor packets write.
+/// The manor packets write amounts and prices as 32-bit numbers.
 pub(super) fn int(value: i64) -> i32 {
     value.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
 }
 
-/// `BuyListSeed`'s rows — the castle's current seed production that still has
-/// stock at a non-zero price.
+/// The seeds that players can buy from the castle now.
 pub(super) fn seed_buy_entries(world: &World, castle_id: i32) -> Vec<server_packets::SeedBuyEntry> {
     world
         .manor
@@ -182,9 +171,7 @@ pub(super) fn seed_buy_entries(world: &World, castle_id: i32) -> Vec<server_pack
         .collect()
 }
 
-/// `ExShowSellCropList`'s rows — one per crop id the catalogue knows that the
-/// player carries (Java `inventory.getItemByItemId(cropId)`), with the manor's
-/// current procurement when it still buys that crop.
+/// The crops the player carries, and for each what the castle pays if it still buys it.
 pub(super) fn sell_crop_entries(
     world: &World,
     player_oid: i32,
@@ -221,8 +208,7 @@ pub(super) fn sell_crop_entries(
         .collect()
 }
 
-/// `ExShowProcureCropDetail`'s rows — every castle whose current procurement
-/// of `crop_id` still has room: `(castle_id, amount, price, reward)`.
+/// The castles that still buy this crop, as `(castle_id, amount, price, reward)`.
 pub(super) fn procure_crop_detail_entries(world: &World, crop_id: i32) -> Vec<(i32, i32, i32, u8)> {
     let mut castle_ids: Vec<i32> = world.castles.iter().map(|c| c.id).collect();
     castle_ids.sort_unstable();

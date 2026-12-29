@@ -1,9 +1,7 @@
 use super::*;
 use crate::game_loop::net::broadcast::broadcast_to_others;
 
-/// Leaving the world (logout here; restart/disconnect share the path)
-/// broadcasts `DeleteObject` to everyone watching and drops their target
-/// (Java `deleteMe` → `World.removeVisibleObject`).
+/// Whoever had the player as target loses it.
 #[test]
 fn leave_world_sends_delete_object_to_watchers() {
     let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
@@ -33,9 +31,8 @@ fn leave_world_sends_delete_object_to_watchers() {
     assert!(far_rx.try_recv().is_err());
 }
 
-/// A clan leader coming into view sends the observer a `RelationChanged` with
-/// the `RELATION_LEADER` (0x80) crown bit — even with no siege — because
-/// `CharInfo` carries no is-leader field (Java `Player.sendInfo`).
+/// `CharInfo` does not say who is a clan leader, so `RelationChanged` (0x80) is sent as
+/// well.
 #[test]
 fn clan_leader_crown_relation_sent_on_entering_view() {
     use crate::model::Player;
@@ -60,10 +57,7 @@ fn clan_leader_crown_relation_sent_on_entering_view() {
     );
 }
 
-/// `World.player_regions` is what scopes every broadcast now, so the scoping
-/// itself is asserted here rather than only implied by the packets other tests
-/// happen to observe: a broadcast reaches the 3×3 block around the sender and
-/// stops there.
+/// A broadcast reaches the sender's region and the eight regions around it.
 #[test]
 fn a_broadcast_reaches_the_surrounding_block_and_nothing_beyond_it() {
     let (mut world, _db_tx, _db_rx, _link_rx) = test_world();

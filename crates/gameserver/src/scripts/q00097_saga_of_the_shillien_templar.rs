@@ -1,6 +1,6 @@
-//! Saga of the Shillien Templar (97) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00097_SagaOfTheShillienTemplar/Q00097_SagaOfTheShillienTemplar.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 97: Saga of the Shillien Templar.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00097_SagaOfTheShillienTemplar",
         description: "Saga of the Shillien Templar",
         html_dir: "quests/Q00097_SagaOfTheShillienTemplar",
-        npc: [31580, 31623, 31285, 31285, 31610, 31646, 31648, 31652, 31654, 31655, 31659, 31285],
-        items: [7080, 7526, 7081, 7512, 7295, 7326, 7357, 7388, 7419, 7450, 7091, 0],
+        npc: [
+            31580, 31623, 31285, 31285, 31610, 31646, 31648, 31652, 31654, 31655, 31659, 31285,
+        ],
+        items: [
+            7080, 7526, 7081, 7512, 7295, 7326, 7357, 7388, 7419, 7450, 7091, 0,
+        ],
         mob: [27271, 27246, 27273],
         guardian: 27215,
         class_id: 106,

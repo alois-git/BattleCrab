@@ -1,7 +1,5 @@
-//! SummonNpc symbols (G19, PLAN_G19_SYMBOLS.md): the `EffectPoint` totem a
-//! ground cast drops, its fixed-rate `union_skill` pulses, the owner
-//! exemption through `SummonerRef`, the 15 s lifetime, and the `OpExistNpc`
-//! re-cast gate.
+//! Symbols: a skill places a totem on the ground that casts its own skill again and again,
+//! does not affect its owner, and disappears after 15 s.
 
 use super::*;
 use crate::game_loop::abnormal::has_buff;
@@ -24,8 +22,8 @@ const TOTEM_NPC: i32 = 91300;
 const SYMBOL_SKILL: i32 = 9300;
 const AURA_SKILL: i32 = 9301;
 
-/// The totem template: `EffectPoint`, pulsing `AURA_SKILL` every 200 ms,
-/// living 1 s — the dist shape (2 s / 15 s) on a test-sized clock.
+/// A totem that casts `AURA_SKILL` every 200 ms and lives for 1 s. The real ones cast every
+/// 2 s and live for 15 s.
 fn register_totem_template(world: &mut World) {
     let mut t = crate::data::npc_data::default_template(TOTEM_NPC);
     t.type_name = "EffectPoint".into();
@@ -109,10 +107,8 @@ fn ground_body(x: i32, y: i32, z: i32, skill_id: i32) -> Vec<u8> {
 // Dist parse
 // ---------------------------------------------------------------------------
 
-/// Day of Doom 1422 as CT_0 Interlude writes it (`stats/skills/01400-01499.xml`):
-/// a `SummonNpc` of totem **13025** gated by `OpAffectedBySkill` 5105 lvl 3 (the
-/// Classic datapack summoned 13028 behind an `OpExistNpc`), and totem 13025's
-/// template (`stats/npcs/13000-13099.xml`) carries the pulse parameters.
+/// Day of Doom (1422) summons totem 13025. The skill cannot be cast while the target is
+/// under skill 5105.
 #[test]
 fn day_of_doom_parses_with_its_totem_and_gate() {
     let sd = dist::skills();
@@ -145,8 +141,7 @@ fn day_of_doom_parses_with_its_totem_and_gate() {
     assert_eq!(totem.ai_param_f64("skill_delay", 0.0), 2.0);
     assert_eq!(totem.ai_param_f64("despawn_time", 0.0), 15.0);
     assert_eq!(totem.ai_skill_params.get("union_skill"), Some(&(5145, 1)));
-    // CT_0 declares 5145 only as the parameter; the parameter parse must
-    // not have eaten the `<skillList>` rows (4390, 4045).
+    // The skills from the `<skillList>` must still be there.
     assert!(
         totem.skill_list.contains(&(4390, 1)) && totem.skill_list.contains(&(4045, 1)),
         "the skillList rows survive alongside the parameter: {:?}",
@@ -158,18 +153,8 @@ fn day_of_doom_parses_with_its_totem_and_gate() {
 // The seal's life
 // ---------------------------------------------------------------------------
 
-/// `NotFriend.checkAffectedObject`'s **last line**, which decides every
-/// bystander a hostile AoE could otherwise sweep up:
-///
-/// ```java
-/// return (targetPlayer.getPvpFlag() > 0) || (targetPlayer.getKarma() > 0);
-/// ```
-///
-/// Falling out of every other leg — not party, not clan, not allied, no duel,
-/// no olympiad, not in a PVP zone — a player is a valid target only if they are
-/// **flagged** or a **PK**. The port used to answer `!is_friend(…)`, which made
-/// a neutral stranger fair game, so all 69 learnable `NOT_FRIEND` skills hit
-/// innocent bystanders anywhere outside a peace zone.
+/// A harmful area skill hits only players who are flagged for PvP or have karma, unless
+/// another rule such as a war or a duel makes them enemies.
 #[test]
 fn a_hostile_aura_spares_a_neutral_bystander_and_catches_a_flagged_one() {
     use crate::model::Player;
@@ -204,10 +189,8 @@ fn a_hostile_aura_spares_a_neutral_bystander_and_catches_a_flagged_one() {
     assert!(cursed_at(0, 1), "and so is a PK, unflagged or not");
 }
 
-/// Java's `NotFriend` fallthrough is `(pvpFlag > 0) || (karma > 0)`, so a
-/// **neutral** player is not a valid target for a hostile aura at all. These
-/// fixtures flag their bystander to make them one; the neutral case is asserted
-/// on its own below.
+/// A harmful area skill does not hit a neutral player, so these tests flag the player
+/// first.
 fn flag_for_pvp(world: &mut World, oid: i32) {
     world.objects.add_components(
         &oid,
@@ -328,11 +311,8 @@ fn walking_into_a_live_seal_gets_cursed() {
 // The OpExistNpc gate
 // ---------------------------------------------------------------------------
 
-/// **A seal wears its caster's name.** Java's `SummonNpc` handler calls
-/// `effectPoint.setTitle(player.getName())`, which is the only way a bystander
-/// can tell whose totem they are standing next to. The port's NPC titles are
-/// template-derived, so this needs a per-instance override that wins over the
-/// template *and* over the `ShowNpcLevel`/`ShowNpcAggression` decoration.
+/// The name shows the other players whose totem it is. It replaces the title from the
+/// template.
 #[test]
 fn a_seal_is_titled_with_its_casters_name() {
     let (mut world, _db, _l) = cast_test_world();
@@ -359,10 +339,7 @@ fn a_seal_is_titled_with_its_casters_name() {
         Some(caster_name.clone()),
         "the seal records whose it is"
     );
-    // **What the client sees.** CT_0 `AbstractNpcInfo.NpcInfo` always writes a
-    // title: `_npc.getTitle()` (the per-instance one — here the caster's name)
-    // unless the template is `usingServerSideTitle`, in which case it is the
-    // template's own title.
+    // `NpcInfo` contains the title of this one NPC, here the name of the caster.
     let wire_has = |world: &World, text: &str| {
         let view = model::npc::NpcView::of(&world.objects, totem).unwrap();
         let template = world.data.npc_data.get(TOTEM_NPC).unwrap();
@@ -401,11 +378,8 @@ fn a_seal_is_titled_with_its_casters_name() {
 // The default plain-spawn branch (Holiday Trees, Squash seeds)
 // ---------------------------------------------------------------------------
 
-/// `SummonNpc`'s **default** branch — a non-`EffectPoint` template (the
-/// Holiday Tree shape: `Folk` 13006 from item skill 2137) spawns as a plain
-/// world NPC: linked to its summoner, registered in the player's
-/// `SummonedNpcs`, wearing its own template name as its title, and despawning
-/// after the effect's `despawnDelay`.
+/// A summoned NPC that is not a totem, such as the Holiday Tree (13006), keeps its own
+/// title and disappears after `despawnDelay`.
 #[test]
 fn plain_summon_spawns_folk_with_despawn() {
     use crate::model::components::space::Position;

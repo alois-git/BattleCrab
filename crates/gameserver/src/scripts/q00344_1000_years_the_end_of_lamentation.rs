@@ -1,10 +1,10 @@
-//! 1000 years, the End of Lamentation (344) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00344_1000YearsTheEndOfLamentation/Q00344_1000YearsTheEndOfLamentation.java`.
+//! Quest 344: 1000 years, the End of Lamentation.
 //!
-//! Gilmore buys the dead heroes' articles; sometimes (articles in 1,000) he
-//! hands a relic instead, to be taken to its owner for a prize. Memo state:
-//! 1–2 hunting, 3 a relic is due, 4 relic held, 5–8 delivered to Rodemai,
-//! Kaien, Garvarentz or Orven.
+//! Gilmore buys the articles of the dead heroes. With a chance of the number of articles
+//! out of 1,000, he gives a relic instead, which its owner exchanges for a prize.
+//!
+//! The memo state is 1 or 2 while hunting, 3 when a relic is due, 4 when the player holds
+//! it, and 5 to 8 after delivery to Rodemai, Kaien, Garvarentz or Orven.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 
@@ -109,7 +109,9 @@ impl QuestScript for Q00344TheEndOfLamentation {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[20236, 20237, 20238, 20239, 20240, 20272, 20273, 20274, 20275, 20276]
+        &[
+            20236, 20237, 20238, 20239, 20240, 20272, 20273, 20274, 20275, 20276,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -179,7 +181,12 @@ impl QuestScript for Q00344TheEndOfLamentation {
         ctx.ensure_qs();
         if ctx.is_created() {
             if ctx.npc_id == GILMORE {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30754-01.htm" } else { "30754-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30754-01.htm"
+                } else {
+                    "30754-02.htm"
+                }
+                .into();
             }
         } else if ctx.is_started() {
             let memo_state = ctx.memo_state();
@@ -190,8 +197,12 @@ impl QuestScript for Q00344TheEndOfLamentation {
                         htmltext = "30754-04.htm".into();
                     }
                     1 | 2 => {
-                        htmltext =
-                            if ctx.has_quest_items(&[ARTICLE_DEAD_HERO]) { "30754-06.htm" } else { "30754-05.htm" }.into();
+                        htmltext = if ctx.has_quest_items(&[ARTICLE_DEAD_HERO]) {
+                            "30754-06.htm"
+                        } else {
+                            "30754-05.htm"
+                        }
+                        .into();
                     }
                     3 => htmltext = give_relic(ctx),
                     4 => htmltext = "30754-13.htm".into(),

@@ -7,11 +7,7 @@ use crate::model::skill::Skill;
 use crate::model::skill::effects::SkillEffect;
 use crate::world::World;
 
-/// The caster's name for the damage system messages. NPCs cast skills as of
-/// G21, so this can't `expect` a `Player` — a monster resolves to its template
-/// name. These strings only ever reach the *caster's own* client, which an NPC
-/// doesn't have, so the value is cosmetic for the NPC path; the helper exists
-/// so the shared effect code stops panicking on a non-player caster.
+/// The caster's name for the damage messages: the name of the player, or that of the NPC.
 pub(crate) fn caster_display_name(world: &World, oid: i32) -> String {
     let oid = super::credited_creature(world, oid);
     if let Some(p) = world.objects.get_component::<crate::model::Player>(&oid) {
@@ -20,12 +16,7 @@ pub(crate) fn caster_display_name(world: &World, oid: i32) -> String {
     npc_name_or_empty(world, oid)
 }
 
-/// A creature's level (Java `Creature.getLevel()`, which both players and NPCs
-/// implement) — the caster's `levelMod` in the physical-skill damage formula
-/// and the target's level in the recharge penalty.
-///
-/// Distinct from [`creature_level`], which additionally resolves a cubic to its
-/// owner; the two agree on every non-cubic object.
+/// The level of a player or an NPC. [`creature_level`] also knows cubics.
 pub(crate) fn player_or_npc_level(world: &World, oid: i32) -> i32 {
     if let Some(p) = world.objects.get_component::<crate::model::Player>(&oid) {
         return p.level;
@@ -33,8 +24,7 @@ pub(crate) fn player_or_npc_level(world: &World, oid: i32) -> i32 {
     npc_template(world, oid).map(|t| t.level).unwrap_or(1)
 }
 
-/// Java `getSTR()`/`getDEX()`/… — a creature's composed base stat: a
-/// player's `BaseStats`, an NPC's template value.
+/// A base stat, such as STR, of a player or an NPC.
 pub(crate) fn base_stat(world: &World, oid: i32, stat: crate::model::stats::BaseStat) -> i32 {
     use crate::model::stats::BaseStat;
     if let Some(b) = world.objects.get_component::<BaseStats>(&oid) {
@@ -59,7 +49,6 @@ pub(crate) fn base_stat(world: &World, oid: i32, stat: crate::model::stats::Base
         .unwrap_or(0)
 }
 
-/// Java `BaseStat.X.calcBonus(creature)` for any creature.
 pub(crate) fn base_stat_bonus(world: &World, oid: i32, stat: crate::model::stats::BaseStat) -> f64 {
     world
         .data
@@ -67,40 +56,20 @@ pub(crate) fn base_stat_bonus(world: &World, oid: i32, stat: crate::model::stats
         .bonus(stat, base_stat(world, oid, stat))
 }
 
-/// The caster's STR bonus (`BaseStat.STR.calcBonus`).
 pub(crate) fn caster_str_bonus(world: &World, oid: i32) -> f64 {
     base_stat_bonus(world, oid, crate::model::stats::BaseStat::Str)
 }
 
-/// Java `Formulas.calcGeneralTraitBonus(attacker, target, traitType, false)` —
-/// how much a debuff's landing chance is scaled by the target's resistance to
-/// its trait. **The clause order is Java's and is load-bearing:** `NONE` first,
-/// then *invulnerability* — which applies to every group, not just the
-/// resistable one — and only then the group gate.
+/// The factor for the target's resistance to the trait of a skill, such as stun or poison.
+/// An immune target gives 0.
 ///
-/// - **group 3** (the resistable debuff traits: SHOCK, HOLD, SLEEP, POISON,
-///   DERANGEMENT, PARALYZE, BLEED, …) is what the dist's `<trait>` tags almost
-///   entirely declare, and what the learnable resistances defend.
-/// - **group 2** (`*_WEAKNESS`, declared by 5 skills here) additionally needs
-///   the *attacker* to carry a matching `AttackTrait` — the "Detect &lt;Category&gt;
-///   Weakness" line and the Eye of Hunter/Slayer pair grant those, and the
-///   effect is parsed and merged (`merge_attack_traits`), so the branch is
-///   live rather than the no-op an older comment here claimed.
-/// - **group 1** (weapon types, plus `ETC`) and `NONE` are never scaled here.
-///
-/// **Both sides are read, and a target with no `DefenceTraits` at all is not a
-/// short circuit.** Java's tables default to `1.0` attack / `0.0` defence
-/// (`CreatureStat` fills them in its constructor), so the last line is
-/// `max(attackTrait − 0, 0.05)` for an untraited target — which is the
-/// attacker's own bonus, not 1.0. The port used to bail out to 1.0 whenever the
-/// target carried no defence traits, and since most targets carry none that
-/// silently threw away every group-3 attack trait in the game: the four
-/// augment options (3952–3955), the boss-jewel line and the two Dual - Trait
-/// Increase skills all merge one.
-///
-/// `ignore_resistance` is Java's fourth argument: the **damage** formulas pass
-/// `true` (group 3 short-circuits to 1.0 — a stun resistance does not soften
-/// the stun's damage), the landing roll passes `false`.
+/// - Group 3 holds the debuff traits, such as shock, sleep and poison. The factor is the
+///   attacker's bonus minus the target's resistance. The damage formulas set
+///   `ignore_resistance`, because a resistance to stun does not lower the damage of the
+///   stun.
+/// - Group 2 holds the weaknesses of monster kinds. They only count if the attacker has a
+///   bonus against that kind and the target has the weakness.
+/// - Everything else gives 1.
 pub(crate) fn calc_general_trait_bonus(
     world: &World,
     attacker_oid: i32,
@@ -113,17 +82,14 @@ pub(crate) fn calc_general_trait_bonus(
     if trait_type == TraitType::None {
         return 1.0;
     }
-    // An absent component is an empty table, **not** an early return: Java's
-    // arrays are always there, initialised to 1.0 attack / 0.0 defence.
+    // A target without this component has no resistances, but the attacker's bonus still
+    // counts.
     let traits = world.objects.get_component::<DefenceTraits>(&target_oid);
-    // Java tests invulnerability *before* the group switch, so a weapon- or
-    // weakness-trait immunity zeroes the chance too.
+    // Immunity counts for traits of every group.
     if traits.is_some_and(|t| t.invulnerable.contains(&trait_type)) {
         return 0.0;
     }
     match trait_type.group() {
-        // The `*_WEAKNESS` family needs **both** sides: the attacker's
-        // `AttackTrait` and the target's `DefenceTrait`.
         2 => {
             if !has_attack_trait(world, attacker_oid, trait_type)
                 || !traits.is_some_and(|t| t.resist.contains_key(&trait_type))
@@ -141,16 +107,11 @@ pub(crate) fn calc_general_trait_bonus(
     let defence = traits
         .and_then(|t| t.resist.get(&trait_type).copied())
         .unwrap_or(0.0);
-    // CT_0 keeps the defence table at 1-based values (`(attack − defence) + 1`);
-    // the engine stores defence 0-based, so this is `attack − defence`. A
-    // negative defence trait is a vulnerability (4416's -15) — CT_0 clamps
-    // the result to [0.05, 2.0].
+    // A negative resistance is a weakness.
     (attack_trait(world, attacker_oid, trait_type) - defence).clamp(0.05, 2.0)
 }
 
-/// Java `getAttackTrait` — **1.0** for anyone without a matching `AttackTrait`
-/// buff (the table's identity), which is what makes the group-3 case read as
-/// the plain `1 − defence`.
+/// The attacker's factor for a trait, 1 without any bonus.
 fn attack_trait(
     world: &World,
     oid: i32,
@@ -163,9 +124,7 @@ fn attack_trait(
         .unwrap_or(1.0)
 }
 
-/// Java `hasAttackTrait` — membership, which is a *different* question from the
-/// value: an unbuffed attacker's value is 1.0 but `hasAttackTrait` is false, and
-/// the group-2 branch gates on the latter.
+/// Whether the attacker has any bonus for this trait.
 fn has_attack_trait(
     world: &World,
     oid: i32,
@@ -177,13 +136,8 @@ fn has_attack_trait(
         .is_some_and(|at| at.values.contains_key(&trait_type))
 }
 
-/// CT_0 `Formulas.calcWeaponTraitBonus` — `1 − (defenceTrait(weaponType) − 1)`
-/// on CT_0's 1-based table, i.e. `1 − defence` on the engine's 0-based one,
-/// with **no floor** (Classic's `max(0.22, …)` is gone).
-///
-/// The attacker's *weapon type* is itself a `TraitType` (SWORD, DAGGER, BOW …),
-/// and the dist's armour buffs grant those defence traits. There is no
-/// `hasDefenceTrait` gate — an absent entry is a clean 1.0.
+/// The factor for the target's resistance to the type of the attacker's weapon, for example
+/// to bows. It is 1 without a resistance and has no lower limit.
 pub(crate) fn calc_weapon_trait_bonus(world: &World, attacker_oid: i32, target_oid: i32) -> f64 {
     let weapon_trait = crate::model::skill::traits::TraitType::of_weapon(
         crate::game_loop::combat::ranged::equipped_weapon_type(world, attacker_oid)
@@ -197,8 +151,8 @@ pub(crate) fn calc_weapon_trait_bonus(world: &World, attacker_oid: i32, target_o
     1.0 - defence
 }
 
-/// CT_0 `Formulas.calcAttackTraitBonus` — the weapon bonus times every
-/// group-2 weakness, clamped to [0.05, 2.0] (0 when either factor is 0).
+/// The factor of a normal attack or a physical skill for the weapon type and for all
+/// weaknesses of the target. It is between 0.05 and 2, or 0 if the target is immune.
 pub(crate) fn calc_attack_trait_bonus(world: &World, attacker_oid: i32, target_oid: i32) -> f64 {
     let weapon = calc_weapon_trait_bonus(world, attacker_oid, target_oid);
     if weapon == 0.0 {
@@ -214,7 +168,7 @@ pub(crate) fn calc_attack_trait_bonus(world: &World, attacker_oid: i32, target_o
     (weapon * weakness).clamp(0.05, 2.0)
 }
 
-/// `DefenceTrait.onStart` — merge this buff's resistances into the bearer.
+/// Adds the resistances of a buff to its bearer.
 pub(crate) fn merge_defence_traits(
     world: &mut World,
     target_oid: i32,
@@ -238,8 +192,7 @@ pub(crate) fn merge_defence_traits(
         .get_component_mut::<DefenceTraits>(&target_oid)
     {
         for &(t, value) in traits {
-            // Java: `< 1.0` merges a resistance, otherwise it is outright
-            // invulnerability — a 100 in the XML is not "100 % resist".
+            // 100 % or more means immunity.
             if value < 1.0 {
                 *dt.resist.entry(t).or_insert(0.0) += value;
             } else {
@@ -249,9 +202,7 @@ pub(crate) fn merge_defence_traits(
     }
 }
 
-/// `AttackTrait.onStart` — `mergeAttackTrait(trait, value)` onto a table whose
-/// identity is **1.0**, so a `<BEAST_WEAKNESS>30</BEAST_WEAKNESS>` reads as
-/// 1.30.
+/// Adds the attack bonuses of a buff. A value of 30 in the data becomes a factor of 1.3.
 pub(crate) fn merge_attack_traits(
     world: &mut World,
     target_oid: i32,
@@ -277,9 +228,7 @@ pub(crate) fn merge_attack_traits(
     }
 }
 
-/// `AttackTrait.onExit`. Java's `removeAttackTrait` drops the trait from the
-/// *set* once the value is back to 1 — i.e. `hasAttackTrait` goes false again —
-/// which is exactly what removing the map entry does here.
+/// Removes the attack bonuses of a buff.
 pub(crate) fn remove_attack_traits(
     world: &mut World,
     target_oid: i32,
@@ -299,7 +248,7 @@ pub(crate) fn remove_attack_traits(
     }
 }
 
-/// `DefenceTrait.onExit` — unmerge them again.
+/// Removes the resistances of a buff.
 pub(crate) fn remove_defence_traits(
     world: &mut World,
     target_oid: i32,
@@ -316,8 +265,8 @@ pub(crate) fn remove_defence_traits(
         if value < 1.0 {
             if let Some(cur) = dt.resist.get_mut(&t) {
                 *cur -= value;
-                // Float subtraction can leave a hair above zero; drop the entry
-                // rather than leaving a phantom 1e-17 resistance behind.
+                // Subtracting floats can leave a tiny rest, which would stay as a
+                // resistance.
                 if *cur <= 1e-9 {
                     dt.resist.remove(&t);
                 }
@@ -328,9 +277,7 @@ pub(crate) fn remove_defence_traits(
     }
 }
 
-/// `MagicMpCost.onStart` / `Reuse.onStart` — merge this buff's rates into the
-/// bearer's per-`magicType` tables. Java merges with `mul`, so overlapping
-/// songs compound rather than add.
+/// Adds the changes of a buff to MP costs and cooldowns. Several such buffs multiply.
 pub(crate) fn merge_skill_rates(world: &mut World, target_oid: i32, skill: &Skill) {
     use crate::model::components::stats::SkillRateStats;
     let rates = skill_rate_factors(skill);
@@ -360,21 +307,9 @@ pub(crate) fn merge_skill_rates(world: &mut World, target_oid: i32, skill: &Skil
     }
 }
 
-/// Rebuild the **passive** halves of the rate tables from the skill book.
-///
-/// Java applies a passive skill's effects when it is learned and re-checks
-/// them on every stat recompute, so `MagicMpCost`/`Reuse` on a passive are
-/// live stats like any other. The port used to drop them entirely:
-/// `conditioned_passive_buffs` keeps only `StatModifier` effects, so a passive
-/// whose *only* effect is a rate produced no buff and reached no table. That
-/// left Inner Rhythm (428), Quick Recovery (164), Summon Lore (435), Divine
-/// Lore (436), Holy Squad (615), Magician's Will (945) and Expert Casting
-/// (1527) doing nothing at all, plus the Clarity/Apella/boss-jewel item
-/// skills.
-///
-/// Wholesale rather than incremental, and therefore idempotent — see
-/// `SkillRateStats::passive_mp_consume` for why passives cannot share the
-/// buff tables' merge/un-merge discipline.
+/// Computes the changes to MP costs and cooldowns that come from passive skills, such as
+/// Inner Rhythm (428) and Quick Recovery (164). It starts from nothing each time, so it can
+/// be called as often as needed.
 pub(crate) fn refresh_passive_skill_rates(world: &mut World, object_id: i32) {
     use crate::model::components::skills::SkillBook;
     use crate::model::components::stats::SkillRateStats;
@@ -398,7 +333,6 @@ pub(crate) fn refresh_passive_skill_rates(world: &mut World, object_id: i32) {
         if skill.operate_type != OperateType::Passive {
             continue;
         }
-        // The same `checkConditions(PASSIVE, …)` gate the stat half runs.
         if !crate::game_loop::skills::conditions::passive_stat_gate(
             skill,
             inventory,
@@ -528,8 +462,7 @@ fn effects_of(world: &World, (skill_id, level): (i32, i32)) -> Vec<SkillEffect> 
         .unwrap_or_default()
 }
 
-/// `MagicMpCost.onExit` / `Reuse.onExit` — Java's `div`, the exact inverse of
-/// the `mul` above, so unmerging out of order still lands back on 1.
+/// Removes the changes of a buff to MP costs and cooldowns.
 pub(crate) fn remove_skill_rates(world: &mut World, target_oid: i32, skill: &Skill) {
     use crate::model::components::stats::SkillRateStats;
     let rates = skill_rate_factors(skill);
@@ -549,8 +482,8 @@ pub(crate) fn remove_skill_rates(world: &mut World, target_oid: i32, skill: &Ski
         };
         if let Some(cur) = table.get_mut(&magic_type) {
             *cur /= factor;
-            // Back to the identity → drop the entry, so a bearer with no live
-            // rate buff reads as "no component state" rather than 0.999999.
+            // Back at 1 the entry is removed, which also avoids a rounding error such as
+            // 0.999999.
             if (*cur - 1.0).abs() < 1e-9 {
                 table.remove(&magic_type);
             }
@@ -564,11 +497,8 @@ enum RateKind {
     Reuse,
 }
 
-/// The `(table, magicType, factor)` triples a skill's effects contribute.
-/// Java's factor is `amount / 100 + 1`, so −30 → 0.70 and +200 → 3.0. A factor
-/// of exactly 1 (Holy Squad 615's first two levels carry `amount` 0) is dropped
-/// — merging it would be a no-op that still forces the component into
-/// existence.
+/// The changes of a skill to MP costs and cooldowns, as `(table, magic type, factor)`. An
+/// amount of -30 is a factor of 0.7.
 fn skill_rate_factors(skill: &Skill) -> Vec<(RateKind, i32, f64)> {
     skill
         .effects
@@ -586,13 +516,9 @@ fn skill_rate_factors(skill: &Skill) -> Vec<(RateKind, i32, f64)> {
         .collect()
 }
 
-/// Java `CreatureStat.getMpConsume(skill)` — the skill's raw cost scaled by the
-/// caster's rate for that skill's own `magicType`, **truncated** to an int as
-/// Java's `(int)` cast does.
-///
-/// The dance-stacking surcharge is the other half of Java's method: each dance
-/// already running adds `ceil(mpConsume / 2)`, gated on
-/// `DanceConsumeAdditionalMP` (CT_0: **True**).
+/// What the skill costs this caster in MP, rounded down. With `DanceConsumeAdditionalMP`
+/// every active song or dance makes the next one more expensive by half of its cost,
+/// rounded up.
 pub(crate) fn mp_consume_for(world: &World, caster_oid: i32, skill: &Skill) -> i32 {
     let mut mp_consume = skill.mp_consume as f64;
     if skill.is_dance() && world.cfg.character.dance_consume_additional_mp {
@@ -606,22 +532,15 @@ pub(crate) fn mp_consume_for(world: &World, caster_oid: i32, skill: &Skill) -> i
         }
     }
     let mut rate = skill_rate(world, caster_oid, skill.magic_type, RateKind::MpConsume);
-    // CT_0 then applies DANCE/MAGICAL/PHYSICAL_MP_CONSUME_RATE (engine buckets
-    // 3/1/0): a static skill (magicType 2) falls in the physical one.
+    // Static skills use the rate of the physical skills.
     if skill.magic_type == 2 {
         rate *= skill_rate(world, caster_oid, 0, RateKind::MpConsume);
     }
     (mp_consume * rate) as i32
 }
 
-/// The skill's cooldown in ms: the raw delay scaled by the caster's reuse rate
-/// for that skill's `magicType`, then by its speed (official C4
-/// `CSkillAction2::OnStart`, aCis `doCast`). **Static and static-reuse skills
-/// return unscaled**, which is what keeps Super Haste's −99 % and the caster's
-/// speed off the fixed cooldowns (potions are static on this dist).
-///
-/// CT_0's `CreatureStat.getReuseTime` drops the speed term (a Classic-era
-/// rule); this follows the official server instead.
+/// The skill's cooldown in ms, changed by the caster's reuse rate and speed as on official
+/// C4 and in aCis. Static skills, such as potions, keep their fixed cooldown.
 pub(crate) fn reuse_time_for(world: &World, caster_oid: i32, skill: &Skill) -> i32 {
     if skill.static_reuse || skill.is_static() {
         return skill.reuse_delay;
@@ -630,8 +549,7 @@ pub(crate) fn reuse_time_for(world: &World, caster_oid: i32, skill: &Skill) -> i
     (skill.reuse_delay as f64 * rate * reuse_speed_factor(world, caster_oid, skill)) as i32
 }
 
-/// `333 / speed`: magic skills use casting speed, everything else (physical
-/// skills, dances and songs, which are `is_magic=0` in the official data) uses
+/// Magic skills use the casting speed. All others, dances and songs included, use the
 /// attack speed.
 fn reuse_speed_factor(world: &World, caster_oid: i32, skill: &Skill) -> f64 {
     const REFERENCE_SPEED: f64 = 333.0;
@@ -649,8 +567,6 @@ fn reuse_speed_factor(world: &World, caster_oid: i32, skill: &Skill) -> f64 {
     REFERENCE_SPEED / speed.max(1) as f64
 }
 
-/// `getMpConsumeTypeValue` / `getReuseTypeValue`: the bearer's factor for the
-/// bucket this skill belongs to, defaulting to 1.
 fn skill_rate(world: &World, caster_oid: i32, magic_type: i32, kind: RateKind) -> f64 {
     world
         .objects
@@ -660,16 +576,14 @@ fn skill_rate(world: &World, caster_oid: i32, magic_type: i32, kind: RateKind) -
                 RateKind::MpConsume => (&rs.mp_consume, &rs.passive_mp_consume),
                 RateKind::Reuse => (&rs.reuse, &rs.passive_reuse),
             };
-            // Passive and buff contributions compound, as Java's stacked
-            // effects on the same stat do.
+            // Passives and buffs multiply.
             buffs.get(&magic_type).copied().unwrap_or(1.0)
                 * passives.get(&magic_type).copied().unwrap_or(1.0)
         })
         .unwrap_or(1.0)
 }
 
-/// The level a live buff was cast at, so its effect list can be looked back up
-/// on expiry (a resistance's value is per level).
+/// The level at which an active buff was cast. The amount to take back depends on it.
 pub(crate) fn buff_level(world: &World, object_id: i32, skill_id: i32) -> i32 {
     maybe_buff_level(world, object_id, skill_id).unwrap_or(1)
 }

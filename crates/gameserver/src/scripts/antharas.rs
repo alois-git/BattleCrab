@@ -182,7 +182,7 @@ fn is_in_fight(world: &World) -> bool {
     status_of(world) == status::IN_FIGHT
 }
 
-/// `NoRestartZone.setEscapeLocked`: nobody leaves the nest during the fight.
+/// Nobody can leave the nest during the fight.
 pub(crate) fn is_locked_in_nest(world: &World, player: i32) -> bool {
     is_in_fight(world) && in_boss_zone(world, NEST_ZONE, player)
 }
@@ -237,7 +237,6 @@ pub(crate) fn on_boss_spawned(world: &mut World, antharas: i32) {
     }
 }
 
-/// `clearStatus`, for the players.
 pub(crate) fn announce_return(world: &World) {
     let (x, y, z) = RESTING_PLACE;
     world.broadcast_to_all_online(&earthquake(x, y, z, 20, 10));
@@ -449,7 +448,6 @@ fn pick_target(ctx: &mut QuestCtx) -> Option<i32> {
     target
 }
 
-/// `manageSkills`.
 pub(crate) fn cast_next_skill(ctx: &mut QuestCtx) {
     let antharas = ctx.npc;
     let has_core_ai = ctx
@@ -473,7 +471,6 @@ pub(crate) fn cast_next_skill(ctx: &mut QuestCtx) {
     }
 }
 
-/// `addSkillCastDesire(…, 100)`.
 fn cast_at(ctx: &mut QuestCtx, target: i32, (skill_id, level): (i32, i32)) {
     let antharas = ctx.npc;
     if ctx.world.objects.has_component::<Casting>(&antharas) {

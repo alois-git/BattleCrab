@@ -1,7 +1,5 @@
-//! What the Seal of Strife does to castles (CT_0 `CastleManager.validateTaxes`,
-//! `CastleChamberlain`, `P/MDefenseFinalizer`,
-//! `SevenSigns.checkSummonConditions` and `isDateInSealValidPeriod`), and to
-//! their mercenaries (aCis `ItemCastleGuard`).
+//! What the Seal of Strife changes for castles: the highest tax, the strength of the
+//! guards, the mercenaries and what the chamberlain allows.
 
 use crate::data::mercenary_tickets::MercenaryTicket;
 use crate::db::DbCommand;
@@ -28,8 +26,7 @@ pub(crate) fn tax_limit_percent(strife_owner: Cabal) -> i32 {
     }
 }
 
-/// `CastleManager.validateTaxes`: lower every castle's current and next tax
-/// to the new limit.
+/// Lowers the taxes of all castles to the new limit.
 pub(crate) fn validate_taxes(world: &mut World, strife_owner: Cabal) {
     let max_tax_percent = tax_limit_percent(strife_owner);
     let castle_ids: Vec<i32> = world.castles.iter().map(|c| c.id).collect();
@@ -99,8 +96,8 @@ pub(crate) fn gate_m_def(world: &World, base_m_def: f64) -> f64 {
     }
 }
 
-/// `SevenSigns.checkSummonConditions`: during the seal validation, while Dawn
-/// holds the Seal of Strife, a member of Dusk cannot summon siege golems.
+/// During the seal validation a member of Dusk cannot summon siege golems if Dawn holds the
+/// Seal of Strife.
 pub(crate) fn strife_forbids_siege_golem(world: &World, player: i32) -> bool {
     let state = &world.seven_signs;
     state.is_seal_validation()
@@ -123,9 +120,7 @@ pub(crate) fn refusal_of_mercenary_ticket(world: &World, ticket: &MercenaryTicke
     }
 }
 
-/// `SevenSigns.isDateInSealValidPeriod`: whether `date_ms` falls in a seal
-/// validation (or the competition results just before it), measured from the
-/// next period change.
+/// Whether a date is in a seal validation or in the short period before it.
 pub(crate) fn is_in_seal_validation(world: &World, now_ms: i64, date_ms: i64) -> bool {
     let state = &world.seven_signs;
     let next_period_change = state.next_period_change_ms - now_ms;

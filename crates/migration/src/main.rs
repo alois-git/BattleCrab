@@ -1,4 +1,4 @@
-//! `l2r-migrate` — apply, inspect and roll back the database migrations.
+//! `l2r-migrate`: applies, lists and undoes the database migrations.
 //!
 //! ```text
 //! l2r-migrate status               # which migrations are applied
@@ -8,14 +8,9 @@
 //! l2r-migrate fresh --yes          # DROP EVERYTHING and rebuild (dev only)
 //! ```
 //!
-//! The URL comes from `-u/--url` or `$DATABASE_URL`, and may be the same
-//! JDBC-style string the servers use (`jdbc:sqlite:interlude_classic.db?…`), so
-//! an operator can paste the line out of `LoginServer.ini`. A relative path
-//! resolves against **this executable's** directory, exactly as it does for the
-//! servers — deploy them side by side and one string is correct for all of them.
-//!
-//! No clap: the whole surface is four verbs and three flags, and the servers'
-//! dependency tree is not the place to grow an argument parser.
+//! The URL comes from `-u/--url` or `$DATABASE_URL`. It can be the line from
+//! `LoginServer.ini` (`jdbc:sqlite:battlecrab.db?…`). A relative path starts at this
+//! program's folder, as for the servers.
 
 use migration::{Migrator, MigratorTrait};
 use sea_orm_migration::sea_orm::DatabaseConnection;
@@ -69,10 +64,7 @@ fn parse_args() -> Result<Args, String> {
 }
 
 async fn connect(url: &str) -> Result<DatabaseConnection, String> {
-    // Goes through `commons::db` rather than `Database::connect` so the CLI and
-    // the servers agree on how a URL is read: the JDBC prefix, SQLite's
-    // `journal_mode` and `busy_timeout` parameters, executable-relative paths,
-    // and a PostgreSQL password from the environment.
+    // `commons::db` reads the URL in the same way as the servers do.
     commons::db::connect(url, 1)
         .await
         .map_err(|e| e.to_string())

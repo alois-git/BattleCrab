@@ -1,5 +1,4 @@
-//! Invaders of the Holy Land (273) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00273_InvadersOfTheHolyLand/Q00273_InvadersOfTheHolyLand.java`.
+//! Quest 273: Invaders of the Holy Land.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -88,7 +87,12 @@ impl QuestScript for Q00273InvadersOfTheHolyLand {
                 if red + black == 0 {
                     htmltext = "30566-04.htm".into();
                 } else {
-                    htmltext = if red == 0 { "30566-05.htm" } else { "30566-06.htm" }.into();
+                    htmltext = if red == 0 {
+                        "30566-05.htm"
+                    } else {
+                        "30566-06.htm"
+                    }
+                    .into();
                     let mut reward = black * 3 + red * 10;
                     if !ctx.alt_villages_rep_quest_reward() && black >= 10 {
                         reward += if red >= 1 { 1800 } else { 1500 };
@@ -113,7 +117,11 @@ impl QuestScript for Q00273InvadersOfTheHolyLand {
             RAKECLAW_IMP_HUNTER => 87,
             _ => 77,
         };
-        let item = if ctx.roll(100) <= probability { BLACK_SOULSTONE } else { RED_SOULSTONE };
+        let item = if ctx.roll(100) <= probability {
+            BLACK_SOULSTONE
+        } else {
+            RED_SOULSTONE
+        };
         ctx.give_items(item, 1);
         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
     }

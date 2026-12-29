@@ -8,7 +8,6 @@ use crate::data::door_data::{DoorOpenMethod, DoorTemplate};
 use crate::data::zone_data::ZoneKind;
 use crate::game_loop::servitor::{servitor_of, summon_servitor};
 use crate::game_loop::siege::{self, capture, end_siege, engrave, place_siege_flag, start_siege};
-use crate::model::castle::CastleSide;
 use crate::model::door::Door;
 use crate::model::seven_signs::{Cabal, Period, Seal};
 use crate::model::siege::{Siege, SiegeClanType};
@@ -316,7 +315,7 @@ fn an_engraving_counts_only_in_a_siege_and_every_five_minutes() {
     let lord = |battle: &Battle| siege::owner_clan_id_opt(&battle.world, CASTLE);
     let engrave_by = |battle: &mut Battle, leader: i32| {
         battle.put(leader, INSIDE_CASTLE);
-        engrave(&mut battle.world, leader, ARTIFACT, CastleSide::Neutral);
+        engrave(&mut battle.world, leader, ARTIFACT);
     };
 
     engrave_by(&mut battle, DEFENDER_LEADER);

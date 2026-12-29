@@ -1,5 +1,4 @@
-//! A Broken Dream (650) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00650_ABrokenDream/Q00650_ABrokenDream.java`.
+//! Quest 650: A Broken Dream.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -83,7 +82,9 @@ impl QuestScript for Q00650ABrokenDream {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                if ctx.other_quest_completed(THE_OCEAN_OF_DISTANT_STARS) && ctx.player_level() >= MIN_LEVEL {
+                if ctx.other_quest_completed(THE_OCEAN_OF_DISTANT_STARS)
+                    && ctx.player_level() >= MIN_LEVEL
+                {
                     htmltext = "32054-01.htm".into();
                 } else {
                     htmltext = "32054-00.htm".into();
@@ -100,7 +101,11 @@ impl QuestScript for Q00650ABrokenDream {
         let Some(member) = ctx.random_party_member_state(-1, 3) else {
             return;
         };
-        let chance = if ctx.npc_id == CREWMAN { CREWMAN_CHANCE } else { VAGABOND_CHANCE };
+        let chance = if ctx.npc_id == CREWMAN {
+            CREWMAN_CHANCE
+        } else {
+            VAGABOND_CHANCE
+        };
         if ctx.roll(1000) < chance {
             ctx.retarget(member);
             ctx.give_items(DREAM_FRAGMENT, 1);

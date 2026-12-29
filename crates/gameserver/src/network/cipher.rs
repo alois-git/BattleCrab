@@ -1,14 +1,10 @@
-//! Port of `gameserver/network/Encryption.java` — the game client's rolling XOR
-//! cipher (not Blowfish, despite the config name). Verified byte-for-byte
-//! against the Java class by golden vectors (`tests/cipher_vectors.rs`).
+//! Encrypts the packets between the game server and the client by XORing them with a key
+//! that keeps changing. Only the body of a packet is encrypted, not the two bytes with its
+//! length.
 //!
-//! Framing is identical to login (2-byte LE length header); only the packet
-//! **body** is (de/en)crypted, with no checksum or padding.
-//!
-//! The 16-byte key is `[8 random bytes | 8 static bytes]`; the server sends the
-//! client only the first 8 (the static tail is hard-coded in the client). Both
-//! sides then roll bytes 8..12 of the key forward by the number of bytes
-//! processed, independently per direction.
+//! The key has 16 bytes. The first 8 are random and are sent to the client. The last 8 are
+//! fixed, and the client knows them. After each packet, bytes 8 to 11 of the key go up by
+//! the number of bytes sent. Both directions count separately.
 
 /// The static tail (bytes 8..16) of every game cipher key (`BlowFishKeygen`).
 pub const KEY_STATIC_TAIL: [u8; 8] = [0xc8, 0x27, 0x93, 0x01, 0xa1, 0x6c, 0x31, 0x97];
@@ -16,9 +12,8 @@ pub const KEY_STATIC_TAIL: [u8; 8] = [0xc8, 0x27, 0x93, 0x01, 0xa1, 0x6c, 0x31, 
 pub struct Encryption {
     in_key: [u8; 16],
     out_key: [u8; 16],
-    /// Java `_isEnabled`: the very first `encrypt` call is a pass-through that
-    /// only flips this flag (so `KeyPacket` goes out in the clear); every call
-    /// after that transforms. `decrypt` is a no-op while this is false.
+    /// The first packet is sent without encryption, because it contains the key. `encrypt`
+    /// leaves it alone and then sets this to true. Until then `decrypt` does nothing.
     enabled: bool,
 }
 
@@ -31,7 +26,7 @@ impl Encryption {
         }
     }
 
-    /// Java `setKey`: both directions start from the same key.
+    /// Both directions start with the same key.
     pub fn set_key(&mut self, key: &[u8; 16]) {
         self.in_key = *key;
         self.out_key = *key;
@@ -85,8 +80,7 @@ impl Default for Encryption {
     }
 }
 
-/// Java key shift: bytes 8..12 form a little-endian u32 incremented by the
-/// number of bytes just processed.
+/// Bytes 8 to 11 are a little-endian number, which goes up by the size of the packet.
 fn shift_key(key: &mut [u8; 16], size: usize) {
     let v = u32::from_le_bytes([key[8], key[9], key[10], key[11]]).wrapping_add(size as u32);
     key[8..12].copy_from_slice(&v.to_le_bytes());
@@ -97,9 +91,7 @@ mod tests {
     use super::Encryption;
     use commons::crypt::mobius_golden::bytes;
 
-    /// Against Mobius CT_0's game `Encryption`: the first outbound packet
-    /// (`KeyPacket`) only arms the cipher, and the rolling offset in
-    /// `key[8..12]` advances per packet in each direction independently.
+    /// The first packet is not encrypted, and each direction counts its own bytes.
     #[test]
     fn stream_matches_mobius() {
         let key: [u8; 16] = bytes("GAME_KEY").try_into().unwrap();

@@ -1,10 +1,4 @@
-//! The four zone kinds row 10 of the measured-gaps audit restored.
-//!
-//! `kind_from_type` returned `None` for each, and the loader's comment said
-//! plainly what that meant — "`None` for kinds not ported yet, so mixed files
-//! can be read without pulling in unported behaviour". The zones were dropped
-//! at load, so every rule keyed on them was unenforced with nothing to show
-//! for it: no log line, no marker, no failing test.
+//! Zones with their own rules: mother trees, no private stores, and no Summon Friend.
 
 use super::*;
 
@@ -44,9 +38,8 @@ fn zone_at_origin(kind: ZoneKind, mother_tree: Option<MotherTreeParams>) -> Zone
 // MotherTreeZone — the regen bonus
 // ---------------------------------------------------------------------------
 
-/// The Elven nursery and the Devil's Isle pool add a **flat** bonus to the
-/// regen base, which Java folds in "at last" — after every residence
-/// multiplier and before the sitting term.
+/// The bonus is added after all multipliers of clan halls and castles, but before the one
+/// for sitting.
 #[test]
 fn a_mother_tree_adds_its_flat_regen_bonus() {
     let (mut world, ..) = test_world();
@@ -94,7 +87,6 @@ fn the_real_mother_trees_carry_their_bonuses() {
 // NoStoreZone
 // ---------------------------------------------------------------------------
 
-/// 18 zones forbid a shop. Before this the player simply opened one.
 #[test]
 fn a_no_store_zone_refuses_a_private_store() {
     let (mut world, ..) = test_world();
@@ -172,8 +164,8 @@ fn store_type(world: &World) -> u8 {
 const SELL: u8 = 1;
 const BUY: u8 = 3;
 
-/// The setup window leaves its owner free to walk, so the zone is checked
-/// again when the list is confirmed (CT_0 `SetPrivateStoreListSell` / `Buy`).
+/// The player can still walk while the setup window is open, so the zone is checked again
+/// at the end.
 #[test]
 fn a_store_cannot_be_confirmed_after_walking_into_a_no_store_zone() {
     for (confirm, open_type) in [
@@ -196,7 +188,7 @@ fn a_store_cannot_be_confirmed_after_walking_into_a_no_store_zone() {
     }
 }
 
-/// `hasAttackStanceTask(player) || isInDuel()`, on both kinds of store.
+/// A fight prevents both kinds of store.
 #[test]
 fn a_store_cannot_be_confirmed_during_a_duel() {
     for (confirm, open_type) in [
@@ -230,9 +222,6 @@ fn the_buy_store_window_does_not_open_in_a_no_store_zone() {
 // NoSummonFriendZone
 // ---------------------------------------------------------------------------
 
-/// `OpCallPcSkillCondition` — Summon Friend refuses to reach out of one of the
-/// 27 no-summon zones. The port had the jail *state* leg only, with a comment
-/// saying the zone kinds did not exist.
 #[test]
 fn a_no_summon_friend_zone_blocks_summon_friend() {
     use crate::model::skill::condition::SkillCondition;

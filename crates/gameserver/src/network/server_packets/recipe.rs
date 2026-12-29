@@ -1,7 +1,4 @@
-//! Recipe / crafting packets: CT_0 `RecipeBookItemList`, `RecipeItemMakeInfo`,
-//! `RecipeShopManageList`, `RecipeShopSellList`, `RecipeShopItemInfo`,
-//! `RecipeShopMsg`. Adena and manufacture costs are `int` on the Interlude
-//! wire. The runtime flow lives in `game_loop/commerce/crafting.rs`.
+//! Packets for recipes and crafting. `game_loop/commerce/crafting.rs` has the rules.
 
 use commons::network::PacketWriter;
 
@@ -16,10 +13,8 @@ pub enum CraftStatus {
     Succeeded = 1,
 }
 
-/// CT_0 `RecipeBookItemList` — the recipe window contents for
-/// one craft type. `is_dwarven` selects the book (Java `_isDwarvenCraft`); the
-/// wire flag is its negation (`0` = Dwarven, `1` = Common). `recipes` are
-/// recipe-*list* ids in book order.
+/// The recipe book (0xD6). The flag is 0 for the dwarven book and 1 for the common one.
+/// `recipes` are recipe ids and not item ids.
 pub fn recipe_book_item_list(is_dwarven: bool, cur_mp: i32, recipes: &[i32]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::RECIPE_BOOK_ITEM_LIST);
@@ -28,14 +23,13 @@ pub fn recipe_book_item_list(is_dwarven: bool, cur_mp: i32, recipes: &[i32]) -> 
     w.write_i32(recipes.len() as i32);
     for (i, &recipe_id) in recipes.iter().enumerate() {
         w.write_i32(recipe_id);
-        w.write_i32(i as i32 + 1); // 1-based slot index (Java `count++`)
+        w.write_i32(i as i32 + 1); // 1-based slot index
     }
     w.into_bytes()
 }
 
-/// CT_0 `RecipeItemMakeInfo` — the self-craft ("make") window state after
-/// opening it or after a craft attempt: recipe-list id, book flag, current/max
-/// MP and the status of the last attempt.
+/// The window for crafting one recipe (0xD7): the recipe, the book, the MP, and how the
+/// last try went.
 pub fn recipe_item_make_info(
     id: i32,
     is_dwarven: bool,
@@ -92,9 +86,8 @@ fn clamp_int(value: i64) -> i32 {
     value.clamp(0, i32::MAX as i64) as i32
 }
 
-/// CT_0 `RecipeShopSellList` — the manufacture list a buyer sees on clicking
-/// the manufacturer: their MP, the buyer's adena, and `(recipe_list_id, cost)`
-/// per store line.
+/// What a customer sees of a manufacture store (0xD9): the owner's MP, the customer's
+/// adena, and the recipes with their price.
 pub fn recipe_shop_sell_list(
     manufacturer_oid: i32,
     cur_mp: i32,
@@ -132,8 +125,7 @@ pub fn recipe_shop_item_info(
     w.into_bytes()
 }
 
-/// CT_0 `RecipeShopMsg` — the manufacture store's title,
-/// broadcast to nearby players (empty string clears it).
+/// The title above a manufacture store (0xDB). An empty text removes it.
 pub fn recipe_shop_msg(player_oid: i32, title: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::RECIPE_SHOP_MSG);

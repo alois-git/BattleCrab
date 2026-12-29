@@ -1,5 +1,3 @@
-//! CT_0 `ai/areas/PaganTemple/AndreasVanHalter`.
-
 use super::*;
 
 use crate::game_loop::quests;

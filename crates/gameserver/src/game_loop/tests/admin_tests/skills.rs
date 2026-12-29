@@ -3,8 +3,6 @@
 
 use super::*;
 
-/// Hero glow resolves from config: a GM gets it only when `GMHeroAura` is on;
-/// a normal player never does. (`isHero()` is always false — no Olympiad yet.)
 #[test]
 fn hero_aura_resolves_from_gm_config() {
     let (mut world, ..) = admin_world();
@@ -42,13 +40,7 @@ fn hero_aura_resolves_from_gm_config() {
     );
 }
 
-/// `GMGiveSpecialSkills` / `GMGiveSpecialAuraSkills` — the GM convenience
-/// kits from `gameMasterSkillTree.xml` and its aura twin.
-///
-/// The part worth pinning is that they are **session-only**. Java grants them
-/// with `addSkill(skill, false)`, so a GM who logs in once must not carry
-/// Super Haste in `character_skills` afterwards — least of all after the
-/// config is turned back off.
+/// These skills last for the session only and must never be saved.
 #[test]
 fn gm_special_skills_are_granted_but_never_persisted() {
     /// Super Haste, the first row of `gameMasterSkillTree.xml`.
@@ -90,10 +82,7 @@ fn gm_special_skills_are_granted_but_never_persisted() {
         .clone();
     assert!(book.contains_key(&SUPER_HASTE), "the kit is granted");
 
-    // …and none of it reaches what would be written. This reads the real
-    // save payload rather than re-asserting the predicate, so a filter that
-    // stopped being applied would fail here even though `is_gm_skill` still
-    // answered correctly.
+    // Checks the data that would really be saved.
     let saved = build_save_data(&world, 6432).expect("save data");
     for (id, ..) in &saved.skills {
         assert!(
@@ -193,7 +182,6 @@ fn admin_buff_rejects_unknown_skill() {
 
 /// `//getbuffs` lists the target's active buffs (header + one line per buff).
 #[test]
-#[ignore = "pure-interlude: CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting"]
 fn admin_getbuffs_lists_active_buffs() {
     let (mut world, ..) = admin_world();
     world.data.skill_data = dist::skills_owned();
@@ -203,8 +191,6 @@ fn admin_getbuffs_lists_active_buffs() {
 
     on_packet(&mut world, 1, build_admin("buff 1068 1")); // Might
     drain(&mut gm_rx);
-    // Java `showBuffs` renders the `getbuffs.htm` window with a per-buff row +
-    // an `X` cancel button (not sysmessage lines).
     on_packet(&mut world, 1, build_admin("getbuffs"));
     let html = drain(&mut gm_rx)
         .iter()
@@ -215,19 +201,15 @@ fn admin_getbuffs_lists_active_buffs() {
         html.contains("admin_stopbuff 8401 1068"),
         "buff row carries a cancel button"
     );
-    // One buff is a single page, so Java leaves `%pages%` empty rather than
-    // drawing a one-button pager.
+    // One buff needs no page buttons.
     assert!(
         !html.contains("admin_getbuffs "),
         "no pager for a single page: {html}"
     );
 }
 
-/// `//getbuffs` pages at 3 buffs (Java `PageBuilder.newBuilder(effects, 3, …)`),
-/// and the pager links carry the target's name so a page button works even when
-/// the window was opened off a selection.
+/// The page links carry the target's name, so they work without a selection.
 #[test]
-#[ignore = "pure-interlude: CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting"]
 fn admin_getbuffs_pages_at_three() {
     let (mut world, ..) = admin_world();
     world.data.skill_data = dist::skills_owned();
@@ -259,7 +241,7 @@ fn admin_getbuffs_pages_at_three() {
 
     // Page two holds the remainder. The link the pager builds is what a GM
     // would click, so drive it rather than a hand-made command.
-    let second = page(&mut world, &mut gm_rx, "getbuffs P8402 1");
+    let second = page(&mut world, &mut gm_rx, "getbuffs 8402 1");
     assert_eq!(rows(&second), 1, "page two holds the fourth: {second}");
 }
 
@@ -410,9 +392,6 @@ fn admin_sethero_toggles_status_skills_and_aura() {
     );
 }
 
-/// `//give_clan_skills` end-to-end through the admin dispatch: a GM (access 100)
-/// targeting a clan leader grants the clan its pledge skills, applies them, and
-/// persists them (Java `AdminSkill.adminGiveClanSkills`).
 #[test]
 fn admin_give_clan_skills_command_grants_targeted_clan() {
     use crate::data::pledge_skill_tree::PledgeSkillLearn;
@@ -430,8 +409,6 @@ fn admin_give_clan_skills_command_grants_targeted_clan() {
             skill_level: 1,
             get_level: 3,
             social_class: Some(3),
-            residencial: false,
-            residence_ids: Vec::new(),
             level_up_sp: 0,
             required_items: Vec::new(),
         },
@@ -467,7 +444,6 @@ fn admin_give_clan_skills_command_grants_targeted_clan() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     world
@@ -498,13 +474,7 @@ fn admin_give_clan_skills_command_grants_targeted_clan() {
     );
 }
 
-/// **`//getbuffs` follows an NPC target** (Java's gate is `isCreature()`, and
-/// the `Buffs` button on the shift-click NPC window is the reason it exists).
-/// Resolving through `target_player` — player target, else self — meant a GM
-/// with a mob selected got their *own* buff list. The `<playername>` argument
-/// form lands with it.
 #[test]
-#[ignore = "pure-interlude: CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting"]
 fn getbuffs_follows_an_npc_target_and_a_name_argument() {
     let (mut world, ..) = admin_world();
     world.data.skill_data = dist::skills_owned();
@@ -550,7 +520,6 @@ fn getbuffs_follows_an_npc_target_and_a_name_argument() {
         "the GM's own buffs must not be what an NPC target shows"
     );
 
-    // `//getbuffs <playername>` wins over the target (Java's first branch).
     let gm_name = world
         .objects
         .get_component::<Player>(&8410)
@@ -568,10 +537,6 @@ fn getbuffs_follows_an_npc_target_and_a_name_argument() {
     );
 }
 
-/// `//give_clan_skills` refuses in Java's order and with Java's two distinct
-/// messages: no player target → INVALID_TARGET, a clanless target →
-/// THE_TARGET_MUST_BE_A_CLAN_MEMBER. The two ids are the whole point of the
-/// guard — the refusal paths had no cover before, so a swapped id was silent.
 #[test]
 fn give_clan_skills_refuses_with_javas_two_distinct_messages() {
     use model::components::combat::TargetRef;
@@ -612,13 +577,7 @@ fn give_clan_skills_refuses_with_javas_two_distinct_messages() {
     );
 }
 
-/// `Creature.stopAllEffects()` keeps passives — the single invariant that three
-/// call sites (`//stopallbuffs`, `//areacancel`, the olympiad's pre-match
-/// strip) now share through `expire_active_buffs`.
-///
-/// Passives carry grade penalties and the clan/residence pumps, which Java
-/// never clears here. Dropping the filter passed the whole suite before this
-/// test existed, so it is pinned at the shared helper's most dangerous edge.
+/// Passive skills carry grade penalties and clan bonuses, so they must stay.
 #[test]
 fn stop_all_buffs_clears_timed_buffs_and_keeps_passives() {
     let (mut world, ..) = admin_world();
@@ -642,8 +601,7 @@ fn stop_all_buffs_clears_timed_buffs_and_keeps_passives() {
     );
     drain(&mut gm_rx);
 
-    // confirmDlg="true" in the datapack: the command only prompts, and the
-    // DlgAnswer is what actually runs it.
+    // The command has `confirmDlg="true"`, so it only runs after the answer.
     on_packet(&mut world, 1, build_admin("stopallbuffs"));
     on_packet(
         &mut world,
@@ -667,10 +625,6 @@ fn stop_all_buffs_clears_timed_buffs_and_keeps_passives() {
     );
 }
 
-/// `//remove_skills` is a *generated* per-character page in Java, not a file:
-/// every row is a `bypass -h admin_remove_skill <id>` for a skill that
-/// character actually knows. The port used to serve the static `skills.htm`,
-/// from which a GM could not pick anything.
 #[test]
 fn admin_remove_skills_generates_the_targets_own_skill_list() {
     use model::components::combat::TargetRef;
@@ -698,9 +652,6 @@ fn admin_remove_skills_generates_the_targets_own_skill_list() {
     );
 }
 
-/// `//skill_test <id>` plays a skill animation from the target (or the GM)
-/// aimed at the GM. With no target it answers with the usage line, because
-/// Java's null target throws into the same `catch`.
 #[test]
 fn admin_skill_test_plays_the_animation_at_the_gm() {
     let (mut world, ..) = admin_world();

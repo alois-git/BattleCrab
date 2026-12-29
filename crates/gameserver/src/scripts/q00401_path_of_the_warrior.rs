@@ -1,12 +1,8 @@
-//! Path to a Warrior (401) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00401_PathOfTheWarrior/Q00401_PathOfTheWarrior.java`.
+//! Quest 401: Path to a Warrior.
 //!
-//! Reference port for the first-class-change test shape (see
-//! `docs/pure-interlude/quest_port_brief.md`): class/level gates in
-//! `onEvent`, a kill stage gated on the weapon in the right hand, the
-//! Medallion of Warrior (1145) + XP/SP + a broadcast `SocialAction(3)` at the
-//! end and a **repeatable** exit. The class change itself is the village
-//! master's (`ElfHumanFighterChange1`), not the quest's.
+//! The monsters of the last part only count when killed with the right weapon in hand. The
+//! quest gives the Medallion of Warrior (1145), and it can be repeated. The village master
+//! does the class change itself.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -209,9 +205,7 @@ impl QuestScript for Q00401PathOfTheWarrior {
                 }
             }
             20038 | 20043 => {
-                if ctx.is_cond(5)
-                    && ctx.quest_items_count(POISON_SPIDER_LEG) < 20
-                {
+                if ctx.is_cond(5) && ctx.quest_items_count(POISON_SPIDER_LEG) < 20 {
                     ctx.give_items(POISON_SPIDER_LEG, 1);
                     if ctx.quest_items_count(POISON_SPIDER_LEG) >= 20 {
                         ctx.set_cond(6, true);

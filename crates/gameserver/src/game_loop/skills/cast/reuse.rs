@@ -1,4 +1,4 @@
-//! The reuse (cooldown) gate: check and set, keyed by shared reuse groups.
+//! The cooldowns of skills. Skills of the same reuse group share one.
 
 use crate::game_loop::helpers::send_sm_and_action_failed;
 use crate::game_loop::helpers::send_sm_bare_to_player;
@@ -17,11 +17,8 @@ pub(crate) fn is_reloading(world: &World, object_id: i32, skill: &Skill) -> bool
         .is_some_and(|reuse| reuse.until_tick > world.tick)
 }
 
-/// Reuse gate shared by `use_magic_on` and the `ItemSkills` item handler
-/// (Java `Player.isSkillDisabled`/`getSkillRemainingReuseTime`), keyed by the
-/// shared reuse group when the skill has one. `true` means the skill is off
-/// cooldown; a still-cooling skill sends the h/m/s breakdown (or SM 48 for
-/// short reuses) plus `ActionFailed` and returns `false`.
+/// Whether the skill is ready again. If not, the player is told. Skills in the same reuse
+/// group share one cooldown.
 pub(crate) fn check_skill_reuse(
     world: &World,
     client_id: u32,
@@ -37,8 +34,7 @@ pub(crate) fn check_skill_reuse(
         id: skill.id,
         level: skill.level,
     };
-    // CT_0 `Player.useMagic` has a single reuse refusal (no remaining-time
-    // breakdown): `S1_IS_NOT_AVAILABLE_AT_THIS_TIME_BEING_PREPARED_FOR_REUSE`.
+    // Interlude has a single message for this, without the remaining time.
     send_sm_and_action_failed(
         world,
         client_id,
@@ -48,14 +44,13 @@ pub(crate) fn check_skill_reuse(
     false
 }
 
-/// Registers a skill's cooldown, skipped when trivially short (`> 10` ms, like
-/// Java), and returns it in ms. `MagicSkillUse` carries it so the client's
-/// skill bar greys out for as long as the server does.
+/// Starts the skill's cooldown and returns it in ms. The client shows it on the skill bar.
+/// Cooldowns of 10 ms or less are skipped.
 ///
-/// Skill Mastery (330 for physical skills by STR, 331 for magic by INT, both
-/// raised by Focus Skill Mastery 334) may clear the cooldown altogether, as on
-/// official C4: for ordinary active skills only, not for buffs, toggles or the
-/// skill of an item ([`set_item_skill_reuse`]).
+/// Skill Mastery (330 for physical skills by STR, 331 for magic by INT, both raised by
+/// Focus Skill Mastery 334) may clear the cooldown altogether, as on official C4. This is
+/// for ordinary active skills only, not for buffs, toggles or the skill of an item
+/// ([`set_item_skill_reuse`]).
 pub(crate) fn set_skill_reuse(world: &mut World, object_id: i32, skill: &Skill) -> i32 {
     let reuse_ms = reuse_time_for(world, object_id, skill);
     if reuse_ms > SHORTEST_REUSE_MS

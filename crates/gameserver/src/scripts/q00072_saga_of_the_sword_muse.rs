@@ -1,6 +1,6 @@
-//! Saga of the Sword Muse (72) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00072_SagaOfTheSwordMuse/Q00072_SagaOfTheSwordMuse.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 72: Saga of the Sword Muse.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00072_SagaOfTheSwordMuse",
         description: "Saga of the Sword Muse",
         html_dir: "quests/Q00072_SagaOfTheSwordMuse",
-        npc: [30853, 31624, 31583, 31537, 31618, 31646, 31649, 31652, 31654, 31655, 31659, 31281],
-        items: [7080, 7536, 7081, 7487, 7270, 7301, 7332, 7363, 7394, 7425, 7095, 6482],
+        npc: [
+            30853, 31624, 31583, 31537, 31618, 31646, 31649, 31652, 31654, 31655, 31659, 31281,
+        ],
+        items: [
+            7080, 7536, 7081, 7487, 7270, 7301, 7332, 7363, 7394, 7425, 7095, 6482,
+        ],
         mob: [27288, 27221, 27280],
         guardian: 27216,
         class_id: 100,

@@ -1,4 +1,4 @@
-//! Over-hit (G20): bonus XP for a killing blow that overshoots.
+//! Over-hit: extra experience for a killing blow that does more damage than needed.
 
 use super::*;
 use crate::game_loop::skills::skill_by_id;
@@ -12,8 +12,7 @@ const CASTER: i32 = 2001;
 const CID: u32 = 1;
 const OVERHIT_SKILL: i32 = 8300;
 const PLAIN_SKILL: i32 = 8301;
-/// A deliberately feeble over-hit nuke, for the cases that need the target to
-/// *survive* — the 5000-power ones above hit for six figures.
+/// A weak skill, for the tests in which the target must survive.
 const WEAK_OVERHIT_SKILL: i32 = 8302;
 
 fn nuke(id: i32, power: f64, over_hit: bool) -> Skill {
@@ -110,22 +109,14 @@ fn wounded_mob(world: &mut World, remaining_hp: f64) -> i32 {
 
 fn cast(world: &mut World, skill_id: i32, target: i32) {
     let skill = skill_by_id(world, skill_id, 1).expect("registered");
-    // Pin the two rolls a `MagicalAttack` consumes: the magic crit (999 → no
-    // crit, so the exp comparisons aren't skewed by a random doubling) and the
-    // `MagicFailures` success roll (0 → lands). A resisted cast floors the
-    // damage to 1, which would leave the wounded mob alive and trip the
-    // must-kill assertion in `kill_for_exp`.
+    // 999 means no magic critical, and 0 means that the target does not resist. A resisted
+    // cast would do 1 damage and leave the monster alive.
     world.force_rolls([999, 0]);
     effects::apply_skill_effects(world, CASTER, target, &skill);
 }
 
-// ---------------------------------------------------------------------------
-//
-// Note on shape: the over-hit record is **transient by design**. A lethal blow
-// runs `apply_skill_damage` → … → `npc_do_die` → the reward path, which spends
-// the record and clears it, all inside the `cast` below. So these assert the
-// observable outcome (exp paid, notice sent) rather than the intermediate
-// component, which is already gone by the time a test could look at it.
+// The over-hit is recorded and used up within the same cast, so the tests check its result:
+// the experience and the message.
 
 /// Exp gained by killing the wounded mob with `skill_id`, plus the packets the
 /// killer received.
@@ -145,8 +136,6 @@ fn kill_for_exp(skill_id: i32, remaining_hp: f64) -> (i64, Vec<Vec<u8>>) {
     (gained, drain(&mut out))
 }
 
-/// **The feature:** a killing `<overHit>` blow pays more exp than the same kill
-/// without it, and announces "Over-hit!".
 #[test]
 fn overhit_kill_pays_bonus_exp_and_announces() {
     let (plain, _) = kill_for_exp(PLAIN_SKILL, 5.0);
@@ -165,8 +154,7 @@ fn overhit_kill_pays_bonus_exp_and_announces() {
     );
 }
 
-/// The bonus is capped at **25 %** of the exp share, however far the blow
-/// overshoots — a 1-HP mob hit for thousands still pays at most a quarter more.
+/// The bonus is at most 25 % of the experience.
 #[test]
 fn overhit_bonus_is_capped_at_25_percent() {
     let (plain, _) = kill_for_exp(PLAIN_SKILL, 1.0);
@@ -179,8 +167,6 @@ fn overhit_bonus_is_capped_at_25_percent() {
     );
 }
 
-/// A blow that **doesn't kill** is not an over-hit at all — no bonus is banked,
-/// so a later kill pays only the base (Java's negative-excess branch).
 #[test]
 fn non_killing_blow_banks_nothing() {
     let (mut world, _db, _l) = overhit_world();
@@ -198,8 +184,6 @@ fn non_killing_blow_banks_nothing() {
     );
 }
 
-/// A skill **without** `<overHit>` banks nothing even on a lethal overshoot —
-/// which is what makes the exp comparison above meaningful.
 #[test]
 fn plain_skill_banks_nothing() {
     let (mut world, _db, _l) = overhit_world();

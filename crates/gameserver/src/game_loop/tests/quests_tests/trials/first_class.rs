@@ -1,5 +1,5 @@
-//! Q00211-Q00216 — the first class trials (CT_0 ports): Challenger, Duty, Seeker,
-//! Scholar, Pilgrim and Guildsman.
+//! Quests 211 to 216, the first class trials: Challenger, Duty, Seeker, Scholar, Pilgrim
+//! and Guildsman.
 
 use super::*;
 
@@ -7,7 +7,11 @@ use super::*;
 fn q00211_trial_of_the_challenger() {
     const Q: &str = "Q00211_TrialOfTheChallenger";
     let mut items = quest_rows(&[2628, 2629, 2630, 2631, 2632]);
-    items.extend([(2627, "Mark of Challenger", false), (7562, "Dimensional Diamond", false), (1940, "Iron Boots Design", false)]);
+    items.extend([
+        (2627, "Mark of Challenger", false),
+        (7562, "Dimensional Diamond", false),
+        (1940, "Iron Boots Design", false),
+    ]);
     // Kash, Martien, Raldo, Filaur.
     let (mut w, mut rx, n) = setup(35, &items, &[30644, 30645, 30646, 30535]);
     talk_page!(w, rx, n[0], Q, "30644-02.htm");
@@ -48,14 +52,14 @@ fn q00211_trial_of_the_challenger() {
     talk_page!(w, rx, n[3], Q, "30535-02.htm");
     kill_with(&mut w, 27114, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(10));
-    // The chest: getRandom(10) = 2 is no jackpot → 1 + getRandom(1000) adena.
+    // Roll 2 of 10 is no jackpot, so the chest gives 1 to 1000 adena.
     talk_page!(w, rx, chest, Q, "30647-01.htm");
     let adena = item_count(&w, PLAYER, 57);
     w.force_rolls([2, 499]);
     event_page!(w, rx, chest, Q, "30647-04.htm", "30647-02.htm");
     assert_eq!(item_count(&w, PLAYER, 57) - adena, 500);
     assert_eq!(item_count(&w, PLAYER, 2632), 0);
-    // Jackpot (1 < 2), getRandom(100) = 40 → the Iron Boots Design.
+    // A jackpot with roll 40 gives the Iron Boots Design.
     give(&mut w, 2632, 1);
     w.force_rolls([1, 40]);
     event_page!(w, rx, chest, Q, "30647-04.htm", "30647-03.htm");
@@ -72,7 +76,10 @@ fn q00211_trial_of_the_challenger() {
 fn q00212_trial_of_duty() {
     const Q: &str = "Q00212_TrialOfDuty";
     let mut items = quest_rows(&(2634..=2646).chain([3027]).collect::<Vec<_>>());
-    items.extend([(2633, "Mark of Duty", false), (7562, "Dimensional Diamond", false)]);
+    items.extend([
+        (2633, "Mark of Duty", false),
+        (7562, "Dimensional Diamond", false),
+    ]);
     // Hannavalt, Aron, Kiel, Silvershadow, Dustin, Collin.
     let (mut w, mut rx, n) = setup(35, &items, &[30109, 30653, 30654, 30655, 30116, 30311]);
     talk_page!(w, rx, n[0], Q, "30109-02.htm");
@@ -94,7 +101,11 @@ fn q00212_trial_of_duty() {
     drain(&mut rx);
     kill_with(&mut w, 20190, &[19]);
     assert_eq!(npcs_of(&mut w, 27119).len(), 1);
-    assert!(sound_names(&drain(&mut rx)).iter().any(|s| s == "ItemSound.quest_before_battle"));
+    assert!(
+        sound_names(&drain(&mut rx))
+            .iter()
+            .any(|s| s == "ItemSound.quest_before_battle")
+    );
     // The tear only falls to the Old Knight's Sword.
     kill_with(&mut w, 27119, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
@@ -107,10 +118,16 @@ fn q00212_trial_of_duty() {
     // Report pieces: half of the kills.
     give(&mut w, 2638, 9);
     kill_with(&mut w, 20200, &[1]);
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2638)), (Some(5), 9));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2638)),
+        (Some(5), 9)
+    );
     kill_with(&mut w, 20200, &[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
-    assert_eq!((item_count(&w, PLAYER, 2638), item_count(&w, PLAYER, 2639)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 2638), item_count(&w, PLAYER, 2639)),
+        (0, 1)
+    );
     talk_page!(w, rx, n[2], Q, "30654-03.htm");
     // Talianus' spirit: never for 4 kills, then 33 % and 66 %.
     register_npc(&mut w, 30656, "Folk", 40);
@@ -136,7 +153,7 @@ fn q00212_trial_of_duty() {
     talk_page!(w, rx, n[4], Q, "30116-01.htm");
     event_page!(w, rx, n[4], Q, "30116-05.htm", "30116-05.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(14));
-    // Breka Orc Overlords: getRandomBoolean, skull → ribs → shin.
+    // Half of the overlords drop a part: first the skull, then the ribs, then the shin.
     kill_with(&mut w, 20270, &[1]);
     assert_eq!(item_count(&w, PLAYER, 2643), 0);
     for _ in 0..3 {
@@ -156,7 +173,10 @@ fn q00212_trial_of_duty() {
 fn q00213_trial_of_the_seeker() {
     const Q: &str = "Q00213_TrialOfTheSeeker";
     let mut items = quest_rows(&(2647..=2672).collect::<Vec<_>>());
-    items.extend([(2673, "Mark of Seeker", false), (7562, "Dimensional Diamond", false)]);
+    items.extend([
+        (2673, "Mark of Seeker", false),
+        (7562, "Dimensional Diamond", false),
+    ]);
     // Dufner, Terry, Viktor, Marina, Brunon.
     let (mut w, mut rx, n) = setup(35, &items, &[30106, 30064, 30684, 30715, 30526]);
     talk_page!(w, rx, n[0], Q, "30106-00.htm");
@@ -172,7 +192,7 @@ fn q00213_trial_of_the_seeker() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
     talk_page!(w, rx, n[1], Q, "30064-05.htm");
     event_page!(w, rx, n[1], Q, "30064-06.htm", "30064-06.htm");
-    // The four runestones, 25 % each; the last one → cond 5.
+    // Each runestone drops with 25 %. The last of the four leads to condition 5.
     kill_with(&mut w, 20080, &[25]);
     assert_eq!(item_count(&w, PLAYER, 2656), 0);
     for mob in [20080, 20211, 20249] {
@@ -228,14 +248,34 @@ fn q00213_trial_of_the_seeker() {
 fn q00214_trial_of_the_scholar() {
     const Q: &str = "Q00214_TrialOfTheScholar";
     let mut items = quest_rows(&(2675..=2720).collect::<Vec<_>>());
-    items.extend([(2674, "Mark of Scholar", false), (7562, "Dimensional Diamond", false)]);
+    items.extend([
+        (2674, "Mark of Scholar", false),
+        (7562, "Dimensional Diamond", false),
+    ]);
     let (mut w, mut rx, n) = setup(
         35,
         &items,
-        &[30461, 30070, 30608, 30071, 30609, 30115, 30610, 30111, 30230, 30316, 30611, 30103, 30458, 30612],
+        &[
+            30461, 30070, 30608, 30071, 30609, 30115, 30610, 30111, 30230, 30316, 30611, 30103,
+            30458, 30612,
+        ],
     );
-    let [mirien, sylvain, maria, lucas, creta, jurek, cronos, dieter, edroc, raut, triff, valkon, poitan, casian] =
-        n[..]
+    let [
+        mirien,
+        sylvain,
+        maria,
+        lucas,
+        creta,
+        jurek,
+        cronos,
+        dieter,
+        edroc,
+        raut,
+        triff,
+        valkon,
+        poitan,
+        casian,
+    ] = n[..]
     else {
         unreachable!()
     };
@@ -261,7 +301,7 @@ fn q00214_trial_of_the_scholar() {
     event_page!(w, rx, lucas, Q, "30071-04.htm", "30071-04.htm");
     talk_page!(w, rx, maria, Q, "30608-12.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(11));
-    // Leto warriors: getRandomBoolean, the fifth scrap → cond 12.
+    // Half of the warriors drop a scrap. The fifth leads to condition 12.
     kill_with(&mut w, 20580, &[1]);
     assert_eq!(item_count(&w, PLAYER, 2687), 0);
     give(&mut w, 2687, 4);
@@ -343,7 +383,11 @@ fn q00214_trial_of_the_scholar() {
 #[test]
 fn q00214_mirien_step_skip_at_cond_1_is_refused() {
     const Q: &str = "Q00214_TrialOfTheScholar";
-    let (mut w, mut rx, n) = setup(36, &quest_rows(&(2675..=2720).collect::<Vec<_>>()), &[30461]);
+    let (mut w, mut rx, n) = setup(
+        36,
+        &quest_rows(&(2675..=2720).collect::<Vec<_>>()),
+        &[30461],
+    );
     seed_started(&mut w, PLAYER, Q, 1);
     let page = talk(&mut w, &mut rx, n[0], Q).expect("Mirien answers");
     assert!(!page.contains("30461-09.htm"));
@@ -355,27 +399,52 @@ fn q00214_mirien_step_skip_at_cond_1_is_refused() {
 #[test]
 fn q00214_casian_gives_his_list_on_the_first_visit() {
     const Q: &str = "Q00214_TrialOfTheScholar";
-    let (mut w, mut rx, n) = setup(36, &quest_rows(&(2675..=2720).collect::<Vec<_>>()), &[30612]);
+    let (mut w, mut rx, n) = setup(
+        36,
+        &quest_rows(&(2675..=2720).collect::<Vec<_>>()),
+        &[30612],
+    );
     seed_started(&mut w, PLAYER, Q, 26);
     for id in [2706, 2707, 2708, 2711] {
         give(&mut w, id, 1);
     }
     talk_page!(w, rx, n[0], Q, "30612-02.htm");
     event_page!(w, rx, n[0], Q, "30612-04.htm", "30612-04.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2715)), (Some(28), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2715)),
+        (Some(28), 1)
+    );
 }
 
 #[test]
 fn q00215_trial_of_the_pilgrim() {
     const Q: &str = "Q00215_TrialOfThePilgrim";
     let mut items = quest_rows(&(2722..=2733).collect::<Vec<_>>());
-    items.extend([(2721, "Mark of Pilgrim", false), (7562, "Dimensional Diamond", false)]);
+    items.extend([
+        (2721, "Mark of Pilgrim", false),
+        (7562, "Dimensional Diamond", false),
+    ]);
     let (mut w, mut rx, n) = setup(
         35,
         &items,
-        &[30648, 30571, 30649, 30550, 30651, 30650, 30117, 30036, 30362, 30652, 30612],
+        &[
+            30648, 30571, 30649, 30550, 30651, 30650, 30117, 30036, 30362, 30652, 30612,
+        ],
     );
-    let [santiago, tanapi, martankus, gauri, dorf, gerald, primos, petron, andellia, uruha, casian] = n[..] else {
+    let [
+        santiago,
+        tanapi,
+        martankus,
+        gauri,
+        dorf,
+        gerald,
+        primos,
+        petron,
+        andellia,
+        uruha,
+        casian,
+    ] = n[..]
+    else {
         unreachable!()
     };
     talk_page!(w, rx, santiago, Q, "30648-02.htm");
@@ -433,10 +502,20 @@ fn q00215_trial_of_the_pilgrim() {
 #[test]
 fn q00216_trial_of_the_guildsman() {
     const Q: &str = "Q00216_TrialOfTheGuildsman";
-    let mut items = quest_rows(&[3024, 3025].into_iter().chain(3120..=3139).collect::<Vec<_>>());
-    items.extend([(3119, "Mark of Guildsman", false), (7562, "Dimensional Diamond", false)]);
+    let mut items = quest_rows(
+        &[3024, 3025]
+            .into_iter()
+            .chain(3120..=3139)
+            .collect::<Vec<_>>(),
+    );
+    items.extend([
+        (3119, "Mark of Guildsman", false),
+        (7562, "Dimensional Diamond", false),
+    ]);
     let (mut w, mut rx, n) = setup(35, &items, &[30103, 30210, 30283, 30298, 30688]);
-    let [valkon, norman, altran, pinter, duning] = n[..] else { unreachable!() };
+    let [valkon, norman, altran, pinter, duning] = n[..] else {
+        unreachable!()
+    };
     talk_page!(w, rx, valkon, Q, "30103-01.htm");
     set_class(&mut w, 56); // ARTISAN
     talk_page!(w, rx, valkon, Q, "30103-03.htm");
@@ -457,7 +536,6 @@ fn q00216_trial_of_the_guildsman() {
     talk_page!(w, rx, altran, Q, "30283-02.htm");
     event_page!(w, rx, altran, Q, "30283-03.htm", "30283-03.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
-    // Norman → Duning → 30 Breka keys → Norman's list.
     talk_page!(w, rx, norman, Q, "30210-01.htm");
     event_page!(w, rx, norman, Q, "30210-04.htm", "30210-04.htm");
     talk_page!(w, rx, norman, Q, "30210-05.htm");
@@ -473,7 +551,10 @@ fn q00216_trial_of_the_guildsman() {
     talk_page!(w, rx, norman, Q, "30210-07.htm");
     talk_page!(w, rx, norman, Q, "30210-07.htm");
     event_page!(w, rx, norman, Q, "30210-10.htm", "30210-10.htm");
-    assert_eq!((item_count(&w, PLAYER, 3128), item_count(&w, PLAYER, 3129)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3128), item_count(&w, PLAYER, 3129)),
+        (0, 1)
+    );
     talk_page!(w, rx, norman, Q, "30210-11.htm");
     for (id, mob) in [(3130, 20201), (3131, 20083), (3132, 20202), (3133, 20168)] {
         kill_with(&mut w, mob, &[]);
@@ -493,10 +574,16 @@ fn q00216_trial_of_the_guildsman() {
     assert_eq!(item_count(&w, PLAYER, 3025), 1);
     talk_page!(w, rx, pinter, Q, "30298-06.htm");
     kill_with(&mut w, 20079, &[0, 0]);
-    assert_eq!((item_count(&w, PLAYER, 3136), item_count(&w, PLAYER, 3137)), (5, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3136), item_count(&w, PLAYER, 3137)),
+        (5, 1)
+    );
     give(&mut w, 3136, 64);
     kill_with(&mut w, 20080, &[1, 0]);
-    assert_eq!((item_count(&w, PLAYER, 3136), item_count(&w, PLAYER, 3137)), (70, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3136), item_count(&w, PLAYER, 3137)),
+        (70, 1)
+    );
     talk_page!(w, rx, pinter, Q, "30298-07.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
     talk_page!(w, rx, valkon, Q, "30103-08.htm");
@@ -522,11 +609,18 @@ fn q00216_scavenger_spoil_doubles_the_ant_beads() {
         let ant = w.next_npc_object_id;
         w.next_npc_object_id += 1;
         add_test_npc(w, ant, ANT, "Monster", 40, 30, 0, 0);
-        w.objects.get_component_mut::<model::npc::Npc>(&ant).unwrap().spoiler_object_id = spoiler;
+        w.objects
+            .get_component_mut::<model::npc::Npc>(&ant)
+            .unwrap()
+            .spoiler_object_id = spoiler;
         npc::npc_do_die(w, ant, PLAYER);
         item_count(w, PLAYER, 3136)
     };
-    assert_eq!(kill_ant_spoiled_by(&mut w, PLAYER), 0, "Pinter has not asked for beads yet");
+    assert_eq!(
+        kill_ant_spoiled_by(&mut w, PLAYER),
+        0,
+        "Pinter has not asked for beads yet"
+    );
     give(&mut w, PINTER_INSTRUCTIONS, 1);
     assert_eq!(kill_ant_spoiled_by(&mut w, PLAYER), 10);
     assert_eq!(kill_ant_spoiled_by(&mut w, PLAYER + 1), 15);

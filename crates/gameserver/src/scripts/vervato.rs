@@ -1,6 +1,5 @@
-//! CT_0 `ai/areas/PrimevalIsle/Vervato`: for 200,000 adena Vervato brings
-//! the bodies of the payer's dead party members in his map region to his
-//! hut, one summoning at a time.
+//! For 200,000 adena Vervato brings the bodies of the player's dead party members in his
+//! map region to his hut, one group at a time.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 

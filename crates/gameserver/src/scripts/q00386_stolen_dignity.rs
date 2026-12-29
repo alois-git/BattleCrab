@@ -1,12 +1,8 @@
-//! Stolen Dignity (386) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00386_StolenDignity/Q00386_StolenDignity.java`.
+//! Quest 386: Stolen Dignity.
 //!
-//! Stolen infernium ore buys Romp's bingo game (100 ore). Three lines on
-//! the sixth pick pay four of one random A-grade weapon part, no line pays
-//! ten; the board itself is in `quest_bingo`.
-//!
-//! Deviations: ask 9 serves `30843-09.html` and ask 3 `30843-09a.htm`; CT_0
-//! swaps the two extensions, naming files that do not exist.
+//! Romp plays bingo for 100 stolen infernium ore. After the sixth pick, three lines win
+//! four of one random A-grade weapon part, and no line wins ten. The board is in
+//! `quest_bingo`.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::scripts::quest_bingo;
@@ -20,8 +16,8 @@ const GAME_COST: i64 = 100;
 /// The weapon parts, one of which a win pays (Dragon Slayer edge to Crystal
 /// of Daemon piece).
 const WEAPON_PARTS: [i32; 22] = [
-    5529, 5532, 5533, 5534, 5535, 5536, 5537, 5538, 5539, 5541, 5542, 5543, 5544, 5545, 5546, 5547, 5548, 8331, 8341,
-    8342, 8349, 8346,
+    5529, 5532, 5533, 5534, 5535, 5536, 5537, 5538, 5539, 5541, 5542, 5543, 5544, 5545, 5546, 5547,
+    5548, 8331, 8341, 8342, 8349, 8346,
 ];
 /// Monster, then its ore chance as `(of, below)`.
 const ORE_CHANCES: [(i32, i32, i32); 26] = [
@@ -153,9 +149,23 @@ impl QuestScript for Q00386StolenDignity {
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         ctx.ensure_qs();
         if ctx.is_created() {
-            return Some(if ctx.player_level() >= MIN_LEVEL { "30843-01.htm" } else { "30843-04.html" }.into());
+            return Some(
+                if ctx.player_level() >= MIN_LEVEL {
+                    "30843-01.htm"
+                } else {
+                    "30843-04.html"
+                }
+                .into(),
+            );
         }
-        Some(if ctx.quest_items_count(Q_STOLEN_INF_ORE) < GAME_COST { "30843-06.html" } else { "30843-07.html" }.into())
+        Some(
+            if ctx.quest_items_count(Q_STOLEN_INF_ORE) < GAME_COST {
+                "30843-06.html"
+            } else {
+                "30843-07.html"
+            }
+            .into(),
+        )
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {

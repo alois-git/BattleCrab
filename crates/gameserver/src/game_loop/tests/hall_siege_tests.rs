@@ -177,10 +177,9 @@ impl Halls {
     }
 }
 
-/// Boot: the owner and the siege date come from `siegable_clanhall`, and every
-/// hall gets its `PrepareOwner` timer at the siege date less its registration
-/// lead time. A hall that never had a siege date gets one. Rainbow Springs does
-/// not read `clanhall_siege_attackers`.
+/// The timer for the owner's preparation runs at the siege date minus the registration
+/// time. A hall without a date gets one. Rainbow Springs does not use
+/// `clanhall_siege_attackers`.
 #[test]
 fn boot_loads_owners_and_schedules_the_ported_halls() {
     let (mut world, mut db, _link) = quest_test_world();
@@ -237,10 +236,7 @@ fn boot_loads_owners_and_schedules_the_ported_halls() {
     assert!(rainbow.attackers.is_empty());
 }
 
-/// Registration through `RequestJoinSiege`: a qualified clan joins and the
-/// list is saved; the owner, a clan below level 4 and a clan already
-/// attacking another hall are refused; cancelling works while registration
-/// is open.
+/// The owner, a clan below level 4 and a clan that attacks another hall are refused.
 #[test]
 fn clans_register_through_request_join_siege() {
     let mut halls = Halls::new();
@@ -474,8 +470,8 @@ fn the_siege_spawns_guards_and_turns_the_battlefield_into_a_combat_zone() {
     }
 }
 
-/// Hall guards follow CT_0 `Defender.isAutoAttackable`: enemies of players
-/// outside every siege, not of the hall's attackers.
+/// Hall guards are enemies of players outside every siege, but not of the attackers of the
+/// hall.
 #[test]
 fn hall_guards_are_enemies_of_bystanders_only() {
     let mut halls = Halls::new();
@@ -744,8 +740,7 @@ fn attackers_plant_headquarters_at_a_hall() {
     );
 }
 
-/// The death window offers the headquarters to an attacker near the hall,
-/// and without a flag the restart does nothing, as in CT_0.
+/// The death window offers the headquarters, but without a flag the choice does nothing.
 #[test]
 fn a_hall_attacker_without_a_flag_cannot_restart_at_headquarters() {
     let mut halls = Halls::new();

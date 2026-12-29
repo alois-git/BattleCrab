@@ -1,11 +1,10 @@
-//! Long live the Pa'agrio Lord! (4) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00004_LongLiveThePaagrioLord/Q00004_LongLiveThePaagrioLord.java`.
+//! Quest 4: Long live the Pa'agrio Lord!
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
 
 const NAKUSIN: i32 = 30578;
-/// `NPC_GIFTS`: NPC id → the gift that NPC hands out.
+/// Each NPC and the gift it gives.
 const NPC_GIFTS: [(i32, i32); 6] = [
     (30585, 1542),
     (30566, 1541),

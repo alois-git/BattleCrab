@@ -1,7 +1,5 @@
-//! Port of `data/xml/CategoryData` — `data/CategoryData.xml`'s named
-//! class-id (and occasionally npc-id) sets, backing Java's
-//! `player.isInCategory(CategoryType.X)` checks (the village-master
-//! class-transfer gates are the first consumer).
+//! Named groups of class ids and a few NPC ids (`data/CategoryData.xml`), used for example
+//! to check a class change.
 
 use crate::data::xml;
 use std::collections::{HashMap, HashSet};
@@ -70,12 +68,11 @@ impl CategoryData {
             .insert(name.to_string(), ids.iter().copied().collect());
     }
 
-    /// `CategoryData.isInCategory(type, id)`.
     pub fn contains(&self, category: &str, id: i32) -> bool {
         self.by_name.get(category).is_some_and(|s| s.contains(&id))
     }
 
-    /// `CategoryData.getCategoryByType(type)` — every class id in a category.
+    /// All ids in the category.
     pub fn ids(&self, category: &str) -> Vec<i32> {
         self.by_name
             .get(category)
@@ -104,7 +101,7 @@ mod tests {
             "expected many categories, got {}",
             data.len()
         );
-        // Orc Fighter (44) is a fighter, not yet second class.
+        // Orc Fighter (44) is a fighter of the first class.
         assert!(data.contains("FIGHTER_GROUP", 44));
         assert!(!data.contains("SECOND_CLASS_GROUP", 44));
         // Orc Raider (45) has done the first transfer.

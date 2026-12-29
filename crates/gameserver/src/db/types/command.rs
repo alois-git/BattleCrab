@@ -1,5 +1,4 @@
-//! `DbCommand` — the game→DB half of the thread protocol. One variant per
-//! write the game thread asks for; `db::commands` has the arm that runs it.
+//! What the game thread asks the database thread to do. `db::commands` runs these commands.
 
 use super::super::ItemRow;
 use super::rows::{
@@ -33,15 +32,13 @@ pub enum DbCommand {
     DeleteCharacter {
         char_id: i32,
     },
-    /// Fire-and-forget delete of a `pets` row whose collar was destroyed (Java
-    /// `RequestDestroyItem`). Object ids are recycled, so leaving the row would
-    /// let a future item inherit a stale pet.
+    /// Deletes the row of a pet whose collar was destroyed. Object ids are reused, so a
+    /// later item could otherwise get the old pet.
     DeletePetRow {
         collar_object_id: i32,
     },
-    /// Q421's strider: the `pets` row of the old collar moves to the new one,
-    /// keeping name, level and experience, with full HP/MP and food (Java's
-    /// `UPDATE pets SET item_obj_id=?, curHp=?, curMp=?, fed=? WHERE item_obj_id=?`).
+    /// Moves a pet to a new collar when a hatchling becomes a strider. It keeps its name,
+    /// level and experience, and gets full HP, MP and food.
     MovePetRow {
         from_collar_object_id: i32,
         to_collar_object_id: i32,
@@ -57,10 +54,8 @@ pub enum DbCommand {
         collar_item_id: i32,
         name: String,
     },
-    /// Write a grand boss's state back (Java `GrandBossManager.setStatus` +
-    /// `setStatSet`, which both hit `grandboss_data`). Sent when a boss dies
-    /// and when it respawns, so the respawn window survives a restart —
-    /// **the point of the table**.
+    /// Saves a grand boss when it dies and when it respawns, so that a restart does not
+    /// change its respawn time.
     StoreGrandBoss {
         boss: crate::model::grand_boss::GrandBoss,
     },
@@ -68,59 +63,37 @@ pub enum DbCommand {
     CountCharacters {
         account: String,
     },
-    /// Flush a player's full state to the DB (`store_player`) — the memory-first
-    /// model's only character-write path, sent by the staggered periodic
-    /// autosave, on logout (`Disconnection.storeMe().deleteMe()`), on
-    /// class-transfer, and by the shutdown save-all. Ordered before any
-    /// following `LoadCharacters` on this channel, so a restart's re-sent list
-    /// already reflects the save.
-    /// `ItemsOnGroundManager.run()` — truncate `itemsonground` and rewrite it
-    /// from the live set. Java's periodic task does exactly this (empty, then
-    /// insert), which is why it is one command rather than a diff.
-    ///
-    /// Cursed weapons are filtered on the game thread, matching Java's
-    /// `isCursed` skip: `CursedWeaponsManager` owns their row and would
-    /// otherwise double-save them.
+    /// Replaces all rows of `itemsonground` with these items. Cursed weapons are left out,
+    /// because they are stored in their own table.
     StoreGroundItems {
         items: Vec<GroundItemRow>,
     },
-    /// `ItemsOnGroundManager.emptyTable()` on its own — the boot path for
-    /// `!SaveDroppedItem && ClearDroppedItemTable`, and for
-    /// `EmptyDroppedItemTableAfterLoad`.
+    /// Deletes all saved items on the ground, as `ClearDroppedItemTable` and
+    /// `EmptyDroppedItemTableAfterLoad` ask for.
     ClearGroundItems,
-    /// `Config.AUTODELETE_INVALID_QUEST_DATA`'s half of
-    /// `Quest.restoreQuestStates`: delete the `character_quests` rows naming a
-    /// quest the server no longer has. Java deletes the state row and the
-    /// variable rows with two statements over the same name.
+    /// Deletes the rows of quests that no longer exist, if `AutoDeleteInvalidQuestData` is
+    /// on.
     DeleteQuestRows {
         char_id: i32,
         quest_names: Vec<String>,
     },
-    /// The offline half of CT_0 `Quest.setQuestToClanMembers` (Q503): a
-    /// `<state>` = `1` (STARTED) row of `quest_name` for each of `char_ids`.
-    /// A member who already has the row keeps it (Java's plain `INSERT`
-    /// fails on the duplicate).
+    /// Starts a quest for clan members who are offline. A member who already has the quest
+    /// keeps its state.
     InsertStartedQuestState {
         char_ids: Vec<i32>,
         quest_name: String,
     },
     StorePlayer {
-        /// Boxed: this is the one large variant, and every *other* `DbCommand`
-        /// queued on the channel would otherwise be padded to its size. A
-        /// player save already writes to SQLite, so one allocation on the way
-        /// there does not register.
+        /// Boxed because it is by far the largest variant. Every other command in the
+        /// channel would otherwise take as much memory.
         save: Box<PlayerSaveData>,
     },
-    /// Reserve a block of object ids for the game thread (Java `IdManager`
-    /// semantics without a cross-thread round trip per item — the DB thread
-    /// owns the counter, the game thread allocates out of its block and asks
-    /// for another when it runs low). Replied with `DbEvent::IdBlock`.
+    /// Reserves a block of object ids for the game thread, which asks for the next block
+    /// when it runs low. The answer is `DbEvent::IdBlock`.
     ReserveIds {
         count: i64,
     },
-    /// Fire-and-forget friendship insert — both directions in one statement
-    /// (Java `RequestAnswerFriendInvite`'s two-row INSERT). Kept immediate:
-    /// needs a consenting second player, so it's not a packet-flood surface.
+    /// Saves a friendship in both directions.
     InsertFriendPair {
         a: i32,
         b: i32,
@@ -130,36 +103,29 @@ pub enum DbCommand {
         a: i32,
         b: i32,
     },
-    /// Fire-and-forget block insert (Java `BlockList.updateInDB`, add branch) —
-    /// **one** row in **one** direction at `relation = 1`. Blocking is not
-    /// mutual: the target is never told to block back, and their own list is
-    /// untouched.
+    /// Saves a block. It works in one direction only: the other character does not block
+    /// back.
     InsertBlock {
         owner: i32,
         target: i32,
     },
-    /// Fire-and-forget block delete (`BlockList.updateInDB`, remove branch).
-    /// Relation-scoped, so it can never take a friendship row with it.
+    /// Removes a blocked player. A friendship with the same player stays.
     DeleteBlock {
         owner: i32,
         target: i32,
     },
-    /// Fire-and-forget `Clan.store()` — the 13-column `clan_data` INSERT
-    /// with everything but id/name/leader at Java's defaults.
     InsertClan {
         clan_id: i32,
         name: String,
         leader_id: i32,
     },
-    /// Fire-and-forget clan-membership update on a character
-    /// (`ClanTable.createClan` side effects; `StorePlayer`'s UPDATE doesn't
-    /// touch these columns).
+    /// Saves the clan of a character. The normal save of a character does not include it.
     UpdateCharClan {
         char_id: i32,
         clan_id: i32,
         clan_privs: i32,
     },
-    /// `CursedWeapon.saveData` — upsert the weapon's wielder state row.
+    /// Saves the owner of a cursed weapon.
     StoreCursedWeapon {
         item_id: i32,
         char_id: i32,
@@ -168,9 +134,8 @@ pub enum DbCommand {
         nb_kills: i32,
         end_time: i64,
     },
-    /// `DBSpawnManager.updateStatus`/`addNewSpawn` — upsert a raid boss's
-    /// `npc_respawns` row (live HP/MP while alive, or the pending respawn time
-    /// while dead). Keyed on npc id, matching Java's PRIMARY KEY.
+    /// Saves a raid boss: its HP and MP while it is alive, or its respawn time while it is
+    /// dead.
     StoreNpcRespawn {
         npc_id: i32,
         x: i32,
@@ -181,19 +146,13 @@ pub enum DbCommand {
         cur_hp: f64,
         cur_mp: f64,
     },
-    /// `ADD_CHAR_SUBCLASS` / `UPDATE_CHAR_SUBCLASS` — upsert one subclass slot.
-    /// Keyed on `(charId, class_id)` like Java's primary key.
-    /// `Clan.storeNotice` — upsert one `clan_notices` row (the board's clan
-    /// notice edit / enable / disable).
+    /// Saves the notice of a clan.
     SaveClanNotice {
         clan_id: i32,
         enabled: bool,
         notice: String,
     },
-    /// `Player.modifySubClass`'s delete block: drop one slot's
-    /// `character_subclasses` row and every per-index row — skills, hennas,
-    /// shortcuts, skill reuses — for that `class_index`. The replacement class is stored by the normal slot
-    /// upsert that follows.
+    /// Deletes a subclass with its skills, dyes, shortcuts and cooldowns.
     WipeSubclassSlot {
         char_id: i32,
         class_index: i32,
@@ -206,21 +165,16 @@ pub enum DbCommand {
         exp: i64,
         sp: i64,
     },
-    /// `DBSpawnManager.deleteSpawn` — drop a raid boss's respawn row.
+    /// Deletes the saved respawn of a raid boss.
     DeleteNpcRespawn {
         npc_id: i32,
     },
-    /// `CursedWeaponsManager.removeFromDb` — drop the weapon's state row.
+    /// Deletes the saved owner of a cursed weapon.
     RemoveCursedWeapon {
         item_id: i32,
     },
-    /// `CursedWeapon.endOfLife`'s **offline** branch — the wielder isn't logged
-    /// in, so their restore is done straight in the database: delete the weapon
-    /// item and put back the karma/pk-kills the curse overwrote. Java's
-    /// two statements (`DELETE FROM items …` + `UPDATE characters SET
-    /// karma, pkkills …`) plus `skill_ids`, which has no Java counterpart:
-    /// Java grants the cursed/transform skills with `addSkill(…, false)` so
-    /// they never reach the DB, while this port persists the whole `SkillBook`.
+    /// Ends a cursed weapon whose owner is offline. It deletes the weapon and the skills it
+    /// gave, and restores the owner's old karma and PK count.
     RestoreOfflineCursedOwner {
         char_id: i32,
         item_id: i32,
@@ -233,19 +187,12 @@ pub enum DbCommand {
         char_id: i32,
         item_id: i32,
     },
-    /// `Castle.setSide`/`switchSide` — persist a castle's side.
-    UpdateCastleSide {
-        castle_id: i32,
-        side: String,
-    },
-    /// `Castle.setShowNpcCrest` — ownership changes reset the crest display.
+    /// Whether the NPCs show the crest of the owner. A new owner resets it.
     UpdateCastleShowNpcCrest {
         castle_id: i32,
         show: bool,
     },
-    /// Castle ownership on the clan side (`Castle.setOwner`/`removeOwner` →
-    /// `clan_data.hasCastle`).
-    /// `//clan_changeleader` — persist a forced leader swap (`clan_data.leader_id`).
+    /// Makes another member the leader of the clan at once (`//clan_changeleader`).
     UpdateClanLeader {
         clan_id: i32,
         leader_id: i32,
@@ -254,22 +201,15 @@ pub enum DbCommand {
         clan_id: i32,
         castle_id: i32,
     },
-    /// `Clan.updateBloodAllianceCountInDB` — persist the blood-alliance count.
-    UpdateClanBloodAlliance {
-        clan_id: i32,
-        count: i32,
-    },
-    /// `Product.save()` — upsert the remaining stock and restock deadline of
-    /// one limited-stock buy-list line. Written on every sale and every
-    /// restock, which is Java's rate too.
+    /// Saves the remaining stock of a limited product and the time when it is filled up
+    /// again.
     SaveBuyListStock {
         list_id: i32,
         item_id: i32,
         count: i64,
         next_restock_time: i64,
     },
-    /// `SiegeGuardManager.addTicket` — a posted mercenary, written as a
-    /// `castle_siege_guards` row with `isHired = 1`.
+    /// Saves a mercenary that was posted in a castle.
     AddHiredSiegeGuard {
         castle_id: i32,
         npc_id: i32,
@@ -278,76 +218,59 @@ pub enum DbCommand {
         z: i32,
         heading: i32,
     },
-    /// `SiegeGuardManager.removeSiegeGuard` — one posting undone, matched the
-    /// way Java matches it: npc id **and** exact position.
+    /// Removes a posted mercenary, found by its NPC id and exact position.
     RemoveHiredSiegeGuard {
         npc_id: i32,
         x: i32,
         y: i32,
         z: i32,
     },
-    /// `SiegeGuardManager.removeSiegeGuards(castle)` — every posting cleared,
-    /// which is what a change of ownership does.
+    /// Removes all siege guards that were hired for this castle.
     ClearHiredSiegeGuards {
         castle_id: i32,
     },
-    /// `RequestPackageSend` to an **offline** recipient — insert the freighted
-    /// items straight into their `items` rows (`loc = FREIGHT`), since there is
-    /// no live `Freight` component to write through. An online recipient's
-    /// component is updated instead, so the two paths never both fire.
+    /// Puts items into the freight of a character who is offline.
     AddFreightItems {
         owner_id: i32,
         items: Vec<FreightItemRow>,
     },
-    /// `OfflineTraderTable.onTransaction(trader, false, true)` — rewrite one
-    /// unattended shop's two tables (status row + its item lines). Sent when a
-    /// shop goes offline, after every transaction against it (realtime mode),
-    /// and by the shutdown sweep.
+    /// Saves the shop of an offline trader. It is sent when the trader goes offline, after
+    /// every sale and at shutdown.
     StoreOfflineTrader {
         char_id: i32,
-        /// Java `Player.getOfflineStartTime()`.
+        /// When the trader went offline.
         time: i64,
-        /// `PrivateStoreType.getId()`.
         store_type: i32,
         title: String,
-        /// `(item, count, price)` — `item` is the *object* id for a sell store
-        /// and the *item* id for a buy store (Java writes both into the same
-        /// column), or the recipe id for a manufacture store.
+        /// `(item, count, price)`. The item is an object id in a sell shop, an item id in a
+        /// buy shop, and a recipe id in a manufacture shop.
         items: Vec<(i32, i64, i64)>,
     },
-    /// `OfflineTraderTable.removeTrader` / `onTransaction(trader, true, …)` —
-    /// drop one character's offline-shop rows (sold out, logged back in).
+    /// Deletes an offline shop that sold out or whose owner logged in again.
     ClearOfflineTrader {
         char_id: i32,
     },
-    /// `CastleManorManager.storeMe` for one castle — replace both manor tables'
-    /// rows for it (all four period lists) in one shot. Java rewrites every
-    /// castle's rows after the daily rollover; the port stores the castle it
-    /// just rolled, which is the same end state with a narrower delete.
+    /// Replaces all manor rows of one castle.
     StoreManor {
         castle_id: i32,
         production: Vec<ManorProductionRow>,
         procure: Vec<ManorProcureRow>,
     },
-    /// `Castle.addToTreasuryNoTax` — persist the castle vault. Java writes the
-    /// row on every change (tax income, manor seed sale, chamberlain deposit or
-    /// withdrawal), so this is sent from each of those paths.
     UpdateCastleTreasury {
         castle_id: i32,
         treasury: i64,
     },
-    /// `Castle.setTaxPercent`.
     UpdateCastleTaxPercent {
         castle_id: i32,
         tax_percent: i32,
     },
-    /// `CastleFunction.dbSave`.
+    /// Saves a rented function of a castle.
     SaveCastleFunction {
         castle_id: i32,
         func_type: i32,
         function: crate::model::castle::CastleFunc,
     },
-    /// `Castle.removeFunction`.
+    /// Removes a rented function of a castle.
     RemoveCastleFunction {
         castle_id: i32,
         func_type: i32,
@@ -356,32 +279,25 @@ pub enum DbCommand {
         castle_id: i32,
         siege_date: i64,
     },
-    /// `GlobalVariablesManager.set` — upsert one `global_variables` row.
-    ///
-    /// Java batches the whole map on a 30-minute `onSave` timer plus shutdown;
-    /// this port writes each change through, matching how every other piece of
-    /// small global state here is persisted (and removing the "lost the last
-    /// 30 minutes on a crash" window).
     SaveGlobalVariable {
         var: String,
         value: String,
     },
-    /// `GlobalVariablesManager.remove`.
     DeleteGlobalVariable {
         var: String,
     },
-    /// `Siege.saveSiegeClan` — register a clan for a castle's siege.
+    /// Registers a clan for the siege of a castle.
     SaveSiegeClan {
         castle_id: i32,
         clan_id: i32,
         kind: i32,
     },
-    /// `Siege.removeSiegeClan` — drop a clan's `siege_clans` row.
+    /// Removes a clan from the siege of a castle.
     RemoveSiegeClan {
         castle_id: i32,
         clan_id: i32,
     },
-    /// `Siege.clearSiegeClan`: drops every clan registered for a castle's siege.
+    /// Removes all clans from the siege of a castle.
     ClearSiegeClans {
         castle_id: i32,
     },
@@ -393,19 +309,19 @@ pub enum DbCommand {
     RemoveRunningCastleSiege {
         castle_id: i32,
     },
-    /// `ClanHallAuction.addBid` — upsert a `clanhall_auctions_bidders` row.
+    /// Saves a bid for a clan hall.
     SaveClanHallBid {
         hall_id: i32,
         clan_id: i32,
         bid: i64,
         bid_time: i64,
     },
-    /// `ClanHallAuction.removeBid` — drop one clan's bid row.
+    /// Removes the bid of one clan.
     RemoveClanHallBid {
         hall_id: i32,
         clan_id: i32,
     },
-    /// `finalizeAuctions` — clear every bid row for a hall.
+    /// Removes all bids for a clan hall.
     ClearClanHallBids {
         hall_id: i32,
     },
@@ -415,15 +331,14 @@ pub enum DbCommand {
     RemoveClanHallAuction {
         hall_id: i32,
     },
-    /// `ClanHall.updateDB` — upsert a hall's ownership row (`clanhall`).
+    /// Saves the owner of a clan hall.
     SaveClanHall {
         id: i32,
         owner_id: i32,
         paid_until: i64,
         rent_is_paid: bool,
     },
-    /// `SiegableHall.updateDb`: the hall's owner and next siege date
-    /// (`siegable_clanhall`).
+    /// Saves the owner and the next siege of a clan hall that is won in a siege.
     SaveSiegableHall {
         id: i32,
         owner_id: i32,
@@ -465,8 +380,7 @@ pub enum DbCommand {
     },
     /// Rainbow Springs' `clearTables`: the whole list goes.
     ClearRainbowSpringsAttackers,
-    /// `ClanHallSiegeEngine.saveAttackers`: replace a hall's
-    /// `clanhall_siege_attackers` rows.
+    /// Replaces the attackers of such a clan hall.
     SaveHallSiegeAttackers {
         hall_id: i32,
         clan_ids: Vec<i32>,
@@ -478,33 +392,30 @@ pub enum DbCommand {
         level: i32,
         expiration: i64,
     },
-    /// `ClanHall.removeFunction` — drop a function's `residence_functions` row.
+    /// Removes a rented function of a clan hall.
     RemoveResidenceFunction {
         residence_id: i32,
         func_id: i32,
     },
-    /// `Olympiad.saveOlympiadStatus` + `saveNobleData` — upsert the single
-    /// `olympiad_data` row and every `olympiad_nobles` record.
+    /// Saves the state of the Olympiad and the record of every noble.
     SaveOlympiad {
         season: SavedOlympiadSeason,
         nobles: Vec<OlympiadNobleRow>,
     },
-    /// `SevenSigns.saveSevenSignsStatus` — upsert the single status row.
+    /// Saves the state of the competition.
     SaveSevenSignsStatus {
         status: models::entity::seven_signs_status::Model,
     },
-    /// `SevenSigns.setPlayerInfo` — insert the `seven_signs` row of a player
-    /// signing up for the first time.
+    /// Saves a player who signs up for the first time.
     InsertSevenSignsPlayer {
         player: models::entity::seven_signs::Model,
     },
-    /// `SevenSigns.saveSevenSignsData` — update players' existing
-    /// `seven_signs` rows (never inserts, so a deleted character's row does
-    /// not come back).
+    /// Updates the rows of the players. It never adds one, so the row of a deleted
+    /// character does not come back.
     SaveSevenSignsPlayers {
         players: Vec<models::entity::seven_signs::Model>,
     },
-    /// `SevenSignsFestival.saveFestivalData` — upsert every festival record.
+    /// Saves the records of the festival.
     SaveSevenSignsFestival {
         rows: Vec<models::entity::seven_signs_festival::Model>,
     },
@@ -515,28 +426,24 @@ pub enum DbCommand {
         records: Vec<models::entity::seven_signs_festival::Model>,
         status: models::entity::seven_signs_status::Model,
     },
-    /// `Hero.computeNewHeroes` → `updateHeroes`: every `heroes` row gets
-    /// `played = 0`, then the new crown is written (`played = 1`,
-    /// `claimed = 'false'`); past heroes keep their row and count.
+    /// Saves the new heroes. Former heroes keep their row and how often they were a hero.
     SaveHeroes {
         heroes: Vec<HeroRow>,
     },
-    /// `Hero.computeNewHeroes`' `deleteItemsInDb`: delete the hero items
-    /// (6611-6621, 6842) of every character without an access level.
+    /// Deletes the hero items (6611 to 6621 and 6842) of every character without an access
+    /// level.
     DeleteHeroItems,
-    /// `Hero.claimHero`'s `loadFights` + `loadDiary`: read one hero's diary
-    /// and fights back, answered with `DbEvent::HeroRecordsLoaded`. Sent after
-    /// the claim's own `SaveHeroDiary`, so the answer includes that entry.
+    /// Loads the diary and the matches of a hero. The answer is
+    /// `DbEvent::HeroRecordsLoaded`. It is sent after `SaveHeroDiary`, so the new entry is
+    /// included.
     LoadHeroRecords {
         char_id: i32,
     },
-    /// `Hero.shutdown` → `saveHeroMessage`: write each hero's words to
-    /// `heroes.message`.
+    /// Saves the words of each hero.
     SaveHeroMessages {
         messages: Vec<(i32, String)>,
     },
-    /// `OlympiadGame.saveResults` — one finished fight, for the hero
-    /// fight history. `winner` is 1 or 2 for the side that won, 0 for a draw.
+    /// Saves the result of a match. `winner` is 1 or 2, or 0 for a draw.
     SaveOlympiadFight {
         char_one_id: i32,
         char_two_id: i32,
@@ -547,32 +454,26 @@ pub enum DbCommand {
         duration_ms: i64,
         classed: bool,
     },
-    /// `Hero.claimHero`'s persistence half (Java re-runs `updateHeroes`, which
-    /// rewrites the row): flip `heroes.claimed` for one crowned character.
+    /// Marks that a hero has claimed the hero status.
     ClaimHero {
         char_id: i32,
     },
-    /// `Olympiad.updateMonthlyData` — replace `olympiad_nobles_eom` with a copy
-    /// of the live `olympiad_nobles`, run at the round end right after the
-    /// nobles themselves are saved (so it must stay ordered behind
-    /// `SaveOlympiad` on this channel).
+    /// Copies the current nobles into `olympiad_nobles_eom` at the end of a cycle. It must
+    /// follow the `SaveOlympiad` of the same cycle.
     SnapshotOlympiadEom,
-    /// `Hero.setDiaryData` — append a `heroes_diary` row (a noble's notable
-    /// action, e.g. `ACTION_CASTLE_TAKEN`).
+    /// Adds an entry to a hero's diary.
     SaveHeroDiary {
         char_id: i32,
         time: i64,
         action: i32,
         param: i32,
     },
-    /// Fire-and-forget clan level persist (`Clan.changeLevel`'s single UPDATE).
+    /// Saves the level of a clan.
     UpdateClanLevel {
         clan_id: i32,
         level: i32,
     },
-    /// `Clan.addNewSkill` — upsert a learned clan skill (`sub_pledge_id = -2`,
-    /// the main pledge). Keyed on `(clan_id, skill_id)`, so a re-grant at a
-    /// higher level replaces the row.
+    /// Saves a skill of a clan. A higher level replaces the old row.
     SaveClanSkill {
         clan_id: i32,
         skill_id: i32,
@@ -585,83 +486,75 @@ pub enum DbCommand {
         clan_id: i32,
         skill_id: i32,
     },
-    /// Fire-and-forget clan reputation persist (`Clan.setReputationScore`, which
-    /// Java writes via `updateClanScoreInDb`).
     UpdateClanReputation {
         clan_id: i32,
         reputation: i32,
     },
-    /// `RequestOustPledgeMember` / village-master dissolve/recover — the two
-    /// clan-side penalty stamps (`Clan.updateClanInDB`, narrowed).
+    /// Saves how long the clan has to wait before it can invite again, and when it is
+    /// dissolved.
     UpdateClanPenalties {
         clan_id: i32,
         char_penalty_expiry_time: i64,
         dissolving_expiry_time: i64,
     },
-    /// A member left/was ousted (`Clan.removeClanMember` →
-    /// `removeMemberInDatabase`): reset the character's clan columns and stamp
-    /// the rejoin penalty (+ recreate penalty when the ex-member led the clan).
+    /// Removes a character from its clan and saves until when it cannot join another one. A
+    /// former leader also cannot create a clan for a while.
     RemoveClanMember {
         char_id: i32,
         clan_join_expiry: i64,
         clan_create_expiry: i64,
     },
-    /// `Player.setClanJoinExpiryTime` persisted alone (invite accepted zeroes
-    /// it; `characters.clan_join_expiry_time`).
+    /// Saves until when the character cannot join a clan.
     UpdateCharClanJoinExpiry {
         char_id: i32,
         expiry: i64,
     },
-    /// `Clan.setRankPrivs` — upsert one `clan_privs` row (party is always 0).
+    /// Saves the rights of a rank.
     SaveClanRankPrivs {
         clan_id: i32,
         rank: i32,
         privs: i32,
     },
-    /// `ClanMember.updatePowerGrade` — persist a member's rank.
+    /// Saves the rank of a member.
     UpdateCharPowerGrade {
         char_id: i32,
         power_grade: i32,
     },
-    /// `Clan.setNewLeaderId(id, true)` — the pending delegated leader transfer.
+    /// Saves who becomes the next leader of the clan.
     UpdateClanNewLeader {
         clan_id: i32,
         new_leader_id: i32,
     },
-    /// `CrestTable.createCrest` — insert a new stored bitmap.
+    /// Saves a new crest.
     InsertCrest {
         id: i32,
         data: Vec<u8>,
         kind: i32,
     },
-    /// `CrestTable.removeCrest` (skipped by the caller when `id` is the most
-    /// recently allocated one — Java never reuses the last id).
     DeleteCrest {
         id: i32,
     },
-    /// `Clan.changeClanCrest` — the small pledge crest column.
+    /// Saves the small crest of a clan.
     UpdateClanCrest {
         clan_id: i32,
         crest_id: i32,
     },
-    /// `Clan.changeLargeCrest` — the large pledge crest column.
+    /// Saves the large crest of a clan.
     UpdateClanCrestLarge {
         clan_id: i32,
         crest_large_id: i32,
     },
-    /// `Clan.changeAllyCrest(id, onlyThisClan=true)` — one clan's own row
-    /// (a member who just joined/left inherits the leader's crest id this way).
+    /// Saves the alliance crest of a single clan, for example when it joins an alliance.
     UpdateClanAllyCrestSelf {
         clan_id: i32,
         ally_crest_id: i32,
     },
-    /// `Clan.changeAllyCrest(id, onlyThisClan=false)` — every clan in the
-    /// alliance at once (`WHERE ally_id=?`), the leader's own registration path.
+    /// Saves the alliance crest of every clan in the alliance.
     UpdateAllyCrestForAlliance {
         ally_id: i32,
         ally_crest_id: i32,
     },
-    /// The ally half of `Clan.updateClanInDB` — membership + penalty stamps.
+    /// Saves the alliance of a clan and its penalty.
     UpdateClanAlly {
         clan_id: i32,
         ally_id: i32,
@@ -669,99 +562,77 @@ pub enum DbCommand {
         penalty_expiry: i64,
         penalty_type: i32,
     },
-    /// `Clan.createSubPledge`'s insert — a new academy/royal/knight unit.
+    /// Saves a new academy, royal guard or knight order.
     InsertSubPledge {
         clan_id: i32,
         pledge_type: i32,
         name: String,
         leader_id: i32,
     },
-    /// `Clan.updateSubPledgeInDB` — rename and/or leader reassignment.
+    /// Saves a new name or captain of such a unit.
     UpdateSubPledge {
         clan_id: i32,
         pledge_type: i32,
         name: String,
         leader_id: i32,
     },
-    /// `ClanMember.updatePowerGrade`'s sibling for pledge type — persisted
-    /// whenever a member's sub-unit membership changes (join/reorganize/
-    /// leave-clears-captaincy).
+    /// Saves which part of the clan a member belongs to.
     UpdateCharPledgeType {
         char_id: i32,
         pledge_type: i32,
     },
-    /// `characters.lvl_joined_academy` — set when a character joins a clan
-    /// academy, cleared on graduation and on leaving the clan. It is what makes
-    /// `isAcademyMember()` true, so it cannot ride the periodic autosave.
+    /// The level at which a character joined the clan academy. It is cleared when the
+    /// character graduates or leaves. The normal save of a player does not write it.
     UpdateCharAcademyLevel {
         char_id: i32,
         lvl_joined_academy: i32,
     },
-    /// `ClanMember.saveApprenticeAndSponsor` — both columns in one UPDATE.
-    /// Java writes this **even when the member is online**, "since both must
-    /// match", so the port keeps it a direct write too.
     UpdateCharApprenticeSponsor {
         char_id: i32,
         apprentice: i32,
         sponsor: i32,
     },
-    /// `ClanTable.storeClanWars` — `REPLACE INTO clan_wars (clan1, clan2,
-    /// wantspeace1, wantspeace2) VALUES (declarer, target, 0, 0)` (ids,
-    /// despite the varchar columns — Java binds ints too).
+    /// Saves a one-sided declaration of war.
     SaveClanWar {
         declarer: i32,
         target: i32,
     },
-    /// `ClanTable.deleteClanWars` — `DELETE FROM clan_wars WHERE clan1 =
-    /// declarer AND clan2 = target`: only this declaration; one the other
-    /// clan made stays.
+    /// Deletes one declaration of war. A declaration by the other clan stays.
     DeleteClanWar {
         declarer: i32,
         target: i32,
     },
-    /// `ClanTable.destroyClan` — delete the `clan_data` row and the clan's
-    /// `clan_wars` rows (either side), and reset every member's `characters`
-    /// clan columns (online *and* offline, since the memory-first autosave
-    /// never touches those columns). `leader_id` also gets
-    /// the 10-day recreate cooldown stamped at `leader_expiry` (Java sets it on
-    /// the leader during `removeClanMember`).
+    /// Deletes a clan and its wars, and removes the clan from all its members, online or
+    /// not. The leader may not create a new clan until `leader_expiry`.
     DestroyClan {
         clan_id: i32,
         leader_id: i32,
         leader_expiry: i64,
     },
-    /// Fire-and-forget clan-warehouse flush — delete every `owner_id = clan_id`
-    /// item row (`loc = "CLANWH"`) and reinsert the current set (the same
-    /// delete-then-reinsert the player item save uses).
+    /// Saves the clan warehouse. All its rows are deleted and written again.
     StoreClanWarehouse {
         clan_id: i32,
         items: Vec<ItemRow>,
     },
-    /// Java `Player.setAccessLevel(updateInDb=true)` — persist a GM access-level
-    /// change immediately (the memory-first autosave doesn't carry accesslevel).
+    /// Saves the access level of a character. The normal save of a player does not write
+    /// it.
     SetAccessLevel {
         char_id: i32,
         level: i32,
     },
-    /// Upsert one `account_gsdata` row (Java `AccountVariables.storeMe`,
-    /// write-through). Used by `//primepoints` for the account-scoped
-    /// "PRIME_POINTS" variable.
+    /// Saves one variable of an account, such as `PRIME_POINTS`.
     StoreAccountVar {
         account_name: String,
         var: String,
         value: String,
     },
-    /// Upsert a single `character_variables` row for a (possibly offline)
-    /// character — a targeted replace (delete + insert), unlike the wholesale
-    /// rewrite in the player flush. Used to bank Olympiad trade points for
-    /// offline nobles.
+    /// Saves one variable of a character who may be offline, such as the Olympiad points a
+    /// noble can trade in.
     StoreCharVar {
         char_id: i32,
         var: String,
         value: String,
     },
-    /// Upsert / delete an `account_premium` row (Java `PremiumManager`
-    /// UPDATE/DELETE). Used by `//premium_*`.
     StorePremium {
         account_name: String,
         enddate: i64,
@@ -769,27 +640,19 @@ pub enum DbCommand {
     DeletePremium {
         account_name: String,
     },
-    /// Java `FishingChampionshipManager.shutdown`'s table half: delete every
-    /// row, then insert `(player_name, fish_length, rewarded)` one by one; a
-    /// failed insert (the name is the key) ends the loop, as Java's shared
-    /// `try` does.
+    /// Replaces all rows with `(player_name, fish_length, rewarded)`.
     SaveFishingChampionship {
         rows: Vec<(String, f64, i32)>,
     },
-    /// CT_0 `RaidBossPointsManager.updatePointsInDB`: `REPLACE INTO
-    /// character_raid_points` with the character's new total for one boss.
+    /// Saves the new total of a character's points for one boss.
     StoreRaidPoints {
         char_id: i32,
         boss_id: i32,
         points: i32,
     },
-    /// CT_0 `RaidBossPointsManager.cleanUp`: delete every raid-point row.
     ClearRaidPoints,
-    /// Insert a fresh Lucky Lottery round (Java `Lottery.INSERT_LOTTERY`, G26.5).
-    /// `newprize` starts equal to `prize`.
-    /// Park items in an **offline** character's warehouse (G30) — how expired
-    /// mail attachments get back to a sender who is not logged in. Additive:
-    /// the owner's other warehouse rows are untouched.
+    /// Puts items into the warehouse of a character who is offline, for example the
+    /// attachments of an expired mail.
     StoreOfflineWarehouseItems {
         owner_id: i32,
         items: Vec<ItemRow>,
@@ -799,8 +662,8 @@ pub enum DbCommand {
         enddate: i64,
         prize: i64,
     },
-    /// Mark a lottery round drawn (Java `Lottery.UPDATE_LOTTERY`): winning
-    /// numbers + per-tier prizes + the pot carried to the next round.
+    /// Saves the result of a lottery round: the winning numbers, the prizes and what is
+    /// left for the next round.
     FinishLottery {
         idnr: i32,
         prize: i64,
@@ -811,21 +674,16 @@ pub enum DbCommand {
         prize2: i64,
         prize3: i64,
     },
-    /// Grow the current round's pot after a ticket sale (Java
-    /// `Lottery.UPDATE_PRICE`).
+    /// Raises the prize of the current round after a ticket was sold.
     IncreaseLotteryPrize {
         idnr: i32,
         prize: i64,
     },
-    /// Query the sold tickets of a round for the draw (Java
-    /// `Lottery.SELECT_LOTTERY_ITEM`): the persisted item 4442 rows. Replies with
-    /// [`super::event::DbEvent::LotteryTicketsLoaded`].
-    /// `CustomMailManager`'s poll: read every pending `custom_mail` row. The
-    /// rows an operator (or a web shop) writes straight into the table are the
-    /// whole interface — the game server only ever reads and deletes them.
+    /// Reads all waiting mails from `custom_mail`. An operator or a web shop writes them
+    /// there, and the server delivers and deletes them.
     LoadCustomMail,
-    /// Delete one delivered `custom_mail` row, keyed as Java keys it: the
-    /// `(date, receiver)` pair, which is the table's composite primary key.
+    /// Deletes a delivered mail. The date and the receiver together are the key of the
+    /// table.
     DeleteCustomMail {
         date: String,
         receiver: i32,
@@ -833,19 +691,16 @@ pub enum DbCommand {
     LoadLotteryTickets {
         round: i32,
     },
-    /// Upsert a finished Monster Race result (Java `MonsterRace.saveHistory`).
     SaveMdtHistory {
         race_id: i32,
         first: i32,
         second: i32,
         odd_rate: f64,
     },
-    /// Upsert a lane's pooled bet (Java `MonsterRace.saveBet`).
     SaveMdtBet {
         lane: i32,
         bet: i64,
     },
-    /// Zero every lane's bet after a race (Java `MonsterRace.clearBets`).
     ClearMdtBets,
     StorePunishment {
         id: i32,
@@ -856,23 +711,17 @@ pub enum DbCommand {
         reason: String,
         punished_by: String,
     },
-    /// Delete a punishment row by id (Java's `onEnd` expires the row in place;
-    /// this port removes it — behaviourally identical since the load skips
-    /// expired rows anyway, and nothing reads a dead punishment).
     DeletePunishment {
         id: i32,
     },
-    /// Put an address on the IP ban list (`ip_bans`), which both servers
-    /// check on every new connection — the authentication deadline's
-    /// automatic ban (`game_loop::net::auth_guard`). `expires_at` is epoch ms,
-    /// `0` for permanent.
+    /// Bans an address on both servers, for example when it does not log in in time.
+    /// `expires_at` is in Unix milliseconds, 0 for a permanent ban.
     BanIp {
         ip: String,
         expires_at: i64,
         reason: String,
     },
-    /// Insert a petition-feedback row (Java `RequestPetitionFeedback`, G31) — the
-    /// only petition state that persists. `rate` is 0-4.
+    /// Saves a player's feedback on a petition. `rate` goes from 0 to 4.
     StorePetitionFeedback {
         char_name: String,
         gm_name: String,
@@ -880,9 +729,7 @@ pub enum DbCommand {
         message: String,
         date: i64,
     },
-    /// Insert a won auction item into an **offline** winner's warehouse (Java
-    /// `onAuctionFinished`'s offline branch: set owner + WAREHOUSE loc +
-    /// `updateDatabase`). Online winners get it added to their live component.
+    /// Puts an item won in an auction into the warehouse of a winner who is offline.
     StoreOfflineWarehouseItem {
         owner_id: i32,
         object_id: i32,
@@ -890,24 +737,7 @@ pub enum DbCommand {
         count: i64,
         enchant: i32,
     },
-    /// Upsert / delete a `buffer_schemes` row (Java `SchemeBufferTable`; Java
-    /// bulk-rewrites the table at shutdown, this port write-throughs per change).
-    /// `skills` is the comma-joined skill-id list. Used by the community board's
-    /// `_bbs_buff_scheme_create`/`_delete`.
-    StoreBufferScheme {
-        object_id: i32,
-        scheme_name: String,
-        skills: String,
-    },
-    DeleteBufferScheme {
-        object_id: i32,
-        scheme_name: String,
-    },
-    /// Insert / delete a `bbs_favorites` row (Java `FavoriteBoard`
-    /// ADD_FAVORITE / DELETE_FAVORITE). `fav_id` is allocated on the game thread
-    /// (the table-wide AUTOINCREMENT PK, written explicitly here) so the
-    /// memory-first mirror carries it immediately. Used by the community board's
-    /// `bbs_add_fav`/`_bbsdelfav_`.
+    /// Saves a favorite of the community board. The game thread chooses `fav_id`.
     StoreFavorite {
         fav_id: i32,
         player_id: i32,
@@ -919,22 +749,17 @@ pub enum DbCommand {
         player_id: i32,
         fav_id: i32,
     },
-    /// CT_0 `Recommendations.give`'s `ADD_CHAR_RECOM`: `char_id` recommended
-    /// `target_id` today.
+    /// Remembers that `char_id` recommended `target_id` today.
     AddRecommend {
         char_id: i32,
         target_id: i32,
     },
-    /// CT_0 `Recommendations.restart`'s `DELETE_CHAR_RECOMS`: a new
-    /// recommendation day for `char_id`.
+    /// Forgets whom the character recommended, because a new day has begun.
     ClearRecommends {
         char_id: i32,
     },
-    /// `AdminRepairChar` (Java `//repair`/`//restore`, G33): unstick a broken
-    /// **offline** character by name — teleport to a safe spot (Giran), clear
-    /// its shortcuts (a corrupt one crashes the client), and move every item
-    /// back to the inventory (un-equip whatever is wedged). Keyed by name; a
-    /// no-op if the name doesn't exist.
+    /// Repairs a broken character who is offline (`//repair`): it moves to a safe place,
+    /// loses its shortcuts and has all its items put back into the inventory.
     RepairCharacter {
         char_name: String,
     },

@@ -104,9 +104,8 @@ fn admin_grandboss_status_panel_and_actions() {
         "dead status + red color"
     );
     assert!(an.contains("2023-11-14 22:13:20"), "formatted respawn time");
-    // Antharas has a nest zone (`NoRestartZone` 70050), so the panel shows a
-    // **count** — 0 here, with nobody in the lair. The "Zone not found!"
-    // fallback is for the four panel bosses Java pairs with no zone at all.
+    // Antharas has a nest zone, so the panel shows the number of players in it. Bosses
+    // without a zone show "Zone not found!".
     assert!(
         an.contains("<font color=FF9900>0</font>") || an.contains(">0<"),
         "the nest's occupancy is counted, not stubbed"
@@ -151,352 +150,6 @@ fn admin_grandboss_status_panel_and_actions() {
     );
 }
 
-/// `//castlemanage` shows a castle's page; `setOwner` assigns the targeted
-/// clanned player's clan + side, `switchSide` flips it, `takeCastle` strips it;
-/// siege actions report unavailable. Port of AdminCastle.
-#[test]
-#[ignore = "pure-interlude: CT_0 has no //castlemanage (Classic AdminCastle, castle sides) — no handler in scripts/handlers and no page in html/admin"]
-fn admin_castlemanage_ownership_and_side() {
-    use model::castle::CastleSide;
-    use model::clan::{Clan, ClanMember};
-    const ROOT: &str = crate::data::DIST_GAME;
-    let (mut world, _db_tx, mut db_rx, _link) = admin_world();
-    world.data.root = ROOT.to_string();
-    world.castles = vec![castle_row(3, "Giran")];
-    world.clans.insert(
-        500,
-        Clan {
-            id: 500,
-            name: "Owners".into(),
-            leader_id: 8002,
-            level: 5,
-            reputation_score: 0,
-            castle_id: 0,
-            members: vec![ClanMember {
-                level: 40,
-                ..clan_member_p(8002)
-            }],
-            skills: Default::default(),
-            warehouse: Default::default(),
-            char_penalty_expiry_time: 0,
-            dissolving_expiry_time: 0,
-            rank_privs: Default::default(),
-            new_leader_id: 0,
-            sub_pledges: Default::default(),
-            ally_id: 0,
-            ally_name: String::new(),
-            ally_penalty_expiry_time: 0,
-            ally_penalty_type: 0,
-            crest_id: 0,
-            crest_large_id: 0,
-            ally_crest_id: 0,
-            blood_alliance_count: 0,
-        },
-    );
-    let mut rx = ingame_player_access(&mut world, 1, 8001, 100);
-    let _t = ingame_player_access(&mut world, 2, 8002, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&8002)
-        .unwrap()
-        .clan_id = 500;
-    world.objects.add_components(&8001, TargetRef(Some(8002)));
-    drain(&mut rx);
-
-    // //castlemanage 3 → the page, unowned + neutral.
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3"),
-        ]
-        .concat(),
-    );
-    let page = drain(&mut rx)
-        .iter()
-        .find_map(|p| decode_npc_html(p))
-        .expect("castle page");
-    assert!(
-        page.contains("Giran") && page.contains("NPC"),
-        "unowned castle shows NPC"
-    );
-
-    // //castlemanage 3 setOwner LIGHT → clan 500 owns Giran on the light side.
-    drain_db(&mut db_rx);
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3 setOwner LIGHT"),
-        ]
-        .concat(),
-    );
-    let page = drain(&mut rx)
-        .iter()
-        .find_map(|p| decode_npc_html(p))
-        .expect("castle page");
-    assert_eq!(world.castles[0].side, CastleSide::Light, "side set");
-    assert_eq!(world.clans[&500].castle_id, 3, "clan owns the castle");
-    assert!(
-        page.contains("Owners") && page.contains("Light"),
-        "owner + side displayed"
-    );
-    let cmds = drain_db(&mut db_rx);
-    assert!(
-        cmds.iter().any(|c| matches!(
-            c,
-            db::DbCommand::UpdateClanCastle {
-                clan_id: 500,
-                castle_id: 3
-            }
-        )),
-        "persisted"
-    );
-
-    // //castlemanage 3 switchSide → Dark.
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3 switchSide"),
-        ]
-        .concat(),
-    );
-    drain(&mut rx);
-    assert_eq!(world.castles[0].side, CastleSide::Dark, "side switched");
-
-    // //castlemanage 3 takeCastle → unowned + reverted to NEUTRAL (Java removeOwner).
-    drain_db(&mut db_rx);
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3 takeCastle"),
-        ]
-        .concat(),
-    );
-    drain(&mut rx);
-    assert_eq!(world.clans[&500].castle_id, 0, "ownership removed");
-    assert_eq!(
-        world.castles[0].side,
-        CastleSide::Neutral,
-        "side reverts to neutral on take"
-    );
-    let cmds = drain_db(&mut db_rx);
-    assert!(cmds.iter().any(|c| matches!(c, db::DbCommand::UpdateCastleSide { castle_id: 3, side } if side == "NEUTRAL")), "neutral side persisted");
-
-    // //castlemanage 3 startSiege → no attackers registered.
-    world.sieges.insert(3, model::siege::Siege::new(3));
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3 startSiege"),
-        ]
-        .concat(),
-    );
-    let msgs: Vec<String> = drain(&mut rx)
-        .iter()
-        .filter_map(|p| sysmsg_text(p))
-        .collect();
-    assert!(
-        msgs.iter().any(|t| t.contains("not registered any clan")),
-        "siege needs an attacker"
-    );
-}
-
-/// The `//castlemanage <id>` siege actions: register/remove attackers &
-/// defenders (`siege_clans`), and the start/stop state transition. Port of
-/// AdminCastle's siege branch over the model/siege slice.
-#[test]
-fn admin_castlemanage_siege_registration_and_state() {
-    use model::clan::{Clan, ClanMember};
-    use model::siege::Siege;
-    const ROOT: &str = crate::data::DIST_GAME;
-    let (mut world, _db_tx, mut db_rx, _link) = admin_world();
-    world.data.root = ROOT.to_string();
-    world.castles = vec![castle_row(3, "Giran")];
-    world.sieges.insert(3, Siege::new(3));
-    world.clans.insert(
-        700,
-        Clan {
-            id: 700,
-            name: "Besiegers".into(),
-            leader_id: 8102,
-            level: 5,
-            reputation_score: 0,
-            castle_id: 0,
-            members: vec![ClanMember {
-                level: 40,
-                ..clan_member_p(8102)
-            }],
-            skills: Default::default(),
-            warehouse: Default::default(),
-            char_penalty_expiry_time: 0,
-            dissolving_expiry_time: 0,
-            rank_privs: Default::default(),
-            new_leader_id: 0,
-            sub_pledges: Default::default(),
-            ally_id: 0,
-            ally_name: String::new(),
-            ally_penalty_expiry_time: 0,
-            ally_penalty_type: 0,
-            crest_id: 0,
-            crest_large_id: 0,
-            ally_crest_id: 0,
-            blood_alliance_count: 0,
-        },
-    );
-    let mut rx = ingame_player_access(&mut world, 1, 8101, 100);
-    let _t = ingame_player_access(&mut world, 2, 8102, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&8102)
-        .unwrap()
-        .clan_id = 700;
-    world.objects.add_components(&8101, TargetRef(Some(8102)));
-    drain(&mut rx);
-
-    // addAttacker → clan 700 registered + persisted.
-    drain_db(&mut db_rx);
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3 addAttacker"),
-        ]
-        .concat(),
-    );
-    assert!(
-        world.sieges[&3].has_attackers() && world.sieges[&3].is_registered(700),
-        "attacker registered"
-    );
-    let cmds = drain_db(&mut db_rx);
-    assert!(
-        cmds.iter().any(|c| matches!(
-            c,
-            db::DbCommand::SaveSiegeClan {
-                castle_id: 3,
-                clan_id: 700,
-                kind: 1
-            }
-        )),
-        "persisted attacker"
-    );
-
-    // addAttacker again → already requested.
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3 addAttacker"),
-        ]
-        .concat(),
-    );
-    assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOU_HAVE_ALREADY_REQUESTED_A_SIEGE_BATTLE),
-        "duplicate registration refused"
-    );
-
-    // startSiege → in progress + "siege has started" announced to everyone.
-    drain(&mut rx);
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3 startSiege"),
-        ]
-        .concat(),
-    );
-    assert!(world.sieges[&3].in_progress, "siege started");
-    assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_SIEGE_OF_S1_HAS_STARTED),
-        "start announced"
-    );
-    // stopSiege → ended + "siege has finished".
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3 stopSiege"),
-        ]
-        .concat(),
-    );
-    assert!(!world.sieges[&3].in_progress, "siege stopped");
-    assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_SIEGE_OF_S1_HAS_FINISHED),
-        "end announced"
-    );
-
-    // Re-start, then let the scheduled auto-end fire (Siege.ScheduleEndSiegeTask).
-    // The first siege cleared the registrations.
-    world.sieges.insert(3, siege_with_an_attacker(3));
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3 startSiege"),
-        ]
-        .concat(),
-    );
-    assert!(world.sieges[&3].in_progress);
-    drain(&mut rx);
-    world.tick += 120 * 60 * 10 + 1; // past the 120-minute window (100 ms ticks)
-    apply_due_tasks(&mut world);
-    assert!(
-        !world.sieges[&3].in_progress,
-        "auto-ended after the siege window"
-    );
-    assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_SIEGE_OF_S1_HAS_FINISHED),
-        "auto-end announced"
-    );
-
-    // removeDeffender strips the target's clan (Java quirk) + persists.
-    drain(&mut rx);
-    drain_db(&mut db_rx);
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("castlemanage 3 removeDeffender"),
-        ]
-        .concat(),
-    );
-    assert!(
-        !world.sieges[&3].is_registered(700),
-        "clan removed from the siege"
-    );
-    let cmds = drain_db(&mut db_rx);
-    assert!(
-        cmds.iter().any(|c| matches!(
-            c,
-            db::DbCommand::RemoveSiegeClan {
-                castle_id: 3,
-                clan_id: 700
-            }
-        )),
-        "persisted removal"
-    );
-}
-
-/// **`//clan_changeleader` swaps the leader immediately** — clan record,
-/// both players' leader flags/privileges, and the clan-wide SM.
 #[test]
 fn clan_changeleader_swaps_leader() {
     use model::components::combat::TargetRef;
@@ -529,7 +182,6 @@ fn clan_changeleader_swaps_leader() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     for oid in [7602, 7603] {
@@ -609,7 +261,6 @@ fn seed_clan(world: &mut World, clan_id: i32, leader_id: i32, members: &[i32]) {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     for oid in members {
@@ -621,12 +272,6 @@ fn seed_clan(world: &mut World, clan_id: i32, leader_id: i32, members: &[i32]) {
     }
 }
 
-/// `AdminPledge` re-shows the Game panel after every branch **except** the one
-/// where `Integer.parseInt` throws past it into `AdminCommandHandler`. Both
-/// halves are asserted together: a bad level prints the exception line and
-/// leaves the panel closed, while a merely out-of-range level prints "Level
-/// incorrect." and still re-opens it. The pair is what keeps a refactor from
-/// quietly collapsing the two exits into one.
 #[test]
 fn pledge_setlevel_reopens_the_panel_except_when_the_parse_throws() {
     use model::components::combat::TargetRef;
@@ -637,7 +282,7 @@ fn pledge_setlevel_reopens_the_panel_except_when_the_parse_throws() {
     world.objects.add_components(&7801, TargetRef(Some(7802)));
     drain(&mut gm_rx);
 
-    // Non-numeric level → Java's NumberFormatException path: message, no panel.
+    // A level that is not a number prints a message and does not open the panel again.
     on_packet(&mut world, 1, build_admin("pledge setlevel abc"));
     let pkts = drain(&mut gm_rx);
     assert!(

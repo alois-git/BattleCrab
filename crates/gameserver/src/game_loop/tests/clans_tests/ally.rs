@@ -276,12 +276,14 @@ fn ally_leave_dismiss_dissolve_penalties() {
         ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::THE_ALLIANCE_HAS_BEEN_DISSOLVED)
     );
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script AllianceMaster create_ally NewPact"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Script AllianceMaster create_ally NewPact"),
+    );
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
             &server_packets::sm_ids::YOU_CANNOT_CREATE_A_NEW_ALLIANCE_WITHIN_10_DAYS_AFTER_DISSOLUTION
         )
     );
 }
-
-// --- G18 slice 6: sub-pledges & academy ---

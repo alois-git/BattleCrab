@@ -1,5 +1,4 @@
-//! Forgotten Truth (106) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00106_ForgottenTruth/Q00106_ForgottenTruth.java`.
+//! Quest 106: Forgotten Truth.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

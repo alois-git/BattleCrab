@@ -1,20 +1,14 @@
-//! Decrypts and re-encrypts the Lineage 2 client's `system` files.
-//!
-//! The client keeps its data files (`*.dat`, some `*.ini`, `*.u`, `*.int`)
-//! behind a 28-byte `Lineage2VerNNN` header naming the cipher that follows.
-//! This module turns a client directory into a plaintext mirror and back, so
-//! the datapack we port from can be diffed against what the client actually
-//! ships — `ItemName-eu.dat` and `SkillName-eu.dat` are the client-side half of
-//! the item and skill tables in `dist/game/data`.
+//! Decrypts and encrypts the files in the client's `system` folder (`*.dat`, and some
+//! `*.ini`, `*.u` and `*.int`). A 28-byte header `Lineage2VerNNN` says which cipher
+//! follows.
 //!
 //! # The formats
 //!
-//! **Ver111 / Ver120 / Ver121** — a constant byte XOR over everything past the
-//! header. Symmetric, so one code path serves both directions, and a re-encrypt
-//! reproduces the original file byte for byte.
+//! **Ver111, Ver120, Ver121**: a constant XOR over everything after the header. Encrypting
+//! again gives exactly the original file.
 //!
-//! **Ver411 / Ver412 / Ver413 / Ver414** — raw RSA (no padding) over 128-byte
-//! blocks wrapping a zlib stream, then a 20-byte footer:
+//! **Ver411 to Ver414**: RSA without padding over blocks of 128 bytes, around a zlib
+//! stream, and a footer of 20 bytes:
 //!
 //! ```text
 //! [28] "Lineage2Ver413" UTF-16LE
@@ -24,30 +18,19 @@
 //! [20] footer: CRC32 of everything above at [12..16], little-endian
 //! ```
 //!
-//! # Which key, and why only 413 round-trips
+//! # The keys
 //!
-//! NCsoft published only the *public* exponents for its own 411/412/414 keys,
-//! so those are decrypt-only — the tool reads such a file but cannot write one.
+//! The private keys of 411, 412 and 414 are not known, so those files can only be read. For
+//! 413 our client uses the community "encdec" key pair, whose private key is known.
+//! NCsoft's own key ([`RETAIL_413`]) is tried second, so that an original client can be
+//! read too.
 //!
-//! Ver413 is the interesting case. Our client's files do **not** use NCsoft's
-//! retail 413 key; they use the community "encdec" keypair, whose private
-//! exponent is known, so the round trip closes. [`RETAIL_413`] is still tried
-//! as a fallback on decrypt so a genuine retail client can at least be read.
+//! An encrypted RSA file is not identical to the original, because our zlib stream has
+//! another size. Compare the decrypted contents instead.
 //!
-//! A re-encrypted RSA file is not byte-identical to the original — our deflate
-//! emits an equally valid but differently-sized stream — which is why the
-//! round-trip test asserts on the *plaintext*, not the ciphertext.
+//! The client does not check the CRC in the footer. We write the correct one anyway.
 //!
-//! # The CRC is not load-bearing
-//!
-//! Retail files carry a real CRC32 in the footer and we reproduce it, but the
-//! client does not verify it: `ItemName-eu.dat` as shipped in our own client
-//! has the all-zero footer that l2clientdat writes, and the client loads it.
-//! Writing the real one costs nothing and keeps files indistinguishable from
-//! retail.
-//!
-//! Cipher parameters are transcribed from MobiusDevelopment/l2clientdat's
-//! `dist/config/cryptVersion.xml`.
+//! The cipher parameters come from `cryptVersion.xml` of l2clientdat.
 
 use crc32fast::Hasher;
 use flate2::Compression;
@@ -61,7 +44,7 @@ use std::path::{Path, PathBuf};
 
 /// `"Lineage2VerNNN"` encoded UTF-16LE.
 pub const HEADER_LEN: usize = 28;
-/// RSA modulus size — every block in and out is exactly this wide.
+/// The size of each RSA block in bytes.
 const RSA_BLOCK: usize = 128;
 /// Plaintext bytes a single block can carry (4 go to the length prefix).
 const RSA_PAYLOAD: usize = 124;
@@ -82,8 +65,8 @@ pub struct RsaKey {
     pub encrypt_exp: Option<&'static str>,
 }
 
-/// The community "encdec" 413 keypair — the one our client's files use, and
-/// the only RSA version this tool can write.
+/// The "encdec" key pair for version 413, which our client's files use. This is the only
+/// RSA version that the tool can write.
 const ENCDEC_413: RsaKey = RsaKey {
     modulus: concat!(
         "75B4D6DE5C016544068A1ACF125869F43D2E09FC55B8B1E289556DAF9B875763",
@@ -100,8 +83,7 @@ const ENCDEC_413: RsaKey = RsaKey {
     )),
 };
 
-/// NCsoft's retail 413 key. Decrypt-only, and tried only as a fallback — a
-/// retail client's files can be read, but never rewritten.
+/// NCsoft's own key for version 413. It can only decrypt, and it is tried second.
 pub const RETAIL_413: RsaKey = RsaKey {
     modulus: concat!(
         "97df398472ddf737ef0a0cd17e8d172f0fef1661a38a8ae1d6e829bc1c6e4c3c",
@@ -188,8 +170,7 @@ fn header_bytes(version: &str) -> Vec<u8> {
         .collect()
 }
 
-/// Bytes a block pads with so its payload ends on a 4-byte boundary. Java
-/// spells this `(-size & 1) + (-size & 2)`, which is the same value.
+/// The padding that makes a block's payload end at a multiple of 4 bytes.
 fn align_pad(len: usize) -> usize {
     (4 - (len % 4)) % 4
 }
@@ -229,8 +210,7 @@ fn rsa_decrypt_with(data: &[u8], key: &RsaKey) -> Result<Vec<u8>, String> {
     for cipher in body.as_chunks::<RSA_BLOCK>().0 {
         let chunk = to_block(&BigUint::from_bytes_be(cipher).modpow(&exponent, &modulus))?;
         let size = i32::from_be_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
-        // A wrong key yields uniformly random blocks, so this is what rejects
-        // it — the length is the only self-describing field a block has.
+        // With a wrong key the block has random bytes, so its length makes no sense.
         if size < 0 || size as usize > RSA_PAYLOAD {
             return Err(format!("implausible block length {size} (wrong key?)"));
         }
@@ -302,8 +282,8 @@ pub fn decrypt(data: &[u8], version: &str) -> Result<Vec<u8>, String> {
     match cipher_for(version) {
         Some(Cipher::Xor(key)) => Ok(xor_apply(&data[HEADER_LEN.min(data.len())..], key)),
         Some(Cipher::Rsa(key)) => rsa_decrypt_with(data, key).or_else(|err| {
-            // A retail client's 413 files use a different key than ours; fall
-            // back before giving up, but report the primary key's failure.
+            // Files of an original client use another key, so it is tried second. The error
+            // is that of the first key.
             if version == "413" {
                 rsa_decrypt_with(data, &RETAIL_413).map_err(|_| err)
             } else {
@@ -355,14 +335,13 @@ pub struct Entry {
 
 pub struct Report {
     pub entries: Vec<Entry>,
-    /// Unencrypted files mirrored verbatim (only with `include_plain`).
+    /// Files without encryption, copied unchanged (only with `include_plain`).
     pub copied: Vec<String>,
     /// Unencrypted files left where they were.
     pub skipped: Vec<String>,
-    /// Files `encrypt` could not match to a crypt version, so did not pack.
-    /// Without a manifest entry *and* without an existing file to sniff there
-    /// is nothing to go on — and quietly leaving an edited file out of the
-    /// client is the one failure worth being loud about.
+    /// Files that `encrypt` did not pack, because neither the manifest nor an existing file
+    /// says which cipher they need. Report them, or an edited file would silently be
+    /// missing in the client.
     pub unresolved: Vec<String>,
     /// Set when the manifest could not be read or written; the run still
     /// happened, falling back to sniffing headers.
@@ -400,13 +379,12 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<(PathBuf, String)>) -> std::io::R
     Ok(())
 }
 
-/// Convert every recognised file under `in_dir` into `out_dir`.
+/// Converts every known file in `in_dir` into `out_dir`.
 ///
-/// Which cipher a file used is not derivable from its name — `.ini` files
-/// appear under Ver111, Ver413 *and* no encryption at all — so `decrypt`
-/// records each file's header in [`MANIFEST_NAME`] and `encrypt` reads it back.
-/// Without a manifest, `encrypt` sniffs the header of the file it is about to
-/// overwrite, which covers the ordinary "unpack a client, edit, repack" loop.
+/// The name of a file does not tell its cipher. `.ini` files occur with Ver111, with Ver413
+/// and without encryption. So `decrypt` writes each file's header to [`MANIFEST_NAME`], and
+/// `encrypt` reads it from there. Without a manifest, `encrypt` uses the header of the file
+/// that it is about to replace.
 pub fn run(cfg: &Config) -> Result<Report, String> {
     let mut files = Vec::new();
     walk(cfg.in_dir, cfg.in_dir, &mut files)
@@ -524,9 +502,8 @@ fn read_manifest(path: &Path) -> Result<BTreeMap<String, String>, Option<String>
     serde_json::from_str(&text).map_err(|e| Some(format!("cannot parse {}: {e}", path.display())))
 }
 
-/// Record what each file in `out_dir` was, so `encrypt` can put it back. Only
-/// files that actually landed there are listed — a plain file that was skipped
-/// is not in the mirror, so naming it would only mislead the next run.
+/// Writes down what each file in `out_dir` was, so that `encrypt` can restore it. Files
+/// that were skipped are not listed.
 fn write_manifest(cfg: &Config, entries: &[Entry], copied: &[String]) -> Result<(), String> {
     let mut map: BTreeMap<&str, &str> = entries
         .iter()

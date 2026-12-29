@@ -1,7 +1,5 @@
-//! The `StaticObject` world object (Java `model/actor/instance/
-//! StaticObject`): town map panels, castle thrones and arena signboards. They
-//! spawn at boot and render via `StaticObjectInfo`. Clicks are handled in
-//! `game_loop::space::static_objects`.
+//! Objects that never move: town maps, castle thrones and arena signs. They appear when the
+//! server starts. `game_loop::space::static_objects` handles the clicks.
 
 use bevy_ecs::component::Component;
 
@@ -11,12 +9,11 @@ use crate::world::{World, region_of};
 #[derive(Debug, Clone, Component)]
 pub struct StaticObj {
     pub object_id: i32,
-    /// Template id (`StaticObjects.xml` `id`), the packet's staticObjectId.
+    /// The id in `StaticObjects.xml`, which the packet also sends.
     pub static_id: i32,
 }
 
-/// Spawn every `StaticObjects.xml` entry as a world entity (Java
-/// `StaticObjectData.load` → `initObject`).
+/// Spawns everything in `StaticObjects.xml`.
 pub fn spawn_static_objects(world: &mut World) -> usize {
     let mut placed = 0;
     for i in 0..world.data.static_object_data.objects.len() {

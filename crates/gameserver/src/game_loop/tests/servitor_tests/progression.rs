@@ -3,9 +3,8 @@
 
 use super::*;
 
-/// `lifeTime <= 0` is Java's "no expiry" case (`Integer.MAX_VALUE`, commented
-/// "Classic hack. Resummon upon entering game."), and a positive one is stored
-/// as an absolute deadline.
+/// A life time of 0 or less means that the servitor stays forever. Otherwise the end is
+/// stored as a point in time.
 #[test]
 fn life_time_zero_means_no_expiry() {
     let (mut world, _db, _l) = servitor_world();
@@ -61,9 +60,8 @@ fn a_servitor_passes_away_when_its_lifetime_expires() {
     );
 }
 
-/// Java's "avoiding pet delevels due to exp per level values changed": a stored
-/// exp below what the pet's level now costs is raised to that level's floor,
-/// rather than the pet silently dropping a level when the curve is retuned.
+/// The experience needed for a level may have changed since the pet was saved. The pet then
+/// keeps its level.
 #[test]
 fn restored_exp_is_floored_at_the_level_cost() {
     let (mut world, _db, _l) = servitor_world();
@@ -80,7 +78,7 @@ fn restored_exp_is_floored_at_the_level_cost() {
     assert_eq!(pet.exp, 5_000, "exp is raised to the level's floor instead");
 }
 
-/// The pet's cut comes **out of** the owner's award, not on top of it.
+/// The share of the pet is taken from the experience of its owner.
 #[test]
 fn a_nearby_pet_takes_its_cut_from_the_owner() {
     let (mut world, _db, _l) = servitor_world();
@@ -123,9 +121,6 @@ fn no_pet_means_no_split() {
     assert_eq!((owner_ratio, pet_exp, pet_sp), (1.0, 0.0, 0.0));
 }
 
-/// **A starving pet earns nothing** — Java's `isUncontrollable()` guard in
-/// `PetStat.addExp`. This is the link between the feeding loop and
-/// progression: let the food bar hit zero and the pet stops growing.
 #[test]
 fn a_starving_pet_earns_no_exp() {
     let (mut world, _db, _l) = servitor_world();
@@ -187,9 +182,7 @@ fn a_pet_stops_at_its_species_max_level() {
     );
 }
 
-/// Java `getControlItem().setEnchantLevel(getLevel())` — the collar's enchant
-/// level *is* the pet's level, which is how a collar advertises its pet
-/// without being summoned.
+/// The enchant level of the collar shows the level of the pet.
 #[test]
 fn levelling_stamps_the_pets_level_onto_its_collar() {
     let (mut world, _db, _l) = servitor_world();
@@ -247,12 +240,7 @@ fn the_reward_path_actually_splits_with_the_pet() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Pet stats (slice 13)
-// ---------------------------------------------------------------------------
-
-/// A pet's stats come from its **per-level pet row**, not its NPC template.
-/// The Wolf's NPC fixture is level 1 with 300 HP; its pet row says 100.
+/// The wolf has 300 HP in its NPC template but 100 in the pet table.
 #[test]
 fn a_pets_stats_come_from_the_pet_table_not_the_npc_template() {
     let (mut world, _db, _l) = servitor_world();
@@ -272,8 +260,6 @@ fn a_pets_stats_come_from_the_pet_table_not_the_npc_template() {
     assert!(max_hp > 0, "and the pet has real HP ({max_hp})");
 }
 
-/// The point of the whole slice: levelling has to make the pet *stronger*.
-/// Before this, the level number moved and every combat stat stayed put.
 #[test]
 fn levelling_makes_the_pet_stronger() {
     let (mut world, _db, _l) = servitor_world();
@@ -328,9 +314,7 @@ fn levelling_makes_the_pet_stronger() {
     );
 }
 
-/// Levelling must neither heal nor wound the pet — Java's stat recompute keeps
-/// the bar where it was, and a level-up that silently full-heals would be a
-/// free heal on demand.
+/// The share of HP stays the same, so a new level does not heal the pet.
 #[test]
 fn levelling_preserves_the_hp_fraction() {
     let (mut world, _db, _l) = servitor_world();
@@ -350,10 +334,8 @@ fn levelling_preserves_the_hp_fraction() {
     );
 }
 
-/// A row missing a stat falls back to the NPC template rather than zeroing it.
-/// Without this a single datapack gap gives the pet 0 max HP — which is how
-/// this guard was found, when the shared fixture (no `org_hp`) produced a pet
-/// that restored at 0 HP.
+/// A value missing in the pet table comes from the NPC template. Otherwise the pet could
+/// have 0 maximum HP.
 #[test]
 fn a_missing_stat_row_falls_back_to_the_npc_template() {
     let (mut world, _db, _l) = servitor_world();
@@ -373,10 +355,6 @@ fn a_missing_stat_row_falls_back_to_the_npc_template() {
         "fell back to the template instead of zeroing the pet"
     );
 }
-
-// ---------------------------------------------------------------------------
-// Pet death (slice 14)
-// ---------------------------------------------------------------------------
 
 /// Dying costs the pet experience — `percentLost = -0.07 × level + 6.5` of the
 /// current level band.
@@ -410,7 +388,6 @@ fn a_dying_pet_loses_experience() {
     );
 }
 
-/// A duel death costs nothing — Java skips the penalty entirely there.
 #[test]
 fn a_duel_death_costs_the_pet_no_experience() {
     let (mut world, _db, _l) = servitor_world();
@@ -419,8 +396,7 @@ fn a_duel_death_costs_the_pet_no_experience() {
     add_pet_exp(&mut world, OWNER, 6_000.0, 0.0);
     let before = pet_exp(&world, pet_oid);
 
-    // `is_in_duel` is presence of `DuelRef`, so marking the owner is the whole
-    // condition Java tests.
+    // A player with a `DuelRef` is in a duel.
     world
         .objects
         .add_components(&OWNER, model::components::social::DuelRef(1));
@@ -518,10 +494,6 @@ fn an_expired_servitor_buff_is_not_saved() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// ServitorSkillUse (slice 29)
-// ---------------------------------------------------------------------------
-
 /// Wolf → Great Wolf is `evolve 1`, and it wants level 55.
 const EVOLVE_MIN_LEVEL: i32 = 55;
 
@@ -533,10 +505,8 @@ fn set_pet_level(world: &mut World, pet: i32, level: i32, exp: i64) {
     }
 }
 
-/// **The evolve button works, and carries the pet across.** A qualifying wolf
-/// becomes a Great Wolf: the old collar and its saved row are gone, the new
-/// collar is in the inventory with the new pet's level stamped on it, and the
-/// pet is out again carrying its experience.
+/// A wolf that is high enough becomes a Great Wolf. The old collar is gone, and the new one
+/// shows the level of the new pet.
 #[test]
 fn a_qualifying_pet_evolves_and_keeps_its_experience() {
     let (mut world, mut db_rx, _l) = servitor_world();
@@ -601,20 +571,15 @@ fn a_qualifying_pet_evolves_and_keeps_its_experience() {
     );
 }
 
-/// **The exp floor is why an evolution doesn't demote the pet.** A wolf that
-/// only just made level 55 carries less exp than the Great Wolf curve wants for
-/// 55, and Java floors it — otherwise the reward for evolving would be a
-/// level-1 pet.
+/// The Great Wolf needs more experience for level 55 than the wolf. The pet gets at least
+/// that much, so it keeps its level.
 #[test]
 fn evolving_floors_the_experience_at_the_new_species_curve() {
     let (mut world, ..) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     add_test_npc(&mut world, NPC_OID + 30, 30827, "Lundy", 5, 60, 0, 0);
     add_great_wolf(&mut world);
-    // A table that starts at level 10, *below* the button's min level of 55.
-    // Without Java's explicit floor the carried 4,000 exp would derive level 10
-    // and the summon path would happily floor at level 10's own exp — the pet
-    // would survive the evolution 45 levels down.
+    // In this table, 4,000 experience would give only level 10.
     if let Some(t) = world.data.pet_data.by_item_id(GREAT_WOLF_COLLAR).cloned() {
         let mut t = t;
         t.levels.insert(
@@ -641,8 +606,8 @@ fn evolving_floors_the_experience_at_the_new_species_curve() {
     assert_eq!(link.level, 55, "so it lands at 55, not at level 1");
 }
 
-/// The gates: too low a level, the wrong species, no pet out, and a dead pet
-/// are each refused — with Java's `evolve_no.htm`, no system message.
+/// Refused for a level that is too low, for the wrong species, without a pet and for a dead
+/// pet. The player sees `evolve_no.htm`.
 #[test]
 fn the_evolve_gates_refuse_and_change_nothing() {
     let (mut world, ..) = servitor_world();
@@ -728,7 +693,6 @@ fn the_evolve_gates_refuse_and_change_nothing() {
         "…and no improved buffalo collar either"
     );
 
-    // Dead pet — Java calls this an exploit attempt.
     if let Some(v) = world.objects.get_component_mut::<Vitals>(&pet) {
         v.dead = true;
     }
@@ -745,10 +709,7 @@ fn the_evolve_gates_refuse_and_change_nothing() {
     assert!(!world.clients.contains_key(&CID), "kicked for the exploit");
 }
 
-/// **`ImmobilePetBuff`** (Servitor Empowerment 1299) roots the servitor for the
-/// duration — the trade for whatever else the buff grants. The root is the
-/// `IMMOBILIZED` flag, the same one `BlockMove` uses, and it has to come *back
-/// off* when the buff ends or the servitor is stuck for good.
+/// Servitor Empowerment (1299) keeps the servitor in place while it lasts.
 #[test]
 fn servitor_empowerment_roots_the_servitor_until_it_expires() {
     let (mut world, _db, _l) = servitor_world();

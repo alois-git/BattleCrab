@@ -1,5 +1,5 @@
-// Suppress the console window in release builds — a launcher that opens a terminal
-// alongside itself looks broken to players. Debug builds keep it for logs.
+// Release builds do not open a console window next to the launcher. Debug builds keep it
+// for the logs.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
@@ -42,9 +42,9 @@ fn main() -> eframe::Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size(app::WINDOW_SIZE)
             .with_icon(assets::window_icon())
-            // Undecorated and transparent so the frosted panels and rounded corners
-            // are not framed by an opaque OS title bar. The cost is that we own the
-            // title bar — drag, minimise and close live in `app::title_bar`.
+            // Without the title bar of the system, the panels and round corners have no
+            // frame around them. `app::title_bar` therefore handles moving, minimising and
+            // closing the window.
             .with_decorations(false)
             .with_transparent(true)
             // A launcher has one composition; resizing only stretches empty space,

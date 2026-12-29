@@ -7,8 +7,8 @@ use super::servitor_of;
 use super::sync_pet_row;
 use super::unsummon_servitor;
 use crate::game_loop::combat::target;
-use crate::game_loop::npc::ai::force_attack_target;
 use crate::game_loop::combat::{combatant, pawn_destination};
+use crate::game_loop::npc::ai::force_attack_target;
 use crate::game_loop::space::position::stop_movement;
 use crate::game_loop::{helpers, skills};
 use crate::model::components::space::Position;
@@ -22,13 +22,8 @@ const FOLLOW_STOP_DISTANCE: f64 = 100.0;
 /// would walk back and forth.
 const FOLLOW_START_MARGIN: f64 = 20.0;
 
-/// Java `SummonAI.onIntentionActive` → `setIntention(AI_INTENTION_FOLLOW,
-/// owner)`: an idle servitor trails its owner.
-///
-/// Run from the NPC AI tick. A servitor with an attack target is left alone —
-/// the ordinary NPC attack think drives it from that point, exactly as it does
-/// for a mob, because "attack whoever is on the aggro list" is the same
-/// behaviour once the owner's order has seeded that list.
+/// A pet or servitor with nothing to do follows its owner. With a target it is left alone,
+/// because it then fights like any other NPC.
 pub(crate) fn servitor_follow_tick(world: &mut World, servitor_oid: i32) {
     let Some(link) = world
         .objects
@@ -65,24 +60,10 @@ pub(crate) fn servitor_follow_tick(world: &mut World, servitor_oid: i32) {
     crate::game_loop::ai::move_npc_to(world, servitor_oid, x, y, z);
 }
 
-/// The owner orders are **summon-scoped, not servitor-scoped.** A pet carries
-/// the same [`ServitorOf`] link as a skill-summoned servitor (see its doc:
-/// "owned summon is the same relationship whether it came from a skill or a
-/// collar"), so `PetAttack`/`PetStop`/`PetHold` and their `Servitor*` twins are
-/// the same three primitives pointed at a different id. The pair of thin
-/// wrappers under each one is what picks the id; the guards that *do* differ —
-/// a pet can starve, a servitor cannot — stay up in `player_actions`.
+/// Orders the summon to attack. The functions here work for pets and servitors alike.
 ///
-/// `Summon.doAttack` via the owner's target.
-///
-/// Java bails to `AI_INTENTION_FOLLOW` when the target is more than 3000 units
-/// off, so a stray click doesn't send the summon across the map. Otherwise it
-/// seeds hate and switches the AI to attack, the same primitive `GetAgro` and
-/// `Confuse` use — the ported NPC AI derives its target from the aggro list
-/// each think rather than caching one.
-///
-/// The range is measured from the **owner**, not the summon
-/// (`player.calculateDistance3D(target)` in both handlers).
+/// If the target is more than 3000 units from the owner, the summon follows the owner
+/// instead.
 pub(crate) fn summon_attack(world: &mut World, summon_oid: i32, target_oid: i32) -> bool {
     let Some(owner_oid) = super::owner_of(world, summon_oid) else {
         return false;
@@ -91,7 +72,6 @@ pub(crate) fn summon_attack(world: &mut World, summon_oid: i32, target_oid: i32)
         return false;
     };
     if distance > 3000.0 {
-        // Too far — Java falls back to following rather than obeying.
         if let Some(l) = world.objects.get_component_mut::<ServitorOf>(&summon_oid) {
             l.following = true;
         }
@@ -113,8 +93,7 @@ fn order_attack_on(world: &mut World, summon_oid: i32, target_oid: i32) {
     force_attack_target(world, summon_oid, target_oid);
 }
 
-/// `Summon.cancelAction()`: drop the target, stop moving, and go back to
-/// trailing the owner.
+/// The summon stops what it does and follows its owner.
 pub(crate) fn summon_stop(world: &mut World, summon_oid: i32) -> bool {
     crate::game_loop::ai::clear_aggro(world, summon_oid);
     stop_movement(world, summon_oid);
@@ -125,8 +104,7 @@ pub(crate) fn summon_stop(world: &mut World, summon_oid: i32) -> bool {
     true
 }
 
-/// `SummonAI.notifyFollowStatusChange()` — toggle "follow me" / "hold your
-/// ground". Returns the new follow state.
+/// Switches between following and staying. Returns whether it follows now.
 pub(crate) fn summon_toggle_follow(world: &mut World, summon_oid: i32) -> Option<bool> {
     let l = world.objects.get_component_mut::<ServitorOf>(&summon_oid)?;
     l.following = !l.following;
@@ -138,12 +116,8 @@ pub(crate) fn summon_toggle_follow(world: &mut World, summon_oid: i32) -> Option
     Some(now)
 }
 
-/// `PetMove` / `ServitorMove` — walk to where the owner's target is standing.
-///
-/// Java drops follow first and sets `AI_INTENTION_MOVE_TO` on the *target's
-/// location*, not on the target itself: the summon walks to a spot and stops,
-/// rather than chasing. Refused when the summon is the target, when it cannot
-/// move, and (for a servitor) when it is betrayed — all checked by the caller.
+/// Orders the summon to walk to where the target is standing now. It does not follow the
+/// target after that. The caller has checked that the summon can move and obeys.
 pub(crate) fn summon_move_to_target(world: &mut World, summon_oid: i32, target_oid: i32) -> bool {
     let Some(dest) = world
         .objects
@@ -159,7 +133,7 @@ pub(crate) fn summon_move_to_target(world: &mut World, summon_oid: i32, target_o
     true
 }
 
-/// `ServitorAttack` (action 22) — the servitor half of [`summon_attack`].
+/// Orders the servitor to attack.
 pub(crate) fn servitor_attack(world: &mut World, owner_oid: i32, target_oid: i32) -> bool {
     let Some(servitor_oid) = servitor_of(world, owner_oid) else {
         return false;
@@ -182,14 +156,12 @@ pub(crate) fn servitor_toggle_follow(world: &mut World, owner_oid: i32) -> Optio
     let servitor_oid = servitor_of(world, owner_oid)?;
     summon_toggle_follow(world, servitor_oid)
 }
-/// Java `Player.getSummon()` — the pet if one is out, else the servitor
-/// (Interlude allows one summon at a time).
+/// The pet or the servitor of the player. Only one of them can be out.
 pub(crate) fn summon_of(world: &World, owner_oid: i32) -> Option<i32> {
     pet_of(world, owner_oid).or_else(|| servitor_of(world, owner_oid))
 }
 
-/// `summon.isAttackingNow() || summon.isInCombat()` — the "busy fighting"
-/// refusal of both unsummon actions (CT_0 `RequestActionUse` 19 and 52).
+/// Whether the summon is fighting. It cannot be sent away then.
 pub(crate) fn is_attacking_or_in_combat(world: &World, summon_oid: i32) -> bool {
     let mid_swing = world
         .objects
@@ -198,21 +170,16 @@ pub(crate) fn is_attacking_or_in_combat(world: &World, summon_oid: i32) -> bool 
     mid_swing || crate::game_loop::client::user_commands::in_combat(world, summon_oid)
 }
 
-/// CT_0 `Summon.PASSIVE_SUMMONS` — Sin Eater, Big Boom, the wyverns and the
-/// siege-weapon family: the Attack button does nothing for them.
+/// The summons that ignore the attack button: Sin Eater, Big Boom, the wyverns and the
+/// siege weapons.
 const PASSIVE_SUMMONS: [i32; 37] = [
     12564, 12621, 14702, 14703, 14704, 14705, 14706, 14707, 14708, 14709, 14710, 14711, 14712,
     14713, 14714, 14715, 14716, 14717, 14718, 14719, 14720, 14721, 14722, 14723, 14724, 14725,
     14726, 14727, 14728, 14729, 14730, 14731, 14732, 14733, 14734, 14735, 14736,
 ];
 
-/// CT_0 `Summon.canAttack(target, ctrlPressed)` — the gate `RequestActionUse`
-/// 16/22 runs before `doAttack`. Messages go to the owner (a summon's
-/// `sendPacket` forwards to its owner).
-///
-/// SKIP: the Olympiad "match not started" leg, the siege-ally leg
-/// (`isSiegeFriend`) and `isLockedTarget` have no state on the summon side
-/// here.
+/// Whether the summon may attack the target. Tells the owner if not. Not checked are an
+/// Olympiad match that has not started yet and allies in a siege.
 pub(crate) fn summon_can_attack(
     world: &mut World,
     client_id: u32,
@@ -262,13 +229,12 @@ pub(crate) fn summon_can_attack(
         return false;
     }
     if !ctrl_pressed && !target::is_auto_attackable(world, owner_oid, target_oid) {
-        // `setFollowStatus(false)` + `setIntentionFollow(target)`.
         summon_move_to_target(world, summon_oid, target_oid);
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
         return false;
     }
-    let too_far = crate::geo::distance::distance_3d(world, owner_oid, target_oid)
-        .is_none_or(|d| d > 3000.0);
+    let too_far =
+        crate::geo::distance::distance_3d(world, owner_oid, target_oid).is_none_or(|d| d > 3000.0);
     if too_far {
         set_following(world, summon_oid, true);
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::YOUR_TARGET_IS_OUT_OF_RANGE);
@@ -282,8 +248,7 @@ pub(crate) fn summon_can_attack(
     true
 }
 
-/// CT_0 `canControl`: a pet more than 20 levels above its owner stops taking
-/// orders. Servitors are exempt.
+/// A pet more than 20 levels above its owner does not obey. A servitor always does.
 pub(crate) fn pet_too_high_level(world: &World, owner_oid: i32, summon_oid: i32) -> bool {
     let Some(pet) = world
         .objects
@@ -304,9 +269,13 @@ fn set_following(world: &mut World, summon_oid: i32, following: bool) {
     }
 }
 
-/// CT_0 `Summon.doAttack(target)`: a siege weapon only attacks doors and HQ
-/// flags (`canSiegeWeaponTarget`), anything else attacks the target.
-pub(crate) fn summon_do_attack(world: &mut World, client_id: u32, summon_oid: i32, target_oid: i32) {
+/// Attacks the target. A siege weapon can only attack doors and headquarters.
+pub(crate) fn summon_do_attack(
+    world: &mut World,
+    client_id: u32,
+    summon_oid: i32,
+    target_oid: i32,
+) {
     use crate::network::server_packets::sm_ids;
     if super::is_siege_weapon(world, summon_oid) && !is_door_or_siege_flag(world, target_oid) {
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
@@ -315,8 +284,7 @@ pub(crate) fn summon_do_attack(world: &mut World, client_id: u32, summon_oid: i3
     order_attack_on(world, summon_oid, target_oid);
 }
 
-/// `target.isDoor() || (target instanceof SiegeFlag)`, for the flags of castle
-/// and clan hall sieges.
+/// Whether the target is a door or a headquarters.
 pub(crate) fn is_door_or_siege_flag(world: &World, target_oid: i32) -> bool {
     world
         .objects
@@ -324,8 +292,7 @@ pub(crate) fn is_door_or_siege_flag(world: &World, target_oid: i32) -> bool {
         || crate::game_loop::siege::attackable_siege_flag(world, target_oid)
 }
 
-/// `summon.unSummon(player)` for either kind. A pet is stored first, so the
-/// session's hp/exp/fed deltas survive (`Pet.unSummon`).
+/// Sends the pet or servitor away. The state of a pet is saved first.
 pub(crate) fn unsummon_summon(world: &mut World, owner_oid: i32, summon_oid: i32) {
     if world
         .objects
@@ -336,7 +303,6 @@ pub(crate) fn unsummon_summon(world: &mut World, owner_oid: i32, summon_oid: i32
     unsummon_servitor(world, owner_oid);
 }
 
-/// The fed bar as a percentage (`getCurrentFed() / getPetMaxFeed() * 100`).
 pub(crate) fn pet_fed_percent(world: &World, pet_oid: i32) -> Option<f32> {
     let pet = world
         .objects
@@ -348,10 +314,7 @@ pub(crate) fn pet_fed_percent(world: &World, pet_oid: i32) -> Option<f32> {
     })
 }
 
-/// The skill level a summon casts `skill_id` at, for CT_0
-/// `useSkill(player, skillId, …)`: a pet resolves through `PetData`
-/// (`getAvailableLevel(skillId, petLevel)`), a servitor through
-/// `PetSkillData`. 0 = not this summon's skill.
+/// The level at which the summon casts a skill, or 0 if it does not have the skill.
 pub(crate) fn summon_skill_level(world: &World, summon_oid: i32, skill_id: i32) -> i32 {
     let Some(npc_id) = npc_template_id(world, summon_oid) else {
         return 0;
@@ -361,11 +324,9 @@ pub(crate) fn summon_skill_level(world: &World, summon_oid: i32, skill_id: i32) 
         .objects
         .get_component::<crate::model::components::summons::PetOf>(&summon_oid)
     {
-        return world
-            .data
-            .pet_data
-            .get(npc_id)
-            .map_or(0, |t| t.available_level(skill_id, pet.level, max_skill_level));
+        return world.data.pet_data.get(npc_id).map_or(0, |t| {
+            t.available_level(skill_id, pet.level, max_skill_level)
+        });
     }
     let level = crate::game_loop::helpers::level_of(world, summon_oid).unwrap_or(0);
     world
@@ -374,8 +335,7 @@ pub(crate) fn summon_skill_level(world: &World, summon_oid: i32, skill_id: i32) 
         .available_level(npc_id, level, skill_id, max_skill_level)
 }
 
-/// The skill a summon's template binds to an AI parameter name
-/// (`summon.getTemplate().getParameters().getSkillHolder(name)`).
+/// The skill that the NPC data has under this name.
 pub(crate) fn summon_param_skill(world: &World, summon_oid: i32, name: &str) -> Option<(i32, i32)> {
     let npc_id = npc_template_id(world, summon_oid)?;
     world
@@ -387,13 +347,9 @@ pub(crate) fn summon_param_skill(world: &World, summon_oid: i32, name: &str) -> 
         .copied()
 }
 
-/// `summon.setTarget(target); summon.useMagic(skill, …)` — the owner orders
-/// the summon to cast. Target resolution follows `Summon.useMagic`: a
-/// self-targeted skill lands on the summon, `OWNER_PET` on the owner, anything
-/// else on `target` (no target → "invalid target").
-///
-/// The cast goes through `npc_cast::cast_ordered_by_owner`, the same checks
-/// the AI's own casts run (MP, mute, reuse, skill conditions).
+/// Orders the summon to cast a skill on its target, on itself or on its owner, depending on
+/// the skill. The same conditions apply as for the skills of any NPC, for example MP and
+/// cooldown.
 pub(crate) fn summon_use_skill(
     world: &mut World,
     owner_oid: i32,

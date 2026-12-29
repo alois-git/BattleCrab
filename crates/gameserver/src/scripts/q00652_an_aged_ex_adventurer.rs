@@ -1,7 +1,6 @@
-//! An Aged Ex-Adventurer (652) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00652_AnAgedExAdventurer/Q00652_AnAgedExAdventurer.java`.
+//! Quest 652: An Aged Ex-Adventurer.
 //!
-//! Whoever helps Tantan sees him walk off (see [`runaway`](super::runaway)).
+//! When a player has helped Tantan, he walks away (see [`runaway`](super::runaway)).
 
 use super::runaway::Runaway;
 use crate::game_loop::quests::{QuestCtx, QuestScript};

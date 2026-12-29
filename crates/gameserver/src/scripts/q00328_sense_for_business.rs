@@ -1,5 +1,4 @@
-//! Sense for Business (328) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00328_SenseForBusiness/Q00328_SenseForBusiness.java`.
+//! Quest 328: Sense for Business.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -77,7 +76,12 @@ impl QuestScript for Q00328SenseForBusiness {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30436-01.htm" } else { "30436-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30436-01.htm"
+                } else {
+                    "30436-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let carcasses = ctx.quest_items_count(MONSTER_EYE_CARCASS);
@@ -108,7 +112,14 @@ impl QuestScript for Q00328SenseForBusiness {
         if ctx.npc_id < 20069 {
             let rnd = ctx.roll(100);
             if rnd < chance + 1 {
-                ctx.give_items(if rnd < chance { MONSTER_EYE_CARCASS } else { MONSTER_EYE_LENS }, 1);
+                ctx.give_items(
+                    if rnd < chance {
+                        MONSTER_EYE_CARCASS
+                    } else {
+                        MONSTER_EYE_LENS
+                    },
+                    1,
+                );
                 ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
             }
         } else if ctx.roll(1_000_000) < chance {

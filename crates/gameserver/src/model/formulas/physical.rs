@@ -1,19 +1,13 @@
-//! The physical path (CT_0 `Formulas`): hit/miss, the critical roll, shield
-//! block, and the `calcPhysDam` damage formula of normal hits. Physical skills
-//! and blows are in [`super::physical_skill`].
-//!
-//! Every function takes the world-dependent terms as inputs so the
-//! arithmetic can be swept against a transcription of Java's
-//! (`tools/tests/formula_parity.rs`). The `ClassBalanceConfig` multiplier
-//! tables are all 1 on this dist and are not carried.
+//! Normal hits: whether they hit, critical hits, shields and the damage. Skills and blows
+//! are in [`super::physical_skill`].
 
 use crate::model::movement::Position;
 
-/// The chance that a normal hit lands, in percent, between 30 and 98 (aCis
-/// `Formulas.isHitMiss`). It is 88 % when accuracy and evasion are equal, and
-/// 1.2 times higher from the side and 1.3 times from behind.
+/// The chance in percent that a normal hit lands, between 30 and 98 (as in aCis). It is 88
+/// % when accuracy and evasion are equal, and 1.2 times higher from the side and 1.3 times
+/// from behind.
 ///
-/// `height_above_attacker` is the height of the target over the attacker.
+/// `height_above_attacker` is how much higher the target stands.
 pub fn hit_chance_percent(
     accuracy: i32,
     evasion: i32,
@@ -32,8 +26,8 @@ pub fn hit_chance_percent(
     (chance * position_factor * hit_height_factor(height_above_attacker)).clamp(30.0, 98.0)
 }
 
-/// aCis `getHitHeightBonus`: a target more than 100 above or 300 below the
-/// attacker is harder to hit. For example, 300 above it is 0.5.
+/// A target more than 100 above or 300 below the attacker is harder to hit. For example,
+/// 300 above it is 0.5.
 fn hit_height_factor(height_above_attacker: i32) -> f64 {
     let height = f64::from(height_above_attacker);
     match height_above_attacker {
@@ -48,10 +42,11 @@ pub fn is_hit(hit_chance_percent: f64, roll_1000: i32) -> bool {
     f64::from(roll_1000) < hit_chance_percent * 10.0
 }
 
-/// The critical rate of a normal hit, per mille (aCis `isCriticalSuccess`):
-/// 1.1 times higher from the side, 1.3 times from behind, and 0.9 to 1.3 times
-/// for an attacker who stands 25 lower to 25 higher than his target.
-/// `crit_position_mul` is the stat of Focus Chance (356).
+/// The critical rate of a normal hit in per mille (as in aCis). It is 1.1 times higher from
+/// the side and 1.3 times from behind. An attacker who stands 25 lower gets 0.9 times the
+/// rate, and one who stands 25 higher gets 1.3 times.
+///
+/// `crit_position_mul` comes from Focus Chance (356).
 pub fn auto_attack_crit_rate(
     crit_hit: f64,
     crit_position_mul: f64,
@@ -69,8 +64,7 @@ pub fn auto_attack_crit_rate(
     crit_hit.min(MAX_CRIT_HIT) * crit_position_mul * position_factor * height_factor
 }
 
-/// `Formulas.calcCrit`'s skill rate: `skill.getBaseCritRate() · 10 ·
-/// STR bonus`, per mille.
+/// The critical rate of a skill in per mille: `base rate × 10 × STR bonus`.
 pub fn skill_crit_rate(base_crit_rate: f64, str_bonus: f64) -> f64 {
     base_crit_rate * 10.0 * str_bonus
 }
@@ -80,24 +74,20 @@ pub fn calc_crit(rate: f64, roll_1000: i32) -> bool {
     rate > roll_1000 as f64
 }
 
-/// `Creature.getRandomDamageMultiplier`: `1 + Rnd.get(-r, r)/100` — the
-/// caller rolls `Rnd.get(-r, r)` (test-forceable) and passes it in.
+/// The random part of the damage. `roll` is a whole number from `-r` to `r`, in percent.
 pub fn random_damage_multiplier(roll_neg_r_to_r: i32) -> f64 {
     1.0 + roll_neg_r_to_r as f64 / 100.0
 }
 
-/// `Formulas.calcShldUse` result: no block / normal block (shield def added to
-/// pDef) / perfect block (damage reduced to 1).
+/// A normal block adds the shield's defense. A perfect block lowers the damage to 1.
 pub const SHIELD_NONE: u8 = 0;
 
 pub const SHIELD_SUCCEED: u8 = 1;
 
 pub const SHIELD_PERFECT: u8 = 2;
 
-/// What kind of hit a shield roll is against. Official C4 multiplies the
-/// block rate differently for each (`CAttackAction::CheckShieldDefense` and
-/// `CCreature::IsShieldDefend`): an auto-attack ×3 from a bow and ×3 on a
-/// crit, a fatal blow ×3, any other physical or magic skill ×1.
+/// The kind of attack that a shield can block. As on the official C4 server, the chance is
+/// three times as high against bows, critical hits and fatal blows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShieldAttack {
     AutoAttack { bow: bool, crit: bool },
@@ -121,15 +111,11 @@ impl ShieldAttack {
 /// (official C4: 45° each side, a 90° front cone).
 pub const SHIELD_ARC_HALF_WIDTH_DEGREES: f64 = 45.0;
 
-/// The shield roll as official C4 makes it. `shield_rate` is the defender's
-/// `SHIELD_RATE` stat times its DEX bonus (0 without a shield) and
-/// `out_of_arc` the attacker outside the defended arc. The block succeeds
-/// when `block_roll` (0..100) is under the multiplied rate. Only a block can
-/// become perfect (damage 1): `perfect_roll` (0..100) at most `2 × dex_bonus`
-/// percent, so about 2 % at DEX 20 and 2.4 % at DEX 40.
+/// Whether a shield blocks an attack, as on the official C4 server.
 ///
-/// CT_0 differs on purpose here: it rolls a flat 10 % perfect block on every
-/// in-arc hit, independent of the block, and its bow factor is ×1.3.
+/// `shield_rate` includes the DEX bonus and is 0 without a shield. Both rolls are from 0 to
+/// 99. A block can be perfect, and the hit then does only 1 damage. The chance for this is
+/// twice the DEX bonus, so about 2 %.
 pub fn calc_shield_use(
     shield_rate: f64,
     attack: ShieldAttack,
@@ -151,11 +137,9 @@ pub fn calc_shield_use(
     }
 }
 
-/// Whether an attacker at `bearing_degrees` (seen from the defender) is
-/// outside the shield arc of a defender facing `facing_degrees`, with
-/// `extra_angle_degrees` (Aegis' `SHIELD_DEFENCE_ANGLE`) widening the whole
-/// arc. The difference wraps around 360°: facing 10° with the attacker at
-/// 350° is 20° apart.
+/// Whether the attacker is outside the angle that the shield covers. The angles are in
+/// degrees and wrap around: facing 10° with the attacker at 350° is a difference of 20°.
+/// Aegis widens the angle by `extra_angle_degrees`.
 pub fn outside_shield_arc(
     facing_degrees: f64,
     bearing_degrees: f64,
@@ -200,15 +184,15 @@ pub struct NormalHit {
     pub other_factors: f64,
 }
 
-/// The damage of a normal hit (aCis `Formulas.getPhysicalAttackDamage`):
+/// The damage of a normal hit (as in aCis):
 ///
 /// ```text
 /// base = pAtk · soulshot · other factors
 /// damage = (base · critical factors + critical add + base · position bonus) · 70 / pDef
 /// ```
 ///
-/// The position bonus is 0.05 from the side and 0.2 from behind. It is added,
-/// so a critical hit does not double it.
+/// The position bonus is 0.05 from the side and 0.2 from behind. It is added, so a critical
+/// hit does not double it.
 pub fn calc_normal_hit_damage(hit: &NormalHit) -> f64 {
     let base = hit.p_atk * hit.soulshot_factor * hit.other_factors;
     let position_bonus = match hit.position {
@@ -225,9 +209,9 @@ pub fn calc_normal_hit_damage(hit: &NormalHit) -> f64 {
     if damage < 0.0 { 0.0 } else { damage.max(1.0) }
 }
 
-/// Damage multiplier of Fatal Counter and Death Link by the **caster's**
-/// remaining HP, as on official C4: 0 from 90 % HP up, 0.8 at half, 1.8 close to
-/// death.
+/// The factor for Fatal Counter and Death Link, which are stronger when the caster has few
+/// HP. As on the official C4 server, it is 0 from 90 % HP up, 0.8 at half and almost 1.8
+/// close to death.
 pub fn hp_link_multiplier(caster_cur_hp: f64, caster_max_hp: f64) -> f64 {
     (1.8 - (2.0 * caster_cur_hp / caster_max_hp.max(1.0))).max(0.0)
 }

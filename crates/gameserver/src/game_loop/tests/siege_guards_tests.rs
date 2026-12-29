@@ -1,5 +1,3 @@
-//! CT_0 `ai/others/SiegeGuards`.
-
 use super::*;
 
 use crate::data::zone_data::ZoneData;

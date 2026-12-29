@@ -1,13 +1,12 @@
-//! Perception and target selection: `checkTarget`, the reconsider paths,
-//! aggro-range candidate scans, `isAggressiveTowards` and guard PK scans.
+//! What an NPC notices, and whom it wants to attack.
 
 use super::movement_disabled;
-use crate::game_loop::npc::ordinary::sight_range;
 use crate::game_loop::combat;
 use crate::game_loop::combat::target;
 use crate::game_loop::helpers::{instance_of, is_dead};
 use crate::game_loop::npc::is_raid_npc;
 use crate::game_loop::npc::npc_template;
+use crate::game_loop::npc::ordinary::sight_range;
 use crate::game_loop::servitor;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
@@ -17,12 +16,9 @@ use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::model::npc::AggroList;
 use crate::world::World;
-/// `AttackableAI.checkTarget` — is this still something worth walking to?
-///
-/// Alive, and (for an **immobilised** mob only) inside physical attack reach
-/// with line of sight, and auto-attackable. The `isMovementDisabled()` gate is
-/// load-bearing: a mob that *can* move is allowed to chase a target it cannot
-/// currently see, which is what lets it walk around a corner after you.
+/// Whether the target is still worth chasing: alive and attackable. An NPC that cannot move
+/// also needs it in reach and in sight. One that can move may chase a target behind a
+/// corner.
 pub(super) fn check_target(world: &World, npc_oid: i32, target_oid: i32) -> bool {
     if is_dead(world, target_oid) {
         return false;
@@ -60,9 +56,9 @@ pub(super) fn fools_monsters(world: &World, target_oid: i32) -> bool {
     crate::game_loop::abnormal::flags_of(world, target_oid) & effect_flag::FOOLS_MONSTERS != 0
 }
 
-/// `AttackableAI.targetReconsider(false)` — the most hated attacker that still
-/// passes [`check_target`], falling back to the first valid creature inside the
-/// aggro range when the mob is aggressive and its whole list has gone stale.
+/// A new target when the current one can no longer be attacked: the most hated attacker
+/// that passes [`check_target`]. If there is none, an aggressive monster takes anybody in
+/// its aggro range.
 pub(super) fn target_reconsider(world: &mut World, npc_oid: i32) -> Option<i32> {
     let candidates: Vec<(i32, f64)> = world
         .objects
@@ -82,8 +78,8 @@ pub(super) fn target_reconsider(world: &mut World, npc_oid: i32) -> Option<i32> 
         .find(|&oid| check_target(world, npc_oid, oid))
 }
 
-/// `AttackableAI.targetReconsider(true)` — any valid attacker at random, plus
-/// (for an aggressive mob) anyone standing inside the aggro range.
+/// A random target among all attackers. An aggressive monster also considers everybody in
+/// its aggro range.
 pub(super) fn target_reconsider_random(world: &mut World, npc_oid: i32) -> Option<i32> {
     let mut valid: Vec<i32> = world
         .objects
@@ -98,8 +94,7 @@ pub(super) fn target_reconsider_random(world: &mut World, npc_oid: i32) -> Optio
     Some(valid[world.roll(valid.len() as i32) as usize])
 }
 
-/// The "if npc is aggressive, add characters within aggro range too" leg of
-/// both `targetReconsider` arms. Empty for a passive mob.
+/// Everybody in the aggro range of an aggressive monster. Empty for a peaceful one.
 pub(super) fn aggro_range_candidates(world: &mut World, npc_oid: i32) -> Vec<i32> {
     let Some(template) = npc_template(world, npc_oid) else {
         return Vec::new();
@@ -114,9 +109,7 @@ pub(super) fn aggro_range_candidates(world: &mut World, npc_oid: i32) -> Vec<i32
     ) else {
         return Vec::new();
     };
-    // Index-derived like the aggro scan, but deliberately without the LOS and
-    // liveness filters the scan applies — this candidate list feeds
-    // `target_reconsider`, which does its own checks.
+    // Sight and death are not checked here, because `target_reconsider` does it.
     let range_sq = range * range;
     let mut out = Vec::new();
     for pid in world.players_visible_from(region) {
@@ -135,30 +128,15 @@ pub(super) fn aggro_range_candidates(world: &mut World, npc_oid: i32) -> Vec<i32
     out
 }
 
-/// `Creature.setRunning()` for an NPC: flip the move type and tell everyone
-/// watching (`ChangeMoveType`). Idempotent — Java guards every call site with
-/// `if (!me.isRunning())` and so does this.
+/// Whether the NPC notices this creature at all. It does not see:
 ///
-/// Every path that puts a monster into the attack loop has to come through
-/// here. [`think_active`] already did it inline when it promoted its own
-/// target, but the two paths that seed hate from *outside* the think — the
-/// `AttackableAI.isAggressiveTowards`'s playable-state gates — whether this NPC
-/// notices `target_oid` at all.
-///
-/// Two effect flags hide a player from an aggro scan, and Java checks them on
-/// adjacent lines of the same method:
-///
-/// - **`SILENT_MOVE`** (Silent Move 221, Stealth 411, Dance of Shadows 366):
-///   `!me.isRaid() && !me.canSeeThroughSilentMove() && target.isSilentMovingAffected()`.
-///   Raid bosses see through stealth, and so do the NPCs the
-///   `SeeThroughSilentMove` script flags on spawn.
-/// - a successful fake death, see [`fools_monsters`].
+/// - somebody with Silent Move (221) or a similar skill, unless the NPC is a raid boss or
+///   can see through it;
+/// - a player who pretends to be dead, see [`fools_monsters`].
 pub(crate) fn notices_target(world: &World, npc_oid: i32, target_oid: i32) -> bool {
     use crate::game_loop::abnormal;
     use crate::model::skill::effect_flag;
-    // `//invis`: an invisible GM is never noticed — Java's `AttackableAI`
-    // drops invisible targets and `OnCreatureSee` never fires for them
-    // (no raid exemption, unlike SILENT_MOVE below).
+    // Nobody notices an invisible GM, not even a raid boss.
     if world
         .objects
         .get_component::<crate::model::components::player::AdminFlags>(&target_oid)
@@ -166,9 +144,7 @@ pub(crate) fn notices_target(world: &World, npc_oid: i32, target_oid: i32) -> bo
     {
         return false;
     }
-    // `Attackable.getHating`'s `act.isSpawnProtected()` arm: a character
-    // inside their entry grace period is dropped from the aggro list, so a
-    // monster neither takes an interest nor keeps one.
+    // Monsters ignore a player who has just entered the world.
     if crate::game_loop::combat::spawn_protection::is_protected(world, target_oid) {
         return false;
     }
@@ -241,11 +217,7 @@ pub(super) fn summons_in_range(
         .collect()
 }
 
-/// Java `AttackableAI.isAggressiveTowards`, `me instanceof Guard` branch.
-/// Guards seed hate on nearby **PKs** (karma > 0) so the ordinary attack
-/// loop takes over from there.
-///
-/// Both numbers are those of the C4 script `guard`.
+/// Guards attack players with karma. Both numbers come from the C4 script `guard`.
 const GUARD_AGGRO_RANGE: f64 = 450.0;
 const GUARD_HATE_ON_SIGHT: f64 = 1500.0;
 
@@ -269,16 +241,14 @@ pub(super) fn guard_aggro_scan(world: &mut World, npc_oid: i32, region: (i32, i3
     let mut pks = players_in_range(world, region, nx, ny, nz, GUARD_AGGRO_RANGE);
     // Unlike a monster, a guard does not notice anybody through a wall.
     pks.retain(|&pid| can_see(world, npc_oid, pid));
-    // `getKarma() > 0` is the whole test: a clean player walks past a
-    // guard untouched no matter how close.
+    // A guard ignores a player without karma, however close.
     pks.retain(|&pid| {
         world
             .objects
             .get_component::<crate::model::Player>(&pid)
             .is_some_and(|p| p.karma > 0)
     });
-    // Guards run the same `isAggressiveTowards` (Java `Guard extends
-    // Attackable`), so stealth and fake death hide a PK from them too.
+    // Silent Move and fake death also work against guards.
     pks.retain(|&pid| notices_target(world, npc_oid, pid));
     set_hate_for(world, npc_oid, pks);
 }

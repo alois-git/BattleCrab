@@ -1,9 +1,4 @@
-//! `data/SellBuffData.xml` — the whitelist of skills a player may put in their
-//! buff shop (Java `SellBuffsManager.ALLOWED_BUFFS`).
-//!
-//! 149 ids ship; **99 of them are learnable** from this dist's class trees, so
-//! the feature is genuinely reachable rather than an off-chronicle leftover
-//! (the rest are later-chronicle ISS buffs a character here cannot know).
+//! The skills that players may sell in a buff shop (`data/SellBuffData.xml`).
 
 use crate::data::xml;
 use std::collections::HashSet;
@@ -44,7 +39,6 @@ impl SellBuffData {
         Self { allowed }
     }
 
-    /// Java `ALLOWED_BUFFS.contains(skill.getId())`.
     pub fn allows(&self, skill_id: i32) -> bool {
         self.allowed.contains(&skill_id)
     }
@@ -70,7 +64,6 @@ mod tests {
     #[test]
     fn dist_list_loads() {
         let data = SellBuffData::load_from(crate::data::DIST_GAME);
-        // CT_0 SellBuffData.xml: 102 distinct `<skill id=…>`, 264..=1416.
         assert_eq!(data.len(), 102, "every `<skill id=…>` in the file");
         assert!(data.allows(264), "the lowest id");
         assert!(data.allows(1416), "and the highest");

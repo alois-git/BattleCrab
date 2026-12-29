@@ -1,5 +1,4 @@
-//! Nobless (G17 slice 1) — `//setnoble`, the noble skill tree, and the
-//! noblesse-gated content it unlocks.
+//! Noblesse status: `//setnoble`, the noble skills, and what the status opens.
 
 use super::*;
 
@@ -16,8 +15,7 @@ fn is_noble(world: &World) -> bool {
         .is_noble
 }
 
-/// Register a two-skill noble tree so the grant/remove is observable without
-/// depending on the datapack.
+/// A small noble skill tree with two skills.
 fn noble_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db, l) = combat_test_world();
     world
@@ -73,8 +71,7 @@ fn removing_nobless_takes_the_skills_back() {
 
 #[test]
 fn nobless_survives_a_class_that_is_not_the_base_class() {
-    // Unlike hero status, Java does NOT gate `setNoble` on being on the base
-    // class — nobless belongs to the character, so a subclass keeps it.
+    // Noblesse belongs to the character, so a subclass keeps it. Hero status is different.
     let (mut world, _db, _l) = noble_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     {
@@ -110,7 +107,6 @@ fn nobless_is_written_to_the_save() {
     assert_eq!(saved, Some(true), "the nobless flag must reach the DB");
 }
 
-/// The real datapack's noble tree.
 #[test]
 fn real_dist_noble_tree_has_the_expected_skills() {
     let trees = dist::skill_trees();
@@ -132,7 +128,11 @@ const BARON: u8 = 5;
 const MARQUIS: u8 = 8;
 
 fn social_rank(world: &World) -> u8 {
-    world.objects.get_component::<Player>(&PLAYER).unwrap().pledge_class
+    world
+        .objects
+        .get_component::<Player>(&PLAYER)
+        .unwrap()
+        .pledge_class
 }
 
 #[test]
@@ -157,15 +157,16 @@ fn nobles_and_heroes_have_a_rank_without_a_clan() {
 fn a_hero_gets_the_clan_skills_of_his_rank_and_keeps_the_rank_after_leaving() {
     use crate::game_loop::admin::hero::{set_hero, set_noble};
     let (mut world, _db, _l) = quest_test_world();
-    world.data.skill_data.insert_for_test(passive_clan_test_skill(371));
+    world
+        .data
+        .skill_data
+        .insert_for_test(passive_clan_test_skill(371));
     world.data.pledge_skill_trees.insert_for_test(
         crate::data::pledge_skill_tree::PledgeSkillLearn {
             skill_id: 371,
             skill_level: 1,
             get_level: 3,
             social_class: Some(8),
-            residencial: false,
-            residence_ids: Vec::new(),
             level_up_sp: 0,
             required_items: Vec::new(),
         },
@@ -176,10 +177,17 @@ fn a_hero_gets_the_clan_skills_of_his_rank_and_keeps_the_rank_after_leaving() {
     clan.members = vec![clan_member_p(PLAYER), clan_member_p(PLAYER + 1)];
     clan.skills.insert(371, 1);
     world.clans.insert(77, clan);
-    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().clan_id = 77;
+    world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap()
+        .clan_id = 77;
 
     set_noble(&mut world, PLAYER, true);
-    assert!(!has_clan_skill(&world, PLAYER, 371), "a Baron is not enough");
+    assert!(
+        !has_clan_skill(&world, PLAYER, 371),
+        "a Baron is not enough"
+    );
     set_hero(&mut world, PLAYER, true);
     assert!(has_clan_skill(&world, PLAYER, 371));
     set_hero(&mut world, PLAYER, false);

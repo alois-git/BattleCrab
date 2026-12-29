@@ -1,5 +1,3 @@
-//! The traps, life towers and headquarters of Gludio, with the real datapack.
-
 use super::*;
 use crate::data::DIST_GAME;
 use crate::game_loop::npc::npc_do_die;

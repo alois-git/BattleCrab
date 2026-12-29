@@ -1,8 +1,7 @@
-//! Bring Out the Flavor of Ingredients! (380) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00380_BringOutTheFlavorOfIngredients/Q00380_BringOutTheFlavorOfIngredients.java`.
+//! Quest 380: Bring Out the Flavor of Ingredients!
 //!
-//! Fixed CT_0 exploit: the jelly recipe link `30069-12.htm` needs cond 6;
-//! CT_0 checks only that the quest is started, so it could be sent at once.
+//! The link to the jelly recipe, `30069-12.htm`, needs condition 6. Otherwise a player
+//! could send it right after the start.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -22,7 +21,11 @@ const RITRON_JELLY: i32 = 5960;
 const JELLY_RECIPE: i32 = 5959;
 const MIN_LEVEL: i32 = 24;
 /// Ingredient, chance of 10, count needed.
-const INGREDIENTS: [(i32, i32, i64); 3] = [(RITRON_FRUIT, 1, 4), (MOON_FACE_FLOWER, 5, 20), (LEECH_FLUIDS, 5, 10)];
+const INGREDIENTS: [(i32, i32, i64); 3] = [
+    (RITRON_FRUIT, 1, 4),
+    (MOON_FACE_FLOWER, 5, 20),
+    (LEECH_FLUIDS, 5, 10),
+];
 
 const RECIPE_IS_WON: &str = "recipe_is_won";
 
@@ -86,7 +89,12 @@ impl QuestScript for Q00380BringOutTheFlavorOfIngredients {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30069-00.htm" } else { "30069-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30069-00.htm"
+                } else {
+                    "30069-01.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "30069-06.htm".into(),
@@ -148,7 +156,9 @@ impl QuestScript for Q00380BringOutTheFlavorOfIngredients {
         let (item, chance, needed) = INGREDIENTS[index];
         if ctx.roll(10) < chance && ctx.quest_items_count(item) < needed {
             ctx.give_items(item, 1);
-            let all = INGREDIENTS.iter().all(|&(item, _, needed)| ctx.quest_items_count(item) >= needed);
+            let all = INGREDIENTS
+                .iter()
+                .all(|&(item, _, needed)| ctx.quest_items_count(item) >= needed);
             if all {
                 ctx.set_cond(2, true);
             } else {

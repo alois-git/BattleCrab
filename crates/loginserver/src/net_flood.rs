@@ -1,13 +1,5 @@
-//! Per-IP accept-time flood protection — port of `FloodProtectedListener`'s
-//! rules, shared by both of the login server's listeners.
-//!
-//! Java wires `FloodProtectedListener` to **`GameServerListener` only**: the
-//! player-facing login listener accepts every connection, and the sole defence
-//! on it is `LoginTryBeforeBan` (5 wrong passwords → a 15-minute IP ban), which
-//! an attacker only reaches *after* a full RSA handshake. Applying the same
-//! `LoginServer.ini` rules to the client listener as well closes that gap; the
-//! keys are shared, since an operator reading "Flood Protection" in that file
-//! reasonably expects it to cover the port players actually connect to.
+//! Limits how fast one address can connect. Both listeners use it, for game servers and for
+//! players, with the "Flood Protection" settings of `LoginServer.ini`.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -37,12 +29,8 @@ impl ConnectionFloodGuard {
         Self::default()
     }
 
-    /// Java `FloodProtectedListener.run`'s accept test: count the connection
-    /// first, then refuse if any of the three rules trips. `true` = accept.
-    ///
-    /// A disabled `EnableFloodProtection` accepts without recording anything,
-    /// exactly as Java's `if (Config.FLOOD_PROTECTION)` guard does — including
-    /// its consequence that [`release`](Self::release) then has nothing to do.
+    /// Counts the connection and returns whether it is accepted. When
+    /// `EnableFloodProtection` is off, every connection is accepted and nothing is counted.
     pub async fn accept(&self, ip: &str, cfg: &LoginConfig) -> bool {
         if !cfg.enable_flood_protection {
             return true;
@@ -67,8 +55,8 @@ impl ConnectionFloodGuard {
             || (now - entry.last_connection) < cfg.fast_connection_time as i64
             || entry.connection_number > cfg.max_connection_per_ip;
         if too_fast {
-            // Java bumps `lastConnection` on the refused attempt too, so a
-            // client hammering the port keeps pushing its own window out.
+            // A refused attempt also counts as the last connection, so a client that keeps
+            // trying stays blocked.
             entry.last_connection = now;
             entry.connection_number -= 1;
             if !entry.is_flooding {
@@ -85,8 +73,8 @@ impl ConnectionFloodGuard {
         true
     }
 
-    /// Java `removeFloodProtection`: give the slot back when the connection
-    /// ends, dropping the address once it holds none.
+    /// Gives the slot back when a connection ends, and forgets an address without
+    /// connections.
     pub async fn release(&self, ip: &str) {
         let mut map = self.entries.lock().await;
         if let Some(entry) = map.get_mut(ip) {
@@ -102,7 +90,7 @@ impl ConnectionFloodGuard {
 mod tests {
     use super::*;
 
-    /// The shipped `LoginServer.ini` values, through the real key names.
+    /// The values of `LoginServer.ini`.
     fn cfg() -> LoginConfig {
         LoginConfig::from_parser(&commons::config::PropertiesParser::from_content(
             "LoginServer.ini",
@@ -142,8 +130,7 @@ mod tests {
         assert!(g.accept("10.0.0.1", &c).await, "the freed slot is reusable");
     }
 
-    /// With protection off nothing is recorded and nothing is refused — the
-    /// operator's switch has to be total, not merely lenient.
+    /// Without protection, nothing is counted and nobody is refused.
     #[tokio::test]
     async fn disabled_accepts_everything() {
         let g = ConnectionFloodGuard::new();

@@ -21,20 +21,17 @@ fn q404_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     set_level_class(&mut world, 3001, 19, 10); // Mage
     drain_db(&mut db_rx);
     bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {Q404}"));
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {Q404} 30391-08.htm"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest {Q404} 30391-08.htm"),
+    );
     drain(&mut rx);
     (world, rx)
 }
 
-/// `QuestLink`'s simulated-`onTalk` filter: a finished Q404 must vanish from
-/// Parina's quest window rather than be listed as a grey "(Done)" button.
-///
-/// Parina carries two talk quests (404 and 228, whose start NPC is Bard
-/// Rukal), so the window took the chooser branch and rendered the completed
-/// 404 as `<fstring>40403</fstring>` — a client string that does not exist
-/// (`NpcStringId` ships 40401 and 40402 only), i.e. a blank button that
-/// answered `noquest.htm` when clicked. Java probes `onTalk` first and drops
-/// every quest with nothing to say here, leaving the plain no-quest html.
+/// Parina belongs to quests 404 and 228. A finished quest 404 must not show up in her
+/// window, because the client has no text for it and its button would lead nowhere.
 #[test]
 fn quest_window_drops_a_finished_quest_with_nothing_to_say() {
     // Other quests may list Parina too: the assertion is about Q404 alone.
@@ -48,7 +45,7 @@ fn quest_window_drops_a_finished_quest_with_nothing_to_say() {
     }
     drain(&mut rx);
 
-    // The bare `Quest` bypass — the "Quest" link on Parina's chat window.
+    // The "Quest" link on Parina's chat window.
     bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest"));
 
     let html = drain(&mut rx)
@@ -61,11 +58,8 @@ fn quest_window_drops_a_finished_quest_with_nothing_to_say() {
     );
 }
 
-/// The same probe must not *cost* the player anything. If the filter's
-/// `onTalk` probe took the four trinkets and handed out the Bead, the real
-/// `onTalk` that follows would find them gone. The simulated context is
-/// inert, so clicking Parina's `Quest` link at cond 13 with the four trinkets
-/// in hand ends the quest exactly as talking to her directly does.
+/// Opening the quest window must not take the four items. The real talk that follows still
+/// needs them.
 #[test]
 fn quest_window_probe_does_not_consume_the_turn_in_items() {
     let (mut world, mut rx) = q404_world();
@@ -92,10 +86,9 @@ fn quest_window_probe_does_not_consume_the_turn_in_items() {
     }
     assert!(
         quest_of(&world, 3001, Q404).is_none(),
-        "CT_0 ends 404 with a repeatable exit"
+        "ends 404 with a repeatable exit"
     );
 }
 
 /// Flame Earring, Wind Bangle, Water Necklace, Earth Ring.
 const TRINKETS_Q404: [i32; 4] = [1282, 1285, 1288, 1291];
-

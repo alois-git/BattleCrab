@@ -1,5 +1,4 @@
-//! Conquest of Alligator Island (354) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00354_ConquestOfAlligatorIsland/Q00354_ConquestOfAlligatorIsland.java`.
+//! Quest 354: Conquest of Alligator Island.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -55,7 +54,14 @@ impl QuestScript for Q00354ConquestOfAlligatorIsland {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[CROKIAN_LAD, DAILAON_LAD, CROKIAN_LAD_WARRIOR, FARHITE_LAD, NOS_LAD, SWAMP_TRIBE]
+        &[
+            CROKIAN_LAD,
+            DAILAON_LAD,
+            CROKIAN_LAD_WARRIOR,
+            FARHITE_LAD,
+            NOS_LAD,
+            SWAMP_TRIBE,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -115,10 +121,20 @@ impl QuestScript for Q00354ConquestOfAlligatorIsland {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30895-00.htm" } else { "30895-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30895-00.htm"
+                } else {
+                    "30895-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
-                htmltext = if ctx.has_quest_items(&[TORN_MAP_FRAGMENT]) { "30895-03a.htm" } else { "30895-03.htm" }.into();
+                htmltext = if ctx.has_quest_items(&[TORN_MAP_FRAGMENT]) {
+                    "30895-03a.htm"
+                } else {
+                    "30895-03.htm"
+                }
+                .into();
             }
             _ => {}
         }

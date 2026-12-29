@@ -1,25 +1,13 @@
-//! Death, decay/respawn, rewards (XP/SP/level-ups, drops), and the
-//! die → "to village" → teleport → revive loop (G9).
+//! What happens when a creature dies: the corpse, the rewards, the losses, and the way back
+//! to life.
 //!
-//! Java counterparts: `Creature.doDie`/`Npc.doDie`/`Player.doDie`,
-//! `DecayTaskManager`/`RespawnTaskManager`/`Spawn.decreaseCount`,
-//! `Attackable.calculateRewards` + `NpcTemplate.calculateDrops`,
-//! `PlayerStat.addExpAndSp`/`addLevel`, `Player.calculateDeathExpPenalty`,
-//! `RequestRestartPoint`/`Appearing`/`Player.doRevive`.
-//!
-//! This file keeps the NPC side of dying — `npc_do_die`, decay, respawn,
-//! relocate. The rest is split by phase and re-exported, so callers keep
-//! saying `death::…`:
-//!
-//! - `rewards` — `calculate_rewards`: XP/SP shares, drops and spoil.
-//! - `item_drop` — what a dead player leaves on the ground.
-//! - `progression` — exp/SP award and loss, level changes, and the skill
-//!   grants/removals that follow a level change.
-//! - `player_death` — `player_do_die` and the death XP penalty.
-//! - `restart` — the "to village" choice: die options, clan-hall and siege
-//!   restart points, the teleport itself and its watchdog.
-//! - `resurrect` — revive requests/answers, the restore percentages, pet
-//!   revive, and raid points.
+//! - `rewards`: XP and SP shares, drops and spoil.
+//! - `item_drop`: what a dead player leaves on the ground.
+//! - `progression`: gaining and losing XP and SP, level changes and the skills that come
+//!   with them.
+//! - `player_death`: the death of a player and the XP penalty.
+//! - `restart`: the choice where to return, and teleports in general.
+//! - `resurrect`: resurrection by another player.
 
 pub(crate) mod charm_of_courage;
 pub(crate) mod death_penalty;

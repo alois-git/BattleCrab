@@ -1,5 +1,4 @@
-//! Wedding March (431) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00431_WeddingMarch/Q00431_WeddingMarch.java`.
+//! Quest 431: Wedding March.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -74,7 +73,12 @@ impl QuestScript for Q00431WeddingMarch {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "31042-00.htm" } else { "31042-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31042-00.htm"
+                } else {
+                    "31042-01.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "31042-02.htm".into(),

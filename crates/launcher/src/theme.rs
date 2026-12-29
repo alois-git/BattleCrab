@@ -1,24 +1,10 @@
-//! Visual language: palette, backdrop, and the frosted-glass surfaces.
+//! The look of the launcher: colours, backdrop and glass panels.
 //!
-//! ## On "glass"
+//! egui cannot blur what is behind a widget, so the glass is imitated:
 //!
-//! egui has no backdrop blur — there is no way to sample what is behind a widget
-//! and blur it. Real glassmorphism is therefore not achievable directly, so this
-//! module fakes it the way it is faked in any renderer without a blur pass:
-//!
-//! 1. The backdrop is a **smooth gradient plus soft radial glows**. Blur only
-//!    visibly changes high-frequency content; against a low-frequency background,
-//!    plain translucency is indistinguishable from a blurred one.
-//! 2. Panels are translucent, with a **brighter top edge and dimmer bottom** —
-//!    the specular gradient is what actually reads as "pane of glass" to the eye,
-//!    more than the transparency does.
-//! 3. A hairline light stroke gives the pane a lit rim.
-//!
-//! Windows 11 can do the real thing via `DwmSetWindowAttribute`
-//! (`DWMSBT_ACRYLICWINDOW` / Mica), which blurs the actual desktop behind the
-//! window. That needs the `windows` crate and a raw window handle, and cannot be
-//! tested from macOS — left as a future upgrade. What is here is platform-neutral
-//! and self-contained.
+//! 1. The backdrop is a smooth gradient with soft glows. A blur would hardly change it.
+//! 2. Panels are translucent, with a brighter top edge and a darker bottom.
+//! 3. A thin light line forms the rim.
 
 /// Colours sampled from the BattleCrab logo so the shell and the art agree.
 pub mod palette {
@@ -83,7 +69,7 @@ pub fn install(ctx: &egui::Context) {
     });
 }
 
-/// Translucent white with a cool tint — the body of a glass pane.
+/// The colour of the glass: transparent white with a little blue.
 pub fn glass_fill(alpha: u8) -> egui::Color32 {
     egui::Color32::from_rgba_unmultiplied(0x9E, 0xC6, 0xE6, alpha)
 }
@@ -93,19 +79,10 @@ pub fn glass_edge(alpha: u8) -> egui::Color32 {
     egui::Color32::from_rgba_unmultiplied(0xCF, 0xE6, 0xFA, alpha)
 }
 
-/// Pre-rendered gradients, uploaded once at startup.
+/// The gradients, drawn into textures once at the start.
 ///
-/// ## Why textures rather than meshes
-///
-/// A gradient drawn as a `Mesh` is a **sharp-cornered quad**. Painted over a rounded
-/// rect it spills past the rounding, leaving a few stray semi-transparent pixels at
-/// each corner — visible as a smudge or halo just outside the curve. The radial glows
-/// had the same problem against the window edge, only worse, since a circle centred
-/// near an edge extends beyond it.
-///
-/// epaint can fill a *rounded* rect from a texture (`RectShape::with_texture`), and a
-/// rounded rect is clipped to its own rounding. So the gradients are baked into small
-/// textures and drawn as single rounded rects, which cannot spill by construction.
+/// A gradient drawn as a `Mesh` has sharp corners, which would stick out of a rounded
+/// panel. A rounded rectangle filled from a texture is cut off at its own rounding.
 #[derive(Clone)]
 pub struct Surfaces {
     /// The whole window background: vertical gradient plus both glows, baked in.
@@ -175,21 +152,17 @@ fn full_uv() -> egui::Rect {
     egui::Rect::from_min_max(egui::Pos2::ZERO, egui::Pos2::new(1.0, 1.0))
 }
 
-/// Backdrop opacity over the DWM's acrylic blur. Low enough that the blurred
-/// desktop clearly shows through — the "liquid glass" — but high enough that the
-/// logo's glows and the text keep their contrast over a bright wallpaper.
+/// How solid the background is when Windows blurs the desktop behind it. The desktop must
+/// show through, but the logo and texts must stay readable on a bright wallpaper.
 const BACKDROP_OPACITY_BLURRED: f32 = 0.62;
 /// Without a blur behind it, a busy desktop shows through sharp and competes with
 /// the text, so the pane stays mostly solid.
 const BACKDROP_OPACITY_UNBLURRED: f32 = 0.85;
 
-/// Paints the window backdrop as one texture-filled rect, translucent so the
-/// desktop shows through.
+/// Paints the backdrop, translucent so that the desktop shows through.
 ///
-/// When the DWM rounds the window itself the rect is square and the DWM's
-/// antialiased clip forms the corners. Otherwise it is rounded here — the window is
-/// undecorated and transparent, so outside this shape nothing may bleed past the
-/// curve.
+/// When Windows rounds the window, the rectangle is square and Windows cuts the corners.
+/// Otherwise it is rounded here.
 pub fn paint_backdrop(
     painter: &egui::Painter,
     rect: egui::Rect,
@@ -218,7 +191,7 @@ pub fn paint_backdrop(
     ));
 }
 
-/// A pane of liquid glass — see [`crate::liquid`].
+/// A pane of glass, see [`crate::liquid`].
 pub fn glass_panel_shape(ctx: &egui::Context, rect: egui::Rect, radius: u8) -> egui::Shape {
     crate::liquid::shape(
         ctx,
@@ -230,19 +203,14 @@ pub fn glass_panel_shape(ctx: &egui::Context, rect: egui::Rect, radius: u8) -> e
     )
 }
 
-/// Lays out `add_contents` inside a frosted pane of fixed content height.
+/// Lays out `add_contents` in a glass panel with a fixed content height, and returns the
+/// panel's rectangle too.
 ///
-/// The pane cannot be measured until its contents are laid out, but it has to be
-/// painted *behind* them. So a slot in the paint list is reserved up front and
-/// filled in once the final rect is known — the standard egui idiom for
-/// content-sized backgrounds.
+/// The panel is painted behind its contents, but its size is only known afterwards. So a
+/// place in the paint list is reserved first and filled in later.
 ///
-/// `content_height` is pinned rather than left to the content because the window is
-/// a fixed size: a pane that grows with its contents — a long error message, say —
-/// grows straight past the bottom edge of the window, which cannot scroll or
-/// resize. Callers must keep their contents within it.
-/// Returns the pane's rect alongside the inner value so callers can assert it stays
-/// within the window.
+/// The window cannot grow or scroll, so the height does not follow the contents. Callers
+/// must keep them within `content_height`.
 pub fn glass_group<R>(
     ui: &mut egui::Ui,
     radius: u8,
@@ -270,11 +238,8 @@ pub fn progress_section_height() -> f32 {
     18.0 + 6.0 + BAR_HEIGHT
 }
 
-/// Progress bar in the same glass idiom: a recessed translucent track with a
-/// glowing cyan-to-gold fill.
-///
-/// `fraction` of `None` means indeterminate — a band sweeps the track instead,
-/// which is honest about not knowing the total rather than faking a position.
+/// A progress bar in the same glass style. With `None` as `fraction` the total is unknown,
+/// and a band moves across the bar.
 pub fn glass_progress(ui: &mut egui::Ui, fraction: Option<f32>) {
     let (rect, _) = ui.allocate_exact_size(
         egui::Vec2::new(ui.available_width(), BAR_HEIGHT),
@@ -377,8 +342,8 @@ const HOVER_ANIM_SECS: f32 = 0.18;
 const HOVER_POP: f32 = 0.04;
 /// How far, in points, a hovered button rises.
 const HOVER_LIFT: f32 = 2.0;
-/// How long the press squish takes — fast, so the button feels attached to the
-/// mouse rather than lagging behind it.
+/// How long a button takes to shrink when it is pressed. It is short, so that the button
+/// follows the mouse.
 const PRESS_ANIM_SECS: f32 = 0.08;
 /// Fraction of its size a fully pressed button shrinks toward its centre.
 const PRESS_SQUISH: f32 = 0.045;
@@ -388,21 +353,17 @@ const FLASH_SECS: f64 = 0.4;
 /// Everything that distinguishes one button family from another; the motion is
 /// shared by all of them in [`animated_button`].
 struct ButtonLook {
-    /// The glass the button is made of — see [`crate::liquid`]. Buttons are
-    /// capsules, as in macOS: the corner radius is always half the height.
+    /// The glass of the button, see [`crate::liquid`]. The corner radius is always half the
+    /// height.
     slab: crate::liquid::Slab,
-    /// Applied to the label explicitly — the style's `override_text_color` would
-    /// otherwise be baked into the galley, defeating the disabled dimming.
+    /// The colour of the label. It is set here because the style's `override_text_color`
+    /// would keep a disabled button from looking grey.
     text: egui::Color32,
     /// Colour of the hover glow and the click ripple.
     flash: egui::Color32,
 }
 
-/// The one prominent call to action — Play, or Install. Gold tinted glass, and
-/// larger than anything else on screen so there is never a question of what to
-/// click.
-/// Every button in the main action row — Play, Install, Reinstall, Cancel — is this
-/// size, so a row of them lines up as equals.
+/// The size of every button in the main row (Play, Install, Reinstall, Cancel).
 pub const ACTION_BUTTON: egui::Vec2 = egui::Vec2::new(160.0, 46.0);
 
 pub fn primary_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
@@ -444,16 +405,13 @@ fn ghost_look() -> ButtonLook {
     }
 }
 
-/// A button that moves: the hover tint eases in and out, the whole button sinks
-/// toward its centre while held, and a ring ripples outward on click.
+/// A button with animations: the hover colour fades in and out, the button shrinks while it
+/// is held, and a click sends out a ring.
 ///
-/// Hand-rolled rather than styling `egui::Button` because a stock widget paints
-/// itself during `add` — its visuals can only be the discrete hovered/active
-/// states, never a value partway through an animation. Allocating the rect first
-/// and painting after the interaction is what lets the visuals follow the
-/// animated state.
+/// `egui::Button` can only show fixed states. Here the space is reserved first and painted
+/// after the interaction, so the picture can follow the animation.
 ///
-/// `size` of `None` sizes the button to its label plus the style's button padding.
+/// With `None` as `size` the button fits its label.
 fn animated_button(
     ui: &mut egui::Ui,
     size: Option<egui::Vec2>,
@@ -473,8 +431,7 @@ fn animated_button(
         egui::TextStyle::Button,
     );
     let size = size.unwrap_or_else(|| galley.size() + ui.spacing().button_padding * 2.0);
-    // A disabled button must not eat clicks — sense hover only, so `clicked()`
-    // can never fire while greyed out.
+    // A disabled button only notices the mouse and cannot be clicked.
     let sense = if enabled {
         egui::Sense::click()
     } else {
@@ -510,9 +467,8 @@ fn animated_button(
     if ui.is_rect_visible(rect) {
         let rest_size = rect.size();
         let radius = rest_size.y / 2.0;
-        // Hover pops the button up towards the pointer — a touch larger and lifted —
-        // and pressing pushes it back down past rest. Painted beyond the allocated
-        // rect on purpose, so the layout never shifts.
+        // Under the mouse the button gets a bit larger and moves up, and when pressed it
+        // shrinks. It is painted outside its rectangle, so nothing else moves.
         let scale = 1.0 + HOVER_POP * hover - PRESS_SQUISH * press;
         let lift = HOVER_LIFT * hover * (1.0 - press);
         let rect = egui::Rect::from_center_size(
@@ -577,10 +533,8 @@ fn animated_button(
     response
 }
 
-/// Lays out a horizontal row of known width, centred in the available space.
-///
-/// `ui.vertical_centered` centres each child by its own width, which a `horizontal`
-/// block defeats by expanding to fill — so the padding is computed explicitly.
+/// Lays out a row of known width in the centre. `ui.vertical_centered` does not work for a
+/// `horizontal` block, which fills the whole width.
 pub fn centered_row<R>(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     ui.horizontal(|ui| {
         let pad = ((ui.available_width() - width) * 0.5).max(0.0);

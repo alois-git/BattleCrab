@@ -1,5 +1,4 @@
-//! Collect Spores (313) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00313_CollectSpores/Q00313_CollectSpores.java`.
+//! Quest 313: Collect Spores.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -48,7 +47,11 @@ impl QuestScript for Q00313CollectSpores {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        if ctx.has_qs() && event == "30150-05.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
+        if ctx.has_qs()
+            && event == "30150-05.htm"
+            && ctx.is_created()
+            && ctx.player_level() >= MIN_LEVEL
+        {
             ctx.start_quest();
         }
         Some(event.to_string())
@@ -59,7 +62,12 @@ impl QuestScript for Q00313CollectSpores {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30150-02.htm" } else { "30150-03.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30150-02.htm"
+                } else {
+                    "30150-03.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 if ctx.is_cond(1) {

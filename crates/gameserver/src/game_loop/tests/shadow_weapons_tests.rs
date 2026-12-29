@@ -1,7 +1,6 @@
-//! Shadow Weapon Exchange Coupons end-to-end: the village-master desk that
-//! turns a class-transfer coupon into a shadow weapon
-//! ([`crate::scripts::shadow_weapons`]), and the mana clock that takes the
-//! weapon away again ([`crate::game_loop::items::item_mana`]).
+//! Shadow weapons: the coupons of the village masters that are exchanged for them
+//! ([`crate::scripts::shadow_weapons`]), and the mana that runs out
+//! ([`crate::game_loop::items::item_mana`]).
 
 use super::*;
 use crate::data::multisell_data::MultisellData;
@@ -21,10 +20,7 @@ const MASTER_NPC_ID: i32 = 30288;
 const NPC_OID: i32 = 5001;
 const PLAYER_OID: i32 = 3001;
 
-/// The real item catalog + multisell lists — the exchange is data, so a
-/// synthetic catalog would test nothing. (The loader validates every
-/// ingredient/product against a template, so this also proves the three
-/// restored lists resolve.)
+/// The real items and multisell lists. Loading fails if a list names an unknown item.
 fn shadow_test_world() -> (World, db::CmdRx) {
     let (mut world, db_rx, _link_rx) = quest_test_world();
     world.data.item_data = dist::items_owned();
@@ -47,8 +43,7 @@ fn mana_of(world: &World, player: i32, item_id: i32) -> Option<i32> {
 // The desk: which page each coupon holding opens
 // ---------------------------------------------------------------------------
 
-/// Java `ShadowWeapons.onTalk`, all four branches. The page matters because it
-/// carries the multisell link — the wrong page offers the wrong grade.
+/// The page contains the link to the list, so the wrong page would offer the wrong grade.
 #[test]
 fn the_desk_offers_the_page_matching_the_coupons_held() {
     for (d, c, expect_list) in [
@@ -122,7 +117,7 @@ fn a_coupon_buys_a_shadow_weapon_charged_with_its_duration() {
     crate::game_loop::commerce::multisell::handle_multi_sell_choose(
         &mut world,
         1,
-        &multisell_choose_body(306893001, 100_000, 1), // CT_0 entry id: (index + 1) × 100000
+        &multisell_choose_body(306893001, 100_000, 1),
     );
     drain(&mut rx);
 
@@ -139,7 +134,7 @@ fn a_coupon_buys_a_shadow_weapon_charged_with_its_duration() {
     assert_eq!(
         mana_of(&world, PLAYER_OID, SHADOW_TWO_HANDED_SWORD),
         Some(90),
-        "born with the template's `duration` as mana (Java `Item._mana`)"
+        "born with the template's `duration` as mana"
     );
 }
 
@@ -164,7 +159,7 @@ fn the_c_grade_exchange_refuses_a_d_grade_coupon() {
     crate::game_loop::commerce::multisell::handle_multi_sell_choose(
         &mut world,
         1,
-        &multisell_choose_body(306893002, 100_000, 1), // CT_0 entry id: (index + 1) × 100000
+        &multisell_choose_body(306893002, 100_000, 1),
     );
 
     assert_eq!(
@@ -193,8 +188,7 @@ fn equip_shadow_weapon(world: &mut World, rx: &mut UnboundedReceiver<bytes::Byte
     oid
 }
 
-/// Equipping burns the first point (Java `Player.useEquipableItem`) and arms
-/// the 60 s beat; each beat burns one more while it stays on.
+/// Putting the weapon on costs one point, and then every 60 s another one.
 #[test]
 fn a_worn_shadow_weapon_burns_one_mana_per_minute() {
     let (mut world, _db_rx) = shadow_test_world();
@@ -209,7 +203,7 @@ fn a_worn_shadow_weapon_burns_one_mana_per_minute() {
     );
     assert!(
         world.item_mana_consuming.contains_key(&item_oid),
-        "the beat is armed (Java `_consumingMana`)"
+        "the beat is armed"
     );
 
     // One minute of wear.
@@ -304,8 +298,6 @@ fn at_zero_mana_the_shadow_weapon_unequips_and_disappears() {
     );
 }
 
-/// The 10/5/1 warnings (Java's `switch (_mana)`), each sent exactly once as
-/// the counter passes it.
 #[test]
 fn the_mana_countdown_warns_at_ten_five_and_one() {
     let (mut world, _db_rx) = shadow_test_world();
@@ -343,16 +335,8 @@ fn the_mana_countdown_warns_at_ten_five_and_one() {
     }
 }
 
-/// A shadow item can't be melted down for free crystals (Java
-/// `RequestCrystallizeItem`'s `isShadowItem()` guard) — otherwise a coupon
-/// would be a crystal printer.
-///
-/// The shadow *weapons* declare no `crystal_count`, so they are already
-/// refused by the "cannot be crystallized" branch and would pass this test
-/// for the wrong reason. The subject here is therefore a Bastard Sword (69,
-/// 122 D-grade crystals) with a `duration` stamped onto its template: the
-/// shadow guard is then the only thing standing between the player and 122
-/// free crystals.
+/// The real shadow weapons have no crystals anyway. The test therefore uses a Bastard
+/// Sword, worth 122 D-grade crystals, and turns it into a shadow weapon.
 #[test]
 fn a_shadow_weapon_cannot_be_crystallized() {
     const BASTARD_SWORD: i32 = 69;
@@ -391,11 +375,7 @@ fn a_shadow_weapon_cannot_be_crystallized() {
     );
 }
 
-/// Java `Player.useEquipableItem` spends one point **per equip** and none at
-/// all when the item comes off — `decreaseMana(false)` sits inside the
-/// `if (item.isEquipped())` half of the branch. Toggling a shadow weapon
-/// therefore does cost mana on the way on, and that is upstream behaviour, but
-/// it must cost exactly one point and only in that direction.
+/// Putting the weapon on costs one point each time. Taking it off is free.
 #[test]
 fn each_equip_spends_one_point_and_taking_it_off_spends_none() {
     let (mut world, _db_rx) = shadow_test_world();
@@ -408,7 +388,6 @@ fn each_equip_spends_one_point_and_taking_it_off_spends_none() {
         "the first equip spent one point"
     );
 
-    // Off again — Java's unequip branch never reaches `decreaseMana`.
     items::use_equipable_item(&mut world, 1, PLAYER_OID, item_oid);
     drain(&mut rx);
     assert_eq!(
@@ -427,10 +406,8 @@ fn each_equip_spends_one_point_and_taking_it_off_spends_none() {
     );
 }
 
-/// `finish_equip_change` is the shared tail of far more than the equip click —
-/// an enchant refreshing a worn item's glow, an augment re-applying its
-/// options, `//mount` stripping a weapon all end there. Java charges mana in
-/// `useEquipableItem` alone, so none of those may cost the wearer a point.
+/// Enchanting, augmenting or mounting also refreshes the equipment, but only putting the
+/// weapon on costs mana.
 #[test]
 fn refreshing_a_worn_shadow_weapon_spends_no_mana() {
     let (mut world, _db_rx) = shadow_test_world();
@@ -452,11 +429,8 @@ fn refreshing_a_worn_shadow_weapon_spends_no_mana() {
     );
 }
 
-/// Java's `_consumingMana` is a field on the `Item`, so a logout throws it away
-/// and the next `EnterWorld` re-arms the beat. Ours is keyed by an object id
-/// that comes straight back out of the `items` table, so the flag has to be
-/// cleared by hand — and the beat the old session left in flight has to be
-/// dropped, or the weapon ends up ticking twice a minute.
+/// The mana timer belongs to an object id, which stays the same after a new login. The old
+/// timer must therefore stop, or the weapon would lose two points per minute.
 #[test]
 fn a_relog_inside_the_beat_window_leaves_exactly_one_beat_running() {
     let (mut world, _db_rx) = shadow_test_world();
@@ -475,7 +449,7 @@ fn a_relog_inside_the_beat_window_leaves_exactly_one_beat_running() {
     crate::game_loop::items::item_mana::on_player_leave_world(&mut world, PLAYER_OID);
     assert!(
         !world.item_mana_consuming.contains_key(&item_oid),
-        "the flag does not outlive the session (Java's `Item` is discarded)"
+        "the flag does not outlive the session"
     );
     crate::game_loop::items::item_mana::on_enter_world(&mut world, PLAYER_OID);
     drain(&mut rx);
@@ -490,7 +464,7 @@ fn a_relog_inside_the_beat_window_leaves_exactly_one_beat_running() {
         "and re-arms the beat — the whole point of clearing the flag"
     );
 
-    // The old session's beat comes due first and must be ignored.
+    // The timer from before the logout comes first and must be ignored.
     advance_world(&mut world, armed_at / 2);
     assert_eq!(
         mana_of(&world, PLAYER_OID, SHADOW_TWO_HANDED_SWORD),

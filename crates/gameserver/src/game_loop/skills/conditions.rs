@@ -1,35 +1,8 @@
-//! Skill conditions — Java `Skill.checkCondition` / `checkConditions`
-//! (`handlers/skillconditionhandlers/*`), PLAN_G34_SKILL_PARITY.md §S1.
+//! The conditions of a skill, such as a bow in the hand or a party member as the target.
+//! They are checked after the target is known.
 //!
-//! Before this module the port enforced exactly **one** skill condition
-//! (`OpExistNpc`, inline in [`super::cast`]) and ignored the rest, so 215 of the
-//! 758 learnable skills on this dist fired where Java would have refused them:
-//! bow skills cast bare-handed, force skills with no charges, party-only skills
-//! on strangers, resurrections on the living.
-//!
-//! # Java's shape, and where it is checked
-//!
-//! `Player.useMagic` resolves the target *first*, then calls
-//! `skill.checkCondition(caster, target)`, which:
-//!
-//! 1. lets a fake player, or a GM with `PlayerCondOverride.SKILL_CONDITIONS`,
-//!    through unconditionally;
-//! 2. refuses a **bad** skill cast while mounted, unless the skill is on
-//!    `MountEnabledSkillList`;
-//! 3. evaluates `GENERAL` then `TARGET`, stopping at the first failure;
-//! 4. on failure sends `S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS` — **except**
-//!    when the caster targeted themselves with a bad skill, which is silent.
-//!
-//! Individual handlers may send their *own* message first, and Java sends
-//! **both**: the specific one, then the generic one.
-//!
-//! # Fail-open is still the default for unported names
-//!
-//! A `<condition>` whose name has no [`SkillCondition`] variant never reaches
-//! this module — `build_condition` drops it at parse time and `SkillGaps`
-//! records it. That is deliberate: turning an unimplemented condition into a
-//! refusal would break more than it fixes. The census test is what stops the
-//! remainder from being forgotten.
+//! A refused cast sends the message of the condition, if it has one, and then the general
+//! "cannot be used due to unsuitable terms".
 
 use crate::data::zone_data::ZoneKind;
 use crate::game_loop::abnormal::flags_of;
@@ -45,50 +18,32 @@ use crate::model::inventory::{Inventory, PaperdollSlot};
 use crate::network::server_packets::{self, sm_ids};
 use crate::world::World;
 
-/// Java's `MountType` ordinals as the port stores them on `Player.mount_type`.
+/// The values of `Player.mount_type`.
 const MOUNT_STRIDER: u8 = 1;
 const MOUNT_WYVERN: u8 = 2;
 
-/// A refused cast: the extra line the failing condition sends on its own
-/// behalf, ahead of the generic "cannot be used due to unsuitable terms".
-/// `None` means the generic message is the only one — Java's silent handlers.
+/// Why a cast is refused: the message of the condition that failed. `None` means that the
+/// player only gets the general message.
 pub(crate) struct Refusal(pub Option<RefusalLine>);
 
-/// Most handlers send a `SystemMessageId`; a couple use Java's plain
-/// `player.sendMessage`, which is a `S1_2` system message carrying a literal
-/// string.
+/// A system message, or a plain text.
 pub(crate) enum RefusalLine {
     Sm(i16),
-    // No ported CT_0 condition sends a plain-text line since the transform
-    // gates went; kept for the handlers that do (`sendMessage`).
+    // No condition sends a plain text at the moment.
     #[allow(dead_code)]
     Text(&'static str),
 }
 
-/// Java `Skill.checkCondition(caster, target)`: GENERAL then TARGET, first
-/// failure wins. `target_oid` is the **resolved** cast target, so this must run
-/// after target resolution, exactly where `Player.useMagic` calls it.
-///
-/// Returns `Ok(())` when the cast may proceed.
+/// Checks the conditions of the skill on the final target. The first one that fails decides
+/// the refusal.
 pub(crate) fn check_cast(
     world: &World,
     caster_oid: i32,
     skill: &skill::Skill,
     target_oid: i32,
 ) -> Result<(), Refusal> {
-    // Java: `creature.canOverrideCond(SKILL_CONDITIONS) && !Config.GM_SKILL_RESTRICTION`.
-    //
-    // **Both halves of this used to be wrong.** The port read "is this an
-    // access-level GM" instead of the override — there was no override grid at
-    // load — and the comment justifying it stated `GM_SKILL_RESTRICTION` was
-    // off in this dist's `General.ini`. It is **True**, which is precisely the
-    // value that *stops* the override exempting anyone, so every GM here
-    // skipped every skill condition on a server configured to allow none of
-    // that.
-    //
-    // The override is now real (`Player.restore` seeds a GM with the whole
-    // exception mask), so this reads the thing Java reads, and `//set_exception 2`
-    // turns it off for one GM without touching the config.
+    // Game masters may cast without conditions, unless `GMSkillRestriction` is on or the GM
+    // gave up the right with `//set_exception`.
     if world
         .objects
         .get_component::<Player>(&caster_oid)
@@ -97,10 +52,7 @@ pub(crate) fn check_cast(
     {
         return Ok(());
     }
-    // `isMounted() && isBad()` — a mounted player may not cast an offensive
-    // skill. Java exempts `MountEnabledSkillList`, which is built from
-    // `Config.LIST_MOUNT_ENABLED_SKILLS`; that key is absent from this dist's
-    // config, so the list is empty and no skill is exempt.
+    // A mounted player cannot use harmful skills.
     if skill.is_bad()
         && world
             .objects
@@ -136,31 +88,11 @@ pub(crate) fn check_cast(
     Ok(())
 }
 
-/// `checkConditions(PASSIVE, …)` — whether a passive skill's stat modifiers
-/// count right now.
+/// Whether the bonuses of a passive skill count with the current equipment. Sword/Blunt
+/// Weapon Mastery (205) for example needs a sword or a blunt weapon.
 ///
-/// The passive scope is evaluated from the **stat pipeline**, not the cast
-/// path, and that pipeline (`model::equip_conditions::conditioned_passive_buffs`) runs on
-/// `GameData` + the player's `Inventory` alone, with no `World` in reach: it is
-/// called from `Player::from_char` at enter-world, before the object exists.
-/// So the passive gate answers only the equipment conditions, which is all the
-/// two `<passiveConditions>` blocks on this dist's learnable skills need — Sword
-/// /Blunt Weapon Mastery (205) gates on holding a SWORD or BLUNT.
-///
-/// Any other condition in a passive block **passes**, deliberately: refusing on
-/// a condition this can't evaluate would silently delete a player's passive
-/// bonuses. Inner Rhythm (428) declares `TargetMyParty` in a passive block,
-/// which has no meaning without a target and which Java's own
-/// `TargetMyPartySkillCondition` would answer `false` to (null target) — i.e.
-/// Java disables that passive outright.
-///
-/// Not reproduced, and the reason is now stronger than "datapack noise": the
-/// condition is the *only* thing standing between Inner Rhythm and the −10 %
-/// song/dance MP discount its own description promises, on a skill players
-/// train for. A null-target condition on a passive block is a datapack
-/// artefact of Java evaluating party conditions with no party context, not a
-/// deliberate switch-off — reproducing it would delete an advertised bonus to
-/// match what is plainly a Java-side accident.
+/// Only the equipment is checked. A condition of another kind never switches a passive off.
+/// Inner Rhythm (428) has a condition on a party member, but it must always work.
 pub(crate) fn passive_stat_gate(
     skill: &skill::Skill,
     inventory: &Inventory,
@@ -183,12 +115,8 @@ pub(crate) fn passive_stat_gate(
     })
 }
 
-/// Send the refusal Java sends: the condition's own message (if any), then the
-/// generic one, then `ActionFailed`.
-///
-/// The generic message is suppressed when the caster aimed a **bad** skill at
-/// themselves — Java's `!((creature == object) && isBad())` guard, which exists
-/// so the AoE-on-self resolution of an offensive skill doesn't spam the caster.
+/// Tells the player why the cast was refused. When a harmful skill targets its own caster,
+/// the general message is left out.
 pub(crate) fn send_refusal(
     world: &World,
     client_id: u32,
@@ -221,10 +149,7 @@ pub(crate) fn send_refusal(
     helpers::send_action_failed(world, client_id);
 }
 
-/// Evaluate one condition on its own — the dispatcher's per-condition step,
-/// exposed so a test can exercise a single gate without building a `Skill`
-/// around it. `eval` ignores the skill argument for every condition this
-/// helper is used with.
+/// Checks conditions without a real skill.
 #[cfg(test)]
 pub(crate) fn check_for_test(
     world: &World,
@@ -247,20 +172,14 @@ fn eval(
 ) -> Result<(), Refusal> {
     let ok = |b: bool| if b { Ok(()) } else { Err(Refusal(None)) };
     match cond {
-        // ---- equipment ---------------------------------------------------
         skill::condition::SkillCondition::EquipWeapon { mask } => {
             ok(weapon_mask(world, caster).is_some_and(|(equipped, _)| equipped & mask != 0))
         }
         skill::condition::SkillCondition::EquipShield => ok(has_shield(world, caster)),
-        // Java returns on the **first** type match instead of continuing the
-        // loop, so a listed weapon held in the wrong number of hands fails
-        // rather than falling through to another entry. With a mask the two
-        // are equivalent: match the type, then test the hand count.
         skill::condition::SkillCondition::HandedWeapon { mask, two_handed } => {
             ok(weapon_mask(world, caster)
                 .is_some_and(|(equipped, lr_hand)| equipped & mask != 0 && lr_hand == *two_handed))
         }
-        // ---- caster resources --------------------------------------------
         skill::condition::SkillCondition::Encumbered {
             weight_percent,
             slots_percent,
@@ -275,8 +194,7 @@ fn eval(
             let subject = match affect {
                 skill::AffectType::Caster => Some(caster),
                 skill::AffectType::Target => Some(target).filter(|t| *t != 0),
-                // Java's switch covers CASTER and TARGET only and falls
-                // through to `return false`, so BOTH refuses outright.
+                // `Both` is not supported here and always refuses the cast.
                 skill::AffectType::Both => None,
             };
             ok(subject.is_some_and(|oid| {
@@ -286,7 +204,7 @@ fn eval(
         skill::condition::SkillCondition::EnergySaved { amount } => {
             ok(charges(world, caster) >= *amount)
         }
-        // The inverse, and the one with its own message: refuse *at* the cap.
+        // Refused when the player already has this many charges.
         skill::condition::SkillCondition::EnergyMax { amount } => {
             if charges(world, caster) >= *amount {
                 Err(Refusal(Some(RefusalLine::Sm(
@@ -296,7 +214,6 @@ fn eval(
                 Ok(())
             }
         }
-        // ---- caster state -------------------------------------------------
         skill::condition::SkillCondition::CanEscape => {
             ok(!super::abnormal::cannot_escape(world, caster))
         }
@@ -316,7 +233,7 @@ fn eval(
         skill::condition::SkillCondition::CheckLevel { min, max, affect } => {
             let subject = match affect {
                 skill::AffectType::Caster => Some(caster),
-                // Java's TARGET leg requires a **player**, unlike the vital one.
+                // The target must be a player.
                 skill::AffectType::Target => Some(target).filter(|t| is_player(world, *t)),
                 skill::AffectType::Both => None,
             };
@@ -329,7 +246,6 @@ fn eval(
             can_summon_siege_golem(world, caster)
         }
         skill::condition::SkillCondition::BuildCamp => headquarters_may_be_built(world, caster),
-        // ---- the narrow ones (PLAN_G34: the off-chronicle tail) -----------
         skill::condition::SkillCondition::CheckClassList {
             class_ids,
             affect,
@@ -355,9 +271,8 @@ fn eval(
                     e.skill_id == *skill_id && (*skill_level <= 0 || e.skill_level >= *skill_level)
                 })
             })),
-        // `TargetNotAffectedBySkillSkillCondition`: neither the buff
-        // (`getBuffInfoBySkillId`) nor the skill itself (`getKnownSkill`) on
-        // the target — or, with a level, neither at that level or above.
+        // The target neither has the buff nor knows the skill. If a level is given, only
+        // that level and higher ones count.
         skill::condition::SkillCondition::TargetNotAffectedBySkill {
             skill_id,
             skill_level,
@@ -375,16 +290,15 @@ fn eval(
                 buff_level.is_none() && known_level.is_none()
             })
         }
-        // `OpElementSeedSkillCondition`: a player only.
+        // Only players can have seeds of the elements.
         skill::condition::SkillCondition::ElementSeed { element, amount } => {
             ok(is_player(world, caster)
                 && crate::game_loop::skills::effects::ct0::element_seed_count(
                     world, caster, *element,
                 ) >= *amount)
         }
-        // `OpInZoneListSkillCondition`: the first listed zone the caster is in
-        // answers `isWithin`; none of them answers its opposite. An unknown
-        // id is skipped, like Java's `zone != null`.
+        // The first listed zone that the caster is in decides. If the caster is in none of
+        // them, the answer is the opposite of `is_within`.
         skill::condition::SkillCondition::InZoneList {
             zone_ids,
             is_within,
@@ -400,14 +314,12 @@ fn eval(
             });
             ok(inside == *is_within)
         }
-        // Enforced while the target resolves (`cast::target`, `NpcBody`), with
-        // Java's per-corpse messages; nothing left to ask here.
+        // Already checked while the target was chosen, see `cast::target`.
         skill::condition::SkillCondition::Sweeper => Ok(()),
         skill::condition::SkillCondition::PossessHolything => {
             possess_holything(world, caster, skill, target)
         }
         skill::condition::SkillCondition::CallPc => call_pc(world, caster),
-        // ---- target state --------------------------------------------------
         skill::condition::SkillCondition::TargetRace { race } => {
             ok(race_of(world, target) == Some(*race))
         }
@@ -422,12 +334,8 @@ fn eval(
             }
         }
         skill::condition::SkillCondition::Resurrection => resurrection(world, caster, target),
-        // ---- residences ----------------------------------------------------
-        // ---- target identity -----------------------------------------------
-        // Java re-reads `caster.getTarget()` here for a player caster rather
-        // than trusting the resolved target — for a `SELF` skill like Nectar
-        // (2005) those are different objects, and it is the *selection* the
-        // condition is about.
+        // For a player this is about the selected target, not the target of the skill.
+        // Nectar (2005) for example targets its own caster.
         skill::condition::SkillCondition::TargetNpc { npc_ids } => {
             let actual = if is_player(world, caster) {
                 crate::game_loop::combat::target::current(world, caster)
@@ -439,8 +347,7 @@ fn eval(
                     && npc_ids.contains(&template_id_of(world, t))
             }))
         }
-        // `OpAlignment` — `LAWFUL` is karma == 0, `CHAOTIC` above it. The
-        // `TARGET` form requires an actual player; a monster fails it.
+        // `chaotic` means that the player has karma. A monster never fits.
         skill::condition::SkillCondition::Alignment { affect, chaotic } => {
             let test = |oid: i32| {
                 world
@@ -451,19 +358,15 @@ fn eval(
             ok(match affect {
                 skill::AffectType::Caster => test(caster),
                 skill::AffectType::Target => is_player(world, target) && test(target),
-                // `SkillConditionAffectType` has only CASTER and TARGET, and
-                // every carrier on this dist declares one of them — this arm
-                // exists because the port shares one wider `AffectType` across
-                // conditions. Requiring both ends is the strict reading.
+                // No skill uses `Both`.
                 skill::AffectType::Both => test(caster) && is_player(world, target) && test(target),
             })
         } // ---- the pre-G34 hold-out -------------------------------------------
     }
 }
 
-/// The **template** id (`WorldObject.getId()`), which for a door is its door id
-/// and for an NPC its npc id — not the runtime object id the condition lists
-/// would never match.
+/// The door id of a door or the template id of an NPC. The conditions name these, not
+/// object ids.
 fn template_id_of(world: &World, object_id: i32) -> i32 {
     if let Some(d) = world
         .objects
@@ -483,11 +386,6 @@ fn is_npc(world: &World, object_id: i32) -> bool {
         .has_component::<crate::model::npc::Npc>(&object_id)
 }
 
-// ---------------------------------------------------------------------------
-// State readers. Each is one Java accessor; kept separate so a missing piece of
-// world state is one obvious `None` rather than a silently-true condition.
-// ---------------------------------------------------------------------------
-
 fn is_player(world: &World, object_id: i32) -> bool {
     object_id != 0 && world.objects.has_component::<Player>(&object_id)
 }
@@ -496,15 +394,14 @@ fn charges(world: &World, object_id: i32) -> i32 {
     helpers::player(world, object_id).map_or(0, |p| p.charges)
 }
 
-/// `(equipped weapon's type mask, is it two-handed)` — Java's
-/// `caster.getActiveWeaponItem()` plus the `SLOT_LR_HAND` body-part test the
-/// `Op1hWeapon`/`Op2hWeapon` pair makes.
+/// The type mask of the equipped weapon, and whether it is two-handed.
 fn weapon_mask(world: &World, object_id: i32) -> Option<(u32, bool)> {
     let inv = world.objects.get_component::<Inventory>(&object_id)?;
     weapon_mask_of(inv, &world.data.item_data)
 }
 
-/// The inventory-only half, shared with [`passive_stat_gate`].
+/// The weapon check for callers that only have the inventory, such as
+/// [`passive_stat_gate`].
 fn weapon_mask_of(
     inv: &Inventory,
     items: &crate::data::item_data::ItemData,
@@ -521,7 +418,6 @@ fn weapon_mask_of(
     ))
 }
 
-/// Java `caster.getSecondaryWeaponItem().getItemType() == ArmorType.SHIELD`.
 fn has_shield(world: &World, object_id: i32) -> bool {
     world
         .objects
@@ -533,9 +429,8 @@ fn has_shield(world: &World, object_id: i32) -> bool {
         })
 }
 
-/// `OpEncumbered`'s two headroom percentages, Java's
-/// `calcPercent(max, current) = 100 - current*100/max`. Slots use the
-/// **non-quest** inventory size.
+/// How much of the inventory slots and of the weight limit is still free, both in percent.
+/// Quest items do not take slots.
 fn free_percent(world: &World, object_id: i32) -> Option<(i32, i32)> {
     let inv = world.objects.get_component::<Inventory>(&object_id)?;
     let slot_limit = super::super::stats::weight::inventory_limit(world, object_id).max(1);
@@ -555,8 +450,7 @@ fn vital_percent(world: &World, object_id: i32, vital: skill::Vital) -> Option<i
     let (cur, max) = match vital {
         skill::Vital::Hp => (v.cur_hp, v.max_hp as f64),
         skill::Vital::Mp => (v.cur_mp, v.max_mp as f64),
-        // CP is the player-only vitals extension, so an NPC has no CP
-        // percentage at all — Java's `getCurrentCpPercent` is on `Playable`.
+        // Only players have CP.
         skill::Vital::Cp => {
             let cp = world
                 .objects
@@ -570,8 +464,7 @@ fn vital_percent(world: &World, object_id: i32, vital: skill::Vital) -> Option<i
     Some((cur * 100.0 / max) as i32)
 }
 
-/// `Creature.getRace()`: the NPC template's race for a monster, the character
-/// race for a player.
+/// The race of an NPC or a player.
 fn race_of(world: &World, object_id: i32) -> Option<crate::enums::Race> {
     if object_id == 0 {
         return None;
@@ -601,7 +494,7 @@ fn target_in_my_party(world: &World, caster: i32, target: i32, include_me: bool)
             .map(|p| p.0)
     };
     match party_of(caster) {
-        // Java: no party → only self-targeting, and only when includeMe.
+        // Without a party only the caster can be the target.
         None => include_me && caster == target,
         Some(mine) => {
             let same = party_of(target) == Some(mine);
@@ -614,9 +507,7 @@ fn target_in_my_party(world: &World, caster: i32, target: i32, include_me: bool)
     }
 }
 
-/// `ConsumeBodySkillCondition`: a **spawned, dead** monster or summon.
-/// "Spawned" is Java's `isSpawned()` — a corpse that has already decayed out of
-/// the world is gone, not merely dead.
+/// Whether the target is the corpse of a monster or summon that has not disappeared yet.
 fn is_consumable_corpse(world: &World, target: i32) -> bool {
     if target == 0 {
         return false;
@@ -636,8 +527,6 @@ fn is_door(world: &World, target: i32) -> bool {
             .has_component::<crate::model::door::Door>(&target)
 }
 
-/// Java `Creature.getKnownSkill(id)`'s level: the template's skill list for an
-/// NPC, the skill book (or a transient option grant) for a player.
 fn known_skill_level(world: &World, target: i32, skill_id: i32) -> Option<i32> {
     if let Some(t) = crate::game_loop::npc::npc_template(world, target) {
         return t
@@ -649,36 +538,8 @@ fn known_skill_level(world: &World, target: i32, skill_id: i32) -> Option<i32> {
     crate::game_loop::skills::cast::known_skill_level(world, target, skill_id)
 }
 
-/// `CanSummonSkillCondition` minus the airship leg (no airships on this dist).
-/// Java's `isSpawnProtected`/`isTeleportProtected` are the post-login and
-/// post-teleport grace windows; the port models the teleport half only.
-/// `CanSummonSkillCondition.canUse`:
-///
-/// ```java
-/// final Player player = caster.getActingPlayer();
-/// if ((player == null) || player.isSpawnProtected() || player.isTeleportProtected())
-/// {
-///     return false;
-/// }
-/// boolean canSummon = true;
-/// if (player.isFlyingMounted() || player.isMounted() || player.inObserverMode() || player.isTeleporting())
-/// {
-///     canSummon = false;
-/// }
-/// else if (player.isInAirShip()) { … }
-/// return canSummon;
-/// ```
-///
-/// The **spawn-protection** bail is the one that bites here: this dist ships
-/// `PlayerSpawnProtection = 600`, so a character has a ten-minute window after
-/// entering the world in which Java refuses to summon at all — until they take
-/// a deliberate action, which is what `spawn_protection::on_action_request`
-/// clears. Twenty-four learnable skills sit behind this condition, i.e. every
-/// summon in the game.
-///
-/// `isTeleportProtected()` is narrowed away rather than dropped:
-/// `PlayerTeleportProtection` is **0** on this dist, so that window never arms.
-/// `isInAirShip()` has no Interlude analogue.
+/// A player cannot summon while mounted, watching the Olympiad or teleporting, nor under
+/// the protection after logging in. The first deliberate action ends that protection.
 fn can_summon(world: &World, caster: i32) -> bool {
     if crate::game_loop::combat::spawn_protection::is_protected(world, caster) {
         return false;
@@ -703,9 +564,9 @@ fn headquarters_may_be_built(world: &World, caster: i32) -> Result<(), Refusal> 
         .map_err(|message_id| Refusal(message_id.map(RefusalLine::Sm)))
 }
 
-/// CT_0 `CanSummonSiegeGolemSkillCondition`: an attacker of the castle whose
-/// siege runs where the caster stands, outside the castle walls, and not a
-/// member of Dusk while Dawn holds the Seal of Strife.
+/// A Siege Golem can only be summoned by an attacker of the castle, on its siege field but
+/// outside the walls. While Dawn holds the Seal of Strife, members of Dusk cannot summon
+/// it.
 fn can_summon_siege_golem(world: &World, caster: i32) -> Result<(), Refusal> {
     let refuse = |message: Option<i16>| Err(Refusal(message.map(RefusalLine::Sm)));
     let Some(p) = helpers::player(world, caster) else {
@@ -745,9 +606,7 @@ fn can_summon_siege_golem(world: &World, caster: i32) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// `isInsideZone(ZoneId.SIEGE)` — the flag a siege zone hands out only while
-/// its siege is active. A player carries it cached; a summon (the Siege Golem,
-/// the cannons) has no cached flags and is placed by position.
+/// Players remember the zones they are in. For summons the position is looked up.
 fn in_active_siege_zone(world: &World, caster: i32) -> bool {
     if is_player(world, caster) {
         return crate::game_loop::space::zones::has_zone_flag(world, caster, ZoneKind::Siege);
@@ -755,17 +614,11 @@ fn in_active_siege_zone(world: &World, caster: i32) -> bool {
     crate::game_loop::combat::pvp::active_siege_field(world, caster).is_some()
 }
 
-/// Java's Z tolerance between the engraver and the artifact.
+/// How much higher or lower than the artifact the caster may stand.
 const HOLYTHING_MAX_Z_GAP: i32 = 45;
 
-/// `PossessHolythingSkillCondition` — the gate on engraving a castle's Holy
-/// Artifact (Imprint of Light / Darkness, Seal of Ruler).
-///
-/// Java works out `canTakeCastle` first (alive, uncursed, clan leader) and then
-/// runs a message ladder that can only lower it, so a dead caster in the wrong
-/// place still hears about the wrong place. The ladder's first rung sends the
-/// generic "cannot be used due to unsuitable terms" itself; [`send_refusal`]
-/// sends that line for every refusal, so it is not sent a second time here.
+/// Whether the caster may engrave the Holy Artifact of a castle. The order of the checks
+/// decides which message the player sees.
 fn possess_holything(
     world: &World,
     caster: i32,
@@ -778,8 +631,7 @@ fn possess_holything(
     let Some(pos) = maybe_position(world, caster) else {
         return Err(Refusal(None));
     };
-    // `CastleManager.getCastle(player)` — the castle whose grounds the caster
-    // stands on — with its siege running and the caster's clan attacking.
+    // The caster stands at a castle whose siege is running, and attacks it.
     let castle_id = world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z);
     let attacking = castle_id.is_some_and(|id| {
         world.sieges.get(&id).is_some_and(|s| {
@@ -792,7 +644,6 @@ fn possess_holything(
     if p.clan_id == 0 || !attacking {
         return Err(Refusal(None));
     }
-    // `castle.getArtefacts().contains(target)`.
     let on_this_castle = crate::game_loop::skills::cast::is_artefact(world, target)
         && maybe_position(world, target)
             .and_then(|t| world.data.zone_data.siege_castle_at(t.x, t.y, t.z))
@@ -800,8 +651,6 @@ fn possess_holything(
     if !on_this_castle {
         return Err(Refusal(Some(RefusalLine::Sm(sm_ids::INVALID_TARGET))));
     }
-    // `!Util.checkIfInRange(castRange, player, target, true) ||
-    // Math.abs(player.getZ() - target.getZ()) > 45`.
     let near = crate::game_loop::skills::cast::in_cast_range(
         world,
         caster,
@@ -816,7 +665,6 @@ fn possess_holything(
             sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED,
         ))));
     }
-    // `!isAlikeDead() && !isCursedWeaponEquipped() && isClanLeader()`.
     let is_leader = world
         .clans
         .get(&p.clan_id)
@@ -844,7 +692,7 @@ fn is_forbidden_in_match(skill: &skill::Skill) -> bool {
     })
 }
 
-/// `OpCallPcSkillCondition` — Summon Friend's caster-side gate.
+/// Whether the caster may use Summon Friend here.
 fn call_pc(world: &World, caster: i32) -> Result<(), Refusal> {
     let Some(p) = helpers::player(world, caster) else {
         return Err(Refusal(None));
@@ -865,9 +713,7 @@ fn call_pc(world: &World, caster: i32) -> Result<(), Refusal> {
     {
         return Err(Refusal(None));
     }
-    // `isInsideZone(NO_SUMMON_FRIEND) || isInsideZone(JAIL) || isFlyingMounted()`
-    // — plus the jail *punishment* state, which the port tracks separately from
-    // the zone and which Java reaches through `PunishmentAffect` instead.
+    // A player who is in jail as a punishment counts too, wherever they are.
     let in_blocked_zone = maybe_position(world, caster).is_some_and(|pos| {
         world
             .data
@@ -883,9 +729,8 @@ fn call_pc(world: &World, caster: i32) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// `OpResurrectionSkillCondition`. Self-targeting always passes (Java returns
-/// before looking at anything); otherwise the target must be a dead player who
-/// is neither resurrection-blocked nor already looking at a revive prompt.
+/// A resurrection needs a dead player who may be resurrected and has no open resurrection
+/// question. A skill that targets its own caster always passes.
 fn resurrection(world: &World, caster: i32, target: i32) -> Result<(), Refusal> {
     if target == caster {
         return Ok(());
@@ -893,10 +738,7 @@ fn resurrection(world: &World, caster: i32, target: i32) -> Result<(), Refusal> 
     if target == 0 {
         return Err(Refusal(None));
     }
-    // Whose `revive_request` gates this. For a player it's the target itself;
-    // for a pet/servitor the flag lives on the **owner** (Java's
-    // `player.isRevivingPet()`). Pet and servitor are one branch here because
-    // both carry `ServitorOf`. Anything that is neither is not a valid target.
+    // The question about a dead pet or servitor is asked to its owner.
     let request_holder = if helpers::player(world, target).is_some() {
         target
     } else {
@@ -904,9 +746,7 @@ fn resurrection(world: &World, caster: i32, target: i32) -> Result<(), Refusal> 
     };
 
     if !helpers::is_dead(world, target) {
-        // Java sends `S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS` with the skill
-        // name on the summon leg, but `RefusalLine` has no skill-name form and
-        // the player leg refuses silently — so both refuse silently.
+        // Refused without a message of its own.
         return Err(Refusal(None));
     }
     if helpers::player(world, request_holder).is_some_and(|p| p.revive_request.is_some()) {

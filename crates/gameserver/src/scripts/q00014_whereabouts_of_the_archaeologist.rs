@@ -1,5 +1,4 @@
-//! Whereabouts of the Archaeologist (14) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00014_WhereaboutsOfTheArchaeologist/Q00014_WhereaboutsOfTheArchaeologist.java`.
+//! Quest 14: Whereabouts of the Archaeologist.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

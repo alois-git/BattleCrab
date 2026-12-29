@@ -1,10 +1,9 @@
-//! CT_0 `ai/others/SevenSignsDungeonGuard`: the monsters of the
-//! necropolises and catacombs send away a player who may not be there,
-//! when attacked, when they see a skill, and when the player comes into view.
+//! The monsters of the necropolises and catacombs send away players who may not be there.
+//! They do it when attacked, when they see a skill and when a player comes into view.
 //!
-//! The seal a monster guards and where it sends the intruder come from its
-//! spawn's `SSQLoserTeleport` and `SSQTelPosX/Y/Z` parameters; a monster
-//! spawned without them (by a GM, say) guards nothing.
+//! The parameter `SSQLoserTeleport` of the monster's spawn names the seal it guards, and
+//! `SSQTelPosX/Y/Z` the place it sends the player to. A monster spawned without them guards
+//! nothing.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::seven_signs::{Cabal, Seal};

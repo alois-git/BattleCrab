@@ -61,9 +61,8 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
         DbEvent::GlobalVariablesLoaded { entries } => {
             info!("GameLoop: loaded {} global variables.", entries.len());
             world.global_vars = entries.into_iter().collect();
-            // Re-derive upgraded castle-door HP now that the ratios are known
-            // (the doors spawned before this table landed) — Java's
-            // `loadDoorUpgrade` at castle load.
+            // The castle doors were spawned before the upgrades were loaded, so their HP
+            // must be set again.
             crate::game_loop::siege::treasury::apply_door_upgrades_at_boot(world);
         }
         DbEvent::GroundItemsLoaded { items } => {
@@ -101,26 +100,6 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
         } => {
             crate::game_loop::moderation::punishment::on_loaded(world, next_id, punishments);
         }
-        DbEvent::BufferSchemesLoaded { entries } => {
-            // Java `SchemeBufferTable.load` drops any saved skill id no longer
-            // in `_availableBuffs`; the buffer table lives here on the game
-            // thread, so the filter runs at insert time (like grand bosses).
-            for (object_id, scheme_name, skills) in entries {
-                let skills: Vec<i32> = skills
-                    .into_iter()
-                    .filter(|id| world.data.scheme_buffer.contains(*id))
-                    .collect();
-                world
-                    .buffer_schemes
-                    .entry(object_id)
-                    .or_default()
-                    .push((scheme_name, skills));
-            }
-            info!(
-                "GameLoop: loaded buffer schemes for {} characters.",
-                world.buffer_schemes.len()
-            );
-        }
         DbEvent::FavoritesLoaded { entries } => {
             // `favId` is a table-wide AUTOINCREMENT PK; seed the game-thread
             // allocator past the highest loaded id so new favorites stay unique.
@@ -145,18 +124,15 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             );
         }
         DbEvent::NpcRespawnsLoaded { rows } => {
-            // Settle the `dbSave` spawns the static pass deferred (Java's
-            // `DBSpawnManager.load` + the `spawnNpc` hand-off).
+            // These NPCs were not spawned at boot, because whether they are alive is in the
+            // database.
             crate::game_loop::boss_respawn::resolve_boot(world, rows);
         }
         DbEvent::OfflineTradersLoaded { traders } => {
-            // `GameServer.main`'s `OfflineTraderTable.restoreOfflineTraders()`.
             crate::game_loop::commerce::offline_trade::restore_offline_traders(world, traders);
         }
         DbEvent::GrandBossesLoaded { bosses } => {
-            // Java skips rows whose NPC template is missing (`NpcData
-            // .getTemplate(bossId) != null`); the datapack lives here on the
-            // game thread, so the filter runs at insert time.
+            // Skip bosses that have no NPC data.
             world.grand_bosses = bosses
                 .into_iter()
                 .filter(|b| world.data.npc_data.get(b.boss_id).is_some())
@@ -166,24 +142,17 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 "GameLoop: loaded {} grand bosses.",
                 world.grand_bosses.len()
             );
-            // Spawn the ones that are up, arm timers for the rest, and
-            // immediately respawn any whose window elapsed while the server
-            // was down. Must run *here*, once the data has landed — the
-            // static world (`spawn_all`, geo) is already up before the loop.
+            // Spawn the bosses that are alive and schedule the others.
             crate::game_loop::grand_boss::resolve_at_boot(world);
             crate::scripts::dr_chaos::resolve_at_boot(world);
         }
-        // `CursedWeaponsManager.load()` returns before reading anything when
-        // `AllowCursedWeapons` is off, so the manager holds no weapons and the
-        // drop/transfer paths have nothing to act on.
+        // Without `AllowCursedWeapons` there are no cursed weapons at all.
         DbEvent::CursedWeaponsLoaded { .. } if !world.cfg.general.allow_cursed_weapons => {
             info!("CursedWeaponsManager: disabled by AllowCursedWeapons.");
         }
         DbEvent::CursedWeaponsLoaded { rows } => {
-            // Build from the XML config, compute each skill's max level, then
-            // overlay the persisted wielder state (Java `restore` →
-            // `reActivate`). The default table is empty, so both usually
-            // start inactive.
+            // The settings of the weapons come from the XML file, who holds them from the
+            // database.
             let mut weapons = crate::game_loop::items::cursed_weapon::from_config(&world.data);
             for cw in &mut weapons {
                 if let Some(row) = rows.iter().find(|r| r.item_id == cw.item_id) {
@@ -197,13 +166,9 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             }
             info!("GameLoop: loaded {} cursed weapons.", weapons.len());
             world.cursed_weapons = weapons;
-            // Java `restore()` → `reActivate()`: a weapon that survived a
-            // restart gets its `RemoveTask` armed again. Without this the
-            // restored curse is immortal — the wielder keeps it forever,
-            // since only this timer ever calls `endOfLife`. One whose
-            // deadline passed while the server was down fires immediately
-            // (`arm_expiry` clamps the delay at 0, `handle_expiry`
-            // re-checks `end_time`).
+            // The remaining time of an active weapon must run again. Otherwise the player
+            // would keep the curse forever. If the time ended while the server was down,
+            // the weapon goes away at once.
             for idx in 0..world.cursed_weapons.len() {
                 if world.cursed_weapons[idx].is_activated {
                     crate::game_loop::items::cursed_weapon::arm_expiry(world, idx);
@@ -220,8 +185,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             crate::game_loop::siege::treasury::restore_castle_functions(world, functions);
         }
         DbEvent::SiegesLoaded { rows, interrupted } => {
-            // One Siege per castle (Java creates a Siege for every castle),
-            // then attach the registered clans from `siege_clans`.
+            // Every castle has a siege. Add the clans that registered.
             use crate::model::siege::{Siege, SiegeClanType};
             let mut sieges: std::collections::HashMap<i32, Siege> = world
                 .castles
@@ -243,16 +207,14 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             );
             world.sieges = sieges;
             crate::game_loop::siege::keep_interrupted_sieges(world, interrupted);
-            // The per-castle Siege records now exist — arm the weekly
-            // auto-start schedule (`SiegeSchedule.xml`).
+            // The castles are known now, so their sieges can be scheduled.
             crate::game_loop::siege::schedule_all_at_boot(world);
         }
         DbEvent::ManorLoaded {
             production,
             procure,
         } => {
-            // Group the rows by castle + period, dropping ids not in the
-            // seed catalogue (Java's "Don't load unknown seeds/crops").
+            // Group the rows by castle and period. Unknown seeds and crops are dropped.
             use crate::model::manor::{CropProcure, ManorState, SeedProduction};
             let mut manor = ManorState::default();
             let mut prod: std::collections::HashMap<(i32, bool), Vec<SeedProduction>> =
@@ -416,15 +378,9 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
         } => {
             crate::game_loop::olympiad::apply_hero_records_loaded(world, char_id, diary, fights);
         }
-        // `BuyListData.load`'s restore loop and both its guards: a row whose
-        // list or product the datapack no longer declares is warned about and
-        // dropped, and `count < maxCount` skips a row that is already full —
-        // which also discards its deadline, since a full product has no timer.
-        //
-        // That second check is what handles a row for a product that has since
-        // *lost* its `count` attribute, too: an unlimited product's `maxCount`
-        // is -1, so every saved count is `>=` it. No separate limited-stock
-        // test is needed, and Java has none either.
+        // Skip a row if the shop does not sell the item any more. Also skip it if the shop
+        // has all of the items, because then nothing has to be restored. That includes
+        // items without a limit, whose `max_count` is -1.
         DbEvent::BuyListStockLoaded { rows } => {
             let mut restored = 0usize;
             for (list_id, item_id, count, next_restock_time) in rows {
@@ -485,8 +441,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             world.clan_wars = crate::game_loop::clans::wars::restore_clan_wars(world, wars);
             world.next_crest_id = crests.iter().map(|c| c.id + 1).max().unwrap_or(1);
             world.crests = crests.into_iter().map(|c| (c.id, c)).collect();
-            // Re-arm pending dissolutions (Java `ClanTable`'s constructor:
-            // past-due stamps fire immediately).
+            // Clans whose waiting time ended while the server was down are dissolved soon.
             let pending: Vec<(i32, i64)> = world
                 .clans
                 .values()
@@ -498,9 +453,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             }
             crate::game_loop::siege::resume_interrupted_sieges(world);
             crate::game_loop::manor::schedule_manor_at_boot(world);
-            // Clans are the last boot-load data (static datapack already
-            // loaded synchronously at startup); release the login-link task
-            // to connect now that the world is fully populated.
+            // The clans are loaded last. Now the server can connect to the login server.
             if let Some(ready) = world.login.ready.take() {
                 let _ = ready.send(());
             }

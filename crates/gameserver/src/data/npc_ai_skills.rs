@@ -1,17 +1,10 @@
-//! Port of the AI skill bucketing at the tail of `NpcData.parse` — the block
-//! that fills `NpcTemplate._aiSkillLists` (`Map<AISkillScope, List<Skill>>`).
+//! Sorts the active skills of each NPC by how the AI uses them.
 //!
-//! Java classifies each *non-passive* template skill once at load into one or
-//! more [`AiSkillScope`]s, and `AttackableAI.thinkAttack` then walks those
-//! buckets in priority order (heal → buff → immobilize → mute → short range →
-//! long range → general). Bucketing at load rather than per-think matters here
-//! too: the AI tick runs over every engaged monster once a second, and this
-//! dist attaches ~10k active skills across 4831 NPCs.
+//! The AI goes through these groups in order: heal, buff, immobilize, mute, short range,
+//! long range, general. Sorting them at load saves work, because the AI runs every second.
 //!
-//! The classification is a straight transcription of Java's if/else ladder, so
-//! the *order* of the branches is load-bearing — a skill matches at most one of
-//! the `else if` arms even when it carries several effect types (an attack
-//! skill that also stuns buckets as ATTACK, never IMMOBILIZE).
+//! A skill with several effects belongs to the first kind that fits, so the order of the
+//! checks matters. An attack that also stuns counts as an attack.
 
 use std::collections::HashMap;
 
@@ -21,9 +14,7 @@ use crate::model::skill::target::OperateType;
 use super::npc_data::NpcData;
 use super::skill_data::SkillData;
 
-/// Java `enums/AISkillScope`. `RES`, `NEGATIVE` and `SUICIDE` are populated
-/// but not yet consumed by the ported think ladder — see the module docs on
-/// [`crate::game_loop::npc::cast`].
+/// What the AI uses a skill for. See [`crate::game_loop::npc::cast`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum AiSkillScope {
     Buff,
@@ -33,8 +24,7 @@ pub enum AiSkillScope {
     Immobilize,
     Heal,
     Res,
-    /// "Chance of trouble" in Java's naming — mutes/blocks/debuffs worth
-    /// interrupting a casting target with.
+    /// "Chance of trouble": mutes and debuffs that can interrupt a target's cast.
     Cot,
     Universal,
     LongRange,
@@ -43,9 +33,7 @@ pub enum AiSkillScope {
     Suicide,
 }
 
-/// The skills of one NPC template, bucketed by scope. Values are `(id, level)`
-/// pairs resolved against [`SkillData`] at cast time, matching how the rest of
-/// the port carries NPC skills.
+/// The skills of one NPC as `(id, level)`, by use.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct NpcAiSkills {
     buckets: HashMap<AiSkillScope, Vec<(i32, i32)>>,
@@ -74,8 +62,8 @@ impl NpcAiSkills {
     }
 }
 
-/// npc id → [`NpcAiSkills`]. Templates whose skills are all passive (the
-/// overwhelming majority — the 4408/4410/4412 stat holders) get no entry.
+/// The skills of each monster by NPC id. Monsters with only passive skills, which are most
+/// of them, have no entry.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct NpcAiSkillIndex {
     by_npc: HashMap<i32, NpcAiSkills>,
@@ -119,21 +107,19 @@ impl NpcAiSkillIndex {
     }
 }
 
-/// The `else if` ladder from `NpcData.parse`. Returns every scope the skill
-/// lands in; the first matching arm wins, so ordering must not be rearranged.
+/// The groups that the skill belongs to. The first check that fits wins, so their order
+/// matters.
 fn classify(skill: &crate::model::skill::Skill) -> Vec<AiSkillScope> {
     use AiSkillScope as S;
 
-    // `isSuicideAttack` is exclusive in Java's ladder: a suicide skill lands
-    // in the SUICIDE bucket and nowhere else (18 dist skills carry the flag;
-    // reachable carriers include Four Sepulchers' Hall Keeper Suicidal
-    // Soldier 18333 and Flame of the Branded 18299).
+    // A suicide attack has no other use. The Hall Keeper Suicidal Soldier (18333) of the
+    // Four Sepulchers has one.
     if skill.is_suicide_attack {
         return vec![S::Suicide];
     }
     let mut scopes = vec![S::General];
 
-    // <=150 is Java's literal cut between the short- and long-range buckets.
+    // Skills up to 150 count as short range.
     let range_scope = if skill.cast_range <= 150 {
         S::ShortRange
     } else {

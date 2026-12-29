@@ -1,5 +1,5 @@
-//! Skill rules that follow official C4 or aCis where CT_0 differs, cast for real with
-//! the skills of the datapack: charges, HP bonuses, area targets, costs, times.
+//! Skill rules that follow the official C4 server or aCis, tested with the real skills:
+//! charges, HP bonuses, area targets, costs and times.
 
 use super::*;
 use crate::model::ShotType;
@@ -31,8 +31,8 @@ struct Duel {
     _victim_rx: UnboundedReceiver<bytes::Bytes>,
 }
 
-/// A caster with full pools and `skill` learned, 30 units west of a victim who
-/// is flagged and looks away from them. Both use the real datapack.
+/// A caster with full HP and MP who has learned `skill`, 30 units west of the victim. The
+/// victim is flagged and looks away.
 fn duel(weapon: i32, skill: (i32, i32)) -> Duel {
     let (mut world, ..) = test_world();
     world.data = dist::game_data_owned();
@@ -395,7 +395,7 @@ fn a_charge_skill_has_its_own_critical_chance() {
     }
 }
 
-/// Powers that CT_0 has wrong: C4 and aCis agree on these.
+/// C4 and aCis agree on these powers.
 #[test]
 fn the_powers_of_sting_and_of_monster_skills_are_the_official_ones() {
     const STING: i32 = 223;

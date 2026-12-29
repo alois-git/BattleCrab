@@ -1,5 +1,3 @@
-//! The raid curse — G23's named gate clause.
-
 use super::*;
 use crate::game_loop::abnormal::has_buff;
 
@@ -55,8 +53,8 @@ fn set_level(world: &mut World, oid: i32, level: i32) {
         .level = level;
 }
 
-/// An over-levelled attacker is petrified. The boss is level 20, so 29 is the
-/// first cursed level (Java's `> level + 8`).
+/// The boss is level 20 and curses attackers who are more than 8 levels above it, so from
+/// level 29 on.
 #[test]
 fn attacking_a_raid_boss_nine_levels_below_curses_the_attacker() {
     let (mut world, _db, _l) = curse_world();
@@ -71,8 +69,6 @@ fn attacking_a_raid_boss_nine_levels_below_curses_the_attacker() {
     );
 }
 
-/// Exactly 8 levels above is **not** cursed — the boundary Java writes as
-/// `> level + 8`, and the one an "improvement" to `>= 9` would move.
 #[test]
 fn eight_levels_above_is_not_cursed() {
     let (mut world, _db, _l) = curse_world();
@@ -125,8 +121,7 @@ fn casting_near_a_fighting_raid_boss_silences() {
     assert!(!has_buff(&world, PLAYER, RAID_CURSE2));
 }
 
-/// An **idle** boss curses nobody — casting near one that is not fighting is
-/// free, which is what keeps ordinary travel past a spawn point safe.
+/// A boss that is not fighting curses nobody.
 #[test]
 fn casting_near_an_idle_raid_boss_is_free() {
     let (mut world, _db, _l) = curse_world();
@@ -141,10 +136,7 @@ fn casting_near_an_idle_raid_boss_is_free() {
     );
 }
 
-/// End-to-end through the real damage path: the helper being right proves
-/// nothing if `apply_physical_damage` never calls it. Also pins Java's
-/// ordering — *"in retail you deal damage to raid before curse"* — so the hit
-/// that earns the curse still lands.
+/// The hit that causes the curse still does its damage.
 #[test]
 fn a_real_hit_curses_and_still_deals_its_damage() {
     let (mut world, _db, _l) = curse_world();
@@ -243,7 +235,7 @@ fn a_strong_servitor_that_casts_near_the_fight_is_silenced() {
     assert!(!has_buff(&world, PLAYER, RAID_CURSE));
 }
 
-/// The boss keeps the damage of a cursed attacker but no longer fights them.
+/// The damage done stays recorded, but the boss no longer attacks the cursed player.
 #[test]
 fn the_boss_and_its_minions_forget_the_cursed_attacker() {
     let (mut world, _db, _l) = curse_world();
@@ -261,7 +253,12 @@ fn the_boss_and_its_minions_forget_the_cursed_attacker() {
 
     combat::apply_physical_damage(&mut world, PLAYER, BOSS, 50.0, false, false);
     let is_fighting = |world: &World, npc: i32| {
-        world.objects.get_component::<NpcAi>(&npc).unwrap().intention == NpcIntention::Attack
+        world
+            .objects
+            .get_component::<NpcAi>(&npc)
+            .unwrap()
+            .intention
+            == NpcIntention::Attack
     };
     assert_eq!(hate_of_boss(&world, PLAYER), 0.0);
     assert!(!is_fighting(&world, minion));
@@ -324,10 +321,6 @@ fn raid_bosses_slow_strider_riders() {
     assert!(!slows_a_strider_rider(CORE, "GrandBoss"));
     assert!(!slows_a_strider_rider(39972, "Monster"));
 }
-
-// ---------------------------------------------------------------------------
-// Raid points (slice 2)
-// ---------------------------------------------------------------------------
 
 fn points_of(world: &World, oid: i32) -> i32 {
     world.raid_points.total(oid)
@@ -460,10 +453,19 @@ fn the_monthly_reset_pays_clan_reputation_and_wipes_the_points() {
     let mut clan = test_clan(clan_id, PLAYER);
     clan.members.push(clan_leader(PLAYER));
     world.clans.insert(clan_id, clan);
-    world.raid_points.0.entry(PLAYER).or_default().insert(BOSS_NPC, 10);
+    world
+        .raid_points
+        .0
+        .entry(PLAYER)
+        .or_default()
+        .insert(BOSS_NPC, 10);
     let before = world.clans[&clan_id].reputation_score;
     crate::game_loop::npc::raid_points::reset(&mut world);
-    assert_eq!(world.clans[&clan_id].reputation_score, before + 1250, "1st place");
+    assert_eq!(
+        world.clans[&clan_id].reputation_score,
+        before + 1250,
+        "1st place"
+    );
     assert!(world.raid_points.0.is_empty());
 }
 

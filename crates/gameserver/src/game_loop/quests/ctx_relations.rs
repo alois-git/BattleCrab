@@ -1,7 +1,5 @@
-//! CT_0 `Player` relation tests (`isInPartyWith`, `isInCommandChannelWith`,
-//! `isInClanWith`, `isInAllyWith`, `isOnSameSiegeSideWith`, `isAtWarWith`)
-//! for scripts, first used by `ai/others/NpcBuffers`. Each takes two player
-//! object ids and answers false for anything that is not a player.
+//! Questions about two players: same party, command channel, clan, alliance or siege side,
+//! or at war. The answer is false if one of the objects is not a player.
 
 use super::QuestCtx;
 use crate::game_loop::clans;
@@ -10,26 +8,22 @@ use crate::game_loop::party::command_channel::{cc_id_of_party, party_id_of};
 use crate::model::Player;
 
 impl QuestCtx<'_> {
-    /// `player.isInPartyWith(target)`.
     pub fn in_party_with(&self, player: i32, target: i32) -> bool {
         crate::game_loop::party::same_party(self.world, player, target)
     }
 
-    /// `player.isInCommandChannelWith(target)`: both parties in the same
-    /// command channel.
+    /// Whether the parties of both are in the same command channel.
     pub fn in_command_channel_with(&self, player: i32, target: i32) -> bool {
         let channel =
             |oid: i32| party_id_of(self.world, oid).and_then(|pid| cc_id_of_party(self.world, pid));
         matches!((channel(player), channel(target)), (Some(a), Some(b)) if a == b)
     }
 
-    /// `player.isInClanWith(target)`.
     pub fn in_clan_with(&self, player: i32, target: i32) -> bool {
         let clan = clans::clan_of_or_zero(self.world, player);
         clan != 0 && clan == clans::clan_of_or_zero(self.world, target)
     }
 
-    /// `player.isInAllyWith(target)`.
     pub fn in_ally_with(&self, player: i32, target: i32) -> bool {
         let ally_of = |oid: i32| {
             clans::clan_of(self.world, oid)
@@ -40,9 +34,8 @@ impl QuestCtx<'_> {
         ally != 0 && ally == ally_of(target)
     }
 
-    /// `player.isOnSameSiegeSideWith(target)`: `player` takes part in a
-    /// siege and stands in an active siege zone, and `target` has the same
-    /// siege state and side.
+    /// Whether both are on the same side of a siege. The player must also stand in an
+    /// active siege zone.
     pub fn on_same_siege_side_with(&self, player: i32, target: i32) -> bool {
         let (Some(a), Some(b)) = (
             self.world.objects.get_component::<Player>(&player),
@@ -56,13 +49,12 @@ impl QuestCtx<'_> {
             && a.siege_side == b.siege_side
     }
 
-    /// `player.isAtWarWith(target)`: `player`'s clan declared war on
-    /// `target`'s, neither of them an academy member.
+    /// Whether the player's clan has declared war on the target's clan. Members of an
+    /// academy do not count.
     pub fn at_war_with(&self, player: i32, target: i32) -> bool {
         clans::wars::player_at_war_with(self.world, player, target)
     }
 
-    /// `targetPlayer.getPvpFlag() != 0`.
     pub fn is_pvp_flagged(&self, player: i32) -> bool {
         self.world
             .objects
@@ -70,13 +62,11 @@ impl QuestCtx<'_> {
             .is_some_and(|s| s.flag != 0)
     }
 
-    /// `target.isInsideZone(ZoneId.PVP)`.
     pub fn in_pvp_zone(&self, oid: i32) -> bool {
         pvp::in_pvp_zone(self.world, oid)
     }
 
-    /// `player.updatePvPStatus(target)`: flag `player` for a hostile act on
-    /// `target`.
+    /// Flags the player for PvP because of a hostile act against the target.
     pub fn update_pvp_status_against(&mut self, player: i32, target: i32) {
         if self.simulated {
             return;

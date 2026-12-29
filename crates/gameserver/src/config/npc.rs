@@ -1,65 +1,49 @@
-//! `NPC.ini` — port of the `NPC_CONFIG_FILE` block of `Config.java`, scoped
-//! to the keys the G9 combat/AI slice consumes.
+//! `NPC.ini`, with a few keys from `General.ini` and `Player.ini`.
 
 use super::character::PLAYER_CONFIG_FILE;
 use crate::config::common::parse_tuples_separated_by_semicolon;
 use commons::config::PropertiesParser;
 
 pub const NPC_CONFIG_FILE: &str = "config/NPC.ini";
-/// The random-animation bounds live in `General.ini` in Java, not `NPC.ini`.
+/// The times between random animations are in this file.
 pub const GENERAL_CONFIG_FILE: &str = "config/General.ini";
 
 #[derive(Debug, Clone)]
 pub struct NpcConfig {
-    /// `DefaultCorpseTime` (seconds) — decay delay for NPCs whose template
-    /// carries no `<corpseTime>`.
+    /// `DefaultCorpseTime`: how many seconds a corpse stays if the template has no value.
     pub default_corpse_time: i32,
-    /// `MaxDriftRange` — how far a monster may wander/chase from its spawn
-    /// before AI walks it back home.
+    /// `MaxDriftRange`: how far a monster may be from its spawn point before it walks back.
     pub max_drift_range: i32,
-    /// `Min/MaxNpcAnimation` (seconds) — random social-animation interval for
-    /// non-attackable NPCs. `MaxNpcAnimation <= 0` disables animations
-    /// entirely (Java `hasRandomAnimation`).
+    /// The seconds between random animations of NPCs that cannot be attacked. A maximum of
+    /// 0 turns them off.
     pub min_npc_animation: i32,
     pub max_npc_animation: i32,
     /// `Min/MaxMonsterAnimation` (seconds) — same, for attackable NPCs.
     pub min_monster_animation: i32,
     pub max_monster_animation: i32,
-    /// `AltGameViewNpc` — when set, a *non-GM* player shift-clicking an NPC
-    /// opens the `NpcViewMod` info window (Java `Action` case 1 →
-    /// `Npc.onActionShift`) instead of a plain re-target.
+    /// A player who shift-clicks an NPC sees its information window. GMs always do.
     pub alt_game_view_npc: bool,
-    /// `ShowCrestWithoutQuest` — tax-zone NPCs fly the owning clan's crest
-    /// even when the castle's own `showNpcCrest` flag is off. `False` on this
-    /// dist, and nothing in Java ever sets the castle flag true, so the crest
-    /// display is operator-only.
+    /// NPCs in a castle's tax zone always show the crest of the owning clan. Otherwise the
+    /// castle decides it.
     pub show_crest_without_quest: bool,
-    /// `ShowNpcLevel` — prefix every monster's title with `Lv <level>`
-    /// (Java `Creature.getTitle()`'s custom-title branch). True on this dist.
+    /// Shows the level in the title of every monster.
     pub show_npc_level: bool,
-    /// `ShowNpcAggression` — append `[A]` (aggressive) / `[G]` (calls clan
-    /// help) to every monster's title. True on this dist.
+    /// Shows `[A]` in the title of aggressive monsters and `[G]` for those that call their
+    /// clan for help.
     pub show_npc_aggression: bool,
-    /// `EnableRandomEnchantEffect` — a custom rule giving every NPC's weapon a
-    /// random *visual* enchant level, i.e. the glow on a mob's blade (Java
-    /// `Npc` ctor: `Rnd.get(4, 21)`, rolled once per instance). Off in Java's
-    /// own default, **True on this dist**. When off the NPC shows its
-    /// template's `<equipment weaponEnchant>` instead.
+    /// Gives the weapon of every NPC a random glow, without any other effect. If false, the
+    /// NPC's template decides it.
     pub enable_random_enchant_effect: bool,
-    /// `AggroDistanceCheckEnabled` — the chase leash (`AttackableAI.thinkAttack`):
-    /// a monster dragged farther than the range below from its spawn drops
-    /// aggro and returns home. **True on this dist.**
+    /// A monster that is lured too far from its spawn point gives up and goes home.
     pub aggro_distance_check_enabled: bool,
-    /// `AggroDistanceCheckRange` — leash radius for a normal monster. Overridden
-    /// per spawn line by `<npc chaseRange="…">` (see [`crate::model::npc::Npc`]).
+    /// `AggroDistanceCheckRange`: how far a monster may chase a player. A spawn can have
+    /// its own value, see [`crate::model::npc::Npc`].
     pub aggro_distance_check_range: i32,
-    /// `AggroDistanceCheckRaids` — apply the leash to raid bosses too.
+    /// `AggroDistanceCheckRaids`: raid bosses have such a limit too.
     pub aggro_distance_check_raids: bool,
-    /// `AggroDistanceCheckRaidRange` — leash radius when the monster is a raid.
+    /// `AggroDistanceCheckRaidRange`: the limit for raid bosses.
     pub aggro_distance_check_raid_range: i32,
-    /// `AggroDistanceCheckInstances` — apply the leash inside instances too.
-    /// False on this dist (and in Java's default): an instanced monster is
-    /// already boxed in by the instance itself, so it is never leashed.
+    /// Whether this also applies inside instances.
     pub aggro_distance_check_instances: bool,
     /// `AggroDistanceCheckRestoreLife` — heal to full HP/MP on returning home.
     pub aggro_distance_check_restore_life: bool,
@@ -69,53 +53,33 @@ pub struct NpcConfig {
     /// `MinionChaosTime`: seconds between a raid minion's target-switch
     /// checks.
     pub minion_chaos_time: i32,
-    /// `RaidMinionRespawnTime` (ms, 300000 here) — how long a *raid* boss's
-    /// minion stays dead. A non-raid leader's minions don't come back at all
-    /// unless overridden below (Java's `respawnTime < 0 ? isRaid ? cfg : 0`).
+    /// How long the minion of a raid boss stays dead, in milliseconds. Other minions do not
+    /// come back unless the next setting says so.
     pub raid_minion_respawn_time: i32,
-    /// `CustomMinionsRespawnTime` — per-npc-id overrides in *seconds*
-    /// (`22450,30;22371,120;…`, 23 entries on this dist). Present ids bypass
-    /// the raid-only rule entirely, so a `0` here means "never respawn" even
-    /// for a raid minion.
+    /// The respawn time in seconds for the minions of certain NPCs. 0 means that they never
+    /// come back.
     pub custom_minions_respawn_time: std::collections::HashMap<i32, i32>,
-    /// `ForceDeleteMinions` (False here) — despawn a leader's minions when it
-    /// dies even if it isn't a raid boss.
+    /// `ForceDeleteMinions`: minions disappear when their leader dies, even without a raid
+    /// boss.
     pub force_delete_minions: bool,
-    /// `RaidHpRegenMultiplier` / `RaidMpRegenMultiplier` as fractions (Java
-    /// divides the percentage by 100). Both 100 % on this dist.
+    /// 1.0 is 100 %.
     pub raid_hp_regen_multiplier: f64,
     pub raid_mp_regen_multiplier: f64,
-    /// `HpRegenMultiplier` / `MpRegenMultiplier` from `Player.ini`, applied
-    /// to non-raid NPCs (Java reads the same globals for players and NPCs).
+    /// From `Player.ini`. They apply to players and to all NPCs except raid bosses.
     pub hp_regen_multiplier: f64,
-    /// `PetHpRegenMultiplier` / `PetMpRegenMultiplier` — Java's
-    /// `RegenHPFinalizer`/`RegenMPFinalizer` pet branch applies these to the
-    /// pet's own per-level regen, not the NPC multipliers above. Both 100
-    /// (×1.0) on this dist, so they only matter to a server that retunes them —
-    /// which is exactly why they should not be silently inlined as 1.0.
-    /// `DisableRaidCurse` — turns the anti-farming raid curse off entirely.
-    /// **False** on this dist (and in Java's default), so the curse is live.
+    /// Turns off the curse for players whose level is too high for a raid boss.
     pub disable_raid_curse: bool,
     pub raid_drop_protection_seconds: u64,
     pub pet_hp_regen_multiplier: f64,
     pub pet_mp_regen_multiplier: f64,
     pub mp_regen_multiplier: f64,
-    /// `CpRegenMultiplier` (`Player.ini`) — players only, since only players
-    /// have CP. Java applies it in `RegenCPFinalizer` exactly as its HP/MP
-    /// siblings do; it was the one of the three this port never parsed.
     pub cp_regen_multiplier: f64,
-    /// `AnnounceMammonSpawn` — announce the nearest town each time the
-    /// Merchant or Blacksmith of Mammon appears (`spawnSevenSignsNPC`).
+    /// `AnnounceMammonSpawn`: tells everyone which town the Merchant or the Blacksmith of
+    /// Mammon is close to.
     pub announce_mammon_spawn: bool,
 
-    // --- NPC.ini's remaining live keys (row 14) ---------------------------
-    /// `MaximumSlotsForPet` (Java `INVENTORY_MAXIMUM_PET`) — the pet bag's
-    /// slot count, and the limit the `GMViewItemList` header carries.
     pub inventory_maximum_pet: usize,
-    /// `Raid{P,M}{Attack,Defence}Multiplier`, already divided by 100 — Java
-    /// stores `getDouble(key, 100) / 100`, so the shipped `100` is **×1.0**
-    /// and reading the raw number as a multiplier would buff every raid boss
-    /// a hundredfold.
+    /// 1.0 is 100 %. The ini file has percent.
     pub raid_p_atk_multiplier: f64,
     pub raid_m_atk_multiplier: f64,
     pub raid_m_def_multiplier: f64,
@@ -129,20 +93,8 @@ pub struct NpcConfig {
     /// `CorpseConsumeSkillAllowedTimeBeforeDecay` (ms) — a corpse this close
     /// to decaying is too old to sweep or harvest.
     pub corpse_consume_skill_allowed_time_before_decay: i32,
-    // `AltAttackableNpcs` (second below) is wired — see its doc. The other
-    // three are **parsed and inert at the shipped values**, the same
-    // way `PvpConfig`'s anti-feed block is: each guards a Java branch that
-    // does nothing at the value this dist ships, so the port already agrees
-    // with it. They are carried so the values are visible and so a change of
-    // mind is an edit at one named place rather than a new concept.
-    //
-    /// `AltAttackableNpcs` — **False** on this dist (Java/retail default
-    /// `True`). It feeds `Npc.canBeAttacked()`, not
-    /// `isAttackable()`, and the one caller is `Creature.onForcedAttack`'s
-    /// `!target.canBeAttacked() && !allowPeaceAttack` refusal — so with it on
-    /// that refusal never fires for an NPC. Read by
-    /// `combat::target::npc_can_be_attacked` on the Ctrl-attack path; skills
-    /// never consult it (Java's `Enemy.java` doesn't either).
+    /// Whether players can force an attack (Ctrl) on NPCs that are not monsters. Skills do
+    /// not check it.
     pub alt_attackable_npcs: bool,
 }
 
@@ -181,7 +133,6 @@ impl Default for NpcConfig {
             hp_regen_multiplier: 1.0,
             mp_regen_multiplier: 1.0,
             announce_mammon_spawn: false,
-            // These thirteen match the dist as well as Java's own fallbacks.
             inventory_maximum_pet: 12,
             raid_p_atk_multiplier: 1.0,
             raid_m_atk_multiplier: 1.0,
@@ -262,7 +213,7 @@ impl NpcConfig {
             inventory_maximum_pet: p
                 .get_int("MaximumSlotsForPet", d.inventory_maximum_pet as i32)
                 .max(0) as usize,
-            // Java stores these already divided by 100 — see the field docs.
+            // The ini file has percent.
             raid_p_atk_multiplier: f64::from(p.get_float("RaidPAttackMultiplier", 100.0)) / 100.0,
             raid_m_atk_multiplier: f64::from(p.get_float("RaidMAttackMultiplier", 100.0)) / 100.0,
             raid_m_def_multiplier: f64::from(p.get_float("RaidMDefenceMultiplier", 100.0)) / 100.0,
@@ -289,8 +240,6 @@ impl NpcConfig {
 mod tests {
     use super::*;
 
-    /// CT_0's `NPC.ini` ships the weapon-glow rule and the level/aggression
-    /// display off.
     #[test]
     fn loads_dist_random_enchant_effect() {
         let root = crate::data::DIST_GAME;

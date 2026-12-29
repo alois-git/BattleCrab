@@ -1,6 +1,5 @@
-//! The matches (CT_0 `OlympiadManager.run`, `OlympiadGame`,
-//! `OlympiadGameTask`): pairing nobles into the 22 stadiums, the countdowns,
-//! the fight, the result and the trip home.
+//! The matches: choosing the opponents, the way into one of the 22 stadiums, the
+//! countdowns, the fight, the result and the way back.
 
 use super::fire_at;
 use super::registration::has_room_to_fight;
@@ -24,8 +23,8 @@ use crate::scheduler::ScheduledTask;
 use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 
-/// CT_0 `OlympiadManager.STADIUMS`: the centre of each arena. Fighter one
-/// stands 900 east of it, fighter two 900 west.
+/// The center of each stadium. One fighter starts 900 units east of it, the other 900 units
+/// west.
 pub(crate) const STADIUMS: [(i32, i32, i32); 22] = [
     (-20814, -21189, -3030),
     (-120324, -225077, -3331),
@@ -58,7 +57,6 @@ const MATCH_START_SPACING_MS: i64 = 1000;
 /// How often a running fight is checked for a winner, and the HP bars of the
 /// fighters are sent.
 const BATTLE_POLL_MS: i64 = 1000;
-/// The pause between the port into the stadium and the battle countdown.
 const PAUSE_AFTER_PORT_MS: u64 = 5000;
 /// The buffs each fighter gets as the fight starts.
 const FIGHTER_BUFFS: [(i32, i32); 2] = [(1086, 2), (1204, 1)]; // Haste, Wind Walk
@@ -67,7 +65,7 @@ const MAGE_BUFFS: [(i32, i32); 1] = [(1204, 2)]; // Wind Walk
 /// loses `points / divider`.
 const CLASSED_POINT_DIVIDER: i32 = 3;
 const NON_CLASSED_POINT_DIVIDER: i32 = 5;
-/// A noble who forfeits before the port loses `points / 3`.
+/// A noble who gives up before the teleport loses a third of the points.
 const FORFEIT_POINT_DIVIDER: i32 = 3;
 
 /// One step of a match's timeline, run by `ScheduledTask::OlympiadCountdown`.
@@ -75,7 +73,6 @@ const FORFEIT_POINT_DIVIDER: i32 = 3;
 enum Step {
     /// "You will be moved to the Olympiad Stadium in N seconds."
     MovedIn(i32),
-    /// Check both fighters, port them in, strip them, announce the match.
     Enter,
     /// "The Grand Olympiad match will start in N seconds."
     StartsIn(i32),
@@ -83,7 +80,7 @@ enum Step {
     Fight,
     /// "You will be moved back to town in N seconds."
     BackToTown(i32),
-    /// Restore both fighters, port them back and free the stadium.
+    /// Give both fighters back what they had, send them back and free the stadium.
     Finish,
 }
 
@@ -107,14 +104,14 @@ fn timeline(wait_time_secs: i64) -> Vec<(Step, u64)> {
     steps
 }
 
-/// `(seconds left, new pause in seconds)`: where each CT_0 countdown loop
-/// shortens its pause.
+/// As `(seconds left, new pause in seconds)`: the messages come more often near the end of
+/// a countdown.
 const TELEPORT_STEPS: &[(i32, i32)] = &[(60, 30), (30, 15), (15, 5), (5, 1)];
 const BATTLE_STEPS: &[(i32, i32)] = &[(15, 5), (10, 5), (5, 1)];
 const BACK_TO_TOWN_STEPS: &[(i32, i32)] = &[(10, 5), (5, 1)];
 
-/// CT_0's countdown loops: announce `i`, then pause `step` seconds, where the
-/// pause changes as `rules` say.
+/// A countdown from `from` seconds, with a message at each step. `rules` say when the pause
+/// between messages changes.
 fn countdown(
     steps: &mut Vec<(Step, u64)>,
     from: i32,
@@ -140,8 +137,7 @@ fn step_index(world: &World, target: Step) -> usize {
         .unwrap_or(0)
 }
 
-/// Java `Player.isInOlympiadMode()`: the player has been ported into a
-/// stadium for a match that is not over yet.
+/// Whether the player is in a stadium for a match that is not over.
 pub(crate) fn in_match(world: &World, object_id: i32) -> bool {
     world
         .olympiad
@@ -150,9 +146,8 @@ pub(crate) fn in_match(world: &World, object_id: i32) -> bool {
         .any(|m| m.is_fighting_in_arena(object_id))
 }
 
-/// `Player.isAutoAttackable`'s olympiad leg: a fighter in a stadium may only
-/// attack, and be attacked by, the opponent once the fight has started.
-/// `None` when the attacker is not in a match.
+/// Whether a fighter may attack the target. Only the opponent can be attacked, and only
+/// while the fight runs. `None` if the attacker is not in a match.
 pub(crate) fn match_attack_rule(world: &World, attacker: i32, target: i32) -> Option<bool> {
     let m = world
         .olympiad
@@ -162,7 +157,6 @@ pub(crate) fn match_attack_rule(world: &World, attacker: i32, target: i32) -> Op
     Some(m.started && m.has(target) && attacker != target)
 }
 
-/// The class lists with enough nobles waiting (`hasEnoughRegisteredClassed`).
 fn ready_classes(world: &World) -> Vec<i32> {
     let mut classes: Vec<i32> = world
         .olympiad
@@ -257,10 +251,7 @@ fn warn_of_delays(world: &mut World, no_class_is_ready: bool, is_non_classed_rea
     }
 }
 
-/// `OlympiadManager.nextOpponents`, one draw: take a random noble off the
-/// list. CT_0 draws the second index from the list's size *before* the first
-/// was removed, so one pairing in `size` throws and silently drops the first
-/// noble from the queue; the port draws from the remaining size.
+/// Takes a random noble from the list.
 fn take_random(world: &mut World, kind: CompetitionType, class_id: i32) -> i32 {
     let len = match kind {
         CompetitionType::NonClassed => world.olympiad.non_class_registers.len(),
@@ -508,8 +499,6 @@ fn check_defaulted(world: &mut World, m: &OlympiadMatch) -> bool {
     true
 }
 
-/// `OlympiadGame.portPlayersToArena`: remember where each fighter stood,
-/// stand them up and port them to their side of the stadium.
 fn port_in(world: &mut World, arena: usize) {
     let Some(m) = match_at(world, arena) else {
         return;
@@ -537,9 +526,8 @@ fn port_in(world: &mut World, arena: usize) {
     }
 }
 
-/// `OlympiadEnchantLimit` (-1 = none): CT_0 reads it whenever a stat is
-/// computed for a player in olympiad mode; the cached stats here are redone
-/// when the mode starts and ends.
+/// Limits the enchant levels that count for the player's stats (`OlympiadEnchantLimit`, -1
+/// for no limit). The stats must be computed again when the limit starts and ends.
 fn set_enchant_cap(world: &mut World, oid: i32, cap: Option<i32>) {
     let Some(inventory) = world
         .objects
@@ -682,8 +670,7 @@ fn take_match_skills(world: &mut World, oid: i32) {
         return;
     };
     if clan_id != 0 {
-        // The residential skills ride the clan-skill channel, so this takes
-        // the castle's as well.
+        // This also removes the skills of the castle.
         crate::game_loop::clans::clan_skills::remove_clan_skills_from_member(world, oid);
     }
     if is_hero {
@@ -705,9 +692,8 @@ fn take_match_skills(world: &mut World, oid: i32) {
     }
 }
 
-/// `PlayersStatusBack`: the clan, castle and hero skills come back. So do a
-/// clan leader's siege skills: CT_0 never takes them, but here they ride the
-/// clan-skill channel [`take_match_skills`] empties.
+/// Gives back the skills of the clan, the castle and the hero after the match. This
+/// includes the siege skills of a clan leader, which [`take_match_skills`] also removes.
 fn give_match_skills_back(world: &mut World, oid: i32) {
     let Some((clan_id, is_hero)) = world
         .objects
@@ -761,8 +747,7 @@ fn disable_shots(world: &mut World, oid: i32) {
     }
 }
 
-/// `OlympiadGame.announceGame`: every Olympiad Manager shouts that a match is
-/// about to begin.
+/// All Olympiad Managers announce the match.
 fn announce(world: &mut World, m: &OlympiadMatch) {
     let kind = match m.kind {
         CompetitionType::NonClassed => "class-free individual match",
@@ -1082,7 +1067,6 @@ fn reward_winner(world: &mut World, kind: CompetitionType, winner: i32) {
     }
 }
 
-/// `OlympiadGame.saveResults`: one row of `olympiad_fights`.
 fn save_fight(world: &World, m: &OlympiadMatch, winner: i32) {
     let _ = world.db.send(crate::db::DbCommand::SaveOlympiadFight {
         char_one_id: m.player_a,
@@ -1096,8 +1080,8 @@ fn save_fight(world: &World, m: &OlympiadMatch, winner: i32) {
     });
 }
 
-/// Give both fighters back what the match took, send them home, and free the
-/// stadium. A match that was cancelled before the port changes nobody.
+/// Ends the match: gives both fighters back what they had, sends them back and frees the
+/// stadium. If the match was cancelled before the teleport, the fighters are not changed.
 fn finish(world: &mut World, arena: usize) {
     let Some(m) = match_at(world, arena) else {
         return;
@@ -1139,7 +1123,6 @@ pub(crate) fn strip_buffs(world: &mut World, object_id: i32) {
     crate::game_loop::skills::effects::expire_active_buffs(world, object_id);
 }
 
-/// `setCurrentCp/Hp/Mp(max)`.
 fn heal_fully(world: &mut World, oid: i32) {
     let mut updates = Vec::new();
     if let Some(v) = world
@@ -1163,8 +1146,7 @@ fn heal_fully(world: &mut World, oid: i32) {
     }
 }
 
-/// `OlympiadGame.broadcastMessage`: to both fighters, and with `to_all` to the
-/// stadium's spectators too.
+/// Sends a message to both fighters, and with `to_all` also to the observers.
 fn broadcast_sm(world: &mut World, m: &OlympiadMatch, to_all: bool, sm: i16, params: &[SmParam]) {
     let mut to = vec![m.player_a, m.player_b];
     if to_all {
@@ -1175,7 +1157,6 @@ fn broadcast_sm(world: &mut World, m: &OlympiadMatch, to_all: bool, sm: i16, par
     }
 }
 
-/// CT_0 `ExOlympiadUserInfo(player, side)` for a fighter.
 pub(super) fn olympiad_user_info(world: &World, object_id: i32, side: u8) -> Option<Vec<u8>> {
     let p = world.objects.get_component::<Player>(&object_id)?;
     let v = world

@@ -1,6 +1,5 @@
-//! The server accepts a bypass or link only from a page it sent (CT_0
-//! `validateHtmlAction`), and only while the object that showed the page is
-//! within interaction range.
+//! The server only accepts a command or link from a page it sent, and only while the player
+//! is near the NPC that showed it.
 
 use super::*;
 use crate::game_loop::helpers::send_npc_html;
@@ -140,8 +139,7 @@ fn only_an_html_link_on_the_open_page_is_served() {
     assert!(served_page(&mut rx).is_some(), "the link on the page");
 }
 
-/// The tutorial window used to run `Quest <Name> <event>` for any quest, with
-/// no NPC and from anywhere: Q362's reward could be collected remotely.
+/// Without this, a player could collect quest rewards from anywhere.
 #[test]
 fn a_tutorial_quest_command_runs_nothing() {
     const Q: &str = "Q00362_BardsMandolin";

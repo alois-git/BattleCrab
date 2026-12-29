@@ -1,11 +1,11 @@
-//! An Ice Merchant's Dream (648) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00648_AnIceMerchantsDream/Q00648_AnIceMerchantsDream.java`.
+//! Quest 648: An Ice Merchant's Dream.
 //!
-//! Rafforty buys or trades the ice crystals; at the Ice Shelf a player
-//! carves a Silver Ice Crystal into a Black one: `exCond` holds the target
-//! (tens digit, 1–4) and the strokes so far (units: chisel 1, hammer 2), and
-//! the carving succeeds when the units digit plus the final tool's offset
-//! (knife 0, file 2) equals the tens digit.
+//! Rafforty buys or trades the ice crystals. At the Ice Shelf a player can carve a Silver
+//! Ice Crystal into a Black one.
+//!
+//! `exCond` holds the target in its tens digit (1 to 4) and the strokes so far in its ones
+//! digit (chisel 1, hammer 2). The carving succeeds if the ones digit plus the value of the
+//! final tool (knife 0, file 2) equals the tens digit.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -121,7 +121,7 @@ impl QuestScript for Q00648AnIceMerchantsDream {
             }
             "32020-20.htm" | "32020-22.htm" => ctx.exit_quest(true, true),
             _ if event.starts_with("32020-17") => {
-                // Java's map lookup misses on an unknown key and throws.
+                // Nothing happens for an unknown reward.
                 let key = event.chars().nth(8)?;
                 let &(_, price, count, reward) = REWARDS.iter().find(|r| r.0 == key)?;
                 if ctx.quest_items_count(price) >= count {
@@ -187,14 +187,25 @@ impl QuestScript for Q00648AnIceMerchantsDream {
             }
             state::STARTED => {
                 if rafforty {
-                    let has_crystal = ctx.has_at_least_one_quest_item(&[SILVER_ICE_CRYSTAL, BLACK_ICE_CRYSTAL]);
+                    let has_crystal =
+                        ctx.has_at_least_one_quest_item(&[SILVER_ICE_CRYSTAL, BLACK_ICE_CRYSTAL]);
                     if ctx.other_quest_completed(THE_OTHER_SIDE_OF_TRUTH) {
-                        htmltext = if has_crystal { "32020-11.htm" } else { "32020-09.htm" }.into();
+                        htmltext = if has_crystal {
+                            "32020-11.htm"
+                        } else {
+                            "32020-09.htm"
+                        }
+                        .into();
                         if ctx.is_cond(1) {
                             ctx.set_cond(2, true);
                         }
                     } else {
-                        htmltext = if has_crystal { "32020-10.htm" } else { "32020-08.htm" }.into();
+                        htmltext = if has_crystal {
+                            "32020-10.htm"
+                        } else {
+                            "32020-08.htm"
+                        }
+                        .into();
                     }
                 } else if !ctx.has_quest_items(&[SILVER_ICE_CRYSTAL]) {
                     htmltext = "32023-02.htm".into();

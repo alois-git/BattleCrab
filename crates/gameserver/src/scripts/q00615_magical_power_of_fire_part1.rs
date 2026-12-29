@@ -1,7 +1,7 @@
-//! Magical Power of Fire - Part 1 (615) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00615_MagicalPowerOfFirePart1/Q00615_MagicalPowerOfFirePart1.java`.
+//! Quest 615: Magical Power of Fire - Part 1.
 //!
-//! The red totem is stolen from Asefa's box, if no enemy saw you first. The logic is shared with its mirror in
+//! The player steals the red totem from Asefa's box, if no enemy has seen them before. The
+//! rules are shared with another quest in
 //! [`ketra_varka_quests`](super::ketra_varka_quests).
 
 use super::ketra_varka_quests::*;

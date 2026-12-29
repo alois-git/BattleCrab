@@ -1,7 +1,6 @@
-//! War with Ketra Orcs (612) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00612_BattleAgainstKetraOrcs/Q00612_BattleAgainstKetraOrcs.java`.
+//! Quest 612: War with Ketra Orcs.
 //!
-//! Ketra molars buy Seeds, 20 for every 100. The logic is shared with its mirror in
+//! Ketra molars buy Seeds, 20 for every 100. The rules are shared with another quest in
 //! [`ketra_varka_quests`](super::ketra_varka_quests).
 
 use super::ketra_varka_quests::*;

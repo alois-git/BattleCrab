@@ -1,5 +1,4 @@
-//! Bones Tell the Future (320) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00320_BonesTellTheFuture/Q00320_BonesTellTheFuture.java`.
+//! Quest 320: Bones Tell the Future.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -96,7 +95,13 @@ impl QuestScript for Q00320BonesTellTheFuture {
         if !ctx.has_qs() || !ctx.is_cond(1) {
             return;
         }
-        if ctx.roll(100) < if ctx.npc_id == SKELETON_HUNTER { 18 } else { 20 } {
+        if ctx.roll(100)
+            < if ctx.npc_id == SKELETON_HUNTER {
+                18
+            } else {
+                20
+            }
+        {
             ctx.give_items(BONE_FRAGMENT, 1);
             if ctx.quest_items_count(BONE_FRAGMENT) < 10 {
                 ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

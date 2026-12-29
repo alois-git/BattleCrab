@@ -1,5 +1,4 @@
-//! Tests of the CT_0 quests Q380–Q432. Same patterns as
-//! `ct0_q222_q263.rs`: real bypasses, pages compared with the shipped files.
+//! Tests of quests 380 to 432.
 
 use super::ct0_q222_q263::{event_page, give, kill_with, quest_rows, setup, talk_page};
 use super::*;
@@ -21,7 +20,11 @@ const BOARD_IN_ORDER: [i32; 8] = [8, 7, 6, 5, 4, 3, 2, 1];
 #[test]
 fn q00380_bring_out_the_flavor_of_ingredients() {
     const Q: &str = "Q00380_BringOutTheFlavorOfIngredients";
-    let (mut w, mut rx, n) = setup(24, &items([5895, 5896, 5897, 1831, 5960, 5959], &[]), &[30069]);
+    let (mut w, mut rx, n) = setup(
+        24,
+        &items([5895, 5896, 5897, 1831, 5960, 5959], &[]),
+        &[30069],
+    );
     talk_page!(w, rx, n[0], Q, "30069-01.htm");
     event_page!(w, rx, n[0], Q, "30069-04.htm", "30069-04.htm");
     // Fixed exploit: the recipe link does nothing before cond 6.
@@ -38,7 +41,10 @@ fn q00380_bring_out_the_flavor_of_ingredients() {
     talk_page!(w, rx, n[0], Q, "30069-06.htm");
     give(&mut w, 1831, 2);
     talk_page!(w, rx, n[0], Q, "30069-07.htm");
-    assert_eq!((item_count(&w, PLAYER, 5895), item_count(&w, PLAYER, 1831)), (0, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 5895), item_count(&w, PLAYER, 1831)),
+        (0, 0)
+    );
     talk_page!(w, rx, n[0], Q, "30069-08.htm");
     talk_page!(w, rx, n[0], Q, "30069-09.htm");
     talk_page!(w, rx, n[0], Q, "30069-10.htm");
@@ -53,7 +59,10 @@ fn q00380_bring_out_the_flavor_of_ingredients() {
     w.force_rolls([55]);
     talk_page!(w, rx, n[0], Q, "30069-11.htm");
     talk_page!(w, rx, n[0], Q, "30069-12.htm");
-    assert_eq!((item_count(&w, PLAYER, 5960), item_count(&w, PLAYER, 5959)), (2, 2));
+    assert_eq!(
+        (item_count(&w, PLAYER, 5960), item_count(&w, PLAYER, 5959)),
+        (2, 2)
+    );
     assert!(done(&w, Q));
 }
 
@@ -61,8 +70,11 @@ fn q00380_bring_out_the_flavor_of_ingredients() {
 fn q00381_and_q00382_royal_membership_and_kails_coin() {
     const Q81: &str = "Q00381_LetsBecomeARoyalMember";
     const Q82: &str = "Q00382_KailsMagicCoin";
-    let (mut w, mut rx, n) =
-        setup(55, &items([5899, 5900, 7569, 5961, 5962, 5963], &[3813, 5898]), &[30232, 30090, 30687]);
+    let (mut w, mut rx, n) = setup(
+        55,
+        &items([5899, 5900, 7569, 5961, 5962, 5963], &[3813, 5898]),
+        &[30232, 30090, 30687],
+    );
     let (sorint, sandra, vergara) = (n[0], n[1], n[2]);
     talk_page!(w, rx, sorint, Q81, "30232-02.htm");
     give(&mut w, 3813, 1);
@@ -73,7 +85,11 @@ fn q00381_and_q00382_royal_membership_and_kails_coin() {
     talk_page!(w, rx, sorint, Q81, "30232-05.htm");
     talk_page!(w, rx, sandra, Q81, "30090-01.htm");
     kill_with(&mut w, 27316, &[]);
-    assert_eq!(item_count(&w, PLAYER, 7569), 0, "no clover coin before Sandra asks");
+    assert_eq!(
+        item_count(&w, PLAYER, 7569),
+        0,
+        "no clover coin before Sandra asks"
+    );
     event_page!(w, rx, sandra, Q81, "30090-02.htm", "30090-02.htm");
     kill_with(&mut w, 27316, &[]);
     talk_page!(w, rx, sandra, Q81, "30090-04.htm");
@@ -85,21 +101,32 @@ fn q00381_and_q00382_royal_membership_and_kails_coin() {
     event_page!(w, rx, vergara, Q82, "30687-03.htm", "30687-03.htm");
     kill_with(&mut w, 21022, &[0, 2]);
     kill_with(&mut w, 21017, &[1]);
-    assert_eq!((item_count(&w, PLAYER, 5963), item_count(&w, PLAYER, 5961)), (1, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 5963), item_count(&w, PLAYER, 5961)),
+        (1, 0)
+    );
     talk_page!(w, rx, vergara, Q82, "30687-04.htm");
 }
 
 #[test]
 fn q00383_treasure_hunt() {
     const Q: &str = "Q00383_TreasureHunt";
-    let (mut w, mut rx, n) = setup(42, &items([5915, 1661], &[2450, 4481, 1337, 4408]), &[30890, 31148]);
+    let (mut w, mut rx, n) = setup(
+        42,
+        &items([5915, 1661], &[2450, 4481, 1337, 4408]),
+        &[30890, 31148],
+    );
     let (espen, chest) = (n[0], n[1]);
     give(&mut w, 5915, 2);
     give(&mut w, 1661, 1);
     talk_page!(w, rx, espen, Q, "30890-02.htm");
     let adena = adena_of(&w, PLAYER);
     event_page!(w, rx, espen, Q, "30890-04.htm", "30890-04.htm");
-    assert_eq!((adena_of(&w, PLAYER) - adena, item_count(&w, PLAYER, 5915)), (1000, 1), "a map sold");
+    assert_eq!(
+        (adena_of(&w, PLAYER) - adena, item_count(&w, PLAYER, 5915)),
+        (1000, 1),
+        "a map sold"
+    );
     event_page!(w, rx, espen, Q, "30890-07.htm", "30890-07.htm");
     // Fixed exploit: the chest does not open before the map is handed over.
     assert_eq!(event(&mut w, &mut rx, Q, "31148-02.htm"), None);
@@ -110,7 +137,10 @@ fn q00383_treasure_hunt() {
     let adena = adena_of(&w, PLAYER);
     event_page!(w, rx, chest, Q, "31148-02.htm", "31148-02.htm");
     assert_eq!(
-        ([2450, 4481, 1337, 4408].map(|i| item_count(&w, PLAYER, i)), adena_of(&w, PLAYER) - adena),
+        (
+            [2450, 4481, 1337, 4408].map(|i| item_count(&w, PLAYER, i)),
+            adena_of(&w, PLAYER) - adena
+        ),
         ([1, 0, 0, 1], 800),
         "a table missed pays its adena"
     );
@@ -129,7 +159,10 @@ fn q00385_yoke_of_the_past() {
     assert_eq!(item_count(&w, PLAYER, 5902), 1);
     give(&mut w, 5902, 2);
     talk_page!(w, rx, n[0], Q, "09.htm");
-    assert_eq!((item_count(&w, PLAYER, 5965), item_count(&w, PLAYER, 5902)), (3, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 5965), item_count(&w, PLAYER, 5902)),
+        (3, 0)
+    );
     event_page!(w, rx, n[0], Q, "10.htm", "10.htm");
     assert!(done(&w, Q));
 }
@@ -151,7 +184,11 @@ fn q00384_warehouse_keepers_pastime_bingo() {
     event_page!(w, rx, cliff, Q, "8", "30182-11.html");
     w.force_rolls(BOARD_IN_ORDER);
     event_page!(w, rx, cliff, Q, "7", "30182-10.html");
-    assert_eq!(item_count(&w, PLAYER, 5964), 0, "10 medals for the small game");
+    assert_eq!(
+        item_count(&w, PLAYER, 5964),
+        0,
+        "10 medals for the small game"
+    );
     // Picks 1, 2, 3, 5, 7 and 9 make the top row and both diagonals.
     let first = event(&mut w, &mut rx, Q, "10").expect("first pick");
     assert!(!first.contains("<?Cell"), "the board is filled in");
@@ -161,12 +198,20 @@ fn q00384_warehouse_keepers_pastime_bingo() {
     // A number already picked shows the "already chosen" page for the count.
     let again = event(&mut w, &mut rx, Q, "19").expect("repeat pick");
     let chosen = page("Q00384_WarehouseKeepersPastime", "30182-21.html", cliff);
-    assert_eq!(again[..120], chosen[..120], "the 'already chosen' page for four picks");
+    assert_eq!(
+        again[..120],
+        chosen[..120],
+        "the 'already chosen' page for four picks"
+    );
     assert!(event(&mut w, &mut rx, Q, "25").is_some(), "pick 7");
     w.force_rolls([0]);
     let last = event(&mut w, &mut rx, Q, "63").expect("sixth pick");
     assert!(last.contains("ff0000"), "the whole board, picks in red");
-    assert_eq!(item_count(&w, PLAYER, 1888), 1, "three lines in the small game: synthesis cokes");
+    assert_eq!(
+        item_count(&w, PLAYER, 1888),
+        1,
+        "three lines in the small game: synthesis cokes"
+    );
     // A seventh pick pays nothing.
     let _ = event(&mut w, &mut rx, Q, "60");
     assert_eq!(item_count(&w, PLAYER, 1888), 1);
@@ -181,7 +226,11 @@ fn q00384_warehouse_keepers_pastime_bingo() {
     }
     w.force_rolls([0]);
     assert!(event(&mut w, &mut rx, Q, "63").is_some());
-    assert_eq!(item_count(&w, PLAYER, 4041), 1, "no line in the small game: mold hardener");
+    assert_eq!(
+        item_count(&w, PLAYER, 4041),
+        1,
+        "no line in the small game: mold hardener"
+    );
     talk_page!(w, rx, cliff, Q, "30182-06.html");
     event_page!(w, rx, cliff, Q, "6", "30182-08.html");
     assert!(done(&w, Q));
@@ -209,7 +258,11 @@ fn q00386_stolen_dignity_bingo() {
     }
     w.force_rolls([0]);
     assert!(event(&mut w, &mut rx, Q, "63").is_some());
-    assert_eq!(item_count(&w, PLAYER, 5529), 4, "three lines: four Dragon Slayer edges");
+    assert_eq!(
+        item_count(&w, PLAYER, 5529),
+        4,
+        "three lines: four Dragon Slayer edges"
+    );
 }
 
 #[test]
@@ -256,7 +309,6 @@ fn q00431_and_q00432_echo_crystals() {
     kill_with(&mut w, 21103, &[1]);
     kill_with(&mut w, 21103, &[0]);
     talk_page!(w, rx, octavia, Q32, "31043-04.htm");
-    // Fixed CT_0 bug: Octavia pays at cond 2 (CT_0 checked cond 1).
     event_page!(w, rx, octavia, Q32, "31043-06.htm", "31043-05.htm");
     assert_eq!(item_count(&w, PLAYER, 7061), 25);
     assert!(done(&w, Q32));
@@ -268,14 +320,24 @@ fn echo_crystals_from_a_score() {
     const TRAVEL_SCORE: i32 = 4410;
     const TRAVEL_CRYSTAL: i32 = 4411;
     let (mut w, mut rx, n) = setup(20, &items([], &[TRAVEL_SCORE, TRAVEL_CRYSTAL]), &[31042]);
-    let default_page = std::fs::read_to_string("../../dist/game/data/html/default/31042.htm").unwrap();
-    assert!(default_page.contains("Script EchoCrystals 4410\">[Create an Echo Crystal - Travel Theme]"));
-    assert!(talk(&mut w, &mut rx, n[0], "EchoCrystals").unwrap().contains("Echo Crystals"));
+    let default_page =
+        std::fs::read_to_string("../../dist/game/data/html/default/31042.htm").unwrap();
+    assert!(
+        default_page.contains("Script EchoCrystals 4410\">[Create an Echo Crystal - Travel Theme]")
+    );
+    assert!(
+        talk(&mut w, &mut rx, n[0], "EchoCrystals")
+            .unwrap()
+            .contains("Echo Crystals")
+    );
     let mut order = |w: &mut World| event(w, &mut rx, "EchoCrystals", "4410").unwrap();
     assert!(order(&mut w).contains("if you don't bring me a score"));
     give(&mut w, TRAVEL_SCORE, 1);
     assert!(order(&mut w).contains("it'll cost you 200 adena"));
     give(&mut w, 57, 250);
     assert!(order(&mut w).contains("Here is your crystal"));
-    assert_eq!([TRAVEL_CRYSTAL, TRAVEL_SCORE, 57].map(|item| item_count(&w, PLAYER, item)), [1, 1, 50]);
+    assert_eq!(
+        [TRAVEL_CRYSTAL, TRAVEL_SCORE, 57].map(|item| item_count(&w, PLAYER, item)),
+        [1, 1, 50]
+    );
 }

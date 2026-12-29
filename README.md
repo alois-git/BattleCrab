@@ -78,8 +78,8 @@ datapack is in this repository.
 
 ```sh
 cargo build --release
-./target/release/l2r-migrate up -u "jdbc:sqlite:$PWD/interlude.db"
-export DB="jdbc:sqlite:$PWD/interlude.db?journal_mode=WAL&busy_timeout=5000"
+./target/release/l2r-migrate up -u "jdbc:sqlite:$PWD/battlecrab.db"
+export DB="jdbc:sqlite:$PWD/battlecrab.db?journal_mode=WAL&busy_timeout=5000"
 
 # terminal 1, from the repository root
 DIST_LOGIN_CONFIG_LOGINSERVER_URL="$DB" ./target/release/loginserver

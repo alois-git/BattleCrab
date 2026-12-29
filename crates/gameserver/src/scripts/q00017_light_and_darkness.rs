@@ -1,5 +1,4 @@
-//! Light and Darkness (17) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00017_LightAndDarkness/Q00017_LightAndDarkness.java`.
+//! Quest 17: Light and Darkness.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -37,7 +36,13 @@ impl QuestScript for Q00017LightAndDarkness {
     }
 
     fn talk_npcs(&self) -> &[i32] {
-        &[HIERARCH, SAINT_ALTAR_1, SAINT_ALTAR_2, SAINT_ALTAR_3, SAINT_ALTAR_4]
+        &[
+            HIERARCH,
+            SAINT_ALTAR_1,
+            SAINT_ALTAR_2,
+            SAINT_ALTAR_3,
+            SAINT_ALTAR_4,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {

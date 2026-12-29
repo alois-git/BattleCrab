@@ -1,12 +1,5 @@
-//! Shared helpers for the packet handlers, split by theme: lookups, sends,
-//! broadcasts, vitals, inventory and position.
-//!
-//! The `pub(crate) use` lines below re-export this module's **own** submodules,
-//! which is the whole point of the split. Nothing else belongs here: a symbol
-//! that lives in another module is imported from that module by every caller,
-//! never forwarded through this one. A convenience re-export would make
-//! `helpers` look like the home of something it does not own — `ms_to_ticks`
-//! belongs to `crate::scheduler`, `npc_say` to `npc::say`, and so on.
+//! Small functions that many handlers share. Only functions of the modules below are
+//! exported here.
 
 mod html;
 mod lookup;
@@ -33,5 +26,6 @@ pub(crate) use send::{
 };
 pub(crate) use vitals::{
     absorb_into_hp, hp_fraction, hp_pair, in_zone, is_dead, is_friend, recalculate_player_stats,
-    recalculate_player_stats_and_vitals, restore_hp_mp, spend_mp, stat_add, stat_mul, stat_value, vitals_pair,
+    recalculate_player_stats_and_vitals, restore_hp_mp, spend_mp, stat_add, stat_mul, stat_value,
+    vitals_pair,
 };

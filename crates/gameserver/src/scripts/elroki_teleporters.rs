@@ -1,5 +1,4 @@
-//! `ai/areas/PrimevalIsle/ElrokiTeleporters` — Orahochin and Gariachin
-//! ferry players across the Elroki chasm, but refuse anyone in combat.
+//! Orahochin and Gariachin take players across the Elroki chasm, but not during combat.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::combat::AttackState;
@@ -50,7 +49,11 @@ impl QuestScript for ElrokiTeleporters {
         if in_combat {
             return Some(format!("{}-no.html", ctx.npc_id));
         }
-        let (x, y, z) = if ctx.npc_id == ORAHOCHIN { TELEPORT_ORAHOCHIN } else { TELEPORT_GARIACHIN };
+        let (x, y, z) = if ctx.npc_id == ORAHOCHIN {
+            TELEPORT_ORAHOCHIN
+        } else {
+            TELEPORT_GARIACHIN
+        };
         ctx.teleport_to(x, y, z);
         None
     }

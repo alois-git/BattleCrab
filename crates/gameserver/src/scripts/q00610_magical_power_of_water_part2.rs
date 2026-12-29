@@ -1,7 +1,7 @@
-//! Magical Power of Water - Part 2 (610) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00610_MagicalPowerOfWaterPart2/Q00610_MagicalPowerOfWaterPart2.java`.
+//! Quest 610: Magical Power of Water - Part 2.
 //!
-//! The green totem summons Varka's guardian Ashutar at the Varka totem; his heart ends the quest. The logic is shared with its mirror in
+//! The green totem summons Varka's guardian Ashutar at the Varka totem. His heart ends the
+//! quest. The rules are shared with another quest in
 //! [`ketra_varka_quests`](super::ketra_varka_quests).
 
 use super::ketra_varka_quests::*;

@@ -1,5 +1,4 @@
-//! Family Honor (355) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00355_FamilyHonor/Q00355_FamilyHonor.java`.
+//! Quest 355: Family Honor.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -57,7 +56,12 @@ impl QuestScript for Q00355FamilyHonor {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[TIMAK_ORC_TROOP_LEADER, TIMAK_ORC_TROOP_SHAMAN, TIMAK_ORC_TROOP_WARRIOR, TIMAK_ORC_TROOP_ARCHER]
+        &[
+            TIMAK_ORC_TROOP_LEADER,
+            TIMAK_ORC_TROOP_SHAMAN,
+            TIMAK_ORC_TROOP_WARRIOR,
+            TIMAK_ORC_TROOP_ARCHER,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -128,11 +132,21 @@ impl QuestScript for Q00355FamilyHonor {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30181-0a.htm" } else { "30181-0.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30181-0a.htm"
+                } else {
+                    "30181-0.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.npc_id {
                 GALIBREDO => {
-                    htmltext = if ctx.has_quest_items(&[GALIBREDO_BUST]) { "30181-3a.htm" } else { "30181-3.htm" }.into();
+                    htmltext = if ctx.has_quest_items(&[GALIBREDO_BUST]) {
+                        "30181-3a.htm"
+                    } else {
+                        "30181-3.htm"
+                    }
+                    .into();
                 }
                 PATRIN => htmltext = "30929-0.htm".into(),
                 _ => {}

@@ -3,11 +3,8 @@
 
 use super::*;
 
-/// A single-target debuff (Decrease Speed 1160) that passes its landing roll
-/// slows the mob server-side (base 120 × 0.80 = 96) and shows the caster the
-/// computed landing chance. Against the level-5 test mob the rate constrains to
-/// the 95 cap; the forced roll (0) is below it, so the debuff lands. The first
-/// forced value feeds the unconditional magic-crit roll, the second the land roll.
+/// Decrease Speed (1160) slows the monster from 120 to 96. The first roll is for a magic
+/// critical and the second for the debuff.
 #[test]
 fn single_target_debuff_lands_and_reports_chance() {
     use model::components::stats::Speeds;
@@ -37,8 +34,7 @@ fn single_target_debuff_lands_and_reports_chance() {
         "run speed debuffed to 96, got {speed}"
     );
 
-    // CT_0 `Formulas.calcEffectSuccess` reports only a resist; a landed
-    // debuff sends the caster no resist line.
+    // The caster gets a message only when the debuff fails.
     let msgs = drain(&mut a_rx);
     assert!(
         !msgs
@@ -80,7 +76,6 @@ fn single_target_debuff_resisted_leaves_target_and_reports() {
     );
 
     let msgs = drain(&mut a_rx);
-    // CT_0: the caster is told `S1_HAS_RESISTED_YOUR_S2` (target + skill).
     assert!(
         msgs.iter()
             .any(|p| sysmsg_id(p) == Some(server_packets::sm_ids::S1_HAS_RESISTED_YOUR_S2)),
@@ -88,14 +83,7 @@ fn single_target_debuff_resisted_leaves_target_and_reports() {
     );
 }
 
-/// **The debuff's `<trait>` meets the target's `DefenceTrait`.** The dist's
-/// stuns (Stun Attack 100, Shield Bash 352, …) declare `<trait>SHOCK`, which
-/// the parse test above pins; here the fixture debuff borrows that trait so the
-/// *consumption* side is visible. Against an unprotected mob the rate
-/// constrains to the 95 cap, but a target made invulnerable to SHOCK drags the
-/// same cast down to **0** — invulnerability skips the clamp, so the reported
-/// chance drops all the way out of the retail range. That number is the proof
-/// that `calcGeneralTraitBonus` reaches the landing roll.
+/// A target that is immune to stuns (`SHOCK`) has a chance of 0, below the usual minimum.
 #[test]
 fn a_shock_debuff_is_scaled_by_the_targets_shock_defence() {
     use crate::game_loop::skills::effects::merge_defence_traits;
@@ -113,9 +101,7 @@ fn a_shock_debuff_is_scaled_by_the_targets_shock_defence() {
         .clone();
     skill.trait_type = TraitType::Shock;
 
-    // CT_0 no longer reports the chance, so probe the rate with a low roll:
-    // unprotected, the rate clamps to the 95 cap and a roll of 0 lands (no
-    // resist line).
+    // With a roll of 0, the debuff always succeeds against a target that is not immune.
     let resisted = |msgs: &[Vec<u8>]| {
         msgs.iter()
             .any(|p| sysmsg_id(p) == Some(server_packets::sm_ids::S1_HAS_RESISTED_YOUR_S2))
@@ -140,17 +126,7 @@ fn a_shock_debuff_is_scaled_by_the_targets_shock_defence() {
     );
 }
 
-/// G19 `AttackTrait` effect: "Detect Beast Weakness" (80, real dist data,
-/// self-target, `abnormalTime` 600 s) lands as an icon-only buff — before
-/// this slice the effect name wasn't recognized, so the whole "Detect
-/// <Category> Weakness" family (Insect/Beast/Animal/Dragon/Plant, Eye of
-/// Hunter/Slayer) fell through the empty-effects guard and never landed at
-/// all (no icon, nothing). It's a peculiar effect to port: even on the real
-/// Java server it's functionally inert (see the doc comment on
-/// `SkillEffect::AttackTrait` — `Formulas.calcWeaknessBonus` needs a
-/// matching NPC-side `DefenceTrait`, and nothing in this datapack ever sets
-/// one), so this test only checks that the buff *lands and expires*
-/// correctly, not any damage change.
+/// Detect Beast Weakness (80) shows an icon and ends after its time.
 #[test]
 fn attack_trait_lands_as_an_icon_only_buff() {
     let (mut world, ..) = test_world();
@@ -183,22 +159,14 @@ fn attack_trait_lands_as_an_icon_only_buff() {
     assert_eq!(pbuffs(&world, 5701), 0, "expires after abnormalTime");
 }
 
-/// G19 `DamageBlock` effect: Celestial Shield (1418, real dist data,
-/// `isMagic`, self-targetable via `targetType TARGET`) sets `HP_BLOCK` +
-/// `MP_BLOCK` — previously silently dropped, so this and the other four
-/// short invulnerability shields (Flames of Invincibility, Dance of Medusa,
-/// Sonic/Force Barrier) did nothing on cast. `HP_BLOCK`'s real consumer is
-/// `game_loop::combat::apply_physical_damage`'s new choke-point gate: a huge
-/// non-DoT hit does nothing while the shield is up, but a DoT tick (Java's
-/// one exemption besides a skill's own HP cost) still lands.
+/// Celestial Shield (1418) blocks all damage except damage over time.
 #[test]
 fn damage_block_refuses_incoming_hp_damage_except_a_dot() {
     let (mut world, ..) = test_world();
     world.data = dist::game_data_owned();
 
-    // isMagic: needs a real magic casting speed, like the EnemyNot slice's
-    // own test found — a level-1 default (Fighter, class 0) stretches the
-    // nominal 4 s cast into minutes.
+    // The cast time depends on the casting speed. A fighter would need minutes for this
+    // skill.
     let mut chr = dummy_char(5801, "Shielded");
     chr.class_id = 10;
     chr.base_class_id = 10;
@@ -245,7 +213,7 @@ fn damage_block_refuses_incoming_hp_damage_except_a_dot() {
         hp_before,
         "HP_BLOCK refuses a normal hit"
     );
-    // A DoT tick: Java's one exemption besides a skill's own HP cost.
+    // Damage over time still counts.
     combat::apply_physical_damage(&mut world, 90001, 5801, 5.0, true, false);
     assert_eq!(
         pvit(&world, 5801).cur_hp,
@@ -254,11 +222,6 @@ fn damage_block_refuses_incoming_hp_damage_except_a_dot() {
     );
 }
 
-/// **A trait resistance makes you harder to execute.** Java's `Lethal` scales
-/// both kill chances by `calcAttributeBonus * calcGeneralTraitBonus(…, false)`;
-/// the port applied only the attribute half, with a comment saying the trait
-/// half "stays unported with the trait system". The trait system landed, and
-/// nothing existed to make that claim fail.
 #[test]
 fn a_trait_resistance_lowers_the_lethal_chance() {
     use model::skill::effects::SkillEffect;

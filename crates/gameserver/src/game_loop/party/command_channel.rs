@@ -1,19 +1,5 @@
-//! Command channels (MPCC) — port of `model/CommandChannel` and the
-//! `RequestExAskJoinMPCC` (0xD0:0x06) / `RequestExAcceptJoinMPCC` (0x07) /
-//! `RequestExOustFromMPCC` (0x08) / `RequestExMPCCShowPartyMembersInfo`
-//! (0x2D) flows, plus the `Party`-side propagation rules (member join/leave,
-//! leader change, party collapse).
-//!
-//! Deliberate divergences from Java (each a documented Mobius hazard):
-//! - `disbandChannel` iterates a snapshot with the registry entry removed
-//!   first — Java mutates `_parties` while iterating and can recurse into
-//!   itself through `removeParty` (`CommandChannel.java:118-131`).
-//! - `RequestExAcceptJoinMPCC` re-validates that the requestor still leads a
-//!   party — Java NPEs on `requestor.getParty()` if it dissolved mid-invite
-//!   (`RequestExAcceptJoinMPCC.java:54`).
-//!   Kept faithfully even though they look odd: the duplicate SM 1580/1582 the
-//!   accept path sends on top of the constructor/`addParty` broadcasts, and the
-//!   roster query answering for any party with no shared-channel check.
+//! Command channels: several parties that act together. Their leaders invite each other,
+//! and the leader of the first party leads the channel.
 
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::helpers::send_to_player;
@@ -28,15 +14,13 @@ use crate::world::World;
 use crate::game_loop::helpers::player_name_or_empty;
 use crate::game_loop::party::{REQUEST_TIMEOUT_TICKS, broadcast_to_party, install_request};
 
-/// `RequestExAskJoinMPCC.askJoinMPCC`'s right-to-form constants: clan level
-/// ≥ 5 for a clan leader, the Strategy Guide item (not consumed), or pledge
-/// class ≥ Baron with the Clan Imperium skill.
+/// One of these gives a party leader the right to form a channel. See
+/// [`has_forming_right`].
 const STRATEGY_GUIDE_ITEM_ID: i32 = 8871;
 const CLAN_IMPERIUM_SKILL_ID: i32 = 391;
 const FORMING_CLAN_LEVEL: i32 = 5;
 const FORMING_PLEDGE_CLASS: u8 = 5;
 
-/// Java `Player.sendMessage` — the plain-text `$s1` system message.
 fn send_text(world: &World, object_id: i32, text: &str) {
     send_sm(
         world,
@@ -66,8 +50,7 @@ pub(crate) fn channel_of(world: &World, player: i32) -> Option<u32> {
     cc_id_of_party(world, party_id_of(world, player)?)
 }
 
-/// `CommandChannel.getMembers()` — every member of every party, party join
-/// order (Java's set iteration order is unspecified; nothing depends on it).
+/// All members of all parties in the channel.
 pub(crate) fn cc_members(world: &World, cc_id: u32) -> Vec<i32> {
     let Some(cc) = world.command_channels.get(&cc_id) else {
         return Vec::new();
@@ -79,10 +62,8 @@ pub(crate) fn cc_members(world: &World, cc_id: u32) -> Vec<i32> {
         .collect()
 }
 
-/// The group a party shares a kill with — Java's
-/// `isInCommandChannel() ? cc.getMembers() : party.getMembers()`, which both the
-/// exp/sp split and the raid-point split key their reward off. Empty for a party
-/// id that no longer exists.
+/// Everyone who shares a kill with this party: the whole command channel, or else only the
+/// party. Used for experience and for raid points.
 pub(crate) fn cc_or_party_members(world: &World, party_id: u32) -> Vec<i32> {
     match cc_id_of_party(world, party_id) {
         Some(cc_id) => cc_members(world, cc_id),
@@ -94,7 +75,6 @@ pub(crate) fn cc_or_party_members(world: &World, party_id: u32) -> Vec<i32> {
     }
 }
 
-/// `AbstractPlayerGroup.broadcastPacket` on the channel.
 pub(crate) fn broadcast_to_cc(world: &World, cc_id: u32, packet: &[u8]) {
     for m in cc_members(world, cc_id) {
         send_to_player(world, m, packet.to_vec());
@@ -109,7 +89,7 @@ pub(crate) fn broadcast_sm_to_cc(world: &World, cc_id: u32, message_id: i16, par
     );
 }
 
-/// `Party.getLevel()` — the highest member level.
+/// The highest level in the party.
 pub(crate) fn party_level(world: &World, party_id: u32) -> i32 {
     world
         .parties
@@ -125,13 +105,8 @@ pub(crate) fn party_level(world: &World, party_id: u32) -> i32 {
         .unwrap_or(0)
 }
 
-// ---------------------------------------------------------------------------
-// Invite (`RequestExAskJoinMPCC` → `ExAskJoinMPCC`)
-// ---------------------------------------------------------------------------
-
-/// `RequestExAskJoinMPCC.askJoinMPCC`'s "may form/lead a command channel"
-/// check: clan leader of a level-5 clan, holder of a Strategy Guide, or
-/// Baron+ knowing Clan Imperium.
+/// Whether the player may form a command channel: as the leader of a clan of level 5, with
+/// a Strategy Guide, or as a Baron or higher with the skill Clan Imperium.
 fn has_forming_right(world: &World, object_id: i32) -> bool {
     let Some(player) = world.objects.get_component::<Player>(&object_id) else {
         return false;
@@ -170,8 +145,7 @@ pub(crate) fn handle_request_ex_ask_join_mpcc(world: &mut World, client_id: u32,
         return;
     };
 
-    // The whole Java body is inside `if (player.isInParty())` — a party-less
-    // requestor gets no feedback at all.
+    // Without a party the player gets no answer at all.
     let Some(req_party) = party_id_of(world, requestor) else {
         return;
     };
@@ -283,12 +257,7 @@ pub(crate) fn handle_request_ex_ask_join_mpcc(world: &mut World, client_id: u32,
     );
 }
 
-// ---------------------------------------------------------------------------
-// Accept (`RequestExAcceptJoinMPCC`)
-// ---------------------------------------------------------------------------
-
-/// `CommandChannel(Player)` — form a channel around the requestor's party.
-/// Returns the new channel id.
+/// Forms a channel with the party of `leader`. Returns its id.
 pub(crate) fn create_channel(world: &mut World, leader: i32, leader_party: u32) -> u32 {
     let cc_id = world.next_command_channel_id;
     world.next_command_channel_id += 1;
@@ -306,8 +275,8 @@ pub(crate) fn create_channel(world: &mut World, leader: i32, leader_party: u32) 
     cc_id
 }
 
-/// `CommandChannel.addParty` — announce to the existing channel first (the
-/// joining party must not receive its own add), then attach and greet.
+/// Adds a party. The others are told first, so the new party does not get the message about
+/// itself.
 pub(crate) fn add_party_to_channel(world: &mut World, cc_id: u32, party_id: u32) {
     let level = party_level(world, party_id);
     let Some(cc) = world.command_channels.get_mut(&cc_id) else {
@@ -353,8 +322,7 @@ pub(crate) fn handle_request_ex_accept_join_mpcc(world: &mut World, client_id: u
         return;
     }
 
-    // Re-validation Java skips (it NPEs instead): both sides must still lead
-    // live parties, and the answerer's party must still be channel-less.
+    // The parties may have changed since the invitation.
     let Some(req_party) = party_id_of(world, requestor) else {
         return;
     };
@@ -374,8 +342,7 @@ pub(crate) fn handle_request_ex_accept_join_mpcc(world: &mut World, client_id: u
         }
     };
     if new_cc {
-        // Java sends the formation message to the requestor a second time on
-        // top of the constructor broadcast — kept for parity.
+        // The player who invited gets this message twice, once with everyone else.
         send_sm(
             world,
             requestor,
@@ -395,13 +362,8 @@ pub(crate) fn handle_request_ex_accept_join_mpcc(world: &mut World, client_id: u
     }
 }
 
-// ---------------------------------------------------------------------------
-// Remove / disband (`CommandChannel.removeParty` / `disbandChannel`)
-// ---------------------------------------------------------------------------
-
-/// `CommandChannel.disbandChannel` — detach every party (each gets
-/// `ExCloseMPCC`), then drop the registry entry. The SM 1581 broadcast is the
-/// *caller's* job (Java sends it from `removeParty` before disbanding).
+/// Closes the channel and its window for all parties. The caller sends the message about
+/// it.
 pub(crate) fn disband_channel(world: &mut World, cc_id: u32) {
     let Some(cc) = world.command_channels.remove(&cc_id) else {
         return;
@@ -411,8 +373,7 @@ pub(crate) fn disband_channel(world: &mut World, cc_id: u32) {
     }
 }
 
-/// `CommandChannel.removeParty` — detach one party; the channel disbands once
-/// fewer than two parties remain.
+/// Removes a party. The channel closes when fewer than two are left.
 pub(crate) fn remove_party_from_channel(world: &mut World, cc_id: u32, party_id: u32) {
     let remaining = {
         let Some(cc) = world.command_channels.get_mut(&cc_id) else {
@@ -441,10 +402,6 @@ pub(crate) fn remove_party_from_channel(world: &mut World, cc_id: u32, party_id:
     }
 }
 
-// ---------------------------------------------------------------------------
-// Oust (`RequestExOustFromMPCC`)
-// ---------------------------------------------------------------------------
-
 pub(crate) fn handle_request_ex_oust_from_mpcc(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::party::RequestExOustFromMpcc::read(body) else {
         return;
@@ -453,7 +410,6 @@ pub(crate) fn handle_request_ex_oust_from_mpcc(world: &mut World, client_id: u32
         return;
     };
 
-    // Java's single compound guard; any miss → SM 50.
     let target = crate::game_loop::party::find_player_by_name(world, &pkt.name).map(|(_, oid)| oid);
     let target_party = target.and_then(|t| party_id_of(world, t));
     let player_party = party_id_of(world, player);
@@ -506,10 +462,6 @@ pub(crate) fn handle_request_ex_oust_from_mpcc(world: &mut World, client_id: u32
     }
 }
 
-// ---------------------------------------------------------------------------
-// Roster query (`RequestExMPCCShowPartyMembersInfo`)
-// ---------------------------------------------------------------------------
-
 pub(crate) fn handle_request_ex_mpcc_show_party_members_info(
     world: &mut World,
     client_id: u32,
@@ -521,7 +473,7 @@ pub(crate) fn handle_request_ex_mpcc_show_party_members_info(
     let Some(ClientSession::InGame(_)) = world.clients.get(&client_id) else {
         return;
     };
-    // Java answers for any party, queried by any player — no CC check.
+    // Anyone can ask for any party, even outside a command channel.
     let Some(party_id) = party_id_of(world, pkt.party_leader_object_id) else {
         return;
     };
@@ -549,28 +501,20 @@ pub(crate) fn handle_request_ex_mpcc_show_party_members_info(
     );
 }
 
-// ---------------------------------------------------------------------------
-// Party-side propagation (Java `Party` integration points)
-// ---------------------------------------------------------------------------
-
-/// `Party.addPartyMember`: a member joining a channelled party gets the CC
-/// window opened.
+/// A new member of a party in a channel gets the window of the channel.
 pub(crate) fn on_party_member_added(world: &World, party_id: u32, new_member: i32) {
     if cc_id_of_party(world, party_id).is_some() {
         send_to_player(world, new_member, server_packets::ex_open_mpcc());
     }
 }
 
-/// `Party.removePartyMember`: the leaver's CC window closes.
 pub(crate) fn on_party_member_removed(world: &World, party_id: u32, leaver: i32) {
     if cc_id_of_party(world, party_id).is_some() {
         send_to_player(world, leaver, server_packets::ex_close_mpcc());
     }
 }
 
-/// `Party.removePartyMember`'s collapse branch: when a channelled party
-/// dissolves, the whole channel dies if it was the CC leader's party,
-/// otherwise just that party is detached.
+/// A party in a channel is dissolved. If it leads the channel, the channel closes too.
 pub(crate) fn on_party_dissolving(world: &mut World, party_id: u32) {
     let Some(cc_id) = cc_id_of_party(world, party_id) else {
         return;
@@ -593,8 +537,7 @@ pub(crate) fn on_party_dissolving(world: &mut World, party_id: u32) {
     }
 }
 
-/// `Party.setLeader`'s CC tail: when the channel leader's party changes
-/// leader, channel authority follows.
+/// If the leading party of a channel gets a new leader, that player also leads the channel.
 pub(crate) fn on_party_leader_changed(
     world: &mut World,
     party_id: u32,
@@ -627,11 +570,7 @@ pub(crate) fn on_party_leader_changed(
     );
 }
 
-// ---------------------------------------------------------------------------
-// Raid looting rights (`Attackable._firstCommandChannelAttacked` +
-// `Player.isInLooterParty` + the drop-ownership half of
-// `ItemData.createItem("loot")`)
-// ---------------------------------------------------------------------------
+// The rights to the loot of raid bosses.
 
 use crate::game_loop::helpers::send_sm_to_player as send_sm;
 use crate::game_loop::net::broadcast::broadcast_from;
@@ -646,13 +585,11 @@ use crate::scripts::queen_ant::QUEEN_ANT;
 use crate::scripts::valakas::VALAKAS;
 use crate::scripts::zaken::ZAKEN;
 
-/// `Attackable.reduceCurrentHp`'s loot-privilege block: the first command
-/// channel of `RaidLootRightsCCSize`+ members to strike a raid boss (never a
-/// minion) owns its drops; every later hit from the same channel refreshes
-/// the claim. Java polls a 10 s timer to expire it — the port expires lazily
-/// via [`loot_rights_cc`].
+/// The first command channel with enough members (`RaidLootRightsCCSize`) that hits a raid
+/// boss gets the right to its loot. Every further hit extends this right. It does not count
+/// for the minions of the boss. [`loot_rights_cc`] checks whether it is still valid.
 pub(crate) fn on_raid_attacked_loot_rights(world: &mut World, npc_oid: i32, attacker_oid: i32) {
-    // Boss only (`!isMinion()`), and only a real raid.
+    // Only the raid boss itself counts, not its minions.
     if world
         .objects
         .has_component::<crate::game_loop::npc::minions::MinionOf>(&npc_oid)
@@ -770,9 +707,7 @@ pub(crate) fn loot_rights_cc(world: &World, npc_oid: i32) -> Option<u32> {
     .then_some(r.cc_id)
 }
 
-/// `Player.isInLooterParty(ownerId)` called on the picker: true when the
-/// picker's command channel (or, outside one, their party) contains the drop
-/// owner.
+/// Whether the owner of a drop is in the same command channel or party as `picker`.
 pub(crate) fn is_in_looter_party(world: &World, picker: i32, owner: i32) -> bool {
     let Some(picker_party) = party_id_of(world, picker) else {
         return false;

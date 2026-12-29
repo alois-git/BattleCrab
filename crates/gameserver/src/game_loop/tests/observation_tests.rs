@@ -1,8 +1,4 @@
-//! `bypasshandlers/Observation` — the Broadcasting Tower's spectator seats.
-//!
-//! Twelve htmls under `data/html/observation/` bind `observe 18/19/20`, and the
-//! verb was in no handler table: every button on the Coliseum tower did
-//! nothing.
+//! The spectator seats of the Broadcasting Towers (`observe`).
 
 use super::*;
 use crate::game_loop::character::inventory;
@@ -74,8 +70,7 @@ fn a_tower_seat_is_bought_entered_and_left() {
         world.objects.has_component::<Observing>(&PLAYER),
         "and the viewer is observing"
     );
-    // X/Y exactly; Z is compared loosely because `teleport_player` snaps the
-    // arrival to the geodata surface, as every teleport in the port does.
+    // Every teleport moves the arrival to the ground, so z can differ a little.
     let seat = pos_of(&world);
     assert_eq!((seat.0, seat.1), (COLISEUM_A.0, COLISEUM_A.1), "the seat");
     assert!(
@@ -113,7 +108,6 @@ fn a_tower_seat_is_bought_entered_and_left() {
     );
 }
 
-/// `doObserve` enters the mode **only** if the fee could be paid.
 #[test]
 fn a_seat_that_cannot_be_paid_for_is_not_entered() {
     let (mut world, mut rx) = tower_world();
@@ -128,7 +122,7 @@ fn a_seat_that_cannot_be_paid_for_is_not_entered() {
     assert_eq!(adena(&world), SEAT_COST - 1, "and nothing was taken");
 }
 
-/// A summon would be stranded by the teleport, so Java refuses first.
+/// The teleport would leave the summon behind.
 #[test]
 fn a_player_with_a_summon_is_refused() {
     let (mut world, mut rx) = tower_world();
@@ -177,12 +171,8 @@ fn a_bad_index_or_a_non_tower_buys_nothing() {
     assert_eq!(adena(&world), 1000);
 }
 
-/// `Action.runImpl`'s observer gate: a spectator clicks nothing. Without it the
-/// free-look camera could target and act on whatever it is pointed at.
-///
-/// The target has to be **beside the seat**, not beside the tower: entering the
-/// mode teleports the viewer to the Coliseum, so a click on the tower they just
-/// left would be refused for range and prove nothing.
+/// The target must stand beside the seat. A target at the tower would be refused for its
+/// distance alone.
 #[test]
 fn a_spectator_cannot_click_anything() {
     let (mut world, mut rx) = tower_world();

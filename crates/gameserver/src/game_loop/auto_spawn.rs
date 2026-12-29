@@ -1,5 +1,5 @@
-//! CT_0 `AutoSpawnHandler`: the `random_spawn` groups, loaded at boot and all
-//! switched on, then switched on and off by the Seven Signs.
+//! The groups of the `random_spawn` table. All are switched on at boot, and then the Seven
+//! Signs switch them on and off.
 
 use crate::game_loop::{helpers, npc};
 use crate::model::auto_spawn::AutoSpawnGroup;
@@ -8,11 +8,11 @@ use crate::scheduler::{ScheduledTask, ms_to_ticks};
 use crate::world::World;
 use models::entity;
 
-/// Java's check for another NPC on a random spawn point.
+/// A spawn point is taken if another NPC stands this close.
 const OCCUPIED_RANGE: i32 = 5;
 /// The spread of a group that spawns more than one NPC.
 const MULTI_SPAWN_SPREAD: i32 = 50;
-/// Java's despawn runs one second before the next spawn.
+/// A group disappears one second before its next spawn.
 const DESPAWN_LEAD_MS: i64 = 1000;
 
 /// `restoreSpawnData` and `registerSpawn`: every row is switched on as it
@@ -54,8 +54,8 @@ pub(crate) fn apply_loaded(
     );
 }
 
-/// Java `setSpawnActive`. Switching on arms the first spawn after the initial
-/// delay; switching off removes the group's NPCs at once.
+/// Switches a group on or off. The first spawn comes after the initial delay. Switching off
+/// removes the NPCs at once.
 pub(crate) fn set_active(world: &mut World, index: usize, active: bool) {
     let Some(group) = world.auto_spawns.groups.get_mut(index) else {
         return;
@@ -84,8 +84,8 @@ pub(crate) fn is_active(world: &World, index: usize) -> bool {
         .is_some_and(|g| g.active)
 }
 
-/// Java `AutoSpawner.run`. A group with a despawn delay repeats every
-/// respawn delay (`scheduleAtFixedRate`); the others spawn once.
+/// Spawns the group. A group with a despawn delay does this again after every respawn
+/// delay, the others spawn once.
 pub(crate) fn handle_spawn(world: &mut World, index: usize, generation: u32) {
     let Some(group) = world.auto_spawns.groups.get(index) else {
         return;
@@ -166,9 +166,8 @@ fn spawn(world: &mut World, index: usize) {
     }
 }
 
-/// Java teleports a random-spot NPC to another of the group's locations while
-/// another NPC stands within 5 of it. Java loops until it finds a free spot;
-/// this gives up after trying as many times as there are locations.
+/// Moves the NPC to another location of the group while its spot is taken. It gives up
+/// after as many tries as there are locations.
 fn move_off_occupied_spot(world: &mut World, index: usize, oid: i32) {
     let tries = world.auto_spawns.groups[index].locations.len();
     for _ in 0..tries {
@@ -228,7 +227,6 @@ fn announce_spawn(world: &World, npc_id: i32, oid: i32) {
     helpers::announce_to_all_online(world, &format!("The {name} has spawned near {town}!"));
 }
 
-/// Java `AutoDespawner.run`: remove every NPC the group placed.
 pub(crate) fn despawn(world: &mut World, index: usize) {
     let Some(group) = world.auto_spawns.groups.get_mut(index) else {
         return;

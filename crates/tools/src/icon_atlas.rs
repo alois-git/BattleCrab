@@ -1,25 +1,19 @@
-//! One sprite sheet for every icon the item datapack references.
+//! Packs every item icon into one image, with a JSON map from the icon's name to its cell.
+//! The dashboard then loads one file instead of about 7000.
 //!
-//! The web dashboard shows item icons; serving ~7k tiny PNGs would mean ~7k
-//! requests (or ~7k files embedded into the API binary), so they are packed
-//! into a single PNG grid plus a JSON map from icon reference to cell index.
-//! The set of icons is *driven by the datapack*, not by the client's texture
-//! packages: `dist/game/data/stats/items` names exactly what the UI can ever
-//! be asked to draw, and everything else in `Icon.utx` (skill icons, UI
-//! furniture, 1x1 placeholders) stays out of the sheet.
+//! Only the icons named in `dist/game/data/stats/items` are included, not everything in the
+//! client.
 //!
-//! References are matched case-insensitively and recorded lowercased — the
-//! datapack spells the same package `BranchSys3` and `Branchsys3` — and a
-//! reference's *last* dot-segment is the texture name, its first the package:
-//! `BranchIcon.Icon.foo_i00` means texture `foo_i00` in `BranchIcon.utx` (the
-//! middle is an internal group Unreal's own name lookup ignores too).
+//! Names are compared in lowercase, because the files spell the same package in different
+//! ways. The first part of a name is the package and the last one the texture:
+//! `BranchIcon.Icon.foo_i00` is `foo_i00` in `BranchIcon.utx`.
 
 use crate::utx::{self, Rgba};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub struct Config<'a> {
-    /// `dist/game/data/stats/items` — the `*.xml` files naming the icons.
+    /// Folder of the item files that name the icons.
     pub items_dir: &'a Path,
     /// The client root holding `systextures/`.
     pub client_dir: &'a Path,

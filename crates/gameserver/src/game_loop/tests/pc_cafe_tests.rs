@@ -1,7 +1,4 @@
-//! `PcCafePointsManager` — earning PA points (G16).
-//!
-//! The store and the `//pccafepoints` GM command already existed; these cover
-//! the two earning modes and the guards that decide which (if either) runs.
+//! Earning PC Cafe points, either for time online or for experience.
 
 use super::*;
 
@@ -12,7 +9,7 @@ use crate::network::server_packets::sm_ids;
 const PLAYER: i32 = 6001;
 const CID: u32 = 1;
 
-/// The dist's own configuration, then whatever the test needs on top.
+/// The setup of our config files. Each test changes what it needs.
 fn enable(world: &mut World, retail_like: bool) {
     world.cfg.premium.pc_cafe_enabled = true;
     world.cfg.premium.pc_cafe_retail_like = retail_like;
@@ -26,19 +23,13 @@ fn points(world: &World) -> i32 {
     pc_cafe::points_of(world, PLAYER)
 }
 
-// ---------------------------------------------------------------------------
-// The retail-like timer
-// ---------------------------------------------------------------------------
-
-/// `run` arms a fixed-rate task that pays `AcquisitionPointsRetailLikePoints`
-/// every `PcCafeRewardTime` and re-arms itself, so a player logged in for three
-/// periods has been paid three times.
+/// The timer pays `AcquisitionPointsRetailLikePoints` after every `PcCafeRewardTime`.
 #[test]
 fn the_retail_timer_pays_on_every_period_and_keeps_going() {
     let (mut world, _db, _l) = cast_test_world();
     let mut out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     enable(&mut world, true);
-    // 5 s instead of the dist's 5 min, so the test can watch three periods.
+    // 5 s instead of 5 minutes, so that the test can see three rewards.
     world.cfg.premium.pc_cafe_reward_time = 5_000;
 
     pc_cafe::on_enter_world(&mut world, PLAYER);
@@ -61,9 +52,8 @@ fn the_retail_timer_pays_on_every_period_and_keeps_going() {
     assert_eq!(points(&world), 30, "the task re-arms itself");
 }
 
-/// A second `run` (Java re-runs it on every premium purchase) re-stamps the
-/// generation, so the older schedule goes stale rather than stacking a second
-/// payout timer on the same player.
+/// Buying premium starts the timer again. The old one must stop, or the player would be
+/// paid twice.
 #[test]
 fn re_arming_replaces_the_timer_rather_than_doubling_it() {
     let (mut world, _db, _l) = cast_test_world();
@@ -97,9 +87,7 @@ fn the_timer_is_not_armed_when_disabled_or_not_retail_like() {
         world.cfg.premium.pc_cafe_reward_time = 5_000;
 
         pc_cafe::on_enter_world(&mut world, PLAYER);
-        // Nothing is even *scheduled* — `give_retail_point` re-checks the same
-        // flags, so a payout assertion alone would pass with `run`'s guard
-        // deleted.
+        // The timer must not even start.
         assert!(
             !world
                 .scheduler
@@ -117,8 +105,6 @@ fn the_timer_is_not_armed_when_disabled_or_not_retail_like() {
     }
 }
 
-/// The timer is armed by the **real login path**, not just by calling the
-/// manager — `EnterWorld.runImpl`'s `PcCafePointsManager.run(player)`.
 #[test]
 fn logging_in_arms_the_timer() {
     let (mut world, _db, _l) = cast_test_world();
@@ -141,8 +127,8 @@ fn logging_in_arms_the_timer() {
     );
 }
 
-/// `PcCafeOnlyPremium` (True on this dist) gates the award, not the timer: the
-/// task still fires, it just pays nothing until the account is premium.
+/// With `PcCafeOnlyPremium` the timer runs for everyone, but only premium accounts are
+/// paid.
 #[test]
 fn only_premium_gates_the_award() {
     let (mut world, _db, _l) = cast_test_world();
@@ -176,8 +162,7 @@ fn only_premium_gates_the_award() {
 // The exp-proportional award
 // ---------------------------------------------------------------------------
 
-/// `points = exp * 0.0001 * rate`, truncated. 100 000 exp at the dist's rate
-/// of 1.0 is 10 points.
+/// `points = experience · 0.0001 · rate`, rounded down.
 #[test]
 fn the_exp_award_is_a_ten_thousandth_of_the_exp() {
     let (mut world, _db, _l) = cast_test_world();
@@ -192,23 +177,19 @@ fn the_exp_award_is_a_ten_thousandth_of_the_exp() {
     pc_cafe::give_point(&mut world, PLAYER, 100_000.0);
     assert_eq!(points(&world), 35);
 
-    // **Java's else branch sends the DOUBLE-points message** — a copy-paste slip
-    // in `givePcCafePoint` that `giveRetailPcCafePont` does not share. Ported as
-    // written.
     let msgs = drain(&mut out);
     assert!(has_system_message(
         &msgs,
+        sm_ids::YOU_ACQUIRED_S1_PC_BANG_POINT
+    ));
+    assert!(!has_system_message(
+        &msgs,
         sm_ids::DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT
     ));
-    assert!(
-        !has_system_message(&msgs, sm_ids::YOU_ACQUIRED_S1_PC_BANG_POINT),
-        "the correct single-point string never appears on this path"
-    );
 }
 
-/// **The two modes are mutually exclusive.** `givePcCafePoint`'s very first
-/// guard is `PC_CAFE_RETAIL_LIKE`, so on this dist's configuration (retail-like
-/// on) no amount of killing earns anything.
+/// Only one of the two ways to earn points is active at a time. With the retail-like mode
+/// on, kills give no points.
 #[test]
 fn the_exp_award_is_dead_while_retail_like_is_on() {
     let (mut world, _db, _l) = cast_test_world();
@@ -276,8 +257,6 @@ fn a_low_exp_kill_can_still_pay_one_point() {
 // The shared tail
 // ---------------------------------------------------------------------------
 
-/// `DoublingAcquisitionPoints` (True on this dist) doubles the award and
-/// switches the message, on a `DoublingAcquisitionPointsChance` percent roll.
 #[test]
 fn double_points_doubles_the_award_and_the_message() {
     let (mut world, _db, _l) = cast_test_world();
@@ -305,8 +284,7 @@ fn double_points_doubles_the_award_and_the_message() {
     ));
 }
 
-/// The balance is clamped to `MaxPcCafePoints`, and the message reports the
-/// *clamped* amount (Java calls `addLong` after the clamp).
+/// The balance stops at `MaxPcCafePoints`, and the message shows the points really added.
 #[test]
 fn the_award_is_clamped_to_the_ceiling() {
     let (mut world, _db, _l) = cast_test_world();
@@ -325,29 +303,21 @@ fn the_award_is_clamped_to_the_ceiling() {
     assert_eq!(points(&world), 105, "already full");
 }
 
-/// **The retail-like max check compares the award to the ceiling, not the
-/// balance** — `if (points >= Config.PC_CAFE_MAX_POINTS)`. Reproduced: a
-/// ceiling below the award refuses outright with the "maximum" message even for
-/// a player holding nothing, while the exp path's check (which *does* read the
-/// balance) lets the same player earn.
+/// A player who has the maximum gets a message instead of points.
 #[test]
-fn the_retail_max_check_reads_the_award_not_the_balance() {
+fn a_player_at_the_maximum_is_told_so() {
     let (mut world, _db, _l) = cast_test_world();
     let mut out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     enable(&mut world, true);
-    world.cfg.premium.pc_cafe_max_points = 5; // below the flat award of 10
+    world.cfg.premium.pc_cafe_max_points = 5;
 
     pc_cafe::give_retail_point(&mut world, PLAYER);
-    assert_eq!(points(&world), 0, "refused although the balance is empty");
+    assert_eq!(points(&world), 5, "up to the maximum");
+    pc_cafe::give_retail_point(&mut world, PLAYER);
+    assert_eq!(points(&world), 5);
     // The Interlude client has no id for the "maximum" line: literal text.
     assert!(drain(&mut out).iter().filter_map(|p| sysmsg_text(p)).any(|t| t
         == "The maximum accumulation allowed of PC cafe points has been exceeded. You can no longer acquire PC cafe points."));
-
-    // The exp path's guard is the correct one, and lets the same player earn.
-    enable(&mut world, false);
-    world.cfg.premium.pc_cafe_max_points = 5;
-    pc_cafe::give_point(&mut world, PLAYER, 30_000.0);
-    assert_eq!(points(&world), 3);
 }
 
 // ---------------------------------------------------------------------------
@@ -382,19 +352,14 @@ fn a_kill_pays_pa_points() {
     assert!(points(&world) > 0, "the kill pays PA points");
 }
 
-/// The block is read from the dist's own `Custom/PremiumSystem.ini` — the file
-/// Java's `CUSTOM_PREMIUM_SYSTEM_CONFIG_FILE` points at. (`Custom/PcCafe.ini`
-/// also exists on this dist and is **read by nothing**: no Java constant names
-/// it, so its `PcCafeEnabled = True` is inert and the authoritative answer is
-/// PremiumSystem.ini's `False`.)
+/// The settings come from `Custom/PremiumSystem.ini`. The file `Custom/PcCafe.ini` also
+/// exists, but nothing reads it.
 #[test]
 fn the_pc_cafe_block_is_read_from_the_dist_ini() {
     let cfg = crate::config::premium::PremiumConfig::load_from(crate::data::DIST_GAME);
     assert!(!cfg.pc_cafe_enabled, "PcCafeEnabled = False");
     assert!(cfg.pc_cafe_retail_like, "PcCafeRetailLike = True");
     assert!(cfg.pc_cafe_only_premium, "PcCafeOnlyPremium = True");
-    // Java declares PC_CAFE_REWARD_TIME and never assigns it; the ini's value
-    // is the specification, so the port reads it.
     assert_eq!(cfg.pc_cafe_reward_time, 300_000);
     assert_eq!(cfg.pc_cafe_max_points, 200_000);
     assert_eq!(cfg.acquisition_pc_cafe_retail_like_points, 10);
@@ -409,10 +374,8 @@ fn the_pc_cafe_block_is_read_from_the_dist_ini() {
     assert_eq!(cfg.pc_cafe_low_exp_kills_chance, 50);
 }
 
-/// Java's two out-of-range rules differ, and both are Java's rather than
-/// tidy-ups: the doubling chance **falls back to 1** outside 0..=100, while the
-/// low-exp chance is **clamped** to the bound. A negative max is clamped to 0
-/// and a negative rate resets to 1.
+/// A doubling chance outside 0 to 100 becomes 1, but the low-experience chance is limited
+/// to the nearest bound. A negative maximum becomes 0 and a negative rate becomes 1.
 #[test]
 fn the_out_of_range_rules_differ_between_the_two_chances() {
     let dir = std::env::temp_dir().join("l2r_pc_cafe_cfg_test");
@@ -436,10 +399,8 @@ fn the_out_of_range_rules_differ_between_the_two_chances() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
-/// The other two `run` call sites: buying premium on the community board, and
-/// a GM granting it with `//premium_add`. Both exist because
-/// `PcCafeOnlyPremium` may only now be satisfied — the timer has to be
-/// (re-)armed at the moment the account becomes eligible.
+/// The account may earn points from this moment on, so the timer must start: after buying
+/// premium on the community board and after `//premium_add`.
 #[test]
 fn buying_premium_arms_the_timer_on_both_paths() {
     let armed = |world: &World, oid: i32| {
@@ -466,10 +427,8 @@ fn buying_premium_arms_the_timer_on_both_paths() {
     crate::game_loop::community_board::handle_parse_command(&mut world, CID, "_bbspremium;7");
     assert!(armed(&world, PLAYER), "the board purchase armed the timer");
 
-    // --- `//premium_add <account>` (the GM is the account's own character
-    // here, which is also the "online player on that account" Java looks up) ---
-    // `admin_world` loads the real AccessLevels/AdminCommands tables, without
-    // which `use_admin_command`'s `isGM()` gate refuses silently.
+    // The GM grants premium to their own account. Only `admin_world` has the access levels
+    // that the command needs.
     let (mut world, _tx, _db, _l) = admin_world();
     let _out = ingame_player_access(&mut world, CID, PLAYER, 100);
     world.cfg.premium.enabled = true;
@@ -492,9 +451,7 @@ fn buying_premium_arms_the_timer_on_both_paths() {
     assert!(armed(&world, PLAYER), "the GM grant armed it too");
 }
 
-/// A **party** kill pays each rewarded member from their own post-cutoff share
-/// (Java `Party.distributeXpAndSp`), not the party total — so the two members
-/// of an even split each get half the points a solo killer would.
+/// Each member's points come from their own share of the experience.
 #[test]
 fn a_party_kill_pays_each_member_from_their_own_share() {
     const OTHER: i32 = 6002;

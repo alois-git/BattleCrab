@@ -1,9 +1,8 @@
-//! `ai/bosses/Valakas`. Players reach his lair through
-//! [`crate::scripts::valakas_teleporters`]; when he dies and comes back is
-//! handled in [`crate::game_loop::grand_boss`].
+//! Valakas. Players reach his lair through [`crate::scripts::valakas_teleporters`]. When he
+//! dies and comes back is handled in [`crate::game_loop::grand_boss`].
 //!
-//! Between fights he waits, invulnerable, in a hidden place. The first player
-//! to enter starts the wait; then he flies into the lair and the fight begins.
+//! Between fights he waits in a hidden place and cannot be hurt. The first player who
+//! enters the lair starts the countdown. Then he flies in and the fight begins.
 
 use crate::game_loop::combat::death;
 use crate::game_loop::grand_boss;
@@ -322,7 +321,7 @@ const REGEN_TICK_MS: u64 = MINUTE_MS;
 const SKILL_TICK_MS: u64 = 2000;
 const CUBE_LIFETIME_MS: u64 = 15 * MINUTE_MS;
 
-/// CT_0's `SpecialCamera`: distance, yaw, pitch, turn time, (unused) range,
+/// The camera of one step of the scene: distance, yaw, pitch, turn time, range (unused),
 /// hold time, relative yaw, relative pitch, wide screen, relative angle.
 type CameraShot = [i32; 10];
 struct SceneStep {
@@ -534,7 +533,7 @@ fn oust_all_players(world: &mut World) {
     }
 }
 
-/// He came back or the server started. CT_0's constructor and `onSpawn`.
+/// Runs when he comes back or the server starts.
 pub(crate) fn on_boss_spawned(world: &mut World, valakas: i32) {
     let status = status_of(world);
     world.valakas = ValakasState::default();

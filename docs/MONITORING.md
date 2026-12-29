@@ -517,7 +517,7 @@ with the datapack.
   added later and runs on the defaults.
 - ⚠ **`MetricsDatabase` is a plain path, and a relative one resolves against the *executable's*
   directory**, exactly like the game database's `URL`, not the working directory. In production
-  that is next to `interlude_classic.db`; under `cargo run` it is `target/debug/metrics.db`. The
+  that is next to `battlecrab.db`; under `cargo run` it is `target/debug/metrics.db`. The
   absolute path is logged at boot. Both deploy scripts exclude `*.db` from their rsyncs.
 - There is no key naming log directories: each service finds its own (§6). An old `Dashboard.ini`
   that still sets `LogSearchRoots` is ignored.

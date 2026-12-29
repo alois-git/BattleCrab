@@ -1,4 +1,5 @@
-//! PvP / PK kill consequences (G20): counters, karma, and the zone exemptions.
+//! The result of killing another player: PvP and PK counters, karma, and the zones without
+//! karma.
 
 use super::*;
 
@@ -83,11 +84,7 @@ fn a_summon_costs_a_quarter_of_the_karma() {
     assert_eq!(pvp::calculate_karma_gain(21, true), 660);
 }
 
-// ---------------------------------------------------------------------------
-// The kill outcomes (`onKillUpdatePvPKarma`)
-// ---------------------------------------------------------------------------
-
-/// Killing a **flagged** player is lawful: a PvP kill, no karma.
+/// A flagged victim counts as a PvP kill and gives no karma.
 #[test]
 fn killing_a_flagged_player_is_a_pvp_kill() {
     let (mut world, _db, _l) = cast_test_world();
@@ -107,9 +104,7 @@ fn killing_a_flagged_player_is_a_pvp_kill() {
     assert_eq!(karma(&world, KILLER), 0, "no karma taken");
 }
 
-/// A clean, unflagged victim makes the killer a **PK**: karma from
-/// `calculateKarmaGain` (off the PK count after the kill) and `pk_kills + 1`.
-/// Karma only ever adds up — there is no Classic "first offence" reset.
+/// The karma depends on the number of PK kills, including this one.
 #[test]
 fn killing_a_clean_player_costs_karma() {
     let (mut world, _db, _l) = cast_test_world();
@@ -128,8 +123,7 @@ fn killing_a_clean_player_costs_karma() {
     assert_eq!(karma(&world, KILLER), after_first + 360);
 }
 
-/// Killing an unflagged **PK** is neither: no karma, no PK, and — with
-/// `AwardPKKillPVPPoint = False` — no pvp kill either.
+/// With `AwardPKKillPVPPoint` off, killing a PK does not count as a PvP kill either.
 #[test]
 fn killing_a_pk_is_lawful_but_scores_nothing() {
     let (mut world, _db, _l) = cast_test_world();
@@ -153,7 +147,6 @@ fn killing_a_pk_is_lawful_but_scores_nothing() {
     assert_eq!(karma(&world, KILLER), 0);
 }
 
-/// `setKarma` pushes the new value: `StatusUpdate(KARMA)` to the player.
 #[test]
 fn a_pk_is_told_their_karma() {
     let (mut world, _db, _l) = cast_test_world();
@@ -174,8 +167,7 @@ fn a_pk_is_told_their_karma() {
     assert!(got.contains(&expected), "StatusUpdate(KARMA = 240) sent");
 }
 
-/// Killing a clean player's **summon** costs karma too (CT_0 calls
-/// `onKillUpdatePvPKarma` from `Playable.doDie`), but is no PK.
+/// Killing the summon of an innocent player gives karma but does not count as a PK.
 #[test]
 fn killing_a_clean_players_summon_costs_karma_but_no_pk() {
     let (mut world, _db, _l) = cast_test_world();
@@ -283,7 +275,7 @@ fn check_if_pvp_classifies_targets() {
         .karma = 1;
     assert!(
         !pvp::check_if_pvp(&world, KILLER, VICTIM),
-        "a PK is not lawful (CT_0 checkIfPvP)"
+        "a PK is not lawful"
     );
 
     world.objects.add_components(
@@ -314,11 +306,8 @@ fn check_if_pvp_classifies_targets() {
     );
 }
 
-/// Blessing of Protection (`PlayableAI`'s pair): a chaotic character 10+
-/// levels above a blessed newbie can't start an attack on them — refused with
-/// INCORRECT_TARGET, no intent — and the shield is symmetric (the blessed
-/// newbie can't engage the PK either). A clean attacker of the same level gap
-/// engages normally, and a PVP zone suspends the protection.
+/// Blessing of Protection: a PK who is 10 or more levels higher cannot attack the blessed
+/// newbie, and the newbie cannot attack the PK. PvP zones suspend the protection.
 #[test]
 fn blessing_of_protection_blocks_the_pk_both_ways() {
     use crate::model::components::combat::Intent;
@@ -456,7 +445,6 @@ fn hunting_works_a_pks_karma_off() {
     assert_eq!(karma(&world, KILLER), 38_000, "karma worked off by hunting");
 }
 
-/// `setKarma` clamps at 0: redemption stops at clean.
 #[test]
 fn karma_decay_stops_at_zero() {
     let (mut world, ..) = test_world();
@@ -488,8 +476,7 @@ fn karma_decay_slows_down_with_level() {
     );
 }
 
-/// The arena exemption: experience earned inside a PvP zone works nothing off
-/// — GM or not (CT_0 has no GM carve-out).
+/// Experience earned in a PvP zone does not reduce karma, for GMs neither.
 #[test]
 fn a_pvp_zone_exempts_karma_decay() {
     let in_arena_redeems = |gm: bool| {
@@ -518,8 +505,8 @@ fn a_pvp_zone_exempts_karma_decay() {
     assert!(!in_arena_redeems(true), "nor does a GM's");
 }
 
-/// `!player.isCursedWeaponEquipped()` — the bearer's karma belongs to the
-/// weapon and is restored when it leaves, so hunting must not chip at it.
+/// The karma of a player with a cursed weapon belongs to the weapon, so hunting does not
+/// reduce it.
 #[test]
 fn a_cursed_weapon_bearer_works_nothing_off() {
     let (mut world, ..) = test_world();
@@ -540,9 +527,8 @@ fn a_cursed_weapon_bearer_works_nothing_off() {
     );
 }
 
-/// `RateKarmaLost` divides the experience *before* the per-level divisor, so a
-/// server that leaves it at `-1` (this dist → `RateXp`) sees the two cancel:
-/// raising the XP rate does not make karma cheaper to shed.
+/// `RateKarmaLost` at −1 uses the experience rate. The two cancel each other, so a higher
+/// experience rate does not remove karma faster.
 #[test]
 fn the_xp_rate_does_not_make_redemption_cheaper() {
     let redeemed = |rate: f64| {
@@ -566,8 +552,7 @@ fn the_xp_rate_does_not_make_redemption_cheaper() {
 // PVP.ini, wired (row 14)
 // ---------------------------------------------------------------------------
 
-/// **The flag timers come from `PvPVsNormalTime`/`PvPVsPvPTime`, not from
-/// constants.**
+/// `PvPVsNormalTime` and `PvPVsPvPTime`.
 #[test]
 fn pvp_flag_durations_follow_the_config() {
     let (mut world, _db, _l) = cast_test_world();

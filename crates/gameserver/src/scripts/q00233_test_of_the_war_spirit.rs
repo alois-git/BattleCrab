@@ -1,5 +1,4 @@
-//! Test of the War Spirit (233) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00233_TestOfTheWarSpirit/Q00233_TestOfTheWarSpirit.java`.
+//! Quest 233: Test of the War Spirit.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -73,10 +72,15 @@ pub struct Q00233TestOfTheWarSpirit;
 /// A first remains handed over: cond 2 once the other three are in hand.
 fn remains(ctx: &mut QuestCtx, item: i32) {
     ctx.give_items(item, 1);
-    let others: Vec<i32> = [BRAKI_REMAINS_1, HERMODT_REMAINS_1, KIRUNA_REMAINS_1, TONAR_REMAINS_1]
-        .into_iter()
-        .filter(|&r| r != item)
-        .collect();
+    let others: Vec<i32> = [
+        BRAKI_REMAINS_1,
+        HERMODT_REMAINS_1,
+        KIRUNA_REMAINS_1,
+        TONAR_REMAINS_1,
+    ]
+    .into_iter()
+    .filter(|&r| r != item)
+    .collect();
     if ctx.has_quest_items(&others) {
         ctx.set_cond(2, true);
     } else {
@@ -125,7 +129,16 @@ impl QuestScript for Q00233TestOfTheWarSpirit {
         &[SOMAK]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[SOMAK, VIVYAN, SARIEN, RACOY, MANAKIA, ORIM, ANCESTOR_MARTANKUS, PEKIRON]
+        &[
+            SOMAK,
+            VIVYAN,
+            SARIEN,
+            RACOY,
+            MANAKIA,
+            ORIM,
+            ANCESTOR_MARTANKUS,
+            PEKIRON,
+        ]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[
@@ -200,7 +213,11 @@ impl QuestScript for Q00233TestOfTheWarSpirit {
         match ctx.state() {
             state::CREATED => {
                 htmltext = if ctx.player_class_id() == ORC_SHAMAN {
-                    if ctx.player_level() < 39 { "30510-03.htm" } else { "30510-04.htm" }
+                    if ctx.player_level() < 39 {
+                        "30510-03.htm"
+                    } else {
+                        "30510-04.htm"
+                    }
                 } else if ctx.player_race() == ORC {
                     "30510-02.htm"
                 } else {
@@ -241,7 +258,12 @@ impl QuestScript for Q00233TestOfTheWarSpirit {
                         if cond == 1 && !ctx.has_quest_items(&[BRAKI_REMAINS_1]) {
                             if !ctx.has_quest_items(&[ORIM_CONTRACT]) {
                                 htmltext = "30630-01.htm".into();
-                            } else if ctx.quest_items_count_sum(&[PORTA_EYE, EXCURO_SCALE, MORDEO_TALON]) >= 30 {
+                            } else if ctx.quest_items_count_sum(&[
+                                PORTA_EYE,
+                                EXCURO_SCALE,
+                                MORDEO_TALON,
+                            ]) >= 30
+                            {
                                 htmltext = "30630-06.htm".into();
                                 ctx.take_items(EXCURO_SCALE, 10);
                                 ctx.take_items(MORDEO_TALON, 10);
@@ -262,8 +284,13 @@ impl QuestScript for Q00233TestOfTheWarSpirit {
                             } else if ctx.has_quest_items(&[VIVYAN_LETTER]) {
                                 htmltext = "30507-04.htm".into();
                             } else if ctx.has_quest_items(&[INSECT_DIAGRAM_BOOK]) {
-                                let bones =
-                                    [KIRUNA_ARMBONE, KIRUNA_RIBBONE, KIRUNA_SKULL, KIRUNA_SPINE, KIRUNA_THIGHBONE];
+                                let bones = [
+                                    KIRUNA_ARMBONE,
+                                    KIRUNA_RIBBONE,
+                                    KIRUNA_SKULL,
+                                    KIRUNA_SPINE,
+                                    KIRUNA_THIGHBONE,
+                                ];
                                 if ctx.has_quest_items(&bones) {
                                     htmltext = "30507-06.htm".into();
                                     ctx.take_items(INSECT_DIAGRAM_BOOK, -1);
@@ -312,7 +339,13 @@ impl QuestScript for Q00233TestOfTheWarSpirit {
                     }
                     PEKIRON => {
                         if cond == 1 && !ctx.has_quest_items(&[TONAR_REMAINS_1]) {
-                            let bones = [TONAR_ARMBONE, TONAR_RIBBONE, TONAR_SKULL, TONAR_SPINE, TONAR_THIGHBONE];
+                            let bones = [
+                                TONAR_ARMBONE,
+                                TONAR_RIBBONE,
+                                TONAR_SKULL,
+                                TONAR_SPINE,
+                                TONAR_THIGHBONE,
+                            ];
                             if !ctx.has_quest_items(&[PEKIRON_TOTEM]) {
                                 htmltext = "30682-01.htm".into();
                             } else if ctx.has_quest_items(&bones) {
@@ -331,8 +364,13 @@ impl QuestScript for Q00233TestOfTheWarSpirit {
                     }
                     MANAKIA => {
                         if cond == 1 && !ctx.has_quest_items(&[HERMODT_REMAINS_1]) {
-                            let bones =
-                                [HERMODT_ARMBONE, HERMODT_RIBBONE, HERMODT_SKULL, HERMODT_SPINE, HERMODT_THIGHBONE];
+                            let bones = [
+                                HERMODT_ARMBONE,
+                                HERMODT_RIBBONE,
+                                HERMODT_SKULL,
+                                HERMODT_SPINE,
+                                HERMODT_THIGHBONE,
+                            ];
                             if !ctx.has_quest_items(&[MANAKIA_TOTEM]) {
                                 htmltext = "30515-01.htm".into();
                             } else if ctx.has_quest_items(&bones) {
@@ -385,12 +423,29 @@ impl QuestScript for Q00233TestOfTheWarSpirit {
             }
             LETO_LIZARDMAN_SHAMAN | LETO_LIZARDMAN_OVERLORD => {
                 if ctx.has_quest_items(&[PEKIRON_TOTEM]) && ctx.roll_bool() {
-                    next_bone(ctx, &[TONAR_SKULL, TONAR_RIBBONE, TONAR_SPINE, TONAR_ARMBONE, TONAR_THIGHBONE]);
+                    next_bone(
+                        ctx,
+                        &[
+                            TONAR_SKULL,
+                            TONAR_RIBBONE,
+                            TONAR_SPINE,
+                            TONAR_ARMBONE,
+                            TONAR_THIGHBONE,
+                        ],
+                    );
                 }
             }
             MEDUSA => {
                 if ctx.has_quest_items(&[MANAKIA_TOTEM]) && ctx.roll_bool() {
-                    next_bone(ctx, &[HERMODT_RIBBONE, HERMODT_SPINE, HERMODT_ARMBONE, HERMODT_THIGHBONE]);
+                    next_bone(
+                        ctx,
+                        &[
+                            HERMODT_RIBBONE,
+                            HERMODT_SPINE,
+                            HERMODT_ARMBONE,
+                            HERMODT_THIGHBONE,
+                        ],
+                    );
                 }
             }
             STENOA_GORGON_QUEEN => {

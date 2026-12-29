@@ -1,6 +1,5 @@
-//! CT_0 `ai/others/VillageMaster/AllianceMaster`: the alliance menu of every
-//! village master (`create_ally <name>`, `dissolve_ally`). Every page but
-//! the menu needs a clan.
+//! The alliance menu of every village master (`create_ally <name>`, `dissolve_ally`). Every
+//! page but the menu needs a clan.
 
 use crate::game_loop::clans;
 use crate::game_loop::quests::{QuestCtx, QuestScript};

@@ -1,31 +1,43 @@
-//! Blood Offering (505) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00505_BloodOffering/Q00505_BloodOffering.java`.
+//! Quest 505: Blood Offering.
 //!
-//! The Seven Signs teleport service: the festival guides send the player to
-//! the Dimensional Rift entrance (and into Q635), and the rift posts back to
-//! the player's cabal's oracle. CT_0's witches also send players to the
-//! oracle of the other side, which C4 witches do not.
+//! The teleports of the Seven Signs. The festival guides send the player to the entrance of
+//! the Dimensional Rift and start quest 635. The rift posts send the player back to the
+//! oracle of their side.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
 // NPCs
-const TOWN_DAWN: [i32; 11] = [31078, 31079, 31080, 31081, 31083, 31084, 31082, 31692, 31694, 31997, 31168];
-const TOWN_DUSK: [i32; 11] = [31085, 31086, 31087, 31088, 31090, 31091, 31089, 31693, 31695, 31998, 31169];
+const TOWN_DAWN: [i32; 11] = [
+    31078, 31079, 31080, 31081, 31083, 31084, 31082, 31692, 31694, 31997, 31168,
+];
+const TOWN_DUSK: [i32; 11] = [
+    31085, 31086, 31087, 31088, 31090, 31091, 31089, 31693, 31695, 31998, 31169,
+];
 const DIM_GK: [i32; 14] = [
-    31494, 31495, 31496, 31497, 31498, 31499, 31500, 31501, 31502, 31503, 31504, 31505, 31506, 31507,
+    31494, 31495, 31496, 31497, 31498, 31499, 31500, 31501, 31502, 31503, 31504, 31505, 31506,
+    31507,
 ];
 const GK_ZIGGURAT: [i32; 28] = [
-    31095, 31096, 31097, 31098, 31099, 31100, 31101, 31102, 31103, 31104, 31105, 31106, 31107, 31108, 31109,
-    31110, 31114, 31115, 31116, 31117, 31118, 31119, 31120, 31121, 31122, 31123, 31124, 31125,
+    31095, 31096, 31097, 31098, 31099, 31100, 31101, 31102, 31103, 31104, 31105, 31106, 31107,
+    31108, 31109, 31110, 31114, 31115, 31116, 31117, 31118, 31119, 31120, 31121, 31122, 31123,
+    31124, 31125,
 ];
-const FESTIVALGUIDE: [i32; 10] = [31127, 31128, 31129, 31130, 31131, 31137, 31138, 31139, 31140, 31141];
+const FESTIVALGUIDE: [i32; 10] = [
+    31127, 31128, 31129, 31130, 31131, 31137, 31138, 31139, 31140, 31141,
+];
 const RIFTPOST: [i32; 6] = [31488, 31489, 31490, 31491, 31492, 31493];
 
-/// Every NPC Java registers with `addStartNpc` / `addTalkId`.
 const ALL_NPCS: [i32; 80] = {
     let mut all = [0; 80];
     let mut n = 0;
-    let groups: [&[i32]; 6] = [&TOWN_DAWN, &TOWN_DUSK, &DIM_GK, &GK_ZIGGURAT, &FESTIVALGUIDE, &RIFTPOST];
+    let groups: [&[i32]; 6] = [
+        &TOWN_DAWN,
+        &TOWN_DUSK,
+        &DIM_GK,
+        &GK_ZIGGURAT,
+        &FESTIVALGUIDE,
+        &RIFTPOST,
+    ];
     let mut g = 0;
     while g < groups.len() {
         let mut i = 0;

@@ -1,5 +1,4 @@
-//! To The Immortal Plateau (48) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00048_ToTheImmortalPlateau/Q00048_ToTheImmortalPlateau.java`.
+//! Quest 48: To The Immortal Plateau.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -20,7 +19,7 @@ const PURIFIED_MAGIC_NECKLACE: i32 = 7566;
 const MARK_OF_TRAVELER: i32 = 7570;
 const SCROLL_OF_ESCAPE_SPECIAL: i32 = 7557;
 
-/// `Race.ORC` (CT_0 `Race` ordinal).
+/// Orc
 const RACE: i32 = 3;
 
 pub struct Q00048ToTheImmortalPlateau;

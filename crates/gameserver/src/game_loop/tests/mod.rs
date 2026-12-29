@@ -95,7 +95,6 @@ mod confuse_tests;
 mod core_boss_tests;
 mod crafting_tests;
 mod crit_damage_tests;
-mod cruma_tower_tests;
 mod cubic_tests;
 mod cursed_weapon_combat_tests;
 mod cursed_weapon_tests;
@@ -200,7 +199,6 @@ mod queen_ant_tests;
 mod quest_config_tests;
 mod quests_tests;
 mod race_tests;
-mod rafforty_tests;
 mod raid_curse_tests;
 mod ranged_tests;
 mod reco_tests;
@@ -269,9 +267,6 @@ mod zaken_tests;
 mod zone_kinds_tests;
 mod zones_tests;
 
-/// The dist catalogues — see [`crate::data::dist`]. Re-exported here because
-/// nearly every user is a `game_loop::tests` module and `dist::skills()` reads
-/// better in them than the full path.
 pub(super) use crate::data::dist;
 
 fn test_world() -> (
@@ -290,41 +285,19 @@ fn test_world() -> (
     world.cfg.flood_protector = crate::config::FloodProtectorsConfig::disabled();
     (world, db_tx, db_rx, link_rx)
 }
-/// The `General.ini` and `Server.ini` values a test world must carry.
+/// The `General.ini` and `Server.ini` values that every test world needs.
 ///
-/// `GeneralConfig` derives `Default`, so every bool starts **false** — and for
-/// a key whose shipped value is `True`, that silently exercises the disabled
-/// path. Every entry below is a key where the derived default differs from what
-/// this dist runs, so leaving it out changes what the fixture measures rather
-/// than failing it.
-///
-/// It is a function because there are three `World::new` sites in these
-/// fixtures and only one used to set any of this. `MultipleItemDrop` is the key
-/// that proved the point: wiring it broke two tests through the one path that
-/// had the block, and a third through a path that did not.
+/// `GeneralConfig` derives `Default`, so every switch starts as false. The switches that
+/// our config files turn on must be set here, or the tests would run with those features
+/// off.
 fn apply_dist_config(world: &mut World) {
     world.cfg.server.clan_name_template = ".*".to_string();
-    // `GeneralConfig` derives `Default`, so every bool starts false; these two
-    // are `True` on the dist *and* default true in Java, so a test world that
-    // left them off would silently exercise the disabled path (G30).
     world.cfg.general.jail_disable_chat = true;
-    // Same trap again: `EnableFallingDamage` is `True` on the dist and defaults
-    // true in Java, so leaving the derived `false` would make every fall-damage
-    // fixture measure the disabled path.
     world.cfg.general.enable_falling_damage = true;
-    // `MultipleItemDrop` is `True` on the dist **and** Java's own default, and
-    // its off branch is the lossy one (one unit created, the rest discarded),
-    // so a test world on the derived `false` quietly exercises item loss.
     world.cfg.general.multiple_item_drop = true;
-    // `UpdateItemsOnCharStore` is `True` here though Java defaults it `false`;
-    // the port stored items on every save before the key was wired, so this is
-    // both the dist value and the behaviour the fixtures were written against.
     world.cfg.general.update_items_on_char_store = true;
-    // The feature gates. Every one is `True`/`ON` on the dist, and every one
-    // switches a whole subsystem off when false — dropping, the warehouse, the
-    // refund tab, fishing, cursed weapons, and where Shout/Trade go. A
-    // fixture on the derived `false` does not fail; it measures a server with
-    // the feature turned off, which is why these are here and not in each test.
+    // These switches turn whole features on: dropping items, the warehouse, refunds,
+    // fishing, cursed weapons, and the chat ranges.
     world.cfg.general.allow_discard_item = true;
     world.cfg.general.allow_warehouse = true;
     world.cfg.general.allow_refund = true;
@@ -333,11 +306,8 @@ fn apply_dist_config(world: &mut World) {
     world.cfg.general.boat_broadcast_radius = 20_000;
     world.cfg.general.trade_chat = crate::config::general::ChatScope::Region;
     world.cfg.general.global_chat = crate::config::general::ChatScope::Region;
-    // Instances: both differ from the derived default. `EjectDeadPlayerTime`
-    // at 0 disables the eject entirely, and `RestorePlayerInstance` at false
-    // takes the *other* logout branch — either would make a fixture measure a
-    // server configured unlike this one.
-    world.cfg.general.eject_dead_player_time_min = 1;
+    // At 0, `EjectDeadPlayerTime` never ejects anyone.
+    world.cfg.general.eject_dead_player_time_seconds = 1;
     world.cfg.general.restore_player_instance = true;
 }
 
@@ -408,14 +378,11 @@ fn test_clan(id: i32, leader_id: i32) -> Clan {
         crest_id: 0,
         crest_large_id: 0,
         ally_crest_id: 0,
-        blood_alliance_count: 0,
     }
 }
 
-/// Whether `oid` currently holds clan skill `id` (the transient [`ClanSkills`]
-/// component, not the clan's own learned list).
-///
-/// [`ClanSkills`]: model::components::skills::ClanSkills
+/// Whether the player currently has this clan skill. A clan can know a skill that its
+/// member does not have.
 fn has_clan_skill(world: &World, oid: i32, id: i32) -> bool {
     world
         .objects
@@ -446,18 +413,12 @@ fn nvit(world: &World, oid: i32) -> Vitals {
     *world.objects.get_component::<Vitals>(&oid).unwrap()
 }
 
-/// Pin a swinger's auto-attack damage to a single number: no crit, no random
-/// spread, and as little miss as the formula permits.
+/// Makes every hit of a normal attack do the same damage: no critical hits, no random
+/// spread, and as few misses as possible.
 ///
-/// **Accuracy cannot buy a certain hit.** `Formulas.calcHitMiss` clamps its
-/// chance to `980/1000`, so ~2 % of swings miss whatever the accuracy reads —
-/// a test that samples one swing and compares it to another will flake about
-/// once in fifty runs. Sample defensively (min or mean over several swings)
-/// rather than trusting a single hit.
-///
-/// `crit_hit` is likewise only pinned until the next stat recompute, which
-/// restores it from the class template — so a test that buffs or equips
-/// between measurements has to re-apply this.
+/// About 2 % of the swings still miss, because the hit chance is limited to 98 %. A test
+/// should therefore take the minimum or the mean of several swings. The next stat update
+/// restores the critical rate, so call this again after a buff or a change of equipment.
 fn pin_swing_damage(world: &mut World, oid: i32) {
     let p = world
         .objects
@@ -526,10 +487,8 @@ fn skill_learn(
     }
 }
 
-/// One `items` row as the DB hands it back, with the eight fields no fixture
-/// varies already set: no enchant, no augment, no mana timer, no custom types.
-/// `loc`/`loc_data` are the storage location ("INVENTORY", "PAPERDOLL", "MAIL",
-/// …) and its slot.
+/// An `items` row without enchant, augment, mana timer or custom types. `loc` is the
+/// storage ("INVENTORY", "PAPERDOLL", "MAIL") and `loc_data` the slot in it.
 fn item_row_at(
     object_id: i32,
     item_id: i32,
@@ -558,10 +517,8 @@ fn paperdoll_row(object_id: i32, item_id: i32, slot: i32) -> crate::db::ItemRow 
     item_row_at(object_id, item_id, 1, "PAPERDOLL", slot)
 }
 
-/// An `Inventory` written back out as `items` rows — what a `CharData` carries,
-/// so a test can build a bag through the real add/equip logic and then load a
-/// character from it. Worn items land in "PAPERDOLL" at their slot, the rest in
-/// "INVENTORY".
+/// The inventory as `items` rows, so that a test can load a character with it. Worn items
+/// are in "PAPERDOLL".
 fn inventory_rows(inv: &Inventory) -> Vec<crate::db::ItemRow> {
     inv.items()
         .iter()
@@ -599,7 +556,7 @@ fn give_to_player(world: &mut World, item_id: i32, count: i64, obj_id: i32, play
         .unwrap()
         .add_item(&data.item_data, obj_id, item_id, count);
 }
-/// CT_0 `MultiSellChoose` body: list id, entry id, amount (three ints).
+/// The body of `MultiSellChoose`: list id, entry id, amount.
 fn multisell_choose_body(list_id: i32, entry_id: i32, amount: i64) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_i32(list_id);
@@ -637,8 +594,7 @@ fn test_territory() -> Territory {
         max_z: 1000,
     }
 }
-/// Make player 100 the leader of clan 500 owning `castle_id` (Java
-/// `isOwnerClan`: leader of the residence's owner clan).
+/// Makes player 100 the leader of clan 500, which owns the castle.
 fn own_castle(world: &mut World, castle_id: i32) {
     let clan_id = 500;
     world.clans.insert(
@@ -665,7 +621,6 @@ fn own_castle(world: &mut World, castle_id: i32) {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     let p = world.objects.get_component_mut::<Player>(&100).unwrap();
@@ -692,10 +647,8 @@ fn land_skill_on_target(world: &mut World, skill_id: i32, target: i32) {
     let skill = skill_by_id(world, skill_id, 1).expect("registered");
     effects::apply_skill_effects(world, target, target, &skill);
 }
-/// A zone inserted mid-test postdates every spawned player's `ZoneFlags`
-/// mask, and the sweeps gate on that mask (as Java gates on the
-/// revalidate-fed `_characterList`). Production order is zones-at-boot,
-/// players-revalidate-on-enter; re-run that revalidate here.
+/// Players store which zones they stand in. After a test adds a zone, this updates every
+/// player as if they had just entered it.
 fn refresh_zone_masks(world: &mut World) {
     let ids: Vec<i32> = world.in_game_player_oids().collect();
     for id in ids {
@@ -827,11 +780,9 @@ fn human_fighter_template() -> crate::data::player_template::PlayerTemplate {
         hp_table,
         mp_table,
         creation_points: vec![(-71338, 258271, -3104)],
-        // Every one of the 89 dist class templates declares 4; the blow
-        // formula reads it bare-handed (`weaponCritical` fallback).
+        // All class templates have 4. Blows use it when the character has no weapon.
         base_crit_rate: 4,
-        // CT_0 has no `RunSpeedBoost` and no speed floor, so a template with
-        // no `<baseMoveSpd>` could not move at all (HumanFighter.xml values).
+        // There is no minimum speed, so a template without these values could not move.
         base_walk_spd: 80,
         base_run_spd: 115,
         base_swim_walk_spd: 50,
@@ -916,7 +867,6 @@ async fn character_create_inserts_into_real_schema() {
         buy_lists: crate::data::BuyListData::empty(),
         multisells: MultisellData::empty(),
         instance_templates: crate::data::instance_data::InstanceData::empty(),
-        scheme_buffer: crate::data::SchemeBufferData::default(),
         hennas: crate::data::HennaData::empty(),
         manor: crate::data::manor_data::ManorData::empty(),
         recipes: crate::data::RecipeData::empty(),
@@ -962,11 +912,8 @@ async fn character_create_inserts_into_real_schema() {
     let name = format!("Tc{}", std::process::id() % 100000);
     handle_character_create(&mut world, 1, &character_create_body(&name, 0));
 
-    // The DB thread pushes its boot-time loads first (id block, clans, mail,
-    // lottery, …). That list grows with every milestone — enumerating it here
-    // rotted more than once — so instead skip everything that is not an event
-    // this test asserts on. A create that never answers still fails via the
-    // recv timeout.
+    // The database thread first sends everything it loads at boot. Skip the events that
+    // this test does not check.
     let next_event = || loop {
         match db_event_rx.recv_timeout(Duration::from_secs(5)).unwrap() {
             crate::events::GameEvent::Db(
@@ -975,13 +922,12 @@ async fn character_create_inserts_into_real_schema() {
             _ => continue,
         }
     };
-    // The DB thread reloads (and sends) the list first, then reports the
-    // insert: CT_0 sends CharSelectionInfo before CharCreateOk.
+    // The character list is sent before the answer to the creation.
     match next_event() {
         DbEvent::CharactersLoaded {
             chars, send_list, ..
         } => {
-            assert!(send_list, "CT_0 sends the fresh list to the client");
+            assert!(send_list, "sends the fresh list to the client");
             assert_eq!(chars.len(), 1);
             assert_eq!(chars[0].name, name);
             assert_eq!(chars[0].class_id, 0);
@@ -1021,12 +967,12 @@ fn magic_skill_use_body_shift(magic_id: i32, ctrl: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_i32(magic_id);
     w.write_i32(if ctrl { 1 } else { 0 });
-    w.write_u8(1); // shiftPressed — Java `dontMove`
+    w.write_u8(1);
     w.into_bytes()
 }
 
-/// Decode a CT_0 `SystemMessage` (or `ConfirmDlg`, `confirm = true`): the id
-/// and its typed parameters. `None` for any other packet or a truncated body.
+/// Reads the id and the parameters of a `SystemMessage`, or of a `ConfirmDlg` if `confirm`
+/// is true. Returns `None` for any other packet or an incomplete one.
 pub(crate) fn decode_sm_packet(
     pkt: &[u8],
     confirm: bool,
@@ -1085,11 +1031,9 @@ fn sm_id(pkt: &[u8]) -> i16 {
     i32::from_le_bytes([pkt[1], pkt[2], pkt[3], pkt[4]]) as i16
 }
 
-/// A world with a mage-ish class-0 template (m.atk/m.def/cast speed set,
-/// level-5 HP/MP/CP tables) and three castable skills: a Wind-Strike-like
-/// nuke (1177, `EnemyOnly`, `MagicalAttack` power 12, 10 s reuse), a
-/// Battle-Heal-like heal (1015, `Target`, power 83), and a Might-like
-/// buff-on-other (1068, `Target`, P.Atk +8%).
+/// A world with a mage-like class 0 and a few skills: a nuke like Wind Strike (1177, power
+/// 12, 10 s reuse), a heal like Battle Heal (1015, power 83) and a buff like Might (1068,
+/// P. Atk. +8 %).
 fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     use crate::model::skill::Skill;
     use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
@@ -1122,9 +1066,8 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         hp_table,
         mp_table,
         cp_table,
-        // The dist-universal 4 — the blow formula's bare-hand `weaponCritical`.
+        // All class templates have 4. Blows use it when the character has no weapon.
         base_crit_rate: 4,
-        // CT_0 has no `RunSpeedBoost` and no speed floor (HumanFighter.xml).
         base_walk_spd: 80,
         base_run_spd: 115,
         base_swim_walk_spd: 50,
@@ -1268,10 +1211,8 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         }],
         ..base.clone()
     });
-    // Decrease Speed 1160 — a single-target debuff: Speed -20% (PER) on an
-    // enemy. `effect_point` negative → `is_bad`. The landing inputs match CT_0
-    // level 1 (activateRate 80, lvlBonusRate 2, basicProperty MEN), so the
-    // land roll clamps to CT_0's 25 ceiling against a low-level mob.
+    // Decrease Speed (1160) slows an enemy by 20 %. Against a low-level monster its chance
+    // is at the upper limit of 25 %.
     data.skill_data.insert_for_test(Skill {
         id: 1160,
         name: "Decrease Speed".into(),
@@ -1376,11 +1317,8 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         })],
         ..base.clone()
     });
-    // Venomous Poison — a *monster* skill, seeded here because quest 421's
-    // trees cast it for real. `SkillData::empty()` means an unregistered id
-    // makes `npc_cast` return false and emit nothing, which is
-    // indistinguishable from a working port that simply did not fire. Any
-    // test asserting an NPC cast needs its skill present.
+    // Venomous Poison is a monster skill that quest 421 casts. An NPC does nothing when it
+    // casts a skill that is not registered.
     data.skill_data.insert_for_test(Skill {
         id: 4243,
         name: "Venomous Poison".into(),
@@ -1508,13 +1446,8 @@ fn requests(rx: &std::sync::mpsc::Receiver<PathRequest>) -> Vec<PathRequest> {
     out
 }
 
-/// The base every test buff starts from: landed, displayed, non-passive, never
-/// expiring, with no abnormal state, visuals or blocks. Tests name only what
-/// they care about and inherit the rest —
+/// A timed buff that never expires and has no effect. Tests set only the fields they need:
 /// `ActiveBuff { skill_id: FOO, ..test_buff() }`.
-///
-/// [`model::skill::active_buff::ActiveBuff::passive_pump`] is the production sibling for the
-/// synthetic stat pumps; this one is the *timed buff* shape that tests hand-roll.
 fn test_buff() -> model::skill::active_buff::ActiveBuff {
     model::skill::active_buff::ActiveBuff {
         displayed: true,
@@ -1534,12 +1467,8 @@ fn test_buff() -> model::skill::active_buff::ActiveBuff {
     }
 }
 
-/// Stamp a [`test_buff`] carrying `flags` straight onto an existing `Buffs`
-/// component — the state a flag gate reads, without going through a real cast.
-/// Pass `0` for a buff that is only there to be counted or snapshotted.
-///
-/// The creature must already carry `Buffs`; a target that does not (a pet, a
-/// freshly spawned mob) needs `add_components` with a built list instead.
+/// Adds a [`test_buff`] with these effect flags. Use 0 for a buff that only has to be
+/// counted. The creature must already have a `Buffs` component.
 fn give_flag_buff(world: &mut World, oid: i32, skill_id: i32, flags: u32) {
     world
         .objects
@@ -1553,9 +1482,8 @@ fn give_flag_buff(world: &mut World, oid: i32, skill_id: i32, flags: u32) {
         });
 }
 
-/// Flags a player for PvP until the end of the test, so a bad single-target
-/// skill may be aimed at them (CT_0 `checkPvpSkill` refuses a peaceful
-/// player, Ctrl or not).
+/// Flags a player for PvP until the end of the test, so that harmful single-target skills
+/// can be aimed at them.
 fn pvp_flag(world: &mut World, oid: i32) {
     world.objects.add_components(
         &oid,
@@ -1576,8 +1504,7 @@ fn defence_traits(skill: &Skill) -> Option<&[(model::skill::traits::TraitType, f
     })
 }
 
-/// The attacker-side twin of [`defence_traits`]: what an `AttackTrait` effect
-/// declares the wielder is strong against.
+/// The traits that an `AttackTrait` effect makes the attacker strong against.
 fn attack_traits(skill: &Skill) -> Option<&[(model::skill::traits::TraitType, f64)]> {
     skill.effects.iter().find_map(|e| match e {
         model::skill::effects::SkillEffect::AttackTrait { traits } => Some(traits.as_slice()),
@@ -1585,11 +1512,8 @@ fn attack_traits(skill: &Skill) -> Option<&[(model::skill::traits::TraitType, f6
     })
 }
 
-/// Arm `reuse` on an existing `Reuses` component under `key` — Java's reuse
-/// hash, which spans skill *and* sub-level, so it is not always the skill id.
-///
-/// The creature must already carry `Reuses`; build the map and `add_components`
-/// it for one that does not.
+/// Starts a reuse time. The key combines the skill id and its sub-level, so it is not
+/// always the skill id. The creature must already have a `Reuses` component.
 fn arm_reuse(world: &mut World, oid: i32, key: i32, reuse: model::SkillReuse) {
     world
         .objects
@@ -1688,12 +1612,8 @@ fn move_body(target: (i32, i32, i32), origin: (i32, i32, i32), movement_mode: i3
     w.into_bytes()
 }
 
-/// Register a synthetic NPC template and place one instance in the world +
-/// region index (the test-side mirror of `model::npc::spawn_one`).
-/// Register a synthetic NPC template — the datapack has no row for these test
-/// ids, so a fixture that spawns one has to invent it. `type_name` selects the
-/// behaviour branch ("Monster", "Folk", "GrandBoss", …); everything else is
-/// [`crate::data::npc_data::default_template`]'s, level 85 included.
+/// Registers a test NPC template of level 85. `type_name` decides how it behaves
+/// ("Monster", "Folk", "GrandBoss").
 fn register_npc_kind(world: &mut World, npc_id: i32, type_name: &str) {
     let mut t = crate::data::npc_data::default_template(npc_id);
     t.type_name = type_name.into();
@@ -1731,11 +1651,9 @@ fn register_npc_vitals(
     world.data.npc_data.insert_for_test(t);
 }
 
-/// The quest-drop beat: spawn `npc_id` at `(x, y, 0)` with `level`, arm `roll`
-/// as the next forced random — the drop/chance roll the kill then consumes —
-/// and kill it for the fixture player, 3001. `mob_oid` must be fresh: a corpse
-/// stays in the world, so a reused id would land the second kill on the first
-/// carcass.
+/// Spawns a monster and kills it for player 3001, with `roll` as the next random number
+/// (the drop chance). `mob_oid` must be new, because the corpse of an earlier monster stays
+/// in the world.
 fn kill_mob_at(
     world: &mut World,
     mob_oid: i32,
@@ -1757,10 +1675,8 @@ fn kill_mob(world: &mut World, mob_oid: i32, npc_id: i32, level: i32, roll: i32)
     kill_mob_at(world, mob_oid, npc_id, level, 30, 0, roll);
 }
 
-/// A quest-kill beat: every call spawns a fresh `npc_id` mob at `level`,
-/// standing at `(x, y, 0)`, and kills it for `killer_oid`. Object ids are
-/// handed out from `first_mob_oid` upward, because a corpse stays in the world
-/// — reusing one id would have the second kill land on the first carcass.
+/// Returns a function that spawns a monster at `(x, y, 0)` and kills it for `killer_oid`.
+/// Every call uses a new object id, because the corpses stay in the world.
 fn mob_killer(
     first_mob_oid: i32,
     level: i32,
@@ -1804,12 +1720,8 @@ fn add_test_npc(
         &world.data.stat_bonus,
     );
     world.objects.add_components(&object_id, cs);
-    // Reserve this id against the runtime allocator. `NPC_OID` and
-    // `world.next_npc_object_id` both start at `FIRST_NPC_OBJECT_ID`, so
-    // without this the *first* runtime spawn (`spawn_npc_at` — e.g. a quest
-    // ambush) lands on the same object id as a fixture NPC and silently
-    // replaces it: the talk you then send to "the village master" is answered
-    // by a lizardman. Cost one debugging session in quest 409.
+    // Reserves the id. Otherwise the first NPC that a quest spawns would get the same id
+    // and replace this one.
     world.next_npc_object_id = world.next_npc_object_id.max(object_id + 1);
 }
 
@@ -1846,11 +1758,9 @@ fn trainer_beside(world: &mut World, player_oid: i32) {
     );
 }
 
-/// Fire `command` as if the page open on client `client_id` offered it, for
-/// tests that drive a handler without building the page that links it. The
-/// page's origin is the NPC an `npc_<id>_` command names, else the player's
-/// last folk NPC, so the interaction range is still checked. The link
-/// validation itself is tested in `html_action_tests`.
+/// Sends a command as if the page open on the client offered it. The page belongs to the
+/// NPC named in an `npc_<id>_` command, or else to the last NPC the player talked to, so
+/// the distance is still checked.
 fn bypass_from_open_page(world: &mut World, client_id: u32, command: &str) {
     let origin = command
         .strip_prefix("npc_")
@@ -1881,10 +1791,9 @@ fn bypass_body(command: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Region 20_18 covers world x,y ∈ [0, 32768): flat ground at z = 0 with
-/// a north-south wall at local cell x == 10 (world x 160..176) — 200
-/// units tall, not enterable, and the approach cells block their east
-/// exit (how real geodata encodes walls).
+/// Region 20_18 covers x and y from 0 to 32768. It is flat at z = 0, with a wall 200 units
+/// high at x = 160 to 176 that runs from north to south. As in real geodata, the cells
+/// before the wall block the way east.
 fn install_wall_region(world: &mut World) {
     use crate::geo::synthetic_region;
     // `world.geo` is shared with the path worker via `Arc` — in tests nothing
@@ -1969,8 +1878,6 @@ fn entering_player(
     out_rx
 }
 
-/// The Adena (57) template — stackable Etc, type1/type2 as the dist item data
-/// has them — so inventory code can stack it.
 fn insert_adena_template(world: &mut World) {
     world
         .data
@@ -1988,18 +1895,12 @@ fn insert_adena_template(world: &mut World) {
         });
 }
 
-/// A world tuned for melee combat: the fighter-ish class-0 template from
-/// `cast_test_world` plus a synthetic exp table (level N needs (N−1)·1000)
-/// and a Monster template 40001 (level 5, pDef 40, exp 2000/sp 100, a 70%
-/// 5-adena drop line, 2 s corpse time).
+/// A world for melee fights: level N needs (N−1)·1000 experience, and monster 40001 has
+/// level 5, P. Def. 40, 2000 experience, 100 SP and a 70 % chance to drop 5 adena.
 fn combat_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db_rx, link_rx) = cast_test_world();
-    // Levels 1-8 keep the cheap thresholds the exp/level tests are written
-    // against ((N−1)·1000, then two big steps); 9-81 continue past them so the
-    // fixture has the same *shape* as the dist — a table whose top row is one
-    // above the highest attainable level, which is what `set_level`'s clamp
-    // (Java `PlayerStat.setLevel`) reads. Without the tail, any test that puts
-    // a character at level 40 would be clamped to 7.
+    // Levels 1 to 8 need little experience, which the level tests rely on. The higher
+    // levels are needed because a level is limited by the size of this table.
     world.data.experience = crate::data::ExperienceData::from_table(
         {
             let mut table = vec![0, 0, 1000, 2000, 3000, 4000, 5000, 50000, 100_000];
@@ -2051,7 +1952,6 @@ fn combat_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>
     world.data.npc_data.insert_for_test(t);
     // Loot needs a runtime id block (normally pushed by the DB thread at boot).
     world.id_pool = 0x2000_0000..0x2000_1000;
-    // AutoLoot=True is the dist configuration this slice targets.
     world.cfg.character.auto_loot = true;
     (world, db_rx, link_rx)
 }
@@ -2143,7 +2043,8 @@ fn spawn_targeted_monster(
     drain(a_rx);
 }
 
-/// CT_0 `RequestShortcutReg` body: type, slot + page*12, id, level (ignored).
+/// The body of `RequestShortcutReg`: type, slot + page · 12, id and level. The server
+/// ignores the level.
 fn shortcut_reg_body(kind: i32, combined_slot: i32, id: i32, level: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_i32(kind);
@@ -2195,8 +2096,8 @@ fn say2_body(text: &str, chat_type: i32, target: Option<&str>) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Parsed CT_0 `CreatureSay` (test-side): (sender oid, chat type, name, text,
-/// `None` — Interlude has no whisper tail).
+/// Reads a `CreatureSay`: sender id, chat type, name and text. The last value is always
+/// `None`.
 fn parse_creature_say(pkt: &[u8]) -> (i32, i32, String, String, Option<(u8, u8)>) {
     assert_eq!(
         pkt[0],
@@ -2241,19 +2142,16 @@ fn has_opcode(pkts: &[Vec<u8>], opcode: u8) -> bool {
     pkts.iter().any(|p| p[0] == opcode)
 }
 
-/// True if `pkt` is an `opcode` packet *about* `object_id` — the shape of the
-/// broadcasts that lead with the subject's object id (Attack, Die, StopMove,
-/// SocialAction, TargetUnselected, DeleteObject, StatusUpdate, …). A packet too
-/// short to carry the id is simply not a match, rather than a panic.
+/// Whether the packet has this opcode and starts with this object id, as `Attack`, `Die`
+/// and `StatusUpdate` do.
 fn is_for(pkt: &[u8], opcode: u8, object_id: i32) -> bool {
     pkt.len() >= 5
         && pkt[0] == opcode
         && i32::from_le_bytes(pkt[1..5].try_into().unwrap()) == object_id
 }
 
-/// The id that follows the opcode byte on every packet in `pkts` whose opcode
-/// is `opcode` — a SystemMessage id (an int on CT_0) or an `EX` sub-opcode (a
-/// short), whichever the caller asked for.
+/// The ids that follow the opcode in every packet with this opcode: message ids for
+/// `SystemMessage`, sub-opcodes for extended packets.
 fn ids_after_opcode(pkts: &[Vec<u8>], opcode: u8) -> Vec<i16> {
     pkts.iter()
         .filter(|p| p[0] == opcode)
@@ -2267,9 +2165,8 @@ fn ids_after_opcode(pkts: &[Vec<u8>], opcode: u8) -> Vec<i16> {
         .collect()
 }
 
-/// The `RadarControl` markers in `pkts`, as `(show, kind, x, y, z)` — the five
-/// ints Java's `Radar.addMarker` writes. It sends a clear leg and a show leg
-/// per marker, so a single `addRadar` yields two entries.
+/// The `RadarControl` markers as `(show, kind, x, y, z)`. Each marker is sent twice: once
+/// to clear it and once to show it.
 fn radar_markers(pkts: &[Vec<u8>]) -> Vec<(i32, i32, i32, i32, i32)> {
     pkts.iter()
         .filter(|p| p[0] == server_packets::opcodes::RADAR_CONTROL)
@@ -2296,10 +2193,8 @@ fn subject_ids(pkts: &[Vec<u8>], opcode: u8) -> Vec<i32> {
         .collect()
 }
 
-/// The string of a `SystemMessage` whose first parameter is `Text` (the shape
-/// `Player.sendMessage(String)` / `send_message` produces). `None` for other
-/// packets or non-text messages. Layout: opcode, id(i16), count(u8),
-/// type(u8=0 Text), then the UTF-16 string.
+/// The text of a `SystemMessage` whose first parameter is a text. Returns `None` for any
+/// other packet.
 fn sysmsg_text(p: &[u8]) -> Option<String> {
     use server_packets::SmParam;
     match decode_sm(p)?.1.first()? {
@@ -2350,10 +2245,7 @@ fn make_party(world: &mut World, members: &[i32], rule: LootRule) -> u32 {
     id
 }
 
-/// Put `oid` into a running olympiad match against `opponent` — the fixture the
-/// `isInOlympiadMode` gates are tested against. Nothing but the two
-/// participants matters to those gates, so the arena, instance and return
-/// points are left at zero and the match never times out.
+/// Puts the player into a running Olympiad match that never times out.
 fn start_olympiad_match(world: &mut World, oid: i32, opponent: i32) {
     world.olympiad.matches.push(model::olympiad::OlympiadMatch {
         arena: 0,
@@ -2410,17 +2302,12 @@ fn seed_friendship(world: &mut World, a: i32, b: i32) {
         .push(ia);
 }
 
-/// `combat_test_world` + the real dist html root and the item/NPC templates
-/// the two shipped quests touch (pelts/bones as stackable quest items, the
-/// Q00258 reward gear, the quest NPCs and their monsters).
+/// [`combat_test_world`] with the real html pages and the items and NPCs of two quests.
 fn quest_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db_rx, link_rx) = combat_test_world();
     world.data.root = crate::data::DIST_GAME.to_string();
-    // Class-transfer scripts route through the G17 mechanic, which refuses a
-    // class id with no template, and `combat_test_world` registers only class
-    // 0. Register the whole Interlude class range rather than an enumerated
-    // list — chasing individual ids cost a failing test in four separate
-    // slices before this.
+    // A class change is refused if the new class has no template, so all Interlude classes
+    // are registered here.
     {
         let base = world
             .data
@@ -2588,20 +2475,12 @@ fn is_ex(pkt: &[u8], sub: i16) -> bool {
         && i16::from_le_bytes([pkt[1], pkt[2]]) == sub
 }
 
-/// Whether a datapack file ships. Named so the dist-coverage assertions read
-/// as claims about the datapack rather than as filesystem calls; `path` is a
-/// full path, usually built from a test's `DIST` constant.
 fn ships(path: &str) -> bool {
     std::path::Path::new(path).exists()
 }
 
-/// The html of whichever packet carried it — a `.html` page rides
-/// `NpcHtmlMessage`, a `.htm` one the quest window — so a test that only cares
-/// *what* was said can ask once instead of branching on the wrapper.
-///
-/// The `EX` branch reads the body of **any** extended packet as
-/// `(sub-opcode, npc oid, string)`, which is what the call sites this replaced
-/// did.
+/// The html of a packet, whether it came as a normal NPC window or as a quest window. Every
+/// extended packet is read as if it were a quest window.
 fn decode_any_html(pkt: &[u8]) -> Option<String> {
     if pkt[0] == server_packets::opcodes::NPC_HTML_MESSAGE {
         return decode_npc_html(pkt);
@@ -2615,10 +2494,8 @@ fn decode_any_html(pkt: &[u8]) -> Option<String> {
     r.read_string()
 }
 
-/// The first `NpcHtmlMessage` on `rx` read as text the crude way: the whole
-/// packet taken as UTF-8 with the zero bytes dropped, which leaves the UTF-16LE
-/// body readable behind a few junk characters from the header. Only good for
-/// `contains` checks — [`served_html`] is the proper decode.
+/// Roughly reads the first `NpcHtmlMessage`: the packet without its zero bytes. This is
+/// only good for `contains` checks. [`served_html`] decodes it properly.
 fn raw_html(rx: &mut UnboundedReceiver<bytes::Bytes>) -> Option<String> {
     drain(rx)
         .into_iter()
@@ -2698,24 +2575,14 @@ fn stack_mul_modifier(world: &mut World, object_id: i32, stat: Stat, factor: f64
     }
 }
 
-/// Set a spawned player's level in place, leaving everything else alone. The
-/// tolerant `if let` is the shape every call site already used: the player is
-/// always spawned first, so a miss would mean a broken fixture, not a case to
-/// handle.
 fn set_level(world: &mut World, object_id: i32, level: i32) {
     if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
         p.level = level;
     }
 }
 
-/// A dist html page as the server would serve it: read from the datapack under
-/// [`crate::data::DIST_GAME`], run through the same strip `HtmCache.loadFile`
-/// applies, with `%objectId%` resolved to `object_id`. Comparing against the
-/// raw file would fail on the comments and whitespace the cache removes, and
-/// asserting "non-empty" would happily accept the *wrong* page.
-///
-/// A Classic `.html` page name resolves to CT_0's `.htm` twin exactly as
-/// `quests::render::load_quest_html` does when serving it.
+/// A html page as the server sends it, without comments and extra whitespace and with
+/// `%objectId%` filled in. A `.html` name also finds the `.htm` file.
 fn dist_page(relative: &str, object_id: i32) -> String {
     let path = format!("{}{relative}", crate::data::DIST_GAME);
     let raw = std::fs::read_to_string(&path)
@@ -2756,9 +2623,7 @@ fn set_level_race_class(world: &mut World, object_id: i32, level: i32, race: i32
     set_level_class(world, object_id, level, class_id);
 }
 
-/// A `clan_members` roster row: level 1, no title, main pledge, power grade 5
-/// (Java's "new member"). A test that cares about rank or level overrides it —
-/// `ClanMember { level: 40, ..clan_member(id, "Lordy") }`.
+/// A clan member of level 1 in the main clan, with power grade 5 like every new member.
 fn clan_member(char_id: i32, name: &str) -> model::clan::ClanMember {
     model::clan::ClanMember {
         char_id,
@@ -2780,8 +2645,7 @@ fn clan_member_p(char_id: i32) -> model::clan::ClanMember {
     clan_member(char_id, &format!("P{char_id}"))
 }
 
-/// A clan leader's roster row — Java's power grade 1, and level 40 so the
-/// clan-level and siege gates every caller of this is testing are satisfied.
+/// A clan leader has power grade 1. Level 40 is high enough for the clan and siege rules.
 fn clan_leader(char_id: i32) -> model::clan::ClanMember {
     model::clan::ClanMember {
         level: 40,
@@ -2797,7 +2661,6 @@ fn castle_row(id: i32, name: &str) -> model::castle::Castle {
     model::castle::Castle {
         id,
         name: name.into(),
-        side: model::castle::CastleSide::Neutral,
         show_npc_crest: false,
         first_mid_victory: false,
         siege_date: 0,
@@ -2890,7 +2753,6 @@ fn test_door(
     }
 }
 
-/// CT_0 `DoorInfo` — the door spawn packet.
 fn is_static_object_info(p: &[u8]) -> bool {
     p[0] == server_packets::opcodes::DOOR_INFO
 }
@@ -3050,7 +2912,6 @@ fn quest_completed(world: &World, player: i32, quest: &str) -> bool {
     quest_of(world, player, quest).is_some_and(|qs| qs.is_completed())
 }
 
-/// Whether `player` has `quest` STARTED — Java `QuestState.isStarted`.
 fn quest_started(world: &World, player: i32, quest: &str) -> bool {
     quest_of(world, player, quest).is_some_and(|qs| qs.is_started())
 }
@@ -3146,8 +3007,7 @@ fn grant_and_equip(world: &mut World, player_oid: i32, client_id: u32, item_id: 
     oid
 }
 
-/// A datapack-backed world (real `AdminData`) so `is_gm`/access gating and the
-/// name colors resolve; the synthetic `test_world` otherwise loads empty admin.
+/// A world with the real admin data, so that access levels and name colors work.
 pub(crate) fn admin_world() -> (
     World,
     db::CmdTx,
@@ -3212,10 +3072,8 @@ fn has_system_message(pkts: &[Vec<u8>], id: i16) -> bool {
         .any(|p| decode_sm(p).is_some_and(|(sm, _)| sm as i16 == id))
 }
 
-/// Whether a refresh of the abnormal-visual masks went out. Interlude carries
-/// the masks inside `UserInfo` (there is no `ExUserInfoAbnormalVisualEffect`),
-/// so this reads the `UserInfo` abnormal mask: `Some(popcount)` of the last
-/// `UserInfo` in `pkts`, `None` if none was sent.
+/// How many abnormal effects the last `UserInfo` shows, or `None` if there was no
+/// `UserInfo`.
 fn ave_effect_count(pkts: &[Vec<u8>]) -> Option<i32> {
     pkts.iter()
         .rev()
@@ -3246,24 +3104,17 @@ fn user_cmd_body(id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Wednesday 2026-01-07, 12:00 UTC — deliberately outside the Mon/Tue
-/// 20:00–24:00 half-price window, so a fee assertion means the same thing
-/// whenever the suite runs. `the_monday_tuesday_evening_window_halves_the_fee`
-/// covers the discounted side by calling `is_half_price_window` directly.
+/// Wednesday 2026-01-07, 12:00 UTC. This is outside Monday and Tuesday evening, when
+/// teleports cost half.
 pub(crate) const FULL_PRICE_CLOCK: i64 = 1_767_787_200_000;
 
-/// A Teleporter NPC (template 30001) with one NORMAL destination charging
-/// 9400 adena, `MaxFreeTeleportLevel = 40` (this dist), and a player holding
-/// `adena` at (0,0) who already clicked the gatekeeper.
+/// A gatekeeper (30001) with one destination for 9400 adena, free up to level 40, and a
+/// player at (0, 0) who has clicked on it.
 fn teleporter_world(adena: i64) -> (World, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, ..) = test_world();
     world.cfg.character.max_free_teleport_level = 40;
-    // Pin the clock. `TeleportHolder.calculateFee` halves the price from 20:00
-    // on Mondays and Tuesdays, so a test asserting a fee against the *real*
-    // clock passes for ~160 hours a week and fails for the other 8. That is a
-    // flake on a schedule, which is worse than a random one: it reproduces for
-    // everyone at once and so reads as a genuinely broken build. These three
-    // were failing on `main` for exactly that reason when this was written.
+    // Teleports cost half on Monday and Tuesday from 20:00. With the real clock, the fee
+    // tests would fail during those hours.
     world.forced_now_millis = Some(FULL_PRICE_CLOCK);
     world.id_pool = 0x5000_0000..0x5000_0100; // item oids for the seeded adena
     // Adena template so `add_inventory_item`/`take_items` can stack it.
@@ -3293,13 +3144,8 @@ fn teleporter_world(adena: i64) -> (World, UnboundedReceiver<bytes::Bytes>) {
     (world, rx)
 }
 
-/// A fresh database built by the migrations — the same schema production gets
-/// from `l2r-migrate up`: SQLite, or PostgreSQL under `L2R_TEST_DATABASE_URL`.
-/// The test removes it when it is done.
-///
-/// Not a copy of the untracked runtime `interlude_classic.db`: that made the
-/// test skip on a fresh clone or CI, and fail whenever someone's local copy was
-/// stale or empty, with an error that pointed nowhere near the cause.
+/// A new database built by the migrations: SQLite, or PostgreSQL if `L2R_TEST_DATABASE_URL`
+/// is set. The test removes it at the end.
 pub(crate) async fn migrated_db(tag: &str) -> commons::db::testing::TestDb {
     use migration::MigratorTrait;
     let test_db = commons::db::testing::TestDb::new(tag).await;
@@ -3309,10 +3155,8 @@ pub(crate) async fn migrated_db(tag: &str) -> commons::db::testing::TestDb {
     test_db
 }
 
-/// Switch off a caster's random-damage spread (`Stat.RANDOM_DAMAGE`, 10 on
-/// every class template). Java multiplies both swings **and** nukes by
-/// `1 + Rnd.get(-r, r)/100`, so any test that compares two hits has to remove
-/// it or compare a distribution.
+/// Removes the random damage spread, so that a test can compare two hits. Every class has a
+/// spread of 10 %, for swings and nukes.
 fn zero_random_damage(world: &mut World, oid: i32) {
     if let Some(cs) = world.objects.get_component_mut::<CombatStats>(&oid) {
         cs.random_dmg = 0;

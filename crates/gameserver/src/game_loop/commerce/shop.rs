@@ -1,16 +1,6 @@
-//! Merchant shop: `Merchant.showBuyWindow` behind the `Buy` bypass (`BuyList`),
-//! the `Sell` bypass (`SellList`), the `Wear` bypass (`ShopPreviewList`),
-//! `RequestBuyItem` purchasing, `RequestSellItem` selling back at
-//! reference-price/2, and `RequestPreviewItem` try-ons. Multisell lives in
-//! `multisell.rs`.
-//!
-//! This module also owns the runtime half of `model/buylist/Product` —
-//! `getCount`/`decreaseCount`/`restock` and the `BuyListTaskManager` timer
-//! behind them. Java keeps the count on the product; the port keeps
-//! `world.data` immutable and hangs [`ProductStock`] off the world instead
-//! (see [`crate::world::World::buy_list_stock`]). The static half —
-//! `count`/`restock_delay` parsing, prices, the grade filter — is in
-//! [`crate::data::buy_list_data`].
+//! Shops of merchants: buying, selling and trying on items. It also counts the items of
+//! which a shop only has a few, and fills them up again after a while. The lists themselves
+//! are in [`crate::data::buy_list_data`].
 
 use crate::game_loop::helpers::send_action_failed;
 use crate::game_loop::npc::npc_template;
@@ -35,29 +25,22 @@ use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::siege::treasury::{MerchantTax, merchant_tax, pay_castle_of_npc};
 use crate::game_loop::stats::weight::{validate_capacity, validate_weight};
 
-/// CT_0 `Inventory.MAX_ADENA` (`MaxAdena` default 2 000 000 000 — Interlude
-/// adena amounts are `int` on the wire).
+/// The most adena a player can have.
 const MAX_ADENA: i64 = 2_000_000_000;
 
-/// What Java stores in `Product._count` plus what `BuyListTaskManager` holds
-/// for it — kept together because they are written together on every sale.
+/// What is left of an item that a shop only has a few of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProductStock {
-    /// `Product.getCount()` — remaining, never below 0 in the getter.
     pub count: i64,
-    /// The absolute epoch-ms deadline `BuyListTaskManager` holds, and the
-    /// `next_restock_time` column. **0 means no timer is armed**, matching
-    /// `getRestockDelay`'s `getOrDefault(product, 0L)`.
+    /// When the shop gets the item again, in milliseconds since 1970. 0 means it is not
+    /// waiting.
     pub next_restock_time: i64,
 }
 
-/// `Product.getCount()` for a product that may never have been touched.
-/// An absent entry is a full shelf, which is why nothing is pre-filled.
+/// How many the shop still has. An item without an entry was never sold, so all are there.
 pub(crate) fn stock_left(world: &World, list_id: i32, product: &Product) -> i64 {
     if !product.has_limited_stock() {
-        // `_count == null` → 0. Not a bug to route around: the BuyList packet
-        // writes `getCount()` straight into the quantity field, and 0 is what
-        // the client reads as "no limit shown".
+        // The client shows no number for 0, which means that there is no limit.
         return 0;
     }
     world
@@ -66,11 +49,8 @@ pub(crate) fn stock_left(world: &World, list_id: i32, product: &Product) -> i64 
         .map_or(product.max_count, |s| s.count.max(0))
 }
 
-/// `Product.decreaseCount(value)`: arm the restock timer if one is not already
-/// running, then subtract. Java returns whether the result stayed at or above
-/// zero and **skips delivery when it did not** — an oversell hands the buyer
-/// nothing, having already taken their adena. Reproduced; the validation pass
-/// makes it unreachable.
+/// Takes items from the shop's stock. The first sale starts the time until the shop is
+/// filled up again. Returns false if there were not enough.
 fn decrease_count(world: &mut World, list_id: i32, product: &Product, value: i64) -> bool {
     let key = (list_id, product.item_id);
     let mut stock = world
@@ -81,9 +61,7 @@ fn decrease_count(world: &mut World, list_id: i32, product: &Product, value: i64
             count: product.max_count,
             next_restock_time: 0,
         });
-    // `BuyListTaskManager.add` is a no-op when the product already has a
-    // deadline, so the clock starts at the *first* sale after a restock and
-    // is not pushed back by later ones.
+    // The time starts at the first sale and is not extended by later ones.
     if stock.next_restock_time == 0 {
         stock.next_restock_time = world.now_millis() + product.restock_delay_ms;
         world.scheduler.schedule(
@@ -101,8 +79,7 @@ fn decrease_count(world: &mut World, list_id: i32, product: &Product, value: i64
     ok
 }
 
-/// `Product.restock()` — back to `maxCount`, timer cleared. Dropping the entry
-/// says exactly that, since an absent key is a full shelf.
+/// The shop has all of the item again.
 pub(crate) fn handle_restock(world: &mut World, list_id: i32, item_id: i32) {
     let Some(product) = world
         .data
@@ -125,8 +102,7 @@ pub(crate) fn handle_restock(world: &mut World, list_id: i32, item_id: i32) {
     );
 }
 
-/// `Product.restartRestockTask(nextRestockTime)` at boot: resume a deadline
-/// that outlived the shutdown, or restock immediately if it has already passed.
+/// Continues the waiting time after a restart, or fills up the shop at once if it is over.
 pub(crate) fn restart_restock_task(world: &mut World, list_id: i32, item_id: i32, deadline: i64) {
     let remaining = deadline - world.now_millis();
     if remaining > 0 {
@@ -139,16 +115,11 @@ pub(crate) fn restart_restock_task(world: &mut World, list_id: i32, item_id: i32
     }
 }
 
-/// Java's restock task polls every 60 s, so a product restocks up to a minute
-/// *late* there; the port's scheduler fires on the deadline itself. The
-/// shortest delay this dist declares is an hour, so the difference is under
-/// 2 % either way.
 fn restock_ticks(delay_ms: i64) -> u64 {
     (delay_ms.max(0) as u64 * crate::game_loop::time::TICKS_PER_SECOND).div_ceil(1000)
 }
 
 fn save_stock(world: &mut World, list_id: i32, item_id: i32, stock: ProductStock) {
-    // `Product.save()` — an upsert on every decrease and every restock.
     let _ = world.db.send(crate::db::DbCommand::SaveBuyListStock {
         list_id,
         item_id,
@@ -157,9 +128,7 @@ fn save_stock(world: &mut World, list_id: i32, item_id: i32, stock: ProductStock
     });
 }
 
-/// Whether the NPC is a merchant (Java `instanceof Merchant` — the
-/// `Merchant`/`Fisherman` instance classes; the `type` attribute stands in
-/// for the class hierarchy, like the VillageMaster check).
+/// Whether the NPC runs a shop. Fishermen do too.
 pub(crate) fn is_merchant(world: &World, npc_object_id: i32) -> bool {
     npc_template(world, npc_object_id).is_some_and(|t| {
         matches!(
@@ -169,19 +138,14 @@ pub(crate) fn is_merchant(world: &World, npc_object_id: i32) -> bool {
     })
 }
 
-/// The `Merchant merchant = (target instanceof Merchant) ? … : null` prologue
-/// the buy / sell packets both open with: the *currently selected*
-/// target, but only if it is a merchant still in interaction range. Reading
-/// the target instead of trusting the packet is what stops a hand-built
-/// `RequestBuyItem` from shopping at an NPC across the map.
+/// The merchant the player has selected, if it is near enough. The shop packets rely on
+/// this and not on their own data, so nobody can buy from far away.
 fn targeted_merchant(world: &World, player: i32) -> Option<i32> {
     target::current(world, player)
         .filter(|&t| is_merchant(world, t) && target::can_interact(world, player, t))
 }
 
-/// `bypasshandlers/Buy.java` → `Merchant.showBuyWindow`: the `BuyList` window.
-/// The caller (bypass router) already verified existence and interaction
-/// distance.
+/// Opens the window to buy from a list. The caller has checked the NPC and the distance.
 pub(crate) fn show_buy_window(
     world: &mut World,
     client_id: u32,
@@ -209,15 +173,11 @@ pub(crate) fn show_buy_window(
         world.cfg.rates.rate_siege_guards_price,
         |p| stock_left(world, list_id, p),
     );
-    // Java `Merchant.showBuyWindow` calls `setInventoryBlockingStatus(true)`
-    // just before the send; the flag gates the client's *next* packet, so the
-    // order is unobservable.
     inventory::block_inventory(world, player);
     helpers::send_to_client(world, client_id, packet);
     send_action_failed(world, client_id);
 }
 
-/// `bypasshandlers/Sell.java`: open the `SellList` window at a merchant.
 pub(crate) fn show_sell_window(world: &mut World, client_id: u32, player: i32) {
     let collar = crate::game_loop::servitor::active_pet_collar(world, player);
     if let Some(inv) = world.objects.get_component::<Inventory>(&player) {
@@ -227,8 +187,7 @@ pub(crate) fn show_sell_window(world: &mut World, client_id: u32, player: i32) {
     send_action_failed(world, client_id);
 }
 
-/// `bypasshandlers/Wear.java` (`AllowWear`): open the `ShopPreviewList` try-on
-/// window for buy list `list_id`, filtered to the player's expertise grade.
+/// Opens the window to try on items of a list, limited to the grades the player can wear.
 pub(crate) fn show_wear_window(world: &mut World, client_id: u32, player: i32, list_id: i32) {
     if !world.cfg.general.allow_wear {
         return;
@@ -238,8 +197,7 @@ pub(crate) fn show_wear_window(world: &mut World, client_id: u32, player: i32, l
         send_action_failed(world, client_id);
         return;
     };
-    // `Player.getExpertiseLevel()` — the Expertise skill (239) level, which
-    // is the highest `CrystalType.getLevel()` the player may use.
+    // The highest grade that the player can use.
     let expertise = world
         .objects
         .get_component::<crate::model::components::skills::SkillBook>(&player)
@@ -257,9 +215,7 @@ pub(crate) fn show_wear_window(world: &mut World, client_id: u32, player: i32, l
     helpers::send_to_client(world, client_id, packet);
 }
 
-/// The tail CT_0's `RequestBuyItem` / `RequestSellItem` end on: the
-/// `CUR_LOAD` `StatusUpdate`, the full item list (`sendItemList(true)`), then
-/// `THE_TRANSACTION_IS_COMPLETE`.
+/// Ends every purchase and sale: sends the new weight, the item list and the message.
 fn send_transaction_complete(world: &World, client_id: u32, player: i32) {
     if let Some(load) = inventory::load_status_update(world, player) {
         helpers::send_to_client(world, client_id, load);
@@ -429,10 +385,8 @@ fn checked_total_price(
     Some(total_price)
 }
 
-/// The weight and slot limits, which don't apply to a GM.
-///
-/// Each line takes one slot when the player holds none of the item, whatever
-/// its count, as in CT_0.
+/// Whether the player can carry the items. Game masters always can. A line needs one slot
+/// if the player has none of the item, whatever the count.
 fn has_room_for_purchase(
     world: &mut World,
     client_id: u32,
@@ -489,7 +443,6 @@ fn deliver_purchase(
         };
         if product.has_limited_stock() && !decrease_count(world, pkt.list_id, &product, line.count)
         {
-            // CT_0 refunds without the mercenary ticket rate.
             let refund = price_with_tax(product.price, tax) * line.count;
             total_refund += refund;
             inventory::add_inventory_item_changes(world, player, ADENA_ID, refund);
@@ -506,14 +459,9 @@ fn deliver_purchase(
     total_refund
 }
 
-/// Port of `clientpackets/RequestSellItem.runImpl`: sell inventory items to the
-/// targeted merchant for adena (reference price / 2 each). The buy-list gate is
-/// skipped (a merchant buys anything sellable); the sellable gate is Java's
-/// `Item.isSellable` — the `is_sellable` template flag (which already covers
-/// adena and this dist's quest items) plus the `AltAllowAugmentTrade` augment leg — and equipped items
-/// are refused. Sold items move to the `Refund` container (Java
-/// `Config.ALLOW_REFUND`, on for this dist; Interlude has no buy-back window, so
-/// the container is never shown).
+/// `RequestSellItem`: sells items to the selected merchant for half of their price. A
+/// merchant buys everything that can be sold. Worn items are refused, and augmented ones
+/// too unless `AltAllowAugmentTrade` is on.
 pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::commerce::RequestSellItem::read(body) else {
         return;
@@ -535,8 +483,8 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
         return;
     }
 
-    // CT_0 prices the whole list before selling anything, so a sale over the
-    // adena limit leaves the inventory untouched.
+    // Add up all prices first, so that nothing is sold if the player would get too much
+    // adena.
     let adena_room = MAX_ADENA - inventory::adena(world, player);
     let mut list_price: i64 = 0;
     for &(obj_id, item_id, count) in &pkt.items {
@@ -563,10 +511,7 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
         if let Some(change) = inventory::remove_inventory_item_change(world, player, obj_id, count)
         {
             total_price += unit_price * count;
-            // The refund entry is the sold chunk. A full removal keeps the
-            // instance's identity; a partial one (stackables) leaves the
-            // original in the inventory, so the split gets a fresh object id
-            // (Java `transferItem` splits the same way).
+            // If only a part of a stack is sold, that part needs a new object id.
             let mut refund_inst = inst;
             refund_inst.count = count;
             match change {
@@ -583,11 +528,8 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
         }
     }
 
-    // `Config.ALLOW_REFUND` picks the destination of the sold stack: Java
-    // *transfers* it into the refund container when on, and **destroys** it
-    // when off. The port has already removed it from the inventory above, so
-    // "destroy" is simply not filing it — the difference is whether the buy-back
-    // tab can see it.
+    // With `AllowRefund` the sold items are kept for a while, otherwise they are gone.
+    // Interlude has no window to buy them back.
     if !sold.is_empty() && world.cfg.general.allow_refund {
         if world
             .objects
@@ -614,8 +556,8 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
     send_transaction_complete(world, client_id, player);
 }
 
-/// The item a sell line names and its unit price, or `None` when CT_0 skips the
-/// line: wrong id, fewer than `count` held, worn, or not sellable.
+/// The item of a sale and its price, or `None` if it cannot be sold: the id is wrong, there
+/// are too few, or it is worn or not for sale.
 fn sellable_item(
     world: &World,
     player: i32,
@@ -637,15 +579,8 @@ fn sellable_item(
     sellable.then(|| (*item, template.sell_price()))
 }
 
-/// `RequestPreviewItem` — the `ShopPreviewList` window's "try on" button.
-///
-/// The outfit is **not** equipped: nothing enters the inventory and no stat
-/// changes, the client is simply told to draw those items for `WearDelay`
-/// seconds. What it costs is real, though — `WearPrice` **per slot**.
-///
-/// SKIP(census): Java's Kamael weapon/armour filters (rapier, crossbow,
-/// ancient sword, heavy/magic armour) are skipped — Kamael is a Gracia race
-/// and no character on this dist can be one, so every branch is unreachable.
+/// `RequestPreviewItem`: tries on items. The player only looks as if wearing them for
+/// `WearDelay` seconds. It costs `WearPrice` per item.
 pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, body: &[u8]) {
     use crate::model::inventory::PaperdollSlot;
     let Some(player) = world.player_oid(client_id) else {
@@ -659,7 +594,6 @@ pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, bod
     let Some([_unk, list_id, count]) = r.read_i32_array::<3>() else {
         return;
     };
-    // "prevent too long lists" — Java abandons the *read*, so nothing runs.
     if count > 100 {
         return;
     }
@@ -670,7 +604,7 @@ pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, bod
         wanted.push(id);
     }
 
-    // `AltGameKarmaPlayerCanShop` — a criminal may not even window-shop.
+    // With `AltKarmaPlayerCanShop` off, a chaotic player cannot even try on items.
     let karma = world
         .objects
         .get_component::<crate::model::Player>(&player)
@@ -678,8 +612,7 @@ pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, bod
     if !world.cfg.character.alt_karma_player_can_shop && karma > 0 {
         return;
     }
-    // The merchant + range gate, skipped outright for a GM (who may preview
-    // from the `//gmshop` window with nothing targeted).
+    // Game masters need no merchant, because they can open the window with `//gmshop`.
     let is_merchant_target = targeted_merchant(world, player).is_some();
     if !helpers::is_gm(world, player) && !is_merchant_target {
         return;
@@ -713,9 +646,7 @@ pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, bod
         let Some(template) = world.data.item_data.get(item_id) else {
             continue;
         };
-        // Anything that does not go in a paperdoll slot is silently skipped,
-        // not refused — Java `continue`s, so a potion in the list costs
-        // nothing and shows nothing.
+        // Things that cannot be worn are skipped and cost nothing.
         let Some(slot) = Inventory::primary_slot(template.body_part) else {
             continue;
         };
@@ -753,7 +684,6 @@ pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, bod
         client_id,
         crate::network::server_packets::shop_preview_info(&outfit),
     );
-    // `ThreadPool.schedule(new RemoveWearItemsTask(player), WEAR_DELAY * 1000)`.
     let delay =
         (world.cfg.general.wear_delay.max(0) as u64) * crate::game_loop::time::TICKS_PER_SECOND;
     world.scheduler.schedule(
@@ -762,12 +692,8 @@ pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, bod
     );
 }
 
-/// `RemoveWearItemsTask` — the try-on wearing off.
-///
-/// Java sends `ExUserInfoEquipSlot`, which is an **extended packet at
-/// sub-opcode 0x156** and so unreadable by any Interlude client. The port
-/// sends the full `UserInfo` it already has, which is the Interlude-era way of
-/// saying the same thing: redraw this character from its real paperdoll.
+/// The items that were tried on disappear again. The client draws the character anew from
+/// this packet.
 pub(crate) fn handle_remove_worn_preview(world: &mut World, player_oid: i32) {
     if !world
         .objects

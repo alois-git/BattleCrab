@@ -4,7 +4,6 @@
 
 use super::*;
 
-/// A non-GM issuing an admin command is silently ignored (Java `isGM` gate).
 #[test]
 fn admin_command_ignored_for_non_gm() {
     let (mut world, ..) = admin_world();
@@ -26,10 +25,7 @@ fn admin_command_ignored_for_non_gm() {
     );
 }
 
-/// A GM whose tier lacks the required access level is refused with the Java
-/// message. We synthesize a right the master tier's childAccess cannot reach by
-/// using a real command but a mid-tier GM: `admin_silence` needs level 100,
-/// and a level-70 Admin's chain descends (never ascends) so it is denied.
+/// `admin_silence` needs access level 100, so a level 70 admin is refused.
 #[test]
 fn admin_command_access_denied_for_insufficient_level() {
     let (mut world, ..) = admin_world();
@@ -52,9 +48,6 @@ fn admin_command_access_denied_for_insufficient_level() {
     );
 }
 
-/// An unknown command answers "does not exist"; a known-but-unimplemented
-/// command (gated in AdminCommands.xml, no body yet — G13.C) answers the
-/// not-implemented path. Both for a master GM.
 #[test]
 fn admin_unknown_vs_unimplemented() {
     let (mut world, ..) = admin_world();
@@ -77,11 +70,8 @@ fn admin_unknown_vs_unimplemented() {
         "does-not-exist line"
     );
 
-    // In AdminCommands.xml (admin_fakechat, level 100) but no body: it drives
-    // the FakePlayers subsystem, which this dist disables outright → the
-    // not-implemented path, which must answer rather than crash. (The command
-    // has to be one **without** `confirmDlg`, or the reply is a ConfirmDlg
-    // rather than a system message.)
+    // `admin_fakechat` is listed in `AdminCommands.xml` but has no implementation. It also
+    // has no `confirmDlg`, so the answer is a system message.
     on_packet(
         &mut world,
         1,
@@ -192,7 +182,7 @@ fn admin_confirm_dialog_declined() {
 #[test]
 fn admin_menu_serves_main_page() {
     let (mut world, ..) = admin_world();
-    // Point the datapack root at dist/game so the html file resolves.
+    // The html files are read from the real data folder.
     world.data.root = crate::data::DIST_GAME.to_string();
     let mut rx = ingame_player_access(&mut world, 1, 6431, 100);
     drain(&mut rx);
@@ -222,20 +212,14 @@ fn admin_menu_serves_main_page() {
     );
 }
 
-/// UserInfo's BASIC_INFO `isGM` byte is `player.isGM()` (Java `UserInfo` L147).
-/// This is what tells the client to enable the `//command` bar — with a
-/// hardcoded 0 the client never sends `SendBypassBuildCmd`, so no `//` command
-/// ever reaches the server. A GM's UserInfo must carry `isGM=1`.
+/// The client only sends `//` commands if `UserInfo` says that the player is a GM.
 #[test]
 fn user_info_isgm_byte_reflects_access_level() {
     let (mut world, ..) = admin_world();
 
-    // CT_0 `UserInfo` writes `isGM() ? 1 : 0` as an int (the "builder
-    // level") right after hair style/colour/face. Offset, mirroring
-    // `user_info::abnormal_mask_of`'s walk: opcode(1) + x,y,z,vehicle,oid (20)
-    // + name (UTF-16 + terminator) + race..range (80) + paperdoll and the
-    // augmentation shorts (200) + combat stats, speeds, the four doubles and
-    // hair/face (124).
+    // The GM flag is an int right after hair style, hair colour and face. The offset adds
+    // up as follows: opcode 1, position and object id 20, name, race to range 80, paperdoll
+    // and augmentations 200, stats and speeds up to the face 124.
     let isgm_byte = |world: &World, oid: i32, name: &str| -> u8 {
         let view = model::PlayerView::of(&world.objects, oid).unwrap();
         let state = crate::game_loop::character::player_info::char_info_state(world, oid);
@@ -264,7 +248,6 @@ fn user_info_isgm_byte_reflects_access_level() {
     assert_eq!(isgm_byte(&world, 6462, "P6462"), 0, "non-GM stays isGM=0");
 }
 
-/// `//kill` on a targeted player kills them (Java `doDie` path).
 #[test]
 fn admin_kill_slays_targeted_player() {
     let (mut world, ..) = admin_world();
@@ -283,21 +266,15 @@ fn admin_kill_slays_targeted_player() {
     assert!(pvit(&world, 7004).dead, "victim is dead after //kill");
 }
 
-/// **`//kill` on a monster has to pay out.** Java's `AdminKill.kill` deals
-/// `maxHp + 1` *as damage* (`reduceCurrentHp(…, activeChar, null)`), so the GM
-/// lands in the victim's aggro list and the reward split — which reads exactly
-/// that list — finds a damage dealer. The port used to call the death path
-/// straight, so a GM killing a mob with a full drop table got no exp and no
-/// loot, which is the one thing `//kill` is used to check.
+/// `//kill` counts as damage by the GM, so the GM gets the exp and the drops.
 #[test]
 fn admin_kill_on_a_monster_awards_its_drops() {
     let (mut world, ..) = admin_world();
     let mut gm_rx = ingame_player_access(&mut world, 1, 7103, 100);
     drain(&mut gm_rx);
 
-    // `AutoLoot` is on in this dist, which is what puts the drop straight in
-    // the killer's inventory instead of on the ground — and the loot needs the
-    // real item catalogue to become an inventory row.
+    // With `AutoLoot` the drop goes straight to the inventory. That needs the real item
+    // data.
     world.cfg.character.auto_loot = true;
     world.data.item_data = dist::items_owned();
     // Auto-loot mints an item instance, which needs object ids to hand out.
@@ -328,8 +305,7 @@ fn admin_kill_on_a_monster_awards_its_drops() {
         &mut world, npc_oid, npc_id, "Monster", 1, gm_pos.x, gm_pos.y, gm_pos.z,
     );
 
-    // `dummy_char` spawns with an empty HP bar, and a dead earner is skipped
-    // by the reward loop (Java's `if (!attacker.isDead())`).
+    // The test character starts with 0 HP, and a dead player gets no reward.
     {
         let v = world
             .objects
@@ -399,9 +375,6 @@ fn admin_kill_without_target_warns() {
     );
 }
 
-/// `//add_exp_sp_to_character` opens the real `expsp.htm` window
-/// (`NpcHtmlMessage`) for the targeted player with its level/xp/sp filled in —
-/// not chat text — matching Java's `addExpSp`.
 #[test]
 fn admin_add_exp_sp_to_character_opens_menu() {
     let (mut world, ..) = admin_world();
@@ -480,10 +453,6 @@ fn admin_gm_deactivates_own_access() {
     assert!(!p.is_gm(&world.data), "no longer GM");
 }
 
-/// **The AdminPunishment console round-trips.** `//punishment` renders with
-/// the type/affect combos filled; `//punishment_add` starts a real punishment
-/// through the generic engine (a jail actually confines); `//punishment info`
-/// lists it; `//punishment_remove` lifts it.
 #[test]
 fn punishment_console_add_info_remove() {
     use model::punishment::{PunishmentAffect, PunishmentType};
@@ -570,8 +539,6 @@ fn punishment_console_add_info_remove() {
     );
 }
 
-/// **`//setcharquest` edits a quest state var and `//charquestmenu` lists
-/// it**; `state DELETE` removes the state.
 #[test]
 fn setcharquest_and_menu_roundtrip() {
     let (mut world, ..) = admin_world();
@@ -593,8 +560,7 @@ fn setcharquest_and_menu_roundtrip() {
             "setcharquest {name} Q00101_SwordOfSolidarity cond 3"
         )),
     );
-    // Java closes setQuestVar with QuestList + ExShowQuestMark on the edited
-    // player: the journal must move without a relog.
+    // The quest journal must update without a relog.
     let to_target = drain(&mut p_rx);
     assert!(
         to_target
@@ -619,8 +585,7 @@ fn setcharquest_and_menu_roundtrip() {
         assert_eq!(st.state, model::quest::state::STARTED);
     }
     drain(&mut gm_rx);
-    // Java's menu is three pages deep, and the bare command lands on the first:
-    // buttons for CREATED/STARTED/COMPLETED/All, no quest list yet.
+    // The first page only offers the quest states and lists no quests yet.
     on_packet(&mut world, 1, build_admin(&format!("charquestmenu {name}")));
     let html = drain(&mut gm_rx)
         .iter()
@@ -685,15 +650,7 @@ fn setcharquest_and_menu_roundtrip() {
     );
 }
 
-/// **`//exceptions`/`//set_exception` toggle cond-override bits, and
-/// SEE_ALL_PLAYERS lets its holder be described a hidden GM.**
-///
-/// The watcher starts by *disabling* everything. That step used to be
-/// unnecessary — the port gave every character 0 overrides at load — but Java
-/// defaults a **GM** to `getAllExceptionsMask()` in `Player.restore`, and the
-/// port now does too, so an access-100 character already holds SEE_ALL_PLAYERS
-/// before anything is toggled. Testing a toggle means starting from a known
-/// state, and for a GM that state has to be set rather than assumed.
+/// A GM starts with every exception enabled, so the test first disables them all.
 #[test]
 fn cond_overrides_and_see_all_players() {
     let (mut world, ..) = admin_world();
@@ -706,7 +663,7 @@ fn cond_overrides_and_see_all_players() {
             .get_component::<Player>(&7912)
             .unwrap()
             .can_override_cond(13),
-        "a GM logs in overriding everything (Java's `Player.restore` default)"
+        "a GM logs in overriding everything"
     );
     on_packet(&mut world, 2, build_admin("set_exception disable_all"));
     // Admin commands land behind a confirm dialog, same as the enable below.
@@ -770,9 +727,6 @@ fn cond_overrides_and_see_all_players() {
     );
 }
 
-/// **The premium commands fall back to the target** (GitHub #5). Java takes an
-/// account name and nothing else; with a character selected and no argument —
-/// which is what the menu's own buttons send — the target's account is used.
 #[test]
 fn premium_commands_use_the_target_when_no_account_is_given() {
     let (mut world, ..) = admin_world();

@@ -1,5 +1,4 @@
-//! Whisper of Dreams, Part 2 (375) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00375_WhisperOfDreamsPart2/Q00375_WhisperOfDreamsPart2.java`.
+//! Quest 375: Whisper of Dreams, Part 2.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -73,7 +72,9 @@ impl QuestScript for Q00375WhisperOfDreamsPart2 {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if !ctx.has_quest_items(&[MYSTERIOUS_STONE]) || ctx.player_level() < MIN_LEVEL {
+                htmltext = if !ctx.has_quest_items(&[MYSTERIOUS_STONE])
+                    || ctx.player_level() < MIN_LEVEL
+                {
                     "30515-01.htm"
                 } else {
                     "30515-02.htm"
@@ -81,7 +82,9 @@ impl QuestScript for Q00375WhisperOfDreamsPart2 {
                 .into();
             }
             state::STARTED => {
-                if ctx.quest_items_count(KARIK_HORN) >= 100 && ctx.quest_items_count(CAVE_HOWLER_SKULL) >= 100 {
+                if ctx.quest_items_count(KARIK_HORN) >= 100
+                    && ctx.quest_items_count(CAVE_HOWLER_SKULL) >= 100
+                {
                     htmltext = "30515-05.htm".into();
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
                     ctx.take_items(KARIK_HORN, -1);

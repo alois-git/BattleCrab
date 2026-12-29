@@ -1,6 +1,4 @@
-//! The game-server link (port 9014): `GameServerListener` +
-//! `GameServerThread` as tokio tasks, same wire protocol as the Java
-//! blocking-socket implementation.
+//! The link to the game servers (port 9014).
 
 pub mod connection;
 pub mod listener;

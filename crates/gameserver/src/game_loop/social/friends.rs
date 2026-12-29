@@ -1,6 +1,5 @@
-//! Port of the CT_0 friend system: `RequestFriendInvite`,
-//! `RequestAnswerFriendInvite`, `RequestFriendDel`, `RequestFriendList`,
-//! `RequestSendFriendMsg` + the enter/leave-world notifications.
+//! Friends: inviting, answering, removing, the list, messages, and telling friends when a
+//! player comes or goes.
 
 use crate::db::FriendInfo;
 use crate::game_loop::helpers::{
@@ -17,7 +16,6 @@ use crate::game_loop::party::{
     REQUEST_TIMEOUT_TICKS, clear_linked_request, find_player_by_name, install_request,
 };
 
-/// CT_0's friend-list cap (`getFriends().getIds().size() >= 64`).
 const MAX_FRIENDS: usize = 64;
 
 fn friend_count(world: &World, object_id: i32) -> usize {
@@ -31,7 +29,6 @@ fn is_online(world: &World, object_id: i32) -> bool {
     client_for_player(world, object_id).is_some()
 }
 
-/// A friend snapshot → the packet entry (live online flag).
 fn entry_of(world: &World, info: &FriendInfo) -> FriendEntry {
     FriendEntry {
         char_id: info.char_id,
@@ -59,12 +56,7 @@ pub(crate) fn friend_list_packet(world: &World, friends: &Friends) -> Vec<u8> {
     server_packets::friend_list(&entries)
 }
 
-// ---------------------------------------------------------------------------
-// Enter / leave world notifications
-// ---------------------------------------------------------------------------
-
-/// EnterWorld's friend block, run *after* the player spawned: SM 503 "your
-/// friend just logged in" + `FriendStatus(ONLINE)` to each online friend.
+/// Tells the friends of a player who has entered the world.
 pub(crate) fn on_enter_world(world: &World, object_id: i32) {
     let Some(friends) = world.objects.get_component::<Friends>(&object_id) else {
         return;
@@ -83,8 +75,8 @@ pub(crate) fn on_enter_world(world: &World, object_id: i32) {
     }
 }
 
-/// `Player.deleteMe` → `notifyFriends(MODE_OFFLINE)`. Runs before despawn
-/// (needs the leaver's components).
+/// Tells the friends of a player who leaves. Must be called while the character still
+/// exists.
 pub(crate) fn on_leave_world(world: &World, object_id: i32) {
     let Some(friends) = world.objects.get_component::<Friends>(&object_id) else {
         return;
@@ -97,10 +89,6 @@ pub(crate) fn on_leave_world(world: &World, object_id: i32) {
         }
     }
 }
-
-// ---------------------------------------------------------------------------
-// Invite / answer
-// ---------------------------------------------------------------------------
 
 pub(crate) fn handle_request_friend_invite(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
@@ -138,8 +126,6 @@ pub(crate) fn handle_request_friend_invite(world: &mut World, client_id: u32, bo
         );
         return;
     }
-    // CT_0 `RequestFriendInvite` checks **both** lists, in this order and
-    // *before* the already-a-friend test, with different answers.
     if block_list::is_blocked(world, friend, player) {
         send_message(
             world,
@@ -333,10 +319,6 @@ pub(crate) fn handle_request_answer_friend_invite(world: &mut World, client_id: 
     );
 }
 
-// ---------------------------------------------------------------------------
-// Delete / list / message
-// ---------------------------------------------------------------------------
-
 pub(crate) fn handle_request_friend_del(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -345,9 +327,7 @@ pub(crate) fn handle_request_friend_del(world: &mut World, client_id: u32, body:
         return;
     };
 
-    // Java resolves the name through `CharInfoTable` (works offline); our
-    // loaded snapshot carries every friend's name — not on the list and
-    // unknown names answer the same SM 171.
+    // The friend list has the names, so this also works for friends who are offline.
     let friend = world
         .objects
         .get_component::<Friends>(&player)
@@ -380,8 +360,7 @@ pub(crate) fn handle_request_friend_del(world: &mut World, client_id: u32, body:
         &[SmParam::Text(friend.name.clone())],
     );
 
-    // CT_0 only refreshes the client rosters when the ex-friend is online:
-    // `L2Friend(target, 3)` to the player and `L2Friend(player, 3)` back.
+    // The friend's own list is only updated on the screen if the friend is online.
     if is_online(world, friend.char_id) {
         let player_name = player_name_or_empty(world, player);
         if let Some(fl) = world.objects.get_component_mut::<Friends>(&friend.char_id) {

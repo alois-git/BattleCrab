@@ -1,10 +1,5 @@
-//! Wall-clock housekeeping — the chores that run off the calendar rather than
-//! off anything a player did: the in-game clock, the daily reset, the
-//! scheduled restart, the custom-mail poll and the server-wide variable store.
-//!
-//! Java scatters these across `taskmanager/GameTimeTaskManager`,
-//! `instancemanager/DailyTaskManager`, `ServerRestartManager`,
-//! `managers/CustomMailManager` and `GlobalVariablesManager`.
+//! Jobs that follow the clock: the game time, the daily reset, the scheduled restart,
+//! custom mail, and the variables of the server.
 
 pub(crate) mod custom_mail;
 pub(in crate::game_loop) mod daily_tasks;

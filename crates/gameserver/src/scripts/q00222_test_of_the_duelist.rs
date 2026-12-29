@@ -1,5 +1,4 @@
-//! Test of the Duelist (222) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00222_TestOfTheDuelist/Q00222_TestOfTheDuelist.java`.
+//! Quest 222: Test of the Duelist.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -47,7 +46,6 @@ const TIMAK_ORC_BELT: i32 = 2782;
 const LAKIN_MACE: i32 = 2783;
 // Rewards
 const MARK_OF_DUELIST: i32 = 2762;
-/// CT_0 `Race.ORC` ordinal.
 const ORC: i32 = 3;
 
 /// The ten cond-2 trophies (10 each).
@@ -64,12 +62,18 @@ const FIRST_TROPHIES: [i32; 10] = [
     TAMRIN_ORC_ARROW,
 ];
 /// The five cond-4 trophies (3 each).
-const SECOND_TROPHIES: [i32; 5] = [EXCURO_SKIN, KRATOR_SHARD, LAKIN_MACE, GRANDIS_SKIN, TIMAK_ORC_BELT];
+const SECOND_TROPHIES: [i32; 5] = [
+    EXCURO_SKIN,
+    KRATOR_SHARD,
+    LAKIN_MACE,
+    GRANDIS_SKIN,
+    TIMAK_ORC_BELT,
+];
 
 pub struct Q00222TestOfTheDuelist;
 
-/// One kill case: below `cap`, give one `item`; once every trophy of `set`
-/// is at `cap` → `next_cond` with the MIDDLE sound, else ITEMGET.
+/// Gives one `item` while the player has fewer than `cap`. When every trophy of `set` has
+/// reached `cap`, the quest goes to `next_cond`.
 fn trophy(ctx: &mut QuestCtx, item: i32, cap: i64, set: &[i32], next_cond: i32) {
     if ctx.quest_items_count(item) < cap {
         ctx.give_items(item, 1);
@@ -165,14 +169,26 @@ impl QuestScript for Q00222TestOfTheDuelist {
                     htmltext = "30623-07a.htm".into();
                 }
                 ctx.set_cond(2, false);
-                for id in [ORDER_GLUDIO, ORDER_DION, ORDER_GIRAN, ORDER_OREN, ORDER_ADEN] {
+                for id in [
+                    ORDER_GLUDIO,
+                    ORDER_DION,
+                    ORDER_GIRAN,
+                    ORDER_OREN,
+                    ORDER_ADEN,
+                ] {
                     ctx.give_items(id, 1);
                 }
             }
             "30623-16.htm" => {
                 if ctx.is_cond(3) {
                     ctx.set_cond(4, true);
-                    for id in [ORDER_GLUDIO, ORDER_DION, ORDER_GIRAN, ORDER_OREN, ORDER_ADEN] {
+                    for id in [
+                        ORDER_GLUDIO,
+                        ORDER_DION,
+                        ORDER_GIRAN,
+                        ORDER_OREN,
+                        ORDER_ADEN,
+                    ] {
                         ctx.take_items(id, -1);
                     }
                     for id in FIRST_TROPHIES {
@@ -192,14 +208,16 @@ impl QuestScript for Q00222TestOfTheDuelist {
         match ctx.state() {
             state::CREATED => {
                 let class_id = ctx.player_class_id();
-                htmltext = if class_id != 0x01 && class_id != 0x2f && class_id != 0x13 && class_id != 0x20 {
-                    "30623-02.htm"
-                } else if ctx.player_level() < 39 {
-                    "30623-01.htm"
-                } else {
-                    "30623-03.htm"
-                }
-                .into();
+                htmltext =
+                    if class_id != 0x01 && class_id != 0x2f && class_id != 0x13 && class_id != 0x20
+                    {
+                        "30623-02.htm"
+                    } else if ctx.player_level() < 39 {
+                        "30623-01.htm"
+                    } else {
+                        "30623-03.htm"
+                    }
+                    .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();

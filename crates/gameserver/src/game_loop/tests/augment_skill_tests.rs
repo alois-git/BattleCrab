@@ -1,10 +1,4 @@
-//! G15.5 — the augment options' **skill** half: the active skills they grant
-//! and the activation ("proc") skills they register.
-//!
-//! The stat half has worked since G15; these are the two things `Options.apply`
-//! does that this port carried on the entry and never granted. On this dist
-//! that is 1793 `<active_skill>` rows and 688 triggers (240 attack, 240
-//! critical, 208 magic).
+//! The skills that augmentations grant, and the ones that they trigger.
 
 use super::*;
 
@@ -65,9 +59,7 @@ fn active_option(id: i32) -> OptionEntry {
     }
 }
 
-/// An option registering one proc of `kind`. `chance` is Java's `Rnd.get(100) <
-/// chance`, so 100.0 always fires and 0.0 never does — no forced rolls needed,
-/// and the tests stay about the *routing* rather than the RNG.
+/// An option with one triggered skill. A `chance` of 100 always triggers and 0 never does.
 fn proc_option(id: i32, kind: OptionSkillType, chance: f64) -> OptionEntry {
     OptionEntry {
         id,
@@ -133,10 +125,7 @@ fn equip_augmented(
 // Active skills
 // ---------------------------------------------------------------------------
 
-/// **The headline.** An augment's active skill is granted on equip, is
-/// castable, and is taken back on unequip — and at no point does it enter the
-/// persisted [`SkillBook`], because Java grants it with `store = false` and
-/// this port writes the whole book to `character_skills`.
+/// The skill of an augmentation can be cast while the item is worn. It is never saved.
 #[test]
 fn an_augment_active_is_granted_castable_and_never_persisted() {
     let (mut world, ..) = augment_world();
@@ -163,7 +152,7 @@ fn an_augment_active_is_granted_castable_and_never_persisted() {
             .objects
             .get_component::<SkillBook>(&PLAYER)
             .is_some_and(|b| b.0.contains_key(&ACTIVE)),
-        "must never reach the persisted book — Java's addSkill(…, false)"
+        "must never reach the persisted book"
     );
     // Castable: the cast path's known-skill lookup has to see it, or the skill
     // sits on the bar and answers every click with ActionFailed.
@@ -185,8 +174,7 @@ fn an_augment_active_is_granted_castable_and_never_persisted() {
     assert_eq!(known_skill_level(&world, PLAYER, ACTIVE), None);
 }
 
-/// A player's **own** trained level wins over an option granting the same
-/// skill, so an item can never downgrade what they learned.
+/// The player's own level of a skill counts, so an item can never lower it.
 #[test]
 fn the_skill_book_wins_over_an_option_granting_the_same_skill() {
     let (mut world, ..) = augment_world();
@@ -206,10 +194,6 @@ fn the_skill_book_wins_over_an_option_granting_the_same_skill() {
     assert_eq!(known_skill_level(&world, PLAYER, ACTIVE), Some(7));
 }
 
-/// Java gets its augment bonuses back through `restoreCharData` re-running the
-/// equip listeners. This port had no such replay, so an augmented weapon worn
-/// *through* a relog contributed nothing — stats included — until it was
-/// manually re-equipped.
 #[test]
 fn equipped_augments_are_reapplied_at_enter_world() {
     use crate::data::item_data::SLOT_R_HAND;
@@ -341,9 +325,7 @@ fn a_zero_chance_proc_never_fires() {
     assert!(!has_buff(&world, MOB_OID, PROC));
 }
 
-/// The cast half: `MAGIC` fires on a magic cast, `ATTACK` on a physical one,
-/// and a **static** skill (`magic_type = 2`) fires nothing — Java wraps the
-/// whole block in `!skill.isStatic()`.
+/// A static skill (`magic_type` 2) triggers nothing.
 #[test]
 fn cast_procs_split_magic_from_physical_and_skip_static() {
     for (kind, magic_type, expect) in [
@@ -385,13 +367,7 @@ fn a_critical_proc_never_fires_from_a_cast() {
     }
 }
 
-/// Destroying a *worn* augmented item must take its options back with it.
-///
-/// This drives the documented destroy protocol exactly as `remove_item`'s doc
-/// comment prescribes — snapshot `equipped_object_ids`, remove, intersect via
-/// `unequipped_by_removal`, hand the result to `finish_equipped_item_destroyed`
-/// — so a failure here is a hole in the protocol itself, not in a call site
-/// that skipped it.
+/// Follows the steps that `remove_item` describes for the removal of a worn item.
 #[test]
 fn destroying_a_worn_augmented_item_takes_its_option_back() {
     use crate::model::inventory::Inventory;
@@ -434,11 +410,6 @@ fn destroying_a_worn_augmented_item_takes_its_option_back() {
     );
 }
 
-/// A GM destroying gear off a player's back takes the augment options with it.
-///
-/// `//destroy` ran a bare `remove_item` — none of the destroy protocol — so the
-/// target kept the option's stats and granted skills. This drives the real
-/// admin command, so it covers the wiring, not just the helper.
 #[test]
 fn admin_destroy_takes_the_options_off_a_worn_item() {
     use crate::model::inventory::Inventory;
@@ -552,14 +523,8 @@ fn a_multisell_leaves_a_worn_ingredient_and_its_option_alone() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// CT_0 follow-ups: grade penalty, hand-over, character deletion
-// ---------------------------------------------------------------------------
-
-/// CT_0 `refreshExpertisePenalty`: "Augmentation bonuses work only within the
-/// expertise of the character" — an A-grade augmented weapon worn without the
-/// expertise gives no bonus, and gets it once the expertise is there. The
-/// Grade Penalty skill (4267) goes on and off with it.
+/// An augmentation only works if the character has the expertise for the grade of the
+/// weapon. Until then the Grade Penalty skill (4267) is on.
 #[test]
 fn the_grade_penalty_turns_the_augment_bonus_off() {
     use crate::data::item_data::kinds::CrystalType;
@@ -606,8 +571,6 @@ fn the_grade_penalty_turns_the_augment_bonus_off() {
     assert!(!penalized(&world));
 }
 
-/// `AltAllowAugmentTrade = False` (CT_0): an augmented item cannot be
-/// dropped, with CT_0's own message.
 #[test]
 fn an_augmented_item_cannot_be_dropped() {
     use crate::model::inventory::Inventory;
@@ -623,10 +586,16 @@ fn an_augmented_item_cannot_be_dropped() {
     for v in [item_oid, 1, 10, 10, 0] {
         w.write_i32(v);
     }
-    crate::game_loop::items::ground_items::handle_request_drop_item(&mut world, CID, &w.into_bytes());
+    crate::game_loop::items::ground_items::handle_request_drop_item(
+        &mut world,
+        CID,
+        &w.into_bytes(),
+    );
     let out = drain(&mut rx);
-    assert!(out.iter().any(|p| sysmsg_id(p)
-        == Some(server_packets::sm_ids::THE_AUGMENTED_ITEM_CANNOT_BE_DISCARDED)));
+    assert!(
+        out.iter().any(|p| sysmsg_id(p)
+            == Some(server_packets::sm_ids::THE_AUGMENTED_ITEM_CANNOT_BE_DISCARDED))
+    );
     assert!(
         world
             .objects
@@ -636,8 +605,6 @@ fn an_augmented_item_cannot_be_dropped() {
     );
 }
 
-/// CT_0 `deleteCharByObjId`: deleting a character takes its items and their
-/// augmentations with it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn deleting_a_character_removes_its_items_and_augments() {
     use models::sea_orm::{ConnectionTrait, Statement};

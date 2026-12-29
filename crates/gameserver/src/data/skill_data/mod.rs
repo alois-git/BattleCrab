@@ -1,27 +1,14 @@
-//! Port of `data/xml/SkillData` — a generic per-level-value parser for
-//! `dist/game/data/stats/skills/*.xml`, scoped to the fields G6's cast
-//! pipeline reads (targeting/timing/costs/abnormal info) plus a curated
-//! `<effect name>` → `Stat` registry (see module docs on `model::skill`).
+//! The skills (`data/stats/skills/*.xml`).
 //!
-//! Every child of `<skill>` follows the same two shapes Java's loader
-//! handles generically: a bare scalar (`<castRange>40</castRange>`, applies
-//! to every level) or a per-level table (`<mpConsume><value level="1">4</value>
-//! <value level="2">8</value></mpConsume>`). `<effects><effect name="X">…`
-//! follows the same shape one level deeper for its `<amount>` child, plus a
-//! scalar `<mode>DIFF|PER</mode>`. `<conditions>` and any other field this
-//! milestone doesn't need are parsed (to keep the reader positioned
-//! correctly) and discarded.
+//! A value of a skill is either one number for all levels (`<castRange>40</castRange>`) or
+//! a table with one row for each level (`<mpConsume><value
+//! level="1">4</value>…</mpConsume>`). The parameters of effects and conditions work the
+//! same way.
 //!
-//! Layout — the pieces are re-exported here, so callers keep saying
-//! `skill_data::…`:
-//!
-//! - `parse` — `parse_str`: XML → the `Parsed*` staging types (which live in
-//!   this file, so both children reach their private fields).
-//! - `build` — `build_skill`: one staged skill + a level/sub-level → the
-//!   finished `Skill`, resolving the per-level tables and effect params.
-//! - `tests` — the test module, unchanged. The coverage census that measures
-//!   effect coverage against the real dist files lives with the datapack
-//!   tooling: `crates/tools/tests/coverage_census.rs`.
+//! - `parse` reads the XML into the `Parsed*` types of this file.
+//! - `build` makes the finished `Skill` for one level from them.
+//! - `crates/tools/tests/coverage_census.rs` checks that the server knows all effects of
+//!   the skills that players can get.
 
 use std::cell::RefCell;
 
@@ -42,24 +29,16 @@ pub(crate) use build::build_skill;
 
 pub(crate) use parse::parse_str;
 
-// `build` used to define these; the submodules still reach them by this path.
 pub(crate) use crate::data::xml::attr_i32;
 
 pub const SKILLS_DIR: &str = "data/stats/skills";
 
-/// `<effect name="X">` → the `Stat` it modifies (Java: the concrete effect
-/// class name, e.g. `PAtk.java` → `Stat.PHYSICAL_ATTACK`). Only the handful of
-/// generic `AbstractStatEffect`-style modifiers live here; the
-/// non-stat-modifier effect kinds grew into `build.rs`'s dedicated arms over
-/// G9–G34, and what remains unregistered is inventoried by the coverage
-/// census (`deferral_markers…`'s sibling tests), not by this comment.
-/// A feared creature runs again every 2 seconds, as on the official C4 server.
-/// CT_0 has 5 ticks.
+/// How many ticks fear lasts. A feared creature runs again every 2 seconds, as on the
+/// official C4 server.
 pub(crate) const FEAR_TICKS: i32 = 3;
 
-/// The `<effect name>` → [`Stat`] lookup behind [`EFFECT_REGISTRY`], shared with
-/// the augment-option loader (`data/stats/augmentation/options/*` uses the same
-/// effect names as skills).
+/// The stat that an effect name stands for. Skills and the options of augmented weapons use
+/// the same names.
 pub fn stat_for_effect_name(name: &str) -> Option<Stat> {
     EFFECT_REGISTRY
         .iter()
@@ -84,8 +63,7 @@ pub(crate) const EFFECT_REGISTRY: &[(&str, Stat)] = &[
     ("Breath", Stat::Breath),
 ];
 
-/// One category of "the datapack said something this parser doesn't act on",
-/// as `xml name → the skill ids that declared it`.
+/// The names that the server does not know, with the skills that use them.
 pub type GapMap = BTreeMap<String, BTreeSet<i32>>;
 
 /// The names in the skill data that the parser does not know, and the skills using them.
@@ -95,17 +73,10 @@ pub type GapMap = BTreeMap<String, BTreeSet<i32>>;
 /// that a player can get uses one.
 #[derive(Default, Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SkillGaps {
-    /// `<effect name>`s that matched neither a handler arm nor
-    /// [`EFFECT_REGISTRY`], in a scope this port builds. Includes names that
-    /// are handled *conditionally* and fell through the condition — e.g.
-    /// `Escape` with a non-`TOWN` `escapeType` — which is correct: those are
-    /// genuinely unported.
+    /// Effects with an unknown name, or with a parameter that is not supported, such as
+    /// `Escape` with an unknown `escapeType`.
     pub effects: GapMap,
-    /// Effects declared in an `<*Effects>` block this port does not build at
-    /// all (`startEffects`/`endEffects` — Java's `START`/`END` scopes, which
-    /// hang off lifecycle hooks that don't exist here). Keyed by
-    /// `"<block>/<effect name>"`, since the *scope* is the reason it was
-    /// dropped, not the name.
+    /// Effects in a block that the server does not know, as `"<block>/<effect name>"`.
     pub effect_scopes: GapMap,
     /// `<condition name>`s under `<conditions>`, `<targetConditions>` or
     /// `<passiveConditions>`, keyed `"<block>/<name>"`. Everything except
@@ -122,9 +93,7 @@ pub struct SkillGaps {
 }
 
 impl SkillGaps {
-    /// `map[name] += id`, without allocating a key when the name is already
-    /// known — this runs once per (skill, level, sub, effect) over the whole
-    /// datapack.
+    /// This runs very often while loading, so the key is only copied when the name is new.
     fn record(map: &mut GapMap, name: &str, skill_id: i32) {
         if let Some(ids) = map.get_mut(name) {
             ids.insert(skill_id);
@@ -150,20 +119,14 @@ impl SkillGaps {
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct SkillData {
     skills: HashMap<(i32, i32), Skill>,
-    /// The enchanted variants, keyed `(id, level, subLevel)` — Java pre-builds
-    /// one `Skill` per declared sub-level (routes 1001–1020 / 2001–2020 /
-    /// 3001–3020) exactly like this (PLAN_G19_SKILL_ENCHANT.md).
+    /// The enchanted skills by `(id, level, sub_level)`.
     enchanted: HashMap<(i32, i32, i32), Skill>,
-    /// `EnchantSkillGroupsData`'s route map: which sub-level ranges each
-    /// `(id, level)` can enchant into. Non-empty = `Skill.isEnchantable()`.
+    /// The enchant routes of a skill by `(id, level)`, as ranges of sub levels. Without
+    /// any, the skill cannot be enchanted.
     routes: HashMap<(i32, i32), Vec<(i32, i32)>>,
-    /// `Skill.getName()` — `<skill name="…">`, keyed by **id alone**: the name
-    /// sits on the `<skill>` element, so every level and enchant sub-level of
-    /// that skill shares it. Java hangs a copy off each `Skill` instance;
-    /// one entry per id is the same data for a fraction of the strings. Read
-    /// by the packets that name a skill back to the player.
+    /// The names of the skills by id. All levels share one.
     names: HashMap<i32, String>,
-    /// What the parse dropped — see [`SkillGaps`].
+    /// What was not understood while reading, see [`SkillGaps`].
     gaps: SkillGaps,
 }
 
@@ -175,10 +138,7 @@ pub(crate) struct ParsedSkills {
     pub(crate) enchanted: HashMap<(i32, i32, i32), Skill>,
     pub(crate) routes: HashMap<(i32, i32), Vec<(i32, i32)>>,
     pub(crate) names: HashMap<i32, String>,
-    /// `RefCell` because the recording sites sit inside `build_skill`'s
-    /// `build_scope` closure, which is called once per effect scope and would
-    /// otherwise have to become `FnMut` and fight the borrow checker for a
-    /// diagnostic that must not shape the parser's structure.
+    /// A `RefCell`, because the closure that builds each block of effects adds to it.
     pub(crate) gaps: RefCell<SkillGaps>,
 }
 
@@ -191,21 +151,16 @@ impl SkillData {
         Self::load_from_with(file_path, true)
     }
 
-    /// `SkillData.load()` with `Config.CUSTOM_SKILLS_LOAD`. CT_0's
-    /// `stats/skills/custom/` holds four files (6 skills), among them
-    /// `tvt_event.xml`, whose Ghost Walking (100000) is the TvT
-    /// spawn-protection buff, so it belongs with the custom NPC templates the
-    /// same event needs.
+    /// Loads all skills. With `custom` it also reads `stats/skills/custom/`, which contains
+    /// for example Ghost Walking (100000), the protection after spawning in the TvT event.
     pub fn load_from_with(file_path: &str, custom: bool) -> Self {
         let mut out = ParsedSkills::default();
         let mut dirs = vec![format!("{file_path}{SKILLS_DIR}")];
         if custom {
             dirs.push(format!("{file_path}{SKILLS_DIR}/custom"));
         }
-        // `xml_files_in` is this walk — read, keep `.xml`, sort — and sorting is
-        // what the old inline loop lacked. `custom/` comes second either way;
-        // within a directory a stable order keeps a duplicate id's winner
-        // deterministic.
+        // The custom folder comes second, so its skills win. The files in each folder are
+        // sorted, so the result is always the same.
         for d in dirs {
             for path in crate::data::xml::xml_files_in(&d) {
                 parse_file(&path, &mut out);
@@ -217,10 +172,8 @@ impl SkillData {
             out.enchanted.len(),
             out.routes.len()
         );
-        // The gap report is deliberately *not* emitted here. Telling a gap that
-        // touches a learnable skill from one that only touches later-chronicle
-        // datapack content needs the skill trees, which are not parsed yet;
-        // `GameData::load` calls `parse::log_gaps` once they are.
+        // The gaps are not logged here. The skill trees are needed to tell whether a player
+        // can learn the skill, and `GameData::load` logs them once those are loaded.
         let gaps = out.gaps.into_inner();
         Self {
             skills: out.skills,
@@ -231,14 +184,12 @@ impl SkillData {
         }
     }
 
-    /// Java `Skill.getName()` — the datapack name of a skill id ("Wind
-    /// Strike"), for the messages that quote it back to the player. `None`
-    /// for an id that never parsed.
+    /// The name of the skill, such as "Wind Strike".
     pub fn name(&self, id: i32) -> Option<&str> {
         self.names.get(&id).map(String::as_str)
     }
 
-    /// What the parse dropped — see [`SkillGaps`].
+    /// What was not understood while reading.
     pub fn gaps(&self) -> &SkillGaps {
         &self.gaps
     }
@@ -256,8 +207,8 @@ impl SkillData {
         }
     }
 
-    /// The enchant routes available to `(id, level)` as `(first, last)`
-    /// sub-level bounds — empty for a non-enchantable skill.
+    /// The enchant routes of this skill level, as the first and last sub level. Empty if it
+    /// cannot be enchanted.
     pub fn enchant_routes(&self, id: i32, level: i32) -> &[(i32, i32)] {
         self.routes
             .get(&(id, level))
@@ -265,8 +216,7 @@ impl SkillData {
             .unwrap_or(&[])
     }
 
-    /// Java `SkillData.getMaxLevel(id)` — the highest loaded level for a skill
-    /// id (0 if the id is unknown). Used by `//cast` when no level is given.
+    /// The highest level of the skill, or 0 if it is unknown.
     pub fn max_level(&self, id: i32) -> i32 {
         self.skills
             .keys()
@@ -276,12 +226,9 @@ impl SkillData {
             .unwrap_or(0)
     }
 
-    /// Java `Skill` constructor: `EnableModifySkillDuration` + `SkillDurationList`.
-    /// When enabled, override a skill's `abnormalTime` from the config list — for
-    /// ordinary levels (`< 100` or `> 140`) the config value replaces the XML
-    /// time; for enchanted levels (`100..140`) it is *added* to the base. Toggles
-    /// (`operateType=T`) are exempt. Applied once at boot (`main.rs`) so every
-    /// downstream reader of `abnormal_time` (buff expiry, DoT ticks) sees it.
+    /// Applies `SkillDurationList`, if `EnableModifySkillDuration` is on. The value in the
+    /// list replaces the duration of the skill. For levels from 100 to 140 it is added
+    /// instead. Toggles are left alone. This runs once at boot.
     pub fn apply_skill_duration_list(&mut self, list: &HashMap<i32, i32>) {
         if list.is_empty() {
             return;
@@ -353,9 +300,8 @@ fn parse_file(path: &std::path::Path, out: &mut ParsedSkills) {
     parse_str(&content, out);
 }
 
-/// The level-range attributes on an `<effect>` element, with Java's defaulting:
-/// `level` supplies the default for both `fromLevel` and `toLevel`, and
-/// `subLevel` for both sub-level bounds.
+/// The levels for which an `<effect>` counts, as from, to, from sub level, to sub level.
+/// `level` stands for both `fromLevel` and `toLevel`, and `subLevel` for both sub levels.
 pub(crate) fn effect_level_attrs(
     e: &quick_xml::events::BytesStart,
 ) -> (Option<i32>, Option<i32>, Option<i32>, Option<i32>) {
@@ -369,9 +315,8 @@ pub(crate) fn effect_level_attrs(
     )
 }
 
-/// One `<value fromLevel toLevel [fromSubLevel toSubLevel]>` ranged row —
-/// held raw and resolved per (level, sub) at finalize, where the `{…}`
-/// expression variables (`base`/`index`/`subIndex`) are known.
+/// A `<value>` for a range of levels. Its formula can use `base`, `index` and `subIndex`,
+/// so it is only calculated at the end, for each level.
 #[derive(Debug, Clone)]
 pub(crate) struct RangedRow {
     from_level: i32,
@@ -382,9 +327,8 @@ pub(crate) struct RangedRow {
     text: String,
 }
 
-/// The ranged bounds off a `<value>` tag, `None` for a plain `level=`-keyed
-/// (or bare) row. `fromLevel` defaults to 1 and `toLevel` to "all levels",
-/// matching Java's `parseValues` defaults.
+/// The range of levels of a `<value>`, or `None` if it has only one level. Without
+/// `fromLevel` it starts at 1, and without `toLevel` it has no end.
 pub(crate) fn ranged_bounds(e: &quick_xml::events::BytesStart) -> Option<RangedRow> {
     let from_level = attr_i32(e, "fromLevel");
     let from_sub = attr_i32(e, "fromSubLevel");
@@ -400,14 +344,8 @@ pub(crate) fn ranged_bounds(e: &quick_xml::events::BytesStart) -> Option<RangedR
     })
 }
 
-/// Coverage record for one `<condition name>` (PLAN_G34 §S0), keyed
-/// `"<block>/<name>"`.
-///
-/// Called **only when [`build_condition`] returned `None`** — i.e. the name has
-/// no [`SkillCondition`] variant and the condition will therefore not be
-/// enforced. Tying the record to the builder rather than to the parse is what
-/// makes the census shrink when a condition lands: there is no second list of
-/// "ported names" to keep in step.
+/// Reports a condition that the server does not know, as `"<block>/<name>"`. Only called
+/// when [`build_condition`] returned `None`, so the condition will not be checked.
 pub(crate) fn record_unported_condition(gaps: &mut SkillGaps, c: &ParsedCondition, skill_id: i32) {
     let block = match c.scope {
         CondScope::General => "conditions",
@@ -421,10 +359,8 @@ pub(crate) fn record_unported_condition(gaps: &mut SkillGaps, c: &ParsedConditio
     );
 }
 
-/// Coverage record for an effect declared in an `<*Effects>` block this port
-/// never builds (none on this dist since `startEffects` landed). The name may well be handled
-/// elsewhere — it is the *scope* that drops it here, so this is its own
-/// category rather than a false entry in [`SkillGaps::effects`].
+/// Reports an effect in a block that the server does not know. The effect itself may be
+/// known, so this is separate from [`SkillGaps::effects`].
 pub(crate) fn record_dropped_scope(
     gaps: &mut SkillGaps,
     block: &str,
@@ -439,18 +375,12 @@ pub(crate) fn record_dropped_scope(
     );
 }
 
-/// Which `<*Effects>` block an effect was declared in — Java `EffectScope`.
+/// The block that an effect is in.
 ///
-/// `END` feeds `Skill.end_effects`, fired by `handle_buff_expire` — Java's
-/// `EffectList` runs `applyEffectScope(EffectScope.END, …)` as the last thing
-/// it does when a buff comes off. Anchor (1170) is the learnable carrier: the
-/// first stage holds the body rigid, the end-effect fires skill 6091 for the
-/// paralysis its own description promises.
-///
-/// `START` feeds `Skill.start_effects`, applied at cast start
-/// (`SkillCaster.startCasting`'s `applyEffectScope(EffectScope.START, …)`).
-/// `CHANNELING` feeds `Skill.channeling_effects`,
-/// applied per `ChannelingTick` (PLAN_G19_GROUND_CHANNELING.md).
+/// - `Start`: applied when the cast starts.
+/// - `Channeling`: applied on every tick of a channeled skill.
+/// - `End`: applied when the buff ends. Anchor (1170) first holds the target and then
+///   paralyzes it with skill 6091.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum EffectScope {
     General,
@@ -478,8 +408,7 @@ impl EffectScope {
     }
 }
 
-/// Java `SkillConditionScope` — which `<*onditions>` block a condition was
-/// declared in. Java keys `Skill._conditionLists` by this.
+/// The block that a condition is in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CondScope {
     General,
@@ -498,24 +427,20 @@ impl CondScope {
     }
 }
 
-/// One `<condition name="…">` element as parsed. Structurally the same shape as
-/// [`ParsedEffect`] — conditions carry per-level `<value level="N">` tables and
-/// ranged rows too (`OpEnergyMax`'s `amount` is a 7-level table; `RemainHpPer`'s
-/// uses `fromLevel`/`toLevel` *and* enchant sub-level rows), which is why they
-/// cannot be read as flat scalars.
+/// One `<condition>`. Like an effect, it can have a table with one row for each level, or
+/// rows for a range of levels.
 #[derive(Clone)]
 pub(crate) struct ParsedCondition {
     scope: CondScope,
     name: String,
     params: LeveledValues,
     sub_params: HashMap<String, Vec<RangedRow>>,
-    /// List-valued params — `<weaponType><item>DUAL</item>…` and
-    /// `<npcIds><item>13018</item>…`. Never level-tabled in this datapack.
+    /// Parameters that are lists, such as `<weaponType><item>DUAL</item>…`. They are the
+    /// same for all levels.
     lists: HashMap<String, Vec<String>>,
 }
 
-/// One `<effect>` element as parsed, before it is resolved into a per-level
-/// [`Skill`]. Java's `SkillData.NamedParamInfo`.
+/// One `<effect>` before its values are chosen for one level.
 #[derive(Clone)]
 pub(crate) struct ParsedEffect {
     scope: EffectScope,
@@ -528,36 +453,19 @@ pub(crate) struct ParsedEffect {
     groups: Vec<RestorationGroup>,
     armor_condition: u8,
     weapon_condition: u32,
-    /// `fromLevel`/`toLevel`, with the `level` attribute as the default for
-    /// **both** (Java: `parseInteger(attributes, "fromLevel", level)`), so
-    /// `level="3"` means exactly level 3.
+    /// The levels for which the effect counts. `level="3"` means only level 3.
     from_level: Option<i32>,
     to_level: Option<i32>,
-    /// `fromSubLevel`/`toSubLevel`, likewise defaulting from `subLevel`.
-    /// Sub-levels are the **skill-enchant** routes (1001+/2001+); this port has
-    /// no enchanted skills, so a sub-level always reads as 0 and any effect
-    /// gated on a positive range never applies — see [`Self::applies_at`].
+    /// The sub levels for which the effect counts. They stand for the steps of an enchanted
+    /// skill, and 0 is the normal skill.
     from_sub_level: Option<i32>,
     to_sub_level: Option<i32>,
 }
 
 impl ParsedEffect {
-    /// Java `SkillData.forEachNamedParamInfoParam`'s gate:
-    ///
-    /// ```java
-    /// ((fromLevel == null && toLevel == null) || (fromLevel <= level && toLevel >= level))
-    ///   && ((fromSubLevel == null && toSubLevel == null) || (fromSubLevel <= subLevel && toSubLevel >= subLevel))
-    /// ```
-    ///
-    /// An effect with no level attributes applies at every level — which is
-    /// what the parser previously assumed for *all* effects, so the 775
-    /// level-gated elements in this datapack were applying outside their
-    /// range. Frenzy 176's `PAtk`/`CriticalRate` (`fromLevel="6" toLevel="9"`)
-    /// were live at levels 1-5, for instance.
-    ///
-    /// `sub` is 0 for the unenchanted skill — the sub-level clause then
-    /// rejects every effect that names a range (all of which start at 1001+),
-    /// matching Java; the enchanted variants pass their real sub-level.
+    /// Whether the effect counts at this level and sub level. Without any range it always
+    /// does. `sub` is 0 for a skill that is not enchanted, so effects of an enchant route
+    /// do not count for it.
     fn applies_at(&self, level: i32, sub: i32) -> bool {
         let sub_level: i32 = sub;
         let level_ok = match (self.from_level, self.to_level) {
@@ -597,9 +505,7 @@ pub(crate) fn finalize_skill(
             build_skill(id, name, level, 0, &vals, &effs, conditions, &out.gaps),
         );
 
-        // The enchanted variants — one instance per declared sub-level, like
-        // Java's parse loop, plus the route registration `addRouteForSkill`
-        // does per instance.
+        // One skill for each enchant step.
         for (from_sub, to_sub) in declared_sub_ranges(field_rows, effects, level) {
             out.routes
                 .entry((id, level))
@@ -618,11 +524,11 @@ pub(crate) fn finalize_skill(
     }
 }
 
-/// Resolve `values` for one (level, sub): ranged level rows first (they form
-/// the level's base — and `{N+index}` magic-level tables now actually parse),
-/// then, for `sub > 0`, the matching enchant-route rows on top. `base` in an
-/// expression is the field's value *before* the row applies, `index`/`subIndex`
-/// are 1-based offsets into the row's ranges — Java `SkillData.parseValues`.
+/// The values of a skill at one level and sub level. The rows for ranges of levels come
+/// first. For an enchanted skill (`sub > 0`), the rows of its route follow.
+///
+/// In an expression, `base` is the value before the row is applied. `index` and `subIndex`
+/// count from 1 at the start of the row's range.
 fn patched_values(
     values: &LeveledValues,
     field_rows: &HashMap<String, Vec<RangedRow>>,
@@ -637,10 +543,8 @@ fn patched_values(
     out
 }
 
-/// The two passes shared by every ranged-row table (skill values, effect
-/// params, condition params): level rows form the base, then — only for
-/// `sub > 0` — the matching enchant-route rows patch on top, each resolved
-/// against the values written by the passes before it.
+/// Applies the rows for ranges of levels, and then for `sub > 0` those of the enchant
+/// route. Each row sees the values that the earlier ones wrote.
 fn apply_ranged_rows(
     out: &mut LeveledValues,
     rows_by_field: &HashMap<String, Vec<RangedRow>>,
@@ -670,8 +574,8 @@ fn apply_ranged_rows(
     }
 }
 
-/// Resolve one ranged row's text: `{…}` through the expression evaluator
-/// (`None` drops the row, like Java's exception path), plain text verbatim.
+/// The value of one row. An expression in `{…}` is calculated, and one that fails gives
+/// `None`. Other text stays as it is.
 fn resolve_row(
     current: &LeveledValues,
     field: &str,
@@ -695,8 +599,8 @@ fn resolve_row(
     crate::data::skill_expr::eval_braced(text, vars).map(fmt_num)
 }
 
-/// Format an evaluated number so the downstream `parse::<i32>()`/`::<f64>()`
-/// readers both work: whole values print bare (`214`, not `214.0`).
+/// Writes whole numbers without a decimal point (`214`), so that they can be read as `i32`
+/// or `f64`.
 fn fmt_num(v: f64) -> String {
     if v.fract() == 0.0 && v.abs() < 1e15 {
         format!("{}", v as i64)
@@ -720,27 +624,20 @@ fn patched_effects(effects: &[ParsedEffect], level: i32, sub: i32) -> Vec<Parsed
         .collect()
 }
 
-/// Which enchant route a sub-level belongs to. CT_0 Interlude numbers its
-/// two routes `101–130` and `141–170` (`EnchantSkillTreeData`'s +1..+30 per
-/// route); the Classic scheme was one route per thousand (`1001–1030`,
-/// `2001–2030`, …), still honoured for an operator's data. Merging CT_0's
-/// rows by `sub / 1000` would fold both routes into one `101–170` span.
+/// The enchant route of a sub level. The two routes are numbered 101 to 130 and 141 to 170.
+/// Sub levels from 1001 on are also accepted, with one route per thousand.
 fn enchant_route_bucket(sub: i32) -> i32 {
     if sub >= 1000 {
         sub / 1000
     } else {
-        // 101..=140 → 1000, 141..=180 → 1001 — clear of the Classic buckets.
+        // 101 to 140 give 1000, and 141 to 180 give 1001.
         1000 + (sub - 101).div_euclid(40)
     }
 }
 
-/// CT_0 `SkillData.hasMatchingEnchantedEffectOverride`: on an enchanted
-/// instance (`sub > 0`), a **generic** effect (no sub-level range) named
-/// `Summon`, `SummonCubic` or `StatModify` is dropped when a sub-ranged
-/// sibling of the same name applies at this (level, sub) — any `Summon`; a
-/// `SummonCubic` with the same `cubicId`; a `StatModify` with the same `stat`.
-/// The enchanted row carries the final value, so applying both would stack
-/// the base on top of it. Every other effect keeps both rows, as in Java.
+/// Removes the effects that an enchanted skill replaces. `Summon`, `SummonCubic` with the
+/// same cubic and `StatModify` with the same stat only count once, because the enchanted
+/// row already has the final value. All other effects keep both rows.
 fn drop_enchant_overridden(effects: Vec<ParsedEffect>, level: i32, sub: i32) -> Vec<ParsedEffect> {
     if sub <= 0 {
         return effects;
@@ -784,17 +681,14 @@ fn drop_enchant_overridden(effects: Vec<ParsedEffect>, level: i32, sub: i32) -> 
         .collect()
 }
 
-/// The distinct enchant-route sub-level ranges declared for this level —
-/// from field rows, effect param rows and effect-level sub gates.
+/// The enchant routes of this level, taken from the rows for ranges of sub levels.
 fn declared_sub_ranges(
     field_rows: &HashMap<String, Vec<RangedRow>>,
     effects: &[ParsedEffect],
     level: i32,
 ) -> Vec<(i32, i32)> {
-    // Rows within one route are often fragmented (`101–103`, `104–112`, …),
-    // so merge by the route bucket ([`enchant_route_bucket`]) — the
-    // registry's unit is the route, and instances are built over the merged
-    // span.
+    // The rows of one route often cover only a few sub levels each, so they are merged into
+    // one range per route.
     let mut buckets: BTreeMap<i32, (i32, i32)> = BTreeMap::new();
     let mut add = |from_sub: i32, to_sub: i32| {
         let e = buckets
@@ -832,15 +726,10 @@ fn declared_sub_ranges(
     buckets.into_values().collect()
 }
 
-/// `<condition name="X">` → [`SkillCondition`] for one (level, sub) — the
-/// counterpart of the effect match, and the single place a condition name
-/// becomes enforceable (PLAN_G34_SKILL_PARITY.md §S1).
+/// The [`SkillCondition`] for a `<condition>` at one level and sub level.
 ///
-/// Returns `None` for a name this port doesn't implement. That is the
-/// **fail-open** path Java has no equivalent of: the condition simply isn't
-/// enforced and the skill casts where Java would refuse it. Every `None` is
-/// already recorded by [`SkillGaps::conditions`] at parse time, so the census
-/// test names it — do not add a name here without also striking it off there.
+/// Returns `None` for a name that the server does not know. The condition is then not
+/// checked and is reported in [`SkillGaps::conditions`].
 pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Option<SkillCondition> {
     use crate::model::skill::{AffectType, MountKind, PercentType, Vital};
 
@@ -894,9 +783,8 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
         "OpEnergyMax" => Some(SkillCondition::EnergyMax {
             amount: num("amount").unwrap_or(0),
         }),
-        // `Creature.getRace()` — the NPC template race for a monster, the
-        // character race for a player. An unknown name would silently match
-        // nothing, so a bad value drops the condition instead.
+        // The race of a player or the kind of a monster. A condition with an unknown name
+        // is left out, because it could never be true.
         "TargetRace" => value_at(&params, "race", level)
             .and_then(crate::enums::Race::from_name)
             .map(|race| SkillCondition::TargetRace { race }),
@@ -909,7 +797,6 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
         "OpCallPc" => Some(SkillCondition::CallPc),
         "CanSummon" => Some(SkillCondition::CanSummon),
         "CanSummonSiegeGolem" => Some(SkillCondition::CanSummonSiegeGolem),
-        // Three Java classes, one body.
         "OpSiegeHammer" => Some(SkillCondition::InsideSiegeZone),
         "BuildCamp" => Some(SkillCondition::BuildCamp),
         "PossessHolything" => Some(SkillCondition::PossessHolything),
@@ -925,7 +812,6 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
             affect: affect(),
         }),
         "CheckSex" => Some(SkillCondition::CheckSex {
-            // Java `params.getBoolean("isFemale")`.
             is_female: flag("isFemale", false),
         }),
         "OpTargetNpc" => Some(SkillCondition::TargetNpc {
@@ -971,7 +857,6 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
                 .and_then(crate::model::stats::Element::from_xml),
             amount: num("amount").unwrap_or(1),
         }),
-        // `OpInZoneListSkillCondition`: `zoneIds`, `isWithin` default true.
         "OpInZoneList" => Some(SkillCondition::InZoneList {
             zone_ids: id_list(c, "zoneIds"),
             is_within: flag("isWithin", true),
@@ -981,9 +866,8 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
     }
 }
 
-/// A condition's `<xxxIds>` child list as ids — the shape `OpTargetDoor`,
-/// `OpTargetNpc` and `OpExistNpc` all use. Unparseable entries are skipped
-/// rather than zeroed, since id `0` would match nothing anyway.
+/// The ids in a list of a condition, such as `<npcIds>`. Entries that are not numbers are
+/// skipped.
 fn id_list(c: &ParsedCondition, key: &str) -> Vec<i32> {
     c.lists
         .get(key)

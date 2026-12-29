@@ -89,7 +89,11 @@ fn count_for(packets: &[Vec<u8>], opcode: u8, oid: i32) -> usize {
 }
 
 fn intention_of(world: &World, oid: i32) -> NpcIntention {
-    world.objects.get_component::<NpcAi>(&oid).unwrap().intention
+    world
+        .objects
+        .get_component::<NpcAi>(&oid)
+        .unwrap()
+        .intention
 }
 
 /// World coordinates of a cell of the test region, whose fence stands at x = 10.
@@ -109,7 +113,11 @@ fn observe_paths(world: &mut World) -> std::sync::mpsc::Receiver<PathRequest> {
 
 fn install_fence(world: &mut World) -> std::sync::mpsc::Receiver<PathRequest> {
     let mut engine = crate::geo::GeoEngine::empty();
-    engine.set_region(11, 10, crate::geo::synthetic_region(crate::geo::fence_column));
+    engine.set_region(
+        11,
+        10,
+        crate::geo::synthetic_region(crate::geo::fence_column),
+    );
     world.geo = Arc::new(engine);
     world.path_finding = 1;
     observe_paths(world)
@@ -133,8 +141,14 @@ fn a_root_stops_a_player_who_is_already_running() {
 
     let rooted_at = x_of(&world, WALKER);
     assert!(rooted_at > 100, "the player was running");
-    assert_eq!(count_for(&drain(&mut caster_rx), opcodes::STOP_MOVE, WALKER), 1);
-    assert_eq!(count_for(&drain(&mut walker_rx), opcodes::STOP_MOVE, WALKER), 1);
+    assert_eq!(
+        count_for(&drain(&mut caster_rx), opcodes::STOP_MOVE, WALKER),
+        1
+    );
+    assert_eq!(
+        count_for(&drain(&mut walker_rx), opcodes::STOP_MOVE, WALKER),
+        1
+    );
     advance_world(&mut world, 20);
     assert_eq!(x_of(&world, WALKER), rooted_at);
 }
@@ -176,7 +190,10 @@ fn a_rooted_npc_stops_and_acts_again_afterwards() {
         land_skill_on_target(&mut world, debuff_id, NPC_OID);
 
         let rooted_at = x_of(&world, NPC_OID);
-        assert_eq!(count_for(&drain(&mut caster_rx), opcodes::STOP_MOVE, NPC_OID), 1);
+        assert_eq!(
+            count_for(&drain(&mut caster_rx), opcodes::STOP_MOVE, NPC_OID),
+            1
+        );
         advance_world(&mut world, 20);
         assert_eq!(x_of(&world, NPC_OID), rooted_at, "skill {debuff_id}");
 
@@ -196,12 +213,19 @@ fn a_rooted_npc_still_hits_a_player_in_reach_and_chases_after_the_root() {
     advance_world(&mut world, 20);
     assert!(count_for(&drain(&mut caster_rx), opcodes::ATTACK, NPC_OID) > 0);
 
-    world.objects.get_component_mut::<Position>(&CASTER).unwrap().x = -500;
+    world
+        .objects
+        .get_component_mut::<Position>(&CASTER)
+        .unwrap()
+        .x = -500;
     advance_world(&mut world, 30);
     assert_eq!(x_of(&world, NPC_OID), 50, "still rooted");
 
     effects::handle_buff_expire(&mut world, NPC_OID, ROOT_ID);
-    assert!(is_walking(&world, NPC_OID), "it chases as soon as the root ends");
+    assert!(
+        is_walking(&world, NPC_OID),
+        "it chases as soon as the root ends"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -286,12 +310,21 @@ fn clients_are_told_the_new_speed_of_an_npc() {
     drain(&mut caster_rx);
 
     land_skill_on_target(&mut world, SLOW_ID, NPC_OID);
-    assert_eq!(count_for(&drain(&mut caster_rx), opcodes::NPC_INFO, NPC_OID), 1);
+    assert_eq!(
+        count_for(&drain(&mut caster_rx), opcodes::NPC_INFO, NPC_OID),
+        1
+    );
     effects::handle_buff_expire(&mut world, NPC_OID, SLOW_ID);
-    assert_eq!(count_for(&drain(&mut caster_rx), opcodes::NPC_INFO, NPC_OID), 1);
+    assert_eq!(
+        count_for(&drain(&mut caster_rx), opcodes::NPC_INFO, NPC_OID),
+        1
+    );
 
     land_skill_on_target(&mut world, ROOT_ID, NPC_OID);
-    assert_eq!(count_for(&drain(&mut caster_rx), opcodes::NPC_INFO, NPC_OID), 0);
+    assert_eq!(
+        count_for(&drain(&mut caster_rx), opcodes::NPC_INFO, NPC_OID),
+        0
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -315,7 +348,12 @@ fn a_feared_player_cannot_walk_attack_target_or_cast() {
     let mut walker_rx = ingame_caster(&mut world, WALKER_CLIENT, WALKER, 100, 0);
     spawn_gremlin_near(&mut world, 200);
     land_skill_on_target(&mut world, FEAR_ID, WALKER);
-    let flight = world.objects.get_component::<Movement>(&WALKER).unwrap().0.clone();
+    let flight = world
+        .objects
+        .get_component::<Movement>(&WALKER)
+        .unwrap()
+        .0
+        .clone();
     assert!(flight.dest_x > 400);
     drain(&mut walker_rx);
 
@@ -330,7 +368,10 @@ fn a_feared_player_cannot_walk_attack_target_or_cast() {
     assert_eq!(drain_count(&mut walker_rx, opcodes::ACTION_FAIL), 1);
     assert!(!world.objects.has_component::<Casting>(&WALKER));
     assert!(!world.objects.has_component::<Intent>(&WALKER));
-    assert_eq!(world.objects.get_component::<Movement>(&WALKER).unwrap().0, flight);
+    assert_eq!(
+        world.objects.get_component::<Movement>(&WALKER).unwrap().0,
+        flight
+    );
 
     effects::handle_buff_expire(&mut world, WALKER, FEAR_ID);
     click(&mut world, WALKER_CLIENT, WALKER, (-500, 0, 0));
@@ -398,24 +439,34 @@ fn a_walking_npc_is_shown_walking_when_either_side_crosses_a_region_border() {
     advance_world(&mut world, 5);
     assert_shown_walking(&drain(&mut player_rx), NPC_OID);
 
-    world.objects.get_component_mut::<Position>(&CASTER).unwrap().x = 9000;
+    world
+        .objects
+        .get_component_mut::<Position>(&CASTER)
+        .unwrap()
+        .x = 9000;
     visibility::update_region(&mut world, CASTER);
     drain(&mut player_rx);
-    world.objects.get_component_mut::<Position>(&CASTER).unwrap().x = 5000;
+    world
+        .objects
+        .get_component_mut::<Position>(&CASTER)
+        .unwrap()
+        .x = 5000;
     visibility::update_region(&mut world, CASTER);
     assert_shown_walking(&drain(&mut player_rx), NPC_OID);
 }
 
 fn assert_shown_walking(packets: &[Vec<u8>], oid: i32) {
-    let info = packets.iter().position(|p| is_for(p, opcodes::NPC_INFO, oid));
-    let walk = packets.iter().position(|p| is_for(p, opcodes::CHAR_MOVE_TO_LOCATION, oid));
+    let info = packets
+        .iter()
+        .position(|p| is_for(p, opcodes::NPC_INFO, oid));
+    let walk = packets
+        .iter()
+        .position(|p| is_for(p, opcodes::CHAR_MOVE_TO_LOCATION, oid));
     assert!(info.is_some(), "introduced");
     assert!(walk > info, "and then shown walking: {info:?} {walk:?}");
 }
 
-// ---------------------------------------------------------------------------
-// Walls between the walker and its target (G1)
-// ---------------------------------------------------------------------------
+// Walls between a walker and the target.
 
 #[test]
 fn an_attacker_stops_at_the_wall_in_front_of_its_target() {
@@ -431,15 +482,24 @@ fn an_attacker_stops_at_the_wall_in_front_of_its_target() {
     combat::start_attack_intent(&mut world, WALKER_CLIENT, WALKER, NPC_OID);
     let packets = drain(&mut rx);
     assert_eq!(count_for(&packets, opcodes::MOVE_TO_PAWN, WALKER), 0);
-    assert_eq!(count_for(&packets, opcodes::CHAR_MOVE_TO_LOCATION, WALKER), 1);
+    assert_eq!(
+        count_for(&packets, opcodes::CHAR_MOVE_TO_LOCATION, WALKER),
+        1
+    );
     advance_world(&mut world, 50);
 
     assert!(x_of(&world, WALKER) > x);
     assert!(x_of(&world, WALKER) <= last_free_x + 8);
     assert!(requests(&paths).is_empty(), "an attacker walks straight");
-    assert!(world.objects.has_component::<Intent>(&WALKER), "the attack goes on");
+    assert!(
+        world.objects.has_component::<Intent>(&WALKER),
+        "the attack goes on"
+    );
     let failures = drain_count(&mut rx, opcodes::ACTION_FAIL);
-    assert!(failures <= 10, "a blocked attacker answers every 500 ms: {failures}");
+    assert!(
+        failures <= 10,
+        "a blocked attacker answers every 500 ms: {failures}"
+    );
 }
 
 #[test]
@@ -453,7 +513,10 @@ fn a_walk_to_talk_or_cast_goes_round_the_wall() {
     add_test_npc(&mut world, NPC_OID, 99100, "Folk", 5, npc_x, npc_y, 0);
 
     combat::start_interact_intent(&mut world, WALKER, NPC_OID);
-    assert!(!is_walking(&world, WALKER), "nothing walks through the wall");
+    assert!(
+        !is_walking(&world, WALKER),
+        "nothing walks through the wall"
+    );
     combat::player_combat_tick(&mut world);
     let asked = requests(&paths);
     assert_eq!(asked.len(), 1, "one request at a time");
@@ -479,9 +542,7 @@ fn a_walk_to_talk_or_cast_goes_round_the_wall() {
     ));
 }
 
-// ---------------------------------------------------------------------------
-// Flying and swimming NPCs (G10)
-// ---------------------------------------------------------------------------
+// Flying and swimming NPCs.
 
 /// Ground at height 0 around a creature that starts at height 200.
 fn world_with_ground_below() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {

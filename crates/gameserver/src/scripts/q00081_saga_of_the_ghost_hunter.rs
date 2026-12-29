@@ -1,6 +1,6 @@
-//! Saga of the Ghost Hunter (81) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00081_SagaOfTheGhostHunter/Q00081_SagaOfTheGhostHunter.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 81: Saga of the Ghost Hunter.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00081_SagaOfTheGhostHunter",
         description: "Saga of the Ghost Hunter",
         html_dir: "quests/Q00081_SagaOfTheGhostHunter",
-        npc: [31603, 31624, 31286, 31615, 31617, 31646, 31649, 31653, 31654, 31655, 31656, 31616],
-        items: [7080, 7518, 7081, 7496, 7279, 7310, 7341, 7372, 7403, 7434, 7104, 0],
+        npc: [
+            31603, 31624, 31286, 31615, 31617, 31646, 31649, 31653, 31654, 31655, 31656, 31616,
+        ],
+        items: [
+            7080, 7518, 7081, 7496, 7279, 7310, 7341, 7372, 7403, 7434, 7104, 0,
+        ],
         mob: [27301, 27230, 27304],
         guardian: 27216,
         class_id: 108,

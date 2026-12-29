@@ -21,7 +21,8 @@ pub(crate) use db_events::handle_db_event;
 #[cfg(test)]
 pub(crate) use persistence::build_save_data;
 pub(crate) use persistence::{
-    autosave_tick, player_save_with_items, save_all_players, store_and_remove_player, store_player_now,
+    autosave_tick, player_save_with_items, save_all_players, store_and_remove_player,
+    store_player_now,
 };
 
 use persistence::{LiveClassRows, banked_class_rows, henna_rows, reuses_to_save};
@@ -45,29 +46,21 @@ pub(crate) fn handle_game_event(world: &mut World, event: GameEvent) {
     }
 }
 
-/// The per-packet counter, resolved once. Looking a metric up by name takes the
-/// registry lock, so the hot path holds the handle instead — after the first
-/// call this is a relaxed atomic add and nothing else.
+/// The counter for packets. It is only looked up once, because this runs for every packet.
 fn packets_handled() -> &'static commons::metrics::Counter {
     static C: std::sync::OnceLock<commons::metrics::Counter> = std::sync::OnceLock::new();
     C.get_or_init(|| commons::metrics::counter("packets_handled"))
 }
 
-/// Game-server sessions by lifecycle stage, refreshed once per tick by
-/// [`refresh_session_gauges`]. Together they sum to the sessions the game
-/// thread knows about; `connections_open` can briefly exceed that between
-/// accept and the game thread's `Connected` event.
+/// The number of sessions at each stage, updated once per tick:
 ///
-/// - `sessions_authenticating`: `Connecting` + `Authenticated` — socket open,
-///   protocol / session-key check with the login server not finished yet.
-/// - `sessions_lobby`: `InLobby` — at the character-selection screen.
-/// - `sessions_entering`: `Entering` — a character picked, loading into the
-///   world.
-/// - `players_online`: `InGame` — a character actually in the world.
+/// - `sessions_authenticating`: connected, but the login server has not confirmed the
+///   account yet.
+/// - `sessions_lobby`: at the character selection.
+/// - `sessions_entering`: loading into the world.
+/// - `players_online`: in the world.
 ///
-/// `offline_traders` is not a session at all: shops left standing after their
-/// owner disconnected, counted separately because they are in the world but
-/// hold no connection.
+/// `offline_traders` counts the shops of players who left. They have no session.
 struct SessionGauges {
     authenticating: commons::metrics::Gauge,
     lobby: commons::metrics::Gauge,
@@ -87,10 +80,8 @@ fn session_gauges() -> &'static SessionGauges {
     })
 }
 
-/// Recounts [`SessionGauges`] from `world.clients`. Per tick rather than at
-/// each transition: stages also change on DB replies and login-link answers,
-/// not just network events, and one pass over the client table is cheaper
-/// than keeping a dozen transition sites honest.
+/// Counts the sessions again. Doing this once per tick is simpler than updating the numbers
+/// wherever a session changes.
 pub(crate) fn refresh_session_gauges(world: &World) {
     let (mut authenticating, mut lobby, mut entering, mut in_game) = (0u64, 0u64, 0u64, 0u64);
     for c in world.clients.values() {
@@ -109,10 +100,8 @@ pub(crate) fn refresh_session_gauges(world: &World) {
     g.offline_traders.set(world.offline_traders.len() as u64);
 }
 
-/// Registers the metrics above at boot so they read `0` from the first snapshot
-/// instead of being *absent* until the first packet arrives. An absent series
-/// and a zero one graph very differently, and "no players yet" is exactly the
-/// state worth being able to see.
+/// Registers the metrics at boot, so that they start at 0. Otherwise they would be missing
+/// in the graphs until the first packet arrives.
 pub fn register_metrics() {
     packets_handled();
     let g = session_gauges();

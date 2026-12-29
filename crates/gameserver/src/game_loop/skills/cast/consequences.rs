@@ -1,5 +1,5 @@
-//! Post-cast consequences per target: reflection, PvP/PvE matchup effects,
-//! flagging, hate and the AI wake.
+//! What a cast does to each target besides its effects: reflection, PvP flags, hate, and
+//! waking the monster.
 
 use crate::game_loop::helpers::stat_add;
 use crate::game_loop::npc::npc_template;
@@ -7,18 +7,9 @@ use crate::model::Player;
 use crate::model::skill::Skill;
 use crate::model::skill::effects::SkillEffect;
 use crate::world::World;
-/// `Formulas.calcBuffDebuffReflection` — the chance that `target` bounces this
-/// skill back at its caster.
-///
-/// ```java
-/// if (!skill.isDebuff() || (skill.getActivateRate() == -1)) return false;
-/// return target.getStat().getValue(skill.isMagic() ? REFLECT_SKILL_MAGIC : REFLECT_SKILL_PHYSIC, 0) > Rnd.get(100);
-/// ```
-///
-/// Two gates before the roll: the skill must be a **debuff**, and it must
-/// declare an `activateRate` (a skill with the default `-1` — i.e. one that
-/// always lands — is never reflected). Which of the two stats is read depends
-/// on the *incoming skill's* `isMagic`, not on the defender.
+/// Whether the target reflects this debuff to its caster. The chance is one stat for magic
+/// skills and another for physical skills. A debuff without an activation rate always
+/// succeeds and is never reflected.
 pub(super) fn calc_buff_debuff_reflection(
     world: &mut World,
     target_oid: i32,
@@ -40,24 +31,14 @@ pub(super) fn calc_buff_debuff_reflection(
     chance > world.roll(100) as f64
 }
 
-/// Java's PVE/PVP scope selector:
-///
-/// ```java
-/// effector.isPlayable() && effected.isAttackable() ? PVE
-///   : effector.isPlayable() && effected.isPlayable() ? PVP : null
-/// ```
-///
-/// Returns `None` when neither applies (an NPC caster, or a player hitting
-/// something that is neither attackable nor playable).
+/// The extra effects that a skill has only against monsters (PvE) or only against players
+/// (PvP). `None` when a monster casts, or when the target is neither.
 pub(super) fn matchup_effects(
     world: &World,
     caster_oid: i32,
     target_oid: i32,
     skill: &Skill,
 ) -> Option<Vec<SkillEffect>> {
-    // `isPlayable()` — a player. Java's `Playable` covers summons too, but this
-    // path is only ever reached for a player caster, so the narrowing is the
-    // call site's rather than a missing subsystem (servitors landed with G29).
     if !world.objects.has_component::<Player>(&caster_oid) {
         return None;
     }
@@ -77,10 +58,8 @@ pub(crate) fn apply_bad_skill_aggro_for_test(
 ) {
     apply_cast_consequences(world, player_object_id, target_oid, skill);
 }
-/// The per-target half of Java's `callSkill`: PvP flagging, monster hate and
-/// the AI wake. Split out of [`handle_skill_finish`] when affect scopes landed
-/// so every creature an AoE touches gets the same treatment the single target
-/// used to get.
+/// What a cast causes besides its effects on one target: the PvP flag, the hate of a
+/// monster and its reaction.
 pub(super) fn apply_cast_consequences(
     world: &mut World,
     player_object_id: i32,
@@ -88,14 +67,11 @@ pub(super) fn apply_cast_consequences(
     skill: &Skill,
 ) {
     let target_is_playable = crate::game_loop::helpers::is_playable(world, target_oid);
-    // Monster proxy: an NPC whose template is auto-attackable (same test the
-    // targeting code uses for "is this a monster").
     let target_is_monster = !target_is_playable
         && npc_template(world, target_oid).is_some_and(|t| t.is_auto_attackable());
     if skill.is_bad() {
-        // Bad skill on a player, a pet or a servitor → flag the caster against
-        // that target (`updatePvPStatus(target)`). Monsters take hate + an AI
-        // wake, no flag.
+        // A harmful skill on a player, pet or servitor flags the caster. A monster gets
+        // hate instead.
         if target_is_playable {
             crate::game_loop::combat::pvp::update_pvp_status_target(
                 world,
@@ -103,23 +79,11 @@ pub(super) fn apply_cast_consequences(
                 target_oid,
             );
         } else if target_is_monster {
-            // `callSkill`: a bad skill on an attackable *always* adds hate
-            // (`addDamageHate(caster, 0, -effectPoint)`) and wakes its AI
-            // (`notifyEvent(EVT_ATTACKED, caster)`), right after `activateSkill`
-            // and **independent of whether the effects landed**. That's why a
-            // resisted or otherwise no-op debuff still makes the mob retaliate:
-            // the wake belongs here in the `callSkill` analog, not in the effect
-            // handlers (those only wake on damage / spoil, so a pure or resisted
-            // debuff would never aggro). `npc_wake_on_attacked` is the EVT_ATTACKED
-            // primitive (hate += 1 + switch to the attack intention); the explicit
-            // `-effectPoint` hate is added on top, matching `addDamageHate`
-            // (`-effect_point` is positive since a bad skill has `effect_point < 0`).
-            // Java gates *only this notify* on `!skill.hasEffectType(HATE)`:
-            // an aggro-shedding skill (Bluff, Forget, Trick, Repose, Peace,
-            // Eva's Serenade) must not wake the very mob it just made forget
-            // you. The `-effectPoint` hate below is **not** gated, and Bluff
-            // (358) really does carry `effectPoint -1`, so it still adds 1
-            // hate — it is the AI wake, not the hate, that Java suppresses.
+            // A harmful skill always adds hate and makes the monster fight back, even when
+            // the monster resisted it.
+            //
+            // A skill that lowers hate, such as Bluff, does not make the monster react. It
+            // still adds the hate of its effect points below.
             if !skill.has_hate_effect() {
                 crate::game_loop::combat::npc_wake_on_attacked(world, target_oid, player_object_id);
             }
@@ -133,13 +97,11 @@ pub(super) fn apply_cast_consequences(
             }
         }
     } else if target_oid != player_object_id {
-        // Good/support skill (not self-cast): "supporting monsters or players
-        // results in pvpflag" — buffing a monster, or a flagged/PK player,
-        // self-flags the caster (`updatePvPStatus()`). Helping a pet or a
-        // servitor counts as helping its owner; helping one's own does not.
+        // Helping a monster, or a player who is flagged or red, flags the caster. Helping a
+        // summon counts as helping its owner, and helping one's own summon does not flag.
         let helped_player = crate::game_loop::combat::pvp::acting_player(world, target_oid);
-        let helps_somebody_else = helped_player
-            != crate::game_loop::combat::pvp::acting_player(world, player_object_id);
+        let helps_somebody_else =
+            helped_player != crate::game_loop::combat::pvp::acting_player(world, player_object_id);
         let target_is_flagged = crate::game_loop::combat::pvp::flag_of(world, helped_player) > 0
             || world
                 .objects

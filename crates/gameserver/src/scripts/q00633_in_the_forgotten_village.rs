@@ -1,5 +1,4 @@
-//! In the Forgotten Village (633) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00633_InTheForgottenVillage/Q00633_InTheForgottenVillage.java`.
+//! Quest 633: In the Forgotten Village.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -127,7 +126,14 @@ impl QuestScript for Q00633InTheForgottenVillage {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "31388-03.htm" } else { "31388-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31388-03.htm"
+                } else {
+                    "31388-01.htm"
+                }
+                .into()
+            }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "31388-06.htm".into(),
                 2 => htmltext = "31388-05.htm".into(),

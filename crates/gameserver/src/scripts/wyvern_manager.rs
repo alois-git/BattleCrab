@@ -1,6 +1,5 @@
-//! `ai/others/WyvernManager`: turns the strider of a castle or clan hall lord
-//! into a wyvern. A castle's manager refuses (`wyvernmanager-dusk.html`)
-//! during the seal validation while Dusk holds the Seal of Strife, unless
+//! Turns the strider of a castle or clan hall lord into a wyvern. During the seal
+//! validation the manager of a castle refuses while Dusk holds the Seal of Strife, unless
 //! `AllowRideWyvernAlways` is set.
 
 use crate::data::zone_data::ZoneKind;
@@ -59,7 +58,7 @@ fn residence_of(ctx: &QuestCtx) -> Option<Residence> {
         .zone_data
         .clan_halls_near(kind, pos.x, pos.y, range);
     let is_free = |id: &i32| ctx.world.clan_halls.get(id).is_none_or(|h| h.owner_id == 0);
-    // CT_0 searches the owned halls before the free ones.
+    // Halls with an owner come before free ones.
     halls
         .into_iter()
         .min_by_key(|id| (is_free(id), *id))
@@ -90,8 +89,7 @@ fn residence_name(ctx: &QuestCtx) -> String {
     .unwrap_or_default()
 }
 
-/// CT_0 `isInSiege`: a castle manager asks its castle's siege, a siegable
-/// hall's manager its hall's. The Aden clan halls are never besieged.
+/// Whether the castle or clan hall is under siege. The clan halls of Aden never are.
 fn residence_is_under_siege(ctx: &QuestCtx) -> bool {
     match residence_of(ctx) {
         Some(Residence::Castle(id)) => ctx.world.sieges.get(&id).is_some_and(|s| s.in_progress),

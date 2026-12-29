@@ -1,5 +1,4 @@
-//! Devil's Legacy (365) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00365_DevilsLegacy/Q00365_DevilsLegacy.java`.
+//! Quest 365: Devil's Legacy.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -49,7 +48,12 @@ impl QuestScript for Q00365DevilsLegacy {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[PIRATE_ZOMBIE, PIRATES_ZOMBIE_CAPTAIN, PIRATE_ZOMBIE_CAPTAIN, PIRATE_ZOMBIE_CAPTAIN_2]
+        &[
+            PIRATE_ZOMBIE,
+            PIRATES_ZOMBIE_CAPTAIN,
+            PIRATE_ZOMBIE_CAPTAIN,
+            PIRATE_ZOMBIE_CAPTAIN_2,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -111,7 +115,12 @@ impl QuestScript for Q00365DevilsLegacy {
                         ctx.set_var(COLLOB_IS_ILL, "1");
                         let (npc, player) = (ctx.npc, ctx.player);
                         if !ctx.is_affected_by_skill(player, CHEST_POISON_SKILL) {
-                            ctx.apply_skill_effects(npc, player, CHEST_POISON_SKILL, CHEST_POISON_LEVEL);
+                            ctx.apply_skill_effects(
+                                npc,
+                                player,
+                                CHEST_POISON_SKILL,
+                                CHEST_POISON_LEVEL,
+                            );
                         }
                     }
                 }
@@ -126,7 +135,12 @@ impl QuestScript for Q00365DevilsLegacy {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30095-00.htm" } else { "30095-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30095-00.htm"
+                } else {
+                    "30095-01.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.npc_id {
                 RANDOLF => {
@@ -140,7 +154,12 @@ impl QuestScript for Q00365DevilsLegacy {
                     }
                 }
                 COLLOB => {
-                    htmltext = if ctx.get_int(COLLOB_IS_ILL) == 1 { "30092-04.htm" } else { "30092-01.htm" }.into();
+                    htmltext = if ctx.get_int(COLLOB_IS_ILL) == 1 {
+                        "30092-04.htm"
+                    } else {
+                        "30092-01.htm"
+                    }
+                    .into();
                 }
                 _ => {}
             },
@@ -153,7 +172,11 @@ impl QuestScript for Q00365DevilsLegacy {
         let Some(member) = ctx.random_party_member_state(-1, 1) else {
             return;
         };
-        let chance = if ctx.npc_id == PIRATE_ZOMBIE { 0.36 } else { 0.52 };
+        let chance = if ctx.npc_id == PIRATE_ZOMBIE {
+            0.36
+        } else {
+            0.52
+        };
         ctx.retarget(member);
         if ctx.give_item_randomly(PIRATE_TREASURE_CHEST, 1, 0, chance, true) {
             ctx.unset(COLLOB_IS_ILL);

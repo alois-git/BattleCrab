@@ -1,12 +1,10 @@
-//! Cubics: satellites that cast skills for their owner, following official C4.
+//! Cubics: satellites that cast skills for their owner, following the official C4 server.
 //!
-//! A cubic is **not a world object**: it has no template, no position and no
-//! AI, and lives entirely on the player as a [`Cubics`] component. Other
-//! players see it only as an id in the owner's `CharInfo`.
+//! A cubic is not an object in the world. It has no position and no AI, and is stored in
+//! the [`Cubics`] of the player. Other players only see its id in the owner's `CharInfo`.
 //!
-//! An attack cubic acts when its owner attacks or hits with a harmful skill,
-//! and always on that same target. A Life Cubic looks every 10 s for someone
-//! to heal.
+//! An attack cubic acts when its owner attacks or hits with a harmful skill, always on the
+//! same target. A Life Cubic looks every 10 seconds for someone to heal.
 
 use crate::data::cubic_data::{CubicSkill, CubicTargetType, CubicTemplate};
 use crate::game_loop::helpers::is_dead;
@@ -35,10 +33,7 @@ const AQUA_CUBIC: i32 = 7;
 /// Interlude only. C4 has no rule for it; it follows the debuff cubics.
 const ATTRACTIVE_CUBIC: i32 = 9;
 
-/// CT_0 `SummonCubic.instant`'s `Math.max(1, getMaxCubicCount())`: one cubic
-/// unless Cubic Mastery (143, CT_0 `CubicMastery` → `setMaxCubicCount`) is
-/// learned, which raises it to its `cubicCount` (2, then 3). The engine
-/// carries that count as the additive `MaxCubic` stat; 143 is its only source.
+/// How many cubics the player can have: one, or more with Cubic Mastery (143).
 fn max_cubic(world: &World, owner_oid: i32) -> usize {
     let count = crate::game_loop::helpers::stat_add(world, owner_oid, Stat::MaxCubic) as usize;
     count.max(1)
@@ -49,23 +44,14 @@ fn max_cubic(world: &World, owner_oid: i32) -> usize {
 pub struct ActiveCubic {
     pub id: i32,
     pub level: i32,
-    /// Written at summon time; no reader until the cubic display packet
-    /// (`ExUserInfoCubic`-shaped) stops hard-coding its count.
+    /// Not read yet.
     #[allow(dead_code)]
     pub slot: i32,
-    /// The cubic's own object id.
-    ///
-    /// Java's `Cubic extends Creature`, and **the cubic — not its owner — is
-    /// the caster**: its debuffs land by its own magic attack, not by that of
-    /// the player.
-    ///
-    /// So the cubic gets a real entity carrying `CombatStats` and `Vitals`,
-    /// but **no `Npc`, `Player`, `RegionCell` or `Movement`** — every store
-    /// sweep in the server is anchored on one of those, so it stays invisible
-    /// to visibility, targeting, movement and AI while still being a valid
-    /// caster for the damage formulas.
+    /// The object that casts the cubic's skills. It has only `CombatStats` and `Vitals`, so
+    /// its debuffs use the magic attack of the cubic, not that of the owner. Without a
+    /// position and the other components nobody can see or target it.
     pub caster_oid: i32,
-    /// Absolute tick the cubic expires (`duration` seconds after summon).
+    /// The cubic disappears at this tick.
     pub expires_at_tick: u64,
     /// The cubic cannot act before this tick.
     pub ready_at_tick: u64,
@@ -76,8 +62,7 @@ pub struct ActiveCubic {
     pub chances: CubicChances,
 }
 
-/// Java `Player.getCubics()` — keyed by cubic id so re-summoning the same cubic
-/// replaces rather than stacks.
+/// The player's cubics. Summoning the same cubic again replaces it.
 #[derive(Debug, Clone, Default, bevy_ecs::component::Component)]
 pub struct Cubics(pub Vec<ActiveCubic>);
 
@@ -87,12 +72,8 @@ impl Cubics {
     }
 }
 
-/// `effecthandlers/SummonCubic.instant`.
-///
-/// Java refuses when the owner is dead, mounted or observing. Re-summoning a
-/// cubic the player already has **refuses outright if the existing one is a
-/// higher level** ("What do we do in such case?" in the Java, which returns);
-/// otherwise it replaces it.
+/// Gives a player a cubic. It fails if the player is dead, mounted or watching the
+/// Olympiad, or already has the same cubic at a higher level.
 pub(crate) fn give_cubic(
     world: &mut World,
     giver_oid: i32,
@@ -123,14 +104,13 @@ pub(crate) fn give_cubic(
         .get_component::<Cubics>(&owner_oid)
         .and_then(|c| c.0.iter().find(|c| c.id == cubic_id).copied());
     if let Some(old) = existing {
-        // A higher-level cubic is not downgraded by re-casting a weaker one.
+        // A weaker cubic does not replace a stronger one.
         if old.level > cubic_level {
             return;
         }
         remove_cubic(world, owner_oid, cubic_id);
     } else {
-        // At the cap, CT_0 drops the **oldest** cubics until one fits
-        // (`while (size >= allowed) removeFirst()`).
+        // The oldest cubics make room for the new one.
         let allowed = max_cubic(world, owner_oid);
         loop {
             let (count, victim) = world
@@ -201,38 +181,32 @@ fn schedule_timer(
     );
 }
 
-/// The cubic's stats-only caster entity.
-///
-/// Its magic attack is the power of its template, as on C4 and in aCis (CT_0
-/// divides it by 10). Only the chance of its debuffs reads it: the power of the
+/// Creates the object that casts for the cubic. Its magic attack is the power of the cubic,
+/// as on C4 and in aCis. Only the chance of its debuffs uses it, because the power of the
 /// damage skills already contains it.
 fn spawn_cubic_caster(world: &mut World, owner_oid: i32, template: &CubicTemplate) -> Option<i32> {
     let oid = world.alloc_object_id()?;
     let mut stats = crate::model::components::stats::CombatStats::default();
     stats.m_atk = template.power;
-    // `spawn` first — `add_components` silently no-ops on an id the store has
-    // never seen, which is how the first draft of this ended up with a caster
-    // that had no stats at all.
+    // A new object needs `spawn`. `add_components` does nothing for an id that does not
+    // exist yet.
     world.objects.spawn(oid, stats);
-    // The level link — see `CubicOf`. Without it every cast is resisted.
+    // The cubic gets its level from its owner. Without this every target would resist it.
     world.objects.add_components(
         &oid,
         crate::model::components::summons::CubicOf {
             owner_object_id: owner_oid,
         },
     );
-    // A cubic is never attacked, but the damage path reads the caster's
-    // vitals; give it something alive rather than a zeroed corpse.
+    // Nobody can attack a cubic, but the damage code needs a caster that is alive.
     world.objects.add_components(&oid, Vitals::hp_full(1, 1));
-    // Position is read for range/aggro bookkeeping; the cubic floats at its
-    // owner, and follows them because it is re-read at cast time.
+    // The starting place. The cubic casts from where its owner is at that moment.
     if let Some(pos) = maybe_position(world, owner_oid) {
         world.objects.add_components(&oid, pos);
     }
     Some(oid)
 }
 
-/// Java `Cubic.deactivate()` — drop it and tell everyone.
 pub(crate) fn remove_cubic(world: &mut World, owner_oid: i32, cubic_id: i32) {
     let caster = world
         .objects
@@ -241,7 +215,7 @@ pub(crate) fn remove_cubic(world: &mut World, owner_oid: i32, cubic_id: i32) {
     if let Some(c) = world.objects.get_component_mut::<Cubics>(&owner_oid) {
         c.0.retain(|c| c.id != cubic_id);
     }
-    // The caster entity dies with the cubic, or it leaks one entity per summon.
+    // The caster entity must go with the cubic, or every summon leaves one behind.
     if let Some(caster) = caster {
         world.objects.despawn(&caster);
     }
@@ -432,7 +406,6 @@ fn owner_and_party(world: &World, owner_oid: i32) -> Vec<i32> {
         .map_or_else(|| vec![owner_oid], |party| party.members.clone())
 }
 
-/// Java heals within `Config.ALT_PARTY_RANGE`.
 const PARTY_RANGE: f64 = 1500.0;
 
 fn in_heal_range(world: &World, owner_oid: i32, target: i32) -> bool {
@@ -465,8 +438,7 @@ fn cast(world: &mut World, owner_oid: i32, caster_oid: i32, target: i32, cubic_s
         );
         broadcast::broadcast_including_self(world, owner_oid, &pkt);
     }
-    // The cubic floats with its owner — keep its position current so range and
-    // aggro bookkeeping resolve from where the owner actually is.
+    // The cubic is always where its owner is.
     if let Some(pos) = maybe_position(world, owner_oid)
         && let Some(p) = world.objects.get_component_mut::<Position>(&caster_oid)
     {
@@ -481,9 +453,7 @@ fn cast(world: &mut World, owner_oid: i32, caster_oid: i32, target: i32, cubic_s
 }
 
 fn broadcast_cubic_change(world: &mut World, owner_oid: i32) {
-    // Other players learn a cubic's existence from the owner's `CharInfo`,
-    // which carries the id list — this chronicle has no incremental cubic
-    // packet, so the whole record is re-sent. `UserInfo` carries no cubic
-    // field, so the owner's own client learns of it from the cast animation.
+    // There is no packet for cubics alone, so the whole `CharInfo` is sent again. The
+    // owner's own client learns about the cubic from the cast.
     crate::game_loop::space::visibility::refresh_char_info(world, owner_oid);
 }

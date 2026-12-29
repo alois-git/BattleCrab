@@ -1,5 +1,3 @@
-//! Cast aborts: the manual/forced abort family and the packet emit.
-
 use super::stop_casting;
 use crate::game_loop::helpers::send_sm_bare_to_player;
 use crate::game_loop::helpers::send_to_player;
@@ -8,10 +6,8 @@ use crate::model::components::combat::Casting;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// Port of `Creature.abortCast` → `stopCasting(aborted == true)`: only casts
-/// that haven't launched can be aborted; broadcast `MagicSkillCanceled` (self
-/// included, to stop the animation) + `ActionFailed` to the caster. The
-/// already-scheduled phase tasks go stale via the seq mismatch.
+/// Aborts a cast that has not launched yet. `MagicSkillCanceled` stops the animation for
+/// everyone, the caster included.
 pub(crate) fn abort_cast(world: &mut World, object_id: i32) {
     let abortable = world
         .objects
@@ -20,18 +16,11 @@ pub(crate) fn abort_cast(world: &mut World, object_id: i32) {
     if !abortable {
         return;
     }
-    // Java `stopCasting(true)` also ends with `EVT_FINISH_CASTING`, so an
-    // interrupted cast still releases the click it held back.
     emit_cast_abort(world, object_id);
 }
 
-/// `stopCasting(aborted == true)`'s payload, shared by every abort gate above
-/// it: `MagicSkillCanceled` broadcast **including self** — it is the only
-/// packet that stops the cast animation client-side, so leaving it out keeps
-/// the caster visibly channelling for the rest of the client-side cast time —
-/// then `ActionFailed` to the caster (`caster.sendPacket`, a no-op for an NPC,
-/// which is why it isn't gated on the victim being a player), then the stop
-/// itself. The gates differ; this tail never does.
+/// Stops the cast and its animation. The caster must also get `MagicSkillCanceled`, because
+/// no other packet stops the animation on their client.
 fn emit_cast_abort(world: &mut World, object_id: i32) {
     broadcast::broadcast_including_self(
         world,
@@ -42,14 +31,8 @@ fn emit_cast_abort(world: &mut World, object_id: i32) {
     stop_casting(world, object_id);
 }
 
-/// Port of `Creature.abortAllSkillCasters` → `stopCasting(true)` on *every*
-/// running caster. Unlike [`abort_cast`] this takes **no** gate at all: Java
-/// iterates `getSkillCasters()` raw, without the `canAbortCast` filter and
-/// without any phase check, so a cast that already launched is killed too.
-///
-/// That distinction is the whole point of the call site — `BlockActions.onStart`
-/// (stun / sleep / paralyze) uses this, not `abortCast`, so a stun landing in
-/// the launched window still stops the skill instead of letting it resolve.
+/// Stops a cast in any phase, even after it has launched. A stun, sleep or paralysis uses
+/// it, so the skill does not take effect any more.
 pub(crate) fn abort_all_skill_casters(world: &mut World, object_id: i32) {
     if !world.objects.has_component::<Casting>(&object_id) {
         return;
@@ -57,23 +40,12 @@ pub(crate) fn abort_all_skill_casters(world: &mut World, object_id: i32) {
     emit_cast_abort(world, object_id);
 }
 
-/// `Creature.abortCast()` with Java's *real* gate: `abortCast` resolves its
-/// caster through `SkillCaster.canAbortCast` — and that is *not* the phase
-/// check its comment claims. It is literally
-/// `getCaster().getTarget() == null` (`SkillCaster.java:940`), so the cast is
-/// cancelled exactly while the creature has nothing selected.
+/// Aborts the cast in any phase, but only if the creature has no target.
 ///
-/// [`abort_cast`]'s `!launched` guard models the other abort paths and is
-/// deliberately not reused: the effects that call this fire from the *finish*
-/// phase, when `launched` is already true, so that guard would swallow the
-/// `MagicSkillCanceled`. That packet is the only thing that stops the cast
-/// animation client-side — without it the escape FX keeps playing at the
-/// destination until the client's own skill duration elapses (5 minutes for
-/// skill 2099), long after `/unstuck` already teleported the player.
-///
-/// Call sites: `Creature.teleToLocation`'s prologue (`Escape`, `Recall`) and
-/// `CallPc`'s ENEMY branch, where a monster drags its victim (Porta 20213 /
-/// skill 4161) — both are `abortCast()` in Java, so both take this gate.
+/// Teleports and monsters that drag a player to them use it. They happen when the skill has
+/// already launched, where [`abort_cast`] does nothing. Without `MagicSkillCanceled` the
+/// client would go on playing the escape animation at the destination, up to 5 minutes for
+/// skill 2099.
 pub(crate) fn abort_cast_when_untargeted(world: &mut World, object_id: i32) {
     if !world.objects.has_component::<Casting>(&object_id) {
         return;
@@ -84,12 +56,8 @@ pub(crate) fn abort_cast_when_untargeted(world: &mut World, object_id: i32) {
     emit_cast_abort(world, object_id);
 }
 
-/// Port of `Creature.breakCast`: a cast broken by *incoming damage* (as opposed
-/// to a self-initiated `abortCast`). It performs the same abort — `MagicSkillCanceled`
-/// + `ActionFailed`, only for a not-yet-launched cast — and then, if the victim
-///   is a player, additionally sends the `YOUR_CASTING_HAS_BEEN_INTERRUPTED`
-///   system message. That extra message is the sole difference from [`abort_cast`],
-///   which is why the movement/self-abort call sites keep using `abort_cast`.
+/// Incoming damage breaks a cast that has not launched yet. A player is also told that the
+/// casting was interrupted.
 pub(crate) fn break_cast(world: &mut World, object_id: i32) {
     let breakable = world
         .objects
@@ -106,12 +74,8 @@ pub(crate) fn break_cast(world: &mut World, object_id: i32) {
     );
 }
 
-/// Java `Creature.getKnownSkill(id)` — the level at which this player knows a
-/// skill, from either the persisted book or a transient grant.
-///
-/// The book wins when both carry the id: that is Java's map-insertion order for
-/// a learned skill re-granted by an option, and it keeps a player's own trained
-/// level from being downgraded by an item.
+/// The level at which the player knows a skill, either learned or given by an item. The
+/// learned level wins, so an item cannot lower it.
 pub(crate) fn known_skill_level(world: &World, object_id: i32, skill_id: i32) -> Option<i32> {
     if let Some(level) = world
         .objects

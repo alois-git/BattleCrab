@@ -1,12 +1,8 @@
-//! Offline tools for the datapack and the game client. Where a question is
-//! about the datapack, the tool answers it by running the server's *own*
-//! engine code over it rather than a reimplementation, so a verdict here is a
-//! verdict in game.
+//! Tools for the server's data and the game client. Where possible they run the server's
+//! own code, so their answers match what happens in the game.
 //!
-//! Each tool is a module exposing a plain `fn(&Config) -> Report` so the same
-//! logic can back the `l2r-tools` CLI today and a GUI later — nothing here
-//! prints, and nothing here reads the environment. The terminal output and
-//! argument parsing live in the binary's `cli` module tree instead.
+//! Each tool is a module with a function that takes a config and returns a report. Printing
+//! and reading arguments is done in the binary's `cli` modules.
 
 pub mod client_dat;
 pub mod client_files;

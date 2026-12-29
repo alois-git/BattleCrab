@@ -1,5 +1,4 @@
-//! Character, account and sub-class writes — the `DbCommand` arms that
-//! touch a player's own rows.
+//! Writes for characters, accounts and subclasses.
 
 use super::super::DbEvent;
 use super::super::EventTx;
@@ -171,8 +170,8 @@ pub(super) async fn store_char_var(
     var: String,
     value: String,
 ) {
-    // The table has no unique key, so replace by delete + insert
-    // (Java `REMOVE_UNCLAIMED_POINTS` then `INSERT_UNCLAIMED_POINTS`).
+    // The table has no unique key, so the old row is deleted before the new one is
+    // inserted.
     warn_err(
         entity::character_variables::Entity::delete_many()
             .filter(entity::character_variables::Column::CharId.eq(char_id))
@@ -210,43 +209,6 @@ pub(super) async fn store_premium(db: &DatabaseConnection, account_name: String,
 pub(super) async fn delete_premium(db: &DatabaseConnection, account_name: String) {
     warn_err(
         entity::account_premium::Entity::delete_by_id(account_name)
-            .exec(db)
-            .await,
-    );
-}
-
-pub(super) async fn store_buffer_scheme(
-    db: &DatabaseConnection,
-    object_id: i32,
-    scheme_name: String,
-    skills: String,
-) {
-    warn_err(
-        entity::buffer_schemes::Entity::insert(entity::buffer_schemes::ActiveModel {
-            object_id: Set(object_id),
-            scheme_name: Set(scheme_name),
-            skills: Set(skills),
-        })
-        .on_conflict(
-            OnConflict::columns([
-                entity::buffer_schemes::Column::ObjectId,
-                entity::buffer_schemes::Column::SchemeName,
-            ])
-            .update_column(entity::buffer_schemes::Column::Skills)
-            .to_owned(),
-        )
-        .exec(db)
-        .await,
-    );
-}
-
-pub(super) async fn delete_buffer_scheme(
-    db: &DatabaseConnection,
-    object_id: i32,
-    scheme_name: String,
-) {
-    warn_err(
-        entity::buffer_schemes::Entity::delete_by_id((object_id, scheme_name))
             .exec(db)
             .await,
     );
@@ -314,8 +276,7 @@ pub(super) async fn clear_recommends(db: &DatabaseConnection, char_id: i32) {
 }
 
 pub(super) async fn repair_character(db: &DatabaseConnection, char_name: String) {
-    // Java `AdminRepairChar`, verbatim. Best-effort: each statement
-    // is independent, keyed by name / resolved id.
+    // Each statement runs on its own, so a failed one does not stop the others.
     warn_err(
         entity::characters::Entity::update_many()
             .col_expr(entity::characters::Column::X, (-84318).into())

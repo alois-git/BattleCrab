@@ -86,8 +86,8 @@ fn warehouse_deposit_withdraw_and_persist() {
     assert_eq!(inv_adena(&world), 720, "back in inventory");
 }
 
-/// CT_0 `SendWareHouseDepositList` / `SendWareHouseWithDrawList` check the
-/// keeper on every request: a window opened at one cannot be used from afar.
+/// Every request checks the distance to the warehouse keeper, so a window that is still
+/// open cannot be used from afar.
 #[test]
 fn the_warehouse_is_used_only_at_the_keeper() {
     use crate::model::inventory::{Inventory, Warehouse};
@@ -226,9 +226,8 @@ fn crystallize_item_yields_crystals_when_skilled() {
     );
 }
 
-/// Each enchant level adds crystals: the C4 server (`ItemCrystallizePacket`)
-/// and CT_0 share the table, 11 per armour or jewel level and 90 per weapon
-/// level for the D grade. Levels past +3 count triple, or double on a weapon.
+/// Each enchant level of a D-grade item adds 11 crystals for armor and jewels and 90 for a
+/// weapon. Above +3 a level counts triple, or double for a weapon.
 #[test]
 fn crystallizing_an_enchanted_item_adds_the_enchant_bonus() {
     const PLAYER: i32 = 9500;
@@ -283,7 +282,6 @@ fn crystallizing_an_enchanted_item_adds_the_enchant_bonus() {
     }
 }
 
-/// CT_0 `RequestCrystallizeItem`: `isInStoreMode()` refuses.
 #[test]
 fn nothing_is_crystallized_while_the_players_own_store_is_open() {
     const PLAYER: i32 = 9500;
@@ -393,10 +391,7 @@ fn freight_withdraw_and_persist() {
     );
 }
 
-/// CT_0 `PlayerFreight.isCollectableAt`: a package waits at the warehouse it
-/// was sent from (outside a town, the keeper's NPC id). Elsewhere the window
-/// refuses with `THE_PACKAGE_THAT_ARRIVED_IS_IN_ANOTHER_WAREHOUSE`; at the
-/// right keeper only its packages are listed, and the location survives a save.
+/// A package can only be collected at the warehouse it was sent from.
 #[test]
 fn freight_packages_are_collected_where_they_were_sent() {
     use crate::model::components::player::LastFolkNpc;
@@ -437,17 +432,23 @@ fn freight_packages_are_collected_where_they_were_sent() {
         .find(|p| p[0] == server_packets::opcodes::WAREHOUSE_WITHDRAW_LIST)
         .expect("withdraw list");
     // whType (h), adena (d), count (h).
-    assert_eq!(i16::from_le_bytes([list[7], list[8]]), 1, "only the package sent from here");
+    assert_eq!(
+        i16::from_le_bytes([list[7], list[8]]),
+        1,
+        "only the package sent from here"
+    );
 
     let save = build_save_data(&world, 9600).expect("save");
-    let row = save.items.iter().find(|r| r.object_id == elsewhere).unwrap();
+    let row = save
+        .items
+        .iter()
+        .find(|r| r.object_id == elsewhere)
+        .unwrap();
     assert_eq!((row.loc.as_str(), row.loc_data), ("FREIGHT", 99_999));
 }
 
-/// **Freighting items to another character on the account.** `package_deposit`
-/// offers the account's other characters, the send window lists only
-/// `is_freightable` items, and the send itself charges `FreightPrice` per slot
-/// and writes the items to the (offline) recipient's freight rows.
+/// Sending costs `FreightPrice` for each slot, and the items go to another character of the
+/// same account.
 #[test]
 fn freight_send_delivers_to_an_offline_character() {
     use crate::model::components::player::LastFolkNpc;
@@ -471,11 +472,8 @@ fn freight_send_delivers_to_an_offline_character() {
     add_test_npc(&mut world, NPC_OID, 30001, "Warehouse", 70, 0, 0, 0);
     world.objects.add_components(&9901, LastFolkNpc(NPC_OID));
 
-    // CT_0's freight gate is `item.isTradeable() && !item.isQuestItem()`
-    // (`RequestPackageSend.java`; the sendable list is
-    // `getAvailableItems(true, false, false)`, not the freightable filter), and
-    // no CT_0 item declares `is_freightable`. Crystal: D-Grade 1458 is an
-    // ordinary tradeable, stackable cargo.
+    // Every item that can be traded and is not a quest item can be sent. Crystal: D-Grade
+    // (1458) is one.
     const FREIGHTABLE: i32 = 1458;
     let cargo = world.data.item_data.get(FREIGHTABLE).unwrap();
     assert!(
@@ -537,8 +535,6 @@ fn freight_send_delivers_to_an_offline_character() {
     assert_eq!((items[0].item_id, items[0].count), (FREIGHTABLE, 4));
 }
 
-/// **The freight refuses what it may not carry.** A non-freightable item and a
-/// recipient who isn't on the account both leave everything where it is.
 #[test]
 fn freight_send_refuses_bad_items_and_strangers() {
     use crate::model::components::player::LastFolkNpc;
@@ -558,9 +554,8 @@ fn freight_send_refuses_bad_items_and_strangers() {
     add_test_npc(&mut world, NPC_OID, 30001, "Warehouse", 70, 0, 0, 0);
     world.objects.add_components(&9903, LastFolkNpc(NPC_OID));
 
-    // CT_0 `RequestPackageSend`: a line that is not tradeable, or is a quest
-    // item, aborts the whole send. Book of Aklantoth - Part 4 (1001) is a
-    // non-tradeable quest item; Crystal: D-Grade (1458) is legal cargo.
+    // One forbidden item stops the whole package. Book of Aklantoth - Part 4 (1001) is a
+    // quest item that cannot be traded.
     const QUEST_ITEM: i32 = 1001;
     const CARGO: i32 = 1458;
     inventory::add_inventory_item(&mut world, 9903, 57, 5_000).unwrap();
@@ -589,7 +584,6 @@ fn freight_send_refuses_bad_items_and_strangers() {
     assert_eq!(inv.count_of(QUEST_ITEM), 1, "a quest item is refused");
     assert_eq!(inv.count_of(57), 5_000, "fee included");
 
-    // A recipient who isn't on the account is refused too.
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_PACKAGE_SEND);
     w.write_i32(7777);
@@ -602,10 +596,8 @@ fn freight_send_refuses_bad_items_and_strangers() {
     assert_eq!(inv.count_of(57), 5_000, "and no fee was taken");
 }
 
-/// A freight line repeated in one packet used to pass the check twice:
-/// `(crystal, 5)` and `(crystal, 10)` with 10 held delivered 15. The lines
-/// together may not send more than the stack holds, and a line of 0 is
-/// refused; either way nothing is sent and no fee is taken.
+/// The same item can stand in several lines. Together they must not send more than the
+/// player has.
 #[test]
 fn freight_send_refuses_lines_that_send_more_than_is_held() {
     use crate::model::components::player::LastFolkNpc;

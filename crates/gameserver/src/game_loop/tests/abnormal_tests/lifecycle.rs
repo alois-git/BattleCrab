@@ -4,15 +4,8 @@
 
 use super::*;
 
-/// **The `operateType` fail-closed bug.** `use_magic_on` returns outright for
-/// anything that is neither `Active` nor `Channeling`, and the parser dropped
-/// every unmapped `operateType` to `Other` — so **A3** (Blinding Blow 321,
-/// Vengeance 368, Evade Shot 369, Critical Blow 409, Aura Flare 1231) and
-/// **CA5** (Battle Stance 426, Spell Stance 427) were seven learnable skills
-/// that could not be cast at all.
-///
-/// Unlike the rest of this epic's gaps, this one fails *closed*: the skill did
-/// nothing because the cast never started, not because an effect was missing.
+/// `A3` and `CA5` are the operate types of skills like Vengeance (368) and Battle Force
+/// (426).
 #[test]
 fn a3_and_ca5_skills_parse_as_castable_operate_types() {
     use crate::model::skill::target::OperateType;
@@ -94,20 +87,7 @@ fn attacks_after_casting(skill: &Skill, ctrl: bool) -> bool {
         .is_some_and(|i| matches!(i.0, model::PlayerIntent::Attack { .. }))
 }
 
-/// **Anchor (1170) was doing half its job.** Its own description promises the
-/// body goes "completely rigid for 5 seconds **and** causes paralysis for 5
-/// seconds" — and that second half is an `<endEffects>` block firing
-/// `CallSkill(6091)` when the first stage comes off. Neither the `END` effect
-/// scope nor `CallSkill` existed, so the second stage never happened.
-///
-/// This is the last learnable gap G34's census had left, and it only surfaced
-/// because the S8 gate forced every residual entry to be *examined* rather
-/// than counted.
-///
-/// On CT_0 Anchor (1170) is a plain `Paralyze` with no `<endEffects>`; the
-/// datapack's only `<endEffects>` carrier is Item Skill: Paralyze (3088),
-/// whose end stage calls Paralyze 5171 (`stats/skills/03000-03099.xml`), so
-/// the parse is pinned on that one.
+/// The end stage of Item Skill: Paralyze (3088) casts Paralyze (5171).
 #[test]
 fn anchors_second_stage_fires_when_the_first_expires() {
     let skills = dist::skills();

@@ -1,10 +1,9 @@
-//! Trial of the Scholar (214) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00214_TrialOfTheScholar/Q00214_TrialOfTheScholar.java`.
+//! Quest 214: Trial of the Scholar.
 //!
-//! Faithful to a CT_0 dead end: Casian's `30612-04.htm` needs cond 27, which
-//! only his `30612-01.htm` page sets. A player who already holds scripture
-//! chapters 1–3 on the first visit gets `30612-02.htm` instead and stays at
-//! cond 26.
+//! The quest has a dead end, as in the original script. Casian's page `30612-04.htm` needs
+//! condition 27, which only his page `30612-01.htm` sets. A player who already has
+//! scripture chapters 1 to 3 on the first visit gets `30612-02.htm` instead and stays at
+//! condition 26.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -91,8 +90,8 @@ const DARK_WIZARD: i32 = 39;
 
 pub struct Q00214TrialOfTheScholar;
 
-/// The collection kills: below `limit`, give one `item`; once every
-/// `(id, count)` of `full` is reached → `cond` + MIDDLE, else ITEMGET.
+/// Gives one `item` while the player has fewer than `limit`. When the player has everything
+/// in `full`, the quest goes to `cond`.
 fn collect(ctx: &mut QuestCtx, item: i32, limit: i64, full: &[(i32, i64)], cond: i32) {
     if ctx.quest_items_count(item) < limit {
         ctx.give_items(item, 1);
@@ -484,7 +483,8 @@ impl QuestScript for Q00214TrialOfTheScholar {
                             htmltext = "30608-13.htm".into();
                         } else if cond == 13 {
                             htmltext = "30608-15.htm".into();
-                        } else if ctx.has_at_least_one_quest_item(&[SYMBOL_OF_SYLVAIN, MIRIEN_SIGIL_2])
+                        } else if ctx
+                            .has_at_least_one_quest_item(&[SYMBOL_OF_SYLVAIN, MIRIEN_SIGIL_2])
                         {
                             htmltext = "30608-16.htm".into();
                         } else if cond > 18 {
@@ -686,7 +686,11 @@ impl QuestScript for Q00214TrialOfTheScholar {
         if !ctx.has_qs() || !ctx.is_started() || !killer_is_in_range(ctx) {
             return;
         }
-        let jurek = [(SHACKLE_SCALP, 2), (MONSTER_EYE_DESTROYER_SKIN, 5), (SHAMAN_NECKLACE, 5)];
+        let jurek = [
+            (SHACKLE_SCALP, 2),
+            (MONSTER_EYE_DESTROYER_SKIN, 5),
+            (SHAMAN_NECKLACE, 5),
+        ];
         let casian = [
             (GHOUL_SKIN, 10),
             (MEDUSA_BLOOD, 12),
@@ -719,7 +723,8 @@ impl QuestScript for Q00214TrialOfTheScholar {
                 }
             }
             BREKA_ORC_SHAMAN => {
-                if ctx.is_cond(16) && ctx.quest_items_count(SHAMAN_NECKLACE) < 5 && ctx.roll_bool() {
+                if ctx.is_cond(16) && ctx.quest_items_count(SHAMAN_NECKLACE) < 5 && ctx.roll_bool()
+                {
                     collect(ctx, SHAMAN_NECKLACE, 5, &jurek, 17);
                 }
             }

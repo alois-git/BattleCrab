@@ -1,5 +1,4 @@
-//! Ominous News (122) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00122_OminousNews/Q00122_OminousNews.java`.
+//! Quest 122: Ominous News.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

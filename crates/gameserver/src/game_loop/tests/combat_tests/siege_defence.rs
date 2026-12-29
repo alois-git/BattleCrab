@@ -257,8 +257,7 @@ fn siege_door_second_action_click_starts_attack() {
         pkts.iter().any(|p| p[0] == server_packets::opcodes::ATTACK),
         "swing broadcast on the second click"
     );
-    // The damage lands at `timeToHit`, not at swing start (Java `doAttack`
-    // schedules `onHitTimeNotDual`).
+    // The damage comes with the hit and not at the start of the swing.
     assert_eq!(
         world
             .objects
@@ -315,8 +314,6 @@ fn door_click_does_not_attack_outside_siege() {
     );
 }
 
-/// Control towers are attackable during a siege; destroying one decrements the
-/// siege's control-tower count (Java ControlTower.onDeath → Siege.killedCT).
 #[test]
 fn siege_control_tower_destruction_decrements_the_count() {
     use crate::game_loop::npc;
@@ -375,9 +372,7 @@ fn siege_control_tower_destruction_decrements_the_count() {
     );
 }
 
-/// The clan leader of an attacker plants an HQ flag; it becomes attackable (a
-/// defender can destroy it) and the attacker's "to siege HQ" respawn point.
-/// Java `HeadquarterCreate` + `Siege.getFlag`/`killedFlag`.
+/// An attacking clan can respawn at its headquarters flag until a defender destroys it.
 #[test]
 fn siege_attacker_hq_flag_is_respawn_point_and_destructible() {
     use crate::game_loop::npc;
@@ -420,7 +415,6 @@ fn siege_attacker_hq_flag_is_respawn_point_and_destructible() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     let mut siege = Siege::new(3);
@@ -529,7 +523,6 @@ fn attacker_clan(world: &mut World, player_oid: i32) {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     world
@@ -539,9 +532,8 @@ fn attacker_clan(world: &mut World, player_oid: i32) {
         .clan_id = 700;
 }
 
-/// A stationed guard is attackable by an attacker (no Ctrl) but not by a
-/// defender, and clicking it starts an attack instead of a chat window (Java
-/// `Defender.isAutoAttackable` / `onAction`).
+/// An attacker can attack a guard without Ctrl, and a click on it attacks instead of
+/// talking. A defender cannot attack it.
 #[test]
 fn siege_guard_attackable_by_attacker_not_defender() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -616,13 +608,7 @@ fn siege_guard_aggros_intruding_attacker() {
     );
 }
 
-/// **An advanced HQ takes half damage** — skill 326's flag versus skill 247's.
-///
-/// Java's `SiegeFlagStatus.reduceHp` omits an `else`, so upstream the advanced
-/// camp takes `value/2 + value` — 1.5x, making the noble-only skill *worse*
-/// than the basic one. This port halves instead, a deliberate deviation
-/// recorded in `docs/CUSTOM_DIST_DEVIATIONS.md`; the test pins the intended
-/// behaviour so a future "fix toward Java" has to argue with it.
+/// The headquarters of skill 326 takes half the damage of the one of skill 247.
 #[test]
 fn an_advanced_headquarters_takes_half_damage() {
     use model::components::player::AdvancedHeadquarter;
@@ -649,7 +635,7 @@ fn an_advanced_headquarters_takes_half_damage() {
     assert_eq!(
         hp_after_hit(true),
         950.0,
-        "an advanced camp takes half — not 1.5x, which is Java's missing-else bug"
+        "an advanced camp takes half — not 1.5x"
     );
 }
 

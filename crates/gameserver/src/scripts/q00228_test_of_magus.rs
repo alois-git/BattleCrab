@@ -1,5 +1,4 @@
-//! Test of Magus (228) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00228_TestOfMagus/Q00228_TestOfMagus.java`.
+//! Quest 228: Test of Magus.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -62,7 +61,7 @@ const DARK_WIZARD: i32 = 39;
 
 pub struct Q00228TestOfMagus;
 
-/// A tone handed over: with the other three → cond 6, else ITEMGET.
+/// Called when a tone is handed over. With the other three, the quest goes to condition 6.
 fn tone(ctx: &mut QuestCtx, item: i32, others: [i32; 3]) {
     ctx.give_items(item, 1);
     if ctx.has_quest_items(&others) {
@@ -85,8 +84,8 @@ fn seed(ctx: &mut QuestCtx, item: i32, others: [i32; 2], say: &str) {
     }
 }
 
-/// A cond-5 element drop: with `charm`, on `getRandom(10) < chance` (10 =
-/// always, no roll), below `cap`.
+/// At condition 5, gives a player with the `charm` one element, up to `cap`. The chance is
+/// out of 10.
 fn element(ctx: &mut QuestCtx, charm: i32, chance: i32, item: i32, cap: i64) {
     if ctx.has_quest_items(&[charm])
         && (chance >= 10 || ctx.roll(10) < chance)
@@ -114,7 +113,15 @@ impl QuestScript for Q00228TestOfMagus {
         &[RUKAL]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[PARINA, EARTH_SNAKE, FLAME_SALAMANDER, WIND_SYLPH, WATER_UNDINE, CASIAN, RUKAL]
+        &[
+            PARINA,
+            EARTH_SNAKE,
+            FLAME_SALAMANDER,
+            WIND_SYLPH,
+            WATER_UNDINE,
+            CASIAN,
+            RUKAL,
+        ]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[
@@ -179,7 +186,14 @@ impl QuestScript for Q00228TestOfMagus {
                 }
             }
             "30629-10.htm" => {
-                if ctx.is_cond(4) && ctx.has_quest_items(&[GOLDEN_SEED_1, GOLDEN_SEED_2, GOLDEN_SEED_3, LILAC_CHARM]) {
+                if ctx.is_cond(4)
+                    && ctx.has_quest_items(&[
+                        GOLDEN_SEED_1,
+                        GOLDEN_SEED_2,
+                        GOLDEN_SEED_3,
+                        LILAC_CHARM,
+                    ])
+                {
                     ctx.set_cond(5, true);
                     ctx.take_items(GOLDEN_SEED_1, -1);
                     ctx.take_items(GOLDEN_SEED_2, -1);
@@ -225,14 +239,15 @@ impl QuestScript for Q00228TestOfMagus {
         match ctx.state() {
             state::CREATED => {
                 let class_id = ctx.player_class_id();
-                htmltext = if class_id != WIZARD && class_id != ELVEN_WIZARD && class_id != DARK_WIZARD {
-                    "30629-01.htm"
-                } else if ctx.player_level() < 39 {
-                    "30629-02.htm"
-                } else {
-                    "30629-03.htm"
-                }
-                .into();
+                htmltext =
+                    if class_id != WIZARD && class_id != ELVEN_WIZARD && class_id != DARK_WIZARD {
+                        "30629-01.htm"
+                    } else if ctx.player_level() < 39 {
+                        "30629-02.htm"
+                    } else {
+                        "30629-03.htm"
+                    }
+                    .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
@@ -293,7 +308,11 @@ impl QuestScript for Q00228TestOfMagus {
                                     htmltext = "30413-03.htm".into();
                                     ctx.take_items(DAZZLING_DROP, 20);
                                     ctx.take_items(UNDINE_CHARM, -1);
-                                    tone(ctx, TONE_OF_WATER, [TONE_OF_FIRE, TONE_OF_WIND, TONE_OF_EARTH]);
+                                    tone(
+                                        ctx,
+                                        TONE_OF_WATER,
+                                        [TONE_OF_FIRE, TONE_OF_WIND, TONE_OF_EARTH],
+                                    );
                                 }
                             } else if !ctx.has_quest_items(&[TONE_OF_WATER]) {
                                 htmltext = "30413-01.htm".into();
@@ -315,7 +334,11 @@ impl QuestScript for Q00228TestOfMagus {
                                     htmltext = "30411-03.htm".into();
                                     ctx.take_items(FLAME_CRYSTAL, 5);
                                     ctx.take_items(SALAMANDER_CHARM, -1);
-                                    tone(ctx, TONE_OF_FIRE, [TONE_OF_WATER, TONE_OF_WIND, TONE_OF_EARTH]);
+                                    tone(
+                                        ctx,
+                                        TONE_OF_FIRE,
+                                        [TONE_OF_WATER, TONE_OF_WIND, TONE_OF_EARTH],
+                                    );
                                 }
                             } else if !ctx.has_quest_items(&[TONE_OF_FIRE]) {
                                 htmltext = "30411-01.htm".into();
@@ -330,7 +353,12 @@ impl QuestScript for Q00228TestOfMagus {
                     WIND_SYLPH => {
                         if cond == 5 {
                             if ctx.has_quest_items(&[SYLPH_CHARM]) {
-                                if ctx.quest_items_count_sum(&[HARPY_FEATHER, WYRM_WINGBONE, WINDSUS_MANE]) < 40 {
+                                if ctx.quest_items_count_sum(&[
+                                    HARPY_FEATHER,
+                                    WYRM_WINGBONE,
+                                    WINDSUS_MANE,
+                                ]) < 40
+                                {
                                     htmltext = "30412-03.htm".into();
                                 } else {
                                     htmltext = "30412-04.htm".into();
@@ -338,7 +366,11 @@ impl QuestScript for Q00228TestOfMagus {
                                     ctx.take_items(SYLPH_CHARM, -1);
                                     ctx.take_items(WINDSUS_MANE, 10);
                                     ctx.take_items(WYRM_WINGBONE, 10);
-                                    tone(ctx, TONE_OF_WIND, [TONE_OF_WATER, TONE_OF_FIRE, TONE_OF_EARTH]);
+                                    tone(
+                                        ctx,
+                                        TONE_OF_WIND,
+                                        [TONE_OF_WATER, TONE_OF_FIRE, TONE_OF_EARTH],
+                                    );
                                 }
                             } else if !ctx.has_quest_items(&[TONE_OF_WIND]) {
                                 htmltext = "30412-01.htm".into();
@@ -352,7 +384,12 @@ impl QuestScript for Q00228TestOfMagus {
                     EARTH_SNAKE => {
                         if cond == 5 {
                             if ctx.has_quest_items(&[SERPENT_CHARM]) {
-                                if ctx.quest_items_count_sum(&[EN_MONSTEREYE_SHELL, EN_STONEGOLEM_POWDER, EN_IRONGOLEM_SCRAP]) < 30 {
+                                if ctx.quest_items_count_sum(&[
+                                    EN_MONSTEREYE_SHELL,
+                                    EN_STONEGOLEM_POWDER,
+                                    EN_IRONGOLEM_SCRAP,
+                                ]) < 30
+                                {
                                     htmltext = "30409-04.htm".into();
                                 } else {
                                     htmltext = "30409-05.htm".into();
@@ -360,7 +397,11 @@ impl QuestScript for Q00228TestOfMagus {
                                     ctx.take_items(EN_MONSTEREYE_SHELL, 10);
                                     ctx.take_items(EN_STONEGOLEM_POWDER, 10);
                                     ctx.take_items(SERPENT_CHARM, -1);
-                                    tone(ctx, TONE_OF_EARTH, [TONE_OF_WATER, TONE_OF_FIRE, TONE_OF_WIND]);
+                                    tone(
+                                        ctx,
+                                        TONE_OF_EARTH,
+                                        [TONE_OF_WATER, TONE_OF_FIRE, TONE_OF_WIND],
+                                    );
                                 }
                             } else if !ctx.has_quest_items(&[TONE_OF_EARTH]) {
                                 htmltext = "30409-01.htm".into();
@@ -410,7 +451,9 @@ impl QuestScript for Q00228TestOfMagus {
         } else if cond == 5 {
             match ctx.npc_id {
                 GHOST_FIRE => element(ctx, SALAMANDER_CHARM, 5, FLAME_CRYSTAL, 5),
-                TOAD_LORD | MARSH_STAKATO | MARSH_STAKATO_WORKER => element(ctx, UNDINE_CHARM, 3, DAZZLING_DROP, 20),
+                TOAD_LORD | MARSH_STAKATO | MARSH_STAKATO_WORKER => {
+                    element(ctx, UNDINE_CHARM, 3, DAZZLING_DROP, 20)
+                }
                 MARSH_STAKATO_SOLDIER => element(ctx, UNDINE_CHARM, 4, DAZZLING_DROP, 20),
                 MARSH_STAKATO_DRONE => element(ctx, UNDINE_CHARM, 5, DAZZLING_DROP, 20),
                 HARPY => element(ctx, SYLPH_CHARM, 10, HARPY_FEATHER, 20),

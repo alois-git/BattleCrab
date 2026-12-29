@@ -1,5 +1,4 @@
-//! Gather the Flames (617) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00617_GatherTheFlames/Q00617_GatherTheFlames.java`.
+//! Quest 617: Gather the Flames.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -94,7 +93,10 @@ impl QuestScript for Q00617GatherTheFlames {
             return Some(htmltext);
         }
         let chosen = event.parse::<i32>().ok().filter(|id| REWARD.contains(id));
-        if (event == "31539-03.htm" || event == "31271-03.htm") && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
+        if (event == "31539-03.htm" || event == "31271-03.htm")
+            && ctx.is_created()
+            && ctx.player_level() >= MIN_LEVEL
+        {
             ctx.start_quest();
         } else if event == "31539-05.htm" {
             if ctx.quest_items_count(TORCH) >= 1000 {
@@ -126,14 +128,35 @@ impl QuestScript for Q00617GatherTheFlames {
         let npc_id = ctx.npc_id;
         match ctx.state() {
             state::CREATED => {
-                htmltext = format!("{npc_id}{}", if ctx.player_level() >= MIN_LEVEL { "-01.htm" } else { "-02.htm" });
+                htmltext = format!(
+                    "{npc_id}{}",
+                    if ctx.player_level() >= MIN_LEVEL {
+                        "-01.htm"
+                    } else {
+                        "-02.htm"
+                    }
+                );
             }
             state::STARTED => {
                 let torches = ctx.quest_items_count(TORCH);
                 match npc_id {
-                    VULCAN => htmltext = if torches >= 1000 { "31539-04.htm" } else { "31539-05.htm" }.into(),
+                    VULCAN => {
+                        htmltext = if torches >= 1000 {
+                            "31539-04.htm"
+                        } else {
+                            "31539-05.htm"
+                        }
+                        .into()
+                    }
                     HILDA => htmltext = "31271-04.htm".into(),
-                    ROONEY => htmltext = if torches >= 1200 { "32049-01.htm" } else { "32049-02.htm" }.into(),
+                    ROONEY => {
+                        htmltext = if torches >= 1200 {
+                            "32049-01.htm"
+                        } else {
+                            "32049-02.htm"
+                        }
+                        .into()
+                    }
                     _ => {}
                 }
             }

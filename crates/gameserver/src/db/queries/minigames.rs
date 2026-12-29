@@ -5,8 +5,7 @@ use models::entity;
 use models::sea_orm::DatabaseConnection;
 use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
 
-/// The most recent lottery round (Java `Lottery.SELECT_LAST_LOTTERY`). `None`
-/// when the table is empty or unavailable.
+/// The latest lottery round, or `None` if there is none yet.
 pub(crate) async fn load_lottery(
     db: &DatabaseConnection,
 ) -> Option<crate::model::lottery::LotteryRow> {
@@ -25,11 +24,13 @@ pub(crate) async fn load_lottery(
         finished: row.finished == 1,
     })
 }
-/// Every `character_raid_points` row as `(char_id, boss_id, points)` (CT_0
-/// `RaidBossPointsManager.init`).
+/// All raid points as `(char_id, boss_id, points)`.
 pub(crate) async fn load_raid_points(db: &DatabaseConnection) -> Vec<(i32, i32, i32)> {
     match entity::character_raid_points::Entity::find().all(db).await {
-        Ok(rows) => rows.into_iter().map(|r| (r.char_id, r.boss_id, r.points)).collect(),
+        Ok(rows) => rows
+            .into_iter()
+            .map(|r| (r.char_id, r.boss_id, r.points))
+            .collect(),
         Err(e) => {
             tracing::warn!("RaidBossPointsManager: Could not load raid points: {e}");
             Vec::new()
@@ -37,8 +38,7 @@ pub(crate) async fn load_raid_points(db: &DatabaseConnection) -> Vec<(i32, i32, 
     }
 }
 
-/// Every `fishing_championship` row as `(player_name, fish_length,
-/// rewarded)`, in table order (Java `FishingChampionshipManager.restoreData`).
+/// All rows of the fishing championship as `(player_name, fish_length, rewarded)`.
 pub(crate) async fn load_fishing_championship(db: &DatabaseConnection) -> Vec<(String, f64, i32)> {
     match entity::fishing_championship::Entity::find().all(db).await {
         Ok(rows) => rows
@@ -54,8 +54,7 @@ pub(crate) async fn load_fishing_championship(db: &DatabaseConnection) -> Vec<(S
     }
 }
 
-/// Every finished lottery round's draw result (Java re-queries per
-/// `checkTicket`; loaded once at boot into the game-thread cache).
+/// The results of all finished lottery rounds.
 pub(crate) async fn load_lottery_draws(
     db: &DatabaseConnection,
 ) -> Vec<(i32, crate::model::lottery::DrawnRound)> {
@@ -80,8 +79,8 @@ pub(crate) async fn load_lottery_draws(
         })
         .collect()
 }
-/// Every Monster Race history record, oldest first (Java `MonsterRace
-/// .loadHistory` — also fixes the current race number by the row count).
+/// All Monster Race results, oldest first. Their number also gives the number of the next
+/// race.
 pub(crate) async fn load_mdt_history(
     db: &DatabaseConnection,
 ) -> Vec<crate::model::monster_race::HistoryInfo> {
@@ -99,7 +98,7 @@ pub(crate) async fn load_mdt_history(
         })
         .collect()
 }
-/// The current lane bets (Java `MonsterRace.loadBets`): `(lane_id, bet)`.
+/// The current bets as `(lane_id, bet)`.
 pub(crate) async fn load_mdt_bets(db: &DatabaseConnection) -> Vec<(i32, i64)> {
     entity::mdt_bets::Entity::find()
         .all(db)

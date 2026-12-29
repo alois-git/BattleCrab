@@ -1,30 +1,16 @@
-//! **Formula parity** — the port's combat maths against a literal
-//! transcription of L2J Mobius CT_0 Interlude's, swept over an input grid
-//! instead of spot-checked.
+//! Compares the combat formulas with a second, independent version of each, over a grid of
+//! inputs.
 //!
-//! A hand-computed case finds a wrong constant; it does not find a *missing
-//! term*, because a term that is absent from both the port and the expected
-//! value agrees with itself. This file compares two independent expressions:
+//! A single worked example finds a wrong constant, but not a term that is missing in both
+//! places. Here the second version is written directly from the reference source, and a
+//! difference fails with the inputs that caused it.
 //!
-//! * [`java`] holds transcriptions written **from the CT_0 source**
-//!   (`mechanics/stats/Formulas.java`, `IStatFunction.java`, the skill effect
-//!   handlers), quoted above each one;
-//! * the port side calls `model::formulas` exactly as the game does.
+//! - [`java`]: the reference server's formulas.
+//! - [`c4`]: spell damage and cast times, which follow the official C4 server.
+//! - [`acis`]: physical skills and blows, which follow aCis.
 //!
-//! Then it sweeps. A divergence anywhere in the grid fails with the inputs
-//! that produced it.
-//!
-//! The damage of spells and the cast times follow the official C4 server
-//! instead; [`c4`] holds their transcriptions. Physical skills and blows follow
-//! aCis, see [`acis`].
-//!
-//! # What a failure here means
-//!
-//! The two expressions disagree and the Java side is the specification — read
-//! the transcription, find which term differs, and fix the port. A deliberate
-//! narrowing (a stat with no carrier on this dist, the `ClassBalanceConfig`
-//! multiplier tables that are all 1) belongs in the sweep as a fixed input,
-//! not as a tolerance.
+//! When a test fails, compare the two versions and correct the game's formula. An effect
+//! that the game leaves out should be a fixed input here, not a tolerance.
 
 use gameserver::data::item_data::kinds::{CrystalType, WeaponType};
 use gameserver::model::components::stats::CombatStats;
@@ -37,8 +23,7 @@ use gameserver::model::movement::Position;
 use gameserver::model::skill::Skill;
 use gameserver::model::skill::target::OperateType;
 
-/// The two rules that follow the official C4 server instead of CT_0,
-/// transcribed from the decompiled `L2Server.exe`.
+/// The two rules that follow the official C4 server, from the decompiled `L2Server.exe`.
 mod c4 {
     /// `CSkillEffect_i_m_attack` (0x7a8c20). `resist`: 0 = none, 1 = half,
     /// 2 = full.
@@ -84,12 +69,11 @@ mod c4 {
     }
 }
 
-/// Transcriptions from aCis (`Formulas.java`), which physical skills and
-/// blows follow.
+/// The formulas of physical skills and blows, as in aCis.
 mod acis {
     use super::Position;
 
-    /// `getPhysicalSkillDamage`; `factors` is the product of its multipliers.
+    /// The damage of a physical skill. `factors` is the product of its multipliers.
     pub fn phys_skill_dam(p_atk: f64, power: f64, defence: f64, factors: f64, crit: bool) -> f64 {
         let mut damage = ((p_atk + power) * factors) * 70.0 / defence;
         if crit {
@@ -118,7 +102,7 @@ mod acis {
         pub factors: f64,
     }
 
-    /// `getBlowDamage` and `getBackstabDamage`.
+    /// The damage of a blow and of a backstab.
     pub fn blow_dam(i: &Blow) -> f64 {
         let mut attack_power = i.p_atk;
         let add_crit_power = i.crit[3] * 6.0;
@@ -146,9 +130,8 @@ mod acis {
         damage.max(1.0)
     }
 
-    /// `isBlowSuccess`, `getCriticalPositionBonus` and `getCriticalHeightBonus`,
-    /// as the chance in percent. `blow_mul` is `BLOW_RATE`, `pos_stat` is
-    /// `CRITICAL_RATE_POS`.
+    /// The chance of a blow in percent, with the bonuses for position and height.
+    /// `blow_mul` is `BLOW_RATE` and `pos_stat` is `CRITICAL_RATE_POS`.
     #[allow(clippy::too_many_arguments)]
     pub fn blow_rate(
         is_backstab: bool,
@@ -176,19 +159,11 @@ mod acis {
     }
 }
 
-/// Transcriptions of CT_0's expressions. Each function quotes the source it
-/// came from; nothing here calls the port.
+/// The reference server's formulas. Nothing here calls the game's own code.
 mod java {
-    /// `Formulas.calcManaDam`:
-    ///
-    /// ```java
-    /// mAtk *= bss ? 4 : sps ? 2 : 1;
-    /// double damage = (Math.sqrt(mAtk) * skill.getPower(...) * (mp / 97)) / mDef;
-    /// damage *= calcGeneralTraitBonus(attacker, target, skill.getTraitType(), false);
-    /// if (target.isAttackable()) damage *= attacker.getStat().getValue(Stat.PVE_MAGICAL_DMG, 1);
-    /// if (ALT_GAME_MAGICFAILURES && !calcMagicSuccess(...)) { if (attacker.isPlayer()) damage /= 2; }
-    /// if (mcrit) damage *= 3;
-    /// ```
+    /// The MP that a mana burn takes: `sqrt(mAtk) * power * (mp / 97) / mDef`, halved when
+    /// the target resists. A spiritshot doubles `mAtk` and a blessed one multiplies it by
+    /// 4. A critical hit triples the result.
     #[allow(clippy::too_many_arguments)]
     pub fn mana_dam(
         m_atk: f64,
@@ -214,55 +189,35 @@ mod java {
         damage
     }
 
-    /// `Formulas.calcCrit`:
-    ///
-    /// ```java
-    /// rate = skill.getBaseCritRate() * 10 * BaseStat.STR.calcBonus(attacker);
-    /// return (target.getStat().getValue(Stat.DEFENCE_CRITICAL_RATE, rate) + target.getStat().getValue(Stat.DEFENCE_CRITICAL_RATE_ADD, 0)) > Rnd.get(1000);
-    /// ```
-    ///
-    /// `getValue(stat, base)` is `mul · base + add`; the `DEFENCE_CRITICAL_RATE`
-    /// add is folded into `defence_add` with the `_ADD` stat.
+    /// A skill is critical when `baseCritRate * 10 * STR bonus`, changed by the target's
+    /// critical defence, is above a roll of 0 to 999. `defence_add` contains both
+    /// additions.
     pub fn crit((base, str_bonus): (f64, f64), def_mul: f64, def_add: f64, roll: i32) -> bool {
         let rate = base * 10.0 * str_bonus;
         (def_mul * rate) + def_add > roll as f64
     }
 
-    /// `Formulas.calcShldUse` from the rate onwards (`shldRate` already ×
-    /// DEX bonus; `outOfArc` is the `degreeside` test):
+    /// The shield block. `shldRate` already contains the DEX bonus, and `outOfArc` means
+    /// that the attack does not come from the shield's side.
     ///
-    /// ```java
-    /// if (shldRate <= 1e-6) return 0;
-    /// if ((degreeside < 360) && (Math.abs(...) > (degreeside / 2))) return 0;
-    /// if (bow) shldRate *= 1.3;
-    /// if (crit) shldRate *= 3;
-    /// if ((shldRate > 0) && ((100 - ALT_PERFECT_SHLD_BLOCK) < Rnd.get(100))) shldSuccess = SHIELD_DEFENSE_PERFECT_BLOCK;
-    /// else if (shldRate > Rnd.get(100)) shldSuccess = SHIELD_DEFENSE_SUCCEED;
-    /// ```
+    /// A bow multiplies the rate by 1.3 and a critical hit by 3. The block is perfect when
+    /// a roll is above `100 - ALT_PERFECT_SHLD_BLOCK`. Otherwise it succeeds when the rate
+    /// is above another roll.
     #[allow(clippy::too_many_arguments)]
-    /// `Formulas.calcMagicSuccess`:
-    ///
-    /// ```java
-    /// final double lvlModifier = MathUtil.pow(1.3, target.getLevel() - level);
-    /// final double resModifier = target.getStat().getValue(Stat.MAGIC_SUCCESS_RES, 1);
-    /// final int rate = 100 - Math.round((float) (lvlModifier * resModifier));
-    /// ```
+    /// The chance in percent that a spell is not resisted: `100 - 1.3^(target level -
+    /// level) * resistance`.
     pub fn magic_success_rate(target_level: i32, level: i32, res: f64) -> i32 {
         let lvl_modifier = 1.3f64.powf((target_level - level) as f64);
         let product = (lvl_modifier * res) as f32;
         100 - (product + 0.5f32).floor() as i32
     }
 
-    /// `Formulas.calcEffectSuccess` from `activateRate` onwards:
+    /// The chance in percent that an effect applies.
     ///
-    /// ```java
-    /// if ((activateRate == -1) || (activateRate > 99) || (basicProperty == BaseStat.NONE)) return true;
-    /// if (magicLevel <= -1) magicLevel = target.getLevel() + 3;
-    /// final double baseMod = ((((((magicLevel - target.getLevel()) + 3) * skill.getLvlBonusRate()) + activateRate) + 30.0) - targetBaseStat);
-    /// final double buffDebuffMod = 1 + (target.getStat().getValue(isDebuff ? Stat.DEBUFF_VULN : Stat.BUFF_VULN, 1) / 100);
-    /// final double rate = baseMod * elementMod * traitMod * mAtkMod * buffDebuffMod;
-    /// final double finalRate = traitMod > 0 ? Math.clamp(rate, skill.getMinChance(), skill.getMaxChance()) : 0;
-    /// ```
+    /// It always applies when the rate is -1 or above 99, or when no base stat resists it.
+    /// Otherwise the base is `(magicLevel - target level + 3) * levelBonusRate +
+    /// activateRate + 30 - target's stat`. It is multiplied by the element, trait, magic
+    /// attack and buff factors, and stays between the skill's lowest and highest chance.
     #[allow(clippy::too_many_arguments)]
     pub fn effect_rate(
         magic_level: i32,
@@ -299,13 +254,8 @@ mod java {
         }
     }
 
-    /// `calcEffectSuccess`'s `mAtkMod`:
-    ///
-    /// ```java
-    /// if (attacker.isChargedShot(ShotType.BLESSED_SPIRITSHOTS)) val = mAtk * 3.0;
-    /// val += mAtk;
-    /// val = (Math.sqrt(val) / target.getMDef(null, null)) * 11.0;
-    /// ```
+    /// The magic attack factor of an effect's chance: `sqrt(mAtk) / mDef * 11`. A blessed
+    /// spiritshot multiplies `mAtk` by 4.
     pub fn m_atk_mod(m_atk: f64, bss: bool, m_def: f64) -> f64 {
         let mut val = 0.0;
         if bss {
@@ -315,11 +265,8 @@ mod java {
         (val.sqrt() / m_def) * 11.0
     }
 
-    /// `Formulas.calcProbability`:
-    ///
-    /// ```java
-    /// return Rnd.get(100) < ((((((skill.getMagicLevel() + baseChance) - target.getLevel()) + 30) - target.getINT()) * calcAttributeBonus(...)) * calcGeneralTraitBonus(...));
-    /// ```
+    /// The chance of effects that INT resists: `(magicLevel + baseChance - target level +
+    /// 30 - target's INT) * element * trait`.
     #[allow(clippy::too_many_arguments)]
     pub fn probability(
         magic_level: i32,
@@ -337,14 +284,8 @@ mod java {
                 * trait_mod
     }
 
-    /// `Formulas.calcMagicAffected` (gaussian passed in):
-    ///
-    /// ```java
-    /// final double attack = 2 * actor.getMAtk() * calcGeneralTraitBonus(...);
-    /// double d = (attack - defence) / (attack + defence);
-    /// d += 0.5 * Rnd.nextGaussian();
-    /// return d > 0;
-    /// ```
+    /// Whether magic affects the target: `(attack - defence) / (attack + defence)` plus
+    /// half a Gaussian roll must be above 0. `attack` is twice the magic attack.
     pub fn magic_affected(m_atk: f64, defence: f64, trait_bonus: f64, gaussian: f64) -> bool {
         let attack = 2.0 * m_atk * trait_bonus;
         let mut d = (attack - defence) / (attack + defence);
@@ -352,16 +293,8 @@ mod java {
         d > 0.0
     }
 
-    /// `Formulas.calcAtkBreak` (cast branch applies):
-    ///
-    /// ```java
-    /// init = 15;
-    /// init += Math.sqrt(13 * dmg);
-    /// init -= ((BaseStat.MEN.calcBonus(target) * 100) - 100);
-    /// double rate = target.getStat().getValue(Stat.ATTACK_CANCEL, init);
-    /// rate = Math.clamp(rate, 1, 99);
-    /// return Rnd.get(100) < rate;
-    /// ```
+    /// The chance in percent that damage interrupts a cast: `15 + sqrt(13 * damage) - (MEN
+    /// bonus * 100 - 100)`, changed by the target's stat and kept between 1 and 99.
     pub fn atk_break(dmg: f64, men_bonus: f64, mul: f64, add: f64, roll: i32) -> bool {
         let mut init = 15.0;
         init += (13.0 * dmg).sqrt();
@@ -370,13 +303,8 @@ mod java {
         (roll as f64) < rate
     }
 
-    /// `Formulas.calcAttributeBonus`'s tail:
-    ///
-    /// ```java
-    /// if (diff > 0) return Math.min(1.025 + (Math.sqrt(MathUtil.pow(diff, 3) / 2) * 0.0001), 1.25);
-    /// else if (diff < 0) return Math.max(0.975 - (Math.sqrt(MathUtil.pow(-diff, 3) / 2) * 0.0001), 0.75);
-    /// return 1;
-    /// ```
+    /// The factor for the difference between attack and defence attributes: at most 1.25
+    /// and at least 0.75.
     pub fn attribute_bonus(attack: i32, defence: i32) -> f64 {
         let diff = attack - defence;
         if diff > 0 {
@@ -388,30 +316,28 @@ mod java {
         }
     }
 
-    /// `Formulas.calculateTimeBetweenAttacks`:
-    /// `return Math.max(50, (int) (500000 / attackSpeed));`
+    /// `max(50, 500000 / attack speed)`, in milliseconds.
     pub fn time_between_attacks(attack_speed: i32) -> i32 {
         50.max((500_000.0 / attack_speed as f64) as i32)
     }
 
-    /// `Formulas.calculateReuseTime`:
-    /// `return (int) ((weapon.getReuseDelay() * 333) / creature.getStat().getPAtkSpd());`
+    /// `reuse delay * 333 / attack speed`, in milliseconds.
     pub fn reuse_time(reuse_delay: i32, p_atk_spd: i32) -> i32 {
         (reuse_delay * 333) / p_atk_spd
     }
 
-    /// `IStatFunction.calcEnchantedItemBonus`, one item:
+    /// The bonus of an enchanted item. The first three levels give the normal bonus and
+    /// every level above gives more.
     ///
-    /// ```java
-    /// if (enchant > 3) { overenchant = enchant - 3; enchant = 3; }
-    /// // armour: value += enchant + (3 * overenchant);
-    /// // MAGIC_ATTACK: S (4, 8) / A,B,C (3, 6) / else (2, 4)
-    /// // POWER_ATTACK: isTwoHanded = (bodyPart == LR_HAND) && (type != POLE)
-    /// //   S: 2H bow (10, 20), 2H (6, 12), else (5, 10)
-    /// //   A: 2H bow (8, 16),  2H (5, 10), else (4, 8)
-    /// //   B, C: 2H bow (6, 12), 2H (4, 8), else (3, 6)
-    /// //   default: bow (4, 8), else (2, 4)
-    /// ```
+    /// - Armour: 1 per level, and 4 per level above 3 (1 + 3).
+    /// - Magic attack: S 4 and 8, C to A 3 and 6, others 2 and 4.
+    /// - Physical attack, S: two-handed bow 10 and 20, two-handed 6 and 12, others 5 and
+    ///   10.
+    /// - Physical attack, A: 8 and 16, 5 and 10, 4 and 8.
+    /// - Physical attack, B and C: 6 and 12, 4 and 8, 3 and 6.
+    /// - Physical attack, others: bow 4 and 8, the rest 2 and 4.
+    ///
+    /// A pole does not count as two-handed.
     pub fn enchant_split(enchant_level: i32) -> (f64, f64) {
         let mut enchant = enchant_level;
         let mut overenchant = 0;
@@ -427,8 +353,7 @@ mod java {
         e + (3.0 * o)
     }
 
-    /// `grade` is `getCrystalTypePlus()` as 0 = none/D, 1 = C, 2 = B,
-    /// 3 = A, 4 = S.
+    /// `grade` is 0 for none and D, 1 for C, 2 for B, 3 for A and 4 for S.
     pub fn enchant_m_atk(grade: u8, enchant_level: i32) -> f64 {
         let (e, o) = enchant_split(enchant_level);
         match grade {
@@ -473,8 +398,7 @@ mod java {
         (a * e) + (b * o)
     }
 
-    /// `Creature.getRandomDamageMultiplier`:
-    /// `return (1 + ((double) Rnd.get(0 - random, random) / 100));`
+    /// `1 + roll / 100`, where `roll` is from `-random` to `random`.
     pub fn random_damage_multiplier(roll: i32) -> f64 {
         1.0 + (roll as f64 / 100.0)
     }
@@ -719,9 +643,7 @@ fn blow_chance_matches_acis_across_the_grid() {
     assert!(cases > 1_000, "the grid collapsed to {cases} cases");
 }
 
-/// The shield roll deliberately follows the official C4 server, not CT_0's
-/// `calcShldUse` (see `docs/PURE_INTERLUDE.md`, "Shield block"), so it is
-/// checked against a transcription of `CAttackAction::CheckShieldDefense`.
+/// The shield block follows the official C4 server.
 #[test]
 fn shield_use_matches_the_official_rule_across_the_grid() {
     use formulas::physical::ShieldAttack;
@@ -781,15 +703,13 @@ fn shield_use_matches_the_official_rule_across_the_grid() {
     assert!(cases > 5_000, "the grid collapsed to {cases} cases");
 }
 
-/// Transcriptions of the official C4 server's rules, for the formulas that
-/// follow it rather than CT_0.
+/// Rules of the official C4 server.
 mod official {
     use super::formulas::physical::ShieldAttack;
 
-    /// `CAttackAction::CheckShieldDefense` / `CCreature::IsShieldDefend`:
-    /// block when the 0..100 roll is under the rate (×3 bow and ×3 crit on an
-    /// auto-attack, ×3 on a fatal blow), then perfect when a second roll is at
-    /// most `DEX bonus × 2`.
+    /// A shield blocks when a roll of 0 to 100 is under the rate. The rate is tripled for a
+    /// bow, a critical hit and a fatal blow. The block is perfect when a second roll is at
+    /// most `DEX bonus * 2`.
     pub fn shield_use(
         rate: f64,
         attack: ShieldAttack,
@@ -854,7 +774,8 @@ fn magic_success_and_affected_match_java_across_the_grid() {
 fn effect_land_rate_matches_java() {
     let mut cases = 0usize;
     for &magic_level in &[-1, 0, 20, 40, 66, 80] {
-        // Above 99 the port follows the official server, which still rolls.
+        // Rates above 99 are left out, because there the game follows the official server,
+        // which still rolls.
         for &activate_rate in &[-1, 0, 30, 60, 99] {
             for &lvl_bonus_rate in &[0, 1, 2, 30] {
                 for &has_basic_property in &[false, true] {
@@ -1070,7 +991,7 @@ fn enchant_bonus_tables_match_java_across_the_grid() {
         enchant_def_bonus, enchant_m_atk_bonus, enchant_p_atk_bonus,
     };
 
-    // `getCrystalTypePlus()`: S80/S84 fold onto S.
+    // S80 and S84 count as S.
     let grades = [
         (CrystalType::None, 0u8),
         (CrystalType::D, 0),

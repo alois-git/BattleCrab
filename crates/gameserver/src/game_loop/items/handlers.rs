@@ -16,21 +16,13 @@ use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
-/// Port of `clientpackets/RequestItemList.runImpl`: the client opened its
-/// inventory window and wants the current contents. Java calls
-/// `player.sendItemList(true)`, which (after a 300 ms debounce we don't
-/// replicate — there's no per-client timer here) sends `ItemList` with the
-/// show-window flag set, then `ExQuestItemList`, `ExAdenaInvenCount` and
-/// `ExUserInfoInvenWeight`. The `isInventoryDisabled` guard is a no-op: nothing
-/// in this port blocks the inventory yet (set only by trades/some skills, both
-/// unported).
+/// `RequestItemList`: the client opens the inventory window.
 pub(crate) fn handle_request_item_list(world: &mut World, client_id: u32) {
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    // `if (player.isInventoryDisabled()) return;` — the client fires spurious
-    // item-list requests while a shop/warehouse/wear window is opening, and
-    // answering them redraws the inventory over the window it just asked for.
+    // While a shop or warehouse opens, the client asks for the list although nobody opened
+    // the inventory. An answer would show the inventory over that window.
     if world.inventory_blocked.contains(&object_id) {
         return;
     }
@@ -44,9 +36,8 @@ pub(crate) fn handle_request_item_list(world: &mut World, client_id: u32) {
     );
 }
 
-/// Port of `clientpackets/UseItem.runImpl`: right-clicking a `Weapon`/`Armor`
-/// toggles equip/unequip; anything else routes through the `EtcItem` handler
-/// dispatch (Java: `ItemHandler.getInstance().getHandler(etcItem)`).
+/// `UseItem`: a double click on an item. Weapons and armor are put on or taken off,
+/// everything else is used.
 pub(crate) fn handle_use_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::items::UseItem::read(body) else {
         return;
@@ -63,25 +54,20 @@ pub(crate) fn handle_use_item(world: &mut World, client_id: u32, body: &[u8]) {
         );
         return;
     }
-    // `UseItem.runImpl`: `hasBlockActions() || isControlBlocked() ||
-    // isAlikeDead()` refuses the use outright. (Death is gated further in.)
     if crate::game_loop::abnormal::is_blocked_from_actions(world, object_id)
         || crate::game_loop::abnormal::is_control_blocked(world, object_id)
     {
         send_action_failed(world, client_id);
         return;
     }
-    // `if (!item.isEquipped() && !item.getTemplate().checkCondition(player,
-    // player, true))` — the item's `<cond>` blocks, plus the Olympiad and
-    // event gates in the same function. Only an item being *put on* or used is
-    // checked: taking one off is always allowed, which is what lets a player
-    // out of gear they no longer meet the terms for.
+    // An item can always be taken off, even if the player does not meet its conditions any
+    // more.
     if !item_is_equipped(world, object_id, pkt.object_id)
         && !condition_allows(world, object_id, pkt.object_id, true)
     {
         return;
     }
-    // "You cannot do anything else while fishing" — but the fishing shots.
+    // Only fishing shots can be used while fishing.
     if crate::game_loop::activities::fishing::is_fishing(world, object_id) {
         let item_id = world
             .objects
@@ -97,13 +83,13 @@ pub(crate) fn handle_use_item(world: &mut World, client_id: u32, body: &[u8]) {
         }
     }
     if cursed_weapon_blocks_equip(world, object_id, pkt.object_id) {
-        return; // Java returns with no packet at all.
+        return;
     }
     use_equipable_item(world, client_id, object_id, pkt.object_id);
 }
 
-/// Port of `clientpackets/RequestUnEquipItem.runImpl` (the mid-attack /
-/// mid-cast guards are still skipped).
+/// `RequestUnEquipItem`: takes off the item in a slot. This is not refused during an attack
+/// or a cast.
 pub(crate) fn handle_request_un_equip_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(body_part) = cp::session::read_char_slot(body) else {
         return;
@@ -111,11 +97,8 @@ pub(crate) fn handle_request_un_equip_item(world: &mut World, client_id: u32, bo
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    // "Prevent of unequipping a cursed weapon." Java tests the *requested slot*
-    // (`_slot == SLOT_LR_HAND`), not the item, so the two-hand slot is frozen
-    // outright while cursed. (`isCombatFlagEquipped` shares the branch; the
-    // combat flag isn't modelled yet.) Without it a cursed player could simply
-    // take the sword off and walk away un-transformed.
+    // A cursed weapon cannot be taken off. It is worn in both hands, so that slot is
+    // blocked.
     if body_part == crate::data::item_data::SLOT_LR_HAND
         && world
             .objects
@@ -131,11 +114,7 @@ pub(crate) fn handle_request_un_equip_item(world: &mut World, client_id: u32, bo
     finish_equip_change(world, client_id, object_id, &changed);
 }
 
-/// Port of `clientpackets/RequestDestroyItem.runImpl`: destroy `count` of an
-/// inventory item. Quest items are protected (Java's non-`isDestroyable` +
-/// `DESTROY_ALL_ITEMS=false` guard, narrowed to the flag the port models); an
-/// equipped item is unequipped first. The cursed-weapon / hero-item / pet /
-/// enchant-transaction guards are skipped (those subsystems aren't ported).
+/// `RequestDestroyItem`: destroys an item. A worn item is taken off first.
 pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::items::RequestDestroyItem::read(body) else {
         return;
@@ -152,7 +131,7 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
         );
         return;
     }
-    // Java: `_count < 0` punishes; `_count == 0` is a plain refusal.
+    // A negative count is a forged request.
     if pkt.count < 0 {
         crate::game_loop::moderation::punishment::illegal_action(
             world,
@@ -181,8 +160,6 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
                 id,
                 cnt,
                 t.map(|t| t.is_stackable).unwrap_or(false),
-                // Java's guard is `!isDestroyable()` — quest items are one case
-                // of it, `is_destroyable="false"` in the datapack is the other.
                 t.map(|t| t.is_quest_item || !t.is_destroyable())
                     .unwrap_or(false),
             )
@@ -191,19 +168,8 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
         send_item_message(world, client_id, "This item cannot be destroyed.");
         return;
     };
-    // Java's whole refusal is one expression:
-    //
-    // ```java
-    // if (!Config.DESTROY_ALL_ITEMS
-    //     && ((!canOverrideCond(DESTROY_ALL_ITEMS) && !itemToRemove.isDestroyable())
-    //         || CursedWeaponsManager.getInstance().isCursed(itemId)))
-    // ```
-    //
-    // Two things fall out of that shape. `DestroyAllItems` (**False** here)
-    // switches off the gate *entirely*, cursed weapons included. And the
-    // `DESTROY_ALL_ITEMS` override exempts a holder from the undestroyable
-    // half only — `isCursed` sits outside its parenthesis, so a GM still
-    // cannot delete their way out of a curse and strand the manager's row.
+    // `DestroyAllItems` allows destroying everything. Without it, game masters may destroy
+    // protected items too, but nobody can destroy a cursed weapon.
     if !world.cfg.general.destroy_all_items {
         let overrides = world
             .objects
@@ -216,8 +182,7 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
             return;
         }
     }
-    // A non-stackable item can only be destroyed one at a time; asking for
-    // more punishes (Java `handleIllegalPlayerAction`).
+    // The client never asks for more than one of these, so the request is forged.
     if !is_stackable && pkt.count > 1 {
         crate::game_loop::moderation::punishment::illegal_action(
             world,
@@ -231,13 +196,10 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
     }
     let count = pkt.count.min(held);
 
-    // Unequip first if it's worn (Java unequips, sending its own InventoryUpdate).
     unequip_if_worn(world, client_id, object_id, pkt.object_id);
 
-    // `if (itemToRemove.getTemplate().isPetItem())` — destroying a collar
-    // destroys the pet bound to it: unsummon it if it's out, then drop the
-    // saved row. Object ids are recycled, so an orphan row would eventually
-    // bind a stale pet to an unrelated item.
+    // Destroying the collar also deletes the pet. Object ids are used again later, so an
+    // old row could give the pet to another item.
     if world.data.pet_data.is_pet_collar(item_id) {
         if let Some(pet_oid) = crate::game_loop::servitor::pet_of(world, object_id) {
             let bound = world
@@ -245,9 +207,6 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
                 .get_component::<crate::model::components::summons::PetOf>(&pet_oid)
                 .map(|p| p.collar_object_id);
             if bound == Some(pkt.object_id) {
-                // Capture the pet's state first (Java `unSummon` → `storeMe`);
-                // without this a voluntary recall dropped every delta since
-                // the summon.
                 crate::game_loop::servitor::sync_pet_row(world, object_id);
                 crate::game_loop::servitor::unsummon_servitor(world, object_id);
             }
@@ -275,12 +234,9 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
 /// The `Crystallize` common skill (`CommonSkill.CRYSTALLIZE`).
 const CRYSTALLIZE_SKILL_ID: i32 = 248;
 
-/// Port of `clientpackets/RequestCrystallizeItem.runImpl` (narrowed): destroy a
-/// crystallizable item and yield its grade's crystals. Gated on the player's
-/// `Crystallize` (248) skill level vs the item grade (D→1 … S→5). With no
-/// `ItemCrystallizationData`, Java's fallback is `getCrystalCount()` of the
-/// grade's crystal at 100%, the enchant bonus included. The augment guard is
-/// skipped.
+/// `RequestCrystallizeItem`: breaks an item into crystals. The level of the skill
+/// Crystallize decides which grades are possible, from 1 for D to 5 for S. An enchanted
+/// item gives more.
 pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::items::RequestDestroyItem::read(body) else {
         return;
@@ -320,10 +276,8 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
         .get_component::<Inventory>(&player_oid)
         .and_then(|inv| {
             inv.by_object_id(pkt.object_id)
-                // Java's first guard: `itemToRemove.isShadowItem() ||
-                // isTimeLimitedItem()` → plain `ActionFailed`, no message.
-                // Without it a coupon-bought shadow weapon could be melted
-                // into free D-grade crystals the minute it was handed over.
+                // A shadow item cannot be crystallized. Otherwise a cheap one could be
+                // turned into crystals.
                 .filter(|it| !crate::game_loop::items::item_mana::is_shadow_item(it.mana_left))
                 .map(|it| (it.item_id, it.count, it.enchant_level))
         })
@@ -412,7 +366,6 @@ pub(crate) fn send_item_message(world: &World, client_id: u32, text: &str) {
     );
 }
 
-/// `Item.isEquipped()` for an inventory item of `object_id`.
 fn item_is_equipped(world: &World, object_id: i32, item_object_id: i32) -> bool {
     world
         .objects
@@ -420,10 +373,7 @@ fn item_is_equipped(world: &World, object_id: i32, item_object_id: i32) -> bool 
         .is_some_and(|inv| inv.paperdoll_slot_of(item_object_id).is_some())
 }
 
-/// `ItemTemplate.checkCondition` for an item held by `object_id`, looked up by
-/// object id. An item whose template is missing is not gated — the catalogue
-/// is the same one the inventory was built from, so this cannot happen for a
-/// real item, and refusing would be a worse failure than allowing.
+/// Whether the conditions of an item allow its use. An item without data is allowed.
 fn condition_allows(
     world: &World,
     object_id: i32,

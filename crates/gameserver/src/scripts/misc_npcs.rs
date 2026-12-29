@@ -1,20 +1,15 @@
-//! The `ai/others` tail — the small talk/utility NPCs that belong to no larger
-//! system:
+//! Small talk and service NPCs:
 //!
-//! - `ArenaManager` — the Coliseum/MDT attendants' paid CP recovery.
-//! - `ToIVortex` — the Tower of Insolence floor teleports and the dimension
-//!   stone trade.
-//! - `SymbolMaker` — the dye NPCs, who open the henna windows.
-//! - `RandomWalkingGuards` — the five village guards Java lets wander even
-//!   though `Guard`s have random walking off by default.
+//! - `ArenaManager`: the arena attendants, who restore CP for a price.
+//! - `ToIVortex`: the teleports between the floors of the Tower of Insolence and the trade
+//!   in dimension stones.
+//! - `SymbolMaker`: the dye NPCs, who open the henna windows.
+//! - `RandomWalkingGuards`: the five village guards who walk around.
 
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::henna;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::skills::skill_by_id;
-// ---------------------------------------------------------------------------
-// ArenaManager
-// ---------------------------------------------------------------------------
 
 pub struct ArenaManager;
 
@@ -88,8 +83,7 @@ fn send_no_adena(ctx: &QuestCtx) {
     );
 }
 
-/// `SkillCaster.triggerCast(npc, player, skill)` / `npc.doCast` — the NPC casts
-/// on the player with no cast time.
+/// The NPC casts on the player with no cast time.
 fn trigger_cast(ctx: &mut QuestCtx, skill_id: i32) {
     let Some(skill) = skill_by_id(ctx.world, skill_id, 1) else {
         return;
@@ -97,7 +91,6 @@ fn trigger_cast(ctx: &mut QuestCtx, skill_id: i32) {
     crate::game_loop::npc::cast::start_cast(ctx.world, ctx.npc, ctx.player, &skill);
 }
 
-/// `player.isInsideZone(ZoneId.PVP)`.
 fn in_pvp_zone(ctx: &QuestCtx) -> bool {
     let Some(pos) = ctx
         .world
@@ -113,10 +106,6 @@ fn in_pvp_zone(ctx: &QuestCtx) -> bool {
         .zones_at(x, y, z)
         .any(|zn| zn.kind == crate::data::zone_data::ZoneKind::Pvp)
 }
-
-// ---------------------------------------------------------------------------
-// ToIVortex
-// ---------------------------------------------------------------------------
 
 pub struct ToIVortex;
 
@@ -136,7 +125,7 @@ const RED_DIMENSION_STONE: i32 = 4403;
 /// What one stone costs at the trade counter.
 const STONE_PRICE: i64 = 100_000;
 
-/// `TOI_FLOORS` + `TOI_FLOOR_ITEMS`: floor → destination and the stone it eats.
+/// Each floor with its destination and the stone it costs.
 const TOI_FLOORS: &[(&str, (i32, i32, i32), i32)] = &[
     ("1", (114356, 13423, -5096), GREEN_DIMENSION_STONE),
     ("2", (114666, 13380, -3608), GREEN_DIMENSION_STONE),
@@ -158,8 +147,6 @@ impl QuestScript for ToIVortex {
         "ToIVortex"
     }
     fn html_dir(&self) -> &'static str {
-        // CT_0 Interlude: `ai/areas/TowerOfInsolence/ToIVortex/` (Classic
-        // kept it under `ai/others/`).
         "ai/areas/TowerOfInsolence/ToIVortex"
     }
     fn start_npcs(&self) -> &[i32] {
@@ -174,7 +161,7 @@ impl QuestScript for ToIVortex {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        // A floor number: one stone of the floor's colour buys the ride.
+        // A floor costs one stone of its colour.
         if let Some(&(_, loc, item_id)) = TOI_FLOORS.iter().find(|(name, _, _)| *name == event) {
             if ctx.quest_items_count(item_id) == 0 {
                 return Some("no-stones.htm".to_string());
@@ -191,8 +178,7 @@ impl QuestScript for ToIVortex {
             _ => return None,
         };
         if ctx.quest_items_count(ADENA_ID) < STONE_PRICE {
-            // Java builds this page name from the npc id — each of the three
-            // sellers has its own refusal html.
+            // Each of the three sellers has its own refusal page.
             return Some(format!("{}no-adena.htm", ctx.npc_id));
         }
         ctx.take_items(ADENA_ID, STONE_PRICE);
@@ -200,10 +186,6 @@ impl QuestScript for ToIVortex {
         None
     }
 }
-
-// ---------------------------------------------------------------------------
-// SymbolMaker
-// ---------------------------------------------------------------------------
 
 pub struct SymbolMaker;
 
@@ -256,15 +238,9 @@ impl QuestScript for SymbolMaker {
     }
 }
 
-// ---------------------------------------------------------------------------
-// RandomWalkingGuards
-// ---------------------------------------------------------------------------
-
 pub struct RandomWalkingGuards;
 
-/// The five village guards Java sets wandering. `Guard`-type NPCs have random
-/// walking off by default (`Npc.isRandomWalkingEnabled`), which is exactly why
-/// the script exists.
+/// Guards do not walk around by default. These five village guards do.
 pub(crate) const WALKING_GUARDS: &[i32] = &[
     31032, // Talking Island
     31033, // Elven Village
@@ -297,9 +273,6 @@ impl QuestScript for RandomWalkingGuards {
         None
     }
 
-    /// `onSpawn`: arm the first stroll. The beat itself is a plain scheduled
-    /// task (`game_loop::area_npcs`) — Java's timer carries an NPC and a null
-    /// player, which the player-anchored quest timers here cannot express.
     fn on_spawn(&self, ctx: &mut QuestCtx) {
         crate::game_loop::npc::area::arm_guard_walk(ctx.world, ctx.npc);
     }

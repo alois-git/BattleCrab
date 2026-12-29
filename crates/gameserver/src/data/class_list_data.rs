@@ -1,5 +1,5 @@
-//! Port of `data/xml/ClassListData` — `data/stats/players/classList.xml`,
-//! each class id's display name (the village masters' subclass lists).
+//! The names of the classes (`data/stats/players/classList.xml`), shown for example when
+//! choosing a subclass.
 
 use crate::data::xml;
 use std::collections::HashMap;
@@ -28,7 +28,9 @@ impl ClassListData {
                             .find(|a| a.key.as_ref() == key)
                             .map(|a| a.value.into_owned())
                     };
-                    if let (Some(id), Some(name)) = (attr("classId").and_then(|v| v.parse().ok()), attr("name")) {
+                    if let (Some(id), Some(name)) =
+                        (attr("classId").and_then(|v| v.parse().ok()), attr("name"))
+                    {
                         names.insert(id, name);
                     }
                 }
@@ -43,10 +45,12 @@ impl ClassListData {
         Self::default()
     }
 
-    /// `ClassListData.getClass(id).getClassName()`; the id itself for a class
-    /// the file does not list.
+    /// The name of the class, or its id if the file does not have it.
     pub fn class_name(&self, class_id: i32) -> String {
-        self.names.get(&class_id).cloned().unwrap_or_else(|| class_id.to_string())
+        self.names
+            .get(&class_id)
+            .cloned()
+            .unwrap_or_else(|| class_id.to_string())
     }
 }
 

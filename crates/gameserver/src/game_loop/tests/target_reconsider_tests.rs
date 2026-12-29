@@ -1,5 +1,4 @@
-//! `skillTargetReconsider` (G21 slice 8): a support mob heals/buffs its pack
-//! instead of only itself.
+//! Monsters that heal or buff their group.
 
 use super::*;
 
@@ -166,7 +165,6 @@ fn cast_target(world: &World) -> Option<i32> {
 
 #[test]
 fn a_healer_heals_its_wounded_faction_mate_not_itself() {
-    // The whole point of the slice: before this, heal always resolved to self.
     let (mut world, _db, _l) = support_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     scene(&mut world, Some(ALLY_ID), ALLY, 200);
@@ -244,10 +242,7 @@ fn a_different_faction_is_not_healed() {
 
 #[test]
 fn a_wounded_player_is_never_healed() {
-    // Java's candidate set is *every* visible creature, and its
-    // auto-attackable filter sits inside the isContinuous() branch — a heal
-    // isn't continuous, so as written a mob would heal the player fighting it.
-    // The port scopes good-skill targets to the caster's faction instead.
+    // A monster heals only its own faction, never the player who fights it.
     let (mut world, _db, _l) = support_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     scene(&mut world, None, ALLY, 0);
@@ -272,8 +267,7 @@ fn a_wounded_player_is_never_healed() {
 fn an_ally_out_of_range_is_not_considered() {
     let (mut world, _db, _l) = support_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    // 2000 is Java's reconsider range for a non-cast-range lookup; put the
-    // ally well beyond it.
+    // The monster looks for allies within 2000 units.
     scene(&mut world, Some(ALLY_ID), ALLY, 5000);
     wound(&mut world, ALLY, 50.0);
     wound(&mut world, HEALER, 500.0);
@@ -344,7 +338,7 @@ fn a_buff_goes_to_a_faction_mate_that_lacks_it() {
 
 #[test]
 fn a_clanless_mob_only_ever_targets_itself() {
-    // Most mobs declare no faction at all; they must keep the old behaviour.
+    // Most monsters belong to no faction.
     let (mut world, _db, _l) = support_world();
     {
         let mut t = world.data.npc_data.get(HEALER_ID).unwrap().clone();

@@ -1,13 +1,12 @@
-//! Hate-table effects: adding, clearing and redirecting an NPC's aggro.
+//! Effects on the hate of an NPC: adding, clearing and redirecting it.
 
 use super::control::{confuse_chance_passes, random_bystander};
 use crate::game_loop::helpers;
 use crate::model::skill::Skill;
 use crate::world::World;
 
-/// `RandomizeHate.instant` — move the *caster's* accumulated hate onto a
-/// random bystander, so the mob rounds on someone else instead of simply
-/// forgetting (Confusion 2, Switch 12).
+/// Moves a monster's hate for the caster to a random creature nearby, so that it attacks
+/// that one instead (Confusion 2, Switch 12).
 pub(crate) fn randomize_hate(
     world: &mut World,
     caster_oid: i32,
@@ -15,16 +14,13 @@ pub(crate) fn randomize_hate(
     skill: &Skill,
     chance: i32,
 ) {
-    // Java: `if ((effected == effector) || !effected.isAttackable()) return;`
     if target_oid == caster_oid || !crate::game_loop::combat::is_npc_oid(target_oid) {
         return;
     }
     if !confuse_chance_passes(world, caster_oid, target_oid, skill, chance) {
         return;
     }
-    // The exclusions are wider here than for `Confuse`: never the caster, and
-    // never a same-faction attackable ("aggro cannot be transfered to a mob of
-    // the same faction").
+    // Never the caster and never a monster of the same faction.
     let Some(victim) = random_bystander(world, target_oid, caster_oid) else {
         return;
     };
@@ -32,20 +28,17 @@ pub(crate) fn randomize_hate(
         .objects
         .get_component_mut::<crate::model::npc::AggroList>(&target_oid)
     {
-        // `getHating` → `stopHating` → `addDamageHate(target, 0, hate)`: the
-        // hate is *moved*, not duplicated.
+        // The hate is moved to the victim, not copied.
         let hate = aggro.0.get(&caster_oid).map(|i| i.hate).unwrap_or(0.0);
         aggro.0.remove(&caster_oid);
         aggro.0.entry(victim).or_default().hate += hate;
     }
 }
 
-/// `TargetMe` / `TargetMeProbability` — the *playable*-side taunt. Java wraps
-/// both in `if (effected.isPlayable())`, so taunting a **monster** through
-/// these does nothing at all; a mob's aggro comes from the `AddHate`/`GetAgro`
-/// effects the same skills carry. `chance` is `None` for `TargetMe` — the
-/// continuous variant that also **locks** the target (cleared on expiry) —
-/// and `Some` for the instant, chance-rolled, lock-free probability variant.
+/// Makes a player or a summon target the caster. It does nothing to monsters.
+///
+/// Without a `chance` it always works, and the victim cannot change the target until the
+/// effect ends. With a `chance` it only changes the target once.
 pub(crate) fn target_me(
     world: &mut World,
     caster_oid: i32,
@@ -65,9 +58,7 @@ pub(crate) fn target_me(
         return;
     }
     let caster_oid = super::credited_creature(world, caster_oid);
-    // `if (effected.getTarget() != effector) effected.setTarget(effector)` —
-    // through the client-notifying setter so the selection ring actually
-    // moves.
+    // The player sees the new target selected.
     let already = crate::game_loop::combat::target::current(world, target_oid);
     if already != Some(caster_oid)
         && let Some(client_id) = helpers::client_for_player(world, target_oid)
@@ -87,20 +78,8 @@ pub(crate) fn target_me(
     }
 }
 
-/// `AddHate.instant` — a flat hate change with no damage (positive:
-/// Charm/Lure; negative: unused on this dist but supported). Mirrors the
-/// add/reduce shape already used by `minions.rs`/`faction_call`.
-///
-/// No `Attackable.reduceHate` tail here (the −25 calm window +
-/// `clearAggroList`), deliberately: Java can't reach it through this handler.
-/// `AddHate.instant` passes `(int) -val` for a negative `val`, so a
-/// `power=-1240` skill calls `reduceHate(effector, +1240)` →
-/// `ai.addHate(+1240)` — the double negation makes Java's "negative AddHate"
-/// *raise* hate, which never leaves `getMostHated() == null` and so never
-/// arms the calm window. The only genuine `reduceHate` caller is
-/// `TransferHate` (skill 489 Shift Target, off-chronicle here). Porting the
-/// tail onto this branch's reduce semantics would invent a 25 s stand-down
-/// Java never produces.
+/// Changes a monster's hate for the caster without doing damage. A monster that gets more
+/// hate attacks.
 pub(crate) fn add_hate(world: &mut World, caster_oid: i32, target_oid: i32, power: f64) {
     let Some(aggro) = world
         .objects
@@ -123,23 +102,9 @@ pub(crate) fn add_hate(world: &mut World, caster_oid: i32, target_oid: i32, powe
     }
 }
 
-/// `DeleteHate.instant` — wipe the *whole* aggro list and disengage (Java
-/// `setWalking()` + `setIntention(ACTIVE)`).
-///
-/// The gate is **`calcSuccess`, not a bare roll**:
-///
-/// ```java
-/// public boolean calcSuccess(Creature effector, Creature effected, Skill skill)
-/// {
-///     return Formulas.calcProbability(_chance, effector, effected, skill);
-/// }
-/// ```
-///
-/// So the declared `<chance>` is a *base* chance that the level difference, the
-/// target's abnormal resistance, the skill's element and its trait all move —
-/// the same formula `Confuse` and `RandomizeHate` already run here. Repose
-/// (1034), Peace (1075) and Eva's Serenade (1273) are the learnable carriers,
-/// and a flat roll made all three land on a boss exactly as often as on a rat.
+/// May make a monster forget everybody it hates and stop fighting. The chance depends on
+/// the level difference and the target's resistances, so Repose (1034) or Peace (1075)
+/// works less often on a boss.
 pub(crate) fn delete_hate(
     world: &mut World,
     caster_oid: i32,
@@ -154,13 +119,8 @@ pub(crate) fn delete_hate(
     crate::game_loop::ai::set_active(world, target_oid);
 }
 
-/// `DeleteHateOfMe.instant` — `stopHating` just the caster's own entry, but
-/// Java disengages the AI wholesale regardless of whatever other hate remains —
-/// the next think tick re-picks the next-most-hated target on its own if any is
-/// left.
-///
-/// Same `calcSuccess` gate as [`delete_hate`]; the learnable carriers here are
-/// Trick (11), Bluff (358) and Forget (1156).
+/// May make a monster forget its hate for the caster, for example with Bluff (358) or
+/// Forget (1156). It stops fighting, and then turns on whoever it hates most of the others.
 pub(crate) fn delete_hate_of_me(
     world: &mut World,
     caster_oid: i32,

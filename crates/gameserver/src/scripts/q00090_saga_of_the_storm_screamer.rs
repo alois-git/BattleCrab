@@ -1,6 +1,6 @@
-//! Saga of the Storm Screamer (90) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00090_SagaOfTheStormScreamer/Q00090_SagaOfTheStormScreamer.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 90: Saga of the Storm Screamer.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00090_SagaOfTheStormScreamer",
         description: "Saga of the Storm Screamer",
         html_dir: "quests/Q00090_SagaOfTheStormScreamer",
-        npc: [30175, 31627, 31287, 31287, 31598, 31646, 31649, 31652, 31654, 31655, 31659, 31287],
-        items: [7080, 7531, 7081, 7505, 7288, 7319, 7350, 7381, 7412, 7443, 7084, 0],
+        npc: [
+            30175, 31627, 31287, 31287, 31598, 31646, 31649, 31652, 31654, 31655, 31659, 31287,
+        ],
+        items: [
+            7080, 7531, 7081, 7505, 7288, 7319, 7350, 7381, 7412, 7443, 7084, 0,
+        ],
         mob: [27252, 27239, 27256],
         guardian: 27216,
         class_id: 110,

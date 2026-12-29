@@ -1,21 +1,32 @@
-//! Oracle Teleport AI — CT_0 port of
-//! `dist/game/data/scripts/ai/others/OracleTeleport/OracleTeleport.java`.
+//! Teleports between the towns, the Oracles and the Dimensional Rift.
 //!
-//! The town Priests of Dawn and Dusk send a player to their Oracle; the
-//! ziggurat gatekeepers (for adena and a Dimensional Fragment) and the
-//! necropolis/catacomb gatekeepers send one into the Dimensional Rift; the
-//! temple priests and rift posters send them back where they came from
-//! (`id`, the teleporter's index, kept in this script's state).
+//! The town Priests of Dawn and Dusk send a player to their Oracle. The ziggurat
+//! gatekeepers (for adena and a Dimensional Fragment) and the necropolis and catacomb
+//! gatekeepers send players into the Dimensional Rift. The temple priests and rift posters
+//! send them back to where they came from. For that, the script stores the teleporter's
+//! index as `id`.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
 use crate::network::server_packets::sm_ids;
 
-const TOWN_DAWN: [i32; 11] = [31078, 31079, 31080, 31081, 31083, 31084, 31082, 31692, 31694, 31997, 31168];
-const TOWN_DUSK: [i32; 11] = [31085, 31086, 31087, 31088, 31090, 31091, 31089, 31693, 31695, 31998, 31169];
-const TEMPLE_PRIEST: [i32; 10] = [31127, 31128, 31129, 31130, 31131, 31137, 31138, 31139, 31140, 31141];
+const TOWN_DAWN: [i32; 11] = [
+    31078, 31079, 31080, 31081, 31083, 31084, 31082, 31692, 31694, 31997, 31168,
+];
+const TOWN_DUSK: [i32; 11] = [
+    31085, 31086, 31087, 31088, 31090, 31091, 31089, 31693, 31695, 31998, 31169,
+];
+const TEMPLE_PRIEST: [i32; 10] = [
+    31127, 31128, 31129, 31130, 31131, 31137, 31138, 31139, 31140, 31141,
+];
 const RIFT_POSTERS: [i32; 6] = [31488, 31489, 31490, 31491, 31492, 31493];
-const TELEPORTERS: [i32; 64] = [31078, 31079, 31080, 31081, 31082, 31083, 31084, 31692, 31694, 31997, 31168, 31085, 31086, 31087, 31088, 31089, 31090, 31091, 31693, 31695, 31998, 31169, 31494, 31495, 31496, 31497, 31498, 31499, 31500, 31501, 31502, 31503, 31504, 31505, 31506, 31507, 31095, 31096, 31097, 31098, 31099, 31100, 31101, 31102, 31103, 31104, 31105, 31106, 31107, 31108, 31109, 31110, 31114, 31115, 31116, 31117, 31118, 31119, 31120, 31121, 31122, 31123, 31124, 31125];
+const TELEPORTERS: [i32; 64] = [
+    31078, 31079, 31080, 31081, 31082, 31083, 31084, 31692, 31694, 31997, 31168, 31085, 31086,
+    31087, 31088, 31089, 31090, 31091, 31693, 31695, 31998, 31169, 31494, 31495, 31496, 31497,
+    31498, 31499, 31500, 31501, 31502, 31503, 31504, 31505, 31506, 31507, 31095, 31096, 31097,
+    31098, 31099, 31100, 31101, 31102, 31103, 31104, 31105, 31106, 31107, 31108, 31109, 31110,
+    31114, 31115, 31116, 31117, 31118, 31119, 31120, 31121, 31122, 31123, 31124, 31125,
+];
 /// Where `Return` sends a player, by the teleporter index they left from.
 const RETURN_LOCS: [(i32, i32, i32); 64] = [
     (-80555, 150337, -3040),
@@ -103,10 +114,12 @@ fn ziggurat_fee(level: i32) -> i64 {
     }
 }
 
-/// The teleporter's index in `TELEPORTERS` (its length when not listed, as
-/// Java's loop leaves it).
+/// The teleporter's index in `TELEPORTERS`, or its length for an unknown NPC.
 fn teleporter_index(npc_id: i32) -> usize {
-    TELEPORTERS.iter().position(|&t| t == npc_id).unwrap_or(TELEPORTERS.len())
+    TELEPORTERS
+        .iter()
+        .position(|&t| t == npc_id)
+        .unwrap_or(TELEPORTERS.len())
 }
 
 fn is_ziggurat(npc_id: i32) -> bool {
@@ -143,7 +156,10 @@ fn teleport(ctx: &mut QuestCtx, (x, y, z): (i32, i32, i32)) {
 }
 
 fn return_loc(ctx: &QuestCtx) -> (i32, i32, i32) {
-    RETURN_LOCS.get(ctx.get_int("id") as usize).copied().unwrap_or(RETURN_LOCS[0])
+    RETURN_LOCS
+        .get(ctx.get_int("id") as usize)
+        .copied()
+        .unwrap_or(RETURN_LOCS[0])
 }
 
 impl QuestScript for OracleTeleport {
@@ -190,8 +206,8 @@ impl QuestScript for OracleTeleport {
                 ctx.exit_quest(true, false);
             }
         } else if event.eq_ignore_ascii_case("Festival") {
-            // CT_0 tests the stored teleporter *index* against the priests'
-            // npc ids, so this always falls through to oracle1.htm.
+            // This compares a stored index with NPC ids, so it never matches and the player
+            // always gets `oracle1.htm`, as in the original script.
             let id = ctx.get_int("id");
             if TOWN_DAWN.contains(&id) {
                 teleport(ctx, ORACLE_OF_DAWN);

@@ -1,10 +1,10 @@
-//! Daimon the White-Eyed - Part 2 (604) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00604_DaimonTheWhiteEyedPart2/Q00604_DaimonTheWhiteEyedPart2.java`.
+//! Quest 604: Daimon the White-Eyed - Part 2.
 //!
-//! The summon crystal calls Daimon the White-Eyed at his altar; he leaves
-//! after 20 minutes. The altar goes with every summon and is back 36 hours later,
-//! as in aCis. A player who called him before calls him again for free. Everyone
-//! nearby in the killer's party who was on the quest gets his essence.
+//! The summon crystal calls Daimon the White-Eyed at his altar. He leaves after 20 minutes.
+//! The altar disappears with every summon and is back 36 hours later, as in aCis. A player
+//! who has called him before can call him again for free.
+//!
+//! Everyone nearby in the killer's party who has the quest gets his essence.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 
@@ -19,7 +19,14 @@ const SUMMON_CRYSTAL: i32 = 7193;
 const ESSENCE_OF_DAIMON: i32 = 7194;
 /// Greater dyes: INT/MEN, INT/WIT, MEN/INT, MEN/WIT, WIT/INT, WIT/MEN, with
 /// the roll (of 1000) each is below.
-const DYES: [(i32, i32); 6] = [(4595, 167), (4596, 334), (4597, 501), (4598, 668), (4599, 835), (4600, 1000)];
+const DYES: [(i32, i32); 6] = [
+    (4595, 167),
+    (4596, 334),
+    (4597, 501),
+    (4598, 668),
+    (4599, 835),
+    (4600, 1000),
+];
 const DAIMON_LOC: (i32, i32, i32) = (186320, -43904, -3175);
 const DAIMON_RESPAWN_TIME: &str = "DAIMON_THE_WHITE_EYED_RESPAWN_TIME";
 const DAIMON_STAY_MS: u64 = 1_200_000;
@@ -31,7 +38,10 @@ fn daimon_present(ctx: &QuestCtx) -> bool {
 
 fn summon_daimon(ctx: &mut QuestCtx) {
     let (x, y, z) = DAIMON_LOC;
-    if ctx.add_spawn(DAIMON_THE_WHITE_EYED, x, y, z, 0, false, 0).is_some() {
+    if ctx
+        .add_spawn(DAIMON_THE_WHITE_EYED, x, y, z, 0, false, 0)
+        .is_some()
+    {
         ctx.altar_leaves_after_summon(DAIMON_RESPAWN_TIME);
     }
 }
@@ -99,7 +109,10 @@ impl QuestScript for Q00604DaimonTheWhiteEyedPart2 {
                 }
                 let random = ctx.roll(1000);
                 ctx.take_items(ESSENCE_OF_DAIMON, -1);
-                let dye = DYES.iter().find(|d| random < d.1).map_or(DYES[5].0, |d| d.0);
+                let dye = DYES
+                    .iter()
+                    .find(|d| random < d.1)
+                    .map_or(DYES[5].0, |d| d.0);
                 ctx.reward_items(dye, 5);
                 ctx.exit_quest(true, true);
                 Some(event.into())

@@ -1,32 +1,15 @@
-//! The diagnostic logging pipeline — the rough equivalent of the Java server's
-//! `log.cfg` (`java.util.logging`), which fans one event stream out to a
-//! rotating `java%g.log`, a console handler, and a filtered `error%g.log`.
+//! Diagnostic logging: JSON or text files that rotate, a console output and a separate
+//! error file.
 //!
-//! Two properties matter more here than they did in Java:
+//! The game thread only formats a line. A writer thread puts it in the file, so the game
+//! never waits for the disk. When the writer cannot keep up, lines are dropped, and a
+//! reporter thread started by [`init`] logs how many.
 //!
-//! * **The game thread must never pay for a log line.** The file layers write
-//!   through [`tracing_appender::non_blocking`]: the line is still *formatted*
-//!   on the calling thread, but the finished bytes go to a bounded channel
-//!   drained by a dedicated writer thread, so no `write(2)` and no shared
-//!   writer lock land on the tick. In lossy mode a full channel **drops** the
-//!   line instead of blocking, which is the whole point — a load spike costs
-//!   log fidelity rather than tick budget.
-//! * **Silent loss must be visible.** Dropping is invisible by construction, so
-//!   [`init`] starts a reporter thread that publishes the running drop count.
-//!   Otherwise a saturated log and a quiet one look identical.
+//! To remove the cost of `debug!` and `trace!` completely, build with `--features
+//! tracing/release_max_level_info`.
 //!
-//! Formatting is *not* moved off-thread by any of this. The lever for genuinely
-//! hot paths is the compile-time one: building with
-//! `--features tracing/release_max_level_info` makes every `debug!`/`trace!` in
-//! the packet path vanish at compile time rather than being filtered at runtime.
-//!
-//! ## What does not belong here
-//!
-//! Audit records — chat, GM commands, item transactions, enchants — deliberately
-//! do not travel this pipeline. They are *records*, not diagnostics: they are
-//! low-volume, high-value, and must never be dropped. Routing them through a
-//! lossy sink would discard exactly the evidence a busy server is most likely to
-//! be asked for. They get their own append-only sink.
+//! Chat, GM commands and item changes must never be dropped, so they go to [`crate::audit`]
+//! instead.
 
 use std::path::Path;
 use std::time::Duration;
@@ -45,9 +28,8 @@ use crate::config::PropertiesParser;
 /// `.ini` the servers read.
 pub const LOGGING_CONFIG_FILE: &str = "config/Logging.ini";
 
-/// Everything `Logging.ini` controls. Defaults here are the values used when the
-/// file is absent entirely, so a deployment that never ships one still gets
-/// rotation and retention rather than an unbounded file.
+/// The settings of `Logging.ini`. The defaults apply if the file is missing, so old logs
+/// are deleted even then.
 #[derive(Debug, Clone)]
 pub struct LoggingConfig {
     /// `EnvFilter` directives for the file layer, e.g.
@@ -56,7 +38,7 @@ pub struct LoggingConfig {
     pub console_enable: bool,
     pub console_level: String,
     pub file_enable: bool,
-    /// Log directory, resolved against the datapack root.
+    /// Log directory, relative to the server's data folder.
     pub directory: String,
     /// JSON lines rather than the human-readable format.
     pub json: bool,
@@ -96,8 +78,7 @@ impl LoggingConfig {
         Self::from_parser(&PropertiesParser::load_rel(root, LOGGING_CONFIG_FILE))
     }
 
-    /// Parses an in-memory ini body — for tests and for callers that assemble
-    /// config without a file on disk.
+    /// Reads the settings from a text instead of a file.
     pub fn from_content(content: &str) -> Self {
         Self::from_parser(&PropertiesParser::from_content(
             LOGGING_CONFIG_FILE,
@@ -127,22 +108,17 @@ impl LoggingConfig {
     }
 }
 
-/// Keeps the non-blocking writer threads alive.
-///
-/// **This must be held for the whole life of the process.** Each [`WorkerGuard`]
-/// flushes its channel on drop; drop them early — by not binding the return of
-/// [`init`], say — and every log line written afterwards is silently discarded,
-/// which most visibly eats the tail of the log at shutdown.
+/// Keeps the writer threads alive. Hold this until the process ends: when it is dropped,
+/// the waiting lines are written and every later line is lost.
 #[must_use = "dropping the guard stops the log writer threads and truncates the log"]
 pub struct LogGuard {
     _guards: Vec<WorkerGuard>,
 }
 
-/// Installs the global subscriber for `service` (`game_server`, `login_server`,
-/// …), reading `{root}config/Logging.ini`.
+/// Starts logging for `service` (`game_server`, `login_server`, …) with the settings of
+/// `{root}config/Logging.ini`.
 ///
-/// Falls back to a console-only subscriber if the log directory or the appender
-/// cannot be opened — a server that cannot write logs should still boot.
+/// If the log files cannot be opened, the server still starts and logs to the console only.
 pub fn init(root: &str, service: &str) -> LogGuard {
     let path = format!("{root}{LOGGING_CONFIG_FILE}");
     // Probe first: `PropertiesParser::load` reports a missing file through
@@ -162,12 +138,12 @@ pub fn init(root: &str, service: &str) -> LogGuard {
 pub fn init_with(config: &LoggingConfig, root: &str, service: &str, from_file: bool) -> LogGuard {
     let mut guards: Vec<WorkerGuard> = Vec::new();
     let mut layers: Vec<Box<dyn Layer<Registry> + Send + Sync>> = Vec::new();
-    // Anything worth saying about the logging setup itself has to wait: the
-    // subscriber that would carry it does not exist yet.
+    // Nothing can be logged before the logging is set up, so messages about it are
+    // collected here.
     let mut notes: Vec<String> = Vec::new();
 
-    // `RUST_LOG` beats the ini so a running server can be debugged without
-    // editing the datapack.
+    // `RUST_LOG` wins over the ini file, so a server can be debugged without editing its
+    // config.
     let (level, level_source) = match std::env::var("RUST_LOG") {
         Ok(v) if !v.trim().is_empty() => (v, "RUST_LOG"),
         _ => (config.level.clone(), "Logging.ini"),
@@ -183,11 +159,9 @@ pub fn init_with(config: &LoggingConfig, root: &str, service: &str, from_file: b
     }
 
     let relative_dir = format!("{root}{}", config.directory);
-    // Resolved to an absolute path on purpose. `tracing-appender` builds the
-    // "latest" symlink's target by joining the log directory onto the filename,
-    // then places the link *inside* that same directory — so with a relative
-    // directory the link points at `log/log/<file>` and dangles. An absolute
-    // directory makes the target absolute and the link correct.
+    // The path must be absolute. `tracing-appender` puts the "latest" link inside the log
+    // directory, so with a relative path the link would point to `log/log/<file>`, which
+    // does not exist.
     let dir = match std::fs::create_dir_all(&relative_dir) {
         Ok(()) => std::fs::canonicalize(&relative_dir).ok(),
         Err(e) => {
@@ -206,9 +180,8 @@ pub fn init_with(config: &LoggingConfig, root: &str, service: &str, from_file: b
         match build_appender(dir, service, suffix, config) {
             Ok(appender) => {
                 let (writer, guard) = NonBlockingBuilder::default()
-                    // The load-shedding switch. A full channel drops the line
-                    // rather than parking the caller — which, on the game
-                    // thread, would be the tick.
+                    // If the queue is full, the line is dropped. Waiting instead would stop
+                    // the game thread.
                     .lossy(true)
                     .buffered_lines_limit(config.buffered_lines)
                     .thread_name(&format!("{service}-log"))
@@ -247,9 +220,8 @@ pub fn init_with(config: &LoggingConfig, root: &str, service: &str, from_file: b
     {
         match build_appender(dir, &format!("{service}_error"), "log", config) {
             Ok(appender) => {
-                // Deliberately NOT lossy, and deliberately not subject to the
-                // per-target directives above: incidents are rare, cheap to
-                // keep, and the one thing that must survive a saturated buffer.
+                // Incidents are rare and important, so they are never dropped and the level
+                // settings above do not apply to them.
                 let (writer, guard) = NonBlockingBuilder::default()
                     .lossy(false)
                     .buffered_lines_limit(config.buffered_lines)
@@ -270,14 +242,11 @@ pub fn init_with(config: &LoggingConfig, root: &str, service: &str, from_file: b
 
     tracing_subscriber::registry().with(layers).init();
 
-    // The subscriber exists now, so the deferred notes finally have somewhere
-    // to go.
+    // Logging works now, so the collected messages can be written.
     for note in notes {
         tracing::error!("logging: {note}");
     }
-    // The field is `filter`, not `level`: the JSON formatter emits the event's
-    // own severity as `level`, and a second `level` field would put a duplicate
-    // key in every line — valid-ish JSON that parsers resolve inconsistently.
+    // The field is called `filter` because each JSON line already has a `level`.
     tracing::info!(
         service,
         filter = %level,
@@ -293,13 +262,10 @@ pub fn init_with(config: &LoggingConfig, root: &str, service: &str, from_file: b
     LogGuard { _guards: guards }
 }
 
-/// Routes panics through `tracing` so they land in the log files rather than
-/// only on stderr, then chains to the previous hook so the default stderr
-/// message (and any backtrace) still appears.
+/// Logs panics, then calls the previous hook, so the usual message still appears on stderr.
 ///
-/// This matters most for the packet path: `game_loop/net.rs` catches unwinds
-/// per packet, so without this a recovered panic would leave nothing in the log
-/// file to explain the dropped packet.
+/// The game loop catches a panic in a packet handler and goes on. Without this hook the log
+/// would not say why the packet was lost.
 pub fn install_panic_hook() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -334,8 +300,7 @@ fn build_appender(
         .filename_prefix(prefix)
         .filename_suffix(suffix)
         .max_log_files(config.retention);
-    // Rotation dates the filenames, so keep a stable path to tail — this is
-    // what `deploy.sh` used to get from the systemd `append:` redirect.
+    // The file names contain a date, so this link gives a fixed path to the newest file.
     #[cfg(unix)]
     let builder = builder.latest_symlink(format!("{prefix}.{suffix}"));
     builder.build(dir)
@@ -417,8 +382,7 @@ mod tests {
         assert_eq!(config.drop_report_seconds, 0);
     }
 
-    /// `Retention = 0` means "keep everything" to the appender, so it has to
-    /// survive the parse rather than being clamped to a 1-file window.
+    /// `Retention = 0` means that all files are kept, so it must not become 1.
     #[test]
     fn zero_retention_is_preserved() {
         assert_eq!(LoggingConfig::from_content("Retention = 0\n").retention, 0);

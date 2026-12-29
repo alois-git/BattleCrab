@@ -1,9 +1,5 @@
-//! `AdminPledge` + `AdminClan`'s `//clan_show_pending` — the Game panel's "Clan
-//! Related" buttons. Clan create/dismiss/level/reputation drive the G11 clan
-//! slice's mutation helpers in [`clans`]. The "War Related"
-//! (castle / clan-hall / fort-siege), cursed-weapon, manor, grand-boss, olympiad
-//! and hero buttons on the same panel stay unimplemented until their subsystems
-//! land (G21/G24/G25).
+//! Commands for clans: create, dissolve, change level, reputation, leader and skills. They
+//! work on the clan of the target.
 
 use super::guard::{self, Guard, OrReject, Reject};
 use crate::game_loop::clans::clan_name_or_empty;
@@ -17,22 +13,16 @@ use crate::world::World;
 use super::send_message;
 use crate::game_loop::combat::target;
 
-/// Re-show the Game panel (`game_menu.htm`) — Java `AdminPledge.showMainPage`,
-/// run at the end of every branch.
+/// Shows the "Game" page again.
 fn show_main_page(world: &World, client_id: u32) {
     super::menu::show_admin_html(world, client_id, "game_menu.htm");
 }
 
-/// `AdminPledge.useAdminCommand`. `args` is the whitespace-split tail after
-/// `admin_pledge`: `args[0]` is the action (create/info/setlevel/dismiss/rep),
-/// `args[1]` its parameter. Operates on the GM's current target (which must be a
-/// player) and finishes by re-showing the Game panel.
+/// `//pledge <action> <parameter>` with `create`, `info`, `setlevel`, `dismiss` or `rep`,
+/// for the target. The "Game" page is shown again afterwards.
 pub(super) fn admin_pledge(world: &mut World, client_id: u32, gm_object_id: i32, args: &[&str]) {
     let result = pledge_action(world, client_id, gm_object_id, args);
-    // Java's `showMainPage` tail runs after every branch — including the failed
-    // ones — but NOT when the handler threw, because the throw unwinds past it
-    // into `AdminCommandHandler`. That is the whole reason `Reject::Abort`
-    // exists, and the reason this tail lives here rather than in `guard`.
+    // The page is also shown after an error, but not after [`Reject::Abort`].
     let reached_tail = !matches!(result, Err(Reject::Abort(_)));
     guard::finish(world, client_id, result);
     if reached_tail {
@@ -40,15 +30,12 @@ pub(super) fn admin_pledge(world: &mut World, client_id: u32, gm_object_id: i32,
     }
 }
 
-/// The body of [`admin_pledge`]; every precondition bails through `?`.
+/// Does the action of [`admin_pledge`].
 fn pledge_action(world: &mut World, client_id: u32, gm_object_id: i32, args: &[&str]) -> Guard<()> {
-    // Java: the target must be a player, else INVALID_TARGET + showMainPage.
     let target = target::current_player(world, gm_object_id).or_sm(sm_ids::INVALID_TARGET)?;
 
-    // Java requires BOTH an action and a parameter token for every sub-command —
-    // including `info`/`dismiss`, whose Game-panel buttons carry no parameter, so
-    // those buttons print "Missing parameters!" on retail too (the parameter is
-    // then ignored by `info`). Kept faithful to `AdminPledge`.
+    // Every action needs a parameter, even `info` and `dismiss`, which do not use it. The
+    // buttons on the page send none, so these two only answer "Missing parameters!".
     let (Some(action), Some(param)) = (args.first().copied(), args.get(1).copied()) else {
         return Err(Reject::Msg("Missing parameters!".to_string()));
     };
@@ -61,8 +48,8 @@ fn pledge_action(world: &mut World, client_id: u32, gm_object_id: i32, args: &[&
             if clan_id.is_some() {
                 send_message(world, client_id, "Target player has clan!");
             } else {
-                // Java: save the recreate cooldown, zero it so `createClan`'s
-                // expiry guard passes, then restore it if creation fails.
+                // The waiting time after a dissolved clan does not count here. It comes
+                // back if the clan could not be created.
                 let penalty = world
                     .objects
                     .get_component::<Player>(&target)
@@ -92,7 +79,6 @@ fn pledge_action(world: &mut World, client_id: u32, gm_object_id: i32, args: &[&
         }
         "dismiss" => {
             let cid = clan_id.or_msg("Target player has no clan!")?;
-            // Java: "$s1 is not a clan leader." then showMainPage + return.
             world
                 .clans
                 .get(&cid)
@@ -103,7 +89,6 @@ fn pledge_action(world: &mut World, client_id: u32, gm_object_id: i32, args: &[&
                     vec![SmParam::Text(target_name.clone())],
                 )?;
             clans::destroy_clan(world, cid);
-            // Java re-reads targetPlayer.getClan() after destroyClan.
             let still_in_clan = world
                 .objects
                 .get_component::<Player>(&target)
@@ -132,15 +117,12 @@ fn pledge_action(world: &mut World, client_id: u32, gm_object_id: i32, args: &[&
         }
         "setlevel" => {
             let cid = clan_id.or_msg("Target player has no clan!")?;
-            // Java calls Integer.parseInt(param) unguarded here (unlike `rep`'s
-            // try/catch): a non-numeric param throws a NumberFormatException that
-            // the AdminCommandHandler dispatcher catches — so there is no "Level
-            // incorrect." message and no showMainPage. Emulate that abort.
+            // A text instead of a number ends the command without showing the page.
             let level = param.parse::<i32>().ok().or_abort(format!(
                 "Exception during execution of 'admin_pledge {}': invalid number.",
                 args.join(" ")
             ))?;
-            // Java: valid range is [0, 12).
+            // 0 to 11.
             if (0..12).contains(&level) {
                 clans::set_clan_level(world, cid, level);
                 let name = clan_name_or_empty(world, cid);
@@ -182,29 +164,24 @@ fn pledge_action(world: &mut World, client_id: u32, gm_object_id: i32, args: &[&
                 Err(_) => send_message(world, client_id, "Usage: //pledge <rep> <number>"),
             }
         }
-        // Unknown action: Java's inner switch has no default, so it silently
-        // falls through to showMainPage.
+        // An unknown action only shows the page.
         _ => {}
     }
     Ok(())
 }
 
-/// `AdminClan`'s `//clan_show_pending` — the "Pen. leaders" button: one row per
-/// clan carrying a `new_leader_id` (stamped by the village master's delegated
-/// transfer, applied at the Wednesday reset), with a Force link that runs the
-/// transfer now.
+/// `//clan_show_pending`: lists the clans whose leader will change at the next weekly
+/// reset, with a link that does it now.
 pub(super) fn admin_clan_show_pending(world: &mut World, client_id: u32) {
     let mut clans: Vec<&crate::model::clan::Clan> = world
         .clans
         .values()
         .filter(|c| c.new_leader_id != 0)
         .collect();
-    // Java iterates `ClanTable.getClans()`; sort by id so the panel is stable.
     clans.sort_by_key(|c| c.id);
     let mut data = String::new();
     for clan in clans {
-        // Java `getNewLeaderName()` reads the member roster, so a nominee who
-        // has left the clan renders blank — the same row Java would draw.
+        // Empty if the new leader has left the clan.
         let new_leader = clan
             .members
             .iter()
@@ -219,9 +196,7 @@ pub(super) fn admin_clan_show_pending(world: &mut World, client_id: u32) {
     super::menu::show_admin_html_replace(world, client_id, "clanchanges.htm", &[("data", data)]);
 }
 
-/// `AdminClan`'s `//clan_force_pending <clanId>` — run a pending transfer at
-/// once instead of waiting for Wednesday. Java bails silently on a non-numeric
-/// argument, an unknown clan, or a nominee who is no longer a member.
+/// `//clan_force_pending <clanId>`: changes the leader now instead of at the weekly reset.
 pub(super) fn admin_clan_force_pending(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(clan_id) = nth_arg::<i32>(args, 0) else {
         return;
@@ -239,12 +214,7 @@ pub(super) fn admin_clan_force_pending(world: &mut World, client_id: u32, args: 
     send_message(world, client_id, "Task have been forcely executed.");
 }
 
-// ---------------------------------------------------------------------------
-// Category-4 sweep: `AdminClan` leader override + `AdminSkill` clan skill
-// ---------------------------------------------------------------------------
-
-/// `//clan_changeleader [name]` — make the (named or targeted) player their
-/// clan's leader immediately (Java `Clan.setNewLeader` via `AdminClan`).
+/// `//clan_changeleader [name]`: makes the player the leader of their clan at once.
 pub(super) fn admin_clan_changeleader(
     world: &mut World,
     client_id: u32,
@@ -275,9 +245,8 @@ fn clan_changeleader(
     Ok(())
 }
 
-/// `//add_clan_skill <id> <level>` — grant one pledge skill to the targeted
-/// leader's clan (Java `AdminSkill.adminAddClanSkill`; the target must be the
-/// clan leader).
+/// `//add_clan_skill <id> <level>`: gives a skill to the clan of the target, who must be
+/// its leader.
 pub(super) fn admin_add_clan_skill(
     world: &mut World,
     client_id: u32,
@@ -301,8 +270,6 @@ fn add_clan_skill(world: &mut World, client_id: u32, object_id: i32, args: &[&st
         .or_msg("No such skill/level.")?;
     let target = target::current_player(world, object_id).or_sm(sm_ids::INVALID_TARGET)?;
     let clan_id = clans::clan_of(world, target).or_sm(sm_ids::THE_TARGET_MUST_BE_A_CLAN_MEMBER)?;
-    // Java `AdminSkill` sends the same message for "no clan" and "not the
-    // leader", so both spellings of the check keep that one id.
     world
         .clans
         .get(&clan_id)

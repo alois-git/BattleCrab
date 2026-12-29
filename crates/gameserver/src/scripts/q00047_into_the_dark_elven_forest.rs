@@ -1,5 +1,4 @@
-//! Into The Dark Elven Forest (47) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00047_IntoTheDarkElvenForest/Q00047_IntoTheDarkElvenForest.java`.
+//! Quest 47: Into The Dark Elven Forest.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -20,7 +19,7 @@ const PURIFIED_MAGIC_NECKLACE: i32 = 7566;
 const MARK_OF_TRAVELER: i32 = 7570;
 const SCROLL_OF_ESCAPE_SPECIAL: i32 = 7556;
 
-/// `Race.DARK_ELF` (CT_0 `Race` ordinal).
+/// Dark Elf
 const RACE: i32 = 2;
 
 pub struct Q00047IntoTheDarkElvenForest;

@@ -1,7 +1,6 @@
-//! `ai/areas/PlainsOfDion` — CT_0 port. The Delu Lizardmen near Floran
-//! challenge a player of about their level on sight. Strike one that is
-//! already fighting someone else and it cries foul: for 20 seconds every
-//! idle monster within 600 joins in on the intruder.
+//! The Delu Lizardmen near Floran challenge players of about their level on sight. If a
+//! player hits one that is already fighting someone else, every idle monster within 600
+//! attacks that player for 20 seconds.
 
 use super::mob_behaviours::add_attack_desire;
 use super::monster_ais::{creatures_in_range, is_dead};
@@ -37,30 +36,48 @@ const MONSTERS_MSG: [&str; 5] = [
     "How dare you interrupt a sacred duel! You must be taught a lesson!",
 ];
 
-const MONSTERS_ASSIST_MSG: [&str; 3] = ["Die, you coward!", "What are you looking at?", "Kill the coward!"];
+const MONSTERS_ASSIST_MSG: [&str; 3] = [
+    "Die, you coward!",
+    "What are you looking at?",
+    "Kill the coward!",
+];
 
 pub struct PlainsOfDion;
 
 fn player_name(world: &World, oid: i32) -> Option<String> {
-    world.objects.get_component::<crate::model::Player>(&oid).map(|p| p.name.clone())
+    world
+        .objects
+        .get_component::<crate::model::Player>(&oid)
+        .map(|p| p.name.clone())
 }
 
 fn player_level(world: &World, oid: i32) -> Option<i32> {
-    world.objects.get_component::<crate::model::Player>(&oid).map(|p| p.level)
+    world
+        .objects
+        .get_component::<crate::model::Player>(&oid)
+        .map(|p| p.level)
 }
 
-/// `getAI().getIntention()` is ATTACK or CAST.
 fn is_attacking_or_casting(world: &World, oid: i32) -> bool {
-    is_attacking(world, oid) || world.objects.has_component::<crate::model::components::combat::Casting>(&oid)
+    is_attacking(world, oid)
+        || world
+            .objects
+            .has_component::<crate::model::components::combat::Casting>(&oid)
 }
 
 fn is_attacking(world: &World, oid: i32) -> bool {
-    world.objects.get_component::<NpcAi>(&oid).is_some_and(|ai| ai.intention == NpcIntention::Attack)
+    world
+        .objects
+        .get_component::<NpcAi>(&oid)
+        .is_some_and(|ai| ai.intention == NpcIntention::Attack)
 }
 
-/// `npc.getTarget()`: an NPC aims at the top of its aggro list.
+/// An NPC targets the creature it hates most.
 fn npc_target(world: &World, oid: i32) -> Option<i32> {
-    world.objects.get_component::<AggroList>(&oid).and_then(|a| a.most_hated())
+    world
+        .objects
+        .get_component::<AggroList>(&oid)
+        .and_then(|a| a.most_hated())
 }
 
 impl QuestScript for PlainsOfDion {
@@ -107,7 +124,8 @@ impl QuestScript for PlainsOfDion {
             return;
         }
         let name = player_name(ctx.world, creature).unwrap_or_default();
-        let line = CHALLENGE_MSG[ctx.roll(CHALLENGE_MSG.len() as i32) as usize].replace("$s1", &name);
+        let line =
+            CHALLENGE_MSG[ctx.roll(CHALLENGE_MSG.len() as i32) as usize].replace("$s1", &name);
         ctx.broadcast_npc_text(npc, &line);
         add_attack_desire(ctx, npc, creature);
     }
@@ -116,7 +134,11 @@ impl QuestScript for PlainsOfDion {
         let npc = ctx.npc;
         let attacker = ctx.player;
         let opponent = npc_target(ctx.world, npc);
-        if ctx.attack_is_summon() || opponent.is_none() || opponent == Some(attacker) || ctx.npc_script_value() != 0 {
+        if ctx.attack_is_summon()
+            || opponent.is_none()
+            || opponent == Some(attacker)
+            || ctx.npc_script_value() != 0
+        {
             return;
         }
         let i = ctx.roll(MONSTERS_MSG.len() as i32) as usize;
@@ -138,7 +160,11 @@ impl QuestScript for PlainsOfDion {
             else {
                 continue;
             };
-            if !template.is_monster() || template.is_raid() || is_dead(ctx.world, monster) || is_attacking(ctx.world, monster) {
+            if !template.is_monster()
+                || template.is_raid()
+                || is_dead(ctx.world, monster)
+                || is_attacking(ctx.world, monster)
+            {
                 continue;
             }
             let line = MONSTERS_ASSIST_MSG[ctx.roll(MONSTERS_ASSIST_MSG.len() as i32) as usize];

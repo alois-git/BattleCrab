@@ -4,8 +4,8 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// Port of `serverpackets/CreatureSay` (the text branch): sender object id
-/// (0 for no `Creature` sender), chat channel, sender name, text.
+/// A chat line (0x4A): the object id of the speaker or 0, the channel, the name and the
+/// text.
 pub fn creature_say(
     sender_object_id: i32,
     chat_type: crate::enums::ChatType,
@@ -21,9 +21,8 @@ pub fn creature_say(
     w.into_bytes()
 }
 
-/// Port of `Snoop` — one eavesdropped chat line delivered to a snooping
-/// GM: the snooped player's id + name, the channel, and the actual speaker +
-/// text (for whispers the speaker differs from the snooped player).
+/// Shows a GM a chat line of a player who is being watched (0xD5): that player, the
+/// channel, the speaker and the text. In a whisper the speaker can be someone else.
 pub fn snoop(
     snooped_object_id: i32,
     snooped_name: &str,
@@ -35,18 +34,15 @@ pub fn snoop(
     w.write_u8(opcodes::SNOOP);
     w.write_i32(snooped_object_id);
     w.write_string(snooped_name);
-    w.write_i32(0); // Java writes an unknown 0 here
+    w.write_i32(0);
     w.write_i32(chat_type.client_id());
     w.write_string(speaker_name);
     w.write_string(text);
     w.into_bytes()
 }
 
-/// Port of `CreatureSay(ChatType, int charId, SystemMessageId)` — the
-/// system-message branch (no `Creature` sender, no literal text). Java writes
-/// the sender-name slot as the raw `charId` int (the `_senderName == null`
-/// branch), then the message id. Used for the ferry
-/// boarding/departure announcements (`charId` 801, `ChatType::Boat`).
+/// A chat line whose text is a system message (0x4A), used when a ferry arrives or leaves.
+/// The sender is a number instead of a name.
 pub fn creature_say_system(
     chat_type: crate::enums::ChatType,
     char_id: i32,

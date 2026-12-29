@@ -1,10 +1,10 @@
-//! The quest engine itself — timers, abort, the journal, kill credit — plus
-//! the client requests that sit alongside it.
+//! The quest engine: timers, leaving a quest, the quest list and party kills, and the
+//! client requests that belong to them.
 
 use super::*;
 
-/// RequestShowMiniMap: empty body, answered with `ShowMiniMap` — CT_0's
-/// map id 1665 plus the Seven Signs state byte.
+/// `RequestShowMiniMap` has no body. The answer is `ShowMiniMap` with map id 1665 and the
+/// state of the Seven Signs.
 #[test]
 fn request_show_mini_map_opens_world_map() {
     let (mut world, ..) = cast_test_world();
@@ -18,15 +18,14 @@ fn request_show_mini_map_opens_world_map() {
     assert_eq!(
         i32::from_le_bytes(pkt[1..5].try_into().unwrap()),
         1665,
-        "CT_0 RequestShowMiniMap sends ShowMiniMap(1665)"
+        "RequestShowMiniMap sends ShowMiniMap(1665)"
     );
     assert_eq!(pkt[5], 3, "the Seven Signs period");
     assert_eq!(pkt.len(), 6);
 }
 
-/// RequestSkillList (0x3F): empty body, re-sends the `SkillList` packet
-/// (`player.sendSkillList()`) — the client asks for this when it opens the
-/// skills panel.
+/// `RequestSkillList` (0x3F) has no body. The client sends it when it opens the skill
+/// window.
 #[test]
 fn request_skill_list_resends_skill_list() {
     let (mut world, ..) = cast_test_world();
@@ -47,8 +46,8 @@ fn request_skill_list_resends_skill_list() {
     );
 }
 
-/// The quest UI's Abandon button (`RequestQuestAbort` 0x63): repeatable
-/// exit without the finish sound — state forgotten, quest items destroyed.
+/// `RequestQuestAbort` (0x63): the player leaves the quest, loses its items and can start
+/// it again. There is no finish sound.
 #[test]
 fn quest_abort_wipes_state_and_items() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -60,8 +59,16 @@ fn quest_abort_wipes_state_and_items() {
         .unwrap()
         .level = 3;
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts"));
-    bypass_from_open_page(&mut world, 1, &format!( "npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.htm" ));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts"),
+    );
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.htm"),
+    );
     inventory::add_inventory_item(&mut world, 3001, 702, 5).unwrap();
     drain(&mut rx);
     drain_db(&mut db_rx);
@@ -102,8 +109,6 @@ fn quest_abort_wipes_state_and_items() {
         !sound_names(&pkts).contains(&"ItemSound.quest_finish".to_string()),
         "no finish sound on abort"
     );
-    // Memory-first: the quest is forgotten in the Quests component (asserted
-    // above); the flush reconcile drops its rows — no per-action DB write.
 }
 
 /// Quest-timer groundwork: a synthetic script starts a 500 ms timer via an
@@ -151,7 +156,11 @@ fn quest_timer_fires_once_and_cancels() {
     add_test_npc(&mut world, NPC_OID, 30001, "Folk", 5, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest TimerTest start"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest TimerTest start"),
+    );
     drain(&mut rx);
     advance_ticks(&mut world, 5);
     let pkts = drain(&mut rx);
@@ -163,8 +172,16 @@ fn quest_timer_fires_once_and_cancels() {
     assert!(drain(&mut rx).is_empty(), "non-repeating: fires once");
 
     // Start then cancel: the stale seq no-ops.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest TimerTest start"));
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest TimerTest cancel"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest TimerTest start"),
+    );
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest TimerTest cancel"),
+    );
     drain(&mut rx);
     advance_ticks(&mut world, 10);
     assert!(
@@ -184,7 +201,11 @@ fn teleport_with_charm_consumes_token() {
     drain_db(&mut db_rx);
 
     // No token: the explain page.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script TeleportWithCharm"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Script TeleportWithCharm"),
+    );
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -198,7 +219,11 @@ fn teleport_with_charm_consumes_token() {
     inventory::add_inventory_item(&mut world, 3001, 1659, 1);
     bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script"));
     assert_eq!(item_count(&world, 3001, 1659), 1);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script TeleportWithCharm"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Script TeleportWithCharm"),
+    );
     assert_eq!(item_count(&world, 3001, 1659), 0, "token consumed");
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
@@ -221,10 +246,8 @@ fn teleport_with_charm_consumes_token() {
     );
 }
 
-/// TeleportToRaceTrack: a gatekeeper's free "Monster Race Track" button
-/// sends the player to the arena and records the origin in `MONSTER_RETURN`;
-/// the Race Manager reads it back and returns them, clearing the variable.
-/// (Destination z is lifted by 5 by `teleToLocation`, as in the charm test.)
+/// The gatekeeper stores its id in `MONSTER_RETURN`, and the Race Manager clears it after
+/// the way back. A teleport raises z by 5.
 #[test]
 fn teleport_to_race_track_round_trips_via_monster_return() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -245,7 +268,11 @@ fn teleport_to_race_track_round_trips_via_monster_return() {
     drain(&mut rx);
 
     // Outbound: the gatekeeper's button.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest TeleportToRaceTrack TELEPORT"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest TeleportToRaceTrack TELEPORT"),
+    );
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
         (pos.x, pos.y, pos.z),
@@ -274,7 +301,11 @@ fn teleport_to_race_track_round_trips_via_monster_return() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .teleporting = false;
-    bypass_from_open_page(&mut world, 1, &format!( "npc_{}_Quest TeleportToRaceTrack TELEPORT", NPC_OID + 1 ));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{}_Quest TeleportToRaceTrack TELEPORT", NPC_OID + 1),
+    );
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
         (pos.x, pos.y, pos.z),
@@ -292,18 +323,21 @@ fn teleport_to_race_track_round_trips_via_monster_return() {
     );
 }
 
-/// The Race Manager with no stored origin falls back to Trisha (Dion) —
-/// Java's `TELEPORTER_LOCATIONS.get(30059)` branch.
+/// Without a stored gatekeeper the player goes to Dion.
 #[test]
 fn race_manager_without_monster_return_falls_back_to_dion() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
-    // Within interaction range of the player — the bypass is distance-gated.
+    // Near enough to the player to talk.
     add_test_npc(&mut world, NPC_OID, 30995, "RaceManager", 70, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest TeleportToRaceTrack TELEPORT"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest TeleportToRaceTrack TELEPORT"),
+    );
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
         (pos.x, pos.y, pos.z),
@@ -312,7 +346,6 @@ fn race_manager_without_monster_return_falls_back_to_dion() {
     );
 }
 
-/// `RequestQuestList` (G33): opening the quest journal resends `QuestList`.
 #[test]
 fn request_quest_list_resends_the_journal() {
     const QUEST_LIST_OPCODE: u8 = server_packets::opcodes::QUEST_LIST;
@@ -333,9 +366,8 @@ fn request_quest_list_resends_the_journal() {
     );
 }
 
-/// `getRandomPartyMember`: the kill credit can land on a party mate — a
-/// killer who never took the quest still feeds a started cond-1 member in
-/// range, and a member parked across the map gets nothing.
+/// A killer without the quest still earns the drop for a party member at condition 1
+/// nearby. A member far away gets nothing.
 #[test]
 fn quest_kill_credit_reaches_a_party_member() {
     use crate::game_loop::npc;
@@ -356,12 +388,17 @@ fn quest_kill_credit_reaches_a_party_member() {
     drain(&mut rx);
 
     // The collector accepts the quest.
-    bypass_from_open_page(&mut world, 2, &format!("npc_{NPC_OID}_Quest Q00338_AlligatorHunter"));
-    bypass_from_open_page(&mut world, 2, &format!( "npc_{NPC_OID}_Quest Q00338_AlligatorHunter 30892-02.htm" ));
-    assert_eq!(
-        quest_cond(&world, 3005, "Q00338_AlligatorHunter"),
-        Some(1)
+    bypass_from_open_page(
+        &mut world,
+        2,
+        &format!("npc_{NPC_OID}_Quest Q00338_AlligatorHunter"),
     );
+    bypass_from_open_page(
+        &mut world,
+        2,
+        &format!("npc_{NPC_OID}_Quest Q00338_AlligatorHunter 30892-02.htm"),
+    );
+    assert_eq!(quest_cond(&world, 3005, "Q00338_AlligatorHunter"), Some(1));
 
     // Party them up.
     let party_id = world.next_party_id;

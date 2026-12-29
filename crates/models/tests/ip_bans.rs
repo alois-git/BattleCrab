@@ -60,7 +60,7 @@ async fn an_automatic_ban_never_shortens_one_in_force() {
         "login_server"
     );
 
-    // An admin's ban replaces even a longer one: it is a deliberate edit.
+    // An admin's ban replaces even a longer one.
     ban(
         &db,
         "10.0.0.3",

@@ -1,17 +1,10 @@
-//! Port of `data/xml/OptionData` — `data/stats/augmentation/options/*.xml`, the
-//! bonuses an augmented weapon's two option ids grant while it is equipped.
+//! The bonuses of augmented weapons (`data/stats/augmentation/options/*.xml`). An augmented
+//! weapon has two option ids, and their bonuses count while it is equipped.
 //!
-//! Each `<option>` is one bonus: a list of `<effects>` (the same
-//! `<effect name>` vocabulary skills use, so the stat mapping is shared with
-//! [`crate::data::skill_data::stat_for_effect_name`]), plus optional skills —
-//! `passive_skill` (always on), `active_skill` (added to the skill list), and
-//! the three activation kinds (`attack_skill` / `magic_skill` /
-//! `critical_skill`, which Java feeds to `Player.addTriggerSkill`).
-//!
-//! CT_0 ships 16 380 options; 14 600 carry stat `<effects>`, the rest a
-//! skill. This loader keeps all of
-//! it; what the runtime *applies* is documented in
-//! [`crate::game_loop::stats::options`].
+//! An option has stat effects with the same names as those of skills
+//! ([`crate::data::skill_data::stat_for_effect_name`]), or skills: passive, active, or used
+//! by chance when the player attacks, casts or lands a critical hit. See
+//! [`crate::game_loop::stats::options`] for how they are applied.
 
 use std::collections::HashMap;
 
@@ -24,7 +17,7 @@ use crate::model::stats::{BaseStat, StatModifierType};
 
 pub const OPTIONS_DIR: &str = "data/stats/augmentation/options";
 
-/// Java `OptionSkillType` — when an activation skill fires.
+/// When a skill used by chance can start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum OptionSkillType {
     Attack,
@@ -32,8 +25,7 @@ pub enum OptionSkillType {
     Critical,
 }
 
-/// Java `OptionSkillHolder` — a skill that fires on a chance when the wearer
-/// attacks / casts / crits.
+/// A skill that is used by chance when the player attacks, casts or lands a critical hit.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct OptionTrigger {
     pub skill_id: i32,
@@ -42,14 +34,10 @@ pub struct OptionTrigger {
     pub kind: OptionSkillType,
 }
 
-/// One `<option>` (Java `Options`).
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct OptionEntry {
     pub id: i32,
-    /// Stat contributions, already mapped to the port's stat vocabulary.
-    /// Effect names the port doesn't model yet (`DefenceTrait`,
-    /// `DefenceAttribute`, `AttackTrait`, …) are dropped here, the same way an
-    /// unmapped skill effect is.
+    /// The changes to stats. Effects that no stat matches are left out.
     pub effects: Vec<StatModifierEffect>,
     /// The `StatUp` effect: STR, CON, INT or MEN + 1.
     pub base_stat: Option<(BaseStat, i32)>,
@@ -110,7 +98,6 @@ impl OptionData {
         self.by_id.insert(entry.id, entry);
     }
 
-    /// Java `OptionData.getOptions(id)`.
     pub fn get(&self, id: i32) -> Option<&OptionEntry> {
         self.by_id.get(&id)
     }
@@ -133,8 +120,8 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, OptionEntry>) {
     let mut buf = Vec::new();
 
     let mut current: Option<OptionEntry> = None;
-    // `<effect name="X"><amount>N</amount><mode>DIFF</mode></effect>` — the
-    // parameters are child *nodes*, so they are accumulated as text lands.
+    // The parameters are child tags (`<amount>5</amount>`), so they are collected one by
+    // one.
     let mut effect_name: Option<String> = None;
     let mut amount: Option<f64> = None;
     let mut mode = StatModifierType::Diff;
@@ -227,10 +214,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, OptionEntry>) {
                             weapon_condition: 0,
                             qualifier: None,
                             two_handed: false,
-                            // Augment options carry no `hpPercent`: the four
-                            // `AbstractConditionalHpEffect` names that could
-                            // (`PAtk`, `PhysicalDefence`, `PhysicalEvasion`,
-                            // `CriticalRate`) appear here as plain stat rows.
+                            // No option has a condition on HP.
                             hp_percent: 0,
                         });
                     }
@@ -258,9 +242,7 @@ mod tests {
     #[test]
     fn loads_the_dist_option_catalogue() {
         let data = OptionData::load_from(DIST);
-        // CT_0 `stats/augmentation/options`: 164 files, 16380 `<option>`s
-        // (ids 1..=16380), every one of which lands.
-        assert_eq!(data.len(), 16_380, "CT_0 options");
+        assert_eq!(data.len(), 16_380, "options");
 
         // Option 1 is the first line of the first file: `P. Def. + 15.45` DIFF.
         let one = data.get(1).expect("option 1");
@@ -272,9 +254,6 @@ mod tests {
         assert_eq!(one.effects[0].mode, StatModifierType::Diff);
         assert!((one.effects[0].amount - 15.45).abs() < 1e-9);
 
-        // Skill-carrying options load their skills: CT_0 has 830 options
-        // with an `active_skill`, 520 with a `passive_skill` and 430 with an
-        // `attack_skill`/`magic_skill`/`critical_skill` trigger.
         let all: Vec<_> = (1..=16_380).filter_map(|id| data.get(id)).collect();
         assert_eq!(
             all.iter().filter(|o| !o.active_skills.is_empty()).count(),

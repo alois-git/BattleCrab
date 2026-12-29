@@ -1,5 +1,4 @@
-//! Defeat the Elrokian Raiders! (688) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00688_DefeatTheElrokianRaiders/Q00688_DefeatTheElrokianRaiders.java`.
+//! Quest 688: Defeat the Elrokian Raiders!
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -87,8 +86,22 @@ impl QuestScript for Q00688DefeatTheElrokianRaiders {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "32105-00.htm" } else { "32105-01.htm" }.into(),
-            state::STARTED => htmltext = if ctx.has_quest_items(&[DINOSAUR_FANG_NECKLACE]) { "32105-05.htm" } else { "32105-04.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "32105-00.htm"
+                } else {
+                    "32105-01.htm"
+                }
+                .into()
+            }
+            state::STARTED => {
+                htmltext = if ctx.has_quest_items(&[DINOSAUR_FANG_NECKLACE]) {
+                    "32105-05.htm"
+                } else {
+                    "32105-04.htm"
+                }
+                .into()
+            }
             _ => {}
         }
         Some(htmltext)

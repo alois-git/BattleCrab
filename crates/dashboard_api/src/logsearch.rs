@@ -1,9 +1,6 @@
-//! The dashboard's side of log search (`docs/MONITORING.md` §6).
-//!
-//! The scanner is `commons::logsearch`, and it runs where the files are: the
-//! game and login servers search their own logs when asked over their monitor
-//! channel (`crate::monitor::Monitor::log_search`), so they can sit on other
-//! machines. The dashboard searches only its own logs here, in-process.
+//! Searches the dashboard's own logs (`docs/MONITORING.md` §6). The game and login servers
+//! search theirs themselves and are asked over the monitor channel
+//! (`crate::monitor::Monitor::log_search`), so they can run on other machines.
 
 use std::sync::Arc;
 use std::time::Duration;

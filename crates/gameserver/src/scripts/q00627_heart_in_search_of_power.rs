@@ -1,9 +1,8 @@
-//! Heart in Search of Power (627) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00627_HeartInSearchOfPower/Q00627_HeartInSearchOfPower.java`.
+//! Quest 627: Heart in Search of Power.
 //!
-//! Kept CT_0 quirk: choosing a reward without the Gem of Saints serves
-//! `31518-7.htm`, a file CT_0 does not ship (as in Java). The gem is a quest
-//! item given at cond 4, so only a player who lost it meets that page.
+//! A player who chooses a reward without the Gem of Saints gets `31518-08.htm`, a page that
+//! does not exist. The gem is given at condition 4, so only a player who lost it can get
+//! here.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -139,7 +138,14 @@ impl QuestScript for Q00627HeartInSearchOfPower {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "31518-00a.htm" } else { "31518-00.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31518-00a.htm"
+                } else {
+                    "31518-00.htm"
+                }
+                .into()
+            }
             state::STARTED => {
                 let cond = ctx.cond();
                 match (ctx.npc_id, cond) {

@@ -1,7 +1,5 @@
-//! Opcode dispatch: route an inbound client packet (or `0xD0` ex-packet) to
-//! its handler — the Rust face of Java's one-class-per-packet
-//! `network/clientpackets` registry. Handlers small enough not to warrant a
-//! module of their own live inline here.
+//! Sends each client packet to its handler by its opcode. Very small handlers are written
+//! here.
 
 use super::lobby;
 use crate::game_loop::admin::refresh_skill_list;
@@ -38,9 +36,8 @@ use crate::game_loop::space::position::{
     handle_move_backward_to_location, handle_validate_position,
 };
 
-/// Dispatch one decrypted client packet body (opcode + payload) on the game
-/// thread, gated by the client's session state (Java's per-`ConnectionState`
-/// validity).
+/// Handles one decrypted packet. Which opcodes are allowed depends on how far the client
+/// has logged in.
 pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
     let Some(&opcode) = data.first() else { return };
     let body = &data[1..];
@@ -48,19 +45,14 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         "client {client_id} → opcode 0x{opcode:02x} ({} B)",
         data.len()
     );
-    // `ClientPackets.newPacket`'s `Config.DEBUG_CLIENT_PACKETS` trace — the
-    // opcode stands in for Java's packet class name, see `log_client_packet`.
     log_client_packet(world, opcode as u16, false);
-    // The GM Debug panel's packet toggle (Java `Config.DEBUG_CLIENT_PACKETS`,
-    // flipped at runtime by `//debug packets on|off`).
+    // `//debug packets on` switches this on.
     if world.debug_packets {
         tracing::info!(
             "[packet-debug] client {client_id} → opcode 0x{opcode:02x} ({} B)",
             data.len()
         );
     }
-    // CT_0 `GamePacketHandler`: an opcode not valid in the connection's
-    // current `ConnectionState` is dropped before it is read.
     if !opcode_allowed(world.clients.get(&client_id), opcode) {
         return;
     }
@@ -68,16 +60,12 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     }
-    // Java calls the flood protector from inside each of 31 packet handlers;
-    // this port has one dispatch site, so the check is table-driven here
-    // (`flood::action_for_opcode`). Extended (`0xD0`) packets are charged in
-    // `on_ex_packet`, once their sub-opcode is known.
+    // Extended packets (0xD0) are checked in [`on_ex_packet`], where their second opcode is
+    // known.
     if let Some(action) = flood::action_for_opcode(opcode)
         && !flood::gate(world, client_id, action)
     {
-        // Java `MultiSellChoose` is the one call site with a side effect on
-        // rejection: the open list is dropped, so a flooded window cannot be
-        // exchanged against once the burst subsides.
+        // A refused exchange also closes the exchange list.
         if opcode == cop::MULTI_SELL_CHOOSE
             && let Some(player) = world.player_oid(client_id)
         {
@@ -87,9 +75,7 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         }
         return;
     }
-    // `Player.onActionRequest()` — CT_0 calls it from these five packets.
-    // Kept as one hook rather than five scattered calls so the set stays
-    // greppable; see `game_loop::spawn_protection`.
+    // These five actions end the protection after a spawn.
     if matches!(
         opcode,
         cop::ACTION
@@ -109,14 +95,14 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::CHARACTER_RESTORE => lobby::handle_character_restore(world, client_id, body),
         cop::CHARACTER_SELECT => lobby::handle_character_select(world, client_id, body),
         cop::ENTER_WORLD => lobby::handle_enter_world(world, client_id),
-        // Boats (G24.5): board / step off a ferry — boatId + (x, y, z).
+        // Board or leave a boat.
         cop::REQUEST_GET_ON_VEHICLE => {
             crate::game_loop::space::boats::handle_get_on_off_vehicle(world, client_id, body, true)
         }
         cop::REQUEST_GET_OFF_VEHICLE => {
             crate::game_loop::space::boats::handle_get_on_off_vehicle(world, client_id, body, false)
         }
-        // Boats: walk around on deck — boatId + target (x,y,z) + origin (x,y,z).
+        // Walking on the deck of a boat.
         cop::REQUEST_MOVE_TO_LOCATION_IN_VEHICLE => {
             crate::game_loop::space::boats::handle_move_in_vehicle(world, client_id, body)
         }
@@ -132,7 +118,6 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
                 cs.send(server_packets::skill_cool_time(reuses, world.tick));
             }
         }
-        // RequestSkillList (IN_GAME): empty body, just `player.sendSkillList()`.
         cop::REQUEST_SKILL_LIST => {
             if let Some(ClientSession::InGame(session)) = world.clients.get(&client_id) {
                 refresh_skill_list(world, session.player_object_id());
@@ -179,7 +164,6 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::CANNOT_MOVE_ANYMORE => {
             crate::game_loop::space::position::handle_cannot_move_anymore(world, client_id, body)
         }
-        // MoveWithDelta: Java reads dx/dy/dz and its `runImpl` is empty.
         cop::MOVE_WITH_DELTA => {}
         // RequestSocialAction / ChangeMoveType2 / ChangeWaitType2: the
         // client's `/social…`, walk/run and sit/stand toggles.
@@ -195,7 +179,6 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
                 crate::game_loop::space::visibility::resend_visible_info(world, client_id, player);
             }
         }
-        // RequestNetPing (IN_GAME): answered with `NetPing(gameTime)`.
         cop::NET_PING => {
             if let Some(cs @ ClientSession::InGame(_)) = world.clients.get(&client_id) {
                 cs.send(server_packets::net_ping(
@@ -203,29 +186,20 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
                 ));
             }
         }
-        // Read-and-drop in CT_0: `RequestPledgeExtendedInfo` (empty
-        // `runImpl`), `GameGuardReply` (stores a flag nothing reads), and the
-        // two `ClientPackets` rows with a `null` handler
-        // (`RequestSurrenderPersonally`, `RequestBuyProcure`).
+        // Nothing needs these packets.
         cop::REQUEST_PLEDGE_EXTENDED_INFO
         | cop::GAME_GUARD_REPLY
         | cop::REQUEST_SURRENDER_PERSONALLY
         | cop::REQUEST_BUY_PROCURE => {}
-        // RequestReply{Start,Stop,Surrender}PledgeWar are ignored on purpose,
-        // a deliberate difference from CT_0. They answer a "do you accept?"
-        // question the server never asks: declaring, stopping and
-        // surrendering act at once. CT_0 still runs them on whoever has a
-        // request pending with the player, a party or trade invite included,
-        // with no check. A forged "yes" to a party invite would make the
-        // inviter's clan declare (or stop) war on the player's clan, and a
-        // clanless inviter makes the Java throw.
+        // The answers to a clan war request are ignored on purpose. Wars start and end
+        // without asking the other clan, so no client has a reason to send them. Handling
+        // them would let a forged answer to another request, such as a party invite, start
+        // a war.
         cop::REQUEST_REPLY_START_PLEDGE_WAR
         | cop::REQUEST_REPLY_STOP_PLEDGE_WAR
         | cop::REQUEST_REPLY_SURRENDER_PLEDGE_WAR => {}
-        // `RequestSiegeInfo` is an **empty handler** in this Java build (both
-        // `readImpl` and `runImpl` are no-ops) — the `SiegeInfo` window is
-        // pushed by the castle Siege Manager's bypass instead. Accepted and
-        // dropped, exactly as Java does.
+        // The siege window is opened by the siege manager of the castle, not by this
+        // packet.
         cop::REQUEST_SIEGE_INFO => {}
         cop::REQUEST_SHORT_CUT_REG => handle_request_short_cut_reg(world, client_id, body),
         cop::REQUEST_SHORT_CUT_DEL => handle_request_short_cut_del(world, client_id, body),
@@ -239,31 +213,25 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
             crate::game_loop::moderation::petition::on_request_petition_cancel(world, client_id)
         }
         cop::REQUEST_BYPASS_TO_SERVER => handle_request_bypass_to_server(world, client_id, body),
-        // RequestSiegeAttackerList / RequestSiegeDefenderList (G24): view a
-        // castle's registered attackers / owner + defenders.
         cop::REQUEST_SIEGE_ATTACKER_LIST => {
             crate::game_loop::siege::handle_request_siege_attacker_list(world, client_id, body)
         }
         cop::REQUEST_SIEGE_DEFENDER_LIST => {
             crate::game_loop::siege::handle_request_siege_defender_list(world, client_id, body)
         }
-        // RequestJoinSiege (G24): a clan leader registers/cancels for a siege.
         cop::REQUEST_JOIN_SIEGE => {
             crate::game_loop::siege::handle_request_join_siege(world, client_id, body)
         }
-        // RequestConfirmSiegeWaitingList (G24): the owner approves/rejects a
-        // pending defender clan.
+        // The owner accepts or refuses a clan that wants to defend.
         cop::REQUEST_CONFIRM_SIEGE_WAITING_LIST => {
             crate::game_loop::siege::handle_request_confirm_siege_waiting_list(
                 world, client_id, body,
             )
         }
-        // RequestSetCastleSiegeTime (G24): the owner picks the siege hour.
         cop::REQUEST_SET_CASTLE_SIEGE_TIME => {
             crate::game_loop::siege::handle_request_set_castle_siege_time(world, client_id, body)
         }
-        // RequestShowBoard (IN_GAME): the community-board button → open at
-        // `BBSDefault` (`_bbshome`). Body is one unused int.
+        // The button for the community board. It opens the page set in `BBSDefault`.
         cop::REQUEST_SHOW_BOARD => {
             let command = world.cfg.community_board.bbs_default.clone();
             crate::game_loop::community_board::handle_parse_command(world, client_id, &command);
@@ -279,8 +247,7 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
                 );
             }
         }
-        // SendBypassBuildCmd (IN_GAME): the `//command` GM bar → admin command
-        // with the `admin_` prefix Java prepends.
+        // The `//command` bar of game masters.
         cop::SEND_BYPASS_BUILD_CMD => {
             if let Some(cmd) = cp::social::read_build_command(body)
                 && !cmd.is_empty()
@@ -298,14 +265,10 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::BYPASS_USER_CMD => {
             super::user_commands::handle_bypass_user_cmd(world, client_id, body)
         }
-        // DlgAnswer (IN_GAME): reply to a ConfirmDlg. Several flows share the
-        // packet — a resurrection proposal, a Summon Friend prompt, `.offline`
-        // and the admin confirm — so each claimant reports whether the reply
-        // was its own and the admin handler takes what is left.
+        // The answer to a yes/no window. Several systems open such windows, so each one
+        // checks whether the answer is its own.
         cop::DLG_ANSWER => dispatch_dlg_answer(world, client_id, body),
-        // RequestActionUse (IN_GAME): the action bar's non-skill buttons,
-        // dispatched through `ActionData.xml`'s handler table
-        // (`player_actions`) exactly as Java's `PlayerActionHandler` map is.
+        // The buttons of the action bar that are not skills.
         cop::REQUEST_ACTION_USE => {
             super::actions::handle_request_action_use(world, client_id, body)
         }
@@ -324,8 +287,6 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::REQUEST_SELL_ITEM => {
             crate::game_loop::commerce::shop::handle_request_sell_item(world, client_id, body)
         }
-        // RequestBuySeed (IN_GAME): a player buys seeds at a Manor Manager.
-        // Gated on `AllowManor` (off on this dist) like the rest of the system.
         cop::REQUEST_BUY_SEED if world.cfg.general.allow_manor => {
             crate::game_loop::manor::handle_request_buy_seed(world, client_id, body)
         }
@@ -344,8 +305,6 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::REQUEST_PRIVATE_STORE_BUY => {
             crate::game_loop::commerce::private_store::handle_buy(world, client_id, body)
         }
-        // The buy-store half (G15's deferred sibling, landed with the
-        // remaining-ports audit's row 6).
         cop::REQUEST_PRIVATE_STORE_MANAGE_BUY => {
             crate::game_loop::commerce::private_store::open_manage_buy(world, client_id)
         }
@@ -558,11 +517,12 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::REQUEST_SEND_FRIEND_MSG => {
             friends::handle_request_send_friend_msg(world, client_id, body)
         }
-        // RequestShowMiniMap (IN_GAME): empty body; CT_0 answers
-        // `ShowMiniMap(1665)` with the Seven Signs period.
         cop::REQUEST_SHOW_MINI_MAP => {
             if let Some(cs @ ClientSession::InGame(_)) = world.clients.get(&client_id) {
-                cs.send(server_packets::show_mini_map(1665, world.seven_signs.period as u8));
+                cs.send(server_packets::show_mini_map(
+                    1665,
+                    world.seven_signs.period as u8,
+                ));
             }
         }
         // RequestRecipeBookOpen (IN_GAME): the "Common Craft" / "Dwarven Craft"
@@ -616,7 +576,6 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
                 );
             }
         }
-        // Henna / dye symbols (G16).
         cop::REQUEST_HENNA_ITEM_LIST => {
             crate::game_loop::character::henna::handle_item_list(world, client_id)
         }
@@ -646,9 +605,7 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::LOGOUT => handle_logout(world, client_id),
         cop::REQUEST_RESTART => handle_request_restart(world, client_id),
         cop::EX_PACKET => on_ex_packet(world, client_id, body),
-        // No arm claims it. Every opcode this chronicle defines has one, so
-        // this is a client sending something else — bounded and warned rather
-        // than logged per packet at `error!`, see `probes`.
+        // The client sent an opcode that Interlude does not have. See `probes`.
         _ => report_probe(world, client_id, Probe::Opcode(opcode, body)),
     }
 }
@@ -664,7 +621,7 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
         "client {client_id} → ex-opcode 0x{sub:04x} ({} B)",
         ex_body.len()
     );
-    // Every CT_0 `ExClientPackets` row is IN_GAME only.
+    // All extended packets need a character in the world.
     if world.player_oid(client_id).is_none() {
         return;
     }
@@ -683,8 +640,7 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
         exop::REQUEST_CONFIRM_CANCEL_ITEM => {
             augment::handle_confirm_cancel_item(world, client_id, ex_body)
         }
-        // RequestManorList (IN_GAME): CT_0 answers with every castle (id +
-        // name), sorted by id, whatever `AllowManor` says.
+        // Answers with all castles, even if `AllowManor` is off.
         exop::REQUEST_MANOR_LIST => {
             let mut castles: Vec<(i32, String)> = world
                 .castles
@@ -701,21 +657,17 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
         exop::REQUEST_PROCURE_CROP_LIST if world.cfg.general.allow_manor => {
             crate::game_loop::manor::handle_request_procure_crop_list(world, client_id, ex_body);
         }
-        // RequestSetSeed / RequestSetCrop (IN_GAME): the manor owner submits the
-        // next-period seed/crop setup through the chamberlain's edit windows.
-        // Gated on `AllowManor` (off on this dist) like the rest of the system.
+        // The castle owner sets the seeds and crops of the next period.
         exop::REQUEST_SET_SEED if world.cfg.general.allow_manor => {
             crate::game_loop::manor::handle_request_set_seed(world, client_id, ex_body);
         }
         exop::REQUEST_SET_CROP if world.cfg.general.allow_manor => {
             crate::game_loop::manor::handle_request_set_crop(world, client_id, ex_body);
         }
-        // Olympiad observer mode (G25): leave observing, or (re)open the
-        // ongoing-match list. The list request/refresh just re-sends it.
+        // Olympiad observers: stop watching, or open the list of matches.
         exop::REQUEST_OLYMPIAD_OBSERVER_END => {
             if let Some(ClientSession::InGame(session)) = world.clients.get(&client_id) {
                 let player = session.player_object_id();
-                // Java's `if player.inObserverMode()` guard.
                 if crate::game_loop::olympiad::is_observing(world, player) {
                     crate::game_loop::olympiad::leave_observer(world, client_id, player);
                 }
@@ -737,8 +689,6 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
                 world, client_id, ex_body,
             )
         }
-        // Skill enchanting (G19): the enchant window's info/detail queries and
-        // the enchant itself.
         exop::REQUEST_EX_ENCHANT_SKILL_INFO => {
             crate::game_loop::skills::enchant::handle_request_enchant_skill_info(
                 world, client_id, ex_body,
@@ -749,8 +699,7 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
                 world, client_id, ex_body,
             )
         }
-        // RequestWriteHeroWords (IN_GAME): a hero sets the words shown atop
-        // their diary (`Hero.setHeroMessage`, at most 300 characters).
+        // A hero sets the message shown on top of the diary.
         exop::REQUEST_WRITE_HERO_WORDS => {
             handle_request_write_hero_words(world, client_id, ex_body)
         }
@@ -761,7 +710,7 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
                 crate::game_loop::activities::fishing::championship::show_this_week(world, player);
             }
         }
-        // RequestPCCafeCouponUse: CT_0 only logs the coupon string.
+        // The coupon has no effect.
         exop::REQUEST_PC_CAFE_COUPON_USE => {}
         exop::REQUEST_DUEL_START => duel::handle_request_duel_start(world, client_id, ex_body),
         exop::REQUEST_DUEL_ANSWER_START => {
@@ -800,7 +749,6 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
         exop::REQUEST_CHANGE_PARTY_LEADER => {
             party::handle_request_change_party_leader(world, client_id, ex_body)
         }
-        // Clan ranks & power grades (G18 slice 3).
         exop::REQUEST_PLEDGE_POWER_GRADE_LIST => {
             crate::game_loop::clans::handle_request_pledge_power_grade_list(world, client_id)
         }
@@ -861,12 +809,9 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
     }
 }
 
-/// CT_0 `ClientPackets` connection states, mapped onto the port's session
-/// lifecycle: CONNECTED = `Connecting`, AUTHENTICATED = `Authenticated` /
-/// `InLobby` (character selection), ENTERING = `Entering`, IN_GAME =
-/// `InGame`. `ProtocolVersion` is consumed by the network task before the
-/// game thread ever sees a packet, so a late one is dropped here; `0xD0` is
-/// valid in every state and gated per sub-opcode in [`on_ex_packet`].
+/// Which opcodes a client may send in its current state. Extended packets (0xD0) are
+/// allowed here and checked again in [`on_ex_packet`]. The network code already handled
+/// `ProtocolVersion`, so another one is dropped.
 fn opcode_allowed(session: Option<&ClientSession>, opcode: u8) -> bool {
     let Some(session) = session else {
         return false;
@@ -981,9 +926,7 @@ fn is_refused_to_spectators(opcode: u8) -> bool {
     )
 }
 
-/// Port of `clientpackets/RequestWriteHeroWords.runImpl`. Like Java's
-/// `Hero.HERO_MESSAGE`, the words go to `heroes.message` on shutdown
-/// (`olympiad::save_hero_messages`).
+/// A hero sets the message for the hero list. It is saved when the server shuts down.
 fn handle_request_write_hero_words(world: &mut World, client_id: u32, ex_body: &[u8]) {
     let Some(words) = commons::network::PacketReader::new(ex_body).read_string() else {
         return;
@@ -1006,13 +949,15 @@ fn handle_request_write_hero_words(world: &mut World, client_id: u32, ex_body: &
     }
 }
 
-/// Port of `clientpackets/RequestGetBossRecord.runImpl` → `ExGetBossRecord`
-/// (ranking, total and per-boss points from `RaidBossPointsManager`).
+/// Shows the raid points of the player for each boss, the total and the rank.
 fn handle_request_get_boss_record(world: &mut World, client_id: u32) {
     let Some(ClientSession::InGame(s)) = world.clients.get(&client_id) else {
         return;
     };
-    s.send(crate::game_loop::npc::raid_points::boss_record(world, s.player_object_id()));
+    s.send(crate::game_loop::npc::raid_points::boss_record(
+        world,
+        s.player_object_id(),
+    ));
 }
 
 /// Log an unrecognised request once per connection (see
@@ -1024,10 +969,8 @@ pub(super) fn report_probe(world: &mut World, client_id: u32, probe: Probe<'_>) 
     }
 }
 
-/// The `DlgAnswer` claim chain: which system does a `ConfirmDlg` answer
-/// belong to? Tried in order — revive request, then the message-id-matched
-/// prompts (Summon Friend, `.offline`'s exit confirm) — with the admin
-/// command confirms as the unclaimed fallback.
+/// Finds the system that asked the question. If none claims the answer, it belongs to a
+/// command of a game master.
 fn dispatch_dlg_answer(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(answer) = cp::social::DlgAnswer::read(body) else {
         return;
@@ -1038,10 +981,8 @@ fn dispatch_dlg_answer(world: &mut World, client_id: u32, body: &[u8]) {
     };
     let claimed = oid
         .is_some_and(|oid| crate::game_loop::death::handle_revive_answer(world, oid, answer.answer == 1))
-        // Summon Friend, matched by the echoed message id as Java's
-        // `DlgAnswer` does. `requester_id` is checked inside: the client
-        // echoes which summoner it is answering, and a prompt must not be
-        // answered into a *different* summoner's teleport.
+        // Summon Friend. The answer also names the summoner, so that it cannot be used for
+        // another one.
         || (answer.message_id
             == server_packets::sm_ids::S1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT as i32
             && oid.is_some_and(|oid| {
@@ -1052,14 +993,11 @@ fn dispatch_dlg_answer(world: &mut World, client_id: u32, body: &[u8]) {
                     answer.answer == 1,
                 )
             }))
-        // `MercTicket`'s "Place $s1 in the current location and direction" —
-        // claimed by the pending ticket on the player rather than the message
-        // id, since Java gates it on `removeAction(MERCENARY_CONFIRM)`.
+        // The question whether to place a mercenary.
         || oid.is_some_and(|oid| {
             crate::game_loop::siege::handle_mercenary_confirm(world, oid, answer.answer == 1)
         })
-        // `.offline`'s "Do you wish to exit the game?" — matched by the
-        // echoed message id, as Java's `DlgAnswer` does.
+        // The question of the `.offline` command.
         || (answer.message_id == server_packets::sm_ids::DO_YOU_WISH_TO_EXIT_THE_GAME as i32
             && crate::game_loop::commerce::offline_trade::handle_exit_game_answer(world, client_id, answer.answer == 1));
     if !claimed {
@@ -1067,23 +1005,11 @@ fn dispatch_dlg_answer(world: &mut World, client_id: u32, body: &[u8]) {
     }
 }
 
-/// `Config.DEBUG_CLIENT_PACKETS` / `DEBUG_EX_CLIENT_PACKETS`: trace one inbound
-/// packet, honouring `ExcludedPacketList`.
+/// The log line for a client packet, if `DebugClientPackets` or `DebugExClientPackets` is
+/// on. `ExcludedPacketList` can leave out packets by the same text, for example `0x49` or
+/// `0xD0:0x005F`.
 ///
-/// **One documented difference from Java, and it is visible to an operator.**
-/// Java logs the packet's *class* name (`Say2`, `RequestBypassToServer`) and
-/// matches `ExcludedPacketList` against that. The port has no per-packet type —
-/// packets are opcodes dispatched to functions — and the two opcode tables hold
-/// 514 constants between them, so a hand-written name table would be large and
-/// would rot silently the first time an opcode moved. The trace therefore names
-/// the **opcode**, and the exclusion list matches the same text
-/// (`0x49`, `0xD0:0x005F`), case-insensitively.
-///
-/// Java's `else if (DEBUG_UNKNOWN_PACKETS)` is **nested inside** the trace
-/// switch, so an unknown opcode is logged only while tracing is on at all —
-/// which is why `DebugUnknownPackets = True` is inert on this dist. Reproduced
-/// as written; the port's separate unconditional `error!` for an unhandled
-/// opcode is a deliberate deviation documented on the config field.
+/// `DebugUnknownPackets` only has an effect if one of these two is on.
 pub(crate) fn client_packet_trace_line(
     world: &World,
     opcode: u16,

@@ -14,22 +14,14 @@ use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
-/// `Player.doDie`: mark dead, stop everything, apply the XP penalty,
-/// broadcast `Die` with the to-village flag.
+/// A player dies: everything stops, the losses are applied, and the choice where to restart
+/// is shown.
 pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32) {
     if crate::game_loop::olympiad::in_match(world, player_oid) {
         crate::game_loop::olympiad::fighter_falls(world, player_oid);
         return;
     }
-    // Every consequence of this death is Java's `killer.getActingPlayer()`, not
-    // "the killer object": a kill landed by someone's **summon** carries the
-    // same PK counter, karma, clan-war credit and exp-penalty relief as one
-    // they landed themselves.
-    //
-    // Resolved once at the top rather than at each site. It was previously
-    // shadowed part-way down, which happened to cover everything below it —
-    // but any code added *above* that point would silently have used the raw
-    // id, and there is no signal when that goes wrong.
+    // A kill by a summon counts as a kill by its owner.
     let killer_oid = crate::game_loop::combat::pvp::acting_player(world, killer_oid);
     let level_at_death = crate::game_loop::helpers::level_of(world, player_oid).unwrap_or(1);
     {
@@ -58,35 +50,24 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     }
     // C4 `User::Die` closes the trade before anything is dropped.
     crate::game_loop::commerce::trade::cancel_open_trade(world, player_oid);
-    // Any cast dies with the caster (`abortCast`; also stops pre-launch
-    // packets via the seq mismatch).
     crate::game_loop::skills::cast::abort_cast(world, player_oid);
     crate::game_loop::skills::cubic::remove_all_cubics(world, player_oid);
     crate::game_loop::activities::fishing::stop_fishing(world, player_oid);
 
     crate::game_loop::seven_signs::rift::on_player_died(world, player_oid);
 
-    // `Player.doDie`'s `stopWaterTask()`: a corpse doesn't drown. Without this
-    // the breath gauge would keep ticking damage into a dead body, and the bar
-    // would still be on screen at the death dialog.
+    // A dead player does not drown any more, and the bar disappears.
     crate::game_loop::space::water::stop_water_task(world, player_oid);
 
-    // `Playable.doDie` → `killer.onKillUpdatePvPKarma(this)`: a player killer
-    // takes the PvP/PK consequences (counters, karma) for this death.
     if world.objects.has_component::<Player>(&killer_oid) {
         crate::game_loop::combat::pvp::on_kill_update_pvp_karma(world, killer_oid, player_oid);
-        // `Player.doDie`'s pvp/pk item reward (`Custom/PvpRewardItem.ini`),
-        // paid to the killer and chosen by whether the victim was flagged. Its
-        // own zone/instance guards live in the config, so it runs even where
-        // the karma block above bails out.
+        // The killer may get an item (`PvpRewardItem.ini`), depending on whether the victim
+        // was flagged.
         crate::game_loop::combat::pvp::pay_kill_reward(world, killer_oid, player_oid);
     }
 
-    // Java `Player.doDie`: losing a cursed weapon on death is an if/else-if
-    // chain with the rest — a cursed wielder drops *the weapon* (or it
-    // vanishes on the disappear roll) and takes no item drop, clan
-    // reputation change or exp loss. A victim of a cursed-weapon wielder
-    // (`pk == null || !pk.isCursedWeaponEquipped()`) is spared all three too.
+    // The bearer of a cursed weapon loses only the weapon: no items, no clan reputation and
+    // no XP. A victim of such a bearer loses none of these either.
     let was_cursed = world
         .objects
         .get_component::<Player>(&player_oid)
@@ -102,8 +83,7 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         use crate::game_loop::space::zones::has_zone_flag;
         let inside_pvp_zone = has_zone_flag(world, player_oid, ZoneKind::Pvp);
         let inside_siege_zone = has_zone_flag(world, player_oid, ZoneKind::Siege);
-        // `PeaceZoneDeathNoPenalty`: a town death drops nothing and costs no
-        // exp. (CT_0's `ONLY_PVE` zone has no zone in the datapack.)
+        // With `PeaceZoneDeathNoPenalty` a death in town costs no items and no XP.
         let peace_zone_no_penalty = world.cfg.character.peace_zone_death_no_penalty
             && has_zone_flag(world, player_oid, ZoneKind::Peace);
         if !peace_zone_no_penalty {
@@ -111,15 +91,10 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
             drop_player_items(world, player_oid, killer_oid);
         }
 
-        // Clan reputation for a mutual-war or siege kill.
         crate::game_loop::clans::wars::reputation_on_player_kill(world, killer_oid, player_oid);
 
-        // Death XP penalty: `PLAYER_DELEVEL && !isLucky() && (insideSiegeZone
-        // || !insidePvpZone) && !isOnEvent() && !peaceZoneNoPenalty` (Lucky
-        // is checked in `apply_death_exp_penalty_ex`). An arena death is free;
-        // a siege-zone death costs a quarter, as does a death to a clan the
-        // victim's clan has declared war on (`isAtWarWith(pk)`, one-way,
-        // neither in the academy).
+        // A death in an arena costs no XP. In a siege zone, or against a clan that the
+        // victim's clan is at war with, it costs a quarter.
         let is_spared_by_charm =
             inside_siege_zone && super::charm_of_courage::use_up(world, player_oid);
         if world.cfg.character.player_delevel
@@ -139,13 +114,10 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         }
     }
 
-    // `Player.doDie`: "calculate death penalty buff" — CT_0's Death Penalty
-    // (skill 5076), which runs its own zone/Lucky/GM exemptions.
     super::death_penalty::calculate(world, player_oid, killer_oid);
 
-    // `Playable.doDie`'s buff block: death normally strips everything, unless
-    // Noblesse Blessing is up — then only the blessing goes. It comes after the
-    // penalties, which the buffs may lower: Fortune of Noblesse for one (aCis).
+    // The buffs go only after the penalties, because some of them lower the penalties, for
+    // example Fortune of Noblesse (aCis).
     stop_effects_on_death(world, player_oid);
 
     let opts = die_options(world, player_oid);
@@ -159,8 +131,8 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         ),
     );
 
-    // `Instance.onDeath`: a corpse in an instance is expelled after
-    // `EjectDeadPlayerTime` minutes unless it is resurrected first.
+    // A dead player who is not resurrected must leave the instance after
+    // `EjectDeadPlayerTime` seconds.
     crate::game_loop::space::instances::arm_eject_on_death(world, player_oid);
 
     reduce_karma_on_death(world, player_oid, level_at_death);
@@ -183,21 +155,11 @@ fn reduce_karma_on_death(world: &mut World, player_oid: i32, level_at_death: i32
     }
 }
 
-/// `Playable.doDie`'s effect block.
+/// Death removes all buffs except those that stay after death. With Noblesse Blessing or a
+/// self-resurrection such as Salvation (1410) only that one buff is lost, and the others
+/// stay. Losing the self-resurrection is what offers the player to come back to life.
 ///
-/// Java: a `NOBLESS_BLESSING` (or `RESURRECTION_SPECIAL`) holder stops *only*
-/// that effect and keeps the rest of its buffs through death and the following
-/// resurrection; everyone else runs
-/// `stopAllEffectsExceptThoseThatLastThroughDeath`, which strips every active
-/// buff whose skill isn't `<stayAfterDeath>`.
-///
-/// Both flags spare the buff list as of G34 S4: `ResurrectionSpecial`
-/// (Salvation 1410, Soul of the Phoenix 438) landed the second source, and
-/// being stripped here is exactly what fires its revive proposal.
-///
-/// Passive entries are skipped: Java's sweep runs over `EffectList._actives`
-/// only, while this port parks the grade-penalty passives in the same `Buffs`
-/// vec — dropping those would silently unwind a passive's stat pump on death.
+/// Passives are in the same list but stay.
 #[cfg(test)]
 pub(crate) fn stop_effects_on_death_for_test(world: &mut World, player_oid: i32) {
     stop_effects_on_death(world, player_oid);
@@ -206,16 +168,12 @@ pub(crate) fn stop_effects_on_death_for_test(world: &mut World, player_oid: i32)
 fn stop_effects_on_death(world: &mut World, player_oid: i32) {
     use crate::model::skill::effect_flag;
 
-    // Java tests the two flags separately but does the same thing for each:
-    // stop that one effect, keep the rest.
     let sparing = effect_flag::NOBLESS_BLESSING | effect_flag::RESURRECTION_SPECIAL;
     let blessed = crate::game_loop::abnormal::flags_of(world, player_oid) & sparing != 0;
     crate::game_loop::skills::effects::expire_buffs_where(world, player_oid, |world, buff| {
         !buff.passive
             && if blessed {
-                // `stopEffects(EffectFlag.NOBLESS_BLESSING)` /
-                // `stopEffects(EffectFlag.RESURRECTION_SPECIAL)` — that effect
-                // and nothing else.
+                // Only the buff that spares the others is lost.
                 buff.effect_flags & sparing != 0
             } else {
                 !world
@@ -227,12 +185,10 @@ fn stop_effects_on_death(world: &mut World, player_oid: i32) {
     });
 }
 
-/// Java `Player.isLucky()` — `getLevel() <= 9 && isAffectedBySkill(194)`.
-///
-/// Lucky is a passive skill that every new character knows. A beginner who has it loses
-/// no experience and no items at death.
+/// Whether a beginner is protected by the passive skill Lucky, up to level 9. Such a player
+/// loses no experience and no items at death.
 pub(crate) fn is_lucky(world: &World, player_oid: i32) -> bool {
-    /// `CommonSkill.LUCKY`.
+    /// The Lucky skill of new characters.
     const LUCKY_SKILL_ID: i32 = 194;
     world
         .objects
@@ -244,9 +200,8 @@ pub(crate) fn is_lucky(world: &World, player_oid: i32) -> bool {
             .is_some_and(|book| book.0.contains_key(&LUCKY_SKILL_ID))
 }
 
-/// `calculateDeathExpPenalty`'s killer branch — which of the three
-/// `REDUCE_EXP_LOST_BY_*` stats scales the loss. Java's `if/else if` order is
-/// raid → monster → playable, and a `null` killer skips all three.
+/// The factor for the lost XP from the skill that fits the killer: a raid boss, a monster
+/// or a player.
 fn reduce_exp_lost_mul(world: &World, player_oid: i32, killer_oid: Option<i32>) -> f64 {
     use crate::model::stats::Stat;
     let Some(killer) = killer_oid else {
@@ -276,22 +231,15 @@ pub(crate) fn apply_death_exp_penalty(world: &mut World, player_oid: i32) {
     apply_death_exp_penalty_ex(world, player_oid, false, None);
 }
 
-/// `Player.calculateDeathExpPenalty` + `PlayableStat.removeExp` + the SM 539
-/// notice. `at_war_with_killer` quarters the loss (Java's `atWar`: a clan-war
-/// death or a death inside a siege zone).
+/// Takes the XP that a death costs and tells the player. `at_war_with_killer` lowers the
+/// loss to a quarter. It is also set for a death in a siege zone.
 pub(crate) fn apply_death_exp_penalty_ex(
     world: &mut World,
     player_oid: i32,
     at_war_with_killer: bool,
-    // Java `calculateDeathExpPenalty(killer)` — the killer picks which of the
-    // three `REDUCE_EXP_LOST_BY_*` stats applies. `None` is Java's
-    // `killer == null`, which skips the whole branch.
+    // Without a killer no skill lowers the loss.
     killer_oid: Option<i32>,
 ) {
-    // `Player.doDie`: "Should not penalize player when lucky, in a PvP zone or
-    // event" — `isLucky()` is `getLevel() <= 9 && isAffectedBySkill(LUCKY)`,
-    // i.e. the newbie passive Lucky (194). Ported here rather than at the call
-    // site because every caller of this function is a death penalty (G34 S4).
     if is_lucky(world, player_oid) {
         return;
     }
@@ -314,12 +262,10 @@ pub(crate) fn apply_death_exp_penalty_ex(
             world.data.experience.exp_for_level(max_level),
         )
     };
-    // `calculateDeathExpPenalty`'s killer branch: a raid, an ordinary monster
-    // or a playable each scale the lost *percentage* by their own stat
-    // (`Residence Death Fortune` 610 grants the mob one at ×0.88).
+    // Raids, monsters and players each have their own stat that lowers the loss. Residence
+    // Death Fortune (610), for example, lowers that for monsters by 12 %.
     let mut percent = percent * reduce_exp_lost_mul(world, player_oid, killer_oid);
-    // `if (getKarma() > 0) percentLost *= RATE_KARMA_EXP_LOST;` —
-    // a PK can be made to lose more (or less) than everyone else. 1 here.
+    // A setting can make players with karma lose more XP.
     if world
         .objects
         .get_component::<Player>(&player_oid)
@@ -329,7 +275,7 @@ pub(crate) fn apply_death_exp_penalty_ex(
     }
     let level_exp = hi - lo;
     let mut lost = ((level_exp as f64) * percent / 100.0).round() as i64;
-    // "Capping loss to 10% of current level experience."
+    // The loss is at most 10 % of the XP that the level needs.
     lost = lost.min(level_exp / 10);
     if at_war_with_killer
         || crate::game_loop::seven_signs::festival::is_inside_a_hall(world, player_oid)
@@ -337,7 +283,7 @@ pub(crate) fn apply_death_exp_penalty_ex(
         lost /= 4;
     }
 
-    // `removeExp` keeps at least 1 exp; the loss may drop several levels.
+    // At least 1 XP stays. The loss may cost several levels.
     lost = lost.min(exp - 1).max(0);
     if lost == 0 {
         return;
@@ -346,8 +292,7 @@ pub(crate) fn apply_death_exp_penalty_ex(
     let new_exp = exp - lost;
     if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
         p.exp = new_exp;
-        // Java keeps `_expBeforeDeath` and subtracts; the difference is the
-        // only thing a resurrection reads, so record that directly.
+        // A resurrection gives back a part of this.
         p.lost_exp_on_death = lost;
     }
     send_sm_to_player(

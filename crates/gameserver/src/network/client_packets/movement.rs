@@ -3,10 +3,9 @@
 
 use commons::network::PacketReader;
 
-/// Port of `clientpackets/MoveToLocation` (`cddddddd`): target x/y/z, origin
-/// x/y/z, movement mode (0 = cursor keys, 1 = mouse). `origin_x/y/z` is only
-/// used for the same-origin/target "stop" check; the server's own position is
-/// the authoritative start point.
+/// Moves the character (0x01): the target, the client's own position, and whether the
+/// keyboard (0) or the mouse (1) was used. The client's position only serves to detect a
+/// stop, when it equals the target. The server starts from the position it knows.
 pub struct MoveToLocation {
     pub target_x: i32,
     pub target_y: i32,
@@ -39,9 +38,8 @@ impl MoveToLocation {
     }
 }
 
-/// Port of `clientpackets/ValidatePosition` (`cddddd`) — the client's
-/// periodic position report. The trailing vehicle id is read and discarded,
-/// as Java does.
+/// The client regularly reports its position (0x48). The packet ends with the id of a boat,
+/// which is not used.
 pub struct ValidatePosition {
     pub x: i32,
     pub y: i32,

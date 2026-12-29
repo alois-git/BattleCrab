@@ -1,5 +1,4 @@
-//! Covert Business (294) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00294_CovertBusiness/Q00294_CovertBusiness.java`.
+//! Quest 294: Covert Business.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

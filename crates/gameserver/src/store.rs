@@ -1,21 +1,9 @@
-//! The ECS object store — stage 2 of the `bevy_ecs` adoption
-//! (PLAN_ECS_STAGE2 §4). One `bevy_ecs::World` holds **all** world objects
-//! (players and NPCs alike) as entities distinguished by their components
-//! (`Player`/`Npc` residual cores double as the kind markers), plus one
-//! object-id → [`Entity`] index (Java's `World._allObjects` role — the id
-//! ranges are disjoint: NPCs allocate from `FIRST_NPC_OBJECT_ID` up,
-//! persistent ids from the DB counter up).
+//! All players and NPCs in one `bevy_ecs` world, with an index from object id to
+//! [`Entity`].
 //!
-//! - Components live in bevy's archetype tables, so the hot per-tick sweeps
-//!   (`for_each_mut` in the movement/AI/stance systems) are dense,
-//!   cache-friendly table iteration; presence-based components (`Movement`,
-//!   `Casting`, `Intent`) make those sweeps visit only the entities that
-//!   carry them.
-//! - By-id access stays O(1) through the index (`id → Entity → table row`).
-//! - The single-owner model from `THREADING_MODEL.md` is unchanged: the
-//!   store lives inside `World`, mutated by the game thread alone; object
-//!   ids (`i32`) remain the only key the game logic speaks — `Entity` never
-//!   leaves this module's API surface.
+//! The `Player` and `Npc` components tell the two apart. Components such as `Movement` or
+//! `Casting` exist only while they apply, so a sweep over them visits only the objects
+//! concerned. The rest of the game knows only object ids, never an `Entity`.
 use bevy_ecs::bundle::Bundle;
 use bevy_ecs::component::{Component, Mutable};
 use bevy_ecs::entity::Entity;
@@ -26,8 +14,8 @@ use bevy_ecs::world::{Mut, World as EcsWorld};
 #[derive(Default)]
 pub struct EntityStore {
     ecs: EcsWorld,
-    /// Game object id → ECS entity. FxHash — the id is internal, and this map
-    /// fronts every by-id component access in the server.
+    /// The entity of each object id. Every access by id goes through it, so it uses a fast
+    /// hash.
     index: rustc_hash::FxHashMap<i32, Entity>,
 }
 
@@ -46,9 +34,7 @@ impl EntityStore {
         self.index.insert(id, entity);
     }
 
-    /// Remove the object and every component with it. Callers that need
-    /// state for a last rite (persistence snapshot, respawn bookkeeping)
-    /// must gather it **before** despawning — components drop here.
+    /// Removes the object with all its components. Read what you still need from it first.
     pub fn despawn(&mut self, id: &i32) -> bool {
         match self.index.remove(id) {
             Some(entity) => {
@@ -82,12 +68,11 @@ impl EntityStore {
         self.get_component::<C>(id).is_some()
     }
 
-    /// Borrow several components of one object at once, mutably-disjoint by
-    /// type: `store.get_many_mut::<(&mut Position, &Player)>(&id)`. `None`
-    /// when the id is dead or the entity lacks one of the requested
-    /// components. NOTE: `Option<&C>` in `Q` errors (instead of matching
-    /// as absent) while `C` was never registered — prefer a separate
-    /// `has_component` probe over optional fetches here.
+    /// Borrows several components of one object: `store.get_many_mut::<(&mut Position,
+    /// &Player)>(&id)`. `None` if the object does not exist or lacks one of them.
+    ///
+    /// Do not use `Option<&C>`: it fails if no object ever had `C`. Use `has_component`
+    /// instead.
     pub fn get_many_mut<Q>(&mut self, id: &i32) -> Option<Q::Item<'_, 'static>>
     where
         Q: ReleaseStateQueryData + SingleEntityQueryData,
@@ -96,28 +81,23 @@ impl EntityStore {
         self.ecs.entity_mut(entity).into_components_mut::<Q>().ok()
     }
 
-    /// Add (or replace) components on an existing object — the insert half
-    /// of presence-based state (`Movement`/`Casting`/`Intent`): presence is
-    /// the sweep filter, so "start moving" is a component insert. No-op on a
-    /// dead id.
+    /// Adds or replaces components of an object. Nothing happens if the object does not
+    /// exist.
     pub fn add_components(&mut self, id: &i32, bundle: impl Bundle) {
         if let Some(&entity) = self.index.get(id) {
             self.ecs.entity_mut(entity).insert(bundle);
         }
     }
 
-    /// Remove a presence-based component, returning it (`None` when absent
-    /// or the id is dead) — the "stop moving"/"cast over" half.
+    /// Removes a component and returns it. `None` if the object or the component does not
+    /// exist.
     pub fn remove_component<C: Component>(&mut self, id: &i32) -> Option<C> {
         let entity = *self.index.get(id)?;
         self.ecs.entity_mut(entity).take::<C>()
     }
 
-    /// Sweep every object that has all of `Q`'s components — the per-tick
-    /// system shape (`store.for_each_mut::<(&Movement, &mut Position)>(…)`).
-    /// Builds the `QueryState` per call: construction cost scales with the
-    /// archetype count (a handful), not the entity count, so this stays
-    /// cheap even with the 34.9k-NPC world.
+    /// Runs `f` for every object that has all these components, for example
+    /// `store.for_each_mut::<(&Movement, &mut Position)>(…)`.
     pub fn for_each_mut<Q: IterQueryData>(&mut self, f: impl FnMut(Q::Item<'_, '_>)) {
         let mut query = QueryState::<Q>::new(&mut self.ecs);
         query.iter_mut(&mut self.ecs).for_each(f);
@@ -166,7 +146,6 @@ mod tests {
         assert!(s.get_many_mut::<(&mut Thing, &mut Extra)>(&8).is_none());
         assert!(s.get_many_mut::<(&mut Thing, &mut Extra)>(&9).is_none());
 
-        // Tuple sweep visits only entities that have the full component set.
         let mut seen = Vec::new();
         s.for_each_mut::<(&Thing, &mut Extra)>(|(t, mut e)| {
             e.0 += 1;

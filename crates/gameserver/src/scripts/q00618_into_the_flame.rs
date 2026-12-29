@@ -1,5 +1,4 @@
-//! Into the Flame (618) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00618_IntoTheFlame/Q00618_IntoTheFlame.java`.
+//! Quest 618: Into the Flame.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -8,7 +7,9 @@ use crate::model::quest::state;
 const KLEIN: i32 = 31540;
 const HILDA: i32 = 31271;
 // Monsters
-const KILL_NPCS: [i32; 12] = [21274, 21275, 21276, 21277, 21282, 21283, 21284, 21285, 21290, 21291, 21292, 21293];
+const KILL_NPCS: [i32; 12] = [
+    21274, 21275, 21276, 21277, 21282, 21283, 21284, 21285, 21290, 21291, 21292, 21293,
+];
 // Items
 const VACUALITE_ORE: i32 = 7265;
 const VACUALITE: i32 = 7266;
@@ -89,12 +90,24 @@ impl QuestScript for Q00618IntoTheFlame {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "31540-01.htm" } else { "31540-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31540-01.htm"
+                } else {
+                    "31540-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
                 match ctx.npc_id {
-                    KLEIN => htmltext = if cond == 4 { "31540-04.htm" } else { "31540-03.htm" }.into(),
+                    KLEIN => {
+                        htmltext = if cond == 4 {
+                            "31540-04.htm"
+                        } else {
+                            "31540-03.htm"
+                        }
+                        .into()
+                    }
                     HILDA => match cond {
                         1 => htmltext = "31271-01.htm".into(),
                         2 => htmltext = "31271-03.htm".into(),

@@ -1,7 +1,5 @@
-//! Merchant shop packets, CT_0 (Interlude) layouts: `BuyList` (the buy
-//! window), `SellList` (the sell window, opened by the `Sell` bypass) and
-//! `ShopPreviewList` (the `Wear` try-on window). Every count and price is an
-//! `int` on the wire.
+//! Packets for shops: buying, selling and trying on. All counts and prices are 32-bit
+//! numbers.
 
 use commons::network::PacketWriter;
 
@@ -10,23 +8,21 @@ use crate::data::buy_list_data::{BuyList, Product};
 use crate::model::inventory::Inventory;
 use crate::network::server_packets::opcodes;
 
-/// `ItemTemplate.TYPE1_ITEM_QUESTITEM_ADENA`.
 const TYPE1_ITEM_QUESTITEM_ADENA: i32 = 4;
 
-/// `Int` clamp for the long-valued model fields CT_0 writes as `int`.
+/// Limits a number to 32 bits.
 fn int(v: i64) -> i32 {
     v.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
 }
 
-/// CT_0 `BuyList` — the merchant buy window.
+/// The window for buying from a merchant (0x11).
 ///
-/// `tax_rate` is what the merchant adds to each price, 0.35 for 35 % (0 for the
-/// mercenary manager's lists, the GM shop and the community board). `stock` answers `Product.getCount()`
-/// for each product — 0 for an unlimited one, the remaining count otherwise.
+/// `tax_rate` is added to each price, such as 0.35 for 35 %. It is 0 for mercenary posting,
+/// the GM shop and the community board. `stock` gives how many of an item are left, or 0 if
+/// there is no limit.
 ///
-/// Java writes `_list.size()` for the entry count and *then* skips every
-/// sold-out product, so its own packet claims more rows than it carries.
-/// Counting after the filter, as here, is the only way the client parses it.
+/// Items that are sold out are not sent. They must not be counted either, or the client
+/// reads the packet wrong.
 pub fn buy_list(
     list: &BuyList,
     adena: i64,
@@ -39,8 +35,7 @@ pub fn buy_list(
         .products
         .iter()
         .map(|p| (p, stock(p)))
-        // `if ((product.getCount() > 0) || !product.hasLimitedStock())` — a
-        // sold-out line leaves the window entirely until it restocks.
+        // An item that is sold out is not shown until the shop has it again.
         .filter(|&(p, left)| left > 0 || !p.has_limited_stock())
         .filter_map(|(p, left)| data.item_data.get(p.item_id).map(|t| (p, t, left)))
         .collect();
@@ -72,10 +67,9 @@ pub fn buy_list(
     w.into_bytes()
 }
 
-/// CT_0 `SellList` — the merchant sell window: every unequipped item whose
-/// template is sellable, except the collar of the currently summoned pet
-/// (`active_pet_collar` is that collar's **object** id). Each row carries
-/// reference price / 2 as the unit price.
+/// The window for selling to a merchant (0x10): all items that can be sold and are not
+/// equipped, at half their reference price. The collar of the summoned pet is left out.
+/// `active_pet_collar` is its object id.
 pub fn sell_list(
     inventory: &Inventory,
     data: &GameData,
@@ -111,9 +105,9 @@ pub fn sell_list(
     w.into_bytes()
 }
 
-/// CT_0 `ShopPreviewList` — the `Wear` try-on window: the buy list's equipable
-/// products at or below the player's expertise grade (`expertise` =
-/// `CrystalType.getLevel()` ceiling), each at the flat `wear_price`.
+/// The window for trying on items (0xEF): what the merchant sells and the player can wear.
+/// `expertise` is the highest grade the player can use. Trying on always costs
+/// `wear_price`.
 pub fn shop_preview_list(
     list: &BuyList,
     adena: i64,

@@ -1,5 +1,4 @@
-//! Recover the Farmland (327) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00327_RecoverTheFarmland/Q00327_RecoverTheFarmland.java`.
+//! Quest 327: Recover the Farmland.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -61,7 +60,14 @@ const EXP_REWARD: [(i32, i64); 4] = [
 pub struct Q00327RecoverTheFarmland;
 
 /// Asha restores a relic from 5 pieces, `odds` in `out_of`; otherwise it breaks.
-fn asha_restores(ctx: &mut QuestCtx, pieces: i32, relic: i32, odds: i32, out_of: i32, done: &str) -> Option<String> {
+fn asha_restores(
+    ctx: &mut QuestCtx,
+    pieces: i32,
+    relic: i32,
+    odds: i32,
+    out_of: i32,
+    done: &str,
+) -> Option<String> {
     if ctx.quest_items_count(pieces) < 5 {
         return None;
     }
@@ -112,7 +118,15 @@ impl QuestScript for Q00327RecoverTheFarmland {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[TUREK_ORC_WARLORD, TUREK_ORC_ARCHER, TUREK_ORC_SKIRMISHER, TUREK_ORC_SUPPLIER, TUREK_ORC_FOOTMAN, TUREK_ORC_SENTINEL, TUREK_ORC_SHAMAN]
+        &[
+            TUREK_ORC_WARLORD,
+            TUREK_ORC_ARCHER,
+            TUREK_ORC_SKIRMISHER,
+            TUREK_ORC_SUPPLIER,
+            TUREK_ORC_FOOTMAN,
+            TUREK_ORC_SENTINEL,
+            TUREK_ORC_SHAMAN,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -145,10 +159,38 @@ impl QuestScript for Q00327RecoverTheFarmland {
                 }
                 None
             }
-            "30313-02.htm" => asha_restores(ctx, CLAY_URN_FRAGMENT, ANCIENT_CLAY_URN, 5, 6, "30313-03.htm"),
-            "30313-04.htm" => asha_restores(ctx, BRASS_TRINKET_PIECE, ANCIENT_BRASS_TIARA, 6, 7, "30313-05.htm"),
-            "30313-06.htm" => asha_restores(ctx, BRONZE_MIRROR_PIECE, ANCIENT_BRONZE_MIRROR, 6, 7, "30313-07.htm"),
-            "30313-08.htm" => asha_restores(ctx, JADE_NECKLACE_BEAD, ANCIENT_JADE_NECKLACE, 7, 8, "30313-09.htm"),
+            "30313-02.htm" => asha_restores(
+                ctx,
+                CLAY_URN_FRAGMENT,
+                ANCIENT_CLAY_URN,
+                5,
+                6,
+                "30313-03.htm",
+            ),
+            "30313-04.htm" => asha_restores(
+                ctx,
+                BRASS_TRINKET_PIECE,
+                ANCIENT_BRASS_TIARA,
+                6,
+                7,
+                "30313-05.htm",
+            ),
+            "30313-06.htm" => asha_restores(
+                ctx,
+                BRONZE_MIRROR_PIECE,
+                ANCIENT_BRONZE_MIRROR,
+                6,
+                7,
+                "30313-07.htm",
+            ),
+            "30313-08.htm" => asha_restores(
+                ctx,
+                JADE_NECKLACE_BEAD,
+                ANCIENT_JADE_NECKLACE,
+                7,
+                8,
+                "30313-09.htm",
+            ),
             "30034-03.htm" => iris_studies(ctx, CLAY_URN_FRAGMENT, 307),
             "30034-04.htm" => iris_studies(ctx, BRASS_TRINKET_PIECE, 368),
             "30034-05.htm" => iris_studies(ctx, BRONZE_MIRROR_PIECE, 368),
@@ -202,7 +244,11 @@ impl QuestScript for Q00327RecoverTheFarmland {
                     Some("30314-07.htm".into())
                 } else {
                     ctx.take_items(ANCIENT_BRONZE_MIRROR, 1);
-                    let scroll = if ctx.roll(100) < 59 { SCROLL_OF_ESCAPE } else { SCROLL_OF_RESURRECTION };
+                    let scroll = if ctx.roll(100) < 59 {
+                        SCROLL_OF_ESCAPE
+                    } else {
+                        SCROLL_OF_RESURRECTION
+                    };
                     ctx.reward_items(scroll, 1);
                     None
                 }
@@ -227,7 +273,11 @@ impl QuestScript for Q00327RecoverTheFarmland {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                let suffix = if ctx.player_level() < MIN_LEVEL { "-01.htm" } else { "-02.htm" };
+                let suffix = if ctx.player_level() < MIN_LEVEL {
+                    "-01.htm"
+                } else {
+                    "-02.htm"
+                };
                 htmltext = format!("{}{suffix}", ctx.npc_id);
             }
             state::STARTED => {
@@ -238,7 +288,8 @@ impl QuestScript for Q00327RecoverTheFarmland {
                             htmltext = "30597-03a.htm".into();
                             ctx.set_cond(3, true);
                             ctx.take_items(LEIKAN_LETTER, -1);
-                        } else if ctx.has_at_least_one_quest_item(&[TUREK_DOGTAG, TUREK_MEDALLION]) {
+                        } else if ctx.has_at_least_one_quest_item(&[TUREK_DOGTAG, TUREK_MEDALLION])
+                        {
                             htmltext = "30597-05.htm".into();
                             if cond < 4 {
                                 ctx.set_cond(4, true);

@@ -1,8 +1,5 @@
-//! Row 15's base opcodes — the client packets Java wires that the port had no
-//! arm for. Each is a *re-request*: the client asking for state it was already
-//! sent, usually because a window was reopened.
-//!
-//! `SnoopQuit` (0xB4) is covered in `snoop_tests` beside the rest of snooping.
+//! Packets with which the client asks again for something it already got, usually because a
+//! window was opened again. `SnoopQuit` (0xB4) is tested in `snoop_tests`.
 
 use super::*;
 use crate::model::Player;
@@ -13,8 +10,7 @@ fn sm_ids_of(out: &[Vec<u8>]) -> Vec<i16> {
     out.iter().filter_map(|p| sysmsg_id(p)).collect()
 }
 
-/// **`RequestSkillList` (0x3F) resends the skill list** — CT_0's packet has an
-/// empty body and answers with `SkillList` (0x58).
+/// `RequestSkillList` (0x3F) is answered with `SkillList` (0x58).
 #[test]
 fn the_skill_list_can_be_re_requested() {
     let (mut world, _db, _l) = quest_test_world();
@@ -54,7 +50,6 @@ fn with_clan(world: &mut World, clan_id: i32, members: &[i32]) {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     for &oid in members {
@@ -64,7 +59,7 @@ fn with_clan(world: &mut World, clan_id: i32, members: &[i32]) {
     }
 }
 
-/// **`RequestPledgeMemberList` (0x4D) resends the roster.**
+/// `RequestPledgeMemberList` (0x4D).
 #[test]
 fn the_clan_roster_can_be_re_requested() {
     let (mut world, _db, _l) = quest_test_world();
@@ -84,14 +79,6 @@ fn the_clan_roster_can_be_re_requested() {
     );
 }
 
-/// **A clanless player is answered with nothing at all** — Java's
-/// `if (clan != null)` has no else branch, so there is no empty-roster packet
-/// and no error.
-///
-/// Unlike the rest of this file this one is *not* falsifiable by disabling the
-/// handler: with the arm gone nothing is sent either, which is what it
-/// asserts. It guards against the opposite regression — someone deciding a
-/// clanless roster should be an empty list rather than silence.
 #[test]
 fn a_clanless_roster_request_sends_nothing() {
     let (mut world, _db, _l) = quest_test_world();
@@ -106,12 +93,8 @@ fn a_clanless_roster_request_sends_nothing() {
     );
 }
 
-/// **`/gmlist` from a plain player reports no GMs even with one online.**
-///
-/// Not a stub: `GMStartupAutoList = False` on this dist, so `AdminData.addGm`
-/// flags every GM hidden, and `sendListToPlayer` passes `includeHidden =
-/// player.isGM()`. A normal player's list is therefore always empty. The test
-/// exists because "GM online but list says none" reads like a bug.
+/// GMs are hidden by default because `GMStartupAutoList` is off, and only a GM sees hidden
+/// GMs.
 #[test]
 fn gmlist_hides_every_gm_from_a_plain_player() {
     let (mut world, ..) = admin_world();
@@ -136,8 +119,6 @@ fn gmlist_hides_every_gm_from_a_plain_player() {
     assert!(!msgs.contains(&sm_ids::GM_LIST), "and gets no header");
 }
 
-/// **A GM asking sees every GM, annotated `(invis)`.** `includeHidden` is
-/// `player.isGM()`, which is the whole difference between the two callers.
 #[test]
 fn gmlist_shows_hidden_gms_to_a_gm() {
     let (mut world, ..) = admin_world();
@@ -162,11 +143,8 @@ fn gmlist_shows_hidden_gms_to_a_gm() {
     );
 }
 
-/// **`FinishRotating` commits the new heading server-side.**
-///
-/// This is the half that matters: without it a keyboard turn is a client-side
-/// animation the server never learns about, and the next `ValidatePosition`
-/// snaps the character back to the heading it had before.
+/// If the server did not store the new heading, the next `ValidatePosition` would turn the
+/// character back.
 #[test]
 fn a_keyboard_turn_commits_the_heading_and_is_broadcast() {
     let (mut world, _db, _l) = quest_test_world();
@@ -198,9 +176,7 @@ fn a_keyboard_turn_commits_the_heading_and_is_broadcast() {
     );
 }
 
-/// **`StartRotating` is broadcast but changes no state.** Java sends
-/// the opening half to onlookers only and leaves the heading alone until
-/// `FinishRotating` — mid-turn the server has no committed answer.
+/// The heading changes only with `FinishRotating`.
 #[test]
 fn the_opening_half_of_a_turn_moves_no_heading() {
     let (mut world, _db, _l) = quest_test_world();
@@ -236,8 +212,6 @@ fn the_opening_half_of_a_turn_moves_no_heading() {
     );
 }
 
-/// **`KeyboardMovement = False` silences both halves**, which is Java's own
-/// early return and the only thing the config does.
 #[test]
 fn rotation_packets_are_inert_when_keyboard_movement_is_off() {
     let (mut world, _db, _l) = quest_test_world();
@@ -263,8 +237,7 @@ fn rotation_packets_are_inert_when_keyboard_movement_is_off() {
     assert!(drain(&mut watcher_rx).is_empty(), "and nothing is sent");
 }
 
-/// A world whose datapack root points at the real `dist/game`, so
-/// `data/html/...` resolves to actual files.
+/// A world that serves the real html pages.
 fn dist_html_world() -> World {
     let (mut world, _db, _l) = quest_test_world();
     world.data.root = crate::data::DIST_GAME.to_string();
@@ -297,8 +270,7 @@ fn preview_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
             npcs: vec![30001],
             products: vec![
                 crate::data::buy_list_data::Product::unlimited(PREVIEW_CHEST, 100),
-                // An etc item with no paperdoll slot — Java `continue`s past
-                // it, so it must cost nothing and show nothing.
+                // An item that cannot be worn costs nothing and is not shown.
                 crate::data::buy_list_data::Product::unlimited(1061, 10),
             ],
         });
@@ -315,8 +287,7 @@ fn utf16(s: &str) -> Vec<u8> {
     out
 }
 
-/// **A noble titles themselves with no clan involved.** The self-branch runs
-/// before every clan test, which is what makes nobless a personal cosmetic.
+/// A noble needs no clan to give themselves a title.
 #[test]
 fn a_noble_can_title_themselves() {
     let (mut world, _db, _l) = quest_test_world();
@@ -354,8 +325,6 @@ fn a_noble_can_title_themselves() {
     );
 }
 
-/// **A non-noble titling themselves falls through to the clan branch** and is
-/// refused for want of the privilege — the self-shortcut is nobless-only.
 #[test]
 fn a_commoner_cannot_title_themselves() {
     let (mut world, _db, _l) = quest_test_world();
@@ -384,8 +353,6 @@ fn a_commoner_cannot_title_themselves() {
     );
 }
 
-/// **A clan leader below level 3 cannot grant titles**, even holding the
-/// privilege — the level gate sits after the privilege check.
 #[test]
 fn granting_a_title_needs_clan_level_three() {
     let (mut world, _db, _l) = quest_test_world();
@@ -428,7 +395,6 @@ fn granting_a_title_needs_clan_level_three() {
     );
 }
 
-/// **A target outside the clan is a different refusal from an offline one.**
 #[test]
 fn a_title_target_must_be_a_clan_member() {
     let (mut world, _db, _l) = quest_test_world();
@@ -455,8 +421,7 @@ fn a_title_target_must_be_a_clan_member() {
     assert!(sm_ids_of(&drain(&mut rx)).contains(&sm_ids::THE_TARGET_MUST_BE_A_CLAN_MEMBER));
 }
 
-/// **`RequestLinkHtml` (0x22) serves a page out of `data/html/`** when the
-/// open page carries the link.
+/// `RequestLinkHtml` (0x22) works only if the open page has that link.
 #[test]
 fn a_link_html_serves_the_named_page() {
     let mut world = dist_html_world();
@@ -470,8 +435,6 @@ fn a_link_html_serves_the_named_page() {
     drain(&mut rx);
 
     let mut body = vec![cop::REQUEST_LINK_HTML];
-    // CT_0 ships no `html/villagemaster/`; Grocer 30001's page is a plain
-    // `data/html/` file (dist/game/data/html/merchant/30001.htm).
     body.extend_from_slice(&utf16("merchant/30001.htm"));
     on_packet(&mut world, 1, body);
 
@@ -481,13 +444,7 @@ fn a_link_html_serves_the_named_page() {
     );
 }
 
-/// **A path that climbs out of the html root is refused even when it would
-/// otherwise resolve.**
-///
-/// `data/html/../html/merchant/30001.htm` normalises straight back to a
-/// real file, so the filesystem would happily serve it — the `..` check is the
-/// only thing that says no. Pointing this at a nonexistent path would pass
-/// with the guard removed and prove nothing.
+/// This path leads back to a real file, so only the check for `..` can refuse it.
 #[test]
 fn a_link_html_path_cannot_escape_the_html_root() {
     let mut world = dist_html_world();
@@ -505,9 +462,8 @@ fn a_link_html_path_cannot_escape_the_html_root() {
     }
 }
 
-/// **`RequestPreviewItem` (0xC7) charges `WearPrice` per slot and sends the
-/// outfit.** Nothing is equipped and nothing enters the bag — only the client's
-/// drawing changes.
+/// `RequestPreviewItem` (0xC7) costs `WearPrice` per item. Nothing is really equipped or
+/// put in the bag.
 #[test]
 fn trying_items_on_charges_per_slot_and_previews_them() {
     let (mut world, mut rx) = preview_world();
@@ -533,7 +489,6 @@ fn trying_items_on_charges_per_slot_and_previews_them() {
         has_opcode(&drain(&mut rx), server_packets::opcodes::SHOP_PREVIEW_INFO),
         "the outfit is sent"
     );
-    // Only the equipable line costs anything — Java `continue`s past the rest.
     assert_eq!(
         before - adena_of(&world, 3001),
         i64::from(world.cfg.general.wear_price),
@@ -551,8 +506,6 @@ fn trying_items_on_charges_per_slot_and_previews_them() {
     );
 }
 
-/// **Two items competing for one paperdoll slot are refused**, and nothing is
-/// charged — the check sits inside the pricing loop, before any adena moves.
 #[test]
 fn two_items_for_one_slot_are_refused() {
     let (mut world, mut rx) = preview_world();
@@ -578,8 +531,6 @@ fn two_items_for_one_slot_are_refused() {
     assert_eq!(adena_of(&world, 3001), before, "nothing charged");
 }
 
-/// **A try-on the player can only partly pay is refused**, and takes nothing
-/// (Java `reduceAdena` refuses a shortfall).
 #[test]
 fn a_try_on_short_of_adena_takes_nothing() {
     let (mut world, mut rx) = preview_world();
@@ -603,8 +554,7 @@ fn a_try_on_short_of_adena_takes_nothing() {
     assert_eq!(adena_of(&world, 3001), before, "nothing charged");
 }
 
-/// **The try-on wears off after `WearDelay`**, telling the client to redraw
-/// the real outfit.
+/// After `WearDelay`, the client is told to draw the real equipment again.
 #[test]
 fn the_try_on_wears_off_after_the_delay() {
     let (mut world, mut rx) = preview_world();
@@ -626,8 +576,8 @@ fn the_try_on_wears_off_after_the_delay() {
     );
 }
 
-/// **`RequestGMCommand` (0x7E) answers each pane with its own packet, and
-/// refuses a GM whose access level lacks `allowAltg`.**
+/// `RequestGMCommand` (0x7E) needs an access level with `allowAltg`. Each part of the
+/// window has its own packet.
 #[test]
 fn the_gm_view_panes_answer_and_honour_allow_alt_g() {
     let (mut world, ..) = admin_world();
@@ -680,9 +630,7 @@ fn the_gm_view_panes_answer_and_honour_allow_alt_g() {
         "warehouse pane"
     );
 
-    // A non-GM gets nothing at all. This is the *reachable* half of Java's
-    // `isGM() && allowAltG()`: every `isGM` level on this dist also has
-    // `allowAltg`, so `isGM` alone is what decides here.
+    // A player who is not a GM gets nothing.
     world
         .objects
         .get_component_mut::<Player>(&3001)

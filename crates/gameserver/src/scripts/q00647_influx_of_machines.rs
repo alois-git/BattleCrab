@@ -1,5 +1,4 @@
-//! Influx of Machines (647) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00647_InfluxOfMachines/Q00647_InfluxOfMachines.java`.
+//! Quest 647: Influx of Machines.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -12,7 +11,17 @@ const GOAL: i64 = 500;
 const MIN_LEVEL: i32 = 46;
 /// A 60% weapon recipe: the first row whose bound a roll of 90 is at or
 /// under.
-const REWARDS: [(i32, i32); 9] = [(10, 4967), (20, 4968), (30, 4970), (40, 4971), (50, 4963), (60, 4966), (70, 8310), (80, 8322), (89, 4965)];
+const REWARDS: [(i32, i32); 9] = [
+    (10, 4967),
+    (20, 4968),
+    (30, 4970),
+    (40, 4971),
+    (50, 4963),
+    (60, 4966),
+    (70, 8310),
+    (80, 8322),
+    (89, 4965),
+];
 /// Shards come in twos (C4). In a party every member has a roll, with half the chance.
 const SHARDS_PER_DROP: i64 = 2;
 const SOLO_CHANCE: i32 = 40;
@@ -80,7 +89,14 @@ impl QuestScript for Q00647InfluxOfMachines {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "32069-03.htm" } else { "32069-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "32069-03.htm"
+                } else {
+                    "32069-01.htm"
+                }
+                .into()
+            }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "32069-04.htm".into(),
                 2 => htmltext = "32069-05.htm".into(),
@@ -94,7 +110,11 @@ impl QuestScript for Q00647InfluxOfMachines {
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let killer = ctx.player;
         let is_in_party = ctx.party_members_of(killer).is_some();
-        let chance = if is_in_party { PARTY_CHANCE } else { SOLO_CHANCE };
+        let chance = if is_in_party {
+            PARTY_CHANCE
+        } else {
+            SOLO_CHANCE
+        };
         for member in ctx.party_near_npc_where(|ctx| ctx.is_cond(1)) {
             ctx.retarget(member);
             if ctx.roll(100) >= chance {

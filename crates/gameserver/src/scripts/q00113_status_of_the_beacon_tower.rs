@@ -1,5 +1,4 @@
-//! Status of the Beacon Tower (113) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00113_StatusOfTheBeaconTower/Q00113_StatusOfTheBeaconTower.java`.
+//! Quest 113: Status of the Beacon Tower.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

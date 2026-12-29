@@ -1,12 +1,5 @@
-//! Port of `data/xml/CubicData` + `model/cubic/CubicTemplate` (G29): the cubic
-//! templates in `dist/game/data/stats/cubics/*.xml`.
-//!
-//! A cubic is a floating satellite that casts skills on its owner's behalf. It is **not** a world object — it lives on the player, which
-//! is why this needs no NPC template and no spawn.
-//!
-//! 12 of the 28 `SummonCubic` skills are learnable on this dist, which is what
-//! made cubics the next slice ahead of agathions (166 `SummonAgathion` skills,
-//! **zero** of them on any skill tree).
+//! The cubics from `data/stats/cubics/*.xml`. A cubic floats beside its owner and casts
+//! skills for it. It is not an object in the world but a part of the player.
 
 use std::collections::HashMap;
 
@@ -33,11 +26,10 @@ pub struct CubicSkill {
     pub skill_level: i32,
 }
 
-/// One cubic template, keyed by `(id, level)`.
+/// One cubic at one level.
 ///
-/// The `<conditions>` of the XML are not read: the HP a target needs follows
-/// official C4 (`game_loop/skills/cubic.rs`), and a creature under attack is
-/// always within reach.
+/// The `<conditions>` in the file are not used. How much HP a target needs follows the
+/// official C4 server (`game_loop/skills/cubic.rs`).
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct CubicTemplate {
     pub id: i32,
@@ -66,7 +58,6 @@ impl CubicData {
         Self::default()
     }
 
-    /// Java `CubicData.getCubicTemplate(id, level)`.
     pub fn get(&self, id: i32, level: i32) -> Option<&CubicTemplate> {
         self.by_key.get(&(id, level))
     }
@@ -181,12 +172,10 @@ mod tests {
 
     const DIST: &str = crate::data::DIST_GAME;
 
-    /// The real datapack parses, and the first Storm Cubic level carries the
-    /// values the XML shows.
     #[test]
     fn the_real_cubic_table_parses() {
         let data = CubicData::load_from(DIST);
-        // The 67 templates of CT_0 and the beginners' Life Cubic (3, level 20).
+        // 67 cubics and the Life Cubic for beginners (id 3, level 20).
         assert_eq!(data.len(), 68);
 
         let storm = data.get(1, 1).expect("cubic 1 level 1");

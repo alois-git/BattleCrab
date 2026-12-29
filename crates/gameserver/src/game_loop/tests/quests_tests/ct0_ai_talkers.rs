@@ -1,13 +1,16 @@
-//! CT_0 `ai/others` talk/see scripts: Abercrombie, Asamah, Kier, Dorian.
+//! Tests of Abercrombie, Asamah, Kier and Dorian.
 
 use super::ct0_q222_q263::{give, quest_rows, setup};
 use super::*;
 use crate::game_loop::quests;
 
 fn ai_page(dir: &str, file: &str, oid: i32) -> String {
-    crate::data::htm_cache::read_htm(format!("{}data/scripts/ai/others/{dir}/{file}", crate::data::DIST_GAME))
-        .unwrap_or_else(|| panic!("missing {dir}/{file}"))
-        .replace("%objectId%", &oid.to_string())
+    crate::data::htm_cache::read_htm(format!(
+        "{}data/scripts/ai/others/{dir}/{file}",
+        crate::data::DIST_GAME
+    ))
+    .unwrap_or_else(|| panic!("missing {dir}/{file}"))
+    .replace("%objectId%", &oid.to_string())
 }
 
 fn first_talk(world: &mut World, rx: &mut Rx, oid: i32, npc_id: i32) -> Option<String> {
@@ -18,36 +21,67 @@ fn first_talk(world: &mut World, rx: &mut Rx, oid: i32, npc_id: i32) -> Option<S
 }
 
 fn complete(world: &mut World, quest: &str) {
-    let q = world.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
+    let q = world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap();
     q.0.entry(quest.to_string()).or_default().state = model::quest::state::COMPLETED;
 }
 
 #[test]
 fn abercrombie_greets_by_badge() {
     let (mut w, mut rx, n) = setup(40, &quest_rows([7246, 7247]), &[31555]);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], 31555), Some(ai_page("Abercrombie", "31555-09.html", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], 31555),
+        Some(ai_page("Abercrombie", "31555-09.html", n[0]))
+    );
     give(&mut w, 7246, 1);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], 31555), Some(ai_page("Abercrombie", "31555-01.html", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], 31555),
+        Some(ai_page("Abercrombie", "31555-01.html", n[0]))
+    );
     give(&mut w, 7247, 1);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], 31555), Some(ai_page("Abercrombie", "31555-07.html", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], 31555),
+        Some(ai_page("Abercrombie", "31555-07.html", n[0]))
+    );
 }
 
 #[test]
 fn asamah_deals_after_q111() {
     let (mut w, mut rx, n) = setup(75, &[], &[32115]);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32115), Some(ai_page("Asamah", "32115-02.htm", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], 32115),
+        Some(ai_page("Asamah", "32115-02.htm", n[0]))
+    );
     complete(&mut w, "Q00111_ElrokianHuntersProof");
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32115), Some(ai_page("Asamah", "32115-01.htm", n[0])));
-    assert_eq!(event(&mut w, &mut rx, "Asamah", "32115-03.htm"), Some(ai_page("Asamah", "32115-03.htm", n[0])));
-    assert_eq!(event(&mut w, &mut rx, "Asamah", "32115-02.htm"), None, "only 03 and 04");
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], 32115),
+        Some(ai_page("Asamah", "32115-01.htm", n[0]))
+    );
+    assert_eq!(
+        event(&mut w, &mut rx, "Asamah", "32115-03.htm"),
+        Some(ai_page("Asamah", "32115-03.htm", n[0]))
+    );
+    assert_eq!(
+        event(&mut w, &mut rx, "Asamah", "32115-02.htm"),
+        None,
+        "only 03 and 04"
+    );
 }
 
 #[test]
 fn kier_talks_until_q115_is_done() {
     let (mut w, mut rx, n) = setup(50, &[], &[32022]);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32022), Some(ai_page("Kier", "32022-02.html", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], 32022),
+        Some(ai_page("Kier", "32022-02.html", n[0]))
+    );
     seed_started(&mut w, PLAYER, "Q00115_TheOtherSideOfTruth", 1);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32022), Some(ai_page("Kier", "32022-01.html", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], 32022),
+        Some(ai_page("Kier", "32022-01.html", n[0]))
+    );
     complete(&mut w, "Q00115_TheOtherSideOfTruth");
     assert_eq!(first_talk(&mut w, &mut rx, n[0], 32022), None);
 }
@@ -66,30 +100,39 @@ fn dorian_breaks_the_silver_cross_on_sight() {
     quests::handle_creature_see_sweep(&mut w);
     assert_eq!(item_count(&w, PLAYER, 7153), 0);
     assert_eq!(item_count(&w, PLAYER, 7154), 1);
-    assert_eq!(quest_var_int(&w, PLAYER, "Q00024_InhabitantsOfTheForestOfTheDead", "cond"), 4);
+    assert_eq!(
+        quest_var_int(&w, PLAYER, "Q00024_InhabitantsOfTheForestOfTheDead", "cond"),
+        4
+    );
 }
 
 #[test]
 fn selina_sells_buffs_for_golden_ram_coins() {
     let (mut w, mut rx, n) = setup(40, &quest_rows([7246, 7247, 7251]), &[31556]);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], 31556), Some(ai_page("Selina", "31556-09.html", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], 31556),
+        Some(ai_page("Selina", "31556-09.html", n[0]))
+    );
     give(&mut w, 7247, 1);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], 31556), Some(ai_page("Selina", "31556-08.html", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], 31556),
+        Some(ai_page("Selina", "31556-08.html", n[0]))
+    );
     // Haste costs 6 coins: 5 is not enough.
     give(&mut w, 7251, 5);
-    assert_eq!(event(&mut w, &mut rx, "Selina", "4357"), Some(ai_page("Selina", "31556-02.html", n[0])));
+    assert_eq!(
+        event(&mut w, &mut rx, "Selina", "4357"),
+        Some(ai_page("Selina", "31556-02.html", n[0]))
+    );
     give(&mut w, 7251, 1);
     event(&mut w, &mut rx, "Selina", "4357");
-    assert_eq!(item_count(&w, PLAYER, 7251), 6, "paid when the cast lands, not before");
+    assert_eq!(
+        item_count(&w, PLAYER, 7251),
+        6,
+        "paid when the cast lands, not before"
+    );
     quests::notify_spell_finished(&mut w, n[0], 31556, 4357, PLAYER);
     assert_eq!(item_count(&w, PLAYER, 7251), 0);
-}
-
-#[test]
-fn clan_trader_needs_a_clan() {
-    let (mut w, mut rx, n) = setup(40, &[], &[32024]);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32024), Some(ai_page("ClanTrader", "32024-01.html", n[0])));
-    assert_eq!(event(&mut w, &mut rx, "ClanTrader", "repinfo"), None, "clanless");
 }
 
 #[test]
@@ -110,7 +153,12 @@ fn pos(w: &World) -> (i32, i32) {
 }
 
 fn move_back(w: &mut World) {
-    *w.objects.get_component_mut::<Position>(&PLAYER).unwrap() = Position { x: 0, y: 0, z: 0, heading: 0 };
+    *w.objects.get_component_mut::<Position>(&PLAYER).unwrap() = Position {
+        x: 0,
+        y: 0,
+        z: 0,
+        heading: 0,
+    };
 }
 
 #[test]
@@ -125,18 +173,30 @@ fn oracle_teleport_dawn_priest_and_temple_return() {
     talk(&mut w, &mut rx, n[1], "OracleTeleport");
     event(&mut w, &mut rx, "OracleTeleport", "Return");
     assert_eq!(pos(&w), (16354, 142820), "back to RETURN_LOCS[2]");
-    assert!(quest_of(&w, PLAYER, "OracleTeleport").is_none(), "state exited");
+    assert!(
+        quest_of(&w, PLAYER, "OracleTeleport").is_none(),
+        "state exited"
+    );
 }
 
 #[test]
 fn oracle_teleport_ziggurat_takes_the_fee() {
     let (mut w, mut rx, n) = setup(45, &quest_rows([7079]), &[31095]);
-    assert_eq!(talk(&mut w, &mut rx, n[0], "OracleTeleport"), Some(ai_page("OracleTeleport", "ziggurat_nofrag.htm", n[0])));
+    assert_eq!(
+        talk(&mut w, &mut rx, n[0], "OracleTeleport"),
+        Some(ai_page("OracleTeleport", "ziggurat_nofrag.htm", n[0]))
+    );
     give(&mut w, 7079, 1);
     give(&mut w, 57, 7999);
-    assert_eq!(talk(&mut w, &mut rx, n[0], "OracleTeleport"), Some(ai_page("OracleTeleport", "ziggurat_noadena.htm", n[0])));
+    assert_eq!(
+        talk(&mut w, &mut rx, n[0], "OracleTeleport"),
+        Some(ai_page("OracleTeleport", "ziggurat_noadena.htm", n[0]))
+    );
     give(&mut w, 57, 1);
-    assert_eq!(talk(&mut w, &mut rx, n[0], "OracleTeleport"), Some(ai_page("OracleTeleport", "ziggurat.htm", n[0])));
+    assert_eq!(
+        talk(&mut w, &mut rx, n[0], "OracleTeleport"),
+        Some(ai_page("OracleTeleport", "ziggurat.htm", n[0]))
+    );
     event(&mut w, &mut rx, "OracleTeleport", "zigurratDimensional");
     assert_eq!(item_count(&w, PLAYER, 57), 0);
     assert_eq!(pos(&w), (-114755, -179466), "into the rift entrance");

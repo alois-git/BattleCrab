@@ -1,5 +1,4 @@
-//! The Guard is Busy (257) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00257_TheGuardIsBusy/Q00257_TheGuardIsBusy.java`.
+//! Quest 257: The Guard is Busy.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -12,7 +11,9 @@ const WEREWOLF_FANG: i32 = 1086;
 // Newbie Items
 
 const GILBERT: i32 = 30039;
-const MONSTERS: [i32; 9] = [20006, 20093, 20096, 20098, 20130, 20131, 20132, 20342, 20343];
+const MONSTERS: [i32; 9] = [
+    20006, 20093, 20096, 20098, 20130, 20131, 20132, 20342, 20343,
+];
 
 pub struct Q00257TheGuardIsBusy;
 
@@ -65,7 +66,12 @@ impl QuestScript for Q00257TheGuardIsBusy {
         let mut htmltext = ctx.no_quest_html();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < 6 { "30039-01.htm" } else { "30039-02.htm" }.into();
+                htmltext = if ctx.player_level() < 6 {
+                    "30039-01.htm"
+                } else {
+                    "30039-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let amulets = ctx.quest_items_count(ORC_AMULET);

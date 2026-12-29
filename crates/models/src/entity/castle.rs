@@ -8,7 +8,6 @@ pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: i32,
     pub name: String,
-    pub side: String,
     pub treasury: i64,
     #[sea_orm(column_name = "siegeDate")]
     pub siege_date: i64,

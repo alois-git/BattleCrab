@@ -1,5 +1,4 @@
-//! Path to an Assassin (411) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00411_PathOfTheAssassin/Q00411_PathOfTheAssassin.java`.
+//! Quest 411: Path to an Assassin.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;

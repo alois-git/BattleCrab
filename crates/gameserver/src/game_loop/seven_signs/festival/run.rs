@@ -58,7 +58,13 @@ const fn wanted(
     after_seconds: i64,
     [middle_archers, heavy, light_set_a, light_set_b]: [usize; 4],
 ) -> WantedMonsters {
-    WantedMonsters { after_seconds, middle_archers, heavy, light_set_a, light_set_b }
+    WantedMonsters {
+        after_seconds,
+        middle_archers,
+        heavy,
+        light_set_a,
+        light_set_b,
+    }
 }
 
 const WAVES: [WantedMonsters; 10] = [
@@ -173,7 +179,10 @@ fn update_room(world: &mut World, key: RoomKey) {
         return;
     }
     play_due_music(world, key, seconds);
-    if world.festival.runs[&key].leave_at_ms.is_some_and(|due| now >= due) {
+    if world.festival.runs[&key]
+        .leave_at_ms
+        .is_some_and(|due| now >= due)
+    {
         run_mut(world, key).leave_at_ms = None;
         send_everyone_out(world, key);
         world.festival.parties.remove(&key);
@@ -199,7 +208,11 @@ fn update_room(world: &mut World, key: RoomKey) {
 }
 
 pub(super) fn run_mut(world: &mut World, key: RoomKey) -> &mut FestivalRun {
-    world.festival.runs.get_mut(&key).expect("the caller found this run")
+    world
+        .festival
+        .runs
+        .get_mut(&key)
+        .expect("the caller found this run")
 }
 
 fn play_due_music(world: &mut World, key: RoomKey, seconds: i64) {
@@ -216,8 +229,6 @@ fn play_due_music(world: &mut World, key: RoomKey, seconds: i64) {
     }
 }
 
-// --- the waves ------------------------------------------------------------------
-
 fn update_waves(world: &mut World, key: RoomKey, room: &Room, seconds: i64) {
     if seconds > FIRST_CORNER_LEADERS_SECONDS && seconds < LAST_CORNER_LEADER_RETURN_SECONDS {
         for corner in 0..CORNER_COUNT {
@@ -228,7 +239,13 @@ fn update_waves(world: &mut World, key: RoomKey, room: &Room, seconds: i64) {
         }
     }
     if let Some(wave) = WAVES.iter().rev().find(|wave| seconds > wave.after_seconds) {
-        fill_one_slot(world, key, wave.middle_archers, SpawnSlot::MiddleArcher, seconds);
+        fill_one_slot(
+            world,
+            key,
+            wave.middle_archers,
+            SpawnSlot::MiddleArcher,
+            seconds,
+        );
         fill_one_slot(world, key, wave.heavy, SpawnSlot::Heavy, seconds);
         fill_one_slot(world, key, wave.light_set_a, SpawnSlot::LightSetA, seconds);
         fill_one_slot(world, key, wave.light_set_b, SpawnSlot::LightSetB, seconds);
@@ -246,9 +263,16 @@ fn update_waves(world: &mut World, key: RoomKey, room: &Room, seconds: i64) {
 }
 
 fn is_slot_used(world: &World, key: RoomKey, slot: SpawnSlot) -> bool {
-    let is_pending = world.festival.runs[&key].pending_spawns.iter().any(|p| p.slot == slot);
+    let is_pending = world.festival.runs[&key]
+        .pending_spawns
+        .iter()
+        .any(|p| p.slot == slot);
     is_pending
-        || world.festival.monsters.values().any(|m| m.room == key && m.slot == Some(slot))
+        || world
+            .festival
+            .monsters
+            .values()
+            .any(|m| m.room == key && m.slot == Some(slot))
 }
 
 /// Sends for one monster when fewer than `wanted_count` of the group's four
@@ -261,8 +285,9 @@ fn fill_one_slot(
     seconds: i64,
 ) {
     const SLOTS_PER_GROUP: usize = 4;
-    let is_used: Vec<bool> =
-        (0..SLOTS_PER_GROUP).map(|index| is_slot_used(world, key, group(index))).collect();
+    let is_used: Vec<bool> = (0..SLOTS_PER_GROUP)
+        .map(|index| is_slot_used(world, key, group(index)))
+        .collect();
     if is_used.iter().filter(|&&used| used).count() >= wanted_count {
         return;
     }
@@ -273,7 +298,10 @@ fn fill_one_slot(
     if let Some(index) = free_index {
         let delay_ms = 3_000 + (FULL_LENGTH_SECONDS - seconds) * 10;
         let due_ms = world.now_millis() + delay_ms;
-        run_mut(world, key).pending_spawns.push(PendingSpawn { slot: group(index), due_ms });
+        run_mut(world, key).pending_spawns.push(PendingSpawn {
+            slot: group(index),
+            due_ms,
+        });
     }
 }
 
@@ -300,12 +328,20 @@ fn spawn_in_slot(world: &mut World, key: RoomKey, room: &Room, slot: SpawnSlot, 
             (ids.middle_archer, place, MonsterKind::MiddleArcher, false)
         }
         SpawnSlot::Heavy(index) => {
-            let npc_id = if is_strong { ids.strong_heavy } else { ids.weak_heavy };
+            let npc_id = if is_strong {
+                ids.strong_heavy
+            } else {
+                ids.weak_heavy
+            };
             let place = scattered(world, room.troops[index], 80);
             (npc_id, place, MonsterKind::Heavy, is_strong)
         }
         SpawnSlot::LightSetA(index) | SpawnSlot::LightSetB(index) => {
-            let npc_id = if is_strong { ids.strong_light } else { ids.weak_light };
+            let npc_id = if is_strong {
+                ids.strong_light
+            } else {
+                ids.weak_light
+            };
             let place = scattered(world, room.troops[index], 80);
             (npc_id, place, MonsterKind::Light, is_strong)
         }
@@ -313,7 +349,11 @@ fn spawn_in_slot(world: &mut World, key: RoomKey, room: &Room, slot: SpawnSlot, 
     let Some(monster) = monsters::spawn(world, key, npc_id, place, kind) else {
         return;
     };
-    let details = world.festival.monsters.get_mut(&monster).expect("just spawned");
+    let details = world
+        .festival
+        .monsters
+        .get_mut(&monster)
+        .expect("just spawned");
     details.slot = Some(slot);
     details.is_strong = is_strong;
     if let SpawnSlot::CornerLeader(corner) = slot {
@@ -329,7 +369,9 @@ pub(super) fn schedule_corner_leader_return(world: &mut World, key: RoomKey, slo
         .is_some_and(|seconds| seconds < LAST_CORNER_LEADER_RETURN_SECONDS);
     if may_return {
         let due_ms = world.now_millis() + 8_000 + i64::from(world.roll(8)) * 1_000;
-        run_mut(world, key).pending_spawns.push(PendingSpawn { slot, due_ms });
+        run_mut(world, key)
+            .pending_spawns
+            .push(PendingSpawn { slot, due_ms });
     }
 }
 
@@ -367,8 +409,6 @@ fn chest_place(world: &mut World, room: &Room) -> (i32, i32) {
     (room.witch.0 + offset(), room.witch.1 + offset())
 }
 
-// --- what the party asks the witch ------------------------------------------------
-
 /// Calls one more monster beside the witch. Refused shortly after the last
 /// call, and while six of them are alive.
 pub(super) fn call_supporter(world: &mut World, key: RoomKey) -> bool {
@@ -392,7 +432,11 @@ pub(super) fn call_supporter(world: &mut World, key: RoomKey) -> bool {
     }
     let is_strong = world.roll(100) >= 40;
     let ids = &room.monsters;
-    let npc_id = if is_strong { ids.strong_supporter } else { ids.weak_supporter };
+    let npc_id = if is_strong {
+        ids.strong_supporter
+    } else {
+        ids.weak_supporter
+    };
     let (wanted_x, wanted_y) = scattered(world, (room.witch.0, room.witch.1), 500);
     let (x, y, _) = world.geo.get_valid_location(
         room.witch.0,
@@ -406,7 +450,12 @@ pub(super) fn call_supporter(world: &mut World, key: RoomKey) -> bool {
     else {
         return false;
     };
-    world.festival.monsters.get_mut(&supporter).expect("just spawned").is_strong = is_strong;
+    world
+        .festival
+        .monsters
+        .get_mut(&supporter)
+        .expect("just spawned")
+        .is_strong = is_strong;
     run_mut(world, key).last_challenge_ms = now;
     true
 }

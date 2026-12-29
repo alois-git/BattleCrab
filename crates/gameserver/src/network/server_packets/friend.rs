@@ -1,6 +1,5 @@
-//! Friend packets — CT_0 `FriendList`, `L2Friend`, `FriendStatusPacket`,
-//! `FriendAddRequest` and `L2FriendSay`. Interlude has no block-list packet:
-//! the ignore list is printed as system messages (`BlockList.sendListToOwner`).
+//! The packets for the friends list. Interlude has no packet for the block list, which is
+//! shown as system messages.
 
 use commons::network::PacketWriter;
 
@@ -13,7 +12,7 @@ pub struct FriendEntry {
     pub online: bool,
 }
 
-/// `FriendList` (0xFA) — the enter-world friend roster.
+/// The friends of the player (0xFA), sent when entering the world.
 pub fn friend_list(entries: &[FriendEntry]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::FRIEND_LIST);
@@ -34,9 +33,7 @@ pub mod l2_friend_action {
     pub const REMOVE: i32 = 3;
 }
 
-/// `L2Friend` (0xFB) — one roster row added / changed / removed. The
-/// `L2Friend(String, action)` constructor writes `0` for both the online flag
-/// and the object id.
+/// A friend was added, changed or removed (0xFB).
 pub fn l2_friend(action: i32, name: &str, online: bool, object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::L2_FRIEND);
@@ -48,7 +45,7 @@ pub fn l2_friend(action: i32, name: &str, online: bool, object_id: i32) -> Vec<u
     w.into_bytes()
 }
 
-/// `FriendAddRequest` (0x7D) — the invite popup.
+/// Asks a player whether they want to be friends (0x7D).
 pub fn friend_add_request(requestor_name: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ASK_JOIN_FRIEND);
@@ -57,9 +54,7 @@ pub fn friend_add_request(requestor_name: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `FriendStatusPacket` (0xFC) — a friend logged in or out. `online` is
-/// `World.getPlayer(objId) != null` at construction: true from `onPlayerEnter`,
-/// false from `deleteMe` (the player has already decayed out of the world).
+/// A friend logged in or out (0xFC).
 pub fn friend_status(online: bool, name: &str, object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::FRIEND_STATUS);
@@ -69,7 +64,7 @@ pub fn friend_status(online: bool, name: &str, object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `L2FriendSay` (0xFD) — a `RequestSendFriendMsg` delivery.
+/// A message from a friend (0xFD).
 pub fn l2_friend_say(sender: &str, receiver: &str, message: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::FRIEND_RECV_MSG);

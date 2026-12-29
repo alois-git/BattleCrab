@@ -392,9 +392,8 @@ fn chest_drop_template(world: &World, npc_oid: i32, t: &NpcTemplate) -> Option<N
     world.data.npc_data.get(id).cloned()
 }
 
-/// Everything `calculateGroupDrops`/`calculateUngroupedDrops` read off the
-/// world once, so the two loops below can take `&mut World` for their rolls
-/// without re-borrowing config out of it per item.
+/// What the drop rolls need from the world. It is read once, because the rolls borrow the
+/// world mutably.
 struct DropCtx {
     killer_level: i32,
     victim_level: i32,
@@ -424,16 +423,11 @@ impl DropCtx {
     }
 }
 
-/// `calculateGroupDrop`/`calculateUngroupedDrop`'s chance chain, in Java's
-/// order: the per-item override first (with its champion-adena rider), then
-/// herb, then raid, then the flat death rate times the champion rider.
+/// The factor for the chance of a drop. A rate for the item itself comes first, then the
+/// ones for herbs and raid bosses, and then the general rate.
 ///
-/// **The champion multiplier lives in two different arms.**
-/// `CHAMPION_ADENAS_REWARDS_CHANCE` only fires inside the per-item
-/// `RATE_DROP_CHANCE_BY_ID` branch (so a server with no per-id adena rate never
-/// sees it), while `CHAMPION_REWARDS_CHANCE` rides the flat death-drop rate in
-/// the `else`. Collapsing them to one multiplier would silently change the
-/// payout on this dist, where adena *does* carry a per-id rate.
+/// A champion has two separate bonuses: one for adena, which only counts if adena has a
+/// rate of its own, and one for everything with the general rate.
 fn death_rate_chance(world: &World, ctx: &DropCtx, item_id: i32) -> f64 {
     let mut rate = match ctx.by_id_chance.get(&item_id) {
         Some(&by_id) => {
@@ -457,14 +451,10 @@ fn death_rate_chance(world: &World, ctx: &DropCtx, item_id: i32) -> f64 {
     if ctx.premium {
         rate *= premium_drop_mult(world, item_id, ctx.is_raid, PremiumDropRate::Chance);
     }
-    // Java also folds `Stat.BONUS_DROP_RATE` in here for a player killer. No
-    // skill, item or option on this dist declares `bonusDropRate` (nor
-    // `bonusDropAmount`/`bonusDropAdena`/`bonusSpoilRate`), so the term is a
-    // fixed 1.0 and is left out rather than plumbed to nothing.
     rate
 }
 
-/// The amount half of the same chain.
+/// The rate for the amount of a drop.
 fn death_rate_amount(world: &World, ctx: &DropCtx, item_id: i32) -> f64 {
     let mut rate = match ctx.by_id_amount.get(&item_id) {
         Some(&by_id) => {
@@ -499,12 +489,12 @@ fn is_herb(world: &World, item_id: i32) -> bool {
         .is_some_and(|i| i.ex_immediate_effect)
 }
 
-/// As in C4 and aCis a group gives at most one of its items. It is rolled first,
-/// then the item in it. Example: a group of 70 % that holds only adena gives
-/// adena from 7 kills in 10.
+/// As in C4 and aCis a group gives at most one of its items. The group is rolled first,
+/// then the item in it. Example: a group of 70 % that holds only adena gives adena from 7
+/// kills in 10.
 ///
-/// A line with a changed chance rate gets a roll of its own, because the raised
-/// chances of a group can add up to more than 100 %.
+/// An item with a changed chance rate gets a roll of its own, because the raised chances of
+/// a group can add up to more than 100 %.
 fn roll_drop_group(world: &mut World, group: &DropGroup, ctx: &DropCtx, out: &mut Vec<(i32, i64)>) {
     let mut lines_at_normal_rate = Vec::new();
     for drop in &group.items {
@@ -607,21 +597,11 @@ fn calculate_ungrouped_drops(
     out
 }
 
-/// `calculateDrops`' champion tail, which lives at the end of **each** of the
-/// two functions above — so a template carrying both a group list and an
-/// ungrouped one runs it twice, and the level-suppression roll with it.
+/// Adds the special reward of a champion. If the monster and the killer have different
+/// levels, a setting may lower the chance.
 ///
-/// The guard is Java's verbatim `if (!calculatedDrops.containsAll(ITEMS))
-/// calculatedDrops.addAll(ITEMS)` — an **all-or-nothing** test on the whole
-/// configured list, not a per-item one, and `ItemHolder` compares id *and*
-/// count. So a champion that happened to roll `(6393, 1)` from its own drop
-/// list adds nothing, while one that rolled only *some* of a multi-item reward
-/// list gets the entire list appended, duplicating the one it already had.
-/// Faithful to the quirk rather than to the intent.
-///
-/// The suppression roll only happens when the levels actually differ: Java's
-/// two `if`s are `victim < killer` and `victim > killer`, so an equal-level
-/// champion consumes no roll at all.
+/// The reward is left out only if all of its items, with the same amounts, have already
+/// dropped. Otherwise the whole list is added.
 fn champion_reward_items(world: &mut World, ctx: &DropCtx, out: &mut Vec<(i32, i64)>) {
     if !ctx.champion {
         return;
@@ -718,10 +698,8 @@ fn drop_ctx(
     Some(ctx)
 }
 
-/// The amount half of `calculateGroupDrop`/`calculateUngroupedDrop`: a uniform
-/// pick across the line's `[min, max]` (a one-sided line skips the roll), scaled
-/// by whichever amount rate the caller assembled. Rounded, then floored at 1, so
-/// a rate small enough to round the count away still drops a single item.
+/// How many pieces drop: a random amount between the minimum and maximum, times the rate,
+/// and at least 1.
 fn rolled_count(world: &mut World, drop: &DropHolder, rate_amount: f64) -> i64 {
     let base = if drop.max > drop.min {
         drop.min + world.roll((drop.max - drop.min + 1) as i32) as i64
@@ -737,19 +715,9 @@ pub(crate) enum PremiumDropRate {
     Amount,
 }
 
-/// The premium half of `calculateGroupDrop`/`calculateUngroupedDrop`'s rate
-/// chain, for a killer already known to hold premium status.
-///
-/// **The per-item map replaces the flat rate, it does not stack with it** —
-/// Java's chain is `if (byId != null) … else if (herb) {} else if (raid) {}
-/// else flat`. That matters on this dist: the flat amount rate is ×2 but the
-/// listed jewels (6656-6662, 8191, 10170, 10314) are pinned to ×1, so premium
-/// buys nothing on them.
-///
-/// **The herb and raid arms are empty in Java** — a premium killer gets no
-/// bonus at all on a herb or a raid drop unless the item is in the map. The
-/// two `Premium herb chance? :)` musings upstream are Java's own,
-/// and returning 1.0 here is what the shipped code does.
+/// The factor of a premium account. A rate for the item itself replaces the general one, so
+/// an item listed with 1 brings nothing extra. Herbs and raid drops only get a bonus if
+/// they are listed.
 pub(crate) fn premium_drop_mult(
     world: &World,
     item_id: i32,
@@ -773,30 +741,13 @@ pub(crate) fn premium_drop_mult(
     }
 }
 
-/// Test hook for [`auto_loots`] — the drop path needs a full kill to reach it,
-/// which is a lot of fixture for a rule about one predicate.
 #[cfg(test)]
 pub(crate) fn auto_loots_for_test(world: &World, item_id: i32, is_raid: bool) -> bool {
     auto_loots(world, item_id, is_raid)
 }
 
-/// `Attackable.doItemDrop`'s auto-loot test, in Java's own order:
-///
-/// ```text
-/// AUTO_LOOT_ITEM_IDS.contains(id) || isFlying()
-///   || (!hasExImmediateEffect() && ((!isRaid && AUTO_LOOT) || (isRaid && AUTO_LOOT_RAIDS)))
-///   || (hasExImmediateEffect() && AUTO_LOOT_HERBS)
-/// ```
-///
-/// The load-bearing clause is `!hasExImmediateEffect()` on the ordinary arm:
-/// **herbs are excluded from plain `AutoLoot`** and can only be auto-looted by
-/// `AutoLootHerbs`. The port used to apply `AutoLoot` to everything, so with
-/// `AutoLoot = True` and `AutoLootHerbs = False` — this dist — herbs were
-/// vacuumed straight into the inventory instead of falling to the ground for
-/// the walk-over pickup that is the entire point of a herb.
-///
-/// `isFlying()` is a wyvern-rider test with no counterpart here: the port has
-/// no flying *NPC* drop path, and this is the NPC's own flag, not the killer's.
+/// Whether the loot goes directly into the inventory. Herbs only do so with
+/// `AutoLootHerbs`, whatever `AutoLoot` says, because they are meant to be walked over.
 fn auto_loots(world: &World, item_id: i32, is_raid: bool) -> bool {
     let cfg = &world.cfg.character;
     if cfg.auto_loot_item_ids.contains(&item_id) {
@@ -823,18 +774,14 @@ fn roll_spoil_drops(world: &mut World, t: &NpcTemplate, killer_oid: i32) -> Vec<
     calculate_ungrouped_drops(world, &list, true, &ctx)
 }
 
-/// `Player.addItem` (auto-loot path): stack or create, persist, notify.
+/// Puts loot directly into the inventory.
 pub(crate) fn give_item(world: &mut World, player_oid: i32, item_id: i32, count: i64) {
-    if !world.cfg.character.auto_loot {
-        return; // ground-drop path unported.
-    }
     let Some(changes) = inventory::add_inventory_item_changes(world, player_oid, item_id, count)
     else {
         tracing::warn!("give_item: object-id pool exhausted, dropping loot {item_id}×{count}");
         return;
     };
 
-    // "You have obtained …" + InventoryUpdate + the weight/adena footers.
     let Some(client_id) = client_for_player(world, player_oid) else {
         return;
     };
@@ -852,16 +799,11 @@ pub(crate) fn give_item(world: &mut World, player_oid: i32, item_id: i32, count:
             server_packets::obtained_item_sm(item_id, count),
         );
     }
-    // Java `Player.addItem` funnels through `PlayerInventory.addItem` →
-    // `sendInventoryUpdate`, so the status-bar adena counter and weight bar
-    // refresh with the loot. Sending the bare `InventoryUpdate` left the bar
-    // stale until the next relog/item-list.
+    // This also refreshes the adena and the weight on the screen.
     inventory::send_inventory_update(world, player_oid, changes);
 }
 
-/// `RaidBoss.doDie` / `GrandBoss.doDie`'s `Hero.setRBkilled`: a boss killed
-/// by a player (or their summon) goes in the diary of every noble in the
-/// killer's party.
+/// A boss kill goes into the hero diary of every noble in the killer's party.
 fn record_boss_kill_in_diaries(world: &mut World, npc_oid: i32, killer_oid: i32) {
     let Some(npc_id) = world
         .objects

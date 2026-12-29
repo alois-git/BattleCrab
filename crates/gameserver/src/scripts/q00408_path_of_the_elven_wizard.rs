@@ -1,5 +1,4 @@
-//! Path to an Elven Wizard (408) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00408_PathOfTheElvenWizard/Q00408_PathOfTheElvenWizard.java`.
+//! Quest 408: Path to an Elven Wizard.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -32,8 +31,8 @@ const ELVEN_WIZARD: i32 = 26;
 
 pub struct Q00408PathOfTheElvenWizard;
 
-/// A kill drop gated on holding `errand_item`: `chance` out of 10, up to
-/// `needed`, with Java's `ITEMGET` below the target and `MIDDLE` at it.
+/// Gives one `drop`, up to `needed`, to a player who holds `errand_item`. The chance is out
+/// of 10. The last one plays the sound for progress.
 fn errand_drop(ctx: &mut QuestCtx, errand_item: i32, drop: i32, needed: i64, chance: i32) {
     if ctx.has_quest_items(&[errand_item])
         && ctx.quest_items_count(drop) < needed
@@ -174,7 +173,11 @@ impl QuestScript for Q00408PathOfTheElvenWizard {
             state::CREATED => htmltext = "30414-01.htm".into(),
             state::STARTED => match ctx.npc_id {
                 ROSELLA => {
-                    if ctx.has_quest_items(&[MAGICAL_POWERS_RUBY, NOBILITY_AMETHYST, PURE_AQUAMARINE]) {
+                    if ctx.has_quest_items(&[
+                        MAGICAL_POWERS_RUBY,
+                        NOBILITY_AMETHYST,
+                        PURE_AQUAMARINE,
+                    ]) {
                         htmltext = "30414-24.htm".into();
                         ctx.take_items(FERTILITY_PERIDOT, -1);
                         ctx.take_items(MAGICAL_POWERS_RUBY, -1);

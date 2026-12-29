@@ -1,11 +1,5 @@
-//! Bench-only surface for `benches/tick.rs` (`--features bench-api`).
-//!
-//! The per-tick systems are crate-private on purpose; the benchmarks need to
-//! call them one at a time against a world populated from the real `dist`
-//! data. This module re-exports exactly that — thin wrappers plus a world
-//! builder mirroring the boot sequence in `game_loop::run` and the session
-//! chain the test fixtures use. Feature-gated so nothing here exists in a
-//! normal build; none of it is API.
+//! Lets `benches/tick.rs` call the systems of a tick one by one on a world with the real
+//! game data. It only exists with the feature `bench-api` and is not a public API.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::restore_hp_mp;
@@ -25,8 +19,8 @@ use crate::model::npc::Npc;
 use crate::session::{ClientSession, Session, SessionKey};
 use crate::world::World;
 
-/// Datapack root of this repo's `dist` (trailing slash — the loaders append
-/// `data/...` directly, same shape `main::resolve_datapack_root` produces).
+/// The folder with the game data. It ends with a slash, because the loaders append
+/// `data/...` to it.
 pub const DIST_ROOT: &str = crate::data::DIST_GAME;
 
 /// A `World` plus the channel ends the real services would hold. The
@@ -39,8 +33,8 @@ pub struct BenchWorld {
     link_rx: tokio::sync::mpsc::UnboundedReceiver<LoginLinkCommand>,
 }
 
-/// Build a world from the real `dist` datapack + geodata and place the boot
-/// spawns (the same static content `game_loop::run` starts with).
+/// Builds a world with the real game data and geodata, and spawns everything that is there
+/// after boot.
 pub fn dist_world() -> BenchWorld {
     let (link_tx, link_rx) = tokio::sync::mpsc::unbounded_channel();
     let (db_tx, db_rx) = tokio::sync::mpsc::unbounded_channel();
@@ -62,9 +56,7 @@ pub fn dist_world() -> BenchWorld {
 }
 
 impl BenchWorld {
-    /// Put a fresh level-1 player in-game at (x, y, z) — the same
-    /// `Session` state chain the login flow drives, so the client table,
-    /// region index and ECS all see a real player.
+    /// Puts a new player of level 1 into the world, with a session like after a real login.
     pub fn add_player(&mut self, client_id: u32, object_id: i32, x: i32, y: i32, z: i32) {
         let mut chr = bench_char(object_id, &format!("B{object_id}"));
         chr.x = x;
@@ -107,8 +99,8 @@ pub fn fill_vitals(world: &mut World, object_id: i32) {
     }
 }
 
-/// World positions of up to `max` spawned monsters, taking every `stride`-th
-/// NPC — spread-out anchors for placing bench players in hunting grounds.
+/// The positions of up to `max` monsters. Only every `stride`-th NPC is taken, so they are
+/// spread out.
 pub fn monster_positions(world: &mut World, max: usize, stride: usize) -> Vec<(i32, i32, i32)> {
     let mut all: Vec<(i32, (i32, i32, i32))> = Vec::new();
     world
@@ -131,9 +123,7 @@ pub fn monster_positions(world: &mut World, max: usize, stride: usize) -> Vec<(i
     out
 }
 
-/// Start a straight move toward `dest` through the real
-/// `Creature.moveToLocation` tail (heading, speed-derived duration,
-/// MoveToLocation broadcast).
+/// Starts a movement in a straight line to `dest`.
 pub fn begin_move(world: &mut World, client_id: u32, object_id: i32, dest: (i32, i32, i32)) {
     let Some(cur) = maybe_position(world, object_id) else {
         return;
@@ -141,8 +131,7 @@ pub fn begin_move(world: &mut World, client_id: u32, object_id: i32, dest: (i32,
     super::space::position::start_move(world, client_id, object_id, cur, dest, None);
 }
 
-/// Move an object to (x, y, z) maintaining the region index + zone flags —
-/// the invariant-preserving form of "write Position directly".
+/// Moves an object and updates its region and zones.
 pub fn relocate(world: &mut World, object_id: i32, x: i32, y: i32, z: i32) {
     set_position(world, object_id, (x, y, z));
     super::space::visibility::update_region(world, object_id);
@@ -196,8 +185,7 @@ pub fn broadcast_including_self(world: &World, object_id: i32, packet: &[u8]) {
     broadcast::broadcast_including_self(world, object_id, packet);
 }
 
-/// A `CharData` with every field a bench player needs and nothing else —
-/// the same shape the test fixtures' `dummy_char` builds.
+/// A character with only what a benchmark needs.
 fn bench_char(object_id: i32, name: &str) -> CharData {
     CharData {
         base_level: 1,

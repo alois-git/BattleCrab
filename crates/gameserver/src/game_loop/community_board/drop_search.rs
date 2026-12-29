@@ -7,10 +7,8 @@ use crate::game_loop::helpers::send_to_client;
 use crate::network::server_packets as sp;
 use crate::world::World;
 use tracing::warn;
-/// Port of `DropSearchBoard.parseCommunityBoardCommand`. Java splits the raw
-/// command on spaces and switches on `params[0]`, so the nav "Search" button
-/// (`_bbs_search_item;`, trailing `;`, no space) matches no case and just
-/// renders the empty search page.
+/// The item search. The menu button sends `_bbs_search_item;` without a space, so it
+/// matches no command and shows the empty search page.
 pub(super) fn do_drop_search(world: &mut World, client_id: u32, command: &str) {
     let params: Vec<&str> = command.split(' ').collect();
     match params[0] {
@@ -25,8 +23,6 @@ pub(super) fn do_drop_search(world: &mut World, client_id: u32, command: &str) {
         "_bbs_search_drop" => do_search_drop(world, client_id, &params),
         "_bbs_npc_trace" => {
             do_npc_trace(world, client_id, &params);
-            // Java re-renders the (bare) main.html afterwards — the search-result
-            // tokens are left unreplaced, exactly as in the datapack.
             render_drop_search(world, client_id, |html| html);
         }
         // The nav `_bbs_search_item;` and any unknown tail: the empty page.
@@ -34,8 +30,7 @@ pub(super) fn do_drop_search(world: &mut World, client_id: u32, command: &str) {
     }
 }
 
-/// Read `dropsearch/main.html`, apply the caller's result-token substitution,
-/// inject the navigation panel (Java replaces `%navigation%` last), and send.
+/// Fills in `dropsearch/main.html` and sends it.
 pub(super) fn render_drop_search(world: &World, client_id: u32, f: impl FnOnce(String) -> String) {
     let Some(html) = read_html(
         world,
@@ -55,9 +50,8 @@ pub(super) fn render_drop_search(world: &World, client_id: u32, f: impl FnOnce(S
     send_cb_html(world, client_id, &html);
 }
 
-/// Port of `DropSearchBoard.buildItemSearchResult`: the ≤14 lowest-id items
-/// whose name contains `item_name` and that appear in the drop index, rendered
-/// as a 2-per-row icon grid padded to 7 rows.
+/// Finds up to 14 items whose name contains the text and that some monster drops, and shows
+/// them in two columns.
 pub(super) fn build_item_search_result(world: &World, item_name: &str) -> String {
     let index = world.data.npc_data.drop_index();
     let needle = item_name.to_lowercase();
@@ -68,7 +62,7 @@ pub(super) fn build_item_search_result(world: &World, item_name: &str) -> String
         .filter(|it| index.contains_key(&it.item_id))
         .filter(|it| it.name.to_lowercase().contains(&needle))
         .collect();
-    // Java iterates the id-indexed template array (id-ascending) and stops at 14.
+    // The page has room for 14 items.
     items.sort_by_key(|it| it.item_id);
     items.truncate(14);
 
@@ -77,7 +71,7 @@ pub(super) fn build_item_search_result(world: &World, item_name: &str) -> String
     }
 
     let mut sb = String::new();
-    let mut col = 0; // Java's `i`, cycling 1,2 across the two columns.
+    let mut col = 0;
     let mut rows = 0;
     for it in &items {
         col += 1;
@@ -105,10 +99,8 @@ pub(super) fn build_item_search_result(world: &World, item_name: &str) -> String
     sb
 }
 
-/// Port of `DropSearchBoard`'s `_bbs_search_drop` branch: the paged drop/spoil
-/// list for one item, each row at the server's real-time rate (the herb /
-/// premium / stat-bonus factors stay ×1, like the `NpcViewMod` preview — exact
-/// for the stock rates).
+/// `_bbs_search_drop`: lists which NPCs drop an item or can be spoiled for it. The chances
+/// include the server rates, but not bonuses for herbs, premium or stats.
 pub(super) fn do_search_drop(world: &World, client_id: u32, params: &[&str]) {
     let (Some(item_id), Some(page)) = (
         params.get(1).and_then(|s| s.parse::<i32>().ok()),
@@ -129,8 +121,7 @@ pub(super) fn do_search_drop(world: &World, client_id: u32, params: &[&str]) {
     if pages == 0 {
         pages += 1;
     }
-    // Java: `start = (page-1)*14`, `end = min(size-1, start+14)`, loop `<= end`
-    // (an off-by-one that shows 15 rows on a full page — ported verbatim).
+    // A full page shows 15 rows, and its last row is also the first row of the next page.
     let start = (page.max(1) as usize - 1) * 14;
     let mut result = String::new();
     if !list.is_empty() {
@@ -208,9 +199,7 @@ pub(super) fn drop_rate(spoil: f64, raid: f64, death: f64, is_spoil: bool, is_ra
     }
 }
 
-/// Java prints `min * rate` / `max * rate` as a raw double; at stock (integer)
-/// rates that is a whole number — show it without the trailing `.0`, else keep
-/// two decimals.
+/// Shows whole numbers without decimals, others with two.
 pub(super) fn fmt_amount(v: f64) -> String {
     if v.fract() == 0.0 {
         format!("{}", v as i64)
@@ -219,9 +208,8 @@ pub(super) fn fmt_amount(v: f64) -> String {
     }
 }
 
-/// Port of `DropSearchBoard`'s `_bbs_npc_trace` branch: pick a random live spawn
-/// of the NPC and drop a world-map marker on it (Java `Radar.addMarker`), or
-/// message the player when none is spawned (bosses / instance mobs).
+/// `_bbs_npc_trace`: marks a random living spawn of the NPC on the world map, or tells the
+/// player that there is none.
 pub(super) fn do_npc_trace(world: &mut World, client_id: u32, params: &[&str]) {
     let Some(npc_id) = params.get(1).and_then(|s| s.parse::<i32>().ok()) else {
         return;
@@ -243,7 +231,6 @@ pub(super) fn do_npc_trace(world: &mut World, client_id: u32, params: &[&str]) {
         return;
     }
     let (x, y, z) = locs[world.roll(locs.len() as i32) as usize];
-    // `Radar.addMarker` sends the pair (showRadar=2, type=2) then (0, 1).
     send_to_client(world, client_id, sp::radar_control(2, 2, x, y, z));
     send_to_client(world, client_id, sp::radar_control(0, 1, x, y, z));
 }

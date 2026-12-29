@@ -52,7 +52,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
                 _ => Vec::new(),
             }
         }
-        // `Relax` — the seated MP-upkeep toggle (skill 226).
+        // Sitting down to restore HP, which costs MP (skill 226).
         "Relax" => {
             match (
                 param("power"),

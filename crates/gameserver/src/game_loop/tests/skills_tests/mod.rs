@@ -141,13 +141,8 @@ fn synthetic_buff(
     }
 }
 
-/// Arm a test player with `item_id` in the right hand.
-///
-/// **G34 S1 made this necessary.** Every warrior/dagger skill in the dist
-/// carries an `<condition name="EquipWeapon">`, which Java enforces and this
-/// port ignored until the condition engine landed — so these fixtures used to
-/// cast Sonic Blaster and Lethal Blow bare-handed. Java refuses that, and now
-/// so do we; the fixture has to hold the weapon the skill demands.
+/// Puts a weapon into the right hand. Most fighter skills can only be cast with the right
+/// kind of weapon.
 fn arm(world: &mut World, object_id: i32, item_id: i32) {
     // `world.data` is borrowed immutably while the inventory is borrowed
     // mutably, so the catalog has to come out of the ECS first.

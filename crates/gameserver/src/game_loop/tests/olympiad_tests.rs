@@ -1,6 +1,5 @@
-//! The Grand Olympiad, ported from CT_0: registration, the window and the
-//! weekly points, the matches, the round end, and the Grand Olympiad
-//! Manager's links.
+//! The Grand Olympiad: registration, the weekly points, the matches, the end of the round,
+//! and the Olympiad Manager.
 
 use super::*;
 
@@ -22,8 +21,7 @@ fn got_sm(packets: &[Vec<u8>], id: i16) -> bool {
     })
 }
 
-/// True if a plain-text `SystemMessage` carrying `text` was sent (CT_0's
-/// `sendMessage`).
+/// Whether a `SystemMessage` with this plain text was sent.
 fn got_text(packets: &[Vec<u8>], text: &str) -> bool {
     let utf16: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
     packets
@@ -91,7 +89,7 @@ fn a_classed_registration_joins_the_list_of_the_class() {
         &drain(&mut rx),
         sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_CLASS_SPECIFIC_MATCH
     ));
-    // CT_0 checks the class list first, whatever the kind asked for.
+    // The list for class matches is checked first, whichever match was asked for.
     assert!(!register(&mut world, 100, CompetitionType::NonClassed));
     assert!(got_sm(
         &drain(&mut rx),
@@ -564,8 +562,8 @@ fn kill(world: &mut World, oid: i32) {
     crate::game_loop::combat::player_receive_damage(world, oid, killer, 10_000_000.0);
 }
 
-/// The whole match: 30 s to the port, 5 s then the 45 s battle countdown, the
-/// fight, the result, 40 s to the trip home.
+/// 30 s until the teleport, 5 s, a countdown of 45 s, the fight, the result, and 40 s until
+/// the way home.
 #[test]
 fn a_match_runs_from_the_countdown_to_the_trip_home() {
     let (mut world, _tx, _db, _l) = test_world();
@@ -1054,8 +1052,7 @@ fn a_win_moves_at_least_one_point() {
     );
 }
 
-/// `/unstuck` is refused, and an escape scroll whose cast began before the port
-/// does nothing.
+/// An escape scroll does nothing either if its cast began before the teleport.
 #[test]
 fn nobody_escapes_from_a_match() {
     const UNSTUCK: i32 = 52;
@@ -1439,8 +1436,7 @@ fn fight_row(
     }
 }
 
-/// A world with the dist pages, a player on client 1 and the names the
-/// pages resolve.
+/// A world with the real html pages and a player on client 1.
 fn hero_world() -> (World, db::CmdRx, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, _tx, db_rx, _l) = test_world();
     world.data.root = crate::data::DIST_GAME.to_string();
@@ -1524,7 +1520,7 @@ fn the_match_link_shows_the_hero_fight_history() {
     );
 }
 
-/// The diary page escapes the hero's words like Java (tags stripped).
+/// Html tags are removed from the hero's words.
 #[test]
 fn the_diary_link_shows_the_deeds_newest_first() {
     let (mut world, _db, mut rx) = hero_world();
@@ -1635,8 +1631,7 @@ fn the_round_end_takes_the_former_heroes_items() {
     );
 }
 
-/// `RaidBoss.doDie`'s `setRBkilled`: the nobles in the killer's party get the
-/// boss in their diary, and a loaded diary shows it at once.
+/// The nobles in the party of the killer get the raid boss in their diary.
 #[test]
 fn a_raid_kill_goes_in_the_nobles_diaries() {
     use crate::db::DbCommand;
@@ -1922,18 +1917,14 @@ fn monument_world() -> (
     (world, db_rx, link, rx)
 }
 
-/// **A hero claims an Infinity weapon and the circlet at the Monument** — the
-/// circlet is granted only once.
 #[test]
 fn monument_hero_claims_rewards() {
     let (mut world, _db, _l, mut rx) = monument_world();
     world.olympiad.heroes.push((100, 2)); // crowned hero
-    // The hero rewards gate on `isHero`, i.e. a *claimed* crown.
+    // The rewards need a crown that the hero has already claimed.
     world.olympiad.claimed_heroes.insert(100);
 
-    // `give_items` refuses an id the datapack does not declare (Java
-    // `ItemContainer.addItem` logs `Invalid ItemId`), so the fixture declares
-    // the weapon and the circlet the script hands out.
+    // Items without a template cannot be given.
     add_quest_items(
         &mut world,
         &[
@@ -1961,8 +1952,6 @@ fn monument_hero_claims_rewards() {
     drain(&mut rx);
 }
 
-/// **A non-hero is refused the hero rewards** — the circlet link serves the
-/// "not a hero" page and grants nothing.
 #[test]
 fn monument_non_hero_is_refused() {
     let (mut world, _db, _l, mut rx) = monument_world();
@@ -1979,8 +1968,6 @@ fn monument_non_hero_is_refused() {
     assert_eq!(html, want);
 }
 
-/// **A hero picks one Infinity weapon** — a second pick, of any weapon,
-/// gives nothing.
 #[test]
 fn monument_gives_only_one_weapon() {
     let (mut world, _db, _l, _rx) = monument_world();
@@ -1998,8 +1985,7 @@ fn monument_gives_only_one_weapon() {
     assert_eq!((inv_count(&world, 6611), inv_count(&world, 6612)), (1, 0));
 }
 
-/// **Claiming the crown** needs level 76: below it the "no hero status"
-/// page; at 76 the claim page, and `HeroReceive` grants the status.
+/// Claiming the crown needs level 76.
 #[test]
 fn monument_hero_claim_needs_level_76() {
     let (mut world, _db, _l, mut rx) = monument_world();
@@ -2065,7 +2051,6 @@ fn monument_hero_receive_cannot_be_repeated() {
 #[test]
 fn hero_diary_window_renders_with_the_deed_list() {
     let (mut world, _tx, _rx, _l) = test_world();
-    // The diary template lives in the dist html tree.
     world.data.root = crate::data::DIST_GAME.to_string();
     // A crowned hero (class 88) with a "Gained Hero status" diary entry.
     world.olympiad.heroes.push((100, 88));
@@ -2100,10 +2085,8 @@ fn hero_diary_window_renders_with_the_deed_list() {
     );
 }
 
-/// Java `Hero.isHero` is *crowned and claimed*: a hero who has not been to the
-/// Monument of Heroes logs in without the status. `claimHero` (the monument's
-/// `heroConfirm`, or a GM's `//givehero`) is what turns the crown into the
-/// title — and pays the clan its `HeroPoints`.
+/// A new hero has no hero status until they claim it at the Monument of Heroes, or a GM
+/// uses `//givehero`. The claim also gives `HeroPoints` to the clan.
 #[test]
 fn a_crowned_hero_has_no_status_until_they_claim_it() {
     use crate::db::DbCommand;
@@ -2195,7 +2178,6 @@ fn hero_clan(world: &mut World, member: i32, level: i32) -> i32 {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     if let Some(p) = world.objects.get_component_mut::<Player>(&member) {

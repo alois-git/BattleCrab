@@ -1,8 +1,6 @@
-//! `AdminAdmin`'s hero commands — the Game panel's "Set Hero" / "Give unclaimed
-//! Hero" buttons. `//sethero` toggles hero status on the target (grant/remove
-//! the hero skill tree + refresh the aura). `//givehero` is the Olympiad claim
-//! path: with no unclaimed-hero list (Olympiad crowning is unported, G25) the
-//! target can never claim — Java's own outcome on a server with no crowned hero.
+//! Commands for heroes and nobles. `//sethero` makes the target a hero or takes it back,
+//! `//givehero` lets somebody claim the title that they won in the Olympiad, and
+//! `//setnoble` does the same as the first one for nobles.
 
 use crate::game_loop::combat::target;
 use crate::game_loop::helpers::{send_message, send_sm_bare_to_client};
@@ -11,9 +9,7 @@ use crate::model::components::skills::SkillBook;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
-/// Target = the current target if it's a player, else the GM (Java falls back to
-/// `activeChar`). `None` only when nothing is targeted at all (Java's
-/// `getTarget() == null` → INVALID_TARGET).
+/// The target if it is a player, otherwise the GM. `None` without any target.
 fn hero_target(world: &World, gm_object_id: i32) -> Option<i32> {
     let target = target::current(world, gm_object_id)?;
     Some(if world.objects.has_component::<Player>(&target) {
@@ -23,7 +19,7 @@ fn hero_target(world: &World, gm_object_id: i32) -> Option<i32> {
     })
 }
 
-/// `//sethero` — toggle the target's hero status.
+/// `//sethero`: makes the target a hero or takes it back.
 pub(super) fn admin_sethero(world: &mut World, client_id: u32, gm_object_id: i32) {
     let Some(target) = hero_target(world, gm_object_id) else {
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
@@ -36,13 +32,13 @@ pub(super) fn admin_sethero(world: &mut World, client_id: u32, gm_object_id: i32
     set_hero(world, target, !now);
 }
 
-/// `//givehero` (confirmDlg) — the Olympiad hero-claim path.
+/// `//givehero`: gives the target the hero title that they won in the Olympiad.
 pub(super) fn admin_givehero(world: &mut World, client_id: u32, gm_object_id: i32) {
     let Some(target) = hero_target(world, gm_object_id) else {
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
         return;
     };
-    // Java: `Hero.isHero(objectId)` → already claimed.
+    // Already a hero.
     if world
         .objects
         .get_component::<Player>(&target)
@@ -55,8 +51,7 @@ pub(super) fn admin_givehero(world: &mut World, client_id: u32, gm_object_id: i3
         );
         return;
     }
-    // Java: `!Hero.isUnclaimedHero(objectId)` → cannot claim. Anyone off the
-    // current Olympiad crown lands here.
+    // Only somebody who won the title in the Olympiad can claim it.
     if !world.olympiad.is_unclaimed_hero(target) {
         send_message(
             world,
@@ -68,9 +63,8 @@ pub(super) fn admin_givehero(world: &mut World, client_id: u32, gm_object_id: i3
     crate::game_loop::olympiad::claim_hero(world, target);
 }
 
-/// Java `Player.setHero`: grant the hero skill tree when turning hero on while
-/// on the base class (removed in every other case), set the flag, refresh the
-/// hero aura, and resend the skill list + UserInfo.
+/// Makes a player a hero or takes it back. The hero skills are only given while the base
+/// class is active.
 pub(crate) fn set_hero(world: &mut World, target: i32, hero: bool) {
     let on_base = world
         .objects
@@ -88,7 +82,7 @@ pub(crate) fn set_hero(world: &mut World, target: i32, hero: bool) {
             }
         }
     }
-    // Hero glow = isHero || (isGM && GM_HERO_AURA).
+    // Heroes glow, and so do GMs when `hero_aura` is set.
     let gm_aura = world.data.gm.hero_aura;
     let is_gm = world
         .objects
@@ -103,10 +97,8 @@ pub(crate) fn set_hero(world: &mut World, target: i32, hero: bool) {
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
 }
 
-/// `//setnoble` — toggle the target's nobless (Java `AdminEditChar`'s
-/// `admin_setnoble`, which flips `setNoble(!isNoble())` on the target or self).
+/// `//setnoble`: makes the target a noble or takes it back.
 pub(super) fn admin_setnoble(world: &mut World, client_id: u32, gm_object_id: i32) {
-    // Java reuses the same target resolution as the hero commands.
     let Some(target) = hero_target(world, gm_object_id) else {
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
         return;
@@ -126,12 +118,8 @@ pub(super) fn admin_setnoble(world: &mut World, client_id: u32, gm_object_id: i3
     }
 }
 
-/// Java `Player.setNoble`: grant the noble skill tree when turning nobless on
-/// (removed otherwise), set the flag, and resend the skill list + UserInfo.
-///
-/// Unlike `setHero`, Java does **not** gate this on being on the base class —
-/// nobless is a property of the character, not of the active class, so a
-/// subclass keeps it.
+/// Makes a player a noble or takes it back. Unlike the hero skills, the skills of a noble
+/// also work on a subclass.
 pub(crate) fn set_noble(world: &mut World, target: i32, noble: bool) {
     let noble_skills: Vec<(i32, i32)> = world.data.skill_trees.noble_skills().to_vec();
     if let Some(book) = world.objects.get_component_mut::<SkillBook>(&target) {

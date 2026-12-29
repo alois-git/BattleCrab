@@ -1,5 +1,4 @@
-//! Collector's Dream (261) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00261_CollectorsDream/Q00261_CollectorsDream.java`.
+//! Quest 261: Collector's Dream.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -50,7 +49,12 @@ impl QuestScript for Q00261CollectorsDream {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < 15 { "30222-01.htm" } else { "30222-02.htm" }.into();
+                htmltext = if ctx.player_level() < 15 {
+                    "30222-01.htm"
+                } else {
+                    "30222-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 if ctx.is_cond(2) {

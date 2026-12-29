@@ -410,8 +410,7 @@ pub(super) fn is_defending_clan(world: &World, castle_id: i32, clan_id: i32) -> 
     })
 }
 
-/// The castle or clan hall whose active siege a stationed guard (`Defender`)
-/// is standing in, if any — the guard's employer.
+/// The castle or clan hall that a guard defends in a running siege, if there is one.
 pub(crate) fn active_siege_guard_field(world: &World, guard_oid: i32) -> Option<i32> {
     // No siege state anywhere (the overwhelming majority of uptime) answers
     // every guard with one map probe, and the `Defender` type test reads the

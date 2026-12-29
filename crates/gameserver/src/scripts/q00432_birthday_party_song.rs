@@ -1,8 +1,6 @@
-//! Birthday Party Song (432) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00432_BirthdayPartySong/Q00432_BirthdayPartySong.java`.
+//! Quest 432: Birthday Party Song.
 //!
-//! Fixed CT_0 bug: Octavia pays at cond 2 (CT_0 checks cond 1, which the
-//! 50th crystal has already left, so the quest could not be finished).
+//! Octavia pays at condition 2, which the 50th crystal sets.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -59,7 +57,10 @@ impl QuestScript for Q00432BirthdayPartySong {
         }
         if event == "31043-02.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
             ctx.start_quest();
-        } else if event == "31043-06.htm" && ctx.quest_items_count(RED_CRYSTAL) >= CRYSTALS_NEEDED && ctx.is_cond(2) {
+        } else if event == "31043-06.htm"
+            && ctx.quest_items_count(RED_CRYSTAL) >= CRYSTALS_NEEDED
+            && ctx.is_cond(2)
+        {
             htmltext = "31043-05.htm".into();
             ctx.take_items(RED_CRYSTAL, -1);
             ctx.reward_items(ECHO_CRYSTAL_BIRTHDAY, 25);
@@ -73,11 +74,20 @@ impl QuestScript for Q00432BirthdayPartySong {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "31043-00.htm" } else { "31043-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31043-00.htm"
+                } else {
+                    "31043-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
-                htmltext = if ctx.quest_items_count(RED_CRYSTAL) < CRYSTALS_NEEDED { "31043-03.htm" } else { "31043-04.htm" }
-                    .into();
+                htmltext = if ctx.quest_items_count(RED_CRYSTAL) < CRYSTALS_NEEDED {
+                    "31043-03.htm"
+                } else {
+                    "31043-04.htm"
+                }
+                .into();
             }
             _ => {}
         }

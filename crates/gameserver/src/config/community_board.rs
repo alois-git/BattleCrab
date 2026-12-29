@@ -1,16 +1,8 @@
-//! Community board (BBS) config — the `EnableCommunityBoard`/`BBSDefault`
-//! keys of `General.ini` plus the whole `config/Custom/CommunityBoard.ini`
-//! block that `Config.java` loads (`CUSTOM_CB_ENABLED`, prices, enable flags,
-//! `COMMUNITY_AVAILABLE_BUFFS`, `COMMUNITY_AVAILABLE_TELEPORTS`).
+//! The community board settings in `General.ini` and `Custom/CommunityBoard.ini`.
 //!
-//! CT_0 ships `CustomCommunityBoard = False`; with it on, the live board is
-//! the custom one (navigation → buffer / heal / teleport / multisell /
-//! premium). The retail forum boards (`_bbsloc`/`_bbsclan`/…) stay deferred —
-//! see `game_loop::community_board`'s module header.
-//!
-//! `available_teleports` is CT_0's `CommunityTeleportList`: `name,x,y,z`
-//! entries separated by `;`, keyed by the name the `_bbsteleport;<name>`
-//! bypass carries.
+//! With `CustomCommunityBoard`, the board offers buffs, healing, teleports, shops and
+//! premium time. The teleports are stored by the name that the `_bbsteleport;<name>` bypass
+//! uses.
 
 use std::collections::{HashMap, HashSet};
 
@@ -20,21 +12,19 @@ use super::general::GENERAL_CONFIG_FILE;
 
 pub const CUSTOM_COMMUNITY_BOARD_CONFIG_FILE: &str = "config/Custom/CommunityBoard.ini";
 
-/// Everything the community board handlers read at runtime. Travels to the
-/// game thread on `World.cfg` (see [`crate::config::CombatConfig`]).
+/// The settings of the community board.
 #[derive(Debug, Clone)]
 pub struct CommunityBoardConfig {
     /// `General.ini` `EnableCommunityBoard`: the master switch. When off the
     /// board answers `THE_COMMUNITY_SERVER_IS_CURRENTLY_OFFLINE`.
     pub enabled: bool,
-    /// `General.ini` `BBSDefault`: the command the plain board button
-    /// (`RequestShowBoard`) opens. Dist ships `_bbshome`.
+    /// `BBSDefault`: the page that the board button opens (`RequestShowBoard`).
     pub bbs_default: String,
-    /// `CustomCommunityBoard`: use the custom navigation board vs. the retail
-    /// forum board. Dist ships `True` → the html path prefix becomes `Custom/`.
+    /// `CustomCommunityBoard`: uses the custom board instead of the original forum. Its
+    /// pages are in the folder `Custom/`.
     pub custom_enabled: bool,
 
-    /// `CommunityCurrencyId`: item id charged for board actions (dist 57 adena).
+    /// The item that pays for the actions of the board.
     pub currency_id: i32,
     pub enable_teleports: bool,
     pub enable_buffs: bool,
@@ -52,18 +42,14 @@ pub struct CommunityBoardConfig {
     /// `CommunityCastAnimations`: play the buff cast animation to the caster.
     pub cast_animations: bool,
 
-    /// `CommunityPremiumSystem`: gates the `_bbspremium` buy action. Java also
-    /// requires the global `Config.PREMIUM_SYSTEM_ENABLED` (see
-    /// [`crate::game_loop::admin::premium::premium_system_enabled`]).
+    /// Players can buy premium time on the board. The premium system must be on as well.
     pub community_premium_system: bool,
-    /// `CommunityPremiumBuyCoinId`: item id charged when buying premium (dist 57).
+    /// The item that pays for premium time.
     pub premium_coin_id: i32,
-    /// `CommunityPremiumPricePerDay`: coin cost per day of premium (dist 1000000).
     pub premium_price_per_day: i64,
 
-    /// `CommunityAvailableBuffs`: the skill-id whitelist the `_bbsbuff`/scheme
-    /// handlers honor (anti-exploit — a bypass naming any other skill is
-    /// silently skipped).
+    /// `CommunityAvailableBuffs`: the skills that the board may cast. Any other skill in a
+    /// request is ignored, because a player could have forged it.
     pub available_buffs: HashSet<i32>,
     /// `CommunityTeleportList`: `_bbsteleport;<name>` → destination.
     pub available_teleports: HashMap<String, (i32, i32, i32)>,
@@ -71,8 +57,7 @@ pub struct CommunityBoardConfig {
 
 impl Default for CommunityBoardConfig {
     fn default() -> Self {
-        // Java `Config`/`PropertiesParser` fallbacks. `enabled`/`custom` off so
-        // tests that don't opt in behave like a vanilla (non-custom) server.
+        // Off by default, so that tests start with an ordinary server.
         Self {
             enabled: false,
             bbs_default: "_bbshome".to_string(),
@@ -98,7 +83,6 @@ impl Default for CommunityBoardConfig {
 }
 
 impl CommunityBoardConfig {
-    /// Boot load: reads `General.ini` + `config/Custom/CommunityBoard.ini`.
     pub fn load() -> Self {
         Self::load_from("")
     }
@@ -109,8 +93,7 @@ impl CommunityBoardConfig {
         Self::from_parsers(&general, &cb)
     }
 
-    /// Split out so tests can point at the real dist ini files without a cwd
-    /// dependency.
+    /// Separate from loading, so that tests can pass their own files.
     pub fn from_parsers(general: &PropertiesParser, cb: &PropertiesParser) -> Self {
         let d = Self::default();
         Self {
@@ -145,14 +128,12 @@ impl CommunityBoardConfig {
     }
 }
 
-/// CT_0's shipped `CommunityTeleportList`.
 const SHIPPED_TELEPORT_LIST: &str = "Giran,82698,148638,-3473;Aden,147450,27064,-2208;\
      Goddard,147725,-56517,-2780;Rune,44070,-50243,-796;Dion,18748,145437,-3132;\
      Oren,82321,55139,-1529;Gludio,-14225,123540,-3121;Schuttgart,87358,-141982,-1341;\
      Heine,111115,219017,-3547;Gludin,-83063,150791,-3133;Hunters,116589,76268,-2734;";
 
-/// CT_0 `CommunityBoardConfig.load`: `name,x,y,z;…`. Java throws on a
-/// malformed entry; a malformed or empty entry is skipped here.
+/// Reads `name,x,y,z;…`. Malformed entries are skipped.
 fn parse_teleport_list(raw: &str) -> HashMap<String, (i32, i32, i32)> {
     raw.split(';')
         .filter_map(|entry| {
@@ -183,12 +164,11 @@ mod tests {
         let c = CommunityBoardConfig::from_parsers(&general, &cb);
         assert!(c.enabled, "EnableCommunityBoard=True");
         assert_eq!(c.bbs_default, "_bbshome", "BBSDefault=_bbshome");
-        assert!(!c.custom_enabled, "CustomCommunityBoard=False (CT_0)");
+        assert!(!c.custom_enabled, "CustomCommunityBoard=False");
         assert_eq!(c.currency_id, 57, "CommunityCurrencyId=57");
         assert!(c.enable_heal, "CommunityEnableHeal=True");
         assert!(!c.enable_delevel, "CommunityEnableDelevel=False");
         assert!(c.karma_disabled, "CommunityKarmaDisabled=True");
-        // A couple of the whitelisted buff ids from the dist list.
         assert!(
             c.available_buffs.contains(&1204),
             "Wind Walk (1204) whitelisted"

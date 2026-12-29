@@ -1,19 +1,11 @@
-//! Augmenting, ported from CT_0: the `Augment` bypass and the refine packets
-//! (`AbstractRefinePacket` and its subclasses `RequestConfirmTargetItem`,
-//! `RequestConfirmRefinerItem`, `RequestConfirmGemStone`, `RequestRefine`,
-//! plus `RequestConfirmCancelItem` / `RequestRefineCancel`).
+//! Augmenting a weapon with a life stone, and removing the augmentation again.
 //!
-//! Make: `Augment 1` → `ExShowVariationMakeWindow` → the client confirms the
-//! weapon, the life stone (answered with the gemstone cost) and the gemstones,
-//! then [`handle_refine`] consumes the stone and gemstones and stamps an
-//! augmentation rolled by
-//! [`AugmentationData::generate_random_augmentation`](crate::data::augmentation_data::AugmentationData::generate_random_augmentation).
-//! Cancel: `Augment 2` → `ExShowVariationCancelWindow` →
-//! [`handle_refine_cancel`] charges the adena price and strips it.
+//! The client confirms the weapon, the life stone and the gemstones one after the other.
+//! Then [`handle_refine`] takes the stones and gives the weapon a random augmentation.
+//! [`handle_refine_cancel`] removes it for adena.
 //!
-//! The augmentation is one id, `(stat34 << 16) + stat12`; its two halves are
-//! option ids whose bonuses `game_loop::stats::options` applies while the
-//! weapon is worn.
+//! An augmentation is one number, `(stat34 << 16) + stat12`. Both halves are ids of
+//! options, whose bonuses count while the weapon is worn.
 
 use super::cursed_weapon;
 use crate::data::augmentation_data::AugmentationRules;
@@ -37,8 +29,7 @@ use commons::system_messages::SmParam;
 const GEMSTONE_D: i32 = 2130;
 const GEMSTONE_C: i32 = 2131;
 
-/// CT_0 `AbstractRefinePacket.LifeStone`: the stone's grade (0 none, 1 mid,
-/// 2 high, 3 top) and level (0-9).
+/// The grade of a life stone (0 none, 1 mid, 2 high, 3 top) and its level (0-9).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct LifeStone {
     pub grade: i32,
@@ -54,8 +45,7 @@ impl LifeStone {
     }
 }
 
-/// CT_0 `AbstractRefinePacket._lifeStones`: items 8723-8762 are ten levels of
-/// each grade in turn (none, mid, high, top).
+/// The items 8723 to 8762 are ten levels of each grade: none, mid, high, top.
 pub(crate) fn life_stone(item_id: i32) -> Option<LifeStone> {
     let index = item_id - 8723;
     (0..40).contains(&index).then_some(LifeStone {
@@ -64,8 +54,7 @@ pub(crate) fn life_stone(item_id: i32) -> Option<LifeStone> {
     })
 }
 
-/// `AbstractRefinePacket.getGemStoneId`: Gemstone D for C/B weapons,
-/// Gemstone C for A/S, none otherwise.
+/// Gemstone D for weapons of grade C and B, Gemstone C for A and S.
 fn gemstone_id(grade: CrystalType) -> i32 {
     match grade {
         CrystalType::C | CrystalType::B => GEMSTONE_D,
@@ -74,8 +63,7 @@ fn gemstone_id(grade: CrystalType) -> i32 {
     }
 }
 
-/// `AbstractRefinePacket.getGemStoneCount`: by weapon grade only (the life
-/// stone grade argument is unused in CT_0).
+/// The number of gemstones only depends on the grade of the weapon.
 fn gemstone_count(grade: CrystalType) -> i32 {
     match grade {
         CrystalType::C => 20,
@@ -118,8 +106,8 @@ fn rules(world: &World) -> AugmentationRules {
     }
 }
 
-/// `Augment` bypass (CT_0 `bypass/npc/Augment`): `1` opens the make window,
-/// `2` the cancel window, anything else nothing.
+/// The `Augment` link of a blacksmith: 1 opens the window to augment, 2 the window to
+/// remove an augmentation.
 pub(crate) fn open_window(world: &mut World, client_id: u32, arg: i32) {
     let packet = match arg {
         1 => sp::ex_show_variation_make_window(),
@@ -150,7 +138,7 @@ fn is_smith_near(world: &World, player: i32) -> bool {
         })
 }
 
-/// `Player.isProcessingTransaction()`: a pending request or an open trade.
+/// Whether the player trades or has an open request.
 fn is_processing_transaction(world: &World, player: i32) -> bool {
     use crate::model::components::commerce::Trade;
     use crate::model::components::social::PendingRequest;
@@ -159,8 +147,7 @@ fn is_processing_transaction(world: &World, player: i32) -> bool {
         || world.objects.has_component::<Trade>(&player)
 }
 
-/// `AbstractRefinePacket.isValid(Player)`: the player-state gate shared by
-/// every refine packet, with its own message for each refused state.
+/// Whether the player may augment now. Tells the player if not.
 pub(crate) fn player_can_augment(world: &World, client_id: u32, player: i32) -> bool {
     let refuse = |message| {
         send_sm_bare_to_client(world, client_id, message);
@@ -193,16 +180,11 @@ pub(crate) fn player_can_augment(world: &World, client_id: u32, player: i32) -> 
     if cursed_weapon::is_cursed(world, player) {
         return false;
     }
-    // CT_0 also tests `isEnchanting()`, but nothing ever sets that flag, so an
-    // open enchant window does not get in the way.
+    // An open enchant window does not prevent augmenting.
     is_smith_near(world, player)
 }
 
-/// `AbstractRefinePacket.isValid(Player, Item)`: the player gate, then the
-/// target weapon's own checks.
-///
-/// `isPvp() && !AltAllowAugmentPvPItems` is not checked: no item on this dist
-/// is PvP-flagged, so it can never refuse.
+/// Whether the player may augment now and the weapon can be augmented.
 fn is_valid_target(world: &World, client_id: u32, player: i32, target: &ItemInstance) -> bool {
     if !player_can_augment(world, client_id, player) {
         return false;
@@ -243,8 +225,7 @@ fn is_valid_target(world: &World, client_id: u32, player: i32, target: &ItemInst
         .is_err()
 }
 
-/// `AbstractRefinePacket.isValid(Player, Item, Item)`: the target checks, then
-/// a known life stone the player is high enough level for.
+/// Whether the life stone can be used for this weapon and the player has the level for it.
 fn is_valid_refiner(
     world: &World,
     client_id: u32,
@@ -269,9 +250,7 @@ fn is_valid_refiner(
     true
 }
 
-/// `AbstractRefinePacket.isValid(Player, Item, Item, Item)`: the refiner
-/// checks, then the gemstone the weapon grade asks for, in at least the
-/// required amount.
+/// Whether these are the right gemstones and enough of them.
 fn is_valid_gemstone(
     world: &World,
     client_id: u32,
@@ -408,8 +387,8 @@ pub(crate) fn handle_confirm_gemstone(world: &mut World, client_id: u32, body: &
     );
 }
 
-/// `RequestRefine`: re-validate everything, take the weapon off, consume
-/// the life stone and gemstones, and stamp a freshly rolled augmentation.
+/// `RequestRefine`: checks everything again, takes the stones and gives the weapon a random
+/// augmentation.
 pub(crate) fn handle_refine(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = player_of(world, client_id) else {
         return;
@@ -462,12 +441,9 @@ pub(crate) fn handle_refine(world: &mut World, client_id: u32, body: &[u8]) {
         return;
     }
 
-    // A worn weapon comes off first, so its (empty) bonus state is settled
-    // before the augmentation lands.
+    // Take the weapon off first, so that the bonuses are updated correctly.
     super::equip::unequip_if_worn(world, client_id, player, target_obj);
 
-    // `Player.destroyItem(..., sendMessage=false)` for the stone, then the
-    // gemstones: each sends its InventoryUpdate and weight, no message.
     for (object_id, count) in [(mineral_obj, 1), (fee_obj, fee_count)] {
         let Some(change) = inventory::remove_inventory_item_change(world, player, object_id, count)
         else {
@@ -565,8 +541,8 @@ pub(crate) fn handle_refine_cancel(world: &mut World, client_id: u32, body: &[u8
         fail(world);
         return;
     }
-    // The same state gate as augmenting, so an item on offer in a trade or a
-    // private store cannot lose its augmentation before the buyer gets it.
+    // The same conditions as for augmenting. Otherwise the seller could remove the
+    // augmentation while the item is offered in a trade or a store.
     if !player_can_augment(world, client_id, player) {
         fail(world);
         return;
@@ -581,7 +557,6 @@ pub(crate) fn handle_refine_cancel(world: &mut World, client_id: u32, body: &[u8
         return;
     };
 
-    // `Player.reduceAdena(..., sendMessage=true)`.
     if inventory::adena(world, player) < price {
         send_sm_bare_to_client(world, client_id, sp::sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA);
         fail(world);

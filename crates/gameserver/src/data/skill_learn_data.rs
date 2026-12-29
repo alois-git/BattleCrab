@@ -1,8 +1,4 @@
-//! Port of CT_0's `data/xml/SkillLearnData` — `data/SkillLearn.xml`, the
-//! classes each trainer NPC teaches (`<npc id><classId>…</classId></npc>`).
-//! Java copies each list onto its `NpcTemplate` (`addTeachInfo`), which is what
-//! `NpcTemplate.canTeach(playerClass)` reads; here the map is kept whole and
-//! [`SkillLearnData::can_teach`] answers the same question.
+//! The classes that each trainer teaches (`data/SkillLearn.xml`).
 
 use crate::data::xml;
 use crate::data::xml::attr_i32;
@@ -15,7 +11,7 @@ pub const SKILL_LEARN_FILE: &str = "data/SkillLearn.xml";
 
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SkillLearnData {
-    /// npc id → the class ids it teaches, in document order.
+    /// By NPC id: the classes that it teaches, in the order of the file.
     teach: HashMap<i32, Vec<i32>>,
 }
 
@@ -56,17 +52,15 @@ impl SkillLearnData {
         Self::default()
     }
 
-    /// Java `NpcTemplate.canTeach(playerClass)`: a 3rd-occupation class is
-    /// taught by the trainers of the class it advanced from, every other class
-    /// by its own. The caller resolves which of the two `class_id` that is.
+    /// Whether this trainer teaches the class. For a class of the third change, the caller
+    /// must pass the class it came from, because the same trainers teach it.
     pub fn can_teach(&self, npc_id: i32, class_id: i32) -> bool {
         self.teach
             .get(&npc_id)
             .is_some_and(|classes| classes.contains(&class_id))
     }
 
-    /// Java `Folk.getClassesToTeach()` (`NpcTemplate.getTeachInfo()`): the
-    /// classes `npc_id` teaches, in document order.
+    /// The classes this trainer teaches, in the order of the file.
     pub fn classes_to_teach(&self, npc_id: i32) -> &[i32] {
         self.teach.get(&npc_id).map_or(&[], Vec::as_slice)
     }
@@ -82,8 +76,7 @@ impl SkillLearnData {
 mod tests {
     use super::*;
 
-    /// CT_0 ships 217 trainer entries; Auron (30010) teaches the human
-    /// fighter line, not mystics.
+    /// Auron (30010) teaches human fighters but no mystics.
     #[test]
     fn ct0_skill_learn_loads_the_trainer_class_lists() {
         let d = SkillLearnData::load_from(crate::data::DIST_GAME);

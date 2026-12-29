@@ -4,10 +4,8 @@
 
 use super::*;
 
-/// `//give_clan_skills` (Java `adminGiveClanSkills`): the clan learns every
-/// pledge skill it qualifies for at its level; each applies to online members
-/// gated by social class, lands as a (passive, icon-less) stat buff, shows in
-/// the merged SkillList, and persists. Dispersing the clan strips them again.
+/// Each skill only works for members of a high enough social class. The skills end when the
+/// clan is dissolved.
 #[test]
 fn give_clan_skills_grants_gates_and_persists() {
     use crate::data::pledge_skill_tree::PledgeSkillLearn;
@@ -29,8 +27,6 @@ fn give_clan_skills_grants_gates_and_persists() {
         skill_level: 1,
         get_level: 3,
         social_class: Some(social),
-        residencial: false,
-        residence_ids: Vec::new(),
         level_up_sp: 0,
         required_items: Vec::new(),
     };
@@ -73,7 +69,6 @@ fn give_clan_skills_grants_gates_and_persists() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     for oid in [3001, 3002] {
@@ -155,13 +150,9 @@ fn give_clan_skills_grants_gates_and_persists() {
     );
 }
 
-/// `//give_clan_skills` self-heal: a clan carrying a residence skill (stored by
-/// a pre-fix grant that read the wrong attribute) has it purged — removed from
-/// the clan, reverted on online members, DB row deleted — while the grant
-/// (re-)applies the real clan skills immediately and reports the clan's actual
-/// skill count (not 0) even when it already owned them.
+/// `give_clan_skills` also gives the clan's own skills to the members who are online.
 #[test]
-fn give_clan_skills_purges_residence_and_reapplies() {
+fn give_clan_skills_gives_them_to_online_members() {
     use crate::data::pledge_skill_tree::PledgeSkillLearn;
     use crate::model::clan::Clan;
     use crate::model::components::skills::ClanSkills;
@@ -182,21 +173,6 @@ fn give_clan_skills_purges_residence_and_reapplies() {
             skill_level: 1,
             get_level: 3,
             social_class: Some(3),
-            residencial: false,
-            residence_ids: Vec::new(),
-            level_up_sp: 0,
-            required_items: Vec::new(),
-        },
-        false,
-    );
-    world.data.pledge_skill_trees.insert_for_test(
-        PledgeSkillLearn {
-            skill_id: 590,
-            skill_level: 1,
-            get_level: 4,
-            social_class: None,
-            residencial: true,
-            residence_ids: Vec::new(),
             level_up_sp: 0,
             required_items: Vec::new(),
         },
@@ -206,11 +182,8 @@ fn give_clan_skills_purges_residence_and_reapplies() {
     let _a = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     drain_db(&mut db_rx);
     let clan_id = 0x3000_0056;
-    // The clan already "owns" 370 and a residence 590 (as a pre-fix grant left it),
-    // and the residence skill is applied to the online leader.
-    let mut skills = std::collections::HashMap::new();
-    skills.insert(370, 1);
-    skills.insert(590, 1);
+    // The clan already has skill 370, but its online leader does not.
+    let skills = std::collections::HashMap::from([(370, 1)]);
     world.clans.insert(
         clan_id,
         Clan {
@@ -235,7 +208,6 @@ fn give_clan_skills_purges_residence_and_reapplies() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     world
@@ -243,42 +215,21 @@ fn give_clan_skills_purges_residence_and_reapplies() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .clan_id = clan_id;
-    world.objects.add_components(
-        &3001,
-        ClanSkills(std::collections::HashMap::from([(590, 1)])),
-    );
+    world.objects.add_components(&3001, ClanSkills::default());
 
     let count = clans::give_clan_skills(&mut world, clan_id, false);
 
-    // Residence skill purged from the clan and the member; real skill re-applied.
-    assert!(
-        !world.clans[&clan_id].skills.contains_key(&590),
-        "residence skill purged from clan"
-    );
-    assert!(
-        world.clans[&clan_id].skills.contains_key(&370),
-        "clan skill kept"
-    );
+    assert!(world.clans[&clan_id].skills.contains_key(&370));
     let leader_skills = world.objects.get_component::<ClanSkills>(&3001).unwrap();
     assert!(
-        !leader_skills.0.contains_key(&590),
-        "residence skill reverted on the member"
-    );
-    assert!(
         leader_skills.0.contains_key(&370),
-        "real clan skill applied immediately (no relog)"
+        "the leader gets the skill without logging in again"
     );
-    // DB row deleted so a relog can't re-apply it.
-    let cmds = drain_db(&mut db_rx);
-    assert!(cmds.iter().any(|c| matches!(c, db::DbCommand::DeleteClanSkill { clan_id: c, skill_id: 590 } if *c == clan_id)), "residence DB row deleted");
-    // Saturated clan still reports its real (non-residence) skill count, not 0.
     assert_eq!(count, 1, "reports the clan's applied skill count");
 }
 
-/// `Max{Hp,Mp,Cp}Finalizer`: the buff `mul`/`add` modifiers apply as
-/// `mul·(base·statBonus) + add`, with equipped-item bonuses added *after* the
-/// mul (Java doesn't scale item bonuses by the buff). Regression for the G7 gap
-/// where these finalizers ignored buff modifiers entirely.
+/// Buffs apply as `mul * (base * statBonus) + add`. The bonuses of worn items are added
+/// afterwards and are not multiplied.
 #[test]
 fn max_vitals_finalizers_apply_buff_modifiers() {
     use crate::model::components::stats::StatModifiers;
@@ -303,8 +254,7 @@ fn max_vitals_finalizers_apply_buff_modifiers() {
         (hp - (1.5 * hp_base + 100.0)).abs() < 1e-6,
         "MaxHp = mul*base + add"
     );
-    // CT_0's MaxMp/MaxCp finalizers floor at 1 (`Math.max(1, …)`), which a
-    // fixture template with an empty level table sits on.
+    // The test template has no level table, so max MP and CP are at their minimum of 1.
     assert!(
         (mp - (2.0 * mp_base).max(1.0)).abs() < 1e-6,
         "MaxMp = mul*base"
@@ -321,14 +271,7 @@ fn max_vitals_finalizers_apply_buff_modifiers() {
     );
 }
 
-/// An active buff's `MaxMp PER` effect must raise the MP bar through the
-/// active-buff path (`apply_skill_effects` → `recompute_max_vitals`). This is
-/// the modifier that was missing from the Archmage's MP (Java applied it, Rust
-/// didn't recompute the vitals for it).
-///
-/// Classic drove it with `//superhaste 4` (+100% MaxMp); CT_0's Super Haste
-/// 7029 carries `maxMp PER 0`, so the real CT_0 carrier is Magnus' Chant 1413
-/// L1 — `StatModify maxMp PER 15` (`stats/skills/01400-01499.xml`), ×1.15.
+/// Magnus' Chant (1413) level 1 raises max MP by 15 %.
 #[test]
 fn magnus_chant_maxmp_raises_mp() {
     use crate::model::components::stats::Vitals;
@@ -354,11 +297,7 @@ fn magnus_chant_maxmp_raises_mp() {
     );
 }
 
-/// Login path: a passive skill in the character's book that carries a `MaxMp`
-/// modifier (a mystic's MP passives — most of an Archmage's MP pool) is folded
-/// into the vitals at load. Regression: `from_char` computed the vitals before
-/// applying the passive skills, so the boosted MP never reached the first
-/// `UserInfo` (the character showed only its base MP).
+/// The passive skills must be applied before the first `UserInfo` is sent.
 #[test]
 fn passive_max_mp_skill_boosts_mp_at_login() {
     use crate::model::components::stats::StatModifiers;
@@ -396,11 +335,7 @@ fn passive_max_mp_skill_boosts_mp_at_login() {
     );
 }
 
-/// End-to-end: clan skills carrying `MaxHp`/`MaxMp`/`MaxCp` modifiers (Clan
-/// Health / Clan Mind, the Archmage clan-leader case) now move the HP/MP/CP bar
-/// immediately — `%` modifiers stack multiplicatively, flat ones add. Regression
-/// for the bug where these clan skills applied as buffs but never changed the
-/// vitals (the finalizers ignored the modifier maps).
+/// Percentages multiply each other, and flat bonuses are added.
 #[test]
 fn clan_skills_move_max_hp_mp_cp() {
     use crate::data::pledge_skill_tree::PledgeSkillLearn;
@@ -451,8 +386,6 @@ fn clan_skills_move_max_hp_mp_cp() {
                 skill_level: 1,
                 get_level: 1,
                 social_class: None,
-                residencial: false,
-                residence_ids: Vec::new(),
                 level_up_sp: 0,
                 required_items: Vec::new(),
             },
@@ -506,7 +439,6 @@ fn clan_skills_move_max_hp_mp_cp() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     world
@@ -535,11 +467,8 @@ fn clan_skills_move_max_hp_mp_cp() {
     assert_eq!(pv.max_cp, (base_cp * 1.2) as i32, "MaxCp % buff applied");
 }
 
-/// Siege/leader skills (Java `SiegeManager.addSiegeSkills`): a clan leader gains
-/// Seal of Ruler (246) + Build Headquarters (247) once the
-/// clan reaches level 4, the two Outpost skills (844/845) only with a castle;
-/// regular members get none. Delivered through the transient [`ClanSkills`]
-/// channel so they show in the merged SkillList without persisting.
+/// The leader of a clan of level 4 gets Seal of Ruler (246) and Build Headquarters (247).
+/// The two Outpost skills (844, 845) also need a castle. None of them is saved.
 #[test]
 fn siege_skills_granted_to_level4_clan_leader_only() {
     use crate::model::clan::Clan;
@@ -572,7 +501,6 @@ fn siege_skills_granted_to_level4_clan_leader_only() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     for oid in [3001, 3002] {
@@ -623,11 +551,13 @@ fn siege_skills_granted_to_level4_clan_leader_only() {
     assert!(!has_clan_skill(&world, 3001, 246) && !has_clan_skill(&world, 3001, 844));
     assert!(has_clan_skill(&world, 3002, 246) && has_clan_skill(&world, 3002, 844));
     clans::set_clan_level(&mut world, clan_id, 3);
-    assert!(!has_clan_skill(&world, 3002, 246), "level 3 has no siege skills");
+    assert!(
+        !has_clan_skill(&world, 3002, 246),
+        "level 3 has no siege skills"
+    );
 }
 
-/// A member logging in re-derives the clan's skills (Java `addSkillEffects` on
-/// enter-world), gated by social class — nothing is persisted on the player.
+/// The clan's skills are not saved with the player, so the login adds them again.
 #[test]
 fn clan_skills_reapply_on_member_login() {
     use crate::data::pledge_skill_tree::PledgeSkillLearn;
@@ -644,8 +574,6 @@ fn clan_skills_reapply_on_member_login() {
             skill_level: 1,
             get_level: 3,
             social_class: Some(3),
-            residencial: false,
-            residence_ids: Vec::new(),
             level_up_sp: 0,
             required_items: Vec::new(),
         },
@@ -681,7 +609,6 @@ fn clan_skills_reapply_on_member_login() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     world
@@ -706,10 +633,8 @@ fn clan_skills_reapply_on_member_login() {
     );
 }
 
-/// The pledge-skill learn flow: the leader-only list (`ExAcquirableSkillListBy
-/// Class` PLEDGE), the reputation gate, and a successful learn — rep deducted
-/// + persisted, the skill stored/broadcast, and the refreshed list offering
-///   the next level.
+/// Only the leader sees the list. Learning a skill costs reputation, and the list then
+/// offers its next level.
 #[test]
 fn pledge_skill_learning_spends_reputation() {
     use crate::data::pledge_skill_tree::PledgeSkillLearn;
@@ -725,8 +650,6 @@ fn pledge_skill_learning_spends_reputation() {
         skill_level: lvl,
         get_level: 3,
         social_class: None,
-        residencial: false,
-        residence_ids: Vec::new(),
         level_up_sp: sp,
         required_items: Vec::new(),
     };
@@ -745,7 +668,11 @@ fn pledge_skill_learning_spends_reputation() {
     drain_db(&mut db_rx);
 
     // Non-leader asking for the list → NotClanLeader.htm (an NpcHtmlMessage).
-    bypass_from_open_page(&mut world, 2, &format!("npc_{NPC_OID}_Script ClanMaster learn_clan_skills"));
+    bypass_from_open_page(
+        &mut world,
+        2,
+        &format!("npc_{NPC_OID}_Script ClanMaster learn_clan_skills"),
+    );
     assert!(
         drain(&mut b_rx)
             .iter()
@@ -754,7 +681,11 @@ fn pledge_skill_learning_spends_reputation() {
     );
 
     // Leader: the PLEDGE learnable list with the level-1 entry.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script ClanMaster learn_clan_skills"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Script ClanMaster learn_clan_skills"),
+    );
     let pkts = drain(&mut a_rx);
     let list = pkts
         .iter()
@@ -782,7 +713,7 @@ fn pledge_skill_learning_spends_reputation() {
     );
     assert!(world.clans[&5000].skills.is_empty());
 
-    // Skipping a level is silently refused (Java's prev-level hack check).
+    // A skipped level is refused without a message.
     world.clans.get_mut(&5000).unwrap().reputation_score = 10_000;
     clans::handle_learn_pledge_skill(&mut world, 1, 370, 2);
     assert!(world.clans[&5000].skills.is_empty());
@@ -834,10 +765,7 @@ fn pledge_skill_learning_spends_reputation() {
     assert_eq!(world.clans[&5000].reputation_score, 5_500);
 }
 
-// --- G18 slice 3: ranks & power grades ---
-
-/// CT_0 `RequestAcquireSkill` checks the trainer for every skill type: a
-/// pledge skill is learned only at the last folk NPC, within reach.
+/// A clan skill can only be learned while standing near the trainer.
 #[test]
 fn a_pledge_skill_is_learned_only_near_the_trainer() {
     use crate::data::pledge_skill_tree::PledgeSkillLearn;
@@ -857,8 +785,6 @@ fn a_pledge_skill_is_learned_only_near_the_trainer() {
             skill_level: 1,
             get_level: 3,
             social_class: None,
-            residencial: false,
-            residence_ids: Vec::new(),
             level_up_sp: 1_500,
             required_items: Vec::new(),
         },

@@ -1,4 +1,4 @@
-//! Clan / pledge / alliance packets — CT_0 Interlude layouts.
+//! Packets about clans and alliances.
 
 use crate::model::clan_hall::HallFunction;
 use commons::network::PacketWriter;
@@ -6,11 +6,9 @@ use commons::network::PacketWriter;
 use super::opcodes;
 use crate::model::clan::{Clan, ClanMember, SUBUNIT_ACADEMY};
 
-/// The clan-window fields CT_0 reads off `Clan` that the port keeps outside
-/// the [`Clan`] struct: the owned clan hall (`getHideoutId`) and Java
-/// `Clan.isAtWar()` (this clan has declared war on at least one clan).
-/// Clan rank (`getRank`, the reputation ladder) is not modelled and is always
-/// written 0.
+/// What the clan window shows besides the [`Clan`] itself: the clan hall, and whether this
+/// clan has declared war on another one. The clan's rank is always sent as 0, because the
+/// server does not calculate it.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ClanExtras {
     pub hideout_id: i32,
@@ -24,7 +22,7 @@ fn write_clan_status(w: &mut PacketWriter, clan: &Clan, extras: ClanExtras) {
     w.write_i32(clan.level);
     w.write_i32(clan.castle_id);
     w.write_i32(extras.hideout_id);
-    w.write_i32(0); // rank (RankManager unported)
+    w.write_i32(0); // rank
     w.write_i32(clan.reputation_score);
     w.write_i32(0);
     w.write_i32(0);
@@ -34,8 +32,8 @@ fn write_clan_status(w: &mut PacketWriter, clan: &Clan, extras: ClanExtras) {
     w.write_i32(i32::from(extras.at_war));
 }
 
-/// `PledgeShowInfoUpdate` — the clan-info refresh broadcast on level,
-/// reputation, residence and ally changes.
+/// The new data of the clan (0x88), after a change of its level, reputation, castle, hall
+/// or alliance.
 pub fn pledge_show_info_update(clan: &Clan, extras: ClanExtras) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLEDGE_SHOW_INFO_UPDATE);
@@ -44,7 +42,7 @@ pub fn pledge_show_info_update(clan: &Clan, extras: ClanExtras) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PledgeInfo` — the clan name/ally answer to `RequestPledgeInfo`.
+/// The names of a clan and its alliance (0x83), as the answer to `RequestPledgeInfo`.
 pub fn pledge_info(clan: &Clan) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLEDGE_INFO);
@@ -54,8 +52,8 @@ pub fn pledge_info(clan: &Clan) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PledgeStatusChanged` — the leader/crest/ally ids, sent by `EnterWorld`
-/// right after the member list.
+/// The leader, crest and alliance of the clan (0xCD). Sent after the list of members when
+/// entering the world.
 pub fn pledge_status_changed(clan: &Clan) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLEDGE_STATUS_CHANGED);
@@ -69,11 +67,8 @@ pub fn pledge_status_changed(clan: &Clan) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PledgeShowMemberListAll` — the main-pledge roster (the packet's own
-/// bytes; [`pledge_show_member_list_all_burst`] adds the follow-ups Java's
-/// `writeImpl` sends). Only main-pledge members (`pledgeType == 0`) are
-/// listed. CT_0 writes the live sex/race of an online member and `1, 1` for an
-/// offline one.
+/// The members of the main clan, without those in its units (0x53). A member who is offline
+/// is sent with sex and race 1.
 pub fn pledge_show_member_list_all(
     clan: &Clan,
     extras: ClanExtras,
@@ -110,10 +105,8 @@ pub fn pledge_show_member_list_all(
     w.into_bytes()
 }
 
-/// Everything `new PledgeShowMemberListAll(clan, player)` puts on the wire, in
-/// order: the main-pledge roster, one `PledgeReceiveSubPledgeCreated` per
-/// sub-unit, then one `PledgeShowMemberListAdd` per sub-unit member. Java
-/// ends with `player.updateUserInfo()`, which the callers send.
+/// All packets for the clan window: the members of the main clan, then each unit and its
+/// members. The caller also sends `UserInfo`.
 pub fn pledge_show_member_list_all_burst(
     clan: &Clan,
     extras: ClanExtras,
@@ -137,8 +130,8 @@ pub fn pledge_show_member_list_all_burst(
     out
 }
 
-/// `PledgeShowMemberListUpdate` — one member's online-status/level refresh.
-/// The sponsor flag is only set for an academy member.
+/// The level and online state of one member (0x54). Only a member of the academy can have a
+/// sponsor.
 pub fn pledge_show_member_list_update(m: &ClanMember, online: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLEDGE_SHOW_MEMBER_LIST_UPDATE);
@@ -160,11 +153,9 @@ pub fn pledge_show_member_list_update(m: &ClanMember, online: bool) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `AskJoinPledge` — the clan-invite dialog. `sub_pledge_name` is the name of
-/// the sub-unit with id `pledge_type` (`None` when the clan has no such unit,
-/// always the case for the main pledge): when present Java writes the unit
-/// name (the clan name for the academy), then the pledge type when non-zero,
-/// then the clan name.
+/// Asks a player to join the clan (0x32). `sub_pledge_name` is the name of the unit, or
+/// `None` for the main clan. The packet then has the name of the unit, its type and the
+/// name of the clan. For the academy the clan's name replaces that of the unit.
 pub fn ask_join_pledge(
     requestor_oid: i32,
     sub_pledge_name: Option<&str>,
@@ -184,7 +175,7 @@ pub fn ask_join_pledge(
     w.into_bytes()
 }
 
-/// `JoinPledge` — tells the accepting client which clan it just entered.
+/// Tells a player which clan they have joined (0x33).
 pub fn join_pledge(clan_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::JOIN_PLEDGE);
@@ -192,7 +183,7 @@ pub fn join_pledge(clan_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PledgeShowMemberListAdd` — one member appended to the clan window.
+/// Adds a member to the clan window (0x55).
 pub fn pledge_show_member_list_add(m: &ClanMember, online: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLEDGE_SHOW_MEMBER_LIST_ADD);
@@ -206,7 +197,7 @@ pub fn pledge_show_member_list_add(m: &ClanMember, online: bool) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PledgeShowMemberListDelete` — one member removed from the clan window.
+/// Removes a member from the clan window (0x56).
 pub fn pledge_show_member_list_delete(name: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLEDGE_SHOW_MEMBER_LIST_DELETE);
@@ -214,14 +205,14 @@ pub fn pledge_show_member_list_delete(name: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PledgeShowMemberListDeleteAll` — opcode only; clears the clan window.
+/// Empties the clan window (0x82). It has no content.
 pub fn pledge_show_member_list_delete_all() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLEDGE_SHOW_MEMBER_LIST_DELETE_ALL);
     w.into_bytes()
 }
 
-/// `PledgeSkillList` — the clan window's skill tab: `(id, level)` per skill.
+/// The skills of the clan as `(id, level)` (0xFE 0x39).
 pub fn pledge_skill_list(skills: &[(i32, i32)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -234,7 +225,7 @@ pub fn pledge_skill_list(skills: &[(i32, i32)]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PledgeSkillListAdd` — one clan skill just learned.
+/// The clan has learned a skill (0xFE 0x3A).
 pub fn pledge_skill_list_add(skill_id: i32, level: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -244,8 +235,7 @@ pub fn pledge_skill_list_add(skill_id: i32, level: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `GMViewPledgeInfo` — the GM `//pledge info` clan dump. `viewer_name` is
-/// Java's `_player.getName()` (the inspected clan member the GM targeted).
+/// Shows a GM the clan of a player (0x90). `viewer_name` is the name of that player.
 pub fn gm_view_pledge_info(
     clan: &Clan,
     extras: ClanExtras,
@@ -274,9 +264,7 @@ pub fn gm_view_pledge_info(
     w.into_bytes()
 }
 
-/// `ManagePledgePower` — the rank-privilege editor's answer to a
-/// `RequestPledgePower` with action 1: the privilege mask of the asked rank.
-/// Java writes nothing for any other action.
+/// The rights of one clan rank (0x30), for the window in which the leader changes them.
 pub fn manage_pledge_power(privs: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::MANAGE_PLEDGE_POWER);
@@ -286,8 +274,7 @@ pub fn manage_pledge_power(privs: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PledgePowerGradeList` — the rank list (rank id + `party`, the latter
-/// always 0 as in Java's `RankPrivs`).
+/// The ranks of the clan (0xFE 0x3B). The second number of each is always 0.
 pub fn pledge_power_grade_list(ranks: &[i32]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -300,7 +287,7 @@ pub fn pledge_power_grade_list(ranks: &[i32]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PledgeReceivePowerInfo` — one member's rank + that rank's privilege mask.
+/// The rank of a member and the rights of that rank (0xFE 0x3C).
 pub fn pledge_receive_power_info(power_grade: i32, name: &str, privs: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -311,10 +298,8 @@ pub fn pledge_receive_power_info(power_grade: i32, name: &str, privs: i32) -> Ve
     w.into_bytes()
 }
 
-/// `PledgeReceiveMemberInfo` — the member-detail pane of the clan window.
-///
-/// `unit_name` is the clan's name for a main-pledge member and the sub-unit's
-/// own name otherwise. `partner_name` is Java's `getApprenticeOrSponsorName()`.
+/// The details of one clan member (0xFE 0x3D). `unit_name` is the name of the clan or of
+/// the member's unit, and `partner_name` that of the sponsor or academy member.
 pub fn pledge_receive_member_info(m: &ClanMember, unit_name: &str, partner_name: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -328,9 +313,8 @@ pub fn pledge_receive_member_info(m: &ClanMember, unit_name: &str, partner_name:
     w.into_bytes()
 }
 
-/// `PledgeReceiveWarList` — the clan window's war tab. `tab` 0 lists the
-/// clans this clan declared war on, 1 the clans that declared war on it;
-/// Java writes the tab id twice after each clan name and always page 0.
+/// The wars of the clan (0xFE 0x3E). Tab 0 has the clans it declared war on, and tab 1
+/// those that declared war on it. The number of the tab follows each name twice.
 pub fn pledge_receive_war_list(tab: i32, clan_names: &[String]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -346,9 +330,7 @@ pub fn pledge_receive_war_list(tab: i32, clan_names: &[String]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `AskJoinAlly` — the alliance-invite dialog on the target clan leader's
-/// screen. CT_0's `RequestJoinAlly` passes the inviter's **alliance name** as
-/// the string.
+/// Asks a clan leader to join an alliance (0xA8). The text is the name of the alliance.
 pub fn ask_join_ally(requestor_oid: i32, ally_name: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ASK_JOIN_ALLIANCE);
@@ -357,9 +339,8 @@ pub fn ask_join_ally(requestor_oid: i32, ally_name: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `AllianceInfo` — the ally window: header (name, totals, leader clan +
-/// player) and one row per member clan `(name, level, leader_name, total,
-/// online)`.
+/// The alliance window (0xB4): its name, how many members it has and how many are online,
+/// its leader, and one row for each clan.
 pub fn alliance_info(
     ally_name: &str,
     total: i32,
@@ -387,9 +368,8 @@ pub fn alliance_info(
     w.into_bytes()
 }
 
-/// `PledgeReceiveSubPledgeCreated` — one sub-unit for the clan window (sent
-/// on founding and as part of the member-list burst). `leader_name` is empty
-/// for the academy and for a vacant unit.
+/// One unit of the clan (0xFE 0x3F). `leader_name` is empty for the academy and for a unit
+/// without a leader.
 pub fn pledge_receive_sub_pledge_created(pledge_id: i32, name: &str, leader_name: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -413,7 +393,7 @@ fn write_crest(w: &mut PacketWriter, crest_id: i32, data: Option<&[u8]>) {
     }
 }
 
-/// `PledgeCrest` — the small clan-crest bitmap answer to `RequestPledgeCrest`.
+/// The small crest of a clan (0x6C), as the answer to `RequestPledgeCrest`.
 pub fn pledge_crest(crest_id: i32, data: Option<&[u8]>) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLEDGE_CREST);
@@ -421,7 +401,7 @@ pub fn pledge_crest(crest_id: i32, data: Option<&[u8]>) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `AllyCrest` — the ally-crest bitmap answer to `RequestAllyCrest`.
+/// The crest of an alliance (0xAE), as the answer to `RequestAllyCrest`.
 pub fn ally_crest(crest_id: i32, data: Option<&[u8]>) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ALLIANCE_CREST);
@@ -429,7 +409,7 @@ pub fn ally_crest(crest_id: i32, data: Option<&[u8]>) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `ExPledgeEmblem` — the whole large clan-crest bitmap in one packet.
+/// The large crest of a clan (0xFE 0x28), in one packet.
 pub fn ex_pledge_emblem(crest_id: i32, data: Option<&[u8]>) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);

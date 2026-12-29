@@ -34,9 +34,6 @@ fn siege_world_for_capture() -> (World, UnboundedReceiver<db::DbCommand>, ()) {
     (world, db_rx, ())
 }
 
-/// Mid-siege capture transfers castle ownership to the attacker and reshuffles
-/// siege roles; endSiege then declares the new owner victorious. Port of Java
-/// Siege capture (midVictory) + endSiege victory determination.
 #[test]
 fn siege_capture_transfers_ownership_and_endsiege_declares_victor() {
     use model::siege::{Siege, SiegeClanType};
@@ -174,30 +171,7 @@ fn siege_end_world() -> (World, UnboundedReceiver<db::DbCommand>) {
     (world, db_rx)
 }
 
-/// The reward is 0 on this dist, but the count is saved.
-#[test]
-fn siege_defenders_hold_awards_blood_alliance() {
-    let (mut world, mut db_rx) = siege_end_world();
-    // No capture — clan 500 still owns castle 3 at the end.
-    crate::game_loop::siege::end_siege(&mut world, 3);
-
-    assert_eq!(
-        world.clans[&500].blood_alliance_count,
-        crate::game_loop::siege::BLOOD_ALLIANCE_REWARD,
-        "the defender was awarded the blood-alliance reward"
-    );
-    assert!(
-        drain_db(&mut db_rx).iter().any(|c| matches!(
-            c,
-            db::DbCommand::UpdateClanBloodAlliance { clan_id: 500, .. }
-        )),
-        "the blood-alliance count was persisted"
-    );
-}
-
-/// **When a castle is captured, the captor's online noble members get a
-/// `heroes_diary` "castle taken" entry** (Java `endSiege` → `Hero.setCastleTaken`).
-/// A non-noble member gets nothing.
+/// The noble members who are online get an entry in the hero diary.
 #[test]
 fn capturing_a_castle_diaries_the_captors_nobles() {
     let (mut world, mut db_rx) = siege_end_world();
@@ -227,7 +201,6 @@ fn capturing_a_castle_diaries_the_captors_nobles() {
     );
 }
 
-/// A non-noble captor gets no diary entry (the `isNoble` gate).
 #[test]
 fn a_non_noble_captor_gets_no_diary_entry() {
     let (mut world, mut db_rx) = siege_end_world();
@@ -244,9 +217,8 @@ fn a_non_noble_captor_gets_no_diary_entry() {
     );
 }
 
-/// **Mid-victory's tail** (Java `Siege.midVictory`): the capture does not just
-/// swap ownership. The new attackers are thrown out of the castle, the captor's
-/// own base camp comes down, and the control/flame towers are torn down and rebuilt with the count reset to 0.
+/// A capture throws the new attackers out of the castle and removes the captor's
+/// headquarters. The towers are rebuilt, and the count of destroyed ones goes back to 0.
 #[test]
 fn siege_capture_evicts_the_new_attackers_and_rebuilds_the_towers() {
     use model::siege::{Siege, SiegeClanType, SiegeSpawn};
@@ -354,12 +326,8 @@ fn siege_capture_evicts_the_new_attackers_and_rebuilds_the_towers() {
     );
 }
 
-/// The castle-crest chain (`Npc.onSpawn` → `NpcInfo` CLAN): a Folk NPC
-/// spawning in an owned castle's TAX zone records the owner clan when the
-/// display is on (`castle.show_npc_crest` here), and `npc_clan_block`
-/// resolves the crest ids only inside a peace zone. Off = the dist default:
-/// nothing recorded at all. A capture resets the flag like
-/// `Castle.setOwner`.
+/// An NPC in the castle's tax zone shows the crest of the owner clan if the display is on,
+/// but only inside a peace zone. A capture turns the display off.
 #[test]
 fn tax_zone_npc_wears_owner_crest_when_display_is_on() {
     use crate::data::zone_data::{Zone, ZoneKind};
@@ -425,7 +393,7 @@ fn tax_zone_npc_wears_owner_crest_when_display_is_on() {
         "NpcInfo's CLAN block resolves the crest ids"
     );
 
-    // The dist default: display off → nothing recorded at spawn.
+    // The display is off by default, so nothing is recorded.
     world.castles[0].show_npc_crest = false;
     let plain = game_loop::npc::spawn_npc_at(&mut world, 30099, 10, 10, 0, 0).unwrap();
     assert_eq!(

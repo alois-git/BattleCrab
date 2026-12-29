@@ -1,11 +1,5 @@
-//! The **damage** side of the trait tables (G20) — `calcWeaponTraitBonus`,
-//! `calcWeaknessBonus` and `calcAttackTraitBonus`, plus the attacker-side
-//! `AttackTrait` accumulator they read.
-//!
-//! The G16 slice ported `DefenceTrait` and wired it into the *landing roll*.
-//! These are the other consumers: Deflect Arrow really softening arrows,
-//! Provoke really making pole hits hurt more, and the Hunter's "Detect …
-//! Weakness" line finally doing something.
+//! How traits change damage: weapon types against the matching defence, and weaknesses
+//! against the matching attack.
 
 use super::*;
 use crate::game_loop;
@@ -31,16 +25,15 @@ fn two_players() -> World {
 // The attacker-side accumulator
 // ---------------------------------------------------------------------------
 
-/// **The attack table's identity is 1.0, not 0** — the opposite of the defence
-/// table — because the pair is consumed as `attackTrait − defenceTrait`.
-/// Detect Beast Weakness (80) grants 30, i.e. 1.30.
+/// The attack traits start at 1.0, so Detect Beast Weakness (80) with 30 % gives 1.30. The
+/// defence traits start at 0.
 #[test]
 fn attack_traits_merge_onto_an_identity_of_one() {
     let mut world = two_players();
     let beast = TraitType::Weakness(WeaknessTrait::Beast);
 
-    // Unbuffed: the *value* is already 1.0, but `hasAttackTrait` is false — and
-    // several formulas gate on the latter, not the former.
+    // The value is 1.0, but the attacker does not count as having the trait. Some formulas
+    // ask only that.
     assert_eq!(
         calc_general_trait_bonus(&world, ATTACKER, TARGET, beast, true),
         1.0
@@ -78,7 +71,6 @@ fn attack_traits_merge_onto_an_identity_of_one() {
     );
 }
 
-/// The dist's own "Detect &lt;Category&gt; Weakness" line parses its traits.
 #[test]
 fn the_detect_weakness_skills_parse_their_traits() {
     let sd = dist::skills();
@@ -102,9 +94,7 @@ fn the_detect_weakness_skills_parse_their_traits() {
 // calcWeaponTraitBonus
 // ---------------------------------------------------------------------------
 
-/// **Deflect Arrow really deflects arrows now.** The attacker's *weapon type* is
-/// itself a trait, and the target's matching `DefenceTrait` softens the hit:
-/// `1 − defence`.
+/// The weapon type is a trait too. The damage is multiplied by `1 − defence`.
 #[test]
 fn a_weapon_defence_trait_softens_that_weapons_hits() {
     let mut world = two_players();
@@ -136,9 +126,8 @@ fn a_weapon_defence_trait_softens_that_weapons_hits() {
     );
 }
 
-/// A **negative** weapon defence trait is a vulnerability — Provoke (286) takes
-/// POLE −10, i.e. the taunt makes pole hits land *harder*. CT_0 has no floor:
-/// stacked resistance past 100 % goes negative.
+/// Provoke (286) gives −10 % defence against poles, so they do more damage. There is no
+/// lower limit either: more than 100 % defence gives a negative value.
 #[test]
 fn a_negative_weapon_trait_is_a_vulnerability_and_there_is_no_floor() {
     let mut world = two_players();
@@ -157,10 +146,8 @@ fn a_negative_weapon_trait_is_a_vulnerability_and_there_is_no_floor() {
         "a negative trait multiplies damage up"
     );
 
-    // Pile on resistance past 100 %: no floor (CT_0). Note it takes *two*
-    // sub-1.0 grants to get there: a single value ≥ 1.0 is not 100 % resistance
-    // but outright invulnerability, which `merge_defence_traits` routes to a
-    // different table entirely.
+    // This needs two values below 1.0, because a single value of 1.0 or more means full
+    // immunity.
     merge_defence_traits(&mut world, TARGET, &[(bow, 0.9)]);
     merge_defence_traits(&mut world, TARGET, &[(bow, 0.9)]);
     assert!(
@@ -174,9 +161,8 @@ fn a_negative_weapon_trait_is_a_vulnerability_and_there_is_no_floor() {
 // Weakness traits / calcAttackTraitBonus
 // ---------------------------------------------------------------------------
 
-/// A weakness needs **both sides**: the attacker's `AttackTrait` and the
-/// target's `DefenceTrait`. Either alone is a no-op — which is exactly why
-/// "Detect Beast Weakness" looked inert before the target side landed.
+/// The attacker needs the `AttackTrait` and the target the `DefenceTrait`. One alone does
+/// nothing.
 #[test]
 fn a_weakness_needs_both_the_attack_and_the_defence_trait() {
     let beast = TraitType::Weakness(WeaknessTrait::Beast);
@@ -205,9 +191,7 @@ fn a_weakness_needs_both_the_attack_and_the_defence_trait() {
     );
 }
 
-/// `ignore_resistance` is what separates the damage formulas from the landing
-/// roll: a **group-3** resistance short-circuits to 1.0 for damage (Stun
-/// Resistance does not soften a stun's damage) but still scales the roll.
+/// Resistances such as Stun Resistance change only the chance of a debuff, not the damage.
 #[test]
 fn ignore_resistance_short_circuits_the_resistable_group() {
     let mut world = two_players();
@@ -231,8 +215,7 @@ fn ignore_resistance_short_circuits_the_resistable_group() {
     );
 }
 
-/// `calcAttackTraitBonus` is the auto-attack's whole trait term: the weapon
-/// bonus times every group-2 weakness, floored at 0.05.
+/// The weapon bonus times every weakness, but at least 0.05.
 #[test]
 fn the_auto_attack_trait_bonus_multiplies_weapon_and_weakness() {
     let mut world = two_players();
@@ -262,8 +245,6 @@ fn the_auto_attack_trait_bonus_multiplies_weapon_and_weakness() {
 // End to end
 // ---------------------------------------------------------------------------
 
-/// The gate: the same **auto-attack**, against the same target, lands for less
-/// once that target is defending the attacker's weapon type.
 #[test]
 fn an_auto_attack_is_softened_by_the_targets_weapon_defence() {
     let mut world = two_players();
@@ -303,12 +284,8 @@ fn an_auto_attack_is_softened_by_the_targets_weapon_defence() {
     );
 }
 
-/// The race skills, as CT_0 Interlude writes them. `Undead` (4416) sits on
-/// 6514 CT_0 NPC templates and carries **positive** `*_WEAKNESS` defence
-/// traits (CT_0 `stats/skills/04400-04499.xml`, level 2: `CONSTRUCT_WEAKNESS`
-/// 0.85, ÷100 by `DefenceTrait.java`). The negative ones — a vulnerability —
-/// are only on the `* Weak Point` skills 4057–4061 (−15), which no CT_0 NPC
-/// template carries; the parse of both signs is pinned here.
+/// Undead (4416) has a positive value, which is a resistance. The Weak Point skills (4057
+/// to 4061) have −15.
 #[test]
 fn the_race_skills_carry_the_weakness_defence_traits() {
     let sd = dist::skills();
@@ -325,7 +302,7 @@ fn the_race_skills_carry_the_weakness_defence_traits() {
         traits
             .iter()
             .all(|(t, v)| !matches!(t, TraitType::Weakness(_)) || *v >= 0.0),
-        "CT_0's Undead carries no vulnerability: {traits:?}"
+        "Undead carries no vulnerability: {traits:?}"
     );
 
     let beast_weak_point = sd.get(4060, 1).expect("Beast Weak Point 4060");
@@ -338,13 +315,8 @@ fn the_race_skills_carry_the_weakness_defence_traits() {
     );
 }
 
-/// **The gate, through the real swing.** `do_auto_attack` against the same mob
-/// deals visibly less once that mob defends the attacker's weapon type — this
-/// is what pins `calcAutoAttackDamage`'s `damage *= calcAttackTraitBonus(...)`
-/// to the actual combat path rather than to the helper in isolation.
-///
-/// A **sword**, not a bow: a ranged swing needs ammunition loaded, and an
-/// unarmed one carries no weapon trait to defend against.
+/// The same with a real attack. A sword needs no ammunition, and without a weapon there
+/// would be no trait.
 #[test]
 fn a_real_auto_attack_is_softened_by_the_weapon_trait() {
     use crate::game_loop;
@@ -391,11 +363,8 @@ fn a_real_auto_attack_is_softened_by_the_weapon_trait() {
             .get_component_mut::<Vitals>(&npc_oid)
             .unwrap()
             .cur_hp = max;
-        // No random spread, and every roll the swing takes forced, so the two
-        // swings differ **only** by the trait. Leaving the miss/crit rolls to
-        // the RNG made this compare two independently-rolled swings, which is
-        // flaky by construction — it failed roughly one full-suite run in ten.
-        // Order: miss(1000), shield rate(100), shield perfect(100), crit(100).
+        // No random spread and fixed rolls, so that only the trait makes a difference. The
+        // rolls: miss, block, perfect block, critical.
         world
             .objects
             .get_component_mut::<CombatStats>(&ATTACKER)
@@ -420,9 +389,7 @@ fn a_real_auto_attack_is_softened_by_the_weapon_trait() {
     );
 }
 
-/// And the **skill** paths multiply the same term in (`weaponTraitMod ·
-/// generalTraitMod · weaknessMod`), which is a separate wiring from the
-/// auto-attack's `calcAttackTraitBonus`.
+/// Skills have their own damage formula, so they need their own test.
 #[test]
 fn a_physical_skill_is_softened_by_the_weapon_trait_too() {
     use crate::game_loop;

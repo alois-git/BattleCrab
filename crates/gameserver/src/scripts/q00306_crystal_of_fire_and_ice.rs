@@ -1,5 +1,4 @@
-//! Crystals of Fire and Ice (306) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00306_CrystalOfFireAndIce/Q00306_CrystalOfFireAndIce.java`.
+//! Quest 306: Crystals of Fire and Ice.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -72,10 +71,16 @@ impl QuestScript for Q00306CrystalOfFireAndIce {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30004-01.htm" } else { "30004-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30004-01.htm"
+                } else {
+                    "30004-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
-                let total_items = ctx.quest_items_count(FLAME_SHARD) + ctx.quest_items_count(ICE_SHARD);
+                let total_items =
+                    ctx.quest_items_count(FLAME_SHARD) + ctx.quest_items_count(ICE_SHARD);
                 if total_items == 0 {
                     htmltext = "30004-04.htm".into();
                 } else {

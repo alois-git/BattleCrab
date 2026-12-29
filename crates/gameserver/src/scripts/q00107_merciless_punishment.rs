@@ -1,5 +1,4 @@
-//! Merciless Punishment (107) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00107_MercilessPunishment/Q00107_MercilessPunishment.java`.
+//! Quest 107: Merciless Punishment.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

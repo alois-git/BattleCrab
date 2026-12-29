@@ -1,10 +1,5 @@
-//! `org.l2jmobius.gameserver.model.World` — the single owner of all mutable
-//! game state. Exactly one thread (the game thread) ever touches it, so it holds
-//! no locks (THREADING_MODEL §1, challenge #2).
-//!
-//! Through G2 it carries the tick counter, the scheduler, the connected-client
-//! sessions, and the login-link bookkeeping. Object registries, the region grid,
-//! and managers land in the world/enter-world milestones (G3–G5).
+//! The whole changing state of the game. Only the game thread touches it, so it needs no
+//! locks (see `docs/THREADING_MODEL.md`).
 
 use std::collections::HashMap;
 
@@ -17,9 +12,8 @@ use crate::session::{ClientSession, ClientTable, SessionKey};
 use crate::store::EntityStore;
 use rand::RngExt;
 
-/// One community-board favorite row (Java `bbs_favorites`). `add_date` is the
-/// display string (`yyyy-MM-dd HH:mm:ss`, matching SQL `CURRENT_TIMESTAMP` and
-/// Java's `SimpleDateFormat`), stored verbatim so it survives a round-trip.
+/// A favorite of the community board. `add_date` is stored as text (`yyyy-MM-dd HH:mm:ss`),
+/// as it is shown.
 #[derive(Clone, Debug)]
 pub struct Favorite {
     pub fav_id: i32,
@@ -28,76 +22,59 @@ pub struct Favorite {
     pub add_date: String,
 }
 
-/// Java `World.SHIFT_BY`: world coordinates >> 11 ⇒ 2048-unit region cells
-/// (16×16 regions per 32768-unit map tile).
+/// Regions are squares of 2048 units (2^11), 16 x 16 per map tile of 32768 units.
 pub const REGION_SHIFT: i32 = 11;
 
-/// The region cell a world position falls in (Java `World.getRegion`, minus
-/// the `OFFSET_X/Y` re-basing that only exists to index Java's fixed array).
+/// The region a position is in.
 pub fn region_of(x: i32, y: i32) -> (i32, i32) {
     (x >> REGION_SHIFT, y >> REGION_SHIFT)
 }
 
-/// Whether `b` lies in `a`'s 3×3 surrounding-region block (Java
-/// `WorldRegion.isSurroundingRegion`) — the visibility rule every knownlist
-/// query and broadcast is scoped by. Symmetric.
-///
-/// Java additionally materializes per-region object lists so a query never
-/// scans the whole world; player↔player checks get identical semantics from
-/// each player's stored region coordinate + this adjacency test (few
-/// players, no grid to keep in sync), while the 34.9k static NPCs *are*
-/// indexed per region (`World::npc_regions`, built once at spawn).
+/// Whether `b` is one of the nine regions around `a`, `a` included. Players see everything
+/// in these nine regions, and most packets are sent only to them.
 pub fn regions_adjacent(a: (i32, i32), b: (i32, i32)) -> bool {
     (a.0 - b.0).abs() <= 1 && (a.1 - b.1).abs() <= 1
 }
 
-/// A client that finished `AuthLogin` and is awaiting the login server's
-/// `PlayerAuthResponse` (Java `LoginServerThread.WaitingClient`).
+/// A client that has sent `AuthLogin` and waits for the login server's
+/// `PlayerAuthResponse`.
 pub struct WaitingClient {
     pub client_id: u32,
     pub session_key: SessionKey,
 }
 
-/// Login-link bookkeeping owned by the game thread (Java `LoginServerThread`'s
-/// `_waitingClients` / `_accountsInGameServer`, moved here per the single-owner
-/// model). The link task itself is just the encrypted pipe.
+/// What the game thread knows about the link to the login server. The link task itself only
+/// sends and receives.
 pub struct LoginState {
     /// Command channel to the login-link task.
     pub link: CommandTx,
     /// Accounts awaiting `PlayerAuthResponse`, keyed by account name.
     pub waiting: HashMap<String, WaitingClient>,
-    /// Accounts currently logged into this game server → their client id.
+    /// The accounts that are logged in here, with their client ids.
     pub accounts_in_gameserver: HashMap<String, u32>,
     /// Assigned once the login server registers us.
     pub server_id: Option<i32>,
     pub server_name: Option<String>,
-    /// The last `SERVER_LIST_STATUS` pushed over the link (Java
-    /// `LoginServerThread._status`, which starts at `STATUS_AUTO`). Kept
-    /// because `//server_login`'s page prints it back.
+    /// The last server status sent to the login server. The `//server_login` page shows it.
     pub server_status: i32,
-    /// The last `MAX_PLAYERS` pushed (Java `LoginServerThread._maxPlayer`,
-    /// seeded from `MaximumOnlineUsers`). Same reason.
+    /// The last player limit sent to the login server. The `//server_login` page shows it.
     pub max_players: i32,
-    /// Fired once all boot data is loaded (static datapack synchronously at
-    /// startup, then clans from the DB) to release the login-link task into its
-    /// connect loop — Java runs `LoginServerThread.start()` dead-last, after
-    /// `ClanTable`. Taken and signalled when `DbEvent::ClansLoaded` is
-    /// processed; `None` in tests (nothing gates them).
+    /// Tells the link task to connect once all boot data is loaded (`DbEvent::ClansLoaded`
+    /// is the last). `None` in tests.
     pub ready: Option<tokio::sync::oneshot::Sender<()>>,
 }
 
-/// The authentication deadline's state (`game_loop::net::auth_guard`):
-/// `Security.ini`'s settings and the recent strikes per address.
+/// Closes connections that do not log in in time: the settings of `Security.ini` and the
+/// recent offences by address. See `game_loop::net::auth_guard`.
 pub struct AuthGuard {
     pub cfg: crate::config::SecurityConfig,
-    /// Address → epoch ms of each recent strike, oldest first.
+    /// When each address has offended recently, in milliseconds, oldest first.
     pub strikes: HashMap<std::net::IpAddr, Vec<i64>>,
 }
 
 impl Default for AuthGuard {
-    /// Off: the game loop installs `Security.ini` at start. A test world keeps
-    /// it off, so a fixture session left unauthenticated is not dropped
-    /// halfway through a test that runs the clock.
+    /// Switched off. The game loop sets it from `Security.ini` at the start. In tests it
+    /// stays off, so that clients without a login are not dropped.
     fn default() -> Self {
         Self {
             cfg: crate::config::SecurityConfig {
@@ -124,10 +101,7 @@ impl LoginState {
     }
 }
 
-/// One region's grid-activation timers (Java `WorldRegion._active` plus its
-/// `_neighborsTask`, which is a scheduled activate/deactivate rather than a
-/// pair of deadlines — the deadlines are the same thing without a task to
-/// cancel).
+/// When a region starts and stops being active. Monsters only act in active regions.
 #[derive(Debug, Clone, Copy)]
 pub struct RegionActivation {
     /// Tick from which this region counts as active (`GridNeighborTurnOnTime`).
@@ -137,106 +111,68 @@ pub struct RegionActivation {
 }
 
 pub struct World {
-    /// Monotonic tick counter (10 ticks/s). This *is* `GameTimeTaskManager` —
-    /// no dedicated game-time thread (THREADING_MODEL §1).
+    /// Counts the ticks, 10 per second. The game time also comes from it.
     pub tick: u64,
     pub scheduler: Scheduler,
-    /// Connected clients keyed by network id, as type-state sessions (§3.1).
-    /// Carries its own object-id → client-id reverse index; see [`ClientTable`].
+    /// The connected clients by client id. [`ClientTable`] also finds the client of a
+    /// player.
     pub clients: ClientTable,
-    /// Per-connection hardware fingerprint (Java `GameClient._hardwareInfo`,
-    /// G31), keyed by client id — reported by `RequestHardWareInfo`, read by the
-    /// HWID punishment matching and `//hwid`. Cleared on disconnect.
+    /// The hardware id of each client by client id, sent in `RequestHardWareInfo`. Used for
+    /// HWID punishments and `//hwid`, and cleared on disconnect.
     pub hwids: HashMap<u32, crate::network::client_packets::session::HardwareInfo>,
-    /// Per-connection client protocol version (Java
-    /// `GameClient._protocolVersion`), keyed by client id. Reported by the
-    /// handshake, read only by `//charinfo`. Cleared on disconnect alongside
-    /// [`World::hwids`], for the same reason: it belongs to the connection,
-    /// not the character.
+    /// The protocol version of each client by client id. Only `//charinfo` shows it.
+    /// Cleared on disconnect.
     pub protocol_versions: HashMap<u32, i32>,
-    /// Players whose inventory refreshes are suppressed (Java
-    /// `Player._inventoryDisable`), by object id.
+    /// Players who get no inventory refresh for now, by object id.
     ///
-    /// Set when a shop / warehouse / wear window opens and cleared 1500 ms
-    /// later by [`ScheduledTask::InventoryEnable`]. The
-    /// client emits spurious `RequestItemList`s while such a window is coming
-    /// up, and answering them clobbers the window it just drew.
+    /// This is set when a shop, warehouse or wear window opens, and
+    /// [`ScheduledTask::InventoryEnable`] clears it 1500 ms later. While such a window
+    /// opens, the client asks for the item list, and an answer would close the new window.
     pub inventory_blocked: std::collections::HashSet<i32>,
-    /// The unattended private shops (Java: players whose `GameClient` is
-    /// *detached*), keyed by player object id. They are the only players in
-    /// `objects` with no entry in `clients`, so the visibility scans — which
-    /// enumerate players through `clients` — read this as a second source of
-    /// subjects. See `game_loop::commerce::offline_trade`.
+    /// Private shops whose player has disconnected, by the player's object id. They are the
+    /// only players in `objects` without an entry in `clients`. See
+    /// `game_loop::commerce::offline_trade`.
     pub offline_traders: HashMap<i32, crate::game_loop::commerce::offline_trade::OfflineTrader>,
-    /// Every in-world object — players and NPCs — as entities in one
-    /// `bevy_ecs` world, keyed by object id (stage 2 phase 6; the `Player`/
-    /// `Npc` residual-core components are the kind markers). The `InGame`
-    /// session links here by id.
+    /// Every player and NPC in the world, by object id.
     pub objects: EntityStore,
-    /// Region cell → NPC object ids in it — the materialized side of Java's
-    /// per-region object lists, built at spawn and kept current by
+    /// The object ids of the NPCs in each region, kept up to date by
     /// `visibility::update_npc_region`.
     pub npc_regions: rustc_hash::FxHashMap<(i32, i32), Vec<i32>>,
-    /// Live NPC object ids grouped by template id — maintained by
-    /// `spawn_npc_entity` and `death::despawn_npc`, so "find NPCs of template
-    /// X" is a map hit instead of a sweep of the whole entity store.
+    /// The object ids of the NPCs of each template, so that finding them does not need a
+    /// search through all objects. `spawn_npc_entity` and `death::despawn_npc` keep it up
+    /// to date.
     pub npcs_by_id: rustc_hash::FxHashMap<i32, Vec<i32>>,
-    /// Spawn groups (spawn index, group index) a script despawned with
-    /// `spawn_scripts::despawn_group_named`: like Java's `stopRespawn`, their
-    /// pending respawns are dropped until the script fills them again.
+    /// Spawn groups (spawn index, group index) that a script removed with
+    /// `spawn_scripts::despawn_group_named`. Their NPCs do not respawn until the script
+    /// fills the group again.
     pub stopped_spawn_groups: rustc_hash::FxHashSet<(usize, usize)>,
-    /// Region cell → **player** object ids in it — the player half of the same
-    /// index, and the reason a broadcast no longer costs one adjacency compare
-    /// per connected client.
+    /// The object ids of the players in each region. A packet for the players around a
+    /// place only needs to look at nine regions instead of at every client.
     ///
-    /// Every broadcast is scoped to a 3×3 block of cells
-    /// ([`regions_adjacent`]), so the recipients of one are the occupants of at
-    /// most nine cells. Enumerating sessions instead made every send O(players
-    /// online) — fine at 20 players, quadratic at a siege.
-    ///
-    /// Indexes **every** object carrying a `Player` component, including
-    /// unattended shops (`offline_traders`), which have no session; consumers
-    /// resolve a session per id and skip the misses. Maintained only through
-    /// [`set_player_region`](Self::set_player_region) /
-    /// [`index_player`](Self::index_player) /
-    /// [`unindex_player`](Self::unindex_player) — never written directly, so it
-    /// cannot drift from the `RegionCell` components it mirrors.
-    /// [`debug_check_player_regions`](Self::debug_check_player_regions)
-    /// re-derives it from the ECS and is asserted on every tick in debug and
-    /// test builds.
+    /// It includes private shops without a client (`offline_traders`). Only
+    /// [`set_player_region`](Self::set_player_region), [`index_player`](Self::index_player)
+    /// and [`unindex_player`](Self::unindex_player) may change it, so that it always
+    /// matches the `RegionCell` components.
+    /// [`debug_check_player_regions`](Self::debug_check_player_regions) checks this on
+    /// every tick in debug and test builds.
     player_regions: rustc_hash::FxHashMap<(i32, i32), Vec<i32>>,
-    /// `dbSave` spawn definitions the static spawn pass deliberately left
-    /// unplaced, awaiting their `npc_respawns` rows — see
-    /// [`crate::game_loop::boss_respawn`]. Drained once at boot.
-    /// Running tally of minions placed by the current spawn pass, so
-    /// `spawn_all`'s reported count matches the world's NPC population.
-    /// Per-effect-zone next-fire tick, keyed by index into
-    /// `data.zone_data.zones` — see [`crate::game_loop::space::effect_zones`].
+    /// When each effect zone acts next, by its index in `data.zone_data.zones`. See
+    /// [`crate::game_loop::space::effect_zones`].
     pub effect_zone_next_tick: HashMap<usize, u64>,
-    /// The shadow items with a mana beat already in flight, keyed by object id
-    /// and valued with the tick that beat is due to fire — Java's per-`Item`
-    /// `_consumingMana` flag, which `ItemManaTaskManager.add` consults so one
-    /// item never queues twice. The due tick is the staleness check a bare set
-    /// cannot give us: Java's flag dies with the `Item` instance at logout, so
-    /// a beat left in flight by a previous session must not be mistaken for
-    /// this one's. See [`crate::game_loop::items::item_mana`].
+    /// The shadow items that are losing mana, by object id, with the tick of the next loss.
+    /// The tick tells a current timer from one that an earlier session of the player has
+    /// left behind. See [`crate::game_loop::items::item_mana`].
     pub item_mana_consuming: HashMap<i32, u64>,
-    /// Items shift-clicked into a chat line, as item object id → the object id
-    /// of the player who linked it — Java's per-`Item` `_published` flag, set
-    /// by `Say2.parseAndPublishItem` and read by `RequestExRqItemLink` before
-    /// it answers a reader's click on the link. Held world-side (not on the
-    /// item) because it is session state, not saved item state; the publisher
-    /// id lets it die with that player's logout, as Java's flag does with the
-    /// `Item` instance. See [`crate::game_loop::social::chat`].
+    /// Items that a player has linked in the chat, as item object id and the player's
+    /// object id. Others may only look at an item on this list. The player's logout removes
+    /// them. See [`crate::game_loop::social::chat`].
     pub published_items: HashMap<i32, i32>,
     pub minions_placed: usize,
-    /// Forge of the Gods: kills since the last 15 s `FogRefresh` reset — the
-    /// escalation counter behind the Lavasaurus ambush tiers (Java's static
-    /// `_npcCount`).
+    /// Forge of the Gods: kills since `FogRefresh` last reset the counter (every 15
+    /// seconds). More kills bring stronger Lavasauruses.
     pub fog_kill_count: i32,
-    /// CT_0 `Quest._scriptTimers`: `(script, timer name, npc oid, player oid)`
-    /// → live seq (0 = Java's null npc/player). A scheduled
-    /// `ScriptTimer` task whose seq no longer matches was cancelled. See
+    /// The running script timers by script, timer name, NPC and player (0 for none). A
+    /// `ScriptTimer` task with another number than the one stored here was cancelled. See
     /// `game_loop::quests::ctx_timers`.
     pub script_timers: HashMap<(&'static str, String, i32, i32), u64>,
     pub sepulcher_runs: crate::scripts::four_sepulchers::SepulcherRuns,
@@ -251,62 +187,53 @@ pub struct World {
     pub zaken: crate::scripts::zaken::ZakenState,
     pub pending_boss_spawns: Vec<(usize, usize, usize)>,
     pub boss_records: crate::game_loop::boss_respawn::BossRecords,
-    /// npc id → its `dbSave` spawn definition, for the death/respawn writes
-    /// (Java's `DBSpawnManager._spawns`).
+    /// Where each boss is in the spawn data, by NPC id. Only for bosses whose respawn time
+    /// is saved (`dbSave`).
     pub boss_spawn_refs: HashMap<i32, (usize, usize, usize)>,
-    /// Region cell → door object ids in it — same shape as `npc_regions`
-    /// (doors are static; built once by `model::door::spawn_doors`).
+    /// The object ids of the doors in each region. Doors never move.
     pub door_regions: HashMap<(i32, i32), Vec<i32>>,
-    /// Region cell → static-object (town map/throne) object ids.
+    /// The object ids of the static objects in each region, such as town maps and thrones.
     pub static_regions: HashMap<(i32, i32), Vec<i32>>,
     /// Next transient NPC object id (see `model::npc::FIRST_NPC_OBJECT_ID`).
     pub next_npc_object_id: i32,
     /// Next `ActiveBuff::instance_id` to hand out.
     pub next_buff_instance_id: u64,
-    /// Persistent object-id block `[start, end)` reserved from the DB
-    /// thread's `IdManager` counter (`DbEvent::IdBlock`) — runtime item
-    /// creation (loot) allocates from here synchronously.
+    /// Unused object ids that the database thread has reserved, so that new items get an id
+    /// at once.
     pub id_pool: std::ops::Range<i64>,
     pub login: LoginState,
     /// Drops connections that do not authenticate in time, and bans the
     /// addresses that keep doing it.
     pub auth_guard: AuthGuard,
-    /// `Config.MAX_CHARACTERS_NUMBER_PER_ACCOUNT`, needed by `CharSelectionInfo`.
+    /// `CharMaxNumber`, sent in `CharSelectionInfo`.
     pub max_characters_per_account: i32,
-    /// `Config.DELETE_DAYS`: 0 = delete immediately, else mark with a timer.
+    /// `DeleteCharAfterDays`. With 0, a character is deleted at once.
     pub delete_days: i32,
-    /// `Config.STARTING_ADENA`, applied at character creation.
+    /// `StartingAdena`, given to a new character.
     pub starting_adena: i64,
     /// Static game data (templates, experience table, …).
     pub data: GameData,
-    /// The spawned boats' object ids (CT_0 `BoatManager._boats`), so the
-    /// visibility code can describe them without a component scan.
+    /// The object ids of all boats, so that the visibility code does not have to search for
+    /// them.
     pub boats: Vec<i32>,
-    /// Geodata queries (LOS, walkability, heights). Constructed empty
-    /// (`NullRegion` behaviour everywhere) and replaced with the loaded
-    /// engine at boot — tests install synthetic regions instead. Shared with
-    /// the path-worker thread, hence the `Arc` (read-only after boot).
+    /// The geodata, for sight, walking and heights. Empty until boot has loaded it, and
+    /// then everything is passable. The path worker shares it.
     pub geo: std::sync::Arc<GeoEngine>,
-    /// `Config.PATHFINDING` (`GeoEngine.ini`): non-zero = geodata movement
-    /// checks are enforced and blocked moves are handed to the path worker.
+    /// `PathFinding` of `GeoEngine.ini`. If it is not 0, the geodata limits movement, and
+    /// blocked moves go to the path worker.
     pub path_finding: i32,
-    /// Request channel to the path-worker thread (`geo::worker`). `new()`
-    /// installs a closed dummy channel (requests vanish — `NullRegion`-style
-    /// no-op); boot and pathfinding tests replace it with a live worker's.
+    /// Sends requests to the path worker. `new()` sets a channel without a worker, which
+    /// ignores all requests.
     pub path: crate::geo::worker::PathReqTx,
-    /// The same `GeoEngine.ini` pathfinding tuning the worker runs with, for
-    /// the one caller that searches on the game thread: `//path_find` (Java's
-    /// `AdminPathNode` calls `PathFinding.findPath` inline as well).
+    /// The pathfinding settings, for `//path_find`, which searches on the game thread and
+    /// not in the worker.
     pub path_cfg: crate::geo::path::PathConfig,
-    /// `Config.GEOEDIT_PATH` (`GeoEngine.ini` `GeoEditPath`) — where
-    /// `//geosave`/`//geosaveall` export edited regions.
+    /// `GeoEditPath` of `GeoEngine.ini`, where `//geosave` and `//geosaveall` write.
     pub geoedit_path: String,
-    /// Last issued path-request sequence number (`next_path_seq`) — replies
-    /// carrying anything older than the requester's `PathWait` are stale.
+    /// The number of the last path request. Older answers than the one a player waits for
+    /// are ignored.
     pub path_seq: u64,
-    /// `Config.DEBUG_CLIENT_PACKETS` — runtime-mutable from the GM Debug
-    /// panel (`//debug packets on|off`); `dispatch::on_packet` logs every
-    /// inbound opcode at info level while set.
+    /// Logs the opcode of every incoming packet. Switched with `//debug packets on|off`.
     pub debug_packets: bool,
     /// The game thread's shutdown handle (`//server_shutdown`); `None` only in
     /// tests, where requesting it is a no-op.
@@ -314,81 +241,53 @@ pub struct World {
     /// A running `//server_shutdown|restart` countdown: (deadline tick,
     /// restart?). Cleared by `//server_abort`.
     pub pending_shutdown: Option<(u64, bool)>,
-    /// Combat/AI/reward config keys (`Player.ini`/`NPC.ini`/`Rates.ini`).
-    /// Defaults (Java's, rates ×1) unless boot replaces it — same pattern as
-    /// `geo`/`path_finding`.
+    /// The settings for combat, AI and rewards. Boot replaces the defaults.
     pub cfg: crate::config::CombatConfig,
 
-    /// The compiled-in script registry (Java `QuestManager` + the boot-time
-    /// `ScriptEngineManager` pass, minus the runtime compilation). `Arc` for
-    /// the same reason as `geo`: call sites clone the handle, then hand
-    /// `&mut World` into the script — no self-borrow. Immutable after boot.
+    /// All quest and NPC scripts. They do not change after boot. Clone the `Arc` before
+    /// passing `&mut World` to a script.
     pub quests: std::sync::Arc<crate::game_loop::quests::QuestRegistry>,
-    /// Java `WorldRegion`'s activation state, one entry per region the grid
-    /// currently cares about. See `npc::ai::refresh_active_regions`.
+    /// Which regions are or will be active. See `npc::ai::refresh_active_regions`.
     pub region_activation: std::collections::HashMap<(i32, i32), RegionActivation>,
 
-    /// Every clan, keyed by clan id (Java `ClanTable._clans`). Loaded once
-    /// at boot (`DbEvent::ClansLoaded`); `create_clan` inserts.
+    /// All clans by clan id.
     pub clans: HashMap<i32, crate::model::clan::Clan>,
-    /// Every clan-war declaration (CT_0 `Clan._atWarWith` /
-    /// `_atWarAttackers`, one flat list). Loaded from `clan_wars` at boot,
-    /// changed by `game_loop/clans/wars.rs`.
+    /// All declared clan wars, changed by `game_loop/clans/wars.rs`.
     pub clan_wars: Vec<crate::model::clan::ClanWarDeclaration>,
-    /// Java `CrestTable._crests` — every stored crest bitmap, keyed by id.
-    /// Loaded from `crests` at boot, mutated by `game_loop/clans.rs`.
+    /// All stored crest images by id.
     pub crests: HashMap<i32, crate::model::clan::Crest>,
-    /// Java `CrestTable._nextId` — the next id `create_crest` allocates.
-    /// Never reused even after the crest is deleted, so a stale client-side
-    /// cache never shows the wrong image for a new crest at the same id.
+    /// The id of the next crest. An id is never used twice, because clients keep the images
+    /// they have already seen.
     pub next_crest_id: i32,
 
-    /// Grand-boss spawn/status records, keyed by boss NPC id (Java
-    /// `GrandBossManager._storedInfo`/`_bossStatus`). Loaded once at boot
-    /// (`DbEvent::GrandBossesLoaded`), filtered to bosses with a known NPC
-    /// template. Backs the read-only `//grandboss` admin panel.
+    /// The grand bosses with their status and respawn time, by NPC id. A boss without an
+    /// NPC template is left out.
     pub grand_bosses: HashMap<i32, crate::model::grand_boss::GrandBoss>,
 
-    /// Valakas's lifetime lair-entry count (Java `ValakasTeleporters`'s
-    /// `static int playerCount`). It **only ever increments** — never reset on
-    /// spawn/death/window — so after 200 entries the lair locks until restart.
-    /// Ported faithfully (the Core-minions precedent); the 200 cap and the
-    /// Klein crowding htmls both read it.
-
-    /// The cursed weapons (Java `CursedWeaponsManager._cursedWeapons`), built at
-    /// boot from `CursedWeapons.xml` config + the `cursed_weapons` state table
-    /// (`DbEvent::CursedWeaponsLoaded`). Two on this dist (Zariche/Akamanah).
+    /// The cursed weapons, Zariche and Akamanah. The settings come from
+    /// `CursedWeapons.xml`, the state from the database.
     pub cursed_weapons: Vec<crate::model::cursed_weapon::CursedWeapon>,
 
-    /// The castles (Java `CastleManager._castles`), keyed by residence id.
-    /// Loaded once at boot (`DbEvent::CastlesLoaded`); ownership is resolved
-    /// against `clans` (the owning clan's `castle_id`).
+    /// The castles. The owner is the clan whose `castle_id` names the castle.
     pub castles: Vec<crate::model::castle::Castle>,
 
-    /// Each castle's siege (Java `Castle.getSiege()`), keyed by residence id.
-    /// One per castle, built at boot (`DbEvent::SiegesLoaded`) from the
-    /// `siege_clans` table. In-progress state is runtime-only.
+    /// The siege of each castle, by castle id. Only the registered clans are saved.
     pub sieges: HashMap<i32, crate::model::siege::Siege>,
 
-    /// Castle-manor production/procure state (Java `CastleManorManager`), loaded
-    /// at boot (`DbEvent::ManorLoaded`) from `castle_manor_production` /
-    /// `castle_manor_procure`. The static seed catalogue is on `data.manor`.
+    /// The seeds and crops that the castles offer and buy. The list of all seeds is in
+    /// `data.manor`.
     pub manor: crate::model::manor::ManorState,
 
-    /// The clan halls (Java `ClanHallData`), keyed by id — the static defs from
-    /// `GameData` with ownership overlaid at boot (`DbEvent::ClanHallsLoaded`
-    /// from the `clanhall` table).
+    /// The clan halls by id, with their owners.
     pub clan_halls: HashMap<i32, crate::model::clan_hall::ClanHall>,
 
-    /// The siegable halls' sieges (CT_0 `CHSiegeManager`), keyed by hall id.
+    /// The sieges of clan halls, by hall id.
     pub hall_sieges: std::collections::BTreeMap<i32, crate::model::hall_siege::HallSiege>,
 
-    /// Live clan-hall auction bids (Java `ClanHallAuction._bidders`), keyed by
-    /// `hall_id → clan_id → bid`. Loaded from `clanhall_auctions_bidders`.
+    /// The bids in the clan hall auctions, by hall id and then clan id.
     pub clan_hall_bids: HashMap<i32, HashMap<i32, crate::model::clan_hall::ClanHallBid>>,
 
-    /// Active clan-hall functions (Java `ClanHall._functions`), keyed by
-    /// hall id, then function.
+    /// The rented functions of the clan halls, by hall id and then function.
     pub clan_hall_functions: HashMap<
         i32,
         HashMap<crate::model::clan_hall::HallFunction, crate::model::clan_hall::ActiveFunction>,
@@ -401,55 +300,40 @@ pub struct World {
     /// By clan id.
     pub clan_hall_sale_offers: HashMap<i32, crate::model::clan_hall::ClanHallSaleOffer>,
 
-    /// Active castle functions, keyed `(castle_id, func_type)` (Java
-    /// `Castle._function`). **Runtime-only, like Java on this dist**: the
-    /// reference's `Castle` constructor has `initFunctions()` commented out,
-    /// so bought functions never survive a restart there either — the only
-    /// divergence is that Java still writes the (never-read) DB rows.
+    /// The rented functions of the castles, by castle id and function type. Loaded from the
+    /// table `castle_functions`.
     pub castle_functions: HashMap<(i32, i32), crate::model::castle::CastleFunc>,
 
-    /// Clan notices (`clan_notices`, Java `Clan._notice`/`_noticeEnabled`),
-    /// keyed by clan id — the board's clan page edits them. Loaded at boot
-    /// beside the clans, saved through `DbCommand::SaveClanNotice`.
+    /// The notice of each clan, by clan id, and whether it is shown. Edited on the clan
+    /// page of the community board.
     pub clan_notices: HashMap<i32, (bool, String)>,
 
-
-    /// `ZoneManager._debugItems` — the adena markers `//zone_visual` drops
-    /// along zone borders, so `//zone_visual_clear` can decay exactly those and
-    /// nothing else a player happens to have dropped nearby.
+    /// The adena that `//zone_visual` has dropped along the borders of zones, so that
+    /// `//zone_visual_clear` removes only those.
     pub zone_debug_items: Vec<i32>,
 
-    /// The mutable half of a buy-list `Product`: how many of a limited-stock
-    /// line are left, and when it restocks. Java keeps both *on* the `Product`
-    /// (`AtomicLong _count`); `world.data` is shared and immutable here, so the
-    /// counts hang off the world instead, keyed `(list_id, item_id)`.
-    ///
-    /// **Sparse — an absent key means full stock.** Java pre-fills every
-    /// product at construction, but "unseen" and "untouched since the last
-    /// restock" are the same state, so there is nothing to pre-fill; see
+    /// How many of a limited item a shop has left, and when it is filled up again, by buy
+    /// list id and item id. An item that is not here has its full stock. See
     /// [`crate::game_loop::commerce::shop`].
     pub buy_list_stock: HashMap<(i32, i32), crate::game_loop::commerce::shop::ProductStock>,
 
-    /// Per-castle **hired** mercenaries — the same table's `isHired = 1` rows,
-    /// posted by the owning clan with tickets between sieges and spawned
-    /// alongside the garrison when the siege starts (Java
-    /// `SiegeGuardManager._droppedTickets`).
+    /// The mercenaries of each castle, by castle id. The owning clan posts them with
+    /// tickets between sieges, and they appear with the guards when the siege starts.
     pub mercenaries: HashMap<i32, Vec<crate::model::siege::Mercenary>>,
 
-    /// The Grand Olympiad (G25): period state, the noble registry, and the two
-    /// registration queues (Java `Olympiad` + `OlympiadManager`).
+    /// The Grand Olympiad: the period, the nobles and the two queues.
     pub olympiad: crate::model::olympiad::OlympiadState,
 
-    /// Instance allocator + live-instance registry (G27, Java `InstanceManager`).
+    /// The instances of the world, for example those of the Olympiad.
     pub instances: crate::model::instance::InstanceManager,
 
-    /// The weekly Lucky Lottery runtime (G26.5).
+    /// The weekly lottery.
     pub lottery: crate::model::lottery::LotteryState,
 
-    /// The Fishing Championship ranking (CT_0 `FishingChampionshipManager`).
+    /// The ranking of the Fishing Championship.
     pub fish_championship: crate::game_loop::activities::fishing::championship::FishChampionship,
 
-    /// The raid points per character and boss (CT_0 `RaidBossPointsManager`).
+    /// The raid points of each character by boss.
     pub raid_points: crate::game_loop::npc::raid_points::RaidPoints,
 
     /// The Seven Signs competition, seals and signed-up players.
@@ -458,105 +342,63 @@ pub struct World {
     pub festival: crate::model::festival::FestivalState,
     pub rift: crate::model::rift::RiftState,
 
-    /// Party matching rooms + the looking-for-party waiting list (G30) — the
-    /// party half of Java `MatchingRoomManager`.
+    /// The party matching rooms and the list of players looking for a party.
     pub matching_rooms: crate::model::matching_room::MatchingRoomManager,
 
-    /// Offline character name -> object id, loaded once at boot (Java
-    /// `CharInfoTable`), for systems that address characters who need not be
-    /// online (the block list). Keys are lowercased.
+    /// The object id of every character by name in lower case, for features that also work
+    /// with offline characters.
     pub char_ids_by_name: HashMap<String, i32>,
 
-    /// Every character's ignore list — owner id → blocked ids (Java
-    /// `BlockList`, the `relation = 1` rows of `character_friends`).
+    /// The characters that each character ignores, by object id.
     ///
-    /// **World state rather than a player component, because the party that
-    /// matters can be offline.** Java answers `isBlocked` for an offline
-    /// character with a static
-    /// `OFFLINE_LIST` sitting beside the per-player object, and this map is
-    /// both of those at once. Loaded whole at boot next to
-    /// [`Self::char_ids_by_name`] and kept current on every add/remove — which
-    /// can only happen while the *owner* is online, so it cannot go stale.
-    ///
-    /// Holds only the `isInBlockList` half of Java's `isBlocked`; the
-    /// `isBlockAll` half is the live message-refusal flag. Always ask through
-    /// `game_loop::block_list::is_blocked`.
+    /// It is not part of the player, because the owner may be offline. Ask through
+    /// `game_loop::block_list::is_blocked`, which also checks whether the player refuses
+    /// all messages.
     pub block_lists: HashMap<i32, std::collections::HashSet<i32>>,
 
-    /// The Monster Race Track runtime (G26.5).
+    /// The Monster Race Track.
     pub monster_race: crate::model::monster_race::MonsterRaceState,
 
-    /// The active-punishment registry — jail/ban/chat-ban (G31).
+    /// The active punishments: jail, ban and chat ban.
     pub punishments: crate::model::punishment::PunishmentManager,
 
-    /// The in-memory GM petition queue (G31).
+    /// The petitions waiting for a game master. They are not saved.
     pub petitions: crate::model::petition::PetitionManager,
 
-    /// Account premium expirations (`account_name` lowercase → enddate millis),
-    /// the in-memory mirror of `account_premium` (Java `PremiumManager._premiumData`).
-    /// Boot-loaded from the whole table (`DbEvent::PremiumLoaded`) rather than
-    /// Java's lazy per-login load, so `//premium_*` works for any account.
+    /// When the premium time of each account ends, in milliseconds. The keys are account
+    /// names in lower case.
     pub premium: HashMap<String, i64>,
 
-    /// Community-board buffer schemes, the in-memory mirror of `buffer_schemes`
-    /// (Java `SchemeBufferTable._schemesTable`): character object-id → its list
-    /// of `(scheme_name, skill_ids)`. Boot-loaded from the whole table
-    /// (`DbEvent::BufferSchemesLoaded`); create/delete write through immediately
-    /// (Java bulk-saves at shutdown — this port avoids the shutdown hook the same
-    /// way `premium` does). Scheme names are matched case-insensitively, like
-    /// Java's `TreeMap(CASE_INSENSITIVE_ORDER)`.
-    pub buffer_schemes: HashMap<i32, Vec<(String, Vec<i32>)>>,
-
-    /// Community-board favorites, the in-memory mirror of `bbs_favorites`
-    /// (Java `FavoriteBoard`): character object-id (`playerId`) → its favorites,
-    /// newest first (Java `ORDER BY favAddDate DESC`). Boot-loaded from the whole
-    /// table (`DbEvent::FavoritesLoaded`); add/delete write through immediately,
-    /// mirroring `buffer_schemes` (Java re-queries the DB after each change).
+    /// The favorites of the community board, by character, newest first. Every change is
+    /// saved at once.
     pub bbs_favorites: HashMap<i32, Vec<Favorite>>,
 
-    /// Next global `favId` to assign. `bbs_favorites.favId` is a table-wide
-    /// AUTOINCREMENT primary key, so ids must be globally unique — Java lets SQL
-    /// assign it, but the memory-first mirror needs the id up front to render the
-    /// delete button, so this port allocates on the game thread. Seeded from the
-    /// max loaded id + 1 at boot (`DbEvent::FavoritesLoaded`).
+    /// The id of the next favorite. It is counted here and not by the database, because the
+    /// page needs it at once for the delete button.
     pub next_fav_id: i32,
 
-    /// Java `CommunityBoardHandler._bypasses`: the last board bypass a player
-    /// navigated to (`title` → `bypass`), captured on `_bbshome`/`_bbstop` and
-    /// popped by `bbs_add_fav` to build the favorite. Only the `HomeBoard` home
-    /// branch registers one under the custom board.
+    /// The last page each player has opened on the community board, as title and link.
+    /// `bbs_add_fav` turns it into a favorite.
     pub cb_last_bypass: HashMap<i32, (String, String)>,
 
-    /// Live parties (`Party` objects have no Java-side registry — they only
-    /// exist through member references; an id-keyed map is the Rust shape).
+    /// All parties by id.
     pub parties: HashMap<u32, crate::model::party::Party>,
     pub next_party_id: u32,
-    /// Live command channels (Java `CommandChannel` objects, also
-    /// registry-less there — linked from each `Party`).
+    /// All command channels by id.
     pub command_channels: HashMap<u32, crate::model::command_channel::CommandChannel>,
     pub next_command_channel_id: u32,
-    /// Running duels (Java `DuelManager._duels`), keyed by duel id.
-    /// Java `Creature.getSkillChannelized()` — per target, which channelers are
-    /// currently holding which `channelingSkillId` on them.
-    ///
-    /// Keyed target → channeled-skill-id → set of channeler object ids. The set
-    /// **size is the level** the channeled skill lands at, so this is not
-    /// bookkeeping: it is the mechanic. Entries are added every channeling tick
-    /// and dropped by `stop_channelizing` when a cast ends.
+    /// Who is channeling which skill on each target: target, skill id, casters. The number
+    /// of casters is the level at which the skill takes effect. `stop_channelizing` removes
+    /// a caster when the cast ends.
     pub channelized: HashMap<i32, HashMap<i32, std::collections::HashSet<i32>>>,
-    /// Java `GlobalVariablesManager` — the `global_variables` table, in memory.
-    ///
-    /// A flat string map on purpose: Java's is the same, and its keys are
-    /// composed at the call site (`"FourSepulchers" + npcId`). Read through
-    /// [`crate::game_loop::upkeep::global_vars`], which owns the typed accessors and
-    /// the write-through to the DB.
+    /// The variables that belong to no player, from the table `global_variables`. Use
+    /// [`crate::game_loop::upkeep::global_vars`], which also saves them.
     pub global_vars: HashMap<String, String>,
     pub duels: HashMap<u32, crate::game_loop::combat::duel::Duel>,
     pub next_duel_id: u32,
-    /// GM mob groups (`MobGroupTable`), keyed by group id — `//mobgroup_*`.
+    /// The monster groups of the `//mobgroup_*` commands, by group id.
     pub mob_groups: HashMap<i32, crate::model::mob_group::MobGroup>,
-    /// Region cell → ground-item object ids in it (same shape as `npc_regions`;
-    /// `ItemsOnGroundManager` visibility index).
+    /// The object ids of the items on the ground in each region.
     pub ground_item_regions: HashMap<(i32, i32), Vec<i32>>,
     /// Generation counter for `PendingRequest`s (stale `RequestTimeout`
     /// tasks no-op on mismatch, like `path_seq`).
@@ -565,54 +407,34 @@ pub struct World {
     pub pc_cafe_seq: u64,
     /// Command channel to the DB thread.
     pub db: db::CmdTx,
-    /// Staggered periodic-autosave schedule (Java `PlayerAutoSaveTaskManager`):
-    /// player object id → the tick its next flush is due. Populated on
-    /// enter-world, drained one-per-cycle by `game_loop::autosave_tick`, and
-    /// cleared on logout (where the final flush happens instead). The
-    /// memory-first model's timer that bounds how much a crash can lose.
+    /// The tick at which each player is saved next. The saves are spread out, one per cycle
+    /// of `game_loop::autosave_tick`. A crash can lose only what has happened since a
+    /// player's last save.
     pub player_autosave_due: HashMap<i32, u64>,
-    /// Java `Player._teleportWatchdog` (`TeleportWatchdogTask`): player object
-    /// id → the tick its teleport is force-completed on if the client's
-    /// `Appearing` never arrives. One entry per in-flight teleport; armed by
-    /// `death::teleport_player` when `TeleportWatchdogTimeout > 0`, and removed
-    /// on completion (`Appearing`) or logout — Java's `ScheduledFuture` handle
-    /// and its `cancel(false)` calls, expressed as a map rather than a
-    /// scheduler entry precisely because it has to be cancellable.
+    /// The tick at which a teleport is finished without the client's `Appearing`, by
+    /// player. `TeleportWatchdogTimeout` sets the delay. The entry is removed when
+    /// `Appearing` arrives or the player logs out.
     pub teleport_watchdog_due: HashMap<i32, u64>,
-    /// Java `AutoPotionTaskManager.PLAYERS` — who has `.apon` switched on.
-    /// Transient: a relog needs the command again, as it does in Java.
+    /// Players who use `.apon`, which drinks potions automatically. It is off again after a
+    /// new login.
     pub auto_potion_players: std::collections::HashSet<i32>,
-    /// Java `AutoPlayTaskManager.IDLE_COUNT` — passes an auto-player has spent
-    /// doing nothing, which drives the unstick nudge.
+    /// How often in a row each auto-playing character had nothing to do. After some time it
+    /// is moved a little.
     pub auto_play_idle: HashMap<i32, u32>,
-    /// Game RNG (Java `Rnd`) — owned here so handlers roll through `roll()`,
-    /// which tests can force (`forced_rolls`) for deterministic combat.
+    /// The random number generator. Use [`roll`](Self::roll), which tests can control with
+    /// `forced_rolls`.
     ///
-    /// Behind a `RefCell` so [`roll`](Self::roll) can take `&self`. Advancing a
-    /// PRNG needs `&mut`, but a roll does not logically *mutate the world* —
-    /// it reads a number. Exposing that as `&mut World` made every roll
-    /// conflict with any live read borrow, so callers could not roll inside a `match` on
-    /// something borrowed from the world. `World` is built inside the game
-    /// thread and never shared, so the cell is a borrow-check formality with
-    /// no synchronisation.
+    /// The `RefCell` lets `roll` take `&self`, so that code can roll while it borrows
+    /// something else from the world.
     pub rng: std::cell::RefCell<rand::rngs::StdRng>,
-    /// The skill id driving the damage currently being applied, so quest
-    /// `onAttack` handlers can tell a skill hit from a melee swing (Java passes
-    /// `Skill skill` to `onAttack`). Set by the skill-damage path around
-    /// `apply_physical_damage` and read by `quests::notify_attack`; `None` on
-    /// the auto-attack path. Transient — never persisted, cleared after use.
+    /// The skill whose damage is being applied right now, so that the `on_attack` of
+    /// scripts knows it. `None` for a normal attack.
     pub(crate) quest_attack_skill: Option<i32>,
-    /// Test hook: pre-queued values returned by `roll()` before touching the
-    /// RNG. Cheaper and more explicit than seed archaeology in tests.
+    /// For tests: the values that `roll()` returns next instead of random ones.
     #[cfg(test)]
     pub forced_rolls: std::cell::RefCell<std::collections::VecDeque<i32>>,
-    /// Test hook: a fixed wall clock for handlers that read [`World::now_millis`].
-    ///
-    /// Some Java behaviour is calendar-gated — the teleport fee halves from
-    /// 20:00 on Mondays and Tuesdays, for one. A test that asserts a price
-    /// while reading the real clock passes for most of the week and fails
-    /// inside the window, which is a flake that reproduces on a schedule
-    /// rather than at random and so reads as a broken build.
+    /// Lets tests fix the time that [`World::now_millis`] returns. Some rules depend on the
+    /// calendar. For example, teleports cost half from 20:00 on Mondays and Tuesdays.
     #[cfg(test)]
     pub forced_now_millis: Option<i64>,
 }
@@ -725,7 +547,6 @@ impl World {
             punishments: crate::model::punishment::PunishmentManager::default(),
             petitions: crate::model::petition::PetitionManager::default(),
             premium: HashMap::new(),
-            buffer_schemes: HashMap::new(),
             bbs_favorites: HashMap::new(),
             next_fav_id: 1,
             cb_last_bypass: HashMap::new(),
@@ -755,13 +576,8 @@ impl World {
         }
     }
 
-    /// The wall clock as handlers should read it — `commons::util::now_millis`,
-    /// except that tests can pin it via `forced_now_millis`.
-    ///
-    /// Use this instead of calling `now_millis()` directly wherever the value
-    /// feeds a *decision the client can observe* (a price, a gate, an
-    /// availability window). Timestamps merely being *recorded* — a respawn
-    /// deadline, a siege date — can keep using the free function.
+    /// The current time in milliseconds, which tests can fix with `forced_now_millis`. Use
+    /// it for every decision that players can notice, such as a price or an opening time.
     pub(crate) fn now_millis(&self) -> i64 {
         #[cfg(test)]
         if let Some(t) = self.forced_now_millis {
@@ -788,12 +604,7 @@ impl World {
         self.pc_cafe_seq
     }
 
-    /// The player object id behind `client_id`, or `None` when that client has
-    /// no session or has not reached `InGame` — Java's `GameClient.getPlayer()`
-    /// null check, which nearly every packet handler opens with.
-    ///
-    /// Handlers spell this `let Some(oid) = world.player_oid(client_id) else {
-    /// return; };`, matching Java's "no player, no packet" bail.
+    /// The object id of the client's player, `None` if the client is not in the world yet.
     pub fn player_oid(&self, client_id: u32) -> Option<i32> {
         match self.clients.get(&client_id)? {
             ClientSession::InGame(s) => Some(s.player_object_id()),
@@ -801,27 +612,13 @@ impl World {
         }
     }
 
-    /// Object ids of every in-game player — Java `World.getPlayers()`.
-    ///
-    /// Lazy on purpose: callers that only iterate pay no allocation. Anything
-    /// needing `&mut World` inside the loop must `.collect::<Vec<_>>()` first,
-    /// since the iterator borrows `self`.
-    ///
-    /// Iteration order follows the `clients` hash map and is therefore
-    /// **unspecified** — sort at the call site when order is observable (as
-    /// the admin character list does).
+    /// The object ids of all players in the world who have a client, in no fixed order.
+    /// Collect them first if the loop needs `&mut World`.
     pub fn in_game_player_oids(&self) -> impl Iterator<Item = i32> + '_ {
         self.in_game_clients().map(|(_, object_id)| object_id)
     }
 
-    /// `(client id, player object id)` for every in-game player — the pair form
-    /// of [`in_game_player_oids`], for the sweeps that send each player a packet
-    /// on its own connection and so need the client id too.
-    ///
-    /// Same laziness and same unspecified iteration order as
-    /// [`in_game_player_oids`].
-    ///
-    /// [`in_game_player_oids`]: Self::in_game_player_oids
+    /// Like [`in_game_player_oids`](Self::in_game_player_oids), with the client id first.
     pub fn in_game_clients(&self) -> impl Iterator<Item = (u32, i32)> + '_ {
         self.clients.iter().filter_map(|(&client_id, cs)| match cs {
             ClientSession::InGame(s) => Some((client_id, s.player_object_id())),
@@ -838,12 +635,9 @@ impl World {
         }
     }
 
-    /// Drop a player object from the region index — the despawn half. Call it
-    /// **before** despawning, while the `RegionCell` is still readable.
-    ///
-    /// Finds the cell itself rather than trusting a caller-supplied one, and
-    /// falls back to a full sweep if the id is not where its component says it
-    /// is: a dangling entry would send a dead object id's packets forever.
+    /// Removes a player from the region index. Call it before the player is despawned,
+    /// while the `RegionCell` still exists. If the player is not in the expected region,
+    /// every region is searched.
     pub fn unindex_player(&mut self, object_id: i32) {
         use crate::model::components::space::RegionCell;
         if let Some(region) = self
@@ -867,18 +661,11 @@ impl World {
         });
     }
 
-    /// **The** writer of a player's `RegionCell`: moves the component and the
-    /// index together, so the two cannot disagree. Returns the previous cell
-    /// when it actually changed (the callers' "did I switch region?" test),
-    /// `None` when the object stayed put or has no region cell.
+    /// Moves an object to another region. For a player it also updates the region index, so
+    /// every change of a player's region must go through here. Returns the old region if it
+    /// has changed.
     ///
-    /// Every site that relocates a player — the movement tick, respawn, the
-    /// teleport skill effects — must go through here.
-    ///
-    /// Objects that are **not** players (an NPC caught by a teleport effect)
-    /// get their cell written and nothing else, exactly as the direct
-    /// component writes this replaced did. Their own index, `npc_regions`, is
-    /// `update_npc_region`'s business.
+    /// For an NPC only the `RegionCell` changes. `update_npc_region` updates the NPC index.
     pub fn set_player_region(&mut self, object_id: i32, new: (i32, i32)) -> Option<(i32, i32)> {
         use crate::model::components::space::RegionCell;
         let is_player = self
@@ -903,14 +690,9 @@ impl World {
         Some(old)
     }
 
-    /// [`players_visible_from`](Self::players_visible_from) narrowed to players
-    /// with a live `InGame` session.
-    ///
-    /// The plain form also yields unattended shops (`offline_traders`), which
-    /// are `Player` objects with no connection. Anything that used to enumerate
-    /// `clients` and test adjacency wants **this** one, or it would start
-    /// counting shops as present players — the difference between an empty town
-    /// and one that keeps every nearby monster's region awake.
+    /// The players around a region who have a client. Unlike
+    /// [`players_visible_from`](Self::players_visible_from), it leaves out the private
+    /// shops of disconnected players.
     pub fn in_game_players_visible_from(
         &self,
         region: (i32, i32),
@@ -919,12 +701,8 @@ impl World {
             .filter(|&oid| self.clients.client_of_player(oid).is_some())
     }
 
-    /// The region cells holding at least one **connected** player — the seed
-    /// set the NPC AI expands into Java's "active regions"
-    /// (`WorldRegion.areNeighborsActive`).
-    ///
-    /// Unattended shops do not make a cell occupied: a town full of offline
-    /// stores must not keep every monster around it thinking.
+    /// The regions with at least one connected player. Private shops of disconnected
+    /// players do not count, so they do not keep the monsters around a town active.
     pub fn occupied_player_cells(&self) -> impl Iterator<Item = (i32, i32)> + '_ {
         self.player_regions.iter().filter_map(|(&cell, ids)| {
             ids.iter()
@@ -933,17 +711,10 @@ impl World {
         })
     }
 
-    /// Object ids of every player whose region cell lies in `region`'s 3×3
-    /// surrounding block — the player half of Java's
-    /// `World.forEachVisibleObject`, and the scope of every broadcast.
-    ///
-    /// Includes unattended shops; see
-    /// [`in_game_players_visible_from`](Self::in_game_players_visible_from)
-    /// when only connected players count.
-    ///
-    /// Borrows `self`, so a caller needing `&mut World` inside the loop must
-    /// collect first. Order is unspecified (hash-map order), matching what the
-    /// session scan it replaced gave.
+    /// The object ids of the players in the nine regions around `region`, in no fixed
+    /// order. Private shops of disconnected players are included. For the others see
+    /// [`in_game_players_visible_from`](Self::in_game_players_visible_from). Collect them
+    /// first if the loop needs `&mut World`.
     pub fn players_visible_from(&self, region: (i32, i32)) -> impl Iterator<Item = i32> + '_ {
         (-1..=1).flat_map(move |dx| {
             (-1..=1).flat_map(move |dy| {
@@ -956,15 +727,12 @@ impl World {
         })
     }
 
-    /// Re-derive the player region index straight from the ECS and panic if it
-    /// disagrees with the maintained one.
+    /// Panics if the region index of the players does not match their `RegionCell`
+    /// components.
     ///
-    /// The index is only correct while every `RegionCell` write on a player
-    /// goes through [`set_player_region`](Self::set_player_region) — and a site
-    /// that forgets does not fail to compile, it silently stops delivering
-    /// broadcasts to whoever is nearby. So the game loop asserts this on every
-    /// tick in debug and test builds, which puts the whole test suite behind
-    /// the invariant; release builds pay nothing.
+    /// Code that forgets [`set_player_region`](Self::set_player_region) would silently hide
+    /// packets from nearby players. The game loop therefore calls this on every tick in
+    /// debug and test builds.
     #[cfg(debug_assertions)]
     pub fn debug_check_player_regions(&mut self) {
         use crate::model::components::space::RegionCell;
@@ -988,22 +756,10 @@ impl World {
         );
     }
 
-    /// Java `Broadcast.toAllOnlinePlayers` — every session that has finished
-    /// entering the world, with no region or instance filter at all.
-    ///
-    /// The `InGame` test is the whole point and is easy to drop: sessions still
-    /// authenticating or sitting in character select are in [`World::clients`]
-    /// too, and have no player to draw the packet against. Unattended private
-    /// shops ([`World::offline_traders`]) have no session, so they never receive
-    /// one of these — which matches Java, where a detached client is not an
-    /// online player.
-    ///
-    /// This is the server-wide announcement channel: sieges, cursed weapons, the
-    /// lottery, events, GM `//announce`, raid-boss spawns. Anything a player could
-    /// plausibly *see* belongs on a region broadcast instead.
+    /// Sends a packet to every player in the world, for server-wide announcements. Clients
+    /// that are still at the login or the character selection are left out.
     pub fn broadcast_to_all_online(&self, packet: &[u8]) {
-        // One refcounted buffer rather than a `to_vec()` per recipient — this
-        // fans out to every player on the server.
+        // All players share one buffer, so the packet is not copied for each.
         let shared = bytes::Bytes::copy_from_slice(packet);
         for cs in self.clients.values() {
             if matches!(cs, ClientSession::InGame(_)) {
@@ -1012,9 +768,7 @@ impl World {
         }
     }
 
-    /// Object ids of every NPC whose region cell lies in `region`'s 3×3
-    /// surrounding block (the NPC half of Java's
-    /// `World.forEachVisibleObject`), via the `npc_regions` index.
+    /// The object ids of the NPCs in the nine regions around `region`.
     pub fn npcs_visible_from(&self, region: (i32, i32)) -> Vec<i32> {
         let mut out = Vec::new();
         for dx in -1..=1 {
@@ -1071,11 +825,9 @@ impl World {
         out
     }
 
-    /// Allocate one persistent object id from the reserved block, topping the
-    /// block up (`DbCommand::ReserveIds`) when it runs low. `None` only when
-    /// the pool is exhausted before the DB thread's refill lands — callers
-    /// (loot) skip the item and log; Java can't hit this because `IdManager`
-    /// is a shared in-process bitmap.
+    /// Takes a new object id that is unique in the database. When few are left, it asks the
+    /// database thread for more (`DbCommand::ReserveIds`). `None` if all are used before
+    /// the new ones arrive.
     pub fn alloc_object_id(&mut self) -> Option<i32> {
         const LOW_WATER: i64 = 200;
         let remaining = self.id_pool.end - self.id_pool.start;
@@ -1087,47 +839,43 @@ impl World {
         self.id_pool.next().map(|id| id as i32)
     }
 
-    /// Queue one forced [`roll`](Self::roll) outcome (test hook).
+    /// For tests: sets the result of the next [`roll`](Self::roll).
     #[cfg(test)]
     pub fn force_roll(&self, value: i32) {
         self.forced_rolls.borrow_mut().push_back(value);
     }
 
-    /// Queue several, in order (test hook).
+    /// For tests: sets the results of the next rolls, in order.
     #[cfg(test)]
     pub fn force_rolls(&self, values: impl IntoIterator<Item = i32>) {
         self.forced_rolls.borrow_mut().extend(values);
     }
 
-    /// Drop any queued outcomes, so a later phase rolls for real (test hook).
+    /// For tests: removes the results that are left, so that the next rolls are random.
     #[cfg(test)]
     pub fn clear_forced_rolls(&self) {
         self.forced_rolls.borrow_mut().clear();
     }
 
-    /// Peek the next forced outcome without consuming it (test hook) — for
-    /// asserting that a code path did *not* reach the roll.
+    /// For tests: the next forced result, which stays in the queue. It shows that nothing
+    /// has rolled.
     #[cfg(test)]
     pub fn forced_rolls_front(&self) -> Option<i32> {
         self.forced_rolls.borrow().front().copied()
     }
 
-    /// How many forced outcomes are still queued (test hook).
+    /// For tests: how many forced results are left.
     #[cfg(test)]
     pub fn forced_rolls_len(&self) -> usize {
         self.forced_rolls.borrow().len()
     }
 
-    /// Java `Rnd.get(bound)`: uniform in `[0, bound)`. Tests can pre-queue
-    /// outcomes via `forced_rolls`.
-    /// The castle row for `castle_id` — Java `CastleManager.getCastleById`,
-    /// which fifteen call sites re-derived with a linear find.
     pub fn castle(&self, castle_id: i32) -> Option<&crate::model::castle::Castle> {
         self.castles.iter().find(|c| c.id == castle_id)
     }
 
-    /// The live NPCs carrying template id `npc_id` — spawned, possibly dead
-    /// but not yet decayed. Backed by the spawn/despawn-maintained index.
+    /// The NPCs of this template that are in the world. Dead ones count until they
+    /// disappear.
     pub fn npcs_with_id(&self, npc_id: i32) -> &[i32] {
         self.npcs_by_id.get(&npc_id).map_or(&[], |v| v.as_slice())
     }
@@ -1145,21 +893,14 @@ impl World {
         self.rng.borrow_mut().random_range(0..bound.max(1))
     }
 
-    /// Java `Rnd.nextDouble()` in `[0, 1)`, quantized through `roll()` so
-    /// tests can force it with the same `forced_rolls` queue (a forced value
-    /// `v` reads as `v / 1_000_000`).
+    /// A random number from 0 up to 1. A forced roll `v` in a test gives `v / 1_000_000`.
     pub fn roll_f64(&self) -> f64 {
         self.roll(1_000_000) as f64 / 1_000_000.0
     }
 
-    /// Java `Rnd.nextGaussian()` — a standard normal draw (mean 0, sd 1),
-    /// used by `Formulas.calcMagicAffected`.
-    ///
-    /// Box–Muller over two [`roll_f64`](Self::roll_f64) draws rather than a
-    /// distribution crate, so tests can still force the outcome through the
-    /// same `forced_rolls` queue every other roll uses. The stream will not
-    /// match Java's `java.util.Random` draw-for-draw — no RNG on this port
-    /// does — only the distribution.
+    /// A random number from the normal distribution with mean 0 and standard deviation 1.
+    /// It is made from two [`roll_f64`](Self::roll_f64) with the Box-Muller method, so
+    /// tests can force it.
     pub fn roll_gaussian(&self) -> f64 {
         // `u1` must be non-zero for `ln`; `roll_f64` is [0, 1).
         let u1 = self.roll_f64().max(f64::MIN_POSITIVE);
@@ -1167,10 +908,7 @@ impl World {
         (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
     }
 
-    /// Every task the scheduler says is due this tick, drained for the caller
-    /// to dispatch (`game_loop::apply_due_tasks`) — task handlers need to send
-    /// packets to `self.clients`, so dispatch lives on the game-loop side
-    /// rather than here (mirrors how packet handlers already work).
+    /// Takes out every task that is due this tick. `game_loop::apply_due_tasks` runs them.
     pub fn drain_due_tasks(&mut self) -> Vec<ScheduledTask> {
         self.scheduler.drain_due(self.tick)
     }

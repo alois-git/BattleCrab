@@ -5,8 +5,7 @@ use models::entity;
 use models::sea_orm::DatabaseConnection;
 use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
-/// `SevenSigns.restoreSevenSignsData`: every `seven_signs` row and the single
-/// `seven_signs_status` row.
+/// The state of the Seven Signs and the row of every player.
 pub(crate) async fn load_seven_signs(db: &DatabaseConnection) -> DbEvent {
     let players = entity::seven_signs::Entity::find()
         .all(db)
@@ -29,7 +28,6 @@ pub(crate) async fn load_seven_signs(db: &DatabaseConnection) -> DbEvent {
     }
 }
 
-/// `DimensionalRiftManager.loadRooms`.
 pub(crate) async fn load_dimensional_rift(db: &DatabaseConnection) -> DbEvent {
     let rooms = entity::dimensional_rift::Entity::find()
         .all(db)
@@ -38,8 +36,7 @@ pub(crate) async fn load_dimensional_rift(db: &DatabaseConnection) -> DbEvent {
     DbEvent::DimensionalRiftLoaded { rooms }
 }
 
-/// `AutoSpawnHandler.restoreSpawnData`: the timed spawns the Seven Signs
-/// switch on and off.
+/// The spawns that the Seven Signs switch on and off.
 pub(crate) async fn load_auto_spawns(db: &DatabaseConnection) -> DbEvent {
     let groups = entity::random_spawn::Entity::find()
         .all(db)

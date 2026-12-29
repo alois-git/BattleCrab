@@ -11,11 +11,8 @@ use models::entity;
 use models::sea_orm::DatabaseConnection;
 use models::sea_orm::{ColumnTrait, Condition, EntityTrait, QueryFilter, QueryOrder};
 
-/// `GrandBossManager.init`: every `grandboss_data` row. The NPC-template
-/// filter (`NpcData.getTemplate != null`) runs on the game thread, which owns
-/// the datapack; here we just read the table.
-/// `Olympiad.load` — the single `olympiad_data` row (defaults if absent: cycle
-/// 1, no start yet) plus every `olympiad_nobles` record.
+/// The state of the Olympiad and all nobles. Without a saved row, the Olympiad starts with
+/// the first cycle.
 pub(crate) async fn load_olympiad(db: &DatabaseConnection) -> DbEvent {
     let data = entity::olympiad_data::Entity::find()
         .filter(entity::olympiad_data::Column::Id.eq(0))
@@ -39,7 +36,6 @@ pub(crate) async fn load_olympiad(db: &DatabaseConnection) -> DbEvent {
         .all(db)
         .await
         .unwrap_or_default();
-    // CT_0 reads each noble's name through a join on `characters`.
     let chars = characters_by_id(db, noble_rows.iter().map(|r| r.char_id)).await;
     let nobles = noble_rows
         .into_iter()
@@ -65,9 +61,7 @@ pub(crate) async fn load_olympiad(db: &DatabaseConnection) -> DbEvent {
         eom: load_olympiad_eom(db).await,
     }
 }
-/// `Olympiad.getClassLeaderBoard`'s source table — the previous cycle's
-/// snapshot, joined to `characters` for the display names exactly as Java's
-/// `GET_EACH_CLASS_LEADER` does. Ranking happens in memory at read time.
+/// The nobles as they were at the end of the last cycle, for the leaderboard of each class.
 async fn load_olympiad_eom(db: &DatabaseConnection) -> Vec<OlympiadEomRow> {
     let rows = entity::olympiad_nobles_eom::Entity::find()
         .all(db)
@@ -80,8 +74,7 @@ async fn load_olympiad_eom(db: &DatabaseConnection) -> Vec<OlympiadEomRow> {
     rows.into_iter()
         .map(|r| OlympiadEomRow {
             class_id: r.class_id,
-            // Java's join drops a row whose character is gone; an empty name is
-            // the same thing one step later, and keeps the count honest.
+            // A deleted character has an empty name here.
             name: chars
                 .iter()
                 .find(|c| c.char_id == r.char_id)
@@ -93,11 +86,8 @@ async fn load_olympiad_eom(db: &DatabaseConnection) -> Vec<OlympiadEomRow> {
         })
         .collect()
 }
-/// `Hero.init` — every `heroes` row (`GET_ALL_HEROES`); the crowned ones
-/// (`GET_HEROES`) are those with `played = 1`.
+/// Everyone who was ever a hero. The current heroes have `played = 1`.
 pub(crate) async fn load_heroes(db: &DatabaseConnection) -> Vec<HeroRow> {
-    // The name/clan half of the row lives on `characters`; Java reads it
-    // through `CharInfoTable` for the same reason there is no FK to follow.
     let heroes = entity::heroes::Entity::find()
         .all(db)
         .await
@@ -117,23 +107,21 @@ pub(crate) async fn load_heroes(db: &DatabaseConnection) -> Vec<HeroRow> {
                 name: c.map(|c| c.char_name.clone()).unwrap_or_default(),
                 clan_id: c.and_then(|c| c.clanid).unwrap_or(0),
                 message: h.message,
-                // Java `Boolean.parseBoolean(rset.getString(CLAIMED))` — anything
-                // but "true" reads false.
                 claimed: h.claimed == "true",
                 played: h.played == 1,
             }
         })
         .collect()
 }
-/// `Hero.loadDiary` and `Hero.loadFights` for some heroes, batched into one
-/// query each: their diary entries oldest first, as `(charId, time, action,
-/// param)`, and every `olympiad_fights` row they fought in, oldest first.
-/// `loadFights` only keeps the fights from before the current month; the
-/// game thread, which owns the clock, applies that cut.
+/// The diary entries of the heroes as `(charId, time, action, param)` and their fights,
+/// both oldest first. The game thread later drops the fights of the current month.
 pub(crate) async fn load_hero_records(
     db: &DatabaseConnection,
     char_ids: &[i32],
-) -> (Vec<(i32, i64, i8, i32)>, Vec<entity::olympiad_fights::Model>) {
+) -> (
+    Vec<(i32, i64, i8, i32)>,
+    Vec<entity::olympiad_fights::Model>,
+) {
     if char_ids.is_empty() {
         return (Vec::new(), Vec::new());
     }

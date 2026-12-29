@@ -1,5 +1,4 @@
-//! Shift-clicked chat item links: `Say2.parseAndPublishItem`. (CT_0 has no
-//! `RequestExRqItemLink` / `ExRpItemLink` pair; only the publish side exists.)
+//! Items that players link in the chat with a shift-click.
 
 use super::*;
 use crate::game_loop::character::inventory;
@@ -74,8 +73,7 @@ fn a_shift_clicked_item_is_published_by_its_owner() {
     );
 }
 
-/// Java logs "trying publish item which does not own" and returns false, which
-/// drops the whole line — a player cannot link someone else's item.
+/// The whole line is dropped.
 #[test]
 fn linking_an_item_you_do_not_own_drops_the_line() {
     let (mut world, ..) = link_world();
@@ -102,8 +100,7 @@ fn linking_an_item_you_do_not_own_drops_the_line() {
     );
 }
 
-/// Java: "Allow higher limit if player shift some item (text is longer then)"
-/// — 500 chars with a link, 105 without.
+/// A line may have 105 characters, or 500 with a link.
 #[test]
 fn an_item_link_raises_the_chat_length_cap() {
     let (mut world, ..) = link_world();
@@ -145,8 +142,7 @@ fn an_item_link_raises_the_chat_length_cap() {
     );
 }
 
-/// The publish flag dies with the player, as Java's per-`Item` `_published`
-/// does when the instance is dropped at logout.
+/// A link stops working when its owner leaves the game.
 #[test]
 fn logging_out_kills_the_publishers_links() {
     let (mut world, ..) = link_world();

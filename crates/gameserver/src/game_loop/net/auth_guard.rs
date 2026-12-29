@@ -1,18 +1,10 @@
-//! The authentication deadline (`Security.ini`, `docs/SECURITY.md`): a game
-//! connection has `UnauthenticatedTimeout` to authenticate, or it is dropped.
+//! Drops connections that do not log in within `UnauthenticatedTimeout`. A real client logs
+//! in right away, so these are port scanners or broken bots.
 //!
-//! A real client sends `AuthLogin` right after the handshake, and the login
-//! server confirms it in a round trip, so a few seconds is generous. What
-//! misses it is a port scanner, a stalled bot, or something holding sockets
-//! open. Such a drop is a **strike** against the address, and
-//! `UnauthenticatedStrikesBeforeBan` strikes within
-//! `UnauthenticatedStrikeWindow` put the address on the IP ban list
-//! (`ip_bans`), which both servers refuse on connect.
-//!
-//! A client that did send `AuthLogin` and is still waiting on the login server
-//! is dropped without a strike: a slow or unreachable login server is not the
-//! client's fault, and striking for it would ban real players during an
-//! outage.
+//! An address that is dropped too often (`UnauthenticatedStrikesBeforeBan` times within
+//! `UnauthenticatedStrikeWindow`) goes on the ban list (`ip_bans`) of both servers. A
+//! client that only waits for a slow login server is dropped too, but this does not count
+//! against its address.
 
 use std::net::IpAddr;
 

@@ -1,14 +1,8 @@
-//! `calcHeal` — the healed amount.
-
-/// The amount of a heal before the target's own heal bonus, as on the official
-/// C4 server (`CSkillEffect_i_heal::Instant`, 0x7a7f70).
+/// The HP a heal gives before the target's own bonus, as on the official C4 server.
 ///
-/// A spiritshot doubles the magic attack under the root (a blessed one
-/// multiplies it by four) and adds a bonus that grows with the magic level of
-/// the skill, 2.4 times as large with a blessed shot. CT_0 adds the MP cost of
-/// the skill instead, and not for a fighter.
-///
-/// A static skill heals its bare power.
+/// A spiritshot doubles the magic attack under the root, and a blessed one multiplies it by
+/// four. Both also add a bonus that grows with the level of the skill, 2.4 times as large
+/// for a blessed shot. A static skill heals exactly its power.
 pub fn calc_heal(
     power: f64,
     m_atk: f64,
@@ -49,7 +43,10 @@ mod tests {
     use super::*;
 
     fn assert_heals(actual: f64, expected: f64) {
-        assert!((actual - expected).abs() < 1e-3, "{actual} is not {expected}");
+        assert!(
+            (actual - expected).abs() < 1e-3,
+            "{actual} is not {expected}"
+        );
     }
 
     /// At magic level 74 a spiritshot is worth 117 HP and a blessed one 281 HP
@@ -70,9 +67,8 @@ mod tests {
 
     #[test]
     fn a_weak_caster_gets_less_of_the_bonus() {
-        let bonus_at = |m_atk: f64| {
-            calc_heal(0.0, m_atk, true, false, 74, false) - (m_atk * 2.0).sqrt()
-        };
+        let bonus_at =
+            |m_atk: f64| calc_heal(0.0, m_atk, true, false, 74, false) - (m_atk * 2.0).sqrt();
         assert!(bonus_at(700.0) < bonus_at(2500.0));
         assert!(bonus_at(700.0) > 0.0);
         assert_heals(bonus_at(1.0), 0.0);

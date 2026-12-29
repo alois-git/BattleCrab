@@ -5,8 +5,7 @@ use commons::network::PacketWriter;
 use super::opcodes;
 use crate::model::inventory::PaperdollSlot;
 
-/// Port of `serverpackets/DeleteObject` — removes an object from the client's
-/// screen when it leaves the observer's known area.
+/// Removes an object from the screen (0x12).
 pub fn delete_object(object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::DELETE_OBJECT);
@@ -15,8 +14,8 @@ pub fn delete_object(object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `CharInfo` paperdoll display ids, in wire order (`RHand` repeats for
-/// the two-handed slot; `Hair2` is the face accessory).
+/// The order of the equipment in `CharInfo`. `RHand` appears again for two-handed weapons,
+/// and `Hair2` is the face accessory.
 const CHAR_INFO_PAPERDOLL_ORDER: [PaperdollSlot; 12] = [
     PaperdollSlot::Under,
     PaperdollSlot::Head,
@@ -32,43 +31,36 @@ const CHAR_INFO_PAPERDOLL_ORDER: [PaperdollSlot; 12] = [
     PaperdollSlot::Hair2,
 ];
 
-/// The per-player fields CT_0 reads off managers (or off components
-/// `PlayerView` does not carry) inside the `UserInfo`/`CharInfo` ctors.
-/// Built by `player_info::char_info_state`.
+/// What `UserInfo` and `CharInfo` need besides `PlayerView`. Built by
+/// `player_info::char_info_state`.
 #[derive(Default, Clone)]
 pub struct CharInfoState {
-    /// Java `isInCombat()` — `AttackStanceTaskManager.hasAttackStanceTask`.
     pub in_combat: bool,
-    /// Java `!isInOlympiadMode() && isAlikeDead()`.
+    /// Dead or feigning death. Never set in an Olympiad match.
     pub alike_dead: bool,
-    /// Java `CursedWeaponsManager.getLevel(getCursedWeaponEquippedId())`; 0
-    /// when none is equipped.
+    /// The level of the cursed weapon, or 0 without one.
     pub cursed_weapon_level: u8,
-    /// Java `getClanCrestLargeId()`.
     pub clan_crest_large_id: i32,
-    /// Java `getFishX/Y/Z()` while `isFishing()`.
+    /// Where the player's fishing line is in the water.
     pub fishing_bait: Option<(i32, i32, i32)>,
-    /// Java `getAbnormalVisualEffects()` — the Interlude single int mask.
+    /// The visual effects of buffs and debuffs, one bit each.
     pub abnormal_mask: u32,
-    /// Java `getCubicList().getCubics().keySet()`.
     pub cubics: Vec<i32>,
-    /// Java `isInvisible()` (GM `//hide`).
+    /// Whether a GM is hidden (`//hide`).
     pub invisible: bool,
-    /// Java `getMaxLoad()` (UserInfo only).
+    /// Only for `UserInfo`.
     pub max_load: i32,
-    /// Java `getCurrentLoad()` (UserInfo only).
+    /// Only for `UserInfo`.
     pub current_load: i32,
-    /// Java `getInventoryLimit()` (UserInfo only).
+    /// Only for `UserInfo`.
     pub inventory_limit: i32,
-    /// Java `getAttackSpeedMultiplier()`: `1.1 * pAtkSpd / template.basePAtkSpd`.
+    /// `1.1 * attack speed / base attack speed of the class`.
     pub atk_speed_multiplier: f64,
-    /// Java `getVehicle()` + `getInVehiclePosition()`: the boat's object id
-    /// and the deck position, while aboard.
+    /// The object id of the boat the player is on, and the position on its deck.
     pub vehicle: Option<(i32, (i32, i32, i32))>,
 }
 
-/// Java `getPaperdollAugmentationId` — the Interlude single augmentation id,
-/// `(stat34 << 16) + stat12`.
+/// The augmentation of the item in this slot, as one number: `(stat34 << 16) + stat12`.
 pub(crate) fn augmentation_id(
     inventory: &crate::model::inventory::Inventory,
     slot: PaperdollSlot,
@@ -76,8 +68,7 @@ pub(crate) fn augmentation_id(
     inventory.paperdoll_augmentation_id(slot)
 }
 
-/// Port of CT_0 `serverpackets/CharInfo` — how this player appears on *other*
-/// players' clients. Hidden GMs are suppressed wholesale by the callers.
+/// What other players see of a player (0x03). The callers do not send it for hidden GMs.
 pub fn char_info(v: &crate::model::PlayerView, state: &CharInfoState) -> Vec<u8> {
     let crate::model::PlayerView {
         p,
@@ -134,8 +125,7 @@ pub fn char_info(v: &crate::model::PlayerView, state: &CharInfoState) -> Vec<u8>
     w.write_i32(p.hair_style);
     w.write_i32(p.hair_color);
     w.write_i32(p.face);
-    // `appearance.getVisibleTitle()` / the pledge identity are blanked while a
-    // cursed weapon is held (`visible_*`).
+    // Empty while the player holds a cursed weapon, as are the clan and its crest.
     w.write_string(&p.title);
     w.write_i32(p.visible_clan_id());
     w.write_i32(p.visible_clan_crest_id());
@@ -187,9 +177,9 @@ pub fn char_info(v: &crate::model::PlayerView, state: &CharInfoState) -> Vec<u8>
     w.into_bytes()
 }
 
-/// The eight speed ints `UserInfo`/`CharInfo` share: run, walk, swim run, swim
-/// walk, then the fly pair twice (`isFlying() ? run/walk : 0`). Sent divided
-/// by the move multiplier; the client multiplies it back.
+/// Writes eight speeds: running, walking, running and walking in water, then twice those
+/// for flying, which are 0 if the player does not fly. They are divided by the move
+/// multiplier, and the client multiplies them again.
 pub(crate) fn write_speeds(
     w: &mut PacketWriter,
     p: &crate::model::Player,

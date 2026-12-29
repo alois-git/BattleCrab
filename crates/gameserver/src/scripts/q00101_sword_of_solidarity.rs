@@ -1,5 +1,4 @@
-//! Sword of Solidarity (101) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00101_SwordOfSolidarity/Q00101_SwordOfSolidarity.java`.
+//! Quest 101: Sword of Solidarity.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

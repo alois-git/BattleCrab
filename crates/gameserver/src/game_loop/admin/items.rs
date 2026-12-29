@@ -1,6 +1,4 @@
-//! Item commands — `AdminCreateItem`'s `//create_item`, `//give_item_target`,
-//! `//give_item_to_all`, `//create_coin`, the `//itemcreate`/`//enchant` HTML
-//! menus, and `AdminDestroyItems`' inventory-wipe commands.
+//! Commands to create, give and destroy items.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::nth_arg;
@@ -11,12 +9,8 @@ use crate::world::World;
 
 use super::send_message;
 use crate::game_loop::combat::target;
-/// `AdminCreateItem`'s `//create_item [id] [num]` — create `num` (default 1) of
-/// item `id` on the GM, then (always, exactly like Java) reopen
-/// `itemcreation.htm`. Java tokenizes `command.substring(17)`: 1 token → count 1,
-/// 2 tokens → given count, 0 or 3+ tokens → nothing created and no error (the
-/// "Item" main-menu button with an empty QuickBox sends 0 tokens, so it just
-/// opens the menu). A non-numeric id/count → "Specify a valid number.".
+/// `//create_item [id] [num]`: creates an item for the GM and opens `itemcreation.htm`.
+/// Without an id it only opens the page.
 pub(super) fn admin_create_item(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     if matches!(args.len(), 1 | 2) {
         match parse_id_count(args) {
@@ -27,9 +21,7 @@ pub(super) fn admin_create_item(world: &mut World, client_id: u32, object_id: i3
     super::menu::show_admin_html(world, client_id, "itemcreation.htm");
 }
 
-/// Java `AdminCreateItem.createItem` — give `num` of `id` to `target`, message
-/// the GM (and the target if it isn't the GM), and refresh the target's item
-/// list + adena counter.
+/// Gives an item to the target and tells both players.
 fn create_item(world: &mut World, gm_client: u32, gm_oid: i32, target: i32, id: i32, num: i64) {
     let Some(template) = world.data.item_data.get(id) else {
         send_message(world, gm_client, "This item doesn't exist.");
@@ -47,7 +39,6 @@ fn create_item(world: &mut World, gm_client: u32, gm_oid: i32, target: i32, id: 
     if inventory::add_inventory_item(world, target, id, num).is_none() {
         return;
     }
-    // target.sendMessage(...) only when the target is another player.
     if target != gm_oid
         && let Some(tcid) = super::helpers::client_for_player(world, target)
     {
@@ -57,7 +48,6 @@ fn create_item(world: &mut World, gm_client: u32, gm_oid: i32, target: i32, id: 
             &format!("Admin spawned {num} {name} in your inventory."),
         );
     }
-    // target.sendItemList(false).
     if let Some(tcid) = super::helpers::client_for_player(world, target)
         && let Some(inv) = world.objects.get_component::<Inventory>(&target)
     {
@@ -72,8 +62,7 @@ fn create_item(world: &mut World, gm_client: u32, gm_oid: i32, target: i32, id: 
     );
 }
 
-/// Parse Java's `<id> [num]` tokens (1 or 2). `None` on any non-numeric token
-/// (Java `NumberFormatException` → "Specify a valid number.").
+/// `<id> [num]`. `None` if one of them is not a number.
 fn parse_id_count(args: &[&str]) -> Option<(i32, i64)> {
     let id = args.first()?.parse::<i32>().ok()?;
     let num = match args.get(1) {
@@ -83,8 +72,7 @@ fn parse_id_count(args: &[&str]) -> Option<(i32, i64)> {
     Some((id, num))
 }
 
-/// `AdminCreateItem`'s `//give_item_target <id> [count]` — give to the targeted
-/// player (or the GM if none is selected).
+/// `//give_item_target <id> [count]`: gives an item to the target or the GM.
 pub(super) fn admin_give_item_target(
     world: &mut World,
     client_id: u32,
@@ -110,8 +98,7 @@ pub(super) fn admin_give_item_target(
     inventory::give_item_with_earned_message(world, tcid, target, item_id, count);
 }
 
-/// `AdminCreateItem`'s `//give_item_to_all <id> [count]` — give to every online
-/// player.
+/// `//give_item_to_all <id> [count]`: gives an item to everyone online.
 pub(super) fn admin_give_item_to_all(world: &mut World, client_id: u32, args: &[&str]) {
     let (Some(item_id), count) = parse_item_args(args) else {
         send_message(world, client_id, "Usage: //give_item_to_all <id> [count]");
@@ -137,8 +124,7 @@ pub(super) fn admin_give_item_to_all(world: &mut World, client_id: u32, args: &[
     );
 }
 
-/// `AdminCreateItem`'s `//create_coin <name> [amount]` — create a named coin
-/// (adena and the alt currencies) on the GM.
+/// `//create_coin <name> [amount]`: creates a coin by its name for the GM.
 pub(super) fn admin_create_coin(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(name) = args.first() else {
         send_message(world, client_id, "Usage: //create_coin <name> [amount]");
@@ -152,7 +138,7 @@ pub(super) fn admin_create_coin(world: &mut World, client_id: u32, object_id: i3
     inventory::give_item_with_earned_message(world, client_id, object_id, item_id, count);
 }
 
-/// Java `AdminCreateItem.getCoinId` — the fixed name→item-id table.
+/// The item ids of the coins that a GM can name.
 fn coin_id(name: &str) -> Option<i32> {
     Some(match name.to_lowercase().as_str() {
         "adena" => 57,
@@ -167,15 +153,13 @@ fn coin_id(name: &str) -> Option<i32> {
     })
 }
 
-/// `AdminCreateItem`'s `//itemcreate` / `AdminEnchant`'s `//enchant` — open the
-/// corresponding admin HTML menu.
+/// `//itemcreate` and `//enchant`: opens their page.
 pub(super) fn admin_item_menu(world: &mut World, client_id: u32, page: &str) {
     super::menu::show_admin_html(world, client_id, page);
 }
 
-/// `AdminDestroyItems` — wipe the GM's own inventory. The `all` variants
-/// (`//destroy_all_items`, `//destroyallitems`) also destroy equipped items;
-/// the plain variants skip equipped gear (Java `command.contains("all")`).
+/// `//destroy_items`: empties the inventory of the GM. Only the `all` forms also take what
+/// the GM wears.
 pub(super) fn admin_destroy_items(
     world: &mut World,
     client_id: u32,
@@ -186,8 +170,6 @@ pub(super) fn admin_destroy_items(
         let Some(inv) = world.objects.get_component::<Inventory>(&object_id) else {
             return;
         };
-        // Snapshot the targets first (object_id + count), so we don't mutate the
-        // list while borrowing it.
         let targets: Vec<(i32, i64)> = inv
             .items()
             .iter()
@@ -208,9 +190,7 @@ pub(super) fn admin_destroy_items(
     }
     let changes_cnt = changes.len();
     inventory::send_inventory_update(world, object_id, changes);
-    // Equipment/appearance may have changed (equipped gear destroyed). The
-    // GM's own paperdoll comes from `ExUserInfoEquipSlot`, which neither the
-    // `InventoryUpdate` above nor `broadcastUserInfo` carries.
+    // What the GM wears may be gone, and only this packet shows it to the GM's own client.
     if include_equipped {
         crate::game_loop::items::refresh_equip_state(world, client_id, object_id);
     }
@@ -222,19 +202,9 @@ pub(super) fn admin_destroy_items(
     );
 }
 
-/// `AdminCreateItem`'s `//delete_item <objectId> [count]` — destroy part or all
-/// of a single stack from its owner's inventory.
-///
-/// The argument is the *item's object id*, not its template id: Java resolves it
-/// through `World.findObject(idval)` and then destroys by that same id. Object
-/// ids are what the `GMViewItemList` windows (`//show_pet_inv`) and the `items`
-/// table's `object_id` column carry. Java's token parse is 1 token → count 1,
-/// 2 tokens → the given count, and a count of 0 means the whole stack.
-///
-/// Deviation: Java looks the item up in the world object table and reports
-/// "Player is not online." when the owner is offline. The Rust world only holds
-/// items that live in a loaded inventory, so the owner scan *is* the lookup, and
-/// an unknown id and an offline owner collapse into one message.
+/// `//delete_item <objectId> [count]`: destroys a stack or a part of it. The number is the
+/// object id of the item and not its item id. A count of 0 means the whole stack. The owner
+/// must be online.
 pub(super) fn admin_delete_item(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(item_oid) = nth_arg::<i32>(args, 0) else {
         send_message(world, client_id, "Usage: //delete_item <objectId> [count]");
@@ -255,7 +225,6 @@ pub(super) fn admin_delete_item(world: &mut World, client_id: u32, args: &[&str]
         );
         return;
     };
-    // Java: `numval == 0` destroys the whole stack.
     let count = if requested <= 0 {
         stack_count
     } else {
@@ -266,8 +235,7 @@ pub(super) fn admin_delete_item(world: &mut World, client_id: u32, args: &[&str]
         send_message(world, client_id, "Item could not be destroyed.");
         return;
     };
-    // The owner's own client needs the InventoryUpdate; the GM gets the same
-    // refreshed item list Java answers with.
+    // The owner gets the change, and the GM the new list.
     inventory::send_inventory_update(world, owner, vec![change]);
     let limit = crate::game_loop::stats::weight::inventory_limit(world, owner);
     if let Some(inv) = world.objects.get_component::<Inventory>(&owner) {
@@ -279,23 +247,12 @@ pub(super) fn admin_delete_item(world: &mut World, client_id: u32, args: &[&str]
     send_message(world, client_id, "Item deleted.");
 }
 
-/// `//delete_quest_item <itemId> [count] [charName]` — destroy items by their
-/// *template* id, the counterpart to [`admin_delete_item`]'s object-id form.
+/// `//delete_quest_item <itemId> [count] [charName]`: destroys items with this item id.
+/// Without a count it takes all of them, and without a name they come from the target or
+/// the GM.
 ///
-/// `count` defaults to **everything** the holder has of that id, which is what
-/// clearing a quest reagent means; pass a count to trim a stack instead (`…
-/// 2716 1` takes one Ghoul's Skin off the pile). `charName` defaults to the
-/// GM's target, and to the GM when nothing playable is targeted. The count and
-/// name are told apart by parsing, so `… 2716 Ameno` and `… 2716 3 Ameno` both
-/// work.
-///
-/// Custom command — Java has no item-id destroyer other than
-/// `//destroy_all_items`, which wipes the whole inventory. Deliberately *not*
-/// gated on `is_quest_item`: most quest reagents (2716 Ghoul's Skin among them)
-/// carry no `is_questitem` flag in the item XML at all, so that gate would
-/// refuse exactly the items this exists for.
-///
-/// [`admin_delete_item`]: admin_delete_item
+/// It also works for items that are not quest items, because many items for quests are not
+/// marked as such.
 pub(super) fn admin_delete_quest_item(
     world: &mut World,
     client_id: u32,
@@ -343,13 +300,12 @@ pub(super) fn admin_delete_quest_item(
         );
         return;
     }
-    // No count, or a non-positive one, clears the lot.
+    // Without a count, or with 0 or less, all of them go.
     let count = match count_arg {
         Some(n) if n > 0 => n.min(held),
         _ => held,
     };
-    // A GM can destroy gear the target is wearing, so this takes the destroy
-    // protocol rather than a bare removal.
+    // The player may be wearing the item, so the stats and the look can change.
     let changes = crate::game_loop::items::destroy_item_by_id(world, target, item_id, count);
     if changes.is_empty() {
         send_message(world, client_id, "Item could not be destroyed.");
@@ -372,7 +328,7 @@ pub(super) fn admin_delete_quest_item(
     );
 }
 
-/// Parse `<id> [count]` — item id (required) and count (default 1, min 1).
+/// `<id> [count]`. The count is 1 if it is missing.
 fn parse_item_args(args: &[&str]) -> (Option<i32>, i64) {
     let item_id = nth_arg::<i32>(args, 0);
     let count = nth_arg::<i64>(args, 1).unwrap_or(1).max(1);

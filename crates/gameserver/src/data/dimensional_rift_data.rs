@@ -1,7 +1,6 @@
-//! The Dimensional Rift's monsters, `data/DimensionalRift.xml` (CT_0
-//! `DimensionalRiftManager.loadSpawns`): per area and room, which monsters,
-//! how many, and their respawn delay. The rooms themselves are the
-//! `dimensional_rift` table.
+//! The monsters of the Dimensional Rift (`data/DimensionalRift.xml`): which ones appear in
+//! each room, how many, and when they come back. The rooms are in the `dimensional_rift`
+//! table.
 
 use crate::data::xml;
 

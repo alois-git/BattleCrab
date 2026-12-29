@@ -1,11 +1,5 @@
-//! The recommendation system (CT_0 `Recommendations`): recommending another
-//! player (`RequestEvaluate`), the per-day list of who was recommended, and
-//! the daily restart (`check` at login, `DailyResetManager.resetRecommends`
-//! at 13:00 for online players).
-//!
-//! The counters and the day stamp live on the `Player` component and are
-//! saved in `characters.rec_have` / `rec_left` / `last_recom_date`; the list
-//! is `character_recommends`, written as it changes.
+//! Recommendations: giving one to another player, and the daily reset at 13:00. Offline
+//! players get theirs when they next log in.
 
 use crate::game_loop::helpers::send_sm_to_player as send_sm;
 use crate::game_loop::time::{
@@ -17,28 +11,22 @@ use crate::scheduler::ScheduledTask;
 use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 
-/// CT_0's recommendation day starts at 13:00.
+/// A recommendation day starts at 13:00.
 const RESTART_HOUR: i64 = 13;
 
-/// Java `Player.setRecomHave`/`setRecomLeft`: clamp to `0..=255`.
 pub(crate) fn clamp_reco(value: i32) -> i32 {
     value.clamp(0, 255)
 }
 
-/// Java `Player.updateUserInfo()` — a fresh `UserInfo` to the player themselves
-/// (no `CharInfo` broadcast; that's `broadcastUserInfo`).
 fn update_user_info(world: &World, object_id: i32) {
     super::player_info::send_user_info(world, object_id);
 }
 
-/// CT_0 `Recommendations.restart`: a new recommendation day. Clears the
-/// list (and its rows unless `AltRecommend`), gives the day's
-/// recommendations by level and takes some received ones away, then stamps
-/// the day's 13:00.
+/// Starts a new recommendation day. The player gets new recommendations to give, by level,
+/// loses some of those received, and may recommend everyone again.
 ///
-/// Kept from CT_0: `Calendar.set(HOUR_OF_DAY, 13)` leaves the minutes and
-/// seconds of "now" in the stamp, so the next login restart can come up to an
-/// hour after 13:00.
+/// The stored time keeps the current minutes and seconds, so the next reset at login can
+/// come up to an hour after 13:00.
 pub(crate) fn restart(world: &mut World, player_oid: i32, now_millis: i64) {
     let alt_recommend = world.cfg.character.alt_recommend;
     let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) else {
@@ -66,15 +54,14 @@ pub(crate) fn restart(world: &mut World, player_oid: i32, now_millis: i64) {
     }
 }
 
-/// CT_0 `Recommendations.check` at login: a character of level 10 or more
-/// whose day began more than 24 h ago gets a new day. Only one, however many
-/// days it was away (CT_0).
+/// At login, a character of level 10 or more whose day started over 24 hours ago gets a new
+/// day. It gets only one, no matter how long it was away.
 pub(crate) fn check_on_enter_world(world: &mut World, player_oid: i32) {
     let now = commons::util::now_millis();
     if world.cfg.character.alt_recommend
         && let Some(p) = world.objects.get_component_mut::<Player>(&player_oid)
     {
-        // CT_0 does not restore the list with `AltRecommend` on.
+        // With `AltRecommend` the list starts empty at every login.
         p.recommended.clear();
     }
     let due = world
@@ -86,8 +73,7 @@ pub(crate) fn check_on_enter_world(world: &mut World, player_oid: i32) {
     }
 }
 
-/// Arm the first `RecommendReset` for the next 13:00 (CT_0
-/// `DailyResetManager`, `TimeUtil.getNextTime(13, 0)`).
+/// Schedules the reset for the next 13:00.
 pub(crate) fn schedule_recommend_reset(world: &mut World) {
     let now = commons::util::now_millis();
     let delay_ms = next_local_time_of_day(now, RESTART_HOUR * MILLIS_PER_HOUR) - now;
@@ -97,9 +83,7 @@ pub(crate) fn schedule_recommend_reset(world: &mut World) {
     );
 }
 
-/// `ScheduledTask::RecommendReset` → CT_0 `DailyResetManager.resetRecommends`:
-/// every online player gets a new day and a `UserInfo`. Offline characters
-/// catch up at their next login.
+/// Gives every online player a new recommendation day.
 pub(crate) fn handle_recommend_reset(world: &mut World) {
     let now = commons::util::now_millis();
     let online: Vec<i32> = world.in_game_player_oids().collect();
@@ -113,9 +97,8 @@ pub(crate) fn handle_recommend_reset(world: &mut World) {
         .schedule(world.tick + ticks, ScheduledTask::RecommendReset);
 }
 
-/// CT_0 `RequestEvaluate` (`readInt()` target id, ignored — the player's
-/// current target decides). Gives one recommendation to the targeted player,
-/// once a day per target unless `AltRecommend`.
+/// `RequestEvaluate`: recommends the current target. The target id in the packet is
+/// ignored. Each target can be recommended once a day, unless `AltRecommend` is on.
 pub(crate) fn handle_request_evaluate(world: &mut World, client_id: u32, body: &[u8]) {
     let mut r = commons::network::PacketReader::new(body);
     if r.read_i32().is_none() {
@@ -186,7 +169,6 @@ pub(crate) fn handle_request_evaluate(world: &mut World, client_id: u32, body: &
         return;
     }
 
-    // `Recommendations.give(target)`.
     if let Some(t) = world.objects.get_component_mut::<Player>(&target) {
         t.rec_have = clamp_reco(t.rec_have + 1);
     }

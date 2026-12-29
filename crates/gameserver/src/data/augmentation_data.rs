@@ -1,17 +1,13 @@
-//! Port of the loader half of CT_0 Interlude's `data/AugmentationData` — the
-//! two tables under `data/stats/augmentation/`:
+//! Weapon augmentation (`data/stats/augmentation/`). An augmentation id contains two
+//! options.
 //!
-//! * `retailchances.xml` — `<weapon type><stone id><variation id><category
-//!   probability><augment id chance/>`: the per-life-stone option odds CT_0
-//!   rolls from when `RetailLikeAugmentation = True` (its shipped default);
-//! * `augmentation_skillmap.xml` — `<augmentation id><skillId/><skillLevel/>
-//!   <type/>`: the augment-id → skill map the non-retail roll uses, bucketed
-//!   by life-stone level (`(id - 14561) / 178`) and colour.
+//! - `retailchances.xml`: the chance of every option by weapon type, life stone and
+//!   variation. Used when `RetailLikeAugmentation` is on, which is the default.
+//! - `augmentation_skillmap.xml`: which option is which skill, grouped by the life stone's
+//!   level and colour. Used by the other way of rolling.
 //!
-//! Java reads only one of the two, chosen by `RetailLikeAugmentation`; both
-//! are parsed here so either branch has its table. The roll itself is
-//! [`AugmentationData::generate_random_augmentation`]; the refine packets that
-//! call it live in `game_loop::items::augment`.
+//! [`AugmentationData::generate_random_augmentation`] makes the roll. The packets are in
+//! `game_loop::items::augment`.
 
 use crate::data::xml;
 use crate::data::xml::{attr_i32, attr_str};
@@ -22,24 +18,22 @@ use tracing::info;
 pub const RETAIL_CHANCES_FILE: &str = "data/stats/augmentation/retailchances.xml";
 pub const SKILL_MAP_FILE: &str = "data/stats/augmentation/augmentation_skillmap.xml";
 
-/// Java `AugmentationData.BLUE_START` / `SKILLS_BLOCKSIZE`.
+/// The first option id of the skills, and the number of ids per life stone level.
 pub const BLUE_START: i32 = 14561;
 pub const SKILLS_BLOCKSIZE: i32 = 178;
 
-/// Java `AugmentationData.STAT_BLOCKSIZE` / `STAT_SUBBLOCKSIZE`.
+/// The number of option ids per block and part of a block of stats.
 const STAT_BLOCKSIZE: i32 = 3640;
 const STAT_SUBBLOCKSIZE: i32 = 91;
 
-/// Java `AugmentationData.BASESTAT_STR` / `BASESTAT_MEN`: the four option ids
-/// (STR, CON, INT, MEN) of the base-stat roll.
+/// The option ids of the base stats: STR, CON, INT and MEN.
 const BASESTAT_STR: i32 = 16341;
 const BASESTAT_MEN: i32 = 16344;
 
-/// Life stone levels the skill map is bucketed by (Java's ten lists per colour).
+/// The levels of a life stone, 0 to 9.
 const LIFE_STONE_LEVELS: usize = 10;
 
-/// Java `Rnd.get(min, max)`, both ends inclusive, over a `Rnd.get(bound)`
-/// source.
+/// A random number from `min` to `max`, both included.
 fn rnd_between(rnd: &mut impl FnMut(i32) -> i32, min: i32, max: i32) -> i32 {
     min + rnd(max - min + 1)
 }
@@ -55,7 +49,7 @@ pub struct AugmentationRules {
     pub base_stat_chance: i32,
 }
 
-/// Java `AugmentationChance` — one `<augment>` with its enclosing context.
+/// One option with its chance, and the weapon type and life stone it belongs to.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct AugmentationChance {
     pub weapon_type: String,
@@ -66,28 +60,25 @@ pub struct AugmentationChance {
     pub augment_chance: f32,
 }
 
-/// One `augmentation_skillmap.xml` row Java keeps (`skillId` and `skillLevel`
-/// both non-zero).
+/// An option that is a skill.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct AugmentationSkill {
     pub augmentation_id: i32,
     pub skill_id: i32,
     pub skill_level: i32,
-    /// `blue`, `purple`, or anything else (Java files it as red).
+    /// `blue` or `purple`. Anything else counts as red.
     pub colour: String,
 }
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct AugmentationData {
-    /// `_augmentationChances`, document order.
+    /// In the order of the file.
     pub chances: Vec<AugmentationChance>,
-    /// `_allSkills`, keyed by augmentation id.
+    /// By augmentation id.
     pub skills: HashMap<i32, AugmentationSkill>,
-    /// `_blueSkills` / `_purpleSkills` / `_redSkills`: per life stone level,
-    /// the skill-map augmentation ids of each colour in document order
-    /// (`[blue, purple, red]`).
+    /// The skill options of each life stone level, as `[blue, purple, red]`.
     pub skill_buckets: Vec<[Vec<i32>; 3]>,
-    /// Rows Java skips as "negative effect skill(s)" (no skill id or level).
+    /// Rows without a skill id or level.
     pub skipped_skill_rows: usize,
 }
 
@@ -184,12 +175,11 @@ impl AugmentationData {
         }
     }
 
-    /// Java `AugmentationData.generateRandomAugmentation`: the augmentation id
-    /// `(stat34 << 16) + stat12` for a weapon refined with life stone
-    /// `life_stone_id` of `grade` (0 none … 3 top) and `level` (0-9).
+    /// Rolls an augmentation for a weapon refined with the life stone `life_stone_id`.
+    /// `grade` is 0 to 3, where 3 is the best, and `level` is 0 to 9.
     ///
-    /// `rnd(bound)` is Java's `Rnd.get(bound)`, uniform in `[0, bound)`; the
-    /// draws happen in Java's order so a forced sequence replays the same roll.
+    /// The result is `(stat34 << 16) + stat12`. `rnd(bound)` returns a number from 0 to
+    /// `bound - 1`.
     pub fn generate_random_augmentation(
         &self,
         rules: &AugmentationRules,
@@ -205,9 +195,9 @@ impl AugmentationData {
         self.generate_algorithmic(rules, level, grade, rnd)
     }
 
-    /// The `RetailLikeAugmentation` branch: the first option from the stone's
-    /// variation 1 table, the second from variation 2 in a colour category
-    /// picked by the grade's yellow/blue/purple/red split.
+    /// The roll with `RetailLikeAugmentation`. The first option comes from the table for
+    /// variation 1. The second comes from variation 2, in a colour that the grade of the
+    /// stone makes more or less likely.
     fn generate_retail(
         &self,
         rules: &AugmentationRules,
@@ -225,8 +215,7 @@ impl AugmentationData {
 
         let stat12 = Self::pick_retail(&chances12, rnd);
 
-        // Any grade outside 0-3 falls back to the no-grade split, as Java's
-        // `default` arm does.
+        // Other grades use the chances of grade 0.
         let grade_chance = usize::try_from(grade)
             .ok()
             .and_then(|g| rules.retail_grade_chance.get(g))
@@ -250,9 +239,9 @@ impl AugmentationData {
         (stat34 << 16) + stat12
     }
 
-    /// Java's weighted walk over one retail table: draw `r` in `[0, 10000)`,
-    /// then step down from 10000 by each row's `chance × 100` while still above
-    /// `r`; the last row stepped on wins (`0` for an empty table).
+    /// Picks an option by its chance. It rolls 0 to 9999, then goes down from 10000 by
+    /// `chance * 100` for each row until it is no longer above the roll. The last row
+    /// reached wins. Returns 0 for an empty table.
     fn pick_retail(chances: &[&AugmentationChance], rnd: &mut impl FnMut(i32) -> i32) -> i32 {
         let r = rnd(10000) as f32;
         let mut s: f32 = 10000.0;
@@ -266,8 +255,8 @@ impl AugmentationData {
         picked
     }
 
-    /// The non-retail branch: skill / glow / base-stat chances by grade, a
-    /// colour, then the stat ids computed from CT_0's stat block layout.
+    /// The roll without `retailchances.xml`: first whether there is a skill, a glow or a
+    /// base stat, then a colour, then the stat ids.
     fn generate_algorithmic(
         &self,
         rules: &AugmentationRules,
@@ -311,8 +300,7 @@ impl AugmentationData {
                         .get(life_stone_level as usize)
                         .and_then(|b| b.get(colour))
                 })
-            // Java indexes the list unguarded; an empty bucket (no such rows in
-            // the skill map) leaves the second option to the stat roll instead.
+            // Without a skill for this level and colour, the second option becomes a stat.
             && !bucket.is_empty()
         {
             stat34 = bucket[rnd_between(rnd, 0, bucket.len() as i32 - 1) as usize];
@@ -347,8 +335,7 @@ impl AugmentationData {
         (stat34 << 16) + stat12
     }
 
-    /// Java's `(augmentationId - BLUE_START) / SKILLS_BLOCKSIZE` — the life
-    /// stone level a skill-map row is bucketed under.
+    /// The life stone level that a skill option belongs to.
     pub fn life_stone_level(augmentation_id: i32) -> i32 {
         (augmentation_id - BLUE_START) / SKILLS_BLOCKSIZE
     }
@@ -361,8 +348,6 @@ mod tests {
     #[test]
     fn ct0_augmentation_tables_load() {
         let d = AugmentationData::load_from(crate::data::DIST_GAME);
-        // Counted off CT_0's files (comments stripped): 22640 `<augment>`
-        // rows, 1780 skill-map rows all carrying a skill id and level.
         assert_eq!(d.chances.len(), EXPECTED_CHANCES);
         assert_eq!(d.skills.len(), EXPECTED_SKILLS);
 
@@ -378,14 +363,14 @@ mod tests {
         assert_eq!((first.category_chance, first.augment_id), (100, 1));
         assert!((first.augment_chance - 1.1).abs() < 1e-6);
 
-        // Skill-map row 14561 → Mystery Skill 3203 lv1, blue, stone level 0.
+        // Row 14561: Mystery Skill (3203) at level 1, blue, for stones of level 0.
         let head = &d.skills[&14561];
         assert_eq!((head.skill_id, head.skill_level), (3203, 1));
         assert_eq!(head.colour, "blue");
         assert_eq!(AugmentationData::life_stone_level(14561), 0);
     }
 
-    /// CT_0's shipped `Player.ini` values.
+    /// The values from `Player.ini`.
     fn rules(retail_like: bool) -> AugmentationRules {
         AugmentationRules {
             retail_like,
@@ -396,8 +381,8 @@ mod tests {
         }
     }
 
-    /// Replays `draws` as `Rnd.get(bound)` results, asserting each stays
-    /// below its bound.
+    /// Returns the numbers in `draws`, one after the other, instead of random ones. Each
+    /// must be below its bound.
     fn forced(draws: &[i32]) -> impl FnMut(i32) -> i32 + '_ {
         let mut it = draws.iter();
         move |bound| {
@@ -449,9 +434,8 @@ mod tests {
     #[test]
     fn algorithmic_roll_without_skill_or_base_stat_gives_a_blue_stat_pair() {
         let d = AugmentationData::load_from(crate::data::DIST_GAME);
-        // No skill, no glow, no base stat (100 > every chance), colour roll 0
-        // → blue; temp 2 puts stat34 at the start of the blue K block (8191),
-        // stat12 at 1.
+        // No skill, no glow and no base stat, because 100 is above every chance. The colour
+        // roll 0 gives blue, whose stats start at 8191.
         let id = d.generate_random_augmentation(
             &rules(false),
             0,
@@ -482,9 +466,9 @@ mod tests {
     #[test]
     fn algorithmic_roll_top_grade_skill_takes_a_red_skill_with_glow() {
         let d = AugmentationData::load_from(crate::data::DIST_GAME);
-        // Skill and glow both drawn, no base-stat draw after a skill; colour
-        // roll 0 → red; the first red skill of stone level 0 is 14685. Glow at
-        // top grade on red: sub-block (3 + 3) / 2 = 3 → 2731.
+        // A skill and a glow. After a skill there is no roll for a base stat. The colour
+        // roll 0 gives red, and the first red skill for stones of level 0 is 14685. The
+        // glow is 2731.
         let id = d.generate_random_augmentation(
             &rules(false),
             0,

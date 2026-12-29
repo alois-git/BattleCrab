@@ -1,5 +1,4 @@
-//! NPC movement: the leash snap-back and the chase/geo-move walk paths
-//! shared by every think.
+//! How NPCs walk: chases, the way home, and random walks.
 
 use super::clear_aggro;
 use super::set_active;
@@ -22,37 +21,26 @@ use crate::model::components::stats::Vitals;
 use crate::model::movement::MoveData;
 use crate::network::server_packets;
 use crate::world::World;
-/// `AttackableAI.thinkAttack`'s AggroDistanceCheck leash body: if `npc_oid` is
-/// a leashable monster now beyond its configured range from spawn, forget every
-/// target, heal to full when `AggroDistanceCheckRestoreLife` is set, and send it
-/// — plus its whole escort — back to the spawn point. Returns whether the leash
-/// fired (the caller then aborts the swing this think).
+/// If a monster is too far from its spawn point, it forgets every target and is teleported
+/// home together with its minions. With `AggroDistanceCheckRestoreLife` it also gets all HP
+/// back. Returns whether this happened.
 ///
-/// **Deliberate deviation from Java:** Java issues `AI_INTENTION_MOVE_TO` and
-/// lets the mob *walk* home (only the AI-less branch teleports), which leaves it
-/// jogging across the map for tens of seconds, re-aggroable and re-pullable the
-/// whole way — the exact drag-train the leash exists to stop. The operator asked
-/// for the snap-back behaviour, so this port teleports instead
-/// (`Npc.teleToLocation(spawn, true)`, the same relocate the attack-timeout path
-/// already uses). Everything else in the block is Java's.
+/// It teleports instead of walking, so that players cannot pull it again on the way.
 pub(super) fn npc_leash_return_home(world: &mut World, npc_oid: i32) -> bool {
     let Some(spawn) = leash_home_point(world, npc_oid) else {
         return false;
     };
     leash_send_home(world, npc_oid, spawn);
-    // "Minions should return as well" — Java walks the leader's escort back to
-    // the *leader's* spawn point, not each minion's own.
+    // The minions go to the spawn point of their leader.
     for minion_oid in minions::live_pack(world, npc_oid) {
         leash_send_home(world, minion_oid, spawn);
     }
     true
 }
 
-/// The leash gate: `Some(spawn point)` when this NPC is over its leash radius
-/// and every exemption in Java's condition lets it through. Guards/defenders
-/// (not `isMonster`), route walkers (`isWalker`) and grand bosses are exempt;
-/// raids only leash under `AggroDistanceCheckRaids`, instanced monsters only
-/// under `AggroDistanceCheckInstances`.
+/// The spawn point of a monster that is too far away from it. `None` for guards, grand
+/// bosses and NPCs that walk a route. Raid bosses and monsters in instances have their own
+/// settings.
 fn leash_home_point(world: &World, npc_oid: i32) -> Option<(i32, i32, i32)> {
     let npc = world
         .objects
@@ -64,7 +52,7 @@ fn leash_home_point(world: &World, npc_oid: i32) -> Option<(i32, i32, i32)> {
         return None;
     }
     let is_raid = t.is_raid();
-    // `!npc.isWalker()` — a route NPC's "home" is wherever its route has it.
+    // An NPC on a route has no home.
     if world.objects.has_component::<WalkState>(&npc_oid) {
         return None;
     }
@@ -74,7 +62,6 @@ fn leash_home_point(world: &World, npc_oid: i32) -> Option<(i32, i32, i32)> {
     if instance_of(world, npc_oid) != 0 && !world.cfg.npc.aggro_distance_check_instances {
         return None;
     }
-    // `spawn.getChaseRange() > 0 ? max(MAX_DRIFT_RANGE, chaseRange) : …`
     let range = if chase_range > 0 {
         chase_range.max(world.cfg.npc.max_drift_range)
     } else if is_raid {
@@ -87,10 +74,7 @@ fn leash_home_point(world: &World, npc_oid: i32) -> Option<(i32, i32, i32)> {
     (dist_sq > range * range).then_some(spawn)
 }
 
-/// One leashed mob's trip home: full HP/MP (when configured), an emptied aggro
-/// list — the port's stand-in for Java's `clearAggroList()` *and*
-/// `getAttackByList().clear()`, which share one structure here — back to the
-/// `ACTIVE` scan loop at walking speed, and a teleport onto the spawn point.
+/// Sends one monster home: it forgets everyone and is teleported to the spawn point.
 fn leash_send_home(world: &mut World, npc_oid: i32, spawn: (i32, i32, i32)) {
     if world.cfg.npc.aggro_distance_check_restore_life
         && let Some(v) = world.objects.get_component_mut::<Vitals>(&npc_oid)
@@ -100,8 +84,7 @@ fn leash_send_home(world: &mut World, npc_oid: i32, spawn: (i32, i32, i32)) {
     }
     clear_aggro(world, npc_oid);
     set_active(world, npc_oid);
-    // Drop the in-flight chase before relocating, or the movement sweep keeps
-    // interpolating from the old position and drags the mob straight back out.
+    // Otherwise the old chase would go on and drag the monster back out.
     stop_npc(world, npc_oid);
     let heading = world
         .objects
@@ -111,15 +94,9 @@ fn leash_send_home(world: &mut World, npc_oid: i32, spawn: (i32, i32, i32)) {
     npc::relocate_npc(world, npc_oid, spawn.0, spawn.1, spawn.2, heading);
 }
 
-/// `moveToPawn` for a chasing NPC: walk to the edge of attack reach,
-/// re-pathed every think (1 s). Java funnels this through the very same
-/// `Creature.moveToLocation` geodata block as any other walk — the chase
-/// destination is clamped to the last walkable cell and re-routed through the
-/// path worker when the straight line is cut — and `AbstractAI.moveToPawn`
-/// then broadcasts `MoveToPawn` only when the move is *not* on a geodata
-/// route (a routed move announces ordinary `MoveToLocation` segments).
-/// Skipping this block was how an aggroed mob glided vertically through
-/// tower floors to a target on another level.
+/// Walks after the target until it is in reach. The path is computed again on every think.
+/// If something is in the way, the monster looks for a way around it and does not go
+/// through walls or floors.
 pub(super) fn chase(world: &mut World, npc_oid: i32, target_oid: i32, reach: f64) {
     let Some(mover) = combat::combatant(world, npc_oid) else {
         return;
@@ -151,26 +128,21 @@ pub(super) fn chase(world: &mut World, npc_oid: i32, target_oid: i32, reach: f64
     );
 }
 
-/// The pawn a chase move is aimed at — carried down to the broadcast so a
-/// direct (non-routed) move announces `MoveToPawn` the way Java's
-/// `AbstractAI.moveToPawn` does.
+/// The target of a chase. A direct walk to it is sent as `MoveToPawn`.
 struct PawnRef {
     target_oid: i32,
     offset: i32,
     target_pos: (i32, i32, i32),
 }
 
-/// A plain destination walk (return-home) with a `MoveToLocation` broadcast.
+/// Makes an NPC walk to a point.
 pub(crate) fn move_npc_to(world: &mut World, npc_oid: i32, x: i32, y: i32, z: i32) {
     npc_geo_move(world, npc_oid, (x, y, z), None);
 }
 
-/// The NPC half of `Creature.moveToLocation`, shared by every NPC walk —
-/// chase, return-home, random walk (Java shares the method between players
-/// and mobs; the player half lives in `position.rs`).
+/// Starts any walk of an NPC. The one for players is in `position.rs`.
 fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Option<PawnRef>) {
-    // `Creature.moveToLocation` bails on `isMovementDisabled()` — a rooted mob
-    // stays put (and a stunned one never gets here; `think` already returned).
+    // A rooted monster does not move.
     if abnormal::is_movement_disabled(world, npc_oid) {
         safe_spots::reset_failed_path_searches(world, npc_oid);
         return;
@@ -195,9 +167,7 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
         return;
     }
 
-    // GEODATA MOVEMENT CHECKS AND PATHFINDING — the NPC half of
-    // `Creature.moveToLocation`, which Java shares between players and mobs.
-    // A flying or swimming NPC keeps its own height instead.
+    // Checks the way against the terrain. An NPC that flies or swims keeps its own height.
     let is_floating = position::is_flying_or_swimming(world, npc_oid);
     let uses_geodata = world.path_finding > 0 && !is_floating;
     let dest = if position::is_in_water(world, npc_oid) {
@@ -212,15 +182,8 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
         let dy = (y - start.1) as f64;
         (dx * dx + dy * dy).sqrt()
     };
-    // Deliberate divergence: Java also skips the clamp for a monster whose
-    // destination differs by more than 100 z ("Monsters can move on ledges",
-    // Creature.java) — and because the skipped clamp is also what arms the
-    // pathfinding fallback, a Mobius monster chasing across a big z gap
-    // moves in a straight unchecked 3D line, i.e. glides through tower
-    // floors. That exception is not ported: a cross-floor chase here clamps
-    // like any other walk and falls back to the path worker (stairs), which
-    // is the retail-faithful outcome the rest of Java's design (LOS-gated
-    // aggro and engagement) clearly intends.
+    // There is no exception for a target that is much higher or lower. Such a monster has
+    // to look for the stairs and does not glide through the floors of a tower.
     if uses_geodata
         && original_distance <= MAX_PATH_SEARCH_DISTANCE
         && !(start.2 - z > 300 && original_distance < 300.0)
@@ -230,8 +193,8 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
             .get_valid_location(start.0, start.1, start.2, x, y, z);
         x = vx;
         y = vy;
-        // `if (!isPlayer()) z = destiny.getZ()` — unlike a player (who keeps
-        // the z its client asked for), an NPC takes the geodata's corrected z.
+        // A player keeps the height that the client asked for, an NPC takes the one of the
+        // ground.
         z = vz;
     }
 
@@ -239,25 +202,21 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
     let dy = (y - start.1) as f64;
     let mut distance = (dx * dx + dy * dy).sqrt();
 
-    // The clamp cut the move short — the direct line is blocked, so ask the
-    // path worker for a route to the *original* destination. `playable: false`
-    // is Java's cheaper single-pass filter for AI movers. The move starts when
-    // the reply lands in `handle_path_result`.
+    // The direct way is blocked, so a path to the original destination is searched. The
+    // walk starts when the answer comes, in `handle_path_result`.
     if uses_geodata
         && (original_distance - distance) > 30.0
         && !abnormal::is_control_blocked(world, npc_oid)
     {
-        // One outstanding request at a time: the AI re-issues a chase every
-        // think (1 s), which would otherwise flood the worker with duplicates
-        // for the same mob.
+        // One path request at a time. The chase asks again every second, which would fill
+        // the queue with copies.
         if world
             .objects
             .has_component::<crate::model::components::space::PathWait>(&npc_oid)
         {
             return;
         }
-        // NPCs have no client. Every client-facing send on the reply path is
-        // gated on the mover being a player, so this id is never read.
+        // An NPC has no client. The answer only uses this id for players.
         let no_client_id = 0;
         position::request_path(
             world,
@@ -297,10 +256,7 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
             ..MoveData::new(start, (x, y, z), distance, world.tick)
         }),
     );
-    // `AbstractAI.moveToPawn`: a chase that ended up as a plain direct move
-    // announces `MoveToPawn`; everything else (including any routed move —
-    // handled on the path worker's reply in `start_move`) announces
-    // `MoveToLocation`.
+    // A direct chase is sent as `MoveToPawn`, everything else as `MoveToLocation`.
     let pkt = match &pawn {
         Some(p) => server_packets::move_to_pawn(
             npc_oid,

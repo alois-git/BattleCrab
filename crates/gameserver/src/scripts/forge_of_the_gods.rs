@@ -1,7 +1,6 @@
-//! `ai/areas/ForgeOfTheGods` — kill the forge's monsters fast enough and
-//! Lavasauruses erupt out of the corpses, meaner the hotter the streak.
-//! The streak counter lives on [`World::fog_kill_count`] and a 15 s
-//! `FogRefresh` beat cools it back to zero.
+//! Forge of the Gods: when monsters die in quick succession, a Lavasaurus can appear from
+//! the corpse. The longer the streak, the stronger it is. [`World::fog_kill_count`] counts
+//! the streak, and `FogRefresh` resets it every 15 seconds.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -24,7 +23,7 @@ const FOG_MOBS: [i32; 16] = [
     22649, // Magma Drake
 ];
 
-/// Newborn → Ancient.
+/// From Newborn to Ancient.
 const LAVASAURUSES: [i32; 5] = [18799, 18800, 18801, 18802, 18803];
 
 const MOBCOUNT_BONUS_MIN: i32 = 3;
@@ -33,7 +32,7 @@ const BONUS_LOWER: [i32; 3] = [5, 10, 15];
 const FORGE_BONUS_1: i32 = 20;
 const FORGE_BONUS_2: i32 = 40;
 
-/// A spawned Lavasaurus lives 60 s (Java's `"suicide"` timer → `doDie`).
+/// A Lavasaurus lives for 60 seconds.
 const LAVASAURUS_LIFE_TICKS: u64 = 600;
 
 pub struct ForgeOfTheGods;
@@ -69,8 +68,8 @@ impl QuestScript for ForgeOfTheGods {
         let rand = ctx.roll(100);
         ctx.world.fog_kill_count += 1;
         let count = ctx.world.fog_kill_count;
-        // Java keys the floor off the *spawn line's* z; the corpse's own z
-        // serves — the two forge levels sit thousands of units apart.
+        // The height tells the two levels of the forge apart. They are thousands of units
+        // from each other.
         let z = ctx
             .world
             .objects
@@ -119,16 +118,13 @@ impl QuestScript for ForgeOfTheGods {
             }
         };
         if let Some(npc_id) = mob {
-            // `addDamageHate(killer, 0, 9999)` + ATTACK.
             ctx.spawn_attacker(npc_id, true);
         }
     }
 
     fn on_spawn(&self, ctx: &mut QuestCtx) {
-        // The 60 s lifespan, ended by Java's "suicide" event — `doDie(null)`,
-        // not a despawn. The difference is visible: a lavasaurus that outlives
-        // its minute dies where it stands and leaves a corpse, rather than
-        // blinking out in front of whoever was fighting it.
+        // After 60 seconds the Lavasaurus dies and leaves a corpse. It does not just
+        // disappear.
         let npc = ctx.npc;
         ctx.world.scheduler.schedule(
             ctx.world.tick + LAVASAURUS_LIFE_TICKS,

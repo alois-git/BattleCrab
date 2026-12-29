@@ -1,12 +1,6 @@
-//! The grand-boss respawn lifecycle — the part every `ai/bosses` script shares.
-//!
-//! Each script's `onKill` does the same four things: mark the boss **dead**,
-//! roll a respawn window, **persist** it so a restart doesn't forget, and arm a
-//! timer to bring the boss back. Java repeats that block in every boss file;
-//! the port keeps it here once, driven by `GrandBoss.ini`.
-//!
-//! What stays per-boss is the interesting part — Queen Ant's nurses, Antharas's
-//! phases, Baium's sleep — not the bookkeeping.
+//! What all grand bosses have in common: when one dies, a random respawn time is chosen
+//! from `GrandBoss.ini`, stored in the database and waited for. What is special about each
+//! boss is in its own script.
 
 use crate::game_loop::time::{MILLIS_PER_HOUR, TICKS_PER_SECOND};
 use commons::util::now_millis;
@@ -20,28 +14,24 @@ use crate::scripts::baium::{self, BAIUM};
 use crate::scripts::core_boss::{CORE, CORE_SPAWN};
 use crate::scripts::dr_chaos::CHAOS_GOLEM;
 use crate::scripts::frintezza::FRINTEZZA;
-use crate::scripts::valakas::{self, VALAKAS};
 use crate::scripts::orfen::{self, ORFEN};
 use crate::scripts::queen_ant::{self, QUEEN_ANT};
+use crate::scripts::valakas::{self, VALAKAS};
 use crate::scripts::zaken::{self, ZAKEN, ZAKEN_SPAWN};
 use crate::world::World;
 
-/// Java's `ALIVE`/`DEAD` for the simple bosses (Queen Ant, Orfen, Core).
-/// Antharas/Valakas/Baium use a wider ladder; this slice only drives the
-/// two-state ones.
+/// The states of the simple bosses Queen Ant, Orfen and Core. Antharas, Valakas and Baium
+/// have more states.
 pub const ALIVE: i32 = 0;
 pub const DEAD: i32 = 1;
 
-/// The bosses whose scripts play the stock roars — `BS01_A` on spawn, `BS02_D`
-/// on death: Queen Ant, Core, Orfen, Zaken. The cinematic bosses voice
-/// themselves (Baium roars `BS01_D` from his death tail, Antharas `BS01_D` and
-/// Valakas `B03_D` from theirs) and spawn silently, DORMANT.
+/// The bosses that play the common sounds, `BS01_A` when they appear and `BS02_D` when they
+/// die. The others have their own sounds.
 fn plays_stock_roars(boss_id: i32) -> bool {
     [QUEEN_ANT, CORE, ORFEN, ZAKEN].contains(&boss_id)
 }
 
-/// `npc.broadcastPacket(new PlaySound(1, sound, 1, oid, x, y, z))` — the roar,
-/// anchored to the boss and sent to everyone near its region.
+/// Plays a sound at the boss for everyone nearby.
 fn roar(world: &World, boss_oid: i32, sound: &str) {
     use crate::model::components::space::Position;
     let Some(pos) = world.objects.get_component::<Position>(&boss_oid) else {
@@ -51,33 +41,23 @@ fn roar(world: &World, boss_oid: i32, sound: &str) {
     broadcast::broadcast_from(world, boss_oid, &pkt);
 }
 
-/// The stored "dead" status differs by boss family: the simple bosses use the
-/// two-state 0/1 pair, but the four-state bosses (Antharas, Valakas —
-/// DORMANT 0, WAITING 1, IN_FIGHT 2, DEAD 3) read **1 as WAITING**, so
-/// writing the generic `DEAD` there would let `try_enter` admit raids into a
-/// dead boss's lair. Latent until the entry flows landed, because nothing
-/// ever set WAITING before.
+/// The number that means "dead" for this boss. It is 1 for the simple bosses. Antharas and
+/// Valakas use 0 dormant, 1 waiting, 2 fighting and 3 dead, so a 1 would let players enter
+/// the lair of a dead boss.
 pub(crate) fn dead_status(boss_id: i32) -> i32 {
-    if boss_id == ANTHARAS
-        || boss_id == VALAKAS
-        || boss_id == BAIUM
-        || boss_id == FRINTEZZA
-    {
+    if boss_id == ANTHARAS || boss_id == VALAKAS || boss_id == BAIUM || boss_id == FRINTEZZA {
         3
     } else {
         DEAD
     }
 }
 
-/// `GrandBossManager.getStatus`.
 pub(crate) fn status(world: &World, boss_id: i32) -> Option<i32> {
     world.grand_bosses.get(&boss_id).map(|b| b.status)
 }
 
-/// `GrandBossManager.setStatus` — move a boss's state machine and write it
-/// through, so a restart mid-fight resumes where the encounter left off.
-///
-/// A no-op for a boss id with no row, matching the read half above.
+/// Changes the state of a boss and stores it, so that it is still known after a restart.
+/// Does nothing for a boss without a row.
 pub(crate) fn set_status(world: &mut World, boss_id: i32, status: i32) {
     if let Some(b) = world.grand_bosses.get_mut(&boss_id) {
         b.status = status;
@@ -85,14 +65,8 @@ pub(crate) fn set_status(world: &mut World, boss_id: i32, status: i32) {
     persist(world, boss_id);
 }
 
-/// The object id of a **living** NPC with this template id, if one stands in
-/// the world.
-///
-/// Backed by [`World::npcs_with_id`] — a map hit, not the whole-entity-store
-/// sweep this used to be.
-///
-/// Use [`find_spawned`] when a dead-but-not-yet-despawned corpse should still
-/// count.
+/// The object id of a living NPC with this template id. [`find_spawned`] also finds a
+/// corpse.
 pub(crate) fn find_alive(world: &World, npc_id: i32) -> Option<i32> {
     world.npcs_with_id(npc_id).iter().copied().find(|oid| {
         world
@@ -102,8 +76,7 @@ pub(crate) fn find_alive(world: &World, npc_id: i32) -> Option<i32> {
     })
 }
 
-/// The object id of an NPC with this template id, **alive or dead** — the
-/// corpse-inclusive counterpart of [`find_alive`].
+/// Like [`find_alive`], but also finds a corpse that has not disappeared yet.
 pub(crate) fn find_spawned(world: &World, npc_id: i32) -> Option<i32> {
     world.npcs_with_id(npc_id).first().copied()
 }
@@ -121,8 +94,7 @@ pub(crate) fn is_alive(world: &World, boss_id: i32) -> bool {
     status(world, boss_id) == Some(ALIVE)
 }
 
-/// A grand boss died: mark it dead, roll the respawn window, persist, and arm
-/// the timer.
+/// A grand boss has died: stores this and plans the respawn.
 pub(crate) fn on_grand_boss_killed(world: &mut World, npc_id: i32) {
     let boss_id = if antharas::is_antharas(npc_id) {
         ANTHARAS
@@ -140,14 +112,12 @@ pub(crate) fn on_grand_boss_killed(world: &mut World, npc_id: i32) {
     start_respawn_window(world, boss_id, window);
 }
 
-/// Marks the boss dead until a random time in its window, and arms the timer
-/// that brings it back.
+/// Marks the boss as dead and brings it back after a random time.
 pub(crate) fn start_respawn_window(
     world: &mut World,
     boss_id: i32,
     window: crate::config::grand_boss::RespawnWindow,
 ) {
-    // The stock death roar, first thing in every simple script's `onKill`.
     if plays_stock_roars(boss_id)
         && let Some(oid) = find_by_npc_id(world, boss_id)
     {
@@ -206,16 +176,11 @@ pub(crate) fn handle_grand_boss_respawn(world: &mut World, boss_id: i32) {
     }
 }
 
-/// Boot resolution — Java's `onSpawn`/init block, which is a three-way branch
-/// and the reason boss state is in a table at all:
+/// Decides for every grand boss what happens when the server starts:
 ///
-/// - **alive**: spawn at the stored location with the stored HP/MP.
-/// - **dead, timer still running**: arm the remaining time.
-/// - **dead, timer already expired while the server was down**: spawn now.
-///
-/// The third case is the one that is easy to miss and the most visible when
-/// missing: a boss whose window elapsed during downtime would otherwise stay
-/// dead until someone killed it again, which cannot happen.
+/// - It was alive: it appears where it was, with the stored HP and MP.
+/// - It was dead and its time is not over: the server waits for the rest.
+/// - It was dead and its time ended while the server was off: it appears now.
 pub(crate) fn resolve_at_boot(world: &mut World) {
     world.scheduler.schedule(
         world.tick + STORE_PERIOD_TICKS,
@@ -275,7 +240,7 @@ pub(crate) fn spawn_from_record(world: &mut World, boss_id: i32) {
     let Some(oid) = crate::game_loop::npc::spawn_npc_at(world, npc_id, x, y, z, heading) else {
         return;
     };
-    // The stock spawn roar, common to the four simple scripts' `spawnBoss`.
+    // The roar that most bosses give when they appear.
     if plays_stock_roars(boss_id) {
         roar(world, oid, "BS01_A");
     }
@@ -288,9 +253,8 @@ pub(crate) fn spawn_from_record(world: &mut World, boss_id: i32) {
         ZAKEN => zaken::on_boss_spawned(world, oid),
         _ => {}
     }
-    // A stored HP of 0 means "was never wounded" (a fresh respawn), so only a
-    // positive value overrides the template's full vitals. A resting Antharas is
-    // always healthy: his record holds the health of the form that fought.
+    // A stored HP of 0 means that the boss has full HP. Antharas has several forms, and the
+    // stored value is the one of the form that fought.
     let keeps_wounds = boss_id != ANTHARAS || npc_id != ANTHARAS;
     if b.current_hp > 0.0
         && keeps_wounds
@@ -328,7 +292,7 @@ const STORED_WHILE_ALIVE: [i32; 8] = [
 ];
 const STORE_PERIOD_TICKS: u64 = 5 * 60 * TICKS_PER_SECOND;
 
-/// `GrandBossManager.storeMe`.
+/// Stores all grand bosses, for the shutdown.
 pub(crate) fn store_all(world: &mut World) {
     for boss_id in STORED_WHILE_ALIVE {
         store_place_and_health(world, boss_id);

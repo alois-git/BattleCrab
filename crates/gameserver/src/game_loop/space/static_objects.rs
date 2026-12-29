@@ -1,5 +1,4 @@
-//! Clicks on town maps, thrones and signboards — CT_0
-//! `handlers/actions/click/StaticObjectClick.java`.
+//! Clicks on town maps, thrones and signboards.
 
 use crate::data::static_object_data::{SIGNBOARD, TOWN_MAP};
 use crate::game_loop::combat::target;

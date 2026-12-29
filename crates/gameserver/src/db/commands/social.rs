@@ -15,7 +15,6 @@ use models::sea_orm::sea_query::OnConflict;
 use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
 pub(super) async fn insert_friend_pair(db: &DatabaseConnection, a: i32, b: i32) {
-    // Both directions in one statement, as Java's two-row INSERT does.
     warn_err(
         entity::character_friends::Entity::insert_many([
             entity::character_friends::ActiveModel {
@@ -45,8 +44,7 @@ pub(super) async fn insert_friend_pair(db: &DatabaseConnection, a: i32, b: i32) 
 }
 
 pub(super) async fn insert_block(db: &DatabaseConnection, owner: i32, target: i32) {
-    // Java `BlockList.updateInDB(add)` — one row, one direction,
-    // `relation = 1`. Unlike a friendship, blocking is not mutual.
+    // Unlike a friendship, a block has only one row, because it is not mutual.
     warn_err(
         entity::character_friends::Entity::insert(entity::character_friends::ActiveModel {
             char_id: Set(owner),
@@ -78,14 +76,8 @@ pub(super) async fn delete_block(db: &DatabaseConnection, owner: i32, target: i3
     );
 }
 
-/// NOTE: this one is deliberately **not** filtered by `relation`,
-/// matching Java's `RequestFriendDel`
-/// (`DELETE ... WHERE (charId=? AND friendId=?) OR (...)`). So
-/// removing a friendship also clears a block row for the same pair
-/// in either direction — a real upstream quirk, reachable when one
-/// side blocks and the other later befriends and unfriends. Ported
-/// as behaviour rather than intent; the block commands above are
-/// relation-scoped precisely so they cannot do the reverse.
+/// There is no filter on `relation`, so ending a friendship also removes a block between
+/// the two characters in either direction.
 pub(super) async fn delete_friend_pair(db: &DatabaseConnection, a: i32, b: i32) {
     warn_err(
         entity::character_friends::Entity::delete_many()

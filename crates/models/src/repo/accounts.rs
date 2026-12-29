@@ -1,39 +1,30 @@
-//! `accounts` — the one table every binary touches.
-//!
-//! Ported from `LoginController.java` + `data/sql/sqlite/login/account.sql`.
+//! `accounts`: the game accounts, used by every program.
 
 use sea_orm::ActiveValue::Set;
 use sea_orm::{ActiveModelTrait, ColumnTrait, ConnectionTrait, DbErr, EntityTrait, QueryFilter};
 
 use crate::entity::accounts::{ActiveModel, Column, Entity, Model};
 
-/// The access level a temporary ban masks the stored one with (Java's
-/// `CASE WHEN … THEN accessLevel ELSE -1 END`).
+/// The access level of an account while a temporary ban runs.
 pub const BANNED_ACCESS_LEVEL: i32 = -1;
 
 /// One account row plus the ban-adjusted access level.
 #[derive(Debug, Clone)]
 pub struct AccountRow {
     pub model: Model,
-    /// `model.access_level`, or [`BANNED_ACCESS_LEVEL`] while an
-    /// `account_data.ban_temp` timestamp is still in the future.
+    /// The access level of the account, or [`BANNED_ACCESS_LEVEL`] while a temporary ban
+    /// (`ban_temp`) lasts.
     pub effective_access_level: i32,
 }
 
-/// A game account by login name.
-///
-/// Never matches a dashboard master account: those carry a NULL login, and
-/// `login = ?` does not match NULL.
+/// Finds a game account by its login name. Dashboard master accounts have no login name
+/// (NULL), so they are never found.
 pub async fn find<C: ConnectionTrait>(db: &C, login: &str) -> Result<Option<Model>, DbErr> {
     Entity::find().filter(Column::Login.eq(login)).one(db).await
 }
 
-/// `-- QUERY: select_account_info` — the account plus its effective access
-/// level, which a live `ban_temp` row drops to [`BANNED_ACCESS_LEVEL`].
-///
-/// Java does this as one LEFT JOIN with a CASE; two statements express the same
-/// rule without hiding it inside SQL, and the second only runs for accounts that
-/// exist.
+/// The account and its effective access level, which is [`BANNED_ACCESS_LEVEL`] while a
+/// `ban_temp` entry runs.
 pub async fn find_with_ban<C: ConnectionTrait>(
     db: &C,
     login: &str,
@@ -58,8 +49,7 @@ pub async fn find_with_ban<C: ConnectionTrait>(
     }))
 }
 
-/// `AUTOCREATE_ACCOUNTS` — the row the login server writes when an unknown
-/// login authenticates successfully.
+/// Creates an account, when someone logs in with an unknown name.
 pub async fn create<C: ConnectionTrait>(
     db: &C,
     login: &str,
@@ -80,7 +70,7 @@ pub async fn create<C: ConnectionTrait>(
     Ok(())
 }
 
-/// `ACCOUNT_INFO_UPDATE` — last-seen bookkeeping after a successful login.
+/// Saves when and from where the account last logged in.
 pub async fn touch<C: ConnectionTrait>(
     db: &C,
     login: &str,
@@ -139,7 +129,7 @@ pub async fn set_password<C: ConnectionTrait>(
     Ok(res.rows_affected > 0)
 }
 
-/// `PlayerTracert` — the client's own IP plus the four hops behind it.
+/// Saves the client's own address and the four network hops behind it.
 pub async fn set_tracert<C: ConnectionTrait>(
     db: &C,
     login: &str,
@@ -158,8 +148,8 @@ pub async fn set_tracert<C: ConnectionTrait>(
     Ok(())
 }
 
-/// `accounts_ipauth` split into (whitelist, blacklist). Rows whose `ip` does
-/// not parse are dropped, matching Java's `InetAddress.getByName` guard.
+/// The allowed and the forbidden addresses of an account, from `accounts_ipauth`. Rows with
+/// an invalid address are skipped.
 pub async fn ip_auth<C: ConnectionTrait>(
     db: &C,
     login: &str,

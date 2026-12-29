@@ -1,5 +1,5 @@
-//! M2 acceptance (protocol side): Init → AuthGameGuard → GGAuth, plus the
-//! wrong-session failure path.
+//! The first packets of a client: `Init`, `AuthGameGuard` and `GGAuth`, and what happens
+//! with a wrong session id.
 
 mod common;
 
@@ -44,7 +44,7 @@ async fn wrong_session_id_gets_login_fail() {
     assert_eq!(fail[0], 0x01, "LoginFail opcode");
     assert_eq!(fail[1], 0x15, "REASON_ACCESS_FAILED");
 
-    // Server closes after LoginFail (Java close(reason) semantics).
+    // The server closes the connection after `LoginFail`.
     assert!(
         commons::network::read_frame(&mut read, 8192)
             .await

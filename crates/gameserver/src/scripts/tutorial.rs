@@ -1,13 +1,12 @@
-//! Tutorial (255) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00255_Tutorial/Q00255_Tutorial.java`.
+//! Quest 255: Tutorial.
 //!
-//! A script (`super(-1, …)`), not a journal quest: character creation starts
-//! its state, and the core feeds it events by name — `UC` at enter-world,
-//! `TEn` tutorial-window links, `QMn` question-mark clicks, `CEn` client
-//! events (the `RequestTutorialClientEvent` packet, level-up `CE40`, death
-//! `CE30`, HP under 30 % `CE45`, picking up adena or a Blue Gemstone). The
-//! NPC half of the tutorial (helpers, supervisors, the gremlin) is
-//! `Q00999_Tutorial`, which reads and writes this state's `Ex`/`ucMemo`.
+//! Character creation starts this script's state, and the server sends it events by name:
+//! `UC` when the player enters the world, `TEn` for links in the tutorial window, `QMn` for
+//! clicks on the question mark, and `CEn` for things that happen to the player (`CE40`
+//! level-up, `CE30` death, `CE45` HP below 30 %, and picking up adena or a Blue Gemstone).
+//!
+//! It never shows in the quest list. The NPCs of the tutorial are in `Q00999_Tutorial`,
+//! which reads and writes this state's `Ex` and `ucMemo`.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -143,8 +142,7 @@ fn tclc(class_id: i32) -> Option<&'static str> {
     })
 }
 
-/// The last row of `table` for `class_id`, as Java's loop (no `break`)
-/// leaves it: `(html, x, y, z)`, or `("", 0, 0, 0)` when none matches.
+/// The last row for this class: page and position. The page is empty if there is none.
 fn location_row(
     table: &[(i32, &'static str, i32, i32, i32)],
     class_id: i32,
@@ -156,8 +154,7 @@ fn location_row(
         .map_or(("", 0, 0, 0), |row| (row.1, row.2, row.3, row.4))
 }
 
-/// Java's `Integer.parseInt(event.substring(2))` with the up-front
-/// malformed-bypass guard.
+/// The number after the two letters of an event.
 fn event_number(event: &str) -> Option<i32> {
     event.get(2..)?.parse().ok()
 }
@@ -417,7 +414,7 @@ impl QuestScript for Tutorial {
         if name.starts_with("QT") {
             if ex == -2 {
                 let mut voice = "";
-                // Java's loop has no `break`: the last matching row wins.
+                // The last matching row counts.
                 if let Some(row) = QTEXMTWO.iter().rev().find(|row| row.0 == class_id) {
                     voice = row.1;
                     html = row.2;
@@ -444,23 +441,19 @@ impl QuestScript for Tutorial {
         true
     }
 
-    /// CT_0 `EnterWorld.loadTutorial`: `notifyEvent("UC")` when the player
-    /// has a state.
     fn on_login(&self, ctx: &mut QuestCtx) {
         if ctx.has_qs() {
             self.on_event(ctx, "UC");
         }
     }
 
-    /// CT_0 `RequestTutorialQuestionMark`: `notifyEvent("QM" + number)`.
     fn on_tutorial_mark(&self, ctx: &mut QuestCtx, mark_id: i32) {
         if ctx.has_qs() {
             self.on_event(ctx, &format!("QM{mark_id}"));
         }
     }
 
-    /// CT_0 `Item.pickupMe`: picking up adena or a Blue Gemstone sends
-    /// `notifyEvent("CE" + itemId)`.
+    /// Picking up adena or a Blue Gemstone sends `CE<item id>`.
     fn on_item_pickup(&self, ctx: &mut QuestCtx, item_id: i32) {
         if (item_id == 57 || item_id == 6353) && ctx.has_qs() {
             self.on_event(ctx, &format!("CE{item_id}"));
@@ -469,7 +462,7 @@ impl QuestScript for Tutorial {
 }
 
 impl Tutorial {
-    /// `CE40` — sent by every level-up.
+    /// Sent on every level-up.
     fn level_up(&self, ctx: &mut QuestCtx, level: i32, class_id: i32) {
         let lvl = ctx.get_int("lvl");
         let class_level = ctx.player_class_level();
@@ -520,7 +513,23 @@ impl Tutorial {
                     && class_level == 1
                     && matches!(
                         class_id,
-                        1 | 4 | 7 | 11 | 15 | 19 | 22 | 26 | 29 | 32 | 35 | 39 | 42 | 45 | 47 | 50 | 54 | 56
+                        1 | 4
+                            | 7
+                            | 11
+                            | 15
+                            | 19
+                            | 22
+                            | 26
+                            | 29
+                            | 32
+                            | 35
+                            | 39
+                            | 42
+                            | 45
+                            | 47
+                            | 50
+                            | 54
+                            | 56
                     )
                 {
                     ctx.play_sound(TUTORIAL_SOUND);

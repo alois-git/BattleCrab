@@ -1,10 +1,6 @@
-//! Derived numbers — every module that recomputes what a creature *is* after
-//! its equipment, buffs, augments or surroundings change.
-//!
-//! [`context`] resolves the component borrow the recalculation needs; the rest
-//! are the individual contributors: armor-conditioned passives, augment option
-//! bonuses, the night-only grant, carried weight
-//! and the HP/MP/CP regeneration tick.
+//! Everything that changes the stats of a creature apart from ordinary buffs: passive
+//! skills that need certain armor, augmentations, the night, the weight carried, and the
+//! recovery of HP, MP and CP.
 
 pub(crate) mod context;
 pub(crate) mod night_stats;

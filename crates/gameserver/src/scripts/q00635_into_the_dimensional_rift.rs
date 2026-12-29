@@ -1,12 +1,7 @@
-//! In the Dimensional Rift (635) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00635_IntoTheDimensionalRift/Q00635_IntoTheDimensionalRift.java`.
+//! Quest 635: In the Dimensional Rift.
 //!
-//! The gatekeepers send a player holding Dimension Fragments to the rift's
-//! waiting room; the rift guides send them back to the necropolis they came
-//! from.
-//!
-//! Java answers `TELEPORT` by sending the word "TELEPORT" as a chat message;
-//! the port sends nothing.
+//! The gatekeepers send a player with Dimension Fragments to the waiting room of the rift.
+//! The rift guides send them back to the necropolis they came from.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -90,7 +85,11 @@ impl QuestScript for Q00635IntoTheDimensionalRift {
         let count = ctx.get_int("count");
         if event == "TELEPORT" {
             if id > 0 {
-                htmltext = if count > 0 { Some("5a.htm".into()) } else { None };
+                htmltext = if count > 0 {
+                    Some("5a.htm".into())
+                } else {
+                    None
+                };
                 ctx.set_var("count", (count + 1).to_string());
                 ctx.set_state(state::STARTED);
                 ctx.set_cond(1, false);

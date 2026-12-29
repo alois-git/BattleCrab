@@ -6,7 +6,6 @@ pub use super::account_premium::Entity as AccountPremium;
 pub use super::accounts::Entity as Accounts;
 pub use super::accounts_ipauth::Entity as AccountsIpauth;
 pub use super::bbs_favorites::Entity as BbsFavorites;
-pub use super::buffer_schemes::Entity as BufferSchemes;
 pub use super::buylists::Entity as Buylists;
 pub use super::castle::Entity as Castle;
 pub use super::castle_functions::Entity as CastleFunctions;

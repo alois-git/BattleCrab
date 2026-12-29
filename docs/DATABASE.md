@@ -4,7 +4,7 @@ One database holds both the login and the game schema. **SQLite is the default**
 and needs no setup; PostgreSQL is supported as an alternative backend for those
 who prefer a database server ([below](#postgresql)). The servers open it through
 `commons::db`, which accepts the JDBC-style URL the `.ini` files already carry
-(`jdbc:sqlite:interlude_classic.db?journal_mode=WAL&busy_timeout=5000`) and
+(`jdbc:sqlite:battlecrab.db?journal_mode=WAL&busy_timeout=5000`) and
 resolves a **relative SQLite path against the executable's directory** — so the
 database belongs beside the binaries, and one URL string is correct for the
 login server, the game server, the dashboard and the migration tool alike.
@@ -27,14 +27,14 @@ The binary is `l2r-migrate` (`cargo build -p migration --release` →
 `target/release/l2r-migrate`).
 
 ```bash
-l2r-migrate status -u jdbc:sqlite:interlude_classic.db   # what is applied
-l2r-migrate up     -u jdbc:sqlite:interlude_classic.db   # apply everything pending
+l2r-migrate status -u jdbc:sqlite:battlecrab.db   # what is applied
+l2r-migrate up     -u jdbc:sqlite:battlecrab.db   # apply everything pending
 l2r-migrate up     -n 1 -u …                             # apply one
 l2r-migrate down   -n 1 -u …                             # roll one back (not the base version)
 ```
 
 `-u` may be omitted when `DATABASE_URL` is set. During development,
-`cargo run -p migration -- status -u sqlite://./interlude_classic.db` works the
+`cargo run -p migration -- status -u sqlite://./battlecrab.db` works the
 same way.
 
 One command deletes data and refuses to run without `--yes`:
@@ -46,7 +46,7 @@ l2r-migrate fresh   --yes -u …    # drop every table, rebuild from scratch
 ## Fresh install
 
 ```bash
-l2r-migrate up -u jdbc:sqlite:interlude_classic.db
+l2r-migrate up -u jdbc:sqlite:battlecrab.db
 ```
 
 That creates all 78 tables, their indexes and the starting rows. Add the one row the login server
@@ -111,7 +111,7 @@ instead, and applies the handful of overrides that the DDL cannot express:
 ## Backup and rollback
 
 Back the file up before every `up` — `deploy.sh` (untracked, per-operator) is
-the natural place for `cp interlude_classic.db interlude_classic.db.bak-$(date
+the natural place for `cp battlecrab.db battlecrab.db.bak-$(date
 +%Y%m%d)` followed by `l2r-migrate up`, before the services start. To go back, stop the
 services and restore the copy.
 

@@ -3,12 +3,8 @@
 
 use super::*;
 
-/// The full melee kill: AttackRequest → Attack packet + combat stance, the
-/// scheduled hit lands with `Formulas` damage, the monster dies (Die), the
-/// killer gets XP/SP (level-up: SocialAction 2122 + SM 96), auto-loot adena
-/// (SM 28 + InventoryUpdate; memory-first — the loot persists on the next
-/// flush, not on pickup), and the corpse decays (DeleteObject) with no respawn
-/// for a respawn-less spawn line.
+/// Follows a kill from the attack request to the reward and the decay of the corpse. The
+/// monster has no respawn time, so it does not come back.
 #[test]
 fn melee_kill_rewards_and_decay() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -126,7 +122,6 @@ fn melee_kill_rewards_and_decay() {
                 && sm_id(p) == server_packets::sm_ids::YOU_HAVE_OBTAINED_S1_ADENA),
         "obtained-adena message"
     );
-    // Java `Player.addItem` → `sendPacket(InventoryUpdate)`.
     assert!(
         packets
             .iter()
@@ -157,12 +152,8 @@ fn melee_kill_rewards_and_decay() {
     );
 }
 
-/// The dead mob stays *selected* for its whole corpse window (so future
-/// sweep/loot logic can act on the selected corpse); the target is released
-/// only when it decays. At decay, `TargetUnselected` goes to *every* player who
-/// still had it selected — not just the killer — clearing each ground ring (our
-/// client keeps a dead/deleted target locked without the packet). Each
-/// server-side `TargetRef` is cleared too.
+/// The corpse stays selected until it decays. Every player who still has it selected then
+/// gets `TargetUnselected`, because the client would keep the target otherwise.
 #[test]
 fn decaying_mob_sends_target_unselected_to_all_holders() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -232,10 +223,7 @@ fn decaying_mob_sends_target_unselected_to_all_holders() {
     );
 }
 
-/// Death and the to-village loop: a killing blow sends `Die` with the
-/// to-village flag and applies the XP penalty; `RequestRestartPoint` ports
-/// the corpse to the map-region town respawn (`TeleportToLocation`), and
-/// `Appearing` revives at the configured 65% HP (`Revive` broadcast).
+/// The player loses exp, returns to the nearest town and stands up there with 65 % HP.
 #[test]
 fn player_death_penalty_and_revive_to_village() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -434,11 +422,8 @@ fn dead_monster_decays_and_respawns() {
     );
 }
 
-/// Spoil → death → Sweeper end to end: casting Spoil marks the mob
-/// (`spoiler_object_id`), killing it rolls the `<spoil>` list into the corpse's
-/// sweep loot, and the Sweeper cast hands that loot to the caster and consumes
-/// the body (`ConsumeBody`). Drives the effect handlers directly (the cast
-/// pipeline's targeting gate is unit-tested separately in `resolve_cast_target`).
+/// Spoil marks the monster, the kill rolls the spoil list, and Sweeper gives the result to
+/// the caster and removes the corpse.
 #[test]
 fn spoil_death_and_sweep_hands_loot_then_consumes_corpse() {
     use crate::game_loop::npc;
@@ -574,11 +559,8 @@ fn spoil_death_and_sweep_hands_loot_then_consumes_corpse() {
     );
 }
 
-// --- G24 sweep: siege sides ------------------------------------------------
-
-/// CT_0 `Die._allowFixedRes` follows the access level's `allowFixedRes`, and
-/// `RequestRestartPoint` case 4 revives a GM in place with all the lost exp
-/// back; a player without it is refused.
+/// A GM whose access level has `allowFixedRes` can stand up on the spot and gets all lost
+/// exp back.
 #[test]
 fn a_gm_gets_the_fixed_button_and_revives_in_place() {
     use crate::game_loop::combat::death::restart::die_options;
@@ -589,7 +571,11 @@ fn a_gm_gets_the_fixed_button_and_revives_in_place() {
     assert!(!die_options(&world, 3002).fixed_res);
 
     for oid in [3001, 3002] {
-        world.objects.get_component_mut::<Vitals>(&oid).unwrap().dead = true;
+        world
+            .objects
+            .get_component_mut::<Vitals>(&oid)
+            .unwrap()
+            .dead = true;
         let p = world.objects.get_component_mut::<Player>(&oid).unwrap();
         p.exp -= 100;
         p.lost_exp_on_death = 100;
@@ -602,7 +588,16 @@ fn a_gm_gets_the_fixed_button_and_revives_in_place() {
     let gm_exp = world.objects.get_component::<Player>(&3001).unwrap().exp;
     handle_request_restart_point(&mut world, 1, &fixed);
     handle_request_restart_point(&mut world, 2, &fixed);
-    assert!(!world.objects.get_component::<Vitals>(&3001).unwrap().dead, "GM revived");
-    assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().exp, gm_exp + 100);
-    assert!(world.objects.get_component::<Vitals>(&3002).unwrap().dead, "user refused");
+    assert!(
+        !world.objects.get_component::<Vitals>(&3001).unwrap().dead,
+        "GM revived"
+    );
+    assert_eq!(
+        world.objects.get_component::<Player>(&3001).unwrap().exp,
+        gm_exp + 100
+    );
+    assert!(
+        world.objects.get_component::<Vitals>(&3002).unwrap().dead,
+        "user refused"
+    );
 }

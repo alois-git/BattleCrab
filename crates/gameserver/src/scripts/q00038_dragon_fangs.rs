@@ -1,5 +1,4 @@
-//! Dragon Fangs (38) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00038_DragonFangs/Q00038_DragonFangs.java`.
+//! Quest 38: Dragon Fangs.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -19,7 +18,7 @@ const LETTER_OF_ROHMER: i32 = 7177;
 /// Reward { item, adena }
 const REWARD: [[i32; 2]; 4] = [[45, 5200], [627, 1500], [1123, 3200], [605, 3200]];
 
-/// Droplist: npc → { cond, item, amount, chance (of 1,000,000) }.
+/// Monster, then condition, item, number needed and chance out of 1,000,000.
 const DROPLIST: [(i32, [i32; 4]); 4] = [
     (21100, [1, FEATHER_ORNAMENT, 100, 1_000_000]),
     (20357, [1, FEATHER_ORNAMENT, 100, 1_000_000]),

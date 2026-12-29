@@ -1,6 +1,4 @@
-//! Registering for a clan-hall siege: CT_0 `CHSiegeManager.registerClan` /
-//! `unRegisterClan` / `isClanBusy`, the hall branches of `RequestJoinSiege`
-//! and `RequestSiegeAttackerList`, and the hall's `SiegeInfo` window.
+//! Registering a clan for the siege of a clan hall, and the window that shows the siege.
 
 use crate::game_loop::helpers::{send_sm_to_player, send_to_client};
 use crate::network::server_packets::{self, SmParam, sm_ids};
@@ -8,8 +6,7 @@ use crate::world::World;
 
 use super::{hall_name, owner_of};
 
-/// CT_0 `CHSiegeManager.getNearbyClanHall(x, y, maxDist)`: the first siegable
-/// hall, by id, whose residence zone lies closer than `max_dist`.
+/// The first hall with a siege that is closer than `max_dist`.
 pub(crate) fn nearby_hall(world: &World, x: i32, y: i32, max_dist: f64) -> Option<i32> {
     world
         .data
@@ -46,7 +43,6 @@ pub(super) fn is_clan_busy(world: &World, clan_id: i32, hall_id: i32) -> bool {
     })
 }
 
-/// CT_0 `CHSiegeManager.registerClan`.
 fn register(world: &mut World, player: i32, clan_id: i32, hall_id: i32) {
     let cfg = world.cfg.conquerable_hall_siege.clone();
     let Some(clan) = world.clans.get(&clan_id) else {
@@ -93,7 +89,7 @@ fn register(world: &mut World, player: i32, clan_id: i32, hall_id: i32) {
     send_sm_to_player(world, player, refusal, &[]);
 }
 
-/// CT_0 `SiegableHall.addAttacker`, a no-op while no script runs the hall.
+/// Does nothing if the hall has no siege.
 pub(crate) fn add_attacker(world: &mut World, hall_id: i32, clan_id: i32) {
     match world.hall_sieges.get_mut(&hall_id) {
         Some(siege) if siege.has_engine => {
@@ -104,7 +100,7 @@ pub(crate) fn add_attacker(world: &mut World, hall_id: i32, clan_id: i32) {
     super::save_attackers(world, hall_id);
 }
 
-/// CT_0 `unRegisterClan`: only while registration is open.
+/// Only possible while the registration is open.
 fn unregister(world: &mut World, clan_id: i32, hall_id: i32) {
     let removed = world
         .hall_sieges
@@ -167,8 +163,8 @@ pub(crate) fn handle_attacker_list(world: &World, client_id: u32, hall_id: i32) 
     );
 }
 
-/// CT_0 `SiegeInfo(hall, player)`: the owner, now and the next siege date.
-/// The owner's leader may "set the time", which a hall does not offer.
+/// Sends the siege window: the owner, the time and the date of the next siege. The owner
+/// cannot choose the time of a hall's siege.
 pub(crate) fn send_siege_info(world: &World, client_id: u32, player: i32, hall_id: i32) {
     let Some(next_siege_ms) = world.hall_sieges.get(&hall_id).map(|s| s.next_siege_ms) else {
         return;

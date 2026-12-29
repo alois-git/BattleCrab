@@ -3,7 +3,6 @@ mod clan_warehouse;
 mod crests;
 mod membership;
 mod ranks;
-mod residence;
 mod skills;
 mod subunits;
 
@@ -52,7 +51,6 @@ pub(super) fn install_clan(world: &mut World, clan_id: i32, member_oids: &[i32])
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     for (i, &oid) in member_oids.iter().enumerate() {

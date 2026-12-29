@@ -3,8 +3,7 @@
 
 use super::*;
 
-/// A food bar saved above the level's capacity is clamped, not carried —
-/// otherwise a datapack nerf would leave pets permanently over-full.
+/// The food can be above the limit if the data has changed since the pet was saved.
 #[test]
 fn restored_fed_is_clamped_to_max_meal() {
     let (mut world, _db, _l) = servitor_world();
@@ -34,7 +33,6 @@ fn the_feed_tick_burns_food() {
     assert_eq!(fed(&world, pet_oid), 238, "one normal-rate helping burned");
 }
 
-/// The bar is not allowed below zero — Java's `fed > consume ? fed - consume : 0`.
 #[test]
 fn the_feed_tick_floors_at_zero() {
     let (mut world, _db, _l) = servitor_world();
@@ -49,7 +47,7 @@ fn the_feed_tick_floors_at_zero() {
         .unwrap()
         .fed = 4;
 
-    // CT_0 Pet.FeedTask: a starving pet leaves on a 30% roll — keep it.
+    // A starving pet runs away with a chance of 30 %. This roll keeps it.
     world.force_roll(99);
     crate::game_loop::servitor::handle_feed_tick(&mut world, pet_oid);
     assert_eq!(
@@ -74,19 +72,31 @@ fn a_starving_pet_leaves_for_good() {
     register_food(&mut world, 100);
     park_collar(&mut world, collar);
     let pet_oid = summon_pet(&mut world, OWNER).unwrap();
-    world.objects.get_component_mut::<PetOf>(&pet_oid).unwrap().fed = 0;
+    world
+        .objects
+        .get_component_mut::<PetOf>(&pet_oid)
+        .unwrap()
+        .fed = 0;
     let World { objects, data, .. } = &mut world;
     let bag = objects.get_component_mut::<PetInventory>(&OWNER).unwrap();
-    bag.0.insert_instance(&data.item_data, ENCHANTED_ITEM, WOLF_FOOD, 1, 7, -1);
+    bag.0
+        .insert_instance(&data.item_data, ENCHANTED_ITEM, WOLF_FOOD, 1, 7, -1);
 
     world.force_roll(29);
     crate::game_loop::servitor::handle_feed_tick(&mut world, pet_oid);
 
     assert!(crate::game_loop::servitor::pet_of(&world, OWNER).is_none());
-    assert!(world.objects.get_component::<PetOf>(&pet_oid).is_none(), "it left the world");
+    assert!(
+        world.objects.get_component::<PetOf>(&pet_oid).is_none(),
+        "it left the world"
+    );
     let bag = world.objects.get_component::<Inventory>(&OWNER).unwrap();
     assert!(bag.by_object_id(collar).is_none(), "the collar is gone");
-    assert!(bag.items().iter().any(|i| i.item_id == WOLF_FOOD && i.enchant_level == 7));
+    assert!(
+        bag.items()
+            .iter()
+            .any(|i| i.item_id == WOLF_FOOD && i.enchant_level == 7)
+    );
 }
 
 /// A hungry pet with food in *its own* inventory eats without being told.
@@ -146,9 +156,6 @@ fn a_full_pet_does_not_eat() {
     );
 }
 
-/// Feeding is capped at the level's `max_meal` — Java's `setCurrentFed` clamp.
-/// Measured from a bar with room in it, so the clamp is what's under test
-/// rather than an already-full bar.
 #[test]
 fn feeding_is_capped_at_max_meal() {
     let (mut world, _db, _l) = servitor_world();
@@ -171,8 +178,6 @@ fn feeding_is_capped_at_max_meal() {
     );
 }
 
-/// Food reaches the pet by transfer from the owner — the client's only route,
-/// since Java's `PetFood` handler refuses an unmounted player.
 #[test]
 fn food_transfers_to_the_pet_and_back() {
     let (mut world, _db, _l) = servitor_world();
@@ -285,7 +290,6 @@ fn the_owner_can_feed_the_pet_by_hand() {
     );
 }
 
-/// A pet only eats its own species' food (Java `canEatFoodId`).
 #[test]
 fn a_pet_refuses_food_it_does_not_eat() {
     let (mut world, _db, _l) = servitor_world();
@@ -327,10 +331,8 @@ fn a_pet_refuses_food_it_does_not_eat() {
     );
 }
 
-/// The fixture above uses a hand-built skill, so it cannot catch a parse-arm
-/// mistake. This reads the **real** Wolf Food skill out of the datapack: if
-/// `<effect name="Feed"><normal>100</normal>` stops reaching `SkillEffect::Feed`,
-/// every pet food in the game silently restores nothing.
+/// Reads the real Wolf Food. If its `Feed` value were not read, pet food would restore
+/// nothing.
 #[test]
 fn the_real_wolf_food_skill_parses_its_feed_value() {
     let skills = dist::skills();
@@ -348,13 +350,8 @@ fn the_real_wolf_food_skill_parses_its_feed_value() {
     assert_eq!(feed, 100, "the <normal> value from 2048");
 }
 
-// ---------------------------------------------------------------------------
-// Client-visibility gaps (slice 10)
-// ---------------------------------------------------------------------------
-
-/// `//fullfood` fills the targeted pet's bar. Java gates on `isPet()`, which a
-/// skill-summoned servitor fails: its `PetInfo` fed slot carries its remaining
-/// lifetime, not food, so filling it would be meaningless.
+/// A summoned servitor has no food. Its `PetInfo` shows the remaining lifetime in that
+/// place.
 #[test]
 fn fullfood_fills_a_pet_and_refuses_a_servitor() {
     let (mut world, _db, _l) = servitor_world();
@@ -368,17 +365,13 @@ fn fullfood_fills_a_pet_and_refuses_a_servitor() {
         let p = world.objects.get_component_mut::<PetOf>(&pet).unwrap();
         p.fed = 1;
     }
-    // `use_admin_command` returns silently for a non-GM (Java `if (!isGM())`),
-    // and `is_gm` resolves the level through `AdminData` — which the synthetic
-    // test world loads *empty*, so the real table is needed for level 70 to
-    // mean anything.
+    // The access level 100 has a meaning only with the real admin data.
     world.data.admin = crate::data::AdminData::load_from(DIST);
     world
         .objects
         .get_component_mut::<Player>(&OWNER)
         .unwrap()
-        // `AdminCommands.xml` puts `admin_fullfood` at accessLevel **100**
-        // ("Master"), not 70 — a level-70 GM is refused.
+        // `admin_fullfood` needs access level 100.
         .access_level = 100;
     world.objects.add_components(&OWNER, TargetRef(Some(pet)));
     crate::game_loop::admin::use_admin_command(&mut world, CID, "admin_fullfood", false);
@@ -398,14 +391,7 @@ fn fullfood_fills_a_pet_and_refuses_a_servitor() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// G34 S4 sub-slice 15 — Betray
-// ---------------------------------------------------------------------------
-
-/// `storePetFood`: riding a pet drains the shared feed gauge, and the
-/// dismount writes the drained value back onto the collar's `pets` row — a
-/// rider who mounts at 100 and climbs off at 37 summons a pet at 37, not at
-/// the value stored when the pet was unsummoned onto the saddle.
+/// Riding uses up the pet's food. After dismounting, the pet is saved with what is left.
 #[test]
 fn dismount_stores_the_drained_feed_on_the_collar_row() {
     let (mut world, _db, _l) = servitor_world();
@@ -417,8 +403,7 @@ fn dismount_stores_the_drained_feed_on_the_collar_row() {
         .categories
         .insert_for_test("WOLF_GROUP", &[WOLF_NPC]);
     let pet = summon_pet(&mut world, OWNER).expect("summoned");
-    // Above the wolf's 55 % hunger limit: CT_0 `mountPlayer` refuses a
-    // hungry pet.
+    // A wolf below 55 % food cannot be mounted.
     world.objects.get_component_mut::<PetOf>(&pet).unwrap().fed = 200;
 
     crate::game_loop::client::user_commands::mount(&mut world, CID, OWNER);
@@ -515,8 +500,7 @@ fn a_rider_fights_with_the_attack_of_the_mount() {
 // The pet/servitor window orders (`handlers/playeractions/*`)
 // ---------------------------------------------------------------------------
 
-/// `Pet.isUncontrollable()` — a pet whose hunger gauge has hit 0 ignores every
-/// order and says so.
+/// A pet without food ignores every order, and the player is told.
 #[test]
 fn a_starving_pet_ignores_its_owner() {
     let (mut world, _db, _l) = servitor_world();
@@ -540,8 +524,7 @@ fn a_starving_pet_ignores_its_owner() {
     );
 }
 
-/// CT_0 `PetInventoryUpdate`: a transfer sends the pet's changes (1 added,
-/// 3 removed), not a whole `PetItemList`.
+/// `PetInventoryUpdate` contains only the changed items: 1 for added, 3 for removed.
 #[test]
 fn a_transfer_sends_a_pet_inventory_update() {
     let (mut world, _db, _l) = servitor_world();
@@ -594,8 +577,7 @@ fn a_transfer_sends_a_pet_inventory_update() {
     assert_eq!(change_of(&drain(&mut rx)), 3, "removed");
 }
 
-/// CT_0 `PetClick`: the owner talking to their own pet next to them opens
-/// the pet window (`PetStatusShow`, type 2).
+/// Talking to your own pet sends `PetStatusShow` with type 2.
 #[test]
 fn talking_to_the_own_pet_opens_its_window() {
     let (mut world, _db, _l) = servitor_world();
@@ -614,9 +596,7 @@ fn talking_to_the_own_pet_opens_its_window() {
     assert_eq!(i32::from_le_bytes([p[1], p[2], p[3], p[4]]), 2);
 }
 
-/// CT_0 `transferItem` moves the item object itself: a sword given to the pet
-/// and taken back keeps its enchant and remaining mana, where it used to come
-/// back as a fresh +0 with full mana.
+/// The sword keeps its enchant and its remaining mana.
 #[test]
 fn an_item_given_to_the_pet_and_back_keeps_its_instance() {
     const SWORD: i32 = 9_801;
@@ -670,7 +650,6 @@ fn an_item_given_to_the_pet_and_back_keeps_its_instance() {
     assert_eq!((back.enchant_level, back.mana_left), (7, 30));
 }
 
-/// CT_0 `RequestGiveItemToPet`: a dead pet takes nothing.
 #[test]
 fn a_dead_pet_cannot_be_given_items() {
     let (mut world, _db, _l) = servitor_world();

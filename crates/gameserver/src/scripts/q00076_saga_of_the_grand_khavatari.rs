@@ -1,6 +1,6 @@
-//! Saga of the Grand Khavatari (76) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00076_SagaOfTheGrandKhavatari/Q00076_SagaOfTheGrandKhavatari.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 76: Saga of the Grand Khavatari.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00076_SagaOfTheGrandKhavatari",
         description: "Saga of the Grand Khavatari",
         html_dir: "quests/Q00076_SagaOfTheGrandKhavatari",
-        npc: [31339, 31624, 31589, 31290, 31637, 31646, 31647, 31652, 31654, 31655, 31659, 31290],
-        items: [7080, 7539, 7081, 7491, 7274, 7305, 7336, 7367, 7398, 7429, 7099, 0],
+        npc: [
+            31339, 31624, 31589, 31290, 31637, 31646, 31647, 31652, 31654, 31655, 31659, 31290,
+        ],
+        items: [
+            7080, 7539, 7081, 7491, 7274, 7305, 7336, 7367, 7398, 7429, 7099, 0,
+        ],
         mob: [27293, 27226, 27284],
         guardian: 27214,
         class_id: 114,

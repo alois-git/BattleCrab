@@ -1,6 +1,6 @@
-//! Saga of Eva's Templar (71) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00071_SagaOfEvasTemplar/Q00071_SagaOfEvasTemplar.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 71: Saga of Eva's Templar.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00071_SagaOfEvasTemplar",
         description: "Saga of Eva's Templar",
         html_dir: "quests/Q00071_SagaOfEvasTemplar",
-        npc: [30852, 31624, 31278, 30852, 31638, 31646, 31648, 31651, 31654, 31655, 31658, 31281],
-        items: [7080, 7535, 7081, 7486, 7269, 7300, 7331, 7362, 7393, 7424, 7094, 6482],
+        npc: [
+            30852, 31624, 31278, 30852, 31638, 31646, 31648, 31651, 31654, 31655, 31658, 31281,
+        ],
+        items: [
+            7080, 7535, 7081, 7486, 7269, 7300, 7331, 7362, 7393, 7424, 7094, 6482,
+        ],
         mob: [27287, 27220, 27279],
         guardian: 27215,
         class_id: 99,

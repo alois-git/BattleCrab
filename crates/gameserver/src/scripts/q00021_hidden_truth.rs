@@ -1,5 +1,4 @@
-//! Hidden Truth (21) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00021_HiddenTruth/Q00021_HiddenTruth.java`.
+//! Quest 21: Hidden Truth.
 
 use std::sync::atomic::{AtomicI32, Ordering};
 
@@ -61,7 +60,15 @@ pub struct Q00021HiddenTruth {
 impl Q00021HiddenTruth {
     fn spawn_the_duke(&self, ctx: &mut QuestCtx) {
         if handle(ctx, &self.duke, VON_HELLMAN_DUKE) == 0
-            && let Some(duke) = ctx.add_spawn(VON_HELLMAN_DUKE, 51432, -54570, -3136, 0, false, DUKE_LIFE_MS)
+            && let Some(duke) = ctx.add_spawn(
+                VON_HELLMAN_DUKE,
+                51432,
+                -54570,
+                -3136,
+                0,
+                false,
+                DUKE_LIFE_MS,
+            )
         {
             self.duke.store(duke, Ordering::Relaxed);
             ctx.broadcast_npc_text(duke, "Who awoke me?");
@@ -70,7 +77,15 @@ impl Q00021HiddenTruth {
 
     fn spawn_the_page(&self, ctx: &mut QuestCtx) {
         if handle(ctx, &self.page, VON_HELLMAN_PAGE) == 0
-            && let Some(page) = ctx.add_spawn(VON_HELLMAN_PAGE, 51608, -54520, -3168, 0, false, PAGE_LIFE_MS)
+            && let Some(page) = ctx.add_spawn(
+                VON_HELLMAN_PAGE,
+                51608,
+                -54520,
+                -3168,
+                0,
+                false,
+                PAGE_LIFE_MS,
+            )
         {
             self.page.store(page, Ordering::Relaxed);
             let text = format!(
@@ -159,10 +174,9 @@ impl QuestScript for Q00021HiddenTruth {
                 }
             }
             "31328-05.htm" => {
-                // Deliberate fix to CT_0: Java checks `isCond(6)` here, but
-                // Innocentin only offers this page at cond 7 (set once all
-                // three priests are visited), so the quest could never
-                // complete and the Q022/Q023 chain stayed blocked.
+                // Innocentin offers this page at condition 7, once all three priests are
+                // visited. The original script checks condition 6, which would make the
+                // quest impossible to finish and block quests 22 and 23.
                 if ctx.is_cond(7) && ctx.has_quest_items(&[CROSS_OF_EINHASAD]) {
                     ctx.take_items(CROSS_OF_EINHASAD, -1);
                     ctx.give_items(CROSS_OF_EINHASAD_NEXT_QUEST, 1);
@@ -182,8 +196,7 @@ impl QuestScript for Q00021HiddenTruth {
 
         let player = ctx.player;
         let page = handle(ctx, &self.page, VON_HELLMAN_PAGE);
-        // Walk step `n` (timers "1".."7"): move to PAGE_LOCS[n - 1], then arm
-        // the next step.
+        // Walks to `PAGE_LOCS[n - 1]` and starts the timer of the next step.
         let walk = |ctx: &mut QuestCtx, step: usize, next: &str, delay: u64| {
             if page == 0 {
                 return;

@@ -1,36 +1,13 @@
-//! Pet evolution / exchange / restore — the Pet Manager's three bypass verbs
-//! (`model/actor/instance/PetManager.onBypassFeedback` + `util/Evolve`).
+//! What a Pet Manager can do with pets:
 //!
-//! Found by the 2026-07-31 milestone verification pass: the port already served
-//! `petmanager/evolve.htm` and `exchange.htm` through the `Link` whitelist, so
-//! the buttons rendered — and did nothing, because no handler claimed the
-//! `evolve` / `exchange` / `restore` verbs. Serving a page is not the same as
-//! implementing the verb behind it.
+//! - `exchange <n>`: gives a collar for a Pet Exchange Ticket.
+//! - `evolve <n>`: turns a living pet of a certain level into a better one. It keeps its
+//!   name and experience but has at least the level the button asks for.
+//! - `restore <n>`: turns the collar of an evolved pet back into the normal one. The level
+//!   is read from the enchant level of the collar.
 //!
-//! - **`exchange <n>`** — hand in a Pet Exchange Ticket, get the matching pet
-//!   collar. Three pairs, no level or pet requirement.
-//! - **`evolve <n>`** — a *summoned, living* pet of the right species and level
-//!   becomes its evolved form: the old collar is destroyed with its saved row,
-//!   a new collar is added, and the new pet is summoned carrying the old one's
-//!   experience and name.
-//! - **`restore <n>`** — the reverse, and it works on an **item in the
-//!   inventory** rather than a live pet: a seasonal/evolved collar is swapped
-//!   back for its base form and the pet is summoned at the level the collar's
-//!   enchant recorded.
-//!
-//! **Java's exp handling is the load-bearing part.** `doEvolve` carries the old
-//! pet's exp across but floors it at the *new* species' exp-for-`petminLevel`
-//! ("fix for non-linear baby pet exp"), so a level-55 Wolf becomes a Great Wolf
-//! at level 55 rather than dropping to the new curve's level 1. `doRestore`
-//! reads the level out of the **collar's enchant level** — which is where the
-//! summon path stamps it — and floors that at `petminLevel` the same way.
-//!
-//! **Dist finding:** only `evolve` and `exchange` are reachable on this dist.
-//! Their pages hang off Lundy (30827), who is spawned; `restore`'s page is
-//! `36478.htm` and **npc 36478 has no spawn anywhere in `data/spawns`**. The
-//! verb is ported anyway — it lives on the shared `PetManager` class, so any
-//! pet manager would accept it, and leaving it out would be a silent gap if the
-//! NPC is ever spawned.
+//! The page for `restore` belongs to NPC 36478, which is not in the world, so players
+//! cannot use it.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::send_npc_html;
@@ -42,11 +19,9 @@ use crate::network::server_packets::{self, sm_ids};
 use crate::world::World;
 use tracing::warn;
 
-/// `MagicSkillUse(npc, 2046, 1, 1000, 600000)` — the summoning animation Java
-/// plays from the *manager*, not the player.
 const SUMMON_ANIMATION_SKILL: i32 = 2046;
 
-/// `PetManager`'s `exchange` table: ticket item → collar item.
+/// For `exchange`, as `(button, ticket, collar)`.
 const EXCHANGE: [(i32, i32, i32); 3] = [(1, 7585, 6650), (2, 7583, 6648), (3, 7584, 6649)];
 
 /// `PetManager`'s `evolve` table: `(button, take, give, min level)`.
@@ -67,9 +42,7 @@ const RESTORE: [(i32, i32, i32, i32); 5] = [
     (5, 10310, 4424, 55),  // Red Twilight Strider → Twilight Strider
 ];
 
-/// Serve one of the manager's refusal pages (`evolve_no.htm` /
-/// `restore_no.htm` / `exchange_no.htm`) — Java's answer to every failed
-/// attempt, with no system message of its own.
+/// Shows the page that says no. There is no other message.
 fn refuse(world: &mut World, client_id: u32, npc_object_id: i32, file: &str) {
     let html = crate::data::htm_cache::read_htm_for_client(
         world,
@@ -81,9 +54,7 @@ fn refuse(world: &mut World, client_id: u32, npc_object_id: i32, file: &str) {
     send_npc_html(world, client_id, npc_object_id, &html);
 }
 
-/// The numeric argument of `evolve 3` / `exchange 1` / `restore 2`. Java parses
-/// it with `Integer.parseInt` and lets a bad value throw (the bypass dies); the
-/// port drops the command with a log line instead.
+/// Reads the number from a command such as `evolve 3`.
 fn button_of(command: &str) -> Option<i32> {
     command
         .split_whitespace()
@@ -91,8 +62,7 @@ fn button_of(command: &str) -> Option<i32> {
         .and_then(|t| t.parse::<i32>().ok())
 }
 
-/// `PetManager.onBypassFeedback`'s `exchange` branch: destroy the ticket, add
-/// the collar. Java's `exchange` helper takes exactly one ticket.
+/// Takes the ticket and gives the collar.
 pub(crate) fn handle_exchange(
     world: &mut World,
     client_id: u32,
@@ -105,7 +75,7 @@ pub(crate) fn handle_exchange(
         return;
     };
     let Some(&(_, ticket, collar)) = EXCHANGE.iter().find(|(b, ..)| *b == button) else {
-        return; // Java's switch has no default — nothing happens.
+        return;
     };
     let has_ticket = world
         .objects
@@ -127,7 +97,6 @@ pub(crate) fn handle_exchange(
     inventory::send_inventory_item_list(world, player_oid);
 }
 
-/// `Evolve.doEvolve`: the summoned pet becomes its evolved form.
 pub(crate) fn handle_evolve(
     world: &mut World,
     client_id: u32,
@@ -147,8 +116,7 @@ pub(crate) fn handle_evolve(
     }
 }
 
-/// `Evolve.doRestore`: an evolved/seasonal collar in the inventory is swapped
-/// back for its base form and summoned.
+/// Turns an evolved collar in the bag back into the normal one and summons the pet.
 pub(crate) fn handle_restore(
     world: &mut World,
     client_id: u32,
@@ -168,8 +136,7 @@ pub(crate) fn handle_restore(
     }
 }
 
-/// Port of `Evolve.doEvolve`. `false` on any refusal, which the caller turns
-/// into `evolve_no.htm` — Java has no per-reason message here.
+/// Turns the pet into its evolved form. Returns false if that is not possible.
 fn do_evolve(
     world: &mut World,
     player_oid: i32,
@@ -178,12 +145,11 @@ fn do_evolve(
     give: i32,
     min_level: i32,
 ) -> bool {
-    // A pet must be **out**: evolution reads its live exp and species.
+    // The pet must be out.
     let Some(pet_oid) = crate::game_loop::servitor::pet_of(world, player_oid) else {
         return false;
     };
-    // Java `Evolve` calls a dead pet here an exploit attempt and punishes
-    // with `DEFAULT_PUNISH`.
+    // The button does not work for a dead pet, so the request is forged.
     if world
         .objects
         .get_component::<crate::model::components::stats::Vitals>(&pet_oid)
@@ -223,13 +189,11 @@ fn do_evolve(
     if world.data.pet_data.by_item_id(give).is_none() {
         return false;
     }
-    // Java keeps the pet's *name* across the evolution (the html says so).
+    // The new pet keeps the name.
     let old_name = crate::game_loop::servitor::given_name(world, pet_oid).map(str::to_owned);
     let old_pos = maybe_position(world, pet_oid);
 
-    // `unSummon` then `destroyControlItem(player, true)`: the old collar and
-    // its saved row both go, or the evolved pet would inherit the old one's
-    // stored state on the next summon.
+    // The saved pet must be deleted too. Otherwise the new one would get its data.
     crate::game_loop::servitor::unsummon_servitor(world, player_oid);
     destroy_collar(world, player_oid, collar_object_id);
 
@@ -238,9 +202,8 @@ fn do_evolve(
     else {
         return false;
     };
-    // "Fix for non-linear baby pet exp": floor the carried exp at the *new*
-    // species' exp for `min_level`, so a qualifying pet never lands below the
-    // level it evolved at.
+    // The new species may need more experience for this level, so the pet gets at least
+    // that much.
     let floor = world
         .data
         .pet_data
@@ -258,7 +221,6 @@ fn do_evolve(
     )
 }
 
-/// Port of `Evolve.doRestore`.
 fn do_restore(
     world: &mut World,
     player_oid: i32,
@@ -267,8 +229,7 @@ fn do_restore(
     give: i32,
     min_level: i32,
 ) -> bool {
-    // Unlike evolve this works off an *item*, and Java does not require (or
-    // check) a summoned pet — the collar carries everything it needs.
+    // No pet has to be out. The collar is enough.
     let Some((collar_object_id, enchant)) = world
         .objects
         .get_component::<Inventory>(&player_oid)
@@ -284,8 +245,7 @@ fn do_restore(
     {
         return false;
     }
-    // The collar's **enchant level is the pet's level** (the summon path stamps
-    // it there), floored at `petminLevel`.
+    // The enchant level of the collar is the level of the pet.
     let level = enchant.max(min_level);
 
     destroy_collar(world, player_oid, collar_object_id);
@@ -317,9 +277,7 @@ fn do_restore(
     )
 }
 
-/// Drop a collar and the pet row keyed to it (Java
-/// `Pet.destroyControlItem(owner, evolve = true)` — the `true` is what also
-/// deletes the `pets` row, so the new pet starts clean).
+/// Destroys a collar and deletes its pet.
 fn destroy_collar(world: &mut World, player_oid: i32, collar_object_id: i32) {
     if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player_oid) {
         inv.remove_by_object_id(collar_object_id, 1);
@@ -334,14 +292,8 @@ fn destroy_collar(world: &mut World, player_oid: i32, collar_object_id: i32) {
     inventory::send_inventory_item_list(world, player_oid);
 }
 
-/// The shared tail of both flows: seed the saved row so the normal summon path
-/// brings the new pet up at the carried experience, summon it, and play Java's
-/// manager-cast animation.
-///
-/// Seeding the row rather than post-patching the live pet is what keeps this
-/// consistent with every other summon: `summon_pet` reads the row for level,
-/// exp, HP/MP and food, so the evolved pet is built exactly like a re-summoned
-/// one instead of by a parallel construction that could drift.
+/// Summons the new pet with the given experience. Its data is written first, so that the
+/// pet can be summoned like any other.
 fn summon_evolved(
     world: &mut World,
     player_oid: i32,
@@ -362,9 +314,8 @@ fn summon_evolved(
                 collar_object_id,
                 name: name.unwrap_or_default(),
                 level,
-                // Java sets the new pet to full HP/MP/food; `summon_pet` clamps
-                // these to the recomputed maxima, so "very large" is simply
-                // "full" without having to know the new species' stats here.
+                // This means full. The values are lowered to the maximum when the pet is
+                // summoned.
                 cur_hp: f64::MAX,
                 cur_mp: f64::MAX,
                 exp,
@@ -380,9 +331,7 @@ fn summon_evolved(
     let Some(pet_oid) = crate::game_loop::servitor::summon_pet(world, player_oid) else {
         return false;
     };
-    // `petSummon.spawnMe(oldX, oldY, oldZ)` — the new pet appears where the old
-    // one stood, not beside the owner. The region index has to follow the move
-    // or the pet would stay listed in the cell `spawn_npc_at` chose.
+    // The new pet appears where the old one was. Its region must be updated too.
     if let Some(pos) = at {
         if let Some(p) = world
             .objects
@@ -392,12 +341,9 @@ fn summon_evolved(
         }
         crate::game_loop::space::visibility::update_npc_region(world, pet_oid);
     }
-    // `item.setEnchantLevel(petSummon.getLevel())` — the collar records the
-    // level, which is what a later `restore` reads back out.
+    // The collar shows the level, and `restore` reads it from there.
     crate::game_loop::servitor::sync_collar_enchant(world, player_oid, pet_oid);
 
-    // `MagicSkillUse(npc, 2046, …)` is cast **by the manager**, plus the
-    // summoning system message.
     if let Some(npc_pos) = maybe_position(world, npc_object_id) {
         let anim = server_packets::magic_skill_use_raw(
             (npc_object_id, npc_pos.x, npc_pos.y, npc_pos.z),
@@ -414,10 +360,8 @@ fn summon_evolved(
     true
 }
 
-/// The level whose exp bracket `exp` falls in, for the species the collar
-/// names. Without this the seeded row would say "level 1" and `summon_pet`
-/// would floor the carried exp back down to it, losing the whole point of the
-/// evolution.
+/// The level that belongs to the experience. Without it the pet would start at level 1 and
+/// lose its experience.
 fn level_for_exp(world: &World, player_oid: i32, collar_object_id: i32, exp: i64) -> i32 {
     let Some(item_id) = inventory::item_id_of(world, player_oid, collar_object_id) else {
         return 1;
@@ -425,14 +369,8 @@ fn level_for_exp(world: &World, player_oid: i32, collar_object_id: i32, exp: i64
     let Some(t) = world.data.pet_data.by_item_id(item_id) else {
         return 1;
     };
-    // The highest level in the species' own table whose exp floor `exp` still
-    // covers (Java `PetStat.addExp` → the level the pet ends on).
-    //
-    // **Not a `while level_row(level + 1).is_some()` walk**: `level_row`
-    // deliberately clamps *up* — past the top row it keeps returning the top —
-    // while `exp_for_level` is an exact lookup returning 0 for a missing level,
-    // so `0 <= exp` holds forever and such a loop never terminates. That hang
-    // was real; it cost a test run.
+    // The highest level whose experience is reached. Counting up with `level_row` would
+    // never end, because it returns the last row for every level above the maximum.
     t.levels
         .iter()
         .filter(|(_, row)| row.exp <= exp)

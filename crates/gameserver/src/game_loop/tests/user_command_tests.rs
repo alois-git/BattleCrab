@@ -1,6 +1,5 @@
-//! The `/command` bar (`BypassUserCmd`) — the G15.5 sweep that wired every
-//! handler this Java build registers. `/loc` and `/unstuck` have their own
-//! coverage in `teleport_cmds_tests`.
+//! The `/` commands of the client. `/loc` and `/unstuck` are tested in
+//! `teleport_cmds_tests`.
 
 use super::*;
 use crate::game_loop::client::user_commands;
@@ -36,13 +35,10 @@ fn mk_clan(id: i32, name: &str, ally_id: i32, ally_name: &str) -> Clan {
         crest_id: 0,
         crest_large_id: 0,
         ally_crest_id: 0,
-        blood_alliance_count: 0,
     }
 }
 
-/// **`/time` reports the in-game clock**, with the night variant of the message
-/// after dark. The clock is a pure function of wall time, so the test asserts
-/// the pairing rather than a fixed hour.
+/// At night the message is a different one.
 #[test]
 fn time_reports_the_game_clock() {
     let (mut world, ..) = test_world();
@@ -77,8 +73,6 @@ fn time_reports_the_game_clock() {
     assert_eq!(hour, "0");
 }
 
-/// **`/partyinfo` names the loot rule only when in a party.** Solo it is just
-/// the header and Java's trailing blank line.
 #[test]
 fn party_info_reports_the_loot_rule() {
     let (mut world, ..) = test_world();
@@ -113,9 +107,8 @@ fn party_info_reports_the_loot_rule() {
     );
 }
 
-/// **The clan-war lists show only *one-directional* wars.** Java's SQL excludes
-/// the clans that declared back (those belong to the mutual list, whose id 90 is
-/// shadowed by `InstanceZone` in this build). A clanless player is told so.
+/// The lists contain only the wars that one side has declared. A player without a clan gets
+/// a message instead.
 #[test]
 fn clan_war_lists_exclude_mutual_wars() {
     use crate::model::clan::ClanWarDeclaration;
@@ -160,7 +153,6 @@ fn clan_war_lists_exclude_mutual_wars() {
     );
 }
 
-/// **`/clanpenalty` lists the live penalties**, or says there are none.
 #[test]
 fn clan_penalty_lists_active_penalties() {
     let (mut world, ..) = test_world();
@@ -193,8 +185,7 @@ fn clan_penalty_lists_active_penalties() {
     );
 }
 
-/// **`/olympiadstat` is a noble's own record** (CT_0 `OlympiadStat`): anyone
-/// else is told it is for nobles.
+/// `/olympiadstat` works only for nobles.
 #[test]
 fn olympiad_stat_shows_a_nobles_own_record() {
     let (mut world, ..) = test_world();
@@ -207,7 +198,11 @@ fn olympiad_stat_shows_a_nobles_own_record() {
         vec![server_packets::sm_ids::THIS_COMMAND_CAN_ONLY_BE_USED_BY_A_NOBLESSE]
     );
 
-    world.objects.get_component_mut::<Player>(&3001).unwrap().is_noble = true;
+    world
+        .objects
+        .get_component_mut::<Player>(&3001)
+        .unwrap()
+        .is_noble = true;
     cmd(&mut world, 1, 109);
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
@@ -217,8 +212,7 @@ fn olympiad_stat_shows_a_nobles_own_record() {
     );
 }
 
-/// **`/siegestatus` is for noble clan leaders in a running siege.** Everyone
-/// else — including a noble leader with no siege — gets the refusal.
+/// `/siegestatus` works only for noble clan leaders during their siege.
 #[test]
 fn siege_status_needs_a_noble_leader_in_a_siege() {
     let (mut world, ..) = test_world();

@@ -1,10 +1,9 @@
-//! CT_0 `ai/areas/KetraOrcOutpust/KetraOrcSupport` and
-//! `ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport`: the same seven service
-//! NPCs in each village, with their own ids, marks and buff currency.
+//! The seven service NPCs of the Ketra Orc and Varka Silenos villages. Both villages have
+//! the same ones, with their own ids, marks and currency for buffs.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
-/// `BUFF` — event digit → (skill, cost in horns/seeds). Same for both tribes.
+/// Each button's skill and its price in horns or seeds. The same for both tribes.
 const BUFFS: [(i32, i64); 8] = [
     (4359, 2), // 1: Focus
     (4360, 2), // 2: Death Whisper
@@ -137,27 +136,26 @@ fn on_event(ctx: &mut QuestCtx, tribe: &Tribe, event: &str) -> Option<String> {
     None
 }
 
-/// `TeleporterData.getHolder(npc, "list<alliance level>")`. CT_0 only has
-/// `list1` and `list2`, while its pages offer the link at levels 4 and 5, so
-/// there it opens nothing.
+/// Shows the teleports of allies: `list1` at alliance level 4, and `list2` with more places
+/// at level 5.
 fn show_teleports(ctx: &mut QuestCtx, tribe: &Tribe) {
-    let list_name = format!("list{}", alliance_level(ctx, tribe));
-    if ctx.world.data.teleporters.holder(ctx.npc_id, &list_name).is_none() {
-        return;
-    }
+    let list_name = match alliance_level(ctx, tribe) {
+        4 => "list1",
+        5 => "list2",
+        _ => return,
+    };
     let bypass = format!("npc_{}_teleport", ctx.npc);
     crate::game_loop::npc::teleporter::show_teleport_list(
         ctx.world,
         ctx.client_id,
         ctx.player,
         ctx.npc,
-        &list_name,
+        list_name,
         &bypass,
     );
 }
 
-/// `npc.doCast(buff)` + the HP/MP top-up that keeps the buffer from running
-/// dry (Java `setCurrentHpMp(max, max)` after every cast).
+/// The buffer casts the buff and gets its HP and MP back, so that it never runs out.
 fn cast_buff(ctx: &mut QuestCtx, skill_id: i32) {
     let npc = ctx.npc;
     let player = ctx.player;

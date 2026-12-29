@@ -1,5 +1,5 @@
-//! Augmenting (CT_0 refine packets): the make and cancel windows, the costs
-//! and checks, the roll, and the options an augmentation grants while worn.
+//! Augmenting items: the windows, the costs, the roll and the bonuses while the item is
+//! worn.
 
 use super::*;
 use crate::model::inventory::Inventory;
@@ -16,9 +16,9 @@ const SMITH: i32 = NPC_OID;
 /// the options 1 and 7281.
 const FIRST_STATS: [i32; 8] = [99, 99, 99, 100, 0, 0, 0, 0];
 
-/// A level-46 player holding a Samurai Longsword, a level-46 life stone,
-/// `gemstones` Gemstone D and `adena`, who has just spoken to a smith, with CT_0's item and augmentation
-/// tables loaded. Returns the weapon, life stone and gemstone object ids.
+/// A player of level 46 who has just talked to a smith and has a Samurai Longsword, a life
+/// stone, gemstones and adena. Returns the object ids of the weapon, the life stone and the
+/// gemstones.
 fn augment_world(
     gemstones: i64,
     adena: i64,
@@ -33,8 +33,8 @@ fn augment_world(
     add_test_npc(&mut world, SMITH, 30678, "Folk", 70, 0, 0, 0);
     let last_npc = crate::model::components::player::LastFolkNpc(SMITH);
     world.objects.add_components(&PLAYER, last_npc);
-    // A level-46 character's B-grade expertise: an augment bonus only works
-    // within it (CT_0 `refreshExpertisePenalty`).
+    // The bonus of an augmentation only works if the character has the expertise for the
+    // grade of the item.
     world
         .objects
         .get_component_mut::<crate::model::components::skills::SkillBook>(&PLAYER)
@@ -534,8 +534,7 @@ fn refine_cancel_on_a_worn_weapon_unequips_it_and_drops_its_option_bonuses() {
     let base_p_def = pcs(&world, PLAYER).p_def;
     items::handle_use_item(&mut world, 1, &use_item_body(weapon));
     assert!(
-        // The template-less fixture's naked P.Def sits on CT_0's floor of 1
-        // (`validateValue(…, 1, …)`), which the +200 lifts it off.
+        // Without a template the base P.Def is 1, and the option adds 200.
         pcs(&world, PLAYER).p_def >= base_p_def + 199.0,
         "worn: bonus on"
     );
@@ -553,10 +552,7 @@ fn refine_cancel_on_a_worn_weapon_unequips_it_and_drops_its_option_bonuses() {
     assert_eq!(pcs(&world, PLAYER).p_def, base_p_def, "bonus gone");
 }
 
-/// **An augmented weapon's options pump the wearer's stats while it is worn.**
-/// CT_0's equip listener calls `Augmentation.applyBonus` before the stat
-/// recompute, and the unequip listener `removeBonus` — so the two option ids
-/// behave like a pair of passive buffs tied to the item.
+/// The two options of an augmentation work like passive buffs as long as the item is worn.
 #[test]
 fn augment_options_apply_while_the_item_is_equipped() {
     use crate::data::item_data::SLOT_R_HAND;
@@ -614,8 +610,7 @@ fn augment_options_apply_while_the_item_is_equipped() {
     items::handle_use_item(&mut world, 1, &use_item_body(9500));
     let equipped_p_def = pcs(&world, 3001).p_def;
     let equipped_p_atk = pcs(&world, 3001).p_atk;
-    // The template-less fixture's naked P.Def/P.Atk sit on CT_0's floor of 1
-    // (`validateValue(…, 1, …)`), which the options lift them off.
+    // Without a template the base P.Def and P.Atk are 1.
     assert!(
         equipped_p_def >= base_p_def + 199.0,
         "the +200 P.Def option applied (was {base_p_def}, now {equipped_p_def})"

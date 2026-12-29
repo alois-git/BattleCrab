@@ -1,10 +1,8 @@
-//! Falling damage (`EnableFallingDamage`), with the rule of the official C4
-//! server.
+//! Damage from falling (`EnableFallingDamage`), with the rule of the official C4 server.
 //!
-//! A walking player follows the ground of the geodata, so stepping off a cliff
-//! shows as a sudden descent. The descent is added up over 800 ms. Only the
-//! server's own steps count: a teleport, a boat, a fly skill or a position sent
-//! by the client can never look like a fall.
+//! A walking player follows the ground, so stepping off a cliff is a sudden way down. The
+//! height is added up over 800 ms. Only the server's own steps count, so a teleport, a boat
+//! or a position sent by the client never looks like a fall.
 
 use crate::data::zone_data::ZoneKind;
 use crate::game_loop::abnormal::is_hp_blocked;
@@ -29,7 +27,10 @@ const WATER_DAMAGE_SHARE: f64 = 0.1;
 pub(crate) fn add_descents(world: &mut World, descents: &[(i32, i32)]) {
     let now = world.tick;
     for &(player_oid, descent) in descents {
-        if let Some(recent) = world.objects.get_component_mut::<RecentDescent>(&player_oid) {
+        if let Some(recent) = world
+            .objects
+            .get_component_mut::<RecentDescent>(&player_oid)
+        {
             recent.height += descent;
         } else {
             world.objects.add_components(
@@ -43,12 +44,11 @@ pub(crate) fn add_descents(world: &mut World, descents: &[(i32, i32)]) {
     }
 }
 
-/// `(excess / 10)²`, where the excess is what the fall has over the safe height
-/// of the class. Acrobatics (173) has a negative `Stat::Fall`, which reduces the
-/// excess.
+/// The damage is `(excess / 10)²`, where the excess is the height above what is safe for
+/// the class. Acrobatics (173) lowers the excess.
 ///
-/// For example, a Human Fighter (safe height 250) who falls from 450 loses
-/// (200 / 10)² = 400 HP.
+/// For example, a Human Fighter (safe height 250) who falls 450 units loses (200 / 10)² =
+/// 400 HP.
 pub(crate) fn fall_damage(world: &World, player_oid: i32, fall_height: i32) -> f64 {
     if !world.cfg.general.enable_falling_damage || fall_height <= MIN_FALL_HEIGHT {
         return 0.0;
@@ -93,9 +93,7 @@ pub(crate) fn falling_damage_tick(world: &mut World) {
             }
         });
     for (player_oid, fall_height) in due {
-        world
-            .objects
-            .remove_component::<RecentDescent>(&player_oid);
+        world.objects.remove_component::<RecentDescent>(&player_oid);
         let is_flying = world
             .objects
             .get_component::<Player>(&player_oid)

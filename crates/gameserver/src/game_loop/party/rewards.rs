@@ -1,14 +1,8 @@
 //! XP/SP distribution for a party's damage share of one kill.
 
-// ---------------------------------------------------------------------------
-// Party rewards (`Party.distributeXpAndSp` + `distributeItem`/`distributeAdena`)
-// ---------------------------------------------------------------------------
-
-/// XP/SP for one party's damage share against one kill — the party branch of
-/// `Attackable.calculateRewards` + `Party.distributeXpAndSp`.
-/// `base_exp`/`base_sp` already carry `partyDmg/totalDamage × partyMul ×
-/// level-gap` (the caller ports `calculateExpAndSp`); this adds the party
-/// bonus ladder and splits by level².
+/// Shares the experience and SP of a kill among the party. `base_exp` and `base_sp` are
+/// what the party earned. The bonus for its size is added here, and then every member gets
+/// a share by the square of the level.
 use crate::world::World;
 pub(crate) fn distribute_xp_and_sp(
     world: &mut World,
@@ -45,7 +39,7 @@ pub(crate) fn distribute_xp_and_sp(
     );
     for &(member, level) in rewarded {
         if !valid.contains(&member) {
-            continue; // Java: `member.addExpAndSp(0, 0)` — a no-op here.
+            continue;
         }
         let pre = (level as f64) * (level as f64) / sq_level_sum;
         let share = pre * crate::game_loop::servitor::exp_share_beside_servitor(world, member);

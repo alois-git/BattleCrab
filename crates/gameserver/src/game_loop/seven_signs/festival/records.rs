@@ -9,9 +9,7 @@ use crate::game_loop::npc;
 use crate::game_loop::party;
 use crate::game_loop::quests::QuestCtx;
 use crate::geo::distance::within_3d;
-use crate::model::festival::{
-    BLOOD_OFFERING, FESTIVAL_COUNT, LEVEL_SCORES, RoomKey, record_index,
-};
+use crate::model::festival::{BLOOD_OFFERING, FESTIVAL_COUNT, LEVEL_SCORES, RoomKey, record_index};
 use crate::model::rift::DIMENSIONAL_FRAGMENT;
 use crate::model::seven_signs::Cabal;
 use crate::network::server_packets::{self, sm_ids};
@@ -44,10 +42,16 @@ pub(super) fn register(
     let Some(members) = party::party_members(world, speaker).filter(|m| m[0] == speaker) else {
         return Some("only_the_leader_registers");
     };
-    if members.iter().any(|&member| !shares_festival(world, member, own_memo)) {
+    if members
+        .iter()
+        .any(|&member| !shares_festival(world, member, own_memo))
+    {
         return Some("not_everybody_participated");
     }
-    if members.iter().any(|&member| world.seven_signs.player_cabal(member) != key.side) {
+    if members
+        .iter()
+        .any(|&member| world.seven_signs.player_cabal(member) != key.side)
+    {
         helpers::send_sm_bare_to_player(
             world,
             speaker,
@@ -70,7 +74,11 @@ pub(super) fn register(
         super::remove_offerings(world, member);
         memo::remove(world, member);
     }
-    let is_record = score > world.festival.highest_record(key.side, key.festival_id).score;
+    let is_record = score
+        > world
+            .festival
+            .highest_record(key.side, key.festival_id)
+            .score;
     if is_record {
         write_record(world, key, &members, score, (elapsed_ms / 1000) as i32);
         recompute_side_points(world);
@@ -103,12 +111,16 @@ fn write_record(
     score: i64,
     elapsed_seconds: i32,
 ) {
-    let names: Vec<String> =
-        members.iter().map(|&member| helpers::player_name_or_empty(world, member)).collect();
+    let names: Vec<String> = members
+        .iter()
+        .map(|&member| helpers::player_name_or_empty(world, member))
+        .collect();
     let date_ms = world.now_millis();
     let cycle = world.festival.signs_cycle;
     let records = world.festival.records.entry(cycle).or_default();
-    let record = records.entry(record_index(key.side, key.festival_id)).or_default();
+    let record = records
+        .entry(record_index(key.side, key.festival_id))
+        .or_default();
     record.festival_id = key.festival_id;
     record.cabal = key.side;
     record.cycle = cycle;
@@ -123,8 +135,14 @@ fn write_record(
 /// The side with the higher score in a level range. A tie gives nobody the
 /// range.
 pub(super) fn leading_side(world: &World, festival_id: usize) -> Cabal {
-    let dawn = world.festival.highest_record(Cabal::Dawn, festival_id).score;
-    let dusk = world.festival.highest_record(Cabal::Dusk, festival_id).score;
+    let dawn = world
+        .festival
+        .highest_record(Cabal::Dawn, festival_id)
+        .score;
+    let dusk = world
+        .festival
+        .highest_record(Cabal::Dusk, festival_id)
+        .score;
     match dawn.cmp(&dusk) {
         std::cmp::Ordering::Greater => Cabal::Dawn,
         std::cmp::Ordering::Less => Cabal::Dusk,
@@ -152,15 +170,18 @@ fn shout_result(world: &World, key: RoomKey, guide: i32, leader: i32, score: i64
     npc::say::npc_shout_text(world, guide, &text);
 }
 
-// --- the invitation to the Rift ----------------------------------------------------
-
 /// The invited members who are still in the leader's party. The invitation is
 /// used up.
 fn accept_rift_offer(world: &mut World, leader: i32) -> Option<Vec<i32>> {
     let invited = memo::read_rift_offer(world, leader)?;
     let members = party::party_members(world, leader).filter(|m| m[0] == leader)?;
     memo::remove_rift_offer(world, leader);
-    Some(members.into_iter().filter(|member| invited.contains(member)).collect())
+    Some(
+        members
+            .into_iter()
+            .filter(|member| invited.contains(member))
+            .collect(),
+    )
 }
 
 pub(super) fn take_party_to_the_rift(world: &mut World, leader: i32) -> Option<&'static str> {

@@ -1,13 +1,11 @@
-//! Path to become a Scavenger (417) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00417_PathOfTheScavenger/Q00417_PathOfTheScavenger.java`.
+//! Quest 417: Path to become a Scavenger.
 //!
-//! Mion hands out one of three errand items at random (Bronk's ingot, Shari's
-//! axe or Zimenf's potion). The `id` var counts errands in its tens and Mion's
-//! small talk in its units. Honey bears and tarantulas pay the first player who
-//! hit them, if anybody used Spoil on them.
+//! Mion hands out one of three items at random: Bronk's ingot, Shari's axe or Zimenf's
+//! potion. The tens digit of the `id` variable counts the errands, its ones digit Mion's
+//! small talk. Honey bears and tarantulas pay the first player who hit them, if anybody
+//! used Spoil on them.
 //!
-//! At cond 8 Toma offers two endings, Raut's (`30556-05b`) or Yasheni's
-//! (`30556-06b`).
+//! At condition 8 Toma offers two endings, Raut's (`30556-05b`) or Yasheni's (`30556-06b`).
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -213,7 +211,8 @@ impl QuestScript for Q00417PathOfTheScavenger {
                     htmltext = "30519-07.htm".into();
                 } else if refusals == 2 {
                     ctx.set_var("id", (id + 1).to_string());
-                } else if ctx.has_at_least_one_quest_item(&[SHARI_AXE, ZIMENF_POTION, BRONK_INGOT]) {
+                } else if ctx.has_at_least_one_quest_item(&[SHARI_AXE, ZIMENF_POTION, BRONK_INGOT])
+                {
                     htmltext = "30519-10.htm".into();
                     ctx.set_cond(4, true);
                     ctx.take_items(SHARI_AXE, -1);

@@ -1,5 +1,4 @@
-//! Vanquish Remnants (326) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00326_VanquishRemnants/Q00326_VanquishRemnants.java`.
+//! Quest 326: Vanquish Remnants.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -42,7 +41,9 @@ impl QuestScript for Q00326VanquishRemnants {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[20053, 20437, 20058, 20436, 20061, 20439, 20063, 20066, 20438]
+        &[
+            20053, 20437, 20058, 20436, 20061, 20439, 20063, 20066, 20438,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -66,7 +67,12 @@ impl QuestScript for Q00326VanquishRemnants {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30435-01.htm" } else { "30435-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30435-01.htm"
+                } else {
+                    "30435-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let red_badges = ctx.quest_items_count(RED_CROSS_BADGE);
@@ -78,7 +84,10 @@ impl QuestScript for Q00326VanquishRemnants {
                     ctx.take_items(BLUE_CROSS_BADGE, -1);
                     ctx.take_items(BLACK_CROSS_BADGE, -1);
                     let bonus = if badges_sum >= 10 { 4320 } else { 0 };
-                    ctx.give_adena(red_badges * 46 + blue_badges * 52 + black_badges * 58 + bonus, true);
+                    ctx.give_adena(
+                        red_badges * 46 + blue_badges * 52 + black_badges * 58 + bonus,
+                        true,
+                    );
                     if badges_sum >= 100 {
                         if !ctx.has_quest_items(&[BLACK_LION_MARK]) {
                             htmltext = "30435-06.htm".into();

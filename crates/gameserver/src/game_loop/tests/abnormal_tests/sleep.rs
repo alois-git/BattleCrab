@@ -16,13 +16,8 @@ fn sleep_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     (world, db, l)
 }
 
-/// The bug this fixes: a slept player stayed action-blocked while the mob that
-/// slept them beat on them. Java's `PlayerStatus.reduceHp` calls
-/// `stopEffectsOnDamage()` on every hit, so the first blow wakes them.
-///
-/// The stun in the same world is the control: it carries no `<removedOnDamage>`
-/// tag and must survive the identical hit, proving the removal keys off the tag
-/// rather than clearing crowd control wholesale.
+/// The stun has no `<removedOnDamage>` tag, so it must survive the same hit that ends the
+/// sleep.
 #[test]
 fn a_hit_wakes_a_slept_player_but_leaves_a_stun_alone() {
     let (mut world, _db, _l) = sleep_world();
@@ -53,11 +48,8 @@ fn a_hit_wakes_a_slept_player_but_leaves_a_stun_alone() {
     let (mut world, _db, _l) = sleep_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 50, 0);
-    // `BreakStun` is turned **off** here deliberately. It ships `True` on this
-    // dist — the comment that used to sit here claimed the opposite — and gives
-    // every non-DoT hit a 1-in-14 chance to free a stunned target. That is a
-    // *different* mechanic (`Formulas.calcStunBreak`, tested separately); left
-    // on, it would make the assertion below fail one time in fourteen.
+    // With `alt_game_stun_break` on, each hit has a 1 in 14 chance to end the stun, which
+    // would make this test fail at random.
     world.cfg.character.alt_game_stun_break = false;
     land(&mut world, STUN_ID, VICTIM);
     combat::apply_physical_damage(&mut world, CASTER, VICTIM, 10.0, false, false);
@@ -68,8 +60,6 @@ fn a_hit_wakes_a_slept_player_but_leaves_a_stun_alone() {
     );
 }
 
-/// The same tag on a slept **mob**: the first blow wakes it so it can fight
-/// back, which is what makes sleep a pull tool rather than a permanent lock.
 #[test]
 fn a_hit_wakes_a_slept_monster() {
     let (mut world, _db, _l) = sleep_world();
@@ -89,10 +79,7 @@ fn a_hit_wakes_a_slept_monster() {
     );
 }
 
-/// Java's one asymmetry between the two `reduceHp` overrides:
-/// `CreatureStatus` guards the whole wake block with `!isDOT`, while
-/// `PlayerStatus` puts `stopEffectsOnDamage()` *above* its `if (!isDOT)` block.
-/// So a poison tick wakes a sleeping player but not a sleeping mob.
+/// A damage-over-time tick wakes a player, but not a monster.
 #[test]
 fn a_dot_tick_wakes_a_slept_player_but_not_a_slept_mob() {
     let (mut world, _db, _l) = sleep_world();
@@ -115,9 +102,3 @@ fn a_dot_tick_wakes_a_slept_player_but_not_a_slept_mob() {
         "but a DoT tick alone does not rouse a mob"
     );
 }
-
-// ---------------------------------------------------------------------------
-// G34 S3 — the flag-only abnormal states. Each is one `effect_flag` bit plus
-// the single Java gate that reads it; `cc_skill`'s fixtures make each bit
-// landable on demand.
-// ---------------------------------------------------------------------------

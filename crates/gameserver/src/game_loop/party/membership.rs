@@ -19,7 +19,6 @@ use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
-/// `Party.addPartyMember` (pets/CC/duel/tactical-sign hooks dropped).
 pub(crate) fn add_party_member(world: &mut World, party_id: u32, new_member: i32) {
     let Some(party) = world.parties.get(&party_id) else {
         return;
@@ -61,8 +60,6 @@ pub(crate) fn add_party_member(world: &mut World, party_id: u32, new_member: i32
         &[SmParam::Text(leader_name)],
     );
 
-    // CT_0 `broadcastToPartyMembers(player, msg)`: "C1 has joined the party"
-    // to every member but the new one, then the `PartySmallWindowAdd` entry.
     let joined_sm = server_packets::system_message_with(
         sm_ids::S1_HAS_JOINED_THE_PARTY,
         &[SmParam::Text(new_name)],
@@ -76,19 +73,16 @@ pub(crate) fn add_party_member(world: &mut World, party_id: u32, new_member: i32
             }
         }
     }
-    // `member.broadcastUserInfo()` for everyone (relation bits refresh).
+    // Everyone now sees the others as party members.
     for &m in &members {
         broadcast_user_info(world, m);
     }
 
     crate::game_loop::seven_signs::rift::on_member_joined(world, party_id);
 
-    // A member joining a channelled party gets the CC window opened (Java
-    // `addPartyMember`'s `ExOpenMPCC` tail).
     super::command_channel::on_party_member_added(world, party_id, new_member);
 
-    // The 12 s position broadcast starts with the first real member add
-    // (Java: `_positionBroadcastTask == null`), initial delay = period / 2.
+    // The positions are sent every 12 seconds from the first new member on.
     if started_broadcast {
         let seq = world.parties[&party_id].seq;
         world.scheduler.schedule(
@@ -97,10 +91,6 @@ pub(crate) fn add_party_member(world: &mut World, party_id: u32, new_member: i32
         );
     }
 }
-
-// ---------------------------------------------------------------------------
-// Leave / oust / disband / leader change
-// ---------------------------------------------------------------------------
 
 /// `PartyMessageType`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,8 +110,7 @@ pub(crate) fn handle_request_withdrawal_party(world: &mut World, client_id: u32)
             return;
         }
         remove_party_member(world, party_id, player, LeaveType::Left);
-        // CT_0 `RequestWithDrawalParty`: a party leaver also leaves their
-        // matching room.
+        // Whoever leaves the party also leaves the party room.
         super::rooms::on_party_withdraw(world, player);
     }
 }
@@ -179,8 +168,6 @@ pub(crate) fn handle_request_change_party_leader(world: &mut World, client_id: u
         .copied()
         .find(|&m| player_name_or_empty(world, m).eq_ignore_ascii_case(&name));
     let Some(target) = target else {
-        // Java answers this to the *named* player object being absent from
-        // the member list.
         send_sm_to_player(
             world,
             player,
@@ -208,8 +195,7 @@ pub(crate) fn handle_request_change_party_leader(world: &mut World, client_id: u
         party.members.swap(0, idx);
     }
     announce_new_leader(world, party_id);
-    // CC authority follows the leading party's leadership (Java
-    // `Party.setLeader`'s CC tail, SM 1589).
+    // If this party leads a command channel, its new leader also leads the channel.
     super::command_channel::on_party_leader_changed(world, party_id, player, target);
 }
 
@@ -240,7 +226,6 @@ pub(super) fn announce_new_leader(world: &mut World, party_id: u32) {
     }
 }
 
-/// `Party.removePartyMember(player, type)`.
 pub(crate) fn remove_party_member(
     world: &mut World,
     party_id: u32,
@@ -314,9 +299,8 @@ pub(crate) fn remove_party_member(
         leave_type == LeaveType::Disconnected,
     );
 
-    // The leaver's CC window closes (Java `removePartyMember`'s `ExCloseMPCC`
-    // tail). Java also leaves `CommandChannel._commandLeader` stale when the
-    // CC leader disconnects but their party survives — kept.
+    // The leader of a command channel stays the same if that player disconnects but the
+    // party goes on.
     super::command_channel::on_party_member_removed(world, party_id, leaver);
 
     if was_leader {
@@ -324,14 +308,10 @@ pub(crate) fn remove_party_member(
     }
 }
 
-/// `Party.disbandParty` — SM 203 to everyone, all windows cleared, party
-/// gone. (Java re-enters `removePartyMember` per member with `_disbanding`
-/// set; the observable packets are the dissolve SM + each member's
-/// `PartySmallWindowDeleteAll`, which this sends directly.)
+/// Dissolves the party and tells all members.
 pub(crate) fn disband_party(world: &mut World, party_id: u32) {
-    // A collapsing party takes its command channel down with it when it is
-    // the CC leader's party, or just detaches otherwise (Java
-    // `removePartyMember`'s size==1 branch).
+    // If the party leads a command channel, the channel is closed too. Otherwise the party
+    // only leaves it.
     super::command_channel::on_party_dissolving(world, party_id);
     let Some(party) = world.parties.get_mut(&party_id) else {
         return;

@@ -1,42 +1,27 @@
-//! What a creature is doing right now — attacking, casting, targeting — and
-//! the markers that gate those actions.
+//! What a creature does at the moment: attacking, casting and targeting.
 
 use bevy_ecs::component::Component;
 
-/// Swing/stance timing (Java `_attackEndTime` + `AttackStanceTaskManager`
-/// membership). `stance_until_tick` is player-only in practice (the client
-/// sword-drawn state); it stays 0 on NPCs.
+/// When the current swing ends, and until when the player holds the weapon ready. The
+/// latter stays 0 for NPCs.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct AttackState {
     /// Busy-swinging until this tick; the next swing may start once past.
     pub attack_end_tick: u64,
-    /// In combat stance until this tick — 15 s past the last swing/hit;
-    /// 0 = not in stance.
+    /// The creature is in its combat stance until this tick, 15 seconds after the last hit.
+    /// 0 means it is not.
     pub stance_until_tick: u64,
-    /// Which swing the pending `AttackHit` tasks belong to.
-    ///
-    /// Java's `CreatureAttackTaskManager.abortAttack` holds a handle on the
-    /// scheduled hit and cancels it. The port's scheduler is a plain heap with
-    /// no cancel, so an abort bumps this counter instead: every `AttackHit`
-    /// carries the value current when it was scheduled, and a hit whose value
-    /// no longer matches is a swing that was aborted after it was queued and
-    /// is dropped when it fires.
-    ///
-    /// This is equivalent to cancelling, not an approximation of it: the two
-    /// disagree only if the counter could be bumped *back*, and it only ever
-    /// increments.
+    /// Counts the swings that were aborted. Scheduled hits cannot be cancelled, so each hit
+    /// remembers this number. If the number has changed when the hit is due, its swing was
+    /// aborted and the hit does nothing.
     pub swing_seq: u64,
-    /// The running swing was charged with a soulshot that is not spent yet. It
-    /// is spent when the first hit lands, so an aborted swing keeps it.
+    /// The attack was charged with a soulshot that is not used up yet. The first hit uses
+    /// it up, so an interrupted attack keeps it.
     pub has_soulshot_to_spend: bool,
 }
 
-/// PvP flag state (Java `Player._pvpFlag` + `_pvpFlagLasts`), runtime-only —
-/// never persisted, so it lives in its own component rather than on the stored
-/// `Player`. `flag` is the broadcast value: 0 = clean, 1 = solid purple,
-/// 2 = blinking (the last seconds before it clears). `expires_tick` is when the
-/// flag drops back to 0; `PvpFlagTaskManager`'s 1 s sweep drives the 1→2→0
-/// transitions.
+/// The PvP flag of a player: 0 is off, 1 is purple and 2 blinks during the last seconds. It
+/// is not saved.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct PvpState {
     pub flag: u8,
@@ -46,16 +31,8 @@ pub struct PvpState {
     pub attacked_an_unflagged_player: bool,
 }
 
-/// Java `Playable._lockedTarget` — set by the `TargetMe` effect (Aggression
-/// 28, Aggression Aura 18) and cleared when it expires. While it is present,
-/// `Npc.onAction` refuses to let the bearer select **any other NPC**
-/// ("Failed to change enmity"), which is what makes a taunt stick on a player
-/// or summon rather than merely nudging their current target.
-///
-/// **Playables only.** Java's `TargetMe.onStart` is wrapped in
-/// `if (effected.isPlayable())`, so taunting a *monster* does nothing here —
-/// a monster's aggro comes from `AddHate`/`GetAgro` instead, which is why
-/// Aggression carries those effects too.
+/// Set by a taunt (Aggression). The player or summon cannot select any other NPC until it
+/// ends. Monsters are taunted through their hate instead.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct LockedTarget(pub i32);
 
@@ -67,81 +44,57 @@ pub struct FearSource {
     pub y: i32,
 }
 
-/// Currently targeted object id (Java `Creature._target`), player-only —
-/// NPC targeting goes through the aggro list.
+/// The target a player has selected. Monsters choose theirs from the aggro list.
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TargetRef(pub Option<i32>);
 
-/// An in-flight cast — **present only mid-cast** (Java's single NORMAL
-/// `SkillCaster` slot, `Player.cast` before stage 2). The generation counter
-/// (`Player.cast_seq`) stays on the player: it must survive across casts for
-/// the scheduler's stale-task no-op contract.
+/// The cast in progress. Only present during a cast. The cast counter is on the player,
+/// because it must survive from one cast to the next.
 #[derive(Component, Debug, Clone)]
 pub struct Casting(pub crate::model::CastState);
 
-/// A persistent AI intention (the attack loop) — **present only while set**,
-/// so the player combat tick sweeps intent-holders only.
+/// What the player keeps doing, such as attacking. Only present while there is something to
+/// do.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Intent(pub crate::model::PlayerIntent);
 
-/// The one action a busy actor holds back — Java's three queue slots
-/// (`PlayerAI._nextIntention` MOVE_TO, `Player._queuedSkill`,
-/// `AbstractAI._nextAction` equip) folded into a single presence-based slot.
-/// Written while a cast or attack swing is in flight, consumed when it stops
-/// (`stop_casting` / the `AttackFinish` task), dropped on death/teleport.
-/// The slot is last-click-wins, matching Java's observable outcomes: a move
-/// packet wipes `_queuedSkill` (`MoveBackwardToLocation.runImpl`), and a
-/// queued skill's `stopCasting` launch supersedes the saved move. Known
-/// narrowing: Java keeps the equip in its own slot and can fire it
-/// *alongside* a queued move; this single slot keeps only the last click.
+/// What the player clicked during a cast or a swing. It happens as soon as the player is
+/// free. Only the last click is kept, and death or a teleport drops it.
 #[derive(Component, Debug, Clone, Copy)]
 pub enum QueuedAction {
-    /// A move click swallowed while busy (`onIntentionMoveTo` →
-    /// `saveNextIntention`), or the move a good-skill cast interrupted
-    /// (`PlayerAI.changeIntention`).
-    Move { x: i32, y: i32, z: i32 },
-    /// `Player._queuedSkill` (`SkillUseHolder`): skill + click modifiers, no
-    /// target — the target is re-resolved from the player's *current* target
-    /// at replay, which is what lets a mid-cast re-target redirect the
-    /// queued skill.
+    /// A move that was clicked while busy, or one that a helpful skill interrupted.
+    Move {
+        x: i32,
+        y: i32,
+        z: i32,
+    },
+    /// Without a target, because the target is chosen when the skill is cast. The player
+    /// can therefore select another one in the meantime.
     Skill {
         skill_id: i32,
         ctrl: bool,
         shift: bool,
     },
-    /// An equipable `UseItem` click (Java defers it via
-    /// `NextAction(EVT_FINISH_CASTING, …)` / a swing-end schedule).
-    UseItem { item_object_id: i32 },
+    UseItem {
+        item_object_id: i32,
+    },
 }
 
-/// Java `Attackable`'s over-hit trio (`_overhitEnabled` / `_overhitDamage` /
-/// `_overhitAttacker`): a killing blow from an `<overHit>` skill banks the
-/// *excess* damage, which becomes bonus XP for whoever landed it.
-///
-/// Armed per damaging blow and disarmed by any blow that fails to kill, so it
-/// only ever survives on a corpse — exactly Java's `setOverhitValues` contract.
+/// The surplus damage of a killing blow with an over-hit skill. The attacker gets extra
+/// experience for it. A blow that does not kill clears it.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct Overhit {
     pub damage: f64,
     pub attacker: i32,
 }
 
-/// Java `Creature._disableRangedAttackEndTime` — the tick a bow/crossbow may
-/// fire again. Present only after a shot; the reload delay is
-/// `900000 / pAtkSpd` ms (`Formulas.calculateReuseTime`).
+/// When a bow can shoot again. Only present after a shot.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct RangedReload {
     pub ready_at_tick: u64,
 }
 
-/// A **summon's** charged shots — Java's `Creature._chargedShots`.
-///
-/// Java keeps that field on `Creature`, so players and summons share it; this
-/// port grew the player half first (`Player.is_charged_shot`) and only needs
-/// the summon half now. Kept as a separate component **deliberately** rather
-/// than unified: folding `Player`'s shot bits in would touch every player-shot
-/// call site for no behavioural gain — revisit only if a third shot carrier
-/// ever appears.
+/// The charged shots of a summon. Those of a player are in `Player`.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct ChargedShots {
     pub soulshot: bool,
@@ -156,34 +109,20 @@ pub struct ShotsUsedInLife {
     pub spiritshots: i32,
 }
 
-/// Java `Creature.setLethalable(false)` — this NPC cannot be finished by a
-/// lethal blow (`Lethal`/`HalfKill`). Raid bosses are immune by template; this
-/// marker is for the ones a script exempts, i.e. `ai/others/NonLethalableNpcs`'
-/// siege Headquarters (35062), which would otherwise be one Lethal Strike away
-/// from deleting a clan's whole siege investment.
+/// This NPC cannot be killed by a lethal blow. Raid bosses do not need the marker. It is
+/// for others, such as the headquarters of a siege.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct NotLethalable;
 
-/// Java `Creature.setImmobilized(true)` — a **movement-only** lock. Unlike
-/// `AdminFlags.paralyzed` (which also blocks actions), an immobilized creature
-/// can still attack and cast; it simply can't move. Used by stationary bosses
-/// like Core, which melee adjacent attackers but never chase.
+/// The creature cannot move, but it can still attack and use skills. Bosses that stay in
+/// place, such as Core, have it.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Immobilized;
 
-/// Java `Creature.disableAllSkills()` — the `_allSkillsDisabled` flag, set
-/// directly by scripts rather than by any abnormal.
-///
-/// Distinct from `hasBlockActions()` (a stun/sleep/paralyze, derived from the
-/// buff list) and from [`Immobilized`] (movement only): Java's
-/// `isAllSkillsDisabled()` is `_allSkillsDisabled || hasBlockActions()`, so
-/// this blocks **casting only** and leaves walking and swinging alone. The TvT
-/// freeze sets all three at once, which is what makes them easy to conflate.
+/// The creature cannot use skills, but it can still walk and attack.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct SkillsDisabled;
 
-/// Java `Player.setBlockActions(true)` during the 2.5 s sit-down animation.
-/// A marker rather than a flag on `Player`: it is presence-based state with a
-/// scheduled clear, exactly like `Casting`/`Movement`.
+/// The player is sitting down, which takes 2.5 seconds, and cannot do anything else.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct SitBlock;

@@ -1,6 +1,5 @@
-//! CT_0 `ai/others/HealerTrainer`: the priests who teach healers. Their
-//! skill-transfer pages exist, but in CT_0 there is never a transfer skill to
-//! learn or cleanse.
+//! The priests who teach healers. Their pages about transferring skills exist, but there is
+//! never a transfer skill to learn or reset.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::player_class;

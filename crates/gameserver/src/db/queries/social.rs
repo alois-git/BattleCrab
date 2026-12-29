@@ -21,7 +21,6 @@ pub(crate) async fn load_punishments(
         .filter_map(|row| {
             let affect = PunishmentAffect::from_name(&row.affect)?;
             let ptype = PunishmentType::from_name(&row.r#type)?;
-            // Java's `load` skips already-expired rows.
             if row.expiration > 0 && now > row.expiration {
                 return None;
             }
@@ -37,22 +36,14 @@ pub(crate) async fn load_punishments(
         })
         .collect();
 
-    // The id allocator must clear *every* persisted id, not just the still-active
-    // ones — an expired row we filtered out above may still own the max id until
-    // the operator purges it, and reusing that id would collide on INSERT.
-    // `all` (not `rows`) on purpose: an expired row we filtered out still owns
-    // its id.
+    // The next id must also be higher than the ids of the expired rows dropped above,
+    // because those rows still exist in the table.
     let loaded_max = all.iter().map(|row| row.id).max().unwrap_or(0);
     let next_id = (loaded_max + 1).max(1);
     (next_id, rows)
 }
 pub(crate) const BLOCK_RELATION: i32 = 1;
-/// **Every** character's block list — Java `BlockList.loadList`, but read in
-/// one pass at boot rather than per player, because the port keeps them in one
-/// world-level map (see `World::block_lists`).
-///
-/// Java skips a row pointing at the owner (`friendId == objId`); kept, since a
-/// self-block would make a player deaf to their own broadcast.
+/// The block lists of all characters.
 pub(crate) async fn load_all_block_lists(
     db: &DatabaseConnection,
 ) -> Vec<(i32, std::collections::HashSet<i32>)> {

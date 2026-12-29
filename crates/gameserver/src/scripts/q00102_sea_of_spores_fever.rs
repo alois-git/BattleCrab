@@ -1,5 +1,4 @@
-//! Sea of Spores Fever (102) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00102_SeaOfSporesFever/Q00102_SeaOfSporesFever.java`.
+//! Quest 102: Sea of Spores Fever.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -39,7 +38,6 @@ const ELF: i32 = 1;
 pub struct Q00102SeaOfSporesFever;
 
 impl Q00102SeaOfSporesFever {
-    /// Java `checkItem(st, itemId)`.
     fn check_item(ctx: &mut QuestCtx, item_id: i32) {
         if ctx.has_quest_items(&[item_id]) {
             ctx.take_items(item_id, 1);

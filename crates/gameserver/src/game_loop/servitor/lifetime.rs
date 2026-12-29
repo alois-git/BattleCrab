@@ -15,8 +15,7 @@ use crate::game_loop::time::TICKS_PER_SECOND;
 
 use crate::network::server_packets;
 use crate::world::World;
-/// CT_0 `SummonInfo(summon, viewer, value)` — the `NpcInfo`-opcode record
-/// others see a servitor or pet through. `None` when a component is missing.
+/// The packet that shows a pet or servitor to other players. `None` if it is gone.
 pub(crate) fn summon_info_packet(
     world: &World,
     servitor_oid: i32,
@@ -38,7 +37,6 @@ pub(crate) fn summon_info_packet(
     let speeds = world
         .objects
         .get_component::<components::stats::Speeds>(&servitor_oid)?;
-    // `getOwner().isOnline() ? getOwner().getName() : ""`.
     let owner_name = world
         .objects
         .get_component::<crate::model::Player>(&link.owner_object_id)
@@ -51,7 +49,7 @@ pub(crate) fn summon_info_packet(
         != 0;
     let is_attackable_by_viewer = betrayed
         || crate::game_loop::combat::target::is_auto_attackable(world, viewer_oid, servitor_oid);
-    // `Summon.getPvpFlag()` / `getKarma()` are the owner's.
+    // A summon has the PvP flag and the karma of its owner.
     let pvp_flag = world
         .objects
         .get_component::<components::combat::PvpState>(&link.owner_object_id)
@@ -111,13 +109,8 @@ pub(crate) fn broadcast_summon_info(world: &mut World, servitor_oid: i32, summon
     }
 }
 
-/// Java `Servitor.run()` — the 5-second upkeep tick.
-///
-/// In order: lifetime countdown (expiry → "Your servitor passed away" +
-/// unsummon), the periodic upkeep item (missing → "not enough items" +
-/// unsummon), the remain-time bar, and the far-from-owner leash. Reschedules
-/// itself while the servitor lives, which is Java's `_summonLifeTask` cancelled
-/// on death/despawn.
+/// Runs every five seconds for a servitor. It leaves when its time is over or the owner has
+/// no more items to keep it. If it is too far away, it comes back to its owner.
 pub(crate) fn handle_life_tick(world: &mut World, servitor_oid: i32) {
     use crate::network::server_packets::{SmParam, sm_ids};
     let Some(link) = world
@@ -127,7 +120,7 @@ pub(crate) fn handle_life_tick(world: &mut World, servitor_oid: i32) {
     else {
         return;
     };
-    // Dead or already gone → the chain ends (Java cancels the task).
+    // A dead servitor needs no timer any more.
     if helpers::is_dead(world, servitor_oid) {
         return;
     }
@@ -145,7 +138,7 @@ pub(crate) fn handle_life_tick(world: &mut World, servitor_oid: i32) {
     let interval =
         super::consume_interval_secs(world, npc::npc_id_of(world, servitor_oid).unwrap_or(0));
     if link.consume_item_id > 0 && world.tick >= link.next_consume_tick {
-        // `destroyItemByItemId` — take the upkeep item, or fail.
+        // Take the item that keeps the servitor.
         use crate::model::inventory::Inventory;
         let have = world
             .objects
@@ -194,9 +187,7 @@ pub(crate) fn handle_life_tick(world: &mut World, servitor_oid: i32) {
         );
     }
 
-    // 4. The leash — "using same task to check if owner is in visible range".
-    // A servitor left too far behind is dragged back into follow whatever it
-    // was doing, so an ordered attack can't strand it across the map.
+    // A servitor that is too far away comes back, whatever it was doing.
     if crate::geo::distance::distance_3d(world, servitor_oid, owner)
         .is_some_and(|d| d > LEASH_DISTANCE)
     {
@@ -224,12 +215,10 @@ pub(super) fn notify_owner(
     helpers::send_sm_to_player(world, owner_oid, sm, params);
 }
 
-/// The owner left the world (logout/disconnect) — their servitor goes with
-/// them. Java stores it in `CharSummonTable` for `RestoreServitorOnReconnect`;
-/// persistence is a later slice, so this just removes it.
+/// The owner leaves the world, and the pet or servitor goes too. Its state is saved, so it
+/// can come back at the next login.
 pub(crate) fn on_owner_leave_world(world: &mut World, owner_oid: i32) {
-    // Capture the summon's state before the entity goes away — after
-    // `unsummon_servitor` there is nothing left to read it from.
+    // The state must be saved before the summon is removed.
     sync_pet_row(world, owner_oid);
     sync_summon_row(world, owner_oid);
     unsummon_servitor(world, owner_oid);

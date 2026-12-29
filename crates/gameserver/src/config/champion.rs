@@ -1,20 +1,7 @@
-//! `Custom/ChampionMonsters.ini` — port of the
-//! `CUSTOM_CHAMPION_MONSTERS_CONFIG_FILE` block of `Config.java`.
+//! `Custom/ChampionMonsters.ini`: stronger versions of ordinary monsters.
 //!
-//! A champion is an ordinary monster that rolled a lottery at spawn time
-//! (`Attackable.onRespawn`) and came up as a beefed-up, better-paying version
-//! of itself: a red team aura, a `Champion `-prefixed title, damage taken
-//! divided by [`hp`](ChampionConfig::hp), and multiplied attack / attack-speed
-//! / HP-regen / exp / drop rates.
-//!
-//! **This dist ships `ChampionEnable = True`**, which is why the feature is
-//! ported at all — `docs/SCOPE.md` files champion monsters under the Mobius
-//! `config/Custom/*` block that is out of scope "except any the operator
-//! explicitly enables". The G33 `Custom/*.ini` audit found this one enabled.
-//!
-//! `ChampionEnableInInstances` is parsed and honoured, but the instance id is
-//! always 0 on the spawn paths that exist today, so it only ever reads as
-//! "allowed" — kept so the gate is already right when instanced spawns land.
+//! When a monster spawns, it can become a champion. A champion has an aura and a title,
+//! takes less damage, hits harder and gives better rewards.
 
 use commons::config::PropertiesParser;
 
@@ -25,50 +12,40 @@ pub type ItemHolder = (i32, i64);
 
 #[derive(Debug, Clone)]
 pub struct ChampionConfig {
-    /// `ChampionEnable` — the master gate. Every other field is inert without
-    /// it, and Java re-checks it at each consumer rather than at the roll only.
     pub enable: bool,
-    /// `ChampionPassive` — champions never seed hate from the aggro scan, so
-    /// they stand still until attacked.
+    /// `ChampionPassive`: champions attack nobody on their own.
     pub passive: bool,
     /// `ChampionFrequency` — percent chance, rolled once per spawn. `0`
     /// disables the roll even when `enable` is on.
     pub frequency: i32,
-    /// `ChampionTitle` — prefixed onto the mob's title.
+    /// `ChampionTitle`: put in front of the monster's title.
     pub title: String,
-    /// `ChampionAura` — show the red team aura (`Team.RED`).
+    /// `ChampionAura`: champions have a red circle around them.
     pub aura: bool,
     /// `ChampionMinLevel` / `ChampionMaxLevel` — inclusive level window the
     /// monster's own level must fall in to be eligible.
     pub min_level: i32,
     pub max_level: i32,
-    /// `ChampionHp` — **damage divisor**, not an HP multiplier: Java leaves
-    /// max HP alone and divides every incoming hit by this instead
-    /// (`Creature.reduceCurrentHp`). `0` disables the division.
+    /// Damage to a champion is divided by this. Its maximum HP does not change. 0 turns the
+    /// division off.
     pub hp: i32,
     /// `ChampionHpRegen` — multiplies the finalized HP regen.
     pub hp_regen: f64,
-    /// `ChampionRewardsExpSp` — multiplies exp **and** sp.
     pub rewards_exp_sp: f64,
     /// `ChampionRewardsChance` / `ChampionRewardsAmount` — multiply the
     /// non-adena drop chance / amount.
     pub rewards_chance: f64,
     pub rewards_amount: f64,
-    /// `ChampionAdenasRewardsChance` / `ChampionAdenasRewardsAmount` — the
-    /// adena-only equivalents. **Java applies the chance one only inside the
-    /// `RATE_DROP_CHANCE_BY_ID` arm**, i.e. only when adena carries a per-id
-    /// rate; see `roll_drops`.
+    /// The same for adena. The chance only applies when adena has its own rate in
+    /// `DropChanceMultiplierByItemId`.
     pub adenas_rewards_chance: f64,
     pub adenas_rewards_amount: f64,
     /// `ChampionAtk` — multiplies finalized P.Atk and M.Atk.
     pub atk: f64,
     /// `ChampionSpdAtk` — multiplies finalized P.Atk speed and M.Atk speed.
     pub spd_atk: f64,
-    /// `ChampionRewardLowerLvlItemChance` / `ChampionRewardHigherLvlItemChance`
-    /// — percent chances that **suppress** the guaranteed reward item when the
-    /// champion is below / above the killer's level. See
-    /// [`suppresses_reward_items`](Self::suppresses_reward_items) for why the
-    /// polarity is the opposite of what the ini comment claims.
+    /// The chance in percent that a champion below or above the killer's level gives no
+    /// reward item, see [`suppresses_reward_items`](Self::suppresses_reward_items).
     pub reward_lower_level_item_chance: i32,
     pub reward_higher_level_item_chance: i32,
     /// `ChampionRewardItems` — `id,count;id,count` pairs appended to a
@@ -77,8 +54,7 @@ pub struct ChampionConfig {
 }
 
 impl Default for ChampionConfig {
-    /// Java `Config` defaults (the file absent): the feature off, the tuning
-    /// values at the literals `Config.java` hard-codes.
+    /// The feature is off, and the other values are those of a missing file.
     fn default() -> Self {
         Self {
             enable: false,
@@ -99,7 +75,6 @@ impl Default for ChampionConfig {
             spd_atk: 1.0,
             reward_lower_level_item_chance: 0,
             reward_higher_level_item_chance: 0,
-            // Java's default string is "4356,10", parsed the same way.
             reward_items: vec![(4356, 10)],
         }
     }
@@ -151,24 +126,12 @@ impl ChampionConfig {
         }
     }
 
-    /// The champion-extra-drop gate of `NpcTemplate.calculateDrops`, ported
-    /// **behaviour-first** because the behaviour contradicts the key names.
+    /// Whether the champion gives no extra reward item. `roll` is a random number from 0 to
+    /// 99.
     ///
-    /// Java reads:
-    /// ```text
-    /// if (victim.level < killer.level && Rnd.get(100) < LOWER)  return drops; // no reward item
-    /// if (victim.level > killer.level && Rnd.get(100) < HIGHER) return drops; // no reward item
-    /// drops.addAll(CHAMPION_REWARD_ITEMS);
-    /// ```
-    /// Both arms **skip** the reward, so each key is a *suppression* chance
-    /// even though the ini documents it as a "% Chance to obtain". On this
-    /// dist that inverts the intent exactly: `LOWER = 0` means a champion
-    /// *below* your level always pays out, and `HIGHER = 100` means one
-    /// *above* your level never does. Equal levels always pay.
-    ///
-    /// `roll` is the caller's `Rnd.get(100)` so the RNG stays on the world's
-    /// stream; it is only consumed on the arm whose level test matched, as in
-    /// Java (`&&` short-circuits).
+    /// Despite what the ini file says, the two settings are chances to get nothing. With 0
+    /// for lower levels, a champion below the killer's level always gives the item. With
+    /// 100 for higher levels, one above it never does. At equal levels it always does.
     pub fn suppresses_reward_items(&self, victim_level: i32, killer_level: i32, roll: i32) -> bool {
         if victim_level < killer_level {
             return roll < self.reward_lower_level_item_chance;
@@ -180,10 +143,7 @@ impl ChampionConfig {
     }
 }
 
-/// Java's `ChampionRewardItems` split: `id,count` pairs separated by `;`,
-/// empty segments skipped. A malformed segment is dropped rather than
-/// panicking — Java would throw and abort the whole config load, which is a
-/// worse outcome for a cosmetic custom feature.
+/// Reads `id,count;id,count`. Malformed parts are skipped.
 fn parse_reward_items(raw: &str) -> Vec<ItemHolder> {
     raw.split(';')
         .filter(|s| !s.trim().is_empty())
@@ -208,7 +168,7 @@ mod tests {
     fn loads_the_dist_file() {
         let p = PropertiesParser::load(dist(CHAMPION_MONSTERS_CONFIG_FILE));
         let c = ChampionConfig::from_parser(&p);
-        assert!(!c.enable, "ChampionEnable = False (CT_0)");
+        assert!(!c.enable, "ChampionEnable = False");
         assert!(!c.passive, "ChampionPassive = False");
         assert_eq!(c.frequency, 5);
         assert_eq!(c.title, "Champion");
@@ -246,7 +206,7 @@ mod tests {
 
     #[test]
     fn reward_item_suppression_keeps_javas_inverted_polarity() {
-        // Dist values: lower = 0, higher = 100.
+        // The delivered values are 0 for lower levels and 100 for higher ones.
         let c = ChampionConfig {
             reward_lower_level_item_chance: 0,
             reward_higher_level_item_chance: 100,
@@ -259,7 +219,7 @@ mod tests {
         // despite the ini calling 100 a "% Chance to obtain".
         assert!(c.suppresses_reward_items(40, 30, 0));
         assert!(c.suppresses_reward_items(40, 30, 99));
-        // Equal level is not covered by either arm → always pays.
+        // At equal levels the reward is always given.
         assert!(!c.suppresses_reward_items(35, 35, 0));
     }
 }

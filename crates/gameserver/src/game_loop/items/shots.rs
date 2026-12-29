@@ -12,12 +12,8 @@ use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
-/// Java `Player.addAutoSoulShot(itemId)` — arm auto-use for one shot item.
-///
-/// The list is a set: Java's `_activeSoulShots` is a `Set<Integer>`, and the
-/// toggle packet can arrive twice for the same item (the client re-sends on a
-/// re-login burst), so a second arm must not stack a duplicate that
-/// `recharge_shots` would then charge twice.
+/// Switches on the automatic use of a shot. The client can send this twice, so the item
+/// must not be added again.
 pub(crate) fn add_auto_shot(world: &mut World, object_id: i32, item_id: i32) {
     if let Some(p) = world
         .objects
@@ -28,14 +24,7 @@ pub(crate) fn add_auto_shot(world: &mut World, object_id: i32, item_id: i32) {
     }
 }
 
-/// Java `Player.removeAutoSoulShot(itemId)` — disarm auto-use for one shot
-/// item. `true` when it *was* armed.
-///
-/// Most callers drop the answer: running out of shots, or the item leaving the
-/// inventory, disarms silently. The summon path
-/// ([`servitor::shots`](crate::game_loop::servitor::shots)) needs it, because
-/// it only echoes `ExAutoSoulShot` + the deactivation message when the toggle
-/// actually went dark.
+/// Switches off the automatic use of a shot. Returns whether it was on.
 pub(crate) fn remove_auto_shot(world: &mut World, object_id: i32, item_id: i32) -> bool {
     world
         .objects
@@ -47,9 +36,8 @@ pub(crate) fn remove_auto_shot(world: &mut World, object_id: i32, item_id: i32) 
         })
 }
 
-/// The items armed for auto-use, cloned — every caller iterates the list while
-/// mutating the world (charging shots, dropping entries), which a borrow of the
-/// component cannot survive.
+/// The shots that are used automatically, copied, because the callers change the list while
+/// they go through it.
 pub(crate) fn auto_shots(world: &World, object_id: i32) -> Vec<i32> {
     world
         .objects
@@ -58,16 +46,8 @@ pub(crate) fn auto_shots(world: &World, object_id: i32) -> Vec<i32> {
         .unwrap_or_default()
 }
 
-/// Port of `handlers/itemhandlers/{SoulShots,SpiritShot,BlessedSpiritShot}.useItem`:
-/// charge the matching shot on the equipped weapon. `auto` = true is the
-/// `rechargeShots` re-entry (an item toggled for auto-use): it suppresses the
-/// enable/error chat and the not-enough message, exactly like Java gating those
-/// on `!getAutoSoulShot().contains(itemId)`. Returns whether a shot was charged.
-///
-/// Narrowing vs. Java: the `reducedSoulshot`/`reducedSoulshotChance` weapon
-/// perk (a chance to spend fewer shots) isn't modelled — no Interlude weapon in
-/// the dist declares it — and the ruby/sapphire brooch visual swap doesn't
-/// exist (no jewels), so the shot's own `<skills>` visual always plays.
+/// Charges the weapon with a shot. With `auto` the shot was used automatically, and the
+/// player gets no messages about it. Returns whether the weapon was charged.
 pub(crate) fn charge_shot(
     world: &mut World,
     object_id: i32,
@@ -124,7 +104,7 @@ pub(crate) fn charge_shot(
         return false;
     }
 
-    // Grade must match (`getCrystalTypePlus`).
+    // The shot must have the grade of the weapon.
     let weapon_grade = world
         .data
         .item_data
@@ -147,7 +127,7 @@ pub(crate) fn charge_shot(
         return false;
     }
 
-    // Already charged → no-op (also how the auto path avoids re-spending).
+    // Already charged.
     if world
         .objects
         .get_component::<Player>(&object_id)
@@ -156,7 +136,7 @@ pub(crate) fn charge_shot(
         return false;
     }
 
-    // Consume the shots; not enough → drop auto-use for this item.
+    // Without enough shots the automatic use is switched off.
     let have = world
         .objects
         .get_component::<Inventory>(&object_id)
@@ -199,10 +179,7 @@ pub(crate) fn charge_shot(
     true
 }
 
-/// Port of `clientpackets/RequestAutoSoulShot.runImpl` (player-shot branch —
-/// summon shots aren't in scope): toggle a shot item into the auto-use set.
-/// CT_0 body: `itemId:i32, type:i32` where `type` is `1` = on, `0` = off (any
-/// other value does nothing).
+/// `RequestAutoSoulShot`: switches the automatic use of a shot on (`type` 1) or off (0).
 pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, ex_body: &[u8]) {
     let mut r = commons::network::PacketReader::new(ex_body);
     let (Some(item_id), Some(kind)) = (r.read_i32(), r.read_i32()) else {
@@ -216,7 +193,6 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    // `!player.isDead()` — a dead player can't toggle shots.
     if is_dead(world, object_id) {
         return;
     }
@@ -265,9 +241,7 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
         );
     };
 
-    // A **summon** shot takes Java's `isSummonShot` branch, which checks that
-    // the player *has* a summon and never looks at their weapon — the shots
-    // are for the pet's swing, not the owner's.
+    // A shot for a pet or servitor needs one of them, but not a certain weapon.
     let is_summon_shot = matches!(
         handler,
         ItemHandler::BeastSoulShot | ItemHandler::BeastSpiritShot
@@ -285,7 +259,6 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
             sm_ids::THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_ACTIVATED,
             &[SmParam::ItemName(item_id)],
         );
-        // Java charges the summon immediately on activation.
         if let Some(summon) = crate::game_loop::servitor::pet_of(world, object_id)
             .or_else(|| crate::game_loop::servitor::servitor_of(world, object_id))
         {
@@ -295,13 +268,12 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
         return;
     }
 
-    // "Fishingshots are not automatic on retail": activating one does nothing.
+    // Fishing shots cannot be used automatically.
     if enable && handler.is_fishshot() {
         return;
     }
     if enable {
-        // Grade check (`item.getCrystalType() != weapon.getCrystalTypePlus()`,
-        // or no weapon at all — fists).
+        // The shot must have the grade of the weapon. Without a weapon it does not work.
         let weapon_item_id = world
             .objects
             .get_component::<Inventory>(&object_id)
@@ -337,7 +309,6 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
             sm_ids::THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_ACTIVATED,
             &[SmParam::ItemName(item_id)],
         );
-        // Charge immediately (Java `player.rechargeShots(...)`).
         recharge_shots(
             world,
             object_id,
@@ -361,11 +332,8 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
     }
 }
 
-/// Port of `Player.rechargeShots(physical, magic, fish)`: for each shot item
-/// the player toggled for auto-use, if its category matches the requested one,
-/// (re)charge it. Java runs this at the start of every attack (`physical`) and
-/// cast (`magic`). A toggled item that's no longer in the inventory is dropped
-/// from the auto set (Java's `removeAutoSoulShot` on `getItemByItemId == null`).
+/// Uses the shots that are set to automatic, before an attack (`physical`), a spell
+/// (`magic`) or fishing. A shot that has run out is switched off.
 pub(crate) fn recharge_shots(
     world: &mut World,
     object_id: i32,
@@ -398,16 +366,16 @@ pub(crate) fn recharge_shots(
     }
 }
 
-/// CT_0 `FishShots` item handler: with a fishing rod of the shot's grade in
-/// hand and no shot charged yet, charge `FISH_SOULSHOTS`, spend one shot and
-/// show the charge. Returns whether the flag flipped on.
+/// Charges the fishing rod with a shot of its grade. Returns whether it was charged.
 pub(crate) fn charge_fish_shot(world: &mut World, object_id: i32, shot_item_id: i32) -> bool {
     use crate::data::item_data::kinds::WeaponType;
     use crate::model::{Player, ShotType};
     let rod = world
         .objects
         .get_component::<Inventory>(&object_id)
-        .map_or(0, |inv| inv.paperdoll_item_id(crate::model::inventory::PaperdollSlot::RHand));
+        .map_or(0, |inv| {
+            inv.paperdoll_item_id(crate::model::inventory::PaperdollSlot::RHand)
+        });
     if rod == 0 || world.data.item_data.weapon_type(rod) != WeaponType::FishingRod {
         return false;
     }
@@ -449,14 +417,11 @@ pub(crate) fn charge_fish_shot(world: &mut World, object_id: i32, shot_item_id: 
         p.charge_shot(ShotType::FishSoulshots);
     }
     inventory::send_inventory_update(world, object_id, changes);
-    // `broadcastSkillPacket(MagicSkillUse(skills[0]))`: the first skill only.
     broadcast_shot_visual(world, object_id, &skills[..1]);
     true
 }
 
-/// `Broadcast.toSelfAndKnownPlayersInRadius(player, new MagicSkillUse(...))`:
-/// the shot's `<skills>` (NORMAL) entries as a self-targeted, zero-time
-/// `MagicSkillUse` — the client renders the charge glow off it.
+/// Shows the glow of the charged weapon to everyone nearby.
 fn broadcast_shot_visual(world: &mut World, object_id: i32, skills: &[(i32, i32)]) {
     let Some((player, pos)) = ({
         let p = world

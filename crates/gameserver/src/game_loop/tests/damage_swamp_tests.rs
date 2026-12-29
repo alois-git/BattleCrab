@@ -1,6 +1,3 @@
-//! `DamageZone` and `SwampZone` (G21 slice 9) — the last two zone types with
-//! live content on this dist.
-
 use super::*;
 
 use crate::data::zone_data::{DamageZoneParams, SwampZoneParams, Zone, ZoneKind};
@@ -25,8 +22,7 @@ fn cuboid() -> Territory {
 
 fn damage_params(castle_id: i32) -> DamageZoneParams {
     DamageZoneParams {
-        // Java's default, and the value every zone on this dist uses — none
-        // override `damageHPPerSec`.
+        // The default, which every damage zone uses.
         hp_per_tick: 200,
         mp_per_tick: 0,
         initial_delay: 1000,
@@ -212,7 +208,6 @@ fn a_defender_is_spared_by_its_own_castles_trap() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     let before = hp(&world);
@@ -300,8 +295,7 @@ fn leaving_the_swamp_restores_full_speed() {
     assert_eq!(run_speed(&world), normal, "speed comes back on exit");
 }
 
-/// CT_0 `SwampZone` `eventId`: `OnEventTrigger(id, true)` on the way in,
-/// `false` on the way out.
+/// `OnEventTrigger` is sent with `true` on entering and `false` on leaving.
 #[test]
 fn a_swamp_with_an_event_id_switches_its_emitter() {
     let (mut world, _db, _l) = combat_test_world();
@@ -372,14 +366,8 @@ fn a_castle_swamp_is_inert_outside_a_siege() {
     );
 }
 
-/// G34 S4 sub-slice 4 — `AreaDamage` → `Stat.DAMAGE_ZONE_VULN`, which Java's
-/// `DamageZone` folds in as `1 + (value / 100)`.
-///
-/// The stat's name is misleading and the datapack settles it: Iron Body (295)
-/// grants **−40** and Dance of Protection (311) **−30**, so both learnable
-/// sources are *mitigation*. Driven through the real zone tick rather than
-/// asserting the multiplier arithmetic in the test — the point is that the
-/// tick reads the stat at all.
+/// `DAMAGE_ZONE_VULN` changes the damage by `1 + value / 100`. Iron Body (295) has -40 and
+/// Dance of Protection (311) has -30, so both reduce it.
 #[test]
 fn the_area_damage_stat_scales_zone_ticks() {
     use crate::model::stats::Stat;
@@ -388,10 +376,8 @@ fn the_area_damage_stat_scales_zone_ticks() {
         let (mut world, _db, _l) = combat_test_world();
         let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
         insert_damage_zone(&mut world, damage_params(0));
-        // A deep pool: the fixture's default HP is smaller than the burn, so
-        // every variant would floor at "everything they had" and read as
-        // identical — the same clamp that made an earlier damage-multiplier
-        // test pass under sabotage.
+        // The player needs much HP. Otherwise every variant would take all of it and look
+        // the same.
         if let Some(v) = world.objects.get_component_mut::<Vitals>(&PLAYER) {
             v.max_hp = 1_000_000;
             v.cur_hp = 1_000_000.0;
@@ -419,8 +405,7 @@ fn the_area_damage_stat_scales_zone_ticks() {
         "Iron Body's −40 cuts the burn to 60 % ({plain} → {mitigated})"
     );
 
-    // Positive values really are vulnerability — the name is right, this
-    // dist's sources just happen to be negative.
+    // A positive value increases the damage.
     let worsened = burn_with(Some(100.0));
     assert!(
         (worsened - plain * 2.0).abs() < 1.0,

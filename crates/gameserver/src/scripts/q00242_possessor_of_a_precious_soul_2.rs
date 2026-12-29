@@ -1,8 +1,6 @@
-//! Possessor of a Precious Soul - 2 (242) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00242_PossessorOfAPreciousSoul2/Q00242_PossessorOfAPreciousSoul2.java`.
+//! Quest 242: Possessor of a Precious Soul - 2.
 //!
-//! The unicorns change places as in aCis and C4, not as in CT_0: the timers
-//! belong to the unicorn, not to the player, who may log out, and the Fallen
+//! The timers belong to the unicorn and not to the player, who may log out. The Fallen
 //! Unicorn comes back like any other NPC of the spawn files.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
@@ -60,7 +58,18 @@ impl QuestScript for Q00242PossessorOfAPreciousSoul2 {
         &[VIRGIL]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[VIRGIL, KASSANDRA, OGMAR, MYSTERIOUS_KNIGHT, ANGEL_CORPSE, KALIS, MATILD, CORNERSTONE, FALLEN_UNICORN, PURE_UNICORN]
+        &[
+            VIRGIL,
+            KASSANDRA,
+            OGMAR,
+            MYSTERIOUS_KNIGHT,
+            ANGEL_CORPSE,
+            KALIS,
+            MATILD,
+            CORNERSTONE,
+            FALLEN_UNICORN,
+            PURE_UNICORN,
+        ]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[RESTRAINER_OF_GLORY]
@@ -117,7 +126,10 @@ impl QuestScript for Q00242PossessorOfAPreciousSoul2 {
                 }
             }
             "31748-03.htm" => {
-                if ctx.npc_id != CORNERSTONE || !ctx.is_cond(9) || !ctx.has_quest_items(&[ORB_OF_BINDING]) {
+                if ctx.npc_id != CORNERSTONE
+                    || !ctx.is_cond(9)
+                    || !ctx.has_quest_items(&[ORB_OF_BINDING])
+                {
                     return None;
                 }
                 let npc = ctx.npc;
@@ -275,14 +287,26 @@ impl QuestScript for Q00242PossessorOfAPreciousSoul2 {
                         if cond == 9 {
                             htmltext = "31746-01.htm".into();
                         } else if cond == 10 {
-                            ctx.start_script_timer(FALLEN_UNICORN_LEAVES, UNICORN_LEAVES_AFTER_MS, ctx.npc, NO_PLAYER, false);
+                            ctx.start_script_timer(
+                                FALLEN_UNICORN_LEAVES,
+                                UNICORN_LEAVES_AFTER_MS,
+                                ctx.npc,
+                                NO_PLAYER,
+                                false,
+                            );
                             htmltext = "31746-02.htm".into();
                         }
                     }
                     PURE_UNICORN => {
                         if cond == 10 {
                             ctx.set_cond(11, true);
-                            ctx.start_script_timer(PURE_UNICORN_LEAVES, UNICORN_LEAVES_AFTER_MS, ctx.npc, NO_PLAYER, false);
+                            ctx.start_script_timer(
+                                PURE_UNICORN_LEAVES,
+                                UNICORN_LEAVES_AFTER_MS,
+                                ctx.npc,
+                                NO_PLAYER,
+                                false,
+                            );
                             htmltext = "31747-01.htm".into();
                         } else if cond == 11 {
                             htmltext = "31747-02.htm".into();

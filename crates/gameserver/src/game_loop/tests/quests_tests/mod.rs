@@ -1,17 +1,20 @@
-//! Quest and quest-adjacent tests, split by the dist's own quest-number
-//! blocks; the helpers every block needs live here.
+//! Tests of quests and of features close to them, split by quest numbers. This file holds
+//! the helpers.
 
-mod class_transfer;
 mod class_quest_kill_credit;
+mod class_transfer;
+mod ct0_ai_talkers;
 mod ct0_batch1_sagas;
 mod ct0_batch1a;
 mod ct0_batch1b;
 mod ct0_batch1c;
 mod ct0_batch1d;
 mod ct0_batch2;
-mod ct0_class_change;
 mod ct0_clan;
+mod ct0_class_change;
+mod ct0_monster_ais;
 mod ct0_pets;
+mod ct0_q222_q263;
 mod ct0_q264_q299;
 mod ct0_q303_q331;
 mod ct0_q333_q336;
@@ -22,16 +25,13 @@ mod ct0_q380_q432;
 mod ct0_q601_q619;
 mod ct0_q620_q688;
 mod ct0_q662_q663;
-mod ct0_q222_q263;
+mod ct0_q999;
 mod ct0_reference;
 mod engine;
 mod quest_walks;
 mod quest_window;
 mod shops;
 mod trials;
-mod ct0_ai_talkers;
-mod ct0_q999;
-mod ct0_monster_ais;
 mod tutorial;
 
 use super::*;
@@ -39,10 +39,8 @@ use crate::game_loop::character::inventory;
 use crate::game_loop::commerce::shop;
 use crate::game_loop::{npc, quests};
 
-// --- CT_0 quest test kit (see docs/pure-interlude/quest_port_brief.md) ----
-//
-// Drive a ported quest through the bypasses CT_0's htmls carry and compare
-// the served page with the shipped file. Player 3001 (client 1).
+// Helpers that play a quest through the links of its pages and compare the answer with the
+// page on disk. The player is 3001 (client 1).
 
 const DIST_Q: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -63,17 +61,16 @@ fn last_html(pkts: &[Vec<u8>]) -> Option<String> {
     pkts.iter().rev().find_map(|p| decode_npc_html(p))
 }
 
-/// Talk to `quest` at `npc_oid` the way the CT_0 chooser link does
-/// (`npc_<oid>_Script <Name>`); the served html, if any.
+/// Talks to an NPC about a quest, like a click in the list of quests. Returns the page, if
+/// any.
 fn talk(world: &mut World, rx: &mut Rx, npc_oid: i32, quest: &str) -> Option<String> {
     drain(rx);
     bypass_from_open_page(world, 1, &format!("npc_{npc_oid}_Script {quest}"));
     last_html(&drain(rx))
 }
 
-/// A quest-page button: the bare `Script <Name> <event>` bypass, routed to
-/// the last NPC talked to. Taken as offered: the quest tests drive the
-/// script's own gates and often skip the pages that carry no state.
+/// A click on a quest page (`Script <Name> <event>`), sent to the last NPC talked to. It is
+/// allowed without having opened the page, because the quest tests often skip pages.
 fn event(world: &mut World, rx: &mut Rx, quest: &str, ev: &str) -> Option<String> {
     drain(rx);
     bypass_from_open_page(world, 1, &format!("Script {quest} {ev}"));
@@ -115,8 +112,6 @@ fn seed_started(world: &mut World, player: i32, quest: &str, cond: i32) {
     qs.vars.insert("cond".into(), cond.to_string());
 }
 
-// ---------------------------------------------------------------------------
-
 /// Put `item_id` straight into the RHand paperdoll. Bypasses `equip_item`,
 /// which would need full weapon templates for these quest items.
 fn equip_weapon_row(world: &mut World, player: i32, item_id: i32) {
@@ -126,8 +121,7 @@ fn equip_weapon_row(world: &mut World, player: i32, item_id: i32) {
         .add_components(&player, Inventory::from_rows(&[row]));
 }
 
-/// Force a quest's cond directly — used to jump into a mid-quest stage without
-/// replaying the whole chain.
+/// Sets the condition of a quest, to jump into the middle of it.
 fn set_quest_cond(world: &mut World, player: i32, quest: &str, cond: i32) {
     if let Some(q) = world
         .objects

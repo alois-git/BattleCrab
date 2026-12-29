@@ -1,5 +1,4 @@
-//! Into the City of Humans (9) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00009_IntoTheCityOfHumans/Q00009_IntoTheCityOfHumans.java`.
+//! Quest 9: Into the City of Humans.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

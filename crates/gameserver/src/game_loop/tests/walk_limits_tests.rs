@@ -9,7 +9,9 @@ use crate::game_loop::servitor::{
     summon_stop, summon_toggle_follow,
 };
 use crate::game_loop::skills::cast::use_magic;
-use crate::game_loop::space::position::{self, handle_cannot_move_anymore, handle_validate_position};
+use crate::game_loop::space::position::{
+    self, handle_cannot_move_anymore, handle_validate_position,
+};
 use crate::geo::worker::PathEvent;
 use crate::model::components::space::PathWait;
 use crate::model::components::summons::ServitorOf;
@@ -26,7 +28,11 @@ const PANTHER: i32 = 14799;
 fn fence_world() -> (World, std::sync::mpsc::Receiver<PathRequest>) {
     let (mut world, _db, _l) = combat_test_world();
     let mut engine = crate::geo::GeoEngine::empty();
-    engine.set_region(11, 10, crate::geo::synthetic_region(crate::geo::fence_column));
+    engine.set_region(
+        11,
+        10,
+        crate::geo::synthetic_region(crate::geo::fence_column),
+    );
     world.geo = Arc::new(engine);
     world.path_finding = 1;
     let (tx, rx) = std::sync::mpsc::channel();
@@ -83,9 +89,7 @@ fn answer(world: &mut World, request: &PathRequest, path: Option<Vec<(i32, i32, 
     );
 }
 
-// ---------------------------------------------------------------------------
-// Doors (G2, G3, G11)
-// ---------------------------------------------------------------------------
+// Doors.
 
 #[test]
 fn a_door_that_closes_stops_whoever_walks_through() {
@@ -125,7 +129,7 @@ fn a_wyvern_flies_over_a_closed_door() {
     assert_eq!(place(&world, WALKER).0, 300);
 }
 
-/// Many doors of the datapack start a little above the ground.
+/// Many doors in the data start a little above the ground.
 #[test]
 fn a_door_above_the_feet_still_blocks_a_walk() {
     let mut world = door_world();
@@ -155,17 +159,34 @@ fn a_servitor_can_be_sent_against_a_closed_door_it_sees() {
         spawn_door_for_test(world, door)
     };
     let seen = door_at(&mut world, 1, 8);
-    assert!(summon_can_attack(&mut world, CLIENT, WALKER, summon, Some(seen), true));
+    assert!(summon_can_attack(
+        &mut world,
+        CLIENT,
+        WALKER,
+        summon,
+        Some(seen),
+        true
+    ));
 
     let mut engine = crate::geo::GeoEngine::empty();
-    engine.set_region(11, 10, crate::geo::synthetic_region(crate::geo::wall_column));
+    engine.set_region(
+        11,
+        10,
+        crate::geo::synthetic_region(crate::geo::wall_column),
+    );
     world.geo = Arc::new(engine);
     let hidden = door_at(&mut world, 2, 20);
-    assert!(!summon_can_attack(&mut world, CLIENT, WALKER, summon, Some(hidden), true));
+    assert!(!summon_can_attack(
+        &mut world,
+        CLIENT,
+        WALKER,
+        summon,
+        Some(hidden),
+        true
+    ));
 }
 
-/// The ground under the hinge of this gate is 400 units below the gate, so the
-/// point that CT_0 looks at is under the ground.
+/// The ground at the hinge of this gate is 400 units lower than the gate.
 #[test]
 fn the_main_gate_of_goddard_is_seen_from_both_sides() {
     let geodata = std::path::Path::new(concat!(
@@ -185,13 +206,14 @@ fn the_main_gate_of_goddard_is_seen_from_both_sides() {
         let ct0_bottom_z = geo.get_height(gate.x, gate.y, gate.node_z) - 1;
         let ct0_z = ct0_bottom_z + gate.height / 4;
         assert!(!geo.is_terrain_transparent(gate_x, y, z, gate_x, gate_y, ct0_z));
-        assert!(crate::game_loop::space::sight::can_see_door(&geo, (gate_x, y, z), gate), "from y {y}");
+        assert!(
+            crate::game_loop::space::sight::can_see_door(&geo, (gate_x, y, z), gate),
+            "from y {y}"
+        );
     }
 }
 
-// ---------------------------------------------------------------------------
-// Clicks behind an obstacle (G5, G6, M9)
-// ---------------------------------------------------------------------------
+// Clicks behind an obstacle.
 
 #[test]
 fn without_a_path_a_walk_goes_up_to_the_wall() {
@@ -200,7 +222,9 @@ fn without_a_path_a_walk_goes_up_to_the_wall() {
     let behind_fence = cell(&world, 25, 5);
     let in_front_of_fence = cell(&world, 9, 5);
     let mut rx = ingame_caster(&mut world, CLIENT, WALKER, start.0, start.1);
-    add_test_npc(&mut world, NPC_OID, MOB_ID, "Monster", 5, start.0, start.1, 0);
+    add_test_npc(
+        &mut world, NPC_OID, MOB_ID, "Monster", 5, start.0, start.1, 0,
+    );
     walk_to(&mut world, behind_fence, 1);
     ai::move_npc_to(&mut world, NPC_OID, behind_fence.0, behind_fence.1, 0);
     let asked = requests(&paths);
@@ -285,12 +309,7 @@ fn a_rooted_player_does_not_start_the_walk_it_had_queued() {
     let start = cell(&world, 5, 5);
     let (x, y, z) = cell(&world, 25, 5);
     let _rx = ingame_caster(&mut world, CLIENT, WALKER, start.0, start.1);
-    give_flag_buff(
-        &mut world,
-        WALKER,
-        9700,
-        model::skill::effect_flag::ROOTED,
-    );
+    give_flag_buff(&mut world, WALKER, 9700, model::skill::effect_flag::ROOTED);
     world.objects.add_components(
         &WALKER,
         model::components::combat::QueuedAction::Move { x, y, z },
@@ -322,7 +341,11 @@ fn a_blocked_client_stops_near_the_server_position_only() {
         let (x, y, z) = place(&world, WALKER);
         drain(&mut rx);
         report_blocked_at(&mut world, (x + reported_x_offset, y, z));
-        let expected_x = if is_accepted { x + reported_x_offset } else { x };
+        let expected_x = if is_accepted {
+            x + reported_x_offset
+        } else {
+            x
+        };
         assert_eq!(place(&world, WALKER), (expected_x, y, z));
         assert!(!is_walking(&world, WALKER));
         let packets = drain(&mut rx);
@@ -387,7 +410,12 @@ fn a_late_report_after_a_slide_is_ignored_once() {
     let mut world = door_world();
     let mut rx = ingame_caster(&mut world, CLIENT, WALKER, 0, 0);
     zones::revalidate_zone(&mut world, WALKER, true);
-    position::slide_to(&mut world, WALKER, (0, 2000, 0), crate::enums::FlyType::Dummy);
+    position::slide_to(
+        &mut world,
+        WALKER,
+        (0, 2000, 0),
+        crate::enums::FlyType::Dummy,
+    );
     drain(&mut rx);
     handle_validate_position(&mut world, CLIENT, &validate_position_body(0, 0, 0, 0));
     assert_eq!(count(&drain(&mut rx), opcodes::TELEPORT_TO_LOCATION), 0);
@@ -436,7 +464,11 @@ fn a_servitor_returns_to_its_owner_after_the_fight_unless_told_to_hold() {
         advance_world(&mut world, 60);
         assert!(place(&world, summon).0 > 100, "it went to the target");
 
-        world.objects.get_component_mut::<Vitals>(&foe).unwrap().dead = true;
+        world
+            .objects
+            .get_component_mut::<Vitals>(&foe)
+            .unwrap()
+            .dead = true;
         advance_world(&mut world, 200);
         assert_eq!(is_following(&world, summon), !is_told_to_hold);
         let has_returned = place(&world, summon).0 < 200;
@@ -458,7 +490,11 @@ fn stop_and_hold_are_shown_to_the_clients() {
             summon_toggle_follow(&mut world, summon);
         }
         let packets = drain(&mut rx);
-        assert!(packets.iter().any(|p| is_for(p, opcodes::STOP_MOVE, summon)));
+        assert!(
+            packets
+                .iter()
+                .any(|p| is_for(p, opcodes::STOP_MOVE, summon))
+        );
         assert!(!is_walking(&world, summon));
     }
 }
@@ -481,14 +517,15 @@ fn a_following_servitor_stops_next_to_its_owner_and_stays() {
         .radius;
     let distance = (600 - place(&world, summon).0) as f64;
     let wanted = 100.0 + 10.0 + owner_radius;
-    assert!((distance - wanted).abs() <= 6.0, "{distance} instead of {wanted}");
+    assert!(
+        (distance - wanted).abs() <= 6.0,
+        "{distance} instead of {wanted}"
+    );
     servitor_follow_tick(&mut world, summon);
     assert!(!is_walking(&world, summon));
 }
 
-// ---------------------------------------------------------------------------
-// Behind a wall (G7, G9)
-// ---------------------------------------------------------------------------
+// Targets behind a wall.
 
 #[test]
 fn a_skill_is_cancelled_when_the_target_goes_behind_a_door() {

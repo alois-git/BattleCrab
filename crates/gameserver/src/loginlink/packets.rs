@@ -1,14 +1,12 @@
-//! GS↔LS link packets from the **game server side**: builders for
-//! `loginserverpackets/game/*` (GS→LS) and parsers for
-//! `loginserverpackets/login/*` (LS→GS). Payload crypto is
-//! `commons::crypt::gs_link`.
+//! The packets of the link between game server and login server: builders for those we
+//! send, parsers for those we receive. The encryption is in `commons::crypt::gs_link`.
 
 use commons::crypt::RsaPublicModulus;
 use commons::network::{PacketReader, PacketWriter};
 
 use crate::session::SessionKey;
 
-// ---- GS → LS (builders) ----
+// From game server to login server
 
 /// `BlowFishKey` (0x00): the session Blowfish key, RSA-`nopadding`-encrypted
 /// with the LS modulus from `InitLS`.
@@ -68,9 +66,8 @@ pub fn player_logout(account: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `ChangeAccessLevel` (0x04, G31): set an account's access level on the login
-/// server — a negative level bans it (`LoginController.setAccountAccessLevel`),
-/// so the login server refuses that account's next login.
+/// `ChangeAccessLevel` (0x04): changes the access level of an account on the login server.
+/// A negative level bans it.
 pub fn change_access_level(account: &str, level: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(0x04);
@@ -116,7 +113,7 @@ pub fn reply_characters(account: &str, chars: u8, del_times: &[i64]) -> Vec<u8> 
     w.into_bytes()
 }
 
-// ---- LS → GS (parsers) ----
+// From login server to game server
 
 /// `InitLS` (0x00): protocol revision + RSA modulus bytes.
 pub struct InitLs {

@@ -1,5 +1,4 @@
-//! A Looter and a Railroad Man (649) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00649_ALooterAndARailroadMan/Q00649_ALooterAndARailroadMan.java`.
+//! Quest 649: A Looter and a Railroad Man.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -10,7 +9,16 @@ const OBI: i32 = 32052;
 const THIEF_GUILD_MARK: i32 = 8099;
 const MIN_LEVEL: i32 = 30;
 /// Bandits and their mark chance per mille.
-const MONSTERS: [(i32, i32); 8] = [(22017, 529), (22018, 452), (22019, 606), (22021, 615), (22022, 721), (22023, 827), (22024, 779), (22026, 1000)];
+const MONSTERS: [(i32, i32); 8] = [
+    (22017, 529),
+    (22018, 452),
+    (22019, 606),
+    (22021, 615),
+    (22022, 721),
+    (22023, 827),
+    (22024, 779),
+    (22026, 1000),
+];
 const KILL_NPCS: [i32; 8] = [22017, 22018, 22019, 22021, 22022, 22023, 22024, 22026];
 
 pub struct Q00649ALooterAndARailroadMan;
@@ -71,7 +79,14 @@ impl QuestScript for Q00649ALooterAndARailroadMan {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "32052-0a.htm" } else { "32052-0.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "32052-0a.htm"
+                } else {
+                    "32052-0.htm"
+                }
+                .into()
+            }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "32052-2a.htm".into(),
                 2 => htmltext = "32052-2.htm".into(),
@@ -87,7 +102,10 @@ impl QuestScript for Q00649ALooterAndARailroadMan {
             return;
         };
         ctx.retarget(member);
-        let chance = MONSTERS.iter().find(|m| m.0 == ctx.npc_id).map_or(0, |m| m.1);
+        let chance = MONSTERS
+            .iter()
+            .find(|m| m.0 == ctx.npc_id)
+            .map_or(0, |m| m.1);
         if ctx.roll(1000) < chance {
             ctx.give_items(THIEF_GUILD_MARK, 1);
             if ctx.quest_items_count(THIEF_GUILD_MARK) < 200 {

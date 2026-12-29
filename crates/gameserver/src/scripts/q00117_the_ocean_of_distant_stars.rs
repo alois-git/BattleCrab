@@ -1,5 +1,4 @@
-//! The Ocean of Distant Stars (117) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00117_TheOceanOfDistantStars/Q00117_TheOceanOfDistantStars.java`.
+//! Quest 117: The Ocean of Distant Stars.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

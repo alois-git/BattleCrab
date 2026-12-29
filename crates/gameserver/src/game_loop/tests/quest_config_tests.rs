@@ -1,22 +1,11 @@
-//! `General.ini`'s quest keys — `OrderQuestListByQuestId`,
-//! `AutoDeleteInvalidQuestData`, and the two `AltDev*` switches.
-//!
-//! `StoryQuestRewardBuff` has no test because it has no consumer to test:
-//! `Quest.giveStoryQuestReward` has **zero callers** in the Java tree and zero
-//! in the datapack, so the key gates a scripting entry point nothing on this
-//! chronicle uses. Recorded in `config::general`'s header instead.
+//! The quest settings of `General.ini`.
 
 use super::*;
 
-/// `OrderQuestListByQuestId` (**True** here) sorts the NPC's quest-choice
-/// window by id — and Java's `TreeMap` also **de-duplicates**, which a plain
-/// sort does not. Both halves are asserted, because the dedup is the part that
-/// looks incidental and is not: a map keyed by id cannot hold two.
+/// `OrderQuestListByQuestId` sorts the quests of an NPC by id and removes duplicates.
 #[test]
 fn the_quest_list_is_ordered_by_id_and_deduplicated() {
     let registry = crate::scripts::build_registry(Vec::new(), Vec::new());
-    // Real scripts, taken out of registry order and deliberately shuffled, with
-    // one repeated so the dedup has something to do.
     let mut names: Vec<&'static str> = registry.names();
     names.sort_by_key(|n| std::cmp::Reverse(registry.quest_id(n).unwrap_or(0)));
     let mut picked: Vec<_> = names
@@ -42,7 +31,6 @@ fn the_quest_list_is_ordered_by_id_and_deduplicated() {
     expected.dedup();
     assert_eq!(ids, expected, "sorted by id, and the repeat collapsed");
 
-    // Off: untouched, repeat and all — Java leaves `questList` as it found it.
     let mut off = picked.clone();
     crate::game_loop::quests::dispatch::order_quest_list(&mut off, false);
     assert_eq!(
@@ -52,14 +40,8 @@ fn the_quest_list_is_ordered_by_id_and_deduplicated() {
     );
 }
 
-/// A `character_quests` row naming a quest this server does not have is dropped
-/// from the **live state** whatever the key says — Java's `q == null` branch
-/// `continue`s either way, and `AutoDeleteInvalidQuestData` only decides
-/// whether the row is also deleted.
-///
-/// Before this, the port loaded the row into the component and wrote it
-/// straight back on the next flush, so a quest renamed between builds left a
-/// `QuestState` no code could reach and no restart could clear.
+/// A quest that this server does not have is never loaded. `AutoDeleteInvalidQuestData`
+/// only decides whether its database row is deleted too.
 #[test]
 fn an_unknown_quest_state_is_dropped_from_the_live_component() {
     for delete_rows in [false, true] {
@@ -126,9 +108,7 @@ fn a_known_quest_state_is_left_alone() {
     assert!(!bundle.quests.0.contains_key("NoSuchQuest"));
 }
 
-/// `AltDevNoQuests` empties the registry. Despite the name it is **not**
-/// quests-only: Java returns from `executeScriptList()` before loading
-/// anything, so AI and event scripts go with them.
+/// `AltDevNoQuests` switches off all scripts, also those for AI and events.
 #[test]
 fn alt_dev_no_quests_registers_nothing() {
     let full = crate::scripts::build_registry(Vec::new(), Vec::new());

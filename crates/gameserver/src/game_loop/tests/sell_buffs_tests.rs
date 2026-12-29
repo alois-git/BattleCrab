@@ -111,13 +111,9 @@ fn listing_a_buff_respects_the_price_and_count_limits() {
     bypass(&mut world, 1, "sellbuffaddskill 9999 500");
     assert_eq!(listed(&world).len(), 1, "unknown skill ignored");
 
-    // Re-pricing works and does *not* re-check the bounds (Java quirk).
+    // The limits for the price also count when it changes.
     bypass(&mut world, 1, &format!("sellbuffchangeprice {BUFF} 1"));
-    assert_eq!(
-        listed(&world),
-        vec![(BUFF, 1)],
-        "Java skips the bounds here"
-    );
+    assert_eq!(listed(&world), vec![(BUFF, 500)], "below the minimum");
 
     // Removing empties the list again.
     bypass(&mut world, 1, &format!("sellbuffremove {BUFF}"));
@@ -158,8 +154,7 @@ fn starting_the_shop_seats_the_seller() {
     assert_eq!(listed(&world).len(), 1, "the list survives a stop");
 }
 
-/// The transaction: the **buyer** pays the price, the **seller** pays the MP,
-/// and the buff lands on the buyer.
+/// The buyer pays the price and the seller pays the MP.
 #[test]
 fn buying_a_buff_moves_money_mana_and_the_skill() {
     let (mut world, _s, mut buyer_rx) = sell_world();
@@ -240,8 +235,6 @@ fn a_distant_buyer_cannot_reach_the_shop() {
     );
 }
 
-/// A buff seller may not also open an ordinary private store — Java's
-/// `canOpenPrivateStore` reads `!_isSellingBuffs`.
 #[test]
 fn a_buff_seller_cannot_open_a_normal_store() {
     let (mut world, ..) = sell_world();

@@ -1,5 +1,4 @@
-//! Test of Sagittarius (224) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00224_TestOfSagittarius/Q00224_TestOfSagittarius.java`.
+//! Quest 224: Test of Sagittarius.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -60,7 +59,7 @@ const ASSASSIN: i32 = 35;
 
 pub struct Q00224TestOfSagittarius;
 
-/// A cond-10 part (10 % per kill): with the other three → cond 11.
+/// A part of the bow, 10 % per kill. With the other three, the quest goes to condition 11.
 fn bow_part(ctx: &mut QuestCtx, item: i32, others: &[i32]) {
     if ctx.is_cond(10) && !ctx.has_quest_items(&[item]) && ctx.roll(10) < 1 {
         ctx.give_items(item, 1);
@@ -189,14 +188,15 @@ impl QuestScript for Q00224TestOfSagittarius {
         match ctx.state() {
             state::CREATED => {
                 let class_id = ctx.player_class_id();
-                htmltext = if class_id != ROGUE && class_id != ELVEN_SCOUT && class_id != ASSASSIN {
-                    "30702-02.htm"
-                } else if ctx.player_level() < 39 {
-                    "30702-01.htm"
-                } else {
-                    "30702-03.htm"
-                }
-                .into();
+                htmltext =
+                    if class_id != ROGUE && class_id != ELVEN_SCOUT && class_id != ASSASSIN {
+                        "30702-02.htm"
+                    } else if ctx.player_level() < 39 {
+                        "30702-01.htm"
+                    } else {
+                        "30702-03.htm"
+                    }
+                    .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
@@ -312,16 +312,32 @@ impl QuestScript for Q00224TestOfSagittarius {
                 }
             }
             MARSH_STAKATO_WORKER | MARSH_STAKATO_SOLDIER | MARSH_STAKATO_DRONE => {
-                bow_part(ctx, STAKATO_CHITIN, &[MANASHEN_HORN, MITHRIL_CLIP, REINFORCED_BOWSTRING]);
+                bow_part(
+                    ctx,
+                    STAKATO_CHITIN,
+                    &[MANASHEN_HORN, MITHRIL_CLIP, REINFORCED_BOWSTRING],
+                );
             }
             MARSH_SPIDER => {
-                bow_part(ctx, REINFORCED_BOWSTRING, &[MANASHEN_HORN, MITHRIL_CLIP, STAKATO_CHITIN]);
+                bow_part(
+                    ctx,
+                    REINFORCED_BOWSTRING,
+                    &[MANASHEN_HORN, MITHRIL_CLIP, STAKATO_CHITIN],
+                );
             }
             ROAD_SCAVENGER => {
-                bow_part(ctx, MITHRIL_CLIP, &[MANASHEN_HORN, REINFORCED_BOWSTRING, STAKATO_CHITIN]);
+                bow_part(
+                    ctx,
+                    MITHRIL_CLIP,
+                    &[MANASHEN_HORN, REINFORCED_BOWSTRING, STAKATO_CHITIN],
+                );
             }
             MANASHEN_GARGOYLE => {
-                bow_part(ctx, MANASHEN_HORN, &[REINFORCED_BOWSTRING, MITHRIL_CLIP, STAKATO_CHITIN]);
+                bow_part(
+                    ctx,
+                    MANASHEN_HORN,
+                    &[REINFORCED_BOWSTRING, MITHRIL_CLIP, STAKATO_CHITIN],
+                );
             }
             LETO_LIZARDMAN
             | LETO_LIZARDMAN_ARCHER
@@ -330,7 +346,8 @@ impl QuestScript for Q00224TestOfSagittarius {
             | LETO_LIZARDMAN_SHAMAN
             | LETO_LIZARDMAN_OVERLORD => {
                 if ctx.is_cond(13) {
-                    if (ctx.quest_items_count(BLOOD_OF_LIZARDMAN) - 120) * 5 > ctx.roll(100) as i64 {
+                    if (ctx.quest_items_count(BLOOD_OF_LIZARDMAN) - 120) * 5 > ctx.roll(100) as i64
+                    {
                         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_BEFORE_BATTLE);
                         ctx.take_items(BLOOD_OF_LIZARDMAN, -1);
                         let player = ctx.player;

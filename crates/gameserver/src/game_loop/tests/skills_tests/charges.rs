@@ -3,11 +3,8 @@
 
 use super::*;
 
-/// G19 `FocusMomentum` effect: Sonic Focus (8, real dist data, level 1 grants
-/// max 1 charge) builds "Force" — previously silently dropped, so the
-/// warrior Force-builder skills did nothing. First cast lands (0 → 1,
-/// already at the level-1 cap) with SM 324 ("reached maximum capacity");
-/// recasting at the cap is refused outright (no further gain, same SM).
+/// Sonic Focus (8) builds up force. Level 1 allows one charge, and at the maximum the cast
+/// is refused with message 324.
 #[test]
 fn focus_momentum_builds_force_and_refuses_past_the_cap() {
     let (mut world, ..) = test_world();
@@ -59,9 +56,8 @@ fn focus_momentum_builds_force_and_refuses_past_the_cap() {
     );
 }
 
-/// As on official C4 all charges disappear ten minutes after the first one. A
-/// further charge does not extend the time (in CT_0 it does), only a new start
-/// from zero does.
+/// As on the official C4 server, all charges disappear ten minutes after the first one.
+/// Further charges do not extend the time.
 #[test]
 fn charges_disappear_ten_minutes_after_the_first_one() {
     /// 600 000 ms at 100 ms a tick.
@@ -119,11 +115,7 @@ fn charges_disappear_ten_minutes_after_the_first_one() {
     assert_eq!(charges(&world), 0);
 }
 
-/// G19 `EnergyAttack` effect: Sonic Blaster (6, real dist data, level 1:
-/// power 369, criticalChance 15, `chargeConsume` 2 — a *skill-level* tag)
-/// spends Force for bonus physical damage — previously silently dropped, so
-/// every "Sonic"/"Force" attack skill (Double Sonic Slash, Sonic Blaster,
-/// Sonic Buster, Force Burst/Storm/Blaster, …) did nothing on cast.
+/// Sonic Blaster (6) uses 2 charges.
 #[test]
 fn energy_attack_spends_charges_for_bonus_damage() {
     let (mut world, ..) = test_world();
@@ -184,11 +176,9 @@ fn energy_attack_spends_charges_for_bonus_damage() {
         3,
         "5 - chargeConsume(2)"
     );
-    // 70 · (pAtk + power) / pDef, times the official C4 bonus of the charges
-    // held *before* the cast (5 make 2.2), times 2 on a crit. The crit roll
-    // isn't pinned here: `advance_world` also runs the spawned NPC's periodic AI
-    // think tick, which draws from the same `forced_rolls` queue, so tolerate
-    // either outcome.
+    // The damage is `70 · (P. Atk. + power) / P. Def.`, times 2.2 for the 5 charges held
+    // before the cast, and twice that for a critical hit. The critical roll is not fixed,
+    // because the monster's AI also takes random numbers, so the test accepts both results.
     let base = 70.0 * (p_atk + 369.0) * 2.2 / p_def.max(1.0);
     let actual_damage = npc_hp_before - pvit(&world, npc_oid).cur_hp;
     assert!(

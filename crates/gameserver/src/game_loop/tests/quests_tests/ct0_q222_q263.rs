@@ -1,13 +1,14 @@
-//! Tests of the CT_0 quest re-port Q222–Q263 (inventory batch 1 after the
-//! re-split), and of its `QuestCtx` helpers (`game_loop/quests/ctx_q222.rs`).
-//! Same patterns as `ct0_reference.rs`: real bypasses, pages compared with
-//! the shipped files.
+//! Tests of quests 222 to 263 and of the helpers in `game_loop/quests/ctx_q222.rs`.
 
 use super::*;
 
 /// A quest world at `level` with `items` registered and `npcs` placed in a
 /// row next to the player (object ids `NPC_OID`, `NPC_OID + 1`, …).
-pub(super) fn setup(level: i32, items: &[(i32, &str, bool)], npcs: &[i32]) -> (World, Rx, Vec<i32>) {
+pub(super) fn setup(
+    level: i32,
+    items: &[(i32, &str, bool)],
+    npcs: &[i32],
+) -> (World, Rx, Vec<i32>) {
     let (mut world, rx) = world_with_player(level);
     add_quest_items(&mut world, items);
     let oids = npcs
@@ -32,11 +33,19 @@ pub(super) fn give(world: &mut World, item: i32, count: i64) {
 }
 
 pub(super) fn set_level(world: &mut World, level: i32) {
-    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().level = level;
+    world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap()
+        .level = level;
 }
 
 pub(super) fn set_race(world: &mut World, race: i32) {
-    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().race = race;
+    world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap()
+        .race = race;
 }
 
 /// Kill a fresh `npc_id` for the player with the forced `rolls`. The mob
@@ -53,7 +62,8 @@ pub(super) fn kill_with(world: &mut World, npc_id: i32, rolls: &[i32]) {
 /// Whether any drained packet carries `text` (UTF-16LE, as NpcSay writes it).
 pub(super) fn said(pkts: &[Vec<u8>], text: &str) -> bool {
     let needle: Vec<u8> = text.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
-    pkts.iter().any(|p| p.windows(needle.len()).any(|w| w == needle.as_slice()))
+    pkts.iter()
+        .any(|p| p.windows(needle.len()).any(|w| w == needle.as_slice()))
 }
 
 /// `talk` must serve `file` of quest `q`.
@@ -85,11 +95,20 @@ pub(super) use {event_page, talk_page};
 /// Talks to `npc`, then clicks `links` one after the other. Each link must be on
 /// the page that is open, because the server refuses any other. Returns the last
 /// page.
-pub(super) fn talk_and_click(w: &mut World, rx: &mut Rx, npc: i32, quest: &str, links: &[&str]) -> Option<String> {
+pub(super) fn talk_and_click(
+    w: &mut World,
+    rx: &mut Rx,
+    npc: i32,
+    quest: &str,
+    links: &[&str],
+) -> Option<String> {
     let mut open_page = talk(w, rx, npc, quest);
     for link in links {
         let html = open_page.unwrap_or_default();
-        assert!(html.contains(&format!("{quest} {link}\"")), "no link {link} on this page: {html}");
+        assert!(
+            html.contains(&format!("{quest} {link}\"")),
+            "no link {link} on this page: {html}"
+        );
         open_page = event(w, rx, quest, link);
     }
     open_page
@@ -98,9 +117,7 @@ pub(super) fn talk_and_click(w: &mut World, rx: &mut Rx, npc: i32, quest: &str, 
 const HUMAN: i32 = 0;
 const ORC: i32 = 3;
 
-// ---------------------------------------------------------------------------
 // Q222 Test of the Duelist
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00222_test_of_the_duelist() {
@@ -117,7 +134,9 @@ fn q00222_test_of_the_duelist() {
         assert_eq!(item_count(&w, PLAYER, id), 1);
     }
     talk_page!(w, rx, n[0], Q, "30623-07a.htm");
-    let first = [20085, 20090, 20234, 20202, 20270, 20552, 20582, 20564, 20601, 20602];
+    let first = [
+        20085, 20090, 20234, 20202, 20270, 20552, 20582, 20564, 20601, 20602,
+    ];
     for (i, &mob) in first.iter().enumerate() {
         for _ in 0..10 {
             kill_with(&mut w, mob, &[]);
@@ -134,7 +153,7 @@ fn q00222_test_of_the_duelist() {
     assert_eq!(item_count(&w, PLAYER, 2763), 0);
     assert_eq!(item_count(&w, PLAYER, 2778), 1);
     talk_page!(w, rx, n[0], Q, "30623-17.htm");
-    // Cond-2 mobs no longer drop.
+    // The monsters of condition 2 drop nothing any more.
     kill_with(&mut w, 20085, &[]);
     assert_eq!(item_count(&w, PLAYER, 2768), 0);
     for mob in [20214, 20217, 20554, 20588, 20604] {
@@ -166,9 +185,7 @@ fn q00222_gates() {
     event_page!(w, rx, n[0], Q, "30623-04.htm", "30623-04.htm");
 }
 
-// ---------------------------------------------------------------------------
 // Q223 Test of the Champion
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00223_test_of_the_champion() {
@@ -185,19 +202,21 @@ fn q00223_test_of_the_champion() {
     talk_page!(w, rx, n[1], Q, "30625-01.htm");
     event_page!(w, rx, n[1], Q, "30625-03.htm", "30625-03.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
-    // 100 Bloody Axe heads → cond 3.
     give(&mut w, 3290, 99);
     kill_with(&mut w, 20780, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
     talk_page!(w, rx, n[1], Q, "30625-05.htm");
-    assert_eq!((item_count(&w, PLAYER, 3290), item_count(&w, PLAYER, 3278)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3290), item_count(&w, PLAYER, 3278)),
+        (0, 1)
+    );
     talk_page!(w, rx, n[0], Q, "30624-09.htm");
     event_page!(w, rx, n[0], Q, "30624-10.htm", "30624-10.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
     talk_page!(w, rx, n[2], Q, "30093-01.htm");
     event_page!(w, rx, n[2], Q, "30093-02.htm", "30093-02.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
-    // getRandomBoolean: 0 → true, 1 → false.
+    // Roll 0 means yes, 1 means no.
     kill_with(&mut w, 20158, &[1]);
     assert_eq!(item_count(&w, PLAYER, 3288), 0);
     give(&mut w, 3287, 30);
@@ -218,7 +237,7 @@ fn q00223_test_of_the_champion() {
     talk_page!(w, rx, n[3], Q, "30196-05.htm");
     event_page!(w, rx, n[3], Q, "30196-06.htm", "30196-06.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(12));
-    // CT_0 takes a single ratman head.
+    // Only one ratman head is taken.
     assert_eq!(item_count(&w, PLAYER, 3291), 99);
     // Leto Lizardman: 50 % (roll < 500000).
     kill_with(&mut w, 20577, &[500_000]);
@@ -229,7 +248,10 @@ fn q00223_test_of_the_champion() {
     for _ in 0..99 {
         kill_with(&mut w, 20582, &[999_999]);
     }
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3292)), (Some(13), 100));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3292)),
+        (Some(13), 100)
+    );
     talk_page!(w, rx, n[3], Q, "30196-08.htm");
     talk_page!(w, rx, n[0], Q, "30624-17.htm");
     assert_eq!(item_count(&w, PLAYER, 3276), 1);
@@ -263,9 +285,8 @@ fn q00223_gates_and_reinforcements() {
     talk_page!(w, rx, n[0], Q, "30624-02.htm");
     set_level(&mut w, 39);
     talk_page!(w, rx, n[0], Q, "30624-04.htm");
-    // A Harpy hit at cond 6: getRandomBoolean true (0), then the loop bound
-    // rolls 0 (→ 2: spawn), the spawn rolls its offset, 0 again (→ 2: stop):
-    // one matriarch.
+    // The first 0 lets the Harpy call for help. The number of helpers is rolled again
+    // before each one, so these rolls give one matriarch.
     seed_started(&mut w, PLAYER, Q, 6);
     let harpy = NPC_OID + 50;
     add_test_npc(&mut w, harpy, 20145, "Monster", 40, 200, 200, 0);
@@ -282,15 +303,17 @@ fn q00223_gates_and_reinforcements() {
     assert_eq!(npcs_of(&mut w, 27088).len(), before + 1);
 }
 
-// ---------------------------------------------------------------------------
 // Q224 Test of Sagittarius
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00224_test_of_sagittarius() {
     const Q: &str = "Q00224_TestOfSagittarius";
     let mut items = quest_rows(3294..=3306);
-    items.extend([(3028, "Crescent Moon Bow", true), (17, "Wooden Arrow", false), (3293, "Mark of Sagittarius", false)]);
+    items.extend([
+        (3028, "Crescent Moon Bow", true),
+        (17, "Wooden Arrow", false),
+        (3293, "Mark of Sagittarius", false),
+    ]);
     // Bernard, Hamil, Sir Aron Tanford, Vokian, Gauen.
     let (mut w, mut rx, n) = setup(39, &items, &[30702, 30626, 30653, 30514, 30717]);
     set_class(&mut w, 22); // Elven Scout
@@ -302,7 +325,8 @@ fn q00224_test_of_sagittarius() {
     talk_page!(w, rx, n[2], Q, "30653-01.htm");
     event_page!(w, rx, n[2], Q, "30653-02.htm", "30653-02.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
-    // Ants: getRandomBoolean (0 = true); the tenth rune → cond 4, silently.
+    // Half of the ants drop a rune (roll 0 yes). The tenth leads to condition 4 without a
+    // sound.
     kill_with(&mut w, 20079, &[1]);
     assert_eq!(item_count(&w, PLAYER, 3298), 0);
     give(&mut w, 3298, 9);
@@ -319,7 +343,10 @@ fn q00224_test_of_sagittarius() {
     assert_eq!(item_count(&w, PLAYER, 3301), 1);
     talk_page!(w, rx, n[3], Q, "30514-04.htm");
     talk_page!(w, rx, n[1], Q, "30626-09.htm");
-    assert_eq!((item_count(&w, PLAYER, 3299), item_count(&w, PLAYER, 3297)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3299), item_count(&w, PLAYER, 3297)),
+        (0, 1)
+    );
     talk_page!(w, rx, n[4], Q, "30717-01.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(10));
     // The four bow parts: getRandom(10) < 1.
@@ -332,7 +359,10 @@ fn q00224_test_of_sagittarius() {
     kill_with(&mut w, 20230, &[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(11));
     talk_page!(w, rx, n[4], Q, "30717-02.htm");
-    assert_eq!((item_count(&w, PLAYER, 3028), item_count(&w, PLAYER, 17)), (1, 10));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3028), item_count(&w, PLAYER, 17)),
+        (1, 10)
+    );
     talk_page!(w, rx, n[1], Q, "30626-11.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(13));
     // Leto: (blood - 120) * 5 > getRandom(100) calls Kadesh, else a blood.
@@ -346,7 +376,8 @@ fn q00224_test_of_sagittarius() {
     kill_with(&mut w, 20577, &[9]);
     assert_eq!(item_count(&w, PLAYER, 3306), 0);
     assert_eq!(npcs_of(&mut w, 27090).len(), 1);
-    // Kadesh killed without the bow comes back; with it → cond 14.
+    // Kadesh comes back if he is killed without the bow. Killed with it, he leads to
+    // condition 14.
     kill_with(&mut w, 27090, &[]);
     assert_eq!(npcs_of(&mut w, 27090).len(), 3);
     equip_weapon_row(&mut w, PLAYER, 3028);
@@ -385,9 +416,7 @@ fn q00224_a_bow_part_drops_once() {
     assert_eq!(item_count(&w, PLAYER, MITHRIL_CLIP), 1);
 }
 
-// ---------------------------------------------------------------------------
 // Q225 Test of the Searcher
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00225_test_of_the_searcher() {
@@ -395,8 +424,11 @@ fn q00225_test_of_the_searcher() {
     let mut items = quest_rows(2784..=2808);
     items.push((2809, "Mark of Searcher", false));
     // Luther, Alex, Leirynn, Borys, Tyra, Jax, Tree.
-    let (mut w, mut rx, n) =
-        setup(39, &items, &[30690, 30291, 30728, 30729, 30420, 30730, 30627]);
+    let (mut w, mut rx, n) = setup(
+        39,
+        &items,
+        &[30690, 30291, 30728, 30729, 30420, 30730, 30627],
+    );
     set_class(&mut w, 54); // Scavenger
     talk_page!(w, rx, n[0], Q, "30690-04.htm");
     event_page!(w, rx, n[0], Q, "30690-05.htm", "30690-05a.htm");
@@ -438,7 +470,10 @@ fn q00225_test_of_the_searcher() {
     for _ in 0..4 {
         kill_with(&mut w, 20551, &[0]);
     }
-    assert_eq!((item_count(&w, PLAYER, 2801), item_count(&w, PLAYER, 2803)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 2801), item_count(&w, PLAYER, 2803)),
+        (0, 1)
+    );
     kill_with(&mut w, 20551, &[0]);
     assert_eq!(item_count(&w, PLAYER, 2801), 0);
     for _ in 0..4 {
@@ -499,16 +534,21 @@ fn q00225_another_players_chest_does_not_keep_the_key_back() {
     assert_eq!(npcs_of(&mut w, 30628).len(), 5, "five chests at most");
     seed_started(&mut w, PLAYER, Q, 16);
     talk_and_click(&mut w, &mut rx, n[0], Q, &["30627-01a.htm"]);
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(16), "all five chests are there");
+    assert_eq!(
+        quest_cond(&w, PLAYER, Q),
+        Some(16),
+        "all five chests are there"
+    );
     let chest = npcs_of(&mut w, 30628)[0];
     npc::npc_do_die(&mut w, chest, PLAYER);
     talk_and_click(&mut w, &mut rx, n[0], Q, &["30627-01a.htm"]);
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2806)), (Some(17), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2806)),
+        (Some(17), 1)
+    );
 }
 
-// ---------------------------------------------------------------------------
 // Q226 Test of the Healer
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00226_test_of_the_healer() {
@@ -519,7 +559,9 @@ fn q00226_test_of_the_healer() {
     let (mut w, mut rx, n) = setup(
         39,
         &items,
-        &[30473, 30428, 30424, 30658, 30660, 30327, 30674, 30661, 30662, 30665],
+        &[
+            30473, 30428, 30424, 30658, 30660, 30327, 30674, 30661, 30662, 30665,
+        ],
     );
     for id in [27134, 27122, 27123, 27124, 27125, 27126, 27127] {
         register_npc(&mut w, id, "Monster", 40);
@@ -533,7 +575,7 @@ fn q00226_test_of_the_healer() {
     event_page!(w, rx, n[1], Q, "30428-02.htm", "30428-02.htm");
     let tatoma = npcs_of(&mut w, 27134);
     assert_eq!(tatoma.len(), 1);
-    // Tatoma killed → cond 3; its despawn timer is cancelled.
+    // Killing Tatoma leads to condition 3.
     crate::game_loop::space::position::set_position(&mut w, tatoma[0], (130, 100, 0));
     npc::npc_do_die(&mut w, tatoma[0], PLAYER);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
@@ -544,7 +586,10 @@ fn q00226_test_of_the_healer() {
     event_page!(w, rx, n[3], Q, "30658-02.htm", "30658-05.htm");
     give(&mut w, 57, 100_000);
     event_page!(w, rx, n[3], Q, "30658-02.htm", "30658-02.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 57)), (Some(7), 0));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 57)),
+        (Some(7), 0)
+    );
     talk_page!(w, rx, n[4], Q, "30660-01.htm");
     event_page!(w, rx, n[4], Q, "30660-03.htm", "30660-03.htm");
     talk_page!(w, rx, n[3], Q, "30658-06.htm");
@@ -601,7 +646,10 @@ fn q00226_test_of_the_healer() {
     // Still holding Gupu's golden statue: Bandellos offers the bigger reward.
     talk_page!(w, rx, n[0], Q, "30473-07.htm");
     event_page!(w, rx, n[0], Q, "30473-09.htm", "30473-09.htm");
-    assert_eq!((item_count(&w, PLAYER, 2820), item_count(&w, PLAYER, 2813)), (1, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 2820), item_count(&w, PLAYER, 2813)),
+        (1, 0)
+    );
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
@@ -643,9 +691,7 @@ fn q00226_gates_orphan_and_tatoma_timeout() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(19));
 }
 
-// ---------------------------------------------------------------------------
 // Q227 Test of the Reformer
-// ---------------------------------------------------------------------------
 
 /// Move a quest-spawned NPC next to the player so it can be talked to.
 fn bring(w: &mut World, oid: i32) {
@@ -658,17 +704,29 @@ fn kill_next_to_player(w: &mut World, monster: i32) {
 }
 
 fn most_hated(w: &World, monster: i32) -> Option<i32> {
-    w.objects.get_component::<AggroList>(&monster).and_then(AggroList::most_hated)
+    w.objects
+        .get_component::<AggroList>(&monster)
+        .and_then(AggroList::most_hated)
 }
 
 #[test]
 fn q00227_test_of_the_reformer() {
     const Q: &str = "Q00227_TestOfTheReformer";
     let mut items = quest_rows(2822..=2839);
-    items.extend([(3037, "Kakan's Letter", true), (2821, "Mark of Reformer", false)]);
+    items.extend([
+        (3037, "Kakan's Letter", true),
+        (2821, "Mark of Reformer", false),
+    ]);
     // Pupina, Sla, Katari, Kakan, Nyakuri, Ramus.
     let (mut w, mut rx, n) = setup(39, &items, &[30118, 30666, 30668, 30669, 30670, 30667]);
-    for (id, kind) in [(27128, "Monster"), (27129, "Monster"), (27130, "Monster"), (27131, "Monster"), (27132, "Monster"), (30732, "Folk")] {
+    for (id, kind) in [
+        (27128, "Monster"),
+        (27129, "Monster"),
+        (27130, "Monster"),
+        (27131, "Monster"),
+        (27132, "Monster"),
+        (30732, "Folk"),
+    ] {
         register_npc(&mut w, id, kind, 40);
     }
     set_class(&mut w, 42); // Shillien Oracle
@@ -687,11 +745,17 @@ fn q00227_test_of_the_reformer() {
     assert_eq!(item_count(&w, PLAYER, 2831), 1);
     give(&mut w, 2831, 5);
     revenant(&mut w, NPC_OID + 102, Some(1031));
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2831)), (Some(2), 0));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2831)),
+        (Some(2), 0)
+    );
     let aruraune = npcs_of(&mut w, 27128);
     assert_eq!(aruraune.len(), 1);
     kill_next_to_player(&mut w, aruraune[0]);
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2832)), (Some(3), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2832)),
+        (Some(3), 1)
+    );
     talk_page!(w, rx, n[0], Q, "30118-05.htm");
     event_page!(w, rx, n[0], Q, "30118-06.htm", "30118-06.htm");
     talk_page!(w, rx, n[1], Q, "30666-01.htm");
@@ -707,7 +771,10 @@ fn q00227_test_of_the_reformer() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
     bring(&mut w, pilgrim[0]);
     talk_page!(w, rx, pilgrim[0], Q, "30732-01.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2826)), (Some(8), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2826)),
+        (Some(8), 1)
+    );
     // At cond 8 the next 5 s tick clears the pair.
     advance_ticks(&mut w, 51);
     assert!(npcs_of(&mut w, 30732).is_empty());
@@ -720,7 +787,10 @@ fn q00227_test_of_the_reformer() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
     talk_page!(w, rx, n[2], Q, "30668-03.htm");
     talk_page!(w, rx, n[1], Q, "30666-06.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2825)), (Some(11), 3));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2825)),
+        (Some(11), 3)
+    );
     // Kakan: the werewolf never resists magic, and flees from a melee hit.
     talk_page!(w, rx, n[3], Q, "30669-01.htm");
     event_page!(w, rx, n[3], Q, "30669-03.htm", "30669-03.htm");
@@ -731,7 +801,12 @@ fn q00227_test_of_the_reformer() {
     assert_eq!(pilgrim.len(), 1);
     assert_eq!(most_hated(&w, wolf[0]), Some(pilgrim[0]));
     assert_eq!(
-        crate::game_loop::helpers::stat_value(&w, wolf[0], crate::model::stats::Stat::MagicSuccessRes, 1.0),
+        crate::game_loop::helpers::stat_value(
+            &w,
+            wolf[0],
+            crate::model::stats::Stat::MagicSuccessRes,
+            1.0
+        ),
         0.0
     );
     quests::notify_attack(&mut w, PLAYER, wolf[0], 27131, Some(1177), false);
@@ -750,7 +825,8 @@ fn q00227_test_of_the_reformer() {
     event_page!(w, rx, n[4], Q, "30670-03.htm", "30670-03.htm");
     let krudel = npcs_of(&mut w, 27132);
     assert_eq!(krudel.len(), 1);
-    let attacks_a_pilgrim = |w: &mut World| npcs_of(w, 30732).contains(&most_hated(w, krudel[0]).unwrap());
+    let attacks_a_pilgrim =
+        |w: &mut World| npcs_of(w, 30732).contains(&most_hated(w, krudel[0]).unwrap());
     assert!(attacks_a_pilgrim(&mut w));
     for _ in 0..2 {
         quests::notify_attack(&mut w, PLAYER, krudel[0], 27132, None, false);
@@ -812,9 +888,7 @@ fn q00227_gates() {
     assert!(!quest_started(&w, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
 // Q228 Test of Magus
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00228_test_of_magus() {
@@ -822,7 +896,11 @@ fn q00228_test_of_magus() {
     let mut items = quest_rows(2841..=2863);
     items.push((2840, "Mark of Magus", false));
     // Rukal, Parina, Casian, Undine, Salamander, Sylph, Snake.
-    let (mut w, mut rx, n) = setup(39, &items, &[30629, 30391, 30612, 30413, 30411, 30412, 30409]);
+    let (mut w, mut rx, n) = setup(
+        39,
+        &items,
+        &[30629, 30391, 30612, 30413, 30411, 30412, 30409],
+    );
     set_class(&mut w, 39); // Dark Wizard
     talk_page!(w, rx, n[0], Q, "30629-03.htm");
     event_page!(w, rx, n[0], Q, "30629-04.htm", "30629-04a.htm");
@@ -833,7 +911,10 @@ fn q00228_test_of_magus() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
     drain(&mut rx);
     kill_with(&mut w, 27095, &[]);
-    assert!(said(&drain(&mut rx), "I am a tree of nothing... a tree... that knows where to return..."));
+    assert!(said(
+        &drain(&mut rx),
+        "I am a tree of nothing... a tree... that knows where to return..."
+    ));
     kill_with(&mut w, 27095, &[]);
     assert_eq!(item_count(&w, PLAYER, 2844), 1);
     kill_with(&mut w, 27096, &[]);
@@ -868,7 +949,6 @@ fn q00228_test_of_magus() {
     give(&mut w, 2851, 10);
     give(&mut w, 2852, 10);
     talk_page!(w, rx, n[5], Q, "30412-04.htm");
-    // Earth: the last tone → cond 6.
     talk_page!(w, rx, n[6], Q, "30409-01.htm");
     event_page!(w, rx, n[6], Q, "30409-03.htm", "30409-03.htm");
     for mob in [20564, 20565, 20566] {
@@ -895,20 +975,23 @@ fn q00228_gates() {
     assert!(!quest_started(&w, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
 // Q229 Test of Witchcraft
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00229_test_of_witchcraft() {
     const Q: &str = "Q00229_TestOfWitchcraft";
     let mut items = quest_rows(3308..=3335);
-    items.extend([(3029, "Sword of Binding", true), (3307, "Mark of Witchcraft", false)]);
+    items.extend([
+        (3029, "Sword of Binding", true),
+        (3307, "Mark of Witchcraft", false),
+    ]);
     // Orim, Alexandria, Iker, Kaira, Lara, Nestle, Leopold, Vasper, Vadin, Evert.
     let (mut w, mut rx, n) = setup(
         39,
         &items,
-        &[30630, 30098, 30110, 30476, 30063, 30314, 30435, 30417, 30188, 30633],
+        &[
+            30630, 30098, 30110, 30476, 30063, 30314, 30435, 30417, 30188, 30633,
+        ],
     );
     register_npc(&mut w, 27101, "Monster", 40);
     set_class(&mut w, 11); // Wizard
@@ -916,7 +999,13 @@ fn q00229_test_of_witchcraft() {
     event_page!(w, rx, n[0], Q, "30630-08.htm", "30630-08a.htm");
     talk_page!(w, rx, n[1], Q, "30098-01.htm");
     event_page!(w, rx, n[1], Q, "30098-03.htm", "30098-03.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), quest_var_int(&w, PLAYER, Q, "gem456")), (Some(2), 1));
+    assert_eq!(
+        (
+            quest_cond(&w, PLAYER, Q),
+            quest_var_int(&w, PLAYER, Q, "gem456")
+        ),
+        (Some(2), 1)
+    );
     // Gem 1: Iker's list.
     talk_page!(w, rx, n[2], Q, "30110-01.htm");
     event_page!(w, rx, n[2], Q, "30110-03.htm", "30110-03.htm");
@@ -941,9 +1030,15 @@ fn q00229_test_of_witchcraft() {
     add_test_npc(&mut w, revenant, 27099, "Monster", 40, 30, 0, 0);
     drain(&mut rx);
     quests::notify_attack(&mut w, PLAYER, revenant, 27099, None, false);
-    assert!(said(&drain(&mut rx), "I absolutely cannot give it to you! It is my precious jewel!"));
+    assert!(said(
+        &drain(&mut rx),
+        "I absolutely cannot give it to you! It is my precious jewel!"
+    ));
     npc::npc_do_die(&mut w, revenant, PLAYER);
-    assert_eq!((item_count(&w, PLAYER, 3314), item_count(&w, PLAYER, 3319)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3314), item_count(&w, PLAYER, 3319)),
+        (0, 1)
+    );
     // Gems 4-6: Nestle, Leopold, three mercenaries.
     talk_page!(w, rx, n[5], Q, "30314-01.htm");
     event_page!(w, rx, n[5], Q, "30314-02.htm", "30314-02.htm");
@@ -968,7 +1063,6 @@ fn q00229_test_of_witchcraft() {
     event_page!(w, rx, n[0], Q, "30630-16.htm", "30630-16.htm");
     talk_page!(w, rx, n[2], Q, "30110-07.htm");
     event_page!(w, rx, n[2], Q, "30110-08.htm", "30110-08.htm");
-    // The Sword of Binding: Vasper → Vadin → 20 Tamlin amulets → Vasper.
     talk_page!(w, rx, n[7], Q, "30417-01.htm");
     event_page!(w, rx, n[7], Q, "30417-03.htm", "30417-03.htm");
     talk_page!(w, rx, n[8], Q, "30188-01.htm");
@@ -983,8 +1077,8 @@ fn q00229_test_of_witchcraft() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
     let zeruel = npcs_of(&mut w, 27101);
     assert_eq!(zeruel.len(), 1);
-    // Hit with the sword in hand, then killed → cond 10. (Equipping resets
-    // the test bag: put back what Orim wants.)
+    // Hit with the sword in hand and then killed, it leads to condition 10. Equipping
+    // resets the inventory of the test, so the items for Orim are added again.
     equip_weapon_row(&mut w, PLAYER, 3029);
     give(&mut w, 3331, 1);
     give(&mut w, 3324, 1);
@@ -1018,7 +1112,10 @@ fn q00229_orim_goes_on_when_his_zeruel_is_gone() {
     seed_started(&mut w, PLAYER, Q, 4);
     give(&mut w, 3323, 1);
     talk_and_click(&mut w, &mut rx, n[0], Q, &["30630-16.htm"]);
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3323)), (Some(6), 0));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3323)),
+        (Some(6), 0)
+    );
 }
 
 #[test]
@@ -1047,13 +1144,17 @@ fn q00229_zeruel_without_the_sword_gives_nothing() {
     assert_eq!(npcs_of(&mut w, 27101).len(), 2);
 }
 
-// ---------------------------------------------------------------------------
 // Q230 Test of the Summoner
-// ---------------------------------------------------------------------------
 
 fn set_var(world: &mut World, quest: &str, var: &str, value: &str) {
-    let q = world.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
-    q.0.entry(quest.to_string()).or_default().vars.insert(var.into(), value.into());
+    let q = world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap();
+    q.0.entry(quest.to_string())
+        .or_default()
+        .vars
+        .insert(var.into(), value.into());
 }
 
 /// A Servitor template and a summoned servitor for the player.
@@ -1067,7 +1168,8 @@ fn summon_npc(w: &mut World, npc_id: i32) -> i32 {
     sv.base_hp_max = 400.0;
     sv.collision_radius = 10.0;
     w.data.npc_data.insert_for_test(sv);
-    crate::game_loop::servitor::summon_servitor(w, PLAYER, npc_id, 283, 1200, 0, 0).expect("servitor summoned")
+    crate::game_loop::servitor::summon_servitor(w, PLAYER, npc_id, 283, 1200, 0, 0)
+        .expect("servitor summoned")
 }
 
 #[test]
@@ -1076,7 +1178,11 @@ fn q00230_test_of_the_summoner() {
     let mut items = quest_rows(3337..=3389);
     items.push((3336, "Mark of Summoner", false));
     // Galatea, Lara, Almors, Camoniell, Belthus, Basilla, Celestiel, Brynthea.
-    let (mut w, mut rx, n) = setup(39, &items, &[30634, 30063, 30635, 30636, 30637, 30638, 30639, 30640]);
+    let (mut w, mut rx, n) = setup(
+        39,
+        &items,
+        &[30634, 30063, 30635, 30636, 30637, 30638, 30639, 30640],
+    );
     set_class(&mut w, 11); // Wizard
     talk_page!(w, rx, n[0], Q, "30634-03.htm");
     event_page!(w, rx, n[0], Q, "30634-08.htm", "30634-08a.htm");
@@ -1085,12 +1191,21 @@ fn q00230_test_of_the_summoner() {
     talk_page!(w, rx, n[1], Q, "30063-01.htm");
     w.force_roll(0);
     event_page!(w, rx, n[1], Q, "30063-02.htm", "30063-02.htm");
-    assert_eq!((item_count(&w, PLAYER, 3347), quest_var_int(&w, PLAYER, Q, "Lara")), (1, 1));
+    assert_eq!(
+        (
+            item_count(&w, PLAYER, 3347),
+            quest_var_int(&w, PLAYER, Q, "Lara")
+        ),
+        (1, 1)
+    );
     // List 1: the fungus at 80%, the archer lizardman at 25%.
     kill_with(&mut w, 20555, &[80]);
     kill_with(&mut w, 20555, &[79]);
     kill_with(&mut w, 20578, &[24]);
-    assert_eq!((item_count(&w, PLAYER, 3338), item_count(&w, PLAYER, 3337)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3338), item_count(&w, PLAYER, 3337)),
+        (1, 1)
+    );
     // Another list's monster drops nothing.
     kill_with(&mut w, 20600, &[0]);
     assert_eq!(item_count(&w, PLAYER, 3339), 0);
@@ -1098,7 +1213,10 @@ fn q00230_test_of_the_summoner() {
     give(&mut w, 3338, 29);
     give(&mut w, 3337, 29);
     talk_page!(w, rx, n[1], Q, "30063-06.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3353)), (Some(3), 2));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3353)),
+        (Some(3), 2)
+    );
     talk_page!(w, rx, n[1], Q, "30063-03.htm");
     talk_page!(w, rx, n[0], Q, "30634-11.htm");
 
@@ -1106,7 +1224,10 @@ fn q00230_test_of_the_summoner() {
     talk_page!(w, rx, n[2], Q, "30635-01.htm");
     event_page!(w, rx, n[2], Q, "30635-02.htm", "30635-03.htm");
     event_page!(w, rx, n[2], Q, "30635-04.htm", "30635-04.htm");
-    assert_eq!((item_count(&w, PLAYER, 3360), item_count(&w, PLAYER, 3353)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3360), item_count(&w, PLAYER, 3353)),
+        (1, 1)
+    );
     talk_page!(w, rx, n[2], Q, "30635-08.htm");
     let servitor = summon(&mut w);
     register_npc_hp(&mut w, 27102, "Monster", 40, 100_000.0);
@@ -1115,15 +1236,24 @@ fn q00230_test_of_the_summoner() {
     drain(&mut rx);
     combat::npc_receive_damage(&mut w, pako, servitor, 10.0, false);
     assert!(said(&drain(&mut rx), "Whhiisshh!"));
-    assert_eq!((item_count(&w, PLAYER, 3360), item_count(&w, PLAYER, 3361)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3360), item_count(&w, PLAYER, 3361)),
+        (0, 1)
+    );
     talk_page!(w, rx, n[2], Q, "30635-09.htm");
     // Later blows by the same servitor are fair.
     combat::npc_receive_damage(&mut w, pako, servitor, 10.0, false);
     assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 3);
     npc::npc_do_die(&mut w, pako, servitor);
-    assert_eq!((item_count(&w, PLAYER, 3361), item_count(&w, PLAYER, 3364)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3361), item_count(&w, PLAYER, 3364)),
+        (0, 1)
+    );
     talk_page!(w, rx, n[2], Q, "30635-07.htm");
-    assert_eq!((item_count(&w, PLAYER, 3364), item_count(&w, PLAYER, 3354)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3364), item_count(&w, PLAYER, 3354)),
+        (0, 1)
+    );
     talk_page!(w, rx, n[2], Q, "30635-10.htm");
 
     // Camoniell's duel: the player strikes the Unicorn Racer, a foul.
@@ -1137,15 +1267,20 @@ fn q00230_test_of_the_summoner() {
     combat::npc_receive_damage(&mut w, racer, PLAYER, 10.0, false);
     assert!(said(&drain(&mut rx), "RULE VIOLATION"));
     assert_eq!(quest_var_int(&w, PLAYER, Q, "Camoniell"), 5);
-    assert_eq!((item_count(&w, PLAYER, 3366), item_count(&w, PLAYER, 3367)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3366), item_count(&w, PLAYER, 3367)),
+        (0, 1)
+    );
     assert!(npcs_of(&mut w, 27103).is_empty(), "the racer leaves");
     talk_page!(w, rx, n[3], Q, "30636-06.htm");
     // Restarting drops the foul crystal (no arcana left: give one back).
     give(&mut w, 3353, 1);
     event_page!(w, rx, n[3], Q, "30636-04.htm", "30636-04.htm");
-    assert_eq!((item_count(&w, PLAYER, 3367), item_count(&w, PLAYER, 3365)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3367), item_count(&w, PLAYER, 3365)),
+        (0, 1)
+    );
 
-    // The last arcana: four in hand, Brynthea's victory turned in → cond 4.
     for arcana in [3355, 3356, 3357, 3358] {
         give(&mut w, arcana, 1);
     }
@@ -1174,11 +1309,17 @@ fn q00230_gates() {
     event_page!(w, rx, n[2], Q, "30635-02.htm", "30635-02.htm");
     event_page!(w, rx, n[2], Q, "30635-04.htm", "30635-04.htm");
     assert_eq!(item_count(&w, PLAYER, 3360), 0);
-    // getRandom(5) = 4 → Lara's fifth list, and no other one before it is done.
+    // Roll 4 gives Lara's fifth list. She gives no other one before it is done.
     w.force_roll(4);
     event_page!(w, rx, n[1], Q, "30063-02.htm", "30063-02.htm");
     event_page!(w, rx, n[1], Q, "30063-04.htm", "30063-04.htm");
-    assert_eq!((item_count(&w, PLAYER, 3351), quest_var_int(&w, PLAYER, Q, "Lara")), (1, 5));
+    assert_eq!(
+        (
+            item_count(&w, PLAYER, 3351),
+            quest_var_int(&w, PLAYER, Q, "Lara")
+        ),
+        (1, 5)
+    );
     kill_with(&mut w, 20176, &[49]);
     assert_eq!(item_count(&w, PLAYER, 3346), 1);
     // A servitor's first blow on a hurt opponent does not open the duel.
@@ -1225,7 +1366,10 @@ fn q00230_help_from_a_friend_is_a_foul_for_the_duelist() {
     let _friend_rx = ingame_player(&mut w, 2, FRIEND, 100, 0, 0);
     combat::npc_receive_damage(&mut w, pako, FRIEND, 10.0, false);
     assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 5);
-    assert_eq!([PAKO_IN_PROGRESS, PAKO_FOUL].map(|id| item_count(&w, PLAYER, id)), [0, 1]);
+    assert_eq!(
+        [PAKO_IN_PROGRESS, PAKO_FOUL].map(|id| item_count(&w, PLAYER, id)),
+        [0, 1]
+    );
     assert_eq!(item_count(&w, FRIEND, PAKO_FOUL), 0);
     assert!(npcs_of(&mut w, PAKO).is_empty(), "Pako leaves");
     talk_page!(w, rx, almors, Q, "30635-06.htm");
@@ -1242,7 +1386,11 @@ fn q00230_two_duels_with_the_same_kind_of_opponent() {
     combat::npc_receive_damage(&mut w, other_pako, PLAYER, 10.0, false);
     assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 3);
     npc::npc_do_die(&mut w, other_pako, servitor);
-    assert_eq!(item_count(&w, PLAYER, PAKO_VICTORY), 0, "not the opponent of the duel");
+    assert_eq!(
+        item_count(&w, PLAYER, PAKO_VICTORY),
+        0,
+        "not the opponent of the duel"
+    );
     npc::npc_do_die(&mut w, pako, servitor);
     assert_eq!(item_count(&w, PLAYER, PAKO_VICTORY), 1);
 }
@@ -1258,8 +1406,17 @@ fn q00230_a_duel_lasts_two_minutes_and_can_be_fought_again() {
     // The duel is lost. Almors offers a new one for another card.
     give(&mut w, 3353, 1);
     talk_page!(w, rx, almors, Q, "30635-05.htm");
-    assert_eq!([PAKO_IN_PROGRESS, PAKO_DEFEAT].map(|id| item_count(&w, PLAYER, id)), [0, 1]);
-    talk_and_click(&mut w, &mut rx, almors, Q, &["30635-02.htm", "30635-04.htm"]);
+    assert_eq!(
+        [PAKO_IN_PROGRESS, PAKO_DEFEAT].map(|id| item_count(&w, PLAYER, id)),
+        [0, 1]
+    );
+    talk_and_click(
+        &mut w,
+        &mut rx,
+        almors,
+        Q,
+        &["30635-02.htm", "30635-04.htm"],
+    );
     assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 2);
     let next_pako = NPC_OID + 61;
     add_test_npc(&mut w, next_pako, PAKO, "Monster", 40, 120, 0, 0);
@@ -1309,14 +1466,34 @@ fn q00230_from_start_to_finish_with_a_rematch() {
     const BEGINNER_ARCANA: i32 = 3353;
     let mut items = quest_rows(3337..=3389);
     items.push((3336, "Mark of Summoner", false));
-    let (mut w, mut rx, n) = setup(39, &items, &[30634, 30063, 30635, 30636, 30637, 30638, 30639, 30640]);
+    let (mut w, mut rx, n) = setup(
+        39,
+        &items,
+        &[30634, 30063, 30635, 30636, 30637, 30638, 30639, 30640],
+    );
     let (galatea, lara) = (n[0], n[1]);
     set_class(&mut w, 11); // Wizard
-    let to_the_start = ["30634-04.htm", "30634-05.htm", "30634-06.htm", "30634-07.htm", "30634-08.htm"];
+    let to_the_start = [
+        "30634-04.htm",
+        "30634-05.htm",
+        "30634-06.htm",
+        "30634-07.htm",
+        "30634-08.htm",
+    ];
     talk_and_click(&mut w, &mut rx, galatea, Q, &to_the_start);
     for list in 0..4 {
         w.force_roll(0);
-        talk_and_click(&mut w, &mut rx, lara, Q, if list == 0 { &["30063-02.htm"] } else { &["30063-04.htm"] });
+        talk_and_click(
+            &mut w,
+            &mut rx,
+            lara,
+            Q,
+            if list == 0 {
+                &["30063-02.htm"]
+            } else {
+                &["30063-04.htm"]
+            },
+        );
         assert_eq!(item_count(&w, PLAYER, 3347), 1, "Lara's list {list}");
         give(&mut w, 3337, 30);
         give(&mut w, 3338, 30);
@@ -1324,14 +1501,15 @@ fn q00230_from_start_to_finish_with_a_rematch() {
         assert_eq!(item_count(&w, PLAYER, BEGINNER_ARCANA), 2 * (list + 1));
     }
 
-    let start_duel = |w: &mut World, rx: &mut Rx, summoner: i32, npc_id: i32, opponent: i32, servitor: i32| {
-        let (rules, accept) = (format!("{npc_id}-02.htm"), format!("{npc_id}-04.htm"));
-        talk_and_click(w, rx, summoner, Q, &[&rules, &accept]);
-        let opponent_npc_id = 27102 + npc_id - 30635;
-        register_npc_hp(w, opponent_npc_id, "Monster", 40, 100_000.0);
-        add_test_npc(w, opponent, opponent_npc_id, "Monster", 40, 120, 0, 0);
-        combat::npc_receive_damage(w, opponent, servitor, 10.0, false);
-    };
+    let start_duel =
+        |w: &mut World, rx: &mut Rx, summoner: i32, npc_id: i32, opponent: i32, servitor: i32| {
+            let (rules, accept) = (format!("{npc_id}-02.htm"), format!("{npc_id}-04.htm"));
+            talk_and_click(w, rx, summoner, Q, &[&rules, &accept]);
+            let opponent_npc_id = 27102 + npc_id - 30635;
+            register_npc_hp(w, opponent_npc_id, "Monster", 40, 100_000.0);
+            add_test_npc(w, opponent, opponent_npc_id, "Monster", 40, 120, 0, 0);
+            combat::npc_receive_damage(w, opponent, servitor, 10.0, false);
+        };
     // The servitor is sent away in the first duel, which is therefore lost.
     let servitor = summon(&mut w);
     start_duel(&mut w, &mut rx, n[2], 30635, NPC_OID + 60, servitor);
@@ -1353,9 +1531,7 @@ fn q00230_from_start_to_finish_with_a_rematch() {
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
 // Q231 Test of the Maestro
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00231_test_of_the_maestro() {
@@ -1364,7 +1540,11 @@ fn q00231_test_of_the_maestro() {
     items.extend(quest_rows(2868..=2878));
     items.push((2867, "Mark of Maestro", false));
     // Lockirin, Balanki, Croto, Arin, Toma, Filaur, Lorain.
-    let (mut w, mut rx, n) = setup(39, &items, &[30531, 30533, 30671, 30536, 30556, 30535, 30673]);
+    let (mut w, mut rx, n) = setup(
+        39,
+        &items,
+        &[30531, 30533, 30671, 30536, 30556, 30535, 30673],
+    );
     register_npc(&mut w, 20150, "Monster", 40);
     set_class(&mut w, 56); // Artisan
     talk_page!(w, rx, n[0], Q, "30531-03.htm");
@@ -1384,7 +1564,10 @@ fn q00231_test_of_the_maestro() {
     // Arin: the teleport device, three King Bugbears five seconds later.
     talk_page!(w, rx, n[3], Q, "30536-01.htm");
     talk_page!(w, rx, n[4], Q, "30556-01.htm");
-    assert!(event(&mut w, &mut rx, Q, "30556-05.htm").is_some(), "Press the button");
+    assert!(
+        event(&mut w, &mut rx, Q, "30556-05.htm").is_some(),
+        "Press the button"
+    );
     let (x, y, _) = crate::game_loop::space::position::pos_of(&w, PLAYER).unwrap();
     assert_eq!((x, y), (140352, -194133));
     assert_eq!(item_count(&w, PLAYER, 2916), 1);
@@ -1425,14 +1608,21 @@ fn q00231_test_of_the_maestro() {
 #[test]
 fn q00231_both_buttons_teleport() {
     const Q: &str = "Q00231_TestOfTheMaestro";
-    let to_the_button: [&[&str]; 2] = [&["30556-02.htm", "30556-05.htm"], &["30556-02.htm", "30556-04.htm", "TELEPORT"]];
+    let to_the_button: [&[&str]; 2] = [
+        &["30556-02.htm", "30556-05.htm"],
+        &["30556-02.htm", "30556-04.htm", "TELEPORT"],
+    ];
     for links in to_the_button {
         let (mut w, mut rx, n) = setup(39, &quest_rows(2864..=2916), &[30556]);
         seed_started(&mut w, PLAYER, Q, 1);
         set_var(&mut w, Q, "aCond", "1");
         give(&mut w, 2871, 1);
         talk_and_click(&mut w, &mut rx, n[0], Q, links);
-        assert_eq!(item_count(&w, PLAYER, 2916), 1, "broken teleport device {links:?}");
+        assert_eq!(
+            item_count(&w, PLAYER, 2916),
+            1,
+            "broken teleport device {links:?}"
+        );
     }
 }
 
@@ -1452,24 +1642,36 @@ fn q00231_gates() {
     talk_page!(w, rx, n[3], Q, "30672-01.htm");
     // No paint, no teleport; no ingredient list, no drops.
     event(&mut w, &mut rx, Q, "TELEPORT");
-    assert_ne!(crate::game_loop::space::position::pos_of(&w, PLAYER).unwrap().0, 140352);
+    assert_ne!(
+        crate::game_loop::space::position::pos_of(&w, PLAYER)
+            .unwrap()
+            .0,
+        140352
+    );
     kill_with(&mut w, 20225, &[]);
     kill_with(&mut w, 27133, &[]);
-    assert_eq!((item_count(&w, PLAYER, 2878), item_count(&w, PLAYER, 2870)), (0, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 2878), item_count(&w, PLAYER, 2870)),
+        (0, 0)
+    );
 }
 
-// ---------------------------------------------------------------------------
 // Q232 Test of the Lord
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00232_test_of_the_lord() {
     const Q: &str = "Q00232_TestOfTheLord";
     let mut items = quest_rows(3391..=3416);
-    items.extend([(3390, "Mark of Lord", false), (1341, "Bone Arrow", false), (57, "Adena", false)]);
+    items.extend([
+        (3390, "Mark of Lord", false),
+        (1341, "Bone Arrow", false),
+        (57, "Adena", false),
+    ]);
     // Kakai, Varkees, Manakia, Tantus, Jakal, Hatos, Sumari, Somak, Takuna,
     // Chianta, Martankus, First Orc.
-    let npcs = [30565, 30566, 30515, 30567, 30558, 30568, 30564, 30510, 30641, 30642, 30649];
+    let npcs = [
+        30565, 30566, 30515, 30567, 30558, 30568, 30564, 30510, 30641, 30642, 30649,
+    ];
     let (mut w, mut rx, n) = setup(39, &items, &npcs);
     register_npc(&mut w, 30643, "Folk", 40);
     set_race(&mut w, ORC);
@@ -1498,7 +1700,10 @@ fn q00232_test_of_the_lord() {
     give(&mut w, 57, 1000);
     talk_page!(w, rx, n[4], Q, "30558-01.htm");
     event_page!(w, rx, n[4], Q, "30558-02.htm", "30558-02.htm");
-    assert_eq!((item_count(&w, PLAYER, 57), item_count(&w, PLAYER, 3405)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 57), item_count(&w, PLAYER, 3405)),
+        (0, 1)
+    );
     talk_page!(w, rx, n[4], Q, "30558-04.htm");
     talk_page!(w, rx, n[3], Q, "30567-03.htm");
     give(&mut w, 1341, 1000);
@@ -1529,13 +1734,15 @@ fn q00232_test_of_the_lord() {
     give(&mut w, 3407, 9);
     kill_with(&mut w, 20233, &[]);
     kill_with(&mut w, 20233, &[]);
-    assert_eq!((item_count(&w, PLAYER, 3407), item_count(&w, PLAYER, 3408)), (10, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3407), item_count(&w, PLAYER, 3408)),
+        (10, 1)
+    );
     talk_page!(w, rx, n[8], Q, "30641-03.htm");
     give(&mut w, 3408, 9);
     kill_with(&mut w, 20233, &[]);
     assert_eq!(item_count(&w, PLAYER, 3408), 10, "ten feet are enough");
     talk_page!(w, rx, n[8], Q, "30641-04.htm");
-    // Chianta: twenty corneas → cond 2.
     event_page!(w, rx, n[9], Q, "30642-02.htm", "30642-02.htm");
     give(&mut w, 3410, 19);
     kill_with(&mut w, 20564, &[]);
@@ -1543,7 +1750,10 @@ fn q00232_test_of_the_lord() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     talk_page!(w, rx, n[0], Q, "30565-07.htm");
     event_page!(w, rx, n[0], Q, "30565-08.htm", "30565-08.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3412)), (Some(3), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3412)),
+        (Some(3), 1)
+    );
     // Martankus: the Ragna chief's notice, then a head.
     talk_page!(w, rx, n[10], Q, "30649-01.htm");
     event_page!(w, rx, n[10], Q, "30649-04.htm", "30649-04.htm");
@@ -1552,7 +1762,10 @@ fn q00232_test_of_the_lord() {
     kill_with(&mut w, 20779, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
     talk_page!(w, rx, n[10], Q, "30649-06.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3416)), (Some(6), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3416)),
+        (Some(6), 1)
+    );
     talk_page!(w, rx, n[10], Q, "30649-07.htm");
     // The First Orc: spawned once, gone ten seconds after he is heard.
     event_page!(w, rx, n[10], Q, "30649-07.htm", "30649-07.htm");
@@ -1603,7 +1816,9 @@ fn q00232_abandoning_takes_every_quest_item() {
         give(&mut w, item, 1);
     }
     quests::abandon_quest(&mut w, PLAYER, Q);
-    let left: Vec<i32> = (3391..=3416).filter(|&item| item_count(&w, PLAYER, item) > 0).collect();
+    let left: Vec<i32> = (3391..=3416)
+        .filter(|&item| item_count(&w, PLAYER, item) > 0)
+        .collect();
     assert!(left.is_empty(), "{left:?}");
 }
 
@@ -1627,16 +1842,17 @@ fn q00232_gates() {
     kill_with(&mut w, 20588, &[]);
     kill_with(&mut w, 20233, &[]);
     kill_with(&mut w, 20778, &[]);
-    assert_eq!(item_count(&w, PLAYER, 3403) + item_count(&w, PLAYER, 3407) + item_count(&w, PLAYER, 3415), 0);
+    assert_eq!(
+        item_count(&w, PLAYER, 3403) + item_count(&w, PLAYER, 3407) + item_count(&w, PLAYER, 3415),
+        0
+    );
     // Kakai wants all six tokens.
     seed_started(&mut w, PLAYER, Q, 2);
     event_page!(w, rx, n[0], Q, "30565-08.htm", "30565-08.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
 }
 
-// ---------------------------------------------------------------------------
 // Q233 Test of the War Spirit
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00233_test_of_the_war_spirit() {
@@ -1691,7 +1907,6 @@ fn q00233_test_of_the_war_spirit() {
     talk_page!(w, rx, n[5], Q, "30682-03.htm");
     kill_with(&mut w, 20582, &[0]);
     talk_page!(w, rx, n[5], Q, "30682-04.htm");
-    // Manakia: the Gorgon Queen's skull, four Medusa bones → cond 2.
     event_page!(w, rx, n[6], Q, "30515-02.htm", "30515-02.htm");
     kill_with(&mut w, 27108, &[]);
     for _ in 0..4 {
@@ -1701,7 +1916,6 @@ fn q00233_test_of_the_war_spirit() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     talk_page!(w, rx, n[0], Q, "30510-07.htm");
     talk_page!(w, rx, n[0], Q, "30510-08.htm");
-    // Thirteen Tamlin heads → cond 4.
     give(&mut w, 2881, 12);
     kill_with(&mut w, 20601, &[1]);
     assert_eq!(item_count(&w, PLAYER, 2881), 12);
@@ -1740,9 +1954,7 @@ fn q00233_gates() {
     assert_eq!(item_count(&w, PLAYER, 2884), 20);
 }
 
-// ---------------------------------------------------------------------------
 // Q234 Fate's Whisper
-// ---------------------------------------------------------------------------
 
 fn q234_items() -> Vec<(i32, &'static str, bool)> {
     let mut items = quest_rows(4665..=4673);
@@ -1782,7 +1994,11 @@ fn q00234_fates_whisper() {
     talk_page!(w, rx, n[0], Q, "31002-05.htm");
     talk_page!(w, rx, n[0], Q, "31002-05c.htm");
     // The three scepters, from the other chests.
-    for (boss, chest, scepter) in [(25054, 31028, 4667), (25126, 31029, 4668), (25220, 31030, 4669)] {
+    for (boss, chest, scepter) in [
+        (25054, 31028, 4667),
+        (25126, 31029, 4668),
+        (25220, 31030, 4669),
+    ] {
         let oid = chest_of(&mut w, boss, chest);
         talk_page!(w, rx, oid, Q, &format!("{chest}-01.htm"));
         assert_eq!(item_count(&w, PLAYER, scepter), 1);
@@ -1804,7 +2020,10 @@ fn q00234_fates_whisper() {
     talk_page!(w, rx, n[3], Q, "30178-02.htm");
     talk_page!(w, rx, n[4], Q, "30833-01.htm");
     event_page!(w, rx, n[4], Q, "30833-01b.htm", "30833-01b.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 4665)), (Some(7), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 4665)),
+        (Some(7), 1)
+    );
     talk_page!(w, rx, n[4], Q, "30833-02.htm");
     // Baium's blood, with the pipette knife in hand.
     let baium = NPC_OID + 50;
@@ -1814,15 +2033,24 @@ fn q00234_fates_whisper() {
     equip_weapon_row(&mut w, PLAYER, 4665);
     drain(&mut rx);
     quests::notify_attack(&mut w, PLAYER, baium, 29020, None, false);
-    assert_eq!((item_count(&w, PLAYER, 4665), item_count(&w, PLAYER, 4673)), (0, 1));
-    assert!(said(&drain(&mut rx), "Who dares to try and steal my noble blood?"));
+    assert_eq!(
+        (item_count(&w, PLAYER, 4665), item_count(&w, PLAYER, 4673)),
+        (0, 1)
+    );
+    assert!(said(
+        &drain(&mut rx),
+        "Who dares to try and steal my noble blood?"
+    ));
     talk_page!(w, rx, n[4], Q, "30833-03.htm");
     talk_page!(w, rx, n[4], Q, "30833-04.htm");
     talk_page!(w, rx, n[0], Q, "31002-09.htm");
     talk_page!(w, rx, n[0], Q, "31002-09b.htm");
     give(&mut w, 1460, 984);
     talk_page!(w, rx, n[0], Q, "31002-BGradeList.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 1460)), (Some(10), 0));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 1460)),
+        (Some(10), 0)
+    );
     talk_page!(w, rx, n[0], Q, "31002-BGradeList.htm");
     // The B-grade weapon: an unknown id gets no page.
     assert_eq!(event(&mut w, &mut rx, Q, "selectBGrade_80"), None);
@@ -1833,19 +2061,30 @@ fn q00234_fates_whisper() {
     assert_eq!(event(&mut w, &mut rx, Q, "selectBGrade_97"), None);
     // Not in the bag yet: Reorin asks for it.
     let html = talk(&mut w, &mut rx, n[0], Q).unwrap();
-    assert_eq!(html, page(Q, "31002-15.htm", n[0]).replace("%weaponname%", "Sword of Damascus"));
+    assert_eq!(
+        html,
+        page(Q, "31002-15.htm", n[0]).replace("%weaponname%", "Sword of Damascus")
+    );
     give(&mut w, 79, 1);
     let html = talk(&mut w, &mut rx, n[0], Q).unwrap();
-    assert_eq!(html, page(Q, "31002-AGradeList.htm", n[0]).replace("%weaponname%", "Sword of Damascus"));
+    assert_eq!(
+        html,
+        page(Q, "31002-AGradeList.htm", n[0]).replace("%weaponname%", "Sword of Damascus")
+    );
     assert_eq!(event(&mut w, &mut rx, Q, "selectAGrade_79"), None);
     let html = event(&mut w, &mut rx, Q, "selectAGrade_80").unwrap();
     assert!(html.contains("Tallum Blade"));
-    assert_eq!((item_count(&w, PLAYER, 79), item_count(&w, PLAYER, 80), item_count(&w, PLAYER, 5011)), (0, 1, 1));
+    assert_eq!(
+        (
+            item_count(&w, PLAYER, 79),
+            item_count(&w, PLAYER, 80),
+            item_count(&w, PLAYER, 5011)
+        ),
+        (0, 1, 1)
+    );
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
-/// CT_0's weapon bypasses check no cond; the port needs cond 10, so nothing
-/// is traded at cond 1.
 #[test]
 fn q00234_gates_and_the_weapon_bypass_needs_cond_10() {
     const Q: &str = "Q00234_FatesWhisper";
@@ -1861,22 +2100,35 @@ fn q00234_gates_and_the_weapon_bypass_needs_cond_10() {
     event_page!(w, rx, n[0], Q, "31002-03.htm", "31002-03.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
     give(&mut w, 79, 1);
-    for link in ["selectAGrade_80", "selectBGrade_79", "confirmWeapon", "selectAGrade_80"] {
+    for link in [
+        "selectAGrade_80",
+        "selectBGrade_79",
+        "confirmWeapon",
+        "selectAGrade_80",
+    ] {
         assert_eq!(event(&mut w, &mut rx, Q, link), None, "{link}");
     }
-    assert_eq!((item_count(&w, PLAYER, 79), item_count(&w, PLAYER, 80), item_count(&w, PLAYER, 5011)), (1, 0, 0));
+    assert_eq!(
+        (
+            item_count(&w, PLAYER, 79),
+            item_count(&w, PLAYER, 80),
+            item_count(&w, PLAYER, 5011)
+        ),
+        (1, 0, 0)
+    );
     assert!(!quest_completed(&w, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
 // Q235 Mimir's Elixir
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00235_mimirs_elixir() {
     const Q: &str = "Q00235_MimirsElixir";
     let mut items = quest_rows([6318, 6319, 6320, 6321, 6322, 5905]);
-    items.extend([(5011, "Star of Destiny", false), (729, "Scroll: Enchant Weapon (A)", false)]);
+    items.extend([
+        (5011, "Star of Destiny", false),
+        (729, "Scroll: Enchant Weapon (A)", false),
+    ]);
     // Ladd, Joan, the Mixing Urn.
     let (mut w, mut rx, n) = setup(75, &items, &[30721, 30718, 31149]);
     talk_page!(w, rx, n[0], Q, "30721-01a.htm");
@@ -1902,20 +2154,36 @@ fn q00235_mimirs_elixir() {
     kill_with(&mut w, 21090, &[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
     talk_page!(w, rx, n[2], Q, "31149-01.htm");
-    for step in ["31149-02.htm", "31149-03.htm", "31149-05.htm", "31149-07.htm", "31149-success.htm"] {
+    for step in [
+        "31149-02.htm",
+        "31149-03.htm",
+        "31149-05.htm",
+        "31149-07.htm",
+        "31149-success.htm",
+    ] {
         event_page!(w, rx, n[2], Q, step, step);
     }
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 6319)), (Some(8), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 6319)),
+        (Some(8), 1)
+    );
     talk_page!(w, rx, n[0], Q, "30721-14.htm");
     event_page!(w, rx, n[0], Q, "30721-16.htm", "30721-16.htm");
-    assert_eq!((item_count(&w, PLAYER, 729), item_count(&w, PLAYER, 5011)), (1, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 729), item_count(&w, PLAYER, 5011)),
+        (1, 0)
+    );
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
 #[test]
 fn q00235_gates() {
     const Q: &str = "Q00235_MimirsElixir";
-    let (mut w, mut rx, n) = setup(74, &quest_rows([6318, 6319, 6320, 6321, 6322, 5905]), &[30721, 30718, 31149]);
+    let (mut w, mut rx, n) = setup(
+        74,
+        &quest_rows([6318, 6319, 6320, 6321, 6322, 5905]),
+        &[30721, 30718, 31149],
+    );
     talk_page!(w, rx, n[0], Q, "30721-01b.htm");
     event_page!(w, rx, n[0], Q, "30721-06.htm", "30721-06.htm");
     assert!(!quest_started(&w, PLAYER, Q));
@@ -1930,26 +2198,38 @@ fn q00235_gates() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
 }
 
-// ---------------------------------------------------------------------------
 // Q241–Q247 Possessor of a Precious Soul 1–4
-// ---------------------------------------------------------------------------
 
-/// `getNoQuestMsg(player)` as served.
 pub(super) fn no_quest(world: &World) -> String {
-    crate::data::htm_cache::read_htm_for(world, PLAYER, format!("{}data/html/noquest.htm", world.data.root)).unwrap()
+    crate::data::htm_cache::read_htm_for(
+        world,
+        PLAYER,
+        format!("{}data/html/noquest.htm", world.data.root),
+    )
+    .unwrap()
 }
 
 fn set_subclass(world: &mut World, on: bool) {
-    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().class_index = i32::from(on);
+    world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap()
+        .class_index = i32::from(on);
 }
 
 /// Talien, Gabrielle, Gilmore, Kantabilon, Stedmiel, Virgil, Ogmar,
 /// Rahorakti, Kassandra, Caradine, Noel.
-const Q241_NPCS: [i32; 11] = [31739, 30753, 30754, 31042, 30692, 31742, 31744, 31336, 31743, 31740, 31272];
+const Q241_NPCS: [i32; 11] = [
+    31739, 30753, 30754, 31042, 30692, 31742, 31744, 31336, 31743, 31740, 31272,
+];
 
 fn q241_items() -> Vec<(i32, &'static str, bool)> {
     let mut items = quest_rows(7587..=7599);
-    items.extend([(6029, "Lunargent", false), (6033, "Hellfire Oil", false), (7677, "Virgil's Letter", false)]);
+    items.extend([
+        (6029, "Lunargent", false),
+        (6033, "Hellfire Oil", false),
+        (7677, "Virgil's Letter", false),
+    ]);
     items
 }
 
@@ -2033,7 +2313,10 @@ fn q241_from_cond_19(w: &mut World, rx: &mut Rx, n: &[i32]) {
     give(w, 6029, 5);
     talk_page!(*w, *rx, n[10], Q, "31272-04.htm");
     event_page!(*w, *rx, n[10], Q, "31272-05.htm", "31272-05.htm");
-    assert_eq!((quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 6029)), (Some(21), 0));
+    assert_eq!(
+        (quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 6029)),
+        (Some(21), 0)
+    );
     talk_page!(*w, *rx, n[10], Q, "31272-06.htm");
     talk_page!(*w, *rx, n[9], Q, "31740-04.htm");
     event_page!(*w, *rx, n[9], Q, "31740-05.htm", "31740-05.htm");
@@ -2041,8 +2324,7 @@ fn q241_from_cond_19(w: &mut World, rx: &mut Rx, n: &[i32]) {
     assert!(quest_completed(w, PLAYER, Q));
 }
 
-/// CT_0 gives the letter only at cond 19, before Noel's errand, so its players
-/// can never finish the quest.
+/// The letter must come after Noel's errand, or the quest could never be finished.
 #[test]
 fn q00241_caradine_gives_the_letter_after_noels_errand() {
     const Q: &str = "Q00241_PossessorOfAPreciousSoul1";
@@ -2084,7 +2366,10 @@ fn q00241_noels_links_need_his_step() {
     talk(&mut w, &mut rx, n[10], Q);
     event(&mut w, &mut rx, Q, "31272-02.htm");
     event(&mut w, &mut rx, Q, "31272-05.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 6029)), (Some(1), 5));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 6029)),
+        (Some(1), 5)
+    );
 }
 
 const PARTY_MEMBER: i32 = 3002;
@@ -2098,7 +2383,10 @@ fn party_with_member_on_subclass(quest: &str, cond: i32) -> World {
     for player in [PLAYER, PARTY_MEMBER] {
         seed_started(&mut w, player, quest, cond);
     }
-    w.objects.get_component_mut::<Player>(&PARTY_MEMBER).unwrap().class_index = 1;
+    w.objects
+        .get_component_mut::<Player>(&PARTY_MEMBER)
+        .unwrap()
+        .class_index = 1;
     w
 }
 
@@ -2119,7 +2407,10 @@ fn precious_soul_drops_go_to_the_party_member_on_a_subclass() {
     ] {
         let mut w = party_with_member_on_subclass(quest, cond);
         kill_with(&mut w, monster, rolls);
-        let received = (item_count(&w, PLAYER, item), item_count(&w, PARTY_MEMBER, item));
+        let received = (
+            item_count(&w, PLAYER, item),
+            item_count(&w, PARTY_MEMBER, item),
+        );
         assert_eq!(received, (0, 1), "monster {monster}");
     }
 }
@@ -2140,7 +2431,13 @@ fn q00246_drop_is_lost_on_a_member_who_has_the_item() {
     give(&mut w, 7591, 1);
     let pick_and_drop_rolls = [0, 0];
     kill_with(&mut w, 21541, &pick_and_drop_rolls);
-    assert_eq!((item_count(&w, PLAYER, 7591), item_count(&w, PARTY_MEMBER, 7591)), (1, 0));
+    assert_eq!(
+        (
+            item_count(&w, PLAYER, 7591),
+            item_count(&w, PARTY_MEMBER, 7591)
+        ),
+        (1, 0)
+    );
     kill_with(&mut w, 21541, &[1, 0]);
     assert_eq!(item_count(&w, PARTY_MEMBER, 7591), 1);
 }
@@ -2148,14 +2445,18 @@ fn q00246_drop_is_lost_on_a_member_who_has_the_item() {
 /// Virgil, Kassandra, Ogmar, Mysterious Knight, Kalis, Matild, Fallen Unicorn,
 /// four Angel Corpses, four Cornerstones.
 const Q242_NPCS: [i32; 15] = [
-    31742, 31743, 31744, 31751, 30759, 30738, 31746, 31752, 31752, 31752, 31752, 31748, 31748, 31748, 31748,
+    31742, 31743, 31744, 31751, 30759, 30738, 31746, 31752, 31752, 31752, 31752, 31748, 31748,
+    31748, 31748,
 ];
 
 #[test]
 fn q00242_possessor_of_a_precious_soul_2() {
     const Q: &str = "Q00242_PossessorOfAPreciousSoul2";
     let mut items = quest_rows([7590, 7595, 7596]);
-    items.extend([(7677, "Virgil's Letter", false), (7678, "Caradine's Letter", false)]);
+    items.extend([
+        (7677, "Virgil's Letter", false),
+        (7678, "Caradine's Letter", false),
+    ]);
     let (mut w, mut rx, n) = setup(60, &items, &Q242_NPCS);
     assert_eq!(talk(&mut w, &mut rx, n[0], Q), Some(no_quest(&w)));
     give(&mut w, 7677, 1);
@@ -2170,7 +2471,10 @@ fn q242_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
     register_npc(w, 31746, "Folk", 40);
     register_npc(w, 31747, "Folk", 40);
     talk_page!(*w, *rx, n[0], Q, "31742-03.htm");
-    assert_eq!((quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 7677)), (Some(1), 0));
+    assert_eq!(
+        (quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 7677)),
+        (Some(1), 0)
+    );
     talk_page!(*w, *rx, n[0], Q, "31742-04.htm");
     talk_page!(*w, *rx, n[1], Q, "31743-01.htm");
     event_page!(*w, *rx, n[1], Q, "31743-05.htm", "31743-05.htm");
@@ -2184,11 +2488,22 @@ fn q242_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
     talk_page!(*w, *rx, n[3], Q, "31751-03.htm");
     // Four angel corpses, each gone once searched.
     for (i, &corpse) in n[7..11].iter().enumerate() {
-        let file = if i == 3 { "31752-02.htm" } else { "31752-01.htm" };
+        let file = if i == 3 {
+            "31752-02.htm"
+        } else {
+            "31752-01.htm"
+        };
         talk_page!(*w, *rx, corpse, Q, file);
-        assert!(w.objects.get_component::<crate::model::components::stats::Vitals>(&corpse).is_some_and(|v| v.dead));
+        assert!(
+            w.objects
+                .get_component::<crate::model::components::stats::Vitals>(&corpse)
+                .is_some_and(|v| v.dead)
+        );
     }
-    assert_eq!((quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 7590)), (Some(5), 1));
+    assert_eq!(
+        (quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 7590)),
+        (Some(5), 1)
+    );
     talk_page!(*w, *rx, n[3], Q, "31751-04.htm");
     talk_page!(*w, *rx, n[3], Q, "31751-05.htm");
     talk_page!(*w, *rx, n[4], Q, "30759-01.htm");
@@ -2212,7 +2527,10 @@ fn q242_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
     for (i, &stone) in n[11..15].iter().enumerate() {
         talk_page!(*w, *rx, stone, Q, "31748-02.htm");
         event_page!(*w, *rx, stone, Q, "31748-03.htm", "31748-03.htm");
-        assert_eq!(item_count(w, PLAYER, 7595), if i == 3 { 0 } else { 4 - i as i64 });
+        assert_eq!(
+            item_count(w, PLAYER, 7595),
+            if i == 3 { 0 } else { 4 - i as i64 }
+        );
     }
     assert_eq!(quest_cond(w, PLAYER, Q), Some(10));
     // The unicorns trade places.
@@ -2253,7 +2571,12 @@ fn q242_at_the_fallen_unicorn() -> (World, Rx) {
             npcs: vec![NpcSpawnDef {
                 npc_id: 31746,
                 count: 1,
-                loc: Some(FixedLoc { x: 80, y: 40, z: 0, heading: 0 }),
+                loc: Some(FixedLoc {
+                    x: 80,
+                    y: 40,
+                    z: 0,
+                    heading: 0,
+                }),
                 respawn_secs: 60,
                 respawn_random_secs: 0,
                 chase_range: 0,
@@ -2278,9 +2601,15 @@ fn q00242_the_unicorns_change_places_when_the_player_logs_out() {
     on_disconnect(&mut w, 1);
     assert!(!w.objects.has_component::<Player>(&PLAYER));
     advance_ticks(&mut w, 31);
-    assert_eq!((npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()), (0, 1));
+    assert_eq!(
+        (npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()),
+        (0, 1)
+    );
     advance_ticks(&mut w, ONE_MINUTE_IN_TICKS);
-    assert_eq!((npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()), (1, 1));
+    assert_eq!(
+        (npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()),
+        (1, 1)
+    );
 }
 
 #[test]
@@ -2294,7 +2623,10 @@ fn q00242_the_pure_unicorn_leaves_when_the_player_logs_out() {
     talk_page!(w, rx, pure, Q, "31747-01.htm");
     on_disconnect(&mut w, 1);
     advance_ticks(&mut w, ONE_MINUTE_IN_TICKS);
-    assert_eq!((npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()), (1, 0));
+    assert_eq!(
+        (npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()),
+        (1, 0)
+    );
 }
 
 /// While a Pure Unicorn waits, the Fallen Unicorn does not call a second one.
@@ -2306,7 +2638,10 @@ fn q00242_there_is_only_one_pure_unicorn() {
         let fallen = npcs_of(&mut w, 31746)[0];
         talk_page!(w, rx, fallen, Q, "31746-02.htm");
         advance_ticks(&mut w, 31 + ONE_MINUTE_IN_TICKS);
-        assert_eq!((npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()), (1, 1));
+        assert_eq!(
+            (npcs_of(&mut w, 31746).len(), npcs_of(&mut w, 31747).len()),
+            (1, 1)
+        );
     }
 }
 
@@ -2339,7 +2674,11 @@ fn q00242_spawns_follow_acis() {
             .flat_map(|group| &group.npcs)
             .filter(move |line| line.npc_id == npc_id)
     };
-    assert_eq!(lines(27317).map(|line| line.count).sum::<i32>(), 8, "Restrainers of Glory");
+    assert_eq!(
+        lines(27317).map(|line| line.count).sum::<i32>(),
+        8,
+        "Restrainers of Glory"
+    );
     let knight = lines(31751).next().unwrap().loc.unwrap();
     assert_eq!((knight.x, knight.y), (94912, -60800));
     assert_eq!(lines(31752).count(), 4);
@@ -2370,7 +2709,10 @@ fn q00242_gates() {
 #[test]
 fn q00246_possessor_of_a_precious_soul_3() {
     let mut items = quest_rows(7591..=7594);
-    items.extend([(7678, "Caradine's Letter", false), (7679, "Caradine's Letter", false)]);
+    items.extend([
+        (7678, "Caradine's Letter", false),
+        (7679, "Caradine's Letter", false),
+    ]);
     // Caradine, Ossian, Ladd.
     let (mut w, mut rx, n) = setup(65, &items, &[31740, 31741, 30721]);
     set_subclass(&mut w, true);
@@ -2383,7 +2725,10 @@ fn q246_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
     const Q: &str = "Q00246_PossessorOfAPreciousSoul3";
     talk_page!(*w, *rx, n[0], Q, "31740-01.htm");
     event_page!(*w, *rx, n[0], Q, "31740-04.htm", "31740-04.htm");
-    assert_eq!((quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 7678)), (Some(1), 0));
+    assert_eq!(
+        (quest_cond(w, PLAYER, Q), item_count(w, PLAYER, 7678)),
+        (Some(1), 0)
+    );
     talk_page!(*w, *rx, n[0], Q, "31740-05.htm");
     talk_page!(*w, *rx, n[1], Q, "31741-01.htm");
     event_page!(*w, *rx, n[1], Q, "31741-02.htm", "31741-02.htm");
@@ -2410,7 +2755,11 @@ fn q246_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
 #[test]
 fn q00246_gates() {
     const Q: &str = "Q00246_PossessorOfAPreciousSoul3";
-    let (mut w, mut rx, n) = setup(64, &quest_rows([7591, 7592, 7593, 7594, 7678]), &[31740, 31741]);
+    let (mut w, mut rx, n) = setup(
+        64,
+        &quest_rows([7591, 7592, 7593, 7594, 7678]),
+        &[31740, 31741],
+    );
     assert_eq!(talk(&mut w, &mut rx, n[0], Q), Some(no_quest(&w)));
     give(&mut w, 7678, 1);
     set_subclass(&mut w, true);
@@ -2423,12 +2772,18 @@ fn q00246_gates() {
     // Pilgrims drop only at cond 2; Barakiel only at cond 4.
     kill_with(&mut w, 21541, &[0]);
     kill_with(&mut w, 25325, &[]);
-    assert_eq!(item_count(&w, PLAYER, 7591) + item_count(&w, PLAYER, 7593), 0);
+    assert_eq!(
+        item_count(&w, PLAYER, 7591) + item_count(&w, PLAYER, 7593),
+        0
+    );
 }
 
 #[test]
 fn q00247_possessor_of_a_precious_soul_4() {
-    let items = [(7679, "Caradine's Letter", false), (7694, "Noblesse Tiara", false)];
+    let items = [
+        (7679, "Caradine's Letter", false),
+        (7694, "Noblesse Tiara", false),
+    ];
     // Caradine, the Lady of the Lake.
     let (mut w, mut rx, n) = setup(75, &items, &[31740, 31745]);
     set_subclass(&mut w, true);
@@ -2463,7 +2818,11 @@ fn q247_with_letter(w: &mut World, rx: &mut Rx, n: &[i32]) {
 #[test]
 fn the_four_precious_soul_quests_lead_to_noble_status() {
     let mut items = q241_items();
-    items.extend([(7678, "Caradine's Letter", false), (7679, "Caradine's Letter", false), (7694, "Noblesse Tiara", false)]);
+    items.extend([
+        (7678, "Caradine's Letter", false),
+        (7679, "Caradine's Letter", false),
+        (7694, "Noblesse Tiara", false),
+    ]);
     let (mut w, mut rx, part_1_npcs) = setup(50, &items, &Q241_NPCS);
     let [caradine, virgil, kassandra, ogmar] = [9, 5, 8, 6].map(|i: usize| part_1_npcs[i]);
     let add_npc = |w: &mut World, id: i32| {
@@ -2504,13 +2863,12 @@ fn q00247_gates() {
     assert!(!quest_started(&w, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
 // Q255 Tutorial
-// ---------------------------------------------------------------------------
 
 const TUTORIAL: &str = "Q00255_Tutorial";
 
-/// `isMageClass()` reads CategoryData's MAGE_GROUP: load the real one.
+/// Whether a class is a mage class comes from the MAGE_GROUP category, so this loads the
+/// real categories.
 fn load_categories(world: &mut World) {
     world.data.categories = crate::data::CategoryData::load_from(crate::data::DIST_GAME);
 }
@@ -2587,8 +2945,8 @@ fn has_opcode(pkts: &[Vec<u8>], opcode: u8) -> bool {
     pkts.iter().any(|p| p[0] == opcode)
 }
 
-/// Login → `UC` → the intro timers; then the window links (`TEn`), the
-/// client events they enable (`CEn`) and the question marks (`QMn`).
+/// The login (`UC`) starts the intro. Then come the links of the window (`TEn`), the client
+/// events (`CEn`) and the question marks (`QMn`).
 #[test]
 fn q00255_tutorial_intro_links_and_client_events() {
     let (mut w, mut rx) = world_with_player(1);
@@ -2601,20 +2959,21 @@ fn q00255_tutorial_intro_links_and_client_events() {
     advance_ticks(&mut w, 100);
     let pkts = drain(&mut rx);
     assert!(said(&pkts, "tutorial_voice_001a"));
-    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_human_fighter001.htm"));
+    assert_eq!(
+        tutorial_html(&pkts),
+        tutorial_page("tutorial_human_fighter001.htm")
+    );
     assert_eq!(tutorial_var(&w, "Ex"), -3);
     // 30 s later: voice 002, Ex 0.
     advance_ticks(&mut w, 300);
     assert!(said(&drain(&mut rx), "tutorial_voice_002"));
     assert_eq!(tutorial_var(&w, "Ex"), 0);
 
-    // The pages' `link TE02` → tutorial_02, client event 1 enabled.
     let pkts = tutorial_link(&mut w, &mut rx, "TE02");
     assert!(said(&pkts, "tutorial_voice_003"));
     assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_02.htm"));
     assert_eq!(client_events(&pkts), [1]);
     assert_eq!(tutorial_var(&w, "Ex"), -5);
-    // The client reports event 1 → tutorial_03, then 2 → tutorial_05.
     let pkts = tutorial_client_event(&mut w, &mut rx, 1);
     assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_03.htm"));
     assert_eq!(client_events(&pkts), [2]);
@@ -2623,7 +2982,10 @@ fn q00255_tutorial_intro_links_and_client_events() {
     assert_eq!(client_events(&pkts), [8]);
     // Event 8: the class page, the radar to the Newbie Helper, ucMemo 1.
     let pkts = tutorial_client_event(&mut w, &mut rx, 8);
-    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_human_fighter007.htm"));
+    assert_eq!(
+        tutorial_html(&pkts),
+        tutorial_page("tutorial_human_fighter007.htm")
+    );
     assert!(has_opcode(&pkts, server_packets::opcodes::RADAR_CONTROL));
     assert!(said(&pkts, "tutorial_voice_007"));
     assert_eq!(tutorial_var(&w, "ucMemo"), 1);
@@ -2635,14 +2997,23 @@ fn q00255_tutorial_intro_links_and_client_events() {
     assert_eq!(marks(&pkts), [1]);
     assert!(said(&pkts, "tutorial_voice_006"));
     let pkts = tutorial_mark_click(&mut w, &mut rx, 1);
-    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_human_fighter007.htm"));
+    assert_eq!(
+        tutorial_html(&pkts),
+        tutorial_page("tutorial_human_fighter007.htm")
+    );
     assert!(has_opcode(&pkts, server_packets::opcodes::RADAR_CONTROL));
 
     // TE00 closes; TE01 closes, shows mark 1, and voice 008 comes 30 s later.
     let pkts = tutorial_link(&mut w, &mut rx, "TE00");
-    assert!(has_opcode(&pkts, server_packets::opcodes::TUTORIAL_CLOSE_HTML));
+    assert!(has_opcode(
+        &pkts,
+        server_packets::opcodes::TUTORIAL_CLOSE_HTML
+    ));
     let pkts = tutorial_link(&mut w, &mut rx, "TE01");
-    assert!(has_opcode(&pkts, server_packets::opcodes::TUTORIAL_CLOSE_HTML));
+    assert!(has_opcode(
+        &pkts,
+        server_packets::opcodes::TUTORIAL_CLOSE_HTML
+    ));
     assert_eq!(marks(&pkts), [1]);
     assert_eq!(tutorial_var(&w, "Ex"), -4);
     advance_ticks(&mut w, 300);
@@ -2650,8 +3021,15 @@ fn q00255_tutorial_intro_links_and_client_events() {
     assert_eq!(tutorial_var(&w, "Ex"), -5);
 
     // Fixed pages, and a malformed number is ignored.
-    for (link, file) in [("TE025", "tutorial_22cc.htm"), ("TE027", "tutorial_29.htm"), ("TE028", "tutorial_28.htm")] {
-        assert_eq!(tutorial_html(&tutorial_link(&mut w, &mut rx, link)), tutorial_page(file));
+    for (link, file) in [
+        ("TE025", "tutorial_22cc.htm"),
+        ("TE027", "tutorial_29.htm"),
+        ("TE028", "tutorial_28.htm"),
+    ] {
+        assert_eq!(
+            tutorial_html(&tutorial_link(&mut w, &mut rx, link)),
+            tutorial_page(file)
+        );
     }
     assert!(tutorial_link(&mut w, &mut rx, "TEx").is_empty());
     assert!(tutorial_link(&mut w, &mut rx, "TE").is_empty());
@@ -2674,11 +3052,17 @@ fn q00255_tutorial_core_events_and_class_pages() {
     assert_eq!(marks(&drain(&mut rx)), [9]);
     assert_eq!(tutorial_var(&w, "lvl"), 5);
     let pkts = tutorial_mark_click(&mut w, &mut rx, 9);
-    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_fighter017.htm"));
+    assert_eq!(
+        tutorial_html(&pkts),
+        tutorial_page("tutorial_fighter017.htm")
+    );
     assert!(has_opcode(&pkts, server_packets::opcodes::RADAR_CONTROL));
     crate::game_loop::death::set_level(&mut w, PLAYER, 6);
     assert_eq!(marks(&drain(&mut rx)), [24]);
-    assert_eq!(tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 24)), tutorial_page("tutorial_human009.htm"));
+    assert_eq!(
+        tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 24)),
+        tutorial_page("tutorial_human009.htm")
+    );
     // Level 7 speaks only to mages.
     crate::game_loop::death::set_level(&mut w, PLAYER, 7);
     assert!(marks(&drain(&mut rx)).is_empty());
@@ -2716,17 +3100,32 @@ fn q00255_tutorial_core_events_and_class_pages() {
     assert_eq!(marks(&drain(&mut rx)), [8]);
     assert_eq!(tutorial_var(&w, "Die"), 1);
 
-    // Class tables: a Knight (4) gets the 2nd-transfer pages; 26 picks the
-    // fighter or mystic newbie page (CT_0's two pages have their shots
-    // swapped: the fighter's names spiritshots).
+    // A Knight (4) gets the pages for the second class change. Link 26 picks the newbie
+    // page for fighters or mystics.
     set_class(&mut w, 4);
-    for (link, file) in [("TE023", "tutorial_22aa.htm"), ("TE024", "tutorial_22ab.htm"), ("TE026", "tutorial_22.htm")] {
-        assert_eq!(tutorial_html(&tutorial_link(&mut w, &mut rx, link)), tutorial_page(file));
+    for (link, file) in [
+        ("TE023", "tutorial_22aa.htm"),
+        ("TE024", "tutorial_22ab.htm"),
+        ("TE026", "tutorial_22.htm"),
+    ] {
+        assert_eq!(
+            tutorial_html(&tutorial_link(&mut w, &mut rx, link)),
+            tutorial_page(file)
+        );
     }
-    assert_eq!(tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 26)), tutorial_page("tutorial_newbie004a.htm"));
+    assert_eq!(
+        tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 26)),
+        tutorial_page("tutorial_newbie004a.htm")
+    );
     set_class(&mut w, 10);
-    assert_eq!(tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 26)), tutorial_page("tutorial_newbie004b.htm"));
-    assert_eq!(tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 35)), tutorial_page("tutorial_21a.htm"));
+    assert_eq!(
+        tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 26)),
+        tutorial_page("tutorial_newbie004b.htm")
+    );
+    assert_eq!(
+        tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 35)),
+        tutorial_page("tutorial_21a.htm")
+    );
     // No row for the class: nothing.
     set_class(&mut w, 1);
     assert!(tutorial_html(&tutorial_link(&mut w, &mut rx, "TE023")).is_none());
@@ -2748,14 +3147,10 @@ fn q00255_tutorial_needs_its_state_and_the_config() {
     assert_eq!(tutorial_var(&w, "Ex"), 0);
 }
 
-// ---------------------------------------------------------------------------
 // Q257–Q263 starter village quests
-// ---------------------------------------------------------------------------
 
-/// The full Q258 loop through the engine: talk, accept (accept sound,
-/// QuestList), pelts on kills (earned SM, `InventoryUpdate` add then modify,
-/// itemget), the 40th pelt's cond 2 (`ExShowQuestMark`, middle sound), and
-/// the turn-in (reward roll, pelts removed, repeatable exit).
+/// Plays the whole quest: accept, kill for pelts, reach condition 2 with the 40th pelt, and
+/// hand them in.
 #[test]
 fn q00258_bring_wolf_pelts_engine_loop() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -2769,10 +3164,12 @@ fn q00258_bring_wolf_pelts_engine_loop() {
         .level = 3;
     drain_db(&mut db_rx);
 
-    // Talk (CT_0 `ScriptLink`: Lector starts several quests, so the bare
-    // link is a chooser; talk to the quest by name): CREATED at level 3 →
-    // 30001-02.htm → `NpcHtmlMessage`.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts"));
+    // Lector starts several quests, so this link names the quest.
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts"),
+    );
     let pkts = drain(&mut rx);
     assert!(
         pkts.iter()
@@ -2781,7 +3178,11 @@ fn q00258_bring_wolf_pelts_engine_loop() {
     );
 
     // Accept.
-    bypass_from_open_page(&mut world, 1, &format!( "npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.htm" ));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.htm"),
+    );
     let pkts = drain(&mut rx);
     {
         let quests = world
@@ -2840,10 +3241,8 @@ fn q00258_bring_wolf_pelts_engine_loop() {
             .contains(&server_packets::sm_ids::YOU_HAVE_EARNED_S1),
         "earned SM"
     );
-    // Java refreshes the client purely through `InventoryUpdate`, and a
-    // first-time item is change type 1 (add) — `PlayerInventory.addItem`'s
-    // `addNewItem` arm. A brand-new stack announced as 2 (modify) names an
-    // object id the client has no slot for.
+    // A new item must have change type 1 (add). The client does not know the object id yet,
+    // so type 2 (modify) would fail.
     let iu = pkts
         .iter()
         .find(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE)
@@ -2878,11 +3277,11 @@ fn q00258_bring_wolf_pelts_engine_loop() {
         .iter()
         .find(|p| is_ex(p, server_packets::opcodes::EX_SHOW_QUEST_MARK))
         .expect("quest mark");
-    // CT_0 `ExShowQuestMark` carries only the quest id.
+    // `ExShowQuestMark` carries only the quest id.
     assert_eq!(i32::from_le_bytes(mark[3..7].try_into().unwrap()), 258);
     assert!(sound_names(&pkts).contains(&"ItemSound.quest_middle".to_string()));
-    // The mirror of the first kill: this pelt merged into a stack the client
-    // already has, so change type 2 (modify) — Java's `addModifiedItem` arm.
+    // This pelt joins a stack that the client already has, so its change type is 2
+    // (modify).
     let iu = pkts
         .iter()
         .find(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE)
@@ -2893,13 +3292,17 @@ fn q00258_bring_wolf_pelts_engine_loop() {
         "change type 2 (modify) when the stack already existed"
     );
 
-    // Turn-in: roll 0 → Cotton Shirt + jackpot; pelts destroyed; repeatable exit.
+    // Roll 0 gives a Cotton Shirt and the large reward.
     drain_db(&mut db_rx);
     world.force_roll(0);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts"),
+    );
     let pkts = drain(&mut rx);
     assert_eq!(inv_count(&world), 0, "pelts destroyed on exit");
-    // `takeItems` retires the row with a change-type-3 `InventoryUpdate` entry.
+    // The `InventoryUpdate` entry has change type 3, which means removed.
     assert_eq!(
         world
             .objects
@@ -2926,9 +3329,6 @@ fn q00258_bring_wolf_pelts_engine_loop() {
                 && i16::from_le_bytes([p[3], p[4]]) == 3),
         "InventoryUpdate with change type 3 (removed)"
     );
-    // Memory-first: the pelts are gone from the Inventory component and the
-    // quest from the Quests component (both asserted above); the flush reconcile
-    // deletes their rows — no per-action DB write.
 
     // Re-talk: the quest is takeable again (CREATED intro window).
     bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest"));
@@ -2940,8 +3340,8 @@ fn q00258_bring_wolf_pelts_engine_loop() {
     );
 }
 
-/// Q00261 Collector's Dream: accept → kill spiders for 8 legs → 700 adena,
-/// repeatable. The max-level gate (21) refuses an over-levelled starter.
+/// Q00261 Collector's Dream pays 700 adena for 8 spider legs and can be repeated. A player
+/// above level 21 cannot start it.
 
 #[test]
 fn q00258_rewards_and_gates() {
@@ -2979,11 +3379,20 @@ fn q00257_the_guard_is_busy() {
     assert_eq!(item_count(&w, PLAYER, 1084), 1);
     talk_page!(w, rx, n[0], Q, "30039-04.htm");
     // Amulets and necklaces at 5/10, fangs at 2, 4 or 5/10 by werewolf.
-    for (mob, hit, miss) in [(20006, 4, 5), (20093, 4, 5), (20342, 1, 2), (20343, 3, 4), (20132, 4, 5)] {
+    for (mob, hit, miss) in [
+        (20006, 4, 5),
+        (20093, 4, 5),
+        (20342, 1, 2),
+        (20343, 3, 4),
+        (20132, 4, 5),
+    ] {
         kill_with(&mut w, mob, &[hit]);
         kill_with(&mut w, mob, &[miss]);
     }
-    assert_eq!([752, 1085, 1086].map(|i| item_count(&w, PLAYER, i)), [1, 1, 3]);
+    assert_eq!(
+        [752, 1085, 1086].map(|i| item_count(&w, PLAYER, i)),
+        [1, 1, 3]
+    );
     // 10 + 20 + 3 × 20 adena; a newbie fighter's first turn-in adds 6000 shots.
     let adena = adena_of(&w, PLAYER);
     drain(&mut rx);
@@ -2998,7 +3407,10 @@ fn q00257_the_guard_is_busy() {
     assert_eq!(item_count(&w, PLAYER, 5789), 6000);
     // Quitting takes the mark. A new run gives no shots again.
     event_page!(w, rx, n[0], Q, "30039-05.htm", "30039-05.htm");
-    assert_eq!((item_count(&w, PLAYER, 1084), quest_started(&w, PLAYER, Q)), (0, false));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1084), quest_started(&w, PLAYER, Q)),
+        (0, false)
+    );
     talk_page!(w, rx, n[0], Q, "30039-02.htm");
     event_page!(w, rx, n[0], Q, "30039-03.htm", "30039-03.htm");
     give(&mut w, 752, 1);
@@ -3048,8 +3460,14 @@ fn q00259_request_from_the_farm_owner() {
     talk_page!(w, rx, n[1], Q, "30405-02.htm");
     event_page!(w, rx, n[1], Q, "30405-07.htm", "30405-06.htm");
     event_page!(w, rx, n[1], Q, "30405-04.htm", "30405-04.htm");
-    assert_eq!((item_count(&w, PLAYER, 1495), item_count(&w, PLAYER, 1061)), (0, 1));
-    assert_eq!(event(&mut w, &mut rx, Q, "30405-05.htm"), Some(INCORRECT.to_string()));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1495), item_count(&w, PLAYER, 1061)),
+        (0, 1)
+    );
+    assert_eq!(
+        event(&mut w, &mut rx, Q, "30405-05.htm"),
+        Some(INCORRECT.to_string())
+    );
     event_page!(w, rx, n[1], Q, "30405-07.htm", "30405-07.htm");
     give(&mut w, 1495, 10);
     event_page!(w, rx, n[1], Q, "30405-05.htm", "30405-05.htm");
@@ -3116,10 +3534,16 @@ fn q00261_collectors_dream() {
     talk_page!(w, rx, n[0], Q, "30222-04.htm");
     kill_with(&mut w, 20460, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
-    let (adena, exp) = (adena_of(&w, PLAYER), w.objects.get_component::<Player>(&PLAYER).unwrap().exp);
+    let (adena, exp) = (
+        adena_of(&w, PLAYER),
+        w.objects.get_component::<Player>(&PLAYER).unwrap().exp,
+    );
     talk_page!(w, rx, n[0], Q, "30222-05.htm");
     assert_eq!(adena_of(&w, PLAYER) - adena, 1000);
-    assert_eq!(w.objects.get_component::<Player>(&PLAYER).unwrap().exp - exp, 2000);
+    assert_eq!(
+        w.objects.get_component::<Player>(&PLAYER).unwrap().exp - exp,
+        2000
+    );
     assert_eq!(item_count(&w, PLAYER, 1087), 0);
     assert!(!quest_started(&w, PLAYER, Q));
 }

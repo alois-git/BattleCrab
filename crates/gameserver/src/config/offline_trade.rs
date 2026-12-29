@@ -1,15 +1,5 @@
-//! `Custom/OfflineTrade.ini` — port of the `OFFLINE_TRADE_CONFIG_FILE` block of
-//! `Config.java`, read by the offline-shop lifecycle
-//! (`OfflineTradeUtil` + `OfflineTraderTable`).
-//!
-//! An offline trader is a character whose *client* left but whose `Player`
-//! stays in the world with its private store open, so the shop keeps trading.
-//! Everything about that lifecycle — who may become one, whether they take
-//! damage, how long the shops survive a restart — is tuned here.
-//!
-//! `OfflineAbnormalEffect` marks the shop with a visual effect. Java picks
-//! **one at random** from the list per trader, not all of them, so a populated
-//! list gives a street of shops a mix of markers. This dist leaves it empty.
+//! `Custom/OfflineTrade.ini`: private stores that stay open after their owner has left the
+//! game.
 
 use commons::config::PropertiesParser;
 
@@ -19,27 +9,21 @@ pub const OFFLINE_TRADE_CONFIG_FILE: &str = "config/Custom/OfflineTrade.ini";
 pub struct OfflineTradeConfig {
     /// `OfflineTradeEnable` — sell / package-sell / buy stores may go offline.
     pub trade_enable: bool,
-    /// `OfflineCraftEnable` — manufacture stores (and Java's `isCrafting()`
-    /// dwarven recipe window) may go offline.
+    /// Manufacture stores can stay open too.
     pub craft_enable: bool,
     /// `OfflineModeInPeaceZone` — refuse offline mode outside a peace zone.
     pub mode_in_peace_zone: bool,
     /// `OfflineModeNoDamage` — an offline shop cannot be damaged.
     pub mode_no_damage: bool,
-    /// `OfflineSetNameColor` / `OfflineNameColor` — recolour the name so the
-    /// shop reads as unattended. Java decodes the value as hex (`0x` prefixed).
+    /// Gives the names of offline traders another color. The value is a hex number.
     pub set_name_color: bool,
     pub name_color: i32,
-    /// `OfflineAbnormalEffect` — abnormal visual effect names to mark an
-    /// unattended shop with, resolved to client ids at load. Java picks one at
-    /// random per trader (`Rnd.get(size())`), so this is a palette, not a set
-    /// to apply together. Unknown names are dropped at parse rather than
-    /// failing the load — a typo in a cosmetic list must not stop the server.
+    /// Visual effects for offline traders. Each trader gets one of them at random. Unknown
+    /// names are skipped.
     pub abnormal_effects: Vec<i16>,
     /// `RestoreOffliners` — restore the stored shops at boot.
     pub restore_offliners: bool,
-    /// `OfflineMaxDays` — drop a stored shop older than this at restore.
-    /// `0` disables the check (this dist).
+    /// Stores older than this many days are not restored. 0 means no limit.
     pub max_days: i32,
     /// `OfflineDisconnectFinished` — an offline shop that sells out (its store
     /// type drops to NONE) leaves the world instead of standing there empty.
@@ -55,8 +39,7 @@ pub struct OfflineTradeConfig {
 }
 
 impl Default for OfflineTradeConfig {
-    /// Java `Config` defaults (the file absent): the feature off, but the
-    /// housekeeping flags at the values `Config.java` hard-codes.
+    /// The feature is off, and the other values are those of a missing file.
     fn default() -> Self {
         Self {
             trade_enable: false,
@@ -93,7 +76,7 @@ impl OfflineTradeConfig {
             mode_in_peace_zone: p.get_bool("OfflineModeInPeaceZone", true),
             mode_no_damage: p.get_bool("OfflineModeNoDamage", true),
             set_name_color: p.get_bool("OfflineSetNameColor", true),
-            // Java: `Integer.decode("0x" + value)` — the ini carries bare hex.
+            // The ini file has a hex number without `0x`.
             name_color: i32::from_str_radix(p.get_string("OfflineNameColor", "808080").trim(), 16)
                 .unwrap_or(d.name_color),
             abnormal_effects: p
@@ -113,7 +96,6 @@ impl OfflineTradeConfig {
         }
     }
 
-    /// Java's shared gate: every offline-shop entry point is `(trade || craft)`.
     pub fn any_enabled(&self) -> bool {
         self.trade_enable || self.craft_enable
     }

@@ -1,5 +1,3 @@
-//! CT_0 `ai/areas/Rune/RuneCastle/Venom`.
-
 use super::*;
 
 use crate::game_loop::quests;

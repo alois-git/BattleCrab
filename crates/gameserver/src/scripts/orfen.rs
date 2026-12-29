@@ -58,7 +58,6 @@ pub(crate) fn random_lair(world: &World) -> (i32, i32, i32) {
     }
 }
 
-/// `spawnBoss`.
 pub(crate) fn on_boss_spawned(world: &mut World, orfen: i32) {
     let Some(mut ctx) = QuestCtx::for_npc(world, orfen, Orfen.name()) else {
         return;
@@ -80,7 +79,6 @@ fn spawn_minion(ctx: &mut QuestCtx, x: i32, y: i32, z: i32) {
     }
 }
 
-/// `setSpawnPoint`.
 fn move_orfen(world: &mut World, orfen: i32, place: (i32, i32, i32)) {
     ai::clear_aggro(world, orfen);
     ai::set_active_intention(world, orfen);
@@ -270,8 +268,8 @@ impl QuestScript for Orfen {
                 return;
             };
             ctx.world.orfen.dead_minions.insert(npc_oid, fell_at);
-            // CT_0 gives this timer to the dead minion, so it stops with the
-            // corpse and the minion never returns. Here it belongs to Orfen.
+            // The timer belongs to Orfen. A timer of the dead minion would stop with its
+            // corpse, and the minion would never return.
             let timer = format!("{MINION_RESPAWN_TIMER}{npc_oid}");
             ctx.start_script_timer(&timer, MINION_RESPAWN_DELAY_MS, orfen, 0, false);
         }

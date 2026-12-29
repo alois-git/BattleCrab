@@ -6,11 +6,9 @@ use commons::network::PacketWriter;
 use super::opcodes;
 use crate::model::Player;
 
-/// Port of `serverpackets/MagicSkillUse`. Interlude layout: caster, target,
-/// skill id/level, `hit_time` (the client-displayed cast time), reuse delay,
-/// caster x/y/z, the critical flag (`int 0`; CT_0's `critical` ctor argument
-/// is never set by any caller, so the `int 1 + short 0` form is not needed),
-/// target x/y/z. Self-casts pass the caster as `target`.
+/// A creature starts to cast a skill (0x48). `hit_time` is the cast time that the client
+/// shows. If a creature casts on itself, it is also the target. The flag for a critical hit
+/// is always 0.
 #[allow(clippy::too_many_arguments)]
 pub fn magic_skill_use(
     caster: &Player,
@@ -39,8 +37,7 @@ pub fn magic_skill_use(
     w.into_bytes()
 }
 
-/// Port of `serverpackets/MagicSkillLaunched`: the launch flourish, broadcast
-/// with the resolved target list (`SkillCaster._targets`).
+/// The skill is released after the cast (0x76), with all its targets.
 pub fn magic_skill_launched(
     caster_object_id: i32,
     skill_id: i32,
@@ -59,9 +56,7 @@ pub fn magic_skill_launched(
     w.into_bytes()
 }
 
-/// Port of `serverpackets/MagicSkillCanceled` — stops the cast animation
-/// client-side. Broadcast (self included) by `stopCasting(aborted == true)`;
-/// never sent on a quiet stop (finish-phase failures, natural end).
+/// Stops the animation of a cast that was cancelled (0x49).
 pub fn magic_skill_canceld(object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::MAGIC_SKILL_CANCELD);
@@ -69,16 +64,13 @@ pub fn magic_skill_canceld(object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/SetupGauge` (the cast-bar packet). `color`: 0 =
-/// blue, 1 = red, 2 = cyan, 3 = green. Like Java's constructor this takes the
-/// owner's object id, but the Interlude layout does not put it on the wire:
-/// color, current time, max time.
+/// Shows the bar for a cast (0x6D). `color` is 0 blue, 1 red, 2 cyan or 3 green. The object
+/// id is not sent.
 pub fn setup_gauge(object_id: i32, color: i32, time_ms: i32) -> Vec<u8> {
     setup_gauge_range(object_id, color, time_ms, time_ms)
 }
 
-/// `SetupGauge(objectId, color, currentTime, maxTime)` — the four-argument form,
-/// for a bar that starts part-full (the mount's feed gauge, `color` 3 = green).
+/// A bar that does not start full, such as the food of a mount. Color 3 is green.
 pub fn setup_gauge_range(_object_id: i32, color: i32, current_ms: i32, max_ms: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SETUP_GAUGE);
@@ -88,9 +80,8 @@ pub fn setup_gauge_range(_object_id: i32, color: i32, current_ms: i32, max_ms: i
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ShortBuffStatusUpdate`: the small potion icon over
-/// the HP bar. Skill id, level and remaining seconds; all zero clears it
-/// (`RESET_SHORT_BUFF`).
+/// The small icon of a potion above the HP bar (0xF4): skill, level and remaining seconds.
+/// If all are 0, it disappears.
 pub fn short_buff_status_update(skill_id: i32, skill_level: i32, remaining_secs: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SHORT_BUFF_STATUS_UPDATE);
@@ -100,11 +91,9 @@ pub fn short_buff_status_update(skill_id: i32, skill_level: i32, remaining_secs:
     w.into_bytes()
 }
 
-/// Port of `serverpackets/SkillCoolTime`: every skill still on reuse
-/// (`Player.reuses` entries with time remaining). Per entry: skill id, level,
-/// total reuse in seconds (`reuse > 0 ? reuse : remaining`), remaining
-/// seconds floored at 1. The id written is the map key. Sent on enter-world
-/// and on `RequestSkillCoolTime`.
+/// All skills that cannot be used again yet (0xC1): the skill, its level, the whole reuse
+/// time and the remaining time, both in seconds. The remaining time is at least 1. Sent
+/// when entering the world and when the client asks for it.
 pub fn skill_cool_time(
     reuses: &crate::model::components::skills::Reuses,
     now_tick: u64,
@@ -143,19 +132,15 @@ pub fn skill_cool_time(
     w.into_bytes()
 }
 
-/// Port of `serverpackets/AcquireSkillDone` — no body.
+/// A skill was learned (0x8E). It has no content.
 pub fn acquire_skill_done() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ACQUIRE_SKILL_DONE);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/AcquireSkillInfo` — the cost detail the client asks
-/// for (`RequestAcquireSkillInfo`) before confirming a learn. Interlude
-/// layout: id, level, spCost (int), `AcquireSkillType` ordinal, then the
-/// required items, each written as Java's `Req(99, itemId, count, 50)`:
-/// type, itemId, count (long), unk. For pledge skills `sp_cost` is the
-/// clan-reputation price.
+/// What learning a skill costs (0x8B): SP and items. For a clan skill, `sp_cost` is the
+/// clan reputation. Each item is written as 99, item id, count and 50.
 pub fn acquire_skill_info(
     skill_id: i32,
     skill_level: i32,
@@ -189,8 +174,8 @@ pub struct EnchantSkillOffer {
     pub exp: i32,
 }
 
-/// Port of CT_0 `serverpackets/ExEnchantSkillList` — the trainer's enchant
-/// window: count, then per skill id, next level, SP (int) and XP (long).
+/// The skills that can be enchanted (0xFE 0x17), each with its next level and the cost in
+/// SP and XP.
 pub fn ex_enchant_skill_list(offers: &[EnchantSkillOffer]) -> Vec<u8> {
     let mut w = super::ex(opcodes::EX_ENCHANT_SKILL_LIST);
     w.write_i32(offers.len() as i32);
@@ -203,10 +188,8 @@ pub fn ex_enchant_skill_list(offers: &[EnchantSkillOffer]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/ExEnchantSkillInfo` — the detail of one enchant
-/// step: id, level, SP (int), XP (long), success rate, then the requirements,
-/// each `type, itemId, count, unk` as four ints (CT_0 only ever adds
-/// `(4, 6622, 1, 0)`, the Giant's Codex of a route's first step).
+/// The details of one enchant step (0xFE 0x18): skill, level, SP, XP, the chance, and the
+/// items it costs. Only the first step of a route costs one, a Giant's Codex (6622).
 pub fn ex_enchant_skill_info(
     skill_id: i32,
     level: i32,

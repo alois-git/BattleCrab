@@ -1,8 +1,7 @@
-//! Port of `util/LinePointIterator`, the Bresenham-style cell walker that the geo
-//! engine uses for its movement checks.
+//! Walks along a line from cell to cell (Bresenham), for the movement checks.
 //!
-//! It is not an `Iterator`: [`advance`](LinePointIterator::advance) only says
-//! whether it moved, and the caller then reads `x()` and `y()`.
+//! It is not an `Iterator`: [`advance`](LinePointIterator::advance) only says whether it
+//! moved, and the caller then reads `x()` and `y()`.
 
 /// `util/LinePointIterator`: walks geo cells from src to dst in 2D. The first
 /// [`advance`](Self::advance) yields the source point itself.

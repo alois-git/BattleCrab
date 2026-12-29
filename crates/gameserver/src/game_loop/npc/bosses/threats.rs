@@ -1,5 +1,5 @@
-//! `refreshAiParams` and `manageSkills`: Antharas, Baium and Valakas pick the target of
-//! their next skill from the three most dangerous attackers.
+//! Antharas, Baium and Valakas pick the target of their next skill from the three most
+//! dangerous attackers.
 
 use crate::game_loop::combat::{COMBAT_STANCE_TICKS, has_attack_stance};
 use crate::game_loop::helpers::is_dead;
@@ -119,7 +119,7 @@ pub(crate) fn danger_of_sight(ctx: &QuestCtx) -> i64 {
     }
 }
 
-/// How dangerous the hit of this `onAttack` is.
+/// How dangerous this hit is.
 pub(crate) fn weighted_damage(ctx: &QuestCtx) -> i64 {
     let damage = ctx.attack_damage() as i64;
     if ctx.attack_skill_id().is_none() {
@@ -133,7 +133,7 @@ pub(crate) fn weighted_damage(ctx: &QuestCtx) -> i64 {
     }
 }
 
-/// `isInCombat`: the boss was attacked in the last 15 seconds, or it fights.
+/// Whether the boss was attacked in the last 15 seconds or is fighting itself.
 pub(crate) fn is_in_combat(world: &World, boss: i32, last_attack_tick: u64) -> bool {
     world.tick - last_attack_tick < COMBAT_STANCE_TICKS || has_attack_stance(world, boss)
 }

@@ -1,12 +1,12 @@
-//! Little Wing (420) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00420_LittleWing/Q00420_LittleWing.java`.
+//! Quest 420: Little Wing.
 //!
-//! Cooper sends a level-35 player to Cronos for a fairy stone list (plain or
-//! deluxe), Maria crafts the stone from the materials and toad lord skins,
-//! Byron points the way to the fairy Mimyu, and one of five drakes or
-//! wyverns trades its scale for 20 eggs. Mimyu then hatches one egg into a
-//! Dragonflute (Wind, Star or Twilight); the deluxe stone's Fairy Dust
-//! raises the odds.
+//! Cooper sends a level 35 player to Cronos for a list of materials for a plain or deluxe
+//! fairy stone. Maria makes the stone from the materials and toad lord skins, and Byron
+//! shows the way to the fairy Mimyu. One of five drakes or wyverns trades its scale for 20
+//! eggs.
+//!
+//! Mimyu hatches one egg into a Dragonflute (Wind, Star or Twilight). The Fairy Dust of the
+//! deluxe stone raises the odds.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -56,10 +56,14 @@ const DRAGONFLUTE_OF_TWILIGHT: i32 = 3502;
 const HATCHLING_SOFT_LEATHER: i32 = 3912;
 const FOOD_FOR_HATCHLING: i32 = 4038;
 // Mimyu's hiding places.
-const LOCATIONS: [(i32, i32, i32); 3] = [(109816, 40854, -4640), (108940, 41615, -4643), (110395, 41625, -4642)];
+const LOCATIONS: [(i32, i32, i32); 3] = [
+    (109816, 40854, -4640),
+    (108940, 41615, -4643),
+    (110395, 41625, -4642),
+];
 const MIN_LEVEL: i32 = 35;
 
-/// Java's static `_counter`: Mimyu's next hiding place, shared by everyone.
+/// Mimyu's next hiding place, the same for all players.
 static MIMYU_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 pub struct Q00420LittleWing;
@@ -81,7 +85,7 @@ fn check_items(ctx: &QuestCtx, deluxe: bool) -> bool {
     }
 }
 
-/// Mimyu hides again: `npc.teleToLocation(LOCATIONS[++_counter % 3])`.
+/// Mimyu goes to the next of her three hiding places.
 fn mimyu_hides(ctx: &mut QuestCtx) -> Option<String> {
     let counter = MIMYU_COUNTER.fetch_add(1, Ordering::Relaxed) + 1;
     let (x, y, z) = LOCATIONS[counter % 3];
@@ -90,8 +94,8 @@ fn mimyu_hides(ctx: &mut QuestCtx) -> Option<String> {
     None
 }
 
-/// The hatching: one egg (the first held, in Java's order) becomes a flute.
-/// Each egg has its own Wind/Star odds (of 100); the rest is Twilight.
+/// Hatches the first egg in the list that the player holds into a flute. Each egg has its
+/// own chances out of 100 for Wind and Star. The rest is Twilight.
 fn give_random_pet(ctx: &mut QuestCtx, has_fairy_dust: bool) {
     let chance = ctx.roll(100);
     // (egg, [wind, star] cut-offs with Fairy Dust, the same without)
@@ -103,9 +107,14 @@ fn give_random_pet(ctx: &mut QuestCtx, has_fairy_dust: bool) {
         (EGG_OF_DRAKE_ZWOV, (90, 100), (100, 100)),
     ];
     let mut pet = DRAGONFLUTE_OF_TWILIGHT;
-    if let Some(&(egg, with_dust, without_dust)) = eggs.iter().find(|e| ctx.has_quest_items(&[e.0])) {
+    if let Some(&(egg, with_dust, without_dust)) = eggs.iter().find(|e| ctx.has_quest_items(&[e.0]))
+    {
         ctx.take_items(egg, 1);
-        let (wind, star) = if has_fairy_dust { with_dust } else { without_dust };
+        let (wind, star) = if has_fairy_dust {
+            with_dust
+        } else {
+            without_dust
+        };
         if chance < wind {
             pet = DRAGONFLUTE_OF_WIND;
         } else if chance < star {
@@ -137,7 +146,13 @@ fn trade_juice_for_scale(ctx: &mut QuestCtx, scale: i32) {
 
 /// A drake or wyvern's cond 5–7 pages: `[cond 5, under 20 eggs, done,
 /// cond 7]`. At 20 eggs it takes 19 of them and the scale.
-fn keeper_talk(ctx: &mut QuestCtx, cond: i32, egg: i32, scale: i32, pages: [&'static str; 4]) -> Option<&'static str> {
+fn keeper_talk(
+    ctx: &mut QuestCtx,
+    cond: i32,
+    egg: i32,
+    scale: i32,
+    pages: [&'static str; 4],
+) -> Option<&'static str> {
     match cond {
         5 => Some(pages[0]),
         6 if ctx.quest_items_count(egg) < 20 => Some(pages[1]),
@@ -174,13 +189,15 @@ impl QuestScript for Q00420LittleWing {
     }
 
     fn talk_npcs(&self) -> &[i32] {
-        &[MARIA, CRONOS, BYRON, MIMYU, EXARION, ZWOV, KALIBRAN, SUZET, SHAMHAI, COOPER]
+        &[
+            MARIA, CRONOS, BYRON, MIMYU, EXARION, ZWOV, KALIBRAN, SUZET, SHAMHAI, COOPER,
+        ]
     }
 
     fn kill_npcs(&self) -> &[i32] {
         &[
-            20202, 20231, 20233, 20270, 20551, 20580, 20589, 20590, 20591, 20592, 20593, 20594, 20595, 20596, 20597,
-            20598, 20599,
+            20202, 20231, 20233, 20270, 20551, 20580, 20589, 20590, 20591, 20592, 20593, 20594,
+            20595, 20596, 20597, 20598, 20599,
         ]
     }
 
@@ -210,9 +227,8 @@ impl QuestScript for Q00420LittleWing {
         if !ctx.has_qs() {
             return Some(htmltext);
         }
-        // CT_0 checks no quest step on the hatching links, so any player who
-        // sent one got a Dragonflute; fixed to need cond 7, where Mimyu
-        // offers them.
+        // Mimyu offers these links at condition 7. Without the check, any player who sent
+        // one would get a Dragonflute.
         if matches!(event, "30747-12.htm" | "30747-13.htm" | "30747-14.htm") && !ctx.is_cond(7) {
             return None;
         }
@@ -224,7 +240,11 @@ impl QuestScript for Q00420LittleWing {
             }
             "30610-05.htm" | "30610-06.htm" | "30610-12.htm" | "30610-13.htm" => {
                 let is_replacement = matches!(event, "30610-12.htm" | "30610-13.htm");
-                let may_order = if is_replacement { ctx.get_int("deluxestone") == 2 } else { ctx.is_cond(1) };
+                let may_order = if is_replacement {
+                    ctx.get_int("deluxestone") == 2
+                } else {
+                    ctx.is_cond(1)
+                };
                 if may_order {
                     ctx.set_cond(2, true);
                     if is_replacement {
@@ -348,7 +368,12 @@ impl QuestScript for Q00420LittleWing {
         match ctx.state() {
             state::CREATED => match ctx.npc_id {
                 COOPER => {
-                    htmltext = if ctx.player_level() >= MIN_LEVEL { "30829-01.htm" } else { "30829-03.htm" }.into();
+                    htmltext = if ctx.player_level() >= MIN_LEVEL {
+                        "30829-01.htm"
+                    } else {
+                        "30829-03.htm"
+                    }
+                    .into();
                 }
                 MIMYU => return mimyu_hides(ctx),
                 _ => {}
@@ -376,7 +401,9 @@ impl QuestScript for Q00420LittleWing {
                             }
                         } else if cond == 3 {
                             Some("30610-09.htm")
-                        } else if cond == 4 && ctx.has_at_least_one_quest_item(&[FAIRY_STONE, DELUXE_FAIRY_STONE]) {
+                        } else if cond == 4
+                            && ctx.has_at_least_one_quest_item(&[FAIRY_STONE, DELUXE_FAIRY_STONE])
+                        {
                             Some("30610-11.htm")
                         } else {
                             None
@@ -386,9 +413,17 @@ impl QuestScript for Q00420LittleWing {
                         if ctx.has_at_least_one_quest_item(&[FAIRY_STONE, DELUXE_FAIRY_STONE]) {
                             Some("30608-06.htm")
                         } else if cond == 2 && ctx.has_quest_items(&[FAIRY_STONE_LIST]) {
-                            Some(if check_items(ctx, false) { "30608-02.htm" } else { "30608-01.htm" })
+                            Some(if check_items(ctx, false) {
+                                "30608-02.htm"
+                            } else {
+                                "30608-01.htm"
+                            })
                         } else if cond == 2 && ctx.has_quest_items(&[DELUXE_FAIRY_STONE_LIST]) {
-                            Some(if check_items(ctx, true) { "30608-04.htm" } else { "30608-01.htm" })
+                            Some(if check_items(ctx, true) {
+                                "30608-04.htm"
+                            } else {
+                                "30608-01.htm"
+                            })
                         } else {
                             None
                         }
@@ -446,7 +481,11 @@ impl QuestScript for Q00420LittleWing {
                             .iter()
                             .map(|&e| ctx.quest_items_count(e))
                             .sum();
-                            Some(if eggs < 20 { "30747-09.htm" } else { "30747-10.htm" })
+                            Some(if eggs < 20 {
+                                "30747-09.htm"
+                            } else {
+                                "30747-10.htm"
+                            })
                         }
                         7 => Some("30747-11.htm"),
                         _ => return mimyu_hides(ctx),
@@ -456,28 +495,48 @@ impl QuestScript for Q00420LittleWing {
                         cond,
                         EGG_OF_DRAKE_EXARION,
                         SCALE_OF_DRAKE_EXARION,
-                        ["30748-01.htm", "30748-03.htm", "30748-04.htm", "30748-05.htm"],
+                        [
+                            "30748-01.htm",
+                            "30748-03.htm",
+                            "30748-04.htm",
+                            "30748-05.htm",
+                        ],
                     ),
                     ZWOV => keeper_talk(
                         ctx,
                         cond,
                         EGG_OF_DRAKE_ZWOV,
                         SCALE_OF_DRAKE_ZWOV,
-                        ["30749-01.htm", "30749-03.htm", "30749-04.htm", "30749-05.htm"],
+                        [
+                            "30749-01.htm",
+                            "30749-03.htm",
+                            "30749-04.htm",
+                            "30749-05.htm",
+                        ],
                     ),
                     SUZET => keeper_talk(
                         ctx,
                         cond,
                         EGG_OF_WYVERN_SUZET,
                         SCALE_OF_WYVERN_SUZET,
-                        ["30751-01.htm", "30751-04.htm", "30751-05.htm", "30751-06.htm"],
+                        [
+                            "30751-01.htm",
+                            "30751-04.htm",
+                            "30751-05.htm",
+                            "30751-06.htm",
+                        ],
                     ),
                     SHAMHAI => keeper_talk(
                         ctx,
                         cond,
                         EGG_OF_WYVERN_SHAMHAI,
                         SCALE_OF_WYVERN_SHAMHAI,
-                        ["30752-01.htm", "30752-03.htm", "30752-04.htm", "30752-05.htm"],
+                        [
+                            "30752-01.htm",
+                            "30752-03.htm",
+                            "30752-04.htm",
+                            "30752-05.htm",
+                        ],
                     ),
                     // Kalibran keeps the eggs count for its own `30750-05` bypass.
                     KALIBRAN => match cond {
@@ -519,7 +578,12 @@ impl QuestScript for Q00420LittleWing {
                     give_counted(ctx, TOAD_LORD_BACK_SKIN, 20);
                 }
             }
-            20580 => egg_drop(ctx, SCALE_OF_DRAKE_EXARION, EGG_OF_DRAKE_EXARION, "If the eggs get taken, we're dead!"),
+            20580 => egg_drop(
+                ctx,
+                SCALE_OF_DRAKE_EXARION,
+                EGG_OF_DRAKE_EXARION,
+                "If the eggs get taken, we're dead!",
+            ),
             20233 => {
                 if ctx.has_quest_items(&[SCALE_OF_DRAKE_ZWOV])
                     && ctx.quest_items_count(EGG_OF_DRAKE_ZWOV) < 20
@@ -528,8 +592,18 @@ impl QuestScript for Q00420LittleWing {
                     give_counted(ctx, EGG_OF_DRAKE_ZWOV, 20);
                 }
             }
-            20551 => egg_drop(ctx, SCALE_OF_DRAKE_KALIBRAN, EGG_OF_DRAKE_KALIBRAN, "Hey! Everybody watch the eggs!"),
-            20270 => egg_drop(ctx, SCALE_OF_WYVERN_SUZET, EGG_OF_WYVERN_SUZET, "I thought I'd caught one share... Whew!"),
+            20551 => egg_drop(
+                ctx,
+                SCALE_OF_DRAKE_KALIBRAN,
+                EGG_OF_DRAKE_KALIBRAN,
+                "Hey! Everybody watch the eggs!",
+            ),
+            20270 => egg_drop(
+                ctx,
+                SCALE_OF_WYVERN_SUZET,
+                EGG_OF_WYVERN_SUZET,
+                "I thought I'd caught one share... Whew!",
+            ),
             20202 => {
                 if ctx.has_quest_items(&[SCALE_OF_WYVERN_SHAMHAI])
                     && ctx.quest_items_count(EGG_OF_WYVERN_SHAMHAI) < 20

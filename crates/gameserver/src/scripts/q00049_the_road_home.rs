@@ -1,5 +1,4 @@
-//! The Road Home (49) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00049_TheRoadHome/Q00049_TheRoadHome.java`.
+//! Quest 49: The Road Home.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -20,7 +19,7 @@ const PURIFIED_MAGIC_NECKLACE: i32 = 7566;
 const MARK_OF_TRAVELER: i32 = 7570;
 const SCROLL_OF_ESCAPE_SPECIAL: i32 = 7558;
 
-/// `Race.DWARF` (CT_0 `Race` ordinal).
+/// Dwarf
 const RACE: i32 = 4;
 
 pub struct Q00049TheRoadHome;

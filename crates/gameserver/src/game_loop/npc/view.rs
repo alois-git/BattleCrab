@@ -1,27 +1,9 @@
-//! Port of `handlers/bypasshandlers/NpcViewMod` — the shift-click NPC info
-//! window (`AltGameViewNpc`). Java routes a non-GM shift-click on an NPC
-//! through `Action` case 1 → `Npc.onActionShift` → `NpcActionShift`, whose
-//! `ALT_GAME_VIEWNPC` branch calls `NpcViewMod.sendNpcView`; the info window's
-//! "Show Drop" button then bypasses back here (`bypass NpcViewMod dropList
-//! DROP <objId> [page]`). Entry points: [`send_npc_view`] (the window) and
-//! [`handle_npc_view_bypass`] (the button router).
+//! The window with the data of an NPC, which players open with a shift-click if
+//! `AltGameViewNpc` is on. GMs get [`admin::npc_info`](npc_info) instead.
 //!
-//! The **GM** branch of `NpcActionShift` (the admin `npcinfo.htm` window) is
-//! the sibling [`admin::npc_info`](npc_info); `handle_action`
-//! picks between the two exactly like Java's `isGM()` test.
-//!
-//! All four verbs are handled: `view` (Info.htm), `skills` (Skills.htm),
-//! `aggrolist` (AggroList.htm) and `droplist` (DropList.htm) — the last three
-//! reached from the admin `npcinfo.htm` buttons and the info window's own
-//! "Show Drop"/"Show Spoil" pair. `dropList` covers both the `DROP` and
-//! `SPOIL` scopes.
-//!
-//! Two channel details that are easy to get wrong and were, until 2026-08-01:
-//! - Info/Skills/AggroList go out as `new NpcHtmlMessage()` — the **no-arg**
-//!   ctor, i.e. npcObjId `0`, not the NPC's object id.
-//! - The drop list is **not** an NPC dialog at all: Java sends it through
-//!   `Util.sendCBHtml`, the chunked community-board channel that `DropList.htm`
-//!   is laid out for and whose ceiling the 16000-char row budget assumes.
+//! Its buttons (`bypass NpcViewMod …`) open further pages: `view`, `skills`, `aggrolist`
+//! and `dropList` for drop and spoil. The drop list is sent as a page of the community
+//! board, because it is too long for an NPC window.
 
 use crate::data::npc_data::{DropHolder, NpcTemplate};
 use crate::game_loop::combat::target;
@@ -31,10 +13,7 @@ use crate::world::World;
 
 const DROP_LIST_ITEMS_PER_PAGE: usize = 10;
 
-/// `NpcViewMod.sendNpcView`: the `data/html/mods/NpcView/Info.htm` window —
-/// name, HP/MP gauges, respawn, the combat-stat block, and (Interlude Classic
-/// has no elemental system) an all-`NONE`/`0` attribute block. The caller has
-/// already set the player's target, matching `NpcActionShift`.
+/// Shows the first page of the window, `Info.htm`. The caller has already set the target.
 pub(crate) fn send_npc_view(world: &World, client_id: u32, npc_object_id: i32) {
     use crate::model::components::stats::{Speeds, Vitals};
     let Some(npc) = world
@@ -54,9 +33,7 @@ pub(crate) fn send_npc_view(world: &World, client_id: u32, npc_object_id: i32) {
         return;
     };
 
-    // Java `NpcHtmlMessage.setFile`: a missing file still sends the packet
-    // (empty content, logged) — mirror `interact_with_npc`'s stub fallback so
-    // the window always opens even when the datapack html is absent.
+    // If the page is missing, the window opens all the same.
     let mut html = crate::data::htm_cache::read_htm_for_client(
         world,
         client_id,
@@ -97,7 +74,7 @@ pub(crate) fn send_npc_view(world: &World, client_id: u32, npc_object_id: i32) {
     set("%evasion%", &stats.evasion.to_string());
     set("%accuracy%", &stats.accuracy.to_string());
     set("%speed%", &(speeds.move_speed() as i64).to_string());
-    // Interlude Classic has no elemental attributes (`AttributeType.NONE`, 0).
+    // Interlude has no elemental attributes.
     set("%attributeatktype%", "NONE");
     set("%attributeatkvalue%", "0");
     set("%attributefire%", "0");
@@ -108,24 +85,19 @@ pub(crate) fn send_npc_view(world: &World, client_id: u32, npc_object_id: i32) {
     set("%attributeholy%", "0");
     set("%dropListButtons%", &drop_list_buttons(t, npc_object_id));
 
-    // Java `new NpcHtmlMessage()` — the **no-arg** ctor, so the window carries
-    // npcObjId 0 and its bypasses are not bound to the NPC (Java's
-    // `HtmlActionCache` origin). All three NpcViewMod pages do this.
+    // The window belongs to no NPC, so its object id is 0.
     send_npc_html(world, client_id, 0, &html);
 }
 
-/// `bypass NpcViewMod <verb> …` router — the `Info.htm` buttons *and* the
-/// admin `npcinfo.htm` ones (`view`/`skills`/`aggrolist`). Java's `view`,
-/// `skills` and `aggrolist` all take an optional object id and fall back to
-/// the player's current target; `dropList` requires its two arguments.
+/// The buttons of these pages and of the GM window `npcinfo.htm`. Without an object id most
+/// of them use the current target.
 pub(crate) fn handle_npc_view_bypass(world: &World, client_id: u32, object_id: i32, command: &str) {
     let mut it = command.split_whitespace();
     it.next(); // "NpcViewMod"
     let Some(verb) = it.next() else { return };
     let verb = verb.to_ascii_lowercase();
     if verb == "droplist" {
-        // `dropList <DROP|SPOIL> <objId> [page]` — Java bails when fewer than
-        // two tokens follow.
+        // `dropList <DROP|SPOIL> <object id> [page]`
         let scope = it.next().unwrap_or("");
         let Some(npc_object_id) = it.next().and_then(|s| s.parse::<i32>().ok()) else {
             return;
@@ -139,8 +111,7 @@ pub(crate) fn handle_npc_view_bypass(world: &World, client_id: u32, object_id: i
         }
         return;
     }
-    // The shared `target = <objId argument> else player.getTarget()` prologue.
-    // A non-NPC target (or a stale id) is Java's `npc == null` → drop.
+    // The NPC that the command names, or the current target.
     let Some(npc_object_id) = it
         .next()
         .and_then(|s| s.parse::<i32>().ok())
@@ -157,10 +128,7 @@ pub(crate) fn handle_npc_view_bypass(world: &World, client_id: u32, object_id: i
     }
 }
 
-/// `NpcViewMod.sendNpcSkillView` — `data/html/mods/NpcView/Skills.htm`, one
-/// icon/name/id/level row per skill the NPC carries. Java reads
-/// `npc.getSkills()`, which the `Creature` ctor filled from the template's
-/// `<skillList>`, so the template list is the same set.
+/// Shows the skills of the NPC.
 fn send_npc_skill_view(world: &World, client_id: u32, npc_object_id: i32) {
     let Some(npc) = world
         .objects
@@ -172,8 +140,7 @@ fn send_npc_skill_view(world: &World, client_id: u32, npc_object_id: i32) {
 
     let mut rows = String::new();
     for &(skill_id, level) in &t.skill_list {
-        // An id/level the skill parser didn't produce is simply absent from
-        // Java's map too (`addSkill` of a null skill is a no-op).
+        // A skill that does not exist is left out.
         let Some(skill) = world.data.skill_data.get(skill_id, level) else {
             continue;
         };
@@ -194,9 +161,7 @@ fn send_npc_skill_view(world: &World, client_id: u32, npc_object_id: i32) {
     send_npc_html(world, client_id, 0, &html);
 }
 
-/// `NpcViewMod.sendAggroListView` — `data/html/mods/NpcView/AggroList.htm`,
-/// one name/hate/damage row per aggro entry. Java guards on `isAttackable()`,
-/// so a non-Attackable NPC shows an empty list rather than no page.
+/// Shows whom the NPC hates, with the hate and the damage of each.
 fn send_aggro_list_view(world: &World, client_id: u32, npc_object_id: i32) {
     let Some(npc) = world
         .objects
@@ -213,9 +178,7 @@ fn send_aggro_list_view(world: &World, client_id: u32, npc_object_id: i32) {
             .get_component::<crate::model::npc::AggroList>(&npc_object_id)
     {
         for (attacker_oid, info) in &aggro.0 {
-            // Java prints "NULL" for an attacker reference that has gone away
-            // (`a.getAttacker() != null ? … : "NULL"`); ours is an object id,
-            // so a despawned/logged-out attacker is the same case.
+            // The attacker has logged out or is gone.
             let name = attacker_name(world, *attacker_oid).unwrap_or_else(|| "NULL".to_string());
             rows.push_str(&format!(
                 "<table width=277 height=32 cellspacing=0 background=\"L2UI_CT1.Windows.Windows_DF_TooltipBG\">\
@@ -231,13 +194,12 @@ fn send_aggro_list_view(world: &World, client_id: u32, npc_object_id: i32) {
         .replace("%aggrolist%", &rows)
         .replace("%npc_name%", &t.name)
         .replace("%npcId%", &t.id.to_string())
-        // The Refresh button re-issues the bypass, so this one *is* the
-        // object id, not the template id.
+        // The object id, because the Refresh button opens this window again.
         .replace("%objid%", &npc_object_id.to_string());
     send_npc_html(world, client_id, 0, &html);
 }
 
-/// A player's name, else an NPC's template name — whatever holds the aggro.
+/// The name of a player or an NPC in the hate list.
 fn attacker_name(world: &World, object_id: i32) -> Option<String> {
     if let Some(p) = world
         .objects
@@ -251,9 +213,8 @@ fn attacker_name(world: &World, object_id: i32) -> Option<String> {
     Some(npc.template(world)?.name.clone())
 }
 
-/// One of the three `data/html/mods/NpcView/*` files. Java's `setFile` sends
-/// the packet even when the file is missing (logged, empty body); mirror the
-/// stub fallback the info window already used so a window always opens.
+/// One of the pages in `data/html/mods/NpcView/`. If it is missing, the window opens with a
+/// short text.
 fn read_view_htm(world: &World, client_id: u32, file: &str) -> String {
     crate::data::htm_cache::read_htm_for_client(
         world,
@@ -263,10 +224,7 @@ fn read_view_htm(world: &World, client_id: u32, file: &str) -> String {
     .unwrap_or_else(|| format!("<html><body>{file}<br>%npc_name%</body></html>"))
 }
 
-/// `NpcViewMod.getDropListButtons`: a "Show Drop" button when the NPC has any
-/// death drops (grouped or ungrouped) and a "Show Spoil" button when it carries
-/// a `<spoil>` list — side by side, each present only if its list is non-empty
-/// (Java builds the same two-cell row).
+/// The buttons "Show Drop" and "Show Spoil", each only if the NPC has such a list.
 fn drop_list_buttons(t: &NpcTemplate, npc_object_id: i32) -> String {
     let has_drops = !t.drop_list_death.is_empty() || !t.drop_groups.is_empty();
     let has_spoil = !t.drop_list_spoil.is_empty();
@@ -291,17 +249,11 @@ fn drop_list_buttons(t: &NpcTemplate, npc_object_id: i32) -> String {
     format!("<table width=275 cellpadding=0 cellspacing=0><tr>{cells}</tr></table>")
 }
 
-/// `NpcViewMod.sendNpcDropList` for the `DROP` and `SPOIL` scopes: the death
-/// drop list (ungrouped drops plus every group's drops scaled by the group
-/// chance) or the spoil list, sorted by item id, paginated 10-per-page, each
-/// row showing the server-rate amount and chance.
+/// Shows what the NPC drops or what can be spoiled from it, sorted by item id with 10 items
+/// on a page. Amount and chance contain the server rates.
 ///
-/// Rate math mirrors Java for the default/stock config. `DROP` applies the
-/// per-item overrides then the raid or death multiplier; `SPOIL` uses the
-/// spoil multipliers (no per-item overrides — Java's `SPOIL` branch doesn't
-/// read them). The premium system, the herb special case
-/// (`hasExImmediateEffect`), and the player's `BONUS_DROP_*` effects are not
-/// ported, so those factors stay at ×1 — exact for the stock rates.
+/// The settings for single items only count for drops. The bonuses that a player can have
+/// are not part of the numbers.
 fn send_npc_drop_list(
     world: &World,
     client_id: u32,
@@ -313,7 +265,7 @@ fn send_npc_drop_list(
     if !is_spoil && !scope.eq_ignore_ascii_case("DROP") {
         return; // unknown scope: nothing to show.
     }
-    // The scope token echoed back into paging bypasses (upper-case, like Java).
+    // The next pages need the kind of list again.
     let scope_token = if is_spoil { "SPOIL" } else { "DROP" };
     let Some(npc) = world
         .objects
@@ -323,9 +275,7 @@ fn send_npc_drop_list(
     };
     let Some(t) = npc.template(world) else { return };
 
-    // The list to show: the spoil list, or the combined death list (ungrouped
-    // drops, then each group's drops with the group chance folded into the item
-    // chance — Java `chance / 100`).
+    // For drops from groups the chance of the group is part of the item's chance.
     let mut drop_list: Vec<DropHolder> = if is_spoil {
         t.drop_list_spoil.clone()
     } else {
@@ -391,14 +341,13 @@ fn send_npc_drop_list(
         world.cfg.rates.death_drop_amount_multiplier
     };
 
-    // Two balanced columns, like Java (`leftHeight`/`rightHeight`).
+    // The items are shown in two columns of similar height.
     let mut left_sb = String::new();
     let mut right_sb = String::new();
     let (mut left_h, mut right_h) = (0i32, 0i32);
     let mut limit_reached = "";
     for d in &drop_list[start..end] {
-        // Per-item overrides apply to death drops only (Java's `SPOIL` branch
-        // seeds the rates from the spoil multipliers and never reads them).
+        // The rates for single items do not concern spoil.
         let (chance_by_id, amount_by_id) = if is_spoil {
             (1.0, 1.0)
         } else {
@@ -436,8 +385,6 @@ fn send_npc_drop_list(
             format!("{} - {}", format_amount(min), format_amount(max))
         };
         let chance = format_chance((d.chance * rate_chance).min(100.0));
-        // Java `item.getIcon()`, with `icon.etc_question_mark_i00` only when the
-        // template declares none (`ItemData::icon` applies that same fallback).
         let icon = world.data.item_data.icon(d.item_id);
 
         let row = format!(
@@ -481,27 +428,24 @@ fn send_npc_drop_list(
         .replace("%dropListButtons%", &drop_list_buttons(t, npc_object_id))
         .replace("%pages%", &pages_sb)
         .replace("%items%", &body);
-    // Java `Util.sendCBHtml` — the drop list is a **community-board** page, not
-    // an NPC dialog: DropList.htm is laid out for the wide board window, and
-    // the 16000-char budget above is sized for the chunked `ShowBoard` channel
-    // rather than `NpcHtmlMessage`'s much smaller ceiling.
+    // The page is too long for an NPC window, so it is sent like a page of the community
+    // board.
     community_board::send_cb_html(world, client_id, &html);
 }
 
-/// Java `DecimalFormat("0.00##")` — at least 2 decimals, at most 4, with the
-/// 3rd/4th dropped when they are zero (`1.5` → `1.50`, `0.012345` → `0.0123`).
+/// A number with 2 to 4 decimals, without zeros at the end: `1.5` becomes `1.50`, and
+/// `0.012345` becomes `0.0123`.
 fn format_chance(value: f64) -> String {
     let mut s = format!("{value:.4}");
     let dot = s.find('.').expect("{:.4} always writes a decimal point");
-    // Trim trailing zeros, but never below two decimals ("1.5000" → "1.50").
+    // Removes zeros at the end but keeps two decimals: "1.5000" becomes "1.50".
     while s.ends_with('0') && (s.len() - dot - 1) > 2 {
         s.pop();
     }
     s
 }
 
-/// `Creature.getAttackType`: the equipped weapon's type, else `FIST`,
-/// formatted like Java `CommonUtil.capitalizeFirst(name.toLowerCase())`.
+/// The kind of weapon that the NPC holds, or "Fist".
 pub(in crate::game_loop) fn attack_type_name(world: &World, t: &NpcTemplate) -> String {
     use crate::data::item_data::kinds::WeaponType;
     let wt = if t.rhand != 0 {
@@ -525,14 +469,13 @@ fn capitalize_first(s: &str) -> String {
     }
 }
 
-/// `NpcViewMod.sendNpcView`'s respawn line: "None" when the spawn never
-/// respawns, else the delay in the coarsest whole time unit (Java's
-/// `TimeUnit` sweep), with a `min-max` range when randomised.
+/// The respawn time in the largest unit that fits, as `min-max` if it is random. "None" for
+/// an NPC that does not respawn.
 fn respawn_text(npc: &crate::model::npc::Npc) -> String {
     if npc.respawn_secs == 0 {
         return "None".to_string();
     }
-    // Match `death.rs`'s in-repo convention for the randomised window.
+    // The respawn time varies by this much in both directions.
     let min_s = (npc.respawn_secs - npc.respawn_random_secs).max(0) as i64;
     let max_s = (npc.respawn_secs + npc.respawn_random_secs) as i64;
     const UNITS: [(i64, &str); 4] = [
@@ -557,8 +500,7 @@ enum GaugeKind {
     Mp,
 }
 
-/// `HtmlUtil.getGauge` with `displayAsPercentage = false` — a filled bar over a
-/// `current / max` label, as `getHpGauge`/`getMpGauge` call it in `sendNpcView`.
+/// A bar with `current / max` written on it.
 fn gauge(width: i64, current_value: i64, max: i64, kind: GaugeKind) -> String {
     let (bg, fg) = match kind {
         GaugeKind::Hp => (
@@ -575,7 +517,7 @@ fn gauge(width: i64, current_value: i64, max: i64, kind: GaugeKind) -> String {
     } else {
         17
     };
-    let max = max.max(1); // guard div-by-zero (Java NPCs always have max hp/mp).
+    let max = max.max(1);
     let current = current_value.min(max);
     let fill = ((current as f64 / max as f64) * width as f64) as i64;
     let td_width = (width - 10) / 2;

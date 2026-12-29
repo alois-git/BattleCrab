@@ -1,22 +1,9 @@
-//! Moving the launcher into the game folder once the client is installed.
+//! Moves the launcher into the game folder after an install, next to `system/`, where the
+//! player will look for it.
 //!
-//! Players download the launcher to wherever their browser puts things and run it
-//! from there. After an install it belongs next to the game — in the install root,
-//! alongside `system/` — so it travels with the client and is where they will look
-//! for it.
-//!
-//! ## Moving a running executable
-//!
-//! Windows locks a running image against *writing and deletion*, but not against
-//! renaming. So `rename` succeeds even on ourselves, and the running process carries
-//! on unaffected — its image is already mapped.
-//!
-//! That only holds within a volume. Across volumes `rename` fails, and the fallback
-//! is copy-then-delete — where the delete cannot succeed, because that is the running
-//! image. In that case the copy is left in place and the original stays behind. The
-//! next run happens from wherever the player launches, and the stale original is
-//! harmless; cleaning it up would need a helper process outliving us, which is not
-//! worth it for a file the player can delete.
+//! Windows does not let a running program be deleted, but it can be renamed. Renaming only
+//! works on the same drive. On another drive the launcher is copied and the original stays
+//! where it was, which does no harm.
 
 use std::path::{Path, PathBuf};
 
@@ -32,10 +19,8 @@ pub enum Relocation {
     CopiedLeftOriginal(PathBuf),
 }
 
-/// Moves `current_exe` into `install_dir`.
-///
-/// Split from [`relocate_self`] so it can be tested with ordinary files — a test
-/// cannot meaningfully move the test binary itself.
+/// Moves `current_exe` into `install_dir`. It is separate from [`relocate_self`] so that
+/// tests can use ordinary files.
 pub fn relocate_exe(current_exe: &Path, install_dir: &Path) -> anyhow::Result<Relocation> {
     let file_name = current_exe
         .file_name()
@@ -60,9 +45,8 @@ pub fn relocate_exe(current_exe: &Path, install_dir: &Path) -> anyhow::Result<Re
         return Ok(Relocation::Moved(target));
     }
 
-    // Cross-volume: copy, then try to remove the original. The removal is expected to
-    // fail on Windows precisely because it is the running image, so it is not an
-    // error — just a leftover.
+    // On another drive the file is copied and the original deleted. On Windows that fails
+    // because the program is running, so the old file just stays there.
     std::fs::copy(current_exe, &target)
         .with_context(|| format!("cannot copy launcher to {}", target.display()))?;
 
@@ -75,11 +59,8 @@ pub fn relocate_exe(current_exe: &Path, install_dir: &Path) -> anyhow::Result<Re
     }
 }
 
-/// [`relocate_exe`] applied to the running executable.
-///
-/// Skipped in debug builds: `cargo run` followed by an install would otherwise move
-/// `target/debug/launcher` into the game folder, which is bewildering during
-/// development. The logic itself is covered by the unit tests below.
+/// Moves the running launcher. Skipped in debug builds, where it would move
+/// `target/debug/launcher` into the game folder.
 pub fn relocate_self(install_dir: &Path) -> anyhow::Result<Relocation> {
     if cfg!(debug_assertions) {
         tracing::info!(
@@ -165,8 +146,8 @@ mod tests {
         assert!(exe.is_file(), "launcher must survive a no-op relocation");
     }
 
-    /// A trailing `.` names the same directory but differs textually — the parent
-    /// comparison has to resolve that, or the launcher copies onto itself.
+    /// A path with `.` at the end means the same folder. The comparison must notice that,
+    /// or the launcher would copy onto itself.
     #[test]
     fn already_in_place_survives_a_non_canonical_path() {
         let install = scratch("noncanon");

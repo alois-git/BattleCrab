@@ -1,29 +1,17 @@
-//! Party matching rooms (G30) — port of Java `model/matching/MatchingRoom` +
-//! `PartyMatchingRoom`/`CommandChannelMatchingRoom` + the registry half of
-//! `instancemanager/MatchingRoomManager`.
-//!
-//! A matching room is the "looking for party" board: a leader advertises a room
-//! with a level band and a member cap, players browse the rooms (or the
-//! complementary *waiting list* of unattached players) and join. MPCC rooms
-//! (the command-channel counterpart) share the registry and the id counter,
-//! exactly as Java's single manager does — [`RoomKind`] separates the two
-//! packet families.
-//!
-//! Out of scope: the Helios-era `party_matching_history` table Java writes on
-//! room creation.
+//! Rooms for players who look for a party. A leader opens a room with a level range and a
+//! member limit, and other players browse the rooms and join. Rooms for command channels
+//! use the same list and the same id counter.
 
 use std::collections::HashMap;
 
-/// Java `MatchingRoomType` — which packet family / browse list a room
-/// belongs to.
+/// Which kind of group the room is for. Each has its own packets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RoomKind {
     Party,
     CommandChannel,
 }
 
-/// Java `enums/MatchingMemberType`. The **ordinal is the wire value**; only
-/// 0..=2 are reachable on Interlude (3..=6 belong to command-channel rooms).
+/// What a member of the room is to the leader. The number is what the packet sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MatchingMemberType {
     /// In the room but not (yet) in the leader's party.
@@ -39,8 +27,7 @@ impl MatchingMemberType {
     }
 }
 
-/// Java `enums/PartyMatchingRoomLevelType` — the room-list filter mode sent by
-/// `RequestPartyMatchConfig`.
+/// The filter of the room list (`RequestPartyMatchConfig`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RoomLevelFilter {
     /// Only rooms whose level band contains the requester.
@@ -49,7 +36,6 @@ pub enum RoomLevelFilter {
 }
 
 impl RoomLevelFilter {
-    /// Java: `readInt() == 0 ? MY_LEVEL_RANGE : ALL`.
     pub fn from_wire(v: i32) -> Self {
         if v == 0 {
             Self::MyLevelRange
@@ -59,17 +45,14 @@ impl RoomLevelFilter {
     }
 }
 
-/// One party matching room. Members are player object ids; the leader is held
-/// separately and is **not** duplicated in `members` (Java keeps him in the set
-/// too, which is what makes its solo-room teardown leak — see
-/// [`MatchingRoomManager::remove_member`]).
+/// A room. The leader is not part of `members`.
 #[derive(Debug, Clone)]
 pub struct MatchingRoom {
     pub id: i32,
     pub kind: RoomKind,
     pub title: String,
-    /// Java `_loot` — the loot-distribution type advertised for the room. It is
-    /// never applied to a real `Party` (Java doesn't either); it is display-only.
+    /// The loot rule shown for the room. It is only displayed and does not change the
+    /// party.
     pub loot: i32,
     pub min_level: i32,
     pub max_level: i32,
@@ -104,7 +87,7 @@ impl MatchingRoom {
         }
     }
 
-    /// Leader first, then joiners — the order the room-member packets use.
+    /// The leader first, then the others. The packets use this order.
     pub fn all_members(&self) -> Vec<i32> {
         let mut v = Vec::with_capacity(self.members.len() + 1);
         v.push(self.leader);
@@ -112,7 +95,7 @@ impl MatchingRoom {
         v
     }
 
-    /// Java `getMembersCount()` (the leader counts).
+    /// Includes the leader.
     pub fn member_count(&self) -> i32 {
         self.members.len() as i32 + 1
     }
@@ -125,28 +108,24 @@ impl MatchingRoom {
         self.leader == object_id
     }
 
-    /// Java `MatchingRoom.addMember`'s gate: the level band and the cap.
+    /// Whether a player of this level can join: in the level range, and the room is not
+    /// full.
     pub fn accepts(&self, level: i32) -> bool {
         level >= self.min_level && level <= self.max_level && self.member_count() < self.max_members
     }
 }
 
-/// The party half of Java `MatchingRoomManager`: the room registry, the room-id
-/// counter, and the "waiting list" of players advertising themselves as
-/// looking-for-party.
+/// All rooms, and the players who look for a party without a room.
 #[derive(Debug, Default)]
 pub struct MatchingRoomManager {
     pub rooms: HashMap<i32, MatchingRoom>,
-    /// Java `_id` — monotonic, never reused, first room is 1.
+    /// Ids are never reused. The first room is 1.
     next_id: i32,
-    /// Java `_waitingList`. Player object ids, insertion-ordered so the list
-    /// packet is stable across pages.
+    /// Object ids in the order the players joined, so the pages of the list stay stable.
     waiting: Vec<i32>,
 }
 
 impl MatchingRoomManager {
-    /// Java `addMatchingRoom` — assigns `++_id` and registers the room. The
-    /// id counter is shared between party and CC rooms, like Java's.
     #[allow(clippy::too_many_arguments)]
     pub fn create_room(
         &mut self,
@@ -184,8 +163,6 @@ impl MatchingRoomManager {
         self.rooms.get_mut(&room_id)
     }
 
-    /// The room a player is currently in, if any (Java `Player._matchingRoom`,
-    /// which this port derives instead of mirroring on the player).
     pub fn room_of(&self, object_id: i32) -> Option<&MatchingRoom> {
         self.rooms.values().find(|r| r.contains(object_id))
     }
@@ -194,18 +171,11 @@ impl MatchingRoomManager {
         self.room_of(object_id).map(|r| r.id)
     }
 
-    /// Remove a member, promoting a new leader when the leader leaves and
-    /// deleting the room once it empties.
+    /// Removes a member. If the leader leaves, the next member becomes the leader. An empty
+    /// room is deleted.
     ///
-    /// Returns `(leader_changed, room_deleted)`, or `None` if the player was not
-    /// in that room.
-    ///
-    /// **Diverges from Java deliberately.** Java's `deleteMember` tests
-    /// `getMembers().isEmpty()` *before* removing the leaver, but the
-    /// constructor already put the leader in `_members` — so the branch never
-    /// fires, a solo room is never removed from the manager (it lingers in every
-    /// later room list), and the promoted leader gets dropped from the member
-    /// set. The port removes first, then decides.
+    /// Returns `(leader_changed, room_deleted)`, or `None` if the player was not in this
+    /// room.
     pub fn remove_member(&mut self, room_id: i32, object_id: i32) -> Option<(bool, bool)> {
         let room = self.rooms.get_mut(&room_id)?;
         let mut leader_changed = false;
@@ -229,7 +199,7 @@ impl MatchingRoomManager {
 
     // -- waiting list --------------------------------------------------------
 
-    /// Java `addToWaitingList` (idempotent — it is a `Set` there).
+    /// Does nothing if the player is already on the list.
     pub fn add_to_waiting_list(&mut self, object_id: i32) {
         if !self.waiting.contains(&object_id) {
             self.waiting.push(object_id);
@@ -248,13 +218,7 @@ impl MatchingRoomManager {
         &self.waiting
     }
 
-    /// Room ids matching a browse request, in id order.
-    ///
-    /// **Diverges from Java deliberately:** Java's `MY_LEVEL_RANGE` branch reads
-    /// `min >= level && max <= level`, which only ever matches a room whose band
-    /// is exactly `[level, level]`. The port uses the containment test its own
-    /// sibling lookups (`getCCMathchingRooms`, `getPartyMathchingRoom`) already
-    /// use.
+    /// The ids of the rooms that match the filter, in order.
     pub fn find_rooms(
         &self,
         location: i32,
@@ -277,9 +241,8 @@ impl MatchingRoomManager {
         ids
     }
 
-    /// Java `getPartyMathchingRoom(location, level)` — the first room at a
-    /// location whose band contains the level (used when the client joins
-    /// without naming a room id).
+    /// The first room at this location for this level. Used when the client joins without
+    /// naming a room.
     pub fn find_room_at(
         &self,
         location: i32,
@@ -312,8 +275,6 @@ mod tests {
 
     #[test]
     fn solo_room_is_deleted_when_the_leader_leaves() {
-        // Java leaks it: `getMembers().isEmpty()` is false because the ctor put
-        // the leader in the member set, so the room outlives everyone in it.
         let mut mgr = MatchingRoomManager::default();
         let id = room_with(&mut mgr, 1, 80, 9);
         assert_eq!(mgr.remove_member(id, 100), Some((false, true)));
@@ -330,17 +291,14 @@ mod tests {
         assert_eq!(mgr.remove_member(id, 100), Some((true, false)));
         let room = mgr.get(id).unwrap();
         assert_eq!(room.leader, 200);
-        // Java removes the promoted leader from `_members` *and* keeps him as
-        // leader, so he is counted once there and twice here — the port keeps
-        // one canonical list.
         assert_eq!(room.all_members(), vec![200, 300]);
         assert_eq!(room.member_count(), 2);
     }
 
     #[test]
     fn my_level_range_matches_a_containing_band_not_an_exact_one() {
-        // Java's inverted filter (`min >= lvl && max <= lvl`) would only return
-        // the [40,40] room.
+        // A room counts when the level lies in its range, not only when the range is
+        // exactly that level.
         let mut mgr = MatchingRoomManager::default();
         let wide = room_with(&mut mgr, 20, 60, 9);
         let exact = room_with(&mut mgr, 40, 40, 9);

@@ -1,4 +1,4 @@
-//! Cast times (official C4) and the swing/hit intervals of an attack (CT_0).
+//! How long casts and attacks take.
 
 use crate::data::item_data::kinds::WeaponType;
 use crate::model::components::stats::CombatStats;
@@ -10,22 +10,17 @@ const REFERENCE_SPEED: f64 = 333.0;
 /// A charged spiritshot makes a magic skill 40 % faster.
 const SPIRITSHOT_SPEED_FACTOR: f64 = 1.4;
 
-/// The last part of every cast, after the skill has been launched: it can no
-/// longer be interrupted, and its effect lands at the end.
+/// The last part of every cast. It can no longer be interrupted, and the effect comes at
+/// its end.
 const SHORTEST_CANCEL_WINDOW_MS: i32 = 500;
 
-/// How long a skill takes, as official C4 computes it (`CSkillAction2`):
-/// `(launch_ms, cancel_ms, cool_ms)`. The effect lands after
-/// `launch_ms + cancel_ms`, which is also the time shown to the client.
+/// How long a skill takes in milliseconds, as on the official C4 server: `(launch_ms,
+/// cancel_ms, cool_ms)`. The effect comes after `launch_ms + cancel_ms`, which is also the
+/// time that the client shows.
 ///
-/// Magic skills use casting speed, faster by 40 % with a spiritshot, and the
-/// others attack speed; static skills keep their time. Example: a 4 s nuke at
-/// casting speed 333 takes 4 s, or 2.86 s with a spiritshot.
-///
-/// Differs from CT_0, which measures physical skills against 300, cuts only
-/// the hit time to 60 % for a spiritshot and has a window of 400 ms. A skill
-/// without hit and cool time stays instant, and a channeled skill keeps its
-/// time because its ticks have their own clock.
+/// Magic skills use the casting speed and are 40 % faster with a spiritshot. Other skills
+/// use the attack speed. Static skills and channeled skills keep their time. For example, a
+/// spell of 4 s at casting speed 333 takes 4 s, or 2.86 s with a spiritshot.
 pub fn calc_cast_times(
     combat: &CombatStats,
     skill: &Skill,
@@ -61,13 +56,13 @@ pub fn calc_cast_times(
     (launch_ms, cancel_ms, scaled_ms(skill.cool_time))
 }
 
-/// `Formulas.calculateTimeBetweenAttacks`: full swing period in ms.
+/// The time between two attacks, in milliseconds.
 pub fn calculate_time_between_attacks(p_atk_spd: i32) -> i32 {
     (500_000 / p_atk_spd.max(1)).max(50)
 }
 
-/// The part of a player's swing after which his (last) blow lands, as on the
-/// official C4 server.
+/// The part of a player's attack after which the last hit comes, as on the official C4
+/// server.
 pub fn player_hit_time_factor(weapon_type: WeaponType, two_handed: bool) -> f64 {
     match weapon_type {
         WeaponType::Bow => 44.0 / 45.0,
@@ -80,8 +75,8 @@ pub fn player_hit_time_factor(weapon_type: WeaponType, two_handed: bool) -> f64 
 /// Used for one-handed weapons, and for a monster without its own `<hitTime>`.
 pub const ONE_HANDED_HIT_TIME_FACTOR: f64 = 29.0 / 45.0;
 
-/// A pair of weapons hits twice in one swing. When the last blow lands after
-/// 600 ms, a player's first one lands after 273 ms.
+/// A pair of weapons hits twice in one attack. If the last hit comes after 600 ms, a
+/// player's first one comes after 273 ms.
 pub const PLAYER_FIRST_DUAL_HIT_SHARE: f64 = 1.0 - 0.6 / 1.1;
 pub const NPC_FIRST_DUAL_HIT_SHARE: f64 = 1.0 - 17.0 / 39.0;
 
@@ -93,8 +88,7 @@ pub fn is_dual(weapon_type: WeaponType) -> bool {
     )
 }
 
-/// CT_0 `Formulas.calculateReuseTime` — a bow's reload after a shot:
-/// `weapon.getReuseDelay() · 333 / getPAtkSpd()`.
+/// How long a bow needs before the next shot.
 pub fn calculate_reuse_time(reuse_delay: i32, p_atk_spd: i32) -> i32 {
     (reuse_delay * 333) / p_atk_spd.max(1)
 }
@@ -136,7 +130,7 @@ mod tests {
         };
         assert_eq!(calc_cast_times(&combat, &skill, false), (3500, 500, 0));
         assert_eq!(calc_cast_times(&combat, &skill, true), (2357, 500, 0));
-        // The effect never lands before the 500 ms of the cancel window.
+        // The effect never comes before the last 500 ms of the cast are over.
         let fast = CombatStats {
             m_atk_spd: 3330,
             ..combat

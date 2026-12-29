@@ -1,8 +1,7 @@
-//! To Lead and Be Led (118) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00118_ToLeadAndBeLed/Q00118_ToLeadAndBeLed.java`.
+//! Quest 118: To Lead and Be Led.
 //!
-//! An academy quest: the apprentice collects, the sponsor pays the crystals
-//! (the `sponsor` link the quest chooser adds when the apprentice is online).
+//! An academy quest. The apprentice collects the items, and the sponsor pays the crystals.
+//! The sponsor gets a link for this while the apprentice is online.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -33,7 +32,6 @@ const KING_OF_THE_ARANEID: i32 = 20927;
 const MIN_LEVEL: i32 = 19;
 const CRYSTAL_COUNT_1: i64 = 922;
 const CRYSTAL_COUNT_2: i64 = 771;
-/// `Q00123_TheLeaderAndTheFollower.class.getSimpleName()`.
 const Q123: &str = "Q00123_TheLeaderAndTheFollower";
 
 pub struct Q00118ToLeadAndBeLed;

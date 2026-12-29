@@ -3,8 +3,7 @@
 
 use super::*;
 
-/// A heal on another player: Heal.java's `power + sqrt(2·mAtk)` amount,
-/// overheal-clamped, SM 1067 to the healed target.
+/// The amount healed is `power + sqrt(2 * mAtk)`.
 #[test]
 fn heal_on_other_restores_hp_with_formula() {
     let (mut world, ..) = cast_test_world();
@@ -25,14 +24,7 @@ fn heal_on_other_restores_hp_with_formula() {
 
     advance_ticks(&mut world, 10); // hit 500 ms + cancel 500 ms
 
-    let heal = formulas::heal::calc_heal(
-        83.0,
-        pcs(&world, 3001).m_atk,
-        false,
-        false,
-        0,
-        false,
-    );
+    let heal = formulas::heal::calc_heal(83.0, pcs(&world, 3001).m_atk, false, false, 0, false);
     assert!(
         heal > 50.0,
         "sanity: heal ({heal}) overflows the missing 50 HP"
@@ -56,9 +48,8 @@ fn heal_on_other_restores_hp_with_formula() {
     );
 }
 
-/// The `Buy <listId>` bypass opens CT_0's `BuyList` window: adena (i32),
-/// list id, then both products. (Interlude has no buy/sell tabs: selling is
-/// its own `Sell` bypass and `SellList`.)
+/// The window contains the adena, the list id and the products. Selling has its own command
+/// and window.
 #[test]
 fn buy_bypass_opens_buy_and_sell_tabs() {
     let (mut world, _db_rx, mut rx) = shop_world();
@@ -303,8 +294,8 @@ fn player_trade_swaps_items() {
     );
 }
 
-/// Build a CT_0 `SetPrivateStoreListBuy` body: the wanted lines, keyed by item
-/// id (`itemId, short, short, count, price`).
+/// A `SetPrivateStoreListBuy` packet. Each line has the item id, two shorts, the count and
+/// the price.
 fn set_buy_list(lines: &[(i32, i64, i64)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(cop::SET_PRIVATE_STORE_LIST_BUY);
@@ -319,8 +310,8 @@ fn set_buy_list(lines: &[(i32, i64, i64)]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Build a CT_0 `RequestPrivateStoreSell` body: the store owner and the offered
-/// lines (`objectId, itemId, short, short, count, price`).
+/// A `RequestPrivateStoreSell` packet. It has the owner of the store and lines with object
+/// id, item id, two shorts, count and price.
 fn store_sell_body(store_player: i32, lines: &[(i32, i32, i64, i64)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_PRIVATE_STORE_SELL);
@@ -337,8 +328,7 @@ fn store_sell_body(store_player: i32, lines: &[(i32, i32, i64, i64)]) -> Vec<u8>
     w.into_bytes()
 }
 
-/// A private **buy** store: the owner posts what they want, a customer sells
-/// into it — items customer→owner, adena owner→customer.
+/// The owner posts the wanted items, and customers sell to the store.
 #[test]
 fn private_buy_store_takes_items_and_pays_out() {
     use crate::model::inventory::Inventory;
@@ -512,10 +502,7 @@ fn private_buy_store_enforces_the_slot_limit() {
     );
 }
 
-/// **A package store sells its whole list as one lot.** A store set up with
-/// the package flag (`SetPrivateStoreListSell`) reports
-/// `PACKAGE_SELL` (8), and a buyer who asks for fewer lines than it holds is
-/// refused outright — Java's anti-bot check. Taking every line goes through.
+/// A package store sells all its items together. Buying only some of them is refused.
 #[test]
 fn package_store_is_all_or_nothing() {
     use crate::model::components::commerce::PrivateStore;
@@ -534,9 +521,8 @@ fn package_store_is_all_or_nothing() {
     drain(&mut seller_rx);
     drain(&mut buyer_rx);
 
-    // CT_0 has no `/packagesale` action: the manage window opens through
-    // `RequestActionUse` 10 (`tryOpenPrivateSellStore(false)`), and the package
-    // flag rides on the client's `SetPrivateStoreListSell`.
+    // The window opens with action 10. The client sets the package flag when it sends the
+    // list.
     let mut act = PacketWriter::new();
     act.write_u8(cop::REQUEST_ACTION_USE);
     act.write_i32(10);
@@ -550,7 +536,7 @@ fn package_store_is_all_or_nothing() {
     assert_eq!(
         i32::from_le_bytes([manage[5], manage[6], manage[7], manage[8]]),
         0,
-        "CT_0 opens the plain sell window"
+        "opens the plain sell window"
     );
 
     // Open the package store with both lines.
@@ -642,12 +628,8 @@ fn package_store_is_all_or_nothing() {
     );
 }
 
-/// **Opening a shop suppresses inventory refreshes for 1500 ms** (Java
-/// `Player.setInventoryBlockingStatus` + `InventoryEnableTask`).
-///
-/// The client fires its own `RequestItemList` while a buy window is coming up;
-/// answering it redraws the inventory over the window the player just asked
-/// for. Java ignores those requests for 1.5 s, and so does this now.
+/// The client asks for its item list while a shop window opens. An answer would draw the
+/// inventory over the shop, so these requests are ignored for 1.5 s.
 #[test]
 fn a_shop_window_suppresses_item_list_refreshes_briefly() {
     let (mut world, ..) = test_world();
@@ -669,9 +651,8 @@ fn a_shop_window_suppresses_item_list_refreshes_briefly() {
         "the request is dropped while the window is opening"
     );
 
-    // 1500 ms later the scheduled task lifts it. Java's task clears the flag
-    // unconditionally, so a second window opened inside the window is
-    // unblocked by the *first* task rather than extending the block.
+    // The block ends 1.5 s after the first window, even if a second one was opened
+    // meanwhile.
     advance_ticks(&mut world, 16); // 1.6 s at 10 ticks/s
     assert!(
         !world.inventory_blocked.contains(&3001),

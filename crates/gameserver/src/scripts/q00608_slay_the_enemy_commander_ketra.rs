@@ -1,8 +1,7 @@
-//! Slay the enemy commander! (608) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00608_SlayTheEnemyCommanderKetra/Q00608_SlayTheEnemyCommanderKetra.java`.
+//! Quest 608: Slay the enemy commander!
 //!
-//! Varka's Mos's head buys the Wisdom Totem. The logic is shared with its mirror in
-//! [`ketra_varka_quests`](super::ketra_varka_quests).
+//! The head of Varka's Mos buys the Wisdom Totem. The rules are shared with another quest
+//! in [`ketra_varka_quests`](super::ketra_varka_quests).
 
 use super::ketra_varka_quests::*;
 

@@ -1,10 +1,9 @@
-//! Kill credit by first hit: the monster pays the first holder of the quest who
-//! hit it, whoever lands the last blow. As soon as a second holder hits it, it
-//! pays nobody. aCis: `markFirstAttacker` and `getFirstAttackerState`.
+//! Rewards the player who hit a monster first, no matter who kills it, as in aCis. If a
+//! second player with the quest hits it, nobody is rewarded.
 //!
-//! A quest opts in: it marks the monster in `on_attack`, then calls
-//! [`QuestCtx::retarget_to_first_attacker`] in `on_kill`. All other quests keep
-//! paying the killer.
+//! A quest that wants this marks the monster in `on_attack` and calls
+//! [`QuestCtx::retarget_to_first_attacker`] in `on_kill`. All other quests reward the
+//! killer.
 
 use super::QuestCtx;
 use crate::game_loop::helpers::client_for_player;
@@ -20,7 +19,11 @@ impl QuestCtx<'_> {
     /// As [`Self::mark_first_attacker`], for the quests that want a certain weapon at
     /// every hit: a single hit with another weapon spoils the monster. The hits of
     /// pets do not count.
-    pub fn mark_first_attacker_with_weapon(&mut self, mark: FirstAttackerMark, is_weapon_allowed: bool) -> bool {
+    pub fn mark_first_attacker_with_weapon(
+        &mut self,
+        mark: FirstAttackerMark,
+        is_weapon_allowed: bool,
+    ) -> bool {
         !self.attack_is_summon() && self.mark_quest_holder_hit(mark, is_weapon_allowed)
     }
 
@@ -44,7 +47,11 @@ impl QuestCtx<'_> {
         if self.kill_credit(FirstAttackerMark::Shared) != KillCredit::Open {
             return;
         }
-        let credit = if self.attack_is_summon() { KillCredit::Lost } else { KillCredit::To(self.player) };
+        let credit = if self.attack_is_summon() {
+            KillCredit::Lost
+        } else {
+            KillCredit::To(self.player)
+        };
         self.set_kill_credit(FirstAttackerMark::Shared, credit);
     }
 

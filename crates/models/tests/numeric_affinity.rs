@@ -1,19 +1,9 @@
-//! A column an entity reads as `f64` must have REAL affinity in SQLite.
+//! A column that an entity reads as `f64` must have REAL affinity in SQLite.
 //!
-//! SQLite types a *value*, not a column: a `decimal(…)` column has **NUMERIC**
-//! affinity, which stores a losslessly-integral value as INTEGER, and sqlx then
-//! refuses INTEGER → `f64`. One such value fails the entire `SELECT`, taking
-//! every other row of the table with it.
-//!
-//! That is how GitHub #19 happened. `grandboss_data.currentHP` shipped as
-//! `decimal(30,15)`; the `0.0` written when a grand boss dies landed as
-//! INTEGER; the boot load then failed outright and the server came up with no
-//! grand bosses at all — no Queen Ant in the Ant Nest, no Orfen — and said
-//! nothing about it. Declaring the column `double` gives it REAL affinity, so
-//! SQLite converts on the way in and the value can never come back an integer.
-//!
-//! The first test is the general rule; the second is the round trip that
-//! actually broke.
+//! A `decimal(…)` column stores a whole number as INTEGER, and sqlx refuses to read that as
+//! `f64`. One such value makes the whole `SELECT` fail. With `grandboss_data.currentHP`
+//! this meant that no grand boss was loaded after one had died with 0 HP. A `double` column
+//! always gives back a REAL.
 
 use migration::MigratorTrait;
 use models::sea_orm::sea_query::{ColumnType, TableCreateStatement};
@@ -22,8 +12,7 @@ use models::sea_orm::{
     DatabaseConnection, EntityName, EntityTrait, Schema, Statement,
 };
 
-/// SQLite's column-affinity rules (datatype.html §3.1), which decide the
-/// storage class a value gets on the way in.
+/// How SQLite chooses the type in which it stores a value (datatype.html §3.1).
 fn affinity(declared: &str) -> &'static str {
     let t = declared.to_uppercase();
     if t.contains("INT") {
@@ -75,12 +64,7 @@ async fn migrated() -> DatabaseConnection {
     db
 }
 
-/// Every `f64` column in every entity, checked against the schema the
-/// migrations build. `grandboss_data` is the one that was wrong; the other two
-/// float columns (`npc_respawns`, `mdt_history`) were always `double`, as are
-/// CT_0's `fishing_championship.fish_length` and
-/// `rainbowsprings_attacker_list.war_decrees_count`, and this keeps another
-/// from being added as `decimal`.
+/// Checks every `f64` column of every entity against the tables that the migrations create.
 #[tokio::test]
 async fn f64_columns_have_real_affinity() {
     let db = migrated().await;
@@ -133,9 +117,7 @@ async fn a_dead_grand_boss_row_still_loads() {
     use models::entity::grandboss_data;
 
     let db = migrated().await;
-    // The migrations seed CT_0's grand bosses (Baium's integral 4068372 HP
-    // among them); start from an empty table so the rows below are the
-    // whole story.
+    // The migrations add the grand bosses, so empty the table first.
     db.execute_unprepared("DELETE FROM `grandboss_data`")
         .await
         .unwrap();

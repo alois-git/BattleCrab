@@ -1,8 +1,4 @@
-//! `Custom/SellBuffs.ini` — the player buff shop: a character sits down and
-//! sells casts of their own buffs for a configured currency.
-//!
-//! **Enabled on this dist** (`SellBuffEnable = True`), which is what pulls it
-//! inside the scope gate. See `docs/SCOPE.md`.
+//! `Custom/SellBuffs.ini`: players can sit down and sell their buffs to others.
 
 use commons::config::PropertiesParser;
 
@@ -10,17 +6,12 @@ pub const SELL_BUFFS_CONFIG_FILE: &str = "config/Custom/SellBuffs.ini";
 
 #[derive(Debug, Clone)]
 pub struct SellBuffsConfig {
-    /// `SellBuffEnable` (True here) — the master gate. Java only registers the
-    /// voiced command and bypass handlers when it is on, so with it off the
-    /// `.sellbuff` line is *said* rather than handled.
     pub enabled: bool,
-    /// `MpCostMultipler` (1) — what a sold cast costs the **seller** in MP:
-    /// the skill's `mpConsume` times this.
+    /// The seller pays the MP cost of the skill times this.
     pub mp_multiplier: i32,
     /// `PaymentID` (57, adena) — the currency a buyer pays in.
     pub payment_id: i32,
-    /// `MinimumPrice` / `MaximumPrice` — the per-buff price bounds a seller
-    /// may set (100 000 … 100 000 000 here).
+    /// `MinimumPrice` and `MaximumPrice`: what a seller may ask for a buff.
     pub min_price: i64,
     pub max_price: i64,
     /// `MaxBuffs` (20) — how many entries one seller may list.
@@ -29,7 +20,6 @@ pub struct SellBuffsConfig {
 
 impl Default for SellBuffsConfig {
     fn default() -> Self {
-        // Java `Config`'s defaults for an absent file.
         Self {
             enabled: false,
             mp_multiplier: 1,
@@ -66,7 +56,7 @@ mod tests {
     #[test]
     fn dist_values_load() {
         let cfg = SellBuffsConfig::load_from(crate::data::DIST_GAME);
-        assert!(!cfg.enabled, "SellBuffEnable = False (CT_0)");
+        assert!(!cfg.enabled, "SellBuffEnable = False");
         assert_eq!(cfg.payment_id, 57);
         assert_eq!((cfg.min_price, cfg.max_price), (100_000, 100_000_000));
         assert_eq!(cfg.max_buffs, 20, "the dist raises Java's default of 15");

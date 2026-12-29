@@ -1,8 +1,4 @@
-//! Process-level CPU and memory readings — `docs/MONITORING.md` §4.
-//!
-//! Both are cheap enough to read every sample: one syscall for CPU, one small
-//! procfs read for RSS. No `sysinfo`: it is a large dependency tree for two
-//! numbers.
+//! Reads the CPU time and memory of this process (`docs/MONITORING.md` §4).
 
 /// User + system CPU time this process has consumed since it started, in
 /// microseconds. `getrusage(RUSAGE_SELF)` sums every thread on both Linux and

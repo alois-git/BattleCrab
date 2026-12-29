@@ -1,19 +1,11 @@
-//! Minions — port of `util/MinionList`.
+//! Minions: monsters that belong to a leader, such as a raid boss.
 //!
-//! 460 NPCs on this dist declare an escort (962 `<minions><npc>` entries).
-//! The parser skipped them entirely, so every "boss with a pack" — raid bosses
-//! and ordinary leaders alike — stood alone.
-//!
-//! Lifecycle:
-//! - **Leader spawns** → [`spawn_minions`] tops the escort up to each entry's
-//!   `count`, scattered in a ring around the leader.
-//! - **Minion dies** → [`on_minion_die`] schedules its return, but only if the
-//!   leader is still alive and the respawn delay resolves to something > 0. The
-//!   minion of an ordinary leader has its delay in the NPC data.
-//! - **Leader dies** → [`on_master_die`] despawns the surviving escort of a
-//!   raid boss at once. The escort of an ordinary leader leaves as in the C4
-//!   script `party_private`: each one as soon as it does not fight.
-//! - **Either is attacked** → [`on_assist`] spreads aggro across the pack.
+//! - The leader appears: [`spawn_minions`] places its minions around it.
+//! - A minion dies: [`on_minion_die`] brings it back later if the leader is still alive.
+//! - The leader dies: [`on_master_die`] removes the minions of a raid boss at once. Those
+//!   of an ordinary leader go as soon as they are not fighting, as in the C4 script
+//!   `party_private`.
+//! - One of them is attacked: [`on_assist`] makes the others help.
 
 use crate::data::npc_data::MinionHolder;
 use crate::game_loop;
@@ -34,24 +26,16 @@ use crate::scripts::queen_ant;
 use crate::world::World;
 use commons::util::rnd;
 
-/// `MinionList.initializeNpc`: minions land in a ring around the leader,
-/// `offset` out, no closer than the leader's collision radius + 30.
+/// How far around the leader its minions appear.
 const SPAWN_OFFSET: i32 = 200;
 
-/// Top the leader's escort up to the declared counts (`MinionList.spawnMinions`
-/// — it spawns `count - alreadyAlive`, so it doubles as the respawn top-up).
-/// Returns how many minions were actually placed, so callers that keep a
-/// spawn tally (`spawn_all`) stay consistent with the world's NPC count.
-///
-/// Only the default `"Privates"` group spawns here — that is the group Java's
-/// generic escort path asks for by name. Named groups (the Ragna Orc leaders'
-/// `Privates1`/`2`/`3`) are chosen by their scripts via
-/// [`spawn_minion_group`]; spawning them all would over-escort the leader.
+/// Spawns the missing minions of a leader and returns how many. Only the group "Privates"
+/// is spawned. Other groups are chosen by scripts with [`spawn_minion_group`].
 pub(crate) fn spawn_minions(world: &mut World, master_oid: i32) -> usize {
     spawn_minion_group(world, master_oid, "Privates")
 }
 
-/// `spawnMinions(npc, "<group>")` — top up one named `<minions>` group.
+/// Spawns the missing minions of one group.
 pub(crate) fn spawn_minion_group(world: &mut World, master_oid: i32, group: &str) -> usize {
     if is_dead(world, master_oid) {
         return 0;
@@ -81,17 +65,14 @@ pub(crate) fn spawn_minion_group(world: &mut World, master_oid: i32, group: &str
             }
         }
     }
-    // Every escort spawn lands in the boot tally here — including the ones a
-    // leader's `onSpawn` script places (which `spawn_one`'s own call cannot
-    // see); `spawn_all` folds and resets the counter once boot placement ends.
+    // Counted here for the log at the server start, because minions can also be placed by a
+    // script.
     world.minions_placed += placed;
     placed
 }
 
-/// `MinionList.addMinion(master, npcId)` — place **one** extra minion of the
-/// given id beside its leader, ignoring the `<minions>` count cap. The
-/// on-attack "call for help" scripts (Timak Orc Troop Leader) summon one at a
-/// time instead of topping a whole group up.
+/// Places one more minion next to its leader, even if the leader already has all of them.
+/// Scripts use it for leaders that call for help.
 pub(crate) fn add_minion(world: &mut World, master_oid: i32, npc_id: i32) -> bool {
     if is_dead(world, master_oid) {
         return false;
@@ -99,12 +80,8 @@ pub(crate) fn add_minion(world: &mut World, master_oid: i32, npc_id: i32) -> boo
     spawn_one_minion(world, master_oid, npc_id)
 }
 
-/// `MinionList.countSpawnedMinionsById`, over the leader's own roster.
-///
-/// **Not** a world scan: this runs once per minion spawned, and a full
-/// `for_each` over ~39k NPCs here made boot take long enough that the game
-/// server missed its login-server registration window. Java keeps the same
-/// per-master `_spawnedMinions` list for the same reason.
+/// How many minions with this id the leader has. It only looks at the leader's own list. A
+/// search through all NPCs would make the server start very slow.
 fn count_alive_minions(world: &World, master_oid: i32, npc_id: i32) -> i32 {
     let Some(roster) = world.objects.get_component::<Minions>(&master_oid) else {
         return 0;
@@ -143,10 +120,7 @@ pub(crate) fn live_pack(world: &World, master_oid: i32) -> Vec<i32> {
         .collect()
 }
 
-/// `MinionList.initializeNpc`'s placement, transcribed. The odd
-/// `sqrt(newY² - newX²)` shape is Java's own — it biases minions into a band
-/// around the leader rather than a uniform disc, and is kept as-is so packs
-/// sit the way retail players expect.
+/// Places a minion in a ring around its leader.
 fn spawn_one_minion(world: &mut World, master_oid: i32, minion_npc_id: i32) -> bool {
     let Some(master_pos) = maybe_position(world, master_oid) else {
         return false;
@@ -194,7 +168,6 @@ fn spawn_one_minion(world: &mut World, master_oid: i32, minion_npc_id: i32) -> b
         Some(oid) => {
             world.objects.add_components(&oid, MinionOf(master_oid));
             clear_champion_for_raid_minion(world, master_oid, oid);
-            // Keep the leader's roster in step (Java `onMinionSpawn`).
             match world.objects.get_component_mut::<Minions>(&master_oid) {
                 Some(roster) => roster.0.push(oid),
                 None => world
@@ -207,20 +180,15 @@ fn spawn_one_minion(world: &mut World, master_oid: i32, minion_npc_id: i32) -> b
     }
 }
 
-/// Java `MinionList.initializeNpcInstance` sets `minion.setIsRaidMinion(true)`
-/// for a raid boss's minions, and `Attackable.onRespawn`'s champion guard
-/// chain then rejects on `!_isRaidMinion`. The port has no raid-minion flag —
-/// the relationship only exists as the `MinionOf` component written just
-/// above — so the roll is undone here instead. Nothing has observed the minion
-/// between the two points (it has not been introduced to any client yet), so
-/// this is the same outcome, including the team aura the roll would have set.
+/// The minion of a raid boss cannot be a champion, but at its spawn it was not yet known as
+/// one. This takes the champion away again before any client has seen it.
 fn clear_champion_for_raid_minion(world: &mut World, master_oid: i32, minion_oid: i32) {
     if is_raid_npc(world, master_oid) {
         make_raid_minion(world, minion_oid);
     }
 }
 
-/// `setIsRaidMinion(true)`, also for a monster without a leader.
+/// Marks a monster as the minion of a raid boss, even if it has no leader.
 pub(crate) fn make_raid_minion(world: &mut World, minion_oid: i32) {
     world.objects.add_components(&minion_oid, RaidMinion);
     let Some(npc_id) = world
@@ -233,25 +201,18 @@ pub(crate) fn make_raid_minion(world: &mut World, minion_oid: i32) {
     else {
         return;
     };
-    // The spawn already finalized the stats *with* the champion multipliers,
-    // so undoing the flag alone would leave a raid minion swinging at
-    // `ChampionAtk`× — recompute off the plain template. A just-spawned minion
-    // carries no buffs, so this lands back on the template values exactly.
+    // The stats still contain the champion bonus, so they are computed again.
     let Some(t) = world.data.npc_data.get(npc_id).cloned() else {
         return;
     };
-    // `setIsRaidMinion(true)` writes Java's `_isRaid`, the same field
-    // `isRaid()` reads — so the escort keeps the raid stat multipliers even
-    // though the spawn (which only saw the template) gave it none.
+    // The minions of a raid boss have the same stat multipliers as the boss.
     let mods = crate::model::npc_stats::NpcStatMods::of(&world.cfg, false, true);
     super::recompute_npc_stats(&mut world.objects, &world.data, minion_oid, &t, mods);
 }
 
-/// `Attackable.doDie` → `MinionList.onMinionDie`. The delay is Java's ladder:
-/// a per-npc `CustomMinionsRespawnTime` override wins outright (so an explicit
-/// `0` means "gone for good" even on a raid), then the time of a **raid**
-/// leader. The minion of an ordinary leader has its own time, as in C4
-/// `party_leader`.
+/// Plans the return of a dead minion. `CustomMinionsRespawnTime` comes first, and 0 there
+/// means never. Otherwise a raid boss has one time for all, and the minion of an ordinary
+/// leader has its own, as in C4 `party_leader`.
 pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
     let Some(master_oid) = world
         .objects
@@ -264,7 +225,6 @@ pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
         return;
     };
 
-    // A dead (or vanished) leader doesn't rebuild its pack.
     if is_dead(world, master_oid) {
         return;
     }
@@ -339,7 +299,7 @@ fn escort_entry(world: &World, leader: i32, minion_npc_id: i32) -> Option<&Minio
         .find(|entry| entry.group == "Privates" && entry.npc_id == minion_npc_id)
 }
 
-/// `MinionList.onMinionDie` with the respawn time of a script.
+/// Brings a dead minion back after the time that a script says.
 fn respawn_minion_after(world: &mut World, minion_oid: i32, delay_ms: i32) {
     let Some(MinionOf(master_oid)) = world.objects.get_component(&minion_oid).copied() else {
         return;
@@ -356,8 +316,7 @@ fn respawn_minion_after(world: &mut World, minion_oid: i32, delay_ms: i32) {
     );
 }
 
-/// `ScheduledTask::MinionRespawn` — one minion's return, unless its leader is
-/// gone or the pack is complete again.
+/// Brings one minion back, unless its leader is gone or already has all its minions.
 pub(crate) fn handle_minion_respawn(world: &mut World, master_object_id: i32, minion_npc_id: i32) {
     if is_dead(world, master_object_id) {
         return;
@@ -374,9 +333,8 @@ pub(crate) fn handle_minion_respawn(world: &mut World, master_object_id: i32, mi
     }
 }
 
-/// `MinionList.onMasterDie`: a **raid** leader takes its escort with it
-/// (or any leader when `ForceDeleteMinions` is on). The escort of an ordinary
-/// leader stays until its fight is over.
+/// The leader has died. The minions of a raid boss disappear with it, and with
+/// `ForceDeleteMinions` all others too. Otherwise they stay until their fight is over.
 pub(crate) fn on_master_die(world: &mut World, master_oid: i32) {
     let is_raid = npc_template(world, master_oid)
         .is_some_and(|t| matches!(t.type_name.as_str(), "RaidBoss" | "GrandBoss"));
@@ -433,18 +391,17 @@ pub(crate) fn handle_orphan_check(world: &mut World, minion_oid: i32) {
     }
 }
 
-/// `MinionList.onAssist`: attacking any member of a pack pulls the rest in.
-/// The leader takes 1 hate; the pack takes 10 when the *leader* was the one
-/// attacked (versus 1 for a minion), ×10 again for a raid — so hitting the
-/// boss aggros its escort far harder than hitting one minion does.
+/// When one member of a pack is attacked, the others help. The leader gets 1 hate. The
+/// minions get 1 if a minion was attacked and 10 if it was the leader, and ten times as
+/// much for a raid boss.
 pub(crate) fn on_assist(world: &mut World, victim_oid: i32, attacker_oid: i32) {
-    // Resolve the pack's leader from whichever member was hit.
+    // The leader of the pack that was hit.
     let (master_oid, caller_is_master) = match world.objects.get_component::<MinionOf>(&victim_oid)
     {
         Some(m) => (m.0, false),
         None => (victim_oid, true),
     };
-    // Only packs participate.
+    // Only packs with a leader answer.
     if !caller_is_master && world.objects.get_component::<Vitals>(&master_oid).is_none() {
         return;
     }
@@ -452,7 +409,7 @@ pub(crate) fn on_assist(world: &mut World, victim_oid: i32, attacker_oid: i32) {
     let master_is_raid = npc_template(world, master_oid)
         .is_some_and(|t| matches!(t.type_name.as_str(), "RaidBoss" | "GrandBoss"));
 
-    // The leader wakes with 1 hate, unless it's already fighting.
+    // The leader joins the fight, unless it already has one.
     let master_alive = world
         .objects
         .get_component::<Vitals>(&master_oid)
@@ -469,8 +426,7 @@ pub(crate) fn on_assist(world: &mut World, victim_oid: i32, attacker_oid: i32) {
     let aggro =
         (if caller_is_master { 10.0 } else { 1.0 }) * if master_is_raid { 10.0 } else { 1.0 };
     for oid in live_pack(world, master_oid) {
-        // A minion already in a fight of its own is left alone unless the
-        // leader itself was the one struck.
+        // A minion that is already fighting only turns when the leader was hit.
         let engaged = world
             .objects
             .get_component::<npc::NpcAi>(&oid)
@@ -482,8 +438,7 @@ pub(crate) fn on_assist(world: &mut World, victim_oid: i32, attacker_oid: i32) {
     }
 }
 
-/// `addDamageHate(attacker, 0, n)` — hate without damage, plus the AI wake.
-/// An NPC never hates itself.
+/// Adds hate without damage and wakes the NPC up. An NPC never hates itself.
 pub(crate) fn add_hate(world: &mut World, npc_oid: i32, attacker_oid: i32, hate: f64) {
     if npc_oid == attacker_oid {
         return;
@@ -492,11 +447,7 @@ pub(crate) fn add_hate(world: &mut World, npc_oid: i32, attacker_oid: i32, hate:
         let entry = aggro.0.entry(attacker_oid).or_default();
         entry.hate += hate;
     }
-    // Java's `MinionList.onAssist` only seeds hate; the minion's own
-    // `thinkActive` then promotes it to `AI_INTENTION_ATTACK` **and** calls
-    // `setRunning()` in the same breath. This helper short-circuits straight to
-    // the attack intention, so it has to do the run flip `thinkActive` would
-    // otherwise have done — without it an assisting minion walks to the fight.
+    // The minion must also run, or it would walk to the fight.
     if world
         .objects
         .get_component::<npc::NpcAi>(&npc_oid)
@@ -507,27 +458,19 @@ pub(crate) fn add_hate(world: &mut World, npc_oid: i32, attacker_oid: i32, hate:
     }
 }
 
-/// Marks an NPC as a member of a leader's escort (Java `Monster._master` /
-/// `setLeader`). Held on the minion, pointing at the leader's object id.
+/// On a minion: the object id of its leader.
 #[derive(Debug, Clone, Copy, bevy_ecs::component::Component)]
 pub struct MinionOf(pub i32);
 
-/// Java `Attackable._isRaidMinion`.
+/// Marks the minion of a raid boss.
 #[derive(Debug, Clone, Copy, bevy_ecs::component::Component)]
 pub struct RaidMinion;
 
-/// The leader's side of the link (Java `MinionList._spawnedMinions`): the
-/// object ids it has spawned. Dead entries are tolerated and filtered on read,
-/// so nothing has to prune it from the death path.
+/// On a leader: the object ids of its minions. Dead ones may still be in the list.
 #[derive(Debug, Clone, bevy_ecs::component::Component)]
 pub struct Minions(pub Vec<i32>);
 
-/// Java `Attackable.isRaidMinion()` — set by `Monster.onSpawn` as
-/// `setIsRaidMinion(_master.isRaid())`, so it is simply "my master is a raid".
-///
-/// The port has no separate minion NPC type; the link is the `MinionOf`
-/// component written when the master spawns its group, which is why this is a
-/// lookup rather than a template flag.
+/// Whether the NPC is the minion of a raid boss.
 pub(crate) fn is_raid_minion(world: &World, npc_oid: i32) -> bool {
     if world.objects.has_component::<RaidMinion>(&npc_oid) {
         return true;

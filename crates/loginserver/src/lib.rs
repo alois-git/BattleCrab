@@ -1,5 +1,4 @@
-//! Login server library — exposed for integration tests; the binary in
-//! `main.rs` is a thin wrapper.
+//! The login server as a library, so that the tests can use it. `main.rs` only starts it.
 
 pub mod clients;
 pub mod config;

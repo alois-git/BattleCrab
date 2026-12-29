@@ -1,6 +1,5 @@
-//! The category/slot dispel family, extracted from the `apply_skill_effects`
-//! match. The fixed-list variants (`DispelBySlot`/`DispelBySlotProbability`)
-//! live in `skills::instant` with the rest of the delegated one-liners.
+//! Effects that remove buffs by category or slot. Those with a fixed list of slots are in
+//! `skills::instant`.
 
 use super::buffs_snapshot;
 use super::{forget_hidden_buffs, handle_buff_expire};
@@ -11,16 +10,7 @@ use crate::model::skill::Skill;
 use crate::model::skill::effects::DispelSlot;
 use crate::model::stats::Stat;
 use crate::world::World;
-/// `effected.stopAllEffects()`, i.e.
-/// `stopEffects(b -> !b.getSkill().isIrreplacableBuff())`: no abnormal-type
-/// list and no level ranking, just "everything that is not irreplacable".
-///
-/// The predicate is `stay_after_death` for the same reason
-/// `dispel_by_slot_myself` uses it: this port folds `<irreplacableBuff>` into
-/// that field (G34 S3) and cannot tell the three source tags apart. It spares
-/// marginally more than Java here — a skill with only `<stayAfterDeath>`
-/// survives a cancel it would lose upstream — which is the conservative
-/// direction for a buff-stripping effect, and consistent with the fn above.
+/// Removes all buffs and debuffs, except those that stay after death.
 pub(crate) fn remove_all_effects(world: &mut World, target_oid: i32) {
     forget_hidden_buffs(world, target_oid, |_| true);
     for (skill_id, _) in removable_effects(world, target_oid) {
@@ -30,7 +20,6 @@ pub(crate) fn remove_all_effects(world: &mut World, target_oid: i32) {
 
 /// The skill id and the magic level of each effect that can be cleared.
 fn removable_effects(world: &World, target_oid: i32) -> Vec<(i32, i32)> {
-    // Passives never sit in Java's `_actives` list at all.
     buffs_snapshot(world, target_oid, |b| {
         (!b.passive).then_some((b.skill_id, b.skill_level))
     })
@@ -42,10 +31,9 @@ fn removable_effects(world: &World, target_oid: i32) -> Vec<(i32, i32)> {
     .collect()
 }
 
-/// `DispelAll` (the Cancel Magic of monsters and bosses) with the chances of the
-/// official C4 server, where CT_0 clears everything for certain. After each
-/// success the scan starts again, and the first full pass that removes nothing
-/// ends it.
+/// The Cancel Magic of monsters and bosses, with the chances of the official C4 server.
+/// After each success the scan starts again. The first full pass that removes nothing ends
+/// it.
 pub(crate) fn dispel_all(world: &mut World, target_oid: i32, dispel_magic_level: i32) {
     loop {
         let removed =
@@ -62,12 +50,9 @@ pub(crate) fn dispel_all(world: &mut World, target_oid: i32, dispel_magic_level:
     }
 }
 
-/// `DispelByCategory.instant` — the "Cancel" family (Cancellation, Cleanse,
-/// Purification Field, Touch of Death): unlike the fixed-list dispels this
-/// steals *whatever* is up, the newest first, until `max` buffs are gone.
-/// `BUFF` takes buffs, songs and dances alike, with the chance of the official
-/// C4 server. CT_0 takes the songs and dances first. `ALL` is dead in Java
-/// too (no shipped skill uses it) and is a no-op here.
+/// Removes up to `max` buffs of any type, the newest first, for example with Cancellation.
+/// Songs and dances count as buffs. The chance is that of the official C4 server. The slot
+/// `ALL` does nothing.
 pub(crate) fn dispel_by_category(
     world: &mut World,
     target_oid: i32,
@@ -93,8 +78,7 @@ pub(crate) fn dispel_by_category(
                 let Some(bs) = world.data.skill_data.get(sid, slvl).cloned() else {
                     continue;
                 };
-                // `canBeStolen()`: static skills and non-dispellable ones are
-                // spared.
+                // Static skills and skills that cannot be dispelled stay.
                 if !matches!(buff_slot, BuffSlot::Buff | BuffSlot::Dance)
                     || !bs.can_be_dispelled
                     || bs.is_static()

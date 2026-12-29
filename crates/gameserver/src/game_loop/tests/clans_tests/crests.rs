@@ -31,7 +31,7 @@ fn small_pledge_crest_set_query_delete() {
     install_clan(&mut world, 5000, &[3001, 3003]);
     drain_db(&mut db_rx);
 
-    // Oversized payload (readImpl itself bails on this dist's 256-byte cap).
+    // A crest may have at most 256 bytes.
     let mut w = PacketWriter::new();
     w.write_i32(300);
     clans::handle_request_set_pledge_crest(&mut world, 1, &w.into_bytes());
@@ -72,8 +72,7 @@ fn small_pledge_crest_set_query_delete() {
             .clan_crest_id,
         crest_id
     );
-    // The Interlude client has no "crest was successfully registered" id:
-    // CT_0 sends it as literal text.
+    // This message has no id in the client, so it is sent as text.
     assert!(
         drain(&mut a_rx)
             .iter()
@@ -153,7 +152,7 @@ fn large_pledge_crest_set_and_chunked_query() {
         .iter()
         .find(|p| is_ex(p, server_packets::opcodes::EX_PLEDGE_EMBLEM))
         .expect("ExPledgeEmblem");
-    // CT_0 header: opcode(1) + ex-id(2) + 0(4) + crestId(4) + length(4) = 15, one chunk
+    // The header has 15 bytes: opcode 1, second opcode 2, a zero 4, crest id 4, length 4.
     assert_eq!(
         i32::from_le_bytes([emblem[11], emblem[12], emblem[13], emblem[14]]),
         img.len() as i32
@@ -218,8 +217,7 @@ fn ally_crest_set_and_sync_on_membership_change() {
             .ally_crest_id,
         crest_id
     );
-    // The Interlude client has no "crest was successfully registered" id:
-    // CT_0 sends it as literal text.
+    // This message has no id in the client, so it is sent as text.
     assert!(
         drain(&mut a_rx)
             .iter()
@@ -261,13 +259,8 @@ fn ally_crest_set_and_sync_on_membership_change() {
     );
 }
 
-// --- G18 slice 8: recruitment registry ---
-
-/// **The large crest reaches `UserInfo` too.** It is mirrored onto the player
-/// alongside the small one — `refresh_clan_crest_on_members` and the two
-/// join/enter-world syncs — because the `UserInfo` builder cannot reach
-/// `World.clans`. Before this the packet wrote a hard 0 and the field had no
-/// source at all.
+/// `UserInfo` cannot look up the clan, so the large crest is copied to each member who is
+/// online.
 #[test]
 fn the_large_clan_crest_is_mirrored_onto_online_members() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();

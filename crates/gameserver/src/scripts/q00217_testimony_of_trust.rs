@@ -1,5 +1,4 @@
-//! Testimony of Trust (217) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00217_TestimonyOfTrust/Q00217_TestimonyOfTrust.java`.
+//! Quest 217: Testimony of Trust.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -65,13 +64,12 @@ const ORDER_OF_NIKOLA: i32 = 2760;
 const HEARTSTONE_OF_PORTA: i32 = 2761;
 // Rewards
 const MARK_OF_TRUST: i32 = 2734;
-/// CT_0 `Race.HUMAN` ordinal.
 const HUMAN: i32 = 0;
 
 pub struct Q00217TestimonyOfTrust;
 
-/// The Clayton stage: one `part` per kill while `product` is missing; the
-/// tenth turns into `product`, and with both `others` held → cond 7.
+/// Gives one `part` per kill while the player lacks `product`. The tenth part turns into
+/// `product`. With both `others`, the quest goes to condition 7.
 fn clayton_part(ctx: &mut QuestCtx, part: i32, product: i32, others: &[i32]) {
     if ctx.is_cond(6) && !ctx.has_quest_items(&[product]) {
         ctx.give_items(part, 1);
@@ -428,13 +426,15 @@ impl QuestScript for Q00217TestimonyOfTrust {
         let npc = ctx.npc;
         match ctx.npc_id {
             DRYAD | DRYAD_ELDER => {
-                if ctx.is_cond(2) && !ctx.has_quest_items(&[SEED_OF_VERDURE]) && spirit_appears(ctx) {
+                if ctx.is_cond(2) && !ctx.has_quest_items(&[SEED_OF_VERDURE]) && spirit_appears(ctx)
+                {
                     ctx.add_spawn_at_object(ACTEA_OF_VERDANT_WILDS, npc, true, 200000);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_BEFORE_BATTLE);
                 }
             }
             LIREIN | LIREIN_ELDER => {
-                if ctx.is_cond(2) && !ctx.has_quest_items(&[BREATH_OF_WINDS]) && spirit_appears(ctx) {
+                if ctx.is_cond(2) && !ctx.has_quest_items(&[BREATH_OF_WINDS]) && spirit_appears(ctx)
+                {
                     ctx.add_spawn_at_object(LUELL_OF_ZEPHYR_WINDS, npc, true, 200000);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_BEFORE_BATTLE);
                 }
@@ -460,13 +460,28 @@ impl QuestScript for Q00217TestimonyOfTrust {
                 }
             }
             MARSH_STAKATO | MARSH_STAKATO_WORKER | MARSH_STAKATO_SOLDIER | MARSH_STAKATO_DRONE => {
-                clayton_part(ctx, STAKATO_FLUIDS, STAKATO_ICHOR, &[BASILIK_PLASMA, HONEY_DEW]);
+                clayton_part(
+                    ctx,
+                    STAKATO_FLUIDS,
+                    STAKATO_ICHOR,
+                    &[BASILIK_PLASMA, HONEY_DEW],
+                );
             }
             ANT_RECRUIT | ANT_PATROL | ANT_GUARD | ANT_SOLDIER | ANT_WARRIOR_CAPTAIN => {
-                clayton_part(ctx, GIANT_APHID, HONEY_DEW, &[BASILIK_PLASMA, STAKATO_ICHOR]);
+                clayton_part(
+                    ctx,
+                    GIANT_APHID,
+                    HONEY_DEW,
+                    &[BASILIK_PLASMA, STAKATO_ICHOR],
+                );
             }
             GUARDIAN_BASILIK => {
-                clayton_part(ctx, BLOOD_GUARDIAN_BASILIK, BASILIK_PLASMA, &[HONEY_DEW, STAKATO_ICHOR]);
+                clayton_part(
+                    ctx,
+                    BLOOD_GUARDIAN_BASILIK,
+                    BASILIK_PLASMA,
+                    &[HONEY_DEW, STAKATO_ICHOR],
+                );
             }
             WINDSUS => {
                 if ctx.is_cond(14) && ctx.roll_bool() {

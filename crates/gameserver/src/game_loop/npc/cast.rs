@@ -1,21 +1,9 @@
-//! NPC skill casting — the "Cast skills" block of `AttackableAI.thinkAttack`
-//! plus an NPC-side `SkillCaster.startCasting`.
+//! How monsters cast skills.
 //!
-//! Until this slice a monster could only swing: 4831 of this dist's NPCs carry
-//! at least one castable skill and none of them ever used it. The AI walks the
-//! [`AiSkillScope`] buckets built at load
-//! ([`crate::data::npc_ai_skills`]) in Java's priority order — heal, buff,
-//! immobilize a fleeing target, mute a casting one, then short/long range, then
-//! anything — casting the first skill that passes its conditions.
-//!
-//! What once sat here as narrowings has closed: `skillTargetReconsider`
-//! re-picks heal/buff targets across the caster's faction
-//! ([`skill_target_reconsider`], with one argued deviation at its doc), the
-//! `ARCHER` kite and raid target-chaos live in `npc_ai`, and the `SUICIDE`
-//! bucket is wired (`isSuicideAttack` parses; bombers detonate below 30 %
-//! HP). Still inert by data, not by gap: `RES` — a Resurrection effect *is*
-//! ported, but no NPC on this dist carries a resurrect skill in its
-//! `<skillList>`.
+//! The skills of each NPC are sorted by purpose when the server starts
+//! ([`crate::data::npc_ai_skills`]). On each think the monster goes through them in a fixed
+//! order: heal, buff, stop a fleeing target, silence a casting one, then attack skills for
+//! short and long range. It casts the first skill that it can use.
 
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::zones::in_zone;
@@ -42,13 +30,12 @@ use crate::game_loop::skills::affect::choose_meteor_places;
 use crate::game_loop::skills::cast::set_skill_reuse;
 use crate::game_loop::space::position;
 
-/// Java's literal cut between the SHORT_RANGE and LONG_RANGE buckets.
+/// Up to this distance a skill counts as short range.
 const SHORT_RANGE: f64 = 150.0;
 
-/// The cast block of `thinkAttack`. Returns `true` if a cast started, in which
-/// case the caller skips the move/swing tail for this think.
+/// Tries to cast a skill in a fight. Returns true if a cast has started; then the NPC
+/// neither walks nor attacks this time.
 pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool {
-    // Already casting — one cast at a time.
     if world.objects.has_component::<Casting>(&npc_oid) {
         return false;
     }
@@ -70,9 +57,8 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
     };
     ai_skills.remove(&super::ai::spells::scripted_skills(world, npc_oid));
 
-    // The SUICIDE block runs *before* the moving/mage gate (Java places it
-    // right after `isCoreAIDisabled`, with its own `hasSkillChance()` roll):
-    // below 30 % HP a bomber detonates on whoever it is fighting.
+    // Below 30 % HP a monster with a suicide skill blows itself up. This comes first,
+    // because it also works while the monster is moving.
     if !ai_skills.get(AiSkillScope::Suicide).is_empty()
         && (hp_percent(world, npc_oid) as i32) < 30
         && has_skill_chance(min_chance, max_chance)
@@ -83,9 +69,8 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
         return true;
     }
 
-    // `(!npc.isMoving() && npc.hasSkillChance()) || (npc.getAiType() == AIType.MAGE)`
-    // — a mage casts on every think, regardless of movement or the roll. 402
-    // NPCs on this dist are MAGE.
+    // Mages try to cast on every think. All others need a random chance and must stand
+    // still.
     let moving = world
         .objects
         .has_component::<crate::model::components::space::Movement>(&npc_oid);
@@ -94,12 +79,8 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
         return false;
     }
 
-    // --- Java's priority ladder, in order. ---
-
-    // 1. Heal — the most important skill, and Java reconsiders the target for
-    //    it: the pack's healer looks for whoever is worst off, not just itself.
-    //    The chance scales off *that* target's HP so it's certain below 33 %:
-    //    `(100 - hpPercent) * 1.5`.
+    // 1. Heal the friend with the fewest HP, or itself. The chance is `(100 - HP percent) *
+    //    1.5`, so it is certain below 33 %.
     if let Some(skill) = pick(world, &ai_skills, AiSkillScope::Heal, npc_oid)
         && let Some(heal_target) = skill_target_reconsider(world, npc_oid, &skill, false)
     {
@@ -110,8 +91,7 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
         }
     }
 
-    // 2. Buff — same reconsider, so a support mob buffs its pack rather than
-    //    only itself. Java passes `insideCastRange = true` here.
+    // 2. Buff a friend or itself.
     if let Some(skill) = pick(world, &ai_skills, AiSkillScope::Buff, npc_oid)
         && let Some(buff_target) = skill_target_reconsider(world, npc_oid, &skill, true)
         && cast_at(world, npc_oid, buff_target, &skill)
@@ -119,7 +99,7 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
         return true;
     }
 
-    // 3. Immobilize a target that's running (kiting or fleeing).
+    // A target that is running gets held in place first.
     let target_moving = world
         .objects
         .has_component::<crate::model::components::space::Movement>(&target_oid);
@@ -130,7 +110,7 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
         return true;
     }
 
-    // 4. Mute a target that's mid-cast (Java's COT bucket).
+    // 4. Silence a target that is casting.
     if world.objects.has_component::<Casting>(&target_oid)
         && let Some(skill) = pick(world, &ai_skills, AiSkillScope::Cot, npc_oid)
         && cast_at(world, npc_oid, target_oid, &skill)
@@ -138,7 +118,7 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
         return true;
     }
 
-    // 5/6. Range-matched attack skills.
+    // Then an attack skill for this distance.
     let dist = distance_2d(world, npc_oid, target_oid).unwrap_or(f64::MAX);
     if dist <= SHORT_RANGE
         && let Some(skill) = pick(world, &ai_skills, AiSkillScope::ShortRange, npc_oid)
@@ -152,7 +132,7 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
         return true;
     }
 
-    // 7. Anything at all.
+    // Then any skill.
     if let Some(skill) = pick(world, &ai_skills, AiSkillScope::General, npc_oid)
         && cast_at(world, npc_oid, target_oid, &skill)
     {
@@ -162,8 +142,8 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
     false
 }
 
-/// CT_0 `AttackableAI.thinkActive`: an idle monster now and then renews a buff
-/// on itself or on a friend. Returns whether it casts.
+/// An idle monster now and then renews a buff on itself or on a friend. Returns whether it
+/// casts.
 pub(super) fn renew_idle_buff(world: &mut World, npc_oid: i32) -> bool {
     let is_casting = world.objects.has_component::<Casting>(&npc_oid);
     let Some(ai_skills) = npc::npc_id_of(world, npc_oid)
@@ -181,25 +161,11 @@ pub(super) fn renew_idle_buff(world: &mut World, npc_oid: i32) -> bool {
     false
 }
 
-/// One rung of the ladder: Java's `checkSkillTarget(skill, selected)` gate
-/// followed by `npc.doCast(skill)`.
+/// Checks a skill against the selected creature and casts it.
 ///
-/// The two steps do **not** aim at the same object, and that is the whole point
-/// of this helper. The AI checks the skill against the creature it is *thinking
-/// about* — the most hated player, or the faction-mate `skillTargetReconsider`
-/// picked — but `doCast` goes through `SkillCaster.castSkill`, which re-runs
-/// `Skill.getTarget` and casts at whatever the **target-type handler** returns.
-/// For a `SELF` skill that is the caster itself, no matter who the AI was
-/// looking at.
-///
-/// Collapsing the two was a live parity bug: Catherok (21035) carries Stun
-/// (4072), which is `targetType=SELF` / `affectScope=POINT_BLANK` /
-/// `affectRange=150` — a self-centred shockwave. Casting it *at the player*
-/// made the player the primary affected target, so the stun landed at any
-/// distance; retail (and Java) sweep 150 units around the mob and hit nobody
-/// when the player is out of that ring. 1332 of this dist's NPC skill entries
-/// are `SELF`+`POINT_BLANK`, so this was every point-blank mob skill in the
-/// game, not one monster.
+/// The real target depends on the skill. For example, a stun around the monster has the
+/// monster itself as its target and only hits players within its radius, wherever the
+/// selected player is.
 pub(super) fn cast_at(world: &mut World, npc_oid: i32, selected_oid: i32, skill: &Skill) -> bool {
     if !check_skill_target(world, npc_oid, selected_oid, skill) {
         return false;
@@ -211,19 +177,11 @@ pub(super) fn cast_at(world: &mut World, npc_oid: i32, selected_oid: i32, skill:
     true
 }
 
-/// `Summon.useMagic` — a summon's owner-ordered cast: `skill.checkCondition(
-/// this, target)`, then the cast.
+/// A pet or servitor casts a skill because its owner ordered it. Only then are the
+/// conditions of the skill checked. A Siege Golem, for example, can use its hammer only
+/// during a siege.
 ///
-/// Java evaluates a skill's `<conditions>` in exactly two places,
-/// `Player.useMagic` and here. A monster's AI cast (`AttackableAI` →
-/// `doCast`) and a script's `doCast` never do, so those keep going through
-/// [`cast_checked`] unconditioned. What this gates is the siege machines — the
-/// Siege Golem's hammer and the cannons fire only inside a running siege
-/// (`OpSiegeHammer`, `CanUseSwoopCannon`) — and a pet's rush, which wants its
-/// minimum run-up (`OpCheckCastRange`).
-///
-/// Returns whether the cast started; a refusal is silent beyond Java's bare
-/// `ActionFailed`, which a summon has no client to receive.
+/// Returns whether the cast started.
 pub(crate) fn cast_ordered_by_owner(
     world: &mut World,
     summon_oid: i32,
@@ -241,15 +199,15 @@ pub(crate) fn cast_ordered_by_owner(
     true
 }
 
-/// `Npc.hasSkillChance()` — `Rnd.get(100) < Rnd.get(min, max)`.
+/// Rolls whether the monster uses a skill now. The chance itself is random between `min`
+/// and `max`.
 fn has_skill_chance(min: i32, max: i32) -> bool {
     let ceiling = rnd::get_range(min, max);
     rnd::chance(ceiling as f64)
 }
 
-/// Pick a random skill from a bucket (Java `Rnd.get(list.size())`) and resolve
-/// it, dropping any that fail `SkillCaster.checkUseConditions` (dead, already
-/// casting, on reuse, not enough MP).
+/// Chooses a random skill of this kind. Returns nothing if it cannot be used now, for
+/// example because of its reuse time or too little MP.
 fn pick(
     world: &World,
     ai_skills: &crate::data::npc_ai_skills::NpcAiSkills,
@@ -265,18 +223,8 @@ fn pick(
     check_use_conditions(world, npc_oid, skill).then(|| skill.clone())
 }
 
-/// `npc.setTarget(target); npc.doCast(skill)` for a skill the caller already
-/// holds — the use-condition gate (MP, mutes, cooldown) plus the cast it must
-/// always precede, said once.
-///
-/// Exporting the gate on its own is what let thirteen call sites each re-spell
-/// this; the pairing is the invariant, so this is the only way out. The
-/// owner-ordered [`ServitorSkillUse`] path comes through here too, so a
-/// commanded skill obeys the same rules as an AI-chosen one.
-///
-/// Returns whether the cast started. Java's `doCast` runs its own checks and
-/// quietly does nothing on failure, so a caller that ignores the result matches
-/// it.
+/// Casts a skill if the NPC can use it now (MP, silence, reuse time). Returns whether the
+/// cast started. Orders to a servitor also come through here, see [`ServitorSkillUse`].
 ///
 /// [`ServitorSkillUse`]: servitor::use_servitor_skill
 pub(crate) fn cast_checked(
@@ -292,13 +240,7 @@ pub(crate) fn cast_checked(
     true
 }
 
-/// [`cast_checked`] with the datapack lookup in front — the shape almost every
-/// script and boss AI wants, since they name a skill by id rather than carrying
-/// one.
-///
-/// `false` when the id is absent from this dist as well as when the conditions
-/// refuse; the two are indistinguishable to Java's scripts, which call
-/// `SkillData.getSkill(...)` straight into `doCast`.
+/// Like [`cast_checked`], for a skill id. Also returns false if the skill does not exist.
 pub(crate) fn cast_skill(
     world: &mut World,
     npc_oid: i32,
@@ -312,8 +254,8 @@ pub(crate) fn cast_skill(
     cast_checked(world, npc_oid, target_oid, &skill)
 }
 
-/// `Creature.doCast`: unlike [`cast_skill`], this refuses while the NPC is
-/// casting, and when the skill finds no target or the target is out of range.
+/// Like [`cast_skill`], but also refuses while the NPC is casting, without a target or when
+/// the target is out of range.
 pub(crate) fn do_cast(
     world: &mut World,
     npc_oid: i32,
@@ -366,16 +308,12 @@ pub(crate) fn stop_and_cast(
     do_cast(world, npc_oid, Some(target_oid), skill_id, level);
 }
 
-/// Test hook.
 #[cfg(test)]
 pub(crate) fn check_use_conditions_for_test(world: &World, npc_oid: i32, skill: &Skill) -> bool {
     check_use_conditions(world, npc_oid, skill)
 }
 
-/// `SkillCaster.checkUseConditions`, narrowed to what an NPC can trip: MP and
-/// the reuse timer. (No shield/weapon conditions — those are item-gated player
-/// checks — and no `isSkillDisabled` silence handling beyond the abnormal
-/// flags below.)
+/// Whether the NPC can use the skill now: enough MP, reuse time over and not silenced.
 pub(super) fn check_use_conditions(world: &World, npc_oid: i32, skill: &Skill) -> bool {
     let Some(vitals) = world.objects.get_component::<Vitals>(&npc_oid) else {
         return false;
@@ -383,7 +321,6 @@ pub(super) fn check_use_conditions(world: &World, npc_oid: i32, skill: &Skill) -
     if vitals.dead || vitals.cur_mp < skill.mp_consume as f64 {
         return false;
     }
-    // A muted NPC can't cast — the same abnormal gate players go through.
     if skill.magic_type == 1 {
         if abnormal::is_muted(world, npc_oid) {
             return false;
@@ -394,8 +331,7 @@ pub(super) fn check_use_conditions(world: &World, npc_oid: i32, skill: &Skill) -
     if abnormal::is_blocked_from_actions(world, npc_oid) {
         return false;
     }
-    // `skill.isFlyType() && caster.isMovementDisabled()` — a rooted NPC, or
-    // one whose template cannot move at all, does not rush.
+    // An NPC that cannot move does not rush at a target.
     if skill.fly.is_some() && super::ai::tactics::movement_disabled(world, npc_oid) {
         return false;
     }
@@ -410,7 +346,7 @@ pub(super) fn check_use_conditions(world: &World, npc_oid: i32, skill: &Skill) -
     true
 }
 
-/// `AttackableAI.checkSkillTarget` — the target-side conditions.
+/// Whether the target is suitable for the skill.
 fn check_skill_target(world: &World, npc_oid: i32, target_oid: i32, skill: &Skill) -> bool {
     let Some(vitals) = world.objects.get_component::<Vitals>(&target_oid) else {
         return false;
@@ -419,22 +355,14 @@ fn check_skill_target(world: &World, npc_oid: i32, target_oid: i32, skill: &Skil
         return false;
     }
 
-    // Java's *first* line: `if (skill.getTarget(npc, target, false,
-    // npc.isMovementDisabled(), false) == null) return false`. Routing through
-    // the target-type handlers is what puts an NPC's casts under the same
-    // geodata rules as a player's — every non-self handler ends in
-    // `GeoEngine.canSeeTarget`, so a mob can no more nuke through a wall than
-    // you can. It also refuses the target types that simply don't resolve for
-    // an NPC (GROUND), and the friend/foe mismatches.
+    // The rules for targets are the same as for players, so a monster cannot cast through a
+    // wall either.
     if resolve_npc_cast_target(world, npc_oid, target_oid, skill).is_none() {
         return false;
     }
 
-    // Cast range — `AttackableAI.checkSkillTarget`'s
-    // `Util.checkIfInRange(skill.getCastRange(), npc, target, true)`. Collision
-    // radii included, and the `true` is `includeZAxis`: unlike the player's
-    // `SkillCaster.castSkill` gate (2D), a mob measures in **3D**, so it won't
-    // start a spell at something far above or below it on a cliff or a tower.
+    // The cast range counts from body to body and in 3D. For players it is 2D. A monster
+    // therefore does not cast at something far above or below it.
     if skill.cast_range > 0 {
         let reach = skill.cast_range as f64
             + collision_radius(world, npc_oid)
@@ -445,7 +373,7 @@ fn check_skill_target(world: &World, npc_oid: i32, target_oid: i32, skill: &Skil
     }
 
     if skill.is_continuous {
-        // Don't re-apply an abnormal the target already has at >= this level.
+        // The target must not have the same effect at this level or a higher one already.
         if has_abnormal_at_least(
             world,
             target_oid,
@@ -454,12 +382,8 @@ fn check_skill_target(world: &World, npc_oid: i32, target_oid: i32, skill: &Skil
         ) {
             return false;
         }
-        // Java: "there are cases where bad skills (negative effect points) are
-        // actually buffs and NPCs cast them on players, but they shouldn't."
-        // The test is `target.isAutoAttackable(caster)` — refuse a *good*
-        // continuous skill on an **enemy**. This read `target_oid != npc_oid`
-        // while heal/buff were self-only (slice 1), which silently blocked
-        // buffing a faction-mate once reconsider landed.
+        // Some skills count as harmful but are buffs, and a monster must not give a buff to
+        // its enemy.
         if !(skill.is_debuff || skill.is_bad()) && is_auto_attackable_by_npc(world, target_oid) {
             return false;
         }
@@ -473,18 +397,8 @@ fn check_skill_target(world: &World, npc_oid: i32, target_oid: i32, skill: &Skil
     !(heals && vitals.cur_hp >= vitals.max_hp as f64)
 }
 
-/// `Skill.getTarget(npc, selected, forceUse = false, dontMove =
-/// npc.isMovementDisabled(), sendMessage = false)` — the
-/// `handlers/targethandlers/*.java` scripts from an NPC caster's side.
-///
-/// The player path lives in [`skills::cast::resolve_cast_target`] and takes a
-/// `&Player`; NPC casts never reached it, so until now an NPC cast simply used
-/// whatever creature the AI was thinking about. That skipped the handlers'
-/// closing `GeoEngine.canSeeTarget` — the "mobs follow the same geodata rules
-/// as players" half of this — and the `SELF` remap that decides where a
-/// point-blank AoE is actually centred.
-///
-/// `sendMessage` is false for every AI cast, so no arm has a message to send.
+/// The real target of an NPC's skill, or `None` if it cannot be cast at the selected
+/// creature. The one for players is [`skills::cast::resolve_cast_target`].
 ///
 /// [`skills::cast::resolve_cast_target`]: cast::resolve_cast_target
 pub(crate) fn resolve_npc_cast_target(
@@ -497,47 +411,35 @@ pub(crate) fn resolve_npc_cast_target(
     use crate::game_loop::{abnormal, servitor};
     use crate::model::skill::target::TargetType;
 
-    // Java passes `getActiveChar().isMovementDisabled()` as `dontMove`, which
-    // turns the TARGET/ENEMY handlers' "walk into cast range" into a refusal —
-    // a rooted mob can't close, so an out-of-range skill is dropped instead of
-    // being cast from where it stands.
+    // An NPC that cannot move does not cast at a target out of range, because it cannot
+    // walk closer.
     let dont_move = abnormal::is_movement_disabled(world, npc_oid);
 
     let resolved = match skill.target_type {
-        // `None.java`: the caster outright, with no peace-zone gate.
         TargetType::None_ => return Some(npc_oid),
-        // `MyParty.java`: a party mate of the caster, else the caster — and an
-        // NPC has no party.
+        // An NPC has no party, so it is its own target.
         TargetType::MyParty => return Some(npc_oid),
-        // `Self.java`: the caster; a *bad* self skill is refused in a peace
-        // zone. This is the arm that fixes point-blank mob AoEs — the cast
-        // lands on the mob, and `affectScope` sweeps outward from there.
+        // The NPC itself is the target, and the skill spreads from there. A harmful skill
+        // of this kind is not allowed in a peace zone.
         TargetType::Self_ => {
             if skill.is_bad() && in_zone(world, npc_oid, ZoneKind::Peace) {
                 return None;
             }
             return Some(npc_oid);
         }
-        // `Ground.java` is gated on `creature.isPlayable()`; an NPC caster
-        // falls through to null there, so NPC GROUND skills are inert in Java
-        // too.
+        // NPCs do not cast skills at a point on the ground.
         TargetType::Ground => return None,
-        // `Others.java`: the NPC's own selection, never itself. No NPC on this
-        // dist casts an `OTHERS` skill, so this is inert in practice.
         TargetType::Others => {
             if selected_oid == npc_oid {
                 return None;
             }
             selected_oid
         }
-        // `DoorTreasure.java` reads `creature.getTarget()` and accepts only a
-        // door or a chest. No NPC on this dist casts Unlock, and an NPC has no
-        // reason to pick a lock, so this is inert on both sides.
+        // NPCs do not open doors or chests.
         TargetType::DoorTreasure => return None,
-        // `Summon.java`: the caster's own servitor.
+        // The NPC's own servitor.
         TargetType::Summon => servitor::servitor_of(world, npc_oid)?,
-        // `Target.java`: any creature, self included (self returns early and
-        // skips every gate — "you can always target yourself").
+        // Any creature. The NPC itself is always allowed.
         TargetType::Target => {
             if selected_oid == npc_oid {
                 return Some(npc_oid);
@@ -547,10 +449,7 @@ pub(crate) fn resolve_npc_cast_target(
             }
             selected_oid
         }
-        // `Enemy.java` / `EnemyOnly.java`: never self, never a corpse, and the
-        // target must be auto-attackable (`forceUse` is false for an AI cast,
-        // so there is no override). A monster attacker makes every player
-        // auto-attackable, which is what lets a mob nuke you at all.
+        // A living enemy, not the NPC itself.
         TargetType::Enemy | TargetType::EnemyOnly => {
             if selected_oid == npc_oid {
                 return None;
@@ -566,9 +465,7 @@ pub(crate) fn resolve_npc_cast_target(
             }
             selected_oid
         }
-        // `EnemyNot.java`: the inverse gate — a hostile target is refused, self
-        // is always allowed, and the dead are not excluded (a heal may land on
-        // a fresh corpse ahead of a resurrection).
+        // Anybody who is not an enemy, including the NPC itself. A dead target is allowed.
         TargetType::EnemyNot => {
             if selected_oid == npc_oid {
                 return Some(npc_oid);
@@ -578,7 +475,7 @@ pub(crate) fn resolve_npc_cast_target(
             }
             selected_oid
         }
-        // `NpcBody.java` / `PcBody.java`: a corpse of the matching kind.
+        // A corpse of the right kind.
         TargetType::NpcBody => {
             if !helpers::is_dead(world, selected_oid)
                 || !world
@@ -599,24 +496,14 @@ pub(crate) fn resolve_npc_cast_target(
             }
             selected_oid
         }
-        // `targethandlers/OwnerPet.java` — `creature.getActingPlayer()`, and
-        // `getActingPlayer()` on a summon is its **owner**. So a servitor
-        // casting one of these aims at the player who owns it, never at
-        // whatever the caster happens to have selected.
-        //
-        // A tamed beast (5186-5201) aims at its owner too. In CT_0 it finds
-        // nobody, so it never helps its owner.
-        // Read straight off `ServitorOf` rather than through `acting_player`,
-        // whose "not a servitor → itself" fallback would let a plain monster
-        // self-target. Java has no such fallback: `getActingPlayer()` is null
-        // for a bare `Npc`, so the cast finds no target and dies.
+        // The owner of the servitor or of the tamed beast that casts, whatever it has
+        // selected. Other NPCs find no target.
         TargetType::OwnerPet => crate::game_loop::servitor::owner_of(world, npc_oid)
             .or_else(|| servitor::tamed_beast::owner_of(world, npc_oid))?,
-        // A name with no Java handler; nothing on this dist reads as this.
+        // An unknown target type.
         TargetType::Other => selected_oid,
-        // The four selection-testing handlers, as on the player path. The one
-        // that matters is `ARTILLERY`: the Swoop Cannon's shots land on a
-        // besieged gate and on nothing else.
+        // Artillery is for the shots of a Swoop Cannon, which only hit the gate of a castle
+        // under siege.
         TargetType::HolyThing
         | TargetType::Artillery
         | TargetType::AdvanceBase
@@ -629,28 +516,20 @@ pub(crate) fn resolve_npc_cast_target(
             )
             .then_some(selected_oid);
         }
-        // `Item.java` needs an item selection, `MyMentor.java` a player
-        // caster, and `WyvernTarget.java` is `return null`.
+        // These need an item or a player as the caster.
         TargetType::Item | TargetType::MyMentor | TargetType::WyvernTarget => return None,
     };
 
-    // The closing LOS + peace-zone gates, shared with the player resolver.
-    // The peace-zone half is a playable-on-playable rule, so it never fires
-    // for a monster caster — kept for shape and for the servitor casts that
-    // do reach this path.
+    // The checks for sight and peace zones are the same as for players.
     crate::game_loop::skills::cast::finalize_target(world, npc_oid, resolved, skill).ok()
 }
 
-/// `Util.checkIfInRange(skill.getCastRange(), npc, target, false)` as the
-/// `dontMove` handlers use it — 2D centre distance, no collision radii (Java
-/// compares `calculateDistance2D(target) > skill.getCastRange()` directly).
+/// Whether the target is in range, measured in 2D from centre to centre.
 fn within_cast_range(world: &World, npc_oid: i32, target_oid: i32, skill: &Skill) -> bool {
     distance_2d(world, npc_oid, target_oid).is_some_and(|d| d <= skill.cast_range as f64)
 }
 
-/// NPC-side `SkillCaster.startCasting`. Much shorter than the player path:
-/// no shots, no queued action, no cast bar or `YOU_USE_S1` (nobody to send
-/// them to), no MP-initial-consume message — just face, broadcast, schedule.
+/// Starts the cast of an NPC. There are no shots and no messages as for a player.
 pub(crate) fn start_cast(world: &mut World, npc_oid: i32, target_oid: i32, skill: &Skill) {
     start_ordered_cast(world, npc_oid, target_oid, skill, false);
 }
@@ -663,22 +542,9 @@ fn start_ordered_cast(
     skill: &Skill,
     is_ctrl_pressed: bool,
 ) {
-    // `Creature.doCast`'s first statement: "Attackables cannot cast while
-    // moving." — `if (isAttackable() && isMoving()) return;`. Every entry into
-    // an NPC cast funnels through `doCast` in Java, boss and quest scripts
-    // included, so the refusal is here rather than in `try_cast`.
-    //
-    // This is the gate that matters for `AiType::Mage`. `thinkAttack`'s own
-    // ladder guard is `(!npc.isMoving() && npc.hasSkillChance()) || (aiType ==
-    // MAGE)` — the mage arm deliberately bypasses the `isMoving()` test (it is
-    // there to skip the skill-chance roll), and `doCast` is the only thing that
-    // then stops a running mage from casting. Without it all 402 MAGE templates
-    // on this dist cast mid-sprint.
-    //
-    // Java's `thinkAttack` `return`s whether or not `doCast` actually cast, so
-    // `cast_at` reporting `true` on a refusal is correct: the think ends, the
-    // move already in flight carries the mob on, and the next think — by which
-    // time it has arrived and dropped `Movement` — casts for real.
+    // A monster cannot cast while it is moving. Without this check mages would cast while
+    // running, because they skip the one in `try_cast`. The think still ends here, and the
+    // monster casts after it has arrived.
     if world
         .objects
         .has_component::<crate::model::components::space::Movement>(&npc_oid)
@@ -687,10 +553,8 @@ fn start_ordered_cast(
         return;
     }
 
-    // CT_0 `Summon.doCast`: the owner's `checkPvpSkill` guards every summon
-    // cast (unless the owner may attack in peace), refused with SM 109 to the
-    // owner. Java checks the summon's selected target (`getTarget()`, and a
-    // summon with none can cast nothing); the port checks the cast's target.
+    // The PvP rules of the owner also hold for the skills of a summon. A refusal is shown
+    // to the owner.
     if let Some(owner) = crate::game_loop::servitor::owner_of(world, npc_oid)
         && !crate::game_loop::combat::pvp::check_pvp_skill(
             world,
@@ -712,24 +576,10 @@ fn start_ordered_cast(
         return;
     }
 
-    // `SkillCaster.startCasting`: "Stop movement when casting. Except instant
-    // cast." → `caster.getAI().clientStopMoving(null)`, which drops the move
-    // data and broadcasts `StopMove` so every observer pins the caster in
-    // place. Attackables never reach this with move data (the `doCast` refusal
-    // above already sent them away), but a servitor or pet does — `Summon` is
-    // `Playable`, not `Attackable`, so only this half applies to it.
-    //
-    // SKIP(unreachable): Java skips the stop for an instant cast
-    // (`SIMULTANEOUS` casting type, `abnormalInstant`, or `withoutAction`).
-    // Censused against the whole datapack: 57 skills carry one of those
-    // markers and **none** of them appears in any NPC's `<skillList>` (2159
-    // distinct ids) or in any datapack script's `getSkill(...)`. So the
-    // unconditional stop is not merely exact for today's callers — there is no
-    // data on this dist that can reach the other branch.
+    // A pet or servitor stops walking when it casts. A monster is already standing here.
     super::ai::stop_npc(world, npc_oid);
 
-    // Java `SkillCaster`: a summon charges the shot its skill uses before
-    // casting. No-op for a plain monster.
+    // A summon charges the shot that its skill needs.
     crate::game_loop::skills::shots::recharge_skill_shots(world, npc_oid, skill);
     let Some((tx, ty, tz)) = position_of(world, target_oid) else {
         return;
@@ -738,9 +588,7 @@ fn start_ordered_cast(
         return;
     };
 
-    // Cast timing from the NPC's own finalized speeds — CT_0
-    // `SkillCaster.calcSkillTiming`, shared with players. NPCs carry no
-    // cancel window of their own here: the whole cast is the hit phase.
+    // The cast time depends on the NPC's speeds, as for players.
     let Some(combat) = world
         .objects
         .get_component::<crate::model::components::stats::CombatStats>(&npc_oid)
@@ -751,16 +599,13 @@ fn start_ordered_cast(
         crate::model::formulas::timing::calc_cast_times(combat, skill, false);
     let hit_ms = hit + cancel;
 
-    // Face the target.
     let heading = crate::model::movement::calculate_heading((tx - cx) as f64, (ty - cy) as f64);
     if let Some(pos) = world.objects.get_component_mut::<Position>(&npc_oid) {
         pos.heading = heading;
     }
 
-    // Only the *initial* consume happens here. The cast then rides the shared
-    // `handle_skill_launch` -> `handle_skill_finish` path, which charges
-    // `mp_consume` at landing exactly as it does for a player — charging it
-    // here too would bill the NPC twice for one spell.
+    // Only the first part of the MP is paid here. The rest is paid when the skill takes
+    // effect, as for players.
     if skill.mp_initial_consume > 0 {
         crate::game_loop::helpers::spend_mp(world, npc_oid, skill.mp_initial_consume as f64);
     }
@@ -806,9 +651,7 @@ fn start_ordered_cast(
             None => return,
         }
     };
-    // Through the shared `begin_cast`, with `cancel_ms = 0`: NPCs have no
-    // interrupt window of their own to model yet — the whole cast is the hit
-    // phase, and the launch task lands the effects immediately after.
+    // The cast of an NPC cannot be interrupted, so `cancel_ms` is 0.
     crate::game_loop::skills::cast::begin_cast(
         world, npc_oid, target_oid, skill, seq, hit_ms, 0, cool_ms,
     );
@@ -821,17 +664,13 @@ pub(super) fn collision_radius(world: &World, oid: i32) -> f64 {
         .unwrap_or(0.0)
 }
 
-/// `100.0` when the answer is unavailable — a departed target or one whose
-/// stats have not been computed yet reads as *healthy*, so the heal and
-/// self-buff gates below it decline rather than fire blind.
+/// If the HP are not known, the target counts as healthy, so nobody heals it.
 fn hp_percent(world: &World, oid: i32) -> f64 {
     crate::game_loop::helpers::hp_fraction(world, oid).map_or(100.0, |f| f * 100.0)
 }
 
-/// `EffectList.hasAbnormalType(type, i -> i.getSkill().getAbnormalLevel() >= level)`
-/// — don't overwrite an abnormal the target already carries at this level or
-/// better. Untyped skills ("NONE") never match, matching the stacking rule in
-/// [`crate::model`].
+/// Whether the creature already has an effect of this type with the same or a higher level.
+/// A new one would do nothing then. Skills of the type "NONE" never count.
 pub(super) fn has_abnormal_at_least(
     world: &World,
     oid: i32,
@@ -850,34 +689,18 @@ pub(super) fn has_abnormal_at_least(
         })
 }
 
-/// Java `AttackableAI.skillTargetReconsider` — who should this skill actually
-/// land on? Until now heal and buff resolved to the caster itself, because the
-/// port had no faction data; slice 2 added it, so a pack's healer can now look
-/// after the pack. **1040 NPCs on this dist carry a buff-bucket skill and 305 a
-/// heal-bucket one**, so this is the difference between a support mob being
-/// decorative and being a real problem to fight.
-///
-/// - **Bad skill** → the caster's own aggro list (whoever is fighting it).
-/// - **Good skill** → nearby faction-mates plus itself; a *heal* picks the
-///   lowest HP percentage, anything else picks at random.
-///
-/// **Deviation from Java, deliberate.** Java's good-skill candidate set is
-/// `getVisibleObjectsInRange(npc, Creature.class, range)` — *every* creature
-/// nearby. Its `checkSkillTarget` only rejects auto-attackable targets **inside
-/// the `isContinuous()` branch**, and a heal is not continuous, so as written a
-/// healer mob would happily heal a wounded **player** fighting it. That is
-/// almost certainly unintended and would read as a port bug in-game, so the
-/// candidate set here is scoped to the caster's faction (`shares_clan_with`)
-/// plus itself. The scoping makes the AI do *less* than Java, never more.
-/// Revisit only if a retail capture ever shows mobs healing players.
+/// Chooses whom a monster casts a skill at. A harmful skill goes to somebody it hates. A
+/// heal goes to the friend with the fewest HP, and any other good skill to a random friend.
+/// Friends are the members of its faction and itself, so a monster never heals the players
+/// it fights.
 fn skill_target_reconsider(
     world: &World,
     npc_oid: i32,
     skill: &Skill,
     inside_cast_range: bool,
 ) -> Option<i32> {
-    // `isBad`: for a continuous skill the debuff flag decides, otherwise the
-    // effect points do.
+    // Whether a skill with a duration is harmful is decided by its debuff flag, and for all
+    // others by its effect points.
     let is_bad = if skill.is_continuous {
         skill.is_debuff
     } else {
@@ -885,7 +708,7 @@ fn skill_target_reconsider(
     };
 
     if is_bad {
-        // Anything already fighting this NPC is fair game.
+        // Everybody who fights this NPC can be the target.
         let candidates: Vec<i32> = world
             .objects
             .get_component::<AggroList>(&npc_oid)
@@ -898,8 +721,6 @@ fn skill_target_reconsider(
         return pick_random(world, &valid);
     }
 
-    // `insideCastRange ? castRange + collisionRadius : 2000` (Java's own
-    // constant, which Java's own comment flags as needing a real forget range).
     let range = if inside_cast_range {
         skill.cast_range as f64 + collision_radius(world, npc_oid)
     } else {
@@ -910,7 +731,7 @@ fn skill_target_reconsider(
         .into_iter()
         .filter(|&oid| check_skill_target(world, npc_oid, oid, skill))
         .collect();
-    // Java adds self explicitly — `getVisibleObjects` never returns you.
+    // The NPC itself is a candidate too.
     if check_skill_target(world, npc_oid, npc_oid, skill) {
         valid.push(npc_oid);
     }
@@ -938,8 +759,7 @@ fn pick_random(_world: &World, candidates: &[i32]) -> Option<i32> {
     }
 }
 
-/// Living NPCs within `range` that share a faction with this one (the same
-/// `shares_clan_with` test the help-call uses), excluding the caller.
+/// The living NPCs of the same clan within `range`, without this one.
 fn faction_mates_in_range(world: &World, npc_oid: i32, range: f64) -> Vec<i32> {
     let Some(npc_id) = npc::npc_id_of(world, npc_oid) else {
         return Vec::new();
@@ -980,9 +800,7 @@ fn faction_mates_in_range(world: &World, npc_oid: i32, range: f64) -> Vec<i32> {
         .collect()
 }
 
-/// `target.isAutoAttackable(npc)` from a monster's point of view: players are,
-/// other NPCs are not. That's what keeps a support mob from "buffing" the
-/// player it's fighting while still letting it buff its pack.
+/// For a monster players are enemies and other NPCs are not.
 fn is_auto_attackable_by_npc(world: &World, target_oid: i32) -> bool {
     world
         .objects

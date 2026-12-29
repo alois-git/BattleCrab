@@ -1,4 +1,4 @@
-//! Which players can be attacked without Ctrl, in CT_0's order of rules.
+//! Which players can be attacked without Ctrl.
 
 use super::*;
 use crate::data::zone_data::ZoneKind;
@@ -96,7 +96,9 @@ fn a_running_duel_comes_before_the_party() {
         let v = world.objects.get_component_mut::<Vitals>(&oid).unwrap();
         (v.cur_hp, v.cur_mp) = (f64::from(v.max_hp), f64::from(v.max_mp));
     }
-    world.objects.remove_component::<model::components::combat::PvpState>(&TARGET);
+    world
+        .objects
+        .remove_component::<model::components::combat::PvpState>(&TARGET);
     w.write_string(&name);
     w.write_i32(0);
     combat::duel::handle_request_duel_start(&mut world, 1, &w.into_bytes());
@@ -136,11 +138,19 @@ fn a_servitor_attacks_as_its_owner() {
     let servitor = summon_servitor(&mut world, ATTACKER, 14799, 1, 1200, 0, 0).unwrap();
     assert!(is_player_auto_attackable(&world, servitor, TARGET));
     assert!(!is_player_auto_attackable(&world, servitor, ATTACKER));
-    world.objects.remove_component::<model::components::combat::PvpState>(&TARGET);
-    assert!(!is_player_auto_attackable(&world, servitor, TARGET), "clean");
+    world
+        .objects
+        .remove_component::<model::components::combat::PvpState>(&TARGET);
+    assert!(
+        !is_player_auto_attackable(&world, servitor, TARGET),
+        "clean"
+    );
     pvp_flag(&mut world, TARGET);
     make_party(&mut world, &[ATTACKER, TARGET], LootRule::FindersKeepers);
-    assert!(!is_player_auto_attackable(&world, servitor, TARGET), "party");
+    assert!(
+        !is_player_auto_attackable(&world, servitor, TARGET),
+        "party"
+    );
 }
 
 /// The flag packet tells each onlooker whether they may attack.

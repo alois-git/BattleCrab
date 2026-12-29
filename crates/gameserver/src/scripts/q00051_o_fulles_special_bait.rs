@@ -1,5 +1,4 @@
-//! O'Fulle's Special Bait (51) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00051_OFullesSpecialBait/Q00051_OFullesSpecialBait.java`.
+//! Quest 51: O'Fulle's Special Bait.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

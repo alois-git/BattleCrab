@@ -1,6 +1,6 @@
-//! Saga of the Spectral Master (93) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00093_SagaOfTheSpectralMaster/Q00093_SagaOfTheSpectralMaster.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 93: Saga of the Spectral Master.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00093_SagaOfTheSpectralMaster",
         description: "Saga of the Spectral Master",
         html_dir: "quests/Q00093_SagaOfTheSpectralMaster",
-        npc: [30175, 31287, 31613, 30175, 31632, 31646, 31649, 31653, 31654, 31655, 31656, 31613],
-        items: [7080, 7606, 7081, 7508, 7291, 7322, 7353, 7384, 7415, 7446, 7112, 0],
+        npc: [
+            30175, 31287, 31613, 30175, 31632, 31646, 31649, 31653, 31654, 31655, 31656, 31613,
+        ],
+        items: [
+            7080, 7606, 7081, 7508, 7291, 7322, 7353, 7384, 7415, 7446, 7112, 0,
+        ],
         mob: [27315, 27242, 27312],
         guardian: 27216,
         class_id: 111,

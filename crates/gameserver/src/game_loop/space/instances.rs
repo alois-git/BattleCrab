@@ -1,7 +1,5 @@
-//! Instance lifecycle (G27) — create a private world from a template, move
-//! players in and out, and tear it down once empty. Java `InstanceManager` +
-//! `Instance` (create → spawn groups; addPlayer → enter location; on the last
-//! player leaving, the `<time empty>` grace period, then destroy).
+//! Instances: private copies of a part of the world. An instance is made from a template
+//! and destroyed some time after the last player has left.
 
 use crate::data::instance_data::ExitType;
 use crate::game_loop::helpers::instance_of;
@@ -14,9 +12,8 @@ use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
 use crate::world::{World, region_of};
 
-/// `InstanceManager.createInstance` from a template: allocate the instance and
-/// spawn its default groups into it. Returns the new instance id, or `None` if
-/// the template is unknown.
+/// Creates an instance with its NPCs. Returns its id, or `None` if there is no such
+/// template.
 pub(crate) fn create_from_template(world: &mut World, template_id: i32) -> Option<i32> {
     let template = world.data.instance_templates.get(template_id)?.clone();
     let instance_id = world.instances.create(template_id);
@@ -42,10 +39,8 @@ pub(crate) fn create_from_template(world: &mut World, template_id: i32) -> Optio
     Some(instance_id)
 }
 
-/// Spawn this instance's private door copies from the template's doorlist (Java
-/// the instance clones its own door instances). Each copy carries its own
-/// [`InstanceDoorOpen`] state — starting at the door template's default — so
-/// concurrent instances toggle independently of the shared collision grid.
+/// Gives the instance its own doors. They open and close independently of those in other
+/// instances.
 fn spawn_instance_doors(world: &mut World, instance_id: i32, door_ids: &[i32]) {
     for &door_id in door_ids {
         let Some(t) = world.data.door_data.get(door_id) else {
@@ -85,9 +80,7 @@ fn spawn_instance_doors(world: &mut World, instance_id: i32, door_ids: &[i32]) {
     }
 }
 
-/// Open or close one of an instance's private doors (Java
-/// `Instance.openCloseDoor`): flip the copy's own state and broadcast the new
-/// look to the instance's players. Only TvT called it, and TvT is not ported.
+/// Opens or closes a door of an instance. Not used at the moment.
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn open_close_door(world: &mut World, instance_id: i32, door_id: i32, open: bool) {
     let Some(&door_oid) = world
@@ -141,8 +134,7 @@ fn broadcast_instance_door(world: &World, instance_id: i32, door_oid: i32) {
     );
 }
 
-/// Move a player into `instance_id` (Java `Instance.addPlayer` + the enter
-/// location), remembering where they came from for an `ORIGIN` exit.
+/// Moves a player into the instance and remembers where the player came from.
 pub(crate) fn enter(world: &mut World, player: i32, instance_id: i32) {
     let Some(template_id) = world.instances.get(instance_id).map(|i| i.template_id) else {
         return;
@@ -164,14 +156,9 @@ pub(crate) fn enter(world: &mut World, player: i32, instance_id: i32) {
     }
 }
 
-/// Drop `player` out of `instance_id` and answer where they belong now:
-/// a `Fixed` exit's spot, or — for `ORIGIN`, and for a bare instance with no
-/// template — wherever they entered from. Returns the template id alongside it,
-/// since the caller that arms the empty-destroy timer needs it too.
-///
-/// Both exit paths do exactly this; only what they do with the answer differs.
-/// [`exit`] teleports, because there is a client to tell. The logout path just
-/// rewrites the stored position, because there is not.
+/// Takes a player out of the instance and returns the place where the player belongs now,
+/// with the id of the template. This is the exit of the instance or the place the player
+/// came from. The caller must move the player.
 fn leave_instance(
     world: &mut World,
     player: i32,
@@ -197,9 +184,8 @@ fn leave_instance(
     (template_id, dest)
 }
 
-/// Send a player out of their instance (Java the exit location: `ORIGIN` sends
-/// them back to where they entered, a fixed exit to that spot). Arms the
-/// empty-destroy timer when the last member leaves.
+/// Sends a player out of the instance. If it was the last one, the instance is destroyed
+/// after a while.
 pub(crate) fn exit(world: &mut World, player: i32) {
     let instance_id = instance_of(world, player);
     if instance_id == 0 {
@@ -216,7 +202,7 @@ pub(crate) fn exit(world: &mut World, player: i32) {
             .instance_templates
             .get(template_id)
             .map_or(0, |t| t.empty_destroy_min);
-        // minutes → ticks (10 ticks/s). A zero grace tears down next tick.
+        // 600 ticks are one minute.
         let delay = (empty_min.max(0) as u64) * 600;
         world.scheduler.schedule(
             world.tick + delay.max(1),
@@ -233,8 +219,7 @@ pub(crate) fn handle_empty_check(world: &mut World, instance_id: i32) {
     }
 }
 
-/// Tear an instance down: oust any members still inside, despawn its NPCs, and
-/// drop its bookkeeping (Java `Instance.destroy` teleports players out first).
+/// Destroys an instance. Players who are still inside are sent out first.
 pub(crate) fn destroy(world: &mut World, instance_id: i32) {
     let members: Vec<i32> = world
         .instances
@@ -279,48 +264,33 @@ fn despawn_instance_door(world: &mut World, instance_id: i32, door_oid: i32) {
     world.objects.despawn(&door_oid);
 }
 
-/// `Instance.onDeath`: start the eject clock for a player who died inside an
-/// instance.
-///
-/// Java warns first (`IF_YOU_ARE_NOT_RESURRECTED_WITHIN_S1_MINUTE_S…`) and
-/// schedules a task that re-checks `isDead()` when it fires — so a resurrection
-/// cancels the eject implicitly rather than by cancelling the task. The port
-/// keeps that shape: the scheduled task re-reads the death state, which is also
-/// why nothing has to be cancelled when the player is raised, teleported out,
-/// or logs off.
-///
-/// `EjectDeadPlayerTime` is the **default** for `InstanceTemplate.ejectTime`;
-/// Java lets a template override it with `<ejectTime>`, and no instance on this
-/// dist does, so the configured value is the only one in play. `0` disables the
-/// eject, matching Java's `> 0` guard.
+/// A player died in an instance. Without a resurrection within `EjectDeadPlayerTime` the
+/// player is sent out. 0 switches this off.
 pub(crate) fn arm_eject_on_death(world: &mut World, player: i32) {
     let instance_id = instance_of(world, player);
     if instance_id == 0 {
         return;
     }
-    let minutes = world.cfg.general.eject_dead_player_time_min;
-    if minutes <= 0 {
+    let seconds = world.cfg.general.eject_dead_player_time_seconds;
+    if seconds <= 0 {
         return;
     }
     crate::game_loop::helpers::send_message_to_player(
         world,
         player,
         &format!(
-            "If you are not resurrected within {minutes} minutes, you will be expelled from the instance zone."
+            "If you are not resurrected within {seconds} seconds, you will be expelled from the instance zone."
         ),
     );
     world.scheduler.schedule(
-        world.tick + (minutes as u64) * 600,
+        world.tick + (seconds as u64) * 10,
         ScheduledTask::InstanceEjectDead {
             player_object_id: player,
         },
     );
 }
 
-/// `Instance.onDeath`'s scheduled body: expel the player **if still dead**.
-///
-/// The liveness re-check is the whole cancellation mechanism — Java never
-/// cancels this task either, it just finds `isDead()` false and does nothing.
+/// Sends the player out of the instance, unless the player is alive again.
 pub(crate) fn handle_eject_dead(world: &mut World, player: i32) {
     if !crate::game_loop::helpers::is_dead(world, player) {
         return;
@@ -331,21 +301,10 @@ pub(crate) fn handle_eject_dead(world: &mut World, player: i32) {
     exit(world, player);
 }
 
-/// Java `PlayerVariables.INSTANCE_RESTORE`.
 const INSTANCE_RESTORE_VAR: &str = "INSTANCE_RESTORE";
 
-/// `Instance.onPlayerLogout` — the half that decides where a player who logs
-/// out inside an instance wakes up.
-///
-/// `RestorePlayerInstance` **on** (this dist): record the instance id in a
-/// player variable and leave their position alone, so the next login can put
-/// them back. **Off**: Java moves them to the instance's exit location, because
-/// the instance will not be there when they return and the stored coordinates
-/// would otherwise drop them into empty geometry.
-///
-/// Note this is *not* `exit()` — Java calls `removePlayer` and sets the
-/// location directly, without the teleport packets or the empty-destroy arming
-/// that a live exit does. The player is leaving the world in the same breath.
+/// A player logs out inside an instance. With `RestorePlayerInstance` the instance is
+/// remembered for the next login. Otherwise the character is moved to the exit.
 pub(crate) fn on_player_logout(world: &mut World, player: i32) {
     let instance_id = instance_of(world, player);
     if instance_id == 0 {
@@ -375,19 +334,14 @@ pub(crate) fn on_player_logout(world: &mut World, player: i32) {
     }
 }
 
-/// `EnterWorld`'s restore half: put the player back into the instance they
-/// logged out of, **if it is still running**.
-///
-/// Java guards on `instance.getId() == vars.getInt(INSTANCE_RESTORE, 0)` and
-/// clears the variable either way — so a stale id from an instance that has
-/// since been destroyed is consumed and discarded rather than retried forever.
+/// Brings a player back into the instance of the last logout, if it still exists.
 pub(crate) fn restore_on_login(world: &mut World, player: i32) {
     let stored = world
         .objects
         .get_component::<crate::model::components::player::PlayerVariables>(&player)
         .and_then(|v| v.0.get(INSTANCE_RESTORE_VAR).cloned());
     let Some(raw) = stored else { return };
-    // Consumed whatever happens, matching Java's unconditional `vars.remove`.
+    // This is only tried once.
     if let Some(vars) = world
         .objects
         .get_component_mut::<crate::model::components::player::PlayerVariables>(&player)

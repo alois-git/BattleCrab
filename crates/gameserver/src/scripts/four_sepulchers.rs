@@ -1,11 +1,7 @@
-//! `ai/areas/ImperialTomb/FourSepulchers`: a party enters one of the four
-//! sepulchers between minute 55 and the full hour, fights through its rooms
-//! and is thrown out at minute 50 of the next hour.
+//! The Four Sepulchers: a party enters one of the four sepulchers between minute 55 and the
+//! full hour, fights through its rooms and is thrown out at minute 50 of the next hour.
 //!
-//! In CT_0 a sepulcher can be played only once per server start, because it
-//! prepares the sepulcher the leader stands in while the leader is still
-//! outside, and never lets a gatekeeper open his gate again. Fixed here:
-//! [`prepare_for_new_run`] resets the sepulcher the party goes to.
+//! [`prepare_for_new_run`] resets a sepulcher before the next party enters it.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::combat::death;
@@ -258,7 +254,7 @@ fn sepulcher_of_manager(npc_id: i32) -> Option<&'static Sepulcher> {
     SEPULCHERS.iter().find(|s| s.manager == npc_id)
 }
 
-/// `getSepulcherId`: 0 when the player is in no sepulcher.
+/// The sepulcher the player is in, 0 for none.
 fn sepulcher_id(world: &World, player: i32) -> i32 {
     let is_inside = |zone: i32| {
         world
@@ -323,7 +319,7 @@ fn announce_entry(world: &World) {
     }
 }
 
-/// `tryEnter`: returns the page to show, if any.
+/// Returns the page to show, if any.
 pub(crate) fn enter(ctx: &mut QuestCtx, now_ms: i64) -> Option<String> {
     let manager = ctx.npc_id;
     let target = sepulcher_of_manager(manager)?;

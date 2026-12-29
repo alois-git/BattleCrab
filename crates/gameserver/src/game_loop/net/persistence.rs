@@ -1,76 +1,52 @@
-//! Player persistence: the World → PlayerSaveData serialization, immediate
-//! and shutdown saves, and the store-then-remove leave path.
+//! Saving players: when they leave, regularly and at shutdown.
 
 use crate::db;
 use crate::game_loop::clans::clan_of_or_zero;
 use crate::world::World;
 use std::collections::HashMap;
 use tracing::info;
-/// Take the player out of the world and persist them — Java
-/// `Disconnection.storeMe().deleteMe()`. Shared by restart, logout, and
-/// unexpected disconnects. Scheduled tasks holding the dead object id no-op.
+/// Saves a player and removes the character from the world.
 pub(crate) fn store_and_remove_player(world: &mut World, player_object_id: i32) {
-    // `Instance.onPlayerLogout`: with `RestorePlayerInstance` on, remember the
-    // instance in a player variable so the next login puts them back in it;
-    // with it off, Java moves them to the instance's exit location instead so
-    // they do not wake up inside a world that no longer exists.
+    // If `RestorePlayerInstance` is on, the player comes back into the same instance at the
+    // next login. Otherwise the character is moved to the exit of the instance.
     crate::game_loop::space::instances::on_player_logout(world, player_object_id);
-    // deleteMe → leaveParty (DISCONNECTED semantics: leadership transfers)
-    // + pending party/friend request cleanup on both sides.
+    // The player leaves the party, and open invitations end.
     crate::game_loop::party::on_player_leave_world(world, player_object_id);
-    // deleteMe → `cancelActiveTrade`.
     crate::game_loop::commerce::trade::cancel_open_trade(world, player_object_id);
-    // deleteMe → `Olympiad.removeDisconnectedCompetitor`.
     crate::game_loop::olympiad::remove_disconnected_competitor(world, player_object_id);
     crate::game_loop::party::rooms::on_player_leave_world(world, player_object_id);
-    // deleteMe → notifyFriends(MODE_OFFLINE).
     crate::game_loop::social::friends::on_leave_world(world, player_object_id);
-    // The `Item._published` flags of this player's items die with the `Item`
-    // instances, so their chat links stop resolving (Java: the objects leave
-    // the world with them).
+    // The links to the player's items in the chat stop working.
     crate::game_loop::social::chat::on_player_leave_world(world, player_object_id);
-    // A servitor does not outlive its owner's session. Java stores it in
-    // `CharSummonTable` for `RestoreServitorOnReconnect`; persistence is a
-    // later slice, so for now it simply goes away with them — which is at
-    // least better than leaking an ownerless NPC into the world.
+    // The servitor leaves with its owner. Its state is saved first, and it comes back at
+    // the next login if `RestoreServitorOnReconnect` is on.
     crate::game_loop::servitor::on_owner_leave_world(world, player_object_id);
     // Cubics do not outlive their owner; nothing persists them.
     crate::game_loop::skills::cubic::on_owner_leave_world(world, player_object_id);
-    // deleteMe → clan.broadcastToOnlineMembers(PledgeShowMemberListUpdate offline).
     {
         let clan_id = clan_of_or_zero(world, player_object_id);
         crate::game_loop::clans::on_leave_world(world, player_object_id, clan_id);
     }
-    // deleteMe → World.removeVisibleObject: DeleteObject to everyone watching.
     crate::game_loop::space::visibility::on_leave_world(world, player_object_id);
-    // `.apon` does not survive a logout — Java's task manager holds `Player`
-    // references and drops anyone offline on its next sweep.
+    // Auto potions must be switched on again after a login.
     crate::game_loop::automation::potions::remove(world, player_object_id);
     crate::game_loop::automation::play::remove(world, player_object_id);
-    // A buff shop dies with its seller — the flag also gates `canOpenPrivateStore`,
-    // so a stale one would follow the character into their next session.
+    // Otherwise the player could not open an ordinary store after the next login.
     crate::game_loop::commerce::sell_buffs::clear(world, player_object_id);
     // Stop tracking the player for the periodic autosave; the logout flush below
     // is the final save.
     world.player_autosave_due.remove(&player_object_id);
-    // Java `Player.stopAllTasks()` cancels `_teleportWatchdog` on disconnection:
-    // a teleport still in flight dies with the session rather than firing at a
-    // despawned (or re-used) object id.
+    // A teleport that is still running ends here.
     world.teleport_watchdog_due.remove(&player_object_id);
-    // Shadow-item `_consumingMana` is a field on Java's `Item`, and the logout
-    // throws every one of those away; ours is keyed by an object id the next
-    // login reads straight back out of the `items` table, so it has to be
-    // dropped by hand or the weapon's 60 s beat never re-arms again. Runs
-    // before the despawn below — it reads the inventory.
+    // The object id of an item is the same after the next login. Without this the item
+    // would never lose mana again. It needs the bag, so it must run before the character is
+    // removed.
     crate::game_loop::items::item_mana::on_player_leave_world(world, player_object_id);
-    // Gather everything persistence needs before despawn — components drop
-    // with the entity (PLAN_ECS_STAGE2 §7 risk 3).
-    // `Player.store` → `SevenSigns.saveSevenSignsData(objectId)`.
+    // Collect everything to save before the character is removed.
     crate::game_loop::seven_signs::save_player(world, player_object_id);
     if let Some(save) = build_save_data(world, player_object_id) {
-        // Index entry goes just before the despawn, while the `RegionCell` is
-        // still there to locate it — and only on the branch that actually
-        // despawns, so a player left in the world keeps receiving broadcasts.
+        // This must come right before the character is removed, because the region is read
+        // from the character.
         world.unindex_player(player_object_id);
         world.objects.despawn(&player_object_id);
         let _ = world.db.send(db::DbCommand::StorePlayer {
@@ -79,14 +55,9 @@ pub(crate) fn store_and_remove_player(world: &mut World, player_object_id: i32) 
     }
 }
 
-/// Gather a player's full persistable state into a [`db::PlayerSaveData`] for a
-/// flush — the char row plus every in-memory child collection (inventory,
-/// skills, shortcuts, macros, quests). `None` when the core components are
-/// missing (not a live player); absent child collections default to empty. This
-/// is the single gather point for all four flush triggers: the periodic
-/// autosave, logout, class-transfer, and shutdown save-all. Because gameplay
-/// only mutates these components (never the DB directly), one flush captures
-/// everything the player did since the last one.
+/// Collects everything about a player that has to be saved. `None` if this is not a player
+/// in the world. Changes during play only happen in memory, so one save covers everything
+/// since the last one.
 pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::PlayerSaveData> {
     use crate::model::components::player::{Macros, Shortcuts};
     use crate::model::components::skills::SkillBook;
@@ -122,8 +93,7 @@ pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::Playe
     {
         items.extend(fr.to_rows());
     }
-    // Pet-held items persist against the player (Java `PetInventory.getOwnerId`
-    // returns the *owner's* id), so they join the same reconciled set.
+    // The items of a pet are stored as items of the player.
     if let Some(pi) = world
         .objects
         .get_component::<crate::model::inventory::PetInventory>(&object_id)
@@ -142,18 +112,11 @@ pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::Playe
             s.0.iter()
                 // Skills from worn gear are given again at login.
                 .filter(|(id, _)| !world.data.is_skill_from_gear(**id))
-                // The GM convenience kits are the same shape: granted at
-                // enter-world with Java's `addSkill(skill, false)`, so they
-                // must not survive as learned rows — otherwise turning
-                // `GMGiveSpecialSkills` back off leaves every GM who ever
-                // logged in still holding Super Haste.
+                // The skills that game masters get from a setting must not be saved.
+                // Otherwise they would keep them after the setting is switched off.
                 .filter(|(id, _)| !world.data.skill_trees.is_gm_skill(**id))
-                // Hero and noble skills are the same shape again, and Java
-                // says so in a comment at the grant site ("Don't persist hero
-                // skills into database"). Both are re-derived on the way in —
-                // hero from the `heroes` table at enter-world, nobless from the
-                // `nobless` column in `from_char` — so a row here would
-                // outlive the status that justified it.
+                // The same goes for hero and noble skills. They are given again at each
+                // login.
                 .filter(|(id, _)| !world.data.skill_trees.is_hero_or_noble_skill(**id))
                 .map(|(id, lvl)| (*id, *lvl, skill_enchants.get(id).copied().unwrap_or(0)))
                 .collect()
@@ -197,8 +160,7 @@ pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::Playe
         .map(henna_rows)
         .unwrap_or_default();
 
-    // Registered recipes as (list_id, is_dwarven) — the component already keeps
-    // the two books split, so the flag is known without a RecipeData lookup.
+    // The recipes as `(list_id, is_dwarven)`.
     let recipe_book = world
         .objects
         .get_component::<crate::model::components::commerce::RecipeBook>(&object_id)
@@ -228,7 +190,6 @@ pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::Playe
         .map(|p| p.0.values().cloned().collect())
         .unwrap_or_default();
 
-    // `PlayerVariables.storeMe` — the whole map, flushed with the character.
     let variables = world
         .objects
         .get_component::<crate::model::components::player::PlayerVariables>(&object_id)
@@ -258,8 +219,7 @@ pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::Playe
         .unwrap_or_default();
 
     Some(db::PlayerSaveData {
-        // `Config.UPDATE_ITEMS_ON_CHAR_STORE` — Java's `autoSave` gate on
-        // `getInventory()/getWarehouse()/getFreight().updateDatabase()`.
+        // `UpdateItemsOnCharStore` decides whether the regular save includes the items.
         store_items: world.cfg.general.update_items_on_char_store,
         base,
         pets,
@@ -299,18 +259,12 @@ pub(super) struct BankedClassRows {
     pub(super) class_index: i32,
 }
 
-/// The banked subclass rows a save must carry. `store_player` deletes every
-/// skill, henna and shortcut row of the character and writes back only what
-/// the save lists, so a save that leaves these out wipes the subclasses.
+/// The skills, dyes and shortcuts of the subclasses. Saving a character deletes all these
+/// rows and writes them anew, so anything missing here is lost.
 ///
-/// The banked maps are a login-time snapshot, refreshed only when a subclass
-/// swap banks the outgoing slot (`subclass::do_switch`), so the entry for the
-/// class being played is stale as soon as anything changes. Since both lists
-/// are written, a stale entry would re-add what the live component no longer
-/// has: the cursed-weapon passive after `//cw_remove`, a skill lost to a
-/// delevel, a cleared henna slot, a deleted shortcut. So the banked copy of
-/// the active index is dropped wherever `live` says the save has the live
-/// rows; without them, the banked copy is all there is and is kept.
+/// The stored copy of the active class is as old as the last change of class or login. If
+/// the save has the current values of that class, the old copy must be left out. Otherwise
+/// things that the player lost would come back.
 pub(super) fn banked_class_rows(
     world: &World,
     player: &crate::model::Player,
@@ -341,7 +295,7 @@ pub(super) fn banked_class_rows(
     }
 }
 
-/// Worn henna dyes → `character_hennas` rows as `(slot 1-3, dye_id)`.
+/// The dyes as `(slot, dye id)`, with slots from 1 to 3.
 pub(super) fn henna_rows(henna: &crate::model::components::skills::HennaSlots) -> Vec<(i32, i32)> {
     henna
         .0
@@ -351,11 +305,8 @@ pub(super) fn henna_rows(henna: &crate::model::components::skills::HennaSlots) -
         .collect()
 }
 
-/// Skill reuse cooldowns → `character_skills_save` rows (Java `storeEffect`,
-/// reuse half), gated by `StoreSkillCooltime`. `until_tick` is server-uptime
-/// relative, so persist an absolute wall-clock end time that survives a
-/// relog/restart; only cooldowns with time still left are written. Empty (which
-/// clears the DB rows on flush) when the config is off or there's no map.
+/// The cooldowns to save, if `StoreSkillCooltime` is on. Ticks start again at every boot,
+/// so the end is saved as a real time. Cooldowns that are over are left out.
 pub(super) fn reuses_to_save(
     world: &World,
     reuses: Option<&crate::model::components::skills::Reuses>,
@@ -380,35 +331,15 @@ pub(super) fn reuses_to_save(
         .collect()
 }
 
-/// Active buffs → `character_skills_save` rows (Java `storeEffect`, buff half),
-/// gated by `StoreSkillCooltime` like the reuse half.
+/// The buffs to save, if `StoreSkillCooltime` is on. A buff does not run while the player
+/// is offline, so the remaining seconds are saved. A cooldown does run.
 ///
-/// Stores the **remaining seconds**, not an end instant: a buff's countdown is
-/// frozen while the character is offline (Java's `restoreEffects` hands this
-/// value straight to `applyEffects` as a custom `abnormalTime`), unlike a
-/// cooldown, which keeps decaying. Java's skip list is reproduced here:
+/// These are not saved:
 ///
-/// * dances/songs, unless `AltStoreDances` — not kept in retail;
-/// * toggles (Java `isToggle() && !isNecessaryToggle()`) — modelled here as
-///   buffs with no expiry, which is also what a 0-`abnormalTime` skill looks
-///   like; neither should come back on its own after a relog. Java *does*
-///   save a necessary toggle; this drops it with the rest, since a no-expiry
-///   row has no remaining time to store. The ten carriers (the Borna and
-///   elemental/Holy/Dark Stances) are all off-chronicle and unobtainable;
-/// * `LIFE_FORCE_OTHERS` — Java refuses to persist heal-over-time herbs;
-/// * one row per skill id, first occurrence wins (Java dedupes on
-///   `getReuseHashCode()`).
-///
-/// Passive stand-in entries (the grade-penalty pumps) are skipped too: they
-/// carry no real buff, and enter-world re-derives them via
-/// `refresh_expertise_penalty` — persisting them would double-apply the pump.
-///
-/// Java also skips `isDeleteAbnormalOnLeave()` skills. Not ported, and not a
-/// gap: the whole datapack declares `<deleteAbnormalOnLeave>` on eight skills —
-/// 8244, 6035/6036 (the TvT team transforms), 23019/23022 and 23387–23389 —
-/// every one of them off-chronicle or event-only, and none reachable as a buff
-/// a player could still be holding at logout. Parse the flag here if a
-/// reachable carrier ever appears.
+/// - dances and songs, unless `AltStoreDances` is on
+/// - toggles and everything else without an end
+/// - healing over time from herbs
+/// - the penalty for items above the character's grade, which is computed again at login
 fn buffs_to_save(
     world: &World,
     buffs: Option<&crate::model::components::skills::Buffs>,
@@ -420,8 +351,8 @@ fn buffs_to_save(
     };
     let now_tick = world.tick;
     let mut seen = std::collections::HashSet::new();
-    // The hidden buffs go first: at login the herb lands after them and hides
-    // them again.
+    // Hidden buffs come first. At login the herb is applied after them and hides them
+    // again.
     let hidden_rows = hidden_buffs
         .into_iter()
         .flat_map(|hidden| &hidden.0)
@@ -457,8 +388,7 @@ fn buffs_to_save(
     hidden_rows.chain(rows).collect()
 }
 
-/// Flush a player who stays in the world — the periodic autosave and changes
-/// that shouldn't wait for logout (class transfers).
+/// Saves a player who stays in the world.
 pub(crate) fn store_player_now(world: &mut World, player_object_id: i32) {
     // Fold the live pet's state into `PlayerPets` before the snapshot, or the
     // autosave persists the row as it was at summon time and discards
@@ -480,17 +410,15 @@ pub(crate) fn player_save_with_items(
 ) -> Option<db::PlayerSaveData> {
     crate::game_loop::servitor::sync_pet_row(world, player_object_id);
     let save = build_save_data(world, player_object_id)?;
-    Some(db::PlayerSaveData { store_items: true, ..save })
+    Some(db::PlayerSaveData {
+        store_items: true,
+        ..save
+    })
 }
 
-/// Server-shutdown save-all (Java `Shutdown` → `GameServer` disconnect-all →
-/// `Disconnection.storeMe()` for every online player). In the memory-first model
-/// all character state (level/exp/position/vitals, items, skills, shortcuts,
-/// macros, quests) lives only in memory between the periodic autosave flushes,
-/// so this final full flush is what keeps a restart from reverting everyone to
-/// their last autosave/logout. Runs once after the game loop stops; the DB
-/// thread drains these before it's told to shut down (`main` sends
-/// `DbCommand::Shutdown` only after this thread joins).
+/// Saves every player online when the server stops. Until then the changes since the last
+/// regular save are only in memory. The database thread ends after this one, so it still
+/// writes everything.
 pub(crate) fn save_all_players(world: &mut World) {
     let mut ids = Vec::new();
     world
@@ -505,12 +433,8 @@ pub(crate) fn save_all_players(world: &mut World) {
     }
 }
 
-/// Staggered periodic player flush — the port of `PlayerAutoSaveTaskManager.run`
-/// and the timer half of the memory-first model. Flushes **at most one** due
-/// player per sweep (Java's `break; // Prevent SQL flood`) and reschedules it
-/// one `CharacterDataStoreInterval` out. Because gameplay only mutates in-memory
-/// components, this — together with the logout and shutdown flushes — is the
-/// sole writer of character state, so no packet flood can become a DB flood.
+/// Saves at most one player whose time has come, so that the database never gets too much
+/// work at once. Each player's next save is one `CharacterDataStoreInterval` later.
 pub(crate) fn autosave_tick(world: &mut World) {
     let interval = world.cfg.character.character_data_store_interval_ticks;
     // The single due player this sweep (lowest object id = deterministic).

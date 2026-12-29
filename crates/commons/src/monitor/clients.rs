@@ -1,17 +1,12 @@
-//! Live client listing — `docs/MONITORING.md` §10.
+//! The live list of clients (`docs/MONITORING.md` §10).
 //!
-//! Unlike samples, nothing here is buffered: a `clients` request on the
-//! monitor channel asks the server, right then, for one [`ClientRecord`] per
-//! open connection, and a `kick` request closes one of them. Each server
-//! answers through the [`Provider`] it installs with [`set_provider`]. The game server's provider is a request
-//! into the game loop (the session table belongs to the game thread). The
-//! login server's provider reads its own connection registry. A server that
-//! installs none answers with an error line.
+//! A `clients` request asks the server for one [`ClientRecord`] per open connection, and a
+//! `kick` request closes one. Each server answers through the [`Provider`] it sets with
+//! [`set_provider`]. The game server asks its game loop, and the login server reads its own
+//! list of connections.
 //!
-//! What the connection task knows, and the game thread doesn't, is the
-//! traffic. [`ConnectionStats`] is the connection's own counters: atomics the
-//! connection task bumps next to the server-wide `packets_in`/`bytes_in`
-//! counters, shared by `Arc` with whoever builds the record.
+//! The game loop does not know a connection's traffic. The connection task counts it in
+//! [`ConnectionStats`], which is shared with whoever builds the record.
 
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -20,9 +15,8 @@ use serde::{Deserialize, Serialize};
 
 use super::epoch_ms;
 
-/// One connection's traffic, counted where the server-wide counters are
-/// (`docs/MONITORING.md` §2): frames off the wire before decrypt, and frames
-/// written, header included.
+/// The traffic of one connection (`docs/MONITORING.md` §2). Packets are counted as they are
+/// on the wire, with their header.
 #[derive(Debug)]
 pub struct ConnectionStats {
     connected_ms: u64,
@@ -99,10 +93,8 @@ pub struct Traffic {
     pub last_packet_ms: Option<u64>,
 }
 
-/// One open connection, as the dashboard's Audit page shows it.
-///
-/// camelCase on the wire, unlike a sample line: the dashboard hands records
-/// to the browser as they are, so this is the one shape end to end.
+/// One open connection, as the dashboard's Audit page shows it. The fields are camelCase
+/// because the dashboard passes the record to the browser unchanged.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClientRecord {
@@ -117,18 +109,16 @@ pub struct ClientRecord {
     pub ip: String,
     pub port: u16,
     pub connected_ms: u64,
-    /// Lifecycle stage, one of the keys `docs/MONITORING.md` §10 lists
-    /// (`handshaking`, `logged_in`, `joining_game`, `authenticating`,
-    /// `lobby`, `entering`, `in_game`).
+    /// How far the client has come: `handshaking`, `logged_in`, `joining_game`,
+    /// `authenticating`, `lobby`, `entering` or `in_game` (`docs/MONITORING.md` §10).
     pub stage: String,
     /// `None` until the client has authenticated.
     pub account: Option<String>,
     /// The character in (or entering) the world.
     pub character: Option<String>,
-    /// The hardware id the server matches punishments on: the MAC address a
-    /// client reports in `RequestHardWareInfo`. `None` when the client never
-    /// sent one, which this chronicle's client doesn't unless a protection
-    /// layer adds it.
+    /// The MAC address that a client reports in `RequestHardWareInfo`. Punishments can
+    /// match on it. The plain Interlude client never sends it, so it is `None` unless a
+    /// protection layer adds it.
     pub hwid: Option<String>,
     pub traffic: Traffic,
     /// Server-specific extras, shown as-is on the client's detail view.

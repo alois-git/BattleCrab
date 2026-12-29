@@ -1,9 +1,5 @@
-//! Castle residence respawn points, parsed from `data/zones/castle_hall.xml`
-//! (Java `CastleZone` — a `ResidenceZone`). Each `<zone type="CastleZone">`
-//! carries `<stat name="castleId"/>` and an `owner_restart_point_list` of
-//! `<spawn X=… Y=… Z=…>` elements: where the castle's defenders respawn during
-//! a siege (Java `Castle.getResidenceZone().getSpawnLoc()`), used by the
-//! restart-point handler once the control towers gate falls.
+//! Where players appear in a castle after a death or when they are expelled, from the
+//! `CastleZone`s in `data/zones/castle_hall.xml`.
 
 use std::collections::HashMap;
 
@@ -14,32 +10,24 @@ use quick_xml::events::Event;
 const CASTLE_HALL_FILE: &str = "data/zones/castle_hall.xml";
 const CLAN_HALL_FILE: &str = "data/zones/clan_hall.xml";
 
-/// One castle residence zone's four respawn lists (Java `ZoneRespawn`).
-///
-/// `parseLoc` sorts a `<spawn>` by its `type` attribute and an **absent** type
-/// means the plain owner-restart list — the four are separate destinations, not
-/// one pool. Reading them as one pool is how the defender restart handler used
-/// to send a defender to the *enemy* town: `other`/`chaotic` outnumber the real
-/// owner points roughly 30:4 in this file, so a random pick almost never landed
-/// inside the castle.
+/// The four lists of points of a castle. The `type` of a `<spawn>` says which list it
+/// belongs to, and no type means the owner's. The lists are separate places: most points
+/// are outside the castle, so mixing them would send defenders to a village.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct CastleRespawnPoints {
-    /// `owner_restart_point_list` — `getSpawnLoc()`, where defenders respawn.
+    /// Where the owner and the defenders appear.
     pub spawn: Vec<(i32, i32, i32)>,
-    /// `other_restart_village_list` — `getOtherSpawnLoc()`, the "far town" a
-    /// siege participant is pushed to.
+    /// A town away from the castle, for the others in a siege.
     pub other: Vec<(i32, i32, i32)>,
-    /// `chao_restart_point_list` — `getChaoticSpawnLoc()`, used instead of
-    /// `spawn` whenever the player has karma.
+    /// Used instead of `spawn` for players with karma.
     pub chaotic: Vec<(i32, i32, i32)>,
-    /// `getBanishSpawnLoc()` — where non-owners are ejected to.
+    /// Where players who do not own the castle are expelled to.
     pub banish: Vec<(i32, i32, i32)>,
 }
 
 impl CastleRespawnPoints {
-    /// `getSpawnLoc()` / `getChaoticSpawnLoc()` — Java picks at random; the
-    /// caller supplies the roll so the choice stays testable. Falls back to the
-    /// lawful list when a castle declares no chaotic points.
+    /// Picks a point. The caller supplies the random number `pick`. Without a list for
+    /// players with karma, the normal one is used.
     pub fn pick(&self, chaotic: bool, pick: usize) -> Option<(i32, i32, i32)> {
         let list = if chaotic && !self.chaotic.is_empty() {
             &self.chaotic
@@ -50,8 +38,7 @@ impl CastleRespawnPoints {
     }
 }
 
-/// The `<spawn>` restart points per castle id, split by `type` exactly as
-/// Java's `ZoneRespawn.parseLoc` splits them.
+/// The points of each castle, by castle id.
 pub fn load_castle_restart_points(file_path: &str) -> HashMap<i32, CastleRespawnPoints> {
     load_restart_points(&format!("{file_path}{CASTLE_HALL_FILE}"), "castleId")
 }
@@ -103,7 +90,7 @@ fn load_restart_points(zone_file: &str, id_stat: &str) -> HashMap<i32, CastleRes
                 let x = attr_i32(&e, "X").or_else(|| attr_i32(&e, "x")).unwrap_or(0);
                 let y = attr_i32(&e, "Y").or_else(|| attr_i32(&e, "y")).unwrap_or(0);
                 let z = attr_i32(&e, "Z").or_else(|| attr_i32(&e, "z")).unwrap_or(0);
-                // Java warns and drops an unknown type rather than pooling it.
+                // Ignore an unknown type instead of adding it to another list.
                 match attr_str(&e, "type").as_deref() {
                     None | Some("") => pts.spawn.push((x, y, z)),
                     Some("other") => pts.other.push((x, y, z)),
@@ -135,11 +122,8 @@ mod tests {
         );
     }
 
-    /// The typed lists must stay apart. Gludio's owner list is four points
-    /// **inside** the castle; `other` is Gludin village and `chaotic` the
-    /// outlaw camp north of it. Pooling them (which this loader did until the
-    /// G34 live-reachability pass) meant a defender's "restart at castle"
-    /// picked a village point 8 times out of 9.
+    /// The lists stay separate. Gludio's owner points are inside the castle, `other` is
+    /// Gludin village, and `chaotic` is the camp north of it.
     #[test]
     fn spawn_types_are_not_pooled() {
         let pts = load_castle_restart_points(crate::data::DIST_GAME);

@@ -1,20 +1,11 @@
-//! The auto-attack pipeline (G9): `AttackRequest` handling, the player
-//! intent think loops (`PlayerAI.thinkAttack`/`thinkCast` +
-//! `CreatureFollowTask` — chase into attack or cast range, then act), the
-//! shared swing/hit mechanics (`Creature.doAutoAttack` →
-//! `CreatureAttackTaskManager` → `onHitTimeNotDual` → `onHitTarget`), and the
-//! combat-stance tracker (`AttackStanceTaskManager`).
+//! Normal attacks, damage and everything around fighting.
 //!
-//! This file keeps `Combatant` and the stat readers (crit rates, crit damage,
-//! shield). The rest is re-exported, so callers keep saying `combat::…`:
+//! - `intent`: what a player is trying to do, and the walk to the target.
+//! - `attack`: a single swing, with the further targets of a polearm.
+//! - `damage`: how players and NPCs take damage, including reflection and drained HP.
 //!
-//! - `intent` — what a player is trying to do and the movement that gets them
-//!   there: attack/pickup/cast/interact intents, the per-tick think functions,
-//!   chasing a moving pawn, and door swings.
-//! - `attack` — landing one swing: `do_auto_attack`, polearm sweep targets,
-//!   and the client's attack-hit callback.
-//! - `damage` — applying it: HP/MP absorb, reflect, servitor transfer, and the
-//!   NPC and player receive-damage paths.
+//! The stats of a fighter ([`Combatant`]) and the rolls for criticals and shields are in
+//! this file.
 
 use crate::model::components::combat::AttackState;
 use crate::model::components::space::{Collision, Position};
@@ -55,23 +46,19 @@ pub(crate) use intent::{
     start_interact_intent, start_pickup_intent, stop_follow,
 };
 
-/// `AttackStanceTaskManager.COMBAT_TIME` (15 s) in ticks.
+/// 15 seconds.
 pub(crate) const COMBAT_STANCE_TICKS: u64 = 150;
 
-/// NPC object ids live above this base (`model::npc::FIRST_NPC_OBJECT_ID`);
-/// everything below is a persistent id (players, items).
+/// The object ids of NPCs start here. Lower ones belong to players and items.
 pub(crate) fn is_npc_oid(object_id: i32) -> bool {
     object_id >= crate::game_loop::npc::FIRST_NPC_OBJECT_ID
 }
 
-/// `Vitals` of any combat actor (one store since the world merge).
 pub(crate) fn vitals_of(world: &World, object_id: i32) -> Option<&Vitals> {
     world.objects.get_component::<Vitals>(&object_id)
 }
 
-/// Whether an attack target is dead/gone across creatures and doors: a
-/// breached siege gate (0 HP) counts as dead, like a corpse, so the attack
-/// loop ends on it. A vanished object (no `Vitals`, no `Door`) is also "dead".
+/// Whether the target of an attack is dead or gone. A broken siege gate counts as dead.
 pub(crate) fn target_is_dead(world: &World, object_id: i32) -> bool {
     if let Some(door) = world
         .objects
@@ -82,11 +69,7 @@ pub(crate) fn target_is_dead(world: &World, object_id: i32) -> bool {
     vitals_of(world, object_id).is_none_or(|v| v.dead)
 }
 
-/// The combat-relevant view of a player or NPC — the stat finalizer outputs
-/// both kinds of combatant feed into the shared `Formulas` ports. NPC values
-/// are derived on demand from the template (same finalizer math the player's
-/// `recalculate_stats` runs: base × stat bonus × level mod), since NPCs have
-/// no buff state yet.
+/// The values of a player, an NPC or a siege door that matter in a fight.
 pub(crate) struct Combatant {
     pub x: i32,
     pub y: i32,
@@ -101,17 +84,13 @@ pub(crate) struct Combatant {
     pub atk_range: i32,
 }
 
-/// Stand-in collision radius for a siege door's extent (the gate carries no
-/// `Collision` component). Added to the attacker's reach so a swing/chase
-/// lands at roughly the gate face rather than its polygon centre.
+/// The collision radius of a siege door. With it an attacker strikes at the front of the
+/// gate and not at its centre.
 pub(crate) const DOOR_COLLISION_RADIUS: f64 = 80.0;
 
 pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
-    // A siege door is a valid attack *target* but carries no
-    // Vitals/Collision/CombatStats — synthesize a stationary combatant from
-    // its Position + template pDef so the shared chase/reach geometry
-    // (`distance_2d`/`maybe_move_to_pawn`/`pawn_destination`) works uniformly.
-    // `dead` = breached (0 HP). A gate has no evasion.
+    // A siege door has none of the components of a creature, so its values are put together
+    // here. A broken door counts as dead, and a door cannot dodge.
     if let Some(door) = world
         .objects
         .get_component::<crate::model::door::Door>(&object_id)
@@ -130,9 +109,6 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
             atk_range: 0,
         });
     }
-    // One component-shaped path for both kinds — NPC stats are memoized
-    // into `CombatStats` at spawn (`npc::npc_combat_stats`), so the old
-    // per-call template derivation is gone.
     let pos = world.objects.get_component::<Position>(&object_id)?;
     let collision = world.objects.get_component::<Collision>(&object_id)?;
     let vitals = world.objects.get_component::<Vitals>(&object_id)?;
@@ -145,21 +121,16 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
         collision_height: collision.height,
         dead: vitals.dead,
         accuracy: cs.accuracy,
-        // `EvasionRateFinalizer` ends in `Stat.defaultValue`, whose move-type
-        // term is read against the creature's *live* move type — so it belongs
-        // on this per-attack snapshot rather than the cached `CombatStats`
-        // (Acrobatic Move 225 grants evasion only while running, and a cached
-        // value would need invalidating on every start and stop of movement).
+        // Some passives, such as Acrobatic Move (225), give evasion only while running, so
+        // this part is computed for each attack.
         evasion: cs.evasion + move_type_evasion_bonus(world, object_id),
         p_atk_spd: cs.p_atk_spd,
         atk_range: cs.atk_range,
     })
 }
 
-/// The attacker's positional `CRITICAL_RATE` multiplier
-/// (`getPositionTypeValue(Stat.CRITICAL_RATE, position)` — Focus Chance
-/// 356), identity 1.0 for anyone without it. CT_0 `calcCrit` multiplies the
-/// auto-attack rate by it.
+/// The attacker's critical bonus for the side from which they attack, for example from
+/// Focus Chance (356). It is 1 without such a skill.
 pub(crate) fn crit_rate_position_mul(
     world: &World,
     object_id: i32,
@@ -197,11 +168,7 @@ pub(crate) fn crit_damage(
     }
 }
 
-/// The `StatByMoveType` contribution to evasion for whoever is being snapshot
-/// — Acrobatic Move 225's `+4..6 EVASION_RATE` while `RUNNING`, the only
-/// non-regen use of the effect among learnable skills. Truncated to an `i32`
-/// like every other evasion term on this port; zero for anyone without the
-/// passive or standing still.
+/// The extra evasion while running, from Acrobatic Move (225).
 fn move_type_evasion_bonus(world: &World, object_id: i32) -> i32 {
     let Some(mods) = world
         .objects
@@ -213,18 +180,10 @@ fn move_type_evasion_bonus(world: &World, object_id: i32) -> i32 {
     mods.move_type_value(crate::model::stats::Stat::EvasionRate, move_type) as i32
 }
 
-/// A creature's shield block stats for CT_0 `calcShldUse`: `(getShldDef(),
-/// SHIELD_RATE × DEX bonus)`. `(0, 0)` without an armor piece in the left
-/// hand — Java bails on `!(secondaryWeaponItem instanceof Armor)` before
-/// reading either stat, so a sDef buff does nothing shieldless.
+/// The shield defence of a creature and its chance to block. Both are 0 without a shield.
 ///
-/// `ShieldDefenceFinalizer` is `defaultValue(calcWeaponPlusBaseValue +
-/// calcEnchantedItemBonus)` — the shield's own sDef plus its enchant bonus
-/// (`enchant + 3·overenchant`); `ShieldDefenceRateFinalizer` is
-/// `defaultValue(rShld)`.
-///
-/// A monster has no inventory: its template says how it blocks (`<defence
-/// shield shieldRate>`), as on the official C4 server.
+/// A monster has no equipment. Its template says how it blocks, as on the official C4
+/// server.
 pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64) {
     use crate::model::components::stats::{BaseStats, StatModifiers};
     use crate::model::inventory::{Inventory, PaperdollSlot};
@@ -288,10 +247,9 @@ pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64) {
     )
 }
 
-/// The shield roll against world state, messages included, following
-/// official C4 (`formulas::physical::calc_shield_use`): a 90° front arc
-/// (widened by Aegis' `SHIELD_DEFENCE_ANGLE`), and a perfect block only after
-/// a successful block. `ignore_shield` is the skill's `<ignoreShld>`.
+/// Rolls whether the target blocks with its shield, and tells it, following official C4. A
+/// shield covers 90° in front, more with Aegis. A perfect block needs a second roll.
+/// `ignore_shield` is for skills that a shield cannot block.
 pub(crate) fn roll_shield(
     world: &mut World,
     attacker_oid: i32,
@@ -357,8 +315,7 @@ pub(crate) fn roll_shield(
     shield
 }
 
-/// `Position.getPosition(attacker, target)` from the two world positions
-/// (`Front` when either is missing).
+/// The side from which the attacker strikes. `Front` if either has no position.
 pub(crate) fn position_of(world: &World, attacker_oid: i32, target_oid: i32) -> movement::Position {
     match (
         world.objects.get_component::<Position>(&attacker_oid),
@@ -383,8 +340,8 @@ fn normal_hit_position_of(world: &World, attacker_oid: i32, target_oid: i32) -> 
     }
 }
 
-/// A skill rolls `baseCritRate × 10 × STR bonus` (CT_0 `Formulas.calcCrit`), a
-/// normal hit the rate of [`formulas::physical::auto_attack_crit_rate`].
+/// Whether a hit is critical. The rate of a skill is `base rate * 10 * STR bonus`. That of
+/// a normal hit comes from [`formulas::physical::auto_attack_crit_rate`].
 pub(crate) fn roll_crit(
     world: &mut World,
     attacker_oid: i32,
@@ -465,8 +422,7 @@ pub(crate) fn normal_hit_damage(
     })
 }
 
-/// CT_0's inline PvP damage bonus: `attacker.getValue(stat, 1)` when both
-/// sides are playable, 1 otherwise.
+/// The attacker's PvP damage bonus, or 1 unless both sides are players or summons.
 pub(crate) fn pvp_dmg(
     world: &World,
     attacker_oid: i32,
@@ -480,13 +436,13 @@ pub(crate) fn pvp_dmg(
     }
 }
 
-/// `attacker.isPlayable() && target.isPlayable()`.
+/// Whether both are players or summons.
 pub(crate) fn is_pvp(world: &World, attacker_oid: i32, target_oid: i32) -> bool {
     crate::game_loop::helpers::is_playable(world, attacker_oid)
         && crate::game_loop::helpers::is_playable(world, target_oid)
 }
 
-/// Java `isAttackable()` — a monster/guard-class NPC.
+/// Whether the NPC is a monster or a guard.
 pub(crate) fn is_attackable(world: &World, oid: i32) -> bool {
     world
         .objects
@@ -495,12 +451,12 @@ pub(crate) fn is_attackable(world: &World, oid: i32) -> bool {
         .is_some_and(|t| t.is_attackable_class())
 }
 
-/// Whether a normal attack of `range` reaches the target, as on the official
-/// C4 server: the range counts from body to body, and a height gap between the
-/// two bodies uses up a part of it.
+/// Whether a normal attack of `range` reaches the target, as on the official C4 server. The
+/// range counts from body to body, and a difference in height between the two bodies uses
+/// up a part of it.
 ///
-/// For example, with a range of 40, a target whose feet are 30 above the
-/// attacker's head must stand within √(40² − 30²) = 26 of him.
+/// For example, with a range of 40, a target whose feet are 30 above the attacker's head
+/// must stand within √(40² − 30²) = 26 of the attacker.
 pub(crate) fn is_in_attack_range(attacker: &Combatant, target: &Combatant, range: f64) -> bool {
     let horizontal_gap =
         distance_2d(attacker, target) - attacker.collision_radius - target.collision_radius;
@@ -524,19 +480,12 @@ fn height_gap(a: &Combatant, b: &Combatant) -> f64 {
     if gap > TOLERANCE { gap } else { 0.0 }
 }
 
-/// 2D center-to-center distance between two combat actors.
 pub(crate) fn distance_2d(a: &Combatant, b: &Combatant) -> f64 {
     (((b.x - a.x) as f64).powi(2) + ((b.y - a.y) as f64).powi(2)).sqrt()
 }
 
-// ---------------------------------------------------------------------------
-// Combat stance (`AttackStanceTaskManager`)
-// ---------------------------------------------------------------------------
-
-/// Put a player into (or refresh) combat stance — `addAttackStanceTask`.
-/// Broadcasts `AutoAttackStart` only on the not-in-stance → in-stance edge.
-///
-/// A pet or a servitor puts its owner into the stance, not itself.
+/// Puts a player into the combat stance or keeps them in it. The clients are only told when
+/// it begins. A pet or servitor puts its owner into the stance.
 pub(crate) fn refresh_attack_stance(world: &mut World, object_id: i32) {
     let player_object_id =
         crate::game_loop::servitor::owner_of(world, object_id).unwrap_or(object_id);
@@ -558,8 +507,7 @@ pub(crate) fn refresh_attack_stance(world: &mut World, object_id: i32) {
     }
 }
 
-/// The 1 s stance sweep: players whose 15 s ran out leave combat stance
-/// (`AutoAttackStop` broadcast).
+/// Once a second: players leave the combat stance 15 seconds after their last fight.
 pub(crate) fn stance_tick(world: &mut World) {
     let now = world.tick;
     let mut expired: Vec<i32> = Vec::new();
@@ -582,12 +530,8 @@ pub(crate) fn stance_tick(world: &mut World) {
     }
 }
 
-/// Whether the actor's right hand holds a two-handed weapon
-/// (`SLOT_LR_HAND`) — the flag `Formulas.calculateTimeToHit` needs, since a
-/// two-hander lands its blow at a different point in the swing.
-///
-/// `false` for an empty hand and for anything with no inventory at all, both
-/// of which swing barehanded.
+/// Whether the attacker holds a two-handed weapon. Such a weapon hits at another moment of
+/// the swing.
 pub(crate) fn wields_two_handed(world: &World, attacker_oid: i32) -> bool {
     world
         .objects
@@ -603,16 +547,10 @@ pub(crate) fn wields_two_handed(world: &World, attacker_oid: i32) -> bool {
         })
 }
 
-/// Port of `AttackStanceTaskManager.hasAttackStanceTask` — the actor is in
-/// combat stance (sword drawn), i.e. within 15 s of its last swing/hit. This is
-/// the state `Player.canLogout` uses to refuse a restart/logout while fighting.
+/// Whether the player fought in the last 15 seconds. They cannot log out then.
 pub(crate) fn has_attack_stance(world: &World, object_id: i32) -> bool {
     world
         .objects
         .get_component::<AttackState>(&object_id)
         .is_some_and(|st| st.stance_until_tick > world.tick)
 }
-
-// ---------------------------------------------------------------------------
-// AttackRequest + player attack think
-// ---------------------------------------------------------------------------

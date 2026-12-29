@@ -1,7 +1,5 @@
-//! GROUND casts + channeling (G19, PLAN_G19_GROUND_CHANNELING.md): the
-//! ex-0x41 world-position flow, the ground-centred POINT_BLANK sweep, the
-//! `SkillChannelizer` tick (MP upkeep, re-sweep, CHANNELING effects), the
-//! static channeling cast time, and the reagent gate/consume.
+//! Skills cast on the ground, and channeled skills that repeat their effects and MP cost on
+//! every tick.
 
 use super::*;
 
@@ -65,18 +63,14 @@ fn mp_of(world: &World, oid: i32) -> f64 {
 // Dist parse
 // ---------------------------------------------------------------------------
 
-/// Volcano 1419 as the dist writes it: a CA1 GROUND cast whose damage lives in
-/// `<channelingEffects>` (2 s ticks from 1 s in, 80 MP each), consuming one
-/// Magic Symbol 8876. This is also the census closure for the effect-scopes
-/// slice's "channelingEffects are dropped" note.
+/// Volcano (1419) is a channeled skill on the ground. It does its damage in ticks, costs MP
+/// for each and uses up one Magic Symbol (8876).
 #[test]
 fn volcano_parses_as_a_channeling_ground_cast() {
     let sd = dist::skills_owned();
     let volcano = sd.get(1419, 1).expect("Volcano lvl 1");
     assert_eq!(volcano.operate_type, OperateType::Channeling);
     assert_eq!(volcano.target_type, TargetType::Ground);
-    // CT_0 Volcano (`stats/skills/01400-01499.xml`): `RANGE` around the ground
-    // point and `channelingStart` 2 s (Classic: `POINT_BLANK`, 1 s).
     assert_eq!(volcano.affect_scope, AffectScope::Range);
     assert_eq!(volcano.channeling_tick_ms, 2000);
     assert_eq!(volcano.channeling_start_ms, 2000);
@@ -92,10 +86,7 @@ fn volcano_parses_as_a_channeling_ground_cast() {
         volcano.channeling_effects
     );
     assert!(volcano.effects.is_empty(), "nothing lands at cast finish");
-    // The `mpPerChanneling` default is `mpConsume`, not 0 (Java
-    // `set.getInt("mpPerChanneling", _mpConsume)`) — a skill without the tag
-    // still drains. Sonic Buster declares neither field of the channeling
-    // family, so its per-tick drain equals its (zero-defaulted) mpConsume.
+    // Without `mpPerChanneling` each tick costs the `mpConsume` of the skill.
     let sonic_buster = sd.get(9, 1).expect("Sonic Buster lvl 1");
     assert_eq!(sonic_buster.mp_per_channeling, sonic_buster.mp_consume);
 }
@@ -168,9 +159,7 @@ fn ground_channel_burns_the_point_not_the_caster() {
     let _ = caster_hp_before;
 }
 
-/// The ground sweep never contains the caster — Java's world sweep skips its
-/// origin object and nothing re-adds it — even with an `ALL` affect object,
-/// where the friend/foe filter would not save them.
+/// The caster is never hit, even if the skill affects everybody.
 #[test]
 fn the_ground_sweep_excludes_the_caster() {
     let (mut world, _db, _l) = cast_test_world();
@@ -308,8 +297,7 @@ fn mp_starvation_aborts_the_channel() {
 // Ground validation
 // ---------------------------------------------------------------------------
 
-/// A GROUND cast with no stored position (no ex 0x41 first) is refused
-/// outright — Java's `useMagic` null check.
+/// The client sends the position in a separate packet (0xD0:0x41) before the cast.
 #[test]
 fn ground_cast_without_a_position_is_refused() {
     let (mut world, _db, _l) = cast_test_world();
@@ -324,8 +312,8 @@ fn ground_cast_without_a_position_is_refused() {
     );
 }
 
-/// Shift (Java `dontMove`) refuses a point beyond `castRange` instead of
-/// walking; the same click without shift casts.
+/// With shift the player does not walk to a point that is out of range, so the cast is
+/// refused.
 #[test]
 fn shift_refuses_a_far_ground_point() {
     let (mut world, _db, _l) = cast_test_world();
@@ -351,9 +339,7 @@ fn shift_refuses_a_far_ground_point() {
 // Static cast time
 // ---------------------------------------------------------------------------
 
-/// Channeling cast time ignores casting speed: CT_0 `calcSkillTiming` skips
-/// the speed scaling for a channeling skill that names a channeling skill id,
-/// so doubling `mAtkSpd` shortens an Active cast but not the channel.
+/// The casting speed shortens a normal cast, but not a channeled one.
 #[test]
 fn channeling_cast_time_is_static() {
     let (mut world, _db, _l) = cast_test_world();
@@ -394,9 +380,7 @@ fn channeling_cast_time_is_static() {
 // Reagent gate + consume
 // ---------------------------------------------------------------------------
 
-/// Volcano's Magic Symbol: no reagent → SM 2156 refusal; with one, the cast
-/// starts and the symbol is consumed **at cast start** (Java pays reagents in
-/// `startCasting`, not at finish).
+/// The Magic Symbol is used up when the cast starts and not when it ends.
 #[test]
 fn reagent_is_required_and_consumed_at_cast_start() {
     let (mut world, _db, _l) = cast_test_world();
@@ -437,8 +421,7 @@ fn reagent_is_required_and_consumed_at_cast_start() {
 /// The channeled skill: three levels, a stat pump per level, so the *level*
 /// that lands is observable.
 const CHANNELED: i32 = 9310;
-/// The stance that channels it — no `<channelingEffects>` at all, which is the
-/// shape that used to bail out of the tick entirely.
+/// A stance that is channeled and has no `<channelingEffects>` of its own.
 const STANCE: i32 = 9311;
 const ALLY: i32 = 2002;
 const ALLY2: i32 = 2003;
@@ -515,11 +498,7 @@ fn start_stance(world: &mut World, client: u32, caster: i32, target: i32) {
     handle_request_magic_skill_use(world, client, &magic_skill_use_body(STANCE, false));
 }
 
-/// One channeler lands the channeled skill at **level 1**.
-///
-/// The stance carries no `<channelingEffects>`, which is precisely the shape
-/// that used to return early from the tick — so before this it channeled its MP
-/// upkeep and applied nothing at all.
+/// The level of the channeled skill is the number of players who channel it.
 #[test]
 fn a_single_channeler_applies_the_channeled_skill_at_level_one() {
     let (mut world, _db, _l) = stance_world();
@@ -538,9 +517,7 @@ fn a_single_channeler_applies_the_channeled_skill_at_level_one() {
     );
 }
 
-/// **Two channelers stack it to level 2.** The registry's size *is* the level
-/// (`min(channelizers, maxLevel)`), which is the whole mechanic — a port that
-/// applied a fixed level 1 would pass the test above and fail this one.
+/// The level is the number of channelers, up to the highest level of the skill.
 #[test]
 fn two_channelers_stack_the_channeled_skill_to_level_two() {
     let (mut world, _db, _l) = stance_world();
@@ -585,10 +562,7 @@ fn the_channeled_level_is_capped_at_the_skills_max() {
     );
 }
 
-/// A channeler that stops is dropped from the registry, so the stack it was
-/// contributing to shrinks. Pinned because the removal hangs off `stop_casting`
-/// — a path that is easy to leave unhooked, and would then let a logged-off
-/// channeler prop up a stack forever.
+/// A channeler who stops no longer counts for the level.
 #[test]
 fn stopping_a_channel_drops_that_channeler_from_the_stack() {
     let (mut world, _db, _l) = stance_world();
@@ -616,9 +590,8 @@ fn stopping_a_channel_drops_that_channeler_from_the_stack() {
     );
 }
 
-/// The dist's real stances carry the ids this feature exists for. Pinned
-/// because a comment in this port once claimed no reachable channeler used
-/// `channelingSkillId` — 426 and 427 are learnable at 77.
+/// Battle Force (426) and Spell Force (427) are the learnable skills with a
+/// `channelingSkillId`.
 #[test]
 fn the_real_stances_parse_their_channeling_skill_id() {
     let skills = dist::skills_owned();

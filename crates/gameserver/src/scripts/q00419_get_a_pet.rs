@@ -1,10 +1,9 @@
-//! Get a Pet (419) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00419_GetAPet/Q00419_GetAPet.java`.
+//! Quest 419: Get a Pet.
 //!
-//! Pet Manager Martin hands a level-15 player their race's Animal Slayer
-//! List: 50 bloody proofs from the local beasts. Then the three Animal Lovers
-//! Association members (Bella, Metty, Ellie) must be met before Martin's
-//! ten-question quiz, which gives the Wolf Collar.
+//! Pet Manager Martin gives a level 15 player the Animal Slayer List of their race: 50
+//! bloody proofs from the local animals. The player must then meet the three members of the
+//! Animal Lovers Association, Bella, Metty and Ellie. Martin's quiz of ten questions gives
+//! the Wolf Collar.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -47,9 +46,15 @@ const SLAYER_LISTS: [i32; 5] = [
     ANIMAL_SLAYER_LIST_4,
     ANIMAL_SLAYER_LIST_5,
 ];
-const PROOFS: [i32; 5] = [BLOODY_FANG, BLOODY_CLAW, BLOODY_NAIL, BLOODY_KASHA_FANG, BLOODY_TARANTULA_NAIL];
+const PROOFS: [i32; 5] = [
+    BLOODY_FANG,
+    BLOODY_CLAW,
+    BLOODY_NAIL,
+    BLOODY_KASHA_FANG,
+    BLOODY_TARANTULA_NAIL,
+];
 
-/// Java's `DROPLIST`: npc id, proof, required list, chance (of 1,000,000).
+/// NPC id, proof, required list, chance out of 1,000,000.
 const DROPLIST: [(i32, i32, i32, i32); 14] = [
     (20103, BLOODY_FANG, ANIMAL_SLAYER_LIST_1, 600_000),
     (20106, BLOODY_FANG, ANIMAL_SLAYER_LIST_1, 750_000),
@@ -64,7 +69,12 @@ const DROPLIST: [(i32, i32, i32, i32); 14] = [
     (20476, BLOODY_KASHA_FANG, ANIMAL_SLAYER_LIST_4, 750_000),
     (20478, BLOODY_KASHA_FANG, ANIMAL_SLAYER_LIST_4, 1_000_000),
     (20403, BLOODY_TARANTULA_NAIL, ANIMAL_SLAYER_LIST_5, 750_000),
-    (20508, BLOODY_TARANTULA_NAIL, ANIMAL_SLAYER_LIST_5, 1_000_000),
+    (
+        20508,
+        BLOODY_TARANTULA_NAIL,
+        ANIMAL_SLAYER_LIST_5,
+        1_000_000,
+    ),
 ];
 const KILL_NPCS: [i32; 14] = {
     let mut ids = [0; 14];
@@ -169,7 +179,10 @@ impl QuestScript for Q00419GetAPet {
                 }
                 let race = ctx.player_race();
                 let (page, slayer_list) = match race {
-                    0..=4 => (format!("30731-0{}.htm", race + 4), SLAYER_LISTS[race as usize]),
+                    0..=4 => (
+                        format!("30731-0{}.htm", race + 4),
+                        SLAYER_LISTS[race as usize],
+                    ),
                     _ => return None,
                 };
                 ctx.start_quest();
@@ -218,7 +231,12 @@ impl QuestScript for Q00419GetAPet {
         match ctx.state() {
             state::CREATED => {
                 if ctx.npc_id == MARTIN {
-                    htmltext = if ctx.player_level() < MIN_LEVEL { "30731-01.htm" } else { "30731-02.htm" }.into();
+                    htmltext = if ctx.player_level() < MIN_LEVEL {
+                        "30731-01.htm"
+                    } else {
+                        "30731-02.htm"
+                    }
+                    .into();
                 }
             }
             state::STARTED => match ctx.npc_id {

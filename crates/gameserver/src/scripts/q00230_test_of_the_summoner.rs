@@ -1,14 +1,12 @@
-//! Test of the Summoner (230) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00230_TestOfTheSummoner/Q00230_TestOfTheSummoner.java`.
+//! Quest 230: Test of the Summoner.
 //!
-//! The first hit of the player's summon on a monster at full HP opens a duel.
-//! Only that summon may fight it: any other attacker makes the duel a foul, and
-//! the monster leaves. It also leaves two minutes after the first hit, or when
-//! the summon is gone.
+//! The first hit of the player's summon on a monster at full HP starts a duel. Only that
+//! summon may fight it. If anyone else attacks, the duel is a foul and the monster leaves.
+//! It also leaves two minutes after the first hit, or when the summon is gone.
 //!
-//! A player whose duel cannot go on has lost it, also when the summon was killed
-//! (see `servitors::on_killed`) or the server has restarted. The summoner then
-//! offers a new one. In CT_0 and aCis the player is stuck in the lost duel.
+//! A player whose duel cannot go on has lost it, also when the summon was killed (see
+//! `servitors::on_killed`) or the server has restarted. The summoner then offers a new
+//! duel.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -98,8 +96,7 @@ const LARA_LISTS: [[i32; 3]; 5] = [
     [LARA_LIST_5, WINGS_OF_DRONEANT, FANGS_OF_WYRM],
 ];
 
-/// One summoner and the opponent their duel is fought against. The Java
-/// spells the six out case by case; they differ only in these fields.
+/// A summoner and the opponent of the duel.
 struct Duel {
     summoner: i32,
     var: &'static str,
@@ -239,7 +236,9 @@ pub struct Q00230TestOfTheSummoner {
 
 impl Q00230TestOfTheSummoner {
     pub fn new() -> Self {
-        Self { running_duels: Mutex::new(HashMap::new()) }
+        Self {
+            running_duels: Mutex::new(HashMap::new()),
+        }
     }
 
     fn running_duels(&self) -> std::sync::MutexGuard<'_, HashMap<i32, RunningDuel>> {
@@ -262,7 +261,11 @@ impl Q00230TestOfTheSummoner {
         ctx.give_items(duel.in_progress(), 1);
         ctx.npc_say_text(duel.start_say);
         let opponent = ctx.npc;
-        let running = RunningDuel { duel, duelist: ctx.player, summon: ctx.killing_playable() };
+        let running = RunningDuel {
+            duel,
+            duelist: ctx.player,
+            summon: ctx.killing_playable(),
+        };
         self.running_duels().insert(opponent, running);
         ctx.start_script_timer(DUEL_END_TIMER, DUEL_MAX_MS, opponent, 0, false);
         ctx.start_script_timer(SUMMON_CHECK_TIMER, SUMMON_CHECK_MS, opponent, 0, true);
@@ -308,8 +311,7 @@ impl Default for Q00230TestOfTheSummoner {
     }
 }
 
-/// A Lara list drop: while list `lara` is the current one, on
-/// `getRandom(100) < chance`, below 30.
+/// Gives one item of Lara's current list, up to 30. The chance is out of 100.
 fn lara_drop(ctx: &mut QuestCtx, lara: i32, chance: i32, item: i32) {
     if ctx.get_int("Lara") == lara && ctx.roll(100) < chance && ctx.quest_items_count(item) < 30 {
         ctx.give_items(item, 1);
@@ -317,7 +319,7 @@ fn lara_drop(ctx: &mut QuestCtx, lara: i32, chance: i32, item: i32) {
     }
 }
 
-/// `getRandom(5)` → one of Lara's lists, remembered 1-based in "Lara".
+/// Gives one of Lara's five lists at random and stores its number, from 1, in `Lara`.
 fn give_lara_list(ctx: &mut QuestCtx) {
     let random = ctx.roll(5);
     ctx.give_items(LARA_LISTS[random as usize][0], 1);
@@ -341,7 +343,9 @@ impl QuestScript for Q00230TestOfTheSummoner {
         &[GALATEA]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[GALATEA, ALMORS, CAMONIELL, BELTHUS, BASILLA, CELESTIEL, BRYNTHEA, LARA]
+        &[
+            GALATEA, ALMORS, CAMONIELL, BELTHUS, BASILLA, CELESTIEL, BRYNTHEA, LARA,
+        ]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[
@@ -375,7 +379,14 @@ impl QuestScript for Q00230TestOfTheSummoner {
         ]
     }
     fn attack_npcs(&self) -> &[i32] {
-        &[PAKO_THE_CAT, UNICORN_RACER, SHADOW_TUREN, MIMI_THE_CAT, UNICORN_PHANTASM, SILHOUETTE_TILFO]
+        &[
+            PAKO_THE_CAT,
+            UNICORN_RACER,
+            SHADOW_TUREN,
+            MIMI_THE_CAT,
+            UNICORN_PHANTASM,
+            SILHOUETTE_TILFO,
+        ]
     }
     fn quest_items(&self) -> &[i32] {
         const ITEMS: [i32; 53] = {
@@ -407,7 +418,14 @@ impl QuestScript for Q00230TestOfTheSummoner {
                     if give_diamonds_of_level_39(ctx) {
                         htmltext = "30634-08a.htm".into();
                     }
-                    for var in ["Belthus", "Brynthea", "Celestiel", "Camoniell", "Basilla", "Almors"] {
+                    for var in [
+                        "Belthus",
+                        "Brynthea",
+                        "Celestiel",
+                        "Camoniell",
+                        "Basilla",
+                        "Almors",
+                    ] {
                         ctx.set_var(var, "1");
                     }
                     ctx.give_items(GALATEA_LETTER, 1);
@@ -431,7 +449,8 @@ impl QuestScript for Q00230TestOfTheSummoner {
             _ => {
                 // "<summoner>-02.htm": the offer page, "-03" with an arcana in
                 // hand. "<summoner>-04.htm": an arcana for the progress crystal.
-                let Some((id, page)) = event.strip_suffix(".htm").and_then(|e| e.split_once('-')) else {
+                let Some((id, page)) = event.strip_suffix(".htm").and_then(|e| e.split_once('-'))
+                else {
                     return Some(htmltext);
                 };
                 let Some(duel) = id.parse().ok().and_then(duel_of_summoner) else {
@@ -472,14 +491,15 @@ impl QuestScript for Q00230TestOfTheSummoner {
         match ctx.state() {
             state::CREATED => {
                 let class_id = ctx.player_class_id();
-                htmltext = if class_id != WIZARD && class_id != ELVEN_WIZARD && class_id != DARK_WIZARD {
-                    "30634-01.htm"
-                } else if ctx.player_level() < 39 {
-                    "30634-02.htm"
-                } else {
-                    "30634-03.htm"
-                }
-                .into();
+                htmltext =
+                    if class_id != WIZARD && class_id != ELVEN_WIZARD && class_id != DARK_WIZARD {
+                        "30634-01.htm"
+                    } else if ctx.player_level() < 39 {
+                        "30634-02.htm"
+                    } else {
+                        "30634-03.htm"
+                    }
+                    .into();
             }
             state::STARTED => match ctx.npc_id {
                 LARA => {
@@ -489,7 +509,9 @@ impl QuestScript for Q00230TestOfTheSummoner {
                         htmltext = "30063-03.htm".into();
                     } else {
                         let lara_part = LARA_LISTS[(ctx.get_int("Lara") - 1) as usize];
-                        if ctx.quest_items_count(lara_part[1]) < 30 || ctx.quest_items_count(lara_part[2]) < 30 {
+                        if ctx.quest_items_count(lara_part[1]) < 30
+                            || ctx.quest_items_count(lara_part[2]) < 30
+                        {
                             htmltext = "30063-05.htm".into();
                         } else {
                             htmltext = "30063-06.htm".into();
@@ -554,8 +576,11 @@ impl QuestScript for Q00230TestOfTheSummoner {
                             ctx.set_var(duel.var, "7");
                             ctx.take_items(duel.victory(), -1);
                             ctx.give_items(duel.arcana, 1);
-                            let others: Vec<i32> =
-                                DUELS.iter().filter(|d| d.summoner != npc_id).map(|d| d.arcana).collect();
+                            let others: Vec<i32> = DUELS
+                                .iter()
+                                .filter(|d| d.summoner != npc_id)
+                                .map(|d| d.arcana)
+                                .collect();
                             if ctx.has_quest_items(&others) {
                                 ctx.set_cond(4, true);
                             } else {
@@ -579,11 +604,17 @@ impl QuestScript for Q00230TestOfTheSummoner {
         match npc_id {
             GIANT_FUNGUS => lara_drop(ctx, 1, 80, SAC_OF_REDSPORES),
             LETO_LIZARDMAN | LETO_LIZARDMAN_ARCHER => lara_drop(ctx, 1, 25, LETO_LIZARDMAN_AMULET),
-            LETO_LIZARDMAN_SOLDIER | LETO_LIZARDMAN_WARRIOR => lara_drop(ctx, 1, 50, LETO_LIZARDMAN_AMULET),
-            LETO_LIZARDMAN_SHAMAN | LETO_LIZARDMAN_OVERLORD => lara_drop(ctx, 1, 75, LETO_LIZARDMAN_AMULET),
+            LETO_LIZARDMAN_SOLDIER | LETO_LIZARDMAN_WARRIOR => {
+                lara_drop(ctx, 1, 50, LETO_LIZARDMAN_AMULET)
+            }
+            LETO_LIZARDMAN_SHAMAN | LETO_LIZARDMAN_OVERLORD => {
+                lara_drop(ctx, 1, 75, LETO_LIZARDMAN_AMULET)
+            }
             MANASHEN_GARGOYLE => lara_drop(ctx, 2, 80, SHARDS_OF_MANASHEN),
             KARUL_BUGBEAR => lara_drop(ctx, 2, 80, KARUL_BUGBEAR_TOTEM),
-            BREKA_ORC | BREKA_ORC_ARCHER | BREKA_ORC_WARRIOR => lara_drop(ctx, 3, 25, BREKA_ORC_TOTEM),
+            BREKA_ORC | BREKA_ORC_ARCHER | BREKA_ORC_WARRIOR => {
+                lara_drop(ctx, 3, 25, BREKA_ORC_TOTEM)
+            }
             BREKA_ORC_SHAMAN | BREKA_ORC_OVERLORD => lara_drop(ctx, 3, 50, BREKA_ORC_TOTEM),
             FETTERED_SOUL => lara_drop(ctx, 3, 60, CRIMSON_BLOODSTONE),
             WINDSUS => lara_drop(ctx, 4, 70, TUSK_OF_WINDSUS),
@@ -596,7 +627,8 @@ impl QuestScript for Q00230TestOfTheSummoner {
                 };
                 let opponent = ctx.npc;
                 let running = self.running_duels().get(&opponent).copied();
-                let has_won = running.is_some_and(|running| running.duelist == ctx.player) && ctx.attack_is_summon();
+                let has_won = running.is_some_and(|running| running.duelist == ctx.player)
+                    && ctx.attack_is_summon();
                 if has_won && ctx.get_int(duel.var) == 3 {
                     ctx.set_var(duel.var, "6");
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
@@ -613,7 +645,8 @@ impl QuestScript for Q00230TestOfTheSummoner {
         let opponent = ctx.npc;
         let running = self.running_duels().get(&opponent).copied();
         if let Some(running) = running {
-            let is_the_duelling_summon = ctx.attack_is_summon() && ctx.killing_playable() == running.summon;
+            let is_the_duelling_summon =
+                ctx.attack_is_summon() && ctx.killing_playable() == running.summon;
             if !is_the_duelling_summon {
                 self.end_duel_on_foul(ctx, running);
             }
@@ -625,7 +658,8 @@ impl QuestScript for Q00230TestOfTheSummoner {
         let Some(duel) = duel_of_opponent(ctx.npc_id) else {
             return;
         };
-        let had_full_hp = ctx.npc_current_hp(opponent) + ctx.attack_damage() >= ctx.npc_max_hp(opponent);
+        let had_full_hp =
+            ctx.npc_current_hp(opponent) + ctx.attack_damage() >= ctx.npc_max_hp(opponent);
         if ctx.get_int(duel.var) == 2 && ctx.attack_is_summon() && had_full_hp {
             self.start_duel(ctx, duel);
         }
@@ -633,7 +667,10 @@ impl QuestScript for Q00230TestOfTheSummoner {
 
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
         let opponent = ctx.npc;
-        let summon = self.running_duels().get(&opponent).map(|running| running.summon);
+        let summon = self
+            .running_duels()
+            .get(&opponent)
+            .map(|running| running.summon);
         let is_summon_gone = summon.is_none_or(|summon| ctx.is_oid_dead(summon));
         if name == DUEL_END_TIMER || (name == SUMMON_CHECK_TIMER && is_summon_gone) {
             self.opponent_leaves(ctx);

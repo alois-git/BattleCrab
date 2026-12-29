@@ -1,5 +1,4 @@
-//! The `ScheduledTask` dispatch table: route every timer due this tick to its
-//! owning module — the timer face of `dispatch.rs`'s packet routing.
+//! Calls the right function for every timer that is due.
 
 use super::activities::fishing;
 use super::activities::lottery;
@@ -50,9 +49,7 @@ use skills::cast::handle_cast_end;
 use skills::cast::handle_skill_finish;
 use skills::cast::handle_skill_launch;
 use skills::effects::handle_buff_expire;
-/// Dispatch every `Scheduler`-due task for this tick. Split from
-/// `World::drain_due_tasks` because task handlers need to send packets to
-/// `world.clients` — the same reason packet dispatch lives here too.
+/// Runs all timers that are due in this tick.
 pub(crate) fn apply_due_tasks(world: &mut World) {
     for task in world.drain_due_tasks() {
         match task {
@@ -112,9 +109,8 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 player_object_id,
                 skill_id,
             } => {
-                // A re-cast/refresh pushes a fresh instance with a later expiry
-                // and its own `BuffExpire`; only fire when the *current* buff has
-                // actually elapsed, so a stale task can't drop the refreshed buff.
+                // If the buff was cast again, its end has moved and this timer is out of
+                // date.
                 let now = world.tick;
                 let elapsed = world
                     .objects
@@ -138,9 +134,7 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 crate::game_loop::admin::mounts::handle_siege_wyvern_dismount(world, object_id);
             }
             ScheduledTask::DismountWaterUserInfo { object_id } => {
-                // `if (isInWater()) broadcastUserInfo()` — the drowning task is
-                // Java's predicate here, so a rider who landed on the bank
-                // (or `AllowWater = False`) gets nothing, as in Java.
+                // Only a rider who comes down in water needs this.
                 if water::is_drowning_task_active(world, object_id) {
                     player_info::broadcast_user_info(world, object_id);
                 }
@@ -299,9 +293,8 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 skills::effects::reset_charges(world, player_oid, seq);
             }
             ScheduledTask::NpcSuicide { npc_oid } => {
-                // Java `doDie(null)`. Killer 0 is inert on every reward and
-                // aggro path (both gate on the killer being playable), so this
-                // is the animation and the corpse and nothing else.
+                // With killer 0 nobody gets a reward. The NPC only falls and leaves its
+                // corpse.
                 npc::npc_do_die(world, npc_oid, 0);
             }
             ScheduledTask::AttackFinish { object_id } => {
@@ -427,10 +420,8 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 manor::advance_manor_mode(world);
             }
             ScheduledTask::InventoryEnable { object_id } => {
-                // Java's task sets the flag false unconditionally, so a second
-                // window opened inside the window is unblocked by the *first*
-                // task rather than extending the block. Removing here keeps
-                // that, where an expiry timestamp would not.
+                // The first of these tasks ends the block, even if another window was
+                // opened in the meantime.
                 world.inventory_blocked.remove(&object_id);
             }
             ScheduledTask::SitDownFinish { object_id } => {

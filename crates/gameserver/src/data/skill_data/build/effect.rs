@@ -1,9 +1,8 @@
-//! Turning one parsed `<effect>` into the `SkillEffect`s it produces.
+//! Turns one `<effect>` of the files into the `SkillEffect`s it stands for.
 //!
-//! The name match is split across the family modules below, each returning
-//! `None` for a name it does not own, so an effect falls through to the
-//! `EFFECT_REGISTRY` stat lookup and then to the gap record — the same order
-//! the single match had.
+//! Each module below knows some of the names and returns `None` for the others. A name that
+//! none of them knows is looked up in `EFFECT_REGISTRY`, and if it is not there either, it
+//! is reported as a gap.
 
 use std::cell::RefCell;
 
@@ -11,9 +10,8 @@ use super::super::{EFFECT_REGISTRY, LeveledValues, ParsedEffect, SkillGaps, valu
 use crate::model::skill;
 use crate::model::stats::{Stat, StatModifierType, StatQualifier};
 
-/// Everything an effect arm reads: the effect's own `<params>` plus the two
-/// values derived from them before the match (`modifier_mode`, `hp_percent`)
-/// and the skill-level `values` the `Restoration` arm needs.
+/// Everything that building an effect needs: its own parameters, the two values calculated
+/// from them, and the values of the skill.
 pub(super) struct Cx<'a> {
     pub xml_name: &'a String,
     pub params: &'a LeveledValues,
@@ -52,10 +50,8 @@ impl Cx<'_> {
         })
     }
 
-    /// A modifier whose mode the handler fixes instead of reading `<mode>` —
-    /// Java's `AbstractStatPercentEffect` family and the move-type/position
-    /// stats. Keeps the effect's armor/weapon conditions, but never the
-    /// `<hpPercent>` gate [`Self::stat_mod`] carries.
+    /// A change to a stat whose mode is fixed instead of read from `<mode>`. It keeps the
+    /// conditions on armor and weapon but ignores `<hpPercent>`.
     pub(super) fn fixed_stat_mod(
         &self,
         stat: Stat,
@@ -75,7 +71,7 @@ impl Cx<'_> {
     }
 }
 
-/// One `<effect>` → the effects it contributes at `level`.
+/// The effects of one `<effect>` tag at this level.
 pub(super) fn of(
     e: &ParsedEffect,
     values: &LeveledValues,
@@ -96,12 +92,7 @@ pub(super) fn of(
     } else {
         StatModifierType::Diff
     };
-    // `AbstractConditionalHpEffect`'s `<hpPercent>`: the four handlers that
-    // extend it (`PAtk`, `PhysicalDefence`, `PhysicalEvasion`, `CriticalRate`)
-    // are otherwise ordinary stat effects, and every one of them reaches this
-    // function through `EFFECT_REGISTRY` — so reading the parameter here covers
-    // the family without a per-name arm. Absent → 0 → unconditional, which is
-    // Java's `_hpPercent <= 0` case.
+    // `<hpPercent>`: the effect only counts below this share of HP. 0 means always.
     let cx = Cx {
         xml_name,
         params,
@@ -123,7 +114,7 @@ pub(super) fn of(
         return v;
     }
     if xml_name == "StatModify" {
-        // A CT_0 stat (or stat/mode pair) the engine has no equivalent for.
+        // A stat, or a stat with this mode, that the server does not know.
         SkillGaps::record(
             &mut gaps.borrow_mut().effects,
             &super::ct0::stat_modify_gap(&cx),

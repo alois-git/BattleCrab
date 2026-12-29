@@ -1,5 +1,4 @@
-//! Gather Ingredients for Pie (299) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00299_GatherIngredientsForPie/Q00299_GatherIngredientsForPie.java`.
+//! Quest 299: Gather Ingredients for Pie.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -113,7 +112,12 @@ impl QuestScript for Q00299GatherIngredientsForPie {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30620-0a.htm" } else { "30620-0.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30620-0a.htm"
+                } else {
+                    "30620-0.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();

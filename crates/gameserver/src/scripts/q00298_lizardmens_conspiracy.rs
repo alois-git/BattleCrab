@@ -1,5 +1,4 @@
-//! Lizardmen's Conspiracy (298) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00298_LizardmensConspiracy/Q00298_LizardmensConspiracy.java`.
+//! Quest 298: Lizardmen's Conspiracy.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -97,7 +96,12 @@ impl QuestScript for Q00298LizardmensConspiracy {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30333-0b.htm" } else { "30333-0a.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30333-0b.htm"
+                } else {
+                    "30333-0a.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.npc_id {
                 PRAGA => htmltext = "30333-2.htm".into(),

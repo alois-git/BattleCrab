@@ -1,22 +1,8 @@
-//! `config/FloodProtector.ini` — port of `Config.loadFloodProtectorConfigs` and
-//! `gameserver/util/FloodProtectorConfig.java`.
+//! `FloodProtector.ini`: fifteen limits on how often a client may do something.
 //!
-//! Fifteen independent rate limiters, each "one request per N game ticks"
-//! (1 tick = 100 ms, the game loop's own `TICK`). Exceeding the interval drops
-//! the request; exceeding `PunishmentLimit` *within* an interval additionally
-//! kicks / bans the account / jails the character.
-//!
-//! **Four of the fifteen have no `java/` call site** — but they are not all
-//! dead: `RollDice`, `ItemPetSummon` and `HeroVoice` are called from the
-//! **datapack scripts** (`handlers/itemhandlers/RollingDice.java`,
-//! `SummonItems.java`, `handlers/chathandlers/ChatHeroVoice.java` — the same
-//! `java/`-only grep blind spot `game_loop::social::chat`'s header describes, which
-//! long mislabelled all four as dead here). `HeroVoice` is consumed by
-//! `game_loop::social::chat::hero_voice`; the two item-handler slots await their
-//! handlers. `GlobalChat` alone is unreachable *on this dist*:
-//! `ChatShout`/`ChatTrade` consult it only under `GlobalChatAllowed = global`,
-//! and this dist ships `on` — so shout/trade go un-rate-limited despite the
-//! shipped `FloodProtectorGlobalChatInterval = 5`, exactly as in Java.
+//! Each limit allows one request in a number of game ticks (100 ms each). Requests that
+//! come too early are dropped. A client that sends more than `PunishmentLimit` of them can
+//! be kicked, banned or jailed.
 
 use commons::config::PropertiesParser;
 
@@ -45,8 +31,7 @@ pub enum FloodAction {
     PlayerAction,
 }
 
-/// Every slot, in discriminant order — the loader and the runtime state both
-/// walk this rather than repeating the list.
+/// Every limit, in the order of the enum.
 pub const ALL_FLOOD_ACTIONS: [FloodAction; FloodAction::COUNT] = [
     FloodAction::UseItem,
     FloodAction::RollDice,
@@ -72,7 +57,7 @@ impl FloodAction {
         self as usize
     }
 
-    /// The ini key stem: `FloodProtector<stem>Interval` and friends.
+    /// The part of the key that names the limit, as in `FloodProtector<name>Interval`.
     pub fn key_stem(self) -> &'static str {
         match self {
             FloodAction::UseItem => "UseItem",
@@ -93,8 +78,7 @@ impl FloodAction {
         }
     }
 
-    /// Java `FloodProtectorConfig.FLOOD_PROTECTOR_TYPE` — the name that leads
-    /// every log line, kept verbatim so operator-facing output matches.
+    /// The name of the limit in the log.
     pub fn type_name(self) -> &'static str {
         match self {
             FloodAction::UseItem => "UseItemFloodProtector",
@@ -115,8 +99,7 @@ impl FloodAction {
         }
     }
 
-    /// The interval used when the key is absent: CT_0's shipped
-    /// `FloodProtector.ini` value.
+    /// The interval if the key is missing.
     fn default_interval(self) -> i32 {
         match self {
             FloodAction::UseItem => 0,
@@ -138,18 +121,14 @@ impl FloodAction {
     }
 }
 
-/// `FloodProtector<X>PunishmentType` — Java compares the raw string against
-/// `"kick"`, `"ban"` and `"jail"`, so anything else (including the shipped
-/// `none`) applies no punishment at all.
+/// What happens to a client that sends too many requests. Unknown values mean no
+/// punishment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FloodPunishment {
     #[default]
     None,
-    /// Close the connection (Java `Disconnection.of(client).defaultSequence`).
     Kick,
-    /// `PunishmentAffect.ACCOUNT` + `PunishmentType.BAN`.
     Ban,
-    /// `PunishmentAffect.CHARACTER` + `PunishmentType.JAIL`.
     Jail,
 }
 
@@ -161,8 +140,7 @@ impl FloodPunishment {
             "jail" => FloodPunishment::Jail,
             "none" | "" => FloodPunishment::None,
             other => {
-                // Java falls through its if/else chain silently; the warning is
-                // ours, so a typo'd punishment type is not mistaken for "off".
+                // Warn about a misspelled value, because it turns the punishment off.
                 tracing::warn!(
                     "FloodProtector: unknown PunishmentType '{other}' — no punishment applied."
                 );
@@ -172,26 +150,20 @@ impl FloodPunishment {
     }
 }
 
-/// One protector slot's settings (Java `FloodProtectorConfig`).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FloodProtectorConfig {
-    /// Game ticks (100 ms) in which only one request is allowed. **`0` disables
-    /// the protector** — `UseItem` ships `0` "to match retail".
+    /// The number of game ticks (100 ms) in which only one request is allowed. 0 turns the
+    /// limit off.
     pub interval: i32,
     pub log_flooding: bool,
-    /// Requests inside one interval before the punishment fires. `0` = never
-    /// punish, which is what every slot ships on this dist.
+    /// How many requests in one interval lead to the punishment. 0 means never.
     pub punishment_limit: i32,
     pub punishment_type: FloodPunishment,
-    /// Absolute duration in **milliseconds** (Java multiplies the ini's minutes
-    /// by 60000). `0` = forever.
+    /// 0 means forever. The ini file has minutes.
     pub punishment_time_millis: i64,
 }
 
 impl FloodProtectorConfig {
-    /// A protector with `interval <= 0` is off: Java's `curTick < _nextGameTick`
-    /// can never hold once the interval stops advancing the next tick past the
-    /// current one, so every request passes.
     pub fn is_enabled(&self) -> bool {
         self.interval > 0
     }
@@ -204,8 +176,7 @@ pub struct FloodProtectorsConfig {
 }
 
 impl Default for FloodProtectorsConfig {
-    /// Java's code defaults (what an absent `FloodProtector.ini` would give):
-    /// every interval at its built-in value, no logging, no punishment.
+    /// The values for a missing file: the default intervals, without logging or punishment.
     fn default() -> Self {
         let mut by_action = [FloodProtectorConfig::default(); FloodAction::COUNT];
         for action in ALL_FLOOD_ACTIONS {
@@ -241,7 +212,6 @@ impl FloodProtectorsConfig {
                     p.get_string(&format!("FloodProtector{stem}PunishmentType"), "none")
                         .trim(),
                 ),
-                // Java: `getInt(...) * 60000L` — the ini is in minutes.
                 punishment_time_millis: p.get_int(&format!("FloodProtector{stem}PunishmentTime"), 0)
                     as i64
                     * 60_000,
@@ -254,32 +224,15 @@ impl FloodProtectorsConfig {
         &self.by_action[action.index()]
     }
 
-    /// Every slot off — an ini of all-zero intervals, which is a configuration
-    /// Java accepts and the dist already uses for `UseItem`.
-    ///
-    /// The game-loop test fixtures start here **on purpose**: those tests drive
-    /// whole interactions (deposit → withdraw → assert) from a single game
-    /// tick, which the shipped 1-second `Transaction` window would refuse, and
-    /// silently throttled fixtures are how a real assertion gets weakened to
-    /// make a test pass again. The protector's own behaviour — including a
-    /// legitimate sequence being throttled under the *dist* config — is covered
-    /// by `game_loop::tests::flood_tests`, which turns it back on explicitly.
+    /// Turns all limits off. Tests use it because they send many requests within one tick.
     pub fn disabled() -> Self {
         Self {
             by_action: [FloodProtectorConfig::default(); FloodAction::COUNT],
         }
     }
 
-    /// Turn **one** slot off (interval 0), leaving the other fourteen as they
-    /// are — the middle ground between the shipped config and [`disabled`].
-    ///
-    /// For a test that exercises a real flow through a protector whose only
-    /// effect on it is a wait: the e2e client re-selects a character within
-    /// milliseconds, which no human does and the 3-second `CharacterSelect`
-    /// window would swallow. Reach for this rather than [`disabled`] so the
-    /// remaining protectors still gate the flow being tested.
-    ///
-    /// [`disabled`]: Self::disabled
+    /// Turns one limit off and keeps the others. For example, a test client selects a
+    /// character again much faster than a human can.
     pub fn disable(&mut self, action: FloodAction) {
         self.by_action[action.index()].interval = 0;
     }
@@ -293,7 +246,6 @@ mod tests {
         PropertiesParser::from_content("FloodProtector.ini", body)
     }
 
-    /// The shipped dist values, read through the real key names.
     #[test]
     fn reads_the_dist_shape() {
         let p = parser(
@@ -311,10 +263,7 @@ mod tests {
         assert!(tx.log_flooding);
         assert_eq!(tx.punishment_limit, 5);
         assert_eq!(tx.punishment_type, FloodPunishment::Jail);
-        assert_eq!(
-            tx.punishment_time_millis, 180_000,
-            "the ini is in minutes; Java stores millis"
-        );
+        assert_eq!(tx.punishment_time_millis, 180_000, "the ini is in minutes");
 
         assert!(
             !cfg.get(FloodAction::UseItem).is_enabled(),
@@ -322,7 +271,6 @@ mod tests {
         );
     }
 
-    /// A key that is absent lands on CT_0's shipped value.
     #[test]
     fn missing_keys_fall_back_to_the_shipped_values() {
         let cfg = FloodProtectorsConfig::from_parser(&parser(""));
@@ -336,8 +284,6 @@ mod tests {
         );
     }
 
-    /// Java's punishment dispatch is three string equality tests, so an
-    /// unrecognised value is silently "no punishment" rather than an error.
     #[test]
     fn an_unknown_punishment_type_disables_the_punishment() {
         let cfg = FloodProtectorsConfig::from_parser(&parser(
@@ -349,8 +295,7 @@ mod tests {
         );
     }
 
-    /// The index/table pairing is load-bearing: every slot must round-trip
-    /// through its own discriminant, or two protectors share one counter.
+    /// Each limit must have its own index, otherwise two limits share one counter.
     #[test]
     fn every_action_indexes_its_own_slot() {
         for (i, action) in ALL_FLOOD_ACTIONS.iter().enumerate() {

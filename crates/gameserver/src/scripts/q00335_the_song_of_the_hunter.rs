@@ -1,12 +1,6 @@
-//! Song of the Hunter (335) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00335_TheSongOfTheHunter/Q00335_TheSongOfTheHunter.java`.
+//! Quest 335: Song of the Hunter.
 //!
-//! Fixed deviation from CT_0: there the quest cannot be started. Its
-//! `onTalk` and `onEvent` read the state with `player.getQuestState(name)`,
-//! which never creates one, and they test the raw state numbers of an older
-//! L2J, where 1 meant created and 2 meant started (on CT_0, 1 is STARTED and
-//! 2 is COMPLETED). The port creates the state on talk and reads Java's 1 as
-//! CREATED and 2 as STARTED, which is what the script was written for.
+//! Tor's hunting requests. The quest state is created on the first talk.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -59,7 +53,9 @@ const KALATHS_HEAD: i32 = 3726;
 const SPAWN_DESPAWN_MS: u64 = 300_000;
 
 /// Cybellin's blood crystals, by level 0 (broken) to 10.
-const BLOOD_CRYSTALS: [i32; 11] = [3708, 3698, 3699, 3700, 3701, 3702, 3703, 3704, 3705, 3706, 3707];
+const BLOOD_CRYSTALS: [i32; 11] = [
+    3708, 3698, 3699, 3700, 3701, 3702, 3703, 3704, 3705, 3706, 3707,
+];
 const BLOOD_CRYSTAL_LIZARDMEN: [i32; 7] = [20578, 20579, 20581, 20582, 20641, 20642, 20643];
 
 /// A test goal: the items counted together, how many are needed, and the
@@ -71,30 +67,80 @@ struct Goal {
 }
 
 const FIRST_CIRCLE: [Goal; 6] = [
-    Goal { items: &[GUARDIAN_BASILISK_SCALE], needed: 40, drops: &[(20550, 75)] },
-    Goal { items: &[KARUT_WEED], needed: 20, drops: &[(20581, 50)] },
-    Goal { items: &[HAKAS_HEAD, JAKAS_HEAD, MARKAS_HEAD], needed: 3, drops: &[] },
-    Goal { items: &[WINDSUS_ALEPH_SKIN], needed: 1, drops: &[(WINDSUS_ALEPH, 100)] },
-    Goal { items: &[INDIGO_RUNESTONE], needed: 20, drops: &[(20563, 50), (20565, 50)] },
-    Goal { items: &[SPORESEA_SEED], needed: 30, drops: &[(20555, 70)] },
+    Goal {
+        items: &[GUARDIAN_BASILISK_SCALE],
+        needed: 40,
+        drops: &[(20550, 75)],
+    },
+    Goal {
+        items: &[KARUT_WEED],
+        needed: 20,
+        drops: &[(20581, 50)],
+    },
+    Goal {
+        items: &[HAKAS_HEAD, JAKAS_HEAD, MARKAS_HEAD],
+        needed: 3,
+        drops: &[],
+    },
+    Goal {
+        items: &[WINDSUS_ALEPH_SKIN],
+        needed: 1,
+        drops: &[(WINDSUS_ALEPH, 100)],
+    },
+    Goal {
+        items: &[INDIGO_RUNESTONE],
+        needed: 20,
+        drops: &[(20563, 50), (20565, 50)],
+    },
+    Goal {
+        items: &[SPORESEA_SEED],
+        needed: 30,
+        drops: &[(20555, 70)],
+    },
 ];
 const SECOND_CIRCLE: [Goal; 6] = [
-    Goal { items: &[TIMAK_ORC_TOTEM], needed: 20, drops: &[(20586, 50)] },
-    Goal { items: &[TRISALIM_SILK], needed: 20, drops: &[(20560, 50), (20561, 50)] },
-    Goal { items: &[AMBROSIUS_FRUIT], needed: 30, drops: &[(20591, 75), (20597, 75)] },
-    Goal { items: &[BALEFIRE_CRYSTAL], needed: 20, drops: &[(20675, 50)] },
-    Goal { items: &[IMPERIAL_ARROWHEAD], needed: 20, drops: &[(20660, 50)] },
     Goal {
-        items: &[ATHUS_HEAD, LANKAS_HEAD, TRISKAS_HEAD, MOTURAS_HEAD, KALATHS_HEAD],
+        items: &[TIMAK_ORC_TOTEM],
+        needed: 20,
+        drops: &[(20586, 50)],
+    },
+    Goal {
+        items: &[TRISALIM_SILK],
+        needed: 20,
+        drops: &[(20560, 50), (20561, 50)],
+    },
+    Goal {
+        items: &[AMBROSIUS_FRUIT],
+        needed: 30,
+        drops: &[(20591, 75), (20597, 75)],
+    },
+    Goal {
+        items: &[BALEFIRE_CRYSTAL],
+        needed: 20,
+        drops: &[(20675, 50)],
+    },
+    Goal {
+        items: &[IMPERIAL_ARROWHEAD],
+        needed: 20,
+        drops: &[(20660, 50)],
+    },
+    Goal {
+        items: &[
+            ATHUS_HEAD,
+            LANKAS_HEAD,
+            TRISKAS_HEAD,
+            MOTURAS_HEAD,
+            KALATHS_HEAD,
+        ],
         needed: 5,
         drops: &[],
     },
 ];
 
-/// One of Tor's hunting requests: its paper, the item asked for and how
-/// many, the adena paid, the list text, the drops (monster, chance of 100:
-/// 150 is one item for sure and a second one half of the time)
-/// and the spawns (killed monster, spawned monster, chance of 100).
+/// One of Tor's hunting requests: the paper, the item he wants and how many, the adena he
+/// pays, the text in the list, the drops (monster and chance) and the spawns (killed
+/// monster, spawned monster, chance). Chances are out of 100. A drop chance of 150 gives
+/// one item for sure and a second one half of the time.
 struct Request {
     id: i32,
     item: i32,
@@ -114,37 +160,245 @@ const fn req(
     drops: &'static [(i32, i32)],
     spawns: &'static [(i32, i32, i32)],
 ) -> Request {
-    Request { id, item, count, reward_adena, text, drops, spawns }
+    Request {
+        id,
+        item,
+        count,
+        reward_adena,
+        text,
+        drops,
+        spawns,
+    }
 }
 
 const REQUESTS1: [Request; 21] = [
-    req(3727, 3769, 40, 2090, "C: 40 Totems of Kadesh", &[(20578, 80), (20579, 83)], &[]),
-    req(3728, 3770, 50, 6340, "C: 50 Jade Necklaces of Timak", &[(20586, 89), (20588, 100)], &[]),
-    req(3729, 3771, 50, 9480, "C: 50 Enchanted Golem Shards", &[(20565, 100)], &[]),
-    req(3730, 3772, 30, 9110, "C: 30 Pieces Monster Eye Meat", &[(20556, 50)], &[]),
-    req(3731, 3773, 40, 8690, "C: 40 Eggs of Dire Wyrm", &[(20557, 80)], &[]),
-    req(3732, 3774, 100, 9480, "C: 100 Claws of Guardian Basilisk", &[(20550, 150)], &[]),
-    req(3733, 3775, 50, 11280, "C: 50 Revenant Chains", &[(20552, 100)], &[]),
-    req(3734, 3776, 30, 9640, "C: 30 Windsus Tusks", &[(WINDSUS, 50)], &[]),
-    req(3735, 3777, 100, 9180, "C: 100 Skulls of Grandis", &[(20554, 200)], &[]),
-    req(3736, 3778, 50, 5160, "C: 50 Taik Obsidian Amulets", &[(20631, 100), (20632, 93)], &[]),
-    req(3737, 3779, 30, 3140, "C: 30 Heads of Karul Bugbear", &[(20600, 50)], &[]),
-    req(3738, 3780, 40, 3160, "C: 40 Ivory Charms of Tamlin", &[(20601, 62), (20602, 80)], &[]),
-    req(3739, 3781, 1, 6370, "B: Situation Preparation - Leto Chief", &[(27157, 100)], &[(20582, 27157, 10)]),
-    req(3740, 3782, 50, 19080, "B: 50 Enchanted Gargoyle Horns", &[(20567, 50)], &[]),
-    req(3741, 3783, 50, 17730, "B: 50 Coiled Serpent Totems", &[(20269, 93), (BREKA_ORC_WARRIOR, 100)], &[]),
-    req(3742, 3784, 1, 5790, "B: Situation Preparation - Sorcerer Catch of Leto", &[(27156, 100)], &[(20581, 27156, 10)]),
-    req(3743, 3785, 1, 8560, "B: Situation Preparation - Timak Raider Kaikee", &[(27158, 100)], &[(20586, 27158, 10)]),
-    req(3744, 3786, 30, 8320, "B: 30 Kronbe Venom Sacs", &[(20603, 50)], &[]),
-    req(3745, 3787, 30, 30310, "A: 30 Eva's Charm", &[(20562, 50)], &[]),
-    req(3746, 3788, 1, 27540, "A: Titan's Tablet", &[(27160, 100)], &[(20554, 27160, 10)]),
-    req(3747, 3789, 1, 20560, "A: Book of Shunaiman", &[(27164, 100)], &[(20600, 27164, 10)]),
+    req(
+        3727,
+        3769,
+        40,
+        2090,
+        "C: 40 Totems of Kadesh",
+        &[(20578, 80), (20579, 83)],
+        &[],
+    ),
+    req(
+        3728,
+        3770,
+        50,
+        6340,
+        "C: 50 Jade Necklaces of Timak",
+        &[(20586, 89), (20588, 100)],
+        &[],
+    ),
+    req(
+        3729,
+        3771,
+        50,
+        9480,
+        "C: 50 Enchanted Golem Shards",
+        &[(20565, 100)],
+        &[],
+    ),
+    req(
+        3730,
+        3772,
+        30,
+        9110,
+        "C: 30 Pieces Monster Eye Meat",
+        &[(20556, 50)],
+        &[],
+    ),
+    req(
+        3731,
+        3773,
+        40,
+        8690,
+        "C: 40 Eggs of Dire Wyrm",
+        &[(20557, 80)],
+        &[],
+    ),
+    req(
+        3732,
+        3774,
+        100,
+        9480,
+        "C: 100 Claws of Guardian Basilisk",
+        &[(20550, 150)],
+        &[],
+    ),
+    req(
+        3733,
+        3775,
+        50,
+        11280,
+        "C: 50 Revenant Chains",
+        &[(20552, 100)],
+        &[],
+    ),
+    req(
+        3734,
+        3776,
+        30,
+        9640,
+        "C: 30 Windsus Tusks",
+        &[(WINDSUS, 50)],
+        &[],
+    ),
+    req(
+        3735,
+        3777,
+        100,
+        9180,
+        "C: 100 Skulls of Grandis",
+        &[(20554, 200)],
+        &[],
+    ),
+    req(
+        3736,
+        3778,
+        50,
+        5160,
+        "C: 50 Taik Obsidian Amulets",
+        &[(20631, 100), (20632, 93)],
+        &[],
+    ),
+    req(
+        3737,
+        3779,
+        30,
+        3140,
+        "C: 30 Heads of Karul Bugbear",
+        &[(20600, 50)],
+        &[],
+    ),
+    req(
+        3738,
+        3780,
+        40,
+        3160,
+        "C: 40 Ivory Charms of Tamlin",
+        &[(20601, 62), (20602, 80)],
+        &[],
+    ),
+    req(
+        3739,
+        3781,
+        1,
+        6370,
+        "B: Situation Preparation - Leto Chief",
+        &[(27157, 100)],
+        &[(20582, 27157, 10)],
+    ),
+    req(
+        3740,
+        3782,
+        50,
+        19080,
+        "B: 50 Enchanted Gargoyle Horns",
+        &[(20567, 50)],
+        &[],
+    ),
+    req(
+        3741,
+        3783,
+        50,
+        17730,
+        "B: 50 Coiled Serpent Totems",
+        &[(20269, 93), (BREKA_ORC_WARRIOR, 100)],
+        &[],
+    ),
+    req(
+        3742,
+        3784,
+        1,
+        5790,
+        "B: Situation Preparation - Sorcerer Catch of Leto",
+        &[(27156, 100)],
+        &[(20581, 27156, 10)],
+    ),
+    req(
+        3743,
+        3785,
+        1,
+        8560,
+        "B: Situation Preparation - Timak Raider Kaikee",
+        &[(27158, 100)],
+        &[(20586, 27158, 10)],
+    ),
+    req(
+        3744,
+        3786,
+        30,
+        8320,
+        "B: 30 Kronbe Venom Sacs",
+        &[(20603, 50)],
+        &[],
+    ),
+    req(
+        3745,
+        3787,
+        30,
+        30310,
+        "A: 30 Eva's Charm",
+        &[(20562, 50)],
+        &[],
+    ),
+    req(
+        3746,
+        3788,
+        1,
+        27540,
+        "A: Titan's Tablet",
+        &[(27160, 100)],
+        &[(20554, 27160, 10)],
+    ),
+    req(
+        3747,
+        3789,
+        1,
+        20560,
+        "A: Book of Shunaiman",
+        &[(27164, 100)],
+        &[(20600, 27164, 10)],
+    ),
 ];
 const REQUESTS2: [Request; 21] = [
-    req(3748, 3790, 40, 6850, "C: 40 Rotting Tree Spores", &[(20558, 67)], &[]),
-    req(3749, 3791, 40, 7250, "C: 40 Trisalim Venom Sacs", &[(20560, 66), (20561, 75)], &[]),
-    req(3750, 3792, 50, 7160, "C: 50 Totems of Taik Orc", &[(20633, 53), (20634, 99)], &[]),
-    req(3751, 3793, 40, 6580, "C: 40 Harit Barbed Necklaces", &[(20641, 88), (20642, 88), (20643, 91)], &[]),
+    req(
+        3748,
+        3790,
+        40,
+        6850,
+        "C: 40 Rotting Tree Spores",
+        &[(20558, 67)],
+        &[],
+    ),
+    req(
+        3749,
+        3791,
+        40,
+        7250,
+        "C: 40 Trisalim Venom Sacs",
+        &[(20560, 66), (20561, 75)],
+        &[],
+    ),
+    req(
+        3750,
+        3792,
+        50,
+        7160,
+        "C: 50 Totems of Taik Orc",
+        &[(20633, 53), (20634, 99)],
+        &[],
+    ),
+    req(
+        3751,
+        3793,
+        40,
+        6580,
+        "C: 40 Harit Barbed Necklaces",
+        &[(20641, 88), (20642, 88), (20643, 91)],
+        &[],
+    ),
     req(
         3752,
         3794,
@@ -154,22 +408,150 @@ const REQUESTS2: [Request; 21] = [
         &[(20661, 50), (20662, 52), (GREMLIN_FILCHER, 300)],
         &[(20661, GREMLIN_FILCHER, 5), (20662, GREMLIN_FILCHER, 5)],
     ),
-    req(3753, 3795, 30, 13000, "C: 30 Skins of Farkran", &[(20667, 90)], &[]),
-    req(3754, 3796, 40, 7660, "C: 40 Tempest Shards", &[(20589, 49), (GREMLIN_FILCHER, 500)], &[(20589, GREMLIN_FILCHER, 5)]),
-    req(3755, 3797, 40, 7660, "C: 40 Tsunami Shards", &[(20590, 51), (GREMLIN_FILCHER, 500)], &[(20590, GREMLIN_FILCHER, 5)]),
-    req(3756, 3798, 40, 11260, "C: 40 Manes of Pan Ruem", &[(20592, 80), (20598, 100)], &[]),
-    req(3757, 3799, 40, 7660, "C: 40 Hamadryad Shard", &[(20594, 64), (GREMLIN_FILCHER, 500)], &[(20594, GREMLIN_FILCHER, 5)]),
-    req(3758, 3800, 30, 8810, "C: 30 Manes of Vanor Silenos", &[(20682, 70), (20683, 85), (20684, 90)], &[]),
-    req(3759, 3801, 30, 7350, "C: 30 Totems of Tarlk Bugbears", &[(TARLK_BUGBEAR_WARRIOR, 63)], &[]),
-    req(3760, 3802, 1, 8760, "B: Situation Preparation - Overlord Okun of Timak", &[(27159, 100)], &[(20588, 27159, 10)]),
-    req(3761, 3803, 1, 9380, "B: Situation Preparation - Overlord Kakran of Taik", &[(27161, 100)], &[(20634, 27161, 10)]),
-    req(3762, 3804, 40, 17820, "B: 40 Narcissus Soulstones", &[(20639, 86), (GREMLIN_FILCHER, 500)], &[(20639, GREMLIN_FILCHER, 5)]),
-    req(3763, 3805, 20, 17540, "B: 20 Eyes of Deprived", &[(20664, 77)], &[]),
-    req(3764, 3806, 20, 14160, "B: 20 Unicorn Horns", &[(20593, 68), (20599, 86)], &[]),
-    req(3765, 3807, 1, 15960, "B: Golden Mane of Silenos", &[(27163, 100)], &[(20686, 27163, 10)]),
-    req(3766, 3808, 20, 39100, "A: 20 Skulls of Executed Person", &[(20659, 73)], &[]),
-    req(3767, 3809, 1, 39550, "A: Bust of Travis", &[(27162, 100)], &[(20662, 27162, 10)]),
-    req(3768, 3810, 10, 41200, "A: 10 Swords of Cadmus", &[(20676, 64)], &[]),
+    req(
+        3753,
+        3795,
+        30,
+        13000,
+        "C: 30 Skins of Farkran",
+        &[(20667, 90)],
+        &[],
+    ),
+    req(
+        3754,
+        3796,
+        40,
+        7660,
+        "C: 40 Tempest Shards",
+        &[(20589, 49), (GREMLIN_FILCHER, 500)],
+        &[(20589, GREMLIN_FILCHER, 5)],
+    ),
+    req(
+        3755,
+        3797,
+        40,
+        7660,
+        "C: 40 Tsunami Shards",
+        &[(20590, 51), (GREMLIN_FILCHER, 500)],
+        &[(20590, GREMLIN_FILCHER, 5)],
+    ),
+    req(
+        3756,
+        3798,
+        40,
+        11260,
+        "C: 40 Manes of Pan Ruem",
+        &[(20592, 80), (20598, 100)],
+        &[],
+    ),
+    req(
+        3757,
+        3799,
+        40,
+        7660,
+        "C: 40 Hamadryad Shard",
+        &[(20594, 64), (GREMLIN_FILCHER, 500)],
+        &[(20594, GREMLIN_FILCHER, 5)],
+    ),
+    req(
+        3758,
+        3800,
+        30,
+        8810,
+        "C: 30 Manes of Vanor Silenos",
+        &[(20682, 70), (20683, 85), (20684, 90)],
+        &[],
+    ),
+    req(
+        3759,
+        3801,
+        30,
+        7350,
+        "C: 30 Totems of Tarlk Bugbears",
+        &[(TARLK_BUGBEAR_WARRIOR, 63)],
+        &[],
+    ),
+    req(
+        3760,
+        3802,
+        1,
+        8760,
+        "B: Situation Preparation - Overlord Okun of Timak",
+        &[(27159, 100)],
+        &[(20588, 27159, 10)],
+    ),
+    req(
+        3761,
+        3803,
+        1,
+        9380,
+        "B: Situation Preparation - Overlord Kakran of Taik",
+        &[(27161, 100)],
+        &[(20634, 27161, 10)],
+    ),
+    req(
+        3762,
+        3804,
+        40,
+        17820,
+        "B: 40 Narcissus Soulstones",
+        &[(20639, 86), (GREMLIN_FILCHER, 500)],
+        &[(20639, GREMLIN_FILCHER, 5)],
+    ),
+    req(
+        3763,
+        3805,
+        20,
+        17540,
+        "B: 20 Eyes of Deprived",
+        &[(20664, 77)],
+        &[],
+    ),
+    req(
+        3764,
+        3806,
+        20,
+        14160,
+        "B: 20 Unicorn Horns",
+        &[(20593, 68), (20599, 86)],
+        &[],
+    ),
+    req(
+        3765,
+        3807,
+        1,
+        15960,
+        "B: Golden Mane of Silenos",
+        &[(27163, 100)],
+        &[(20686, 27163, 10)],
+    ),
+    req(
+        3766,
+        3808,
+        20,
+        39100,
+        "A: 20 Skulls of Executed Person",
+        &[(20659, 73)],
+        &[],
+    ),
+    req(
+        3767,
+        3809,
+        1,
+        39550,
+        "A: Bust of Travis",
+        &[(27162, 100)],
+        &[(20662, 27162, 10)],
+    ),
+    req(
+        3768,
+        3810,
+        10,
+        41200,
+        "A: 10 Swords of Cadmus",
+        &[(20676, 64)],
+        &[],
+    ),
 ];
 
 /// Every monster any part of the quest listens to, built once.
@@ -233,7 +615,13 @@ fn has(ctx: &QuestCtx, item: i32) -> bool {
 fn goals_met(ctx: &QuestCtx, goals: &[Goal]) -> usize {
     goals
         .iter()
-        .filter(|g| g.items.iter().map(|&i| ctx.quest_items_count(i)).sum::<i64>() >= g.needed)
+        .filter(|g| {
+            g.items
+                .iter()
+                .map(|&i| ctx.quest_items_count(i))
+                .sum::<i64>()
+                >= g.needed
+        })
         .count()
 }
 
@@ -247,7 +635,9 @@ fn take_goal_items(ctx: &mut QuestCtx, goals: &[Goal]) {
 
 /// The highest blood crystal held, `None` without any.
 fn blood_crystal_level(ctx: &QuestCtx) -> Option<usize> {
-    (0..BLOOD_CRYSTALS.len()).rev().find(|&i| has(ctx, BLOOD_CRYSTALS[i]))
+    (0..BLOOD_CRYSTALS.len())
+        .rev()
+        .find(|&i| has(ctx, BLOOD_CRYSTALS[i]))
 }
 
 fn take_blood_crystals(ctx: &mut QuestCtx) {
@@ -267,9 +657,11 @@ fn blood_crystal_to_adena(ctx: &mut QuestCtx, level: Option<usize>) -> bool {
     true
 }
 
-/// Six 5-bit values, the first in the highest bits, as Java's `packInt`.
+/// Packs up to six values of 5 bits each. The first is in the highest bits.
 fn pack_list(list: &[i32; 5]) -> i32 {
-    list.iter().chain(&[0]).fold(0, |packed, &v| (packed << 5) + v)
+    list.iter()
+        .chain(&[0])
+        .fold(0, |packed, &v| (packed << 5) + v)
 }
 
 fn unpack_list(packed: i32) -> [usize; 6] {
@@ -314,8 +706,16 @@ fn draw_offers(ctx: &mut QuestCtx, pins: i64) -> [i32; 5] {
             list[4] = ctx.roll(12);
         }
     } else {
-        list[0] = if ctx.roll(100) < 20 { 12 + ctx.roll(6) } else { ctx.roll(12) };
-        list[1] = if ctx.roll(100) < 5 { 18 + ctx.roll(3) } else { ctx.roll(12) };
+        list[0] = if ctx.roll(100) < 20 {
+            12 + ctx.roll(6)
+        } else {
+            ctx.roll(12)
+        };
+        list[1] = if ctx.roll(100) < 5 {
+            18 + ctx.roll(3)
+        } else {
+            ctx.roll(12)
+        };
         list[2] = ctx.roll(6);
         list[3] = 6 + ctx.roll(6);
         list[4] = ctx.roll(12);
@@ -323,8 +723,7 @@ fn draw_offers(ctx: &mut QuestCtx, pins: i64) -> [i32; 5] {
     list
 }
 
-/// Tor's list page. Java fills five `%reply%` slots from six unpacked
-/// entries; the sixth finds no slot left.
+/// Tor's page with the five requests.
 fn format_list(ctx: &QuestCtx, requests: &[Request]) -> String {
     let mut result = String::from(
         "<html><head><body>Guild Member Tor:<br>%reply%<br>%reply%<br>%reply%<br>%reply%<br>%reply%<br></body></html>",
@@ -362,7 +761,7 @@ fn complete(ctx: &mut QuestCtx, r: &Request) -> bool {
     true
 }
 
-/// `addSpawn(id, npc x/y/z/heading, true, 300000)` at the killed monster.
+/// Spawns the NPC for 5 minutes at the killed monster.
 fn spawn_at_npc(ctx: &mut QuestCtx, npc_id: i32) {
     let npc = ctx.npc;
     if let Some((x, y, z)) = ctx.npc_xyz(npc) {
@@ -519,8 +918,8 @@ impl QuestScript for Q00335TheSongOfTheHunter {
                     return Some(format_list(ctx, &REQUESTS2));
                 }
                 if let Some(id) = event.strip_prefix("30745-request-") {
-                    // Kept CT_0 bug: any listed or unlisted request is handed
-                    // out, as often as asked.
+                    // Any request is handed out, even one that is not on the list, and as
+                    // often as the player asks.
                     let request_id = id.parse::<i32>().ok().filter(|&id| is_valid_request(id))?;
                     ctx.give_items(request_id, 1);
                     return Some(format!("30745-{request_id}.htm"));
@@ -533,7 +932,6 @@ impl QuestScript for Q00335TheSongOfTheHunter {
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         let htmltext = ctx.no_quest_html();
-        // CT_0 never creates the state here, see the module doc.
         ctx.ensure_qs();
         let qs_state = ctx.state();
         let npc_id = ctx.npc_id;
@@ -614,17 +1012,38 @@ impl QuestScript for Q00335TheSongOfTheHunter {
                 }
                 if license1 {
                     if let Some(r) = current_request(ctx, &REQUESTS1) {
-                        return Some(if complete(ctx, r) { "30745_06a.htm" } else { "30745_05.htm" }.into());
+                        return Some(
+                            if complete(ctx, r) {
+                                "30745_06a.htm"
+                            } else {
+                                "30745_05.htm"
+                            }
+                            .into(),
+                        );
                     }
                     if ctx.player_level() < 45 {
                         return Some("30745_01b.htm".into());
                     }
-                    return Some(if has(ctx, TEST_INSTRUCTIONS2) { "30745_03.htm" } else { "30745_03a.htm" }.into());
+                    return Some(
+                        if has(ctx, TEST_INSTRUCTIONS2) {
+                            "30745_03.htm"
+                        } else {
+                            "30745_03a.htm"
+                        }
+                        .into(),
+                    );
                 } else if license2 {
                     let Some(r) = current_request(ctx, &REQUESTS2) else {
                         return Some("30745_03b.htm".into());
                     };
-                    return Some(if complete(ctx, r) { "30745_06b.htm" } else { "30745_05.htm" }.into());
+                    return Some(
+                        if complete(ctx, r) {
+                            "30745_06b.htm"
+                        } else {
+                            "30745_05.htm"
+                        }
+                        .into(),
+                    );
                 }
             }
             _ => {}
@@ -647,7 +1066,10 @@ impl QuestScript for Q00335TheSongOfTheHunter {
         if let Some(goals) = circle {
             for goal in goals {
                 for &(monster, chance) in goal.drops {
-                    if npc_id == monster && ctx.roll(100) < chance && ctx.quest_items_count(goal.items[0]) < goal.needed {
+                    if npc_id == monster
+                        && ctx.roll(100) < chance
+                        && ctx.quest_items_count(goal.items[0]) < goal.needed
+                    {
                         ctx.give_items(goal.items[0], 1);
                     }
                 }
@@ -697,7 +1119,8 @@ impl QuestScript for Q00335TheSongOfTheHunter {
                     }
                 }
             }
-            let request = current_request(ctx, &REQUESTS1).or_else(|| current_request(ctx, &REQUESTS2));
+            let request =
+                current_request(ctx, &REQUESTS1).or_else(|| current_request(ctx, &REQUESTS2));
             if let Some(r) = request {
                 if let Some(&(_, chance)) = r.drops.iter().find(|d| d.0 == npc_id)
                     && ctx.quest_items_count(r.item) < r.count

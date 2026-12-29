@@ -1,12 +1,6 @@
-//! Outbound (server → client) packets. Ported 1:1 from
-//! `gameserver/network/serverpackets`. Each builder returns the serialized body
-//! (opcode + payload, unencrypted); the connection task encrypts and frames it.
-//!
-//! G1 covers only `KeyPacket`; the rest arrive with their milestones.
-//!
-//! The builders are split into per-domain submodules but flattened back into
-//! this module via glob re-exports, so every call site keeps referring to them
-//! as `server_packets::<name>` regardless of which file they live in.
+//! The packets that the server sends. Each function returns one packet with its number, not
+//! yet encrypted. The functions are spread over several files but are all used as
+//! `server_packets::<name>`.
 
 pub mod opcodes;
 
@@ -63,15 +57,14 @@ pub use clan::{
 };
 pub use combat::{
     AttackHit, DieOptions, SOCIAL_ACTION_LEVEL_UP, attack, auto_attack_start, auto_attack_stop,
-    change_wait_type, dice, die, ex_duel_ask_start, ex_duel_end, ex_duel_ready, ex_duel_start,
-    ex_duel_update_user_info, ex_get_boss_record, chair_sit, revive, social_action, wait_type,
+    chair_sit, change_wait_type, dice, die, ex_duel_ask_start, ex_duel_end, ex_duel_ready,
+    ex_duel_start, ex_duel_update_user_info, ex_get_boss_record, revive, social_action, wait_type,
 };
 pub use command_channel::{
     PartyMemberInfoView, ex_ask_join_mpcc, ex_close_mpcc, ex_mpcc_show_party_member_info,
     ex_multi_party_command_channel_info, ex_open_mpcc,
 };
 pub use community_board::{radar_control, show_board, show_board_hide};
-pub use seven_signs::ssq_status;
 pub use door::{door_info, door_status_update, show_town_map, static_object_info};
 pub use effect::{
     earthquake, ex_red_sky, ex_show_screen_message, ex_show_screen_message_npc_string,
@@ -139,14 +132,15 @@ pub use private_store::{
     StoreLine, list_buy, list_sell, manage_list_buy, manage_list_sell, msg_buy, msg_sell,
 };
 pub use quest::{
-    ex_show_quest_info, ex_show_quest_mark, play_music, play_sound, play_sound_at, play_sound_of_type_at,
-    play_tutorial_voice, quest_sounds, tutorial_close_html, tutorial_enable_client_event, tutorial_show_html,
-    tutorial_show_question_mark,
+    ex_show_quest_info, ex_show_quest_mark, play_music, play_sound, play_sound_at,
+    play_sound_of_type_at, play_tutorial_voice, quest_sounds, tutorial_close_html,
+    tutorial_enable_client_event, tutorial_show_html, tutorial_show_question_mark,
 };
 pub use recipe::{
     CraftStatus, recipe_book_item_list, recipe_item_make_info, recipe_shop_item_info,
     recipe_shop_manage_list, recipe_shop_msg, recipe_shop_sell_list,
 };
+pub use seven_signs::ssq_status;
 pub use shortcut::{send_all_macros, send_macro_list, shortcut_init, shortcut_register};
 pub use siege::{
     AttackerEntry, DefenderEntry, siege_attacker_list, siege_defender_list, siege_info,
@@ -177,16 +171,8 @@ pub use warehouse::{
     warehouse_deposit_list, warehouse_withdrawal_list,
 };
 
-/// Java `ServerPacket.PAPERDOLL_ORDER` — the 33-slot equipment write order the
-/// client expects.
-///
-/// It is the base-class default, so it lives here rather than in either packet
-/// that inherits it: `CharSelectionInfo` (`lobby`) and `GMViewCharacterInfo`
-/// (`gm_view`) both write it because neither overrides `getPaperdollOrder()`
-/// the way `CharInfo` does — those overrides stay private to their own files.
-///
-/// `RHand` appears twice (the slot the LRHAND display component reads), and
-/// everything past `Brooch` is post-Interlude and always empty here.
+/// An order of 33 equipment slots, with `RHand` twice. The slots after `Brooch` do not
+/// exist in Interlude.
 pub const PAPERDOLL_ORDER: [crate::model::inventory::PaperdollSlot; 33] = {
     use crate::model::inventory::PaperdollSlot;
     [

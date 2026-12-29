@@ -1,5 +1,4 @@
-//! The Name of Evil - 2 (126) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00126_TheNameOfEvil2/Q00126_TheNameOfEvil2.java`.
+//! Quest 126: The Name of Evil - 2.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -13,7 +12,6 @@ const WARRIOR_GRAVE: i32 = 32122;
 const SHILEN_STONE_STATUE: i32 = 32109;
 const BONEPOWDER: i32 = 8783;
 const EWA: i32 = 729;
-/// `Q00125_TheNameOfEvil1.class.getSimpleName()`.
 const Q125: &str = "Q00125_TheNameOfEvil1";
 
 /// The pages that move the quest from one step to the next.
@@ -38,7 +36,7 @@ const STEPS: &[(&str, i32, i32)] = &[
     ("32114-08.htm", 22, 23),
 ];
 
-/// The song notes: `event → (page, var)`; `if (st.getInt(var) < 1) st.set(var, "1")`.
+/// The song notes: event, page, variable. The variable becomes 1 when the note was read.
 const NOTES: &[(&str, &str, &str)] = &[
     ("DOOne", "32122-26.htm", "DO"),
     ("MIOne", "32122-30.htm", "MI"),
@@ -73,15 +71,9 @@ impl Q00126TheNameOfEvil2 {
         }
     }
 
-    /// `getSongOne` / `getSongTwo` / `getSongTri`: when every note of the
-    /// song is set at `cond`, advance and clear the notes.
-    fn song(
-        ctx: &mut QuestCtx,
-        cond: i32,
-        notes: [&str; 5],
-        fail: &str,
-        ok: &str,
-    ) -> String {
+    /// If every note of the song has been played at this condition, moves the quest on and
+    /// forgets the notes.
+    fn song(ctx: &mut QuestCtx, cond: i32, notes: [&str; 5], fail: &str, ok: &str) -> String {
         if ctx.is_cond(cond) && notes.iter().all(|n| ctx.get_int(n) > 0) {
             ctx.set_cond(cond + 1, true);
             for note in notes {

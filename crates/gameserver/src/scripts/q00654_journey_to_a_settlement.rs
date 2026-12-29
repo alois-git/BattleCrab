@@ -1,5 +1,4 @@
-//! Journey to a Settlement (654) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00654_JourneyToASettlement/Q00654_JourneyToASettlement.java`.
+//! Quest 654: Journey to a Settlement.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -84,7 +83,9 @@ impl QuestScript for Q00654JourneyToASettlement {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if !ctx.other_quest_completed(LAST_IMPERIAL_PRINCE) || ctx.player_level() < MIN_LEVEL {
+                htmltext = if !ctx.other_quest_completed(LAST_IMPERIAL_PRINCE)
+                    || ctx.player_level() < MIN_LEVEL
+                {
                     "31453-00.htm"
                 } else {
                     "31453-01.htm"
@@ -106,7 +107,11 @@ impl QuestScript for Q00654JourneyToASettlement {
         let killer = ctx.player;
         for member in ctx.party_or_self() {
             ctx.retarget(member);
-            if ctx.has_qs() && ctx.is_cond(2) && ctx.within_3d_of_npc(member, DROP_RADIUS) && ctx.roll(100) < DROP_CHANCE {
+            if ctx.has_qs()
+                && ctx.is_cond(2)
+                && ctx.within_3d_of_npc(member, DROP_RADIUS)
+                && ctx.roll(100) < DROP_CHANCE
+            {
                 ctx.give_items(ANTELOPE_SKIN, 1);
                 ctx.set_cond(3, true);
             }

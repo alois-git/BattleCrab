@@ -1,5 +1,4 @@
-//! Millennium Love (156) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00156_MillenniumLove/Q00156_MillenniumLove.java`.
+//! Quest 156: Millennium Love.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

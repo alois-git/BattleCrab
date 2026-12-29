@@ -1,6 +1,5 @@
-//! Port of `FloodProtectedListener`/`GameServerListener`: accepts GS
-//! connections with per-IP flood protection. The rules themselves live in
-//! [`crate::net_flood`], shared with the client listener.
+//! Accepts the connections of game servers. [`crate::net_flood`] limits how fast one
+//! address can connect.
 
 use std::sync::Arc;
 

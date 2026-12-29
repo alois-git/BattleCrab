@@ -1,32 +1,10 @@
-//! Port of `gameserver/util/FloodProtectorAction.java` + `FloodProtectors.java`
-//! — the per-client packet rate limiter.
+//! Limits how often a client may do something.
 //!
-//! # Where the check lives
+//! Each kind of action has its own counter and settings. Tables map the opcodes to these
+//! actions, and [`crate::game_loop::client::dispatch::on_packet`] checks them before the
+//! handler runs. Several opcodes can share an action, such as all kinds of trade.
 //!
-//! Java calls `getClient().getFloodProtectors().canX()` from inside **31
-//! separate client-packet handlers** (CT_0). This port has one dispatch site
-//! where Java has 31, so the check is table-driven instead: [`action_for_opcode`] /
-//! [`action_for_ex_opcode`] map an opcode onto its protector slot and
-//! [`crate::game_loop::client::dispatch::on_packet`] consults it once, before the handler runs.
-//! Same slots, same shared counters (all 17 of Java's `canPerformTransaction`
-//! call sites share one `Transaction` protector, and so do their opcodes here),
-//! but a missed call site is a missing table row rather than a silently
-//! unguarded packet.
-//!
-//! **The one behavioural consequence** of hoisting the check: Java runs each
-//! handler's own early-return validation *first* (`player == null`, an HTML
-//! action that no longer validates, …) and only then consults the protector, so
-//! a packet rejected by that validation never charges the interval. Here it
-//! does. The direction is strictly stricter, and only for packets that were
-//! going to be dropped anyway; no accepted action becomes rejected.
-//!
-//! # What is deliberately not modelled
-//!
-//! Java's `_punishmentInProgress` flag guards against two threads punishing the
-//! same client concurrently. The game loop is single-threaded and the
-//! punishment is applied synchronously inside the same call, so the flag can
-//! never be observed set by another caller — it is left out rather than carried
-//! as a field that is always `false` at every read.
+//! A client that sends too much is ignored, and can be punished by the settings.
 
 use crate::config::flood_protector::{
     FloodAction, FloodProtectorConfig, FloodProtectorsConfig, FloodPunishment,
@@ -37,19 +15,13 @@ use crate::model::punishment::{PunishmentAffect, PunishmentType};
 use crate::network::client_packets::{ex_opcodes as exop, opcodes as cop};
 use crate::world::World;
 
-/// Java `GameTimeTaskManager.MILLIS_IN_TICK` — and the game loop's own `TICK`.
-///
-/// Java's `getGameTicks()` is `World::tick` here: the loop's monotonic 100 ms
-/// counter, which this port already keeps in place of a dedicated game-time
-/// thread. The gate reads *that* rather than the wall clock — as Java does — so
-/// a loop that has overrun its budget does not silently widen every window.
+/// The limits are counted in game ticks and not in real time. A server that falls behind
+/// therefore does not refuse more requests.
 const MILLIS_IN_TICK: i64 = 100;
 
-/// What the caller must do with a request (Java's `boolean` plus the punishment
-/// branch, which needs `&mut World` and so cannot happen inside the counter).
+/// What to do with a request.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FloodOutcome {
-    /// Java `canPerformAction() == true`.
     Allow,
     /// Flooded, under the punishment limit: drop the packet silently.
     Reject,
@@ -63,24 +35,19 @@ impl FloodOutcome {
     }
 }
 
-/// One protector slot's mutable state (Java `FloodProtectorAction`'s three
-/// fields). Held per client, per slot.
+/// The state of one action for one client.
 #[derive(Debug, Clone, Copy, Default)]
 struct ProtectorState {
-    /// Java `_nextGameTick`. `0` = never used, which always passes since the
-    /// tick counter is positive (Java seeds it with the construction-time tick,
-    /// which likewise always passes on the first call).
+    /// The first tick at which the action is allowed again.
     next_tick: i64,
-    /// Java `_count` — requests refused inside the current interval.
+    /// How many requests were refused in the current interval.
     count: i32,
-    /// Java `_logged` — log only the first refusal of an interval.
+    /// Only the first refusal of an interval is logged.
     logged: bool,
 }
 
-/// Java `FloodProtectors`: the whole set of protectors for one client. Lives on
-/// the `Session`, which — like Java's `GameClient` — outlives the connection
-/// state transitions, so a flood cannot be reset by bouncing to the lobby and
-/// back.
+/// The limits of one client. They belong to the session, so going back to the character
+/// selection does not reset them.
 #[derive(Debug, Clone)]
 pub struct FloodProtectors {
     slots: [ProtectorState; FloodAction::COUNT],
@@ -99,11 +66,8 @@ impl FloodProtectors {
         }
     }
 
-    /// Java `FloodProtectorAction.canPerformAction`, minus the GM
-    /// cond-override test (the caller does that — it needs the world) and minus
-    /// applying the punishment (returned instead).
-    ///
-    /// `client` only labels log lines.
+    /// Counts a request and says what to do with it. The caller handles game masters and
+    /// the punishment.
     pub fn can_perform(
         &mut self,
         action: FloodAction,
@@ -111,10 +75,7 @@ impl FloodProtectors {
         now_tick: i64,
         client: u32,
     ) -> FloodOutcome {
-        // `interval <= 0` disables the slot: `next_tick` would never advance
-        // past `now_tick`, so every request passes. The dist ships `UseItem` at
-        // 0 "to match retail". Short-circuited rather than left to the
-        // arithmetic so the intent is legible; the two are equivalent.
+        // An interval of 0 switches the limit off.
         if !cfg.is_enabled() {
             return FloodOutcome::Allow;
         }
@@ -131,10 +92,8 @@ impl FloodProtectors {
             }
             slot.count += 1;
 
-            // Java: `PUNISHMENT_LIMIT > 0 && _count >= PUNISHMENT_LIMIT`. The
-            // count is *not* reset afterwards, so every further flooded request
-            // re-fires the punishment — kept, since `start_punishment` is
-            // idempotent for an existing ban/jail and a kicked client is gone.
+            // The counter keeps running, so every further refused request punishes again.
+            // That does no harm to a client that is already punished.
             if cfg.punishment_limit > 0
                 && slot.count >= cfg.punishment_limit
                 && cfg.punishment_type != FloodPunishment::None
@@ -170,17 +129,9 @@ impl FloodProtectors {
     }
 }
 
-/// The protector slot guarding a plain (single-byte) opcode, or `None` if Java
-/// does not flood-protect that packet.
-///
-/// Every row is one CT_0 `getFloodProtectors().canX()` call site in
-/// `network/clientpackets`. The one CT_0 site without a row is
-/// `RequestEnchantItem`'s `canEnchantItem`: CT_0 never loads the
-/// `EnchantItem` protector's settings (`FloodProtectorConfig.load` has no
-/// line for it), so its interval stays 0 and the check always passes.
+/// The action that limits this opcode, or `None` if it is not limited.
 pub fn action_for_opcode(opcode: u8) -> Option<FloodAction> {
     Some(match opcode {
-        // --- Transaction (CT_0: 17 sites, one shared protector) -------------
         cop::REQUEST_BUY_ITEM
         | cop::REQUEST_BUY_SEED
         | cop::REQUEST_CRYSTALLIZE_ITEM
@@ -199,23 +150,18 @@ pub fn action_for_opcode(opcode: u8) -> Option<FloodAction> {
         | cop::SEND_WARE_HOUSE_WITH_DRAW_LIST
         | cop::TRADE_DONE => FloodAction::Transaction,
 
-        // --- PlayerAction ---------------------------------------------------
         cop::ACTION | cop::ATTACK_REQUEST => FloodAction::PlayerAction,
 
-        // --- CharacterSelect ------------------------------------------------
         cop::CHARACTER_DELETE | cop::CHARACTER_RESTORE | cop::CHARACTER_SELECT => {
             FloodAction::CharacterSelect
         }
 
-        // --- UseItem (disabled on this dist: interval 0) --------------------
         cop::USE_ITEM | cop::REQUEST_PET_USE_ITEM => FloodAction::UseItem,
 
-        // --- Manufacture ----------------------------------------------------
         cop::REQUEST_RECIPE_ITEM_MAKE_SELF | cop::REQUEST_RECIPE_SHOP_MAKE_ITEM => {
             FloodAction::Manufacture
         }
 
-        // --- one-site slots -------------------------------------------------
         cop::REQUEST_DROP_ITEM => FloodAction::DropItem,
         cop::REQUEST_BYPASS_TO_SERVER => FloodAction::ServerBypass,
         cop::MULTI_SELL_CHOOSE => FloodAction::MultiSell,
@@ -233,15 +179,8 @@ pub fn action_for_ex_opcode(sub: u16) -> Option<FloodAction> {
     })
 }
 
-/// The dispatch gate: `true` = run the handler, `false` = drop the packet.
-///
-/// Java's `canPerformAction` opens with the GM escape hatch
-/// (`canOverrideCond(PlayerCondOverride.FLOOD_CONDITIONS)`); this port has no
-/// per-flag cond-override table, and `is_gm()` stands in for "all overrides
-/// enabled" everywhere else, so it stands in here too.
+/// Returns true if the handler may run. Game masters have no limits.
 pub(crate) fn gate(world: &mut World, client_id: u32, action: FloodAction) -> bool {
-    // Java tests `_client.getPlayer() != null` first — a client with no player
-    // attached is never exempt, however privileged the account.
     let gm = world
         .player_oid(client_id)
         .and_then(|oid| world.objects.get_component::<Player>(&oid))
@@ -273,7 +212,6 @@ pub(crate) fn gate(world: &mut World, client_id: u32, action: FloodAction) -> bo
     }
 }
 
-/// Java `FloodProtectorAction.kickPlayer/banAccount/jailChar`.
 fn apply_punishment(
     world: &mut World,
     client_id: u32,
@@ -282,8 +220,8 @@ fn apply_punishment(
 ) {
     let type_name = action.type_name();
     let time_millis = world.cfg.flood_protector.get(action).punishment_time_millis;
-    // Java's `PUNISHMENT_TIME` is already an absolute duration in millis; the
-    // punishment manager wants an absolute expiry, with 0 meaning forever.
+    // The setting is a duration. The punishment needs the time of its end, where 0 means
+    // forever.
     let expiration = if time_millis > 0 {
         commons::util::now_millis() + time_millis
     } else {
@@ -326,7 +264,7 @@ fn apply_punishment(
             );
         }
         FloodPunishment::Jail => {
-            // Java `jailChar` returns early when no player is attached.
+            // Only a character can be sent to jail.
             let Some(char_id) = world.player_oid(client_id).filter(|id| *id > 0) else {
                 return;
             };
@@ -348,25 +286,18 @@ fn apply_punishment(
     }
 }
 
-/// Slots with no opcode row, and why. Asserted by a test so the list cannot
-/// quietly rot. None are opcode-driven, but they are not all dead — Java's
-/// call sites for these live in the **datapack scripts**, not under `java/`
-/// (the same grep blind spot `game_loop::social::chat`'s module header describes).
+/// The actions that no opcode uses, with the reason.
 #[cfg(test)]
 const UNMAPPED_ACTIONS: [FloodAction; 7] = [
-    // `handlers/itemhandlers/RollingDice.java` / `SummonItems.java` call these
-    // two; the port's item handlers do not consult them yet.
+    // These two are checked in the handlers of their items.
     FloodAction::RollDice,
     FloodAction::ItemPetSummon,
-    // `ChatShout`/`ChatTrade` call this only in their `GlobalChatAllowed =
-    // global` branch; this dist ships `on`, so the slot is unreachable here.
+    // Only needed if `GlobalChatAllowed` is `global`.
     FloodAction::GlobalChat,
-    // Handler-driven, not packet-driven: `VillageMaster`'s subclass bypass and
-    // `ChatHeroVoice` (`game_loop::social::chat::hero_voice` calls `gate` directly).
+    // These are checked in their handlers.
     FloodAction::Subclass,
     FloodAction::HeroVoice,
-    // CT_0 keeps these config slots (`FloodProtectors.java`) but Interlude has
-    // no mail or item-auction packets, so nothing ever calls them.
+    // Interlude has no mail and no item auctions.
     FloodAction::SendMail,
     FloodAction::ItemAuction,
 ];
@@ -409,7 +340,6 @@ mod tests {
         );
     }
 
-    /// `interval = 0` is the dist's way of turning a protector off (`UseItem`).
     #[test]
     fn interval_zero_never_refuses() {
         let mut fp = FloodProtectors::new();
@@ -422,7 +352,6 @@ mod tests {
         }
     }
 
-    /// Slots are independent — flooding one must not spend another's budget.
     #[test]
     fn slots_do_not_share_state() {
         let mut fp = FloodProtectors::new();
@@ -442,8 +371,7 @@ mod tests {
         );
     }
 
-    /// The punishment fires on the Nth *refused* request inside one interval,
-    /// not the Nth request overall (Java counts only the refusals).
+    /// Only the refused requests count.
     #[test]
     fn punishment_fires_at_the_limit_of_refusals() {
         let mut fp = FloodProtectors::new();
@@ -483,8 +411,6 @@ mod tests {
         }
     }
 
-    /// A type of `none` disables the punishment even with a limit set — Java
-    /// tests the string against kick/ban/jail and falls through otherwise.
     #[test]
     fn punishment_type_none_never_punishes() {
         let mut fp = FloodProtectors::new();
@@ -524,8 +450,6 @@ mod tests {
         );
     }
 
-    /// Every Java call site must be reachable from the tables, and every slot
-    /// must be either mapped or explicitly accounted for as unmapped.
     #[test]
     fn every_slot_is_mapped_or_explicitly_unmapped() {
         let mapped: std::collections::HashSet<FloodAction> = (0u8..=255)
@@ -543,7 +467,6 @@ mod tests {
         }
     }
 
-    /// Spot-check the mapping against the Java call sites it was derived from.
     #[test]
     fn opcodes_map_to_the_java_call_sites() {
         assert_eq!(
@@ -562,10 +485,8 @@ mod tests {
             action_for_ex_opcode(exop::REQUEST_EX_ENCHANT_SKILL),
             Some(FloodAction::PlayerAction)
         );
-        // The ex-packet envelope itself must not be charged, or every extended
-        // packet would pay twice — once for 0xD0, once for its sub-opcode.
+        // Otherwise such a packet would count twice, for 0xD0 and for its second opcode.
         assert_eq!(action_for_opcode(cop::EX_PACKET), None);
-        // A packet Java does not protect stays unprotected.
         assert_eq!(action_for_opcode(cop::SAY2), None);
     }
 }

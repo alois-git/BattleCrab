@@ -98,8 +98,6 @@ pub(super) async fn save_heroes(db: &DatabaseConnection, heroes: Vec<HeroRow>) {
 }
 
 pub(super) async fn snapshot_olympiad_eom(db: &DatabaseConnection) {
-    // Java runs `TRUNCATE olympiad_nobles_eom` then
-    // `INSERT INTO olympiad_nobles_eom SELECT … FROM olympiad_nobles`.
     warn_err(
         entity::olympiad_nobles_eom::Entity::delete_many()
             .exec(db)
@@ -136,8 +134,10 @@ pub(super) async fn claim_hero(db: &DatabaseConnection, char_id: i32) {
     );
 }
 
-/// The item ids of Java `Hero.DELETE_ITEMS`.
-const HERO_ITEM_IDS: [i32; 12] = [6842, 6611, 6612, 6613, 6614, 6615, 6616, 6617, 6618, 6619, 6620, 6621];
+/// The Wings of Destiny Circlet and the hero weapons.
+const HERO_ITEM_IDS: [i32; 12] = [
+    6842, 6611, 6612, 6613, 6614, 6615, 6616, 6617, 6618, 6619, 6620, 6621,
+];
 
 pub(super) async fn delete_hero_items(db: &DatabaseConnection) {
     use models::sea_orm::sea_query::Query;
@@ -189,7 +189,10 @@ pub(super) async fn save_hero_diary(
     );
 }
 
-pub(super) async fn save_olympiad_fight(db: &DatabaseConnection, fight: entity::olympiad_fights::Model) {
+pub(super) async fn save_olympiad_fight(
+    db: &DatabaseConnection,
+    fight: entity::olympiad_fights::Model,
+) {
     warn_err(
         entity::olympiad_fights::Entity::insert(fight.into_active_model())
             .exec(db)

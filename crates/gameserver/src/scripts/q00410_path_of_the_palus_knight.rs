@@ -1,5 +1,4 @@
-//! Path to a Palus Knight (410) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00410_PathOfThePalusKnight/Q00410_PathOfThePalusKnight.java`.
+//! Quest 410: Path to a Palus Knight.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;

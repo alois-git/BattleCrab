@@ -1,5 +1,4 @@
-//! Chest Caught With A Bait Of Icy Air (28) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00028_ChestCaughtWithABaitOfIcyAir/Q00028_ChestCaughtWithABaitOfIcyAir.java`.
+//! Quest 28: Chest Caught With A Bait Of Icy Air.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

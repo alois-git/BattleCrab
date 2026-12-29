@@ -1,12 +1,8 @@
-//! `l2r-tools msg-color` — a terminal editor for system-message colours.
+//! `l2r-tools msg-color`: edits the colours of system messages in the terminal.
 //!
-//! Opens the `SystemMsg*` table straight out of the client, lets you find
-//! messages by id or by text, and recolour as many as you like.
-//!
-//! The whole session is in memory — nothing on disk changes until you say so.
-//! Closing with unsaved edits asks first, and answering yes packs and
-//! re-encrypts the file back into `system/` so the client reads it. See
-//! [`tools::system_msg`] for the model.
+//! It opens the `SystemMsg*` table of the client, finds messages by id or text, and changes
+//! their colour. Nothing is written until the user saves, which puts the file back into
+//! `system/`. The data is in [`tools::system_msg`].
 
 use super::fail;
 use ratatui::Frame;

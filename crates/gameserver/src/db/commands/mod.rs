@@ -55,15 +55,11 @@ pub(crate) async fn run(
         }
     };
 
-    // `create_if_missing(true)` means a wrong path does not fail — SQLite
-    // happily makes an empty database, and the server then runs against it,
-    // losing every character and account silently. Catch that here rather than
-    // letting it surface hours later as "no such table".
+    // SQLite creates an empty database when the path is wrong, and the server would then
+    // run without any account or character. This check stops it at once.
     //
-    // The usual cause is a relative `URL` resolving somewhere unexpected. It is
-    // resolved against the executable's directory, so the database belongs
-    // beside the binary — not in the datapack, and not in whatever directory
-    // the unit file happened to start the process in.
+    // The usual cause is a relative `URL`. It is resolved against the directory of the
+    // executable, so the database belongs next to it.
     if let Err(e) = verify_schema(&db).await {
         error!(
             "DB thread: {e}\n  URL = {url}\n  relative paths resolve next to the executable, in {}\n\
@@ -74,9 +70,8 @@ pub(crate) async fn run(
         return;
     }
 
-    // Java `IdManager`'s constructor order: clean the orphans first, *then*
-    // walk the tables for used object ids. Doing it the other way round would
-    // reserve ids belonging to rows this is about to delete.
+    // The orphaned rows must go before the used object ids are read, or their ids would
+    // stay reserved.
     if clean_up {
         clean_up_database(&db).await;
     }
@@ -101,10 +96,8 @@ pub(crate) async fn run(
             DbCommand::CreateCharacter { client_id, data } => {
                 let result = create_character(&db, &mut next_id, max_characters, &data).await;
                 if result == CreateResult::Ok {
-                    // CT_0 `initNewChar` ends by sending and caching a fresh
-                    // `CharSelectionInfo`; `CharCreateOk` only follows it. A
-                    // client that selects right after CharCreateOk needs the list
-                    // already cached.
+                    // The new character list must reach the client before `CharCreateOk`. A
+                    // client that selects a character right after it needs the list.
                     reload(&db, &event_tx, client_id, data.account, true).await;
                 }
                 let _ = event_tx.send(DbEvent::CharacterCreated { client_id, result });
@@ -290,9 +283,6 @@ pub(crate) async fn run(
             DbCommand::DeleteItemOfCharacter { char_id, item_id } => {
                 residences::delete_item_of_character(&db, char_id, item_id).await
             }
-            DbCommand::UpdateCastleSide { castle_id, side } => {
-                residences::update_castle_side(&db, castle_id, side).await
-            }
             DbCommand::UpdateCastleShowNpcCrest { castle_id, show } => {
                 residences::update_castle_show_npc_crest(&db, castle_id, show).await
             }
@@ -301,9 +291,6 @@ pub(crate) async fn run(
             }
             DbCommand::UpdateClanCastle { clan_id, castle_id } => {
                 clans::update_clan_castle(&db, clan_id, castle_id).await
-            }
-            DbCommand::UpdateClanBloodAlliance { clan_id, count } => {
-                clans::update_clan_blood_alliance(&db, clan_id, count).await
             }
             DbCommand::SaveBuyListStock {
                 list_id,
@@ -760,15 +747,6 @@ pub(crate) async fn run(
                 )
                 .await
             }
-            DbCommand::StoreBufferScheme {
-                object_id,
-                scheme_name,
-                skills,
-            } => characters::store_buffer_scheme(&db, object_id, scheme_name, skills).await,
-            DbCommand::DeleteBufferScheme {
-                object_id,
-                scheme_name,
-            } => characters::delete_buffer_scheme(&db, object_id, scheme_name).await,
             DbCommand::StoreFavorite {
                 fav_id,
                 player_id,
@@ -796,19 +774,8 @@ pub(crate) async fn run(
     info!("DB thread: stopped.");
 }
 
-/// Drop every item attached to a mail message.
-///
-/// `UPDATE <E> SET … WHERE key = id` — the shape most of the `DbCommand` arms
-/// above reduce to. **One statement**, however many columns are passed: the
-/// arms that set several fields set them together, and issuing a statement per
-/// column would make a half-applied write visible.
-///
-/// `update_many` rather than a loaded `ActiveModel`: the game thread already
-/// holds the authoritative value, so re-reading the row first would be a round
-/// trip to learn something we are about to overwrite. Failures are logged and
-/// swallowed by [`warn_err`], like every other write on this thread — the DB
-/// mirrors live state rather than owning it, so a lost write must not take the
-/// server down with it.
+/// Updates several columns of the rows where `key` equals the id. All columns are set in
+/// one statement, so no other reader sees a half-finished change. A failure is only logged.
 async fn set_cols<E: EntityTrait>(
     db: &DatabaseConnection,
     key: E::Column,

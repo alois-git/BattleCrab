@@ -3,8 +3,7 @@
 
 use super::*;
 
-/// A lethal nuke kills (G9): HP hits 0, the victim is dead, and `Die` with
-/// the to-village flag reaches both sides.
+/// The `Die` packet of both players contains the button "to village".
 #[test]
 fn nuke_kills_at_zero_hp() {
     let (mut world, ..) = cast_test_world();
@@ -42,10 +41,7 @@ fn nuke_kills_at_zero_hp() {
     }
 }
 
-/// An offensive skill lands on a siege gate: `resolve_cast_target` accepts the
-/// door (siege-attackable), the LOS check is skipped for a door target (Java
-/// `canSeeTarget` short-circuit), the pipeline resolves the door's position,
-/// and the magic damage routes to the gate's HP instead of the creature path.
+/// A siege door needs no clear line of sight.
 #[test]
 fn cast_nuke_damages_siege_door() {
     use crate::data::door_data::DoorOpenMethod;
@@ -92,11 +88,7 @@ fn cast_nuke_damages_siege_door() {
     );
 }
 
-/// A mob that dies **mid-chase** must broadcast `StopMove` (Java `doDie` →
-/// `stopMove(null)`) so the client freezes the corpse at the death spot instead
-/// of sliding it toward its last move destination — the lingering selection/
-/// target decal "where the mob died". The `StopMove` carries the mob's current
-/// position and comes before the `Die` broadcast.
+/// Without `StopMove`, the client would let the corpse slide on. It must come before `Die`.
 #[test]
 fn moving_mob_death_broadcasts_stop_move() {
     use crate::game_loop::npc;
@@ -133,7 +125,6 @@ fn moving_mob_death_broadcasts_stop_move() {
         0,
         "StopMove at death y"
     );
-    // Ordering: StopMove precedes Die (Java doDie order).
     let die_idx = packets
         .iter()
         .position(|p| is_for(p, server_packets::opcodes::DIE, npc_oid))
@@ -141,9 +132,6 @@ fn moving_mob_death_broadcasts_stop_move() {
     assert!(stop_idx < die_idx, "StopMove is sent before Die");
 }
 
-/// Nuking a monster with a skill wakes its AI exactly like a melee hit and
-/// kills through the same death path (the "kill a monster with a skill"
-/// half of the G9 gate).
 #[test]
 fn nuke_kills_monster_and_rewards() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -181,10 +169,7 @@ fn nuke_kills_monster_and_rewards() {
         world.objects.has_component::<Casting>(&3001),
         "cast accepted without force-use"
     );
-    // Roll order at cast finish: magic crit (d1000, 999_999 → no crit), the
-    // `MagicFailures` success roll (d100, 0 → lands at full damage against a
-    // level-5 mob), then the drop roll at death (999_999 → fails, so no loot
-    // noise in this test).
+    // The rolls: no magic critical, no resist, and no drop.
     world.force_rolls([999_999, 0, 999_999]);
     advance_world(&mut world, 45);
 
@@ -208,8 +193,7 @@ fn nuke_kills_monster_and_rewards() {
 fn nuke_on_a_far_higher_level_monster_is_resisted_to_one_damage() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-    // A nuke now carries Java's ±10 % `randomMod`; this test compares two
-    // casts, so the spread is switched off rather than averaged out.
+    // The test compares two casts, so the random spread of 10 % is switched off.
     zero_random_damage(&mut world, 3001);
     world
         .objects
@@ -289,10 +273,7 @@ fn nuke_on_a_same_level_monster_deals_full_damage() {
     world.force_rolls([999, 9_999, 9_999]);
     advance_world(&mut world, 45);
 
-    // Full damage overkills, so the mob dies — the exact figure is pinned by
-    // `magic_dam_matches_java_formula`; what matters here is that no level
-    // penalty bit at a 4-level gap (contrast the level-60 case above, which
-    // survives on 1 damage).
+    // With 4 levels of difference, there is no penalty yet.
     assert!(
         nvit(&world, npc_oid).dead,
         "an unpenalized nuke kills a same-level mob"
@@ -384,9 +365,7 @@ fn dagger_blows_deal_damage_and_backstab_requires_flank() {
     );
 }
 
-/// Vampiric Touch (1147, HpDrain) deals magic damage to the mob and heals the
-/// caster by 40% of the HP drained — the regression guard for the whole
-/// `HpDrain` family, which used to cast but deal (and drain) nothing.
+/// Vampiric Touch (1147) heals the caster by 40 % of the damage.
 #[test]
 fn vampiric_touch_deals_damage_and_heals_caster() {
     use crate::game_loop;
@@ -497,14 +476,6 @@ fn a_monsters_drain_heals_it_even_when_the_player_has_cp() {
     );
 }
 
-/// G19 `HealPercent` effect: "Revival" (181, real dist data — a self-target,
-/// 100%-power heal) restores HP on cast. Before this slice every
-/// `HealPercent` skill — including the priest staples Miracle, Benediction,
-/// Restore Life, Touch of Life — parsed to an empty effect list, so the cast
-/// landed but healed nothing. Self-cast rather than on another player only
-/// because that's what this particular skill is — see
-/// `enemy_not_targets_a_friendly_player_but_refuses_a_hostile_one` for
-/// Restore Life healing someone else (its `targetType ENEMY_NOT`).
 #[test]
 fn heal_percent_restores_a_share_of_max_hp() {
     let (mut world, ..) = test_world();
@@ -520,10 +491,7 @@ fn heal_percent_restores_a_share_of_max_hp() {
         .insert(181, 1);
 
     let max_hp = pvit(&world, 5301).max_hp as f64;
-    // Revival's own `<condition name="RemainHpPer">` is `LESS 10` on the
-    // caster — it is the emergency self-heal, and Java refuses it above 10 %.
-    // The fixture used to sit at 20 % and cast anyway, because no condition
-    // was enforced (G34 S1).
+    // Revival works only below 10 % HP.
     let low = max_hp * 0.05;
     world
         .objects
@@ -547,20 +515,9 @@ fn heal_percent_restores_a_share_of_max_hp() {
     );
 }
 
-/// G19 `Lethal` effect: Lethal Blow (344, real dist data — pairs `FatalBlow`
-/// with `fullLethal` 2 / `halfLethal` 8 on CT_0, `stats/skills/00300-00399.xml`)
-/// sets the target's CP to 1 on a landed half-kill — previously dropped, so Backstab/Lethal Blow/Deadly
-/// Blow/Critical Blow/Lethal Shot dealt their (already-ported) damage but
-/// never rolled the bonus kill chance. Force-targets a second player (`ctrl`)
-/// so the assertion (CP → 1) is decoupled from FatalBlow's own HP damage,
-/// which lands first in the same effect list. Every `world.roll` is flooded
-/// with `5` — not just the half-kill roll, since `FatalBlow`'s own land/crit
-/// rolls (and the spawned NPC's periodic AI think tick, present in other
-/// tests in this file) also draw from the same queue ahead of it. 5 sits in
-/// the half-kill band whichever way it is read: CT_0 `Lethal.instant` rolls
-/// once and half-kills on `full(2) <= roll < full + half(10)`, and a
-/// two-roll reading misses `roll < 2` then lands `roll < 8`. (A `0` flood now
-/// lands the *full* lethal, which CT_0's 344 carries and Classic's did not.)
+/// Lethal Blow (344) has a 2 % chance to kill and an 8 % chance for a half kill, which
+/// leaves a player with 1 CP. A roll of 5 gives the half kill. The other rolls of the cast
+/// use up numbers too, so all of them are 5.
 #[test]
 fn lethal_half_kill_sets_player_cp_to_1() {
     let (mut world, ..) = test_world();
@@ -638,19 +595,12 @@ fn lethal_half_kill_sets_player_cp_to_1() {
                 system_message_text(p).as_deref()
                     == Some("Your CP was drained because you were hit with a Half-Kill skill.")
             }),
-        "target sees both Half-Kill messages (CT_0 `sendMessage` literal text)"
+        "target sees both Half-Kill messages"
     );
 }
 
-/// `Lethal.instant`'s closing `calcCounterAttack` — "No matter if lethal
-/// succeeded or not, its reflected", in Java's own words.
-///
-/// Java has exactly two `calcCounterAttack` call sites: `reduceCurrentHp`
-/// (once per damaging skill) and `Lethal.instant`. Every lethal carrier on
-/// this dist pairs Lethal with a damage effect, so both fire and the victim
-/// counters **twice** for one cast. That double is the observable, and it is
-/// Java's behaviour, not a duplicate to suppress — before this, only one
-/// counter fired.
+/// A skill with a lethal chance gives the victim two rolls for a counterattack: one for the
+/// damage and one for the lethal effect, whether it succeeded or not.
 #[test]
 fn a_lethal_cast_counters_twice_because_java_rolls_it_from_both_sites() {
     let (mut world, ..) = test_world();
@@ -725,14 +675,8 @@ fn a_lethal_cast_counters_twice_because_java_rolls_it_from_both_sites() {
     );
 }
 
-/// The other half of `Lethal`: raid bosses are immune (`isLethalable()`),
-/// mirroring the same raid-immunity check `Mute`'s cast-interrupt already
-/// has. A real dist raid boss (CT_0 25362 "Tracker Leader Sharuk", level 23 —
-/// Classic's 3404 is not in CT_0's `stats/npcs` — well under Lethal Blow's
-/// magicLevel 76, so the separate level gate doesn't
-/// interfere) takes `FatalBlow`'s damage but keeps its Force/CP-equivalent
-/// untouched: HP drops from the blow, but never gets forced to 1 or halved
-/// again on top of that by a landed Lethal.
+/// Raid bosses are immune to lethal effects and only take the damage of the blow. This boss
+/// is level 23, so the level difference does not matter here.
 #[test]
 fn lethal_spares_a_raid_boss() {
     let (mut world, ..) = test_world();

@@ -1,9 +1,5 @@
-//! G1 integration test: the transport handshake (`ProtocolVersion` → `KeyPacket`)
-//! and a live encrypted round-trip through the connection task.
-//!
-//! Spins up the real `accept_loop`, drives it with a raw TCP client, and checks
-//! the `KeyPacket` layout, then that a packet encrypted by the client's cipher
-//! is decrypted and forwarded to the game thread byte-for-byte.
+//! Tests the handshake (`ProtocolVersion`, then `KeyPacket`) with a TCP client, and that an
+//! encrypted packet reaches the game thread unchanged.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -15,7 +11,7 @@ use gameserver::network::connection::{NetworkConfig, accept_loop};
 use gameserver::network::{NetEvent, NetEventTx};
 use tokio::net::TcpStream;
 
-/// CT_0 Interlude (`Server.ini` `AllowedProtocolRevisions`).
+/// The Interlude protocol version.
 const PROTOCOL: i32 = 746;
 
 async fn start_server(
@@ -39,8 +35,8 @@ fn cfg() -> NetworkConfig {
         protocol_list: vec![PROTOCOL],
         server_id: 1,
         is_classic: false,
-        // The shipped `Security.ini` defaults, so the transport limits are
-        // exercised by the end-to-end tests rather than bypassed by them.
+        // The defaults of `Security.ini`, so that these tests also run with the connection
+        // limits.
         security: gameserver::config::SecurityConfig::default(),
         drop_packets: false,
         drop_packet_threshold: 0,
@@ -49,7 +45,7 @@ fn cfg() -> NetworkConfig {
 
 fn protocol_version_body(version: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(0x00); // CT_0 PROTOCOL_VERSION opcode
+    w.write_u8(0x00);
     w.write_i32(version);
     w.into_bytes()
 }
@@ -67,9 +63,9 @@ async fn accepts_protocol_and_sends_keypacket() {
         .unwrap()
         .expect("KeyPacket");
 
-    // KeyPacket is the server's first packet → sent in the clear (cipher pass-through).
+    // `KeyPacket` is the first packet of the server and is not encrypted.
     let mut r = PacketReader::new(&reply);
-    assert_eq!(r.read_u8().unwrap(), 0x00, "CT_0 KEY_PACKET opcode");
+    assert_eq!(r.read_u8().unwrap(), 0x00, "KEY_PACKET opcode");
     assert_eq!(r.read_u8().unwrap(), 1, "result = protocol ok");
     let mut key8 = [0u8; 8];
     for b in &mut key8 {
@@ -79,27 +75,21 @@ async fn accepts_protocol_and_sends_keypacket() {
     assert_eq!(r.read_i32().unwrap(), 1, "server id");
     assert_eq!(r.read_u8().unwrap(), 1);
     assert_eq!(r.read_i32().unwrap(), 0, "obfuscation key");
-    assert_eq!(
-        r.remaining(),
-        0,
-        "CT_0 KeyPacket ends at the obfuscation key"
-    );
+    assert_eq!(r.remaining(), 0, "KeyPacket ends at the obfuscation key");
 
     // The game thread must have been told the client connected.
     let ev = net_rx.recv_timeout(Duration::from_secs(1)).unwrap();
     assert!(matches!(ev, GameEvent::Net(NetEvent::Connected { .. })));
 
-    // Now drive an encrypted packet the way the real client would. The client
-    // encrypts its first real packet (AuthLogin) — the KeyPacket-first
-    // pass-through is a server-only quirk. Model that with an enabled cipher and
-    // a fresh out-key (matching the server's fresh in-key on its first decrypt).
+    // Only the server sends its first packet unencrypted. The client encrypts from its
+    // first packet on (`AuthLogin`), so its cipher starts enabled with a new key.
     let key = Encryption::key_from_random(&key8);
     let mut client = Encryption::new();
     client.set_key(&key);
     client.encrypt(&mut Vec::new()); // consume the pass-through (no key shift)
 
     let mut w = PacketWriter::new();
-    w.write_u8(0x08); // CT_0 AUTH_LOGIN opcode (unhandled in G1, just forwarded)
+    w.write_u8(0x08);
     w.write_i32(0xCAFE);
     let plain = w.into_bytes();
     let mut wire = plain.clone();

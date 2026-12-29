@@ -1,8 +1,5 @@
-//! Dorian AI — CT_0 port of
-//! `dist/game/data/scripts/ai/others/Dorian/Dorian.java`.
-//!
-//! Dorian (25332) in the Forest of the Dead breaks the Silver Cross of a
-//! player on step 3 of Q024 Inhabitants of the Forest of the Dead.
+//! Dorian (25332) in the Forest of the Dead breaks the Silver Cross of a player on step 3
+//! of quest 24, Inhabitants of the Forest of the Dead.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 

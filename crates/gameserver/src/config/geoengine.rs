@@ -1,4 +1,4 @@
-//! `GeoEngine.ini` — port of the `GEOENGINE_CONFIG_FILE` block of `Config.java`.
+//! `GeoEngine.ini`.
 
 use commons::config::PropertiesParser;
 
@@ -7,16 +7,13 @@ use crate::geo::path::{PathConfig, parse_buffer_sizes};
 pub const GEOENGINE_CONFIG_FILE: &str = "config/GeoEngine.ini";
 
 pub struct GeoEngineConfig {
-    /// `PathFinding`: 0 = geodata checks disabled, 1 = path node files,
-    /// 2 = cell pathfinding. The Rust port treats any non-zero value as
-    /// "geodata movement checks on + cell pathfinding" (the geo-node file
-    /// variant of mode 1 was never ported — Java's own default is 2).
+    /// 0 turns the geodata checks off. Any other value turns them on, together with the
+    /// path finding.
     pub path_finding: i32,
     /// `GeoDataPath`: directory scanned for `{x}_{y}.l2j` region files.
     pub geodata_path: String,
-    /// `GeoEditPath`: where `//geosave`/`//geosaveall` write edited regions
-    /// (`Config.GEOEDIT_PATH`). Never read back — the server always loads from
-    /// `geodata_path`, so a save is an export for the GM to move over.
+    /// `GeoEditPath`: where `//geosave` and `//geosaveall` write the changed regions. The
+    /// server never reads them from there. To use them, copy them to `geodata_path`.
     pub geoedit_path: String,
     /// The `CellPathFinding` tuning knobs (buffers, weights, postfilter),
     /// handed to the path worker.

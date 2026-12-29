@@ -1,5 +1,4 @@
-//! Relics of the Old Empire (619) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00619_RelicsOfTheOldEmpire/Q00619_RelicsOfTheOldEmpire.java`.
+//! Quest 619: Relics of the Old Empire.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -232,7 +231,12 @@ impl QuestScript for Q00619RelicsOfTheOldEmpire {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "31538-02.htm" } else { "31538-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31538-02.htm"
+                } else {
+                    "31538-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 htmltext = if ctx.quest_items_count(RELICS) >= 1000 {

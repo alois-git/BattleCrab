@@ -1,5 +1,4 @@
-//! Bard's Mandolin (362) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00362_BardsMandolin/Q00362_BardsMandolin.java`.
+//! Quest 362: Bard's Mandolin.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -50,8 +49,8 @@ impl QuestScript for Q00362BardsMandolin {
         if !ctx.has_qs() {
             return Some(event.to_string());
         }
-        // CT_0 writes `a || b && c`, which checks cond 5 only for "-8" and
-        // lets "30957-7.htm" pay in any state; fixed to need cond 5 for both.
+        // Both pages need condition 5. The original script checks it only for the second
+        // one.
         if event == "30957-3.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
             ctx.start_quest();
         } else if (event == "30957-7.htm" || event == "30957-8.htm") && ctx.is_cond(5) {
@@ -67,7 +66,12 @@ impl QuestScript for Q00362BardsMandolin {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30957-2.htm" } else { "30957-1.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30957-2.htm"
+                } else {
+                    "30957-1.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();

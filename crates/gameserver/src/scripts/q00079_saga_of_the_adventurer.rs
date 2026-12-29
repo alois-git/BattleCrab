@@ -1,6 +1,6 @@
-//! Saga of the Adventurer (79) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00079_SagaOfTheAdventurer/Q00079_SagaOfTheAdventurer.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 79: Saga of the Adventurer.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00079_SagaOfTheAdventurer",
         description: "Saga of the Adventurer",
         html_dir: "quests/Q00079_SagaOfTheAdventurer",
-        npc: [31603, 31584, 31579, 31615, 31619, 31646, 31647, 31651, 31654, 31655, 31658, 31616],
-        items: [7080, 7516, 7081, 7494, 7277, 7308, 7339, 7370, 7401, 7432, 7102, 0],
+        npc: [
+            31603, 31584, 31579, 31615, 31619, 31646, 31647, 31651, 31654, 31655, 31658, 31616,
+        ],
+        items: [
+            7080, 7516, 7081, 7494, 7277, 7308, 7339, 7370, 7401, 7432, 7102, 0,
+        ],
         mob: [27299, 27228, 27302],
         guardian: 27214,
         class_id: 93,

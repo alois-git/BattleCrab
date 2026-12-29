@@ -111,8 +111,8 @@ pub(crate) fn on_pet_name_checked(
     super::broadcast_summon_info(world, pet_oid, false);
 }
 
-/// Java `Pet.setName`. The collar is marked too, so that the client can tell
-/// the collar of a named pet from the others.
+/// Names the pet. The collar is marked too, so that the client can show which collars
+/// belong to a named pet.
 pub(super) fn set_pet_name(world: &mut World, owner_oid: i32, pet_oid: i32, name: String) {
     let Some(collar_object_id) = world
         .objects

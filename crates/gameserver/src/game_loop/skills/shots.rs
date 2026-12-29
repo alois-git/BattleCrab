@@ -8,7 +8,6 @@ use crate::model::skill::Skill;
 use crate::model::{Player, ShotType};
 use crate::world::World;
 
-/// Whether the player, pet or servitor has this shot charged.
 pub(crate) fn is_shot_charged(world: &World, caster_oid: i32, shot: ShotType) -> bool {
     if let Some(player) = world.objects.get_component::<Player>(&caster_oid) {
         return player.is_charged_shot(shot);
@@ -20,17 +19,15 @@ pub(crate) fn is_shot_charged(world: &World, caster_oid: i32, shot: ShotType) ->
             ShotType::Soulshots => charged.soulshot,
             ShotType::Spiritshots => charged.spiritshot,
             ShotType::BlessedSpiritshots => charged.blessed_spiritshot,
-            // Summons have no fishing shots.
             _ => false,
         })
 }
 
-/// The end of CT_0 `Skill.activateSkill`: a magic skill spends the blessed
-/// spiritshot if there is one, otherwise the spiritshot. A skill with a
-/// physical damage effect spends the soulshot. Any other skill spends nothing.
+/// Uses up the shot of a cast. A magic skill uses the blessed spiritshot, or else the
+/// spiritshot. A skill with physical damage uses the soulshot. Other skills use nothing.
 ///
-/// Call it once per cast, after the last effect, so that every target of an
-/// area skill gets the bonus.
+/// Call it once per cast, after the last effect, so that every target of an area skill gets
+/// the bonus.
 pub(crate) fn spend_skill_shot(world: &mut World, caster_oid: i32, skill: &Skill) {
     let shot = if skill.uses_spiritshot() {
         if is_shot_charged(world, caster_oid, ShotType::BlessedSpiritshots) {
@@ -54,9 +51,8 @@ pub(crate) fn spend_skill_shot(world: &mut World, caster_oid: i32, skill: &Skill
     };
 }
 
-/// CT_0 `rechargeShots(skill.useSoulShot(), skill.useSpiritShot())`: charge
-/// the kind of shot this skill uses, if automatic use is on. A shot that is
-/// already charged costs nothing.
+/// Charges the kind of shot that this skill uses, if the player uses it automatically. A
+/// shot that is already charged costs nothing.
 pub(crate) fn recharge_skill_shots(world: &mut World, caster_oid: i32, skill: &Skill) {
     let (soulshot, spiritshot) = (skill.uses_soulshot(), skill.uses_spiritshot());
     if !is_npc_oid(caster_oid) {

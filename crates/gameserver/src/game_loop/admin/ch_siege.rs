@@ -1,6 +1,5 @@
-//! CT_0 `AdminCHSiege`: the `//chsiege_*` commands behind the siegable-hall
-//! page (`html/admin/siegablehall.htm`). Every command names the hall first;
-//! the page comes back after each one that gets past the checks.
+//! The `//chsiege_*` commands and their page (`html/admin/siegablehall.htm`) for the sieges
+//! of clan halls. The first argument is always the hall.
 
 use crate::game_loop::combat::target;
 use crate::game_loop::hall_siege;
@@ -115,7 +114,7 @@ pub(super) fn admin_chsiege(
     send_hall_page(world, client_id, raw_id, hall_id);
 }
 
-/// `getHall`: the siegable hall of a numeric id.
+/// The siegable clan hall with this id.
 fn find_hall(world: &World, client_id: u32, raw_id: &str) -> Option<i32> {
     let hall_id = parse_int(raw_id);
     if hall_id == 0 {
@@ -129,7 +128,7 @@ fn find_hall(world: &World, client_id: u32, raw_id: &str) -> Option<i32> {
     Some(hall_id)
 }
 
-/// CT_0 `parseInt`: 0 for anything that is not a number.
+/// 0 for anything that is not a number.
 fn parse_int(raw: &str) -> i32 {
     raw.parse().unwrap_or(0)
 }
@@ -188,11 +187,9 @@ fn pick_clan(
     Some(clan_id)
 }
 
-/// `setSiegeDate <DD-MM-YYYY;HH:MM>`, with CT_0's checks: its month is
-/// counted from 0, so January is refused, March has 28 days and a
-/// thirteenth month rolls into the next year; hour 0 is refused and hour 24
-/// is midnight of the next day. The date is on the server's
-/// wall clock.
+/// `setSiegeDate <DD-MM-YYYY;HH:MM>`, in the time of the server. The check is odd: January
+/// and hour 0 are refused, March has only 28 days, month 13 is January of the next year,
+/// and hour 24 is midnight of the next day.
 fn set_siege_date(world: &mut World, client_id: u32, hall_id: i32, raw: Option<&&str>) {
     if !world.hall_sieges[&hall_id].is_registering() {
         send_message(
@@ -250,8 +247,8 @@ fn set_siege_date(world: &mut World, client_id: u32, hall_id: i32, raw: Option<&
     hall_siege::set_next_siege(world, hall_id, date);
 }
 
-/// A lenient `Calendar.set`: a month past December or a day past the
-/// month's end carries over. `month` counts from 0.
+/// A month after December or a day after the end of the month carries over. `month` counts
+/// from 0.
 fn lenient_date(year: i32, month: i32, day: i32, hour: i32, minute: i32) -> i64 {
     let month_index = i64::from(year) * 12 + i64::from(month);
     let (year, month) = (month_index.div_euclid(12), month_index.rem_euclid(12) + 1);
@@ -261,7 +258,6 @@ fn lenient_date(year: i32, month: i32, day: i32, hour: i32, minute: i32) -> i64 
         + i64::from(minute) * MILLIS_PER_MINUTE
 }
 
-/// `sendSiegableHallPage`.
 fn send_hall_page(world: &World, client_id: u32, raw_id: &str, hall_id: i32) {
     let owner = world
         .clans
@@ -290,12 +286,12 @@ mod tests {
             lenient_date(2027, 4, 10, 20, 30),
             day(2027, 5, 10) + 20 * MILLIS_PER_HOUR + 30 * MILLIS_PER_MINUTE
         );
-        // CT_0's thirteenth month is January of the next year.
+        // Month 13 is January of the next year.
         assert_eq!(
             lenient_date(2027, 12, 3, 1, 0),
             day(2028, 1, 3) + MILLIS_PER_HOUR
         );
-        // February 30th is March 2nd, and hour 24 the next midnight.
+        // February 30th becomes March 2nd, and hour 24 the next midnight.
         assert_eq!(lenient_date(2027, 1, 30, 24, 0), day(2027, 3, 3));
     }
 }

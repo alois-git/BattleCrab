@@ -225,7 +225,7 @@ pub fn load_siege_schedule(file_path: &str) -> SiegeSchedule {
     schedule
 }
 
-/// Day name → `Mon=0..Sun=6`.
+/// 0 for Monday to 6 for Sunday.
 fn weekday_from_name(name: &str) -> Option<u32> {
     Some(match name.to_ascii_uppercase().as_str() {
         "MONDAY" => 0,

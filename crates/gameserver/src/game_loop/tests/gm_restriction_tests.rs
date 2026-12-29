@@ -1,12 +1,5 @@
-//! `General.ini`'s GM-restriction family — the keys that decide what a GM's
-//! `PlayerCondOverride` grid actually exempts them from.
-//!
-//! Three of them (`GMSkillRestriction`, `GMItemRestriction`,
-//! `GMTradeRestrictedItems`) read as though they *grant* GM powers and in fact
-//! **withdraw** them: Java's guard is `canOverrideCond(...) && !Config.KEY`, so
-//! setting the key to `True` is what stops the override applying. This dist
-//! sets two of the three, which is why the port letting GMs bypass everything
-//! was a divergence rather than a convenience.
+//! The settings of `General.ini` that restrict GMs. `GMSkillRestriction` and
+//! `GMItemRestriction` take exceptions away from GMs when they are on.
 
 use super::*;
 use crate::game_loop::skills::conditions;
@@ -27,8 +20,7 @@ fn level_gated_skill() -> Skill {
     skill
 }
 
-/// `Darin's Letter` — undroppable **and** a quest item, so one item exercises
-/// both gates the key covers.
+/// Darin's Letter cannot be dropped and is a quest item too, so it tests both checks.
 const BOUND_QUEST_ITEM: i32 = 687;
 
 /// `RequestDropItem` for `item_oid` at an explicit location.
@@ -54,13 +46,8 @@ fn gm_world() -> World {
     world
 }
 
-/// **The divergence this cluster was opened for.** `GMSkillRestriction` is
-/// **True** on this dist, which means a GM is bound by every skill condition
-/// like anyone else. The port skipped them all, behind a comment asserting the
-/// key was off.
-///
-/// The `False` branch is asserted too, because a check that always refuses
-/// would satisfy the `True` half on its own.
+/// With `GMSkillRestriction` on, a GM needs to meet the conditions of a skill like any
+/// player.
 #[test]
 fn gm_skill_restriction_true_binds_a_gm_to_skill_conditions() {
     for (key, expect_allowed) in [(true, false), (false, true)] {
@@ -82,12 +69,8 @@ fn gm_skill_restriction_true_binds_a_gm_to_skill_conditions() {
     }
 }
 
-/// The override is what the key gates, not the access level — so a GM who
-/// clears `SKILL_CONDITIONS` with `//set_exception 2` is bound by conditions
-/// even with `GMSkillRestriction` off.
-///
-/// Pinned because reading the access level directly (which the port did) gives
-/// the same answer in every test above and a different one here.
+/// The exception decides and not the access level. `//set_exception 2` removes it from the
+/// GM.
 #[test]
 fn the_exemption_follows_the_override_not_the_access_level() {
     let mut world = gm_world();
@@ -110,12 +93,7 @@ fn the_exemption_follows_the_override_not_the_access_level() {
     );
 }
 
-/// `GMRestartFighting` (**True** here) — the one key in the family that grants
-/// rather than restricts: a GM may log out mid-fight, an ordinary player may
-/// not.
-///
-/// All four combinations are covered, because the interesting failure is a
-/// gate that exempts everyone or no one.
+/// With `GMRestartFighting` on, a GM may leave the game during a fight.
 #[test]
 fn gm_restart_fighting_exempts_only_a_gm_and_only_while_set() {
     for (key, access, expect_can_logout) in [
@@ -131,9 +109,8 @@ fn gm_restart_fighting_exempts_only_a_gm_and_only_while_set() {
         drain(&mut rx);
 
         on_packet(&mut world, 1, vec![cop::REQUEST_RESTART]);
-        // `RestartResponse` goes out on **both** paths (Java sends TRUE as well
-        // as FALSE), so the packet says nothing. What distinguishes them is
-        // whether the character actually left the world.
+        // The client gets a `RestartResponse` in both cases, so the test checks whether the
+        // character left the world.
         let still_in_world = world.objects.has_component::<Player>(&7305);
         assert_eq!(
             !still_in_world, expect_can_logout,
@@ -142,13 +119,7 @@ fn gm_restart_fighting_exempts_only_a_gm_and_only_while_set() {
     }
 }
 
-/// `GMTradeRestrictedItems` (**False** here) and the drop gate. Java exempts on
-/// `canOverrideCond(DROP_ALL_ITEMS) && GM_TRADE_RESTRICTED_ITEMS`, covering
-/// **both** the undroppable gate and the quest-item gate.
-///
-/// The dist value means a GM currently may not drop either, which is what the
-/// port already did — so the test exists to pin the *other* branch, the one an
-/// operator reaches by turning the key on.
+/// With `GMTradeRestrictedItems` on, a GM can drop bound items and quest items.
 #[test]
 fn gm_trade_restricted_items_gates_dropping_bound_and_quest_items() {
     for key in [false, true] {
@@ -179,9 +150,7 @@ fn gm_trade_restricted_items_gates_dropping_bound_and_quest_items() {
     }
 }
 
-/// `GMShowAnnouncerName` (**False** here) appends ` [Name]` to `//announce`,
-/// and Java deliberately leaves `//announce_screen` alone — the screen message
-/// has no room for it and returns before the append.
+/// `GMShowAnnouncerName` adds the name to `//announce`, but never to `//announce_screen`.
 #[test]
 fn the_announcer_name_is_appended_only_when_set_and_never_on_screen() {
     let mut world = gm_world();
@@ -207,10 +176,8 @@ fn the_announcer_name_is_appended_only_when_set_and_never_on_screen() {
     assert!(!screen_named, "announce_screen is exempt in Java");
 }
 
-/// `UseSuperHasteAsGMSpeed` (**False** here) makes `//gmspeed <n>` forward to
-/// `//superhaste <n>` — a different effect entirely: the super-haste *skill*
-/// rather than a run-speed multiplier. The argument is reinterpreted with it,
-/// which is why the two branches have to be told apart by what they change.
+/// With `UseSuperHasteAsGMSpeed` on, `//gmspeed <n>` works like `//superhaste <n>` and uses
+/// the skill instead of the speed multiplier.
 #[test]
 fn use_super_haste_as_gm_speed_redirects_the_command() {
     // Off: the multiplier moves.
@@ -241,19 +208,15 @@ fn use_super_haste_as_gm_speed_redirects_the_command() {
     );
 }
 
-/// `GMDebugHtmlPaths` (**True** here): a GM is told the path of every html the
-/// server serves them, and an ordinary player is not.
-///
-/// Java prints `newPath.substring(5)` — the path without its leading `data/`,
-/// as a datapack author would write it.
+/// With `GMDebugHtmlPaths` on, a GM sees the path of every page, without the leading
+/// `data/`.
 #[test]
 fn a_gm_is_shown_the_path_of_every_html_served_to_them() {
     for (access, expect_line) in [(GM_LEVEL, true), (0, false)] {
         let mut world = gm_world();
         world.data.root = crate::data::DIST_GAME.to_string();
-        // `test_world` leaves this off deliberately: it is `True` on the dist
-        // and in Java, but switching it on globally would add a chat line to
-        // every packet-exact admin fixture that opens a dialog.
+        // The test world has this off, because the additional chat line would disturb other
+        // tests.
         world.cfg.general.gm_debug_html_paths = true;
         let mut rx = ingame_player_access(&mut world, 1, 7311, access);
         drain(&mut rx);
@@ -287,13 +250,7 @@ fn the_html_path_line_is_off_when_the_key_is() {
     assert!(drain(&mut rx).is_empty());
 }
 
-/// `DefaultAccessLevel` (**0** here) promotes a character resolving to level 0,
-/// behind Java's `> 0` guard. The guard is the feature: without it every
-/// character would be re-resolved through the table, and a `0` in the config
-/// would read as "promote everyone to 0" rather than "promote nobody".
-///
-/// An undefined level falls back to 0 rather than granting a tier that does not
-/// exist.
+/// A default access level of 0 changes nobody. A level that does not exist counts as 0.
 #[test]
 fn default_access_level_promotes_only_when_above_zero_and_defined() {
     let admin = crate::data::AdminData::load_from(crate::data::DIST_GAME);
@@ -313,11 +270,8 @@ fn default_access_level_promotes_only_when_above_zero_and_defined() {
         0,
         "an undefined default falls back to 0"
     );
-    // The `> 0` guard is what makes a **negative** default harmless, and this
-    // is the case that shows why it is a guard rather than an optimisation:
-    // `AdminData.access_level` folds every negative to `-1`, the banned tier,
-    // so without it a mistyped `DefaultAccessLevel = -1` would ban every
-    // character on the server at login.
+    // Every negative level means banned, so a default of -1 would ban every character
+    // without this check.
     assert_eq!(
         admin.effective_access_level(0, -1),
         0,

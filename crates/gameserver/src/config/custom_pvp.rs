@@ -1,8 +1,5 @@
-//! `Custom/PvpRewardItem.ini`, `Custom/PvpTitleColor.ini`,
-//! `Custom/RandomSpawns.ini`, `Custom/ChatModeration.ini` and
-//! `Custom/NoblessMaster.ini` — the moderate tier of the G33 `Custom/*.ini`
-//! audit (`PLAN_G33_CUSTOM_INI_AUDIT.md`). All five are enabled on this
-//! dist and live in Java.
+//! `Custom/PvpRewardItem.ini`, `Custom/PvpTitleColor.ini`, `Custom/RandomSpawns.ini`,
+//! `Custom/ChatModeration.ini` and `Custom/NoblessMaster.ini`.
 
 use std::collections::HashSet;
 
@@ -14,31 +11,28 @@ pub const RANDOM_SPAWNS_CONFIG_FILE: &str = "config/Custom/RandomSpawns.ini";
 pub const CHAT_MODERATION_CONFIG_FILE: &str = "config/Custom/ChatModeration.ini";
 pub const NOBLESS_MASTER_CONFIG_FILE: &str = "config/Custom/NoblessMaster.ini";
 
-/// `Custom/PvpRewardItem.ini` — an item paid to the killer on a PvP or PK kill.
-/// **300 000 adena per PvP kill** on this dist; the PK arm ships off.
+/// `Custom/PvpRewardItem.ini`: an item for the killer after a PvP or PK kill.
 #[derive(Debug, Clone)]
 pub struct PvpRewardConfig {
-    /// `RewardPvpItem` (True here) — pay out when the victim was **flagged**.
+    /// Reward for killing a flagged player.
     pub reward_pvp: bool,
     pub pvp_item_id: i32,
     pub pvp_item_amount: i64,
     /// `RewardPvpItemMessage` — send the "you obtained" line with it.
     pub pvp_message: bool,
-    /// `RewardPkItem` (False here) — pay out when the victim was *not* flagged,
-    /// i.e. the killer is a PK.
+    /// `RewardPkItem`: also gives the reward for killing a player who was not flagged.
     pub reward_pk: bool,
     pub pk_item_id: i32,
     pub pk_item_amount: i64,
     pub pk_message: bool,
-    /// `DisableRewardsInInstances` / `DisableRewardsInPvpZones` (both True) —
-    /// one shared guard covering *both* rewards, checked before either.
+    /// `DisableRewardsInInstances` and `DisableRewardsInPvpZones`. They apply to both
+    /// rewards.
     pub disable_in_instances: bool,
     pub disable_in_pvp_zones: bool,
 }
 
 impl Default for PvpRewardConfig {
     fn default() -> Self {
-        // Java `Config`'s defaults for an absent file.
         Self {
             reward_pvp: false,
             pvp_item_id: 57,
@@ -84,19 +78,16 @@ impl PvpRewardConfig {
 #[derive(Debug, Clone)]
 pub struct PvpRank {
     pub kills: i32,
-    /// Java stores the colour as an int decoded from a **BBGGRR** hex string —
-    /// the client's byte order, not RGB.
+    /// The color in the byte order of the client: blue, green, red.
     pub color: i32,
     pub title: String,
 }
 
-/// `Custom/PvpTitleColor.ini` — a five-rung ladder that renames and recolours a
-/// player's title as their PvP count climbs.
+/// `Custom/PvpTitleColor.ini`: players get another title and color as their PvP kills grow.
 #[derive(Debug, Clone, Default)]
 pub struct PvpTitleColorConfig {
-    /// `EnablePvPColorSystem` (True here).
     pub enabled: bool,
-    /// The five rungs, ascending. Java hard-codes exactly five.
+    /// The five ranks, lowest first.
     pub ranks: Vec<PvpRank>,
 }
 
@@ -109,7 +100,6 @@ impl PvpTitleColorConfig {
     }
 
     pub fn from_parser(p: &PropertiesParser) -> Self {
-        // CT_0's shipped ladder, as the defaults.
         const SHIPPED: [(i32, &str, &str); 5] = [
             (500, "9C9C9C", "Sergeant"),
             (1000, "696969", "Lieutenant"),
@@ -131,8 +121,7 @@ impl PvpTitleColorConfig {
         }
     }
 
-    /// The rung `pvp_kills` earns, or `None` below the first. Java's chain of
-    /// `>= amountN && < amountN+1` tests, with the last one open-ended.
+    /// The highest rank that this number of kills earns, or `None` below the first.
     pub fn rank_for(&self, pvp_kills: i32) -> Option<&PvpRank> {
         if !self.enabled {
             return None;
@@ -144,22 +133,17 @@ impl PvpTitleColorConfig {
     }
 }
 
-/// Java `Integer.decode("0x" + value)` on a `BBGGRR` string.
 fn parse_hex_color(raw: &str) -> i32 {
     i32::from_str_radix(raw.trim(), 16).unwrap_or(0)
 }
 
-/// `Custom/RandomSpawns.ini` — jitter a monster's spawn point so a camp is not
-/// pinned to the same coordinates every respawn.
+/// `Custom/RandomSpawns.ini`: monsters appear at a random point near their spawn point.
 #[derive(Debug, Clone, Default)]
 pub struct RandomSpawnsConfig {
-    /// `EnableRandomMonsterSpawns` (True here).
     pub enabled: bool,
-    /// `MaxSpawnMobRange` (100). Java's minimum is its negative, so the offset
-    /// is symmetric about the spawn point.
+    /// A monster spawns at most this far from its spawn point, in each direction.
     pub max_range: i32,
-    /// `MobsSpawnNotRandom` — ids that keep their exact coordinates (raid
-    /// minions, quest chests, the Four Sepulchers' furniture …).
+    /// `MobsSpawnNotRandom`: monsters that always appear exactly at their spawn point.
     pub never_random: HashSet<i32>,
 }
 
@@ -184,23 +168,18 @@ impl RandomSpawnsConfig {
 /// `Custom/ChatModeration.ini` + `Custom/NoblessMaster.ini`.
 #[derive(Debug, Clone)]
 pub struct CustomNpcConfig {
-    /// `ChatAdmin` (True here) — the `.banchat`/`.unbanchat` voiced commands,
-    /// gated on the same access table as the `//` form.
+    /// `ChatAdmin`: allows `.banchat` and `.unbanchat`. The player needs the same access
+    /// level as for the `//` commands.
     pub chat_admin: bool,
-    /// `Enabled` — the Noblesse Master NPC grants nobless for a level.
-    ///
-    /// **Reachable only if spawned.** The npc template (1003000, "Kadmos")
-    /// ships in `stats/npcs/custom/`, but *no spawn file places it* — so on an
-    /// untouched dist the only way to meet him is `//spawn 1003000`. Java is in
-    /// exactly the same position; the feature is ported so that a GM spawn or
-    /// an operator's own spawn file behaves the same in both.
+    /// The Noblesse Master sells the noblesse status from a certain level on. No spawn file
+    /// places this NPC (1003000), so a GM has to spawn it.
     pub nobless_master_enabled: bool,
     pub nobless_master_level: i32,
     /// `ItemId` / `ItemCount` — the price of the nobless (none when the
     /// count is 0).
     pub nobless_master_item_id: i32,
     pub nobless_master_item_count: i64,
-    /// `RewardTiara` — also hand over the Noblesse Tiara (7694).
+    /// `RewardTiara`: also gives the Noblesse Tiara (7694).
     pub nobless_master_tiara: bool,
 }
 
@@ -244,7 +223,7 @@ mod tests {
     #[test]
     fn dist_values_load() {
         let pvp = PvpRewardConfig::load_from(DIST);
-        assert!(!pvp.reward_pvp, "RewardPvpItem = False (CT_0)");
+        assert!(!pvp.reward_pvp, "RewardPvpItem = False");
         assert_eq!((pvp.pvp_item_id, pvp.pvp_item_amount), (57, 1000));
         assert!(!pvp.reward_pk, "the PK arm ships off");
         assert!(pvp.disable_in_instances && pvp.disable_in_pvp_zones);
@@ -267,7 +246,7 @@ mod tests {
     #[test]
     fn the_pvp_ladder_picks_the_right_rung() {
         let mut cfg = PvpTitleColorConfig::load_from(DIST);
-        assert!(!cfg.enabled, "EnablePvPColorSystem = False (CT_0)");
+        assert!(!cfg.enabled, "EnablePvPColorSystem = False");
         cfg.enabled = true;
         assert!(cfg.rank_for(499).is_none(), "below the first rung");
         assert_eq!(cfg.rank_for(500).unwrap().title, "Sergeant");

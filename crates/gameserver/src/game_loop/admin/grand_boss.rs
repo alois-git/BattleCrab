@@ -1,7 +1,6 @@
-//! `AdminGrandBoss` — the Game panel's "Grand Boss Info" button. `//grandboss`
-//! opens a boss menu; `//grandboss <id>` shows one boss's status / respawn time
-//! / players-in-zone from [`crate::model::grand_boss`]. The buttons on
-//! the pages of Antharas and Baium give orders to their scripts.
+//! `//grandboss`: lists the grand bosses, and `//grandboss <id>` shows the state, the
+//! respawn time and the players in the lair of one. The pages of Antharas and Baium also
+//! have buttons that give orders to their scripts.
 
 use super::send_message;
 use crate::game_loop::npc::bosses::common::AdminOrder;
@@ -9,7 +8,6 @@ use crate::scripts::antharas::{self, ANTHARAS, NEST_ZONE};
 use crate::scripts::baium::{self, BAIUM, ROOF_ZONE};
 use crate::world::World;
 
-// Boss NPC ids (Java `AdminGrandBoss` constants).
 const VALAKAS: i32 = 29028;
 const VALAKAS_ZONE: i32 = 70052;
 const ZAKEN_ZONE: i32 = 70053;
@@ -25,27 +23,25 @@ const PANEL_BOSSES: [i32; 8] = [
     ANTHARAS, VALAKAS, BAIUM, QUEENANT, ORFEN, CORE, ZAKEN, FRINTEZZA,
 ];
 
-/// `//grandboss` — no arg opens the boss list; `//grandboss <id>` shows one
-/// boss's status page (Java `AdminGrandBoss.admin_grandboss`).
+/// `//grandboss`: the list of bosses, or the page of one with `<id>`.
 pub(super) fn admin_grandboss(world: &mut World, client_id: u32, args: &[&str]) {
     match args.first() {
         None => super::menu::show_admin_html(world, client_id, "grandboss/grandboss.htm"),
         Some(id_str) => match id_str.parse::<i32>() {
             Ok(id) => manage_html(world, client_id, id),
-            // Java `Integer.parseInt` throws → dispatcher catch (no page shown).
             Err(_) => exec_exception_nfe(world, client_id, "admin_grandboss", args, id_str),
         },
     }
 }
 
-/// Java `AdminGrandBoss.manageHtml`: render one boss's status page.
+/// Shows the page of one boss.
 fn manage_html(world: &mut World, client_id: u32, boss_id: i32) {
     if !PANEL_BOSSES.contains(&boss_id) {
         send_message(world, client_id, "Wrong ID!");
         return;
     }
 
-    // Java `GrandBossManager.getStatus` → -1 when the boss isn't stored.
+    // -1 means that nothing is stored for this boss.
     let status = world
         .grand_bosses
         .get(&boss_id)
@@ -69,8 +65,7 @@ fn manage_html(world: &mut World, client_id: u32, boss_id: i32) {
         _ => unreachable!(),
     };
 
-    // Antharas/Valakas/Baium/Frintezza have a 4-state lifecycle (dead == 3); the others
-    // are alive/dead (dead == 1). Java's default text is "Unk <status>".
+    // For these four 3 means dead, for the others 1.
     let (text, color, dead_status) = if [ANTHARAS, VALAKAS, BAIUM, FRINTEZZA].contains(&boss_id) {
         let (t, c) = match status {
             0 => ("Alive", "00FF00"),
@@ -125,7 +120,7 @@ fn manage_html(world: &mut World, client_id: u32, boss_id: i32) {
     super::menu::show_admin_html_replace(world, client_id, html_patch, &replacements);
 }
 
-/// Queen Ant, Orfen and Core have no zone in CT_0's panel.
+/// Queen Ant, Orfen and Core show no zone on the page.
 fn boss_zone_id(boss_id: i32) -> Option<i32> {
     match boss_id {
         ANTHARAS => Some(NEST_ZONE),
@@ -137,10 +132,7 @@ fn boss_zone_id(boss_id: i32) -> Option<i32> {
     }
 }
 
-/// `ZoneManager.getZoneById(id).getPlayersInside().size()` — the port has no
-/// per-zone occupancy list, so the players are tested against the zone's
-/// territory instead. Same answer, since Java's list is maintained by exactly
-/// these enter/exit tests.
+/// How many players are in the zone.
 fn players_in_zone(world: &World, zone_id: i32) -> usize {
     let Some(zone) = world.data.zone_data.zones.iter().find(|z| z.id == zone_id) else {
         return 0;
@@ -167,7 +159,6 @@ pub(super) fn admin_grandboss_action(
     command: &str,
     args: &[&str],
 ) {
-    // "admin_grandboss_skip" → "grandboss_skip" for the usage line.
     let usage_name = command.strip_prefix("admin_").unwrap_or(command);
     let Some(id_str) = args.first() else {
         send_message(world, client_id, &format!("Usage: //{usage_name} Id"));
@@ -201,9 +192,7 @@ pub(super) fn admin_grandboss_action(
     }
 }
 
-/// `AdminCommandHandler`'s message for the `Integer.parseInt` `NumberFormatException` (unreachable via
-/// the panel buttons, which hardcode numeric ids, but faithful to a typed
-/// non-numeric arg).
+/// The answer to a text where a number is expected.
 fn exec_exception_nfe(world: &World, client_id: u32, command: &str, args: &[&str], bad: &str) {
     let full = format!("{command} {}", args.join(" "));
     send_message(

@@ -1,31 +1,11 @@
-//! `General.ini`'s developer switches, packet tracing and the region grid:
-//! `AltDevNoSpawns`, `AltDevShowScriptsLoadInLogs`, the four `Debug*Packets`
-//! keys plus `ExcludedPacketList`, `GridsAlwaysOn`,
-//! `GridNeighborTurnOn/OffTime` and `ShowServerNews`.
-//!
-//! Two of the eleven have no test, for the same reason each time — there is no
-//! behaviour to assert:
-//!
-//! * **`AltDevShowScriptsLoadInLogs`** emits boot log lines and nothing else,
-//!   like `AltDevShowQuestsLoadInLogs` beside it (untested for the same reason
-//!   when the quest cluster landed). The *split* between the two keys is real
-//!   — `id() > 0` picks which one a script answers to — but both sides of it
-//!   are `info!` calls.
-//! * **`Developer`** has no consumer at all: all seven Java sites guard a
-//!   `catch` block logging an exception the port cannot throw, so it is
-//!   recorded in `config::general`'s module header rather than given a field.
+//! The settings for developers, the packet log and the active regions.
 
 use super::*;
 use crate::game_loop::npc::ai::refresh_active_regions;
 use crate::world::region_of;
 
-/// **The grid keys are hysteresis, and the port had none.**
-///
-/// A region stays awake for `GridNeighborTurnOffTime` after the last player
-/// leaves its neighbourhood. Without it an NPC walking home after losing its
-/// target froze the instant the player moved two cells away and resumed when
-/// they came back; Java keeps it thinking for another 90 s, which is long
-/// enough for the walk to finish.
+/// A region stays active for `grid_neighbor_turn_off_secs` after the last player left, so
+/// its NPCs can finish walking home.
 #[test]
 fn a_region_stays_active_after_the_last_player_leaves() {
     let (mut world, ..) = test_world();
@@ -56,11 +36,8 @@ fn a_region_stays_active_after_the_last_player_leaves() {
     );
 }
 
-/// `GridNeighborTurnOnTime` delays the *neighbours* and never the player's own
-/// cell — Java activates that one inline and schedules the other eight.
-///
-/// Both halves matter: a delay applied to the player's own cell would freeze
-/// every mob standing next to them for a second on each region crossing.
+/// The player's own region becomes active at once. `grid_neighbor_turn_on_secs` only delays
+/// the ones around it.
 #[test]
 fn the_turn_on_delay_applies_to_neighbours_but_not_the_players_own_region() {
     let (mut world, ..) = test_world();
@@ -93,8 +70,7 @@ fn the_turn_on_delay_applies_to_neighbours_but_not_the_players_own_region() {
     );
 }
 
-/// `GridsAlwaysOn` (**False** here) short-circuits both timers: every region
-/// holding an NPC is active however far away the nearest player is.
+/// With `grids_always_on` every region with an NPC is active.
 #[test]
 fn grids_always_on_activates_every_npc_region() {
     let (mut world, ..) = test_world();
@@ -115,7 +91,6 @@ fn grids_always_on_activates_every_npc_region() {
     );
 }
 
-/// `AltDevNoSpawns` (**False**) boots a world with no NPCs in it at all.
 #[test]
 fn alt_dev_no_spawns_places_nothing() {
     let spawn_world = || {
@@ -175,10 +150,7 @@ fn alt_dev_no_spawns_places_nothing() {
     );
 }
 
-/// `ShowServerNews` (**False**) is Java's `else if` *after* the clan notice, so
-/// a player whose clan has a notice enabled never sees the news however the key
-/// is set. Pinned because the obvious implementation — sending both — greets
-/// clan members with two popups stacked on login.
+/// A player whose clan has a notice sees the notice and not the server news.
 #[test]
 fn the_server_news_is_the_alternative_to_a_clan_notice() {
     let (mut world, ..) = test_world();
@@ -235,13 +207,7 @@ fn the_server_news_is_the_alternative_to_a_clan_notice() {
     );
 }
 
-/// The four trace keys and `ExcludedPacketList`.
-///
-/// **`DebugUnknownPackets = True` is inert on this dist, and not because of its
-/// own value**: Java nests it inside the client-packet trace switch, so with
-/// `DebugClientPackets = False` the unknown-packet branch is unreachable too.
-/// The port reproduces that nesting; this asserts it, so a later "fix" that
-/// hoists the unknown branch out has to argue with a test.
+/// Each setting logs one kind of packet only.
 #[test]
 fn the_packet_trace_is_gated_per_direction_and_honours_the_exclusion_list() {
     use crate::game_loop::client::dispatch::{client_packet_trace_line, server_packet_trace_line};
@@ -284,9 +250,7 @@ fn the_packet_trace_is_gated_per_direction_and_honours_the_exclusion_list() {
         Some("[S] 0x32")
     );
 
-    // `ExcludedPacketList` matches the opcode text the port logs — Java matches
-    // the packet *class* name, which this port has no equivalent of; the
-    // deviation is documented on `log_client_packet`.
+    // `ExcludedPacketList` is compared with the opcode text of the log.
     world.cfg.general.excluded_packets = vec!["0x49".into(), "0xd0:0x005f".into()];
     assert!(
         client_packet_trace_line(&world, 0x49, false).is_none(),
@@ -294,7 +258,7 @@ fn the_packet_trace_is_gated_per_direction_and_honours_the_exclusion_list() {
     );
     assert!(
         client_packet_trace_line(&world, 0x005F, true).is_none(),
-        "matching is case-insensitive, as Java's `equalsIgnoreCase` is"
+        "matching is case-insensitive"
     );
     assert!(
         client_packet_trace_line(&world, 0x4A, false).is_some(),

@@ -169,7 +169,7 @@ fn blessing_does_not_survive_to_a_second_death() {
     land_skill_on_target(&mut world, MIGHT_ID, VICTIM);
     land_skill_on_target(&mut world, BLESS_ID, VICTIM);
     death::player_do_die(&mut world, VICTIM, KILLER);
-    // Revive so the second `doDie` isn't the already-dead no-op.
+    // A dead player cannot die again, so the player is revived first.
     if let Some(v) = world.objects.get_component_mut::<Vitals>(&VICTIM) {
         v.dead = false;
         v.cur_hp = 1.0;

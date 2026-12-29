@@ -1,21 +1,13 @@
-//! The compiled-in scripts — the Rust counterpart of
-//! `dist/game/data/scripts/**.java` (which Java compiles at boot; here each
-//! script is a module registering a `QuestScript` trait object in
-//! [`build_registry`]). Framework in `game_loop/quests.rs`; this module is
-//! only the content.
+//! All quest and NPC scripts of the game. Each one is a
+//! [`QuestScript`](crate::game_loop::quests::QuestScript) that [`build_registry`] registers
+//! at boot.
 //!
-//! `collapsible_match` is allowed tree-wide: quest ports mirror CT_0's
-//! `case X: if (guard) { … } break;` one-to-one (a match arm holding an
-//! `if`), which keeps them diffable against the Java.
+//! In a match over the quest's progress, a case often holds a single `if`. That reads
+//! better here than a guard, so `collapsible_match` is allowed.
 #![allow(clippy::collapsible_match)]
 
-/// The 90 village masters that the clan and alliance dialogs both attach to —
-/// Java's identical `NPCS` array in `ClanMaster` and `AllianceMaster`.
-///
-/// One list, because it is one fact: these are *the village masters*. Both
-/// scripts serve every one of them from a single page set numbered against a
-/// virtual npc id (`9000-NN` / `9001-NN`), so a master present in one list and
-/// absent from the other would answer one dialog and silently ignore the other.
+/// The village masters. Both the clan and the alliance dialogs belong to every one of them,
+/// so they share this list.
 pub(crate) const VILLAGE_MASTERS: [i32; 90] = [
     30026, 30031, 30037, 30066, 30070, 30109, 30115, 30120, 30154, 30174, //
     30175, 30176, 30187, 30191, 30195, 30288, 30289, 30290, 30297, 30358, //
@@ -51,7 +43,6 @@ mod healer_trainer;
 mod manor_manager;
 pub(crate) mod orfen;
 pub(crate) mod queen_ant;
-mod rafforty;
 mod rainbow_springs_chateau;
 mod rooney;
 mod siege_guards;
@@ -66,7 +57,6 @@ pub mod asamah;
 mod black_judge;
 mod cabale_buffer;
 pub mod chests;
-pub mod clan_trader;
 pub mod cruma_tower;
 pub mod dorian;
 pub mod echo_crystals;
@@ -455,7 +445,6 @@ pub mod teleport_with_charm;
 mod toma;
 pub mod town_pets;
 mod tribe_support;
-mod tunatun;
 mod turek_orcs;
 pub mod tutorial;
 pub mod valakas;
@@ -471,8 +460,7 @@ use std::sync::Arc;
 
 use crate::game_loop::quests::{QuestRegistry, QuestScript};
 
-/// Java's `ScriptEngineManager.executeScriptList()` + the `Quest`
-/// constructor self-registration, collapsed into one boot-time list.
+/// Creates every script at boot.
 pub fn build_registry(
     soul_crystal_npc_ids: Vec<i32>,
     berserker_kill_ids: Vec<i32>,
@@ -813,7 +801,6 @@ pub fn build_registry(
         Arc::new(dorian::Dorian),
         Arc::new(kier::Kier),
         Arc::new(selina::Selina),
-        Arc::new(clan_trader::ClanTrader),
         Arc::new(town_pets::TownPets),
         Arc::new(oracle_teleport::OracleTeleport::new()),
         Arc::new(seven_signs_dungeon_guard::SevenSignsDungeonGuard),
@@ -882,45 +869,29 @@ pub fn build_registry(
         Arc::new(queen_ant::QueenAnt),
         Arc::new(zaken::Zaken),
         Arc::new(teleport_with_charm::TeleportWithCharm),
-        // ai/areas — slice 1: talk/teleporter NPCs.
         Arc::new(toma::Toma),
         Arc::new(black_judge::BlackJudge),
         Arc::new(elroki_teleporters::ElrokiTeleporters),
         Arc::new(pagan_teleporters::PaganTeleporters),
-        Arc::new(tunatun::Tunatun),
-        // ai/areas — slice 2: the small combat scripts.
         Arc::new(cave_maiden::CaveMaiden),
         Arc::new(pytan::Pytan),
         Arc::new(frozen_labyrinth::FrozenLabyrinth),
         Arc::new(pagan_keys::PaganKeys),
         Arc::new(hot_springs::HotSprings),
         Arc::new(plains_of_dion::PlainsOfDion),
-        // ai/areas — slice 3: Den of Evil's Ragna Orcs (the zone's own
-        // Kasha-eye script is @Disabled on this dist with no eye spawns).
         Arc::new(den_of_evil::RagnaOrcLeaders),
         Arc::new(den_of_evil::FrightenedRagnaOrc),
-        // ai/areas — slice 4: the allied-tribe service NPCs (mirror pair).
         Arc::new(tribe_support::KetraOrcSupport),
         Arc::new(tribe_support::VarkaSilenosSupport),
-        // ai/areas — slice 5.
         Arc::new(forge_of_the_gods::ForgeOfTheGods),
-        // ai/areas — slice 6: the Beast Farm feeding chain (BeastFarm.java's
-        // Gracia revamp NPCs never spawn on this dist — dead content).
         Arc::new(feedable_beasts::FeedableBeasts),
-        // ai/areas — slice 7: Primeval Isle.
         Arc::new(primeval_isle::PrimevalIsle),
-        // ai/areas — slice 8: the Four Sepulchers party dungeon.
         Arc::new(four_sepulchers::FourSepulchers),
-        // ai/others — slice 1: the three wandering Mammon merchants (their
-        // 30-minute relocation beat lives in `game_loop::area_npcs`).
-        // ai/others — slice 2: the castle staff (CastleSideEffect is skipped —
-        // it pushes the later-chronicle `ExCastleState`).
         Arc::new(castle_services::CastleBlacksmith),
         Arc::new(castle_services::CastleWarehouse),
         Arc::new(castle_services::CastleMercenaryManager),
         Arc::new(castle_services::CastleSiegeManager),
         Arc::new(castle_services::CastleTeleporter),
-        // ai/others — slice 3: the small combat behaviours.
         Arc::new(mob_behaviours::PolymorphingOnAttack),
         Arc::new(mob_behaviours::PolymorphingAngel),
         Arc::new(mob_behaviours::TimakOrcTroopLeader),
@@ -928,7 +899,6 @@ pub fn build_registry(
         Arc::new(warrior_fishing_block::WarriorFishingBlock),
         Arc::new(mob_behaviours::FairyTrees),
         Arc::new(mob_behaviours::NonLethalableNpcs),
-        // ai/others — slice 5: the talk/utility tail.
         Arc::new(misc_npcs::ArenaManager),
         Arc::new(misc_npcs::ToIVortex),
         Arc::new(misc_npcs::SymbolMaker),
@@ -945,7 +915,6 @@ pub fn build_registry(
         Arc::new(conquerable_halls::WILD_BEAST_RESERVE_SCRIPT),
         Arc::new(rainbow_springs_chateau::RainbowSpringsChateau),
         Arc::new(rooney::Rooney),
-        Arc::new(rafforty::Rafforty),
         Arc::new(vervato::Vervato),
         Arc::new(venom::Venom::default()),
         Arc::new(monastery_of_silence::MonasteryOfSilence),

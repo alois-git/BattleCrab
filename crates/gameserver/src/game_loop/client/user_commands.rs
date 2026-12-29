@@ -1,11 +1,5 @@
-//! `BypassUserCmd` (0xB3) — the client `/command` bar — routed to ports of
-//! `handlers/usercommandhandlers/*` (G15.5). Unknown ids answer the Java
-//! GM-only "not implemented" message.
-//!
-//! Every handler CT_0 registers is ported: `/loc` 0, `/unstuck` 52,
-//! `/mount` 61, `/dismount` 62, `/time` 77, `/partyinfo` 81, the clan-war lists
-//! 88/89/90, the command-channel trio 93/96/97, `/siegestatus` 99,
-//! `/clanpenalty` 100 and `/olympiadstat` 109.
+//! `BypassUserCmd` (0xB3): the `/commands` that the client sends as a number, such as
+//! `/loc` or `/unstuck`. For an unknown number only game masters get a message.
 
 use crate::game_loop::clans::clan_of;
 use crate::game_loop::helpers::{send_message, send_npc_html, send_sm_to_client as send_sm};
@@ -18,19 +12,17 @@ use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::session::ClientSession;
 use crate::world::World;
 
-/// `Util.checkIfInRange(200, this, pet, true)` — how close the mount must be.
+/// How close the pet must be to mount it.
 const MOUNT_RANGE: f64 = 200.0;
 
 const USER_CMD_LOC: i32 = 0;
 const USER_CMD_UNSTUCK: i32 = 52;
-/// `usercommandhandlers/Mount.java` — `/mount` (id 61): ride the summoned pet.
+/// `/mount`: rides the summoned pet.
 const USER_CMD_MOUNT: i32 = 61;
-/// `usercommandhandlers/Dismount.java` — `/dismount` (id 62).
 const USER_CMD_DISMOUNT: i32 = 62;
 const USER_CMD_TIME: i32 = 77;
 const USER_CMD_PARTY_INFO: i32 = 81;
-/// `ClanWarsList` — 88 attack list, 89 under-attack list. Its third id (90) is
-/// shadowed by `InstanceZone` (see the module docs).
+/// `/attacklist` and `/underattacklist`.
 const USER_CMD_CLAN_WAR_ATTACK: i32 = 88;
 const USER_CMD_CLAN_WAR_UNDER_ATTACK: i32 = 89;
 const USER_CMD_CLAN_WAR_LIST: i32 = 90;
@@ -41,9 +33,8 @@ const USER_CMD_SIEGE_STATUS: i32 = 99;
 const USER_CMD_CLAN_PENALTY: i32 = 100;
 const USER_CMD_OLYMPIAD_STAT: i32 = 109;
 
-/// The 5-minute escape (`SkillData.getSkill(2099, 1)`) and the GM 1-second
-/// escape (2100) — both `SELF`-targeted static skills with the
-/// `Escape TOWN` effect.
+/// The escape skills behind `/unstuck`: 5 minutes for players and 1 second for game
+/// masters.
 const ESCAPE_SKILL_ID: i32 = 2099;
 const GM_ESCAPE_SKILL_ID: i32 = 2100;
 
@@ -58,9 +49,6 @@ pub(crate) fn handle_bypass_user_cmd(world: &mut World, client_id: u32, body: &[
     match command_id {
         USER_CMD_LOC => loc(world, client_id, object_id),
         USER_CMD_UNSTUCK => unstuck(world, client_id, object_id),
-        // Java `Dismount.useUserCommand` -> `player.dismount()` (only when
-        // riding; silently ignored otherwise, same as Java's isRentedPet=false
-        // + isMounted=false fallthrough).
         USER_CMD_DISMOUNT => crate::game_loop::admin::mounts::dismount(world, object_id),
         USER_CMD_MOUNT => mount(world, client_id, object_id),
         USER_CMD_TIME => time(world, client_id),
@@ -75,8 +63,7 @@ pub(crate) fn handle_bypass_user_cmd(world: &mut World, client_id: u32, body: &[
         USER_CMD_CLAN_PENALTY => clan_penalty(world, client_id, object_id),
         USER_CMD_OLYMPIAD_STAT => olympiad_stat(world, client_id, object_id),
         _ => {
-            // `BypassUserCmd.runImpl`'s missing-handler branch: GMs get told,
-            // players get silence.
+            // Only game masters are told that a command does not exist.
             let is_gm = world
                 .objects
                 .get_component::<crate::model::Player>(&object_id)
@@ -92,12 +79,8 @@ pub(crate) fn handle_bypass_user_cmd(world: &mut World, client_id: u32, body: &[
     }
 }
 
-/// Port of `usercommandhandlers/Loc.java`: the map region's `locId` is itself
-/// the "Current location: $s1 / $s2 / $s3 (near …)" system-message id.
-/// Simplifications: no `RespawnZone` redirect (zone type unported), and the
-/// three coordinate params are always attached — every `locId` this dist's
-/// mapregion files reference is a 3-param location message (Java checks
-/// `getParamCount() == 3` against its message table, which isn't ported).
+/// `/loc`: shows the position. The region has its own message for this, which names the
+/// nearest town.
 fn loc(world: &World, client_id: u32, object_id: i32) {
     let Some(pos) = world.objects.get_component::<Position>(&object_id) else {
         return;
@@ -124,10 +107,7 @@ fn loc(world: &World, client_id: u32, object_id: i32) {
     }
 }
 
-/// Port of `usercommandhandlers/Unstuck.java`: cast the escape skill and let
-/// its `Escape TOWN` effect do the teleport on landing. Skipped guards
-/// (systems don't exist): jail, faction, mute, combat
-/// flag, `isMovementDisabled` beyond death.
+/// `/unstuck`: casts the escape skill, which brings the player to town.
 fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
     if crate::game_loop::olympiad::in_match(world, object_id)
         || crate::game_loop::olympiad::is_observing(world, object_id)
@@ -140,7 +120,6 @@ fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
         );
         return;
     }
-    // `isCastingNow || isAlikeDead || cannotEscape` → refuse silently (Java returns false).
     if world.objects.has_component::<Casting>(&object_id)
         || helpers::is_dead(world, object_id)
         || skills::abnormal::cannot_escape(world, object_id)
@@ -177,7 +156,6 @@ fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
         return;
     };
     if interval == 300 {
-        // The stock 5-minute skill matches the config — cast unmodified.
         skills::cast::start_casting(
             world,
             client_id,
@@ -188,18 +166,11 @@ fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
         );
         return;
     }
-    // Custom interval (30 s on this dist): Java forces the cast time via
-    // `SkillCaster.castSkill(..., unstuckTimer)`. The skill is static
-    // (`isMagic=2`), so the overridden hitTime is used verbatim.
+    // The cast takes as long as `UnstuckInterval` says.
     let unstuck_ms = interval * 1000;
     skill.hit_time = unstuck_ms;
-    // The cast goes FIRST. Java's `SkillCaster.castSkill` runs phase 0
-    // synchronously (`skillCaster.run()`), so `startCasting`'s YOU_USE_S1 +
-    // SetupGauge reach the client *before* the handler's own chat line — the
-    // player reads "You use Escape (5-minute)." (the client's own name for
-    // skill 2099; the 5 minutes is a lie, the forced hit time is 30 s) and
-    // then "You use Escape: 30 seconds." Sending the chat line first inverts
-    // the pair.
+    // The cast must start before the message below is sent, so that the client shows its
+    // own "You use Escape" first.
     skills::cast::start_casting(
         world,
         client_id,
@@ -208,12 +179,7 @@ fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
         object_id,
         skills::cast::CastOrigin::Skill,
     );
-    // ...and the chat line is gated on the cast having started: Java answers a
-    // null `SkillCaster` with ActionFailed + `setIntention(AI_INTENTION_ACTIVE)`
-    // and *no* message, so a refused escape never claims to have worked.
-    // `start_casting` returns `()`, but it is the only thing that adds
-    // `Casting` and the guard at the top of this fn already proved the slot
-    // was empty — so the component is the "cast started" signal.
+    // If the cast did not start, the player must not get the message.
     if !world.objects.has_component::<Casting>(&object_id) {
         helpers::send_action_failed(world, client_id);
         world
@@ -236,20 +202,16 @@ fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
     }
 }
 
-/// Port of `usercommandhandlers/Time.java` — the in-game clock, in the client's
-/// own "current time is $s1:$s2" message (a night variant of the same string).
-/// `DisplayServerTime`'s extra line is config-gated off on this dist.
+/// `/time`: shows the time in the game.
 fn time(world: &World, client_id: u32) {
     let (message, hour, minute) = time_message(commons::util::now_millis());
-    // Java pads the minutes to two digits and passes both as *strings*.
+    // The message expects both numbers as text, the minutes with two digits.
     let packet =
         server_packets::system_message_with(message, &[SmParam::Text(hour), SmParam::Text(minute)]);
     helpers::send_to_client(world, client_id, packet);
 }
 
-/// The message id and the two string params `/time` sends for `now_millis`:
-/// the hour, the zero-padded minute, and the night variant of the string after
-/// dark (Java `GameTimeTaskManager.isNight()`).
+/// The message for this time, with the hour and the minute. At night it is another message.
 pub(in crate::game_loop) fn time_message(now_millis: i64) -> (i16, String, String) {
     let t = crate::game_loop::upkeep::game_time::game_time_minutes_at(now_millis);
     let message = if crate::game_loop::upkeep::game_time::is_night_at(now_millis) {
@@ -264,8 +226,7 @@ pub(in crate::game_loop) fn time_message(now_millis: i64) -> (i16, String, Strin
     )
 }
 
-/// Port of `usercommandhandlers/PartyInfo.java`: the header, the loot rule (only
-/// when in a party), and Java's trailing blank line.
+/// `/partyinfo`: shows the loot rule and the members of the party.
 fn party_info(world: &World, client_id: u32, object_id: i32) {
     use crate::model::party::LootRule;
 
@@ -288,17 +249,14 @@ fn party_info(world: &World, client_id: u32, object_id: i32) {
     }
 }
 
-/// Port of `usercommandhandlers/ClanWarsList.java` (ids 88/89 — 90 is shadowed,
-/// see the module docs). Java's SQL reads the war rows and excludes the mutual
-/// ones; the port filters `World.clan_wars` the same way. Each row is one
-/// system message naming the other clan, with its alliance when it has one.
+/// The clan war lists. Each line names the other clan, and its alliance if it has one.
 fn clan_wars_list(world: &World, client_id: u32, object_id: i32, command_id: i32) {
     let Some(clan_id) = clan_of(world, object_id) else {
         send_sm(world, client_id, sm_ids::NOT_JOINED_IN_ANY_CLAN, &[]);
         return;
     };
-    // Java's three queries: 88 one-way wars we declared, 89 one-way wars
-    // declared on us, 90 mutual wars (`clan2 IN (SELECT clan1 …)`).
+    // 88 lists the clans we alone declared war on, 89 those that alone declared war on us,
+    // and 90 the mutual wars.
     let declared = |a: i32, b: i32| crate::game_loop::clans::wars::has_declared_war_on(world, a, b);
     let others: Vec<i32> = world
         .clan_wars
@@ -352,8 +310,7 @@ fn clan_wars_list(world: &World, client_id: u32, object_id: i32, command_id: i32
     send_sm(world, client_id, sm_ids::EMPTY_3, &[]);
 }
 
-/// Port of `usercommandhandlers/ChannelDelete.java`: only the channel leader,
-/// who must also lead their own party, may disband it.
+/// `/channeldelete`: the leader of the command channel disbands it.
 fn channel_delete(world: &mut World, client_id: u32, object_id: i32) {
     let Some(cc_id) = leading_channel(world, object_id) else {
         return;
@@ -368,8 +325,7 @@ fn channel_delete(world: &mut World, client_id: u32, object_id: i32) {
     let _ = client_id;
 }
 
-/// Port of `usercommandhandlers/ChannelLeave.java`: a *party* leader takes their
-/// party out of the channel.
+/// `/channelleave`: a party leader takes the party out of the command channel.
 fn channel_leave(world: &mut World, client_id: u32, object_id: i32) {
     let party_id = crate::game_loop::party::command_channel::party_id_of(world, object_id);
     let is_party_leader = party_id
@@ -390,8 +346,7 @@ fn channel_leave(world: &mut World, client_id: u32, object_id: i32) {
         return;
     };
     let leader_name = helpers::player_name_or_empty(world, object_id);
-    // Java: the leaving party's leader is told, and the channel is told whose
-    // party left — both *before* the party is unhooked.
+    // The messages must be sent before the party leaves.
     send_sm(
         world,
         client_id,
@@ -407,8 +362,7 @@ fn channel_leave(world: &mut World, client_id: u32, object_id: i32) {
     crate::game_loop::party::command_channel::remove_party_from_channel(world, cc_id, party_id);
 }
 
-/// Port of `usercommandhandlers/ChannelInfo.java` — the channel roster window.
-/// Silent when the player isn't in a channel (Java returns false).
+/// `/channellistupdate`: shows the parties of the command channel.
 fn channel_info(world: &World, client_id: u32, object_id: i32) {
     let Some(cc_id) = crate::game_loop::party::command_channel::party_id_of(world, object_id)
         .and_then(|party_id| {
@@ -445,8 +399,7 @@ fn channel_info(world: &World, client_id: u32, object_id: i32) {
     helpers::send_to_client(world, client_id, packet);
 }
 
-/// The command channel this player leads — Java's compound guard for
-/// `/channeldelete`: in a party, leading it, in a channel, and leading that.
+/// The command channel that this player leads.
 fn leading_channel(world: &World, object_id: i32) -> Option<u32> {
     let party_id = crate::game_loop::party::command_channel::party_id_of(world, object_id)?;
     if world.parties.get(&party_id)?.leader() != object_id {
@@ -460,13 +413,8 @@ fn leading_channel(world: &World, object_id: i32) -> Option<u32> {
         .map(|_| cc_id)
 }
 
-/// Port of `usercommandhandlers/SiegeStatus.java`: a noble clan leader whose
-/// clan is attacking or defending a running siege sees where each online member
-/// stands relative to the battlefield.
-///
-/// The kill/death counters are Java's `Clan.getSiegeKills()`/`getSiegeDeaths()`,
-/// which **nothing in this build ever increments** (`increaseSiegeKills` has no
-/// caller), so the page reports 0/0 there exactly as Java does.
+/// `/siegestatus`: shows a noble clan leader in a siege where the members are. The number
+/// of kills and deaths is always 0, because nothing counts them.
 fn siege_status(world: &World, client_id: u32, object_id: i32) {
     let refuse = |world: &World| {
         send_sm(
@@ -533,8 +481,7 @@ fn siege_status(world: &World, client_id: u32, object_id: i32) {
     send_npc_html(world, client_id, 0, &page);
 }
 
-/// Every online member of `clan_id` with whether they stand in **this castle's**
-/// siege zone (Java `siege.getCastle().getZone().isInsideZone(member)`).
+/// The online members of a clan, and whether they stand in the siege zone of this castle.
 fn online_clan_members(world: &World, clan_id: i32, castle_id: i32) -> Vec<(String, bool)> {
     let mut out = Vec::new();
     for session in world.clients.values() {
@@ -561,8 +508,7 @@ fn online_clan_members(world: &World, clan_id: i32, castle_id: i32) -> Vec<(Stri
     out
 }
 
-/// Port of `usercommandhandlers/ClanPenalty.java` — the clan penalty table,
-/// built as raw html (Java composes the same string inline).
+/// `/clanpenalty`: shows how long the player has to wait before joining or creating a clan.
 fn clan_penalty(world: &World, client_id: u32, object_id: i32) {
     let now = commons::util::now_millis();
     let Some(player) = world
@@ -615,8 +561,7 @@ fn clan_penalty(world: &World, client_id: u32, object_id: i32) {
     send_npc_html(world, client_id, 0, &html);
 }
 
-/// CT_0 `handlers/chat/commands/user/OlympiadStat` (command 109): the noble's
-/// own record this round.
+/// `/olympiadstat`: shows a noble's own results of this period.
 fn olympiad_stat(world: &World, client_id: u32, object_id: i32) {
     if !world.cfg.olympiad.enabled {
         send_sm(
@@ -660,10 +605,8 @@ fn olympiad_stat(world: &World, client_id: u32, object_id: i32) {
     );
 }
 
-/// CT_0 `Player.mountPlayer(getSummon())` — the `/mount` user command and
-/// `RequestActionUse` 38 (Mount/Dismount). With a mountable pet out and not
-/// riding: the gate ladder below, in Java's order, then mount. Already riding:
-/// dismount, unless a wyvern is over a no-landing zone or the mount is hungry.
+/// Rides the summoned pet, or gets off. A player cannot get off a wyvern where landing is
+/// forbidden, or while the mount is hungry.
 pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
     use crate::model::Player;
 
@@ -701,7 +644,6 @@ pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
         refuse(world, sm_ids::A_DEAD_STRIDER_CANNOT_BE_RIDDEN);
         return;
     }
-    // `pet.isInCombat() || pet.isRooted()`.
     if in_combat(world, pet) || crate::game_loop::abnormal::is_movement_disabled(world, pet) {
         refuse(world, sm_ids::A_STRIDER_IN_BATTLE_CANNOT_BE_RIDDEN);
         return;
@@ -742,9 +684,8 @@ pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
         return;
     }
 
-    // Java `Player.mount(pet)`: mount on the pet's template, then unsummon it.
-    // `setMountObjectID(pet.getControlObjectId())` — remembered so the
-    // dismount can `storePetFood` the drained gauge back onto the collar row.
+    // The mount remembers the item of the pet, so that its hunger can be saved when the
+    // player gets off.
     let collar = world
         .objects
         .get_component::<crate::model::components::summons::PetOf>(&pet)
@@ -757,9 +698,7 @@ pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
         if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
             p.mount_collar_object_id = collar;
         }
-        // Capture the pet's state before the entity goes away, like every
-        // other unsummon site — without this the ride dropped the pet's
-        // hp/exp/fed deltas since its summon.
+        // The state of the pet must be saved before it disappears.
         crate::game_loop::servitor::sync_pet_row(world, object_id);
         crate::game_loop::servitor::unsummon_servitor(world, object_id);
     }
@@ -801,8 +740,7 @@ fn dismount_checked(world: &mut World, client_id: u32, object_id: i32) {
     crate::game_loop::admin::mounts::dismount(world, object_id);
 }
 
-/// Java `MountType.findByNpcId` — the pet template's mount category
-/// (`STRIDER` / `WYVERN_GROUP` / `WOLF_GROUP`), `None` for an unrideable pet.
+/// The kind of mount that this pet is, or `None` if nobody can ride it.
 fn mount_type_of(world: &World, npc_id: i32) -> Option<u8> {
     let c = &world.data.categories;
     if c.contains("STRIDER", npc_id) {
@@ -816,7 +754,6 @@ fn mount_type_of(world: &World, npc_id: i32) -> Option<u8> {
     }
 }
 
-/// `Creature.isInCombat()` — the attack stance is still up.
 pub(crate) fn in_combat(world: &World, object_id: i32) -> bool {
     // A summon shares the combat stance of its owner.
     let object_id = crate::game_loop::servitor::owner_of(world, object_id).unwrap_or(object_id);

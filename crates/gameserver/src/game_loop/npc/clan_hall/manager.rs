@@ -267,7 +267,6 @@ fn show_functions(world: &World, talk: Talk, hall_id: i32) {
     talk.show_page(world, "clanHallManager/functions.htm", &values);
 }
 
-/// The stage of a function, or the page that says that the hall does not have it.
 fn stage_or_refusal(
     world: &World,
     talk: Talk,

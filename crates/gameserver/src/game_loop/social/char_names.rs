@@ -1,8 +1,5 @@
-//! The offline character name <-> object id table — Java `CharInfoTable`.
-//!
-//! Loaded once at boot from `characters` and kept current as characters are
-//! created and deleted, so systems that address a player who need not be online
-//! (the block list) can resolve names without a database round trip.
+//! The names and object ids of all characters, also of those who are offline. Loaded at
+//! boot and updated when a character is created or deleted.
 
 use crate::model::Player;
 use crate::world::World;
@@ -37,7 +34,7 @@ pub(crate) fn on_character_deleted(world: &mut World, name: &str) {
     world.char_ids_by_name.remove(&name.to_lowercase());
 }
 
-/// Java `CharInfoTable.getIdByName` — works for offline characters.
+/// Also finds characters who are offline.
 pub(crate) fn char_id_by_name(world: &World, name: &str) -> Option<i32> {
     world.char_ids_by_name.get(&name.to_lowercase()).copied()
 }

@@ -1,11 +1,8 @@
-//! `metrics.db` — the dashboard-owned sample store (`docs/MONITORING.md` §3).
+//! `metrics.db`: the samples of all servers (`docs/MONITORING.md` §3).
 //!
-//! Its own SQLite file, never the game database: it is derived data (losing it
-//! costs the graphs and nothing else), the poller is its only writer, and
-//! hourly pruning would otherwise contend with the game servers for one lock.
-//!
-//! Schema lives here, not in the `migration` crate — that crate is wired to
-//! the game database, and this file must stay droppable on its own.
+//! It is a separate SQLite file, so that writing and deleting samples does not block the
+//! game database. Losing it only costs the graphs. Its tables are created here, because the
+//! `migration` crate is for the game database.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -17,7 +14,7 @@ use sqlx::{AssertSqlSafe, Row, SqlitePool};
 
 use super::wire::WireSample;
 
-/// How a column folds into a bucket.
+/// How the samples of a bucket are combined.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Agg {
     /// Per-interval deltas: a bucket's value is their sum, and a rate is that
@@ -28,9 +25,9 @@ pub enum Agg {
     Max,
 }
 
-/// One queryable `metric_sample` column. The name is both the column and the
-/// API's metric name, and is the whitelist dynamic SQL is built from — a
-/// client string is only ever *looked up* here, never interpolated.
+/// A column of `metric_sample` that can be asked for. The name is also the name in the API.
+/// The SQL is only built from these names, and a text from the client is only compared with
+/// them.
 pub struct Column {
     pub name: &'static str,
     pub agg: Agg,
@@ -60,10 +57,10 @@ pub const COLUMNS: &[Column] = &[
     col("bytes_out", Agg::Sum, true),
     col("connections_accepted", Agg::Sum, true),
     col("connections_open", Agg::Max, true),
-    // Login server only — NULL on the game server's rows.
+    // Only for the login server. NULL for the game server.
     col("sessions_handshaking", Agg::Max, true),
     col("sessions_logged_in", Agg::Max, true),
-    // Game server only — NULL on the login server's rows.
+    // Only for the game server. NULL for the login server.
     col("sessions_authenticating", Agg::Max, true),
     col("sessions_lobby", Agg::Max, true),
     col("sessions_entering", Agg::Max, true),
@@ -109,8 +106,8 @@ const SCHEMA_V2: &str = "DROP TABLE IF EXISTS host_sample;";
 #[serde(rename_all = "camelCase")]
 pub struct Buckets {
     pub ts: Vec<i64>,
-    /// How many raw samples fell in each bucket — fewer than expected means a
-    /// gap (server or dashboard down), which a chart should show, not smooth.
+    /// How many samples each bucket has. If some are missing, a server or the dashboard was
+    /// down, and the chart should show the gap.
     pub samples: Vec<i64>,
     /// Summed real elapsed time per bucket; divide a `Sum` series by it for a
     /// rate.
@@ -140,8 +137,8 @@ impl MetricsDb {
         Self::from_pool(pool).await
     }
 
-    /// A private in-memory store — for tests. One connection, because each
-    /// connection to `:memory:` is its own empty database.
+    /// A store in memory, for tests. It has only one connection, because each connection to
+    /// `:memory:` is a database of its own.
     pub async fn in_memory() -> Result<Self, sqlx::Error> {
         let pool = SqlitePoolOptions::new()
             .max_connections(1)
@@ -180,10 +177,8 @@ impl MetricsDb {
         self.add_missing_columns().await
     }
 
-    /// Promoting a series to a [`COLUMNS`] entry adds a column to a store
-    /// created before it. Additive and idempotent, so it runs on every open
-    /// rather than as a numbered step; older rows read NULL there (their
-    /// value, if any, is still in `extra`).
+    /// Adds the [`COLUMNS`] that an older store does not have. It runs on every open. Old
+    /// rows are NULL there, and their value is still in `extra`.
     async fn add_missing_columns(&self) -> Result<(), sqlx::Error> {
         let existing: Vec<String> =
             sqlx::query_scalar("SELECT name FROM pragma_table_info('metric_sample')")
@@ -202,9 +197,8 @@ impl MetricsDb {
         Ok(())
     }
 
-    /// The newest stored sample for `service` — where a poller resumes, so a
-    /// dashboard restart backfills from the server's ring instead of leaving
-    /// a gap.
+    /// The time of the newest sample of `service`. After a restart the dashboard continues
+    /// from there and gets what it missed from the server.
     pub async fn last_ts(&self, service: &str) -> Result<Option<i64>, sqlx::Error> {
         let (ts,): (Option<i64>,) =
             sqlx::query_as("SELECT MAX(ts) FROM metric_sample WHERE service = ?")
@@ -256,8 +250,8 @@ impl MetricsDb {
         Ok(stored)
     }
 
-    /// Deletes everything stamped before `before_ms`. No `VACUUM`: the row
-    /// count is steady, so freed pages are reused and the file plateaus.
+    /// Deletes all samples before `before_ms`. `VACUUM` is not needed, because the free
+    /// space is used again.
     pub async fn prune(&self, before_ms: i64) -> Result<u64, sqlx::Error> {
         Ok(sqlx::query("DELETE FROM metric_sample WHERE ts < ?")
             .bind(before_ms)
@@ -266,9 +260,9 @@ impl MetricsDb {
             .rows_affected())
     }
 
-    /// `service`'s samples in `[from, to)`, folded into `bucket_ms` buckets
-    /// aligned to the epoch. `metrics` must already be validated against
-    /// [`COLUMNS`] — this builds SQL from their names.
+    /// The samples of `service` from `from` until before `to`, in buckets of `bucket_ms`.
+    /// The caller must have checked `metrics` against [`COLUMNS`], because the names go
+    /// into the SQL.
     pub async fn series(
         &self,
         service: &str,
@@ -320,8 +314,7 @@ impl MetricsDb {
         Ok(out)
     }
 
-    /// The `extra` JSON of one stored row — for tests and for checking what a
-    /// promoted column would have held.
+    /// The `extra` JSON of one row, for tests and for looking at values without a column.
     pub async fn extra(&self, service: &str, ts: i64) -> Result<Option<String>, sqlx::Error> {
         let row: Option<(Option<String>,)> =
             sqlx::query_as("SELECT extra FROM metric_sample WHERE service = ? AND ts = ?")

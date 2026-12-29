@@ -1,11 +1,10 @@
-//! CT_0 `RaidBossPointsManager`: the raid points each character earned per
-//! boss (`character_raid_points`), the ranking `RequestGetBossRecord` shows,
-//! and the monthly reset that pays clan reputation to the top 100.
+//! Raid points: every character collects points for each raid boss they help to kill. They
+//! are stored in `character_raid_points` and shown by `RequestGetBossRecord`. Once a month
+//! the best 100 earn reputation for their clans, and the points start again at 0.
 //!
-//! As in aCis, every boss is worth a number of points (`raidPoints` in the NPC
-//! data). They are shared by damage, and within a party or command channel by the
-//! square of the level, among the members near the boss. The record is loaded at
-//! boot and every change is written through (`REPLACE INTO`).
+//! As in aCis, each boss is worth a number of points (`raidPoints` in the NPC data). They
+//! are shared by damage. Within a party or command channel the members near the boss share
+//! them by the square of their level.
 
 use std::collections::{HashMap, HashSet};
 
@@ -30,21 +29,20 @@ use crate::world::World;
 /// The hour of the daily reset check, on the server's clock.
 const RESET_HOUR: i64 = 5;
 
-/// `RaidBossPointsManager._list`: character id → boss id → points.
+/// Character id, then boss id, then points.
 #[derive(Debug, Default, Clone)]
 pub struct RaidPoints(pub HashMap<i32, HashMap<i32, i32>>);
 
 impl RaidPoints {
-    /// `getPointsByOwnerId`: the character's points over every boss.
+    /// The points of a character for all bosses together.
     pub fn total(&self, char_id: i32) -> i32 {
         self.0
             .get(&char_id)
             .map_or(0, |bosses| bosses.values().sum())
     }
 
-    /// `getRankList`: rank 1.. by total points, highest first; characters
-    /// with no points are not ranked. Java sorts a `HashMap`'s entries, so
-    /// equal totals rank in no defined order; here they rank by character id.
+    /// The rank of every character who has points, starting with 1. With equal points the
+    /// lower character id comes first.
     pub fn rank_list(&self) -> HashMap<i32, i32> {
         let mut totals: Vec<(i32, i32)> = self
             .0
@@ -61,8 +59,7 @@ impl RaidPoints {
     }
 }
 
-/// The boot restore (`RaidBossPointsManager.init`), then the daily reset
-/// check armed for the next 05:00.
+/// Loads the points at the server start and plans the daily check at 05:00.
 pub(crate) fn on_loaded(world: &mut World, rows: Vec<(i32, i32, i32)>) {
     let mut points = RaidPoints::default();
     for (char_id, boss_id, value) in rows {
@@ -88,7 +85,7 @@ fn schedule_reset(world: &mut World) {
     schedule_in_ms(world, next - now, ScheduledTask::RaidPointsReset);
 }
 
-/// `addPoints`: add to the character's record for this boss and write it.
+/// Adds points for a boss and stores them.
 fn add_points(world: &mut World, char_id: i32, boss_id: i32, points: i32) {
     let total = {
         let entry = world
@@ -270,7 +267,7 @@ pub(crate) fn announce_success(world: &World, boss_oid: i32) {
     broadcast_from(world, boss_oid, &sp::play_sound("systemmsg_e.1209"));
 }
 
-/// `RequestGetBossRecord` → `ExGetBossRecord(ranking, points, list)`.
+/// The points of a character in the answer to `RequestGetBossRecord`.
 pub(crate) fn boss_record(world: &World, char_id: i32) -> Vec<u8> {
     let points = world.raid_points.total(char_id);
     let ranking = world
@@ -290,9 +287,8 @@ pub(crate) fn boss_record(world: &World, char_id: i32) -> Vec<u8> {
 /// Clans below this level earn no reputation for the raid points of their members.
 const MIN_REWARDED_CLAN_LEVEL: i32 = 5;
 
-/// `resetRaidPoints`, run every day at 05:00: on the first of the month, every
-/// clan gains reputation for each of its members in the top 100
-/// (`*RaidRankingPoints`), then all the points are wiped.
+/// Runs every day at 05:00. On the first of the month each clan gains reputation for its
+/// members in the top 100 (`*RaidRankingPoints`), and all points go back to 0.
 pub(crate) fn handle_reset(world: &mut World) {
     schedule_reset(world);
     let (_, _, day) =
@@ -303,7 +299,7 @@ pub(crate) fn handle_reset(world: &mut World) {
     reset(world);
 }
 
-/// The month-end half of [`handle_reset`].
+/// Pays the reputation and clears the points.
 pub(crate) fn reset(world: &mut World) {
     let ranks = world.raid_points.rank_list();
     let cfg = &world.cfg.feature;

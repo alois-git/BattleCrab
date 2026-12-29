@@ -1,5 +1,4 @@
-//! Making the Harvest Grounds Safe (661) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00661_MakingTheHarvestGroundsSafe/Q00661_MakingTheHarvestGroundsSafe.java`.
+//! Quest 661: Making the Harvest Grounds Safe.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -49,7 +48,11 @@ impl QuestScript for Q00661MakingTheHarvestGroundsSafe {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[STING_OF_GIANT_POISON_BEE, CLOUDY_GEM, TALON_OF_YOUNG_ARANEID]
+        &[
+            STING_OF_GIANT_POISON_BEE,
+            CLOUDY_GEM,
+            TALON_OF_YOUNG_ARANEID,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -89,9 +92,20 @@ impl QuestScript for Q00661MakingTheHarvestGroundsSafe {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "30210-01a.htm" } else { "30210-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30210-01a.htm"
+                } else {
+                    "30210-01.htm"
+                }
+                .into()
+            }
             state::STARTED => {
-                htmltext = if ctx.has_at_least_one_quest_item(&[STING_OF_GIANT_POISON_BEE, CLOUDY_GEM, TALON_OF_YOUNG_ARANEID]) {
+                htmltext = if ctx.has_at_least_one_quest_item(&[
+                    STING_OF_GIANT_POISON_BEE,
+                    CLOUDY_GEM,
+                    TALON_OF_YOUNG_ARANEID,
+                ]) {
                     "30210-03.htm"
                 } else {
                     "30210-05.htm"

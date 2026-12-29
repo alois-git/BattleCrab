@@ -1,6 +1,6 @@
-//! Saga of the Duelist (73) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00073_SagaOfTheDuelist/Q00073_SagaOfTheDuelist.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 73: Saga of the Duelist.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00073_SagaOfTheDuelist",
         description: "Saga of the Duelist",
         html_dir: "quests/Q00073_SagaOfTheDuelist",
-        npc: [30849, 31624, 31226, 31331, 31639, 31646, 31647, 31653, 31654, 31655, 31656, 31277],
-        items: [7080, 7537, 7081, 7488, 7271, 7302, 7333, 7364, 7395, 7426, 7096, 7546],
+        npc: [
+            30849, 31624, 31226, 31331, 31639, 31646, 31647, 31653, 31654, 31655, 31656, 31277,
+        ],
+        items: [
+            7080, 7537, 7081, 7488, 7271, 7302, 7333, 7364, 7395, 7426, 7096, 7546,
+        ],
         mob: [27289, 27222, 27281],
         guardian: 27214,
         class_id: 88,

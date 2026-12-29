@@ -1,6 +1,5 @@
-//! The Fisherman NPC (CT_0 `Fisherman.onBypassFeedback`): the fishing skill
-//! list and the Fishing Championship pages, and the `FISHING` type of
-//! `RequestAcquireSkill` / `RequestAcquireSkillInfo` it feeds.
+//! The Fisherman NPC: the list of fishing skills he teaches, learning them, and the pages
+//! of the Fishing Championship.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::send_npc_html;
@@ -15,8 +14,8 @@ use crate::world::World;
 
 use super::championship;
 
-/// The Fisherman's own bypass verbs; `false` hands the command on to the
-/// generic NPC handlers (Java's `super.onBypassFeedback`).
+/// Handles the Fisherman's own bypass commands. Returns false for any other command, which
+/// the generic NPC handlers then try.
 pub(crate) fn npc_bypass(
     world: &mut World,
     client_id: u32,
@@ -62,7 +61,7 @@ fn is_fisherman(world: &World, npc_oid: i32) -> bool {
     crate::game_loop::npc::npc_template(world, npc_oid).is_some_and(|t| t.type_name == "Fisherman")
 }
 
-/// `Fisherman.sendHtml`: a championship page under the Fisherman's id.
+/// Shows a page about the championship.
 fn send_page(world: &World, client_id: u32, player: i32, npc_oid: i32, file: &str) {
     let html = crate::data::htm_cache::read_htm_for(
         world,
@@ -73,7 +72,6 @@ fn send_page(world: &World, client_id: u32, player: i32, npc_oid: i32, file: &st
     send_npc_html(world, client_id, npc_oid, &html);
 }
 
-/// Java `Fisherman.showFishSkillList`.
 pub(crate) fn show_fish_skill_list(world: &mut World, client_id: u32, player: i32) {
     let Some((race, level)) = world
         .objects
@@ -127,8 +125,8 @@ pub(crate) fn show_fish_skill_list(world: &mut World, client_id: u32, player: i3
     }
 }
 
-/// `RequestAcquireSkill.showSkillList` after a fishing learn: the fishing
-/// list at a Fisherman, the class list at any other trainer.
+/// After learning a skill, shows the list again: the fishing skills at a Fisherman, the
+/// class skills at any other trainer.
 fn show_skill_list_after_learn(world: &mut World, client_id: u32, player: i32, trainer: i32) {
     if is_fisherman(world, trainer) {
         show_fish_skill_list(world, client_id, player);
@@ -158,13 +156,11 @@ pub(crate) fn acquire_skill_info(world: &World, client_id: u32, skill_id: i32, s
     );
 }
 
-/// `RequestAcquireSkill`, `FISHING`: `checkPlayerSkill` then `giveSkill`.
-/// The caller has checked the packet data, the trainer and the skill.
+/// Learns a fishing skill (`RequestAcquireSkill`, type `FISHING`). The caller has checked
+/// the packet data, the trainer and the skill.
 ///
-/// Two checks CT_0 does not make: the skill must be the next level of what
-/// the player knows (as for class skills), and the entry's race must be the
-/// player's (Expand Dwarven Craft is Dwarven only, but Java teaches any
-/// fishing entry a forged packet names).
+/// The skill must be the next level of what the player knows, and it must belong to the
+/// player's race: Expand Dwarven Craft is for Dwarves only.
 pub(crate) fn learn(
     world: &mut World,
     client_id: u32,
@@ -270,7 +266,6 @@ pub(crate) fn learn(
             show_skill_list_after_learn(world, client_id, player, trainer);
             return;
         }
-        // `destroyItemByItemId(FEE, …, sendMessage = true)`.
         for &(item_id, count) in &learn.required_items {
             if !inventory::take_items(world, client_id, player, item_id, count) {
                 continue;

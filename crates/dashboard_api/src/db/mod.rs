@@ -1,10 +1,8 @@
-//! Data access against the live game database (SQLite or PostgreSQL) — one
-//! pool, four tables.
+//! Access to the game database (SQLite or PostgreSQL).
 //!
-//! `accounts` is writable in exactly two columns for players — plus, for the
-//! admin surface only, `accessLevel` restricted to values ≤ 0 (see `admin`).
-//! `characters` and `items` are read-only. `ip_bans` is admin-only and belongs
-//! to the dashboard (see `ip_bans`). See DASHBOARD.md §5.5 and §16.
+//! Players can only change a few columns of `accounts`, and admins can also ban.
+//! `characters` and `items` are never written. `ip_bans` is for admins only. See
+//! DASHBOARD.md §5.5 and §16.
 
 pub mod accounts;
 pub mod admin;
@@ -19,11 +17,8 @@ use models::sea_orm::{ConnectionTrait, DatabaseBackend, Statement, Value};
 /// Tables this crate cannot run without.
 pub const REQUIRED_TABLES: [&str; 2] = ["accounts", "characters"];
 
-/// Pulls the filesystem path out of a `jdbc:sqlite:` URL.
-///
-/// Only used for diagnostics — `commons::db::init` does the real parsing. We
-/// re-derive it here so a failure can name the absolute path that was actually
-/// opened, which is the one fact that makes a misconfigured URL obvious.
+/// The file path in a `jdbc:sqlite:` URL. It is only used in error messages.
+/// `commons::db::init` does the real parsing.
 pub fn sqlite_path(jdbc_url: &str) -> Option<PathBuf> {
     let rest = jdbc_url
         .strip_prefix("jdbc:sqlite:")
@@ -36,11 +31,10 @@ pub fn sqlite_path(jdbc_url: &str) -> Option<PathBuf> {
     Some(PathBuf::from(path))
 }
 
-/// A raw statement for `db`'s backend, written once for both.
+/// Builds a raw statement that works on SQLite and PostgreSQL.
 ///
-/// The SQL must be portable: identifiers in double quotes (both backends read
-/// them), no backend-only syntax, and `?` placeholders — which become `$1`,
-/// `$2`, … on PostgreSQL. A `?` inside a single-quoted literal is left alone.
+/// Write identifiers in double quotes and placeholders as `?`, which become `$1`, `$2`, …
+/// on PostgreSQL. A `?` inside a quoted text is left alone.
 pub fn portable<C: ConnectionTrait>(db: &C, sql: &str, values: Vec<Value>) -> Statement {
     let backend = db.get_database_backend();
     let sql = match backend {
@@ -86,8 +80,8 @@ mod tests {
     #[test]
     fn extracts_the_path_from_a_jdbc_url() {
         assert_eq!(
-            sqlite_path("jdbc:sqlite:interlude_classic.db?journal_mode=WAL&busy_timeout=5000"),
-            Some(PathBuf::from("interlude_classic.db"))
+            sqlite_path("jdbc:sqlite:battlecrab.db?journal_mode=WAL&busy_timeout=5000"),
+            Some(PathBuf::from("battlecrab.db"))
         );
         assert_eq!(
             sqlite_path("jdbc:sqlite:/abs/path/game.db"),

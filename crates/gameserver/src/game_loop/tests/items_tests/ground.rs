@@ -120,15 +120,7 @@ fn drop_and_pickup_ground_item() {
     );
 }
 
-/// An enchanted item keeps its `+N` across drop → pickup.
-///
-/// Java gets this for free: both sides move the same `Item` instance between
-/// containers. This port mints a fresh instance on the give path, so the level
-/// has to be carried across explicitly — and until it was, dropping a `+7`
-/// weapon and picking it straight back up silently returned it at `+0`.
-///
-/// The assertion is on the *enchant of the instance in the bag*, not merely on
-/// the item being back: the old behaviour returned the item too.
+/// Picking an item up creates a new one, so the enchant level has to be copied.
 #[test]
 fn a_dropped_item_keeps_its_enchant_when_picked_back_up() {
     let (mut world, ..) = admin_world();
@@ -227,11 +219,7 @@ fn give_adena(world: &mut World, player_oid: i32, count: i64) -> i32 {
     item_oid(world, player_oid, 57)
 }
 
-/// The dropped stack lands **where the client asked**, not at the player's
-/// feet: Java reads `_x/_y/_z` off the packet and hands them to
-/// `Player.dropItem` → `Item.dropMe`. Dropping at the character's own position
-/// is what the port used to do, and it made every discarded stack pile up
-/// under the character instead of scattering where it was dragged.
+/// The item lies where the player dragged it, not at the player's feet.
 #[test]
 fn dropped_item_lands_at_the_requested_location() {
     let (mut world, ..) = admin_world();
@@ -299,9 +287,7 @@ fn drop_beyond_150_units_is_refused() {
     );
 }
 
-/// The same guard's second half: `Math.abs(_z - player.getZ()) > 50`. The 2D
-/// distance is fine here — only the height differs — so a port that checked
-/// distance in 3D, or skipped z entirely, would let this through.
+/// The height may differ by at most 50 units.
 #[test]
 fn drop_more_than_50_units_below_is_refused() {
     let (mut world, ..) = admin_world();
@@ -401,11 +387,7 @@ fn drop_inside_a_no_item_drop_zone_is_refused() {
     );
 }
 
-/// "Do not drop items when casting known skills to avoid exploits." Java
-/// refuses mid-cast with `"You cannot drop an item while casting " +
-/// skill.getName() + "."` — the **named** skill, so the player can tell which
-/// cast is holding their inventory. `SkillData` now keeps `<skill name="…">`
-/// per id to say it.
+/// The message names the skill that is being cast.
 #[test]
 fn drop_while_casting_a_known_skill_is_refused_by_name() {
     const WIND_STRIKE: i32 = 1177;
@@ -467,9 +449,7 @@ fn drop_while_casting_a_known_skill_is_refused_by_name() {
     );
 }
 
-/// `_count > item.getCount()` refuses outright (Java sends
-/// `THAT_ITEM_CANNOT_BE_DISCARDED`) rather than clamping — a forged count must
-/// not walk away with the whole stack under a partial-drop request.
+/// A count that is too high is refused. It does not drop the whole stack.
 #[test]
 fn drop_of_more_than_is_held_is_refused() {
     let (mut world, ..) = admin_world();
@@ -504,10 +484,6 @@ fn drop_of_more_than_is_held_is_refused() {
     );
 }
 
-/// Datapack parity: *Mage Class Equipment Set (10-day)* (15195) declares
-/// `is_dropable="false"`, so `RequestDropItem` must refuse it with
-/// `THAT_ITEM_CANNOT_BE_DISCARDED` and leave it in the inventory — Java's
-/// first guard in `RequestDropItem.runImpl`.
 #[test]
 fn bound_item_cannot_be_discarded() {
     const BOUND_BOX: i32 = 15195;
@@ -553,12 +529,7 @@ fn bound_item_cannot_be_discarded() {
     );
 }
 
-/// Java never lifts a ground item on the click itself: `ItemAction` only sets
-/// `AI_INTENTION_PICK_UP`, `CreatureAI.onIntentionPickUp` fires `moveToPawn`,
-/// and `Player.doPickupItem` runs later from `PlayerAI.thinkPickUp` — once
-/// `maybeMoveToPawn(target, 36)` reports the walk has arrived. So clicking loot
-/// across the field must walk the character over, not teleport the item into
-/// the bag.
+/// A click on a distant item makes the player walk there first.
 #[test]
 fn distant_ground_item_is_walked_to_before_pickup() {
     use crate::game_loop::items::ground_items::{DropSource, spawn_ground_item};
@@ -692,8 +663,8 @@ fn seated_player_cannot_pick_up() {
 fn ground_item_decays_after_lifetime() {
     let (mut world, ..) = admin_world();
     world.data.item_data = dist::items_owned();
-    // Enable player-drop auto-destroy (General.ini `AutoDestroyDroppedItemAfter`
-    // + `DestroyPlayerDroppedItem`); the dist default keeps player drops.
+    // Dropped items of players only disappear if `DestroyPlayerDroppedItem` is on, which is
+    // not the default.
     world.cfg.general.autodestroy_item_after = 600;
     world.cfg.general.destroy_dropped_player_item = true;
     world.id_pool = 0x4000_0000..0x4000_0100;
@@ -726,9 +697,8 @@ fn ground_item_decays_after_lifetime() {
     );
 }
 
-/// General.ini parity: with `DestroyPlayerDroppedItem = False` (the dist
-/// value), a player's drop is **never** auto-destroyed even when
-/// `AutoDestroyDroppedItemAfter > 0` — it persists until pickup/restart.
+/// With `DestroyPlayerDroppedItem` off, the item stays until someone takes it or the server
+/// restarts.
 #[test]
 fn player_ground_item_persists_when_destroy_player_dropped_off() {
     let (mut world, ..) = admin_world();
@@ -750,8 +720,7 @@ fn player_ground_item_persists_when_destroy_player_dropped_off() {
     );
 }
 
-/// An NPC drop auto-destroys whenever `AutoDestroyDroppedItemAfter > 0`,
-/// independent of the player-drop flag (Java `Npc.dropItem`).
+/// `DestroyPlayerDroppedItem` does not matter for the drop of an NPC.
 #[test]
 fn npc_ground_item_decays_regardless_of_player_flag() {
     use crate::game_loop::items::ground_items::{DropSource, spawn_ground_item};
@@ -777,11 +746,7 @@ fn npc_ground_item_decays_regardless_of_player_flag() {
     );
 }
 
-/// **Herbs run their own auto-destroy clock.** Java's gate is an *either/or*:
-/// `(AUTODESTROY_ITEM_AFTER > 0 && !hasExImmediateEffect()) ||
-/// (HERB_AUTO_DESTROY_TIME > 0 && hasExImmediateEffect())`. So a herb vanishes
-/// on `AutoDestroyHerbTime` (60 s) rather than the ordinary 600 s — and it is
-/// scheduled even when the ordinary destroyer is switched off entirely.
+/// A herb disappears after `AutoDestroyHerbTime` (60 s) and not after the usual 600 s.
 #[test]
 fn herbs_decay_on_their_own_shorter_clock() {
     use crate::game_loop::items::ground_items::{DropSource, spawn_ground_item};
@@ -816,9 +781,7 @@ fn herbs_decay_on_their_own_shorter_clock() {
     assert!(!world.objects.has_component::<GroundItem>(&coin));
 }
 
-/// The herb clock is gated **independently** of the ordinary one: with
-/// `AutoDestroyDroppedItemAfter = 0` a herb is still swept, because Java's two
-/// conditions are alternatives rather than nested.
+/// The two times are independent of each other.
 #[test]
 fn herbs_decay_even_with_the_ordinary_destroyer_off() {
     use crate::game_loop::items::ground_items::{DropSource, spawn_ground_item};

@@ -3,18 +3,8 @@
 use super::npc_template_id;
 use crate::model::components::stats::Vitals;
 use crate::world::World;
-/// A pet's NPC template with its **per-level pet stats substituted in**.
-///
-/// Java does this at the finalizer level: `MaxHpFinalizer`, `PDefenseFinalizer`,
-/// `MDefenseFinalizer`, `MaxMpFinalizer` and
-/// `IStatFunction.calcWeaponBaseValue` each check `isPet()` and read
-/// `getPetLevelData()` **instead of** the template base, then run the *same*
-/// bonus math. Substituting the bases up front reproduces that exactly while
-/// reusing the whole existing NPC stat pipeline (STR/INT/CON/MEN bonuses,
-/// levelMod, the m.atk 2.2072 power, passive skills, buffs).
-///
-/// The **level is substituted too** — a pet's `levelMod` follows its own level,
-/// not the NPC template's, which is most of why a levelled pet gets stronger.
+/// The NPC data of a pet with the values of its current level. All stats are then computed
+/// as for any other NPC.
 fn pet_template_at_level(
     t: &crate::data::npc_data::NpcTemplate,
     row: &crate::data::pet_data::PetLevel,
@@ -23,11 +13,8 @@ fn pet_template_at_level(
 ) -> crate::data::npc_data::NpcTemplate {
     let mut t = t.clone();
     t.level = level;
-    // A row that does not carry a given stat keeps the NPC template's value
-    // rather than substituting a zero. Java reads the pet row unconditionally
-    // and every shipped species populates all of these, so this never fires on
-    // real data — but a single missing `org_hp` would otherwise give the pet
-    // **0 max HP**, and it is not worth losing a pet to a datapack typo.
+    // If the pet data has no value, the one of the NPC is used. A pet with 0 HP would be
+    // the result otherwise.
     let or_template = |v: f64, fallback: f64| if v > 0.0 { v } else { fallback };
     // What the pet wears joins the base, so STR, MEN and the level raise it too
     // (official C4).
@@ -116,8 +103,7 @@ pub(crate) fn recalculate_pet_stats(world: &mut World, pet_oid: i32) {
         .cloned()
         .unwrap_or_default();
     let (mut combat, mut speeds, max_hp, max_mp) =
-        // A pet is a `Summon`, not an `Attackable`, so it can never be a
-        // champion — neutral mods.
+        // A pet can never be a champion.
         crate::model::npc_stats::npc_finalized_stats(
             &world.data,
             &petted,
@@ -126,8 +112,7 @@ pub(crate) fn recalculate_pet_stats(world: &mut World, pet_oid: i32) {
         );
 
     if let Some(v) = world.objects.get_component_mut::<Vitals>(&pet_oid) {
-        // Keep the bar where it was proportionally — Java's stat recompute does
-        // not refill a pet on level-up.
+        // A level up does not heal the pet. Its HP stay at the same percentage.
         let hp_frac = if v.max_hp > 0 {
             v.cur_hp / v.max_hp as f64
         } else {
@@ -146,11 +131,7 @@ pub(crate) fn recalculate_pet_stats(world: &mut World, pet_oid: i32) {
     let hunger_factor = hunger_speed_factor(world, pet_oid);
     combat.p_atk_spd = (f64::from(combat.p_atk_spd) * hunger_factor).max(1.0) as i32;
     world.objects.add_components(&pet_oid, combat);
-    // `SummonStat.getRunSpeed`/`getWalkSpeed`: a summon clamps to
-    // `MaxRunSpeedSummon` (350), not the player's `MaxRunSpeed` (300) — Java's
-    // comment at the site is *"In retail maximum run speed is 350 for summons
-    // and 300 for players"*. The shared NPC finalizer applies no cap at all,
-    // because a plain NPC has none.
+    // Pets and servitors have no speed limit, unlike players.
     let summon_cap = world.data.combat_caps.max_run_speed_summon;
     speeds.run_spd = speeds.run_spd.min(summon_cap) * hunger_factor;
     speeds.walk_spd = speeds.walk_spd.min(summon_cap) * hunger_factor;

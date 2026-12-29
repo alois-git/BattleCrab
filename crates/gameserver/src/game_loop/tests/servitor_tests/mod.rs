@@ -1,9 +1,4 @@
-//! Servitor summoning — the first G29 slice.
-//!
-//! `Summon` is the single biggest unported effect on the whole ranking (24
-//! learnable skills). This slice covers summoning, ownership, unsummon and the
-//! owner's `PetInfo` view; follow/attack AI and the `SummonInfo` packet that
-//! shows a servitor to *other* players are separate slices.
+//! Servitors and pets: summoning, orders, food, equipment, experience, death and saving.
 
 mod death;
 mod equipment;
@@ -18,7 +13,6 @@ mod shots;
 mod skills;
 
 use super::*;
-use crate::game_loop::abnormal::has_buff;
 use crate::game_loop::character::inventory;
 use crate::game_loop::servitor::evolve;
 use crate::game_loop::servitor::pet_restore_exp;
@@ -62,7 +56,7 @@ fn teach_summon_skill(world: &mut World, skill_id: i32) {
         .insert(skill_id, 1);
 }
 
-/// Press a `RequestActionUse` button as [`OWNER`] (CT_0 action ids).
+/// Presses a button of the action window as [`OWNER`].
 fn press(world: &mut World, action_id: i32) {
     crate::game_loop::client::actions::handle_request_action_use(
         world,
@@ -71,12 +65,8 @@ fn press(world: &mut World, action_id: i32) {
     );
 }
 
-/// A distinct object id for the sparring dummy.
-///
-/// **Not `NPC_OID`.** A servitor is spawned through the runtime allocator,
-/// which starts at `FIRST_NPC_OBJECT_ID` — the very id `NPC_OID` is — so a
-/// fixture NPC placed there silently *replaces* the servitor. Three tests
-/// failed on exactly that before this constant existed.
+/// `NPC_OID` is the first id that a summon gets, so an NPC with that id would replace the
+/// servitor.
 const FOE: i32 = NPC_OID + 10;
 
 const DIST: &str = crate::data::DIST_GAME;
@@ -104,8 +94,8 @@ const WOLF_NPC: i32 = 12077;
 
 const WOLF_COLLAR: i32 = 2375;
 
-/// Register the Wolf's pet template + NPC template, and give the owner a
-/// collar. Returns the collar's **object id**, which is the pet's identity.
+/// Registers the wolf and gives its collar to the owner. Returns the object id of the
+/// collar, which identifies the pet.
 fn give_collar(world: &mut World) -> i32 {
     let mut t = crate::data::npc_data::default_template(WOLF_NPC);
     t.type_name = "Pet".into();
@@ -161,9 +151,7 @@ fn park_collar(world: &mut World, collar_oid: i32) {
         .pending_pet_collar = Some(collar_oid);
 }
 
-/// Give the Wolf template a level-2 row so level-dependent lookups have
-/// somewhere to move to — with a single level every "restored at level N"
-/// assertion would pass vacuously.
+/// Adds a second level for the wolf, so that the tests can see a change of level.
 fn add_wolf_level_2(world: &mut World) {
     let mut t = world.data.pet_data.get(WOLF_NPC).unwrap().clone();
     t.levels.insert(
@@ -205,15 +193,12 @@ const WOLF_FOOD: i32 = 2515;
 /// The Wolf Food skill (2048) — a single `Feed` effect restoring 100.
 const WOLF_FOOD_SKILL: i32 = 2048;
 
-/// Register the food item + its `Feed` skill so the eat path has something
-/// real to run. Without the skill the item would be consumed for nothing,
-/// which is exactly the bug the `Feed` parse arm fixes.
+/// Registers the food and its `Feed` skill.
 fn register_food(world: &mut World, restores: i32) {
     let mut item = crate::data::item_data::template::ItemTemplate::default();
     item.item_id = WOLF_FOOD;
     item.name = "Wolf Food".into();
-    // 2515 ships `for_npc="true"`, which is Java's first gate on the pet
-    // window — without it `RequestPetUseItem` refuses the item outright.
+    // Only items with `for_npc` can be used on the pet.
     item.for_npc = true;
     item.is_stackable = true;
     item.item_skills = vec![(WOLF_FOOD_SKILL, 1)];
@@ -263,8 +248,7 @@ fn wolf_with_exp_curve(world: &mut World) {
                 // The owner keeps 73%, so the pet takes 27% — the real value
                 // on this species.
                 owner_exp_taken: 73,
-                // Level 2 is strictly stronger, so "did levelling do anything?"
-                // is answerable rather than vacuous.
+                // Level 2 is stronger, so that the tests can see the change.
                 p_atk: 10.0 * lvl as f64,
                 m_atk: 8.0 * lvl as f64,
                 p_def: 20.0 * lvl as f64,
@@ -273,8 +257,7 @@ fn wolf_with_exp_curve(world: &mut World) {
                 max_mp: 50.0 * lvl as f64,
                 regen_hp: 2.0,
                 regen_mp: 0.9,
-                // Cost rises with level, so "does the cost follow the level?"
-                // is answerable rather than vacuous.
+                // Level 2 costs more, so that the tests can see the change.
                 soulshot_count: 1 + lvl,
                 spiritshot_count: 1 + lvl,
                 ..Default::default()

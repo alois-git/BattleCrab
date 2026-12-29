@@ -1,10 +1,8 @@
-//! The class-skill trainer, ported from CT_0 Interlude: the `SkillList` bypass
-//! handler, `Folk.showSkillList` (the `AcquireSkillList` window) and the
-//! learning class that `RequestAcquireSkill(Info)` learn from.
+//! The trainer's window with the class skills that a player can learn.
 //!
-//! With `AltGameSkillLearn` a trainer also teaches the skills of the other
-//! classes it trains, for twice the SP (three times across fighter and mage),
-//! and the bypass without a class id opens a class picker.
+//! With `AltGameSkillLearn` a trainer also teaches the skills of the other classes it
+//! trains, for twice the SP, or three times between fighters and mages. The player then
+//! chooses the class first.
 
 use super::enchant::{can_teach, is_folk, show_no_teach_html};
 use crate::game_loop::helpers::send_npc_html;
@@ -20,8 +18,7 @@ use crate::network::enter_world::{AcquireSkillRow, acquire_skill_list, acquire_s
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
-/// Java `player.getLearningClass()`: the class the trainer window last listed,
-/// the player's own class until then.
+/// The class whose skills the trainer's window showed last, or the player's own class.
 pub(crate) fn learning_class(world: &World, object_id: i32) -> Option<i32> {
     if let Some(&LearningClass(class_id)) = world.objects.get_component::<LearningClass>(&object_id)
     {
@@ -33,12 +30,12 @@ pub(crate) fn learning_class(world: &World, object_id: i32) -> Option<i32> {
         .map(|p| p.class_id)
 }
 
-/// The subclass switch's `setLearningClass(getPlayerClass())`.
+/// After a change of subclass the window starts with the player's own class again.
 pub(crate) fn reset_learning_class(world: &mut World, object_id: i32) {
     world.objects.remove_component::<LearningClass>(&object_id);
 }
 
-/// Java `SkillLearn.getCalculatedLevelUpSp(playerClass, learningClass)`.
+/// The SP that a skill costs this player. Skills of another class cost more.
 pub(crate) fn calculated_level_up_sp(
     world: &World,
     level_up_sp: i64,
@@ -55,9 +52,7 @@ pub(crate) fn calculated_level_up_sp(
     }
 }
 
-/// The trainer both `RequestAcquireSkill` and `RequestAcquireSkillInfo` act
-/// through: `player.getLastFolkNPC()`, any NPC, within
-/// `INTERACTION_DISTANCE` unless the player is a GM.
+/// The trainer whom the player talked to last, if still close enough. A GM can be anywhere.
 pub(crate) fn trainer_in_reach(world: &World, object_id: i32) -> Option<i32> {
     let &LastFolkNpc(npc) = world.objects.get_component::<LastFolkNpc>(&object_id)?;
     crate::game_loop::npc::npc_template(world, npc)?;
@@ -74,7 +69,6 @@ pub(crate) fn trainer_in_reach(world: &World, object_id: i32) -> Option<i32> {
     (in_range || gm).then_some(npc)
 }
 
-/// Port of the `SkillList` bypass handler (`SkillList` or `SkillList <classId>`).
 pub(crate) fn skill_list_bypass(
     world: &mut World,
     client_id: u32,
@@ -95,8 +89,6 @@ pub(crate) fn skill_list_bypass(
     }
     let id = command.get("SkillList".len()..).unwrap_or("").trim();
     if !id.is_empty() {
-        // `PlayerClass.getPlayerClass(Integer.parseInt(id))`: anything else
-        // throws, and the handler logs it.
         match id.parse::<i32>() {
             Ok(learning) if player_class::exists(learning) => {
                 show_skill_list(world, client_id, object_id, npc_oid, learning);
@@ -105,14 +97,13 @@ pub(crate) fn skill_list_bypass(
         }
         return;
     }
-    // `((Folk) target).getClassesToTeach()` throws for any other NPC.
     if !is_folk(world, npc_oid) {
         return;
     }
     show_class_picker(world, client_id, object_id, npc_oid, class_id);
 }
 
-/// The `AltGameSkillLearn` class picker of the `SkillList` bypass.
+/// The page where the player picks a class, for `AltGameSkillLearn`.
 fn show_class_picker(world: &World, client_id: u32, object_id: i32, npc_oid: i32, class_id: i32) {
     let Some(npc_id) = crate::game_loop::npc::npc_template(world, npc_oid).map(|t| t.id) else {
         return;
@@ -129,7 +120,6 @@ fn show_class_picker(world: &World, client_id: u32, object_id: i32, npc_oid: i32
         } else {
             "mage"
         };
-        // Java's text, its double space and missing space before "skills" included.
         text.push_str(&format!(
             "Skills of your class are the easiest to learn.<br>Skills of another class of your race are a little harder.<br>Skills for classes of another race are extremely difficult.<br>But the hardest of all to learn are the  {char_type}skills!<br>"
         ));
@@ -137,8 +127,7 @@ fn show_class_picker(world: &World, client_id: u32, object_id: i32, npc_oid: i32
     if classes.is_empty() {
         text.push_str("No Skills.<br>");
     } else {
-        // Java walks up from the player's class until a pass lists something,
-        // but a pass only differs from the last by its class-level bound.
+        // Goes up from the player's class until there is something to learn.
         let mut count = 0;
         let mut class_check = Some(class_id);
         while count == 0 {
@@ -168,7 +157,7 @@ fn show_class_picker(world: &World, client_id: u32, object_id: i32, npc_oid: i32
     send_action_failed(world, client_id);
 }
 
-/// `PlayerClass.equalsOrChildOf(other)` over the skill-tree class parents.
+/// Whether the class is `other` or comes from it.
 fn is_same_or_child_class(world: &World, class_id: i32, other: i32) -> bool {
     let mut current = Some(class_id);
     for _ in 0..8 {
@@ -183,9 +172,7 @@ fn is_same_or_child_class(world: &World, class_id: i32, other: i32) -> bool {
     false
 }
 
-/// `getAvailableSkills(player, learningClass, false, false)` as the list rows
-/// `Folk.showSkillList` sends: only skills the datapack defines, at the SP the
-/// player pays for that class.
+/// The skills that the player can learn now, with their cost in SP.
 fn available_skill_rows(world: &World, object_id: i32, learning: i32) -> Vec<AcquireSkillRow> {
     let Some((class_id, level)) = world
         .objects
@@ -220,9 +207,8 @@ fn available_skill_rows(world: &World, object_id: i32, learning: i32) -> Vec<Acq
         .collect()
 }
 
-/// Port of `Folk.showSkillList(player, npc, playerClass)`: the trainer's
-/// `AcquireSkillList` for `learning`, or why there is none. Records `learning`
-/// as the class `RequestAcquireSkill` learns from.
+/// Shows the skills that this trainer teaches for the class `learning`, or tells why there
+/// are none. The player then learns from the list of that class.
 pub(crate) fn show_skill_list(
     world: &mut World,
     client_id: u32,
@@ -234,8 +220,6 @@ pub(crate) fn show_skill_list(
         show_no_teach_html(world, client_id, npc_oid);
         return;
     }
-    // Java's "My class list is empty" page sits behind `canTeach`, which an
-    // empty class list never passes, so it cannot be reached.
     world
         .objects
         .add_components(&object_id, LearningClass(learning));

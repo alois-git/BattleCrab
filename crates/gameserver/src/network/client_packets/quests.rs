@@ -2,8 +2,7 @@
 
 use commons::network::PacketReader;
 
-/// Port of CT_0 `clientpackets/RequestTutorialLinkHtml` (`S`): a `link` click
-/// in the tutorial window — just the bypass string.
+/// A click on a link in the tutorial window (0x7B).
 pub struct RequestTutorialLinkHtml {
     pub bypass: String,
 }
@@ -17,8 +16,7 @@ impl RequestTutorialLinkHtml {
     }
 }
 
-/// Port of CT_0 `clientpackets/RequestTutorialPassCmdToServer` (`S`): a
-/// `bypass` press in the tutorial window.
+/// A click on a button in the tutorial window (0x7C).
 pub struct RequestTutorialPassCmd {
     pub bypass: String,
 }
@@ -32,7 +30,7 @@ impl RequestTutorialPassCmd {
     }
 }
 
-/// Port of CT_0 `clientpackets/RequestTutorialQuestionMark` (`d`): the mark id.
+/// A click on a question mark of the tutorial (0x7D).
 pub struct RequestTutorialQuestionMark {
     pub number: i32,
 }
@@ -46,8 +44,8 @@ impl RequestTutorialQuestionMark {
     }
 }
 
-/// Port of CT_0 `clientpackets/RequestTutorialClientEvent` (`d`): the event
-/// id the server enabled with `TutorialEnableClientEvent`.
+/// Something happened in the client that the server asked about with
+/// `TutorialEnableClientEvent` (0x7E).
 pub struct RequestTutorialClientEvent {
     pub event_id: i32,
 }
@@ -61,8 +59,7 @@ impl RequestTutorialClientEvent {
     }
 }
 
-/// Port of CT_0 `clientpackets/RequestQuestAbort` — the quest UI's Abandon
-/// button.
+/// Gives up a quest (0x64).
 pub struct RequestQuestAbort {
     pub quest_id: i32,
 }

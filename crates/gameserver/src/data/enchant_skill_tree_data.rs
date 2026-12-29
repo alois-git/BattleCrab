@@ -1,19 +1,12 @@
-//! Ports of CT_0 Interlude's two skill-enchant loaders:
+//! The costs and chances of enchanting skills.
 //!
-//! * `data/xml/EnchantSkillGroupsData` — `data/EnchantSkillGroups.xml`, the
-//!   per-group cost/chance ladder (`<group id><enchant level adena exp sp
-//!   chance76..chance80/>`). Skills join a group through their
-//!   `enchantGroup1`/`enchantGroup2` attributes (one per route).
-//! * `data/xml/EnchantSkillTreeData` — `data/EnchantSkillTreeData.xml`, one
-//!   `<skill id level baseLevel minSkillLevel sp exp rate76..rate80>` row per
-//!   enchant step, which is what CT_0's `RequestExEnchantSkill*` handlers and
-//!   `Folk.showEnchantSkillList` actually read.
+//! - `data/EnchantSkillGroups.xml`: groups of enchant steps. A skill belongs to one group
+//!   for each of its routes.
+//! - `data/EnchantSkillTreeData.xml`: one row for each enchant step of each skill, with its
+//!   cost and chances. The enchant windows (`game_loop/skills/enchant.rs`) use this one.
 //!
-//! Interlude enchanting costs **SP and XP** (plus a Giant's Codex on the first
-//! step of each route) and its success chance depends on the character's level
-//! (76..80). The enchant flow (`game_loop/skills/enchant.rs`) reads the tree;
-//! the group ladder only backs `isEnchantable` in Java, which this port answers
-//! from `SkillData`'s routes.
+//! Enchanting costs SP and XP, and the first step of each route also a Giant's Codex. The
+//! chance depends on the character's level, from 76 to 80.
 
 use crate::data::xml;
 use crate::data::xml::{attr_i32, attr_str};
@@ -24,18 +17,17 @@ use tracing::info;
 pub const ENCHANT_SKILL_GROUPS_FILE: &str = "data/EnchantSkillGroups.xml";
 pub const ENCHANT_SKILL_TREE_FILE: &str = "data/EnchantSkillTreeData.xml";
 
-/// Java `EnchantSkillGroup.EnchantSkillHolder`.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct EnchantSkillGroupStep {
     pub level: i32,
     pub adena: i32,
     pub exp: i32,
     pub sp: i32,
-    /// `chance76`..`chance80` (absent → 0).
+    /// `chance76` to `chance80`, or 0 if missing.
     pub rate: [u8; 5],
 }
 
-/// Java `EnchantSkillLearn` — one enchant step of one skill.
+/// One enchant step of one skill.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct EnchantSkillLearn {
     pub id: i32,
@@ -53,9 +45,8 @@ pub struct EnchantSkillLearn {
 }
 
 impl EnchantSkillLearn {
-    /// Java `EnchantSkillLearn.getRate(player)`: levels 76–79 read their own
-    /// column, anything else (80 and above, and — unreachable, the list is
-    /// empty below 76 — lower levels) reads `rate80`.
+    /// The chance for a character of this level. Levels 76 to 79 have their own column, and
+    /// all others use the one for 80.
     pub fn rate_for(&self, player_level: i32) -> u8 {
         match player_level {
             76..=79 => self.rate[(player_level - 76) as usize],
@@ -66,9 +57,9 @@ impl EnchantSkillLearn {
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct EnchantSkillTreeData {
-    /// `_enchantSkillGroups`: group id → its steps in document order.
+    /// By group id, each with its steps in the order of the file.
     pub groups: BTreeMap<i32, Vec<EnchantSkillGroupStep>>,
-    /// `_enchantSkillTrees` (the `EnchantSkillTreeData` list), document order.
+    /// In the order of the file.
     pub tree: Vec<EnchantSkillLearn>,
 }
 
@@ -146,10 +137,9 @@ impl EnchantSkillTreeData {
         Self::default()
     }
 
-    /// Java `EnchantSkillTreeData.getAvailableEnchantSkills(player)`: below
-    /// level 76 nothing; otherwise every row whose `minSkillLevel` is the level
-    /// the character holds of that skill. `known_level(id)` answers the
-    /// effective level Java compares (`subLevel > 0 ? subLevel : level`).
+    /// The enchant steps that a character can take now: none below level 76, otherwise
+    /// every row whose `minSkillLevel` is the character's current level of that skill.
+    /// `known_level(id)` gives that level.
     pub fn available(
         &self,
         player_level: i32,
@@ -169,8 +159,7 @@ impl EnchantSkillTreeData {
 mod tests {
     use super::*;
 
-    /// CT_0 ships 2 groups of 30 steps each (60 `<enchant>` rows — Java logs
-    /// "2 groups and 60 routes") and 14551 `EnchantSkillTreeData` rows.
+    /// Two groups with 30 steps each.
     #[test]
     fn ct0_enchant_skill_tables_load() {
         let d = EnchantSkillTreeData::load_from(crate::data::DIST_GAME);

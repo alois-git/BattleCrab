@@ -1,4 +1,4 @@
-//! Ports of `SessionKey.java` and `model/data/AccountInfo.java`.
+//! The data of a login session: its keys and its account.
 
 use commons::util::rnd;
 

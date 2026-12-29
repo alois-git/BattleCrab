@@ -1,10 +1,8 @@
-//! The soulshots and spiritshots of ordinary monsters.
+//! Soulshots and spiritshots of ordinary monsters.
 //!
-//! A monster whose `SoulShot` parameter is not 0 has that many soulshots for its
-//! life. Every hit it takes may load one, with a chance of `SoulShotRate`
-//! percent, and its next blow that lands does double damage. Spiritshots work
-//! the same way for its spells (aCis `WarriorBase.onAttacked` and
-//! `Npc.rechargeShots`).
+//! A monster whose `SoulShot` parameter is not 0 has that many soulshots for its life.
+//! Every hit it takes loads one with a chance of `SoulShotRate` percent, and its next blow
+//! that hits does double damage. Spiritshots work the same way for its spells, as in aCis.
 
 use crate::game_loop::abnormal::is_blocked_from_actions;
 use crate::game_loop::net::broadcast;
@@ -77,8 +75,7 @@ fn load_shot_by_chance(world: &mut World, npc_oid: i32, shot: ShotType) {
 
     if let Some(pos) = maybe_position(world, npc_oid) {
         let monster = (npc_oid, pos.x, pos.y, pos.z);
-        let packet =
-            server_packets::magic_skill_use_raw(monster, monster, animation_skill, 1, 0);
+        let packet = server_packets::magic_skill_use_raw(monster, monster, animation_skill, 1, 0);
         broadcast::broadcast_from(world, npc_oid, &packet);
     }
 }

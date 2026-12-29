@@ -1,9 +1,9 @@
-//! Audience with the Land Dragon (337) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00337_AudienceWithTheLandDragon/Q00337_AudienceWithTheLandDragon.java`.
+//! Quest 337: Audience with the Land Dragon.
 //!
-//! Four watchmen's marks (cond 1), two abyssal jewel fragments (cond 2), then
-//! Gilmore's jewel (cond 4) for Theodric's portal stone. The `dropN` vars
-//! keep each request open until its mark is earned.
+//! The player collects the marks of four watchmen (condition 1), then two fragments of the
+//! abyssal jewels (condition 2). Gilmore then gives a jewel (condition 4) for Theodric's
+//! portal stone. The `dropN` variables keep each request open until the player has its
+//! mark.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -59,9 +59,8 @@ const PORTAL_STONE: i32 = 3865;
 const MIN_LEVEL: i32 = 50;
 const SPAWN_DESPAWN_MS: u64 = 180_000;
 
-/// Whether each jewel may call its guardians again: set once the jewel is
-/// back above 90% HP, cleared when they come. Java keeps these in static
-/// fields, shared by every player and every copy of a jewel.
+/// Whether each jewel may call its guardians again. Set when the jewel is back above 90 %
+/// HP, cleared when the guardians come. All players and all copies of a jewel share these.
 static JEWEL_1_READY: AtomicBool = AtomicBool::new(false);
 static JEWEL_2_READY: AtomicBool = AtomicBool::new(false);
 static JEWEL_3_READY: AtomicBool = AtomicBool::new(false);
@@ -88,9 +87,30 @@ const DROPS_ON_KILL: [(i32, i32, i32, i32); 8] = [
 
 /// Jewels struck: jewel, cond, `dropN` var, fragment, guardians, guardian.
 const DROP_ON_ATTACK: [(i32, i32, i32, i32, i32, i32); 3] = [
-    (ABYSSAL_JEWEL_1, 2, 5, FIRST_FRAGMENT_OF_ABYSS_JEWEL, 20, JEWEL_GUARDIAN_MARA),
-    (ABYSSAL_JEWEL_2, 2, 6, SECOND_FRAGMENT_OF_ABYSS_JEWEL, 20, JEWEL_GUARDIAN_MUSFEL),
-    (ABYSSAL_JEWEL_3, 4, 7, THIRD_FRAGMENT_OF_ABYSS_JEWEL, 3, JEWEL_GUARDIAN_PYTON),
+    (
+        ABYSSAL_JEWEL_1,
+        2,
+        5,
+        FIRST_FRAGMENT_OF_ABYSS_JEWEL,
+        20,
+        JEWEL_GUARDIAN_MARA,
+    ),
+    (
+        ABYSSAL_JEWEL_2,
+        2,
+        6,
+        SECOND_FRAGMENT_OF_ABYSS_JEWEL,
+        20,
+        JEWEL_GUARDIAN_MUSFEL,
+    ),
+    (
+        ABYSSAL_JEWEL_3,
+        4,
+        7,
+        THIRD_FRAGMENT_OF_ABYSS_JEWEL,
+        3,
+        JEWEL_GUARDIAN_PYTON,
+    ),
 ];
 
 fn drop_var(n: i32) -> String {
@@ -119,8 +139,8 @@ fn watchman_talk(ctx: &mut QuestCtx, n: i32, wanted: &[i32], npc_id: i32) -> Str
     }
 }
 
-/// Moke or Helton at cond 2: `dropN` 2 → 1 opens the request, 1 pays a mark
-/// for the fragment and the guardian's fang, 0 is done.
+/// Moke or Helton at condition 2. `dropN` 2 becomes 1 and opens the request. At 1, they
+/// give a mark for the fragment and the guardian's fang. 0 means done.
 fn abyssal_talk(ctx: &mut QuestCtx, n: i32, wanted: [i32; 2], npc_id: i32) -> String {
     let page = |number: &str| format!("{npc_id}-{number}.htm");
     match ctx.get_int(&drop_var(n)) {
@@ -141,12 +161,16 @@ fn abyssal_talk(ctx: &mut QuestCtx, n: i32, wanted: [i32; 2], npc_id: i32) -> St
                 page("02")
             }
         }
-        0 => page(if ctx.quest_items_count(MARK_OF_WATCHMAN) < 2 { "04" } else { "05" }),
+        0 => page(if ctx.quest_items_count(MARK_OF_WATCHMAN) < 2 {
+            "04"
+        } else {
+            "05"
+        }),
         _ => ctx.no_quest_html(),
     }
 }
 
-/// `addSpawn(id, npc x/y ± spread, z, heading, true, 180000)`.
+/// Spawns the NPC for 3 minutes, up to `spread` units away on each axis.
 fn spawn_near(ctx: &mut QuestCtx, npc_id: i32, spread: i32) -> Option<i32> {
     let npc = ctx.npc;
     let (x, y, z) = ctx.npc_xyz(npc)?;
@@ -180,7 +204,9 @@ impl QuestScript for Q00337AudienceWithTheLandDragon {
     }
 
     fn talk_npcs(&self) -> &[i32] {
-        &[GABRIELLE, ORVEN, KENDRA, CHAKIRIS, KAIENA, MOKE, HELTON, GILMORE, THEODRIC]
+        &[
+            GABRIELLE, ORVEN, KENDRA, CHAKIRIS, KAIENA, MOKE, HELTON, GILMORE, THEODRIC,
+        ]
     }
 
     fn attack_npcs(&self) -> &[i32] {
@@ -270,7 +296,12 @@ impl QuestScript for Q00337AudienceWithTheLandDragon {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30753-02.htm" } else { "30753-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30753-02.htm"
+                } else {
+                    "30753-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
@@ -278,8 +309,12 @@ impl QuestScript for Q00337AudienceWithTheLandDragon {
                 let page: Option<String> = match npc_id {
                     GABRIELLE => match cond {
                         1 => Some(
-                            if ctx.quest_items_count(MARK_OF_WATCHMAN) < 4 { "30753-06.htm" } else { "30753-08.htm" }
-                                .into(),
+                            if ctx.quest_items_count(MARK_OF_WATCHMAN) < 4 {
+                                "30753-06.htm"
+                            } else {
+                                "30753-08.htm"
+                            }
+                            .into(),
                         ),
                         2 => {
                             if ctx.quest_items_count(MARK_OF_WATCHMAN) < 2 {
@@ -296,16 +331,33 @@ impl QuestScript for Q00337AudienceWithTheLandDragon {
                         4 => Some("30753-13.htm".into()),
                         _ => None,
                     },
-                    ORVEN if cond == 1 => Some(watchman_talk(ctx, 1, &[REMAINS_OF_SACRIFIED], npc_id)),
-                    KENDRA if cond == 1 => Some(watchman_talk(ctx, 2, &[TOTEM_OF_LAND_DRAGON], npc_id)),
-                    CHAKIRIS if cond == 1 => Some(watchman_talk(ctx, 3, &[KRANROT_SKIN, HAMRUT_LEG], npc_id)),
-                    KAIENA if cond == 1 => {
-                        Some(watchman_talk(ctx, 4, &[MARSH_DRAKE_TALONS, MARSH_STALKER_HORN], npc_id))
+                    ORVEN if cond == 1 => {
+                        Some(watchman_talk(ctx, 1, &[REMAINS_OF_SACRIFIED], npc_id))
                     }
-                    MOKE if cond == 2 => Some(abyssal_talk(ctx, 5, [FIRST_FRAGMENT_OF_ABYSS_JEWEL, MARA_FANG], npc_id)),
-                    HELTON if cond == 2 => {
-                        Some(abyssal_talk(ctx, 6, [SECOND_FRAGMENT_OF_ABYSS_JEWEL, MUSFEL_FANG], npc_id))
+                    KENDRA if cond == 1 => {
+                        Some(watchman_talk(ctx, 2, &[TOTEM_OF_LAND_DRAGON], npc_id))
                     }
+                    CHAKIRIS if cond == 1 => {
+                        Some(watchman_talk(ctx, 3, &[KRANROT_SKIN, HAMRUT_LEG], npc_id))
+                    }
+                    KAIENA if cond == 1 => Some(watchman_talk(
+                        ctx,
+                        4,
+                        &[MARSH_DRAKE_TALONS, MARSH_STALKER_HORN],
+                        npc_id,
+                    )),
+                    MOKE if cond == 2 => Some(abyssal_talk(
+                        ctx,
+                        5,
+                        [FIRST_FRAGMENT_OF_ABYSS_JEWEL, MARA_FANG],
+                        npc_id,
+                    )),
+                    HELTON if cond == 2 => Some(abyssal_talk(
+                        ctx,
+                        6,
+                        [SECOND_FRAGMENT_OF_ABYSS_JEWEL, MUSFEL_FANG],
+                        npc_id,
+                    )),
                     GILMORE => match cond {
                         1 | 2 => Some("30754-01.htm".into()),
                         3 => {
@@ -352,21 +404,30 @@ impl QuestScript for Q00337AudienceWithTheLandDragon {
             return;
         }
         let npc_id = ctx.npc_id;
-        let Some(&(_, cond, n, fragment, guardians, guardian)) = DROP_ON_ATTACK.iter().find(|d| d.0 == npc_id) else {
+        let Some(&(_, cond, n, fragment, guardians, guardian)) =
+            DROP_ON_ATTACK.iter().find(|d| d.0 == npc_id)
+        else {
             return;
         };
         if cond != ctx.cond() {
             return;
         }
         let npc = ctx.npc;
-        let percent_hp = (ctx.npc_current_hp(npc) + ctx.attack_damage()) * 100.0 / ctx.npc_max_hp(npc);
+        let percent_hp =
+            (ctx.npc_current_hp(npc) + ctx.attack_damage()) * 100.0 / ctx.npc_max_hp(npc);
         if percent_hp < 33.0 {
-            if ctx.roll(100) < 33 && ctx.get_int(&drop_var(n)) == 1 && !ctx.has_quest_items(&[fragment]) {
+            if ctx.roll(100) < 33
+                && ctx.get_int(&drop_var(n)) == 1
+                && !ctx.has_quest_items(&[fragment])
+            {
                 ctx.give_items(fragment, 1);
                 ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
             }
         } else if percent_hp < 66.0 {
-            if ctx.roll(100) < 33 && ctx.get_int(&drop_var(n)) == 1 && jewel_ready(npc_id).load(Ordering::Relaxed) {
+            if ctx.roll(100) < 33
+                && ctx.get_int(&drop_var(n)) == 1
+                && jewel_ready(npc_id).load(Ordering::Relaxed)
+            {
                 let attacker = ctx.player;
                 for _ in 0..guardians {
                     if let Some(mob) = spawn_near(ctx, guardian, 150) {
@@ -389,7 +450,10 @@ impl QuestScript for Q00337AudienceWithTheLandDragon {
         let npc_id = ctx.npc_id;
         match npc_id {
             BLOOD_QUEEN => {
-                if cond == 1 && ctx.get_int("drop1") == 1 && !ctx.has_quest_items(&[REMAINS_OF_SACRIFIED]) {
+                if cond == 1
+                    && ctx.get_int("drop1") == 1
+                    && !ctx.has_quest_items(&[REMAINS_OF_SACRIFIED])
+                {
                     for _ in 0..8 {
                         spawn_near(ctx, SACRIFICE_OF_THE_SACRIFICED, 100);
                     }
@@ -407,7 +471,10 @@ impl QuestScript for Q00337AudienceWithTheLandDragon {
                 }
             }
             CAVE_MAIDEN_1 | CAVE_MAIDEN_2 | CAVE_KEEPER_1 | CAVE_KEEPER_2 => {
-                if cond == 4 && ctx.roll(5) == 0 && !ctx.has_quest_items(&[THIRD_FRAGMENT_OF_ABYSS_JEWEL]) {
+                if cond == 4
+                    && ctx.roll(5) == 0
+                    && !ctx.has_quest_items(&[THIRD_FRAGMENT_OF_ABYSS_JEWEL])
+                {
                     spawn_near(ctx, ABYSSAL_JEWEL_3, 50);
                 }
             }

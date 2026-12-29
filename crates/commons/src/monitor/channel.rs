@@ -1,29 +1,25 @@
-//! The internal monitor channel — `docs/MONITORING.md` §4.
-//!
-//! One line in, NDJSON out, close:
+//! The internal monitor channel (`docs/MONITORING.md` §4). The client sends one line, gets
+//! JSON lines back, and the connection closes.
 //!
 //! ```text
 //! $ printf 'since 1759000000000\n' | nc 127.0.0.1 7779
 //! {"service":"game_server","ts":1759000005000,"started":1758990000000,"interval_ms":5000,…}
 //! ```
 //!
-//! `since <epoch_ms>` returns every buffered sample stamped strictly after
-//! that instant, oldest first; an empty line returns the whole ring.
-//! `clients` returns one [`ClientRecord`] line per open connection, as of now
-//! (§10). `kick <id> <connected_ms>` closes that connection and answers one
-//! `{"kicked":true|false}` line — `false` when no such connection is open.
-//! `logs streams` lists this server's log streams, one
-//! [`StreamInfo`](crate::logsearch::StreamInfo) line each, and
-//! `logs search <json>` runs one [`SearchRequest`] over this server's own files
-//! and answers with one [`Outcome`](crate::logsearch::Outcome) line (§6).
-//! Anything else gets one `{"error":…}` line and a close.
+//! - `since <epoch_ms>`: every stored sample after that time, oldest first. An empty line
+//!   returns all of them.
+//! - `clients`: one [`ClientRecord`] for each open connection (§10).
+//! - `kick <id> <connected_ms>`: closes that connection and answers
+//!   `{"kicked":true|false}`.
+//! - `logs streams`: one [`StreamInfo`](crate::logsearch::StreamInfo) for each log stream.
+//! - `logs search <json>`: runs a [`SearchRequest`] and answers with one
+//!   [`Outcome`](crate::logsearch::Outcome) (§6).
+//! - Anything else gets `{"error":…}`.
 //!
-//! Same security model as the login server's status channel: it binds to
-//! loopback by default and that bind is the control. `InternalMonitorBindAddress`
-//! may name a private-network address, for a dashboard on another machine,
-//! and nothing wider (`crate::network::internal`): whoever can reach the port
-//! sees traffic volumes, process memory, every connected player's address and
-//! the server's logs, and can disconnect any player.
+//! The channel has no password: whoever reaches the port sees player addresses and logs,
+//! and can disconnect players. It therefore listens on loopback.
+//! `InternalMonitorBindAddress` can only move it to a private network
+//! (`crate::network::internal`).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -69,7 +65,7 @@ enum Request {
 
 /// What one server's channel answers from.
 pub(crate) struct Channel {
-    /// The server's logging name, stamped on every line served.
+    /// The name of the server, which is in every line of the answer.
     pub service: &'static str,
     pub ring: Arc<Ring>,
     pub clients: &'static ProviderSlot,
@@ -186,10 +182,9 @@ async fn respond(line: &str, channel: &Channel) -> String {
     }
 }
 
-/// One `logs search`: validated here too, since the dashboard is not the only
-/// thing that could connect, then run on a blocking thread. The answer is
-/// stamped with `service`, like every other line served, so an asker can tell
-/// it reached the server it meant to.
+/// Runs one `logs search` on a blocking thread. The request is checked here too, because
+/// others than the dashboard could connect. The answer names the `service`, so the asker
+/// can tell which server it reached.
 async fn search_logs(
     service: &str,
     source: Arc<Source>,
@@ -230,10 +225,8 @@ fn client_lines(service: &str, records: Vec<ClientRecord>) -> String {
         .collect()
 }
 
-/// `since <ms>` → `Since(ms)`; an empty line → `Since(0)` (everything);
-/// `clients` → `Clients`; `kick <id> <connected_ms>` → `Kick`;
-/// `logs streams` → `LogStreams`; `logs search <json>` → `LogSearch`;
-/// anything else → `None`.
+/// Parses one request line. An empty line means `Since(0)`, which is everything. Returns
+/// `None` for an unknown request.
 fn parse_request(line: &str) -> Option<Request> {
     let line = line.trim();
     if line.is_empty() {
@@ -423,7 +416,7 @@ mod tests {
             Channel::new("game_server", Arc::new(Ring::new(1)), slot, None),
         ));
 
-        // No provider yet: an error line, not a hang.
+        // Without a provider the answer is an error, and the request does not hang.
         assert!(ask(addr, b"clients\n").await.contains("\"error\""));
 
         assert!(slot.set_for_test(Provider {

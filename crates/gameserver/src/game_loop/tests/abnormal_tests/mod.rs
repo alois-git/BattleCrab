@@ -1,6 +1,3 @@
-//! Crowd control (G19): the abnormal-state flags that make stun/sleep/paralyze
-//! and root actually do something.
-
 mod block_actions;
 mod conditional;
 mod gates;

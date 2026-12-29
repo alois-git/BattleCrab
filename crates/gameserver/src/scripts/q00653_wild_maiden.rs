@@ -1,7 +1,6 @@
-//! Wild Maiden (653) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00653_WildMaiden/Q00653_WildMaiden.java`.
+//! Quest 653: Wild Maiden.
 //!
-//! Suki runs off on an escape scroll (see [`runaway`](super::runaway)).
+//! Suki runs away with an escape scroll (see [`runaway`](super::runaway)).
 
 use super::runaway::Runaway;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -75,7 +74,6 @@ impl QuestScript for Q00653WildMaiden {
                 let npc = ctx.npc;
                 ctx.broadcast_npc_self_cast(npc, ESCAPE_SKILL, 1, ESCAPE_HIT_TIME_MS);
                 RUNAWAY.leave(ctx);
-                
             } else {
                 htmltext = "32013-03a.htm".into();
                 ctx.exit_quest(true, false);
@@ -92,7 +90,14 @@ impl QuestScript for Q00653WildMaiden {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "32013-01.htm" } else { "32013-02.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "32013-01.htm"
+                } else {
+                    "32013-02.htm"
+                }
+                .into()
+            }
             state::STARTED => match ctx.npc_id {
                 GALIBREDO => {
                     htmltext = "30181-01.htm".into();

@@ -1,6 +1,6 @@
-//! Saga of the Hell Knight (95) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00095_SagaOfTheHellKnight/Q00095_SagaOfTheHellKnight.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 95: Saga of the Hell Knight.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00095_SagaOfTheHellKnight",
         description: "Saga of the Hell Knight",
         html_dir: "quests/Q00095_SagaOfTheHellKnight",
-        npc: [31582, 31623, 31297, 31297, 31599, 31646, 31647, 31653, 31654, 31655, 31656, 31297],
-        items: [7080, 7532, 7081, 7510, 7293, 7324, 7355, 7386, 7417, 7448, 7086, 0],
+        npc: [
+            31582, 31623, 31297, 31297, 31599, 31646, 31647, 31653, 31654, 31655, 31656, 31297,
+        ],
+        items: [
+            7080, 7532, 7081, 7510, 7293, 7324, 7355, 7386, 7417, 7448, 7086, 0,
+        ],
         mob: [27258, 27244, 27263],
         guardian: 27214,
         class_id: 91,

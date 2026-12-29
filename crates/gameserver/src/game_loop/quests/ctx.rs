@@ -17,9 +17,8 @@ use crate::network::server_packets;
 use crate::network::server_packets::quest_sounds;
 use crate::world::World;
 use std::sync::Arc;
-/// Everything a script callback gets to work with: the world plus the
-/// identities of the involved parties, with the `QuestState`/`AbstractScript`
-/// primitive methods ported onto it.
+/// What a script callback works with: the world, and the player and NPC that the event is
+/// about.
 pub struct QuestCtx<'w> {
     pub world: &'w mut World,
     pub client_id: u32,
@@ -30,36 +29,28 @@ pub struct QuestCtx<'w> {
     /// Involved NPC's template id, 0 when there is none.
     pub npc_id: i32,
     pub(super) script: Arc<dyn QuestScript>,
-    /// `onAttack` only: the skill that struck (Java's `Skill skill`), `None`
-    /// for a melee swing. `None` in every other callback.
+    /// In `on_attack`: the skill that hit, `None` for a normal attack. `None` in every
+    /// other callback.
     pub(super) attack_skill_id: Option<i32>,
-    /// `onAttack` only: whether the blow came from the player's servitor/pet
-    /// (Java's `boolean isSummon`). `false` in every other callback.
+    /// In `on_attack`: whether the player's summon or pet made the attack.
     pub(super) attack_is_summon: bool,
-    /// `onAttack` only: the damage of the blow (Java's `int damage`), already
-    /// subtracted from the NPC's HP. 0 in every other callback.
+    /// In `on_attack`: the damage of the hit, which the NPC's HP already lacks. 0 in every
+    /// other callback.
     pub(super) attack_damage: f64,
-    /// `onSkillSee` only: whether the witnessing NPC was one of the skill's
-    /// targets (Java's `targets` list). `false` in every other callback.
+    /// In `on_skill_see`: whether the NPC was one of the skill's targets.
     pub(super) skill_see_targeted: bool,
-    /// Java's `QuestState.setSimulated` / `Player.setSimulatedTalking`: this
-    /// context only *probes* what a callback would return — the quest-window
-    /// filter runs `on_talk` purely to learn whether the quest has anything
-    /// to say at this NPC — so nothing it does may be observable. See
-    /// [`QuestCtx::new_simulated`].
+    /// The callback only runs to find out what it would answer, so nothing it does may have
+    /// an effect. See [`QuestCtx::new_simulated`].
     pub(super) simulated: bool,
 }
 
-/// `AbstractScript.addExpAndSp` — quest XP/SP with the premium and server
-/// reward rates, then the PA-point award the Java method closes with.
+/// Gives a quest's XP and SP with the premium and server rates, and the PC café points for
+/// the XP.
 ///
-/// A free function so the rate arithmetic is reachable without a live script
-/// `Arc`; [`QuestCtx::add_exp_and_sp`] is the thin wrapper quests call.
+/// It is a free function so that tests can reach it without a script. Quests call
+/// [`QuestCtx::add_exp_and_sp`].
 pub(crate) fn add_quest_exp_and_sp(world: &mut World, player: i32, exp: i64, sp: i64) {
-    // `PremiumRateQuestXp`/`Sp` apply **first**, before the server rate — Java
-    // multiplies `addExp` by the premium rate and only then by
-    // `RATE_QUEST_REWARD_XP`. Both are 1 on this dist, so the ordering is
-    // currently unobservable, but it is what decides the rounding.
+    // The premium rates come before the server rates. The order matters for the rounding.
     let (mut exp, mut sp) = (exp as f64, sp as f64);
     if world.cfg.premium.enabled
         && crate::game_loop::admin::premium::has_premium_status(world, player)
@@ -122,19 +113,10 @@ impl<'w> QuestCtx<'w> {
         Self::new(world, client_id, player, npc, script)
     }
 
-    /// `Quest.onTalk(npc, player, true)`: a context whose writes are all
-    /// suppressed, used by the quest-window filter to see *which html* a
-    /// script would answer with without actually talking to it.
+    /// A context in which nothing has an effect: no quest changes, items, XP, packets,
+    /// spawns or teleports. It is used to find out which page a script would answer with.
     ///
-    /// Java suppresses only the `QuestState` mutators (`_simulated` guards
-    /// every setter, `exitQuest` included) and leaves `AbstractScript`'s
-    /// `giveItems`/`takeItems`/`addExpAndSp` unguarded — which means merely
-    /// *opening* Parina's quest window with all four elemental trinkets in
-    /// hand strips them and awards the Bead of Season while `exitQuest` is
-    /// swallowed, leaving the quest unfinishable. Deliberate deviation: the
-    /// simulated context is inert here — items, XP, packets, spawns and
-    /// teleports are all suppressed too, so a probe can never cost a player
-    /// anything.
+    /// Without this, just opening a quest window could take items from the player.
     pub(super) fn new_simulated(
         world: &'w mut World,
         client_id: u32,
@@ -148,27 +130,25 @@ impl<'w> QuestCtx<'w> {
         }
     }
 
-    /// `onAttack` context: the skill that struck (Java's `Skill skill`) — `None`
-    /// for a melee swing. Meaningful only inside [`QuestScript::on_attack`].
+    /// The skill that hit, `None` for a normal attack. Only set inside
+    /// [`QuestScript::on_attack`].
     pub fn attack_skill_id(&self) -> Option<i32> {
         self.attack_skill_id
     }
 
-    /// `onAttack` context: whether the blow came from the player's servitor/pet
-    /// (Java's `boolean isSummon`). Meaningful only inside
+    /// Whether the player's summon or pet made the attack. Only set inside
     /// [`QuestScript::on_attack`].
     pub fn attack_is_summon(&self) -> bool {
         self.attack_is_summon
     }
 
-    /// `onSkillSee` context: whether the in-context NPC is among the skill's
-    /// targets (Java's `targets.contains(npc)`).
+    /// Whether the NPC is one of the skill's targets. Only set inside
+    /// [`QuestScript::on_skill_see`].
     pub fn skill_see_targeted(&self) -> bool {
         self.skill_see_targeted
     }
 
-    /// `onAttack` context: the blow's damage (Java's `int damage`). Q230 /
-    /// Q337 test `npc.getCurrentHp() + damage` (the HP before the hit).
+    /// The damage of the hit. Add it to the NPC's HP to get the HP before the hit.
     pub fn attack_damage(&self) -> f64 {
         self.attack_damage
     }
@@ -181,7 +161,7 @@ impl<'w> QuestCtx<'w> {
         self.script.name()
     }
 
-    // --- QuestState reads -------------------------------------------------
+    // Quest state
 
     pub(super) fn qs(&self) -> Option<&QuestState> {
         self.world
@@ -191,9 +171,8 @@ impl<'w> QuestCtx<'w> {
             .get(self.script.name())
     }
 
-    /// `State.CREATED` when the player has no `QuestState` yet — Java
-    /// creates one lazily (`getQuestState(player, true)`); we only
-    /// materialize it on the first write.
+    /// The state of the quest. A player who does not have the quest yet counts as CREATED.
+    /// The first change creates the quest state.
     pub fn state(&self) -> u8 {
         self.qs().map(|qs| qs.state).unwrap_or(state::CREATED)
     }
@@ -210,14 +189,13 @@ impl<'w> QuestCtx<'w> {
         self.state() == state::COMPLETED
     }
 
-    /// `QuestState.getCond()` — 0 unless STARTED (CT_0 and the model agree).
+    /// The quest's condition, 0 unless the quest is started.
     pub fn cond(&self) -> i32 {
         self.qs().map(|qs| qs.cond()).unwrap_or(0)
     }
 
-    /// The `cond` of a *different* quest for this player (0 if that quest is
-    /// not started or absent). The Formal Wear sub-quests (33-36) gate on
-    /// `Q037_MakeFormalWear` having reached cond 6/7.
+    /// The condition of another quest of this player, 0 if it was not started. The Formal
+    /// Wear quests 33 to 36 need condition 6 or 7 of `Q037_MakeFormalWear`.
     pub fn other_quest_cond(&self, quest_name: &str) -> i32 {
         self.world
             .objects
@@ -237,17 +215,15 @@ impl<'w> QuestCtx<'w> {
             .is_some_and(|qs| qs.state == state::COMPLETED)
     }
 
-    /// `QuestState.isCond(n)`.
     pub fn is_cond(&self, cond: i32) -> bool {
         self.cond() == cond
     }
 
-    /// `QuestState.isSet(var)` — the var exists (even empty).
+    /// True also for an empty value.
     pub fn is_set(&self, var: &str) -> bool {
         self.qs().is_some_and(|qs| qs.vars.contains_key(var))
     }
 
-    /// `QuestState.set(var, int)`.
     pub fn set_int(&mut self, var: &str, value: i32) {
         self.set_var(var, value.to_string());
     }
@@ -256,21 +232,19 @@ impl<'w> QuestCtx<'w> {
         self.qs()?.vars.get(var).cloned()
     }
 
-    /// Whether a `QuestState` exists at all — Java's `getQuestState(player,
-    /// false) != null` guard (scripts use it to reject events for quests
-    /// never talked about).
+    /// Whether the player has a state for this quest. Scripts use it to refuse events of
+    /// quests the player has never talked about.
     pub fn has_qs(&self) -> bool {
         self.qs().is_some()
     }
 
-    /// Java `getQuestState(player, true)`: materialize a CREATED state
-    /// without persisting anything (rows only appear once vars are set).
+    /// Creates the quest state if the player has none. Nothing is saved until a variable is
+    /// set.
     pub fn ensure_qs(&mut self) {
         self.with_qs_mut(|_| ());
     }
 
-    /// `Quest.getNoQuestMsg` — for `addCondMaxLevel`-style gates whose
-    /// "can't take it" html is the generic no-quest message.
+    /// The general page that says that the NPC has no quest for the player.
     pub fn no_quest_html(&self) -> String {
         no_quest_html(self.world, self.player)
     }
@@ -279,13 +253,9 @@ impl<'w> QuestCtx<'w> {
         self.qs().map(|qs| qs.get_int(var)).unwrap_or(0)
     }
 
-    // --- QuestState writes (each mirrors to the DB like Java) -------------
-
     fn with_qs_mut<R>(&mut self, f: impl FnOnce(&mut QuestState) -> R) -> R {
-        // Java's `_simulated` early-returns out of every `QuestState` setter,
-        // so the write lands nowhere and later reads still see the old value.
-        // Running `f` against a throwaway clone reproduces that (and keeps the
-        // return value the callers destructure).
+        // Changes a copy, so that the quest stays as it is and the caller still gets its
+        // return value.
         if self.simulated {
             let mut scratch = self.qs().cloned().unwrap_or_default();
             return f(&mut scratch);
@@ -298,10 +268,8 @@ impl<'w> QuestCtx<'w> {
         f(quests.0.entry(self.script.name().to_string()).or_default())
     }
 
-    /// `QuestState.set`: store the var (memory-first — it persists on the next
-    /// flush, not per write); a `cond` write additionally runs the skipped-step
-    /// flag bookkeeping and pushes `QuestList` + `ExShowQuestMark` (Java's
-    /// private `setCond(cond, old)`).
+    /// Sets a quest variable. It is saved at the next flush. Setting `cond` also updates
+    /// the flags for skipped steps and shows the change in the client's quest list.
     pub fn set_var(&mut self, var: &str, value: impl Into<String>) {
         let value: String = value.into();
         let old = self.with_qs_mut(|qs| qs.vars.insert(var.to_string(), value.clone()));
@@ -327,7 +295,6 @@ impl<'w> QuestCtx<'w> {
             }
         }
         self.send_quest_list();
-        // Java: `!isCustomQuest() && cond > 0`.
         if self.script.id() > 0 && new_cond > 0 {
             let mark = server_packets::ex_show_quest_mark(self.script.id());
             self.send(mark);
@@ -344,20 +311,19 @@ impl<'w> QuestCtx<'w> {
         }
     }
 
-    /// `QuestState.unset` — drop the var in memory (persists on the next flush).
+    /// The database changes when the character is saved next.
     pub fn unset(&mut self, var: &str) {
         self.with_qs_mut(|qs| qs.vars.remove(var));
     }
 
-    /// `QuestState.setState`: flip the state (memory-first; the `<state>` row is
-    /// written on the next flush) + `QuestList`.
+    /// Also sends the quest list. The database changes when the character is saved next.
     pub fn set_state(&mut self, new_state: u8) {
         self.with_qs_mut(|qs| qs.state = new_state);
         self.send_quest_list();
     }
 
-    /// `QuestState.startQuest`: cond 1, STARTED, accept sound. Only from
-    /// CREATED, like Java.
+    /// Starts the quest at condition 1 with the accept sound. Does nothing if the quest is
+    /// already started or completed.
     pub fn start_quest(&mut self) {
         if !self.is_created() {
             return;
@@ -367,19 +333,13 @@ impl<'w> QuestCtx<'w> {
         self.play_sound(quest_sounds::ACCEPT);
     }
 
-    /// `QuestState.exitQuest(repeatable, playExitQuest)`: destroy the
-    /// registered quest items, drop the DB rows (all of them when
-    /// repeatable, else all but `<state>`), then either forget the quest or
-    /// mark it COMPLETED.
+    /// Ends the quest and removes its registered quest items. A repeatable quest is
+    /// forgotten, any other is marked as completed.
     pub fn exit_quest(&mut self, repeatable: bool, play_exit_quest: bool) {
-        // Java guards the whole of `QuestState.exitQuest` with `_simulated`,
-        // registered quest items included.
         if self.simulated {
             return;
         }
-        // CT_0 `exitQuest(repeatable, playExitQuest)`: the inner
-        // `exitQuest(repeatable)` is a no-op unless STARTED, but the finish
-        // sound is sent regardless.
+        // Only a started quest can end, but the finish sound plays in any case.
         if !self.is_started() {
             if play_exit_quest {
                 self.play_sound(quest_sounds::FINISH);
@@ -390,10 +350,8 @@ impl<'w> QuestCtx<'w> {
         for item_id in quest_items {
             self.take_items(item_id, -1);
         }
-        // Memory-first: forgetting the quest (repeatable) or clearing its vars +
-        // marking it COMPLETED (below) is done in memory; the flush reconciles
-        // the `character_quests` rows — dropping all of them, or all but the
-        // `<state>` row, exactly as Java's `DeleteQuest` did.
+        // This only changes memory. The next flush updates the `character_quests` rows: all
+        // are deleted, or all but `<state>`.
         if repeatable {
             if let Some(quests) = self.world.objects.get_component_mut::<Quests>(&self.player) {
                 quests.0.remove(self.script.name());
@@ -409,17 +367,15 @@ impl<'w> QuestCtx<'w> {
     }
 
     pub(super) fn send(&self, pkt: Vec<u8>) {
-        // A simulated probe must stay invisible to the client: Java's
-        // `_simulated` guards sit in front of the `QuestList` /
-        // `ExShowQuestMark` / quest-sound sends for the same reason.
+        // The client must not notice a simulated callback.
         if self.simulated {
             return;
         }
         send_to_client(self.world, self.client_id, pkt);
     }
 
-    /// Push a fresh `QuestList` (Java sends it after every state/cond
-    /// change).
+    /// Sends the quest list. The client needs it after every change of a quest's state or
+    /// condition.
     pub fn send_quest_list(&self) {
         let Some(quests) = self.world.objects.get_component::<Quests>(&self.player) else {
             return;

@@ -1,11 +1,9 @@
-//! The login server's live connections, for the monitor channel's `clients`
-//! request (`docs/MONITORING.md` §10).
+//! The login server's live connections, for the `clients` request of the monitor channel
+//! (`docs/MONITORING.md` §10).
 //!
-//! Each connection task holds a [`Registration`]: it puts the connection in
-//! the registry and takes it out again on drop, so a task that ends any way at
-//! all, panics included, leaves no stale row (the same reasoning as
-//! `metrics::LoginStage`). The task updates its row as the login progresses,
-//! and watches it ([`Conn::kicked`]) for the dashboard's disconnect ([`kick`]).
+//! Each connection task holds a [`Registration`], which removes the connection from the
+//! list when it is dropped, even after a panic. The task updates its row as the login goes
+//! on, and watches [`Conn::kicked`] to know when the dashboard disconnects it ([`kick`]).
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -30,8 +28,8 @@ struct Entry {
     addr: SocketAddr,
     stats: ConnectionStats,
     info: Mutex<Info>,
-    /// Signalled by [`kick`]. A `Notify` keeps the permit when the task is
-    /// not waiting yet, so a kick that lands mid-packet is still seen.
+    /// Set by [`kick`]. A `Notify` remembers the signal, so it is not lost if the task is
+    /// busy at that moment.
     kick: tokio::sync::Notify,
 }
 
@@ -58,8 +56,8 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 #[derive(Debug)]
 pub struct Registration(Arc<Entry>);
 
-/// A handle on a registered connection's row. Updating it after the
-/// registration dropped is harmless: the row is no longer listed.
+/// Gives access to the row of a registered connection. Updating it after the registration
+/// was dropped does nothing.
 #[derive(Debug, Clone)]
 pub struct Conn(Arc<Entry>);
 

@@ -1,5 +1,4 @@
-//! Grave Robber Annihilation (644) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00644_GraveRobberAnnihilation/Q00644_GraveRobberAnnihilation.java`.
+//! Quest 644: Grave Robber Annihilation.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -12,7 +11,14 @@ const MIN_LEVEL: i32 = 20;
 /// The grave robbers.
 const KILL_NPCS: [i32; 5] = [22003, 22004, 22005, 22006, 22008];
 /// Reward bypass "0".."5": item and count.
-const REWARDS: [(i32, i64); 6] = [(1865, 30), (1867, 40), (1872, 40), (1871, 30), (1870, 30), (1869, 30)];
+const REWARDS: [(i32, i64); 6] = [
+    (1865, 30),
+    (1867, 40),
+    (1872, 40),
+    (1871, 30),
+    (1870, 30),
+    (1869, 30),
+];
 
 pub struct Q00644GraveRobberAnnihilation;
 
@@ -54,7 +60,11 @@ impl QuestScript for Q00644GraveRobberAnnihilation {
         if !ctx.has_qs() {
             return Some(htmltext);
         }
-        let reward = event.parse::<usize>().ok().and_then(|i| REWARDS.get(i)).copied();
+        let reward = event
+            .parse::<usize>()
+            .ok()
+            .and_then(|i| REWARDS.get(i))
+            .copied();
         if event == "32017-02.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
             ctx.start_quest();
         } else if let Some((item, count)) = reward
@@ -72,7 +82,14 @@ impl QuestScript for Q00644GraveRobberAnnihilation {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "32017-06.htm" } else { "32017-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "32017-06.htm"
+                } else {
+                    "32017-01.htm"
+                }
+                .into()
+            }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "32017-05.htm".into(),
                 2 => htmltext = "32017-07.htm".into(),

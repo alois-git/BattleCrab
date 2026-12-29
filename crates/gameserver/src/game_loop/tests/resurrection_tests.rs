@@ -1,8 +1,6 @@
-//! `Resurrection` — Resurrection 1016, Mass Resurrection 1254 (G19).
-//!
-//! A resurrection does not revive anyone directly: it *proposes* a revive, the
-//! corpse answers a `ConfirmDlg`, and only then do they come back — with the
-//! skill's own HP/MP/CP percentages and a share of the XP the death cost.
+//! Resurrection skills. They only offer a revival: the dead player is asked and must
+//! accept. The skill decides how much HP, MP and CP and which share of the lost experience
+//! the player gets back.
 
 use super::*;
 use crate::game_loop::abnormal::has_buff;
@@ -52,7 +50,6 @@ fn wit_adds_at_most_twenty_points_to_the_exp_given_back() {
 // The proposal
 // ---------------------------------------------------------------------------
 
-/// A proposal does **not** revive — it only puts the request on the corpse.
 #[test]
 fn a_proposal_does_not_revive_by_itself() {
     let (mut world, _db, _l) = cast_test_world();
@@ -174,8 +171,7 @@ fn declining_leaves_the_corpse_dead() {
     );
 }
 
-/// An answer with no proposal pending is **not** claimed — which is what lets
-/// the admin-confirm flow keep using the same packet.
+/// The same packet also answers the confirmations of GM commands.
 #[test]
 fn an_unrelated_answer_is_not_claimed() {
     let (mut world, _db, _l) = cast_test_world();
@@ -186,8 +182,7 @@ fn an_unrelated_answer_is_not_claimed() {
     );
 }
 
-/// Java re-checks the corpse is still dead: they may have used "to village"
-/// while the dialog sat on screen, and must not be revived on top of that.
+/// The player may have gone to the village while the question was open.
 #[test]
 fn accepting_after_already_respawning_does_nothing() {
     let (mut world, _db, _l) = cast_test_world();
@@ -212,12 +207,6 @@ fn accepting_after_already_respawning_does_nothing() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Real dist data
-// ---------------------------------------------------------------------------
-
-/// Both skills parse, and Resurrection 1016 targets `PC_BODY` — a dead player
-/// corpse, a target type this port had no equivalent for before.
 #[test]
 fn real_dist_resurrection_skills_parse() {
     let skills = dist::skills();
@@ -262,10 +251,6 @@ fn level_one_resurrection_restores_no_xp() {
         "and the formula short-circuits on it"
     );
 }
-
-// ---------------------------------------------------------------------------
-// The siege battlefield (G24)
-// ---------------------------------------------------------------------------
 
 /// A point inside castle 1's `SiegeZone`, and the castle it belongs to.
 const SIEGE_POS: (i32, i32, i32) = (-17964, 110730, -1000);
@@ -472,12 +457,7 @@ fn a_resurrection_outside_a_running_siege_is_untouched() {
     assert!(proposed(&world), "the block is the *zone*, not the siege");
 }
 
-// ---------------------------------------------------------------------------
-// G34 S4 sub-slice 16 — ResurrectionSpecial (the auto-resurrect)
-// ---------------------------------------------------------------------------
-
-/// Salvation (1410) — the `ResurrectionSpecial` carrier all three tests below
-/// hold, at the dist's 20-minute duration.
+/// Salvation (1410), which lasts 20 minutes.
 fn salvation_skill() -> Skill {
     Skill {
         id: 1410,
@@ -502,12 +482,8 @@ fn self_buff_the_corpse(world: &mut World, skill: &Skill) {
     effects::apply_skill_effects(world, CORPSE, CORPSE, skill);
 }
 
-/// **`ResurrectionSpecial`** (Salvation 1410, Soul of the Phoenix 438) is an
-/// auto-resurrect, and the whole mechanic is in the *wrong* lifecycle hook for
-/// anyone porting it by eye: the buff does nothing at all while it is up, and
-/// fires its revive proposal from **`onExit`** — which is what death does to
-/// it. A port that wired it to `onStart` would propose a revive to a living
-/// player and then do nothing when they actually died.
+/// Salvation (1410) and Soul of the Phoenix (438) do nothing while the player lives. They
+/// offer the revival when they end, and death ends them.
 #[test]
 fn salvation_proposes_its_revive_when_death_strips_the_buff() {
     let (mut world, _db, _l) = cast_test_world();
@@ -520,7 +496,6 @@ fn salvation_proposes_its_revive_when_death_strips_the_buff() {
         "while the buff is up it does nothing at all"
     );
 
-    // Now die. Death strips the buff, which is what fires `onExit`.
     kill(&mut world, CORPSE, 10_000);
     effects::handle_buff_expire(&mut world, CORPSE, 1410);
 
@@ -530,9 +505,7 @@ fn salvation_proposes_its_revive_when_death_strips_the_buff() {
     );
 }
 
-/// **…except in an olympiad match**, where Java returns before proposing
-/// (`effected.getActingPlayer().isInOlympiadMode()`). An auto-resurrect inside
-/// a duel to the death would decide the match, which is why the gate exists.
+/// An automatic revival would decide the match.
 #[test]
 fn salvation_does_not_fire_inside_an_olympiad_match() {
     let (mut world, _db, _l) = cast_test_world();
@@ -585,10 +558,7 @@ fn buffs_still_come_off_inside_an_olympiad_match() {
     assert!(!has_buff(&world, CORPSE, 9432), "timed out after its 10 s");
 }
 
-/// The other half of the flag: like Noblesse Blessing, a `RESURRECTION_SPECIAL`
-/// holder loses **only that effect** on death and keeps the rest of its buffs.
-/// Without this the auto-resurrect would revive you stripped, which is the
-/// opposite of what the buff is for.
+/// Death ends only Salvation itself, and the other buffs stay.
 #[test]
 fn salvation_spares_the_rest_of_the_buffs_through_death() {
     let (mut world, _db, _l) = cast_test_world();

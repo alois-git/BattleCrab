@@ -1,12 +1,4 @@
-//! `SilentMove` + `FakeDeath` — the two ways a playable drops off an aggro
-//! scan (G19).
-//!
-//! Java checks both on adjacent lines of `AttackableAI.isAggressiveTowards`,
-//! which is why they land together. Before this slice the port's aggro scan
-//! carried a literal comment saying "invisibility/silent-move/GM states don't
-//! exist": Silent Move 221 and Stealth 411 gave their stat bonuses but never
-//! actually hid anyone, and Fake Death 60 — whose only two effects are these —
-//! parsed to an empty effect list and was **dropped whole**.
+//! Two ways to hide from aggressive monsters: `SilentMove` and `FakeDeath`.
 
 use super::*;
 
@@ -45,11 +37,8 @@ fn stealth_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     (world, db, l)
 }
 
-/// Long enough for the aggro scan to actually run. `NpcAi.global_aggro` starts
-/// at **-10** and creeps up by 1 per think tick (every 10 game ticks), and the
-/// generic scan is gated on it reaching 0 — so a monster needs ~100 ticks of
-/// existence before it notices anybody. (Guards are exempt: their PK scan isn't
-/// gated on it, which is why the guard tests elsewhere get away with 20.)
+/// A new monster ignores everyone for about 100 ticks, so the tests wait a little longer
+/// than that. Guards look for PKs at once.
 const AGGRO_WARMUP: u64 = 120;
 
 // ---------------------------------------------------------------------------
@@ -88,8 +77,7 @@ fn a_silent_moving_player_walks_past_an_aggressive_monster() {
     );
 }
 
-/// **Raid bosses see through stealth** (`!me.isRaid()` in Java's condition) —
-/// the exemption that stops Stealth from trivialising raids.
+/// Otherwise stealth would make raids too easy.
 #[test]
 fn a_raid_boss_sees_through_silent_move() {
     let (mut world, _db, _l) = stealth_world();
@@ -128,9 +116,6 @@ fn a_fake_dead_player_is_ignored_even_by_a_raid_boss() {
     }
 }
 
-/// Guards run the same `isAggressiveTowards` (Java `Guard extends
-/// Attackable`), so a stealthed PK slips past them too — the guard-specific
-/// scan needed the gate as well, not just the generic monster one.
 #[test]
 fn a_stealthed_pk_slips_past_a_guard() {
     let (mut world, _db, _l) = stealth_world();
@@ -210,7 +195,11 @@ fn monsters_in_a_fight_let_go_when_the_fake_death_works() {
         advance_world(&mut world, 10);
 
         for monster in attackers {
-            assert_eq!(hate_on(&world, monster, PLAYER) == 0.0, is_forgotten, "roll {roll}");
+            assert_eq!(
+                hate_on(&world, monster, PLAYER) == 0.0,
+                is_forgotten,
+                "roll {roll}"
+            );
         }
     }
 }
@@ -250,7 +239,12 @@ fn monsters_do_not_notice_a_player_who_has_just_stood_up() {
     };
 
     stand_up(&mut world);
-    world.objects.get_component_mut::<SkillBook>(&PLAYER).unwrap().0.insert(60, 1);
+    world
+        .objects
+        .get_component_mut::<SkillBook>(&PLAYER)
+        .unwrap()
+        .0
+        .insert(60, 1);
     game_loop::skills::cast::use_magic(&mut world, CID, PLAYER, 60, false, false);
     assert!(!is_on_the_ground(&world), "not again so soon");
     world.tick += 29;
@@ -263,8 +257,7 @@ fn monsters_do_not_notice_a_player_who_has_just_stood_up() {
     assert!(notices_target(&world, MOB_OID, PLAYER), "he attacked");
 }
 
-/// A zero-damage event must *not* stand the player up (Java gates on
-/// `amount > 0`) — otherwise a missed swing would break fake death.
+/// A swing that misses does not end the fake death.
 #[test]
 fn a_zero_damage_hit_does_not_break_fake_death() {
     let (mut world, _db, _l) = stealth_world();
@@ -282,8 +275,7 @@ fn a_zero_damage_hit_does_not_break_fake_death() {
     );
 }
 
-/// Standing up sends the client `ChangeWaitType(WT_STOP_FAKEDEATH)` **and**
-/// `Revive` — Java sends both, the second working around a client quirk.
+/// The client needs both packets to show the player standing.
 #[test]
 fn standing_up_sends_change_wait_type_and_revive() {
     let (mut world, _db, _l) = stealth_world();
@@ -307,15 +299,7 @@ fn standing_up_sends_change_wait_type_and_revive() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Real dist data
-// ---------------------------------------------------------------------------
-
-/// Fake Death 60 carries **only** these two effects, so with both unported it
-/// parsed to an empty effect list and the whole skill was dropped — it cast and
-/// did nothing whatsoever. Its MP upkeep is the same `power`/`ticks` shape as
-/// `ManaDamOverTime` (10 MP per tick at 5 ticks ≈ the datapack comment's
-/// "10 MP per second").
+/// Fake Death (60) hides the player and costs 10 MP per second.
 #[test]
 fn real_dist_fake_death_parses_both_halves() {
     let skills = dist::skills();
@@ -338,9 +322,7 @@ fn real_dist_fake_death_parses_both_halves() {
     assert_ne!(flags & effect_flag::SILENT_MOVE, 0);
 }
 
-/// The other three learnable `SilentMove` skills all contribute the flag.
-/// These *did* land before (they carry other, ported effects) — the stealth
-/// simply never happened, which is a quieter failure than Fake Death's.
+/// Silent Move (221), Dance of Shadows (366) and Stealth (411).
 #[test]
 fn real_dist_silent_move_skills_contribute_the_flag() {
     let skills = dist::skills();

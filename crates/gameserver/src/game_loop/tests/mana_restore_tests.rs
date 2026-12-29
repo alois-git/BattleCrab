@@ -1,13 +1,4 @@
-//! The MP-restore family — `ManaHeal`, `ManaHealByLevel`, `ManaHealPercent`,
-//! `Mp` (G19).
-//!
-//! Recharge 1013, Servitor Recharge 1126 and Mass Recharge 1428 each carry
-//! **only** `ManaHealByLevel`, so all three parsed to an empty effect list and
-//! were dropped whole — the core mage-support skill restored nothing.
-//!
-//! This slice also closes the G19 deferral the `MagicalAttackMp` slice left:
-//! all four of these handlers read `isMpBlocked()`, the flag that had been
-//! mis-documented as dead.
+//! The skills that restore MP: `ManaHeal`, `ManaHealByLevel`, `ManaHealPercent` and `Mp`.
 
 use super::*;
 
@@ -73,10 +64,8 @@ fn roomy_mp(world: &mut World, oid: i32) {
 // The level-gap penalty
 // ---------------------------------------------------------------------------
 
-/// `ManaHealByLevel`'s ladder: unpenalised to a 5-level gap, then 10% less per
-/// level, and **nothing at all** from 15 up. Java writes it as nine `else if`
-/// branches; this pins every one of them against the arithmetic that replaced
-/// them.
+/// `ManaHealByLevel` restores the full amount up to a gap of 5 levels, then 10 % less per
+/// level, and nothing from 15 levels on.
 #[test]
 fn recharge_level_penalty_matches_javas_ladder() {
     // No penalty at or below a 5-level gap (including the target being lower).
@@ -87,7 +76,6 @@ fn recharge_level_penalty_matches_javas_ladder() {
             "gap {diff} is unpenalised"
         );
     }
-    // Java's explicit branches, 6..=14.
     for (diff, expected) in [
         (6, 0.9),
         (7, 0.8),
@@ -193,9 +181,6 @@ fn restore_never_overheals() {
     assert_eq!(mp(&world, CASTER), max_mp, "clamped exactly to full");
 }
 
-/// `isMpBlocked()` refuses the restore outright — the gate this slice closes
-/// what the previous one left open. Without it, MP-block would stop drains but not
-/// heals, which is exactly backwards from Java.
 #[test]
 fn mp_block_refuses_a_restore() {
     let (mut world, _db, _l) = cast_test_world();
@@ -218,7 +203,6 @@ fn mp_block_refuses_a_restore() {
     );
 }
 
-/// A dead target is not recharged (Java's `effected.isDead()` bail).
 #[test]
 fn a_dead_target_is_not_recharged() {
     let (mut world, _db, _l) = cast_test_world();
@@ -241,8 +225,7 @@ fn a_dead_target_is_not_recharged() {
     assert_eq!(mp(&world, TARGET), 0.0, "the dead are not recharged");
 }
 
-/// `Stat::MANA_CHARGE` — Higher Mana Gain 285's flat bonus, read off the
-/// **recipient**, not the caster.
+/// Higher Mana Gain (285) counts for the character who receives the MP, not for the caster.
 #[test]
 fn mana_charge_adds_to_the_recharged_amount() {
     let (mut world, _db, _l) = cast_test_world();
@@ -297,7 +280,6 @@ fn mana_charge_adds_to_the_recharged_amount() {
     );
 }
 
-/// `ManaHealPercent` and `Mp`'s `PER` mode both scale off **max** MP.
 #[test]
 fn percent_restores_scale_off_max_mp() {
     let (mut world, _db, _l) = cast_test_world();
@@ -352,16 +334,6 @@ fn percent_restores_scale_off_max_mp() {
     assert!((mp(&world, CASTER) - 7.0).abs() < 1e-9, "Mp DIFF is flat");
 }
 
-// ---------------------------------------------------------------------------
-// Real dist data
-// ---------------------------------------------------------------------------
-
-/// The recharge skills carry **only** their restore effect — which is exactly
-/// why they were dropped whole. Pinning it keeps the regression visible. On
-/// CT_0 (`stats/skills/01000-01099.xml`, `01100-01199.xml`, `01400-01499.xml`)
-/// Recharge 1013 and Servitor Recharge 1126 are `ManaHealByLevel` (their second,
-/// enchant-route copy is gated out at level 1), while Mass Recharge 1428 is a
-/// `ManaHealPercent`.
 #[test]
 fn the_recharge_skills_carry_only_the_restore_effect() {
     let skills = dist::skills_owned();
@@ -391,11 +363,7 @@ fn the_recharge_skills_carry_only_the_restore_effect() {
     }
 }
 
-/// The rest of the family parses. Classic gave Pain of Sagittarius 417 and
-/// Body To Mind 1157 an `Mp` restore off `<amount>`; on CT_0 both are
-/// `ManaHeal` with a `<power>` (`stats/skills/00400-00499.xml`,
-/// `01100-01199.xml`). Mortal Strike 410 has no `ManaHeal` at all on CT_0 —
-/// only its `blowRate` `StatModify` (plus an enchant-route copy).
+/// Mortal Strike (410) has no MP restore of its own.
 #[test]
 fn the_rest_of_the_family_parses() {
     let skills = dist::skills_owned();

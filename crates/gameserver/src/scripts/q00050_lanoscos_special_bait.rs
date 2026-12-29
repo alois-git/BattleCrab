@@ -1,5 +1,4 @@
-//! Lanosco's Special Bait (50) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00050_LanoscosSpecialBait/Q00050_LanoscosSpecialBait.java`.
+//! Quest 50: Lanosco's Special Bait.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

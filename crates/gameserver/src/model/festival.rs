@@ -39,8 +39,8 @@ pub struct FestivalRecord {
     pub score: i64,
     /// Names joined by commas.
     pub members: String,
-    /// In the order of the names. 0 stands for a character that no longer
-    /// existed when old records received their ids.
+    /// In the same order as the names. 0 stands for a character that no longer existed when
+    /// old records received their ids.
     pub member_ids: Vec<i32>,
     /// The members who have taken their share of the fees.
     pub claimed_ids: Vec<i32>,
@@ -143,7 +143,7 @@ pub struct FestivalState {
 }
 
 impl FestivalState {
-    /// Java `getHighestScoreData`: this cycle's record, or a blank one.
+    /// The record of this cycle, or an empty one.
     pub fn highest_record(&self, cabal: Cabal, festival_id: usize) -> FestivalRecord {
         self.records
             .get(&self.signs_cycle)
@@ -152,8 +152,7 @@ impl FestivalState {
             .unwrap_or_default()
     }
 
-    /// Java `getOverallHighestScoreData`: the best record of a level range
-    /// over every cycle; the first found wins a tie.
+    /// The best record of a level range over all cycles. In a tie, the first one wins.
     pub fn overall_highest_record(&self, festival_id: usize) -> Option<&FestivalRecord> {
         let mut best: Option<&FestivalRecord> = None;
         for record in self.records.values().flat_map(|cycle| cycle.values()) {

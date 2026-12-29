@@ -1,6 +1,5 @@
-//! Buying, selling and the player-run shops: NPC buy/sell, private store and
-//! manufacture lists, warehouse and trade. CT_0 (Interlude) layouts: every
-//! count and price on the wire is an `int`.
+//! Buying, selling and the stores of players: shops, private stores, manufacture, warehouse
+//! and trade. All counts and prices are 32-bit numbers.
 
 use super::items::read_item_lines;
 use commons::network::PacketReader;
@@ -11,11 +10,8 @@ pub struct BuyLine {
     pub count: i64,
 }
 
-/// CT_0 `RequestBuyItem.readImpl`: list id + `(itemId, count)` int lines
-/// (8 bytes each, `size * 8` must equal the rest of the body); any
-/// non-positive id/count, or a count over 10000, invalidates the whole request
-/// (Java nulls `_items` and the handler answers ActionFailed — here the packet
-/// just fails to parse).
+/// Buys from a shop (0x1F): the list and pairs of item id and count. The whole packet is
+/// refused if an id or a count is not positive, or if a count is above 10000.
 pub struct RequestBuyItem {
     pub list_id: i32,
     pub items: Vec<BuyLine>,
@@ -42,9 +38,8 @@ impl RequestBuyItem {
     }
 }
 
-/// CT_0 `SendWareHouseDepositList` / `SendWareHouseWithDrawList` (`d[dd]`):
-/// a count-prefixed list of `(object_id, count)` int pairs — the items to move
-/// into or out of the warehouse. The body must be exactly `count * 8` bytes.
+/// Puts items into a warehouse (0x31) or takes them out (0x32): pairs of object id and
+/// count. The size of the packet must match the number of items exactly.
 pub struct WarehouseItemList {
     pub items: Vec<(i32, i64)>,
 }
@@ -61,8 +56,7 @@ impl WarehouseItemList {
     }
 }
 
-/// CT_0 `AddTradeItem` (`ddd`): the trade id, the inventory item object id,
-/// and how many to add.
+/// Adds an item to a trade (0x16). The packet starts with the trade id, which is not used.
 pub struct AddTradeItem {
     pub object_id: i32,
     pub count: i64,
@@ -86,7 +80,7 @@ pub struct StoreSellLine {
     pub price: i64,
 }
 
-/// `RequestPrivateStoreSell` — a customer filling someone's buy store.
+/// A player sells to the private store of someone who buys (0x96).
 pub struct StoreSellRequest {
     pub store_player: i32,
     pub items: Vec<StoreSellLine>,
@@ -99,9 +93,8 @@ pub struct WantedLine {
     pub price: i64,
 }
 
-/// CT_0 `SetPrivateStoreListSell` (`d d[ddd]`): the items to offer —
-/// `(object_id, count, price)`. `RequestPrivateStoreBuy` (`d d[ddd]`) shares
-/// the same trailing layout but leads with the seller's object id.
+/// The items of a private store, as object id, count and price. Used for offering them
+/// (0x74) and for buying them from a store (0x79).
 pub struct PrivateStoreItemList {
     /// `RequestPrivateStoreBuy` only: the seller's object id (`0` for a set-list).
     pub target_object_id: i32,
@@ -109,9 +102,8 @@ pub struct PrivateStoreItemList {
 }
 
 impl PrivateStoreItemList {
-    /// `SetPrivateStoreListSell`: `packageSale(int)` then the item lines.
-    /// Returns the leading **package-sale** flag alongside the lines: `1` opens
-    /// a `PACKAGE_SELL` store (Java `SetPrivateStoreListSell._packageSale`).
+    /// Reads the items that a player offers (0x74). The flag is true if they are only sold
+    /// together as a package.
     pub fn read_set_list(body_after_opcode: &[u8]) -> Option<(bool, Self)> {
         let mut r = PacketReader::new(body_after_opcode);
         let packaged = r.read_i32()? == 1;
@@ -125,10 +117,9 @@ impl PrivateStoreItemList {
         Self::read_lines(&mut r, seller)
     }
 
-    /// CT_0 `SetPrivateStoreListBuy`: the wanted lines, keyed by **item id**
-    /// (the owner doesn't own them yet) — `itemId(int)`, two shorts Java skips
-    /// (the first is the enchant level), `count(int)`, `price(int)`. Java only
-    /// checks `count * 12 <= remaining` here.
+    /// Reads the items that a player wants to buy (0x91). They are given by item id,
+    /// because the player does not have them yet. The first of the two unused shorts is the
+    /// enchant level.
     pub fn read_set_list_buy(body_after_opcode: &[u8]) -> Option<Vec<WantedLine>> {
         let mut r = PacketReader::new(body_after_opcode);
         let count = r.read_i32()?;
@@ -154,10 +145,8 @@ impl PrivateStoreItemList {
         Some(items)
     }
 
-    /// CT_0 `RequestPrivateStoreSell`: the store owner's object id, then the
-    /// lines the customer offers (20 bytes each, `count * 20` must equal the
-    /// rest) — inventory object id, item id, two skipped shorts, count and the
-    /// price the client believes the store pays.
+    /// Reads the items that a player sells to a buying store (0x96): the owner of the
+    /// store, then the items, each with the price the client believes the store pays.
     pub fn read_store_sell(body_after_opcode: &[u8]) -> Option<StoreSellRequest> {
         let mut r = PacketReader::new(body_after_opcode);
         let store_player = r.read_i32()?;
@@ -211,8 +200,8 @@ impl PrivateStoreItemList {
     }
 }
 
-/// CT_0 `RequestSellItem` (`dd [ddd]`, 12 bytes a line): the buy-list id and
-/// the items to sell — `(object_id, item_id, count)`.
+/// Sells items to a shop (0x1E): the list, then the object id, item id and count of each
+/// item.
 pub struct RequestSellItem {
     pub list_id: i32,
     pub items: Vec<(i32, i32, i64)>,
@@ -240,8 +229,7 @@ impl RequestSellItem {
     }
 }
 
-/// One line of a `RequestRecipeShopListSet` manufacture list: recipe-list id +
-/// adena cost (an `int` on the wire, widened for the store model).
+/// One recipe in a manufacture store and what the player asks for it, in adena.
 #[derive(Debug, Clone, Copy)]
 pub struct ManufactureLine {
     pub recipe_id: i32,
@@ -286,19 +274,20 @@ pub fn read_recipe_shop_make_item(body: &[u8]) -> Option<WorkshopOrder> {
     })
 }
 
-/// CT_0 `RequestRecipeShopMakeInfo`: `playerObjectId(int)`, `recipeId(int)`.
+/// Asks for one recipe of a manufacture store (0xB5): the owner of the store and the
+/// recipe.
 pub fn read_recipe_shop_make_info(body: &[u8]) -> Option<(i32, i32)> {
     let mut r = PacketReader::new(body);
     Some((r.read_i32()?, r.read_i32()?))
 }
 
-/// The single-int recipe packets (CT_0 `RequestRecipeBookDestroy`,
-/// `RequestRecipeItemMakeInfo`, `RequestRecipeItemMakeSelf`): one int.
+/// Reads the recipe id of the packets that delete a recipe (0xAD), show it (0xAE) or craft
+/// it (0xAF).
 pub fn read_recipe_single_int(body: &[u8]) -> Option<i32> {
     PacketReader::new(body).read_i32()
 }
 
-/// CT_0 `RequestRecipeShopMessageSet`: the store title string.
+/// Sets the title of a manufacture store (0xB1).
 pub fn read_recipe_shop_message_set(body: &[u8]) -> Option<String> {
     PacketReader::new(body).read_string()
 }

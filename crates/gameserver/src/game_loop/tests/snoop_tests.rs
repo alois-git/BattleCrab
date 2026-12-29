@@ -1,4 +1,4 @@
-//! GM chat snoop (`//snoop`, G31 slice 5).
+//! `//snoop` lets a GM read the chat of a player.
 
 use super::*;
 
@@ -58,8 +58,7 @@ fn a_non_snooped_players_chat_reaches_no_snooper() {
     );
 }
 
-/// **`SnoopQuit` (0xB4) takes both halves of the link apart** — the GM stops
-/// receiving lines *and* stops being recorded as snooping.
+/// `SnoopQuit` (0xB4)
 #[test]
 fn snoop_quit_unlinks_both_sides() {
     let (mut world, ..) = admin_world();
@@ -91,7 +90,6 @@ fn snoop_quit_unlinks_both_sides() {
         "and the GM no longer lists the target"
     );
 
-    // The chat that used to be mirrored now is not.
     on_packet(
         &mut world,
         2,
@@ -103,9 +101,7 @@ fn snoop_quit_unlinks_both_sides() {
     );
 }
 
-/// **A quit naming a player who is gone changes nothing.** Java looks the id
-/// up in the world first and returns on a miss, so the GM's own entry survives
-/// — asserted so the guard is not "simplified" into a blind retain.
+/// The GM stays registered in this case.
 #[test]
 fn snoop_quit_for_an_absent_player_is_ignored() {
     let (mut world, ..) = admin_world();

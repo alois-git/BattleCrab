@@ -1,6 +1,3 @@
-//! Affect scopes (G19): the sweep that turns one primary target into the set a
-//! skill actually lands on, the friend/foe filter, and toggle on/off.
-
 use super::*;
 use crate::game_loop::abnormal::has_buff;
 
@@ -95,8 +92,6 @@ fn single_scope_affects_only_the_target() {
     assert_eq!(targets_affected(&mut world, CASTER, a, &skill), vec![a]);
 }
 
-/// RANGE sweeps everything within `affect_range` of the **target**, and drops
-/// what lies outside it.
 #[test]
 fn range_scope_sweeps_around_the_target() {
     let (mut world, _db, _l) = cast_test_world();
@@ -124,16 +119,7 @@ fn zero_affect_range_hits_only_the_target() {
     assert!(!hit.contains(&b));
 }
 
-/// POINT_BLANK rings the **target** — `PointBlank.java` is
-/// `forEachVisibleObjectInRange(target, …)`, the same reference object
-/// `Range.java` uses — and, unlike RANGE, the target itself is left out of its
-/// own blast. `Range.java` carries an explicit "Add object of origin since its
-/// skipped in the forEachVisibleObjectInRange method"; `PointBlank.java` has no
-/// such line.
-///
-/// This test used to assert a caster-centred ring, which is what the port
-/// believed. That reading is invisible for the 757 `SELF` point-blank skills
-/// (target *is* the caster) and wrong for the 19 that aren't.
+/// The target itself is not hit by a point blank skill.
 #[test]
 fn point_blank_rings_the_target_and_spares_it() {
     let (mut world, _db, _l) = cast_test_world();
@@ -158,11 +144,8 @@ fn point_blank_rings_the_target_and_spares_it() {
     );
 }
 
-/// The `SELF` + `POINT_BLANK` shape — 757 of this dist's 786 point-blank
-/// skills, and the one Catherok's Stun (4072, `affectRange` 150) uses. Once
-/// `npc_cast` resolves `SELF` to the caster, the ring sits on the mob: whoever
-/// is standing on it is stunned and anyone beyond `affectRange` is not, no
-/// matter who the AI was aiming at.
+/// With target type `SELF` the area lies around the monster that casts, no matter whom it
+/// was fighting. The stun 4072 of some monsters works like this.
 #[test]
 fn self_point_blank_rings_the_caster_only_within_range() {
     let (mut world, _db, _l) = cast_test_world();
@@ -327,8 +310,6 @@ fn toggle_skill(id: i32, group: i32) -> Skill {
     s
 }
 
-/// A toggle switches on when first used and **off** when used again — the
-/// recast casts nothing, it just strips the effect.
 #[test]
 fn toggle_switches_on_and_off() {
     let (mut world, _db, _l) = cast_test_world();
@@ -395,14 +376,7 @@ fn toggles_in_a_group_are_mutually_exclusive() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// End to end: the milestone gate
-// ---------------------------------------------------------------------------
-
-/// **G19 gate — "an AoE nuke hits a cluster".** Cast a real RANGE-scope nuke
-/// through the whole pipeline (`use_magic` → cast phases → `handle_skill_finish`
-/// → per-target effects) and confirm every mob in the sweep took damage while
-/// the one outside it did not.
+/// Runs a skill with affect scope `RANGE` through the whole cast.
 #[test]
 fn aoe_nuke_damages_the_whole_cluster() {
     let (mut world, _db, _l) = cast_test_world();
@@ -451,17 +425,8 @@ fn aoe_nuke_damages_the_whole_cluster() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// The DEAD_* family — mass resurrection (G19 sweep)
-// ---------------------------------------------------------------------------
-
-/// **`DEAD_PLEDGE` is the Bishop's Mass Resurrection**, and it is the only
-/// learnable skill in the whole previously-unported scope set. It picks up the
-/// caster's *dead* clan mates in range — and nobody else.
-///
-/// The three things that make it different from `PLEDGE` are all asserted
-/// here: the living are skipped, the origin (a `SELF` cast by a living caster)
-/// is filtered out rather than assumed in, and outsiders' corpses don't count.
+/// The Bishop's Mass Resurrection affects only the corpses of the caster's clan members in
+/// range.
 #[test]
 fn dead_pledge_scope_gathers_only_the_clans_corpses() {
     let (mut world, _db, _l) = cast_test_world();
@@ -654,9 +619,8 @@ fn mark_dead(world: &mut World, oid: i32) {
         .dead = true;
 }
 
-/// Sweeper Festival (444): `SELF` + `POINT_BLANK` + `OBJECT_DEAD_NPC_BODY`.
-/// `PointBlank.java` drops the dead for every affect object but this one, so
-/// the sweep comes back with the corpses and nothing else.
+/// Festive Sweeper (444) finds corpses only, because of its affect object
+/// `OBJECT_DEAD_NPC_BODY`.
 #[test]
 fn dead_npc_body_point_blank_sweeps_only_corpses() {
     let (mut world, _db, _l) = cast_test_world();
@@ -677,8 +641,7 @@ fn dead_npc_body_point_blank_sweeps_only_corpses() {
         "the live mob, the dead player and the corpse out of range all stay out"
     );
 
-    // `Range.java` has no such exemption: only the corpse target types keep
-    // the dead there.
+    // In a `RANGE` sweep only the corpse target types keep the dead.
     skill.affect_scope = AffectScope::Range;
     assert_eq!(
         targets_affected(&mut world, CASTER, CASTER, &skill),
@@ -720,8 +683,8 @@ fn invisible_passes_only_the_hidden() {
     );
 }
 
-/// `HIDDEN_PLACE` is a bare `return false` in Java; `WYVERN_OBJECT` is
-/// membership of the `WYVERN_GROUP` category by npc id.
+/// `HIDDEN_PLACE` accepts nothing. `WYVERN_OBJECT` accepts the npc ids of the category
+/// `WYVERN_GROUP`.
 #[test]
 fn hidden_place_passes_nothing_and_wyvern_object_reads_the_category() {
     use crate::game_loop::skills::affect::passes_affect_object;
@@ -791,9 +754,6 @@ fn party_pledge_scope_covers_the_party_and_the_clan() {
     assert!(!hit.contains(&stranger));
 }
 
-/// CT_0 `PARTY_PLEDGE_ALLY` (`PartyPledgeAlly.java`) widens `PARTY_PLEDGE`
-/// to the caster's alliance: a member of another clan in the same ally is
-/// swept, one in an un-allied clan is not.
 #[test]
 fn party_pledge_ally_scope_adds_the_alliance() {
     let (mut world, _db, _l) = cast_test_world();
@@ -871,9 +831,7 @@ fn range_sort_by_hp_orders_from_the_lowest_hp() {
     assert!(!hit.contains(&far));
 }
 
-/// `STATIC_OBJECT_SCOPE` sweeps doors and nothing else — a `SELF` cast drops
-/// its own caster — and `HIDDEN_PLACE` then filters every one of them out,
-/// which is all Nornil's Power (2353) amounts to in Java.
+/// The scope finds doors only, and `HIDDEN_PLACE` then removes all of them.
 #[test]
 fn static_object_scope_sweeps_doors_only() {
     use crate::data::door_data::DoorOpenMethod;

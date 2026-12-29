@@ -1,4 +1,4 @@
-//! NPC walking routes (G21 slice 10) — `WalkingManager` / `WalkInfo`.
+//! The walking routes of NPCs.
 
 use super::*;
 use crate::game_loop::space::position::set_position;
@@ -137,8 +137,7 @@ fn a_cycle_route_returns_to_the_first_node() {
 
 #[test]
 fn a_back_route_retraces_its_steps() {
-    // `back` (REPEAT_GO_BACK): 0 → 1 → 2 → 1 → 0 → 1 → 2 …
-    // The `-= 2` in Java's arithmetic is what produces the 1 after the 2.
+    // `back`: the route goes to the end and then back the same way.
     let (mut world, _db, _l) = walker_world(RepeatStyle::GoBack, true);
     place(&mut world);
 
@@ -205,7 +204,6 @@ fn a_dead_walker_stops_permanently() {
     assert!(world.objects.get_component::<Movement>(&WALKER).is_none());
 }
 
-/// The real datapack: a walker template that actually ships with a route.
 #[test]
 fn real_dist_attaches_porter_remy() {
     let routes = RouteData::load_from(crate::data::DIST_GAME);

@@ -7,12 +7,10 @@ use commons::network::PacketWriter;
 use super::opcodes;
 use crate::model::inventory::PaperdollSlot;
 
-/// Port of `serverpackets/KeyPacket` — the reply to `ProtocolVersion`. Hands the
-/// client the first 8 bytes of the cipher key and the crypt/server flags.
+/// The answer to the first packet of a client (0x00).
 ///
-/// * `key8` — first 8 bytes of the 16-byte cipher key (the static tail is
-///   hard-coded in the client).
-/// * `result` — 1 = protocol ok, 0 = wrong protocol.
+/// * `key8`: the first 8 bytes of the key. The client knows the other 8.
+/// * `result`: 1 if the client's version is accepted, otherwise 0.
 pub fn key_packet(
     key8: &[u8; 8],
     result: u8,
@@ -30,11 +28,11 @@ pub fn key_packet(
     w.write_i32(server_id);
     w.write_u8(1);
     w.write_i32(0); // obfuscation key
-    let _ = is_classic; // CT_0 `KeyPacket` ends at the obfuscation key.
+    let _ = is_classic;
     w.into_bytes()
 }
 
-/// Port of `serverpackets/LoginFail`. `LoginFail.LOGIN_SUCCESS` = `(-1, 0)`.
+/// The result of `AuthLogin` (0x14). `(-1, 0)` means that it worked.
 pub fn login_fail(success: i32, reason: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::LOGIN_FAIL);
@@ -43,8 +41,8 @@ pub fn login_fail(success: i32, reason: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `CharSelectionInfo` paperdoll order (object ids, then item ids).
-/// `RHand` repeats for the two-handed slot; `Hair2` is the face accessory.
+/// The order of the equipment, first the object ids and then the item ids. `RHand` appears
+/// again for two-handed weapons, and `Hair2` is the face accessory.
 const CHAR_SELECT_PAPERDOLL_ORDER: [PaperdollSlot; 17] = [
     PaperdollSlot::Under,
     PaperdollSlot::REar,
@@ -78,7 +76,7 @@ fn lobby_active_id(chars: &[crate::db::CharData]) -> i32 {
         .unwrap_or(-1)
 }
 
-/// Port of CT_0 `serverpackets/CharSelectionInfo`.
+/// The list of the account's characters (0x13).
 pub fn char_selection_info(
     login_name: &str,
     session_id: i32,
@@ -138,7 +136,7 @@ pub fn char_selection_info(
         w.write_i32(c.face);
         w.write_f64(c.max_hp as f64);
         w.write_f64(c.max_mp as f64);
-        // Banned (`accesslevel < 0`) → -1; marked for deletion → seconds left.
+        // -1 if the account is banned, or the seconds until a deleted character is gone.
         w.write_i32(if c.access_level < 0 {
             -1
         } else if c.delete_time > 0 {
@@ -154,8 +152,7 @@ pub fn char_selection_info(
     w.into_bytes()
 }
 
-/// `serverpackets/NewCharacterSuccess` — the base-stat table for the creation
-/// screen (one entry per offered template).
+/// The base stats of the classes, for the window in which a character is created (0x17).
 pub fn new_character_success(
     templates: &[(
         i32,
@@ -180,7 +177,7 @@ pub fn new_character_success(
     w.into_bytes()
 }
 
-/// `serverpackets/CharCreateOk`.
+/// The character was created (0x19).
 pub fn char_create_ok() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::CHAR_CREATE_OK);
@@ -188,7 +185,7 @@ pub fn char_create_ok() -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `serverpackets/CharCreateFail` (`CharCreateFail.REASON_*`).
+/// The character could not be created (0x1A).
 pub fn char_create_fail(reason: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::CHAR_CREATE_FAIL);
@@ -196,14 +193,14 @@ pub fn char_create_fail(reason: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `serverpackets/CharDeleteSuccess`.
+/// The character was deleted (0x23).
 pub fn char_delete_success() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::CHAR_DELETE_OK);
     w.into_bytes()
 }
 
-/// `serverpackets/CharDeleteFail` (`CharacterDeleteFailType`).
+/// The character could not be deleted (0x24).
 pub fn char_delete_fail(reason: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::CHAR_DELETE_FAIL);
@@ -211,10 +208,8 @@ pub fn char_delete_fail(reason: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/CharSelected` — the reply to `CharacterSelect` that
-/// starts the enter-world loading screen. `game_time` is game-minutes of the
-/// in-game day (`game_time::game_time_minutes`, G33; the client self-advances
-/// from it).
+/// A character was chosen, and the client starts loading (0x15). `game_time` is the time of
+/// the game's day in minutes. The client counts on from there.
 pub fn char_selected(v: &crate::model::PlayerView, session_id: i32, game_time: i32) -> Vec<u8> {
     let crate::model::PlayerView {
         p,
@@ -263,9 +258,8 @@ pub fn char_selected(v: &crate::model::PlayerView, session_id: i32, game_time: i
     w.into_bytes()
 }
 
-/// Port of `serverpackets/RestartResponse` (`TRUE`/`FALSE` statics): whether
-/// the `RequestRestart` was accepted — `true` sends the client back to the
-/// character-selection screen (a `CharSelectionInfo` must follow).
+/// Whether the player can go back to the list of characters (0x5F). After `true`, a
+/// `CharSelectionInfo` must follow.
 pub fn restart_response(result: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::RESTART_RESPONSE);
@@ -273,9 +267,7 @@ pub fn restart_response(result: bool) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/LeaveWorld` (`LOG_OUT_OK`): the "safe to quit"
-/// acknowledgement for the client's `Logout`; the server closes the connection
-/// right after it.
+/// The client can quit now (0x7E). The server then closes the connection.
 pub fn leave_world() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::LEAVE_WORLD);

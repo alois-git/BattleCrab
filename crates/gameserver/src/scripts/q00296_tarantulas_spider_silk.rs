@@ -1,5 +1,4 @@
-//! Tarantula's Spider Silk (296) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00296_TarantulasSpiderSilk/Q00296_TarantulasSpiderSilk.java`.
+//! Quest 296: Tarantula's Spider Silk.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -93,7 +92,12 @@ impl QuestScript for Q00296TarantulasSpiderSilk {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30519-01.htm" } else { "30519-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30519-01.htm"
+                } else {
+                    "30519-02.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.npc_id {
                 MION => {

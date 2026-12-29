@@ -1,12 +1,9 @@
-//! Newbie Helper AI — CT_0 port of
-//! `dist/game/data/scripts/ai/others/NewbieHelper/NewbieHelper.java`.
+//! The five Newbie Guides of the starter villages (30598 to 30602).
 //!
-//! The five starter-village Newbie Guides (30598–30602). Their chat window
-//! is the default `html/default/<id>.htm` menu; the first talk after the
-//! tutorial's grand master (Q255 `Ex` 4) also hands out the second batch of
-//! newbie shots, 12 Newbie Travel Tokens and 2 scrolls, once per character.
-//! `Script NewbieHelper advice` opens the advice page for the guide's own
-//! race while the player is a level 20 or lower first-class character.
+//! The first talk after the tutorial's grand master (`Ex` 4 of quest 255) also gives the
+//! second batch of newbie shots, 12 Newbie Travel Tokens and 2 scrolls, once per character.
+//! `Script NewbieHelper advice` opens the advice page of the guide's own race for
+//! characters up to level 20 in their first class.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -54,9 +51,16 @@ impl QuestScript for NewbieHelper {
     fn on_first_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         if !ctx.world.cfg.character.disable_tutorial {
             ctx.ensure_qs();
-            if !ctx.is_completed() && ctx.player_level() < MAX_REWARD_LEVEL && ctx.other_quest_int(TUTORIAL, "Ex") == 4 {
+            if !ctx.is_completed()
+                && ctx.player_level() < MAX_REWARD_LEVEL
+                && ctx.other_quest_int(TUTORIAL, "Ex") == 4
+            {
                 let mystic = ctx.is_mage_class() && ctx.player_class_id() != ORC_MYSTIC;
-                ctx.play_tutorial_voice(if mystic { "tutorial_voice_027" } else { "tutorial_voice_026" });
+                ctx.play_tutorial_voice(if mystic {
+                    "tutorial_voice_027"
+                } else {
+                    "tutorial_voice_026"
+                });
                 if mystic {
                     ctx.give_items(SPIRITSHOT_NOVICE, 100);
                 } else {

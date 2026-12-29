@@ -232,8 +232,7 @@ fn valakas_regenerates_more_the_more_he_is_hurt() {
         let buff = buffs.and_then(|b| b.0.iter().find(|b| b.skill_id == REGENERATION).cloned());
         buff.map(|b| b.skill_level)
     };
-    // He cannot cast while he wanders, as in CT_0, so a tick can pass without
-    // one.
+    // He cannot cast while he walks around, so there may be no cast at one of the checks.
     for _ in 0..10 * TICKS_PER_MINUTE / 50 {
         advance_world(world, 50);
         if regeneration(world).is_some() {

@@ -1,17 +1,10 @@
-//! Java `AbnormalVisualEffect` and `AbnormalType` — the client-side *look* and
-//! the stacking key of an abnormal, as lookup tables generated from the Java
-//! enums. The mechanics live in [`super::effect_flag`] and the effect handlers.
+//! How buffs and debuffs look on a creature, and the ids the client uses for them. What a
+//! buff does is in [`super::effect_flag`] and the effect code.
 
-/// Java `AbnormalVisualEffect` — the client-side *look* of an abnormal (the
-/// stun swirl, the poison tint, the silence mark). Purely cosmetic: the
-/// mechanics live in [`super::effect_flag`] and the effect handlers, while this is
-/// what the client renders over the character.
-///
-/// CT_0's enum in Java order, `(name, mask, kind)`: Interlude sends the looks as
-/// bitmasks, not ids — `kind` 0 is the normal mask every `*Info` packet carries,
-/// 1 the "special" mask and 2 the event mask. A buff stores the **index** into
-/// this table (see [`abnormal_visual_index`]); [`AveMasks::of`] folds a set of
-/// indices back into the three masks. `VP_KEEP` shares `VP_UP`'s bit in Java.
+/// The looks a buff can give a creature, such as the swirl of a stun, as `(name, bit,
+/// mask)`. The client gets three bit masks: 0 is the normal one, 1 the special one and 2
+/// the one for events. A buff stores its position in this table, and [`AveMasks::of`] turns
+/// the positions into the three masks.
 pub const ABNORMAL_VISUAL_EFFECTS: &[(&str, u32, u8)] = &[
     ("NONE", 0x00000000, 0),
     ("DOT_BLEEDING", 0x00000001, 0),
@@ -75,9 +68,8 @@ pub const ABNORMAL_VISUAL_EFFECTS: &[(&str, u32, u8)] = &[
     ("BR_SOUL_AVATAR", 0x00000100, 2),
 ];
 
-/// Name → index into [`ABNORMAL_VISUAL_EFFECTS`], or `None` for a name the
-/// enum doesn't have — which is simply not shown, matching Java's `valueOf`
-/// failure being skipped. `NONE` maps to `None` too: it sets no bit.
+/// The position of a look in [`ABNORMAL_VISUAL_EFFECTS`]. `None` for `NONE` and for unknown
+/// names, which show nothing.
 pub fn abnormal_visual_index(name: &str) -> Option<i16> {
     ABNORMAL_VISUAL_EFFECTS
         .iter()
@@ -86,12 +78,10 @@ pub fn abnormal_visual_index(name: &str) -> Option<i16> {
         .map(|i| i as i16)
 }
 
-/// `AbnormalVisualEffect.STEALTH` — GM invisibility's translucent glow, OR-ed in
-/// by Java whenever `isInvisible()`.
+/// The transparent look of an invisible GM.
 pub const STEALTH_MASK: u32 = 0x0010_0000;
 
-/// Java `Creature`'s three accumulators: `_abnormalVisualEffects`,
-/// `_abnormalVisualEffectsSpecial` and `_abnormalVisualEffectsEvent`.
+/// The three masks that the client gets.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct AveMasks {
     pub normal: u32,
@@ -116,16 +106,8 @@ impl AveMasks {
     }
 }
 
-/// `AbnormalType.getClientId()` — the id the client groups a buff icon by, as
-/// written into `AbnormalStatusUpdate` and `ExAbnormalStatusUpdateFromTarget`.
-///
-/// Generated from Java's `AbnormalType` enum: it declares 535 constants,
-/// of which **309** carry a real id and the rest are `-1` (`NONE`). Only the
-/// 309 are listed; everything else — unknown names included — falls through
-/// to `-1`, which is exactly Java's default for an unmapped type.
-///
-/// This used to map **two** names, so all but two buffs told the client `NONE`.
-/// Kept in sync by `abnormal_type_client_ids_match_java`.
+/// The number that the client knows a type of buff by, or -1 for a type without one.
+/// `AbnormalStatusUpdate` sends it.
 pub fn abnormal_type_client_id(name: &str) -> i32 {
     match name {
         "AB_HAWK_EYE" => 0,
@@ -441,32 +423,16 @@ pub fn abnormal_type_client_id(name: &str) -> i32 {
     }
 }
 
-// The debuff landing-chance formula is unit-tested in `formulas.rs`
-// (`effect_land_rate_clamps_and_special_cases`); the caster-facing chance line
-// and the resist roll have end-to-end tests in `game_loop::tests::skills_tests`
-// (`single_target_debuff_lands_and_reports_chance` /
-// `single_target_debuff_resisted_leaves_target_and_reports`).
-
 #[cfg(test)]
 mod abnormal_type_tests {
     use super::abnormal_type_client_id;
 
-    /// The table is generated from Java's `AbnormalType` enum, so it is checked
-    /// against that enum rather than against a copy of itself.
-    ///
-    /// Parsing the reference at test time is the point: a hand-maintained list
-    /// drifts silently, and this one had drifted all the way down to **two**
-    /// entries while every other buff told the client `NONE`.
-    ///
-    /// Skipped (not failed) when the Java tree is not beside this repo, so the
-    /// suite still runs standalone.
+    /// Checks the table against the original list. The test does nothing if those sources
+    /// are not in a folder next to this repository.
     #[test]
     fn abnormal_type_client_ids_match_java() {
-        // Walk up from this crate looking for a sibling `interlude_classic`.
-        // A fixed `../../../` breaks inside a git worktree (this repo's own
-        // workflow), where it resolves under `.claude/worktrees/` — and the
-        // skip-if-absent branch then hides the breakage: the test passed even
-        // with a deliberately wrong entry until this was fixed.
+        // Searches every parent folder, because a git worktree lies deeper than the
+        // repository itself.
         const REL: &str = "java/org/l2jmobius/gameserver/model/skill/AbnormalType.java";
         let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .ancestors()
@@ -518,7 +484,7 @@ mod abnormal_type_tests {
         assert_eq!(
             abnormal_type_client_id("NOT_A_REAL_ABNORMAL"),
             -1,
-            "an unmapped name falls through to NONE, as Java's default does"
+            "an unmapped name falls through to NONE"
         );
     }
 }

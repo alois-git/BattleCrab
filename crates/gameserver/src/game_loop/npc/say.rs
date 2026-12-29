@@ -1,27 +1,18 @@
-//! NPC chat-say broadcasts (moved from helpers).
-//!
-//! CT_0's `NpcSay` carries only a literal string: the Interlude client has no
-//! `NpcString` table, so every line the scripts address by a (later-chronicle)
-//! `NpcStringId` is resolved to its English text here, the way CT_0's own
-//! scripts hard-code it (`new NpcSay(npc, NPC_GENERAL, "Removing intruders.")`).
+//! What NPCs say in the chat. The client gets the whole text, so the texts for the ids that
+//! the scripts use are here.
 
 use crate::game_loop::net::broadcast;
 use crate::model::npc::Npc;
 use crate::network::server_packets::{self, CHAT_NPC_GENERAL};
 use crate::world::World;
 
-/// `npc.broadcastPacket(new NpcSay(npc, NPC_GENERAL, text))` for a line the
-/// script names by `NpcStringId` — an NPC says it to everyone nearby.
-///
-/// Lifted out of `QuestCtx` so a **boss script** can use it: the body only ever
-/// needed the world and the speaker, and the quest coupling was incidental.
-/// `QuestCtx::npc_say` now delegates here.
+/// An NPC says a line to everyone nearby. The line is named by its id, see
+/// [`npc_string_text`].
 pub(crate) fn npc_say(world: &World, npc_oid: i32, npc_string_id: i32) {
     npc_say_param(world, npc_oid, npc_string_id, None);
 }
 
-/// [`npc_say`] with the line's single `$s1` filled in server-side (CT_0 builds
-/// the whole sentence before sending it).
+/// Like [`npc_say`], with a value for the `$s1` in the line.
 pub(crate) fn npc_say_param(world: &World, npc_oid: i32, npc_string_id: i32, param: Option<&str>) {
     let Some(npc) = world.objects.get_component::<Npc>(&npc_oid) else {
         return;
@@ -33,7 +24,7 @@ pub(crate) fn npc_say_param(world: &World, npc_oid: i32, npc_string_id: i32, par
     broadcast::broadcast_from(world, npc_oid, &pkt);
 }
 
-/// `npc.broadcastSay(NPC_GENERAL, text)` — a literal-text chat bubble.
+/// An NPC says a text to everyone nearby.
 pub(crate) fn npc_say_text(world: &World, npc_oid: i32, text: &str) {
     let Some(npc) = world.objects.get_component::<Npc>(&npc_oid) else {
         return;
@@ -42,7 +33,7 @@ pub(crate) fn npc_say_text(world: &World, npc_oid: i32, text: &str) {
     broadcast::broadcast_from(world, npc_oid, &pkt);
 }
 
-/// `World.broadcastToVisiblePlayers(npc, new NpcSay(npc, NPC_SHOUT, text))`.
+/// An NPC shouts a text.
 pub(crate) fn npc_shout_text(world: &World, npc_oid: i32, text: &str) {
     let Some(npc) = world.objects.get_component::<Npc>(&npc_oid) else {
         return;
@@ -51,9 +42,8 @@ pub(crate) fn npc_shout_text(world: &World, npc_oid: i32, text: &str) {
     broadcast::broadcast_from(world, npc_oid, &pkt);
 }
 
-/// The `NpcSay` for an `NpcStringId` line: its English text with `$s1`
-/// replaced by `param`. `None` (and a debug log) for an id this table does not
-/// carry — sending the raw id would print garbage on an Interlude client.
+/// The packet for a line with `$s1` replaced by `param`. `None` if the line has no text
+/// here.
 pub(crate) fn npc_string_packet(
     npc_oid: i32,
     npc_id: i32,
@@ -72,8 +62,7 @@ pub(crate) fn npc_string_packet(
     Some(server_packets::npc_say(npc_oid, chat_type, npc_id, &text))
 }
 
-/// The English text of the `NpcStringId` lines the scripts speak (taken from
-/// the Classic `NpcStringId` table the port was written against).
+/// The English text of a line.
 pub(crate) fn npc_string_text(npc_string_id: i32) -> Option<&'static str> {
     Some(match npc_string_id {
         8058 => "Help me!",

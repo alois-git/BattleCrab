@@ -1,5 +1,4 @@
-//! Skirmish with the Werewolves (274) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00274_SkirmishWithTheWerewolves/Q00274_SkirmishWithTheWerewolves.java`.
+//! Quest 274: Skirmish with the Werewolves.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -74,7 +73,8 @@ impl QuestScript for Q00274SkirmishWithTheWerewolves {
                     "30569-00.htm"
                 } else if ctx.player_level() < MIN_LEVEL {
                     "30569-01.htm"
-                } else if ctx.has_at_least_one_quest_item(&[NECKLACE_OF_COURAGE, NECKLACE_OF_VALOR]) {
+                } else if ctx.has_at_least_one_quest_item(&[NECKLACE_OF_COURAGE, NECKLACE_OF_VALOR])
+                {
                     "30569-02.htm"
                 } else {
                     "30569-07.htm"

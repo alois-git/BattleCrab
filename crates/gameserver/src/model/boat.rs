@@ -1,11 +1,5 @@
-//! Boat (vehicle) model — CT_0 `entity/actor/instance/Boat` + `Vehicle` and
-//! the per-boat route state of `managers/BoatManager.BoatRoute`. The boat is a
-//! world object (position + heading) but neither a player nor an NPC, so it
-//! carries only this component and does not appear in NPC/player queries.
-//!
-//! The route itself is CT_0 data: [`Boat::holder`] indexes
-//! `world.data.boats.boats` (`BoatData.xml`), the station list the engine in
-//! `game_loop/space/boats.rs` walks.
+//! Ferries. A boat is a world object, but neither a player nor an NPC. Its route comes from
+//! `BoatData.xml`: [`Boat::holder`] is an index into `world.data.boats.boats`.
 
 use bevy_ecs::component::Component;
 
@@ -13,24 +7,20 @@ use bevy_ecs::component::Component;
 /// `Vehicle` movement it is making toward the next one.
 #[derive(Debug, Clone, Copy, Component)]
 pub struct Boat {
-    /// Index of this boat's `BoatHolder` in `world.data.boats.boats`.
     pub holder: usize,
-    /// `BoatRoute._station` — the station the boat is at, or sailing to.
+    /// The station the boat is at, or on its way to.
     pub station: usize,
-    /// `BoatRoute._action` — the next announcement action of that station.
+    /// The next announcement of that station.
     pub action: usize,
-    /// `BoatRoute._arriving` — set on departure, cleared when the station runs.
+    /// Set at departure and cleared when the station takes over.
     pub arriving: bool,
-    /// `BoatRoute._waitedDepartDelay`.
     pub waited_depart_delay: bool,
-    /// `BoatRoute._shoutCount` — busy-dock retries since the last shout.
+    /// How often the boat found the dock taken since its last announcement.
     pub shout_count: i32,
-    /// The dock this boat holds in `BoatManager._docks` (0 for none). A boat
-    /// holds at most one: it claims the next station's dock as it departs and
-    /// frees the current one in the same step.
+    /// The dock this boat holds, 0 for none. At departure it takes the dock of the next
+    /// station and frees the old one, so it never holds two.
     pub dock: i32,
-    /// `Vehicle.isMoving()`. Boarding and leaving are only allowed while
-    /// `false`.
+    /// Players can only board or leave while this is `false`.
     pub moving: bool,
     /// `VehicleStat` move speed, set from the station the boat departed.
     pub move_speed: i32,
@@ -83,17 +73,15 @@ impl Boat {
     }
 }
 
-/// A player aboard a boat (Java `Player._vehicle` + `_inVehiclePosition`): the
-/// boat they are on and where they stand on its deck, **relative to** the
-/// boat. Their world position is the boat's own (`Vehicle.updatePosition`).
+/// A player on board a boat. The seat is the player's place on the deck, relative to the
+/// boat. The position in the world is that of the boat.
 #[derive(Debug, Clone, Copy, Component)]
 pub struct InVehicle {
     pub boat_object_id: i32,
     pub seat_x: i32,
     pub seat_y: i32,
     pub seat_z: i32,
-    /// In `Vehicle._passengers`: registered by `payForRide` when the boat
-    /// leaves a station, and only passengers are carried along as it sails.
-    /// Boarding alone (`setVehicle`) does not make one.
+    /// Set when the player has paid and the boat leaves. Only passengers are carried along.
+    /// Stepping on board is not enough.
     pub passenger: bool,
 }

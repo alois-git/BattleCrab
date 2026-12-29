@@ -1,6 +1,5 @@
-//! Shield blocking inside **skill** damage (G20): CT_0 `calcShldUse(…, skill)`
-//! opens every skill damage path, and a skill's `ignoreShieldDefence` skips
-//! it.
+//! Shields against the damage of skills. A skill with `ignoreShieldDefence` cannot be
+//! blocked.
 
 use super::*;
 
@@ -59,12 +58,8 @@ pub(super) fn gear(item_id: i32, kind: ItemKind, body_part: i32) -> ItemTemplate
     }
 }
 
-/// A world with a caster and a **player** victim.
-///
-/// It has to be a player: `calcShldUse` reads the bearer's `BaseStats` (for the
-/// CON bonus) *and* their `Inventory`, and an NPC carries neither — attaching a
-/// bare `Inventory` to a mob is not enough, `shield_stats` early-returns on the
-/// missing `BaseStats` and reports no shield at all.
+/// A caster and a victim with a shield. The victim must be a player, because an NPC never
+/// blocks with a shield.
 fn shield_world() -> (World, i32) {
     let (mut world, _db, _l) = combat_test_world();
     let _a_rx = ingame_caster(&mut world, CID, CASTER, 0, 0);
@@ -94,11 +89,8 @@ fn shield_world() -> (World, i32) {
     (world, victim)
 }
 
-/// Reset the victim's pool and read back what a cast took off it.
-///
-/// **Every cast opens with an unconditional `roll(1000)`** for the magic-crit
-/// check (`apply_skill_effects` rolls it before looking at `magic_type`), so
-/// each `rolls` list here starts with a throwaway for it.
+/// Fills the victim's HP and returns how much the skill takes away. Every cast first rolls
+/// for a magic critical, so `rolls` starts with a number for that.
 fn hit_for(world: &mut World, victim: i32, skill: &Skill, rolls: &[i32]) -> f64 {
     // `Npc::for_test` seeds a 1 000 000 pool that the damage path's stat
     // recalculation clamps to the template max; start from that real max so a
@@ -147,10 +139,8 @@ fn physical_skill(world: &World, id: i32, power: f64, ignore_shield: bool) -> Sk
     s.effects = vec![SkillEffect::PhysicalAttack {
         power,
         p_atk_mod: 1.0,
-        // A heavy `pDefMod` keeps every hit well inside the victim's pool, so
-        // a death-clamp can never stand in for a block. It also exercises
-        // Java's ordering: `pDefMod` scales the *base* pDef, and the shield's
-        // own sDef is added afterwards, unscaled.
+        // The high factor for P. Def. keeps the damage below the victim's HP. It multiplies
+        // only the base P. Def., and the defence of the shield is added afterwards.
         p_def_mod: 40.0,
         critical_chance: 0.0,
         ignore_shield_defence: ignore_shield,
@@ -162,8 +152,6 @@ fn physical_skill(world: &World, id: i32, power: f64, ignore_shield: bool) -> Sk
 // Shield blocking a skill
 // ---------------------------------------------------------------------------
 
-/// The dist really does declare the flag, and only on the skills that should
-/// have it.
 #[test]
 fn ignore_shield_defence_is_read_from_the_dist() {
     let sd = dist::skills();
@@ -194,8 +182,7 @@ fn ignore_shield_defence_is_read_from_the_dist() {
     );
 }
 
-/// As on official C4 a shield never blocks a damage spell. CT_0 adds the
-/// defence of the shield, or lets 1 damage through.
+/// As on the official C4 server, a shield never blocks a damage spell.
 #[test]
 fn a_shield_does_not_block_a_spell() {
     use crate::model::skill::effects::SkillEffect;

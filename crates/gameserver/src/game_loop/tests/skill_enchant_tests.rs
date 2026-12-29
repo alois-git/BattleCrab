@@ -1,8 +1,5 @@
-//! CT_0 skill enchanting: the trainer's enchant window
-//! (`Folk.showEnchantSkillList`), the step detail (`RequestExEnchantSkillInfo`)
-//! and the enchant itself (`RequestExEnchantSkill`) — SP/XP costs, the
-//! first-step Secret Book of Giants, the level-banded success rate, and the
-//! reset to the base level on failure.
+//! Enchanting skills at a trainer: the window, the costs in SP and experience, the Secret
+//! Book of Giants for the first step, the chance, and the reset after a failure.
 
 use super::*;
 
@@ -572,7 +569,7 @@ fn enchants_survive_the_load_path() {
         &model::components::skills::OptionSkills::default(),
         &world.data,
     );
-    // CT_0 `SkillList`: count, then per skill int passive, int level, int id,
+    // `SkillList`: the count, then for each skill the ints passive, level and id and the
     // byte disabled.
     let mut r = commons::network::PacketReader::new(&pkt[1..]);
     let count = r.read_i32().unwrap();
@@ -593,8 +590,8 @@ fn enchants_survive_the_load_path() {
     assert_eq!(levels.get(&1177), Some(&1));
 }
 
-/// Java's reuse hash spans the sub-level, so a sub-level move orphans the
-/// running cooldown; a failure that leaves the skill where it was keeps it.
+/// The enchant level is part of the key of a reuse time, so the running time must move to
+/// the new key. A failure that does not change the skill keeps it.
 #[test]
 fn enchant_rekeys_the_running_cooldown() {
     use crate::model::components::skills::Reuses;
@@ -636,9 +633,8 @@ fn enchant_rekeys_the_running_cooldown() {
     assert!(!has_reuse(&world), "the reset moved the sub-level too");
 }
 
-/// `AltGameSkillLearn`: a step the character cannot take is not a forged
-/// request any more but goes ahead with Java's placeholder costs (10M SP,
-/// 100k XP) and a rate of 0.
+/// With `AltGameSkillLearn`, a step that the character cannot take costs 10 million SP and
+/// 100,000 experience and always fails.
 #[test]
 fn alt_skill_learn_lets_an_unavailable_step_through_and_it_always_fails() {
     let (mut world, _db, _l) = combat_test_world();
@@ -666,10 +662,13 @@ fn alt_skill_learn_lets_an_unavailable_step_through_and_it_always_fails() {
     }
     enchant(&mut world, 102, 0);
     assert_eq!(sub_of(&world), 0);
-    // Kept from CT_0: the failure resets to the placeholder base level 1, not
-    // the skill's base level.
+    // The skill falls back to level 1 here, not to its level before the enchants.
     assert_eq!(book_level_of(&world), Some(1));
-    assert_eq!(exp_sp(&world), (8_000_000, 20_000_000), "a failure costs nothing");
+    assert_eq!(
+        exp_sp(&world),
+        (8_000_000, 20_000_000),
+        "a failure costs nothing"
+    );
     assert!(has_sm(
         &drain(&mut out),
         server_packets::sm_ids::SKILL_ENCHANT_FAILED_THE_SKILL_WILL_BE_INITIALIZED
@@ -700,8 +699,14 @@ fn enchanting_a_passive_changes_its_stats() {
         ..Default::default()
     };
     world.data.skill_data.insert_for_test(passive(0, 10.0));
-    world.data.skill_data.insert_enchanted_for_test(passive(101, 25.0));
-    world.data.skill_data.insert_enchanted_for_test(passive(102, 40.0));
+    world
+        .data
+        .skill_data
+        .insert_enchanted_for_test(passive(101, 25.0));
+    world
+        .data
+        .skill_data
+        .insert_enchanted_for_test(passive(102, 40.0));
     crate::game_loop::stats::passive_skills::recompute_conditioned_passives(&mut world, CASTER);
     let p_def_bonus = |world: &World| {
         world

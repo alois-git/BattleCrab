@@ -1,6 +1,5 @@
-//! Player-to-player trade (Java `TradeList`): request → answer → each side adds
-//! items and presses OK → when both confirm, the items swap. One active trade
-//! per player; items stay in the owner's inventory until the swap.
+//! Trades between two players. Both add items and confirm, and then the items change hands.
+//! Until then they stay with their owners.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::player_name_or_empty;
@@ -13,7 +12,6 @@ use crate::network::server_packets as sp;
 use crate::world::World;
 use commons::network::PacketReader;
 
-/// CT_0 `TradeRequest` / `TradeDone`: `calculateDistance3D(partner) > 150`.
 const TRADE_RANGE: f64 = 150.0;
 
 fn within_trade_range(world: &World, a: i32, b: i32) -> bool {
@@ -47,8 +45,8 @@ fn busy(world: &World, oid: i32) -> bool {
             != 0
 }
 
-/// Whether a trade request is waiting for this player's answer. One left
-/// unanswered for 15 seconds (Java `REQUEST_TIMEOUT`) no longer counts.
+/// Whether a trade request waits for this player's answer. After 15 seconds it does not
+/// count any more.
 pub(crate) fn has_pending_trade(world: &World, player: i32) -> bool {
     world
         .objects
@@ -83,7 +81,7 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
         );
         return;
     }
-    // `//tradeoff`: the partner refuses all trades (Java `getTradeRefusal`).
+    // The other player refuses all trades (`//tradeoff`).
     if world
         .objects
         .get_component::<crate::model::Player>(&target)
@@ -101,8 +99,6 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
         );
         return;
     }
-    // Java `TradeRequest`: `BlockList.isBlocked(partner, player)`, right after
-    // the trade-refusal check and before the 150-unit range test.
     if crate::game_loop::social::chat::block_list::is_blocked(world, target, from) {
         let partner_name = player_name_or_empty(world, target);
         send(
@@ -156,7 +152,7 @@ pub(crate) fn handle_answer(world: &mut World, client_id: u32, body: &[u8]) {
     world.objects.remove_component::<PendingTrade>(&me);
     let Some(requester) = requester else { return };
     if response != 1 || !in_time {
-        // CT_0: the requester learns of the refusal, a late "yes" included.
+        // A late "yes" counts as a refusal.
         send(
             world,
             requester,
@@ -196,13 +192,9 @@ pub(crate) fn handle_answer(world: &mut World, client_id: u32, body: &[u8]) {
     open_window(world, requester, me);
 }
 
-/// CT_0 `Player.onTradeStart`: `YOU_BEGIN_TRADING_WITH_S1` then the
-/// `TradeStart` window (the viewer's tradeable items + the partner).
+/// Opens the trade window with the items this player can trade.
 fn open_window(world: &World, viewer: i32, partner: i32) {
-    // `TradeStart` reads `getAvailableItems(true, canOverrideCond(ITEM_CONDITIONS)
-    // && GM_TRADE_RESTRICTED_ITEMS, false)`. Named for the override it reads,
-    // because `handle_add_item` below has its own differently-shaped exemption
-    // on the same config key and one shared name would hide that.
+    // With `GMTradeRestrictedItems`, game masters also see items that cannot be traded.
     let lists_bound_items = world.cfg.general.gm_trade_restricted_items
         && world
             .objects
@@ -216,9 +208,6 @@ fn open_window(world: &World, viewer: i32, partner: i32) {
         .get_component::<Inventory>(&viewer)
         .map(|inv| {
             inv.unequipped_with_templates(&world.data.item_data)
-                // Java `TradeList.addItem` refuses untradable items, so the
-                // window never lists them either — unless the viewer is exempt,
-                // in which case Java lists them and `addItem` still decides.
                 .filter(|(it, t)| {
                     lists_bound_items
                         || (!t.is_quest_item
@@ -254,7 +243,7 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(partner) = world.objects.get_component::<Trade>(&me).map(|t| t.partner) else {
         return;
     };
-    // CT_0 `AddTradeItem`: once either side has confirmed, the lists are frozen.
+    // After one of the two has confirmed, nothing can be added.
     if [me, partner].iter().any(|oid| {
         world
             .objects
@@ -285,14 +274,8 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
         return;
     };
     let (item_id, held, enchant) = (held_item.item_id, held_item.count, held_item.enchant_level);
-    // Java `TradeList.addItem`: `!(item.isTradeable() || (isGM() &&
-    // GM_TRADE_RESTRICTED_ITEMS)) || item.isQuestItem()`.
-    //
-    // Two things this site does **not** share with the `TradeStart` list that
-    // fills the window: it reads plain `isGM()` rather than an override, and
-    // the exemption covers only the tradeable half — `isQuestItem()` sits
-    // outside the parenthesis, so a quest item is refused even to an exempt
-    // GM. Hence a separate name: the window may list an item this refuses.
+    // Game masters may trade items that are not tradable if `GMTradeRestrictedItems` is on,
+    // but never quest items. The window can therefore show an item that is refused here.
     let may_offer_untradeable =
         world.cfg.general.gm_trade_restricted_items && crate::game_loop::helpers::is_gm(world, me);
     let augment_ok = crate::game_loop::items::augment_trade_allowed(world, &held_item);
@@ -334,8 +317,6 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
             }),
         }
     }
-    // CT_0 `AddTradeItem`: `TradeOwnAdd` + `TradeUpdate` to the adder,
-    // `TradeOtherAdd` to the partner.
     if let Some(t) = world.data.item_data.get(item_id) {
         let mut inst = held_item;
         inst.count = add;
@@ -345,8 +326,7 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
     }
 }
 
-/// CT_0 `TradeUpdate(trade, player)`: every line `me` has offered so far,
-/// against what their inventory still holds.
+/// What the player still has of the items offered so far.
 fn trade_update(world: &World, me: i32) -> Vec<u8> {
     let inv = world.objects.get_component::<Inventory>(&me);
     let lines: Vec<sp::TradeUpdateLine> = world
@@ -374,7 +354,8 @@ fn trade_update(world: &World, me: i32) -> Vec<u8> {
     sp::trade_update(&lines)
 }
 
-/// `TradeDone`: confirm (1) or cancel (0). Both confirms → the swap.
+/// `TradeDone`: confirms (1) or cancels (0) the trade. When both have confirmed, the items
+/// are exchanged.
 pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(me) = player_of(world, client_id) else {
         return;
@@ -387,7 +368,7 @@ pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
         cancel(world, me, partner);
         return;
     }
-    // CT_0: neither side may confirm while an enchant scroll is picked.
+    // Nobody can confirm while one of the two is about to enchant an item.
     if crate::game_loop::items::enchant::has_active_enchant(world, me)
         || crate::game_loop::items::enchant::has_active_enchant(world, partner)
     {
@@ -400,8 +381,7 @@ pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
     if let Some(t) = world.objects.get_component_mut::<Trade>(&me) {
         t.confirmed = true;
     }
-    // CT_0 `TradeList.confirm` → `partner.onTradeConfirm(owner)`: the partner
-    // is told; the confirmer gets nothing back.
+    // Only the other player is told.
     send(
         world,
         partner,
@@ -431,12 +411,9 @@ pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
     execute(world, me, partner);
 }
 
-/// Whether every item the player offered is still in the inventory as it was
-/// offered: the full count, the same enchant level, and not worn.
-///
-/// C4 moves an offered item out of the inventory at once (`CTrade::AddItems`),
-/// so there it cannot change. Here it stays with its owner until the swap, who
-/// may have spent it since: adena paid to an NPC, for example.
+/// Whether every offered item is still there as it was offered: the full count, the same
+/// enchant level, and not worn. The items stay with their owner until the exchange, so the
+/// owner may have used them in the meantime.
 fn still_holds_offered_items(world: &World, owner: i32) -> bool {
     let (Some(trade), Some(inventory)) = (
         world.objects.get_component::<Trade>(&owner),
@@ -456,8 +433,7 @@ fn still_holds_offered_items(world: &World, owner: i32) -> bool {
     })
 }
 
-/// CT_0 `Player.cancelActiveTrade` → `onTradeCancel(canceller)` on both
-/// sides: `TradeDone(0)` and `S1_HAS_CANCELED_THE_TRADE` naming the canceller.
+/// Cancels the trade and tells both who did it.
 fn cancel(world: &mut World, me: i32, partner: i32) {
     let name = player_name_or_empty(world, me);
     for oid in [partner, me] {
@@ -474,9 +450,8 @@ fn cancel(world: &mut World, me: i32, partner: i32) {
     }
 }
 
-/// CT_0 `TradeList.doExchange`: swap both sides' offered items, unless either
-/// side could not take what it receives (weight, slots, a stack past its cap),
-/// then close the trade.
+/// Exchanges the items and closes the trade. Nothing moves if one of the two cannot take
+/// what they would get.
 fn execute(world: &mut World, a: i32, b: i32) {
     let refusal = exchange_refusal(world, a, b);
     if let Some(message) = refusal {
@@ -487,8 +462,7 @@ fn execute(world: &mut World, a: i32, b: i32) {
         transfer_side(world, a, b);
         transfer_side(world, b, a);
     }
-    // CT_0 `onTradeFinish(success)`: `TradeDone(1)` either way, and
-    // `YOUR_TRADE_IS_SUCCESSFUL` only when the items moved.
+    // The window closes in any case, but the message only comes if the items moved.
     for oid in [a, b] {
         world.objects.remove_component::<Trade>(&oid);
         send(world, oid, sp::trade_done(true));
@@ -503,8 +477,8 @@ fn execute(world: &mut World, a: i32, b: i32) {
     }
 }
 
-/// The message `doExchange` refuses the swap with, checked in its order: the
-/// weight on both sides, then the slots, then a stack overflowing.
+/// Why the exchange is refused, if it is: weight first, then slots, then a stack that would
+/// become too large.
 fn exchange_refusal(world: &World, a: i32, b: i32) -> Option<i16> {
     use crate::game_loop::stats::weight;
     let offered = |oid: i32| {

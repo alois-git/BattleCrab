@@ -1,30 +1,8 @@
-//! `AttackableAI` (G9 slice): the 1 s think tick over monsters in active
-//! regions — aggro-range scans, chasing, swinging back, drift-return.
+//! The AI of monsters and guards.
 //!
-//! The 1 s period ([`NPC_THINK_PERIOD`], Java's
-//! `AttackableThinkTaskManager.TASK_DELAY`) is the *idle* cadence only. Java
-//! also re-enters `onEvtThink()` off the 100 ms fast paths, and so does this
-//! module: [`on_npc_attack_ready`] (`EVT_READY_TO_ACT`, the swing period
-//! elapsing) and [`on_npc_arrived`] (`EVT_ARRIVED`, the chase closing). The
-//! second one is what makes a mob swing the instant it reaches its target
-//! instead of standing in range for up to a second.
-//!
-//! Idle random walk and random social animations
-//! (`RandomAnimationTaskManager`), NPC skill casting (see
-//! [`super::cast`]), town-guard PK aggro, clan/faction help calls,
-//! `thinkAttack`'s line-of-sight gate (a mob that cannot see its target
-//! walks a geo-validated route instead of engaging), geodata-clamped
-//! chasing, `checkHate` aggro decay and the teleport-home attack timeout are
-//! ported.
-//!
-//! `thinkAttack` is now walked end to end, in Java's order: the anti-stacking
-//! shuffle, the `AIType.ARCHER` kite and its flat 850 bow range, the
-//! raid/minion target-chaos block, and the `checkTarget` → `targetReconsider`
-//! tail. Faction calls seed hate directly (Java's `EVT_AGGRESSION`, whose
-//! `Summon` leg never applies to an `Attackable` recruit), run the
-//! `setRunning()` that event carries, and dispatch the
-//! `OnAttackableFactionCall` script event's two listeners on this dist —
-//! Queen Ant's nurses and Orfen's minions — via `notify_faction_call`.
+//! It thinks once a second ([`NPC_THINK_PERIOD`]) while players are near. It also thinks at
+//! the end of each swing ([`on_npc_attack_ready`]) and when it arrives somewhere
+//! ([`on_npc_arrived`]), so that a monster strikes as soon as it reaches its target.
 
 use crate::game_loop::time::TICKS_PER_SECOND;
 use std::collections::HashSet;
@@ -44,43 +22,24 @@ use crate::game_loop::helpers::instance_of;
 use crate::game_loop::npc::spawn_scripts;
 use crate::game_loop::space::position::region_cell_of;
 
-/// `AttackableThinkTaskManager.TASK_DELAY`: think once per second.
+/// NPCs think once per second.
 pub(crate) const NPC_THINK_PERIOD: u64 = 10;
 
-/// `thinkAttack`: "Base bow range for NPCs" — the flat engagement range an
-/// `AIType.ARCHER` mob uses instead of its template `<attack range>`.
+/// The attack range of an archer, whatever its template says.
 const NPC_BOW_RANGE: i32 = 850;
 
-/// `AttackableAI.RANDOM_WALK_RATE`: an idle mob rolls a 1-in-30 chance each
-/// think (≈ once every 30 s) to wander to a new spot near its spawn.
+/// An idle monster has a 1 in 30 chance per think to walk to a new spot near its spawn.
 const RANDOM_WALK_RATE: i32 = 30;
 
-/// `Npc.MINIMUM_SOCIAL_INTERVAL` (6000 ms): floor between social broadcasts.
+/// At least 6 seconds pass between two idle animations.
 const SOCIAL_THROTTLE_TICKS: u64 = 60;
 
-/// Java `WorldRegion`'s activation model, which the three `Grid*` keys are
-/// entirely about.
+/// The map regions in which NPCs think. Regions without players sleep.
 ///
-/// The port used to recompute "cells adjacent to a player" every tick, with no
-/// hysteresis in either direction. Java has both:
-///
-/// * the player's **own** region activates immediately, its **neighbours**
-///   after `GridNeighborTurnOnTime` (`startActivation`);
-/// * a region stays awake for `GridNeighborTurnOffTime` after the last player
-///   leaves its neighbourhood (`startDeactivation`).
-///
-/// The turn-off half is the one with visible behaviour: without it an NPC
-/// walking home after losing its target froze the instant the player moved two
-/// cells away, and resumed when they came back. Java keeps it thinking for
-/// another 90 seconds, which is long enough for the walk to finish.
-///
-/// `GridsAlwaysOn` short-circuits both timers — every region with NPCs in it is
-/// active, which is what Java's `areNeighborsActive()` returns under the flag.
-///
-/// One Java refinement is deliberately not reproduced: `areNeighborsEmpty()`
-/// checks for *objects*, not players, before deactivating. The port's
-/// neighbourhood is player-derived, which is the same intent and the same
-/// answer everywhere a player is what keeps a region interesting.
+/// The region of a player wakes up at once, and its neighbours after
+/// `GridNeighborTurnOnTime`. A region stays awake for `GridNeighborTurnOffTime` after the
+/// last player has left. This gives a monster time to walk home instead of freezing on the
+/// way. With `GridsAlwaysOn` every region stays awake.
 pub(crate) fn refresh_active_regions(world: &mut World) -> HashSet<(i32, i32)> {
     let cfg = &world.cfg.general;
     if cfg.grids_always_on {
@@ -90,8 +49,8 @@ pub(crate) fn refresh_active_regions(world: &mut World) -> HashSet<(i32, i32)> {
     let turn_on = (cfg.grid_neighbor_turn_on_secs.max(0) as u64) * 10;
     let turn_off = (cfg.grid_neighbor_turn_off_secs.max(0) as u64) * 10;
 
-    // Refresh: a player's own cell is awake now, its neighbours after the
-    // turn-on delay. Both keep their liveness for `turn_off` past this tick.
+    // A region with a player is awake at once, its neighbours after a delay. Both stay
+    // awake for `turn_off` after the player has left.
     let player_cells: Vec<(i32, i32)> = world.occupied_player_cells().collect();
     for cell in player_cells {
         for dx in -1..=1 {
@@ -106,9 +65,7 @@ pub(crate) fn refresh_active_regions(world: &mut World) -> HashSet<(i32, i32)> {
                             activate_at: now + turn_on,
                             active_until: now,
                         });
-                // Java schedules the eight neighbours and activates the
-                // player's own cell inline, so a cell already waiting out its
-                // turn-on delay wakes the moment a player steps into it.
+                // The player's own region wakes up at once, even if it was still waiting.
                 if own {
                     entry.activate_at = entry.activate_at.min(now);
                 }
@@ -116,8 +73,7 @@ pub(crate) fn refresh_active_regions(world: &mut World) -> HashSet<(i32, i32)> {
             }
         }
     }
-    // Expire, so the map tracks the live set rather than every cell ever
-    // visited.
+    // Forgets regions that have fallen asleep, so the map does not keep growing.
     world.region_activation.retain(|_, a| a.active_until >= now);
     world
         .region_activation
@@ -127,9 +83,7 @@ pub(crate) fn refresh_active_regions(world: &mut World) -> HashSet<(i32, i32)> {
         .collect()
 }
 
-/// One AI pass over every living monster in an active region — Java gates
-/// `onEvtThink` on `WorldRegion.areNeighborsActive()`, which
-/// [`refresh_active_regions`] answers.
+/// Lets every living NPC in an awake region think once.
 pub(crate) fn npc_ai_tick(world: &mut World) {
     let active = refresh_active_regions(world);
     if active.is_empty() {
@@ -144,30 +98,22 @@ pub(crate) fn npc_ai_tick(world: &mut World) {
         .collect();
     for npc_oid in candidates {
         think(world, npc_oid);
-        // Idle social animations run for every NPC in an active region, not
-        // just the monster AI subtree (Java's `RandomAnimationTaskManager` is
-        // independent of `AttackableAI`).
+        // Idle animations are for every NPC, not only for those with an AI.
         random_animation_think(world, npc_oid);
     }
 }
 
-/// `RandomAnimationTaskManager.run`: while an NPC stands idle in an active
-/// region, occasionally broadcast a `SocialAction` (idle animation 2 or 3),
-/// then reschedule the next attempt a random 5–60 s out.
+/// Lets an idle NPC play an animation now and then, every 5 to 60 seconds.
 ///
-/// Timing is drawn from `world.rng` directly (not `world.roll`) so it never
-/// disturbs the shared forced-roll queue combat tests depend on.
+/// It uses its own random numbers and not `world.roll`, so that it does not disturb tests
+/// with fixed rolls.
 fn random_animation_think(world: &mut World, npc_oid: i32) {
-    // `hasRandomAnimation`: template flag + a positive Max*Animation bound.
-    // (Java also excludes `AIType.CORPSE`; that enum isn't modelled, but such
-    // NPCs — chests — carry `randomAnimation="false"` in the datapack anyway.)
     let Some(npc) = world
         .objects
         .get_component::<crate::model::npc::Npc>(&npc_oid)
     else {
         return;
     };
-    // Both flags are memoized on the core at spawn — no template lookup here.
     let attackable = npc.attackable(world);
     let enabled =
         spawn_scripts::random_animation_enabled(world, npc_oid, npc.random_animation(world));
@@ -187,7 +133,7 @@ fn random_animation_think(world: &mut World, npc_oid: i32) {
     }
 
     let now = world.tick;
-    // First visit: set the initial pending time and wait (Java `add()`).
+    // The first time only chooses when to start.
     let Some(next) = world
         .objects
         .get_component::<NpcAi>(&npc_oid)
@@ -203,8 +149,8 @@ fn random_animation_think(world: &mut World, npc_oid: i32) {
         return;
     }
 
-    // Due: play an animation if idle (alive, not in combat, not moving),
-    // honouring the 6 s social throttle; then reschedule regardless.
+    // An NPC that is alive, does not fight and stands still plays its animation, at most
+    // every 6 seconds. The next one is planned in any case.
     let idle = world
         .objects
         .get_component::<Vitals>(&npc_oid)
@@ -240,17 +186,16 @@ fn random_animation_think(world: &mut World, npc_oid: i32) {
     }
 }
 
-/// `Rnd.get(min, max) * 1000` ms as ticks (inclusive of `max`).
+/// A random delay in ticks. `max_s` is included.
 fn animation_delay_ticks(_world: &mut World, min_s: i32, max_s: i32) -> u64 {
     let secs = rnd::get_range(min_s.max(0), max_s.max(min_s).max(0));
     secs as u64 * TICKS_PER_SECOND
 }
 
-/// `ScheduledTask::NpcAttackReady` — the NPC's swing period elapsed. Re-run its
-/// think immediately (Java `EVT_READY_TO_ACT`) so a fast attacker keeps swinging
-/// at its weapon rate instead of stalling until the next 1 s AI tick.
+/// The NPC's swing is over. It thinks at once, so that it attacks as fast as its weapon
+/// allows and not only once a second.
 pub(crate) fn on_npc_attack_ready(world: &mut World, npc_oid: i32) {
-    // `Creature.onAttackFinish`: a pet or a servitor recharges its soulshot.
+    // A pet or a servitor charges its soulshot again.
     if !crate::game_loop::helpers::is_dead(world, npc_oid) {
         crate::game_loop::servitor::recharge_shots(world, npc_oid, true);
     }
@@ -304,51 +249,32 @@ fn keep_fight_alive(world: &mut World, npc_oid: i32) {
     }
 }
 
-/// `CtrlEvent.EVT_ARRIVED` → `CreatureAI.onEvtArrived` — an NPC reached its
-/// destination this movement tick (100 ms), so it thinks *immediately* instead
-/// of waiting out the rest of the 1 s AI period.
-///
-/// This is what makes a mob swing the moment it closes: `moveToPawn` shortens
-/// the chase destination to `range - 5` (`Creature.moveToLocation`'s offset
-/// branch), so arrival *is* "in attack range", and Java's `onEvtArrived` ends
-/// with `onEvtThink()` → `thinkAttack()` → `doAutoAttack(target)`. Without this
-/// hook the mob stands in range for up to a full second before its first hit.
-///
-/// The caller has already applied the `AI_INTENTION_MOVE_TO` → `ACTIVE` reset
-/// that `onEvtArrived` does ahead of the think.
+/// The NPC has arrived where it was going and thinks at once. A chase ends in attack range,
+/// so the monster strikes immediately.
 pub(crate) fn on_npc_arrived(world: &mut World, npc_oid: i32) {
     think_now(world, npc_oid);
 }
 
-/// `notifyActionThink` — makes an NPC decide what to do at once, instead of at
-/// its next 1 s think.
+/// Makes an NPC think at once instead of at its next tick.
 pub(crate) fn think_now(world: &mut World, npc_oid: i32) {
-    // `AbstractAI.notifyEvent`: "happens e.g. from stopmove but we don't
-    // process it if we're casting" — a mob that arrived mid-cast defers to the
-    // cast finishing.
+    // A casting NPC thinks again when the cast is over.
     if world.objects.has_component::<Casting>(&npc_oid) {
         return;
     }
-    // `AttackableAI.onEvtThink` bails unless the actor's region and its
-    // neighbors are active; the 1 s tick pre-filters on that, so an
-    // out-of-band think has to test it itself.
+    // The tick only lets NPCs think that have players nearby, so this must be checked here
+    // too.
     if !region_active(world, npc_oid) {
         return;
     }
     think(world, npc_oid);
 }
 
-/// `WorldRegion.areNeighborsActive()`: a region is active exactly while some
-/// player's 3×3 block covers it, which is the same test `npc_ai_tick` builds
-/// its active set from.
+/// Whether a player is near enough for this region to be awake.
 pub(crate) fn region_active(world: &World, npc_oid: i32) -> bool {
     let Some(region) = region_cell_of(world, npc_oid) else {
         return false;
     };
-    // Adjacency is symmetric, so "some player's 3×3 block covers me" is the
-    // same question as "is any player inside my own 3×3 block" — one index
-    // lookup over nine cells instead of a scan of every connected client. This
-    // runs per NPC arrival on the 100 ms movement tick.
+    // Only NPCs with a player nearby think.
     world.in_game_players_visible_from(region).next().is_some()
 }
 
@@ -387,12 +313,8 @@ use tactics::{ai_type_of, archer_backs_off, movement_disabled, shuffle_off_a_sta
 pub(crate) use think::seed_attack;
 use think::think;
 
-/// faction call (`AttackableAI.onEvtAggression`, which calls `setRunning` in as
-/// many words) and the minion assist (whose recruits reach `setRunning` via
-/// their next `thinkActive`) — set the intention directly and skipped it. A
-/// recruit that never flips chases at its **walk** speed, which for most mobs
-/// is a fraction of its run speed: the pack answers the call for help and then
-/// trails in one at a time, far behind whoever pulled it.
+/// Makes an NPC run and tells everyone nearby. Every way into a fight must call this.
+/// Otherwise the monster chases its target at walking speed.
 pub(crate) fn set_running(world: &mut World, npc_oid: i32) {
     let flipped = match world.objects.get_component_mut::<Speeds>(&npc_oid) {
         Some(speeds) if !speeds.running => {
@@ -432,10 +354,7 @@ pub(crate) fn set_walking(world: &mut World, npc_oid: i32) {
     }
 }
 
-/// Back to the scan loop: walking move type + Active intention (Java
-/// `setIntention(AI_INTENTION_ACTIVE)` + `setWalking`). `pub(crate)` so the
-/// `DeleteHate`/`DeleteHateOfMe` skill effects (`skills/effects.rs`) can
-/// disengage a target's AI the same way Java's handlers do.
+/// The NPC stops fighting, walks again and looks around.
 pub(crate) fn set_active(world: &mut World, npc_oid: i32) {
     let was_running = {
         let Some(ai) = world.objects.get_component_mut::<NpcAi>(&npc_oid) else {

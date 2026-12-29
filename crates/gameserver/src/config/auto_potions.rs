@@ -1,9 +1,5 @@
-//! `Custom/AutoPotions.ini` — the `.apon` / `.apoff` self-healing loop: once a
-//! second, top the player up from their own potions when HP/CP/MP drops below a
-//! threshold.
-//!
-//! **Enabled on this dist** (`AutoPotionsEnabled = True`), which is what pulls
-//! it inside the scope gate. See `docs/SCOPE.md`.
+//! `Custom/AutoPotions.ini`: with `.apon`, a player drinks potions automatically when HP,
+//! CP or MP is low.
 
 use commons::config::PropertiesParser;
 
@@ -15,14 +11,11 @@ pub struct AutoPotionPool {
     pub enabled: bool,
     /// Below this percentage of the pool's maximum, drink.
     pub percentage: i32,
-    /// Candidate item ids **in order**: Java takes the first one the player
-    /// actually carries, so the list is a preference ranking.
+    /// The potions in order of preference. The first one that the player carries is used.
     pub item_ids: Vec<i32>,
 }
 
 impl AutoPotionPool {
-    /// `Auto{pool}Enabled` / `Auto{pool}Percentage` / `Auto{pool}ItemIds`,
-    /// with CT_0's shipped values as the defaults.
     fn from_parser(p: &PropertiesParser, pool: &str, default_item_ids: &str) -> Self {
         Self {
             enabled: p.get_bool(&format!("Auto{pool}Enabled"), true),
@@ -38,11 +31,8 @@ impl AutoPotionPool {
 
 #[derive(Debug, Clone, Default)]
 pub struct AutoPotionsConfig {
-    /// `AutoPotionsEnabled` — the master gate; Java registers the voiced
-    /// command only when it is on.
     pub enabled: bool,
-    /// `AutoPotionsInOlympiad` (**false** here) — otherwise a player in a match
-    /// is dropped from the loop rather than merely skipped.
+    /// If false, a player in a match is removed from the loop.
     pub in_olympiad: bool,
     /// `AutoPotionMinimumLevel` (1) — checked when the command is *typed*, not
     /// on the tick, so a lower-level character who somehow joined keeps going.
@@ -76,7 +66,7 @@ mod tests {
     #[test]
     fn dist_values_load() {
         let cfg = AutoPotionsConfig::load_from(crate::data::DIST_GAME);
-        assert!(!cfg.enabled, "AutoPotionsEnabled = false (CT_0)");
+        assert!(!cfg.enabled, "AutoPotionsEnabled = false");
         assert!(!cfg.in_olympiad, "and off during a match");
         assert_eq!(cfg.minimum_level, 1);
         assert!(cfg.hp.enabled && cfg.cp.enabled && cfg.mp.enabled);

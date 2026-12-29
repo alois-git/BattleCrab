@@ -1,16 +1,12 @@
-//! Skill enchanting, ported from CT_0 Interlude: the trainer's enchant window
-//! (`Folk.showEnchantSkillList` → `ExEnchantSkillList`), the step detail
-//! (`RequestExEnchantSkillInfo` → `ExEnchantSkillInfo`) and the enchant itself
-//! (`RequestExEnchantSkill`). Interlude has only this one kind of enchant — no
-//! safe, untrain or route-change variants.
+//! Skill enchanting at a class master: the list of possible enchants, the details of one,
+//! and the enchant itself.
 //!
-//! An enchant step is a row of `EnchantSkillTreeData.xml`: it is offered when
-//! the character (level 76+) holds the skill at the row's `minSkillLevel`, costs
-//! SP and XP, and succeeds with the row's chance for the character's level. The
-//! enchanted skill is the skill's top level with the row's level as sub-level
-//! (101–130 route 1, 141–170 route 2); a failure resets the skill to the row's
-//! `baseLevel` and costs nothing but the Secret Book of Giants of a route's
-//! first step.
+//! A character needs level 76 and the highest normal level of the skill. Each step costs SP
+//! and XP and has a chance that depends on the character's level. The enchanted skill keeps
+//! its level and gets a sub-level: 101-130 for route 1 and 141-170 for route 2.
+//!
+//! A failure resets the skill to its normal level. It costs no SP or XP, only the Secret
+//! Book of Giants that the first step of a route needs.
 
 use crate::data::enchant_skill_tree_data::EnchantSkillLearn;
 use crate::game_loop::admin::refresh_skill_list;
@@ -29,26 +25,21 @@ use crate::network::server_packets::{self, EnchantSkillOffer, SmParam, sm_ids};
 use crate::world::World;
 use commons::network::PacketReader;
 
-/// The level every enchant gate checks (`getAvailableEnchantSkills`, both
-/// client packets).
 const MIN_ENCHANT_LEVEL: i32 = 76;
 
-/// `RequestExEnchantSkill`'s class gate: the first 3rd-occupation class id
-/// (Duelist).
+/// The first class id of the third classes (Duelist).
 const FIRST_THIRD_CLASS_ID: i32 = 88;
 
-/// `RequestExEnchantSkill`'s placeholder costs, used as they are when
-/// `AltGameSkillLearn` lets through a step the character cannot take.
+/// The costs of a step that the character cannot take but `AltGameSkillLearn` allows.
 const ALT_LEARN_SP: i64 = 10_000_000;
 const ALT_LEARN_EXP: i64 = 100_000;
 const ALT_LEARN_BASE_LEVEL: i32 = 1;
 
-/// The Secret Book of Giants a route's first step consumes
-/// (`EnchantSkillSpBookNeeded`).
+/// Secret Book of Giants. The first step of a route takes one if `EnchantSkillSpBookNeeded`
+/// is on.
 const SP_BOOK_ITEM_ID: i32 = 6622;
 
-/// CT_0's instance classes that extend `Folk` — the only NPCs that can be the
-/// enchant trainer (`trainer instanceof Folk`).
+/// The NPC types that can teach enchanting.
 const FOLK_TYPES: &[&str] = &[
     "Folk",
     "Merchant",
@@ -64,8 +55,7 @@ const FOLK_TYPES: &[&str] = &[
     "Fisherman",
 ];
 
-/// Whether `skill_level` is the first step of a route, the one that costs the
-/// Secret Book of Giants ("only first level requires book").
+/// Whether this is the first step of a route, which costs the Secret Book of Giants.
 fn is_route_first_step(skill_level: i32) -> bool {
     skill_level == 101 || skill_level == 141
 }
@@ -75,8 +65,7 @@ pub(super) fn is_folk(world: &World, npc_oid: i32) -> bool {
         .is_some_and(|t| FOLK_TYPES.contains(&t.type_name.as_str()))
 }
 
-/// Java `NpcTemplate.canTeach(player.getPlayerClass())`: a 3rd-occupation
-/// class asks for its parent class.
+/// Whether the NPC teaches this class. For a third class its second class counts.
 pub(super) fn can_teach(world: &World, npc_oid: i32, class_id: i32) -> bool {
     let Some(npc_id) = crate::game_loop::npc::npc_template(world, npc_oid).map(|t| t.id) else {
         return false;
@@ -92,8 +81,7 @@ pub(super) fn can_teach(world: &World, npc_oid: i32, class_id: i32) -> bool {
     world.data.skill_learn.can_teach(npc_id, taught)
 }
 
-/// The trainer both client packets act through: `player.getLastFolkNPC()`,
-/// a `Folk`, within `INTERACTION_DISTANCE` unless the player is a GM.
+/// The trainer whom the player talked to last, if still close enough. A GM can be anywhere.
 fn trainer_in_reach(world: &World, object_id: i32) -> Option<i32> {
     let &LastFolkNpc(npc) = world.objects.get_component::<LastFolkNpc>(&object_id)?;
     if !is_folk(world, npc) {
@@ -112,8 +100,8 @@ fn trainer_in_reach(world: &World, object_id: i32) -> Option<i32> {
     (in_range || gm).then_some(npc)
 }
 
-/// The value `getAvailableEnchantSkills` compares against `minSkillLevel`:
-/// the sub-level of an enchanted skill, the plain level otherwise.
+/// The level that is compared with the requirement of the next step: the sub-level of an
+/// enchanted skill, otherwise its normal level.
 fn known_level(world: &World, object_id: i32, skill_id: i32) -> Option<i32> {
     let level = world
         .objects
@@ -129,8 +117,7 @@ fn known_level(world: &World, object_id: i32, skill_id: i32) -> Option<i32> {
     Some(if sub > 0 { sub } else { level })
 }
 
-/// Java `EnchantSkillTreeData.getAvailableEnchantSkills(player)`, cloned out of
-/// `world.data` so the caller can go on to mutate the world.
+/// The enchant steps that the character can take now.
 fn available(world: &World, object_id: i32) -> Vec<EnchantSkillLearn> {
     let level = world
         .objects
@@ -145,8 +132,7 @@ fn available(world: &World, object_id: i32) -> Vec<EnchantSkillLearn> {
         .collect()
 }
 
-/// Whether the skill an enchant row names exists: Java's
-/// `level > 100 ? getSkill(id, getMaxLevel(id), level) : getSkill(id, level)`.
+/// Whether the skill exists at this level. A level above 100 is a sub-level.
 fn skill_exists(world: &World, skill_id: i32, level: i32) -> bool {
     let data = &world.data.skill_data;
     if level > 100 {
@@ -162,8 +148,7 @@ fn read_request(ex_body: &[u8]) -> Option<(i32, i32)> {
     Some((r.read_i32()?, r.read_i32()?))
 }
 
-/// Port of the `EnchantSkillList` bypass handler: only a `Folk` NPC opens the
-/// enchant window.
+/// Only a trainer opens the enchant window.
 pub(crate) fn show_enchant_skill_list_bypass(
     world: &mut World,
     client_id: u32,
@@ -175,8 +160,7 @@ pub(crate) fn show_enchant_skill_list_bypass(
     }
 }
 
-/// Port of `Folk.showEnchantSkillList` — the `EnchantSkillList` bypass and the
-/// refresh after every enchant attempt.
+/// Shows the list of skills that can be enchanted. It is shown again after every attempt.
 pub(crate) fn show_enchant_skill_list(
     world: &mut World,
     client_id: u32,
@@ -195,7 +179,12 @@ pub(crate) fn show_enchant_skill_list(
         return;
     }
     if class_level(world, class_id) < 3 {
-        send_npc_html(world, client_id, npc_oid, "<html><body>You must have 3rd class change quest completed.</body></html>");
+        send_npc_html(
+            world,
+            client_id,
+            npc_oid,
+            "<html><body>You must have 3rd class change quest completed.</body></html>",
+        );
         return;
     }
 
@@ -236,9 +225,7 @@ pub(crate) fn show_enchant_skill_list(
     send_action_failed(world, client_id);
 }
 
-/// Java `Npc.showNoTeachHtml`: the trainer's own `-noteach` page (warehouse
-/// keepers and trainers have one; a healer trainer's lives with its script),
-/// else a stock refusal.
+/// Shows the trainer's own page for a class it does not teach, or a general one.
 pub(super) fn show_no_teach_html(world: &World, client_id: u32, npc_oid: i32) {
     let Some((npc_id, type_name)) =
         crate::game_loop::npc::npc_template(world, npc_oid).map(|t| (t.id, t.type_name.clone()))
@@ -266,9 +253,8 @@ pub(super) fn show_no_teach_html(world: &World, client_id: u32, npc_oid: i32) {
     send_npc_html(world, client_id, npc_oid, &html);
 }
 
-/// Port of `RequestExEnchantSkillInfo` (`dd`: skill id, level) — the detail of
-/// one enchant step, answered with `ExEnchantSkillInfo`. Every refusal is
-/// silent.
+/// `RequestExEnchantSkillInfo`: the player wants to see the details of one enchant step.
+/// Every refusal is silent.
 pub(crate) fn handle_request_enchant_skill_info(world: &mut World, client_id: u32, ex_body: &[u8]) {
     let Some((skill_id, skill_level)) = read_request(ex_body) else {
         return;
@@ -298,9 +284,7 @@ pub(crate) fn handle_request_enchant_skill_info(world: &mut World, client_id: u3
     if !can_teach(world, trainer, class_id) {
         return;
     }
-    // The step must be one the character can take right now; its row carries
-    // the SP, XP and rate Java's `getSkillSpCost`/`getSkillExpCost`/
-    // `getSkillRate` look up.
+    // The character must be able to take this step now.
     let Some(step) = available(world, object_id)
         .into_iter()
         .find(|s| s.id == skill_id && s.level == skill_level)
@@ -325,8 +309,7 @@ pub(crate) fn handle_request_enchant_skill_info(world: &mut World, client_id: u3
     );
 }
 
-/// Port of `RequestExEnchantSkill` (`dd`: skill id, level) — pay and roll one
-/// enchant step.
+/// `RequestExEnchantSkill`: the player pays for one enchant step and tries it.
 pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex_body: &[u8]) {
     let Some((skill_id, skill_level)) = read_request(ex_body) else {
         return;
@@ -358,9 +341,8 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
         return;
     }
 
-    // The requested step among the available ones, and only through a trainer
-    // that teaches this class; a step the character cannot take is a forged
-    // packet and kicks.
+    // The client only offers steps that the character can take at this trainer. Any other
+    // request is forged, and the player is kicked.
     let step = if skill_exists(world, skill_id, skill_level) && can_teach(world, trainer, class_id)
     {
         available(world, object_id)
@@ -376,14 +358,10 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
             step.rate_for(level) as i32,
             step.base_level,
         ),
-        // `AltGameSkillLearn` lets the request through with Java's placeholder
-        // costs; the rate of 0 makes it always fail.
-        None if world.cfg.character.alt_game_skill_learn => (
-            ALT_LEARN_SP,
-            ALT_LEARN_EXP,
-            0,
-            ALT_LEARN_BASE_LEVEL,
-        ),
+        // `AltGameSkillLearn` allows any other step too, but it always fails.
+        None if world.cfg.character.alt_game_skill_learn => {
+            (ALT_LEARN_SP, ALT_LEARN_EXP, 0, ALT_LEARN_BASE_LEVEL)
+        }
         None => {
             let name = world
                 .objects
@@ -405,8 +383,8 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
         }
     };
 
-    // SP first, then XP — the enchant may not take the character below the
-    // start of its current level — then the route's first-step book.
+    // SP first, then XP, which may not take the character below the start of its level,
+    // then the book.
     if sp < required_sp {
         send_sm_bare_to_client(
             world,
@@ -437,7 +415,7 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
             );
             return;
         }
-        // `destroyItem(FEE, spb, 1, trainer, true)` — gone whatever the roll.
+        // The book is lost even if the enchant fails.
         if inventory::take_items(world, client_id, object_id, SP_BOOK_ITEM_ID, 1) {
             book_used = true;
             send_sm_to_client(
@@ -475,13 +453,10 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
         .get_component::<SkillEnchants>(&object_id)
         .and_then(|e| e.0.get(&skill_id).copied())
         .unwrap_or(0);
-    // The level the shortcuts move to: the enchant level on success, the
-    // route's base level after a failure.
+    // The shortcuts move to the new level, or after a failure to the base level.
     let shortcut_level = if success {
         let top_level = world.data.skill_data.max_level(skill_id);
         set_skill(world, object_id, skill_id, top_level, skill_level);
-        // `PlayerStat.removeExpAndSp`: both decrease messages, then the
-        // `UserInfo` the removal sends.
         send_sm_to_client(
             world,
             client_id,
@@ -511,11 +486,9 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
         );
         skill_level
     } else {
-        // A failure takes no SP or XP. Java's `skill.getSubLevel() > 0`: every
-        // enchant row names a sub-level, so the skill drops back to its base
-        // level; under `AltGameSkillLearn` the requested level may be a plain
-        // one, which changes nothing but the shortcuts, or one that does not
-        // exist, where Java throws a NullPointerException and stops.
+        // A failure takes no SP or XP, and the skill goes back to its normal level. With
+        // `AltGameSkillLearn` the requested level may be a normal one, or may not exist.
+        // Then the skill stays as it is.
         if skill_level > 100 {
             if !skill_exists(world, skill_id, skill_level) {
                 return;
@@ -530,10 +503,14 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
             client_id,
             sm_ids::SKILL_ENCHANT_FAILED_THE_SKILL_WILL_BE_INITIALIZED,
         );
-        if skill_level > 100 { base_level } else { skill_level }
+        if skill_level > 100 {
+            base_level
+        } else {
+            skill_level
+        }
     };
-    // `addSkill(skill, true)` swaps a passive's effects for the new
-    // instance's (Boost HP's route 2 adds max CP).
+    // The other level of a passive skill can have other bonuses. Boost HP for example adds
+    // maximum CP on route 2.
     crate::game_loop::stats::passive_skills::recompute_conditioned_passives(world, object_id);
     let new_sub = if success { skill_level } else { 0 };
     if new_sub != previous_sub {
@@ -551,9 +528,7 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
     );
 }
 
-/// Java `player.addSkill(skill, true)` for an enchant: the book holds the
-/// level, [`SkillEnchants`] the sub-level (0 = not enchanted). Both persist on
-/// the next flush.
+/// Stores the level of the skill and its enchant sub-level, 0 if it is not enchanted.
 fn set_skill(world: &mut World, object_id: i32, skill_id: i32, level: i32, sub_level: i32) {
     if let Some(book) = world.objects.get_component_mut::<SkillBook>(&object_id) {
         book.0.insert(skill_id, level);
@@ -574,10 +549,7 @@ fn set_skill(world: &mut World, object_id: i32, skill_id: i32, level: i32, sub_l
     }
 }
 
-/// Java keys reuse stamps by `SkillData.getSkillHashCode(id|group, level,
-/// subLevel)`, so once the sub-level moves the running cooldown belongs to the
-/// old skill instance and the new one is castable at once. The port keys
-/// [`Reuses`] per skill, so the entry is dropped.
+/// A changed enchant level ends the running cooldown of the skill.
 fn orphan_reuse(world: &mut World, object_id: i32, skill_id: i32, level: i32) {
     let key = world
         .data

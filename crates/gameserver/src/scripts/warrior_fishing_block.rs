@@ -1,6 +1,5 @@
-//! `ai/others/WarriorFishingBlock` — CT_0 port. The monsters a won fishing
-//! fight sometimes pulls out of the water: two seconds after the spawn they
-//! taunt and attack the fisher, and they leave after 50 seconds.
+//! The monsters that sometimes come out of the water after a won fishing fight. Two seconds
+//! later they taunt and attack the fisher. They leave after 50 seconds.
 
 use crate::game_loop::activities::fishing::combat::CaughtBy;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -229,7 +228,7 @@ impl QuestScript for WarriorFishingBlock {
         let npc = ctx.npc;
         match name {
             SPAWN_TIMER => {
-                // `npc.getTarget()`: the fisher the monster was set on.
+                // The fisher whom the monster attacks.
                 let fisher = ctx
                     .world
                     .objects
@@ -263,8 +262,7 @@ impl QuestScript for WarriorFishingBlock {
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let line = random_line(ctx, &lines_of(ctx).on_death);
         ctx.broadcast_npc_text(ctx.npc, line);
-        // Keyed on the killer: a monster killed by someone other than its
-        // fisher keeps its despawn timer (as in Java).
+        // If someone other than the fisher kills the monster, its timer is not cancelled.
         let (npc, killer) = (ctx.npc, ctx.player);
         ctx.cancel_script_timer(DESPAWN_TIMER, npc, killer);
     }

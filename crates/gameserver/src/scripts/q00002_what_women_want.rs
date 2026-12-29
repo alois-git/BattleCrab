@@ -1,5 +1,4 @@
-//! What Women Want (2) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00002_WhatWomenWant/Q00002_WhatWomenWant.java`.
+//! Quest 2: What Women Want.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -17,7 +16,7 @@ const POETRY_BOOK: i32 = 689;
 const GREENIS_LETTER: i32 = 693;
 // Rewards
 const MYSTICS_EARRING: i32 = 113;
-// Race (CT_0 `Race` ordinals)
+// Race ids
 const HUMAN: i32 = 0;
 const ELF: i32 = 1;
 
@@ -49,7 +48,13 @@ impl QuestScript for Q00002WhatWomenWant {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[ARUJIEN_LETTER_1, ARUJIEN_LETTER_2, ARUJIEN_LETTER_3, POETRY_BOOK, GREENIS_LETTER]
+        &[
+            ARUJIEN_LETTER_1,
+            ARUJIEN_LETTER_2,
+            ARUJIEN_LETTER_3,
+            POETRY_BOOK,
+            GREENIS_LETTER,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {

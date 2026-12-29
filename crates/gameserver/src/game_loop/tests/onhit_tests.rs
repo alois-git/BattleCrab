@@ -1,10 +1,4 @@
-//! `VampiricAttack` and `DamageShield` — the two on-hit reactions in Java's
-//! `Creature.doAttack` (G20).
-//!
-//! Both were icon-only markers: Vampiric Rage healed nothing and Reflect Damage
-//! bounced nothing. Java `pump`s them as ordinary additive stats, so the port
-//! routes them through `stat_modifier_effects` and reads them back where the
-//! damage lands.
+//! What happens when a normal attack hits: absorbing HP and reflecting damage.
 
 use super::*;
 use crate::game_loop;
@@ -91,7 +85,6 @@ fn a_melee_hit_absorbs_hp_for_the_attacker() {
     assert_eq!(hp(&world, ATTACKER), 30.0, "50% of 40 damage came back");
 }
 
-/// **A bow drains nothing** — CT_0's `if (!isBow)` wraps the absorb block.
 #[test]
 fn a_ranged_weapon_absorbs_nothing() {
     let (mut world, mob) = onhit_world();
@@ -109,7 +102,6 @@ fn a_ranged_weapon_absorbs_nothing() {
     assert_eq!(hp(&world, ATTACKER), 10.0, "a bow feeds no vampire");
 }
 
-/// The absorb never overheals: CT_0 clamps it by the healer's missing HP.
 #[test]
 fn the_absorb_never_overheals() {
     let (mut world, mob) = onhit_world();
@@ -130,10 +122,7 @@ fn the_absorb_never_overheals() {
 // DamageShield
 // ---------------------------------------------------------------------------
 
-/// Song of Vengeance (305) and friends grant `REFLECT_DAMAGE_PERCENT`, which
-/// the target reads when it takes a hit. On CT_0 every carrier is a generic
-/// `StatModify reflectDam` `DIFF` (`stats/skills/00000-00099.xml`,
-/// `00300-00399.xml`) rather than Classic's `DamageShield` handler.
+/// Song of Vengeance (305) and similar skills raise the damage that the target reflects.
 #[test]
 fn damage_shield_grants_the_reflect_stat() {
     let sd = dist::skills();
@@ -168,8 +157,6 @@ fn a_shielded_target_reflects_damage_at_its_attacker() {
     );
 }
 
-/// **Reflected damage does not reflect again** — the bounce goes through the
-/// raw HP-reduction path, so two shielded fighters can't ping-pong forever.
 #[test]
 fn a_reflected_hit_does_not_bounce_back() {
     let (mut world, mob) = onhit_world();
@@ -187,8 +174,7 @@ fn a_reflected_hit_does_not_bounce_back() {
     );
 }
 
-/// Reflect and absorb are CT_0 `onHitTimer` reactions: a DoT tick or a
-/// skill hit triggers neither.
+/// Only normal attacks are reflected or absorbed.
 #[test]
 fn a_dot_or_a_skill_hit_reflects_nothing() {
     let (mut world, mob) = onhit_world();

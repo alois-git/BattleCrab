@@ -1,5 +1,4 @@
-//! Faction (clan) help calls: dragging nearby clan-mates into a fight, on
-//! engagement and on a clan-mate death, plus the script-event dispatch.
+//! Calls for help within a clan of monsters, when a fight starts and when a member dies.
 
 use super::set_running;
 use crate::game_loop::combat::ATTACK_TIMEOUT_TICKS;
@@ -14,21 +13,11 @@ use crate::model::npc::AggroList;
 use crate::model::npc::NpcAi;
 use crate::model::npc::NpcIntention;
 use crate::world::World;
-/// Java `AttackableAI.thinkAttack`'s faction block: an engaged NPC drags its
-/// nearby clan-mates into the fight.
+/// A fighting NPC calls the members of its faction for help.
 ///
-/// The gate that is easy to drop: **only if the target actually attacked *this*
-/// NPC.** Java checks `getAttackByList`; the port's proxy is a non-zero `damage`
-/// entry in the aggro list. Without it, walking up to one mob of a faction and
-/// hitting *nothing* would still pull the whole camp. The rest of the scan lives
-/// in [`faction_recruits`].
-///
-/// This runs from the think tick, so it never fires for a mob that dies before
-/// its first think — [`faction_call_on_kill`] is the site that covers that.
-///
-/// Java routes the recruit through `EVT_AGGRESSION` (whose `Summon`-aware leg
-/// never applies — a faction recruit is always an `Attackable`) and fires the
-/// `OnAttackableFactionCall` script event; the port seeds hate directly.
+/// It only calls if the target has hurt this NPC. Otherwise walking up to one monster would
+/// pull the whole camp. A monster that dies before its first think calls in
+/// [`faction_call_on_kill`] instead.
 pub(super) fn faction_call(world: &mut World, npc_oid: i32, target_oid: i32) {
     let Some((npc_id, help_range, collision)) = npc_id_of(world, npc_oid).and_then(|id| {
         world
@@ -49,7 +38,7 @@ pub(super) fn faction_call(world: &mut World, npc_oid: i32, target_oid: i32) {
         return;
     }
 
-    // Gate 1: this NPC must actually have been attacked by the target.
+    // This NPC must have been attacked by the target.
     let was_attacked = world
         .objects
         .get_component::<AggroList>(&npc_oid)
@@ -72,8 +61,8 @@ pub(super) fn faction_call(world: &mut World, npc_oid: i32, target_oid: i32) {
         return;
     };
 
-    // `thinkAttack` widens the scan by the caller's collision radius and honours
-    // `ignoreClanNpcIds`; `doDie` (see [`faction_call_on_kill`]) does neither.
+    // Here the caller's collision radius is added to the range, and some NPCs ignore
+    // certain callers. [`faction_call_on_kill`] does neither.
     let recruits = faction_recruits(
         world,
         npc_oid,
@@ -87,9 +76,8 @@ pub(super) fn faction_call(world: &mut World, npc_oid: i32, target_oid: i32) {
         if is_told_by_hits && is_ordinary_monster(world, other) {
             continue;
         }
-        // Java: a *playable* target gets `EVT_AGGRESSION … 1` (a nudge — the
-        // recruit picks its own target), anything else inherits the caller's
-        // full hate. Either way the recruit switches to the attack loop.
+        // Against a player the helper gets only 1 hate, so that it can choose its own
+        // target. Against anything else it takes over the hate of the caller.
         let added = if target_is_player { 1.0 } else { hate };
         recruit_to_attack(world, other, target_oid, added);
         let attacker = pvp::acting_player(world, target_oid);
@@ -97,25 +85,12 @@ pub(super) fn faction_call(world: &mut World, npc_oid: i32, target_oid: i32) {
     }
 }
 
-/// Java `Creature.doDie`'s "Clan help range aggro on kill" block: the clan-mates
-/// of a monster that just *died* aggro its killer.
+/// When a monster dies, the members of its faction attack the killer.
 ///
-/// This is the second of Java's two faction-call sites and is not a nicety — it
-/// is the only one that fires when a player one-shots a mob. [`faction_call`]
-/// runs from the AI think tick, so a monster killed before its first think in
-/// `AI_INTENTION_ATTACK` never gets to call anyone; without this block a
-/// high-level character farming low-level `[G]` mobs (Cave Blade Spiders, say)
-/// would never pull the pack, which reads as group aggro being broken.
-///
-/// Java's version deliberately differs from `thinkAttack`'s in three ways, all
-/// mirrored here: the killer must be a **non-GM playable**, the scan range is
-/// the bare `clanHelpRange` (no collision radius added), and
-/// `ignoreClanNpcIds` is *not* consulted.
-///
-/// As with [`faction_call`], the recruit is seeded directly (Java's
-/// `EVT_AGGRESSION`).
+/// [`faction_call`] only runs when the monster thinks, so this is what brings the pack when
+/// a monster dies from the first hit. The killer must be a player or a summon and not a GM.
 pub(crate) fn faction_call_on_kill(world: &mut World, npc_oid: i32, killer_oid: i32) {
-    // `killer.isPlayable()` — a player or a summon, not another NPC.
+    // Only a player or a summon, not another NPC.
     let killer_is_playable = world
         .objects
         .has_component::<crate::model::Player>(&killer_oid)
@@ -125,7 +100,7 @@ pub(crate) fn faction_call_on_kill(world: &mut World, npc_oid: i32, killer_oid: 
     if !killer_is_playable {
         return;
     }
-    // `!killer.getActingPlayer().isGM()` — a GM cleaning up a spawn is ignored.
+    // Nobody helps against a GM.
     let actor = pvp::acting_player(world, killer_oid);
     if world
         .objects
@@ -150,8 +125,7 @@ pub(crate) fn faction_call_on_kill(world: &mut World, npc_oid: i32, killer_oid: 
         return;
     };
 
-    // Java: `notifyEvent(EVT_AGGRESSION, killer, 1)` — hate on the *killer*
-    // object (a summon aggroes the pack on itself, exactly as in Java).
+    // The hate goes to the killer itself, so a summon draws the pack to itself.
     let is_told_by_hits = tells_clan_by_hits(world, npc_oid, killer_oid);
     for other in faction_recruits(world, npc_oid, help_range as f64, killer_pos.z, false) {
         if is_told_by_hits && is_ordinary_monster(world, other) {
@@ -169,15 +143,12 @@ fn tells_clan_by_hits(world: &World, npc_oid: i32, target_oid: i32) -> bool {
     is_playable(world, target_oid) && is_ordinary_monster(world, npc_oid)
 }
 
-/// The recruit scan shared by Java's two faction-call sites.
+/// The members of the caller's faction that would answer a call. They must be alive, in
+/// range and not already fighting, because otherwise the whole group would change its
+/// target again and again.
 ///
-/// Returns the clan-mates of `caller_oid` that would answer a call about a
-/// target at `target_z`. Three gates are easy to drop and each one matters:
-/// alive-and-in-range, **only idle/active clan-mates answer** (one already
-/// attacking is left alone, so a fight doesn't continually re-target everyone
-/// in it), and same-faction. `honor_ignore_list` covers `ignoreClanNpcIds` —
-/// 82 templates on this dist refuse calls from specific faction-mates — which
-/// only `thinkAttack` consults.
+/// With `honor_ignore_list` NPCs do not answer callers that their template tells them to
+/// ignore.
 fn faction_recruits(
     world: &World,
     caller_oid: i32,
@@ -193,7 +164,6 @@ fn faction_recruits(
         return Vec::new();
     };
 
-    // Candidate clan-mates: NPCs in this and the neighbouring regions.
     let nearby: Vec<i32> = world
         .npcs_visible_from(region)
         .into_iter()
@@ -208,17 +178,14 @@ fn faction_recruits(
         if is_dead(world, other) {
             continue;
         }
-        // 3D range around the *caller* (`forEachVisibleObjectInRange`), plus
-        // Java's explicit ±600 z band against the *target* — a helper on
-        // another tower level never answers a call about a target it could
-        // only reach by crossing floors.
+        // The range is measured around the caller. The target must also be within 600 units
+        // of height, so that nobody comes from another floor of a tower.
         let dist_sq = ((opos.x - pos.x) as f64).powi(2)
             + ((opos.y - pos.y) as f64).powi(2)
             + ((opos.z - pos.z) as f64).powi(2);
         if dist_sq > range * range || (opos.z - target_z).abs() > 600 {
             continue;
         }
-        // Only the uncommitted answer.
         if world
             .objects
             .get_component::<NpcAi>(&other)
@@ -226,7 +193,6 @@ fn faction_recruits(
         {
             continue;
         }
-        // Same faction, and not on the recruit's ignore list.
         let Some(other_id) = npc_id_of(world, other) else {
             continue;
         };
@@ -246,14 +212,12 @@ fn faction_recruits(
     recruits
 }
 
-/// A faction-mate answering a call: seed hate on the target and switch it into
-/// the attack loop.
+/// Makes a clan mate that answered the call hate the target and attack it.
 fn recruit_to_attack(world: &mut World, recruit_oid: i32, target_oid: i32, hate: f64) {
     if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&recruit_oid) {
         let entry = aggro.0.entry(target_oid).or_default();
         entry.hate += hate;
     }
-    // `onEvtAggression`: run **before** switching to the attack intention.
     set_running(world, recruit_oid);
     if let Some(ai) = world.objects.get_component_mut::<NpcAi>(&recruit_oid) {
         ai.intention = NpcIntention::Attack;

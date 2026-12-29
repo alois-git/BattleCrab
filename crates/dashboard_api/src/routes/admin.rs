@@ -1,20 +1,13 @@
-//! The `/admin` surface (DASHBOARD.md §16). Every handler starts with
-//! `require_admin`; there is no partially-open route in this module.
+//! The `/admin` API (DASHBOARD.md §16). Every handler starts with `require_admin`.
 //!
-//! Two rules bound what an admin can do from here:
+//! Two rules limit what an admin can do:
 //!
-//! * **Never upward.** `accessLevel` can only be written to values ≤ 0 (ban /
-//!   unban) — enforced again inside `db::admin::set_access_level`, so this
-//!   module cannot become a promotion primitive even by mistake.
-//! * **Never sideways.** A mutation is refused when the target's level is at or
-//!   above the acting admin's own (`assert_outranks`). That stops equal admins
-//!   from banning each other — and, since an admin does not outrank themself,
-//!   it also makes self-ban impossible. Those cases are DB-console territory.
+//! - An `accessLevel` can only be set to 0 or less, to ban and unban.
+//!   `db::admin::set_access_level` checks it too.
+//! - The target must have a lower level than the admin (`assert_outranks`). Admins
+//!   therefore cannot ban each other or themselves.
 //!
-//! Every mutation logs who did what to whom, because with shared `accessLevel
-//! = 100` accounts the audit trail in the journal is all the attribution there
-//! is. (A real audit table is deferred with the rest of the storage decision,
-//! DASHBOARD.md §7.)
+//! Every change is logged with the admin who made it.
 
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -56,8 +49,8 @@ pub fn router() -> Router<AppState> {
         )
 }
 
-/// The peer-protection rule. `Err` unless the actor strictly outranks the
-/// target — see the module docs for why "at or above" is the refusal line.
+/// An admin can only change accounts with a lower level than their own. The top of the file
+/// explains why.
 fn assert_outranks(actor: &Account, target_level: i32) -> ApiResult<()> {
     if target_level >= actor.access_level {
         return Err(ApiError::Forbidden);
@@ -130,8 +123,7 @@ async fn account_detail(
 ) -> ApiResult<Json<AccountDetailResponse>> {
     require_admin(&app, &headers).await?;
 
-    // Through the list query so the detail view carries the same counts and
-    // fields the row it was opened from did — one projection, no drift.
+    // Uses the query of the list, so that both pages show the same numbers.
     let (mut masters, _) =
         admin::list_masters(&app.db, &email, MasterSort::default(), SortDir::Desc, 1, 0).await?;
     let master = masters.pop().filter(|m| {
@@ -177,8 +169,8 @@ async fn verify_master(
 
 #[derive(Deserialize)]
 pub struct AccessLevelRequest {
-    /// ≤ 0 only: 0 restores a normal account, negative bans it. Positive
-    /// values are refused — the dashboard cannot grant privileges.
+    /// 0 for a normal account, or below 0 to ban it. Higher values are refused, because the
+    /// dashboard cannot make anyone an admin.
     pub level: i32,
 }
 
@@ -217,9 +209,8 @@ pub struct GameAccountSearchQuery {
     pub limit: Option<i64>,
 }
 
-/// Search across *all* game accounts, including rows the login server
-/// auto-created that no master owns — those are unreachable from the master
-/// list, and this is the only way an admin finds them.
+/// Searches all game accounts. This is the only way to find those that the login server
+/// created itself, because they have no master account.
 async fn search_game_accounts(
     State(app): State<AppState>,
     headers: HeaderMap,
@@ -237,11 +228,8 @@ pub struct CreateGameAccountRequest {
     pub password: String,
 }
 
-/// Creates a GM game account: it lands under the acting admin's own master
-/// address with the actor's `accessLevel` copied onto it (MVP requirement —
-/// game admins are minted by dashboard admins for themselves). The level is
-/// read from the actor inside `db::admin`, never from the request, so this
-/// cannot grant more than the actor already holds.
+/// Creates a game account for the acting admin, with the admin's own `accessLevel`.
+/// `db::admin` reads the level from the admin's account and not from the request.
 async fn create_game_account(
     State(app): State<AppState>,
     headers: HeaderMap,
@@ -305,13 +293,11 @@ pub struct SetPasswordRequest {
     pub password: String,
 }
 
-/// Support path for "player lost access to a game account". Writes the game's
-/// own hash, so the new password works in the real client immediately.
+/// Sets the password of a game account, for a player who lost access. It works in the game
+/// at once.
 ///
-/// Deliberately game-accounts-only: a *master* password is never set by an
-/// admin — that would be silent account takeover of the identity that owns
-/// everything else. Masters recover through the email reset flow, which proves
-/// inbox control instead of trusting whoever holds an admin session.
+/// An admin cannot set the password of a master account, which would give away everything
+/// it owns. Its owner uses the reset mail.
 async fn set_game_account_password(
     State(app): State<AppState>,
     headers: HeaderMap,
@@ -335,8 +321,7 @@ async fn set_game_account_password(
         target = %login,
         "admin: reset game account password"
     );
-    // The record that answers "who changed my password" — the single most
-    // likely question to reach a support inbox.
+    // Later answers the question "who changed my password?".
     commons::audit::record(
         commons::audit::Category::GmAudit,
         serde_json::json!({

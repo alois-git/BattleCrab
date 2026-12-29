@@ -1,6 +1,5 @@
-//! Punishment / jail (G31 slice 1): the jail effect (teleport + persist), the
-//! release path (`//unjail` + timed expiry), the login re-apply, and the
-//! JailZone keep-in.
+//! Punishments: jail, its end, its return at login, the jail zone that keeps players in,
+//! bans, and illegal actions.
 
 use super::*;
 
@@ -12,14 +11,11 @@ use crate::model::components::space::Position;
 use crate::model::punishment as punishment_models;
 use crate::scheduler::ScheduledTask;
 
-// Java `JailZone` locations.
+// The points where the jail zone puts players who enter and leave jail.
 const JAIL_IN: (i32, i32) = (-114356, -249645);
 const JAIL_OUT: (i32, i32) = (17836, 170178);
 
-/// `JailZone` teleports through Java's *scattering* flavour
-/// (`new TeleportTask(player, JAIL_IN_LOC)` → `randomOffset = true`), so the
-/// arrival lands within `MaxOffsetOnTeleport` of the cell rather than on it.
-/// Asserting the exact tile would be asserting the bug.
+/// The arrival is up to `MaxOffsetOnTeleport` away from the point.
 fn assert_near_jail(world: &World, oid: i32) {
     let (x, y) = pos_xy(world, oid);
     let offset = world.cfg.character.teleport_offset();
@@ -107,7 +103,7 @@ fn jailing_an_already_jailed_player_is_rejected() {
         "r".into(),
         "gm".into()
     ));
-    // Second jail on the same character → Java's "already affected" guard.
+    // A character who is already in jail cannot be jailed again.
     assert!(!punishment::jail_character(
         &mut world,
         3001,
@@ -292,7 +288,7 @@ fn start_punishment_guards_duplicates_and_stop_lifts() {
         punishment_models::PunishmentAffect::Account,
         punishment_models::PunishmentType::Ban
     ));
-    // Same (key, affect, type) again → Java's "already affected" guard.
+    // The same ban cannot be given twice.
     assert!(!ban(
         &mut world,
         "acc1",
@@ -329,7 +325,6 @@ fn ban_disconnects_the_online_player_and_flags_them() {
         punishment_models::PunishmentType::Ban,
     );
 
-    // Java `BanHandler.onStart` → Disconnection: session dropped + player despawned.
     assert!(world.clients.get(&1).is_none(), "session dropped");
     assert!(
         !world.objects.has_component::<Player>(&3001),
@@ -394,7 +389,7 @@ fn chat_ban_blocks_chat_but_a_dot_command_slips_through() {
     );
     assert!(drain(&mut b_rx).is_empty(), "chat-banned speech is blocked");
 
-    // A `.`-prefixed message bypasses the ban (Java `_text.charAt(0) != '.'`).
+    // A chat ban does not stop commands that start with a dot.
     on_packet(
         &mut world,
         1,
@@ -465,9 +460,6 @@ fn party_ban_blocks_a_banned_requestor_and_a_banned_target() {
     );
 }
 
-// --- Illegal player actions (Java `Util.handleIllegalPlayerAction` +
-// `IllegalPlayerActionTask`, G35) -------------------------------------------
-
 #[test]
 fn illegal_action_kick_fires_after_the_five_second_delay() {
     let (mut world, _tx, _db_rx, _link) = test_world();
@@ -480,8 +472,7 @@ fn illegal_action_kick_fires_after_the_five_second_delay() {
         "test kick",
         punishment_models::IllegalActionPunishment::Kick,
     );
-    // The warning is immediate, the kick is not — Java schedules the task 5 s
-    // out and the offender stays connected until it runs.
+    // The warning comes at once and the kick 5 s later.
     assert!(!drain(&mut rx).is_empty(), "the warning line is immediate");
     assert!(
         world.clients.contains_key(&1),
@@ -533,8 +524,8 @@ fn illegal_action_kickban_drops_access_bans_and_disconnects() {
         "test kickban",
         punishment_models::IllegalActionPunishment::KickBan,
     );
-    // The access-level drop is immediate (Java does it in the constructor):
-    // character to −1 (persisted) and the account relayed to the login server.
+    // The character gets access level −1 at once, and the login server is told about the
+    // account.
     assert_eq!(
         world
             .objects

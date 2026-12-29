@@ -1,6 +1,3 @@
-//! Auto play (`Custom/AutoPlay.ini`) slice 1 — the panel's toggles and the
-//! play loop: target acquisition, the mode filter, respectful hunting and loot.
-
 use super::*;
 use crate::game_loop::automation::use_items;
 
@@ -14,8 +11,6 @@ fn play_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, ..) = test_world();
     world.id_pool = 0x4D00_0000..0x4D00_0100;
     world.cfg.auto_play.enabled = true;
-    // The dist gates the panel on premium; the loop itself does not, so the
-    // tests drive the loop directly and leave that gate to its own test.
     world.cfg.auto_play.premium_only = false;
     let rx = ingame_player(&mut world, 1, PLAYER, 0, 0, 0);
     (world, rx)
@@ -76,7 +71,6 @@ fn the_panel_toggles_each_setting() {
     drain(&mut rx);
 }
 
-/// The loop finds the **nearest** valid monster and attacks it.
 #[test]
 fn the_loop_targets_the_nearest_monster() {
     let (mut world, _rx) = play_world();
@@ -128,7 +122,6 @@ fn a_dead_target_is_released() {
     );
 }
 
-/// `isRespectfulHunting`: a mob already fighting someone else is skipped.
 #[test]
 fn respectful_hunting_skips_a_busy_mob() {
     let (mut world, _rx) = play_world();
@@ -169,7 +162,7 @@ fn respectful_hunting_skips_a_busy_mob() {
     );
 }
 
-/// `isShortRange` halves the scan: a mob at 900 units is out of reach.
+/// A short range halves the scan, so a monster at 900 units is out of reach.
 #[test]
 fn short_range_limits_the_scan() {
     let (mut world, _rx) = play_world();
@@ -201,7 +194,7 @@ fn short_range_limits_the_scan() {
     );
 }
 
-/// Mode 3 wants NPCs, so a monster no longer qualifies.
+/// Mode 3 looks for NPCs, so a monster no longer counts.
 #[test]
 fn the_target_mode_filters_what_counts() {
     let (mut world, _rx) = play_world();
@@ -223,7 +216,6 @@ fn the_target_mode_filters_what_counts() {
     );
 }
 
-/// With `doPickup`, loot in reach is taken instead of a mob being chased.
 #[test]
 fn loot_in_reach_is_picked_up() {
     use crate::game_loop::items::ground_items::DropSource;
@@ -258,10 +250,6 @@ fn loot_in_reach_is_picked_up() {
         "the loop looted it"
     );
 }
-
-// ---------------------------------------------------------------------------
-// Auto use (slice 2)
-// ---------------------------------------------------------------------------
 
 use crate::model::components::player::AutoUseSettings;
 use crate::model::components::skills::{Buffs, SkillBook};
@@ -303,8 +291,7 @@ fn auto_use(world: &World) -> AutoUseSettings {
     use_items::settings(world, PLAYER)
 }
 
-/// A supply item is used; one the player no longer carries is **dropped from
-/// the list** rather than retried forever.
+/// An item that the player no longer carries is removed from the list.
 #[test]
 fn supply_items_are_used_and_missing_ones_forgotten() {
     let (mut world, _rx) = use_world();
@@ -389,8 +376,7 @@ fn the_potion_drinks_below_the_threshold() {
     assert_eq!(auto_use(&world).potion_item, 0);
 }
 
-/// **Buffs run in town; supply items do not.** That asymmetry is the point of
-/// the peace-zone gate — pre-buff at the fountain, shots only in the field.
+/// In a peace zone buffs are cast, but no items are used.
 #[test]
 fn a_peace_zone_stops_items_but_not_buffs() {
     let (mut world, _rx) = use_world();
@@ -468,8 +454,8 @@ fn play(world: &mut World, text: &str) {
     );
 }
 
-/// `.playskills <id>` files a **self-target** skill under buffs and everything
-/// else under attack skills, and a second press removes it.
+/// `.playskills <id>` lists skills on oneself as buffs and all others as attack skills.
+/// Using it again removes the skill.
 #[test]
 fn the_skill_page_sorts_buffs_from_attack_skills() {
     let (mut world, _rx) = use_world();

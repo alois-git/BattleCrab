@@ -5,8 +5,7 @@ use super::read_html;
 use super::send_cb_html;
 use crate::world::World;
 use tracing::warn;
-/// A retail board that is just an html shell in Java (`MailBoard`,
-/// `MemoBoard`, `FriendsBoard` — their writes are Java TODOs).
+/// A page that is only text. Mail, memos and friends do nothing yet.
 pub(super) fn show_shell(
     world: &mut World,
     client_id: u32,
@@ -26,13 +25,12 @@ pub(super) fn show_shell(
     }
 }
 
-/// `//bbs` (AdminBBS) — the GM shortcut onto the board's home page.
+/// `//bbs`: opens the home page for a game master.
 pub(crate) fn open_home_for_admin(world: &mut World, client_id: u32, object_id: i32) {
     show_home(world, client_id, object_id, "_bbshome");
 }
 
-/// `HomeBoard`'s `_bbshome`/`_bbstop` branch: load the home page (custom or
-/// retail) and inject the navigation panel.
+/// Shows the home page with the navigation.
 pub(super) fn show_home(world: &mut World, client_id: u32, object_id: i32, command: &str) {
     let custom = world.cfg.community_board.custom_enabled;
 
@@ -41,8 +39,7 @@ pub(super) fn show_home(world: &mut World, client_id: u32, object_id: i32, comma
     let page = command
         .strip_prefix("_bbstop;")
         .filter(|p| p.ends_with(".html"));
-    // Java only `addBypass(player, "Home", command)`s on the bare landing page,
-    // so `bbs_add_fav` (client toolbar) bookmarks the board home.
+    // The toolbar button "add favorite" can only save the start page.
     if page.is_none() {
         world
             .cb_last_bypass
@@ -63,12 +60,11 @@ pub(super) fn show_home(world: &mut World, client_id: u32, object_id: i32, comma
     if custom {
         html = finalize_custom(world, object_id, html, "");
     } else {
-        // Retail home counters. The favorite count reads the same store the
-        // `FavoriteBoard` maintains; region/clan stay 0 with the retail forum
-        // boards (see the module header's deferral).
+        // The home page shows how many favorites the player has. The numbers for the region
+        // and the clan are always 0.
         let favs = world.bbs_favorites.get(&object_id).map_or(0, |f| f.len());
         html = html.replace("%fav_count%", &favs.to_string());
-        // `getRegionCount` returns 0 in Java itself (left unimplemented there).
+        // The page always shows 0 regions.
         html = html.replace("%region_count%", "0");
         html = html.replace("%clan_count%", &world.clans.len().to_string());
     }

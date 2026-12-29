@@ -46,7 +46,6 @@
 	<admin command="buff" description="Apply a specific buff to the target player." accessLevel="100" />
 	<admin command="getbuffs" description="View active buffs on the target player." accessLevel="100" />
 	<admin command="getbuffs_ps" description="View passive buffs on the target player." accessLevel="100" />
-	<admin command="getbuffs_items" description="View passive skills that come from the target player's items." accessLevel="100" />
 	<admin command="stopbuff" description="Stop a specific buff to the target player." accessLevel="100" />
 	<admin command="stopallbuffs" description="Stop all buffs." accessLevel="100" confirmDlg="true" />
 	<admin command="viewskilleffects" description="View skill effects." accessLevel="100" />

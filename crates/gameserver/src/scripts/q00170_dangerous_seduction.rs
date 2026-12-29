@@ -1,5 +1,4 @@
-//! Dangerous Seduction (170) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00170_DangerousSeduction/Q00170_DangerousSeduction.java`.
+//! Quest 170: Dangerous Seduction.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

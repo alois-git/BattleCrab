@@ -1,5 +1,4 @@
-//! A Powerful Primeval Creature (642) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00642_APowerfulPrimevalCreature/Q00642_APowerfulPrimevalCreature.java`.
+//! Quest 642: A Powerful Primeval Creature.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -8,13 +7,33 @@ use crate::model::quest::state;
 const DINN: i32 = 32105;
 // Monsters
 const ANCIENT_EGG: i32 = 18344;
-const KILL_NPCS: [i32; 17] = [22196, 22197, 22198, 22199, 22200, 22201, 22202, 22203, 22204, 22205, 22218, 22219, 22220, 22223, 22224, 22225, ANCIENT_EGG];
+const KILL_NPCS: [i32; 17] = [
+    22196,
+    22197,
+    22198,
+    22199,
+    22200,
+    22201,
+    22202,
+    22203,
+    22204,
+    22205,
+    22218,
+    22219,
+    22220,
+    22223,
+    22224,
+    22225,
+    ANCIENT_EGG,
+];
 // Items
 const DINOSAUR_TISSUE: i32 = 8774;
 const DINOSAUR_EGG: i32 = 8775;
 const MIN_LEVEL: i32 = 75;
 /// `event_N`: the N-th recipe.
-const REWARDS: [i32; 11] = [8690, 8692, 8694, 8696, 8698, 8700, 8702, 8704, 8706, 8708, 8710];
+const REWARDS: [i32; 11] = [
+    8690, 8692, 8694, 8696, 8698, 8700, 8702, 8704, 8706, 8708, 8710,
+];
 
 fn has_egg_and_tissues(ctx: &QuestCtx) -> bool {
     ctx.quest_items_count(DINOSAUR_TISSUE) >= 150 && ctx.has_quest_items(&[DINOSAUR_EGG])
@@ -76,9 +95,13 @@ impl QuestScript for Q00642APowerfulPrimevalCreature {
             }
         } else if event.contains("event_") {
             if has_egg_and_tissues(ctx) {
-                // Java takes the items before indexing the table; a bad index
-                // throws there. The port checks the index first.
-                let recipe = event.split('_').nth(1).and_then(|n| n.parse::<usize>().ok()).and_then(|n| REWARDS.get(n).copied())?;
+                // The reward is looked up before the items are taken, so a wrong number
+                // costs nothing.
+                let recipe = event
+                    .split('_')
+                    .nth(1)
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .and_then(|n| REWARDS.get(n).copied())?;
                 htmltext = "32105-07.htm".into();
                 ctx.take_items(DINOSAUR_TISSUE, 150);
                 ctx.take_items(DINOSAUR_EGG, 1);
@@ -95,8 +118,22 @@ impl QuestScript for Q00642APowerfulPrimevalCreature {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "32105-00.htm" } else { "32105-01.htm" }.into(),
-            state::STARTED => htmltext = if ctx.has_quest_items(&[DINOSAUR_TISSUE]) { "32105-05.htm" } else { "32105-08.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "32105-00.htm"
+                } else {
+                    "32105-01.htm"
+                }
+                .into()
+            }
+            state::STARTED => {
+                htmltext = if ctx.has_quest_items(&[DINOSAUR_TISSUE]) {
+                    "32105-05.htm"
+                } else {
+                    "32105-08.htm"
+                }
+                .into()
+            }
             _ => {}
         }
         Some(htmltext)

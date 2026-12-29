@@ -1,8 +1,7 @@
-//! Test of the Searcher (225) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00225_TestOfTheSearcher/Q00225_TestOfTheSearcher.java`.
+//! Quest 225: Test of the Searcher.
 //!
-//! The tree calls a new chest as long as there are fewer than five, as in C4.
-//! CT_0 allows only one at a time for all players.
+//! The tree calls a new chest as long as there are fewer than five, as on the official C4
+//! server.
 
 use std::sync::Mutex;
 
@@ -68,7 +67,9 @@ pub struct Q00225TestOfTheSearcher {
 
 impl Q00225TestOfTheSearcher {
     pub fn new() -> Self {
-        Self { spawned_chests: Mutex::new(Vec::new()) }
+        Self {
+            spawned_chests: Mutex::new(Vec::new()),
+        }
     }
 }
 
@@ -78,8 +79,8 @@ impl Default for Q00225TestOfTheSearcher {
     }
 }
 
-/// A torn map piece (`getRandomBoolean`): the fourth makes `map`; with
-/// `other_map` too → cond 15.
+/// Gives a torn piece of a map with a 50 % chance. The fourth piece completes `map`. With
+/// `other_map` too, the quest moves to condition 15.
 fn map_piece(ctx: &mut QuestCtx, piece: i32, map: i32, other_map: i32) {
     if ctx.is_cond(14) && !ctx.has_quest_items(&[map]) && ctx.roll_bool() {
         ctx.give_items(piece, 1);
@@ -112,7 +113,16 @@ impl QuestScript for Q00225TestOfTheSearcher {
         &[LUTHER]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[ALEX, TYRA, TREE, STRONG_WOODEN_CHEST, LUTHER, LEIRYNN, BORYS, JAX]
+        &[
+            ALEX,
+            TYRA,
+            TREE,
+            STRONG_WOODEN_CHEST,
+            LUTHER,
+            LEIRYNN,
+            BORYS,
+            JAX,
+        ]
     }
     fn attack_npcs(&self) -> &[i32] {
         &[DELU_LIZARDMAN_SHAMAN]
@@ -197,14 +207,25 @@ impl QuestScript for Q00225TestOfTheSearcher {
                 }
             }
             "30627-01a.htm" => {
-                let mut spawned_chests = self.spawned_chests.lock().unwrap_or_else(|e| e.into_inner());
+                let mut spawned_chests = self
+                    .spawned_chests
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
                 spawned_chests.retain(|&chest| !ctx.is_oid_dead(chest));
                 if spawned_chests.len() < MAX_CHESTS {
                     if ctx.is_cond(16) {
                         ctx.set_cond(17, true);
                         ctx.give_items(RUSTED_KEY, 1);
                     }
-                    spawned_chests.extend(ctx.add_spawn(STRONG_WOODEN_CHEST, 10098, 157287, -2406, 0, false, 300_000));
+                    spawned_chests.extend(ctx.add_spawn(
+                        STRONG_WOODEN_CHEST,
+                        10098,
+                        157287,
+                        -2406,
+                        0,
+                        false,
+                        300_000,
+                    ));
                 }
             }
             "30628-01a.htm" => {

@@ -1,7 +1,5 @@
-//! Kier AI — CT_0 port of `dist/game/data/scripts/ai/others/Kier/Kier.java`.
-//!
-//! Kier (32022) talks about Q115 The Other Side of Truth until it is done;
-//! after that he has no window.
+//! Kier (32022) talks about quest 115, The Other Side of Truth, until it is done. After
+//! that he has no window.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 

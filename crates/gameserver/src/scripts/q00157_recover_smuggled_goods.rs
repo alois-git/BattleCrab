@@ -1,5 +1,4 @@
-//! Recover Smuggled Goods (157) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00157_RecoverSmuggledGoods/Q00157_RecoverSmuggledGoods.java`.
+//! Quest 157: Recover Smuggled Goods.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

@@ -1,9 +1,5 @@
-//! Buy-list stock and pricing (row 17) — the parts of `model/buylist/Product`
-//! that are not in the XML: the price an undeclared `price` resolves to, and
-//! the `count`/`restock_delay` shelf behind `decreaseCount`/`restock`.
-//!
-//! These run against the **real datapack lists**, not synthetic ones, because
-//! both bugs they cover were bugs about what the datapack actually says.
+//! Shops: the price of an item without its own price, and limited stock that fills up
+//! again. The tests use the real shop lists.
 
 use super::*;
 use crate::data::buy_list_data::BuyListData;
@@ -15,12 +11,11 @@ use crate::scheduler::ScheduledTask;
 /// Gludin's Cooper — sells raw materials, every line without a `price`.
 const COOPER: i32 = 30829;
 const COOPER_LIST: i32 = 3082900;
-/// `Iron Canine`, reference price 14000 on CT_0 (`stats/items/02500-02599.xml`),
-/// non-stackable.
+/// An item with a reference price of 14000. It does not stack.
 const IRON_CANINE: i32 = 2505;
 
-/// Black, Gludio Moonstone Hall's manager. Three products, two of them
-/// limited stock — CT_0's `buylists/0135384.xml` (Classic numbered it 3538400).
+/// Black, the manager of Moonstone Hall in Gludio. Two of the three items in his list are
+/// limited.
 const HALL_MANAGER: i32 = 35384;
 const HALL_LIST: i32 = 135384;
 /// `Scroll of Escape: Clan Hall` — `count="5" restock_delay="60"`, stackable,
@@ -30,8 +25,7 @@ const HALL_SOE_STOCK: i64 = 5;
 /// 60 minutes at ten ticks a second.
 const RESTOCK_TICKS: u64 = 36_000;
 
-/// `shop_world`, but with the datapack's own items and buy lists in place of
-/// the synthetic pair — the point of these tests is the real files.
+/// [`quest_test_world`] with the real items and shop lists.
 fn dist_shop_world(npc_id: i32) -> (World, db::CmdRx, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, db_rx, _link_rx) = quest_test_world();
     let items = dist::items_owned();
@@ -71,13 +65,7 @@ fn restock_tasks(world: &World) -> Vec<ScheduledTask> {
         .collect()
 }
 
-/// **A line with no `price` sells at the item's reference price.**
-///
-/// Java resolves this in `Product`'s constructor, not in the parser, so it is
-/// easy to read `BuyListData.parseDocument` and conclude a bare `<item
-/// id="2505" />` has no price. 3079 of the 8198 product lines on this dist's
-/// npc-served lists are bare, so treating -1 as "unbuyable" empties 38 % of
-/// the shelves — Cooper among them.
+/// About a third of all shop lines have no price of their own.
 #[test]
 fn a_line_with_no_declared_price_sells_at_the_reference_price() {
     let (mut world, _db, _rx) = dist_shop_world(COOPER);
@@ -89,8 +77,6 @@ fn a_line_with_no_declared_price_sells_at_the_reference_price() {
     assert_eq!(before - adena_of(&world, 3001), 14_000, "reference price");
 }
 
-/// **A limited product sells down to nothing, and the empty shelf disappears
-/// from the window rather than showing a zero.**
 #[test]
 fn a_limited_product_sells_out_and_leaves_the_buy_window() {
     let (mut world, _db, mut rx) = dist_shop_world(HALL_MANAGER);
@@ -114,8 +100,8 @@ fn a_limited_product_sells_out_and_leaves_the_buy_window() {
     );
     assert_eq!(adena_of(&world, 3001), adena, "and no charge");
 
-    // And the window drops the line entirely (`getCount() > 0 ||
-    // !hasLimitedStock()`), rather than offering a 0-quantity entry.
+    // A sold-out item disappears from the window instead of being shown with a quantity of
+    // 0.
     drain(&mut rx);
     shop::show_buy_window(&mut world, 1, 3001, NPC_OID, HALL_LIST);
     let offered = buy_tab(&drain(&mut rx)).expect("a buy tab went out");
@@ -123,16 +109,14 @@ fn a_limited_product_sells_out_and_leaves_the_buy_window() {
         !offered.iter().any(|&(id, _)| id == HALL_SOE),
         "the sold-out product is not offered, got {offered:?}"
     );
-    // The Pledge Shield on the same list is unlimited and still there — and
-    // reads as quantity 0, which is what `getCount()` returns for it.
+    // An item without a limit is sent with quantity 0.
     assert!(
         offered.contains(&(6902, 0)),
         "the unlimited line is still offered, got {offered:?}"
     );
 }
 
-/// The `(item id, quantity)` pairs of CT_0's `BuyList`, parsed rather than
-/// scanned for.
+/// The `(item id, quantity)` pairs of a `BuyList`.
 fn buy_tab(packets: &[Vec<u8>]) -> Option<Vec<(i32, i64)>> {
     /// type1(h), oid, id, count, type2(h), equipped(h), bodypart, enchant(h),
     /// 0(h), 0(h), price.
@@ -160,7 +144,6 @@ fn buy_tab(packets: &[Vec<u8>]) -> Option<Vec<(i32, i64)>> {
     )
 }
 
-/// **The shelf refills after `restock_delay`.**
 #[test]
 fn stock_comes_back_after_the_restock_delay() {
     let (mut world, _db, _rx) = dist_shop_world(HALL_MANAGER);
@@ -179,13 +162,7 @@ fn stock_comes_back_after_the_restock_delay() {
     assert!(restock_tasks(&world).is_empty(), "and the timer is spent");
 }
 
-/// **The restock clock starts at the first sale since the last restock, not
-/// at the most recent one.**
-///
-/// `BuyListTaskManager.add` is a `containsKey` no-op, so a shop that is bought
-/// from steadily still restocks on schedule. Pushing the deadline forward on
-/// each sale — the reasonable-looking alternative — would let a busy merchant
-/// stay empty forever.
+/// Later sales do not move the time. Otherwise a busy shop would never get new stock.
 #[test]
 fn the_restock_clock_starts_at_the_first_sale_not_the_last() {
     let (mut world, _db, _rx) = dist_shop_world(HALL_MANAGER);
@@ -210,8 +187,7 @@ fn the_restock_clock_starts_at_the_first_sale_not_the_last() {
     );
 }
 
-/// **A shelf that was part-sold before the shutdown comes back part-sold, and
-/// resumes the remainder of its delay.**
+/// The rest of the waiting time also continues after a restart.
 #[test]
 fn boot_restores_saved_stock_and_resumes_its_timer() {
     let (mut world, _db, _rx) = dist_shop_world(HALL_MANAGER);
@@ -231,8 +207,6 @@ fn boot_restores_saved_stock_and_resumes_its_timer() {
     assert_eq!(stock_of(&world, HALL_LIST, HALL_SOE), HALL_SOE_STOCK);
 }
 
-/// **A deadline that expired while the server was down restocks at boot
-/// instead of waiting out a fresh delay** (`restartRestockTask`'s `else`).
 #[test]
 fn boot_restocks_a_deadline_that_already_passed() {
     let (mut world, _db, _rx) = dist_shop_world(HALL_MANAGER);
@@ -252,9 +226,6 @@ fn boot_restocks_a_deadline_that_already_passed() {
     assert!(restock_tasks(&world).is_empty(), "no timer left running");
 }
 
-/// **A saved row whose product the datapack no longer declares is dropped,
-/// not resurrected as a phantom shelf.** Java warns and `continue`s; the port
-/// does the lookup on the game thread, where the lists are.
 #[test]
 fn boot_drops_stock_rows_the_datapack_no_longer_declares() {
     let (mut world, _db, _rx) = dist_shop_world(HALL_MANAGER);
@@ -273,8 +244,7 @@ fn boot_drops_stock_rows_the_datapack_no_longer_declares() {
     assert!(restock_tasks(&world).is_empty());
 }
 
-/// **A saved row already at full stock is skipped**, which is also what drops
-/// a stale deadline: a full product has no timer.
+/// A full item needs no timer.
 #[test]
 fn boot_skips_a_row_that_is_already_full() {
     let (mut world, _db, _rx) = dist_shop_world(HALL_MANAGER);
@@ -289,19 +259,13 @@ fn boot_skips_a_row_that_is_already_full() {
     assert!(restock_tasks(&world).is_empty());
 }
 
-/// Gludio's mercenary manager Greenspan and one of his posting tickets — the
-/// only items on this dist with `etcitem_type="CASTLE_GUARD"`.
+/// Greenspan, the mercenary manager of Gludio, and one of his tickets.
 const MERC_MANAGER: i32 = 35102;
 const MERC_LIST: i32 = 351021;
 const MERC_TICKET: i32 = 3960;
 
-/// **`RateSiegeGuardsPrice` scales a `CASTLE_GUARD` item's price, and only
-/// that item's.**
-///
-/// The rate ships as 1, so nothing on this dist notices; the multiply is
-/// carried because it is the one knob between a server that raises it and a
-/// garrison that costs nothing. Asserted at a rate of 3 so the arithmetic is
-/// actually exercised rather than confirmed to be an identity.
+/// `RateSiegeGuardsPrice` changes only the price of mercenary tickets. It is 1 in our
+/// config files, so the test uses 3.
 #[test]
 fn the_siege_guard_rate_scales_only_castle_guard_items() {
     let (mut world, _db, _rx) = dist_shop_world(MERC_MANAGER);

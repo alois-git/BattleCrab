@@ -1,7 +1,5 @@
-//! Port of `model/skill/Skill.java` — scoped to the fields G6's cast pipeline
-//! actually reads (targeting/timing/costs/abnormal info), plus the effect
-//! list. Full `Skill.java` has ~40 more fields (traits, elements, fan/affect
-//! shapes, …) — added when combat (G9) or AoE/PvP targeting need them.
+//! A skill as the game data describes it: whom it reaches, what it costs, how long it takes
+//! and what it does.
 
 pub mod abnormal;
 pub mod active_buff;
@@ -18,7 +16,7 @@ use effects::{SkillEffect, StatModifierEffect};
 use target::{AffectObject, AffectScope, OperateType, TargetType};
 use traits::TraitType;
 
-/// Java `NextActionType` — what `SkillCaster.finishSkill` queues after a cast.
+/// What the caster does after the cast.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum NextAction {
     #[default]
@@ -27,110 +25,68 @@ pub enum NextAction {
     Cast,
 }
 
-/// `dist/game/data/stats/skills/*.xml` → `Skill.java`, scoped to G6.
+/// One level of a skill, from `stats/skills/*.xml`.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Skill {
     pub id: i32,
     pub level: i32,
     pub name: String,
-    /// `<icon>` — the client-side icon path (Java `Skill.getIcon()`, default
-    /// `icon.skill0000`). Cosmetic: read by the shift-click NPC skill view.
+    /// The name of the icon in the client. Only the GM view of an NPC's skills uses it.
     pub icon: String,
     pub operate_type: OperateType,
-    /// Java `Skill.isContinuous()` — an effect that sits on the target for
-    /// `abnormal_time` rather than resolving instantly. Drives the NPC AI's
-    /// BUFF/DEBUFF bucketing and its "target already has this abnormal" skip.
+    /// The skill stays on the target for `abnormal_time` instead of working only once.
     pub is_continuous: bool,
     pub target_type: TargetType,
-    /// Java `<overHit>` — a killing blow from this skill grants bonus XP
-    /// proportional to the *excess* damage (`Attackable.calculateOverhitExp`).
-    /// 59 learnable skills carry it (Triple Slash, Power Strike, Sonic Storm…).
+    /// A kill with this skill gives extra XP for the damage beyond the remaining HP.
     pub over_hit: bool,
-    /// Java `<abnormalVisualEffect>` as resolved client ids — what the client
-    /// draws on anyone carrying this skill's abnormal. Cosmetic only.
+    /// How the buff looks on a creature.
     pub abnormal_visuals: Vec<i16>,
-    /// Java `toggleGroupId` — toggles sharing a group are mutually exclusive:
-    /// switching one on stops the others (`stopAllTogglesOfGroup`). 0 = no
-    /// group.
+    /// Toggles with the same number exclude each other. 0 means none.
     pub toggle_group_id: i32,
-    /// Java `affectScope` — how the primary target expands into the affected
-    /// set (`Skill.forEachTargetAffected`). Defaults to `SINGLE`.
+    /// Who is hit besides the target.
     pub affect_scope: AffectScope,
-    /// `<trait>` — the debuff's own `TraitType`, matched against the target's
-    /// `DefenceTrait` resistances when it tries to land. `NONE` for most
-    /// skills; the dist's stuns declare `SHOCK`, its fear/confuse
-    /// `DERANGEMENT`, and so on.
+    /// The kind of debuff, such as a stun or a fear. The target's resistance to this kind
+    /// counts.
     pub trait_type: TraitType,
-    /// Java `affectObject` — the friend/foe filter each swept-up candidate must
-    /// pass. Defaults to `ALL` (Java's "no handler" = no filtering).
+    /// Which of the creatures in reach are hit, such as only friends.
     pub affect_object: AffectObject,
-    /// Java `affectRange` — the radius the scope sweeps (0 = no sweep).
+    /// How far around the center creatures are hit. 0 means only the target.
     pub affect_range: i32,
-    /// Java `_affectLimit` `[min, max]` from `<affectLimit>min-max</affectLimit>`.
-    /// Read through [`Skill::affect_limit`], which reproduces Java's roll.
+    /// How many creatures are hit, see [`Skill::affect_limit`].
     pub affect_limit: (i32, i32),
-    /// Java `_fanRange` from `<fanRange>` — `unk;startDegree;fanAffectRange;
-    /// fanAffectAngle`, the geometry behind the FAN/SQUARE/RING_RANGE scopes.
-    /// `[1]` rotates the arc/rect off the caster's heading, `[2]` is the fan
-    /// radius / rect length / ring inner radius, `[3]` the fan's full angle /
-    /// rect width. `[0]` is never read (non-zero exactly once in the dist).
-    /// Level-valued in the XML (one SQUARE breath declares six tuples).
+    /// The shape of the area for the scopes that look in a direction: unused, turn in
+    /// degrees, length or radius, and angle or width.
     pub fan_range: [i32; 4],
-    /// Java `isMagic`: 0 physical, 1 magic, 2 static, 3 dance/song, 4 trigger.
-    /// Drives cast-time scaling (`calc_skill_time_factor`) and crit rolls.
+    /// 0 physical, 1 magic, 2 static, 3 dance or song, 4 triggered.
     pub magic_type: i32,
-    /// Java `magicLevel` — the skill's own level for magic-hit math. Feeds
-    /// `Formulas.calcMagicSuccess` when `CalculateMagicSuccessBySkillMagicLevel`
-    /// is on (the dist default), used by the Spoil landing roll.
+    /// The level of the skill itself. It counts when magic can fail.
     pub magic_level: i32,
-    /// Java `activateRate` (default -1) — a debuff's base landing rate before the
-    /// level/resist math in `Formulas.calcEffectSuccess`. `-1` means the effect
-    /// always lands (no resist roll). Feeds `formulas::land_rate::calc_effect_land_rate`.
+    /// The base chance of a debuff, in percent. -1 means that it always works.
     pub activate_rate: i32,
-    /// Java `lvlBonusRate` (default 0) — how steeply the caster/target level gap
-    /// swings the debuff landing rate; multiplies the level term in
-    /// `calc_effect_land_rate`.
+    /// How strongly the difference in level changes the chance of a debuff.
     pub lvl_bonus_rate: i32,
-    /// Java `effectPoint` — negative marks an offensive ("bad") skill.
+    /// Below 0 the skill is an attack.
     pub effect_point: i32,
     pub cast_range: i32,
     pub effect_range: i32,
-    /// Milliseconds from cast start to the skill "landing" (Java `hitTime`),
-    /// before casting-speed scaling.
+    /// The cast time in milliseconds, before the casting speed counts.
     pub hit_time: i32,
-    /// Java `<nextAction>` — what the caster does once the cast finishes.
-    /// `SkillCaster.finishSkill`: with `ATTACK` (339 skills on this dist) the
-    /// caster resumes attacking the target, with `CAST` (11) it repeats the
-    /// skill; `NONE` just fires `EVT_FINISH_CASTING`. Java gates both on the
-    /// AI having no queued intention, a real target that is not the caster and
-    /// is auto-attackable, and — for `ATTACK` only — shift not being held.
-    ///
-    /// This is why a Power Strike leaves you swinging rather than standing
-    /// still: without it every offensive skill ends combat.
+    /// After the cast the player attacks the target or repeats the skill, unless something
+    /// else was ordered meanwhile. This is why a Power Strike does not end the fight.
     pub next_action: NextAction,
-    /// Java `<abnormalResists>` — abnormal types this skill makes its caster
-    /// immune to **while it is casting** (`Formulas.calcEffectSuccess`:
-    /// `target.isCastingNow(s -> s.getSkill().getAbnormalResists().contains(
-    /// skill.getAbnormalType()))`). 176 skills declare one; the long list on
-    /// 146 of them is the "uninterruptible ritual" set.
+    /// While casting this skill, the caster is immune to these types of debuffs.
     pub abnormal_resists: Vec<String>,
-    /// Java `hitCancelTime` (seconds) — the launch→finish phase length input;
-    /// almost always 0, floored to 500 ms by `calc_skill_cancel_time`.
+    /// The time between launch and hit in seconds. `calc_skill_cancel_time` makes it at
+    /// least 500 ms.
     pub hit_cancel_time: f64,
-    /// Extra server-side cooldown after `finishSkill` (Java `coolTime`).
+    /// How long the caster has to wait after the cast.
     pub cool_time: i32,
-    /// Reuse delay in ms (Java `reuseDelay`) — enforced server-side via
-    /// `Player.reuses` and shown client-side via the `MagicSkillUse` fields.
+    /// The cooldown in milliseconds.
     pub reuse_delay: i32,
-    /// Java `reuseDelayGroup` (default -1): skills sharing a positive group id
-    /// share one cooldown. Sent raw in `MagicSkillUse`/`SkillList` — the
-    /// client treats 0 as "every skill", so ungrouped must stay -1.
+    /// Skills with the same positive number share a cooldown. A skill without a group must
+    /// send -1, because the client takes 0 for every skill.
     pub reuse_delay_group: i32,
-    /// `<staticReuse>` (Java `Skill._staticReuse`, default false; **1297
-    /// skills on this dist set it**). A static-reuse skill's cooldown is its
-    /// raw `reuse_delay` — `CreatureStat.getReuseTime` returns before applying
-    /// the per-magic-type reuse rate — so no [`SkillEffect::Reuse`] buff can
-    /// shorten it.
+    /// The cooldown is fixed, so no buff can shorten it.
     pub static_reuse: bool,
     pub mp_consume: i32,
     pub mp_initial_consume: i32,
@@ -138,175 +94,94 @@ pub struct Skill {
     /// Force charges the caster needs and spends. A charge attack with 0 here
     /// spends all of them; see [`Skill::is_energy_attack`].
     pub charge_consume: i32,
-    /// `<dmgDirectlyToHp>`: the damage skips the target's CP. Backstab (30) is
-    /// the only carrier; official C4 has no such rule, Interlude does.
+    /// The damage skips the target's CP. Only Backstab (30) does this. Official C4 has no
+    /// such rule, but Interlude does.
     pub damage_directly_to_hp: bool,
-    /// `<withoutAction>` (Java `Skill._withoutAction`, default false). An
-    /// item skill flagged this way is fired instantly by
-    /// `ItemSkillsTemplate` (the `SkillCaster.triggerCast` branch) instead of
-    /// going through `useMagic`'s cast bar. Only four skills in the whole
-    /// dist set it, none in the Interlude ranges, but the flag is half of
-    /// Java's instant/cast decision so it is parsed rather than assumed.
+    /// An item with this skill works at once, without a cast.
     pub without_action: bool,
-    /// Java `isSuicideAttack` — its only consumer is `NpcData.parse`, which
-    /// routes the skill into the AI's SUICIDE bucket (cast below 30 % HP).
+    /// A monster only uses this skill when its HP is below 30 %.
     pub is_suicide_attack: bool,
-    /// `<itemConsumeId>`/`<itemConsumeCount>` (Java `Skill.getItemConsumeId`
-    /// / `getItemConsumeCount`, 0 = none) — the "reagent" the skill spends.
-    /// Read by `ItemSkillsTemplate.checkConsume` to decide whether the item
-    /// handler is the one that destroys the item.
+    /// The items that the cast uses up. 0 means none.
     pub item_consume_id: i32,
     pub item_consume_count: i32,
-    /// Seconds a landed buff/debuff lasts (Java `abnormalTime`); 0 for
-    /// instant/non-buff skills.
+    /// How long the buff lasts, in seconds. 0 for skills that work only once.
     pub abnormal_time: i32,
     pub abnormal_level: i32,
-    /// `<abnormalInstant>`: the six buff herbs (2280-2285).
+    /// Set for the six buff herbs (2280 to 2285).
     pub abnormal_instant: bool,
-    /// Raw `<abnormalType>` XML text (Java `AbnormalType` has ~500 entries —
-    /// only resolved to a client id, via `abnormal_type_client_id`, for the
-    /// handful `AbnormalStatusUpdate` actually needs so far).
+    /// The type of the buff. Buffs of the same type replace each other.
     pub abnormal_type: String,
-    /// Java `Skill.canBeDispelled()` (`<canBeDispelled>`, default true) — whether
-    /// the client's alt+click buff-cancel (`RequestDispel`) is allowed to strip it.
+    /// Whether the player can remove the buff in the client (`RequestDispel`).
     pub can_be_dispelled: bool,
-    /// Java `Skill.isDebuff()` (`<isDebuff>`, default false). A debuff can't be
-    /// self-dispelled via alt+click even when `can_be_dispelled` is set.
+    /// The player cannot remove a debuff.
     pub is_debuff: bool,
-    /// Java `Skill.isExcludedFromCheck()` (`<excludedFromCheck>`, default
-    /// false) — the first arm of `SkillTreeData.isSkillAllowed`: a skill
-    /// flagged here is legitimate no matter which tree does or does not list
-    /// it. On this dist the 86 flagged levels are the subclass certification
-    /// families (631–655, 799–804, 1956–1986), the Exalted line and the two
-    /// storage expansions — all learned by routes that are not class trees.
+    /// The character may have this skill even if it is in no class tree. Skills for
+    /// subclasses are an example.
     pub excluded_from_check: bool,
-    /// Java `Skill.isPvPOnly()` (`<isPvPOnly>`, default false): `checkPvpSkill`
-    /// refuses it on a target that is neither flagged nor a PK, outside a PvP
-    /// or siege zone. Two skills on this dist set it.
+    /// Only works on a player who is flagged or a player killer, or in a PvP or siege zone.
     pub is_pvp_only: bool,
-    /// `<isSharedWithSummon>` (default true): the community board gives the
-    /// buff to the player's summons as well.
+    /// The community board also gives the buff to the player's servitors.
     pub shared_with_summon: bool,
-    /// Java `Skill.isStayAfterDeath()` (`<stayAfterDeath>`, default false) — the
-    /// buff survives its holder's death (`EffectList
-    /// .stopAllEffectsExceptThoseThatLastThroughDeath`).
-    ///
-    /// Java's getter is `_stayAfterDeath || _irreplacableBuff ||
-    /// _isNecessaryToggle` — **one getter over three tags** — and all three are
-    /// folded into this field at parse (G34 S3). `<irreplacableBuff>` alone is
-    /// on 30 learnable skills, so reading only `<stayAfterDeath>` stripped the
-    /// clan/pledge and noblesse buffs on every death.
+    /// The buff stays after death. The game data has three ways to say this, and all of
+    /// them set this field.
     pub stay_after_death: bool,
-    /// Java `Skill.isRemovedOnDamage()` (`<removedOnDamage>`, default false) —
-    /// the buff drops the moment its holder takes damage
-    /// (`CreatureStatus.reduceHp` → `EffectList.stopEffectsOnDamage`). This is
-    /// what makes **sleep** a one-hit crowd control: 36 skills carry the tag on
-    /// this dist and most of them are `SLEEP`, the rest `HIDE`,
-    /// `FORCE_MEDITATION` and a few transforms. Without it a slept player stays
-    /// action-blocked while the mob beats on them.
+    /// The buff ends as soon as the creature takes damage. This is what wakes a sleeping
+    /// target.
     pub removed_on_damage: bool,
     pub effects: Vec<SkillEffect>,
-    /// Java `SkillOperateType.isSelfContinuous()` — true for `A3` alone.
-    /// Read only by [`active_buff::ActiveBuff::displayed`]; the effects themselves behave
-    /// exactly like any other active skill's.
+    /// The effects on the caster last as well. It only decides who sees the icon, see
+    /// [`active_buff::ActiveBuff::displayed`].
     pub self_continuous: bool,
-    /// Java `SkillOperateType.isNotBroadcastable()`, for the `AU` and `TG`
-    /// toggles: switching one on sends no `MagicSkillUse`. Java's predicate
-    /// names `T`, `A5` and `A6` as well; a plain `T` toggle keeps its
-    /// `MagicSkillUse` here (see `cast::request`), and this stays false for it.
+    /// Other players do not see this toggle being switched on.
     pub not_broadcastable: bool,
-    /// Java `Skill.isNecessaryToggle()` — a toggle that recasting does not
-    /// switch off; only a sibling in its toggle group replaces it.
+    /// Using the toggle again does not switch it off. Only another toggle of its group
+    /// replaces it.
     pub necessary_toggle: bool,
-    /// Java `SkillOperateType.isFlyType()` — set for the rush skills, whose
-    /// cast moves the caster (`cast::fly`). `None` for everything else.
+    /// The skill moves the caster, such as a rush.
     pub fly: Option<target::SkillFly>,
-    /// Java `EffectScope.SELF` (`<selfEffects>`) — applied to the **caster**,
-    /// as a separate `applyEffects(caster, caster, …)` after the target loop.
-    /// Blinding Blow 321, Sonic Rage 345, Raging Force 346, Vengeance 368,
-    /// Evade Shot 369, Critical Blow 409 all put a real self-buff here, and the
-    /// parser used to read only `<effects>` — so none of them landed.
+    /// What the skill does to the caster, after it has worked on the targets.
     pub self_effects: Vec<SkillEffect>,
-    /// Java `EffectScope.PVE` / `PVP` (`<pveEffects>`/`<pvpEffects>`) — applied
-    /// to the same target as `effects`, but only for the matching matchup:
-    /// `effector.isPlayable() && effected.isAttackable()` → PVE, else
-    /// `effector.isPlayable() && effected.isPlayable()` → PVP, else neither.
+    /// Extra effects on the target: `pve_effects` if a player or servitor hits a monster,
+    /// `pvp_effects` if it hits another player or servitor.
     pub pve_effects: Vec<SkillEffect>,
     pub pvp_effects: Vec<SkillEffect>,
-    /// Java `EffectScope.CHANNELING` (`<channelingEffects>`) — applied by the
-    /// `SkillChannelizer` tick to each swept target while a `CA1` cast runs
-    /// (Volcano's `MagicalAttack power=500`), never at cast finish.
+    /// What happens to the targets at every tick of a channeled skill (Volcano 1419).
     pub channeling_effects: Vec<SkillEffect>,
-    /// Java `EffectScope.END` (`<endEffects>`) — applied when the buff comes
-    /// **off**, as the last thing `EffectList` does on removal. Anchor (1170)
-    /// is the learnable carrier: its first stage holds the body rigid, and the
-    /// end-effect fires skill 6091 for the paralysis its own description
-    /// promises. Without it Anchor did half its job.
+    /// What happens when the buff ends. Anchor (1170) paralyzes the target then.
     pub end_effects: Vec<SkillEffect>,
-    /// Java `EffectScope.START` (`<startEffects>`) — applied to the primary
-    /// target once the cast has paid its costs (`SkillCaster.startCasting`),
-    /// before the cast bar runs. CT_0's carriers: the corpse summons'
-    /// `ConsumeBody` (1129, 1154) and the channelled symbols' `SummonNpc`
-    /// (Volcano 1419 and friends).
+    /// What happens when the cast starts, once its cost is paid. Some summons use up the
+    /// corpse this way.
     pub start_effects: Vec<SkillEffect>,
-    /// Java `mpPerChanneling` — MP drained per channeling tick, **defaulting
-    /// to `mpConsume`** (`set.getInt("mpPerChanneling", _mpConsume)`), so a
-    /// channeling skill without the tag still drains. Running dry aborts the
-    /// cast with SM 140.
+    /// The MP that each tick costs. Without a value in the game data it is `mp_consume`.
+    /// The cast ends when the MP runs out.
     pub mp_per_channeling: i32,
-    /// Java `Skill.getChannelingSkillId()` (`<channelingSkillId>`) — the skill a
-    /// channeler *applies to its targets* while the cast is held, as opposed to
-    /// `channeling_effects` which it applies directly.
-    ///
-    /// The distinction matters because the applied **level is the number of
-    /// distinct channelers** aimed at that target (capped at the channeled
-    /// skill's max level), which is the whole point of the mechanic: two
-    /// Warcryers holding Battle Stance 426 on the same ally stack it to Battle
-    /// Force 5104 level 2. `0` when the skill channels effects instead.
+    /// The skill that a channeled skill puts on its targets, 0 for none. Its level is the
+    /// number of players who channel it on the same target. Two Warcryers with Battle
+    /// Stance (426) give Battle Force level 2.
     pub channeling_skill_id: i32,
-    /// Java `channelingTickInterval` in ms (XML seconds × 1000; Java defaults
-    /// the raw value to 2000 s — dead for non-channeling skills, and every
-    /// channeler on this dist declares it).
+    /// The time between two ticks, in milliseconds.
     pub channeling_tick_ms: i32,
-    /// Java `channelingStart` in ms — delay before the first tick.
+    /// The time until the first tick, in milliseconds.
     pub channeling_start_ms: i32,
-    /// Java `<attributeType>`/`<attributeValue>` — the skill's element and its
-    /// flat attack contribution (Volcano is FIRE 20). Feeds
-    /// `Formulas.calcAttributeBonus`'s attack side; `None` = no element, and
-    /// the attacker's strongest POWER stat elects the element instead.
+    /// The element of the skill and how much it adds. Without one, the strongest element of
+    /// the attacker counts.
     pub attribute_type: Option<crate::model::stats::Element>,
     pub attribute_value: i32,
-    /// The enchant sub-level this instance was built for (0 = unenchanted;
-    /// 1001–3020 = an enchant-route step — PLAN_G19_SKILL_ENCHANT.md).
+    /// The enchant level of the skill. 0 is not enchanted, and the enchant routes use 1001
+    /// to 3020.
     pub sub_level: i32,
-    /// Java `Skill._conditionLists` — the parsed `<conditions>` /
-    /// `<targetConditions>` / `<passiveConditions>` blocks
-    /// (`SkillConditionScope.GENERAL` / `TARGET` / `PASSIVE`).
-    ///
-    /// **GENERAL and TARGET are both checked at cast**, in that order, by
-    /// `Skill.checkCondition` — the split exists for the datapack's benefit,
-    /// not the engine's, and Java evaluates them back to back. PASSIVE is read
-    /// by `Player.isSkillActive`-style gating instead: a passive skill whose
-    /// conditions fail contributes no stat modifiers.
-    ///
-    /// A condition name this port doesn't implement is **not** in these lists
-    /// — it is recorded by `SkillGaps` instead and the skill behaves as if it
-    /// weren't declared, which is what the port did for every condition before
-    /// G34 S1. See PLAN_G34_SKILL_PARITY.md §S1.
-    /// CT_0 `<basicProperty>` — the target base stat (`CON`, `MEN`, `WIT`,
-    /// `DEX`…) subtracted from the skill's landing chance in
-    /// `Formulas.calcEffectSuccess`; `NONE` lands outright.
+    /// The base stat of the target that lowers the chance of the debuff. `None` means that
+    /// it always works.
     pub basic_property: BasicProperty,
-    /// CT_0 `<ignoreShld>` — `calcShldUse(skill)` never blocks this skill.
+    /// A shield never blocks this skill.
     pub ignore_shield: bool,
     pub conditions: Vec<SkillCondition>,
     pub target_conditions: Vec<SkillCondition>,
     pub passive_conditions: Vec<SkillCondition>,
 }
 
-/// CT_0 `Skill.getBasicProperty()` — a `BaseStat`. `calcEffectSuccess`
-/// subtracts the target's value of it from the landing chance, and
-/// `calcEffectAbnormalTime` divides a debuff's duration by its bonus.
+/// The base stat that protects against a debuff. It lowers the chance and also shortens the
+/// debuff.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum BasicProperty {
     #[default]
@@ -347,9 +222,7 @@ impl BasicProperty {
     }
 }
 
-/// Java `SkillConditionPercentType` — the comparison a `Remain*Per` condition
-/// makes. `MORE` is `current >= amount`, `LESS` is `current <= amount`; both
-/// are inclusive, which matters for the skills that gate on exactly 100 %.
+/// How a condition compares a percentage. Both include the value itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum PercentType {
     More,
@@ -372,11 +245,8 @@ impl PercentType {
     }
 }
 
-/// Java `SkillConditionAffectType` — whose state a condition reads. Java's
-/// `BOTH` is declared but **no handler branches on it**: every `switch` in the
-/// condition handlers covers `CASTER` and `TARGET` and falls through to
-/// `return false` otherwise, so a `BOTH` condition refuses the cast outright.
-/// Ported as written.
+/// Whose state a condition looks at. No condition handles `Both`, so such a skill cannot be
+/// cast.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum AffectType {
     Both,
@@ -403,7 +273,6 @@ pub enum Vital {
     Cp,
 }
 
-/// Java `MountType`, as far as the mount conditions need it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum MountKind {
     Strider,
@@ -411,13 +280,7 @@ pub enum MountKind {
 }
 
 impl Default for Skill {
-    /// A blank skill: no effects, no costs, single-target, instant.
-    ///
-    /// Exists so struct literals can use `..Default::default()` and stop
-    /// breaking every time a field is added — adding `magic_critical_rate` once
-    /// churned 15 test files and was backed out partly for that reason. Only
-    /// the non-zero defaults below need thought; the rest are Java's own
-    /// zero/absent values.
+    /// A skill that does nothing. Tests start from it and set only what they need.
     fn default() -> Self {
         Self {
             trait_type: TraitType::None,
@@ -425,7 +288,6 @@ impl Default for Skill {
             id: 0,
             level: 1,
             name: String::new(),
-            // Java's own `getString("icon", …)` default.
             icon: String::from("icon.skill0000"),
             operate_type: OperateType::Active,
             is_continuous: false,
@@ -440,8 +302,7 @@ impl Default for Skill {
             fan_range: [0; 4],
             magic_type: 0,
             magic_level: 0,
-            // Java's "no declared rate", which several gates test for
-            // explicitly (a skill with -1 always lands and is never reflected).
+            // Always works.
             activate_rate: -1,
             lvl_bonus_rate: 0,
             effect_point: 0,
@@ -453,7 +314,7 @@ impl Default for Skill {
             hit_cancel_time: 0.0,
             cool_time: 0,
             reuse_delay: 0,
-            // Java's "no group" sentinel.
+            // No group.
             reuse_delay_group: -1,
             mp_consume: 0,
             mp_initial_consume: 0,
@@ -502,12 +363,11 @@ impl Default for Skill {
     }
 }
 
-/// Whether a landed effect takes one of the `MaxBuffAmount` places. Buffs, songs
-/// and dances share them (aCis `EffectList.isLimitExceeded`).
+/// Which kind of place a buff takes. Buffs, songs and dances share the `MaxBuffAmount`
+/// places, as in aCis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BuffSlot {
     Buff,
-    /// A dance/song (`isMagic == 3`).
     Dance,
     /// Debuff, toggle, passive or healing potion: takes no place.
     Uncapped,
@@ -517,10 +377,7 @@ pub enum BuffSlot {
 pub const HEALING_POTION_ABNORMAL_TYPE: &str = "HP_RECOVER";
 
 impl Skill {
-    /// Java `Skill.isDamage()`: `hasEffectType(MAGICAL_ATTACK, HP_DRAIN,
-    /// PHYSICAL_ATTACK, PHYSICAL_ATTACK_HP_LINK)` over every effect scope. The
-    /// CT_0 handlers answering those types are the magic, drain, physical,
-    /// energy and blow damage effects.
+    /// Whether the skill does direct damage.
     pub fn is_damage(&self) -> bool {
         self.effects
             .iter()
@@ -544,8 +401,8 @@ impl Skill {
             })
     }
 
-    /// Java `Skill.useSoulShot()`: a physical damage effect in any scope. Only
-    /// such a skill gets the soulshot bonus, spends the shot and recharges it.
+    /// Whether a soulshot makes the skill stronger. Only skills with physical damage use
+    /// one.
     pub fn uses_soulshot(&self) -> bool {
         self.effects
             .iter()
@@ -566,25 +423,19 @@ impl Skill {
             })
     }
 
-    /// Java `Skill.useSpiritShot()`.
     pub fn uses_spiritshot(&self) -> bool {
         self.magic_type == 1
     }
 
-    /// Java `Skill.isBad()`: `effectPoint < 0` (aggro/debuff/damage skills).
+    /// Whether the skill is an attack or a debuff.
     pub fn is_bad(&self) -> bool {
         self.effect_point < 0
     }
 
-    /// Java `Skill.getAffectLimit()` — the per-cast cap on how many targets a
-    /// scope may sweep up, rolled fresh each cast, or 0 for "no cap".
+    /// How many creatures this cast can hit, 0 for no limit.
     ///
-    /// The roll is `min + Rnd.get(max)`, **not** `Rnd.get(min..=max)`: Java
-    /// passes the *max* as the exclusive bound of a 0-based roll, so the
-    /// dist's common `5-12` yields 5..=16, and `10-10` yields 10..=19. That
-    /// reads like a datapack authoring assumption more than an intent, but it
-    /// is what the live server does, so it is reproduced exactly. `roll` takes
-    /// the exclusive bound, matching `World::roll`.
+    /// It is `min` plus a random number below `max`. The common `5-12` therefore gives 5 to
+    /// 16, not 5 to 12.
     pub fn affect_limit(&self, roll: impl FnOnce(i32) -> i32) -> i32 {
         let (min, max) = self.affect_limit;
         if min > 0 || max > 0 {
@@ -599,20 +450,18 @@ impl Skill {
         self.operate_type == OperateType::Active && !self.is_continuous
     }
 
-    /// Java `Skill.isStatic()` — `isMagic == 2`. A static skill's cast time and
-    /// reuse are fixed (no attack-speed scaling, no reuse-rate buff).
+    /// A static skill has a fixed cast time and cooldown.
     pub fn is_static(&self) -> bool {
         self.magic_type == 2
     }
 
-    /// Java `Skill.isDance()` — `isMagic == 3`, the dance/song pool.
+    /// Whether the skill is a dance or a song.
     pub fn is_dance(&self) -> bool {
         self.magic_type == 3
     }
 
-    /// Java `Skill.getBuffType()`, reduced to what the places need. A healing
-    /// potion takes no place, as on the official C4 server (`InfectedSkillBy`,
-    /// 0x504fd0).
+    /// Which kind of buff place the skill takes. A healing potion takes none, as on the
+    /// official C4 server.
     pub fn buff_slot(&self) -> BuffSlot {
         if matches!(
             self.operate_type,
@@ -629,10 +478,7 @@ impl Skill {
         }
     }
 
-    /// The id a reuse is tracked and broadcast under: the shared
-    /// `reuseDelayGroup` when one is set, else the skill's own id. Java's
-    /// `Skill._reuseHashCode` minus the level/sub-level dimensions —
-    /// `Player.reuses` is keyed per skill, not per level.
+    /// The id for the cooldown: the group if there is one, otherwise the skill itself.
     pub fn reuse_key(&self) -> i32 {
         if self.reuse_delay_group > 0 {
             self.reuse_delay_group
@@ -641,21 +487,8 @@ impl Skill {
         }
     }
 
-    /// The continuous stat-pump subset of `effects` — what lands as an
-    /// `ActiveBuff` (instant effects never enter a buff).
-    /// Java `Skill.hasEffectType(EffectType.HATE)` — whether any of this
-    /// skill's effects is an aggro-management one (`DeleteHate`,
-    /// `DeleteHateOfMe`, `DeleteTopAgro`).
-    ///
-    /// `hasEffectType` scans **every** effect scope (`_effectLists.values()`),
-    /// not just `<effects>`, so this does too. The one gate that reads it is
-    /// `SkillCaster.callSkill`'s `EVT_ATTACKED` notify: a skill that exists to
-    /// *shed* aggro must not wake the mob it was cast at. The hate *addition*
-    /// beside it (`addDamageHate(caster, 0, -effectPoint)`) is **not** gated —
-    /// only the AI wake is.
-    ///
-    /// `DeleteTopAgro` has no port variant: its sole carrier is Mischief
-    /// (10526), an off-chronicle skill no class learns.
+    /// Whether the skill makes a monster forget its hate. Such a skill must not make the
+    /// monster attack the caster.
     pub fn has_hate_effect(&self) -> bool {
         [
             &self.effects,
@@ -674,14 +507,10 @@ impl Skill {
         })
     }
 
-    /// OR of the [`effect_flag`] bits this skill's effects contribute — Java's
-    /// `AbstractEffect.getEffectFlags()` summed over the effect list.
+    /// The states that the skill puts on its target, see [`effect_flag`].
     pub fn effect_flags(&self) -> u32 {
         self.effects.iter().fold(0, |acc, e| {
             acc | match e {
-                // Java splits these into BLOCK_ACTIONS vs
-                // CONDITIONAL_BLOCK_ACTIONS, but `hasBlockActions()` ORs them,
-                // so a single bit is behaviourally identical here.
                 SkillEffect::BlockActions { .. } => effect_flag::BLOCK_ACTIONS,
                 SkillEffect::Root => effect_flag::ROOTED,
                 SkillEffect::Mute => effect_flag::MUTED,
@@ -693,20 +522,13 @@ impl Skill {
                 SkillEffect::Betray => effect_flag::BETRAYED,
                 SkillEffect::ResurrectionSpecial { .. } => effect_flag::RESURRECTION_SPECIAL,
                 SkillEffect::SilentMove => effect_flag::SILENT_MOVE,
-                // `ChameleonRest.getEffectFlags()` returns SILENT_MOVE **and**
-                // RELAXING. The stealth half is what the skill is for — resting
-                // under it hides you from a monster's pre-emptive aggro — and
-                // it is the half with a consumer here; `RELAXING` is read in
-                // Java only by `Player.standUp`, which this port expresses
-                // through `sit_stand::stop_relaxing` instead.
+                // While resting, aggressive monsters do not notice the player.
                 SkillEffect::ChameleonRest { .. } => effect_flag::SILENT_MOVE,
                 SkillEffect::FakeDeath { .. } => {
                     effect_flag::FAKE_DEATH | effect_flag::FOOLS_MONSTERS
                 }
                 SkillEffect::NoblesseBless => effect_flag::NOBLESS_BLESSING,
-                // G34 S3 — flag-only effects: the whole mechanic is the bit,
-                // so `apply_skill_effects`' empty-effects guard keeps them
-                // alive via `has_state_flag` and nothing else is needed.
+                // These effects do nothing but set their bit.
                 SkillEffect::BuffBlock => effect_flag::BUFF_BLOCK,
                 SkillEffect::Passive => effect_flag::PASSIVE,
                 SkillEffect::DamageBlock { block_hp, block_mp } => {
@@ -733,27 +555,9 @@ impl Skill {
             .iter()
             .flat_map(|e| match e {
                 SkillEffect::StatModifier(m) => vec![*m],
-                // `VampiricAttack.pump` grants **two** values, which is why this
-                // is a `flat_map`: the absorb percentage (Java stores
-                // `amount / 100`) and the `amount · chance` term the chance
-                // finalizer divides back out.
-                // `PolearmSingleTarget.onStart` is `addFixedValue(stat, 1.0)`
-                // and `onExit` removes it. Expressed as an ordinary additive 1
-                // so it rides the buff lifecycle that already merges and
-                // unmerges every other stat grant — nothing else on this dist
-                // touches the stat, so `fixed` and `add` are indistinguishable
-                // at the one read site (`> 0`).
                 SkillEffect::PolearmSingleTarget => {
                     vec![one(Stat::PhysicalPolearmTargetSingle, 1.0)]
                 }
-                // `ReflectSkill.pump` is `mergeAdd(stat, amount)` — an ordinary
-                // additive stat contribution that happens to have its own
-                // handler class in Java rather than being an
-                // `AbstractStatEffect`. Expressed here as the equivalent
-                // `StatModifierEffect` so it rides the existing buff/passive
-                // pipeline instead of needing its own plumbing.
-                // `DamageShield`/`VampiricAttack` are the same shape: Java
-                // handlers that only `pump` additive stats.
                 SkillEffect::DamageShield { amount } => {
                     vec![one(Stat::ReflectDamagePercent, *amount)]
                 }

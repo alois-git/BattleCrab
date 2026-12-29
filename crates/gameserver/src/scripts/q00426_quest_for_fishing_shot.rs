@@ -1,16 +1,15 @@
-//! Quest for Fishing Shot (426) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00426_QuestForFishingShot/Q00426_QuestForFishingShot.java`.
+//! Quest 426: Quest for Fishing Shot.
 //!
-//! Sweet fluid drops for the fishing guild members, who trade it for
-//! fishing shots through their own pages.
+//! Monsters drop sweet fluid for the members of the fishing guild, who trade it for fishing
+//! shots on their own pages.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
 
 // NPCs: the fishermen's guild members.
 const GUILD_MEMBERS: [i32; 22] = [
-    31562, 31563, 31564, 31565, 31566, 31567, 31568, 31569, 31570, 31571, 31572, 31573, 31574, 31575, 31576, 31577,
-    31578, 31579, 31696, 31697, 31989, 32007,
+    31562, 31563, 31564, 31565, 31566, 31567, 31568, 31569, 31570, 31571, 31572, 31573, 31574,
+    31575, 31576, 31577, 31578, 31579, 31696, 31697, 31989, 32007,
 ];
 // Items
 const SWEET_FLUID: i32 = 7586;
@@ -346,7 +345,12 @@ impl QuestScript for Q00426QuestForFishingShot {
         match ctx.state() {
             state::CREATED => htmltext = "01.htm".into(),
             state::STARTED => {
-                htmltext = if ctx.has_quest_items(&[SWEET_FLUID]) { "05.htm" } else { "04.htm" }.into();
+                htmltext = if ctx.has_quest_items(&[SWEET_FLUID]) {
+                    "05.htm"
+                } else {
+                    "04.htm"
+                }
+                .into();
             }
             _ => {}
         }

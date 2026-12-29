@@ -1,5 +1,4 @@
-//! Magnificent Feast (378) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00378_GrandFeast/Q00378_GrandFeast.java`.
+//! Quest 378: Magnificent Feast.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -61,8 +60,6 @@ impl QuestScript for Q00378GrandFeast {
         &[RANSPO]
     }
 
-
-
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
         let mut htmltext = event.to_string();
         if !ctx.has_qs() {
@@ -117,12 +114,22 @@ impl QuestScript for Q00378GrandFeast {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30594-0.htm" } else { "30594-1.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30594-0.htm"
+                } else {
+                    "30594-1.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "30594-3.htm".into(),
                 2 => {
-                    htmltext = if ctx.has_quest_items(&[MUSICAL_SCORE]) { "30594-5a.htm" } else { "30594-5.htm" }.into();
+                    htmltext = if ctx.has_quest_items(&[MUSICAL_SCORE]) {
+                        "30594-5a.htm"
+                    } else {
+                        "30594-5.htm"
+                    }
+                    .into();
                 }
                 3 => htmltext = "30594-7.htm".into(),
                 4 => {

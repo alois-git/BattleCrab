@@ -1,9 +1,8 @@
-//! `l2r-tools export-icon` — pull item icons out of the client as PNGs.
+//! `l2r-tools export-icon`: saves item icons from the client as PNG files. The work is done
+//! in [`utx`].
 //!
-//! See [`utx`] for the package format; this module is only flags,
-//! grouping by package so each `.utx` is opened once, and file writing.
-//! Output names are lowercased — Unreal treats names case-insensitively, so
-//! nothing collides, and the dashboard gets stable paths to link against.
+//! The icons are grouped by package, so each `.utx` is opened once. File names are in
+//! lowercase, because the client ignores case.
 
 use rayon::prelude::*;
 use std::collections::BTreeMap;

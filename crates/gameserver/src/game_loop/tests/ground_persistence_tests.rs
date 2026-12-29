@@ -1,11 +1,6 @@
-//! `General.ini`'s ground-item persistence and item write-path keys —
-//! `SaveDroppedItem` and its three companions, `MultipleItemDrop`,
-//! `DestroyAllItems`, `UpdateItemsOnCharStore`.
-//!
-//! The four `*DroppedItem*` keys are all **off** on this dist, so the visible
-//! behaviour is unchanged by wiring them. What the tests pin is the other
-//! branch: an operator who turns `SaveDroppedItem` on gets ground items that
-//! survive a restart, with the right amount of lifetime left.
+//! The settings of `General.ini` for items on the ground and for saving items.
+//! `SaveDroppedItem` is off by default. When it is on, items on the ground survive a
+//! restart.
 
 use super::*;
 use crate::db::GroundItemRow;
@@ -84,12 +79,8 @@ fn a_stored_ground_item_comes_back_where_it_lay() {
     assert_eq!(pos, (11_000, 22_000, -3_000));
 }
 
-/// **The decay clock is resumed, not restarted.** `drop_time` is wall-clock
-/// because ticks do not survive a restart; an item that lay for most of its
-/// lifetime must decay almost at once, not get a fresh full term.
-///
-/// Asserted as an inequality against the full term rather than an exact tick,
-/// because the fixture cannot control the millisecond the row is read.
+/// `drop_time` is a real date, because ticks start again with the server. An item that was
+/// on the ground for a long time therefore disappears soon after the restart.
 #[test]
 fn a_restored_item_keeps_only_the_lifetime_it_had_left() {
     let (mut world, _db_rx) = ground_world();
@@ -131,8 +122,7 @@ fn a_restored_item_keeps_only_the_lifetime_it_had_left() {
     );
 }
 
-/// `drop_time == -1` is Java's protected flag — the item was never on the
-/// auto-destroy list, and reloading it must not put it there.
+/// A `drop_time` of -1 marks an item that never disappears.
 #[test]
 fn a_protected_row_is_restored_without_a_decay() {
     let (mut world, _db_rx) = ground_world();
@@ -155,9 +145,7 @@ fn a_protected_row_is_restored_without_a_decay() {
     );
 }
 
-/// A row whose template has left the datapack is dropped rather than spawned —
-/// Java's `getTemplate() == null` guard on the same path. Without it the item
-/// becomes a ground entity nobody can pick up or describe.
+/// Nobody could pick up an item without a template.
 #[test]
 fn a_row_for_an_unknown_item_is_discarded() {
     let (mut world, _db_rx) = ground_world();
@@ -176,9 +164,6 @@ fn a_row_for_an_unknown_item_is_discarded() {
     assert!(ground_ids(&mut world).is_empty());
 }
 
-/// `SaveDroppedItem = False` (the dist) — the gather is a no-op, so no command
-/// is queued at all. Java's `run()` returns before touching the table, and its
-/// `save()`/`removeObject()` never populate the set either.
 #[test]
 fn nothing_is_stored_while_the_key_is_off() {
     let (mut world, mut db_rx) = ground_world();
@@ -201,12 +186,8 @@ fn nothing_is_stored_while_the_key_is_off() {
     );
 }
 
-/// `MultipleItemDrop` (**True** here) splits a non-stackable into one instance
-/// per unit. Its off branch is **lossy**, not merging: Java breaks out of the
-/// loop on the first pass, creating one unit and discarding the rest.
-///
-/// Both branches are asserted because the lossy one is the surprising half, and
-/// because a stackable must be unaffected either way.
+/// With `MultipleItemDrop` off, only one piece of an item that does not stack is created
+/// and the rest is lost. Items that stack are not affected.
 #[test]
 fn multiple_item_drop_splits_non_stackables_and_its_off_branch_loses_the_rest() {
     for (key, expect_units) in [(true, 5), (false, 1)] {
@@ -234,16 +215,9 @@ fn multiple_item_drop_splits_non_stackables_and_its_off_branch_loses_the_rest() 
     }
 }
 
-/// `UpdateItemsOnCharStore` selects whether the periodic save writes the item
-/// half. It has to be a flag on the payload rather than an empty item list,
-/// because the write is delete-then-reinsert: an empty list would delete
-/// everything the character owns.
-///
-/// **Scope of this test:** it pins the flag the game thread computes, not the
-/// DB thread's use of it. Sabotaging `store_player`'s `if s.store_items` leaves
-/// this green — the write lives behind a channel and a real database, which the
-/// unit fixtures do not reach. `char_persistence` is where that side is
-/// exercised, and it stores unconditionally.
+/// Saving items deletes the old rows first. An empty item list would therefore delete
+/// everything the character owns, so the save needs a flag. This only tests the flag and
+/// not the database.
 #[test]
 fn update_items_on_char_store_selects_whether_the_save_carries_items() {
     for key in [true, false] {

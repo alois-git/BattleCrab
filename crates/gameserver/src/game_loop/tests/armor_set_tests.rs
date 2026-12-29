@@ -1,15 +1,8 @@
-//! `ArmorSetData` — the set bonuses a player gets for wearing matching armor.
+//! Bonuses for wearing a complete armor set, tested with the real data.
 //!
-//! Driven against the **real dist data** rather than fixtures, because the
-//! whole point of the port is the sets a player can actually assemble here,
-//! and a synthetic set would not prove the parser reads them.
-//!
-//! CT_0's `stats/armorsets/d_grade.xml` set 3 (Mithril Heavy) is the workhorse:
-//! `<chest>` Mithril Breastplate 58, `<legs>` Mithril Gaiters 59, `<head>`
-//! Helmet 47, `<shield>` Hoplon 628, and four skills that between them exercise
-//! every gate — two `<skill>` (`3006`, `3502`), one `<shield_skill>` (`3543`)
-//! and one `<enchant6skill>` (`3611`). CT_0 `ArmorSet.containAll` needs every
-//! listed piece, and `isEnchanted6` every listed piece at +6.
+//! Most tests use the Mithril Heavy set: breastplate 58, gaiters 59, helmet 47 and the
+//! shield Hoplon 628. It has two plain skills (3006, 3502), one that needs the shield
+//! (3543) and one that needs every piece at +6 (3611).
 
 use super::*;
 
@@ -20,7 +13,7 @@ use crate::model::inventory::Inventory;
 const PLAYER: i32 = 8001;
 const CID: u32 = 1;
 
-// CT_0 set 3 — Mithril Heavy (`stats/armorsets/d_grade.xml`).
+// The Mithril Heavy set.
 const HELMET: i32 = 47;
 const BREASTPLATE: i32 = 58;
 const GAITERS: i32 = 59;
@@ -85,8 +78,6 @@ fn set_enchant(world: &mut World, item_id: i32, level: i32) {
     );
 }
 
-/// **The headline.** A set's passives arrive only once `minimumPieces` are
-/// worn, and leave the moment the set breaks.
 #[test]
 fn set_passives_arrive_on_the_last_piece_and_leave_with_the_first() {
     let (mut world, _db, _l) = armor_set_world();
@@ -112,10 +103,7 @@ fn set_passives_arrive_on_the_last_piece_and_leave_with_the_first() {
     );
 }
 
-/// `optional="true"` — the skill needs one of the set's `<optionalItems>` (the
-/// shield) on top of the required pieces. Getting the two `<item>` lists
-/// confused would either grant this with no shield or count the shield toward
-/// `minimumPieces`.
+/// The shield is not a required piece of the set. It only adds its own skill.
 #[test]
 fn the_optional_shield_gates_its_own_skill() {
     let (mut world, _db, _l) = armor_set_world();
@@ -150,8 +138,6 @@ fn the_optional_shield_gates_its_own_skill() {
     );
 }
 
-/// **The gap that started this.** `minimumEnchant` is a floor on the set's
-/// *lowest* piece, not on any one of them — a +6/+6/+5 set does not qualify.
 #[test]
 fn the_plus_six_skill_needs_every_piece_at_six() {
     let (mut world, _db, _l) = armor_set_world();
@@ -185,9 +171,7 @@ fn the_plus_six_skill_needs_every_piece_at_six() {
     );
 }
 
-/// Flat base-stat bonuses (`<str>`/`<con>`/…), folded into `BaseStats` the way
-/// a henna is. CT_0's `stats/armorsets/a_grade.xml` set 40 (Tallum Heavy) is
-/// STR +2 / CON −2 over chest 2382, head 547, gloves 5768 and feet 5780.
+/// The Tallum Heavy set gives STR +2 and CON -2.
 #[test]
 fn a_complete_set_adds_its_flat_base_stats() {
     let (mut world, _db, _l) = armor_set_world();
@@ -230,10 +214,7 @@ fn a_complete_set_adds_its_flat_base_stats() {
     );
 }
 
-/// Java grants set skills with `addSkill(skill, false)` — `store = false`, so
-/// they never reach `character_skills`. Here the whole `SkillBook` is
-/// persisted, so the filter is what keeps them out; without it a set bonus
-/// would become permanent the first time the character was saved.
+/// A saved set skill would stay with the character for good.
 #[test]
 fn set_skills_never_reach_the_persisted_skill_book() {
     let (mut world, _db, _l) = armor_set_world();
@@ -258,12 +239,7 @@ fn set_skills_never_reach_the_persisted_skill_book() {
     );
 }
 
-/// A character who logs out wearing a set must log back in still wearing its
-/// bonus. This is the exact shape that regressed for augment options — worn
-/// gear contributed nothing through a relog because only the equip listener
-/// ever applied it — and set skills are more exposed, because they are
-/// *stripped from the loaded rows* on the way in and exist only if something
-/// re-derives them.
+/// Set skills are not saved, so the login must add them again.
 #[test]
 fn a_worn_set_survives_a_relog() {
     use crate::db::ItemRow;
@@ -308,11 +284,6 @@ fn a_worn_set_survives_a_relog() {
     );
 }
 
-/// Pin what the dist actually loads. `armor_set_world`'s `is_empty` check would
-/// pass on a parser that read one set out of 51: CT_0 ships 51 live `<set>`s
-/// across `stats/armorsets/*.xml` (57 written, 6 "reserved slot" sets in
-/// c_grade.xml / d_grade.xml commented out), and `ArmorSetData` keeps every
-/// one (it refuses a duplicate chest id, and there is none).
 #[test]
 fn the_dist_armor_sets_load_as_censused() {
     let (world, _db, _l) = armor_set_world();

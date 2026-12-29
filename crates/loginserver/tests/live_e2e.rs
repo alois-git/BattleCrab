@@ -1,6 +1,5 @@
-//! Live end-to-end check against a running Rust LS (port 2106) with the real
-//! Java GS registered. Ignored by default — run explicitly:
-//! `cargo test -p loginserver --test live_e2e -- --ignored`
+//! Checks a running login server (port 2106) with a real game server registered. Ignored by
+//! default. Run it with `cargo test -p loginserver --test live_e2e -- --ignored`.
 
 mod common;
 

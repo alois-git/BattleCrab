@@ -1,9 +1,8 @@
-//! A Clan's Reputation (510) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00510_AClansPrestige/Q00510_AClansPrestige.java`.
+//! Quest 510: A Clan's Reputation.
 //!
-//! A clan leader of a level-5+ clan collects claws from the Imperial Tomb
-//! monsters (any clan member's kill counts while the leader is near) and
-//! trades them with Valdis for 100 reputation each.
+//! The leader of a clan of level 5 or higher collects claws from the monsters of the
+//! Imperial Tomb and trades them with Valdis for 100 reputation each. Kills of any clan
+//! member count while the leader is near.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -54,7 +53,11 @@ impl QuestScript for Q00510AClansPrestige {
         if !ctx.has_qs() {
             return Some(event.to_string());
         }
-        if event == "31331-3.htm" && ctx.is_created() && ctx.is_clan_leader() && ctx.clan_level() >= 5 {
+        if event == "31331-3.htm"
+            && ctx.is_created()
+            && ctx.is_clan_leader()
+            && ctx.clan_level() >= 5
+        {
             ctx.start_quest();
         } else if event == "31331-6.htm" && ctx.is_started() {
             ctx.exit_quest(true, true);
@@ -79,7 +82,8 @@ impl QuestScript for Q00510AClansPrestige {
                 if ctx.is_cond(1) {
                     let count = ctx.quest_items_count(CLAW);
                     if count > 0 {
-                        let reward = CLAN_POINTS_REWARD.saturating_mul(i32::try_from(count).unwrap_or(i32::MAX));
+                        let reward = CLAN_POINTS_REWARD
+                            .saturating_mul(i32::try_from(count).unwrap_or(i32::MAX));
                         ctx.take_items(CLAW, -1);
                         ctx.add_clan_quest_reputation(reward);
                         htmltext = "31331-7.htm".into();
@@ -94,8 +98,7 @@ impl QuestScript for Q00510AClansPrestige {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // `getClanLeaderQuestState` already requires the leader within
-        // `AltPartyRange` of the monster, which is Java's second check too.
+        // The leader is already known to be within `AltPartyRange` of the monster.
         let Some(leader) = ctx.clan_leader_quest_holder() else {
             return;
         };

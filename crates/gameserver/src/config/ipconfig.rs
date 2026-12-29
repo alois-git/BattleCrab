@@ -1,11 +1,9 @@
-//! Port of `Config.IPConfigData` — the game server's network configuration:
-//! the (subnet, host) pairs advertised to the login server so it can hand each
-//! client the right game-server address for its network (`ServerList`).
+//! The addresses under which clients can reach this server. The login server gives each
+//! client the address that fits its network.
 //!
-//! Manual mode: `config/ipconfig.xml` (copy of the shipped `ipconfig-default.xml`)
-//! lists `<define subnet="a.b.c.d/n" address="x.x.x.x"/>` entries plus a default
-//! `<gameserver address="...">`. Automatic mode (no file): enumerate the host's
-//! network interfaces into subnet→address pairs and add `0.0.0.0/0` → external IP.
+//! With `config/ipconfig.xml`, the file lists the networks and their addresses. Without it,
+//! they are found from the network interfaces of the computer, and all other clients get
+//! the external IP address.
 
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, TcpStream, ToSocketAddrs};
@@ -17,7 +15,7 @@ use tracing::{info, warn};
 
 pub const IPCONFIG_FILE: &str = "config/ipconfig.xml";
 
-/// Parallel subnet/host lists, exactly like Java's `_subnets`/`_hosts`.
+/// The two lists belong together: `hosts[i]` is the address for `subnets[i]`.
 pub struct IpConfig {
     subnets: Vec<String>,
     hosts: Vec<String>,
@@ -44,7 +42,7 @@ impl IpConfig {
         cfg
     }
 
-    /// (subnet, host) pairs for `AuthRequest`; Java's empty-list fallbacks apply.
+    /// The pairs of network and address, with a fallback if there are none.
     pub fn pairs(&self) -> Vec<(String, String)> {
         if self.subnets.is_empty() {
             return vec![("0.0.0.0/0".to_string(), "127.0.0.1".to_string())];
@@ -147,8 +145,8 @@ fn mask_network(ip: Ipv4Addr, mask: Ipv4Addr) -> Ipv4Addr {
     Ipv4Addr::from(u32::from(ip) & u32::from(mask))
 }
 
-/// Best-effort external IP (Java uses `https://checkip.amazonaws.com/`). We use
-/// plain HTTP with a short timeout so boot never hangs; `None` on any failure.
+/// Asks a web service for the external IP address. The timeout is short, so that the boot
+/// never waits long.
 fn fetch_external_ip() -> Option<String> {
     let timeout = Duration::from_millis(1500);
     let addr = ("checkip.amazonaws.com", 80)
@@ -198,7 +196,7 @@ mod tests {
         );
     }
 
-    /// Parse the shipped `ipconfig.xml` format (defines + default address).
+    /// Reads the file as it is delivered.
     fn parse_str(xml: &str) -> IpConfig {
         // Exercise the same parsing logic via a temp file.
         let dir = std::env::temp_dir().join(format!("l2r_ipcfg_{}", std::process::id()));

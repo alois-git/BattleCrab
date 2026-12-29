@@ -1,17 +1,12 @@
-//! Tests of the CT_0 reference quest ports (Q001, Q037, Q300, Q370, Q401,
-//! Q641, Q652) and of the CT_0 quest-framework semantics they rely on
-//! (ScriptLink chooser, script timers, item rates, showResult).
+//! Tests of quests 1, 37, 300, 370, 401, 641 and 652, and of the quest engine: the list of
+//! quests, script timers, item rates and results.
 //!
-//! These are the test patterns `docs/pure-interlude/quest_port_brief.md`
-//! points porters at: drive the quest through the real bypasses the CT_0
-//! htmls use (`npc_<oid>_Script <Name>` to talk, the bare `Script <Name>
-//! <event>` for buttons) and compare the served page with the shipped file.
+//! They play the quests through the links of the pages (`npc_<oid>_Script <Name>` to talk,
+//! `Script <Name> <event>` for a button) and compare the answer with the page on disk.
 
 use super::*;
 
-// ---------------------------------------------------------------------------
-// Q00001 Letters of Love — plain talk chain
-// ---------------------------------------------------------------------------
+// Q00001 Letters of Love: a plain chain of talks
 
 #[test]
 fn q00001_letters_of_love_full_chain() {
@@ -32,7 +27,10 @@ fn q00001_letters_of_love_full_chain() {
     add_test_npc(&mut world, roxxy, 30006, "Folk", 5, 60, 0, 0);
     add_test_npc(&mut world, baulro, 30033, "Folk", 5, 70, 0, 0);
 
-    assert_eq!(talk(&mut world, &mut rx, darin, Q), Some(page(Q, "30048-02.htm", darin)));
+    assert_eq!(
+        talk(&mut world, &mut rx, darin, Q),
+        Some(page(Q, "30048-02.htm", darin))
+    );
     // A page-only button is echoed back as the page.
     assert_eq!(
         event(&mut world, &mut rx, Q, "30048-03.htm"),
@@ -45,14 +43,23 @@ fn q00001_letters_of_love_full_chain() {
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(1));
     assert_eq!(item_count(&world, PLAYER, 687), 1);
 
-    assert_eq!(talk(&mut world, &mut rx, roxxy, Q), Some(page(Q, "30006-01.htm", roxxy)));
+    assert_eq!(
+        talk(&mut world, &mut rx, roxxy, Q),
+        Some(page(Q, "30006-01.htm", roxxy))
+    );
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(2));
     assert_eq!(item_count(&world, PLAYER, 687), 0);
     assert_eq!(item_count(&world, PLAYER, 688), 1);
 
-    assert_eq!(talk(&mut world, &mut rx, darin, Q), Some(page(Q, "30048-08.htm", darin)));
+    assert_eq!(
+        talk(&mut world, &mut rx, darin, Q),
+        Some(page(Q, "30048-08.htm", darin))
+    );
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(3));
-    assert_eq!(talk(&mut world, &mut rx, baulro, Q), Some(page(Q, "30033-01.htm", baulro)));
+    assert_eq!(
+        talk(&mut world, &mut rx, baulro, Q),
+        Some(page(Q, "30033-01.htm", baulro))
+    );
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(4));
 
     drain(&mut rx);
@@ -64,9 +71,11 @@ fn q00001_letters_of_love_full_chain() {
     assert_eq!(item_count(&world, PLAYER, 1080), 0);
     assert!(quest_completed(&world, PLAYER, Q), "one-time quest");
 
-    // Completed → `data/html/alreadycompleted.htm`.
     let html = talk(&mut world, &mut rx, darin, Q).unwrap();
-    assert!(html.contains("already") || html.contains("completed"), "{html}");
+    assert!(
+        html.contains("already") || html.contains("completed"),
+        "{html}"
+    );
 }
 
 #[test]
@@ -74,14 +83,18 @@ fn q00001_level_1_is_turned_away_and_cannot_force_the_start() {
     const Q: &str = "Q00001_LettersOfLove";
     let (mut world, mut rx) = world_with_player(1);
     add_test_npc(&mut world, NPC_OID, 30048, "Folk", 5, 50, 0, 0);
-    assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(page(Q, "30048-01.htm", NPC_OID)));
+    assert_eq!(
+        talk(&mut world, &mut rx, NPC_OID, Q),
+        Some(page(Q, "30048-01.htm", NPC_OID))
+    );
     event(&mut world, &mut rx, Q, "30048-06.htm");
-    assert_eq!(quest_state(&world, PLAYER, Q), Some(model::quest::state::CREATED));
+    assert_eq!(
+        quest_state(&world, PLAYER, Q),
+        Some(model::quest::state::CREATED)
+    );
 }
 
-// ---------------------------------------------------------------------------
-// Q00037 Make Formal Wear — item craft
-// ---------------------------------------------------------------------------
+// Q00037 Make Formal Wear: crafting
 
 #[test]
 fn q00037_make_formal_wear_crafts_the_suit() {
@@ -106,17 +119,25 @@ fn q00037_make_formal_wear_crafts_the_suit() {
     add_test_npc(&mut world, jeremy, 31521, "Folk", 5, 70, 0, 0);
     add_test_npc(&mut world, mist, 31627, "Folk", 5, 80, 0, 0);
 
-    assert_eq!(talk(&mut world, &mut rx, alexis, Q), Some(page(Q, "30842-0.htm", alexis)));
+    assert_eq!(
+        talk(&mut world, &mut rx, alexis, Q),
+        Some(page(Q, "30842-0.htm", alexis))
+    );
     event(&mut world, &mut rx, Q, "30842-1.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(1));
 
-    assert_eq!(talk(&mut world, &mut rx, leikar, Q), Some(page(Q, "31520-0.htm", leikar)));
+    assert_eq!(
+        talk(&mut world, &mut rx, leikar, Q),
+        Some(page(Q, "31520-0.htm", leikar))
+    );
     event(&mut world, &mut rx, Q, "31520-1.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(2));
     assert_eq!(item_count(&world, PLAYER, 7164), 1);
 
-    // Jeremy is talked to while the ring is held → 31521-0; the swap button.
-    assert_eq!(talk(&mut world, &mut rx, jeremy, Q), Some(page(Q, "31521-0.htm", jeremy)));
+    assert_eq!(
+        talk(&mut world, &mut rx, jeremy, Q),
+        Some(page(Q, "31521-0.htm", jeremy))
+    );
     event(&mut world, &mut rx, Q, "31521-1.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(3));
     assert_eq!(item_count(&world, PLAYER, 7160), 1);
@@ -135,25 +156,33 @@ fn q00037_make_formal_wear_crafts_the_suit() {
 
     // Without the three ingredients the button shows its page but does nothing.
     event(&mut world, &mut rx, Q, "31520-5.htm");
-    assert_eq!(quest_cond(&world, PLAYER, Q), Some(6), "guard: ingredients missing");
+    assert_eq!(
+        quest_cond(&world, PLAYER, Q),
+        Some(6),
+        "guard: ingredients missing"
+    );
     for item in [7076, 7077, 7078] {
         inventory::add_inventory_item(&mut world, PLAYER, item, 1).unwrap();
     }
-    assert_eq!(talk(&mut world, &mut rx, leikar, Q), Some(page(Q, "31520-4.htm", leikar)));
+    assert_eq!(
+        talk(&mut world, &mut rx, leikar, Q),
+        Some(page(Q, "31520-4.htm", leikar))
+    );
     event(&mut world, &mut rx, Q, "31520-5.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(7));
 
     inventory::add_inventory_item(&mut world, PLAYER, 7113, 1).unwrap();
-    assert_eq!(talk(&mut world, &mut rx, leikar, Q), Some(page(Q, "31520-6.htm", leikar)));
+    assert_eq!(
+        talk(&mut world, &mut rx, leikar, Q),
+        Some(page(Q, "31520-6.htm", leikar))
+    );
     event(&mut world, &mut rx, Q, "31520-7.htm");
     assert_eq!(item_count(&world, PLAYER, 6408), 1, "formal wear");
     assert_eq!(item_count(&world, PLAYER, 7113), 0);
     assert!(quest_completed(&world, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
-// Q00300 Hunting Leto Lizardman — repeatable party collection
-// ---------------------------------------------------------------------------
+// Q00300 Hunting Leto Lizardman: a party collects, and the quest can be repeated
 
 #[test]
 fn q00300_party_member_with_the_quest_is_credited_for_the_killers_kill() {
@@ -184,10 +213,16 @@ fn q00300_sixty_bracelets_then_a_repeatable_turn_in() {
     let (mut world, mut rx) = world_with_player(34);
     add_quest_items(
         &mut world,
-        &[(7139, "Bracelet of Lizardman", true), (1867, "Animal Skin", false)],
+        &[
+            (7139, "Bracelet of Lizardman", true),
+            (1867, "Animal Skin", false),
+        ],
     );
     add_test_npc(&mut world, NPC_OID, 30126, "Folk", 5, 50, 0, 0);
-    assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(page(Q, "30126-02.htm", NPC_OID)));
+    assert_eq!(
+        talk(&mut world, &mut rx, NPC_OID, Q),
+        Some(page(Q, "30126-02.htm", NPC_OID))
+    );
     event(&mut world, &mut rx, Q, "30126-03.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(1));
 
@@ -195,9 +230,16 @@ fn q00300_sixty_bracelets_then_a_repeatable_turn_in() {
     // Solo: no pick roll, the drop roll only.
     kill_mob(&mut world, NPC_OID + 10, 20582, 36, 0);
     assert_eq!(item_count(&world, PLAYER, 7139), 60);
-    assert_eq!(quest_cond(&world, PLAYER, Q), Some(2), "60th bracelet → cond 2");
+    assert_eq!(
+        quest_cond(&world, PLAYER, Q),
+        Some(2),
+        "60th bracelet → cond 2"
+    );
 
-    assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(page(Q, "30126-04.htm", NPC_OID)));
+    assert_eq!(
+        talk(&mut world, &mut rx, NPC_OID, Q),
+        Some(page(Q, "30126-04.htm", NPC_OID))
+    );
     world.force_roll(50); // under 50: adena; under 75: 50 Animal Skin
     assert_eq!(
         event(&mut world, &mut rx, Q, "30126-05.htm"),
@@ -208,9 +250,7 @@ fn q00300_sixty_bracelets_then_a_repeatable_turn_in() {
     assert!(quest_of(&world, PLAYER, Q).is_none(), "repeatable exit");
 }
 
-// ---------------------------------------------------------------------------
-// Q00370 An Elder Sows Seeds — giveItemRandomly + party pickers
-// ---------------------------------------------------------------------------
+// Q00370 An Elder Sows Seeds: random drops for a party
 
 #[test]
 fn q00370_give_item_randomly_paths_and_the_chapter_turn_in() {
@@ -243,7 +283,7 @@ fn q00370_give_item_randomly_paths_and_the_chapter_turn_in() {
     kill_mob(&mut world, NPC_OID + 13, 20090, 30, 202_001);
     assert_eq!(item_count(&world, PLAYER, 5916), 2);
 
-    // CT_0 `QuestItemDropAmountMultiplier` scales the amount (no chance rate).
+    // `QuestItemDropAmountMultiplier` raises the amount, not the chance.
     world.cfg.rates.quest_item_drop_amount_multiplier = 3.0;
     kill_mob(&mut world, NPC_OID + 14, 20084, 30, 0);
     assert_eq!(item_count(&world, PLAYER, 5916), 5);
@@ -261,12 +301,13 @@ fn q00370_give_item_randomly_paths_and_the_chapter_turn_in() {
     assert_eq!(item_count(&world, PLAYER, 5917), 0);
 
     event(&mut world, &mut rx, Q, "30612-9.htm");
-    assert!(quest_of(&world, PLAYER, Q).is_none(), "quit is a repeatable exit");
+    assert!(
+        quest_of(&world, PLAYER, Q).is_none(),
+        "quit is a repeatable exit"
+    );
 }
 
-// ---------------------------------------------------------------------------
-// Q00401 Path to a Warrior — class-change test
-// ---------------------------------------------------------------------------
+// Q00401 Path to a Warrior: a class change quest
 
 #[test]
 fn q00401_class_and_level_gates() {
@@ -274,14 +315,21 @@ fn q00401_class_and_level_gates() {
     let (mut world, mut rx) = world_with_player(19);
     add_test_npc(&mut world, NPC_OID, 30010, "Folk", 5, 50, 0, 0);
     for (class, level, expect) in [
-        (1, 19, "30010-03.htm"),  // already a Warrior
+        (1, 19, "30010-03.htm"),   // already a Warrior
         (10, 19, "30010-02b.htm"), // not a Fighter
-        (0, 18, "30010-02.htm"),  // too low
+        (0, 18, "30010-02.htm"),   // too low
         (0, 19, "30010-05.htm"),
     ] {
         set_class(&mut world, class);
-        world.objects.get_component_mut::<Player>(&PLAYER).unwrap().level = level;
-        assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(page(Q, "30010-01.htm", NPC_OID)));
+        world
+            .objects
+            .get_component_mut::<Player>(&PLAYER)
+            .unwrap()
+            .level = level;
+        assert_eq!(
+            talk(&mut world, &mut rx, NPC_OID, Q),
+            Some(page(Q, "30010-01.htm", NPC_OID))
+        );
         assert_eq!(
             event(&mut world, &mut rx, Q, "30010-05.htm"),
             Some(page(Q, expect, NPC_OID)),
@@ -340,12 +388,13 @@ fn q00401_spider_legs_need_the_sword_in_hand_and_the_medallion_ends_it() {
             .any(|p| p[0] == server_packets::opcodes::SOCIAL_ACTION),
         "victory pose"
     );
-    assert!(quest_of(&world, PLAYER, Q).is_none(), "CT_0 exits 401 repeatable");
+    assert!(
+        quest_of(&world, PLAYER, Q).is_none(),
+        "exits 401 repeatable"
+    );
 }
 
-// ---------------------------------------------------------------------------
-// Q00641 Attack Sailren — another quest as a gate, NPC visual cast
-// ---------------------------------------------------------------------------
+// Q00641 Attack Sailren: needs another quest
 
 #[test]
 fn q00641_gate_on_q126_and_the_gazkh_turn_in() {
@@ -357,11 +406,14 @@ fn q00641_gate_on_q126_and_the_gazkh_turn_in() {
     );
     add_test_npc(&mut world, NPC_OID, 32109, "Folk", 5, 50, 0, 0);
 
-    // A button with no state at all shows nothing (Java returns null).
+    // A button does nothing if the player does not have the quest.
     talk(&mut world, &mut rx, NPC_OID, "Q00001_LettersOfLove"); // sets the last NPC only
     assert_eq!(event(&mut world, &mut rx, Q, "32109-5.htm"), None);
 
-    assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(page(Q, "32109-2.htm", NPC_OID)));
+    assert_eq!(
+        talk(&mut world, &mut rx, NPC_OID, Q),
+        Some(page(Q, "32109-2.htm", NPC_OID))
+    );
     world
         .objects
         .get_component_mut::<model::components::social::Quests>(&PLAYER)
@@ -370,7 +422,10 @@ fn q00641_gate_on_q126_and_the_gazkh_turn_in() {
         .entry("Q00126_TheNameOfEvil2".into())
         .or_default()
         .state = model::quest::state::COMPLETED;
-    assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(page(Q, "32109-1.htm", NPC_OID)));
+    assert_eq!(
+        talk(&mut world, &mut rx, NPC_OID, Q),
+        Some(page(Q, "32109-1.htm", NPC_OID))
+    );
     event(&mut world, &mut rx, Q, "32109-5.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(1));
 
@@ -385,7 +440,11 @@ fn q00641_gate_on_q126_and_the_gazkh_turn_in() {
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(2));
 
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("Script {Q} 32109-8.htm")));
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("Script {Q} 32109-8.htm")),
+    );
     let pkts = drain(&mut rx);
     assert_eq!(last_html(&pkts), Some(page(Q, "32109-8.htm", NPC_OID)));
     assert!(
@@ -398,9 +457,7 @@ fn q00641_gate_on_q126_and_the_gazkh_turn_in() {
     assert!(quest_of(&world, PLAYER, Q).is_none());
 }
 
-// ---------------------------------------------------------------------------
-// Q00652 An Aged Ex-Adventurer — on_load spawn, script timer, script state
-// ---------------------------------------------------------------------------
+// Q00652 An Aged Ex-Adventurer: an NPC that moves by a timer
 
 #[test]
 fn q00652_load_spawn_and_timer_relocation() {
@@ -416,15 +473,21 @@ fn q00652_load_spawn_and_timer_relocation() {
     // Talk to a Tantan next to the player (the boot copy is far away).
     let tantan = NPC_OID + 100;
     add_test_npc(&mut world, tantan, TANTAN, "Folk", 70, 50, 0, 0);
-    assert_eq!(talk(&mut world, &mut rx, tantan, Q), Some(page(Q, "32012-01.htm", tantan)));
+    assert_eq!(
+        talk(&mut world, &mut rx, tantan, Q),
+        Some(page(Q, "32012-01.htm", tantan))
+    );
 
-    // No soulshots: 02a. `exitQuest(true)` on a never-started state is a
-    // no-op in CT_0 (`if (!isStarted()) return;`), so it stays CREATED.
+    // Without soulshots the player gets page 02a. The quest was never started, so ending it
+    // changes nothing.
     assert_eq!(
         event(&mut world, &mut rx, Q, "32012-02.htm"),
         Some(page(Q, "32012-02a.htm", tantan))
     );
-    assert_eq!(quest_state(&world, PLAYER, Q), Some(model::quest::state::CREATED));
+    assert_eq!(
+        quest_state(&world, PLAYER, Q),
+        Some(model::quest::state::CREATED)
+    );
 
     inventory::add_inventory_item(&mut world, PLAYER, 1464, 100).unwrap();
     talk(&mut world, &mut rx, tantan, Q);
@@ -433,12 +496,19 @@ fn q00652_load_spawn_and_timer_relocation() {
     assert_eq!(item_count(&world, PLAYER, 1464), 0);
 
     advance_ticks(&mut world, 61);
-    assert!(!npcs_of(&mut world, TANTAN).contains(&tantan), "he walks off");
+    assert!(
+        !npcs_of(&mut world, TANTAN).contains(&tantan),
+        "he walks off"
+    );
     let ticks_per_minute = 60 * 10;
     advance_ticks(&mut world, 44 * ticks_per_minute);
     assert_eq!(npcs_of(&mut world, TANTAN).len(), 1);
     advance_ticks(&mut world, 32 * ticks_per_minute);
-    assert_eq!(npcs_of(&mut world, TANTAN).len(), 2, "back after 45 to 75 minutes");
+    assert_eq!(
+        npcs_of(&mut world, TANTAN).len(),
+        2,
+        "back after 45 to 75 minutes"
+    );
 }
 
 #[test]
@@ -450,20 +520,19 @@ fn q00652_sara_pays_out_and_the_quest_repeats() {
     seed_started(&mut world, PLAYER, Q, 1);
     let adena = item_count(&world, PLAYER, 57);
     world.force_roll(10); // < 50
-    assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(page(Q, "30180-01.htm", NPC_OID)));
+    assert_eq!(
+        talk(&mut world, &mut rx, NPC_OID, Q),
+        Some(page(Q, "30180-01.htm", NPC_OID))
+    );
     assert_eq!(item_count(&world, PLAYER, 57), adena + 5026);
     assert_eq!(item_count(&world, PLAYER, 956), 1);
     assert!(quest_of(&world, PLAYER, Q).is_none());
 }
 
-// ---------------------------------------------------------------------------
-// Framework: CT_0 semantics the ports rely on
-// ---------------------------------------------------------------------------
+// The quest engine
 
-/// CT_0 `ScriptLink.showQuestChooseWindow`: with more than one option, one
-/// text link per quest, labelled with its description and state suffix.
-/// Leikar (31520) talks for Q033 and Q037; both started → a two-row chooser,
-/// and a row leads straight into that quest's talk.
+/// Leikar (31520) talks about quests 33 and 37. Both are started, so the player gets a list
+/// with two rows, and a row opens its quest.
 #[test]
 fn ct0_chooser_lists_descriptions_with_state_suffixes() {
     let (mut world, mut rx) = world_with_player(60);
@@ -481,7 +550,9 @@ fn ct0_chooser_lists_descriptions_with_state_suffixes() {
         "{html}"
     );
     assert!(
-        html.contains(&format!("bypass npc_{NPC_OID}_Script Q00033_MakeAPairOfDressShoes\">")),
+        html.contains(&format!(
+            "bypass npc_{NPC_OID}_Script Q00033_MakeAPairOfDressShoes\">"
+        )),
         "{html}"
     );
 
@@ -491,8 +562,7 @@ fn ct0_chooser_lists_descriptions_with_state_suffixes() {
     );
 }
 
-/// `showResult`: a result that is neither a file nor `<html…>` is
-/// `player.sendMessage`.
+/// A result that is neither a file nor HTML is sent as a system message.
 #[test]
 fn plain_text_results_are_sent_as_messages() {
     let (mut world, mut rx) = world_with_player(10);
@@ -517,14 +587,19 @@ fn echoed_page_names_cannot_escape_the_quest_folder() {
     add_test_npc(&mut world, NPC_OID, 30048, "Folk", 5, 50, 0, 0);
     talk(&mut world, &mut rx, NPC_OID, "Q00001_LettersOfLove");
     assert_eq!(
-        event(&mut world, &mut rx, "Q00001_LettersOfLove", "../Q00002_WhatWomenWant/30223-01.htm"),
+        event(
+            &mut world,
+            &mut rx,
+            "Q00001_LettersOfLove",
+            "../Q00002_WhatWomenWant/30223-01.htm"
+        ),
         None
     );
 }
 
-/// CT_0 `giveItems`: quest items × `QuestItemDropAmountMultiplier`, others
-/// untouched; `rewardItems` with `UseQuestRewardMultipliers` scales by the
-/// EtcItem type and leaves non-Etc items alone.
+/// Given items: only quest items use `QuestItemDropAmountMultiplier`. Reward items: with
+/// `UseQuestRewardMultipliers` on, EtcItems use the rate of their type, and weapons and
+/// armor have none.
 #[test]
 fn give_and_reward_item_rates() {
     let (mut world, mut rx) = world_with_player(2);
@@ -537,14 +612,17 @@ fn give_and_reward_item_rates() {
 
     let registry = world.quests.clone();
     let script = registry.by_name("Q00001_LettersOfLove").unwrap();
-    world.data.item_data.insert_for_test(crate::data::item_data::template::ItemTemplate {
-        item_id: 90001,
-        name: "Test Potion".into(),
-        kind: crate::data::item_data::kinds::ItemKind::Etc,
-        etc_item_type: crate::data::item_data::kinds::EtcItemType::Potion,
-        is_stackable: true,
-        ..crate::data::item_data::template::ItemTemplate::for_test()
-    });
+    world
+        .data
+        .item_data
+        .insert_for_test(crate::data::item_data::template::ItemTemplate {
+            item_id: 90001,
+            name: "Test Potion".into(),
+            kind: crate::data::item_data::kinds::ItemKind::Etc,
+            etc_item_type: crate::data::item_data::kinds::EtcItemType::Potion,
+            is_stackable: true,
+            ..crate::data::item_data::template::ItemTemplate::for_test()
+        });
     world.cfg.rates.use_quest_reward_multipliers = true;
     world.cfg.rates.rate_quest_reward_potion = 3.0;
     world.cfg.rates.rate_quest_reward = 5.0;
@@ -553,8 +631,8 @@ fn give_and_reward_item_rates() {
     assert_eq!(item_count(&world, PLAYER, 90001), 6, "potion × 3");
 }
 
-/// CT_0 script timers: a duplicate start is refused, cancel stops it, and a
-/// timer bound to a vanished NPC is dropped instead of fired.
+/// A second start is refused, a cancelled timer does not fire, and neither does one whose
+/// NPC is gone.
 #[test]
 fn script_timers_dedup_cancel_and_npc_binding() {
     const Q: &str = "Q00652_AnAgedExAdventurer";
@@ -563,7 +641,8 @@ fn script_timers_dedup_cancel_and_npc_binding() {
     let script = world.quests.by_name(Q).unwrap();
     let key = (Q, "apparition_npc".to_string(), NPC_OID, PLAYER);
     {
-        let mut ctx = quests::QuestCtx::new_for_test(&mut world, 1, PLAYER, NPC_OID, script.clone());
+        let mut ctx =
+            quests::QuestCtx::new_for_test(&mut world, 1, PLAYER, NPC_OID, script.clone());
         ctx.start_script_timer("apparition_npc", 1000, NPC_OID, PLAYER, false);
         ctx.start_script_timer("apparition_npc", 50, NPC_OID, PLAYER, false);
         assert!(ctx.has_script_timer("apparition_npc", NPC_OID, PLAYER));

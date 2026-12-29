@@ -1,5 +1,4 @@
-//! CT_0 Q999 Tutorial (the NPC half of Q255) and the Newbie Guides'
-//! NewbieHelper / NewbieTravelToken scripts.
+//! Tests of quest 999, the NPCs of the tutorial, and of the Newbie Guides' scripts.
 
 use super::ct0_q222_q263::{give, kill_with, quest_rows, set_level, set_race, setup};
 use super::*;
@@ -21,7 +20,14 @@ const GRAND_MASTER: i32 = 30008; // Roien
 const GUIDE: i32 = 30598; // Talking Island Newbie Guide
 
 fn items() -> Vec<(i32, &'static str, bool)> {
-    quest_rows([RECOMMENDATION_01, SOULSHOT_NOVICE, SPIRITSHOT_NOVICE, BLUE_GEM, TOKEN, SCROLL])
+    quest_rows([
+        RECOMMENDATION_01,
+        SOULSHOT_NOVICE,
+        SPIRITSHOT_NOVICE,
+        BLUE_GEM,
+        TOKEN,
+        SCROLL,
+    ])
 }
 
 /// Q255 as the tutorial window leaves it before the helper (`Ex` -5).
@@ -63,12 +69,18 @@ fn q00999_human_fighter_walks_helper_gremlin_and_grand_master() {
     seed_tutorial(&mut w, -5);
 
     // The helper starts the tutorial's NPC half: Ex 0, step 1.
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], HELPER), Some(page(Q, "30530-01.htm", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], HELPER),
+        Some(page(Q, "30530-01.htm", n[0]))
+    );
     assert_eq!(ex(&w), 0);
     assert_eq!(quest_var_int(&w, PLAYER, Q, "step"), 1);
 
     // Without the gem: "go hunt the gremlin".
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], HELPER), Some(page(Q, "30530-02.htm", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], HELPER),
+        Some(page(Q, "30530-02.htm", n[0]))
+    );
 
     // The first gremlin only advances Ex; the next one drops the gem.
     kill_with(&mut w, GREMLIN, &[0]);
@@ -77,17 +89,29 @@ fn q00999_human_fighter_walks_helper_gremlin_and_grand_master() {
     give(&mut w, BLUE_GEM, 1);
 
     // The gem buys the recommendation and 200 Soulshots.
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], HELPER), Some(page(Q, "30009-03.htm", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], HELPER),
+        Some(page(Q, "30009-03.htm", n[0]))
+    );
     assert_eq!(item_count(&w, PLAYER, BLUE_GEM), 0);
     assert_eq!(item_count(&w, PLAYER, RECOMMENDATION_01), 1);
     assert_eq!(item_count(&w, PLAYER, SOULSHOT_NOVICE), 200);
     assert_eq!(ex(&w), 3);
     assert_eq!(quest_var_int(&w, PLAYER, TUTORIAL, "ucMemo"), 3);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], HELPER), Some(page(Q, "30009-04.htm", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], HELPER),
+        Some(page(Q, "30009-04.htm", n[0]))
+    );
 
     // The grand master trades it for 50 SP and 200 more Soulshots, once.
-    assert_eq!(first_talk(&mut w, &mut rx, n[1], GRAND_MASTER), Some(page(Q, "30008-02.htm", n[1])));
-    assert_eq!(event(&mut w, &mut rx, Q, "30008_02"), Some(page(Q, "30008-03.htm", n[1])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[1], GRAND_MASTER),
+        Some(page(Q, "30008-02.htm", n[1]))
+    );
+    assert_eq!(
+        event(&mut w, &mut rx, Q, "30008_02"),
+        Some(page(Q, "30008-03.htm", n[1]))
+    );
     assert_eq!(item_count(&w, PLAYER, RECOMMENDATION_01), 0);
     assert_eq!(item_count(&w, PLAYER, SOULSHOT_NOVICE), 400);
     assert_eq!(ex(&w), 4);
@@ -96,8 +120,14 @@ fn q00999_human_fighter_walks_helper_gremlin_and_grand_master() {
     assert_eq!(item_count(&w, PLAYER, SOULSHOT_NOVICE), 400, "only once");
 
     // Done: the helper only says goodbye, the grand master its step-4 page.
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], HELPER), Some(page(Q, "30575-05.htm", n[0])));
-    assert_eq!(first_talk(&mut w, &mut rx, n[1], GRAND_MASTER), Some(page(Q, "30008-04.htm", n[1])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], HELPER),
+        Some(page(Q, "30575-05.htm", n[0]))
+    );
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[1], GRAND_MASTER),
+        Some(page(Q, "30008-04.htm", n[1]))
+    );
 }
 
 #[test]
@@ -108,11 +138,17 @@ fn q00999_gates() {
     assert_ne!(html, Some(page(Q, "30530-01.htm", n[0])));
     // Level 10: the helper turns the player away.
     seed_tutorial(&mut w, -5);
-    assert_eq!(first_talk(&mut w, &mut rx, n[0], HELPER), Some(page(Q, "30575-05.htm", n[0])));
+    assert_eq!(
+        first_talk(&mut w, &mut rx, n[0], HELPER),
+        Some(page(Q, "30575-05.htm", n[0]))
+    );
     // Another race's helper has nothing for a level 1 elf.
     set_level(&mut w, 1);
     set_race(&mut w, 1);
-    assert_ne!(first_talk(&mut w, &mut rx, n[0], HELPER), Some(page(Q, "30530-01.htm", n[0])));
+    assert_ne!(
+        first_talk(&mut w, &mut rx, n[0], HELPER),
+        Some(page(Q, "30530-01.htm", n[0]))
+    );
     assert_eq!(ex(&w), -5);
 }
 
@@ -147,20 +183,26 @@ fn newbie_helper_advice_and_travel_token() {
     let html = event(&mut w, &mut rx, "NewbieHelper", "advice").expect("advice");
     assert_eq!(
         html,
-        crate::data::htm_cache::read_htm(format!("{}data/html/default/30598-1.htm", crate::data::DIST_GAME))
-            .unwrap()
-            .replace("%objectId%", &NPC_OID.to_string())
+        crate::data::htm_cache::read_htm(format!(
+            "{}data/html/default/30598-1.htm",
+            crate::data::DIST_GAME
+        ))
+        .unwrap()
+        .replace("%objectId%", &NPC_OID.to_string())
     );
     set_race(&mut w, 2);
     let html = event(&mut w, &mut rx, "NewbieHelper", "advice").expect("other race");
-    assert!(html.contains(&crate::data::htm_cache::read_htm(format!(
-        "{}data/scripts/ai/others/NewbieHelper/30598-003.htm",
-        crate::data::DIST_GAME
-    ))
-    .unwrap()[..20]));
+    assert!(
+        html.contains(
+            &crate::data::htm_cache::read_htm(format!(
+                "{}data/scripts/ai/others/NewbieHelper/30598-003.htm",
+                crate::data::DIST_GAME
+            ))
+            .unwrap()[..20]
+        )
+    );
     set_race(&mut w, 0);
 
-    // Travel: no token → nothing; with one → the Elven Village.
     assert_eq!(event(&mut w, &mut rx, "NewbieTravelToken", "30599"), None);
     give(&mut w, TOKEN, 2);
     event(&mut w, &mut rx, "NewbieTravelToken", "30599");

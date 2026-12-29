@@ -1,15 +1,7 @@
-//! Counters and gauges — the third answer, next to diagnostics and audit.
+//! Counters and gauges that tell how the server is doing right now.
 //!
-//! Logs answer *what happened to this player*. Audit answers *what did this
-//! account do, months ago*. Neither answers *how is the server doing right
-//! now*, and reaching for log lines to answer it is what creates the volume
-//! problem [`crate::logging`] then has to shed. A counter costs one relaxed
-//! atomic add and stays one number no matter how often it fires.
-//!
-//! Deliberately tiny: an atomic per metric and a name-keyed registry. Nothing
-//! here writes anywhere — [`crate::monitor`] samples [`readings`] into its
-//! ring, and the dashboard's monitoring page charts them
-//! (`docs/MONITORING.md`).
+//! A counter costs one atomic add, however often it is used. [`crate::monitor`] samples the
+//! values and the dashboard draws them (`docs/MONITORING.md`).
 //!
 //! ```ignore
 //! metrics::counter("packets_handled").incr();
@@ -51,10 +43,8 @@ impl Gauge {
         self.0.load(Ordering::Relaxed)
     }
 
-    /// Atomic `+1`, for gauges tracked as a running count (e.g. open
-    /// connections) rather than set wholesale on each observation. A
-    /// load-then-`set` from concurrent callers would lose updates; this does
-    /// not.
+    /// Adds 1 atomically, for a running count such as open connections. Loading and then
+    /// calling `set` would lose updates when several threads do it.
     pub fn incr(&self) {
         self.0.fetch_add(1, Ordering::Relaxed);
     }
@@ -69,10 +59,8 @@ impl Gauge {
             });
     }
 
-    /// `+1` now, `-1` when the returned guard drops. For a count of live
-    /// things owned by a task: the decrement rides the guard, so a task that
-    /// panics or returns early still gives its slot back, which a `decr()`
-    /// at the end of the task body would not.
+    /// Adds 1 now and subtracts it when the returned guard is dropped. The count therefore
+    /// stays right even if the task panics or returns early.
     #[must_use = "the gauge is decremented when the guard drops"]
     pub fn hold(&self) -> GaugeHold {
         self.incr();
@@ -113,9 +101,8 @@ fn lock_registry() -> std::sync::MutexGuard<'static, BTreeMap<String, (Kind, Arc
     }
 }
 
-/// The first registration of a name fixes its kind; a later `gauge()` for a
-/// name already registered as a counter (or the reverse) shares the slot and
-/// leaves the kind alone.
+/// The first call for a name decides its kind. A later call with the other kind uses the
+/// same value and does not change the kind.
 fn slot(name: &str, kind: Kind) -> Arc<AtomicU64> {
     lock_registry()
         .entry(name.to_string())
@@ -124,8 +111,8 @@ fn slot(name: &str, kind: Kind) -> Arc<AtomicU64> {
         .clone()
 }
 
-/// Get-or-create. Hold the returned handle in a hot path rather than calling
-/// this per event — the lookup takes a lock, the handle does not.
+/// Returns the counter with this name and creates it if needed. This takes a lock, so code
+/// that runs often should keep the result.
 pub fn counter(name: &str) -> Counter {
     Counter(slot(name, Kind::Counter))
 }

@@ -1,5 +1,5 @@
-//! `ai/areas` slice 1 — the talk/teleporter NPCs: Toma's wandering spawn,
-//! the Elroki ferry pair, the Pagan Temple door gatekeepers, and Tunatun.
+//! The talking and teleporting NPCs of the area scripts: Toma, the Elroki teleporters, the
+//! doorkeepers of the Pagan Temple.
 
 use super::*;
 use crate::game_loop;
@@ -36,8 +36,6 @@ fn toma_spawns_at_boot_and_relocates_without_duplicating() {
     }
 }
 
-/// Orahochin ferries a peaceful player across, but refuses one whose attack
-/// stance is still running (Java `talker.isInCombat()`).
 #[test]
 fn elroki_teleporter_refuses_combat_then_ferries() {
     let (mut world, _db, _l) = combat_test_world();
@@ -55,7 +53,11 @@ fn elroki_teleporter_refuses_combat_then_ferries() {
             has_soulshot_to_spend: false,
         },
     );
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElrokiTeleporters"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ElrokiTeleporters"),
+    );
     bypass_from_open_page(&mut world, 1, "Script ElrokiTeleporters TELEPORT");
     let pos = world.objects.get_component::<Position>(&5001).unwrap();
     assert_eq!((pos.x, pos.y), (60, 0), "still standing at the chasm");
@@ -66,10 +68,14 @@ fn elroki_teleporter_refuses_combat_then_ferries() {
         .get_component_mut::<model::components::combat::AttackState>(&5001)
         .unwrap()
         .stance_until_tick = 0;
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElrokiTeleporters"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ElrokiTeleporters"),
+    );
     bypass_from_open_page(&mut world, 1, "Script ElrokiTeleporters TELEPORT");
     let pos = world.objects.get_component::<Position>(&5001).unwrap();
-    // z is geo-grounded + 5 by `teleport_player` (Java `teleToLocation`).
+    // A teleport puts the player 5 units above the ground.
     assert_eq!(
         (pos.x, pos.y, pos.z),
         (5361, -2638, -3171),
@@ -125,13 +131,17 @@ fn pagan_gatekeeper_opens_the_door_and_it_closes_itself() {
         0,
     );
     let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{gatekeeper_oid}_Quest PaganTeleporters"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{gatekeeper_oid}_Quest PaganTeleporters"),
+    );
     assert!(
         world.geo.doors.is_open(OUTER_DOOR),
         "the gatekeeper opened the way out"
     );
 
-    // Java `Close_Door1` at 10 s.
+    // The door closes after 10 s.
     advance_ticks(&mut world, 101);
     assert!(
         !world.geo.doors.is_open(OUTER_DOOR),
@@ -147,61 +157,14 @@ fn pagan_outer_gatekeeper_demands_a_mark() {
     const GATEKEEPER_IN: i32 = 32034;
     add_test_npc(&mut world, NPC_OID, GATEKEEPER_IN, "Folk", 40, 100, 0, 0);
     let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest PaganTeleporters"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest PaganTeleporters"),
+    );
     // No door exists in this world; the observable contract is simply that
     // nothing panicked and no door opened.
     assert!(!world.geo.doors.is_open(19_160_001));
-}
-
-/// Tunatun's whip: level 82+ gets it once; below, a refusal; asking again
-/// with one in the bag is refused too.
-#[test]
-fn tunatun_hands_out_one_whip_at_level_82() {
-    let (mut world, _db, _l) = combat_test_world();
-    const TUNATUN: i32 = 31537;
-    const WHIP: i32 = 15473;
-    // `give_items` refuses an id the datapack does not declare (Java
-    // `ItemContainer.addItem` logs `Invalid ItemId`), so the fixture must
-    // declare what the script hands out.
-    add_quest_items(&mut world, &[(WHIP, "Kitchen Whip", false)]);
-    add_test_npc(&mut world, NPC_OID, TUNATUN, "Folk", 70, 100, 0, 0);
-    let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
-
-    // Under-leveled: refused.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Tunatun Whip"));
-    assert_eq!(item_count(&world, 5001, WHIP), 0, "level 5 gets nothing");
-
-    // Level 82: whip granted — once.
-    world
-        .objects
-        .get_component_mut::<Player>(&5001)
-        .unwrap()
-        .level = 82;
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Tunatun Whip"));
-    assert_eq!(item_count(&world, 5001, WHIP), 1, "whip granted");
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Tunatun Whip"));
-    assert_eq!(item_count(&world, 5001, WHIP), 1, "never a second whip");
-}
-
-/// A player on Bring Up With Love (Q020) gets the whip at any level.
-#[test]
-fn tunatun_gives_q020_holders_a_whip_at_any_level() {
-    let (mut world, _db, _l) = combat_test_world();
-    const WHIP: i32 = 15473;
-    add_quest_items(&mut world, &[(WHIP, "Kitchen Whip", false)]);
-    add_test_npc(&mut world, NPC_OID, 31537, "Folk", 70, 100, 0, 0);
-    let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
-    {
-        let q = world
-            .objects
-            .get_component_mut::<model::components::social::Quests>(&5001)
-            .unwrap();
-        q.0.entry("Q00020_BringUpWithLove".to_string())
-            .or_default()
-            .state = model::quest::state::STARTED;
-    }
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Tunatun Whip"));
-    assert_eq!(item_count(&world, 5001, WHIP), 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -491,14 +454,22 @@ fn ketra_buffer_charges_horns_for_buffs() {
         1,
         &bypass_body(&format!("npc_{NPC_OID}_Quest KetraOrcSupport 8")),
     );
-    assert_eq!(item_count(&world, 5001, HORN), 3, "a short purse pays nothing");
+    assert_eq!(
+        item_count(&world, 5001, HORN),
+        3,
+        "a short purse pays nothing"
+    );
     assert!(
         world.objects.get_component::<Casting>(&NPC_OID).is_none(),
         "and buys no buff"
     );
 
     // Buff 3 = Might, 3 horns.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest KetraOrcSupport 3"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest KetraOrcSupport 3"),
+    );
     assert_eq!(item_count(&world, 5001, HORN), 0, "three horns spent");
     let cast = world
         .objects
@@ -508,21 +479,24 @@ fn ketra_buffer_charges_horns_for_buffs() {
 
     // Broke: no cast, no debt.
     world.objects.remove_component::<Casting>(&NPC_OID);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest KetraOrcSupport 3"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest KetraOrcSupport 3"),
+    );
     assert!(
         world.objects.get_component::<Casting>(&NPC_OID).is_none(),
         "no horns, no buff"
     );
 }
 
-/// CT_0 opens the teleport list named after the alliance level, and
-/// `Ketra.xml` only names 1 and 2: levels 1 and 2 get a list, no one else.
+/// `Ketra.xml` has a teleport list for the alliance levels 1 and 2 only.
 #[test]
 fn ketra_teleport_opens_the_list_of_the_alliance_level() {
     let (mut world, _db, _l) = combat_test_world();
     const KURFA: i32 = 31376;
-    const MARK_1: i32 = 7211;
     const MARK_4: i32 = 7214;
+    const MARK_5: i32 = 7215;
     world.data.root = crate::data::DIST_GAME.to_string();
     world.data.teleporters = crate::data::TeleporterData::load_from(crate::data::DIST_GAME);
     world
@@ -532,7 +506,11 @@ fn ketra_teleport_opens_the_list_of_the_alliance_level() {
     add_test_npc(&mut world, NPC_OID, KURFA, "Teleporter", 70, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
     let mut teleport_page = |world: &mut World| {
-        bypass_from_open_page(world, 1, &format!("npc_{NPC_OID}_Script KetraOrcSupport TELEPORT"));
+        bypass_from_open_page(
+            world,
+            1,
+            &format!("npc_{NPC_OID}_Script KetraOrcSupport TELEPORT"),
+        );
         drain(&mut rx).iter().find_map(|p| decode_npc_html(p))
     };
 
@@ -548,11 +526,16 @@ fn ketra_teleport_opens_the_list_of_the_alliance_level() {
         )])),
     );
     give_test_item(&mut world, 5001, MARK_4, 1);
-    assert_eq!(teleport_page(&mut world), None, "CT_0 has no list4");
-    give_test_item(&mut world, 5001, MARK_1, 1);
     let page = teleport_page(&mut world).expect("list1");
     assert!(page.contains(&format!("npc_{NPC_OID}_teleport list1 0")));
     assert!(page.contains("Town of Goddard"));
+    assert!(!page.contains("Town of Aden"));
+
+    crate::game_loop::items::destroy_item_by_id(&mut world, 5001, MARK_4, 1);
+    give_test_item(&mut world, 5001, MARK_5, 1);
+    let page = teleport_page(&mut world).expect("list2");
+    assert!(page.contains(&format!("npc_{NPC_OID}_teleport list2 0")));
+    assert!(page.contains("Town of Aden"));
 }
 
 // ---------------------------------------------------------------------------
@@ -574,10 +557,8 @@ fn forge_kill_streak_erupts_a_lavasaurus_and_refresh_cools_it() {
     }
     let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
 
-    // Place ALL fixtures before any eruption: `add_test_npc` advances the
-    // runtime allocator past its oid, so a fixture added *after* a runtime
-    // spawn can land exactly on it and clobber it (the fixture/allocator
-    // collision, third sighting).
+    // All test NPCs must be added before any eruption. One that is added later could get
+    // the object id of an NPC that the eruption spawned.
     let w = |i: i32| NPC_OID + 500 + i;
     for i in 0..4 {
         add_test_npc(&mut world, w(i), WORKER, "Monster", 40, 100, 0, 0);
@@ -606,9 +587,7 @@ fn forge_kill_streak_erupts_a_lavasaurus_and_refresh_cools_it() {
     );
 }
 
-/// A lavasaurus that outlives its minute **dies** — Java's "suicide" event is
-/// `doDie(null)`, not a despawn, so it plays the death animation and leaves a
-/// corpse instead of blinking out in front of whoever was fighting it.
+/// A lavasaurus dies after a minute and leaves a corpse. It does not just vanish.
 #[test]
 fn an_expiring_lavasaurus_dies_rather_than_vanishing() {
     use crate::model::components::stats::Vitals;
@@ -644,11 +623,8 @@ fn an_expiring_lavasaurus_dies_rather_than_vanishing() {
         "not yet"
     );
 
-    // Just past 60 s it is dead — present as a corpse, not simply gone.
-    // Asserting "dead" rather than "absent" is the whole point: a despawn
-    // would also make it absent, so absence proves nothing. The window is
-    // tight on purpose — wait much longer and the corpse decays, which looks
-    // exactly like the despawn this is meant to rule out.
+    // Just after 60 s it must be there as a corpse. Later the corpse decays, which would
+    // look like a despawn.
     advance_world(&mut world, 305);
     assert!(
         world
@@ -984,11 +960,6 @@ fn a_weak_dinosaur_buffs_itself_once() {
     assert_eq!(casting(&world, ISLAND_NPC), None);
 }
 
-/// **A pet's kill sends the avenger after the pet, not its owner.** Java's
-/// `onKill(npc, killer, isSummon)` picks
-/// `isSummon ? killer.getServitors()… : killer` for `addAttackPlayerDesire`;
-/// aiming at the owner instead would send the banshee across the map at
-/// whoever was standing behind the pet.
 #[test]
 fn a_summons_kill_points_the_avenger_at_the_summon() {
     use crate::model::npc::AggroList;

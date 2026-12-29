@@ -1,9 +1,4 @@
-//! `ai/areas/BeastFarm/BabyPets` and `ai/others/OlyBuffer/OlyBuffer` — the two
-//! AI scripts row 13 of the measured-gaps audit found unported.
-//!
-//! Both were invisible from inside the suite: the baby pets summon and feed and
-//! level correctly, they simply never healed anyone, and the Olympiad buffer
-//! spawns in every arena instance and did nothing when talked to.
+//! The healing of the baby pets, and the buffers of the Olympiad arenas.
 
 use super::*;
 
@@ -87,11 +82,8 @@ fn summon_baby(world: &mut World) -> i32 {
     crate::game_loop::servitor::summon_pet(world, OWNER).expect("summoned")
 }
 
-/// The heal amount is `sqrt(2 · mAtk)` plus the effect's `power` — and every
-/// `Heal` skill on this dist declares `<item>power</item>` with no value, which
-/// Java parses into a *list* rather than a parameter, so `getDouble("power")`
-/// is 0 there too. The caster's M.Atk is therefore the whole heal, and a
-/// fixture pet with none heals nothing.
+/// The amount healed is `sqrt(2 * mAtk)` plus a power of 0, so a pet without M.Atk would
+/// heal nothing.
 fn give_pet_magic_attack(world: &mut World, pet: i32) {
     if let Some(cs) = world.objects.get_component_mut::<CombatStats>(&pet) {
         cs.m_atk = 200.0;
@@ -114,10 +106,7 @@ fn owner_hp(world: &World) -> f64 {
         .cur_hp
 }
 
-/// **The auto-heal.** A wounded owner gets a heal ordered at them without
-/// asking. The assertion is on the *cast the script starts* — its skill, its
-/// level and its target — rather than on the HP that lands, because the timer
-/// reschedules and a later tick's random rolls would mask the gate under test.
+/// Checks the cast that starts and not the HP, because a later tick rolls again.
 #[test]
 fn a_baby_pet_heals_its_wounded_owner() {
     let (mut world, _rx) = baby_pet_world();
@@ -137,7 +126,6 @@ fn a_baby_pet_heals_its_wounded_owner() {
     // Greater Heal Trick — the emergency one.
     assert_eq!(cast.0.skill_id, 4718, "Greater Heal Trick");
     assert_eq!(cast.0.target_object_id, OWNER, "aimed at the owner");
-    // `getHealLv(55)` = 5.
     assert_eq!(cast.0.skill_level, 5, "scaled off the pet's level");
 }
 
@@ -161,10 +149,8 @@ fn the_ordered_heal_restores_hp_when_it_lands() {
     );
 }
 
-/// The two skills have different HP gates: Heal Trick tops up under 80 %,
-/// Greater Heal Trick is held for under 15 %. At 50 % only the first can fire,
-/// so failing *its* roll means no heal at all even though the second's roll
-/// succeeds.
+/// Heal Trick works below 80 % HP and Greater Heal Trick below 15 %. At 50 % only the first
+/// can be cast.
 #[test]
 fn the_greater_heal_is_held_back_for_an_emergency() {
     let (mut world, _rx) = baby_pet_world();
@@ -202,7 +188,6 @@ fn a_hungry_baby_pet_does_not_heal() {
     );
 }
 
-/// `getHealLv` — the auto-scaling curve, clamped to the skills' twelve levels.
 #[test]
 fn the_heal_level_follows_the_pets_level() {
     // Below 70: lvl/10, floored at 1.
@@ -246,17 +231,17 @@ fn buffer_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
 }
 
 fn take_buff(world: &mut World, index: usize) {
-    bypass_from_open_page(world, CID, &format!(
-            "npc_{BUFFER_OID}_Quest OlyBuffer giveBuff;{index}"
-        ));
+    bypass_from_open_page(
+        world,
+        CID,
+        &format!("npc_{BUFFER_OID}_Quest OlyBuffer giveBuff;{index}"),
+    );
 }
 
 fn has_buff(world: &World, skill_id: i32) -> bool {
     abnormal::has_buff(world, OWNER, skill_id)
 }
 
-/// **The buffer's buffs.** Two of these stand in every Olympiad arena and
-/// talking to one did nothing at all.
 #[test]
 fn the_olympiad_buffer_grants_its_buffs() {
     let (mut world, _rx) = buffer_world();
@@ -268,8 +253,7 @@ fn the_olympiad_buffer_grants_its_buffs() {
     assert!(has_buff(&world, 1068), "and Might");
 }
 
-/// `npc.getScriptValue() < 5` — five per buffer, and the counter is the
-/// **NPC's**, which is what makes the allowance per arena-entry.
+/// Each buffer gives five buffs in total, not five per player.
 #[test]
 fn the_buffer_stops_after_five() {
     let (mut world, _rx) = buffer_world();
@@ -288,14 +272,16 @@ fn the_buffer_stops_after_five() {
     assert!(!has_buff(&world, 1036), "the sixth buff is refused");
 }
 
-/// A forged index grants nothing rather than panicking on the parse — Java
-/// throws here and the exception escapes its handler.
 #[test]
 fn a_forged_buff_index_grants_nothing() {
     let (mut world, _rx) = buffer_world();
 
     take_buff(&mut world, 99);
-    bypass_from_open_page(&mut world, CID, &format!("npc_{BUFFER_OID}_Quest OlyBuffer giveBuff;xyz"));
+    bypass_from_open_page(
+        &mut world,
+        CID,
+        &format!("npc_{BUFFER_OID}_Quest OlyBuffer giveBuff;xyz"),
+    );
 
     assert_eq!(
         world

@@ -1,6 +1,6 @@
-//! Saga of the Spectral Dancer (96) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00096_SagaOfTheSpectralDancer/Q00096_SagaOfTheSpectralDancer.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 96: Saga of the Spectral Dancer.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00096_SagaOfTheSpectralDancer",
         description: "Saga of the Spectral Dancer",
         html_dir: "quests/Q00096_SagaOfTheSpectralDancer",
-        npc: [31582, 31623, 31284, 31284, 31611, 31646, 31649, 31653, 31654, 31655, 31656, 31284],
-        items: [7080, 7527, 7081, 7511, 7294, 7325, 7356, 7387, 7418, 7449, 7092, 0],
+        npc: [
+            31582, 31623, 31284, 31284, 31611, 31646, 31649, 31653, 31654, 31655, 31656, 31284,
+        ],
+        items: [
+            7080, 7527, 7081, 7511, 7294, 7325, 7356, 7387, 7418, 7449, 7092, 0,
+        ],
         mob: [27272, 27245, 27264],
         guardian: 27216,
         class_id: 107,

@@ -54,7 +54,7 @@ Facts verified against the current tree (not assumed):
 | Fact | Evidence |
 | --- | --- |
 | Passwords are `Base64(SHA1(password))` | `crates/commons/src/crypt/password.rs` — `hash_password()`, with the known-vector test `"test"` → `qUqP5cyxm6YcTAhz05Hph5gvu9M=` |
-| Login and game share **one database** | `interlude_classic.db` (SQLite, WAL, `busy_timeout`) by default, or PostgreSQL — `crates/commons/src/db.rs` picks by URL (DATABASE.md) |
+| Login and game share **one database** | `battlecrab.db` (SQLite, WAL, `busy_timeout`) by default, or PostgreSQL — `crates/commons/src/db.rs` picks by URL (DATABASE.md) |
 | `accounts` already has an `email` column | `accounts(login, password, email, created_time, lastactive, accessLevel, lastIP, lastServer, …)` |
 | Account creation on-the-fly already exists | `crates/loginserver/src/dao.rs` — `INSERT INTO accounts (login, password, lastactive, accessLevel, lastIP)` |
 | Password change already exists server-side | `crates/loginserver/src/controller.rs::change_password` — verifies old hash, writes new |
@@ -118,7 +118,7 @@ or a read replica, not longer queries against the live DB. Flagged as an open qu
                                     │ sqlx (SQLite, WAL) — one pool
                                     ▼
                     ┌───────────────────────────────┐
-                    │      interlude_classic.db     │
+                    │      battlecrab.db     │
                     │   accounts    (r/w: pw, email)│
                     │   characters  (READ-ONLY)     │
                     └───────────────┬───────────────┘
@@ -497,7 +497,7 @@ Keys: `BindAddress`, `Port`, `PublicBaseUrl`, `URL`, `MaximumDatabaseConnections
 `SmtpHost/User/Password/From`.
 
 `URL` and `MaximumDatabaseConnections` deliberately reuse `LoginServer.ini`'s key names so the
-value can be copied across verbatim. It must point at the *same* `interlude_classic.db` the
+value can be copied across verbatim. It must point at the *same* `battlecrab.db` the
 login/game servers use.
 
 **This is the setting that actually goes wrong.** `URL` is relative to the working directory and

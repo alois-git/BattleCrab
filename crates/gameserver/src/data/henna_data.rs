@@ -1,12 +1,6 @@
-//! Port of `data/xml/HennaData` + `model/item/Henna` (G16): the dye symbols from
-//! `dist/game/data/stats/hennaList.xml`. The runtime flow (draw/remove windows,
-//! stat application) lives in `game_loop/character/henna.rs`.
-//!
-//! Interlude hennas carry six base-stat bonuses (STR/CON/DEX/INT/MEN/WIT); the
-//! `luc`/`cha` stats present in the Classic XML are ignored by the Java `Henna`
-//! constructor and dropped here too. `duration` is -1 (permanent) for every dye
-//! on this dist, so the timed-henna scheduler is out of scope. `<skill>`
-//! entries (none on Interlude dyes) are likewise skipped.
+//! The dyes for tattoos (`data/stats/hennaList.xml`). A dye changes the six base stats and
+//! lasts forever. The windows and the effect on the stats are in
+//! `game_loop/character/henna.rs`.
 
 use std::collections::HashMap;
 
@@ -19,7 +13,7 @@ use crate::model::stats::BaseStat;
 
 const HENNA_FILE: &str = "data/stats/hennaList.xml";
 
-/// Port of `model/item/Henna` — one dye symbol.
+/// One dye.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Henna {
     pub dye_id: i32,
@@ -42,7 +36,7 @@ pub struct Henna {
 }
 
 impl Henna {
-    /// `Henna.getBaseStats(stat)` for the six Interlude stats (0 otherwise).
+    /// How much the dye changes this stat.
     pub fn base_stat(&self, stat: BaseStat) -> i32 {
         match stat {
             BaseStat::Str => self.str_,
@@ -54,7 +48,6 @@ impl Henna {
         }
     }
 
-    /// `Henna.isAllowedClass(classId)`.
     pub fn is_allowed_class(&self, class_id: i32) -> bool {
         self.wear_classes.contains(&class_id)
     }
@@ -98,13 +91,11 @@ impl HennaData {
         self.hennas.insert(henna.dye_id, henna);
     }
 
-    /// `HennaData.getHenna(id)`.
     pub fn get(&self, dye_id: i32) -> Option<&Henna> {
         self.hennas.get(&dye_id)
     }
 
-    /// `HennaData.getHennaList(classId)` — the dyes a class may draw, dye-id
-    /// order (stable so the equip/remove windows list them consistently).
+    /// The dyes that a class can wear, sorted by id.
     pub fn list_for_class(&self, class_id: i32) -> Vec<&Henna> {
         let mut list: Vec<&Henna> = self
             .hennas
@@ -115,8 +106,7 @@ impl HennaData {
         list
     }
 
-    /// Sum the six base-stat bonuses of the worn dyes (Java `_hennaBaseStats`,
-    /// rebuilt by `recalcHennaStats`). Unknown dye ids contribute nothing.
+    /// Adds up the stats of the worn dyes. Unknown dyes count as nothing.
     pub fn stat_sums(&self, slots: &[Option<i32>; 3]) -> HennaStatSums {
         let mut s = HennaStatSums::default();
         for dye_id in slots.iter().filter_map(|d| *d) {
@@ -228,7 +218,6 @@ mod tests {
     #[test]
     fn loads_real_dist_hennas() {
         let data = load();
-        // CT_0 stats/hennaList.xml: 180 `<henna>` elements.
         assert_eq!(data.len(), 180);
 
         // dye 1 (dye_s1c3_d): STR +1, CON -3, item 4445, wear 10/37000, cancel 5/7400.

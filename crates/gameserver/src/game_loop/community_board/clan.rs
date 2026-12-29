@@ -1,5 +1,4 @@
-//! The retail clan and region boards: clan list, clan home and the clan
-//! notice page.
+//! The pages about clans: the list, the page of a clan and its notice.
 
 use super::first_token;
 use super::read_html;
@@ -9,10 +8,8 @@ use crate::game_loop::helpers::send_to_client;
 use crate::world::World;
 use tracing::warn;
 
-/// `RegionBoard`: `_bbsloc` renders the nine regions off the castles — name
-/// fstring, owning clan + alliance, buy-tax. The per-region detail
-/// (`_bbsloc;id`) is left unimplemented in Java itself, so a valid id gets
-/// Java's silent nothing (an invalid one, Java's warn).
+/// `_bbsloc`: lists the nine castle regions with the owning clan, its alliance and the tax.
+/// There is no page for a single region (`_bbsloc;id`).
 pub(super) fn show_region_board(world: &mut World, client_id: u32, object_id: i32, command: &str) {
     if let Some(id) = command.strip_prefix("_bbsloc;") {
         if id.parse::<u32>().is_err() {
@@ -23,7 +20,7 @@ pub(super) fn show_region_board(world: &mut World, client_id: u32, object_id: i3
     world
         .cb_last_bypass
         .insert(object_id, ("Region".to_string(), command.to_string()));
-    // The region-name npcstring ids, castle 1..=9 (Java `REGIONS`).
+    // The string ids of the region names, for castles 1 to 9.
     const REGIONS: [i32; 9] = [1049, 1052, 1053, 1057, 1060, 1059, 1248, 1247, 1056];
     let Some(row_tpl) = read_html(
         world,
@@ -111,7 +108,9 @@ pub(super) fn show_clan_board(world: &mut World, client_id: u32, object_id: i32,
     }
 }
 
-/// Java `ClanBoard.clanList` — 7 clans per page with the paging buttons.
+const CLANS_PER_PAGE: usize = 7;
+
+/// The list of clans, page by page.
 pub(super) fn clan_list(world: &mut World, client_id: u32, _object_id: i32, page: i32) {
     let page = page.max(1);
     let mut clans: Vec<(i32, String, String, i32, usize)> = world
@@ -134,15 +133,8 @@ pub(super) fn clan_list(world: &mut World, client_id: u32, _object_id: i32, page
          <td FIXWIDTH=200 align=center>CLAN NAME</td><td FIXWIDTH=200 align=center>CLAN LEADER</td>\
          <td FIXWIDTH=100 align=center>CLAN LEVEL</td><td FIXWIDTH=100 align=center>CLAN MEMBERS</td></tr></table>",
     );
-    // Java's window: rows `(page-1)*7 ..` and stop past `(page+1)*7` — its own
-    // quirky over-wide bound, kept.
-    for (i, (id, name, leader, level, members)) in clans.iter().enumerate() {
-        if i as i32 > (page + 1) * 7 {
-            break;
-        }
-        if (i as i32) < (page - 1) * 7 {
-            continue;
-        }
+    let first_row = (page - 1) as usize * CLANS_PER_PAGE;
+    for (id, name, leader, level, members) in clans.iter().skip(first_row).take(CLANS_PER_PAGE) {
         html.push_str(&format!(
             "<table border=0 width=610><tr>\
              <td FIXWIDTH=200 align=center><a action=\"bypass _bbsclan_clanhome;{id}\">{name}</a></td>\
@@ -157,7 +149,7 @@ pub(super) fn clan_list(world: &mut World, client_id: u32, _object_id: i32, page
             page - 1
         ));
     }
-    if (clans.len() as i32) > page * 7 {
+    if clans.len() > first_row + CLANS_PER_PAGE {
         html.push_str(&format!(
             "<a action=\"bypass _bbsclan_clanlist;{}\">next &gt;</a>",
             page + 1
@@ -167,8 +159,8 @@ pub(super) fn clan_list(world: &mut World, client_id: u32, _object_id: i32, page
     send_cb_html(world, client_id, &html);
 }
 
-/// Java `ClanBoard.clanHome` — the clan info page (level ≥ 2, else back to
-/// the list with SM 1050).
+/// The page of a clan. A clan below level 2 has none, so the player gets a message and the
+/// list.
 pub(super) fn clan_home(world: &mut World, client_id: u32, object_id: i32, clan_id: i32) {
     let Some((name, level, members, leader, ally)) = world.clans.get(&clan_id).map(|c| {
         (
@@ -209,8 +201,8 @@ pub(super) fn clan_home(world: &mut World, client_id: u32, object_id: i32, clan_
     send_cb_html(world, client_id, &html);
 }
 
-/// Java `ClanBoard.clanNotice` — the leader's edit form (with the on/off
-/// toggle and the `Write Notice Set` MultiEdit) or the member's read view.
+/// The clan notice: the leader can edit it and switch it on or off, the members can read
+/// it.
 pub(super) fn clan_notice_page(world: &mut World, client_id: u32, object_id: i32) {
     let Some(clan_id) = clans::clan_of(world, object_id) else {
         return;

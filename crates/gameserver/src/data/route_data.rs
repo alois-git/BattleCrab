@@ -1,34 +1,25 @@
-//! `data/routes/*.xml` — port of CT_0's `data/xml/RouteData` (Classic's
-//! `WalkingManager` loader read a single `Routes.xml`; CT_0 splits the same
-//! `<routes><route>` shape across one file per walker family and walks the
-//! directory, non-recursively).
-//!
-//! CT_0 ships 13 routes for 20 NPC ids: the town walkers, the running boys
-//! Adolph/Edwin, the Ghost of von Hellmann's Page and Gordon (a raid boss on
-//! a long patrol). Only `cycle` and `back` occur as `repeatStyle`; `conveyor`
-//! and `random` are parsed for shape. The CT_0-only `<follower>` and
-//! `talkerNpcId` attributes are not read — no CT_0 route uses either.
+//! The routes of NPCs that walk around (`data/routes/*.xml`), such as the walkers in the
+//! towns and the raid boss Gordon. The files only use the styles `cycle` and `back`.
 
 use crate::data::xml;
 use quick_xml::events::Event;
 use std::collections::HashMap;
 use tracing::info;
 
-/// CT_0 `RouteData.load` → `parseDatapackDirectory("data/routes", false)`.
 pub const ROUTES_DIR: &str = "data/routes";
 
-/// Java `WalkingManager.REPEAT_*`.
+/// What an NPC does at the end of its route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RepeatStyle {
-    /// `back` — walk to the last node, then retrace to the first.
+    /// Walks to the last point and then the same way back.
     GoBack,
-    /// `cycle` — walk to the last node, then head straight for the first.
+    /// Walks to the last point and then straight to the first.
     GoFirst,
-    /// `conveyor` — like `cycle`, but *teleport* back to the first node.
+    /// Walks to the last point and is then teleported to the first.
     TeleportFirst,
-    /// `random` — hop between nodes in no order.
+    /// Walks to any point, in no order.
     Random,
-    /// No `repeat` — stop at the last node.
+    /// Stops at the last point.
     None,
 }
 
@@ -41,7 +32,7 @@ pub struct WalkNode {
     pub delay: i32,
     /// Walk or run this leg.
     pub run: bool,
-    /// `<point ... string="…">` — shouted on arrival. Empty for most nodes.
+    /// What the NPC says at this point. Usually empty.
     pub chat: String,
 }
 
@@ -56,8 +47,7 @@ pub struct WalkRoute {
 #[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct RouteData {
     pub routes: Vec<WalkRoute>,
-    /// npc id → index into [`Self::routes`]. No npc id carries two routes on
-    /// this dist, so Java's per-spawn-point disambiguation isn't needed.
+    /// The index in [`Self::routes`] by NPC id. An NPC has at most one route.
     by_npc: HashMap<i32, usize>,
 }
 

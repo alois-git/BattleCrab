@@ -3,14 +3,8 @@
 
 use super::*;
 
-/// G6 cast-pipeline gate: learn a class skill (SP spend + level gate),
-/// cast it, watch the buff land (P.Def +8%) and the right packet sequence
-/// go out, then fast-forward the scheduler past `abnormalTime` and watch
-/// it expire and P.Def come back down. Runs entirely against a synthetic
-/// `World` (no sockets) driven by manually advancing `world.tick` — real
-/// time would mean actually waiting out the buff's 20 in-game seconds,
-/// which a unit test shouldn't do (PLAN_GAME_SERVER.md §8.5: tick systems
-/// are tested against synthetic `World` state, not real time).
+/// The whole way of a buff: learning the skill, casting it, the changed P. Def., the
+/// packets, and the end of the buff.
 #[test]
 fn learn_and_cast_buff_skill_applies_and_expires() {
     use model::skill::Skill;
@@ -39,8 +33,7 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
         mp_table,
         cp_table,
         base_p_def: 80, // naked P.Def, matches the real HumanFighter.xml sum
-        // `CreatureTemplate`'s defaults: CT_0's cast timing divides by the
-        // live speed, which has no floor above 1.
+        // The cast time is divided by the speed, so it needs a real value.
         base_p_atk_spd: 300,
         base_m_atk_spd: 333,
         base_walk_spd: 80,
@@ -183,7 +176,7 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
         100,
         "200 SP - levelUpSp(100)"
     );
-    // CT_0 `giveSkill` resends the `SkillList`.
+    // The `SkillList` is sent again.
     assert!(
         drain(&mut out_rx)
             .iter()
@@ -403,11 +396,8 @@ fn buff_on_monster_modifies_stats_and_reverts() {
     );
 }
 
-/// A live buff is captured into the save as its **remaining seconds** and comes
-/// back on relog with that time intact (Java `storeEffect`/`restoreEffects`,
-/// buff half). The countdown is frozen while offline: the restored buff gets
-/// its full stored duration measured off the *new* tick, however long the
-/// character was away.
+/// Only the remaining seconds are saved, so the time does not run while the character is
+/// offline.
 #[test]
 fn buff_survives_relog_without_offline_countdown() {
     use crate::game_loop::skills::effects::{apply_skill_effects, restore_persisted_buffs};
@@ -458,8 +448,7 @@ fn buff_survives_relog_without_offline_countdown() {
     );
 }
 
-/// Java `storeEffect`'s skip list: a dance/song is dropped at logout unless
-/// `AltStoreDances`, and a toggle (no expiry) is never stored at all.
+/// Dances and songs are saved only with `AltStoreDances`, and toggles never.
 #[test]
 fn dances_and_toggles_are_not_stored_by_default() {
     use crate::game_loop::skills::effects::apply_skill_effects;
@@ -483,7 +472,6 @@ fn dances_and_toggles_are_not_stored_by_default() {
         "dance dropped, toggle never stored"
     );
 
-    // AltStoreDances=True (this dist) keeps the dance — but still not the toggle.
     world.cfg.character.alt_store_dances = true;
     let save = build_save_data(&world, 3001).expect("save data");
     assert_eq!(save.skill_buffs.len(), 1);
@@ -492,8 +480,6 @@ fn dances_and_toggles_are_not_stored_by_default() {
         "only the dance came through"
     );
 }
-
-// --- Buff-slot stacking & count caps (Java `EffectList.addActive`) -----------
 
 fn buff_skill_level(world: &World, oid: i32, skill_id: i32) -> i32 {
     world
@@ -588,17 +574,14 @@ fn buff_slot_cap_drops_oldest() {
         "a dance takes one of the same places"
     );
     assert!(has_buff(&world, 3001, 9301), "dance landed");
-    assert!(!has_buff(&world, 3001, 9202), "and pushed the oldest buff out");
+    assert!(
+        !has_buff(&world, 3001, 9202),
+        "and pushed the oldest buff out"
+    );
 }
 
-/// G19 `MpConsumePerLevel` effect: the fighter-toggle upkeep half of
-/// "Accuracy" (256, real dist data — `<effects>` carries both a real
-/// `+3 accCombat` `StatModify`, already landing before this slice, and an
-/// `MpConsumePerLevel` that previously fell through unrecognised, so the
-/// toggle was a free buff). Toggling it on lands the stat *and* starts a
-/// periodic MP drain; running the MP pool dry switches the toggle back off
-/// (Java's `false`-return-cancels-a-toggle path, SM 140) and reverts the
-/// stat, exactly like the DoT/ManaDamOverTime tick chain this effect shares.
+/// Accuracy (256) costs MP while it is active. Without enough MP it switches itself off
+/// with message 140.
 #[test]
 fn mp_consume_per_level_toggle_drains_mp_and_self_deactivates() {
     let (mut world, ..) = test_world();
@@ -652,8 +635,6 @@ fn mp_consume_per_level_toggle_drains_mp_and_self_deactivates() {
         "toggle still up (MP not exhausted yet)"
     );
 
-    // Drain the rest of the pool: the toggle self-deactivates the moment a
-    // tick's drain would exceed current MP (Java's `false` return).
     drain(&mut rx);
     advance_world(
         &mut world,

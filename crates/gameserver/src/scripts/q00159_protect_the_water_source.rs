@@ -1,5 +1,4 @@
-//! Protect the Water Source (159) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00159_ProtectTheWaterSource/Q00159_ProtectTheWaterSource.java`.
+//! Quest 159: Protect the Water Source.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

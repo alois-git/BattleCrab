@@ -4,25 +4,24 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// One rolled hit inside an `Attack` packet (Java `holders/creature/Hit`).
+/// One hit of an attack.
 #[derive(Debug, Clone, Copy)]
 pub struct AttackHit {
     pub target_object_id: i32,
     pub damage: i32,
     pub miss: bool,
     pub crit: bool,
-    /// The target blocked with its shield (Java `shld > 0` / `isHpBlocked`).
+    /// The target blocked with its shield.
     pub blocked: bool,
     /// A charged soulshot was spent on this hit (`SHOT_USED`): the client
     /// plays the soulshot swing animation.
     pub soulshot: bool,
-    /// `Hit.getGrade()` — the weapon's crystal-grade ordinal, folded into the
-    /// flag byte only with a soulshot hit.
+    /// The grade of the weapon. Only used together with a soulshot.
     pub ss_grade: i32,
 }
 
-/// The Interlude hit-flag byte (`Attack.writeHit`): miss = 0x80 (nothing
-/// else), otherwise soulshot = `0x10 | grade`, crit = 0x20, shield = 0x40.
+/// The flags of a hit: 0x80 alone for a miss. Otherwise 0x10 plus the grade for a soulshot,
+/// 0x20 for a critical hit and 0x40 for a shield block.
 fn hit_flags(hit: &AttackHit) -> u8 {
     if hit.miss {
         return 0x80;
@@ -46,12 +45,10 @@ fn write_hit(w: &mut PacketWriter, hit: &AttackHit) {
     w.write_u8(hit_flags(hit));
 }
 
-/// Port of `serverpackets/Attack`. One swing, which may land **several
-/// hits**: a dual weapon strikes twice, and a polearm sweep adds one hit per
-/// extra target (Java `Attack.addHit`). `hits` must be non-empty; the first
-/// (`targetId, damage, flags:u8`) is written inline after the attacker id,
-/// then the attacker position, `writeShort(size - 1)`, the remaining hits and
-/// the target position.
+/// One attack (0x05). It can have several hits: a dual weapon hits twice, and a pole hits
+/// several targets. `hits` must not be empty. The first hit comes right after the attacker,
+/// followed by the attacker's position, the number of other hits, these hits, and the
+/// target's position.
 #[allow(clippy::too_many_arguments)]
 pub fn attack(
     attacker_object_id: i32,
@@ -83,34 +80,27 @@ pub fn attack(
     w.into_bytes()
 }
 
-/// Which restart buttons the death window offers (Java `Die`'s constructor).
-///
-/// These are not cosmetic: the client only *sends* a `RequestRestartPoint` for
-/// a button it was told exists, so a flag left false makes the matching branch
-/// of `death::handle_request_restart_point` unreachable — which is exactly what
-/// had happened to the siege ones.
+/// Which buttons the death window has. The client only sends a `RequestRestartPoint` for a
+/// button that it was shown, so a missing flag here makes that choice impossible.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct DieOptions {
-    /// `canRevive() && !isPendingRevive()`.
+    /// The player can go to a town. Not while someone offers to resurrect them.
     pub to_village: bool,
-    /// `clan != null && clan.getHideoutId() > 0`.
+    /// The player's clan owns a clan hall.
     pub to_clan_hall: bool,
-    /// `(clan != null && clan.getCastleId() > 0) || isInCastleDefense`.
+    /// The player's clan owns a castle, or the player defends one.
     pub to_castle: bool,
-    /// `siegeClan != null && !isInCastleDefense && !siegeClan.getFlag().isEmpty()`
-    /// — an attacker with a base camp still standing.
+    /// The player's clan attacks and has a headquarters.
     pub to_outpost: bool,
-    /// `isAttackable() && isSweepActive()` — the corpse carries spoiled loot.
+    /// The monster was spoiled, and its corpse can be swept.
     pub sweepable: bool,
-    /// `_allowFixedRes`: the "fixed" (revive in place) button.
+    /// Coming back to life on the spot, which only GMs can do.
     pub fixed_res: bool,
 }
 
-/// Port of `serverpackets/Die` — broadcast on any creature's death.
-/// Interlude layout: objectId, canTeleport, hideout, castle, siege HQ,
-/// sweepable, fixed-resurrection. The three destination flags are only
-/// meaningful with `to_village` (Java writes zeros when `!canTeleport`; the
-/// caller's options already reflect that).
+/// A creature died (0x06): where the player can restart, whether the corpse can be swept,
+/// and whether the player can revive on the spot. The clan hall, castle and headquarters
+/// only count together with `to_village`.
 pub fn die(object_id: i32, opts: DieOptions) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::DIE);
@@ -133,9 +123,8 @@ pub mod wait_type {
     pub const STOP_FAKEDEATH: i32 = 3;
 }
 
-/// Port of `serverpackets/ChangeWaitType` (0x29) — tells every observing
-/// client to drop the character into (or out of) the fake-death pose. Carries
-/// the position so late-arriving observers place the body correctly.
+/// A character sits down, stands up, feigns death or gets up again (0x2F). It has the
+/// position, so that players who arrive later see it in the right place.
 pub fn change_wait_type(object_id: i32, move_type: i32, x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::CHANGE_WAIT_TYPE);
@@ -147,7 +136,7 @@ pub fn change_wait_type(object_id: i32, move_type: i32, x: i32, y: i32, z: i32) 
     w.into_bytes()
 }
 
-/// Port of `serverpackets/Revive`.
+/// A creature is alive again (0x07).
 pub fn revive(object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::REVIVE);
@@ -155,7 +144,7 @@ pub fn revive(object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/AutoAttackStart` — combat stance begins.
+/// A creature starts to fight (0x2B).
 pub fn auto_attack_start(object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::AUTO_ATTACK_START);
@@ -163,8 +152,7 @@ pub fn auto_attack_start(object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/AutoAttackStop` — combat stance ends (15 s after
-/// the last swing, `AttackStanceTaskManager.COMBAT_TIME`).
+/// A creature stops fighting (0x2C), 15 seconds after the last attack.
 pub fn auto_attack_stop(object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::AUTO_ATTACK_STOP);
@@ -172,8 +160,8 @@ pub fn auto_attack_stop(object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/Dice` — the die lands at `(x, y, z)` showing
-/// `number`. Broadcast to the roller and everyone who can see them.
+/// A die lands at `(x, y, z)` and shows `number` (0xD4). The player and everyone nearby see
+/// it.
 pub fn dice(object_id: i32, item_id: i32, number: i32, x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::DICE);
@@ -186,8 +174,8 @@ pub fn dice(object_id: i32, item_id: i32, number: i32, x: i32, y: i32, z: i32) -
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/ChairSit` — a player seated on a throne
-/// (`StaticObjects.xml` type 1); `static_object_id` is the template id.
+/// A player sits down on a throne (0xE1). `static_object_id` is its id in
+/// `StaticObjects.xml`.
 pub fn chair_sit(object_id: i32, static_object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::CHAIR_SIT);
@@ -196,8 +184,7 @@ pub fn chair_sit(object_id: i32, static_object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/SocialAction` (also carries the level-up effect,
-/// `SocialAction.LEVEL_UP` = 15).
+/// The gesture that shows a new level.
 pub const SOCIAL_ACTION_LEVEL_UP: i32 = 15;
 pub fn social_action(object_id: i32, action_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
@@ -207,10 +194,8 @@ pub fn social_action(object_id: i32, action_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ExGetBossRecord` — the raid-point window
-/// (`RequestGetBossRecord`). `bosses` is `None` for Java's null list (the
-/// player has no record row: four zero ints follow), otherwise one
-/// `(bossId, points, 0)` triple per boss after the count.
+/// The raid points of the player (0xFE 0x33). `bosses` has the boss, the points and a 0 for
+/// each. `None` means that the player has no record.
 pub fn ex_get_boss_record(
     ranking: i32,
     total_points: i32,
@@ -237,10 +222,6 @@ pub fn ex_get_boss_record(
     w.into_bytes()
 }
 
-// ---------------------------------------------------------------------------
-// Duels (G20)
-// ---------------------------------------------------------------------------
-
 fn ex(opcode: i16) -> PacketWriter {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -248,7 +229,7 @@ fn ex(opcode: i16) -> PacketWriter {
     w
 }
 
-/// `ExDuelAskStart` — "X challenges you to a duel" prompt.
+/// Asks a player whether they accept a duel (0xFE 0x4B).
 pub fn ex_duel_ask_start(requestor_name: &str, party_duel: i32) -> Vec<u8> {
     let mut w = ex(opcodes::EX_DUEL_ASK_START);
     w.write_string(requestor_name);
@@ -256,28 +237,28 @@ pub fn ex_duel_ask_start(requestor_name: &str, party_duel: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `ExDuelReady` — the countdown finished; the client shows "ready".
+/// The countdown of the duel is over (0xFE 0x4C).
 pub fn ex_duel_ready(party_duel: i32) -> Vec<u8> {
     let mut w = ex(opcodes::EX_DUEL_READY);
     w.write_i32(party_duel);
     w.into_bytes()
 }
 
-/// `ExDuelStart` — the duel is live.
+/// The duel starts (0xFE 0x4D).
 pub fn ex_duel_start(party_duel: i32) -> Vec<u8> {
     let mut w = ex(opcodes::EX_DUEL_START);
     w.write_i32(party_duel);
     w.into_bytes()
 }
 
-/// `ExDuelEnd` — closes the duel UI.
+/// The duel is over (0xFE 0x4E).
 pub fn ex_duel_end(party_duel: i32) -> Vec<u8> {
     let mut w = ex(opcodes::EX_DUEL_END);
     w.write_i32(party_duel);
     w.into_bytes()
 }
 
-/// `ExDuelUpdateUserInfo` — the opponent's bars in the duel panel.
+/// The HP, MP and CP of an opponent in the duel (0xFE 0x4F).
 #[allow(clippy::too_many_arguments)]
 pub fn ex_duel_update_user_info(
     name: &str,

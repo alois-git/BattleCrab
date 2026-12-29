@@ -1,59 +1,41 @@
-//! CT_0 Interlude's effect handler names, represented on the engine effects
-//! this port already runs.
+//! The effects that this server's skill files name differently from the other modules here,
+//! mapped to the [`skill::effects::SkillEffect`] that does the same. An unknown one falls
+//! through and is reported as a gap.
 //!
-//! CT_0's datapack (`dist/game/data/stats/skills`) names its handlers after
-//! the Interlude-era L2J effects (`handlers/skill/effects/*.java` in CT_0's
-//! `dist/game/data/scripts`), not the Classic ones the rest of this builder
-//! was ported from. Each arm below reads the CT_0 handler's constructor and
-//! maps it onto the Classic-shaped [`skill::effects::SkillEffect`] that does
-//! the same thing; an effect with no equivalent engine effect is left to fall
-//! through and is recorded as a gap (see `docs/PURE_INTERLUDE.md`).
-//!
-//! Two shape differences recur:
-//!
-//! * the damage handlers (`PhysicalDamage`, `MagicalDamage`, …) take their
-//!   power from the **skill's** `<power>` (`Skill.getPower()`), not from an
-//!   effect `<power>` param — so they read `values`, the skill-level table;
-//! * `StatModify` is one generic handler over Java's `Stat` enum, keyed by the
-//!   stat's XML name in `<stat>` (CT_0 `mechanics/stats/Stat.java`), pumping
-//!   `mergeAdd(amount)` in `DIFF` mode and `mergeMul(amount/100 + 1)` in `PER`
-//!   mode — exactly what [`Cx::stat_mod`] produces for a Classic stat effect.
+//! - Damage effects such as `PhysicalDamage` and `MagicalDamage` take their power from the
+//!   skill's own `<power>` and not from the effect. They read it from `values`.
+//! - `StatModify` changes the stat named in `<stat>`. In `DIFF` mode it adds the amount,
+//!   and in `PER` mode it multiplies by `amount / 100 + 1`.
 
 use super::super::value_at;
 use super::effect::Cx;
 use crate::model::skill::effects::SkillEffect;
 use crate::model::stats::{Stat, StatModifierType};
 
-/// What one CT_0 `<stat>` name pumps on this engine.
+/// What the name in `<stat>` changes.
 enum Target {
     /// A plain stat; `amount`/`mode` as written.
     One(Stat),
-    /// Several stats at once (CT_0's single `runSpd` = every move speed).
+    /// Several stats at once: `runSpd` stands for every movement speed.
     Stats(&'static [Stat]),
-    /// `pReuse`/`mReuse`/`dReuse` and the three MP-consume rates: CT_0 keys
-    /// them per skill kind, as the engine's `Reuse`/`MagicMpCost` do by
-    /// `magicType` (0 physical, 1 magic, 3 dance). `PER` only.
+    /// The reuse time or MP cost of one kind of skill: 0 physical, 1 magic, 3 dance. Only
+    /// in `PER` mode.
     Reuse(i32),
     MpCost(i32),
-    /// `pSkillEvas` — physical-skill evasion, the engine's `SkillEvasion`
-    /// bucket 0. `DIFF` only.
+    /// The chance to evade physical skills (`pSkillEvas`).
     SkillEvasion,
-    /// `debuffImmunity` / `buffImmunity` — CT_0 refuses the effect while the
-    /// stat is above 0: the engine's `DebuffBlock` / `BuffBlock` flags.
+    /// Above 0, all debuffs or all buffs are refused.
     DebuffBlock,
     BuffBlock,
-    /// `skillCritical` (Skill Mastery 330/331) — `Formulas.calcSkillMastery`
-    /// reads it as a *selector*, not a magnitude: `(int) value` 1 picks STR's
-    /// bonus, 4 picks INT's, anything else gives a 0 % chance. The engine's
-    /// `SkillMastery` stat stores the chosen `BaseStat`'s ordinal instead.
+    /// Skill Mastery (330 and 331). The value is not an amount: 1 means that the chance
+    /// depends on STR, and 4 on INT. Any other value gives no chance.
     SkillMastery,
-    /// A stat CT_0 declares and its Java never reads on a live path: the
-    /// effect is real but does nothing, so it maps to nothing.
+    /// A known stat that has no effect in the game.
     Inert,
 }
 
-/// CT_0 `Stat` XML name → engine target. `None`: no engine stat reads it
-/// (listed in the gap report).
+/// The target for a name in `<stat>`. Returns `None` if the server does not know it, which
+/// is reported as a gap.
 fn ct0_stat(name: &str) -> Option<Target> {
     use Target::{
         BuffBlock, DebuffBlock, Inert, MpCost, One, Reuse, SkillEvasion, SkillMastery, Stats,
@@ -85,8 +67,7 @@ fn ct0_stat(name: &str) -> Option<Target> {
         "regHp" => One(Stat::RegenerateHpRate),
         "regMp" => One(Stat::RegenerateMpRate),
         "regCp" => One(Stat::RegenerateCpRate),
-        // CT_0 has one move-speed stat (`MOVE_SPEED("runSpd")`); the Classic
-        // `Speed` handler pumps the same four the engine keeps.
+        // One name for all movement speeds.
         "runSpd" => Stats(MOVE),
         "fishingExpertise" => One(Stat::FishingExpertise),
         "cancel" => One(Stat::AttackCancel),
@@ -131,8 +112,6 @@ fn ct0_stat(name: &str) -> Option<Target> {
         "earthRes" => One(Stat::EarthRes),
         "holyRes" => One(Stat::HolyRes),
         "darkRes" => One(Stat::DarkRes),
-        // `getValue(DEBUFF_VULN, 1)` / `getValue(CANCEL_VULN, 0)` read the
-        // plain add/mul pair (`calcEffectSuccess`, `calcCancelEffects`).
         "debuffVuln" => One(Stat::ResistAbnormalDebuff),
         "cancelVuln" => One(Stat::ResistDispelBuff),
         "pReuse" => Reuse(0),
@@ -144,49 +123,41 @@ fn ct0_stat(name: &str) -> Option<Target> {
         "pSkillEvas" => SkillEvasion,
         "debuffImmunity" => DebuffBlock,
         "buffImmunity" => BuffBlock,
-        // `Formulas.calcShldUse`: `degreeside = getValue(SHIELD_DEFENCE_ANGLE,
-        // 0) + 120`, every angle once it reaches 360 (Aegis 316/318 add 360).
+        // The angle in which the shield blocks is this value + 120. From 360 on it blocks
+        // from all sides, as with Aegis (316 and 318).
         "shieldDefAngle" => One(Stat::ShieldDefenceAngle),
         "skillCritical" => SkillMastery,
-        // `calcSkillMastery`'s `chance *= getValue(SKILL_CRITICAL_PROBABILITY,
-        // 1)` — Focus Skill Mastery 334 (`PER 1000`, ×11).
+        // Multiplies the chance of Skill Mastery. Focus Skill Mastery (334) makes it 11
+        // times as high.
         "skillCriticalProbability" => One(Stat::SkillMasteryRate),
-        // `DeathPenalty.calculate`: the death-penalty chance × the stat
-        // matching the killer (raid / monster / playable), identity 1.
+        // The chance of the Death Penalty is multiplied by one of these stats, depending on
+        // who killed the player: a raid boss, a monster, or another player.
         "reduceDeathPenaltyByRaid" => One(Stat::ReduceDeathPenaltyByRaid),
         "reduceDeathPenaltyByMob" => One(Stat::ReduceDeathPenaltyByMob),
         "reduceDeathPenaltyByPvp" => One(Stat::ReduceDeathPenaltyByPvp),
-        // `FREIGHT_LIM` is read only by `PlayerFreight.validateCapacity` on a
-        // freight that has an *owner*, and no CT_0 path asks that freight:
-        // `RequestPackageSend` checks the recipient's freight built as
-        // `new PlayerFreight(objectId)` (owner `null`, plain
-        // `MaximumFreightSlots`), and withdrawing checks nothing. Expand
-        // Storage's (1371) freight half is inert in CT_0.
+        // Nothing reads this limit, so the freight part of Expand Storage (1371) has no
+        // effect. The freight always has `MaximumFreightSlots`.
         "freightLimit" => Inert,
         _ => return None,
     })
 }
 
-/// The skill-level `<power>` (CT_0 `Skill.getPower()`), 0 when absent.
+/// The skill's own `<power>`, or 0 if it has none.
 fn skill_power(cx: &Cx<'_>) -> f64 {
     value_at(cx.values, "power", cx.level)
         .and_then(|v| v.parse().ok())
         .unwrap_or(0.0)
 }
 
-/// The skill-level `<baseCritRate>` (CT_0 `Skill.getBaseCritRate()`), 0 when
-/// absent. CT_0 rolls `baseCritRate × 10 × STR bonus` per mille — the same
-/// percentage the engine's `critical_chance × STR bonus` rolls — and skips the
-/// roll at 0; the engine's Classic formula floors the chance at 5 % instead
-/// (recorded in `docs/PURE_INTERLUDE.md`).
+/// The skill's own `<baseCritRate>` in percent, or 0 if it has none. The STR bonus is
+/// multiplied onto it.
 fn base_crit_rate(cx: &Cx<'_>) -> f64 {
     value_at(cx.values, "baseCritRate", cx.level)
         .and_then(|v| v.parse().ok())
         .unwrap_or(0.0)
 }
 
-/// The skill-level `<ignoreShld>` (CT_0 `Skill.ignoreShield()`, read by
-/// `Formulas.calcShldUse` for every skill hit): 15 skills set it.
+/// Whether a shield cannot block the skill (`<ignoreShld>`).
 fn ignore_shield(cx: &Cx<'_>) -> bool {
     value_at(cx.values, "ignoreShld", cx.level).is_some_and(|v| v.eq_ignore_ascii_case("true"))
 }
@@ -194,9 +165,7 @@ fn ignore_shield(cx: &Cx<'_>) -> bool {
 pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
     let param = |key: &str| cx.param(key);
     Some(match cx.xml_name.as_str() {
-        // `StatModify.java`: `stat`, `amount` (default 0), `mode` (default
-        // DIFF), plus the `weaponType`/`armorType` gate the parser already
-        // folds into the effect's condition masks.
+        // Conditions on the weapon or armor type were already read by the parser.
         "StatModify" => {
             let target = value_at(cx.params, "stat", cx.level).and_then(ct0_stat)?;
             let amount = param("amount").unwrap_or(0.0);
@@ -238,31 +207,24 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
                 _ => return None,
             }
         }
-        // `ElementSeed.java`: one seed of `<element>` on the effected player.
+        // Adds one seed of the element to the target.
         "ElementSeed" => vec![SkillEffect::ElementSeed {
             element: value_at(cx.params, "element", cx.level)
                 .and_then(crate::model::stats::Element::from_xml)?,
         }],
-        // `CpDamPercent.java`: `power` (default 0) % of current CP.
+        // Takes a percentage of the current CP.
         "CpDamPercent" => vec![SkillEffect::CpDamPercent {
             power: param("power").unwrap_or(0.0),
         }],
-        // `CubicMastery.java`: `cubicCount` (default 1) becomes the player's
-        // cubic allowance (`setMaxCubicCount`), reset to 1 on exit — the
-        // engine's additive `MaxCubic`, which the buff's removal undoes.
-        // (Classic read an `amount` here and so parsed to nothing.)
+        // How many cubics the player can have. The stat already counts one.
         "CubicMastery" => vec![cx.fixed_stat_mod(
             Stat::MaxCubic,
             StatModifierType::Diff,
             f64::from(cx.int_param("cubicCount", 1)),
             None,
         )],
-        // CT_0 `SilentMove.java` is the `SILENT_MOVE` flag **plus** an MP
-        // upkeep (`power × ticksMultiplier` per tick, the toggle dropped with
-        // `YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP` when short) — exactly
-        // `ManaDamOverTime`'s tick. Silent Move 221 writes `power 5 / ticks 5`;
-        // the flag-only carriers (Stealth 411, Dance of Shadows 366) write
-        // none. Its `chance` param is read by nothing.
+        // Hides the player from monsters. If the skill has a `power`, as Silent Move (221)
+        // does, it also uses MP on every tick, and the skill ends when there is not enough.
         "SilentMove" => {
             let mut out = vec![SkillEffect::SilentMove];
             let power = param("power").unwrap_or(0.0);
@@ -282,7 +244,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             chance: param("power").unwrap_or(0.0) as i32,
             seconds: param("time").unwrap_or(0.0) as i32,
         }],
-        // `MpByLevel.java`: `power` (default 0), restored to the effector.
+        // Restores MP to the caster.
         "MpByLevel" => vec![SkillEffect::MpByLevel {
             power: param("power").unwrap_or(0.0),
         }],
@@ -290,15 +252,12 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             chance: param("power").unwrap_or(0.0) as i32,
             seconds: param("time").unwrap_or(0.0) as i32,
         }],
-        // `Buff.java`: no parameters, no pump — it only types the effect
-        // `BUFF` and keeps a passive/toggle ticking. Every CT_0 carrier pairs
-        // it with a `StatModify` that does the work.
+        // This effect does nothing. Every skill that has it also has a `StatModify` that
+        // does the work.
         "Buff" => Vec::new(),
-        // `PhysicalAttack.java` in CT_0 is an `AbstractConditionalHpEffect`
-        // over `Stat.POWER_ATTACK` (`amount`/`mode`, `hpPercent` gate) —
-        // Classic's `PAtk`. Classic's `PhysicalAttack` was the damage effect
-        // CT_0 calls `PhysicalDamage`; matching the name before the damage
-        // arm keeps Final Frenzy (290) / Zealot (292) a pump, not a hit.
+        // In the skill files, `PhysicalAttack` raises P. Atk., and the damage effect is
+        // called `PhysicalDamage`. It must be matched here, before the damage effects, or
+        // Final Frenzy (290) and Zealot (292) would hit instead.
         "PhysicalAttack" => vec![cx.stat_mod(Stat::PhysicalAttack, param("amount").unwrap_or(0.0))],
         // Both take no params: the power, the critical chance and the chance of
         // the blow come from the skill.
@@ -312,8 +271,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             critical_chance: Some(base_crit_rate(cx)),
             backstab: cx.xml_name == "Backstab",
         }],
-        // `PhysicalDamage.java` → `Formulas.calcPhysDam(skill)`: the classic
-        // `PhysicalAttack` core with no pAtk/pDef mods and no shield bypass.
+        // Physical damage that a shield can block unless the skill ignores shields.
         "PhysicalDamage" => vec![SkillEffect::PhysicalAttack {
             power: skill_power(cx),
             p_atk_mod: 1.0,
@@ -328,29 +286,25 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             critical_chance: base_crit_rate(cx),
             ignore_shield_defence: ignore_shield(cx),
         }],
-        // `MagicalDamage.java` → `Formulas.calcMagicDam(skill)`.
         "MagicalDamage" => vec![SkillEffect::MagicalAttack {
             power: skill_power(cx),
         }],
-        // `HpDrain.java`: the damage uses the power of the skill. The `<power>`
-        // of the effect is the share of it that heals the caster (0.4 = 40 %).
+        // The damage uses the power of the skill. The `<power>` of the effect is the share
+        // of the damage that heals the caster (0.4 = 40 %).
         "HpDrain" => vec![SkillEffect::HpDrain {
             power: skill_power(cx),
             percentage: param("power").unwrap_or(0.0) * 100.0,
         }],
-        // `DeathLink.java`: no parameters, the damage uses the power of the skill.
+        // The damage uses the power of the skill.
         "DeathLink" => vec![SkillEffect::DeathLink {
             power: skill_power(cx),
         }],
-        // `MagicalDamageMp.java` → `calcManaDam`, ×3 on a magic crit with no
-        // cap (Classic's `criticalLimit`).
+        // Damage to MP. A magic critical hit triples it without a limit.
         "MagicalDamageMp" => vec![SkillEffect::MagicalAttackMp {
             power: skill_power(cx),
             critical: true,
             critical_limit: f64::MAX,
         }],
-        // `EnergyDamage.java`: `power`, `criticalChance` (default 0),
-        // `ignoreShieldDefence`.
         "EnergyDamage" => vec![SkillEffect::EnergyAttack {
             power: param("power").unwrap_or(0.0),
             critical_chance: param("criticalChance").unwrap_or(0.0),
@@ -358,15 +312,12 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             ignore_shield_defence: value_at(cx.params, "ignoreShieldDefence", cx.level)
                 == Some("true"),
         }],
-        // `Stun`/`Sleep`/`Paralyze.java`: each sets its own `EffectFlag`
-        // (STUNNED / SLEEP / PARALYZED) that CT_0 folds into "cannot act";
-        // the Classic datapack wrote all three as `BlockActions` with the
-        // abnormal type telling them apart, which is what the engine runs.
+        // All three stop the target from acting. The abnormal type of the skill tells them
+        // apart.
         "Stun" | "Sleep" | "Paralyze" => {
             vec![SkillEffect::BlockActions { conditional: false }]
         }
-        // `Petrification.java`: PARALYZED | INVUL — the Classic Stone (367)
-        // wrote it as `BlockActions` + HP/MP `DamageBlock`.
+        // The target can neither act nor take damage.
         "Petrification" => vec![
             SkillEffect::BlockActions { conditional: false },
             SkillEffect::DamageBlock {
@@ -378,7 +329,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
                 block_mp: true,
             },
         ],
-        // `Invincible.java`: the INVUL flag (no HP or MP damage).
         "Invincible" => vec![
             SkillEffect::DamageBlock {
                 block_hp: true,
@@ -389,22 +339,20 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
                 block_mp: true,
             },
         ],
-        // `ImmobileBuff.java`: `setImmobilized(true)` while it lasts — the
-        // engine's `BlockMove` (what Classic's Ultimate Defense carried).
+        // The player cannot move while the buff lasts.
         "ImmobileBuff" => vec![SkillEffect::BlockMove],
-        // `CpHeal.java`: a flat `power` of CP, capped at max recoverable.
+        // Restores a fixed amount of CP, up to the maximum that can be restored.
         "CpHeal" => vec![SkillEffect::Cp {
             amount: param("power").unwrap_or(0.0),
             percent: false,
         }],
-        // `FocusEnergy.java`: one charge, up to `charge`.
+        // Adds one charge, up to `charge`.
         "FocusEnergy" => vec![SkillEffect::FocusMomentum {
             amount: 1,
             max_charges: cx.int_param("charge", 0),
         }],
-        // `TriggerSkillByDamageReceived.java` — Classic's
-        // `TriggerSkillByDamage` under its CT_0 name, same parameters (the
-        // attacker level window is not modelled on either).
+        // `minAttackerLevel` and `maxAttackerLevel` are ignored. The skill files always
+        // write 1 and 100.
         "TriggerSkillByDamageReceived" => vec![SkillEffect::TriggerSkillByDamage {
             min_damage: param("minDamage").unwrap_or(1.0) as i32,
             chance: param("chance").unwrap_or(100.0) as i32,

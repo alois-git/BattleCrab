@@ -1,4 +1,4 @@
-//! Bow / crossbow attacks (G20): ammunition, MP upkeep and the reload delay.
+//! Bows and crossbows: ammunition, MP cost and reload time.
 
 use super::*;
 
@@ -70,8 +70,7 @@ fn bow_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         crate::data::item_data::SLOT_LR_HAND,
     );
     bow.mp_consume = 1;
-    // CT_0 `calculateReuseTime` reads the weapon's own `reuse_delay`
-    // (`reuseDelay · 333 / pAtkSpd`); a Bow of Peril declares 1500.
+    // The reload time is `reuse delay · 333 / attack speed`. A Bow of Peril has 1500.
     bow.reuse_delay = 1500;
     world.data.item_data.insert_for_test(bow);
     world
@@ -99,8 +98,7 @@ fn bow_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     wrong.crystal_type = CrystalType::B;
     world.data.item_data.insert_for_test(wrong);
 
-    // An infinite quiver (the dist ships 14: arrows 32249-32255, bolts
-    // 32256-32262), which must never be spent.
+    // An endless quiver, which never loses an arrow.
     let mut endless = template(
         INFINITE_ARROW_ID,
         "Infinite Test Quiver",
@@ -154,8 +152,6 @@ fn shoot(world: &mut World, target: i32) {
 
 // ---------------------------------------------------------------------------
 
-/// A bow shot auto-equips a matching arrow, spends one, and costs MP —
-/// **the G20 gate line "a bow attack consumes an arrow"**.
 #[test]
 fn bow_shot_consumes_an_arrow_and_mp() {
     let (mut world, _db, _l) = bow_world();
@@ -240,8 +236,7 @@ fn out_of_arrows_cancels_the_attack() {
     );
 }
 
-/// Ammunition must match the bow's **grade** — a B-grade arrow is not picked up
-/// for a no-grade bow (`findArrowForBow`'s crystal-type test).
+/// The grade of the arrow must match the grade of the bow.
 #[test]
 fn ammunition_must_match_the_bow_grade() {
     let (mut world, _db, _l) = bow_world();
@@ -312,10 +307,6 @@ fn melee_attacks_are_unaffected() {
     );
 }
 
-/// **An infinite quiver is never spent.** Java `reduceArrowCount` returns
-/// before the decrement on `getEtcItem().isInfinite()`. This dist ships 14 such
-/// items (arrows 32249-32255, bolts 32256-32262); the port had no `is_infinite`
-/// at all, so every shot ate one.
 #[test]
 fn an_infinite_quiver_is_never_consumed() {
     let (mut world, _db, _l) = bow_world();
@@ -343,9 +334,6 @@ fn an_infinite_quiver_is_never_consumed() {
     );
 }
 
-/// Every shot tells the client the stack shrank (Java's per-shot
-/// `InventoryUpdate` from `updateItemCountNoDbUpdate`), or the quiver counts
-/// down only when something else happens to resend the item list.
 #[test]
 fn each_shot_sends_the_client_an_inventory_update() {
     let (mut world, _db, _l) = bow_world();
@@ -364,8 +352,7 @@ fn each_shot_sends_the_client_an_inventory_update() {
     );
 }
 
-/// The **last** arrow frees the left hand: Java's `left == 0` branch destroys
-/// the stack, and `Inventory.removeItem` unequips the empty quiver.
+/// After the last arrow, the left hand is empty.
 #[test]
 fn the_last_arrow_unequips_the_empty_quiver() {
     let (mut world, _db, _l) = bow_world();
@@ -385,11 +372,7 @@ fn the_last_arrow_unequips_the_empty_quiver() {
         Some(0),
         "the empty quiver left the left hand"
     );
-    // Freeing the slot is not enough, and asserting only that proves nothing:
-    // a bare `remove_item` clears the paperdoll too. What separates Java's
-    // destroy branch is that the client is *told* — CT_0 `reduceArrowCount`
-    // ends it with `sendItemList(false)`, so without it the archer keeps
-    // rendering a quiver they no longer own.
+    // The client must be told, or it would keep showing the quiver.
     let pkts = drain(&mut out);
     assert!(
         pkts.iter()

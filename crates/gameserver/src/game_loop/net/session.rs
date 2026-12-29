@@ -41,33 +41,21 @@ pub(crate) fn handle_net_event(world: &mut World, event: NetEvent) {
                 world.clients.len()
             );
         }
-        // `_permit` is the connection's in-flight slot: holding it to the end
-        // of this arm keeps the packet "in flight" until it is fully handled.
+        // `_permit` limits how many packets wait. It must live until this packet is
+        // handled.
         NetEvent::Received {
             client_id,
             data,
             permit: _permit,
         } => {
-            // Java `ExecuteThread`/`PacketHandler` catches Throwable around
-            // each packet's run(), so one bad packet (an admin command with
-            // missing args, a malformed bypass…) must not take the whole
-            // game thread down. `World` is a single-thread structure with
-            // no lock poisoning to worry about, but the handler may have
-            // died mid-mutation, so the offending client's session state is
-            // suspect: disconnect them (persist + clean removal) so they
-            // come back clean while everyone else plays on.
+            // An error in one handler must not stop the whole server. The state of that
+            // client may be broken now, so it is disconnected and saved, and everyone else
+            // plays on.
             let opcode = data.first().copied();
             packets_handled().incr();
-            // Correlation span: every log line emitted while handling this
-            // packet inherits these fields, which turns "what happened to
-            // this player" into one query over the JSON log instead of a
-            // manual reconstruction from interleaved lines.
-            //
-            // Deliberately allocation-free. This is the game thread and the
-            // span is built per packet, so the fields are `i32`s only — a
-            // `char_name` here would mean a `String` clone per packet. The
-            // name lives on the audit records, which carry it already, and
-            // `oid` is the join key between the two.
+            // Every log line written while this packet is handled gets these fields, so all
+            // that happened to a player can be found again. Only numbers are used, because
+            // this runs for every packet and a text would have to be copied.
             let span = tracing::info_span!(
                 "packet",
                 client_id,
@@ -108,42 +96,30 @@ pub(crate) fn handle_net_event(world: &mut World, event: NetEvent) {
     }
 }
 
-/// Port of `Player.canLogout`: refuse a restart/logout while an enchant scroll
-/// is picked, or while the player is fighting. Java also blocks on a
-/// subclass-change lock and event registration, neither of which is ported.
-///
-/// `GMRestartFighting` (**True** here, and Java's own default) is the exemption:
-/// `!(isGM() && Config.GM_RESTART_FIGHTING)`. It reads the access level rather
-/// than a condition override — Java does too at this site, which is why it is
-/// the one member of the GM-restriction family that is not about
-/// `PlayerCondOverride`.
+/// Whether the player may log out: not while enchanting an item, and not in a fight. With
+/// `GMRestartFighting` game masters may leave a fight.
 fn can_logout(world: &World, object_id: i32) -> bool {
     if crate::game_loop::items::enchant::has_active_enchant(world, object_id) {
         return false;
     }
     let fighting = crate::game_loop::combat::has_attack_stance(world, object_id)
-        && !(world.cfg.general.gm_restart_fighting && crate::game_loop::helpers::is_gm(world, object_id));
+        && !(world.cfg.general.gm_restart_fighting
+            && crate::game_loop::helpers::is_gm(world, object_id));
     !fighting
 }
 
-/// Port of `clientpackets/RequestRestart.runImpl`: save + leave the world, drop
-/// the session back to the character-selection lifecycle, and re-send the
-/// character list. Olympiad/instance handling doesn't apply yet.
+/// `RequestRestart`: saves the character and goes back to the character selection.
 pub(crate) fn handle_request_restart(world: &mut World, client_id: u32) {
     let Some(ClientSession::InGame(s)) = world.clients.get(&client_id) else {
-        return; // Java gates by IN_GAME
+        return;
     };
     let player = s.player_object_id();
-    // `!canLogout()` → RestartResponse.FALSE + ActionFailed, keep the player in.
     if !can_logout(world, player) {
         s.send(server_packets::restart_response(false));
         s.send(server_packets::action_failed());
         return;
     }
-    // Java: `if (!enteredOfflineMode(player)) { storeMe().deleteMe(); }` — a
-    // player with a store open stays behind as an unattended shop. Java then
-    // still writes RestartResponse/CharSelectionInfo to the now-closed client;
-    // the port simply stops here, which is the same observable outcome.
+    // A player with an open store may stay in the world as an offline shop.
     if crate::game_loop::commerce::offline_trade::enter_offline_mode(world, client_id) {
         return;
     }
@@ -156,10 +132,8 @@ pub(crate) fn handle_request_restart(world: &mut World, client_id: u32) {
         s.account()
     );
 
-    // Java: setConnectionState(AUTHENTICATED) + RestartResponse.TRUE, then a
-    // freshly restored CharSelectionInfo. The reload arrives through the normal
-    // Authenticated → InLobby path (`on_characters_loaded`, send_list=true) and
-    // is ordered after the StorePlayer above on the DB channel.
+    // The client gets a fresh character list. It is loaded after the character was saved,
+    // so it shows the current values.
     let s = s.into_authenticated();
     s.send(server_packets::restart_response(true));
     let account = s.account().to_string();
@@ -171,20 +145,16 @@ pub(crate) fn handle_request_restart(world: &mut World, client_id: u32) {
         .send(db::DbCommand::LoadCharacters { client_id, account });
 }
 
-/// Port of `clientpackets/Logout.runImpl`: save + leave the world, acknowledge
-/// with `LeaveWorld`, and close. Valid from the lobby too (Java gates by
-/// AUTHENTICATED + IN_GAME), where it just disconnects. In-game, `canLogout`
-/// gates it the same way as `handle_request_restart`.
+/// `Logout`: saves the character and closes the connection. Refused under the same
+/// conditions as a restart. It also works at the character selection.
 pub(crate) fn handle_logout(world: &mut World, client_id: u32) {
     match world.clients.get(&client_id) {
         Some(ClientSession::InGame(s)) => {
-            // `!canLogout()` → just ActionFailed, no LeaveWorld, stay in-game.
             if !can_logout(world, s.player_object_id()) {
                 s.send(server_packets::action_failed());
                 return;
             }
-            // Java `Logout`: a player with a store open becomes an offline
-            // shop instead of leaving the world.
+            // A player with an open store may stay in the world as an offline shop.
             if crate::game_loop::commerce::offline_trade::enter_offline_mode(world, client_id) {
                 return;
             }
@@ -199,7 +169,6 @@ pub(crate) fn handle_logout(world: &mut World, client_id: u32) {
             s.send(server_packets::leave_world());
         }
         Some(_) => {
-            // No player: Java `client.disconnect()`.
             world.clients.remove(&client_id);
         }
         None => {}
@@ -208,16 +177,12 @@ pub(crate) fn handle_logout(world: &mut World, client_id: u32) {
 
 /// Clean up a disconnected client and inform the login server.
 pub(crate) fn on_disconnect(world: &mut World, client_id: u32) {
-    // Flush any item losses this player noted before the session is torn down —
-    // after removal the inventory is gone and the per-tick drain would never
-    // see them. The last thing someone does before vanishing is exactly what an
-    // audit gets asked about.
+    // Log the items this player has just lost. After the character is removed they cannot
+    // be found any more.
     inventory::drain_item_audit(world);
 
-    // Java `GameClient.onDisconnection` → the `accounting` logger. Recorded
-    // first, while the account and character are still reachable through the
-    // session. Ungated on purpose: unlike chat and items, Java has no config
-    // switch for accounting — who connected, and when, is always kept.
+    // Who connected and when is always logged. This must happen first, while account and
+    // character are still known.
     {
         let (account, char_name) = match world.clients.get(&client_id) {
             Some(ClientSession::InGame(s)) => (
@@ -241,25 +206,20 @@ pub(crate) fn on_disconnect(world: &mut World, client_id: u32) {
         );
     }
 
-    // Unexpected disconnect while a character is loaded: persist it (Java
-    // `GameClient.onDisconnection` → `Disconnection.storeMe().deleteMe()`).
-    // In `Entering` the Player is still held by the session, not the world.
+    // Save the character if one is loaded. While it is still entering, the session has it
+    // and not the world.
     match world.clients.get(&client_id) {
         Some(ClientSession::InGame(s)) => {
             let oid = s.player_object_id();
-            // Java `GameClient.onDisconnection`: the account logout is sent
-            // either way, but a player already in offline mode is *not*
-            // deleted. The session is gone before the socket event in the
-            // port's own offline path, so this only guards a redundant event.
+            // An offline shop stays in the world.
             if !crate::game_loop::commerce::offline_trade::is_offline_trader(world, oid) {
                 store_and_remove_player(world, oid);
             }
         }
         Some(ClientSession::Entering(s)) => {
-            // The Player is still held by the session, not the world store, so
-            // build the full save straight from the loaded `PlayerData`. It must
-            // carry every child collection: `store_player` reconciles them, so an
-            // items/skills-empty save here would wipe the just-loaded character.
+            // The character is not in the world yet, so it is saved from the loaded data.
+            // All lists must be complete, because everything that is missing is deleted
+            // from the database.
             let b = s.player();
             // The skill book, henna slots and shortcuts below are the active
             // class's, loaded with the character.
@@ -274,10 +234,8 @@ pub(crate) fn on_disconnect(world: &mut World, client_id: u32) {
             );
             let _ = world.db.send(db::DbCommand::StorePlayer {
                 save: Box::new(db::PlayerSaveData {
-                    // Unconditional here, unlike the periodic save: this is the
-                    // logout/disconnect store, which is Java's `storeMe()` path
-                    // rather than `autoSave()`, and the comment above says why
-                    // an items-empty save would be destructive.
+                    // The items must always be saved here, whatever
+                    // `UpdateItemsOnCharStore` says.
                     store_items: true,
                     base: db::PlayerSnapshot::of(
                         &b.player,
@@ -285,9 +243,9 @@ pub(crate) fn on_disconnect(world: &mut World, client_id: u32) {
                         &b.vitals,
                         &b.player_vitals,
                     ),
-                    // No summon can exist before entering the world, so the
-                    // rows loaded at login are still current — but they must be
-                    // written back, since `store_player` reconciles.
+                    // No pet can be out before entering the world, so the loaded rows are
+                    // still right. They must be saved, because everything that is missing
+                    // is deleted.
                     pets: b.pets.0.values().cloned().collect(),
                     summons: b.summons.0.clone(),
                     items: b
@@ -328,12 +286,9 @@ pub(crate) fn on_disconnect(world: &mut World, client_id: u32) {
                     macros: b.macros.entries.clone(),
                     quests: b.quests.0.clone(),
                     skill_reuses: reuses_to_save(world, Some(&b.reuses)),
-                    // This character never spawned, so its buffs were never
-                    // applied — they're still the untouched rows the select path
-                    // loaded. Write them straight back: running them through
-                    // `buffs_to_save` (which reads the empty live `Buffs`
-                    // component) would silently drop every buff of anyone who
-                    // disconnects between char-select and enter-world.
+                    // The buffs were not applied yet, so the loaded rows are saved as they
+                    // are. Otherwise they would be lost if the player leaves before
+                    // entering the world.
                     skill_buffs: b.pending_buffs.clone(),
                 }),
             });
@@ -341,7 +296,7 @@ pub(crate) fn on_disconnect(world: &mut World, client_id: u32) {
         _ => {}
     }
     world.clients.remove(&client_id);
-    world.hwids.remove(&client_id); // Java `GameClient` hardware info dies with the connection (G31).
+    world.hwids.remove(&client_id);
     world.protocol_versions.remove(&client_id); // same lifetime — it is the connection's, not the character's.
     let account = world
         .login
@@ -388,7 +343,7 @@ pub(crate) fn handle_login_link_event(world: &mut World, event: LoginLinkEvent) 
     }
 }
 
-/// Port of the `PlayerAuthResponse` (0x03) branch of `LoginServerThread.run`.
+/// The login server has answered whether the session key is valid.
 pub(crate) fn handle_player_auth_response(world: &mut World, account: String, authed: bool) {
     let Some(waiting) = world.login.waiting.remove(&account) else {
         return;
@@ -399,8 +354,7 @@ pub(crate) fn handle_player_auth_response(world: &mut World, account: String, au
             accounts: vec![account.clone()],
         });
         if let Some(ClientSession::Connecting(s)) = world.clients.remove(&client_id) {
-            // CT_0 sends no `LoginFail.LOGIN_SUCCESS` here: the character
-            // list (`CharSelectionInfo`) is the only reply to a good key.
+            // The client gets no other answer than the character list.
             let s = s.into_authenticated(account.clone(), waiting.session_key);
             info!(
                 "GameLoop: client {} authenticated as '{}'.",
@@ -427,10 +381,9 @@ pub(crate) fn handle_player_auth_response(world: &mut World, account: String, au
     }
 }
 
-/// A character list came back from the DB. Always cache it on the session (for
-/// slot → object-id mapping); send `CharSelectionInfo` only when `send_list`
-/// (login/delete/restore) — after creation Java caches without re-sending.
-/// Transitions `Authenticated` → `InLobby` on the first load.
+/// The character list has been loaded. It is always kept in the session, to find a
+/// character by its slot. The client only gets it if `send_list` is set, which it is not
+/// after creating a character.
 pub(crate) fn on_characters_loaded(
     world: &mut World,
     client_id: u32,
@@ -438,16 +391,11 @@ pub(crate) fn on_characters_loaded(
     chars: Vec<crate::db::CharData>,
     send_list: bool,
 ) {
-    // Top up the `CharInfoTable` equivalent (G30). This is also the create
-    // path: the client reloads its character list right after a successful
-    // creation, so a brand-new character becomes addressable here without the
-    // create command having to round-trip its freshly assigned id back.
+    // A new character also arrives here, because the list is loaded again after it was
+    // created.
     for c in &chars {
         crate::game_loop::social::char_names::on_character_created(world, &c.name, c.object_id);
     }
-    // Java `CharSelectionInfo.loadCharacterSelectInfo`'s
-    // `OFFLINE_DISCONNECT_SAME_ACCOUNT` branch: seeing the list for an account
-    // evicts that account's unattended shops. Off on this dist.
     let ids: Vec<i32> = chars.iter().map(|c| c.object_id).collect();
     crate::game_loop::commerce::offline_trade::on_character_list(world, &ids);
     let s = match world.clients.remove(&client_id) {
@@ -479,16 +427,8 @@ pub(crate) fn on_characters_loaded(
     world.clients.insert(client_id, ClientSession::InLobby(s));
 }
 
-/// Port of `doKickPlayer`: the login server saw a second login for an
-/// account that is on this server. Java runs the full `Disconnection`
-/// sequence on the old client — "logged in to two places", then
-/// `storeMe().deleteMe()` — so the character is saved and leaves the world
-/// before the new client can load it. Only dropping the session left the
-/// character in the world unsaved, and the new login read the last periodic
-/// save back from the database (issue #68).
-///
-/// Java's `isDetached()` arm (an offline trader) never applies here: a
-/// client going offline-trade leaves `accounts_in_gameserver`.
+/// Someone logged in to an account that is already playing here. The character is saved and
+/// removed first, so that the new client loads its current state.
 pub(crate) fn handle_kick(world: &mut World, account: String) {
     if let Some(&client_id) = world.login.accounts_in_gameserver.get(&account) {
         crate::game_loop::helpers::send_sm_bare_to_client(

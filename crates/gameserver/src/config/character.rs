@@ -1,26 +1,8 @@
-//! `Player.ini` — port of the `PLAYER_CONFIG_FILE` block of `Config.java`.
+//! `Player.ini`.
 //!
-//! **Every key this file ships is read or accounted for**: into a field below,
-//! or listed as dead in Java just under this note. `MaximumPlayerLevel` was the
-//! last hold-out and landed with the level cap (`docs/SCOPE.md`, "The level
-//! cap").
-//!
-//! # Parsed by Java and read by nothing
-//!
-//! These eight are assigned to a `Config` field and then consulted by no code
-//! outside `Config.java`, in Java as much as here. They are named here rather
-//! than in a field, because a field would imply something reads it:
-//!
-//! * `AbilityMaxPoints`, `AbilityPointsResetAdena` — the ability-point system
-//!   (Ertheia), whose fields nothing references.
-//! * `FeeDeleteSubClassSkills`, `FeeDeleteDualClassSkills` — skill-reset fees
-//!   with no reader.
-//! * `MaxNewbieBuffLevel` — the newbie-buffer ceiling; `newbie_guide` enforces
-//!   its own, and Java's field is unused.
-//! * `MentorPenaltyForMenteeComplete`, `MentorPenaltyForMenteeLeave` — the
-//!   mentor system, and dead twice over: **both keys assign to the same
-//!   field** (`MENTOR_PENALTY_FOR_MENTEE_COMPLETE`), so the "leave" penalty has
-//!   never done anything in any Mobius build.
+//! These keys of the file have no effect: `AbilityMaxPoints`, `AbilityPointsResetAdena`,
+//! `FeeDeleteSubClassSkills`, `FeeDeleteDualClassSkills`, `MaxNewbieBuffLevel`,
+//! `MentorPenaltyForMenteeComplete` and `MentorPenaltyForMenteeLeave`.
 
 use std::collections::HashMap;
 
@@ -28,62 +10,38 @@ use crate::config::common::parse_tuples_separated_by_semicolon;
 use commons::config::PropertiesParser;
 
 pub const PLAYER_CONFIG_FILE: &str = "config/Player.ini";
-/// `CharacterDataStoreInterval` lives in Java's `General.ini`, not `Player.ini`.
+/// Only `CharacterDataStoreInterval` is read from this file.
 const GENERAL_CONFIG_FILE: &str = "config/General.ini";
 
 #[derive(Debug, Clone)]
 pub struct CharacterConfig {
-    /// `RemoveCastleCirclets` (True on this dist) — strip the castle's circlet
-    /// from a clan's members when it loses the castle, and from a member who
-    /// leaves the clan. Java gates both call sites on this one flag.
+    /// Whether clan members lose the castle's circlet when the clan loses the castle or
+    /// when they leave the clan.
     pub remove_castle_circlets: bool,
     /// `DeleteCharAfterDays`: 0 = delete immediately, else mark with a timer.
     pub delete_days: i32,
     /// `StartingAdena`: adena a freshly created character receives.
     pub starting_adena: i64,
-    /// `MaxAdena` (CT_0 `PlayerConfig.MAX_ADENA`, an `int`): the ceiling on a
-    /// single adena pile, 2 000 000 000 by default; a negative value means
-    /// `Integer.MAX_VALUE`, and a value that does not fit an `int` falls back
-    /// to the default (CT_0 reads it with `getInt`). Read by
-    /// the castle treasury's clamp (`Castle.addToTreasuryNoTax`) — the shop and
-    /// private-store paths still carry their own hard-coded ceilings.
+    /// The most adena one player can hold. A negative value means `i32::MAX`.
     pub max_adena: i64,
-    /// `MaximumWarehouseSlotsForClan` (**200** here; Java's default is 150) —
-    /// `Config.WAREHOUSE_SLOTS_CLAN`, the clan warehouse's slot ceiling, read by
-    /// `ClanWarehouse.validateCapacity` when the manor checks whether its next
-    /// period's crops would fit.
     pub warehouse_slots_clan: i32,
-    /// `AltKarmaPlayerCanUseWareHouse` (**True** here, Java's default) —
-    /// whether a character with karma may use the warehouse/freight.
+    /// Whether a character with karma may use the warehouse and the freight.
     pub alt_karma_player_can_use_warehouse: bool,
-    /// `FreightPrice` (**1000** here) — adena charged per item *slot* sent
-    /// through the freight (Java `Config.ALT_FREIGHT_PRICE`).
+    /// The adena for each item slot that is sent through the freight.
     pub freight_price: i32,
-    /// `MaximumFreightSlots` (**200** here) — the recipient freight's ceiling
-    /// (Java `PlayerFreight.validateCapacity`).
     pub freight_slots: i32,
-    /// `DeathPenaltyChance` (CT_0 `Player.ini`, default **20**) — the percent
-    /// chance a death raises the Death Penalty (skill 5076) a level
-    /// (`DeathPenalty.calculate`).
+    /// The chance in percent that a death raises the Death Penalty (skill 5076) by one
+    /// level.
     pub death_penalty_chance: i32,
-    /// `RestorePetOnReconnect` / `RestoreServitorOnReconnect` — a summon that
-    /// was out at logout comes back on the next login. **Both True on this
-    /// dist**, so the reconnect path is live content, not an opt-in.
-    /// `KeyboardMovement` (True on this dist) — gates the two rotation
-    /// packets the client sends while turning with the keyboard. Java returns
-    /// from both handlers when it is off, so a false here makes a turning
-    /// player's heading stop propagating to onlookers.
+    /// Whether a character can turn with the keyboard. If false, other players do not see
+    /// the turning.
     pub keyboard_movement: bool,
     pub restore_pet_on_reconnect: bool,
     pub restore_servitor_on_reconnect: bool,
-    /// `AutoLoot`: monster drops go straight to the killer's inventory (the
-    /// ground-drop path is not ported yet — see G9 notes).
+    /// Drops of monsters go straight into the inventory.
     pub auto_loot: bool,
-    /// `AutoLootRaids`: the raid counterpart of `AutoLoot` — **off** on this
-    /// dist, so raid drops fall to the ground even though `AutoLoot` is on.
+    /// The same for the drops of raid bosses.
     pub auto_loot_raids: bool,
-    /// `DisableTutorial`: skips the Q255 newbie tutorial login hook (False on
-    /// this dist).
     pub disable_tutorial: bool,
     /// `RaidLootRightsInterval` (seconds): how long a raid drop stays owned by
     /// the privileged command channel's leader.
@@ -95,142 +53,91 @@ pub struct CharacterConfig {
     pub respawn_restore_cp: f64,
     pub respawn_restore_hp: f64,
     pub respawn_restore_mp: f64,
-    /// `MaxPvtStoreBuySlotsDwarf` / `MaxPvtStoreBuySlotsOther` (5 / 4 here) —
-    /// how many wanted lines a private *buy* store may carry
-    /// (`Player.getPrivateBuyStoreLimit`, race-dependent).
+    /// `MaxPvtStoreBuySlotsDwarf` and `MaxPvtStoreBuySlotsOther`: how many lines a private
+    /// store that buys may have.
     pub max_pvtstore_buy_slots_dwarf: i32,
     pub max_pvtstore_buy_slots_other: i32,
     /// `AltPartyRange`: also the max reward distance from a killed monster.
     pub alt_party_range: i32,
-    /// `Delevel` (CT_0 `PLAYER_DELEVEL`): whether a death costs experience at
-    /// all. When it does, the loss can drop any number of levels.
+    /// Whether a death costs experience. The loss can cost any number of levels.
     pub player_delevel: bool,
-    /// `PeaceZoneDeathNoPenalty` (CT_0 default True): a death inside a peace
-    /// zone drops no item and costs no experience.
+    /// A death in a peace zone drops no item and costs no experience.
     pub peace_zone_death_no_penalty: bool,
     /// `RandomRespawnInTownEnabled`: pick a random town respawn point instead
     /// of the first.
     pub random_respawn_in_town: bool,
-    /// `AltPartyMaxMembers` (9 on this dist, Java default 7).
     pub alt_party_max_members: usize,
-    /// `AltLeavePartyLeader`: leader leaving transfers lead instead of
-    /// disbanding (True on this dist).
+    /// When the leader leaves, another member leads the party. Otherwise the party ends.
     pub alt_leave_party_leader: bool,
-    /// `PetitioningAllowed`: whether players may file GM petitions (True). Java
-    /// `PetitionManager.isPetitioningAllowed` (G31).
     pub petitioning_allowed: bool,
     /// `MaxPetitionsPerPlayer`: petitions one player may submit per period (5).
     pub max_petitions_per_player: i32,
     /// `MaxPetitionsPending`: total pending petitions the queue holds (25).
     pub max_petitions_pending: i32,
-    /// `PartyXpCutoffMethod` (+ its per-method tuning): which rewarded
-    /// members share the party XP split, and — for "highfive" (this dist) —
-    /// the per-member level-gap percentage table.
+    /// Decides which members share the experience of a party. With "highfive", the share
+    /// depends on the difference in level.
     pub party_xp_cutoff_method: String,
     pub party_xp_cutoff_level: i32,
     pub party_xp_cutoff_percent: f64,
     pub party_xp_cutoff_gaps: Vec<(i32, i32)>,
     pub party_xp_cutoff_gap_percents: Vec<i32>,
-    /// `MaximumSlotsForNoDwarf`/`MaximumSlotsForDwarf`: the ordinary
-    /// inventory-slot cap (`Player.getInventoryLimit`). GM/belt bonuses
-    /// aren't wired — no access-level or `Stat.INVENTORY_NORMAL` on the live
-    /// player model yet.
-    /// `AltWeightLimit` — a multiplier on Java's CON-derived carry limit.
-    /// **3** on this dist.
+    /// Multiplies the weight a character can carry.
     pub alt_weight_limit: f64,
     pub inventory_max_no_dwarf: i32,
     pub inventory_max_dwarf: i32,
     /// `MaximumSlotsForGMPlayer` — GMs get their own, larger cap.
     pub inventory_max_gm: i32,
-    /// `CraftingEnabled`: master switch for the crafting subsystem (recipe
-    /// registration + item creation). True on this dist.
     pub crafting_enabled: bool,
     /// `CraftingInCombat`: whether a player in attack stance may craft from
     /// their own recipe book.
     pub crafting_in_combat: bool,
-    /// `DwarfRecipeLimit` / `CommonRecipeLimit`: max recipes registrable in each
-    /// book (`Player.getDwarfRecipeLimit` / `getCommonRecipeLimit`, before the
-    /// `Stat.RECIPE_DWARVEN/COMMON` modifiers — no source grants those here).
+    /// How many recipes fit into each recipe book.
     pub dwarf_recipe_limit: i32,
     pub common_recipe_limit: i32,
-    /// Whether a recipe's rare (`productionRare`) output can roll. Classic's
-    /// `CraftMasterwork`, not a CT_0 key: always `false` outside tests.
+    /// Whether a recipe can give its rare product. Interlude has no such results, so this
+    /// is only on in tests.
     pub craft_masterwork: bool,
-    /// `AltGameCreation` — the staged multi-pass craft: the create skill
-    /// animates per pass, materials are "equipped" in grabs, and the finish
-    /// awards XP/SP. `False` on this dist (crafts finish inline).
+    /// Crafting takes time and gives experience and SP. If false, the item is ready at
+    /// once.
     pub alt_game_creation: bool,
-    /// `AltSubClassWithoutQuests` — skip the Fate's Whisper + Mimir's Elixir
-    /// completion gate on adding a subclass. **True on this dist**, so the
-    /// quest gate is ported but inert.
+    /// A player can add a subclass without the quests Fate's Whisper and Mimir's Elixir.
     pub alt_sub_class_without_quests: bool,
-    /// `AltGameCreationSpeed` — per-pass delay multiplier (1 here).
     pub alt_game_creation_speed: f64,
-    /// `AltGameCreationXpRate` / `AltGameCreationSpRate` — the staged craft's
-    /// reward scaling. The rare bonus (Classic `AltGameCreationRareXpSpRate`)
-    /// is not a CT_0 key and stays 1.
+    /// Multiply the experience and SP of a craft. The bonus for rare items does not exist
+    /// in Interlude and stays 1.
     pub alt_game_creation_xp_rate: f64,
     pub alt_game_creation_sp_rate: f64,
     pub alt_game_creation_rare_xpsp_rate: f64,
-    /// `AutoLearnSkills`: when true, `Player.rewardSkills` grants every class
-    /// skill reachable at the player's level (not just autoGet skills), on
-    /// enter-world and every level-up (Java `giveAvailableSkills`).
+    /// Players learn all skills for their level at login and at every level-up.
     pub auto_learn_skills: bool,
-    /// `AutoLearnSkillsWithoutItems` (Java `giveAvailableSkills`'
-    /// `includeRequiredItems`): when true, `AutoLearnSkills` also grants class
-    /// skills that normally require a consumable book (e.g. Divine Inspiration);
-    /// when false those are skipped by the auto-learn path.
+    /// `AutoLearnSkills` also teaches skills that normally need a book.
     pub auto_learn_skills_without_items: bool,
     /// `FeeDeleteTransferSkills`: the adena a healer trainer asks before he
     /// cleanses the Holy Pomander.
     pub fee_delete_transfer_skills: i64,
-    /// `AutoLearnDivineInspiration`: Divine Inspiration (skill 1405) is excluded
-    /// from `AutoLearnSkills` unless this is set (or the learner is a GM) — Java
-    /// `getAvailableSkills`' explicit `CommonSkill.DIVINE_INSPIRATION` guard.
+    /// `AutoLearnSkills` also teaches Divine Inspiration (skill 1405). GMs always learn it.
     pub auto_learn_divine_inspiration: bool,
-    /// `DivineInspirationSpBookNeeded` (Java `Config.DIVINE_SP_BOOK_NEEDED`,
-    /// default `true`, **`False` on this dist**): whether learning Divine
-    /// Inspiration costs its Ancient Book. When false, `checkPlayerSkill`
-    /// returns early for skill 1405 — which skips the book *and*, because that
-    /// return sits above the SP deduction, makes the skill free of SP too (the
-    /// earlier "enough SP?" gate still applies). Java quirk, kept verbatim.
+    /// Whether Divine Inspiration costs its book. If false, the skill does not cost SP
+    /// either, but the player must still have enough SP.
     pub divine_inspiration_sp_book_needed: bool,
-    /// `EnchantSkillSpBookNeeded` (CT_0 `PlayerConfig.ES_SP_BOOK_NEEDED`,
-    /// default `true`): the first step of each enchant route (+1 at level 101
-    /// or 141) consumes a Secret Book of Giants (6622).
+    /// The first step of each enchant route (+1, level 101 or 141) uses up a Secret Book of
+    /// Giants (6622).
     pub enchant_skill_sp_book_needed: bool,
-    /// `AltGameSkillLearn` (CT_0 `PlayerConfig.ALT_GAME_SKILL_LEARN`, default
-    /// `false`): a trainer offers the skills of every class it teaches, at
-    /// twice the SP for another class and three times across fighter/mage,
-    /// and an enchant step the character cannot take is not punished.
+    /// A trainer offers the skills of every class he teaches. They cost twice the SP for
+    /// another class, and three times between fighters and mages.
     pub alt_game_skill_learn: bool,
-    /// `ExpertisePenalty`: when true, equipping a weapon/armor whose grade
-    /// exceeds the character's expertise level applies the grade-penalty debuff
-    /// skills (Java `Player.refreshExpertisePenalty`, gated on this flag).
+    /// Equipment above the character's grade gives a grade penalty.
     pub expertise_penalty: bool,
-    /// `DecreaseSkillOnDelevel`: when true, a skill whose learn level the
-    /// character has dropped below (on delevel, or found out of range at login)
-    /// is downgraded to the highest still-reachable level, or removed if none
-    /// remains (Java `Player.checkPlayerSkills`).
+    /// A skill that needs a higher level than the character has now falls back to the
+    /// highest level that is still allowed, or is removed.
     pub decrease_skill_level: bool,
-    /// Drop the 9-level grace Java's `checkPlayerSkills` applies, so a skill is
-    /// downgraded/removed the moment the character's level falls below its
-    /// learn level (level-exact matching, same rule Java uses for Expertise).
-    ///
-    /// **Always `false` outside tests**: the former `StrictDelevelSkillRemoval`
-    /// key was a port extension and is not in CT_0's `Player.ini`.
+    /// Removes a skill as soon as the character is below its level. Without this, a skill
+    /// stays for 9 more levels. Always false outside tests.
     pub strict_delevel_skill_removal: bool,
-    /// `CharacterDataStoreInterval` (General.ini, minutes → game ticks): the
-    /// period of the staggered per-player autosave flush (Java
-    /// `PlayerAutoSaveTaskManager` / `CHAR_DATA_STORE_INTERVAL`). Character state
-    /// is otherwise memory-only until logout/shutdown; this bounds how much a
-    /// crash can lose. Expressed in 100 ms ticks (`minutes * 600`).
+    /// How often each online player is saved, in game ticks. The ini file has minutes. A
+    /// crash loses at most this much progress.
     pub character_data_store_interval_ticks: u64,
-    /// Stat finalizer ceilings + the flat `RunSpeedBoost` (`MaxPAtk`,
-    /// `MaxMAtk`, `MaxPCritRate`, `MaxMCritRate`, `MaxPAtkSpeed`,
-    /// `MaxMAtkSpeed`, `MaxEvasion`, `RunSpeedBoost`). Consumed at boot into
-    /// `GameData::combat_caps`, which the stat engine clamps/offsets with.
-    /// Defaults are this dist's Player.ini values.
+    /// The highest values that stats can reach, and a bonus to the running speed.
     pub run_spd_boost: f64,
     pub max_p_atk: f64,
     pub max_m_atk: f64,
@@ -239,26 +146,20 @@ pub struct CharacterConfig {
     pub max_p_atk_speed: f64,
     pub max_m_atk_speed: f64,
     pub max_evasion: f64,
-    /// `MaxRunSpeed`: `SpeedFinalizer`'s player move-speed ceiling (300 on
-    /// this dist); GMs bypass it via the MAX_STATS_VALUE cond override.
+    /// The highest running speed of a player. GMs can be faster.
     pub max_run_speed: f64,
-    /// The summon move-speed ceiling. Classic's `MaxRunSpeedSummon`, not a
-    /// CT_0 key: CT_0 `SummonStat` caps nothing, so this is `f64::MAX`.
+    /// Summons have no speed limit, so this is `f64::MAX`.
     pub max_run_speed_summon: f64,
-    /// `MaxSp`: `PlayableStat.addExpAndSp`'s SP ceiling. Java reads it as
-    /// `getLong(...) >= 0 ? value : Long.MAX_VALUE`, so a **negative value
-    /// means unlimited** rather than "no SP allowed"; [`Self::sp_ceiling`]
-    /// applies that.
+    /// The most SP a player can have. A negative value means no limit, see
+    /// [`Self::sp_ceiling`].
     pub max_sp: i64,
     /// `MinAbnormalStateSuccessRate` / `MaxAbnormalStateSuccessRate`: the
     /// bounds of a debuff's landing chance, see
     /// [`crate::model::formulas::land_rate::calc_effect_land_rate`].
     pub min_abnormal_state_success_rate: f64,
     pub max_abnormal_state_success_rate: f64,
-    /// `MaximumWarehouseSlotsForDwarf` / `...ForNoDwarf` — the private
-    /// warehouse's base slot count before `Stat::StoragePrivate` (Expand
-    /// Warehouse) is finalized on top. The clan and freight ceilings already
-    /// live above as `warehouse_slots_clan` / `freight_slots`.
+    /// The base number of slots in a private warehouse. The skill Expand Warehouse adds
+    /// more.
     pub warehouse_slots_dwarf: i32,
     pub warehouse_slots_no_dwarf: i32,
     /// `AltMaxNumOfClansInAlly` — how many clans one alliance may hold.
@@ -266,268 +167,154 @@ pub struct CharacterConfig {
     /// `AltClanMembersForWar` — the member count both sides need before a clan
     /// war may be declared (alongside clan level 3).
     pub clan_members_for_war: usize,
-    /// The highest crystal grade a shop, multisell or recipe list will offer.
-    /// Classic's `MaxEquipableItemGrade`, not a CT_0 key: always `EVENT`
-    /// (no filtering) outside tests.
+    /// The highest grade that shops and recipe lists offer. `EVENT` shows everything and is
+    /// only changed in tests.
     pub max_equipable_item_grade: crate::data::item_data::kinds::CrystalType,
     /// `MaxBuffAmount` (20): how many buffs, songs and dances a creature can
     /// hold in all. The oldest one leaves when a new one does not fit.
     pub max_buff_count: i32,
     /// `MaxSubclass` (5) — how many subclass slots a character may hold.
     pub max_subclass: i32,
-    /// `DanceConsumeAdditionalMP` (Java `DANCE_CONSUME_ADDITIONAL_MP`): each
-    /// dance already running adds `ceil(mpConsume / 2)` to the next dance's MP
-    /// cost. **True** on CT_0; `CreatureStat.getMpConsume` reads the flag.
+    /// Each dance or song already active adds half of its MP cost to the next one.
     pub dance_consume_additional_mp: bool,
-    /// `StoreSkillCooltime`: persist active buffs *and* skill reuse cooldowns to
-    /// `character_skills_save` on flush and restore them on login (Java
-    /// `Player.storeEffect`/`restoreEffects` — the one flag gates both halves).
-    /// True on this dist.
+    /// Buffs and cooldowns are saved at logout and restored at login.
     pub store_skill_cooltime: bool,
-    /// `AltStoreDances`: whether dances/songs survive a relog. Off in retail
-    /// (and Java's default) — `storeEffect` drops them at logout; this dist's
-    /// Player.ini turns them on.
+    /// Dances and songs also survive a relog.
     pub alt_store_dances: bool,
-    /// `DebuffOverridesBuff`: a buff cannot replace a debuff of its abnormal
-    /// type at the same level. Java default False; this dist sets it True.
+    /// A buff cannot replace a debuff of the same abnormal type and level.
     pub debuff_overrides_buff: bool,
-    /// `MaxFreeTeleportLevel`: gatekeeper NORMAL/HUNTING teleports are free at
-    /// or below this level (40 on this dist, Java default 99).
+    /// Up to this level, the normal teleports of gatekeepers are free.
     pub max_free_teleport_level: i32,
-    /// `AltRecommend`: a character may recommend the same person more than
-    /// once a day (no `character_recommends` list). CT_0 default false.
+    /// A character may recommend the same person more than once a day.
     pub alt_recommend: bool,
-    /// `AltKarmaPlayerCanUseGK`: whether a character with karma may
-    /// use gatekeepers (False — Java default and this dist).
+    /// Whether a character with karma may use gatekeepers.
     pub alt_karma_player_can_use_gk: bool,
-    /// `AltKarmaPlayerCanShop` (**True** on CT_0) — whether a player with
-    /// karma may open a merchant's or fisherman's dialog at all.
-    /// Java refuses by showing `<npcId>-pk.htm` in place of the normal page,
-    /// so it only bites where that file exists: 92 merchants and one fisherman
-    /// on this dist.
+    /// Whether a character with karma may talk to merchants and fishermen. If not, the page
+    /// `<npcId>-pk.htm` is shown, for NPCs that have one.
     pub alt_karma_player_can_shop: bool,
 
-    // --- The karma gates and the arrival/teleport protection window ---------
-    /// `AltKarmaPlayerCanBeKilledInPeaceZone` — **False**. Java's use is
-    /// `if (ALT_GAME_KARMA_PLAYER_CAN_BE_KILLED_IN_PEACEZONE) { … }` inside
-    /// `Creature.onForcedAttack`'s peace-zone refusal, so with it off the
-    /// refusal stands for everyone and a PK is as safe in town as anyone else.
-    /// The port's peace-zone gate is already unconditional, which is the same
-    /// behaviour.
+    /// Whether a character with karma can be attacked in a peace zone.
     pub alt_karma_player_can_be_killed_in_peace_zone: bool,
-    /// `AltKarmaPlayerCanTrade` — **True**, same shape: the `TradeRequest` and
-    /// `RequestGiveItemToPet` refusals never fire.
+    /// Whether a character with karma may trade.
     pub alt_karma_player_can_trade: bool,
-    /// `PlayerSpawnProtection` (seconds) — how long after entering the world a
-    /// character is **protected from aggressive monsters**. Not
-    /// invulnerability: Java's only real consumer is `Attackable.getHating`,
-    /// which drops a protected player from the aggro list, plus
-    /// `Summon.isInvul`, which does make the *pet* invulnerable meanwhile. The
-    /// window ends at the player's first deliberate action
-    /// (`Player.onActionRequest`), so the 600 here is a ceiling and not ten
-    /// minutes of safety.
+    /// For this many seconds after entering the world, monsters do not attack the character
+    /// and its summon is invulnerable. The protection ends with the player's first action.
     pub player_spawn_protection: i32,
-    /// `OffsetOnTeleportEnabled` / `MaxOffsetOnTeleport` — scatter a teleport
-    /// arrival inside a radius instead of stacking everyone on the exact point
-    /// (`Creature.teleToLocation`'s `randomOffset`).
+    /// `OffsetOnTeleportEnabled` and `MaxOffsetOnTeleport`: players arrive at a random
+    /// point near the destination, so they do not all stand on the same spot.
     pub offset_on_teleport_enabled: bool,
     pub max_offset_on_teleport: i32,
 
-    // --- What may be enchanted, and what may be augmented ------------------
-    /// `EnchantBlackList` — item ids that refuse enchanting outright. Java
-    /// ANDs it into `ItemTemplate.isEnchantable()`
-    /// (`binarySearch(ENCHANT_BLACKLIST, id) < 0 && _enchantable`), so it is a
-    /// veto on top of the template's own flag.
+    /// Items that can never be enchanted.
     pub enchant_black_list: Vec<i32>,
-    /// `AugmentationBlackList` — the same idea for `AbstractRefinePacket`'s
-    /// target check, which is its last gate.
+    /// `AugmentationBlackList`: items that cannot be augmented.
     pub augmentation_black_list: Vec<i32>,
-    /// `RetailLikeAugmentation` — off as in aCis, so the skill, glow and
-    /// base-stat chances below count. On, `AugmentationData` rolls from
-    /// `retailchances.xml`, with the same skill chance for every stone grade.
+    /// `RetailLikeAugmentation`: rolls from `retailchances.xml` instead of using the skill,
+    /// glow and base stat chances below. It is off, as in aCis.
     pub retail_like_augmentation: bool,
-    /// `RetailLikeAugmentation{No,Mid,High,Top}GradeChance`, indexed by life
-    /// stone grade: the yellow / blue / purple / red percentages of the second
-    /// option's category (55 / 35 / 7 / 3 in the retail table).
+    /// `RetailLikeAugmentation{No,Mid,High,Top}GradeChance`: the chance of yellow, blue,
+    /// purple and red for each grade of life stone.
     pub retail_like_augmentation_grade_chance: [[i32; 4]; 4],
-    /// `Augmentation{NG,Mid,High,Top}SkillChance`, indexed by life stone grade
-    /// (non-retail roll only).
+    /// `Augmentation{NG,Mid,High,Top}SkillChance`, by the grade of the life stone.
     pub augmentation_skill_chance: [i32; 4],
-    /// `Augmentation{NG,Mid,High,Top}GlowChance`, indexed by life stone grade
-    /// (non-retail roll only).
+    /// `Augmentation{NG,Mid,High,Top}GlowChance`, by the grade of the life stone.
     pub augmentation_glow_chance: [i32; 4],
-    /// `AugmentationBaseStatChance` (non-retail roll only).
+    /// `AugmentationBaseStatChance`
     pub augmentation_base_stat_chance: i32,
-    /// `DisableOverEnchanting` — **True**. Refuses a scroll whose target is
-    /// already at the scroll's own ceiling or at the item's `enchantLimit`.
-    /// The port already enforced that unconditionally inside `accepts_target`;
-    /// the key now gates it.
+    /// Refuses a scroll if the item has already reached the limit of the scroll or of the
+    /// item.
     pub disable_over_enchanting: bool,
-    /// `OverEnchantProtection` — **True**: scan the inventory on login,
-    /// destroy anything enchanted past the ceilings derived from
-    /// `EnchantItemGroups.xml`, and punish the owner.
+    /// At login, items with a higher enchantment than `EnchantItemGroups.xml` allows are
+    /// destroyed and the owner is punished.
     ///
-    /// **Read the deviation note before changing this.** On this dist the
-    /// derived accessory ceiling is **0**, because Java infers the three
-    /// ceilings from enchant-group *names* and none of this dist's four groups
-    /// matches its accessory patterns. Taken literally that destroys every
-    /// enchanted ring, earring and necklace on the server and jails the owner.
-    /// See `docs/CUSTOM_DIST_DEVIATIONS.md`.
+    /// The limit for accessories comes from the names of the enchant groups. If no name
+    /// matches, the limit for armor is used. Without this, every enchanted ring and
+    /// necklace would be destroyed.
     pub over_enchant_protection: bool,
-    /// `OverEnchantPunishment` — what the scan above does to the owner.
-    /// `JAIL` here; shares the `Util.handleIllegalPlayerAction` plumbing with
-    /// `General.ini`'s `DefaultPunish`.
+    /// `OverEnchantPunishment`: what happens to the owner of such an item.
     pub over_enchant_punishment: crate::model::punishment::IllegalActionPunishment,
-    /// `AltAllowAugmentTrade` — CT_0 default **False**. CT_0 `Item.isTradeable`,
-    /// `isSellable` and `isDropable` check the template flag first, then
-    /// answer this for an augmented item (`items::augment_trade_allowed`):
-    /// off, an augmented item cannot be traded, sold, dropped (nor scattered
-    /// by a death drop), sent by freight or kept in a private store.
+    /// Whether augmented items can be traded, sold, dropped and sent by freight.
     pub alt_allow_augment_trade: bool,
     /// `AltBlacksmithUseRecipes`: multisell crafting consumes the recipe.
     pub alt_blacksmith_use_recipes: bool,
 
-    // --- Clan and alliance timers -----------------------------------------
-    /// `DaysBeforeJoinAClan` — the rejoin penalty stamped on a member who
-    /// leaves or is ousted, and on the ousting clan.
+    /// `DaysBeforeJoinAClan`: how long a player who left a clan cannot join another one,
+    /// and how long the clan cannot invite after dismissing a member.
     pub alt_clan_join_days: i32,
-    /// `DaysBeforeCreateAClan` — how long a dissolved clan's leader waits
-    /// before founding another. **10** here, the one day-key that is not 1.
+    /// How many days the leader of a dissolved clan has to wait before founding a new one.
     pub alt_clan_create_days: i32,
     /// `DaysToPassToDissolveAClan` — the delay between requesting dissolution
     /// and it taking effect.
     pub alt_clan_dissolve_days: i32,
-    /// The four alliance penalties, one per `ally_penalty_type`:
-    /// `DaysBeforeJoinAllyWhenLeaved` (the clan that left),
-    /// `DaysBeforeJoinAllyWhenDismissed` (the clan that was dismissed),
-    /// `DaysBeforeAcceptNewClanWhenDismissed` (the leader clan that did the
-    /// dismissing) and `DaysBeforeCreateNewAllyWhenDissolved` (the leader clan
-    /// after dissolving). All 1 here, which is why one shared constant passed
-    /// unnoticed.
+    /// How many days a clan has to wait in each case: after it left an alliance, after it
+    /// was dismissed from one, after it dismissed another clan and after it dissolved its
+    /// alliance.
     pub alt_ally_join_days_when_leaved: i32,
     pub alt_ally_join_days_when_dismissed: i32,
     pub alt_accept_clan_days_when_dismissed: i32,
     pub alt_create_ally_days_when_dissolved: i32,
-    /// `AltMembersCanWithdrawFromClanWH` — **False**, and the two branches are
-    /// not "privilege vs. no check": with it **on** the gate is the
-    /// `CL_VIEW_WAREHOUSE` privilege, with it **off** only the *clan leader*
-    /// may withdraw at all.
+    /// If true, the privilege `CL_VIEW_WAREHOUSE` is enough to take items out. If false,
+    /// only the clan leader can do it.
     pub alt_members_can_withdraw_from_clan_wh: bool,
-    /// `AltClanLeaderInstantActivation` — **False**, so nominating a successor
-    /// only records `new_leader_id` and the handover happens on the daily
-    /// task. With it on, `Clan.setNewLeader` runs immediately.
+    /// A new clan leader takes over at once. Otherwise it happens in the daily task.
     pub alt_clan_leader_instant_activation: bool,
-    /// `AltCommandChannelFriends` — **True**: the area skills of a party spare
-    /// the other parties of its command channel.
+    /// The area skills of a party do not hit other parties of its command channel.
     pub alt_command_channel_friends: bool,
-    /// `LifeCrystalNeeded` — **True**: a pledge skill's required items (the
-    /// eggs/tombstones of CT_0's `pledgeSkillTree.xml`) are consumed when the
-    /// leader learns it (`clans::ranks::handle_learn_pledge_skill`).
+    /// Clan skills use up their required items when the leader learns them.
     pub life_crystal_needed: bool,
 
-    // --- Interruption and fake death --------------------------------------
-    /// `AltGameCancelByHit`, split the way Java splits it: one string key
-    /// (`bow` / `cast` / `all` / anything else) into two booleans. **`cast`**
-    /// here, so a hit can interrupt a *cast* but never a bow shot.
-    /// With `cast` off, damage never interrupts a cast. Nothing reads `bow`
-    /// yet.
+    /// Whether damage can interrupt a cast. The setting is `cast` or `all` for this. The
+    /// value `bow` has no effect of its own.
     pub alt_game_cancel_cast: bool,
     /// A hit on a stunned target may free them. `true` outside tests.
     pub alt_game_stun_break: bool,
-    /// `EffectTickRatio` (ms) — the period of one effect "tick", so a
-    /// `ticks="N"` effect fires every `N × ratio` ms and each tick is worth
-    /// `power × N × ratio / 1000` (`AbstractEffect.getTicksMultiplier`).
+    /// `EffectTickRatio`: the length of an effect tick in milliseconds. An effect with
+    /// `ticks="N"` works every `N × ratio` ms, each time with `power × N × ratio / 1000`.
     pub effect_tick_ratio_ms: i64,
 
-    // --- Cooldowns and what survives a session ----------------------------
-    /// Classic `ArmorSetEquipActiveSkillReuse` (ms) — a reuse stamped on an
-    /// armour set's active skills when the set completes. Not a CT_0 key:
-    /// CT_0 stamps nothing, so this is `0` (disabled) outside tests.
-    pub armor_set_equip_active_skill_reuse_ms: i32,
-
-    // --- Character creation, and what a kill drops in your lap ------------
-    /// `ForbiddenNames` — substrings a character name may not contain, matched
-    /// case-insensitively. The shipped list is announcement lookalikes
-    /// (`annou`, `ammou`, …), which stop a player naming themselves something
-    /// that reads as a server message in chat.
+    /// Text that a character name may not contain, such as parts of "announcement". Upper
+    /// and lower case count as the same.
     pub forbidden_names: Vec<String>,
-    /// `AutoLootHerbs` — **False**. Herbs are the `ex_immediate_effect` items
-    /// that fire on contact, and Java deliberately excludes them from ordinary
-    /// `AutoLoot`: that arm is gated on `!hasExImmediateEffect()`, so only this
-    /// key can auto-loot one. With it off they fall to the ground to be walked
-    /// over, which is the mechanic that makes a herb a herb.
+    /// Whether herbs go straight to the player. `AutoLoot` does not include them, because
+    /// players are meant to walk over them.
     pub auto_loot_herbs: bool,
-    /// `AutoLootItemIds` — item ids always auto-looted, whatever the other
-    /// flags say. Ships as `0`, which is not an item id, so the set is
-    /// effectively empty.
+    /// `AutoLootItemIds`: items that are always looted automatically. 0 stands for none.
     pub auto_loot_item_ids: std::collections::HashSet<i32>,
 
-    /// `MaximumPlayerLevel` (dist **80**), **stored the way Java stores it**:
-    /// `Config.PLAYER_MAXIMUM_LEVEL` is the ini value **plus one**, because
-    /// `Config.load` does `getByte(...)` and then `PLAYER_MAXIMUM_LEVEL++` on
-    /// the next line. Every comparison in the Java tree is written against the
-    /// incremented value, so keeping the `+ 1` here rather than at each use
-    /// lets those expressions be ported literally — and the alternative is an
-    /// off-by-one in every one of them.
-    ///
-    /// Read by [`crate::data::ExperienceData`], which is the only consumer in
-    /// Java too: it clamps the experience table's own `maxLevel + 1` to this
-    /// and stops loading rows above it. 80 + 1 = 81 here, so the highest level
-    /// a character can reach is **80** — the Interlude cap.
+    /// The highest level of the game plus one: 81 when the setting is 80. The experience
+    /// table and all comparisons use it this way.
     pub maximum_player_level: i32,
 
-    // --- Subclasses, and what may be learned ------------------------------
     /// `BaseSubclassLevel` — the level (and matching exp) a newly added
     /// subclass starts on.
     pub base_subclass_level: i32,
-    /// `MaxSubclassLevel` — a subclass's own ceiling, which Java takes as
-    /// `min(MaxSubclassLevel, experienceTable.maxLevel - 1)`. Separate from the
-    /// main class's cap: a subclass stops at 80 here while the base class does
-    /// not.
+    /// The highest level of a subclass.
     pub max_subclass_level: i32,
-    /// `AltSubclassEverywhere` — **True**, so `VillageMaster.checkVillageMaster`
-    /// returns `true` outright and *any* master will add a subclass, rather
-    /// than only one matching the class's race and teach type. The port has no
-    /// such gate, which is the same behaviour.
+    /// Every village master adds subclasses. Otherwise only those who fit the race and kind
+    /// of the class do.
     pub alt_game_subclass_everywhere: bool,
 
-    // --- The last of Player.ini ----------------------------------------
-    /// `TeleportWhileSiegeInProgress`: may a gatekeeper send anyone to (or from)
-    /// a castle town whose siege is running? **False** on this dist (Java's
-    /// default is true), so both gates in `TeleportHolder.doTeleport` are live.
+    /// Whether gatekeepers teleport to and from a castle town while its siege is running.
     pub teleport_while_siege_in_progress: bool,
-    /// `UnstuckInterval` (seconds): the `/unstuck` escape cast time (30 on
-    /// this dist, Java default 300 = the stock 5-minute escape skill).
+    /// The cast time of `/unstuck` in seconds.
     pub unstuck_interval: i32,
-    /// `TeleportWatchdogTimeout` (seconds → 100 ms game ticks, **0 = off**):
-    /// how long a character may sit in the teleporting state before the server
-    /// finishes the teleport for them (Java `Config.TELEPORT_WATCHDOG_TIMEOUT`
-    /// / `TeleportWatchdogTask`).
+    /// How long a character may stay in a teleport before the server finishes it, in game
+    /// ticks. 0 turns this off.
     ///
-    /// A teleport only completes when the client answers
-    /// `ExTeleportToLocationActivate` with `Appearing`; until then the
-    /// character is decayed out of the world and invisible to everyone. A
-    /// client that never answers — hung zone load, dropped packet, crash
-    /// mid-teleport — leaves a ghost that only a relog clears. The watchdog is
-    /// the escape hatch. Off by default (Java's default and this dist), i.e.
-    /// the client is trusted; the ini warns against values below ~60 s,
-    /// because firing before a slow client finishes loading spawns the
-    /// character in early and desyncs instead of curing anything.
+    /// A teleport is only complete when the client answers with `Appearing`. Until then the
+    /// character is invisible to everyone. If a client never answers, only a relog would
+    /// help. Values below about 60 seconds are dangerous, because a slow client may still
+    /// be loading.
     pub teleport_watchdog_timeout_ticks: u64,
-    /// `CalculateMagicSuccessBySkillMagicLevel`: when true (dist default), the
-    /// magic-hit level modifier in `Formulas.calcMagicSuccess` uses the skill's
-    /// own `magicLevel` instead of the caster's level. Drives the Spoil landing
-    /// roll and the magic-damage failure roll.
+    /// Whether the success of a magic skill depends on the level of the skill instead of
+    /// the level of the caster. Spoil also uses this.
     pub calculate_magic_success_by_skill_magic_level: bool,
-    /// `MagicFailures` (`ALT_GAME_MAGICFAILURES`, True on this dist): gates the
-    /// `Formulas.calcMagicDam`/`calcManaDam` resist branch. With it off, magic
-    /// damage always lands at full strength regardless of the level gap.
+    /// Whether magic can be resisted. If false, magic always does full damage.
     pub magic_failures: bool,
     pub skill_duration_list: HashMap<i32, i32>,
 }
 
 impl Default for CharacterConfig {
-    /// Java `Config` defaults (used by tests via `CombatConfig::default`).
     fn default() -> Self {
         Self {
             remove_castle_circlets: true,
@@ -590,8 +377,7 @@ impl Default for CharacterConfig {
             alt_game_skill_learn: false,
             expertise_penalty: true,
             decrease_skill_level: true,
-            // The retail branch — see the field doc. Flipping this default is a
-            // behaviour change for every test world, not just a fallback tweak.
+            // Most tests rely on this default.
             strict_delevel_skill_removal: false,
             character_data_store_interval_ticks: 15 * 600,
             run_spd_boost: 0.0,
@@ -653,11 +439,10 @@ impl Default for CharacterConfig {
             alt_game_cancel_cast: true,
             alt_game_stun_break: true,
             effect_tick_ratio_ms: 666,
-            armor_set_equip_active_skill_reuse_ms: 60_000,
             forbidden_names: Vec::new(),
             auto_loot_herbs: false,
             auto_loot_item_ids: std::collections::HashSet::new(),
-            // The dist's 80, incremented as Java does.
+            // One more than the highest level, see the field.
             maximum_player_level: 81,
             base_subclass_level: 40,
             max_subclass_level: 80,
@@ -672,11 +457,8 @@ impl Default for CharacterConfig {
     }
 }
 
-/// `AltGameCancelByHit` → `(ALT_GAME_CANCEL_CAST, ALT_GAME_CANCEL_BOW)`.
-///
-/// Java reads the key twice, once per boolean, comparing case-insensitively
-/// against `cast`/`bow` with `all` setting both. Anything else leaves both
-/// off: damage then interrupts nothing.
+/// Reads `AltGameCancelByHit` as (cancels casts, cancels bow shots). `all` sets both, and
+/// an unknown value sets none.
 fn cancel_by_hit(raw: &str) -> (bool, bool) {
     match raw.trim().to_ascii_lowercase().as_str() {
         "cast" => (true, false),
@@ -686,9 +468,8 @@ fn cancel_by_hit(raw: &str) -> (bool, bool) {
     }
 }
 
-/// `RetailLikeAugmentation*GradeChance`: four comma-separated percentages
-/// (yellow, blue, purple, red). `None` when the value is missing or malformed,
-/// so the caller keeps CT_0's `55,35,7,3`.
+/// Reads the four chances in percent for yellow, blue, purple and red. Returns `None` for a
+/// malformed value.
 fn parse_color_chances(raw: &str) -> Option<[i32; 4]> {
     let parts: Vec<i32> = raw
         .split(',')
@@ -697,9 +478,7 @@ fn parse_color_chances(raw: &str) -> Option<[i32; 4]> {
     parts.try_into().ok()
 }
 
-/// Java's `getString(...).split(",")` → `int[]` → `Arrays.sort`. Sorted because
-/// Java looks the id up with `binarySearch`, so a duplicate or out-of-order
-/// entry behaves the same on both sides.
+/// Reads a list of ids and sorts it, because it is searched with a binary search.
 fn parse_id_list(raw: &str) -> Vec<i32> {
     let mut ids: Vec<i32> = raw
         .split(',')
@@ -713,15 +492,9 @@ fn parse_id_list(raw: &str) -> Vec<i32> {
 }
 
 impl CharacterConfig {
-    /// `(randomOffset) ? Config.MAX_OFFSET_ON_TELEPORT : 0`, with
-    /// `OFFSET_ON_TELEPORT_ENABLED` folded in — the radius a *scattering*
-    /// teleport lands within, or `0` when it should land on the exact point.
-    ///
-    /// Java applies this only where the caller asks for it, which on this dist
-    /// is four places: the jail zone, a residence-hall teleport zone, the
-    /// Olympiad observer's return to `_lastLoc`, and summons following their
-    /// owner. Every other teleport — gatekeepers, quests, `//tp` — is exact,
-    /// so this must never be folded into the shared teleport path.
+    /// How far a scattered teleport can end from its destination, or 0 if that is turned
+    /// off. Only a few teleports are scattered. Gatekeepers and quests always hit the exact
+    /// point.
     pub fn teleport_offset(&self) -> i32 {
         if self.offset_on_teleport_enabled {
             self.max_offset_on_teleport.max(0)
@@ -730,9 +503,7 @@ impl CharacterConfig {
         }
     }
 
-    /// `MAX_SP` as `PlayableStat` uses it: Java stores
-    /// `getLong("MaxSp", …) >= 0 ? value : Long.MAX_VALUE`, so a **negative**
-    /// configured value means "no ceiling" rather than "no SP".
+    /// The highest SP. A negative `MaxSp` means no limit.
     pub fn sp_ceiling(&self) -> i64 {
         if self.max_sp >= 0 {
             self.max_sp
@@ -741,8 +512,7 @@ impl CharacterConfig {
         }
     }
 
-    /// `Player.getInventoryLimit()`, narrowed to the race-based base (dwarves
-    /// get a bigger bag).
+    /// The number of inventory slots. Dwarves have more.
     pub fn inventory_limit(&self, race: i32) -> i32 {
         if race == crate::enums::Race::Dwarf as i32 {
             self.inventory_max_dwarf
@@ -751,20 +521,8 @@ impl CharacterConfig {
         }
     }
 
-    /// The whole config half of `Player.getInventoryLimit()` — Java tests
-    /// `isGM()` *before* the race, so a GM gets `MaximumSlotsForGMPlayer`
-    /// regardless of race:
-    ///
-    /// ```java
-    /// if (isGM()) ivlim = Config.INVENTORY_MAXIMUM_GM;
-    /// else if (getRace() == Race.DWARF) ivlim = Config.INVENTORY_MAXIMUM_DWARF;
-    /// else ivlim = Config.INVENTORY_MAXIMUM_NO_DWARF;
-    /// ```
-    ///
-    /// Every place that *reports* or *enforces* the bag size goes through this
-    /// so raising a `MaximumSlotsFor…` key in `Player.ini` moves all of them
-    /// together; the `Stat::InventoryNormal` bonus (`EnlargeSlot`) is added on
-    /// top by the caller, as Java does with `getValue(Stat.INVENTORY_NORMAL, 0)`.
+    /// The number of inventory slots before skills add more. GMs have their own number,
+    /// whatever their race.
     pub fn inventory_limit_for(&self, race: i32, is_gm: bool) -> i32 {
         if is_gm {
             self.inventory_max_gm
@@ -784,8 +542,8 @@ impl CharacterConfig {
         Self {
             delete_days: p.get_int("DeleteCharAfterDays", 7),
             starting_adena: p.get_int("StartingAdena", 0) as i64,
-            // CT_0: `getInt("MaxAdena", 2000000000)`, then
-            // `if (MAX_ADENA < 0) MAX_ADENA = Integer.MAX_VALUE;`.
+            // A negative value means no limit, and one that is too large falls back to the
+            // default.
             max_adena: match p.get_long("MaxAdena", d.max_adena) {
                 v if v > i64::from(i32::MAX) => d.max_adena,
                 v if v < 0 => i64::from(i32::MAX),
@@ -846,7 +604,7 @@ impl CharacterConfig {
             crafting_in_combat: p.get_bool("CraftingInCombat", d.crafting_in_combat),
             dwarf_recipe_limit: p.get_int("DwarfRecipeLimit", 50),
             common_recipe_limit: p.get_int("CommonRecipeLimit", 50),
-            // Not a CT_0 key: Interlude crafting has no masterwork result.
+            // Interlude has no masterwork items.
             craft_masterwork: false,
             alt_game_creation: p.get_bool("AltGameCreation", d.alt_game_creation),
             alt_sub_class_without_quests: p
@@ -854,7 +612,6 @@ impl CharacterConfig {
             alt_game_creation_speed: f64::from(p.get_float("AltGameCreationSpeed", 1.0)),
             alt_game_creation_xp_rate: f64::from(p.get_float("AltGameCreationXpRate", 1.0)),
             alt_game_creation_sp_rate: f64::from(p.get_float("AltGameCreationSpRate", 1.0)),
-            // Not a CT_0 key: CT_0 has no rare-craft bonus.
             alt_game_creation_rare_xpsp_rate: 1.0,
             auto_learn_skills: p.get_bool("AutoLearnSkills", d.auto_learn_skills),
             auto_learn_skills_without_items: p.get_bool(
@@ -874,7 +631,6 @@ impl CharacterConfig {
             alt_game_skill_learn: p.get_bool("AltGameSkillLearn", d.alt_game_skill_learn),
             expertise_penalty: p.get_bool("ExpertisePenalty", d.expertise_penalty),
             decrease_skill_level: p.get_bool("DecreaseSkillOnDelevel", d.decrease_skill_level),
-            // Not a CT_0 key: CT_0 keeps the retail grace (see the field).
             strict_delevel_skill_removal: false,
             character_data_store_interval_ticks: general
                 .get_int("CharacterDataStoreInterval", 15)
@@ -889,9 +645,7 @@ impl CharacterConfig {
             max_m_atk_speed: p.get_float("MaxMAtkSpeed", 1999.0) as f64,
             max_evasion: p.get_float("MaxEvasion", 250.0) as f64,
             max_run_speed: p.get_float("MaxRunSpeed", 250.0) as f64,
-            // Not a CT_0 key: CT_0 `SummonStat` caps no summon speed.
             max_run_speed_summon: f64::MAX,
-            // Java: `getLong(..) >= 0 ? value : Long.MAX_VALUE`.
             max_sp: p.get_long("MaxSp", 2000000000),
             min_abnormal_state_success_rate: f64::from(p.get_int("MinAbnormalStateSuccessRate", 0)),
             max_abnormal_state_success_rate: f64::from(
@@ -901,8 +655,6 @@ impl CharacterConfig {
             warehouse_slots_no_dwarf: p.get_int("MaximumWarehouseSlotsForNoDwarf", 100),
             max_num_of_clans_in_ally: p.get_int("AltMaxNumOfClansInAlly", 3).max(0) as usize,
             clan_members_for_war: p.get_int("AltClanMembersForWar", 15).max(0) as usize,
-            // Not a CT_0 key: CT_0 filters no buy list by grade (`EVENT` is
-            // the top of the enum, i.e. no filter).
             max_equipable_item_grade: crate::data::item_data::kinds::CrystalType::Event,
             max_buff_count: p.get_int("MaxBuffAmount", 20),
             max_subclass: p.get_int("MaxSubclass", 3),
@@ -1005,8 +757,6 @@ impl CharacterConfig {
             alt_game_cancel_cast: cancel_by_hit(&p.get_string("AltGameCancelByHit", "cast")).0,
             alt_game_stun_break: true,
             effect_tick_ratio_ms: p.get_long("EffectTickRatio", d.effect_tick_ratio_ms),
-            // Not a CT_0 key: CT_0 armor sets put no reuse on equip.
-            armor_set_equip_active_skill_reuse_ms: 0,
             forbidden_names: p
                 .get_string("ForbiddenNames", "annou,ammou,amnou,anmou,anou,amou")
                 .split(',')
@@ -1019,8 +769,8 @@ impl CharacterConfig {
                 .split(',')
                 .filter_map(|id| id.trim().parse().ok())
                 .collect(),
-            // `PLAYER_MAXIMUM_LEVEL = getByte("MaximumPlayerLevel", 90);
-            // PLAYER_MAXIMUM_LEVEL++;` — the increment is part of the read.
+            // The setting names the last level a player can reach, so the limit is one
+            // higher.
             maximum_player_level: p.get_int("MaximumPlayerLevel", 80) + 1,
             base_subclass_level: p.get_int("BaseSubclassLevel", d.base_subclass_level),
             max_subclass_level: p.get_int("MaxSubclassLevel", d.max_subclass_level),
@@ -1030,9 +780,7 @@ impl CharacterConfig {
                 "TeleportWhileSiegeInProgress",
                 false),
             unstuck_interval: p.get_int("UnstuckInterval", d.unstuck_interval),
-            // Java: `characterConfig.getInt("TeleportWatchdogTimeout", 0)`,
-            // scheduled as `timeout * 1000` ms — here 10 ticks per second.
-            // Negatives would wrap the `as u64`, so clamp at 0 = disabled.
+            // The game runs 10 ticks per second. A negative value counts as 0.
             teleport_watchdog_timeout_ticks: p.get_int("TeleportWatchdogTimeout", 0).max(0) as u64
                 * 10,
             calculate_magic_success_by_skill_magic_level: p.get_bool(
@@ -1040,7 +788,6 @@ impl CharacterConfig {
                 d.calculate_magic_success_by_skill_magic_level,
             ),
             magic_failures: p.get_bool("MagicFailures", d.magic_failures),
-            // Java only builds the map when the flag is set; keep it empty otherwise.
             skill_duration_list: if p
                 .get_bool("EnableModifySkillDuration", false)
             {
@@ -1055,13 +802,6 @@ impl CharacterConfig {
 #[cfg(test)]
 mod tests {
 
-    /// Java parses both blacklists with `split(",")` → `int[]` → `Arrays.sort`,
-    /// and then looks ids up with `binarySearch`. The dist's own lists happen
-    /// to ship in order, so only a deliberately unsorted input can show that
-    /// the port sorts too — without it, `binary_search` would silently miss
-    /// entries on an operator-edited list.
-    /// One string key, four meanings — and the "neither" case is the one that
-    /// matters, because it is what makes damage interrupt nothing at all.
     #[test]
     fn cancel_by_hit_parses_its_four_settings() {
         assert_eq!(cancel_by_hit("cast"), (true, false));
@@ -1089,8 +829,7 @@ mod tests {
 
     #[test]
     fn skill_duration_list_parses_id_second_pairs() {
-        // The multi-line dist form (backslash continuations are already joined
-        // by the properties parser) with trailing `;` and stray whitespace.
+        // The value can end with `;` and contain spaces and malformed parts.
         let m: HashMap<i32, i32> =
             parse_tuples_separated_by_semicolon("1078,7200;1085,7200; 264,3600 ;bad;309,");
         assert_eq!(m.get(&1078), Some(&7200));

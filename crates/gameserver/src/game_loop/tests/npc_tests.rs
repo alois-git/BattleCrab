@@ -1,11 +1,8 @@
 use super::*;
 use crate::game_loop;
 
-/// The queue slot is last-click-wins, both ways: a skill click supersedes a
-/// queued move (Java: the `stopCasting` skill launch makes the new cast
-/// forget `_nextIntention`), and a later move click wipes a queued skill
-/// (Java `MoveBackwardToLocation.runImpl`'s "remove queued skill upon move
-/// request").
+/// Only the last click is saved: a skill click replaces a waiting move, and a move click
+/// replaces a waiting skill.
 #[test]
 fn queued_action_slot_is_last_click_wins() {
     use model::components::combat::QueuedAction;
@@ -57,13 +54,9 @@ fn queued_action_slot_is_last_click_wins() {
     assert_eq!((mv.0.dest_x, mv.0.dest_y), (600, 0));
 }
 
-/// `Action` selects a player target: the selector gets `MyTargetSelected`
-/// + a `StatusUpdate` (target's HP) + the `ActionFailed` terminator; the
-///   target itself gets `TargetSelected` (never `MyTargetSelected`). A
-///   repeat click on the same target is a no-op (only `ActionFailed`).
-///   `RequestTargetCanceld{target_lost:true}` clears it and broadcasts
-///   `TargetUnselected` to everyone including the canceller (Java uses
-///   includeSelf=true there; without it the client keeps its target).
+/// The player who selects gets `MyTargetSelected`, the target's HP and `ActionFailed`. The
+/// target gets `TargetSelected`. Cancelling sends `TargetUnselected` to everyone, also to
+/// the player who cancels. Without it, the client keeps its target.
 #[test]
 fn action_selects_switches_and_cancels_target() {
     let (mut world, ..) = test_world();
@@ -127,8 +120,6 @@ fn action_selects_switches_and_cancels_target() {
         server_packets::opcodes::TARGET_UNSELECTED
     );
 
-    // Self-click: same select path as any other player target (Java
-    // routes self-clicks through `PlayerAction` too).
     handle_action(&mut world, 1, &action_body(3001, 0));
     assert_eq!(
         world.objects.get_component::<TargetRef>(&3001).unwrap().0,
@@ -152,8 +143,7 @@ fn action_selects_switches_and_cancels_target() {
     );
 }
 
-/// Entering the world sends `NpcInfo` for NPCs in the 3×3 region block and
-/// nothing for NPCs beyond it (Java `addVisibleObject` over the region grid).
+/// Players see the NPCs in their own region and the eight regions around it.
 #[test]
 fn enter_world_sends_npc_info_for_nearby_npcs_only() {
     let (mut world, ..) = test_world();
@@ -172,9 +162,6 @@ fn enter_world_sends_npc_info_for_nearby_npcs_only() {
     assert_eq!(described, NPC_OID);
 }
 
-/// Crossing a region boundary introduces NPCs entering the 3×3 block
-/// (`NpcInfo`) and removes NPCs leaving it (`DeleteObject`), dropping a
-/// dangling NPC target like Java's forget event does.
 #[test]
 fn region_cross_sends_npc_deltas_and_drops_npc_target() {
     let (mut world, ..) = test_world();
@@ -197,10 +184,8 @@ fn region_cross_sends_npc_deltas_and_drops_npc_target() {
         "NpcInfo on entering visibility range"
     );
 
-    // Target it, then step back to region (0, 0): the dangling target is
-    // released with an explicit TargetUnselected *before* the DeleteObject
-    // (Java `switchRegion` runs `setTarget(null)` first, and the self-directed
-    // TargetUnselected is what clears this client's ground ring).
+    // `TargetUnselected` must come before `DeleteObject`, because it removes the selection
+    // ring on the ground.
     world
         .objects
         .get_component_mut::<TargetRef>(&3001)
@@ -269,10 +254,6 @@ fn region_cross_sends_npc_deltas_and_drops_npc_target() {
     );
 }
 
-/// `Action` on an NPC: first click selects (`ValidateLocation` +
-/// `MyTargetSelected` + HP `StatusUpdate` + `ActionFailed`); a second click
-/// on a talkable non-monster in interaction range opens the chat window
-/// (`NpcHtmlMessage`).
 #[test]
 fn action_on_npc_selects_then_second_click_opens_chat_window() {
     let (mut world, ..) = test_world();
@@ -320,10 +301,8 @@ fn action_on_npc_selects_then_second_click_opens_chat_window() {
     assert!(rx.try_recv().is_err());
 }
 
-/// With `AltGameViewNpc` on, a shift-click (`Action`, action_id 1) on an NPC
-/// opens the `NpcViewMod` info window instead of interacting — Java `Action`
-/// case 1 → `Npc.onActionShift` → `NpcActionShift`'s `ALT_GAME_VIEWNPC`
-/// branch, which sets the target first, then sends the html.
+/// Shift-click on an NPC opens its info window if `AltGameViewNpc` is on. It also selects
+/// the NPC.
 #[test]
 fn shift_click_npc_opens_view_window_when_alt_game_view_npc() {
     let (mut world, ..) = test_world();
@@ -355,8 +334,6 @@ fn shift_click_npc_opens_view_window_when_alt_game_view_npc() {
     );
 }
 
-/// Without `AltGameViewNpc` (the default), a shift-click on an NPC is just a
-/// plain select (Java `onAction(player, false)`) — no info window.
 #[test]
 fn shift_click_npc_without_alt_game_view_npc_only_selects() {
     let (mut world, ..) = test_world();
@@ -377,11 +354,7 @@ fn shift_click_npc_without_alt_game_view_npc_only_selects() {
     );
 }
 
-/// A **GM**'s shift-click opens the admin `npcinfo.htm` window, not the player
-/// view and not a plain select: Java `Action` case 1 sends every GM to
-/// `Npc.onActionShift` → `NpcActionShift`'s `isGM()` branch, which is checked
-/// *before* `ALT_GAME_VIEWNPC` — so the config is irrelevant here (it is left
-/// at its default off to prove that).
+/// A GM gets the admin window even with `AltGameViewNpc` off.
 #[test]
 fn gm_shift_click_npc_opens_admin_npc_info_window() {
     let (mut world, ..) = admin_world();
@@ -430,10 +403,8 @@ fn gm_shift_click_npc_opens_admin_npc_info_window() {
     );
 }
 
-/// `%spawnfile%` names the XML the NPC was placed from — Java prints
-/// `SpawnTemplate.getFile()` relative to `data/spawns/`, which is how a GM
-/// finds the line to edit. An NPC with no spawn line behind it (minions,
-/// `//spawn`, quest spawns) keeps Java's red `--`.
+/// `%spawnfile%` is the file in which a GM finds the spawn line. An NPC without a spawn
+/// line, such as a minion, shows a red `--`.
 #[test]
 fn gm_npc_info_names_the_spawn_file() {
     use crate::data::spawn_data::{NpcSpawnDef, SpawnGroup, SpawnTemplate};
@@ -506,9 +477,8 @@ fn gm_npc_info_names_the_spawn_file() {
         html.contains("Giran/Giran.xml"),
         "spawn file path shown in the GM window"
     );
-    // CT_0's `npcinfo.htm` has no spawn-group cell; it shows the spawn
-    // template's name as `%territory%` and, for a line with no fixed
-    // location, `Random` as `%spawntype%` (`NpcShiftClick.java`).
+    // The page shows the name of the spawn as `%territory%`. Without a fixed place,
+    // `%spawntype%` is `Random`.
     assert!(
         html.contains(">Giran</td>"),
         "territory = spawn template name: {html}"
@@ -519,9 +489,6 @@ fn gm_npc_info_names_the_spawn_file() {
     );
 }
 
-/// A non-GM never reaches the admin window even with `AltGameViewNpc` on —
-/// Java's `NpcActionShift` gates it on `isGM()` and falls through to the
-/// player-facing `NpcViewMod` view.
 #[test]
 fn non_gm_shift_click_gets_player_view_not_admin_window() {
     let (mut world, ..) = admin_world();
@@ -542,9 +509,7 @@ fn non_gm_shift_click_gets_player_view_not_admin_window() {
     );
 }
 
-/// The admin window's `Skills` button (`bypass NpcViewMod skills <objId>`) —
-/// Java `sendNpcSkillView`: one icon/name/id/level row per template skill,
-/// through `Skills.htm`. The verb was unrouted, so the button did nothing.
+/// The `Skills` button of the admin window.
 #[test]
 fn npc_view_skills_page_lists_the_npcs_skills() {
     let (mut world, ..) = admin_world();
@@ -578,13 +543,11 @@ fn npc_view_skills_page_lists_the_npcs_skills() {
     );
     assert!(
         !html.contains("9999"),
-        "an id with no skill template is skipped, like Java's null addSkill"
+        "an id with no skill template is skipped"
     );
 }
 
-/// The admin window's `AggroList` button (`bypass NpcViewMod aggrolist
-/// <objId>`) — Java `sendAggroListView`: attacker name / hate / damage per
-/// aggro entry. Also unrouted before.
+/// The `AggroList` button of the admin window: name, hate and damage of each attacker.
 #[test]
 fn npc_view_aggro_page_lists_hate_and_damage() {
     use model::npc::{AggroInfo, AggroList};
@@ -602,7 +565,7 @@ fn npc_view_aggro_page_lists_hate_and_damage() {
             ..Default::default()
         },
     );
-    // A stale attacker id (logged out / despawned) is Java's "NULL" row.
+    // An attacker who is gone is shown as "NULL".
     list.0.insert(
         999_999,
         AggroInfo {
@@ -633,9 +596,8 @@ fn npc_view_aggro_page_lists_hate_and_damage() {
     );
 }
 
-/// `view`/`skills`/`aggrolist` take an **optional** object id and fall back to
-/// the player's current target (Java's shared `st.hasMoreElements()` prologue);
-/// only `dropList` demands its arguments.
+/// Only `dropList` needs an object id. The other commands use the current target without
+/// one.
 #[test]
 fn npc_view_verbs_fall_back_to_the_current_target() {
     let (mut world, ..) = admin_world();
@@ -656,11 +618,8 @@ fn npc_view_verbs_fall_back_to_the_current_target() {
     );
 }
 
-/// The drop page is a **community-board** html (Java `Util.sendCBHtml`), each
-/// row carrying the item's own icon and a `DecimalFormat("0.00##")` chance.
-/// All three were wrong: it went out as an `NpcHtmlMessage`, every row used
-/// the question-mark placeholder icon, and chances were truncated to two
-/// decimals (so a 0.0123% drop read "0.01").
+/// The page opens in the community board, with the icon of each item and up to four
+/// decimals for the chance.
 #[test]
 fn npc_view_drop_page_uses_board_channel_real_icons_and_java_chance_format() {
     let (mut world, ..) = admin_world();
@@ -673,7 +632,6 @@ fn npc_view_drop_page_uses_board_channel_real_icons_and_java_chance_format() {
     let mut t = crate::data::npc_data::default_template(30001);
     t.name = "Test Mob".into();
     t.type_name = "Monster".into();
-    // Adena (57) has a real `<set name="icon">` in the dist item data.
     t.drop_list_death = vec![
         crate::data::npc_data::DropHolder {
             item_id: 57,
@@ -692,7 +650,11 @@ fn npc_view_drop_page_uses_board_channel_real_icons_and_java_chance_format() {
     add_test_npc(&mut world, NPC_OID, 30001, "Monster", 5, 100, 0, 0);
     let mut rx = ingame_player_access(&mut world, 1, 3001, 70);
 
-    bypass_from_open_page(&mut world, 1, &format!("NpcViewMod dropList DROP {NPC_OID}"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("NpcViewMod dropList DROP {NPC_OID}"),
+    );
 
     let pkts = drain(&mut rx);
     assert!(
@@ -728,11 +690,8 @@ fn npc_view_drop_page_uses_board_channel_real_icons_and_java_chance_format() {
     );
 }
 
-/// `Action` on a talkable NPC outside `INTERACTION_DISTANCE`: the second
-/// click can't open the dialog immediately (`Npc.canInteract` fails), so the
-/// player walks in first (`AI_INTENTION_INTERACT` / `Interact` intent) —
-/// `MoveToPawn` goes out, then once movement ticks close the distance the
-/// chat window opens on its own, with no further client click.
+/// An NPC outside `INTERACTION_DISTANCE`: the player walks there first, and the window then
+/// opens without another click.
 #[test]
 fn action_on_far_npc_walks_in_then_opens_chat_window() {
     let (mut world, ..) = test_world();
@@ -769,9 +728,6 @@ fn action_on_far_npc_walks_in_then_opens_chat_window() {
         Some(Intent(model::PlayerIntent::Interact { target_object_id })) if target_object_id == NPC_OID
     ));
 
-    // Run the movement + combat-tick systems until the player arrives and
-    // re-triggers the interact click on its own (Java: `EVT_ARRIVED` →
-    // `thinkInteract` → `doInteract` re-dispatching `onAction`).
     advance_world(&mut world, 400);
     let packets = drain(&mut rx);
     assert!(
@@ -786,10 +742,9 @@ fn action_on_far_npc_walks_in_then_opens_chat_window() {
     );
 }
 
-/// Bypass plumbing (G11): `npc_<oid>_<verb>` parses, range-checks, and always
-/// terminates with `ActionFailed`; malformed/empty/unknown commands drop
-/// without a reply (and without a panic); clicking an NPC records it as
-/// `LastFolkNpc`, which bare `Quest …` bypasses resolve through.
+/// `npc_<object id>_<command>` always ends with `ActionFailed`, but other unknown commands
+/// get no answer. Clicking an NPC makes it the `LastFolkNpc`, to which a plain `Quest …`
+/// command belongs.
 #[test]
 fn bypass_routes_npc_commands_and_tracks_last_folk_npc() {
     let (mut world, ..) = test_world();
@@ -805,9 +760,7 @@ fn bypass_routes_npc_commands_and_tracks_last_folk_npc() {
     );
     drain(&mut rx);
 
-    // `npc_`-prefixed command on an in-range NPC whose verb has no handler
-    // (log-drop): the `ActionFailed` terminator still arrives — Java sends it
-    // from the `npc_` branch regardless of the outcome.
+    // A command that no handler knows still gets its `ActionFailed`.
     bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_NoSuchVerb"));
     assert_eq!(
         rx.try_recv().unwrap()[0],
@@ -842,8 +795,6 @@ fn bypass_routes_npc_commands_and_tracks_last_folk_npc() {
         assert!(rx.try_recv().is_err(), "for {cmd}");
     }
 
-    // Empty and unknown bare commands drop silently (deviation: Java
-    // disconnects on empty; unhandled prefixes only log there too).
     handle_request_bypass_to_server(&mut world, 1, &bypass_body(""));
     handle_request_bypass_to_server(&mut world, 1, &bypass_body("no_such_command"));
     assert!(rx.try_recv().is_err());
@@ -855,13 +806,8 @@ fn bypass_routes_npc_commands_and_tracks_last_folk_npc() {
     assert!(rx2.try_recv().is_err());
 }
 
-/// `bypasshandlers/ChatLink` end to end against the real datapack: talking to
-/// Weapons Trader Graham (30084, a `Merchant`) shows `merchant/30084.htm`, and
-/// its "Ask about vicious monsters." button (`Chat 1`) walks to
-/// `merchant/30084-1.htm`, whose "Return" (`Chat 0`) leads back. Before the
-/// `Chat` verb was handled, such buttons silently dropped. (CT_0's Trader
-/// Lector page `merchant/30001.htm` carries its `Buy` buttons directly and has
-/// no `Chat 1` page, so Graham is the CT_0 merchant with a chat page.)
+/// Weapons Trader Graham (30084) has a second page behind `Chat 1`, and `Chat 0` leads
+/// back.
 #[test]
 fn chat_bypass_walks_merchant_dialog_pages() {
     let (mut world, ..) = test_world();
@@ -909,10 +855,8 @@ fn chat_bypass_walks_merchant_dialog_pages() {
     );
 }
 
-/// Walking across a region boundary out of / back into an observer's 3×3
-/// block sends `DeleteObject` / `CharInfo` (Java `World.switchRegion`), and a
-/// newly visible mover is introduced mid-move (`describeStateToPlayer` →
-/// `MoveToLocation`).
+/// A player who comes into view while walking is shown with `CharInfo` and the current
+/// move.
 #[test]
 fn region_crossing_exchanges_delete_object_and_char_info() {
     let (mut world, ..) = test_world();
@@ -929,7 +873,7 @@ fn region_crossing_exchanges_delete_object_and_char_info() {
         .unwrap()
         .0 = Some(6201);
 
-    // Walk west: region 0 → -1 → -2; (−1,0) is no longer adjacent to (1,0).
+    // West from region 0 to −1 and then −2. The observer in region 1 loses sight at −1.
     handle_move_backward_to_location(&mut world, 1, &move_body((-2500, 0, 0), (0, 0, 0), 1));
     assert_eq!(
         mover_rx.try_recv().unwrap()[0],
@@ -988,7 +932,6 @@ fn region_crossing_exchanges_delete_object_and_char_info() {
         world.tick += 1;
         visibility::movement_tick(&mut world);
     }
-    // CharInfo, its paired RelationChanged (Java `sendInfo`), then the in-flight move.
     let to_watcher = drain(&mut watcher_rx);
     assert_eq!(to_watcher.len(), 3);
     assert_eq!(char_info_object_id(&to_watcher[0]), 6201);
@@ -1007,12 +950,8 @@ fn region_crossing_exchanges_delete_object_and_char_info() {
     assert_eq!(to_mover[1][0], server_packets::opcodes::RELATION_CHANGED);
 }
 
-/// A shift-click is not an attack. `Action` case 1 sends a plain player to
-/// `obj.onAction(player, false)` — `NpcAction` with **interact false**, which
-/// selects an unselected NPC and skips the whole `else if (interact)` arm where
-/// attacking and talking live. On an *already selected* monster that leaves
-/// nothing to do at all, so only the handler's trailing `ActionFailed` comes
-/// back. (There is no melee `dontMove` in Java to refuse with, either.)
+/// A shift-click only selects. On a monster that is already selected it does nothing, so
+/// only `ActionFailed` comes back.
 #[test]
 fn shift_click_via_action_packet_is_not_an_attack_at_all() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -1071,12 +1010,8 @@ fn shift_click_via_action_packet_is_not_an_attack_at_all() {
     );
 }
 
-/// `EnableRandomEnchantEffect` (True on this dist): every NPC instance rolls
-/// its own visual weapon-enchant level in Java's `Rnd.get(4, 21)` range at
-/// spawn, so mobs' blades glow. With the config off the template's
-/// `<equipment weaponEnchant>` shows instead. Java `Npc` ctor:
-/// `_currentEnchant = Config.ENABLE_RANDOM_ENCHANT_EFFECT ? Rnd.get(4, 21)
-/// : getTemplate().getWeaponEnchant()`.
+/// With `EnableRandomEnchantEffect`, every NPC gets a random weapon glow from 4 to 21.
+/// Without it, the glow comes from its template.
 #[test]
 fn npc_weapon_glow_rolls_per_instance_when_enabled() {
     const GLOWY: i32 = 20001;
@@ -1089,7 +1024,6 @@ fn npc_weapon_glow_rolls_per_instance_when_enabled() {
         world.data.npc_data.insert_for_test(t);
     }
 
-    // Config off → the template value, verbatim.
     world.cfg.npc.enable_random_enchant_effect = false;
     let plain = game_loop::npc::spawn_npc_at(&mut world, GLOWY, 0, 0, 0, 0).expect("spawned");
     assert_eq!(
@@ -1102,7 +1036,6 @@ fn npc_weapon_glow_rolls_per_instance_when_enabled() {
         "config off falls back to <equipment weaponEnchant>"
     );
 
-    // Config on → a per-instance roll inside Java's inclusive 4..=21.
     world.cfg.npc.enable_random_enchant_effect = true;
     let mut seen = std::collections::HashSet::new();
     for _ in 0..60 {
@@ -1123,9 +1056,7 @@ fn npc_weapon_glow_rolls_per_instance_when_enabled() {
     assert!(seen.len() > 1, "each instance rolls its own glow");
 }
 
-/// The object id carried by a CT_0 `CharInfo`: opcode, x, y, z, vehicle id,
-/// then the object id (bytes 17..21). Shadows the shared helper in `mod.rs`,
-/// which still reads the Classic offset.
+/// The object id in `CharInfo` follows the opcode, x, y, z and the vehicle id.
 fn char_info_object_id(pkt: &[u8]) -> i32 {
     assert_eq!(pkt[0], server_packets::opcodes::CHAR_INFO);
     i32::from_le_bytes(pkt[17..21].try_into().unwrap())

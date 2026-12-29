@@ -1,7 +1,7 @@
-//! The Ketra Orc and Varka Silenos quests, Q605–Q616. CT_0 writes each Ketra
-//! quest (Q605–Q610) and its Varka mirror (Q611–Q616) as two copies of the
-//! same Java that differ only in ids, names and texts; here each pair is one
-//! implementation, and the `qNNNNN_*` files hold the data of one side.
+//! The Ketra Orc quests (Q605 to Q610) and the Varka Silenos quests (Q611 to Q616). Each
+//! Ketra quest has the same rules as one Varka quest, with other ids, names and texts. Each
+//! pair is therefore implemented once here, and the `qNNNNN_*` files hold the data of one
+//! side.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -9,7 +9,7 @@ use crate::model::quest::state;
 /// The fields every one of these quests carries for the registry.
 pub struct QuestInfo {
     pub id: i32,
-    /// The Java folder name (`Q00605_AllianceWithKetraOrcs`).
+    /// The name in the quest registry (`Q00605_AllianceWithKetraOrcs`).
     pub name: &'static str,
     pub title: &'static str,
     /// `quests/<name>`.
@@ -36,8 +36,7 @@ macro_rules! quest_info_methods {
     };
 }
 
-// ---------------------------------------------------------------------------
-// Q605 / Q611: the alliance itself.
+// Q605 and Q611: the alliance itself.
 
 /// One enemy monster: its badge chance (of 1000) and the first cond it
 /// drops a badge at, which also picks the badge (1 soldier, 2 officer,
@@ -80,7 +79,10 @@ impl AllianceQuest {
 
     /// Holds at least the badges cond `cond` asks for.
     fn has_badges(&self, ctx: &QuestCtx, cond: i32) -> bool {
-        self.badges.iter().zip(Self::needed(cond)).all(|(&badge, n)| ctx.quest_items_count(badge) >= n)
+        self.badges
+            .iter()
+            .zip(Self::needed(cond))
+            .all(|(&badge, n)| ctx.quest_items_count(badge) >= n)
     }
 
     fn wants_badge(&self, ctx: &QuestCtx, drop: &BadgeDrop) -> bool {
@@ -199,13 +201,19 @@ impl QuestScript for AllianceQuest {
         };
         let trophy_drop = self.war.drops.iter().find(|d| d.0 == ctx.npc_id);
         let wants_badge = |ctx: &QuestCtx| self.wants_badge(ctx, badge_drop);
-        let wants_trophy = |ctx: &QuestCtx| trophy_drop.is_some() && ctx.other_quest_cond(self.war.info.name) == 1;
-        let Some(member) = ctx.random_party_member_where(|ctx| wants_badge(ctx) || wants_trophy(ctx)) else {
+        let wants_trophy =
+            |ctx: &QuestCtx| trophy_drop.is_some() && ctx.other_quest_cond(self.war.info.name) == 1;
+        let Some(member) =
+            ctx.random_party_member_where(|ctx| wants_badge(ctx) || wants_trophy(ctx))
+        else {
             return;
         };
         let killer = ctx.player;
         ctx.retarget(member);
-        let badge = (self.badges[(badge_drop.min_cond - 1) as usize], badge_drop.chance);
+        let badge = (
+            self.badges[(badge_drop.min_cond - 1) as usize],
+            badge_drop.chance,
+        );
         let (item, chance) = match trophy_drop {
             Some(&(_, chance)) if wants_trophy(ctx) && (!wants_badge(ctx) || ctx.roll_bool()) => {
                 (self.war.trophy, chance)
@@ -224,10 +232,20 @@ impl QuestScript for AllianceQuest {
         let mut htmltext = ctx.no_quest_html();
         match ctx.state() {
             state::CREATED => {
-                htmltext = self.page(if ctx.player_level() >= ALLIANCE_MIN_LEVEL { "01.htm" } else { "02.htm" });
+                htmltext = self.page(if ctx.player_level() >= ALLIANCE_MIN_LEVEL {
+                    "01.htm"
+                } else {
+                    "02.htm"
+                });
             }
             state::STARTED => match ctx.cond() {
-                1 => htmltext = self.page(if self.has_badges(ctx, 1) { "11.html" } else { "10.html" }),
+                1 => {
+                    htmltext = self.page(if self.has_badges(ctx, 1) {
+                        "11.html"
+                    } else {
+                        "10.html"
+                    })
+                }
                 2 => {
                     let ready = ctx.has_quest_items(&[self.marks[0]]) && self.has_badges(ctx, 2);
                     htmltext = self.page(if ready { "14.html" } else { "13.html" });
@@ -237,11 +255,13 @@ impl QuestScript for AllianceQuest {
                     htmltext = self.page(if ready { "17.html" } else { "16.html" });
                 }
                 4 => {
-                    let ready = ctx.has_quest_items(&[self.marks[2], self.valor]) && self.has_badges(ctx, 4);
+                    let ready = ctx.has_quest_items(&[self.marks[2], self.valor])
+                        && self.has_badges(ctx, 4);
                     htmltext = self.page(if ready { "20.html" } else { "19.html" });
                 }
                 5 => {
-                    let ready = ctx.has_quest_items(&[self.marks[3], self.wisdom]) && self.has_badges(ctx, 5);
+                    let ready = ctx.has_quest_items(&[self.marks[3], self.wisdom])
+                        && self.has_badges(ctx, 5);
                     if !ready {
                         return Some(self.page("22.html"));
                     }
@@ -267,9 +287,8 @@ impl QuestScript for AllianceQuest {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Q606 / Q612: the war, trading enemy trophies for horns (Ketra) or seeds. The
-// trophies drop in `AllianceQuest::on_kill`: a kill pays a badge or a trophy.
+// Q606 and Q612: the war. Enemy trophies are traded for horns (Ketra) or seeds (Varka). The
+// trophies drop in `AllianceQuest::on_kill`, where a kill pays a badge or a trophy.
 
 pub struct BattleQuest {
     pub info: QuestInfo,
@@ -332,18 +351,31 @@ impl QuestScript for BattleQuest {
         let npc = self.npc;
         Some(match ctx.state() {
             state::CREATED => {
-                format!("{npc}-{}", if ctx.player_level() >= BATTLE_MIN_LEVEL { "01.htm" } else { "02.htm" })
+                format!(
+                    "{npc}-{}",
+                    if ctx.player_level() >= BATTLE_MIN_LEVEL {
+                        "01.htm"
+                    } else {
+                        "02.htm"
+                    }
+                )
             }
             state::STARTED => {
-                format!("{npc}-{}", if ctx.has_quest_items(&[self.trophy]) { "04.html" } else { "05.html" })
+                format!(
+                    "{npc}-{}",
+                    if ctx.has_quest_items(&[self.trophy]) {
+                        "04.html"
+                    } else {
+                        "05.html"
+                    }
+                )
             }
             _ => ctx.no_quest_html(),
         })
     }
 }
 
-// ---------------------------------------------------------------------------
-// Q607 / Q608 / Q613 / Q614: an enemy raid boss's head for a totem.
+// Q607, Q608, Q613 and Q614: the head of an enemy raid boss for a totem.
 
 pub struct BossHeadQuest {
     pub info: QuestInfo,
@@ -436,8 +468,7 @@ impl QuestScript for BossHeadQuest {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Q609 / Q615: stealing the enemy shaman's totem from his box, unseen.
+// Q609 and Q615: stealing the totem of the enemy shaman from his box without being seen.
 
 pub struct StolenTotemQuest {
     pub info: QuestInfo,
@@ -455,7 +486,7 @@ pub struct StolenTotemQuest {
     pub totem: i32,
     /// This side's marks of level 2 to 5: one is needed.
     pub marks: [i32; 4],
-    /// The shaman, the starter and the box (Java's `addTalkId` order).
+    /// The shaman, the starter and the box, in this order.
     pub talk_npcs: [i32; 3],
     /// The eye's two lines: "already seen your face", "can't avoid the eyes".
     pub seen_text: &'static str,
@@ -596,9 +627,7 @@ impl QuestScript for StolenTotemQuest {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Q610 / Q616: summoning the enemy's guardian at his totem and taking its
-// heart.
+// Q610 and Q616: summoning the guardian of the enemy at his totem and taking its heart.
 
 pub struct GuardianHeartQuest {
     pub info: QuestInfo,
@@ -645,7 +674,10 @@ impl GuardianHeartQuest {
             ctx.set_cond(2, true);
         }
         ctx.delete_npc();
-        ctx.set_global(self.respawn_var, ctx.wall_clock_ms() + ENEMY_TOTEM_RETURN_MS);
+        ctx.set_global(
+            self.respawn_var,
+            ctx.wall_clock_ms() + ENEMY_TOTEM_RETURN_MS,
+        );
         ctx.start_script_timer("spawn_npc", ENEMY_TOTEM_RETURN_MS as u64, 0, 0, false);
         let (x, y, z) = self.guardian_loc;
         if let Some(guardian) = ctx.add_spawn(self.guardian, x, y, z, 0, false, 0) {
@@ -677,7 +709,11 @@ impl QuestScript for GuardianHeartQuest {
 
     fn on_load(&self, ctx: &mut QuestCtx) {
         let next = ctx.global_i64(self.respawn_var, 0);
-        let remain = if next != 0 { next - ctx.wall_clock_ms() } else { 0 };
+        let remain = if next != 0 {
+            next - ctx.wall_clock_ms()
+        } else {
+            0
+        };
         if remain > 0 {
             ctx.start_script_timer("spawn_npc", remain as u64, 0, 0, false);
         } else {
@@ -737,7 +773,7 @@ impl QuestScript for GuardianHeartQuest {
             }
             let cond = ctx.cond();
             if cond == 1 || cond == 2 {
-                // Java's `case 1` falls through into `case 2`.
+                // Condition 1 also does what condition 2 does.
                 if cond == 1 {
                     ctx.take_items(self.totem, 1);
                 }

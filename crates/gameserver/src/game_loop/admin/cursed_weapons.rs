@@ -1,19 +1,6 @@
-//! `AdminCursedWeapons` — the Game panel's "Cursed Weapons" buttons plus the
-//! `//cw_*` bar commands. Drives the [`crate::model::cursed_weapon`] slice: the
-//! read-only status views (`//cw_info` / `//cw_info_menu`), the config reload
-//! (`//cw_reload`), the GM teleport (`//cw_goto`), and the give/remove pair
-//! (`//cw_add` / `//cw_remove`) with the activate / end-of-life lifecycle.
-//!
-//! The autonomous half of the system — drop-from-monster, pickup, and the
-//! expiry `RemoveTask` — now lives in [`crate::game_loop::items::cursed_weapon`] (G28),
-//! which calls back into `activate` / `end_of_life` here, and owns the login
-//! restore (`on_enter_world`). All three items this header listed as deferred
-//! have since landed or turned out not to exist: drop-on-PK-death is
-//! `cursed_weapon::on_wielder_death`, the per-kill time decay is the
-//! `end_time -= durationLost` tail of `increase_kills`, and the
-//! "already wields another" branch belongs to the pickup path (see
-//! `admin_cw_add` for why the GM path has none). Java has **no** HP drain on a
-//! cursed weapon at all — its only HP touch is the full heal on pickup.
+//! The `//cw_*` commands for cursed weapons: information, reload, go to, give and remove.
+//! How the weapons drop and how their time ends is in
+//! [`crate::game_loop::items::cursed_weapon`].
 
 use crate::db::DbCommand;
 use crate::game_loop::character::inventory;
@@ -23,16 +10,12 @@ use crate::model::components::space::Position;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
+use crate::game_loop::character::inventory::send_inventory_item_list;
 use crate::game_loop::combat::pvp::get_karma_and_pk;
 use crate::game_loop::combat::target;
-// Re-exported rather than redefined: `cursed_weapon.rs` imports `now_millis`
-// from here alongside the rest of this module's surface.
-use crate::game_loop::character::inventory::send_inventory_item_list;
 pub(crate) use commons::util::now_millis;
 
-/// `CursedWeapon.saveData` — upsert this weapon's wielder row. Java calls it
-/// from `activate`, `increaseKills` and `CursedWeaponsManager.saveData` (the
-/// shutdown hook), so it is shared rather than inlined at the one site.
+/// Stores who holds this weapon.
 pub(crate) fn save_data(world: &World, idx: usize) {
     let cw = &world.cursed_weapons[idx];
     let _ = world.db.send(DbCommand::StoreCursedWeapon {
@@ -45,10 +28,7 @@ pub(crate) fn save_data(world: &World, idx: usize) {
     });
 }
 
-/// Resolve the `<itemid|name>` argument to a cursed-weapon index in
-/// `world.cursed_weapons` (Java: digit → item id, else case-insensitive name
-/// substring). `None` when unmatched.
-/// The index of the cursed weapon with `item_id`, if this dist has it.
+/// The index of the cursed weapon with this item id.
 pub(crate) fn idx_by_item(world: &World, item_id: i32) -> Option<usize> {
     world
         .cursed_weapons
@@ -69,8 +49,7 @@ fn resolve(world: &World, arg: &str) -> Option<usize> {
     }
 }
 
-/// `//cw_info` — the plain-text status dump (Java `AdminCursedWeapons`,
-/// non-menu branch).
+/// `//cw_info`: writes the state of all cursed weapons into the chat.
 pub(super) fn admin_cw_info(world: &mut World, client_id: u32) {
     send_message(world, client_id, "====== Cursed Weapons: ======");
     let now = now_millis();
@@ -118,8 +97,7 @@ pub(super) fn admin_cw_info(world: &mut World, client_id: u32) {
     }
 }
 
-/// `//cw_info_menu` — the `cwinfo.htm` status/action panel (Java builds the
-/// per-weapon rows in a `StringBuilder`).
+/// `//cw_info_menu`: shows the same as a page with buttons.
 pub(super) fn admin_cw_info_menu(world: &mut World, client_id: u32) {
     let now = now_millis();
     let mut body = String::new();
@@ -173,10 +151,7 @@ pub(super) fn admin_cw_info_menu(world: &mut World, client_id: u32) {
     super::menu::show_admin_html_replace(world, client_id, "cwinfo.htm", &[("cwinfo", body)]);
 }
 
-/// `//cw_reload` — re-read `CursedWeapons.xml` config (Java `cwm.load()`),
-/// refreshing the config fields on the live weapons and preserving runtime
-/// state. (Java also re-restores state from the DB; that async reload is
-/// deferred — the boot restore already loaded it.)
+/// `//cw_reload`: reads `CursedWeapons.xml` again. Who holds a weapon does not change.
 pub(super) fn admin_cw_reload(world: &mut World) {
     let fresh = crate::data::CursedWeaponData::load_from(&world.data.root);
     for cfg in fresh.weapons {
@@ -197,12 +172,8 @@ pub(super) fn admin_cw_reload(world: &mut World) {
     world.data.cursed_weapons = crate::data::CursedWeaponData::load_from(&world.data.root);
 }
 
-/// `//cw_goto <id|name>` — teleport the GM to the weapon (Java `cw.goTo`).
-///
-/// Both of Java's branches: to the wielder while the weapon is carried, and to
-/// the item itself while it lies on the ground waiting to be picked up. The
-/// second is the one a GM actually needs — a carried weapon announces its
-/// holder, an un-grabbed drop is silent.
+/// `//cw_goto <id|name>`: teleports the GM to whoever holds the weapon, or to the weapon on
+/// the ground.
 pub(super) fn admin_cw_goto(world: &mut World, client_id: u32, gm_object_id: i32, args: &[&str]) {
     let Some(idx) = args.first().and_then(|a| resolve(world, a)) else {
         send_message(
@@ -212,12 +183,10 @@ pub(super) fn admin_cw_goto(world: &mut World, client_id: u32, gm_object_id: i32
         );
         return;
     };
-    // Read the row's fields out before teleporting: the anchors are `world`
-    // data and the teleport needs `&mut world`.
     let cw = &world.cursed_weapons[idx];
     let holder = cw.is_activated.then_some(cw.player_id);
     let dropped = (cw.is_dropped && cw.dropped_item_oid != 0).then_some(cw.dropped_item_oid);
-    // `_isActivated && _player != null` — go to the holder, else the ground item.
+    // To the bearer, otherwise to the weapon on the ground.
     for anchor in [holder, dropped].into_iter().flatten() {
         if crate::game_loop::death::teleport_to_object(world, gm_object_id, anchor) {
             return;
@@ -228,8 +197,7 @@ pub(super) fn admin_cw_goto(world: &mut World, client_id: u32, gm_object_id: i32
     send_message(world, client_id, &format!("{name} isn't in the World."));
 }
 
-/// `//cw_remove <id|name>` — Java `cw.endOfLife()`, narrowed to the online
-/// wielder / not-in-world cases the admin path reaches.
+/// `//cw_remove <id|name>`: takes the weapon out of the world.
 pub(super) fn admin_cw_remove(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(idx) = args.first().and_then(|a| resolve(world, a)) else {
         send_message(
@@ -243,9 +211,7 @@ pub(super) fn admin_cw_remove(world: &mut World, client_id: u32, args: &[&str]) 
     redraw_panel(world, client_id);
 }
 
-/// `//cw_add <id|name>` — give the weapon to the GM's target (or the GM) and
-/// activate it (Java: `addItem` → `CursedWeaponsManager.activate` +
-/// `setEndTime` + `reActivate`).
+/// `//cw_add <id|name>`: gives the weapon to the target, or to the GM.
 pub(crate) fn admin_cw_add(world: &mut World, client_id: u32, gm_object_id: i32, args: &[&str]) {
     let Some(idx) = args.first().and_then(|a| resolve(world, a)) else {
         send_message(
@@ -257,23 +223,13 @@ pub(crate) fn admin_cw_add(world: &mut World, client_id: u32, gm_object_id: i32,
     };
     if world.cursed_weapons[idx].is_active() {
         send_message(world, client_id, "This cursed weapon is already active.");
-        // The panel that offered a "Give to Target" button for a weapon that is
-        // already active is showing stale rows — this is exactly the case a
-        // redraw exists for.
+        // The page still offered to give the weapon, so it is out of date and must be shown
+        // again.
         redraw_panel(world, client_id);
         return;
     }
-    // Target the selected player, else the GM (Java falls back to activeChar).
     let target = target::current_player(world, gm_object_id).unwrap_or(gm_object_id);
-    // Java's `//cw_add` does **not** route through
-    // `CursedWeaponsManager.activate`, so it has no "cannot own 2 cursed
-    // swords" branch either: it calls `target.addItem(...)` and then
-    // `cw.reActivate()`. The stage-bonus-and-destroy behaviour lives on the
-    // *pickup* path, where `cursed_weapon::try_pickup` implements it.
-    //
-    // Refusing here is deliberately narrower than Java, which would hand a
-    // second cursed weapon to an already-cursed target and leave two of them
-    // claiming the same wielder.
+    // A player who already holds a cursed weapon cannot get a second one.
     if world
         .objects
         .get_component::<Player>(&target)
@@ -283,8 +239,7 @@ pub(crate) fn admin_cw_add(world: &mut World, client_id: u32, gm_object_id: i32,
         return;
     }
     activate(world, idx, target);
-    // Java `//cw_add`: `cw.setEndTime(now + duration*60000); cw.reActivate();`
-    // — a GM-granted weapon starts a full-length life of its own.
+    // The weapon starts with its full time.
     let duration = world.cursed_weapons[idx].duration as i64;
     world.cursed_weapons[idx].end_time = now_millis() + duration * 60_000;
     save_data(world, idx);
@@ -292,27 +247,14 @@ pub(crate) fn admin_cw_add(world: &mut World, client_id: u32, gm_object_id: i32,
     redraw_panel(world, client_id);
 }
 
-/// Re-send `cwinfo.htm` after a command that changed a weapon's state.
-///
-/// **Deliberate deviation from Java**, which returns from `useAdminCommand`
-/// without touching the window: the panel's buttons are drawn from the state
-/// (`Give to Target` when the weapon is nowhere, `Remove`/`Go` once it is
-/// live), so after a give it still offers `Give to Target` and cannot remove
-/// what it just handed out — the GM has to leave the page and re-open
-/// `//cw_info_menu` to act on the weapon they are looking at. Rebuilding the
-/// page costs one packet and the html is generated from the live list, so the
-/// redraw cannot drift from the state it describes.
-///
-/// Sent for both the panel bypass and the typed `//cw_add`/`//cw_remove` — the
-/// dispatcher cannot tell them apart, and a GM who typed the command still
-/// wants to see the outcome. `//cw_goto` is left alone: it teleports and
-/// changes no weapon state.
+/// Shows the page again after a change, because its buttons depend on the state of the
+/// weapon.
 fn redraw_panel(world: &mut World, client_id: u32) {
     admin_cw_info_menu(world, client_id);
 }
 
-/// Port of `CursedWeapon.activate` (via `addItem`) + the admin `setEndTime`/
-/// `reActivate` tail. `target` holds no cursed weapon (checked by the caller).
+/// The weapon takes possession of the player. The caller has checked that they hold no
+/// other one.
 pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
     let (item_id, duration) = {
         let cw = &world.cursed_weapons[idx];
@@ -320,26 +262,21 @@ pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
     };
     let target_client = super::helpers::client_for_player(world, target);
 
-    // Save the wielder's current karma/pk-kills (restored on end-of-life).
     let Some((saved_karma, saved_pk)) = get_karma_and_pk(world, target) else {
         return;
     };
-    // addItem — give the weapon.
     let Some(item_oids) = inventory::add_inventory_item(world, target, item_id, 1) else {
         return;
     };
     let item_oid = item_oids[0];
 
-    // Change wielder stats (Java: karma = 9999999, pkKills = 0).
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
         p.karma = 9_999_999;
         p.pk_kills = 0;
         p.cursed_weapon_equipped_id = item_id;
     }
 
-    // Java `activate`: `if (_player.isInParty()) getParty().removePartyMember(
-    // _player, PartyMessageType.EXPELLED)` — the curse is a solo affair, so the
-    // new wielder is thrown out of their group the moment they pick it up.
+    // The bearer of a cursed weapon has to leave the party.
     if let Some(crate::model::components::social::PartyRef(party_id)) = world
         .objects
         .get_component::<crate::model::components::social::PartyRef>(&target)
@@ -353,16 +290,11 @@ pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
         );
     }
 
-    // giveSkill — shared with the login restore (`cursed_weapon::on_enter_world`).
-    // `nb_kills` is still whatever the caller left on the weapon (0 on a fresh
-    // grant), so `give_skill` picks Java's level for it either way.
+    // The level of the skill depends on the number of kills.
     crate::game_loop::items::cursed_weapon::give_skill(world, idx, target);
 
-    // Equip the weapon (recalc + broadcast) — the freshly-added item is
-    // unequipped, so `use_equipable_item` equips it.
     if let Some(tc) = target_client {
         crate::game_loop::items::use_equipable_item(world, tc, target, item_oid);
-        // "You have equipped your $s1."
         send_to_client(
             world,
             tc,
@@ -373,19 +305,13 @@ pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
         );
     }
 
-    // Fully heal (Java `setCurrentHpMp/Cp(max)`), refresh UI.
     super::vitals::heal_creature(world, target);
 
-    // SocialAction(17) — the levelup-style pose Java broadcasts on activation.
     let social = server_packets::social_action(target, 17);
     broadcast_to_visible(world, target, &social);
 
-    // Java `activate` deliberately does **not** touch `_endTime`: the clock was
-    // started by whoever put the weapon into the world. A mob drop set it in
-    // `checkDrop` (now + full duration), so a player who picks the sword up
-    // inherits however much of that life is left rather than resetting it —
-    // leaving a weapon on the ground does not buy the next owner a fresh 300
-    // minutes. `//cw_add` is the one caller that sets it, right after this.
+    // The end time stays as it is. It started when the weapon dropped, so lying on the
+    // ground costs time as well.
     {
         let cw = &mut world.cursed_weapons[idx];
         cw.is_activated = true;
@@ -397,8 +323,7 @@ pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
     }
     save_data(world, idx);
 
-    // announce THE_OWNER_OF_S2_HAS_APPEARED_IN_THE_S1_REGION to everyone,
-    // naming the region the new owner is standing in (Java `addZoneName`).
+    // Everyone reads in which region the new owner has appeared.
     let (x, y, z) = world
         .objects
         .get_component::<Position>(&target)
@@ -408,15 +333,13 @@ pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
         &[SmParam::ZoneName { x, y, z }, SmParam::ItemName(item_id)],
     );
     world.broadcast_to_all_online(&announce);
-    // Arming the `RemoveTask` is the caller's job (Java `reActivate`), since it
-    // must happen *after* `//cw_add` has set the end time — arming here would
-    // schedule against a stale (or zero) deadline and fire immediately.
+    // The caller starts the timer, because `//cw_add` still changes the end time after
+    // this.
     let _ = duration;
 }
 
-/// Port of `CursedWeapon.endOfLife` for an activated (online) or not-in-world
-/// weapon: restore the wielder, strip the weapon, announce, clear the DB row,
-/// and reset the state.
+/// The end of a cursed weapon, held by a player in the game or lying in the world: the
+/// player gets their karma and PK count back, the weapon goes, and everyone is told.
 pub(crate) fn end_of_life(world: &mut World, idx: usize) {
     let (item_id, name, is_activated, player_id, saved_karma, saved_pk) = {
         let cw = &world.cursed_weapons[idx];
@@ -432,17 +355,12 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
 
     if is_activated && world.objects.has_component::<Player>(&player_id) {
         let target_client = super::helpers::client_for_player(world, player_id);
-        // Restore karma/pk-kills, clear the cursed-weapon flag.
         if let Some(p) = world.objects.get_component_mut::<Player>(&player_id) {
             p.karma = saved_karma;
             p.pk_kills = saved_pk;
             p.cursed_weapon_equipped_id = 0;
         }
-        // removeSkill: drop the cursed-weapon skill. The skill is
-        // a passive, so Java's `removeSkill` unmerges its stat pumps through
-        // `EffectList.stopSkillEffects` — take the book entry alone and the
-        // freed player keeps the curse's `MaxCp`/`PAtk`/defence bonuses (the
-        // reported "still MAX CP 3844 after losing Akamanah").
+        // The passive bonuses of the skill must go as well, not only the skill itself.
         let skill_id = world.cursed_weapons[idx].skill_id;
         crate::game_loop::skills::remove_player_skill(world, player_id, skill_id);
         for void in crate::game_loop::items::cursed_weapon::VOID_SKILLS {
@@ -450,31 +368,18 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
         }
         super::skills::refresh_skill_list(world, player_id);
 
-        // Destroy the weapon item and refresh the inventory. The weapon is
-        // worn, so this runs the destroy protocol (paperdoll, options, stats).
+        // The weapon is worn, so the stats and the look change too.
         crate::game_loop::items::destroy_item_by_id(world, player_id, item_id, 1);
         if let Some(tc) = target_client {
             send_inventory_item_list(world, player_id);
-            // The bag list is only half of `unEquipItemInBodySlot` +
-            // `destroyItemByItemId`: the client's own paperdoll rides
-            // `ExUserInfoEquipSlot`, so without this the freed player keeps
-            // rendering the weapon that was just taken away.
+            // Without this the client would still show the weapon in the player's hand.
             crate::game_loop::items::refresh_equip_state(world, tc, player_id);
         }
         crate::game_loop::character::player_info::broadcast_user_info(world, player_id);
     } else if is_activated {
-        // Java's offline branch of `endOfLife`: the wielder isn't logged in, so
-        // the restore happens straight in the database — otherwise they come
-        // back still holding the sword with karma pinned at 9999999,
-        // which nothing later would ever undo. Reachable since the expiry task
-        // is armed at boot, so a curse really can run out while its owner is
-        // away.
-        //
-        // The skill list is a Rust-only addition to Java's two statements:
-        // Java grants the cursed skills with `addSkill(…, false)`, which never
-        // touches the DB, whereas here the
-        // `SkillBook` is persisted wholesale — so they have to be deleted or
-        // the freed character keeps the weapon's skill and Void Burst forever.
+        // The player is offline, so everything is changed in the database: karma, weapon
+        // and the skills of the curse. Otherwise they would come back with a karma of
+        // 9999999. This happens when the time of the weapon ends while the player is away.
         let skill_ids = curse_granted_skill_ids(world, idx);
         let _ = world.db.send(DbCommand::RestoreOfflineCursedOwner {
             char_id: player_id,
@@ -485,7 +390,6 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
         });
     }
 
-    // Drop the DB row + announce the disappearance to everyone.
     let _ = world.db.send(DbCommand::RemoveCursedWeapon { item_id });
     let announce = server_packets::system_message_with(
         sm_ids::S1_HAS_DISAPPEARED,
@@ -497,16 +401,14 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
     world.cursed_weapons[idx].reset();
 }
 
-/// Every skill wearing the curse hands out: the weapon's own skill and Void
-/// Burst / Void Flow (CT_0 `CursedWeapon.giveSkill`).
+/// The skills that the curse gives: that of the weapon, Void Burst and Void Flow.
 pub(crate) fn curse_granted_skill_ids(world: &World, idx: usize) -> Vec<i32> {
     let mut ids = vec![world.cursed_weapons[idx].skill_id];
     ids.extend(crate::game_loop::items::cursed_weapon::VOID_SKILLS);
     ids
 }
 
-/// Send `pkt` to the subject's own client plus every player in visibility range
-/// (Java `broadcastPacket`).
+/// Sends a packet to the player and to everyone nearby.
 fn broadcast_to_visible(world: &World, subject: i32, pkt: &[u8]) {
     let targets = std::iter::once(subject)
         .chain(super::creatures_in_range(world, subject, 1400, true, false));

@@ -1,5 +1,4 @@
-//! Dwarven Kinship (167) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00167_DwarvenKinship/Q00167_DwarvenKinship.java`.
+//! Quest 167: Dwarven Kinship.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

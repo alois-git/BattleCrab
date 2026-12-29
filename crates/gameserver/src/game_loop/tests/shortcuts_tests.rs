@@ -1,8 +1,7 @@
 use super::*;
 use crate::game_loop::client::shortcuts;
 
-/// CT_0 `RequestShortcutReg` stores a SKILL slot only for a skill the player
-/// knows (at their own level).
+/// A skill shortcut is stored only if the player knows the skill.
 fn know_skill(world: &mut World, oid: i32, id: i32, level: i32) {
     world
         .objects
@@ -12,8 +11,7 @@ fn know_skill(world: &mut World, oid: i32, id: i32, level: i32) {
         .insert(id, level);
 }
 
-/// Registering a skill shortcut echoes `ShortcutRegister` (CT_0 sends only
-/// that) and stores it; deleting it re-sends the whole (now empty)
+/// The answer to a new shortcut is `ShortcutRegister`, and to a deleted one the whole
 /// `ShortcutInit`.
 #[test]
 fn register_and_delete_shortcut_round_trip() {
@@ -69,9 +67,6 @@ fn register_and_delete_shortcut_round_trip() {
     );
 }
 
-/// An ITEM shortcut referencing an object id not in the inventory isn't
-/// stored or persisted — but the `ShortcutRegister` echo still goes out,
-/// exactly like CT_0's unconditional reply.
 #[test]
 fn item_shortcut_without_item_not_stored_but_echoed() {
     let (mut world, _db_tx, mut db_rx, _link) = test_world();
@@ -86,9 +81,8 @@ fn item_shortcut_without_item_not_stored_but_echoed() {
     assert!(drain_db(&mut db_rx).is_empty(), "not persisted");
 }
 
-/// `RequestMakeMacro` validation order and the no-recurring-macros
-/// deviation: a SHORTCUT-type command is rejected with SM 810 and nothing
-/// is stored (Java accepts it — that's the AFK macro-loop vector).
+/// A macro that starts another macro is refused with message 810, because it could run
+/// forever without the player.
 #[test]
 fn make_macro_validations_and_recurring_rejection() {
     let (mut world, _db_tx, mut db_rx, _link) = test_world();
@@ -182,8 +176,7 @@ fn make_macro_validations_and_recurring_rejection() {
         "no rejected macro persisted"
     );
 
-    // A valid macro: id 0 → allocated 1000; CT_0 `MacroList.sendUpdate`
-    // re-sends the whole list (rev, 0, count, has-macro, macro).
+    // A new macro has id 0 and gets the id 1000. The server then sends the whole list.
     shortcuts::handle_request_make_macro(
         &mut world,
         1,
@@ -231,9 +224,7 @@ fn make_macro_validations_and_recurring_rejection() {
     );
 }
 
-/// Deleting a macro removes it, cascade-deletes the panel slots holding it
-/// (each re-sending `ShortcutInit`, like Java), and re-sends the (now empty)
-/// `SendMacroList`.
+/// The shortcuts to the macro are deleted too.
 #[test]
 fn delete_macro_cascades_panel_slots() {
     let (mut world, _db_tx, mut db_rx, _link) = test_world();
@@ -282,10 +273,7 @@ fn delete_macro_cascades_panel_slots() {
     );
 }
 
-/// A skill upgrade rewrites the SKILL slots holding it: new level in the
-/// component, a `ShortCutRegister` echo, and a row upsert
-/// (`ShortCuts.updateShortCuts`, called from skill learn and level-up
-/// grants).
+/// The shortcut shows the new level and is saved again.
 #[test]
 fn skill_upgrade_updates_matching_shortcuts() {
     let (mut world, _db_tx, mut db_rx, _link) = test_world();
@@ -305,7 +293,7 @@ fn skill_upgrade_updates_matching_shortcuts() {
             .unwrap()
             .level,
         -1,
-        "CT_0 stores non-skill slots at level -1"
+        "stores non-skill slots at level -1"
     );
     let packets = drain(&mut rx);
     assert_eq!(packets.len(), 1);
@@ -322,10 +310,8 @@ fn skill_upgrade_updates_matching_shortcuts() {
     assert!(drain_db(&mut db_rx).is_empty());
 }
 
-/// `from_char` restores the panel and macros; ITEM shortcuts whose object
-/// id left the inventory are pruned (`ShortCuts.restoreMe`'s verification),
-/// so they never reach the bundle and the next flush's reconcile drops their
-/// rows (`stale_item_shortcuts` identifies them).
+/// Shortcuts to items that the character no longer has are dropped, and their rows are
+/// deleted with the next save.
 #[test]
 fn from_char_restores_and_prunes_shortcuts() {
     let (world, ..) = test_world();
@@ -378,8 +364,7 @@ fn from_char_restores_and_prunes_shortcuts() {
     assert_eq!(bundle.macros.entries[0].commands[0].cmd, "/loc");
 }
 
-/// The enter-world burst carries the real `ShortCutInit` and the macro LIST
-/// packets in Java's order (macros before `ItemList`, panel after it).
+/// The macros are sent before the `ItemList` and the shortcuts after it.
 #[test]
 fn enter_world_sends_macros_and_shortcut_panel() {
     let (mut world, ..) = test_world();

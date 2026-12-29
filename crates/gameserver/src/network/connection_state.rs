@@ -1,8 +1,4 @@
-//! Port of `gameserver/network/ConnectionState.java`.
-
-/// The per-connection protocol state. Packet dispatch is keyed by
-/// `(ConnectionState, opcode)`, exactly as `ClientPackets` restricts each packet
-/// to the states it is valid in.
+/// How far a connection has come. It decides which packets are accepted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConnectionState {
     Connected,

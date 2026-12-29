@@ -1,6 +1,5 @@
-//! The quest-summoned raid bosses of Q604, Q610, Q616 and Q625: CT_0 keeps
-//! each boss's next allowed summon time in `GlobalVariablesManager` and asks
-//! whether the boss is already in the world before summoning another.
+//! The raid bosses that players summon in quests 604, 610, 616 and 625. A global variable
+//! stores when each boss may be summoned again.
 
 use super::QuestCtx;
 use crate::game_loop::upkeep::global_vars;
@@ -8,7 +7,6 @@ use crate::game_loop::upkeep::global_vars;
 const ALTAR_RETURN_MS: i64 = 36 * 60 * 60 * 1000;
 
 impl<'w> QuestCtx<'w> {
-    /// `System.currentTimeMillis()`.
     pub fn wall_clock_ms(&self) -> i64 {
         use std::time::{SystemTime, UNIX_EPOCH};
         SystemTime::now()
@@ -17,19 +15,17 @@ impl<'w> QuestCtx<'w> {
             .unwrap_or_default()
     }
 
-    /// `GlobalVariablesManager.getLong(name, default)`.
     pub fn global_i64(&self, name: &str, default: i64) -> i64 {
         global_vars::get_i64(self.world, name, default)
     }
 
-    /// `GlobalVariablesManager.set(name, value)`, persisted at once.
+    /// Saves the value at once.
     pub fn set_global(&mut self, name: &str, value: impl ToString) {
         global_vars::set(self.world, name, value);
     }
 
-    /// The quests' `isXSpawned()`: before the stored respawn time the boss
-    /// counts as present (it was just killed); after it, only a live NPC
-    /// with that id does (Java's `World.getVisibleObjects()` scan).
+    /// Whether the boss cannot be summoned now. That is so until its respawn time has
+    /// passed, and while it is alive.
     pub fn quest_raid_present(&self, npc_id: i32, respawn_var: &str) -> bool {
         if self.wall_clock_ms() > self.global_i64(respawn_var, 0) {
             return !self.world.npcs_with_id(npc_id).is_empty();
@@ -44,7 +40,7 @@ impl<'w> QuestCtx<'w> {
         self.remove_npc_until_respawn();
     }
 
-    /// `player.getAllActiveQuests().size()`: the player's started quests.
+    /// How many quests the player has started.
     pub fn active_quest_count(&self) -> usize {
         super::dispatch::active_quest_count(self.world, self.player)
     }

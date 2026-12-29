@@ -1,5 +1,4 @@
-//! Tests of the CT_0 quests Q601–Q619. Same patterns as
-//! `ct0_q222_q263.rs`: real bypasses, pages compared with the shipped files.
+//! Tests of quests 601 to 619.
 
 use super::ct0_batch1b::has_timer;
 use super::ct0_q222_q263::{event_page, give, kill_with, quest_rows, setup, talk_page};
@@ -45,7 +44,10 @@ fn q00601_and_q00602_eye_of_argos() {
     // would recompute the test player's level from its empty exp bar.
     w.force_rolls([50]);
     event_page!(w, rx, n[0], Q1, "31683-07.htm", "31683-07.htm");
-    assert_eq!((item_count(&w, PLAYER, 6699), adena_of(&w, PLAYER) - adena), (0, 230000));
+    assert_eq!(
+        (item_count(&w, PLAYER, 6699), adena_of(&w, PLAYER) - adena),
+        (0, 230000)
+    );
     assert!(done(&w, Q1));
     talk_page!(w, rx, n[0], Q2, "31683-01.htm");
     event_page!(w, rx, n[0], Q2, "31683-02.htm", "31683-02.htm");
@@ -64,26 +66,44 @@ fn q00603_and_q00604_daimon_the_white_eyed() {
     const Q1: &str = "Q00603_DaimonTheWhiteEyedPart1";
     const Q2: &str = "Q00604_DaimonTheWhiteEyedPart2";
     let quest = [7190, 7191, 7192, 7193, 7194];
-    let (mut w, mut rx, n) = setup(73, &items(quest, &[4595]), &[31683, 31548, 31549, 31550, 31551, 31552, 31541]);
+    let (mut w, mut rx, n) = setup(
+        73,
+        &items(quest, &[4595]),
+        &[31683, 31548, 31549, 31550, 31551, 31552, 31541],
+    );
     let (eye, altar) = (n[0], n[6]);
     talk_page!(w, rx, eye, Q1, "31683-01.htm");
     event_page!(w, rx, eye, Q1, "31683-03.htm", "31683-03.htm");
     for (i, &tablet) in n[1..=5].iter().enumerate() {
         let id = 31548 + i as i32;
         talk_page!(w, rx, tablet, Q1, &format!("{id}-01.htm"));
-        event_page!(w, rx, tablet, Q1, &format!("{id}-02.htm"), &format!("{id}-02.htm"));
+        event_page!(
+            w,
+            rx,
+            tablet,
+            Q1,
+            &format!("{id}-02.htm"),
+            &format!("{id}-02.htm")
+        );
         assert_eq!(quest_cond(&w, PLAYER, Q1), Some(i as i32 + 2));
     }
     talk_page!(w, rx, n[1], Q1, "31548-03.htm");
     talk_page!(w, rx, eye, Q1, "31683-05.htm");
     event_page!(w, rx, eye, Q1, "31683-06.htm", "31683-06.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q1), item_count(&w, PLAYER, 7191)), (Some(7), 0));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q1), item_count(&w, PLAYER, 7191)),
+        (Some(7), 0)
+    );
     give(&mut w, 7190, 199);
     kill_with(&mut w, 21304, &[672_999]);
     assert_eq!(quest_cond(&w, PLAYER, Q1), Some(8), "200 beads");
     talk_page!(w, rx, eye, Q1, "31683-09.htm");
     event_page!(w, rx, eye, Q1, "31683-10.htm", "31683-10.htm");
-    assert_eq!(item_count(&w, PLAYER, 7192), 1, "the unfinished summon crystal");
+    assert_eq!(
+        item_count(&w, PLAYER, 7192),
+        1,
+        "the unfinished summon crystal"
+    );
     assert!(done(&w, Q1));
 
     // Part 2: the crystal calls Daimon at his altar.
@@ -97,10 +117,16 @@ fn q00603_and_q00604_daimon_the_white_eyed() {
     assert_eq!(daimon.len(), 1, "Daimon is called");
     assert_eq!(quest_cond(&w, PLAYER, Q2), Some(2));
     let altar_time = "DAIMON_THE_WHITE_EYED_RESPAWN_TIME";
-    assert!(npcs_of(&mut w, 31541).is_empty(), "the altar goes with the summon");
+    assert!(
+        npcs_of(&mut w, 31541).is_empty(),
+        "the altar goes with the summon"
+    );
     assert_eq!(hours_until_global_time(&w, altar_time), 36);
     advance_ticks(&mut w, 12_001);
-    assert!(npcs_of(&mut w, 25290).is_empty(), "he leaves after 20 minutes");
+    assert!(
+        npcs_of(&mut w, 25290).is_empty(),
+        "he leaves after 20 minutes"
+    );
 
     w.global_vars.insert(altar_time.into(), "1".into());
     let new_altar = NPC_OID + 20;
@@ -109,7 +135,11 @@ fn q00603_and_q00604_daimon_the_white_eyed() {
     let daimon = npcs_of(&mut w, 25290);
     assert_eq!(daimon.len(), 1, "called again without a crystal");
     kill_oid(&mut w, daimon[0], &[0]);
-    assert_eq!((quest_cond(&w, PLAYER, Q2), item_count(&w, PLAYER, 7194)), (Some(3), 1), "his essence");
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q2), item_count(&w, PLAYER, 7194)),
+        (Some(3), 1),
+        "his essence"
+    );
     assert_eq!(hours_until_global_time(&w, altar_time), 36);
     talk_page!(w, rx, eye, Q2, "31683-06.html");
     w.force_rolls([166]);
@@ -129,15 +159,26 @@ fn q00605_alliance_with_ketra_orcs() {
     // A soldier badge from a recruit; officers' badges wait for cond 2.
     kill_with(&mut w, 21350, &[499]);
     kill_with(&mut w, 21357, &[0]);
-    assert_eq!((item_count(&w, PLAYER, 7216), item_count(&w, PLAYER, 7217)), (1, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 7216), item_count(&w, PLAYER, 7217)),
+        (1, 0)
+    );
     talk_page!(w, rx, n[0], Q, "31371-10.html");
     give(&mut w, 7216, 99);
     kill_with(&mut w, 21350, &[0]);
-    assert_eq!(item_count(&w, PLAYER, 7216), 100, "no badge past the 100 asked");
+    assert_eq!(
+        item_count(&w, PLAYER, 7216),
+        100,
+        "no badge past the 100 asked"
+    );
     talk_page!(w, rx, n[0], Q, "31371-11.html");
     event_page!(w, rx, n[0], Q, "31371-12.html", "31371-12.html");
     assert_eq!(
-        (item_count(&w, PLAYER, 7211), item_count(&w, PLAYER, 7216), quest_cond(&w, PLAYER, Q)),
+        (
+            item_count(&w, PLAYER, 7211),
+            item_count(&w, PLAYER, 7216),
+            quest_cond(&w, PLAYER, Q)
+        ),
         (1, 0, Some(2)),
         "the level 1 mark"
     );
@@ -159,9 +200,17 @@ fn q00611_alliance_with_varka_silenos_resumes_at_its_mark() {
     give(&mut w, 7222, 1);
     talk_page!(w, rx, n[0], Q, "31378-01.htm");
     event_page!(w, rx, n[0], Q, "31378-04.htm", "31378-06.htm");
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3), "a level 2 mark resumes at cond 3");
+    assert_eq!(
+        quest_cond(&w, PLAYER, Q),
+        Some(3),
+        "a level 2 mark resumes at cond 3"
+    );
     kill_with(&mut w, 21339, &[0]);
-    assert_eq!(item_count(&w, PLAYER, 7228), 1, "a captain badge from a Ketra general");
+    assert_eq!(
+        item_count(&w, PLAYER, 7228),
+        1,
+        "a captain badge from a Ketra general"
+    );
 }
 
 #[test]
@@ -177,7 +226,11 @@ fn q00606_and_q00607_ketra_war_and_courage() {
     event_page!(w, rx, n[0], Q6, "31370-07.html", "31370-08.html");
     give(&mut w, 7233, 99);
     event_page!(w, rx, n[0], Q6, "31370-07.html", "31370-07.html");
-    assert_eq!((item_count(&w, PLAYER, 7186), item_count(&w, PLAYER, 7233)), (20, 0), "20 horns");
+    assert_eq!(
+        (item_count(&w, PLAYER, 7186), item_count(&w, PLAYER, 7233)),
+        (20, 0),
+        "20 horns"
+    );
     event_page!(w, rx, n[0], Q6, "31370-09.html", "31370-09.html");
     assert!(done(&w, Q6));
     talk_page!(w, rx, n[0], Q7, "31370-02.htm");
@@ -185,7 +238,11 @@ fn q00606_and_q00607_ketra_war_and_courage() {
     talk_page!(w, rx, n[0], Q7, "31370-01.htm");
     event_page!(w, rx, n[0], Q7, "31370-04.htm", "31370-04.htm");
     kill_with(&mut w, 25309, &[]);
-    assert_eq!((item_count(&w, PLAYER, 7235), quest_cond(&w, PLAYER, Q7)), (1, Some(2)), "Shadith's head");
+    assert_eq!(
+        (item_count(&w, PLAYER, 7235), quest_cond(&w, PLAYER, Q7)),
+        (1, Some(2)),
+        "Shadith's head"
+    );
     talk_page!(w, rx, n[0], Q7, "31370-05.html");
     event_page!(w, rx, n[0], Q7, "31370-07.html", "31370-07.html");
     assert_eq!(item_count(&w, PLAYER, 7219), 1, "the Valor Totem");
@@ -221,7 +278,10 @@ fn q00615_draws_asefas_eye_and_only_by_the_players_own_hit() {
     register_npc(&mut w, 21324, "Monster", 70);
     add_test_npc(&mut w, NPC_OID + 50, 21324, "Monster", 70, 30, 0, 0);
     quests::notify_attack(&mut w, PLAYER, NPC_OID + 50, 21324, None, true);
-    assert!(npcs_of(&mut w, ASEFAS_EYE).is_empty(), "a summon's hit does not count");
+    assert!(
+        npcs_of(&mut w, ASEFAS_EYE).is_empty(),
+        "a summon's hit does not count"
+    );
     quests::notify_attack(&mut w, PLAYER, NPC_OID + 50, 21324, None, false);
     assert_eq!(npcs_of(&mut w, ASEFAS_EYE).len(), 1);
 }
@@ -229,7 +289,11 @@ fn q00615_draws_asefas_eye_and_only_by_the_players_own_hit() {
 #[test]
 fn q00609_stealing_the_green_totem() {
     const Q: &str = "Q00609_MagicalPowerOfWaterPart1";
-    let (mut w, mut rx, n) = setup(74, &items([7237], &[1661, 7238, 7081, 7212]), &[31371, 31372, 31561]);
+    let (mut w, mut rx, n) = setup(
+        74,
+        &items([7237], &[1661, 7238, 7081, 7212]),
+        &[31371, 31372, 31561],
+    );
     let (wahkan, asefa, udans_box) = (n[0], n[1], n[2]);
     talk_page!(w, rx, wahkan, Q, "31371-00a.html");
     give(&mut w, 7212, 1);
@@ -248,13 +312,23 @@ fn q00609_stealing_the_green_totem() {
     give(&mut w, 1661, 2);
     talk_page!(w, rx, udans_box, Q, "31561-01.html");
     event_page!(w, rx, udans_box, Q, "open_box", "31561-04.html");
-    assert_eq!((item_count(&w, PLAYER, 1661), item_count(&w, PLAYER, 7237)), (1, 0), "seen: the key is lost");
+    assert_eq!(
+        (item_count(&w, PLAYER, 1661), item_count(&w, PLAYER, 7237)),
+        (1, 0),
+        "seen: the key is lost"
+    );
     talk_page!(w, rx, asefa, Q, "31372-03.html");
     talk_page!(w, rx, udans_box, Q, "31561-01.html");
     event_page!(w, rx, udans_box, Q, "open_box", "31561-03.html");
-    assert_eq!((item_count(&w, PLAYER, 7237), quest_cond(&w, PLAYER, Q)), (1, Some(3)));
+    assert_eq!(
+        (item_count(&w, PLAYER, 7237), quest_cond(&w, PLAYER, Q)),
+        (1, Some(3))
+    );
     talk_page!(w, rx, asefa, Q, "31372-04.html");
-    assert_eq!((item_count(&w, PLAYER, 7238), item_count(&w, PLAYER, 7081)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 7238), item_count(&w, PLAYER, 7081)),
+        (1, 1)
+    );
     assert!(done(&w, Q));
 }
 
@@ -272,12 +346,26 @@ fn q00610_summoning_ashutar() {
     event_page!(w, rx, totem, Q, "spawn_totem", "31560-02.html");
     let ashutar = npcs_of(&mut w, 25316);
     assert_eq!(ashutar.len(), 1, "Ashutar comes");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 7238)), (Some(2), 0));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 7238)),
+        (Some(2), 0)
+    );
     kill_oid(&mut w, ashutar[0], &[0]);
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 7239)), (Some(3), 1), "his heart");
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 7239)),
+        (Some(3), 1),
+        "his heart"
+    );
     assert!(npcs_of(&mut w, 31560).is_empty());
-    assert!(has_timer(&w, Q, "spawn_npc", 0, 0), "the totem is on its way back");
-    assert_eq!(hours_until_global_time(&w, "Q00610_respawn"), 36, "counted from the summon");
+    assert!(
+        has_timer(&w, Q, "spawn_npc", 0, 0),
+        "the totem is on its way back"
+    );
+    assert_eq!(
+        hours_until_global_time(&w, "Q00610_respawn"),
+        36,
+        "counted from the summon"
+    );
     talk_page!(w, rx, asefa, Q, "31372-04.html");
     event_page!(w, rx, asefa, Q, "give_heart", "31372-06.html");
     assert!(done(&w, Q));
@@ -306,10 +394,17 @@ fn q00610_a_failed_summon_does_not_bring_the_totem_back_early() {
     talk_page!(w, rx, n[0], Q, "31560-01.html");
     event_page!(w, rx, n[0], Q, "spawn_totem", "31560-02.html");
     advance_ticks(&mut w, 20 * 60 * 10 + 1);
-    assert!(npcs_of(&mut w, ASHUTAR).is_empty(), "he leaves after 20 minutes");
+    assert!(
+        npcs_of(&mut w, ASHUTAR).is_empty(),
+        "he leaves after 20 minutes"
+    );
     assert!(npcs_of(&mut w, TOTEM).is_empty());
     assert!(has_timer(&w, Q, "spawn_npc", 0, 0));
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2), "he can be called again without a totem item");
+    assert_eq!(
+        quest_cond(&w, PLAYER, Q),
+        Some(2),
+        "he can be called again without a totem item"
+    );
 }
 
 #[test]
@@ -320,7 +415,10 @@ fn q00619_sepulcher_victims_and_statues_give_nothing() {
     for npc_id in [18150, 18196, 18231, 18256] {
         kill_with(&mut w, npc_id, &[0, 0]);
     }
-    assert_eq!((item_count(&w, PLAYER, 7254), item_count(&w, PLAYER, 7075)), (0, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 7254), item_count(&w, PLAYER, 7075)),
+        (0, 0)
+    );
 }
 
 #[test]
@@ -336,7 +434,11 @@ fn q00617_gather_the_flames() {
     give(&mut w, 7264, 1199);
     talk_page!(w, rx, rooney, Q, "32049-01.htm");
     event_page!(w, rx, rooney, Q, "7580", "32049-03.htm");
-    assert_eq!((item_count(&w, PLAYER, 7580), item_count(&w, PLAYER, 7264)), (1, 0), "a chosen recipe");
+    assert_eq!(
+        (item_count(&w, PLAYER, 7580), item_count(&w, PLAYER, 7264)),
+        (1, 0),
+        "a chosen recipe"
+    );
     give(&mut w, 7264, 1000);
     talk_page!(w, rx, vulcan, Q, "31539-04.htm");
     w.force_rolls([0]);
@@ -386,5 +488,8 @@ fn q00619_relics_of_the_old_empire() {
     talk_page!(w, rx, n[0], Q, "31538-04.htm");
     w.force_rolls([0]);
     event_page!(w, rx, n[0], Q, "31538-09.htm", "31538-09.htm");
-    assert_eq!((item_count(&w, PLAYER, 6881), item_count(&w, PLAYER, 7254)), (1, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 6881), item_count(&w, PLAYER, 7254)),
+        (1, 0)
+    );
 }

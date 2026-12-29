@@ -1,13 +1,10 @@
-//! Environment / GM-effect broadcast packets: the atmosphere and screen-shake
-//! effects the `AdminEffects` handler fires. Ported 1:1 from
-//! `serverpackets/{Earthquake,SunRise,SunSet,ExRedSky,PlaySound}`.
+//! Packets for effects on the screen, such as an earthquake, the sunrise or a red sky.
 
 use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// Port of `serverpackets/Earthquake` — a localised screen-shake centred on
-/// `(x, y, z)`. Broadcast to the caster's surrounding regions.
+/// Shakes the screen of everyone near `(x, y, z)` (0xC4).
 pub fn earthquake(x: i32, y: i32, z: i32, intensity: i32, duration: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EARTHQUAKE);
@@ -20,17 +17,17 @@ pub fn earthquake(x: i32, y: i32, z: i32, intensity: i32, duration: i32) -> Vec<
     w.into_bytes()
 }
 
-/// Port of `serverpackets/SunRise` (day) — a bodyless static packet.
+/// The day begins (0x1C). It has no content.
 pub fn sun_rise() -> Vec<u8> {
     vec![opcodes::SUNRISE]
 }
 
-/// Port of `serverpackets/SunSet` (night) — a bodyless static packet.
+/// The night begins (0x1D). It has no content.
 pub fn sun_set() -> Vec<u8> {
     vec![opcodes::SUNSET]
 }
 
-/// Port of `serverpackets/ExRedSky` — the blood-red sky, `duration` seconds.
+/// Makes the sky red for `duration` seconds (0xFE 0x40).
 pub fn ex_red_sky(duration: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -39,14 +36,8 @@ pub fn ex_red_sky(duration: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `ExShowScreenMessage(String text, int position, int time)` — an on-screen
-/// banner of free text for `time` ms at `position` (`TOP_CENTER = 2`).
-///
-/// The `MULTILANG_ENABLE` localisation branch is skipped (off by default), so
-/// this is the plain `writeImpl` with the free-text constructor's defaults:
-/// `type = 1`, `sysMessageId = -1`, `unk1`/`size`/`textColor` 0, `effect` and
-/// `fade` false. CT_0 writes the text, then — because `sysMessageId == -1` —
-/// the same text a second time.
+/// Shows a text on the screen for `time` ms (0xFE 0x38). `position` 2 is at the top center.
+/// The text is written twice, because the packet has no message id.
 pub fn ex_show_screen_message(text: &str, position: i32, time: i32) -> Vec<u8> {
     let mut w = screen_message_header(1, -1, position, time);
     w.write_string(text);
@@ -67,18 +58,15 @@ fn screen_message_header(kind: i32, sys_message_id: i32, position: i32, time: i3
     w.write_i32(0); // unk1
     w.write_i32(0); // size
     w.write_i32(0); // textColor
-    w.write_i32(0); // textColor (CT_0 writes it twice)
+    w.write_i32(0); // textColor
     w.write_i32(0); // effect (false)
     w.write_i32(time);
     w.write_i32(0); // fade (false)
     w
 }
 
-/// `ExShowScreenMessage(SystemMessageId, int position, int time, String...
-/// params)` — the banner text comes from the client's system-message table
-/// (`type = 2`). Interlude has no NpcString table: the id written here is a
-/// **SystemMessage** id. CT_0 writes the (null → empty) text field, then the
-/// parameter strings.
+/// Shows a system message on the screen (0xFE 0x38). The client has its text. The packet
+/// has an empty text, followed by the parameters.
 pub fn ex_show_screen_message_npc_string(
     sys_message_id: i32,
     position: i32,
@@ -93,16 +81,10 @@ pub fn ex_show_screen_message_npc_string(
     w.into_bytes()
 }
 
-// `PlaySound` for the GM `//play_sound` reuses the quest-sound builder
-// (`server_packets::play_sound`) — identical wire form.
+// `//play_sound` uses `server_packets::play_sound`, like the sounds of quests.
 
-/// A raw `MagicSkillUse` for the `//effect` / `//npc_use_skill` admin command,
-/// where the animation source (`caster`) may be an NPC — so the
-/// [`super::magic_skill_use`] builder, which takes a `&Player`, does not apply.
-/// Java calls `new MagicSkillUse(target, activeChar, skill, level, hittime, 0)`:
-/// the GM's *target* creature plays the animation and the *GM* is the packet's
-/// target. Reuse delay 0, not critical. Same CT_0 layout as
-/// [`super::magic_skill_use`].
+/// The animation of a skill (0x48) that an NPC may play, for `//effect` and
+/// `//npc_use_skill`. The caster is what the GM has targeted, and the target is the GM.
 pub fn magic_skill_use_raw(
     caster: (i32, i32, i32, i32), // animation source: (object_id, x, y, z)
     target: (i32, i32, i32, i32), // packet target: (object_id, x, y, z)

@@ -1,14 +1,12 @@
-//! Web dashboard REST API — account registration and management.
+//! The REST API of the web dashboard: registering and managing accounts. The design is in
+//! `docs/DASHBOARD.md`.
 //!
-//! Design: `docs/DASHBOARD.md`. The load-bearing constraints:
-//!
-//! - Passwords are stored as `Base64(SHA1(pw))` because the game client
-//!   requires it; web login verifies the same hash (§3.1, §5.2).
-//! - `characters` is read-only — live character state is memory-first in the
-//!   game server and any write would be clobbered by autosave (§3.2).
-//! - No tables of our own in the game database: sessions are signed cookies and
-//!   reset/verify links are signed tokens (§5.3, §5.4). Server-monitoring
-//!   samples live in a separate, dashboard-owned `metrics.db` (`monitor`).
+//! - Passwords are stored as `Base64(SHA1(pw))`, because the game client requires it (§3.1,
+//!   §5.2).
+//! - `characters` is only read, because the game server keeps characters in memory and
+//!   overwrites the table (§3.2).
+//! - Sessions and mail links are signed, so they need no tables (§5.3, §5.4). Monitoring
+//!   samples are in a separate `metrics.db` (`monitor`).
 
 pub mod auth;
 pub mod config;
@@ -36,28 +34,16 @@ use tower_http::trace::TraceLayer;
 
 use crate::state::AppState;
 
-/// CORS for the SPA calling this API from another origin
-/// (`battlecrab.com` → `api.battlecrab.com`).
+/// Lets the website call this API from another origin (`battlecrab.com` calls
+/// `api.battlecrab.com`).
 ///
-/// Credentialed CORS is strict, and each rule below is load-bearing:
+/// - `cors::OriginPolicy` decides which origins are allowed. Allowing every origin would
+///   let any website use a logged-in user's account.
+/// - `Allow-Credentials: true` is needed, or the browser does not send the session cookie.
+/// - `X-Requested-With` must be allowed, because `csrf.rs` refuses changes without it.
 ///
-/// - The allowed origin is decided by `cors::OriginPolicy` — `battlecrab.com`
-///   and its subdomains over HTTPS, nothing else. `Allow-Origin: *` is rejected
-///   by browsers whenever credentials are sent, and echoing back whatever
-///   `Origin` arrives would let any website drive a logged-in user's account.
-/// - `Allow-Credentials: true` is required or the browser sends no session
-///   cookie and every authenticated call 401s.
-/// - `X-Requested-With` must be allowed: the client sends it on mutations and
-///   the CSRF gate rejects requests without it (`csrf.rs`). It is also what
-///   forces a preflight, which is the point.
-/// - `Vary: Origin` is set by `CorsLayer` automatically — without it a shared
-///   cache could serve one origin's `Allow-Origin` to another.
-///
-/// Note the cookie itself stays `SameSite=Lax`: `battlecrab.com` and
-/// `api.battlecrab.com` are cross-*origin* but same-*site* (same registrable
-/// domain), so Lax cookies are still sent. A frontend on a genuinely different
-/// domain would need `SameSite=None`, which is a deliberate change, not a
-/// default.
+/// The cookie can stay `SameSite=Lax`, because both hosts belong to the same site. A
+/// website on another domain would need `SameSite=None`.
 fn cors_layer(state: &AppState) -> CorsLayer {
     let policy = state.origin_policy.clone();
 
@@ -70,10 +56,8 @@ fn cors_layer(state: &AppState) -> CorsLayer {
         tracing::info!("CORS origin rules: {:?}", policy.rules());
     }
 
-    // A predicate rather than a fixed list, so `battlecrab.com` covers every
-    // current and future subdomain without redeploying. `OriginPolicy` decides;
-    // it is the only place the matching rules live, and it is tested against
-    // lookalike domains.
+    // Ask `OriginPolicy` for each request instead of listing the origins, so every
+    // subdomain works.
     let allow_origin = AllowOrigin::predicate(move |origin: &HeaderValue, _parts: &Parts| {
         origin
             .to_str()
@@ -97,8 +81,8 @@ pub fn app(state: AppState) -> Router {
     // headers too. Without that a 401 or 429 reaches the browser as an opaque
     // "network error" and the SPA cannot show why the request failed.
     let api = routes::api_router()
-        // Applied to the API only: the SPA fallback serves GETs and needs no
-        // CSRF gate. OPTIONS is exempt inside, so preflights pass through.
+        // Only for the API, because the website itself only answers GET requests. OPTIONS
+        // requests pass, so that browsers can ask for permission.
         .layer(axum::middleware::from_fn(csrf::require_custom_header))
         .layer(cors_layer(&state));
 

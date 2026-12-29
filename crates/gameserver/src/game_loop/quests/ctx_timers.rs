@@ -1,14 +1,11 @@
-//! CT_0 script timers (`Quest.startScriptTimer` / `ScriptTimer` /
-//! `onTimerEvent`).
+//! The timers of scripts.
 //!
-//! Java keys a timer by `(name, npc, player)` (either may be null) per
-//! script, refuses to start a duplicate (`computeIfAbsent`), fires
-//! `onTimerEvent(name, npc, player)` — never `onEvent`, and no html is shown
-//! — and cancels it when its NPC decays (`Npc.onDecay → stopScriptTimers`) or
-//! its player logs out. Here the live set is `World.script_timers` (`0` stands
-//! for Java's null); the decay/logout cancellations are applied lazily at fire
-//! time: a timer whose bound NPC is gone or whose bound player is offline is
-//! dropped instead of fired.
+//! A timer belongs to its name, an NPC and a player. Either of the two can be 0 for none. A
+//! timer that is already running is not started again. When it fires, the script gets
+//! `on_timer` and no page is shown.
+//!
+//! When a timer's NPC is gone or its player is offline, the timer is dropped at the moment
+//! it should fire.
 
 use super::QuestCtx;
 use crate::game_loop::helpers;
@@ -17,11 +14,9 @@ use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 
 impl<'w> QuestCtx<'w> {
-    /// CT_0 `startScriptTimer(name, delayMs, npc, player[, repeating])` — pass
-    /// `0` for a null npc/player (`ctx.npc` / `ctx.player` for the usual
-    /// "this NPC / this player"). A timer already live under the same key is
-    /// left alone, like Java's `computeIfAbsent`. `repeating` fires every
-    /// `delay_ms` until cancelled.
+    /// Starts a timer for an NPC and a player, 0 for none. Does nothing if the same timer
+    /// is already running. A `repeating` timer fires every `delay_ms` until it is
+    /// cancelled.
     pub fn start_script_timer(
         &mut self,
         name: &str,
@@ -34,7 +29,6 @@ impl<'w> QuestCtx<'w> {
         self.start_script_timer_periodic(name, delay_ms, period, npc, player);
     }
 
-    /// CT_0 `startScriptTimer(name, delay, period, npc, player)`.
     pub fn start_script_timer_periodic(
         &mut self,
         name: &str,
@@ -67,21 +61,19 @@ impl<'w> QuestCtx<'w> {
         );
     }
 
-    /// CT_0 `hasScriptTimer(name, npc, player)`.
     pub fn has_script_timer(&self, name: &str, npc: i32, player: i32) -> bool {
         self.world
             .script_timers
             .contains_key(&(self.script.name(), name.to_string(), npc, player))
     }
 
-    /// CT_0 `cancelScriptTimer(name, npc, player)`.
     pub fn cancel_script_timer(&mut self, name: &str, npc: i32, player: i32) {
         self.world
             .script_timers
             .remove(&(self.script.name(), name.to_string(), npc, player));
     }
 
-    /// CT_0 `cancelScriptTimers(name)` — every key of that name.
+    /// Cancels all timers with this name.
     pub fn cancel_script_timers(&mut self, name: &str) {
         let quest = self.script.name();
         self.world
@@ -90,8 +82,8 @@ impl<'w> QuestCtx<'w> {
     }
 }
 
-/// `ScheduledTask::ScriptTimer` firing: seq check, the lazy decay/logout
-/// cancellation, `on_timer`, then the repeat re-arm.
+/// Runs a script timer. It does nothing if the timer was cancelled or its NPC or player is
+/// gone. A repeating timer starts again.
 pub(crate) fn handle_script_timer(
     world: &mut World,
     quest: &'static str,
@@ -105,10 +97,7 @@ pub(crate) fn handle_script_timer(
     if world.script_timers.get(&key) != Some(&seq) {
         return; // cancelled, or superseded by a newer start
     }
-    let npc_gone = npc != 0
-        && !world
-            .objects
-            .has_component::<crate::model::npc::Npc>(&npc);
+    let npc_gone = npc != 0 && !world.objects.has_component::<crate::model::npc::Npc>(&npc);
     let client_id = if player != 0 {
         helpers::client_for_player(world, player)
     } else {
@@ -119,8 +108,8 @@ pub(crate) fn handle_script_timer(
         return;
     };
     if period_ms == 0 {
-        // Java `ScriptTimer.run`: a one-shot releases itself *before* the
-        // callback, so the script may restart the same timer from inside it.
+        // A timer that fires once is removed before the callback, so that the script can
+        // start it again from there.
         world.script_timers.remove(&key);
     }
     let registry = world.quests.clone();

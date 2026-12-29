@@ -1,20 +1,15 @@
-//! NPC location info — port of
-//! `dist/game/data/scripts/custom/NpcLocationInfo/NpcLocationInfo.java`. The
-//! Newbie Guide's "NPC Location Information" menu: pick a profession, pick a
-//! person, and their spawn is marked on the radar.
+//! The "NPC Location Information" menu of the Newbie Guides. The player picks a profession
+//! and a person, whose spawn point is then marked on the radar.
 //!
-//! Reached through the bare `Quest NpcLocationInfo` bypass (`on_talk`), whose
-//! pages then post `Quest NpcLocationInfo <arg>` — a page name to navigate,
-//! or a bare npc id to place the marker.
+//! `Quest NpcLocationInfo` opens the menu. Its pages send `Quest NpcLocationInfo <arg>`,
+//! where the argument is a page name or the id of the NPC to mark.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
 /// The five Newbie Guides whose menu hosts this script.
 const NPC: &[i32] = &[30598, 30599, 30600, 30601, 30602];
 
-/// Java `NPCRADAR` — the whitelist of NPCs this script will point at, five
-/// starter villages' worth. Kept in the Java file's order (village by
-/// village) so the two lists diff cleanly.
+/// The NPCs this script may mark, village by village.
 const NPC_RADAR: &[i32] = &[
     // Talking Island
     30006, 30039, 30040, 30041, 30042, 30043, 30044, 30045, 30046, 30283, 30003, 30004, 30001,
@@ -60,18 +55,17 @@ impl QuestScript for NpcLocationInfo {
             .then(|| format!("{}.htm", ctx.npc_id))
     }
 
-    /// `onEvent`: a numeric event is an npc id to mark on the radar, anything
-    /// else is a page name to serve verbatim (`30598-1.htm`, …).
+    /// A number is the id of an NPC to mark on the radar. Anything else is the name of a
+    /// page.
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
         let Ok(npc_id) = event.parse::<i32>() else {
             return Some(event.to_string());
         };
         if !NPC_RADAR.contains(&npc_id) {
-            // Java returns null for an off-whitelist id: nothing is sent.
+            // Nothing is sent for an NPC that is not on the list.
             return None;
         }
-        // Java marks (0, 0, 0) when the NPC has no spawn — the arrow points
-        // at the map origin rather than the page being suppressed.
+        // An NPC without a spawn point is marked at the origin of the map.
         let (x, y, z) = ctx.any_spawn_location(npc_id).unwrap_or((0, 0, 0));
         ctx.add_radar(x, y, z);
         Some("MoveToLoc.htm".to_string())

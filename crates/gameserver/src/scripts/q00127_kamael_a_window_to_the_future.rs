@@ -1,5 +1,4 @@
-//! Kamael: A Window to the Future (127) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00127_KamaelAWindowToTheFuture/Q00127_KamaelAWindowToTheFuture.java`.
+//! Quest 127: Kamael: A Window to the Future.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -57,7 +56,6 @@ impl QuestScript for Q00127KamaelAWindowToTheFuture {
         if !ctx.has_qs() {
             return Some(htmltext);
         }
-        // `if (!st.isCond(from)) break; st.setCond(to, true); giveItems(mark)`.
         let mark_step = |ctx: &mut QuestCtx, from: i32, mark: i32| {
             if ctx.is_cond(from) {
                 ctx.set_cond(from + 1, true);

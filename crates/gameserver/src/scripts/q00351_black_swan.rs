@@ -1,5 +1,4 @@
-//! Black Swan (351) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00351_BlackSwan/Q00351_BlackSwan.java`.
+//! Quest 351: Black Swan.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -53,7 +52,12 @@ impl QuestScript for Q00351BlackSwan {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[TASABA_LIZARDMAN, TASABA_LIZARDMAN_SHAMAN, TASABA_LIZARDMAN_2, TASABA_LIZARDMAN_SHAMAN_2]
+        &[
+            TASABA_LIZARDMAN,
+            TASABA_LIZARDMAN_SHAMAN,
+            TASABA_LIZARDMAN_2,
+            TASABA_LIZARDMAN_SHAMAN_2,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -108,14 +112,23 @@ impl QuestScript for Q00351BlackSwan {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30916-00.htm" } else { "30916-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30916-00.htm"
+                } else {
+                    "30916-01.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.npc_id {
                 GOSTA => htmltext = "30916-04.htm".into(),
                 IASON_HEINE => htmltext = "30969-01.htm".into(),
                 ROMAN => {
-                    htmltext =
-                        if ctx.has_quest_items(&[BILL_OF_IASON_HEINE]) { "30897-01.htm" } else { "30897-02.htm" }.into();
+                    htmltext = if ctx.has_quest_items(&[BILL_OF_IASON_HEINE]) {
+                        "30897-01.htm"
+                    } else {
+                        "30897-02.htm"
+                    }
+                    .into();
                 }
                 _ => {}
             },
@@ -135,7 +148,16 @@ impl QuestScript for Q00351BlackSwan {
             if ctx.roll(100) < 5 {
                 ctx.give_items(BARREL_OF_LEAGUE, 1);
             }
-        } else if ctx.roll(100) < if matches!(ctx.npc_id, TASABA_LIZARDMAN_SHAMAN | TASABA_LIZARDMAN_SHAMAN_2) { 3 } else { 4 } {
+        } else if ctx.roll(100)
+            < if matches!(
+                ctx.npc_id,
+                TASABA_LIZARDMAN_SHAMAN | TASABA_LIZARDMAN_SHAMAN_2
+            ) {
+                3
+            } else {
+                4
+            }
+        {
             ctx.give_items(BARREL_OF_LEAGUE, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }

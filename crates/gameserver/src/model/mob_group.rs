@@ -1,45 +1,39 @@
-//! Port of `MobGroup` / `MobGroupTable` / `ControllableMob` — GM-spawned mob
-//! groups steered by `//mobgroup_*` (`AdminMobGroup`). Each group is a set of
-//! ordinary NPC entities tagged with the [`Controllable`] component; the group's
-//! [`MobGroupState`] drives their per-tick behavior (see
-//! `game_loop::npc_ai::controllable_think`), reusing the normal NPC
-//! movement/combat primitives rather than a separate AI tree.
+//! Groups of monsters that a GM spawns and controls with `//mobgroup_*`. The members are
+//! normal NPCs with the [`Controllable`] component, and
+//! `game_loop::npc_ai::controllable_think` moves them.
 
 use bevy_ecs::component::Component;
 
-/// Marks an NPC as a member of a GM-controlled mob group (Java
-/// `ControllableMob`). The group's state lives in [`crate::world::World::mob_groups`].
+/// Marks an NPC as a member of a group in [`crate::world::World::mob_groups`].
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Controllable {
     pub group_id: i32,
 }
 
-/// The group's AI mode (Java `MobGroup` set-mode calls → `ControllableMobAI`
-/// state). Combat states carry the target object id resolved when the mode was
-/// set; movement states carry the commanding player's object id.
+/// What the group does. The numbers are object ids: the target of an attack, or the GM to
+/// follow.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MobGroupState {
-    /// `setIdleMode` — passive, stationary, no aggro.
+    /// Stands still and attacks nobody.
     Idle,
-    /// `setNoMoveMode` — hold position (no movement).
+    /// Does not move.
     NoMove,
-    /// `setAttackRandom` — the default aggressive AI (aggro nearby players).
+    /// Attacks players nearby.
     Random,
-    /// `setAttackTarget(target)` — every member attacks the creature.
+    /// Every member attacks this creature.
     Attack(i32),
-    /// `setAttackGroup(otherGroup)` — attack another group's members.
+    /// Attacks the members of another group.
     AttackGroup(i32),
-    /// `setFollowMode(commander)` — follow the commanding player.
+    /// Follows the GM.
     Follow(i32),
-    /// `returnGroup(commander)` — walk back to the commanding player.
+    /// Walks back to the GM.
     Return(i32),
-    /// `setCastMode(target)` — cast at the target (simplified to attack here).
+    /// Meant for casting on the target. It currently attacks it instead.
     Cast(i32),
 }
 
-/// Port of `MobGroup`: the group id, the template every member is spawned from,
-/// the requested size, the live member object ids, the current AI state, and
-/// the invulnerability toggle (`//mobgroup_invul`).
+/// A group: its id, the NPC it consists of, the wanted size, the living members, what it
+/// does, and whether it is invulnerable (`//mobgroup_invul`).
 #[derive(Debug, Clone)]
 pub struct MobGroup {
     pub id: i32,
@@ -62,7 +56,6 @@ impl MobGroup {
         }
     }
 
-    /// Live member count (Java `getActiveMobCount`).
     pub fn alive_count(&self) -> usize {
         self.members.len()
     }

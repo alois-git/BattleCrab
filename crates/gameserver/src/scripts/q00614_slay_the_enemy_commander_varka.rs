@@ -1,8 +1,7 @@
-//! Slay the enemy commander! (614) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00614_SlayTheEnemyCommanderVarka/Q00614_SlayTheEnemyCommanderVarka.java`.
+//! Quest 614: Slay the enemy commander!
 //!
-//! Ketra's Tayr's head buys the Wisdom Feather. The logic is shared with its mirror in
-//! [`ketra_varka_quests`](super::ketra_varka_quests).
+//! The head of Ketra's Tayr buys the Wisdom Feather. The rules are shared with another
+//! quest in [`ketra_varka_quests`](super::ketra_varka_quests).
 
 use super::ketra_varka_quests::*;
 

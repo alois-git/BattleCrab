@@ -1,10 +1,9 @@
-//! Adept of Taste (330) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00330_AdeptOfTaste/Q00330_AdeptOfTaste.java`.
+//! Quest 330: Adept of Taste.
 //!
-//! Jonas's steak: five ingredients from five villagers, each better when its
-//! special form is brought (white sap, golden honey, brown moss). The dish's
-//! grade follows the number of special ingredients and a coin flip; Mirien
-//! reviews it and the review sets Jonas's reward.
+//! Jonas's steak needs five ingredients from five villagers. Each is better if the player
+//! brings its special form (white sap, golden honey, brown moss). The grade of the dish
+//! depends on the number of special ingredients and on luck. Mirien reviews the dish, and
+//! her review decides Jonas's reward.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -139,9 +138,15 @@ impl Q00330AdeptOfTaste {
                 + ctx.quest_items_count(GOLDEN_HONEY)
                 + ctx.quest_items_count(BROWN_MOSS_BUNDLE)) as i32;
             let (page, dish) = if ctx.roll_bool() {
-                (format!("30469-05t{}.htm", special + 2), JONAS_STEAK_DISH_1 + 1 + special)
+                (
+                    format!("30469-05t{}.htm", special + 2),
+                    JONAS_STEAK_DISH_1 + 1 + special,
+                )
             } else {
-                (format!("30469-05t{}.htm", special + 1), JONAS_STEAK_DISH_1 + special)
+                (
+                    format!("30469-05t{}.htm", special + 1),
+                    JONAS_STEAK_DISH_1 + special,
+                )
             };
             ctx.play_sound(if dish == JONAS_STEAK_DISH_5 {
                 QuestSound::ITEMSOUND_QUEST_JACKPOT
@@ -157,7 +162,9 @@ impl Q00330AdeptOfTaste {
         if ctx.has_at_least_one_quest_item(&DISHES) {
             return Some("30469-06.htm".into());
         }
-        let grade = REVIEWS.iter().position(|&review| ctx.has_quest_items(&[review]))?;
+        let grade = REVIEWS
+            .iter()
+            .position(|&review| ctx.has_quest_items(&[review]))?;
         let (adena, recipe) = REVIEW_REWARDS[grade];
         ctx.take_items(REVIEWS[grade], -1);
         ctx.give_adena(adena, true);
@@ -178,7 +185,8 @@ impl Q00330AdeptOfTaste {
             ctx.give_items(MIRIEN_REVIEW_1 + grade as i32, 1);
             return Some(format!("30461-02t{}.htm", grade + 1));
         }
-        ctx.has_at_least_one_quest_item(&REVIEWS).then(|| "30461-04.htm".into())
+        ctx.has_at_least_one_quest_item(&REVIEWS)
+            .then(|| "30461-04.htm".into())
     }
 
     /// Sonia or Glyvka: a book, then 40 roots or 20 mosses, both kinds counted
@@ -213,7 +221,14 @@ impl Q00330AdeptOfTaste {
     }
 
     /// Pano or Rollant: a contract / book, then `need` of `item`.
-    fn talk_collector(ctx: &mut QuestCtx, npc_id: i32, done: i32, book: i32, item: i32, need: i64) -> String {
+    fn talk_collector(
+        ctx: &mut QuestCtx,
+        npc_id: i32,
+        done: i32,
+        book: i32,
+        item: i32,
+        need: i64,
+    ) -> String {
         let page = |n: &str| format!("{npc_id}-{n}.htm");
         if ctx.has_quest_items(&[done]) {
             return page("04");
@@ -322,13 +337,25 @@ impl QuestScript for Q00330AdeptOfTaste {
                 }
             }
             "30062-05.htm" if started && ctx.has_quest_items(&[SONIA_BOTANY_BOOK]) => {
-                exchange(ctx, &[SONIA_BOTANY_BOOK, RED_MANDRAGORA_ROOT, WHITE_MANDRAGORA_ROOT], RED_MANDRAGORA_SAP);
+                exchange(
+                    ctx,
+                    &[
+                        SONIA_BOTANY_BOOK,
+                        RED_MANDRAGORA_ROOT,
+                        WHITE_MANDRAGORA_ROOT,
+                    ],
+                    RED_MANDRAGORA_SAP,
+                );
             }
             "30073-05.htm" if started && ctx.has_quest_items(&[JACOB_INSECT_BOOK]) => {
                 exchange(ctx, &[JACOB_INSECT_BOOK, NECTAR, ROYAL_JELLY], HONEY);
             }
             "30067-05.htm" if started && ctx.has_quest_items(&[GLYVKA_BOTANY_BOOK]) => {
-                exchange(ctx, &[GLYVKA_BOTANY_BOOK, GREEN_MARSH_MOSS, BROWN_MARSH_MOSS], GREEN_MOSS_BUNDLE);
+                exchange(
+                    ctx,
+                    &[GLYVKA_BOTANY_BOOK, GREEN_MARSH_MOSS, BROWN_MARSH_MOSS],
+                    GREEN_MOSS_BUNDLE,
+                );
             }
             _ => {}
         }
@@ -339,7 +366,14 @@ impl QuestScript for Q00330AdeptOfTaste {
         let no_quest = ctx.no_quest_html();
         ctx.ensure_qs();
         let htmltext = match ctx.state() {
-            state::CREATED => Some(if ctx.player_level() < MIN_LEVEL { "30469-01.htm" } else { "30469-02.htm" }.into()),
+            state::CREATED => Some(
+                if ctx.player_level() < MIN_LEVEL {
+                    "30469-01.htm"
+                } else {
+                    "30469-02.htm"
+                }
+                .into(),
+            ),
             state::STARTED => match ctx.npc_id {
                 JONAS => Self::talk_jonas(ctx),
                 MIRIEN => Self::talk_mirien(ctx),
@@ -376,7 +410,14 @@ impl QuestScript for Q00330AdeptOfTaste {
                     exchange(ctx, &[JACOB_INSECT_BOOK, NECTAR, ROYAL_JELLY], GOLDEN_HONEY);
                     "30073-06.htm".into()
                 }),
-                PANO => Some(Self::talk_collector(ctx, PANO, DIONIAN_POTATO, PANO_CONTRACT, HOBGOBLIN_AMULET, 30)),
+                PANO => Some(Self::talk_collector(
+                    ctx,
+                    PANO,
+                    DIONIAN_POTATO,
+                    PANO_CONTRACT,
+                    HOBGOBLIN_AMULET,
+                    30,
+                )),
                 ROLLANT => Some(Self::talk_collector(
                     ctx,
                     ROLLANT,
@@ -397,7 +438,10 @@ impl QuestScript for Q00330AdeptOfTaste {
             return;
         }
         let npc_id = ctx.npc_id;
-        let chances = CHANCES.iter().find(|c| c.0 == npc_id).map_or((0, 0), |c| (c.1, c.2));
+        let chances = CHANCES
+            .iter()
+            .find(|c| c.0 == npc_id)
+            .map_or((0, 0), |c| (c.1, c.2));
         match npc_id {
             MONSTER_EYE_SEARCHER => {
                 if ctx.has_quest_items(&[ROLANT_CREATURE_BOOK])
@@ -410,7 +454,9 @@ impl QuestScript for Q00330AdeptOfTaste {
                 }
             }
             MONSTER_EYE_GAZER => {
-                if ctx.has_quest_items(&[ROLANT_CREATURE_BOOK]) && ctx.quest_items_count(MONSTER_EYE_BODY) < 30 {
+                if ctx.has_quest_items(&[ROLANT_CREATURE_BOOK])
+                    && ctx.quest_items_count(MONSTER_EYE_BODY) < 30
+                {
                     let count = if ctx.roll(10) < 7 { 1 } else { 2 };
                     ctx.give_items(MONSTER_EYE_BODY, count);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
@@ -418,7 +464,11 @@ impl QuestScript for Q00330AdeptOfTaste {
             }
             GRAY_ANT => {
                 if ctx.has_quest_items(&[GLYVKA_BOTANY_BOOK]) {
-                    let item = if ctx.roll(96) < 87 { GREEN_MARSH_MOSS } else { BROWN_MARSH_MOSS };
+                    let item = if ctx.roll(96) < 87 {
+                        GREEN_MARSH_MOSS
+                    } else {
+                        BROWN_MARSH_MOSS
+                    };
                     if ctx.quest_items_count(item) < 20 && ctx.roll(100) < 96 {
                         ctx.give_items(item, 1);
                         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
@@ -427,7 +477,11 @@ impl QuestScript for Q00330AdeptOfTaste {
             }
             GIANT_CRIMSON_ANT => {
                 if ctx.has_quest_items(&[GLYVKA_BOTANY_BOOK]) {
-                    let item = if ctx.roll(10) < 9 { GREEN_MARSH_MOSS } else { BROWN_MARSH_MOSS };
+                    let item = if ctx.roll(10) < 9 {
+                        GREEN_MARSH_MOSS
+                    } else {
+                        BROWN_MARSH_MOSS
+                    };
                     give_below(ctx, item, 1, 20);
                 }
             }
@@ -450,7 +504,11 @@ impl QuestScript for Q00330AdeptOfTaste {
                 if ctx.has_quest_items(&[SONIA_BOTANY_BOOK]) {
                     let random = ctx.roll(100);
                     if random < chances.1 {
-                        let item = if random < chances.0 { RED_MANDRAGORA_ROOT } else { WHITE_MANDRAGORA_ROOT };
+                        let item = if random < chances.0 {
+                            RED_MANDRAGORA_ROOT
+                        } else {
+                            WHITE_MANDRAGORA_ROOT
+                        };
                         give_below(ctx, item, 1, 40);
                     }
                 }

@@ -1,5 +1,4 @@
-//! Scent of Death (319) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00319_ScentOfDeath/Q00319_ScentOfDeath.java`.
+//! Quest 319: Scent of Death.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -54,10 +53,7 @@ impl QuestScript for Q00319ScentOfDeath {
         if !ctx.has_qs() {
             return Some(event.to_string());
         }
-        if event == "30138-04.htm"
-            && ctx.is_created()
-            && ctx.player_level() >= MIN_LEVEL
-        {
+        if event == "30138-04.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
             ctx.start_quest();
         }
         Some(event.to_string())
@@ -68,7 +64,12 @@ impl QuestScript for Q00319ScentOfDeath {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30138-02.htm" } else { "30138-03.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30138-02.htm"
+                } else {
+                    "30138-03.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 if ctx.is_cond(1) {

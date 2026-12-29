@@ -1,5 +1,4 @@
-//! Fruit of the Mothertree (161) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00161_FruitOfTheMotherTree/Q00161_FruitOfTheMotherTree.java`.
+//! Quest 161: Fruit of the Mothertree.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

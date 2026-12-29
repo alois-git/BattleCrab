@@ -1,5 +1,4 @@
-//! NPC HP/MP regeneration (G21 slice 6) — `CreatureStatus.doRegeneration` for
-//! the non-player half.
+//! The HP and MP regeneration of NPCs.
 
 use super::*;
 
@@ -20,7 +19,7 @@ fn regen_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         t.level = 20;
         t.base_hp_max = 1000.0;
         t.base_mp_max = 500.0;
-        // 8.5 is the most common hpRegen in the datapack (5467 templates).
+        // 8.5 is the most common value in the data.
         t.base_hp_reg = 8.5;
         t.base_mp_reg = 2.0;
         t.base_con = 43;
@@ -160,9 +159,7 @@ fn an_ordinary_mob_ignores_the_raid_multiplier() {
 
 #[test]
 fn regen_continues_during_combat() {
-    // Java's regen task never checks an in-combat flag — it only stops when
-    // dead or full. A high-regen boss therefore makes a long fight a DPS race,
-    // which is the intended retail behaviour, not an oversight.
+    // Regeneration does not stop during a fight, only at death or full HP.
     let (mut world, _db, _l) = regen_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     let oid = place(&mut world, MOB_ID, 500.0);
@@ -224,13 +221,11 @@ fn a_full_hp_mob_broadcasts_nothing() {
     );
 }
 
-/// The regen values come from the datapack, so check a real one.
 #[test]
 fn real_dist_templates_carry_regen() {
     let data = dist::npcs();
     let with_regen = data.all().filter(|t| t.base_hp_reg > 0.0).count();
-    // CT_0 ships ~6540 npc templates (6519 in `stats/npcs/*.xml`, 6514 of
-    // them with a non-zero `hpRegen`, plus the custom npcs); Classic had >10k.
+    // About 6,500 NPCs regenerate HP.
     assert!(
         with_regen > 6_000,
         "expected >6k templates with a positive hpRegen, got {with_regen}"

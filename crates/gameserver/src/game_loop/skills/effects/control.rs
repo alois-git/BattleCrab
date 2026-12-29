@@ -16,8 +16,7 @@ use crate::model::skill::active_buff::ActiveBuff;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// CT_0 `Formulas.calcProbability` against the *effected* creature's level
-/// and INT — the shared chance gate on `Confuse`, `RandomizeHate`, … .
+/// The chance of effects such as `Confuse`, which depends on the target's level and INT.
 pub(crate) fn confuse_chance_passes(
     world: &mut World,
     caster_oid: i32,
@@ -42,8 +41,7 @@ pub(crate) fn confuse_chance_passes(
     )
 }
 
-/// Whom a confused creature turns on: anybody within 500 units, as on C4. CT_0
-/// takes anybody it can see.
+/// Whom a confused creature attacks: anybody within 500 units, as on C4.
 pub(crate) fn confusion_victim(world: &mut World, confused_oid: i32) -> Option<i32> {
     const CONFUSION_RANGE: f64 = 500.0;
     let mut candidates =
@@ -53,9 +51,8 @@ pub(crate) fn confusion_victim(world: &mut World, confused_oid: i32) -> Option<i
     pick_one(world, &candidates)
 }
 
-/// Whom `RandomizeHate` turns its victim on: anybody it sees but the caster and
-/// the mobs **of its own faction** — "aggro cannot be transfered to a mob of
-/// the same faction".
+/// Whom `RandomizeHate` turns its victim on: anybody it sees except the caster and monsters
+/// of its own faction.
 pub(crate) fn random_bystander(world: &mut World, victim_oid: i32, caster_oid: i32) -> Option<i32> {
     let mut candidates = crate::game_loop::space::visibility::visible_creatures(world, victim_oid);
     candidates.retain(|&oid| oid != caster_oid && !same_npc_faction(world, victim_oid, oid));
@@ -71,8 +68,7 @@ fn pick_one(world: &World, candidates: &[i32]) -> Option<i32> {
         .copied()
 }
 
-/// Java `((Attackable) cha).isInMyClan(effectedMob)` — two NPCs sharing a clan
-/// tag. A player is never in an NPC's faction.
+/// Whether two NPCs belong to the same faction. Players are in none.
 fn same_npc_faction(world: &World, a_oid: i32, b_oid: i32) -> bool {
     let clan_of = |oid: i32| npc::npc_template(world, oid).map(|t| t.clans.clone());
     match (clan_of(a_oid), clan_of(b_oid)) {
@@ -81,9 +77,7 @@ fn same_npc_faction(world: &World, a_oid: i32, b_oid: i32) -> bool {
     }
 }
 
-/// `effected.setTarget(target)` + `setIntention(AI_INTENTION_ATTACK, target)`,
-/// in the two shapes this port has: hate for an NPC, a plain target swap for a
-/// player.
+/// Makes a monster attack the new target. For a player only the selected target changes.
 pub(crate) fn retarget_onto(world: &mut World, victim_oid: i32, new_target_oid: i32) {
     if crate::game_loop::combat::is_npc_oid(victim_oid) {
         force_attack_target(world, victim_oid, new_target_oid);
@@ -110,20 +104,8 @@ pub(crate) fn break_fake_death_on_hit(world: &mut World, object_id: i32) {
     });
 }
 
-/// Java `EffectList.stopEffectsOnDamage()` — drop every live buff whose skill
-/// declares `<removedOnDamage>`, called from `CreatureStatus.reduceHp` /
-/// `PlayerStatus.reduceHp` the moment the holder takes a hit.
-///
-/// This is what wakes a slept character: `Sleep` (1069, 1072, 1394, the mob
-/// casts 4046/4185/4201/4660-4662, …) applies `BlockActions`, and the tag is
-/// the *only* thing that takes it back off before the timer. Same tag breaks
-/// `Hide` (922) and `Force Meditation` (441).
-///
-/// Java reads the flag off the `BuffInfo`'s skill (`info.getSkill()
-/// .isRemovedOnDamage()`) rather than off a cached copy, so the buff's
-/// `(skill_id, skill_level)` is resolved back through the skill table here for
-/// the same reason — nothing to keep in sync, and buffs restored from the DB on
-/// relog behave identically to freshly-cast ones.
+/// Removes the buffs that end when their bearer is hit. This is what wakes a sleeping
+/// character.
 pub(crate) fn stop_effects_on_damage(world: &mut World, object_id: i32) {
     expire_buffs_where(world, object_id, |world, buff| {
         world
@@ -134,17 +116,11 @@ pub(crate) fn stop_effects_on_damage(world: &mut World, object_id: i32) {
     });
 }
 
-/// How far a feared victim runs at each beat, as on the official C4 server
-/// (`FearAction`, 0x4e56a0). CT_0 uses 500.
+/// How far a feared creature runs at a time, as on the official C4 server.
 pub(crate) const FEAR_DISTANCE: f64 = 400.0;
 
-/// `Fear.canStart` — who can be feared at all. Raid bosses are immune (the
-/// same `isRaid()` bail `Mute` has), and on the NPC side only the `Attackable`
-/// subtree qualifies, minus the siege-defence family: a fear must not scatter
-/// stationed defenders off a castle wall or push a siege golem around.
-/// A player is always fearable. Java's `isSummon()` leg folds into the same
-/// case, and servitors landed with G29 — so nothing is missing here; the two
-/// legs are simply one branch in this port.
+/// Whether the creature can be feared. Players and summons always can. Raid bosses cannot,
+/// and neither can siege guards and siege golems, which would leave their posts.
 pub(crate) fn fear_can_start(world: &World, target_oid: i32) -> bool {
     let Some(npc) = world
         .objects
@@ -158,9 +134,7 @@ pub(crate) fn fear_can_start(world: &World, target_oid: i32) -> bool {
     if t.is_raid() {
         return false;
     }
-    // Java's `isSummon()` leg: a pet/servitor is fearable like a player. (In
-    // this port a summon is an NPC entity, so it reaches the NPC branch below —
-    // which its non-Attackable "Servitor" type would otherwise reject.)
+    // A summon can be feared like a player, although its NPC type is not in the list below.
     if world
         .objects
         .has_component::<crate::model::components::summons::ServitorOf>(&target_oid)
@@ -186,8 +160,7 @@ pub(crate) fn run_from(
     effected: i32,
     distance: f64,
 ) {
-    // `Creature.moveToLocation`'s own bail — a rooted or stunned victim can't
-    // be driven anywhere, though the fear's timer keeps running.
+    // A rooted or stunned victim does not run, but the fear goes on.
     if crate::game_loop::abnormal::is_movement_disabled(world, effected)
         || crate::game_loop::abnormal::is_blocked_from_actions(world, effected)
     {
@@ -209,20 +182,16 @@ pub(crate) fn run_from(
     }
     let radians = match source {
         Some((x, y)) => ((pos.y - y) as f64).atan2((pos.x - x) as f64),
-        // `Util.convertHeadingToDegree`: heading / 182.044444444, in degrees.
+        // The client's heading has 182.044 units per degree.
         None => (pos.heading as f64 / 182.044_444_444).to_radians(),
     };
     let dest_x = (pos.x as f64 + distance * radians.cos()) as i32;
     let dest_y = (pos.y as f64 + distance * radians.sin()) as i32;
-    // Java projects at the victim's *own* z and lets geodata correct it.
     let (vx, vy, vz) = world
         .geo
         .get_valid_location(pos.x, pos.y, pos.z, dest_x, dest_y, pos.z);
 
-    // `getAI().setIntention(AI_INTENTION_MOVE_TO, destination)` — the player and
-    // NPC halves of Java's shared `Creature.moveToLocation` (each already does
-    // its own geodata/pathfinding pass on top of the clamp above).
-    // It also replaces the attack intention, whoever the victim is.
+    // The run also replaces what the creature was doing, such as an attack.
     if is_player {
         world
             .objects
@@ -233,7 +202,7 @@ pub(crate) fn run_from(
             .get_component::<crate::model::components::combat::AttackState>(&effected)
             .is_some_and(|state| state.attack_end_tick > world.tick);
         if is_casting || is_swinging {
-            // `PlayerAI` saves the walk and starts it when the action ends.
+            // The walk is saved and starts when the current action ends.
             world.objects.add_components(
                 &effected,
                 crate::model::components::combat::QueuedAction::Move {
@@ -261,15 +230,8 @@ pub(crate) fn run_from(
     }
 }
 
-/// `Mute.onStart` — silencing someone also drops the cast they were already
-/// mid-way through, otherwise a mute landing during a cast would let that cast
-/// finish. As on C4, a silence stops only a running spell and a physical mute
-/// only a running physical skill. **Raid bosses are immune** (Java's
-/// `effected.isRaid()` bail), which is what stops a single silence from
-/// neutering a raid.
-///
-/// Unlike a stun this does not touch movement — a silenced character walks
-/// normally.
+/// Silence also stops the spell that the target is casting, and a physical mute stops its
+/// physical skill, as on C4. Raid bosses are immune. The target can still move.
 pub(crate) fn apply_mute_interrupt(world: &mut World, target_oid: i32, skill: &Skill) {
     let mutes = skill.effect_flags()
         & (crate::model::skill::effect_flag::MUTED
@@ -285,10 +247,7 @@ pub(crate) fn apply_mute_interrupt(world: &mut World, target_oid: i32, skill: &S
     if runs_a_silenced_skill(world, target_oid, skill.effect_flags()) {
         crate::game_loop::skills::cast::abort_all_skill_casters(world, target_oid);
     }
-    // `startPhysicalAttackMuted()` is `abortAttack()` and nothing else, so the
-    // swing in flight dies with a **physical** mute only. A plain silence
-    // stops the cast and leaves the swing alone — Java's `Mute.onStart` never
-    // calls `abortAttack`.
+    // Only a physical mute also stops a swing that has started.
     if skill.effect_flags() & crate::model::skill::effect_flag::PHYSICAL_MUTED != 0 {
         crate::game_loop::combat::abort_attack(world, target_oid);
     }
@@ -310,8 +269,7 @@ fn runs_a_silenced_skill(world: &World, caster_oid: i32, flags: u32) -> bool {
     }
 }
 
-/// `Root.onStart` — a creature that was walking stops where it is when a root,
-/// or any other effect that forbids moving, lands on it.
+/// A creature that is rooted while walking stops where it is.
 pub(crate) fn apply_root_interrupt(world: &mut World, target_oid: i32, skill: &Skill) {
     use crate::model::skill::effect_flag;
     if skill.effect_flags() & (effect_flag::ROOTED | effect_flag::IMMOBILIZED) != 0 {
@@ -333,42 +291,22 @@ pub(crate) fn end_walk(world: &mut World, target_oid: i32) {
     }
 }
 
-/// `BlockActions.onStart` — `startParalyze()` (`abortCast` + `stopMove`) plus
-/// `abortAllSkillCasters()` on the freshly-stunned victim: a skill that lands
-/// `BLOCK_ACTIONS` interrupts whatever the target was doing, rather than only
-/// preventing the *next* action. Without this a stun landing mid-cast would let
-/// the cast finish.
+/// A stun, sleep or paralysis stops the cast, the walk and the swing of its victim.
 ///
-/// The abort goes through [`crate::game_loop::skills::cast::abort_all_skill_casters`], i.e. Java's
-/// `stopCasting(true)` — an *aborted* stop, which broadcasts
-/// `MagicSkillCanceled`. Dropping the cast quietly is not enough: that packet is
-/// what stops the cast animation client-side, so a silent stop leaves a slept
-/// mob (or player) visibly finishing its channel — and its skill FX playing —
-/// for the rest of the client-side cast time after the sleep already landed.
-///
-/// A root deliberately does not do this. It stops the walk but leaves a cast
-/// running (see [`apply_root_interrupt`]).
-///
-/// Java's `startParalyze`/`startStunning` also call `abortAttack()`, so the
-/// swing already in flight never lands either — a stun arriving between a
-/// swing's start and its hit tick eats that hit.
+/// The cast must be stopped with `MagicSkillCanceled`. Otherwise the clients play its
+/// animation to the end. A root only stops the walk, see [`apply_root_interrupt`].
 pub(crate) fn apply_block_actions_interrupt(world: &mut World, target_oid: i32) {
-    // A stun that lands on a raid boss works fully, as on C4; the boss resists
-    // most of them. In CT_0 his cast and his swing go on.
+    // A stun that succeeds works fully on a raid boss too, as on C4. The boss resists most
+    // of them.
     crate::game_loop::skills::cast::abort_all_skill_casters(world, target_oid);
-    // `abortAttack()` — the swing already in flight is dropped too, so a stun
-    // arriving between a swing's start and its hit tick eats that hit.
+    // A swing that has already started is lost too.
     crate::game_loop::combat::abort_attack(world, target_oid);
     end_walk(world, target_oid);
-    // Monsters additionally lose their chase leg; `think` will no-op while the
-    // flag is up, and the AI resumes on its own once it expires.
+    // A monster also stops its chase. It goes on by itself after the effect.
 }
 
-/// `Bluff.instant` — spin the target to face the caster's heading. Raid
-/// bosses and their minions are immune (Java also names NPC 35062, a siege
-/// headquarters, explicitly); the pair of rotation packets is what the client
-/// animates, and the server-side heading change is what makes a subsequent
-/// Backstab land.
+/// Turns the target so that it shows the caster its back, which makes a Backstab possible.
+/// Raid bosses and their minions are immune.
 pub(crate) fn bluff(
     world: &mut World,
     caster_oid: i32,
@@ -377,10 +315,6 @@ pub(crate) fn bluff(
     chance: i32,
 ) {
     let is_raid = npc::is_raid_npc(world, target_oid)
-        // Java's `isRaidMinion()` is `Monster.onSpawn`'s
-        // `setIsRaidMinion(_master.isRaid())` — a minion inherits its master's
-        // raid immunity. The port tracks the link as `MinionOf`, so ask the
-        // master's template.
         || crate::game_loop::npc::minions::is_raid_minion(world, target_oid);
     if is_raid || !confuse_chance_passes(world, caster_oid, target_oid, skill, chance) {
         return;
@@ -413,16 +347,8 @@ pub(crate) fn bluff(
     }
 }
 
-/// `FakeDeath.onStart` → `Creature.startFakeDeath()`: drop whatever you were
-/// doing and hit the deck. `isAlikeDead()` then covers the rest (no aggro, no
-/// being targeted), and the client is told with
-/// `ChangeWaitType(WT_START_FAKEDEATH)`.
-///
-/// Java's `FAKE_DEATH_UNTARGET` block (clearing the fake-dead player off
-/// everyone else's target) is off in CT_0's `Player.ini` and not ported.
+/// The player drops to the ground and plays dead. Monsters then ignore the player.
 pub(crate) fn fake_death(world: &mut World, target_oid: i32) {
-    // Players only — Java's `startFakeDeath` returns immediately for anything
-    // else.
     if helpers::client_for_player(world, target_oid).is_none() {
         return;
     }
@@ -435,8 +361,7 @@ pub(crate) fn fake_death(world: &mut World, target_oid: i32) {
     {
         crate::game_loop::skills::cast::stop_casting(world, target_oid);
     }
-    // `startFakeDeath` calls `abortAttack()` too: you cannot play dead and
-    // still land the swing you were mid-way through.
+    // A swing that has already started is lost.
     crate::game_loop::combat::abort_attack(world, target_oid);
     world
         .objects
@@ -448,11 +373,7 @@ pub(crate) fn fake_death(world: &mut World, target_oid: i32) {
     );
 }
 
-/// `SkillTurning.instant` — Spell Turning (1412). Offensive despite the name:
-/// it breaks the *target's* cast. Java bails on a self-cast and on raid
-/// bosses, and rolls `Rnd.get(100) < chance` unless `staticChance`, which
-/// routes through `calcProbability` (level-aware) instead. No dist skill sets
-/// `staticChance`.
+/// Spell Turning (1412) may break the target's cast. Raid bosses are immune.
 pub(crate) fn skill_turning(
     world: &mut World,
     caster_oid: i32,
@@ -478,9 +399,8 @@ pub(crate) fn skill_turning(
 const STUN_BREAK_PERCENT: i32 = 14;
 const STUN_BREAK_PERCENT_BETWEEN_PLAYERS: i32 = 35;
 
-/// A hit can free its victim from a stun, except during the first second. The
-/// chances are those of the official C4 server (`GotDamageBy`, 0x513970); CT_0
-/// has 10 % for every hit. Sleep and paralysis are not concerned.
+/// A hit can free its victim from a stun, except during the first second. The chances are
+/// those of the official C4 server. Sleep and paralysis are not affected.
 pub(crate) fn try_break_stun(world: &mut World, attacker: i32, target: i32) {
     if !world.cfg.character.alt_game_stun_break {
         return;

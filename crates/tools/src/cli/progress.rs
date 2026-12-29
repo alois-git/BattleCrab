@@ -1,26 +1,11 @@
-//! A one-line progress bar for the batch conversions.
+//! A one-line progress bar. Decrypting large files takes long enough to look like a hang.
 //!
-//! `client-dat` spends most of a run inside RSA `modpow` over multi-megabyte
-//! files, which is slow enough that a silent terminal looks like a hang. This
-//! draws a Ratatui [`Gauge`] labelled with the file currently being converted.
+//! It draws a Ratatui [`Gauge`] into a [`Buffer`] of one row and prints that row over
+//! itself. A [`ratatui::Terminal`] would have to ask the terminal for the cursor position.
+//! That needs raw mode, which disables Ctrl-C, and it leaves escape codes in logs. When the
+//! output is not a terminal, nothing is drawn.
 //!
-//! # Why it paints the line itself
-//!
-//! The obvious build is a [`ratatui::Terminal`] with an inline viewport, and
-//! it is the wrong one here. Placing an inline viewport means asking the
-//! terminal where the cursor is (`ESC[6n`) and reading the answer back off
-//! stdin, which needs raw mode — and raw mode costs the user Ctrl-C for the
-//! length of a multi-minute conversion. Worse, anywhere nothing answers that
-//! query (a CI job, a `script` capture, a background task) the bar draws
-//! nothing at all and leaves the bare escape sequence in the log.
-//!
-//! So the widget is rendered into an off-screen [`Buffer`] one row tall and
-//! the row is printed over itself with a carriage return. No cursor query, no
-//! raw mode, no signal handling to get wrong, and it degrades to silence the
-//! moment stdout is not a terminal.
-//!
-//! Redraws are throttled, and every write may fail silently: a progress bar
-//! must never be the reason a conversion does not finish.
+//! Errors while drawing are ignored, so that the bar never stops the work.
 
 use ratatui::backend::IntoCrossterm;
 use ratatui::buffer::Buffer;

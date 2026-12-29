@@ -1,11 +1,4 @@
-//! Critical-damage stats (G19).
-//!
-//! `CriticalDamage`/`CriticalDamageAdd` were parsed into `StatModifiers` and
-//! then read by **nobody** — all three damage formulas hard-coded a ×2 crit.
-//! So Death Whisper 1242, Focus Attack 317, Vicious Stance 312, Frenzy 176,
-//! Dance of Fire 274 and 13 other learnable skills were completely inert.
-//! Found by scanning for `Stat` variants with no consumer, the check the
-//! previous slice's post-mortem called for.
+//! The stats that change the damage of critical hits.
 
 use super::*;
 
@@ -38,9 +31,8 @@ fn plain_mods(
 // Stat plumbing
 // ---------------------------------------------------------------------------
 
-/// `CriticalDamagePosition` is **multiplicative with identity 1.0**, unlike the
-/// additive move-type map — mixing the two up would make an unqualified stat
-/// read as a ×0 (or a missing one as +1).
+/// The bonuses by position are multiplied and start at 1.0, unlike the ones by movement,
+/// which are added.
 #[test]
 fn position_qualified_stats_multiply_from_one() {
     let mut mods = StatModifiers::default();
@@ -78,13 +70,6 @@ fn position_qualified_stats_multiply_from_one() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Real dist data
-// ---------------------------------------------------------------------------
-
-/// Death Whisper 1242 — the buff this whole slice is really about — parses to a
-/// `PER` `CriticalDamage` modifier. Before the consumers landed it pumped this
-/// stat and nothing read it.
 #[test]
 fn death_whisper_grants_a_critical_damage_multiplier() {
     let skills = dist::skills_owned();
@@ -101,9 +86,6 @@ fn death_whisper_grants_a_critical_damage_multiplier() {
 #[test]
 fn learnable_critical_damage_skills_all_reach_a_crit_stat() {
     let skills = dist::skills_owned();
-    // CT_0 (`stats/skills/*.xml`): Frenzy 176 and Prophecy of Fire 1356 carry
-    // no crit-damage stat on CT_0, so the Bear/Hawk Spirit Totems (76, 425 —
-    // `critDmg` +20/+30 PER) take their places.
     for id in [76, 193, 274, 312, 317, 401, 414, 420, 425, 1242, 1253, 1363] {
         let mods = plain_mods(&skills, id, 1);
         assert!(
@@ -114,11 +96,8 @@ fn learnable_critical_damage_skills_all_reach_a_crit_stat() {
     }
 }
 
-/// Focus Death 355 carries **two** position-qualified entries with opposite
-/// signs — front `-30%` and back `+90%` — so the skill makes you worse at
-/// crit-damage head-on and far better from behind. That asymmetry is the
-/// whole point of the effect, and it only survives because the position map is
-/// multiplicative: `-30` becomes ×0.7, not a subtraction.
+/// Focus Death (355) makes critical hits 30 % weaker from the front and 90 % stronger from
+/// behind. The bonuses are multiplied, so -30 % means 0.7 times.
 #[test]
 fn focus_death_penalises_frontal_crits_and_rewards_backstabs() {
     let skills = dist::skills_owned();
@@ -166,10 +145,8 @@ fn focus_death_penalises_frontal_crits_and_rewards_backstabs() {
     );
 }
 
-/// Prophecy of Wind grants the magic-crit multiplier. On CT_0 the learnable
-/// Prophecy of Wind 1357 has no `mCritPower`; the datapack's only carrier is
-/// Master's Blessing - Prophecy of Wind 7063 (`mCritPower +20 PER`,
-/// `stats/skills/07000-07099.xml`).
+/// Only the Prophecy of Wind of the Master's Blessing (7063) raises magic critical damage.
+/// The learnable one (1357) does not.
 #[test]
 fn prophecy_of_wind_grants_magic_critical_damage() {
     let skills = dist::skills_owned();
@@ -202,11 +179,8 @@ fn learned_crit_damage_passive_folds_into_stat_modifiers() {
         "no skill: no modifier at all"
     );
 
-    // Skill 193 "Critical Damage" — a genuine `operateType=P` passive, and a
-    // `mode=DIFF` one, so it feeds the *flat* `CriticalDamageAdd` rather than
-    // the multiplier. (Most of the headline crit skills — Vicious Stance 312,
-    // Focus Attack 317 — are *toggles*, which land through the buff path and
-    // so are correctly absent from a freshly built `Player`.)
+    // Skill 193 is a passive skill with a flat bonus. Skills like Vicious Stance (312) are
+    // toggles, so a new character does not have their bonus.
     let mut chr = dummy_char(4302, "Crit");
     chr.skills = vec![(193, 1, 0)];
     let bundle = Player::from_char(&world.data, &chr);

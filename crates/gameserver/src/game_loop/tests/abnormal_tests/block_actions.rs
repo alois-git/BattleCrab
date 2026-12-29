@@ -151,9 +151,6 @@ fn stun_blocks_casting_but_root_does_not() {
     );
 }
 
-/// Landing a stun interrupts what the victim was already doing — Java's
-/// `stopMove` + `abortCast`. Without this a stun would only prevent the *next*
-/// action and an in-flight cast would still land.
 #[test]
 fn stun_interrupts_an_in_flight_cast_and_movement() {
     let (mut world, _db, _l) = cc_world();
@@ -181,19 +178,9 @@ fn stun_interrupts_an_in_flight_cast_and_movement() {
     );
 }
 
-/// Java's `startParalyze`/`startStunning` also call `abortAttack()`: the swing
-/// already in flight is dropped, not just the cast.
-///
-/// Two things have to hold, and they are asserted separately because they fail
-/// separately. **The wiring**: a stun bumps the attacker's swing counter.
-/// **The mechanic**: a hit carrying a stale counter does nothing when it
-/// fires. The port cannot cancel a scheduled task, so the counter *is* the
-/// cancel.
-///
-/// The observable is the attacker's own damage line rather than the victim's
-/// HP: these two fixtures are both players, and player-on-player damage is
-/// gated elsewhere, which would make an HP assertion pass for the wrong
-/// reason.
+/// A stun also drops a swing that is already in flight. A scheduled hit cannot be
+/// cancelled, so the stun raises the attacker's swing counter, and a hit that carries an
+/// older counter does nothing.
 #[test]
 fn a_stun_mid_swing_drops_the_hit_that_was_already_in_flight() {
     use crate::game_loop::combat::{abort_attack, do_auto_attack, handle_attack_hit};
@@ -217,10 +204,7 @@ fn a_stun_mid_swing_drops_the_hit_that_was_already_in_flight() {
         .get_component::<AttackState>(&VICTIM)
         .unwrap()
         .swing_seq;
-    assert_ne!(
-        after_stun, queued,
-        "the stun aborts the swing — Java's `abortAttack()` inside `startStunning`"
-    );
+    assert_ne!(after_stun, queued, "the stun aborts the swing");
 
     // The mechanic, driven directly so no attack roll can make it flaky.
     let landed = |w: &mut World, rx: &mut _, seq: u64| {
@@ -251,12 +235,7 @@ fn canceled_ids(packets: &[Vec<u8>]) -> Vec<i32> {
     subject_ids(packets, server_packets::opcodes::MAGIC_SKILL_CANCELD)
 }
 
-/// A stun/sleep landing mid-cast has to stop the cast *animation*, not just the
-/// server-side cast: Java's `BlockActions.onStart` → `abortAllSkillCasters()` →
-/// `stopCasting(true)`, and that `true` is the leg that broadcasts
-/// `MagicSkillCanceled`. Dropping the cast quietly leaves every client drawing
-/// the channel — and its FX — for the rest of the client-side cast time, so a
-/// slept mob keeps visibly casting after the sleep landed.
+/// Without `MagicSkillCanceled` the clients would go on drawing the cast.
 #[test]
 fn a_stun_broadcasts_magic_skill_canceled_to_stop_the_animation() {
     let (mut world, _db, _l) = cc_world();
@@ -329,9 +308,6 @@ fn stunned_monster_stops_acting() {
     );
 }
 
-/// An AoE stun (the real shape of Thunder Storm 48: a POINT_BLANK sweep whose
-/// effect is `BlockActions`) stuns every mob it catches — the two G19 slices
-/// composing.
 #[test]
 fn aoe_stun_blocks_the_whole_cluster() {
     let (mut world, _db, _l) = cc_world();
@@ -382,9 +358,7 @@ fn aoe_stun_blocks_the_whole_cluster() {
 // The rest of the CC family: mute, debuff-block, control-block, target-cancel
 // ---------------------------------------------------------------------------
 
-/// A silenced caster is refused **magic** skills but keeps physical ones; the
-/// physical mute is the mirror image. Skill 91 in `cast_test_world` is magic
-/// (`magic_type == 1`).
+/// Skill 91 of `cast_test_world` is magic (`magic_type == 1`).
 #[test]
 fn mute_blocks_magic_and_physical_mute_blocks_the_rest() {
     let (mut world, _db, _l) = cc2_world();
@@ -433,8 +407,6 @@ fn mute_interrupts_an_in_flight_cast() {
     );
 }
 
-/// **Raid bosses are immune to the mute interrupt** — Java's `isRaid()` bail,
-/// which is what stops one silence from neutering a raid.
 #[test]
 fn raid_bosses_ignore_the_mute_interrupt() {
     let (mut world, _db, _l) = cc2_world();
@@ -456,8 +428,7 @@ fn raid_bosses_ignore_the_mute_interrupt() {
     );
 }
 
-/// A stun that lands on a raid boss stops him like any monster (C4). In CT_0
-/// his cast and his swing go on.
+/// A stun stops a raid boss like any monster, as on the official C4 server.
 #[test]
 fn a_stun_stops_a_raid_boss_too() {
     use crate::model::components::space::Movement;
@@ -519,10 +490,8 @@ fn a_mute_stops_only_the_kind_of_skill_it_forbids() {
     }
 }
 
-/// `Bluff` (Blinding Blow 321, Bluff 358) spins the target to face the
-/// **caster's** heading — which is what sets up a Backstab. Raid bosses are
-/// immune, and that exemption is the half a "just set the heading"
-/// implementation would drop.
+/// `Bluff` (Blinding Blow 321, Bluff 358) turns the target to the caster's heading, which
+/// prepares a Backstab.
 #[test]
 fn bluff_turns_the_target_but_not_a_raid_boss() {
     let (mut world, _db, _l) = cc2_world();
@@ -564,11 +533,7 @@ fn bluff_turns_the_target_but_not_a_raid_boss() {
     world.clear_forced_rolls();
     world.force_rolls([0; 8]);
     land(&mut world, 9402, boss_oid);
-    assert_eq!(
-        heading_of(&world, boss_oid),
-        0,
-        "a raid boss is immune — Java bails before the rotation"
-    );
+    assert_eq!(heading_of(&world, boss_oid), 0, "a raid boss is immune");
 }
 
 /// A hit frees a stunned player with a chance of 35 % when a player strikes and
@@ -603,9 +568,8 @@ fn a_hit_can_break_a_stun_after_one_second() {
     assert!(!is_free_after_a_hit(MONSTER, ONE_SECOND, 14));
 }
 
-/// Only `STUN` is shaken off. Sleep and paralyze carry the same
-/// `BLOCK_ACTIONS` flag and must survive — Java filters on the abnormal type,
-/// not the flag.
+/// Sleep and paralysis use the same `BLOCK_ACTIONS` flag as a stun, but only the abnormal
+/// type `STUN` can be shaken off.
 #[test]
 fn breaking_a_stun_leaves_other_block_actions_debuffs_alone() {
     use crate::game_loop::skills::effects::try_break_stun;
@@ -645,9 +609,6 @@ fn breaking_a_stun_leaves_other_block_actions_debuffs_alone() {
     );
 }
 
-/// Issue #65: a player already in an attack loop stops swinging when a stun
-/// lands (`doAutoAttack`'s `isAttackDisabled()` gate), and swings again once
-/// it ends — the attack intention survives the stun.
 #[test]
 fn a_stun_stops_a_running_attack_loop() {
     use crate::model::components::combat::Intent;
@@ -660,8 +621,8 @@ fn a_stun_stops_a_running_attack_loop() {
             target_object_id: NPC_OID,
         }),
     );
-    // In reach: a stunned player whose target is out of reach drops the
-    // order instead (`maybeMoveToPawn`'s `isMovementDisabled()` arm).
+    // The target must be in reach. A stunned player drops the order when the target is too
+    // far away.
     land(&mut world, STUN_ID, VICTIM);
     drain(&mut vout);
     advance_world(&mut world, 30);

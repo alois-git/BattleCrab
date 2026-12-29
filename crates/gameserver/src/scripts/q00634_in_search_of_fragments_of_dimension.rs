@@ -1,5 +1,4 @@
-//! In Search of Fragments of Dimension (634) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00634_InSearchOfFragmentsOfDimension/Q00634_InSearchOfFragmentsOfDimension.java`.
+//! Quest 634: In Search of Fragments of Dimension.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -75,7 +74,14 @@ impl QuestScript for Q00634InSearchOfFragmentsOfDimension {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "01a.htm" } else { "01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "01a.htm"
+                } else {
+                    "01.htm"
+                }
+                .into()
+            }
             state::STARTED => htmltext = "03.htm".into(),
             _ => {}
         }

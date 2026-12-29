@@ -32,7 +32,6 @@ fn pledge_class_table_matches_calculate_pledge_class() {
         crest_id: 0,
         crest_large_id: 0,
         ally_crest_id: 0,
-        blood_alliance_count: 0,
     };
     // (leader, member) expected pledge class per clan level.
     for (level, leader, member) in [
@@ -75,7 +74,11 @@ fn set_clan_level_updates_leader_pledge_class_and_rebroadcasts() {
         .unwrap()
         .level = 10;
     world.id_pool = 0x3000_0000..0x3000_0100;
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script ClanMaster create_clan Myclan"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Script ClanMaster create_clan Myclan"),
+    );
     let clan_id = world
         .objects
         .get_component::<Player>(&3001)
@@ -110,16 +113,19 @@ fn set_clan_level_updates_leader_pledge_class_and_rebroadcasts() {
     );
 }
 
-/// The village-master `increase_clan_level` ladder: leader/dissolution gates,
-/// the not-met reject, then every step of CT_0 `Clan.levelUpClan`: adena,
-/// proof items, and clan reputation with a member count.
+/// Each clan level has its own price: adena, items, or reputation and a number of members.
 #[test]
 fn clan_level_up_ladder() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
     add_test_npc(&mut world, NPC_OID, 30026, "VillageMaster", 5, 100, 0, 0);
     add_quest_items(
         &mut world,
-        &[(57, "Adena", false), (1419, "Blood Mark", false), (3874, "Alliance Manifesto", false), (3870, "Seal of Aspiration", false)],
+        &[
+            (57, "Adena", false),
+            (1419, "Blood Mark", false),
+            (3874, "Alliance Manifesto", false),
+            (3870, "Seal of Aspiration", false),
+        ],
     );
     let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let mut b_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);
@@ -128,7 +134,11 @@ fn clan_level_up_ladder() {
     drain_db(&mut db_rx);
 
     let bypass = |world: &mut World, client: u32| {
-        bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script ClanMaster increase_clan_level"));
+        bypass_from_open_page(
+            world,
+            client,
+            &format!("npc_{NPC_OID}_Script ClanMaster increase_clan_level"),
+        );
     };
 
     let give = |world: &mut World, sp: i64, oid: i32, item_id: i32, count: i64| {
@@ -174,9 +184,15 @@ fn clan_level_up_ladder() {
         .unwrap()
         .add_item(&world.data.item_data, 900_001, 57, 1_000);
     bypass(&mut world, 1);
-    assert_eq!(world.clans[&5000].level, 0, "a partial payment buys nothing");
+    assert_eq!(
+        world.clans[&5000].level, 0,
+        "a partial payment buys nothing"
+    );
     assert_eq!(adena_of(&world, 3001), 1_000, "and keeps the adena");
-    assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().sp, 24_000);
+    assert_eq!(
+        world.objects.get_component::<Player>(&3001).unwrap().sp,
+        24_000
+    );
     drain(&mut a_rx);
 
     // 0 → 1: 20k SP + 650k adena.
@@ -220,7 +236,11 @@ fn clan_level_up_ladder() {
     assert_eq!(adena_of(&world, 3001), 50_000);
 
     // 2 → 5: SP and one proof item each.
-    for (level, sp, proof) in [(3, 350_000, 1419), (4, 1_000_000, 3874), (5, 2_500_000, 3870)] {
+    for (level, sp, proof) in [
+        (3, 350_000, 1419),
+        (4, 1_000_000, 3874),
+        (5, 2_500_000, 3870),
+    ] {
         give(&mut world, sp, 900_010 + level, proof, 1);
         drain(&mut a_rx);
         bypass(&mut world, 1);
@@ -278,8 +298,7 @@ fn rank_privs_edit_and_refresh() {
     drain(&mut a_rx);
     drain(&mut b_rx);
 
-    // A plain member's action-2 edit is dropped (CT_0 answers only the
-    // non-edit actions with ManagePledgePower).
+    // A plain member cannot edit the rights. The request is ignored.
     clans::handle_request_pledge_power(&mut world, 2, &pledge_power_body(5, 2, Some(0xFF)));
     assert!(world.clans[&5000].rank_privs.is_empty());
     assert!(

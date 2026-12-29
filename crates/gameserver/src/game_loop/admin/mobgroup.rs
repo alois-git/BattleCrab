@@ -1,8 +1,6 @@
-//! `AdminMobGroup` — GM-controlled mob groups (`//mobgroup_*`). Groups are
-//! registered in [`World::mob_groups`](crate::world::World::mob_groups); their
-//! members are ordinary runtime-spawned NPCs tagged with
-//! [`Controllable`](Controllable) and steered by the
-//! group's [`MobGroupState`] in `npc_ai::controllable_think`.
+//! Groups of monsters that a GM controls (`//mobgroup_*`). The groups are in
+//! [`World::mob_groups`](crate::world::World::mob_groups), and their monsters carry
+//! [`Controllable`](Controllable). What they do is decided in `controllable_think`.
 
 use crate::game_loop::helpers::nth_arg;
 use crate::game_loop::space::position::maybe_position;
@@ -16,12 +14,12 @@ use super::send_message;
 use crate::game_loop::combat::target;
 use crate::game_loop::npc;
 
-/// `//mobmenu` — the mob-group admin HTML page.
+/// `//mobmenu`: the page for groups of monsters.
 pub(super) fn admin_mobmenu(world: &mut World, client_id: u32) {
     super::menu::show_admin_html(world, client_id, "mobgroup.htm");
 }
 
-/// `//mobgroup_list` — list every group with its size and state.
+/// `//mobgroup_list`: lists the groups.
 pub(super) fn admin_mobgroup_list(world: &mut World, client_id: u32) {
     let mut groups: Vec<(i32, i32, usize, MobGroupState)> = world
         .mob_groups
@@ -46,8 +44,8 @@ pub(super) fn admin_mobgroup_list(world: &mut World, client_id: u32) {
     }
 }
 
-/// `//mobgroup_create <group> <npcId> <count>` — register a new (unspawned)
-/// group.
+/// `//mobgroup_create <group> <npcId> <count>`: creates a group, but does not place its
+/// monsters yet.
 pub(super) fn admin_mobgroup_create(world: &mut World, client_id: u32, args: &[&str]) {
     let (Some(group_id), Some(npc_id), Some(count)) = (
         nth_arg::<i32>(args, 0),
@@ -80,7 +78,7 @@ pub(super) fn admin_mobgroup_create(world: &mut World, client_id: u32, args: &[&
     send_message(world, client_id, &format!("Mob group {group_id} created."));
 }
 
-/// `//mobgroup_remove`/`//mobgroup_delete <group>` — unspawn and drop the group.
+/// `//mobgroup_remove` and `//mobgroup_delete <group>`: removes the monsters and the group.
 pub(super) fn admin_mobgroup_remove(
     world: &mut World,
     client_id: u32,
@@ -100,8 +98,7 @@ pub(super) fn admin_mobgroup_remove(
     );
 }
 
-/// `//mobgroup_spawn <group> [x y z]` — spawn the group's members at the GM
-/// (or explicit coords).
+/// `//mobgroup_spawn <group> [x y z]`: places the monsters at the GM or at this point.
 pub(super) fn admin_mobgroup_spawn(
     world: &mut World,
     client_id: u32,
@@ -119,7 +116,7 @@ pub(super) fn admin_mobgroup_spawn(
         send_message(world, client_id, "Group is already spawned.");
         return;
     }
-    // Position: explicit `x y z` (args[1..4]) or the GM's own.
+    // The place given as `x y z`, or that of the GM.
     let pos = match (
         nth_arg::<i32>(args, 1),
         nth_arg::<i32>(args, 2),
@@ -157,7 +154,7 @@ pub(super) fn admin_mobgroup_spawn(
     );
 }
 
-/// `//mobgroup_unspawn <group>` — despawn the members but keep the group.
+/// `//mobgroup_unspawn <group>`: removes the monsters but keeps the group.
 pub(super) fn admin_mobgroup_unspawn(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(group_id) = group_arg(world, client_id, args) else {
         return;
@@ -170,7 +167,7 @@ pub(super) fn admin_mobgroup_unspawn(world: &mut World, client_id: u32, args: &[
     );
 }
 
-/// `//mobgroup_kill <group>` — kill every member (GM as killer).
+/// `//mobgroup_kill <group>`: kills all monsters of the group.
 pub(super) fn admin_mobgroup_kill(
     world: &mut World,
     client_id: u32,
@@ -192,7 +189,7 @@ pub(super) fn admin_mobgroup_kill(
     send_message(world, client_id, &format!("Mob group {group_id} killed."));
 }
 
-/// `//mobgroup_teleport <group>` — relocate the live members to the GM.
+/// `//mobgroup_teleport <group>`: brings the monsters to the GM.
 pub(super) fn admin_mobgroup_teleport(
     world: &mut World,
     client_id: u32,
@@ -219,7 +216,7 @@ pub(super) fn admin_mobgroup_teleport(
     );
 }
 
-/// `//mobgroup_invul <group> on|off` — toggle member invulnerability.
+/// `//mobgroup_invul <group> on|off`: makes the monsters invulnerable.
 pub(super) fn admin_mobgroup_invul(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(group_id) = group_arg(world, client_id, args) else {
         return;
@@ -250,9 +247,8 @@ pub(super) fn admin_mobgroup_invul(world: &mut World, client_id: u32, args: &[&s
     );
 }
 
-/// The state-setting commands (`idle`/`rnd`/`nomove`/`attack`/`attackgrp`/
-/// `follow`/`return`/`casting`) — resolve the target/mode and store it on the
-/// group; the AI tick acts on it.
+/// The commands that tell a group what to do, such as `attack` or `follow`. The order is
+/// stored in the group, and the monsters obey on their next think.
 pub(super) fn admin_mobgroup_state(
     world: &mut World,
     client_id: u32,
@@ -314,9 +310,7 @@ pub(super) fn admin_mobgroup_state(
     );
 }
 
-// --- helpers ---
-
-/// Parse `args[0]` as a group id and confirm the group exists.
+/// The group with this id, if it exists.
 fn group_arg(world: &World, client_id: u32, args: &[&str]) -> Option<i32> {
     let Some(id) = nth_arg::<i32>(args, 0) else {
         send_message(world, client_id, "Incorrect command arguments.");
@@ -337,7 +331,6 @@ fn on_off(arg: Option<&&str>) -> Option<bool> {
     }
 }
 
-/// The group's member object ids (empty if the group is gone).
 fn members(world: &World, group_id: i32) -> Vec<i32> {
     world
         .mob_groups
@@ -346,7 +339,6 @@ fn members(world: &World, group_id: i32) -> Vec<i32> {
         .unwrap_or_default()
 }
 
-/// Count members that still exist and are alive.
 fn alive(world: &World, group: &MobGroup) -> usize {
     group
         .members
@@ -360,7 +352,6 @@ fn alive(world: &World, group: &MobGroup) -> usize {
         .count()
 }
 
-/// Despawn every live member and clear the roster.
 fn despawn_members(world: &mut World, group_id: i32) {
     for oid in members(world, group_id) {
         if world.objects.has_component::<Npc>(&oid) {

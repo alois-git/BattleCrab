@@ -8,15 +8,14 @@ const BEGINNER_LEVELS: std::ops::RangeInclusive<i32> = 6..=25;
 const RACE_ORC: i32 = 3;
 
 impl QuestCtx<'_> {
-    /// Any character of level 6 to 25 before the second class change (aCis
-    /// `Player.isNewbie(true)`).
+    /// Any character of level 6 to 25 before the second class change, as in aCis.
     pub fn is_beginner(&self) -> bool {
         BEGINNER_LEVELS.contains(&self.player_level()) && self.player_class_level() <= 1
     }
 
-    /// aCis `Quest.rewardNewbieShots`: a beginner gets the shots of his class, once
-    /// per quest, also when he can repeat the quest. A count of 0 means that the
-    /// quest has no shots for that kind of class. Orc mystics get soulshots.
+    /// Gives a beginner the shots of his class, once per quest, even if the quest can be
+    /// repeated. 0 means that the quest has no shots for that kind of class. Orc mystics
+    /// get soulshots. As in aCis.
     pub fn reward_beginner_shots(&mut self, soulshots: i64, spiritshots: i64) {
         let shots_given = format!("BEGINNER_SHOTS_GIVEN_{}", self.quest_id());
         if !self.is_beginner() || self.player_var_int(&shots_given, 0) != 0 {

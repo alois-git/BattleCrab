@@ -1,9 +1,5 @@
-//! `EffectPoint` totems (G19, PLAN_G19_SYMBOLS.md) — the seals the `SummonNpc`
-//! effect drops at a ground point (Symbol of Noise, Day of Doom,
-//! Anti-summoning Field). Java splits this between
-//! `effecthandlers/SummonNpc.java` (the spawn) and
-//! `model/actor/instance/EffectPoint.java` (the fixed-rate `union_skill` cast
-//! task + the despawn schedule); both halves live here.
+//! Totems that a skill places on the ground, such as Day of Doom or Symbol of Noise. A
+//! totem casts its skill again and again on the creatures around it until it disappears.
 
 use crate::game_loop::skills::skill_by_id;
 use crate::model::components::stats::Vitals;
@@ -14,12 +10,8 @@ use crate::world::World;
 use crate::game_loop::npc::{cast, npc_template, set_npc_title};
 use crate::scheduler::ms_to_ticks;
 
-/// The `SummonNpc` effect's `EffectPoint` branch: spawn the totem at the
-/// point, link it to its owner, title it with the owner's name, and arm the
-/// cast + despawn schedules from the template's `<parameters>`.
-///
-/// Java also `setInvul(true)`; the port's totems are unattackable already
-/// (`EffectPoint` is not a monster type), so no invul flag is modeled.
+/// Places a totem at the point. It carries the owner's name as its title and cannot be
+/// attacked.
 pub(crate) fn spawn_effect_point(
     world: &mut World,
     owner_oid: i32,
@@ -35,8 +27,7 @@ pub(crate) fn spawn_effect_point(
     world
         .objects
         .add_components(&npc_oid, SummonerRef(owner_oid));
-    // `effectPoint.setTitle(player.getName())` — the seal shows whose it is,
-    // which is the only way a bystander can tell one totem from another.
+    // The title shows whose totem it is.
     let owner_name = world
         .objects
         .get_component::<crate::model::Player>(&owner_oid)
@@ -48,9 +39,8 @@ pub(crate) fn spawn_effect_point(
     let Some(template) = world.data.npc_data.get(npc_id) else {
         return;
     };
-    // `EffectPoint`'s ctor: first fire after `cast_time` (default **0.1 s**),
-    // then every `skill_delay` (default 2 s) — armed only when the template
-    // declares a `union_skill`.
+    // The first cast comes after `cast_time` (0.1 seconds by default), and then one every
+    // `skill_delay` (2 seconds by default).
     if template.ai_skill_params.contains_key("union_skill") {
         let cast_time_ms = (template.ai_param_f64("cast_time", 0.1) * 1000.0) as i32;
         world.scheduler.schedule(
@@ -58,9 +48,8 @@ pub(crate) fn spawn_effect_point(
             ScheduledTask::EffectPointCast { npc_oid },
         );
     }
-    // `SummonNpc.instant`: the template's `despawn_time` wins; the effect's
-    // `despawnDelay` is the fallback. (All three symbol totems declare 15 s.)
-    // A totem with neither lives until something else removes it, like Java.
+    // The lifetime of the template comes before that of the skill. A totem without either
+    // stays.
     let template_ms = (template.ai_param_f64("despawn_time", 0.0) * 1000.0) as i32;
     let despawn_ms = if template_ms > 0 {
         template_ms
@@ -75,15 +64,8 @@ pub(crate) fn spawn_effect_point(
     }
 }
 
-/// `SummonNpc.instant`'s **default** branch — the plain world spawn. The
-/// reachable carriers on this dist are all item-cast: the Holiday Trees
-/// 5560/5561 (skills 2137/2138 → Folk 13006/13007) and the Squash/Watermelon
-/// seeds (skills 2003/2004/2508/2509/9029-9032 → the squash Monsters). Java:
-/// `new Spawn(template)` at the point with the summoner's heading,
-/// `stopRespawn()`, `doSpawn()`, `player.addSummonedNpc(npc)`, name *and*
-/// title set to the template's name, then `scheduleDespawn(despawnDelay)`.
-/// (None of the carriers set `randomOffset`/`singleInstance`/`isSummonSpawn`,
-/// so those Java params have nothing to model here.)
+/// Places an ordinary NPC at the point, such as a Holiday Tree or the squash that grows
+/// from a seed.
 pub(crate) fn spawn_plain_summon(
     world: &mut World,
     owner_oid: i32,
@@ -103,8 +85,7 @@ pub(crate) fn spawn_plain_summon(
     world
         .objects
         .add_components(&npc_oid, SummonerRef(owner_oid));
-    // `player.addSummonedNpc(npc)` — the same registry the quest engine's
-    // NPC-side summons use; a corpse still counts until decay, as in Java.
+    // A dead summoned NPC still counts until its corpse disappears.
     {
         use crate::model::components::summons::SummonedNpcs;
         match world.objects.get_component_mut::<SummonedNpcs>(&owner_oid) {
@@ -114,8 +95,7 @@ pub(crate) fn spawn_plain_summon(
                 .add_components(&owner_oid, SummonedNpcs(vec![npc_oid])),
         }
     }
-    // `npc.setTitle(npcTemplate.getName())` — a plain summon wears its own
-    // name as its title (the name itself already defaults to the template's).
+    // The NPC shows its own name as its title.
     let template_name = world.data.npc_data.get(npc_id).map(|t| t.name.clone());
     if let Some(name) = template_name {
         set_npc_title(world, npc_oid, name);
@@ -128,11 +108,9 @@ pub(crate) fn spawn_plain_summon(
     }
 }
 
-/// One `EffectPoint` skill-task fire: `doCast(union_skill)` at itself (the
-/// auras are `SELF` + `POINT_BLANK`), then re-arm at `skill_delay` — Java's
-/// `scheduleAtFixedRate`, self-cancelling once the totem is dead or gone.
+/// The totem casts its skill on the creatures around it and schedules the next cast. This
+/// stops when the totem is dead or gone.
 pub(crate) fn handle_effect_point_cast(world: &mut World, npc_oid: i32) {
-    // `if (isDead() || !isSpawned()) { cancel; }`
     let alive = world
         .objects
         .get_component::<Vitals>(&npc_oid)
@@ -160,8 +138,7 @@ pub(crate) fn handle_effect_point_cast(world: &mut World, npc_oid: i32) {
     );
 }
 
-/// `Npc.scheduleDespawn` firing: remove the totem from the world. The cast
-/// task dies with it (its next fire finds no living NPC).
+/// Removes the totem when its time is over. Its skill stops with it.
 pub(crate) fn handle_effect_point_despawn(world: &mut World, npc_oid: i32) {
     crate::game_loop::npc::despawn_npc_by_oid(world, npc_oid);
 }

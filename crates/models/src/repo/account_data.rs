@@ -1,5 +1,4 @@
-//! `account_data` — the login server's per-account key/value side table
-//! (`ban_temp` today; Java also parks a handful of other vars here).
+//! `account_data`: extra key/value pairs of an account, such as `ban_temp`.
 
 use sea_orm::ActiveValue::Set;
 use sea_orm::sea_query::OnConflict;
@@ -21,7 +20,7 @@ pub async fn get<C: ConnectionTrait>(
         .and_then(|row| row.value))
 }
 
-/// `insert_or_update_account_data` — upsert on the `(account_name, var)` key.
+/// Sets the value, whether or not it exists already.
 pub async fn set<C: ConnectionTrait>(
     db: &C,
     account: &str,

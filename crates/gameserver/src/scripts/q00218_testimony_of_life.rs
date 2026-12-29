@@ -1,5 +1,4 @@
-//! Testimony of Life (218) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00218_TestimonyOfLife/Q00218_TestimonyOfLife.java`.
+//! Quest 218: Testimony of Life.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -43,13 +42,12 @@ const HARPY_DOWN: i32 = 3165;
 const TALINS_PIECES: [i32; 6] = [3166, 3167, 3168, 3169, 3170, 3171];
 // Rewards
 const MARK_OF_LIFE: i32 = 3140;
-/// CT_0 `Race.ELF` ordinal.
 const ELF: i32 = 1;
 
 pub struct Q00218TestimonyOfLife;
 
-/// The collection kills: one `item` (already gated on its limit); once every
-/// `(id, count)` of `full` is reached → `cond`, else ITEMGET.
+/// Gives one `item` for a kill. The caller has checked its limit. When the player has
+/// everything in `full`, the quest goes to `cond`.
 fn collect(ctx: &mut QuestCtx, item: i32, full: &[(i32, i64)], cond: i32) {
     ctx.give_items(item, 1);
     if full.iter().all(|&(id, n)| ctx.quest_items_count(id) >= n) {
@@ -388,11 +386,16 @@ impl QuestScript for Q00218TestimonyOfLife {
         }
         match ctx.npc_id {
             20550 => {
-                if ctx.is_cond(4) && ctx.quest_items_count(PURE_MITHRIL_ORE) < 10 && ctx.roll_bool() {
+                if ctx.is_cond(4) && ctx.quest_items_count(PURE_MITHRIL_ORE) < 10 && ctx.roll_bool()
+                {
                     collect(
                         ctx,
                         PURE_MITHRIL_ORE,
-                        &[(PURE_MITHRIL_ORE, 10), (WYRM_TALON, 20), (ANT_SOLDIER_ACID, 20)],
+                        &[
+                            (PURE_MITHRIL_ORE, 10),
+                            (WYRM_TALON, 20),
+                            (ANT_SOLDIER_ACID, 20),
+                        ],
                         5,
                     );
                 }
@@ -402,24 +405,40 @@ impl QuestScript for Q00218TestimonyOfLife {
                     collect(
                         ctx,
                         WYRM_TALON,
-                        &[(WYRM_TALON, 20), (PURE_MITHRIL_ORE, 10), (ANT_SOLDIER_ACID, 20)],
+                        &[
+                            (WYRM_TALON, 20),
+                            (PURE_MITHRIL_ORE, 10),
+                            (ANT_SOLDIER_ACID, 20),
+                        ],
                         5,
                     );
                 }
             }
             20082 | 20084 | 20086 | 20087 | 20088 => {
-                if ctx.is_cond(4) && ctx.quest_items_count(ANT_SOLDIER_ACID) < 20 && ctx.roll(10) < 8 {
+                if ctx.is_cond(4)
+                    && ctx.quest_items_count(ANT_SOLDIER_ACID) < 20
+                    && ctx.roll(10) < 8
+                {
                     collect(
                         ctx,
                         ANT_SOLDIER_ACID,
-                        &[(ANT_SOLDIER_ACID, 20), (PURE_MITHRIL_ORE, 10), (WYRM_TALON, 20)],
+                        &[
+                            (ANT_SOLDIER_ACID, 20),
+                            (PURE_MITHRIL_ORE, 10),
+                            (WYRM_TALON, 20),
+                        ],
                         5,
                     );
                 }
             }
             20233 => {
                 if ctx.is_cond(9) && ctx.quest_items_count(SPIDER_ICHOR) < 20 && ctx.roll_bool() {
-                    collect(ctx, SPIDER_ICHOR, &[(SPIDER_ICHOR, 20), (HARPY_DOWN, 20)], 10);
+                    collect(
+                        ctx,
+                        SPIDER_ICHOR,
+                        &[(SPIDER_ICHOR, 20), (HARPY_DOWN, 20)],
+                        10,
+                    );
                 }
             }
             20145 => {
@@ -437,7 +456,10 @@ impl QuestScript for Q00218TestimonyOfLife {
             }
             20581 | 20582 => {
                 if ctx.is_cond(15) && ctx.roll_bool() {
-                    if let Some(missing) = TALINS_PIECES.into_iter().find(|&id| !ctx.has_quest_items(&[id])) {
+                    if let Some(missing) = TALINS_PIECES
+                        .into_iter()
+                        .find(|&id| !ctx.has_quest_items(&[id]))
+                    {
                         ctx.give_items(missing, 1);
                     }
                     if ctx.has_quest_items(&TALINS_PIECES) {

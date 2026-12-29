@@ -1,10 +1,7 @@
-//! The Finest Ingredients - Part 1 (624) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00624_TheFinestIngredientsPart1/Q00624_TheFinestIngredientsPart1.java`.
+//! Quest 624: The Finest Ingredients - Part 1.
 //!
-//! One departure from CT_0: after a kill, Java checks the party member's
-//! new item against the *killer's* other two counts for cond 2, so a party
-//! member could stall at 50/50/50. The port checks the member's own counts
-//! (the same for a solo player).
+//! Condition 2 depends on the items of the party member who got the drop, not on those of
+//! the killer.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -105,12 +102,22 @@ impl QuestScript for Q00624TheFinestIngredientsPart1 {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "31521-03.htm" } else { "31521-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31521-03.htm"
+                } else {
+                    "31521-01.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "31521-06.htm".into(),
                 2 => {
-                    htmltext = if ITEMS.iter().all(|&i| ctx.quest_items_count(i) >= 50) { "31521-04.htm" } else { "31521-07.htm" }.into();
+                    htmltext = if ITEMS.iter().all(|&i| ctx.quest_items_count(i) >= 50) {
+                        "31521-04.htm"
+                    } else {
+                        "31521-07.htm"
+                    }
+                    .into();
                 }
                 _ => {}
             },

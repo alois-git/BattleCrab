@@ -1,13 +1,7 @@
-//! Olympiad Buffer (36402) — port of
-//! `dist/game/data/scripts/ai/others/OlyBuffer/OlyBuffer.java`.
+//! The Olympiad Buffer (36402). Two of them stand in each arena.
 //!
-//! Two of these stand in each Olympiad arena instance. A competitor waiting for
-//! the match may take **five** buffs from a fixed list of nine, and after the
-//! fifth the buffer says so and removes itself five seconds later — so the
-//! allowance is per *NPC instance*, which is what makes it per arena-entry
-//! rather than per player.
-//!
-//! The counter is `Npc.getScriptValue()`, incremented on each granted buff.
+//! Before the match a competitor may take five buffs from a list of nine. The NPC counts
+//! them in its script value and disappears five seconds after the fifth.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::skills;
@@ -18,10 +12,8 @@ pub struct OlyBuffer;
 const OLYMPIAD_BUFFER: i32 = 36402;
 const NPCS: &[i32] = &[OLYMPIAD_BUFFER];
 
-/// `ALLOWED_BUFFS`, in the order the htmls' `giveBuff;<n>` buttons index.
-/// The levels are the ones Java declares, not the skills' maxima — the
-/// `afterBuff` page's labels ("Haste Lv2") describe the *client's* icon, not
-/// what is cast.
+/// The buffs in the order of the `giveBuff;<n>` buttons. The levels are not the skills'
+/// maximum.
 const ALLOWED_BUFFS: &[(i32, i32)] = &[
     (1086, 1), // Haste — Atk. Spd. +15%
     (1085, 1), // Acumen — Casting Spd. +15%
@@ -34,10 +26,9 @@ const ALLOWED_BUFFS: &[(i32, i32)] = &[
     (1062, 1), // Berserker Spirit
 ];
 
-/// `if (npc.getScriptValue() < 5)` — the per-buffer allowance.
+/// How many buffs a player gets from one buffer.
 const MAX_BUFFS: i32 = 5;
 
-/// `getTimers().addTimer("DELETE_ME", 5000, …)`.
 const DELETE_DELAY_MS: u64 = 5000;
 
 impl QuestScript for OlyBuffer {
@@ -64,22 +55,19 @@ impl QuestScript for OlyBuffer {
         None
     }
 
-    /// `onFirstTalk`: the menu, but only while the buffer has buffs left.
-    /// Java returns `null` past the fifth, which shows no window at all — the
-    /// NPC is already on its way out.
+    /// Shows the menu while the buffer has buffs left. After the fifth it shows no window.
     fn on_first_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         (ctx.npc_script_value() < MAX_BUFFS).then(|| "OlyBuffer-index.html".to_string())
     }
 
-    /// `onEvent`: `giveBuff;<index>` casts that buff on the talker and counts
-    /// it. The fifth one also schedules the buffer's own removal.
+    /// `giveBuff;<index>` casts that buff on the player. The fifth one also makes the
+    /// buffer disappear.
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
         let index = event.strip_prefix("giveBuff;")?;
         if ctx.npc_script_value() >= MAX_BUFFS {
             return None;
         }
-        // `Integer.parseInt` — Java throws on a forged tail and the exception
-        // escapes the handler; here a bad index simply grants nothing.
+        // A wrong index grants nothing.
         let &(skill_id, level) = index
             .trim()
             .parse::<usize>()
@@ -88,10 +76,7 @@ impl QuestScript for OlyBuffer {
 
         ctx.set_npc_script_value(ctx.npc_script_value() + 1);
         let (npc_oid, player_oid) = (ctx.npc, ctx.player);
-        // `MagicSkillUse(npc, player, …)` then `applyEffects(npc, player)` —
-        // Java shows the cast and lands the buff directly rather than routing
-        // through a real cast, so there is no cast time and nothing to
-        // interrupt.
+        // The cast is only shown. The buff takes effect at once and cannot be interrupted.
         ctx.cast_visual_at(npc_oid, player_oid, skill_id, level, 0);
         if let Some(skill) = skills::skill_by_id(ctx.world, skill_id, level) {
             skills::effects::apply_skill_effects(ctx.world, npc_oid, player_oid, &skill);

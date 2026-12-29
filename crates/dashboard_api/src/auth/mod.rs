@@ -1,8 +1,7 @@
-//! Stateless auth. There is no session table and no token table — v1 writes
-//! nothing but `accounts.password` / `accounts.email` (DASHBOARD.md §5).
+//! Login sessions and one-time links, without any table for them (DASHBOARD.md §5).
 //!
-//! Sessions are signed cookies; reset/verify links are signed tokens. Both are
-//! HMAC-SHA256 over the `DASHBOARD_SESSION_SECRET` signing key.
+//! Sessions are signed cookies, and the links in reset and verification mails are signed
+//! tokens. Both use HMAC-SHA256 with the key from `DASHBOARD_SESSION_SECRET`.
 
 pub mod cookie;
 pub mod ratelimit;
@@ -39,8 +38,8 @@ impl SigningKey {
         URL_SAFE_NO_PAD.encode(self.mac(parts))
     }
 
-    /// Constant-time verification — a timing-variable compare here leaks the
-    /// signature one byte at a time.
+    /// Always takes the same time. Otherwise somebody could find the signature byte by byte
+    /// by measuring.
     pub fn verify(&self, parts: &[&[u8]], signature: &str) -> bool {
         let Ok(provided) = URL_SAFE_NO_PAD.decode(signature) else {
             return false;
@@ -50,11 +49,8 @@ impl SigningKey {
     }
 }
 
-/// Verify a plaintext password against the stored game hash.
-///
-/// This is `Base64(SHA1(pw))` — the scheme the game client requires (§3.1).
-/// Compared in constant time even though the hash is public-ish, because the
-/// comparison runs on attacker-supplied input on every login.
+/// Compares a password with the stored hash, `Base64(SHA1(pw))`, which the game client
+/// requires (§3.1). The comparison takes the same time whether or not it matches.
 pub fn verify_password(plaintext: &str, stored_hash: &str) -> bool {
     let candidate = commons::crypt::hash_password(plaintext);
     candidate.as_bytes().ct_eq(stored_hash.as_bytes()).into()

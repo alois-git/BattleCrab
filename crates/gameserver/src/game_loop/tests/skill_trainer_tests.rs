@@ -1,6 +1,5 @@
-//! CT_0's class-skill trainer: the `SkillList` bypass (`Folk.showSkillList`),
-//! the trainer gate of `RequestAcquireSkill(Info)`, and `AltGameSkillLearn`
-//! (other classes' skills at a higher SP cost, the class picker).
+//! Learning skills at a trainer, and `AltGameSkillLearn`, which offers the skills of other
+//! classes for more SP.
 
 use super::*;
 
@@ -201,7 +200,6 @@ fn a_learn_says_what_was_earned_and_refreshes_the_trainer_window() {
         ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::YOU_HAVE_EARNED_S1_2)
     );
-    // Nothing left in the FIGHTER tree: Java's "no other skills" refresh.
     assert!(
         ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::THERE_ARE_NO_OTHER_SKILLS_TO_LEARN)
@@ -213,10 +211,10 @@ fn a_learn_says_what_was_earned_and_refreshes_the_trainer_window() {
 fn three_level_trainee(world: &mut World, known: i32) -> UnboundedReceiver<bytes::Bytes> {
     let rx = trainee(world);
     for level in 2..=3 {
-        world
-            .data
-            .skill_trees
-            .insert_for_test(FIGHTER, skill_learn(FIGHTER_SKILL, level, "Test", 1, SKILL_SP));
+        world.data.skill_trees.insert_for_test(
+            FIGHTER,
+            skill_learn(FIGHTER_SKILL, level, "Test", 1, SKILL_SP),
+        );
         world.data.skill_data.insert_for_test(model::skill::Skill {
             id: FIGHTER_SKILL,
             level,
@@ -262,8 +260,7 @@ fn the_next_level_is_learned() {
     assert_eq!(sp(&world), 1_000 - SKILL_SP);
 }
 
-/// A level cannot be skipped, a difference from CT_0: the levels in between
-/// would cost nothing.
+/// Otherwise the player would not pay for the levels in between.
 #[test]
 fn a_level_cannot_be_skipped() {
     let mut world = test_world().0;

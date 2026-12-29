@@ -1,18 +1,11 @@
-//! `AdminGeodata`'s geo *editor* — the half of the handler that changes
-//! geodata rather than reporting it: the community-board cell panels
-//! (`//geoedit`, `//ge`), the NSWE passability edits their buttons fire
-//! (`//geoenable*`/`//geodisable*` and Java's `//en`/`//dn`/`//es`/… aliases)
-//! and the region export (`//geosave`, `//geosaveall`).
+//! Commands that change the geodata: where a creature can walk.
 //!
-//! The panels are drawn from the GM's heading, so "north" on screen is always
-//! the direction they face: `//geoedit` rotates a 19×19 button grid of geo
-//! cells, `//ge <geoX> <geoY>` rotates the four-arrow editor for one cell.
-//! Every button routes back through the short alias with explicit cell coords,
-//! which is why the aliases exist at all.
+//! `//geoedit` shows the 19×19 cells around the GM, and `//ge <geoX> <geoY>` a single cell.
+//! The pages are turned so that the direction in which the GM looks is at the top. The
+//! buttons use the short commands `//en`, `//dn` and so on.
 //!
-//! Edits themselves live in the engine's override map (the region files stay
-//! mmap'd read-only, unlike Java's mutable block objects); `//geosave` folds
-//! them back into the on-disk format — see [`geo::region::Region::write_to`].
+//! A change works at once, but it is only written to a file by `//geosave` and
+//! `//geosaveall`, see [`geo::region::Region::write_to`].
 
 use crate::game_loop::helpers::nth_arg;
 use crate::game_loop::space::position::maybe_position;
@@ -25,8 +18,7 @@ use crate::world::World;
 
 use super::send_message;
 
-/// Java `AdminGeodata.getPlayerDirection`: 0 = north, 1 = east, 2 = south,
-/// 3 = west, from the GM's heading.
+/// The direction in which the GM looks: 0 = north, 1 = east, 2 = south, 3 = west.
 fn player_direction(heading: i32) -> u8 {
     match heading {
         h if !(8192..=57344).contains(&h) => 0,
@@ -36,8 +28,7 @@ fn player_direction(heading: i32) -> u8 {
     }
 }
 
-/// Java's `%N%/%E%/%S%/%W%` rotation: the compass letter to print in each
-/// screen slot for a GM facing `direction`.
+/// The letters for top, right, bottom and left of the page.
 fn compass(direction: u8) -> [&'static str; 4] {
     match direction {
         0 => ["N", "E", "S", "W"],
@@ -47,8 +38,7 @@ fn compass(direction: u8) -> [&'static str; 4] {
     }
 }
 
-/// Java's per-direction `(translatedDx, translatedDy)` mapping: which screen
-/// offset a world-cell offset appears at.
+/// Where a cell appears on the page.
 fn rotate(direction: u8, dx: i32, dy: i32) -> (i32, i32) {
     match direction {
         0 => (dx, dy),
@@ -69,9 +59,8 @@ fn read_admin_htm(world: &World, client_id: u32, name: &str) -> Option<String> {
     )
 }
 
-/// `//geoedit` — the 19×19 cell grid (Java's `geoRadius = 9`), each button a
-/// `//ge <geoX> <geoY>` into the single-cell editor, each background telling
-/// whether that cell is open in all four directions.
+/// `//geoedit`: shows the cells around the GM. A click opens a cell, and the color says
+/// whether it is open to all four sides.
 pub(super) fn admin_geoedit(world: &mut World, client_id: u32, object_id: i32) {
     let Some(pos) = maybe_position(world, object_id) else {
         return;
@@ -104,10 +93,8 @@ pub(super) fn admin_geoedit(world: &mut World, client_id: u32, object_id: i32) {
     send_cb_html(world, client_id, &content);
 }
 
-/// `//ge [geoX geoY]` — the single-cell editor: four buttons, one per
-/// direction, green when the cell may be exited that way (the button then
-/// *disables* it) and red when it may not (the button enables it). Bare `//ge`
-/// falls back to the grid, as Java does.
+/// `//ge [geoX geoY]`: shows one cell with a button for each direction. Green means open,
+/// and a click changes it. Without numbers it shows the grid.
 pub(super) fn admin_ge(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     if args.is_empty() {
         admin_geoedit(world, client_id, object_id);
@@ -129,9 +116,8 @@ pub(super) fn admin_ge(world: &mut World, client_id: u32, object_id: i32, args: 
         return;
     };
 
-    // Java rotates the four `%bg_*%`/`%cmd_*%` slots with the heading, so the
-    // button the GM sees "north" of the cell edits the cell's north side as
-    // they face it. North needs no mapping — it just drops every `%`.
+    // The buttons turn with the GM too, so that each one changes the side it stands on. For
+    // north only the `%` signs have to go.
     let direction = player_direction(pos.heading);
     if direction == 0 {
         content = content.replace('%', "");
@@ -140,9 +126,8 @@ pub(super) fn admin_ge(world: &mut World, client_id: u32, object_id: i32, args: 
         for (token, letter) in ["%N%", "%E%", "%S%", "%W%"].iter().zip(letters) {
             content = content.replace(token, letter);
         }
-        // Same rotation over the slot names: N takes E's slot for a GM facing
-        // east, and so on. Each replacement writes a `%`-less name, so later
-        // passes cannot re-match what an earlier one produced.
+        // The names of the directions turn with the GM. Each new name has no `%`, so it is
+        // not replaced a second time.
         let rotated = match direction {
             1 => ["e", "s", "w", "n"],
             2 => ["s", "w", "n", "e"],
@@ -173,13 +158,9 @@ pub(super) fn admin_ge(world: &mut World, client_id: u32, object_id: i32, args: 
     send_cb_html(world, client_id, &content);
 }
 
-/// `//geoenable<dir>` / `//geodisable<dir>` and their `//en`/`//dn`/… aliases —
-/// set or clear one NSWE passability bit (Java `setNearestNswe` /
-/// `unsetNearestNswe`). The cell is the GM's own unless the command carries
-/// `<geoX> <geoY>`, which is how the `//ge` panel's buttons address it; those
-/// short forms then re-open the panel on the edited cell, so the GM sees the
-/// arrow flip. The edit layers over the immutable base geodata and takes
-/// effect immediately for movement/pathfinding.
+/// `//geoenable<dir>`, `//geodisable<dir>` and the short forms such as `//en`: opens or
+/// blocks one side of a cell. Without `<geoX> <geoY>` it is the cell under the GM. The
+/// short forms show the page of the cell again.
 pub(super) fn admin_geo_nswe(
     world: &mut World,
     client_id: u32,
@@ -192,15 +173,8 @@ pub(super) fn admin_geo_nswe(
     let Some(pos) = maybe_position(world, object_id) else {
         return;
     };
-    // Java reads the pair as `geoX geoY`; a partial pair falls back to the
-    // GM's own cell, as `hasMoreTokens()` does there.
     let (gx, gy) = match (nth_arg::<i32>(args, 0), nth_arg::<i32>(args, 1)) {
         (Some(x), Some(y)) => (x, y),
-        // NOTE: Java's `admin_geodisablenorth` branch reads its default geoX
-        // through `getGeoY(getX())` — a copy-paste slip that would edit a cell
-        // 4096 columns away. Every other branch uses `getGeoX`, and the panel
-        // always passes explicit coords, so the slip is only reachable by
-        // typing `//geodisablenorth` bare; ported as the correct `getGeoX`.
         _ => (world.geo.get_geo_x(pos.x), world.geo.get_geo_y(pos.y)),
     };
     if !world.geo.has_geo_pos(gx, gy) {
@@ -241,12 +215,7 @@ fn dir_name(nswe: u8) -> &'static str {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Region export (`Region.saveToFile`)
-// ---------------------------------------------------------------------------
-
-/// Java creates `Config.GEOEDIT_PATH` up front and bails out of the command if
-/// it cannot.
+/// The folder for the files. The command stops if it cannot be created.
 fn geoedit_dir(world: &World, client_id: u32) -> Option<std::path::PathBuf> {
     let dir = std::path::PathBuf::from(&world.geoedit_path);
     if std::fs::create_dir_all(&dir).is_err() {
@@ -256,8 +225,7 @@ fn geoedit_dir(world: &World, client_id: u32) -> Option<std::path::PathBuf> {
     Some(dir)
 }
 
-/// `//geosave` — write the region the GM is standing in, runtime NSWE edits
-/// folded into the cells they changed.
+/// `//geosave`: writes the region in which the GM stands, with all changes.
 pub(super) fn admin_geosave(world: &mut World, client_id: u32, object_id: i32) {
     let Some(pos) = maybe_position(world, object_id) else {
         return;
@@ -270,7 +238,7 @@ pub(super) fn admin_geosave(world: &mut World, client_id: u32, object_id: i32) {
     send_message(world, client_id, &message);
 }
 
-/// One tile's save plus the line Java reports for it.
+/// Writes one region and returns the line about it for the GM.
 fn save_one(geo: &geo::GeoEngine, tile_x: i32, tile_y: i32, dir: &Path) -> String {
     let name = format!("{tile_x}_{tile_y}.l2j");
     match geo.save_region(tile_x, tile_y, dir) {
@@ -280,11 +248,8 @@ fn save_one(geo: &geo::GeoEngine, tile_x: i32, tile_y: i32, dir: &Path) -> Strin
     }
 }
 
-/// `//geosaveall` — every region that has geodata. Java writes them on the
-/// caller's thread; here that is the game loop, and the dist's geodata is
-/// ~1.4 GB, so the sweep runs on a worker thread (the region bytes are an
-/// immutable shared mmap and the edit map is behind an `RwLock`, so nothing
-/// else has to stop) and streams Java's per-region lines back as they land.
+/// `//geosaveall`: writes all regions. This is about 1.4 GB, so it runs in another thread
+/// while the game goes on.
 pub(super) fn admin_geosaveall(world: &mut World, client_id: u32) {
     let Some(dir) = geoedit_dir(world, client_id) else {
         return;

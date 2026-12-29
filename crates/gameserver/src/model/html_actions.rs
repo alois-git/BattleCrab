@@ -1,7 +1,5 @@
-//! The actions of the html pages the server sent, which are the only bypasses
-//! and links a client may send back. Port of CT_0's html action cache
-//! (`Player._htmlActionCaches`, `HtmlUtil.buildHtmlActionCache`,
-//! `Player.validateHtmlAction`).
+//! The links in the HTML pages that the server has sent to a player. The client may only
+//! send back these.
 
 /// Which window a page went to. Each window keeps the actions of its last page
 /// only, so a new npc dialog does not drop the links of an open tutorial page.

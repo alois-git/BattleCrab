@@ -3,8 +3,6 @@
 
 use super::*;
 
-/// With no saved row the pet is brand new: template level, a full food bar and
-/// full vitals — Java's two-arg `Pet` constructor.
 #[test]
 fn a_pet_with_no_saved_row_is_fresh() {
     let (mut world, _db, _l) = servitor_world();
@@ -137,9 +135,8 @@ fn a_pet_survives_an_unsummon_round_trip() {
     );
 }
 
-/// Destroying the collar destroys the pet bound to it — Java unsummons it and
-/// deletes the row. Object ids are recycled, so a surviving row would
-/// eventually hand a stale pet to an unrelated item.
+/// Object ids are used again, so a pet left in the database could later belong to another
+/// item.
 #[test]
 fn destroying_the_collar_drops_the_saved_pet() {
     let (mut world, _db, _l) = servitor_world();
@@ -177,13 +174,8 @@ fn destroying_the_collar_drops_the_saved_pet() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Pet feeding (slice 8)
-// ---------------------------------------------------------------------------
-
-/// A pet regenerates from its **per-level pet row**, not the NPC template.
-/// The fixture's pet row says 2.0 HP/tick; the Wolf NPC template says nothing,
-/// so a template-driven pet would not heal at all.
+/// The wolf regenerates 2.0 HP per tick in the pet table. Its NPC template has no
+/// regeneration.
 #[test]
 fn a_pet_regenerates_from_its_pet_row() {
     let (mut world, _db, _l) = servitor_world();
@@ -200,7 +192,7 @@ fn a_pet_regenerates_from_its_pet_row() {
     let v = world.objects.get_component::<Vitals>(&pet_oid).unwrap();
     // The level 1 bonus is (1 + 89) / 100, and the test pet has no CON bonus.
     assert_eq!(v.cur_hp, 11.8, "regen_hp 2.0 from the pet row");
-    // CT_0 `calcMpRegen` floors the base: `getValue(…, Math.max(1, init))`.
+    // The regeneration of MP is at least 1.
     assert!(
         (v.cur_mp - 2.0).abs() < 1e-6,
         "regen_mp 0.9 from the pet row, floored at 1 ({})",
@@ -238,9 +230,7 @@ fn pet_regen_stops_at_full() {
     );
 }
 
-/// A pet's regen takes `PetHpRegenMultiplier` on its row (`init`) **and**, like
-/// every non-raid creature in CT_0 `calcHpRegen`, the shared
-/// `HpRegenMultiplier` on the result.
+/// Both `PetHpRegenMultiplier` and the general `HpRegenMultiplier` count for a pet.
 #[test]
 fn pet_regen_uses_the_pet_multiplier() {
     let (mut world, _db, _l) = servitor_world();
@@ -296,12 +286,7 @@ fn a_dead_pet_does_not_regenerate() {
     assert!(v.dead);
 }
 
-// ---------------------------------------------------------------------------
-// Summon shots (slice 18)
-// ---------------------------------------------------------------------------
-
-/// A pet that was out at logout comes back on the next login —
-/// `RestorePetOnReconnect` is True on this dist, so this is the normal path.
+/// `RestorePetOnReconnect`
 #[test]
 fn a_pet_that_was_out_at_logout_comes_back() {
     let (mut world, _db, _l) = servitor_world();
@@ -344,8 +329,6 @@ fn a_pet_that_was_out_at_logout_comes_back() {
     );
 }
 
-/// A pet deliberately put away before logging out stays in its collar — only
-/// a pet that was *out* is restored.
 #[test]
 fn a_pet_put_away_before_logout_stays_away() {
     let (mut world, _db, _l) = servitor_world();
@@ -421,9 +404,7 @@ fn the_reconnect_config_is_honoured() {
     assert!(pet_of(&world, OWNER).is_none(), "config off, no restore");
 }
 
-/// A servitor that was out at logout comes back — rebuilt by **re-casting its
-/// summoning skill**, as Java does, with the saved vitals and remaining
-/// lifetime stamped back on.
+/// The summoning skill is cast again, and the saved HP, MP and lifetime are restored.
 #[test]
 fn a_servitor_that_was_out_at_logout_comes_back() {
     let (mut world, _db, _l) = servitor_world();
@@ -489,8 +470,7 @@ fn a_servitor_dismissed_before_logout_stays_away() {
     assert!(servitor_of(&world, OWNER).is_none());
 }
 
-/// Restore works off an **item**, not a live pet, and reads the pet's level out
-/// of the collar's enchant — the one place it was recorded.
+/// The enchant level of the collar is the level of the pet.
 #[test]
 fn restore_reads_the_level_off_the_collar_enchant() {
     let (mut world, ..) = servitor_world();

@@ -1,5 +1,4 @@
-//! Alligator Hunter (338) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00338_AlligatorHunter/Q00338_AlligatorHunter.java`.
+//! Quest 338: Alligator Hunter.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -81,10 +80,20 @@ impl QuestScript for Q00338AlligatorHunter {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30892-00.htm" } else { "30892-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30892-00.htm"
+                } else {
+                    "30892-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
-                htmltext = if ctx.has_quest_items(&[ALLIGATOR_PELT]) { "30892-03.htm" } else { "30892-04.htm" }.into();
+                htmltext = if ctx.has_quest_items(&[ALLIGATOR_PELT]) {
+                    "30892-03.htm"
+                } else {
+                    "30892-04.htm"
+                }
+                .into();
             }
             _ => {}
         }

@@ -1,8 +1,5 @@
-//! Port of `data/xml/NpcData` scoped to G8's static-world slice: identity,
-//! display fields, the base stats `NpcInfo`/targeting need, and the status/ai
-//! flags that gate spawning and interaction. Skill lists, drop lists, elemental
-//! attributes, mp rewards, and AI parameters wait for the combat/AI milestone
-//! (G9) — same "parse what the milestone consumes" pattern as `ItemData` (G5).
+//! The NPC templates (`data/stats/npcs/**/*.xml`): names, stats, AI, skills, drops and
+//! minions of every monster and other NPC.
 
 use crate::data::xml;
 use std::collections::HashMap;
@@ -13,29 +10,24 @@ use tracing::info;
 
 pub const NPCS_DIR: &str = "data/stats/npcs";
 
-/// One `<item id min max chance>` drop line (Java `DropHolder`), shared by the
-/// death (`<drop>`) and spoil (`<spoil>`) lists.
+/// One item of a drop or spoil list.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct DropHolder {
     pub item_id: i32,
     pub min: i64,
     pub max: i64,
-    /// Percent (0–100, fractional).
+    /// In percent, from 0 to 100, with decimals.
     pub chance: f64,
 }
 
-/// `<group chance>` around drop lines (Java `DropGroupHolder`).
+/// Several drops that share one chance.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct DropGroup {
     pub chance: f64,
     pub items: Vec<DropHolder>,
 }
 
-/// Java models NPC behaviour as a class per `type` attribute
-/// (`model/actor/instance/*`, instantiated by reflection in `Spawn`). The Rust
-/// port keeps the type name and derives the two subtree memberships the G8
-/// slice actually branches on.
-/// Java `model/holders/MinionHolder` — one `<npc>` row of a `<minions>` block.
+/// One `<npc>` row of a `<minions>` block.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct MinionHolder {
     pub npc_id: i32,
@@ -43,17 +35,14 @@ pub struct MinionHolder {
     pub count: i32,
     /// How long after its death it comes back to a living leader. 0 is never.
     pub respawn_secs: i32,
-    /// The `<minions name="…">` group this row belongs to. Almost every
-    /// leader uses the default `"Privates"` (the group Java's generic
-    /// `Monster.onSpawn` escort spawns); the named variants
-    /// (`Privates1`/`2`/`3` — the Ragna Orc leaders) are script-chosen.
+    /// The `<minions name="…">` list this row belongs to. Most leaders use `"Privates"`,
+    /// which spawns together with the leader. The Ragna Orc leaders have `Privates1` to
+    /// `3`, from which their script chooses.
     pub group: String,
 }
 
-/// Java `enums/AIType` — the `<ai type="…">` attribute. This dist uses
-/// `BALANCED` (3163), `MAGE` (402), `ARCHER` (220), `CORPSE` (43) and
-/// `HEALER` (23); everything else omits the attribute and defaults to
-/// `FIGHTER`. `AttackableAI` only branches on `MAGE` and `ARCHER`.
+/// The `<ai type="…">` attribute. Without it an NPC is a `FIGHTER`. Only `MAGE` and
+/// `ARCHER` change what the AI does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum AiType {
     #[default]
@@ -84,20 +73,16 @@ pub struct NpcTemplate {
     /// `displayId` attribute, defaults to `id`; `NpcInfo` sends `+1000000`.
     pub display_id: i32,
     pub level: i32,
-    /// The `type` attribute (Java instance-class name: `Folk`, `Monster`, …).
+    /// The `type` attribute, such as `Folk` or `Monster`.
     pub type_name: String,
     pub name: String,
     pub title: String,
     pub server_side_name: bool,
     pub server_side_title: bool,
-    /// `<race>` → Java `NpcTemplate.getRace()`, the full `Race` enum ordinal
-    /// (playable races *and* the creature-category values — `UNDEAD`,
-    /// `BEAST`, … — G19's `AttackTrait`/`*_WEAKNESS` reads those). `None` for
-    /// the templates that declare no race — Java leaves the field null
-    /// there, and a null never equals anything, playable or not.
+    /// `<race>` as a number of [`crate::enums::Race`]. This can be a race of the players or
+    /// a kind of creature, such as `UNDEAD` or `BEAST`. `None` if the file gives no race.
     pub race: Option<i32>,
 
-    // <stats str/int/dex/wit/con/men> — parsed for G9 formulas.
     pub base_str: i32,
     pub base_int: i32,
     pub base_dex: i32,
@@ -117,7 +102,7 @@ pub struct NpcTemplate {
     pub base_p_atk_spd: i32,
     pub base_m_atk_spd: i32,
     pub base_atk_range: i32,
-    /// `<attack type>` (Java `getBaseAttackType`): `FIST` unless set.
+    /// `<attack type>`: `FIST` unless set.
     pub base_attack_type: String,
     pub base_walk_spd: f64,
     pub base_run_spd: f64,
@@ -125,17 +110,15 @@ pub struct NpcTemplate {
     // <collision>
     pub collision_radius: f64,
     pub collision_height: f64,
-    /// `<radius grown>` / `<height grown>` — the cylinder the `Grow` effect
-    /// swells this NPC to (Java `getCollisionRadiusGrown`). 1891 templates on
-    /// this dist declare them; 0.0 means "none declared", and `Grow` then
-    /// leaves the normal cylinder alone rather than collapsing it.
+    /// The size while the `Grow` effect is active (`<radius grown>`, `<height grown>`). 0
+    /// means that none is given, and the NPC then keeps its normal size.
     pub collision_radius_grown: f64,
     pub collision_height_grown: f64,
 
-    // <attack> extras consumed by G9 combat.
-    /// `random` attribute → Java `baseRndDam` (`RANDOM_DAMAGE` stat base).
+    /// The `random` attribute: how much the damage varies.
     pub base_rnd_dam: i32,
-    /// `critical` attribute → Java `baseCritRate` (pre-DEX/×10 base).
+    /// The `critical` attribute: the critical rate before the DEX bonus and the factor of
+    /// 10.
     pub base_crit_rate: f64,
     /// `<attack accuracy>`, added to the accuracy that comes from level and DEX.
     pub accuracy_bonus: f64,
@@ -150,116 +133,90 @@ pub struct NpcTemplate {
     pub base_shield_defence: f64,
     pub base_shield_rate_percent: f64,
 
-    // <acquire> (consumed in G9, trivially cheap to carry now).
     pub exp: f64,
     pub sp: f64,
     /// Raid points for the whole kill, shared by those who made it.
     pub raid_points: i32,
 
-    /// `<corpseTime>` (seconds); `None` = `Config.DEFAULT_CORPSE_TIME`.
+    /// How many seconds the corpse stays. `None` means the default from the settings.
     pub corpse_time: Option<i32>,
-    /// `<exCrtEffect>` — Java `NpcTemplate.canBeCrt()`, default true.
+    /// `<exCrtEffect>`: whether this NPC can receive critical hits.
     pub ex_crt_effect: bool,
 
-    /// `<dropLists><drop>` — ungrouped death drops (`_dropListDeath`).
+    /// Items that drop on their own, outside a group.
     pub drop_list_death: Vec<DropHolder>,
-    /// `<dropLists><group chance>` — grouped death drops (`_dropGroups`).
+    /// Items that drop as a group with one chance.
     pub drop_groups: Vec<DropGroup>,
-    /// `<dropLists><spoil>` — the Sweeper loot list (`_dropListSpoil`). Rolled
-    /// (`DropType.SPOIL`) into `Attackable._sweepItems` only when the mob dies
-    /// spoiled; also previewed by the shift-click "Show Spoil" NPC view.
+    /// What a spoiled monster gives to Sweeper. It is rolled when the monster dies.
     pub drop_list_spoil: Vec<DropHolder>,
 
     // <equipment>
     pub rhand: i32,
     pub lhand: i32,
-    /// `<equipment weaponEnchant>` — the *visual* enchant glow on the NPC's
-    /// weapon. No npc in this dist sets it (it is 0 everywhere), but Java reads
-    /// it and it is what shows when `EnableRandomEnchantEffect` is off.
+    /// `<equipment weaponEnchant>`: the enchant glow of the weapon, shown if
+    /// `EnableRandomEnchantEffect` is off. No NPC sets it at the moment.
     pub weapon_enchant: i32,
 
-    // <status> flags (NpcTemplate.set defaults).
+    // The flags of the `<status>` tag.
     pub attackable: bool,
     pub targetable: bool,
     pub talkable: bool,
     pub show_name: bool,
     pub can_move: bool,
-    /// `<status canBeSown>` (Java `NpcTemplate.canBeSown`, default false) — the
-    /// monster accepts manor seeds (the `Sow` effect's `canBeSown()` gate).
+    /// Whether manor seeds can be sown on this monster.
     pub can_be_sown: bool,
-    /// `<status undying>` (Java `NpcTemplate.isUndying`, default false) — the
-    /// NPC cannot be killed: damage leaves it at least 1 HP. Such a monster never
+    /// The NPC cannot be killed: damage leaves it at least 1 HP. Such a monster never
     /// becomes a champion.
     pub undying: bool,
     pub flying: bool,
     pub random_walk: bool,
-    /// Java `isRandomAnimationEnabled` (`randomAnimation`, default true) — the
-    /// NPC plays idle social animations while standing around.
+    /// Whether the NPC plays idle animations while it stands around.
     pub random_animation: bool,
 
     // <ai>
-    /// Java `isAggressive`. CT_0 `NpcTemplate.set` defaults the template flag
-    /// to **true** (`set.getBoolean("isAggressive", true)`), but only
-    /// `Monster.isAggressive()` reads it — `Npc.isAggressive()` is `false` —
-    /// so the parse resolves an absent attribute to [`Self::is_monster`]:
-    /// a monster without `isAggressive` is aggressive, anything else is not.
-    /// `aggroRange` alone is *not* aggression — CT_0 passive mobs carry
-    /// `aggroRange="1000" isAggressive="false"`; it's only the scan radius.
+    /// Whether the monster attacks players on sight. If the file does not say, monsters do
+    /// and all other NPCs do not. `aggro_range` is only the distance at which it looks for
+    /// players, and passive monsters have one too.
     pub is_aggressive: bool,
     pub aggro_range: i32,
     pub clan_help_range: i32,
-    /// `<ai type="…">` (Java `NpcTemplate._aiType`, default `FIGHTER`). Only
-    /// `MAGE` changes behaviour in `AttackableAI`: a mage casts on every think
-    /// without the `hasSkillChance()` roll and without having to stand still.
-    /// `ARCHER` additionally keeps its distance (the kite move, not ported).
+    /// `<ai type="…">`. A mage may cast each time its AI runs, without the skill chance
+    /// roll and also while moving. An archer keeps its distance.
     pub ai_type: AiType,
-    /// `minSkillChance`/`maxSkillChance` (Java defaults 7/15). `hasSkillChance()`
-    /// is `Rnd.get(100) < Rnd.get(min, max)`, i.e. roughly a 1-in-9 chance per
-    /// think for a non-mage. Neither attribute appears anywhere in this dist, so
-    /// every NPC uses the defaults — parsed anyway to stay data-driven.
+    /// A monster other than a mage uses a skill if `random(100) < random(min, max)`. With
+    /// the defaults 7 and 15 this is about 1 time in 9. No NPC sets its own values at the
+    /// moment.
     pub min_skill_chance: i32,
     pub max_skill_chance: i32,
-    /// `<ai><clanList><clan>…` (Java `NpcTemplate._clans`) — the faction names
-    /// this NPC belongs to. Two NPCs share a faction if their sets intersect,
-    /// or if either side declares `ALL`. 4569 clan entries on this dist.
+    /// The clans of this NPC (`<clanList>`). Two NPCs help each other if they share a clan,
+    /// or if one of them has the clan `ALL`.
     pub clans: Vec<String>,
-    /// `<parameters><minions><npc id count/>` (Java `NpcTemplate.getParameters()
-    /// .getMinionList("Privates")`) — the escort this NPC spawns with. 467
-    /// leaders on this dist declare 962 minion entries.
+    /// The minions that spawn with this NPC.
     pub minions: Vec<MinionHolder>,
-    /// `<ai><clanList><ignoreNpcId>…` (Java `_ignoreClanNpcIds`) — faction-mates
-    /// this NPC refuses to answer help calls from, even sharing a clan.
+    /// NPCs that this one does not help, even if they are in the same clan.
     pub ignore_clan_npc_ids: Vec<i32>,
 
-    /// `<skillList><skill id level/>` — the template skills Java copies onto the
-    /// creature in the `Creature` constructor (`for (Skill s : template.getSkills())
-    /// addSkill(s)`). The *passive* ones (operateType `P`: 4408 HP Increase,
-    /// 4410 P.Atk, 4412 P.Def, …) carry the `MaxHp`/`PAtk`/… stat effects that a
-    /// retail mob's HP/atk/def are built from — without them an NPC shows only
-    /// its raw `<vitals>`/`<attack>` base. NOT the `<parameters><skill name=..>`
-    /// AI holders (those are parameters, not `getSkills()`). Stored as
-    /// `(skillId, level)`; effects are resolved against `SkillData` at spawn.
+    /// The NPC's own skills as `(skill_id, level)`, from `<skillList>`. The passive ones,
+    /// such as HP Increase (4408) or P. Def. (4412), are part of its stats. Without them it
+    /// would only have the raw values of `<vitals>` and `<attack>`.
+    ///
+    /// The skills under `<parameters>` are for the AI and are not in this list.
     pub skill_list: Vec<(i32, i32)>,
-    /// `<parameters><param name value/>` — Java `NpcTemplate.getParameters()`'s
-    /// scalar rows (`despawn_time`, `skill_delay`, `cast_time`, …). Read via
-    /// [`Self::ai_param_f64`].
+    /// The `<param name value>` rows of `<parameters>`, such as `despawn_time`. Read them
+    /// with [`Self::ai_param_f64`].
     pub ai_params: HashMap<String, String>,
-    /// `<parameters><skill name id level/>` — the parameter `SkillHolder`s
-    /// (`union_skill` on the EffectPoint totems, boss AI skills, …). These are
-    /// NOT template skills (`getSkills()`); see `skill_list`'s note.
+    /// The `<skill name id level>` rows of `<parameters>`, such as the `union_skill` of a
+    /// symbol. They are not in `skill_list`.
     pub ai_skill_params: HashMap<String, (i32, i32)>,
-    /// `<attribute><defence fire water wind earth holy dark/>` — the template
-    /// base for the six `Stat.*_RES` values (`AttributeFinalizer`'s
-    /// `getBaseValue`), indexed by [`Element::index`](crate::model::stats::Element::index).
+    /// The base resistance to each element, by
+    /// [`Element::index`](crate::model::stats::Element::index).
     pub base_element_res: [i32; 6],
-    /// `<attribute><attack type value/>` — the template's attack element
-    /// (`Stat.*_POWER` base). `None` when the tag is absent or `NONE`.
+    /// The element of the monster's attacks and its power. `None` if it has none.
     pub base_attack_element: Option<(crate::model::stats::Element, i32)>,
 }
 
 impl NpcTemplate {
-    /// A `<parameters><param>` scalar as f64 with a default — Java
-    /// `template.getParameters().getFloat(name, default)`.
+    /// A `<param>` as a number, or the default if it is missing.
     pub fn ai_param_f64(&self, name: &str, default: f64) -> f64 {
         self.ai_params
             .get(name)
@@ -267,9 +224,7 @@ impl NpcTemplate {
             .unwrap_or(default)
     }
 
-    /// A `<parameters><param>` scalar as i32 with a default — Java
-    /// `template.getParameters().getInt(name, default)` (e.g. the manor
-    /// manager's `manor_id`).
+    /// A `<param>` as a whole number, or the default if it is missing.
     pub fn ai_param_i32(&self, name: &str, default: i32) -> i32 {
         self.ai_params
             .get(name)
@@ -277,8 +232,7 @@ impl NpcTemplate {
             .unwrap_or(default)
     }
 
-    /// Membership in Java's `Monster` subtree (`Npc.isMonster()` —
-    /// `instanceof Monster`): the auto-attackable mob types.
+    /// Whether the NPC is one of the monster types, which players can attack freely.
     pub fn is_monster(&self) -> bool {
         matches!(
             self.type_name.as_str(),
@@ -291,21 +245,17 @@ impl NpcTemplate {
                 | "GrandBoss"
                 | "RaidBoss"
                 | "FestivalMonster"
-                // CT_0 `RiftInvader extends Monster` (132 templates).
                 | "RiftInvader"
         )
     }
 
-    /// Java `me instanceof Guard` — the town guards that hunt PKs. 186 NPCs on
-    /// this dist. Distinct from the siege `Defender` guards, which have their
-    /// own aggro path.
+    /// A town guard, who attacks players with karma. The guards of a siege have the type
+    /// `Defender` instead.
     pub fn is_guard(&self) -> bool {
         self.type_name == "Guard"
     }
 
-    /// Java `NpcTemplate.isClan(Set<Integer> clans)` — do these two factions
-    /// overlap? `ALL` on *either* side matches everything, which is how the
-    /// 238 `ALL` NPCs pull their whole neighbourhood into a fight.
+    /// Whether the two NPCs share a clan. `ALL` on either side matches every clan.
     pub fn shares_clan_with(&self, other: &NpcTemplate) -> bool {
         if self.clans.is_empty() || other.clans.is_empty() {
             return false;
@@ -316,9 +266,8 @@ impl NpcTemplate {
         self.clans.iter().any(|c| other.clans.contains(c))
     }
 
-    /// Membership in Java's `Attackable` subtree (`Creature.isAttackable()`
-    /// override) — what `NpcInfo`'s ATTACKABLE byte and the HP status-bar on
-    /// target derive from.
+    /// Whether the NPC can be attacked at all. The client gets this in `NpcInfo`, and it
+    /// decides whether targeting the NPC shows its HP.
     pub fn is_attackable_class(&self) -> bool {
         self.is_monster()
             || matches!(
@@ -332,31 +281,26 @@ impl NpcTemplate {
             )
     }
 
-    /// `isAutoAttackable(Player)` narrowed to the no-PvP-state world: only the
-    /// `Monster` subtree attacks/is attacked without force-use (Guards only
-    /// auto-attack karma players, which don't exist yet).
+    /// Whether a player can attack this NPC without holding Ctrl. Only monsters.
     pub fn is_auto_attackable(&self) -> bool {
         self.is_monster()
     }
 
-    /// Java `NpcTemplate.isQuestMonster()`, which is computed in the ctor as
-    /// `_title.contains("Quest")` — not an XML flag. Quest mobs are excluded
-    /// from the champion lottery so a quest chain's kill count cannot be
-    /// gated behind a 10×-HP version of the target.
+    /// Whether this is a quest monster, which has "Quest" in its title. It never becomes a
+    /// champion, because a champion has much more HP and would slow the quest down.
     pub fn is_quest_monster(&self) -> bool {
         self.title.contains("Quest")
     }
 
-    /// `Npc.isRaid()` — `instanceof RaidBoss` (which `GrandBoss` extends).
-    /// Used by the `NpcViewMod` drop-list preview to pick the raid rate.
+    /// Whether this is a raid boss or grand boss. The list of drops shows other rates for
+    /// them.
     pub fn is_raid(&self) -> bool {
         matches!(self.type_name.as_str(), "RaidBoss" | "GrandBoss")
     }
 }
 
-/// One flattened drop entry for the community-board drop search (Java
-/// `DropSearchBoard.CBDropHolder`): a single item's appearance in one NPC's
-/// drop or spoil list, with the group chance already folded in.
+/// One item that one NPC drops or gives when spoiled, for the drop search of the community
+/// board.
 #[derive(Debug, Clone)]
 pub struct CbDrop {
     pub item_id: i32,
@@ -364,7 +308,7 @@ pub struct CbDrop {
     pub npc_level: i32,
     pub min: i64,
     pub max: i64,
-    /// Percent (0–100), group chance already folded (Java `chance / 100`).
+    /// The chance in percent, including the chance of the group.
     pub chance: f64,
     pub is_spoil: bool,
     pub is_raid: bool,
@@ -373,21 +317,16 @@ pub struct CbDrop {
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct NpcData {
     by_id: HashMap<i32, NpcTemplate>,
-    /// Lazily-built inverted index `item_id → [CbDrop]` for the community-board
-    /// drop search (Java builds it eagerly in `DropSearchBoard`'s constructor;
-    /// this port defers the ~35k-template scan until the first search click).
+    /// The NPCs that drop each item, for the drop search of the community board. It is
+    /// built from `by_id` at the first search.
     ///
-    /// Skipped by the snapshot cache for the reason [`Clone`] starts it cold:
-    /// it is derived from `by_id`, so a decoded copy must rebuild it rather
-    /// than trust bytes that were written before an `insert_for_test`.
+    /// A saved copy leaves it out, because `by_id` may have changed since.
     #[serde(skip)]
     drop_index: OnceLock<HashMap<i32, Vec<CbDrop>>>,
 }
 
-/// Hand-written rather than derived: `drop_index` is a cache *derived from*
-/// `by_id`, so a copy must start cold. Deriving would carry a filled index into
-/// a clone that then diverges through [`NpcData::insert_for_test`], and the
-/// drop search would answer from the original's templates.
+/// A copy starts without the drop index. [`NpcData::insert_for_test`] may change the copy,
+/// and the drop search would still show the old templates.
 impl Clone for NpcData {
     fn clone(&self) -> Self {
         Self {
@@ -406,20 +345,10 @@ impl NpcData {
         Self::load_from_with(file_path, true)
     }
 
-    /// `NpcData.load()`, with Java's `Config.CUSTOM_NPC_DATA` branch: after the
-    /// main tree, parse `stats/npcs/custom/` as well.
+    /// Loads all templates. With `custom` it also reads `stats/npcs/custom/`, which
+    /// contains for example the managers of the TvT event (70010 and 70011).
     ///
-    /// **The port never read that directory**, which left 14 templates
-    /// unloaded — among them the TvT event manager (70010/70011), so
-    /// `//event_start TvT` spawned nothing at all, and Kadmos (1003000), so
-    /// `//spawn 1003000` failed. The TvT test injected the template by hand
-    /// with a comment saying it was doing so "*so `event_start`'s spawn
-    /// resolves*", which is the shape a fixture takes when it is papering over
-    /// a loader gap rather than exercising one.
-    ///
-    /// Java parses the custom directory **second**, so a custom file redefining
-    /// an id wins. `parse_file` inserts into the same map, which reproduces
-    /// that.
+    /// The custom folder is read second, so a file there can replace a template.
     pub fn load_from_with(file_path: &str, custom: bool) -> Self {
         let mut by_id = HashMap::new();
         let dir = format!("{file_path}{NPCS_DIR}");
@@ -449,19 +378,16 @@ impl NpcData {
         self.by_id.get(&npc_id)
     }
 
-    /// Java `NpcData.getTemplateByName` — first template whose name matches
-    /// `name` case-insensitively (linear scan, as in Java). Used by the admin
-    /// spawn commands, whose "Id/Name" input accepts a name in place of an id.
+    /// The first template with this name, in any case. If several share the name, any of
+    /// them is returned. The admin spawn commands accept a name in place of an id.
     pub fn get_by_name(&self, name: &str) -> Option<&NpcTemplate> {
         self.by_id
             .values()
             .find(|t| t.name.eq_ignore_ascii_case(name))
     }
 
-    /// Java `NpcData.getAllMonstersOfLevel(level)` — templates of exactly
-    /// `level` whose type is `Monster` (Java `isType`, case-insensitive). Sorted
-    /// by id so the admin spawn-by-level menu's `Next` pagination is stable
-    /// across calls (Java relies on unspecified HashMap order).
+    /// All templates of the type `Monster` with this level, sorted by id so that the pages
+    /// of the admin menu stay the same.
     pub fn monsters_of_level(&self, level: i32) -> Vec<&NpcTemplate> {
         let mut v: Vec<&NpcTemplate> = self
             .by_id
@@ -472,9 +398,8 @@ impl NpcData {
         v
     }
 
-    /// Java `NpcData.getAllNpcStartingWith(text)` — `Folk`-type templates whose
-    /// name has `text` as a (case-sensitive) prefix. Sorted by id for stable
-    /// pagination, as with [`monsters_of_level`].
+    /// All templates of the type `Folk` whose name starts with this text, sorted by id.
+    /// Upper and lower case matter.
     pub fn folk_starting_with(&self, text: &str) -> Vec<&NpcTemplate> {
         let mut v: Vec<&NpcTemplate> = self
             .by_id
@@ -510,14 +435,13 @@ impl NpcData {
         }
     }
 
-    /// Every loaded template (Java `NpcData.getTemplates`), unordered.
+    /// All templates, in no particular order.
     pub fn all(&self) -> impl Iterator<Item = &NpcTemplate> {
         self.by_id.values()
     }
 
-    /// The community-board drop index (Java `DropSearchBoard.buildDropIndex`):
-    /// `item_id → [CbDrop]`, built on first use and cached. Adena (item 57) is
-    /// excluded (Java `BLOCK_ID`); each item's list is sorted by NPC level.
+    /// The NPCs that drop each item, sorted by level. Built at the first call. Adena (57)
+    /// is left out.
     pub fn drop_index(&self) -> &HashMap<i32, Vec<CbDrop>> {
         self.drop_index.get_or_init(|| {
             const ADENA_ID: i32 = crate::data::item_data::ADENA_ID;
@@ -541,8 +465,7 @@ impl NpcData {
                     is_raid: t.is_raid(),
                 });
             };
-            // Same insertion order as Java: grouped death drops (group chance
-            // folded in), then ungrouped death drops, then spoil.
+            // First the drops in groups, then the single ones, then the spoil list.
             for t in self.by_id.values() {
                 for group in &t.drop_groups {
                     let group_chance = group.chance / 100.0;
@@ -571,8 +494,7 @@ impl NpcData {
     }
 }
 
-/// A blank template with Java's `CreatureTemplate`/`NpcTemplate` defaults,
-/// filled in by the parser (and handy for tests).
+/// A template with the default values.
 pub fn default_template(id: i32) -> NpcTemplate {
     NpcTemplate {
         id,
@@ -659,9 +581,8 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
     };
 
     let mut cur: Option<NpcTemplate> = None;
-    // `<attack>`/`<defence>` exist both under `<stats>` (what we want) and
-    // under `<stats><attribute>` (elemental values, skipped) — track the
-    // `<attribute>` scope to tell them apart.
+    // `<attack>` and `<defence>` are used twice: under `<stats>`, which is what we want,
+    // and under `<attribute>`, where they are elements.
     let mut in_attribute = false;
     // `<dropLists>` scope: which list `<item>` lines belong to.
     #[derive(PartialEq)]
@@ -678,22 +599,16 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
     let mut in_ex_crt_effect = false;
     let mut in_clan = false;
     let mut in_ignore_npc_id = false;
-    // `<parameters>` can nest `<minions><npc .../></minions>` (and skill/param
-    // rows). Those inner `<npc>` tags are minion references, NOT new templates:
-    // treating them as template starts overwrites the parent's `cur` and drops
-    // its whole body (stats + dropLists come after `<parameters>`). Suppress
-    // all `<npc>` start/end handling while inside this block.
+    // `<parameters>` can contain `<minions><npc …/></minions>`. These `<npc>` tags refer to
+    // other templates and must not start a new one, or the rest of the leader's data would
+    // be lost.
     let mut in_parameters = false;
-    // `<skillList>` scope: only the `<skill id level/>` rows here are template
-    // skills (Java `NpcTemplate._skills`). `<parameters>` also carries `<skill
-    // name=.. id level/>` AI holders, which are NOT `getSkills()` — this scope
-    // flag keeps them out.
+    // Only the skills inside `<skillList>` are the NPC's own. Those in `<parameters>` are
+    // for the AI.
     let mut in_skill_list = false;
-    // `<minions>` scope inside `<parameters>` — `<parameters>` also carries
-    // unrelated `<npc>`-shaped rows, so the escort list needs its own flag.
+    // `<parameters>` also has other `<npc>` rows, so the minions need a flag of their own.
     let mut in_minions = false;
     let mut minion_group = String::new();
-    // `<race>` text scope (Java `NpcTemplate.setRace`).
     let mut in_race = false;
 
     for event in xml::events(&content) {
@@ -771,18 +686,15 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
         match name.as_str() {
             "parameters" => in_parameters = !self_closing,
             "skilllist" => in_skill_list = !self_closing,
-            // `<skillList><skill id level/>` — a template skill. (The
-            // `name`-tagged `<parameters><skill>` rows never reach here:
-            // `in_skill_list` is false inside `<parameters>`.)
+            // A skill of the NPC. The `<skill>` rows of `<parameters>` are handled below.
             "skill" if in_skill_list => {
                 if let (Some(t), Some(id)) = (cur.as_mut(), attr_i32(&e, "id")) {
                     let level = attr_i32(&e, "level").unwrap_or(1);
                     t.skill_list.push((id, level));
                 }
             }
-            // `<parameters><skill name id level/>` — a parameter
-            // SkillHolder (`union_skill`, boss AI skills). Keyed by
-            // its `name` attribute, never merged into `skill_list`.
+            // A skill that an AI script asks for by its `name`. It is not one of the NPC's
+            // normal skills.
             "skill" if in_parameters => {
                 if let (Some(t), Some(pname), Some(id)) =
                     (cur.as_mut(), attr_str(&e, "name"), attr_i32(&e, "id"))
@@ -791,8 +703,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                     t.ai_skill_params.insert(pname, (id, level));
                 }
             }
-            // `<parameters><param name value/>` — a scalar AI
-            // parameter (`despawn_time`, `skill_delay`, …).
+            // A number or text for the AI script, such as `despawn_time`.
             "param" if in_parameters => {
                 if let (Some(t), Some(pname), Some(v)) =
                     (cur.as_mut(), attr_str(&e, "name"), attr_str(&e, "value"))
@@ -800,9 +711,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                     t.ai_params.insert(pname, v);
                 }
             }
-            // Minion references inside `<parameters>` are not templates
-            // — but they *are* this NPC's escort list, so record them
-            // on the parent before skipping the template handling.
+            // An `<npc>` in `<parameters>` is not a new NPC but a minion of this one.
             "npc" if in_parameters => {
                 if in_minions && let (Some(t), Some(id)) = (cur.as_mut(), attr_i32(&e, "id")) {
                     t.minions.push(MinionHolder {
@@ -830,10 +739,9 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                 }
                 t.name = attr_str(&e, "name").unwrap_or_default();
                 t.title = attr_str(&e, "title").unwrap_or_default();
-                // NpcTemplate.set: randomWalk defaults to `!type.equals("Guard")`.
+                // All NPCs except guards walk around by default.
                 t.random_walk = t.type_name != "Guard";
-                // CT_0 `NpcTemplate`: `isAggressive` defaults to true, read only
-                // through `Monster.isAggressive()` (see the field docs).
+                // Monsters attack on sight unless the file says otherwise.
                 t.is_aggressive = t.is_monster();
                 t.server_side_name = attr_bool(&e, "usingServerSideName").unwrap_or(false);
                 t.server_side_title = attr_bool(&e, "usingServerSideTitle").unwrap_or(false);
@@ -858,8 +766,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                     set_f64(&e, "mpRegen", &mut t.base_mp_reg);
                 }
             }
-            // `<attribute><defence fire=… dark=…/>` — the six element
-            // defence bases (PLAN_G19_ATTRIBUTES.md).
+            // The base resistance to the six elements.
             "defence" if in_attribute => {
                 if let Some(t) = cur.as_mut() {
                     for (i, key) in ["fire" as &str, "water", "wind", "earth", "holy", "dark"]
@@ -872,9 +779,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                     }
                 }
             }
-            // `<attribute><attack type value/>` — the attack element.
-            // A handful of templates declare several rows; last wins,
-            // matching a repeated `set` of the same base stat.
+            // The element of the attack. If there are several rows, the last one counts.
             "attack" if in_attribute => {
                 if let (Some(t), Some(ty)) = (cur.as_mut(), attr_str(&e, "type"))
                     && let Some(el) = crate::model::stats::Element::from_xml(&ty)
@@ -912,7 +817,6 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                 if let Some(t) = cur.as_mut()
                     && let Some(v) = attr_f64(&e, "ground")
                 {
-                    // NpcData: `groundWalk <= 0 → 0.1`.
                     t.base_walk_spd = if v <= 0.0 { 0.1 } else { v };
                 }
             }
@@ -1022,7 +926,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
             }
             _ => {}
         }
-        // Self-closing `<npc …/>` (no children) — no End event follows.
+        // A tag without content has no end tag.
         if self_closing
             && name.as_str() == "npc"
             && let Some(t) = cur.take()
@@ -1033,14 +937,13 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
 }
 
 fn finish_template(mut t: NpcTemplate, out: &mut HashMap<i32, NpcTemplate>) {
-    // NpcTemplate.set: `_canMove = baseWalkSpd <= 0.1 || canMove` — the 0.1
-    // walk-speed sentinel (see the `<walk>` branch) means "pinned in place",
-    // but Java ORs it, so it *enables* movement. Kept faithfully.
+    // An NPC with a walking speed of 0.1 or less counts as able to move, whatever `canMove`
+    // says.
     if t.base_walk_spd <= 0.1 {
         t.can_move = true;
     }
-    // CT_0 `FestivalMonster` overrides `isAggressive` to true and
-    // `hasRandomAnimation` to false, whatever its template says.
+    // The monsters of the Festival of Darkness always attack on sight and have no idle
+    // animations.
     if t.type_name == "FestivalMonster" {
         t.is_aggressive = true;
         t.random_animation = false;
@@ -1048,16 +951,11 @@ fn finish_template(mut t: NpcTemplate, out: &mut HashMap<i32, NpcTemplate>) {
     out.insert(t.id, t);
 }
 
-/// `<race>` → `Race` ordinal — playable races *and* the creature-category
-/// values (`UNDEAD`, `BEAST`, …), via the same shared enum
-/// [`crate::enums::Race`] uses for `Player.race`/`respawn.xml`. A playable
-/// race here still never equals a monster's, and vice versa — the ordinals
-/// don't overlap — so extending past the original six playable-only values
-/// doesn't change any existing `npc.race == player.race` comparison.
+/// The number of the race in [`crate::enums::Race`], for a race of the players or a kind of
+/// creature.
 fn parse_race(text: &str) -> Option<i32> {
     let upper = text.to_ascii_uppercase();
-    // "DARKELF" (no underscore) isn't a real `<race>` value on this dist, but
-    // predates this function's move to `Race::from_name` — kept for safety.
+    // Also accept the spelling "DARKELF".
     let normalized = if upper == "DARKELF" {
         "DARK_ELF"
     } else {
@@ -1066,13 +964,8 @@ fn parse_race(text: &str) -> Option<i32> {
     crate::enums::Race::from_name(normalized).map(|r| r.ordinal())
 }
 
-/// An attribute's value with XML entities resolved.
-///
-/// The raw text is not the string: `&amp;` is five characters in the file and
-/// one in the name a player reads. Two attributes on this dist carry one (npc
-/// 1594, "Singer & Dancer Agathion"), and without the unescape they reach both
-/// `NpcInfo` — for a template flagged `usingServerSideName` — and
-/// `l2r-tools sync-npc` still spelled `&amp;`.
+/// The value of an attribute with its XML entities resolved. For example, the file has
+/// `Singer &amp; Dancer Agathion`, and players must see "Singer & Dancer Agathion".
 fn attr_str(e: &quick_xml::events::BytesStart, key: &str) -> Option<String> {
     e.attributes()
         .flatten()
@@ -1124,13 +1017,10 @@ mod tests {
     #[test]
     fn loads_real_dist_files() {
         let data = dist::npcs();
-        // CT_0 `NpcData` loads every `<npc>` under `stats/npcs` (and
-        // `stats/npcs/custom`): 6543 distinct templates on CT_0's datapack
-        // (7081 `<npc>` elements, less the 538 minion references inside
-        // `<parameters><minions>`).
-        assert_eq!(data.len(), 6543, "CT_0 NPC templates");
+        // The files have 7081 `<npc>` tags, and 538 of them are minions.
+        assert_eq!(data.len(), 6543, "NPC templates");
 
-        // Lector (30001, CT_0 30000-30099.xml), hand-checked against the XML.
+        // Lector (30001).
         let t = data.get(30001).expect("npc 30001");
         assert_eq!(t.name, "Lector");
         assert_eq!(t.title, "Trader");
@@ -1151,16 +1041,14 @@ mod tests {
         let g = data.get(20001).expect("npc 20001");
         assert!(g.is_monster());
         assert!(g.is_attackable_class());
-        // <attack random critical> feed the G9 combat formulas.
         assert_eq!(g.base_rnd_dam, 30);
         assert_eq!(g.base_crit_rate, 4.0);
-        // CT_0 passive mobs spell it out: aggroRange 1000, isAggressive=false.
+        // A passive monster also has an aggro range.
         assert_eq!(g.aggro_range, 1000);
         assert!(!g.is_aggressive);
-        // Gora Werewolf (20012) writes `<ai aggroRange clanHelpRange>` with no
-        // isAggressive: CT_0 `NpcTemplate` defaults the flag to true.
+        // Gora Werewolf (20012) has no `isAggressive`, so it attacks on sight. An NPC that
+        // is not a monster does not.
         assert!(data.get(20012).expect("npc 20012").is_aggressive);
-        // So does an `<ai>`-less non-monster stay passive (`Npc.isAggressive`).
         assert!(!data.get(30141).expect("Folk 30141").is_aggressive);
 
         // Goblin (20003): adena 30 to 42 at 70 %, items and herbs, each in its group.
@@ -1172,8 +1060,7 @@ mod tests {
         assert_eq!(first.chance, 70.0);
         let adena = first.items.iter().find(|d| d.item_id == 57).expect("adena");
         assert_eq!((adena.min, adena.max, adena.chance), (30, 42, 100.0));
-        // <spoil> lines land in `drop_list_spoil` (Goblin 20003: Magic Ring
-        // 33.3333%, Recipe: Broad Sword, Charcoal).
+        // Goblin (20003) gives Magic Ring (33.3333 %), Recipe: Broad Sword and Charcoal.
         assert_eq!(goblin.drop_list_spoil.len(), 3);
         let magic_ring = goblin
             .drop_list_spoil
@@ -1186,9 +1073,8 @@ mod tests {
         assert_eq!(data.get(12077).unwrap().corpse_time, Some(1200));
         assert_eq!(g.corpse_time, None);
 
-        // getTemplateByName (admin spawn "Id/Name" input): case-insensitive
-        // exact-name match. "Gremlin" is a real name; several ids share it, so
-        // (like Java) which one is returned is unspecified — assert on the name.
+        // Several monsters are called "Gremlin", so only the name is checked and not the
+        // id.
         assert_eq!(
             data.get_by_name("Gremlin").map(|t| t.name.as_str()),
             Some("Gremlin")
@@ -1217,7 +1103,7 @@ mod tests {
         // Folk 30141 (Talloth) is not a monster of any level.
         assert!(!data.monsters_of_level(70).iter().any(|t| t.id == 30141));
 
-        // getAllNpcStartingWith (A–Z letter buttons): Folk type + name prefix.
+        // The search by first letter only finds NPCs of the kind Folk.
         let t_folk = data.folk_starting_with("T");
         assert!(
             t_folk.iter().any(|t| t.id == 30141),
@@ -1230,7 +1116,7 @@ mod tests {
         );
     }
 
-    /// The one dist file with `<group chance>` drops (Primeval Isle mobs).
+    /// The monsters of Primeval Isle have drops in groups.
     #[test]
     fn grouped_drops_parse() {
         let data = dist::npcs();
@@ -1253,12 +1139,12 @@ mod tests {
     fn drop_index_inverts_drops_and_excludes_adena() {
         let data = dist::npcs();
         let index = data.drop_index();
-        // Adena (57) is on the block list — never indexed.
+        // Adena (57) is on the list of items that are left out.
         assert!(
             !index.contains_key(&57),
             "adena excluded from the drop index"
         );
-        // Goblin (20003) spoils Magic Ring (116) — a spoil entry maps back to it.
+        // Goblin (20003) gives Magic Ring (116) when it is spoiled.
         let ring = index.get(&116).expect("Magic Ring indexed");
         let goblin_spoil = ring
             .iter()
@@ -1280,19 +1166,14 @@ mod tests {
     #[test]
     fn status_flags_parse() {
         let data = dist::npcs();
-        // Life Control Tower 13003 (CT_0 13000-13099.xml):
-        // <status attackable="false" undying="true" canMove="false"/>.
+        // A Life Control Tower.
         let t = data.get(13003).expect("npc 13003");
         assert!(!t.attackable);
         assert!(!t.can_move);
     }
 
-    /// An NPC whose `<parameters>` nests `<minions><npc .../></minions>` must
-    /// still parse fully: the minion references are not templates, so they must
-    /// not overwrite the parent's `cur` (which used to swallow the parent's
-    /// whole body — stats *and* the `<dropLists>` that follow `<parameters>`).
-    /// Raid boss 25001 (Greyclaw Kutus, CT_0 25000-25099.xml) declares
-    /// minions 25002 x3 / 25003 x1 then a 3-group drop list.
+    /// The minions of a leader must not end the leader's own template. Greyclaw Kutus
+    /// (25001) has two kinds of minions, followed by its drops.
     #[test]
     fn npc_with_nested_minions_keeps_its_body_and_drops() {
         let data = dist::npcs();
@@ -1324,7 +1205,6 @@ mod tests {
 mod clan_tests {
     use crate::data::dist;
 
-    /// The `<minions>` parse, against the real datapack.
     #[test]
     fn parses_minions_from_dist() {
         let data = dist::npcs();
@@ -1339,8 +1219,6 @@ mod clan_tests {
         assert!(!boss.minions.is_empty(), "3404 must carry its escort");
     }
 
-    /// The `<clanList>` parse, against the real datapack — a fixture would
-    /// agree with whatever the parser does.
     #[test]
     fn parses_clans_and_guards_from_dist() {
         let data = dist::npcs();
@@ -1372,11 +1250,7 @@ mod clan_tests {
 mod race_tests {
     use crate::data::dist;
 
-    /// `<race>` parses to the `Race` ordinal for both the five playable races
-    /// (the Newbie Guides' own-race gate reads this field) and the
-    /// creature-category values (G19's `AttackTrait`/`*_WEAKNESS` reads
-    /// those) — the ordinals never collide, so a monster's race still never
-    /// equals a player's.
+    /// The Newbie Guides have a race of the players, and monsters have a kind of creature.
     #[test]
     fn parses_playable_races_from_dist() {
         let data = dist::npcs();

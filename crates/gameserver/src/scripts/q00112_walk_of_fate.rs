@@ -1,5 +1,4 @@
-//! Walk of Fate (112) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00112_WalkOfFate/Q00112_WalkOfFate.java`.
+//! Quest 112: Walk of Fate.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

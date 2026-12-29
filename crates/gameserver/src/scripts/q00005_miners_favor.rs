@@ -1,5 +1,4 @@
-//! Miner's Favor (5) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00005_MinersFavor/Q00005_MinersFavor.java`.
+//! Quest 5: Miner's Favor.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -83,7 +82,11 @@ impl QuestScript for Q00005MinersFavor {
             && ctx.has_quest_items(&[BOLTERS_SMELLY_SOCKS])
         {
             ctx.take_items(BOLTERS_SMELLY_SOCKS, -1);
-            give_errand_item(ctx, MINERS_PICK, &[MINING_BOOTS, BOOMBOOM_POWDER, REDSTONE_BEER]);
+            give_errand_item(
+                ctx,
+                MINERS_PICK,
+                &[MINING_BOOTS, BOOMBOOM_POWDER, REDSTONE_BEER],
+            );
         }
         Some(htmltext)
     }

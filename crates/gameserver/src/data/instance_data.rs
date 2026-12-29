@@ -1,7 +1,5 @@
-//! Port of `data/xml/InstanceData` — the `data/instances/**/*.xml` templates
-//! (Java `InstanceManager.load` + `InstanceTemplate`). A template describes a
-//! private world: its doors, spawn groups, the enter/exit locations, and the
-//! activity / empty-destroy timers.
+//! Templates of instances (`data/instances/**/*.xml`). A template describes a private copy
+//! of a place: its doors and monsters, where players enter and leave, and when it closes.
 
 use std::collections::HashMap;
 
@@ -40,19 +38,17 @@ pub enum ExitType {
     Fixed(i32, i32, i32),
 }
 
-/// A parsed instance template (Java `InstanceTemplate`).
+/// One instance template.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct InstanceTemplate {
     pub id: i32,
-    /// The `name` attribute, or `None` when absent (Java's field defaults to
-    /// "UnknownInstance"); cosmetic, shown only in the GM instance panel.
+    /// The name, shown only in the GM panel.
     pub name: Option<String>,
-    /// `maxWorlds` — concurrent copies allowed, or -1 for unlimited.
+    /// How many copies can exist at once, or -1 for no limit.
     pub max_worlds: i32,
-    /// `<time duration>` — how long the instance stays up, in minutes (0 = none).
+    /// How long the instance stays open, in minutes. 0 if there is no limit.
     pub duration_min: i32,
-    /// `<time empty>` — how many minutes an emptied instance lingers before
-    /// teardown (Java `TimeUnit.MINUTES`).
+    /// How many minutes an empty instance stays open (`<time empty>`).
     pub empty_destroy_min: i32,
     /// `<enter>` location the party is teleported to.
     pub enter: Option<(i32, i32, i32)>,
@@ -61,7 +57,7 @@ pub struct InstanceTemplate {
     pub groups: Vec<SpawnGroup>,
 }
 
-/// Every instance template, by id (Java `InstanceManager._instanceTemplates`).
+/// All instance templates by id.
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct InstanceData {
     by_id: HashMap<i32, InstanceTemplate>,
@@ -93,7 +89,7 @@ impl InstanceData {
         self.by_id.get(&id)
     }
 
-    /// Every template (unordered) — the GM instance panel sorts/filters these.
+    /// All templates, in no fixed order.
     pub fn iter(&self) -> impl Iterator<Item = &InstanceTemplate> {
         self.by_id.values()
     }
@@ -222,7 +218,7 @@ fn handle_open(
         "group" => {
             *group = Some(SpawnGroup {
                 name: attr_str(e, "name").unwrap_or_default(),
-                // Java defaults `spawnByDefault` to true.
+                // Spawns appear by default.
                 spawn_by_default: attr_str(e, "spawnByDefault").as_deref() != Some("false"),
                 npcs: Vec::new(),
             });
@@ -251,9 +247,7 @@ mod tests {
     #[test]
     fn loads_the_real_instance_templates() {
         let data = InstanceData::load_from(ROOT);
-        // CT_0 ships two templates under `data/instances` (read recursively,
-        // as CT_0 `InstanceManager.load` does): `Coliseum.xml` (3049) and
-        // `custom/ctf_event.xml` (3050).
+        // Two templates: the Coliseum (3049) and the CTF event (3050).
         assert_eq!(data.len(), 2, "Coliseum + the custom CTF event");
 
         // The Coliseum (3049): a FIXED exit, four doors, no spawn groups, no

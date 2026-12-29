@@ -4,17 +4,15 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// Port of `serverpackets/ActionFailed.STATIC_PACKET` — the "request consumed"
-/// terminator Java sends after (almost) every `Action`/movement request,
-/// success or not. Interlude layout: opcode only, no body.
+/// Tells the client that its request is done (0x25), whether it worked or not. Without it
+/// the client keeps waiting. It has no content.
 pub fn action_failed() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ACTION_FAIL);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/NetPing` — CT_0's answer to `RequestNetPing`: the
-/// current game time (game-minutes, `GameTimeTaskManager.getGameTime`).
+/// The answer to the client's ping (0xD3), with the time of the game's day in minutes.
 pub fn net_ping(game_time: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::NET_PING);
@@ -22,8 +20,7 @@ pub fn net_ping(game_time: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ValidateLocation` — the server's "you are actually
-/// here" correction to a drifted client (`ValidatePosition` reply).
+/// Tells the client where a creature really is (0x61), when the client is too far off.
 pub fn validate_location(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::VALIDATE_LOCATION);
@@ -35,7 +32,7 @@ pub fn validate_location(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -
     w.into_bytes()
 }
 
-/// Port of `serverpackets/StopMove`.
+/// A creature stops at this position (0x47).
 pub fn stop_move(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::STOP_MOVE);
@@ -47,8 +44,7 @@ pub fn stop_move(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -> Vec<u8
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ChangeMoveType` — walk/run toggle broadcast (Java
-/// `Creature.setRunning`/`setWalking`).
+/// A creature starts to walk or run (0x2E).
 pub fn change_move_type(object_id: i32, running: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::CHANGE_MOVE_TYPE);
@@ -58,9 +54,8 @@ pub fn change_move_type(object_id: i32, running: bool) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ObservationEnter` (`OBSERVATION_MODE`) — put the
-/// client into spectator mode looking at `(x, y, z)`. The three trailing
-/// bytes (0, 0xc0, 0) are Java constants, sent verbatim.
+/// Lets the client watch the place at `(x, y, z)` with a free camera (0xDF). The last three
+/// bytes are always 0, 0xC0 and 0.
 pub fn observation_mode(x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::OBSERVATION_MODE);
@@ -73,8 +68,7 @@ pub fn observation_mode(x: i32, y: i32, z: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ObservationExit` (`OBSERVATION_RETURN`) — leave spectator mode, back at
-/// `(x, y, z)`.
+/// Ends the free camera and brings the player back to `(x, y, z)` (0xE0).
 pub fn observation_return(x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::OBSERVATION_RETURN);
@@ -84,9 +78,7 @@ pub fn observation_return(x: i32, y: i32, z: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/MoveToPawn` — "walk toward that creature, stopping
-/// at `distance`" (chasing/follow movement; plain destination moves use
-/// `MoveToLocation`).
+/// A creature follows another one and stops at `distance` (0x60).
 pub fn move_to_pawn(
     object_id: i32,
     target_object_id: i32,
@@ -112,8 +104,7 @@ pub fn move_to_pawn(
     w.into_bytes()
 }
 
-/// Port of `serverpackets/TeleportToLocation` (fade-style, like Java's
-/// constant 0).
+/// Teleports a creature (0x28), with the screen fading out.
 pub fn teleport_to_location(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TELEPORT_TO_LOCATION);
@@ -126,12 +117,9 @@ pub fn teleport_to_location(object_id: i32, x: i32, y: i32, z: i32, heading: i32
     w.into_bytes()
 }
 
-/// Port of `serverpackets/Ride` — mount / dismount broadcast. `ride_type` is the
-/// `MountType` ordinal (0 none, 1 strider, 2 wyvern); `mount_npc_id` is
-/// sent as `+ 1_000_000` *unconditionally* — Java's ctor is a bare
-/// `player.getMountNpcId() + 1000000`, so a dismount (npc id 0) puts 1000000 on
-/// the wire, not 0. The `CharInfo` mount field, by contrast, does have Java's
-/// `== 0 ? 0` guard; the two are not the same expression.
+/// A player mounts or gets off (0x86). `ride_type` is 0 for none, 1 for a strider and 2 for
+/// a wyvern. The NPC id is always sent plus 1,000,000, even for 0. `CharInfo` sends 0 in
+/// that case.
 pub fn ride(
     object_id: i32,
     mounted: bool,
@@ -153,12 +141,8 @@ pub fn ride(
     w.into_bytes()
 }
 
-/// Port of `serverpackets/MoveToLocation` with an explicit destination —
-/// unlike `enter_world::move_to_location` (which always sends dest==current
-/// for the enter-world burst), this is the real move-start packet, broadcast
-/// once to the mover *and* other known players (the client only starts
-/// walking on the server's confirmation; Java's `Player.broadcastPacket`
-/// includes self).
+/// A creature starts to move (0x01). The moving player gets it too, because the client only
+/// starts walking when the server says so.
 pub fn move_to_location(
     object_id: i32,
     dest_x: i32,
@@ -180,11 +164,9 @@ pub fn move_to_location(
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ExServerPrimitive` (FE:24) — the debug drawing
-/// packet (`//debug` doors/geodata/movement visualizers). `name` keys the
-/// drawing client-side: re-sending the same name replaces the previous
-/// geometry, which is how a drawing is moved or cleared (a single
-/// zero-length black line at z −16000 is Java's "erase" idiom).
+/// Draws lines and points in the world, for the `//debug` commands (0xFE 0x24). A new
+/// drawing with the same `name` replaces the old one. To erase one, send a single black
+/// line without a length, at a height of -16000.
 pub fn ex_server_primitive(
     name: &str,
     x: i32,
@@ -199,7 +181,7 @@ pub fn ex_server_primitive(
     w.write_i32(x);
     w.write_i32(y);
     w.write_i32(z);
-    w.write_i32(65535); // display range/angle (Java constant)
+    w.write_i32(65535); // display range/angle
     w.write_i32(65535);
     w.write_i32(lines.len() as i32);
     for &(rgb, (x1, y1, z1), (x2, y2, z2)) in lines {
@@ -219,9 +201,7 @@ pub fn ex_server_primitive(
     w.into_bytes()
 }
 
-/// Port of `serverpackets/StartRotation` — the client-side spin `Bluff`
-/// (Blinding Blow 321, Bluff 358) plays before the target snaps to its new
-/// heading. `side` is 1 (clockwise) in every ported caller, `speed` 65535.
+/// A creature starts to turn (0x62), as when Bluff (358) hits it. `side` 1 is clockwise.
 pub fn start_rotation(object_id: i32, degree: i32, side: i32, speed: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::BEGIN_ROTATION);
@@ -232,8 +212,7 @@ pub fn start_rotation(object_id: i32, degree: i32, side: i32, speed: i32) -> Vec
     w.into_bytes()
 }
 
-/// Port of `serverpackets/StopRotation` — the settle half of the pair above.
-/// The trailing byte is Java's own unexplained `writeByte(0)`.
+/// A creature stops turning (0x63). The last byte is always 0.
 pub fn stop_rotation(object_id: i32, degree: i32, speed: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::STOP_ROTATION);

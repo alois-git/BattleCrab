@@ -1,5 +1,4 @@
-//! Registration (CT_0 `Olympiad.registerNoble` / `unRegisterNoble` /
-//! `removeDisconnectedCompetitor`) and the waiting-list counts.
+//! Registering for a match and leaving the list again.
 
 use super::REGISTRATION_CLOSES_BEFORE_END_MS;
 use crate::game_loop::helpers::send_message_to_player;
@@ -24,7 +23,7 @@ pub(crate) enum Registration {
     NoPoints,
 }
 
-/// `Olympiad.registerNoble`: join the classed or non-classed waiting list.
+/// Puts a noble on the waiting list, for a match against the same class or against any.
 pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType) -> Registration {
     let Some((name, class_id, base_class_id, is_noble, cursed_weapon_id, on_event)) =
         world.objects.get_component::<Player>(&object_id).map(|p| {
@@ -116,7 +115,6 @@ pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType)
         );
         return Registration::Refused;
     }
-    // `isRegisteredInComp`: on a list, or already picked for a game.
     if world.olympiad.is_registered(object_id) || world.olympiad.is_in_competition(object_id) {
         send_sm(
             world,
@@ -173,7 +171,6 @@ pub(super) fn has_room_to_fight(world: &World, object_id: i32) -> bool {
         && weight::current_penalty(world, object_id) < MAX_WEIGHT_PENALTY
 }
 
-/// `Olympiad.unRegisterNoble`: leave the waiting list.
 pub(crate) fn unregister(world: &mut World, object_id: i32) -> bool {
     let is_noble = world
         .objects
@@ -220,9 +217,8 @@ pub(crate) fn unregister(world: &mut World, object_id: i32) -> bool {
     true
 }
 
-/// `Olympiad.removeDisconnectedCompetitor`, run when a player leaves the
-/// world: a fighter already in the stadium is marked disconnected, and the
-/// player leaves any waiting list without a message.
+/// A player leaves the world. A fighter in a stadium counts as disconnected, and everyone
+/// else is taken off the list.
 pub(crate) fn remove_disconnected_competitor(world: &mut World, object_id: i32) {
     for m in &mut world.olympiad.matches {
         if m.in_arena {
@@ -236,8 +232,8 @@ pub(crate) fn remove_disconnected_competitor(world: &mut World, object_id: i32) 
     world.olympiad.remove_registration(object_id);
 }
 
-/// `Olympiad.getWaitingList`: `[classed, non-classed]` waiting counts, or
-/// `None` outside the competition period.
+/// How many wait for a match, as `(same class, any class)`. `None` outside the hours of the
+/// matches.
 pub(crate) fn waiting_list(world: &World) -> Option<(usize, usize)> {
     if !world.olympiad.in_comp_period {
         return None;

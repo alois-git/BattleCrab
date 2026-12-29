@@ -1,6 +1,6 @@
-//! Possessor of a Precious Soul - 3 (246) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00246_PossessorOfAPreciousSoul3/Q00246_PossessorOfAPreciousSoul3.java`,
-//! with the party drops of the C4 server.
+//! Quest 246: Possessor of a Precious Soul - 3.
+//!
+//! The party drops are as on the official C4 server.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -25,7 +25,11 @@ pub struct Q00246PossessorOfAPreciousSoul3;
 
 /// Barakiel's rain song for one player at cond 4.
 fn rain_song(ctx: &mut QuestCtx) {
-    if ctx.has_qs() && ctx.is_cond(4) && ctx.is_subclass_active() && !ctx.has_quest_items(&[RAIN_SONG]) {
+    if ctx.has_qs()
+        && ctx.is_cond(4)
+        && ctx.is_subclass_active()
+        && !ctx.has_quest_items(&[RAIN_SONG])
+    {
         ctx.give_items(RAIN_SONG, 1);
         ctx.set_cond(5, true);
     }
@@ -132,7 +136,9 @@ impl QuestScript for Q00246PossessorOfAPreciousSoul3 {
                         1 => htmltext = "31741-01.htm".into(),
                         2 => htmltext = "31741-03.htm".into(),
                         3 => {
-                            if ctx.has_quest_items(&[WATERBINDER]) && ctx.has_quest_items(&[EVERGREEN]) {
+                            if ctx.has_quest_items(&[WATERBINDER])
+                                && ctx.has_quest_items(&[EVERGREEN])
+                            {
                                 htmltext = "31741-04.htm".into();
                             }
                         }

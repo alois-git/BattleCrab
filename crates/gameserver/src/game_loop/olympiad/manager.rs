@@ -1,6 +1,4 @@
-//! The Grand Olympiad Manager (CT_0 `entity/actor/instance/OlympiadManager`):
-//! its `OlympiadDesc`, `OlympiadNoble` and `Olympiad` links, serving
-//! `html/olympiad/`.
+//! The pages of the Grand Olympiad Manager (`html/olympiad/`).
 
 use super::UNCLAIMED_POINTS_VAR;
 use super::matches::STADIUMS;
@@ -17,7 +15,7 @@ const HERO_MULTISELL: i32 = 103;
 const RANKING_ROWS: usize = 15;
 /// What an empty stadium's title shows: the client string 906.
 const NO_MATCH_TITLE: &str = "\\&$906;";
-/// The classes with a ranking page (CT_0 also lists Kamael ids absent here).
+/// The classes with a ranking page.
 const RANKED_CLASSES: std::ops::RangeInclusive<i32> = 88..=118;
 /// The class level a noble needs to use the menu (a 3rd class).
 const THIRD_CLASS_LEVEL: i32 = 3;
@@ -50,8 +48,7 @@ fn send_page(
     send_npc_html(world, client_id, npc, &html);
 }
 
-/// `OlympiadManager.onBypassFeedback`. Returns `false` for a command that is
-/// not one of the manager's, to fall through to the ordinary NPC links.
+/// Handles the links of the Olympiad manager. Returns false for anything else.
 pub(crate) fn npc_bypass(
     world: &mut World,
     client_id: u32,
@@ -174,8 +171,6 @@ fn noble_menu(world: &mut World, client_id: u32, player: i32, npc: i32, arg: &st
             );
         }
         9 => {
-            // `getLastNobleOlympiadPoints`: the noble's points at the end of
-            // the last round.
             let name = world
                 .objects
                 .get_component::<Player>(&player)
@@ -231,7 +226,6 @@ fn olympiad_menu(world: &mut World, client_id: u32, player: i32, npc: i32, arg: 
     let (kind, tail) = arg.split_once('_').unwrap_or((arg, ""));
     match kind {
         "1" => {
-            // `getMatchList`: the matches whose fighters are in the stadium.
             let fill: Vec<(String, String)> = (0..STADIUMS.len())
                 .map(|i| {
                     let title = world

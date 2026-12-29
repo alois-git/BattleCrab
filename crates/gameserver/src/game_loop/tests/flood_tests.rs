@@ -1,7 +1,4 @@
-//! `FloodProtector.ini` end-to-end: the dispatch gate, the GM bypass and the
-//! punishment arms, driven through `on_packet` rather than the counter's own
-//! API — the counter is unit-tested in `game_loop::client::flood`, what these pin is
-//! that it is actually *wired* to every packet Java protects.
+//! The limits of `FloodProtector.ini`, tested with real packets.
 
 use super::*;
 use crate::config::flood_protector::{FloodAction, FloodProtectorsConfig};
@@ -9,8 +6,7 @@ use crate::game_loop::client::flood;
 use crate::network::client_packets::ex_opcodes as exop;
 use commons::config::PropertiesParser;
 
-/// Overwrite the world's flood config from an ini body, so a test sets exactly
-/// the keys it cares about and inherits Java's code defaults for the rest.
+/// Sets the flood settings from the text of an ini file. Missing keys use their defaults.
 fn set_flood_config(world: &mut World, ini: &str) {
     world.cfg.flood_protector = FloodProtectorsConfig::from_parser(
         &PropertiesParser::from_content("FloodProtector.ini", ini),
@@ -52,8 +48,6 @@ fn a_second_action_inside_the_window_is_dropped() {
     );
 }
 
-/// Java's `PlayerCondOverride.FLOOD_CONDITIONS` escape hatch — a GM is never
-/// rate-limited. `is_gm()` stands in for the cond-override table here.
 #[test]
 fn a_gm_is_exempt_from_the_gate() {
     let (mut world, ..) = admin_world();
@@ -117,8 +111,7 @@ fn flooding_one_slot_does_not_gate_another() {
     );
 }
 
-/// `PunishmentType = kick` closes the connection once `PunishmentLimit`
-/// refusals pile up inside one interval (Java `kickPlayer`).
+/// `PunishmentLimit` refusals within one interval close the connection.
 #[test]
 fn the_kick_punishment_drops_the_session() {
     let (mut world, ..) = test_world();
@@ -148,8 +141,6 @@ fn the_kick_punishment_drops_the_session() {
     );
 }
 
-/// `PunishmentType = ban` records an ACCOUNT/BAN punishment for the flooding
-/// account (Java `banAccount`).
 #[test]
 fn the_ban_punishment_records_an_account_ban() {
     let (mut world, ..) = test_world();
@@ -189,8 +180,7 @@ fn the_ban_punishment_records_an_account_ban() {
 /// and the `0xD0` envelope itself must not be charged separately.
 #[test]
 fn the_ex_packet_path_is_gated_by_sub_opcode() {
-    // CT_0's only ex-packet flood gate: `RequestExEnchantSkill` →
-    // `PlayerAction` (Interlude has no mail, so no SendMail ex packet).
+    // `RequestExEnchantSkill` is the only extended packet with a limit.
     assert_eq!(
         flood::action_for_ex_opcode(exop::REQUEST_EX_ENCHANT_SKILL),
         Some(FloodAction::PlayerAction)
@@ -215,10 +205,7 @@ fn the_ex_packet_path_is_gated_by_sub_opcode() {
     );
 }
 
-/// The shipped `dist/game/config/FloodProtector.ini`, end to end: a legitimate
-/// sequence *is* throttled under the real values, and the window really does
-/// reopen. This is the case the (deliberately protector-less) game-loop
-/// fixtures no longer cover, so it is pinned here against the actual file.
+/// Uses the real `FloodProtector.ini`, because the other tests run without limits.
 #[test]
 fn the_dist_config_throttles_a_burst_and_then_reopens() {
     let (mut world, ..) = test_world();
@@ -256,23 +243,21 @@ fn the_dist_config_throttles_a_burst_and_then_reopens() {
     }
 }
 
-/// `FloodProtectorSubclass` is the one Java call site driven from a bypass
-/// rather than a packet (`GuildMaster` cases 4/5/7), so the opcode table
-/// cannot reach it — it is wired by hand and must still hold.
+/// This limit applies to a command of the village master and not to a packet, so the opcode
+/// table does not cover it.
 #[test]
 fn the_subclass_bypass_is_rate_limited() {
     let (mut world, ..) = test_world();
     set_flood_config(&mut world, "FloodProtectorSubclassInterval = 6000\n");
     let mut rx = ingame_player(&mut world, 1, 5008, 0, 0, 0);
-    // The GuildMaster pages live in the real datapack.
+    // The pages of the village master are real files.
     world.data.root = crate::data::DIST_GAME.to_string();
     add_test_npc(&mut world, 9008, 30026, "VillageMaster", 70, 20, 0, 0);
     world.objects.add_components(&5008, LastFolkNpc(9008));
     drain(&mut rx);
 
-    // Case 5 (change class) targeting the class the character is already on:
-    // Java answers with `SubClass_Current.htm`, so an allowed call always
-    // replies — which makes "no reply" a clean signal that the gate fired.
+    // Changing to the current class always opens a page, so no answer means that the limit
+    // refused the command.
     let bypass = "Script GuildMaster Subclass 5 0";
     bypass_from_open_page(&mut world, 1, bypass);
     assert!(
@@ -287,9 +272,8 @@ fn the_subclass_bypass_is_rate_limited() {
     );
 }
 
-/// The protectors hang off the connection, not the player: Java keeps them on
-/// `GameClient`, so bouncing to character select and back must not hand the
-/// client a fresh budget.
+/// The limits belong to the connection, so going back to the character selection does not
+/// reset them.
 #[test]
 fn the_flood_budget_survives_a_state_transition() {
     let (mut world, ..) = test_world();

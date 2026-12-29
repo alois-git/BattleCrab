@@ -2,12 +2,8 @@
 
 use super::super::*;
 
-/// The Test-of-the-Summoner (230) arcana-duel primitive, end to end: a
-/// servitor's blow reaches `on_attack` marked `is_summon`, the quest sends the
-/// rival NPC back at the servitor (`make_npc_attack`), and the servitor's kill
-/// is credited to the owner in `on_kill` (VICTORY). Proves the pieces the
-/// deferred Q230 needs — `attack_is_summon`, `owner_servitor`, `make_npc_attack`,
-/// `is_oid_dead` — cooperate over real servitor combat.
+/// The duel of the Test of the Summoner (230). A hit by the summon reaches the quest, the
+/// opponent attacks the summon, and the summon's kill counts for its owner.
 #[test]
 fn servitor_arcana_duel_round_trip() {
     const OPPONENT: i32 = 27102; // Pako the Cat
@@ -131,7 +127,7 @@ fn servitor_arcana_duel_round_trip() {
         .is_some_and(|a| a.0.contains_key(&servitor));
     assert!(seeded, "the rival strikes back at the servitor");
 
-    // A foul: the owner (not their summon) hits the rival → it quits (deleted).
+    // It is a foul when the owner attacks instead of the summon, and the opponent leaves.
     add_test_npc(
         &mut world,
         NPC_OID + 6,

@@ -1,6 +1,5 @@
-//! Monster Race Track (G26.5) — the pure race math (speed roll + winner, odds),
-//! the `MonRaceInfo` packet shape, and the 1-second race-cycle state machine.
-//! Betting + payout via the RaceManager NPC are slice 4.
+//! The Monster Race Track: speeds, winner and odds, the `MonRaceInfo` packet, and the race
+//! cycle that advances every second.
 
 use super::*;
 use crate::game_loop::character::inventory;
@@ -63,14 +62,10 @@ fn mon_race_info_has_the_expected_wire_shape() {
     let pkt = server_packets::mon_race_info(0, 15322, &monsters, &speeds);
 
     assert_eq!(pkt[0], server_packets::opcodes::MON_RACE_INFO);
-    // header (op + 2 codes + count) + 8 * (8 ints + 2 doubles + 1 int + 20 bytes
-    // + CT_0's trailing int)
+    // The header, then 8 monsters with 8 ints, 2 doubles, 1 int, 20 bytes and 1 int each.
     assert_eq!(pkt.len(), 13 + 8 * (32 + 16 + 4 + 20 + 4));
 }
 
-// --- The 1-second race-cycle state machine (slice 3b) ---
-
-/// A test world with the race enabled (dist ships it off), race #1.
 fn race_world() -> World {
     let (mut world, _tx, _rx, _link) = test_world();
     world.cfg.general.allow_race = true;
@@ -140,8 +135,6 @@ fn a_disabled_race_is_inert() {
     assert_eq!(world.monster_race.state, RaceState::RaceEnd); // unchanged default
     assert!(world.scheduler.pending_tasks_for_test().is_empty());
 }
-
-// --- Betting + payout + persistence (slice 4) ---
 
 use crate::model::inventory::Inventory;
 use crate::model::monster_race::HistoryInfo;

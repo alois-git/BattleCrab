@@ -6,10 +6,7 @@ use crate::model::Player;
 use crate::network::server_packets;
 use crate::session::ClientSession;
 use crate::world::World;
-/// Send one packet to a connected client — Java `GameClient.sendPacket`.
-///
-/// A direct `clients` lookup. Prefer this over [`send_to_player`] whenever the
-/// handler already holds the client id, which packet handlers always do.
+/// Sends a packet to a client.
 pub(crate) fn send_to_client(world: &World, client_id: u32, packet: Vec<u8>) {
     if let Some(&opcode) = packet.first() {
         crate::game_loop::client::dispatch::log_server_packet(world, opcode);
@@ -19,13 +16,8 @@ pub(crate) fn send_to_client(world: &World, client_id: u32, packet: Vec<u8>) {
     }
 }
 
-/// Send one packet to the client driving `player_object_id` — Java
-/// `Player.sendPacket`. No-op when that player is offline.
-///
-/// Keyed by **object id**, resolved through [`client_for_player`]'s reverse
-/// index. Both this and [`send_to_client`] are O(1) now; prefer the latter
-/// when the client id is already in hand, and reach for this when all you have
-/// is the object id (scheduled tasks, effects resolved against a target).
+/// Sends a packet to a player, if online. Use [`send_to_client`] if you already have the
+/// client id.
 pub(crate) fn send_to_player(world: &World, player_object_id: i32, packet: Vec<u8>) {
     if let Some(cid) = client_for_player(world, player_object_id) {
         send_to_client(world, cid, packet);
@@ -46,8 +38,7 @@ pub(crate) fn send_sm_to_client(
     );
 }
 
-/// `SystemMessage` to a player by object id — the scanning counterpart of
-/// [`send_sm_to_client`]. Pass `&[]` when the message takes no parameters.
+/// Sends a system message to a player, found by object id.
 pub(crate) fn send_sm_to_player(
     world: &World,
     player_object_id: i32,
@@ -61,22 +52,17 @@ pub(crate) fn send_sm_to_player(
     );
 }
 
-/// A **bare** `SystemMessage` — one that takes no substitution parameters — to
-/// a connected client. Most system messages are bare, so this saves the `&[]`
-/// at the call site; reach for [`send_sm_to_client`] when there are params.
+/// Sends a system message without parameters.
 pub(crate) fn send_sm_bare_to_client(world: &World, client_id: u32, message_id: i16) {
     send_sm_to_client(world, client_id, message_id, &[]);
 }
 
-/// A bare `SystemMessage` to a player by object id — the object-id counterpart
-/// of [`send_sm_bare_to_client`].
+/// Sends a system message without parameters to a player, found by object id.
 pub(crate) fn send_sm_bare_to_player(world: &World, player_object_id: i32, message_id: i16) {
     send_sm_to_player(world, player_object_id, message_id, &[]);
 }
 
-/// Java `Player.sendMessage(String)` — free text delivered as the `$s1` system
-/// message, the only way the client renders an arbitrary string as a message
-/// line.
+/// Sends free text, which appears as a system message in the chat window.
 pub(crate) fn send_message(world: &World, client_id: u32, text: &str) {
     send_sm_to_client(
         world,
@@ -86,7 +72,7 @@ pub(crate) fn send_message(world: &World, client_id: u32, text: &str) {
     );
 }
 
-/// [`send_message`] by player object id — Java `Player.sendMessage(String)`.
+/// [`send_message`] by the object id of the player.
 pub(crate) fn send_message_to_player(world: &World, player_object_id: i32, text: &str) {
     send_sm_to_player(
         world,
@@ -96,17 +82,14 @@ pub(crate) fn send_message_to_player(world: &World, player_object_id: i32, text:
     );
 }
 
-/// Java `Broadcast.toAllOnlinePlayers(text, false)` — a yellow announcement
-/// line to every player in the world.
+/// Shows an announcement to every player online.
 pub(crate) fn announce_to_all_online(world: &World, text: &str) {
     let packet = server_packets::creature_say(0, crate::enums::ChatType::Announcement, "", text);
     world.broadcast_to_all_online(&packet);
 }
 
-/// The full `SkillList` packet for an in-world player — their skill book plus
-/// any transiently-granted clan skills (Java `sendSkillList`). `None` when the
-/// object carries no skill book (not a live player). The single funnel every
-/// `SkillList` resend goes through, so clan skills never fall off the list.
+/// Builds the list of all skills of a player, including those from the clan and from items.
+/// `None` if this is not a player in the world.
 pub(crate) fn skill_list_packet(world: &World, object_id: i32) -> Option<Vec<u8>> {
     use crate::model::components::skills::{ClanSkills, OptionSkills, SkillBook, SkillEnchants};
     let book = world.objects.get_component::<SkillBook>(&object_id)?;
@@ -140,10 +123,7 @@ pub(crate) fn skill_list_packet(world: &World, object_id: i32) -> Option<Vec<u8>
     ))
 }
 
-/// Send a fresh `EtcStatusUpdate` to one player, built from their current state
-/// (expertise grade penalties + silence/message-refusal), mirroring Java's
-/// `sendPacket(new EtcStatusUpdate(this))` which reads it all off the player.
-/// This is what redraws the grade-penalty and chat-block icons.
+/// Updates the status icons of the player, such as the grade penalty and the blocked chat.
 pub(crate) fn send_etc_status_update(world: &World, client_id: u32, object_id: i32) {
     use crate::model::components::player::AdminFlags;
     use crate::model::components::stats::ExpertisePenalty;
@@ -152,8 +132,8 @@ pub(crate) fn send_etc_status_update(world: &World, client_id: u32, object_id: i
         .get_component::<ExpertisePenalty>(&object_id)
         .copied()
         .unwrap_or_default();
-    // Java `EtcStatusUpdate._mask` bit 0x01 = message-refusal OR chat-ban OR
-    // silence; the chat-block icon is the union.
+    // The icon for blocked chat appears if the player refuses messages, is banned from chat
+    // or is silenced.
     let silence = world
         .objects
         .get_component::<AdminFlags>(&object_id)
@@ -181,8 +161,7 @@ pub(crate) fn send_etc_status_update(world: &World, client_id: u32, object_id: i
     }
 }
 
-/// The clean logout teardown for a player (Java `Disconnection.of`): persist,
-/// despawn, drop the session.
+/// Saves the player, removes the character from the world and closes the connection.
 pub(crate) fn disconnect_player(world: &mut World, target: i32) {
     let Some(tcid) = client_for_player(world, target) else {
         return;
@@ -193,10 +172,8 @@ pub(crate) fn disconnect_player(world: &mut World, target: i32) {
     }
 }
 
-/// Java `Disconnection.of(client).defaultSequence(LeaveWorld)`, which works in
-/// every connection state. An in-game client goes through the full teardown
-/// (persist + despawn); anything earlier just gets the packet and has its
-/// session dropped, which closes the socket when the outbound sender goes.
+/// Closes the connection of a client in any state. A character in the world is saved and
+/// removed first.
 pub(crate) fn kick_client(world: &mut World, client_id: u32) {
     match world.player_oid(client_id) {
         Some(oid) => disconnect_player(world, oid),
@@ -207,23 +184,16 @@ pub(crate) fn kick_client(world: &mut World, client_id: u32) {
         }
     }
 }
-/// Java `client.sendPacket(ActionFailed.STATIC_PACKET)` — the bare "I am not
-/// doing that" reply, and the single most-sent packet in the port.
+/// Tells the client that its action was refused.
 ///
-/// It is not optional politeness: the client arms a local "request in flight"
-/// lock the moment it sends an action, and only a reply releases it. A handler
-/// that returns without one leaves the player unable to click anything until
-/// the next server packet happens to arrive. Every early return in a request
-/// handler owes the client one of these.
-///
-/// [`send_sm_and_action_failed`] is the variant that explains *why* first.
+/// Every handler that refuses an action must send this. The client waits for an answer
+/// after each action, and until then the player cannot click anything else.
+/// [`send_sm_and_action_failed`] also tells the reason.
 pub(crate) fn send_action_failed(world: &World, client_id: u32) {
     send_to_client(world, client_id, server_packets::action_failed());
 }
 
-/// Send a `SystemMessage` + `ActionFailed` to one client — the standard
-/// "request rejected" reply shape all over `Player.useMagic` /
-/// `SkillCaster.checkUseConditions`.
+/// Tells a client that its request was refused.
 pub(crate) fn send_sm_and_action_failed(
     world: &World,
     client_id: u32,

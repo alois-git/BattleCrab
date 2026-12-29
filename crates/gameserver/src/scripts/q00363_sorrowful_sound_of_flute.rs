@@ -1,5 +1,4 @@
-//! Sorrowful Sound of Flute (363) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00363_SorrowfulSoundOfFlute/Q00363_SorrowfulSoundOfFlute.java`.
+//! Quest 363: Sorrowful Sound of Flute.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -80,7 +79,12 @@ impl QuestScript for Q00363SorrowfulSoundOfFlute {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30956-03.htm" } else { "30956-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30956-03.htm"
+                } else {
+                    "30956-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();

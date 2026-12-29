@@ -1,5 +1,4 @@
-//! Each NPC type opens its chat pages from its own folder of `data/html/`
-//! (CT_0 `getHtmlPath`).
+//! Each NPC type opens its chat pages from its own folder of `data/html/`.
 
 use super::*;
 

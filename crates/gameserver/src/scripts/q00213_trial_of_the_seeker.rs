@@ -1,5 +1,4 @@
-//! Trial of the Seeker (213) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00213_TrialOfTheSeeker/Q00213_TrialOfTheSeeker.java`.
+//! Quest 213: Trial of the Seeker.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -58,9 +57,8 @@ const ASSASSIN: i32 = 35;
 
 pub struct Q00213TrialOfTheSeeker;
 
-/// The runestone kills: when `cond_ok`, `item` is not held yet and
-/// `getRandom(100) < 25`, give it; with every `others` held too → `cond`
-/// (with sound), else ITEMGET.
+/// A kill gives the runestone `item` with a 25 % chance if the player does not have it yet.
+/// With all the `others` too, the quest moves to `cond`.
 fn runestone(ctx: &mut QuestCtx, cond_ok: bool, item: i32, others: &[i32], cond: i32) {
     if cond_ok && !ctx.has_quest_items(&[item]) && ctx.roll(100) < 25 {
         ctx.give_items(item, 1);

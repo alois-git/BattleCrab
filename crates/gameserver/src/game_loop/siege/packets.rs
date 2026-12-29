@@ -57,8 +57,6 @@ fn outcome_sm(outcome: RegisterOutcome) -> Option<i16> {
 fn send_register_outcome(world: &World, client_id: u32, castle_id: i32, outcome: RegisterOutcome) {
     use RegisterOutcome::*;
     match outcome {
-        // `sm.addCastleId(residenceId)` — the client resolves the castle's name
-        // from the id, so this needs the parameterised writer.
         RegistrationOver => {
             send_to_client(
                 world,
@@ -267,7 +265,7 @@ pub(crate) fn handle_request_confirm_siege_waiting_list(
             if kind == Some(SiegeClanType::DefenderPending) {
                 approve_defender(world, castle_id, clan_id);
             } else {
-                return; // Java returns without sending the list
+                return;
             }
         } else if matches!(
             kind,
@@ -327,7 +325,7 @@ fn send_defender_list(world: &World, client_id: u32, castle_id: i32) {
     {
         entries.push(e);
     }
-    // Confirmed defenders (type 3), then pending (type 2) — skipping the owner.
+    // First the accepted defenders (3), then those who still wait (2), without the owner.
     if let Some(siege) = world.sieges.get(&castle_id) {
         for &(kind, type_value) in &[
             (SiegeClanType::Defender, 3),

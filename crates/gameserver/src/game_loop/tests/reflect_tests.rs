@@ -1,8 +1,5 @@
-//! `ReflectSkill` + `BlockMove` — two defensive-stance effects (G19).
-//!
-//! Physical Mirror 350 and Magical Mirror 351 carry **only** `ReflectSkill`, so
-//! both were dropped whole. `BlockMove` is the `_isImmobilized` source that
-//! `game_loop::abnormal`'s own module docs listed as missing.
+//! Skills that reflect other skills, such as Physical Mirror (350) and Magical Mirror
+//! (351), and `BlockMove`, which keeps a creature in place.
 
 use super::*;
 
@@ -18,9 +15,6 @@ const CID: u32 = 1;
 // BlockMove
 // ---------------------------------------------------------------------------
 
-/// `setImmobilized(true)` — the creature can no longer move. This is the
-/// `_isImmobilized` term Java's `isMovementDisabled()` ORs and the port had no
-/// source for.
 #[test]
 fn block_move_disables_movement() {
     let (mut world, _db, _l) = cast_test_world();
@@ -37,8 +31,7 @@ fn block_move_disables_movement() {
     );
 }
 
-/// Unlike a stun, an immobilised creature can still **act** — that is the whole
-/// point of Ultimate Defense and Snipe. Only the movement gate closes.
+/// Ultimate Defense and Snipe stop the movement only.
 #[test]
 fn an_immobilised_creature_can_still_act() {
     let (mut world, _db, _l) = cast_test_world();
@@ -52,12 +45,8 @@ fn an_immobilised_creature_can_still_act() {
     );
 }
 
-/// The carriers whose `BlockMove` sits in the ordinary `<effects>` block parse
-/// it, and keep the effects they already had.
-///
-/// **Vengeance 368 is deliberately absent.** Its `BlockMove` lives in
-/// `<selfEffects>` and so lands on the caster rather than the target — see
-/// `vengeance_block_move_loads_from_its_self_effect_scope` below.
+/// Vengeance (368) has its `BlockMove` among the effects on the caster, so the next test
+/// covers it.
 #[test]
 fn real_dist_block_move_skills_parse() {
     let skills = dist::skills_owned();
@@ -86,11 +75,6 @@ fn real_dist_block_move_skills_parse() {
     }
 }
 
-/// **Gap closed.** The `BlockMove` slice found that Vengeance 368's immobilise
-/// sat in `<selfEffects>`, a scope the parser did not read; the effect-scopes
-/// slice ported it. This test flipped from "still unread" to asserting the
-/// effect loads — into `self_effects`, not the general list, because it buffs
-/// the caster rather than the target.
 #[test]
 fn vengeance_block_move_loads_from_its_self_effect_scope() {
     let skills = dist::skills_owned();
@@ -110,8 +94,7 @@ fn vengeance_block_move_loads_from_its_self_effect_scope() {
             .any(|e| matches!(e, SkillEffect::BlockMove)),
         "and not merged into the general list, which would apply it to the target"
     );
-    // CT_0 Vengeance's `<effects>` is a single `TargetMeProbability` 60
-    // (`stats/skills/00300-00399.xml`); its defence buffs sit in `<selfEffects>`.
+    // Its effect on the target is a 60 % chance to become their target.
     assert!(
         matches!(
             vengeance.effects.as_slice(),
@@ -164,11 +147,6 @@ fn reflect_skill_folds_into_an_additive_stat() {
     );
 }
 
-/// The mirrors carry only the two reflect stats. On CT_0 they are generic
-/// `StatModify reflectSkillPhysic`/`reflectSkillMagic` (`DIFF`, gated to
-/// `armorType SHIELD`, `stats/skills/00300-00399.xml`) rather than Classic's
-/// `ReflectSkill` handler, so they parse straight to the same two stats the
-/// `ReflectSkill` variant folds into.
 #[test]
 fn the_mirrors_carry_only_reflect_effects() {
     let skills = dist::skills_owned();
@@ -203,10 +181,6 @@ fn the_mirrors_carry_only_reflect_effects() {
     }
 }
 
-/// Riposte Stance 340 pairs it with several already-ported effects, all of
-/// which must survive. On CT_0 (`stats/skills/00300-00399.xml`) every one is a
-/// `StatModify`: `reflectDam` 30 (the damage shield), `reflectSkillPhysic`/
-/// `reflectSkillMagic` 30, and an `accCombat` −4.
 #[test]
 fn riposte_stance_keeps_its_other_effects() {
     let skills = dist::skills_owned();
@@ -224,9 +198,8 @@ fn riposte_stance_keeps_its_other_effects() {
     );
 }
 
-/// The reflect stat is read off the **defender**, but which of the two applies
-/// is decided by the *incoming skill's* magic flag — a defender holding only
-/// the physical chance is not protected from a magic debuff.
+/// The flag of the incoming skill decides whether the physical or the magic reflect chance
+/// counts.
 #[test]
 fn the_incoming_skill_picks_which_reflect_stat_is_read() {
     let (mut world, _db, _l) = cast_test_world();

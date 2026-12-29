@@ -1,6 +1,6 @@
-//! Saga of the Mystic Muse (89) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00089_SagaOfTheMysticMuse/Q00089_SagaOfTheMysticMuse.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 89: Saga of the Mystic Muse.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00089_SagaOfTheMysticMuse",
         description: "Saga of the Mystic Muse",
         html_dir: "quests/Q00089_SagaOfTheMysticMuse",
-        npc: [30174, 31627, 31283, 31283, 31643, 31646, 31648, 31651, 31654, 31655, 31658, 31283],
-        items: [7080, 7530, 7081, 7504, 7287, 7318, 7349, 7380, 7411, 7442, 7083, 0],
+        npc: [
+            30174, 31627, 31283, 31283, 31643, 31646, 31648, 31651, 31654, 31655, 31658, 31283,
+        ],
+        items: [
+            7080, 7530, 7081, 7504, 7287, 7318, 7349, 7380, 7411, 7442, 7083, 0,
+        ],
         mob: [27251, 27238, 27255],
         guardian: 27215,
         class_id: 103,

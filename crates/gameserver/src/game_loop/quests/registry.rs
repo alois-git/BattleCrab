@@ -4,9 +4,8 @@ use super::QuestScript;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::warn;
-/// Java `QuestManager` + the per-`NpcTemplate` listener containers, built
-/// once at boot: name lookup plus npc-id → script indexes for the
-/// start/talk/kill event routes.
+/// All scripts, with indexes from NPC ids to the scripts that want their events. Built once
+/// at boot.
 pub struct QuestRegistry {
     scripts: Vec<Arc<dyn QuestScript>>,
     by_name: HashMap<&'static str, usize>,
@@ -25,7 +24,7 @@ pub struct QuestRegistry {
     /// Scripts with `handles_global_events()` (login / tutorial-mark /
     /// item-pickup listeners).
     global_events: Vec<usize>,
-    /// `addEnterZoneId`: script zone id → its listeners.
+    /// The scripts of each zone, by zone id.
     enter_zone: HashMap<i32, Vec<usize>>,
     move_finished: HashMap<i32, Vec<usize>>,
     event_received: HashMap<i32, Vec<usize>>,
@@ -138,12 +137,10 @@ impl QuestRegistry {
         }
     }
 
-    /// Scripts listening for `npc_id`'s move end (`addMoveFinishedId`).
     pub fn move_finished_quests(&self, npc_id: i32) -> Vec<Arc<dyn QuestScript>> {
         self.indexed(&self.move_finished, npc_id)
     }
 
-    /// Scripts listening for events sent to `npc_id` (`addEventReceivedId`).
     pub fn event_received_quests(&self, npc_id: i32) -> Vec<Arc<dyn QuestScript>> {
         self.indexed(&self.event_received, npc_id)
     }
@@ -155,7 +152,6 @@ impl QuestRegistry {
             .unwrap_or_default()
     }
 
-    /// The script zones some quest listens on (`addEnterZoneId`).
     pub fn enter_zone_ids(&self) -> impl Iterator<Item = i32> + '_ {
         self.enter_zone.keys().copied()
     }
@@ -178,8 +174,7 @@ impl QuestRegistry {
             .collect()
     }
 
-    /// The script owning `npc_id`'s chat window, if any (Java
-    /// `npc.hasListener(ON_NPC_FIRST_TALK)` + the listener itself).
+    /// The script that owns this NPC's chat window, if any.
     pub fn first_talk_quest(&self, npc_id: i32) -> Option<Arc<dyn QuestScript>> {
         self.first_talk
             .get(&npc_id)
@@ -190,11 +185,8 @@ impl QuestRegistry {
         self.by_name.get(name).map(|&i| self.scripts[i].clone())
     }
 
-    /// The scripts that register any hook on `npc_id`, sorted and deduped —
-    /// `//show_quests`' listing for an NPC target. Java gets the same set by
-    /// walking every `EventType`'s listeners on the spawned NPC and collecting
-    /// their owning quests into a `TreeSet` (alphabetical, one entry per
-    /// quest however many hooks it registers).
+    /// The names of all scripts that use this NPC, sorted and without duplicates. For
+    /// `//show_quests`.
     pub fn scripts_for_npc(&self, npc_id: i32) -> Vec<&'static str> {
         let mut v: Vec<&'static str> = self
             .scripts
@@ -213,7 +205,7 @@ impl QuestRegistry {
         v
     }
 
-    /// Every registered script's name, sorted — the `//quest_info` listing.
+    /// The names of all scripts in order, for `//quest_info`.
     pub fn names(&self) -> Vec<&'static str> {
         let mut v: Vec<&'static str> = self.scripts.iter().map(|s| s.name()).collect();
         v.sort_unstable();
@@ -236,7 +228,6 @@ impl QuestRegistry {
             .unwrap_or_default()
     }
 
-    /// Scripts listing `npc_id` as a start NPC (`addStartNpc`).
     pub fn start_quests(&self, npc_id: i32) -> Vec<Arc<dyn QuestScript>> {
         self.start
             .get(&npc_id)
@@ -321,8 +312,6 @@ impl QuestRegistry {
             .unwrap_or_default()
     }
 
-    /// Whether `npc_id` is a start NPC of the named script (the
-    /// `ON_NPC_QUEST_START` owner check in `notifyTalk`).
     pub fn is_start_npc(&self, name: &str, npc_id: i32) -> bool {
         self.start
             .get(&npc_id)

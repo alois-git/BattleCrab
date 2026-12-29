@@ -1,6 +1,6 @@
-//! Saga of the Fortune Seeker (99) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00099_SagaOfTheFortuneSeeker/Q00099_SagaOfTheFortuneSeeker.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 99: Saga of the Fortune Seeker.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00099_SagaOfTheFortuneSeeker",
         description: "Saga of the Fortune Seeker",
         html_dir: "quests/Q00099_SagaOfTheFortuneSeeker",
-        npc: [31594, 31623, 31600, 31600, 31601, 31646, 31649, 31650, 31654, 31655, 31657, 31600],
-        items: [7080, 7608, 7081, 7514, 7297, 7328, 7359, 7390, 7421, 7452, 7109, 0],
+        npc: [
+            31594, 31623, 31600, 31600, 31601, 31646, 31649, 31650, 31654, 31655, 31657, 31600,
+        ],
+        items: [
+            7080, 7608, 7081, 7514, 7297, 7328, 7359, 7390, 7421, 7452, 7109, 0,
+        ],
         mob: [27260, 27248, 27309],
         guardian: 27216,
         class_id: 117,

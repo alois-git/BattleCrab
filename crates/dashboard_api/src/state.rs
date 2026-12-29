@@ -14,8 +14,7 @@ pub type AppState = Arc<App>;
 pub struct App {
     pub db: DatabaseConnection,
     pub config: DashboardConfig,
-    /// Item id → name/type/icon from the datapack, for the character-items
-    /// endpoint. Empty when `GameDataDir` is unset or absent.
+    /// Item names, types and icons. Empty when `GameDataDir` is missing.
     pub items: crate::items::Catalog,
     pub key: SigningKey,
     /// Which browser origins may call the API (see `cors`).
@@ -46,11 +45,8 @@ impl App {
     pub fn new(db: DatabaseConnection, config: DashboardConfig) -> Self {
         let key = SigningKey::new(&config.session_secret);
         let mut origin_policy = OriginPolicy::parse(&config.allowed_origins);
-        // Debug builds whitelist the local dev server, so an SPA on :3000 can
-        // call the API cross-origin without editing AllowedOrigins. Exact
-        // origins only — no scheme/port wiggle room — and `cfg!` compiles this
-        // out of release builds entirely, so production config stays the only
-        // authority there.
+        // Debug builds also allow the local development server on port 3000. Release builds
+        // only use `AllowedOrigins`.
         if cfg!(debug_assertions) {
             origin_policy.push_exact("http://localhost:3000");
             origin_policy.push_exact("http://127.0.0.1:3000");
@@ -84,7 +80,7 @@ impl App {
         }
     }
 
-    /// Replace log search — for tests pointing it at a scratch directory.
+    /// Another log search, for tests with their own folder.
     pub fn with_log_search(mut self, log_search: Option<Arc<crate::logsearch::LogSearch>>) -> Self {
         self.log_search = log_search;
         self

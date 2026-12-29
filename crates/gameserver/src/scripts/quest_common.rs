@@ -2,32 +2,21 @@
 
 use crate::game_loop::quests::QuestCtx;
 
-/// `lastAttacker` — Java's `npc.getVariables()` key, shared verbatim by the
-/// class-path quests that use the weapon gate below.
 const LAST_ATTACKER: &str = "lastAttacker";
 
 /// Script value meaning "still qualifies": right weapon, one attacker.
 pub const TAG_QUALIFIED: i32 = 1;
-/// Script value meaning "disqualified" — terminal, never returns to 1.
+/// The kill is disqualified and stays so.
 pub const TAG_DISQUALIFIED: i32 = 2;
 
-/// The "kill it solo with the quest weapon" gate used by the `Path of the *`
-/// quests (401 Warrior, 403 Rogue, and others in the family).
+/// Marks a monster for the player who fights it alone with the right weapon. The class path
+/// quests use it.
 ///
-/// Java's state machine, verbatim:
+/// The first hit decides. If the attacker holds one of `weapons`, the monster is qualified.
+/// It stops being qualified for good when the weapon is wrong later or another player joins
+/// in. Only a qualified monster pays when it dies.
 ///
-/// - **0** (untouched): record the attacker, then go to **1** if they are
-///   holding one of `weapons`, else **2**.
-/// - **1** (qualified): drop to **2** if the weapon is now wrong *or* a
-///   different player joins in.
-/// - **2**: terminal. Nothing re-qualifies the mob, so a mob someone else
-///   tagged first is worthless to you even if you land the killing blow.
-///
-/// `onKill` then pays out only on `isScriptValue(1)`. Both halves are
-/// required: without `on_attack` the value is never 1 and nothing ever drops.
-///
-/// Returns true when this call is the *first* hit and it qualified — the
-/// moment Q00403 uses to fire the Cat's Eye Bandit's taunt.
+/// Returns true if this was the first hit and it qualified.
 pub fn tag_attacker_with_weapon(ctx: &mut QuestCtx, weapons: &[i32]) -> bool {
     if !ctx.has_qs() || !ctx.is_started() {
         return false;
@@ -52,18 +41,13 @@ pub fn tag_attacker_with_weapon(ctx: &mut QuestCtx, weapons: &[i32]) -> bool {
     false
 }
 
-/// `npc.isScriptValue(1)` — the payout gate for the quests above.
+/// Whether the killed monster was tagged, which the quests above need for a reward.
 pub fn is_tag_qualified(ctx: &QuestCtx) -> bool {
     ctx.npc_script_value() == TAG_QUALIFIED
 }
 
-/// The per-mob drop table shape Q00264 and Q00329 share: **one** `getRandom(100)`
-/// walked against `(payload, threshold)` pairs, the first entry the roll falls
-/// under winning. Rolling past every threshold drops nothing, so a table whose
-/// last threshold is 100 always pays and one that stops short does not.
-///
-/// The payload is whatever the table varies — the amount in Q00264 (one item,
-/// variable count), the item in Q00329 (two items, always one).
+/// Rolls once out of 100 and returns the first entry whose threshold is above the roll. The
+/// table drops nothing if the roll is above every threshold.
 pub fn roll_drop_table<T: Copy>(ctx: &mut QuestCtx, table: &[(T, i32)]) -> Option<T> {
     let roll = ctx.roll(100);
     table
@@ -71,4 +55,3 @@ pub fn roll_drop_table<T: Copy>(ctx: &mut QuestCtx, table: &[(T, i32)]) -> Optio
         .find(|&&(_, threshold)| roll < threshold)
         .map(|&(payload, _)| payload)
 }
-

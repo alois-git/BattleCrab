@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::*;
 
-/// A scratch datapack root with `log/` and `log/audit/`, removed on drop.
+/// A temporary folder with `log/` and `log/audit/`, which is deleted at the end.
 struct Root(PathBuf);
 
 impl Root {
@@ -243,7 +243,7 @@ fn error_log_lines_are_raw_and_filter_on_their_level_token() {
     q.level = Some(Level::Error);
     let o = search(&root.source(), &q, &wide());
     let got = messages(&o);
-    // The unstamped continuation is kept with its entry.
+    // A line without a time belongs to the one before it and is kept with it.
     assert_eq!(got.len(), 2, "{got:?}");
     assert_eq!(got[0], "stack backtrace line without a stamp");
     assert!(got[1].contains("panicked"));
@@ -267,7 +267,7 @@ fn audit_streams_read_the_ts_field() {
         &wide(),
     );
     assert_eq!(o.hits.len(), 1);
-    // The escaped `"ts":"` inside the chat text is not mistaken for the stamp.
+    // The `"ts":"` inside the chat text is not taken for the time of the line.
     assert_eq!(o.hits[0].ts, Some(ms("2026-08-14T05:00:00Z")));
 }
 

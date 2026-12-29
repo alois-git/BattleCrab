@@ -1,14 +1,12 @@
-//! Party matching room packets — CT_0 `ListPartyWating`, `PartyMatchDetail`,
-//! `ExPartyRoomMember`, `ExManagePartyRoomMember`, `ExClosePartyRoom`,
-//! `ExAskJoinPartyRoom` and `ExListPartyMatchingWaitingRoom`.
+//! Packets for party rooms.
 
 use commons::network::PacketWriter;
 
 use super::ex;
 use super::opcodes;
 
-/// One member row of a room. `member_type` is CT_0's per-member marker:
-/// 1 = room owner, 2 = in the owner's party, 0 = anyone else.
+/// One member of a party room. `member_type` is 1 for the leader, 2 for a member of the
+/// leader's party and 0 for all others.
 pub struct RoomMemberView {
     pub object_id: i32,
     pub name: String,
@@ -37,8 +35,7 @@ pub struct WaitingPlayerView {
     pub level: i32,
 }
 
-/// `ListPartyWating` — the room browser. The leading int is 1 when any room
-/// is listed, else 0.
+/// The list of party rooms (0x96). The first int is 1 if there are any.
 pub fn list_party_waiting(rooms: &[RoomListView]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PARTY_MATCH_LIST);
@@ -57,7 +54,7 @@ pub fn list_party_waiting(rooms: &[RoomListView]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PartyMatchDetail` — the room's own settings panel.
+/// The settings of the party room (0x97).
 #[allow(clippy::too_many_arguments)]
 pub fn party_match_detail(
     room_id: i32,
@@ -80,10 +77,9 @@ pub fn party_match_detail(
     w.into_bytes()
 }
 
-/// `ExPartyRoomMember` — the full member list. `mode` is the caller's
-/// marker (CT_0: 1 on creation, 0 on joining, 2 when re-opening the window);
-/// `location` is the room's location, written for every member. Each row ends
-/// with CT_0's instance-data int, always 0.
+/// All members of a party room (0xFE 0x0E). `mode` is 1 for a new room, 0 for joining and 2
+/// for opening the window again. `location` is that of the room and is sent for every
+/// member. Each member ends with a 0.
 pub fn ex_party_room_member(mode: i32, location: i32, members: &[RoomMemberView]) -> Vec<u8> {
     let mut w = ex(opcodes::EX_PARTY_ROOM_MEMBER);
     w.write_i32(mode);
@@ -100,8 +96,8 @@ pub fn ex_party_room_member(mode: i32, location: i32, members: &[RoomMemberView]
     w.into_bytes()
 }
 
-/// `ExManagePartyRoomMember` — one member row changed: `mode` 0 = joined,
-/// 1 = changed (leader swap, party join), 2 = left.
+/// A member of the party room changed (0xFE 0x10). `mode` is 0 for a new member, 1 for a
+/// change and 2 for a member who left.
 pub fn ex_manage_party_room_member(mode: i32, location: i32, m: &RoomMemberView) -> Vec<u8> {
     let mut w = ex(opcodes::EX_MANAGE_PARTY_ROOM_MEMBER);
     w.write_i32(mode);
@@ -114,21 +110,19 @@ pub fn ex_manage_party_room_member(mode: i32, location: i32, m: &RoomMemberView)
     w.into_bytes()
 }
 
-/// `ExClosePartyRoom` — close the room window. No body.
+/// Closes the window of the party room (0xFE 0x0F). It has no content.
 pub fn ex_close_party_room() -> Vec<u8> {
     ex(opcodes::EX_CLOSE_PARTY_ROOM).into_bytes()
 }
 
-/// `ExAskJoinPartyRoom` — the invite confirmation dialog.
+/// Asks a player to join a party room (0xFE 0x34).
 pub fn ex_ask_join_party_room(inviter_name: &str) -> Vec<u8> {
     let mut w = ex(opcodes::EX_ASK_JOIN_PARTY_ROOM);
     w.write_string(inviter_name);
     w.into_bytes()
 }
 
-/// `ExListPartyMatchingWaitingRoom` — the looking-for-party list. `None`
-/// (CT_0's `mode == 0`) writes the empty `0, 0` form; otherwise page 1 and
-/// every row.
+/// The players who are looking for a party (0xFE 0x35). `None` sends an empty list.
 pub fn ex_list_party_matching_waiting_room(players: Option<&[WaitingPlayerView]>) -> Vec<u8> {
     let mut w = ex(opcodes::EX_LIST_PARTY_MATCHING_WAITING_ROOM);
     let Some(players) = players else {

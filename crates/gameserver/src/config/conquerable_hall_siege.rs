@@ -1,5 +1,5 @@
-//! `ConquerableHallSiege.ini`, CT_0 `ConquerableHallSiegeConfig`: the rules
-//! shared by the six clan halls won in a siege.
+//! `ConquerableHallSiege.ini`: the rules shared by the six clan halls that are won in a
+//! siege.
 
 use commons::config::PropertiesParser;
 

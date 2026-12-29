@@ -1,5 +1,4 @@
-//! Spirit of Craftsman (103) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00103_SpiritOfCraftsman/Q00103_SpiritOfCraftsman.java`.
+//! Quest 103: Spirit of Craftsman.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -213,7 +212,8 @@ impl QuestScript for Q00103SpiritOfCraftsman {
                 }
             }
             DOOM_SOLDIER | SKELETON_HUNTER | SKELETON_HUNTER_ARCHER => {
-                if ctx.is_cond(3) && ctx.give_item_randomly(BONE_FRAGMENT, 1, 10, DROP_CHANCE, true) {
+                if ctx.is_cond(3) && ctx.give_item_randomly(BONE_FRAGMENT, 1, 10, DROP_CHANCE, true)
+                {
                     ctx.set_cond(4, false);
                 }
             }

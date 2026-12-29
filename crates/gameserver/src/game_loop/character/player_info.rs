@@ -1,7 +1,5 @@
-//! Player-info views shared far beyond the party system: the UserInfo/CharInfo
-//! relation bitmask, the broadcast helpers that push a changed player to
-//! everyone who can see them, and the CharInfo state block. Extracted from
-//! `party.rs`, whose 30+ external callers only ever wanted these.
+//! Tells clients what a player looks like: `UserInfo` for the player, `CharInfo` for
+//! everyone around, and the relation between two players.
 
 use crate::game_loop::helpers::{is_dead, send_to_player};
 use crate::game_loop::net::broadcast;
@@ -10,18 +8,13 @@ use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
 
-/// CT_0 `Player.getRelation(target)` — the bitmask the **`RelationChanged`**
-/// packet carries, as `subject` appears *to* `viewer`:
+/// How `subject` appears to `viewer`, as the bits of the `RelationChanged` packet:
 ///
-/// - `RELATION_PVP_FLAG` (0x2) while the subject is flagged, `RELATION_HAS_KARMA`
-///   (0x4) while they carry karma, `RELATION_LEADER` (0x80) for a clan leader;
-/// - a siege participant gets `RELATION_INSIEGE` (0x200) plus `RELATION_ENEMY`
-///   (0x1000) when the two sides differ or the viewer wields a cursed weapon,
-///   else `RELATION_ALLY` (0x800), and `RELATION_ATTACKER` (0x400) on the
-///   attacking side;
-/// - the clan-war swords (see [`crate::game_loop::clans::war_relation_bits`]).
-///
-/// CT_0 has no party or clan-membership bits.
+/// - 0x2: the subject is flagged for PvP. 0x4: they have karma. 0x80: they lead a clan.
+/// - 0x200: they take part in a siege. Then 0x1000 marks an enemy, which is someone on the
+///   other side or anyone if the viewer holds a cursed weapon. 0x800 marks an ally, and
+///   0x400 an attacker.
+/// - the swords of a clan war (see [`crate::game_loop::clans::war_relation_bits`]).
 pub(crate) fn relation_to(world: &World, subject_oid: i32, viewer_oid: i32) -> i32 {
     const RELATION_PVP_FLAG: i32 = 0x2;
     const RELATION_HAS_KARMA: i32 = 0x4;
@@ -66,9 +59,8 @@ pub(crate) fn relation_to(world: &World, subject_oid: i32, viewer_oid: i32) -> i
     relation | crate::game_loop::clans::war_relation_bits(world, subject_oid, viewer_oid)
 }
 
-/// Build the player's own fresh `UserInfo` packet — the self half of
-/// [`broadcast_user_info`], for callers that send it alongside other packets.
-/// `None` when the player has no live view (mid-teleport, logging out).
+/// The player's own `UserInfo` packet. `None` if the player is not in the world, for
+/// example during a teleport.
 pub(crate) fn user_info_packet(world: &World, object_id: i32) -> Option<Vec<u8>> {
     let v = crate::model::PlayerView::of_world(world, object_id)?;
     Some(crate::network::user_info::user_info(
@@ -78,22 +70,16 @@ pub(crate) fn user_info_packet(world: &World, object_id: i32) -> Option<Vec<u8>>
     ))
 }
 
-/// Send the player their own fresh `UserInfo` — Java's plain
-/// `sendPacket(new UserInfo(player))`, without [`broadcast_user_info`]'s
-/// CharInfo half.
+/// Sends the player their own `UserInfo`. Nobody else is told.
 pub(crate) fn send_user_info(world: &World, object_id: i32) {
     if let Some(pkt) = user_info_packet(world, object_id) {
         send_to_player(world, object_id, pkt);
     }
 }
 
-/// `Player.broadcastUserInfo()` — fresh `UserInfo` to self, and Java's
-/// **coalesced** `CharInfo` to everyone who can see them:
-/// `broadcastCharInfo` never sends inline, it schedules
-/// `_broadcastCharInfoTask` 50 ms out and folds every call made in that
-/// window into one packet — which both spares onlookers a `CharInfo` per
-/// update in a burst and lands the packet *after* whatever actor swap (a
-/// `Ride`, a transform) preceded it.
+/// Sends the player their `UserInfo` at once, and `CharInfo` to everyone around 50 ms
+/// later. Several calls within that time result in one `CharInfo`. It also arrives after
+/// packets sent in the meantime, such as mounting a ride.
 pub(crate) fn broadcast_user_info(world: &mut World, object_id: i32) {
     let Some(pkt) = user_info_packet(world, object_id) else {
         return;
@@ -116,8 +102,7 @@ pub(crate) fn broadcast_user_info(world: &mut World, object_id: i32) {
     );
 }
 
-/// The `_broadcastCharInfoTask` body: build the `CharInfo` **now** (state can
-/// have moved since the calls that scheduled it) and send it to onlookers.
+/// Sends the `CharInfo` that [`broadcast_user_info`] scheduled, with the state of now.
 pub(crate) fn broadcast_char_info_now(world: &mut World, object_id: i32) {
     if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
         p.char_info_pending = false;
@@ -125,12 +110,7 @@ pub(crate) fn broadcast_char_info_now(world: &mut World, object_id: i32) {
     let Some(v) = crate::model::PlayerView::of_world(world, object_id) else {
         return;
     };
-    // A hidden GM's CharInfo must not reach other players: Java's
-    // `broadcastCharInfo` checks `isVisibleFor` per recipient; the port
-    // suppresses wholesale, same as `visibility::send_char_info` (the
-    // SEE_ALL_PLAYERS cond-override isn't modeled). Without this gate any
-    // UserInfo-broadcasting action (transform, title, store, buff…) popped a
-    // hidden GM back onto every nearby client.
+    // A hidden game master must not appear to other players.
     if world
         .objects
         .get_component::<crate::model::components::player::AdminFlags>(&object_id)
@@ -142,9 +122,8 @@ pub(crate) fn broadcast_char_info_now(world: &mut World, object_id: i32) {
     broadcast::broadcast_to_others(world, object_id, &char_info);
 }
 
-/// Gather the manager-sourced `CharInfo` fields Java reads inside the packet
-/// ctor (`CursedWeaponsManager`, `AttackStanceTaskManager`, the clan, death,
-/// the fishing session) — see [`server_packets::CharInfoState`].
+/// Collects the parts of `CharInfo` that are not on the player itself: cursed weapon,
+/// combat stance, clan, death and fishing.
 pub(crate) fn char_info_state(world: &World, object_id: i32) -> server_packets::CharInfoState {
     let p = world.objects.get_component::<Player>(&object_id);
     let clan = p
@@ -167,9 +146,9 @@ pub(crate) fn char_info_state(world: &World, object_id: i32) -> server_packets::
             .get_component::<crate::model::boat::InVehicle>(&object_id)
             .map(|v| (v.boat_object_id, (v.seat_x, v.seat_y, v.seat_z))),
         in_combat: crate::game_loop::combat::has_attack_stance(world, object_id),
-        // Java gates the byte on `!isInOlympiadMode()` so a downed Olympiad
-        // fighter keeps standing until the match ends.
-        alike_dead: !crate::game_loop::olympiad::in_match(world, object_id) && is_dead(world, object_id),
+        // A defeated fighter in the Olympiad keeps standing until the match ends.
+        alike_dead: !crate::game_loop::olympiad::in_match(world, object_id)
+            && is_dead(world, object_id),
         cursed_weapon_level: p
             .filter(|p| p.cursed_weapon_equipped_id != 0)
             .and_then(|p| {

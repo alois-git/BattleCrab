@@ -1,5 +1,4 @@
-//! Path to a Human Knight (402) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/Q00402_PathOfTheHumanKnight.java`.
+//! Quest 402: Path to a Human Knight.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -159,9 +158,9 @@ fn errand_talk(ctx: &mut QuestCtx, errand: &Errand) -> &'static str {
     }
 }
 
-/// The kill drop shared by every trophy: Java's `ITEMGET` below the cap and
-/// `MIDDLE` at it. The Undead Priest is the exception: Java compares the
-/// crucifix count with 10, not its cap of 12, for the sound.
+/// Gives one trophy and plays the sound for an item, or the sound for progress once the
+/// count reaches `sound_cap`. For the Undead Priest that is 10, although up to 12
+/// crucifixes drop.
 fn give_trophy(ctx: &mut QuestCtx, trophy: i32, sound_cap: i64) {
     ctx.give_items(trophy, 1);
     if ctx.quest_items_count(trophy) < sound_cap {
@@ -280,9 +279,7 @@ impl QuestScript for Q00402PathOfTheHumanKnight {
                 }
             }
             "30417-08.htm" => {
-                if ctx.is_created()
-                    && ctx.player_class_id() == FIGHTER
-                    && ctx.player_level() >= 19
+                if ctx.is_created() && ctx.player_class_id() == FIGHTER && ctx.player_level() >= 19
                 {
                     ctx.start_quest();
                     ctx.give_items(MARK_OF_ESQUIRE, 1);

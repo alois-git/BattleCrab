@@ -1,5 +1,4 @@
-//! The Hidden Veins (293) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00293_TheHiddenVeins/Q00293_TheHiddenVeins.java`.
+//! Quest 293: The Hidden Veins.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -61,7 +60,10 @@ impl QuestScript for Q00293TheHiddenVeins {
         }
         match event {
             "30535-03.htm" => {
-                if ctx.is_created() && ctx.player_race() == RACE_DWARF && ctx.player_level() >= MIN_LEVEL {
+                if ctx.is_created()
+                    && ctx.player_race() == RACE_DWARF
+                    && ctx.player_level() >= MIN_LEVEL
+                {
                     ctx.start_quest();
                 }
             }
@@ -127,7 +129,11 @@ fn filaur_talk(ctx: &mut QuestCtx) -> &'static str {
         return "30535-04.htm";
     }
     let page = if hidden_vein_maps > 0 {
-        if chrysolite_ores > 0 { "30535-09.htm" } else { "30535-08.htm" }
+        if chrysolite_ores > 0 {
+            "30535-09.htm"
+        } else {
+            "30535-08.htm"
+        }
     } else {
         "30535-05.htm"
     };

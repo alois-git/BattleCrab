@@ -1,6 +1,3 @@
-//! `model/BlockList` + `clientpackets/RequestBlock`, and the `isBlocked`
-//! filter each consumer applies.
-
 use super::*;
 use crate::db::DbCommand;
 use crate::enums::ChatType;
@@ -25,8 +22,8 @@ fn block_body(kind: i32, name: Option<&str>) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Two players who can hear each other, both known to the offline name table
-/// (Java's `CharInfoTable`, which is how `RequestBlock` resolves a name).
+/// Two players who can hear each other. Both are in the name table, which `RequestBlock`
+/// uses to find a name.
 fn two_players(
     world: &mut World,
 ) -> (
@@ -116,13 +113,12 @@ fn blocking_adds_one_row_notifies_both_and_is_not_mutual() {
     )));
 }
 
-/// Java's refusal set, each with its own answer.
 #[test]
 fn the_block_refusals_each_have_their_own_answer() {
     let (mut world, ..) = test_world();
     let (mut rx_a, _rx_b) = two_players(&mut world);
 
-    // Unknown name — deliberately indistinguishable from a hidden character.
+    // The answer is the same as for a hidden character.
     drain(&mut rx_a);
     block_list::handle_request_block(&mut world, 1, &block_body(BLOCK, Some("Nobody")));
     assert_eq!(
@@ -160,7 +156,7 @@ fn the_block_refusals_each_have_their_own_answer() {
         .unwrap()
         .access_level = 0;
 
-    // Blocking yourself: Java returns with **no** message at all.
+    // There is no message for blocking oneself.
     drain(&mut rx_a);
     block_list::handle_request_block(&mut world, 1, &block_body(BLOCK, Some("P2001")));
     assert!(
@@ -178,9 +174,7 @@ fn the_block_refusals_each_have_their_own_answer() {
     );
 }
 
-/// `ALLBLOCK`/`ALLUNBLOCK` drive message-refusal mode — the `isBlockAll` half
-/// of `isBlocked`, which blocks everyone while the list itself stays empty.
-/// That combination is the reason `is_blocked` exists.
+/// Blocking everyone does not change the list of blocked names.
 #[test]
 fn all_block_blocks_everyone_without_touching_the_list() {
     let (mut world, ..) = test_world();
@@ -243,8 +237,8 @@ fn the_block_list_request_answers_with_names() {
     assert_eq!(sm_id(sms[3]), sm_ids::EMPTY_3);
 }
 
-/// The whole point of the deferral: a blocked speaker is filtered out of every
-/// broadcast channel, and **Shout is bidirectional where Trade is not**.
+/// Shout is filtered if either side blocked the other. Trade only looks at the listener's
+/// list.
 #[test]
 fn a_block_filters_every_broadcast_channel() {
     let (mut world, ..) = test_world();
@@ -265,9 +259,8 @@ fn a_block_filters_every_broadcast_channel() {
         );
     }
 
-    // The reverse direction: 2001 has NOT blocked 2002, so 2001 still hears
-    // 2002 on Trade — but not on Shout, whose in-region branch tests both
-    // lists. This asymmetry is Java's, and collapsing the two would hide it.
+    // 2001 has not blocked 2002. 2001 therefore still hears 2002 in the trade channel, but
+    // not in shout, which checks both lists.
     drain(&mut rx_a);
     chat::handle_say2(
         &mut world,
@@ -317,9 +310,7 @@ fn a_whisper_to_a_blocker_is_refused_indistinguishably() {
     assert!(drain(&mut rx_b).is_empty(), "nothing delivered");
 }
 
-/// Mail consults the **persisted list only**, and must work when the addressee
-/// is offline — the case a per-player component could not answer, and the
-/// reason the list is world state.
+/// Mail only checks the saved list, because the receiver may be offline.
 #[test]
 fn mail_is_refused_by_an_offline_addressees_block_list() {
     let (mut world, ..) = test_world();
@@ -333,7 +324,5 @@ fn mail_is_refused_by_an_offline_addressees_block_list() {
         block_list::is_in_block_list(&world, 2002, 2001),
         "an offline character's list is still readable"
     );
-    // Message-refusal mode is a live flag, so an offline player cannot be in
-    // it — which is exactly why mail uses `isInBlockList`, not `isBlocked`.
     assert!(!world.objects.has_component::<AdminFlags>(&2002),);
 }

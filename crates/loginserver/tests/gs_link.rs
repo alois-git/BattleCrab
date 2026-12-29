@@ -1,7 +1,6 @@
-//! M4 acceptance (protocol side): a simulated Java game server registers over
-//! the GS link (InitLS → BlowFishKey → GameServerAuth → AuthResponse), the
-//! client sees it in ServerList, gets PlayOk, and the GS validates the
-//! session via PlayerAuthRequest — the full end-to-end handoff.
+//! A simulated game server registers over the link (`InitLS`, `BlowFishKey`,
+//! `GameServerAuth`, `AuthResponse`). The client sees it in the server list and gets
+//! `PlayOk`, and the game server checks the session with `PlayerAuthRequest`.
 
 mod common;
 
@@ -14,7 +13,7 @@ use num_bigint_dig::BigUint;
 use tokio::net::TcpStream;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
-/// The stock hexid seeded in the test `gameservers` table (same as dist).
+/// The id of the server registered in the test database.
 const HEXID: &str = "-2ad66b3f483c22be097019f55c8abdf0";
 
 struct SimGameServer {
@@ -50,7 +49,7 @@ async fn register_game_server(
         crypt: NewCrypt::new(GS_STATIC_BLOWFISH_KEY),
     };
 
-    // InitLS: protocol rev + RSA modulus (BigInteger.toByteArray()).
+    // `InitLS`: the protocol revision and the RSA modulus.
     let init = gs.recv().await.expect("no InitLS");
     let mut r = PacketReader::new(&init);
     assert_eq!(r.read_u8().unwrap(), 0x00, "InitLS opcode");
@@ -94,7 +93,6 @@ async fn register_game_server(
     w.write_string("127.0.0.1");
     gs.send(w.into_bytes()).await;
 
-    // AuthResponse.
     let resp = gs.recv().await.expect("no AuthResponse");
     let mut r = PacketReader::new(&resp);
     assert_eq!(r.read_u8().unwrap(), 0x02, "AuthResponse opcode");
@@ -126,7 +124,7 @@ async fn full_end_to_end_login_through_gs() {
     let login_ok1 = i32::from_le_bytes(reply[1..5].try_into().unwrap());
     let login_ok2 = i32::from_le_bytes(reply[5..9].try_into().unwrap());
 
-    // The LS asks the GS for character counts on login — drain it.
+    // At a login, the login server asks the game server for the number of characters.
     let req = gs.recv().await.expect("no RequestCharacters");
     assert_eq!(req[0], 0x05, "RequestCharacters opcode");
 
@@ -149,7 +147,7 @@ async fn full_end_to_end_login_through_gs() {
     assert_eq!(r.read_i16().unwrap(), 5000, "max players");
     assert_eq!(r.read_u8().unwrap(), 0x01, "server is up");
 
-    // RequestServerLogin → PlayOk.
+    // `RequestServerLogin` is answered with `PlayOk`.
     let mut w = PacketWriter::new();
     w.write_u8(0x02);
     w.write_i32(login_ok1);
@@ -181,9 +179,9 @@ async fn full_end_to_end_login_through_gs() {
 
 #[tokio::test]
 async fn mixed_case_account_authenticates_at_game_server() {
-    // Regression: the game server lowercases the account in AuthLogin, so the
-    // login server must key authed sessions by the lowercase name — otherwise a
-    // mixed-case login never reaches character selection.
+    // The game server sends account names in lower case, so the login server must store
+    // them that way. Otherwise a player who types capitals never reaches the character
+    // selection.
     let server = start_server(test_config()).await;
     let mut gs = register_game_server(server.gs_addr, 1, 7777).await;
     set_status_normal(&mut gs).await;
@@ -196,7 +194,7 @@ async fn mixed_case_account_authenticates_at_game_server() {
     let login_ok2 = i32::from_le_bytes(reply[5..9].try_into().unwrap());
     let _ = gs.recv().await; // drain RequestCharacters
 
-    // Server list, then select the server → PlayOk.
+    // Asks for the server list and then chooses the server.
     let mut w = PacketWriter::new();
     w.write_u8(0x05);
     w.write_i32(login_ok1);
@@ -277,9 +275,9 @@ async fn account_on_gs_gets_kicked_on_relogin() {
     gs.send(w.into_bytes()).await;
     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
 
-    // Account exists (create via first login on another name path): create directly.
+    // The account is created at this login.
     let (_c, reply) = login(server.addr, "dualgs", "pw").await;
-    // ALREADY_ON_GS → ACCOUNT_IN_USE for the client...
+    // The client is told that the account is in use.
     assert_eq!(reply[0], 0x01, "LoginFail opcode");
     assert_eq!(reply[1], 0x07, "REASON_ACCOUNT_IN_USE");
 

@@ -1,15 +1,13 @@
-//! The Dimensional Rift (CT_0 `DimensionalRiftManager`, `DimensionalRift`,
-//! `DimensionalRiftRoom`, the `Rift` bypass handler and the rift checks of
-//! `Party`, `Player`, `EnterWorld` and the party packets).
+//! The Dimensional Rift, where a party fights its way from room to room.
 //!
-//! A party leader talks to a rift post in the waiting room; every member pays
-//! the area's Dimensional Fragments and the party lands in a free room of the
-//! area. Its monsters appear 10 seconds later. Every 8 to 10 minutes (half as
-//! long again in a boss room) the party moves to another room, until it has
-//! seen `MaxRiftJumps` rooms; then it goes back to the waiting room. The
-//! leader can also jump once early or give up through a Guardian of the
-//! Border. A party that changes, or whose members are all dead at a jump,
-//! goes back too.
+//! The party leader starts at a post in the waiting room, and every member pays with
+//! Dimensional Fragments. The monsters of a room appear after 10 seconds. After 8 to 10
+//! minutes, or half as long again with a boss, the party moves on to another room, until it
+//! has seen `MaxRiftJumps` rooms.
+//!
+//! At a Guardian of the Border the leader can change the room early once, or give up. The
+//! party must also leave if a member joins or leaves, or if all are dead when it should
+//! move on.
 
 use std::collections::BTreeMap;
 
@@ -18,8 +16,8 @@ use tracing::{info, warn};
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::combat::death::restart::teleport_player;
-use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::npc;
 use crate::game_loop::quests::QuestCtx;
 use crate::model::Player;
@@ -47,10 +45,7 @@ const CANNOT_LEAVE_PARTY: &str = "You can't exit party when you are in Dimension
 const CANNOT_DISMISS: &str = "You can't dismiss party member when you are in Dimensional Rift.";
 const CANNOT_INVITE: &str = "You cannot invite a player when you are in the Dimensional Rift.";
 
-// --- loading ------------------------------------------------------------------
-
-/// CT_0 `loadRooms` and `loadSpawns`: the rooms come from the database, and
-/// each monster of `DimensionalRift.xml` gets a random place in its room.
+/// Restores the rooms from the database and gives each monster a random place in its room.
 pub(crate) fn apply_loaded(world: &mut World, rows: Vec<entity::dimensional_rift::Model>) {
     let mut rooms: BTreeMap<u8, BTreeMap<u8, RiftRoom>> = BTreeMap::new();
     for row in rows {
@@ -108,8 +103,6 @@ pub(crate) fn apply_loaded(world: &mut World, rows: Vec<entity::dimensional_rift
     info!("DimensionalRiftManager: Loaded {placed} dimensional rift spawns, {errors} errors.");
 }
 
-// --- where players stand ----------------------------------------------------------
-
 fn position_of(world: &World, player: i32) -> Option<(i32, i32, i32)> {
     world
         .objects
@@ -117,7 +110,6 @@ fn position_of(world: &World, player: i32) -> Option<(i32, i32, i32)> {
         .map(|p| (p.x, p.y, p.z))
 }
 
-/// CT_0 `checkIfInPeaceZone`: inside the waiting room.
 pub(crate) fn is_in_waiting_room(world: &World, (x, y, z): (i32, i32, i32)) -> bool {
     world
         .rift
@@ -125,8 +117,7 @@ pub(crate) fn is_in_waiting_room(world: &World, (x, y, z): (i32, i32, i32)) -> b
         .is_some_and(|room| room.contains(x, y, z))
 }
 
-/// CT_0 `checkIfInRiftZone(…, false)`: inside the rift but not in the
-/// waiting room.
+/// Whether the place is in the rift, but not in the waiting room.
 pub(crate) fn is_in_rooms(world: &World, (x, y, z): (i32, i32, i32)) -> bool {
     world
         .rift
@@ -150,15 +141,12 @@ fn members_of(world: &World, party_id: u32) -> Vec<i32> {
         .unwrap_or_default()
 }
 
-/// CT_0 `Party.isInDimensionalRift`, for the player's party.
 pub(crate) fn is_party_in_rift(world: &World, player: i32) -> bool {
     party_of(world, player).is_some_and(|id| world.rift.runs.contains_key(&id))
 }
 
-// --- the bypass -------------------------------------------------------------------
-
-/// CT_0 `Rift.onCommand`: `EnterRift <area>`, `ChangeRiftRoom` and
-/// `ExitRift`, from any NPC. Returns false for anything else.
+/// Handles the links `EnterRift <area>`, `ChangeRiftRoom` and `ExitRift`. Returns false for
+/// anything else.
 pub(crate) fn npc_bypass(
     world: &mut World,
     client_id: u32,
@@ -168,7 +156,6 @@ pub(crate) fn npc_bypass(
 ) -> bool {
     let lower = command.to_lowercase();
     if lower.starts_with("enterrift") {
-        // Java `Byte.parseByte(command.substring(10))`.
         let Some(area) = command.get(10..).and_then(|s| s.parse::<u8>().ok()) else {
             return false;
         };
@@ -198,7 +185,6 @@ struct Talk {
     npc: i32,
 }
 
-/// CT_0 `showHtmlFile`, with `%count%` for the pages that have it.
 fn show_page(world: &World, talk: &Talk, file: &str, count: Option<i64>) {
     let path = format!("{}{HTML_DIR}{file}", world.data.root);
     let npc_name = world
@@ -219,8 +205,8 @@ fn show_page(world: &World, talk: &Talk, file: &str, count: Option<i64>) {
     send_npc_html(world, talk.client_id, talk.npc, &html);
 }
 
-/// CT_0 `handleCheat`: a rift link used from outside the rift, or a second
-/// entry, is punished unless the player is a GM.
+/// Punishes a player who uses a link of the rift where it cannot be used. Game masters are
+/// left alone.
 fn handle_cheat(world: &mut World, talk: &Talk) {
     show_page(world, talk, "Cheater.htm", None);
     if helpers::is_gm(world, talk.player) {
@@ -238,7 +224,7 @@ fn handle_cheat(world: &mut World, talk: &Talk) {
     );
 }
 
-/// CT_0 `isAllowedEnter`: one room of the area always stays free.
+/// One room of each area must stay free, because the parties need one to move to.
 fn is_allowed_enter(world: &World, area: u8) -> bool {
     let Some(rooms) = world.rift.rooms.get(&area) else {
         return false;
@@ -247,7 +233,6 @@ fn is_allowed_enter(world: &World, area: u8) -> bool {
     taken + 1 < rooms.len()
 }
 
-/// CT_0 `getFreeRooms`.
 fn free_rooms(world: &World, area: u8) -> Vec<u8> {
     world.rift.rooms.get(&area).map_or_else(Vec::new, |rooms| {
         rooms
@@ -258,7 +243,6 @@ fn free_rooms(world: &World, area: u8) -> Vec<u8> {
     })
 }
 
-/// CT_0 `DimensionalRiftManager.start`.
 fn start(world: &mut World, client_id: u32, player: i32, npc: i32, area: u8) {
     let talk = Talk {
         client_id,
@@ -283,7 +267,6 @@ fn start(world: &mut World, client_id: u32, player: i32, npc: i32, area: u8) {
         show_page(world, &talk, "SmallParty.htm", Some(min_party_size as i64));
         return;
     }
-    // CT_0 throws on an area it has no fee for.
     let Some(&cost) = usize::from(area)
         .checked_sub(1)
         .and_then(|index| world.cfg.general.rift.enter_costs.get(index))
@@ -319,8 +302,7 @@ fn start(world: &mut World, client_id: u32, player: i32, npc: i32, area: u8) {
     enter(world, party_id, area, room);
 }
 
-/// CT_0 `new DimensionalRift`: the party lands in its first room and Q635
-/// starts for every member.
+/// Brings the party into its first room and starts Q635 for every member.
 fn enter(world: &mut World, party_id: u32, area: u8, room: u8) {
     let Some(target) = world.rift.room_mut(area, room).map(|r| {
         r.party_inside = true;
@@ -347,8 +329,6 @@ fn enter(world: &mut World, party_id: u32, area: u8, room: u8) {
     schedule_jump(world, party_id);
 }
 
-// --- timers -------------------------------------------------------------------
-
 fn schedule(world: &mut World, party_id: u32, timer: RiftTimer, delay_ms: i64, generation: u32) {
     let ticks = crate::scheduler::ms_to_ticks(delay_ms.max(0)).max(1);
     world.scheduler.schedule(
@@ -361,7 +341,7 @@ fn schedule(world: &mut World, party_id: u32, timer: RiftTimer, delay_ms: i64, g
     );
 }
 
-/// CT_0 `createSpawnTimer`: replaces the pending one.
+/// Schedules the monsters of a room. An earlier timer becomes invalid.
 fn schedule_spawn(world: &mut World, party_id: u32, room: u8) {
     let generation = world.rift.new_generation();
     let Some(run) = world.rift.runs.get_mut(&party_id) else {
@@ -378,8 +358,8 @@ fn schedule_spawn(world: &mut World, party_id: u32, room: u8) {
     );
 }
 
-/// CT_0 `createTeleporterTimer(true)`: replaces the pending jump and its
-/// earthquake.
+/// Schedules the next change of the room and the earthquake before it. Earlier timers
+/// become invalid.
 fn schedule_jump(world: &mut World, party_id: u32) {
     let generation = world.rift.new_generation();
     let Some(run) = world.rift.runs.get_mut(&party_id) else {
@@ -433,8 +413,8 @@ pub(crate) fn handle_timer(world: &mut World, party_id: u32, timer: RiftTimer, g
     }
 }
 
-/// CT_0's teleporter task: on to the next room while jumps are left and
-/// someone is alive, else back to the waiting room.
+/// The time in a room is over. The party moves on, or goes back to the waiting room if it
+/// has seen enough rooms or everyone is dead.
 fn auto_jump(world: &mut World, party_id: u32) {
     let Some(run) = world.rift.runs.get(&party_id) else {
         return;
@@ -467,8 +447,8 @@ fn auto_jump(world: &mut World, party_id: u32) {
     }
 }
 
-/// CT_0 `teleportToNextRoom`'s room choice: a free room the party has not
-/// seen, or any free room when it has seen them all. The room is taken.
+/// Chooses a free room that the party has not seen, or any free one if it has seen all. The
+/// room is reserved.
 fn choose_next_room(world: &mut World, party_id: u32) -> Option<(u8, (i32, i32, i32))> {
     let run = world.rift.runs.get(&party_id)?;
     let area = run.area;
@@ -492,7 +472,7 @@ fn choose_next_room(world: &mut World, party_id: u32) -> Option<(u8, (i32, i32, 
     Some((next, target))
 }
 
-/// CT_0 `manualTeleport`: the leader spends a jump early.
+/// The leader wants to change the room early.
 fn manual_teleport(world: &mut World, talk: &Talk, party_id: u32) {
     if members_of(world, party_id).first() != Some(&talk.player) {
         show_page(world, talk, "NotPartyLeader.htm", None);
@@ -523,7 +503,7 @@ fn manual_teleport(world: &mut World, talk: &Talk, party_id: u32) {
     schedule_jump(world, party_id);
 }
 
-/// CT_0 `manualExitRift`: the leader gives up.
+/// The leader gives up.
 fn manual_exit(world: &mut World, talk: &Talk, party_id: u32) {
     if members_of(world, party_id).first() != Some(&talk.player) {
         show_page(world, talk, "NotPartyLeader.htm", None);
@@ -540,7 +520,7 @@ fn end_run(world: &mut World, party_id: u32) {
     kill_run(world, party_id);
 }
 
-/// CT_0 `DimensionalRift.teleportToWaitingRoom`: Q635 ends with the trip.
+/// Sends the player to the waiting room and ends Q635.
 fn send_to_waiting_room(world: &mut World, player: i32) {
     teleport_to_waiting_room(world, player);
     if let Some(mut ctx) = QuestCtx::for_player(world, player, RIFT_QUEST)
@@ -550,7 +530,6 @@ fn send_to_waiting_room(world: &mut World, player: i32) {
     }
 }
 
-/// CT_0 `DimensionalRiftManager.teleportToWaitingRoom`.
 fn teleport_to_waiting_room(world: &mut World, player: i32) {
     if let Some((x, y, z)) = world
         .rift
@@ -561,7 +540,7 @@ fn teleport_to_waiting_room(world: &mut World, player: i32) {
     }
 }
 
-/// CT_0 `killRift`: the party's room empties and its timers stop.
+/// Ends the run of a party: its room becomes free and its timers become invalid.
 fn kill_run(world: &mut World, party_id: u32) {
     let Some(run) = world.rift.runs.remove(&party_id) else {
         return;
@@ -571,9 +550,6 @@ fn kill_run(world: &mut World, party_id: u32) {
     }
 }
 
-// --- the rooms' monsters --------------------------------------------------------
-
-/// CT_0 `DimensionalRiftRoom.spawn`.
 fn spawn_room(world: &mut World, area: u8, room: u8) {
     let Some(spots) = world.rift.room(area, room).map(|r| r.spawns.clone()) else {
         return;
@@ -595,8 +571,7 @@ fn spawn_spot(world: &mut World, area: u8, room: u8, spot: usize, spawn: &RoomSp
     world.rift.monster_spots.insert(oid, (area, room, spot));
 }
 
-/// CT_0 `unspawn().setPartyInside(false)`: the monsters go, alive or dead,
-/// and stop coming back.
+/// Frees a room and removes its monsters for good.
 fn leave_room(world: &mut World, area: u8, room: u8) {
     let Some(room_data) = world.rift.room_mut(area, room) else {
         return;
@@ -616,8 +591,7 @@ fn leave_room(world: &mut World, area: u8, room: u8) {
     }
 }
 
-/// CT_0 `Spawn.decreaseCount` for a room monster: when its corpse decays,
-/// its spot fills again after the spot's delay.
+/// A monster of a room comes back some time after its corpse is gone.
 pub(crate) fn on_monster_decayed(world: &mut World, npc_oid: i32) {
     let Some((area, room, spot)) = world.rift.monster_spots.remove(&npc_oid) else {
         return;
@@ -657,25 +631,20 @@ pub(crate) fn handle_respawn(world: &mut World, area: u8, room: u8, spot: usize,
     spawn_spot(world, area, room, spot, &spawn);
 }
 
-// --- the checks elsewhere -----------------------------------------------------------
-
-/// CT_0 `EnterWorld`: a player who logs in among the rooms starts in the
-/// waiting room.
+/// A player who logs in inside the rift starts in the waiting room.
 pub(crate) fn on_enter_world(world: &mut World, player: i32) {
     if position_of(world, player).is_some_and(|pos| is_in_rooms(world, pos)) {
         teleport_to_waiting_room(world, player);
     }
 }
 
-/// CT_0 `Player.doDie`: the death counts against the party's next jump.
 pub(crate) fn on_player_died(world: &mut World, player: i32) {
     if let Some(run) = party_of(world, player).and_then(|id| world.rift.runs.get_mut(&id)) {
         run.dead_members.insert(player);
     }
 }
 
-/// CT_0 `Player.doRevive`: revived inside a room, the member counts again;
-/// one who restarted to the waiting room does not.
+/// A player who is revived in a room counts as alive again.
 pub(crate) fn on_player_revived(world: &mut World, player: i32) {
     let Some(pos) = position_of(world, player) else {
         return;
@@ -688,7 +657,7 @@ pub(crate) fn on_player_revived(world: &mut World, player: i32) {
     }
 }
 
-/// CT_0 `RequestWithDrawalParty`: nobody leaves a party in the rift.
+/// Nobody can leave the party inside the rift.
 pub(crate) fn may_leave_party(world: &World, player: i32) -> bool {
     if is_party_in_rift(world, player) {
         helpers::send_message_to_player(world, player, CANNOT_LEAVE_PARTY);
@@ -697,7 +666,7 @@ pub(crate) fn may_leave_party(world: &World, player: i32) -> bool {
     true
 }
 
-/// CT_0 `RequestOustPartyMember`: nor is dismissed from one.
+/// Nobody can be dismissed from the party inside the rift.
 pub(crate) fn may_dismiss_member(world: &World, leader: i32) -> bool {
     if is_party_in_rift(world, leader) {
         helpers::send_message_to_player(world, leader, CANNOT_DISMISS);
@@ -706,20 +675,19 @@ pub(crate) fn may_dismiss_member(world: &World, leader: i32) -> bool {
     true
 }
 
-/// CT_0 `RequestJoinParty`: nor invited into one.
 pub(crate) fn refuse_invite(world: &World, leader: i32) {
     helpers::send_message_to_player(world, leader, CANNOT_INVITE);
 }
 
-/// CT_0 `partyMemberInvited`: a new member sends the party back.
+/// A new member ends the run of the party.
 pub(crate) fn on_member_joined(world: &mut World, party_id: u32) {
     if world.rift.runs.contains_key(&party_id) {
         end_run(world, party_id);
     }
 }
 
-/// CT_0 `partyMemberExited`: a member leaving sends them and the party back.
-/// A member who disconnected is not moved; the login check places them.
+/// A member who leaves ends the run of the party. If the player has disconnected, the login
+/// check moves the character later.
 pub(crate) fn on_member_left(world: &mut World, party_id: u32, leaver: i32, disconnected: bool) {
     if !world.rift.runs.contains_key(&party_id) {
         return;
@@ -730,7 +698,6 @@ pub(crate) fn on_member_left(world: &mut World, party_id: u32, leaver: i32, disc
     end_run(world, party_id);
 }
 
-/// CT_0 `disbandParty`, whose first `removePartyMember` sends everyone back.
 pub(crate) fn on_party_disbanded(world: &mut World, party_id: u32, members: &[i32]) {
     if world.rift.runs.contains_key(&party_id) {
         for &member in members {

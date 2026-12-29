@@ -1,14 +1,9 @@
-//! Admin / GM command framework — port of `handler/AdminCommandHandler` plus
-//! the two dispatch paths that reach it: `SendBypassBuildCmd` (the `//command`
-//! bar, client opcode 0x74) and an `admin_`-prefixed `RequestBypassToServer`
-//! (the admin HTML-menu buttons). Per-command required access level and the
-//! confirm flag come from [`AdminData`](crate::data::AdminData) (G13.A).
+//! The commands of GMs. They come from the `//` line (`SendBypassBuildCmd`, 0x74) or from
+//! the buttons of the admin pages.
 //!
-//! Command bodies live in the subsystem modules below, grouped by the feature
-//! they drive, and are routed by [`dispatch`]. Handlers whose backing subsystem
-//! is not ported yet (sieges, olympiad, instances… — G13.C) are simply absent:
-//! they are still gated correctly by the access table and reach the "not
-//! implemented" path rather than crashing.
+//! [`AdminData`](crate::data::AdminData) says which access level a command needs and
+//! whether it must be confirmed. [`dispatch`] then calls the right function in one of the
+//! modules below.
 
 use crate::game_loop::helpers::{maybe_object_name, send_message, send_to_client};
 use commons::audit;
@@ -22,7 +17,6 @@ use crate::network::server_packets::{self, sm_ids};
 use crate::session::ClientSession;
 use crate::world::World;
 
-mod castle;
 mod ch_siege;
 mod character;
 pub(crate) mod cursed_weapons;
@@ -38,6 +32,7 @@ mod guard;
 pub(crate) mod hero;
 mod instance;
 mod items;
+mod manor;
 mod menu;
 pub(crate) mod missing_htmls;
 mod mobgroup;
@@ -46,7 +41,8 @@ pub(crate) mod mounts;
 pub(crate) mod npc_info;
 mod pforge;
 
-/// `PlayerCondOverride.SEE_ALL_PLAYERS.ordinal()` — the visibility consumer.
+/// A GM with this right sees invisible players, see
+/// [`COND_OVERRIDES`](gm_util::COND_OVERRIDES).
 pub(crate) const SEE_ALL_PLAYERS_ORDINAL: u8 = 13;
 mod pledge;
 mod points;
@@ -57,9 +53,6 @@ mod teleport;
 pub(crate) mod vitals;
 mod world_cmds;
 
-// The command bodies and the small enums the dispatch table names live in the
-// modules above; glob them in so `dispatch` reads as one flat routing table.
-use castle::*;
 use character::*;
 use cursed_weapons::*;
 use editchar::*;
@@ -68,17 +61,14 @@ use flags::*;
 use gm_util::*;
 use grand_boss::*;
 use hero::*;
+use manor::*;
 use menu::*;
 
-// The enter-world GM startup block (`EnterWorld.runImpl`) is driven from
-// `lobby::handle_enter_world`, so re-export it out of the admin module.
 pub(crate) use flags::apply_gm_startup;
 pub(crate) use gm_util::{
     DESTROY_ALL_ITEMS_ORDINAL, DROP_ALL_ITEMS_ORDINAL, ITEM_CONDITIONS_ORDINAL,
     SKILL_CONDITIONS_ORDINAL, all_exceptions_mask,
 };
-// `SkillList` resends aren't admin-only either: the cursed-weapon login restore
-// (`game_loop::items::cursed_weapon`) grants a skill outside any GM command.
 pub(crate) use skills::refresh_skill_list;
 pub(crate) use world_cmds::{begin_shutdown, server_shutdown_tick};
 
@@ -96,19 +86,12 @@ use teleport::*;
 use vitals::*;
 use world_cmds::*;
 
-// Sibling `game_loop` modules the command bodies reach through `super::`. Before
-// `admin` became a folder these were plain `super::` siblings; re-importing them
-// here keeps every `super::helpers::…` / `super::death::…` call in the bodies
-// resolving (a child's `super` now points at this module).
 use crate::game_loop::combat::{death, target};
 use crate::game_loop::space::position::region_cell_of;
 use crate::game_loop::space::visibility;
 use crate::game_loop::{clans, helpers, party};
-/// Java `AdminCommandHandler.useAdminCommand`. `full` is the whole command
-/// string *including* the `admin_` prefix, e.g. `"admin_heal 100"`.
-///
-/// Java runs the body on a threadpool task (server-freeze protection); the game
-/// loop is single-threaded here, so it runs inline.
+/// Runs a command. `full` is the whole text with its `admin_` prefix, for example
+/// `"admin_heal 100"`.
 pub(crate) fn use_admin_command(world: &mut World, client_id: u32, full: &str, use_confirm: bool) {
     let Some(ClientSession::InGame(session)) = world.clients.get(&client_id) else {
         return;
@@ -118,17 +101,13 @@ pub(crate) fn use_admin_command(world: &mut World, client_id: u32, full: &str, u
         return;
     };
 
-    // Java `if (!player.isGM()) return;` — silent, no message.
+    // Others get no answer.
     if !player.is_gm(&world.data) {
         return;
     }
     let access_level = player.access_level;
 
-    // Command word = the first whitespace-delimited token (Java
-    // `fullCommand.split(" ")[0]`); the rest are arguments. Lowercased so both
-    // the access table and the dispatch below are case-insensitive, matching
-    // L2J's `switch (actualCommand.toLowerCase())` (camelCase commands like
-    // `admin_deleteNpcByObjectId` otherwise miss the lowercase dispatch arms).
+    // The first word is the command, and upper and lower case make no difference.
     let command = full
         .split_whitespace()
         .next()
@@ -139,12 +118,8 @@ pub(crate) fn use_admin_command(world: &mut World, client_id: u32, full: &str, u
         .unwrap_or(&command)
         .to_string();
 
-    // Handler existence (Java `getHandler(command) == null`). The "known" set
-    // is the AdminCommands.xml command table — but Java's `AdminData.hasAccess`
-    // **auto-grants unlisted commands to the highest access level** (the dist
-    // xml genuinely lacks e.g. `admin_settargetable`, which AdminEffects
-    // registers), so a top-level GM's unlisted command falls through to the
-    // dispatch instead of "does not exist".
+    // A command that is missing in `AdminCommands.xml` can still be used with the highest
+    // access level.
     if !world.data.admin.has_command(&command)
         && !world.data.admin.has_access(&command, access_level)
     {
@@ -157,7 +132,6 @@ pub(crate) fn use_admin_command(world: &mut World, client_id: u32, full: &str, u
         return;
     }
 
-    // Access rights (Java `AdminData.hasAccess`).
     if !world.data.admin.has_access(&command, access_level) {
         send_message(
             world,
@@ -168,8 +142,7 @@ pub(crate) fn use_admin_command(world: &mut World, client_id: u32, full: &str, u
         return;
     }
 
-    // Confirmation dialog (Java `AdminData.requireConfirm`): prompt and defer
-    // the real execution to the `DlgAnswer` reply (handled in `handle_dlg_answer`).
+    // Some commands ask first. They then run in `handle_dlg_answer`.
     if use_confirm && world.data.admin.require_confirm(&command) {
         send_to_client(
             world,
@@ -184,10 +157,7 @@ pub(crate) fn use_admin_command(world: &mut World, client_id: u32, full: &str, u
         return;
     }
 
-    // GMAudit (Java `AdminCommandHandler` → `GMAudit.auditGMAction`, gated by
-    // `Config.GMAUDIT`). Java resolves the GM's current target here and records
-    // "no-target" when nothing is selected; the record goes to the never-dropped
-    // audit sink, not the diagnostic log.
+    // With `GMAudit` every command is written to the audit log, together with the target.
     if world.cfg.general.gm_audit {
         let target = target_display_name(world, object_id);
         if let Some(p) = world.objects.get_component::<Player>(&object_id) {
@@ -203,7 +173,6 @@ pub(crate) fn use_admin_command(world: &mut World, client_id: u32, full: &str, u
         }
     }
 
-    // A gated-but-unimplemented command (G13.C) lands on the `false` arm.
     if !dispatch(world, client_id, object_id, &command, full) {
         send_message(
             world,
@@ -213,15 +182,9 @@ pub(crate) fn use_admin_command(world: &mut World, client_id: u32, full: &str, u
     }
 }
 
-/// `RequestGmList` (0x8B) → `AdminData.sendListToPlayer` — the `/gmlist` chat
-/// command, answered as plain system messages rather than a window.
-///
-/// `includeHidden` is `player.isGM()`, so **who is asking changes the answer**:
-/// a GM sees every GM with `" (invis)"` appended to the hidden ones, and a
-/// plain player sees only the unhidden. On this dist `GMStartupAutoList =
-/// False` makes every GM hidden (see [`flags::register_gm`]), so a player's
-/// `/gmlist` always lands on "there are no GMs currently visible" even with a
-/// GM standing next to them. That is Java's behaviour here, not a stub.
+/// `RequestGmList` (0x8B), the command `/gmlist`. A GM sees every GM, the hidden ones
+/// marked with "(invis)". Other players only see those who are not hidden, see
+/// [`flags::register_gm`].
 pub(crate) fn handle_request_gm_list(world: &mut World, client_id: u32) {
     let Some(asker) = world.player_oid(client_id) else {
         return;
@@ -230,8 +193,7 @@ pub(crate) fn handle_request_gm_list(world: &mut World, client_id: u32) {
         .objects
         .get_component::<Player>(&asker)
         .is_some_and(|p| p.is_gm(&world.data));
-    // Java iterates a ConcurrentHashMap, so its order is unspecified; sorted
-    // by name here so the list reads the same twice running.
+    // Sorted by name.
     let mut names: Vec<String> = world
         .in_game_player_oids()
         .filter_map(|oid| world.objects.get_component::<Player>(&oid))
@@ -265,11 +227,8 @@ pub(crate) fn handle_request_gm_list(world: &mut World, client_id: u32) {
     }
 }
 
-/// Port of `clientpackets/DlgAnswer` narrowed to the admin-confirm case (the
-/// only `ConfirmDlg` this server sends; door/summon/offline-play/olympiad
-/// dialogs are unported). On the echoed `S1_3` id, the pending command is
-/// consumed and — on "yes" — re-run with confirmation disabled (Java
-/// `useAdminCommand(player, cmd, false)`).
+/// The answer to a question window. If it was the question of a command and the answer is
+/// yes, the command runs without asking again.
 pub(crate) fn handle_dlg_answer(
     world: &mut World,
     client_id: u32,
@@ -288,28 +247,20 @@ pub(crate) fn handle_dlg_answer(
     }
 }
 
-/// Route a resolved + authorized command to its body. Returns `false` when the
-/// command has no body yet (gated but unported — G13.C).
+/// Calls the function for the command. Returns `false` if there is none.
 fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, full: &str) -> bool {
-    // Arguments = the whitespace-delimited tokens after the command word.
     let args: Vec<&str> = full.split_whitespace().skip(1).collect();
     match command {
-        // The `//admin` GM menu (`AdminAdmin.showMainPage`): main + the six
-        // sub-panels. Their buttons route back through the `admin_` bypass.
+        // The pages of `//admin`.
         "admin_admin" | "admin_admin1" | "admin_admin2" | "admin_admin3" | "admin_admin4"
         | "admin_admin5" | "admin_admin6" | "admin_admin7" => {
             admin_admin(world, client_id, command)
         }
         "admin_serverinfo" => admin_serverinfo(world, client_id),
-        // `AdminManor` — the manor status page (`game_menu.htm`'s "Manor info").
         "admin_manor" => admin_manor(world, client_id),
-        // Instances (G27) — the `AdminInstance` panel: overview, template list /
-        // detail, and create / teleport / destroy.
         "admin_instance" | "admin_instances" => admin_instance_panel(world, client_id),
-        // Note: the overview page's "Show me all templates" button fires
-        // `admin_listinstances`, which retail's AdminCommands.xml never
-        // registers — so that button is inert in retail too; only
-        // `admin_instancelist` (or typing `//instancelist`) reaches the list.
+        // The button "Show me all templates" sends `admin_listinstances`, which is missing
+        // in `AdminCommands.xml`.
         "admin_instancelist" => admin_instance_list(world, client_id, &args),
         "admin_instancecreate" => admin_instance_create(world, client_id, object_id, &args),
         "admin_instanceteleport" => admin_instance_teleport(world, client_id, object_id, &args),
@@ -323,51 +274,38 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_res" => admin_res(world, client_id, object_id, &args),
         "admin_res_monster" => admin_res_monster(world, client_id, object_id, &args),
         "admin_gmspeed" => admin_gmspeed(world, client_id, object_id, &args),
-        // Super-haste movement buff (self).
         "admin_superhaste" | "admin_speed" => admin_superhaste(world, client_id, object_id, &args),
         "admin_superhaste_menu" | "admin_speed_menu" => {
             show_admin_html(world, client_id, "gm_menu.htm")
         }
-        // Directional self-nudge.
         "admin_gonorth" => admin_go(world, client_id, object_id, "north", &args),
         "admin_gosouth" => admin_go(world, client_id, object_id, "south", &args),
         "admin_goeast" => admin_go(world, client_id, object_id, "east", &args),
         "admin_gowest" => admin_go(world, client_id, object_id, "west", &args),
         "admin_goup" => admin_go(world, client_id, object_id, "up", &args),
         "admin_godown" => admin_go(world, client_id, object_id, "down", &args),
-        // Move GM to coords / send a player home / teleport a player to coords.
         "admin_walk" => admin_walk(world, client_id, object_id, &args),
         "admin_sendhome" => admin_sendhome(world, client_id, object_id, &args),
         "admin_teleport_character" => admin_teleport_character(world, client_id, object_id, &args),
         "admin_recall_npc" => admin_recall_npc(world, client_id, object_id),
-        // Teleport HTML menus — `admin_tele` is the "Additional Movement
-        // Options" window (`move.htm`), NOT a coordinate teleport.
+        // `admin_tele` opens a page and does not teleport.
         "admin_show_moves" | "admin_show_moves_other" | "admin_show_teleport" | "admin_tele" => {
             admin_teleport_menu(world, client_id, command)
         }
-        // CT_0 AdminRide — strider and wyvern only.
         "admin_ride_strider" => admin_ride(world, client_id, object_id, Mount::Strider),
         "admin_ride_wyvern" => admin_ride(world, client_id, object_id, Mount::Wyvern),
         "admin_unride" | "admin_unride_strider" | "admin_unride_wyvern" => {
             admin_unride(world, object_id)
         }
-        // "Teleport" main-menu button: coords → teleport, empty → teleports.htm.
         "admin_move_to" => admin_move_to(world, client_id, object_id, &args),
-        // Self-teleport to explicit coordinates.
         "admin_teleport" => admin_teleport_coords(world, client_id, object_id, &args),
-        // Bring a player to the GM.
         "admin_recall" => admin_recall(world, client_id, object_id, &args),
-        // Send the GM to a *named* player (`//teleto` uses the current target).
         "admin_teleportto" => admin_teleportto(world, client_id, object_id, &args),
-        // "Additional Movement Options" click-to-move latches (`move.htm`'s
-        // "Move:" row). `//instant_move` is a command of its own; the other
-        // three ride on `//teleto <word>`, which otherwise teleports the GM to
-        // its target.
+        // Ways to move by a click, from the row "Move:" of `move.htm`. Most of them are
+        // written as `//teleto <word>`.
         "admin_instant_move" => {
             admin_teleto_mode(world, client_id, object_id, AdminTeleportType::Demonic)
         }
-        // Only the `//teleto` spelling carries the mode words in Java; the two
-        // aliases are the plain teleport-to-character forms.
         "admin_teleto" => match args.first().copied() {
             Some("sayune") => {
                 admin_teleto_mode(world, client_id, object_id, AdminTeleportType::Sayune)
@@ -378,56 +316,37 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
             Some("end") => {
                 admin_teleto_mode(world, client_id, object_id, AdminTeleportType::Normal)
             }
-            // Send the GM to the current target.
             _ => admin_teleto(world, client_id, object_id),
         },
-        // `AdminMenu`'s target-based jump. Its `AdminTeleport` namesake
-        // `//teleportto <name>` is a *different* command — by name, dispatched
-        // above — and this arm used to answer for both.
+        // To the target. `//teleportto <name>` above goes to a named player.
         "admin_teleport_to_character" => admin_teleto(world, client_id, object_id),
-        // Create an item on the GM.
         "admin_create_item" => admin_create_item(world, client_id, object_id, &args),
-        // Create a named coin (adena/alt currencies) on the GM.
         "admin_create_coin" => admin_create_coin(world, client_id, object_id, &args),
-        // Item / enchant HTML menus.
         "admin_itemcreate" => admin_item_menu(world, client_id, "itemcreation.htm"),
         "admin_enchant" => admin_item_menu(world, client_id, "enchant.htm"),
-        // Wipe the GM's own inventory (equipped included only for the `all` forms).
+        // Only the `all` commands also destroy what the GM wears.
         "admin_destroy_all_items" | "admin_destroyallitems" => {
             admin_destroy_items(world, client_id, object_id, true)
         }
         "admin_destroy_items" | "admin_destroyitems" => {
             admin_destroy_items(world, client_id, object_id, false)
         }
-        // Destroy part or all of one stack, by the item's object id.
         "admin_delete_item" => admin_delete_item(world, client_id, &args),
-        // Custom: destroy by item (template) id, on the target or a named player.
         "admin_delete_quest_item" => admin_delete_quest_item(world, client_id, object_id, &args),
-        // Give an item to the targeted player.
         "admin_give_item_target" => admin_give_item_target(world, client_id, object_id, &args),
-        // Give an item to every online player.
         "admin_give_item_to_all" => admin_give_item_to_all(world, client_id, &args),
-        // Disconnect a player (named or targeted).
         "admin_kick" => admin_kick(world, client_id, object_id, &args),
-        // Add/remove exp/sp to the targeted player (Java requires a target).
         "admin_add_exp_sp" => admin_add_exp_sp(world, client_id, object_id, &args),
         "admin_remove_exp_sp" => admin_remove_exp_sp(world, client_id, object_id, &args),
         "admin_add_exp_sp_to_character" => admin_add_exp_sp_menu(world, client_id, object_id),
-        // Add N levels to / set the level of the targeted player (or self).
         "admin_add_level" => admin_change_level(world, client_id, object_id, &args, false),
         "admin_set_level" => admin_change_level(world, client_id, object_id, &args, true),
-        // Broadcast a message to all online GMs.
         "admin_gmchat" => admin_gmchat(world, client_id, object_id, &args),
-        // Set a player's access level (persisted).
         "admin_changelvl" => admin_changelvl(world, client_id, object_id, &args),
-        // Deactivate the caller's own GM access for this session.
         "admin_gm" => admin_gm(world, client_id, object_id),
-        // Disconnect the targeted player.
         "admin_character_disconnect" => admin_character_disconnect(world, client_id, object_id),
-        // Jail / release a player (Java `AdminPunishment`, G31).
         "admin_jail" => admin_jail(world, client_id, object_id, &args),
         "admin_unjail" => admin_unjail(world, client_id, &args),
-        // Ban / chat-ban / party-ban (Java `AdminPunishment`, G31 slice 2).
         "admin_ban_char" | "admin_ban" => admin_ban_char(world, client_id, object_id, &args),
         "admin_unban_char" | "admin_unban" => admin_unban_char(world, client_id, &args),
         "admin_ban_acc" => admin_ban_acc(world, client_id, object_id, &args),
@@ -436,7 +355,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_unban_chat" | "admin_chatunban" => admin_unban_chat(world, client_id, &args),
         "admin_ban_party" | "admin_partyban" => admin_ban_party(world, client_id, object_id, &args),
         "admin_unban_party" | "admin_partyunban" => admin_unban_party(world, client_id, &args),
-        // Petitions (Java `AdminPetition`, G31 slice 3).
         "admin_view_petitions" => super::moderation::petition::send_pending_list(world, object_id),
         "admin_view_petition" => {
             if let Some(id) = args.first().and_then(|a| a.parse().ok()) {
@@ -454,7 +372,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
             }
         }
         "admin_reset_petitions" => super::moderation::petition::reset_petitions(world, object_id),
-        // Login-ban relay + IP tools (Java `AdminEditChar`/login link, G31 slice 4).
         "admin_login_ban" => admin_login_ban(world, client_id, &args),
         "admin_login_unban" => admin_login_unban(world, client_id, &args),
         "admin_find_ip" => admin_find_ip(world, client_id, &args),
@@ -462,36 +379,25 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_tracert" => admin_tracert(world, client_id, object_id, &args),
         "admin_snoop" => admin_snoop(world, client_id, object_id, &args),
         "admin_hwid" | "admin_hwinfo" => admin_hwid(world, client_id, object_id, &args),
-        // Repair a broken offline character (Java `AdminRepairChar`, G33).
         "admin_repair" | "admin_restore" => admin_repair_char(world, client_id, &args),
-        // Broadcast a message to every online player.
         "admin_announce" => admin_announce(world, client_id, object_id, &args),
-        // Spawn NPC(s) at the anchor (target or GM).
         "admin_spawn" | "admin_spawn_monster" | "admin_spawn_once" => {
             admin_spawn(world, client_id, object_id, &args)
         }
-        // Spawn one NPC at explicit coordinates.
         "admin_spawnat" => admin_spawnat(world, client_id, object_id, &args),
-        // Spawn/NPC HTML menus.
         "admin_show_spawns" | "admin_show_npcs" | "admin_spawn_debug_menu" => {
             admin_spawn_menu(world, client_id, command)
         }
-        // "Spawn by Level" List buttons → Monster-type NPCs of that level.
         "admin_spawn_index" => admin_spawn_index(world, client_id, &args),
-        // A–Z letter buttons → Folk-type NPCs whose name starts with the letter.
         "admin_npc_index" => admin_npc_index(world, client_id, &args),
-        // PC-cafe loyalty points (target player or self) + the pccafe.htm menu.
         "admin_pccafepoints" => admin_pccafepoints(world, client_id, object_id, &args),
-        // Prime (NCoin) points — account-scoped — + the primepoints.htm menu.
         "admin_primepoints" => admin_primepoints(world, client_id, object_id, &args),
-        // Premium account management (menu + add/info/remove by account name).
         "admin_premium_menu"
         | "admin_premium_add1"
         | "admin_premium_add2"
         | "admin_premium_add3"
         | "admin_premium_info"
         | "admin_premium_remove" => admin_premium(world, client_id, object_id, command, &args),
-        // Spawn-line inspection + teleport-to-index (`goSpawn`/`goPosition`).
         "admin_list_spawns" => admin_list_spawns(world, client_id, object_id, &args, false),
         "admin_list_positions" => admin_list_spawns(world, client_id, object_id, &args, true),
         "admin_top_spawn_count" | "admin_topspawncount" => {
@@ -500,35 +406,23 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_spawn_debug_print" | "admin_spawn_debug_print_menu" => {
             admin_spawn_debug_print(world, client_id, object_id)
         }
-        // List NPCs visible from the GM.
         "admin_scan" => admin_scan(world, client_id, object_id, &args),
-        // Delete an NPC by object id (the scan list's Delete links).
         "admin_deletenpcbyobjectid" => {
             admin_delete_npc_by_object_id(world, client_id, object_id, &args)
         }
-        // Create item / one-off spawn by combined id.
         "admin_summon" => admin_summon(world, client_id, object_id, &args),
-        // Despawn the targeted NPC.
         "admin_delete" => admin_delete(world, client_id, object_id),
-        // Target a player by name.
         "admin_target" => admin_target(world, client_id, object_id, &args),
-        // Invulnerability / undying toggles (self or targeted player).
         "admin_invul" => toggle_flag(world, client_id, object_id, GmFlag::Invul),
         "admin_setinvul" => toggle_flag_on_target(world, client_id, object_id, GmFlag::Invul),
         "admin_undying" => toggle_flag(world, client_id, object_id, GmFlag::Undying),
         "admin_setundying" => toggle_flag_on_target(world, client_id, object_id, GmFlag::Undying),
-        // Toggle the GM's visibility to other players.
         "admin_hide" => admin_hide(world, client_id, object_id),
-        // Toggle an abnormal visual effect on the target (or a radius).
         "admin_ave_abnormal" => admin_ave_abnormal(world, client_id, object_id, &args),
-        // Toggle message-refusal (chat block) mode.
         "admin_silence" => admin_silence(world, client_id, object_id),
-        // Grant / remove a skill on the targeted player (or self).
         "admin_add_skill" => admin_add_skill(world, client_id, object_id, &args),
         "admin_remove_skill" => admin_remove_skill(world, client_id, object_id, &args),
-        // Add a skill to the GM themselves.
         "admin_setskill" => admin_setskill(world, client_id, object_id, &args),
-        // Grant / strip / reset / copy a player's whole skill set.
         "admin_give_all_skills" | "admin_give_all_skills_fs" => {
             admin_give_all_skills(world, client_id, object_id)
         }
@@ -537,21 +431,18 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_remove_all_skills" => admin_remove_all_skills(world, client_id, object_id),
         "admin_reset_skills" => admin_reset_skills(world, client_id, object_id),
         "admin_get_skills" => admin_get_skills(world, client_id, object_id),
-        // Cast a skill's effects onto the current target (or self).
         "admin_cast" | "admin_castnow" => admin_cast(world, client_id, object_id, &args),
-        // `//show_skills` opens the target's char-skills window (Java
-        // `showMainPage` → `charskills.htm`), not the skill catalog.
+        // This is the page of the player's skills and not the list of all skills.
         "admin_show_skills" => {
             let target = target::current(world, object_id)
                 .filter(|oid| world.objects.has_component::<Player>(oid))
                 .unwrap_or(object_id);
             show_char_skills(world, client_id, target)
         }
-        // Skill catalog HTML menus (browse skills to add).
         "admin_skill_list" | "admin_skill_index" | "admin_remove_skills" => {
             admin_skill_menu(world, client_id, command, &args)
         }
-        // Per-slot enchant (`AdminEnchant`): //set<slot> <0..127>.
+        // `//set<slot> <0..127>` enchants the item in this slot.
         "admin_seteh" => admin_set_enchant(world, client_id, object_id, PaperdollSlot::Head, &args),
         "admin_setec" => {
             admin_set_enchant(world, client_id, object_id, PaperdollSlot::Chest, &args)
@@ -583,23 +474,17 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
             admin_set_enchant(world, client_id, object_id, PaperdollSlot::Cloak, &args)
         }
         "admin_setbe" => admin_set_enchant(world, client_id, object_id, PaperdollSlot::Belt, &args),
-        // Apply a skill's effects (buff) to the target.
         "admin_buff" => admin_buff(world, client_id, object_id, &args),
-        // List the target's active buffs.
         "admin_getbuffs" => admin_getbuffs(world, client_id, object_id, &args),
         "admin_getbuffs_ps" => admin_getbuffs_ps(world, client_id, object_id, &args),
-        // Clear buffs in a radius / clear a player's skill reuse timers.
         "admin_areacancel" => admin_areacancel(world, client_id, object_id, &args),
         "admin_removereuse" => admin_removereuse(world, client_id, object_id, &args),
-        // Remove one / all buffs from the target.
         "admin_stopbuff" => admin_stopbuff(world, client_id, object_id, &args),
-        "admin_stopallbuffs" => admin_stopallbuffs(world, client_id, object_id),
-        // EditChar field setters (target player or self).
+        "admin_stopallbuffs" => admin_stopallbuffs(world, client_id, object_id, &args),
         "admin_setkarma" => set_int_field(world, client_id, object_id, IntField::Karma, &args),
         "admin_nokarma" => set_field_value(world, client_id, object_id, IntField::Karma, 0),
         "admin_setpk" => set_int_field(world, client_id, object_id, IntField::Pk, &args),
         "admin_setpvp" => set_int_field(world, client_id, object_id, IntField::Pvp, &args),
-        // Fill the targeted pet's food bar.
         "admin_fullfood" => admin_fullfood(world, client_id, object_id),
         "admin_settitle" => admin_set_title(world, client_id, object_id, &args),
         "admin_setcolor" => admin_set_color(world, client_id, object_id, &args, false),
@@ -612,7 +497,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_setsubclass" => admin_setsubclass(world, client_id, object_id, &args),
         "admin_changesubclass" => admin_changesubclass(world, client_id, object_id, &args),
 
-        // AdminEditChar breadth — info/search, rename, party, pvp-flag, clan penalty.
         "admin_current_player" => admin_character_info(world, client_id, object_id, &args, true),
         "admin_character_info" => admin_character_info(world, client_id, object_id, &args, false),
         "admin_character_list" | "admin_show_characters" => {
@@ -628,10 +512,9 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_setparam" => admin_setparam(world, client_id, object_id, &args, true),
         "admin_unsetparam" => admin_setparam(world, client_id, object_id, &args, false),
 
-        // --- AdminAdmin / GM utility & comms (B5) ---
         "admin_gmliston" => admin_gmlist(world, client_id, true),
         "admin_gmlistoff" => admin_gmlist(world, client_id, false),
-        // Java `//gmon` is intentionally empty.
+        // This command does nothing.
         "admin_gmon" => {}
         "admin_diet" => admin_diet(world, client_id, object_id, &args),
         "admin_worldchat" => admin_worldchat(world, client_id, object_id, &args),
@@ -646,22 +529,16 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_showdoors" => admin_showdoors(world, client_id, object_id),
         "admin_debug" => admin_debug(world, client_id, object_id, &args),
         "admin_stats" => admin_stats(world, client_id),
-        // `AdminAdmin`'s live-rates panel and its setter.
         "admin_config_server" => admin_config_server(world, client_id),
         "admin_setconfig" => admin_setconfig(world, client_id, &args),
-        // `AdminTest`'s `//skill_test <id>` — play a skill's animation.
         "admin_skill_test" => admin_skill_test(world, client_id, object_id, &args),
-        // `AdminLogin`'s Server Management Menu — the page the `//server_*`
-        // buttons sit on.
         "admin_server_login" => admin_server_login(world, client_id),
-        // `AdminSpawn`'s per-instance NPC listing.
         "admin_instance_spawns" => admin_instance_spawns(world, client_id, &args),
-        // `AdminInstanceZone` — the per-character reuse view and its clear.
         "admin_instancezone" => admin_instancezone(world, client_id, object_id, &args),
         "admin_instancezone_clear" => admin_instancezone_clear(world, client_id, object_id, &args),
         "admin_kick_non_gm" => admin_kick_non_gm(world, client_id),
         "admin_gmchat_menu" => show_admin_html(world, client_id, "gm_menu.htm"),
-        // --- AdminMenu action buttons — delegate to the underlying handlers ---
+        // Buttons of the character page.
         "admin_char_manage" => admin_character_info(world, client_id, object_id, &args, false),
         "admin_goto_char_menu" => admin_goto_char(world, client_id, object_id, &args),
         "admin_recall_char_menu" => admin_recall(world, client_id, object_id, &args),
@@ -671,7 +548,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_kill_menu" => admin_kill(world, client_id, object_id, &args, false),
         "admin_teleport_character_to_menu" => show_admin_html(world, client_id, "teleports.htm"),
 
-        // --- AdminDoorControl / AdminZone / AdminShop / AdminClan (B6) ---
         "admin_open" => admin_door(world, client_id, object_id, true, false, &args),
         "admin_close" => admin_door(world, client_id, object_id, false, false, &args),
         "admin_openall" => admin_door(world, client_id, object_id, true, true, &args),
@@ -682,34 +558,23 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_buy" => admin_buy(world, client_id, object_id, &args),
         "admin_gmshop" => show_admin_html(world, client_id, "gmshops.htm"),
         "admin_clan_info" => admin_clan_info(world, client_id, object_id),
-        // AdminPledge — the Game panel's "Clan Related" buttons (create / info /
-        // setlevel / dismiss / rep), plus AdminClan's pending-leader listing.
         "admin_pledge" => admin_pledge(world, client_id, object_id, &args),
         "admin_clan_show_pending" => admin_clan_show_pending(world, client_id),
         "admin_clan_force_pending" => admin_clan_force_pending(world, client_id, &args),
-        // AdminGrandBoss — the Game panel's "Grand Boss Info" button. Status
-        // display is live; the skip/respawn/minions/abort actions await the
-        // grand-boss AI (G21).
         "admin_grandboss" => admin_grandboss(world, client_id, &args),
         "admin_grandboss_skip"
         | "admin_grandboss_respawn"
         | "admin_grandboss_minions"
         | "admin_grandboss_abort" => admin_grandboss_action(world, client_id, command, &args),
-        // AdminCursedWeapons — the Game panel's "Cursed Weapons" buttons.
         "admin_cw_info" => admin_cw_info(world, client_id),
         "admin_cw_info_menu" => admin_cw_info_menu(world, client_id),
         "admin_cw_reload" => admin_cw_reload(world),
         "admin_cw_add" => admin_cw_add(world, client_id, object_id, &args),
         "admin_cw_remove" => admin_cw_remove(world, client_id, &args),
         "admin_cw_goto" => admin_cw_goto(world, client_id, object_id, &args),
-        // AdminAdmin hero commands — the Game panel's "Set Hero" / "Give
-        // unclaimed Hero" buttons.
         "admin_sethero" => admin_sethero(world, client_id, object_id),
         "admin_setnoble" => admin_setnoble(world, client_id, object_id),
         "admin_givehero" => admin_givehero(world, client_id, object_id),
-        // AdminCastle — the Game panel's "Castle" button (siege actions deferred).
-        "admin_castlemanage" => admin_castlemanage(world, client_id, object_id, &args),
-        // AdminCHSiege — the siegable-hall page's buttons.
         "admin_chsiege_siegablehall"
         | "admin_chsiege_startsiege"
         | "admin_chsiege_endssiege"
@@ -721,16 +586,13 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         | "admin_chsiege_forwardsiege" => {
             ch_siege::admin_chsiege(world, client_id, object_id, command, &args)
         }
-        // AdminGeodata read-only queries.
         "admin_geo_pos" => admin_geo_pos(world, client_id, object_id, false),
         "admin_geo_spawn_pos" => admin_geo_pos(world, client_id, object_id, true),
         "admin_geo_can_move" | "admin_geo_can_see" => {
             admin_geo_can_see(world, client_id, object_id)
         }
-        // AdminGeodata editor: tile/cell info, NSWE editing, the cell panels
-        // and the region export. The `//en`/`//dn`/… aliases are the panel's
-        // own buttons — they carry `<geoX> <geoY>` and re-open it on the edited
-        // cell, which is Java's `!actualCommand.contains("geo")` branch.
+        // The short forms are the buttons on the page of a cell. They carry `<geoX> <geoY>`
+        // and open the page again.
         "admin_geomap" => admin_geomap(world, client_id, object_id),
         "admin_geocell" => admin_geocell(world, client_id, object_id),
         "admin_geoenablenorth" | "admin_en" => geo_editor::admin_geo_nswe(
@@ -820,10 +682,8 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_geogrid" => debug_draw::admin_geogrid(world, client_id, object_id, &args),
         "admin_geoedit" => geo_editor::admin_geoedit(world, client_id, object_id),
         "admin_ge" => geo_editor::admin_ge(world, client_id, object_id, &args),
-        // AdminPathNode.
         "admin_path_find" => admin_path_find(world, client_id, object_id),
 
-        // --- AdminMobGroup (B8) ---
         "admin_mobmenu" => admin_mobmenu(world, client_id),
         "admin_mobgroup_list" => admin_mobgroup_list(world, client_id),
         "admin_mobgroup_create" => admin_mobgroup_create(world, client_id, &args),
@@ -857,9 +717,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         }
 
         "admin_social" | "admin_social_menu" => admin_social(world, client_id, object_id, &args),
-        // Java's branch is `startsWith("admin_effect")`, so the Effects
-        // panel's "Effect" button (`admin_effect_menu $qbox`) runs the same
-        // MagicSkillUse; the `_menu` tail only adds the re-served panel below.
         "admin_effect" | "admin_npc_use_skill" | "admin_effect_menu" => {
             admin_effect(world, client_id, object_id, &args)
         }
@@ -868,7 +725,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         }
         "admin_atmosphere" | "admin_atmosphere_menu" => admin_atmosphere(world, client_id, &args),
         "admin_play_sound" => admin_play_sound(world, client_id, object_id, &args),
-        // AdminEffects' G19 tail (see effects.rs).
         "admin_setteam" => admin_setteam(world, client_id, object_id, &args, false),
         "admin_setteam_close" => admin_setteam(world, client_id, object_id, &args, true),
         "admin_clearteams" => admin_clearteams(world, client_id, object_id),
@@ -891,29 +747,21 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_set_displayeffect" | "admin_set_displayeffect_menu" => {
             admin_set_displayeffect(world, client_id, object_id, &args)
         }
-        // `AdminEffects`' invisibility family: `//invis` *sets* hidden,
-        // `//vis` *sets* visible (never toggles), `//setinvis` toggles the
-        // targeted player, and the gm_menu "Invis" button toggles + re-serves
-        // the panel.
+        // `//invis` hides, `//vis` shows. The other two switch.
         "admin_invis" | "admin_invisible" => set_hidden(world, client_id, object_id, true),
         "admin_vis" | "admin_visible" => set_hidden(world, client_id, object_id, false),
         "admin_setinvis" => admin_setinvis(world, client_id, object_id),
-        // `AdminEditChar` pet/summon subcommands + `//rec` (category-4 sweep).
         "admin_rec" => admin_rec(world, client_id, object_id, &args),
         "admin_unsummon" => admin_unsummon(world, client_id, object_id),
         "admin_summon_info" => admin_summon_info(world, client_id, object_id),
         "admin_summon_setlvl" => admin_summon_setlvl(world, client_id, object_id, &args),
         "admin_show_pet_inv" => admin_show_pet_inv(world, client_id, object_id, &args),
-        // Strict = plain dualbox grouping: Java narrows by IP+tracert pack,
-        // and no per-client tracert is recorded in this port.
+        // Finds the same as the normal search.
         "admin_strict_find_dualbox" => admin_find_dualbox(world, client_id, &args, true),
-        // `AdminPunishment` console + `AdminMenu` ban wrappers + `//force_peti`.
         "admin_punishment" => admin_punishment(world, client_id, object_id, &args),
         "admin_punishment_add" => admin_punishment_add(world, client_id, object_id, &args),
         "admin_punishment_remove" => admin_punishment_remove(world, client_id, &args),
         "admin_ban_menu" => admin_ban_menu(world, client_id, object_id, &args),
-        // Category-4 sweep: spawns / clans / panels.
-        // Server control (`AdminShutdown` / `AdminLogin`).
         "admin_server_shutdown" => admin_server_shutdown(world, client_id, &args, false),
         "admin_server_restart" => admin_server_shutdown(world, client_id, &args, true),
         "admin_server_abort" => admin_server_abort(world, client_id),
@@ -922,7 +770,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         | "admin_server_max_player"
         | "admin_server_list_age"
         | "admin_server_list_type" => admin_server_status(world, client_id, command, &args),
-        // Olympiad manual controls (`AdminAdmin`).
         "admin_endolympiad" => {
             let text = if super::olympiad::request_season_end(world) {
                 "Heroes formed."
@@ -935,16 +782,11 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
             super::olympiad::save_all(world);
             send_message(world, client_id, "Olympiad system saved.");
         }
-        // Quest admin. Two *different* Java handlers, aliased here until the
-        // shift-click NPC window's `Quests` button exposed the difference:
-        // `AdminShowQuests`' `//charquestmenu` edits a **player's** quest
-        // states, `AdminQuest`'s `//show_quests` lists the scripts registered
-        // on the current **target**.
+        // `//charquestmenu` is about the quests of a player, `//show_quests` about the
+        // scripts of an NPC.
         "admin_charquestmenu" => admin_charquestmenu(world, client_id, object_id, &args),
         "admin_show_quests" => admin_show_quests(world, client_id, object_id),
         "admin_setcharquest" => admin_setcharquest(world, client_id, &args),
-        // Tail polish: tradeoff / cond overrides / quest info / clan halls /
-        // reload / gm-buff switch.
         "admin_tradeoff" => admin_tradeoff(world, client_id, object_id, &args),
         "admin_exceptions" => admin_exceptions(world, client_id, object_id),
         "admin_set_exception" => admin_set_exception(world, client_id, object_id, &args),
@@ -992,14 +834,8 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
     true
 }
 
-/// The `AdminEffects` commands carrying the `_menu` suffix — the ones the
-/// Effects panel's buttons fire. Java ends its handler with
-/// `if (command.contains("menu")) showMainPage(activeChar, command);`, but that
-/// tail belongs to `AdminEffects` alone; the port has a single dispatcher for
-/// every handler, so the set is spelled out instead of matched on the
-/// substring (`//invis_menu` re-serves `gm_menu.htm` from its own branch and
-/// must not be overwritten, and other handlers have `_menu` commands of their
-/// own).
+/// The commands behind the buttons of the effects page. After them the page is shown again.
+/// It is a list, because other commands also end in `_menu`.
 const EFFECTS_PANEL_MENU_COMMANDS: &[&str] = &[
     "admin_earthquake_menu",
     "admin_para_menu",
@@ -1012,13 +848,7 @@ const EFFECTS_PANEL_MENU_COMMANDS: &[&str] = &[
     "admin_set_displayeffect_menu",
 ];
 
-/// Java `AdminEffects.showMainPage` — after an Effects-panel `*_menu` command
-/// the panel is served again, so the GM keeps clicking instead of being left
-/// staring at the world. Social gets its own sub-page (`social.htm`);
-/// everything else returns to `effects_menu.htm`.
-///
-/// Without this the panel vanished on every button press, and "Social" never
-/// opened its page at all.
+/// Shows the effects page again after one of its buttons. "Social" has a page of its own.
 fn show_effects_main_page(world: &mut World, client_id: u32, command: &str) {
     if !EFFECTS_PANEL_MENU_COMMANDS.contains(&command) {
         return;
@@ -1031,28 +861,17 @@ fn show_effects_main_page(world: &mut World, client_id: u32, command: &str) {
     show_admin_html(world, client_id, file);
 }
 
-/// EditChar target = the current target if it's a player, else the GM.
+/// The targeted player, or the GM without one.
 pub(super) fn target_player(world: &World, object_id: i32) -> i32 {
     target::current_player(world, object_id).unwrap_or(object_id)
 }
 
-// ---------------------------------------------------------------------------
-// Quick box
-//
-// `data/html/admin/main_menu.htm` carries one text field, `qbox`, and its
-// buttons paste it straight into the bypass (`admin_list_spawns $qbox`). An
-// empty box therefore reaches a handler as no argument at all, which Java
-// answers with a usage line. This port's convention instead reads the GM's
-// current target as the missing argument: with something selected, a menu
-// button pressed on an empty box means *that* object. The resolvers below are
-// the one place that convention lives, so every admin command taking an npc or
-// a character name behaves the same way.
-// ---------------------------------------------------------------------------
+// Input box of the menu: `main_menu.htm` has a text box, and its buttons send the text with
+// their command. If the box is empty, the selected target is meant. The functions below do
+// this for NPCs and characters.
 
-/// Resolve an admin "Id/Name" token to an npc id. All-digit tokens are npc ids
-/// (Java `monsterId.matches("[0-9]*")`); anything else is a name — `_` maps to
-/// a space and lookup is case-insensitive (Java `getTemplateByName`). Returns
-/// `None` when the id/name is unknown (Java's null-template → `spawns.htm`).
+/// The NPC id for an id or a name. In a name `_` stands for a space, and upper and lower
+/// case make no difference.
 pub(super) fn resolve_npc_id(world: &World, token: &str) -> Option<i32> {
     if !token.is_empty() && token.bytes().all(|b| b.is_ascii_digit()) {
         let id = token.parse::<i32>().ok()?;
@@ -1065,13 +884,9 @@ pub(super) fn resolve_npc_id(world: &World, token: &str) -> Option<i32> {
         .map(|t| t.id)
 }
 
-/// The npc a quick-box command acts on: the `<npcId|name>` the GM typed, or —
-/// when they left the box empty — the npc they have targeted. An id or name no
-/// template matches falls back the same way, so a typo with a target selected
-/// still does something useful rather than nothing.
-///
-/// `words` is the id/name part of the command only — callers strip the trailing
-/// count/tele-index arguments first.
+/// The NPC that a command means: the id or name that was typed, or the selected NPC if
+/// nothing was typed or nothing fits. `words` must not contain the further arguments of the
+/// command.
 pub(super) fn quick_box_npc_id(world: &World, object_id: i32, words: &[&str]) -> Option<i32> {
     let typed = words.join(" ");
     let typed = typed.trim();
@@ -1087,9 +902,8 @@ pub(super) fn quick_box_npc_id(world: &World, object_id: i32, words: &[&str]) ->
         .map(|npc| npc.npc_id)
 }
 
-/// The character a quick-box command acts on: the name the GM typed, or — when
-/// they left the box empty — the name of the player they have targeted.
-/// Lowercased, since every caller matches case-insensitively.
+/// The character that a command means: the name that was typed, or that of the selected
+/// player if the box is empty. In lower case.
 pub(super) fn quick_box_player_name(
     world: &World,
     object_id: i32,
@@ -1107,10 +921,7 @@ pub(super) fn quick_box_player_name(
         .map(|p| p.name.to_lowercase())
 }
 
-/// Java `target.getName()` for the GM-audit record, with Java's `"no-target"`
-/// sentinel when nothing is selected. Players answer with their character name;
-/// NPCs resolve through the template, since the object itself only carries the
-/// template id.
+/// The name of the target for the audit log, or "no-target".
 fn target_display_name(world: &World, gm_object_id: i32) -> String {
     let Some(target_id) = target::current(world, gm_object_id) else {
         return "no-target".to_string();
@@ -1118,7 +929,7 @@ fn target_display_name(world: &World, gm_object_id: i32) -> String {
     maybe_object_name(world, target_id).unwrap_or(format!("object:{target_id}"))
 }
 
-/// `World.getPlayer(name)` — case-insensitive scan over in-game players.
+/// Finds an online player by name. Upper and lower case make no difference.
 pub(super) fn find_online_player(world: &World, name: &str) -> Option<i32> {
     world.clients.values().find_map(|cs| match cs {
         ClientSession::InGame(s) => {
@@ -1133,11 +944,8 @@ pub(super) fn find_online_player(world: &World, name: &str) -> Option<i32> {
     })
 }
 
-/// Java `World.forEachVisibleObjectInRange(center, …, radius, …)`, narrowed to
-/// the creature kinds the admin radius commands touch. Returns the object ids of
-/// visible players and/or NPCs within `radius` (2D) of `center_oid`, excluding
-/// `center_oid` itself. Visibility follows the knownlist (adjacent regions),
-/// matching Java's iteration over the object's visible set.
+/// The players and NPCs within `radius` of the center, measured in 2D and without the
+/// center itself.
 pub(super) fn creatures_in_range(
     world: &World,
     center_oid: i32,
@@ -1182,18 +990,9 @@ pub(super) fn creatures_in_range(
     out
 }
 
-/// `RequestGMCommand` (0x7E) — the GM client's "view player" panes, reached
-/// from the shift-click menu rather than a `//command`.
-///
-/// Java gates it on `isGM() && getAccessLevel().allowAltG()`. On this dist the
-/// second half never decides anything: only levels 70 and 100 are `isGM`, and
-/// **both** also carry `allowAltg="true"` — the seven other `allowAltg` levels
-/// are not GMs and fail the first half. The conjunction is kept because it is
-/// Java's and because a datapack edit could separate them.
-///
-/// Command 6 (warehouse) is the only one that accepts a *clan* name as well as
-/// a player name — Java's null check reads
-/// `(player == null) && ((clan == null) || (_command != 6))`.
+/// `RequestGMCommand` (0x7E): a GM looks at the data of a player, for example the inventory
+/// or the skills. It needs the right `allowAltg`. Command 6, the warehouse, also accepts
+/// the name of a clan.
 pub(crate) fn handle_request_gm_command(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(gm_oid) = world.player_oid(client_id) else {
         return;
@@ -1221,13 +1020,12 @@ pub(crate) fn handle_request_gm_command(world: &mut World, client_id: u32, body:
     }
 
     match command {
-        // Player status — the character sheet, plus the dye panel beside it.
+        // The status window, with the dyes.
         1 => {
             let Some(t) = target else { return };
             send_character_info(world, client_id, t);
             send_henna_info(world, client_id, t);
         }
-        // Player clan.
         2 => {
             let Some(t) = target else { return };
             let Some(cid) = clans::clan_of(world, t) else {
@@ -1244,18 +1042,15 @@ pub(crate) fn handle_request_gm_command(world: &mut World, client_id: u32, body:
             );
             send_to_client(world, client_id, pkt);
         }
-        // Player skills.
         3 => {
             let Some(t) = target else { return };
             send_skill_info(world, client_id, t, &target_name);
         }
-        // Player quests.
         4 => {
             let Some(t) = target else { return };
             send_quest_info(world, client_id, t, &target_name);
         }
-        // Player inventory — reuses the `//show_pet_inv` packet, which is the
-        // same `GMViewItemList` Java sends here.
+        // The inventory.
         5 => {
             let Some(t) = target else { return };
             let limit = crate::game_loop::stats::weight::inventory_limit(world, t);
@@ -1274,7 +1069,6 @@ pub(crate) fn handle_request_gm_command(world: &mut World, client_id: u32, body:
             send_to_client(world, client_id, pkt);
             send_henna_info(world, client_id, t);
         }
-        // Player (or clan) warehouse.
         6 => send_warehouse(world, client_id, target, clan_id, &target_name),
         _ => {}
     }
@@ -1338,8 +1132,7 @@ fn send_skill_info(world: &mut World, client_id: u32, target: i32, name: &str) {
             }
         })
         .collect();
-    // `clan != null && clan.getReputationScore() < 0` — a clan in reputation
-    // debt has its granted skills greyed out in the GM's view.
+    // A clan with negative reputation cannot use its skills, so they are shown in grey.
     let clan_disabled = world
         .objects
         .get_component::<Player>(&target)
@@ -1357,8 +1150,7 @@ fn send_quest_info(world: &mut World, client_id: u32, target: i32, name: &str) {
     else {
         return;
     };
-    // Java lists `getAllQuests(false)` — the started ones — resolving each
-    // name to its script id.
+    // Only quests that are started.
     let registry = world.quests.clone();
     let mut rows: Vec<(i32, i32)> = quests
         .0
@@ -1371,7 +1163,6 @@ fn send_quest_info(world: &mut World, client_id: u32, target: i32, name: &str) {
         })
         .collect();
     rows.sort_unstable();
-    // `item.isQuestItem()` over the target's inventory.
     let quest_items: Vec<crate::model::inventory::ItemInstance> = world
         .objects
         .get_component::<crate::model::inventory::Inventory>(&target)
@@ -1410,7 +1201,7 @@ fn send_warehouse(
             };
             (name.to_string(), wh.0.adena(), wh.0.items().to_vec())
         }
-        // CT_0's clan constructor titles the window with the clan leader's name.
+        // The window of a clan has the name of its leader.
         None => {
             let Some(clan) = clan_id.and_then(|id| world.clans.get(&id)) else {
                 return;

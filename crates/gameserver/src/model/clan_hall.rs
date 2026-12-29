@@ -168,8 +168,7 @@ pub struct ClanHall {
     pub owner_restart: (i32, i32, i32),
     /// Where everybody else is sent.
     pub banish: (i32, i32, i32),
-    /// The `type="challenger"` restart points of a flag-war hall, one per
-    /// challenger flag (CT_0 `SiegableHallZone.getChallengerSpawns`).
+    /// Where the attackers come back to life in a flag-war hall, one place for each flag.
     pub challenger_restarts: Vec<(i32, i32, i32)>,
 
     /// 0 when the hall is free.

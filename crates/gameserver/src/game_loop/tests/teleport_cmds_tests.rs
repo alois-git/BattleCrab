@@ -1,10 +1,7 @@
 use super::*;
 use crate::game_loop::client::user_commands;
 
-/// `showTeleports` builds the button list: the fee suffix shows only above
-/// the free-teleport level (`shouldPayFee`/`calculateFee`), the button
-/// carries the `teleport <list> <index>` bypass, and the `npc_` route still
-/// ends with the `ActionFailed` terminator.
+/// The fee is shown only above the level for free teleports.
 #[test]
 fn teleporter_list_shows_fee_only_above_free_level() {
     let (mut world, mut rx) = teleporter_world(10_000);
@@ -47,10 +44,7 @@ fn teleporter_list_shows_fee_only_above_free_level() {
         .iter()
         .find(|p| p[0] == server_packets::opcodes::NPC_HTML_MESSAGE)
         .expect("list html");
-    assert!(
-        contains_utf16(html, ">Dion"),
-        "destination still listed"
-    );
+    assert!(contains_utf16(html, ">Dion"), "destination still listed");
     assert!(
         !contains_utf16(html, " - 9400"),
         "no fee suffix below the free level"
@@ -158,7 +152,11 @@ fn teleporter_rejects_malformed_and_wrong_npc() {
             }],
         },
     );
-    bypass_from_open_page(&mut world, 1, &format!("npc_{}_teleport NORMAL 0", NPC_OID + 1));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{}_teleport NORMAL 0", NPC_OID + 1),
+    );
     drain(&mut rx);
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
@@ -168,10 +166,8 @@ fn teleporter_rejects_malformed_and_wrong_npc() {
     );
 }
 
-/// `/unstuck` (user command 52) with the dist's 30 s `UnstuckInterval`:
-/// sends the "You use Escape" line, starts a static 30 s cast of skill 2099,
-/// refuses a second use mid-cast, and on landing the `Escape TOWN` effect
-/// teleports to the map-region town respawn.
+/// `/unstuck` casts Escape (2099) for `UnstuckInterval` seconds and then teleports the
+/// player to the nearest town.
 #[test]
 fn unstuck_casts_escape_and_teleports_to_town() {
     let (mut world, ..) = test_world();
@@ -181,7 +177,7 @@ fn unstuck_casts_escape_and_teleports_to_town() {
         id: 2099,
         name: "Escape".into(),
         magic_type: 2,
-        // static: the forced hit time is used verbatim
+        // A static skill always takes exactly its hit time.
         magic_level: 0,
         hit_time: 300_000,
         effects: vec![model::skill::effects::SkillEffect::Escape {
@@ -200,11 +196,8 @@ fn unstuck_casts_escape_and_teleports_to_town() {
 
     user_commands::handle_bypass_user_cmd(&mut world, 1, &user_cmd_body(52));
     let pkts = drain(&mut rx);
-    // Both lines are sent, in Java's order: `SkillCaster.castSkill` runs phase 0
-    // synchronously (`skillCaster.run()` → `startCasting`), so the skill's
-    // YOU_USE_S1 ("You use Escape (5-minute).", named by the *client* after
-    // skill 2099) reaches the player before the handler's own
-    // "You use Escape: 30 seconds." chat line on `Unstuck.java:147`.
+    // The client first shows the name of the skill, "Escape (5-minute)", and then the
+    // message with the real 30 s.
     let sms = ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE);
     let use_s1 = sms
         .iter()
@@ -225,7 +218,7 @@ fn unstuck_casts_escape_and_teleports_to_town() {
     );
     assert!(world.objects.has_component::<Casting>(&3001));
 
-    // Mid-cast re-use refuses silently (Java `isCastingNow` → false).
+    // Using it again during the cast is refused without a message.
     user_commands::handle_bypass_user_cmd(&mut world, 1, &user_cmd_body(52));
     assert!(
         !drain(&mut rx)
@@ -247,9 +240,8 @@ fn unstuck_casts_escape_and_teleports_to_town() {
             .iter()
             .any(|p| p[0] == server_packets::opcodes::TELEPORT_TO_LOCATION)
     );
-    // `teleToLocation`'s `abortCast()`: without the cancel the client keeps
-    // drawing the escape FX at the destination for skill 2099's own 5-minute
-    // duration, even though the teleport already landed.
+    // The cast must be cancelled, or the client would show the escape effect for its full 5
+    // minutes.
     assert!(
         landed
             .iter()
@@ -262,12 +254,8 @@ fn unstuck_casts_escape_and_teleports_to_town() {
     );
 }
 
-/// **A refused escape must not claim it worked.** Java gates the
-/// "You use Escape: 30 seconds." line on `SkillCaster.castSkill` returning a
-/// caster — a null answer gets `ActionFailed` +
-/// `setIntention(AI_INTENTION_ACTIVE)` and no message at all
-/// (`Unstuck.java:135-141`). Here the escape carries an initial MP cost the
-/// player cannot pay, so the cast bails before the `Casting` slot is taken.
+/// The player cannot pay the MP, so the cast is refused and the message about 30 s must not
+/// appear.
 #[test]
 fn unstuck_says_nothing_when_the_cast_is_refused() {
     let (mut world, ..) = test_world();
@@ -276,7 +264,7 @@ fn unstuck_says_nothing_when_the_cast_is_refused() {
         id: 2099,
         name: "Escape".into(),
         magic_type: 2,
-        // static: the forced hit time is used verbatim
+        // A static skill always takes exactly its hit time.
         hit_time: 300_000,
         mp_initial_consume: 50,
         effects: vec![model::skill::effects::SkillEffect::Escape {
@@ -310,10 +298,8 @@ fn unstuck_says_nothing_when_the_cast_is_refused() {
     );
 }
 
-/// `/loc` (user command 0): inside a mapped region the region's `locId` is
-/// sent as the system-message id with the three coordinates; outside any
-/// region the CURRENT_LOCATION_S1 fallback carries them as text. Unknown
-/// command ids are silent for ordinary players.
+/// In a known region, `/loc` sends the message of that region with the coordinates.
+/// Elsewhere it sends a general message.
 #[test]
 fn loc_user_command_reports_region() {
     let (mut world, ..) = test_world();
@@ -352,9 +338,7 @@ fn loc_user_command_reports_region() {
 
 // --- Row 9: the gatekeeper tails ------------------------------------------
 
-/// **A subclass pays even below the free-teleport level.** Java's
-/// `shouldPayFee`/`calculateFee` both add `isSubClassActive()`, so a level-20
-/// character on a subclass is charged the full fare a base-class one rides free.
+/// Teleports are free only for low levels on the base class.
 #[test]
 fn a_subclass_pays_the_teleport_fee() {
     let (mut world, mut rx) = teleporter_world(20_000);
@@ -385,8 +369,8 @@ fn a_subclass_pays_the_teleport_fee() {
     );
 }
 
-/// **Monday/Tuesday from 20:00 is half price** (Java's `Calendar` branch,
-/// evaluated in UTC here). Epoch day 0 was a Thursday, so day 4 is a Monday.
+/// Teleports cost half on Monday and Tuesday from 20:00 UTC. Day 0 of the Unix time was a
+/// Thursday, so day 4 is a Monday.
 #[test]
 fn the_monday_tuesday_evening_window_halves_the_fee() {
     use crate::game_loop::npc::teleporter::is_half_price_window;
@@ -438,8 +422,7 @@ fn the_monday_tuesday_evening_window_halves_the_fee() {
     );
 }
 
-/// **A destination whose castle is under siege is refused** — the dist ships
-/// `TeleportWhileSiegeInProgress = False`.
+/// `TeleportWhileSiegeInProgress`
 #[test]
 fn a_besieged_destination_is_refused() {
     let (mut world, mut rx) = teleporter_world(20_000);
@@ -481,7 +464,6 @@ fn a_besieged_destination_is_refused() {
     assert_eq!(adena_of(&world, 3001), 20_000, "nothing was charged");
 }
 
-/// **`showNoblesSelect` serves the noble page only to nobles.**
 #[test]
 fn the_noble_list_page_gates_on_nobless() {
     let (mut world, mut rx) = teleporter_world(0);
@@ -521,16 +503,11 @@ const TELE_DIST: &str = crate::data::DIST_GAME;
 
 /// Roxxy's real Talking Island spawn (`spawns/Gludio/Gludio.xml`).
 const ROXXY: (i32, i32, i32) = (-84108, 244604, -3729);
-/// Inside Gludio castle's `SiegeZone` (the blacksmith's dist spawn).
+/// A point in the siege zone of Gludio castle.
 const IN_GLUDIO_CASTLE: (i32, i32, i32) = (-17680, 109519, -2656);
 
-/// `Teleporter.showChatWindow` resolves its castle through
-/// `CastleManager.getCastle(this)` — strict `checkIfInZone` containment — not
-/// `Npc.getCastle()`/`findNearestCastle`, which falls back to the closest
-/// castle at *any* distance. Resolving through the nearest-castle form put
-/// every town gatekeeper in the world on "castle ground", so Roxxy answered
-/// `castleteleporter-no.htm` ("How dare you talk to me!") instead of her own
-/// page and no one could teleport.
+/// A gatekeeper belongs to a castle only if it stands inside its zone. The nearest castle
+/// does not count, or the gatekeepers in towns would refuse everyone who does not own it.
 #[test]
 fn town_gatekeeper_is_not_on_castle_ground() {
     let (mut world, mut rx) = teleporter_world(0);
@@ -560,7 +537,7 @@ fn town_gatekeeper_is_not_on_castle_ground() {
     assert_eq!(
         crate::game_loop::npc::teleporter::castle_landing_page(&world, roxxy, 3001),
         None,
-        "Roxxy stands in no castle's siege zone: Java falls through to super.showChatWindow"
+        "Roxxy stands in no castle's siege zone"
     );
 
     show_chat_window(&mut world, 1, roxxy, 0);
@@ -597,18 +574,13 @@ fn town_gatekeeper_is_not_on_castle_ground() {
     );
 }
 
-/// `Npc.showChatWindow`'s karma gate: with `AltKarmaPlayerCanShop = False` a
-/// criminal gets `<npcId>-pk.htm` instead of the shop, and an `ActionFailed` so the client stops waiting.
-///
-/// The gate only bites where the datapack wrote a refusal — Java's
-/// `showPkDenyChatWindow` returns false for a missing file and falls through
-/// to the ordinary dialog. 92 merchants, 24 teleporters and one fisherman have
-/// one on this dist; every other NPC serves a criminal normally.
+/// With `AltKarmaPlayerCanShop` off, a player with karma gets the page `<npcId>-pk.htm`
+/// instead of the shop. NPCs without such a page serve them normally.
 #[test]
 fn a_criminal_is_refused_by_merchants_that_have_a_pk_page() {
     /// Trader Lector — has `merchant/30001-pk.htm`.
     const LECTOR: i32 = 30001;
-    /// Blacksmith Ferris — a Merchant with **no** `-pk.htm` on this dist.
+    /// Blacksmith Ferris, who has no such page.
     const NO_PK_PAGE: i32 = 30847;
 
     let (mut world, ..) = test_world();
@@ -639,7 +611,7 @@ fn a_criminal_is_refused_by_merchants_that_have_a_pk_page() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .karma = 500;
-    // CT_0 ships `AltKarmaPlayerCanShop = True`: a criminal still shops.
+    // `AltKarmaPlayerCanShop` is on in our config files.
     let ct0 = page(&mut world, &mut rx, lector).expect("a page");
     assert!(
         !ct0.contains("scoundrel"),

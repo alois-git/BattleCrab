@@ -1,5 +1,4 @@
-//! Exploration of the Giants Cave, Part 2 (377) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00377_ExplorationOfTheGiantsCavePart2/Q00377_ExplorationOfTheGiantsCavePart2.java`.
+//! Quest 377: Exploration of the Giants Cave, Part 2.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -16,7 +15,10 @@ const ANCIENT_BOOK: i32 = 5955;
 const DICTIONARY_INTERMEDIATE: i32 = 5892;
 const MIN_LEVEL: i32 = 57;
 /// The two five-volume sets of books, and the two recipes each may buy.
-const BOOKS: [[i32; 5]; 2] = [[5945, 5946, 5947, 5948, 5949], [5950, 5951, 5952, 5953, 5954]];
+const BOOKS: [[i32; 5]; 2] = [
+    [5945, 5946, 5947, 5948, 5949],
+    [5950, 5951, 5952, 5953, 5954],
+];
 const RECIPES: [[i32; 2]; 2] = [[5338, 5336], [5420, 5422]];
 
 fn check_items(ctx: &mut QuestCtx) -> String {
@@ -61,9 +63,13 @@ impl QuestScript for Q00377ExplorationOfTheGiantsCavePart2 {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[LESSER_GIANT_SOLDIER, LESSER_GIANT_SCOUT, LESSER_GIANT_MAGE, LESSER_GIANT_ELDER]
+        &[
+            LESSER_GIANT_SOLDIER,
+            LESSER_GIANT_SCOUT,
+            LESSER_GIANT_MAGE,
+            LESSER_GIANT_ELDER,
+        ]
     }
-
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
         let mut htmltext = event.to_string();
@@ -72,7 +78,10 @@ impl QuestScript for Q00377ExplorationOfTheGiantsCavePart2 {
         }
         match event {
             "31147-03.htm" => {
-                if ctx.is_created() && ctx.player_level() >= MIN_LEVEL && ctx.has_quest_items(&[DICTIONARY_INTERMEDIATE]) {
+                if ctx.is_created()
+                    && ctx.player_level() >= MIN_LEVEL
+                    && ctx.has_quest_items(&[DICTIONARY_INTERMEDIATE])
+                {
                     ctx.start_quest();
                 }
             }
@@ -92,7 +101,9 @@ impl QuestScript for Q00377ExplorationOfTheGiantsCavePart2 {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL || !ctx.has_quest_items(&[DICTIONARY_INTERMEDIATE]) {
+                htmltext = if ctx.player_level() < MIN_LEVEL
+                    || !ctx.has_quest_items(&[DICTIONARY_INTERMEDIATE])
+                {
                     "31147-01.htm"
                 } else {
                     "31147-02.htm"

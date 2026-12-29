@@ -1,12 +1,9 @@
-//! Multisell server packet: CT_0 `MultiSellList` (the exchange window, one
-//! packet per 40-entry page). CT_0 has no post-exchange ack packet — a
-//! successful `MultiSellChoose` answers with a full `ItemList` instead.
+//! The window of an exchange list (0xD0), with 40 entries per page. There is no packet for
+//! a finished exchange. The server sends a new `ItemList` instead.
 //!
-//! The window is written from the **prepared rows** the caller built (CT_0's
-//! `PreparedListContainer` entries): a normal window is one row per list
-//! entry, an inventory-only (`exc_multisell`) window one row per entry whose
-//! first ingredient the player holds, paired with that item. Each row's wire
-//! entry id is CT_0's `PreparedEntry` id ([`PreparedRow::entry_id`]).
+//! The caller prepares the rows. Normally there is one for each entry of the list. A list
+//! that only shows what the player has (`exc_multisell`) has one row for each fitting item.
+//! [`PreparedRow::entry_id`] is the number that the client sends back.
 
 use commons::network::PacketWriter;
 
@@ -18,17 +15,13 @@ use crate::model::components::commerce::PreparedRow;
 use crate::model::inventory::Inventory;
 use crate::network::enter_world::item_augmentation_id;
 
-/// Port of CT_0 `serverpackets/MultiSellList`. `index` is the first **row** of
-/// this page (0, 40, 80, …): `size = min(PAGE_SIZE, rows - index)`,
-/// `finished` when this page reaches the end.
+/// One page of an exchange list. `index` is its first row: 0, 40, 80 and so on.
 ///
-/// `tax_rate` is the castle buy tax of the NPC the window was opened from (0 on
-/// the community-board path); it inflates the adena ingredient of a list that
-/// declares `applyTaxes`, so the price displayed is the price charged.
+/// `tax_rate` is the castle's tax, or 0 for the community board. It raises the adena price
+/// if the list has `applyTaxes`, so the player sees the real price.
 ///
-/// `inventory` is the viewer's inventory: on a `maintainEnchantment` list the
-/// paired item's enchant level and augmentation id are shown on the
-/// weapon/armor ingredients and products (CT_0 `Ingredient.getItemInfo`).
+/// If the list has `maintainEnchantment`, the rows show the enchant level and augmentation
+/// of the player's item from `inventory`.
 pub fn multi_sell_list(
     list: &MultisellList,
     rows: &[PreparedRow],
@@ -61,8 +54,7 @@ pub fn multi_sell_list(
             continue;
         };
         let entry = &entry.priced(tax_rate);
-        // CT_0 `PreparedEntry`: the paired item's `ItemInfo` (enchant,
-        // augmentation) only exists on a maintain-enchantment list.
+        // Only such a list shows the enchant level and augmentation of the player's item.
         let info = (list.maintain_enchantment && row.item_object_id != 0)
             .then(|| inventory.and_then(|inv| inv.by_object_id(row.item_object_id)))
             .flatten()

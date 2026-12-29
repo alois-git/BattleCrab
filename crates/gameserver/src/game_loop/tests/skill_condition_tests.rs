@@ -1,8 +1,4 @@
-//! Skill conditions — G34 S1 (`skills::conditions`, PLAN_G34_SKILL_PARITY.md).
-//!
-//! These run against the **real dist skills**, not fixtures, because the point
-//! of the slice is that the datapack's own `<conditions>` blocks are now
-//! honoured. Before S1 every one of these casts succeeded.
+//! The conditions of skills, tested with the real skills.
 
 use super::*;
 use crate::game_loop::skills::cast::handle_request_magic_skill_use;
@@ -15,14 +11,13 @@ use crate::network::server_packets::sm_ids;
 const CID: u32 = 1;
 const CASTER: i32 = 5901;
 
-/// Long Sword (SWORD), Bone Dagger (DAGGER) — two weapon types the dist's
-/// `EquipWeapon` conditions discriminate between.
+/// A sword and a dagger, which the `EquipWeapon` conditions treat differently.
 const LONG_SWORD: i32 = 2;
 const BONE_DAGGER: i32 = 11;
 
 /// Sonic Focus: `EquipWeapon` DUAL/DUALBLUNT/SWORD/BLUNT + `OpEnergyMax`.
 const SONIC_FOCUS: i32 = 8;
-/// Revival: `RemainHpPer` `LESS 10` on the **caster**.
+/// Revival works only when the caster has less than 10 % HP.
 const REVIVAL: i32 = 181;
 
 fn dist_world() -> (World, impl Sized, impl Sized, impl Sized) {
@@ -59,10 +54,7 @@ fn cast(world: &mut World, skill_id: i32) {
     advance_world(world, 30);
 }
 
-/// `EquipWeapon` (88 learnable skills — the largest single condition on this
-/// dist): Sonic Focus refuses bare-handed and with the wrong weapon class, and
-/// lands with a sword. Java `EquipWeaponSkillCondition` tests the *equipped*
-/// weapon's type mask, so a dagger is not "a weapon" for a sword skill.
+/// Sonic Focus needs a sword, a blunt weapon or dual swords.
 #[test]
 fn equip_weapon_refuses_the_wrong_weapon_and_bare_hands() {
     let (mut world, _a, _b, _c) = dist_world();
@@ -116,9 +108,7 @@ fn equip_weapon_refuses_the_wrong_weapon_and_bare_hands() {
     );
 }
 
-/// `OpEnergyMax` is the *inverse* of `EnergySaved`: it refuses once the caster
-/// is **at** the cap, and sends its own "force has reached maximum capacity"
-/// ahead of the generic refusal — Java sends both.
+/// The caster gets a message about the maximum force first, and then the general refusal.
 #[test]
 fn op_energy_max_refuses_at_the_cap_with_its_own_message() {
     let (mut world, _a, _b, _c) = dist_world();
@@ -140,7 +130,7 @@ fn op_energy_max_refuses_at_the_cap_with_its_own_message() {
     );
     assert!(
         has_system_message(&refused, sm_ids::S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS),
-        "…then the generic one — Java's `checkCondition` sends both"
+        "…then the generic one"
     );
     assert_eq!(
         world
@@ -153,9 +143,7 @@ fn op_energy_max_refuses_at_the_cap_with_its_own_message() {
     );
 }
 
-/// `RemainHpPer` with `percentType LESS` / `affectType CASTER`: Revival is the
-/// emergency self-heal and Java refuses it above 10 % HP. The port used to cast
-/// it at any HP, which is what made it an unconditional full heal.
+/// Revival heals fully, so it is allowed only below 10 % HP.
 #[test]
 fn remain_hp_per_gates_revival_on_the_casters_own_hp() {
     let (mut world, _a, _b, _c) = dist_world();
@@ -163,7 +151,6 @@ fn remain_hp_per_gates_revival_on_the_casters_own_hp() {
     teach(&mut world, REVIVAL);
     let max_hp = pvit(&world, CASTER).max_hp as f64;
 
-    // 20 % — above the threshold, so Java refuses and no healing happens.
     world
         .objects
         .get_component_mut::<Vitals>(&CASTER)
@@ -192,10 +179,6 @@ fn remain_hp_per_gates_revival_on_the_casters_own_hp() {
     );
 }
 
-/// The GM bypass: Java's `checkCondition` returns `true` outright for a
-/// character that can override `PlayerCondOverride.SKILL_CONDITIONS`, so a GM
-/// casts a sword skill bare-handed. Guards against the engine being wired in
-/// ahead of that check.
 #[test]
 fn a_gm_skips_every_skill_condition() {
     let (mut world, _a, _b, _c) = dist_world();
@@ -215,41 +198,15 @@ fn a_gm_skips_every_skill_condition() {
     );
 }
 
-// `<passiveConditions>` has **no observable test on this dist**, and that is a
-// finding rather than an omission.
-//
-// Only two learnable skills declare the block:
-//
-// * **Sword/Blunt Weapon Mastery (205)** — `EquipWeapon` SWORD/BLUNT. Its
-//   `PAtk` effect *also* carries its own `<weaponType>SWORD,BLUNT`, which the
-//   effect-level `weapon_condition` filter has honoured since G14. The skill
-//   condition is therefore redundant here: disabling `passive_stat_gate`
-//   entirely changes no stat on this datapack (verified by sabotage — the
-//   dagger delta stayed 0 either way). An earlier version of this test claimed
-//   the block was "the only thing tying the bonus to a sword"; that came from a
-//   grep truncated before the `<weaponType>` at the end of the effect.
-// * **Inner Rhythm (428)** — `TargetMyParty` in a passive block, which Java's
-//   own handler answers `false` to (no target), disabling the passive outright.
-//   Deliberately not reproduced; see `passive_stat_gate`'s note.
-//
-// So the gate is wired and correct, and inert on this content. Anything that
-// makes it observable — a datapack effect losing its own `<weaponType>`, or a
-// new passive condition kind — needs a test here at that point.
-
 // ---------------------------------------------------------------------------
 // `CallPc.checkSummonTargetStatus` — the recall gate
 // ---------------------------------------------------------------------------
 
-/// Every branch of Java's gate, in Java's order.
+/// The order of the checks decides which message the player sees. A rooted player in an
+/// Olympiad match, for example, gets the message about combat.
 ///
-/// The order is the point. Several of these states co-occur, and Java resolves
-/// them by position, not by precedence rules: a **rooted player inside a
-/// running olympiad match** reads the *combat* line, because the root branch
-/// comes first. Fold the branches together and that message silently changes.
-///
-/// Also pinned: the two "in an area which blocks" strings are different ids
-/// (1895 zone, 1908 observer) carrying the same text, and Java feeds them
-/// `addString` where the first three branches use `addPcName`.
+/// Two different messages have the same text about a blocked area: 1895 for the zone and
+/// 1908 for an observer.
 #[test]
 fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     use crate::game_loop::skills::effects::summoning::check_summon_target_status;
@@ -292,7 +249,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
         Some(sm_ids::S1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED)
     );
 
-    // Faking it counts as dead — Java's `isAlikeDead()`, not `isDead()`.
+    // A player who feigns death counts as dead.
     let mut world = world_with_member();
     flag(&mut world, effect_flag::FAKE_DEATH);
     assert_eq!(
@@ -309,7 +266,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     assert_eq!(
         check_summon_target_status(&world, MEMBER, CASTER).map(|(id, _)| id),
         Some(sm_ids::S1_IS_ENGAGED_IN_COMBAT_AND_CANNOT_BE_SUMMONED),
-        "root wins over the olympiad — Java's branch order, not a precedence rule"
+        "root wins over the olympiad"
     );
 
     // In a match, unrooted: now the olympiad line, and with no parameters.
@@ -375,12 +332,8 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
 // Summon Friend (`CallPc`, the player half)
 // ---------------------------------------------------------------------------
 
-/// Summon Friend 1403: charge the target a Summoning Crystal, prompt them, and
-/// teleport only if they say yes to *this* summoner.
-///
-/// The order is Java's and is worth pinning: the toll is charged to the
-/// **target** and charged *before* the prompt, so declining still costs the
-/// item. Charging on accept would make a declined summon free.
+/// Summon Friend (1403) takes a Summoning Crystal from the target before the question
+/// appears, so refusing costs the crystal too.
 #[test]
 fn summon_friend_charges_the_target_prompts_them_and_teleports_on_accept() {
     use crate::game_loop::skills::effects::summoning::{accept_summon_request, call_pc_player};
@@ -476,22 +429,8 @@ fn summon_friend_charges_the_target_prompts_them_and_teleports_on_accept() {
 use crate::game_loop::skills::conditions::check_for_test;
 use crate::model::skill::condition::SkillCondition;
 
-/// `CanSummonSkillCondition` bails on **spawn protection** before anything else:
-///
-/// ```java
-/// if ((player == null) || player.isSpawnProtected() || player.isTeleportProtected())
-/// {
-///     return false;
-/// }
-/// ```
-///
-/// This dist ships `PlayerSpawnProtection = 600`, so there is a ten-minute
-/// window after entering the world in which no summon may be cast — until the
-/// character takes a deliberate action, which is what clears it. Twenty-four
-/// learnable skills sit behind `CanSummon`, i.e. every summon in the game.
-///
-/// (`isTeleportProtected()` is not modelled because `PlayerTeleportProtection`
-/// is **0** here, so that window never arms.)
+/// A player who has just entered the world is protected for `PlayerSpawnProtection`
+/// seconds. No summon can be cast during that time, until the player does something.
 #[test]
 fn can_summon_is_refused_while_spawn_protected() {
     let (mut world, ..) = dist_world();
@@ -510,11 +449,10 @@ fn can_summon_is_refused_while_spawn_protected() {
     );
     assert!(
         !check_for_test(&world, CASTER, CASTER, &conds),
-        "spawn-protected, Java returns before every other test"
+        "spawn-protected"
     );
 
-    // The first deliberate action ends the window and the summon is allowed
-    // again — Java's `onActionRequest`.
+    // Any action of the player ends the protection.
     if let Some(p) = world.objects.get_component_mut::<Player>(&CASTER) {
         p.spawn_protect_end_tick = 0;
     }

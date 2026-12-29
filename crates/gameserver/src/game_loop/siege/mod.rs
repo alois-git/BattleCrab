@@ -39,18 +39,13 @@ pub(crate) use battlefield::{
     place_siege_flag, warn_of_attack_on_headquarters,
 };
 use battlefield::{is_defending_clan, spawn_siege_npcs};
-#[cfg(test)]
-pub(crate) use capture::BLOOD_ALLIANCE_REWARD;
-#[cfg(test)]
-pub(crate) use capture::spawn_towers_for_test;
-use capture::{
-    BanishedAttackers, banish_non_defenders, increase_blood_alliance,
-    record_castle_taken_for_nobles,
-};
+use capture::{BanishedAttackers, banish_non_defenders, record_castle_taken_for_nobles};
 pub(crate) use capture::{
-    capture, leave_castle_without_owner, move_off_battlefield_at_login, on_clan_destroyed,
-    point_near_flag, random_village_point, set_show_npc_crest,
+    capture, move_off_battlefield_at_login, on_clan_destroyed, point_near_flag,
+    random_village_point,
 };
+#[cfg(test)]
+pub(crate) use capture::{leave_castle_without_owner, spawn_towers_for_test};
 use doors::{
     FULL_HP_PERCENT, close_castle_doors, despawn_siege_npcs, repair_castle_doors,
     return_castle_doors_to_normal,
@@ -62,7 +57,7 @@ pub(crate) use doors::{
 pub(crate) use packets::{
     attacker_entry, handle_request_confirm_siege_waiting_list, handle_request_join_siege,
     handle_request_set_castle_siege_time, handle_request_siege_attacker_list,
-    handle_request_siege_defender_list, list_register_clan, send_siege_info,
+    handle_request_siege_defender_list, list_register_clan,
 };
 #[cfg(test)]
 pub(crate) use registration::check_can_register;
@@ -82,12 +77,10 @@ pub(crate) use schedule::{
 };
 pub(crate) use traps::is_trap_on;
 
-/// `SiegeManager.getSiegeLength()` — `SiegeLength = 120` (minutes) in Siege.ini.
 const SIEGE_LENGTH_MIN: i32 = 120;
 const SIEGE_LENGTH_MS: i64 = SIEGE_LENGTH_MIN as i64 * MILLIS_PER_MINUTE;
 
-/// `Siege.startSiege`: the battle begins, or is cancelled when no clan
-/// registered to attack.
+/// The battle begins, or is cancelled if no clan has registered to attack.
 pub(crate) fn start_siege(world: &mut World, castle_id: i32) {
     let Some(siege) = world.sieges.get(&castle_id).filter(|s| !s.in_progress) else {
         return;
@@ -108,7 +101,6 @@ fn cancel_siege_without_attackers(world: &mut World, castle_id: i32) {
     };
     broadcast_sm(world, announcement, castle_id);
     if let Some(owner) = owner {
-        increase_blood_alliance(world, owner);
         let points = world.cfg.feature.castle_defended_points;
         super::clans::add_clan_reputation(world, owner, points);
     }
@@ -116,7 +108,7 @@ fn cancel_siege_without_attackers(world: &mut World, castle_id: i32) {
     prepare_next_siege(world, castle_id);
 }
 
-/// `Siege.clearSiegeClan`: every clan has to register again for the next siege.
+/// Every clan must register again for the next siege.
 fn clear_siege_rosters(world: &mut World, castle_id: i32) {
     if let Some(siege) = world.sieges.get_mut(&castle_id) {
         siege.clans.clear();
@@ -206,12 +198,9 @@ fn begin_battle(world: &mut World, castle_id: i32) {
     spawn_siege_npcs(world, castle_id, &spawns);
     traps::turn_on_traps(world, castle_id);
 
-    // `updatePlayerSiegeStateFlags(false)` — every online member of a
-    // registered clan learns which side they are on.
+    // All members of the registered clans now see who is on which side.
     update_player_siege_state_flags(world, castle_id, false);
 
-    // `Castle.getZone().setActive` is modelled by the in-progress flag the
-    // siege-zone PvP check reads.
     crate::game_loop::quests::notify_castle_siege_start(world, castle_id);
 
     resume::save_running_siege(world, castle_id);
@@ -393,9 +382,7 @@ pub(crate) fn end_siege(world: &mut World, castle_id: i32) {
 
     // Clears the sides while the siege still knows which clans fought.
     update_player_siege_state_flags(world, castle_id, true);
-    // `endSiege` then walks both rosters calling `checkItemRestriction()` on
-    // every online member: the siege that let a `<cond SiegeZone>` item be
-    // worn has just stopped being one.
+    // Some items can only be worn during a siege.
     for member in registered_online_members(world, castle_id) {
         crate::game_loop::items::check_item_restriction(world, member);
     }
@@ -422,9 +409,7 @@ pub(crate) fn end_siege(world: &mut World, castle_id: i32) {
                 &[SmParam::Text(owner_name), SmParam::CastleName(castle_id)],
             );
             world.broadcast_to_all_online(&pkt);
-            if owner_id == first_owner {
-                increase_blood_alliance(world, owner_id);
-            } else {
+            if owner_id != first_owner {
                 leave_other_sieges(world, castle_id, owner_id);
             }
             if was_captured {
@@ -474,7 +459,6 @@ pub(crate) fn owner_clan_id_opt(world: &World, castle_id: i32) -> Option<i32> {
         .map(|c| c.id)
 }
 
-/// Broadcast `SystemMessage(id, castleName = castle_id)` to every online player.
 fn broadcast_sm(world: &World, message_id: i16, castle_id: i32) {
     let pkt = server_packets::system_message_with(message_id, &[SmParam::CastleName(castle_id)]);
     world.broadcast_to_all_online(&pkt);
@@ -492,8 +476,7 @@ fn announce(world: &World, castle_id: i32, side: SiegeSide, message_id: i16, par
     }
 }
 
-/// Every online member of every clan registered on `castle_id`'s siege — the
-/// attacker and defender loops `Siege.endSiege` runs back to back.
+/// All members online of the clans that registered for this siege.
 fn registered_online_members(world: &World, castle_id: i32) -> Vec<i32> {
     let Some(siege) = world.sieges.get(&castle_id) else {
         return Vec::new();

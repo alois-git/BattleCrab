@@ -1,11 +1,8 @@
-//! CT_0 clan wars (`ClanTable.storeClanWars` / `deleteClanWars`, `Clan`'s
-//! `_atWarWith` / `_atWarAttackers`, the `Request*PledgeWar` packets).
+//! Clan wars. A clan declares war on another one, and that alone is one-sided. Only when
+//! the other clan has declared war too can both freely attack each other.
 //!
-//! A war is a one-way declaration: clan A declares war on clan B. It is
-//! fought both ways only when B has declared war on A as well. There are no
-//! states, no answer window, no kill counters and no history: a declaration
-//! exists until the declaring clan stops it (or surrenders, which is the same
-//! deletion with another message), or one of the clans is destroyed.
+//! A declaration stays until the clan that made it stops the war or surrenders, or until
+//! one of the clans is gone.
 
 use super::academy;
 use super::add_clan_reputation;
@@ -30,10 +27,8 @@ use crate::world::World;
 use commons::network::PacketReader;
 use commons::util::now_millis;
 
-/// `RequestStartPledgeWar`'s cap on `getWarList().size()`.
 const MAX_DECLARED_WARS: usize = 30;
 
-/// CT_0 `Clan.isAtWarWith(other)`: `clan_id` has declared war on `other`.
 pub(crate) fn has_declared_war_on(world: &World, clan_id: i32, other: i32) -> bool {
     clan_id != 0
         && other != 0
@@ -43,20 +38,18 @@ pub(crate) fn has_declared_war_on(world: &World, clan_id: i32, other: i32) -> bo
             .any(|w| w.declarer_id == clan_id && w.target_id == other)
 }
 
-/// Both clans have declared war on each other (CT_0's
-/// `a.isAtWarWith(b) && b.isAtWarWith(a)`): the war that makes kills PvP and
-/// both sides freely attackable.
+/// Whether both clans have declared war on each other. Only then can their members freely
+/// attack each other.
 pub(crate) fn mutual_war_between(world: &World, a: i32, b: i32) -> bool {
     has_declared_war_on(world, a, b) && has_declared_war_on(world, b, a)
 }
 
-/// Either clan has declared war on the other (the alliance-invite gate,
-/// `leaderClan.isAtWarWith(target) || targetClan.isAtWarWith(leader)`).
+/// Whether one of the two clans has declared war on the other.
 pub(crate) fn any_war_between(world: &World, a: i32, b: i32) -> bool {
     has_declared_war_on(world, a, b) || has_declared_war_on(world, b, a)
 }
 
-/// CT_0 `Clan.getWarList()`: the clans `clan_id` has declared war on.
+/// The clans on which this clan has declared war.
 pub(crate) fn declared_war_targets(world: &World, clan_id: i32) -> Vec<i32> {
     world
         .clan_wars
@@ -66,8 +59,7 @@ pub(crate) fn declared_war_targets(world: &World, clan_id: i32) -> Vec<i32> {
         .collect()
 }
 
-/// CT_0 `Clan.getAttackerList()`: the clans that have declared war on
-/// `clan_id`.
+/// The clans that have declared war on this clan.
 pub(crate) fn war_attackers(world: &World, clan_id: i32) -> Vec<i32> {
     world
         .clan_wars
@@ -77,15 +69,13 @@ pub(crate) fn war_attackers(world: &World, clan_id: i32) -> Vec<i32> {
         .collect()
 }
 
-/// CT_0 `Clan.isAtWar()`: the clan has declared war on someone (the pledge
-/// windows' flag and the dissolve gate). Being declared on does not count.
+/// Whether the clan has declared war on anyone. Being the target of a war does not count.
 pub(crate) fn clan_has_declared_war(world: &World, clan_id: i32) -> bool {
     world.clan_wars.iter().any(|w| w.declarer_id == clan_id)
 }
 
-/// CT_0 `Player.isAtWarWith(target)`: `player`'s clan has declared war on
-/// `target`'s, neither of them an academy member. One-way: the quarter death
-/// penalty and the NPC buffers ask it.
+/// Whether the player's clan has declared war on the target's clan. Academy members do not
+/// count.
 pub(crate) fn player_at_war_with(world: &World, player_oid: i32, target_oid: i32) -> bool {
     if academy::is_academy_member(world, player_oid)
         || academy::is_academy_member(world, target_oid)
@@ -99,8 +89,7 @@ pub(crate) fn player_at_war_with(world: &World, player_oid: i32, target_oid: i32
     )
 }
 
-/// `ClanTable.restoreClanWars`: every stored declaration whose two clans
-/// exist (Java logs and skips the others).
+/// The wars from the database, without those of clans that do not exist any more.
 pub(crate) fn restore_clan_wars(
     world: &World,
     rows: Vec<ClanWarDeclaration>,
@@ -121,18 +110,16 @@ pub(crate) fn restore_clan_wars(
         .collect()
 }
 
-/// `ClanTable.destroyClan`'s war part: every declaration made by or on the
-/// clan is forgotten (the rows go with the `DestroyClan` command).
+/// Forgets all wars of a destroyed clan. The database deletes them with the clan.
 pub(crate) fn forget_wars_of(world: &mut World, clan_id: i32) {
     world
         .clan_wars
         .retain(|w| w.declarer_id != clan_id && w.target_id != clan_id);
 }
 
-/// CT_0 `Player.getRelation(target)`'s war bits, `this` = the subject: when
-/// neither side is in the academy subunit and the **viewer's** clan has
-/// declared war on the subject's, one fist (`RELATION_1SIDED_WAR`); if the
-/// subject's clan has declared back, both (`RELATION_MUTUAL_WAR`) as well.
+/// The swords that the viewer sees next to the name of `subject`: one if the viewer's clan
+/// has declared war on the subject's clan, and both if the war is mutual. Academy members
+/// have none.
 pub(crate) fn war_relation_bits(world: &World, subject_oid: i32, viewer_oid: i32) -> i32 {
     const RELATION_MUTUAL_WAR: i32 = 0x8000;
     const RELATION_1SIDED_WAR: i32 = 0x10000;
@@ -159,8 +146,6 @@ pub(crate) fn war_relation_bits(world: &World, subject_oid: i32, viewer_oid: i32
     }
 }
 
-/// `broadcastUserInfo()` to every online member of both clans; the relation
-/// refresh carries the war fists to the onlookers.
 fn broadcast_user_info_of_both(world: &mut World, clan_a: i32, clan_b: i32) {
     for clan_id in [clan_a, clan_b] {
         for oid in online_members(world, clan_id) {
@@ -170,8 +155,7 @@ fn broadcast_user_info_of_both(world: &mut World, clan_a: i32, clan_b: i32) {
     }
 }
 
-/// `ClanTable.storeClanWars(declarer, target)`: record the declaration, send
-/// both clans their member list again, persist, and tell both clans.
+/// Saves a declaration of war and tells both clans.
 pub(crate) fn store_clan_wars(world: &mut World, declarer: i32, target: i32) {
     if !has_declared_war_on(world, declarer, target) {
         world.clan_wars.push(ClanWarDeclaration {
@@ -194,9 +178,8 @@ pub(crate) fn store_clan_wars(world: &mut World, declarer: i32, target: i32) {
     broadcast_to_clan(world, target, &warned);
 }
 
-/// `ClanTable.deleteClanWars(declarer, target)`: only this declaration ends;
-/// one the other clan made stays as a one-way war. Both clans get their
-/// member list again and a message.
+/// Ends the war that `declarer` has declared. If the other clan has declared war too, that
+/// one goes on.
 pub(crate) fn delete_clan_wars(world: &mut World, declarer: i32, target: i32) {
     world
         .clan_wars
@@ -411,10 +394,8 @@ pub(crate) fn handle_request_stop_pledge_war(world: &mut World, client_id: u32, 
     broadcast_user_info_of_both(world, clan_id, target_id);
 }
 
-/// `RequestSurrenderPledgeWar` (0x07): the same deletion as a stop, with a
-/// "you have surrendered" line first. CT_0 checks neither the war privilege
-/// nor the attack stance here, names the clan as typed in the message, and
-/// sends no user info afterwards; all kept.
+/// `RequestSurrenderPledgeWar` (0x07): ends the war like a stop, but with the message that
+/// the clan surrendered. Any member can do it, and even in combat.
 pub(crate) fn handle_request_surrender_pledge_war(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -444,14 +425,12 @@ pub(crate) fn handle_request_surrender_pledge_war(world: &mut World, client_id: 
     delete_clan_wars(world, clan_id, target_id);
 }
 
-/// `Player.doDie`'s clan reputation block, `pk` being the killer's acting
-/// player: outside a PvP zone that is not also a siege zone, neither side in
-/// the academy, a mutual war (or both in a siege) moves
-/// `ReputationScorePerKill`. The killer's clan gains it while the victim's
-/// clan has a positive score; then the victim's clan loses it while the
-/// killer's clan, checked after its gain, has a positive score. The AntiFeed
-/// check is not ported (`AntiFeedEnable` is off on this dist, where Java's
-/// check passes).
+/// Moves reputation between the clans after a player killed another one in a mutual war or
+/// in a siege. It does not happen in a PvP zone outside sieges, or if one of the two is in
+/// the academy.
+///
+/// The killer's clan only gains if the victim's clan has a positive reputation, and the
+/// victim's clan only loses if the killer's clan has one.
 pub(crate) fn reputation_on_player_kill(world: &mut World, pk: i32, victim: i32) {
     let in_zone = |oid: i32, kind| crate::game_loop::space::zones::has_zone_flag(world, oid, kind);
     let inside_pvp_zone = in_zone(victim, crate::data::zone_data::ZoneKind::Pvp);

@@ -11,16 +11,8 @@ use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::model::components::stats::Vitals;
 use crate::model::components::summons::ServitorOf;
 use crate::world::World;
-/// Java `CharSummonTable.restorePet` — bring back the pet that was out when the
-/// owner logged off.
-///
-/// `RestorePetOnReconnect` is **True** on this dist, so this is the normal
-/// path, not an opt-in. The saved row's `restore` flag is what marks a pet as
-/// "was out"; a pet deliberately unsummoned before logout has it cleared, and
-/// stays in its collar.
-///
-/// Called at enter-world, after the inventory exists — the collar has to be
-/// found before the pet can be rebuilt from it.
+/// Brings back the pet that was out when the owner left, if `RestorePetOnReconnect` is on.
+/// Must run after the bag is loaded, because the pet needs its collar.
 pub(crate) fn restore_pet_on_login(world: &mut World, owner_oid: i32) {
     if !world.cfg.character.restore_pet_on_reconnect {
         return;
@@ -30,9 +22,7 @@ pub(crate) fn restore_pet_on_login(world: &mut World, owner_oid: i32) {
         .get_component::<crate::model::components::summons::PlayerPets>(&owner_oid)
         .and_then(|p| p.0.values().find(|r| r.restore).map(|r| r.collar_object_id));
     let Some(collar) = collar else { return };
-    // The collar must still be there: it can have been traded or destroyed
-    // between sessions, and `summon_pet` re-checks anyway — but setting the
-    // holder for a collar that is gone would leave it dangling.
+    // The collar may have been traded or destroyed in the meantime.
     let have_collar = world
         .objects
         .get_component::<crate::model::inventory::Inventory>(&owner_oid)
@@ -40,10 +30,7 @@ pub(crate) fn restore_pet_on_login(world: &mut World, owner_oid: i32) {
     if !have_collar {
         return;
     }
-    // Reuse the normal summon path rather than a parallel one, so a restored
-    // pet is identical to a freshly summoned one — same stats, same feed clock,
-    // same packets. It reads its state from the saved row exactly as it does
-    // after a mid-session re-summon.
+    // The pet is summoned as usual and reads its saved state.
     if let Some(p) = world
         .objects
         .get_component_mut::<crate::model::Player>(&owner_oid)
@@ -53,9 +40,7 @@ pub(crate) fn restore_pet_on_login(world: &mut World, owner_oid: i32) {
     summon_pet(world, owner_oid);
 }
 
-/// Capture the owner's live servitor into `PlayerSummons` (Java's
-/// `character_summons` write). The pet counterpart is `sync_pet_row`; this runs
-/// in the same place, before the summon leaves the world.
+/// Copies the state of the servitor to the owner's data, before it leaves the world.
 pub(crate) fn sync_summon_row(world: &mut World, owner_oid: i32) {
     if !world.cfg.character.restore_servitor_on_reconnect {
         return;
@@ -78,8 +63,7 @@ pub(crate) fn sync_summon_row(world: &mut World, owner_oid: i32) {
     else {
         return;
     };
-    // A servitor summoned with no lifetime (`lifeTime <= 0` → `u64::MAX`) has
-    // nothing to count down; store 0 and let the re-cast decide again.
+    // 0 means that the servitor has no time limit.
     let remaining_secs = if link.expires_at_tick == u64::MAX {
         0
     } else {
@@ -90,9 +74,7 @@ pub(crate) fn sync_summon_row(world: &mut World, owner_oid: i32) {
         .get_component::<Vitals>(&servitor_oid)
         .map(|v| (v.cur_hp as i32, v.cur_mp as i32))
         .unwrap_or((0, 0));
-    // The servitor's own buffs go with it — a Summoner's investment in
-    // buffing their servitor should survive a relog, which is exactly why Java
-    // keeps `character_summon_skills_save`.
+    // The servitor keeps its buffs.
     let now = world.tick;
     let buffs = world
         .objects
@@ -134,15 +116,9 @@ pub(crate) fn sync_summon_row(world: &mut World, owner_oid: i32) {
     }
 }
 
-/// Java `CharSummonTable.restoreServitor` — bring back the servitor that was
-/// out when the owner logged off.
-///
-/// Java restores by **re-casting the summoning skill**
-/// (`skill.applyEffects(player, player)`) and then stamping the saved vitals
-/// and remaining lifetime onto the result. Doing the same here means a restored
-/// servitor is built by the ordinary summon path, so it can never drift from a
-/// freshly summoned one — and it comes back at the player's *current* level of
-/// the skill, so levelling up between sessions is not punished.
+/// Brings back the servitor that was out when the owner left, if
+/// `RestoreServitorOnReconnect` is on. It is summoned again at the player's current level
+/// of the skill, then gets back its HP, MP and remaining time.
 pub(crate) fn restore_servitor_on_login(world: &mut World, owner_oid: i32) {
     if !world.cfg.character.restore_servitor_on_reconnect {
         return;
@@ -154,8 +130,8 @@ pub(crate) fn restore_servitor_on_login(world: &mut World, owner_oid: i32) {
     else {
         return;
     };
-    // The row is consumed either way (Java `removeServitor` before the recast):
-    // a skill the player no longer knows must not be retried every login.
+    // The saved data is used up in any case. Otherwise a skill that the player no longer
+    // knows would be tried at every login.
     if let Some(s) = world
         .objects
         .get_component_mut::<crate::model::components::summons::PlayerSummons>(&owner_oid)
@@ -188,8 +164,7 @@ pub(crate) fn restore_servitor_on_login(world: &mut World, owner_oid: i32) {
             s.expires_at_tick = expires;
         }
     }
-    // Its buffs come back too, through the same path the player's own
-    // persisted buffs use — relative remaining time, frozen while offline.
+    // The buffs did not run while the owner was offline.
     if !row.buffs.is_empty() {
         crate::game_loop::skills::effects::restore_persisted_buffs(world, servitor_oid, &row.buffs);
     }

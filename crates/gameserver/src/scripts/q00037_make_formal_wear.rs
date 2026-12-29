@@ -1,11 +1,7 @@
-//! Make Formal Wear (37) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00037_MakeFormalWear/Q00037_MakeFormalWear.java`.
+//! Quest 37: Make Formal Wear.
 //!
-//! Reference port for the item-craft shape (see
-//! `docs/pure-interlude/quest_port_brief.md`): every step is an `onEvent` page
-//! guarded by `cond` + `hasQuestItems`, the guard failing silently (the page
-//! is still shown, nothing happens — Java's `break` out of the `switch`).
-//! The three ingredients come from quests 33/34/35/36.
+//! The ingredients come from quests 33 to 36. A player who follows a link without the right
+//! condition or items still sees the page, but nothing happens.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -151,8 +147,11 @@ impl QuestScript for Q00037MakeFormalWear {
                         } else if cond == 2 {
                             htmltext = "31520-1a.htm".into();
                         } else if cond == 5 || cond == 6 {
-                            htmltext = if ctx.has_quest_items(&[MYSTERIOUS_CLOTH, JEWEL_BOX, SEWING_KIT])
-                            {
+                            htmltext = if ctx.has_quest_items(&[
+                                MYSTERIOUS_CLOTH,
+                                JEWEL_BOX,
+                                SEWING_KIT,
+                            ]) {
                                 "31520-4.htm"
                             } else if ctx.has_quest_items(&[BOX_OF_COOKIES]) {
                                 "31520-2.htm"

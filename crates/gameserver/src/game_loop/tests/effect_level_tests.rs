@@ -1,25 +1,11 @@
-//! Per-effect level gating — `fromLevel`/`toLevel`/`subLevel` on `<effect>`
-//! elements (G19).
-//!
-//! Java's `SkillData.forEachNamedParamInfoParam` only attaches an effect to the
-//! skill levels its declared range covers. The port ignored those attributes
-//! entirely, so **775 level-gated effect elements** were live at every level of
-//! their skill — Frenzy 176's `PAtk`/`CriticalRate` (`fromLevel="6"
-//! toLevel="9"`) were already boosting a level-1 Frenzy, and the enchant-only
-//! effects (`fromSubLevel="2001"`) applied to unenchanted skills.
-//!
-//! Unlike most G19 slices this fixes *already-ported* effects behaving wrongly
-//! rather than adding new ones.
+//! An effect with `fromLevel`, `toLevel` or a sub level only belongs to those levels of its
+//! skill.
 
 use crate::model::skill::effects::SkillEffect;
 use crate::model::stats::Stat;
 
-/// How many modifiers for `stat` this skill level carries.
-///
-/// A *count*, not a presence check: Frenzy 176 has three **ungated** `PAtk`
-/// effects alongside its two `fromLevel="6"` ones, so "does level 1 have PAtk"
-/// is the wrong question — the gated pair shows up as two extra entries from
-/// level 6.
+/// Counts the modifiers of a stat. The skill may also have one without a level range, so
+/// checking that one exists would not be enough.
 fn count_stat(
     skills: &crate::data::skill_data::SkillData,
     id: i32,
@@ -39,12 +25,7 @@ fn count_stat(
 // fromLevel / toLevel
 // ---------------------------------------------------------------------------
 
-/// On CT_0 the clearest case is Special Ability: Anger 3600 (Frenzy 176 has
-/// only three levels and no gated effects there): its three PvP-damage
-/// `StatModify` effects are declared `fromLevel="7" toLevel="9"`
-/// (`stats/skills/03600-03699.xml`), on top of an ungated `maxHp` and a
-/// `fromLevel="1"` `pAtk` every level has. Before this fix all of them were
-/// live from level 1.
+/// Special Ability: Anger (3600) has three PvP damage effects for the levels 7 to 9 only.
 #[test]
 fn frenzy_gains_its_extra_patk_effects_only_from_level_six() {
     let skills = super::dist::skills_owned();
@@ -107,8 +88,6 @@ fn the_level_range_is_inclusive_at_both_ends() {
     );
 }
 
-/// An effect with no level attributes at all is unaffected — the overwhelming
-/// majority of the datapack, and the case that must not regress.
 #[test]
 fn an_ungated_effect_still_applies_at_every_level() {
     let skills = super::dist::skills_owned();
@@ -132,14 +111,8 @@ fn an_ungated_effect_still_applies_at_every_level() {
 // Sub-levels (skill enchanting)
 // ---------------------------------------------------------------------------
 
-/// Sub-level ranges are the **enchant routes** (1001+/2001+). This port has no
-/// enchanted skills, so the sub-level always reads as 0 and an effect gated on
-/// such a range must never appear — exactly what Java does for an unenchanted
-/// skill.
-///
-/// Frenzy 176's `Heal` is `fromLevel="8" toLevel="9" fromSubLevel="2001"
-/// toSubLevel="2020"`: even at levels 8-9, where the *level* clause passes, the
-/// sub-level clause rejects it.
+/// Sub levels are the enchant routes of a skill. A skill without enchantment has sub level
+/// 0, so these effects never apply to it.
 #[test]
 fn enchant_only_effects_never_apply_to_an_unenchanted_skill() {
     let skills = super::dist::skills_owned();
@@ -158,10 +131,8 @@ fn enchant_only_effects_never_apply_to_an_unenchanted_skill() {
     }
 }
 
-/// An ungated effect survives while its enchant-only twin is dropped. On CT_0
-/// Guts 139 is a plain `pDef` passive, so the pair is pinned on Accuracy 256
-/// (`stats/skills/00200-00299.xml`): an ungated `StatModify accCombat +3`
-/// plus the same effect again under `fromSubLevel="101" toSubLevel="130"`.
+/// Accuracy (256) has a plain effect of +3 and the same effect again for the sub levels 101
+/// to 130.
 #[test]
 fn guts_keeps_its_ungated_effect_and_drops_the_enchant_only_one() {
     let skills = super::dist::skills_owned();
@@ -177,14 +148,8 @@ fn guts_keeps_its_ungated_effect_and_drops_the_enchant_only_one() {
 // Scale of the change
 // ---------------------------------------------------------------------------
 
-/// A guard on the whole datapack: no loaded skill level may carry an effect
-/// whose declared range excludes it. Rather than re-parse the XML here, this
-/// asserts the *outcome* on the two weapon-mastery skills whose
-/// `TriggerSkillByAttack` is `fromLevel="9" toLevel="45"` — they have levels
-/// below 9, which must come out clean.
-///
-/// (`TriggerSkillByAttack` is itself unported, so what is asserted is that the
-/// *count* of effects differs across the boundary — the gate ran.)
+/// The two weapon masteries have an effect for the levels 9 to 45 only, so the number of
+/// effects must change at level 9.
 #[test]
 fn weapon_mastery_effect_count_changes_at_its_boundary() {
     let skills = super::dist::skills_owned();

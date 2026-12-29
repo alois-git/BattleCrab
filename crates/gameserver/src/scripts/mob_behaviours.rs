@@ -1,14 +1,12 @@
-//! Small CT_0 combat behaviours from `dist/game/data/scripts/ai/others`, one
-//! hook each, no dialogs:
+//! Small combat behaviours of monsters:
 //!
-//! - `PolymorphingOnAttack` — a mob wounded into its HP band may shed its
-//!   skin into a stronger form.
-//! - `PolymorphingAngel` — killing one angel raises its twin.
-//! - `TimakOrcTroopLeader` — the leader calls its whole troop, once.
-//! - `FleeMonsters` — victims, rabbits and Elpies run from their attacker.
-//! - `FairyTrees` — immobile trees that burst into 20 guardians when felled.
-//! - `NonLethalableNpcs` — the siege Headquarters and the clan hall bosses
-//!   cannot be lethal-blown.
+//! - `PolymorphingOnAttack`: a wounded monster may change into a stronger form.
+//! - `PolymorphingAngel`: when an angel dies, another one appears.
+//! - `TimakOrcTroopLeader`: the leader calls its whole troop, once.
+//! - `FleeMonsters`: victims, rabbits and Elpies run from their attacker.
+//! - `FairyTrees`: immobile trees that release 20 guardians when they die.
+//! - `NonLethalableNpcs`: siege headquarters and clan hall bosses are immune to lethal
+//!   strikes.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::combat::Immobilized;
@@ -16,31 +14,27 @@ use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::scripts::monster_ais::attack;
 
-/// The creature that struck: the summon when it was the summon, else the
-/// player (`isSummon ? attacker.getSummon() : attacker`).
+/// The creature that attacked: the player or their summon.
 fn attacking_creature(ctx: &QuestCtx) -> i32 {
     if ctx.attack_is_summon() {
-        ctx.owner_servitor().or_else(|| ctx.pet_control_object_id()).unwrap_or(ctx.player)
+        ctx.owner_servitor()
+            .or_else(|| ctx.pet_control_object_id())
+            .unwrap_or(ctx.player)
     } else {
         ctx.player
     }
 }
 
-/// `addAttackDesire(npc, target)`: running, 999 hate, attacking.
+/// The NPC runs to the target and attacks it, with 999 hate.
 pub(crate) fn add_attack_desire(ctx: &mut QuestCtx, npc: i32, target: i32) {
     ctx.npc_set_running(npc);
     attack(ctx.world, npc, target, 999.0);
 }
 
-// ---------------------------------------------------------------------------
-// PolymorphingOnAttack
-// ---------------------------------------------------------------------------
-
 pub struct PolymorphingOnAttack;
 
-/// A row of Java's `MOBSPAWNS`: the mob changes when its HP percent is
-/// strictly between `hp_above` and `hp_below` and the `chance` roll passes.
-/// `bark_group` picks the line it says (`None`: silent).
+/// A monster changes when its HP percentage is strictly between `hp_above` and `hp_below`
+/// and the `chance` roll succeeds. `bark_group` picks the line it says, `None` for silence.
 struct Morph {
     from: i32,
     into: i32,
@@ -50,7 +44,14 @@ struct Morph {
     bark_group: Option<usize>,
 }
 
-const fn morph(from: i32, into: i32, hp_above: i32, hp_below: i32, chance: i32, bark: i32) -> Morph {
+const fn morph(
+    from: i32,
+    into: i32,
+    hp_above: i32,
+    hp_below: i32,
+    chance: i32,
+    bark: i32,
+) -> Morph {
     Morph {
         from,
         into,
@@ -109,7 +110,7 @@ const POLYMORPH_ON_ATTACK_IDS: [i32; 37] = {
     }
     ids
 };
-/// Java's `MOBTEXTS`: three lines per stage, one picked at random.
+/// Three lines per stage. One is picked at random.
 const MORPH_BARKS: [[&str; 3]; 3] = [
     [
         "Enough fooling around. Get ready to die!",
@@ -121,7 +122,11 @@ const MORPH_BARKS: [[&str; 3]; 3] = [
         "Now the battle begins!",
         "Witness my true power!",
     ],
-    ["Prepare to die!", "I'll double my strength!", "You have more skill than I thought!"],
+    [
+        "Prepare to die!",
+        "I'll double my strength!",
+        "You have more skill than I thought!",
+    ],
 ];
 const MORPH_SPAWN_LIFT: i32 = 20;
 
@@ -152,12 +157,20 @@ impl QuestScript for PolymorphingOnAttack {
         let Some(morph) = MORPHS.iter().find(|m| m.from == ctx.npc_id) else {
             return;
         };
-        // `npc.isSpawned() && !npc.isDead()`.
-        let Some(v) = ctx.world.objects.get_component::<Vitals>(&ctx.npc).filter(|v| !v.dead).cloned() else {
+        let Some(v) = ctx
+            .world
+            .objects
+            .get_component::<Vitals>(&ctx.npc)
+            .filter(|v| !v.dead)
+            .cloned()
+        else {
             return;
         };
         let hp_percent = (v.cur_hp * 100.0 / f64::from(v.max_hp.max(1))) as i32;
-        if hp_percent <= morph.hp_above || hp_percent >= morph.hp_below || ctx.roll(100) >= morph.chance {
+        if hp_percent <= morph.hp_above
+            || hp_percent >= morph.hp_below
+            || ctx.roll(100) >= morph.chance
+        {
             return;
         }
         if let Some(group) = morph.bark_group {
@@ -165,13 +178,25 @@ impl QuestScript for PolymorphingOnAttack {
             let line = barks[ctx.roll(barks.len() as i32) as usize];
             ctx.broadcast_npc_text(ctx.npc, line);
         }
-        let Some(pos) = ctx.world.objects.get_component::<Position>(&ctx.npc).copied() else {
+        let Some(pos) = ctx
+            .world
+            .objects
+            .get_component::<Position>(&ctx.npc)
+            .copied()
+        else {
             return;
         };
         let attacker = attacking_creature(ctx);
         ctx.delete_npc();
-        let Some(spawned) = ctx.add_spawn(morph.into, pos.x, pos.y, pos.z + MORPH_SPAWN_LIFT, pos.heading, false, 0)
-        else {
+        let Some(spawned) = ctx.add_spawn(
+            morph.into,
+            pos.x,
+            pos.y,
+            pos.z + MORPH_SPAWN_LIFT,
+            pos.heading,
+            false,
+            0,
+        ) else {
             return;
         };
         ctx.npc_set_running(spawned);
@@ -179,14 +204,16 @@ impl QuestScript for PolymorphingOnAttack {
     }
 }
 
-// ---------------------------------------------------------------------------
-// PolymorphingAngel
-// ---------------------------------------------------------------------------
-
 pub struct PolymorphingAngel;
 
-/// Java's `ANGELSPAWNS`: the angel that rises where the first one fell.
-const ANGEL_SPAWNS: [(i32, i32); 5] = [(20830, 20859), (21067, 21068), (21062, 21063), (20831, 20860), (21070, 21071)];
+/// Each angel and the one that appears when it dies.
+const ANGEL_SPAWNS: [(i32, i32); 5] = [
+    (20830, 20859),
+    (21067, 21068),
+    (21062, 21063),
+    (20831, 20860),
+    (21070, 21071),
+];
 const ANGEL_IDS: [i32; 5] = [20830, 21067, 21062, 20831, 21070];
 
 impl QuestScript for PolymorphingAngel {
@@ -212,8 +239,8 @@ impl QuestScript for PolymorphingAngel {
         None
     }
 
-    /// The twin spawns on the corpse and starts running. Java gives it no
-    /// hate, so it joins in through its own aggro scan.
+    /// The new angel appears on the corpse and runs. It has no hate yet, so it joins the
+    /// fight only when it notices someone itself.
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let Some(&(_, into)) = ANGEL_SPAWNS.iter().find(|(from, _)| *from == ctx.npc_id) else {
             return;
@@ -224,14 +251,9 @@ impl QuestScript for PolymorphingAngel {
     }
 }
 
-// ---------------------------------------------------------------------------
-// TimakOrcTroopLeader
-// ---------------------------------------------------------------------------
-
 pub struct TimakOrcTroopLeader;
 
 const TIMAK_ORC_TROOP_LEADER: i32 = 20767;
-/// Java's `ON_ATTACK_MSG`.
 const TIMAK_BARKS: [&str; 4] = [
     "Come out, you children of darkness!",
     "Show yourselves!",
@@ -262,22 +284,29 @@ impl QuestScript for TimakOrcTroopLeader {
         None
     }
 
-    /// On a `SummonPrivateRate` roll the leader shouts and calls every
-    /// `Privates` entry, once per life (`scriptValue`). Java also waits while
-    /// the leader is teleporting; nothing teleports this mob here.
+    /// If the `SummonPrivateRate` roll succeeds, the leader shouts and calls its whole
+    /// troop. This happens once in its life.
     fn on_attack(&self, ctx: &mut QuestCtx) {
         let npc = ctx.npc;
         let Some(template) = ctx.world.data.npc_data.get(ctx.npc_id).cloned() else {
             return;
         };
-        let called = ctx.world.objects.get_component::<crate::model::npc::Npc>(&npc).map_or(1, |n| n.script_value);
+        let called = ctx
+            .world
+            .objects
+            .get_component::<crate::model::npc::Npc>(&npc)
+            .map_or(1, |n| n.script_value);
         if !template.is_monster() || called != 0 {
             return;
         }
         if ctx.roll(100) >= template.ai_param_i32("SummonPrivateRate", 0) {
             return;
         }
-        if let Some(n) = ctx.world.objects.get_component_mut::<crate::model::npc::Npc>(&npc) {
+        if let Some(n) = ctx
+            .world
+            .objects
+            .get_component_mut::<crate::model::npc::Npc>(&npc)
+        {
             n.script_value = 1;
         }
         let line = TIMAK_BARKS[ctx.roll(TIMAK_BARKS.len() as i32) as usize];
@@ -290,13 +319,11 @@ impl QuestScript for TimakOrcTroopLeader {
     }
 }
 
-// ---------------------------------------------------------------------------
-// FleeMonsters
-// ---------------------------------------------------------------------------
-
 pub struct FleeMonsters;
 
-const FLEE_MOBS: [i32; 10] = [18150, 18151, 18152, 18153, 18154, 18155, 18156, 18157, 20002, 20432];
+const FLEE_MOBS: [i32; 10] = [
+    18150, 18151, 18152, 18153, 18154, 18155, 18156, 18157, 20002, 20432,
+];
 const FLEE_DISTANCE: f64 = 500.0;
 
 impl QuestScript for FleeMonsters {
@@ -322,13 +349,14 @@ impl QuestScript for FleeMonsters {
         None
     }
 
-    /// Run 500 straight away from whoever struck. Java first calls
-    /// `disableCoreAI(true)` so the mob never fights back; here the `MoveTo`
-    /// intention keeps the AI from chasing (as with Fear).
+    /// Runs 500 units straight away from the attacker. The `MoveTo` intention keeps the
+    /// monster from fighting back, as with Fear.
     fn on_attack(&self, ctx: &mut QuestCtx) {
         let npc = ctx.npc;
         let attacker = attacking_creature(ctx);
-        let (Some((nx, ny, nz)), Some((ax, ay, _))) = (ctx.object_pos(npc), ctx.object_pos(attacker)) else {
+        let (Some((nx, ny, nz)), Some((ax, ay, _))) =
+            (ctx.object_pos(npc), ctx.object_pos(attacker))
+        else {
             return;
         };
         ctx.npc_set_running(npc);
@@ -339,10 +367,6 @@ impl QuestScript for FleeMonsters {
         ctx.npc_move_to(npc, x, y, z);
     }
 }
-
-// ---------------------------------------------------------------------------
-// FairyTrees
-// ---------------------------------------------------------------------------
 
 pub struct FairyTrees;
 
@@ -402,16 +426,11 @@ impl QuestScript for FairyTrees {
         }
     }
 
-    /// `setRandomWalking(false); setImmobilized(true)`: `Immobilized` covers
-    /// both, since the idle random walk checks it.
+    /// `Immobilized` also stops the random walking.
     fn on_spawn(&self, ctx: &mut QuestCtx) {
         ctx.world.objects.add_components(&ctx.npc, Immobilized);
     }
 }
-
-// ---------------------------------------------------------------------------
-// NonLethalableNpcs
-// ---------------------------------------------------------------------------
 
 pub struct NonLethalableNpcs;
 
@@ -443,6 +462,8 @@ impl QuestScript for NonLethalableNpcs {
     }
 
     fn on_spawn(&self, ctx: &mut QuestCtx) {
-        ctx.world.objects.add_components(&ctx.npc, crate::model::components::combat::NotLethalable);
+        ctx.world
+            .objects
+            .add_components(&ctx.npc, crate::model::components::combat::NotLethalable);
     }
 }

@@ -1,7 +1,6 @@
-//! CT_0 `ai/others/VillageMaster/ClanMaster`: the clan menu of every village
-//! master. The pages send the clan commands as events of this script
-//! (`Script ClanMaster create_clan <name>`); the work is in
-//! [`crate::game_loop::clans`].
+//! The clan menu of every village master. The pages send the clan commands as events of
+//! this script (`Script ClanMaster create_clan <name>`), and [`crate::game_loop::clans`]
+//! does the work.
 
 use crate::game_loop::clans;
 use crate::game_loop::quests::{QuestCtx, QuestScript};

@@ -1,10 +1,10 @@
-//! CT_0 `SevenSigns.spawnSevenSignsNPC`: which `random_spawn` groups are
-//! switched on, run at boot and at every period change.
+//! The NPCs that appear because of the Seven Signs. This is checked at boot and at every
+//! change of the period.
 //!
-//! During the results and the seal validation, when the winning side holds
-//! the Seal of Gnosis, the Blacksmith of Mammon, the orators and preachers
-//! appear; when it holds the Seal of Avarice, the Merchant of Mammon, the
-//! winner's crests and its raid boss (Lilith for Dawn, Anakim for Dusk).
+//! After the competition the winning side brings some of them. With the Seal of Gnosis
+//! these are the Blacksmith of Mammon, the orators and the preachers. With the Seal of
+//! Avarice these are the Merchant of Mammon and the raid boss, Lilith for Dawn and Anakim
+//! for Dusk.
 
 use crate::game_loop::auto_spawn;
 use crate::game_loop::npc::spawn_scripts;
@@ -28,7 +28,7 @@ pub(crate) fn update(world: &mut World) {
         return;
     }
     let groups = |world: &World, npc_id| world.auto_spawns.groups_of(npc_id);
-    // Java looks the Mammon groups up one by one: the first of each.
+    // Only the first group of each Mammon counts.
     let first = |world: &World, npc_id| {
         groups(world, npc_id)
             .into_iter()
@@ -64,8 +64,6 @@ pub(crate) fn update(world: &mut World) {
         set_necropolis_boss(world, None);
         return;
     }
-    // Java switches the marketeers on again even when they are on, which arms
-    // a second spawn timer.
     for &index in &marketeers {
         auto_spawn::set_active(world, index, true);
     }
@@ -111,7 +109,7 @@ fn set_necropolis_boss(world: &mut World, avarice_owner: Option<Cabal>) {
     }
 }
 
-/// `AnnounceMammonSpawn` can only silence a Mammon (`setBroadcast(false)`).
+/// Without `AnnounceMammonSpawn` the Mammon NPCs appear without a message.
 fn quiet_unless_configured(world: &mut World, groups: &[usize]) {
     if world.cfg.npc.announce_mammon_spawn {
         return;

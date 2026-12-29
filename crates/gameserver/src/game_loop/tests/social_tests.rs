@@ -36,9 +36,8 @@ fn general_chat_is_scoped_to_1250_units() {
     );
 }
 
-/// Whisper: case-insensitive name lookup, receiver gets the message (CT_0's
-/// plain CreatureSay), sender gets the `->Name` echo;
-/// whispering to a name that isn't online answers SM 145.
+/// A whisper ignores upper and lower case in the name. The sender sees it as `->Name`, or
+/// gets message 145 if the player is not online.
 #[test]
 fn whisper_delivers_echoes_and_rejects_offline() {
     let (mut world, ..) = test_world();
@@ -59,7 +58,7 @@ fn whisper_delivers_echoes_and_rejects_offline() {
     assert_eq!((oid, ty), (3001, 2));
     assert_eq!(name, "P3001");
     assert_eq!(text, "psst");
-    assert!(tail.is_none(), "CT_0 CreatureSay has no whisper tail");
+    assert!(tail.is_none(), "CreatureSay has no whisper tail");
 
     let a_pkts = drain(&mut a_rx);
     assert_eq!(a_pkts.len(), 1);
@@ -80,10 +79,8 @@ fn whisper_delivers_echoes_and_rejects_offline() {
     );
 }
 
-/// Shout/trade use map-region buckets; with no map regions loaded everyone
-/// shares Java's fallback bucket, so even a far player hears it. Party/clan
-/// chat without the group answers the "you are not in a …" SMs, and an
-/// over-long line gets the spam warning.
+/// Shout and trade chat reach everyone in the same map region. Without map data, all
+/// players are in one region. Party and clan chat need a party or a clan.
 #[test]
 fn shout_reaches_region_bucket_and_groupless_chats_reject() {
     let (mut world, ..) = test_world();
@@ -109,7 +106,6 @@ fn shout_reaches_region_bucket_and_groupless_chats_reject() {
         [vec![cop::SAY2], say2_body("anyone?", 3, None)].concat(),
     );
     let a_pkts = drain(&mut a_rx);
-    // CT_0 `ChatParty`: `sendMessage("You are not in a party.")`.
     assert_eq!(
         sysmsg_text(&a_pkts[0]).as_deref(),
         Some("You are not in a party.")
@@ -121,7 +117,6 @@ fn shout_reaches_region_bucket_and_groupless_chats_reject() {
         [vec![cop::SAY2], say2_body("hi clan", 4, None)].concat(),
     );
     let a_pkts = drain(&mut a_rx);
-    // CT_0 `ChatClan`: `sendMessage("You are not in a clan.")`.
     assert_eq!(
         sysmsg_text(&a_pkts[0]).as_deref(),
         Some("You are not in a clan.")
@@ -144,9 +139,8 @@ fn shout_reaches_region_bucket_and_groupless_chats_reject() {
     );
 }
 
-/// CT_0 `Player.getRelation` (via `player_info::relation_to`): the clan
-/// leader bit (0x80); CT_0 has no party or clan-membership bits, so joining a
-/// party or a clan as a plain member adds nothing.
+/// The relation shows only a clan leader (0x80). Being in the same party or clan adds
+/// nothing.
 #[test]
 fn relation_reflects_party_and_clan() {
     let (mut world, ..) = test_world();
@@ -172,7 +166,6 @@ fn relation_reflects_party_and_clan() {
         .clan_leader = false;
     assert_eq!(player_info::relation_to(&world, 3001, 3002), 0);
 
-    // A party adds no relation bits in CT_0.
     make_party(&mut world, &[3001, 3002], LootRule::FindersKeepers);
     assert_eq!(player_info::relation_to(&world, 3001, 3002), 0);
     assert_eq!(player_info::relation_to(&world, 3002, 3001), 0);
@@ -244,8 +237,7 @@ fn party_invite_accept_builds_party_and_windows() {
     }
     let b_sms = ids_after_opcode(&b_pkts, server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(b_sms.contains(&server_packets::sm_ids::YOU_HAVE_JOINED_S1_S_PARTY));
-    // CT_0 `Party.addPartyMember`: "S1 has joined the party" goes to the
-    // other members only (`broadcastToPartyMembers(player, msg)`).
+    // The new member does not get this message.
     assert!(!b_sms.contains(&server_packets::sm_ids::S1_HAS_JOINED_THE_PARTY));
 
     assert_eq!(world.parties.len(), 1);
@@ -469,9 +461,6 @@ fn party_leadership_oust_and_change() {
     ));
     assert_eq!(world.parties[&party_id].members, vec![3004, 3003]);
 
-    // Change leader to C; a repeat naming the (new) leader → SM 1401 quirk
-    // (sent to the requestor, who is no longer leader → silently ignored, so
-    // name the current leader from the current leader instead).
     on_packet(
         &mut world,
         1,
@@ -539,8 +528,7 @@ fn party_vitals_piggyback_on_damage() {
         .expect("window update");
     let mut r = commons::network::PacketReader::new(&upd[1..]);
     assert_eq!(r.read_i32().unwrap(), 3002, "the damaged member's entry");
-    // CT_0 `PartySmallWindowUpdate`: the full member block — name, CP/max,
-    // then the (now reduced) HP.
+    // `PartySmallWindowUpdate` contains the name, CP and maximum CP, and then the HP.
     r.read_string().unwrap();
     r.read_i32().unwrap();
     r.read_i32().unwrap();
@@ -612,9 +600,8 @@ fn party_position_broadcast_ticks() {
     );
 }
 
-/// A party kill splits XP/SP with Java's math: both level-5 members in range,
-/// killer deals all damage → base 2000 XP × 1.3 party bonus, level²-weighted
-/// (equal levels → 1300 each); SP likewise (100 × 1.3 / 2 = 65).
+/// The 2000 experience are multiplied by 1.3 for a party of two and shared by the square of
+/// the level. Two members of the same level get 1300 each, and 65 of the 100 SP.
 #[test]
 fn party_kill_splits_xp_and_sp() {
     let (mut world, mut _db_rx, _link_rx) = combat_test_world();
@@ -786,8 +773,7 @@ fn friend_invite_accept_and_whisper_mask() {
         1,
         [vec![cop::REQUEST_FRIEND_INVITE], name_body("p3002")].concat(),
     );
-    // The Interlude client has no "You've requested C1..." message: the
-    // port sends it as literal text.
+    // The Interlude client has no such message, so the text itself is sent.
     assert!(
         drain(&mut a_rx)
             .iter()
@@ -802,11 +788,7 @@ fn friend_invite_accept_and_whisper_mask() {
     on_packet(
         &mut world,
         2,
-        [
-            vec![cop::REQUEST_ANSWER_FRIEND_INVITE],
-            int_body(1), // CT_0 `RequestAnswerFriendInvite`: one int (the shared `friend_answer_body` helper writes Classic's leading byte)
-        ]
-        .concat(),
+        [vec![cop::REQUEST_ANSWER_FRIEND_INVITE], int_body(1)].concat(),
     );
     let a_pkts = drain(&mut a_rx);
     let a_sms = ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE);
@@ -1069,13 +1051,7 @@ fn whisper_to_silenced_player_is_refused() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// `Custom/*.ini` voiced commands + gates (the G33 audit's cheap slice)
-// ---------------------------------------------------------------------------
-
-/// `.online` reports the in-game population, with Java's singular/plural split.
-/// Gated on `EnableOnlineCommand`: with the flag off the line is *said* instead,
-/// because Java's `MasterHandler` never registers the handler.
+/// `.online` needs `EnableOnlineCommand`. Otherwise the text is sent as normal chat.
 #[test]
 fn the_online_command_counts_players() {
     let (mut world, ..) = test_world();
@@ -1209,9 +1185,8 @@ fn banking_swaps_adena_for_goldbars() {
     );
 }
 
-/// `Config.L2WALKER_PROTECTION`: a **whisper** opening with an L2Walker verb
-/// gets its sender kicked. Ordinary chat with the same text does not — Java
-/// gates the check on `ChatType.WHISPER`.
+/// Bots of the program L2Walker are controlled by whispers. A whisper that starts with one
+/// of its commands gets the sender kicked, but normal chat does not.
 #[test]
 fn a_walker_whisper_kicks_the_sender() {
     let (mut world, ..) = test_world();
@@ -1228,8 +1203,7 @@ fn a_walker_whisper_kicks_the_sender() {
     );
     assert!(world.clients.contains_key(&1), "still connected");
 
-    // The same text whispered is an emulator giveaway — the punish task warns
-    // at once and kicks 5 seconds later (Java `handleIllegalPlayerAction`).
+    // The warning comes at once and the kick 5 s later.
     on_packet(
         &mut world,
         1,
@@ -1244,9 +1218,8 @@ fn a_walker_whisper_kicks_the_sender() {
     assert!(!world.clients.contains_key(&1), "kicked");
 }
 
-/// `Custom/BossAnnouncements.ini` — a raid boss spawning is announced to
-/// everyone, in chat and on screen. An ordinary monster is not, and a boss
-/// spawned as somebody's **minion** is a reinforcement rather than an event.
+/// `Custom/BossAnnouncements.ini`: only raid bosses are announced, not normal monsters or
+/// bosses that spawn as a minion.
 #[test]
 fn a_boss_spawn_is_announced_server_wide() {
     let (mut world, ..) = test_world();
@@ -1284,9 +1257,6 @@ fn a_boss_spawn_is_announced_server_wide() {
         "and the on-screen one"
     );
 
-    // A boss spawned **as a minion** stays quiet — suppression lives at the
-    // call site, because `MinionOf` can only be attached after the entity
-    // exists (see `spawn_minion_npc_at`).
     let _ = boss;
     drain(&mut rx);
     game_loop::npc::spawn_minion_npc_at(&mut world, 25001, 0, 0, 0, 0).expect("spawned");
@@ -1304,10 +1274,8 @@ fn a_boss_spawn_is_announced_server_wide() {
     );
 }
 
-/// `Custom/PrivateStoreRange.ini` — a store may not open within
-/// `ShopMinRangeFromNpc` of an NPC, nor within `ShopMinRangeFromPlayer` of
-/// another **seated** player (Java's `getMinShopDistance` is zero unless
-/// sitting, so a passer-by never blocks).
+/// `Custom/PrivateStoreRange.ini`: a store needs `ShopMinRangeFromNpc` to the next NPC and
+/// `ShopMinRangeFromPlayer` to the next player who is sitting.
 #[test]
 fn a_private_store_needs_room_around_it() {
     use crate::game_loop::commerce::private_store::can_open_private_store;
@@ -1352,9 +1320,7 @@ fn a_private_store_needs_room_around_it() {
     );
 }
 
-/// `Custom/AllowedPlayerRaces.ini` — every race is allowed on this dist, so the
-/// gate is inert; flipping one off refuses creation with
-/// `CharCreateFail.REASON_CREATION_FAILED`.
+/// `Custom/AllowedPlayerRaces.ini`
 #[test]
 fn a_disallowed_race_cannot_be_created() {
     let (mut world, ..) = test_world();
@@ -1411,10 +1377,7 @@ fn a_pvp_kill_pays_the_killer() {
     crate::game_loop::combat::pvp::pay_kill_reward(&mut world, KILLER, VICTIM);
     assert_eq!(paid(&world), 300_000, "the PvP reward");
 
-    // …but not inside a PvP zone. This guard is only reachable because the
-    // reward is a *sibling* of the reputation update rather than part of it —
-    // that block returns early in a PvP zone, which would have made
-    // `DisableRewardsInPvpZones` dead config.
+    // `DisableRewardsInPvpZones`
     world.cfg.pvp_reward.disable_in_pvp_zones = true;
     world
         .objects
@@ -1527,9 +1490,8 @@ fn random_spawns_jitter_only_ordinary_monsters() {
         world.data.npc_data.insert_for_test(t);
     }
 
-    // Exercised directly: only the *datapack* spawn path jitters. A script or
-    // admin spawn keeps its coordinates, because Java's `AbstractScript.addSpawn`
-    // explicitly restores them for a scripted monster.
+    // Only NPCs from the spawn files are moved a little. Scripts and GMs place them
+    // exactly.
     let spawn_at = |world: &mut World, id: i32| -> (i32, i32) {
         game_loop::npc::randomize_spawn_point(world, id, 1000, 1000, 0, 0)
     };

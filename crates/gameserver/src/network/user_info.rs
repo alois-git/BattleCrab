@@ -1,5 +1,4 @@
-//! Port of CT_0 `serverpackets/UserInfo` — the flat Interlude packet that tells
-//! the client everything about its own character.
+//! Everything the client needs to know about its own character (0x04).
 
 use commons::network::PacketWriter;
 
@@ -9,13 +8,11 @@ use crate::network::server_packets::{CharInfoState, augmentation_id, write_speed
 
 pub(crate) const OPCODE_USER_INFO: u8 = 0x04;
 
-/// Crystallize: CT_0 writes `getSkillLevel(248) > 0` as the crystallize-button
-/// byte.
+/// A player with this skill gets the button for crystallizing items.
 const CRYSTALLIZE_SKILL_ID: i32 = 248;
 
-/// CT_0 `UserInfo` paperdoll order (object ids, then display ids). `RHand`
-/// repeats for the two-handed slot; the last is `PAPERDOLL_FACE`, which CT_0
-/// never fills — the face accessory lives in `Hair2`, so that is what goes here.
+/// The order of the equipment, first the object ids and then the item ids. `RHand` appears
+/// again for two-handed weapons, and `Hair2` is the face accessory.
 const USER_INFO_PAPERDOLL_ORDER: [PaperdollSlot; 17] = [
     PaperdollSlot::Under,
     PaperdollSlot::REar,
@@ -36,8 +33,8 @@ const USER_INFO_PAPERDOLL_ORDER: [PaperdollSlot; 17] = [
     PaperdollSlot::Hair2,
 ];
 
-/// CT_0 `UserInfo._relation`: clan leader `0x40`, siege attacker `0x180`,
-/// siege defender `0x80`.
+/// The relation bits: `0x40` for a clan leader, `0x180` for an attacker and `0x80` for a
+/// defender in a siege.
 pub(crate) fn user_info_relation(p: &crate::model::Player) -> i32 {
     let mut relation = if p.clan_leader { 0x40 } else { 0 };
     match p.siege_state {
@@ -98,7 +95,7 @@ pub fn user_info(v: &crate::model::PlayerView, data: &GameData, state: &CharInfo
         w.write_i32(inventory.paperdoll_item_id(slot));
     }
 
-    // "c6 new h's" — zero shorts around the weapon's augmentation id, twice.
+    // Empty shorts, with the weapon's augmentation in two places.
     let augment = augmentation_id(inventory, PaperdollSlot::RHand);
     for _ in 0..14 {
         w.write_i16(0);

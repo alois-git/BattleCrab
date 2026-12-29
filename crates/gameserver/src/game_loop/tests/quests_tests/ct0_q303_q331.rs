@@ -1,7 +1,8 @@
-//! Tests of the CT_0 hunting quests Q303–Q331. Same patterns as
-//! `ct0_q222_q263.rs`: real bypasses, pages compared with the shipped files.
+//! Tests of the hunting quests (303 to 331).
 
-use super::ct0_q222_q263::{event_page, give, kill_with, quest_rows, set_level, set_race, setup, talk_page};
+use super::ct0_q222_q263::{
+    event_page, give, kill_with, quest_rows, set_level, set_race, setup, talk_page,
+};
 use super::*;
 
 const ELF: i32 = 1;
@@ -49,11 +50,18 @@ fn q00306_crystal_of_fire_and_ice() {
     kill_with(&mut w, 20109, &[299_999]);
     kill_with(&mut w, 20110, &[300_000]);
     kill_with(&mut w, 20115, &[499_999]);
-    assert_eq!((item_count(&w, PLAYER, 1020), item_count(&w, PLAYER, 1021)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1020), item_count(&w, PLAYER, 1021)),
+        (1, 1)
+    );
     give(&mut w, 1020, 8);
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, n[0], Q, "30004-05.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 300 + 5000, "10 shards and the bonus");
+    assert_eq!(
+        adena_of(&w, PLAYER) - adena,
+        300 + 5000,
+        "10 shards and the bonus"
+    );
     event_page!(w, rx, n[0], Q, "30004-06.htm", "30004-06.htm");
     assert!(done(&w, Q));
 }
@@ -84,7 +92,11 @@ fn q00316_destroy_plague_carriers() {
     kill_with(&mut w, 20040, &[3]);
     kill_with(&mut w, 27020, &[1]);
     kill_with(&mut w, 27020, &[0]);
-    assert_eq!((item_count(&w, PLAYER, 1042), item_count(&w, PLAYER, 1043)), (1, 1), "only one Varool fang");
+    assert_eq!(
+        (item_count(&w, PLAYER, 1042), item_count(&w, PLAYER, 1043)),
+        (1, 1),
+        "only one Varool fang"
+    );
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, n[0], Q, "30155-07.htm");
     assert_eq!(adena_of(&w, PLAYER) - adena, 30 + 10000);
@@ -164,13 +176,21 @@ fn q00325_grim_collector() {
     talk_page!(w, rx, curtis, Q, "30336-02.htm");
     event_page!(w, rx, curtis, Q, "30336-03.htm", "30336-03.htm");
     kill_with(&mut w, 20026, &[]);
-    assert_eq!(item_count(&w, PLAYER, 1350), 0, "no roll and no drop without the diagram");
+    assert_eq!(
+        item_count(&w, PLAYER, 1350),
+        0,
+        "no roll and no drop without the diagram"
+    );
     talk_page!(w, rx, curtis, Q, "30336-04.htm");
     talk_page!(w, rx, samed, Q, "30434-01.htm");
     event_page!(w, rx, samed, Q, "30434-03.htm", "30434-03.htm");
     talk_page!(w, rx, samed, Q, "30434-04.htm");
     kill_with(&mut w, 20026, &[30]);
-    assert_eq!(item_count(&w, PLAYER, 1351), 1, "the first threshold the roll beats");
+    assert_eq!(
+        item_count(&w, PLAYER, 1351),
+        1,
+        "the first threshold the roll beats"
+    );
     kill_with(&mut w, 20029, &[75]);
     assert_eq!(item_count(&w, PLAYER, 1352), 0);
     talk_page!(w, rx, varsak, Q, "30342-01.htm");
@@ -184,7 +204,11 @@ fn q00325_grim_collector() {
     talk_page!(w, rx, samed, Q, "30434-08.htm");
     let adena = adena_of(&w, PLAYER);
     event_page!(w, rx, samed, Q, "30434-07.htm", "30434-07.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 20 + 341 + 543, "heart, skeleton, skeleton bonus");
+    assert_eq!(
+        adena_of(&w, PLAYER) - adena,
+        20 + 341 + 543,
+        "heart, skeleton, skeleton bonus"
+    );
     event_page!(w, rx, samed, Q, "30434-06.htm", "30434-06.htm");
     assert!(done(&w, Q));
 }
@@ -200,7 +224,11 @@ fn q00326_vanquish_remnants() {
     kill_with(&mut w, 20436, &[43]);
     kill_with(&mut w, 20066, &[48]);
     assert_eq!(
-        (item_count(&w, PLAYER, 1359), item_count(&w, PLAYER, 1360), item_count(&w, PLAYER, 1361)),
+        (
+            item_count(&w, PLAYER, 1359),
+            item_count(&w, PLAYER, 1360),
+            item_count(&w, PLAYER, 1361)
+        ),
         (1, 1, 0)
     );
     let adena = adena_of(&w, PLAYER);
@@ -208,7 +236,11 @@ fn q00326_vanquish_remnants() {
     assert_eq!(adena_of(&w, PLAYER) - adena, 46 + 52);
     give(&mut w, 1361, 100);
     talk_page!(w, rx, n[0], Q, "30435-06.htm");
-    assert_eq!(item_count(&w, PLAYER, 1369), 1, "the Black Lion Mark at 100 badges");
+    assert_eq!(
+        item_count(&w, PLAYER, 1369),
+        1,
+        "the Black Lion Mark at 100 badges"
+    );
     give(&mut w, 1361, 100);
     talk_page!(w, rx, n[0], Q, "30435-09.htm");
 }
@@ -216,24 +248,42 @@ fn q00326_vanquish_remnants() {
 #[test]
 fn q00327_recover_the_farmland() {
     const Q: &str = "Q00327_RecoverTheFarmland";
-    let relics = [5012, 1846, 1847, 1848, 1849, 1850, 1851, 1852, 1853, 1854, 1855];
-    let (mut w, mut rx, n) =
-        setup(25, &items(relics, &[1463, 2510, 1061, 734, 735, 736, 737]), &[30382, 30597, 30034, 30313, 30314]);
+    let relics = [
+        5012, 1846, 1847, 1848, 1849, 1850, 1851, 1852, 1853, 1854, 1855,
+    ];
+    let (mut w, mut rx, n) = setup(
+        25,
+        &items(relics, &[1463, 2510, 1061, 734, 735, 736, 737]),
+        &[30382, 30597, 30034, 30313, 30314],
+    );
     let (leikan, piotur, iris, asha, nestle) = (n[0], n[1], n[2], n[3], n[4]);
     talk_page!(w, rx, leikan, Q, "30382-02.htm");
     event_page!(w, rx, leikan, Q, "30382-03.htm", "30382-03.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 5012)), (Some(2), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 5012)),
+        (Some(2), 1)
+    );
     talk_page!(w, rx, leikan, Q, "30382-04.htm");
     talk_page!(w, rx, piotur, Q, "30597-03a.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 5012)), (Some(3), 0));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 5012)),
+        (Some(3), 0)
+    );
     talk_page!(w, rx, piotur, Q, "30597-04.htm");
     kill_with(&mut w, 20496, &[139_999, 2]);
-    assert_eq!((item_count(&w, PLAYER, 1846), item_count(&w, PLAYER, 1850)), (1, 1), "a tag and a mirror piece");
+    assert_eq!(
+        (item_count(&w, PLAYER, 1846), item_count(&w, PLAYER, 1850)),
+        (1, 1),
+        "a tag and a mirror piece"
+    );
     kill_with(&mut w, 20495, &[180_000]);
     assert_eq!(item_count(&w, PLAYER, 1847), 1);
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, piotur, Q, "30597-05.htm");
-    assert_eq!((adena_of(&w, PLAYER) - adena, quest_cond(&w, PLAYER, Q)), (90, Some(4)));
+    assert_eq!(
+        (adena_of(&w, PLAYER) - adena, quest_cond(&w, PLAYER, Q)),
+        (90, Some(4))
+    );
     talk_page!(w, rx, leikan, Q, "30382-05.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
     // Asha, Iris and Nestle.
@@ -245,13 +295,20 @@ fn q00327_recover_the_farmland() {
     give(&mut w, 1851, 5);
     w.force_rolls([7]);
     event_page!(w, rx, asha, Q, "30313-08.htm", "30313-10.htm");
-    assert_eq!((item_count(&w, PLAYER, 1851), item_count(&w, PLAYER, 1855)), (0, 0), "broken");
+    assert_eq!(
+        (item_count(&w, PLAYER, 1851), item_count(&w, PLAYER, 1855)),
+        (0, 0),
+        "broken"
+    );
     event_page!(w, rx, iris, Q, "30034-03.htm", "30034-02.htm");
     event_page!(w, rx, iris, Q, "30034-05.htm", "30034-05.htm");
     assert_eq!(item_count(&w, PLAYER, 1850), 0);
     w.force_rolls([40]);
     event_page!(w, rx, nestle, Q, "30314-03.htm", "30314-03.htm");
-    assert_eq!((item_count(&w, PLAYER, 1852), item_count(&w, PLAYER, 1463)), (0, 110));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1852), item_count(&w, PLAYER, 1463)),
+        (0, 110)
+    );
     event_page!(w, rx, nestle, Q, "30314-04.htm", "30314-07.htm");
     event_page!(w, rx, iris, Q, "30034-07.htm", "30034-02.htm");
     event_page!(w, rx, piotur, Q, "30597-06.htm", "30597-06.htm");
@@ -278,7 +335,11 @@ fn q00328_sense_for_business() {
     kill_with(&mut w, 20055, &[47]);
     kill_with(&mut w, 20055, &[48]);
     kill_with(&mut w, 20055, &[49]);
-    assert_eq!((item_count(&w, PLAYER, 1347), item_count(&w, PLAYER, 1366)), (1, 1), "carcass, then lens on chance");
+    assert_eq!(
+        (item_count(&w, PLAYER, 1347), item_count(&w, PLAYER, 1366)),
+        (1, 1),
+        "carcass, then lens on chance"
+    );
     kill_with(&mut w, 20072, &[509_999]);
     assert_eq!(item_count(&w, PLAYER, 1348), 1);
     let adena = adena_of(&w, PLAYER);
@@ -298,7 +359,10 @@ fn q00329_curiosity_of_a_dwarf() {
     kill_with(&mut w, 20083, &[43]);
     kill_with(&mut w, 20083, &[44]);
     kill_with(&mut w, 20085, &[49]);
-    assert_eq!((item_count(&w, PLAYER, 1346), item_count(&w, PLAYER, 1365)), (1, 2));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1346), item_count(&w, PLAYER, 1365)),
+        (1, 2)
+    );
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, n[0], Q, "30437-05.htm");
     assert_eq!(adena_of(&w, PLAYER) - adena, 1100);
@@ -314,7 +378,11 @@ fn q00331_arrow_of_vengeance() {
     kill_with(&mut w, 20158, &[1]);
     kill_with(&mut w, 20176, &[0]);
     assert_eq!(
-        (item_count(&w, PLAYER, 1452), item_count(&w, PLAYER, 1453), item_count(&w, PLAYER, 1454)),
+        (
+            item_count(&w, PLAYER, 1452),
+            item_count(&w, PLAYER, 1453),
+            item_count(&w, PLAYER, 1454)
+        ),
         (1, 0, 1)
     );
     give(&mut w, 1453, 10);

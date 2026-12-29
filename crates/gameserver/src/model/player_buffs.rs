@@ -1,5 +1,4 @@
-//! `Player::apply_buff` / `remove_buff` — landing and clearing one buff's stat
-//! modifiers, and the recalc each triggers.
+//! Adds and removes the buffs of a player.
 
 use crate::data::GameData;
 
@@ -21,11 +20,9 @@ pub fn max_held_buffs(data: &GameData, mods: Option<&StatModifiers>) -> usize {
 }
 
 impl Player {
-    /// Land a buff, applying Java `EffectList.addActive`'s stacking and the
-    /// `MaxBuffAmount` cap, then recompute. Returns
-    /// whether the buff actually landed (`false` = refused because a same-type
-    /// buff of equal/higher level is already active). Java
-    /// `BuffInfo.initializeEffects` → `AbstractEffect.pump`.
+    /// Adds a buff and computes the stats again. Returns `false` if a stronger buff of the
+    /// same type is already active. If `MaxBuffAmount` is reached, the oldest buff is
+    /// removed.
     pub fn apply_buff(
         &self,
         data: &GameData,
@@ -37,8 +34,8 @@ impl Player {
         combat: &mut CombatStats,
         buff: ActiveBuff,
     ) -> bool {
-        // Passive stat-pump markers aren't real buffs — they never stack-conflict
-        // or count against the caps; fold and push as before.
+        // Entries for passive skills are not real buffs. They never replace one and take no
+        // place.
         if buff.passive {
             for effect in &buff.effects {
                 apply_modifier(mods, effect);
@@ -52,28 +49,21 @@ impl Player {
             return false;
         }
 
-        // Drop the oldest buff until this one fits.
-        // `apply_continuous_effects` has already expired these through
-        // `handle_buff_expire`, so their `onExit` side effects ran; this only
-        // catches a caller that lands a buff directly.
+        // Normally these buffs were already removed by `apply_continuous_effects`, which
+        // also ends their side effects. This covers callers that add a buff directly.
         let max_held = max_held_buffs(data, Some(mods));
-        for skill_id in
-            buffs.displaced_by(buff.skill_id, &buff.abnormal_type, buff.slot, max_held)
+        for skill_id in buffs.displaced_by(buff.skill_id, &buff.abnormal_type, buff.slot, max_held)
         {
             buffs.0.retain(|b| b.skill_id != skill_id);
         }
 
         buffs.0.push(buff);
-        // A removal/override means the maps must be rebuilt from the survivors
-        // (can't just fold the new one in) — same as `remove_buff`.
+        // Another buff was removed, so the stat changes are collected from scratch.
         self.rebuild_modifiers(data, base, mods, inventory, buffs, speeds, combat);
         true
     }
 
-    /// Remove an expired/replaced buff and recompute from scratch (Java just
-    /// removes the `BuffInfo` and calls `resetStats()`, which rebuilds the
-    /// maps from the remaining active buffs — do the same here rather than
-    /// trying to subtract in place, which would drift under rounding).
+    /// Removes a buff and computes the stats again.
     pub fn remove_buff(
         &self,
         data: &GameData,
@@ -89,10 +79,8 @@ impl Player {
         self.rebuild_modifiers(data, base, mods, inventory, buffs, speeds, combat);
     }
 
-    /// Java `resetStats()` — refold the modifier maps from whatever buffs are
-    /// still up, then recompute. Both buff paths end here, and so does anything
-    /// that edits a live buff's effects in place: the maps cannot be patched
-    /// piecemeal without drifting under rounding.
+    /// Collects the stat changes of all active buffs from scratch and computes the stats.
+    /// Subtracting a single buff would add up rounding errors.
     pub fn rebuild_modifiers(
         &self,
         data: &GameData,

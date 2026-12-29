@@ -2,9 +2,7 @@
 //! (`CharSelectInfoPackage`) and cached by the `InLobby` session for slot →
 //! object-id mapping.
 
-/// One row of the `items` table (`Item`/`ItemInfo` as stored). Owner-scoped —
-/// `owner_id` isn't kept here since rows always arrive already grouped by
-/// character.
+/// A row of the `items` table. The owner is known from the context.
 #[derive(Debug, Clone)]
 pub struct ItemRow {
     pub object_id: i32,
@@ -19,13 +17,11 @@ pub struct ItemRow {
     pub custom_type2: i32,
     pub mana_left: i32,
     pub time: i32,
-    /// `item_augmentations.augAttributes` (CT_0 `Item.restoreAttributes`);
-    /// `0` when unaugmented.
+    /// `item_augmentations.augAttributes`, 0 for an item without augmentation.
     pub augmentation_id: i32,
 }
 
-/// One `character_friends` row joined with the friend's character row
-/// (Java reads the extra columns through `CharInfoTable` on demand).
+/// A friend from `character_friends`, with the data of the friend's character.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FriendInfo {
     pub char_id: i32,
@@ -45,10 +41,8 @@ pub struct CharData {
     pub cur_hp: f64,
     pub max_mp: i32,
     pub cur_mp: f64,
-    /// `characters.curCp` — Java `Player.restore` reads `curCp` alongside
-    /// `curHp`/`curMp` and replays it through `setCurrentCp` once stats are
-    /// initialized. `maxCp` is recomputed from the template at spawn, so only
-    /// the current value is restored here.
+    /// Only the current CP is stored. The maximum is calculated again when the character
+    /// enters the world.
     pub cur_cp: f64,
     pub face: i32,
     pub hair_style: i32,
@@ -59,37 +53,32 @@ pub struct CharData {
     pub z: i32,
     pub exp: i64,
     pub sp: i64,
-    /// `characters.expBeforeDeath`, already converted to the delta the live
-    /// side keeps (`Player::lost_exp_on_death`) — how much exp a resurrection
-    /// can still hand back. See [`crate::db::types::PlayerSnapshot`].
+    /// The XP that a resurrection can still give back.
     pub lost_exp_on_death: i64,
     pub karma: i32,
     pub pk_kills: i32,
     pub pvp_kills: i32,
-    /// CT_0 `characters.rec_have` / `rec_left` / `last_recom_date`.
     pub rec_have: i32,
     pub rec_left: i32,
     pub last_recom_date: i64,
-    /// CT_0 `Recommendations.restore`: the `character_recommends` targets.
+    /// The characters recommended today, from `character_recommends`.
     pub recommended: Vec<i32>,
     pub clan_id: i32,
-    /// `characters.clan_privs` (the leader's is the all-bits mask).
+    /// The clan rights. The leader has all of them.
     pub clan_privs: i32,
-    /// `characters.clan_create_expiry_time` (10-day recreate cooldown).
+    /// Until when the character cannot create a new clan.
     pub clan_create_expiry_time: i64,
-    /// `characters.clan_join_expiry_time` (1-day rejoin penalty after
-    /// leaving/being ousted from a clan).
+    /// Until when the character cannot join a clan.
     pub clan_join_expiry_time: i64,
-    /// `characters.create_date` (`YYYY-MM-DD`) — the character's birthday,
-    /// read by the `/mybirthday` user command.
+    /// The birthday of the character as `YYYY-MM-DD` (`/mybirthday`).
     pub create_date: String,
-    /// `characters.power_grade` (clan rank; 0 = never set → 5 at login).
+    /// The rank in the clan. 0 was never set and becomes 5 at login.
     pub power_grade: i32,
-    /// `characters.subpledge` (sub-unit membership; 0 = main pledge).
+    /// The part of the clan, 0 for the main clan.
     pub pledge_type: i32,
-    /// `characters.lvl_joined_academy` — non-zero marks an academy member.
+    /// Above 0 for a member of the clan academy.
     pub lvl_joined_academy: i32,
-    /// `characters.apprentice` / `characters.sponsor` — the mentorship pair.
+    /// The two sides of an academy sponsorship.
     pub apprentice: i32,
     pub sponsor: i32,
     pub race: i32,
@@ -97,12 +86,9 @@ pub struct CharData {
     pub base_class_id: i32,
     pub delete_time: i64,
     pub last_access: i64,
-    /// `characters.pccafe_points` (PC bang loyalty points; capped by
-    /// `PC_CAFE_MAX_POINTS`).
+    /// The PC cafe points.
     pub pccafe_points: i32,
-    /// `characters.newbie` (CT_0 `Player._newbie`).
     pub newbie: bool,
-    /// `characters.isin7sdungeon` (CT_0 `Player._isIn7sDungeon`).
     pub in_seven_signs_dungeon: bool,
     /// Account-scoped `account_gsdata` "PRIME_POINTS" (NCoin balance). Loaded at
     /// selection alongside the character row; not a `characters` column.
@@ -118,29 +104,25 @@ pub struct CharData {
     pub subclasses: Vec<crate::model::SubClass>,
     pub char_slot: i32,
     pub items: Vec<ItemRow>,
-    /// `character_skills` rows: (skill_id, skill_level, skill_sub_level) —
-    /// the sub-level is the enchant route step (0 = unenchanted).
-    /// Learned skills for the **active** class index (what the login path puts
-    /// in the skill book).
+    /// `character_skills` rows of the active class: (skill_id, skill_level,
+    /// skill_sub_level). The sub-level is the enchant step, 0 for a skill that is not
+    /// enchanted.
     pub skills: Vec<(i32, i32, i32)>,
     /// Every class index's learned skills, so a subclass switch can restore the
     /// target slot's book instead of re-deriving it.
     pub skills_by_index: std::collections::HashMap<i32, Vec<(i32, i32, i32)>>,
-    /// Worn hennas per class index (G17) — dyes are per-subclass in Java too.
     pub hennas_by_index: std::collections::HashMap<i32, Vec<(i32, i32)>>,
-    /// Shortcut bars per class index (G17).
     pub shortcuts_by_index: std::collections::HashMap<i32, Vec<crate::model::shortcut::Shortcut>>,
     /// `character_hennas` rows: (slot 1-3, dye/symbol id).
     pub hennas: Vec<(i32, i32)>,
     /// `character_recipebook` rows: recipe-list ids (dwarven/common split
     /// derived from `RecipeData` at `PlayerData::from_char`).
     pub recipe_book: Vec<i32>,
-    /// `character_variables` rows: (var, val) — the `PlayerVariables` store.
+    /// The `character_variables` rows as name and value.
     pub variables: Vec<(String, String)>,
-    /// `pets` rows owned by this character — the `PlayerPets` store, keyed by
-    /// collar object id.
+    /// The pets of this character, by the object id of their collar.
     pub pets: Vec<crate::db::PetRow>,
-    /// `character_summons` rows — the servitor that was out at logout.
+    /// The servitor that was out at logout.
     pub summons: Vec<crate::db::SummonRow>,
     /// `character_shortcuts` rows (class_index 0).
     pub shortcuts: Vec<crate::model::shortcut::Shortcut>,
@@ -149,14 +131,12 @@ pub struct CharData {
     /// `character_friends` joined with each friend's character row
     /// (`relation = 0`).
     pub friends: Vec<FriendInfo>,
-    /// `character_quests` rows grouped by quest name (Java
-    /// `Quest.playerEnter`); only quests with a `<state>` row count.
+    /// `character_quests` rows grouped by quest name. Only quests with a `<state>` row
+    /// count.
     pub quests: std::collections::HashMap<String, crate::model::quest::QuestState>,
-    /// `character_skills_save` reuse rows (Java `restoreEffects`, skill-reuse
-    /// half). Non-expired only; converted to live `Reuses` at enter-world.
+    /// Skills that were still on cooldown at logout. Expired ones are left out.
     pub skill_reuses: Vec<crate::db::SkillReuseRow>,
-    /// `character_skills_save` buff rows (Java `restoreEffects`, buff half).
-    /// Re-applied as live `Buffs` once the character has spawned at
-    /// enter-world, each with its stored remaining time.
+    /// Buffs that were active at logout. They are applied again with their remaining time
+    /// when the character enters the world.
     pub skill_buffs: Vec<crate::db::SkillBuffRow>,
 }

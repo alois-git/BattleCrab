@@ -17,8 +17,7 @@ use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
-/// The sub-unit name checks of `ClanMaster.createSubPledge` and
-/// `renameSubPledge`; the message to send when `name` is refused.
+/// The message if the name of a unit is not allowed, or `None` if it is.
 fn sub_pledge_name_error(world: &World, name: &str) -> Option<i16> {
     let is_alphanumeric = name.chars().all(|c| c.is_ascii_alphanumeric());
     if !is_alphanumeric || !matches_clan_name_template(world, name) || name.len() < 2 {
@@ -27,10 +26,8 @@ fn sub_pledge_name_error(world: &World, name: &str) -> Option<i16> {
     (name.len() > 16).then_some(sm_ids::CLAN_NAME_S_LENGTH_IS_INCORRECT)
 }
 
-/// `ClanMaster.createSubPledge`: the shared academy/royal-guard/knight
-/// creation flow. `requested_type` is the *family* id (`SUBUNIT_ACADEMY`,
-/// `SUBUNIT_ROYAL1`, or `SUBUNIT_KNIGHT1`) — `Clan.getAvailablePledgeTypes`
-/// resolves it to the next open slot in that family.
+/// Creates an academy, a royal guard or an order of knights. `requested_type` is the first
+/// unit of its kind, and the clan gets the next free one.
 fn create_sub_pledge(
     world: &mut World,
     client_id: u32,
@@ -60,8 +57,7 @@ fn create_sub_pledge(
         send_sm(world, client_id, error);
         return;
     }
-    // Java scans every clan's sub-pledges for a name clash; the port's
-    // `ClanTable` equivalent is `World.clans`.
+    // No other unit of any clan may have the same name.
     let name_taken = world
         .clans
         .values()
@@ -100,8 +96,8 @@ fn create_sub_pledge(
     } else {
         0
     };
-    // `Clan.createSubPledge`'s own guard chain: the resolved slot in the
-    // requested family, then (royal/knight only) the reputation price.
+    // Find a free place for this kind of unit. A royal guard or an order of knights also
+    // costs reputation.
     let pledge_type = clan.available_pledge_type(requested_type);
     if pledge_type == 0 {
         if requested_type == SUBUNIT_ACADEMY {
@@ -122,8 +118,7 @@ fn create_sub_pledge(
         }
         return;
     }
-    // `Clan.createSubPledge`'s own reject: the clan leader can't also
-    // captain a sub-unit ("Leader is not correct" — a plain message, no SM).
+    // The clan leader cannot lead a unit too.
     if leader_id != 0 && leader_id == clan.leader_id {
         send_sm_with(
             world,
@@ -245,7 +240,15 @@ pub(crate) fn handle_create_royal(
     captain: &str,
 ) {
     if !name.is_empty() {
-        create_sub_pledge(world, client_id, player_oid, SUBUNIT_ROYAL1, 6, name, captain);
+        create_sub_pledge(
+            world,
+            client_id,
+            player_oid,
+            SUBUNIT_ROYAL1,
+            6,
+            name,
+            captain,
+        );
     }
 }
 
@@ -258,11 +261,19 @@ pub(crate) fn handle_create_knight(
     captain: &str,
 ) {
     if !name.is_empty() {
-        create_sub_pledge(world, client_id, player_oid, SUBUNIT_KNIGHT1, 7, name, captain);
+        create_sub_pledge(
+            world,
+            client_id,
+            player_oid,
+            SUBUNIT_KNIGHT1,
+            7,
+            name,
+            captain,
+        );
     }
 }
 
-/// `ClanMaster.renameSubPledge` (`rename_pledge <unit id> <new name>`).
+/// `rename_pledge <unit id> <new name>`
 pub(crate) fn handle_rename_pledge(
     world: &mut World,
     client_id: u32,
@@ -312,8 +323,7 @@ pub(crate) fn handle_rename_pledge(
     send_message(world, client_id, "Pledge name changed.");
 }
 
-/// `ClanMaster.assignSubPledgeLeader` (`assign_subpl_leader <unitName>
-/// <memberName>`).
+/// `assign_subpl_leader <unitName> <memberName>`
 pub(crate) fn handle_assign_subpledge_leader(
     world: &mut World,
     client_id: u32,
@@ -402,5 +412,3 @@ pub(crate) fn handle_assign_subpledge_leader(
     );
     broadcast_to_clan(world, clan_id, &sm);
 }
-
-// --- G18 slice 7: crests ----------------------------------------------------

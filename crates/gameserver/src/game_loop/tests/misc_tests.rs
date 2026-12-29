@@ -1,9 +1,7 @@
 use super::*;
 
-/// The generic `Link <file>` bypass: whitelisted pages are served from
-/// `data/html/` through a plain `NpcHtmlMessage` anchored at the last
-/// clicked NPC; non-whitelisted or path-escaping requests answer an empty
-/// html (Java's null content) or drop.
+/// `Link <file>` serves only the pages on its whitelist. Any other page gives an empty
+/// window or nothing.
 #[test]
 fn link_bypass_serves_whitelisted_html_only() {
     let (mut world, ..) = quest_test_world();
@@ -11,9 +9,6 @@ fn link_bypass_serves_whitelisted_html_only() {
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     world.objects.add_components(&3001, LastFolkNpc(NPC_OID));
 
-    // Whitelisted page (real dist file). CT_0 ships no `common/craft_01.htm`;
-    // `common/weapon_sa_01.htm` is on both the port's whitelist and CT_0's
-    // (`handlers/bypass/npc/Link.java` VALID_LINKS).
     bypass_from_open_page(&mut world, 1, "Link common/weapon_sa_01.htm");
     let html = drain(&mut rx)
         .iter()
@@ -37,15 +32,10 @@ fn link_bypass_serves_whitelisted_html_only() {
     assert!(drain(&mut rx).is_empty());
 }
 
-/// Stored CP survives a relog. Java `Player.restore` reads `curCp` next to
-/// `curHp`/`curMp` and replays it through `setCurrentCp` (which clamps to the
-/// freshly recomputed max) — the port used to hard-code `cur_cp: 0.0` at spawn,
-/// so every login started at 0 CP and visibly regenerated back up.
 #[test]
 fn stored_cp_is_restored_on_login() {
     let (mut world, ..) = test_world();
-    // The stock test template has no CP table at all, so max CP would be 0 and
-    // both assertions below would hold vacuously. Give level 1 a real pool.
+    // The test template has no CP, so level 1 gets some here.
     let mut t = human_fighter_template();
     t.cp_table = vec![0.0; 90];
     t.cp_table[1] = 100.0;
@@ -63,8 +53,7 @@ fn stored_cp_is_restored_on_login() {
         "stored curCp comes back on login"
     );
 
-    // Java's `setCurrentCp` clamps to the max; max CP is recomputed from the
-    // template, so a stale-high stored value must not survive it.
+    // Max CP is computed again at login, so a stored value above it is reduced.
     chr.cur_cp = 10_000.0;
     let bundle = Player::from_char(&world.data, &chr);
     assert!(

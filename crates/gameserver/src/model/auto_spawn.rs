@@ -1,6 +1,6 @@
-//! The timed spawns of the `random_spawn` tables (CT_0 `AutoSpawnHandler`).
-//! Seven Signs NPCs (Mammon, the orators, preachers, crests, Lilith and
-//! Anakim) and the three Tantan NPCs of the Aged Ex-Adventurer quest.
+//! NPCs that appear and disappear at fixed intervals, from the `random_spawn` tables. These
+//! are the NPCs of the Seven Signs, such as Mammon and Lilith, and the three Tantan NPCs of
+//! the quest Aged Ex-Adventurer.
 
 /// `DEFAULT_INITIAL_SPAWN`, `DEFAULT_RESPAWN` and `DEFAULT_DESPAWN`, used
 /// where a row gives a negative delay.
@@ -26,14 +26,13 @@ pub struct AutoSpawnGroup {
     pub locations: Vec<(i32, i32, i32, i32)>,
     pub last_location_index: i32,
     pub active: bool,
-    /// Bumped whenever the group is switched on or off, so a spawn timer armed
-    /// before is ignored (Java cancels the task).
+    /// Raised when the group is switched on or off, so that timers from before are ignored.
     pub generation: u32,
     pub npcs: Vec<i32>,
 }
 
 impl AutoSpawnGroup {
-    /// Java `registerSpawn`: negative delays take the defaults.
+    /// Negative delays take the defaults.
     pub fn new(
         group_id: i32,
         npc_id: i32,
@@ -58,12 +57,12 @@ impl AutoSpawnGroup {
 #[derive(Debug, Clone, Default)]
 pub struct AutoSpawns {
     pub loaded: bool,
-    /// In `groupId` order, as Java registers them.
+    /// Sorted by `groupId`.
     pub groups: Vec<AutoSpawnGroup>,
 }
 
 impl AutoSpawns {
-    /// Java `getAutoSpawnInstances(npcId)`: the indexes of every group of an NPC.
+    /// The indexes of all groups of an NPC.
     pub fn groups_of(&self, npc_id: i32) -> Vec<usize> {
         (0..self.groups.len())
             .filter(|&i| self.groups[i].npc_id == npc_id)

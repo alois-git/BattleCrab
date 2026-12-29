@@ -15,10 +15,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
     let param = |key: &str| cx.param(key);
 
     Some(match xml_name.as_str() {
-        // `FORTRESS` has no arm on purpose — with no fortress
-        // system it would be a destination that cannot be
-        // resolved, and letting it drop keeps it visible in the
-        // census instead of silently teleporting to town.
+        // There are no fortresses, so `FORTRESS` is left out and reported as a gap.
         "Escape"
             if matches!(
                 value_at(params, "escapeType", level),
@@ -33,9 +30,8 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
                 },
             }]
         }
-        // Fixed-destination teleports — the Scrolls of Escape.
-        // Coordinates are per *level*: skill 2213 alone carries
-        // 22 towns, one per level.
+        // The Scrolls of Escape. The level of the skill decides the place. Skill 2213 has
+        // 22 towns, for example.
         "Teleport" => vec![skill::effects::SkillEffect::Teleport {
             x: param("x").unwrap_or(0.0) as i32,
             y: param("y").unwrap_or(0.0) as i32,
@@ -43,7 +39,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
         }],
         "TeleportToTarget" => vec![skill::effects::SkillEffect::TeleportToTarget],
         "Fishing" => vec![skill::effects::SkillEffect::FishingCast],
-        // Java throws at load for a missing power; every carrier has one.
         "Pumping" => vec![skill::effects::SkillEffect::Pumping {
             power: param("power").unwrap_or(0.0),
         }],
@@ -53,10 +48,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
         "GiveSp" => vec![skill::effects::SkillEffect::GiveSp {
             sp: param("sp").unwrap_or(0.0) as i64,
         }],
-        // Java `params.getInt("sp", 0)` — an int on the XML, but
-        // the award path takes the same i64 as every other SP
-        // grant.
-        // The three appearance potions, one variant.
+        // The potions that change a character's face, hair style and hair color.
         "ChangeFace" => vec![skill::effects::SkillEffect::ChangeAppearance {
             part: skill::effects::AppearancePart::Face,
             value: param("value").unwrap_or(0.0) as i32,
@@ -69,18 +61,13 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             part: skill::effects::AppearancePart::HairColor,
             value: param("value").unwrap_or(0.0) as i32,
         }],
-        // Java's `chance` default is 0 — a door skill with no
-        // `<chance>` never opens anything. Unlock declares one
-        // at every level, so the default is only a guard.
+        // Without `chance` the skill never opens a door.
         "OpenDoor" => vec![skill::effects::SkillEffect::OpenDoor {
             chance: param("chance").unwrap_or(0.0) as i32,
             is_item: value_at(params, "isItem", level) == Some("true"),
         }],
         "OpenChest" => vec![skill::effects::SkillEffect::OpenChest],
-        // "Common Craft" (1322) / "Dwarven Craft" (1321): param-less
-        // self-closing effects whose whole job is to open the recipe
-        // window. Without these arms both skills parsed to zero
-        // effects and the cast did nothing.
+        // Common Craft (1322) and Dwarven Craft (1321) open the recipe book.
         "OpenCommonRecipeBook" => {
             vec![skill::effects::SkillEffect::OpenRecipeBook { dwarven: false }]
         }
@@ -96,25 +83,9 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
                     .is_some_and(|v| v.eq_ignore_ascii_case("true")),
             }]
         }
-        // CT_0 Interlude's `TakeCastle` takes no params (Seal of Ruler 246
-        // just engraves: `castle.engrave(clan, target)`), and Interlude has
-        // no castle sides — an absent `side` is `Neutral`. Classic's
-        // `params.getEnum("side", …)` threw on an unknown side, so a present
-        // but unknown one still drops the effect.
-        "TakeCastle" => match value_at(params, "side", level) {
-            None => vec![skill::effects::SkillEffect::TakeCastle {
-                side: crate::model::castle::CastleSide::Neutral,
-            }],
-            Some(v) => crate::model::castle::CastleSide::from_string(v)
-                .map(|side| vec![skill::effects::SkillEffect::TakeCastle { side }])
-                .unwrap_or_default(),
-        },
+        "TakeCastle" => vec![skill::effects::SkillEffect::TakeCastle],
         "Flag" => vec![skill::effects::SkillEffect::PvpFlag],
-        // `CallSkill.java` — cast another skill outright.
-        // Java's `skillLevel` default is 1; a declared 0 means
-        // "the effector's own learned level", and
-        // `skillLevelScaleTo` scales off an existing buff —
-        // neither is used by any reachable carrier here.
+        // Casts another skill. The level is 1 if none is given.
         "CallSkill" => match param("skillId") {
             Some(sid) if sid > 0.0 => {
                 vec![skill::effects::SkillEffect::CallSkill {

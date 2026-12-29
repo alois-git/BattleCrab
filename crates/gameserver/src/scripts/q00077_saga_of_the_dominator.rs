@@ -1,6 +1,6 @@
-//! Saga of the Dominator (77) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00077_SagaOfTheDominator/Q00077_SagaOfTheDominator.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 77: Saga of the Dominator.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00077_SagaOfTheDominator",
         description: "Saga of the Dominator",
         html_dir: "quests/Q00077_SagaOfTheDominator",
-        npc: [31336, 31624, 31371, 31290, 31636, 31646, 31648, 31653, 31654, 31655, 31656, 31290],
-        items: [7080, 7539, 7081, 7492, 7275, 7306, 7337, 7368, 7399, 7430, 7100, 0],
+        npc: [
+            31336, 31624, 31371, 31290, 31636, 31646, 31648, 31653, 31654, 31655, 31656, 31290,
+        ],
+        items: [
+            7080, 7539, 7081, 7492, 7275, 7306, 7337, 7368, 7399, 7430, 7100, 0,
+        ],
         mob: [27294, 27226, 27262],
         guardian: 27215,
         class_id: 115,

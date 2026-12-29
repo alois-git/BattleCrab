@@ -1,23 +1,13 @@
-//! SeaORM entities for the shared login/game database, plus the thin
-//! repositories over them.
+//! The database tables shared by the login server, the game server and the dashboard.
 //!
-//! # What lives here
+//! - [`entity`] has one module per table, generated from a migrated database (see
+//!   docs/DATABASE.md) and adjusted by `tools/normalize_entities.py`. Column names are the
+//!   ones in the database (`charId`, `accessLevel`, …).
+//! - [`repo`] has the queries that more than one program uses. They accept any `C:
+//!   ConnectionTrait`, so they also work inside a transaction.
 //!
-//! * [`entity`] — one module per table the migrations create, generated from
-//!   a migrated database (see docs/DATABASE.md) and re-typed by
-//!   `tools/normalize_entities.py`. Column names are kept verbatim
-//!   (`charId`, `accessLevel`, …): the schema is shared with the Java server
-//!   and is not ours to modernise.
-//! * [`repo`] — table-level queries with more than one consumer. Everything
-//!   there is generic over `C: ConnectionTrait` so it composes inside a
-//!   transaction.
-//!
-//! # What does not live here
-//!
-//! Domain aggregates. `store_player`, the character-load bundle and their kin
-//! mix game structs with a Java-parity contract, so they stay in the crate that
-//! owns those structs and are written against these entities. This crate must
-//! never learn what a `Player` is.
+//! Game types such as `Player` are not known here. Loading and storing them belongs to the
+//! game server.
 
 pub mod entity;
 pub mod repo;

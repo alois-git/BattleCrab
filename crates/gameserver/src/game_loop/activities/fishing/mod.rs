@@ -1,10 +1,7 @@
-//! Fishing, as in aCis: the Fishing skill (1312) casts the line, a fish bites after
-//! a while, and the player fights it with Pumping and Reeling (`combat`) until it
-//! is caught, gets away, or the time runs out. Which fish bites depends on the lure,
-//! the place and the time of day.
-//!
-//! `fisherman` holds the Fisherman NPC (the fishing skill list and the
-//! championship pages), `championship` the Fishing Championship.
+//! Fishing, as in aCis. The Fishing skill (1312) casts the line and a fish bites after a
+//! while. The player then fights it with Pumping and Reeling until it is caught, gets away,
+//! or the time runs out. Which fish bites depends on the lure, the place and the time of
+//! day.
 
 pub(crate) mod championship;
 pub(crate) mod combat;
@@ -36,7 +33,7 @@ pub(crate) const FISHING_EXPERTISE_SKILL_ID: i32 = 1315;
 /// Fisherman's Potion, whose buff lowers the level of the fish.
 const FISHERMANS_POTION_SKILL_ID: i32 = 2274;
 const HEADING_UNITS_PER_DEGREE: f64 = 65536.0 / 360.0;
-/// The line lands this far ahead of the player.
+/// How far ahead of the player the line goes.
 const CAST_DISTANCE: i32 = 300;
 /// The sight line to the water starts this far above the feet.
 const SIGHT_HEIGHT: i32 = 100;
@@ -72,7 +69,6 @@ pub(crate) struct FishingSpot {
     repeated_casts: u32,
 }
 
-/// Java `Player.isFishing()`.
 pub(crate) fn is_fishing(world: &World, player: i32) -> bool {
     world.objects.has_component::<FishingSession>(&player)
 }
@@ -85,7 +81,7 @@ pub(crate) fn bait_location(world: &World, player: i32) -> Option<(i32, i32, i32
         .map(|s| s.bait)
 }
 
-/// Java `Player.getFishCombat() != null`.
+/// Whether a fish is on the line and the player is fighting it.
 pub(crate) fn in_fish_combat(world: &World, player: i32) -> bool {
     world
         .objects
@@ -103,8 +99,8 @@ pub(crate) fn is_fishing_shot(item_id: i32) -> bool {
     (6535..=6540).contains(&item_id)
 }
 
-/// CT_0 `UseItem`'s lure branch: with a fishing rod in hand, using a lure
-/// hooks it in the left hand. `true` when the item was hooked.
+/// Using a lure with a fishing rod in the right hand puts the lure in the left hand.
+/// Returns true if it did.
 pub(crate) fn hook_lure(world: &mut World, player: i32, item_object_id: i32) -> bool {
     let rod = paperdoll_item_id(world, player, PaperdollSlot::RHand);
     if rod == 0 || world.data.item_data.weapon_type(rod) != WeaponType::FishingRod {
@@ -126,9 +122,8 @@ pub(crate) fn hook_lure(world: &mut World, player: i32, item_object_id: i32) -> 
     true
 }
 
-/// CT_0 `BowCrossRodListener.notifyUnequiped`: a fishing rod leaving the
-/// right hand takes the lure off the left. Called after every paperdoll
-/// change; returns the lure's object id when one was taken off.
+/// A fishing rod that leaves the right hand takes the lure off the left. Must be called
+/// after every change of equipment. Returns the lure's object id if one was taken off.
 pub(crate) fn unhook_lure_without_rod(world: &mut World, player: i32) -> Option<i32> {
     let rod = paperdoll_item_id(world, player, PaperdollSlot::RHand);
     if rod != 0 && world.data.item_data.weapon_type(rod) == WeaponType::FishingRod {
@@ -174,14 +169,10 @@ fn paperdoll_item_id(world: &World, player: i32, slot: PaperdollSlot) -> i32 {
         .map_or(0, |inv| inv.paperdoll_item_id(slot))
 }
 
-/// The game-time night test the lures follow (`GameTimeTaskManager.isNight`).
+/// Some lures only work at night.
 fn is_night_now(world: &World) -> bool {
     crate::game_loop::upkeep::game_time::is_night_at(world.now_millis())
 }
-
-// ---------------------------------------------------------------------------
-// The Fishing skill effect
-// ---------------------------------------------------------------------------
 
 /// The Fishing skill either cancels the fishing under way or casts the line.
 pub(crate) fn cast_line(world: &mut World, player: i32) {
@@ -257,7 +248,6 @@ pub(crate) fn cast_line(world: &mut World, player: i32) {
         send_sm_bare_to_player(world, player, sm_ids::YOU_CAN_T_FISH_HERE);
         return;
     };
-    // `destroyItem(…, equipedLeftHand, 1, …, false)`: no message.
     let client_id = client_for_player(world, player).unwrap_or(0);
     if !crate::game_loop::character::inventory::take_items(world, client_id, player, lure, 1) {
         send_sm_bare_to_player(world, player, sm_ids::YOU_DO_NOT_HAVE_ENOUGH_BAIT);
@@ -266,7 +256,7 @@ pub(crate) fn cast_line(world: &mut World, player: i32) {
     start_fishing(world, player, lure, bait, place);
 }
 
-/// Where a line cast from here lands, or `None` where nobody can fish.
+/// Where a line cast from here would go, or `None` if nobody can fish there.
 fn find_bait_spot(world: &World, from: &Position) -> Option<((i32, i32, i32), FishingPlace)> {
     let direction = (f64::from(from.heading) / HEADING_UNITS_PER_DEGREE).to_radians();
     let distance = f64::from(CAST_DISTANCE);
@@ -312,10 +302,6 @@ fn fishing_place_at(world: &World, x: i32, y: i32) -> Option<FishingPlace> {
         .max_by_key(|place| place.kind)
         .copied()
 }
-
-// ---------------------------------------------------------------------------
-// The wait for a bite
-// ---------------------------------------------------------------------------
 
 fn start_fishing(
     world: &mut World,
@@ -496,10 +482,6 @@ fn random_fish_level(world: &World, player: i32) -> i32 {
     (mastery_level + change).clamp(1, MAX_FISH_LEVEL)
 }
 
-// ---------------------------------------------------------------------------
-// The end
-// ---------------------------------------------------------------------------
-
 /// Reels the line in without a catch. Does nothing to a player who is not fishing.
 pub(crate) fn stop_fishing(world: &mut World, player: i32) {
     end_fishing(world, player, false);
@@ -520,9 +502,8 @@ fn end_fishing(world: &mut World, player: i32, is_caught: bool) {
     );
 }
 
-/// CT_0's `Player.useMagic` guards: while fishing only fishing skills may
-/// be used, and Pumping/Reeling need a fish on the line. `Some(message)` is
-/// the refusal (the second kind also sends `ActionFailed`).
+/// While fishing, a player can only use fishing skills, and Pumping and Reeling need a fish
+/// on the line. Returns the message to refuse the skill with, if it is refused.
 pub(crate) fn refuse_skill(
     world: &World,
     player: i32,

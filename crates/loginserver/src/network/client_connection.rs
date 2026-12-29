@@ -1,7 +1,6 @@
-//! Per-client connection task: the LoginClient lifecycle
-//! (`LoginClient.java` + `ReadHandler` dispatch + `LoginClientPackets` state
-//! checks), sequential per connection. Kicks (account-in-use) arrive over a
-//! channel the read loop selects on.
+//! The task of one client connection, from the handshake to `PlayOk`. It handles the
+//! packets one after another and also listens for a kick, for example when the account logs
+//! in elsewhere.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,7 +21,7 @@ use crate::network::encryption::LoginEncryption;
 use crate::network::server_packets;
 use crate::session::SessionKey;
 
-/// `LoginController.LOGIN_TIMEOUT` — 5 minutes.
+/// How long a login may take.
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 const MAX_PAYLOAD: usize = 8192;
 
@@ -44,7 +43,7 @@ pub struct ClientSession {
 }
 
 pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
-    // Listed for the dashboard (`docs/MONITORING.md` §10) until this returns.
+    // Shown on the dashboard until this function returns.
     let addr = stream
         .peer_addr()
         .unwrap_or_else(|_| std::net::SocketAddr::from(([0, 0, 0, 0], 0)));
@@ -71,12 +70,10 @@ async fn serve(ctx: Arc<LoginContext>, stream: TcpStream, ip: String, conn: crat
         conn,
     };
     let mut encryption = LoginEncryption::new(&session.blowfish_key);
-    // LoginController.purge: the whole login session may last at most
-    // LOGIN_TIMEOUT before the client is dropped.
+    // A login must be finished within this time, or the client is disconnected.
     let session_deadline = tokio::time::Instant::now() + LOGIN_TIMEOUT;
 
-    // LoginClient constructor: banned address → LoginFail(REASON_NOT_AUTHED),
-    // no Init.
+    // A banned address gets `LoginFail` and never an `Init`.
     if ctx.controller.is_banned(&session.ip).await {
         let _ = send(
             &mut write,
@@ -151,7 +148,7 @@ async fn serve(ctx: Arc<LoginContext>, stream: TcpStream, ip: String, conn: crat
         }
     }
 
-    // onDisconnection: not joined a GS yet → free the account on the LS.
+    // The player has not gone on to a game server, so the account is logged out.
     if let Some(account) = session.account.take()
         && !session.joined_gs
     {
@@ -160,8 +157,7 @@ async fn serve(ctx: Arc<LoginContext>, stream: TcpStream, ip: String, conn: crat
     debug!("Client {} disconnected", session.ip);
 }
 
-/// Returns Ok(false) to close the connection; unknown packets are ignored
-/// like Java's null from `handlePacket`.
+/// Returns `Ok(false)` to close the connection. Unknown packets are ignored.
 async fn dispatch(
     ctx: &LoginContext,
     session: &mut ClientSession,
@@ -212,8 +208,8 @@ async fn dispatch(
                     .controller
                     .server_list_data(session.ip.clone(), session.access_level)
                     .await;
-                // ServerList constructor: wait up to 500 ms for every connected
-                // game server's ReplyCharacters before sending.
+                // Waits up to 500 ms until every game server has said how many characters
+                // the account has.
                 let account = session.account.clone().unwrap_or_default();
                 let chars = wait_for_char_counts(ctx, &account).await;
                 send(
@@ -282,8 +278,7 @@ async fn dispatch(
     }
 }
 
-/// `RequestAuthLogin.java`: RSA-decrypt the credential block(s), then run the
-/// controller's `retriveAccountInfo` + `tryCheckinAccount` flow.
+/// Decrypts the account name and password, then asks the controller to log the account in.
 async fn request_auth_login(
     ctx: &LoginContext,
     session: &mut ClientSession,
@@ -337,9 +332,8 @@ async fn finish_auth(
     encryption: &mut LoginEncryption,
     kick_tx: &mpsc::Sender<LoginFailReason>,
 ) -> std::io::Result<bool> {
-    // Case-insensitive accounts: work in lowercase from here on so `session.account`
-    // (used for the session-key lookup at server-select) matches the controller's
-    // lowercase `authed_clients` and the game server's lowercase `PlayerAuthRequest`.
+    // Account names ignore upper and lower case. From here on the name is in lower case, as
+    // in the controller and in the packets of the game server.
     let user = user.to_lowercase();
     let outcome = ctx
         .controller
@@ -403,8 +397,7 @@ async fn finish_auth(
     }
 }
 
-/// `new String(bytes, off, len).trim()` — Java's trim strips every char
-/// `<= ' '` from both ends, which is what removes the NUL padding.
+/// Removes every character up to the space from both ends, which includes the NUL padding.
 fn java_trim(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes)
         .trim_matches(|c| c <= ' ')
@@ -421,12 +414,8 @@ pub async fn send(
     write_frame(write, &encrypted).await
 }
 
-/// Java `ServerList`'s char-count wait: poll the controller until every game
-/// server that was asked has replied with this account's count (or 500 ms
-/// elapses — 10 × 50 ms), then return whatever counts arrived. Waiting on the
-/// reply *count* rather than "map is non-null" stops a fast first server from
-/// short-circuiting a slower second one (the map alone can't distinguish
-/// "0 characters" from "hasn't replied yet").
+/// Waits until every game server that was asked has replied with the account's character
+/// count, at most 500 ms, and returns the counts that arrived.
 async fn wait_for_char_counts(
     ctx: &LoginContext,
     account: &str,
@@ -441,7 +430,7 @@ async fn wait_for_char_counts(
     chars
 }
 
-/// Java `close(LoginFailReason)`: send the failure packet, then disconnect.
+/// Sends the reason and closes the connection.
 async fn close(
     write: &mut OwnedWriteHalf,
     encryption: &mut LoginEncryption,
@@ -452,11 +441,8 @@ async fn close(
 }
 
 pub async fn accept_loop(ctx: Arc<LoginContext>, listener: tokio::net::TcpListener) {
-    // Java leaves this listener unprotected — `FloodProtectedListener` is wired
-    // only to `GameServerListener`, so the player-facing port's sole defence is
-    // `LoginTryBeforeBan`, which an attacker reaches only after completing a
-    // full RSA handshake. Same rules, same `LoginServer.ini` keys, applied here
-    // too (see `crate::net_flood`).
+    // Without this limit, only `LoginTryBeforeBan` would protect the port, and an attacker
+    // reaches that only after a full RSA handshake.
     let guard = crate::net_flood::ConnectionFloodGuard::new();
     loop {
         match listener.accept().await {
@@ -466,7 +452,7 @@ pub async fn accept_loop(ctx: Arc<LoginContext>, listener: tokio::net::TcpListen
                     drop(stream);
                     continue;
                 }
-                let _ = stream.set_nodelay(true); // Java: TCP_NODELAY unless UseNagle
+                let _ = stream.set_nodelay(true);
                 let ctx = ctx.clone();
                 let guard = guard.clone();
                 let open_slot = crate::metrics::note_connection_opened();

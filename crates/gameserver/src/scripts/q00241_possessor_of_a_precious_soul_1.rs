@@ -1,6 +1,6 @@
-//! Possessor of a Precious Soul - 1 (241) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00241_PossessorOfAPreciousSoul1/Q00241_PossessorOfAPreciousSoul1.java`,
-//! with the drops and the ending of the C4 server.
+//! Quest 241: Possessor of a Precious Soul - 1.
+//!
+//! The drops and the ending are as on the official C4 server.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -76,7 +76,10 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
         &[TALIEN]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[TALIEN, GABRIELLE, GILMORE, KANTABILON, STEDMIEL, VIRGIL, OGMAR, RAHORAKTI, KASSANDRA, CARADINE, NOEL]
+        &[
+            TALIEN, GABRIELLE, GILMORE, KANTABILON, STEDMIEL, VIRGIL, OGMAR, RAHORAKTI, KASSANDRA,
+            CARADINE, NOEL,
+        ]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[
@@ -93,7 +96,14 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
         ]
     }
     fn quest_items(&self) -> &[i32] {
-        &[LEGEND_OF_SEVENTEEN, MALRUK_SUCCUBUS_CLAW, ECHO_CRYSTAL, POETRY_BOOK, CRIMSON_MOSS, RAHORAKTIS_MEDICINE]
+        &[
+            LEGEND_OF_SEVENTEEN,
+            MALRUK_SUCCUBUS_CLAW,
+            ECHO_CRYSTAL,
+            POETRY_BOOK,
+            CRIMSON_MOSS,
+            RAHORAKTIS_MEDICINE,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -104,9 +114,16 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
         let ev = event.to_ascii_lowercase();
         let is = |page: &str| ev == page;
         // Talien
-        if is("31739-03.htm") && ctx.is_created() && ctx.is_subclass_active() && ctx.player_level() >= 50 {
+        if is("31739-03.htm")
+            && ctx.is_created()
+            && ctx.is_subclass_active()
+            && ctx.player_level() >= 50
+        {
             ctx.start_quest();
-        } else if is("31739-07.htm") && ctx.is_cond(4) && ctx.has_quest_items(&[LEGEND_OF_SEVENTEEN]) {
+        } else if is("31739-07.htm")
+            && ctx.is_cond(4)
+            && ctx.has_quest_items(&[LEGEND_OF_SEVENTEEN])
+        {
             ctx.set_cond(5, false);
             ctx.take_items(LEGEND_OF_SEVENTEEN, -1);
         } else if is("31739-10.htm") && ctx.is_cond(8) && ctx.has_quest_items(&[ECHO_CRYSTAL]) {
@@ -127,7 +144,10 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
         // Kantabilon
         else if is("31042-02.htm") && ctx.is_cond(5) {
             ctx.set_cond(6, false);
-        } else if is("31042-05.htm") && ctx.is_cond(7) && ctx.quest_items_count(MALRUK_SUCCUBUS_CLAW) >= 10 {
+        } else if is("31042-05.htm")
+            && ctx.is_cond(7)
+            && ctx.quest_items_count(MALRUK_SUCCUBUS_CLAW) >= 10
+        {
             ctx.set_cond(8, false);
             ctx.take_items(MALRUK_SUCCUBUS_CLAW, 10);
             ctx.give_items(ECHO_CRYSTAL, 1);
@@ -150,13 +170,17 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
         // Rahorakti
         else if is("31336-02.htm") && ctx.is_cond(13) {
             ctx.set_cond(14, false);
-        } else if is("31336-05.htm") && ctx.is_cond(15) && ctx.quest_items_count(CRIMSON_MOSS) >= 5 {
+        } else if is("31336-05.htm") && ctx.is_cond(15) && ctx.quest_items_count(CRIMSON_MOSS) >= 5
+        {
             ctx.set_cond(16, false);
             ctx.take_items(CRIMSON_MOSS, 5);
             ctx.give_items(RAHORAKTIS_MEDICINE, 1);
         }
         // Kassandra
-        else if is("31743-02.htm") && ctx.is_cond(16) && ctx.has_quest_items(&[RAHORAKTIS_MEDICINE]) {
+        else if is("31743-02.htm")
+            && ctx.is_cond(16)
+            && ctx.has_quest_items(&[RAHORAKTIS_MEDICINE])
+        {
             ctx.set_cond(17, false);
             ctx.take_items(RAHORAKTIS_MEDICINE, -1);
         }
@@ -236,7 +260,9 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
                     (CARADINE, 21) => "31740-04.htm",
                     (NOEL, 19) => "31272-01.htm",
                     (NOEL, 20) => {
-                        if ctx.has_quest_items(&[HELLFIRE_OIL]) && ctx.quest_items_count(LUNARGENT) >= 5 {
+                        if ctx.has_quest_items(&[HELLFIRE_OIL])
+                            && ctx.quest_items_count(LUNARGENT) >= 5
+                        {
                             "31272-04.htm"
                         } else {
                             "31272-03.htm"
@@ -265,7 +291,10 @@ impl QuestScript for Q00241PossessorOfAPreciousSoul1 {
                 ctx.give_items(LEGEND_OF_SEVENTEEN, 1);
                 ctx.set_cond(4, true);
             }
-            MALRUK_SUCCUBUS | MALRUK_SUCCUBUS_TUREN | MALRUK_SUCCUBUS_2 | MALRUK_SUCCUBUS_TUREN_2 => {
+            MALRUK_SUCCUBUS
+            | MALRUK_SUCCUBUS_TUREN
+            | MALRUK_SUCCUBUS_2
+            | MALRUK_SUCCUBUS_TUREN_2 => {
                 party_drop(ctx, 6, MALRUK_SUCCUBUS_CLAW, 10, 7);
             }
             SPLINTER_STAKATO

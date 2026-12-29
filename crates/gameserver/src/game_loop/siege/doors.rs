@@ -2,12 +2,10 @@
 //! end-of-siege ousting teleports.
 
 use super::{announce, capture};
-use crate::db::DbCommand;
 use crate::game_loop::clans::clan_of_or_zero;
 use crate::game_loop::servitor;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::time::MILLIS_PER_MINUTE;
-use crate::model::castle::CastleSide;
 use crate::model::components::space::Position;
 use crate::model::door::Door;
 use crate::model::siege::{SavedDoorDamage, SiegeSide};
@@ -211,7 +209,7 @@ fn active_siege_castle_of(world: &World, object_id: i32) -> Option<i32> {
 /// The engraver's clan takes the castle. Nothing happens if the siege is over by now, if
 /// the clan is no longer an attacker, or if the castle changed hands less than five
 /// minutes ago.
-pub(crate) fn engrave(world: &mut World, player_oid: i32, artifact_oid: i32, side: CastleSide) {
+pub(crate) fn engrave(world: &mut World, player_oid: i32, artifact_oid: i32) {
     const MILLIS_BETWEEN_CAPTURES: i64 = 5 * MILLIS_PER_MINUTE;
 
     let Some(castle_id) = active_siege_castle_of(world, player_oid) else {
@@ -247,13 +245,6 @@ pub(crate) fn engrave(world: &mut World, player_oid: i32, artifact_oid: i32, sid
         sm_ids::CLAN_S1_HAS_SUCCEEDED_IN_ENGRAVING_THE_RULER,
         &[SmParam::Text(clan_name)],
     );
-    if let Some(castle) = world.castle_mut(castle_id) {
-        castle.side = side;
-    }
-    let _ = world.db.send(DbCommand::UpdateCastleSide {
-        castle_id,
-        side: side.as_db().to_string(),
-    });
     capture(world, castle_id, clan_id);
 }
 
@@ -271,7 +262,6 @@ pub(crate) fn oust_all_players(world: &mut World, castle_id: i32) {
         return;
     }
     let (min_z, max_z) = (zone.territory.min_z, zone.territory.max_z);
-    // Collect first — teleporting mutates the world and re-runs visibility.
     let inside: Vec<i32> = world
         .in_game_player_oids()
         .filter(|oid| {
@@ -285,7 +275,7 @@ pub(crate) fn oust_all_players(world: &mut World, castle_id: i32) {
         .collect();
 
     for oid in inside {
-        // `ZoneRespawn.getSpawnLoc()` picks a random point per player.
+        // Every player gets a random one of these places.
         let spawns: Vec<(i32, i32, i32)> = world
             .data
             .zone_data

@@ -1,10 +1,9 @@
-//! The Festival of Darkness, as the official C4 server runs it.
+//! The Festival of Darkness, as on the official C4 server.
 //!
-//! During the competition ten halls open every 20 minutes, one per side and
-//! level range. A party pays its guide in seal stones and is brought into the
-//! hall at once. Its leader receives blood offerings for the monsters it
-//! kills and registers their number with the guide. The best scores bring the
-//! side festival points and, if it wins, their parties a share of the fees.
+//! During the competition ten halls open every 20 minutes, one for each side and level
+//! range. A party pays with seal stones and enters. Its leader gets blood offerings for the
+//! monsters it kills and hands them in at the guide. The best parties bring points for
+//! their side, and a share of the fees for themselves if it wins.
 
 mod clock;
 mod entry;
@@ -50,7 +49,9 @@ pub(crate) fn start_at_boot(world: &mut World) {
 
 fn schedule_update(world: &mut World) {
     let ticks = crate::scheduler::ms_to_ticks(UPDATE_INTERVAL_MS);
-    world.scheduler.schedule(world.tick + ticks, ScheduledTask::FestivalUpdate);
+    world
+        .scheduler
+        .schedule(world.tick + ticks, ScheduledTask::FestivalUpdate);
 }
 
 pub(crate) fn handle_scheduled_update(world: &mut World) {
@@ -83,8 +84,6 @@ pub(crate) fn on_enter_world(world: &mut World, player: i32) {
         run::send_out(world, key, player);
     }
 }
-
-// --- offerings and seal stones ------------------------------------------------------
 
 pub(crate) fn remove_offerings(world: &mut World, player: i32) {
     let count = inventory::count_of(world, player, BLOOD_OFFERING);
@@ -119,8 +118,6 @@ fn send_disappeared(world: &World, player: i32, item_id: i32, count: i64) {
     };
     helpers::send_to_player(world, player, message);
 }
-
-// --- loading and saving --------------------------------------------------------------
 
 fn join_ids(ids: &[i32]) -> String {
     let texts: Vec<String> = ids.iter().map(i32::to_string).collect();
@@ -196,7 +193,11 @@ fn record_row(record: &FestivalRecord) -> entity::seven_signs_festival::Model {
 
 /// Saves every record of every cycle.
 pub(crate) fn save(world: &World) {
-    let records = world.festival.records.values().flat_map(|cycle| cycle.values());
+    let records = world
+        .festival
+        .records
+        .values()
+        .flat_map(|cycle| cycle.values());
     let rows = records.map(record_row).collect();
     let _ = world.db.send(DbCommand::SaveSevenSignsFestival { rows });
 }
@@ -215,7 +216,11 @@ fn store_players_with_festival(world: &mut World, players: &[i32], changed_recor
         .iter()
         .map(|key| record_row(&world.festival.highest_record(key.side, key.festival_id)))
         .collect();
-    let _ = world.db.send(DbCommand::StorePlayersWithFestival { saves, records, status });
+    let _ = world.db.send(DbCommand::StorePlayersWithFestival {
+        saves,
+        records,
+        status,
+    });
 }
 
 /// A new Seven Signs cycle: no records, no fees, no offerings.
@@ -233,10 +238,8 @@ pub(crate) fn reset(world: &mut World) {
     info!("Festival of Darkness: ready for the next competition period.");
 }
 
-// --- clan reputation ------------------------------------------------------------------
-
-/// Java `rewardHighestRanked`: the clans of each level range's best party
-/// ever gain reputation.
+/// The clans of the best parties of all time gain reputation, one party for each level
+/// range.
 pub(crate) fn reward_highest_ranked(world: &mut World) {
     for festival_id in 0..FESTIVAL_COUNT {
         let Some(record) = world.festival.overall_highest_record(festival_id) else {

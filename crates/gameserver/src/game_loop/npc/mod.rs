@@ -39,26 +39,17 @@ pub(crate) mod teleporter;
 pub mod view;
 pub(crate) mod walkers;
 
-/// First object id handed to spawned NPCs. Java draws NPC ids from the same
-/// `IdManager` pool as characters/items; NPCs are transient here, so they get
-/// a dedicated base far above anything the DB thread's persistent-id counter
-/// (`db::FIRST_OID` + row count) can realistically reach instead of a
-/// cross-thread id round-trip.
+/// The first object id for NPCs. It is far above the ids of characters and items, which
+/// come from the database.
 pub const FIRST_NPC_OBJECT_ID: i32 = 0x4000_0000;
-/// `Rnd.get(61794)` — Java's random-heading bound in `Spawn.initializeNpc`
-/// (not 65536; kept as-is for parity).
+/// A random heading is below this number.
 const RANDOM_HEADING_BOUND: i32 = 61794;
 
-/// Re-finalize a live NPC's stats from its buffs — the ECS side of
-/// [`crate::model::npc_stats::recompute_npc_stats_from_buffs`], which needs
-/// four components resolved together. A no-op when the NPC is gone or missing
-/// one of them, which is what both callers want: nothing to recompute.
+/// Computes the stats of an NPC again from its template and its buffs. Does nothing if the
+/// NPC is gone.
 ///
-/// `template` and `mods` are the caller's, because the two differ on exactly
-/// that: a buff landing re-reads the NPC's own champion/raid flags, while a
-/// raid minion's promotion recomputes off the plain template with the raid
-/// multipliers forced on. `objects` and `data` are taken apart rather than as
-/// `&mut World` so a caller can hold a template borrowed out of `data`.
+/// The caller chooses `template` and `mods`, because the minion of a raid boss gets the
+/// multipliers of a raid.
 pub(crate) fn recompute_npc_stats(
     objects: &mut crate::store::EntityStore,
     data: &crate::data::GameData,
@@ -85,23 +76,18 @@ pub(crate) fn recompute_npc_stats(
     }
 }
 
-/// `NpcStat`'s finalizer outputs for a template (CT_0 finalizers) — the
-/// finalizer *bases* that [`crate::model::npc_stats::npc_finalized_stats`]
-/// then folds passive template skills and buffs into (via
-/// `Stat.defaultValue`'s mul/add):
-/// - `p_atk`: `PAttackFinalizer` — base × STR bonus × level mod.
-/// - `m_atk`: `MAttackFinalizer` — base × INT bonus² × level mod².
-/// - `p_def`/`m_def`: `P/MDefenseFinalizer` — base × level mod (m_def also
-///   × MEN bonus).
-/// - `p_atk_spd`: `PAttackSpeedFinalizer` — base × DEX bonus. `m_atk_spd`:
-///   base × WIT bonus, as on the official C4 server (CT_0 skips it for NPCs).
-/// - `crit_hit`: `PCriticalRateFinalizer` — base × DEX bonus × 10.
-///   `m_crit_hit`: [`base_magic_crit_per_mille`].
-/// - accuracy: `PAccuracyFinalizer` — `sqrt(DEX)·6 + level`, `+ level−76`
-///   past 77 and `+ level−69` past 69. evasion: `PEvasionRateFinalizer`'s NPC
-///   branch — `sqrt(DEX)·6 + level` and `(level−69)+2` past 69. The accuracy adds
-///   the template's own bonus. Its evasion (-18 on most raid bosses) is ignored,
-///   as aCis does.
+/// The stats of an NPC before its passive skills and buffs:
+///
+/// - P. Atk.: base × STR bonus × level bonus
+/// - M. Atk.: base × INT bonus² × level bonus²
+/// - P. Def.: base × level bonus. M. Def. is also multiplied by the MEN bonus.
+/// - attack speed: base × DEX bonus
+/// - casting speed: base × WIT bonus, as on the official C4 server
+/// - critical rate: base × DEX bonus × 10. For magic see [`base_magic_crit_per_mille`].
+/// - accuracy and evasion: √DEX × 6 + level, with more above level 69
+///
+/// The template's own accuracy bonus counts. Its evasion (-18 on most raid bosses) is
+/// ignored, as in aCis.
 pub fn npc_combat_stats(
     t: &NpcTemplate,
     sb: &crate::data::stat_bonus::StatBonus,
@@ -124,7 +110,7 @@ pub fn npc_combat_stats(
     let evasion = evasion.round() as i32;
     let int_bonus = sb.bonus(BaseStat::Int, t.base_int);
     crate::model::components::stats::CombatStats {
-        // Each finalizer ends in `validateValue(…, 1, …)`: never below 1.
+        // No stat falls below 1.
         p_atk: (t.base_p_atk * sb.bonus(BaseStat::Str, t.base_str) * level_mod).max(1.0),
         m_atk: (t.base_m_atk * (int_bonus * int_bonus) * (level_mod * level_mod)).max(1.0),
         p_def: (t.base_p_def * level_mod).max(1.0),
@@ -145,10 +131,8 @@ pub fn npc_combat_stats(
     }
 }
 
-/// CT_0 `Creature.getRandomDamageMultiplier`'s spread for an NPC: with a
-/// right-hand weapon it is `getValue(RANDOM_DAMAGE, 0)` — and NPCs carry no
-/// item stats, so 0 (no spread); bare-handed it is `5 + (int) sqrt(level)`.
-/// The template's `baseRndDam` is never read.
+/// How much the damage of an NPC varies in percent: 0 with a weapon, and `5 + √level`
+/// without one.
 pub(crate) fn npc_random_damage(t: &NpcTemplate) -> i32 {
     if t.rhand > 0 {
         0
@@ -157,20 +141,7 @@ pub(crate) fn npc_random_damage(t: &NpcTemplate) -> i32 {
     }
 }
 
-/// Instance-class (`type` attribute) names that exist under Java's
-/// `model/actor/instance` as `Npc` subclasses — `Spawn`'s reflective
-/// `Class.forName` fails for anything else (e.g. `FestivalMonster`,
-/// `TerritoryWard` templates exist but have no class), and those spawn lines
-/// error out on the Java server too.
-///
-/// CT_0 Interlude's `entity/actor/instance` adds its own classes, which its
-/// datapack spawns from `data/spawns/**` (CT_0 `SpawnData` refuses only
-/// `Servitor`/`Pet`): `Adventurer`, `Auctioneer`, `CastleDoorman`,
-/// `ClanHallDoorman`, `ClanHallManager`, `DawnPriest`, `DuskPriest`,
-/// `DungeonGatekeeper`, `FestivalGuide`, `OlympiadManager`, `SignsPriest`,
-/// `Trainer` — 519 spawn lines on CT_0's datapack. They are placed here; the
-/// type-specific talk behaviour of each (CT_0's instance class) is tracked in
-/// `docs/PURE_INTERLUDE.md`.
+/// The types of NPC that the spawn files can place. Lines with any other type are skipped.
 const SPAWNABLE_TYPES: &[&str] = &[
     "Adventurer",
     "Auctioneer",
@@ -225,30 +196,19 @@ const SPAWNABLE_TYPES: &[&str] = &[
     "Warehouse",
 ];
 
-/// Java `SpawnData.init()` → `SpawnTemplate.spawnAll` at boot: place every
-/// spawn line from `data/spawns/**`. Returns the number of NPCs placed.
+/// Places every NPC of the spawn files when the server starts, and returns how many.
 pub fn spawn_all(world: &mut World) -> usize {
-    // `Config.ALT_DEV_NO_SPAWNS` — a developer switch that empties the world of
-    // NPCs entirely. Java guards `SpawnData.load` and `DBSpawnManager.load`
-    // separately; here the second falls out of the first, because the `db_save`
-    // lines `boss_respawn::resolve_boot` settles are collected by *this* pass
-    // into `pending_boss_spawns`, which stays empty when it returns here.
+    // `AltDevNoSpawns` starts a world without NPCs, for development.
     if world.cfg.general.alt_dev_no_spawns {
         tracing::info!("SpawnData: AltDevNoSpawns is set — no NPCs spawned.");
         return 0;
     }
     let mut placed = 0usize;
     let mut skipped = 0usize;
-    // The data bundle can't be borrowed while `world.objects` is mutated, and the
-    // spawn definitions are read-only — walk indices instead of iterators.
     for spawn_idx in 0..world.data.spawn_data.spawns.len() {
         for group_idx in 0..world.data.spawn_data.spawns[spawn_idx].groups.len() {
-            // Java `SpawnTemplate.spawnAll` = `spawn(SpawnGroup::
-            // isSpawningByDefault)`: a `spawnByDefault="false"` group waits for
-            // the script that owns it. 95 groups on this dist — the day/night
-            // halves, placed by [`super::spawn_scripts`]. Boot
-            // used to place them all, so every day/night map stood with *both*
-            // populations at once.
+            // A group with `spawnByDefault="false"` waits for the script that owns it, for
+            // example the monsters that only appear at night.
             if !world.data.spawn_data.spawns[spawn_idx].groups[group_idx].spawn_by_default {
                 continue;
             }
@@ -262,11 +222,8 @@ pub fn spawn_all(world: &mut World) -> usize {
                     skipped += 1;
                     continue;
                 }
-                // `dbSave` spawns belong to `DBSpawnManager`, not the static
-                // pass — Java's `spawnNpc` hands them over and only places them
-                // if the DB didn't already define them. Defer to
-                // `boss_respawn::resolve_boot`, which settles them against the
-                // `npc_respawns` rows once those arrive.
+                // Bosses whose state is stored wait for the database, see
+                // `boss_respawn::resolve_boot`.
                 if world.data.spawn_data.spawns[spawn_idx].groups[group_idx].npcs[npc_idx].db_save {
                     world
                         .pending_boss_spawns
@@ -281,8 +238,7 @@ pub fn spawn_all(world: &mut World) -> usize {
             }
         }
     }
-    // Minions are placed underneath `spawn_one`, so fold them into the tally —
-    // otherwise the reported count disagrees with the world's NPC population.
+    // Minions are counted separately, so they are added here.
     let escorts = std::mem::take(&mut world.minions_placed);
     let placed = placed + escorts;
     tracing::info!(
@@ -291,9 +247,7 @@ pub fn spawn_all(world: &mut World) -> usize {
     placed
 }
 
-/// The parse/spawn-time skips Java spreads over `SpawnData.parseNpc`
-/// (Servitor/Pet), `NpcSpawnTemplate.spawn` (missing template, Defender) and
-/// `Spawn.doSpawn` (Pet/Decoy/Trap), plus the missing-instance-class failure.
+/// Whether this line of the spawn files can be placed at all.
 fn spawnable(world: &World, def: &NpcSpawnDef) -> bool {
     let Some(t) = world.data.npc_data.get(def.npc_id) else {
         return false;
@@ -322,7 +276,6 @@ pub(crate) fn lines_to_place(
     }
 }
 
-/// A group that picks one line draws a new one for every respawn.
 pub(crate) fn line_to_respawn(
     world: &World,
     spawn_idx: usize,
@@ -343,13 +296,8 @@ pub(crate) fn line_to_respawn(
     }
 }
 
-/// `Spawn.doSpawn` → `initializeNpc` for one placement. Returns the placed
-/// NPC's object id (respawns need it to broadcast `NpcInfo`).
-///
-/// Deviation from Java: `Spawn.respawnNpc` reuses the dead `Npc` object (and
-/// its object id); here a respawn runs this same function and gets a fresh
-/// transient id — clients saw the corpse `DeleteObject`d at decay, so the new
-/// id is indistinguishable from the old one on the wire.
+/// Places one NPC of a spawn line and returns its object id. A respawned NPC gets a new
+/// object id.
 pub(crate) fn spawn_one(
     world: &mut World,
     spawn_idx: usize,
@@ -375,7 +323,7 @@ pub(crate) fn spawn_one(
         )
     };
     let (x, y, z, heading) = loc?;
-    // `Spawn.initializeNpc`'s `ENABLE_RANDOM_MONSTER_SPAWNS` jitter.
+    // With `EnableRandomMonsterSpawns` the monster appears a little beside its spawn point.
     let (x, y) = randomize_spawn_point(world, npc_id, x, y, z, heading);
     let oid = spawn_npc_entity(
         world,
@@ -389,28 +337,21 @@ pub(crate) fn spawn_one(
         (spawn_idx, group_idx, npc_idx),
         chase_range,
     )?;
-    // `NpcSpawnTemplate.spawnNpc`: a leader brings its escort. Hooked here
-    // rather than in `spawn_npc_entity` so a minion that itself declares
-    // minions can't recurse — minions are placed through `spawn_npc_at`,
-    // which deliberately doesn't run this.
+    // A leader brings its minions. Minions are placed with `spawn_npc_at`, so they bring
+    // none of their own from here.
     if let Some(npc) = world.objects.get_component_mut::<Npc>(&oid) {
         npc.spawn_template = Some(spawn_idx);
     }
-    // `SpawnTemplate.notifySpawnNpc` — the template's own `ai=` script
-    // (`NoRandomActivity` pins its NPCs down).
     spawn_scripts::apply_spawn_ai(world, oid, spawn_idx);
-    // `WalkingManager.onSpawn` — attach a walking route if this id has one.
+    // Some NPCs walk a fixed route.
     walkers::on_npc_spawn(world, oid, npc_id);
-    // The escort lands in `world.minions_placed` inside `spawn_minion_group`
-    // (the script-chosen named groups count themselves the same way).
     minions::spawn_minions(world, oid);
     announce_boss_spawn(world, oid);
     play_raid_music(world, oid);
     Some(oid)
 }
 
-/// Java `npc.getParameters().getString(name)` for a spawn-template
-/// parameter: `None` for an NPC that did not come from the spawn files.
+/// A parameter from the spawn files. `None` for an NPC that was placed in another way.
 pub(crate) fn spawn_parameter<'a>(world: &'a World, npc_oid: i32, name: &str) -> Option<&'a str> {
     let index = world
         .objects
@@ -426,11 +367,8 @@ pub(crate) fn spawn_parameter<'a>(world: &'a World, npc_oid: i32, name: &str) ->
         .map(String::as_str)
 }
 
-/// Runtime spawn of a single NPC at an explicit location with no respawn and no
-/// spawn-definition backing (Java's `addSpawn`). A monster brings the
-/// "Privates" of its template. The sentinel `spawn_ref` is never read because
-/// `respawn_secs == 0` (see `handle_npc_decay`). Returns the object id, or
-/// `None` if `npc_id` is unknown.
+/// Places an NPC that does not come from the spawn files and never respawns. A leader
+/// brings the "Privates" of its template. Returns `None` if there is no such NPC.
 pub(crate) fn spawn_npc_at(
     world: &mut World,
     npc_id: i32,
@@ -448,12 +386,8 @@ pub(crate) fn spawn_npc_at(
     oid
 }
 
-/// [`spawn_npc_at`] without the boss announcement — for a **minion**, which
-/// Java excludes from the spawn lines (`!isMinion() && !isRaidMinion()`).
-/// It needs its own entry point because `MinionOf` can only be attached once
-/// the entity exists, so an announcement inside the spawn itself would fire
-/// before anything could suppress it. Same reason `clear_champion_for_raid_
-/// minion` runs at the call site.
+/// Like [`spawn_npc_at`], for a minion. A minion is never announced like a boss, and that
+/// must be known before it appears.
 pub(crate) fn spawn_minion_npc_at(
     world: &mut World,
     npc_id: i32,
@@ -465,23 +399,12 @@ pub(crate) fn spawn_minion_npc_at(
     spawn_npc_entity(world, npc_id, x, y, z, heading, 0, 0, (0, 0, 0), 0)
 }
 
-/// `Attackable.onRespawn`'s champion lottery — the whole of Java's guard chain
-/// plus the `Rnd.get(100) < CHAMPION_FREQUENCY` roll.
+/// Rolls whether a new monster becomes a champion (`ChampionFrequency`). Raid bosses, quest
+/// monsters, monsters that cannot die and levels outside of the configured range never do.
+/// In instances it depends on `ChampionEnableInInstances`.
 ///
-/// Excluded, in Java's own order: the master gate, non-monsters, quest
-/// monsters (title contains "Quest"), undying templates, raid bosses, raid
-/// minions, a zero frequency, the level window, and instanced spawns unless
-/// `ChampionEnableInInstances`.
-///
-/// **Raid minions are handled by the caller**, not here: Java sets
-/// `_isRaidMinion` on the minion *before* it spawns, and the port has no such
-/// template flag — `minions::clear_champion_for_raid_minion` unsets the roll
-/// right after the spawn instead, which is observationally the same because
-/// nothing has looked at the NPC in between.
-///
-/// Rolls on the global `rnd` stream (like the enchant glow beside it), not
-/// `World::roll`, so it cannot shift the forced-roll sequences combat tests
-/// depend on.
+/// The minions of a raid boss are handled in `minions::clear_champion_for_raid_minion`. The
+/// roll does not use `World::roll`, so that it does not disturb tests with fixed rolls.
 pub(crate) fn roll_champion(cfg: &crate::config::ChampionConfig, t: &NpcTemplate) -> bool {
     if !cfg.enable
         || !t.is_monster()
@@ -494,16 +417,11 @@ pub(crate) fn roll_champion(cfg: &crate::config::ChampionConfig, t: &NpcTemplate
     {
         return false;
     }
-    // `Config.CHAMPION_ENABLE_IN_INSTANCES || getInstanceId() == 0`. Every
-    // spawn path that exists today is world-instance 0, so the left arm never
-    // decides anything yet — kept so instanced spawns inherit the right gate.
     rnd::get(100) < cfg.frequency
 }
 
-/// Assemble one NPC entity (components, region index, `onSpawn` hook). Shared
-/// by the data-driven [`spawn_one`] and the runtime [`spawn_npc_at`]. Does not
-/// broadcast `NpcInfo` — the caller introduces it (boot relies on the
-/// enter-world exchange; respawn/admin call [`introduce_npc`]).
+/// Creates an NPC in the world. It does not show the NPC to anybody, so the caller must
+/// call [`introduce_npc`] if players may be near.
 fn spawn_npc_entity(
     world: &mut World,
     npc_id: i32,
@@ -517,9 +435,8 @@ fn spawn_npc_entity(
     chase_range: i32,
 ) -> Option<i32> {
     let t = world.data.npc_data.get(npc_id)?;
-    // `initializeNpc`: monsters snap to the geodata surface unless it's more
-    // than 300 units away (broken geodata / intended overhang). One that flies
-    // or swims keeps the height of its spawn point.
+    // Monsters stand on the ground of the geodata, unless that is more than 300 units away.
+    // Those that fly or swim keep the height of their spawn point.
     if t.is_monster()
         && !t.flying
         && !crate::game_loop::space::position::is_water_point(world, (x, y, z))
@@ -535,13 +452,11 @@ fn spawn_npc_entity(
         heading
     };
 
-    // `Attackable.onRespawn`'s champion lottery. Rolled here, before the stats
-    // are finalized, because it multiplies them.
+    // This comes before the stats, because a champion has other ones.
     let champion = roll_champion(&world.cfg.champion, t);
 
-    // Finalize combat/speed/vitals from template base + passive template skills
-    // (Java's `Creature` ctor copies `template.getSkills()` — HP Increase, Strong
-    // P.Atk, …). Spawns at full HP/MP. No player buffs yet, so pass empty.
+    // The final stats, with the passive skills of the template. An NPC appears with full HP
+    // and MP.
     let (combat, speeds, max_hp, max_mp) = crate::model::npc_stats::npc_finalized_stats(
         &world.data,
         t,
@@ -549,10 +464,8 @@ fn spawn_npc_entity(
         crate::model::npc_stats::NpcStatMods::of(&world.cfg, champion, t.is_raid()),
     );
 
-    // `Npc.onSpawn`: an NPC standing in a castle's TAX zone wears the owner
-    // clan's crest when `ShowCrestWithoutQuest` or the castle's own
-    // `showNpcCrest` flag turns the display on (both off on this dist —
-    // operator-only; see `siege::capture`'s note).
+    // An NPC in a town can wear the crest of the clan that owns the castle, if
+    // `ShowCrestWithoutQuest` or the castle itself allows it.
     let crest_clan_id = world
         .data
         .zone_data
@@ -598,7 +511,7 @@ fn spawn_npc_entity(
         harvest_item: None,
         team: 0,
         display_effect: 0,
-        // Java `Npc` ctor: the visual weapon glow, rolled once per instance.
+        // The glow of the weapon is chosen once for each NPC.
         enchant_effect: if world.cfg.npc.enable_random_enchant_effect {
             rnd::get_range(4, 21)
         } else {
@@ -628,8 +541,7 @@ fn spawn_npc_entity(
                 cur_mp: max_mp,
                 dead: false,
             },
-            // Speeds finalized off the template (NPCs spawn walking; AI flips
-            // `running` on aggro).
+            // NPCs appear walking and start to run when they fight.
             speeds,
             crate::model::components::space::Collision {
                 radius: t.collision_radius,
@@ -642,16 +554,11 @@ fn spawn_npc_entity(
                 ..NpcAi::default()
             },
             AggroList::default(),
-            // NPCs can now carry buffs (e.g. a player casting Might on a mob);
-            // their stats recompute from template + these via
-            // `recompute_npc_stats_from_buffs`.
             crate::model::components::skills::Buffs::default(),
         ),
     );
     world.npcs_by_id.entry(npc_id).or_default().push(object_id);
-    // `onSpawn` hook (Java `Quest.notifySpawn` via `addSpawnId`) — fires for
-    // the boot pass and every respawn alike, once the NPC is in the world, so
-    // a script may delete it there.
+    // Tells the scripts about the new NPC. A script may remove it again.
     quests::notify_spawn(world, object_id, npc_id);
     world.objects.contains_id(&object_id).then_some(object_id)
 }
@@ -742,9 +649,8 @@ fn has_room_around(geo: &crate::geo::GeoEngine, (x, y, z): (i32, i32, i32)) -> b
     })
 }
 
-/// `ZoneForm.getRandomPoint`: uniform in the bounding box, rejection-sampled
-/// into the shape (Java caps the NPoly retry at 1000 and returns the last
-/// candidate regardless; same here).
+/// A random point in the territory: points of the surrounding rectangle are tried until one
+/// is inside, at most 1000 times.
 fn random_point_2d(rng: &mut rand::rngs::StdRng, territory: &Territory) -> Option<(i32, i32)> {
     use rand::RngExt;
     let (min_x, max_x, min_y, max_y) = territory.bounds();
@@ -762,27 +668,13 @@ fn random_point_2d(rng: &mut rand::rngs::StdRng, territory: &Territory) -> Optio
     Some((x, y))
 }
 
-/// `Spawn.initializeNpc`'s `Custom/RandomSpawns.ini` offset: a monster's spawn
-/// point is nudged by up to ±`MaxSpawnMobRange` on each axis, so a camp is not
-/// pinned to identical coordinates every respawn.
+/// Moves the spawn point of a monster by a random distance of up to `MaxSpawnMobRange`
+/// (`RandomSpawns.ini`).
 ///
-/// Java's guard chain, in its own order: a heading of `-1` (already jittered
-/// once — the flag it sets to avoid re-rolling), non-monsters, quest monsters,
-/// NPCs a walking route targets, instanced spawns, undying templates, raids,
-/// raid minions, fliers, a spawn point in water, and the `MobsSpawnNotRandom`
-/// id list. The new point must also be **walkable and visible** from the old
-/// one, or the offset is discarded — otherwise a mob could land inside a wall.
-///
-/// The port has no `setHeading(-1)` latch (headings live on the spawned entity,
-/// not the definition), so the roll happens once per spawn rather than once per
-/// definition; observationally the same, since Java re-rolls on every respawn
-/// too — its latch only stops a *second* roll within one spawn.
-///
-/// **Only the datapack spawn path calls this.** A script or admin spawn goes
-/// through [`spawn_npc_at`], which does not jitter: Java's `AbstractScript.
-/// addSpawn` explicitly *undoes* the offset for a scripted monster ("retain
-/// monster original position if ENABLE_RANDOM_MONSTER_SPAWNS is enabled"),
-/// because a script that places a mob at a computed spot means that spot.
+/// It does not concern raid bosses, quest monsters, flying monsters, monsters that walk a
+/// route, spawns in instances or in water, and the ids in `MobsSpawnNotRandom`. The new
+/// point must be reachable and in sight of the old one, or a monster could stand in a wall.
+/// Monsters that a script or a GM places stay exactly there.
 pub(crate) fn randomize_spawn_point(
     world: &mut World,
     npc_id: i32,
@@ -807,7 +699,7 @@ pub(crate) fn randomize_spawn_point(
     {
         return (x, y);
     }
-    // Java skips a spawn point standing in water (the offset could beach it).
+    // A monster in water stays where it is, or it could end up on the beach.
     if crate::game_loop::space::position::is_water_point(world, (x, y, z)) {
         return (x, y);
     }
@@ -816,7 +708,7 @@ pub(crate) fn randomize_spawn_point(
         x + rnd::get_range(-range, range),
         y + rnd::get_range(-range, range),
     );
-    // `canMoveToTarget && canSeeTarget` — keep the mob out of geometry.
+    // The new point must be reachable and in sight.
     if world.geo.can_move_to_target(x, y, z, rx, ry, z)
         && world.geo.can_see_target(x, y, z, rx, ry, z)
     {
@@ -826,14 +718,9 @@ pub(crate) fn randomize_spawn_point(
     }
 }
 
-/// `Npc.onSpawn`'s custom boss announcement (`Custom/BossAnnouncements.ini`):
-/// a server-wide chat line **and** an on-screen one when a raid or grand boss
-/// appears. Minions and raid minions are excluded, and an instanced spawn only
-/// counts under the matching `…InstanceAnnouncements` flag.
-///
-/// Both defeat flags ship `false` here, so only the spawn arm exists. Java
-/// looks the name up through `NpcData` rather than using the instance's title,
-/// so a champion prefix or a script's `setTitle` never leaks into the line.
+/// Announces a raid boss or grand boss that has appeared to the whole server, in the chat
+/// and on the screen (`BossAnnouncements.ini`). Minions are not announced. The name comes
+/// from the NPC data, so that a changed title does not matter.
 fn announce_boss_spawn(world: &World, object_id: i32) {
     let cfg = &world.cfg.boss_announcements;
     if !cfg.raidboss_spawn && !cfg.grandboss_spawn {
@@ -857,7 +744,6 @@ fn announce_boss_spawn(world: &World, object_id: i32) {
     if !enabled {
         return;
     }
-    // `!isInInstance() || …InstanceAnnouncements`.
     let in_instance = world
         .objects
         .get_component::<crate::model::components::space::InstanceId>(&object_id)
@@ -865,12 +751,8 @@ fn announce_boss_spawn(world: &World, object_id: i32) {
     if in_instance && !in_instance_ok {
         return;
     }
-    // Java's `!isMinion() && !isRaidMinion()` is handled at the call site
-    // instead: minions spawn through [`spawn_minion_npc_at`], which does not
-    // announce. Checking `MinionOf` here would be dead code — the tag is
-    // attached after the entity exists.
     if t.name.is_empty() {
-        return; // Java: `if (name != null)`.
+        return;
     }
     let text = format!("{} has spawned!", t.name);
     let say = server_packets::creature_say(0, crate::enums::ChatType::Announcement, "", &text);
@@ -900,8 +782,7 @@ fn play_raid_music(world: &World, boss_oid: i32) {
     }
 }
 
-/// `Npc/Attackable.doDie`: mark dead, hand out rewards, broadcast `Die`,
-/// schedule the decay task.
+/// An NPC dies: rewards are given, everyone nearby sees it, and the body disappears later.
 pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
     let (corpse_secs, max_hp) = {
         let Some((npc, mut vitals)) = world
@@ -916,9 +797,8 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
         vitals.dead = true;
         vitals.cur_hp = 0.0;
         let npc_id = npc.npc_id;
-        // `DecayTaskManager.add`: a corpse someone spoiled or seeded lingers
-        // `SpoiledCorpseExtendTime` seconds longer, so the sweeper/harvester
-        // has time to walk to it. Read here, before the borrows drop.
+        // A corpse that was spoiled or seeded stays longer (`SpoiledCorpseExtendTime`, in
+        // seconds), so that the player has time to walk to it.
         let extended = npc.spoiler_object_id != 0 || npc.seeded;
         let max_hp = vitals.max_hp;
         world.objects.remove_component::<Movement>(&npc_oid);
@@ -936,11 +816,10 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
     let Some(region) = region_cell_of(world, npc_oid) else {
         return;
     };
-    // Scope the death packets to the corpse's instance (G27).
+    // Only players in the same instance see the death.
     let instance = instance_of(world, npc_oid);
 
-    // A grand boss dying: mark it dead, roll and persist its respawn window,
-    // arm the timer. No-op for every other NPC.
+    // A grand boss needs its respawn planned.
     if let Some(npc) = world.objects.get_component::<Npc>(&npc_oid) {
         let npc_id = npc.npc_id;
         grand_boss::on_grand_boss_killed(world, npc_id);
@@ -954,15 +833,13 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
 
     boss_respawn::on_boss_died(world, npc_oid, corpse_secs);
 
-    // `Pet.doDie`: the exp penalty, the owner's warning and the state capture.
-    // No-op for every NPC that is not a pet.
+    // A dead pet loses experience, and its owner is warned.
     servitor::pet_do_die(world, npc_oid);
     crate::scripts::sin_eater::on_death(world, npc_oid);
     crate::scripts::servitors::on_killed(world, npc_oid, killer_oid);
     crate::game_loop::seven_signs::festival::monsters::on_died(world, npc_oid, killer_oid);
 
-    // `Playable.doDie` → `killer.onKillUpdatePvPKarma(this)` for a dying
-    // summon: killing a clean player's pet or servitor earns karma too.
+    // Killing somebody's pet or servitor can also give karma.
     if servitor::owner_of(world, npc_oid).is_some() {
         let killer = pvp::acting_player(world, killer_oid);
         if world.objects.has_component::<crate::model::Player>(&killer) {
@@ -972,50 +849,37 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
     }
 
     siege::killed_siege_tower(world, npc_oid);
-    // `SiegeFlag.doDie` → `Siege.killedFlag`: a destroyed HQ flag stops being an
-    // attacker respawn point.
+    // Without the flag the attackers of a siege cannot restart there any more.
     siege::killed_siege_flag(world, npc_oid);
 
     calculate_rewards(world, npc_oid, killer_oid);
 
-    // `Creature.doDie`'s "Clan help range aggro on kill": the dying monster
-    // calls its faction onto the killer. Java's *other* faction call runs from
-    // the AI think tick, so this is the only one that fires when a mob is
-    // one-shot — without it `[G]` packs never retaliate for a mob that dropped
-    // before it could think.
+    // The dead monster calls its faction against the killer. This also works for a monster
+    // that died from the first hit.
     ai::faction_call_on_kill(world, npc_oid, killer_oid);
 
-    // `CursedWeaponsManager.checkDrop`: an ordinary monster slain by an
-    // un-cursed player has a tiny chance to drop a cursed weapon.
+    // A monster has a very small chance to drop a cursed weapon.
     cursed_weapon::on_monster_killed(world, npc_oid, killer_oid);
 
-    // `Attackable.doDie`'s minion notifications, in Java's order: tell this
-    // NPC's leader it lost a minion, then (if it led a pack itself) clear its
-    // own escort.
+    // The leader of this NPC learns that a minion is gone. If it was a leader itself, its
+    // own minions leave.
     minions::on_minion_die(world, npc_oid);
     minions::on_master_die(world, npc_oid);
 
-    // `OnAttackableKill` listeners (Java fires them async off the death
-    // path; here it's an ordinary call after rewards — same tick, no
-    // component borrow held). Killer-only: party quest sharing is deferred.
+    // Tells the scripts and quests about the kill. Only the killer is named here.
     {
         let npc_id = npc_id_of(world, npc_oid);
         if let Some(npc_id) = npc_id {
-            // Quest kill credit also follows the acting player: a pet's kill
-            // has to advance its owner's quest.
+            // The kill of a pet counts for the quests of its owner.
             let quest_killer = pvp::acting_player(world, killer_oid);
-            // Java's `isSummon`: the blow came from a pet/servitor, not the
-            // player themselves.
+            // Whether a pet or servitor made the last hit.
             let is_summon = quest_killer != killer_oid;
             quests::notify_kill(world, quest_killer, npc_oid, npc_id, is_summon);
         }
     }
 
-    // `Creature.doDie` → `stopMove(null)`: freeze the corpse at the death
-    // spot on every client (Java broadcasts `StopMove` unconditionally, before
-    // the StatusUpdate/Die below). A mob killed mid-chase otherwise keeps
-    // sliding toward its last `MoveToPawn` destination client-side, since the
-    // client never learns the movement ended.
+    // Stops the dead body on all clients. Otherwise a monster killed while running would
+    // slide on.
     if let Some(pos) = maybe_position(world, npc_oid) {
         broadcast::broadcast_near_region_in(
             world,
@@ -1025,8 +889,7 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
         );
     }
 
-    // `setCurrentHp(0)` broadcasts the final StatusUpdate before `Die` —
-    // without it the target window keeps the last non-zero HP.
+    // Shows 0 HP in the target window before the monster falls over.
     broadcast::broadcast_near_region_in(
         world,
         region,
@@ -1039,8 +902,7 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
             ],
         ),
     );
-    // `_isSweepable = isAttackable() && isSweepActive()` — a spoiled corpse
-    // tells the client its loot can still be swept.
+    // The client shows that a spoiled body can still be swept.
     let sweepable = world
         .objects
         .get_component::<Npc>(&npc_oid)
@@ -1058,9 +920,8 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
         ),
     );
 
-    // The mob stays *selected* while its corpse lasts — a player keeps it in
-    // target so corpse actions (sweep/spoil, looting) can act on it. The
-    // selection is dropped only when the corpse decays; see `handle_npc_decay`.
+    // The body stays selected, because the player may still sweep it. The selection ends
+    // when the body disappears.
     let decay_at = world.tick + corpse_secs.max(0) as u64 * 10;
     if let Some(npc) = world.objects.get_component_mut::<Npc>(&npc_oid) {
         npc.decay_at_tick = decay_at;
@@ -1073,12 +934,10 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
     );
 }
 
-/// `DecayTaskManager` firing → `Npc.onDecay` + `Spawn.decreaseCount`: remove
-/// the corpse from the world and schedule the respawn.
+/// The body disappears, and the respawn is planned.
 pub(crate) fn handle_npc_decay(world: &mut World, npc_oid: i32) {
-    // A corpse revived in the meantime (admin `//res_monster`) is alive again;
-    // its pending decay task is a no-op, mirroring Java `DecayTaskManager.cancel`
-    // on revive.
+    // The NPC was revived in the meantime, for example with `//res_monster`, so its body
+    // does not disappear.
     if world
         .objects
         .get_component::<Vitals>(&npc_oid)
@@ -1086,9 +945,8 @@ pub(crate) fn handle_npc_decay(world: &mut World, npc_oid: i32) {
     {
         return;
     }
-    // `Summon.onDecay` → `unSummon` + `Pet.deleteMe`: a pet's corpse decaying
-    // **destroys the pet permanently**. Handled before the generic despawn
-    // because it needs the pet's components, which drop with the entity.
+    // When the body of a pet disappears, the pet is lost for ever. This must happen before
+    // the object is removed.
     if world
         .objects
         .has_component::<crate::model::components::summons::PetOf>(&npc_oid)
@@ -1101,13 +959,11 @@ pub(crate) fn handle_npc_decay(world: &mut World, npc_oid: i32) {
     let Some(region) = region_cell_of(world, npc_oid) else {
         return;
     };
-    // Gather the respawn bookkeeping before despawn (components drop with
-    // the entity).
+    // Read before the NPC goes, because its components go with it.
     let Some(npc) = world.objects.get_component::<Npc>(&npc_oid).cloned() else {
         return;
     };
-    // A `dbSave` boss's row is written from its *spawn* position, which the
-    // despawn below drops along with the entity — so read it first.
+    // The position is lost with the object, so it is read first.
     let corpse_pos = maybe_position(world, npc_oid);
     let drawn_boss_delay_secs = world
         .objects
@@ -1128,7 +984,7 @@ pub(crate) fn remove_and_respawn(world: &mut World, npc_oid: i32) {
     schedule_respawn(world, &npc, pos, None);
 }
 
-/// `Spawn.decreaseCount`: the NPC returns if its spawn line has a respawn time.
+/// The NPC returns if its spawn line has a respawn time.
 fn schedule_respawn(
     world: &mut World,
     npc: &Npc,
@@ -1162,18 +1018,14 @@ fn schedule_respawn(
     );
 }
 
-/// Remove an NPC from the world: despawn the entity, drop it from the region
-/// index, broadcast `DeleteObject`, and clear it as a target for every player
-/// still holding it (each gets its own `TargetUnselected` so the selection ring
-/// clears — our client keeps a deleted target locked otherwise). Shared by
-/// corpse decay and the admin `//delete` path.
+/// Removes an NPC from the world and from the clients. Everybody who had it as a target
+/// loses the target first. Otherwise the client would keep it selected.
 pub(crate) fn despawn_npc(world: &mut World, npc_oid: i32, region: (i32, i32)) {
     if !crate::game_loop::helpers::is_dead(world, npc_oid) {
         minions::on_living_leader_removed(world, npc_oid);
     }
-    // Read the instance before despawn drops the `InstanceId` component, or the
-    // DeleteObject would fall back to the overworld and never reach the
-    // instanced players who can see the NPC (G27).
+    // The instance must be read before the object is gone, so that the right players are
+    // told.
     let instance = instance_of(world, npc_oid);
     let npc_id = npc_id_of(world, npc_oid);
     world.objects.despawn(&npc_oid);
@@ -1194,25 +1046,22 @@ pub(crate) fn despawn_npc(world: &mut World, npc_oid: i32, region: (i32, i32)) {
     );
 }
 
-/// [`despawn_npc`] for callers that hold only the object id: look the region
-/// cell up first, and do nothing if the NPC is already out of the world.
+/// Like [`despawn_npc`], for callers that only have the object id. Does nothing if the NPC
+/// is already gone.
 pub(crate) fn despawn_npc_by_oid(world: &mut World, npc_oid: i32) {
     if let Some(region) = region_cell_of(world, npc_oid) {
         despawn_npc(world, npc_oid, region);
     }
 }
 
-/// `RespawnTaskManager` firing → `Spawn.respawnNpc`: re-run the spawn line
-/// and introduce the fresh NPC to nearby players.
+/// Places the NPC of this spawn line again and shows it to the players around.
 pub(crate) fn handle_npc_respawn(
     world: &mut World,
     spawn_idx: usize,
     group_idx: usize,
     npc_idx: usize,
 ) {
-    // A `dayTime`/`nightTime` mob killed near the end of its phase must not
-    // climb back out during the other half of the day (Java's `despawnAll`
-    // stops the spawn outright; here the scheduled task outlives the despawn).
+    // A monster of the night must not come back during the day, and the other way round.
     if !spawn_scripts::may_group_stand(world, spawn_idx, group_idx) {
         return;
     }
@@ -1223,26 +1072,11 @@ pub(crate) fn handle_npc_respawn(
     introduce_npc(world, object_id);
 }
 
-/// Broadcast a freshly spawned NPC's `NpcInfo` to nearby players (Java
-/// `Spawn.respawnNpc` → `npc.spawnMe()` visibility). Shared by respawn and the
-/// admin `//spawn` path.
-/// Move a live NPC to a new point, possibly across regions — Java
-/// `Npc.teleToLocation`. Orfen's in-place `Position` mutation is safe only
-/// within one region; this also re-indexes `npc_regions` and re-announces
-/// (`DeleteObject` near the old region, `NpcInfo` near the new one), so a
-/// cross-region teleport (Antharas entering his lair) neither ghosts nor
-/// duplicates the NPC.
+/// Teleports an NPC, also into another region.
 ///
-/// Java's `teleToLocation` runs `decayMe()` **before** the move, and
-/// `World.removeVisibleObject` there clears the target of every creature in
-/// the old 3×3 block that was holding this object (`setTarget(null)` →
-/// `TargetUnselected` for players) and sends them all a `DeleteObject` —
-/// unconditionally, not only when the region index changes. Both halves are
-/// load-bearing on this client: without the `TargetUnselected` the ground
-/// selection ring is left behind at the old spot (a leashed mob snapping home
-/// used to strand one there, same failure family as [`despawn_npc`] and
-/// `visibility.rs`), and without the delete/re-add pair the client can keep a
-/// ghost of a same-region teleport.
+/// The clients first lose the NPC as a target, then it is removed and shown again at the
+/// new place. Without the first step the ring of the selection stays on the ground at the
+/// old place, and without the second the client can show the NPC twice.
 pub(crate) fn relocate_npc(world: &mut World, npc_oid: i32, x: i32, y: i32, z: i32, heading: i32) {
     let Some(old_region) = region_cell_of(world, npc_oid) else {
         return;
@@ -1252,9 +1086,7 @@ pub(crate) fn relocate_npc(world: &mut World, npc_oid: i32, x: i32, y: i32, z: i
         .objects
         .remove_component::<crate::model::components::space::Movement>(&npc_oid);
     let new_region = region_of(x, y);
-    // `decayMe()`: release every holder's selection, then un-spawn the NPC for
-    // the players around its old position. NPCs hold no `TargetRef` here (an
-    // NPC's "target" is its aggro list), so only players need the packet.
+    // Nobody keeps the NPC selected, and everyone at the old place sees it disappear.
     target::release_target_holders(world, npc_oid);
     broadcast::broadcast_near_region_in(
         world,
@@ -1313,22 +1145,13 @@ pub(crate) fn introduce_npc(world: &mut World, object_id: i32) {
 }
 
 pub(crate) fn set_npc_title(world: &mut World, npc_oid: i32, name: String) {
-    // `npc.setTitle(npcTemplate.getName())` — a plain summon wears its own
-    // name as its title (the name itself already defaults to the template's).
+    // The summon has its own name as its title.
     if let Some(npc) = world.objects.get_component_mut::<Npc>(&npc_oid) {
         npc.title_override = Some(name);
     }
 }
 
-/// The datapack template behind an NPC object — Java `Npc.getTemplate()`.
-///
-/// `None` covers both "the object has left the world" and "it is not an NPC at
-/// all" (a player, a door, a dropped item), which every caller treats the same:
-/// there is nothing to read a template fact off, so bail.
-///
-/// The template is borrowed out of `world.data`, which is immutable after boot,
-/// so the returned reference lives as long as the `&World` rather than as long
-/// as the component lookup.
+/// The template of an NPC. `None` if the object is gone or not an NPC.
 pub(crate) fn npc_template(world: &World, object_id: i32) -> Option<&NpcTemplate> {
     world
         .objects
@@ -1336,41 +1159,26 @@ pub(crate) fn npc_template(world: &World, object_id: i32) -> Option<&NpcTemplate
         .and_then(|n| n.template(world))
 }
 
-/// Java `Creature.isRaid()` — true only for a `RaidBoss`/`GrandBoss` NPC. A
-/// player, a door, or a plain monster is false, and so is a raid *minion*: Java
-/// tracks that separately as `isRaidMinion()`, which the port answers with
-/// [`minions::is_raid_minion`]. Callers that gate on either
-/// (most of the boss-immunity checks) have to ask both.
+/// Whether the object is a raid boss or a grand boss. Their minions are not, see
+/// [`minions::is_raid_minion`].
 pub(crate) fn is_raid_npc(world: &World, object_id: i32) -> bool {
     npc_template(world, object_id).is_some_and(|t| t.is_raid())
 }
 
-/// Java `WorldObject.isCreature()` — a player or an NPC, the only two creature
-/// kinds this server models. Doors, static objects and ground items are not
-/// creatures, and several handlers (`AdminEffects.performSocial`,
-/// `TacticalSignUse`) refuse outright on anything that is not one.
+/// Whether the object is a player or an NPC, and not a door or an item.
 pub(crate) fn is_creature(world: &World, object_id: i32) -> bool {
     world.objects.has_component::<Player>(&object_id)
         || world.objects.has_component::<Npc>(&object_id)
 }
 
-/// An NPC's template name, empty when the object is gone or has no template.
-///
-/// The NPC counterpart of [`clans::player_name_or_empty`] — the pet/servitor persist
-/// paths and the summon UI all want a `String` and treat "no template" as no
-/// name.
+/// The name of an NPC, or an empty text if it is gone.
 pub(crate) fn npc_name_or_empty(world: &World, object_id: i32) -> String {
     npc_template(world, object_id)
         .map(|t| t.name.clone())
         .unwrap_or_default()
 }
 
-/// A **datapack** NPC's display name by template id — Java
-/// `NpcData.getTemplate(npcId).getName()`, empty when no such template exists.
-///
-/// Distinct from [`npc_name_or_empty`], which takes a spawned object's id; this
-/// answers for an NPC that need not be in the world at all (the admin spawn and
-/// recall commands name a template before placing it).
+/// The name that belongs to an NPC id. The NPC does not have to be in the world.
 pub(crate) fn npc_template_name(world: &World, npc_id: i32) -> String {
     world
         .data
@@ -1388,10 +1196,7 @@ pub(crate) fn lvl_of_npc(world: &World, object_id: i32) -> Option<i32> {
         .map(|t| t.level)
 }
 
-/// The template id behind an object id, or `None` when there is no [`Npc`]
-/// there at all — a player, a dropped item, or an id whose npc has already
-/// despawned. Callers that want a sentinel spell it themselves (`.unwrap_or(0)`,
-/// `map_or`), since 0 is a legitimate template id in some tables.
+/// The NPC id (template id) of an object. `None` if it is not an NPC or no longer there.
 pub(crate) fn npc_id_of(world: &World, object_id: i32) -> Option<i32> {
     world
         .objects
@@ -1399,7 +1204,7 @@ pub(crate) fn npc_id_of(world: &World, object_id: i32) -> Option<i32> {
         .map(|npc| npc.npc_id)
 }
 
-/// `Creature.isCoreAIDisabled()`; `false` for anything that is not an NPC.
+/// Whether a script has switched off the AI of this NPC.
 pub(crate) fn core_ai_disabled(world: &World, object_id: i32) -> bool {
     world
         .objects
@@ -1407,9 +1212,7 @@ pub(crate) fn core_ai_disabled(world: &World, object_id: i32) -> bool {
         .is_some_and(|npc| npc.core_ai_disabled)
 }
 
-/// Whether an object id is a treasure chest — Java's `instanceof Chest`, which
-/// the port reads off the template's `type_name`. `false` for anything that
-/// isn't an NPC at all.
+/// Whether the object is a treasure chest.
 pub(crate) fn is_chest(world: &World, object_id: i32) -> bool {
     world
         .objects

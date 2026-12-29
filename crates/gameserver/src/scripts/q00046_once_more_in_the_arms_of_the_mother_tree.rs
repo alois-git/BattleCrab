@@ -1,5 +1,4 @@
-//! Once More In The Arms Of The Mother Tree (46) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00046_OnceMoreInTheArmsOfTheMotherTree/Q00046_OnceMoreInTheArmsOfTheMotherTree.java`.
+//! Quest 46: Once More In The Arms Of The Mother Tree.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -20,7 +19,7 @@ const PURIFIED_MAGIC_NECKLACE: i32 = 7566;
 const MARK_OF_TRAVELER: i32 = 7570;
 const SCROLL_OF_ESCAPE_SPECIAL: i32 = 7555;
 
-/// `Race.ELF` (CT_0 `Race` ordinal).
+/// Elf
 const RACE: i32 = 1;
 
 pub struct Q00046OnceMoreInTheArmsOfTheMotherTree;

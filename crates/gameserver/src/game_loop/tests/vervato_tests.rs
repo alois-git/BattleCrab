@@ -1,5 +1,3 @@
-//! CT_0 `ai/areas/PrimevalIsle/Vervato`.
-
 use super::*;
 
 use model::components::space::Position;

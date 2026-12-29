@@ -1,10 +1,7 @@
-//! Port of `gameserver/network` — the client-facing network layer.
+//! The connections to the game clients.
 //!
-//! Transport mirrors the login server (tokio, 2-byte LE framing from
-//! `commons::network`); the cipher and packet set are game-specific. The
-//! connection task owns the cipher and the transport handshake
-//! (`ProtocolVersion` → `KeyPacket`); decrypted gameplay packets are forwarded
-//! to the game thread as [`NetEvent::Received`] (THREADING_MODEL §1).
+//! The connection task encrypts packets and answers the first one of a client. It passes
+//! the decrypted packets to the game thread as [`NetEvent::Received`].
 
 pub mod cipher;
 pub mod client_packets;
@@ -19,40 +16,30 @@ pub mod user_info;
 
 pub use connection_state::ConnectionState;
 
-/// Outbound queue endpoint held by the **game thread** to push serialized packet
-/// bodies (opcode + payload, unencrypted) to a connection. The connection task
-/// encrypts and frames them.
+/// The game thread's end of the queue of packets for one connection. The packets are not
+/// encrypted yet. The connection task does that.
 ///
-/// Carries [`bytes::Bytes`], not `Vec<u8>`: a broadcast hands the *same* packet
-/// to every player in a 3×3 block, and cloning `Bytes` is a refcount bump
-/// instead of a heap allocation plus a memcpy per recipient. The copy that does
-/// have to happen — the cipher needs a mutable buffer — now happens in the
-/// connection task, on a tokio worker, instead of on the single game thread
-/// that everything else is waiting for.
+/// The packets are [`bytes::Bytes`], so one packet for many players is not copied for each
+/// of them.
 ///
-/// The channel itself is unbounded (the game thread must never block), but the
-/// queue is *pressure-managed*: `depth` counts packets queued and not yet
-/// written, and past `drop_threshold` any [`can_be_dropped`] packet is
-/// discarded instead of queued — the port of Java `Client.packetCanBeDropped`
-/// (`Network.ini` `DropPackets`/`DropPacketThreshold`). A slow or absent
-/// reader therefore costs bounded memory for the spammy broadcast traffic,
-/// while state-bearing packets still always queue.
+/// The queue has no limit, because the game thread must never wait. If the client reads too
+/// slowly and more than `drop_threshold` packets are waiting, those that [`can_be_dropped`]
+/// allows are thrown away. The settings are `DropPackets` and `DropPacketThreshold` in
+/// `Network.ini`.
 #[derive(Clone)]
 pub struct OutboundTx {
     tx: tokio::sync::mpsc::UnboundedSender<bytes::Bytes>,
-    /// Packets sent and not yet dequeued by the connection task (which owns
-    /// the decrement side) — Java `Client._estimateQueueSize`.
+    /// How many packets are waiting. The connection task lowers it.
     depth: std::sync::Arc<std::sync::atomic::AtomicUsize>,
-    /// This connection's own traffic and start time, for the dashboard's
-    /// client list (`docs/MONITORING.md` §10). Here because this handle is
-    /// the one piece of the connection every session state already carries.
+    /// The traffic and start time of this connection, for the list of clients on the
+    /// dashboard (`docs/MONITORING.md` §10).
     stats: std::sync::Arc<commons::monitor::clients::ConnectionStats>,
     drop_packets: bool,
     drop_threshold: usize,
 }
 
-/// Dropped-under-pressure counter (Java drops silently; a drop that leaves no
-/// trace looks like a network bug when a client misses a movement packet).
+/// How many packets were thrown away. Without this number, a missing movement packet would
+/// look like a network problem.
 fn packets_dropped() -> &'static commons::metrics::Counter {
     static C: std::sync::OnceLock<commons::metrics::Counter> = std::sync::OnceLock::new();
     C.get_or_init(|| commons::metrics::counter("packets_dropped"))
@@ -60,9 +47,8 @@ fn packets_dropped() -> &'static commons::metrics::Counter {
 
 pub(crate) use traffic::{note_connection_opened, note_inbound_frame, note_outbound_batch};
 
-/// Small wrapper module so `connection.rs` records traffic through named
-/// verbs instead of reaching into these statics directly — the counter names
-/// above stay this module's business.
+/// Counts the traffic. `connection.rs` calls these functions and does not use the counters
+/// directly.
 mod traffic {
     use commons::monitor::clients::ConnectionStats;
     use commons::network::HEADER_SIZE;
@@ -70,8 +56,7 @@ mod traffic {
         bytes_in, bytes_out, connections_accepted, connections_open, packets_in, packets_out,
     };
 
-    /// One frame received off the socket, counted before decryption or rate
-    /// limiting — this is "what arrived on the wire", not "what a handler saw".
+    /// Counts a packet that arrived, before it is decrypted or limited.
     pub(crate) fn note_inbound_frame(conn: &ConnectionStats, payload_len: usize) {
         let wire = (payload_len + HEADER_SIZE) as u64;
         packets_in().incr();
@@ -79,8 +64,7 @@ mod traffic {
         conn.note_in(wire);
     }
 
-    /// One socket write carrying `packet_count` frames in `wire_bytes` bytes
-    /// — a coalesced batch, or `1` for a frame written on its own.
+    /// Counts one write to the socket, with `packet_count` packets and `wire_bytes` bytes.
     pub(crate) fn note_outbound_batch(
         conn: &ConnectionStats,
         packet_count: u64,
@@ -144,9 +128,8 @@ impl OutboundTx {
         &self.stats
     }
 
-    /// Queue one packet body, or drop it under pressure. A send to a closed
-    /// channel (connection task gone, session not yet reaped) is silently
-    /// discarded, as before.
+    /// Puts a packet into the queue. It can be thrown away if too many are waiting. If the
+    /// connection is already closed, nothing happens.
     pub fn send(&self, body: bytes::Bytes) {
         use std::sync::atomic::Ordering;
         if self.drop_packets
@@ -164,10 +147,8 @@ impl OutboundTx {
 
 pub type OutboundRx = tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>;
 
-/// Test convenience: wrap a bare channel sender with the drop policy off, so
-/// the hundreds of `Session::new(id, out_tx, …)` fixtures keep reading as
-/// plain channels. Deliberately `cfg(test)`: production must decide its drop
-/// policy explicitly via [`OutboundTx::new`].
+/// For tests: a queue that never throws packets away. The server must choose with
+/// [`OutboundTx::new`], so this only exists for tests.
 #[cfg(test)]
 impl From<tokio::sync::mpsc::UnboundedSender<bytes::Bytes>> for OutboundTx {
     fn from(tx: tokio::sync::mpsc::UnboundedSender<bytes::Bytes>) -> Self {
@@ -175,15 +156,9 @@ impl From<tokio::sync::mpsc::UnboundedSender<bytes::Bytes>> for OutboundTx {
     }
 }
 
-/// Port of the `WritablePacket.canBeDropped` overrides: the packet types Java
-/// marks disposable under outbound pressure. All are high-frequency broadcast
-/// state the next update of which supersedes the lost one (a missed
-/// `StatusUpdate` is corrected by the next; a missed `MoveToLocation` by the
-/// next move or the arrival `StopMove`). Everything else — inventory, dialog,
-/// combat results — must never be dropped: the client has no way to recover
-/// the state. Keyed by opcode because the game thread queues serialized
-/// bodies; like `flood.rs`, a missing entry here is a missing table row, not a
-/// silently unguarded call site.
+/// The packets that may be thrown away when a client reads too slowly. They are sent often,
+/// and the next one of the same kind corrects the loss. All others, such as changes to the
+/// inventory, must never be lost.
 pub fn can_be_dropped(opcode: u8) -> bool {
     use server_packets::opcodes as op;
     matches!(
@@ -197,16 +172,13 @@ pub fn can_be_dropped(opcode: u8) -> bool {
     )
 }
 
-/// Sender facade for the network's share of the unified service→game channel
-/// ([`crate::events::GameEvent`]). `std::sync::mpsc` because the game thread
-/// is a plain (non-async) thread that sleeps on the receiver between tick
-/// boundaries; sends from the async connection tasks are non-blocking and
-/// wake it.
+/// Sends events from the connections to the game thread, which sleeps between two ticks and
+/// wakes up for them ([`crate::events::GameEvent`]).
 #[derive(Clone)]
 pub struct NetEventTx(pub crate::events::GameEventTx);
 
 impl NetEventTx {
-    /// An `Err` means the game thread is gone — callers treat it as shutdown.
+    /// An error means that the game thread has ended, so the server is shutting down.
     pub fn send(&self, event: NetEvent) -> Result<(), std::sync::mpsc::SendError<()>> {
         self.0
             .send(crate::events::GameEvent::Net(event))
@@ -223,8 +195,7 @@ pub enum NetEvent {
         out: OutboundTx,
         addr: std::net::SocketAddr,
     },
-    /// A decrypted gameplay packet body (opcode byte + payload) past the
-    /// transport handshake. Opcode dispatch happens on the game thread (G2+).
+    /// A decrypted packet: its number and its content.
     Received {
         client_id: u32,
         data: Vec<u8>,
@@ -233,12 +204,8 @@ pub enum NetEvent {
         /// (`connection::MAX_PACKETS_IN_FLIGHT`).
         permit: tokio::sync::OwnedSemaphorePermit,
     },
-    /// The client announced its protocol version during the handshake.
-    ///
-    /// Purely informational on the game thread — the handshake itself already
-    /// accepted or rejected the version connection-side. It is forwarded so
-    /// `//charinfo`'s `%protocol%` has something to read, which is the one
-    /// place Java surfaces `GameClient.getProtocolVersion()` to an operator.
+    /// The version that the client reported. The connection task has already accepted it.
+    /// The game thread only needs it to show it in `//charinfo`.
     ProtocolVersion { client_id: u32, version: i32 },
     /// The connection closed (EOF, IO error, or server-side close).
     Disconnected { client_id: u32 },
@@ -252,7 +219,8 @@ mod outbound_tests {
         bytes::Bytes::from(vec![opcode, 0, 0, 0, 0])
     }
 
-    /// `CharInfo` — a state-bearing packet the client cannot recover if lost.
+    /// Without this packet the client would not see the player at all, so it is never
+    /// thrown away.
     const NOT_DROPPABLE: u8 = server_packets::opcodes::CHAR_INFO;
 
     /// The six `canBeDropped` overrides, and nothing else nearby.
@@ -270,18 +238,16 @@ mod outbound_tests {
             assert!(can_be_dropped(op), "0x{op:02x} overrides canBeDropped");
         }
         assert!(!can_be_dropped(NOT_DROPPABLE));
-        // `ActionFailed`'s override is commented out in Java — not droppable.
         assert!(!can_be_dropped(server_packets::opcodes::ACTION_FAIL));
     }
 
-    /// Java `packetCanBeDropped`: strictly *over* the threshold, droppable
-    /// packets are discarded; state-bearing packets always queue.
+    /// Packets are only thrown away above the limit, and only those that may be lost.
     #[test]
     fn past_the_threshold_only_droppable_packets_are_discarded() {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let out = OutboundTx::new(tx, true, 2);
         use server_packets::opcodes as op;
-        // Depths 0, 1, 2 — none strictly over 2, all queue.
+        // 0, 1 and 2 packets are waiting. None of these is above 2, so all are kept.
         out.send(body(op::CHAR_MOVE_TO_LOCATION));
         out.send(body(op::CHAR_MOVE_TO_LOCATION));
         out.send(body(op::CHAR_MOVE_TO_LOCATION));
@@ -304,8 +270,7 @@ mod outbound_tests {
         );
     }
 
-    /// The connection task's decrement reopens the queue for droppables —
-    /// pressure is a state, not a latch.
+    /// When the client has caught up, such packets are sent again.
     #[test]
     fn draining_the_queue_lets_droppable_packets_flow_again() {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -322,7 +287,7 @@ mod outbound_tests {
         assert!(rx.try_recv().is_ok());
     }
 
-    /// `DropPackets = False` (Java's code default): never drop anything.
+    /// With `DropPackets = False` no packet is thrown away.
     #[test]
     fn with_the_policy_off_nothing_is_ever_dropped() {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();

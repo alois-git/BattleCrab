@@ -14,16 +14,14 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
     let param = |key: &str| cx.param(key);
 
     Some(match xml_name.as_str() {
-        // The EffectPoint totem spawner (Symbol of Noise 455, Day
-        // of Doom 1422, Anti-summoning Field 1424; PLAN_G19_SYMBOLS.md).
+        // Places a symbol on the ground, such as Symbol of Noise (455) or Day of Doom
+        // (1422).
         "SummonNpc" => vec![skill::effects::SkillEffect::SummonNpc {
             npc_id: param("npcId").unwrap_or(0.0) as i32,
             npc_count: param("npcCount").unwrap_or(1.0) as i32,
             despawn_delay: param("despawnDelay").unwrap_or(0.0) as i32,
         }],
-        // Java throws on an empty `Summon` param set; here a
-        // missing/zero `npcId` simply yields no effect, matching how
-        // every other arm handles unusable params.
+        // Without a valid `npcId` there is no effect.
         "Summon" => {
             let npc_id = cx.int_param("npcId", 0);
             if npc_id == 0 {
@@ -52,15 +50,12 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
                 ],
             },
         }],
-        // Java's default here is **-1**, not 100: a negative
-        // chance means "always", which is what Erase relies on.
+        // A negative chance means always, which Erase relies on.
         "Unsummon" => vec![skill::effects::SkillEffect::Unsummon {
             chance: param("chance").unwrap_or(-1.0) as i32,
         }],
-        // `CallPc.java`. `itemId`/`itemCount` are the Summon
-        // Friend toll, charged to the **target**; the monster
-        // half reads neither and every monster carrier omits
-        // them, which is why they default to 0.
+        // The item that the summoned player pays for Summon Friend. Skills of monsters have
+        // none.
         "CallPc" => vec![skill::effects::SkillEffect::CallPc {
             item_id: cx.int_param("itemId", 0),
             item_count: value_at(params, "itemCount", level)

@@ -1,4 +1,4 @@
-//! CT_0 `ai/others` monster behaviours (`scripts/monster_ais.rs`).
+//! Tests of the monster behaviours in `scripts/monster_ais.rs`.
 
 use super::ct0_q222_q263::{give, kill_with, quest_rows, said, set_level, setup};
 use super::*;
@@ -38,7 +38,10 @@ fn set_hp_percent(w: &mut World, oid: i32, percent: f64) {
 }
 
 fn use_registry(w: &mut World, berserker_kill_ids: Vec<i32>) {
-    w.quests = std::sync::Arc::new(crate::scripts::build_registry(Vec::new(), berserker_kill_ids));
+    w.quests = std::sync::Arc::new(crate::scripts::build_registry(
+        Vec::new(),
+        berserker_kill_ids,
+    ));
 }
 
 #[test]
@@ -48,16 +51,33 @@ fn berserker_kill_ids_cover_every_clan_mate() {
         monster_template(5000, &["ant"]),
         monster_template(5001, &["orc"]),
     ]);
-    assert_eq!(crate::scripts::monster_ais::berserker_kill_ids(&data), vec![5000, 20086]);
+    assert_eq!(
+        crate::scripts::monster_ais::berserker_kill_ids(&data),
+        vec![5000, 20086]
+    );
 }
 
 #[test]
 fn berserkers_roar_for_clan_mates_up_to_their_cap() {
     let (mut w, _rx, _) = setup(40, &[], &[]);
     // Ant Guard roars three times at most; the orc is not of the ant clan.
-    add_monster(&mut w, NPC_OID + 10, monster_template(20086, &["ant"]), 100, 0);
-    add_monster(&mut w, NPC_OID + 11, monster_template(20267, &["orc"]), 100, 20);
-    w.data.npc_data.insert_for_test(monster_template(5000, &["ant"]));
+    add_monster(
+        &mut w,
+        NPC_OID + 10,
+        monster_template(20086, &["ant"]),
+        100,
+        0,
+    );
+    add_monster(
+        &mut w,
+        NPC_OID + 11,
+        monster_template(20267, &["orc"]),
+        100,
+        20,
+    );
+    w.data
+        .npc_data
+        .insert_for_test(monster_template(5000, &["ant"]));
     use_registry(&mut w, vec![5000, 20086, 20267]);
     for _ in 0..4 {
         kill_with(&mut w, 5000, &[]);
@@ -71,7 +91,12 @@ fn see_through_silent_move_flags_the_monster_on_spawn() {
     let (mut w, _rx, _) = setup(40, &[], &[]);
     add_monster(&mut w, NPC_OID + 10, monster_template(18001, &[]), 100, 0);
     quests::notify_spawn(&mut w, NPC_OID + 10, 18001);
-    assert!(w.objects.get_component::<Npc>(&(NPC_OID + 10)).unwrap().see_through_silent_move);
+    assert!(
+        w.objects
+            .get_component::<Npc>(&(NPC_OID + 10))
+            .unwrap()
+            .see_through_silent_move
+    );
 }
 
 #[test]
@@ -107,11 +132,20 @@ fn a_wounded_overlord_shouts_for_its_ultimate_buff() {
     drain(&mut rx);
     w.force_rolls([0, 1]);
     quests::notify_attack(&mut w, PLAYER, NPC_OID + 10, 20270, None, false);
-    assert!(!said(&drain(&mut rx), "I never thought I'd use this against a novice!"), "above 30% HP");
+    assert!(
+        !said(
+            &drain(&mut rx),
+            "I never thought I'd use this against a novice!"
+        ),
+        "above 30% HP"
+    );
     set_hp_percent(&mut w, NPC_OID + 10, 20.0);
     w.force_rolls([0, 1]);
     quests::notify_attack(&mut w, PLAYER, NPC_OID + 10, 20270, None, false);
-    assert!(said(&drain(&mut rx), "I never thought I'd use this against a novice!"));
+    assert!(said(
+        &drain(&mut rx),
+        "I never thought I'd use this against a novice!"
+    ));
 }
 
 #[test]
@@ -121,11 +155,29 @@ fn a_fighting_mob_turns_on_a_much_lower_level_player() {
     add_monster(&mut w, oid, monster_template(20621, &[]), 50, 0);
     quests::notify_attack(&mut w, PLAYER, oid, 20621, None, false);
     let key = ("AttackLowLevelMonsters", "LOOK_AROUND".to_string(), oid, 0);
-    let seq = *w.script_timers.get(&key).expect("the attack starts the look-around timer");
+    let seq = *w
+        .script_timers
+        .get(&key)
+        .expect("the attack starts the look-around timer");
 
-    w.objects.get_component_mut::<NpcAi>(&oid).unwrap().intention = NpcIntention::Attack;
-    quests::handle_script_timer(&mut w, "AttackLowLevelMonsters", "LOOK_AROUND".into(), oid, 0, seq, 0);
-    assert_eq!(hate_on(&w, oid, PLAYER), 700.0, "level 20 + 15 is below the mob's 40");
+    w.objects
+        .get_component_mut::<NpcAi>(&oid)
+        .unwrap()
+        .intention = NpcIntention::Attack;
+    quests::handle_script_timer(
+        &mut w,
+        "AttackLowLevelMonsters",
+        "LOOK_AROUND".into(),
+        oid,
+        0,
+        seq,
+        0,
+    );
+    assert_eq!(
+        hate_on(&w, oid, PLAYER),
+        700.0,
+        "level 20 + 15 is below the mob's 40"
+    );
     assert!(w.script_timers.contains_key(&key), "and keeps looking");
 }
 
@@ -158,10 +210,17 @@ fn a_beetle_avenges_its_fallen_partner() {
     add_monster(&mut w, leader, monster_template(21432, &[]), 50, 0);
     add_monster(&mut w, partner, monster_template(21433, &[]), 60, 0);
     w.objects.add_components(&partner, MinionOf(leader));
-    w.objects.add_components(&leader, crate::game_loop::npc::minions::Minions(vec![partner]));
+    w.objects.add_components(
+        &leader,
+        crate::game_loop::npc::minions::Minions(vec![partner]),
+    );
     crate::game_loop::npc::minions::add_hate(&mut w, leader, PLAYER, 5.0);
     npc::npc_do_die(&mut w, partner, PLAYER);
-    assert_eq!(hate_on(&w, leader, PLAYER), 1000.0, "aggro cleared, then 1000 on its target");
+    assert_eq!(
+        hate_on(&w, leader, PLAYER),
+        1000.0,
+        "aggro cleared, then 1000 on its target"
+    );
 }
 
 #[test]
@@ -170,14 +229,18 @@ fn a_bandit_leader_shouts_on_spawn_and_as_it_dies() {
     let oid = NPC_OID + 10;
     let mut t = monster_template(20376, &[]);
     for (i, id) in [1000154, 1000155, 1000156, 1000157].into_iter().enumerate() {
-        t.ai_params.insert(format!("ShoutMsg{}", i + 1), id.to_string());
+        t.ai_params
+            .insert(format!("ShoutMsg{}", i + 1), id.to_string());
     }
     add_monster(&mut w, oid, t, 50, 0);
     drain(&mut rx);
     quests::notify_spawn(&mut w, oid, 20376);
     assert!(said(&drain(&mut rx), "Hail Varika!!"));
     let key = ("WarriorShouts", "SHOUT".to_string(), oid, 0);
-    assert!(w.script_timers.contains_key(&key), "ShoutMsg2/3 start the shout timer");
+    assert!(
+        w.script_timers.contains_key(&key),
+        "ShoutMsg2/3 start the shout timer"
+    );
 
     w.force_rolls([0]);
     npc::npc_do_die(&mut w, oid, PLAYER);
@@ -193,19 +256,35 @@ fn ketra_spares_its_allies_and_punishes_a_traitor() {
     let (mut w, _rx, _) = setup(74, &quest_rows([MARK_1, MARK_2]), &[]);
     let footman = NPC_OID + 10;
     add_monster(&mut w, footman, monster_template(21324, &[]), 50, 0);
-    assert!(quests::npc_hate_allows(&mut w, footman, 21324, PLAYER), "no mark: fair game");
+    assert!(
+        quests::npc_hate_allows(&mut w, footman, 21324, PLAYER),
+        "no mark: fair game"
+    );
 
     give(&mut w, MARK_2, 1);
     seed_started(&mut w, PLAYER, Q605, 2);
-    assert!(!quests::npc_hate_allows(&mut w, footman, 21324, PLAYER), "an ally is left alone");
+    assert!(
+        !quests::npc_hate_allows(&mut w, footman, 21324, PLAYER),
+        "an ally is left alone"
+    );
 
     kill_with(&mut w, 21324, &[]);
     assert_eq!(item_count(&w, PLAYER, MARK_2), 0);
     assert_eq!(item_count(&w, PLAYER, MARK_1), 1, "one level down");
-    assert!(quest_of(&w, PLAYER, Q605).is_none(), "the alliance quest is dropped");
-    assert!(quests::npc_hate_allows(&mut w, footman, 21324, PLAYER), "the traitor is an enemy now");
+    assert!(
+        quest_of(&w, PLAYER, Q605).is_none(),
+        "the alliance quest is dropped"
+    );
+    assert!(
+        quests::npc_hate_allows(&mut w, footman, 21324, PLAYER),
+        "the traitor is an enemy now"
+    );
     kill_with(&mut w, 21324, &[]);
-    assert_eq!(item_count(&w, PLAYER, MARK_1), 1, "who is no ally loses nothing more");
+    assert_eq!(
+        item_count(&w, PLAYER, MARK_1),
+        1,
+        "who is no ally loses nothing more"
+    );
 }
 
 #[test]
@@ -237,7 +316,13 @@ fn add_chest(w: &mut World, oid: i32, id: i32) {
 }
 
 fn npc_var(w: &World, oid: i32, key: &str) -> i32 {
-    w.objects.get_component::<Npc>(&oid).unwrap().vars.get(key).copied().unwrap_or(0)
+    w.objects
+        .get_component::<Npc>(&oid)
+        .unwrap()
+        .vars
+        .get(key)
+        .copied()
+        .unwrap_or(0)
 }
 
 #[test]
@@ -252,7 +337,10 @@ fn a_treasure_box_blows_up_on_the_first_touch_and_then_vanishes() {
     assert_eq!(npc_var(&w, chest, "interacted"), 1);
 
     quests::notify_spell_finished(&mut w, chest, 18265, 4143, 0);
-    assert!(w.objects.get_component::<Npc>(&chest).is_none(), "the box is gone after its blast");
+    assert!(
+        w.objects.get_component::<Npc>(&chest).is_none(),
+        "the box is gone after its blast"
+    );
 }
 
 #[test]
@@ -268,9 +356,12 @@ fn a_mimic_is_left_to_the_monster_ai() {
 }
 
 fn area_page(dir: &str, file: &str, oid: i32) -> String {
-    crate::data::htm_cache::read_htm(format!("{}data/scripts/ai/areas/{dir}/{file}", crate::data::DIST_GAME))
-        .unwrap_or_else(|| panic!("missing {dir}/{file}"))
-        .replace("%objectId%", &oid.to_string())
+    crate::data::htm_cache::read_htm(format!(
+        "{}data/scripts/ai/areas/{dir}/{file}",
+        crate::data::DIST_GAME
+    ))
+    .unwrap_or_else(|| panic!("missing {dir}/{file}"))
+    .replace("%objectId%", &oid.to_string())
 }
 
 #[test]
@@ -278,14 +369,23 @@ fn mozella_lets_only_level_55_and_below_into_cruma_tower() {
     let (mut w, mut rx, n) = setup(60, &[], &[30483]);
     drain(&mut rx);
     assert!(quests::notify_first_talk(&mut w, 1, PLAYER, n[0], 30483));
-    assert_eq!(last_html(&drain(&mut rx)), Some(area_page("CrumaTower", "30483.html", n[0])));
+    assert_eq!(
+        last_html(&drain(&mut rx)),
+        Some(area_page("CrumaTower", "30483.html", n[0]))
+    );
     w.objects.add_components(&PLAYER, LastFolkNpc(n[0]));
-    assert_eq!(event(&mut w, &mut rx, "CrumaTower", "ENTER"), Some(area_page("CrumaTower", "30483-1.html", n[0])));
+    assert_eq!(
+        event(&mut w, &mut rx, "CrumaTower", "ENTER"),
+        Some(area_page("CrumaTower", "30483-1.html", n[0]))
+    );
 
     set_level(&mut w, 55);
     event(&mut w, &mut rx, "CrumaTower", "ENTER");
     let pos = *w.objects.get_component::<Position>(&PLAYER).unwrap();
-    assert!([17776, 17680].contains(&pos.x) && pos.y == 113968, "teleported into the tower: {pos:?}");
+    assert!(
+        [17776, 17680].contains(&pos.x) && pos.y == 113968,
+        "teleported into the tower: {pos:?}"
+    );
 }
 
 #[test]
@@ -293,7 +393,12 @@ fn the_corpse_of_deadman_spawns_dead() {
     let (mut w, _rx, _) = setup(40, &[], &[]);
     add_monster(&mut w, NPC_OID + 10, monster_template(18119, &[]), 50, 0);
     quests::notify_spawn(&mut w, NPC_OID + 10, 18119);
-    assert!(w.objects.get_component::<Vitals>(&(NPC_OID + 10)).unwrap().dead);
+    assert!(
+        w.objects
+            .get_component::<Vitals>(&(NPC_OID + 10))
+            .unwrap()
+            .dead
+    );
 }
 
 #[test]
@@ -304,7 +409,10 @@ fn the_altar_gatekeeper_announces_once_per_30_seconds() {
     quests::notify_spawn(&mut w, NPC_OID, 32051);
     assert!(said(&drain(&mut rx), line));
     quests::notify_spawn(&mut w, NPC_OID + 1, 32051);
-    assert!(!said(&drain(&mut rx), line), "the second gatekeeper keeps quiet");
+    assert!(
+        !said(&drain(&mut rx), line),
+        "the second gatekeeper keeps quiet"
+    );
 }
 
 fn player_pos(w: &World) -> (i32, i32, i32) {
@@ -317,7 +425,11 @@ fn porta_pulls_its_attacker_in_when_the_summon_lands() {
     let (mut w, _rx, _) = setup(40, &[], &[]);
     let porta = NPC_OID + 10;
     add_monster(&mut w, porta, monster_template(20213, &[]), 400, 0);
-    w.objects.get_component_mut::<Npc>(&porta).unwrap().vars.insert("attacked".into(), 1);
+    w.objects
+        .get_component_mut::<Npc>(&porta)
+        .unwrap()
+        .vars
+        .insert("attacked".into(), 1);
     quests::notify_spell_finished(&mut w, porta, 20213, 4161, PLAYER);
     assert_eq!(player_pos(&w).0, 400);
     assert_eq!(npc_var(&w, porta, "attacked"), 0);
@@ -331,7 +443,11 @@ fn the_pagan_gatekeeper_sends_unmarked_low_levels_to_rune() {
     add_monster(&mut w, NPC_OID + 10, t, 50, 0);
     give(&mut w, 8067, 1);
     quests::handle_creature_see_sweep(&mut w);
-    assert_eq!(player_pos(&w), (0, 0, 0), "a Pagan's Mark lets them through");
+    assert_eq!(
+        player_pos(&w),
+        (0, 0, 0),
+        "a Pagan's Mark lets them through"
+    );
 
     let (mut w, _rx, _) = setup(60, &[], &[]);
     let mut t = monster_template(22136, &[]);
@@ -347,7 +463,9 @@ fn pasture_raiders_flee_when_a_clan_mate_falls() {
     let (mut w, _rx, _) = setup(40, &[], &[]);
     let raider = NPC_OID + 10;
     add_monster(&mut w, raider, monster_template(21443, &[]), 130, 0);
-    w.data.npc_data.insert_for_test(monster_template(21444, &[]));
+    w.data
+        .npc_data
+        .insert_for_test(monster_template(21444, &[]));
     kill_with(&mut w, 21444, &[]);
     let ai = w.objects.get_component::<NpcAi>(&raider).unwrap();
     assert_eq!(ai.intention, NpcIntention::MoveTo);
@@ -358,10 +476,19 @@ fn a_struck_splendor_ninja_splits_off_its_other_self() {
     let (mut w, _rx, _) = setup(40, &[], &[]);
     let ninja = NPC_OID + 10;
     add_monster(&mut w, ninja, monster_template(21524, &[]), 50, 0);
-    w.data.npc_data.insert_for_test(monster_template(21525, &[]));
+    w.data
+        .npc_data
+        .insert_for_test(monster_template(21525, &[]));
     quests::notify_spawn(&mut w, ninja, 21524);
-    assert!(w.script_timers.contains_key(&("SplendorNinjas", "TELEPORT".to_string(), ninja, 0)));
-    assert!(!w.script_timers.contains_key(&("SplendorNinjas", "DESPAWN".to_string(), ninja, 0)), "the main form stays");
+    assert!(
+        w.script_timers
+            .contains_key(&("SplendorNinjas", "TELEPORT".to_string(), ninja, 0))
+    );
+    assert!(
+        !w.script_timers
+            .contains_key(&("SplendorNinjas", "DESPAWN".to_string(), ninja, 0)),
+        "the main form stays"
+    );
 
     w.force_rolls([0, 5, 5]);
     quests::notify_attack(&mut w, PLAYER, ninja, 21524, None, false);
@@ -379,15 +506,27 @@ fn gordon_hunts_a_cursed_weapon_wielder() {
     t.aggro_range = 500;
     add_monster(&mut w, NPC_OID + 10, t, 50, 0);
     quests::notify_spawn(&mut w, NPC_OID + 10, 29095);
-    assert!(!w.objects.get_component::<Npc>(&(NPC_OID + 10)).unwrap().can_return_to_spawn_point);
+    assert!(
+        !w.objects
+            .get_component::<Npc>(&(NPC_OID + 10))
+            .unwrap()
+            .can_return_to_spawn_point
+    );
     quests::handle_creature_see_sweep(&mut w);
-    assert_eq!(hate_on(&w, NPC_OID + 10, PLAYER), 0.0, "an ordinary player is ignored");
+    assert_eq!(
+        hate_on(&w, NPC_OID + 10, PLAYER),
+        0.0,
+        "an ordinary player is ignored"
+    );
 
     let (mut w, _rx, _) = setup(40, &[], &[]);
     let mut t = monster_template(29095, &[]);
     t.aggro_range = 500;
     add_monster(&mut w, NPC_OID + 10, t, 50, 0);
-    w.objects.get_component_mut::<Player>(&PLAYER).unwrap().cursed_weapon_equipped_id = 8190;
+    w.objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap()
+        .cursed_weapon_equipped_id = 8190;
     quests::handle_creature_see_sweep(&mut w);
     assert_eq!(hate_on(&w, NPC_OID + 10, PLAYER), 999.0);
 }
@@ -445,8 +584,16 @@ fn a_delu_challenges_a_player_of_its_level() {
         drain(&mut rx);
         w.force_rolls([2]);
         quests::handle_creature_see_sweep(&mut w);
-        assert_eq!(said(&drain(&mut rx), "This is personal!"), challenged, "level {level}");
-        assert_eq!(hate_on(&w, delu, PLAYER) == 999.0, challenged, "level {level}");
+        assert_eq!(
+            said(&drain(&mut rx), "This is personal!"),
+            challenged,
+            "level {level}"
+        );
+        assert_eq!(
+            hate_on(&w, delu, PLAYER) == 999.0,
+            challenged,
+            "level {level}"
+        );
     }
 }
 
@@ -459,7 +606,11 @@ fn hot_springs_disease_needs_the_monster_as_a_target() {
     add_monster(&mut w, flava, monster_template(21316, &[]), 50, 0);
     w.force_rolls([77, 78]);
     quests::notify_skill_see(&mut w, PLAYER, flava, 21316, 1177, false);
-    assert_eq!(w.roll(100), 77, "no disease roll for a spell aimed elsewhere");
+    assert_eq!(
+        w.roll(100),
+        77,
+        "no disease roll for a spell aimed elsewhere"
+    );
     w.clear_forced_rolls();
     w.force_rolls([77, 78, 79]);
     quests::notify_skill_see(&mut w, PLAYER, flava, 21316, 1177, true);

@@ -7,10 +7,9 @@ use crate::game_loop::helpers::send_to_client;
 use crate::model::inventory::Inventory;
 use crate::world::World;
 use tracing::warn;
-/// `HomeBoard`'s `_bbsmultisell;<id>,<page>` / `_bbsexcmultisell;<id>,<page>`
-/// branch: open the multisell window, then re-render the named Custom page (the
-/// nav pages pass `_bbstop`, whose file is absent → no re-render, exactly like
-/// Java's null `returnHtml`).
+/// `_bbsmultisell;<id>,<page>` and `_bbsexcmultisell;<id>,<page>`: opens the multisell
+/// window and shows the named page again. The menu sends `_bbstop` as the page, which has
+/// no file, so the board stays as it is.
 pub(super) fn do_multisell(
     world: &mut World,
     client_id: u32,
@@ -38,8 +37,7 @@ pub(super) fn do_multisell(
     );
 }
 
-/// `HomeBoard`'s `_bbssell;<page>` branch: re-render the named page and open
-/// the merchant `SellList` window (CT_0 sends `new SellList(player)`).
+/// `_bbssell;<page>`: opens the window to sell items and shows the page again.
 pub(super) fn do_sell(world: &mut World, client_id: u32, object_id: i32, command: &str) {
     let page = command.strip_prefix("_bbssell;").map(str::trim);
     render_merchant_page(world, client_id, object_id, page);
@@ -53,9 +51,7 @@ pub(super) fn do_sell(world: &mut World, client_id: u32, object_id: i32, command
     }
 }
 
-/// The accompanying-page render for the merchant branches: like [`serve_page`]
-/// but silent when the file is missing (the `_bbstop` sentinel names no file
-/// and is hit on every purchase — Java just leaves the board unchanged).
+/// Like [`serve_page`], but silent if the file is missing, as it is for `_bbstop`.
 pub(super) fn render_merchant_page(
     world: &mut World,
     client_id: u32,

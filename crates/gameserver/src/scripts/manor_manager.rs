@@ -1,6 +1,5 @@
-//! CT_0 `ai/others/ManorManager`: the chat window and help pages of the
-//! town Manor Managers. Their `manor_menu_select` buttons (seed purchase,
-//! crop sales, the info windows) are served by `game_loop::manor`.
+//! The chat window and help pages of the town Manor Managers. `game_loop::manor` handles
+//! their `manor_menu_select` buttons: buying seeds, selling crops and the info windows.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -45,7 +44,7 @@ impl QuestScript for ManorManager {
 
     fn on_first_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         if !ctx.world.cfg.general.allow_manor {
-            // As in CT_0 the page's `%npcname%` stays unfilled.
+            // The page's `%npcname%` stays unfilled.
             return Some(ctx.get_htm("data/html/npcdefault.htm"));
         }
         let castle_id = ctx.npc_template_param_i32("manor_id", -1);

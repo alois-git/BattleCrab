@@ -1,16 +1,7 @@
-//! Punishment runtime state (G31) — the World-side counterpart of Java's
-//! `model/punishment/*` + `instancemanager/PunishmentManager`. This slice is the
-//! data model, the manager runtime, and the jail effect; ban / chat-ban /
-//! party-ban ride the same model in later slices.
-//!
-//! A punishment is keyed by the **affected value** — a character's object id
-//! (as a string), an account name, an IP, or a HWID — plus its
-//! [`PunishmentAffect`] and [`PunishmentType`]. Matching a player against the
-//! set therefore checks all four affect keys (Java `Player.isJailed` ORs the
-//! four `hasPunishment` lookups).
+//! Punishments: bans, chat bans, party bans and jail. Each one applies to a character, an
+//! account, an IP address or a hardware id.
 
-/// What kind of restriction a punishment imposes (Java `PunishmentType`; the
-/// enum name — `"JAIL"`, `"BAN"` … — is what persists in `punishments.type`).
+/// What the player may no longer do. The database stores the name, such as `JAIL`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PunishmentType {
     Ban,
@@ -20,7 +11,7 @@ pub enum PunishmentType {
 }
 
 impl PunishmentType {
-    /// The stored/`toString` name (Java `PunishmentType.name()`).
+    /// The name stored in the database.
     pub fn as_str(self) -> &'static str {
         match self {
             PunishmentType::Ban => "BAN",
@@ -30,8 +21,6 @@ impl PunishmentType {
         }
     }
 
-    /// Java `PunishmentType.getByName` — `None` for an unknown name (the load
-    /// skips such a row, like Java's `type != null` guard).
     pub fn from_name(name: &str) -> Option<Self> {
         Some(match name {
             "BAN" => PunishmentType::Ban,
@@ -43,11 +32,7 @@ impl PunishmentType {
     }
 }
 
-/// What happens to a player caught by a packet-validation guard (Java
-/// `IllegalActionPunishmentType`). `Broadcast` informs online GMs, `Kick`
-/// disconnects, `KickBan` disconnects + bans the character (and drops the
-/// account's access level), `Jail` confines to the GM prison. `None` still
-/// writes the audit record — it is "log only", not "ignore".
+/// What happens to a player who sends an illegal packet. `None` still writes it to the log.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum IllegalActionPunishment {
     None,
@@ -69,8 +54,7 @@ impl IllegalActionPunishment {
         }
     }
 
-    /// Java `IllegalActionPunishmentType.findByName` — case-insensitive, and an
-    /// unknown name falls back to `NONE` (not to the config default).
+    /// Ignores upper and lower case. An unknown name gives `None`.
     pub fn find_by_name(name: &str) -> Self {
         match name.to_ascii_uppercase().as_str() {
             "BROADCAST" => IllegalActionPunishment::Broadcast,
@@ -82,7 +66,7 @@ impl IllegalActionPunishment {
     }
 }
 
-/// What a punishment's `key` names (Java `PunishmentAffect`).
+/// What the punishment applies to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PunishmentAffect {
     Account,
@@ -112,13 +96,11 @@ impl PunishmentAffect {
     }
 }
 
-/// One active punishment (Java `PunishmentTask`). `expiration` is absolute unix
-/// millis, or `0` for a permanent punishment.
+/// An active punishment. It ends at `expiration`, in Unix milliseconds. 0 means it never
+/// ends.
 #[derive(Debug, Clone)]
 pub struct Punishment {
-    /// The `punishments.id` primary key — allocated on the game thread so the
-    /// row can be deleted without a round-trip (Java uses the DB's generated
-    /// key; we own the allocator instead).
+    /// The id of the database row.
     pub id: i32,
     /// The affected value: char object id as a string, account name, IP or HWID.
     pub key: String,
@@ -131,25 +113,21 @@ pub struct Punishment {
 }
 
 impl Punishment {
-    /// Java `PunishmentTask.isExpired`: a timed punishment past its stamp.
     pub fn is_expired(&self, now: i64) -> bool {
         self.expiration > 0 && now > self.expiration
     }
 }
 
-/// The active-punishment registry (Java `PunishmentManager`). A flat list is
-/// enough at this scale; lookups scan by `(key, affect, type)`.
+/// All active punishments.
 #[derive(Default)]
 pub struct PunishmentManager {
     tasks: Vec<Punishment>,
-    /// The next `punishments.id` to hand out (seeded past the max loaded id at
-    /// boot, like every other game-thread id allocator).
+    /// The id for the next punishment.
     pub next_id: i32,
 }
 
 impl PunishmentManager {
-    /// Seed the id allocator from the highest persisted id (Java lets the DB do
-    /// this; we mirror `max(id) + 1`).
+    /// Continues after the highest id in the database.
     pub fn seed_next_id(&mut self, loaded: &[Punishment]) {
         self.next_id = loaded.iter().map(|p| p.id).max().unwrap_or(0) + 1;
     }
@@ -167,7 +145,6 @@ impl PunishmentManager {
         self.tasks.push(task);
     }
 
-    /// Java `PunishmentManager.hasPunishment`.
     pub fn has_punishment(
         &self,
         key: &str,
@@ -189,8 +166,7 @@ impl PunishmentManager {
             .find(|p| p.key == key && p.affect == affect && p.ptype == ptype)
     }
 
-    /// Remove the matching punishment and return it (Java
-    /// `PunishmentManager.stopPunishment` → `PunishmentHolder.stopPunishment`).
+    /// Removes the punishment and returns it.
     pub fn remove(
         &mut self,
         key: &str,
@@ -204,22 +180,20 @@ impl PunishmentManager {
         Some(self.tasks.swap_remove(idx))
     }
 
-    /// Remove a punishment by its row id (used when an expiry timer fires — the
-    /// timer carries the id so a re-jailed player isn't wrongly released).
+    /// Removes a punishment by its id. A timer uses this, so it cannot end a newer
+    /// punishment of the same player.
     pub fn remove_by_id(&mut self, id: i32) -> Option<Punishment> {
         let idx = self.tasks.iter().position(|p| p.id == id)?;
         Some(self.tasks.swap_remove(idx))
     }
 
-    /// All active punishments (read-only) — for the admin listing / re-apply.
+    /// All active punishments, for the GM list.
     pub fn iter(&self) -> impl Iterator<Item = &Punishment> {
         self.tasks.iter()
     }
 
-    /// Whether any of a player's four affect keys currently carries `ptype`
-    /// (Java `Player.isJailed` shape). `hwid` is `None` until HWID lands (G31
-    /// slice 5) — the HWID branch is then a no-op, matching a client with no
-    /// hardware info.
+    /// Whether the punishment applies to the player in any of the four ways. `hwid` is
+    /// `None` if the hardware id is not known.
     pub fn player_has(
         &self,
         ptype: PunishmentType,

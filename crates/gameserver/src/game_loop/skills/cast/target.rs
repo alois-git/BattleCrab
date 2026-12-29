@@ -1,5 +1,4 @@
-//! Target resolution: `Skill.getTarget` + the targethandler scripts as a
-//! static match, plus the target-state and cast-range checks.
+//! Finds and checks the target of a skill, and measures its range.
 
 use crate::game_loop::npc::is_chest;
 use crate::game_loop::npc::npc_template;
@@ -13,11 +12,8 @@ use crate::model::skill::target::TargetType;
 use crate::network::server_packets;
 use crate::scheduler::ms_to_ticks;
 use crate::world::World;
-/// Port of `Skill.getTarget` + the `targethandlers/{Self,Target,Enemy,
-/// EnemyOnly}.java` scripts as a static match over players *and* NPCs (G9).
-/// `Err(sm_id)` is the system message the caller sends alongside
-/// `ActionFailed` (Java: the handlers' `sendMessage` path) — SM 109 for an
-/// invalid target, SM 181 when geodata blocks line of sight.
+/// Finds the main target of a player's skill, or returns the id of the system message that
+/// says why there is none.
 pub(crate) fn resolve_cast_target(
     world: &World,
     caster: &Player,
@@ -30,14 +26,11 @@ pub(crate) fn resolve_cast_target(
     use server_packets::sm_ids;
 
     let resolved = match skill.target_type {
-        // `None.java`: returns the caster outright. Unlike `Self`, there is no
-        // peace-zone gate — a toggle is not an attack on anyone.
+        // The caster. Unlike `Self_` this has no peace zone check.
         TargetType::None_ => return Ok(caster.object_id),
-        // `Ground.java`: validate the stored ex-0x41 world position and return
-        // the caster as sentinel — the POINT_BLANK sweep re-reads the point.
+        // The caster stands in for the target. The point itself is read again when the
+        // affected creatures are searched.
         TargetType::Ground => {
-            // Player-only in Java (`creature.isPlayer()`); NPC casters fall
-            // through to null there, and no NPC cast path reaches here.
             let Some(gp) = world
                 .objects
                 .get_component::<crate::model::components::space::GroundSkillTarget>(
@@ -45,16 +38,11 @@ pub(crate) fn resolve_cast_target(
                 )
                 .copied()
             else {
-                // `use_magic_on` already refused the no-position case; this
-                // guards the tick's quiet re-resolve.
+                // `use_magic_on` has already refused a cast without a position. This is for
+                // the repeated check while the player walks into range.
                 return Err(sm_ids::INVALID_TARGET);
             };
-            // `dontMove`: shift-click refuses beyond `castRange + collision
-            // radius` (2D) instead of walking — Java returns null with no
-            // message; the port sends the same SM 748 the shift-refusal of a
-            // creature target uses (visible refusal beats a silent one, and
-            // the general out-of-range branch below never fires for a
-            // self-sentinel target).
+            // With shift the player does not walk to a point that is out of range.
             if shift {
                 let reach = skill.cast_range as f64
                     + world
@@ -75,9 +63,8 @@ pub(crate) fn resolve_cast_target(
             {
                 return Err(sm_ids::CANNOT_SEE_TARGET);
             }
-            // `ZoneRegion.checkEffectRangeInsidePeaceZone`: a bad ground cast
-            // is refused when its effect circle would clip a peace zone —
-            // Java samples five points (centre + N/S/E/W at `effectRange`).
+            // A harmful skill is refused if its area touches a peace zone. Five points are
+            // tested: the middle, and `effect_range` to each of the four sides.
             if skill.is_bad() {
                 let r = skill.effect_range;
                 let clips_peace =
@@ -96,8 +83,7 @@ pub(crate) fn resolve_cast_target(
             }
             return Ok(caster.object_id);
         }
-        // `Self.java`: a bad (offensive) self-target skill is refused inside
-        // a peace zone — SM 2167.
+        // A harmful skill around the caster cannot be used in a peace zone.
         TargetType::Self_ => {
             let in_peace = crate::game_loop::space::zones::has_zone_flag(
                 world,
@@ -109,9 +95,7 @@ pub(crate) fn resolve_cast_target(
             }
             return Ok(caster.object_id);
         }
-        // `MyParty.java`: another player in the caster's own party is taken as
-        // is — no liveness or line-of-sight gate — and anything else falls
-        // back to the caster.
+        // A selected member of the caster's party, otherwise the caster.
         TargetType::MyParty => {
             return Ok(caster_target
                 .filter(|&t| {
@@ -121,22 +105,18 @@ pub(crate) fn resolve_cast_target(
                 })
                 .unwrap_or(caster.object_id));
         }
-        // `Target.java`: the selected target, friend or foe; self allowed
-        // (and self skips the LOS check — "you can always target yourself").
+        // The selected target, friend or enemy. The caster is always a valid target.
         TargetType::Target => {
             let t = caster_target.ok_or(sm_ids::INVALID_TARGET)?;
             if t == caster.object_id {
                 return Ok(t);
             }
-            // Casting a *good* skill on a monster or on an enemy player needs
-            // force (Ctrl), as on official C4. Java's `Target.java` is
-            // permissive and leans on the client to demand it. CT_0
-            // Interlude writes its attack skills as `TARGET` too (992 of them),
-            // so a harmful skill (`isBad`, effectPoint < 0) is exempt — it is
-            // what the target type exists for there.
+            // A good skill on a monster or on an enemy player needs Ctrl, as on official
+            // C4. Harmful skills need no Ctrl here, because many attack skills have this
+            // target type too.
             let is_monster = npc_template(world, t).is_some_and(|tm| tm.is_auto_attackable());
-            // On C4 the same holds for a player who may be attacked freely
-            // (flagged or red), and for his pet or servitor.
+            // On C4 the same holds for a player who may be attacked freely (flagged or
+            // red), and for that player's pet or servitor.
             let is_hostile_playable = crate::game_loop::helpers::is_playable(world, t)
                 && crate::game_loop::combat::target::is_auto_attackable(world, caster.object_id, t);
             if (is_monster || is_hostile_playable) && !ctrl && !skill.is_bad() {
@@ -144,18 +124,15 @@ pub(crate) fn resolve_cast_target(
             }
             t
         }
-        // `Enemy.java`/`EnemyOnly.java`: not self, and `isAutoAttackable ||
-        // forceUse`. Monsters are always auto-attackable; a player is only when
-        // flagged/PK (`isAutoAttackable` relation), so hitting a clean player
-        // still needs Ctrl (force-use), but a flagged one doesn't.
+        // Not the caster. A target that may not be attacked freely, such as a player who is
+        // not flagged, needs Ctrl.
         TargetType::Enemy | TargetType::EnemyOnly => {
             let t = caster_target.ok_or(sm_ids::INVALID_TARGET)?;
             if t == caster.object_id {
                 return Err(sm_ids::INVALID_TARGET);
             }
-            // `isAutoAttackable` over players, monsters, and — during a siege —
-            // castle doors, towers, HQ flags and stationed guards. A clean
-            // target still needs Ctrl (force-use).
+            // During a siege this includes castle doors, towers, headquarters flags and
+            // guards.
             let auto_attackable =
                 crate::game_loop::combat::target::is_auto_attackable(world, caster.object_id, t);
             if !auto_attackable && !ctrl {
@@ -163,9 +140,7 @@ pub(crate) fn resolve_cast_target(
             }
             t
         }
-        // `EnemyNot.java`: "any friendly selected target" — the exact inverse
-        // of `Enemy`/`EnemyOnly`'s gate, self always allowed, and **no**
-        // force-use (ctrl) override; a hostile target is refused outright.
+        // Only targets that the caster may not attack. Ctrl does not change that.
         TargetType::EnemyNot => {
             let t = caster_target.ok_or(sm_ids::INVALID_TARGET)?;
             if t == caster.object_id {
@@ -176,16 +151,9 @@ pub(crate) fn resolve_cast_target(
             }
             t
         }
-        // `NpcBody.java`: a dead NPC corpse. The target handler itself only
-        // requires a dead NPC — the spoil/owner gate is `OpSweeper`, a
-        // skill-condition that on this dist only Sweeper 42 carries (Sweeper
-        // Festival 444 has it stripped and is in no skill tree anyway). The
-        // learnable corpse skills sharing this target type — Life Scavenge 46,
-        // Corpse Plague 103, Corpse Life Drain 1151, Corpse Burst 1155 — carry
-        // no condition and must cast on any dead NPC, spoiled or not. The
-        // `OpSweeper` gate runs here, keyed off the parsed condition, so a
-        // failed sweep blocks the whole cast (no MP spent, no `ConsumeBody`
-        // corpse-decay) with Java's per-corpse messages.
+        // The corpse of an NPC. Only Sweeper also needs it to be spoiled by the caster.
+        // That is checked here, so a failed sweep costs no MP and leaves the corpse. Skills
+        // like Corpse Life Drain work on any corpse.
         TargetType::NpcBody => {
             let t = caster_target.ok_or(sm_ids::INVALID_TARGET)?;
             let is_dead_npc = world
@@ -199,8 +167,6 @@ pub(crate) fn resolve_cast_target(
             if !is_dead_npc {
                 return Err(sm_ids::INVALID_TARGET);
             }
-            // `OpSweeperSkillCondition` — the condition, not the effect, is
-            // what gates the cast (Sweeper 42 carries both).
             let is_sweep = skill
                 .conditions
                 .iter()
@@ -219,19 +185,13 @@ pub(crate) fn resolve_cast_target(
                 {
                     return Err(sm_ids::THERE_ARE_NO_PRIORITY_RIGHTS_ON_A_SWEEPER);
                 }
-                // `isOldCorpse(sweeper, CORPSE_CONSUME_SKILL_ALLOWED_TIME_BEFORE_DECAY)`
-                // — a corpse with less than that long left to live is too far
-                // gone to sweep, so a sweeper who arrives at the last moment
-                // is refused rather than paying MP for nothing.
+                // A corpse that is about to disappear can no longer be swept.
                 let decay_at = world
                     .objects
                     .get_component::<crate::model::npc::Npc>(&t)
                     .map(|n| n.decay_at_tick)
                     .unwrap_or(0);
-                // `DecayTaskManager.getRemainingTime` answers `Long.MAX_VALUE`
-                // for a creature it has no schedule for, so a corpse with no
-                // decay pending is never "old". `0` is that same "unscheduled"
-                // state here.
+                // 0 means that the corpse is not going to disappear.
                 let ticks_left = if decay_at == 0 {
                     u64::MAX
                 } else {
@@ -245,10 +205,7 @@ pub(crate) fn resolve_cast_target(
             }
             t
         }
-        // `targethandlers/PcBody.java`: `if (!selectedTarget.isPlayer() &&
-        // !selectedTarget.isPet())` — a dead player **or a dead pet**, which
-        // is what a resurrection is cast on. The pet branch was missing, so a
-        // dead pet could not be targeted at all.
+        // A dead player or a dead pet, for resurrection.
         TargetType::PcBody => {
             let t = caster_target.ok_or(sm_ids::INVALID_TARGET)?;
             let is_revivable = world.objects.has_component::<Player>(&t)
@@ -264,16 +221,10 @@ pub(crate) fn resolve_cast_target(
             }
             t
         }
-        // `targethandlers/Summon.java` — the caster's own servitor, whatever
-        // they currently have selected. This is the whole Summoner support kit
-        // (Servitor Heal/Recharge/shields/Haste/Wind Walk/Magic Boost and the
-        // four class servitor buffs): 18 learnable skills that resolved to
-        // `INVALID_TARGET` before this arm existed.
+        // The caster's own servitor, whatever is selected.
         TargetType::Summon => crate::game_loop::servitor::servitor_of(world, caster.object_id)
             .ok_or(sm_ids::INVALID_TARGET)?,
-        // `targethandlers/Others.java` — the selection, with one rule: it may
-        // not be the caster, and Java refuses with its own message rather than
-        // the generic invalid-target one.
+        // Anyone but the caster, with its own message.
         TargetType::Others => {
             let t = caster_target.ok_or(sm_ids::THAT_IS_THE_INCORRECT_TARGET)?;
             if t == caster.object_id {
@@ -281,10 +232,7 @@ pub(crate) fn resolve_cast_target(
             }
             t
         }
-        // `targethandlers/DoorTreasure.java` — the selection itself is the
-        // whole validation: a door or a chest passes, anything else (including
-        // no selection) is `THAT_IS_THE_INCORRECT_TARGET`. Unlock is the only
-        // learnable skill that uses it.
+        // A door or a chest, for Unlock.
         TargetType::DoorTreasure => {
             let t = caster_target.ok_or(sm_ids::THAT_IS_THE_INCORRECT_TARGET)?;
             let is_door = world.objects.has_component::<crate::model::door::Door>(&t);
@@ -293,16 +241,10 @@ pub(crate) fn resolve_cast_target(
             }
             t
         }
-        // `targethandlers/OwnerPet.java` — `creature.getActingPlayer()`, which
-        // for a **player** caster is the player themselves. No skill on this
-        // dist puts OWNER_PET in a player's hands (every carrier is a pet
-        // skill, resolved on the servitor path in `npc_cast`), but Java would
-        // self-target here rather than refuse, so this does too.
+        // For a player this is the caster. Pets use this type to target their owner, and
+        // are handled in `npc::cast`.
         TargetType::OwnerPet => caster.object_id,
-        // `HolyThing.java` / `Artillery.java` / `AdvanceBase.java` /
-        // `FortressFlagpole.java` — one shape: the selection passes the
-        // handler's own test or the cast is `THAT_IS_THE_INCORRECT_TARGET`.
-        // None of the four runs a line-of-sight or liveness gate afterwards.
+        // Siege targets. They need no line of sight.
         TargetType::HolyThing
         | TargetType::Artillery
         | TargetType::AdvanceBase
@@ -311,16 +253,15 @@ pub(crate) fn resolve_cast_target(
                 .filter(|&t| selection_fits(world, caster.object_id, t, skill.target_type))
                 .ok_or(sm_ids::THAT_IS_THE_INCORRECT_TARGET);
         }
-        // The handlers that return null. `use_magic_on` refuses these before
-        // resolving; this is the tick's quiet re-resolve.
+        // `use_magic_on` has already refused these. This is for the repeated check while
+        // the player walks into range.
         TargetType::Item | TargetType::MyMentor | TargetType::WyvernTarget | TargetType::Other => {
             return Err(sm_ids::INVALID_TARGET);
         }
     };
     let (.., target_dead) = target_state(world, resolved).ok_or(sm_ids::INVALID_TARGET)?;
-    // A corpse (`NPC_BODY`) is *supposed* to be dead; `EnemyNot` explicitly
-    // "works on dead targets... as well" (a heal landing on a fresh corpse
-    // ahead of a resurrection); every other target type rejects the dead.
+    // Most skills need a living target. Skills for corpses do not, and neither does
+    // `EnemyNot`.
     if target_dead
         && !matches!(
             skill.target_type,
@@ -332,17 +273,15 @@ pub(crate) fn resolve_cast_target(
     finalize_target(world, caster.object_id, resolved, skill)
 }
 
-/// The outpost NPC `AdvanceBase.java` hard-codes.
 const ADVANCE_BASE_NPC_ID: i32 = 36590;
 
-/// Whether a castle's Holy Artifact — Java `isArtefact()`.
+/// Whether the NPC is the Holy Artifact of a castle.
 pub(crate) fn is_artefact(world: &World, oid: i32) -> bool {
     npc_template(world, oid).is_some_and(|t| t.type_name == "Artefact")
 }
 
-/// The selection test of the four handlers that take `creature.getTarget()`
-/// and accept it only if it is the one kind of object the skill is for. Shared
-/// by the player resolver above and `npc::cast::resolve_npc_cast_target`.
+/// Whether the selected object is the one kind that this target type accepts, such as an
+/// artifact.
 pub(crate) fn selection_fits(
     world: &World,
     caster_oid: i32,
@@ -351,11 +290,8 @@ pub(crate) fn selection_fits(
 ) -> bool {
     match target_type {
         TargetType::HolyThing => is_artefact(world, selected),
-        // `!targetDoor.isDead() && targetDoor.isAutoAttackable(creature) &&
-        // targetDoor.isEnemy()`. `Door.isAutoAttackable` wants a playable
-        // attacker, a door that shows its HP, a residence whose siege zone is
-        // active, and an attacker who does not defend it; `isEnemy` repeats
-        // the residence and show-HP legs.
+        // A door that the caster can attack because its siege is running and the caster
+        // does not defend it.
         TargetType::Artillery => {
             let Some(door) = world
                 .objects
@@ -386,8 +322,6 @@ pub(crate) fn selection_fits(
                 .is_some_and(|n| n.npc_id == ADVANCE_BASE_NPC_ID)
                 && !crate::game_loop::helpers::is_dead(world, selected)
         }
-        // `creature.isInsideZone(ZoneId.HQ) && creature.isInsideZone(ZoneId.FORT)`
-        // — no zone on this dist is a FORT zone, so the second leg never holds.
         TargetType::FortressFlagpole => false,
         _ => false,
     }
@@ -408,22 +342,14 @@ pub(super) fn needs_sight(target_type: TargetType) -> bool {
     )
 }
 
-/// The closing gates of `Target.java`/`Enemy.java`/`EnemyOnly.java`, shared
-/// verbatim by the player resolver above and the NPC resolver
-/// (`npc::cast::resolve_npc_cast_target`):
+/// The last checks of a target, for players and NPCs:
 ///
-/// - `Target`/`EnemyNot`'s rush gate — `skill.isFlyType() &&
-///   !GeoEngine.canMoveToTarget(...)` → SM 2187.
-/// - "Geodata check when character is within range" — `GeoEngine.canSeeTarget`
-///   → CANNOT_SEE_TARGET, short-circuited to pass when the target is a door
-///   (`target.isDoor() || canSeeTarget(...)`): a closed siege gate occludes
-///   the ray to its own centre, so without this a gate could never be nuked.
-/// - `Enemy`/`EnemyOnly`'s peace-zone refusal — "cannot be used by playables
-///   on playables in peace zone" — SM 2167, after the LOS check, matching the
-///   handlers' order.
+/// - a rush needs a straight way that can be walked;
+/// - the target must be in sight, except a door, because a closed gate hides its own
+///   middle;
+/// - a harmful skill cannot be used across a peace zone.
 ///
-/// `Err` carries the player path's system message; the NPC path drops it with
-/// `.ok()`.
+/// The error is the system message for a player.
 pub(crate) fn finalize_target(
     world: &World,
     caster_oid: i32,
@@ -437,10 +363,8 @@ pub(crate) fn finalize_target(
     ) else {
         return Err(sm_ids::CANNOT_SEE_TARGET);
     };
-    // `Target.java`/`EnemyNot.java`, ahead of their LOS check: a rush needs a
-    // walkable straight line, not just a visible target. Only those two
-    // handlers carry it — `Enemy`/`EnemyOnly` do not, and rely on
-    // `handleSkillFly` stopping the caster at the last walkable point.
+    // The `Enemy` types do not need this. Their rush simply ends at the last point that can
+    // be reached.
     if skill.fly.is_some()
         && matches!(skill.target_type, TargetType::Target | TargetType::EnemyNot)
         && resolved != caster_oid
@@ -448,9 +372,6 @@ pub(crate) fn finalize_target(
             .geo
             .can_move_to_target(from.x, from.y, from.z, to.x, to.y, to.z)
     {
-        // CT_0 `Target`/`EnemyNot` answer with the literal line "The target is
-        // located where you cannot charge."; the only fly skill CT_0 ships is
-        // an NPC one, so the player-facing refusal reuses `CANNOT_SEE_TARGET`.
         return Err(sm_ids::CANNOT_SEE_TARGET);
     }
     let target_is_door = world
@@ -463,10 +384,8 @@ pub(crate) fn finalize_target(
     {
         return Err(sm_ids::CANNOT_SEE_TARGET);
     }
-    // CT_0 `Player.useMagic`: a skill with a negative effect is refused
-    // across a peace zone whatever its target type — CT_0's attack skills
-    // are `TARGET`, not `ENEMY`. `allowPeaceAttack` lifts that check, but not
-    // the one inside the `Enemy` and `EnemyOnly` handlers.
+    // A harmful skill is refused across a peace zone, whatever its target type. The
+    // `allowPeaceAttack` right lifts this, except for the `Enemy` types.
     let peace_zone_refuses = match skill.target_type {
         TargetType::Enemy | TargetType::EnemyOnly => {
             crate::game_loop::space::zones::is_inside_peace_zone(world, caster_oid, resolved)
@@ -486,16 +405,14 @@ pub(crate) fn finalize_target(
     Ok(resolved)
 }
 
-/// Position + liveness of a castable target, whichever registry it lives in
-/// (plus its collision radius for the range gates).
+/// Where a target stands and whether it is dead: `(x, y, z, is_dead)`.
 pub(crate) fn target_state(world: &World, object_id: i32) -> Option<(i32, i32, i32, bool)> {
     if world.objects.get_component::<Player>(&object_id).is_some() {
         let pos = world.objects.get_component::<Position>(&object_id)?;
         let vitals = world.objects.get_component::<Vitals>(&object_id)?;
         return Some((pos.x, pos.y, pos.z, vitals.dead));
     }
-    // Doors carry no `Vitals`/`Npc` — their HP lives on the `Door` component;
-    // a breached gate (0 HP) counts as dead, so a skill can't re-hit it.
+    // The HP of a door are stored in its `Door` component. A broken gate counts as dead.
     if let Some(door) = world
         .objects
         .get_component::<crate::model::door::Door>(&object_id)
@@ -511,7 +428,7 @@ pub(crate) fn target_state(world: &World, object_id: i32) -> Option<(i32, i32, i
     Some((pos.x, pos.y, pos.z, vitals.dead))
 }
 
-/// `Util.checkIfInRange` over any two castable actors.
+/// Whether the target is in range, including the collision radii of both.
 pub(crate) fn in_cast_range(
     world: &World,
     caster_oid: i32,
@@ -523,12 +440,8 @@ pub(crate) fn in_cast_range(
     let Some((tx, ty, tz, _)) = target_state(world, target_oid) else {
         return false;
     };
-    // A siege door has no `Collision` component — its extent lives in the
-    // `DOOR_COLLISION_RADIUS` stand-in that the melee reach/chase geometry
-    // (`combatant`) already uses. Match it here so the cast range gate and the
-    // walk-to-cast (`chase_target`, also radius 80) agree; otherwise the gate
-    // demands the door's polygon *centre* and the chase overshoots almost onto
-    // the gate before casting.
+    // A door has no `Collision`, so it gets the same radius as for normal attacks. Without
+    // it the caster would have to walk almost into the gate.
     let target_radius = world
         .objects
         .get_component::<Collision>(&target_oid)

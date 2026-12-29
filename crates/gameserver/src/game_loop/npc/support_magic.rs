@@ -50,8 +50,8 @@ const ORC_SHAMAN: i32 = 50;
 
 const BLESSING_OF_PROTECTION: (i32, i32) = (5182, 1);
 
-/// `bypasshandlers/SupportBlessing.useBypass`: Blessing of Protection, gated on
-/// level ≤ 39 and not-yet-2nd-class.
+/// Gives Blessing of Protection to players up to level 39 who have not yet done their
+/// second class change.
 pub(crate) fn give_blessing(world: &mut World, client_id: u32, object_id: i32, npc_object_id: i32) {
     let Some(player) = world.objects.get_component::<Player>(&object_id) else {
         return;
@@ -102,9 +102,8 @@ pub(crate) fn support_magic(world: &mut World, client_id: u32, object_id: i32, n
     }
 }
 
-/// Java `npc.setTarget(target); SkillCaster.triggerCast(npc, target, skill)`:
-/// broadcast the NPC's cast animation, then apply the skill's effects on the
-/// target (no cast bar, no MP cost — the trigger-cast path).
+/// An NPC casts a buff on a player at once, without a cast time and MP. The clients only
+/// see the animation.
 pub(crate) fn cast_from_npc(
     world: &mut World,
     npc_object_id: i32,
@@ -115,8 +114,6 @@ pub(crate) fn cast_from_npc(
         warn!("SupportMagic: skill {skill_id}/{skill_level} missing from skill data.");
         return;
     };
-    // Animation: MagicSkillUse from the NPC onto the target (Java's
-    // `broadcastPacket(new MagicSkillUse(...))` inside triggerCast).
     let npc_pos = maybe_position(world, npc_object_id);
     let target_pos = maybe_position(world, target_oid);
     if let (Some(np), Some(tp)) = (npc_pos, target_pos) {
@@ -132,8 +129,7 @@ pub(crate) fn cast_from_npc(
     apply_skill_effects(world, npc_object_id, target_oid, &skill);
 }
 
-/// Serve a `data/html/default/<file>` window through the clicked NPC (Java
-/// `npc.showChatWindow(player, "data/html/default/...")`).
+/// Shows a page from `data/html/default/` in the NPC's window.
 fn send_default_html(world: &World, client_id: u32, npc_object_id: i32, file: &str) {
     let html = crate::data::htm_cache::read_htm_for_client(
         world,

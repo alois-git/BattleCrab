@@ -1,11 +1,5 @@
-//! `Player.ini`'s caps and clamps (row 14).
-//!
-//! Ten keys that were hardcoded to this dist's value — several inside a
-//! comment quoting the key, which is exactly the shape the audit's "Effect in
-//! game" column describes: an operator edits the ini and nothing happens.
-//!
-//! Every test here moves the config *away* from the shipped value, because a
-//! test at the shipped value cannot tell a wired key from a constant.
+//! The limits in `Player.ini`. Each test uses a value other than the default, because a
+//! default could also be a fixed number in the code.
 
 use super::*;
 use crate::config::character::CharacterConfig;
@@ -15,7 +9,7 @@ use crate::data::item_data::kinds::CrystalType;
 #[test]
 fn the_cap_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
-    assert_eq!(c.max_run_speed_summon, f64::MAX, "no summon cap in CT_0");
+    assert_eq!(c.max_run_speed_summon, f64::MAX, "no summon cap");
     assert_eq!(c.max_sp, 2_000_000_000, "MaxSp");
     assert_eq!(c.min_abnormal_state_success_rate, 0.0);
     assert_eq!(c.max_abnormal_state_success_rate, 95.0);
@@ -26,13 +20,11 @@ fn the_cap_keys_parse_to_the_shipped_values() {
     assert_eq!(
         c.max_equipable_item_grade,
         CrystalType::Event,
-        "no grade filter in CT_0"
+        "no grade filter"
     );
 }
 
-/// Java: `getLong("MaxSp", …) >= 0 ? value : Long.MAX_VALUE`. A negative value
-/// is "unlimited", not "no SP" — reading it literally would freeze every
-/// character's SP at zero.
+/// A negative `MaxSp` means no limit.
 #[test]
 fn a_negative_max_sp_means_unlimited_not_zero() {
     let mut c = CharacterConfig::default();
@@ -43,9 +35,7 @@ fn a_negative_max_sp_means_unlimited_not_zero() {
     assert_eq!(c.sp_ceiling(), 0, "…but zero really is zero");
 }
 
-/// `Enum.valueOf(CrystalType.class, …)`. Java throws on an unknown name; the
-/// port keeps the permissive end (EVENT = no filter), because the failure mode
-/// of guessing `None` would be an empty shop catalogue server-wide.
+/// An unknown grade name means no filter. Otherwise a typing error would empty every shop.
 #[test]
 fn the_grade_name_parses_and_fails_open() {
     assert_eq!(CrystalType::from_config_name("S"), CrystalType::S);
@@ -59,14 +49,7 @@ fn the_grade_name_parses_and_fails_open() {
     );
 }
 
-/// `MaxEquipableItemGrade` filters products out of every buy list at load.
-/// Lowering it to A must drop the S-grade lines the shipped S keeps.
-///
-/// This exercises the loader, not the config plumbing: it calls
-/// `BuyListData::load_from` directly, because going through
-/// `GameData::load_from_with` would re-parse the whole datapack twice. The
-/// plumbing above it is one call site each (`main.rs` and `//reload buylist`),
-/// both of which read `cfg.character.max_equipable_item_grade`.
+/// The grade limit removes better items from the shops when the lists are loaded.
 #[test]
 fn the_grade_filter_follows_the_config_key() {
     use crate::data::BuyListData;
@@ -111,8 +94,7 @@ fn the_grade_filter_follows_the_config_key() {
     );
 }
 
-/// CT_0 `Formulas.calcEffectSuccess`'s `clamp(rate, minChance, maxChance)`,
-/// 0 and 95 by default as on C4.
+/// The limits are 0 and 95 by default, as on the official C4 server.
 #[test]
 fn the_debuff_land_rate_clamp_follows_the_config_keys() {
     use crate::model::formulas::land_rate::{EffectSuccess, LandRateBounds, calc_effect_land_rate};
@@ -153,11 +135,11 @@ fn the_debuff_land_rate_clamp_follows_the_config_keys() {
     assert_eq!(rate(from_cfg, 5), 75.0);
 }
 
-/// CT_0 `SummonStat` caps nothing: only players clamp to `MaxRunSpeed`.
+/// `MaxRunSpeed` does not limit summons.
 #[test]
 fn the_summon_speed_cap_is_separate_from_the_players() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
-    assert_eq!(c.max_run_speed, 250.0, "players (CT_0 Player.ini)");
+    assert_eq!(c.max_run_speed, 250.0, "players");
     assert_eq!(c.max_run_speed_summon, f64::MAX, "summons");
     // The cap reaches the stat layer through `CombatCaps`.
     let caps = crate::data::CombatCaps::default();
@@ -168,9 +150,6 @@ fn the_summon_speed_cap_is_separate_from_the_players() {
 // Cluster 2 — the karma gates and the arrival/teleport protection window
 // ---------------------------------------------------------------------------
 
-/// The parse, against the shipped file. Four of these eight are inert *at*
-/// these values, which is the point of pinning them: the reason each does
-/// nothing is the value, not the port.
 #[test]
 fn the_protection_and_karma_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
@@ -194,9 +173,8 @@ fn disabling_the_teleport_offset_lands_on_the_exact_point() {
     assert_eq!(c.teleport_offset(), 0, "a negative radius is not a radius");
 }
 
-/// Entering the world arms the window; the first deliberate action ends it.
-/// While it holds, an aggressive monster does not notice the player at all
-/// (`Attackable.getHating`'s `isSpawnProtected` arm).
+/// The protection starts when the player enters the world and ends with the first action.
+/// Until then aggressive monsters do not notice the player.
 #[test]
 fn spawn_protection_hides_a_new_arrival_until_they_act() {
     use crate::game_loop::combat::spawn_protection;
@@ -219,7 +197,6 @@ fn spawn_protection_hides_a_new_arrival_until_they_act() {
         "a spawn-protected player is ignored by aggressive monsters"
     );
 
-    // `onActionRequest` ends it, and the monster sees them again.
     spawn_protection::on_action_request(&mut world, 1, 3001);
     assert!(!spawn_protection::is_protected(&world, 3001));
     assert!(ai::perception::notices_target(&world, npc_oid, 3001));
@@ -242,8 +219,6 @@ fn spawn_protection_expires_on_its_own_clock() {
     );
 }
 
-/// `PlayerSpawnProtection = 0` disables the feature outright — Java guards the
-/// arming with `if (Config.PLAYER_SPAWN_PROTECTION > 0)`.
 #[test]
 fn a_zero_spawn_protection_never_arms() {
     use crate::game_loop::combat::spawn_protection;
@@ -274,21 +249,17 @@ fn the_enchant_and_augment_keys_parse_to_the_shipped_values() {
         c.enchant_black_list.len()
     );
     assert!(c.enchant_black_list.contains(&7816), "a listed id");
-    // CT_0's list: the grand-boss jewels plus 8191.
+    // The jewels of the grand bosses, and item 8191.
     assert_eq!(
         c.augmentation_black_list,
         [6656, 6657, 6658, 6659, 6660, 6661, 6662, 8191]
     );
-    // Java sorts both so it can `binarySearch`; the port relies on that too.
+    // The lists are searched with a binary search, so they must be sorted.
     assert!(c.enchant_black_list.windows(2).all(|w| w[0] < w[1]));
     assert!(c.augmentation_black_list.windows(2).all(|w| w[0] < w[1]));
 }
 
-/// `AltAllowAugmentPvPItems` is not merely inert — it is *unreachable*: the
-/// gate is `item.isPvp() && !config`, and nothing on this dist can be a PvP
-/// item. Asserted against the datapack rather than the port's template,
-/// because the port does not parse the attribute at all — which is only
-/// correct for as long as this holds.
+/// No item is a PvP item, so the attribute is not parsed.
 #[test]
 fn no_item_on_this_dist_is_pvp_flagged() {
     let dir = format!("{}data/stats/items", crate::data::DIST_GAME);
@@ -323,12 +294,9 @@ fn the_enchant_blacklist_is_the_shipped_list() {
     assert!(c.enchant_black_list.binary_search(&57).is_err(), "adena");
 }
 
-/// The over-enchant ceilings, as CT_0 `EnchantItemGroupsData` derives them
-/// from `EnchantItemGroups.xml`: the highest range with a non-zero chance is
-/// `3-15` in every group (15); no group name matches an accessory pattern, so
-/// the accessory ceiling falls back to the armour one; then all three get +1
-/// (`EnchantItemGroupsData.java` "max enchant + 1"). Classic Java ran the same
-/// two steps — the earlier "absent accessory ceiling" deviation misread it.
+/// The highest enchant level with a chance above zero is 15 in `EnchantItemGroups.xml`, and
+/// one more is allowed. Accessories have no group of their own and use the limit of the
+/// armor.
 #[test]
 fn the_over_enchant_ceilings_follow_java() {
     use crate::data::item_data::{TYPE2_ACCESSORY, TYPE2_SHIELD_ARMOR, TYPE2_WEAPON};
@@ -346,7 +314,6 @@ fn the_over_enchant_ceilings_follow_java() {
 // Cluster 4 — clan and alliance timers
 // ---------------------------------------------------------------------------
 
-/// The parse, against CT_0's shipped file.
 #[test]
 fn the_clan_and_ally_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
@@ -366,10 +333,6 @@ fn the_clan_and_ally_keys_parse_to_the_shipped_values() {
     assert!(c.life_crystal_needed);
 }
 
-/// **The bug this cluster found.** The port's `CLAN_DISSOLVE_DELAY_MS` was
-/// `7 * 86_400_000`, and its doc comment claimed *"`DaysToPassToDissolveAClan`
-/// = 7 on this dist"*. The dist ships **1**, so dissolving a clan took seven
-/// times as long as configured.
 #[test]
 fn the_clan_dissolve_delay_follows_the_config_and_is_not_seven_days() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -409,10 +372,8 @@ fn the_clan_join_and_create_penalties_follow_their_keys() {
     );
 }
 
-/// The four alliance penalties are four *different* keys, distinguished by the
-/// `ally_penalty_type` Java stamps alongside each. They all ship as 1 day,
-/// which is exactly why one shared constant went unnoticed — so the test moves
-/// each key independently.
+/// The four alliance penalties have four settings with the same default, so the test
+/// changes each one separately.
 #[test]
 fn each_ally_penalty_type_reads_its_own_key() {
     use crate::game_loop::clans::alliance::ally_penalty_ms;
@@ -460,10 +421,8 @@ fn each_ally_penalty_type_reads_its_own_key() {
     );
 }
 
-/// The over-enchant sweep destroys the offending **instance**, not every item
-/// sharing its id. A first cut of this used `destroy_item_by_id`, which would
-/// have taken the player's plain duplicate along with the `+99` one — Java
-/// passes the `Item` for exactly this reason.
+/// Only the item with too high an enchant level is destroyed, not another one with the same
+/// id.
 #[test]
 fn the_over_enchant_sweep_destroys_only_the_offending_instance() {
     use crate::model::inventory::Inventory;
@@ -472,10 +431,7 @@ fn the_over_enchant_sweep_destroys_only_the_offending_instance() {
     world.data.item_data = dist::items_owned();
     let _rx = ingame_caster(&mut world, 1, 3001, 0, 0);
 
-    // A real equipable weapon (type2 = WEAPON). `combat_test_world` carries no
-    // enchant groups, so set the ceiling directly — the *derivation* from
-    // `EnchantItemGroups.xml` is pinned by
-    // `the_over_enchant_ceilings_follow_java`.
+    // The test data has no enchant groups, so the limit is set directly.
     const SWORD: i32 = 2; // Long Sword
     let ceiling = 29;
     world.data.enchant.max_weapon_enchant = ceiling;
@@ -515,19 +471,15 @@ fn the_over_enchant_sweep_destroys_only_the_offending_instance() {
 // Cluster 5 — interruption and fake death
 // ---------------------------------------------------------------------------
 
-/// The parse. `AltGameCancelByHit` is a *string* key Java reads twice, once
-/// per branch, so the two booleans are the interesting part.
+/// `AltGameCancelByHit` is a text that names what a hit can interrupt.
 #[test]
 fn the_interruption_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert!(c.alt_game_cancel_cast, "`cast` enables the cast branch");
-    assert!(c.alt_game_stun_break, "CT_0 always lets a hit break a stun");
+    assert!(c.alt_game_stun_break, "always lets a hit break a stun");
     assert_eq!(c.effect_tick_ratio_ms, 666);
 }
 
-/// `Formulas.calcAtkBreak` starts at `init = 0` and returns `false` when it
-/// stays there. The port hardcoded the 15, so a cast was interruptible however
-/// the key was set.
 #[test]
 fn a_cast_is_only_interruptible_while_the_cast_branch_is_on() {
     use crate::model::formulas::progression::calc_atk_break;
@@ -566,17 +518,8 @@ fn the_effect_tick_ratio_drives_both_cadence_and_amount() {
 // `World::roll` takes `&self`
 // ---------------------------------------------------------------------------
 
-/// Compile-time proof that a roll no longer conflicts with a live **read**
-/// borrow of the world.
-///
-/// `roll` used to take `&mut self` — advancing the PRNG and popping the forced
-/// queue both need mutation — which meant any roll inside a `match` on
-/// something borrowed out of the world was a borrow-check error, and callers
-/// had to hoist the roll above the match, or pull a whole method onto `World`
-/// so a data read and the RNG draw could be destructured apart by hand.
-///
-/// The value asserted here is incidental; the point is that this shape
-/// compiles.
+/// A roll must be possible while something is borrowed from the world. What matters here is
+/// that this compiles.
 #[test]
 fn a_roll_coexists_with_a_live_read_borrow_of_the_world() {
     // Note there is no `mut` here: the whole body rolls twice through a shared
@@ -584,8 +527,7 @@ fn a_roll_coexists_with_a_live_read_borrow_of_the_world() {
     let (world, _db_rx, _link_rx) = combat_test_world();
     world.force_rolls([3, 7]);
 
-    // `npcs_with_id` hands back a slice borrowed from `world`, held live across
-    // the match arms.
+    // The borrowed slice stays in use through all the branches of the match.
     let picked = match world.npcs_with_id(40001) {
         [] => world.roll(10),
         live => live.len() as i32 + world.roll(10),
@@ -606,88 +548,6 @@ fn a_roll_coexists_with_a_live_read_borrow_of_the_world() {
 // Cluster 6 — cooldowns and what survives a session
 // ---------------------------------------------------------------------------
 
-/// The parse. `SkillReuseList` is a list key and ships **empty**, which is half
-/// of why the reuse-override pair is inert.
-#[test]
-fn the_cooldown_and_persistence_keys_parse_to_the_shipped_values() {
-    let c = CharacterConfig::load_from(crate::data::DIST_GAME);
-    assert_eq!(c.armor_set_equip_active_skill_reuse_ms, 0, "not a CT_0 key");
-}
-
-/// Completing an armour set grants its active skills; Java stamps a reuse on
-/// them straight away (`Inventory.ArmorSetListener`), so the set cannot be
-/// re-equipped to refire them. The port granted the skills ready to use.
-///
-/// The skill's own reuse wins where it declares one — the config is only the
-/// fallback — so the test pins both arms.
-#[test]
-fn armour_set_actives_are_granted_on_cooldown() {
-    use crate::model::components::skills::Reuses;
-
-    let (mut world, _db_rx, _link_rx) = combat_test_world();
-    let _rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-
-    // Two granted actives: one with its own reuse, one without.
-    const OWN_REUSE: i32 = 9_401;
-    const NO_REUSE: i32 = 9_402;
-    for (id, reuse) in [(OWN_REUSE, 5_000), (NO_REUSE, 0)] {
-        world.data.skill_data.insert_for_test(Skill {
-            id,
-            level: 1,
-            reuse_delay: reuse,
-            ..Default::default()
-        });
-    }
-
-    crate::game_loop::items::armor_sets::stamp_equip_reuse_for_test(
-        &mut world,
-        3001,
-        &[(OWN_REUSE, 1), (NO_REUSE, 1)],
-    );
-
-    let reuses = world
-        .objects
-        .get_component::<Reuses>(&3001)
-        .expect("the stamp created the component");
-    assert_eq!(
-        reuses.0.get(&OWN_REUSE).map(|r| r.total_ms),
-        Some(5_000),
-        "a skill with its own reuse keeps it"
-    );
-    assert_eq!(
-        reuses.0.get(&NO_REUSE).map(|r| r.total_ms),
-        Some(60_000),
-        "one without falls back to ArmorSetEquipActiveSkillReuse"
-    );
-}
-
-/// `0` disables the stamp outright, which is Java's `> 0` guard.
-#[test]
-fn a_zero_armour_set_reuse_stamps_nothing() {
-    use crate::model::components::skills::Reuses;
-    let (mut world, _db_rx, _link_rx) = combat_test_world();
-    let _rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-    world.data.skill_data.insert_for_test(Skill {
-        id: 9_403,
-        level: 1,
-        reuse_delay: 0,
-        ..Default::default()
-    });
-    world.cfg.character.armor_set_equip_active_skill_reuse_ms = 0;
-    crate::game_loop::items::armor_sets::stamp_equip_reuse_for_test(
-        &mut world,
-        3001,
-        &[(9_403, 1)],
-    );
-    assert!(
-        world
-            .objects
-            .get_component::<Reuses>(&3001)
-            .is_none_or(|r| r.0.is_empty()),
-        "the > 0 guard means no stamp at all"
-    );
-}
-
 // ---------------------------------------------------------------------------
 // Cluster 7 — character creation, and what a kill drops in your lap
 // ---------------------------------------------------------------------------
@@ -707,12 +567,7 @@ fn the_creation_and_loot_keys_parse_to_the_shipped_values() {
     );
 }
 
-/// **The divergence.** Java's ordinary auto-loot arm carries
-/// `!item.hasExImmediateEffect()`, so a herb is *excluded* from plain
-/// `AutoLoot` and only `AutoLootHerbs` can pick one up. The port applied
-/// `AutoLoot` to everything, so on this dist — `AutoLoot = True`,
-/// `AutoLootHerbs = False` — herbs were vacuumed into the inventory instead of
-/// dropping for the walk-over pickup that is the point of a herb.
+/// `AutoLoot` does not apply to herbs. Only `AutoLootHerbs` picks them up.
 #[test]
 fn herbs_are_excluded_from_ordinary_auto_loot() {
     use crate::game_loop::combat::death::auto_loots_for_test as auto_loots;
@@ -749,8 +604,6 @@ fn herbs_are_excluded_from_ordinary_auto_loot() {
     assert!(!auto_loots(&world, PLAIN, false));
 }
 
-/// `AutoLootItemIds` overrides every other flag, which is why Java tests it
-/// first.
 #[test]
 fn the_auto_loot_id_list_overrides_every_other_flag() {
     use crate::game_loop::combat::death::auto_loots_for_test as auto_loots;
@@ -793,8 +646,7 @@ fn forbidden_names_are_matched_as_substrings() {
     );
 }
 
-/// The wiring, not just the predicate: a forbidden name must be refused by
-/// `handle_character_create` itself, with Java's `REASON_INCORRECT_NAME` (4).
+/// The refusal has reason 4, which means an incorrect name.
 #[test]
 fn character_create_refuses_a_forbidden_name() {
     use crate::game_loop::client::lobby::handle_character_create;
@@ -833,13 +685,8 @@ fn the_subclass_keys_parse_to_the_shipped_values() {
     assert!(!c.alt_game_subclass_everywhere);
 }
 
-/// `SubClassHolder.MAX_LEVEL` — a subclass has its own ceiling,
-/// `min(MaxSubclassLevel, table.maxLevel - 1)`, below the base class's. The
-/// port had none, so a subclass levelled to the experience table's maximum.
-///
-/// The exp cap is what enforces it, and the idiom is off by one on purpose:
-/// `exp_for_level(N) - 1` stops you at `N - 1`, so reaching level 80 means
-/// capping at `exp_for_level(81) - 1`.
+/// A subclass stops at `MaxSubclassLevel`. The limit is on the exp: one point less than
+/// level 81 needs keeps the character at level 80.
 #[test]
 fn a_subclass_stops_at_its_own_ceiling_and_the_base_class_does_not() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -889,17 +736,15 @@ fn a_subclass_stops_at_its_own_ceiling_and_the_base_class_does_not() {
 // `MaximumPlayerLevel` — the level cap (docs/SCOPE.md, "The level cap")
 // ---------------------------------------------------------------------------
 
-/// A world carrying the **real** experience table, since the level cap is a
-/// property of that table meeting `MaximumPlayerLevel`.
+/// The level limit depends on the experience table, so the real one is loaded.
 fn capped_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db, l) = combat_test_world();
     world.data.experience = crate::data::ExperienceData::load_from(crate::data::DIST_GAME);
     (world, db, l)
 }
 
-/// Java reads the key and increments it on the very next line
-/// (`PLAYER_MAXIMUM_LEVEL++`), and every comparison in the tree is written
-/// against the incremented value — so the field carries 81 for a shipped 80.
+/// The field holds the first level that cannot be reached, so a setting of 80 is stored as
+/// 81.
 #[test]
 fn maximum_player_level_is_stored_incremented_as_java_stores_it() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
@@ -909,9 +754,7 @@ fn maximum_player_level_is_stored_incremented_as_java_stores_it() {
     );
 }
 
-/// The cap itself: all the exp in the world stops a character at **80**, one
-/// point short of level 81's threshold. The port used to run the same flood up
-/// to 84, because it read `maxLevel="85"` raw and clamped to nothing.
+/// The exp stops one point below what level 81 needs.
 #[test]
 fn a_character_stops_at_the_interlude_cap_of_80() {
     let (mut world, _db, _l) = capped_world();
@@ -949,7 +792,6 @@ fn setting_a_level_outright_is_clamped_to_the_cap() {
         80
     );
 
-    // The lower bound is Java's too — `setLevel` never goes below 1.
     crate::game_loop::death::set_level(&mut world, 3001, -5);
     assert_eq!(
         world
@@ -961,8 +803,6 @@ fn setting_a_level_outright_is_clamped_to_the_cap() {
     );
 }
 
-/// A **subclass** stops lower still, on `MaxSubclassLevel`, and the exp cap is
-/// what enforces it — so the two ceilings have to agree on the same table.
 #[test]
 fn the_subclass_ceiling_sits_under_the_main_cap() {
     let (mut world, _db, _l) = capped_world();

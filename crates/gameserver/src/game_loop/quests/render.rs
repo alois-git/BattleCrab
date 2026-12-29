@@ -1,12 +1,12 @@
-//! Result rendering: `Quest.showResult` / `showHtmlFile` / `getHtm`.
+//! Shows the pages that scripts return.
 
 use super::QuestScript;
 use crate::game_loop::helpers::{send_action_failed, send_npc_html};
 use crate::world::World;
 use std::sync::Arc;
 use tracing::warn;
-/// `Quest.showResult`: `.htm`/`.html` → html file; inline `<html>` → plain
-/// window; any other non-empty string → `player.sendMessage(res)`.
+/// Shows what a script returned. A file name opens that page, `<html>` opens a window with
+/// the text, and any other text becomes a system message.
 pub(super) fn show_result(
     world: &mut World,
     client_id: u32,
@@ -29,15 +29,12 @@ pub(super) fn show_result(
         send_npc_html(world, client_id, npc_oid, &content);
         send_action_failed(world, client_id);
     } else {
-        // `player.sendMessage(res)`.
         crate::game_loop::helpers::send_message(world, client_id, &res);
     }
 }
 
-/// `Quest.showHtmlFile`: quest-window packet (`ExNpcQuestHtmlMessage`) for
-/// `.htm` results of real quests (`0 < id < 20000`, id ≠ 999), plain
-/// `NpcHtmlMessage` otherwise. Missing files send nothing, like Java's
-/// null-content branch.
+/// Sends a page. A `.htm` page of a real quest (id 1 to 19999, but not 999) opens in the
+/// quest window, any other in the chat window. A missing file sends nothing.
 pub(super) fn show_html_file(
     world: &mut World,
     client_id: u32,
@@ -65,25 +62,19 @@ pub(super) fn show_html_file(
     send_action_failed(world, client_id);
 }
 
-/// `Quest.getHtm`: the script's own folder, then the
-/// `data/scripts/quests/<Name>/` fallback.
+/// Reads a page from the script's own folder, or else from `data/scripts/quests/<Name>/`.
 ///
-/// The quest scripts were ported from Classic Interlude, which split its
-/// pages between `.htm` (quest window) and `.html` (plain window). CT_0
-/// Interlude ships the same page names as `.htm` only (e.g.
-/// `quests/Q00411_PathOfTheAssassin/30382-05.htm`, which CT_0's
-/// `Q00411_PathOfTheAssassin.java` returns), so a `.html` page that is not
-/// on disk is read from its `.htm` twin. The window type is still chosen
-/// from the name the script returned ([`show_html_file`]).
+/// Some scripts name a `.html` page that only exists as `.htm`. That file is then read
+/// instead, but [`show_html_file`] still chooses the window by the name the script
+/// returned.
 pub(super) fn load_quest_html(
     world: &World,
     viewer_oid: i32,
     script: &Arc<dyn QuestScript>,
     filename: &str,
 ) -> Option<String> {
-    // CT_0 scripts echo the client's bypass event back as the page name
-    // (`String htmltext = event;`), so the name is client-controlled: refuse
-    // anything that would climb out of the script's folder.
+    // Scripts often return the client's event as the name of the page, so the client
+    // controls the name. It must not lead out of the script's folder.
     if filename.contains("..") || filename.starts_with('/') || filename.contains('\\') {
         warn!("Quest {}: refused html path [{filename}].", script.name());
         return None;
@@ -115,8 +106,7 @@ fn load_quest_html_exact(
     })
 }
 
-/// `Quest.getNoQuestMsg` (`data/html/noquest.htm`, with Java's inline
-/// default when the file is missing).
+/// The page `data/html/noquest.htm`, or a default text if the file is missing.
 pub(super) fn no_quest_html(world: &World, viewer_oid: i32) -> String {
     crate::data::htm_cache::read_htm_for(
         world,

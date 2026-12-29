@@ -1,5 +1,4 @@
-//! Port of `org.l2jmobius.commons` — shared infrastructure for the login and
-//! game servers.
+//! What the login server and the game server share.
 
 pub mod audit;
 pub mod config;

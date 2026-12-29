@@ -23,12 +23,8 @@ fn the_owner_is_sent_pet_info() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Real dist data
-// ---------------------------------------------------------------------------
-
-/// The collar summons its pet, bound to that **collar's object id** — the
-/// identity two collars of the same kind are distinguished by.
+/// The pet belongs to one collar, by its object id. A second collar of the same kind has
+/// its own pet.
 #[test]
 fn a_collar_summons_its_pet() {
     let (mut world, _db, _l) = servitor_world();
@@ -72,8 +68,7 @@ fn a_pet_follows_like_a_servitor() {
     assert!(world.objects.get_component::<Movement>(&pet).is_some());
 }
 
-/// The collar is **taken**, not copied — Java's `removeScript`. A second
-/// summon with nothing parked must not produce a second pet.
+/// Using a collar once must not give two pets.
 #[test]
 fn the_parked_collar_is_consumed_by_the_summon() {
     let (mut world, _db, _l) = servitor_world();
@@ -98,8 +93,7 @@ fn the_parked_collar_is_consumed_by_the_summon() {
     );
 }
 
-/// Reaching the effect without going through the item handler summons nothing
-/// — Java logs a warning and bails.
+/// The skill needs a collar that was used just before.
 #[test]
 fn summoning_without_a_parked_collar_does_nothing() {
     let (mut world, _db, _l) = servitor_world();
@@ -126,8 +120,7 @@ fn a_second_pet_is_refused() {
     );
 }
 
-/// A collar the owner no longer holds cannot summon — Java re-checks the
-/// inventory, which is what stops a traded/dropped collar working.
+/// The collar may have been traded or dropped in the meantime.
 #[test]
 fn a_collar_not_in_the_inventory_cannot_summon() {
     let (mut world, _db, _l) = servitor_world();
@@ -143,9 +136,8 @@ fn a_collar_not_in_the_inventory_cannot_summon() {
     assert_eq!(summon_pet(&mut world, OWNER), None, "no collar, no pet");
 }
 
-/// A pet's `PetInfo` declares `summonType` **2**, where a servitor's is 1
-/// (CT_0 `Pet.getSummonType()` / `Servitor.getSummonType()`) —
-/// that byte is how the client decides to offer the pet inventory and food bar.
+/// In `PetInfo`, the summon type is 2 for a pet and 1 for a servitor. The client shows the
+/// pet's bag and food only for type 2.
 #[test]
 fn a_pet_declares_the_pet_summon_type() {
     let (mut world, _db, _l) = servitor_world();
@@ -171,10 +163,6 @@ fn a_pet_declares_the_pet_summon_type() {
         .expect("PetInfo sent");
     assert_eq!(s_pkt[1], 1, "summonType 1 = servitor");
 }
-
-// ---------------------------------------------------------------------------
-// Pet persistence (slice 7)
-// ---------------------------------------------------------------------------
 
 /// The collar can't be stored inside the pet it summons — it would become
 /// unreachable the moment the pet is unsummoned.
@@ -203,10 +191,7 @@ fn the_collar_cannot_be_given_to_its_own_pet() {
     );
 }
 
-/// **A pet is not a servitor.** Java's handler returns `getAnyServitor()`,
-/// which is null for a pet-only owner — so "Servitor Heal" does nothing for
-/// someone with a Wolf. It reads like a bug and is thematically right: this is
-/// the Summoner's kit. Pinned so a later "fix" has to be deliberate.
+/// Skills like Servitor Heal work only on servitors, not on pets.
 #[test]
 fn a_pet_is_not_a_summon_target() {
     let (mut world, _db, _l) = servitor_world();
@@ -246,19 +231,12 @@ fn a_pet_ticket_exchanges_for_a_collar() {
     assert_eq!(count_of(&world, 6650), 1, "the collar is given");
 }
 
-/// The sell tab hides the collar of a pet that is currently out — Java's
-/// `(pet == null) || (item.getObjectId() != pet.getControlObjectId())`.
-///
-/// Keyed on the **object** id, so a second collar of the same kind sitting in
-/// the bag stays sellable. That distinction is the whole point of the guard and
-/// is what an item-id comparison would get wrong, so both are asserted.
+/// Only this one collar is hidden. A second collar of the same kind can be sold.
 #[test]
 fn the_summoned_pets_collar_is_not_offered_for_sale() {
     let (mut world, _db, _l) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    // `give_collar` registers the *pet* and NPC templates but not the collar's
-    // own `ItemTemplate`, without which the sell filter drops it for want of a
-    // template and the test below passes vacuously.
+    // The collar needs an item template, or it could not be sold at all.
     let mut tmpl = crate::data::item_data::template::ItemTemplate::default();
     tmpl.item_id = WOLF_COLLAR;
     tmpl.name = "Wolf Collar".into();
@@ -282,10 +260,6 @@ fn the_summoned_pets_collar_is_not_offered_for_sale() {
     park_collar(&mut world, collar);
     summon_pet(&mut world, OWNER).expect("summoned");
 
-    // Build the **real** CT_0 `SellList` and count its entries. An earlier
-    // draft re-implemented the filter inline here, which meant deleting the
-    // production filter changed nothing — the test only proved it agreed with
-    // itself. Sabotage caught it.
     let sell_entry_count = |world: &World, active: Option<i32>| -> i16 {
         let inv = world.objects.get_component::<Inventory>(&OWNER).unwrap();
         let pkt = crate::network::trade::sell_list(inv, &world.data, active);
@@ -296,10 +270,7 @@ fn the_summoned_pets_collar_is_not_offered_for_sale() {
     let active = crate::game_loop::servitor::active_pet_collar(&world, OWNER);
     assert_eq!(active, Some(collar), "the summoned pet's own collar");
 
-    // Baseline: unguarded, both collars are offered. Without it the assertion
-    // below would also pass on a list empty for an unrelated reason — and it
-    // nearly was: `give_collar` never registers the collar's own `ItemTemplate`,
-    // so before one was added above, *neither* collar appeared at all.
+    // Without an active pet, both collars are offered.
     let unguarded = sell_entry_count(&world, None);
     let guarded = sell_entry_count(&world, active);
     assert!(
@@ -340,9 +311,6 @@ fn unsummoning_releases_the_collar_for_sale() {
     );
 }
 
-/// The pet window's orders reach the **pet**, not the servitor slot — the two
-/// live in different halves of `SummonRef` and the old dispatcher could reach
-/// neither.
 #[test]
 fn the_pet_window_orders_reach_the_pet() {
     let (mut world, _db, _l) = servitor_world();
@@ -429,14 +397,8 @@ fn unsummoning_a_pet_refuses_in_combat_and_otherwise_stores_it() {
 // The collar as an *item* (`handlers/itemhandlers/SummonItems`)
 // ---------------------------------------------------------------------------
 
-/// **The pet system's way in.** Every pet collar on this dist declares
-/// `handler="SummonItems"` — the Wolf Collar included — and that name used to
-/// fall through `ItemHandler`'s match to `None`, so using a collar consumed the
-/// click and did nothing. Summoning worked in every test because the tests set
-/// `pending_pet_collar` by hand; no client could reach it.
-///
-/// This drives the real path: a real collar item, the real `UseItem` dispatch,
-/// the real `Summon Pet` (2046) skill off the item's own `<skills>`.
+/// The whole way from the client: `UseItem` with a real Wolf Collar, whose `SummonItems`
+/// handler casts Summon Pet (2046).
 #[test]
 fn using_a_collar_item_summons_the_pet() {
     let (mut world, _db, _l) = servitor_world();

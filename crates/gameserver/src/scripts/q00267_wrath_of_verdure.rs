@@ -1,5 +1,4 @@
-//! Wrath of Verdure (267) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00267_WrathOfVerdure/Q00267_WrathOfVerdure.java`.
+//! Quest 267: Wrath of Verdure.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

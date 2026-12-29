@@ -63,16 +63,15 @@ pub struct Model {
     #[sea_orm(column_name = "createDate")]
     pub create_date: String,
     pub pccafe_points: i32,
-    /// CT_0 `characters.newbie`: 1 for the first character of its account.
+    /// 1 for the first character of its account.
     pub newbie: i32,
-    /// CT_0 `characters.isin7sdungeon`: 1 while inside a Seven Signs dungeon.
+    /// 1 while inside a Seven Signs dungeon.
     pub isin7sdungeon: i32,
-    /// CT_0 `characters.last_recom_date`: when the recommendation day last
-    /// restarted (ms).
+    /// When the recommendations were last reset (ms).
     pub last_recom_date: i64,
-    /// CT_0 `characters.rec_have`: recommendations received.
+    /// Recommendations received.
     pub rec_have: i32,
-    /// CT_0 `characters.rec_left`: recommendations left to give today.
+    /// Recommendations left to give today.
     pub rec_left: i32,
 }
 

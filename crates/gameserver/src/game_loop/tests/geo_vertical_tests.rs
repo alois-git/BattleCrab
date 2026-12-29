@@ -1,12 +1,5 @@
-//! Vertical-movement parity for aggressive mobs — the "tower glide" bug,
-//! where a mob whose hated target moved to another floor engaged straight
-//! through the geometry. Java's protections, all ported here: the aggro scan
-//! is a 3D sphere (`calculateDistance3D`) gated by geodata LOS,
-//! `thinkAttack` refuses to engage a target it cannot see and walks a
-//! geo-validated route instead, a chase runs through the same geodata clamp
-//! + path worker as any other walk, hate zeroes for targets outside the 3×3
-//!   surrounding regions (`AggroInfo.checkHate`), and a timed-out fighting
-//!   monster teleports back to its spawn.
+//! Monsters and targets at different heights. A monster must see its target, walks only
+//! where the geodata allows it, and goes home when it cannot reach the target in time.
 
 use super::*;
 use crate::data::npc_data::AiType;
@@ -93,10 +86,9 @@ fn observe_paths(world: &mut World) -> std::sync::mpsc::Receiver<PathRequest> {
 
 // ---------------------------------------------------------------------------
 
-/// `World.forEachVisibleObjectInRange` measures in 3D: a player 440 units
-/// above a mob's head is outside its 450 sight range even while horizontally
-/// on top of it — with no geodata loaded at all, so the distance metric (not
-/// LOS) is what decides.
+/// The monster is 150 units away and 440 units higher, which makes a distance of about 465.
+/// That is outside its sight range of 450. No geodata is loaded, so only the distance
+/// counts.
 #[test]
 fn the_aggro_range_is_a_3d_sphere_not_a_cylinder() {
     let (mut world, _db, _l) = combat_test_world();
@@ -144,14 +136,16 @@ fn ordinary_monsters_see_450_far_whatever_the_data_says() {
             add_test_npc(&mut world, NPC_OID, MOB_ID, "Monster", 20, distance, 0, 0);
             drain(&mut rx);
             advance_world(&mut world, 140);
-            assert_eq!(intention(&world, NPC_OID), expected, "{data_range} in the data, {distance} away");
+            assert_eq!(
+                intention(&world, NPC_OID),
+                expected,
+                "{data_range} in the data, {distance} away"
+            );
         }
     }
 }
 
-/// `thinkAttack`'s geodata gate: a mob whose hated target is behind a tall
-/// wall neither swings nor walks through it — it asks the path worker for a
-/// route to the target (Java `moveTo(target)`) and stands until one arrives.
+/// The monster asks for a path around the wall and waits until it gets one.
 #[test]
 fn a_mob_refuses_to_engage_a_target_it_cannot_see() {
     let (mut world, _db, _l) = combat_test_world();
@@ -219,7 +213,11 @@ fn a_monster_notices_a_player_behind_a_wall_but_a_guard_does_not() {
         let (mx, my) = cell_world(&engine, 5, 5);
         let (px, py) = cell_world(&engine, 15, 5);
         let _rx = ingame_player(&mut world, CID, PLAYER, px, py, 0);
-        world.objects.get_component_mut::<Player>(&PLAYER).unwrap().karma = 1000;
+        world
+            .objects
+            .get_component_mut::<Player>(&PLAYER)
+            .unwrap()
+            .karma = 1000;
         add_test_npc(&mut world, NPC_OID, MOB_ID, npc_type, 20, mx, my, 0);
         let ai = world.objects.get_component_mut::<NpcAi>(&NPC_OID).unwrap();
         ai.global_aggro = 0;
@@ -231,11 +229,7 @@ fn a_monster_notices_a_player_behind_a_wall_but_a_guard_does_not() {
     }
 }
 
-/// The chase leg itself is geodata-clamped: over a low fence the mob *can*
-/// see its target (it looks over the fence) but cannot walk the line, so the chase
-/// must re-route through the path worker instead of walking through the
-/// fence — before this slice `chase()` wrote a straight-line `Movement` with
-/// no geodata at all.
+/// The monster can look over a low fence but cannot walk through it, so it asks for a path.
 #[test]
 fn a_chase_with_sight_but_no_walkable_line_asks_for_a_route() {
     let (mut world, _db, _l) = combat_test_world();
@@ -319,7 +313,11 @@ fn a_tower_mob_neither_attacks_nor_glides_to_the_floor_above() {
     drain(&mut rx);
 
     advance_world(&mut world, 140);
-    assert_eq!(hate_on(&world, NPC_OID, PLAYER), 0.0, "more than 450 away: not noticed");
+    assert_eq!(
+        hate_on(&world, NPC_OID, PLAYER),
+        0.0,
+        "more than 450 away: not noticed"
+    );
     force_attack(&mut world, NPC_OID, PLAYER);
     advance_world(&mut world, 10);
     let packets = drain(&mut rx);
@@ -386,9 +384,8 @@ fn hate_zeroes_for_a_target_that_left_the_neighbourhood() {
     );
 }
 
-/// `thinkAttack`'s timeout: a monster still in combat when the 2-minute
-/// attack timeout runs out teleports straight back to its spawn (Java
-/// `npc.teleToLocation(npc.getSpawn(), false)`), and forgets its target.
+/// A monster that still fights when the attack timeout of 2 minutes ends is teleported to
+/// its spawn and forgets its target.
 #[test]
 fn a_timed_out_fighting_monster_teleports_home() {
     let (mut world, _db, _l) = combat_test_world();
@@ -424,7 +421,11 @@ fn a_timed_out_fighting_monster_teleports_home() {
         "teleported to spawn, not walked"
     );
     assert_eq!(intention(&world, NPC_OID), NpcIntention::Active);
-    assert_eq!(hate_on(&world, NPC_OID, PLAYER), 0.0, "it forgot its target");
+    assert_eq!(
+        hate_on(&world, NPC_OID, PLAYER),
+        0.0,
+        "it forgot its target"
+    );
 }
 
 /// Without the hate, a monster that is not aggressive does not start the same
@@ -487,13 +488,8 @@ fn test_ai_type(world: &mut World, ai_type: AiType) {
     t.base_atk_range = 40;
     world.data.npc_data.insert_for_test(t);
 }
-/// `thinkAttack`'s archer range override: `if (npc.getAiType() == AIType.ARCHER)
-/// range = 850 + combinedCollision`.
-///
-/// A bow mob engages from its flat bow range, not from the `<attack range>` on
-/// its template (40 on essentially all of them). Without the override all 220
-/// `ARCHER` templates on this dist walked into melee before loosing a shot,
-/// which is not how an archer mob fights.
+/// A monster of the AI type `ARCHER` attacks from 850 units plus both collision radii,
+/// whatever range its template has.
 #[test]
 fn an_archer_mob_shoots_from_bow_range_instead_of_closing() {
     let (mut world, _db, _l) = combat_test_world();

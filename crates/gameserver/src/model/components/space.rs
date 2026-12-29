@@ -1,11 +1,7 @@
-//! Where a creature is and how it is moving — position, the region cell it
-//! is indexed in, pathing state, and the zone/instance flags read alongside
-//! them.
+//! Where a creature is and how it moves.
 
 use bevy_ecs::component::Component;
 
-/// World position + facing (from Java `WorldObject`'s x/y/z +
-/// `Creature._heading`). On both players and NPCs.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Position {
     pub x: i32,
@@ -21,64 +17,46 @@ impl Position {
     }
 }
 
-/// The instance (logical world partition) an object is in — Java
-/// `WorldObject.getInstanceId()`. The component is only present on objects that
-/// have left the overworld; its absence means instance 0 (the shared world).
-/// Two objects interact only when their instance ids match (G27).
+/// The instance an object is in. An object without this component is in the normal world.
+/// Objects only see each other in the same instance.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InstanceId(pub i32);
 
-/// Per-instance door open state (G27 Frintezza slice 2). Instance door copies
-/// carry their own open/closed flag instead of the global `geo.doors` atomic —
-/// concurrent instances of the same template toggle independently. Absent on
-/// the overworld boot doors (they follow the shared collision grid).
+/// Whether a door inside an instance is open. Each instance has its own doors, while the
+/// normal ones are in the shared collision grid.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct InstanceDoorOpen(pub bool);
 
-/// The world-region cell this object is registered in (Java
-/// `WorldObject._worldRegion`). Kept in sync with `Position` by the
-/// visibility/movement systems (Java `updateWorldRegion`/`switchRegion`) —
-/// visibility deltas and broadcast scoping compare this, never raw
-/// coordinates. Separate from `Position` because it changes on a different
-/// cadence (cell crossings) and has different readers (visibility, not math).
+/// The region of the world map in which this object is registered. It decides who can see
+/// it. It is updated whenever the position moves into another region.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RegionCell(pub (i32, i32));
 
-/// Java `Creature._seenCreatures` — the fire-once set behind
-/// `addCreatureSeeId`: creature object ids this watcher NPC has already
-/// noticed. Attached lazily by the creature-see sweep; a respawn (fresh
-/// entity) starts blank, like Java.
+/// The creatures that this NPC has already noticed, so that it reacts to each one only
+/// once.
 #[derive(Component, Debug, Default)]
 pub struct SeenCreatures(pub rustc_hash::FxHashSet<i32>);
 
-/// Collision cylinder (template `collision_radius`/`collision_height`) —
-/// reach/range gates and packet fields.
+/// The size of the creature. It counts for every distance between creatures.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Collision {
     pub radius: f64,
     pub height: f64,
 }
 
-/// An in-flight move — **present only while moving** (the stage-2 shape of
-/// Java's nullable `Creature._move`). Presence is the movement tick's sweep
-/// filter: the interpolation query visits only entities that carry this,
-/// instead of scanning 34.9k static NPCs' `None`s every 100 ms. Insert =
-/// `moveToLocation`, remove = arrival/stop/teleport/death.
+/// A movement in progress. Only present while moving, so the movement tick can skip
+/// everything that stands still.
 #[derive(Component, Debug, Clone, PartialEq)]
 pub struct Movement(pub crate::model::movement::MoveData);
 
-/// A move deferred on the path worker — **present only while waiting** for
-/// the `PathEvent` reply. `seq` is the request's sequence number: a reply
-/// with an older one is stale (superseded by a newer click) and is dropped.
-/// Java has no equivalent state — `CellPathFinding.findPath` runs
-/// synchronously inside `moveToLocation`.
+/// A movement that waits for its path. An answer with an older `seq` belongs to an earlier
+/// click and is ignored.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct PathWait {
     pub seq: u64,
 }
 
-/// Last position/heading the client reported via `ValidatePosition`
-/// (Java `Player._clientX/_clientY/_clientZ/_clientHeading`).
+/// The position that the client reported last.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct ClientPos {
     pub x: i32,
@@ -87,37 +65,23 @@ pub struct ClientPos {
     pub heading: i32,
 }
 
-/// `AbstractAI.isFollowing()` — an attack-follow toward `target_object_id` is
-/// registered (Java: the actor sits in `CreatureFollowTaskManager`'s
-/// `ATTACK_FOLLOW_CREATURES` map, put there by `startFollow`, taken out by
-/// `stopFollow`). Present only while the chase leg of an intent is running.
+/// The creature follows its target to attack it. `offset` is the distance chosen when this
+/// began, and it does not change while the creature follows.
 ///
-/// It carries the same payload Java's map value does — the follow range
-/// recorded **at the moment the follow started**, already shrunk by 100 for a
-/// target that was moving then. Java never refreshes it while the follow lives
-/// (`maybeMoveToPawn` returns early before reaching `startFollow` again), so
-/// neither does this.
-///
-/// The latch is what makes the 100-unit engage hysteresis in
-/// `combat::maybe_move_to_pawn` possible: Java widens the range gate by 100
-/// *only while following*.
+/// While this is present, the attack range is 100 larger. The attacker therefore does not
+/// start and stop all the time.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Following {
     pub target_object_id: i32,
     pub offset: i32,
 }
 
-/// The 2 s `notifyActionArrivedRevalidate` fired for a running follow: the
-/// next think reads the engage gate although the walk has not ended.
+/// A following creature has walked for 2 seconds. Its next step checks the attack range,
+/// although the walk has not ended.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct FollowRevalidate;
 
-/// `AbstractAI._target` / `_clientMovingToPawnOffset` / `_moveToPawnTimeout` —
-/// the throttle `moveToPawn` keeps so it neither re-paths nor re-broadcasts
-/// `MoveToPawn` more than once a second toward the same pawn at the same
-/// offset ("prevent possible extra calls to this function, also don't send
-/// movetopawn packets too often"). `_clientMoving` is the `Movement` component
-/// itself, so it is not duplicated here.
+/// What the last `MoveToPawn` packet said. The same packet is sent at most once a second.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct MoveToPawnState {
     pub target_object_id: i32,
@@ -133,11 +97,8 @@ pub struct MoveToPawnState {
 #[derive(Component, Debug, Clone)]
 pub struct MeteorPlaces(pub Vec<(i32, i32, i32)>);
 
-/// Java `Player._currentSkillWorldPosition` — the ground point stored by
-/// `RequestExMagicSkillUseGround` (ex 0x41) that a `targetType GROUND` cast
-/// aims at. **Never cleared, only overwritten** by the next ground cast
-/// (Java's field has exactly one setter call site); the channeling tick
-/// re-reads it, which is safe for the same reason.
+/// The place on the ground at which the player aimed a skill. It is never cleared, only
+/// replaced by the next one.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct GroundSkillTarget {
     pub x: i32,
@@ -145,42 +106,31 @@ pub struct GroundSkillTarget {
     pub z: i32,
 }
 
-/// Zone membership (Java `Creature._zones` narrowed to the loaded
-/// `ZoneKind`s) + the revalidation bookkeeping `Creature`/`Player` keep
-/// alongside it. Only players have it. `zones::has_zone_flag` looks up the
-/// zones of a pet or a servitor at its position instead.
+/// The zones in which a player stands. Pets and servitors do not have it:
+/// `zones::has_zone_flag` looks up their position.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct ZoneFlags {
-    /// OR of `ZoneKind::bit()`s the player currently stands in.
+    /// The kinds of zones the player is in, as bits of `ZoneKind::bit()`.
     pub mask: u8,
-    /// `Creature._lastZoneValidateLocation` — revalidation is skipped while
-    /// within 100 units of the last validated spot (movement calls it every
-    /// tick).
+    /// Where the zones were last checked. They are only checked again after 100 units.
     pub last_validate: (i32, i32, i32),
-    /// `Player._lastCompassZone` (`ExSetCompassZoneCode` value last sent).
-    /// Starts at 0 like Java's field default — 0 is not a valid zone code
-    /// (they run 0x08–0x0F), so the first revalidate always pushes the real
-    /// code. The client needs that initial push: without a valid code it
-    /// treats the zone as unknown and refuses to open the world map.
+    /// The last value sent with `ExSetCompassZoneCode`. It starts at 0, which is no valid
+    /// value, so the first one is always sent. Without it, the client does not open the
+    /// world map.
     pub last_compass: i32,
-    /// Whether the player currently stands in an *active* siege zone (its
-    /// castle's siege in progress). Tracked so `revalidateZone` can fire
-    /// `SiegeZone.onEnter`/`onExit` (combat-zone messages + the leave-flag) on
-    /// the transition — a `SiegeZone` is only a combat zone while active, which
-    /// the plain zone mask (membership only) can't express.
+    /// Whether the player stands in the zone of a running siege. When this changes, the
+    /// player is told about the combat zone.
     pub in_active_siege: bool,
-    /// The quest script zone (`addEnterZoneId`) the player last stood in,
-    /// 0 for none: quest `onEnterZone` hooks are edge-triggered off it.
+    /// The zone of a quest script in which the player stood last, or 0. The script runs
+    /// when this changes.
     pub quest_zone: i32,
-    /// Whether the player stood in an Olympiad stadium at the last
-    /// revalidate: `OlympiadStadiumZone.onEnter`/`onExit` fire on the change.
+    /// Whether the player stood in an Olympiad stadium at the last check.
     pub in_olympiad_stadium: bool,
 }
 
 impl Default for ZoneFlags {
     fn default() -> Self {
-        // A fresh player has no validated location yet — `i32::MIN` keeps the
-        // first revalidate from being skipped by the distance filter.
+        // `i32::MIN` is far from everything, so the first check always runs.
         Self {
             mask: 0,
             last_validate: (i32::MIN, i32::MIN, i32::MIN),
@@ -198,16 +148,12 @@ impl ZoneFlags {
     }
 }
 
-/// Java `Player._taskWater` — the drowning clock, present exactly while
-/// `Player.isInWater()` is true. Java holds a `ScheduledFuture` whose initial
-/// delay is the breath gauge and whose period is 1 s; the port keeps the tick
-/// the next damage beat is due on and lets
-/// [`game_loop::space::water`](crate::game_loop::space::water) sweep it, so "cancel the
-/// task" is just removing the component.
+/// Only present while the player is in water. It says when the player next takes damage
+/// from drowning.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct WaterTask {
-    /// `world.tick` the next 1 s drowning beat lands on. Seeded to
-    /// `now + breath`, so nothing happens at all until the gauge runs out.
+    /// The tick of the next damage from drowning. It starts when the breath runs out and
+    /// comes once per second.
     pub next_damage_tick: u64,
 }
 
@@ -220,10 +166,8 @@ pub struct RecentDescent {
     pub window_end_tick: u64,
 }
 
-/// `AdminDebug`'s per-GM visualizer state (`//debug doors|geodata|movement`):
-/// which draw loops are on, the anchor the last frame was drawn from (redraw
-/// after moving > 15 units, like Java's `PLAYER_*_LOCATIONS`), the door ids
-/// currently drawn (`PLAYER_SHOWN_DOORS`), and the last movement line state.
+/// What a GM currently sees with `//debug`: doors, geodata or movement. The drawing is
+/// repeated after moving more than 15 units.
 #[derive(Component, Debug, Clone, Default)]
 pub struct DebugDraw {
     pub doors: bool,

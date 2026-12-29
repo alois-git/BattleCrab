@@ -1,5 +1,4 @@
-//! Login-server section of `Config.java`, reading the same
-//! `config/LoginServer.ini` keys.
+//! The settings of `config/LoginServer.ini`.
 
 use commons::config::PropertiesParser;
 
@@ -31,24 +30,19 @@ pub struct LoginConfig {
     pub backup_database: bool,
     pub backup_path: String,
 
-    /// `InternalStatusBindAddress` — where the internal status channel listens.
-    /// **Loopback by default, and that is the security control**: the channel
-    /// has no authentication because the kernel will not route off-host traffic
-    /// to `127.0.0.1`. Widening this publishes account counts and server
-    /// topology to anything that can reach the port.
+    /// `InternalStatusBindAddress`: where the internal status channel listens. It has no
+    /// password, so it listens on loopback by default. A wider address shows the account
+    /// counts and the server list to anyone who can reach the port.
     pub internal_status_bind_address: String,
-    /// `InternalStatusPort` — `0` disables the channel entirely.
+    /// `InternalStatusPort`. 0 turns the channel off.
     pub internal_status_port: u16,
 }
 
 pub const LOGIN_CONFIG_FILE: &str = "dist/login/config/LoginServer.ini";
 
-/// The prefix of the path above: the login server addresses its files
-/// from the *repository root*, not from inside `dist/login`, which is why the
-/// systemd unit sets `WorkingDirectory` to the deployment root. Anything else
-/// that has to sit beside `LoginServer.ini` — `Logging.ini`, the `log/`
-/// directory — must be resolved against this, or it silently lands one or two
-/// levels up from the rest of the datapack.
+/// The folder of the login server's files, relative to the repository root. The login
+/// server is started from the root, so the paths of `Logging.ini` and `log/` must begin
+/// with this too.
 pub const LOGIN_ROOT: &str = "dist/login/";
 
 impl LoginConfig {

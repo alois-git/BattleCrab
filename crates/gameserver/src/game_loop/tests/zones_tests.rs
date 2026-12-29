@@ -62,9 +62,8 @@ fn melee_player_outside_peace_zone_starts_attack() {
     );
 }
 
-/// Hostile casts between players are refused while either side stands in a
-/// peace zone (`Enemy`/`EnemyOnly.java` → SM 2167), while friendly skills
-/// still land; revalidation pushes the peace compass code.
+/// Message 2167 refuses a harmful cast if either player is in a peace zone. Helpful skills
+/// still work.
 #[test]
 fn peace_zone_blocks_hostile_casts_between_players() {
     let (mut world, ..) = cast_test_world();
@@ -237,9 +236,7 @@ fn water_zone_flips_swim_state_and_speeds() {
     );
 }
 
-/// `SiegeZone.onEnter`/`onExit`: entering an active siege zone sends the
-/// combat-zone message (no flag while inside); leaving sends the exit message
-/// and raises the PvP flag, which then blinks out.
+/// There is no PvP flag inside the zone, but leaving it flags the player for a while.
 #[test]
 fn siege_zone_combat_messages_and_leave_flag() {
     use crate::model::components::combat::PvpState;
@@ -307,17 +304,8 @@ fn siege_zone_combat_messages_and_leave_flag() {
     );
 }
 
-/// Entering an active siege zone broadcasts the attackable relation both ways
-/// with everyone already in the zone — without it the client never shows
-/// combatants as attackable.
-///
-/// **The siege *icon* is a different question from attackability.** Java's
-/// `getRelation` sets INSIEGE off the viewer's own `_siegeState`, which only a
-/// registered participant has, while `isAutoAttackable` makes the whole active
-/// siege zone hostile (its "siege PvP zone" arm). So two clanless bystanders
-/// caught in the battlefield *are* attackable but carry **no** siege bits —
-/// which is what this asserts, and what the port used to get wrong by deriving
-/// the icon from the zone.
+/// Everyone in the zone of a running siege can be attacked. Only members of the registered
+/// clans also get the siege icon.
 #[test]
 fn siege_zone_broadcasts_attackable_relation_on_enter() {
     use crate::model::components::space::Position;
@@ -345,8 +333,7 @@ fn siege_zone_broadcasts_attackable_relation_on_enter() {
     world.set_player_region(3002, crate::world::region_of(5500, 0));
     zones::revalidate_zone(&mut world, 3002, false);
 
-    // (auto-attackable, relation bits) for the CT_0 RelationChanged about
-    // `about`: object, relation, auto-attackable, karma, pvp flag.
+    // Reads `RelationChanged` for one player as `(can be attacked, relation)`.
     let rc = |pkts: &[Vec<u8>], about: i32| -> Option<(u8, i32)> {
         pkts.iter().find_map(|p| {
             (p[0] == server_packets::opcodes::RELATION_CHANGED
@@ -437,12 +424,8 @@ fn siege_relation_carries_clan_leader_crown_bit() {
     );
 }
 
-/// CT_0 `UserInfo._relation`: `0x40` for a clan leader, `0x180` (sword) for a
-/// siege attacker, `0x80` (shield) for a defender — read off
-/// `getSiegeState()` (1 attacker, 2 defender), which `Siege.updatePlayerSiege
-/// StateFlags` sets on every online member of a registered clan. The port
-/// stores the castle id beside it (`siege_side`); the bits must follow the
-/// *state*, not the castle.
+/// The relation in `UserInfo` is 0x40 for a clan leader, 0x180 (sword) for an attacker and
+/// 0x80 (shield) for a defender.
 #[test]
 fn user_info_relation_follows_siege_state() {
     use crate::model::Player;
@@ -543,7 +526,7 @@ fn enter_world_sends_door_info_for_nearby_doors() {
     assert_eq!(so.len(), 1, "only the nearby door renders");
     assert_eq!(dsu.len(), 1);
     assert_eq!(door_packet_closed(so[0]), 1, "closed by default");
-    // CT_0 DoorInfo: object id, then the door template id.
+    // `DoorInfo`: the object id, then the door id.
     assert_eq!(i32::from_le_bytes(so[0][5..9].try_into().unwrap()), 9001);
 }
 
@@ -617,8 +600,7 @@ fn opened_door_auto_closes_after_close_time() {
     );
 }
 
-/// BY_TIME doors cycle on their own: closed → open after `closeTime`,
-/// open → closed after `openTime` (Java `TimerOpen`), forever.
+/// The door opens after `closeTime` and closes again after `openTime`.
 #[test]
 fn by_time_door_cycles() {
     let (mut world, ..) = test_world();
@@ -640,8 +622,7 @@ fn by_time_door_cycles() {
     assert!(world.geo.doors.is_open(9001), "cycle keeps running");
 }
 
-/// Static objects (town maps/thrones) render on enter world with CT_0's
-/// two-int `StaticObjectInfo`, scoped by region.
+/// Town maps and thrones are sent when they are near.
 #[test]
 fn enter_world_sends_static_object_info_nearby() {
     let (mut world, ..) = test_world();
@@ -677,7 +658,7 @@ fn enter_world_sends_static_object_info_nearby() {
         .filter(|p| p[0] == server_packets::opcodes::STATIC_OBJECT)
         .collect();
     assert_eq!(so.len(), 1, "only the nearby panel renders");
-    // CT_0 StaticObjectInfo: two ints — static object id, object id.
+    // `StaticObjectInfo`: the static object id, then the object id.
     assert_eq!(so[0].len(), 1 + 2 * 4);
     assert_eq!(
         i32::from_le_bytes(so[0][1..5].try_into().unwrap()),

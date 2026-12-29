@@ -15,7 +15,7 @@ use crate::model::siege::{Mercenary, SiegeSpawn};
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
-/// `ConfirmDlg.addTime(15000)` — the prompt auto-declines after 15 s.
+/// The question closes after 15 seconds.
 const CONFIRM_TIMEOUT_MS: i32 = 15_000;
 
 /// The mercenary appears a little above its ticket.
@@ -103,7 +103,6 @@ pub(crate) fn handle_confirm(world: &mut World, object_id: i32, accepted: bool) 
     });
     put_ticket_down(world, castle_id, item_id, spot);
 
-    // `player.destroyItem("Consume", item.getObjectId(), 1, null, false)`.
     let changes = crate::game_loop::items::destroy_item_by_id(world, object_id, item_id, 1);
     if !changes.is_empty() {
         inventory::send_inventory_update(world, object_id, changes);

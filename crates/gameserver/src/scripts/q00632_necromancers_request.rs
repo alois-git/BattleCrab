@@ -1,5 +1,4 @@
-//! Necromancer's Request (632) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00632_NecromancersRequest/Q00632_NecromancersRequest.java`.
+//! Quest 632: Necromancer's Request.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -43,7 +42,11 @@ const KILL_NPCS: [i32; HEARTS.len() + BRAINS.len()] = {
     let mut ids = [0; HEARTS.len() + BRAINS.len()];
     let mut i = 0;
     while i < ids.len() {
-        ids[i] = if i < HEARTS.len() { HEARTS[i].0 } else { BRAINS[i - HEARTS.len()].0 };
+        ids[i] = if i < HEARTS.len() {
+            HEARTS[i].0
+        } else {
+            BRAINS[i - HEARTS.len()].0
+        };
         i += 1;
     }
     ids
@@ -113,8 +116,22 @@ impl QuestScript for Q00632NecromancersRequest {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "31522-01.htm" } else { "31522-02.htm" }.into(),
-            state::STARTED => htmltext = if ctx.quest_items_count(VAMPIRE_HEART) >= 200 { "31522-05.htm" } else { "31522-04.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31522-01.htm"
+                } else {
+                    "31522-02.htm"
+                }
+                .into()
+            }
+            state::STARTED => {
+                htmltext = if ctx.quest_items_count(VAMPIRE_HEART) >= 200 {
+                    "31522-05.htm"
+                } else {
+                    "31522-04.htm"
+                }
+                .into()
+            }
             _ => {}
         }
         Some(htmltext)

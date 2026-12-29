@@ -1,16 +1,12 @@
-//! Port of `model/itemcontainer/Inventory` + `PlayerInventory`, scoped to G5:
-//! DB-backed item instances, the paperdoll, and the equip/unequip slot
-//! resolution ordinary gear exercises. Warehouse/trade/pickup/enchant/
-//! augmentation arrive with later milestones.
+//! The items a character owns: the bag, the equipped gear, and the other containers built
+//! on the same list (warehouse, freight, pet inventory, refund).
 
 use crate::data::item_data::kinds::ItemKind;
 use crate::data::item_data::{self, ItemData};
 use crate::db::ItemRow;
 
-/// Port of the `Inventory.PAPERDOLL_*` constants — the 32 equipment-slot
-/// indices of the paperdoll array. The numeric values are storage/DB indices
-/// (`items.loc_data`), **not** the client wire order; packets order slots via
-/// `PAPERDOLL_ORDER`.
+/// The equipment slots. The numbers are what `items.loc_data` stores. Packets list the
+/// slots in another order, see `PAPERDOLL_ORDER`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(usize)]
 pub enum PaperdollSlot {
@@ -48,12 +44,8 @@ pub enum PaperdollSlot {
     BroochJewel6 = 31,
 }
 
-/// `Inventory.PAPERDOLL_TOTALSLOTS`.
 pub const PAPERDOLL_TOTAL_SLOTS: usize = 32;
 
-/// A stored item, as it lives in `Inventory.items` (Java: `Item`). Elemental
-/// attributes and enchant-effect ids are later milestones — every item reports
-/// "none" for those until then.
 #[derive(Debug, Clone, Copy)]
 pub struct ItemInstance {
     pub object_id: i32,
@@ -64,9 +56,8 @@ pub struct ItemInstance {
     pub custom_type2: i32,
     pub mana_left: i32,
     pub time: i32,
-    /// CT_0 `Augmentation.getAugmentationId()`: `(stat34 << 16) + stat12`,
-    /// the value `item_augmentations.augAttributes` stores and the item
-    /// packets carry. `0` when unaugmented.
+    /// The two option ids packed into one number: `(stat34 << 16) + stat12`. 0 when the
+    /// item has no augmentation.
     pub augmentation_id: i32,
 }
 
@@ -85,11 +76,8 @@ impl ItemInstance {
         }
     }
 
-    /// A standalone instance with an enchant level, defaulted exactly like
-    /// [`Self::new`]. For the transient items that are serialized into a
-    /// packet without ever entering a container — a store row, a trade offer,
-    /// an auction's advertised reward — where the alternative is spelling the
-    /// eight zeroed fields out at the call site.
+    /// An item that exists only to be written into a packet, such as a line of a store or a
+    /// trade offer.
     pub(crate) fn detached(object_id: i32, item_id: i32, count: i64, enchant: i32) -> Self {
         Self {
             enchant_level: enchant,
@@ -97,33 +85,24 @@ impl ItemInstance {
         }
     }
 
-    /// Java `Item.isAugmented`.
     pub fn is_augmented(&self) -> bool {
         self.augmentation_id != 0
     }
 
-    /// The two option ids of the augmentation, `[stat12, stat34]` (CT_0
-    /// `AugmentationStatBonus`: `0x0000FFFF & id`, `id >> 16`). `[0, 0]` when
-    /// unaugmented.
+    /// The two option ids of the augmentation, or `[0, 0]` without one.
     pub fn augment_options(&self) -> [i32; 2] {
         augment_options(self.augmentation_id)
     }
 }
 
-/// CT_0 `AugmentationStatBonus`'s split of an augmentation id into its two
-/// option ids: `[0x0000FFFF & id, id >> 16]`.
+/// Splits an augmentation id into its two option ids.
 pub fn augment_options(augmentation_id: i32) -> [i32; 2] {
     [augmentation_id & 0xFFFF, augmentation_id >> 16]
 }
 
-/// One inventory mutation, as the Java `InventoryUpdate` change types
-/// (1 = added, 2 = modified, 3 = removed). The variant is decided at the
-/// mutation site, where the information lives: `addItem` knows whether it
-/// minted a fresh instance (`Added` — the client must create the slot) or
-/// grew an existing stack (`Modified`); `remove_item` knows whether the
-/// stack survived. Every variant carries a snapshot taken *after* the
-/// mutation — for `Removed` because the instance is gone from the list,
-/// for the others so the packet shows the post-change state.
+/// A change to one item, as `InventoryUpdate` reports it. Each variant holds a copy of the
+/// item after the change. The client creates a new slot only for `Added`, so a stack that
+/// grew must be `Modified`.
 #[derive(Debug, Clone, Copy)]
 pub enum ItemChange {
     Added(ItemInstance),
@@ -140,27 +119,21 @@ impl ItemChange {
     }
 }
 
-/// Port of `PlayerRefund`: the merchant buy-back window. Items sold to a
-/// merchant land here (Java `Config.ALLOW_REFUND`, on for this dist) and can
-/// be bought back at the same half-reference-price until the container
-/// overflows or the player logs out. Java never persists it (`restore()` is
-/// empty, `deleteMe` destroys the contents), so this component simply dies
-/// with the player entity.
+/// The items a player sold to a merchant and can still buy back at the price they were sold
+/// for. They are lost when the player logs out.
 #[derive(Debug, Clone, Default, bevy_ecs::component::Component)]
 pub struct Refund {
     items: Vec<ItemInstance>,
 }
 
 impl Refund {
-    /// Java `PlayerRefund` caps the container at 12 items, destroying the
-    /// oldest on overflow.
+    /// When a 13th item is sold, the oldest one is lost.
     const CAPACITY: usize = 12;
 
     pub fn items(&self) -> &[ItemInstance] {
         &self.items
     }
 
-    /// `PlayerRefund.addItem`: append, then drop the oldest past capacity.
     pub fn push(&mut self, item: ItemInstance) {
         self.items.push(item);
         if self.items.len() > Self::CAPACITY {
@@ -174,40 +147,21 @@ impl Refund {
     }
 }
 
-/// Port of `PlayerInventory`: the flat item list plus the paperdoll (indices
-/// into that list by `object_id`, mirroring Java's paperdoll array referencing
-/// the same `Item` objects).
+/// A list of items, plus the object id of the item in each equipment slot.
 #[derive(Debug, Clone, Default, bevy_ecs::component::Component)]
 pub struct Inventory {
     items: Vec<ItemInstance>,
     paperdoll: [Option<i32>; PAPERDOLL_TOTAL_SLOTS],
-    /// Item losses awaiting an audit record, as `(item_id, count_removed)`.
-    ///
-    /// Java records ownership changes down in `Item.setOwnerId`/`changeCount`,
-    /// which every path funnels through. This component cannot do that — it has
-    /// no access to `World`, so it cannot reach the config gate, the item names
-    /// or the owning player. Rather than route all ~43 callers of
-    /// [`Self::remove_item`] through a `World`-aware helper (borrow surgery at
-    /// every site, for an audit feature), the removal is *noted* here and
-    /// [`crate::game_loop::character::inventory::drain_item_audit`] turns it
-    /// into a record on the next tick, where the context exists.
-    ///
-    /// Only ever appended by the removal methods and drained by that function,
-    /// so an inventory nobody drains (mail attachments, which never call the
-    /// removal methods) cannot accumulate.
+    /// Items that were removed but not yet written to the item log, as `(item_id, count)`.
+    /// The inventory has no access to the config or the owner, so
+    /// [`crate::game_loop::character::inventory::drain_item_audit`] writes the log on the
+    /// next tick.
     pending_audit: Vec<(i32, i64)>,
-    /// Memoized `weight::total_load` so the periodic weight sweep only walks
-    /// inventories that changed. `false` (the default — a fresh or restored
-    /// inventory is unsettled) until the sweep computes and stores the load;
-    /// every count-mutating method clears it again. The funnel is closed:
-    /// `items` is private and only the five methods below change counts, and
-    /// the sweep re-derives and asserts the cache in debug builds.
+    /// Whether `cached_load` is up to date. Every method that changes a count clears it, so
+    /// the regular weight check only recounts inventories that changed.
     load_settled: bool,
     cached_load: i64,
-    /// CT_0 `OlympiadEnchantLimit` while the owner fights an olympiad match
-    /// (`isInOlympiadMode`), `None` otherwise. Kept here, next to the gear it
-    /// caps, so every stat pass that walks the paperdoll reads it, including
-    /// one after a mid-match equip. Never persisted.
+    /// `OlympiadEnchantLimit` while the owner fights an Olympiad match, otherwise `None`.
     olympiad_enchant_cap: Option<i32>,
 }
 
@@ -216,8 +170,8 @@ impl Inventory {
         Self::default()
     }
 
-    /// The memoized carried weight, `None` while a count change (or a fresh
-    /// restore) has it unsettled — the caller recomputes and [`Self::settle_load`]s.
+    /// The weight of all items, or `None` if it has to be computed again. The caller then
+    /// computes it and calls [`Self::settle_load`].
     pub fn cached_load(&self) -> Option<i64> {
         self.load_settled.then_some(self.cached_load)
     }
@@ -231,9 +185,7 @@ impl Inventory {
         self.olympiad_enchant_cap = cap;
     }
 
-    /// The enchant level the stat formulas read: CT_0 `Item.getOlyEnchantLevel`
-    /// and the olympiad leg of `IStatFunction.calcEnchantedItemBonus`, which
-    /// both cap the level at `OlympiadEnchantLimit` during a match.
+    /// The enchant level that counts for the stats. It is limited during an Olympiad match.
     pub fn stat_enchant_level(&self, item: &ItemInstance) -> i32 {
         match self.olympiad_enchant_cap {
             Some(cap) => item.enchant_level.min(cap),
@@ -241,9 +193,8 @@ impl Inventory {
         }
     }
 
-    /// Build from stored `items` rows (Java: `PlayerInventory.restore`). Rows
-    /// with `loc == "PAPERDOLL"` populate the paperdoll at `loc_data`; every
-    /// other row (currently just `"INVENTORY"`) lands in the flat item list.
+    /// Builds the inventory from `items` rows. Rows with the location `PAPERDOLL` are
+    /// equipped in the slot given by `loc_data`.
     pub fn from_rows(rows: &[ItemRow]) -> Self {
         let mut inv = Self::new();
         for r in rows {
@@ -270,16 +221,8 @@ impl Inventory {
         &self.items
     }
 
-    /// Java `PlayerInventory.getAvailableItems` — every **unequipped** instance
-    /// paired with its template, the shape each "pick items out of your bag"
-    /// window starts from (warehouse deposit, freight, mail attachments, trade,
-    /// private store).
-    ///
-    /// Equipped gear is excluded because Java's own accessor is
-    /// `!item.isEquipped()`; an instance whose `item_id` has no template is
-    /// dropped rather than shown untyped. Callers layer their own predicate on
-    /// top (tradable, freightable, priced, …) — that part genuinely differs per
-    /// window, the two filters here did not.
+    /// Every item that is not equipped, with its template. Items without a template are
+    /// left out.
     pub fn unequipped_with_templates<'a>(
         &'a self,
         data: &'a ItemData,
@@ -290,36 +233,18 @@ impl Inventory {
             .filter_map(|it| data.get(it.item_id).map(|t| (it, t)))
     }
 
-    /// Java `Inventory.getItemByItemId` — the first instance of `item_id`, or
-    /// `None` when the bag holds none.
-    ///
-    /// For a stackable this is *the* stack; for a non-stackable it is whichever
-    /// copy sorts first, which is what every caller wanted when it open-coded
-    /// `items().iter().find(|i| i.item_id == id)`.
+    /// The first item with this item id. For a stackable item this is the stack.
     pub fn first_of_item(&self, item_id: i32) -> Option<&ItemInstance> {
         self.items.iter().find(|i| i.item_id == item_id)
     }
 
-    /// Java `Inventory.getItemByObjectId` — one specific instance in this bag,
-    /// or `None` when it isn't here.
-    ///
-    /// The object-id counterpart of [`first_of_item`](Self::first_of_item), and
-    /// the shape every packet handler needs: the client names the instance it
-    /// acted on, and "not in this inventory" is the same refusal as "no such
-    /// item".
     pub fn by_object_id(&self, object_id: i32) -> Option<&ItemInstance> {
         self.items.iter().find(|i| i.object_id == object_id)
     }
 
-    /// Serialize the whole inventory to `items` rows for a persistence flush
-    /// (`PlayerSaveData`) — the inverse of [`from_rows`](Self::from_rows). An
-    /// equipped instance gets `loc="PAPERDOLL"` with `loc_data` = its paperdoll
-    /// slot (the lowest slot it occupies, matching how Java stores a
-    /// slot-spanning item under a single row). Plain inventory items get
-    /// `loc="INVENTORY"` with `loc_data` = their running position, so the
-    /// client's saved arrangement (`RequestSaveInventoryOrder` →
-    /// [`apply_inventory_order`](Self::apply_inventory_order)) survives relog —
-    /// `load_items` restores with `ORDER BY loc_data`.
+    /// Turns the inventory into `items` rows. An equipped item stores its lowest slot in
+    /// `loc_data`. The other items store their position there, so the order the player
+    /// arranged is kept after a new login.
     pub fn to_rows(&self) -> Vec<ItemRow> {
         let mut inv_order = 0i32;
         self.items
@@ -351,10 +276,8 @@ impl Inventory {
             .collect()
     }
 
-    /// The item instances currently occupying a paperdoll slot (Java: the
-    /// `isEquipped()` subset of `getItems()`). Each instance is returned once
-    /// even if it spans two slots (e.g. full armor covering chest + legs).
-    /// Used by `refresh_expertise_penalty` to scan equipped gear grades.
+    /// The equipped items. An item that covers two slots, like a full armor, is returned
+    /// once.
     pub fn equipped_items(&self) -> Vec<&ItemInstance> {
         let mut seen: Vec<i32> = Vec::new();
         let mut out = Vec::new();
@@ -374,16 +297,13 @@ impl Inventory {
         self.items.iter().find(|i| i.object_id == object_id)
     }
 
-    /// The `(item_id, count)` of the instance with this object id, if held
-    /// (Java `getInventory().getItemByObjectId(objId)`).
+    /// The item id and count of this item, if it is here.
     pub fn item_by_object_id(&self, object_id: i32) -> Option<(i32, i64)> {
         self.find(object_id).map(|i| (i.item_id, i.count))
     }
 
-    /// `Item.setEnchantLevel` on the first item of `item_id`; `false` if absent.
-    /// The enchant-scroll path is a later milestone, but a few systems already
-    /// read an item's enchant level as data — quest 421 reads a Dragonflute's
-    /// as its hatchling's level.
+    /// Sets the enchant level of the first item with this item id. Returns `false` if there
+    /// is none.
     pub fn set_item_enchant_level(&mut self, item_id: i32, level: i32) -> bool {
         match self.items.iter_mut().find(|i| i.item_id == item_id) {
             Some(item) => {
@@ -394,22 +314,15 @@ impl Inventory {
         }
     }
 
-    /// Apply a client `RequestSaveInventoryOrder` arrangement: reorder the
-    /// in-memory item list by the given `(object_id, order)` pairs so the new
-    /// order persists to `items.loc_data` on the next flush (memory-first — no
-    /// per-packet DB write). Items not named in `order` (e.g. equipped ones)
-    /// keep their relative position after the arranged ones (stable sort).
+    /// Sorts the items as the client asked (`RequestSaveInventoryOrder`). Items that are
+    /// not named, such as equipped ones, come last in their old order.
     pub fn apply_inventory_order(&mut self, order: &[(i32, i32)]) {
         let want: std::collections::HashMap<i32, i32> = order.iter().copied().collect();
         self.items
             .sort_by_key(|i| want.get(&i.object_id).copied().unwrap_or(i32::MAX));
     }
 
-    /// `PlayerInventory.addItem`: stacks onto an existing instance of the same
-    /// item id if the template says stackable (stackable items are always
-    /// `EtcItem`s, which `equip_item` refuses to equip, so there's no risk of
-    /// merging into an equipped instance), else adds a new instance. Returns
-    /// the resulting `object_id`.
+    /// Adds items and returns the object id of the stack or the new item.
     pub fn add_item(
         &mut self,
         catalog: &ItemData,
@@ -427,16 +340,14 @@ impl Inventory {
             return existing.object_id;
         }
         let mut inst = ItemInstance::new(object_id, item_id, count);
-        // Java's `Item` constructors stamp `_mana = _itemTemplate.getDuration()`
-        // on every freshly created instance — that (and only that) is what makes
-        // an item a shadow item. `-1` for everything else.
+        // Shadow items have a duration, which is their starting mana. All other items have
+        // -1.
         inst.mana_left = catalog.get(item_id).map_or(-1, |t| t.duration);
         self.items.push(inst);
         object_id
     }
 
-    /// Write back a shadow item's remaining mana (Java `Item._mana` after
-    /// `decreaseMana`). No-op if the object id is gone. See
+    /// Sets the remaining mana of a shadow item, see
     /// [`crate::game_loop::items::item_mana`].
     pub fn set_mana_left(&mut self, object_id: i32, mana_left: i32) {
         if let Some(it) = self.items.iter_mut().find(|i| i.object_id == object_id) {
@@ -444,22 +355,16 @@ impl Inventory {
         }
     }
 
-    /// Stamp an enchant level onto an instance already in the bag. No-op if the
-    /// object id is gone.
-    ///
-    /// Needed because the ordinary add path always creates at `+0`: a ground
-    /// pickup has to re-apply the level the dropped instance carried, which
-    /// Java gets for free by moving the instance instead of minting one.
+    /// Sets the enchant level of an item. Picking up a dropped item needs this, because
+    /// [`Self::add_item`] always creates items at +0.
     pub fn set_enchant_level(&mut self, object_id: i32, level: i32) {
         if let Some(it) = self.items.iter_mut().find(|i| i.object_id == object_id) {
             it.enchant_level = level;
         }
     }
 
-    /// Stamp a just-created item's Lucky-Lottery fields (Java `Item
-    /// .setCustomType1`/`setEnchantLevel`/`setCustomType2` on a fresh 4442
-    /// ticket): the round id and the two-word picked-number bitmask. No-op if the
-    /// object id is gone.
+    /// Writes the round and the picked numbers onto a new lottery ticket. The numbers are
+    /// stored as bits in the enchant level and the second custom type.
     pub fn set_lotto_fields(
         &mut self,
         object_id: i32,
@@ -474,8 +379,8 @@ impl Inventory {
         }
     }
 
-    /// Marks the collar of a pet that has a name (Java `setCustomType2(1)`).
-    /// `None` when there is nothing to change.
+    /// Marks the collar of a pet that has a name. Returns `None` when there is nothing to
+    /// change.
     pub fn mark_collar_of_named_pet(&mut self, collar_object_id: i32) -> Option<ItemInstance> {
         const HAS_NAMED_PET: i32 = 1;
         let collar = self
@@ -486,19 +391,11 @@ impl Inventory {
         Some(*collar)
     }
 
-    /// Insert an item preserving its enchant level (warehouse deposit/withdraw
-    /// transfers), stacking into an existing same-id stack when stackable. Unlike
-    /// [`add_item`](Self::add_item) — which always starts enchant 0 — this keeps
-    /// the moved instance's enchant.
+    /// Adds an item that moved here from another container and keeps its enchant level.
     ///
-    /// `mana` is the moved instance's remaining shadow-item mana. Java moves the
-    /// same `Item` object between containers, so its `_mana` rides along; here
-    /// the instance is rebuilt, so the caller has to carry it. Pass `-1` when
-    /// the item is genuinely new (server-generated adena, mail payouts) —
-    /// re-deriving it from the template instead would **refill** a worn shadow
-    /// weapon on every private-warehouse round trip, and the private warehouse
-    /// is the one container that accepts them (`Item.isDepositable`:
-    /// `isPrivateWareHouse || (isTradeable() && !isShadowItem())`).
+    /// `mana` is the remaining mana of a shadow item, or -1 for any other item. It must
+    /// come from the moved item: the template's duration would refill a used shadow weapon
+    /// each time it goes through the warehouse.
     pub fn insert_instance(
         &mut self,
         catalog: &ItemData,
@@ -523,17 +420,13 @@ impl Inventory {
         self.items.push(inst);
     }
 
-    /// Put a complete instance back (refund buy-back): merge into an existing
-    /// stack when stackable, otherwise re-add the instance as-is — keeping its
-    /// object id, enchant, augment, and remaining time. Returns the resulting
-    /// instance snapshot for the `InventoryUpdate`.
+    /// Puts back an item that was bought back. It keeps its object id, enchant level,
+    /// augmentation and remaining time, unless it joins an existing stack.
     pub fn restore_instance(&mut self, catalog: &ItemData, inst: ItemInstance) -> ItemInstance {
         *self.receive(catalog, inst).instance()
     }
 
-    /// Total count of an item id across all instances
-    /// (`Inventory.getInventoryItemCount` narrowed to no-enchant matching —
-    /// what `AbstractScript.getQuestItemsCount` calls).
+    /// How many items with this item id there are.
     pub fn count_of(&self, item_id: i32) -> i64 {
         self.items
             .iter()
@@ -542,20 +435,12 @@ impl Inventory {
             .sum()
     }
 
-    /// Destroy up to `count` of an item id (negative = all, Java
-    /// `takeItems`' clamp). Returns what happened per touched instance so the
-    /// caller can mirror it to the client (`InventoryUpdate`) and the DB.
+    /// Removes up to `count` items with this item id, or all of them if `count` is
+    /// negative. Returns what changed, for `InventoryUpdate`.
     ///
-    /// A destroyed instance is lifted off the paperdoll first, mirroring
-    /// Java's `Inventory.removeItem` ("Unequip item if equiped"). Worn items
-    /// *do* reach this path — a registered quest item can be equipment (Q229
-    /// `Test of Witchcraft` registers the Sword of Seal, a weapon, which
-    /// `exitQuest` then destroys while it is still in the player's hand). The
-    /// clearing alone is not enough: Java's `setPaperdollItem` also drops the
-    /// item's bonuses, recalculates stats and pushes `ExUserInfoEquipSlot`,
-    /// none of which a plain data component can do. Snapshot
-    /// [`Self::equipped_object_ids`] before calling and hand what this
-    /// unequipped to `game_loop::items::finish_equipped_item_destroyed`.
+    /// An equipped item is taken off, but its bonuses stay: the caller must read
+    /// [`Self::equipped_object_ids`] before the call and pass what was taken off to
+    /// `game_loop::items::finish_equipped_item_destroyed`.
     pub fn remove_item(&mut self, item_id: i32, count: i64) -> Vec<ItemChange> {
         self.load_settled = false;
         let mut remaining = if count < 0 { i64::MAX } else { count };
@@ -579,7 +464,7 @@ impl Inventory {
             removed_total += removed.count;
             self.paperdoll.iter_mut().for_each(|s| {
                 if *s == Some(removed.object_id) {
-                    *s = None; // Java `Inventory.removeItem`; see doc comment
+                    *s = None;
                 }
             });
             changes.push(ItemChange::Removed(removed));
@@ -590,9 +475,7 @@ impl Inventory {
         changes
     }
 
-    /// Takes the noted losses, leaving the buffer empty. Called by
-    /// [`crate::game_loop::character::inventory::drain_item_audit`] — see
-    /// [`Self::pending_audit`].
+    /// Takes the removed items out of [`Self::pending_audit`].
     pub fn take_pending_audit(&mut self) -> Vec<(i32, i64)> {
         std::mem::take(&mut self.pending_audit)
     }
@@ -603,18 +486,11 @@ impl Inventory {
         !self.pending_audit.is_empty()
     }
 
-    /// Destroy `count` of one specific instance by `object_id` (Java
-    /// `destroyItem(process, objectId, count, ...)`). Unlike
-    /// [`Self::remove_item`], which takes from any stack of an item id, this
-    /// targets exactly the named instance.
+    /// Removes `count` of exactly this item.
     ///
-    /// Refuses, returning `None` and changing nothing, when the instance is
-    /// missing, `count` is not positive or `count` is more than it holds (Java
-    /// `destroyItem` returns null there and the caller skips the line). Callers
-    /// that validate a client's list first and execute it afterwards rely on
-    /// this: a line repeated in the packet passes validation twice, and only
-    /// this refusal stops the second execution from moving items that were
-    /// never there.
+    /// Returns `None` and changes nothing if the item is missing or holds less than
+    /// `count`. Callers rely on this: a client can name the same item twice in one packet,
+    /// and both lines pass the first check.
     pub fn remove_by_object_id(&mut self, object_id: i32, count: i64) -> Option<ItemChange> {
         let idx = self.items.iter().position(|i| i.object_id == object_id)?;
         if count <= 0 || count > self.items[idx].count {
@@ -636,16 +512,11 @@ impl Inventory {
         Some(ItemChange::Removed(removed))
     }
 
-    /// The source half of CT_0 `ItemContainer.transferItem`: take `count` of
-    /// the instance `object_id` out of this container so it can go into
-    /// another. Returns this container's change and the moved part, a copy of
-    /// the instance holding `count` under `new_object_id`, so the enchant,
-    /// augmentation and shadow-item mana travel with it. `None`, with nothing
-    /// changed, when [`Self::remove_by_object_id`] refuses.
+    /// Takes `count` of an item out, to move it to another container. Returns the change
+    /// here and the part that moves, which keeps its enchant level, augmentation and mana.
     ///
-    /// The moved part always takes a new object id: containers are saved by
-    /// deleting and re-inserting their owner's rows, so the same id held by two
-    /// owners would collide until the giver is saved.
+    /// The moved part gets a new object id. Containers are saved one owner at a time, so
+    /// two owners with the same id would collide in the database.
     pub fn split_off(
         &mut self,
         object_id: i32,
@@ -680,10 +551,8 @@ impl Inventory {
         ItemChange::Added(item)
     }
 
-    /// The `PaperdollSlot` an item's `body_part` bitmask resolves to when
-    /// nothing else is equipped (`Inventory.getPaperdollIndex`, single-slot
-    /// cases only — the dual-slot/two-handed cases are resolved in
-    /// `equip_item`).
+    /// The slot for an item that fits in only one place. Rings, earrings and two-handed
+    /// weapons are handled in `equip_item`.
     pub(crate) fn primary_slot(body_part: i32) -> Option<PaperdollSlot> {
         use item_data::*;
         Some(match body_part {
@@ -709,18 +578,8 @@ impl Inventory {
         })
     }
 
-    /// Port of `PlayerInventory.equipItem`'s slot-conflict resolution, scoped
-    /// to what ordinary gear (and `initialEquipment.xml`) exercises. Returns
-    /// the `object_id`s whose paperdoll/unequipped state changed (for
-    /// `InventoryUpdate`). No-op if `object_id` isn't a known, equipable item.
-    /// Put ammunition in the left hand, bypassing the ordinary equip rules —
-    /// Java's `checkAndEquipAmmunition` calls `setPaperdollItem(PAPERDOLL_LHAND,
-    /// arrows)` directly rather than going through `equipItem`.
-    ///
-    /// Both of `equip_item`'s rules are wrong for ammunition: arrows are `Etc`
-    /// items (which it refuses outright), and its `SLOT_L_HAND` branch
-    /// *displaces a two-handed weapon* — which would unequip the very bow the
-    /// arrows are for.
+    /// Puts arrows or bolts in the left hand. `equip_item` cannot do this: it refuses such
+    /// items, and it would take off the bow to free the left hand.
     pub fn equip_ammunition(&mut self, object_id: i32) -> Vec<i32> {
         if self.find(object_id).is_none() {
             return Vec::new();
@@ -843,10 +702,8 @@ impl Inventory {
         changed
     }
 
-    /// Port of `PlayerInventory.unEquipItemInBodySlotAndRecord`. Accepts either
-    /// a `PaperdollSlot` index or a `SLOT_*` body-part bitmask (Java overloads
-    /// both); `SLOT_LR_HAND`/`SLOT_R_HAND` both clear `RHand`. Returns the
-    /// changed `object_id`s.
+    /// Empties a slot, given as a body part (`SLOT_*`). Returns the object ids that were
+    /// taken off.
     pub fn unequip_body_part(&mut self, body_part: i32) -> Vec<i32> {
         let slot = match body_part {
             item_data::SLOT_LR_HAND | item_data::SLOT_R_HAND => PaperdollSlot::RHand,
@@ -865,16 +722,8 @@ impl Inventory {
         self.clear(slot).into_iter().collect()
     }
 
-    /// The `UseItem` click-to-unequip path (Java: `Player.useEquippableItem`
-    /// resolves `Inventory.getSlotFromItem(item)` — the single-bit slot the
-    /// item is *actually* occupying, read off `item.getLocationSlot()` — and
-    /// only then calls `unEquipItemInBodySlotAndRecord`). Passing the item's
-    /// raw template body part straight to [`Self::unequip_body_part`] instead
-    /// is wrong for rings/earrings: their template body part is the combined
-    /// `SLOT_LR_EAR`/`SLOT_LR_FINGER` bitmask, which matches none of that
-    /// function's single-bit arms and silently no-ops. Since we already know
-    /// which exact `PaperdollSlot` the object id occupies, clear it directly
-    /// instead of re-deriving an ambiguous body-part value from it.
+    /// Takes off this item. It looks up the slot the item is in, because the body part of a
+    /// ring or earring names both sides and does not say which one it is.
     pub fn unequip_item(&mut self, object_id: i32) -> Vec<i32> {
         match self.paperdoll_slot_of(object_id) {
             Some(idx) => self.paperdoll[idx].take().into_iter().collect(),
@@ -882,9 +731,7 @@ impl Inventory {
         }
     }
 
-    /// Unequip by wire paperdoll index (`RequestUnEquipItem`'s `_slot` is
-    /// actually a body-part bitmask in Java too — kept as a thin alias so call
-    /// sites read naturally).
+    /// Empties the slot named by `RequestUnEquipItem`, which sends a body part.
     pub fn unequip_slot(&mut self, paperdoll_body_part: i32) -> Vec<i32> {
         self.unequip_body_part(paperdoll_body_part)
     }
@@ -913,39 +760,33 @@ impl Inventory {
         self.paperdoll[slot as usize].and_then(|oid| self.find(oid))
     }
 
-    /// The paperdoll index (`items.loc_data`) an `object_id` is equipped in,
-    /// if any. Used to persist character-creation results and runtime
-    /// equip/unequip changes.
+    /// The slot this item is equipped in, if any.
     pub fn paperdoll_slot_of(&self, object_id: i32) -> Option<usize> {
         self.paperdoll.iter().position(|s| *s == Some(object_id))
     }
 
-    /// Every object id currently sitting in a paperdoll slot. Snapshot this
-    /// *before* a destroy to learn which instances the removal unequipped —
-    /// see [`Self::remove_item`] for why that has to be driven by hand here
-    /// when Java gets it for free inside `Inventory.removeItem`.
+    /// The object ids of everything equipped. Read it before [`Self::remove_item`] to know
+    /// what the removal took off.
     pub fn equipped_object_ids(&self) -> Vec<i32> {
         self.paperdoll.iter().flatten().copied().collect()
     }
 
-    /// `getPaperdollObjectId` — 0 when the slot is empty.
+    /// 0 when the slot is empty.
     pub fn paperdoll_object_id(&self, slot: PaperdollSlot) -> i32 {
         self.paperdoll_item(slot).map_or(0, |i| i.object_id)
     }
 
-    /// `getPaperdollItemId` — 0 when the slot is empty.
+    /// 0 when the slot is empty.
     pub fn paperdoll_item_id(&self, slot: PaperdollSlot) -> i32 {
         self.paperdoll_item(slot).map_or(0, |i| i.item_id)
     }
 
-    /// `getPaperdollItemVisualId` — always 0 (appearance stones are a later
-    /// milestone).
+    /// Always 0, because items cannot change their appearance here.
     pub fn paperdoll_visual_id(&self, _slot: PaperdollSlot) -> i32 {
         0
     }
 
-    /// CT_0 `Inventory.getPaperdollAugmentationId` — the augmentation id of
-    /// the item equipped in `slot`, `0` when the slot is empty / unaugmented.
+    /// 0 when the slot is empty or the item has no augmentation.
     pub fn paperdoll_augmentation_id(&self, slot: PaperdollSlot) -> i32 {
         self.paperdoll_item(slot).map_or(0, |i| i.augmentation_id)
     }
@@ -956,21 +797,18 @@ impl Inventory {
         item.is_augmented().then_some(item.augmentation_id)
     }
 
-    /// Whether the item `object_id` is augmented (Java `Item.isAugmented`).
     pub fn is_augmented(&self, object_id: i32) -> bool {
         self.items
             .iter()
             .any(|i| i.object_id == object_id && i.is_augmented())
     }
 
-    /// Attach an augmentation to an item (Java `Item.setAugmentation`).
     pub fn set_augmentation(&mut self, object_id: i32, augmentation_id: i32) {
         if let Some(item) = self.items.iter_mut().find(|i| i.object_id == object_id) {
             item.augmentation_id = augmentation_id;
         }
     }
 
-    /// Remove an item's augmentation (Java `Item.removeAugmentation`).
     pub fn remove_augmentation(&mut self, object_id: i32) {
         if let Some(item) = self.items.iter_mut().find(|i| i.object_id == object_id) {
             item.augmentation_id = 0;
@@ -990,16 +828,12 @@ impl Inventory {
         Some(oid)
     }
 
-    /// Stamp an enchant level onto a specific item instance by object id —
-    /// Java `Item.setEnchantLevel` on a freshly created item (the
-    /// `Restoration`/`RestorationRandom` enchant-roll grants).
     pub fn set_item_enchant(&mut self, object_id: i32, level: i32) {
         if let Some(item) = self.items.iter_mut().find(|i| i.object_id == object_id) {
             item.enchant_level = level;
         }
     }
 
-    /// Sum of `count` for adena (`Inventory.getAdena`).
     pub fn adena(&self) -> i64 {
         self.items
             .iter()
@@ -1008,9 +842,7 @@ impl Inventory {
             .sum()
     }
 
-    /// `PlayerInventory.getNonQuestSize` — item count excluding quest items,
-    /// what the ordinary inventory-slot cap (`getInventoryLimit`) is checked
-    /// against, so quest rewards never crowd out bag space.
+    /// How many items count towards the normal slot limit. Quest items do not.
     pub fn non_quest_size(&self, catalog: &ItemData) -> usize {
         self.items
             .iter()
@@ -1018,8 +850,7 @@ impl Inventory {
             .count()
     }
 
-    /// `PlayerInventory.getQuestSize` — quest items are checked against
-    /// their own separate `getQuestInventoryLimit`, never the ordinary one.
+    /// How many quest items there are. They have their own limit.
     pub fn quest_size(&self, catalog: &ItemData) -> usize {
         self.items
             .iter()
@@ -1027,9 +858,8 @@ impl Inventory {
             .count()
     }
 
-    /// `Player.isInventoryUnder80(false)`: ordinary (non-quest) item count is
-    /// under 80% of `normal_limit` — the gate `ExtractableItems.useItem`
-    /// checks before granting reward items.
+    /// Whether fewer than 80 % of the slots are used, not counting quest items. A box can
+    /// only be opened then.
     pub fn is_under_80_percent(&self, catalog: &ItemData, normal_limit: i32) -> bool {
         (self.non_quest_size(catalog) as f64) <= (normal_limit as f64 * 0.8)
     }
@@ -1064,9 +894,7 @@ mod tests {
         }
     }
 
-    /// The audit note must state what actually left, not what was asked for.
-    /// Java records the real count change; a record saying 500 adena moved when
-    /// only 100 existed would be worse than no record.
+    /// The log must say how many items were really removed, not how many were asked for.
     #[test]
     fn the_pending_audit_note_is_what_actually_left() {
         let catalog = ItemData::from_templates(vec![armor(1, item_data::SLOT_CHEST)]);
@@ -1098,8 +926,7 @@ mod tests {
         );
     }
 
-    /// A removal that matches nothing must stay silent — an audit file full of
-    /// zero-count entries is how a real one stops being read.
+    /// Removing nothing must not write anything to the log.
     #[test]
     fn a_removal_that_finds_nothing_notes_nothing() {
         let mut inv = Inventory::new();
@@ -1263,16 +1090,6 @@ mod tests {
         assert_eq!(inv.paperdoll_slot_of(oid), None);
     }
 
-    /// `remove_item` lifts a destroyed instance off the paperdoll by itself —
-    /// Java `Inventory.removeItem`'s "Unequip item if equiped".
-    ///
-    /// Call sites used to run `unequip_item` first, guarded by
-    /// `paperdoll_slot_of(..).is_some()`. Both halves were dead: the guard
-    /// repeated the lookup `unequip_item` does internally, and `unequip_item`
-    /// repeated the clearing `remove_item` does one line later — less
-    /// thoroughly, since it frees only the first matching slot while the
-    /// removal frees every slot the instance occupies. This pins the behaviour
-    /// those call sites now lean on.
     #[test]
     fn removing_an_item_frees_its_paperdoll_slot() {
         let catalog = ItemData::from_templates(vec![weapon(1, item_data::SLOT_R_HAND)]);
@@ -1292,16 +1109,12 @@ mod tests {
     }
 }
 
-/// Port of the player's personal `Warehouse` (an `ItemContainer` at
-/// `ItemLocation.WAREHOUSE`). A flat item list — no paperdoll — so it reuses
-/// [`Inventory`]'s stacking add / remove / lookup logic. Persisted alongside the
-/// inventory (its rows carry `loc="WAREHOUSE"`), loaded by [`from_rows`].
+/// A player's private warehouse. Its rows have the location `WAREHOUSE`.
 #[derive(Debug, Clone, Default, bevy_ecs::component::Component)]
 pub struct Warehouse(pub Inventory);
 
 impl Warehouse {
-    /// Build from the character's `WAREHOUSE`-location item rows (non-paperdoll,
-    /// so they land in the flat list).
+    /// Builds the warehouse from the rows with the location `WAREHOUSE`.
     pub fn from_rows(rows: &[ItemRow]) -> Self {
         Self(Inventory::from_rows(rows))
     }
@@ -1317,8 +1130,7 @@ impl Warehouse {
         rows
     }
 
-    /// Serialize to `items` rows with `loc="CLANWH"` — the clan warehouse's
-    /// persistence location (`owner_id` = clan id, bound by the DB layer).
+    /// The rows of a clan warehouse, with the location `CLANWH`. Their owner is the clan.
     pub fn to_rows_clan(&self) -> Vec<ItemRow> {
         let mut rows = self.0.to_rows();
         for r in &mut rows {
@@ -1328,22 +1140,15 @@ impl Warehouse {
         rows
     }
 
-    /// Current item count (Java `ItemContainer.getSize`).
     pub fn size(&self) -> usize {
         self.0.items().len()
     }
 }
 
-/// A pet's inventory (Java `PetInventory` / `ItemLocation.PET`).
+/// The items a pet carries. Its rows have the location `PET` or `PET_EQUIP`.
 ///
-/// Java keys these rows by the **player-owner's** object id, not the pet's
-/// (`PetInventory.getOwnerId()` returns `_owner.getOwner().getObjectId()`), so
-/// they ride along with the character's items exactly like the warehouse does
-/// — the pet entity is transient, the rows are not.
-///
-/// A consequence worth knowing rather than "fixing": because the rows carry no
-/// per-pet discriminator, a player with two collars sees the *same* pet
-/// inventory on both pets. That is Java's behaviour on this dist.
+/// The rows belong to the player, not to the pet. A player with two collars therefore sees
+/// the same items on both pets.
 #[derive(Debug, Clone, Default, bevy_ecs::component::Component)]
 pub struct PetInventory(pub Inventory);
 
@@ -1365,13 +1170,8 @@ impl PetInventory {
         Self(Inventory::from_rows(&rows))
     }
 
-    /// Serialize to `items` rows: `loc="PET"` for carried items and
-    /// `loc="PET_EQUIP"` for worn ones, matching Java's
-    /// `PetInventory.getBaseLocation()`/`getEquipLocation()`.
-    ///
-    /// `Inventory::to_rows` already marks equipped rows `PAPERDOLL` with the
-    /// slot in `loc_data`; remapping the name preserves the slot, so a pet's
-    /// armour comes back **on** rather than in its bag.
+    /// Turns the inventory into `items` rows. Equipped items get the location `PET_EQUIP`
+    /// and keep their slot, so they are still equipped after a new login.
     pub fn to_rows(&self) -> Vec<ItemRow> {
         let mut rows = self.0.to_rows();
         for r in &mut rows {
@@ -1386,14 +1186,11 @@ impl PetInventory {
     }
 }
 
-/// The character's freight (Java `PlayerFreight` / `ItemLocation.FREIGHT`) —
-/// the account-package warehouse other characters send items *to*. Like
-/// [`Warehouse`] it's a flat, per-owner container persisted in the player's
-/// `items` rows (`loc="FREIGHT"`, `owner_id` = char id).
+/// Packages that other characters of the account sent to this one. Its rows have the
+/// location `FREIGHT`.
 ///
-/// The second field is CT_0's per-package location (`items.loc_data`): the
-/// freight location of the warehouse it was sent from (a town id, or the
-/// keeper's NPC id outside towns; 0 = collectable anywhere), by object id.
+/// The map says for each package where it can be collected: a town id, or the NPC id of the
+/// keeper outside towns. 0 means anywhere.
 #[derive(Debug, Clone, Default, bevy_ecs::component::Component)]
 pub struct Freight(pub Inventory, pub std::collections::HashMap<i32, i32>);
 
@@ -1424,15 +1221,13 @@ impl Freight {
         self.1.get(&object_id).copied().unwrap_or(0)
     }
 
-    /// CT_0 `PlayerFreight.isCollectableAt`: a package is collected at the
-    /// warehouse it was sent from; a package with no location, or a lookup
-    /// with no known warehouse, matches anywhere.
+    /// Whether a package can be collected here. An unknown location on either side matches
+    /// everything.
     pub fn is_collectable_at(&self, object_id: i32, location: i32) -> bool {
         let at = self.location_of(object_id);
         location == 0 || at == 0 || at == location
     }
 
-    /// CT_0 `PlayerFreight.hasPackagesAt`.
     pub fn has_packages_at(&self, location: i32) -> bool {
         self.0
             .items()
@@ -1440,9 +1235,8 @@ impl Freight {
             .any(|i| self.is_collectable_at(i.object_id, location))
     }
 
-    /// Add a package sent from `location`. A stackable item joins a stack
-    /// only at the same location (CT_0 `getItemByItemId` with a sending
-    /// location).
+    /// Adds a package sent from `location`. Items only stack with a package from the same
+    /// location.
     #[allow(clippy::too_many_arguments)]
     pub fn insert_at(
         &mut self,
@@ -1456,11 +1250,9 @@ impl Freight {
     ) {
         let stackable = catalog.get(item_id).is_some_and(|t| t.is_stackable);
         if stackable
-            && let Some(existing) = self
-                .0
-                .items
-                .iter_mut()
-                .find(|i| i.item_id == item_id && self.1.get(&i.object_id).copied().unwrap_or(0) == location)
+            && let Some(existing) = self.0.items.iter_mut().find(|i| {
+                i.item_id == item_id && self.1.get(&i.object_id).copied().unwrap_or(0) == location
+            })
         {
             existing.count += count;
             return;
@@ -1475,7 +1267,6 @@ impl Freight {
         }
     }
 
-    /// Current item count (Java `ItemContainer.getSize`).
     pub fn size(&self) -> usize {
         self.0.items().len()
     }

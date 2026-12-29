@@ -1,9 +1,5 @@
 //! Pending invite requests and the join/answer packet pair.
 
-// ---------------------------------------------------------------------------
-// Pending requests (Java `PartyRequest` / `_activeRequester`)
-// ---------------------------------------------------------------------------
-
 use super::PARTY_REQUEST_TIMEOUT_TICKS;
 use super::REQUEST_TIMEOUT_TICKS;
 use super::add_party_member;
@@ -90,7 +86,7 @@ pub(crate) fn clear_linked_request(world: &mut World, object_id: i32) -> Option<
     Some(req)
 }
 
-/// `ScheduledTask::RequestTimeout` — the invite went unanswered.
+/// Nobody answered the invitation in time.
 pub(crate) fn handle_request_timeout(world: &mut World, object_id: i32, seq: u64) {
     let stale = !world
         .objects
@@ -102,8 +98,7 @@ pub(crate) fn handle_request_timeout(world: &mut World, object_id: i32, seq: u64
     let Some(req) = take_request(world, object_id) else {
         return;
     };
-    // An answered-side timeout for a never-attached fresh party drops it
-    // (Java leaks the object to GC; our map needs the explicit remove).
+    // Nobody answered, so the party that was made for this invitation is deleted.
     if req.answerer
         && let RequestKind::PartyInvite { party_id } = req.kind
     {
@@ -121,10 +116,6 @@ pub(super) fn drop_party_if_unborn(world: &mut World, party_id: u32) {
         world.parties.remove(&party_id);
     }
 }
-
-// ---------------------------------------------------------------------------
-// Invite (`RequestJoinParty` → `AskJoinParty`)
-// ---------------------------------------------------------------------------
 
 pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(requestor) = world.player_oid(client_id) else {
@@ -161,9 +152,7 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
         );
         return;
     }
-    // Party-ban gate (Java `RequestJoinParty`, G31): a party-banned requestor
-    // can't invite, and a party-banned target can't be invited. CHARACTER-affect
-    // only (Java `isPartyBanned`).
+    // A player with a party ban can neither invite nor be invited.
     if crate::game_loop::moderation::punishment::is_party_banned(world, requestor) {
         crate::game_loop::helpers::send_message_to_player(
             world,
@@ -181,8 +170,7 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
         crate::game_loop::helpers::send_message_to_player(world, requestor, &msg);
         return;
     }
-    // CT_0: nobody can invite while blocking everything, nor invite a player
-    // who blocks everything.
+    // Whoever blocks all messages can neither invite nor be invited.
     let refusal = |oid: i32| {
         world
             .objects
@@ -207,9 +195,7 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
         );
         return;
     }
-    // Java `RequestJoinParty`: `BlockList.isBlocked(target, requestor)` — the
-    // *invitee's* list decides. The refusal names the target, so the requestor
-    // is told who is ignoring them.
+    // The invited player has blocked the other one.
     if crate::game_loop::social::chat::block_list::is_blocked(world, target, requestor) {
         send_sm_to_player(
             world,
@@ -239,8 +225,6 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
         );
         return;
     }
-    // CT_0 only lets two players of the same game *and side* group; Interlude
-    // matches are 1-vs-1, so any participant is refused.
     let in_olympiad = |oid: i32| crate::game_loop::olympiad::in_match(world, oid);
     if in_olympiad(target) || in_olympiad(requestor) {
         crate::game_loop::helpers::send_message_to_player(
@@ -252,8 +236,7 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
     }
     // (Event-registration guards skipped.)
 
-    // Java sends "C1 has been invited" before the create/add branches — a
-    // later guard failing still leaves this on the requestor's screen.
+    // The message comes even if the invitation fails below.
     send_sm_to_player(
         world,
         requestor,
@@ -263,8 +246,8 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
 
     match world.objects.get_component::<PartyRef>(&requestor).copied() {
         None => {
-            // `createNewParty`: the Party exists from the invite on, but the
-            // requestor only links to it (`setParty`) when the target accepts.
+            // The new party exists from now on, but the inviting player only joins it when
+            // the other one accepts.
             let Some(rule) = LootRule::from_id(pkt.loot_rule_id) else {
                 return;
             };
@@ -343,10 +326,6 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
     }
 }
 
-// ---------------------------------------------------------------------------
-// Answer (`RequestAnswerJoinParty` → `JoinParty` + `addPartyMember`)
-// ---------------------------------------------------------------------------
-
 pub(crate) fn handle_request_answer_join_party(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -369,8 +348,7 @@ pub(crate) fn handle_request_answer_join_party(world: &mut World, client_id: u32
     if !world.parties.contains_key(&party_id) {
         return;
     }
-    // Java: a requestor who meanwhile joined a *different* party voids the
-    // request.
+    // The player who invited has joined another party in the meantime.
     if world
         .objects
         .get_component::<PartyRef>(&requestor)
@@ -398,13 +376,12 @@ pub(crate) fn handle_request_answer_join_party(world: &mut World, client_id: u32
             send_sm_to_player(world, player, sm_ids::THE_PARTY_IS_FULL, &[]);
             send_sm_to_player(world, requestor, sm_ids::THE_PARTY_IS_FULL, &[]);
         } else {
-            // First accept binds the leader (`requestor.setParty(party)`).
+            // The first member has accepted, so the leader joins the party too.
             if !world.objects.has_component::<PartyRef>(&requestor) {
                 world.objects.add_components(&requestor, PartyRef(party_id));
             }
             add_party_member(world, party_id, player);
-            // Java `RequestAnswerJoinParty`: if the inviter runs a matching
-            // room, the new party member joins that room too (G30).
+            // If the player who invited is in a party room, the new member joins it too.
             super::rooms::on_party_invite_accepted(world, requestor, player);
         }
     } else {

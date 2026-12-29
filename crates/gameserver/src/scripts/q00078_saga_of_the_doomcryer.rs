@@ -1,6 +1,6 @@
-//! Saga of the Doomcryer (78) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00078_SagaOfTheDoomcryer/Q00078_SagaOfTheDoomcryer.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 78: Saga of the Doomcryer.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00078_SagaOfTheDoomcryer",
         description: "Saga of the Doomcryer",
         html_dir: "quests/Q00078_SagaOfTheDoomcryer",
-        npc: [31336, 31624, 31589, 31290, 31642, 31646, 31649, 31650, 31654, 31655, 31657, 31290],
-        items: [7080, 7539, 7081, 7493, 7276, 7307, 7338, 7369, 7400, 7431, 7101, 0],
+        npc: [
+            31336, 31624, 31589, 31290, 31642, 31646, 31649, 31650, 31654, 31655, 31657, 31290,
+        ],
+        items: [
+            7080, 7539, 7081, 7493, 7276, 7307, 7338, 7369, 7400, 7431, 7101, 0,
+        ],
         mob: [27295, 27227, 27285],
         guardian: 27216,
         class_id: 116,

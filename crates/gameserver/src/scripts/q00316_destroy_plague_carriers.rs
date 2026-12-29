@@ -1,5 +1,4 @@
-//! Destroy Plague Carriers (316) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00316_DestroyPlagueCarriers/Q00316_DestroyPlagueCarriers.java`.
+//! Quest 316: Destroy Plague Carriers.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

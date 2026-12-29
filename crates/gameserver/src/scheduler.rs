@@ -1,25 +1,13 @@
-//! One-shot timer scheduler — the Rust replacement for the ~300
-//! `ThreadPool.schedule(runnable, delay)` call sites (THREADING_MODEL §2).
+//! Runs tasks at a later tick.
 //!
-//! Entries are keyed by the tick they fire on and **capture object IDs, never
-//! references**. When a timer fires and its target is already gone, the task is
-//! a no-op — exactly the effect Java gets from the `isDead()`/null checks inside
-//! each runnable.
+//! A task holds object ids and no references. If its target is gone when it fires, nothing
+//! happens.
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
-/// A millisecond duration, in whichever integer type it arrived as.
-///
-/// Java measures every delay in `long` ms; the port receives them as `i64`
-/// (`now_millis` arithmetic), `u64` (constants and elapsed spans) or `i32`
-/// (datapack attributes and config keys). A single concrete parameter type
-/// makes callers cast to fit it, and the casts are where the bugs live —
-/// `castle` carried a real `rate.min(i32::MAX as i64) as i32`.
-///
-/// `Into<u64>` cannot express this: `i32` and `i64` do not implement it, and
-/// they are the two most common cases. Negative means "already due" rather
-/// than a huge unsigned number, so the signed impls clamp at zero.
+/// A duration in milliseconds as `i32`, `i64` or `u64`. Negative values count as 0, which
+/// means that the time is already over.
 pub(crate) trait Millis: Copy {
     fn to_millis(self) -> u64;
 }
@@ -44,11 +32,8 @@ macro_rules! impl_millis {
 impl_millis!(signed: i32, i64, isize);
 impl_millis!(unsigned: u32, u64, usize);
 
-/// Round a millisecond duration up to whole 100 ms ticks.
-///
-/// Rounding **up** is the rule everywhere: a delay landing mid-tick fires on
-/// the following one, never early. `0` is therefore `0` — "this tick" — so a
-/// caller that must not fire before the next tick says `.max(1)` itself.
+/// Converts milliseconds to ticks of 100 ms, rounded up so that nothing happens too early.
+/// 0 stays 0, which means this tick. Use `.max(1)` if the task must wait for the next one.
 pub(crate) fn ms_to_ticks<T: Millis>(ms: T) -> u64 {
     ms.to_millis().div_ceil(100)
 }
@@ -63,29 +48,24 @@ pub enum RainbowSpringsEvent {
     SulfurPulse { arena: usize, pulses_left: u8 },
 }
 
-/// A scheduled unit of work. Grows one variant per Java `schedule(...)` site as
-/// milestones land; for now it only carries the id-capturing shape and a test
-/// hook, so the loop and heap can be exercised before any real tasks exist.
+/// What the scheduler can run.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ScheduledTask {
     /// Placeholder used by tests and as the template for real tasks.
     Noop {
         object_id: i32,
     },
-    /// `Creature.moveToLocation`'s 2 s `notifyActionArrivedRevalidate` on a
-    /// chase leg longer than 3 s.
+    /// Checks a chase again after 2 seconds if the way takes longer than 3 seconds.
     ArrivedRevalidate {
         object_id: i32,
     },
     /// The `//server_shutdown|restart` countdown beat (announce marks + the
     /// final `Shutdown::request`).
     ServerShutdownTick,
-    /// `ServerRestartManager`'s scheduled restart moment: begin the countdown
-    /// and re-arm for the next slot.
+    /// A planned restart of the server: starts the countdown and plans the next one.
     ServerRestartSchedule,
-    /// `Player.dismount()`'s 1.5 s post-dismount `broadcastUserInfo()`, armed
-    /// only when there is water below — the client needs the swim speeds once
-    /// the rider has actually gone under.
+    /// Sends the player's data 1.5 seconds after dismounting over water. Only then is the
+    /// player in the water, and the client needs the swim speeds.
     DismountWaterUserInfo {
         object_id: i32,
     },
@@ -93,8 +73,7 @@ pub enum ScheduledTask {
     SiegeWyvernDismount {
         object_id: i32,
     },
-    /// `//debug doors|geodata|movement` redraw beats (Java `AdminDebug`'s
-    /// per-player fixed-rate tasks: 3000/1500/100 ms).
+    /// Redraws what `//debug doors`, `//debug geodata` and `//debug movement` show.
     DebugDoorTick {
         object_id: i32,
     },
@@ -104,22 +83,19 @@ pub enum ScheduledTask {
     DebugMoveTick {
         object_id: i32,
     },
-    /// Java `Servitor.run()` — the 5-second summon-upkeep tick: lifetime
-    /// countdown, periodic item consumption, the remain-time packet and the
-    /// far-from-owner leash. Reschedules itself while the servitor lives.
+    /// Runs every 5 seconds for a servitor: counts down its lifetime, consumes its items,
+    /// sends the remaining time and calls it back if it is too far from its owner.
     ServitorLifeTick {
         servitor_oid: i32,
     },
-    /// `ItemManaTaskManager`'s 60-second beat for one worn shadow item: burn a
-    /// point of mana, warn at 10/5/1, and unequip+destroy at 0. Java keys the
-    /// manager by `Item` object and re-adds from `decreaseMana`; here the
-    /// entry is (owner, item object id) and re-arms the same way.
-    /// See [`crate::game_loop::items::item_mana`].
+    /// Takes one point of mana from a worn shadow item every 60 seconds. The player is
+    /// warned at 10, 5 and 1, and the item is destroyed at 0. See
+    /// [`crate::game_loop::items::item_mana`].
     ItemManaTick {
         player_object_id: i32,
         item_object_id: i32,
     },
-    /// A grand boss's respawn window elapsing (Java's `*_unlock` quest timer).
+    /// A grand boss may come back.
     GrandBossRespawn {
         boss_id: i32,
     },
@@ -129,8 +105,8 @@ pub enum ScheduledTask {
         list_id: i32,
         item_id: i32,
     },
-    /// `RequestPreviewItem`'s `RemoveWearItemsTask` — the try-on outfit wears
-    /// off and the client is told to redraw the real one.
+    /// The outfit from the try-on window comes off, and the client shows the real one
+    /// again.
     RemoveWornPreview {
         player_oid: i32,
     },
@@ -148,16 +124,11 @@ pub enum ScheduledTask {
     StoreGrandBosses,
     /// Raid bosses that strayed may be teleported home.
     RaidBossHomeCheck,
-    /// A one-shot "delete this NPC after N ms" — Java's
-    /// `startQuestTimer("DESPAWN…", delay, npc, null)` / `deleteMe` pattern for
-    /// quest-spawned actors on a lifespan (quest 421's Soul of Tree Guardian
-    /// ambush). A no-op if the NPC is already gone, like every dead-id task here.
+    /// Removes an NPC that lives only for a limited time.
     DespawnNpc {
         npc_oid: i32,
     },
-    /// Boats: CT_0 `BoatManager.BoatRoute.run` — execute the boat's current
-    /// station (its next announcement action, departure delay, dock wait or
-    /// departure). Scheduled by the boat's own previous step.
+    /// The next step of a boat: an announcement, the departure or the wait at the dock.
     BoatEngine {
         boat_object_id: i32,
     },
@@ -169,22 +140,19 @@ pub enum ScheduledTask {
     /// Olympiad: look at the clock every second and do what is due (match hours,
     /// new matches, weekly points, the end of the season).
     OlympiadTick,
-    /// Olympiad: the pre-fight ceremony step (Java `OlympiadGameTask`'s teleport
-    /// + battle countdowns) — announce, teleport, or start the fight.
+    /// The next step before an Olympiad match: a countdown message, the teleport or the
+    /// start of the fight.
     OlympiadCountdown {
         arena: usize,
         step: usize,
     },
-    /// Olympiad: poll a running match (Java `OlympiadGameTask`) — resolve it on
-    /// a death/disconnect or the battle timeout, otherwise keep watching.
+    /// Checks whether an Olympiad match is over because of a death, a disconnect or the
+    /// time limit.
     OlympiadMatchTick {
         arena: usize,
     },
-    /// Instances (G27): tear down an instance if it is still empty after its
-    /// `<time empty>` grace period.
-    /// `Instance.onDeath`'s eject task: expel a player still dead inside an
-    /// instance `EjectDeadPlayerTime` minutes later. Never cancelled — it
-    /// re-reads the death state when it fires, as Java's does.
+    /// Sends a player out of an instance if they are still dead `EjectDeadPlayerTime`
+    /// minutes after dying.
     InstanceEjectDead {
         player_object_id: i32,
     },
@@ -202,13 +170,11 @@ pub enum ScheduledTask {
         player_object_id: i32,
         seq: u64,
     },
-    /// CT_0 `FishingChampionshipManager.finishChamp`: the week closes. `seq`
-    /// tells the live schedule from a replaced one.
+    /// The week of the Fishing Championship ends. A task with an old `seq` does nothing.
     FishingChampionshipFinish {
         seq: u64,
     },
-    /// CT_0 `RaidBossPointsManager.resetRaidPoints`: the daily 05:00 check
-    /// that wipes the raid points on the first of the month.
+    /// Runs daily at 05:00 and clears the raid points on the first day of the month.
     RaidPointsReset,
     /// A player's cubic checks whether someone needs healing, or disappears at
     /// the end of its time.
@@ -218,88 +184,64 @@ pub enum ScheduledTask {
         /// does nothing.
         cubic_oid: i32,
     },
-    /// Java `Pet.FeedTask` — a fixed 10 s period that burns food and
-    /// auto-eats from the pet's own inventory when it gets hungry.
+    /// Runs every 10 seconds for a pet: it gets hungrier and eats from its own inventory
+    /// when needed.
     PetFeedTick {
         pet_oid: i32,
     },
-    /// `ai/areas/BeastFarm/BabyPets`' `HEAL` timer — a 5 s repeat that gives a
-    /// Baby Buffalo/Kookaburra/Cougar its chance to heal its owner. Keyed by
-    /// the pet and self-cancelling once it is no longer out.
+    /// Runs every 5 seconds for a Baby Buffalo, Kookaburra or Cougar, which may then heal
+    /// its owner. Ends when the pet is gone.
     BabyPetHealTick {
         pet_oid: i32,
     },
-    /// Java `PetFeedTask` — the *rider's* copy of the same 10 s clock: a mount
-    /// burns feed while ridden and force-dismounts when the bar empties. Keyed
-    /// by the rider, and self-cancelling once they are no longer mounted.
+    /// Runs every 10 seconds for a rider: the mount gets hungrier and throws the rider off
+    /// when it has no food left. Ends when the player dismounts.
     MountFeedTick {
         player_oid: i32,
     },
-    /// `SkillCaster.run` phase 1 (`launchSkill`), fires `_hitTime` ms after
-    /// `startCasting`. The skill/target live in the player's `CastState`;
-    /// `cast_seq` must match it or the task is stale (aborted/replaced cast)
-    /// and no-ops — the heap-free abort mechanism, same dead-id contract as
-    /// everything else here.
+    /// The first part of a cast is over, and the skill is launched. If `cast_seq` does not
+    /// match the player's `CastState`, that cast was aborted and nothing happens.
     SkillLaunch {
         player_object_id: i32,
         cast_seq: u64,
     },
-    /// `SkillCaster.run` phase 2 (`finishSkill`), fires `_cancelTime` ms
-    /// after the launch: consume MP/HP, apply effects.
+    /// The second part of a cast: takes MP and HP and applies the effects.
     SkillFinish {
         player_object_id: i32,
         cast_seq: u64,
     },
-    /// `SkillCaster.run` end (`stopCasting(false)`), fires `_coolTime` ms
-    /// after the finish: the cast slot frees up.
+    /// The cast is over after its cool time, and the character can cast again.
     CastEnd {
         player_object_id: i32,
         cast_seq: u64,
     },
-    /// One `SkillChannelizer.run()` tick of a `CA1` cast (G19,
-    /// PLAN_G19_GROUND_CHANNELING.md): MP upkeep, re-sweep, apply the
-    /// CHANNELING effect scope. Re-schedules itself while the cast (matched
-    /// by `cast_seq`, same stale contract as the other cast phases) lives —
-    /// `stop_casting` removing the `Casting` component is Java's
-    /// `stopChanneling`.
+    /// Runs repeatedly while a skill is channeled: takes MP, looks for targets again and
+    /// applies the channeling effects. Ends when `cast_seq` no longer matches the cast.
     ChannelingTick {
         player_object_id: i32,
         cast_seq: u64,
     },
-    /// An `EffectPoint` totem's fixed-rate `union_skill` cast (G19,
-    /// PLAN_G19_SYMBOLS.md). Re-schedules itself while the totem lives; a
-    /// dead/despawned totem ends the series (Java cancels the task in
-    /// `deleteMe`).
+    /// Runs repeatedly for a totem on the ground, which casts its skill each time. Ends
+    /// when the totem is gone.
     EffectPointCast {
         npc_oid: i32,
     },
-    /// `Npc.scheduleDespawn` for an `EffectPoint` totem — the seal's 15 s
-    /// lifetime running out.
+    /// A totem on the ground disappears after its time.
     EffectPointDespawn {
         npc_oid: i32,
     },
-    /// `BuffFinishTask`: an active buff's `abnormalTime` has elapsed.
+    /// The time of a buff is over.
     BuffExpire {
         player_object_id: i32,
         skill_id: i32,
     },
-    /// Java `Player.updateAbnormalVisualEffects`'s `_abnormalVisualEffectTask`:
-    /// resend the character's visual-effect list **50 ms later**, never inline.
-    /// The delay is load-bearing — after a model swap (mount, dismount,
-    /// transform) the client rebuilds the actor and drops its per-actor visual
-    /// state, so a list arriving in the same batch as the swap is discarded
-    /// along with the old actor. Java leans on the same delay: the call at the
-    /// end of `Transform.onTransform` carries the comment "you need to
-    /// broadcast this to trigger the transformation client-side".
+    /// Sends a character's visual effects 50 ms later. After a change of the model (mount,
+    /// dismount, transformation), the client drops the effects it gets at the same time.
     RefreshVisuals {
         object_id: i32,
     },
-    /// A `DamOverTime` effect's periodic tick (Java `EffectTickTask`, armed by
-    /// `BuffInfo` via `scheduleAtFixedRate` at `ticks * EFFECT_TICK_RATIO` ms).
-    /// Deals the per-tick poison/bleed damage from `caster` to `target` and
-    /// reschedules itself; a no-op that stops the chain once the buff instance
-    /// that armed it is gone (expired, removed, or replaced by a recast) or the
-    /// target is dead — the same dead-id/`isDead` contract as everything here.
+    /// Runs repeatedly for poison, bleeding and similar effects and deals their damage.
+    /// Ends when the effect is gone or was replaced, or the target is dead.
     DamOverTimeTick {
         caster: i32,
         target: i32,
@@ -307,20 +249,16 @@ pub enum ScheduledTask {
         skill_level: i32,
         buff_instance_id: u64,
     },
-    /// `CreatureAttackTaskManager.onHitTimeNotDual` — one auto-attack swing
-    /// landing. The hit was rolled at swing start (Java
-    /// `generateAttackTargetData`) and rides along; attacker/target death or
-    /// disappearance before it fires makes it a no-op (Java's `isDead` /
-    /// dead-ref checks inside the task).
+    /// An auto-attack hits its target. Whether it hits and how hard was rolled when the
+    /// swing started. Nothing happens if one of the two is dead or gone.
     AttackHit {
         attacker: i32,
         target: i32,
         damage: i32,
         miss: bool,
         crit: bool,
-        /// The attacker's `AttackState::swing_seq` when this hit was queued.
-        /// A mismatch at fire time means the swing was aborted (Java cancels
-        /// the task outright; see the field's own doc comment).
+        /// The attacker's `AttackState::swing_seq` when the swing started. Another value
+        /// now means that the swing was aborted.
         swing_seq: u64,
     },
     /// The Rust `EVT_READY_TO_ACT`: a player's swing period ended
@@ -335,16 +273,13 @@ pub enum ScheduledTask {
         player_oid: i32,
         seq: u64,
     },
-    /// A scripted `npc.doDie(null)` on a timer — Java's "suicide" event. Not
-    /// `DespawnNpc`: dying plays the death animation and leaves a corpse that
-    /// decays, where a despawn makes the NPC blink out.
+    /// Kills an NPC, which leaves a corpse. [`DespawnNpc`](Self::DespawnNpc) just removes
+    /// it.
     NpcSuicide {
         npc_oid: i32,
     },
-    /// An NPC's swing period ended (`CreatureAttackTaskManager` re-firing at the
-    /// weapon's attack rate): re-run the AI think so it swings again without
-    /// waiting for the coarse 1 s `AttackableAI` tick. A no-op if the NPC has
-    /// died, lost the target, or left attack reach.
+    /// An NPC can attack again. This lets it think at once instead of at its next turn,
+    /// which comes once per second.
     NpcAttackReady {
         npc_oid: i32,
     },
@@ -352,13 +287,13 @@ pub enum ScheduledTask {
     NpcDecay {
         npc_object_id: i32,
     },
-    /// A `dbSave` raid boss whose persisted respawn time came due — see
-    /// [`crate::game_loop::boss_respawn`]. Carries the spawn definition index
-    /// rather than an object id: the boss isn't in the world yet.
+    /// A raid boss whose respawn time is saved (`dbSave`) comes back. The task names its
+    /// spawn line and not an object id, because the boss is not in the world yet. See
+    /// [`crate::game_loop::boss_respawn`].
     BossRespawn {
         spawn_ref: (usize, usize, usize),
     },
-    /// A leader's killed minion is due back — see [`crate::game_loop::npc::minions`].
+    /// A minion comes back to its leader. See [`crate::game_loop::npc::minions`].
     MinionRespawn {
         master_object_id: i32,
         minion_npc_id: i32,
@@ -381,30 +316,25 @@ pub enum ScheduledTask {
     GroundItemDecay {
         item_object_id: i32,
     },
-    /// `RespawnTaskManager` → `Spawn.respawnNpc`: re-run the spawn line the
-    /// dead NPC came from (indices into `GameData.spawn_data`).
+    /// Spawns an NPC again after its death, from its line in `GameData.spawn_data`.
     NpcRespawn {
         spawn_idx: usize,
         group_idx: usize,
         npc_idx: usize,
     },
-    /// A leader-requested clan dissolution came due (`ClanTable.
-    /// scheduleRemoveClan`): destroy the clan if `dissolving_expiry_time` is
-    /// still set (a `recover_clan` zeroes it → no-op). Re-armed at boot from
-    /// the persisted stamp.
+    /// The leader's request to dissolve the clan is due. Nothing happens if the request was
+    /// cancelled, because `dissolving_expiry_time` is then 0. Boot schedules it again.
     ClanDissolve {
         clan_id: i32,
     },
-    /// A party/friend invite went unanswered (Java `PartyRequest.
-    /// scheduleTimeout` / `_requestExpireTime`): clear the player's
-    /// `PendingRequest` if `seq` still matches.
+    /// A party or friend invitation was not answered in time. Clears the player's
+    /// `PendingRequest` if `seq` matches.
     RequestTimeout {
         object_id: i32,
         seq: u64,
     },
-    /// The 12 s `PartyMemberPosition` broadcast (Java's per-party
-    /// `_positionBroadcastTask`); reschedules itself while the party lives
-    /// and `seq` matches.
+    /// Sends the positions of a party's members to each other every 12 seconds, as long as
+    /// the party exists and `seq` matches.
     PartyPositionBroadcast {
         party_id: u32,
         seq: u64,
@@ -413,14 +343,12 @@ pub enum ScheduledTask {
     DuelCountdown {
         duel_id: u32,
     },
-    /// The per-second `checkEndDuelCondition` sweep of a running duel.
+    /// Checks once per second whether a duel is over.
     DuelTick {
         duel_id: u32,
     },
-    /// A `Quest.startQuestTimer` firing → `quest.notifyEvent(name, …)` →
-    /// `on_timer`. `seq` is checked against the player's `QuestTimerSeqs`
-    /// entry for `(quest, name)` — cancelling a timer is bumping that seq
-    /// (the cast_seq pattern). `npc` is 0 when the timer has no NPC.
+    /// A quest timer fires and calls `on_timer`. If `seq` does not match the player's
+    /// `QuestTimerSeqs`, the timer was cancelled. `npc` is 0 for a timer without an NPC.
     QuestTimer {
         quest: &'static str,
         name: String,
@@ -428,9 +356,8 @@ pub enum ScheduledTask {
         npc: i32,
         seq: u64,
     },
-    /// A CT_0 `Quest.startScriptTimer` firing → `onTimerEvent`. Keyed in
-    /// `World.script_timers` by `(quest, name, npc, player)`; `seq` must still
-    /// match there. `period_ms > 0` re-arms it (repeating timer).
+    /// A script timer fires and calls `on_timer`. If `seq` does not match
+    /// `World.script_timers`, the timer was cancelled. With `period_ms` above 0 it repeats.
     ScriptTimer {
         quest: &'static str,
         name: String,
@@ -439,18 +366,15 @@ pub enum ScheduledTask {
         seq: u64,
         period_ms: u64,
     },
-    /// `ai/areas` Toma: the 30-minute beat that despawns Toma and respawns
-    /// him at one of his three haunts (Java `RESPAWN_TOMA`); reschedules
-    /// itself.
+    /// Moves Toma to one of his three places every 30 minutes.
     TomaRelocate,
-    /// A new connection's authentication deadline (`Security.ini`
-    /// `UnauthenticatedTimeout`): drop it if it is still unauthenticated.
+    /// Closes a new connection that has not logged in within `UnauthenticatedTimeout`
+    /// (`Security.ini`).
     AuthDeadline {
         client_id: u32,
     },
-    /// `ai/others/CastleTeleporter`: the mass gatekeeper's armed
-    /// `TELEPORT_EXECUTE`: pull everyone in the castle's owner-restart territory
-    /// back inside and re-arm the gatekeeper. One-shot per arming.
+    /// The mass gatekeeper of a castle teleports everyone in the owner's restart area back
+    /// inside. After that he can be used again.
     CastleMassTeleport {
         npc_oid: i32,
     },
@@ -463,9 +387,7 @@ pub enum ScheduledTask {
     SinEaterTalk {
         owner: i32,
     },
-    /// The in-game day/night watch (Java `OnDayNightChange` listeners):
-    /// fires the transition scripts when the flag flips. Reschedules itself,
-    /// carrying the last-seen state.
+    /// Watches for the change between day and night and tells the scripts about it.
     DayNightCheck {
         was_night: bool,
     },
@@ -484,18 +406,17 @@ pub enum ScheduledTask {
     TamedBeastBuff {
         beast_oid: i32,
     },
-    /// A tamed beast's 1 s follow beat — trot after the tamer, vanish if
-    /// they are gone. Reschedules itself.
+    /// A tamed beast follows its tamer once per second and disappears when the tamer is
+    /// gone.
     TamedBeastFollow {
         beast_oid: i32,
     },
-    /// Java `Player._broadcastCharInfoTask` firing: the 50 ms-coalesced
-    /// `CharInfo` broadcast to onlookers.
+    /// Shows a character's new look to the players around. The 50 ms delay joins several
+    /// changes into one packet.
     BroadcastCharInfo {
         object_id: i32,
     },
-    /// The community board teleport's 3 s `disableAllSkills` window ending —
-    /// Java's `ThreadPool.schedule(enableAllSkills, 3000)`.
+    /// A player may use skills again, 3 seconds after a teleport from the community board.
     SkillsReenable {
         object_id: i32,
     },
@@ -514,8 +435,8 @@ pub enum ScheduledTask {
     TyrannosaurusGhostDespawn {
         npc_oid: i32,
     },
-    /// `Door.AutoClose`: a script-opened door's `closeTime` elapsed. Stale
-    /// (superseded by a newer open/close → `auto_close_seq` mismatch) = no-op.
+    /// Closes a door that a script has opened for a limited time. Nothing happens if the
+    /// door was opened or closed again since then.
     DoorAutoClose {
         door_object_id: i32,
         seq: u64,
@@ -524,20 +445,17 @@ pub enum ScheduledTask {
     DoorTimerToggle {
         door_object_id: i32,
     },
-    /// CT_0 `DailyResetManager.resetRecommends`, daily at 13:00: every online
-    /// player's recommendation day restarts. Reschedules itself 24 h out.
+    /// Resets the recommendations of all players who are online, daily at 13:00.
     RecommendReset,
-    /// `PcCafePointsManager.run`'s fixed-rate award (Java's per-player
-    /// `scheduleAtFixedRate`): pay the flat retail-like PA points every
-    /// `PcCafeRewardTime`. Reschedules itself; `seq` must match the player's
-    /// `pc_cafe_seq` or the firing is stale and no-ops.
+    /// Gives a player PC café points every `PcCafeRewardTime`. A task whose `seq` does not
+    /// match the player's `pc_cafe_seq` does nothing.
     PcCafeReward {
         player_object_id: i32,
         seq: u64,
     },
     /// Runs every day at 06:30, see `daily_tasks`.
     DailyReset,
-    /// `DailyResetManager.applyCastleTaxes`: every midnight.
+    /// Pays the castle taxes every midnight.
     CastleTaxDay,
     /// `Siege.ScheduleEndSiegeTask`: a castle siege's timed window elapsed —
     /// auto-end the siege. Dropped unless `timer_seq` is still the siege's own.
@@ -558,58 +476,51 @@ pub enum ScheduledTask {
         castle_id: i32,
         timer_seq: u64,
     },
-    /// One hop towards a castle's next siege (`Siege.startAutoTask`). Dropped
-    /// unless `timer_seq` is still the siege's own.
+    /// The next step towards the siege of a castle. Nothing happens if `timer_seq` is not
+    /// that of the siege.
     SiegeStart {
         castle_id: i32,
         timer_seq: u64,
     },
-    /// The castle-manor daily mode change (`CastleManorManager.changeMode`):
-    /// advances APPROVED → MAINTENANCE → MODIFIABLE → APPROVED on the wall
-    /// clock, rolls the production/procure period, and re-arms the next change.
+    /// The manor goes to its next daily mode: approved, maintenance, modifiable. This also
+    /// starts the new period of seeds and crops at the right change, and plans the next
+    /// one.
     ManorModeChange,
-    /// `InventoryEnableTask` — 1500 ms after a shop/warehouse/wear window
-    /// opened, inventory refreshes are answered again.
+    /// Inventory refreshes are answered again, 1500 ms after a shop, warehouse or wear
+    /// window opened.
     InventoryEnable {
         object_id: i32,
     },
-    /// `SitDownTask` — 2.5 s after sitting, the animation is over and actions
-    /// unblock (Java `setBlockActions(false)`).
+    /// The character has finished sitting down after 2.5 seconds and can act again.
     SitDownFinish {
         object_id: i32,
     },
-    /// `StandUpTask` — 2.5 s after the stand-up broadcast, the character is
-    /// really on their feet (`setSitting(false)`).
+    /// The character is really standing 2.5 seconds after getting up.
     StandUpFinish {
         object_id: i32,
     },
-    /// A cursed weapon's expiry — the wielder's duration ran out, or a
-    /// monster-dropped weapon lay un-grabbed past its disappear deadline
-    /// (G28). Keyed by item id; a stale timer no-ops via the `end_time`
-    /// guard.
+    /// A cursed weapon disappears, because its time is over or nobody picked it up. Nothing
+    /// happens if `end_time` has changed.
     CursedWeaponExpiry {
         item_id: i32,
     },
-    /// A cron schedule slot fired (Java's `Schedule<n>` event timer): start the
-    /// event and re-arm the slot for its next occurrence. The pattern rides the
-    /// task so the re-arm needs no registry lookup.
+    /// Starts an event by its schedule and plans its next start.
     EventSchedule {
         name: &'static str,
         index: usize,
         pattern: String,
     },
-    /// The Seven Signs period ends and the next begins (Java
-    /// `SevenSignsPeriodChange`).
+    /// The current Seven Signs period ends and the next one begins.
     SevenSignsPeriodChange,
     /// The 30-minute Seven Signs status save.
     SevenSignsStatusSave,
-    /// A `random_spawn` group's spawn timer (Java `AutoSpawner`). Ignored
-    /// when the group was switched on or off since it was armed.
+    /// Spawns a group of `random_spawn`. Nothing happens if the group was switched on or
+    /// off since then.
     AutoSpawn {
         group: usize,
         generation: u32,
     },
-    /// A `random_spawn` group's despawn timer (Java `AutoDespawner`).
+    /// Removes a group of `random_spawn`.
     AutoDespawn {
         group: usize,
     },
@@ -673,50 +584,40 @@ pub enum ScheduledTask {
     },
     /// Two minutes after Rainbow Springs' game, its players leave the arenas.
     RainbowSpringsArenaExit,
-    /// Open a new Lucky Lottery round (Java `Lottery.startLottery`, G26.5): begin
-    /// selling + arm the stop-selling and draw timers. Singleton, so no key.
+    /// Opens a new round of the lottery and plans the end of the sale and the draw.
     LotteryStart,
-    /// Suspend ticket sales 10 min before the draw (Java `stopSellingTickets`).
+    /// Ends the sale of tickets 10 minutes before the draw.
     LotteryStopSelling,
-    /// Draw the round and roll over to the next (Java `finishLottery`).
+    /// Draws the winners and opens the next round.
     LotteryFinish,
-    /// The Monster Race's 1-second cycle beat (Java `MonsterRace.Announcement`
-    /// at fixed 1 s rate, G26.5): advance the countdown timeline. Re-arms itself.
+    /// Moves the Monster Race on by one second.
     MonsterRaceTick,
-    /// A timed punishment's expiry (Java `PunishmentTask` scheduling itself at
-    /// `expirationTime`, G31): drop the punishment and run its release effect
-    /// (jail-out teleport). Keyed by the `punishments.id`; a stale timer (the
-    /// row already removed by `//unjail`) no-ops.
+    /// A punishment ends. For jail, the player is teleported out. Nothing happens if the
+    /// punishment was already removed.
     PunishmentExpire {
         punishment_id: i32,
     },
-    /// One pass of the `AltGameCreation` staged craft (Java
-    /// `RecipeItemMaker.run` re-scheduling itself): grab materials, animate,
-    /// re-arm — or glide into `CraftFinish`.
+    /// One step of a craft with `AltGameCreation`: takes materials and shows the animation.
+    /// The last step leads to [`CraftFinish`](Self::CraftFinish).
     CraftPass {
         crafter_oid: i32,
     },
-    /// The staged craft's settle after the last gauge (Java's post-sleep
-    /// `finishCrafting`).
+    /// The craft is finished.
     CraftFinish {
         crafter_oid: i32,
     },
-    /// A castle function's renewal moment (Java `CastleFunction.FunctionTask`):
-    /// charge the owning clan's warehouse and extend, or drop the function.
-    /// `charge_warehouse` is Java's `_cwh` — false only for the run scheduled
-    /// right after a purchase (the buyer already paid from their inventory).
+    /// The rental of a castle function is due. The clan warehouse pays for the next period,
+    /// or the function ends. Right after a purchase `charge_warehouse` is false, because
+    /// the buyer has already paid.
     CastleFunctionRenew {
         castle_id: i32,
         func_type: i32,
         charge_warehouse: bool,
     },
-    /// Java `CreatureSeeTaskManager`'s 1-second beat (G22): every registered
-    /// NPC scans for creatures entering its sight and fires `onCreatureSee`
-    /// once per newcomer. Re-arms itself; armed once at boot.
+    /// Once per second, scripts learn which creatures their NPCs have newly seen.
     CreatureSeeSweep,
-    /// `Util.handleIllegalPlayerAction`'s 5-second `IllegalPlayerActionTask`
-    /// (G35): write the never-dropped audit record and apply the configured
-    /// punishment (GM broadcast / kick / kick+ban / jail).
+    /// Punishes a player for an illegal action 5 seconds later: a message to game masters,
+    /// a kick, a ban or jail. The audit log always gets an entry.
     IllegalActionPunish {
         object_id: i32,
         message: String,
@@ -763,7 +664,7 @@ impl Scheduler {
         Self::default()
     }
 
-    /// Java: `ThreadPool.schedule(task, delayMs)`. `fire_at` is an absolute tick.
+    /// Runs the task at the tick `fire_at`.
     pub fn schedule(&mut self, fire_at: u64, task: ScheduledTask) {
         let seq = self.next_seq;
         self.next_seq += 1;
@@ -783,15 +684,13 @@ impl Scheduler {
         due
     }
 
-    /// Ticks that currently have work queued — a test hook for asserting a
-    /// scheduled sequence's *shape* rather than its individual entries.
+    /// For tests: the ticks that have tasks.
     #[cfg(test)]
     pub fn pending_ticks_for_test(&self) -> Vec<u64> {
         self.heap.iter().map(|e| e.fire_at).collect()
     }
 
-    /// The task variants currently queued — a test hook for asserting *which*
-    /// tasks are pending (not just how many), e.g. counting `SiegeStart`s.
+    /// For tests: the tasks that are waiting, for example to count `SiegeStart`.
     #[cfg(test)]
     pub fn pending_tasks_for_test(&self) -> Vec<ScheduledTask> {
         self.heap.iter().map(|e| e.task.clone()).collect()
@@ -820,7 +719,6 @@ impl Scheduler {
 mod millis_tests {
     use super::ms_to_ticks;
 
-    /// Rounding is **up**, so a delay never fires early.
     #[test]
     fn a_partial_tick_rounds_up() {
         assert_eq!(ms_to_ticks(0), 0);
@@ -830,8 +728,8 @@ mod millis_tests {
         assert_eq!(ms_to_ticks(3_000), 30);
     }
 
-    /// Negative means "already due" — it must clamp, not wrap into a delay of
-    /// 184 million years, which is what `as u64` on the raw value would give.
+    /// A negative delay is already over. Converted directly to `u64`, it would be 184
+    /// million years.
     #[test]
     fn a_negative_delay_is_due_now() {
         assert_eq!(ms_to_ticks(-1), 0);

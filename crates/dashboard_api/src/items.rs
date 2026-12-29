@@ -1,29 +1,21 @@
-//! The item catalog: id → name / type / icon, read from the datapack.
+//! The names, types and icons of all items, read from the game server's own files
+//! (`dist/game/data/stats/items/*.xml`) at boot.
 //!
-//! `dist/game/data/stats/items/*.xml` is the game server's own item source, so
-//! the dashboard reading the same files can never disagree with the game about
-//! what item 12000 is called. Loaded once at boot and kept in memory — the
-//! files change only on deploy.
-//!
-//! Parsing is line-oriented rather than a full XML walk, matching how these
-//! generated files are actually shaped (`tools`' npc_xml takes the same view):
-//! every `<item …>` opening tag sits on one line with `id` first and `name` /
-//! `type` among its attributes (CT_0 orders them `id type name`), and the icon is a `<set name="icon" …/>` line
-//! inside the element. A malformed file degrades to fewer catalog entries, not
-//! a boot failure — the endpoint falls back to placeholder names.
+//! The files are read line by line: every `<item …>` tag is on one line, and the icon is a
+//! `<set name="icon" …/>` line below it. A broken file only means that some items get a
+//! placeholder name.
 
 use std::collections::HashMap;
 use std::path::Path;
 
 pub struct ItemDef {
     pub name: String,
-    /// `Weapon`, `Armor` or `EtcItem` — the tag's own `type` attribute.
+    /// `Weapon`, `Armor` or `EtcItem`.
     pub kind: String,
     /// Icon reference as the grp files spell it (`icon.weapon_arcana_mace_i00`),
     /// lowercased to match the web's atlas map keys.
     pub icon: Option<String>,
-    /// `is_questitem` — the client lists these on their own inventory tab,
-    /// and the dashboard mirrors that split.
+    /// Quest items have a tab of their own, as in the client.
     pub quest: bool,
 }
 
@@ -33,11 +25,9 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    /// Reads every item XML under `<game_data_dir>/data/stats/items`.
-    ///
-    /// Missing directory (fresh checkout, tests, or the key set empty) is a
-    /// warning and an empty catalog, never an error: the dashboard must come
-    /// up even where the datapack is absent.
+    /// Reads every item file in `<game_data_dir>/data/stats/items`. If the folder is
+    /// missing, it warns and returns an empty catalog, because the dashboard must start
+    /// anyway.
     pub fn load(game_data_dir: &str) -> Catalog {
         if game_data_dir.is_empty() {
             return Catalog::default();
@@ -54,12 +44,8 @@ impl Catalog {
             }
         };
 
-        // `additionalName` is the soul-crystal / special-ability suffix
-        // ("Arcana Mace" + "Acumen") and sits between `name` and `type` on
-        // 14k+ items — optional here, joined into the display name below.
-        // CT_0 Interlude writes `<item id type name>`, Classic wrote
-        // `<item id name [additionalName] type>`: read the attributes of an
-        // `<item id=…>` tag in any order.
+        // `additionalName` is an optional suffix for special abilities ("Arcana Mace" +
+        // "Acumen"). The attributes can come in any order.
         let item_tag = regex::Regex::new(r#"<item id="(\d+)"([^>]*)>"#).unwrap();
         let attr = |rest: &str, key: &str| -> Option<String> {
             let needle = format!(" {key}=\"");
@@ -124,8 +110,7 @@ impl Catalog {
     }
 }
 
-/// The five XML character entities. Item names carry `&amp;` and the odd
-/// `&lt;`; anything fancier would be a datapack bug worth seeing raw.
+/// Replaces the five standard XML entities, such as `&amp;`.
 fn unescape(text: &str) -> String {
     text.replace("&amp;", "&")
         .replace("&lt;", "<")
@@ -138,13 +123,11 @@ fn unescape(text: &str) -> String {
 mod tests {
     use super::*;
 
-    /// Against the real datapack, so the regexes are tested on the actual
-    /// shape of the files rather than a hand-made fixture.
+    /// Reads the real item files, to test the expressions on their actual form.
     #[test]
     fn reads_the_real_datapack() {
         let catalog = Catalog::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist/game"));
 
-        // CT_0 stats/items/06500-06599.xml.
         let arcana = catalog.get(6579).expect("item 6579 exists");
         assert_eq!(arcana.name, "Arcana Mace");
         assert_eq!(arcana.kind, "Weapon");
@@ -160,8 +143,7 @@ mod tests {
         assert_eq!(book.name, "Book of Aklantoth - Part 4");
         assert!(book.quest);
 
-        // A soul-crystal weapon. (Classic carried an `additionalName` between
-        // `name` and `type` in the tag; CT_0 does not, the parse takes both.)
+        // A weapon with a special ability.
         let acumen = catalog.get(6608).expect("item 6608 exists");
         assert_eq!(acumen.name, "Arcana Mace - Acumen");
         assert_eq!(acumen.icon.as_deref(), Some("icon.weapon_arcana_mace_i01"));

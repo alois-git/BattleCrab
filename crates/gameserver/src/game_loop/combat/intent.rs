@@ -19,10 +19,7 @@ use crate::network::server_packets;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
-/// Port of `clientpackets/AttackRequest` + `Player.onActionRequest` →
-/// `NpcAction`'s monster branch: clicking your already-selected monster
-/// starts the attack loop. A click on something that isn't the current
-/// target re-selects instead (Java falls back to `onAction`).
+/// `AttackRequest`: the player attacks something, usually with Ctrl.
 pub(crate) fn handle_attack_request(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::combat::AttackRequest::read(body) else {
         return;
@@ -37,7 +34,6 @@ pub(crate) fn handle_attack_request(world: &mut World, client_id: u32, body: &[u
         return;
     };
 
-    // CT_0 `AttackRequest`: "Avoid Attacks in Boat."
     if crate::game_loop::space::boats::is_in_boat(world, object_id) {
         helpers::send_sm_and_action_failed(
             world,
@@ -58,35 +54,20 @@ pub(crate) fn handle_attack_request(world: &mut World, client_id: u32, body: &[u
         helpers::send_action_failed(world, client_id);
         return;
     }
-    // A Ctrl-click (force attack) both selects *and* engages the target. When
-    // switching target the client may send only this packet — no preceding
-    // `Action` — so selecting without engaging drops the "attack this next"
-    // order (Java gets the select via a separate `Action` first, then
-    // `onForcedAttack`; we can't rely on that ordering). While casting or
-    // mid-swing, `start_attack_intent` parks the attack as the intention that
-    // fires when the cast/swing ends — Java's `onForcedAttack` →
-    // `setIntention(ATTACK)`, deferred to `_nextIntention` while busy.
+    // The client may send only this packet when the player changes the target with Ctrl, so
+    // the target is selected here too. If the player is casting or swinging, the attack
+    // starts afterwards.
     if target::current(world, object_id) != Some(pkt.object_id) {
         target::set_target(world, client_id, object_id, Some(pkt.object_id));
     }
 
-    // `pkt.shift` is deliberately dropped — Java's `AttackRequest._attackId`
-    // ("0 for simple click 1 for shift-click") is read and never used.
+    // Shift makes no difference for an attack.
     attack_intent(world, client_id, object_id, pkt.object_id, true);
 }
 
-/// Shared entry for "the player wants to auto-attack this target" (from
-/// `AttackRequest` or the second `Action` click): monsters, siege
-/// towers/flags/guards and siege gates, plus flagged players. Clean players
-/// need Ctrl (enforced client-side); plain folk only through the forced
-/// `AttackRequest` path (`AltAttackableNpcs`). Out of reach the click starts a chase
-/// (`player_attack_think` → `maybe_move_to_pawn`).
-///
-/// There is **no `dontMove` for melee**: `AttackRequest` reads the shift byte
-/// into a field Java marks `@SuppressWarnings("unused")` and never looks at
-/// again, so a shift-click walks the target down exactly like a plain one.
-/// (`Action` case 1 doesn't reach here at all — it routes to `onActionShift`.)
-/// The cast path's `dontMove` is real and lives in the target handlers.
+/// The player wants to attack the target: a monster, a siege object or a player who may be
+/// attacked. If the target is too far away, the player walks to it, also when Shift is
+/// held.
 pub(crate) fn start_attack_intent(
     world: &mut World,
     client_id: u32,
@@ -96,10 +77,8 @@ pub(crate) fn start_attack_intent(
     attack_intent(world, client_id, object_id, target_object_id, false);
 }
 
-/// [`start_attack_intent`] with `forced` set for `AttackRequest` — Java's
-/// `onForcedAttack`, which (unlike the click path) lets a non-auto-attackable
-/// NPC be engaged when it `canBeAttacked()` or the attacker's access level
-/// has `allowPeaceAttack` (see [`super::target::npc_can_be_attacked`]).
+/// With `forced` (Ctrl) the player can also attack other NPCs, see
+/// [`super::target::npc_can_be_attacked`].
 fn attack_intent(
     world: &mut World,
     client_id: u32,
@@ -107,11 +86,7 @@ fn attack_intent(
     target_object_id: i32,
     forced: bool,
 ) {
-    // `PlayableAI.onIntentionAttack`'s very first line: `if
-    // (getActingPlayer().isSitting()) return;`. A seated player never engages,
-    // and Java sends **nothing** back — not even `clientActionFailed()` — so
-    // the click is swallowed whole. (The `Action` click path does end with an
-    // unconditional `ActionFailed` of its own; the `AttackRequest` one doesn't.)
+    // A sitting player cannot attack. The click is ignored without an answer.
     if crate::game_loop::character::sit_stand::is_resting(world, object_id) {
         return;
     }
@@ -119,8 +94,7 @@ fn attack_intent(
         helpers::send_action_failed(world, client_id);
         return;
     }
-    // `PlayableAI.onIntentionAttack`'s Blessing of Protection pair: refused
-    // with INCORRECT_TARGET + ActionFailed for a playable target.
+    // Blessing of Protection can stop the attack.
     let target_is_playable = world
         .objects
         .has_component::<crate::model::Player>(&target_object_id)
@@ -146,7 +120,7 @@ fn attack_intent(
         .objects
         .has_component::<crate::model::Player>(&target_object_id);
     let target_dead = target_is_dead(world, target_object_id);
-    // `Creature.onForcedAttack`: no playable is attacked across a peace zone.
+    // Players and summons cannot be attacked across a peace zone.
     if target_is_playable
         && !target_dead
         && crate::game_loop::space::zones::peace_zone_forbids_attack(
@@ -164,21 +138,14 @@ fn attack_intent(
         return;
     }
     if target_is_player {
-        // `Creature.onForcedAttack` (the Ctrl/force melee path): the client only
-        // sends an AttackRequest against a player when it means to — either
-        // Ctrl-forced or a target it already knows is attackable (from our
-        // RelationChanged). The clean-player "needs Ctrl" gate is enforced
-        // client-side.
+        // The client itself asks for Ctrl before it attacks a player who is not flagged.
         if target_dead {
             helpers::send_action_failed(world, client_id);
             return;
         }
     } else {
-        // NPCs: monsters (auto-attackable template) — plus siege towers/flags,
-        // which combatants tear down during a siege, and the stationed guards,
-        // which attackers (anyone but a defender) may attack. Anything else
-        // needs a forced attack (Ctrl) and passes `Creature.onForcedAttack`'s
-        // `!target.canBeAttacked() && !allowPeaceAttack` refusal.
+        // Monsters, siege towers, flags and guards can be attacked freely. Other NPCs need
+        // Ctrl.
         let attackable = super::target::is_auto_attackable(world, object_id, target_object_id)
             || (forced && forced_npc_attack_allowed(world, object_id, target_object_id));
         if !attackable || target_dead {
@@ -191,14 +158,12 @@ fn attack_intent(
         &object_id,
         components::combat::Intent(PlayerIntent::Attack { target_object_id }),
     );
-    // Think immediately — first swing shouldn't wait for the next tick.
+    // The first swing does not wait for the next tick.
     player_attack_think(world, object_id);
 }
 
-/// `Creature.onForcedAttack`'s NPC gate: the target `canBeAttacked()`
-/// (`AltAttackableNpcs` for plain folk), or the attacker's access level has
-/// `allowPeaceAttack`. An `Artefact` overrides `onForcedAttack` to do nothing,
-/// so it stays refused either way.
+/// Whether an attack with Ctrl on this NPC is allowed. The holy artifact of a castle can
+/// never be attacked.
 fn forced_npc_attack_allowed(world: &World, attacker_oid: i32, target_oid: i32) -> bool {
     if crate::game_loop::npc::npc_template(world, target_oid)
         .is_some_and(|t| t.type_name == "Artefact")
@@ -212,11 +177,8 @@ fn forced_npc_attack_allowed(world: &World, attacker_oid: i32, target_oid: i32) 
             .is_some_and(|p| p.access_level_def(&world.data).allow_peace_attack)
 }
 
-/// `setIntention(AI_INTENTION_ATTACK, target)` from a *finished cast* — the
-/// `nextAction` continuation. Distinct from [`start_attack_intent`], which is
-/// the click path and re-runs the click-time gates (peace zone, the refusal
-/// packets); by the time a cast has landed those have already been decided, so
-/// this only sets the intent and thinks once.
+/// Starts the attack that follows a skill. The checks of a click are left out, because they
+/// were made for the skill.
 pub(crate) fn resume_attack_intent(world: &mut World, object_id: i32, target_object_id: i32) {
     if crate::game_loop::abnormal::is_control_blocked(world, object_id) {
         return;
@@ -229,10 +191,8 @@ pub(crate) fn resume_attack_intent(world: &mut World, object_id: i32, target_obj
     player_attack_think(world, object_id);
 }
 
-/// Apply damage to a siege door's HP and push its refreshed HP bar to nearby
-/// clients (`StatusUpdate`); a breach opens the gate (`siege::damage_door`).
-/// Shared by normal hits (`handle_attack_hit`) and offensive skills
-/// (`skills::effects::apply_skill_damage`).
+/// Damages a siege door and shows its HP to everyone nearby. At 0 HP the gate is broken.
+/// Normal hits and skills use this.
 pub(crate) fn apply_door_damage(world: &mut World, attacker_oid: i32, door_oid: i32, damage: i32) {
     crate::game_loop::siege::damage_door(world, attacker_oid, door_oid, damage);
     let (cur_hp, max_hp) = {
@@ -262,13 +222,10 @@ pub(crate) fn apply_door_damage(world: &mut World, attacker_oid: i32, door_oid: 
     }
 }
 
-/// Per-tick player combat system: drive every attack/cast intent one step.
-/// The sweep is presence-filtered — only intent-holders are visited.
+/// One tick for every player who is attacking, casting or walking to something.
 pub(crate) fn player_combat_tick(world: &mut World) {
-    // `AbstractAI.changeIntention` calls `stopFollow()` on every intention
-    // switch, and `clientNotifyDead`/`onIntentionIdle` do the same. Rather than
-    // chase every one of those call sites, the invariant is enforced here: a
-    // follow latch only outlives the intent that started it by one tick.
+    // A player who is no longer attacking, casting or walking to something also stops
+    // following. Checking it here once per tick covers every way in which that can end.
     let mut orphaned: Vec<i32> = Vec::new();
     world
         .objects
@@ -316,10 +273,8 @@ pub(crate) fn player_combat_tick(world: &mut World) {
     }
 }
 
-/// `PlayerAI.thinkAttack`: chase into reach, swing when ready. Runs every
-/// tick per intent-holding player; [`maybe_move_to_pawn`] keeps a running
-/// follow to Java's think moments, and re-pathing is throttled in
-/// [`chase_pawn`].
+/// One tick of an attacking player: walk to the target if it is out of reach, otherwise
+/// swing when the weapon is ready.
 fn player_attack_think(world: &mut World, object_id: i32) {
     let Some(player) = world
         .objects
@@ -341,17 +296,16 @@ fn player_attack_think(world: &mut World, object_id: i32) {
             .objects
             .has_component::<components::combat::Casting>(&object_id)
     {
-        return; // casting pauses the loop (Java: CAST intention), death ends it via do_die.
+        return;
     }
-    // Target gone or dead → drop the intent (Java `checkTargetLostOrDead` →
-    // ACTIVE intention). A breached siege gate counts as dead.
+    // The attack ends when the target is dead or gone. A broken gate counts as dead.
     if target_is_dead(world, target_object_id) {
         world
             .objects
             .remove_component::<components::combat::Intent>(&object_id);
         return;
     }
-    // Mid-swing: wait for the attack period to pass (`isAttackingNow`).
+    // Wait for the end of the running swing.
     let _ = player;
     if world
         .objects
@@ -360,10 +314,7 @@ fn player_attack_think(world: &mut World, object_id: i32) {
     {
         return;
     }
-    // A skill queued during the swing fires before the next swing (Java
-    // `thinkAttack`'s queued-skill check). Normally the `AttackFinish` task
-    // consumed it already this tick — this is the in-loop backstop. A cast
-    // takes over the turn; anything else interleaves with the loop.
+    // A queued skill comes before the next swing.
     if world
         .objects
         .has_component::<crate::model::components::combat::QueuedAction>(&object_id)
@@ -383,8 +334,6 @@ fn player_attack_think(world: &mut World, object_id: i32) {
     let Some(target) = combatant(world, target_object_id) else {
         return;
     };
-    // `maybeMoveToPawn(target, getPhysicalAttackRange())` — the weapon's range,
-    // so a bow's 500 flows through the exact same gate a dagger's 40 does.
     if maybe_move_to_pawn(
         world,
         object_id,
@@ -394,7 +343,6 @@ fn player_attack_think(world: &mut World, object_id: i32) {
     ) {
         return;
     }
-    // In reach: stop the chase and swing.
     position::stop_movement(world, object_id);
     if super::ranged::is_reloading(world, object_id) {
         return;
@@ -412,53 +360,38 @@ fn player_attack_think(world: &mut World, object_id: i32) {
     do_auto_attack(world, object_id, target_object_id);
 }
 
-/// Java widens the range gate by this much *while a follow is running*
-/// (`maybeMoveToPawn`: "allow larger hit range when the target is moving").
-/// It is only safe because Java evaluates a running follow rarely: when the
-/// walk ends, and at the 2 s check of a long leg. [`maybe_move_to_pawn`] keeps
-/// to those moments; reading the wider gate every tick would let every chase
-/// engage 100 units early. A normal attack does not get it (official C4).
+/// While following a moving target, the player may act from this much farther away. This is
+/// only checked when a walk ends or every 2 seconds, so that the player does not always act
+/// too early. A normal attack does not get this bonus, as on official C4.
 const FOLLOW_ENGAGE_SLACK: f64 = 100.0;
 
-/// How much closer Java aims when the pawn is on the move
-/// (`if (target.isMoving()) offset -= 100`), floored at
-/// [`FOLLOW_MIN_OFFSET`]. Aiming *past* the reach point is what makes the
-/// chase converge on a runner instead of trailing it at exactly reach.
+/// How much closer the player aims when the target is moving, at least
+/// [`FOLLOW_MIN_OFFSET`]. This way they catch up with a runner instead of staying behind.
 const FOLLOW_MOVING_OFFSET: i32 = 100;
 
-/// `maybeMoveToPawn`'s `if (offset < 5) offset = 5` floor.
 const FOLLOW_MIN_OFFSET: i32 = 5;
 
-/// `AbstractAI.moveToPawn`'s own, higher floor: `if (offset < 10) offset = 10`.
+/// A walk to a target never aims closer than this.
 const MOVE_TO_PAWN_MIN_OFFSET: i32 = 10;
 
-/// `_moveToPawnTimeout += 1000 / GameTimeTaskManager.MILLIS_IN_TICK` — the 1 s
-/// window during which `moveToPawn` refuses to re-path toward the same pawn at
-/// the same offset. Java's game tick is 100 ms, and so is ours.
+/// How long the player keeps walking on the same path to the same target before a new one
+/// is computed.
 const MOVE_TO_PAWN_TIMEOUT_TICKS: u64 = 10;
 
-/// `else if (_actor.isOnGeodataPath() && (gameTicks < (_moveToPawnTimeout +
-/// 10)))` — a *changed* offset still waits a second longer while the current
-/// path came out of the pathfinder ("minimum time to calculate new route is 2
-/// seconds").
+/// The extra time before a new path when the current one was found around obstacles.
 const GEODATA_REPATH_EXTRA_TICKS: u64 = 10;
 
-/// `Creature.moveToLocation`: `if ((ticksToMove * MILLIS_IN_TICK) > 3000)
-/// schedule(notifyActionArrivedRevalidate, 2000)` — a leg longer than 3 s gets
-/// one think 2 s in, while the walker is still on its way.
+/// A walk of more than 3 seconds is checked once after 2 seconds.
 const REVALIDATE_MIN_LEG_TICKS: u64 = 30;
 const REVALIDATE_DELAY_TICKS: u64 = 20;
 
-/// `CreatureFollowTaskManager.follow`: past this the follow gives up entirely
-/// ("if the target is too far — maybe also teleported") and the intention goes
-/// idle, rather than starting a cross-map walk.
+/// Beyond this distance the player gives up following, for example when the target has
+/// teleported.
 const FOLLOW_ABANDON_DISTANCE: f64 = 3000.0;
 
-/// `CreatureFollowTaskManager` runs its attack follow every 500 ms. A walk that
-/// an obstacle stopped is tried again at that pace.
+/// A walk that an obstacle stopped is tried again every 500 ms.
 const BLOCKED_CHASE_RETRY_TICKS: u64 = 5;
 
-/// `AbstractAI.stopFollow()` — drop the actor out of the follow registry.
 pub(crate) fn stop_follow(world: &mut World, object_id: i32) {
     world
         .objects
@@ -495,9 +428,7 @@ pub(crate) fn pause_blocked_chase(world: &mut World, object_id: i32) {
     }
 }
 
-/// `notifyActionArrivedRevalidate`: `if (isMoving()) notifyActionThink()`.
-/// Marks the follow so this tick's think reads the gate although the walk is
-/// still running.
+/// Lets the next think check the range although the player is still walking.
 pub(crate) fn arrived_revalidate(world: &mut World, object_id: i32) {
     if world
         .objects
@@ -512,22 +443,11 @@ pub(crate) fn arrived_revalidate(world: &mut World, object_id: i32) {
     }
 }
 
-/// Port of `CreatureAI.maybeMoveToPawn(target, offsetValue)` — the one helper
-/// Java runs for `thinkAttack`, `thinkCast`, `thinkInteract` and `thinkPickUp`
-/// alike. Only `offsetValue` differs between them (`getPhysicalAttackRange()`,
-/// `getMagicalAttackRange(skill)` = the skill's cast range, or the flat 36 of
-/// the two interaction paths), which is exactly why short-range and bow
-/// engagements — and attacks versus casts — must not drift apart: they are the
-/// same code with a different number.
+/// Walks to a target until it is within `offset`, whether for an attack, a skill, a talk or
+/// picking something up. The callers only differ in the distance.
 ///
-/// Returns `true` when a movement must be done, i.e. the caller should return
-/// and retry on a later tick; `false` when the actor is in range and should act
-/// now.
-///
-/// `target` is the caller's already-resolved pawn (the pick-up path chases a
-/// ground item, which is a plain `WorldObject` with no collision radius of its
-/// own — Java's `offsetWithCollision` only adds the target's radius
-/// `if (target.isCreature())`).
+/// Returns true while the player still has to walk, and false when they can act. A creature
+/// is followed when it moves. A ground item has no collision radius.
 fn maybe_move_to_pawn(
     world: &mut World,
     object_id: i32,
@@ -555,10 +475,7 @@ fn maybe_move_to_pawn(
         distance <= reach
     };
 
-    // `target.isCreature() && !target.isDoor()` — only a live creature is
-    // followed. A siege gate or a ground item is walked to with a plain
-    // `moveToPawn`, so it never enters the follow registry and therefore never
-    // earns the hysteresis below (`isFollowing()` is false for it).
+    // Only a living creature is followed. A gate or an item does not move.
     let followable = world
         .objects
         .has_component::<components::stats::Vitals>(&target_object_id)
@@ -572,11 +489,8 @@ fn maybe_move_to_pawn(
         .copied()
         .filter(|f| f.target_object_id == target_object_id);
     if followable && let Some(follow) = following {
-        // The port thinks every tick; Java thinks about a running follow only
-        // when the walk has ended (`notifyActionArrived`, from the movement
-        // manager or the follow task) or at the 2 s revalidate. In between,
-        // only the follow task runs, so the walker keeps walking — even past
-        // the point where the gate would already pass.
+        // While the player is walking, the range is only checked every 2 seconds. Until
+        // then the walk goes on, even if the target is already in range.
         let walking = world
             .objects
             .has_component::<components::space::Movement>(&object_id);
@@ -600,9 +514,7 @@ fn maybe_move_to_pawn(
         world
             .objects
             .remove_component::<components::space::FollowRevalidate>(&object_id);
-        // `if (isFollowing())`: engage anywhere inside `reach + 100`, and stop
-        // following. The next think starts from the strict gate again — swing,
-        // chase, swing against a fleeing target.
+        // The next attack or cast checks the exact range again.
         if distance > reach + FOLLOW_ENGAGE_SLACK {
             follow_step(world, object_id, target_object_id, target, follow.offset);
             return true;
@@ -616,10 +528,8 @@ fn maybe_move_to_pawn(
         return false;
     }
 
-    // `isMovementDisabled() || getMoveSpeed() <= 0` — rooted, paralyzed,
-    // overloaded, or simply unable to move. Java is deliberately asymmetric
-    // here: an ATTACK intention gives up (`setIntention(AI_INTENTION_IDLE)`),
-    // every other intention keeps standing there waiting for the block to lift.
+    // The player cannot move, for example because of a root. An attack ends then,
+    // everything else waits.
     if crate::game_loop::abnormal::is_movement_disabled(world, object_id)
         || world
             .objects
@@ -642,8 +552,8 @@ fn maybe_move_to_pawn(
 
     let mut offset = offset_value;
     if followable {
-        // `startFollow(target, offset)`. A moving pawn is chased 100 units
-        // deeper so the walk actually catches it.
+        // A moving target is followed 100 units closer, so that the player really catches
+        // up.
         if world
             .objects
             .has_component::<components::space::Movement>(&target_object_id)
@@ -658,8 +568,7 @@ fn maybe_move_to_pawn(
                 offset,
             },
         );
-        // `addAttackFollow` runs `follow()` once immediately, so the walk
-        // starts on this think rather than waiting for the next task period.
+        // The walk starts at once.
         follow_step(world, object_id, target_object_id, target, offset);
     } else {
         stop_follow(world, object_id);
@@ -668,14 +577,11 @@ fn maybe_move_to_pawn(
     true
 }
 
-/// One pass of `CreatureFollowTaskManager.follow(creature, range)` — the 500 ms
-/// task that does the actual walking for a registered follow, while
-/// `maybeMoveToPawn` only decides whether to engage.
+/// Walks after a followed target. It runs every 500 ms.
 ///
-/// Its range test is deliberately unlike the engage gate's: **3D**, and
-/// **centre to centre** with no collision radii. Past
-/// [`FOLLOW_ABANDON_DISTANCE`] it gives the intention up rather than start a
-/// cross-map walk — Java's "if the target is too far (maybe also teleported)".
+/// This distance is measured in 3D from centre to centre, without the collision radii.
+/// Beyond [`FOLLOW_ABANDON_DISTANCE`] the player gives up, for example when the target has
+/// teleported.
 fn follow_step(
     world: &mut World,
     object_id: i32,
@@ -705,8 +611,7 @@ fn follow_step(
     chase_pawn(world, object_id, target_object_id, target, follow_range);
 }
 
-/// [`maybe_move_to_pawn`] with the pawn resolved from the store — the shape
-/// every caller but the ground-item pick-up path wants.
+/// [`maybe_move_to_pawn`] for a target that is a creature or a door.
 fn maybe_move_to_pawn_oid(
     world: &mut World,
     object_id: i32,
@@ -719,13 +624,9 @@ fn maybe_move_to_pawn_oid(
     maybe_move_to_pawn(world, object_id, target_object_id, &target, offset_value)
 }
 
-/// `AbstractAI.moveToPawn(pawn, offsetValue)` — walk to `offset_value` of the
-/// pawn's **centre** (collision radii belong to the range *test*, not to the
-/// destination) and broadcast `MoveToPawn` carrying that same raw offset.
-///
-/// The NPC chase (`AttackableAI.thinkAttack`) reaches `moveToLocation` through
-/// its own call and deliberately *does* pass a radii-inclusive range, so the
-/// radii question lives at the call sites, not here.
+/// Starts walking to a point `offset_value` away from the target's centre and tells the
+/// clients with `MoveToPawn`. The collision radii are not included, so a caller that wants
+/// them must add them.
 fn chase_pawn(
     world: &mut World,
     object_id: i32,
@@ -733,15 +634,11 @@ fn chase_pawn(
     target: &Combatant,
     offset_value: i32,
 ) {
-    // `if (offset < 10) offset = 10;` — `moveToPawn`'s own floor, one notch
-    // above `maybeMoveToPawn`'s 5.
     let offset = offset_value.max(MOVE_TO_PAWN_MIN_OFFSET);
 
-    // "prevent possible extra calls to this function, also don't send
-    // movetopawn packets too often": while already walking toward this same
-    // pawn, a re-path at an unchanged offset waits out the 1 s timeout, and a
-    // *changed* offset still waits 2 s if the current path came from geodata.
-    // A walk that waits for its path, or that a wall stopped, waits as well.
+    // A walk to the same target is not computed again too soon. The wait is 1 second, or 2
+    // if the distance has changed while the path leads around obstacles. The same is true
+    // while the path is still being computed or a wall has stopped the player.
     let is_walking = world
         .objects
         .has_component::<components::space::Movement>(&object_id);
@@ -812,8 +709,8 @@ fn chase_pawn(
     let distance =
         (((dest_x - start.0) as f64).powi(2) + ((dest_y - start.1) as f64).powi(2)).sqrt();
     let is_cut_short = wanted_distance - distance > 30.0;
-    // `directMove`: an attacker walks straight up to the obstacle. Only the
-    // other walks (cast, talk, pick up) look for a way round it.
+    // An attacker walks straight up to the obstacle. Only the other walks (to cast, talk or
+    // pick up) look for a way round it.
     let is_attacking = matches!(
         world
             .objects
@@ -822,9 +719,6 @@ fn chase_pawn(
     );
     let looks_for_path = is_cut_short && !is_attacking;
     let is_blocked = !looks_for_path && distance < 1.0;
-    // `_moveToPawnTimeout = gameTicks + 1000 / MILLIS_IN_TICK` — Java's game
-    // tick is 100 ms, the same as ours, so the 1 s window is 10 ticks either
-    // way.
     world.objects.add_components(
         &object_id,
         components::space::MoveToPawnState {
@@ -903,14 +797,10 @@ fn chase_pawn(
     broadcast::broadcast_including_self(world, object_id, &pkt);
 }
 
-/// `Creature.moveToLocation`'s offset handling: the point `offset_value − 5`
-/// from the target on the mover→target line, plus the facing heading. `None`
-/// when the walk is already over — Java notifies `EVT_ARRIVED` and returns
-/// without moving whenever `distance − offset <= 0`.
+/// The point where a walk to the target ends, and the direction the walker looks. `None` if
+/// the walker is already close enough.
 ///
-/// `offset_value` is a distance from the target's **centre**; whether collision
-/// radii were folded into it is the caller's business (`maybeMoveToPawn` keeps
-/// them out, `AttackableAI.thinkAttack` puts them in).
+/// `offset_value` is the distance to the target's centre.
 pub(crate) fn pawn_destination(
     mover: &Combatant,
     target: &Combatant,
@@ -920,17 +810,14 @@ pub(crate) fn pawn_destination(
     let dy = (target.y - mover.y) as f64;
     let dz = (target.z - mover.z) as f64;
     let distance = (dx * dx + dy * dy).sqrt();
-    // "approximation for moving closer when z coordinates are different" — a
-    // target up a slope is walked to more tightly, since part of the offset is
-    // spent on the height difference the 2D geometry can't see.
+    // On a slope the player walks closer, because the difference in height also counts for
+    // the range.
     let offset = (offset_value - dz.abs()).max(5.0);
     if distance < 1.0 || distance - offset <= 0.0 {
         return None;
     }
-    // Land 5 units inside the offset (Java: "due to rounding error, we have to
-    // move a bit closer to be in range") — aiming at the exact boundary can
-    // round to a point just outside it, wedging the chase in an arrive/re-path
-    // loop that never satisfies the range gate.
+    // The walk goes 5 units farther than necessary. Otherwise rounding could end it just
+    // outside the range, again and again.
     let frac = (distance - (offset - 5.0)) / distance;
     let dest_x = mover.x + (dx * frac).round() as i32;
     let dest_y = mover.y + (dy * frac).round() as i32;
@@ -938,11 +825,9 @@ pub(crate) fn pawn_destination(
     Some((dest_x, dest_y, target.z, heading))
 }
 
-/// `PlayerAI.thinkCast` for the walk-to-cast leg: chase into the skill's cast
-/// range (`maybeMoveToPawn(target, getMagicalAttackRange(skill))`), then hand
-/// back to `use_magic_on` for a fully re-validated cast (LOS from the arrival
-/// spot, MP, reuse) at the target snapshotted in the intent — Java casts at
-/// the intention's cast target even if the player re-targeted mid-walk.
+/// One tick of a player who walks to a target to cast on it. In range the skill is checked
+/// again completely and then cast. Its target stays the one of the original click, even if
+/// the player has selected another one.
 pub(crate) fn player_cast_think(world: &mut World, object_id: i32) {
     let Some(components::combat::Intent(PlayerIntent::Cast {
         skill_id,
@@ -963,10 +848,8 @@ pub(crate) fn player_cast_think(world: &mut World, object_id: i32) {
     {
         return;
     }
-    // `checkTargetLost`: a dead or vanished target drops the intention. A
-    // siege door carries no `Vitals` (its HP lives on the `Door` component), so
-    // use the door-aware `target_is_dead` — otherwise `vitals_of` reads `None`
-    // for a door and the walk-to-cast is abandoned before it starts.
+    // The attempt ends when the target is dead or gone. The HP of a door are not in
+    // `Vitals`, so this needs the check that knows doors.
     if target_is_dead(world, target_object_id) {
         world
             .objects
@@ -985,16 +868,12 @@ pub(crate) fn player_cast_think(world: &mut World, object_id: i32) {
             .remove_component::<components::combat::Intent>(&object_id);
         return;
     };
-    // `maybeMoveToPawn(target, getMagicalAttackRange(skill))` — the same helper
-    // `thinkAttack` uses, with the skill's cast range in place of the weapon's
-    // attack range. Its reach (`castRange` + both collision radii, 2D) is the
-    // one `in_cast_range` applies, so arriving here means the cast's own gate
-    // in `use_magic_on` will pass too.
+    // The range here is the same as in `use_magic_on`, so the cast is not refused for its
+    // range on arrival.
     if maybe_move_to_pawn_oid(world, object_id, target_object_id, cast_range) {
         return;
     }
-    // Arrived: consume the intention, stop the chase leg (`clientStopMoving`
-    // in `thinkCast`), and cast.
+    // On arrival the walk ends and the skill is cast.
     world
         .objects
         .remove_component::<components::combat::Intent>(&object_id);
@@ -1064,18 +943,9 @@ pub(crate) fn player_item_cast_think(world: &mut World, object_id: i32) {
     }
 }
 
-/// Shared entry for "the player wants to talk to this NPC but
-/// `Npc.canInteract` failed" (out of `target::INTERACTION_DISTANCE`): Java's
-/// `NpcAction` sets `AI_INTENTION_INTERACT`, which `CreatureAI.onIntentionInteract`
-/// turns into an immediate `moveToPawn` — mirrored here by setting the intent
-/// and thinking it once synchronously, same as `start_attack_intent`.
+/// The player wants to talk to an NPC that is too far away, so they walk there first.
 pub(crate) fn start_interact_intent(world: &mut World, object_id: i32, target_object_id: i32) {
-    // `CreatureAI.onIntentionInteract`'s REST branch — a seated player doesn't
-    // walk over. Paired with the sitting leg of `target::can_interact`
-    // (`Npc.canInteract`), this reproduces Java exactly: sitting fails
-    // `canInteract`, so the click falls through to `AI_INTENTION_INTERACT`,
-    // which REST then refuses. Net effect — clicking an NPC while seated does
-    // nothing at all, near or far.
+    // A sitting player does not walk to the NPC, so the click does nothing.
     if crate::game_loop::character::sit_stand::is_resting(world, object_id) {
         return;
     }
@@ -1087,11 +957,8 @@ pub(crate) fn start_interact_intent(world: &mut World, object_id: i32, target_ob
     player_interact_think(world, object_id);
 }
 
-/// `PlayerAI.thinkInteract`: chase to `maybeMoveToPawn(target, 36)` range,
-/// then hand back to `interact_with_npc` for a fully re-validated interaction
-/// — Java's `Player.doInteract` re-dispatches `target.onAction(this)`, which
-/// re-runs the same click handler now that `canInteract` (250 units) passes
-/// comfortably inside this 36-unit arrival range.
+/// One tick of a player who walks to an NPC to talk to it. On arrival the click is handled
+/// again from the start.
 fn player_interact_think(world: &mut World, object_id: i32) {
     let Some(components::combat::Intent(PlayerIntent::Interact { target_object_id })) = world
         .objects
@@ -1107,9 +974,8 @@ fn player_interact_think(world: &mut World, object_id: i32) {
     {
         return;
     }
-    // Target gone → drop the intention (Java `checkTargetLost`). A town map or
-    // signboard is walked to as well, and nothing more happens on arrival: the
-    // player clicks it again to read it, as in CT_0.
+    // The walk ends when the target is gone. A town map or a signboard is only walked to.
+    // The player must click it again to read it.
     let static_object = world
         .objects
         .has_component::<crate::model::static_object::StaticObj>(&target_object_id)
@@ -1134,7 +1000,7 @@ fn player_interact_think(world: &mut World, object_id: i32) {
     ) {
         return;
     }
-    // Arrived: stop the chase leg and re-run the interact click.
+    // On arrival the click is handled again.
     world
         .objects
         .remove_component::<components::combat::Intent>(&object_id);
@@ -1142,33 +1008,23 @@ fn player_interact_think(world: &mut World, object_id: i32) {
     let Some(client_id) = helpers::client_for_player(world, object_id) else {
         return;
     };
-    // Re-entry after walking into interaction range: only the chat/interact
-    // branch reaches here (attackable targets chase via the attack loop, not
-    // this walk-to-interact path), so the dontMove flag is moot.
+    // The player has walked up to the NPC. Attackable targets never come here.
     super::target::interact_with_npc(world, client_id, object_id, target_object_id);
 }
 
-/// `maybeMoveToPawn`'s offset for the pick-up/interact think loops — Java
-/// `PlayerAI.thinkPickUp` passes 36, on top of which `maybeMoveToPawn` adds the
-/// actor's collision radius (a ground item is not a `Creature`, so it
-/// contributes none of its own).
+/// How close a player must come to pick up an item or talk to an NPC, plus the player's
+/// collision radius.
 const PICKUP_APPROACH_RANGE: i32 = 36;
 
-/// `CreatureAI.onIntentionPickUp` — the ground-item click. Java never picks up
-/// on the spot: the click only *sets* `AI_INTENTION_PICK_UP` and fires
-/// `moveToPawn(object, 20)`; the lift happens later in `thinkPickUp`, once
-/// `maybeMoveToPawn(target, 36)` reports the player has arrived.
+/// The player clicked an item on the ground and walks to it.
 pub(crate) fn start_pickup_intent(world: &mut World, object_id: i32, item_object_id: i32) {
-    // `if (getIntention() == AI_INTENTION_REST) { clientActionFailed(); return; }`
-    // — loot stays on the floor until the player stands up.
+    // A sitting player cannot pick anything up.
     if crate::game_loop::character::sit_stand::is_resting(world, object_id) {
         if let Some(client_id) = helpers::client_for_player(world, object_id) {
             helpers::send_action_failed(world, client_id);
         }
         return;
     }
-    // `if (_actor.isAllSkillsDisabled() || _actor.isCastingNow())` — same
-    // refusal, same bare ActionFailed.
     if world
         .objects
         .has_component::<components::combat::Casting>(&object_id)
@@ -1178,23 +1034,17 @@ pub(crate) fn start_pickup_intent(world: &mut World, object_id: i32, item_object
         }
         return;
     }
-    // `changeIntention(AI_INTENTION_PICK_UP, object)` replaces whatever was
-    // running, so an attack loop in progress ends here. (Java's preceding
-    // `clientStopAutoAttack()` sends nothing for a player — it only tops up the
-    // attack-stance task — so there is no packet to port.)
+    // This replaces what the player was doing, such as an attack.
     stop_follow(world, object_id);
     world.objects.add_components(
         &object_id,
         components::combat::Intent(PlayerIntent::PickUp { item_object_id }),
     );
-    // Java's `moveToPawn(object, 20)` fires from the intention itself; thinking
-    // once synchronously reaches the same place via `thinkPickUp`, and also
-    // lifts the item immediately when the player already stands on it.
+    // If the player already stands on the item, it is picked up at once.
     player_pickup_think(world, object_id);
 }
 
-/// `PlayerAI.thinkPickUp`: chase to `maybeMoveToPawn(target, 36)` range, then
-/// `setIntention(AI_INTENTION_IDLE)` + `Player.doPickupItem`.
+/// One tick of a player who walks to an item and picks it up on arrival.
 fn player_pickup_think(world: &mut World, object_id: i32) {
     let Some(components::combat::Intent(PlayerIntent::PickUp { item_object_id })) = world
         .objects
@@ -1203,9 +1053,7 @@ fn player_pickup_think(world: &mut World, object_id: i32) {
     else {
         return;
     };
-    // `Player.doPickupItem`'s `isAlikeDead()` guard plus thinkPickUp's own
-    // `isAllSkillsDisabled() || isCastingNow()` bail (which does *not* drop the
-    // intention — the walk resumes once the cast ends).
+    // A player who cannot act or is casting waits and goes on afterwards.
     if helpers::is_dead(world, object_id)
         || world
             .objects
@@ -1213,7 +1061,7 @@ fn player_pickup_think(world: &mut World, object_id: i32) {
     {
         return;
     }
-    // `checkTargetLost` — someone else got there first, or it decayed.
+    // Somebody else has picked it up, or it has disappeared.
     let (Some(item_pos), true) = (
         maybe_position(world, item_object_id),
         world
@@ -1225,10 +1073,6 @@ fn player_pickup_think(world: &mut World, object_id: i32) {
             .remove_component::<components::combat::Intent>(&object_id);
         return;
     };
-    // The item is a plain `WorldObject`, so `maybeMoveToPawn` adds only the
-    // picker's collision radius to the 36-unit offset — and never follows it,
-    // which is why a pick-up gets none of the moving-target slack a creature
-    // chase does.
     let item = stationary_pawn(item_pos);
     if maybe_move_to_pawn(
         world,
@@ -1239,8 +1083,7 @@ fn player_pickup_think(world: &mut World, object_id: i32) {
     ) {
         return;
     }
-    // Arrived: `setIntention(AI_INTENTION_IDLE)` then `doPickupItem`, which
-    // itself sends the `StopMove` that ends the walk client-side.
+    // Picking the item up also stops the walk on the player's client.
     world
         .objects
         .remove_component::<components::combat::Intent>(&object_id);
@@ -1256,10 +1099,8 @@ fn player_pickup_think(world: &mut World, object_id: i32) {
     );
 }
 
-/// A zero-extent `Combatant` standing at a point — lets the shared chase/reach
-/// geometry (`distance_2d`/`pawn_destination`/`chase_pawn`) run against a plain
-/// `WorldObject` such as a ground item, which carries none of the combat
-/// components. Every stat field is inert; only the coordinates are read.
+/// Stands in for something without combat stats, such as an item on the ground, when a
+/// player walks to it. Only its position is used.
 pub(crate) fn stationary_pawn(pos: components::space::Position) -> Combatant {
     Combatant {
         x: pos.x,
@@ -1275,13 +1116,8 @@ pub(crate) fn stationary_pawn(pos: components::space::Position) -> Combatant {
     }
 }
 
-// ---------------------------------------------------------------------------
-// The swing (`Creature.doAutoAttack` → scheduled hit)
-// ---------------------------------------------------------------------------
-
-/// The end of a player's swing: `Creature.onAttackFinish` recharges the
-/// soulshot the hit spent, then the action held back by the swing runs. A
-/// skill used now, or queued during the swing, therefore has its soulshot.
+/// The end of a player's swing: the soulshot is charged again, and then the queued order
+/// runs. A skill used now therefore has its soulshot.
 pub(crate) fn on_player_swing_end(world: &mut World, object_id: i32) {
     if !helpers::is_dead(world, object_id) {
         crate::game_loop::items::recharge_shots(world, object_id, true, false, false);
@@ -1289,13 +1125,9 @@ pub(crate) fn on_player_swing_end(world: &mut World, object_id: i32) {
     run_queued_action(world, object_id);
 }
 
-// Moved from helpers: the post-cast queued-action replay.
-/// Fire the held-back action — the tail of Java `SkillCaster.stopCasting`
-/// (queued skill → `useMagic`, else `EVT_FINISH_CASTING` → the saved MOVE_TO)
-/// and of `EVT_READY_TO_ACT` at swing end. Each replay re-enters the normal
-/// handler pipeline, so it re-validates everything exactly like a fresh
-/// click. No-op while still busy (casting or mid-swing) or dead — the slot
-/// stays for the later stop.
+/// Does what the player ordered during a cast or a swing: a skill, a walk and so on. It is
+/// checked again like a new click. If the player is still busy or dead, nothing happens and
+/// the order stays in the queue.
 pub(crate) fn run_queued_action(world: &mut World, object_id: i32) {
     use crate::model::components::combat::{AttackState, Casting, QueuedAction};
     let Some(&action) = world.objects.get_component::<QueuedAction>(&object_id) else {

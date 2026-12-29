@@ -1,37 +1,19 @@
-//! A binary cache of the parsed dist catalogues, for the test fixtures only.
+//! Saves the parsed game data in a binary file, for the tests only.
 //!
-//! The suite runs under nextest, which gives every test its own process (see
-//! the README for why), so the `LazyLock` catalogues in
-//! `game_loop::tests::dist` are shared by exactly one test each: ~170 tests
-//! re-parse the same real XML from scratch. That parse is the single largest
-//! item in the suite — `SkillData` alone is 627 ms of the 1.15 s a full
-//! `GameData::load_from` costs.
+//! Every test runs in its own process, so without this about 170 tests would parse the same
+//! files again. [`cached`] parses once, writes the result to `target/dist-snapshots/`, and
+//! later processes read it from there. For the skills this takes 85 ms instead of 627 ms.
+//! The server itself always reads the XML files.
 //!
-//! [`cached`] parses once, writes the result to `target/dist-snapshots/` as
-//! postcard, and lets every later process decode it instead: 627 ms → 85 ms for
-//! `SkillData`. Nothing here is compiled into the server — the module is
-//! `#[cfg(test)]` and the running game always parses the datapack it was
-//! pointed at.
+//! A saved file is only valid for the data and the types it was made from. Its name
+//! therefore contains a hash of:
 //!
-//! # Staleness
+//! - the path, size and time of every file in the data folder, except `data/geodata`
+//! - the source files in [`LAYOUT_SOURCES`], which can change the format
+//! - [`SNAPSHOT_FORMAT`]
 //!
-//! A snapshot is only valid for the bytes it was made from *and* for the type
-//! layout that wrote it, so the file name carries a hash of both:
-//!
-//! * every file under the dist root except `data/geodata` (1.4 GB that no
-//!   catalogue parses) — path, length and mtime;
-//! * every source file that can change the encoding — [`LAYOUT_SOURCES`],
-//!   guarded by [`tests::every_serialized_source_is_fingerprinted`] so a new
-//!   `#[derive(Serialize)]` outside that scope fails the suite rather than
-//!   silently decoding old bytes;
-//! * [`SNAPSHOT_FORMAT`], for anything the two above cannot see.
-//!
-//! Deliberately *not* in the hash: the rest of the crate. Test and game-logic
-//! edits are the common case, and invalidating on those would mean the cache
-//! never survives the edit → build → test loop it exists for.
-//!
-//! Every failure path — unreadable directory, truncated file, decode error —
-//! falls back to parsing. The cache can make the suite slower, never wrong.
+//! Other source files are not part of the hash, or the files would be useless after every
+//! change to a test. If anything goes wrong, the data is parsed as usual.
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -40,8 +22,8 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-/// Bump when the *meaning* of the encoded bytes changes in a way neither the
-/// datapack nor [`LAYOUT_SOURCES`] can show — a change of encoding, say.
+/// Raise this when the saved bytes change their meaning in a way that neither the data nor
+/// [`LAYOUT_SOURCES`] shows, such as another encoding.
 const SNAPSHOT_FORMAT: u32 = 2;
 
 /// The sources whose contents decide how a catalogue encodes: the loaders and
@@ -64,11 +46,8 @@ const LAYOUT_SOURCES: &[&str] = &[
 /// the parse the cache is there to skip.
 const SKIPPED_DIST_SUBDIR: &str = "geodata";
 
-/// Parse `name`'s catalogue, or decode the snapshot of an earlier parse.
-///
-/// `dist_root` is the datapack the caller would have parsed; `parse` is that
-/// parse, called on a miss (and on any cache failure). The value is written
-/// back to the cache only when it was produced by `parse`.
+/// Reads the data from its saved file, or calls `parse` and saves the result. `dist_root`
+/// is the folder that `parse` reads.
 pub(crate) fn cached<T: Serialize + DeserializeOwned>(
     name: &str,
     dist_root: &str,
@@ -85,9 +64,8 @@ pub(crate) fn cached<T: Serialize + DeserializeOwned>(
     value
 }
 
-/// `target/dist-snapshots/<name>-<fingerprint>.bin`, or `None` when the
-/// fingerprint could not be taken (an unreadable dist root — parse and say
-/// nothing, the parse will report the same problem in its own terms).
+/// `target/dist-snapshots/<name>-<fingerprint>.bin`, or `None` if the data folder cannot be
+/// read.
 fn snapshot_path(name: &str, dist_root: &str) -> Option<PathBuf> {
     let mut h = DefaultHasher::new();
     SNAPSHOT_FORMAT.hash(&mut h);
@@ -100,10 +78,8 @@ fn snapshot_path(name: &str, dist_root: &str) -> Option<PathBuf> {
     )
 }
 
-/// Walking 13 776 datapack files costs ~20 ms, and a process that loads three
-/// catalogues would otherwise pay it three times. Every caller in the suite
-/// passes the same root, so one memo covers them; a second root recomputes
-/// rather than answering wrong.
+/// Going through all data files takes about 20 ms, so the result is kept for the next call
+/// with the same folder.
 fn dist_fingerprint(dist_root: &str) -> Option<u64> {
     static MEMO: std::sync::OnceLock<(String, Option<u64>)> = std::sync::OnceLock::new();
     let take = || {
@@ -115,8 +91,8 @@ fn dist_fingerprint(dist_root: &str) -> Option<u64> {
     if root == dist_root { *fp } else { take() }
 }
 
-/// The layout half of the fingerprint — the same for every catalogue and every
-/// call, so it is taken once per process.
+/// The part of the fingerprint that describes the layout. It is the same for all files, so
+/// it is calculated only once.
 static LAYOUT_FINGERPRINT: LazyLock<u64> = LazyLock::new(|| {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut h = DefaultHasher::new();
@@ -131,17 +107,14 @@ static LAYOUT_FINGERPRINT: LazyLock<u64> = LazyLock::new(|| {
     h.finish()
 });
 
-/// Fold every file under `root` (path, length, mtime) into `h`, skipping a
-/// named immediate-child subdirectory. `None` when `root` cannot be walked.
+/// Adds the path, size and time of every file under `root` to the hash, except for one
+/// named subfolder. Returns `None` if `root` cannot be read.
 ///
-/// Contents are deliberately not read: 100 MB of XML would cost more than the
-/// parse. Length plus mtime is what every build system trusts for the same
-/// job, and the datapack is a checked-out tree, not something tests rewrite
-/// under themselves.
+/// The contents are not read, because that would take longer than parsing.
 fn hash_tree(h: &mut DefaultHasher, root: &Path, skip: Option<&str>) -> Option<()> {
     let mut stack = vec![root.to_path_buf()];
-    // Directory order is unspecified, so the fold has to be order-independent:
-    // each entry hashes on its own and the results are summed.
+    // The files of a folder come in any order. Each one is hashed alone and the results are
+    // added, so the order does not matter.
     let mut acc = 0u64;
     while let Some(dir) = stack.pop() {
         for entry in std::fs::read_dir(&dir).ok()?.flatten() {
@@ -181,8 +154,8 @@ fn read<T: DeserializeOwned>(path: &Path) -> Option<T> {
     postcard::from_bytes(&bytes).ok()
 }
 
-/// Write via a process-unique temporary and rename, so the 16 test processes
-/// that miss together cannot read each other's half-written file.
+/// Writes a temporary file and renames it, so that other test processes never read a file
+/// that is half written.
 fn write<T: Serialize>(path: &Path, value: &T) {
     let Ok(bytes) = postcard::to_allocvec(value) else {
         return;
@@ -214,12 +187,9 @@ fn target_dir() -> PathBuf {
 mod tests {
     use super::*;
 
-    /// The guard behind the fingerprint's narrow scope: if a type outside
-    /// [`LAYOUT_SOURCES`] gains a serde derive and joins a cached catalogue,
-    /// editing it would not invalidate the snapshots and tests would assert
-    /// against bytes that no longer mean what they say. Failing here is the
-    /// cheap version of that bug: add the file to `LAYOUT_SOURCES` (or, if it
-    /// really is unreachable from a cached catalogue, note why below).
+    /// Every type that is saved must be in a file of [`LAYOUT_SOURCES`]. Otherwise a change
+    /// to it would not make the saved files invalid, and the tests would read wrong data.
+    /// If this fails, add the file to the list, or note below why it does not matter.
     #[test]
     fn every_serialized_source_is_fingerprinted() {
         let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -246,10 +216,7 @@ mod tests {
         );
     }
 
-    /// The round trip the fixtures depend on: what a decode returns is what the
-    /// parse produced. `SkillData` is the catalogue that pays for the cache and
-    /// the one with the hand-rolled `#[serde(skip)]`-adjacent shapes, so it is
-    /// the one worth checking end to end.
+    /// Reading the saved skills gives the same as parsing them.
     #[test]
     fn a_snapshot_decodes_to_what_the_parse_built() {
         let parsed = crate::data::SkillData::load_from(crate::data::DIST_GAME);

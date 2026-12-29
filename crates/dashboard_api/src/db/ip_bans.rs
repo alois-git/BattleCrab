@@ -1,9 +1,7 @@
-//! `ip_bans` — the address bans the Audit page manages and the login server
-//! enforces on every new connection (`models::repo::ip_bans`).
+//! The banned addresses, which the Audit page manages (`models::repo::ip_bans`).
 //!
-//! The servers read it per connection, so nothing here has to tell a running
-//! server about a change. Besides `/admin/ip-bans`, the game server writes it
-//! when an address keeps connecting without authenticating.
+//! The servers read the table for every new connection, so a change works at once. The game
+//! server also adds an address that keeps connecting without logging in.
 
 use models::entity::ip_bans::{ActiveModel, Column, Entity, Model};
 use models::sea_orm::ActiveValue::Set;
@@ -88,9 +86,9 @@ pub async fn upsert(
     .into())
 }
 
-/// Rewrites the ban on `ip` — its address too, when `fields.ip` differs. The
-/// edit is attributed to the admin making it. 404 when there is no such ban;
-/// 400 when the new address already has a ban of its own.
+/// Changes the ban of `ip`, and also its address if `fields.ip` is another one. The ban
+/// then has the name of this admin. Answers 404 if there is no such ban, and 400 if the new
+/// address is banned already.
 pub async fn update(
     db: &DatabaseConnection,
     ip: &str,

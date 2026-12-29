@@ -29,7 +29,6 @@ pub enum RegisterOutcome {
     DefendingNpcCastle,
     /// The registration deadline (24 h before the siege) has passed.
     RegistrationOver,
-    /// The siege is under way — no registering mid-fight.
     SiegeInProgress,
     /// Below the minimum clan level.
     ClanTooLow,

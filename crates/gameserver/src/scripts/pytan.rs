@@ -1,12 +1,10 @@
-//! `ai/areas/LairOfAntharas/Pytan` — killing a Pytan has a 5% chance to
-//! spring a Knoriks on the killer.
+//! A Pytan calls a Knoriks on its killer in 5 % of cases.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
 const PYTAN: i32 = 20761;
 const KNORIKS: i32 = 20405;
 
-/// Java `addSpawn(…, 300000)` — 5 minutes.
 const KNORIKS_LIFE_MS: u64 = 300_000;
 
 pub struct Pytan;
@@ -37,7 +35,7 @@ impl QuestScript for Pytan {
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
         if ctx.roll(100) < 5 {
-            // `isSummon ? killer.getServitors()… : killer`.
+            // The player or summon that landed the kill.
             let target = ctx.killing_playable();
             if let Some(knoriks) = ctx.spawn_attacker_on(KNORIKS, false, target) {
                 ctx.schedule_despawn(knoriks, KNORIKS_LIFE_MS);

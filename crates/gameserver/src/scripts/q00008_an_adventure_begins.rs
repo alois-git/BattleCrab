@@ -1,5 +1,4 @@
-//! An Adventure Begins (8) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00008_AnAdventureBegins/Q00008_AnAdventureBegins.java`.
+//! Quest 8: An Adventure Begins.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -114,8 +113,6 @@ impl QuestScript for Q00008AnAdventureBegins {
                         if cond == 2 {
                             htmltext = "30144-01.htm".into();
                         } else if cond == 3 {
-                            // CT_0 ships no 30144-03.htm: the client gets no
-                            // page, as in Java.
                             htmltext = "30144-03.htm".into();
                         }
                     }

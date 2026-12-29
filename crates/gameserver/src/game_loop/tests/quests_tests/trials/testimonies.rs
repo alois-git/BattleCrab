@@ -1,5 +1,5 @@
-//! Q00217-Q00221 — the second class testimonies: Trust, Life, Fate, Glory
-//! and Prosperity.
+//! Q00217 to Q00221: the testimonies of the second class change (Trust, Life, Fate, Glory
+//! and Prosperity).
 
 use super::*;
 
@@ -13,13 +13,30 @@ const DWARF: i32 = 4;
 fn q00217_testimony_of_trust() {
     const Q: &str = "Q00217_TestimonyOfTrust";
     let mut items = quest_rows(&(2735..=2761).collect::<Vec<_>>());
-    items.extend([(2734, "Mark of Trust", false), (7562, "Dimensional Diamond", false)]);
+    items.extend([
+        (2734, "Mark of Trust", false),
+        (7562, "Dimensional Diamond", false),
+    ]);
     let (mut w, mut rx, n) = setup(
         36,
         &items,
-        &[30191, 30154, 30358, 30464, 30657, 30565, 30515, 30531, 30621, 30031],
+        &[
+            30191, 30154, 30358, 30464, 30657, 30565, 30515, 30531, 30621, 30031,
+        ],
     );
-    let [hollint, asterios, thifiell, clayton, seresin, kakai, manakia, lockirin, nikola, biotin] = n[..] else {
+    let [
+        hollint,
+        asterios,
+        thifiell,
+        clayton,
+        seresin,
+        kakai,
+        manakia,
+        lockirin,
+        nikola,
+        biotin,
+    ] = n[..]
+    else {
         unreachable!()
     };
     talk_page!(w, rx, hollint, Q, "30191-01a.htm");
@@ -31,7 +48,10 @@ fn q00217_testimony_of_trust() {
     set_level(&mut w, 37);
     talk_page!(w, rx, hollint, Q, "30191-03.htm");
     event_page!(w, rx, hollint, Q, "30191-04.htm", "30191-04a.htm");
-    assert_eq!((item_count(&w, PLAYER, 2735), item_count(&w, PLAYER, 2736)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 2735), item_count(&w, PLAYER, 2736)),
+        (1, 1)
+    );
     talk_page!(w, rx, asterios, Q, "30154-01.htm");
     event_page!(w, rx, asterios, Q, "30154-03.htm", "30154-03.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
@@ -42,7 +62,11 @@ fn q00217_testimony_of_trust() {
     drain(&mut rx);
     kill_with(&mut w, 20013, &[65, 0, 0, 0, 0]);
     assert_eq!(npcs_of(&mut w, 27121).len(), 1);
-    assert!(sound_names(&drain(&mut rx)).iter().any(|s| s == "ItemSound.quest_before_battle"));
+    assert!(
+        sound_names(&drain(&mut rx))
+            .iter()
+            .any(|s| s == "ItemSound.quest_before_battle")
+    );
     kill_with(&mut w, 27121, &[]);
     assert_eq!(item_count(&w, PLAYER, 2747), 1, "seed of verdure");
     kill_with(&mut w, 27120, &[]);
@@ -53,11 +77,21 @@ fn q00217_testimony_of_trust() {
     event_page!(w, rx, thifiell, Q, "30358-02.htm", "30358-02.htm");
     talk_page!(w, rx, clayton, Q, "30464-01.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
-    // Ten of each part turn into the product; the third product → cond 7.
-    for (part, mob, product) in [(2751, 20157, 2754), (2750, 20082, 2753), (2749, 20550, 2752)] {
+    // Ten of a part become a product. The third product leads to condition 7.
+    for (part, mob, product) in [
+        (2751, 20157, 2754),
+        (2750, 20082, 2753),
+        (2749, 20550, 2752),
+    ] {
         give(&mut w, part, 9);
         kill_with(&mut w, mob, &[]);
-        assert_eq!((item_count(&w, PLAYER, part), item_count(&w, PLAYER, product)), (0, 1));
+        assert_eq!(
+            (
+                item_count(&w, PLAYER, part),
+                item_count(&w, PLAYER, product)
+            ),
+            (0, 1)
+        );
     }
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
     talk_page!(w, rx, clayton, Q, "30464-03.htm");
@@ -103,9 +137,18 @@ fn q00217_testimony_of_trust() {
 fn q00218_testimony_of_life() {
     const Q: &str = "Q00218_TestimonyOfLife";
     let mut items = quest_rows(&(3141..=3171).chain([3026]).collect::<Vec<_>>());
-    items.extend([(3140, "Mark of Life", false), (7562, "Dimensional Diamond", false)]);
-    let (mut w, mut rx, n) = setup(36, &items, &[30460, 30154, 30371, 30300, 30419, 30375, 30655]);
-    let [cardien, asterios, thalia, pushkin, arkenia, adonius, isael] = n[..] else { unreachable!() };
+    items.extend([
+        (3140, "Mark of Life", false),
+        (7562, "Dimensional Diamond", false),
+    ]);
+    let (mut w, mut rx, n) = setup(
+        36,
+        &items,
+        &[30460, 30154, 30371, 30300, 30419, 30375, 30655],
+    );
+    let [cardien, asterios, thalia, pushkin, arkenia, adonius, isael] = n[..] else {
+        unreachable!()
+    };
     talk_page!(w, rx, cardien, Q, "30460-01.htm");
     set_race(&mut w, ELF);
     talk_page!(w, rx, cardien, Q, "30460-02.htm");
@@ -160,7 +203,10 @@ fn q00218_testimony_of_life() {
         give(&mut w, id, 1);
     }
     kill_with(&mut w, 20581, &[0]);
-    assert_eq!((item_count(&w, PLAYER, 3170), quest_cond(&w, PLAYER, Q)), (1, Some(15)));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3170), quest_cond(&w, PLAYER, Q)),
+        (1, Some(15))
+    );
     kill_with(&mut w, 20582, &[0]);
     assert_eq!(item_count(&w, PLAYER, 3171), 1);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(16));
@@ -185,13 +231,31 @@ fn q00218_testimony_of_life() {
 fn q00219_testimony_of_fate() {
     const Q: &str = "Q00219_TestimonyOfFate";
     let mut items = quest_rows(&(3173..=3202).collect::<Vec<_>>());
-    items.extend([(3172, "Mark of Fate", false), (7562, "Dimensional Diamond", false)]);
+    items.extend([
+        (3172, "Mark of Fate", false),
+        (7562, "Dimensional Diamond", false),
+    ]);
     let (mut w, mut rx, n) = setup(
         37,
         &items,
-        &[30476, 30614, 30463, 30114, 30210, 30358, 30419, 31845, 31850],
+        &[
+            30476, 30614, 30463, 30114, 30210, 30358, 30419, 31845, 31850,
+        ],
     );
-    let [kaira, metheus, ixia, roa, norman, thifiell, arkenia, pixy, treant] = n[..] else { unreachable!() };
+    let [
+        kaira,
+        metheus,
+        ixia,
+        roa,
+        norman,
+        thifiell,
+        arkenia,
+        pixy,
+        treant,
+    ] = n[..]
+    else {
+        unreachable!()
+    };
     talk_page!(w, rx, kaira, Q, "30476-02.htm");
     set_race(&mut w, DARK_ELF);
     talk_page!(w, rx, kaira, Q, "30476-01.htm");
@@ -239,7 +303,6 @@ fn q00219_testimony_of_fate() {
     talk_page!(w, rx, arkenia, Q, "30419-01.htm");
     event_page!(w, rx, arkenia, Q, "30419-02.htm", "30419-02.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(17));
-    // The pixy's garnet and skulls → red fairy dust.
     talk_page!(w, rx, pixy, Q, "31845-01.htm");
     event_page!(w, rx, pixy, Q, "31845-02.htm", "31845-02.htm");
     talk_page!(w, rx, pixy, Q, "31845-03.htm");
@@ -250,7 +313,6 @@ fn q00219_testimony_of_fate() {
     }
     talk_page!(w, rx, pixy, Q, "31845-04.htm");
     assert_eq!(item_count(&w, PLAYER, 3198), 1);
-    // The treant's seed and a black willow leaf → sap.
     talk_page!(w, rx, treant, Q, "31850-01.htm");
     event_page!(w, rx, treant, Q, "31850-02.htm", "31850-02.htm");
     talk_page!(w, rx, treant, Q, "31850-03.htm");
@@ -268,38 +330,71 @@ fn q00219_testimony_of_fate() {
 #[test]
 fn q00219_kaira_sends_a_player_who_missed_the_spirit_to_roa() {
     const Q: &str = "Q00219_TestimonyOfFate";
-    let (mut w, mut rx, n) = setup(37, &quest_rows(&(3173..=3202).collect::<Vec<_>>()), &[30476, 30114]);
+    let (mut w, mut rx, n) = setup(
+        37,
+        &quest_rows(&(3173..=3202).collect::<Vec<_>>()),
+        &[30476, 30114],
+    );
     // Stuck before Kaira gave the skull herself.
     seed_started(&mut w, PLAYER, Q, 10);
     talk_page!(w, rx, n[0], Q, "30476-10.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3185)), (Some(11), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3185)),
+        (Some(11), 1)
+    );
     talk_page!(w, rx, n[1], Q, "30114-01.htm");
 }
 
 #[test]
 fn q00220_voltar_takes_the_heads_of_a_player_with_a_second_glove() {
     const Q: &str = "Q00220_TestimonyOfGlory";
-    let (mut w, mut rx, n) = setup(37, &quest_rows(&(3204..=3237).collect::<Vec<_>>()), &[30615]);
+    let (mut w, mut rx, n) = setup(
+        37,
+        &quest_rows(&(3204..=3237).collect::<Vec<_>>()),
+        &[30615],
+    );
     seed_started(&mut w, PLAYER, Q, 4);
     for id in [3221, 3222, 3223] {
         give(&mut w, id, 1);
     }
     talk_page!(w, rx, n[0], Q, "30615-06.htm");
     let left = [3221, 3222, 3223, 3211].map(|id| item_count(&w, PLAYER, id));
-    assert_eq!(left, [0, 0, 0, 1], "the scepter for both heads and the glove");
+    assert_eq!(
+        left,
+        [0, 0, 0, 1],
+        "the scepter for both heads and the glove"
+    );
 }
 
 #[test]
 fn q00220_testimony_of_glory() {
     const Q: &str = "Q00220_TestimonyOfGlory";
     let mut items = quest_rows(&(3204..=3237).collect::<Vec<_>>());
-    items.extend([(3203, "Mark of Glory", false), (7562, "Dimensional Diamond", false)]);
+    items.extend([
+        (3203, "Mark of Glory", false),
+        (7562, "Dimensional Diamond", false),
+    ]);
     let (mut w, mut rx, n) = setup(
         36,
         &items,
-        &[30514, 30642, 30501, 30515, 30615, 30616, 30617, 30618, 30619, 30571, 30565],
+        &[
+            30514, 30642, 30501, 30515, 30615, 30616, 30617, 30618, 30619, 30571, 30565,
+        ],
     );
-    let [vokian, chianta, kasman, manakia, voltar, kepra, burai, harak, driko, tanapi, kakai] = n[..] else {
+    let [
+        vokian,
+        chianta,
+        kasman,
+        manakia,
+        voltar,
+        kepra,
+        burai,
+        harak,
+        driko,
+        tanapi,
+        kakai,
+    ] = n[..]
+    else {
         unreachable!()
     };
     talk_page!(w, rx, vokian, Q, "30514-01.htm");
@@ -339,12 +434,23 @@ fn q00220_testimony_of_glory() {
     }
     talk_page!(w, rx, voltar, Q, "30615-02.htm");
     event_page!(w, rx, voltar, Q, "30615-04.htm", "30615-04.htm");
-    assert_eq!((npcs_of(&mut w, 27080).len(), npcs_of(&mut w, 27081).len()), (1, 1));
+    assert_eq!(
+        (npcs_of(&mut w, 27080).len(), npcs_of(&mut w, 27081).len()),
+        (1, 1)
+    );
     talk_page!(w, rx, voltar, Q, "30615-05.htm");
-    assert_eq!(npcs_of(&mut w, 27080).len(), 1, "no second group while the first lives");
+    assert_eq!(
+        npcs_of(&mut w, 27080).len(),
+        1,
+        "no second group while the first lives"
+    );
     kill_with(&mut w, 27080, &[]);
     kill_with(&mut w, 27081, &[]);
-    assert_eq!(item_count(&w, PLAYER, 3223), 0, "glove of Voltar handed back");
+    assert_eq!(
+        item_count(&w, PLAYER, 3223),
+        0,
+        "glove of Voltar handed back"
+    );
     talk_page!(w, rx, voltar, Q, "30615-06.htm");
     // Enku: Kepra's four overlords.
     talk_page!(w, rx, kepra, Q, "30616-02.htm");
@@ -414,7 +520,12 @@ fn q00220_revenant_complains_once_then_below_a_third() {
     let revenant = NPC_OID + 50;
     add_test_npc(&mut w, revenant, 27086, "Monster", 40, 30, 0, 0);
     let script = w.quests.clone().by_name(Q).unwrap();
-    let script_value = |w: &World| w.objects.get_component::<model::npc::Npc>(&revenant).unwrap().script_value;
+    let script_value = |w: &World| {
+        w.objects
+            .get_component::<model::npc::Npc>(&revenant)
+            .unwrap()
+            .script_value
+    };
     for _ in 0..2 {
         let mut ctx = quests::QuestCtx::new_for_test(&mut w, 1, PLAYER, revenant, script.clone());
         script.on_attack(&mut ctx);
@@ -444,12 +555,32 @@ fn q00221_testimony_of_prosperity() {
         36,
         &items,
         &[
-            30104, 30531, 30532, 30517, 30533, 30519, 30553, 30534, 30555, 30535, 30554, 30536, 30556, 30005,
-            30368, 30597, 30466, 30620, 30621, 30622,
+            30104, 30531, 30532, 30517, 30533, 30519, 30553, 30534, 30555, 30535, 30554, 30536,
+            30556, 30005, 30368, 30597, 30466, 30620, 30621, 30622,
         ],
     );
-    let [parman, lockirin, spiron, shari, balanki, mion, maryse, keef, torocco, filaur, bolter, arin, toma, wilford, lilith, piotur, bright, emily, nikola, titan_box] =
-        n[..]
+    let [
+        parman,
+        lockirin,
+        spiron,
+        shari,
+        balanki,
+        mion,
+        maryse,
+        keef,
+        torocco,
+        filaur,
+        bolter,
+        arin,
+        toma,
+        wilford,
+        lilith,
+        piotur,
+        bright,
+        emily,
+        nikola,
+        titan_box,
+    ] = n[..]
     else {
         unreachable!()
     };
@@ -467,7 +598,10 @@ fn q00221_testimony_of_prosperity() {
     event_page!(w, rx, lockirin, Q, "30531-03.htm", "30531-03.htm");
     event_page!(w, rx, lockirin, Q, "30531-02.htm", "30531-04.htm");
     // Shari gives nothing while Spiron's notice is still unread.
-    assert_ne!(talk(&mut w, &mut rx, shari, Q), Some(page(Q, "30517-01.htm", shari)));
+    assert_ne!(
+        talk(&mut w, &mut rx, shari, Q),
+        Some(page(Q, "30517-01.htm", shari))
+    );
     talk_page!(w, rx, spiron, Q, "30532-01.htm");
     talk_page!(w, rx, spiron, Q, "30532-02.htm");
     talk_page!(w, rx, shari, Q, "30517-01.htm");
@@ -543,13 +677,18 @@ fn q00221_testimony_of_prosperity() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
     talk_page!(w, rx, nikola, Q, "30621-07.htm");
     // The key is crafted, so its recipe is in the recipe book.
-    crate::game_loop::quests::QuestCtx::for_player(&mut w, PLAYER, Q).unwrap().take_items(3023, -1);
+    crate::game_loop::quests::QuestCtx::for_player(&mut w, PLAYER, Q)
+        .unwrap()
+        .take_items(3023, -1);
     give(&mut w, 3030, 1);
     talk_page!(w, rx, nikola, Q, "30621-08.htm");
     talk_page!(w, rx, titan_box, Q, "30622-03.htm");
     event_page!(w, rx, titan_box, Q, "30622-04.htm", "30622-04.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
-    assert_eq!((item_count(&w, PLAYER, 3030), item_count(&w, PLAYER, 3023)), (0, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 3030), item_count(&w, PLAYER, 3023)),
+        (0, 0)
+    );
     talk_page!(w, rx, parman, Q, "30104-13.htm");
     assert_eq!(item_count(&w, PLAYER, 3238), 1);
     assert_eq!(item_count(&w, PLAYER, 7562), 50);

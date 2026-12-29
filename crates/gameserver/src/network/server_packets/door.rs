@@ -4,21 +4,15 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// Port of CT_0 `serverpackets/DoorStatusUpdate`: object id, `isClosed`, the
-/// 0..6 damage grade, `isEnemy`, door id, max HP, current HP.
-///
-/// `enemy` is Java `Door.isEnemy()` — the door shows HP and its castle's siege
-/// is under way — which the caller resolves (it needs the world).
-pub fn door_status_update(
-    door: &crate::model::door::Door,
-    open: bool,
-    enemy: bool,
-) -> Vec<u8> {
+/// The state of a door (0x4D): closed or open, its damage from 0 to 6, whether it is an
+/// enemy, and its HP. `enemy` is true if the door shows its HP and the siege of its castle
+/// is running.
+pub fn door_status_update(door: &crate::model::door::Door, open: bool, enemy: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::DOOR_STATUS_UPDATE);
     w.write_i32(door.object_id);
     w.write_i32(i32::from(!open)); // isClosed
-    // `getDamage()` — the 0..6 crack grade the client draws on the gate mesh.
+    // How damaged the door looks, from 0 to 6.
     w.write_i32(damage_grade(door.current_hp, door.max_hp));
     w.write_i32(i32::from(enemy));
     w.write_i32(door.door_id);
@@ -27,14 +21,8 @@ pub fn door_status_update(
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/DoorInfo` — how a door spawns on the client.
-/// CT_0 writes the "can target", "show HP" and "damage" slots as the constants
-/// 1/0/0 regardless of the template.
-pub fn door_info(
-    door: &crate::model::door::Door,
-    open: bool,
-    enemy: bool,
-) -> Vec<u8> {
+/// A door appears (0x4C). It can always be targeted, and its HP and damage are sent as 0.
+pub fn door_info(door: &crate::model::door::Door, open: bool, enemy: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::DOOR_INFO);
     w.write_i32(door.object_id);
@@ -49,8 +37,7 @@ pub fn door_info(
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/StaticObjectInfo` — a static object (throne,
-/// signboard, map) is just its static id and object id on Interlude.
+/// A throne, sign or town map appears (0x99).
 pub fn static_object_info(static_id: i32, object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::STATIC_OBJECT);
@@ -59,8 +46,7 @@ pub fn static_object_info(static_id: i32, object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/ShowTownMap`: opens the town map window, with a
-/// mark at `map_x`, `map_y`.
+/// Opens the map of a town with a mark at `map_x`, `map_y` (0xDE).
 pub fn show_town_map(texture: &str, map_x: i32, map_y: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SHOW_TOWN_MAP);
@@ -70,8 +56,8 @@ pub fn show_town_map(texture: &str, map_x: i32, map_y: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Java `Door.getDamage()`: `6 - ceil(cur / max * 6)`, clamped to `0..=6` — the
-/// visible damage grade, not a percentage. A full-HP gate is 0, a breached one 6.
+/// How damaged a door looks: 0 with full HP and 6 when destroyed. This is `6 - ceil(current
+/// / max * 6)`.
 fn damage_grade(current_hp: i32, max_hp: i32) -> i32 {
     if max_hp <= 0 {
         return 0;
@@ -84,9 +70,8 @@ fn damage_grade(current_hp: i32, max_hp: i32) -> i32 {
 mod tests {
     use super::damage_grade;
 
-    /// Java `Door.getDamage()` — `6 - ceil(cur/max * 6)`. The `ceil` means the
-    /// grade is a *sixth*, not a percentage: the first crack only appears once
-    /// the gate is below 5/6 HP, and a gate on its last hit point still shows 5.
+    /// The damage goes up with each lost sixth of the HP. The first one shows below 5/6,
+    /// and a door with 1 HP still has 5.
     #[test]
     fn the_damage_grade_walks_zero_to_six() {
         assert_eq!(damage_grade(1000, 1000), 0, "untouched");

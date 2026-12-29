@@ -1,12 +1,14 @@
-//! Proof of Clan Alliance (501), after aCis `Q501_ProofOfClanAlliance` and C4.
+//! Quest 501: Proof of Clan Alliance, as in aCis and C4.
 //!
-//! The leader of a level-3 clan earns the Proof of Alliance (needed to raise
-//! the clan to level 4) with the members' help. The leader's `state` var walks
-//! 1 to 6: members bring three Symbols of Loyalty from the Statue of
-//! Offering (2), Kalis poisons the leader (3) while members hunt the three
-//! herbs and win the Blood of Eva in Athrea's chest game (4 and 5), and Kalis
-//! cures the leader for the herbs and the blood (6). Members trade the items to
-//! the leader. If the poison ends first, Kalis starts over at 1.
+//! The leader of a level 3 clan earns the Proof of Alliance, which raises the clan to level
+//! 4, with the help of the members. The leader's `state` variable goes from 1 to 6:
+//!
+//! - 2: members bring three Symbols of Loyalty from the Statue of Offering.
+//! - 3: Kalis poisons the leader. Members hunt the three herbs and win the Blood of Eva in
+//!   Athrea's chest game (4 and 5).
+//! - 6: Kalis cures the leader for the herbs and the blood.
+//!
+//! Members trade the items to the leader. If the poison ends first, Kalis starts over at 1.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -66,7 +68,13 @@ const CHESTS_SPAWN: [(i32, i32, i32); 16] = [
     (102269, 103076, -3533),
     (102186, 103022, -3541),
 ];
-const CHEST_IDS: [i32; 5] = [BOX_OF_ATHREA_1, BOX_OF_ATHREA_2, BOX_OF_ATHREA_3, BOX_OF_ATHREA_4, BOX_OF_ATHREA_5];
+const CHEST_IDS: [i32; 5] = [
+    BOX_OF_ATHREA_1,
+    BOX_OF_ATHREA_2,
+    BOX_OF_ATHREA_3,
+    BOX_OF_ATHREA_4,
+    BOX_OF_ATHREA_5,
+];
 
 /// Poison of Death, Kalis's poison on the leader (`FATAL_POISON`).
 const POISON_OF_DEATH: i32 = 4082;
@@ -84,9 +92,8 @@ fn is_poisoned(ctx: &QuestCtx) -> bool {
     ctx.has_abnormal_type(ctx.player, "FATAL_POISON")
 }
 
-/// Run `f` with the ctx pointed at the clan leader's quest state (Q501's own
-/// `getClanLeaderQuestState`); `None` when the leader is offline or has no
-/// state for this quest (Java's null).
+/// Runs `f` with the clan leader as the acting player. Returns `None` when the leader is
+/// offline or does not have this quest.
 fn with_leader<R>(ctx: &mut QuestCtx, f: impl FnOnce(&mut QuestCtx) -> R) -> Option<R> {
     let leader = ctx.online_clan_leader()?;
     let me = ctx.retarget(leader);
@@ -116,11 +123,14 @@ fn give_symbol(ctx: &mut QuestCtx) {
 }
 
 fn chests_left(ctx: &QuestCtx) -> usize {
-    CHEST_IDS.iter().map(|&chest| ctx.living_npc_count(chest)).sum()
+    CHEST_IDS
+        .iter()
+        .map(|&chest| ctx.living_npc_count(chest))
+        .sum()
 }
 
-/// An offering used to start this quest for the member. Such a member could
-/// never take it as a leader.
+/// Older saved data can hold a quest that an offering started for a member. That member
+/// could never take it as a leader, so it is removed.
 fn forget_start_by_offering(ctx: &mut QuestCtx) {
     if ctx.is_started() && ctx.get_int("state") == 0 {
         ctx.unset("symbol");
@@ -202,7 +212,10 @@ impl QuestScript for Q00501ProofOfClanAlliance {
             }
             "30759-07.htm" => {
                 let before_the_poison = matches!(ctx.get_int("state"), 1 | 2);
-                if !before_the_poison || ctx.quest_items_count(SYMBOL_OF_LOYALTY) < SYMBOLS_NEEDED || is_poisoned(ctx) {
+                if !before_the_poison
+                    || ctx.quest_items_count(SYMBOL_OF_LOYALTY) < SYMBOLS_NEEDED
+                    || is_poisoned(ctx)
+                {
                     return None;
                 }
                 ctx.set_cond(3, true);
@@ -287,7 +300,10 @@ impl QuestScript for Q00501ProofOfClanAlliance {
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let leader_state = leader_state(ctx);
         let npc_id = ctx.npc_id;
-        if let Some(&(_, herb)) = HERB_OF_MONSTER.iter().find(|(monster, _)| *monster == npc_id) {
+        if let Some(&(_, herb)) = HERB_OF_MONSTER
+            .iter()
+            .find(|(monster, _)| *monster == npc_id)
+        {
             if (3..6).contains(&leader_state) && ctx.roll(10) == 1 {
                 ctx.give_items(herb, 1);
                 ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
@@ -301,14 +317,20 @@ impl QuestScript for Q00501ProofOfClanAlliance {
 /// One chest in four is a bingo, and the last ones are when they are needed to
 /// reach four.
 fn open_chest(ctx: &mut QuestCtx) {
-    let Some((chests, bingo)) = with_leader(ctx, |leader| (leader.get_int("chests"), leader.get_int("bingo"))) else {
+    let Some((chests, bingo)) = with_leader(ctx, |leader| {
+        (leader.get_int("chests"), leader.get_int("bingo"))
+    }) else {
         return;
     };
     if bingo < BINGOS_NEEDED && (chests == 12 + bingo || ctx.roll(4) == 0) {
         ctx.npc_say_text("##########Bingo!##########");
-        with_leader(ctx, |leader| leader.set_var("bingo", (bingo + 1).to_string()));
+        with_leader(ctx, |leader| {
+            leader.set_var("bingo", (bingo + 1).to_string())
+        });
     }
-    with_leader(ctx, |leader| leader.set_var("chests", (chests + 1).to_string()));
+    with_leader(ctx, |leader| {
+        leader.set_var("chests", (chests + 1).to_string())
+    });
 }
 
 fn rodemai_talk(ctx: &mut QuestCtx) -> Option<&'static str> {
@@ -348,7 +370,8 @@ fn athrea_talk(ctx: &mut QuestCtx) -> Option<&'static str> {
     match leader_state(ctx) {
         3 => {
             let may_play = with_leader(ctx, |leader| {
-                leader.has_quest_items(&[ANTIDOTE_RECIPE_LIST]) && !leader.has_quest_items(&[BLOOD_OF_EVA])
+                leader.has_quest_items(&[ANTIDOTE_RECIPE_LIST])
+                    && !leader.has_quest_items(&[BLOOD_OF_EVA])
             });
             (may_play == Some(true)).then_some("30758-01.htm")
         }
@@ -387,7 +410,14 @@ fn kalis_talk(ctx: &mut QuestCtx) -> Option<&'static str> {
             Some("30759-09.htm")
         }
         // Blood of Eva kept from an earlier try counts, so any of the three steps will do.
-        3..=5 if ctx.has_quest_items(&[HERB_OF_HARIT, HERB_OF_VANOR, HERB_OF_OEL_MAHUM, BLOOD_OF_EVA]) => {
+        3..=5
+            if ctx.has_quest_items(&[
+                HERB_OF_HARIT,
+                HERB_OF_VANOR,
+                HERB_OF_OEL_MAHUM,
+                BLOOD_OF_EVA,
+            ]) =>
+        {
             ctx.set_cond(4, true);
             ctx.set_var("state", "6");
             for item in [

@@ -113,7 +113,8 @@ fn soulshot_consumed_on_hit_doubles_melee_damage() {
             .iter()
             .find(|p| p[0] == server_packets::opcodes::ATTACK)
             .expect("Attack broadcast");
-        // CT_0 `Attack`: opcode, attacker, then targetId, damage, flags:u8.
+        // The packet contains the opcode, the attacker, the target, the damage and the
+        // flags.
         (
             i32::from_le_bytes(atk[9..13].try_into().unwrap()),
             i32::from(atk[13]),
@@ -137,10 +138,9 @@ fn soulshot_consumed_on_hit_doubles_melee_damage() {
     world.objects.add_components(&npc_oid, cs);
     drain(&mut a_rx);
 
-    // A non-miss swing consumes five rolls in order: miss(1000), shield-rate(100),
-    // shield-perfect(100), crit(100), random-damage(2r+1). Force them so both
-    // swings are identical: hit, no shield (the NPC has none anyway), no crit,
-    // and rand roll 10 → `rand_roll = 10 - 10 = 0` → random multiplier 1.0.
+    // A swing uses five rolls in this order: miss, shield, perfect shield, critical and
+    // random damage. These values give a plain hit, and a random roll of 10 changes
+    // nothing.
     const SWING_ROLLS: [i32; 5] = [0, 0, 0, 99, 10];
 
     // Control swing (no shot): plain hit, no crit.
@@ -173,8 +173,6 @@ fn soulshot_consumed_on_hit_doubles_melee_damage() {
     );
 }
 
-/// A charged spiritshot raises a magic attack's damage (mAtk ×2 under the
-/// root, `calcMagicDam` `sps` bonus).
 #[test]
 fn spiritshot_doubles_magic_damage() {
     use crate::game_loop;
@@ -183,8 +181,7 @@ fn spiritshot_doubles_magic_damage() {
 
     let (mut world, _db_rx, _link_rx) = combat_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-    // A nuke now carries Java's ±10 % `randomMod`; this test compares two
-    // casts, so the spread is switched off rather than averaged out.
+    // Compares two casts, so the random part of the damage is turned off.
     zero_random_damage(&mut world, 3001);
     let npc_oid = NPC_OID + 9;
     let (npc, extra) = model::npc::Npc::for_test(npc_oid, 40001, 40, 0, 0, 1_000_000, 30);
@@ -230,8 +227,7 @@ fn spiritshot_doubles_magic_damage() {
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     let ss = start_hp - nvit(&world, npc_oid).cur_hp;
 
-    // CT_0 `calcMagicDam`: the shot doubles mAtk *under* the square root, so
-    // the nuke grows by √2 (each side truncated to an int).
+    // The shot doubles M.Atk under a square root, so the damage grows by about 1.41.
     assert!(
         (ss - base * std::f64::consts::SQRT_2).abs() < 1.5,
         "spiritshot scales magic damage by √2 ({ss} vs {base})"
@@ -246,9 +242,6 @@ fn spiritshot_doubles_magic_damage() {
     );
 }
 
-/// A `PhysicalAttack` skill (Power Strike 3) deals damage end-to-end — the
-/// regression guard for the whole family of physical skills that used to cast
-/// but no-op — and a charged soulshot raises it.
 #[test]
 fn physical_skill_damages_monster_and_soulshot_doubles() {
     use crate::game_loop;
@@ -287,16 +280,8 @@ fn physical_skill_damages_monster_and_soulshot_doubles() {
     drain(&mut a_rx);
 
     let start_hp = nvit(&world, npc_oid).cur_hp;
-    // **Four** forced high rolls per cast, in the order the path draws them:
-    // the unconditional top-of-cast magic-crit roll (unused for a physical
-    // skill), the two `calcShldUse` rolls, then the physical-skill crit roll.
-    // All fail, so damage is the non-crit, unblocked base.
-    //
-    // The shield pair arrived with the G20 shield slice and silently shifted
-    // this queue: with only two values forced, the crit roll fell through to
-    // the real RNG and the two casts could disagree — the test then failed
-    // about two full-suite runs in three while still passing in isolation.
-    // Control cast (no shot).
+    // Each cast uses four rolls in this order: the unused magic critical roll, two shield
+    // rolls and the critical roll. All of them fail, which gives the plain damage.
     world.force_rolls([999_999, 999_999, 999_999, 999_999]);
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     let base = start_hp - nvit(&world, npc_oid).cur_hp;

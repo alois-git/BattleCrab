@@ -1,8 +1,8 @@
-//! CT_0 `conquerablehalls/DevastatedCastle`, `FortressOfResistance` and
-//! `FortressOfTheDead`: the clan halls won by killing a boss. The clan that
-//! dealt the boss the most damage takes the hall. The siege itself is
-//! `game_loop::hall_siege`; these scripts count the damage, end the siege
-//! when the boss dies and let the hall's NPCs speak.
+//! Devastated Castle, Fortress of Resistance and Fortress of the Dead, the clan halls won
+//! by killing a boss. The clan that dealt the most damage to the boss takes the hall.
+//!
+//! The siege itself is in `game_loop::hall_siege`. These scripts count the damage, end the
+//! siege when the boss dies and handle the talk of the hall's NPCs.
 
 use crate::game_loop::hall_siege;
 use crate::game_loop::hall_siege::flag_war::{self, Asker, FlagWarHall, Reply};
@@ -28,9 +28,7 @@ fn shout(ctx: &QuestCtx, text: &str) {
     crate::game_loop::npc::say::npc_shout_text(ctx.world, ctx.npc, text);
 }
 
-// ---------------------------------------------------------------------------
 // Devastated Castle
-// ---------------------------------------------------------------------------
 
 const GUSTAV: i32 = 35410;
 const MIKHAIL: i32 = 35409;
@@ -115,9 +113,7 @@ impl QuestScript for DevastatedCastle {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Fortress of Resistance
-// ---------------------------------------------------------------------------
 
 const MESSENGER: i32 = 35382;
 const MESSENGER_PAGE: &str = "partisan_ordery_brakel001.htm";
@@ -188,9 +184,7 @@ impl QuestScript for FortressOfResistance {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Fortress of the Dead
-// ---------------------------------------------------------------------------
 
 const LIDIA: i32 = 35629;
 const ALFRED: i32 = 35630;
@@ -283,10 +277,7 @@ impl QuestScript for FortressOfTheDead {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Bandit Stronghold and Wild Beast Reserve (the flag wars)
-// ---------------------------------------------------------------------------
-
 
 const Q504: &str = "Q00504_CompetitionForTheBanditStronghold";
 
@@ -337,8 +328,10 @@ impl FlagWarScript {
     }
 }
 
-pub const BANDIT_STRONGHOLD_SCRIPT: FlagWarScript = FlagWarScript::new(BANDIT_STRONGHOLD, &flag_war::BANDIT);
-pub const WILD_BEAST_RESERVE_SCRIPT: FlagWarScript = FlagWarScript::new(BEAST_FARM, &flag_war::WILD_BEAST);
+pub const BANDIT_STRONGHOLD_SCRIPT: FlagWarScript =
+    FlagWarScript::new(BANDIT_STRONGHOLD, &flag_war::BANDIT);
+pub const WILD_BEAST_RESERVE_SCRIPT: FlagWarScript =
+    FlagWarScript::new(BEAST_FARM, &flag_war::WILD_BEAST);
 
 impl QuestScript for FlagWarScript {
     fn id(&self) -> i32 {

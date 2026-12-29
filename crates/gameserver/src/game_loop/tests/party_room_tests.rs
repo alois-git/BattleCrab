@@ -1,5 +1,4 @@
-//! Party matching rooms (G30) — slice 1: the waiting list, room creation and
-//! editing, and the two browse lists.
+//! Party matching: the waiting list, creating and editing rooms, and joining them.
 
 use super::*;
 
@@ -36,8 +35,8 @@ fn match_list_body(
     w.into_bytes()
 }
 
-/// CT_0 `RequestListPartyMatchingWaitingRoom` body (`dddd`): page, level
-/// band, mode (1 = list the waiting players, 0 = the empty form).
+/// The body of `RequestListPartyMatchingWaitingRoom`: page, minimum and maximum level, and
+/// mode. Mode 1 lists the waiting players and 0 gives an empty list.
 fn waiting_list_body(page: i32, min_level: i32, max_level: i32, mode: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_i32(page);
@@ -71,9 +70,8 @@ fn create_room(world: &mut World, client_id: u32, min: i32, max: i32, cap: i32, 
     );
 }
 
-/// Decode CT_0 `ListPartyWating` into `(room count, [(room id, title,
-/// leader)])`: a 0/1 "any rooms" flag, the count, then per room id, title,
-/// location, min/max level, cap, member count, owner name.
+/// Reads `ListPartyWating` as `(room count, [(room id, title, leader)])`. Each room has its
+/// id, title, location, minimum and maximum level, member limit, member count and leader.
 fn parse_room_list(p: &[u8]) -> (i32, Vec<(i32, String, String)>) {
     assert_eq!(p[0], opcodes::PARTY_MATCH_LIST);
     let mut r = commons::network::PacketReader::new(&p[1..]);
@@ -95,8 +93,8 @@ fn parse_room_list(p: &[u8]) -> (i32, Vec<(i32, String, String)>) {
     (count, rooms)
 }
 
-/// Decode CT_0 `ExListPartyMatchingWaitingRoom` into `(count, names)`: a
-/// page int (1, or 0 for the empty form), the count, then name/class/level.
+/// Reads `ExListPartyMatchingWaitingRoom` as `(count, names)`. The body has a page number,
+/// the count, and the name, class and level of each player.
 fn parse_waiting_list(p: &[u8]) -> (i32, Vec<String>) {
     assert_eq!(p[0], opcodes::EX);
     assert_eq!(
@@ -115,9 +113,8 @@ fn parse_waiting_list(p: &[u8]) -> (i32, Vec<String>) {
     (count, names)
 }
 
-/// Decode CT_0 `ExPartyRoomMember` into `(mode, [(oid, type)])` — mode is
-/// 1 on creation, 0 on joining, 2 on re-opening; each row ends with an
-/// instance-data int.
+/// Reads `ExPartyRoomMember` as `(mode, [(object id, type)])`. The mode is 1 for a new
+/// room, 0 for joining and 2 for opening the window again.
 fn parse_room_members(p: &[u8]) -> (i32, Vec<(i32, i32)>) {
     assert_eq!(p[0], opcodes::EX);
     assert_eq!(
@@ -231,7 +228,7 @@ fn creating_a_room_leaves_the_waiting_list_and_sends_the_room_windows() {
     assert!(has_opcode(&pkts, opcodes::PARTY_MATCH_DETAIL));
     assert!(
         !has_opcode(&pkts, opcodes::PARTY_MATCH_LIST),
-        "CT_0 sends no room list on creation"
+        "sends no room list on creation"
     );
     assert!(ids_after_opcode(&pkts, opcodes::EX).contains(&opcodes::EX_PARTY_ROOM_MEMBER));
     assert_eq!(
@@ -281,8 +278,7 @@ fn a_second_player_sees_the_room_in_the_list() {
 
 #[test]
 fn my_level_range_filter_hides_rooms_that_do_not_span_the_browser() {
-    // CT_0 `ListPartyWating`: limit 0 shows only rooms whose band holds the
-    // browser's level.
+    // With limit 0, only the rooms for the player's own level are listed.
     let (mut world, ..) = test_world();
     let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let mut b_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);
@@ -393,8 +389,7 @@ fn a_non_leader_cannot_edit_the_room() {
 
 #[test]
 fn browsing_the_waiting_list_filters_by_level() {
-    // CT_0 `RequestListPartyMatchingWaitingRoom` filters by level band only
-    // (no class or name filter) and never lists the requester.
+    // The list is filtered by level only and never contains the player who asks.
     let (mut world, ..) = test_world();
     let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let mut b_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);
@@ -452,8 +447,7 @@ fn browsing_the_waiting_list_filters_by_level() {
 // Slice 2 — join, leave, kick, disband, invite
 // ---------------------------------------------------------------------------
 
-/// Drive CT_0 `RequestPartyMatchDetail` (`dddd`): the room id, then three
-/// ints the server ignores (the client sends -1/1/1 for auto-join).
+/// `RequestPartyMatchDetail`: the room id, then three numbers that the server ignores.
 fn join_room(world: &mut World, client_id: u32, room_id: i32, location: i32, level: i32) {
     let mut w = PacketWriter::new();
     w.write_i32(room_id);
@@ -506,7 +500,6 @@ fn joining_a_room_notifies_both_sides() {
         ids_after_opcode(&a_pkts, opcodes::SYSTEM_MESSAGE)
             .contains(&sm_ids::S1_HAS_ENTERED_THE_PARTY_ROOM)
     );
-    // CT_0 `ExManagePartyRoomMember(player, room, 0)`: the new member row.
     assert!(ids_after_opcode(&a_pkts, opcodes::EX).contains(&opcodes::EX_MANAGE_PARTY_ROOM_MEMBER));
 
     // The joiner gets the room window + the member list, listed as a plain
@@ -554,9 +547,7 @@ fn a_joiner_outside_the_level_band_is_refused() {
 }
 
 #[test]
-fn the_member_cap_is_not_enforced_on_join() {
-    // CT_0 `RequestPartyMatchDetail` checks only the level band, never the
-    // room's member cap.
+fn a_full_room_takes_no_more_members() {
     let (mut world, ..) = test_world();
     let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let mut b_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);
@@ -575,7 +566,7 @@ fn the_member_cap_is_not_enforced_on_join() {
 
     assert_eq!(
         world.matching_rooms.get(room_id).unwrap().all_members(),
-        vec![3001, 3002, 3003]
+        vec![3001, 3002]
     );
 }
 
@@ -607,7 +598,7 @@ fn withdrawing_closes_the_room_window_and_tells_the_rest() {
     );
     assert!(
         !world.matching_rooms.is_waiting(3002),
-        "CT_0 `RequestWithdrawPartyRoom` does not re-register the leaver"
+        "`RequestWithdrawPartyRoom` does not re-register the leaver"
     );
     assert!(!world.objects.has_component::<InMatchingRoom>(&3002));
 
@@ -653,8 +644,6 @@ fn the_leader_can_kick_a_member() {
         ids_after_opcode(&drain(&mut b_rx), opcodes::SYSTEM_MESSAGE)
             .contains(&sm_ids::YOU_HAVE_BEEN_OUSTED_FROM_THE_PARTY_ROOM)
     );
-    // CT_0 `deleteMember` → `notifyMembersAboutExit`: the rest see SM
-    // "S1 has left the party room".
     assert!(
         ids_after_opcode(&drain(&mut a_rx), opcodes::SYSTEM_MESSAGE)
             .contains(&sm_ids::S1_HAS_LEFT_THE_PARTY_ROOM)
@@ -690,8 +679,7 @@ fn a_member_cannot_kick_and_a_partymate_cannot_be_kicked() {
         vec![3001, 3002]
     );
 
-    // Once they share a party, the leader is refused too (CT_0 compares the
-    // two players' party leaders).
+    // The leader cannot remove a member of their own party from the room.
     make_party(&mut world, &[3001, 3002], LootRule::FindersKeepers);
     drain(&mut a_rx);
     on_packet(
@@ -728,7 +716,7 @@ fn the_leader_can_disband_the_room() {
 
     let mut w = PacketWriter::new();
     w.write_i32(room_id);
-    w.write_i32(0); // Java reads and discards a second int
+    w.write_i32(0);
     on_packet(
         &mut world,
         1,
@@ -745,7 +733,7 @@ fn the_leader_can_disband_the_room() {
         assert!(ids_after_opcode(&pkts, opcodes::EX).contains(&opcodes::EX_CLOSE_PARTY_ROOM));
         assert!(
             !world.matching_rooms.is_waiting(oid),
-            "CT_0 `deleteRoom` does not re-register anyone"
+            "`deleteRoom` does not re-register anyone"
         );
         assert!(!world.objects.has_component::<InMatchingRoom>(&oid));
     }
@@ -805,7 +793,7 @@ fn the_leader_leaving_promotes_the_next_member_and_announces_it() {
 
 #[test]
 fn a_solo_leader_leaving_deletes_the_room_without_a_leader_change_message() {
-    // CT_0 `deleteMember`: an owner alone in the room deletes it.
+    // A room is deleted when its owner leaves it as the last member.
     let (mut world, ..) = test_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     set_level(&mut world, 3001, 40);
@@ -858,7 +846,7 @@ fn inviting_a_player_and_accepting_puts_them_in_the_room() {
         .expect("the invitation dialog");
     let mut r = commons::network::PacketReader::new(&ask[3..]);
     assert_eq!(r.read_string().unwrap(), "P3001");
-    assert_eq!(r.remaining(), 0, "CT_0 carries only the inviter name");
+    assert_eq!(r.remaining(), 0, "carries only the inviter name");
     assert!(world.objects.has_component::<PendingRequest>(&3002));
 
     on_packet(
@@ -913,17 +901,14 @@ fn declining_an_invitation_tells_the_inviter_and_frees_both_slots() {
             &sm_ids::THE_RECIPIENT_OF_YOUR_INVITATION_DID_NOT_ACCEPT_THE_PARTY_MATCHING_INVITATION
         )
     );
-    // Java's decline path leaves `activeRequester` set on one branch; both
-    // sides must be free here.
     assert!(!world.objects.has_component::<PendingRequest>(&3001));
     assert!(!world.objects.has_component::<PendingRequest>(&3002));
 }
 
 #[test]
 fn accepting_an_invitation_from_a_roomless_inviter_joins_nothing() {
-    // CT_0 `RequestAskJoinPartyRoom` sends the dialog whether or not the
-    // inviter has a room; `AnswerJoinPartyRoom` then finds no room and
-    // returns.
+    // The invitation is sent even if the inviter has no room. Accepting it then does
+    // nothing.
     let (mut world, ..) = test_world();
     let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let mut b_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);

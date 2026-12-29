@@ -1,5 +1,5 @@
-//! CT_0 clan wars: one-way declarations, a war fought both ways when both
-//! clans have declared, stop and surrender, and what a war changes on a kill.
+//! Clan wars: declaring, surrendering and what a war changes for a kill. A declaration goes
+//! one way, and both clans have to declare before they fight each other freely.
 
 use super::clans_tests::{install_clan, pad_clan};
 use super::*;
@@ -61,7 +61,7 @@ fn two_clans(
     (world, db_rx, a_rx, b_rx)
 }
 
-/// The refusals of `RequestStartPledgeWar`, in CT_0's order.
+/// The refusals, in the order in which they are checked.
 #[test]
 fn a_declaration_needs_able_clans_and_a_valid_target() {
     let (mut world, _db_rx, mut a_rx, _b_rx) = two_clans(false);
@@ -178,7 +178,7 @@ fn a_war_is_fought_both_ways_only_once_both_clans_declare() {
         !a_pkts
             .iter()
             .any(|p| is_ex(p, server_packets::opcodes::PLEDGE_RECEIVE_WAR_LIST)),
-        "CT_0 sends no war list after a declaration"
+        "sends no war list after a declaration"
     );
     let b_pkts = drain(&mut b_rx);
     assert!(sm_ids_of(&b_pkts).contains(&sm_ids::THE_CLAN_S1_HAS_DECLARED_A_CLAN_WAR));
@@ -222,7 +222,7 @@ fn a_war_is_fought_both_ways_only_once_both_clans_declare() {
     // As on C4 an enemy of the war is attacked with Ctrl.
     assert!(!pvp::is_player_auto_attackable(&world, A_LEADER, B_LEADER));
     assert!(!pvp::is_player_auto_attackable(&world, B_LEADER, A_LEADER));
-    // CT_0's `checkIfPvP` has no war leg.
+    // A war alone does not make a fight count as PvP.
     assert!(!pvp::check_if_pvp(&world, A_LEADER, B_LEADER));
 
     // The war list: tab 0 our declarations, tab 1 the clans declared on us.
@@ -321,7 +321,7 @@ fn stop_and_surrender_withdraw_only_our_declaration() {
         0x10000
     );
 
-    // Surrender: any member may, even in combat (CT_0 checks neither).
+    // Any member may surrender, even in combat.
     world.clan_wars.push(declare(A_CLAN, B_CLAN));
     world.objects.add_components(
         &3005,
@@ -355,7 +355,11 @@ fn dissolving_and_destroying_a_clan_at_war() {
     let (mut world, _db_rx, mut a_rx, _b_rx) = two_clans(true);
     add_test_npc(&mut world, NPC_OID, 30026, "VillageMaster", 5, 100, 0, 0);
     let dissolve = |world: &mut World| {
-        bypass_from_open_page(world, 1, &format!("npc_{NPC_OID}_Script ClanMaster dissolve_clan"))
+        bypass_from_open_page(
+            world,
+            1,
+            &format!("npc_{NPC_OID}_Script ClanMaster dissolve_clan"),
+        )
     };
     world.clan_wars.push(declare(A_CLAN, B_CLAN));
     dissolve(&mut world);
@@ -417,7 +421,11 @@ fn a_kill_in_a_war_fought_both_ways_is_pvp_and_moves_reputation() {
     // A red victim counts for nothing, in a war too (C4).
     let mut world = kill_world();
     world.clan_wars = vec![declare(A_CLAN, B_CLAN), declare(B_CLAN, A_CLAN)];
-    world.objects.get_component_mut::<Player>(&B_LEADER).unwrap().karma = 240;
+    world
+        .objects
+        .get_component_mut::<Player>(&B_LEADER)
+        .unwrap()
+        .karma = 240;
     crate::game_loop::death::player_do_die(&mut world, B_LEADER, A_LEADER);
     let killer = player(&world, A_LEADER);
     assert_eq!((killer.pvp_kills, killer.pk_kills, killer.karma), (0, 0, 0));
@@ -484,8 +492,7 @@ fn the_death_penalty_is_quartered_when_the_victim_declared() {
     assert_eq!(lost_with(vec![declare(A_CLAN, B_CLAN)]), full);
 }
 
-/// `ClanTable.restoreClanWars`: the stored declarations come back at boot,
-/// minus those naming a clan that no longer exists.
+/// Declarations that name a deleted clan are not restored.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn declarations_are_stored_and_restored() {
     let test_db = migrated_db("clan_wars").await;
@@ -562,9 +569,8 @@ fn set_zone(world: &mut World, oid: i32, kind: crate::data::zone_data::ZoneKind)
     );
 }
 
-/// CT_0 `doDie`: a siege-zone death costs a quarter of the exp (`atWar ||
-/// insideSiegeZone`), an arena or town death (`PeaceZoneDeathNoPenalty`)
-/// none, and a cursed-weapon killer spares the victim the loss.
+/// A death in a siege zone costs a quarter of the exp. A death in an arena or a town costs
+/// none, and neither does one by a player with a cursed weapon.
 #[test]
 fn the_death_penalty_by_zone_and_cursed_killer() {
     use crate::data::zone_data::ZoneKind;
@@ -591,8 +597,7 @@ fn the_death_penalty_by_zone_and_cursed_killer() {
     assert_eq!(lost_in(None, true), 0);
 }
 
-/// CT_0 `calculateDeathExpPenalty` caps the loss at a tenth of the level's
-/// experience.
+/// The loss is at most a tenth of the experience of the level.
 #[test]
 fn the_death_penalty_is_capped_at_a_tenth_of_the_level() {
     let mut world = kill_world();
@@ -603,10 +608,9 @@ fn the_death_penalty_is_capped_at_a_tenth_of_the_level() {
     assert_eq!(exp_lost(&world), level_exp / 10);
 }
 
-/// A bad skill on a skill-taking stranger is refused unless the target is
-/// flagged or a PK (CT_0 `checkPvpSkill`); a good skill always passes. Ctrl
-/// opens a clean stranger and a clanmate to damage skills, and an enemy of a war
-/// fought both ways to every skill (C4).
+/// A harmful skill needs a target who is flagged or a PK. Ctrl also allows damage skills on
+/// innocent players and clan members, and every skill on an enemy if both clans declared
+/// war.
 #[test]
 fn check_pvp_skill_guards_bad_skills_on_players() {
     use crate::model::skill::effects::SkillEffect;
@@ -628,12 +632,22 @@ fn check_pvp_skill_guards_bad_skills_on_players() {
         effect_point: 100,
         ..Default::default()
     };
-    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &buff, false));
-    assert!(!pvp::check_pvp_skill(&world, A_LEADER, A_LEADER, &nuke, false));
+    assert!(!pvp::check_pvp_skill(
+        &world, A_LEADER, B_LEADER, &nuke, false
+    ));
+    assert!(pvp::check_pvp_skill(
+        &world, A_LEADER, B_LEADER, &buff, false
+    ));
+    assert!(!pvp::check_pvp_skill(
+        &world, A_LEADER, A_LEADER, &nuke, false
+    ));
 
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, true));
-    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &debuff, true));
+    assert!(pvp::check_pvp_skill(
+        &world, A_LEADER, B_LEADER, &nuke, true
+    ));
+    assert!(!pvp::check_pvp_skill(
+        &world, A_LEADER, B_LEADER, &debuff, true
+    ));
 
     world.clan_wars = vec![declare(A_CLAN, B_CLAN)];
     assert!(
@@ -641,8 +655,12 @@ fn check_pvp_skill_guards_bad_skills_on_players() {
         "a one-way war is no war here"
     );
     world.clan_wars = vec![declare(A_CLAN, B_CLAN), declare(B_CLAN, A_CLAN)];
-    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &debuff, true));
+    assert!(!pvp::check_pvp_skill(
+        &world, A_LEADER, B_LEADER, &nuke, false
+    ));
+    assert!(pvp::check_pvp_skill(
+        &world, A_LEADER, B_LEADER, &debuff, true
+    ));
     world.clan_wars.clear();
 
     world
@@ -650,7 +668,9 @@ fn check_pvp_skill_guards_bad_skills_on_players() {
         .get_component_mut::<Player>(&B_LEADER)
         .unwrap()
         .karma = 10;
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
+    assert!(pvp::check_pvp_skill(
+        &world, A_LEADER, B_LEADER, &nuke, false
+    ));
     world
         .objects
         .get_component_mut::<Player>(&B_LEADER)
@@ -658,10 +678,16 @@ fn check_pvp_skill_guards_bad_skills_on_players() {
         .karma = 0;
 
     pvp_flag(&mut world, B_LEADER);
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
+    assert!(pvp::check_pvp_skill(
+        &world, A_LEADER, B_LEADER, &nuke, false
+    ));
 
     // A flagged clanmate needs Ctrl.
     install_clan(&mut world, A_CLAN, &[A_LEADER, B_LEADER]);
-    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, true));
+    assert!(!pvp::check_pvp_skill(
+        &world, A_LEADER, B_LEADER, &nuke, false
+    ));
+    assert!(pvp::check_pvp_skill(
+        &world, A_LEADER, B_LEADER, &nuke, true
+    ));
 }

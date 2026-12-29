@@ -1,6 +1,5 @@
-//! Port of `BaseStat`'s stat-bonus table from `data/stats/statBonus.xml`.
-//! Each base stat (STR/DEX/CON/INT/WIT/MEN) maps a stat value to a multiplier;
-//! HP uses CON, MP uses MEN (see `MaxHpFinalizer`/`MaxMpFinalizer`).
+//! The factor that each value of a base stat gives (`data/stats/statBonus.xml`). For
+//! example, CON raises HP and MEN raises MP.
 
 use std::collections::HashMap;
 
@@ -14,7 +13,7 @@ pub const STAT_BONUS_FILE: &str = "data/stats/statBonus.xml";
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct StatBonus {
-    /// stat name → (value → bonus multiplier).
+    /// By name of the stat: the factor for each value.
     bonus: HashMap<String, Vec<f64>>,
 }
 
@@ -70,7 +69,6 @@ impl StatBonus {
     }
 
     fn get(&self, stat: &str, value: i32) -> f64 {
-        // Java `calcBonus`: value < 1 → 1.0; else the table entry.
         if value < 1 {
             return 1.0;
         }
@@ -100,7 +98,6 @@ impl StatBonus {
         self.get("WIT", wit)
     }
 
-    /// Generic lookup by `BaseStat` (Java `BaseStat.calcBonus`).
     pub fn bonus(&self, stat: BaseStat, value: i32) -> f64 {
         self.get(stat.xml_tag(), value)
     }

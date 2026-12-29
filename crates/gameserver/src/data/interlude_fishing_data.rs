@@ -1,11 +1,6 @@
-//! Ports of CT_0 Interlude's three fishing loaders — `data/xml/FishData`
-//! (`data/stats/fishing/fishes.xml`), `FishingRodsData` (`fishingRods.xml`)
-//! and `FishingMonstersData` (`fishingMonsters.xml`).
-//!
-//! These feed Interlude's pumping/reeling minigame
-//! (`game_loop::activities::fishing`, CT_0 `mechanics/fishing/Fishing.java`):
-//! a fish with HP and a combat timer, fought with the Pumping and Reeling
-//! skills.
+//! The fish, fishing rods and fishing monsters (`data/stats/fishing/`). A fish has HP and a
+//! time limit, and the player fights it with the skills Pumping and Reeling
+//! (`game_loop::activities::fishing`).
 
 use crate::data::xml;
 use crate::data::xml::{attr_f64, attr_i32, attr_str};
@@ -25,14 +20,14 @@ const FISH_GROUPS: usize = 11;
 /// One number for each group of fish.
 pub type FishGroupWeights = [i32; FISH_GROUPS];
 
-/// Java `Fish` — one `<fish>` row.
+/// One kind of fish.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Fish {
     pub fish_id: i32,
     pub item_id: i32,
     pub item_name: String,
-    /// `fishGroup` as written (`swift`, `ugly`, `wide`, `easy_*`, `hard_*`,
-    /// `fish_box`, `hs_fish`); Java maps it to a group id in `getGroupId`.
+    /// `fishGroup` as in the file: `swift`, `ugly`, `wide`, `easy_*`, `hard_*`, `fish_box`
+    /// or `hs_fish`.
     pub fish_group: String,
     pub fish_level: i32,
     pub fish_bite_rate: f64,
@@ -46,15 +41,12 @@ pub struct Fish {
     pub guts_check_time: i32,
     pub guts_check_probability: f64,
     pub cheating_prob: f64,
-    /// Java `getGroupId(fishGroup)`, the number the fish lookup and
-    /// `ExFishingStart` use.
+    /// The number of `fish_group`, also sent in `ExFishingStart`.
     pub fish_group_id: i32,
-    /// Java `getGradeId(fishGrade)`: `fish_easy` 0, `fish_normal` 1,
-    /// `fish_hard` 2.
+    /// `fish_easy` is 0, `fish_normal` 1 and `fish_hard` 2.
     pub fish_grade: i32,
 }
 
-/// Java `FishingRod`.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FishingRod {
     pub id: i32,
@@ -64,7 +56,7 @@ pub struct FishingRod {
     pub damage: f64,
 }
 
-/// Java `FishingMonster` — the mob a reel-in can pull up instead of a fish.
+/// A monster that a player can pull up instead of a fish.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct FishingMonster {
     pub user_min_level: i32,
@@ -126,9 +118,9 @@ pub struct InterludeFishingData {
     pub distributions: HashMap<i32, FishDistribution>,
     /// By the number in the name of the zone.
     pub places: HashMap<i32, FishingPlace>,
-    /// `_fishingRods`, keyed by `fishingRodItemId`.
+    /// By item id.
     pub rods: HashMap<i32, FishingRod>,
-    /// `_fishingMonstersData`, keyed by `fishingMonsterId`.
+    /// By item id.
     pub monsters: HashMap<i32, FishingMonster>,
 }
 
@@ -150,7 +142,6 @@ fn group_id(group: &str) -> i32 {
     }
 }
 
-/// Java `Fish.getGradeId`.
 fn grade_id(grade: &str) -> Option<i32> {
     match grade {
         "fish_easy" => Some(0),
@@ -256,8 +247,7 @@ impl InterludeFishingData {
                 let s = |k: &str| attr_str(&e, k).unwrap_or_default();
                 let i = |k: &str| attr_i32(&e, k).unwrap_or(0);
                 let f = |k: &str| attr_f64(&e, k).unwrap_or(0.0);
-                // `getGradeId` answers -1 for an unknown grade, which the
-                // switch then files nowhere.
+                // Skip a fish with an unknown grade.
                 let Some(fish_grade) = grade_id(&s("fishGrade")) else {
                     continue;
                 };
@@ -343,13 +333,11 @@ impl InterludeFishingData {
         self.lures.get(&item_id)
     }
 
-    /// Java `FishingRodsData.getFishingRod(itemId)`.
     pub fn rod(&self, item_id: i32) -> Option<&FishingRod> {
         self.rods.get(&item_id)
     }
 
-    /// Java `FishingMonstersData.getFishingMonster(level)`: the first monster
-    /// whose player level range holds `level` (the ranges do not overlap).
+    /// The monster for a player of this level.
     pub fn monster_for_level(&self, level: i32) -> Option<&FishingMonster> {
         self.monsters
             .values()
@@ -361,8 +349,6 @@ impl InterludeFishingData {
 mod tests {
     use super::*;
 
-    /// Counts are what CT_0's three loaders report on its own datapack:
-    /// 278 `<fish>` rows with distinct ids per grade, 6 rods, 8 monsters.
     #[test]
     fn ct0_fishing_tables_load() {
         let d = InterludeFishingData::load_from(crate::data::DIST_GAME);

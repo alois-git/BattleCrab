@@ -14,9 +14,7 @@ use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
 
-/// The target-side `mDef` for the magic damage formula — players through
-/// their stat pipeline, NPCs through the `MDefenseFinalizer` shape
-/// (base × MEN bonus × level mod).
+/// The physical defence of the target. For a door it comes from its template.
 pub(crate) fn target_p_def(world: &World, target_oid: i32) -> f64 {
     if let Some(cs) = world
         .objects
@@ -32,13 +30,11 @@ pub(crate) fn target_p_def(world: &World, target_oid: i32) -> f64 {
         .unwrap_or(1.0)
 }
 
-/// `Formulas.calcAttributeBonus(attacker, target, skill)` — the elemental
-/// damage/land-rate multiplier (PLAN_G19_ATTRIBUTES.md). With a skill element
-/// (Volcano FIRE 20): attacker's matching POWER stat + the skill's value vs
-/// the target's matching RES. Without one, the attacker's **strongest POWER
-/// stat elects the element** (Java `CreatureStat.getAttackElement`'s "temp
-/// fix" scan) — which is how Holy Weapon colors an attribute-less skill holy.
-/// Nothing elected (both sides bare) → 1.0.
+/// The elemental factor for the damage or the chance of a skill. It compares the attacker's
+/// power in the element of the skill with the target's resistance to it.
+///
+/// A skill without an element uses the strongest element of the attacker. This is how Holy
+/// Weapon makes other skills holy. Without any element the factor is 1.
 pub(crate) fn attribute_mod(world: &World, caster_oid: i32, target_oid: i32, skill: &Skill) -> f64 {
     attribute_mod_of(
         world,
@@ -50,10 +46,7 @@ pub(crate) fn attribute_mod(world: &World, caster_oid: i32, target_oid: i32, ski
     )
 }
 
-/// `calcAttributeBonus(attacker, target, **null**)` — the same election with
-/// no skill to name an element, which is what an **auto-attack** passes. It is
-/// not a degenerate case: with no skill element the attacker's strongest
-/// POWER stat elects one, so a Holy Weapon buff colours plain swings too.
+/// The elemental factor of a normal attack, with the strongest element of the attacker.
 pub(crate) fn attribute_mod_no_skill(world: &World, caster_oid: i32, target_oid: i32) -> f64 {
     attribute_mod_of(world, caster_oid, target_oid, None)
 }
@@ -85,11 +78,8 @@ fn attribute_mod_of(
     formulas::land_rate::calc_attribute_bonus(attack, defence)
 }
 
-/// One element stat (`*_POWER` / `*_RES`) read the `AttributeFinalizer` way:
-/// template base (NPCs — players have none), then the merged modifiers.
-/// Players read their rebuilt `StatModifiers`; NPCs keep none, so their
-/// active buffs are folded on read (the abnormal-flags pattern) — which is
-/// what lets Day of Doom's −50s bite a mob.
+/// The power or resistance of a creature in one element. Players have it in their
+/// `StatModifiers`. For an NPC it is computed from its template and its buffs.
 fn element_stat(
     world: &World,
     oid: i32,
@@ -116,7 +106,6 @@ fn element_stat(
         return base * mods.mul.get(&stat).copied().unwrap_or(1.0)
             + mods.add.get(&stat).copied().unwrap_or(0.0);
     }
-    // NPC: fold the active buffs' stat modifiers for this stat.
     let (mut add, mut mul) = (0.0, 1.0);
     if let Some(buffs) = world
         .objects
@@ -136,12 +125,7 @@ fn element_stat(
     base * mul + add
 }
 
-/// The caster's magic attack — the `mAtk` term of every magic formula
-/// (`calcMagicDam`, `calcMagicAffected`, `calcHeal`).
-///
-/// `0.0` for an object with no `CombatStats`, which is what the formulas want:
-/// a caster that has left the world contributes nothing rather than panicking
-/// mid-cast. The [`target_m_def`] counterpart.
+/// The caster's magic attack, or 0 if the caster has left the world.
 pub(crate) fn caster_m_atk(world: &World, caster_oid: i32) -> f64 {
     world
         .objects
@@ -155,10 +139,10 @@ pub(crate) fn target_m_def(world: &World, target_oid: i32) -> f64 {
         .objects
         .get_component::<components::stats::CombatStats>(&target_oid)
     {
-        // Players + NPCs: memoized at spawn through the MDefenseFinalizer shape.
+        // Worked out when the creature appears and when its stats change.
         return cs.m_def;
     }
-    // Siege doors carry no `CombatStats` — their mDef is a flat template value.
+    // The magic defence of a siege door is a fixed value of its template.
     if let Some(m_def) = world
         .objects
         .get_component::<crate::model::door::Door>(&target_oid)
@@ -170,8 +154,6 @@ pub(crate) fn target_m_def(world: &World, target_oid: i32) -> f64 {
     1.0
 }
 
-/// CT_0 `Player.sendDamageMessage`'s crit line: `MAGIC_CRITICAL_HIT` for a
-/// magic skill, `CRITICAL_HIT` for a physical one.
 fn crit_message(is_magic: bool, _caster_name: &str) -> Vec<u8> {
     use server_packets::sm_ids;
     if is_magic {
@@ -181,33 +163,13 @@ fn crit_message(is_magic: bool, _caster_name: &str) -> Vec<u8> {
     }
 }
 
-/// Port of `Creature.doAttack` → `reduceCurrentHp` for instant skill damage
-/// (magic and physical): the caster-side messages here, the victim-side
-/// application (CP soak, death, NPC hate/AI wake) shared with the auto-attack
-/// path in `combat::apply_physical_damage`'s per-kind receivers. `is_magic`
-/// picks the crit line (`Player.sendDamageMessage`: `MAGIC_CRITICAL_HIT` for magic,
-/// `C1_LANDED_A_CRITICAL_HIT` for physical skills).
-/// `Formulas.calcCounterAttack` — Shield of Revenge (439) and Counterattack
-/// (447), whose `CounterPhysicalSkill` effect grants a **chance** (20 % / 90 %),
-/// not a multiplier.
+/// Shield of Revenge (439) and Counterattack (447) give the target a chance to hit back at
+/// a physical skill.
 ///
-/// Two guards decide whether it can fire at all, and both are easy to drop:
-/// **only melee skills are counterable** (`skill.isMagic() ||
-/// skill.getCastRange() > 40` bails), and the counter is skipped for a dead
-/// target and for DoT ticks. The counter damage itself is
-/// `target.pAtk * 873 / attacker.pDef`, scaled by the weapon/general trait and
-/// attribute bonuses.
-///
-/// **The bonuses are read in Java's orientation, which is not the damage's.**
-/// Java passes `(attacker, target)` to all three — the *attacker* being the one
-/// about to take the counter — so the weapon term reads the attacker's weapon
-/// against the counter-attacker's resistances even though the damage flows the
-/// other way. It is written that way in `Formulas.calcCounterAttack` and the
-/// port follows it rather than the orientation that would make physical sense.
-/// Note too that this path multiplies **only** the weapon and general trait
-/// terms: no `calcWeaknessBonus`, and no `generalTraitMod == 0 ? 1` guard —
-/// both of those belong to the `PhysicalAttack` handler family, so the shared
-/// `skill_trait_mod` helper is deliberately not used here.
+/// Only melee skills can be countered, not damage over time. The damage is `873 * target's
+/// P. Atk. / attacker's P. Def.`. It is multiplied by the bonuses for the weapon, the trait
+/// and the element, which are those of the attacker against the target, although the target
+/// strikes.
 pub(crate) fn calc_counter_attack(
     world: &mut World,
     attacker_oid: i32,
@@ -215,7 +177,6 @@ pub(crate) fn calc_counter_attack(
     skill_id: i32,
     is_dot: bool,
 ) {
-    /// Java `Formulas.MELEE_ATTACK_RANGE`.
     const MELEE_ATTACK_RANGE: i32 = 40;
     if is_dot {
         return;
@@ -283,33 +244,21 @@ pub(crate) fn calc_counter_attack(
     );
 }
 
-/// The per-hit half of [`apply_skill_damage`]'s arguments.
-///
-/// Four of them are booleans standing next to each other, which at a call site
-/// reads `true, true, &caster_name, skill.over_hit, false` — impossible to
-/// check by eye and easy to transpose. Naming them costs nothing, and
-/// `..Default::default()` lets each site mention only what it actually varies.
+/// One hit of a skill, for [`apply_skill_damage`].
 #[derive(Default)]
 pub(crate) struct SkillHit<'a> {
     /// Damage before the receiver's own reductions.
     pub damage: f64,
-    /// The hit rolled a critical — `mcrit` for magic, `crit` for physical.
     pub crit: bool,
     pub is_magic: bool,
     pub caster_name: &'a str,
-    /// Java `AttackableStatus.reduceHp` consults the skill's `<overHit>` here.
-    /// Passed explicitly rather than re-read, because the damage value this
-    /// needs only exists at the call site.
+    /// The skill can overhit a monster.
     pub over_hit: bool,
-    /// `CreatureStatus.reduceHp`'s `isDOT` — a DoT tick (and only a DoT tick)
-    /// still applies through `HP_BLOCK` (`isHpBlocked() && !(isDOT || …)`).
-    /// Every instant-effect call site leaves this `false`; only
-    /// `handle_dam_over_time_tick` sets it.
+    /// Damage over time also hurts a target whose HP are protected.
     pub is_dot: bool,
-    /// The skill's `<dmgDirectlyToHp>`: a player loses HP and keeps the CP.
+    /// A player loses HP and keeps the CP.
     pub directly_to_hp: bool,
-    /// The skill driving this hit, surfaced to quest `onAttack` handlers so they
-    /// can distinguish a skill from a melee swing (Java's `onAttack(..., Skill)`).
+    /// Quest scripts use it to tell a skill from a normal attack.
     pub skill_id: i32,
 }
 
@@ -333,13 +282,10 @@ pub(crate) fn apply_skill_damage(
     record_overhit(world, caster_oid, target_oid, damage, over_hit);
     use server_packets::{SmParam, sm_ids};
 
-    // `Formulas.calcCounterAttack`, which Java runs from `reduceCurrentHp`
-    // *before* the damage lands ("Counterattacks happen before damage
-    // received") whenever a skill is involved (G34 S4).
+    // The counterattack comes before the damage.
     calc_counter_attack(world, caster_oid, target_oid, skill_id, is_dot);
 
-    // A siege door: route the hit straight to the gate's HP (no CP/hate/AI
-    // receivers) and refresh its HP bar, then report the damage to the caster.
+    // A siege door only loses HP. There is no CP and no monster to react.
     if world
         .objects
         .has_component::<crate::model::door::Door>(&target_oid)
@@ -380,8 +326,6 @@ pub(crate) fn apply_skill_damage(
     if crit {
         helpers::send_to_player(world, caster_oid, crit_message(is_magic, caster_name));
     }
-    // CT_0 `Player.sendDamageMessage`: `YOU_HIT_FOR_S1_DAMAGE` (not for a
-    // self-hit).
     let _ = target_param;
     if caster_oid != target_oid {
         helpers::send_sm_to_player(
@@ -392,11 +336,8 @@ pub(crate) fn apply_skill_damage(
         );
     }
 
-    // Victim-side application: CP soak/HP/death/cast-break for players
-    // (including the C1_HAS_RECEIVED message), hate + AI wake + death for
-    // NPCs — the same receivers the auto-attack hits go through. The skill id
-    // rides on the world for the duration of the hit so quest `onAttack` can
-    // read it (Java threads `Skill` straight into the notification).
+    // The victim's side of the hit is the same as for a normal attack. The skill id is kept
+    // in the world meanwhile, so that quest scripts can read it.
     world.quest_attack_skill = Some(skill_id);
     crate::game_loop::combat::apply_attack_damage_ex(
         world,
@@ -410,9 +351,8 @@ pub(crate) fn apply_skill_damage(
     world.quest_attack_skill = None;
 }
 
-/// Land a buff on an NPC under the same abnormal-type stacking as a player
-/// (`Buffs::make_room_for`), recompute its stats, and refresh the buff row in
-/// the target window of anyone watching it. Returns whether the buff landed.
+/// Puts a buff on an NPC and computes its stats again. Whoever has the NPC as a target sees
+/// the new buff. Returns false if a stronger buff refuses it.
 pub(crate) fn apply_buff_to_npc(world: &mut World, target_oid: i32, buff: ActiveBuff) -> bool {
     let Some(buffs) = world
         .objects
@@ -429,14 +369,8 @@ pub(crate) fn apply_buff_to_npc(world: &mut World, target_oid: i32, buff: Active
     true
 }
 
-/// A **summon** whose stats just changed has to tell the client, or a buff the
-/// player cast deliberately appears to do nothing.
-///
-/// Any other NPC only announces a change of movement speed, from
-/// [`recompute_npc_buffed_stats`]. A servitor needs more: Servitor Haste
-/// (attack speed) and Servitor Wind Walk (movement speed) both land in fields
-/// `PetInfo`/`SummonInfo` carry, and both are cast by the owner *expecting* to
-/// see the difference.
+/// Shows the owner the changed stats of a pet or servitor, for example its speed after
+/// Servitor Haste.
 pub(crate) fn refresh_summon_info(world: &mut World, target_oid: i32) {
     let Some(owner) = crate::game_loop::servitor::owner_of(world, target_oid) else {
         return;
@@ -450,14 +384,10 @@ pub(crate) fn refresh_summon_info(world: &mut World, target_oid: i32) {
     crate::game_loop::servitor::broadcast_summon_info(world, target_oid, false);
 }
 
-/// Rebuild an NPC's combat stats from its template + current buffs (see
-/// `model::npc_stats::recompute_npc_stats_from_buffs`). `world.data` and `world.objects`
-/// are disjoint fields, so the template ref and the mutable component borrow
-/// coexist.
+/// Computes the combat stats of an NPC from its template and its buffs.
 ///
-/// A new movement speed is sent to the players around with `NpcInfo`
-/// (`Creature.broadcastModifiedStats`). Otherwise their client would keep walking
-/// the NPC at its old speed, away from where the server has it.
+/// Players nearby are told when its speed changes. Otherwise their clients would show the
+/// NPC in the wrong place.
 pub(crate) fn recompute_npc_buffed_stats(world: &mut World, target_oid: i32) {
     // A pet's stats come from its own level and from what it wears.
     if world
@@ -473,11 +403,7 @@ pub(crate) fn recompute_npc_buffed_stats(world: &mut World, target_oid: i32) {
     let Some(t) = world.data.npc_data.get(npc_id) else {
         return;
     };
-    // Read the champion flag out before the multi-borrow below: a champion's
-    // recomputed stats must keep their multipliers, or the first buff cast on
-    // one would quietly strip them back to the ordinary template values.
-    // Same for the raid flag: a raid boss (or a raid boss's minion) recomputing
-    // after a buff must keep its raid multipliers.
+    // Champions, raid bosses and the minions of raid bosses keep their multipliers.
     let champion_mods = crate::model::npc_stats::NpcStatMods::of(
         &world.cfg,
         world
@@ -506,13 +432,9 @@ pub(crate) fn recompute_npc_buffed_stats(world: &mut World, target_oid: i32) {
     }
 }
 
-/// Recompute a player's max HP/MP/CP from base + CON/MEN + gear + the current
-/// buff modifier maps — Java's `Max{Hp,Mp,Cp}Finalizer`, which run inside the
-/// same `recalculateStats`. The player's `recalculate_stats` only covers
-/// combat/speed stats, so this must be called alongside any buff apply/remove
-/// (clan skills, Clan Advent, GM buffs, …) or the HP/MP/CP stat modifiers those
-/// carry never move the bar. Current values are only clamped *down* (Java
-/// doesn't heal on a max increase). Callers already broadcast UserInfo.
+/// Computes a player's maximum HP, MP and CP from the base values, CON, MEN, equipment and
+/// buffs. Call it whenever a buff comes or goes. The current values only change if they are
+/// above the new maximum.
 pub(crate) fn recompute_max_vitals(world: &mut World, oid: i32) {
     use crate::model::components::stats::{PlayerVitals, StatModifiers, Vitals};
     use crate::model::inventory::Inventory;
@@ -555,10 +477,8 @@ pub(crate) fn recompute_max_vitals(world: &mut World, oid: i32) {
     }
 }
 
-/// `effect.getTicks() * EFFECT_TICK_RATIO` expressed in whole game ticks
-/// (`game_loop::TICK` = 100 ms): both the delay to the first DoT tick and the
-/// interval between ticks (Java `scheduleAtFixedRate(task, period, period)`).
-/// `0` when `ticks <= 0`, which suppresses scheduling.
+/// The time between two ticks, in game ticks of 100 ms, or 0 if the effect does not tick.
+/// The first tick comes after the same time.
 pub(crate) fn dot_interval_ticks(ticks: i32, ratio_ms: i64) -> u64 {
     if ticks <= 0 || ratio_ms <= 0 {
         return 0;
@@ -566,20 +486,15 @@ pub(crate) fn dot_interval_ticks(ticks: i32, ratio_ms: i64) -> u64 {
     (ticks as u64 * ratio_ms as u64) / crate::game_loop::TICK.as_millis() as u64
 }
 
-/// Damage per DoT tick: `power * getTicksMultiplier()`, where
-/// `getTicksMultiplier() = ticks * EFFECT_TICK_RATIO / 1000`
-/// (`AbstractEffect`). Curse Poison lvl 1 (power 11, ticks 5) → `11 * 5 * 666 /
-/// 1000 ≈ 36.6` every `5 * 666 = 3330 ms`.
+/// The damage of one tick. Example: Curse Poison level 1 has power 11 and 5 ticks, which
+/// gives `11 * 5 * 666 / 1000 = 36.6` damage every 3330 ms.
 pub(crate) fn dot_tick_damage(power: f64, ticks: i32, ratio_ms: i64) -> f64 {
     power * (ticks as f64 * ratio_ms as f64) / 1000.0
 }
 
-/// Arm the first `DamOverTimeTick` for a skill carrying a `DamOverTime` effect
-/// (Java `BuffInfo.scheduleEffects`). One recurring task per skill drives all
-/// its DoT effects; the cadence comes from the first such effect (Interlude
-/// poison/bleed skills carry exactly one). A no-op for skills without a DoT.
-/// Call it only once the buff has landed: the chain lives exactly as long as
-/// the buff instance `buff_instance_id`.
+/// Schedules the first tick of a skill with a lasting damage or heal effect. The ticks go
+/// on as long as the buff `buff_instance_id`, so the buff must exist already. The first
+/// such effect sets the pace for all of them.
 pub(crate) fn schedule_dam_over_time(
     world: &mut World,
     caster_oid: i32,
@@ -723,10 +638,8 @@ pub(crate) fn phys_skill_damage(
 
 /// A physical skill hits its target.
 ///
-/// `hp_link` is Fatal Counter (314): the whole damage follows the **caster's**
-/// missing HP, and a soulshot does not multiply its power. The Classic
-/// `pAtkMod`/`pDefMod` params have no CT_0 counterpart (the CT_0 builder writes
-/// 1.0); they are not read.
+/// `hp_link` is for Fatal Counter (314). Its whole damage grows with the caster's missing
+/// HP, and a soulshot does not multiply its power.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn physical_attack(
     world: &mut World,
@@ -792,14 +705,9 @@ pub(crate) fn physical_attack(
     );
 }
 
-/// Java `AttackableStatus.reduceHp` + `Attackable.setOverhitValues`: bank the
-/// *excess* damage of a killing `<overHit>` blow, so the kill reward can pay a
-/// bonus for it.
-///
-/// `excess = damage - currentHp`. A blow that fails to kill (negative excess)
-/// **disarms** the state — as does any damage from a non-overhit skill — so the
-/// record only ever survives on a corpse, and only from the blow that made it
-/// one.
+/// Remembers the overhit of a killing blow, for the bonus XP. The overhit is the damage
+/// beyond the HP that the monster had left. A blow that does not kill, or a skill that
+/// cannot overhit, clears it.
 pub(crate) fn record_overhit(
     world: &mut World,
     caster_oid: i32,

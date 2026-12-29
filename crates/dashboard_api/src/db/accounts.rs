@@ -1,22 +1,18 @@
-//! Player-facing writes. Confined to `accounts.login`, `accounts.password`,
-//! `accounts.email` and `accounts.is_verified` (DASHBOARD.md §5.5).
+//! What players can change: `accounts.login`, `accounts.password`, `accounts.email` and
+//! `accounts.is_verified` (DASHBOARD.md §5.5).
 //!
-//! Never touch `accessLevel` from a player-facing path (privilege escalation) —
-//! the single, ban-only exception is `admin::set_access_level`, which refuses
-//! any value above 0. `lastIP`/`pcIp`/`hop*` and `lastServer` stay the login
-//! server's alone.
+//! Never write `accessLevel` here, because a player could then become a game master. Only
+//! `admin::set_access_level` does that, to ban and unban. The addresses and `lastServer`
+//! belong to the login server.
 //!
-//! # Master accounts vs game accounts
+//! # Master accounts and game accounts
 //!
-//! One table serves two kinds of row, told apart by `login`:
+//! The table holds two kinds of accounts:
 //!
-//! * **master account** — `login IS NULL`. This is the dashboard identity: it
-//!   is keyed by `email`, carries `is_verified` 0 or 1, and can never log into
-//!   the game, because every login-server query is `WHERE login = ?` and no
-//!   NULL row matches that.
-//! * **game account** — `login` is the name typed into the game client. Its
-//!   `email` is a copy of its master's, which is what links the two, and its
-//!   `is_verified` is NULL.
+//! - A master account has no `login` (NULL). It is the user of the dashboard, known by its
+//!   `email`, and `is_verified` is 0 or 1. It can never log in to the game.
+//! - A game account has the `login` that is typed into the game client. Its `email` is that
+//!   of its master account, which links the two, and its `is_verified` is NULL.
 
 use models::entity::accounts::{ActiveModel, Column, Entity, Model};
 use models::sea_orm::ActiveValue::Set;
@@ -30,7 +26,7 @@ use crate::error::{ApiError, ApiResult};
 
 #[derive(Debug, Clone)]
 pub struct Account {
-    /// `None` for a master account — see the module docs.
+    /// `None` for a master account, see the top of the file.
     pub login: Option<String>,
     pub password: String,
     pub email: Option<String>,
@@ -64,12 +60,9 @@ fn to_account(model: Model) -> Account {
     }
 }
 
-/// `lower(email) = lower(?)` — the address, case-insensitively.
-///
-/// Addresses are normalised to lowercase on the way in, but rows written before
-/// that rule existed — and rows the game server wrote — are not, so the match
-/// ignores case. Spelled with `lower()` rather than SQLite's `COLLATE NOCASE`,
-/// which PostgreSQL does not have; for ASCII the two agree.
+/// Compares the address without regard to case, because old rows and rows from the game
+/// server may contain capitals. It uses `lower()`, because PostgreSQL does not have
+/// `COLLATE NOCASE`.
 pub(crate) fn email_eq(email: &str) -> Expr {
     Expr::expr(Func::lower(Expr::col(Column::Email))).eq(email.to_lowercase())
 }
@@ -98,11 +91,8 @@ pub async fn find_by_login(db: &DatabaseConnection, login: &str) -> ApiResult<Op
         .map(to_account))
 }
 
-/// Looks up the master account for an address — the dashboard's login path.
-///
-/// The `login IS NULL` predicate is what makes this the *master* lookup. Game
-/// accounts carry their master's address, so without it a sub-account row could
-/// be returned here and authenticated against.
+/// Finds the master account of an address, for the login. Game accounts have the same
+/// address, so `login IS NULL` keeps them out.
 pub async fn find_master_by_email(
     db: &DatabaseConnection,
     email: &str,
@@ -115,12 +105,8 @@ pub async fn find_master_by_email(
         .map(to_account))
 }
 
-/// Creates a master account: NULL login, address as identity, unverified.
-///
-/// Leans on the `accounts_master_email` partial unique index rather than a
-/// check-then-insert, so two concurrent registrations for one address cannot
-/// both succeed. (MariaDB cannot express that index — see the note in its
-/// `accounts.sql`; the dashboard only runs on SQLite today.)
+/// Creates an unverified master account. The unique index `accounts_master_email` prevents
+/// two accounts for one address, even when two registrations arrive at once.
 pub async fn create_master(
     db: &DatabaseConnection,
     email: &str,
@@ -155,16 +141,12 @@ pub async fn create_master(
     }
 }
 
-/// Creates a game account under a master's address. `is_verified` stays NULL,
-/// which is what marks the row as a sub-account rather than an identity.
+/// Creates a game account for a master account. `is_verified` stays NULL, which marks it as
+/// a game account. The other columns are the same as when the login server creates an
+/// account.
 ///
-/// The column set matches `loginserver::dao`'s auto-create so a
-/// dashboard-created row is indistinguishable from one the game made.
-///
-/// `max_per_master` caps how many a single master may own. The count and the
-/// insert share one transaction that no other create for the same master can
-/// interleave with — otherwise two concurrent requests could both read
-/// `max - 1` and both insert.
+/// A master account can have `max_per_master` of them. Counting and inserting happen in one
+/// transaction, so two requests at once cannot exceed the limit.
 pub async fn create_game_account(
     db: &DatabaseConnection,
     master_email: &str,
@@ -233,8 +215,8 @@ async fn create_game_account_postgres(
     };
     match Entity::insert(row).exec_without_returning(&txn).await {
         Ok(_) => {}
-        // A login taken by *anyone*, including another master's game account
-        // — the column is globally unique, as the login server needs.
+        // The login exists already, perhaps as the account of someone else. Logins are
+        // unique for the whole server.
         Err(e) if is_unique_violation(&e) => return Err(ApiError::LoginTaken),
         Err(e) => return Err(e.into()),
     }
@@ -251,11 +233,9 @@ async fn create_game_account_sqlite(
     now_millis: i64,
     max_per_master: usize,
 ) -> ApiResult<()> {
-    // `BEGIN IMMEDIATE` takes the write lock up front, so the count cannot be
-    // read against a snapshot another writer is already invalidating. SeaORM's
-    // `begin()` is always DEFERRED — under which the losing request fails with
-    // a busy error instead of a clean "too many game accounts" — so this one
-    // transaction is driven through the pool underneath the connection.
+    // `BEGIN IMMEDIATE` takes the write lock before counting. SeaORM's `begin()` takes it
+    // later, and the second of two requests would fail with a "busy" error instead of "too
+    // many game accounts".
     let pool = db.get_sqlite_connection_pool();
     let mut tx = pool.begin_with("BEGIN IMMEDIATE").await?;
 
@@ -283,8 +263,8 @@ async fn create_game_account_sqlite(
 
     match result {
         Ok(_) => {}
-        // Covers a login taken by *anyone*, including another master's game
-        // account — the column is globally unique, as the login server needs.
+        // The login exists already, perhaps as the account of someone else. Logins are
+        // unique for the whole server.
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
             return Err(ApiError::LoginTaken);
         }
@@ -325,8 +305,8 @@ pub async fn set_master_password(
     Ok(())
 }
 
-/// Changes a game account's password. Callers must first confirm the account
-/// belongs to the authenticated master — this helper does not check.
+/// Changes the password of a game account. The caller must first check that the account
+/// belongs to the player.
 pub async fn set_game_account_password(
     db: &DatabaseConnection,
     login: &str,
@@ -340,15 +320,11 @@ pub async fn set_game_account_password(
     Ok(())
 }
 
-// There is deliberately no `change_master_email`. A master's address is the
-// only record of which game accounts belong to it, so moving one would have to
-// rewrite every game account row in the same transaction — and the address is
-// simultaneously the account's login. That makes it an account migration
-// rather than a settable field, and the dashboard does not offer it.
+// A master account's address cannot be changed. It is the login and the only link to its
+// game accounts, so all of those would have to change with it.
 
-/// Written *only* by the verification-link handler. Registration now stores the
-/// address up front, so `is_verified` — not the mere presence of `email` — is
-/// what records that the address was proven (superseding DASHBOARD.md §5.4).
+/// Marks the address as confirmed. Only the link in the mail does this. The address itself
+/// is saved at the registration, so only `is_verified` says whether it is confirmed.
 pub async fn mark_verified(db: &DatabaseConnection, email: &str) -> ApiResult<()> {
     Entity::update_many()
         .col_expr(Column::IsVerified, 1.into())
@@ -359,8 +335,8 @@ pub async fn mark_verified(db: &DatabaseConnection, email: &str) -> ApiResult<()
     Ok(())
 }
 
-/// Whether a failed write was a unique-index collision — the signal that an
-/// address or login is already taken, as opposed to a real database fault.
+/// Whether the address or login exists already. Any other error is a real problem with the
+/// database.
 fn is_unique_violation(e: &DbErr) -> bool {
     matches!(e.sql_err(), Some(SqlErr::UniqueConstraintViolation(_)))
 }

@@ -1,33 +1,16 @@
-//! Surgical edits to the datapack's NPC XML, for the client-to-datapack half
-//! of [`crate::npc_sync`].
+//! Edits the server's NPC files for [`crate::npc_sync`].
 //!
-//! # Why this is not a parser
+//! An XML library would change the formatting of all files, so an edit replaces one
+//! attribute in one line and leaves everything else alone. This works because every `<npc
+//! …>` tag is on a single line and starts with its `id`.
 //!
-//! `dist/game/data/stats/npcs` is hand-maintained: it carries a BOM on 181 of
-//! its 182 files, comments recording where a value was confirmed, and an
-//! attribute order a reader would not reproduce. Round-tripping it through an
-//! XML library would rewrite all 182 files to that library's taste and bury the
-//! handful of real edits in a diff nobody can review. So an edit here replaces
-//! one attribute inside one line and leaves every other byte of the file alone.
-//!
-//! That is only safe because the shape is regular, and it is checked rather
-//! than assumed: on this dist every `<npc …>` opening tag both begins and ends
-//! on one line, and `id` is always its first attribute.
-//!
-//! # Templates versus minions
-//!
-//! `<npc …>` appears twice in these files. The 14,866 *template* tags open an
-//! element and carry `level=`; the 873 rows inside `<minions>` are
-//! self-closing and carry `count=`. Nothing on this dist is both, so the two
-//! are told apart structurally — putting a name on a spawn-group row would be
-//! silent corruption, since nothing reads it back.
+//! `<npc …>` also appears inside `<minions>`. Those tags close themselves and have a
+//! `count=`, while the templates have a `level=`. Only templates are edited.
 
 use std::path::{Path, PathBuf};
 
-/// One XML file, held as its lines so an edit can be line-local.
-///
-/// Lines are split on `\n` and keep whatever else they ended with, so a file
-/// that used CRLF, or a leading BOM, survives a rewrite untouched.
+/// One XML file as a list of lines. They are split at `\n` only, so CRLF line ends and a
+/// BOM survive.
 pub struct XmlFile {
     pub path: PathBuf,
     pub lines: Vec<String>,
@@ -42,26 +25,16 @@ impl XmlFile {
             .unwrap_or_default()
     }
 
-    /// Write the file back exactly as it was read, bar the edited lines.
+    /// Writes the file as it was, except for the changed lines.
     pub fn save(&self) -> Result<(), String> {
         std::fs::write(&self.path, self.lines.join("\n"))
             .map_err(|e| format!("{}: {e}", self.path.display()))
     }
 }
 
-/// Every NPC XML the server itself loads, in a stable order.
-///
-/// Enumerated by the server's own [`gameserver::data::xml::xml_files_in`], so
-/// "the files this tool may edit" and "the files the server loads" cannot drift
-/// apart. Flat, not recursive, because [`gameserver::data::npc_data::NpcData`]
-/// is: it reads this directory's own `.xml` files and stops. (Java also reads
-/// `npcs/custom/` when `CUSTOM_NPC_DATA` is set, which this port does not
-/// carry — so nothing here would match those ids anyway, and editing files the
-/// server never reads would be worse than skipping them.)
-///
-/// An unreadable directory is therefore reported as an empty one: for a tool
-/// that is about to rewrite the datapack, "nothing to edit here" and "could not
-/// look" both mean stop, and the path is in the message either way.
+/// Loads the NPC files that the server also loads, found with
+/// [`gameserver::data::xml::xml_files_in`]. Like the server, it does not look in
+/// subfolders. A folder without files is an error.
 pub fn load(dir: &Path) -> Result<Vec<XmlFile>, String> {
     let paths = gameserver::data::xml::xml_files_in(dir);
     if paths.is_empty() {
@@ -81,12 +54,8 @@ pub fn load(dir: &Path) -> Result<Vec<XmlFile>, String> {
         .collect()
 }
 
-/// The id of the `<npc …>` *template* tag on this line, if it is one.
-///
-/// The BOM is stripped explicitly: `str::trim` leaves U+FEFF alone (it has not
-/// been whitespace in Unicode for twenty years), and on this dist it only ever
-/// sits on the `<?xml?>` line — but a detector that quietly skips a tag for a
-/// leading byte is the kind that fails on someone else's datapack.
+/// The id of the `<npc …>` template on this line, if there is one. The BOM is removed by
+/// hand, because `str::trim` leaves it.
 pub fn template_id(line: &str) -> Option<i32> {
     let trimmed = line.trim_start_matches('\u{feff}').trim();
     if !trimmed.starts_with("<npc ") || trimmed.ends_with("/>") || !line.contains(" level=\"") {
@@ -95,10 +64,8 @@ pub fn template_id(line: &str) -> Option<i32> {
     attribute(line, "id")?.parse().ok()
 }
 
-/// The value of `key="…"` on this line, with entities resolved.
-///
-/// The leading space in the match is load-bearing: without it, asking for
-/// `title` would find `subtitle`.
+/// The value of `key="…"` on this line, with entities resolved. The search starts with a
+/// space, or `title` would also find `subtitle`.
 pub fn attribute(line: &str, key: &str) -> Option<String> {
     let (start, end) = value_span(line, key)?;
     Some(unescape(&line[start..end]))
@@ -113,11 +80,10 @@ fn value_span(line: &str, key: &str) -> Option<(usize, usize)> {
     Some((start, end))
 }
 
-/// This line with `key` set to `value`, or `None` if it already says that.
+/// The line with `key` set to `value`, or `None` if it already has that value.
 ///
-/// An absent attribute is inserted after the first of `after` that is present,
-/// which is how a new `title=` lands in the datapack's own attribute order
-/// (`id level type name title`) rather than at the end of the tag.
+/// A new attribute is put behind the first of `after` that exists, so the attributes keep
+/// their usual order (`id level type name title`).
 pub fn set_attribute(line: &str, key: &str, value: &str, after: &[&str]) -> Option<String> {
     let escaped = escape(value);
     if let Some((start, end)) = value_span(line, key) {
@@ -228,7 +194,6 @@ mod tests {
         assert_eq!(set_attribute(TEMPLATE, "name", "Dreco", &["type"]), None);
     }
 
-    /// A new attribute lands in the datapack's own order, not at the end.
     #[test]
     fn a_missing_attribute_is_inserted_after_its_anchor() {
         let line = r#"  <npc id="20142" level="60" type="Monster" name="Blood Queen">"#;

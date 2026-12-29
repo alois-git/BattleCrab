@@ -5,14 +5,12 @@ use crate::game_loop::npc::cast::stop_and_cast;
 use crate::scripts::{dr_chaos, orfen, queen_ant};
 use crate::world::World;
 
-/// `ANTI_STRIDER` (4258, "Hinder Strider") — every lair boss debuffs a
-/// strider-mounted attacker, once.
+/// The debuff that bosses cast on attackers who ride a strider ("Hinder Strider").
 pub(crate) const ANTI_STRIDER: i32 = 4258;
-/// Java `MountType.STRIDER`.
 const MOUNT_STRIDER: u8 = 1;
 
-/// Is the attacker a strider rider not yet hindered? (Java checks
-/// `!isAffectedBySkill(4258)` so the debuff isn't recast every swing.)
+/// Whether the attacker rides a strider and does not yet have the debuff (4258) that bosses
+/// cast on such riders.
 pub(crate) fn strider_needs_debuff(world: &World, attacker_oid: i32) -> bool {
     let on_strider = world
         .objects

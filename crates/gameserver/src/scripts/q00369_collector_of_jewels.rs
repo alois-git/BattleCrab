@@ -1,5 +1,4 @@
-//! Collector of Jewels (369) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00369_CollectorOfJewels/Q00369_CollectorOfJewels.java`.
+//! Quest 369: Collector of Jewels.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -56,7 +55,14 @@ impl QuestScript for Q00369CollectorOfJewels {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[LAKIN_SALAMANDER, SALAMANDER_ROWIN, DEATH_FIRE, LAKIN_UNDINE, ROWIN_UNDINE, ROXIDE]
+        &[
+            LAKIN_SALAMANDER,
+            SALAMANDER_ROWIN,
+            DEATH_FIRE,
+            LAKIN_UNDINE,
+            ROWIN_UNDINE,
+            ROXIDE,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -89,7 +95,12 @@ impl QuestScript for Q00369CollectorOfJewels {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30376-01.htm" } else { "30376-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30376-01.htm"
+                } else {
+                    "30376-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
@@ -133,7 +144,10 @@ impl QuestScript for Q00369CollectorOfJewels {
             _ => return,
         };
         ctx.give_item_randomly(shard, 1, shards_needed, chance, true);
-        if [FLARE_SHARD, FREEZING_SHARD].iter().all(|&shard| ctx.quest_items_count(shard) >= shards_needed) {
+        if [FLARE_SHARD, FREEZING_SHARD]
+            .iter()
+            .all(|&shard| ctx.quest_items_count(shard) >= shards_needed)
+        {
             ctx.set_cond(next_cond, false);
         }
     }

@@ -1,5 +1,5 @@
-//! Carried weight: the CON-derived limit, Java's penalty ladder, the 4270
-//! passive, and the gates that were blocked on all of it.
+//! Carried weight: the limit by CON, the penalty levels with their skill (4270), and what
+//! an overloaded player cannot do.
 
 use super::*;
 
@@ -22,12 +22,10 @@ fn weight_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     t.weight = 1000;
     t.is_stackable = true;
     world.data.item_data.insert_for_test(t);
-    // The 4270 passive as the dist writes it: the level-4 rung halves nothing
-    // and stops the character dead (`Speed -100%`).
+    // Level 4 of the penalty skill (4270) stops the character completely.
     world.data.skill_data = dist::skills_owned();
-    // The synthetic world uses `StatBonus::empty()`, where every bonus is 1.0 —
-    // so the CON-derived limit could not vary and the test below would be
-    // asserting against a constant.
+    // In the test data every stat bonus is 1.0, so the limit would not depend on CON. The
+    // real bonuses are loaded here.
     world.data.stat_bonus = crate::data::StatBonus::load_from(DIST);
     (world, db, l)
 }
@@ -44,8 +42,6 @@ fn carry(world: &mut World, count: i64) {
 // The ladder (pure)
 // ---------------------------------------------------------------------------
 
-/// Java's exact bands, including the boundaries — the interesting part, since
-/// each rung is `<` not `<=`.
 #[test]
 fn the_penalty_ladder_matches_javas_bands() {
     let max = 1000;
@@ -69,8 +65,7 @@ fn the_penalty_ladder_matches_javas_bands() {
     }
 }
 
-/// `//diet` collapses the whole ladder to 0 — the GM immunity that had no
-/// reader in this port until the weight calc existed.
+/// `//diet` frees a GM from all weight penalties.
 #[test]
 fn diet_mode_suppresses_every_band() {
     for load in [500, 800, 1000, 100_000] {
@@ -82,8 +77,6 @@ fn diet_mode_suppresses_every_band() {
     }
 }
 
-/// A zero limit yields no penalty rather than dividing by zero (Java's
-/// `if (maxLoad > 0)` guard).
 #[test]
 fn a_zero_limit_is_not_a_division_by_zero() {
     assert_eq!(weight::penalty_level(10_000, 0, false), 0);
@@ -93,8 +86,7 @@ fn a_zero_limit_is_not_a_division_by_zero() {
 // The limit and the passive
 // ---------------------------------------------------------------------------
 
-/// `maxLoad` scales with CON, and honours `AltWeightLimit` — **3** on this
-/// dist, so a hard-coded 1.0 would leave everyone overloaded.
+/// The limit is multiplied by `AltWeightLimit`, which is 3 in our config files.
 #[test]
 fn the_limit_scales_with_con_and_the_config_multiplier() {
     let (mut world, _db, _l) = weight_world();
@@ -209,8 +201,7 @@ fn a_dieting_gm_is_never_overloaded() {
     assert_eq!(weight::current_penalty(&world, PLAYER), 0);
 }
 
-/// `isInventoryUnder80` counts **slots**, not weight — a different limit from
-/// everything above.
+/// This limit counts slots, not weight.
 #[test]
 fn the_inventory_slot_gate_is_about_slots_not_weight() {
     let (mut world, _db, _l) = weight_world();
@@ -251,9 +242,7 @@ fn the_inventory_slot_gate_is_about_slots_not_weight() {
     );
 }
 
-/// Being overloaded **roots you** — Java folds `_isOverloaded` into
-/// `Creature.isMovementDisabled()` beside the crowd-control flags. The 4270
-/// passive only slows; this is what actually stops a mule.
+/// The penalty skill only slows. Being overloaded stops the character.
 #[test]
 fn being_overloaded_disables_movement() {
     let (mut world, _db, _l) = weight_world();
@@ -272,15 +261,8 @@ fn being_overloaded_disables_movement() {
     );
 }
 
-/// G34 S4 — `WeightLimit` (Weight Limit 150, Quiver of Holding 418, Super Haste
-/// 7029) multiplies the CON-derived cap, and `WeightPenalty` (Decrease Weight
-/// 1257, Master's Blessing 7049) comes off the **carried weight**.
-///
-/// The second is the one to get right: the effect is *named* for the penalty
-/// band, but every Java caller subtracts it from `getCurrentLoad()` —
-/// `weightproc = (getCurrentLoad() - getBonusWeightPenalty()) * 1000 / getMaxLoad()`
-/// — and the datapack settles it, since Decrease Weight grants 3000/6000/9000,
-/// which are weight units. Ported as the code behaves, not as the name reads.
+/// Weight Limit (150) raises the maximum. Decrease Weight (1257) lowers the weight that
+/// counts, by 3000, 6000 or 9000, although its stat is called `WeightPenalty`.
 #[test]
 fn the_weight_stats_scale_the_cap_and_discount_the_load() {
     use crate::model::stats::Stat;

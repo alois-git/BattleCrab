@@ -1,42 +1,24 @@
-//! Generate `commons::system_messages::generated` from the Java reference.
+//! Writes `commons::system_messages::generated` from three sources:
 //!
-//! The Rust port of `tools/gen_system_messages.py` (removed in `42551abf`; the
-//! original is still in git history). Three sources are merged:
+//! - `SystemMessageId.java` of the reference server, for the name, id and English text of
+//!   every message;
+//! - the client's own `SystemMsg*.dat` as text, for the colours;
+//! - [`CUSTOM`] below, for messages that this server adds.
 //!
-//! * `SystemMessageId.java` in the Java reference — the canonical name, id and
-//!   English text of every retail message (`@ClientString(id, message)`);
-//! * the client's own `SystemMsg*.dat`, in its unpacked text form — the colour
-//!   each id is drawn in, which Java does not record;
-//! * [`CUSTOM`] below — messages this server adds.
+//! The number of parameters comes from the name: the highest `C<n>` or `S<n>` wins. `C` is
+//! the name of a player or NPC, and `S` is any other value. Only messages with parameters
+//! become types. The others are constants, which keeps the file small.
 //!
-//! Arity comes from the *name*, exactly as Java's `parseMessageParameters`
-//! does: the highest `C<n>`/`S<n>` token wins. `C` is a name (player or npc),
-//! `S` is anything else — an int, an item, a skill. Which of those a caller
-//! passes is their choice, so only the count is enforced, never the type.
-//!
-//! Only messages that take parameters become types; the ~4100 that take none
-//! are plain constants, which keeps the generated file about a quarter the
-//! size it would otherwise be.
-//!
-//! The output is committed. This exists so it can be re-run against a newer
-//! client or Java drop and the diff reviewed. Run `cargo fmt` afterwards — the
-//! emitted lines are not pre-wrapped and the repo gates on formatting.
+//! The output is committed. Run `cargo fmt` afterwards and review the changes.
 
 use commons::system_messages::{arity, param_tokens};
 use std::collections::{HashMap, HashSet};
 
-/// A message this server adds on top of the retail table. Ids continue the
-/// retail sequence — [`generate`] refuses one that collides — and stay *close*
-/// to it: the client does not accept an id far beyond the highest it loaded
-/// (9000 rendered as nothing against a table ending at 7490), so keep these
-/// immediately after the last retail id and move them if a client update
-/// extends the table.
+/// A message that this server adds. The client ignores ids far above its highest one, so
+/// use the ids right after the last original message. [`generate`] refuses an id that is
+/// taken.
 ///
-/// A literal percent sign in `message` is written `%%`, as every retail
-/// message does (156 `Drain was only 50%% successful.`) — a single `%` starts
-/// a format escape and the client mis-renders the line. The commons test
-/// `a_literal_percent_is_doubled_in_messages_we_author` holds custom entries
-/// to this.
+/// Write a percent sign as `%%`, because a single `%` starts a format code in the client.
 pub struct CustomMessage {
     pub id: i32,
     pub name: &'static str,
@@ -50,10 +32,8 @@ pub struct CustomMessage {
     pub msg_type: Option<&'static str>,
 }
 
-/// The server's own messages, appended after the retail table. Empty: the
-/// stock Interlude client cannot be patched, so an id it does not ship renders
-/// as nothing. The two debuff-chance lines the Classic build carried
-/// (7491/7492) went with the move to protocol 746.
+/// Empty, because the standard Interlude client cannot be changed and shows nothing for an
+/// id it does not know.
 pub const CUSTOM: &[CustomMessage] = &[];
 
 struct Entry {
@@ -73,12 +53,10 @@ pub struct Report {
     pub custom: usize,
 }
 
-/// Which parameter positions are names (`C`) and which are values (`S`).
+/// Which parameters are names (`C`) and which are values (`S`).
 ///
-/// A name mentions its tokens in sentence order, not parameter order, so this
-/// maps position -> kind rather than trusting the order they appear in. A gap
-/// means the name skips an index (e.g. `C1` and `S3` with no 2); any unnamed
-/// position is a value — the client still expects it to be sent.
+/// The name mentions them in the order of the sentence, so they are sorted by number here.
+/// A number that the name skips is a value, because the client still expects it.
 fn slots(name: &str, n: usize) -> Vec<u8> {
     let kind: HashMap<usize, u8> = param_tokens(name).map(|(k, pos)| (pos, k)).collect();
     (1..=n)
@@ -86,7 +64,8 @@ fn slots(name: &str, n: usize) -> Vec<u8> {
         .collect()
 }
 
-/// Every `@ClientString(id = …, message = "…")` + field pair in the Java file.
+/// Every message in the Java file: an `@ClientString(id = …, message = "…")` and the field
+/// below it.
 fn parse_java(text: &str) -> Vec<Entry> {
     let re = regex::Regex::new(
         r#"@ClientString\(id = (-?\d+), message = "((?:[^"\\]|\\.)*)"\)\s*\n\s*public static SystemMessageId (\w+);"#,
@@ -200,8 +179,7 @@ use super::{MessageInfo, SmValue, Subject, SystemMessage, SystemMessageId};
 
 "#;
 
-/// Build the whole of `generated.rs` from the Java source text and the
-/// unpacked client table. Pure text in, text out — the CLI owns the files.
+/// Builds the text of `generated.rs` from the Java source and the unpacked client table.
 pub fn generate(java: &str, dat: &str) -> Result<(String, Report), String> {
     let mut entries = parse_java(java);
     if entries.is_empty() {
@@ -234,9 +212,7 @@ pub fn generate(java: &str, dat: &str) -> Result<(String, Report), String> {
         });
     }
 
-    // A name can appear twice in the Java file; keep the first (lowest-id,
-    // ties in file order) and drop later duplicates so the generated module
-    // has unique items.
+    // A name can appear twice in the Java file. Keep the one with the lowest id.
     entries.sort_by_key(|e| e.id);
     let mut seen = HashSet::new();
     let unique: Vec<Entry> = entries
@@ -365,8 +341,7 @@ mod tests {
         assert_eq!(entries[0].message, "Say \"hi\" now.");
     }
 
-    /// The dat stores B, G, R, A — message 0's tan `B09B79` is written
-    /// `799BB0` there. See [[l2r-client-dat-roundtrip]]'s twin in `msg_color`.
+    /// The file stores B, G, R, A, so the tan `B09B79` of message 0 is `799BB0` there.
     #[test]
     fn dat_colours_swap_channel_order() {
         assert_eq!(bgra_to_rgba("799BB0FF"), "B09B79FF");

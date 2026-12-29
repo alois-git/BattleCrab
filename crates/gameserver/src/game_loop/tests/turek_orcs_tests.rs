@@ -1,6 +1,4 @@
-//! CT_0 `ai/others/TurekOrcs`, and the script hooks it brought:
-//! `onMoveFinished`, `broadcastEvent` / `onEventReceived` and
-//! `disableCoreAI` on a hit.
+//! The Turek orcs: they flee when they are wounded, call for help and come back.
 
 use super::*;
 
@@ -105,7 +103,7 @@ fn a_hurt_orc_flees_warns_its_friends_and_goes_home() {
         "the first hit only marks it"
     );
     set_hp(&mut turek, orc, 400.0);
-    // `getRandom(100) < 10`, then the message.
+    // A chance of 10 %, and then the message.
     turek.world.force_rolls([0, 0]);
     hit(&mut turek, orc);
     assert_eq!(var(&turek, orc, "state"), Some(1));
@@ -148,7 +146,7 @@ fn a_warning_reaches_the_listening_orcs_within_400() {
     assert_eq!(var(&turek, other, "state"), None);
 }
 
-/// No CT_0 template or spawn sets `fleeX`/`fleeY`/`fleeZ`.
+/// No spawn in our data has a point to flee to.
 #[test]
 fn without_a_flee_point_the_orcs_never_flee() {
     let mut turek = turek(false);

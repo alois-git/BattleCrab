@@ -1,26 +1,12 @@
-//! The castle-manor menu, driven by the `manor_menu_select` client bypass —
-//! port of `CastleChamberlain.onNpcManorBypass` and
-//! `ManorManager.onNpcManorBypass` (the `ON_NPC_MANOR_BYPASS` listeners). The
-//! chamberlain's `manor` html button opens `manor.html`, whose buttons send
-//! `manor_menu_select?ask=<request>&state=<manorId>&time=<0|1>`; this routes
-//! each request to its display packet.
+//! The manor: a castle sells seeds, players grow them into crops, and the castle buys the
+//! crops.
 //!
-//! Wired requests: 3 (`ExShowSeedInfo`) / 4 (`ExShowCropInfo`) show the
-//! castle's live production/procure ([`crate::model::manor::ManorState`]); 5
-//! (`ExShowManorDefaultInfo`) the static catalogue reference table; 7
-//! (`ExShowSeedSetting`) / 8 (`ExShowCropSetting`) the owner's editable setup,
-//! plus the `RequestSetSeed`/`RequestSetCrop` write path back into the
-//! next-period state ([`handle_request_set_seed`]/[`handle_request_set_crop`]).
+//! This handles the pages. The chamberlain shows the owner the current plan and lets them
+//! change the next one. The Manor Managers in the towns sell seeds and buy crops from
+//! everyone. Both send `manor_menu_select?ask=<request>&state=<manorId>&time=<0|1>`.
 //!
-//! What happens at which time of the day is in [`schedule`], and what the castle
-//! pays and gets for it in [`settlement`].
-//!
-//! The player-facing Manor Manager trader is [`handle_request_buy_seed`]
-//! (`RequestBuySeed`, buy seeds from a castle's current production) and
-//! [`handle_request_procure_crop_list`] (`RequestProcureCropList`, sell crops
-//! for the crop's reward item, with a 5 % adena fee across castles), opened by
-//! the Manor Manager's own `manor_menu_select` requests (`BuyListSeed`,
-//! `ExShowSellCropList`, `ExShowProcureCropDetail`, the harvester shop).
+//! What happens at which time of the day is in [`schedule`], and what the castle pays and
+//! gets for it in [`settlement`].
 
 use crate::game_loop::helpers::send_to_client;
 #[cfg(test)]
@@ -39,14 +25,12 @@ use crate::world::World;
 
 use crate::game_loop::npc::npc_id_of;
 
-/// The clan that owns `castle_id`, if any (Java `Castle.getOwnerId()`), re-
-/// exported so scripts outside `game_loop` can gate on castle ownership without
-/// reaching into the private `siege` module.
+/// The clan that owns the castle, if there is one.
 pub(crate) fn castle_owner_clan_id(world: &World, castle_id: i32) -> Option<i32> {
     super::siege::owner_clan_id_opt(world, castle_id)
 }
 
-/// The castle a chamberlain serves (`npc.getCastle()`), by NPC id.
+/// The castle of a chamberlain, by NPC id.
 pub(crate) fn chamberlain_castle_id(npc_id: i32) -> Option<i32> {
     Some(match npc_id {
         35100 => 1, // Gludio
@@ -62,23 +46,18 @@ pub(crate) fn chamberlain_castle_id(npc_id: i32) -> Option<i32> {
     })
 }
 
-/// The CT_0 `ManorManager` script's NPCs (the per-town Manor Managers).
+/// The Manor Managers of the towns.
 const MANOR_MANAGER_NPCS: [i32; 13] = [
     35644, 35645, 35319, 35366, 35512, 35558, 35229, 35230, 35231, 35277, 35103, 35145, 35187,
 ];
 
-/// Port of `RequestBypassToServer`'s `manor_menu_select` branch feeding the
-/// `ON_NPC_MANOR_BYPASS` listeners: `CastleChamberlain.onNpcManorBypass` and
-/// `ManorManager.onNpcManorBypass`. Parses `ask=<request>&state=<manorId>
-/// &time=<0|1>` off the command and routes it by the last folk NPC.
+/// Handles `manor_menu_select`. The NPC the player last talked to decides what it means.
 pub(crate) fn handle_manor_menu_select(
     world: &mut World,
     client_id: u32,
     object_id: i32,
     command: &str,
 ) {
-    // Java gate: `Config.ALLOW_MANOR && lastNpc != null && lastNpc.canInteract
-    // (player) && has manor listener`.
     if !world.cfg.general.allow_manor {
         return;
     }
@@ -137,10 +116,8 @@ fn reject_under_maintenance(world: &World, client_id: u32) -> bool {
     true
 }
 
-/// `CastleChamberlain.onNpcManorBypass` — owner-only (Java `isOwner`: a GM
-/// or the castle's owning clan) seed/crop info and the setup windows, with the
-/// purchase/sales buttons hidden. `-1` manor id falls back to the
-/// chamberlain's own castle.
+/// The chamberlain's pages. Only the owner's clan and game masters can use them. A manor id
+/// of -1 means the chamberlain's own castle.
 fn chamberlain_manor_bypass(
     world: &mut World,
     client_id: u32,
@@ -223,10 +200,8 @@ fn chamberlain_manor_bypass(
     }
 }
 
-/// `ManorManager.onNpcManorBypass` — the public Manor Manager: seed purchase,
-/// crop sales, the info views (buttons shown), the harvester shop and the
-/// per-crop procurement detail. The manager's castle is its template's
-/// `manor_id` parameter; `-1` manor id falls back to it.
+/// The pages of a Manor Manager, for everyone. The castle is a parameter of the NPC. A
+/// manor id of -1 means that castle.
 #[allow(clippy::too_many_arguments)]
 fn manager_manor_bypass(
     world: &mut World,
@@ -307,7 +282,7 @@ fn manager_manor_bypass(
                 server_packets::ex_show_manor_default_info(&crops, false),
             );
         }
-        // Request 6: the harvester shop (`showBuyWindow(300000 + npcId)`).
+        // Request 6 opens the shop for harvesters.
         6 => crate::game_loop::commerce::shop::show_buy_window(
             world,
             client_id,
@@ -315,8 +290,7 @@ fn manager_manor_bypass(
             npc_object_id,
             300_000 + npc_id,
         ),
-        // Request 9: which manors buy a crop — Java passes the bypass's
-        // `state` (the manor id slot) as the crop id.
+        // Request 9 lists the castles that buy a crop. `state` is the id of the crop here.
         9 => {
             let castles = procure_crop_detail_entries(world, manor_id);
             send_to_client(
@@ -352,8 +326,7 @@ pub(crate) use schedule::{advance_manor_mode, next_mode_change_at, schedule_mano
 
 pub(crate) use settlement::manor_cost;
 
-/// Parse `…?ask=<int>&state=<int>&time=<0|1>` (Java splits on `?`, then `&`,
-/// each `key=value` on `=`, and `time` is `.equals("1")`).
+/// Reads `...?ask=<int>&state=<int>&time=<0|1>`.
 fn parse_manor_select(command: &str) -> Option<(i32, i32, bool)> {
     let query = command.split_once('?')?.1;
     let mut ask = None;

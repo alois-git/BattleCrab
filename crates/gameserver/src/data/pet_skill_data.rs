@@ -1,8 +1,5 @@
-//! Port of CT_0 `data/xml/PetSkillData` — `data/PetSkillData.xml`, the
-//! `(summon npc id → skill id, skill level)` table that
-//! `RequestActionUse.useSkill(player, skillId, …)` resolves a **servitor's**
-//! skill level through (`PetSkillData.getAvailableLevel(summon, skillId)`).
-//! Pets resolve through `PetData` instead.
+//! The skill levels of servitors (`data/PetSkillData.xml`), used when a player orders a
+//! servitor to use a skill. Pets have theirs in `PetData`.
 
 use crate::data::xml;
 use crate::data::xml::attr_str;
@@ -14,8 +11,8 @@ pub const PET_SKILL_DATA_FILE: &str = "data/PetSkillData.xml";
 
 #[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct PetSkillData {
-    /// npc id → `(skill id, skill level)` rows, in file order. Level 0 means
-    /// "scale with the summon's level" (see [`Self::available_level`]).
+    /// The skills of each servitor by NPC id, as `(skill id, level)`. Level 0 means that
+    /// the level grows with the servitor (see [`Self::available_level`]).
     trees: HashMap<i32, Vec<(i32, i32)>>,
 }
 
@@ -54,10 +51,10 @@ impl PetSkillData {
         Self::default()
     }
 
-    /// CT_0 `PetSkillData.getAvailableLevel(summon, skillId)`: 0 when the
-    /// summon has no such row. A level-0 row scales with the summon's level
-    /// (`level / 10` below 70, `7 + (level - 70) / 5` from 70, at least 1,
-    /// capped at the skill's max level); otherwise the highest listed level.
+    /// The level at which this servitor can use the skill, or 0 if it does not have it. For
+    /// a row with level 0 the skill follows the servitor's level: `level / 10` below 70 but
+    /// at least 1, then `7 + (level - 70) / 5`, up to the skill's highest level. Otherwise
+    /// the highest level in the table counts.
     pub fn available_level(
         &self,
         npc_id: i32,
@@ -92,7 +89,10 @@ impl PetSkillData {
 
     #[cfg(test)]
     pub fn insert_for_test(&mut self, npc_id: i32, skill_id: i32, level: i32) {
-        self.trees.entry(npc_id).or_default().push((skill_id, level));
+        self.trees
+            .entry(npc_id)
+            .or_default()
+            .push((skill_id, level));
     }
 }
 
@@ -107,7 +107,8 @@ mod tests {
         let data = PetSkillData::load_from(DIST);
         // Siege Golem 14737: Siege Hammer 4079 at a fixed level 1.
         assert_eq!(data.available_level(14737, 55, 4079, 1), 1);
-        // Corrupted Man 14038: Steal Blood 4260 at level 0 → scales.
+        // Steal Blood (4260) of Corrupted Man (14038) has level 0, so it grows with the
+        // servitor.
         assert_eq!(data.available_level(14038, 45, 4260, 10), 4);
         assert_eq!(data.available_level(14038, 78, 4260, 10), 8);
         assert_eq!(data.available_level(14038, 5, 4260, 10), 1);

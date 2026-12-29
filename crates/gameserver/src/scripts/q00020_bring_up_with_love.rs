@@ -1,9 +1,8 @@
-//! Bring Up With Love (20) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00020_BringUpWithLove/Q00020_BringUpWithLove.java`.
+//! Quest 20: Bring Up With Love.
 //!
-//! The Jewel of Innocence (and cond 2) comes from taming a beast:
-//! `ai/areas/BeastFarm/FeedableBeasts.java` gives it (6 %) to a feeder who
-//! has this quest; `Tunatun.java` also hands his whip to anyone holding it.
+//! A player with this quest gets the Jewel of Innocence (and condition 2) with a 6 % chance
+//! when they tame a beast at the Beast Farm. Tunatun also gives his whip to anyone who has
+//! the quest.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

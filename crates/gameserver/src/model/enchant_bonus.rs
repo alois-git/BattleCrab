@@ -1,24 +1,13 @@
-//! CT_0 `IStatFunction.calcEnchantedItemBonus` — the extra P.Atk / M.Atk /
-//! P.Def / M.Def / shield defence an **enchanted** piece of gear contributes.
+//! The bonus of enchanted weapons, armor and shields.
 //!
-//! These are not `Formulas` entries; they live on Java's `IStatFunction`
-//! interface and are folded into `PAttackFinalizer`, `MAttackFinalizer`,
-//! `PDefenseFinalizer`, `MDefenseFinalizer` and `ShieldDefenceFinalizer`
-//! before those apply their stat bonus and level mod.
-//!
-//! **The shape that matters in every table** is `k·min(enchant, 3) +
-//! 3k·max(0, enchant − 3)`: CT_0 caps `enchant` at 3 and counts the rest as
-//! `overenchant`, so the first three enchant levels pay `k` each and every
-//! level past +3 pays three times that. (Classic multiplied the *whole*
-//! enchant by `k`, so its +5 paid 11 where CT_0's pays 9.)
-//!
-//! The olympiad enchant limit (`OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT`) is
-//! not applied here.
+//! The first three levels give less than the levels after them. Armor gets 1 for each level
+//! up to +3 and 3 for each further one, so +5 gives 9. Weapons get twice as much for each
+//! level above +3.
 
 use crate::data::item_data::SLOT_LR_HAND;
 use crate::data::item_data::kinds::{CrystalType, WeaponType};
 
-/// `(enchant, overenchant)` as `calcEnchantedItemBonus` splits them.
+/// Splits the level into the part up to 3 and the rest.
 fn split(enchant_level: i32) -> (f64, f64) {
     if enchant_level > 3 {
         (3.0, (enchant_level - 3) as f64)
@@ -27,14 +16,15 @@ fn split(enchant_level: i32) -> (f64, f64) {
     }
 }
 
-/// Armor: `enchant + 3·overenchant`, whatever the grade — a shield adds it to
-/// sDef, a jewel to mDef, every other armor piece to pDef.
+/// The bonus of armor, for every grade. A shield adds it to its shield defense, a jewel to
+/// M. Def. and any other piece to P. Def.
 pub fn enchant_def_bonus(enchant_level: i32) -> f64 {
     let (e, over) = split(enchant_level);
     e + 3.0 * over
 }
 
-/// Weapons, `Stat.MAGIC_ATTACK`: 4/8 for S, 3/6 for A/B/C, 2/4 below.
+/// The M. Atk. of a weapon per level: 4 for grade S, 3 for A, B and C, 2 below. It is twice
+/// as much above +3.
 pub fn enchant_m_atk_bonus(crystal: CrystalType, enchant_level: i32) -> f64 {
     let (e, over) = split(enchant_level);
     match crystal.plus() {
@@ -44,9 +34,8 @@ pub fn enchant_m_atk_bonus(crystal: CrystalType, enchant_level: i32) -> f64 {
     }
 }
 
-/// Weapons, `Stat.POWER_ATTACK`. Two-handed (`LR_HAND` and not a pole) bows
-/// take the largest step, other two-handers the middle one, one-handers the
-/// smallest; below C grade only the bow is special.
+/// The P. Atk. of a weapon. Two-handed bows get the most, then other two-handed weapons,
+/// then one-handed ones. Below grade C only the bow is different.
 pub fn enchant_p_atk_bonus(
     crystal: CrystalType,
     body_part: i32,
@@ -91,7 +80,6 @@ mod tests {
     fn enchant_caps_at_three_and_triples_past_it() {
         assert_eq!(enchant_def_bonus(0), 0.0);
         assert_eq!(enchant_def_bonus(3), 3.0);
-        // CT_0: 3 + 3·2 = 9 (Classic's `5 + 3·2` was 11).
         assert_eq!(enchant_def_bonus(5), 9.0);
         assert_eq!(
             enchant_m_atk_bonus(CrystalType::S, 6),

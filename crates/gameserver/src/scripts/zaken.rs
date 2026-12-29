@@ -195,7 +195,6 @@ pub struct ZakenState {
     quarters_left: i32,
 }
 
-/// `spawnBoss`.
 pub(crate) fn on_boss_spawned(world: &mut World, zaken: i32) {
     world.zaken = ZakenState {
         zaken: Some(zaken),
@@ -406,22 +405,29 @@ fn scatter(ctx: &mut QuestCtx, player: i32) {
     ai::stop_hating(ctx.world, ctx.npc, player);
 }
 
-/// CT_0 bug, kept: the others are compared with where the first player went, so
-/// they are hardly ever moved.
-fn scatter_nearby_players(ctx: &mut QuestCtx) {
+/// Moves the player and everybody Zaken remembers near them on the same deck.
+fn scatter_player_and_neighbours(ctx: &mut QuestCtx) {
     let player = ctx.player;
-    for other in ctx.world.zaken.nearby_players.clone() {
-        let (Some((_, _, z)), Some((_, _, other_z))) =
-            (ctx.object_pos(player), ctx.object_pos(other))
-        else {
-            continue;
-        };
-        if other != player
-            && (other_z - z).abs() < SAME_DECK_HEIGHT
-            && within_2d(ctx.world, player, other, SCATTER_RANGE)
-        {
-            scatter(ctx, other);
-        }
+    let Some((_, _, z)) = ctx.object_pos(player) else {
+        return;
+    };
+    let neighbours: Vec<i32> = ctx
+        .world
+        .zaken
+        .nearby_players
+        .iter()
+        .copied()
+        .filter(|&other| {
+            other != player
+                && ctx
+                    .object_pos(other)
+                    .is_some_and(|(_, _, other_z)| (other_z - z).abs() < SAME_DECK_HEIGHT)
+                && within_2d(ctx.world, player, other, SCATTER_RANGE)
+        })
+        .collect();
+    scatter(ctx, player);
+    for other in neighbours {
+        scatter(ctx, other);
     }
 }
 
@@ -480,8 +486,6 @@ impl QuestScript for Zaken {
     }
 
     fn on_spell_finished(&self, ctx: &mut QuestCtx, skill_id: i32) {
-        // CT_0's script hears nothing of the skills Zaken casts on himself, so
-        // there he never moves.
         if skill_id == INSTANT_MOVE {
             arrive_at_destination(ctx);
             return;
@@ -493,8 +497,7 @@ impl QuestScript for Zaken {
         match skill_id {
             SCATTER_ENEMY => scatter(ctx, player),
             SCATTER_ENEMIES => {
-                scatter(ctx, player);
-                scatter_nearby_players(ctx);
+                scatter_player_and_neighbours(ctx);
             }
             _ => return,
         }
@@ -532,7 +535,7 @@ impl QuestScript for Zaken {
             for minion in state.dead_minions.keys() {
                 ctx.cancel_script_timer(&format!("RESPAWN_MINION:{minion}"), npc_oid, 0);
             }
-            // CT_0 leaves the crew aboard, and the next Zaken brings a new one.
+            // Removes the old crew, because the next Zaken brings a new one.
             for member in state.crew {
                 ctx.delete_npc_oid(member);
             }

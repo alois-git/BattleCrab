@@ -406,13 +406,8 @@ fn manufacture_store_craft_for_customer() {
     ));
 }
 
-/// G19 `EnlargeSlot`: Expand Dwarven Craft (1368, real dist data) raises
-/// `dwarf_recipe_limit` via `Stat::RecipeDwarven`. Before this slice the
-/// effect fell through (unregistered `<effect name>`) and the skill did
-/// nothing — a book capped at the config base stayed capped forever.
-/// Learning it goes through the same `recompute_conditioned_passives` path
-/// `handle_request_acquire_skill` now calls, so this also exercises that a
-/// freshly learned passive contributes its stat immediately.
+/// Expand Dwarven Craft (1368) raises the number of recipes a dwarf can learn. A newly
+/// learned passive skill must count at once.
 #[test]
 fn enlarge_slot_expand_dwarven_craft_raises_recipe_limit() {
     let (mut world, ..) = cast_test_world();
@@ -446,7 +441,7 @@ fn enlarge_slot_expand_dwarven_craft_raises_recipe_limit() {
         server_packets::sm_ids::UP_TO_S1_RECIPES_CAN_BE_REGISTERED
     ));
 
-    // Learn Expand Dwarven Craft lvl1 (+6, real dist data) and retry.
+    // Level 1 adds 6 recipes.
     learn_skill(&mut world, 3001, 1368);
     crate::game_loop::stats::passive_skills::recompute_conditioned_passives(&mut world, 3001);
     give_item(&mut world, 3001, 9002, RECIPE_ITEM, 1);
@@ -464,12 +459,7 @@ fn enlarge_slot_expand_dwarven_craft_raises_recipe_limit() {
     );
 }
 
-/// Two `UserInfo` fields that were hard-coded 0 while the state backing them
-/// existed: the **large clan crest** (read off the player's clan) and the
-/// **cursed-weapon stage** that colours a wielder's name. (CT_0's `UserInfo`
-/// carries no raid-boss points.)
-///
-/// Build the packet twice and compare, so no byte offsets are baked in.
+/// Compares two versions of the packet, so the test does not need to know the offsets.
 #[test]
 fn user_info_carries_the_large_crest_and_cursed_stage() {
     const OID: i32 = 7402;
@@ -538,11 +528,8 @@ fn user_info_carries_the_large_crest_and_cursed_stage() {
     assert_eq!(after[diffs[0]], 5, "1 + 12/3 = stage 5");
 }
 
-/// **`AltGameCreation = True` stages the craft** (G33): the session parks on
-/// the crafter (`isCrafting` — the offline-mode gate observes it), nothing is
-/// consumed up front, each pass pays its share of the stat use and "equips" a
-/// grab of materials with SM 368, and the finish settles: materials taken,
-/// product granted, session gone.
+/// With `AltGameCreation` on, crafting takes time. Nothing is used up at the start, and the
+/// materials are taken and the product is given at the end.
 #[test]
 fn alt_game_creation_stages_the_craft() {
     let (mut world, ..) = cast_test_world();
@@ -598,9 +585,7 @@ fn alt_game_creation_stages_the_craft() {
     );
 }
 
-/// **`RequestRecipeShopManagePrev` (0xC0) re-opens the seller's list.** The
-/// browse window's back button — the customer already has the store open and
-/// asks for the list again.
+/// `RequestRecipeShopManagePrev` (0xC0): the customer goes back to the list of the shop.
 #[test]
 fn the_manufacture_browse_back_button_resends_the_list() {
     let (mut world, ..) = cast_test_world();
@@ -622,7 +607,7 @@ fn the_manufacture_browse_back_button_resends_the_list() {
             cost: 1000,
         }],
     );
-    // The customer is targeting the shop owner, which is what Java reads.
+    // The shop is found through the customer's target.
     world.objects.add_components(&3002, TargetRef(Some(3001)));
     drain(&mut c_rx);
 
@@ -637,8 +622,7 @@ fn the_manufacture_browse_back_button_resends_the_list() {
     );
 }
 
-/// **With no target the back button is refused**, not answered with an empty
-/// window — Java's `getTarget() == null` arm sends `ActionFailed`.
+/// Without a target the answer is `ActionFailed`.
 #[test]
 fn the_manufacture_back_button_needs_a_targeted_player() {
     let (mut world, ..) = cast_test_world();
@@ -896,7 +880,6 @@ fn enter_attack_stance(world: &mut World, player: i32) {
     );
 }
 
-/// CT_0 `RecipeManager.requestMakeItem` with `CraftingInCombat`.
 #[test]
 fn crafting_in_combat_follows_the_setting() {
     for (allowed_in_combat, materials_left) in [(false, 10), (true, 8)] {

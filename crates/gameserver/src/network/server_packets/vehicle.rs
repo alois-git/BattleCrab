@@ -1,14 +1,11 @@
-//! Vehicle (boat) packets, CT_0 layouts: `VehicleInfo` (the boat's current
-//! position), `VehicleStarted` (engine on/off), `VehicleDeparture` (a move
-//! order to the next route point, which the client interpolates) and the
-//! passenger packets.
+//! Packets for boats and their passengers.
 
 use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// `VehicleInfo` — the boat's authoritative position + heading (sent on spawn
-/// and on each arrival, so a late/idle client sees where it is).
+/// Where the boat is and which way it faces (0x59). Sent when it appears and when it
+/// arrives.
 pub fn vehicle_info(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::VEHICLE_INFO);
@@ -20,8 +17,7 @@ pub fn vehicle_info(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -> Vec
     w.into_bytes()
 }
 
-/// Port of CT_0 `VehicleStarted` — `state` 1 when the boat sets off from a
-/// standstill, 0 when it stops.
+/// A boat starts (1) or stops (0) its engine (0xC0).
 pub fn vehicle_started(object_id: i32, state: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::VEHICLE_START);
@@ -30,8 +26,7 @@ pub fn vehicle_started(object_id: i32, state: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `VehicleDeparture` — move to `(x, y, z)` at `move_speed`/`rotation_speed`;
-/// the client animates the boat there.
+/// The boat moves to `(x, y, z)` (0x5A).
 pub fn vehicle_departure(
     object_id: i32,
     move_speed: i32,
@@ -51,7 +46,7 @@ pub fn vehicle_departure(
     w.into_bytes()
 }
 
-/// `GetOnVehicle` — `player` boarded `boat` at seat `(x,y,z)` (relative).
+/// A player boards a boat (0x5C). The position is relative to the boat.
 pub fn get_on_vehicle(
     player_object_id: i32,
     boat_object_id: i32,
@@ -69,7 +64,7 @@ pub fn get_on_vehicle(
     w.into_bytes()
 }
 
-/// `GetOffVehicle` — `player` stepped off `boat` at world point `(x,y,z)`.
+/// A player leaves a boat (0x5D). The position is in the world.
 pub fn get_off_vehicle(
     player_object_id: i32,
     boat_object_id: i32,
@@ -87,8 +82,7 @@ pub fn get_off_vehicle(
     w.into_bytes()
 }
 
-/// `MoveToLocationInVehicle` — `player` walks on `boat`'s deck from `origin` to
-/// `dest` (both relative to the boat); the client interpolates the on-deck walk.
+/// A player walks on a boat (0x71). Both positions are relative to the boat.
 pub fn move_to_location_in_vehicle(
     player_object_id: i32,
     boat_object_id: i32,
@@ -108,8 +102,7 @@ pub fn move_to_location_in_vehicle(
     w.into_bytes()
 }
 
-/// `StopMoveInVehicle` — `player` stopped on `boat`'s deck at `(x,y,z)`
-/// (relative) facing `heading`.
+/// A player stops on a boat (0x72). The position is relative to the boat.
 pub fn stop_move_in_vehicle(
     player_object_id: i32,
     boat_object_id: i32,
@@ -129,9 +122,7 @@ pub fn stop_move_in_vehicle(
     w.into_bytes()
 }
 
-/// CT_0 `new PlaySound(0, sound, 1, boatObjectId, x, y, z)` — the ferry
-/// horn `BoatManager.broadcastAction` sounds at a station: type 0 like a quest
-/// sound, but anchored to the boat ("1 for ship") at the station's position.
+/// Plays the horn of a ferry at a station (0x98). The sound comes from the boat.
 pub fn play_ship_sound(sound_file: &str, boat_object_id: i32, x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLAY_SOUND);

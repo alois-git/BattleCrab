@@ -1,5 +1,4 @@
-//! Collect Arrowheads (303) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00303_CollectArrowheads/Q00303_CollectArrowheads.java`.
+//! Quest 303: Collect Arrowheads.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -48,7 +47,11 @@ impl QuestScript for Q00303CollectArrowheads {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        if ctx.has_qs() && event == "30029-03.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
+        if ctx.has_qs()
+            && event == "30029-03.htm"
+            && ctx.is_created()
+            && ctx.player_level() >= MIN_LEVEL
+        {
             ctx.start_quest();
         }
         Some(event.to_string())
@@ -59,7 +62,12 @@ impl QuestScript for Q00303CollectArrowheads {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30029-01.htm" } else { "30029-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30029-01.htm"
+                } else {
+                    "30029-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 if ctx.is_cond(1) {

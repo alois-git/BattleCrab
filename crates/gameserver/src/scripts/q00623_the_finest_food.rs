@@ -1,5 +1,4 @@
-//! The Finest Food (623) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00623_TheFinestFood/Q00623_TheFinestFood.java`.
+//! Quest 623: The Finest Food.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -111,7 +110,12 @@ impl QuestScript for Q00623TheFinestFood {
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "31521-06.htm".into(),
                 2 => {
-                    htmltext = if ITEMS.iter().all(|&i| ctx.quest_items_count(i) >= 100) { "31521-04.htm" } else { "31521-07.htm" }.into();
+                    htmltext = if ITEMS.iter().all(|&i| ctx.quest_items_count(i) >= 100) {
+                        "31521-04.htm"
+                    } else {
+                        "31521-07.htm"
+                    }
+                    .into();
                 }
                 _ => {}
             },

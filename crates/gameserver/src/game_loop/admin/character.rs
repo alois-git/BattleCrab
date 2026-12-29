@@ -1,6 +1,5 @@
-//! Character-editing commands — the `AdminEditChar` / `AdminExpSp` /
-//! `AdminLevel` / `AdminEnchant` family that mutates a player's progression,
-//! integer fields, appearance, and equipment enchant levels.
+//! Commands that change a character: level, XP, class, title, sex, colors, karma, and the
+//! enchant level of worn items.
 
 use super::guard::{self, Guard, OrReject};
 use crate::game_loop::admin::target_player;
@@ -12,27 +11,20 @@ use crate::model::inventory::{Inventory, PaperdollSlot};
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
-/// `AdminExpSp`'s `//add_exp_sp <exp> <sp>` — grant exp+sp to the **targeted
-/// player**, driving the level-up path. Faithful to Java `AdminExpSp`: a
-/// player target is required (no self-fallback — target yourself to self-grant),
-/// the target is told "Admin is adding you …", and the exp/sp menu is refreshed
-/// afterwards (Java's trailing `addExpSp(activeChar)`, run for every invocation).
+/// `//add_exp_sp <exp> <sp>`: gives XP and SP to the selected player and shows the page
+/// again.
 pub(super) fn admin_add_exp_sp(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let result = add_exp_sp(world, client_id, object_id, args);
     guard::finish(world, client_id, result);
 }
 
 fn add_exp_sp(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) -> Guard<()> {
-    // Java `adminAddExpSp`: the target must be a player, else INVALID_TARGET.
     let target = target::current_player(world, object_id).or_sm(sm_ids::INVALID_TARGET)?;
-    // Exactly two numeric tokens, else the usage hint (Java: `countTokens() != 2`
-    // or a parse failure returns false → "Usage" sysmessage).
     match (
         args.len(),
         helpers::nth_arg::<i64>(args, 0),
         helpers::nth_arg::<i64>(args, 1),
     ) {
-        // Java only applies + messages when at least one value is non-zero.
         (2, Some(exp), Some(sp)) if exp != 0 || sp != 0 => {
             let name = helpers::player_name_or_empty(world, target);
             if let Some(tcid) = helpers::client_for_player(world, target) {
@@ -42,7 +34,6 @@ fn add_exp_sp(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) 
                     &format!("Admin is adding you {exp} xp and {sp} sp."),
                 );
             }
-            // `AdminEditChar` uses the no-bonus overload.
             super::death::add_exp_and_sp(world, target, exp as f64, sp as f64);
             helpers::send_message(
                 world,
@@ -50,16 +41,15 @@ fn add_exp_sp(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) 
                 &format!("Added {exp} xp and {sp} sp to {name}."),
             );
         }
-        (2, Some(_), Some(_)) => {} // both zero: Java no-ops the grant, still refreshes the menu.
+        (2, Some(_), Some(_)) => {}
         _ => helpers::send_message(world, client_id, "Usage: //add_exp_sp exp sp"),
     }
     admin_add_exp_sp_menu(world, client_id, object_id);
     Ok(())
 }
 
-/// `AdminExpSp`'s `//remove_exp_sp <exp> <sp>` — subtract exp+sp from the
-/// **targeted player**, deleveling as needed. The mirror of [`admin_add_exp_sp`]
-/// (player target required, target notified, menu refreshed).
+/// `//remove_exp_sp <exp> <sp>`: takes XP and SP from the selected player, who can lose
+/// levels.
 pub(super) fn admin_remove_exp_sp(
     world: &mut World,
     client_id: u32,
@@ -100,11 +90,8 @@ fn remove_exp_sp(world: &mut World, client_id: u32, object_id: i32, args: &[&str
     Ok(())
 }
 
-/// `AdminExpSp`'s `addExpSp` (the `//add_exp_sp_to_character` command and the
-/// trailing menu refresh after every add/remove): open `expsp.htm` for the
-/// targeted player through `NpcHtmlMessage(0, 1)` — the item id 1 keeps the
-/// window up when its Add/Remove/Set-Level buttons fire. Java requires a player
-/// target, else `INVALID_TARGET`.
+/// Shows `expsp.htm` for the selected player. The item id 1 in the packet keeps the window
+/// open when a button is pressed.
 pub(super) fn admin_add_exp_sp_menu(world: &mut World, client_id: u32, object_id: i32) {
     let result = add_exp_sp_menu(world, client_id, object_id);
     guard::finish(world, client_id, result);
@@ -115,8 +102,7 @@ fn add_exp_sp_menu(world: &mut World, client_id: u32, object_id: i32) -> Guard<(
     let Some(p) = world.objects.get_component::<Player>(&target) else {
         return Ok(());
     };
-    // Java fills `%class%` via `ClassListData` client-code; the port has no
-    // client-code table, so use the numeric class id (as `//character_info` does).
+    // The class is shown as its number.
     let r: Vec<(&str, String)> = vec![
         ("name", p.name.clone()),
         ("level", p.level.to_string()),
@@ -128,8 +114,7 @@ fn add_exp_sp_menu(world: &mut World, client_id: u32, object_id: i32) -> Guard<(
     Ok(())
 }
 
-/// `AdminLevel`'s `//add_level <n>` / `//set_level <n>` — add levels to, or set
-/// the level of, the targeted player (or self). `set` chooses between the two.
+/// `//add_level <n>` and `//set_level <n>`: changes the level of the target or the GM.
 pub(super) fn admin_change_level(
     world: &mut World,
     client_id: u32,
@@ -157,11 +142,8 @@ pub(super) fn admin_change_level(
     else {
         return;
     };
-    // `AdminLevel`'s own ceiling for `//set_level`: the experience table's
-    // `MAX_LEVEL`, lowered to `MaxSubclassLevel` while a subclass is active.
-    // It is the accept *range*, not the cap — a value inside it is still put
-    // through `setLevel`, which clamps at `MAX_LEVEL - 1`, so typing the top
-    // of the range lands one below it.
+    // The highest level that `//set_level` accepts, lower for a subclass. The level is
+    // limited once more afterwards, so the highest accepted value ends one level lower.
     let max_level = world.data.experience.max_level as i32;
     let max_level = if world
         .objects
@@ -181,15 +163,9 @@ pub(super) fn admin_change_level(
         );
         return;
     }
-    // `//add_level` has no range check of its own: Java hands the delta to
-    // `PlayableStat.addLevel`, which trims it to what is reachable.
     let new_level = if set { value } else { current + value }.clamp(1, max_level);
-    // Set exp to the level's threshold so the exp bar and future exp math stay
-    // consistent (Java `PlayerStat.setLevel` → `setExp(getExpForLevel(level))`).
-    // The threshold is read for the level `setLevel` will actually settle on:
-    // the top of the accept range is one above the reachable cap, and Java
-    // ends up one exp point below that row rather than on it (its `//set_level`
-    // routes the difference through `addExpAndSp`, which caps there).
+    // The XP is set to the start of the level that the player really gets, which can be
+    // lower than the one typed.
     let exp = world
         .data
         .experience
@@ -218,8 +194,7 @@ impl IntField {
     }
 }
 
-/// `//setkarma`/`//setpk`/`//setpvp <n>` — set an integer field
-/// on the target player (or self).
+/// `//setkarma`, `//setpk` and `//setpvp <n>`: sets a number of the target or the GM.
 pub(super) fn set_int_field(
     world: &mut World,
     client_id: u32,
@@ -265,9 +240,7 @@ pub(super) fn set_field_value(
     );
 }
 
-/// CT_0 `AdminEditChar.setTargetKarma` (`//setkarma <n>`, `//nokarma`): a
-/// negative value is refused; otherwise `setKarma`, the target is told with
-/// `YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1` and the GM sees old and new values.
+/// `//setkarma <n>` and `//nokarma`: sets the target's karma. Negative values are refused.
 fn set_target_karma(world: &mut World, client_id: u32, target: i32, value: i32) {
     if value < 0 {
         helpers::send_message(
@@ -298,19 +271,10 @@ fn set_target_karma(world: &mut World, client_id: u32, target: i32, value: i32) 
     );
 }
 
-/// `AdminEditChar`'s `//setclass <id>` — change the target player's (or self's)
-/// class. Reuses `set_level` at the current level to recompute vitals/stats and
-/// grant the new class's skills, then rebroadcasts. With no argument, opens the
-/// `setclass/` class-picker menu (Java's catch branch).
-///
-/// (A marker here claimed Java pruned the old class's skills. It does not:
-/// `setClassId` → `rewardSkills` only ever *adds*, and its one removal path,
-/// `checkPlayerSkills`, downgrades by **level**, never by class. That path is
-/// already run via `set_level`. What was genuinely missing — dropping hennas
-/// the new class may not wear — now happens in `subclass::set_class_id`.)
+/// `//setclass <id>`: changes the class of the target and gives the skills of the new
+/// class. Old skills stay, and dyes that the class may not wear are removed. Without an
+/// argument a page with all classes opens.
 pub(super) fn admin_setclass(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
-    // Java: no (parseable) argument throws StringIndexOutOfBoundsException and
-    // opens the class-picker menu instead of printing a usage line.
     let Some(class_id) = helpers::nth_arg::<i32>(args, 0) else {
         super::menu::show_admin_html(world, client_id, "setclass/human_fighter.htm");
         return;
@@ -324,9 +288,7 @@ pub(super) fn admin_setclass(world: &mut World, client_id: u32, object_id: i32, 
         return;
     }
     let target = target_player(world, object_id);
-    // Routed through the shared occupation-change mechanic. This used to set
-    // `base_class_id` unconditionally, which — now that subclasses exist —
-    // would rewrite the character's *base* class while standing on a subclass.
+    // For a player on a subclass this changes the subclass and not the base class.
     if crate::game_loop::character::subclass::set_class_id(world, target, class_id) {
         helpers::send_message(world, client_id, &format!("Class set to {class_id}."));
     } else {
@@ -338,7 +300,7 @@ pub(super) fn admin_setclass(world: &mut World, client_id: u32, object_id: i32, 
     }
 }
 
-/// `//settitle <text>` — set the target player's title.
+/// `//settitle <text>`: sets the title of the target.
 pub(super) fn admin_set_title(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let title = args.join(" ");
     let target = target_player(world, object_id);
@@ -349,7 +311,7 @@ pub(super) fn admin_set_title(world: &mut World, client_id: u32, object_id: i32,
     helpers::send_message(world, client_id, "Title changed.");
 }
 
-/// `//setcolor`/`//settcolor <hex>` — set the target player's name/title color.
+/// `//setcolor` and `//settcolor <hex>`: sets the color of the target's name or title.
 pub(super) fn admin_set_color(
     world: &mut World,
     client_id: u32,
@@ -376,7 +338,7 @@ pub(super) fn admin_set_color(
     helpers::send_message(world, client_id, "Color changed.");
 }
 
-/// `//setsex` — flip the target player's gender.
+/// `//setsex`: changes the sex of the target.
 pub(super) fn admin_set_sex(world: &mut World, client_id: u32, object_id: i32) {
     let target = target_player(world, object_id);
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
@@ -386,10 +348,8 @@ pub(super) fn admin_set_sex(world: &mut World, client_id: u32, object_id: i32) {
     helpers::send_message(world, client_id, "Gender flipped.");
 }
 
-/// `AdminEnchant`'s per-slot `//set<slot> <value>` — set the enchant level of
-/// the item equipped in `slot` on the targeted player (or self). Enchant *stat*
-/// bonuses aren't applied yet (item stats are a later milestone); this sets the
-/// stored level, refreshes the inventory, and rebroadcasts UserInfo (glow).
+/// `//set<slot> <value>`: sets the enchant level of the item that the target wears in this
+/// slot.
 pub(super) fn admin_set_enchant(
     world: &mut World,
     client_id: u32,
@@ -416,9 +376,8 @@ pub(super) fn admin_set_enchant(
     helpers::send_message(world, client_id, &format!("Enchant set to +{value}."));
 }
 
-/// `//setsubclass <classId>` — add a subclass to the target (Java's
-/// `AdminEditChar` opens a picker; the id form is what the GM panel bypasses
-/// use). With no argument, lists the target's current slots.
+/// `//setsubclass <classId>`: gives the target another subclass. Without an argument it
+/// lists the ones they have.
 pub(super) fn admin_setsubclass(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     use crate::game_loop::character::subclass::{AddError, add_subclass};
 
@@ -473,7 +432,8 @@ pub(super) fn admin_setsubclass(world: &mut World, client_id: u32, object_id: i3
     }
 }
 
-/// `//changesubclass <index>` — switch the target's active class (0 = base).
+/// `//changesubclass <index>`: switches the target to another of their classes. 0 is the
+/// base class.
 pub(super) fn admin_changesubclass(
     world: &mut World,
     client_id: u32,

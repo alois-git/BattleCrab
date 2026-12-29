@@ -1,5 +1,4 @@
-//! HP/MP/CP regeneration (`CreatureStatus.doRegeneration`), run every
-//! `REGEN_TICK_PERIOD` ticks from the game loop.
+//! The recovery of HP, MP and CP.
 
 use crate::data::GameData;
 use crate::game_loop::clans::clan_of_or_zero;
@@ -22,24 +21,17 @@ pub(crate) const REGEN_TICK_PERIOD: u64 = 33;
 const HEADQUARTERS_REGEN_FACTOR: f64 = 1.3;
 const HEADQUARTERS_REGEN_RADIUS: f64 = 125.0;
 
-/// `CreatureStatus.doRegeneration`, run every `REGEN_TICK_PERIOD` ticks for
-/// every in-game player. Iterates connected clients (not `world.objects`
-/// directly) so each player's `StatusUpdate` reaches its own connection.
+/// Recovers all players online.
 pub(crate) fn run_regen_tick(world: &mut World) {
     let targets: Vec<(u32, i32)> = world.in_game_clients().collect();
-    // Latched once per tick: the three `Player.ini` regen multipliers Java
-    // applies to every creature (`RegenHPFinalizer` line 61 and its siblings).
     let cfg_mult = (
         world.cfg.npc.hp_regen_multiplier,
         world.cfg.npc.mp_regen_multiplier,
         world.cfg.npc.cp_regen_multiplier,
     );
     for (client_id, object_id) in targets {
-        // Dead-or-full players skip the whole tick up front: the move-type
-        // and clan-hall probes below (the latter a zone polygon query) are
-        // the expensive part, and an idle town of topped-up players would
-        // otherwise pay them every 3 s for nothing. `regen_player` re-checks
-        // the same condition — this is purely the cheap pre-filter.
+        // Skip players who are dead or have full HP, MP and CP, because the checks below
+        // are slow.
         let skip = world
             .objects
             .get_component::<Vitals>(&object_id)
@@ -53,14 +45,8 @@ pub(crate) fn run_regen_tick(world: &mut World) {
         if skip {
             continue;
         }
-        // Java reads the move type live inside the finalizer
-        // (`creature.getMoveType()`), so it is resolved per regen tick here
-        // rather than cached anywhere — a player who starts running between
-        // ticks regenerates at the running rate on the very next one.
         let move_type = move_type_of(world, object_id);
-        // The clan-hall regen boost (read before the mutable borrow below),
-        // composed with the castle-function boost — a player is in at most one
-        // residence zone, so at most one term differs from 1.
+        // A player can only be in one of the two, so only one bonus counts.
         let (hall_hp_mult, hall_mp_mult) = clan_hall_regen_mult(world, object_id);
         let (castle_hp_mult, castle_mp_mult) = castle_regen_mult(world, object_id);
         let headquarters_mult = headquarters_regen_mult(world, object_id);
@@ -68,8 +54,6 @@ pub(crate) fn run_regen_tick(world: &mut World) {
             hall_hp_mult * castle_hp_mult * headquarters_mult,
             hall_mp_mult * castle_mp_mult * headquarters_mult,
         );
-        // The mother tree's flat bonus — an *addition*, not a multiplier, and
-        // the last thing Java adds before the movement term.
         let mother_tree = mother_tree_regen_bonus(world, object_id);
         let Some((player, mut vitals, mut pvitals, base, mods)) =
             world.objects.get_many_mut::<(
@@ -102,20 +86,14 @@ pub(crate) fn run_regen_tick(world: &mut World) {
             client_id,
             server_packets::status_update(object_id, &updates),
         );
-        // Regen is the other way a player leaves an HP-conditioned passive's
-        // band — slower than a heal, but the one that catches a character who
-        // simply walks away from a fight.
+        // Some passive skills only work below a certain HP.
         crate::game_loop::stats::passive_skills::refresh_on_hp_change(world, object_id);
         crate::game_loop::party::notify_party_vitals(world, object_id);
     }
 }
 
-/// The clan-hall HP/MP regen multipliers for a player: `(1.0, 1.0)` unless the
-/// player is a clan member standing in **their own** hall that has bought the
-/// Java's `ZoneManager.getZone(player, MotherTreeZone.class)` lookup inside the
-/// two regen finalizers: the Elven Village nursery and the Devil's Isle healing
-/// pool each add a flat `(HpRegenBonus, MpRegenBonus)` to a player standing in
-/// them. `(0, 0)` everywhere else.
+/// The HP and MP that a player gets in addition near a mother tree, for example in the
+/// Elven Village. `(0, 0)` everywhere else.
 pub(crate) fn mother_tree_regen_bonus(world: &World, object_id: i32) -> (f64, f64) {
     let Some(pos) = world
         .objects
@@ -131,9 +109,8 @@ pub(crate) fn mother_tree_regen_bonus(world: &World, object_id: i32) -> (f64, f6
         .unwrap_or((0.0, 0.0))
 }
 
-/// `HP_REGEN` / `MP_REGEN` function (Java `RegenHPFinalizer`/`RegenMPFinalizer`,
-/// whose `clanHallIndex == posChIndex` check is "you are in the hall your clan
-/// owns" — derived here from the hall's `owner_id`).
+/// How much faster a player recovers in the clan's own hall, if the clan has bought this
+/// function.
 pub(crate) fn clan_hall_regen_mult(world: &World, object_id: i32) -> (f64, f64) {
     let Some(pos) = world
         .objects
@@ -204,8 +181,7 @@ pub(crate) fn castle_regen_mult(world: &World, object_id: i32) -> (f64, f64) {
     let Some(castle_id) = world.data.zone_data.castle_zone_at(pos.x, pos.y, pos.z) else {
         return (1.0, 1.0);
     };
-    // Only your own clan's castle boosts you (Java compares the clan's castle
-    // id against the zone's residence id).
+    // Only the castle of the player's own clan counts.
     if world.clans.get(&clan_id).map(|c| c.castle_id) != Some(castle_id) {
         return (1.0, 1.0);
     }
@@ -220,26 +196,10 @@ pub(crate) fn castle_regen_mult(world: &World, object_id: i32) -> (f64, f64) {
     )
 }
 
-/// `Formulas.getRegeneratePeriod`'s standing-still multiplier (1.1×).
-/// Superseded as a blanket constant by [`movement_regen_multiplier`]; kept as
-/// the name for the standing case it still is.
 pub(crate) const STANDING_STILL_REGEN_MULTIPLIER: f64 = 1.1;
 
-/// The "Calculate Movement bonus" block shared verbatim by all three regen
-/// finalizers (`RegenHPFinalizer`/`RegenMPFinalizer`/`RegenCPFinalizer`):
-///
-/// ```java
-/// if (player.isSitting())        baseValue *= 1.5; // Sitting
-/// else if (!player.isMoving())   baseValue *= 1.1; // Staying
-/// else if (player.isRunning())   baseValue *= 0.7; // Running
-/// ```
-///
-/// Note the **walking case falls through all three branches** and so gets no
-/// multiplier at all — walking regen (×1.0) is *worse* than standing still
-/// (×1.1). That is Java as written, not an omission here.
-///
-/// Before this slice the port hard-coded the standing 1.1 for every state, so
-/// running players regenerated ~57% faster than they should have.
+/// How fast a player recovers: 1.5 times when sitting, 1.1 times when standing and 0.7
+/// times when running. Walking has no bonus.
 pub(crate) fn movement_regen_multiplier(move_type: MoveType) -> f64 {
     match move_type {
         MoveType::Sitting => 1.5,
@@ -249,11 +209,7 @@ pub(crate) fn movement_regen_multiplier(move_type: MoveType) -> f64 {
     }
 }
 
-/// Java `Creature.getMoveType`, with `Player`'s sitting override folded in.
-///
-/// The sitting branch wins over everything: Java's `Player.getMoveType`
-/// short-circuits on `_waitTypeSitting` before it looks at movement at all,
-/// which is what makes the seated regen bonus the largest one.
+/// How the player moves now. Sitting comes before everything else.
 pub(crate) fn move_type_of(world: &World, object_id: i32) -> MoveType {
     if crate::game_loop::character::sit_stand::is_sitting(world, object_id) {
         return MoveType::Sitting;
@@ -275,22 +231,8 @@ pub(crate) fn move_type_of(world: &World, object_id: i32) -> MoveType {
     }
 }
 
-/// `RegenHPFinalizer`/`RegenMPFinalizer`/`RegenCPFinalizer`, **including the
-/// `Hp`/`Mp`/`CpRegenMultiplier` config terms**. Java applies those to every
-/// creature — `baseValue *= isRaid ? RAID_… : HP_REGEN_MULTIPLIER` sits above
-/// the `isPlayer()` branch — and this path used to skip them for players while
-/// the NPC and pet paths beside it applied them. All three are 100 (×1.0) on
-/// this dist, so the omission was inert, which is exactly how it survived.
-/// Returns the `StatusUpdate` entries for
-/// whichever of HP/MP/CP actually changed, or `None` if all are already full.
-///
-/// Each rate ends in Java's `Stat.defaultValue(creature, stat, baseValue)` —
-/// `mul * baseValue + add + getMoveTypeValue(stat, getMoveType())` — which is
-/// what makes the regen *stats* mean anything. Until this slice `regen_player`
-/// never looked at `StatModifiers` at all: every `HpRegen`/`MpRegen`/`CpRegen`
-/// effect in the datapack (21 learnable skills — Regeneration 1044, Song of
-/// Life 265, Focus Mind 191, Mana Regeneration 1045, …) parsed to a modifier
-/// that was pumped and then read by nobody.
+/// Recovers some HP, MP and CP. Returns the values that changed for the `StatusUpdate`, or
+/// `None` if nothing did.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn regen_player(
     p: &Player,
@@ -300,22 +242,14 @@ pub(crate) fn regen_player(
     mods: &StatModifiers,
     move_type: MoveType,
     data: &GameData,
-    // Clan-hall HP/MP-regen function multipliers (1.0 = no boost) — Java's
-    // `baseValue *= func.getValue()` inside the regen finalizer, applied while a
-    // clan member stands in their own hall (`RegenHPFinalizer`/`RegenMPFinalizer`).
     hall_hp_mult: f64,
     hall_mp_mult: f64,
-    // `MotherTreeZone`'s flat `(HpRegenBonus, MpRegenBonus)` — Java adds these
-    // to the finalizer's base *after* every residence multiplier and *before*
-    // the sitting term ("Mother Tree effect is calculated at last"), which is
-    // why they arrive as a summand rather than another factor.
+    // The addition of a mother tree. No other bonus multiplies it.
     mother_tree: (f64, f64),
-    // `Hp`/`Mp`/`CpRegenMultiplier` from `Player.ini`, as fractions. Passed
-    // in rather than read from `World` because this function takes only the
-    // components it touches; all three are ×1.0 on this dist.
+    // `HpRegenMultiplier`, `MpRegenMultiplier` and `CpRegenMultiplier`, where 1.0 means
+    // normal.
     cfg_mult: (f64, f64, f64),
 ) -> Option<Vec<(u8, i32)>> {
-    // The dead don't regenerate (`CreatureStatus.stopHpMpRegeneration` on death).
     if vitals.dead {
         return None;
     }
@@ -325,9 +259,6 @@ pub(crate) fn regen_player(
     {
         return None;
     }
-    // Borrow, don't clone — the template carries six level tables and a
-    // stat map, and this runs per wounded player per regen tick. The static
-    // default only exists to keep the `None` arm allocation-free too.
     static DEFAULT_TEMPLATE: std::sync::LazyLock<crate::data::player_template::PlayerTemplate> =
         std::sync::LazyLock::new(Default::default);
     let t = data
@@ -338,15 +269,9 @@ pub(crate) fn regen_player(
     let con_bonus = data.stat_bonus.bonus(BaseStat::Con, base.con);
     let men_bonus = data.stat_bonus.bonus(BaseStat::Men, base.men);
 
-    // CT_0 `Formulas.calcHpRegen` / `calcMpRegen` / `calcCpRegen`:
-    //
-    //   init  = template regen(level) · levelMod · CON|MEN bonus
-    //   value = getValue(REGENERATE_*_RATE, max(1, init)) · multiplier + bonus
-    //
-    // `multiplier` is the config rate × the residence function × the
-    // movement term (sit ×1.5, stand ×1.1, run ×0.7) — applied *after* the
-    // stat, so a flat regen buff is scaled by them too; `bonus` is the
-    // Mother Tree's flat add, outside everything.
+    // The amount is the base value with the bonuses from skills, times the settings, the
+    // hall and the movement, plus the mother tree. The base value is at least 1 and comes
+    // from the level and CON or MEN.
     let movement = movement_regen_multiplier(move_type);
     let finalize = |stat: Stat, base_value: f64| -> f64 {
         let mul = mods.mul.get(&stat).copied().unwrap_or(1.0);
@@ -402,19 +327,12 @@ pub(crate) fn regen_player(
     }
 }
 
-/// `CreatureStatus.doRegeneration` for NPCs — the half that was never ported.
-/// 14855 templates on this dist declare an `hpRegen` (only 58 are zero), and
-/// none of it did anything: a wounded mob stayed wounded until it despawned,
-/// and a raid boss whittled down over several attempts never recovered.
+/// Recovers the HP and MP of NPCs, also during a fight.
 ///
-/// The rate is `template value × level bonus × CON (HP) or MEN (MP) bonus`, then
-/// the buffs, as on the official C4 server. For example, a level 80 raid boss
-/// with a level bonus of 1.69 and a CON bonus of 1.6 regenerates 2.7 times its
-/// template value. A pet has its own value and level.
-///
-/// Java also regenerates **during combat** — the task only checks "not dead"
-/// and "not already full", never an in-combat flag. That is deliberate here
-/// too: it's what makes a long fight against a high-regen boss a DPS race.
+/// The amount is the NPC's own value, times a bonus for the level and one for CON (HP) or
+/// MEN (MP), as on the official C4 server. For example, a raid boss of level 80 with
+/// bonuses of 1.69 and 1.6 recovers 2.7 times its own value. A pet has its own value for
+/// each level.
 pub(crate) fn run_npc_regen_tick(world: &mut World) {
     use crate::model::npc::Npc;
 
@@ -443,10 +361,7 @@ pub(crate) fn run_npc_regen_tick(world: &mut World) {
                 world.cfg.npc.mp_regen_multiplier,
             )
         };
-        // `RegenHPFinalizer`: `baseValue *= CHAMPION_HP_REGEN` right after the
-        // raid/normal multiplier and before everything else. There is no
-        // champion **MP** regen key — Java's `RegenMPFinalizer` has no champion
-        // arm at all, so `mp_mul` is deliberately left alone.
+        // Champions recover HP faster. There is no such setting for MP.
         if world.cfg.champion.enable
             && world
                 .objects
@@ -455,11 +370,7 @@ pub(crate) fn run_npc_regen_tick(world: &mut World) {
         {
             hp_mul *= world.cfg.champion.hp_regen;
         }
-        // Java `RegenHPFinalizer`/`RegenMPFinalizer` pet branch: a pet regens
-        // from its **per-level pet row**, under its own multipliers — the same
-        // "substitute the base, keep the pipeline" shape as every other pet
-        // stat (slice 13). Read live here because regen re-reads the template
-        // each tick rather than caching onto a component.
+        // A pet uses the value of its level and its own settings.
         let pet_row = world
             .objects
             .get_component::<crate::model::components::summons::PetOf>(&oid)
@@ -503,8 +414,7 @@ pub(crate) fn run_npc_regen_tick(world: &mut World) {
             (v.cur_hp as i32, v.max_hp, v.cur_hp != before_hp)
         };
 
-        // `broadcastStatusUpdate` — refresh the HP bar for anyone targeting it.
-        // Only on an actual HP change, so a full-HP/low-MP mob doesn't spam.
+        // Update the HP bar for everyone nearby, but only if the HP changed.
         if changed && let Some(region) = region_cell_of(world, oid) {
             broadcast::broadcast_near_region(
                 world,

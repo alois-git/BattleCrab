@@ -1,4 +1,4 @@
-//! The automatic weekly siege schedule (G24 slice 1).
+//! The weekly siege schedule.
 
 use super::*;
 

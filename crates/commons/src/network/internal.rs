@@ -1,13 +1,8 @@
-//! The bind rule for the internal channels — the login server's status channel
-//! and both servers' monitor channel (`docs/MONITORING.md` §4).
+//! Decides where the internal channels may listen (`docs/MONITORING.md` §4).
 //!
-//! Those channels have no authentication: the network they listen on is the
-//! control. They may span machines, but only over a private network, so an
-//! address is accepted only if it can't be an internet-facing interface:
-//! loopback or a private range. `0.0.0.0`/`::` (every interface, the public
-//! one included) and public addresses are refused, which turns "the channels
-//! never face the internet" from a convention into something a typo in an ini
-//! can't break.
+//! Those channels have no password, so they must never face the internet. Only loopback and
+//! private addresses are accepted. Public addresses and `0.0.0.0` or `::`, which include
+//! every interface, are refused.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
 

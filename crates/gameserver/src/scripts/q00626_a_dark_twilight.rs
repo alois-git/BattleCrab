@@ -1,5 +1,4 @@
-//! A Dark Twilight (626) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00626_ADarkTwilight/Q00626_ADarkTwilight.java`.
+//! Quest 626: A Dark Twilight.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -109,8 +108,22 @@ impl QuestScript for Q00626ADarkTwilight {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "31517-02.htm" } else { "31517-01.htm" }.into(),
-            state::STARTED => htmltext = if ctx.cond() == 1 { "31517-05.htm" } else { "31517-04.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31517-02.htm"
+                } else {
+                    "31517-01.htm"
+                }
+                .into()
+            }
+            state::STARTED => {
+                htmltext = if ctx.cond() == 1 {
+                    "31517-05.htm"
+                } else {
+                    "31517-04.htm"
+                }
+                .into()
+            }
             state::COMPLETED => htmltext = ctx.already_completed_html(),
             _ => {}
         }

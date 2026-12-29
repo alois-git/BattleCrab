@@ -1,4 +1,4 @@
-//! Periodic HP/MP effects, healing modifiers and CP restore (G19).
+//! Skills that change HP or MP over time, stronger healing, and restoring CP.
 
 use super::*;
 use crate::game_loop::abnormal::has_buff;
@@ -119,9 +119,7 @@ fn heal_over_time_restores_hp_and_caps_at_full() {
     assert!(hp(&world, CASTER) <= max_hp, "never exceeds max HP");
 }
 
-/// **`HealOverTime` with a negative power drains** — this is how the upkeep
-/// toggles (Fury Fists 222, Arcane Wisdom 336) pay for themselves. It floors at
-/// 1 HP rather than killing its owner.
+/// This is how toggles such as Fury Fists (222) cost HP. They stop at 1 HP.
 #[test]
 fn negative_heal_over_time_drains_but_never_kills() {
     let (mut world, _db, _l) = cast_test_world();
@@ -175,9 +173,6 @@ fn mana_dam_over_time_drains_mp() {
     assert!(mp(&world, CASTER) < before, "MP upkeep drained");
 }
 
-/// **Running out of MP switches the toggle off** and tells the player — Java's
-/// `false` return from `onActionTime`, which cancels a toggle. This is the tie
-/// between this slice and the toggle support from the first G19 slice.
 #[test]
 fn toggle_deactivates_when_mp_runs_out() {
     let (mut world, _db, _l) = cast_test_world();
@@ -389,7 +384,7 @@ fn wound(world: &mut World, oid: i32) {
     v.cur_hp = 10.0;
 }
 
-/// `Relax.onStart` seats its caster: Java calls `sitDown(false)`.
+/// Relax makes the caster sit down.
 #[test]
 fn relax_seats_its_caster() {
     let (mut world, _db, _l) = relax_world();
@@ -427,11 +422,7 @@ fn relax_drains_mp_while_seated() {
     );
 }
 
-/// Standing up ends it — Java `stopEffects(EffectFlag.RELAXING)` on `standUp`.
-///
-/// The tick's own "not sitting" gate would also catch this eventually, so the
-/// assertion is deliberately made **before** any tick could fire: the point is
-/// that standing stops the upkeep at once rather than up to an interval later.
+/// Standing up ends Relax at once, not only at its next tick.
 #[test]
 fn standing_up_ends_relax_immediately() {
     let (mut world, _db, _l) = relax_world();
@@ -473,16 +464,13 @@ fn relax_switches_off_when_mp_runs_out() {
     );
 }
 
-/// At full HP it retires itself with its **own** message — the branch that
-/// distinguishes "job done" from "ran dry", and the one a naive port collapses
-/// into the MP check.
 #[test]
 fn relax_switches_off_at_full_hp_with_its_own_message() {
     let (mut world, _db, _l) = relax_world();
     let mut out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     wound(&mut world, CASTER);
     land_skill_on_target(&mut world, RELAX, CASTER);
-    // Heal to full *after* it started, so `onStart` still ran normally.
+    // HP is filled only now, because Relax would not start at full HP.
     let max_hp = world
         .objects
         .get_component::<Vitals>(&CASTER)
@@ -511,10 +499,6 @@ fn relax_switches_off_at_full_hp_with_its_own_message() {
     );
 }
 
-/// The real skill 226 parses its `Relax` effect. Pinned against the datapack
-/// because this whole feature was dormant behind a missing parser arm: the
-/// effect name was simply not matched, so a level-5 toggle every Human and Orc
-/// Fighter learns did nothing at all.
 #[test]
 fn the_real_relax_skill_parses_its_effect() {
     let skills = dist::skills();
@@ -533,10 +517,6 @@ fn the_real_relax_skill_parses_its_effect() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// G34 S4 sub-slice 11 — ChameleonRest and ManaHealOverTime
-// ---------------------------------------------------------------------------
-
 const CHAMELEON: i32 = 9561;
 const MANA_HOT: i32 = 9562;
 
@@ -553,11 +533,8 @@ fn chameleon_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
     (world, db, l)
 }
 
-/// **The difference from Relax.** Both sit you down and both drain MP, but
-/// Relax retires itself once HP is full — it exists to regenerate. Chameleon
-/// Rest exists to *hide*, so a full HP bar means nothing to it and it keeps
-/// running. A port that reused Relax's arm wholesale would switch this skill
-/// off exactly when a healthy player wanted to hide.
+/// Relax ends at full HP because it exists to heal. Chameleon Rest exists to hide, so it
+/// goes on.
 #[test]
 fn chameleon_rest_keeps_running_at_full_hp_where_relax_would_stop() {
     let (mut world, _db, _l) = chameleon_world();
@@ -609,10 +586,7 @@ fn standing_up_ends_chameleon_rest_immediately() {
     );
 }
 
-/// **`ManaHealOverTime`** (Force Meditation 441, Invocation 1430, Soul Harmony
-/// 1480) — the mirror of `ManaDamOverTime`: it *restores* MP per tick, clamped
-/// at the pool. Without it these three skills landed a buff icon and gave back
-/// nothing.
+/// Skills such as Force Meditation (441) restore MP at every tick.
 #[test]
 fn mana_heal_over_time_restores_mp_and_stops_at_full() {
     let (mut world, _db, _l) = cast_test_world();

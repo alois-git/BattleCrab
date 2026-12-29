@@ -1,17 +1,12 @@
-//! Account access for the login flow — `LoginController.java`'s share of the
-//! `accounts` table, mapped onto the session's [`AccountInfo`].
-//!
-//! The queries themselves live in `models::repo::accounts`: the game server and
-//! the dashboard read the same table, and one shared temporary-ban rule beats
-//! three copies of it.
+//! Loads accounts for the login. The queries are in `models::repo::accounts`, because the
+//! game server and the dashboard use the same table.
 
 use models::sea_orm::ConnectionTrait;
 
 use crate::session::AccountInfo;
 
-/// The account plus its ban-adjusted access level, or `None` when there is no
-/// such login. A database error reads as "no such account", which is what the
-/// previous `.ok()?` did — either way the caller fails the login.
+/// The account and its access level, which is lower during a ban. `None` if there is no
+/// such account, or if the database fails. In both cases the login fails.
 pub async fn select_account_info<C: ConnectionTrait>(
     db: &C,
     login: &str,
@@ -21,10 +16,7 @@ pub async fn select_account_info<C: ConnectionTrait>(
         .await
         .ok()??;
     Some(AccountInfo {
-        // Java `AccountInfo` lowercases the login (accounts are
-        // case-insensitive). Everything keyed by `info.login` — including the
-        // login server's `authed_clients`, matched against the game server's
-        // lowercase `PlayerAuthRequest` — depends on this.
+        // Everything that is looked up by login name expects lowercase.
         login: row.model.login.unwrap_or_default().to_lowercase(),
         pass_hash: row.model.password.unwrap_or_default(),
         access_level: row.effective_access_level,

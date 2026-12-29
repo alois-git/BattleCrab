@@ -1,39 +1,25 @@
-//! Single-instance guard.
+//! Makes sure that only one launcher runs, because two could write to the same install
+//! folder.
 //!
-//! Two launchers running at once can race each other over the same install
-//! directory — two workers unpacking into one folder, or one reinstalling while the
-//! other launches the half-replaced client. So the launcher refuses to start twice.
-//!
-//! ## Why an OS file lock, not a PID file or a named mutex
-//!
-//! The guard is an advisory lock (`std::fs::File::try_lock`) on a file in the
-//! launcher's own config directory. The OS releases the lock when the process dies —
-//! *however* it dies — so a crashed launcher never leaves a stale guard behind the
-//! way a PID file would. And unlike a Windows named mutex it is portable, which
-//! keeps the development build on macOS behaving like the release build on Windows.
-//!
-//! The lock file itself is never deleted; an empty file in the config dir is not
-//! worth the delete-vs-lock race that cleaning it up would introduce.
+//! It locks a file in the launcher's config folder. The system releases the lock when the
+//! process ends, even after a crash, so no stale lock can stay behind. The empty file is
+//! never deleted, because another launcher could be locking it at that moment.
 
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
 
 use crate::config;
 
-/// Holds the OS lock for the lifetime of the process. Dropping it (or dying) lets
-/// the next launcher start. `None` inside means the guard could not be established
-/// and the launcher is running unguarded — see [`acquire`].
+/// Holds the lock while the launcher runs. When it ends, the next one can start. `None`
+/// means that there is no lock, see [`acquire`].
 pub struct InstanceLock {
     _file: Option<File>,
 }
 
-/// Claims the single-instance lock. `None` means another launcher is already
-/// running and this process should exit.
+/// Takes the lock. `None` means that another launcher is running and this one should exit.
 ///
-/// Fails *open*: if the lock file cannot even be created or locked for some
-/// environmental reason (unwritable config dir, exotic filesystem without lock
-/// support), the launcher starts anyway. Refusing to run at all would be a worse
-/// failure than tolerating a hypothetical second instance.
+/// If the file cannot be created or locked for another reason, the launcher starts anyway.
+/// That is better than not running at all.
 pub fn acquire() -> Option<InstanceLock> {
     let path = lock_path();
     match try_acquire_at(&path) {
@@ -76,10 +62,8 @@ fn lock_path() -> PathBuf {
 mod tests {
     use super::*;
 
-    /// File locks are per open handle on every platform std supports (`flock` on
-    /// Unix, `LockFileEx` on Windows), so a second handle within one process is
-    /// refused exactly like a second process would be — which makes the contended
-    /// case testable without spawning anything.
+    /// A file lock belongs to an open handle, so a second handle in the same process is
+    /// refused just like a second process.
     #[test]
     fn second_acquire_is_refused_until_the_first_is_dropped() {
         let path = std::env::temp_dir().join(format!("launcher-lock-test-{}", std::process::id()));

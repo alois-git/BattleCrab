@@ -1,9 +1,7 @@
-//! Door state changes — the port of `Door.openMe`/`closeMe`/
-//! `broadcastStatusUpdate` plus the BY_TIME cycle (`startTimerOpen` /
-//! `TimerOpen`) and the auto-close task. Open state lives in
-//! `world.geo.doors` (the collision grid the geo queries — and the path
-//! worker — read); this module flips it and broadcasts the client packets.
-//! Group/child cascades are not ported (this dist declares none).
+//! Opens and closes doors and tells the clients. Some doors do it by themselves on a timer,
+//! others close again some time after they were opened.
+//!
+//! `world.geo.doors` knows which doors are open. Movement and sight use it.
 
 use crate::data::door_data::DoorOpenMethod;
 use crate::game_loop::net::broadcast;
@@ -16,8 +14,7 @@ use crate::world::World;
 
 use crate::scheduler::ms_to_ticks;
 
-/// `Door.sendInfo(player)`: CT_0 `DoorInfo` + `DoorStatusUpdate` for one door
-/// to one session (enter-world burst, region-cross deltas).
+/// Shows one door to one player, with `DoorInfo` and `DoorStatusUpdate`.
 pub(crate) fn send_door_info(world: &World, session: &ClientSession, door_oid: i32) {
     let Some(door) = world.objects.get_component::<Door>(&door_oid) else {
         return;
@@ -31,8 +28,8 @@ pub(crate) fn send_door_info(world: &World, session: &ClientSession, door_oid: i
     session.send(server_packets::door_status_update(door, open, enemy));
 }
 
-/// Java `Door.isEnemy()`: the door shows its HP and stands in a castle whose
-/// siege is under way (the siege zone is active).
+/// Whether the player's client shows the door as an enemy with HP. That is so in a castle
+/// during its siege.
 pub(crate) fn door_is_enemy(
     world: &World,
     door_oid: i32,
@@ -48,8 +45,7 @@ pub(crate) fn door_is_enemy(
         .is_some()
 }
 
-/// An instance door copy reads its own [`InstanceDoorOpen`] flag; every other
-/// door reads the shared collision grid (Java's single global door state).
+/// Whether a door is open. A door in an instance has a state of its own.
 pub(crate) fn door_open_state(world: &World, door_oid: i32, door_id: i32) -> bool {
     world
         .objects
@@ -58,8 +54,7 @@ pub(crate) fn door_open_state(world: &World, door_oid: i32, door_id: i32) -> boo
         .unwrap_or_else(|| world.geo.doors.is_open(door_id))
 }
 
-/// `Door.broadcastStatusUpdate()`: push the new state to everyone whose
-/// region block contains the door.
+/// Shows the new state of a door to everyone nearby.
 pub(crate) fn broadcast_status(world: &World, door_oid: i32) {
     let Some(door) = world.objects.get_component::<Door>(&door_oid) else {
         return;
@@ -84,16 +79,8 @@ pub(crate) fn broadcast_status(world: &World, door_oid: i32) {
     );
 }
 
-/// `Door.openMe()`: no-op when already open; otherwise flip, broadcast, and
-/// arm the auto-close (script-triggered doors with a `closeTime` shut
-/// themselves — BY_TIME doors are driven by their cycle task instead).
-/// The object id of the **shared-grid** door carrying `door_id`.
-///
-/// Door object ids are allocated dynamically, so this scans the door regions.
-/// Instance door copies are skipped: they carry their own
-/// [`InstanceDoorOpen`](crate::model::components::space::InstanceDoorOpen) state and
-/// are driven through [`crate::game_loop::space::instances::open_close_door`], so a
-/// global open/close must not pick one up.
+/// The object id of the door with this id in the normal world. Copies in instances are left
+/// out. They are opened with [`crate::game_loop::space::instances::open_close_door`].
 pub(crate) fn find_shared_door(world: &World, door_id: i32) -> Option<i32> {
     world.door_regions.values().flatten().copied().find(|&oid| {
         world
@@ -107,17 +94,14 @@ pub(crate) fn find_shared_door(world: &World, door_id: i32) -> Option<i32> {
     })
 }
 
-/// Open the door with a given **door id** (Java `DoorData.getDoor(id).openMe()`).
 pub(crate) fn open_door_by_id(world: &mut World, door_id: i32) {
     if let Some(oid) = find_shared_door(world, door_id) {
         open_door(world, oid);
     }
 }
 
-/// Open a door by id and arm a scripted close `close_ticks` later — the
-/// `openDoor(id); startQuestTimer("Close_Door", …)` pattern (Pagan Temple's
-/// mark-gated doors). Rides the auto-close seq, so a newer open or close
-/// before the timer fires turns this close into a no-op.
+/// Opens a door that closes again after `close_ticks`. If the door is opened or closed in
+/// between, that close does nothing.
 pub(crate) fn open_door_timed(world: &mut World, door_id: i32, close_ticks: u64) {
     let Some(oid) = find_shared_door(world, door_id) else {
         return;
@@ -138,8 +122,6 @@ pub(crate) fn open_door_timed(world: &mut World, door_id: i32, close_ticks: u64)
     }
 }
 
-/// Open or close the door with a given **door id** (Java
-/// `ClanHall.openCloseDoors` → `door.openMe()` / `closeMe()`).
 pub(crate) fn set_door_by_id(world: &mut World, door_id: i32, open: bool) {
     if let Some(oid) = find_shared_door(world, door_id) {
         if open {
@@ -183,8 +165,7 @@ pub(crate) fn open_door(world: &mut World, door_oid: i32) {
     }
 }
 
-/// `Door.closeMe()`: cancels the pending auto-close (seq bump), flips,
-/// broadcasts.
+/// Closes a door. A planned automatic close is cancelled.
 pub(crate) fn close_door(world: &mut World, door_oid: i32) {
     let Some(door_id) = world.objects.get_component_mut::<Door>(&door_oid).map(|d| {
         d.auto_close_seq += 1;
@@ -199,8 +180,7 @@ pub(crate) fn close_door(world: &mut World, door_oid: i32) {
     broadcast_status(world, door_oid);
 }
 
-/// The `AutoClose` task: shut the door unless a newer open/close superseded
-/// this schedule.
+/// Closes the door, unless it was opened or closed again in the meantime.
 pub(crate) fn handle_door_auto_close(world: &mut World, door_oid: i32, seq: u64) {
     if world
         .objects
@@ -212,10 +192,9 @@ pub(crate) fn handle_door_auto_close(world: &mut World, door_oid: i32, seq: u64)
     close_door(world, door_oid);
 }
 
-/// `Door()` constructor → `startTimerOpen()` for every BY_TIME door: arm the
-/// first toggle. Initial delay is `openTime` while open / `closeTime` while
-/// closed (+ a 0..randomTime spread), exactly Java's (asymmetric vs the
-/// running cycle) choice.
+/// Starts the timers of all doors that open and close by themselves. The first wait is
+/// `openTime` for an open door and `closeTime` for a closed one, plus a random part.
+/// Afterwards it is the other way round, see [`handle_door_timer_toggle`].
 pub(crate) fn start_time_cycles(world: &mut World) {
     let mut doors: Vec<(i32, i32)> = Vec::new(); // (door_oid, door_id)
     world
@@ -248,9 +227,8 @@ pub(crate) fn start_time_cycles(world: &mut World) {
     }
 }
 
-/// The `TimerOpen` task: toggle and re-arm. Post-toggle delay is
-/// `closeTime` while open / `openTime` while closed (Java's `TimerOpen.run`
-/// — note the inversion against `startTimerOpen`, kept as-is).
+/// Opens or closes a door on its timer and starts the next wait: `closeTime` while it is
+/// open, `openTime` while it is closed.
 pub(crate) fn handle_door_timer_toggle(world: &mut World, door_oid: i32) {
     let Some(door_id) = world
         .objects
@@ -287,8 +265,6 @@ pub(crate) fn handle_door_timer_toggle(world: &mut World, door_oid: i32) {
     );
 }
 
-/// Convenience for scripts/systems: open or close a door by its template id
-/// (Java `DoorData.getDoor(id).openMe()` call sites).
 #[allow(dead_code)]
 pub(crate) fn open_close_by_door_id(world: &mut World, door_id: i32, open: bool) {
     let mut door_oid = None;

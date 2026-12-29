@@ -61,9 +61,6 @@ fn visual_effects_fold_over_buffs_and_clear() {
     );
 }
 
-/// The visual reaches the wire: Interlude's `CharInfo` carries the abnormal
-/// visuals as one int mask (`getAbnormalVisualEffects()`), so nearby players
-/// actually see the effect on the victim.
 #[test]
 fn char_info_carries_the_visual_mask() {
     use crate::model::skill::abnormal::AveMasks;
@@ -122,9 +119,6 @@ fn buffs_without_a_visual_set_no_visual_bit() {
     assert!(abnormal::visual_effects(&world, VICTIM).is_empty());
 }
 
-/// **A stunned mob shows its icon.** `NpcInfo` carries the mob's abnormal
-/// visual mask (CT_0 `AbstractNpcInfo.NpcInfo`), so a mob under a visible
-/// abnormal looks affected to every client.
 #[test]
 fn npc_info_carries_the_mobs_abnormal_visuals() {
     use crate::model::npc::NpcView;
@@ -185,9 +179,6 @@ fn npc_info_carries_the_mobs_abnormal_visuals() {
     );
 }
 
-/// **An NPC's team aura rides `NpcInfo`.** CT_0 writes `getTeam().getId()` as
-/// a fixed byte, so `//setteam` on a mob is visible to anyone who arrives
-/// after the change too. (CT_0's NpcInfo has no display-effect field.)
 #[test]
 fn npc_info_carries_the_team() {
     use crate::model::npc::{Npc, NpcView};
@@ -234,14 +225,8 @@ fn npc_info_carries_the_team() {
 // `<removedOnDamage>` — sleep is one-hit crowd control
 // ---------------------------------------------------------------------------
 
-/// `BuffInfo.isDisplayedForEffected()` — the one rule `isSelfContinuous()`
-/// exists to feed.
-///
-/// An `A3` skill that also declares `<selfEffects>` shows its row only to the
-/// caster. Blinding Blow's victim is blinded and *feels* it; they are simply
-/// never sent an icon for it. Six skills on this dist qualify (321, 368, 369,
-/// 409, 1231, 1996) and every other buff in the game is unaffected, so the
-/// zero case is most of the assertion's value here.
+/// A skill of type `A3` with `<selfEffects>` shows its icon only to the caster. The victim
+/// of Blinding Blow gets no icon for it.
 #[test]
 fn a_self_continuous_skills_debuff_shows_no_icon_to_its_victim() {
     let skills = dist::skills();
@@ -277,8 +262,6 @@ fn a_self_continuous_skills_debuff_shows_no_icon_to_its_victim() {
     );
 }
 
-/// The hidden buff must stay invisible in **both** channels Java gates on
-/// `isDisplayedForEffected()`: the icon row and the abnormal-visual fold.
 #[test]
 fn a_hidden_buff_is_absent_from_the_icon_row_and_the_visuals() {
     use crate::model::components::skills::Buffs;
@@ -305,7 +288,6 @@ fn a_hidden_buff_is_absent_from_the_icon_row_and_the_visuals() {
     assert_eq!(row(true), 1, "a displayed buff occupies a row");
     assert_eq!(row(false), 0, "a hidden one occupies none");
 
-    // The visual fold, which Java runs under the same gate.
     let (mut world, _db, _l) = cc_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     world

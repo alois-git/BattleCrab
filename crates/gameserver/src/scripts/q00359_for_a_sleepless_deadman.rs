@@ -1,5 +1,4 @@
-//! For Sleepless Deadmen (359) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00359_ForASleeplessDeadman/Q00359_ForASleeplessDeadman.java`.
+//! Quest 359: For Sleepless Deadmen.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -16,7 +15,11 @@ const MIN_LEVEL: i32 = 60;
 /// Recipes, one at random (four of it).
 const REWARD: [i32; 8] = [6341, 6342, 6343, 6344, 6345, 6346, 5494, 5495];
 /// Of 1,000,000.
-const CHANCES: [(i32, i32); 3] = [(DOOM_SERVANT, 320_000), (DOOM_GUARD, 340_000), (DOOM_ARCHER, 420_000)];
+const CHANCES: [(i32, i32); 3] = [
+    (DOOM_SERVANT, 320_000),
+    (DOOM_GUARD, 340_000),
+    (DOOM_ARCHER, 420_000),
+];
 
 pub struct Q00359ForASleeplessDeadman;
 
@@ -72,7 +75,12 @@ impl QuestScript for Q00359ForASleeplessDeadman {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30857-01.htm" } else { "30857-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30857-01.htm"
+                } else {
+                    "30857-02.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "30857-07.htm".into(),

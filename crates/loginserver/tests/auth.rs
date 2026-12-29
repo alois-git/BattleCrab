@@ -1,6 +1,5 @@
-//! M3 acceptance: RequestAuthLogin against SQLite — auto-create, wrong
-//! password, temp/permanent bans, double login, failed-attempt IP ban, and
-//! the dashboard's `ip_bans` list.
+//! Logging in: new accounts, wrong passwords, bans of accounts, double logins, and the ban
+//! of an address after too many failures.
 
 mod common;
 
@@ -17,7 +16,6 @@ async fn auto_create_and_login_ok() {
     let ok2 = i32::from_le_bytes(reply[5..9].try_into().unwrap());
     assert!(ok1 != 0 || ok2 != 0, "session key should be random");
 
-    // Account was created with the Java password hash.
     let password = common::account(&server.db, "newuser").await.password;
     assert_eq!(password, Some(hash_password("secret")));
 }
@@ -28,7 +26,7 @@ async fn wrong_password_gets_access_failed() {
     let (_c, reply) = login(server.addr, "bob", "right").await;
     assert_eq!(reply[0], 0x03);
 
-    // Java: bad password → retriveAccountInfo null → REASON_ACCESS_FAILED (0x15).
+    // A wrong password gives `REASON_ACCESS_FAILED` (0x15).
     let (_c2, reply) = login(server.addr, "bob", "wrong").await;
     assert_eq!(reply[0], 0x01, "LoginFail opcode");
     assert_eq!(reply[1], 0x15, "REASON_ACCESS_FAILED");
@@ -62,7 +60,7 @@ async fn banned_account_gets_account_kicked() {
 async fn temp_ban_via_account_data() {
     let server = start_server(test_config()).await;
     common::insert_account(&server.db, "tempban", &hash_password("pw"), 0).await;
-    // ban_temp in the future → accessLevel reads as -1.
+    // While `ban_temp` is in the future, the access level counts as -1.
     let future = (std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
@@ -81,7 +79,7 @@ async fn double_login_kicks_first_client() {
     let (mut first, reply) = login(server.addr, "dual", "pw").await;
     assert_eq!(reply[0], 0x03, "first login succeeds");
 
-    // Second login on the same account: Java kicks both with ACCOUNT_IN_USE.
+    // A second login on the same account kicks both clients.
     let (_second, reply2) = login(server.addr, "dual", "pw").await;
     assert_eq!(reply2[0], 0x01, "LoginFail opcode");
     assert_eq!(reply2[1], 0x07, "REASON_ACCOUNT_IN_USE");
@@ -114,8 +112,8 @@ async fn failed_attempts_ban_ip() {
     // of Init, under the static first-packet encryption.
     assert_refused(server.addr).await;
 
-    // On the ban list in the database, so it survives a restart and shows on
-    // the dashboard — for `LoginBlockAfterBan` from now.
+    // The ban is in the database, so it survives a restart and is shown on the dashboard.
+    // It lasts `LoginBlockAfterBan`.
     let ban = common::only_ip_ban(&server.db).await;
     assert_eq!(ban.ip, "127.0.0.1");
     let (expires_at, banned_by, reason) = (ban.expires_at, ban.banned_by, ban.reason);

@@ -1,10 +1,9 @@
-//! `AdminDebug`'s doors/geodata/movement visualizers — the three drawing
-//! toggles of the GM Debug panel, drawn client-side with `ExServerPrimitive`
-//! (FE:11). Each toggle runs a per-GM redraw loop (Java's fixed-rate tasks:
-//! doors 3000 ms, geodata 1500 ms, movement 100 ms — 30/15/1 ticks here) that
-//! re-renders when the GM has moved more than 15 units from the last frame's
-//! anchor. Clearing re-sends each drawing's name with a single zero-length
-//! black line at z −16000, Java's erase idiom.
+//! The drawings of the debug panel: doors, geodata and the way of a movement. The client
+//! draws them with `ExServerPrimitive`.
+//!
+//! Each one is drawn again and again while it is on, but only after the GM has moved by
+//! more than 15 units. To erase a drawing, one with the same name and a single point far
+//! below the ground is sent.
 
 use crate::game_loop::helpers::{send_message, send_to_client as send};
 use crate::game_loop::space::position::{pos_of, region_cell_of};
@@ -21,7 +20,7 @@ const DOOR_TICKS: u64 = 30; // 3000 ms
 const GEO_TICKS: u64 = 15; // 1500 ms
 const MOVE_TICKS: u64 = 1; // 100 ms
 
-/// A drawing's erase frame: one zero-length black line parked at z −16000.
+/// Erases a drawing: a black line without length, far below the ground.
 fn erase(name: &str, x: i32, y: i32) -> Vec<u8> {
     server_packets::ex_server_primitive(
         name,
@@ -57,13 +56,8 @@ fn moved_over(a: (i32, i32, i32), b: (i32, i32, i32), dist: i64) -> bool {
     dx * dx + dy * dy > dist * dist
 }
 
-// ---------------------------------------------------------------------------
-// Doors (Java `AdminDoorControl.admin_showdoors` + `setDoorDebugging`)
-// ---------------------------------------------------------------------------
-
-/// Draw every door visible from the GM's region that isn't drawn yet: the
-/// 12-line double-box + diagonals over the door's collision polygon, green
-/// when open, red when closed.
+/// Draws every door around the GM that is not drawn yet, green when open and red when
+/// closed.
 fn draw_doors(world: &mut World, client_id: u32, object_id: i32) {
     let Some((px, py, pz)) = pos_of(world, object_id) else {
         return;
@@ -91,7 +85,7 @@ fn draw_doors(world: &mut World, client_id: u32, object_id: i32) {
             let color = if open { GREEN } else { RED };
             let (zmin, zmax) = (t.node_z, t.node_z + t.height);
             let c = |i: usize| (t.node_x[i], t.node_y[i]);
-            // Java's 12 lines: two boxes + diagonals over the polygon.
+            // Two boxes with diagonals.
             let lines = vec![
                 (color, (c(0).0, c(0).1, zmin), (c(1).0, c(1).1, zmin)),
                 (color, (c(1).0, c(1).1, zmin), (c(2).0, c(2).1, zmax)),
@@ -136,15 +130,11 @@ fn clear_doors(world: &mut World, client_id: u32, object_id: i32) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Geodata grid (Java `GeoUtils.debugGrid` — radius 20 cells, 40 per packet)
-// ---------------------------------------------------------------------------
-
 const GEO_RADIUS: i32 = 20;
 const CELLS_PER_PACKET: i32 = 40;
 
-/// One NSWE arrow per direction and cell, green when passable, red when
-/// blocked — the exact line offsets of Java's `debugGrid`.
+/// An arrow for each direction of every cell: green if the way is free, red if it is
+/// blocked.
 fn draw_geo_grid(world: &mut World, client_id: u32, object_id: i32) {
     let Some((px, py, pz)) = pos_of(world, object_id) else {
         return;
@@ -180,25 +170,21 @@ fn draw_geo_grid(world: &mut World, client_id: u32, object_id: i32) {
             let z = geo.get_height(x, y, pz);
             let nswe = geo.nearest_nswe(gx, gy, pz);
             let dir = |mask: u8| if nswe & mask != 0 { GREEN } else { RED };
-            // north arrow
             let col = dir(crate::geo::NSWE_NORTH);
             lines.push((col, (x - 1, y - 7, z), (x + 1, y - 7, z)));
             lines.push((col, (x - 2, y - 6, z), (x + 2, y - 6, z)));
             lines.push((col, (x - 3, y - 5, z), (x + 3, y - 5, z)));
             lines.push((col, (x - 4, y - 4, z), (x + 4, y - 4, z)));
-            // east arrow
             let col = dir(crate::geo::NSWE_EAST);
             lines.push((col, (x + 7, y - 1, z), (x + 7, y + 1, z)));
             lines.push((col, (x + 6, y - 2, z), (x + 6, y + 2, z)));
             lines.push((col, (x + 5, y - 3, z), (x + 5, y + 3, z)));
             lines.push((col, (x + 4, y - 4, z), (x + 4, y + 4, z)));
-            // south arrow
             let col = dir(crate::geo::NSWE_SOUTH);
             lines.push((col, (x - 1, y + 7, z), (x + 1, y + 7, z)));
             lines.push((col, (x - 2, y + 6, z), (x + 2, y + 6, z)));
             lines.push((col, (x - 3, y + 5, z), (x + 3, y + 5, z)));
             lines.push((col, (x - 4, y + 4, z), (x + 4, y + 4, z)));
-            // west arrow
             let col = dir(crate::geo::NSWE_WEST);
             lines.push((col, (x - 7, y - 1, z), (x - 7, y + 1, z)));
             lines.push((col, (x - 6, y - 2, z), (x - 6, y + 2, z)));
@@ -225,7 +211,7 @@ fn clear_geo_grid(world: &mut World, client_id: u32, object_id: i32) {
     let Some((px, py, _)) = pos_of(world, object_id) else {
         return;
     };
-    // (radius diameter)² cells / 40 per packet, same numbering as the draw.
+    // A packet holds 40 cells. The numbers are the same as when drawing.
     let total = (2 * GEO_RADIUS + 1) * (2 * GEO_RADIUS + 1);
     let packets = total / CELLS_PER_PACKET + 1;
     for i in 0..packets {
@@ -233,24 +219,14 @@ fn clear_geo_grid(world: &mut World, client_id: u32, object_id: i32) {
     }
 }
 
-/// `AdminGeodata`'s `//geogrid [off]` — Java's one-shot `GeoUtils.debugGrid` /
-/// `hideDebugGrid`, the same 41×41 NSWE arrow grid the Debug panel draws, but
-/// drawn once: no redraw loop is armed and the panel's `geodata` flag is left
-/// alone. That is Java's own layering — `AdminDebug.setGeodataDebugging` runs
-/// its refresh by re-issuing `admin_geogrid` / `admin_geogrid off` on a timer,
-/// so the two share one renderer and one set of `DebugGrid_<n>` drawing names.
+/// `//geogrid [off]`: draws the grid of the debug panel a single time.
 pub(super) fn admin_geogrid(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
-    // Java: any argument other than "off" (and no argument at all) draws.
     if args.first().is_some_and(|a| a.eq_ignore_ascii_case("off")) {
         clear_geo_grid(world, client_id, object_id);
     } else {
         draw_geo_grid(world, client_id, object_id);
     }
 }
-
-// ---------------------------------------------------------------------------
-// Movement line (Java `drawMoveLine`/`clearMoveLine`)
-// ---------------------------------------------------------------------------
 
 fn draw_move_line(world: &mut World, client_id: u32, object_id: i32) {
     let Some((px, py, pz)) = pos_of(world, object_id) else {
@@ -266,7 +242,6 @@ fn draw_move_line(world: &mut World, client_id: u32, object_id: i32) {
             )
         });
     let Some((dest, path)) = mv else {
-        // Not moving — just move the anchor (Java's early return).
         state_mut(world, object_id).move_anchor = (px, py, pz);
         return;
     };
@@ -307,11 +282,7 @@ fn clear_move_line(world: &mut World, client_id: u32, object_id: i32) {
     st.last_path = None;
 }
 
-// ---------------------------------------------------------------------------
-// Toggles + ticks
-// ---------------------------------------------------------------------------
-
-/// `//debug doors|geodata|movement [on|off]` — flip one visualizer.
+/// `//debug doors|geodata|movement [on|off]`: switches one of the drawings on or off.
 pub(super) fn set_debug(world: &mut World, client_id: u32, object_id: i32, kind: &str, on: bool) {
     match kind {
         "doors" => {
@@ -381,16 +352,13 @@ pub(super) fn set_debug(world: &mut World, client_id: u32, object_id: i32, kind:
     }
 }
 
-/// The client to draw into, or `None` once the GM has left the world — the
-/// gate every redraw beat below opens with (Java's `isOnline` branch).
+/// The client of the GM, or `None` if the GM has left.
 fn tick_client(world: &World, object_id: i32) -> Option<u32> {
     super::helpers::client_for_player(world, object_id)
 }
 
-// The three per-kind redraw beats. Each arms the next one only while its own
-// flag is on and the player is still in world, so flipping the flag off or
-// logging out ends the chain by simply not rescheduling. The redraw itself is
-// skipped until the GM has moved far enough from where the last one was drawn.
+// The timers of the three drawings. Each goes on while its drawing is switched on and the
+// GM is online.
 
 pub(crate) fn door_tick(world: &mut World, object_id: i32) {
     let (doors, ..) = flags(world, object_id);
@@ -418,7 +386,7 @@ pub(crate) fn geo_tick(world: &mut World, object_id: i32) {
     if !geo {
         return;
     }
-    // Java skips the geo redraw while the movement debugger holds a path.
+    // The grid is not drawn again while the way of a movement is shown.
     let anchor = state_mut(world, object_id).geo_anchor;
     if !movement && pos_of(world, object_id).is_some_and(|p| moved_over(p, anchor, 15)) {
         draw_geo_grid(world, client_id, object_id);

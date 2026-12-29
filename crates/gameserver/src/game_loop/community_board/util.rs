@@ -1,7 +1,6 @@
-//! Shared board plumbing: busy/zone/karma gates, adena and item
-//! charges, html loading and the custom-page renderer.
+//! Helpers for the pages of the community board: who may use it, taking fees, and loading
+//! pages.
 
-use super::render_scheme_names;
 use super::send_cb_html;
 use crate::game_loop::character::inventory;
 use crate::game_loop::client::user_commands::in_combat;
@@ -27,8 +26,7 @@ pub(super) fn serve_page(
     let Some(page) = page.filter(|p| !p.is_empty()) else {
         return;
     };
-    // Java's `_bbsbuff`/`_bbsheal` pass a bare tail (`buffer/main`) and append
-    // ".html" unconditionally; the scheme/premium paths already carry it.
+    // Some commands name the page without ".html".
     let file = if page.ends_with(".html") {
         page.to_string()
     } else {
@@ -43,8 +41,7 @@ pub(super) fn serve_page(
     send_cb_html(world, client_id, &html);
 }
 
-/// Port of `HomeBoard`'s post-build custom substitution: inject the navigation
-/// panel, the `%errorMessage%` banner, and the `%schemenames%` scheme buttons.
+/// Fills in the navigation and the error message.
 pub(super) fn finalize_custom(
     world: &World,
     object_id: i32,
@@ -57,13 +54,8 @@ pub(super) fn finalize_custom(
         "data/html/CommunityBoard/Custom/navigation.html",
     )
     .unwrap_or_default();
-    let mut html = html
-        .replace("%navigation%", &navigation)
-        .replace("%errorMessage%", error_message);
-    if html.contains("%schemenames%") {
-        html = html.replace("%schemenames%", &render_scheme_names(world, object_id));
-    }
-    html
+    html.replace("%navigation%", &navigation)
+        .replace("%errorMessage%", error_message)
 }
 
 /// The `_bbs*` commands `HomeBoard.CUSTOM_COMMANDS` guards behind the combat
@@ -80,7 +72,7 @@ pub(super) fn is_custom_action(command: &str) -> bool {
             | "_bbsbuff"
             | "_bbsheal"
             | "_bbsdelevel"
-    ) || c.starts_with("_bbs_buff_scheme")
+    )
 }
 
 /// The command word up to the first `;` or space (`_bbsteleport;1 2 3` →
@@ -89,7 +81,8 @@ pub(super) fn first_token(command: &str) -> &str {
     command.split([';', ' ']).next().unwrap_or(command)
 }
 
-/// The subset of `isInCombat()`-style busy states currently modeled.
+/// Whether the player is fighting, casting, dead, in a duel or match, or in a siege or PvP
+/// zone.
 pub(super) fn is_busy(world: &World, object_id: i32) -> bool {
     let casting = world.objects.has_component::<Casting>(&object_id);
     let pvp = world
@@ -97,13 +90,11 @@ pub(super) fn is_busy(world: &World, object_id: i32) -> bool {
         .get_component::<crate::model::components::combat::PvpState>(&object_id)
         .is_some_and(|s| s.flag > 0);
     let dead = is_dead(world, object_id);
-    // `isInCombat()` — the 15 s attack stance, not merely mid-swing.
+    // The combat stance, which lasts 15 seconds after the last attack.
     let is_in_combat = in_combat(world, object_id);
     let in_duel = crate::game_loop::combat::duel::is_in_duel(world, object_id);
-    // `isInOlympiadMode()`.
     let in_olympiad = crate::game_loop::olympiad::in_match(world, object_id);
-    // `isInsideZone(SIEGE) || isInsideZone(PVP)` — the zones, which is wider
-    // than `is_in_siege` (that one asks whether a *siege* is running).
+    // The zone counts even while no siege is running.
     let in_pvp_zone = crate::game_loop::combat::pvp::is_in_siege(world, object_id)
         || crate::game_loop::space::zones::has_zone_flag(
             world,
@@ -127,8 +118,6 @@ pub(super) fn karma(world: &World, object_id: i32) -> i32 {
         .unwrap_or(0)
 }
 
-/// The account name behind a client (Java `player.getAccountName()`), for the
-/// account-scoped premium store.
 pub(super) fn account_of(world: &World, client_id: u32) -> Option<String> {
     match world.clients.get(&client_id) {
         Some(ClientSession::InGame(s)) => Some(s.account().to_string()),
@@ -136,16 +125,14 @@ pub(super) fn account_of(world: &World, client_id: u32) -> Option<String> {
     }
 }
 
-/// `player.destroyItemByItemId(currency, price)` on the board currency with the
-/// "not enough" guard.
+/// Takes the price of an action. Tells the player if it is too much.
 pub(super) fn charge(world: &mut World, client_id: u32, object_id: i32, price: i64) -> bool {
     let currency = world.cfg.community_board.currency_id;
     charge_item(world, client_id, object_id, currency, price)
 }
 
-/// `player.destroyItemByItemId(item_id, price)` with the "not enough" guard.
-/// A zero/negative price is free (no inventory touch). Returns whether the
-/// action may proceed.
+/// Takes items as the price of an action and returns whether the player could pay. A price
+/// of 0 or less is free.
 pub(super) fn charge_item(
     world: &mut World,
     client_id: u32,
@@ -168,11 +155,8 @@ pub(super) fn charge_item(
     true
 }
 
-/// A community-board page, served **to a client** — Java's board handlers all
-/// pass the player to `HtmCache.getHtm`, which is what carries
-/// `GMDebugHtmlPaths`. The datapack root comes off `world` rather than being
-/// threaded separately; the old `(root, rel)` signature had no recipient to
-/// give the debug line to.
+/// Reads a page for this client. Game masters can be shown the path of the file
+/// (`GMDebugHtmlPaths`).
 pub(super) fn read_html(world: &World, client_id: u32, rel: &str) -> Option<String> {
     crate::data::htm_cache::read_htm_for_client(
         world,

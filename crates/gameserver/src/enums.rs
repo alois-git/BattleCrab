@@ -1,4 +1,4 @@
-//! Small ports of `gameserver/enums` needed so far.
+//! Small enums that several parts of the server use.
 
 use enum_ordinalize::Ordinalize;
 
@@ -38,9 +38,8 @@ pub enum Race {
 }
 
 impl Race {
-    /// The XML/`Race.valueOf` name (`"DARK_ELF"`, …) → enum, as used by the
-    /// `<race name=…>` attributes in `respawn.xml` and every NPC template's
-    /// `<race>` (`data/npc_data.rs`'s `parse_race`).
+    /// From the name in the data files, for example `DARK_ELF` in `respawn.xml` and the NPC
+    /// templates.
     pub fn from_name(name: &str) -> Option<Race> {
         Some(match name {
             "HUMAN" => Race::Human,
@@ -72,18 +71,11 @@ impl Race {
     }
 }
 
-/// Port of `enums/ChatType` — the `Say2` channel ids the client sends and
-/// `CreatureSay` echoes back. Only the channels the chat slice handles are
-/// listed; unknown ids are dropped by the handler (Java disconnects — see the
-/// G10 plan's deviations).
-///
-/// The variants are declared out of numeric order (they are grouped by the
-/// slice that introduced them), so the discriminants carry the ids and
-/// `Ordinalize` derives the lookup from them — a hand-written inverse would
-/// have to be re-sorted by hand every time a channel joins the list.
+/// The channels of `Say2` and `CreatureSay`. The number is the id in the packet. Unknown
+/// ids are ignored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ordinalize)]
 #[repr(i32)]
-#[ordinalize(ordinal(pub const fn client_id, doc = "The `Say2`/`CreatureSay` channel id (Java `ChatType.getClientId()`, which on this chronicle is the ordinal)."))]
+#[ordinalize(ordinal(pub const fn client_id, doc = "The `Say2`/`CreatureSay` channel id."))]
 #[ordinalize(from_ordinal(pub const fn from_client_id, doc = "Inverse of [`ChatType::client_id`] — `None` for a channel this port doesn't handle."))]
 pub enum ChatType {
     General = 0,
@@ -91,39 +83,34 @@ pub enum ChatType {
     Whisper = 2,
     Party = 3,
     Clan = 4,
-    /// Petitioner→GM line during a petition consultation (G31).
+    /// From the player to the game master during a petition.
     PetitionPlayer = 6,
-    /// GM→petitioner line during a petition consultation (G31).
+    /// From the game master to the player during a petition.
     PetitionGm = 7,
     Trade = 8,
-    /// `ChatType.PARTYMATCH_ROOM` — chat inside a party matching room (G30).
+    /// Inside a party matching room.
     PartyMatchRoom = 14,
-    /// `ChatType.PARTYROOM_COMMANDER` — the "Command Channel" chat line only
-    /// the CC leader may speak on; every channel member hears it.
+    /// Only the leader of a command channel can write here, and all its members read it.
     PartyroomCommander = 15,
-    /// `ChatType.PARTYROOM_ALL` — the CC chat line any party leader in the
-    /// channel may speak on; every channel member hears it.
+    /// Only party leaders of a command channel can write here, and all its members read it.
     PartyroomAll = 16,
     Alliance = 9,
-    /// `ChatType.HERO_VOICE` — used server-side for the "Petition System"
-    /// broadcast to GMs (G31); also hero global chat.
+    /// The global chat of heroes, also used to tell game masters about petitions.
     HeroVoice = 17,
-    /// Server-wide announcements (`Broadcast.toAllOnlinePlayers(String)` →
-    /// `CreatureSay(ChatType.ANNOUNCEMENT, ...)`) — server-sent only (G28).
+    /// Announcements to the whole server. Only the server sends them.
     Announcement = 10,
-    /// Ferry announcements (`CreatureSay(ChatType.BOAT, ...)`) — server-sent only.
+    /// Announcements of the boats. Only the server sends them.
     Boat = 11,
 }
 
-/// Port of `enums/FlyType`, written into `FlyToLocation` as its ordinal. Every
-/// variant is named because the ordinal *is* the wire value and a gap would
-/// silently shift the rest.
+/// How a creature flies in `FlyToLocation`. The number is sent in the packet, so the order
+/// must not change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[repr(i32)]
 pub enum FlyType {
     ThrowUp = 0,
     ThrowHorizontal = 1,
-    /// "No effect" — a straight slide with no animation.
+    /// Slides straight, without an animation.
     Dummy = 2,
     Charge = 3,
     PushHorizontal = 4,
@@ -135,7 +122,7 @@ pub enum FlyType {
 }
 
 impl FlyType {
-    /// Java `StatSet.getEnum(…, FlyType.class, …)` — the datapack spelling.
+    /// The name in the data files.
     pub fn from_name(name: &str) -> Option<Self> {
         Some(match name {
             "THROW_UP" => Self::ThrowUp,
@@ -153,25 +140,21 @@ impl FlyType {
     }
 }
 
-/// Port of `enums/AdminTeleportType` — the GM "Additional Movement Options"
-/// click-to-move modes (`html/admin/move.htm`). The mode is a *latch* on the
-/// GM: once armed, the next `MoveBackwardToLocation` click is consumed by the
-/// matching branch instead of starting an ordinary walk. Never persisted
-/// (Java: a plain `Player` field defaulting to `NORMAL`).
+/// What a click on the ground does for a game master (`html/admin/move.htm`). It is not
+/// saved.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum AdminTeleportType {
-    /// Ordinary movement — the click starts a walk.
+    /// A click starts a normal walk.
     #[default]
     Normal,
-    /// `//instant_move` ("Demonic mode") — the click teleports the GM there.
-    /// One-shot: the latch falls back to [`Normal`](Self::Normal) after it fires.
+    /// `//instant_move`: the next click teleports the game master there. Then it is
+    /// [`Normal`](Self::Normal) again.
     Demonic,
-    /// `//teleto sayune` ("Sayune mode") — the click slides the GM there
-    /// without a loading screen. One-shot, like `Demonic`.
+    /// `//teleto sayune`: the next click moves the game master there without a loading
+    /// screen. Then it is normal again.
     Sayune,
-    /// `//teleto charge` ("Charge mode") — the click slides the GM there with
-    /// the charge animation. **Sticky**: Java never resets this one, so every
-    /// subsequent click charges until `//teleto end`.
+    /// `//teleto charge`: every click moves the game master there with the charge
+    /// animation, until `//teleto end`.
     Charge,
 }
 
@@ -179,9 +162,7 @@ pub enum AdminTeleportType {
 mod tests {
     use super::*;
 
-    /// `ChatType`'s discriminants are the `Say2`/`CreatureSay` channel ids and
-    /// the variants are *not* declared in numeric order, so the ids are pinned
-    /// against Java here rather than left to be read off the declaration.
+    /// The variants are not in the order of their ids.
     #[test]
     fn chat_type_ids_match_java_and_round_trip() {
         let expected = [
@@ -205,15 +186,14 @@ mod tests {
             assert_eq!(channel.client_id(), id, "{channel:?}");
             assert_eq!(ChatType::from_client_id(id), Some(channel));
         }
-        // The gaps Java fills with channels this port drops, plus either end.
+        // Unknown ids.
         for id in [i32::MIN, -1, 5, 12, 13, 18, 24, 25, 26, i32::MAX] {
             assert_eq!(ChatType::from_client_id(id), None, "{id}");
         }
     }
 
-    /// `Race`'s ordinal is the wire value and the stored `Player.race` byte;
-    /// the monster-flavor variants share the enum, so the playable six must
-    /// keep the low slots (see the type's doc comment).
+    /// The number of a race is sent to the client and saved with the player, so it must not
+    /// change.
     #[test]
     fn race_ordinals_match_java() {
         let playable = [

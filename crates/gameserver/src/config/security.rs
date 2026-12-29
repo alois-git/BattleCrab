@@ -1,29 +1,15 @@
-//! `config/Security.ini` — transport-level flood protection.
+//! `Security.ini`: protection against clients that open too many connections or send too
+//! many packets.
 //!
-//! **This file has no Java counterpart.** `FloodProtector.ini` (see
-//! [`super::flood_protector`]) rate-limits *actions* per logged-in client, which
-//! is the only flood defence L2J Mobius has on the game port: its client-facing
-//! listener accepts every connection, and its packet reader forwards every
-//! frame. That is survivable in Java because the reader thread processes each
-//! client's packets inline, so a flooding client mostly throttles itself.
+//! The connections pass all packets on to the game thread, and that queue has no limit. A
+//! client could otherwise fill the memory of the server. There are three limits:
 //!
-//! This port decouples the two — the connection task forwards decrypted bodies
-//! to the game thread over an **unbounded** channel — so a client that never
-//! logs in, or one that spams faster than the 100 ms tick drains, has no
-//! backpressure at all and the queue is bounded only by memory. These settings
-//! close that gap:
+//! - the packets per second of one connection,
+//! - the number of connections from one address and how fast they follow each other,
+//! - the time until a new connection must have logged in. Addresses that miss it repeatedly
+//!   are banned (`game_loop::net::auth_guard`).
 //!
-//! * a per-connection inbound packet rate, which bounds how much one socket can
-//!   put in flight between two ticks, and
-//! * per-IP accept-time limits, which are Java's own `FloodProtectedListener`
-//!   rules (upstream applies them only to the game-server↔login link, never to
-//!   players) with its `LoginServer.ini` values as the defaults, and
-//! * an authentication deadline: a connection that has not authenticated
-//!   within a few seconds is dropped, and an address that keeps doing it is
-//!   put on the IP ban list (`game_loop::net::auth_guard`).
-//!
-//! Everything here can be turned off; the defaults are deliberately far above
-//! any legitimate client.
+//! `FloodProtector.ini` limits single actions of players instead.
 
 use commons::config::PropertiesParser;
 
@@ -33,26 +19,22 @@ pub const SECURITY_CONFIG_FILE: &str = "config/Security.ini";
 pub struct SecurityConfig {
     /// Master switch for the per-IP accept-time rules below.
     pub enable_connection_flood_protection: bool,
-    /// Live connections allowed from one address (Java `MaxConnectionPerIP`).
-    /// Generous on purpose: an internet cafe or any NAT is one address.
+    /// The most connections from one address. An internet café is one address, so this
+    /// should not be small.
     pub max_connections_per_ip: i32,
-    /// Above this many live connections from one address, a new one must be at
-    /// least `normal_connection_time` after the previous (Java
-    /// `FastConnectionLimit`).
+    /// With more connections than this from one address, a new one must wait
+    /// `normal_connection_time` after the last.
     pub fast_connection_limit: i32,
-    /// Milliseconds (Java `NormalConnectionTime`).
+    /// In milliseconds.
     pub normal_connection_time: i64,
-    /// Any two connections from one address closer together than this are
-    /// refused outright (Java `FastConnectionTime`). **This is the setting to
-    /// relax first** if legitimate players share an address.
+    /// Two connections from one address must be at least this many milliseconds apart.
+    /// Relax this first if real players share an address.
     pub fast_connection_time: i64,
 
     /// Master switch for the per-connection inbound packet rate.
     pub enable_packet_rate_limit: bool,
-    /// Inbound packets one connection may send per second before it is closed.
-    /// A busy client peaks in the low tens; the default leaves an order of
-    /// magnitude of headroom, because this is a transport backstop and not a
-    /// gameplay rule — `FloodProtector.ini` is where per-action limits belong.
+    /// A connection that sends more packets than this per second is closed. A busy client
+    /// sends a few dozen at most.
     pub max_packets_per_second: u32,
 
     /// Milliseconds a new connection has to authenticate (`AuthLogin`
@@ -149,7 +131,6 @@ mod tests {
         let cfg = SecurityConfig::from_parser(&parser(""));
         assert!(cfg.enable_connection_flood_protection);
         assert!(cfg.enable_packet_rate_limit);
-        // The four accept-time numbers are Java's `LoginServer.ini` defaults.
         assert_eq!(cfg.max_connections_per_ip, 50);
         assert_eq!(cfg.fast_connection_limit, 15);
         assert_eq!(cfg.normal_connection_time, 700);

@@ -1,10 +1,7 @@
-//! A Grand Plan for Taming Wild Beasts (655) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00655_AGrandPlanForTamingWildBeasts/Q00655_AGrandPlanForTamingWildBeasts.java`.
+//! Quest 655: A Grand Plan for Taming Wild Beasts.
 //!
-//! The Wild Beast Reserve (clan hall 63) registration quest.
-//!
-//! Gap: this server has no clan-hall sieges yet, so registration is never
-//! open and a qualifying clan leader always gets `35627-07.htm` (see Q504).
+//! The registration for the battle for the Wild Beast Reserve (clan hall 63). A clan leader
+//! needs 10 stones, which clan members earn by taming beasts, for a trainer license.
 
 use crate::game_loop::hall_siege::flag_war::registration_open;
 use crate::game_loop::quests::{QuestCtx, QuestScript};

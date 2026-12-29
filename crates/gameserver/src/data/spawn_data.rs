@@ -1,12 +1,6 @@
-//! Port of `data/xml/SpawnData` + `model/spawns/*` (SpawnTemplate /
-//! SpawnGroup / NpcSpawnTemplate) + the `ZoneForm` shapes territory spawns
-//! randomize inside, scoped to what this dist's `data/spawns/**` actually
-//! uses: fixed-location spawns, `count`, `respawnTime`/`respawnRandom`
-//! (sec/min/hour), `chaseRange` and `<territories>` on the spawn or group. Unused-by-data
-//! features are not ported: `zone=`/`<locations>`/
-//! `<minions>`/`respawnPattern` (0 occurrences each), `<parameters>`
-//! (consumed by AI scripts only, G11). `dbSave` raid persistence
-//! (`DBSpawnManager`) is ported — see [`crate::game_loop::boss_respawn`].
+//! Where NPCs stand (`data/spawns/**/*.xml`): a fixed point or a random one inside a
+//! territory, how many, and when they come back. [`crate::game_loop::boss_respawn`] saves
+//! the respawn times of raid bosses.
 
 use crate::data::xml;
 use crate::data::xml::{attr_i32, attr_str};
@@ -15,21 +9,17 @@ use tracing::info;
 
 pub const SPAWNS_DIR: &str = "data/spawns";
 
-/// One `<spawn>` element (Java `SpawnTemplate`).
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct SpawnTemplate {
     pub name: Option<String>,
-    /// Source file, relative to [`SPAWNS_DIR`] and always `/`-separated —
-    /// Java's `SpawnTemplate.getFile()`, which `NpcActionShift` prints as
-    /// `%spawnfile%` after stripping the datapack root and `data/spawns/`.
+    /// The path of the file below [`SPAWNS_DIR`], always with `/`. Shown to a GM who
+    /// shift-clicks the NPC.
     pub file: String,
-    /// `ai="…"` — the script that owns this template's lifecycle
-    /// (`DayNightSpawns`, `NoRandomActivity`, `ClassMaster`). Java resolves it
-    /// through `SpawnData`'s script map; here the consumers match on the name.
+    /// The script that controls these spawns: `DayNightSpawns`, `NoRandomActivity` or
+    /// `ClassMaster`.
     pub ai: Option<String>,
-    /// `<parameters><param name value/>` on the template (Java
-    /// `SpawnTemplate.getParameters()`) — only `NoRandomActivity`'s
-    /// `disableRandomWalk` / `disableRandomAnimation` are used on this dist.
+    /// Parameters for the script. Only `disableRandomWalk` and `disableRandomAnimation` of
+    /// `NoRandomActivity` are used.
     pub parameters: std::collections::HashMap<String, String>,
     pub territories: Vec<Territory>,
     /// `<banned_territory>`: random spawn points never fall inside these.
@@ -40,12 +30,10 @@ pub struct SpawnTemplate {
 /// One `<group>` (or the implicit default group for bare `<npc>` children).
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct SpawnGroup {
-    /// `<group name="…">` — `dayTime`/`nightTime` for the day/night templates,
-    /// absent for the rest.
+    /// `dayTime` or `nightTime` for monsters that only appear then. Most groups have none.
     pub name: Option<String>,
-    /// `spawnByDefault` (Java `SpawnGroup.isSpawningByDefault`, default true):
-    /// a `false` group is **not** placed by the boot pass — its owning script
-    /// spawns it (the day/night halves). 95 groups on this dist.
+    /// Whether the group appears at boot. If not, its script spawns it, as for monsters
+    /// that only appear by day or by night.
     pub spawn_by_default: bool,
     /// `selection="random"`: only one of the group's lines is placed at a time,
     /// and a new one is drawn for every respawn.
@@ -54,28 +42,22 @@ pub struct SpawnGroup {
     pub npcs: Vec<NpcSpawnDef>,
 }
 
-/// One `<npc>` line (Java `NpcSpawnTemplate`, minus the unused features
-/// listed in the module docs).
+/// One `<npc>` line.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct NpcSpawnDef {
     pub npc_id: i32,
     pub count: i32,
-    /// Fixed spawn point (`x`/`y`/`z` all present). `heading` defaults to 0
-    /// like Java; territory spawns get a random heading instead.
+    /// The fixed point, if `x`, `y` and `z` are all given. NPCs in a territory get a random
+    /// heading instead.
     pub loc: Option<FixedLoc>,
     pub respawn_secs: i32,
     pub respawn_random_secs: i32,
-    /// `chaseRange="…"` (Java `Spawn.getChaseRange()`) — a per-spawn-line
-    /// override of the `AggroDistanceCheckRange` leash radius, used where the
-    /// designers want a mob to follow further than the global default (Silent
-    /// Valley and Tower of Insolence on this dist). `0` = unset, use the global.
-    /// Java takes `max(MaxDriftRange, chaseRange)` so the override can never
-    /// shrink the leash below the mob's own random-walk radius.
+    /// How far this monster follows a player, if it should differ from
+    /// `AggroDistanceCheckRange`. 0 means the setting counts. It is never less than the
+    /// monster's own walking radius.
     pub chase_range: i32,
-    /// `dbSave="true"` (Java `NpcSpawnTemplate.hasDBSave`) — this NPC's live
-    /// HP/MP and pending respawn time survive a server restart, via the
-    /// `npc_respawns` table and `DBSpawnManager`. 225 spawns on this dist, all
-    /// raid bosses in `RaidbossSpawns.xml`.
+    /// Whether HP, MP and the respawn time are saved in the table `npc_respawns` and
+    /// survive a restart. Only raid bosses have it.
     pub db_save: bool,
 }
 
@@ -87,7 +69,7 @@ pub struct FixedLoc {
     pub heading: i32,
 }
 
-/// Java `SpawnTerritory` wrapping a `ZoneForm`.
+/// An area in which NPCs appear at random points.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Territory {
     pub form: ZoneForm,
@@ -103,16 +85,10 @@ pub enum ZoneForm {
     Cylinder { x: i32, y: i32, rad: i32 },
 }
 
-/// Build a [`ZoneForm`] from the raw `<node>` coordinates a datapack zone
-/// element carries — the one rule set shared by `spawns.xml`, `zones/*.xml` and
-/// `mapregion/*.xml`, all three of which describe zones the same way.
+/// Makes a [`ZoneForm`] from the points in a spawn, zone or map region file. Returns `None`
+/// if there are not enough points, for example fewer than three for a polygon.
 ///
-/// `None` for a degenerate shape: a Cuboid or Cylinder missing its points, or a
-/// polygon with fewer than three. Callers drop the territory rather than store
-/// something nothing can be randomized inside.
-///
-/// The Cuboid arm normalizes the corners (`min`/`max`) because the datapack
-/// does not guarantee which corner comes first.
+/// The two corners of a cuboid can come in any order.
 pub(crate) fn build_zone_form(
     shape: &str,
     xs: Vec<i32>,
@@ -137,7 +113,7 @@ pub(crate) fn build_zone_form(
 }
 
 impl Territory {
-    /// Bounding box (`Polygon.getBounds()` / the cuboid / the circle box).
+    /// The smallest rectangle around the area.
     pub fn bounds(&self) -> (i32, i32, i32, i32) {
         match &self.form {
             ZoneForm::NPoly { xs, ys } => (
@@ -156,12 +132,12 @@ impl Territory {
         (self.min_z..=self.max_z).contains(&z) && self.contains_2d(x, y)
     }
 
-    /// 2D containment (`ZoneForm.isInsideZone` minus the z band, which the
-    /// caller checks — random points use `(min_z+max_z)/2` anyway).
+    /// Whether the point is inside, without looking at the height. The caller checks that.
     pub fn contains_2d(&self, px: i32, py: i32) -> bool {
         match &self.form {
             ZoneForm::NPoly { xs, ys } => {
-                // `java.awt.Polygon.contains` — even-odd ray cast.
+                // A point is inside if a line from it to one side crosses the border an odd
+                // number of times.
                 let (n, mut inside) = (xs.len(), false);
                 let mut j = n - 1;
                 for i in 0..n {
@@ -185,8 +161,7 @@ impl Territory {
         }
     }
 
-    /// `ZoneForm.intersectsRectangle`: whether the form and the rectangle
-    /// overlap.
+    /// Whether the area and the rectangle overlap.
     pub fn intersects_rect(&self, (x1, x2): (i32, i32), (y1, y2): (i32, i32)) -> bool {
         match &self.form {
             ZoneForm::NPoly { xs, ys } => {
@@ -213,16 +188,14 @@ impl Territory {
         }
     }
 
-    /// The z the random-point helpers hand to `GeoEngine.getHeight`.
+    /// The middle of the height range, from which the ground is searched.
     pub fn mid_z(&self) -> i32 {
         (self.min_z + self.max_z) / 2
     }
 
-    /// `ZoneForm.getDistanceToZone(x, y)` — 2D only, and deliberately as crude
-    /// as Java: for a polygon/cuboid it is the distance to the *nearest
-    /// corner*, not to the nearest edge (a point just outside a long wall
-    /// therefore measures far). `findNearestCastle` compares these, so the
-    /// approximation has to be reproduced, not improved.
+    /// The distance to the zone without the height. For a cuboid or a polygon it is the
+    /// distance to the nearest corner and not to the nearest side, so a point next to a
+    /// long wall counts as far away. This decides which castle is the nearest.
     pub fn distance_to_zone_2d(&self, px: i32, py: i32) -> f64 {
         let corner_dist = |cx: i32, cy: i32| {
             let (dx, dy) = ((cx - px) as f64, (cy - py) as f64);
@@ -298,8 +271,7 @@ impl SpawnData {
         Self { spawns }
     }
 
-    /// Number of `<npc>` lines under a template (the count Java's load log
-    /// reports — one line can still place `count > 1` NPCs).
+    /// The number of `<npc>` lines. One line can stand for several NPCs.
     fn template_spawn_count(t: &SpawnTemplate) -> usize {
         t.groups.iter().map(|g| g.npcs.len()).sum()
     }
@@ -314,11 +286,8 @@ impl SpawnData {
     }
 }
 
-/// The path a spawn file is known by inside the server: relative to
-/// `data/spawns/`, `/`-separated on every platform. Java derives the same
-/// string by trimming the datapack root off the absolute path and swapping
-/// `\` for `/`. A file that somehow sits outside the spawns dir keeps its full
-/// path rather than being dropped.
+/// The path below `data/spawns/`, with `/` on every system. A file outside this folder
+/// keeps its full path.
 fn relative_spawn_path(dir: &std::path::Path, path: &std::path::Path) -> String {
     path.strip_prefix(dir)
         .unwrap_or(path)
@@ -328,8 +297,7 @@ fn relative_spawn_path(dir: &std::path::Path, path: &std::path::Path) -> String 
         .join("/")
 }
 
-/// `TimeUtil.parseDuration` narrowed to the units the spawn files use
-/// (`sec`/`min`/`hour`, singular or plural; `day` kept for completeness).
+/// Parses a time such as `30sec`, `5min` or `2hour`.
 pub fn parse_duration_secs(s: &str) -> Option<i32> {
     let split = s.find(|c: char| !c.is_ascii_digit())?;
     let value: i32 = s[..split].parse().ok()?;
@@ -349,8 +317,7 @@ fn parse_file(path: &std::path::Path, rel_path: &str, out: &mut Vec<SpawnTemplat
     };
 
     let mut cur_spawn: Option<SpawnTemplate> = None;
-    // The group being filled: an explicit `<group>` while inside one, else the
-    // implicit default group Java creates for bare `<npc>` children.
+    // The group that is being read. NPCs outside a `<group>` go into a default group.
     let mut cur_group: Option<SpawnGroup> = None;
     let mut default_group: Option<SpawnGroup> = None;
     let mut in_group = false;
@@ -429,8 +396,7 @@ fn parse_file(path: &std::path::Path, rel_path: &str, out: &mut Vec<SpawnTemplat
                     finish_territory(&mut cur_territory, &mut cur_spawn, &mut cur_group, in_group);
                 }
             }
-            // `<parameters><param name value/>` — kept only at template level,
-            // which is where this dist puts them.
+            // Parameters are only read on the spawn itself, not on a group.
             "param" => {
                 if let (Some(sp), Some(name), Some(value)) = (
                     cur_spawn.as_mut(),
@@ -526,7 +492,7 @@ fn finish_territory(
     else {
         return;
     };
-    // Degenerate shape — nothing sane to randomize inside, so drop it.
+    // The shape is not valid, so nothing can appear in it.
     let Some(form) = build_zone_form(&shape, xs, ys, rad) else {
         return;
     };
@@ -584,7 +550,12 @@ mod tests {
         );
         assert_eq!(first.respawn_secs, 60);
 
-        let random_groups = data.spawns.iter().flat_map(|s| &s.groups).filter(|g| g.picks_one_line).count();
+        let random_groups = data
+            .spawns
+            .iter()
+            .flat_map(|s| &s.groups)
+            .filter(|g| g.picks_one_line)
+            .count();
         assert_eq!(
             random_groups, 1316,
             "treasure boxes, the Wasteland, Primeval Isle, Schuttgart, Uruka and Eilhalder"

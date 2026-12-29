@@ -1,32 +1,27 @@
-//! Instances (G27) — logical world partitions (Java `instancemanager/
-//! InstanceManager` + `model/instancezone/Instance`). An instance is a private
-//! copy of some region: objects in it interact only with each other, not with
-//! the overworld (instance 0) or other instances.
+//! Instances: private copies of a part of the world. Objects only interact with others in
+//! the same instance. The normal world is instance 0.
 
 use std::collections::HashMap;
 
-/// A live instance's bookkeeping (Java `Instance`).
 #[derive(Debug, Clone, Default)]
 pub struct Instance {
     /// The `InstanceTemplate` id, or 0 for a bare instance (an Olympiad arena).
     pub template_id: i32,
     /// Object ids of the NPCs spawned into this instance, torn down with it.
     pub npcs: Vec<i32>,
-    /// Object ids of this instance's private door copies (Java the instance's
-    /// own door instances), torn down with it.
+    /// The object ids of the doors that belong only to this instance.
     pub doors: Vec<i32>,
     /// Members currently inside, and where each is returned to on an ORIGIN exit.
     pub members: HashMap<i32, (i32, i32, i32)>,
     /// The game tick at which the instance emptied, for the empty-destroy timer.
     pub empty_since: Option<u64>,
-    /// Script progress marker (Java `Instance.getStatus`/`setStatus`).
+    /// How far the instance has progressed. Its script decides what the numbers mean.
     pub status: i32,
-    /// Script scratch integers (Java `Instance.setParameter` for ints — kill
-    /// counters, flags, and object-ref parameters stored as object ids).
+    /// Numbers that the script of the instance stores, such as kill counts and object ids.
     pub vars: HashMap<String, i64>,
 }
 
-/// Allocates instance ids and tracks the live instances (Java `InstanceManager`).
+/// Creates and finds the instances.
 #[derive(Debug, Default)]
 pub struct InstanceManager {
     next_id: i32,
@@ -34,8 +29,8 @@ pub struct InstanceManager {
 }
 
 impl InstanceManager {
-    /// Create a new instance and return its id — always ≥ 1, since 0 is the
-    /// shared overworld.
+    /// Creates an instance and returns its id. Ids start at 1, because 0 is the normal
+    /// world.
     pub fn create(&mut self, template_id: i32) -> i32 {
         self.next_id += 1;
         let id = self.next_id;
@@ -49,7 +44,6 @@ impl InstanceManager {
         id
     }
 
-    /// Tear an instance down (Java `Instance.destroy`).
     pub fn destroy(&mut self, id: i32) {
         self.live.remove(&id);
     }
@@ -80,8 +74,8 @@ impl InstanceManager {
         }
     }
 
-    /// Remove a member; returns their stored return location. Stamps
-    /// `empty_since` (at `now_tick`) when the instance becomes empty.
+    /// Removes a member and returns the place to send them back to. If nobody is left, the
+    /// time is remembered.
     pub fn remove_member(
         &mut self,
         id: i32,
@@ -100,19 +94,17 @@ impl InstanceManager {
         self.live.get(&id).map_or(0, |i| i.members.len())
     }
 
-    /// Script progress marker (Java `Instance.getStatus`).
     pub fn status(&self, id: i32) -> i32 {
         self.live.get(&id).map_or(0, |i| i.status)
     }
 
-    /// Java `Instance.setStatus`.
     pub fn set_status(&mut self, id: i32, value: i32) {
         if let Some(inst) = self.live.get_mut(&id) {
             inst.status = value;
         }
     }
 
-    /// A scratch integer parameter, 0 when unset (Java `getInt`).
+    /// A number stored by the script, 0 if it was never set.
     pub fn get_var(&self, id: i32, key: &str) -> i64 {
         self.live
             .get(&id)
@@ -121,20 +113,18 @@ impl InstanceManager {
             .unwrap_or(0)
     }
 
-    /// Java `Instance.setParameter` (integer parameters).
     pub fn set_var(&mut self, id: i32, key: &str, value: i64) {
         if let Some(inst) = self.live.get_mut(&id) {
             inst.vars.insert(key.to_string(), value);
         }
     }
 
-    /// Every live instance as `(id, &Instance)` — the GM panel lists these.
+    /// Every instance with its id, for the GM panel.
     pub fn iter(&self) -> impl Iterator<Item = (i32, &Instance)> {
         self.live.iter().map(|(id, inst)| (*id, inst))
     }
 
-    /// How many live instances were created from `template_id` (Java
-    /// `InstanceTemplate.getWorldCount`).
+    /// How many instances of this template exist.
     pub fn world_count(&self, template_id: i32) -> usize {
         self.live
             .values()

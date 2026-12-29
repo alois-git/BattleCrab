@@ -1,9 +1,7 @@
 //! `SpecialCamera` (0xC7) — the cinematic camera packet.
 
-/// The wire is **eleven** ints after the opcode, not twelve: Java's canonical
-/// constructor accepts `range` and never writes it. A port that helpfully
-/// serialised it would shift every following field by four bytes and desync
-/// the whole cinematic.
+/// `SpecialCamera` has eleven ints after the opcode. The scripts also give a `range`, which
+/// is not sent.
 #[test]
 fn the_wire_carries_eleven_ints_and_drops_range() {
     let pkt = crate::network::server_packets::special_camera(
@@ -25,14 +23,12 @@ fn the_wire_carries_eleven_ints_and_drops_range() {
     let field = |i: usize| i32::from_le_bytes(pkt[1 + i * 4..5 + i * 4].try_into().unwrap());
     assert_eq!(field(0), 1_000, "object id");
     assert_eq!(field(4), 1_500, "time");
-    // The field after `time` is **duration**, not `range` — this is the
-    // assertion that catches a helpfully-serialised range.
+    // The duration follows the time directly.
     assert_eq!(field(5), 10_000, "duration follows time directly");
     assert_ne!(field(5), 15_000, "range is not on the wire");
 }
 
-/// Valakas's opening shot, transcribed from the script, round-trips field for
-/// field — a literal check that the argument order matches Java's.
+/// The first camera shot of Valakas.
 #[test]
 fn valakas_opening_shot_serialises_as_written() {
     // `new SpecialCamera(npc, 1800, 180, -1, 1500, 15000, 10000, 0, 0, 1, 0, 0)`

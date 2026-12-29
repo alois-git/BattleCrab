@@ -1,16 +1,8 @@
-//! The raid curse — port of the `CommonSkill.RAID_CURSE`/`RAID_CURSE2` checks
-//! in `Attackable.reduceCurrentHp` and `Creature`'s post-cast block.
+//! The raid curse. It keeps characters of a high level from killing raid bosses for others.
 //!
-//! An anti-farming rule, not a difficulty one: a player, servitor or pet **more
-//! than 8 levels above** a raid boss that attacks it, or casts near it while it
-//! is fighting, is punished. As on the official C4 server, the level that counts
-//! is the attacker's own, and a servitor is cursed instead of its master. It exists to stop a high-level character trivialising a raid
-//! for a low-level party.
-//!
-//! Two skills, both already in the datapack with ported effects:
-//!
-//! | skill | effects | duration | when |
-//! |---|---|---|---|
+//! A player, pet or servitor that is more than 8 levels above a raid boss is cursed when it
+//! attacks the boss, or when it casts a skill near a fighting one. As on the official C4
+//! server, the attacker's own level counts, and a servitor is cursed instead of its owner.
 
 use crate::game_loop::npc::lvl_of_npc;
 use crate::game_loop::skills::skill_by_id;
@@ -18,18 +10,16 @@ use crate::game_loop::{abnormal, helpers, npc, servitor};
 use crate::model::Player;
 use crate::world::World;
 
-/// `CommonSkill.RAID_CURSE` — silence, for helping from a distance.
+/// Silence, for helping from a distance.
 pub(crate) const RAID_CURSE: i32 = 4215;
-/// `CommonSkill.RAID_CURSE2` — petrification, for laying hands on the boss.
+/// Petrification, for attacking the boss.
 pub(crate) const RAID_CURSE2: i32 = 4515;
 
-/// Java's `> 8`, i.e. nine levels above. Written as Java writes it so the
-/// off-by-one is not reintroduced by "improving" it to `>= 9`.
+/// The curse needs a difference of more than 8 levels, so it starts at 9.
 const LEVEL_GAP: i32 = 8;
 
-/// `Creature.giveRaidCurse()` — true for a raid boss or grand boss, and for a
-/// **raid minion**, which inherits the answer from its master
-/// (`Monster.giveRaidCurse`). An ordinary monster never curses.
+/// Whether this NPC curses attackers whose level is too high. Raid bosses and grand bosses
+/// do, and so do the minions of a raid boss.
 pub(crate) fn gives_raid_curse(world: &World, npc_oid: i32) -> bool {
     let Some(npc) = world
         .objects
@@ -46,7 +36,7 @@ pub(crate) fn gives_raid_curse(world: &World, npc_oid: i32) -> bool {
     {
         return true;
     }
-    // A raid minion defers to its master, so a boss's adds curse too.
+    // The minions of a raid boss curse too.
     world
         .objects
         .get_component::<crate::game_loop::npc::minions::MinionOf>(&npc_oid)
@@ -93,19 +83,12 @@ pub(crate) fn on_raid_attacked(world: &mut World, npc_oid: i32, attacker_oid: i3
     }
 }
 
-/// The post-cast check: a creature casting **near** a raid boss that is in
-/// combat is silenced even without touching it.
-///
-/// Java scans every `Attackable` within `ALT_PARTY_RANGE` of the caster, so
-/// helping a low-level party from outside the fight is caught too. The boss
-/// must be `isInCombat()`: casting near an idle boss is free.
+/// A character of too high a level who casts near a fighting raid boss is silenced, even
+/// without touching the boss. This also catches helpers outside of the fight.
 pub(crate) fn on_skill_cast_near_raid(world: &mut World, caster_oid: i32) {
     if world.cfg.npc.disable_raid_curse || !is_playable(world, caster_oid) {
         return;
     }
-    // `forEachVisibleObjectInRange(this, Attackable.class, ALT_PARTY_RANGE, …)`
-    // — the helper has no radius term (Java's visible-object scan is
-    // region-based), so the range is applied here.
     let nearby = crate::game_loop::space::visibility::visible_creatures(world, caster_oid);
     for npc_oid in nearby {
         if !crate::geo::distance::within_2d(world, caster_oid, npc_oid, PARTY_RANGE) {
@@ -119,10 +102,10 @@ pub(crate) fn on_skill_cast_near_raid(world: &mut World, caster_oid: i32) {
     }
 }
 
-/// `Config.ALT_PARTY_RANGE`, the radius Java's visible-object scan uses.
+/// How near a caster must be to the boss.
 const PARTY_RANGE: f64 = 1500.0;
 
-/// A boss only curses while it is actually fighting (`isInCombat`).
+/// Only a boss that is fighting curses.
 fn in_combat(world: &World, npc_oid: i32) -> bool {
     world
         .objects
@@ -130,9 +113,7 @@ fn in_combat(world: &World, npc_oid: i32) -> bool {
         .is_some_and(|a| !a.0.is_empty())
 }
 
-/// `curse.getSkill().applyEffects(attackable, player)` — the **boss** is the
-/// caster, so the debuff cannot be resisted as if the victim had cast it on
-/// themselves, and its landing rate reads the boss's level.
+/// The boss itself is the caster, so its level decides whether the debuff succeeds.
 pub(crate) fn apply_curse(world: &mut World, npc_oid: i32, victim_oid: i32, skill_id: i32) {
     let Some(skill) = skill_by_id(world, skill_id, 1) else {
         return;

@@ -1,8 +1,7 @@
-//! Competition for the Bandit Stronghold (504) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00504_CompetitionForTheBanditStronghold/Q00504_CompetitionForTheBanditStronghold.java`.
+//! Quest 504: Competition for the Bandit Stronghold.
 //!
-//! The tryouts for the Bandit Stronghold clan-hall battle: in the hour before
-//! the battle, a clan leader (level-4+ clan, no hall) brings the
+//! The registration for the battle for the Bandit Stronghold, a clan hall. In the hour
+//! before the battle, the leader of a clan of level 4 or higher without a hall brings the
 //! messenger 30 Tarlk amulets for a Trophy of Alliance.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
@@ -30,7 +29,7 @@ mod bandit_stronghold {
     use crate::model::hall_siege::BANDIT_STRONGHOLD;
     use crate::world::World;
 
-    /// `isWaitingBattle()`: the hour before the battle.
+    /// The hour before the battle.
     pub fn is_waiting_battle(world: &World) -> bool {
         world
             .hall_sieges
@@ -38,12 +37,10 @@ mod bandit_stronghold {
             .is_some_and(|s| s.is_waiting_battle())
     }
 
-    /// `getSiegeDate().getTime().toString()`.
     pub fn siege_date(world: &World) -> String {
         flag_war::siege_date_text(next_siege_time(world))
     }
 
-    /// `getNextSiegeTime()`.
     pub fn next_siege_time(world: &World) -> i64 {
         world
             .hall_sieges
@@ -51,8 +48,7 @@ mod bandit_stronghold {
             .map_or(0, |s| s.next_siege_ms)
     }
 
-    /// `getChallengerCount()`: the clans registered for the battle, other
-    /// than the owner.
+    /// The clans registered for the battle, without the owner.
     pub fn challenger_count(world: &World) -> usize {
         flag_war::challengers(world, BANDIT_STRONGHOLD)
     }
@@ -111,13 +107,22 @@ impl QuestScript for Q00504CompetitionForTheBanditStronghold {
                 } else {
                     htmltext = "35437-01.htm".into();
                     ctx.start_quest();
-                    ctx.set_var("siege", bandit_stronghold::next_siege_time(ctx.world).to_string());
+                    ctx.set_var(
+                        "siege",
+                        bandit_stronghold::next_siege_time(ctx.world).to_string(),
+                    );
                 }
             }
             state::STARTED => {
                 // The quest only counts for the battle it was taken for, a
                 // stale one starts over.
-                if ctx.get_var("siege").as_deref() != Some(bandit_stronghold::next_siege_time(ctx.world).to_string().as_str()) {
+                if ctx.get_var("siege").as_deref()
+                    != Some(
+                        bandit_stronghold::next_siege_time(ctx.world)
+                            .to_string()
+                            .as_str(),
+                    )
+                {
                     ctx.take_items(TARLK_AMULET, -1);
                     ctx.take_items(TROPHY_OF_ALLIANCE, -1);
                     ctx.exit_quest(true, false);

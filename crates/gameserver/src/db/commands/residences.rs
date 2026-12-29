@@ -1,4 +1,4 @@
-//! Castles, sieges, clan halls and cursed weapons — the residence-owned rows.
+//! Writes for castles, sieges, clan halls and cursed weapons.
 
 use super::super::warn_err;
 use super::{set_castle_col, set_char_cols};
@@ -87,10 +87,6 @@ pub(super) async fn restore_offline_cursed_owner(
                 .await,
         );
     }
-}
-
-pub(super) async fn update_castle_side(db: &DatabaseConnection, castle_id: i32, side: String) {
-    set_castle_col(db, castle_id, entity::castle::Column::Side, side.into()).await;
 }
 
 pub(super) async fn update_castle_show_npc_crest(
@@ -413,8 +409,7 @@ pub(super) async fn save_clan_hall(
             owner_id: Set(owner_id),
             paid_until: Set(paid_until),
             paid: Set(i32::from(rent_is_paid)),
-            // The CT_0 static columns (`name`, `lease`, …) are seeded by the
-            // migrations; an insert here leaves them to the column defaults.
+            // The other columns, such as `name` and `lease`, are filled by the migrations.
             ..Default::default()
         })
         .on_conflict(
@@ -500,7 +495,6 @@ pub(super) async fn save_flag_war_clan(
     );
 }
 
-/// CT_0 `UPDATE siegable_hall_flagwar_attackers SET npc = ? WHERE clan_id = ?`.
 pub(super) async fn save_flag_war_npc(db: &DatabaseConnection, clan_id: i32, npc: i32) {
     warn_err(
         entity::siegable_hall_flagwar_attackers::Entity::update_many()
@@ -548,7 +542,6 @@ pub(super) async fn clear_flag_war(db: &DatabaseConnection, hall_id: i32) {
     );
 }
 
-/// CT_0 `INSERT INTO rainbowsprings_attacker_list VALUES (?,?)`.
 pub(super) async fn save_rainbow_springs_attacker(
     db: &DatabaseConnection,
     clan_id: i32,
@@ -566,7 +559,6 @@ pub(super) async fn save_rainbow_springs_attacker(
     );
 }
 
-/// CT_0 `DELETE FROM rainbowsprings_attacker_list [WHERE clanId = ?]`.
 pub(super) async fn remove_rainbow_springs_attacker(db: &DatabaseConnection, clan_id: Option<i32>) {
     let mut delete = entity::rainbowsprings_attacker_list::Entity::delete_many();
     if let Some(clan_id) = clan_id {

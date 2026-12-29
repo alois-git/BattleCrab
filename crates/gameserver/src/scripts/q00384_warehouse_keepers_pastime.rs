@@ -1,9 +1,8 @@
-//! Warehouse Keeper's Pastime (384) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00384_WarehouseKeepersPastime/Q00384_WarehouseKeepersPastime.java`.
+//! Quest 384: Warehouse Keeper's Pastime.
 //!
-//! Irongate medals buy a bingo game from Cliff or Baxt: 10 medals for the
-//! small game, 100 for the big one. Three lines or none on the sixth pick pay
-//! a reward; the board itself is in `quest_bingo`.
+//! Cliff and Baxt play bingo for Irongate medals: 10 for the small game, 100 for the big
+//! one. Three lines or none after the sixth pick win a reward. The board is in
+//! `quest_bingo`.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::scripts::quest_bingo;
@@ -36,10 +35,32 @@ const SMALL_GAME: i32 = 10;
 const BIG_GAME: i32 = 20;
 /// Monster and its medal chance of 100.
 const MEDAL_CHANCES: [(i32, i32); 26] = [
-    (20241, 22), (20242, 22), (20243, 21), (20281, 22), (20282, 21), (20286, 22), (20556, 14), (20559, 14),
-    (20605, 15), (20635, 15), (20668, 21), (20677, 34), (20758, 24), (20759, 23), (20760, 24), (20773, 61),
-    (20774, 60), (20942, 9), (20943, 12), (20944, 11), (20945, 12), (20946, 15), (20947, 16), (20948, 18),
-    (20949, 19), (20950, 20),
+    (20241, 22),
+    (20242, 22),
+    (20243, 21),
+    (20281, 22),
+    (20282, 21),
+    (20286, 22),
+    (20556, 14),
+    (20559, 14),
+    (20605, 15),
+    (20635, 15),
+    (20668, 21),
+    (20677, 34),
+    (20758, 24),
+    (20759, 23),
+    (20760, 24),
+    (20773, 61),
+    (20774, 60),
+    (20942, 9),
+    (20943, 12),
+    (20944, 11),
+    (20945, 12),
+    (20946, 15),
+    (20947, 16),
+    (20948, 18),
+    (20949, 19),
+    (20950, 20),
 ];
 const KILL_NPCS: [i32; 26] = {
     let mut ids = [0; 26];
@@ -78,11 +99,21 @@ fn reward(ctx: &mut QuestCtx, lines: usize) {
         ),
         (3, BIG_GAME) => pick(
             ctx,
-            &[(50, &[AQUASTONE_RING]), (80, &[SCRL_OF_ENCH_WP_C]), (98, &[MOONSTONE_EARING]), (100, &[DRAKE_LEATHER_MAIL])],
+            &[
+                (50, &[AQUASTONE_RING]),
+                (80, &[SCRL_OF_ENCH_WP_C]),
+                (98, &[MOONSTONE_EARING]),
+                (100, &[DRAKE_LEATHER_MAIL]),
+            ],
         ),
         (0, SMALL_GAME) => pick(
             ctx,
-            &[(50, &[MOLD_HARDENER]), (80, &[SCRL_OF_ENCH_AM_C]), (98, &[BLACKSMITH_S_FRAME]), (100, &[NECKLACE_OF_MERMAID])],
+            &[
+                (50, &[MOLD_HARDENER]),
+                (80, &[SCRL_OF_ENCH_AM_C]),
+                (98, &[BLACKSMITH_S_FRAME]),
+                (100, &[NECKLACE_OF_MERMAID]),
+            ],
         ),
         (0, BIG_GAME) => pick(
             ctx,
@@ -109,7 +140,11 @@ fn shared_ask(ctx: &mut QuestCtx, npc: i32, ask: i32) -> Option<String> {
         }
         9 => Some(format!("{npc}-09.html")),
         7 | 8 => {
-            let (cost, game, page) = if ask == 7 { (10, SMALL_GAME, 10) } else { (100, BIG_GAME, 12) };
+            let (cost, game, page) = if ask == 7 {
+                (10, SMALL_GAME, 10)
+            } else {
+                (100, BIG_GAME, 12)
+            };
             if ctx.quest_items_count(Q_IRONGATE_MEDAL) >= cost {
                 ctx.take_items(Q_IRONGATE_MEDAL, cost);
                 ctx.set_memo_state(game);
@@ -210,13 +245,32 @@ impl QuestScript for Q00384WarehouseKeepersPastime {
         match ctx.npc_id {
             CLIFF => {
                 if ctx.is_created() {
-                    return Some(if ctx.player_level() >= MIN_LEVEL { "30182-01.htm" } else { "30182-04.html" }.into());
+                    return Some(
+                        if ctx.player_level() >= MIN_LEVEL {
+                            "30182-01.htm"
+                        } else {
+                            "30182-04.html"
+                        }
+                        .into(),
+                    );
                 }
-                Some(if enough { "30182-07.html" } else { "30182-06.html" }.into())
+                Some(
+                    if enough {
+                        "30182-07.html"
+                    } else {
+                        "30182-06.html"
+                    }
+                    .into(),
+                )
             }
-            WAREHOUSE_CHIEF_BAXT if ctx.memo_state() > 0 => {
-                Some(if enough { "30685-07.html" } else { "30685-06.html" }.into())
-            }
+            WAREHOUSE_CHIEF_BAXT if ctx.memo_state() > 0 => Some(
+                if enough {
+                    "30685-07.html"
+                } else {
+                    "30685-06.html"
+                }
+                .into(),
+            ),
             _ => Some(ctx.no_quest_html()),
         }
     }

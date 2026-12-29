@@ -1,5 +1,4 @@
-//! Item catalogue tests — the dist-loading assertions and the guard that
-//! keeps `ItemTemplate::for_test`'s reduced fixture honest.
+//! Tests of the item data.
 
 use super::kinds::{ActionType, CrystalType, EtcItemType, ItemHandler, ItemKind};
 use super::template::{ItemTemplate, TradeFlags};
@@ -15,12 +14,12 @@ fn loads_short_sword_and_adena() {
     assert_eq!(sword.kind, ItemKind::Weapon);
     assert_eq!(sword.body_part, SLOT_R_HAND);
     assert!(sword.is_equipable());
-    // No-grade weapon → CrystalType::None (level 0), so it never penalizes.
+    // A weapon without a grade never gives a penalty.
     assert_eq!(sword.crystal_type, CrystalType::None);
     assert_eq!(sword.crystal_type.level(), 0);
 
-    // Ranged weapons (G20): Short Bow 13 costs MP per shot and reaches 500;
-    // Wooden Arrow 17 is ARROW ammunition. Both are no-grade, so they match.
+    // Short Bow (13) uses MP and reaches 500. Wooden Arrow (17) fits it, because neither
+    // has a grade.
     let bow = data.get(13).expect("Short Bow 13");
     assert_eq!(bow.mp_consume, 1, "a bow spends MP per shot");
     assert_eq!(bow.crystal_type, CrystalType::None);
@@ -34,16 +33,13 @@ fn loads_short_sword_and_adena() {
     // A melee weapon spends nothing.
     assert_eq!(data.get(2).map(|t| t.mp_consume), Some(0));
 
-    // Melee sweep geometry (G20): a polearm reaches further than a sword,
-    // both with a 120-degree arc (`damage_range` = a;b;radius;angle).
+    // A pole reaches further than a sword. Both hit within 120 degrees.
     let polearm = data.get(15).expect("polearm 15");
     assert_eq!((polearm.attack_radius, polearm.attack_angle), (66, 120));
     assert_eq!((sword.attack_radius, sword.attack_angle), (40, 120));
 
-    // G15 item-cast slice: the flags `ItemSkillsTemplate` branches on.
-    // A Scroll of Escape is *not* immediate — it casts its 20 s skill —
-    // while a Healing Potion is, so it fires instantly. Both are
-    // SKILL_REDUCE, which is what makes `checkConsume` spend them.
+    // A Scroll of Escape is cast for 20 seconds, while a Healing Potion works at once. Both
+    // are used up.
     let soe = data.get(736).expect("Scroll of Escape 736");
     assert!(!soe.immediate_effect, "SoE must take the cast branch");
     assert!(!soe.ex_immediate_effect);
@@ -52,8 +48,7 @@ fn loads_short_sword_and_adena() {
     let potion = data.get(1060).expect("Healing Potion 1060");
     assert!(potion.immediate_effect, "potions stay instant");
     assert_eq!(potion.default_action, ActionType::SkillReduce);
-    // Packs are CAPSULE + immediate (CT_0: Compressed Package of Soulshots:
-    // No Grade, 05100-05199.xml).
+    // Packages open at once.
     let pack = data.get(5134).expect("soulshot package 5134");
     assert!(pack.immediate_effect);
     assert_eq!(pack.default_action, ActionType::Capsule);
@@ -68,9 +63,8 @@ fn loads_short_sword_and_adena() {
     assert_eq!(adena.type2, TYPE2_MONEY);
     assert!(!adena.is_equipable());
 
-    // Shots: the D-grade soulshot (1463) resolves to the SoulShots handler
-    // and carries its NORMAL visual skill; a graded weapon declares a shot
-    // count so it can charge (Java `Weapon._soulShotCount`).
+    // The soulshot for grade D (1463) has a skill for its effect, and a weapon with a grade
+    // says how many shots it uses.
     let soulshot = data.get(1463).expect("item 1463 (Soulshot D)");
     assert_eq!(soulshot.handler, ItemHandler::SoulShots);
     assert!(soulshot.item_skills.iter().any(|&(id, _)| id == 2150));
@@ -89,7 +83,7 @@ fn loads_short_sword_and_adena() {
 }
 
 #[test]
-#[ignore = "pure-interlude: CT_0 ships no ExtractableItems item (no <capsuledItems> anywhere in stats/items)"]
+#[ignore = "pure-interlude"]
 fn parses_extractable_pack_handler_and_capsules() {
     let data = dist::items();
     let pack = data
@@ -115,10 +109,8 @@ fn parses_extractable_pack_handler_and_capsules() {
     assert_eq!(box_item.extractable_count_max, 1);
 }
 
-/// The datapack's transfer restrictions: *Shadow Item: Two Handed Sword*
-/// (8821, CT_0 08800-08899.xml) is bound — untradable, undroppable,
-/// unsellable and mana-limited (`duration` 90) — while an ordinary item
-/// declares none of the tags and so inherits Java's permissive defaults.
+/// A shadow item (8821) cannot be traded, dropped or sold and lasts 90 minutes. A normal
+/// item allows everything.
 #[test]
 fn parses_bound_item_trade_flags() {
     let data = dist::items();
@@ -129,17 +121,14 @@ fn parses_bound_item_trade_flags() {
     assert!(!bound.is_tradable(), "is_tradable=false in the XML");
     assert!(!bound.is_sellable, "is_sellable=false in the XML");
     assert_eq!(bound.duration, 90, "duration=90 (minutes of mana)");
-    assert!(
-        !bound.is_time_limited(),
-        "CT_0 shadow items carry no `time`"
-    );
+    assert!(!bound.is_time_limited(), "shadow items carry no `time`");
     // Storing and destroying stay available: a private warehouse takes
     // untradable items, and nothing marks the item undestroyable.
     assert!(bound.is_depositable(true), "a private warehouse takes it");
     assert!(!bound.is_depositable(false), "the clan warehouse does not");
     assert!(bound.is_destroyable(), "it can still be deleted");
 
-    // An ordinary item declares none of the tags → all defaults true.
+    // The item has none of these tags, so everything is allowed.
     let sword = data.get(1).expect("item 1 (Short Sword)");
     assert!(sword.is_dropable());
     assert!(sword.is_tradable());
@@ -147,7 +136,7 @@ fn parses_bound_item_trade_flags() {
     assert!(sword.is_depositable(false));
     assert!(!sword.is_time_limited());
 
-    // Quest items are never depositable (Java forces the flag off).
+    // Quest items can never be put into a warehouse.
     let quest = data
         .all()
         .find(|t| t.is_quest_item)
@@ -163,9 +152,8 @@ fn parses_item_icons_with_fallback() {
     let data = dist::items();
     // Adena carries an explicit `<set name="icon">`.
     assert_eq!(data.icon(57), "icon.etc_adena_i00");
-    // An unknown item falls back to the client question-mark (Java default).
+    // An unknown item gets the question mark.
     assert_eq!(data.icon(-1), "icon.etc_question_mark_i00");
-    // `all()` yields the loaded catalog (Java `getAllItems`).
     assert!(
         data.all().any(|i| i.item_id == 57),
         "adena is in the catalog"
@@ -196,8 +184,8 @@ fn parses_weapon_and_armor_stats() {
     let boots = data.item_stats(40).expect("item 40 <stats>");
     assert_eq!(boots.bonuses, vec![(Stat::PhysicalDefence, 19.0)]);
 
-    // Hoplon (item 628): a shield — sDef/rShld parsed into the shield fields
-    // (not the Stat bonus list), rEvas into the sum-add bonuses.
+    // Hoplon (628), a shield. Its defence and block rate have their own fields, and its
+    // evasion is a normal bonus.
     let hoplon = data.item_stats(628).expect("item 628 <stats>");
     assert_eq!(hoplon.shield_def, Some(128));
     assert_eq!(hoplon.shield_rate, Some(20));
@@ -217,9 +205,8 @@ fn parses_weapon_and_armor_stats() {
 mod for_test_is_faithful {
     use super::*;
 
-    /// Every field the fixture reduction dropped, asserted against what
-    /// `for_test()` actually produces. If this drifts, the reduced fixtures
-    /// silently change meaning.
+    /// The small test files leave these fields out. This checks that `for_test()` gives
+    /// them the same values as the real files do.
     #[test]
     fn dropped_fields_match_the_base() {
         let t = ItemTemplate::for_test();

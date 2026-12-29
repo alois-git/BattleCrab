@@ -1,5 +1,4 @@
-//! Shriek of Ghosts (371) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00371_ShrieksOfGhosts/Q00371_ShrieksOfGhosts.java`.
+//! Quest 371: Shriek of Ghosts.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -16,7 +15,11 @@ const URN: i32 = 5903;
 const PORCELAIN: i32 = 6002;
 const MIN_LEVEL: i32 = 59;
 /// Of 1000: below the first an urn, below the second a porcelain.
-const MOBS: [(i32, i32, i32); 3] = [(HALLATES_WARRIOR, 380, 430), (HALLATES_KNIGHT, 480, 560), (HALLATES_COMMANDER, 500, 580)];
+const MOBS: [(i32, i32, i32); 3] = [
+    (HALLATES_WARRIOR, 380, 430),
+    (HALLATES_KNIGHT, 480, 560),
+    (HALLATES_COMMANDER, 500, 580),
+];
 
 pub struct Q00371ShrieksOfGhosts;
 
@@ -111,7 +114,12 @@ impl QuestScript for Q00371ShrieksOfGhosts {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30867-01.htm" } else { "30867-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30867-01.htm"
+                } else {
+                    "30867-02.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.npc_id {
                 REVA => {

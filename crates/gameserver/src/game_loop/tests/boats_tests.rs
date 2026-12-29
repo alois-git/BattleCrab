@@ -1,6 +1,3 @@
-//! CT_0 boats: `BoatManager` sailing the `BoatData.xml` routes station by
-//! station, the fare collected on departure, and the passenger packets.
-
 use super::*;
 use crate::data::boat_data::{BoatAction, BoatData, BoatHolder, BoatStation};
 use crate::game_loop::space::boats;
@@ -538,8 +535,6 @@ fn a_player_entering_the_world_near_a_boat_is_shown_it() {
     );
 }
 
-/// CT_0 `isInBoat()` gates: a passenger cannot attack (SM 1129) and cannot
-/// duel (SM 2027).
 #[test]
 fn a_rider_can_neither_attack_nor_duel() {
     let (mut world, _tx, _db, _l) = test_world();

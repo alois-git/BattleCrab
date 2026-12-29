@@ -132,8 +132,6 @@ fn ask_accept_forms_a_channel_with_the_right_packets() {
     assert_eq!(cc.leader, 3001);
     assert_eq!(cc.parties.len(), 2);
 
-    // A's side: formation SM + open window (CT_0 has no
-    // ExMPCCPartyInfoUpdate).
     let a_pkts = drain(&mut rxs[0]);
     assert!(
         ids_after_opcode(&a_pkts, opcodes::SYSTEM_MESSAGE)
@@ -270,8 +268,7 @@ fn cc_chat_channels_gate_on_leadership() {
     let commander = crate::enums::ChatType::PartyroomCommander.client_id();
     let all = crate::enums::ChatType::PartyroomAll.client_id();
 
-    // CT_0 `ChatPartyRoomCommander`/`ChatPartyRoomAll`: a channel under five
-    // parties refuses the line.
+    // The command channel chat needs at least five parties.
     chat::handle_say2(&mut world, 1, &say2_body("early", commander, None));
     let early = drain(&mut rxs[0]);
     assert!(!early.iter().any(|p| p[0] == opcodes::CREATURE_SAY));
@@ -364,10 +361,9 @@ fn the_ground_item(world: &World) -> i32 {
     ids[0]
 }
 
-/// A ≥`RaidLootRightsCCSize` command channel that strikes a raid boss first
-/// claims looting rights, the kill drops to the ground owned by the leader of the
-/// channel (`AutoLootRaids` off overrides `AutoLoot` on), and only the leader's
-/// party may pick the drop up.
+/// A command channel of at least `RaidLootRightsCCSize` players that hits a raid boss first
+/// owns its loot. Only the party of the channel's leader may pick it up. The loot falls to
+/// the ground because `AutoLootRaids` is off.
 #[test]
 fn raid_loot_rights_protect_the_drop_for_the_channel() {
     let (mut world, ..) = test_world();
@@ -534,9 +530,8 @@ fn ordinary_drop_is_killer_protected_for_15s() {
     assert_eq!(count_of_item(&world, 3002, 9551), 1);
 }
 
-/// `AltCommandChannelFriends`: area skills spare the other parties of the
-/// command channel. CT_0 has this rule in its area filters only, so a direct
-/// attack on a criminal of the channel stays possible.
+/// `AltCommandChannelFriends` protects the other parties from area skills only. A criminal
+/// in the channel can still be attacked directly.
 #[test]
 fn area_skills_spare_the_command_channel_but_direct_attacks_do_not() {
     use crate::game_loop::combat::pvp::is_player_auto_attackable;

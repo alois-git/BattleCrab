@@ -3,8 +3,6 @@
 
 use super::*;
 
-/// A `SiegeZone` makes the players inside it mutually auto-attackable — but only
-/// while that castle's siege is in progress (Java `SiegeZone` active state).
 #[test]
 fn siege_zone_makes_participants_attackable_only_during_siege() {
     let (mut world, ..) = test_world();
@@ -75,7 +73,6 @@ fn siege_start_evicts_non_owners_to_town() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     let _o = ingame_player(&mut world, 1, 9002, 500, 500, 0); // owner-clan member in the zone
@@ -162,11 +159,7 @@ fn siege_spawns_and_despawns_the_stationed_guards() {
     );
 }
 
-/// A defender killed during a siege respawns *inside* the castle when it picks
-/// "to castle" (type 2 → residence `getSpawnLoc`); "to village" (type 0) still
-/// sends it to the map-region town. Java `RequestRestartPoint.portPlayer` — the
-/// castle respawn is not gated on the control-tower count (that only blocks
-/// resurrection, unported).
+/// "To castle" brings a defender back inside the castle, and "to village" to the town.
 #[test]
 fn siege_defender_respawns_at_castle_on_to_castle() {
     use model::clan::{Clan, ClanMember};
@@ -211,7 +204,6 @@ fn siege_defender_respawns_at_castle_on_to_castle() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     let mut siege = Siege::new(3);
@@ -296,7 +288,6 @@ fn siege_sides_world(
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         };
         world.clans.insert(id, clan);
     }
@@ -315,10 +306,8 @@ fn siege_sides_world(
     world
 }
 
-/// **Same-side clans don't fight.** Java's `isAutoAttackable` siege block:
-/// two defender clans are never attackable to each other, and two *attacker*
-/// clans only become attackable once the castle has been engraved once
-/// (`isFirstMidVictory`) — until then the besiegers are allies.
+/// Defenders never fight each other. Attacking clans are allies until the castle has been
+/// captured once.
 #[test]
 fn siege_sides_decide_who_may_attack_whom() {
     use model::siege::SiegeClanType::{Attacker, Defender, Owner};
@@ -366,9 +355,8 @@ fn siege_sides_decide_who_may_attack_whom() {
     assert!(!attackable(&world));
 }
 
-/// **A siege stamps its side on every online member, and takes it back.** The
-/// flags drive the relation icon: same state → the blue ALLY bit, different →
-/// red ENEMY, and a besieger additionally carries ATTACKER.
+/// The siege side decides the icon over a player: blue for the same side and red for the
+/// other. Attackers have an additional mark.
 #[test]
 fn a_siege_stamps_and_clears_each_members_side() {
     use model::siege::SiegeClanType::{Attacker, Owner};

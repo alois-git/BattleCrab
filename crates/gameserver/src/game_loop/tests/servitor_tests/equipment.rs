@@ -30,7 +30,6 @@ fn give_pet_armor(world: &mut World) -> i32 {
         .add_item(&data.item_data, 7_600_001, WOLF_ARMOR, 1)
 }
 
-/// A pet's armour goes on its **own** paperdoll, and its defence counts.
 #[test]
 fn a_pet_can_wear_armour_and_gains_its_defence() {
     let (mut world, _db, _l) = servitor_world();
@@ -67,8 +66,6 @@ fn a_pet_can_wear_armour_and_gains_its_defence() {
     );
 }
 
-/// Clicking a worn item takes it off again (Java `useEquippableItem` toggles),
-/// and the defence goes with it.
 #[test]
 fn clicking_worn_pet_armour_takes_it_off() {
     let (mut world, _db, _l) = servitor_world();
@@ -106,9 +103,8 @@ fn clicking_worn_pet_armour_takes_it_off() {
     );
 }
 
-/// Worn pet armour persists as `PET_EQUIP`, carried items as `PET` — and the
-/// slot survives the round trip, so a pet's armour comes back **on** rather
-/// than loose in its bag. This closes the deferral slice 8 left behind.
+/// The armor that a pet wears is stored as `PET_EQUIP` and the items it carries as `PET`,
+/// so the armor is still worn after loading.
 #[test]
 fn pet_equipment_round_trips_through_its_own_location() {
     let (mut world, _db, _l) = servitor_world();
@@ -219,17 +215,8 @@ fn a_hungry_pet_is_slow_until_it_eats() {
     assert_eq!(speeds(&world), (run_speed, attack_speed));
 }
 
-// ---------------------------------------------------------------------------
-// Reconnect resummon (slice 26)
-// ---------------------------------------------------------------------------
-
-/// **`RequestPetGetItem` (0x98) walks the pet to the item, then puts it in the
-/// pet's own bag.**
-///
-/// The two-stage shape is the point: the order only sets the errand, and the
-/// lift happens on a later think once the pet is within 36 units. A test that
-/// dropped the item under the pet's feet would pass without the walk ever
-/// working.
+/// `RequestPetGetItem` (0x98): the pet walks to the item and picks it up once it is within
+/// 36 units.
 #[test]
 fn a_pet_fetches_a_ground_item_into_its_own_bag() {
     use crate::game_loop::items::ground_items::{DropSource, spawn_ground_item};
@@ -298,8 +285,7 @@ fn a_pet_fetches_a_ground_item_into_its_own_bag() {
     );
 }
 
-/// **A starving pet refuses the errand and says why.** The one guard in this
-/// packet that sends a message rather than a bare `ActionFailed`.
+/// The player is told that the pet is too hungry.
 #[test]
 fn a_starving_pet_will_not_fetch() {
     use crate::game_loop::items::ground_items::{DropSource, spawn_ground_item};
@@ -308,7 +294,6 @@ fn a_starving_pet_will_not_fetch() {
     let collar = give_collar(&mut world);
     park_collar(&mut world, collar);
     let pet = summon_pet(&mut world, OWNER).unwrap();
-    // `isUncontrollable()` — the hunger gauge at zero.
     world.objects.get_component_mut::<PetOf>(&pet).unwrap().fed = 0;
     let item = spawn_ground_item(&mut world, 57, 100, 0, 10, 0, 0, 0, DropSource::Npc);
     drain(&mut rx);
@@ -332,10 +317,7 @@ fn a_starving_pet_will_not_fetch() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Item conditions on the pet window (`ItemTemplate.checkCondition` with the
-// **pet** as the effector).
-// ---------------------------------------------------------------------------
+// Conditions of the items that a pet can wear.
 
 /// A pet armour gated on a category, the way every real one is.
 fn register_gated_pet_armor(world: &mut World, category: &str) {
@@ -370,9 +352,8 @@ fn pet_wears(world: &World, item_object_id: i32) -> bool {
         .is_some()
 }
 
-/// `ConditionCategoryType` reads `Creature.getId()`, which for a summon is its
-/// **npc** id — not the owner's class id. That is the whole mechanism behind
-/// `categoryType="STRIDER"` on a saddle: the wearer is the pet.
+/// The condition checks the NPC id of the pet, for example `categoryType="STRIDER"` on a
+/// saddle.
 #[test]
 fn pet_gear_is_gated_on_the_pets_own_species() {
     let (mut world, _db, _l) = servitor_world();
@@ -403,9 +384,8 @@ fn pet_gear_is_gated_on_the_pets_own_species() {
     let _ = pet_oid;
 }
 
-/// `RequestPetUseItem.useItem` refuses an equippable item that carries **no**
-/// conditions at all: pet gear is defined by being gated. Without this leg the
-/// pet window would happily wear a player's helmet.
+/// All pet equipment has a condition. Without this rule, a pet could wear the helmet of a
+/// player.
 #[test]
 fn an_ungated_equippable_item_is_not_pet_gear() {
     let (mut world, _db, _l) = servitor_world();
@@ -464,8 +444,7 @@ fn a_summoned_pet_sheds_gear_that_belonged_to_another_species() {
     );
 }
 
-/// `for_npc` is Java's **first** gate on the pet window — 508 items declare it,
-/// and anything else is refused before the conditions are even looked at.
+/// `for_npc` is checked before the conditions.
 #[test]
 fn only_a_for_npc_item_reaches_the_pet_at_all() {
     let (mut world, _db, _l) = servitor_world();

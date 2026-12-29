@@ -1,10 +1,8 @@
-//! The Seven Signs dungeons: the necropolises (Seal of Avarice) and the
-//! catacombs (Seal of Gnosis). CT_0 `DungeonGatekeeper`, the
-//! `_isIn7sDungeon` checks of `Player`, `SevenSigns.teleLosingCabalFromDungeons`
-//! and the summon check of `SummonRequestHolder`.
+//! The dungeons of the Seven Signs: the necropolises (Seal of Avarice) and the catacombs
+//! (Seal of Gnosis), and who may be in them.
 
-use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::npc::teleporter;
 use crate::model::Player;
 use crate::model::npc::Npc;
@@ -36,9 +34,9 @@ fn is_gatekeeper(world: &World, npc: i32) -> bool {
         .is_some_and(|t| t.type_name == "DungeonGatekeeper")
 }
 
-/// `DungeonGatekeeper.onBypassFeedback`: `necro <n>` and `cata <n>` enter,
-/// `exit <n>` leaves, `goto <n>` moves inside; `<n>` is a location of the
-/// gatekeeper's `OTHER` teleport list. Returns false for anything else.
+/// Handles the links of a gatekeeper: `necro <n>` and `cata <n>` to enter, `exit <n>` to
+/// leave and `goto <n>` to move inside. The number is a place on its teleport list. Returns
+/// false for anything else.
 pub(crate) fn npc_bypass(
     world: &mut World,
     client_id: u32,
@@ -83,7 +81,6 @@ pub(crate) fn npc_bypass(
         v if v.starts_with("goto") => None,
         _ => return false,
     };
-    // Java's `Integer.parseInt` throws on a bad location: nothing happens.
     let Some(location) = location else {
         return true;
     };
@@ -94,9 +91,9 @@ pub(crate) fn npc_bypass(
     true
 }
 
-/// `DungeonGatekeeper.canEnter`: during the competition, any signed player;
-/// afterwards, a signed player whose side holds the seal, or anyone signed
-/// while nobody holds it; during the recruitment, everyone.
+/// Who may enter. During the competition this is everyone who has signed up. Afterwards it
+/// is the side that holds the seal, or everyone who signed up if nobody holds it. While
+/// players sign up, everyone may enter.
 pub(crate) fn can_enter(world: &World, player: i32, seal: Seal) -> bool {
     let state = &world.seven_signs;
     let player_cabal = state.player_cabal(player);
@@ -142,45 +139,23 @@ fn send_to_town(world: &mut World, player: i32, message: &str) {
     helpers::send_message_to_player(world, player, message);
 }
 
-/// `Player.onPlayerEnter`'s Seven Signs check.
 pub(crate) fn on_enter_world(world: &mut World, player: i32) {
     if let Some(message) = must_leave(world, player) {
         send_to_town(world, player, message);
     }
 }
 
-/// `SevenSigns.teleLosingCabalFromDungeons`, at every period change.
-///
-/// Kept from CT_0: outside the results and the seal validation it sends out
-/// the players who *have* signed up, the opposite of the login check (Java
-/// tests the side for not being empty), with the "not signed" message. A
-/// player with no row at all is sent out too.
+/// Sends out the players who may not be in a dungeon, at every change of the period.
 pub(crate) fn send_losers_out(world: &mut World) {
-    let players = super::online_players(world);
-    let state = &world.seven_signs;
-    let after_competition = state.is_seal_validation() || state.is_results();
-    let winner = state.leading_cabal();
-    let leaving: Vec<(i32, &'static str)> = players
-        .into_iter()
-        .filter(|&player| !helpers::is_gm(world, player) && is_in_dungeon(world, player))
-        .filter_map(|player| {
-            let row = world.seven_signs.players.get(&player);
-            if after_competition {
-                let on_winning_side = row.is_some_and(|r| r.cabal == winner);
-                (!on_winning_side).then_some((player, SENT_OUT_FOR_VALIDATION))
-            } else {
-                let signed = row.is_some_and(|r| r.cabal != Cabal::None);
-                (row.is_none() || signed).then_some((player, SENT_OUT_UNSIGNED))
-            }
-        })
-        .collect();
-    for (player, message) in leaving {
-        send_to_town(world, player, message);
+    for player in super::online_players(world) {
+        if let Some(message) = must_leave(world, player) {
+            send_to_town(world, player, message);
+        }
     }
 }
 
-/// `SummonRequestHolder.checkSummonTargetStatus`'s Seven Signs part: from
-/// inside a dungeon, a player may only summon someone who could be there.
+/// Whether a player in a dungeon cannot summon the target, because the target may not be
+/// there.
 pub(crate) fn blocks_summon(world: &World, summoner: i32, target: i32) -> bool {
     if !is_in_dungeon(world, summoner) {
         return false;

@@ -1,15 +1,11 @@
-//! `/admin/logs` — log search (`docs/MONITORING.md` §6). Admin-only, like the
-//! rest of `/admin`: every handler starts with `require_admin`.
+//! `/admin/logs`: log search (`docs/MONITORING.md` §6). Every handler starts with
+//! `require_admin`.
 //!
-//! Each service's files are searched where they are: the dashboard's own
-//! in-process, the game and login servers' by the server itself, asked over
-//! its monitor channel. So a request validates here, for a clear 400, and
-//! again on the server, which does not take the dashboard's word for it.
+//! Each server searches its own files. The request is checked here to give a clear 400, and
+//! again on that server.
 //!
-//! **Audit logs hold player chat and IP addresses**, so every search writes a
-//! `gmaudit` record naming the admin and what they searched for — reading
-//! someone's chat is exactly the kind of action that needs attribution
-//! (DASHBOARD.md §16.5).
+//! Audit logs hold player chat and addresses, so every search writes a `gmaudit` record
+//! with the admin and the search text (DASHBOARD.md §16.5).
 
 use std::sync::Arc;
 
@@ -93,9 +89,8 @@ pub struct SearchQuery {
     pub cursor: Option<String>,
 }
 
-/// The query with its defaults filled in and this dashboard's budget
-/// attached — what a server is sent — and, validated, what a local search
-/// runs.
+/// Fills in the defaults and the limits of this dashboard. The result is sent to a server
+/// or used for a local search.
 fn resolve(
     q: &SearchQuery,
     now: i64,

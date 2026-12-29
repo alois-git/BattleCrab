@@ -3,9 +3,6 @@
 
 use super::*;
 
-/// `//show_characters` and `//character_info` render HTML windows (Java
-/// `listCharacters`/`showCharacterInfo`), not text lines: the regression the
-/// user flagged.
 #[test]
 fn admin_editchar_info_commands_use_html() {
     let (mut world, ..) = admin_world();
@@ -60,8 +57,6 @@ fn admin_editchar_info_commands_use_html() {
         !info.contains("%name%") && !info.contains("%level%"),
         "charinfo tokens replaced"
     );
-    // Java `gatherCharacterInfo` shows the target's live client IP (the fixture
-    // connects everyone from 127.0.0.1) — the port used to hardcode "N/A".
     assert!(
         info.contains("127.0.0.1"),
         "charinfo shows the client IP, got: {info}"
@@ -70,9 +65,6 @@ fn admin_editchar_info_commands_use_html() {
         info.contains("admin_find_ip 127.0.0.1"),
         "the IP is a working find_ip link"
     );
-    // `%protocol%` — Java's `client.getProtocolVersion()`. It lives on the
-    // connection, so the game thread only has it because the handshake
-    // forwards a `NetEvent::ProtocolVersion`; the port used to hardcode 0.
     world.protocol_versions.insert(1, 746);
     on_packet(
         &mut world,
@@ -176,8 +168,6 @@ fn admin_kick_disconnects_target() {
     );
 }
 
-/// `//add_exp_sp <exp> <sp>` grants exp and sp to the targeted player (driving
-/// level-up). Java requires a player target, so the GM targets itself here.
 #[test]
 fn admin_add_exp_sp_grants_to_target() {
     let (mut world, ..) = admin_world();
@@ -192,10 +182,8 @@ fn admin_add_exp_sp_grants_to_target() {
     assert_eq!(p.sp, 500, "sp granted");
 }
 
-/// Picking a name off the `//show_characters` roster leaves the GM *targeting*
-/// that character (Java `showCharacterInfo`'s `activeChar.setTarget(player)`),
-/// so the `charinfo.htm` buttons that follow — `Lv/Exp/Sp` first among them —
-/// act on him instead of answering INVALID_TARGET.
+/// The buttons of `charinfo.htm` act on the target, so picking a name from the list must
+/// select that character.
 #[test]
 fn admin_character_info_by_name_sets_target() {
     let (mut world, ..) = admin_world();
@@ -241,8 +229,6 @@ fn admin_character_info_by_name_sets_target() {
     );
 }
 
-/// `//add_exp_sp` with no player target is refused (Java `INVALID_TARGET`),
-/// not silently applied to the GM.
 #[test]
 fn admin_add_exp_sp_without_target_is_invalid() {
     let (mut world, ..) = admin_world();
@@ -289,11 +275,8 @@ fn admin_set_and_add_level() {
     );
 }
 
-/// `AdminLevel`'s accept range for `//set_level`: `1..=ExperienceData
-/// .getMaxLevel()`, narrowed to `MaxSubclassLevel` while a subclass is active.
-/// A value outside it is refused with the usage line and nothing changes;
-/// **inside** it, `setLevel`'s own clamp still applies — which is why asking
-/// for the top of the range (81) lands on 80.
+/// The accepted range is 1 to 81, or up to `MaxSubclassLevel` while a subclass is active.
+/// Level 81 becomes 80.
 #[test]
 fn admin_set_level_refuses_past_the_cap_and_clamps_at_it() {
     let (mut world, ..) = admin_world();
@@ -502,7 +485,6 @@ fn admin_editchar_field_setters() {
 
     on_packet(&mut world, 1, build_admin("setkarma 500"));
     assert_eq!(p(&world).karma, 500);
-    // CT_0 `setTargetKarma` refuses a negative value.
     on_packet(&mut world, 1, build_admin("setkarma -5"));
     assert_eq!(p(&world).karma, 500);
     on_packet(&mut world, 1, build_admin("nokarma"));
@@ -561,10 +543,8 @@ fn admin_setclass_changes_class() {
     assert_eq!(p.base_class_id, 1);
 }
 
-/// `//setclass` to an advanced class recalculates the skill set: with
-/// `AutoLearnSkills`, the target gains the new class's reachable skills —
-/// including ancestor-tier and common (Expertise) skills through the complete
-/// class tree — not just the base-class ones.
+/// With `AutoLearnSkills` the target also gets the skills of the earlier classes and the
+/// common ones.
 #[test]
 fn admin_setclass_grants_advanced_class_skills() {
     let (mut world, ..) = admin_world();
@@ -608,8 +588,6 @@ fn admin_setclass_rejects_unknown() {
     );
 }
 
-/// `//remove_exp_sp <exp> <sp>` subtracts from the targeted player (the GM
-/// targets itself, matching Java's required player target).
 #[test]
 fn admin_remove_exp_sp_reduces() {
     let (mut world, ..) = admin_world();
@@ -656,8 +634,8 @@ fn admin_kick_non_gm_disconnects_players() {
     assert!(world.clients.contains_key(&1), "GM stays connected");
 }
 
-/// `//setparam pAtk <v>` fixes the target's P.Atk to `v` (Java `addFixedValue`);
-/// `//unsetparam pAtk` restores the computed value.
+/// `//setparam` fixes the final value of a stat. `//unsetparam` returns to the computed
+/// one.
 #[test]
 fn admin_setparam_fixes_and_clears_a_stat() {
     let (mut world, ..) = admin_world();
@@ -715,8 +693,7 @@ fn admin_setparam_fixes_and_clears_a_stat() {
     );
 }
 
-/// Java `setClassId` drops hennas the **new** class may not wear — outright,
-/// with no refund, because the character never asked to remove them.
+/// A dye that the new class may not wear is removed without a refund.
 #[test]
 fn setclass_drops_a_dye_the_new_class_cannot_wear() {
     use model::components::skills::HennaSlots;
@@ -725,9 +702,7 @@ fn setclass_drops_a_dye_the_new_class_cannot_wear() {
     world.data.player_templates = dist::player_templates_owned();
     let _rx = ingame_player_access(&mut world, 1, 7140, 100);
 
-    // Find a dye this dist restricts, and a class that may not wear it. Driven
-    // off `list_for_class`: a dye that some class can wear and another cannot is
-    // exactly the case the removal exists for.
+    // Finds a dye that some class may not wear.
     let (dye_id, forbidden_class) = (0..88)
         .filter(|c| world.data.player_templates.get(*c).is_some())
         .find_map(|allowed_class| {
@@ -764,9 +739,6 @@ fn setclass_drops_a_dye_the_new_class_cannot_wear() {
 // `//zone_visual` / `//zone_visual_clear` (measured-gaps row 16)
 // ---------------------------------------------------------------------------
 
-/// **`//rec` clamps like Java's setter** (GitHub #7). `Player.setRecomHave` is
-/// `Math.min(Math.max(value, 0), 255)`, so a GM typing a huge number lands on
-/// the cap rather than storing it verbatim.
 #[test]
 fn rec_clamps_to_the_java_range() {
     let (mut world, ..) = admin_world();
@@ -797,10 +769,6 @@ fn rec_clamps_to_the_java_range() {
     }
 }
 
-/// The main menu's "Find" button is `admin_find_character $qbox`. An empty box
-/// with a player targeted searches for *them*, the same quick-box fallback
-/// `//list_spawns` uses; with nothing targeted it still answers with Java's
-/// usage line and the full character list.
 #[test]
 fn find_character_with_an_empty_quick_box_uses_the_target() {
     let (mut world, ..) = admin_world();

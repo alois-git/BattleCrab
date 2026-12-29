@@ -156,7 +156,7 @@ mod tests {
         assert_eq!(tickets.posting_npc(5, 35010).unwrap().item_id, 4012);
     }
 
-    /// Every ticket item of the datapack can be used, and posts a real NPC.
+    /// Every ticket item can be used and posts an NPC that exists.
     #[test]
     fn tickets_match_the_items_and_npcs() {
         let tickets = MercenaryTickets::load_from(DIST_GAME);

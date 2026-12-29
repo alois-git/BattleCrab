@@ -1,6 +1,5 @@
-//! `ai/areas/DwarvenVillage/Toma` — Toma's chat window. The wandering
-//! lifecycle (spawn at boot, relocate every 30 minutes) lives in
-//! [`crate::game_loop::npc::area`]; this is only the first-talk hook.
+//! Toma's chat window. [`crate::game_loop::npc::area`] spawns him and moves him every 30
+//! minutes.
 
 use crate::game_loop::npc::area::TOMA;
 use crate::game_loop::quests::{QuestCtx, QuestScript};

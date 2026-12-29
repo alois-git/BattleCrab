@@ -88,10 +88,9 @@ fn check_level(world: &World, key: RoomKey, member: i32) -> Result<(), Refusal> 
     Ok(())
 }
 
-/// The teleport: takes the fee and brings the party into the hall.
-///
-/// The leader, the time and the size of the party are checked before anybody
-/// loses an offering, so that a member cannot destroy them by asking.
+/// Takes the fee and brings the party into the hall. The leader, the time and the size of
+/// the party are checked before anyone loses their offerings, so that a member cannot
+/// destroy them by asking.
 pub(super) fn enter(
     world: &mut World,
     key: RoomKey,
@@ -108,9 +107,10 @@ pub(super) fn enter(
         return Err(Refusal::Page("only_the_leader_applies"));
     }
     let party_id = party::command_channel::party_id_of(world, player);
-    let (Some(party_id), true) =
-        (party_id, members.len() as i32 >= world.cfg.feature.festival_min_players)
-    else {
+    let (Some(party_id), true) = (
+        party_id,
+        members.len() as i32 >= world.cfg.feature.festival_min_players,
+    ) else {
         return Err(Refusal::Page("party_too_small"));
     };
     for &member in &members {
@@ -145,7 +145,14 @@ pub(super) fn enter(
     let entered_at_ms = world.now_millis();
     for &member in &members {
         let room = (member == player).then_some(key);
-        memo::write(world, member, Memo { entered_at_ms, room });
+        memo::write(
+            world,
+            member,
+            Memo {
+                entered_at_ms,
+                room,
+            },
+        );
         memo::remove_rift_offer(world, member);
     }
     super::store_players_with_festival(world, &members, &[]);
@@ -220,7 +227,11 @@ fn highest_learned_magic_level(world: &World, player: i32) -> i32 {
         return 0;
     };
     let class_skills = book.0.iter().filter(|&(&id, &level)| {
-        world.data.skill_trees.skill_learn(class_id, id, level).is_some()
+        world
+            .data
+            .skill_trees
+            .skill_learn(class_id, id, level)
+            .is_some()
     });
     class_skills
         .filter_map(|(&id, &level)| world.data.skill_data.get(id, level))

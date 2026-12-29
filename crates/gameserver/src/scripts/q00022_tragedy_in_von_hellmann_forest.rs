@@ -1,8 +1,7 @@
-//! Tragedy in von Hellmann Forest (22) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00022_TragedyInVonHellmannForest/Q00022_TragedyInVonHellmannForest.java`.
+//! Quest 22: Tragedy in von Hellmann Forest.
 //!
-//! The Ghost of Priest and the Soul of the Well exist once for all players. Their
-//! timers belong to the NPC alone, so they also leave when their player is gone.
+//! The Ghost of Priest and the Soul of the Well exist once for all players. Their timers
+//! belong to the NPC alone, so they also leave when their player is gone.
 
 use std::sync::atomic::{AtomicI32, Ordering};
 
@@ -82,7 +81,13 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
     }
 
     fn talk_npcs(&self) -> &[i32] {
-        &[INNOCENTIN, TIFAREN, WELL, GHOST_OF_PRIEST, GHOST_OF_ADVENTURER]
+        &[
+            INNOCENTIN,
+            TIFAREN,
+            WELL,
+            GHOST_OF_PRIEST,
+            GHOST_OF_ADVENTURER,
+        ]
     }
 
     fn kill_npcs(&self) -> &[i32] {
@@ -161,7 +166,13 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
                             PRIEST_GHOST_NPC.store(ghost2, Ordering::Relaxed);
                             PRIEST_GHOST_CALLER.store(player, Ordering::Relaxed);
                             ctx.set_script_value_of(ghost2, player);
-                            ctx.start_script_timer("DESPAWN_GHOST2", 1000 * 120, ghost2, NO_PLAYER, false);
+                            ctx.start_script_timer(
+                                "DESPAWN_GHOST2",
+                                1000 * 120,
+                                ghost2,
+                                NO_PLAYER,
+                                false,
+                            );
                             let text = format!("Did you call me, {}?", ctx.player_name());
                             ctx.broadcast_npc_text(ghost2, &text);
                         }
@@ -312,7 +323,9 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
                     if ctx.has_quest_items(&[CROSS_OF_EINHASAD]) {
                         match priest_ghost_caller(ctx) {
                             None => htmltext = "31334-17.htm".into(),
-                            Some(caller) if caller == ctx.player => htmltext = "31334-15.htm".into(),
+                            Some(caller) if caller == ctx.player => {
+                                htmltext = "31334-15.htm".into()
+                            }
                             Some(_) => {
                                 htmltext = "31334-16.htm".into();
                                 ctx.set_cond(6, false);

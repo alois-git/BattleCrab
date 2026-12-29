@@ -1,7 +1,4 @@
-//! Hero chat — `handlers/chathandlers/ChatHeroVoice` (`%`). The channel sat
-//! unported behind the datapack blind spot the chat module header describes:
-//! `//sethero` granted the flag, but every hero line was silently dropped at
-//! dispatch.
+//! The chat channel of the heroes (`%`).
 
 use super::*;
 use crate::enums::ChatType;
@@ -26,10 +23,7 @@ fn two_players(
     (speaker, listener)
 }
 
-/// The user-visible bug this file exists for: `//sethero` used to grant the
-/// flag while the channel handler didn't exist, so a freshly-made hero typed
-/// into the void. The line must now reach every online player — speaker
-/// included, distance ignored.
+/// The line reaches everyone at any distance, including the hero.
 #[test]
 fn a_heros_line_reaches_every_online_player() {
     let (mut world, ..) = test_world();
@@ -57,7 +51,7 @@ fn a_heros_line_reaches_every_online_player() {
     );
     assert!(
         drain(&mut rx).iter().any(|p| p[0] == opcodes::CREATURE_SAY),
-        "the speaker hears their own line (Java broadcasts to all players)"
+        "the speaker hears their own line"
     );
 }
 
@@ -72,7 +66,6 @@ fn a_non_hero_is_refused_unless_the_cond_is_overridden() {
     drain(&mut listener_rx);
 
     chat::handle_say2(&mut world, 1, &hero_body("am I a hero?"));
-    // CT_0 `ChatHeroVoice`: `sendMessage("Only Heroes can enter the Hero channel.")`.
     let refusal: Vec<String> = drain(&mut rx)
         .iter()
         .filter_map(|p| sysmsg_text(p))
@@ -97,15 +90,11 @@ fn a_non_hero_is_refused_unless_the_cond_is_overridden() {
     );
 }
 
-/// `canUseHeroVoice()` — the one chat channel this dist rate-limits. A second
-/// line inside the 100-tick window is refused with Java's literal
-/// `sendMessage` line (SM `S1_2`, not a prohibition SystemMessage) and
-/// reaches nobody; once the window rolls over the channel opens again.
+/// A hero may write once in 100 ticks (10 s).
 #[test]
 fn the_ten_second_window_refuses_a_second_line() {
     let (mut world, ..) = test_world();
-    // The fixture ships with every protector off (see `test_world`); this test
-    // is *about* the protector, so load the real dist config back in.
+    // The test world has no limits, so the real ones are loaded.
     world.cfg.flood_protector =
         crate::config::flood_protector::FloodProtectorsConfig::load_from(crate::data::DIST_GAME);
     let (mut rx, mut listener_rx) = two_players(&mut world);

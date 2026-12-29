@@ -47,8 +47,8 @@ fn schedule_chatter(world: &mut World, owner: i32) {
         .schedule(next_tick, ScheduledTask::SinEaterTalk { owner });
 }
 
-/// The chatter goes on for as long as the owner has any summon. CT_0 does not
-/// check which one, so a summon that replaces the Sin Eater takes over its lines.
+/// The Sin Eater talks as long as the owner has any summon. A summon that replaces her
+/// continues her lines.
 pub(crate) fn handle_chatter(world: &mut World, owner: i32) {
     let is_current_timer = world
         .objects

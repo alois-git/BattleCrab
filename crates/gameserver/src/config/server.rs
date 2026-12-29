@@ -1,43 +1,17 @@
-//! `Server.ini`, `Database.ini` and `Threads.ini` — CT_0's `ServerConfig`,
-//! `DatabaseConfig` and `ThreadConfig`.
+//! `Server.ini`, `Database.ini` and `Threads.ini`.
 //!
-//! # Keys with no field here, and why each one has none
-//!
-//! * **`Driver`** (Database.ini) — a JDBC driver class name. This server picks
-//!   the backend from the `URL` scheme (`commons::db`), so there is no class
-//!   to name.
-//! * **`MySqlBinLocation`** (Database.ini) — where `mysqldump` lives. There is
-//!   no MySQL here, and `BackupDatabase` is `False` besides.
-//! * **`KickMissingHWID`** (False) and **`MaxPlayersPerHWID`** (0) — both gate
-//!   on `client.getHardwareInfo()`, which is only ever set by
-//!   `RequestHardWareInfo`, an Ex packet this chronicle's client does not
-//!   send. With no fingerprint to compare, and both keys off, they are inert
-//!   in Java too.
-//! * **`PrecautionaryRestartCpu`** (True) and **`PrecautionaryRestartMemory`**
-//!   (False) — read only by `PrecautionaryRestartManager`, which `GameServer`
-//!   creates only when `PrecautionaryRestartEnabled` is set. That key is
-//!   **False** in the dist, so neither value is ever read. The three keys that
-//!   *are* fields below (`PrecautionaryRestartEnabled`/`Percentage`/`Delay`)
-//!   are carried so that switching it on is a change in one place.
-//! * **`PrecautionaryRestartChecks`** (True) — assigned to a field that nothing
-//!   reads, in Java as much as here.
+//! These keys have no effect: `Driver`, `MySqlBinLocation`, `KickMissingHWID`,
+//! `MaxPlayersPerHWID`, `PrecautionaryRestartCpu`, `PrecautionaryRestartMemory` and
+//! `PrecautionaryRestartChecks`.
 
 use commons::config::PropertiesParser;
 
-/// Matches Java's constant, and is **datapack-relative**: `Config::load_from`
-/// joins it onto the datapack root.
-///
-/// Unlike the Java server (whose start scripts `cd` into `dist/game`), this one
-/// does not change its working directory. Datapack-relative ini values —
-/// `ScriptRoot`, `GeoDataPath`, `BackupPath` — are resolved against that root
-/// as the config is parsed. The SQLite `URL` is deliberately not among them:
-/// it resolves against the *executable's* directory (`commons::db`), because
-/// the database is shared with the login server and so must be addressed
-/// neither relative to this server's datapack nor to its working directory.
+/// The path is relative to the data directory, and so are `ScriptRoot`, `GeoDataPath` and
+/// `BackupPath`. The SQLite `URL` is relative to the executable instead, because the login
+/// server uses the same database.
 pub const SERVER_CONFIG_FILE: &str = "config/Server.ini";
-/// CT_0 `DatabaseConfig`: the connection string and pool size.
 pub const DATABASE_CONFIG_FILE: &str = "config/Database.ini";
-/// CT_0 `ThreadConfig`: the Java thread-pool sizes, kept for parity.
+/// The pool sizes in this file are only written to the log.
 pub const THREADS_CONFIG_FILE: &str = "config/Threads.ini";
 
 #[derive(Debug, Clone, Default)]
@@ -67,13 +41,12 @@ pub struct ServerConfig {
 
     // Protocol.
     pub protocol_list: Vec<i32>,
-    /// Bitmask from `getServerTypeId` (Classic = 0x400). `KeyPacket` sends the
-    /// `isClassic` flag as `(server_list_type & 0x400) == 0x400`.
+    /// A set of flags. The flag 0x400 tells the client that this is a Classic server.
     pub server_list_type: i32,
     pub server_list_age: i32,
     pub server_list_bracket: bool,
 
-    // Thread pools (kept for parity/logging; the Rust runtime sizes itself).
+    // The thread pools of `Threads.ini`. They are only written to the log.
     pub scheduled_thread_pool_size: i32,
     pub instant_thread_pool_size: i32,
 
@@ -115,7 +88,7 @@ impl ServerConfig {
             accept_alternate_id: p.get_bool("AcceptAlternateID", true),
             database_url: db.get_string(
                 "URL",
-                "jdbc:sqlite:interlude_classic.db?journal_mode=WAL&busy_timeout=5000",
+                "jdbc:sqlite:battlecrab.db?journal_mode=WAL&busy_timeout=5000",
             ),
             database_max_connections: db.get_int("MaximumDatabaseConnections", 100).max(1) as u32,
             backup_database: db.get_bool("BackupDatabase", false),
@@ -140,15 +113,14 @@ impl ServerConfig {
     }
 }
 
-/// Split on `sep` and parse the trimmed pieces as ints, skipping non-numeric
-/// entries (mirrors Java's per-token `NumberFormatException`/`isDigit` skip).
+/// Entries that are not numbers are skipped.
 fn split_ints(s: &str, sep: char) -> Vec<i32> {
     s.split(sep)
         .filter_map(|tok| tok.trim().parse::<i32>().ok())
         .collect()
 }
 
-/// Port of `Config.getServerTypeId` — comma-separated type names → bitmask.
+/// Turns the names of the server types into one bit each.
 fn parse_server_type(types: &str) -> i32 {
     let mut server_type = 0;
     for c_type in types.split(',') {

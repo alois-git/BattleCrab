@@ -83,8 +83,6 @@ fn logout_stores_player_and_sends_leave_world() {
     );
 }
 
-/// An unexpected disconnect while in game persists the player too (Java
-/// `GameClient.onDisconnection` → `Disconnection.storeMe().deleteMe()`).
 #[test]
 fn disconnect_stores_ingame_player() {
     let (mut world, _db_tx, mut db_rx, _link_rx) = test_world();
@@ -97,10 +95,8 @@ fn disconnect_stores_ingame_player() {
     assert!(world.clients.is_empty());
 }
 
-/// A disconnect on the loading screen (after CharacterSelect, before
-/// EnterWorld) stores the character with its subclass skills, hennas and
-/// shortcuts. `store_player` rewrites those tables from the save, so leaving
-/// them out would wipe every subclass.
+/// Saving a character replaces its subclass skills, dyes and shortcuts. They must therefore
+/// be part of the save even before the player entered the world.
 #[test]
 fn a_loading_screen_disconnect_keeps_the_subclass_rows() {
     use crate::model::shortcut::{Shortcut, ShortcutType};

@@ -1,8 +1,6 @@
-//! Port of `data/xml/InitialShortcutData` — the shortcut panel a freshly
-//! created character starts with (`data/stats/players/initialShortcuts.xml`): global
-//! pages, per-classId pages, and the macro presets MACRO slots reference.
-//! Applied at character creation (`game_loop/client/lobby.rs`); persistence only —
-//! there's no in-world session to echo packets to at that point.
+//! The shortcuts a new character starts with (`data/stats/players/initialShortcuts.xml`):
+//! some for all classes, some for one class, and the macros they use. They are saved when
+//! the character is created (`game_loop/client/lobby.rs`).
 
 use std::collections::HashMap;
 
@@ -15,9 +13,8 @@ use crate::model::shortcut::{Macro, MacroCmd, MacroType, ShortcutType};
 
 pub const INITIAL_SHORTCUTS_FILE: &str = "data/stats/players/initialShortcuts.xml";
 
-/// One `<slot>` line — like Java's reuse of the `Shortcut` DTO but keeping
-/// the item *id* semantics explicit (ITEM entries hold an item id until
-/// creation resolves the created item's object id).
+/// One shortcut. For an item it holds the item id, which becomes the object id once the
+/// item is created.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct InitialShortcut {
     pub slot: i32,
@@ -68,8 +65,7 @@ impl InitialShortcutData {
             let event = reader.read_event();
             match event {
                 Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) => {
-                    // A self-closing element gets no End event — flush the
-                    // in-flight command at the bottom of this arm.
+                    // A tag without content has no end tag, so the command is added below.
                     let self_closing = matches!(event, Ok(Event::Empty(_)));
                     match e.name().as_ref() {
                         "shortcuts" => cur_class = Some(attr_i32(e, "classId")),
@@ -117,7 +113,6 @@ impl InitialShortcutData {
                             let kind = attr_str(e, "type")
                                 .map(|s| macro_type_of(&s))
                                 .unwrap_or(MacroType::None);
-                            // The Java `parseMacros` d1/d2 switch.
                             let (d1, d2) = match kind {
                                 MacroType::Skill => (
                                     attr_i32(e, "skillId").unwrap_or(0),
@@ -252,8 +247,8 @@ mod tests {
             .find(|s| s.page == 0 && s.slot == 10)
             .expect("sit slot");
         assert_eq!(sit.id, 0);
-        // The page-1 example MACRO slot parses too (its preset is disabled —
-        // creation drops it, `resolve_initial_shortcuts`).
+        // The macro on page 1 is read too. Its preset is disabled, so a new character does
+        // not get it.
         let macro_slot = data
             .global()
             .iter()
@@ -265,8 +260,7 @@ mod tests {
     #[test]
     fn loads_class_skill_pages() {
         let data = real();
-        // Human Mystic (10): Wind Strike (1177) slot 1, Self Heal (1216) slot 9
-        // (CT_0 stats/players/initialShortcuts.xml).
+        // Human Mystic (10): Wind Strike (1177) in slot 1 and Self Heal (1216) in slot 9.
         let mystic = data.for_class(10);
         let ws = mystic.iter().find(|s| s.slot == 1).expect("wind strike");
         assert_eq!(ws.kind, ShortcutType::Skill);
@@ -278,8 +272,7 @@ mod tests {
     #[test]
     fn disabled_macro_preset_is_skipped() {
         let data = real();
-        // The stock preset 10000 ships enabled="false" — Java's parseMacros
-        // skips it, so the MACRO slot referencing it resolves to nothing.
+        // Macro 10000 has `enabled="false"`, so the shortcut that uses it is left out.
         assert!(data.macro_preset(10000).is_none());
     }
 }

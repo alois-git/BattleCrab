@@ -1,5 +1,3 @@
-//! Raid-boss persistence (G21 slice 3): `DBSpawnManager` / `npc_respawns`.
-
 use super::*;
 
 use crate::db::NpcRespawnRow;
@@ -107,10 +105,8 @@ fn npc_respawn_delay(world: &World) -> u64 {
         .expect("a respawn was scheduled")
 }
 
-/// `DBSpawnManager.updateStatus`: `respawnMinDelay = getRespawnMinDelay() *
-/// RAID_MIN_RESPAWN_MULTIPLIER` (and the same for max) *before* the window is
-/// rolled — so halving the multipliers halves the wait. Only the DB-backed
-/// bosses go through that manager, which the sibling test below pins.
+/// The multipliers change the shortest and the longest respawn time before the time is
+/// rolled.
 #[test]
 fn raid_respawn_multipliers_scale_a_boss_window_before_it_is_rolled() {
     let respawn_delay_ticks = |mult: f64| {
@@ -202,7 +198,7 @@ fn boss_with_no_stored_row_spawns_at_full_hp_and_is_persisted() {
                 ..
             }
         )),
-        "a newly placed boss inserts its row (Java addNewSpawn storeInDb=true)"
+        "a newly placed boss inserts its row"
     );
 }
 
@@ -367,9 +363,6 @@ fn shutdown_flushes_living_boss_hp() {
         "the shutdown flush must write the boss's current HP"
     );
 }
-
-// ---------------------------------------------------------------------------
-// Real datapack.
 
 #[test]
 fn real_dist_flags_raid_bosses_as_db_save() {

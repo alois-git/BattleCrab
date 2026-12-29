@@ -6,7 +6,6 @@ use models::entity;
 use models::sea_orm::DatabaseConnection;
 use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
-/// The whole `clan_notices` table (Java `Clan.restoreNotice`).
 pub(crate) async fn load_clan_notices(db: &DatabaseConnection) -> Vec<(i32, bool, String)> {
     entity::clan_notices::Entity::find()
         .all(db)
@@ -32,9 +31,8 @@ pub(crate) async fn load_clans(db: &DatabaseConnection) -> Vec<crate::model::cla
             .unwrap_or_default();
         // Clan warehouse contents (`owner_id = clan_id`, `loc = "CLANWH"`).
         let wh_rows = load_items(db, clan_id).await;
-        // Clan skills (Java `Clan.restoreSkills`) — the main-pledge set
-        // (`sub_pledge_id = -2`); sub-unit skills aren't modelled, so other
-        // sub_pledge ids are ignored.
+        // Only the skills of the whole clan are loaded. Skills of single sub-pledges do not
+        // exist in the server.
         let skills = entity::clan_skills::Entity::find()
             .filter(entity::clan_skills::Column::ClanId.eq(clan_id))
             .filter(entity::clan_skills::Column::SubPledgeId.is_in([-2, 0]))
@@ -44,7 +42,6 @@ pub(crate) async fn load_clans(db: &DatabaseConnection) -> Vec<crate::model::cla
             .into_iter()
             .map(|s| (s.skill_id, s.skill_level))
             .collect();
-        // Rank → privilege-mask rows (Java `restoreRankPrivs`; rank -1 skipped).
         let rank_privs = entity::clan_privs::Entity::find()
             .filter(entity::clan_privs::Column::ClanId.eq(clan_id))
             .all(db)
@@ -54,7 +51,6 @@ pub(crate) async fn load_clans(db: &DatabaseConnection) -> Vec<crate::model::cla
             .map(|r| (r.rank, r.privs))
             .filter(|&(rank, _)| rank != -1)
             .collect();
-        // Sub-pledges (Java `Clan.restoreSubPledges`).
         let sub_pledges: std::collections::HashMap<i32, crate::model::clan::SubPledge> =
             entity::clan_subpledges::Entity::find()
                 .filter(entity::clan_subpledges::Column::ClanId.eq(clan_id))
@@ -80,7 +76,6 @@ pub(crate) async fn load_clans(db: &DatabaseConnection) -> Vec<crate::model::cla
             level: row.clan_level.unwrap_or(0),
             reputation_score: row.reputation_score,
             castle_id: row.has_castle.unwrap_or(0),
-            blood_alliance_count: row.blood_alliance_count,
             char_penalty_expiry_time: row.char_penalty_expiry_time,
             dissolving_expiry_time: row.dissolving_expiry_time,
             rank_privs,
@@ -115,15 +110,12 @@ pub(crate) async fn load_clans(db: &DatabaseConnection) -> Vec<crate::model::cla
     }
     out
 }
-/// `ClanTable.restoreClanWars`' query — `SELECT clan1, clan2 FROM
-/// clan_wars` (ids in the varchar columns, as Java writes them). Rows naming a
-/// clan that no longer exists are dropped by `wars::restore_clan_wars`.
+/// The clan wars. Wars with a clan that no longer exists are dropped later by
+/// `wars::restore_clan_wars`.
 pub(crate) async fn load_clan_wars(
     db: &DatabaseConnection,
 ) -> Vec<crate::model::clan::ClanWarDeclaration> {
-    // `clan1`/`clan2` are `varchar(35)` holding clan ids, so the stored values
-    // are text. Java reads them with `rset.getInt`, which coerces; the parse
-    // here is that coercion.
+    // The columns `clan1` and `clan2` hold the clan ids as text.
     fn id(raw: &str) -> i32 {
         raw.trim().parse().unwrap_or(0)
     }
@@ -138,7 +130,7 @@ pub(crate) async fn load_clan_wars(
         })
         .collect()
 }
-/// `CrestTable.load` — every stored crest bitmap (`crests` table).
+/// Every stored crest.
 pub(crate) async fn load_crests(db: &DatabaseConnection) -> Vec<crate::model::clan::Crest> {
     entity::crests::Entity::find()
         .all(db)

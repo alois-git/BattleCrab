@@ -1,5 +1,4 @@
-//! Gatekeeper's Favor (297) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00297_GatekeepersFavor/Q00297_GatekeepersFavor.java`.
+//! Quest 297: Gatekeeper's Favor.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -50,7 +49,11 @@ impl QuestScript for Q00297GatekeepersFavor {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        if ctx.has_qs() && event == "30540-03.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
+        if ctx.has_qs()
+            && event == "30540-03.htm"
+            && ctx.is_created()
+            && ctx.player_level() >= MIN_LEVEL
+        {
             ctx.start_quest();
         }
         Some(event.to_string())
@@ -61,7 +64,12 @@ impl QuestScript for Q00297GatekeepersFavor {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30540-01.htm" } else { "30540-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30540-01.htm"
+                } else {
+                    "30540-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 if ctx.is_cond(1) {

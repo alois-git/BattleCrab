@@ -1,5 +1,4 @@
-//! Revenge of the Redbonnet (291) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00291_RevengeOfTheRedbonnet/Q00291_RevengeOfTheRedbonnet.java`.
+//! Quest 291: Revenge of the Redbonnet.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -54,7 +53,11 @@ impl QuestScript for Q00291RevengeOfTheRedbonnet {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        if ctx.has_qs() && event == "30553-03.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
+        if ctx.has_qs()
+            && event == "30553-03.htm"
+            && ctx.is_created()
+            && ctx.player_level() >= MIN_LEVEL
+        {
             ctx.start_quest();
         }
         Some(event.to_string())
@@ -65,7 +68,12 @@ impl QuestScript for Q00291RevengeOfTheRedbonnet {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30553-01.htm" } else { "30553-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30553-01.htm"
+                } else {
+                    "30553-02.htm"
+                }
+                .into();
             }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "30553-04.htm".into(),

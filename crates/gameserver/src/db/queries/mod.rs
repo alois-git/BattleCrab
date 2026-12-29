@@ -1,5 +1,5 @@
-//! The `load_*` readers and the handful of writers they sit beside — the
-//! only place that speaks sea-orm. Split by the same domains as `commands`.
+//! The functions that read from the database, and a few that write. They are split in the
+//! same way as `commands`.
 
 pub(super) mod account;
 pub(super) mod character_load;
@@ -26,8 +26,8 @@ use models::sea_orm::sea_query::OnConflict;
 use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 use tracing::warn;
 
-/// `characters.createDate` is a `date` column SQLite fills with `date('now')`;
-/// the entity carries it as text, so the value is formatted here.
+/// The database would fill this column itself. The entity has it as text, so it is written
+/// here.
 pub(super) fn today() -> String {
     commons::util::format_date(now_millis())
 }
@@ -41,17 +41,14 @@ pub(super) async fn insert_or_warn<A: ActiveModelTrait>(
         warn!("DB thread: insert failed: {e}");
     }
 }
-/// Logs a failed fire-and-forget write, the way the old `exec` helper did.
-///
-/// The DB thread must not stop for one bad statement: the game thread has
-/// already applied the change in memory and is not waiting for a reply.
+/// Logs a failed write. The game thread has already applied the change in memory and does
+/// not wait for a reply.
 pub(crate) fn warn_err<T>(res: Result<T, DbErr>) {
     if let Err(e) = res {
         warn!("DB thread: query failed: {e}");
     }
 }
-/// Rewrites the augmentations of item rows that were just stored (CT_0
-/// `Item.updateItemAttributes` / `removeAugmentation` on `item_augmentations`).
+/// Saves the augmentations of items that were just stored.
 pub(crate) async fn store_item_augmentations(
     db: &impl models::sea_orm::ConnectionTrait,
     items: &[ItemRow],

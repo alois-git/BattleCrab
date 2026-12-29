@@ -4,8 +4,7 @@ use super::read_html;
 use super::send_cb_html;
 use crate::world::World;
 use tracing::warn;
-/// Port of `HomepageBoard.parseCommunityBoardCommand` (`_bbslink`): serve the
-/// static `homepage.html` verbatim (a plain retail page, no navigation inject).
+/// `_bbslink`: shows the static homepage.
 pub(super) fn show_homepage(world: &World, client_id: u32) {
     let Some(html) = read_html(world, client_id, "data/html/CommunityBoard/homepage.html") else {
         warn!("CommunityBoard: missing html [homepage.html].");
@@ -14,9 +13,7 @@ pub(super) fn show_homepage(world: &World, client_id: u32) {
     send_cb_html(world, client_id, &html);
 }
 
-/// Port of `FavoriteBoard`'s `_bbsgetfav` branch: render `favorite.html` with
-/// one `favorite_list.html` row per stored favorite (newest first, the boot /
-/// insert order the mirror keeps). Java re-queries the DB; we render the mirror.
+/// `_bbsgetfav`: lists the player's favorites, the newest first.
 pub(super) fn show_favorites(world: &World, client_id: u32, object_id: i32) {
     let (Some(page), Some(row_tpl)) = (
         read_html(
@@ -47,12 +44,9 @@ pub(super) fn show_favorites(world: &World, client_id: u32, object_id: i32) {
     send_cb_html(world, client_id, &page.replace("%fav_list%", &list));
 }
 
-/// Port of `FavoriteBoard`'s `bbs_add_fav` branch: pop the last-navigated bypass
-/// (`title&bypass`, stored by `_bbshome`), insert it, then re-render the list
-/// (Java's `parseCommunityBoardCommand("_bbsgetfav")` callback).
+/// `bbs_add_fav`: saves the last visited page as a favorite, then shows the list again.
 pub(super) fn add_favorite(world: &mut World, client_id: u32, object_id: i32) {
     let Some((title, bypass)) = world.cb_last_bypass.remove(&object_id) else {
-        // Java logs "not a valid bypass" when nothing was queued; nothing to add.
         return;
     };
     let fav_id = world.next_fav_id;
@@ -77,8 +71,7 @@ pub(super) fn add_favorite(world: &mut World, client_id: u32, object_id: i32) {
     show_favorites(world, client_id, object_id);
 }
 
-/// Port of `FavoriteBoard`'s `_bbsdelfav_<id>` branch: drop the favorite by id
-/// (Java validates `Util.isDigit`), then re-render the list.
+/// `_bbsdelfav_<id>`: deletes a favorite, then shows the list again.
 pub(super) fn del_favorite(world: &mut World, client_id: u32, object_id: i32, command: &str) {
     let Some(fav_id) = command
         .strip_prefix("_bbsdelfav_")
@@ -97,8 +90,7 @@ pub(super) fn del_favorite(world: &mut World, client_id: u32, object_id: i32, co
     show_favorites(world, client_id, object_id);
 }
 
-/// Java `SimpleDateFormat("yyyy-MM-dd HH:mm:ss")` on `favAddDate` — the display
-/// string stored verbatim (matches SQL `CURRENT_TIMESTAMP` too).
+/// Formats as `yyyy-MM-dd HH:mm:ss`.
 pub(super) fn format_fav_date(millis: i64) -> String {
     let (year, month, day, hour, minute, second) =
         commons::util::civil_from_millis(crate::game_loop::time::wall_clock(millis));

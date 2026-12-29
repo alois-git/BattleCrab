@@ -1,11 +1,4 @@
-//! G34 S9 — the effects and conditions the *live-reachability* pass surfaced.
-//!
-//! The coverage census ranks its residue by "reachable", i.e. referenced
-//! anywhere in the datapack XML. Most of what that leaves is later-chronicle
-//! content the dist carries but this server can never hand a player. Ranking
-//! instead by what is genuinely obtainable — a spawned NPC, a drop off one, a
-//! buylist/multisell/recipe/quest reward — left a short list of real Interlude
-//! content, and these are its tests.
+//! Scrolls, potions and other item effects that players can really get.
 
 use super::*;
 use crate::game_loop;
@@ -66,7 +59,6 @@ fn clan_owning(id: i32, castle_id: i32) -> Clan {
         level: 5,
         reputation_score: 0,
         castle_id,
-        blood_alliance_count: 0,
         members: Vec::new(),
         skills: Default::default(),
         warehouse: Default::default(),
@@ -90,9 +82,7 @@ fn pos_of(world: &World, oid: i32) -> (i32, i32) {
     (x, y)
 }
 
-/// Scroll of Escape: Clan Hall (2040) sends the owner to the hall's
-/// `<ownerRestartPoint>` — the whole point of the scroll, and inert until S9
-/// because only `escapeType=TOWN` had an arm.
+/// Scroll of Escape: Clan Hall (2040) leads to the `<ownerRestartPoint>` of the hall.
 #[test]
 fn clan_hall_escape_lands_at_the_owned_halls_restart_point() {
     let (mut world, ..) = cast_test_world();
@@ -121,10 +111,7 @@ fn clan_hall_escape_lands_at_the_owned_halls_restart_point() {
     );
 }
 
-/// `getTeleToLocation` only returns early when it *resolves* a residence, so a
-/// clanless player burning a Scroll of Escape: Clan Hall is not left standing
-/// there — they take the town escape. Getting this wrong would make the scroll
-/// look broken rather than merely unhelpful.
+/// A player without a clan hall goes to the town instead.
 #[test]
 fn clan_hall_escape_falls_through_to_town_without_a_hall() {
     let (mut world, ..) = cast_test_world();
@@ -141,8 +128,8 @@ fn clan_hall_escape_falls_through_to_town_without_a_hall() {
     assert_eq!(pos_of(&world, CASTER), (5000, 6000), "town fallback");
 }
 
-/// Scroll of Escape: Castle (1830) — the owning clan's castle respawn, and the
-/// **chaotic** list instead once the player has karma.
+/// Scroll of Escape: Castle (1830) leads to the castle. A player with karma arrives at
+/// another place.
 #[test]
 fn castle_escape_honours_ownership_and_karma() {
     for (karma, expect) in [(0, (700, 800)), (5, (900, 1000))] {
@@ -206,8 +193,7 @@ fn dispel_all_strips_every_buff_but_spares_the_irreplacable_ones() {
     let (mut world, ..) = cast_test_world();
     let _rx = ingame_player(&mut world, CID, CASTER, 0, 0, 0);
 
-    // Two buffs: an ordinary one and one Java would keep (the port folds
-    // `<irreplacableBuff>` into `stay_after_death`).
+    // An ordinary buff, and one that stays after death.
     for (id, stays) in [(9401, false), (9402, true)] {
         let mut s = instant(id, SkillEffect::StatModifier(Default::default()));
         s.abnormal_type = format!("T{id}");
@@ -251,8 +237,7 @@ fn give_sp_credits_the_caster() {
     assert_eq!(after - before, 5_000, "the scroll's flat SP grant");
 }
 
-/// Java's guard is `effected.isAlikeDead()` — a corpse gets nothing, which
-/// also means the effector is not paid for casting at one.
+/// The caster gets nothing either.
 #[test]
 fn give_sp_pays_nothing_when_the_target_is_dead() {
     let (mut world, ..) = cast_test_world();
@@ -315,9 +300,8 @@ fn op_alignment_reads_the_casters_karma() {
 // Grow — the NPC swell on Might / Ultimate Buff / Berserker Spirit
 // ---------------------------------------------------------------------------
 
-/// `Grow.onStart` swells the cylinder, `onExit` puts it back. It is not merely
-/// cosmetic: the collision radius feeds every reach test, so a grown mob really
-/// does swing from further out.
+/// The collision radius counts for the reach, so a bigger monster also hits from further
+/// away.
 #[test]
 fn grow_swaps_the_npc_collision_cylinder_and_restores_it() {
     use crate::game_loop;
@@ -374,9 +358,8 @@ fn grow_swaps_the_npc_collision_cylinder_and_restores_it() {
 // TeleportToTarget — skill 4671, the Splendor mobs' gap-closer
 // ---------------------------------------------------------------------------
 
-/// The caster lands 25 units **behind** the target — the target's own heading,
-/// flipped. With the target facing +x (heading 0) that puts the caster 25 units
-/// *down* the x axis from it, not on top of it and not in front.
+/// The caster appears 25 units behind the target. The target looks along the x axis, so
+/// that is 25 units lower on it.
 #[test]
 fn teleport_to_target_puts_the_caster_behind_its_target() {
     let (mut world, ..) = cast_test_world();
@@ -398,11 +381,6 @@ fn teleport_to_target_puts_the_caster_behind_its_target() {
     // And the target itself has not moved — this is a dash, not a swap.
     assert_eq!(pos_of(&world, CASTER), (0, 0));
 }
-
-// ---------------------------------------------------------------------------
-// Row 18: the live tail after S9 — the appearance potions, the clan message
-// and the five conditions behind them.
-// ---------------------------------------------------------------------------
 
 /// `ChangeFace` / `ChangeHairStyle` / `ChangeHairColor` — the Facelifting, Hair
 /// Style Change and Dye potions, all Interlude items whose skills did nothing.

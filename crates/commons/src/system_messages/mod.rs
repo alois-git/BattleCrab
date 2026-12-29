@@ -1,15 +1,13 @@
 //! System messages: the ids the server sends and the values it sends with them.
 //!
-//! A system message on the wire is an id plus a list of typed parameters. The
-//! client owns everything else — the wording, the colour, the font — looked up
-//! in its own `SystemMsg*.dat`. That is why nothing here sends text: changing
-//! a string in [`generated::ALL`] changes nothing until the client table is
-//! rebuilt from it with `l2r-tools client-dat sync-messages`.
+//! The packet carries only an id and typed parameters. The client looks up the wording and
+//! the colour in its own `SystemMsg*.dat`. Changing a string in [`generated::ALL`]
+//! therefore changes nothing until the client file is rebuilt with `l2r-tools client-dat
+//! sync-messages`.
 //!
-//! [`generated`] is produced by `l2r-tools gen-messages` (`tools::msg_gen`)
-//! from the Java reference plus the client table. Messages that take
-//! parameters are types whose constructor takes exactly the right number of
-//! arguments; the rest are constants.
+//! [`generated`] is written by `l2r-tools gen-messages` (`tools::msg_gen`). A message with
+//! parameters is a type whose constructor takes the right number of arguments. The others
+//! are constants.
 //!
 //! ```ignore
 //! use commons::system_messages::generated::*;
@@ -18,62 +16,48 @@
 //! send(YOU_CANNOT_MOVE_WHILE_CASTING);
 //! ```
 //!
-//! # What is and is not checked
-//!
-//! The *number* of parameters is enforced, because it is derivable from the
-//! message name. Their *types* are not: `$s1` renders as whatever type byte it
-//! is sent with, so the same slot is an int in one call and an item in the
-//! next. `S` positions therefore take a [`SmValue`], and only `C` positions —
-//! which really are always names — are narrowed to [`Subject`].
+//! The compiler checks the number of parameters but not their types. The same `$s1` can be
+//! a number in one call and an item in the next, so an `S` position takes any [`SmValue`].
+//! A `C` position is always a name and takes a [`Subject`].
 
 pub mod generated;
 
-/// One parameter of a system message, as the packet carries it.
-///
-/// The discriminants are the client's `TYPE_*` values and are part of the wire
-/// format, not an internal choice.
+/// One parameter of a system message. The numbers are the client's `TYPE_*` values and are
+/// written to the packet.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SmParam {
-    /// `TYPE_TEXT` (0)
     Text(String),
-    /// `TYPE_INT_NUMBER` (1)
     Int(i32),
-    /// `TYPE_NPC_NAME` (2) — the writer adds the 1000000 the client expects.
+    /// The id of an NPC. The writer adds the 1000000 that the client expects.
     NpcName(i32),
-    /// `TYPE_ITEM_NAME` (3)
     ItemName(i32),
-    /// `TYPE_SKILL_NAME` (4)
-    SkillName { id: i32, level: i32 },
-    /// `TYPE_CASTLE_NAME` (5)
+    SkillName {
+        id: i32,
+        level: i32,
+    },
     CastleName(i32),
-    /// `TYPE_LONG_NUMBER` (6)
     Long(i64),
-    /// `TYPE_ZONE_NAME` (7) — the *client* resolves the region from the
-    /// coordinates; there is no server-side lookup.
-    ZoneName { x: i32, y: i32, z: i32 },
-    /// A player's name. CT_0's `addPcName` writes it as `TYPE_TEXT` (0): the
-    /// Interlude client has no separate player-name parameter.
+    /// A place. The client finds its name from the coordinates.
+    ZoneName {
+        x: i32,
+        y: i32,
+        z: i32,
+    },
+    /// A player's name. It is sent as `TYPE_TEXT` (0), because the Interlude client has no
+    /// separate type for player names.
     PlayerName(String),
-    /// `TYPE_SYSTEM_STRING` (13) — an id into `SysString*.dat`.
+    /// An id in the client's file `SysString*.dat`.
     SysString(i32),
 }
 
-/// A `$c<n>` slot: something with a name.
-///
-/// A bare name goes as [`SmParam::Text`], not [`SmParam::PlayerName`]. That
-/// looks wrong and is not: Java fills `$c1` with `addString(target.getName())`
-/// wherever the subject is whatever happened to be targeted — see
-/// `Formulas.calcMagicSuccess` for `S1_HAS_RESISTED_YOUR_S2`, the retail twin
-/// of our resist line. `PlayerName` is a different parameter type the client
-/// treats specially, and sending it where a plain string is expected stops the
-/// message rendering.
+/// The name for a `$c<n>` position. A plain name is sent as [`SmParam::Text`].
 #[derive(Clone, Debug)]
 pub enum Subject {
-    /// A name already resolved to text — what `$c1` normally carries.
+    /// A name as text, which is the usual case.
     Name(String),
-    /// `TYPE_PLAYER_NAME`, for the messages that genuinely want it.
+    /// For the few messages that need the type for player names.
     Player(String),
-    /// `TYPE_NPC_NAME`, resolved by the client from a template id.
+    /// The id of an NPC, whose name the client knows.
     Npc(i32),
 }
 
@@ -186,34 +170,24 @@ pub struct MessageInfo {
     pub id: i32,
     pub name: &'static str,
     pub text: &'static str,
-    /// `RRGGBBAA`.
-    ///
-    /// The dat itself stores the channels **B, G, R, A** — a colour written
-    /// `FF0000..` there draws blue, not red. Everything in Rust is RGBA and
-    /// the swap happens only where the file is read or written, so a colour
-    /// here reads the way it looks.
+    /// `RRGGBBAA`. The client file stores the channels as B, G, R, A. They are swapped only
+    /// where the file is read or written.
     pub color: &'static str,
     /// How many parameters the name implies.
     pub params: usize,
     /// Added by this server rather than shipped by the client.
     pub custom: bool,
-    /// `group` column, when this message dictates one.
+    /// The `group` column of the client file, if this message needs a certain one.
     ///
-    /// Together with [`Self::msg_type`] this picks how the client draws the
-    /// line. A `[none]`/`0` row renders in the default grey whatever the
-    /// colour column says, which is why a custom message needs to name the
-    /// class it belongs to rather than take the file's modal value.
+    /// Together with [`Self::msg_type`] it decides how the client draws the line. A row
+    /// with `[none]` and `0` is always grey, whatever its colour column says.
     pub group: Option<i32>,
     /// `type` column (`[damage]`, `[server]`, `[none]`, …), when dictated.
     pub msg_type: Option<&'static str>,
 }
 
-/// The `C<n>`/`S<n>` tokens in a message name, in the order they appear.
-///
-/// The name is the only description a message has of its own parameters, and
-/// Java's `parseMessageParameters` reads it exactly this way. Yields the kind
-/// byte (`b'C'` or `b'S'`) and the 1-based position it labels; a name mentions
-/// its tokens in sentence order, so the positions do not arrive sorted.
+/// The `C<n>` and `S<n>` tokens in a message name, as the letter (`b'C'` or `b'S'`) and its
+/// number. They come in the order of the name, so the numbers are not always sorted.
 pub fn param_tokens(name: &str) -> impl Iterator<Item = (u8, usize)> {
     let bytes = name.as_bytes();
     (0..bytes.len().saturating_sub(1)).filter_map(move |i| {
@@ -223,12 +197,12 @@ pub fn param_tokens(name: &str) -> impl Iterator<Item = (u8, usize)> {
     })
 }
 
-/// How many parameters a name implies — its highest `C<n>`/`S<n>`.
+/// How many parameters the message has, from the highest `C<n>` or `S<n>` in its name.
 pub fn arity(name: &str) -> usize {
     param_tokens(name).map(|(_, pos)| pos).max().unwrap_or(0)
 }
 
-/// Look a message up by id — for tooling and diagnostics, not the send path.
+/// Finds a message by its id, for tools.
 pub fn by_id(id: i32) -> Option<&'static MessageInfo> {
     generated::ALL.iter().find(|m| m.id == id)
 }
@@ -243,7 +217,7 @@ mod tests {
     use super::*;
 
     #[test]
-    // CT_0 Interlude has 2083 SystemMessageIds (Classic had ~5000).
+    // The Interlude client has 2083 system messages.
     fn the_table_is_populated_and_ids_are_unique() {
         assert!(generated::ALL.len() > 2000, "{}", generated::ALL.len());
         let mut ids: Vec<i32> = generated::ALL.iter().map(|m| m.id).collect();
@@ -294,12 +268,9 @@ mod tests {
         assert_eq!(sm.id, generated::YOU_CANNOT_MOVE_WHILE_CASTING.0);
     }
 
-    /// The custom debuff-feedback messages must survive regeneration.
-    /// A literal percent is `%%`: a single `%` starts a format escape and the
-    /// client mis-renders the line, which is what kept the debuff feedback
-    /// looking wrong. 26 of the 27 retail messages that use one double it —
-    /// the odd one out (`...to 100%. ...$s1%%...`) is inconsistent with
-    /// itself, so this holds only the messages we author to the rule.
+    /// A literal percent sign is written `%%`. A single `%` starts a format code, and the
+    /// client then shows the line wrong. Only our own messages are checked, because one of
+    /// the original ones breaks this rule.
     #[test]
     fn a_literal_percent_is_doubled_in_messages_we_author() {
         for m in generated::ALL.iter().filter(|m| m.custom) {

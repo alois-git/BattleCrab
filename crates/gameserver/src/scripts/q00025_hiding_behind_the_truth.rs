@@ -1,8 +1,6 @@
-//! Hiding Behind the Truth (25) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00025_HidingBehindTheTruth/Q00025_HidingBehindTheTruth.java`,
-//! with the rules of aCis `Q025_HidingBehindTheTruth` and C4.
+//! Quest 25: Hiding Behind the Truth.
 //!
-//! The gem box is in the bookshelf the player opens last. All three shelves serve the
+//! The gem box is in the bookshelf that the player opens last. All three shelves show the
 //! pages of 31535 for it.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -73,7 +71,9 @@ fn search_shelf(ctx: &mut QuestCtx) -> &'static str {
     let is_box_found = match ctx.cond() {
         6 if !ctx.is_set(GEM_BOX_SHELF) => {
             ctx.set_var(&searched_shelf_var(shelf), "1");
-            let all_searched = BOOKSHELVES.iter().all(|&s| ctx.get_int(&searched_shelf_var(s)) == 1);
+            let all_searched = BOOKSHELVES
+                .iter()
+                .all(|&s| ctx.get_int(&searched_shelf_var(s)) == 1);
             if all_searched {
                 ctx.set_var(GEM_BOX_SHELF, shelf.to_string());
                 for shelf in BOOKSHELVES {
@@ -86,7 +86,11 @@ fn search_shelf(ctx: &mut QuestCtx) -> &'static str {
         6..=8 => is_gem_box_shelf(ctx),
         _ => false,
     };
-    if is_box_found { "31535-02.htm" } else { "31533-02.htm" }
+    if is_box_found {
+        "31535-02.htm"
+    } else {
+        "31533-02.htm"
+    }
 }
 
 /// Triol's Pawn guards the box: one per bookshelf at a time, called again as often as
@@ -222,7 +226,12 @@ impl QuestScript for Q00025HidingBehindTheTruth {
             }
             "31535-03.htm" => {
                 let is_box_open = (6..=8).contains(&ctx.cond()) && is_gem_box_shelf(ctx);
-                htmltext = if is_box_open { touch_gem_box(ctx) } else { "31535-06.htm" }.into();
+                htmltext = if is_box_open {
+                    touch_gem_box(ctx)
+                } else {
+                    "31535-06.htm"
+                }
+                .into();
             }
             "31535-05.htm" => {
                 if ctx.is_cond(8) && is_gem_box_shelf(ctx) && ctx.has_quest_items(&[GEMSTONE_KEY]) {

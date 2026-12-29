@@ -1,65 +1,43 @@
-//! The third class sagas (Q070 to Q100). The 31 quests are the same but for
-//! their NPCs, items and places, which are the [`SagaData`] of the
-//! `q000NN_saga_*.rs` files.
+//! The quests for the third class (70 to 100). The 31 quests differ only in their NPCs,
+//! items and places, which are the [`SagaData`] of the `q000NN_saga_*.rs` files.
 //!
-//! The rules follow aCis `ThirdClassQuest`. The state of a fight is kept on its
-//! NPCs, never in the quest variables of the player: it is gone as soon as they
-//! are, whatever happened to the player or to the server.
+//! The rules follow aCis. The state of a fight is kept on its NPCs and never in the
+//! player's quest variables, so it ends when they are gone, whatever happened to the player
+//! or the server.
 
 use std::sync::Arc;
 
 use super::{
-    q00070_saga_of_the_phoenix_knight,
-    q00071_saga_of_evas_templar,
-    q00072_saga_of_the_sword_muse,
-    q00073_saga_of_the_duelist,
-    q00074_saga_of_the_dreadnought,
-    q00075_saga_of_the_titan,
-    q00076_saga_of_the_grand_khavatari,
-    q00077_saga_of_the_dominator,
-    q00078_saga_of_the_doomcryer,
-    q00079_saga_of_the_adventurer,
-    q00080_saga_of_the_wind_rider,
-    q00081_saga_of_the_ghost_hunter,
-    q00082_saga_of_the_sagittarius,
-    q00083_saga_of_the_moonlight_sentinel,
-    q00084_saga_of_the_ghost_sentinel,
-    q00085_saga_of_the_cardinal,
-    q00086_saga_of_the_hierophant,
-    q00087_saga_of_evas_saint,
-    q00088_saga_of_the_archmage,
-    q00089_saga_of_the_mystic_muse,
-    q00090_saga_of_the_storm_screamer,
-    q00091_saga_of_the_arcana_lord,
-    q00092_saga_of_the_elemental_master,
-    q00093_saga_of_the_spectral_master,
-    q00094_saga_of_the_soultaker,
-    q00095_saga_of_the_hell_knight,
-    q00096_saga_of_the_spectral_dancer,
-    q00097_saga_of_the_shillien_templar,
-    q00098_saga_of_the_shillien_saint,
-    q00099_saga_of_the_fortune_seeker,
+    q00070_saga_of_the_phoenix_knight, q00071_saga_of_evas_templar, q00072_saga_of_the_sword_muse,
+    q00073_saga_of_the_duelist, q00074_saga_of_the_dreadnought, q00075_saga_of_the_titan,
+    q00076_saga_of_the_grand_khavatari, q00077_saga_of_the_dominator, q00078_saga_of_the_doomcryer,
+    q00079_saga_of_the_adventurer, q00080_saga_of_the_wind_rider, q00081_saga_of_the_ghost_hunter,
+    q00082_saga_of_the_sagittarius, q00083_saga_of_the_moonlight_sentinel,
+    q00084_saga_of_the_ghost_sentinel, q00085_saga_of_the_cardinal, q00086_saga_of_the_hierophant,
+    q00087_saga_of_evas_saint, q00088_saga_of_the_archmage, q00089_saga_of_the_mystic_muse,
+    q00090_saga_of_the_storm_screamer, q00091_saga_of_the_arcana_lord,
+    q00092_saga_of_the_elemental_master, q00093_saga_of_the_spectral_master,
+    q00094_saga_of_the_soultaker, q00095_saga_of_the_hell_knight,
+    q00096_saga_of_the_spectral_dancer, q00097_saga_of_the_shillien_templar,
+    q00098_saga_of_the_shillien_saint, q00099_saga_of_the_fortune_seeker,
     q00100_saga_of_the_maestro,
 };
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::npc::Npc;
 
-/// The per-class arrays of one `Q000NN_SagaOf*` (Java field names).
+/// What differs between the sagas.
 pub struct SagaData {
     pub id: i32,
     pub name: &'static str,
     pub description: &'static str,
     pub html_dir: &'static str,
-    /// `_npc`.
     pub npc: [i32; 12],
-    /// `_items`.
     pub items: [i32; 12],
     /// The duelist of the 3rd tablet, the archon, the attacker of the last fight.
     pub mob: [i32; 3],
     /// The Guardian of Forbidden Knowledge that carries the second amulet.
     pub guardian: i32,
-    /// `_classId[0]` (every CT_0 saga has one; `_classId[1]` is only read for
-    /// class 0x81, which does not exist in this chronicle).
+    /// The third class that the saga gives.
     pub class_id: i32,
     /// The second class the saga is for.
     pub prev_class: i32,
@@ -299,14 +277,26 @@ impl SagaQuest {
             return;
         };
         ctx.set_npc_var_int(CALLED_FIGHTER, defender);
-        ctx.start_script_timer(timer::DEFENDER_ARRIVES, GREETING_DELAY_MS, defender, 0, false);
+        ctx.start_script_timer(
+            timer::DEFENDER_ARRIVES,
+            GREETING_DELAY_MS,
+            defender,
+            0,
+            false,
+        );
         ctx.start_script_timer(timer::DEFENDER_LEAVES, DEFENDER_LIFE_MS, defender, 0, false);
         let Some(attacker) = self.call_fighter(ctx, self.attacker(), 1) else {
             return;
         };
         set_opponent(ctx, defender, attacker);
         set_opponent(ctx, attacker, defender);
-        ctx.start_script_timer(timer::ATTACKER_ARRIVES, GREETING_DELAY_MS, attacker, 0, false);
+        ctx.start_script_timer(
+            timer::ATTACKER_ARRIVES,
+            GREETING_DELAY_MS,
+            attacker,
+            0,
+            false,
+        );
         ctx.start_script_timer(timer::ATTACKER_LEAVES, ATTACKER_LIFE_MS, attacker, 0, false);
     }
 
@@ -861,7 +851,10 @@ impl HalishaMarks {
     /// The saga of the in-context player's class, when he collects marks for it.
     fn saga_collecting_marks(&self, ctx: &QuestCtx) -> Option<Arc<SagaQuest>> {
         let class_id = ctx.player_class_id();
-        let saga = self.sagas.iter().find(|saga| saga.data.prev_class == class_id)?;
+        let saga = self
+            .sagas
+            .iter()
+            .find(|saga| saga.data.prev_class == class_id)?;
         let can_get_mark =
             ctx.other_quest_cond(saga.name()) == 15 && ctx.within_party_range_of_npc(ctx.player);
         can_get_mark.then(|| saga.clone())

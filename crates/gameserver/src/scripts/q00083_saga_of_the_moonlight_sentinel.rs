@@ -1,6 +1,6 @@
-//! Saga of the Moonlight Sentinel (83) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00083_SagaOfTheMoonlightSentinel/Q00083_SagaOfTheMoonlightSentinel.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 83: Saga of the Moonlight Sentinel.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00083_SagaOfTheMoonlightSentinel",
         description: "Saga of the Moonlight Sentinel",
         html_dir: "quests/Q00083_SagaOfTheMoonlightSentinel",
-        npc: [30702, 31627, 31604, 31640, 31634, 31646, 31648, 31652, 31654, 31655, 31658, 31641],
-        items: [7080, 7520, 7081, 7498, 7281, 7312, 7343, 7374, 7405, 7436, 7106, 0],
+        npc: [
+            30702, 31627, 31604, 31640, 31634, 31646, 31648, 31652, 31654, 31655, 31658, 31641,
+        ],
+        items: [
+            7080, 7520, 7081, 7498, 7281, 7312, 7343, 7374, 7405, 7436, 7106, 0,
+        ],
         mob: [27297, 27232, 27306],
         guardian: 27215,
         class_id: 102,

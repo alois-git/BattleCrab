@@ -1,25 +1,18 @@
-//! CT_0 `conquerablehalls/BanditStronghold` and `WildBeastReserve`: the two
-//! clan halls won in a flag war. The two scripts are the same but for their
-//! NPCs and pages.
+//! Bandit Stronghold and the Wild Beast Reserve: the two clan halls that are won in a flag
+//! war.
 //!
-//! In the last hour before the battle, up to five challenger clans register at the
-//! hall's messenger (with Q504's or Q655's trophy, or at Bandit Stronghold with
-//! 200 000 adena), each
-//! leader picks a warrior and lists up to 18 members; the owner is put on the
-//! list too. At the start the doors open for five minutes. Then every
-//! challenger gets its flag and warrior at its own post; a clan whose warrior
-//! dies is out. The clan with the last warrior standing takes a free hall; with
-//! an owner, it meets the owner in a final round, and the side whose warrior
-//! survives wins. A final round that nobody wins within 40 minutes leaves the
-//! hall without an owner.
+//! In the last hour before the battle up to five clans register with the hall's messenger,
+//! with the trophy of a quest or, at Bandit Stronghold, with 200 000 adena. Each leader
+//! picks a warrior, which is an NPC, and up to 18 members. The owner takes part too.
 //!
-//! A clan without a warrior does not count, as in C4. C4 only looks for the
-//! last warrior standing when a warrior dies, so a warrior without an opponent
-//! can never win there. The port also looks when a round begins.
+//! At the start the doors open for five minutes. Then every clan gets its flag and its
+//! warrior at its own post, and a clan whose warrior dies is out. The last clan left takes
+//! the hall if it is free. If it has an owner, the two meet in a final round. If nobody
+//! wins that within 40 minutes, the hall has no owner afterwards.
 //!
-//! CT_0 never sets its `_firstPhase` flag, so literally every challenger
-//! would share one post and the first warrior killed would end the siege. On
-//! the user's decision the port runs the rounds as the script means them.
+//! A clan without a warrior does not count, as in C4. C4 only looks for the last warrior
+//! when one dies, so a warrior without any opponent can never win there. Here this is also
+//! checked when a round begins.
 
 use commons::system_messages::SmParam;
 use models::entity::{siegable_hall_flagwar_attackers, siegable_hall_flagwar_attackers_members};
@@ -175,8 +168,7 @@ pub(crate) fn is_flag_war(hall_id: i32) -> bool {
     hall(hall_id).is_some()
 }
 
-/// `loadAttackers` + `loadAttackerMembers`. CT_0 reads a clan's members by
-/// clan id alone, whatever the hall.
+/// Restores the clans and their members from the database.
 pub(crate) fn apply_loaded(
     world: &mut World,
     clans: Vec<siegable_hall_flagwar_attackers::Model>,
@@ -221,7 +213,7 @@ pub(crate) fn apply_loaded(
     }
 }
 
-/// CT_0 `getChallengerCount`: the clans on the list other than the owner.
+/// How many clans are registered, without the owner.
 pub(crate) fn challengers(world: &World, hall_id: i32) -> usize {
     let owner = super::owner_of(world, hall_id);
     world.hall_sieges.get(&hall_id).map_or(0, |s| {
@@ -311,8 +303,8 @@ fn save_member(world: &World, hall_id: i32, clan_id: i32, object_id: i32) {
     });
 }
 
-/// Clans register in the last hour before the battle, and never after the siege
-/// date, not even when a restart makes the siege start later than its date.
+/// Clans can register in the last hour before the battle. After that date they cannot, even
+/// if a restart makes the battle start later.
 pub(crate) fn registration_open(world: &World, hall_id: i32) -> bool {
     let siege = world.hall_sieges.get(&hall_id);
     siege.is_some_and(|s| s.is_waiting_battle() && s.next_siege_ms > commons::util::now_millis())
@@ -345,10 +337,9 @@ pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
     super::schedule_start(world, hall_id);
 }
 
-/// The flag-war `startSiege`: without a challenger the battle is cancelled, as
-/// in C4 (`0x7ef150`). Otherwise the doors open, the challengers' flags show their
-/// posts, the owner's members are brought inside, and the battle starts five
-/// minutes later.
+/// Starts the battle, or cancels it if no clan has registered, as in C4. The doors open,
+/// the flags mark the posts of the clans and the owner's members are brought inside. The
+/// fight begins five minutes later.
 pub(crate) fn start_siege(world: &mut World, hall_id: i32) {
     list_owner(world, hall_id);
     if challengers(world, hall_id) == 0 {
@@ -465,8 +456,7 @@ pub(crate) fn on_siege_starts(world: &mut World, hall_id: i32) {
     }
 }
 
-/// `SiegableHallZone.banishNonSiegeParticipants`: everyone in the hall who is
-/// not a listed member of a clan still in the battle goes to the banish point.
+/// Teleports everyone out of the hall who is not on the list of a clan in the battle.
 fn banish_non_participants(world: &mut World, hall_id: i32) {
     let Some(banish) = world.clan_halls.get(&hall_id).map(|h| h.banish) else {
         return;
@@ -486,7 +476,7 @@ fn banish_non_participants(world: &mut World, hall_id: i32) {
     }
 }
 
-/// CT_0 `isInHideoutSiege`: a listed member of a clan in the battle.
+/// Whether the player is on the list of a clan in this battle.
 fn is_participant(world: &World, hall_id: i32, oid: i32) -> bool {
     let clan_id = crate::game_loop::clans::clan_of_or_zero(world, oid);
     world
@@ -588,7 +578,7 @@ fn spawn(world: &mut World, npc_id: i32, (x, y, z, heading): (i32, i32, i32, i32
     Some(oid)
 }
 
-/// `doUnSpawns`: the clan's flag and warrior go, without respawn.
+/// Removes the flag and the warrior of a clan for good.
 fn do_unspawns(world: &mut World, hall_id: i32, clan_id: i32) {
     let spawned = world
         .hall_sieges
@@ -624,7 +614,7 @@ fn eliminate(world: &mut World, hall_id: i32, clan_id: i32) {
     }
 }
 
-/// The flag-war `onKill`: the clan whose warrior fell is out.
+/// A clan whose warrior died is out.
 pub(crate) fn on_warrior_killed(world: &mut World, hall_id: i32, npc_oid: i32) {
     if !world
         .hall_sieges
@@ -690,13 +680,12 @@ fn win(world: &mut World, hall_id: i32, clan_id: i32) {
     }
 }
 
-/// The first round is over: the clans that did not win it leave, the
-/// battlefield calms down, the inner doors open and the posts empty; five
-/// minutes later the final round begins.
+/// The first round is over: the other clans leave and the inner doors open. The final round
+/// begins five minutes later.
 ///
-/// Only the finalists stay in the database, as in C4 (`0x7ed0e0`). After a
-/// restart the winner of the first round therefore has no opponent left in it
-/// and goes straight to the final round again.
+/// Only the two finalists stay in the database, as in C4. If the server restarts now, the
+/// winner of the first round therefore has no opponent left and goes straight to the final
+/// round.
 fn start_final_round(world: &mut World, hall_id: i32, first_round_winner: i32) {
     let Some(h) = hall(hall_id) else {
         return;
@@ -765,7 +754,6 @@ pub(super) fn is_first_round(world: &World, hall_id: i32) -> bool {
     is_flag_war(hall_id) && siege.is_some_and(|s| s.flag_war.first_phase)
 }
 
-/// The flag-war `getWinner`.
 pub(crate) fn winner(world: &World, hall_id: i32) -> Option<i32> {
     world
         .hall_sieges
@@ -843,8 +831,7 @@ pub(crate) fn handle_flag_respawn(world: &mut World, hall_id: i32, clan_id: i32,
     }
 }
 
-/// `getInnerSpawnLoc`: where a hall's owner or a registered challenger
-/// restarts "to the headquarters" when it has no flag.
+/// Where the owner or a registered clan restarts "to the headquarters" if it has no flag.
 pub(crate) fn inner_spawn(world: &World, hall_id: i32, player_oid: i32) -> Option<(i32, i32, i32)> {
     let h = hall(hall_id)?;
     let clan_id = crate::game_loop::clans::clan_of_or_zero(world, player_oid);
@@ -914,10 +901,6 @@ fn move_players_in_zone(world: &mut World, hall_id: i32, index: i32) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// The messenger
-// ---------------------------------------------------------------------------
-
 /// The messenger's answer: a page of the script, a page already filled in,
 /// or nothing more to show.
 pub(crate) enum Reply {
@@ -980,7 +963,6 @@ pub(crate) struct Asker<'a> {
     pub pages: &'a [(String, String)],
 }
 
-/// `getFlagHtml`.
 fn flag_page(h: &FlagWarHall, flag: i32) -> String {
     let offset = flag - h.flag_red;
     if (0..5).contains(&offset) {
@@ -990,14 +972,13 @@ fn flag_page(h: &FlagWarHall, flag: i32) -> String {
     }
 }
 
-/// `getAllyHtml`.
 fn ally_page(h: &FlagWarHall, ally: i32) -> Option<String> {
     let offset = h.allies.iter().position(|&a| a == ally)? as i32;
     Some(page(h, &format!("{}a", h.pages.first_flag as i32 + offset)))
 }
 
-/// The messenger's `onEvent`. The second value tells whether the clan was
-/// registered with the quest trophy (Bandit Stronghold then ends Q504).
+/// Handles a link on the messenger's pages. The second value says whether the clan
+/// registered with the quest trophy. At Bandit Stronghold this ends the quest.
 pub(crate) fn on_event(
     world: &mut World,
     hall_id: i32,
@@ -1174,7 +1155,7 @@ fn messenger_event(
                 .send(DbCommand::SaveFlagWarNpc { clan_id, npc: id });
             return Reply::Page(page);
         }
-        // CT_0 keeps the result of the failed `getAllyHtml`: nothing to show.
+        // There is no page for this.
         return Reply::Sent;
     }
     if event.starts_with("View") {
@@ -1345,8 +1326,7 @@ impl Payment {
     }
 }
 
-/// The messenger's `onFirstTalk`: a clan on the list gets the battle page,
-/// anyone else the owner's name.
+/// A clan on the list sees the page of the battle, everyone else the name of the owner.
 pub(crate) fn messenger_first_talk(world: &World, hall_id: i32, clan_id: i32, htm: &str) -> Reply {
     let Some(h) = hall(hall_id) else {
         return Reply::Sent;

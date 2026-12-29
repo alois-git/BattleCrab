@@ -1,5 +1,4 @@
-//! Spirit of Mirrors (104) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00104_SpiritOfMirrors/Q00104_SpiritOfMirrors.java`.
+//! Quest 104: Spirit of Mirrors.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -155,7 +154,7 @@ impl QuestScript for Q00104SpiritOfMirrors {
             return;
         }
 
-        // player.getInventory().getPaperdollItemId(Inventory.PAPERDOLL_RHAND)
+        // The weapon in the right hand.
         if ctx.equipped_weapon_id() == GALLINS_OAK_WAND {
             let (own, others) = match ctx.npc_id {
                 27003 => (WAND_SPIRITBOUND_1, [WAND_SPIRITBOUND_2, WAND_SPIRITBOUND_3]),

@@ -1,7 +1,9 @@
-//! CT_0 `ai/areas/Rune/RuneCastle/Venom`: Venom (Benom), the demon kept in
-//! the dungeon under Rune Castle. Massymore lets players into his prison while
-//! no siege is on. During the siege Venom teleports his attackers around the
-//! castle; once a control tower falls he takes the throne. Killed, he stays dead (and Massymore away) until the siege ends.
+//! Venom, also called Benom, the demon kept in the dungeon under Rune Castle. Massymore
+//! lets players into his prison while there is no siege.
+//!
+//! During the siege Venom teleports his attackers around the castle, and once a control
+//! tower falls he takes the throne. If he is killed, he stays dead until the siege ends,
+//! and Massymore stays away as well.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::space::Position;
@@ -117,7 +119,7 @@ impl QuestScript for Venom {
     }
 
     fn on_load(&self, ctx: &mut QuestCtx) {
-        // Not in CT_0, where nothing ever spawns him (see HANDOFF).
+        // No spawn file has Venom, so he is spawned here.
         let (x, y, z) = DUNGEON;
         ctx.add_spawn(VENOM, x, y, z, 0, false, 0);
     }
@@ -209,8 +211,7 @@ impl QuestScript for Venom {
 
     fn on_castle_siege_finish(&self, ctx: &mut QuestCtx, _castle_id: i32) {
         self.state().siege_under_way = false;
-        // CT_0 marks him alive after bringing him back, and only brings back
-        // a living Venom; here a dead one is spawned again (see HANDOFF).
+        // If he was killed during the siege, he comes back now.
         ctx.set_global(STATUS_VAR, ALIVE);
         self.move_venom(ctx, MoveTo::Prison);
         let venom = self.state().venom;
@@ -233,8 +234,8 @@ impl QuestScript for Venom {
                 teleport_target(ctx, player);
                 crate::game_loop::npc::ai::stop_hating(ctx.world, ctx.npc, player);
                 let marked_targets = std::mem::take(&mut self.state().marked_targets);
-                // As in CT_0 the distance is measured from where the player
-                // has just landed.
+                // The distance is measured from the place the player has just been
+                // teleported to.
                 let landed = position_of(ctx, player);
                 for target in marked_targets {
                     let close_enough =
@@ -277,7 +278,7 @@ impl QuestScript for Venom {
             _ => {}
         }
         if ctx.global_i64(STATUS_VAR, ALIVE) == DEAD {
-            // The keeper's spawn brings him back a minute later, as in CT_0.
+            // He comes back a minute later through his spawn.
             crate::game_loop::npc::remove_and_respawn(ctx.world, ctx.npc);
         }
     }
@@ -379,8 +380,7 @@ fn position_of(ctx: &QuestCtx, oid: i32) -> Option<(i32, i32, i32)> {
         .map(|pos| (pos.x, pos.y, pos.z))
 }
 
-/// CT_0 `isInsideZone(ZoneId.SIEGE)`: in a castle's siege zone while its
-/// siege is on.
+/// Whether the object is in the zone of a castle whose siege is running.
 fn in_active_siege_zone(ctx: &QuestCtx, oid: i32) -> bool {
     position_of(ctx, oid)
         .and_then(|(x, y, z)| ctx.world.data.zone_data.siege_castle_at(x, y, z))
@@ -392,8 +392,7 @@ fn teleport_target(ctx: &mut QuestCtx, player: i32) {
     if player == 0 || crate::game_loop::helpers::is_dead(ctx.world, player) {
         return;
     }
-    // As in CT_0 the last place is never picked.
-    let place = ctx.roll(11) as usize;
+    let place = ctx.roll(TARGET_TELEPORTS.len() as i32) as usize;
     crate::game_loop::combat::death::teleport_player_within(
         ctx.world,
         player,

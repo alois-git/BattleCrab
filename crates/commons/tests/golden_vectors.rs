@@ -1,5 +1,5 @@
-//! Byte-for-byte parity tests against vectors dumped from the Java
-//! `loginserver/crypt` classes (`tools/vector-dump/VectorDump.java`).
+//! Compares the login ciphers byte by byte with recorded output of the reference
+//! implementation (`tools/vector-dump/VectorDump.java`).
 
 use commons::crypt::{NewCrypt, ScrambledKeyPair, hash_password};
 use num_bigint_dig::BigUint;

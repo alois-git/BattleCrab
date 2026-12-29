@@ -4,8 +4,6 @@
 
 use super::*;
 
-/// A servitor spawns at its owner, is linked back to them, and starts at full
-/// HP/MP (Java's `setCurrentHp(getMaxHp())`).
 #[test]
 fn summoning_spawns_a_servitor_owned_by_the_caster() {
     let (mut world, _db, _l) = servitor_world();
@@ -37,8 +35,6 @@ fn summoning_spawns_a_servitor_owned_by_the_caster() {
     );
 }
 
-/// Java unsummons any existing servitor before spawning the new one, so
-/// re-casting **swaps** rather than stacking.
 #[test]
 fn resummoning_replaces_rather_than_stacks() {
     let (mut world, _db, _l) = servitor_world();
@@ -82,7 +78,6 @@ fn unsummoning_nothing_is_harmless() {
     assert_eq!(unsummon_servitor(&mut world, OWNER), None);
 }
 
-/// Only players summon (Java's `if (!effected.isPlayer()) return`).
 #[test]
 fn an_npc_cannot_summon() {
     let (mut world, _db, _l) = servitor_world();
@@ -97,8 +92,6 @@ fn an_npc_cannot_summon() {
 // The owner's view
 // ---------------------------------------------------------------------------
 
-/// A fresh servitor follows (Java's `getFollowStatus()` defaults true) and
-/// closes the gap when its owner walks away.
 #[test]
 fn an_idle_servitor_trails_its_owner() {
     let (mut world, _db, _l) = servitor_world();
@@ -211,9 +204,7 @@ fn an_ordered_attack_targets_the_owners_target() {
     );
 }
 
-/// Java refuses an order at a target more than 3000 units from the owner and
-/// falls back to following, so a stray click doesn't send the summon across the
-/// map.
+/// A servitor attacks only targets within 3000 units of its owner.
 #[test]
 fn a_far_target_is_refused_and_the_servitor_keeps_following() {
     let (mut world, _db, _l) = servitor_world();
@@ -275,8 +266,6 @@ fn stop_cancels_the_attack_and_resumes_following() {
     );
 }
 
-/// A servitor does **not** hunt on its own — unlike a monster it never seeds
-/// hate from an aggro scan, only from its owner's order.
 #[test]
 fn a_servitor_does_not_pick_its_own_fights() {
     let (mut world, _db, _l) = servitor_world();
@@ -297,12 +286,7 @@ fn a_servitor_does_not_pick_its_own_fights() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Visibility to other players (slice 3)
-// ---------------------------------------------------------------------------
-
-/// The owner sees `PetInfo`; **everyone else** sees `SummonInfo` (CT_0 `AbstractNpcInfo.SummonInfo`, the `NpcInfo` opcode 0x16). Before
-/// this slice a servitor was invisible to every player but its summoner.
+/// The owner gets `PetInfo` and everyone else `SummonInfo`.
 #[test]
 fn other_players_are_sent_summon_info_and_the_owner_is_not() {
     let (mut world, _db, _l) = servitor_world();
@@ -340,9 +324,7 @@ fn other_players_are_sent_summon_info_and_the_owner_is_not() {
     );
 }
 
-/// The packet carries the **owner's name** in its title slot — that is what
-/// draws the "of X" label under a summon, and it is the field most likely to be
-/// wired to the wrong string.
+/// The client shows this name below the summon.
 #[test]
 fn summon_info_carries_the_owners_name() {
     let (mut world, _db, _l) = servitor_world();
@@ -397,10 +379,6 @@ fn a_servitor_entering_view_is_introduced_as_a_summon() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Lifecycle (slice 4)
-// ---------------------------------------------------------------------------
-
 /// A no-expiry servitor (`lifeTime <= 0`) is never reaped by the tick.
 #[test]
 fn a_permanent_servitor_is_never_reaped() {
@@ -449,8 +427,7 @@ fn the_upkeep_item_is_consumed_when_due() {
     assert_eq!(servitor_of(&world, OWNER), Some(oid), "and it stays out");
 }
 
-/// Running out of the upkeep item dismisses the servitor — Java's "since you do
-/// not have enough items to maintain the servitor's stay".
+/// The servitor uses up items while it stays. When they run out, it leaves.
 #[test]
 fn running_out_of_the_upkeep_item_dismisses_the_servitor() {
     let (mut world, _db, _l) = servitor_world();
@@ -550,10 +527,6 @@ fn a_dead_servitor_stops_ticking() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Pets (slice 6)
-// ---------------------------------------------------------------------------
-
 /// The owner→summon link is what makes the lookup readable from `&World`.
 /// Unsummoning must clear it.
 #[test]
@@ -566,10 +539,6 @@ fn unsummoning_clears_the_owner_link() {
     unsummon_servitor(&mut world, OWNER);
     assert!(servitor_of(&world, OWNER).is_none(), "link cleared");
 }
-
-// ---------------------------------------------------------------------------
-// Pet experience (slice 12)
-// ---------------------------------------------------------------------------
 
 /// Too few shots left for one hit: nothing is spent and the pet stays
 /// uncharged, rather than a partial charge on a partial payment.
@@ -587,9 +556,7 @@ fn a_partial_stack_buys_nothing() {
     assert_eq!(owner_shot_count(&world), 1, "the odd shot is not consumed");
 }
 
-/// The owner also enters combat stance — Java hands the stance to
-/// `getActingPlayer()`, and it is the owner's stance that blocks their own
-/// sit/logout, not the summon's.
+/// The combat stance of the owner keeps them from sitting down and from logging out.
 #[test]
 fn a_summon_swing_puts_its_owner_in_combat_stance() {
     let (mut world, _db, _l) = servitor_world();
@@ -610,11 +577,8 @@ fn a_summon_swing_puts_its_owner_in_combat_stance() {
     );
 }
 
-/// **Betray (1380)** turns somebody's servitor against them. Three things have
-/// to happen and a port that only did the first would look plausible: the AI
-/// points at the **owner**, the servitor stops taking orders ("your servitor is
-/// unresponsive"), and `SummonInfo`'s status bit `0x01` marks it
-/// auto-attackable so the owner can kill their own pet.
+/// Betray (1380) makes the servitor attack its owner. It also stops taking orders, and bit
+/// 0x01 in `SummonInfo` lets the owner attack it.
 #[test]
 fn betray_turns_a_servitor_against_its_owner_and_it_stops_obeying() {
     let (mut world, _db, _l) = servitor_world();
@@ -662,9 +626,12 @@ fn betray_turns_a_servitor_against_its_owner_and_it_stops_obeying() {
         hate_for(&world, servitor, OWNER) > 0.0,
         "specifically its own owner"
     );
-    // 3. It no longer obeys.
+    // The servitor no longer obeys.
     drain(&mut out);
-    press(&mut world, crate::game_loop::client::actions::action::SERVITOR_STOP);
+    press(
+        &mut world,
+        crate::game_loop::client::actions::action::SERVITOR_STOP,
+    );
     let pkts = drain(&mut out);
     assert!(
         has_system_message(
@@ -675,12 +642,7 @@ fn betray_turns_a_servitor_against_its_owner_and_it_stops_obeying() {
     );
 }
 
-/// **A summon does not fight back on its own.** Java's `Summon` is not an
-/// `Attackable`: `SummonAI.notifyActionAttacked` retaliates only in the
-/// defending stance, and a summon starts passive (CT_0 has no action that
-/// switches it). The port used to run
-/// every summon through the ordinary monster reaction, so it always retaliated
-/// — this is the gate that stops it.
+/// A summon fights back only in its defending stance, and it starts passive.
 #[test]
 fn a_passive_summon_does_not_fight_back() {
     let (mut world, _db, _l) = servitor_world();
@@ -720,8 +682,7 @@ fn a_defending_summon_never_turns_on_its_owner() {
     let (mut world, _db, _l) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let oid = summon_servitor(&mut world, OWNER, PANTHER, 283, 0, 0, 0).unwrap();
-    // CT_0 has no action that sets `SummonAI.setDefending`; the stance is set
-    // directly to exercise the guard.
+    // No button sets this stance, so the test sets it directly.
     world
         .objects
         .get_component_mut::<ServitorOf>(&oid)
@@ -733,18 +694,7 @@ fn a_defending_summon_never_turns_on_its_owner() {
     assert_eq!(hate_for(&world, oid, OWNER), 0.0, "its master is exempt");
 }
 
-/// `Summon.instant`'s upkeep period:
-///
-/// ```java
-/// final int consumeItemInterval = (_consumeItemInterval > 0 ? _consumeItemInterval
-///     : (template.getRace() != Race.SIEGE_WEAPON ? 240 : 60)) * 1000;
-/// ```
-///
-/// **A siege weapon pays four times as often.** Summon Siege Golem (13) is
-/// learnable and costs 40 C-grade gemstones a go, so running the golem on the
-/// ordinary 240 s interval quartered the price of the most expensive summon in
-/// the game. No skill on this dist declares a `consumeItemInterval` of its own,
-/// so the race arm is the whole of it.
+/// A siege weapon uses its items every 60 s, other servitors every 240 s.
 #[test]
 fn a_siege_weapon_pays_its_upkeep_four_times_as_often() {
     use crate::enums::Race;

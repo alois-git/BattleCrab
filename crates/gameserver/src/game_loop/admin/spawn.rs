@@ -1,13 +1,7 @@
-//! NPC spawn commands — `AdminSpawn` (`//spawn`, `//spawn_monster`,
-//! `//spawn_once`, `//spawnat`, the spawn/npc HTML menus, `//list_spawns`,
-//! `//top_spawn_count`, `//spawn_debug_print`), `AdminScan`'s `//scan`,
-//! `AdminSummon`'s `//summon`, and `AdminDelete`'s `//delete`.
+//! Commands to place, list and remove NPCs.
 //!
-//! Runtime admin spawns are one-off (no respawn): Java registers them in the
-//! `SpawnTable` so the respawn scheduler can re-run the spawn line, but this
-//! server's respawn path keys off a real spawn-line index that a runtime spawn
-//! has no entry in. The `respawn`/`permanent` argument is therefore accepted
-//! and ignored (documented deviation).
+//! An NPC that a GM places does not respawn. The argument for it is accepted but does
+//! nothing.
 
 use crate::data::npc_data::NpcTemplate;
 use crate::game_loop::character::inventory;
@@ -20,21 +14,11 @@ use crate::model::components::space::Position;
 use crate::model::npc::Npc;
 use crate::world::World;
 
-/// `AdminSpawn`'s `//spawn` / `//spawn_monster` / `//spawn_once
-/// <npcId> [count] [respawn]` (the main-menu "Spawn" button is
-/// `admin_spawn_monster $qbox`) — port of `AdminSpawn.spawnMonster`. A missing or
-/// unknown npc id opens `spawns.htm` (Java's `catch`/NPE-on-null-template path);
-/// otherwise `count` (default 1) NPCs spawn at the current target's location (or
-/// the GM's), facing the GM's heading, and the GM gets "Created <name> on
-/// <targetObjectId>". Respawn is not persisted for runtime spawns (module note).
-///
-/// The first token is an npc id when all-numeric (Java `monsterId.matches("[0-9]*")`);
-/// otherwise it is an npc name — `_` becomes a space and the template is looked
-/// up case-insensitively (Java `getTemplateByName`), which is what the spawn
-/// menu's "Id/Name" input relies on. Multi-word name search (Java's token-walk)
-/// is not ported: the menu passes a single underscore-joined token.
+/// `//spawn`, `//spawn_monster` and `//spawn_once <npcId> [count] [respawn]`: places NPCs
+/// at the target or at the GM. Instead of the id a name can be given, with `_` for a space.
+/// Without a known NPC `spawns.htm` opens.
 pub(super) fn admin_spawn(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
-    // Only the first token names the npc here — `count` and `respawn` follow it.
+    // Only the first word is the NPC. The count and the respawn come after it.
     let npc_id = super::quick_box_npc_id(world, object_id, &args[..args.len().min(1)]);
     let Some(npc_id) = npc_id else {
         super::menu::show_admin_html(world, client_id, "spawns.htm");
@@ -44,8 +28,7 @@ pub(super) fn admin_spawn(world: &mut World, client_id: u32, object_id: i32, arg
     };
     let template_name = npc::npc_template_name(world, npc_id);
     let count = helpers::nth_arg::<i32>(args, 1).unwrap_or(1);
-    // Anchor object = current target (any object) or the GM (Java
-    // `target == null ? activeChar : target`); the message reports its id.
+    // At the target, or at the GM without one.
     let anchor = target::current(world, object_id).unwrap_or(object_id);
     let Some(pos) = world
         .objects
@@ -55,7 +38,7 @@ pub(super) fn admin_spawn(world: &mut World, client_id: u32, object_id: i32, arg
     else {
         return;
     };
-    // Heading = the GM's heading (Java `spawn.setHeading(activeChar.getHeading())`).
+    // The NPC looks in the same direction as the GM.
     let heading = world
         .objects
         .get_component::<Position>(&object_id)
@@ -72,8 +55,7 @@ pub(super) fn admin_spawn(world: &mut World, client_id: u32, object_id: i32, arg
     );
 }
 
-/// `AdminSpawn`'s `//spawnat <npcId> <x> <y> <z> [heading]` — spawn one NPC at
-/// explicit coordinates.
+/// `//spawnat <npcId> <x> <y> <z> [heading]`: places an NPC at this point.
 pub(super) fn admin_spawnat(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let (Some(npc_id), Some(x), Some(y), Some(z)) = (
         helpers::nth_arg::<i32>(args, 0),
@@ -112,9 +94,8 @@ pub(super) fn admin_spawnat(world: &mut World, client_id: u32, object_id: i32, a
     }
 }
 
-/// `AdminSpawn`'s static HTML menu commands (`//show_spawns`, `//show_npcs`,
-/// `//spawn_debug_menu`) — open the matching admin HTML page. The dynamic
-/// listings (`//spawn_index`, `//npc_index`) have their own handlers below.
+/// The commands that only open a page: `//show_spawns`, `//show_npcs` and
+/// `//spawn_debug_menu`.
 pub(super) fn admin_spawn_menu(world: &mut World, client_id: u32, command: &str) {
     let page = match command {
         "admin_show_npcs" => "npcs.htm",
@@ -124,15 +105,11 @@ pub(super) fn admin_spawn_menu(world: &mut World, client_id: u32, command: &str)
     super::menu::show_admin_html(world, client_id, page);
 }
 
-/// Number of rows one listing page shows before the `Next` button (Java's
-/// `j < 50` loop bound in `showMonsters`/`showNpcs`).
+/// Lines on one page of the lists.
 const LISTING_PAGE_SIZE: usize = 50;
 
-/// Shared page body of the two NPC listings (Java `AdminSpawn.showMonsters` /
-/// `showNpcs`): the `header` intro line, then one `admin_spawn_monster` link per
-/// template starting at `from` and capped at [`LISTING_PAGE_SIZE`], closed by a
-/// `Next` button carrying the running offset (`bypass -h <next_command> <i>`,
-/// omitted on the last page) and a `Back` to `back_command`.
+/// A page of an NPC list: a link for each NPC from number `from` on, then a "Next" button
+/// if there are more, and "Back".
 fn render_npc_listing(
     header: &str,
     mobs: &[&NpcTemplate],
@@ -161,11 +138,8 @@ fn render_npc_listing(
     html
 }
 
-/// `AdminSpawn.showMonsters` — the spawn menu's "Spawn by Level" **List** buttons
-/// (`admin_spawn_index <level> [from]`). Lists every `Monster`-type NPC of that
-/// exact level as `admin_spawn_monster <id>` links, 50 per page, with a `Next`
-/// button carrying the running offset and a `Back` to the spawn menu. A missing
-/// or non-numeric level falls back to `spawns.htm` (Java's `catch`).
+/// `//spawn_index <level> [from]`: lists the monsters of this level. Without a level
+/// `spawns.htm` opens.
 pub(super) fn admin_spawn_index(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(level) = helpers::nth_arg::<i32>(args, 0) else {
         super::menu::show_admin_html(world, client_id, "spawns.htm");
@@ -183,11 +157,8 @@ pub(super) fn admin_spawn_index(world: &mut World, client_id: u32, args: &[&str]
     super::menu::send_admin_html_content(world, client_id, &html);
 }
 
-/// `AdminSpawn.showNpcs` — the NPC menu's A–Z **letter** buttons
-/// (`admin_npc_index <letter> [from]`). Lists `Folk`-type NPCs whose name starts
-/// with `letter` (case-sensitive prefix, as Java) as `admin_spawn_monster <id>`
-/// links, paged like [`admin_spawn_index`]. A missing letter falls back to
-/// `npcs.htm` (Java's `catch`).
+/// `//npc_index <letter> [from]`: lists the peaceful NPCs whose name starts with this
+/// letter. Without a letter `npcs.htm` opens.
 pub(super) fn admin_npc_index(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(&starting) = args.first() else {
         super::menu::show_admin_html(world, client_id, "npcs.htm");
@@ -208,37 +179,16 @@ pub(super) fn admin_npc_index(world: &mut World, client_id: u32, args: &[&str]) 
     super::menu::send_admin_html_content(world, client_id, &html);
 }
 
-/// All NPC object ids currently in the world (across every region index).
 fn all_npc_ids(world: &World) -> Vec<i32> {
     world.npc_regions.values().flatten().copied().collect()
 }
 
-/// `AdminSpawn.findNpcs` — the `//list_spawns` / `//list_positions
-/// <npcId> [tele_index]` commands. Lists every configured spawn line of `npcId`
-/// 1-indexed; with a numeric `tele_index` it teleports the GM to that line
-/// instead of listing. `show_position` (`//list_positions`) reports the current
-/// location of the nearest live NPC of that id when one exists, else the
-/// configured point; `//list_spawns` always reports the configured point.
+/// `//list_spawns` and `//list_positions <npcId> [number]`: lists where the NPCs with this
+/// id are. With a number the GM is teleported to that one.
 ///
-/// Java keys this off `SpawnTable.getSpawns(npcId)` — the **live spawn
-/// objects**, one per NPC actually placed, each knowing both where it was
-/// configured (`spawn.getX/Y/Z()`) and what currently stands there
-/// (`getLastSpawn()`). This port walks the live NPCs of that id (`npcs_by_id`)
-/// and reads the same pair off them: `Npc::spawn_loc` is the point the spawn
-/// picked, the `Position` component is where the NPC is now.
-///
-/// It used to enumerate the *loaded spawn definitions* instead, and only those
-/// with a fixed `<npc>` location — which is why it answered "No current spawns
-/// found" for most of the world: the bulk of this dist spawns inside
-/// `<territory>` polygons, where the definition carries no single point and the
-/// location is chosen per NPC at spawn time.
-///
-/// One narrowing remains: a spawn whose NPC is dead and already decayed has no
-/// entity here, so it is not listed, where Java's `Spawn` object outlives the
-/// NPC and appears with a null `getLastSpawn()`.
-///
-/// The npc itself comes from [`super::quick_box_npc_id`], so an empty quick box (or an
-/// unknown id/name) falls back to the GM's target.
+/// The first command shows the spawn points, the second where the NPCs are now. An NPC that
+/// is dead and waits for its respawn is missing in the list. Without a known id or name the
+/// target counts, see [`super::quick_box_npc_id`].
 pub(super) fn admin_list_spawns(
     world: &mut World,
     client_id: u32,
@@ -246,17 +196,9 @@ pub(super) fn admin_list_spawns(
     args: &[&str],
     show_position: bool,
 ) {
-    // Java takes an id **or a name**: it concatenates the middle words of the
-    // command and, if that isn't a number, resolves it through
-    // `NpcData.getTemplateByName`. A GM typing "Goblin" into the menu's box got
-    // the usage line here instead of a list (GitHub #4).
-    //
-    // The optional tele index is the *trailing* numeric token, and only when
-    // words stand in front of it (`//list_spawns 20001 1`) — otherwise a bare
-    // `//list_spawns 20001` would teleport instead of listing. The one
-    // exception is `goSpawn`/`goPosition` fired on an empty quick box: the
-    // client sends `$qbox 1` either way, so the index arrives alone and the npc
-    // has to come from the target.
+    // A number at the end is the number in the list, but only if something stands before
+    // it. The buttons send that number also with an empty box, and then the NPC is the
+    // target.
     let trailing = args.last().and_then(|t| t.parse::<i32>().ok());
     let (name_words, tele_index) = match trailing {
         Some(idx) if args.len() > 1 => (&args[..args.len() - 1], Some(idx)),
@@ -274,8 +216,7 @@ pub(super) fn admin_list_spawns(
         return;
     };
 
-    // One entry per live spawn of this id, which is Java's `SpawnTable` row:
-    // the point the spawn was placed at, and where its NPC is standing now.
+    // The spawn point or the current position of each NPC with this id.
     let entries: Vec<(i32, i32, i32)> = world
         .npcs_by_id
         .get(&npc_id)
@@ -287,8 +228,6 @@ pub(super) fn admin_list_spawns(
                 .objects
                 .get_component::<Npc>(&oid)
                 .map(|npc| npc.spawn_loc)?;
-            // `showposition && (npc != null)` — the live position; otherwise the
-            // spawn's own point.
             if show_position && let Some(now) = position::pos_of(world, oid) {
                 return Some(now);
             }
@@ -312,15 +251,11 @@ pub(super) fn admin_list_spawns(
     }
 
     if entries.is_empty() {
-        // Java `findNpcs`: `getClass().getSimpleName() + ": No current spawns found."`.
         send_message(world, client_id, "AdminSpawn: No current spawns found.");
         return;
     }
     let name = npc::npc_template_name(world, npc_id);
     for (i, &(x, y, z)) in entries.iter().enumerate() {
-        // Java line: `index + " - " + name + " (" + spawn + "): " + x + " " + y + " " + z`.
-        // The `spawn` token is the Java `Spawn.toString()` (an internal handle),
-        // omitted here as it has no faithful port.
         send_message(
             world,
             client_id,
@@ -329,8 +264,7 @@ pub(super) fn admin_list_spawns(
     }
 }
 
-/// `AdminSpawn`'s `//top_spawn_count [n]` — the `n` most-spawned NPC ids in the
-/// live world.
+/// `//top_spawn_count [n]`: the `n` NPC ids that are most often in the world.
 pub(super) fn admin_top_spawn_count(world: &mut World, client_id: u32, args: &[&str]) {
     let top = helpers::nth_arg::<usize>(args, 0).unwrap_or(5).max(1);
     let mut counts: std::collections::HashMap<i32, i32> = std::collections::HashMap::new();
@@ -348,8 +282,7 @@ pub(super) fn admin_top_spawn_count(world: &mut World, client_id: u32, args: &[&
     }
 }
 
-/// `AdminSpawn`'s `//spawn_debug_print <type>` — dump the targeted NPC's id and
-/// position (Java prints spawn/AI internals; text summary here).
+/// `//spawn_debug_print <type>`: writes the id and the position of the target.
 pub(super) fn admin_spawn_debug_print(world: &mut World, client_id: u32, object_id: i32) {
     let Some(target) =
         target::current(world, object_id).filter(|oid| world.objects.has_component::<Npc>(oid))
@@ -384,25 +317,16 @@ pub(super) fn admin_spawn_debug_print(world: &mut World, client_id: u32, object_
     );
 }
 
-/// `AdminScan.DEFAULT_RADIUS` — `//scan` only lists NPCs this close (3D).
 const SCAN_DEFAULT_RADIUS: i32 = 1000;
-/// `PageBuilder.newBuilder(…, 15, …)` — scan rows per page.
 const SCAN_PAGE_SIZE: usize = 15;
 
-/// `AdminScan`'s `//scan` (`processBypass` + `sendNpcList`) — list the NPCs
-/// within `radius` of the GM, 15 to a page.
+/// `//scan`: lists the NPCs near the GM, 15 on a page.
 ///
-/// The range is **3D** (`World.getVisibleObjectsInRange` measures
-/// `calculateDistance3D`) and defaults to 1000: on a stacked map (Tower of
-/// Insolence stairs, Cruma floors) the NPCs of the floors above/below are
-/// horizontally on top of the GM but hundreds of z away, and it is exactly the
-/// 3D metric that keeps them (and their hundreds of rows) out of the list.
-/// The earlier port dumped every NPC of the 3×3 region block into one
-/// unpaginated html — past `setHtml`'s 17 200-char clip, that dialog crashed
-/// the client.
+/// The radius is measured in 3D and is 1000 if nothing is given. In a tower the NPCs of the
+/// other floors would make the list too long, and the client crashes with a page of more
+/// than about 17 000 characters.
 ///
-/// Bypass params (Java `BypassParser`): `id=` exact npc id, `name=` name
-/// prefix (case-insensitive), `radius=`/`range=`, `page=`.
+/// Arguments: `id=`, `name=` (start of the name), `radius=` or `range=`, and `page=`.
 pub(super) fn admin_scan(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let id = bypass_param(args, "id")
         .and_then(|v| v.parse::<i32>().ok())
@@ -412,7 +336,6 @@ pub(super) fn admin_scan(world: &mut World, client_id: u32, object_id: i32, args
         .or_else(|| bypass_param(args, "range"))
         .and_then(|v| v.parse::<i32>().ok())
         .unwrap_or(SCAN_DEFAULT_RADIUS);
-    // `PageBuilder.currentPage` clamps negatives to 0.
     let page = bypass_param(args, "page")
         .and_then(|v| v.parse::<i32>().ok())
         .unwrap_or(0)
@@ -453,7 +376,7 @@ pub(super) fn admin_scan(world: &mut World, client_id: u32, object_id: i32, args
             continue;
         }
         let tname = npc::npc_template_name(world, npc_id);
-        // `processBypass`'s condition: id beats name beats everything.
+        // The id counts first, then the name.
         if id > 0 {
             if npc_id != id {
                 continue;
@@ -474,7 +397,7 @@ pub(super) fn admin_scan(world: &mut World, client_id: u32, object_id: i32, args
         });
     }
 
-    // `createBypassBuilder`: the filter params survive paging and deletes.
+    // The filter stays when the GM changes the page or deletes an NPC.
     let mut filter_params = String::new();
     if id > 0 {
         filter_params.push_str(&format!(" id={id}"));
@@ -485,8 +408,7 @@ pub(super) fn admin_scan(world: &mut World, client_id: u32, object_id: i32, args
         filter_params.push_str(&format!(" radius={radius}"));
     }
 
-    // `PageBuilder.build()`: pages = ceil(n / 15); the pager renders only past
-    // one page; a `page` beyond the end is clamped to the last page.
+    // A page number that is too high shows the last page.
     let pages = (list.len() / SCAN_PAGE_SIZE
         + usize::from(!list.len().is_multiple_of(SCAN_PAGE_SIZE))) as i32;
     let pager = if pages > 1 {
@@ -523,8 +445,6 @@ pub(super) fn admin_scan(world: &mut World, client_id: u32, object_id: i32, args
         ));
     }
 
-    // Java wraps the pager whenever the list is non-empty (`getPages() > 0`),
-    // even when the pager itself stayed empty at a single page.
     let pages_html = if pages > 0 {
         format!("<center><table width=\"100%\" cellspacing=0><tr>{pager}</tr></table></center>")
     } else {
@@ -538,13 +458,8 @@ pub(super) fn admin_scan(world: &mut World, client_id: u32, object_id: i32, args
     );
 }
 
-/// `DefaultPageHandler` (offset 2) + `ButtonsStyle` — `PageBuilder`'s *default*
-/// pager, the numbered strip `1 | 2 3 4 | 9 10`: the two pages either side of
-/// the current one, plus the first two and last two when they fall outside that
-/// window, and the current page as plain text rather than a button.
-///
-/// Java's `IBypassFormatter` here is `DefaultFormatter`, which appends
-/// `" " + page` to the bypass.
+/// The links to the pages: `1 | 2 3 4 | 9 10`. They are the pages around the current one,
+/// the first two and the last two.
 pub(super) fn default_pager(bypass: &str, current: i32, pages: i32) -> String {
     const SEP: &str = "<td align=center> | </td>";
     const OFFSET: i32 = 2;
@@ -562,7 +477,6 @@ pub(super) fn default_pager(bypass: &str, current: i32, pages: i32) -> String {
     let pager_start = (current - OFFSET).max(0);
     let pager_finish = (current + OFFSET + 1).min(pages);
     let mut s = String::new();
-    // The leading pages, once the window has moved past them.
     if pager_start > OFFSET {
         for i in 0..OFFSET {
             s.push_str(&entry(i));
@@ -572,7 +486,6 @@ pub(super) fn default_pager(bypass: &str, current: i32, pages: i32) -> String {
     for i in pager_start..pager_finish {
         s.push_str(&entry(i));
     }
-    // ...and the trailing ones, while the window has not reached them.
     if pages > pager_finish {
         s.push_str(SEP);
         for i in (pages - OFFSET).max(0)..pages {
@@ -582,24 +495,10 @@ pub(super) fn default_pager(bypass: &str, current: i32, pages: i32) -> String {
     s
 }
 
-/// `NextPrevPageHandler` + `ButtonsStyle` — the
-/// `First | Prev | Page: x/y | Next | Last` strip.
+/// The links `First | Prev | Page: x/y | Next | Last`. `page_prefix` stands before the
+/// number of the page in the command.
 ///
-/// `page_prefix` is Java's `IBypassFormatter`: `DefaultFormatter` appends
-/// `" " + page`, while the scan list reads a `page=<n>` bypass param.
-///
-/// **Two deliberate deviations from Java, because its pager renders broken on
-/// this client:**
-///   * Java labels the arrows `<<`/`<`/`>`/`>>`, and a *disabled* arrow is
-///     emitted as bare text (`<td><<</td>`). The client parses that `<` as the
-///     start of a tag and the strip falls apart, which is exactly how the
-///     first page renders (both left arrows disabled). Word labels avoid the
-///     escaping question entirely — no dist html has an angle bracket in a
-///     button label, so there is no known-good escaping to copy.
-///   * Java prints `pages + 1` as the total and points `>>` at index `pages`,
-///     one past the last real page — so a 3-page list reads "Page: 1/4" and
-///     the last click lands on an empty page. The count and the target are
-///     the real ones here.
+/// The links are words, because the client cannot show a `<` in the text.
 pub(super) fn next_prev_pager(bypass: &str, current: i32, pages: i32, page_prefix: &str) -> String {
     let last = (pages - 1).max(0);
     let button = |target: i32, label: &str, disabled: bool| -> String {
@@ -630,19 +529,14 @@ pub(super) fn next_prev_pager(bypass: &str, current: i32, pages: i32, page_prefi
     s
 }
 
-/// `AdminScan`'s `//deleteNpcByObjectId objectId=<id>` — the scan list's
-/// **Delete** links. Port of `AdminScan.useAdminCommand`'s
-/// `admin_deletenpcbyobjectid` case: resolve the object id (a `key=value` bypass
-/// param), despawn the NPC if it is one, message the GM, then re-render the scan
-/// list. Runtime spawns carry no persisted respawn here, so `deleteMe` maps to
-/// [`despawn_npc`] with no spawn-table bookkeeping (documented module note).
+/// `//deleteNpcByObjectId objectId=<id>`: the "Delete" link of the scan list. It removes
+/// the NPC and shows the list again.
 pub(super) fn admin_delete_npc_by_object_id(
     world: &mut World,
     client_id: u32,
     object_id: i32,
     args: &[&str],
 ) {
-    // Java: no token after the command → usage message.
     if args.is_empty() {
         send_message(
             world,
@@ -651,13 +545,11 @@ pub(super) fn admin_delete_npc_by_object_id(
         );
         return;
     }
-    // `BypassParser.getInt("objectId", 0)` over the `key=value` tokens.
     let target_oid = bypass_param(args, "objectId")
         .and_then(|v| v.parse::<i32>().ok())
         .unwrap_or(0);
     if target_oid == 0 {
-        // Java sends this but does not return; it falls through to the
-        // not-an-NPC branch below (findObject(0) == null).
+        // The message about an unknown NPC follows as well.
         send_message(world, client_id, "objectId is not set!");
     }
     let Some(region) = position::region_cell_of(world, target_oid)
@@ -677,13 +569,11 @@ pub(super) fn admin_delete_npc_by_object_id(
     let name = npc::npc_template_name(world, npc_id);
     npc::despawn_npc(world, target_oid, region);
     send_message(world, client_id, &format!("{name} have been deleted."));
-    // Java `processBypass` re-renders the scan list with the same parser —
-    // the page and filter params ride along.
+    // The list keeps its page and filters.
     admin_scan(world, client_id, object_id, args);
 }
 
-/// Extract a `key=value` bypass parameter (Java `BypassParser`). The key is
-/// matched case-insensitively; the first match wins.
+/// The value of an argument such as `id=5`. Upper and lower case make no difference.
 fn bypass_param<'a>(args: &[&'a str], key: &str) -> Option<&'a str> {
     args.iter().find_map(|tok| {
         let (k, v) = tok.split_once('=')?;
@@ -691,8 +581,8 @@ fn bypass_param<'a>(args: &[&'a str], key: &str) -> Option<&'a str> {
     })
 }
 
-/// `AdminSummon`'s `//summon <id> [count]` — Java delegates: `id < 1000000` is
-/// `//create_item id count`; otherwise a one-off spawn of `id - 1000000`.
+/// `//summon <id> [count]`: below 1000000 it creates an item, otherwise the NPC `id -
+/// 1000000`.
 pub(super) fn admin_summon(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(id) = helpers::nth_arg::<i32>(args, 0) else {
         send_message(world, client_id, "Incorrect format for command 'summon'");
@@ -716,7 +606,7 @@ pub(super) fn admin_summon(world: &mut World, client_id: u32, object_id: i32, ar
     }
 }
 
-/// `AdminDelete`'s `//delete` — despawn the targeted NPC.
+/// `//delete`: removes the selected NPC.
 pub(super) fn admin_delete(world: &mut World, client_id: u32, object_id: i32) {
     let Some(target) = target::current(world, object_id) else {
         send_message(world, client_id, "Select an NPC first.");
@@ -729,13 +619,7 @@ pub(super) fn admin_delete(world: &mut World, client_id: u32, object_id: i32) {
     npc::despawn_npc_by_oid(world, target);
 }
 
-// ---------------------------------------------------------------------------
-// `AdminSpawn` world-scale controls (category-4 sweep)
-// ---------------------------------------------------------------------------
-
-/// Despawn every live NPC (Java `//unspawnall`'s `deleteVisibleNpcSpawns`
-/// sweep). Grand-boss lifecycle timers keep running; a following
-/// `//respawnall` puts the world back.
+/// `//unspawnall`: removes every living NPC. `//respawnall` brings them back.
 pub(super) fn admin_unspawnall(world: &mut World, client_id: u32) {
     let all: Vec<(i32, (i32, i32))> = {
         let mut v = Vec::new();
@@ -753,23 +637,13 @@ pub(super) fn admin_unspawnall(world: &mut World, client_id: u32) {
     send_message(world, client_id, &format!("{count} NPCs deleted."));
 }
 
-/// `//respawnall` — clear the world and re-run the boot spawn pass.
-///
-/// The boot pass places NPCs without announcing them, because at boot there is
-/// nobody to announce them to (Java's `Spawn.doSpawn` does both, and its own
-/// startup runs before any player logs in). A GM running this on a live world
-/// is the case where that matters: the NPCs were in the world but no
-/// `NpcInfo` was ever sent, so they stayed invisible until the player walked
-/// out of the region and back, which is what re-runs the visibility pass.
+/// `//respawnall`: removes all NPCs and places them again as at the server start. The
+/// players nearby must be told about them, which is not necessary at a real start.
 pub(super) fn admin_respawnall(world: &mut World, client_id: u32) {
     admin_unspawnall(world, client_id);
     let spawned = npc::spawn_all(world);
-    // Java's `//respawnall` ends with `SpawnData.init()` **and**
-    // `DBSpawnManager.load()`: the db-driven spawns come back too. The static
-    // pass above deliberately defers those — raid bosses to
-    // `pending_boss_spawns`, grand bosses to their own table — so without this
-    // the command emptied the world of every boss until the next restart, which
-    // is what made Orfen and Queen Ant vanish (GitHub #19).
+    // Raid bosses and grand bosses are not placed by the step above, so they are brought
+    // back here.
     crate::game_loop::boss_respawn::resolve_boot(world, Vec::new());
     crate::game_loop::grand_boss::resolve_at_boot(world);
     for oid in npc_object_ids(world) {
@@ -778,8 +652,7 @@ pub(super) fn admin_respawnall(world: &mut World, client_id: u32) {
     send_message(world, client_id, &format!("{spawned} NPCs respawned."));
 }
 
-/// Every live NPC's object id. Collected first because `introduce_npc` needs
-/// `&mut World` while the store would otherwise still be borrowed.
+/// The object ids of all NPCs, collected first because showing them changes the world.
 fn npc_object_ids(world: &mut World) -> Vec<i32> {
     let mut out = Vec::new();
     world
@@ -788,21 +661,8 @@ fn npc_object_ids(world: &mut World) -> Vec<i32> {
     out
 }
 
-/// `//spawnnight` / `//spawnday` — the two buttons the shipped
-/// `data/html/admin/spawn.htm` carries, which force the `DayNightSpawns` phase
-/// instead of waiting for the in-game clock to reach it.
-///
-/// **Java ships the buttons and no handler.** `AdminSpawn`'s command list has
-/// neither `admin_spawnnight` nor `admin_spawnday`, so clicking either one
-/// there logs "couldn't find handler" and nothing happens. The buttons are in
-/// this dist's own HTML, and the port has the phase swap the minute beat
-/// already drives (`spawn_scripts::on_day_night_change`), so they are wired to
-/// it rather than left dead — a deliberate step past Java, not a port of it.
-///
-/// The clock keeps running underneath: the next real phase flip
-/// (`area_npcs::handle_day_night_check`) overrides whatever a GM forced here,
-/// which is what makes this a "show me the other set" button rather than a
-/// mode.
+/// `//spawnnight` and `//spawnday`: brings the monsters of the night or of the day at once.
+/// The next real change of day and night ends it.
 pub(super) fn admin_spawn_phase(world: &mut World, client_id: u32, night: bool) {
     npc::spawn_scripts::on_day_night_change(world, night);
     send_message(
@@ -816,7 +676,7 @@ pub(super) fn admin_spawn_phase(world: &mut World, client_id: u32, night: bool) 
     );
 }
 
-/// `//spawn_reload` — re-read `data/spawns/**` from disk, then respawn.
+/// `//spawn_reload`: reads the spawn files again and places all NPCs new.
 pub(super) fn admin_spawn_reload(world: &mut World, client_id: u32) {
     let root = world.data.root.clone();
     world.data.spawn_data = crate::data::SpawnData::load_from(&root);
@@ -824,14 +684,8 @@ pub(super) fn admin_spawn_reload(world: &mut World, client_id: u32) {
     admin_respawnall(world, client_id);
 }
 
-/// `AdminSpawn`'s `//instance_spawns <instance_id>` — the live NPCs of one
-/// instance, first 50 with a "Go" link and the rest counted as skipped ("Only
-/// 50 because of client html limitation", as Java's comment puts it).
-///
-/// Java's guard is `instance >= 300000`, which is where its `InstanceManager`
-/// starts allocating ids. The port allocates from 1 and keeps **0** for the
-/// shared overworld, so the same guard reads `> 0` here — it exists to reject
-/// "not an instance", not to name a number.
+/// `//instance_spawns <instance_id>`: lists the living NPCs of an instance, at most 50
+/// because of the client. 0 is the normal world and not an instance.
 pub(super) fn admin_instance_spawns(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(instance_id) = helpers::nth_arg::<i32>(args, 0) else {
         send_message(
@@ -853,8 +707,7 @@ pub(super) fn admin_instance_spawns(world: &mut World, client_id: u32, args: &[&
         );
         return;
     };
-    // Java walks `inst.getNpcs()` and skips the dead — a corpse still in the
-    // instance is not a spawn you can go to.
+    // Dead NPCs are left out.
     let npcs: Vec<i32> = instance.npcs.clone();
     let mut rows = String::new();
     let (mut shown, mut skipped) = (0, 0);

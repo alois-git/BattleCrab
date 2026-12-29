@@ -1,19 +1,15 @@
-//! The `{…}` computed-value expressions in skill XMLs (Java evaluates them
-//! with exp4j at parse time — `SkillData.parseNodeValue`). The dist uses 85
-//! distinct expressions, all plain arithmetic over three variables:
-//! `{base + base / 100 * subIndex}`, `{23+index*3}`, `{0.99 - 0.006 *
-//! (subIndex - 1)}`, … — numbers, `+ − * /`, parentheses, unary minus,
-//! `base`/`index`/`subIndex`. This is a tiny recursive-descent evaluator for
-//! exactly that grammar; anything else (including the one truncated
-//! expression the dist ships) evaluates to `None` and the row is dropped,
-//! like Java's exception path skipping the value.
+//! Calculates the `{…}` expressions in the skill files, such as `{base + base / 100 *
+//! subIndex}` or `{23+index*3}`.
+//!
+//! It knows numbers, `+ - * /`, parentheses and the variables `base`, `index` and
+//! `subIndex`. Anything else gives `None`, and the row is then left out. The files contain
+//! one expression that is cut off.
 
 /// Variables available to a skill-value expression.
 #[derive(Debug, Clone, Copy)]
 pub struct ExprVars {
-    /// The same level's non-enchanted value (`values[level][-1]` in Java).
-    /// `None` when the field has no base — an expression referencing `base`
-    /// then fails to evaluate, as Java's missing-variable throw does.
+    /// The value of the skill without this row. If it is `None`, an expression that uses
+    /// `base` gives `None`.
     pub base: Option<f64>,
     /// `(level − fromLevel) + 1`.
     pub index: f64,
@@ -156,7 +152,7 @@ mod tests {
         }
     }
 
-    /// Real dist expressions, one per shape.
+    /// One expression of each kind in the files.
     #[test]
     fn dist_expression_shapes_evaluate() {
         assert_eq!(
@@ -176,8 +172,7 @@ mod tests {
         assert_eq!(eval_braced("{1800 + subIndex * 15}", v(0.0)), Some(1905.0));
     }
 
-    /// Failure modes: the dist's one truncated expression, unknown names,
-    /// `base` referenced without a base value.
+    /// An expression that is cut off, an unknown name, and `base` without a value.
     #[test]
     fn malformed_expressions_are_none() {
         assert_eq!(eval_braced("{-1 - ((subIndex - 1}", v(1.0)), None);

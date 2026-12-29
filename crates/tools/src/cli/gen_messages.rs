@@ -1,15 +1,12 @@
-//! `l2r-tools gen-messages` — regenerate `commons`' system-message table.
-//!
-//! Reads the Java reference and the unpacked client table, writes
-//! `generated.rs`. The output is committed, so a run is only ever followed by
-//! `cargo fmt` and a reviewed diff. See [`tools::msg_gen`] for what is merged
-//! and how custom messages are declared.
+//! `l2r-tools gen-messages`: writes the system messages in `commons` (`generated.rs`)
+//! again. The file is committed, so run `cargo fmt` afterwards and review the changes. The
+//! work is done in [`tools::msg_gen`].
 
 use std::path::PathBuf;
 
 #[derive(clap::Args)]
 pub struct Args {
-    /// The Java reference's `SystemMessageId.java`.
+    /// The `SystemMessageId.java` of the reference server.
     #[arg(
         long,
         default_value = "../interlude_classic/java/org/l2jmobius/gameserver/network/SystemMessageId.java"

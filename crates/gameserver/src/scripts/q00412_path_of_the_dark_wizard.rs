@@ -1,5 +1,4 @@
-//! Path to a Dark Wizard (412) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00412_PathOfTheDarkWizard/Q00412_PathOfTheDarkWizard.java`.
+//! Quest 412: Path to a Dark Wizard.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -30,10 +29,13 @@ const DARK_WIZARD: i32 = 39;
 
 pub struct Q00412PathOfTheDarkWizard;
 
-/// A kill drop gated on holding `errand_item`: on `getRandom(10) < 5`, up to
-/// `needed`, with Java's `ITEMGET` below the target and `MIDDLE` at it.
+/// Gives one `drop`, up to `needed`, with a 50 % chance to a player who holds
+/// `errand_item`. The last one plays the sound for progress.
 fn errand_drop(ctx: &mut QuestCtx, errand_item: i32, drop: i32, needed: i64) {
-    if ctx.has_quest_items(&[errand_item]) && ctx.quest_items_count(drop) < needed && ctx.roll(10) < 5 {
+    if ctx.has_quest_items(&[errand_item])
+        && ctx.quest_items_count(drop) < needed
+        && ctx.roll(10) < 5
+    {
         ctx.give_items(drop, 1);
         if ctx.quest_items_count(drop) < needed {
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

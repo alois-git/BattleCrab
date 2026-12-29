@@ -1,7 +1,6 @@
-//! CT_0 `conquerablehalls/RainbowSpringsChateau`: the messenger who takes the
-//! War Decrees, the coordinator who sends the clans into the arenas, and the
-//! yetis who trade spelled words for Hot Spring items. The game itself is
-//! `game_loop/hall_siege/rainbow_springs.rs`.
+//! The messenger who takes the War Decrees, the coordinator who sends the clans into the
+//! arenas, and the yetis who trade spelled words for Hot Spring items. The game itself is
+//! in `game_loop/hall_siege/rainbow_springs.rs`.
 
 use crate::game_loop::hall_siege::{self, rainbow_springs as rs};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -179,7 +178,7 @@ impl RainbowSpringsChateau {
         Some("35596-04.htm".to_string())
     }
 
-    /// `seeItem`: the word to spell.
+    /// The word to spell.
     fn see_item(ctx: &QuestCtx) -> Option<String> {
         let word = rs::current_word(ctx.world).map_or("Undecided", |w| w.name);
         Some(ctx.get_htm("35596-05.htm").replace("%word%", word))

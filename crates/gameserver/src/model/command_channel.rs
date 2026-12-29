@@ -1,22 +1,12 @@
-//! Port of `model/CommandChannel` (the state; packet flows live in
-//! `game_loop/party/command_channel.rs`). A command channel (MPCC) is a group of
-//! parties under one command leader — Java keeps it as an object linked from
-//! each `Party`; the port keys it in `World.command_channels` like parties,
-//! with `Party`-side membership derived from the registry.
+//! Command channels: several parties under one leader.
 
-/// One command channel. Parties are `World.parties` ids in join order —
-/// Java's `_parties` is an unordered concurrent set, but join order is what
-/// its iteration effectively yields and nothing on the wire depends on it.
+/// The parties are ids in `World.parties`, in the order in which they joined.
 #[derive(Debug, Clone)]
 pub struct CommandChannel {
-    /// Java `_commandLeader` — a player object id. Stays pointed at the
-    /// original leader even if they disconnect (Java behaves the same:
-    /// `Party.removePartyMember` never retargets the CC leader).
+    /// The object id of the leader. It stays the same even if the leader disconnects.
     pub leader: i32,
     pub parties: Vec<u32>,
-    /// Java `_channelLvl`: seeded from the founding party's level (highest
-    /// member level), raised on `addParty`/`setLeader`, recomputed on
-    /// `removeParty`.
+    /// The highest level in the channel. It is updated when a party joins or leaves.
     pub level: i32,
 }
 

@@ -1,11 +1,10 @@
-//! A Game of Cards (662) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00662_AGameOfCards/Q00662_AGameOfCards.java`.
+//! Quest 662: A Game of Cards.
 //!
-//! Klump's card game: 50 Red Gems deal five cards of 14 faces; the player
-//! turns them face up one at a time and is paid for the pairs, triples and
-//! fours among them. `state` packs cards 1–4 (two digits each, card 1
-//! lowest), `stateEx` packs card 5 plus, in its hundreds, the bit mask of the
-//! cards turned so far.
+//! Klump's card game. For 50 Red Gems the player gets five cards with 14 possible faces,
+//! turns them over one at a time and is paid for pairs, triples and fours.
+//!
+//! `state` packs cards 1 to 4 with two digits each, card 1 in the lowest. `stateEx` packs
+//! card 5 and, in its hundreds, a bit mask of the cards turned over so far.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -23,7 +22,9 @@ const EA_D: i32 = 956;
 const ZIGGO_GEMSTONE: i32 = 8868;
 const MIN_LEVEL: i32 = 61;
 /// The card faces; 0 is a face-down card.
-const CARDS: [&str; 15] = ["?", "!", "=", "T", "V", "O", "P", "S", "E", "H", "A", "R", "D", "I", "N"];
+const CARDS: [&str; 15] = [
+    "?", "!", "=", "T", "V", "O", "P", "S", "E", "H", "A", "R", "D", "I", "N",
+];
 /// Monster and its gem chance of 1,000,000.
 const CHANCES: [(i32, i32); 40] = [
     (18001, 500000), // Blood Queen
@@ -77,7 +78,7 @@ const KILL_NPCS: [i32; 40] = {
     ids
 };
 
-/// A face from 1 to 14: `getRandom(70) + 1` folded down by 14s.
+/// A face from 1 to 14, from a roll of 1 to 70.
 fn deal_card(ctx: &mut QuestCtx) -> i32 {
     let card = ctx.roll(70) + 1;
     if card >= 57 {
@@ -95,7 +96,13 @@ fn deal_card(ctx: &mut QuestCtx) -> i32 {
 
 /// The five cards (unpacked from `state`/`stateEx`) and the turned mask.
 fn unpack(state: i32, state_ex: i32) -> ([i32; 5], i32) {
-    let cards = [state % 100, (state % 10000) / 100, (state % 1000000) / 10000, (state % 100000000) / 1000000, state_ex % 100];
+    let cards = [
+        state % 100,
+        (state % 10000) / 100,
+        (state % 1000000) / 10000,
+        (state % 100000000) / 1000000,
+        state_ex % 100,
+    ];
     (cards, state_ex / 100)
 }
 
@@ -105,17 +112,24 @@ fn show_cards(mut html: String, cards: [i32; 5], turned: i32) -> String {
     for (i, &card) in cards.iter().enumerate() {
         let bit = 1 << i;
         let up = turned % (bit * 2) >= bit;
-        let face = if up { CARDS.get(card as usize).copied().unwrap_or("null") } else { CARDS[0] };
+        let face = if up {
+            CARDS.get(card as usize).copied().unwrap_or("null")
+        } else {
+            CARDS[0]
+        };
         html = html
-            .replace(&format!("%FontColor{}%", i + 1), if up { "ff6f6f" } else { "ffff00" })
+            .replace(
+                &format!("%FontColor{}%", i + 1),
+                if up { "ff6f6f" } else { "ffff00" },
+            )
             .replace(&format!("%Cell{}%", i + 1), face);
     }
     html
 }
 
-/// The hand's score, CT_0's `i6`: 10 per card matching card 1, then (when
-/// card 1 matched nothing) 10, or (when it did) 1, per later match, each
-/// card counted once (`i8` holds the cards already matched).
+/// The score of the hand. Each card that matches card 1 counts 10. A later match counts 1
+/// if card 1 has already matched something, 10 otherwise. Each card counts only once. `i8`
+/// holds the cards already matched.
 fn score(cards: [i32; 5]) -> i32 {
     let [i1, i2, i3, i4, i5] = cards;
     let (mut i6, mut i8) = (0, 0);
@@ -270,7 +284,10 @@ impl QuestScript for Q00662AGameOfCards {
             }
             "First" | "Second" | "Third" | "Fourth" | "Fifth" => {
                 let (cards, mut turned) = unpack(state, state_ex);
-                let card = ["First", "Second", "Third", "Fourth", "Fifth"].iter().position(|&e| e == event).unwrap_or(0);
+                let card = ["First", "Second", "Third", "Fourth", "Fifth"]
+                    .iter()
+                    .position(|&e| e == event)
+                    .unwrap_or(0);
                 let bit = 1 << card;
                 if turned % (bit * 2) < bit {
                     turned += bit;
@@ -334,12 +351,24 @@ impl QuestScript for Q00662AGameOfCards {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "30845-02.htm" } else { "30845-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30845-02.htm"
+                } else {
+                    "30845-01.htm"
+                }
+                .into()
+            }
             state::STARTED => {
                 let state = ctx.get_int("state");
                 let state_ex = ctx.get_int("stateEx");
                 if state == 0 && state_ex == 0 {
-                    htmltext = if ctx.quest_items_count(RED_GEM) < 50 { "30845-04.htm" } else { "30845-05.htm" }.into();
+                    htmltext = if ctx.quest_items_count(RED_GEM) < 50 {
+                        "30845-04.htm"
+                    } else {
+                        "30845-05.htm"
+                    }
+                    .into();
                 } else if state != 0 && state_ex != 0 {
                     let (cards, turned) = unpack(state, state_ex);
                     htmltext = show_cards(ctx.get_htm("30845-11a.htm"), cards, turned);
@@ -358,7 +387,10 @@ impl QuestScript for Q00662AGameOfCards {
         if !ctx.is_started() {
             return;
         }
-        let chance = CHANCES.iter().find(|c| c.0 == ctx.npc_id).map_or(0, |c| c.1);
+        let chance = CHANCES
+            .iter()
+            .find(|c| c.0 == ctx.npc_id)
+            .map_or(0, |c| c.1);
         if ctx.roll(1_000_000) < chance {
             ctx.give_items(RED_GEM, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

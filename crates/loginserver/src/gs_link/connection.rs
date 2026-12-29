@@ -1,6 +1,7 @@
-//! Port of `GameServerThread`: one task per connected game server.
-//! State machine: CONNECTED → (BlowFishKey) → BF_CONNECTED →
-//! (GameServerAuth) → AUTHED.
+//! The connection to one game server, with one task for each.
+//!
+//! The game server first sends its Blowfish key (`BlowFishKey`), then registers
+//! (`GameServerAuth`), and only then can send other packets.
 
 use std::sync::Arc;
 
@@ -16,7 +17,6 @@ use crate::gs_link::packets::{self, GS_STATIC_BLOWFISH_KEY};
 use crate::gs_table::{GsCommand, login_server_fail};
 use crate::session::SessionKey;
 
-/// `LoginServer.PROTOCOL_REV`.
 const PROTOCOL_REV: i32 = 0x0106;
 const MAX_PAYLOAD: usize = 65533;
 
@@ -64,7 +64,7 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                 let Some(opcode) = r.read_u8() else { break };
 
                 match (state, opcode) {
-                    // BlowFishKey
+                    // `BlowFishKey`
                     (GameServerState::Connected, 0x00) => {
                         let Some(size) = r.read_i32() else { break };
                         let Some(block) = r.read_bytes(size as usize) else { break };
@@ -77,7 +77,7 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                         crypt = NewCrypt::new(key);
                         state = GameServerState::BfConnected;
                     }
-                    // GameServerAuth
+                    // `GameServerAuth`
                     (GameServerState::BfConnected, 0x01) => {
                         match handle_game_server_auth(&ctx, &mut r, cmd_tx.clone()).await {
                             Ok((id, name)) => {
@@ -95,7 +95,7 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                             }
                         }
                     }
-                    // PlayerInGame
+                    // `PlayerInGame`
                     (GameServerState::Authed, 0x02) => {
                         let Some(count) = r.read_i16() else { break };
                         let mut accounts = Vec::with_capacity(count as usize);
@@ -107,13 +107,13 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                         }
                         ctx.controller.player_in_game(server_id.unwrap_or(-1), accounts).await;
                     }
-                    // PlayerLogout
+                    // `PlayerLogout`
                     (GameServerState::Authed, 0x03) => {
                         if let Some(account) = r.read_string() {
                             ctx.controller.player_logout(server_id.unwrap_or(-1), account).await;
                         }
                     }
-                    // ChangeAccessLevel
+                    // `ChangeAccessLevel`
                     (GameServerState::Authed, 0x04) => {
                         if let (Some(level), Some(account)) = (r.read_i32(), r.read_string()) {
                             let _ = models::repo::accounts::set_access_level(
@@ -123,7 +123,7 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                             info!("Changed {account} access level to {level}.");
                         }
                     }
-                    // PlayerAuthRequest
+                    // `PlayerAuthRequest`
                     (GameServerState::Authed, 0x05) => {
                         let (Some(account), Some(play1), Some(play2), Some(login1), Some(login2)) =
                             (r.read_string(), r.read_i32(), r.read_i32(), r.read_i32(), r.read_i32())
@@ -136,7 +136,7 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                             break;
                         }
                     }
-                    // ServerStatus
+                    // `ServerStatus`
                     (GameServerState::Authed, 0x06) => {
                         let Some(count) = r.read_i32() else { break };
                         let mut attributes = Vec::with_capacity(count as usize);
@@ -147,7 +147,7 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                         }
                         ctx.controller.set_server_status(server_id.unwrap_or(-1), attributes).await;
                     }
-                    // PlayerTracert
+                    // `PlayerTracert`
                     (GameServerState::Authed, 0x07) => {
                         let (Some(account), Some(pc_ip), Some(hop1), Some(hop2), Some(hop3), Some(hop4)) = (
                             r.read_string(),
@@ -167,7 +167,7 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                         )
                         .await;
                     }
-                    // ReplyCharacters
+                    // `ReplyCharacters`
                     (GameServerState::Authed, 0x08) => {
                         let (Some(account), Some(chars), Some(chars_to_del)) =
                             (r.read_string(), r.read_u8(), r.read_u8())
@@ -188,7 +188,7 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                             )
                             .await;
                     }
-                    // RequestTempBan
+                    // `RequestTempBan`
                     (GameServerState::Authed, 0x0A) => {
                         let (Some(account), Some(ban_ip), Some(ban_time), Some(have_reason)) =
                             (r.read_string(), r.read_string(), r.read_i64(), r.read_u8())
@@ -196,11 +196,11 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                             break;
                         };
                         if have_reason != 0 {
-                            let _ = r.read_string(); // _banReason (unused in Java too)
+                            let _ = r.read_string();
                         }
                         ctx.controller.temp_ban(account, ban_ip, ban_time).await;
                     }
-                    // ChangePassword
+                    // `ChangePassword`
                     (GameServerState::Authed, 0x0B) => {
                         let (Some(account), Some(character), Some(current), Some(new)) =
                             (r.read_string(), r.read_string(), r.read_string(), r.read_string())
@@ -209,7 +209,7 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                         };
                         ctx.controller.change_password(account, character, current, new).await;
                     }
-                    // RequestSendMail (0x09) — commented out in Java as well.
+                    // `RequestSendMail` (0x09) is ignored.
                     (GameServerState::Authed, 0x09) => {}
                     _ => {
                         warn!("Unknown Opcode (0x{opcode:02X}) in state {state:?} from GameServer, closing connection.");
@@ -239,7 +239,7 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
     info!("GameServer connection from {ip} closed.");
 }
 
-/// `GameServerAuth` parse + registration via the controller.
+/// Reads the packet `GameServerAuth` and registers the server.
 async fn handle_game_server_auth(
     ctx: &LoginContext,
     r: &mut PacketReader<'_>,

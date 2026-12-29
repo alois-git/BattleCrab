@@ -1,26 +1,8 @@
-//! Port of `handlers/actionshifthandlers/NpcActionShift`'s **GM branch** — the
-//! `data/html/admin/npcinfo.htm` window a GM gets from shift-clicking an NPC.
+//! The window with the data of an NPC that a GM gets with a shift-click (`npcinfo.htm`).
+//! Other players get [`npc_view`](crate::game_loop::npc::view).
 //!
-//! Java routes the shift-click through `Action` case 1: a GM always reaches
-//! `Npc.onActionShift` → `NpcActionShift`, whose first branch (`player.isGM()`)
-//! targets the NPC and serves the admin html; only a non-GM falls through to
-//! the `ALT_GAME_VIEWNPC` player view
-//! ([`npc_view`](crate::game_loop::npc::view)).
-//!
-//! Scope vs. Java, all of it html-cosmetic:
-//! - `%mpReward*%` — the MP-reward system is Goddess-era; no Interlude npc
-//!   template declares it and the port doesn't parse it, so the line shows
-//!   `0 NONE 0 NONE` (Java's own defaults for a template without one).
-//! - `%ele_*%` — Interlude Classic has no elemental attributes (same `NONE`/`0`
-//!   block the player view sends).
-//! - Basic stats (`%str%`…) come off the template rather than a finalized stat
-//!   pipeline: NPCs carry no `BaseStats` component here, and no Interlude npc
-//!   skill touches the base stats, so the two agree.
-//!
-//! Every button on the window is live: `Kill`/`Delete`/`Recall`/`Buffs` reach
-//! their admin commands, `Quests` is `AdminQuest`'s `//show_quests` (the NPC
-//! script listing — *not* `//charquestmenu`), and `NpcView`/`Skills`/
-//! `AggroList` bypass into [`npc_view`](crate::game_loop::npc::view).
+//! Some lines are always empty, because Interlude has no elements and no MP rewards. The
+//! basic stats are those of the template.
 
 use crate::data::npc_data::{AiType, NpcTemplate};
 use crate::model::components::space::Position;
@@ -28,9 +10,7 @@ use crate::model::components::stats::{CombatStats, Speeds, Vitals};
 use crate::model::npc::{Npc, NpcAi, NpcIntention};
 use crate::world::World;
 
-/// `NpcActionShift.action`'s GM branch. The caller has already set the
-/// player's target (Java does it inside this branch, before building the
-/// html).
+/// Shows the window. The caller has already set the target.
 pub(crate) fn send_npc_info(
     world: &World,
     client_id: u32,
@@ -66,7 +46,7 @@ pub(crate) fn send_npc_info(
         None => (0, 0),
     };
 
-    // `ClanHallData.getClanHallByNpcId` — the hall this NPC is an agent of.
+    // The clan hall to which the NPC belongs.
     let clan_hall = world
         .data
         .clan_halls
@@ -79,8 +59,6 @@ pub(crate) fn send_npc_info(
     let (territory, spawn_type) = territory_labels(world, npc, t);
     let replacements: Vec<(&str, String)> = vec![
         ("objid", npc_object_id.to_string()),
-        // Java prints the runtime class simple name; the template `type` *is*
-        // that class name (`Monster`, `Folk`, …).
         ("class", t.type_name.clone()),
         ("race", race_name(t).to_string()),
         ("id", t.id.to_string()),
@@ -127,14 +105,13 @@ pub(crate) fn send_npc_info(
         ("collision_radius", t.collision_radius.to_string()),
         ("collision_height", t.collision_height.to_string()),
         ("clanHall", clan_hall),
-        // No MP-reward system in Interlude — Java's template defaults.
         ("mpRewardValue", "0".to_string()),
         ("mpRewardTicks", "0".to_string()),
         ("mpRewardType", "DIFF".to_string()),
         ("mpRewardAffectType", "SOLO".to_string()),
         ("loc2d", d2d.to_string()),
         ("loc3d", d3d.to_string()),
-        // Interlude Classic has no elemental attributes.
+        // Interlude has no elements.
         ("ele_atk", "NONE".to_string()),
         ("ele_atk_value", "0".to_string()),
         ("ele_dfire", "0".to_string()),
@@ -147,7 +124,6 @@ pub(crate) fn send_npc_info(
         ("spawnname", spawn_name),
         ("spawngroup", spawn_group),
         ("spawnai", spawn_ai),
-        // CT_0 Interlude's `npcinfo.htm` (`NpcShiftClick.java`).
         ("territory", territory),
         ("spawntype", spawn_type),
         (
@@ -158,10 +134,6 @@ pub(crate) fn send_npc_info(
             ),
         ),
         ("resp", respawn_text(npc)),
-        // Java reads these three off `Npc.getSpawn()`, which exists for every
-        // spawned NPC (admin and quest spawns build one too) — here they live
-        // on the `Npc` component itself, so the `spawn == null` fallback branch
-        // is unreachable.
         ("chaseRange", npc.chase_range.to_string()),
         ("route", route_row(world, t.id)),
     ];
@@ -171,15 +143,11 @@ pub(crate) fn send_npc_info(
     super::menu::show_admin_html_replace(world, client_id, "npcinfo.htm", &replacements);
 }
 
-/// Java's `<font color=FF0000>--</font>` placeholder for the spawn fields it
-/// cannot resolve.
+/// Shown when a value is not known.
 const MISSING: &str = "<font color=FF0000>--</font>";
 
-/// `Spawn.getNpcSpawnTemplate()`'s file/name/group/AI labels. `Npc.spawn_ref`
-/// is `(0, 0, 0)` for runtime spawns (minions, quest and `//spawn` NPCs), which
-/// would otherwise read an unrelated spawn line — so the reference only counts
-/// when the line it points at actually declares this npc id, mirroring Java's
-/// `getNpcSpawnTemplate() == null` fallback.
+/// File, name, group and AI of the spawn. An NPC that does not come from the spawn files
+/// has a wrong `spawn_ref`, so the NPC id is compared.
 fn spawn_line_labels(
     world: &World,
     npc: &Npc,
@@ -204,22 +172,17 @@ fn spawn_line_labels(
             MISSING.to_string(),
         );
     };
-    // Java uses `String.valueOf` on both — an unnamed template/group prints
-    // "null", not an empty cell.
+    // Without a name "null" is shown.
     let name = template.name.clone().unwrap_or_else(|| "null".to_string());
     let group_name = group.name.clone().unwrap_or_else(|| "null".to_string());
     let ai = match &template.ai {
-        // Java links the AI to `admin_quest_info` when the name resolves to a
-        // loaded script; ours are Rust `NpcScript`s with no such registry
-        // lookup, so the name shows as the plain red label Java falls back to.
         Some(ai) => format!("<font color=FF0000>{ai}</font>"),
         None => "<font color=FF0000>null</font>".to_string(),
     };
     (template.file.clone(), name, group_name, ai)
 }
 
-/// The spawn line `npc.spawn_ref` points at, when it really declares this
-/// npc id (see [`spawn_line_labels`]).
+/// The line of the spawn files from which the NPC comes, see [`spawn_line_labels`].
 fn spawn_line<'a>(
     world: &'a World,
     npc: &Npc,
@@ -237,11 +200,8 @@ fn spawn_line<'a>(
     (def.npc_id == t.id).then_some((template, def))
 }
 
-/// CT_0 `NpcShiftClick`'s `%territory%` / `%spawntype%`: the spawn template's
-/// name (`String.valueOf`, so an unnamed one prints `null`; `None` with no
-/// spawn template behind the NPC), and `Random` for a territory spawn (no
-/// fixed location on the line) or `Fixed` otherwise. Java's `spawn == null`
-/// branch is unreachable here, as for the other spawn fields.
+/// The name of the spawn, and "Random" for an NPC that appears somewhere in a territory or
+/// "Fixed" for one with a fixed place.
 fn territory_labels(world: &World, npc: &Npc, t: &NpcTemplate) -> (String, String) {
     match spawn_line(world, npc, t) {
         Some((template, def)) => (
@@ -252,9 +212,7 @@ fn territory_labels(world: &World, npc: &Npc, t: &NpcTemplate) -> (String, Strin
     }
 }
 
-/// `NpcActionShift`'s respawn line: `None` when the line never respawns, else
-/// `min-max sec` (randomised) or `min sec`. Java prints seconds here — unlike
-/// `NpcViewMod`, which picks a coarser unit.
+/// The respawn time in seconds, as `min-max` if it is random.
 fn respawn_text(npc: &Npc) -> String {
     if npc.respawn_secs == 0 {
         return "None".to_string();
@@ -267,7 +225,7 @@ fn respawn_text(npc: &Npc) -> String {
     format!("{} sec", npc.respawn_secs)
 }
 
-/// `WalkingManager.getRouteName(npc)` — the patrol route row, or nothing.
+/// The row about the route that the NPC walks, or nothing.
 fn route_row(world: &World, npc_id: i32) -> String {
     match world.data.routes.route_for_npc(npc_id) {
         Some((_, route)) => format!(
@@ -279,8 +237,7 @@ fn route_row(world: &World, npc_id: i32) -> String {
     }
 }
 
-/// The five `%ai*%` rows, present only when the NPC has an AI (Java
-/// `npc.hasAI()`) — a plain `Folk` shows none of them.
+/// The rows about the AI. An NPC without an AI has none.
 fn ai_rows(world: &World, npc_object_id: i32, t: &NpcTemplate) -> Vec<(&'static str, String)> {
     let Some(ai) = world.objects.get_component::<NpcAi>(&npc_object_id) else {
         return vec![
@@ -302,7 +259,6 @@ fn ai_rows(world: &World, npc_object_id: i32, t: &NpcTemplate) -> Vec<(&'static 
             "ai_intention",
             row(true, "Intention:", intention_name(ai.intention)),
         ),
-        // Every AI-driven NPC here runs the one `AttackableAI` port.
         ("ai", row(false, "AI", "AttackableAI".to_string())),
         (
             "ai_type",
@@ -327,7 +283,6 @@ fn ai_rows(world: &World, npc_object_id: i32, t: &NpcTemplate) -> Vec<(&'static 
     ]
 }
 
-/// One `%ai*%` table row; the shaded rows alternate exactly as in Java.
 fn row(shaded: bool, label: &str, value: String) -> String {
     let bg = if shaded { " bgcolor=131210" } else { "" };
     format!(
@@ -336,7 +291,7 @@ fn row(shaded: bool, label: &str, value: String) -> String {
     )
 }
 
-/// `CtrlIntention.name()` for the intentions the NPC AI port models.
+/// The names that the page shows for what the NPC is doing.
 fn intention_name(i: NpcIntention) -> String {
     match i {
         NpcIntention::Active => "AI_INTENTION_ACTIVE",
@@ -346,7 +301,6 @@ fn intention_name(i: NpcIntention) -> String {
     .to_string()
 }
 
-/// `AIType.name()`.
 fn ai_type_name(t: AiType) -> &'static str {
     match t {
         AiType::Fighter => "FIGHTER",
@@ -358,8 +312,7 @@ fn ai_type_name(t: AiType) -> &'static str {
     }
 }
 
-/// `NpcTemplate.getRace().toString()` — the `Race` enum constant name. Java
-/// prints a bare `null` for the templates that declare no race.
+/// The name of the race, or "null" for a template without one.
 fn race_name(t: &NpcTemplate) -> &'static str {
     let Some(race) = t.race.and_then(Race::from_ordinal) else {
         return "null";

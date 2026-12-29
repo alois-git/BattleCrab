@@ -1,5 +1,4 @@
-//! The character write paths that do not go through a `DbCommand` arm:
-//! creation, the full `store_player` flush, and deletion.
+//! Creates, saves and deletes characters.
 
 use super::super::CreateResult;
 use super::super::NewCharacter;
@@ -22,10 +21,8 @@ use tracing::error;
 use tracing::info;
 use tracing::warn;
 
-/// One `character_shortcuts` row upsert. A slot is keyed by (char, page, slot,
-/// class index), so re-saving the same slot overwrites what it holds rather
-/// than colliding. Left un-`exec`ed so callers can run it on the pool or
-/// inside a save transaction.
+/// Saves one shortcut. A slot that is already used is overwritten. The caller runs the
+/// statement, either on the pool or in a transaction.
 fn shortcut_upsert(
     char_id: i32,
     class_index: i32,
@@ -113,11 +110,10 @@ async fn upsert_macro(db: &DatabaseConnection, char_id: i32, m: &crate::model::s
         warn!("DB thread: upsert_macro failed: {e}");
     }
 }
-/// Case-insensitive character-name existence check (`getIdByName`).
+/// Whether a character has this name. Upper and lower case count as the same letter.
 pub(crate) async fn name_exists(db: &DatabaseConnection, name: &str) -> bool {
-    // Case-insensitivity is the point of this query — two characters may not
-    // differ only by case. `lower()` rather than SQLite's `COLLATE NOCASE`,
-    // which PostgreSQL lacks; for ASCII names the two agree.
+    // Names that differ only in upper and lower case count as the same. `lower()` works in
+    // both SQLite and PostgreSQL.
     entity::characters::Entity::find()
         .filter(
             Expr::expr(Func::lower(Expr::col(entity::characters::Column::CharName)))
@@ -182,12 +178,10 @@ pub(crate) async fn create_character(
         char_slot: Set(Some(count as i32)),
         last_access: Set(now_millis()),
         create_date: Set(today()),
-        // CT_0 `Player.create`: newbie when the account had no character yet
-        // (`accountCharNumber == 0`; `AltNewCharAlwaysIsNewbie` is applied
-        // at read time, as in `isNewbie()`).
+        // Only the first character of an account is a newbie. `AltNewCharAlwaysIsNewbie` is
+        // checked when the value is read.
         newbie: Set(i32::from(count == 0)),
-        // CT_0 `INSERT_CHARACTER`: `last_recom_date` = now, so a new
-        // character waits for the next 13:00 before it can recommend.
+        // A new character has to wait for the next 13:00 before it can recommend someone.
         last_recom_date: Set(now_millis()),
         ..Default::default()
     };
@@ -211,9 +205,8 @@ pub(crate) async fn create_character(
         .await;
     }
 
-    // Initial equipment + starting adena. The item_id → object_id map feeds
-    // ITEM shortcut resolution below (first occurrence wins, like Java
-    // `getItemByItemId`).
+    // The map from item id to object id is needed for the item shortcuts below. If an item
+    // occurs twice, the first one counts.
     let mut item_object_ids: std::collections::HashMap<i32, i64> = std::collections::HashMap::new();
     for item in &data.items {
         let item_object_id = *next_id;
@@ -244,13 +237,10 @@ pub(crate) async fn create_character(
         .await;
     }
 
-    // Initial shortcuts + macro presets (`InitialShortcutData.
-    // registerAllShortcuts` — persistence only; there's no in-world session to
-    // echo packets to at creation).
+    // The first shortcuts and macros of a new character.
     for sc in &data.shortcuts {
         let shortcut_id = if sc.kind == crate::model::shortcut::ShortcutType::Item {
-            // ITEM entries reference an item id; skip ones the new character
-            // didn't actually receive (Java `continue`s).
+            // Skip shortcuts to items that the new character did not get.
             match item_object_ids.get(&sc.id) {
                 Some(&object_id) => object_id as i32,
                 None => continue,
@@ -272,8 +262,7 @@ pub(crate) async fn create_character(
     for m in &data.macros {
         upsert_macro(db, char_id as i32, m).await;
     }
-    // Quests started at creation (CT_0 `CharacterCreate.startTutorialQuest`):
-    // `newQuestState(player).setState(STARTED)` stores the `<state>` row only.
+    // A quest that starts with the character only gets its `<state>` row.
     for name in &data.started_quests {
         use crate::model::quest::{STATE_VAR, state};
         insert_or_warn(
@@ -297,19 +286,12 @@ pub(crate) async fn create_character(
     );
     CreateResult::Ok
 }
-/// Java `Player.storeCharBase` (narrowed to the tracked columns, see
-/// [`PlayerSnapshot`]) + `updateOnlineStatus` — the character leaves the world,
-/// so `online=0` and `lastAccess=now` in the same write.
-/// Flush a whole player to the database in one transaction — the only path that
-/// writes character-owned gameplay state (memory-first model). Reconciles the
-/// `characters` row plus every child table (items, skills, shortcuts, macros,
-/// quests) so a single flush captures pickups, drops, equips, skill changes,
-/// shortcut/macro edits and quest progress made since the last flush. Child
-/// tables are rewritten wholesale (delete-this-owner + re-insert), which is
-/// atomic inside the transaction and doubles as the delete path — anything no
-/// longer in memory is gone from the DB after the flush. On any error the
-/// transaction is dropped (rolled back) and logged, leaving the last good save
-/// intact.
+/// Saves everything a player owns in one transaction. No other code writes the state of an
+/// online character.
+///
+/// The rows of the child tables (items, skills, shortcuts, macros, quests) are deleted and
+/// written again, so whatever the player lost disappears from the database too. If anything
+/// fails, the transaction is rolled back and the last good save stays.
 pub(crate) async fn store_player(db: &DatabaseConnection, s: &PlayerSaveData) {
     if let Err(e) = store_player_tx(db, s).await {
         error!(
@@ -332,10 +314,8 @@ pub(crate) async fn write_player(
     let b = &s.base;
     let char_id = b.object_id;
 
-    // characters row (Java storeCharBase). `online` stays 0: the port never
-    // sets it to 1, and char-select doesn't read it — a periodic save of an
-    // online player must not diverge from that. Columns left `NotSet` keep
-    // their stored values, which is what the old UPDATE's column list did.
+    // `online` is always 0, because nothing reads it. Columns that are not set keep their
+    // stored value.
     entity::characters::ActiveModel {
         char_id: Unchanged(char_id),
         level: Set(Some(b.level)),
@@ -365,7 +345,6 @@ pub(crate) async fn write_player(
         exp_before_death: Set(Some(b.exp_before_death)),
         nobless: Set(if b.noble { 1 } else { 0 }),
         isin7sdungeon: Set(i32::from(b.in_seven_signs_dungeon)),
-        // CT_0 `UPDATE_CHARACTER`'s last three columns.
         last_recom_date: Set(b.last_recom_date),
         rec_have: Set(b.rec_have),
         rec_left: Set(b.rec_left),
@@ -380,10 +359,8 @@ pub(crate) async fn write_player(
         super::store_subclass_slot(tx, char_id, slot).await?;
     }
 
-    // items (inventory + equipped): `Inventory::to_rows` is the whole owned set.
-    // Skipped wholesale under `UpdateItemsOnCharStore = False`, which is Java's
-    // `autoSave` gate — the rows then survive untouched until a path that
-    // writes them directly (logout, a trade, an enchant) does so.
+    // With `UpdateItemsOnCharStore` off, the items are left as they are until something
+    // writes them directly, such as a logout or a trade.
     if s.store_items {
         entity::items::Entity::delete_many()
             .filter(entity::items::Column::OwnerId.eq(char_id))
@@ -667,12 +644,9 @@ pub(crate) async fn write_player(
 
     Ok(())
 }
-/// Character count + pending-deletion timestamps for the login server's
-/// `ReplyCharacters` (Java `LoginServerThread.getCharsOnServer`). Mirrors
-/// [`load_characters`]: a character whose deletion timer has **expired** is
-/// purged and excluded, so the login server-select count never exceeds the
-/// char-select list the client sees on entry (the port has no separate global
-/// expired-char sweep, so counting raw rows would over-report).
+/// The number of characters and the times of the pending deletions, for the server list of
+/// the login server. Characters whose deletion is due are deleted first, so the number
+/// matches the character selection.
 pub(crate) async fn count_characters(db: &DatabaseConnection, account: &str) -> (u8, Vec<i64>) {
     let rows = entity::characters::Entity::find()
         .filter(entity::characters::Column::AccountName.eq(account))
@@ -694,9 +668,8 @@ pub(crate) async fn count_characters(db: &DatabaseConnection, account: &str) -> 
     }
     (count, del_times)
 }
-/// CT_0 `GameClient.deleteCharByObjId`: the character's rows in every table
-/// that keeps them, its items' augmentations and pets included, then the
-/// character itself (`mods_wedding` is not in this schema).
+/// Deletes a character and its rows in all other tables, including its pets and the
+/// augmentations of its items.
 pub(crate) async fn delete_char(db: &DatabaseConnection, char_id: i32) {
     use models::sea_orm::{ConnectionTrait, Statement};
     let id = char_id;

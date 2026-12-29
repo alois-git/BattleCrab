@@ -1,6 +1,5 @@
-//! Port of CT_0's `data/xml/ExperienceLossData` (Classic's
-//! `PlayerXpPercentLostData`) — per-level XP percentage lost on death, from
-//! `data/stats/players/experienceLoss.xml` (`<experience level= val=>`).
+//! The percentage of XP that a character loses on death, by level
+//! (`data/stats/players/experienceLoss.xml`).
 
 use crate::data::xml;
 use quick_xml::events::Event;
@@ -8,12 +7,12 @@ use tracing::info;
 
 pub const XP_LOST_FILE: &str = "data/stats/players/experienceLoss.xml";
 
-/// Java default when a level is missing from the table.
+/// Used for a level that is not in the table.
 const DEFAULT_XP_PERCENT_LOST: f64 = 1.0;
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct PlayerXpPercentLostData {
-    /// `percent[level]` — indexed 1..=max parsed level.
+    /// The percentage by level. Entry 0 is not used.
     percent: Vec<f64>,
 }
 
@@ -72,7 +71,7 @@ impl PlayerXpPercentLostData {
         }
     }
 
-    /// `getXpPercent(level)` — Java warns and returns 1.0 above the table.
+    /// A level that is not in the table gives 1.0.
     pub fn xp_percent(&self, level: i32) -> f64 {
         self.percent
             .get(level.max(0) as usize)
@@ -93,7 +92,6 @@ mod tests {
         ));
         assert_eq!(data.xp_percent(1), 10.0);
         assert_eq!(data.xp_percent(40), 5.125); // 10 − 39·0.125
-        // Above the table: Java warns and falls back to 1.0.
         assert_eq!(data.xp_percent(500), 1.0);
     }
 }

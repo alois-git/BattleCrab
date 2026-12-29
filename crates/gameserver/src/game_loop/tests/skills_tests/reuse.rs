@@ -2,16 +2,14 @@
 
 use super::*;
 
-/// The full happy path of an offensive cast on another player, phase by
-/// phase, plus the reuse gate on an immediate re-cast: exact
-/// Formulas.calcMagicDam damage, CP absorbed before HP, the SM
-/// 2261/2262 damage messages, and every broadcast reaching the target.
+/// The whole cast of a harmful skill on another player: the damage goes to CP before HP,
+/// both get the damage messages 2261 and 2262, and a second cast is refused until the reuse
+/// time is over.
 #[test]
 fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
     let (mut world, ..) = cast_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-    // A nuke now carries Java's ±10 % `randomMod`; this test compares two
-    // casts, so the spread is switched off rather than averaged out.
+    // The test compares two casts, so the random spread of 10 % is switched off.
     zero_random_damage(&mut world, 3001);
     let mut b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
 
@@ -44,7 +42,7 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
     assert_eq!(
         i32::from_le_bytes(msu[9..13].try_into().unwrap()),
         1177,
-        "CT_0 MagicSkillUse: caster, target, skill id, …"
+        "MagicSkillUse: caster, target, skill id, …"
     );
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),
@@ -261,10 +259,8 @@ fn skill_cool_time_lists_remaining_reuse() {
     );
 }
 
-/// Skills sharing a positive `reuseDelayGroup` share one cooldown entry
-/// keyed by the group id: the `MagicSkillUse` broadcast carries the group,
-/// casting one blocks the sibling (SM 48 — short reuse), and
-/// `SkillCoolTime` reports the group id with the cast level.
+/// Skills in the same `reuseDelayGroup` share one reuse time, stored under the id of the
+/// group. Casting one blocks the others with message 48.
 #[test]
 fn shared_reuse_group_blocks_sibling_skill() {
     let (mut world, ..) = cast_test_world();
@@ -291,9 +287,7 @@ fn shared_reuse_group_blocks_sibling_skill() {
     skills.insert(7001, 1);
     skills.insert(7002, 1);
 
-    // Cast the first: MagicSkillUse carries the 2000 ms delay (CT_0 has no
-    // reuse-group field on the wire), and the reuse lands under the group key,
-    // not the skill id (`Skill._reuseHashCode`).
+    // The reuse time is stored under the group id, not the skill id.
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(7001, false));
     let msu = drain(&mut a_rx)
         .into_iter()
@@ -307,8 +301,7 @@ fn shared_reuse_group_blocks_sibling_skill() {
     let reuses = &world.objects.get_component::<Reuses>(&3001).unwrap().0;
     assert!(reuses.contains_key(&9000) && !reuses.contains_key(&7001));
 
-    // The sibling is blocked by the shared cooldown (reuse gate fires
-    // before the busy-casting-slot check, same as Java's useMagic order).
+    // The reuse time is checked before the check for a running cast.
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(7002, false));
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),

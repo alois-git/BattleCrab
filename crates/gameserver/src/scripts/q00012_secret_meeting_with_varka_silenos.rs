@@ -1,5 +1,4 @@
-//! Secret Meeting With Varka Silenos (12) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00012_SecretMeetingWithVarkaSilenos/Q00012_SecretMeetingWithVarkaSilenos.java`.
+//! Quest 12: Secret Meeting With Varka Silenos.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

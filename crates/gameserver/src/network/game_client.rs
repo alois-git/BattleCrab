@@ -1,8 +1,5 @@
-//! Port of the transport-relevant parts of `gameserver/network/GameClient`.
-//!
-//! The connection task owns one of these. It holds the per-connection cipher and
-//! protocol state; the gameplay-facing parts of the Java `GameClient` (the bound
-//! `Player`, account, etc.) live on the game thread and are added from G2 on.
+//! The encryption and the state of one connection to a client. The connection task owns it.
+//! The player and the account belong to the game thread.
 
 use commons::util::rnd;
 
@@ -14,8 +11,8 @@ pub struct GameClient {
     pub state: ConnectionState,
     pub protocol_version: i32,
     pub protocol_ok: bool,
-    /// Config.PACKET_ENCRYPTION — when false the cipher is never installed and
-    /// packets go in the clear (the client still receives a key).
+    /// The setting `PacketEncryption`. If it is false, packets are not encrypted, but the
+    /// client still gets a key.
     packet_encryption: bool,
     encryption: Option<Encryption>,
 }
@@ -32,9 +29,8 @@ impl GameClient {
         }
     }
 
-    /// Java `enableCrypt`: pick a random key (`[8 random | 8 static]`), install
-    /// the cipher (only if encryption is enabled), and return the full 16-byte
-    /// key. The caller sends the first 8 bytes in `KeyPacket`.
+    /// Chooses a random key and returns all 16 bytes of it. The caller sends the first 8 in
+    /// `KeyPacket`. The key is only used if packet encryption is on.
     pub fn enable_crypt(&mut self) -> [u8; 16] {
         let mut random8 = [0u8; 8];
         rnd::fill_bytes(&mut random8);
@@ -47,8 +43,7 @@ impl GameClient {
         key
     }
 
-    /// Java `encrypt`: transform in place when the cipher is installed
-    /// (the first call is a pass-through — see [`Encryption`]).
+    /// Encrypts in place. The very first packet stays as it is (see [`Encryption`]).
     pub fn encrypt(&mut self, data: &mut [u8]) {
         if self.packet_encryption
             && let Some(e) = &mut self.encryption
@@ -57,7 +52,7 @@ impl GameClient {
         }
     }
 
-    /// Java `decrypt`: no-op until the cipher is installed.
+    /// Decrypts in place. Without a key it does nothing.
     pub fn decrypt(&mut self, data: &mut [u8]) {
         if self.packet_encryption
             && let Some(e) = &mut self.encryption

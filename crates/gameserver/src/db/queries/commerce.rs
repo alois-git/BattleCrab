@@ -13,17 +13,16 @@ use tracing::warn;
 #[derive(Debug, Clone)]
 pub struct OfflineTraderRow {
     pub char: CharData,
-    /// `time` — when the shop first went offline.
+    /// When the shop went offline.
     pub time: i64,
-    /// `type` — a `PrivateStoreType` id.
+    /// The kind of store.
     pub store_type: i32,
     pub title: String,
     /// `(item, count, price)` — see [`DbCommand::StoreOfflineTrader`].
     pub items: Vec<(i32, i64, i64)>,
 }
-/// `LOAD_OFFLINE_STATUS` + `LOAD_OFFLINE_ITEMS`, joined per trader. A row whose
-/// character no longer exists is dropped (Java's `Player.load` returning null
-/// lands in its catch block).
+/// The shops of offline traders with their items. A shop whose character no longer exists
+/// is dropped.
 pub(crate) async fn load_offline_traders(db: &DatabaseConnection) -> Vec<OfflineTraderRow> {
     let rows = entity::character_offline_trade::Entity::find()
         .all(db)
@@ -56,11 +55,8 @@ pub(crate) async fn load_offline_traders(db: &DatabaseConnection) -> Vec<Offline
     }
     out
 }
-/// `ClanTable`'s boot restore: every `clan_data` row + its member roster
-/// from `characters WHERE clanid=?` (Java `Clan.restore`).
-/// `SELECT * FROM buylists` — the stock counters `BuyListData.load` restores
-/// after parsing the XML. Rows for lists or items the datapack no longer
-/// declares are dropped on the game thread, where the lists are.
+/// The remaining stock of the limited products in shops. The game thread drops rows for
+/// products that no longer exist.
 pub(crate) async fn load_buy_list_stock(db: &DatabaseConnection) -> Vec<(i32, i32, i64, i64)> {
     entity::buylists::Entity::find()
         .all(db)

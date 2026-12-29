@@ -107,8 +107,14 @@ fn a_summon_has_its_own_peace_zone() {
     assert!(!is_inside_peace_zone(&world, ATTACKER, servitor));
 
     place_at(&mut world, servitor, 1010);
-    assert!(is_inside_peace_zone(&world, ATTACKER, servitor), "as target");
-    assert!(is_inside_peace_zone(&world, servitor, ATTACKER), "as attacker");
+    assert!(
+        is_inside_peace_zone(&world, ATTACKER, servitor),
+        "as target"
+    );
+    assert!(
+        is_inside_peace_zone(&world, servitor, ATTACKER),
+        "as attacker"
+    );
     assert!(
         !is_inside_peace_zone(&world, ATTACKER, VICTIM),
         "the owner is still outside"
@@ -208,8 +214,8 @@ fn hostile_skills_spare_a_summon_in_town() {
     );
 }
 
-/// CT_0 keeps a cursed weapon owner and a player of level 20 or less apart
-/// everywhere, as if both were in town.
+/// A player with a cursed weapon and a player of level 20 or lower cannot attack each other
+/// anywhere.
 #[test]
 fn a_cursed_weapon_owner_and_a_low_level_player_cannot_fight() {
     let (mut world, ..) = town_world();
@@ -224,8 +230,7 @@ fn a_cursed_weapon_owner_and_a_low_level_player_cannot_fight() {
     assert!(!is_inside_peace_zone(&world, ATTACKER, VICTIM));
 }
 
-/// `AltKarmaPlayerCanBeKilledInPeaceZone`: with it on, town no longer
-/// protects a player with karma.
+/// `AltKarmaPlayerCanBeKilledInPeaceZone`
 #[test]
 fn karma_removes_town_protection_only_with_the_setting() {
     let (mut world, ..) = town_world();

@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// CT_0 `EtcStatusUpdate`: seven ints; the third is the chat-block flag.
+/// The third of the seven numbers in `EtcStatusUpdate` is the message refusal flag.
 fn etc_refusal(pkts: &[Vec<u8>]) -> Option<i32> {
     pkts.iter()
         .find(|p| p[0] == server_packets::opcodes::ETC_STATUS_UPDATE)
@@ -32,10 +32,8 @@ fn gm_startup_applies_invul_and_invisible() {
     assert!(!f.silence && !f.diet, "unset startup flags stay off");
 }
 
-/// `GMStartupBuilderHide` hides the GM and **breaks** the startup process, so
-/// the invul/invisible/silence/diet flags below the break are not applied
-/// (Java's `break gmStartupProcess`). The three "…default for builder" notices
-/// are sent.
+/// When `GMStartupBuilderHide` hides the GM, the other startup flags (invulnerable, silence
+/// and so on) are not applied.
 #[test]
 fn gm_startup_builder_hide_short_circuits() {
     let (mut world, ..) = admin_world();
@@ -60,10 +58,6 @@ fn gm_startup_builder_hide_short_circuits() {
     );
 }
 
-/// `//silence` toggles message-refusal mode: on → MESSAGE_REFUSAL_MODE (177),
-/// flag set, and an `EtcStatusUpdate` with the refusal bit so the client draws
-/// the chat-block icon; a second toggle → MESSAGE_ACCEPTANCE_MODE (178), flag
-/// cleared, and the bit cleared.
 #[test]
 fn admin_silence_toggles_refusal_mode() {
     let (mut world, ..) = admin_world();
@@ -146,14 +140,7 @@ fn admin_hide_sends_stealth_visual() {
     );
 }
 
-/// `//gmspeed N` sets the move multiplier to **N** (0 resets) and rebroadcasts
-/// UserInfo.
-///
-/// Java names the argument `runSpeedBoost` but feeds it to `addFixedValue`, and
-/// a fixed value is an *override* — `CreatureStat.getValue` returns it and never
-/// calls the finalizer. So the speed becomes `base * N`, not `base * (1 + N)`,
-/// and `//gmspeed 1` is a no-op. This asserted `1 + N`, one whole multiple of
-/// base speed too fast at every setting except 0.
+/// `//gmspeed N` multiplies the base speed by N. 0 resets it.
 #[test]
 fn admin_gmspeed_sets_move_multiplier() {
     let (mut world, ..) = admin_world();
@@ -263,21 +250,14 @@ fn admin_hide_toggles_visibility() {
     );
 }
 
-/// `//superhaste` applies and **persists**: Super Haste (7029) is a toggle with
-/// no `abnormalTime`, so the buff must be permanent (Java `EffectList` never
-/// schedules its stop) — it previously expired the same tick it landed.
+/// Super Haste (7029) has no `abnormalTime`, so it must never expire.
 #[test]
 fn admin_superhaste_applies_and_persists() {
     use model::components::skills::Buffs;
     use model::components::stats::Speeds;
     let (mut world, ..) = admin_world();
-    // Full datapack, not just `skill_data`: Super Haste also carries
-    // `MpConsumePerLevel` (G19) — Java's `AdminSuperHaste` casts it through
-    // the real `applyEffects` path (`superHasteSkill.applyEffects(player,
-    // player, true, time)`), so it drains MP like any other toggle. The drain
-    // is negligible (`power` 0.0001) but still needs a real MP pool: with
-    // `for_test()`'s empty `player_templates` a level-1 dummy char computes 0
-    // max MP, and the very first tick would exceed it and cancel the toggle.
+    // Super Haste drains a little MP. The test data has no player templates, so the
+    // character would have 0 max MP and the first tick would cancel the toggle.
     world.data = dist::game_data_owned();
     let mut gm_rx = ingame_player_access(&mut world, 1, 8202, 100);
     drain(&mut gm_rx);
@@ -338,12 +318,8 @@ fn admin_superhaste_applies_and_persists() {
     );
 }
 
-/// `Speeds::client_move_multiplier` is Java's `getMovementSpeedMultiplier`
-/// (moveSpeed ÷ raw template base) — the leg-animation rate. A stat speed buff
-/// raises `run_spd` and must raise the multiplier proportionally; a bare
-/// `move_multiplier` there left buffed characters gliding with base-cadence legs
-/// (the reported Super Haste "slow legs" symptom). `//gmspeed` keeps working
-/// because it scales through `move_multiplier`, which folds in via `move_speed`.
+/// The multiplier sets how fast the client moves the legs. It is the move speed divided by
+/// the template's base speed, so a speed buff must raise it.
 #[test]
 fn client_move_multiplier_tracks_speed_buffs() {
     use model::components::stats::Speeds;
@@ -362,7 +338,6 @@ fn client_move_multiplier_tracks_speed_buffs() {
         swimming: false,
         swamp_multiplier: 1.0,
     };
-    // At rest it matches Java exactly: 167 / 132.
     assert!((s.client_move_multiplier() - 167.0 / 132.0).abs() < 1e-9);
     // Super Haste ×4 on run_spd → the multiplier quadruples with it.
     s.run_spd = 668.0;
@@ -376,11 +351,7 @@ fn client_move_multiplier_tracks_speed_buffs() {
     assert_eq!(s.client_move_multiplier(), 1.0);
 }
 
-/// `CombatStats::client_atk_speed_multiplier` is Java's `getAttackSpeedMultiplier`
-/// (`Formulas.calcAtkSpdMultiplier` = `pAtkSpd / 333`) — the swing-animation rate,
-/// the haste counterpart of the move multiplier. Super Haste ×4 on `p_atk_spd`
-/// must scale the swing animation with it; the old hardcoded `1.0` left it at
-/// base cadence.
+/// The multiplier sets how fast the client draws the swing. It is `pAtkSpd / 333`.
 #[test]
 fn client_atk_speed_multiplier_tracks_haste() {
     use model::components::stats::CombatStats;
@@ -388,7 +359,6 @@ fn client_atk_speed_multiplier_tracks_haste() {
         p_atk_spd: 300,
         ..Default::default()
     };
-    // Base p_atk_spd 300 → 300 / 333 (matches Java calcAtkSpdMultiplier).
     assert!((c.client_atk_speed_multiplier() - 300.0 / 333.0).abs() < 1e-9);
     // Super Haste ×4 on p_atk_spd → the multiplier quadruples with it.
     c.p_atk_spd = 1200;
@@ -599,11 +569,6 @@ fn admin_ave_abnormal_toggles_a_pinned_visual() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// AdminEffects' G19 tail: //setteam, //para, //settargetable, //event_trigger,
-// //bighead.
-// ---------------------------------------------------------------------------
-
 /// `//setteam blue` colors the aura (self when untargeted); `//setteam none`
 /// clears it; a bad color is refused with usage text.
 #[test]
@@ -790,12 +755,8 @@ fn admin_settargetable_blocks_selection() {
     );
 }
 
-/// **The gm_menu "Invis" button works end-to-end.** `admin_invis_menu` was
-/// undispatched ("not implemented yet"): it must toggle invisibility — the
-/// observer's selection drops (TargetUnselected) before the DeleteObject —
-/// re-serve `gm_menu.htm`, suppress CharInfo rebroadcasts while hidden (the
-/// old `broadcast_user_info` leaked the GM back onto nearby clients), and
-/// re-describe the GM on the second press.
+/// Clients nearby must drop their selection (`TargetUnselected`) before the `DeleteObject`,
+/// and must not get a `CharInfo` while the GM is hidden.
 #[test]
 fn admin_invis_menu_hides_and_reserves_panel() {
     use model::components::combat::TargetRef;
@@ -861,9 +822,6 @@ fn admin_invis_menu_hides_and_reserves_panel() {
     );
 }
 
-/// **`//vis` sets visible, never toggles.** The old alias collapsed the whole
-/// family onto the `//hide` toggle, so `//vis` while visible *hid* you.
-/// `//invis` is likewise an idempotent set.
 #[test]
 fn vis_and_invis_are_sets_not_toggles() {
     use model::components::player::AdminFlags;
@@ -889,8 +847,6 @@ fn vis_and_invis_are_sets_not_toggles() {
     assert!(!hidden(&world), "//visible unhides");
 }
 
-/// **`//setinvis` acts on the *target*, not the GM.** The old alias hid the
-/// GM themself.
 #[test]
 fn setinvis_toggles_the_targeted_player() {
     use model::components::combat::TargetRef;
@@ -919,11 +875,6 @@ fn setinvis_toggles_the_targeted_player() {
     );
 }
 
-/// **`//ave_abnormal` serves CT_0's static page.** CT_0 `AdminEffects` answers
-/// a bare `//ave_abnormal` with the usage line and, like every `ave_` command,
-/// ends in `showMainPage` → `html/admin/ave_abnormal.htm`: a fixed set of
-/// named buttons (`admin_ave_abnormal DOT_BLEEDING $qbox`, …), not Classic's
-/// generated, paged `AbnormalVisualEffect.values()` list.
 #[test]
 fn ave_abnormal_serves_the_static_ct0_page() {
     const ROOT: &str = crate::data::DIST_GAME;
@@ -963,12 +914,6 @@ fn ave_abnormal_serves_the_static_ct0_page() {
     );
 }
 
-/// **The Effects panel's buttons come back with a page.** Java ends
-/// `AdminEffects.useAdminCommand` with `if (command.contains("menu"))
-/// showMainPage(...)`, which re-serves `effects_menu.htm` — or `social.htm`
-/// for the social commands, the panel's own sub-page. The port ran the action
-/// and sent nothing, so every button press dropped the panel and "Social"
-/// opened nothing at all.
 #[test]
 fn effects_panel_menu_commands_reserve_their_pages() {
     const ROOT: &str = crate::data::DIST_GAME;
@@ -1011,10 +956,6 @@ fn effects_panel_menu_commands_reserve_their_pages() {
         click(&mut world, &mut rx, "earthquake_menu 20 10").contains("Effects Menu"),
         "earthquake_menu leaves the panel up"
     );
-    // Classic's `//transform_menu` (`AdminTransform` → `transform.htm`) is not
-    // checked here: CT_0 Interlude has no transformation system, no
-    // `AdminTransform` handler and no `html/admin/transform.htm`.
-    // A non-menu command must NOT drag a page in.
     on_packet(&mut world, 1, build_admin("para"));
     assert!(
         drain(&mut rx)
@@ -1026,8 +967,6 @@ fn effects_panel_menu_commands_reserve_their_pages() {
     );
 }
 
-/// Java's `//gmspeed` target is any **Creature**, not just a player — an NPC
-/// can be sped up too, and it gets `broadcastInfo()` rather than `UserInfo`.
 #[test]
 fn admin_gmspeed_scales_a_targeted_npc() {
     use model::components::combat::TargetRef;
@@ -1061,11 +1000,6 @@ fn admin_gmspeed_scales_a_targeted_npc() {
     );
 }
 
-/// **`//para` has to be visible** (GitHub #10). Java's
-/// `startAbnormalVisualEffect` ends in `updateAbnormalVisualEffects()`, which
-/// sends the owner their own `ExUserInfoAbnormalVisualEffect` alongside the
-/// `CharInfo` broadcast. The port set the flag and broadcast `UserInfo` only —
-/// so the target was paralysed with nothing to show for it.
 #[test]
 fn para_sends_the_abnormal_visual_to_the_target() {
     let (mut world, ..) = admin_world();
@@ -1106,13 +1040,8 @@ fn para_sends_the_abnormal_visual_to_the_target() {
     assert_eq!(effects, Some(0), "and about it going away");
 }
 
-/// **The Effects panel's "Effect" button actually casts.** Java's branch is
-/// `command.startsWith("admin_effect")`, so `//effect_menu <skill>` — what
-/// `effects_menu.htm`'s "Effect" button fires with the QuickBox contents —
-/// runs the same `MagicSkillUse` as `//effect` and only then re-serves the
-/// panel. The port dispatched `admin_effect_menu` to a page-only handler, so
-/// the button printed the html path (GMDebugHtmlPaths) and redrew the panel
-/// with no animation: issue #21.
+/// The panel's "Effect" button plays the skill animation like `//effect` and then shows the
+/// panel again.
 #[test]
 fn effect_menu_button_broadcasts_the_msu_and_reserves_the_panel() {
     const ROOT: &str = crate::data::DIST_GAME;
@@ -1141,8 +1070,6 @@ fn effect_menu_button_broadcasts_the_msu_and_reserves_the_panel() {
     );
 }
 
-/// An empty QuickBox is Java's `catch` arm: the usage line, and the panel
-/// still returns.
 #[test]
 fn effect_menu_without_a_skill_id_answers_the_usage_line() {
     const ROOT: &str = crate::data::DIST_GAME;

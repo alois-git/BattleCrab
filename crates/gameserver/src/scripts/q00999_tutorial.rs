@@ -1,17 +1,15 @@
-//! Tutorial NPCs (999) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00999_Tutorial/Q00999_Tutorial.java`.
+//! Quest 999: Tutorial NPCs.
 //!
-//! The NPC half of the tutorial whose window half is Q255
-//! ([`crate::scripts::tutorial`]): the race newbie helpers (npc type 1) hand
-//! out the first newbie shots and a recommendation item for the Blue
-//! Gemstone the Tutorial Gremlin drops; the grand masters (npc type 0) trade
-//! the recommendation for a little SP and a class gift. Both read and write
-//! Q255's `Ex`/`ucMemo`; this script's own state keeps `step` and `onlyone`.
+//! The NPCs of the tutorial. The tutorial window is quest 255
+//! ([`crate::scripts::tutorial`]).
 //!
-//! A script (`extends Script`, no quest id), so it never shows in the quest
-//! list. Java's `onFirstTalk` always ends with `npc.showChatWindow(player)`
-//! and then returns its page, which replaces that window; the port only
-//! shows the chat window when there is no page.
+//! The newbie helpers of each race (NPC type 1) give the first newbie shots and a
+//! recommendation for the Blue Gemstone that the Tutorial Gremlin drops. The grand masters
+//! (NPC type 0) trade the recommendation for a little SP and a gift for the class. Both
+//! read and write the `Ex` and `ucMemo` of quest 255. This script's own state only keeps
+//! `step` and `onlyone`.
+//!
+//! It never shows in the quest list.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -37,7 +35,8 @@ const MAX_LEVEL: i32 = 10;
 const ORC: i32 = 3;
 
 const NPCS: [i32; 16] = [
-    30008, 30009, 30017, 30019, 30129, 30131, 30573, 30575, 30370, 30528, 30530, 30400, 30401, 30402, 30403, 30404,
+    30008, 30009, 30017, 30019, 30129, 30131, 30573, 30575, 30370, 30528, 30530, 30400, 30401,
+    30402, 30403, 30404,
 ];
 
 /// A grand master's trade: event, page, radar target, the item taken, then
@@ -51,24 +50,96 @@ struct Trade {
 }
 
 const TRADES: [Trade; 12] = [
-    Trade { event: "30008_02", page: "30008-03.htm", radar: (-84058, 243239, -3730), item: RECOMMENDATION_01, gifts: [(0x00, SOULSHOT_NOVICE, 200), (0x00, 0, 0)] },
-    Trade { event: "30008_04", page: "30008-04.htm", radar: (-84058, 243239, -3730), item: 0, gifts: [(0x00, 0, 0), (0x00, 0, 0)] },
-    Trade { event: "30017_02", page: "30017-03.htm", radar: (-84058, 243239, -3730), item: RECOMMENDATION_02, gifts: [(0x0a, SPIRITSHOT_NOVICE, 100), (0x00, 0, 0)] },
-    Trade { event: "30017_04", page: "30017-04.htm", radar: (-84058, 243239, -3730), item: 0, gifts: [(0x0a, 0, 0), (0x00, 0, 0)] },
-    Trade { event: "30370_02", page: "30370-03.htm", radar: (45491, 48359, -3086), item: LEAF_OF_MOTHERTREE, gifts: [(0x19, SPIRITSHOT_NOVICE, 100), (0x12, SOULSHOT_NOVICE, 200)] },
-    Trade { event: "30370_04", page: "30370-04.htm", radar: (45491, 48359, -3086), item: 0, gifts: [(0x19, 0, 0), (0x12, 0, 0)] },
-    Trade { event: "30129_02", page: "30129-03.htm", radar: (12116, 16666, -4610), item: BLOOD_OF_JUNDIN, gifts: [(0x26, SPIRITSHOT_NOVICE, 100), (0x1f, SOULSHOT_NOVICE, 200)] },
-    Trade { event: "30129_04", page: "30129-04.htm", radar: (12116, 16666, -4610), item: 0, gifts: [(0x26, 0, 0), (0x1f, 0, 0)] },
-    Trade { event: "30528_02", page: "30528-03.htm", radar: (115642, -178046, -941), item: LICENSE_OF_MINER, gifts: [(0x35, SOULSHOT_NOVICE, 200), (0x00, 0, 0)] },
-    Trade { event: "30528_04", page: "30528-04.htm", radar: (115642, -178046, -941), item: 0, gifts: [(0x35, 0, 0), (0x00, 0, 0)] },
-    Trade { event: "30573_02", page: "30573-03.htm", radar: (-45067, -113549, -235), item: VOUCHER_OF_FLAME, gifts: [(0x31, SPIRITSHOT_NOVICE, 100), (0x2c, SOULSHOT_NOVICE, 200)] },
-    Trade { event: "30573_04", page: "30573-04.htm", radar: (-45067, -113549, -235), item: 0, gifts: [(0x31, 0, 0), (0x2c, 0, 0)] },
+    Trade {
+        event: "30008_02",
+        page: "30008-03.htm",
+        radar: (-84058, 243239, -3730),
+        item: RECOMMENDATION_01,
+        gifts: [(0x00, SOULSHOT_NOVICE, 200), (0x00, 0, 0)],
+    },
+    Trade {
+        event: "30008_04",
+        page: "30008-04.htm",
+        radar: (-84058, 243239, -3730),
+        item: 0,
+        gifts: [(0x00, 0, 0), (0x00, 0, 0)],
+    },
+    Trade {
+        event: "30017_02",
+        page: "30017-03.htm",
+        radar: (-84058, 243239, -3730),
+        item: RECOMMENDATION_02,
+        gifts: [(0x0a, SPIRITSHOT_NOVICE, 100), (0x00, 0, 0)],
+    },
+    Trade {
+        event: "30017_04",
+        page: "30017-04.htm",
+        radar: (-84058, 243239, -3730),
+        item: 0,
+        gifts: [(0x0a, 0, 0), (0x00, 0, 0)],
+    },
+    Trade {
+        event: "30370_02",
+        page: "30370-03.htm",
+        radar: (45491, 48359, -3086),
+        item: LEAF_OF_MOTHERTREE,
+        gifts: [(0x19, SPIRITSHOT_NOVICE, 100), (0x12, SOULSHOT_NOVICE, 200)],
+    },
+    Trade {
+        event: "30370_04",
+        page: "30370-04.htm",
+        radar: (45491, 48359, -3086),
+        item: 0,
+        gifts: [(0x19, 0, 0), (0x12, 0, 0)],
+    },
+    Trade {
+        event: "30129_02",
+        page: "30129-03.htm",
+        radar: (12116, 16666, -4610),
+        item: BLOOD_OF_JUNDIN,
+        gifts: [(0x26, SPIRITSHOT_NOVICE, 100), (0x1f, SOULSHOT_NOVICE, 200)],
+    },
+    Trade {
+        event: "30129_04",
+        page: "30129-04.htm",
+        radar: (12116, 16666, -4610),
+        item: 0,
+        gifts: [(0x26, 0, 0), (0x1f, 0, 0)],
+    },
+    Trade {
+        event: "30528_02",
+        page: "30528-03.htm",
+        radar: (115642, -178046, -941),
+        item: LICENSE_OF_MINER,
+        gifts: [(0x35, SOULSHOT_NOVICE, 200), (0x00, 0, 0)],
+    },
+    Trade {
+        event: "30528_04",
+        page: "30528-04.htm",
+        radar: (115642, -178046, -941),
+        item: 0,
+        gifts: [(0x35, 0, 0), (0x00, 0, 0)],
+    },
+    Trade {
+        event: "30573_02",
+        page: "30573-03.htm",
+        radar: (-45067, -113549, -235),
+        item: VOUCHER_OF_FLAME,
+        gifts: [(0x31, SPIRITSHOT_NOVICE, 100), (0x2c, SOULSHOT_NOVICE, 200)],
+    },
+    Trade {
+        event: "30573_04",
+        page: "30573-04.htm",
+        radar: (-45067, -113549, -235),
+        item: 0,
+        gifts: [(0x31, 0, 0), (0x2c, 0, 0)],
+    },
 ];
 
-/// An NPC's pages: race ordinal, pages, npc type (0 grand master, 1 newbie
-/// helper) and the helper's recommendation item. A grand master's pages are
-/// for steps 1–3; a helper's are the greeting, the fighter page, the mystic
-/// page (empty: "I only help the other kind") and the step-2 page.
+/// An NPC's pages: race, pages, NPC type (0 grand master, 1 newbie helper) and the
+/// recommendation of the helper. The pages of a grand master are for steps 1 to 3. Those of
+/// a helper are the greeting, the fighter page, the mystic page (empty if the helper only
+/// helps the other kind) and the page of step 2.
 struct Talk {
     npc: i32,
     race: i32,
@@ -77,25 +148,154 @@ struct Talk {
     item: i32,
 }
 
-/// CT_0 also lists 30018, 30020, 30021, 30011, 30012, 30056 and 30574 here,
-/// but registers none of them, so they never talk; they are left out.
 const TALKS: [Talk; 16] = [
-    Talk { npc: 30017, race: 0, pages: ["30017-01.htm", "30017-02.htm", "30017-04.htm", ""], npc_type: 0, item: 0 },
-    Talk { npc: 30008, race: 0, pages: ["30008-01.htm", "30008-02.htm", "30008-04.htm", ""], npc_type: 0, item: 0 },
-    Talk { npc: 30370, race: 1, pages: ["30370-01.htm", "30370-02.htm", "30370-04.htm", ""], npc_type: 0, item: 0 },
-    Talk { npc: 30129, race: 2, pages: ["30129-01.htm", "30129-02.htm", "30129-04.htm", ""], npc_type: 0, item: 0 },
-    Talk { npc: 30573, race: 3, pages: ["30573-01.htm", "30573-02.htm", "30573-04.htm", ""], npc_type: 0, item: 0 },
-    Talk { npc: 30528, race: 4, pages: ["30528-01.htm", "30528-02.htm", "30528-04.htm", ""], npc_type: 0, item: 0 },
-    Talk { npc: 30019, race: 0, pages: ["30131-01.htm", "", "30019-03a.htm", "30019-04.htm"], npc_type: 1, item: RECOMMENDATION_02 },
-    Talk { npc: 30009, race: 0, pages: ["30530-01.htm", "30009-03.htm", "", "30009-04.htm"], npc_type: 1, item: RECOMMENDATION_01 },
-    Talk { npc: 30400, race: 1, pages: ["30131-01.htm", "30400-03.htm", "30400-03a.htm", "30400-04.htm"], npc_type: 1, item: LEAF_OF_MOTHERTREE },
-    Talk { npc: 30401, race: 1, pages: ["30131-01.htm", "30400-03.htm", "30400-03a.htm", "30400-04.htm"], npc_type: 1, item: LEAF_OF_MOTHERTREE },
-    Talk { npc: 30402, race: 1, pages: ["30131-01.htm", "30400-03.htm", "30400-03a.htm", "30400-04.htm"], npc_type: 1, item: LEAF_OF_MOTHERTREE },
-    Talk { npc: 30403, race: 1, pages: ["30131-01.htm", "30400-03.htm", "30400-03a.htm", "30400-04.htm"], npc_type: 1, item: LEAF_OF_MOTHERTREE },
-    Talk { npc: 30131, race: 2, pages: ["30131-01.htm", "30131-03.htm", "30131-03a.htm", "30131-04.htm"], npc_type: 1, item: BLOOD_OF_JUNDIN },
-    Talk { npc: 30404, race: 2, pages: ["30131-01.htm", "30131-03.htm", "30131-03a.htm", "30131-04.htm"], npc_type: 1, item: BLOOD_OF_JUNDIN },
-    Talk { npc: 30575, race: 3, pages: ["30575-01.htm", "30575-03.htm", "30575-03a.htm", "30575-04.htm"], npc_type: 1, item: VOUCHER_OF_FLAME },
-    Talk { npc: 30530, race: 4, pages: ["30530-01.htm", "30530-03.htm", "", "30530-04.htm"], npc_type: 1, item: LICENSE_OF_MINER },
+    Talk {
+        npc: 30017,
+        race: 0,
+        pages: ["30017-01.htm", "30017-02.htm", "30017-04.htm", ""],
+        npc_type: 0,
+        item: 0,
+    },
+    Talk {
+        npc: 30008,
+        race: 0,
+        pages: ["30008-01.htm", "30008-02.htm", "30008-04.htm", ""],
+        npc_type: 0,
+        item: 0,
+    },
+    Talk {
+        npc: 30370,
+        race: 1,
+        pages: ["30370-01.htm", "30370-02.htm", "30370-04.htm", ""],
+        npc_type: 0,
+        item: 0,
+    },
+    Talk {
+        npc: 30129,
+        race: 2,
+        pages: ["30129-01.htm", "30129-02.htm", "30129-04.htm", ""],
+        npc_type: 0,
+        item: 0,
+    },
+    Talk {
+        npc: 30573,
+        race: 3,
+        pages: ["30573-01.htm", "30573-02.htm", "30573-04.htm", ""],
+        npc_type: 0,
+        item: 0,
+    },
+    Talk {
+        npc: 30528,
+        race: 4,
+        pages: ["30528-01.htm", "30528-02.htm", "30528-04.htm", ""],
+        npc_type: 0,
+        item: 0,
+    },
+    Talk {
+        npc: 30019,
+        race: 0,
+        pages: ["30131-01.htm", "", "30019-03a.htm", "30019-04.htm"],
+        npc_type: 1,
+        item: RECOMMENDATION_02,
+    },
+    Talk {
+        npc: 30009,
+        race: 0,
+        pages: ["30530-01.htm", "30009-03.htm", "", "30009-04.htm"],
+        npc_type: 1,
+        item: RECOMMENDATION_01,
+    },
+    Talk {
+        npc: 30400,
+        race: 1,
+        pages: [
+            "30131-01.htm",
+            "30400-03.htm",
+            "30400-03a.htm",
+            "30400-04.htm",
+        ],
+        npc_type: 1,
+        item: LEAF_OF_MOTHERTREE,
+    },
+    Talk {
+        npc: 30401,
+        race: 1,
+        pages: [
+            "30131-01.htm",
+            "30400-03.htm",
+            "30400-03a.htm",
+            "30400-04.htm",
+        ],
+        npc_type: 1,
+        item: LEAF_OF_MOTHERTREE,
+    },
+    Talk {
+        npc: 30402,
+        race: 1,
+        pages: [
+            "30131-01.htm",
+            "30400-03.htm",
+            "30400-03a.htm",
+            "30400-04.htm",
+        ],
+        npc_type: 1,
+        item: LEAF_OF_MOTHERTREE,
+    },
+    Talk {
+        npc: 30403,
+        race: 1,
+        pages: [
+            "30131-01.htm",
+            "30400-03.htm",
+            "30400-03a.htm",
+            "30400-04.htm",
+        ],
+        npc_type: 1,
+        item: LEAF_OF_MOTHERTREE,
+    },
+    Talk {
+        npc: 30131,
+        race: 2,
+        pages: [
+            "30131-01.htm",
+            "30131-03.htm",
+            "30131-03a.htm",
+            "30131-04.htm",
+        ],
+        npc_type: 1,
+        item: BLOOD_OF_JUNDIN,
+    },
+    Talk {
+        npc: 30404,
+        race: 2,
+        pages: [
+            "30131-01.htm",
+            "30131-03.htm",
+            "30131-03a.htm",
+            "30131-04.htm",
+        ],
+        npc_type: 1,
+        item: BLOOD_OF_JUNDIN,
+    },
+    Talk {
+        npc: 30575,
+        race: 3,
+        pages: [
+            "30575-01.htm",
+            "30575-03.htm",
+            "30575-03a.htm",
+            "30575-04.htm",
+        ],
+        npc_type: 1,
+        item: VOUCHER_OF_FLAME,
+    },
+    Talk {
+        npc: 30530,
+        race: 4,
+        pages: ["30530-01.htm", "30530-03.htm", "", "30530-04.htm"],
+        npc_type: 1,
+        item: LICENSE_OF_MINER,
+    },
 ];
 
 /// Q255's `Ex` (0 without its state).
@@ -135,7 +335,7 @@ impl QuestScript for Q00999Tutorial {
         &[TUTORIAL_GREMLIN]
     }
 
-    /// No `onTalk`: the script never shows in the quest list.
+    /// The script never shows in the quest list.
     fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
         None
     }
@@ -148,7 +348,7 @@ impl QuestScript for Q00999Tutorial {
             return Some(event.to_string());
         }
         let ex = tutorial_ex(ctx);
-        // Java's map lookup misses on any other event and throws.
+        // Any other event does nothing.
         let trade = TRADES.iter().find(|t| t.event == event)?;
         let (x, y, z) = trade.radar;
         if x != 0 {
@@ -157,7 +357,13 @@ impl QuestScript for Q00999Tutorial {
         if ctx.quest_items_count(trade.item) > 0 && ctx.get_int("onlyone") == 0 {
             ctx.add_exp_and_sp(0, 50);
             let (npc, player) = (ctx.npc, ctx.player);
-            ctx.start_script_timer("TimerEx_GrandMaster", GRAND_MASTER_TIMER_MS, npc, player, false);
+            ctx.start_script_timer(
+                "TimerEx_GrandMaster",
+                GRAND_MASTER_TIMER_MS,
+                npc,
+                player,
+                false,
+            );
             ctx.take_items(trade.item, 1);
             ctx.set_var("step", "3");
             if ex <= 3 {
@@ -167,7 +373,11 @@ impl QuestScript for Q00999Tutorial {
             let [(class1, gift1, count1), (class2, gift2, count2)] = trade.gifts;
             if class_id == class1 {
                 ctx.give_items(gift1, count1);
-                ctx.play_tutorial_voice(if gift1 == SPIRITSHOT_NOVICE { "tutorial_voice_027" } else { "tutorial_voice_026" });
+                ctx.play_tutorial_voice(if gift1 == SPIRITSHOT_NOVICE {
+                    "tutorial_voice_027"
+                } else {
+                    "tutorial_voice_026"
+                });
             } else if class_id == class2 && gift2 != 0 {
                 ctx.give_items(gift2, count2);
                 ctx.play_tutorial_voice("tutorial_voice_026");
@@ -185,7 +395,11 @@ impl QuestScript for Q00999Tutorial {
         let ex = tutorial_ex(ctx);
         if name.eq_ignore_ascii_case("TimerEx_NewbieHelper") {
             if ex == 0 {
-                ctx.play_tutorial_voice(if ctx.is_mage_class() { "tutorial_voice_009b" } else { "tutorial_voice_009a" });
+                ctx.play_tutorial_voice(if ctx.is_mage_class() {
+                    "tutorial_voice_009b"
+                } else {
+                    "tutorial_voice_009a"
+                });
                 set_tutorial_var(ctx, "Ex", 1);
             } else if ex == 3 {
                 ctx.play_tutorial_voice("tutorial_voice_010a");
@@ -223,7 +437,13 @@ impl QuestScript for Q00999Tutorial {
                     if step == 0 && ex < 0 {
                         set_tutorial_var(ctx, "Ex", 0);
                         let (npc, player) = (ctx.npc, ctx.player);
-                        ctx.start_script_timer("TimerEx_NewbieHelper", HELPER_TIMER_MS, npc, player, false);
+                        ctx.start_script_timer(
+                            "TimerEx_NewbieHelper",
+                            HELPER_TIMER_MS,
+                            npc,
+                            player,
+                            false,
+                        );
                         if !ctx.is_mage_class() {
                             htmltext = "30530-01.htm".into();
                         }
@@ -236,7 +456,13 @@ impl QuestScript for Q00999Tutorial {
                             ctx.set_var("step", "2");
                             set_tutorial_var(ctx, "Ex", 3);
                             let (npc, player) = (ctx.npc, ctx.player);
-                            ctx.start_script_timer("TimerEx_NewbieHelper", HELPER_TIMER_MS, npc, player, false);
+                            ctx.start_script_timer(
+                                "TimerEx_NewbieHelper",
+                                HELPER_TIMER_MS,
+                                npc,
+                                player,
+                                false,
+                            );
                             set_tutorial_var(ctx, "ucMemo", 3);
                             if ctx.is_mage_class() {
                                 ctx.play_tutorial_voice("tutorial_voice_027");
@@ -254,7 +480,12 @@ impl QuestScript for Q00999Tutorial {
                                 }
                             }
                         } else if ctx.is_mage_class() {
-                            htmltext = if ctx.player_race() == ORC { "30575-02.htm" } else { "30131-02.htm" }.into();
+                            htmltext = if ctx.player_race() == ORC {
+                                "30575-02.htm"
+                            } else {
+                                "30131-02.htm"
+                            }
+                            .into();
                         } else {
                             htmltext = "30530-02.htm".into();
                         }
@@ -285,8 +516,8 @@ impl QuestScript for Q00999Tutorial {
             ctx.tutorial_show_question_mark(3);
             set_tutorial_var(ctx, "Ex", 2);
         }
-        // Java reads the `Ex` from before the update above, so the first kill
-        // never also drops the gem.
+        // This uses the value from before the change above, so the first kill never drops
+        // the gem as well.
         if ex == 2 && !ctx.has_quest_items(&[BLUE_GEM]) && ctx.roll(2) == 0 {
             ctx.drop_item_from_npc(BLUE_GEM, 1);
             ctx.play_sound(TUTORIAL_SOUND);

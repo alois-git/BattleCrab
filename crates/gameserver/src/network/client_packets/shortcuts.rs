@@ -2,11 +2,9 @@
 
 use commons::network::PacketReader;
 
-/// CT_0 `RequestShortcutReg` (`dddd`) — drag something onto a panel slot:
-/// type, combined slot, id, and a level int Java reads and ignores (a skill
-/// slot takes the player's own skill level). The combined slot decodes to
-/// `slot % 12` / `page = slot / 12`; the type id is clamped to NONE outside
-/// 1-6, both like Java.
+/// Puts something into the shortcut bar (0x33): type, slot, id and level. The slot number
+/// is `page * 12 + slot`. A type outside 1 to 6 counts as none. The level is not used,
+/// because the player's own skill level counts.
 pub struct RequestShortCutReg {
     pub kind: crate::model::shortcut::ShortcutType,
     pub slot: i32,
@@ -30,7 +28,7 @@ impl RequestShortCutReg {
     }
 }
 
-/// CT_0 `RequestShortcutDel` — clear a panel slot.
+/// Clears a slot of the shortcut bar (0x35).
 pub struct RequestShortCutDel {
     pub slot: i32,
     pub page: i32,
@@ -47,11 +45,9 @@ impl RequestShortCutDel {
     }
 }
 
-/// CT_0 `RequestMakeMacro` — create or edit a macro (macro id 0 = create):
-/// id, name, description, acronym, icon **byte**, command count byte, then
-/// per command entry/type/`d1`(int)/`d2`/text. The command count is
-/// hard-capped at 12 (`MAX_MACRO_LENGTH`); `commands_length` accumulates the
-/// command strings' lengths for the 255-char validity gate.
+/// Creates or changes a macro (0xC1). The id 0 creates a new one. A macro has at most 12
+/// commands. `commands_length` is the length of all of them together, which may not be
+/// above 255.
 pub struct RequestMakeMacro {
     pub macro_: crate::model::shortcut::Macro,
     pub commands_length: usize,
@@ -100,7 +96,7 @@ impl RequestMakeMacro {
     }
 }
 
-/// CT_0 `RequestDeleteMacro`: the macro id.
+/// Deletes a macro (0xC2).
 pub struct RequestDeleteMacro {
     pub id: i32,
 }

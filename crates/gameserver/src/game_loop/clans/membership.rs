@@ -37,10 +37,8 @@ use commons::network::PacketReader;
 use commons::util::now_millis;
 use tracing::warn;
 
-/// Java `Clan.checkClanJoinCondition(player, target, pledgeType)` — the invite
-/// guard chain, with each reject's system message sent to the inviter. Run at
-/// invite time and re-run when the answer arrives (conditions can change while
-/// the dialog is up — Java's "double check").
+/// Whether the player may invite the target. The player gets a message if not. This is
+/// checked again when the target accepts, because things can change in the meantime.
 fn check_clan_join_condition(
     world: &World,
     requestor_oid: i32,
@@ -157,9 +155,9 @@ pub(crate) fn handle_request_join_pledge(world: &mut World, client_id: u32, body
 
     let clan_id = clan_of_or_zero(world, player);
     if clan_id == 0 {
-        return; // Java: getClan() == null → silent
+        return;
     }
-    // Java resolves the target through `World.getPlayer(objectId)` (online only).
+    // Only an online player can be invited.
     if client_for_player(world, target_oid).is_none() {
         send_sm_with(
             world,
@@ -178,15 +176,10 @@ pub(crate) fn handle_request_join_pledge(world: &mut World, client_id: u32, body
             .get(&clan_id)
             .is_some_and(|c| c.sub_pledges.contains_key(&pledge_type))
     {
-        // The client only ever offers real sub-units in the invite dialog; a
-        // request naming a pledge type the clan hasn't founded is dropped
-        // (Java trusts the client here too — this is the port's own guard
-        // against corrupting the roster on a malformed/hacked packet).
+        // The client only offers units that the clan has, so this packet is forged.
         warn!("Clan invite with pledge type {pledge_type} refused — no such sub-unit.");
         return;
     }
-    // Java `player.getRequest().setRequest(target, this)` — busy targets answer
-    // "on another task" (the shared transaction-slot behavior).
     if refuse_if_busy(world, player, target_oid) {
         return;
     }
@@ -218,9 +211,8 @@ pub(crate) fn handle_request_join_pledge(world: &mut World, client_id: u32, body
     );
 }
 
-/// `RequestAnswerJoinPledge` (0x27): the invited player answered the
-/// `AskJoinPledge` dialog. Decline notifies both sides; accept re-checks the
-/// join condition and runs `Clan.addClanMember` (roster + packets + skills).
+/// `RequestAnswerJoinPledge` (0x27): the player answers an invitation to a clan. The
+/// conditions are checked again, because they may have changed.
 pub(crate) fn handle_request_answer_join_pledge(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -262,8 +254,7 @@ pub(crate) fn handle_request_answer_join_pledge(world: &mut World, client_id: u3
         );
         return;
     }
-    // "conditions can be changed, i.e. another player could join" — re-check,
-    // and the requestor must still be in the clan the invite was for.
+    // The conditions may have changed since the invitation.
     if world
         .objects
         .get_component::<Player>(&requestor)
@@ -281,15 +272,11 @@ pub(crate) fn handle_request_answer_join_pledge(world: &mut World, client_id: u3
     add_clan_member(world, clan_id, player, pledge_type);
 }
 
-/// Java `RequestAnswerJoinPledge`'s accept half + `Clan.addClanMember`: put the
-/// new member in the roster, wire their clan fields, and send the join burst.
-/// New members start at power grade 5 with no rank privileges (the rank-privs
-/// table is a later slice — Java's fresh-clan `getRankPrivs(5)` is CP_NOTHING).
+/// Adds a player to the clan and tells everyone about it.
 pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, pledge_type: i32) {
     send_to_member(world, player_oid, server_packets::join_pledge(clan_id));
 
-    // Java: academy members start at power grade 9, everyone else at 5
-    // ("not confirmed" per Java's own comment, kept faithfully).
+    // Academy members start with rank 9, all others with rank 5.
     let grade = if pledge_type == crate::model::clan::SUBUNIT_ACADEMY {
         9
     } else {
@@ -318,7 +305,6 @@ pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, 
     };
     clan.members.push(member.clone());
     let clan_rank = clan.pledge_class_of(player_oid);
-    // Java `player.setClanPrivileges(clan.getRankPrivs(player.getPowerGrade()))`.
     let privs = clan.rank_privs_of(grade);
     sync_clan_insignia(world, clan_id, player_oid);
     if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
@@ -328,11 +314,9 @@ pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, 
         p.power_grade = grade;
         p.pledge_type = pledge_type;
         p.set_clan_rank(clan_rank);
-        p.clan_join_expiry_time = 0; // Java `setClanJoinExpiryTime(0)`
+        p.clan_join_expiry_time = 0;
     }
-    // Java's `Player.setPledgeClass` ends with `checkItemRestriction()`: the
-    // clan-rank gear (`<cond pledgeClass=…>`, and the hall/castle conditions
-    // that need a clan at all) has to be re-judged whenever the rank moves.
+    // Some items can only be worn with a certain rank.
     crate::game_loop::items::check_item_restriction(world, player_oid);
     let _ = world.db.send(DbCommand::UpdateCharClan {
         char_id: player_oid,
@@ -351,8 +335,6 @@ pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, 
         char_id: player_oid,
         expiry: 0,
     });
-    // Java `RequestAnswerJoinPledge`: an academy invite also stamps the level
-    // the recruit joined at — the graduation reward scales off it.
     academy::on_join(world, player_oid, pledge_type);
 
     send_sm_with(world, player_oid, sm_ids::ENTERED_THE_CLAN, &[]);
@@ -362,10 +344,7 @@ pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, 
     );
     broadcast_to_clan(world, clan_id, &joined);
 
-    // Clan skills + the merged skill list (Java `addClanMember` →
-    // `addSkillEffects(player)` + `PledgeSkillList`). This also grants the
-    // clan's castle residential skills, so a member who joins mid-ownership
-    // gets them now rather than only at their next login.
+    // This includes the skills of the clan's castle.
     apply_clan_skills_to_member(world, clan_id, player_oid);
 
     let add = server_packets::pledge_show_member_list_add(&member, true);
@@ -383,34 +362,22 @@ pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, 
     crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
 }
 
-/// Java `Clan.removeClanMember(objectId, clanJoinExpiryTime)`, narrowed to the
-/// main pledge: drop the roster row, tear the member's clan state down (online)
-/// or push the column reset (offline), and stamp the rejoin penalty. The
-/// caller sends the leave/oust messages and the roster-delete broadcasts.
-/// The academy trio (`lvl_joined_academy` + the apprentice/sponsor pair) is
-/// cleared here, as Java's `setClan(null)` does. **The residential skills need
-/// no separate teardown**: they ride the same transient `ClanSkills` component
-/// as the pledge skills, which `remove_clan_skills_from_member` below clears
-/// wholesale — Java has to name them separately only because it keeps them in a
-/// different collection. A departing sub-pledge leader also vacates their
-/// unit's leader slot (`Clan.removeClanMember`'s `getLeaderSubPledge` leg).
+/// Removes a member, who then cannot join a clan until the given time. The caller tells the
+/// player and the clan about it.
 ///
-/// The castle circlet goes with the member (Java `Clan.removeClanMember` →
-/// `CastleManager.removeCirclet(exMember, getCastleId())`, gated on
-/// `RemoveCastleCirclets`): leaving a castle-owning clan costs you the crown.
+/// The member also loses the academy data, the clan skills, the leadership of a unit, and
+/// the castle's circlet if `RemoveCastleCirclets` is on.
 pub(crate) fn remove_clan_member(
     world: &mut World,
     clan_id: i32,
     member_oid: i32,
     clan_join_expiry: i64,
 ) {
-    // Java `Player.setClan(null)` clears `lvlJoinedAcademy` + the mentorship
-    // pair; run it first, while the member is still on the roster (the
-    // mentorship lookup reads it).
+    // This must run while the member is still in the clan, because it looks the member up
+    // there.
     academy::on_leave_clan(world, member_oid);
-    // `CastleManager.removeCirclet(exMember, getCastleId())` — before the
-    // roster edit below, while the clan still reports its castle. A clan with
-    // no castle has id 0, which `circlet_of` maps to "no circlet".
+    // This must happen while the clan still has its castle and the member is still in the
+    // list. Without a castle there is no circlet.
     if world.cfg.character.remove_castle_circlets {
         let castle_id = world.clans.get(&clan_id).map_or(0, |c| c.castle_id);
         crate::game_loop::siege::treasury::remove_circlet(world, member_oid, castle_id);
@@ -423,9 +390,7 @@ pub(crate) fn remove_clan_member(
         return;
     };
     clan.members.remove(idx);
-    // `Clan.removeClanMember`'s `getLeaderSubPledge` leg: a departing
-    // sub-pledge leader vacates their unit's slot (0 = vacant), persisted
-    // like a leader reassignment.
+    // If the member led a unit, the unit has no leader now.
     let vacated: Vec<(i32, String)> = clan
         .sub_pledges
         .values_mut()
@@ -455,8 +420,7 @@ pub(crate) fn remove_clan_member(
         0
     };
 
-    // Java `removeClanMember`: a departing sub-unit captain leaves the slot
-    // vacant ("position becomes vacant and leader should appoint new via NPC").
+    // If the member led a unit, the unit has no leader now.
     let vacated_sub_pledge = clan.leader_sub_pledge_of(member_oid);
     if vacated_sub_pledge != 0 {
         if let Some(sp) = clan.sub_pledges.get_mut(&vacated_sub_pledge) {
@@ -477,8 +441,7 @@ pub(crate) fn remove_clan_member(
 
     let online = world.objects.get_component::<Player>(&member_oid).is_some();
     if online {
-        // Java: title cleared unless noble, clan skills stripped,
-        // clan fields zeroed, join penalty stamped, window closed.
+        // Only nobles keep their title.
         remove_clan_skills_from_member(world, member_oid);
         if let Some(p) = world.objects.get_component_mut::<Player>(&member_oid) {
             if !p.is_noble {
@@ -494,8 +457,7 @@ pub(crate) fn remove_clan_member(
                 p.clan_create_expiry_time = leader_expiry;
             }
         }
-        // `setPledgeClass` → `checkItemRestriction()`: leaving the clan drops
-        // the rank and takes the clan-gated gear off with it.
+        // Some items can only be worn with a certain rank.
         crate::game_loop::items::check_item_restriction(world, member_oid);
         send_to_member(
             world,
@@ -561,9 +523,9 @@ pub(crate) fn handle_request_withdrawal_pledge(world: &mut World, client_id: u32
     );
 }
 
-/// `RequestOustPledgeMember` (0x29): a member with CL_DISMISS expels another
-/// member by name. Both sides take a 1-day penalty: the oustee cannot join a
-/// clan, the clan cannot invite (`setCharPenaltyExpiryTime`).
+/// `RequestOustPledgeMember` (0x29): a member with the right to dismiss removes another one
+/// by name. Afterwards the removed player cannot join a clan for a while, and the clan
+/// cannot invite anyone.
 pub(crate) fn handle_request_oust_pledge_member(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -658,9 +620,8 @@ pub(crate) fn handle_request_oust_pledge_member(world: &mut World, client_id: u3
 
 const MIN_DISSOLVE_DELAY_MS: i64 = 300_000;
 
-/// `ClanMaster.dissolveClan` (`dissolve_clan`): guard chain,
-/// then stamp `dissolving_expiry_time`, hit the leader with a full death-XP
-/// penalty, and schedule the delayed removal.
+/// The leader dissolves the clan. The leader loses experience as after a death, and the
+/// clan is destroyed after a waiting time.
 pub(crate) fn handle_dissolve_clan(world: &mut World, client_id: u32, player_oid: i32) {
     let Some(clan_id) = clan_leader_of(world, player_oid) else {
         send_sm(world, client_id, sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
@@ -733,8 +694,7 @@ pub(crate) fn handle_dissolve_clan(world: &mut World, client_id: u32, player_oid
     schedule_clan_dissolve(world, clan_id, due);
 }
 
-/// `ClanMaster.recoverClan` (`recover_clan`): the leader cancels
-/// a pending dissolution — the stamp is zeroed, the scheduled removal no-ops.
+/// The leader cancels the dissolution.
 pub(crate) fn handle_recover_clan(world: &mut World, client_id: u32, player_oid: i32) {
     let Some(clan_id) = clan_leader_of(world, player_oid) else {
         send_sm(world, client_id, sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
@@ -758,10 +718,8 @@ pub(crate) fn handle_recover_clan(world: &mut World, client_id: u32, player_oid:
     });
 }
 
-/// Arm the `ClanDissolve` task for `due` (wall clock) — used by the dissolve
-/// command and re-armed at boot for persisted stamps. CT_0
-/// `ClanTable.scheduleRemoveClan` waits at least five minutes, so a clan
-/// already due at boot is not removed at once.
+/// Schedules the end of a clan that is being dissolved. It waits at least five minutes, so
+/// a clan whose time is over at boot does not vanish at once.
 pub(crate) fn schedule_clan_dissolve(world: &mut World, clan_id: i32, due: i64) {
     let delay_ticks = ((due - now_millis()).max(MIN_DISSOLVE_DELAY_MS) / MS_PER_TICK) as u64;
     world.scheduler.schedule(
@@ -770,9 +728,8 @@ pub(crate) fn schedule_clan_dissolve(world: &mut World, clan_id: i32, due: i64) 
     );
 }
 
-/// `ClanTable.scheduleRemoveClan`'s body at fire time: destroy only if the
-/// dissolution is still requested and has come due (a `recover_clan` in the
-/// meantime zeroes the stamp and turns this into a no-op).
+/// The waiting time is over and the clan is destroyed, unless the leader has cancelled the
+/// dissolution.
 pub(crate) fn handle_clan_dissolve_task(world: &mut World, clan_id: i32) {
     let Some(clan) = world.clans.get(&clan_id) else {
         return;
@@ -782,5 +739,3 @@ pub(crate) fn handle_clan_dissolve_task(world: &mut World, clan_id: i32) {
     }
     destroy_clan(world, clan_id);
 }
-
-// --- G18 slice 2: clan level-up + rep-gated pledge skill learning ----------

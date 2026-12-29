@@ -1,15 +1,14 @@
-//! Test of the Reformer (227) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00227_TestOfTheReformer/Q00227_TestOfTheReformer.java`.
+//! Quest 227: Test of the Reformer.
 //!
-//! The fields hold the object ids of the NPCs that the quest spawns once for
-//! all players, 0 for none.
+//! The fields hold the object ids of the NPCs that the quest spawns once for all players, 0
+//! for none.
 
 use std::sync::atomic::{AtomicI32, Ordering};
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
-use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 use crate::model::stats::Stat;
+use crate::scripts::second_class_quest::{give_diamonds_of_level_39, killer_is_in_range};
 
 // NPCs
 const PUPINA: i32 = 30118;
@@ -101,7 +100,12 @@ impl Q00227TestOfTheReformer {
     }
 
     fn spawn_katari_pilgrim(&self, ctx: &mut QuestCtx) {
-        ctx.spawn_unless_alive(&self.ol_mahum_pilgrim_katari, OL_MAHUM_PILGRIM, (-4015, 40141, -3664), OL_MAHUM_DESPAWN_MS);
+        ctx.spawn_unless_alive(
+            &self.ol_mahum_pilgrim_katari,
+            OL_MAHUM_PILGRIM,
+            (-4015, 40141, -3664),
+            OL_MAHUM_DESPAWN_MS,
+        );
     }
 }
 
@@ -118,7 +122,7 @@ fn attack_pilgrim(ctx: &mut QuestCtx, monster: i32, pilgrim: &AtomicI32) {
     ctx.set_npc_attack_intention(monster);
 }
 
-/// A cond-18 bone fragment: once; with the four others → cond 19.
+/// A bone fragment, only one of each. With the other four, the quest goes to condition 19.
 fn bone(ctx: &mut QuestCtx, cond: i32, item: i32, others: [i32; 4]) {
     if cond == 18 && !ctx.has_quest_items(&[item]) {
         ctx.give_items(item, 1);
@@ -225,11 +229,19 @@ impl QuestScript for Q00227TestOfTheReformer {
                 if !ctx.is_cond(12) {
                     ctx.set_cond(12, true);
                 }
-                ctx.spawn_unless_alive(&self.ol_mahum_pilgrim_kakan, OL_MAHUM_PILGRIM, (-9282, -89975, -2331), OL_MAHUM_DESPAWN_MS);
+                ctx.spawn_unless_alive(
+                    &self.ol_mahum_pilgrim_kakan,
+                    OL_MAHUM_PILGRIM,
+                    (-9282, -89975, -2331),
+                    OL_MAHUM_DESPAWN_MS,
+                );
                 // It may only be hunted with low level spells, so it never resists magic whatever magic success formula is configured.
-                if let Some(werewolf) =
-                    ctx.spawn_unless_alive(&self.crimson_werewolf, CRIMSON_WEREWOLF, (-9382, -89852, -2333), 299_000)
-                {
+                if let Some(werewolf) = ctx.spawn_unless_alive(
+                    &self.crimson_werewolf,
+                    CRIMSON_WEREWOLF,
+                    (-9382, -89852, -2333),
+                    299_000,
+                ) {
                     ctx.set_fixed_stat(werewolf, Stat::MagicSuccessRes, 0.0);
                     attack_pilgrim(ctx, werewolf, &self.ol_mahum_pilgrim_kakan);
                 }
@@ -239,10 +251,18 @@ impl QuestScript for Q00227TestOfTheReformer {
                     ctx.set_cond(15, true);
                 }
                 if ctx.is_cond(15) {
-                    ctx.spawn_unless_alive(&self.ol_mahum_pilgrim_nyakuri, OL_MAHUM_PILGRIM, (125947, -180049, -1778), OL_MAHUM_DESPAWN_MS);
-                    if let Some(krudel) =
-                        ctx.spawn_unless_alive(&self.krudel_lizardman, KRUDEL_LIZARDMAN, (126019, -179983, -1781), 299_000)
-                    {
+                    ctx.spawn_unless_alive(
+                        &self.ol_mahum_pilgrim_nyakuri,
+                        OL_MAHUM_PILGRIM,
+                        (125947, -180049, -1778),
+                        OL_MAHUM_DESPAWN_MS,
+                    );
+                    if let Some(krudel) = ctx.spawn_unless_alive(
+                        &self.krudel_lizardman,
+                        KRUDEL_LIZARDMAN,
+                        (126019, -179983, -1781),
+                        299_000,
+                    ) {
                         attack_pilgrim(ctx, krudel, &self.ol_mahum_pilgrim_nyakuri);
                     }
                 }
@@ -269,7 +289,11 @@ impl QuestScript for Q00227TestOfTheReformer {
             state::CREATED => {
                 let class_id = ctx.player_class_id();
                 htmltext = if class_id == CLERIC || class_id == SHILLIEN_ORACLE {
-                    if ctx.player_level() < 39 { "30118-01.htm" } else { "30118-03.htm" }
+                    if ctx.player_level() < 39 {
+                        "30118-01.htm"
+                    } else {
+                        "30118-03.htm"
+                    }
                 } else {
                     "30118-02.htm"
                 }
@@ -326,17 +350,22 @@ impl QuestScript for Q00227TestOfTheReformer {
                                 OL_MAHUM_DESPAWN_MS,
                             );
                             if let Some(inspector) = inspector {
-                                ctx.npc_attack(inspector, self.ol_mahum_pilgrim_katari.load(Ordering::Relaxed));
-                                // TODO : make Npc be able to attack Attackable. (CT_0 comment)
+                                ctx.npc_attack(
+                                    inspector,
+                                    self.ol_mahum_pilgrim_katari.load(Ordering::Relaxed),
+                                );
                             }
                         } else if cond == 7 {
                             htmltext = "30668-01.htm".into();
                             self.spawn_katari_pilgrim(ctx);
                         } else if cond == 8 {
                             htmltext = "30668-02.htm".into();
-                            if let Some(betrayer) =
-                                ctx.spawn_unless_alive(&self.ol_mahum_betrayer, OL_MAHUM_BETRAYER, (-4106, 40174, -3660), BETRAYER_DESPAWN_MS)
-                            {
+                            if let Some(betrayer) = ctx.spawn_unless_alive(
+                                &self.ol_mahum_betrayer,
+                                OL_MAHUM_BETRAYER,
+                                (-4106, 40174, -3660),
+                                BETRAYER_DESPAWN_MS,
+                            ) {
                                 ctx.npc_set_running(betrayer);
                                 ctx.npc_move_to(betrayer, -7732, 36787, -3709);
                             }
@@ -496,31 +525,56 @@ impl QuestScript for Q00227TestOfTheReformer {
                 ctx,
                 cond,
                 BONE_FRAGMENT_4,
-                [BONE_FRAGMENT_5, BONE_FRAGMENT_6, BONE_FRAGMENT_7, BONE_FRAGMENT_8],
+                [
+                    BONE_FRAGMENT_5,
+                    BONE_FRAGMENT_6,
+                    BONE_FRAGMENT_7,
+                    BONE_FRAGMENT_8,
+                ],
             ),
             SKELETON_LORD => bone(
                 ctx,
                 cond,
                 BONE_FRAGMENT_5,
-                [BONE_FRAGMENT_4, BONE_FRAGMENT_6, BONE_FRAGMENT_7, BONE_FRAGMENT_8],
+                [
+                    BONE_FRAGMENT_4,
+                    BONE_FRAGMENT_6,
+                    BONE_FRAGMENT_7,
+                    BONE_FRAGMENT_8,
+                ],
             ),
             SKELETON_MARKSMAN => bone(
                 ctx,
                 cond,
                 BONE_FRAGMENT_6,
-                [BONE_FRAGMENT_4, BONE_FRAGMENT_5, BONE_FRAGMENT_7, BONE_FRAGMENT_8],
+                [
+                    BONE_FRAGMENT_4,
+                    BONE_FRAGMENT_5,
+                    BONE_FRAGMENT_7,
+                    BONE_FRAGMENT_8,
+                ],
             ),
             MISERY_SKELETON => bone(
                 ctx,
                 cond,
                 BONE_FRAGMENT_7,
-                [BONE_FRAGMENT_4, BONE_FRAGMENT_5, BONE_FRAGMENT_6, BONE_FRAGMENT_8],
+                [
+                    BONE_FRAGMENT_4,
+                    BONE_FRAGMENT_5,
+                    BONE_FRAGMENT_6,
+                    BONE_FRAGMENT_8,
+                ],
             ),
             SKELETON_ARCHER => bone(
                 ctx,
                 cond,
                 BONE_FRAGMENT_8,
-                [BONE_FRAGMENT_4, BONE_FRAGMENT_5, BONE_FRAGMENT_6, BONE_FRAGMENT_7],
+                [
+                    BONE_FRAGMENT_4,
+                    BONE_FRAGMENT_5,
+                    BONE_FRAGMENT_6,
+                    BONE_FRAGMENT_7,
+                ],
             ),
             _ => {}
         }

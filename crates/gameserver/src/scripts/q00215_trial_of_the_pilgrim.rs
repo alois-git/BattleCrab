@@ -1,5 +1,4 @@
-//! Trial of the Pilgrim (215) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00215_TrialOfThePilgrim/Q00215_TrialOfThePilgrim.java`.
+//! Quest 215: Trial of the Pilgrim.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

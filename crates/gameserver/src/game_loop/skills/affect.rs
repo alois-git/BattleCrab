@@ -1,39 +1,11 @@
-//! Affect scopes and affect objects — how one cast's *primary* target expands
-//! into the set of creatures the skill actually lands on.
+//! Finds the creatures that a skill affects, starting from its main target.
 //!
-//! Java splits this across `Skill.forEachTargetAffected` →
-//! `handlers/targethandlers/affectscope/*` (the sweep) →
-//! `handlers/targethandlers/affectobject/*` (the friend/foe filter). Both sides
-//! live here; the caller ([`super::cast::handle_skill_finish`]) just iterates
-//! the returned list.
+//! The affect scope says where to look (a circle, a fan, the party, the clan), and the
+//! affect object says who counts (friends, enemies, the undead).
 //!
-//! **Ported scopes** — the four radius/group scopes that cover the dist's
-//! non-single skills: `RANGE` (820 skills), `POINT_BLANK` (785), `PARTY`
-//! (272), `PLEDGE` (44) — and the geometric family
-//! (PLAN_G19_GEOMETRIC_SCOPES.md): `FAN`/`FAN_PB` (163+16, 5 learnable —
-//! Sonic Buster, Force Burst, Wild Sweep, Wrath, Frost Wall), `SQUARE`/
-//! `SQUARE_PB` (35+17) and `RING_RANGE` (18), which read the `<fanRange>`
-//! tuple for their arc/rect/annulus geometry.
-//! …plus the `DEAD_*` family (`DEAD_PLEDGE`/`DEAD_PARTY`/`DEAD_UNION`, the
-//! mass-resurrect sweeps, 1 skill each).
-//!
-//! …and seven narrow ones, none with a learnable carrier on this dist:
-//! `PARTY_PLEDGE` (6 — the Pa'agrio clan buffs 1534-1563), `DEAD_PARTY_PLEDGE`
-//! (1), `RANGE_SORT_BY_HP` (4 — Chain Heal and later-chronicle heals),
-//! `SUMMON_EXCEPT_MASTER` (22 — the Freya-era Mass Servitor buffs),
-//! `STATIC_OBJECT_SCOPE` (2 — Nornil's Power and a `Test - …` debug skill),
-//! and `WYVERN_SCOPE`, whose Java handler is an empty body.
-//!
-//! **Deviation worth knowing:** Java sweeps `World.forEachVisibleObjectInRange`,
-//! which walks the region grid and so is bounded by *visibility*, not just the
-//! numeric radius. This port sweeps the same 3×3 region block
-//! (`npcs_visible_from` + the in-game player list) and then applies the radius,
-//! which is the same set for every `affect_range` the dist actually uses (the
-//! largest is 2000, comfortably inside a region block).
-//!
-//! **Line of sight:** as in aCis a wall protects from an area skill. The victim
-//! must be in sight of the middle of the area: the main target for a circle, the
-//! caster for a fan, a square or an area on the ground.
+//! As in aCis a wall protects from an area skill. The victim must be in sight of the middle
+//! of the area: the main target for a circle, the caster for a fan, a square or an area on
+//! the ground.
 
 use crate::game_loop::clans;
 use crate::game_loop::clans::clan_of_or_zero;
@@ -48,40 +20,32 @@ use crate::model::skill::Skill;
 use crate::model::skill::target::{AffectObject, AffectScope, TargetType};
 use crate::world::{World, regions_adjacent};
 
-/// Resolve the full set of creatures a cast lands on.
+/// All creatures that a cast affects.
 ///
-/// Java `Skill.getTargetsAffected(creature, target)`. For `Range` and the group
-/// scopes the primary target is first and always included, so callers that
-/// treat the first entry specially behave as they did before scopes existed.
-/// Three families are **not** like that and the affected set can come back
-/// without the target, or empty:
+/// With `Range` and the group scopes the main target comes first and is always included.
+/// With the others the main target may be missing and the list may be empty:
 ///
-/// - the geometric scopes, whose geometry applies to the primary target too —
-///   a FAN cast at someone behind the caster misses them, and RING_RANGE
-///   *never* hits its epicenter target (the donut hole);
-/// - `PointBlank`, which sweeps the ring around the target and deliberately
-///   leaves the target itself out of it (see [`Centre`]);
-/// - `Ground`, which has no creature target at all.
+/// - a fan or square misses a target outside its shape, and a ring never affects the target
+///   in its middle;
+/// - `PointBlank` affects the creatures around the target but not the target itself;
+/// - `Ground` has no target creature.
 pub(crate) fn targets_affected(
     world: &mut World,
     caster_oid: i32,
     target_oid: i32,
     skill: &Skill,
 ) -> Vec<i32> {
-    // The limit is rolled once per cast (Java calls `getAffectLimit()` once at
-    // the top of each handler), so it must be drawn before the sweep.
+    // The limit is partly random, so it is rolled once for the whole cast.
     let limit = skill.affect_limit(|bound| world.roll(bound));
 
     match skill.affect_scope {
-        // `Single.java` — and every scope we haven't ported yet, which Java
-        // would refuse outright ("Target affect scope ... is not currently
-        // handled") but which is far less disruptive to treat as single-target.
+        // A scope that is not implemented affects only the target.
         AffectScope::Single | AffectScope::Other => vec![target_oid],
         AffectScope::Range => {
             sweep_radius(world, caster_oid, target_oid, skill, limit, Centre::Target)
         }
-        // `PointBlank.java` forks on GROUND: the sweep centres on the stored
-        // world position, and the caster sentinel is NOT in the result.
+        // With a ground target the circle is around the chosen point, and the caster is not
+        // affected.
         AffectScope::PointBlank if skill.target_type == TargetType::Ground => {
             sweep_ground(world, caster_oid, skill, limit)
         }
@@ -123,8 +87,6 @@ pub(crate) fn targets_affected(
             limit,
             Group::PartyOrClan,
         ),
-        // `PartyPledgeAlly.java` — the same living sweep, membership widened
-        // to the target's alliance.
         AffectScope::PartyPledgeAlly => sweep_group(
             world,
             caster_oid,
@@ -151,32 +113,17 @@ pub(crate) fn targets_affected(
             sweep_static_objects(world, caster_oid, target_oid, skill, limit)
         }
         AffectScope::Balakas => sweep_meteors(world, caster_oid, skill),
-        // `WyvernScope.java` is an empty body.
         AffectScope::Wyvern => Vec::new(),
     }
 }
 
-/// Which of the two radius handlers a sweep is running as.
-///
-/// **Both centre on the target.** `PointBlank.java` is
-/// `forEachVisibleObjectInRange(target, Creature.class, affectRange, …)` —
-/// exactly the reference object `Range.java` uses. The name describes the
-/// *skills*, not the geometry: 757 of this dist's 786 `POINT_BLANK` skills are
-/// `targetType=SELF`, so "around the target" and "around the caster" are the
-/// same point for almost all of them, and the port reading it as caster-centred
-/// went unnoticed. It is wrong for the 19 that aren't (7 `ENEMY`, 8 `TARGET`,
-/// 3 `SUMMON`, 1 `ENEMY_ONLY`), where Java's ring sits on the victim.
-///
-/// What actually separates them is the **primary target**: `Range` re-adds it
-/// ("Add object of origin since its skipped in the forEachVisibleObjectInRange
-/// method") and exempts it from the affect-object filter; `PointBlank` has no
-/// such line, so the object at the centre of the ring is not affected by its
-/// own blast.
+/// The two kinds of circle. Both have the main target in the middle. For most `PointBlank`
+/// skills that is the caster, because they target the caster.
 #[derive(Clone, Copy, PartialEq)]
 enum Centre {
-    /// `Range.java`.
+    /// The main target is always affected, whatever the affect object says.
     Target,
-    /// `PointBlank.java`.
+    /// The main target is not affected.
     PointBlank,
 }
 
@@ -187,14 +134,14 @@ enum Group {
     /// `DEAD_UNION`'s membership: the target's party, or any party sharing
     /// their command channel.
     Alliance,
-    /// `PARTY_PLEDGE` / `DEAD_PARTY_PLEDGE`: the target's clan **or** party.
+    /// The target's clan or party.
     PartyOrClan,
-    /// `PARTY_PLEDGE_ALLY`: the target's party, clan **or** alliance.
+    /// The target's party, clan or alliance.
     PartyClanOrAlly,
 }
 
-/// `Range.java` / `PointBlank.java` — every creature within `affect_range` of
-/// the centre point, filtered and capped.
+/// Every creature within `affect_range` of the target that passes the filters, up to the
+/// limit.
 fn sweep_radius(
     world: &World,
     caster_oid: i32,
@@ -203,21 +150,11 @@ fn sweep_radius(
     limit: i32,
     centre: Centre,
 ) -> Vec<i32> {
-    // The two handlers differ on the **primary target**, and it is not a
-    // detail. `Range.java` explicitly re-adds it ("Add object of origin since
-    // its skipped in the forEachVisibleObjectInRange method"); `PointBlank.java`
-    // has no such line, so its sweep — `forEachVisibleObjectInRange(target, …)`,
-    // which never returns the reference object — leaves the target out
-    // altogether.
+    // A `PointBlank` skill leaves out its main target. For most monster skills that is the
+    // monster itself, which must not stun itself with its own shockwave.
     //
-    // For the overwhelmingly common `SELF` + `POINT_BLANK` mob skill the target
-    // *is* the caster, so seeding it meant a point-blank shockwave stunned the
-    // monster casting it, and (before the NPC target-type resolution landed in
-    // `npc_cast`) hit the far-away player it was aimed at. Java sweeps the ring
-    // and nothing else.
-    //
-    // A boss that casts a harmful area skill on itself, like Orfen's paralysis,
-    // is not one of the victims.
+    // A boss that casts a harmful area skill on itself, like Orfen's paralysis, is not one
+    // of the victims either.
     let is_harmful_skill_on_itself = target_oid == caster_oid
         && skill.is_bad()
         && !world.objects.has_component::<Player>(&caster_oid);
@@ -229,18 +166,15 @@ fn sweep_radius(
     };
     let range = skill.affect_range;
     if range <= 0 {
-        // Java would sweep a 0-radius circle and find nothing but the target.
         return out;
     }
-    // Both handlers pass `target` as the reference object.
     let centre_oid = target_oid;
     let Some(origin) = maybe_position(world, centre_oid) else {
         return out;
     };
     let mut npcs_hit = 0;
     for candidate in candidates(world, centre_oid) {
-        // Already in `out` for Range; excluded by `forEachVisibleObjectInRange`
-        // for PointBlank, whose reference object is the target.
+        // The target has already been added for `Range`, and is left out for `PointBlank`.
         if candidate == target_oid {
             continue;
         }
@@ -248,24 +182,17 @@ fn sweep_radius(
         if uses_a_place && limit_is_full(limit, npcs_hit) {
             continue;
         }
-        // "Range skills appear to not affect you unless you are the main
-        // target" — the caster is swept up only when they *are* the target.
-        // `PointBlank.java` carries no such rule.
+        // The caster is only affected by a `Range` skill when they are its main target.
         if seeds_target && candidate == caster_oid && target_oid != caster_oid {
             continue;
         }
-        // `PointBlank.java` alone keeps the dead for `OBJECT_DEAD_NPC_BODY`
-        // (`c.isDead() && (skill.getAffectObject() != OBJECT_DEAD_NPC_BODY)`);
-        // `Range.java` has only the corpse target types.
+        // Dead creatures are only affected by skills made for corpses.
         let keeps_dead = corpse_skill(skill)
             || (centre == Centre::PointBlank && skill.affect_object == AffectObject::DeadNpcBody);
         if is_dead(world, candidate) && !keeps_dead {
             continue;
         }
-        // Dist-local fix in `Range.java` (82a54bbc, "Fix minion buffs are
-        // given to players"): a monster's *good* skill never sweeps players
-        // in, so a mob's mass-buff can't land on bystanders. The primary
-        // target is exempt, like the affect-object bypass Java gives it.
+        // The good skill of a monster never helps players who stand nearby.
         if candidate != target_oid
             && !skill.is_bad()
             && is_monster(world, caster_oid)
@@ -291,9 +218,7 @@ fn sweep_radius(
     out
 }
 
-/// `Party.java` / `Pledge.java` — the target's group rather than a raw radius.
-/// Both still respect `affect_range` (Java filters members by distance from the
-/// *target*) and the limit.
+/// The members of the target's group within `affect_range` of the target, up to the limit.
 fn sweep_group(
     world: &World,
     caster_oid: i32,
@@ -315,8 +240,8 @@ fn sweep_group(
     let range = skill.affect_range;
 
     let members: Vec<i32> = match group {
-        // `Alliance` is only reachable from the DEAD_* sweep, which never
-        // calls this helper.
+        // Never asked for: only the skills on corpses use `Alliance`, and they do not call
+        // this function.
         Group::Alliance => vec![target_oid],
         // As on official C4, the summons of the party count as members.
         Group::Party => crate::game_loop::party::group_or_self(world, target_oid)
@@ -330,14 +255,10 @@ fn sweep_group(
             })
             .flatten()
             .collect(),
-        // `PartyPledge.java` rejects a candidate only when it shares
-        // *neither* the clan nor the party.
         Group::PartyOrClan => world
             .in_game_player_oids()
             .filter(|&oid| same_clan(world, oid, target_oid) || same_party(world, oid, target_oid))
             .collect(),
-        // `PartyPledgeAlly.java`: rejected only when it shares neither the
-        // clan, the alliance nor the party (a 0 clan/ally id matches nobody).
         Group::PartyClanOrAlly => world
             .in_game_player_oids()
             .filter(|&oid| {
@@ -373,7 +294,7 @@ fn sweep_group(
             break;
         }
         if is_dead(world, member) {
-            continue; // Java: `p.isDead()` drops the member
+            continue;
         }
         let Some(pos) = maybe_position(world, member) else {
             continue;
@@ -390,15 +311,10 @@ fn sweep_group(
     out
 }
 
-/// `DeadPledge.java` / `DeadParty.java` / `DeadUnion.java` — the mass-resurrect
-/// fan-out: the **corpses** of the target's group within `affect_range`.
+/// The dead members of the target's group within `affect_range`, for mass resurrection.
 ///
-/// Three things separate it from [`sweep_group`], and each one matters:
-/// - a candidate qualifies **because** it is dead (`!p.isDead()` → drop);
-/// - the **origin itself is filtered**, not assumed in. Mass Resurrection is
-///   `targetType SELF`, so the origin is the living caster, who fails the
-///   dead test and is correctly left out of their own resurrection;
-/// - the affect limit therefore counts from 0, not from 1.
+/// The target itself must also be dead to be included. Mass Resurrection targets its living
+/// caster, who is therefore left out.
 fn sweep_dead_group(
     world: &World,
     caster_oid: i32,
@@ -418,9 +334,7 @@ fn sweep_dead_group(
         }
         match group {
             Group::Clan => same_clan(world, oid, target_oid),
-            // A command channel widens `Alliance` past the single party (Java
-            // compares the two parties' `getCommandChannel()`); `Party` stops
-            // at the party itself.
+            // `Alliance` includes the whole command channel, `Party` only the party.
             Group::Party => same_party(world, oid, target_oid),
             Group::Alliance => {
                 same_party(world, oid, target_oid) || same_command_channel(world, oid, target_oid)
@@ -448,8 +362,7 @@ fn sweep_dead_group(
         let Some(pos) = maybe_position(world, oid) else {
             continue;
         };
-        // Java measures from the *origin playable* (the caster, for a SELF
-        // cast) and lets the origin itself through without a range test.
+        // The distance is measured from the main target, which needs no range check itself.
         if oid != target_oid && range > 0 && !within(&origin, &pos, range) {
             continue;
         }
@@ -462,16 +375,11 @@ fn sweep_dead_group(
     out
 }
 
-/// `RangeSortByHp.java` — a radius sweep around the target, handed back from
-/// the lowest HP percent to the highest.
+/// The creatures around the target, from the lowest HP percentage to the highest.
 ///
-/// It is not [`sweep_radius`] with a sort bolted on. The filter has no LOS leg
-/// and no corpse exemption, and the **target runs through it like everyone
-/// else** — affect object included — rather than being seeded. The limit is
-/// also spent *while collecting* (the filter counts as it goes), so with more
-/// candidates than the limit Java sorts the first ones the world sweep found,
-/// not the most wounded in range; and the target, tested last, is the one
-/// that falls off.
+/// There is no line-of-sight check, and the target must pass the affect object like
+/// everyone else. The limit applies before sorting, so with too many candidates the most
+/// wounded may be missing. The target is tested last.
 fn sweep_sorted_by_hp(
     world: &World,
     caster_oid: i32,
@@ -511,23 +419,19 @@ fn sweep_sorted_by_hp(
             out.push(candidate);
         }
     }
-    // "Add object of origin since its skipped in the getVisibleObjects method."
     if filter(target_oid) {
         out.push(target_oid);
     }
-    // `Comparator.comparingInt(Creature::getCurrentHpPercent)` — a stable sort
-    // on the truncated percentage.
+    // Sorted by the percentage without its decimals. Creatures with the same percentage
+    // keep their order.
     out.sort_by_key(|&oid| {
         crate::game_loop::helpers::hp_fraction(world, oid).map_or(0, |f| (f * 100.0) as i32)
     });
     out
 }
 
-/// `SummonExceptMaster.java` — the servitor and pet of the target's acting
-/// player, alive, within `affect_range` of the target. The owner is never in it.
-///
-/// Java's `Util.checkIfInRange` pads the radius with both collision radii;
-/// this measures centre to centre.
+/// The living servitor and pet of the target's owner, within `affect_range` of the target.
+/// The owner is not included.
 fn sweep_summons(
     world: &World,
     caster_oid: i32,
@@ -535,7 +439,7 @@ fn sweep_summons(
     skill: &Skill,
     limit: i32,
 ) -> Vec<i32> {
-    // `target.isPlayable()` — a player or one of their summons.
+    // A player or one of their summons.
     let owner = crate::game_loop::servitor::owner_of(world, target_oid).unwrap_or(target_oid);
     if !world.objects.has_component::<Player>(&owner) {
         return Vec::new();
@@ -544,7 +448,6 @@ fn sweep_summons(
         return Vec::new();
     };
     let range = skill.affect_range;
-    // `getServitorsAndPets()` — the servitors first, then the pet.
     let summons = crate::game_loop::servitor::servitor_of(world, owner)
         .into_iter()
         .chain(crate::game_loop::servitor::pet_of(world, owner));
@@ -570,10 +473,7 @@ fn sweep_summons(
     out
 }
 
-/// `StaticObjectScope.java` — the doors within `affect_range` of the target
-/// (`c.isDoor() || c instanceof StaticObject`; doors are the only static
-/// object this port spawns). The target itself is tested first, so a `SELF`
-/// cast drops its own caster for not being a door.
+/// The doors within `affect_range` of the target.
 fn sweep_static_objects(
     world: &World,
     caster_oid: i32,
@@ -618,15 +518,9 @@ fn sweep_static_objects(
     out
 }
 
-/// `PointBlank.java`'s GROUND branch — everything within `affect_range` of
-/// the **stored world position** (3D, `isInsideRadius3D(worldPosition, …)`),
-/// with the usual point-blank filter on top.
-///
-/// The result never contains the caster: they are the ground cast's sentinel
-/// "target", Java's world sweep skips its origin object, and no origin test
-/// re-adds them — so a Volcano cannot burn its own caster even with an `ALL`
-/// affect object. A caster with no stored position sweeps nothing (Java's
-/// `worldPosition != null` gate; non-players never have one).
+/// The creatures within `affect_range` of the point on the ground that the caster chose.
+/// The caster is never included, so a Volcano cannot burn its own caster. Without a chosen
+/// point nobody is affected.
 fn sweep_ground(world: &World, caster_oid: i32, skill: &Skill, limit: i32) -> Vec<i32> {
     let Some(gp) = world
         .objects
@@ -645,7 +539,7 @@ fn sweep_ground(world: &World, caster_oid: i32, skill: &Skill, limit: i32) -> Ve
     let mut npcs_hit = 0;
     for candidate in candidates(world, caster_oid) {
         if candidate == caster_oid {
-            continue; // Java's sweep skips its origin object.
+            continue;
         }
         let uses_a_place = uses_a_place_of_the_limit(world, candidate);
         if uses_a_place && limit_is_full(limit, npcs_hit) {
@@ -672,15 +566,13 @@ fn sweep_ground(world: &World, caster_oid: i32, skill: &Skill, limit: i32) -> Ve
     out
 }
 
-/// Fan skills: everything within `fan_range[2]` of the caster and inside an arc
-/// of `fan_range[3]` degrees. As on official C4 the arc points at where the main
-/// target stands now, turned by `fan_range[1]`, and the main target is always hit.
+/// Fan skills: everything within `fan_range[2]` of the caster and inside an arc of
+/// `fan_range[3]` degrees. As on official C4 the arc points at where the main target stands
+/// now, turned by `fan_range[1]`, and the main target is always hit. `FAN_PB` checks the
+/// main target like everyone else.
 ///
-/// `FAN_PB` leaves the main target to the same filters as everyone else.
-///
-/// The angle test wraps around 360° (a caster facing 350° hits a target at
-/// bearing 10°). `fan_range[3] / 2` stays an integer division: a 35° arc tests
-/// against 17°.
+/// The angles wrap around at 360°: a caster facing 350° hits a target at 10°. Half of the
+/// arc is rounded down, so an arc of 35° reaches 17° to each side.
 fn sweep_fan(
     world: &World,
     caster_oid: i32,
@@ -862,14 +754,8 @@ fn sweep_meteors(world: &World, caster_oid: i32, skill: &Skill) -> Vec<i32> {
     out
 }
 
-/// `RingRange.java` — an annulus around the **target**: inside `affect_range`
-/// (3D, the world sweep's bound) but not inside `fan_range[2]` of the target
-/// (2D, Java's `isInsideRadius2D`).
-///
-/// The epicenter target is never affected: the world sweep skips its own
-/// origin object, and the 2D inner-radius test would drop it anyway — that is
-/// the donut hole. No corpse exemption, no affect-object bypass for anyone,
-/// and no line-of-sight test.
+/// A ring around the target: inside `affect_range` but outside `fan_range[2]`. The target
+/// in the middle is never affected. There is no line-of-sight check.
 fn sweep_ring(
     world: &World,
     caster_oid: i32,
@@ -887,7 +773,7 @@ fn sweep_ring(
     let mut npcs_hit = 0;
     for candidate in candidates(world, target_oid) {
         if candidate == target_oid {
-            continue; // Java's sweep skips its origin object.
+            continue;
         }
         let uses_a_place = uses_a_place_of_the_limit(world, candidate);
         if uses_a_place && limit_is_full(limit, npcs_hit) {
@@ -902,7 +788,6 @@ fn sweep_ring(
         if !within(&centre, &pos, range) {
             continue;
         }
-        // "Targets before the start range are unaffected."
         if within_2d(&centre, &pos, start_range) {
             continue;
         }
@@ -915,14 +800,13 @@ fn sweep_ring(
     out
 }
 
-/// Java `Util.convertHeadingToDegree` — client heading units (0..65536, 0 =
-/// east, counter-clockwise) to degrees, with Java's exact divisor.
+/// Converts a client heading to degrees. A heading goes from 0 to 65536, starts in the east
+/// and turns counter-clockwise.
 pub(crate) fn heading_to_degree(heading: i32) -> f64 {
     heading as f64 / 182.044444444
 }
 
-/// Java `Util.calculateAngleFrom` — the world-plane bearing from `a` to `b`
-/// in degrees, normalized to [0, 360).
+/// The direction from `a` to `b` in degrees, from 0 up to 360.
 fn angle_from(a: &Position, b: &Position) -> f64 {
     let mut deg = ((b.y - a.y) as f64).atan2((b.x - a.x) as f64).to_degrees();
     if deg < 0.0 {
@@ -931,14 +815,12 @@ fn angle_from(a: &Position, b: &Position) -> f64 {
     deg
 }
 
-/// 2D radius test (Java `isInsideRadius2D`).
 fn within_2d(a: &Position, b: &Position, range: i32) -> bool {
     let (dx, dy) = ((a.x - b.x) as f64, (a.y - b.y) as f64);
     dx * dx + dy * dy <= (range as f64) * (range as f64)
 }
 
-/// Every creature (player or NPC) that could be swept up around `centre_oid` —
-/// the port's stand-in for `World.forEachVisibleObjectInRange`'s candidate set.
+/// Every creature close enough to `centre_oid` to be affected.
 fn candidates(world: &World, centre_oid: i32) -> Vec<i32> {
     let Some(region) = region_cell_of(world, centre_oid) else {
         return Vec::new();
@@ -981,31 +863,24 @@ pub(crate) fn affects_the_dead(skill: &Skill) -> bool {
         )
 }
 
-/// Java's dead-target exemption: only the corpse target types (`NPC_BODY`,
-/// `PC_BODY`) keep dead creatures in the affected set. The `*_PB` geometric
-/// scopes don't grant it — they drop the dead unconditionally.
+/// Whether the skill is made for corpses.
 fn corpse_skill(skill: &Skill) -> bool {
     matches!(skill.target_type, TargetType::NpcBody | TargetType::PcBody)
 }
 
-/// The same "is this a monster" test the targeting code uses: an NPC whose
-/// template is auto-attackable.
+/// Whether the creature is an NPC that players may attack freely.
 fn is_monster(world: &World, oid: i32) -> bool {
     npc_template(world, oid).is_some_and(|t| t.is_auto_attackable())
 }
 
-/// 3D radius test (Java `isInsideRadius3D`).
 fn within(a: &Position, b: &Position, range: i32) -> bool {
     crate::geo::distance::dist3d_xyz(a.x, a.y, a.z, b.x, b.y, b.z) <= range as f64
 }
 
-/// `handlers/targethandlers/affectobject/*` — the friend/foe filter.
+/// Whether the candidate is the kind of creature that the skill affects: friend, enemy,
+/// undead and so on.
 ///
-/// Java's "friend" test walks command channel → party → event team → olympiad;
-/// only the party and clan legs exist in this port, which is the whole of it
-/// for a non-event, non-olympiad server. Peace-zone protection is ported since
-/// it is the one that visibly matters: an AoE must not clip a player standing
-/// in town.
+/// An area skill never hurts a player who stands in a peace zone.
 pub(crate) fn passes_affect_object(
     world: &World,
     caster_oid: i32,
@@ -1017,10 +892,7 @@ pub(crate) fn passes_affect_object(
         AffectObject::NotFriend => not_friend(world, caster_oid, candidate),
         AffectObject::Friend => is_friend(world, caster_oid, candidate),
         AffectObject::Clan => same_clan(world, caster_oid, candidate),
-        // `UndeadRealEnemy.checkAffectedObject` — "you are not an enemy of
-        // yourself", then `isUndead() && isAutoAttackable(creature)`.
-        // `isUndead()` is `Creature`-false and `Npc`-true-when-race-UNDEAD, so
-        // a player is never caught by this even standing in the middle of it.
+        // Players are never undead.
         AffectObject::UndeadRealEnemy => {
             caster_oid != candidate
                 && world
@@ -1032,14 +904,11 @@ pub(crate) fn passes_affect_object(
                     world, caster_oid, candidate,
                 )
         }
-        // `Invisible.checkAffectedObject` — `target.isInvisible()`. `//hide`
-        // (and the olympiad observer, which sets the same flag) is the only
-        // source of invisibility in this port.
+        // Game masters who used `//hide` and Olympiad spectators are invisible.
         AffectObject::Invisible => world
             .objects
             .get_component::<crate::model::components::player::AdminFlags>(&candidate)
             .is_some_and(|f| f.hidden),
-        // `ObjectDeadNpcBody.checkAffectedObject`.
         AffectObject::DeadNpcBody => {
             caster_oid != candidate
                 && world
@@ -1047,10 +916,7 @@ pub(crate) fn passes_affect_object(
                     .has_component::<crate::model::npc::Npc>(&candidate)
                 && is_dead(world, candidate)
         }
-        // `HiddenPlace.checkAffectedObject` is `return false`.
         AffectObject::HiddenPlace => false,
-        // `WyvernObject.checkAffectedObject` —
-        // `isInCategory(WYVERN_GROUP, target.getId())`.
         AffectObject::WyvernObject => world
             .objects
             .get_component::<crate::model::npc::Npc>(&candidate)
@@ -1058,42 +924,11 @@ pub(crate) fn passes_affect_object(
     }
 }
 
-/// `NotFriend.checkAffectedObject` — **not the complement of [`is_friend`]**.
-/// Java ships the two as separate handlers with different legs in a different
-/// order, and deriving one from the other is what this used to do:
+/// Whether an area skill may hurt the candidate. This is not the opposite of [`is_friend`].
 ///
-/// ```java
-/// if (creature == target) return false;
-/// if ((player != null) && (targetPlayer != null))
-/// {
-///     if (player == targetPlayer) return false;
-///     if (target.isInsidePeaceZone(player) && !player.getAccessLevel().allowPeaceAttack()) return false;
-///     if (Config.ALT_COMMAND_CHANNEL_FRIENDS && sameCommandChannelLeader) return false;
-///     if (samePartyLeader) return false;
-///     if (player.isOnEvent() && !player.isOnSoloEvent() && (player.getTeam() == target.getTeam())) return false;
-///     if (targetPlayer.inObserverMode()) return false;
-///     if (target.isInsideZone(SIEGE)) return !player.isSiegeFriend(targetPlayer);
-///     if (bothInPvpZoneAndNeitherInSiege) return true;
-///     if (sameDuel) return true;
-///     if (sameOlympiadGame) return true;
-///     if (sameClan) return false;
-///     if (mutualClanWar) return true;
-///     if ((player.getAllyId() != 0) && (player.getAllyId() == targetPlayer.getAllyId())) return false;
-///     …
-///     return (targetPlayer.getPvpFlag() > 0) || (targetPlayer.getKarma() > 0);
-/// }
-/// return target.isAutoAttackable(creature);
-/// ```
-///
-/// **The last line is the one that was missing.** Falling out of every other
-/// leg, a player is a valid hostile target only if they are *flagged* or a
-/// *PK*. The port answered `!is_friend(...)`, which makes a neutral, unflagged,
-/// non-PK stranger a valid target — so every one of the **69 learnable
-/// `NOT_FRIEND` skills** swept innocent bystanders into an AoE anywhere outside
-/// a peace zone.
-///
-/// `isAutoPlaying()`'s branch is left out: it is the post-Interlude autoplay
-/// target-mode filter, and no client here sends it.
+/// Between two players the first rule that applies decides. In the end a player who is
+/// neither a friend nor an opponent is only hit when flagged or red, so innocent bystanders
+/// are safe.
 fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     if caster_oid == candidate {
         return false;
@@ -1103,10 +938,7 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     let both_players = world.objects.has_component::<Player>(&caster)
         && world.objects.has_component::<Player>(&target);
     if !both_players {
-        // `target.isAutoAttackable(creature)` — the arm every non-player pair
-        // takes: a monster, a door, a siege object. Routed through the general
-        // predicate rather than the player-scoped one, which answers `false`
-        // for anything that is not a player.
+        // Monsters, doors and siege objects follow the general attack rule.
         return crate::game_loop::combat::target::is_auto_attackable(world, caster_oid, candidate);
     }
     if caster == target {
@@ -1123,8 +955,6 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     if same_party(world, caster, target) {
         return false;
     }
-    // `isOnEvent() && !isOnSoloEvent() && (getTeam() == target.getTeam())` —
-    // two players outside any event never read as team-mates.
     if crate::game_loop::events::same_team(world, caster, target) {
         return false;
     }
@@ -1134,15 +964,13 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     {
         return false;
     }
-    // A siege zone decides on its own terms and short-circuits the rest.
     let in_running_siege =
         |oid: i32| crate::game_loop::combat::pvp::active_siege_field(world, oid).is_some();
     if in_running_siege(candidate) {
         return !crate::game_loop::combat::pvp::is_siege_friend(world, caster, target);
     }
-    let pvp_zone = |oid: i32| {
-        crate::game_loop::combat::pvp::in_pvp_zone(world, oid) && !in_running_siege(oid)
-    };
+    let pvp_zone =
+        |oid: i32| crate::game_loop::combat::pvp::in_pvp_zone(world, oid) && !in_running_siege(oid);
     if pvp_zone(caster) && pvp_zone(candidate) {
         return true;
     }
@@ -1155,8 +983,7 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     if matches!((duel_of(caster), duel_of(target)), (Some(a), Some(b)) if a == b) {
         return true;
     }
-    // `isInOlympiadMode() && sameGameId`, and no hostile skill before the
-    // fight starts (`SkillCaster`'s `isOlympiadStart` gate).
+    // Olympiad opponents can only be hit after the fight has started.
     if let Some(allowed) =
         crate::game_loop::olympiad::matches::match_attack_rule(world, caster, target)
     {
@@ -1178,7 +1005,7 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     if a != 0 && a == b {
         return false;
     }
-    // The fallthrough: only a flagged player or a PK is fair game.
+    // Otherwise only a flagged or a red player may be hit.
     let flagged = world
         .objects
         .get_component::<crate::model::components::combat::PvpState>(&target)
@@ -1198,7 +1025,6 @@ fn party_of(world: &World, object_id: i32) -> Option<u32> {
         .map(|r| r.0)
 }
 
-/// The command channel a **party** belongs to, if any.
 fn command_channel_of(world: &World, party_id: u32) -> Option<u32> {
     world
         .command_channels
@@ -1207,16 +1033,13 @@ fn command_channel_of(world: &World, party_id: u32) -> Option<u32> {
         .map(|(&id, _)| id)
 }
 
-/// Two players whose parties share a command channel (Java compares the two
-/// channels' `getLeaderObjectId()`; one channel has one leader, so comparing
-/// the channels themselves is the same test).
+/// Whether the parties of two players are in the same command channel.
 fn same_command_channel(world: &World, a: i32, b: i32) -> bool {
     let channel = |oid: i32| party_of(world, oid).and_then(|p| command_channel_of(world, p));
     matches!((channel(a), channel(b)), (Some(x), Some(y)) if x == y)
 }
 
-/// `Clan.isAtWarWith(other) && other.isAtWarWith(clan)` — Java requires the war
-/// to be **mutual**, so a one-sided declaration does not open an AoE.
+/// Whether both clans have declared war on each other. A one-sided war is not enough.
 fn mutual_clan_war(world: &World, a: i32, b: i32) -> bool {
     let (Some(x), Some(y)) = (clans::clan_of(world, a), clans::clan_of(world, b)) else {
         return false;
@@ -1224,14 +1047,11 @@ fn mutual_clan_war(world: &World, a: i32, b: i32) -> bool {
     clans::wars::mutual_war_between(world, x, y)
 }
 
-
-/// The caster themselves, a party mate, or a clan mate. NPCs are never
-/// friends — Java's check runs through `getActingPlayer()`, which is null for a
-/// monster, so a mob always falls through to "not a friend".
+/// Whether the candidate is the caster, a member of the caster's party or a member of the
+/// caster's clan. Monsters have no friends.
 fn is_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
-    // Java's friend tests run on `getActingPlayer()` — an owned summon (a
-    // symbol totem, a servitor) counts as its owner, so a Day of Doom seal
-    // never curses the player who dropped it, or their party/clan.
+    // A summon counts as its owner. Day of Doom therefore never curses the player who
+    // placed the totem, or their party and clan.
     let caster_oid = crate::game_loop::combat::pvp::acting_player(world, caster_oid);
     let candidate = crate::game_loop::combat::pvp::acting_player(world, candidate);
     if caster_oid == candidate {
@@ -1252,7 +1072,6 @@ fn same_party(world: &World, a: i32, b: i32) -> bool {
     matches!((party_of(world, a), party_of(world, b)), (Some(x), Some(y)) if x == y)
 }
 
-/// Java `getAllyId()` equality with a non-zero id, read off each side's clan.
 fn same_ally(world: &World, a: i32, b: i32) -> bool {
     let ally_of = |oid: i32| {
         clans::clan_of(world, oid)
@@ -1268,4 +1087,3 @@ fn same_clan(world: &World, a: i32, b: i32) -> bool {
     let cb = clan_of_or_zero(world, b);
     ca > 0 && ca == cb
 }
-

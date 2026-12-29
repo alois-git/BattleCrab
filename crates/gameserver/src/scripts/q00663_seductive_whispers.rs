@@ -1,12 +1,12 @@
-//! Seductive Whispers (663) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00663_SeductiveWhispers/Q00663_SeductiveWhispers.java`.
+//! Quest 663: Seductive Whispers.
 //!
-//! Wilbert's card game. Each draw is a Sun (1x) or Moon (2x) card numbered
-//! 1–5, stored as `stateEx` = suit * 10 + number. A draw wins when it makes a
-//! five: the same suit adding up to a multiple of 5 (but not 10), or either
-//! card a 5 of another suit. `state` keeps the round (tens) and the step
-//! (units: 1 idle, 4 ready, 5 the player's draw, 6 Wilbert's draw, 7 a round
-//! won); 1005/1006 are the one-bead practice game.
+//! Wilbert's card game. Each draw is a Sun (1) or Moon (2) card with a number from 1 to 5,
+//! stored in `stateEx` as suit * 10 + number. A draw wins if the suits are equal and the
+//! numbers add up to 5, or if the suits differ and one of the cards is a 5.
+//!
+//! `state` holds the round in its tens and the step in its ones: 1 idle, 4 ready, 5 the
+//! player's draw, 6 Wilbert's draw, 7 a round won. 1005 and 1006 are the practice game for
+//! one bead.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -27,7 +27,9 @@ const RECIPES: [i32; 10] = [2353, 4963, 4967, 5000, 5001, 5002, 5004, 5005, 5006
 const BLADES: [i32; 10] = [2115, 4104, 4108, 4114, 4115, 4116, 4118, 4119, 4120, 4121];
 // Monsters: every one drops a bead (chance 1,000,000 of 1,000,000).
 const KILL_NPCS: [i32; 27] = [
-    20674, 20678, 20954, 20955, 20956, 20957, 20958, 20959, 20960, 20961, 20962, 20963, 20974, 20975, 20976, 20996, 20997, 20998, 20999, 21000, 21001, 21002, 21006, 21007, 21008, 21009, 21010,
+    20674, 20678, 20954, 20955, 20956, 20957, 20958, 20959, 20960, 20961, 20962, 20963, 20974,
+    20975, 20976, 20996, 20997, 20998, 20999, 21000, 21001, 21002, 21006, 21007, 21008, 21009,
+    21010,
 ];
 
 /// The card a `stateEx` value names, for the pages' card pictures.
@@ -40,7 +42,7 @@ fn card_pic(card: i32) -> String {
     }
 }
 
-/// CT_0's `getHtm(player, html, index, param3, name)`.
+/// The page with both cards filled in.
 fn card_page(ctx: &QuestCtx, html: &str, old_card: i32, new_card: i32) -> String {
     ctx.get_htm(html)
         .replace("%card1pic%", &card_pic(old_card))
@@ -151,7 +153,8 @@ impl QuestScript for Q00663SeductiveWhispers {
                             htmltext = card_page(ctx, "30846-14.htm", held, card);
                         } else {
                             set_int(ctx, "state", state / 10 * 10 + 7);
-                            htmltext = card_page(ctx, "30846-13.htm", held, card).replace("%wincount%", &(round + 1).to_string());
+                            htmltext = card_page(ctx, "30846-13.htm", held, card)
+                                .replace("%wincount%", &(round + 1).to_string());
                         }
                     } else {
                         set_int(ctx, "state", state / 10 * 10 + 6);
@@ -166,7 +169,8 @@ impl QuestScript for Q00663SeductiveWhispers {
                     let (held_number, held_suit) = (held % 10, held / 10);
                     let (suit, number, card) = draw(ctx);
                     if suit == held_suit {
-                        // CT_0 adds the suit, not the number, here.
+                        // This adds the suit instead of the number, as in the original
+                        // script.
                         let sum = suit + held_number;
                         if sum % 5 == 0 && sum != 10 {
                             set_int(ctx, "state", 1);
@@ -257,7 +261,8 @@ impl QuestScript for Q00663SeductiveWhispers {
                         let five = sum % 5 == 0 && sum != 10;
                         (five, five)
                     } else if players_draw {
-                        // CT_0 tests the held suit here, not the number.
+                        // This tests the held suit instead of the number, as in the
+                        // original script.
                         let five = number == 5 || held_suit == 5;
                         (five, five)
                     } else {
@@ -269,7 +274,8 @@ impl QuestScript for Q00663SeductiveWhispers {
                         set_int(ctx, "stateEx", 0);
                         if paid {
                             ctx.reward_items(ADENA, 800);
-                            htmltext = card_page(ctx, win_page, held, card).replace("%card1%", &held_number.to_string());
+                            htmltext = card_page(ctx, win_page, held, card)
+                                .replace("%card1%", &held_number.to_string());
                         } else {
                             htmltext = card_page(ctx, win_page, held, card);
                         }
@@ -294,11 +300,23 @@ impl QuestScript for Q00663SeductiveWhispers {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "30846-02.htm" } else { "30846-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30846-02.htm"
+                } else {
+                    "30846-01.htm"
+                }
+                .into()
+            }
             state::STARTED => {
                 let state = ctx.get_int("state");
                 if state < 4 {
-                    htmltext = if ctx.has_quest_items(&[SPIRIT_BEAD]) { "30846-05.htm" } else { "30846-04.htm" }.into();
+                    htmltext = if ctx.has_quest_items(&[SPIRIT_BEAD]) {
+                        "30846-05.htm"
+                    } else {
+                        "30846-04.htm"
+                    }
+                    .into();
                 } else if state % 10 == 4 {
                     htmltext = "30846-05a.htm".into();
                 } else if state % 10 == 5 {
@@ -310,7 +328,9 @@ impl QuestScript for Q00663SeductiveWhispers {
                         grand_prize(ctx);
                         htmltext = "30846-17.htm".into();
                     } else {
-                        htmltext = ctx.get_htm("30846-16.htm").replace("%wincount%", &(state / 10 + 1).to_string());
+                        htmltext = ctx
+                            .get_htm("30846-16.htm")
+                            .replace("%wincount%", &(state / 10 + 1).to_string());
                     }
                 } else if state == 1005 {
                     htmltext = "30846-23.htm".into();

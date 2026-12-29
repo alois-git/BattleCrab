@@ -1,48 +1,22 @@
-//! The internal status channel — a loopback TCP port that answers "is the
-//! server up, and who is on it?" for the operator dashboard.
+//! The internal status channel: a loopback port that tells the dashboard which game servers
+//! are up and how many players they have.
 //!
-//! # Why this exists
+//! The answer comes from the live links between the login server and the game servers. The
+//! database cannot tell, because a crashed game server leaves its characters marked as
+//! online. When the login server itself is down, the dashboard shows everything as offline.
 //!
-//! The dashboard used to report `online: true` unconditionally, which only ever
-//! meant "the database answered". A crashed game server leaves its
-//! `characters.online` flags set, so the player count kept ticking over for a
-//! server that was gone. Liveness has to come from the process, not from rows
-//! it wrote before it died.
+//! The channel has no password, so it listens on loopback by default.
+//! `InternalStatusBindAddress` can move it to a private network, but
+//! `commons::network::internal::check_bind` refuses public addresses.
 //!
-//! # Why only the login server carries it
-//!
-//! The login server already knows, for every registered game server, whether it
-//! is authenticated and holding a live link, and how many accounts are in game —
-//! it has to, because the client's server-select screen displays exactly that.
-//! When a game server dies its link drops and `up` goes false on its own. So one
-//! channel here answers for the whole cluster, and it keeps working when there
-//! is more than one game server, which a per-server endpoint would not.
-//!
-//! The tradeoff: if the *login* server is down the dashboard learns nothing and
-//! reports offline. That is the honest answer — with login down nobody can get
-//! in regardless — but a game-up/login-down window reads pessimistically.
-//!
-//! # Why there is no authentication
-//!
-//! The listener binds to **loopback by default**, which the kernel enforces:
-//! nothing off-host can reach it whatever the firewall says. That is the actual
-//! security control. `InternalStatusBindAddress` can widen it to a private
-//! network, for a dashboard on another machine, but never further:
-//! `commons::network::internal::check_bind` refuses the wildcard and public
-//! addresses, so the channel can't end up facing the internet.
-//!
-//! # The protocol
-//!
-//! There isn't one, deliberately. Connect, read one line of JSON, done — no
-//! request, no framing to agree on, no keep-alive:
+//! Connect and read one line of JSON. There is no request:
 //!
 //! ```text
 //! $ nc 127.0.0.1 7778
 //! {"login":"up","servers":[{"id":1,"name":"Bartz","up":true,"players":42,"maxPlayers":2000}]}
 //! ```
 //!
-//! Reaching it at all proves the login server is up, which is why `login` is a
-//! constant: a dead process refuses the connection instead.
+//! `login` is always "up": if the login server is down, nobody answers.
 
 use std::sync::Arc;
 
@@ -52,10 +26,8 @@ use tracing::{info, warn};
 
 use crate::context::LoginContext;
 
-/// Serve the status channel until the process exits.
-///
-/// One connection is one line and one close. Errors are logged and dropped —
-/// a monitoring endpoint must never be able to take the login server with it.
+/// Serves the status channel until the process ends: one line for each connection, then it
+/// closes. Errors are only logged, so they cannot stop the login server.
 pub async fn accept_loop(listener: TcpListener, ctx: Arc<LoginContext>) {
     loop {
         let (mut stream, peer) = match listener.accept().await {
@@ -95,17 +67,14 @@ pub(crate) async fn snapshot_line(ctx: &LoginContext) -> String {
             })
         })
         .collect();
-    // `login` is unconditional on purpose: if this line is being written, the
-    // login server is up. The dashboard's "offline" signal is the connection
-    // being refused, not a field in here.
+    // Always "up", because the login server must be running to write this. If it is down,
+    // the dashboard cannot connect.
     let body = serde_json::json!({ "login": "up", "servers": servers });
     format!("{body}\n")
 }
 
-/// Bind the status channel, if the operator left it enabled.
-///
-/// A bind failure is logged and swallowed rather than aborting startup: the
-/// game must not fail to boot because a monitoring port is already in use.
+/// Opens the status channel if it is enabled. If the port cannot be opened, the error is
+/// logged and the login server still starts.
 pub async fn spawn(ctx: Arc<LoginContext>) {
     let cfg = &ctx.config;
     if cfg.internal_status_port == 0 {

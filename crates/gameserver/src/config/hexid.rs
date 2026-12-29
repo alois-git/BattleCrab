@@ -1,5 +1,4 @@
-//! `hexid.txt` — the game server's identity on the login server
-//! (`Config` HEXID_FILE block + `LoginServerThread` constructor).
+//! `hexid.txt`: how the game server identifies itself to the login server.
 
 use commons::config::PropertiesParser;
 use commons::util::{generate_hex, hexid_from_string, hexid_to_string};
@@ -15,8 +14,8 @@ pub struct HexId {
 }
 
 impl HexId {
-    /// Java: if `hexid.txt` has `HexID`+`ServerID`, use them and `SERVER_ID`;
-    /// otherwise generate a fresh 16-byte hexid and use `RequestServerID`.
+    /// Uses the id and server number from `hexid.txt`. Without that file, it creates a new
+    /// id and uses `request_id`.
     pub fn load(request_id: i32) -> Self {
         Self::load_from("", request_id)
     }
@@ -43,8 +42,8 @@ impl HexId {
         }
     }
 
-    /// Java `Config.saveHexid`: persist the id assigned by the login server so
-    /// the next boot registers as the same server.
+    /// Saves the id that the login server accepted, so that the server registers as the
+    /// same one next time.
     pub fn save(&self, server_id: i32) {
         let content = format!(
             "#The HexId to Auth into LoginServer\nHexID={}\nServerID={}\n",

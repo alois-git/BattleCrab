@@ -1,5 +1,4 @@
-//! Path to a Shillien Oracle (413) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00413_PathOfTheShillienOracle/Q00413_PathOfTheShillienOracle.java`.
+//! Quest 413: Path to a Shillien Oracle.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -94,7 +93,10 @@ impl QuestScript for Q00413PathOfTheShillienOracle {
                 }
             }
             "30330-06.htm" => {
-                if ctx.is_created() && ctx.player_class_id() == DARK_MAGE && ctx.player_level() >= 19 {
+                if ctx.is_created()
+                    && ctx.player_class_id() == DARK_MAGE
+                    && ctx.player_level() >= 19
+                {
                     ctx.start_quest();
                     ctx.give_items(SIDRA_LETTER, 1);
                 }

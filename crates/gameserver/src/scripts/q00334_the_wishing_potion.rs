@@ -1,11 +1,9 @@
-//! The Wishing Potion (334) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00334_TheWishingPotion/Q00334_TheWishingPotion.java`.
+//! Quest 334: The Wishing Potion.
 //!
-//! Matild teaches the potion (cond 1 → 2 with the secret book, cond 3 while
-//! the eight ingredients are hunted, cond 4 once all are held). Brewing sets
-//! cond 0 with the quest still started; every potion drunk then grants one
-//! of four wishes, some of which summon monsters. Those monsters' rewards
-//! work whatever the quest's cond.
+//! Matild teaches the potion: condition 2 with the secret book, 3 while the player hunts
+//! the eight ingredients, 4 when all are there. Brewing sets condition 0, but the quest
+//! stays started. Every potion then grants one of four wishes, and some of them summon
+//! monsters. Those monsters give their rewards at any condition.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -66,19 +64,26 @@ const MIN_LEVEL: i32 = 30;
 
 /// Spellbooks and amulets granted by a wish of wisdom, one from each table.
 const WISDOM_TABLE_1: [i32; 34] = [
-    3081, 3076, 3075, 3074, 4917, 3077, 3080, 3079, 3078, 4928, 4931, 4932, 5013, 3067, 3064, 3061, 3062, 3058,
-    4206, 3065, 3060, 3063, 4208, 3057, 3059, 3066, 4911, 4918, 3092, 3039, 4922, 3091, 3093, 3431,
+    3081, 3076, 3075, 3074, 4917, 3077, 3080, 3079, 3078, 4928, 4931, 4932, 5013, 3067, 3064, 3061,
+    3062, 3058, 4206, 3065, 3060, 3063, 4208, 3057, 3059, 3066, 4911, 4918, 3092, 3039, 4922, 3091,
+    3093, 3431,
 ];
 const WISDOM_TABLE_2: [i32; 34] = [
-    3430, 3429, 3073, 3941, 3071, 3069, 3072, 4200, 3068, 3070, 4912, 3100, 3101, 3098, 3094, 3102, 4913, 3095,
-    3096, 3097, 3099, 3085, 3086, 3082, 4907, 3088, 4207, 3087, 3084, 3083, 4929, 4933, 4919, 3045,
+    3430, 3429, 3073, 3941, 3071, 3069, 3072, 4200, 3068, 3070, 4912, 3100, 3101, 3098, 3094, 3102,
+    4913, 3095, 3096, 3097, 3099, 3085, 3086, 3082, 4907, 3088, 4207, 3087, 3084, 3083, 4929, 4933,
+    4919, 3045,
 ];
 const WISDOM_TABLE_3: [i32; 33] = [
-    4923, 4201, 4914, 3942, 3090, 4909, 3089, 4930, 4934, 4920, 3041, 4924, 3114, 3105, 3110, 3104, 3113, 3103,
-    4204, 3108, 4926, 3112, 3107, 4205, 3109, 3111, 3106, 4925, 3117, 3115, 3118, 3116, 4927,
+    4923, 4201, 4914, 3942, 3090, 4909, 3089, 4930, 4934, 4920, 3041, 4924, 3114, 3105, 3110, 3104,
+    3113, 3103, 4204, 3108, 4926, 3112, 3107, 4205, 3109, 3111, 3106, 4925, 3117, 3115, 3118, 3116,
+    4927,
 ];
-const DEMON_SET_PARTS: [i32; 4] =
-    [DEMONS_TUNIC_FABRIC, DEMONS_STOCKINGS_PATTERN, DEMONS_BOOTS_FABRIC, DEMONS_GLOVES_FABRIC];
+const DEMON_SET_PARTS: [i32; 4] = [
+    DEMONS_TUNIC_FABRIC,
+    DEMONS_STOCKINGS_PATTERN,
+    DEMONS_BOOTS_FABRIC,
+    DEMONS_GLOVES_FABRIC,
+];
 const WISH_MONSTER_STAY_MS: u64 = 200_000;
 const RUPINA_STAY_MS: u64 = 120_000;
 /// The wish whose monsters or visitor can still pay the player. It is cleared by the reward.
@@ -288,7 +293,13 @@ impl QuestScript for Q00334TheWishingPotion {
                 if has_potion {
                     ctx.take_items(WISH_POTION, 1);
                     if ctx.roll(100) < 50 {
-                        summon_for_wish(ctx, WISH_OF_LOVE, SUCCUBUS_OF_SEDUCTION, 3, WISH_MONSTER_STAY_MS);
+                        summon_for_wish(
+                            ctx,
+                            WISH_OF_LOVE,
+                            SUCCUBUS_OF_SEDUCTION,
+                            3,
+                            WISH_MONSTER_STAY_MS,
+                        );
                     } else {
                         summon_for_wish(ctx, WISH_OF_LOVE, RUPINA, 1, RUPINA_STAY_MS);
                     }
@@ -334,7 +345,12 @@ impl QuestScript for Q00334TheWishingPotion {
                         give_wisdom(ctx);
                     } else {
                         let player = ctx.player;
-                        ctx.add_spawn_at_object(WISDOM_CHEST, player, false, WISDOM_CHEST_DESPAWN_DELAY_MS);
+                        ctx.add_spawn_at_object(
+                            WISDOM_CHEST,
+                            player,
+                            false,
+                            WISDOM_CHEST_DESPAWN_DELAY_MS,
+                        );
                         ctx.set_var("wisdom", "1");
                     }
                 } else {
@@ -349,7 +365,11 @@ impl QuestScript for Q00334TheWishingPotion {
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
-        let cond = if ctx.state() == state::CREATED { 0 } else { ctx.cond() };
+        let cond = if ctx.state() == state::CREATED {
+            0
+        } else {
+            ctx.cond()
+        };
         match ctx.npc_id {
             ALCHEMIST_MATILD => match cond {
                 0 => {
@@ -379,12 +399,19 @@ impl QuestScript for Q00334TheWishingPotion {
                     }
                 }
                 2 => {
-                    if ctx.quest_items_count(SECRET_BOOK) >= 1 && ctx.quest_items_count(ALCHEMY_TEXT) >= 1 {
+                    if ctx.quest_items_count(SECRET_BOOK) >= 1
+                        && ctx.quest_items_count(ALCHEMY_TEXT) >= 1
+                    {
                         htmltext = "30738-05.htm".into();
                     }
                 }
                 4 => {
-                    htmltext = if check_ingredients(ctx) { "30738-08.htm" } else { "30738-07.htm" }.into();
+                    htmltext = if check_ingredients(ctx) {
+                        "30738-08.htm"
+                    } else {
+                        "30738-07.htm"
+                    }
+                    .into();
                 }
                 _ => {}
             },
@@ -439,7 +466,11 @@ impl QuestScript for Q00334TheWishingPotion {
         let npc_id = ctx.npc_id;
         let cond = ctx.cond();
         for &(need_cond, next_cond, monster, item, chance) in &DROPLIST_COND {
-            if cond == need_cond && npc_id == monster && ctx.roll(100) < chance && ctx.quest_items_count(item) < 1 {
+            if cond == need_cond
+                && npc_id == monster
+                && ctx.roll(100) < chance
+                && ctx.quest_items_count(item) < 1
+            {
                 ctx.give_items(item, 1);
                 if cond == 3 {
                     check_ingredients(ctx);
@@ -460,14 +491,22 @@ impl QuestScript for Q00334TheWishingPotion {
             }
             GRIMA if open_wish == WISH_OF_WEALTH => {
                 if ctx.roll(1000) < 33 {
-                    let adena = if ctx.roll(1000) == 0 { 100_000_000 } else { 900_000 };
+                    let adena = if ctx.roll(1000) == 0 {
+                        100_000_000
+                    } else {
+                        900_000
+                    };
                     ctx.give_adena(adena, false);
                     pay_wish(ctx);
                 }
             }
             SANCHES if open_wish == WISH_OF_KINGSHIP => next_king_or_demon_part(ctx, BONAPARTERIUS),
-            BONAPARTERIUS if open_wish == WISH_OF_KINGSHIP => next_king_or_demon_part(ctx, RAMSEBALIUS),
-            RAMSEBALIUS if open_wish == WISH_OF_KINGSHIP => next_king_or_demon_part(ctx, GREAT_DEMON_KING),
+            BONAPARTERIUS if open_wish == WISH_OF_KINGSHIP => {
+                next_king_or_demon_part(ctx, RAMSEBALIUS)
+            }
+            RAMSEBALIUS if open_wish == WISH_OF_KINGSHIP => {
+                next_king_or_demon_part(ctx, GREAT_DEMON_KING)
+            }
             GREAT_DEMON_KING if open_wish == WISH_OF_KINGSHIP => {
                 ctx.give_adena(1_406_956, false);
                 pay_wish(ctx);

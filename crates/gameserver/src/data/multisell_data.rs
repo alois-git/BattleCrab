@@ -1,19 +1,8 @@
-//! Port of `data/xml/MultisellData` — every `data/multisell/*.xml` exchange
-//! list (plus `data/multisell/custom/*` when `CustomMultisellLoad=True`, which
-//! it is on this dist: those are the `6000xx` community-board shop lists). The
-//! file name is the list id.
+//! Exchange lists (`data/multisell/*.xml`, and `custom/` for the shops of the community
+//! board if `CustomMultisellLoad` is on). The file name is the list id.
 //!
-//! Scoped to what the live community-board shop exercises (adena/regular
-//! ingredients → regular products, per-list ingredient/product multipliers).
-//! Deliberately **not** ported (documented deviations, none reached by the
-//! `-1`/CB lists on this dist):
-//!
-//! - the `totalChance > 100` warning (a load-time diagnostic only).
-//! - `Config.MAX_EQUIPABLE_ITEM_GRADE` product filtering and the
-//!   `EnchantItemGroup` weapon/armor grade clamp on enchanted products.
-//! - `SpecialItemType` ingredients/products (negative client ids) — parsed as
-//!   valid but refused at exchange time (`MultiSellChoose`), like Java's
-//!   "non-implemented special item" branch.
+//! `MaxEquipableItemGrade` does not filter these lists. Entries with special ids below 0
+//! are loaded, but the exchange refuses them.
 
 use std::collections::{HashMap, HashSet};
 
@@ -25,8 +14,7 @@ use crate::data::xml;
 use crate::data::xml::attr_str;
 
 pub const MULTISELL_DIR: &str = "data/multisell";
-/// `MultisellData.PAGE_SIZE` — the client shows this many entries per page and
-/// `MultiSellList` is sent once per page.
+/// How many entries the client shows on a page. One packet is sent for each page.
 pub const PAGE_SIZE: usize = 40;
 
 /// One `<ingredient>` of a `<item>` entry.
@@ -34,13 +22,13 @@ pub const PAGE_SIZE: usize = 40;
 pub struct Ingredient {
     pub id: i32,
     pub count: i64,
-    /// `enchantmentLevel` — the ingredient must be at least this enchanted.
+    /// The item must be enchanted at least this much.
     pub enchant_level: i16,
     /// `maintainIngredient`: a recipe. It is always required, and kept only
     /// when `AltBlacksmithUseRecipes` is off.
     pub maintain: bool,
-    /// `isTaxIngredient`: adena charged only as the castle's share, its count
-    /// times the castle's rate.
+    /// `isTaxIngredient`: this adena is only the castle's tax. The count is multiplied by
+    /// the castle's rate.
     pub is_tax: bool,
 }
 
@@ -49,8 +37,8 @@ pub struct Ingredient {
 pub struct Product {
     pub id: i32,
     pub count: i64,
-    /// `chance` — `None` when unset (display-only; a chance multisell rolls
-    /// among the products that declare one).
+    /// The chance of this product, if the list gives one of its products at random. `None`
+    /// if it is not set.
     pub chance: Option<f64>,
     pub enchant_level: i16,
 }
@@ -78,14 +66,13 @@ pub struct MultisellList {
     pub ingredient_multiplier: f64,
     pub product_multiplier: f64,
     pub entries: Vec<MultisellEntry>,
-    /// `_npcsAllowed`: `None` = no `<npcs>` tag = every NPC allowed and the
-    /// list is not npc-only; `Some(set)` = only those ids, and the list is
-    /// npc-only. The CB lists carry the sentinel `-1`.
+    /// The NPCs that offer this list, or `None` for any NPC. Lists of the community board
+    /// have the id -1.
     pub npcs_allowed: Option<HashSet<i32>>,
 }
 
 impl MultisellEntry {
-    /// `PreparedEntry.getTaxAmount()`: the castle's share of one exchange.
+    /// The castle's share of one exchange.
     pub fn tax_amount(&self, tax_rate: f64) -> i64 {
         self.ingredients
             .iter()
@@ -125,14 +112,13 @@ impl MultisellEntry {
 }
 
 impl MultisellList {
-    /// `MultisellListHolder.isNpcAllowed`.
     pub fn is_npc_allowed(&self, npc_id: i32) -> bool {
         self.npcs_allowed
             .as_ref()
             .is_none_or(|s| s.contains(&npc_id))
     }
 
-    /// `MultisellListHolder.isNpcOnly` — true when a `<npcs>` allow-list exists.
+    /// Whether only certain NPCs offer this list.
     pub fn is_npc_only(&self) -> bool {
         self.npcs_allowed.is_some()
     }
@@ -141,7 +127,6 @@ impl MultisellList {
         (ing.count as f64 * self.ingredient_multiplier).round() as i64
     }
 
-    /// `PreparedMultisellListHolder.getProductCount`.
     pub fn product_count(&self, prod: &Product) -> i64 {
         (prod.count as f64 * self.product_multiplier).round() as i64
     }
@@ -160,9 +145,7 @@ impl MultisellData {
         correct_prices: bool,
     ) -> Self {
         let mut by_id = HashMap::new();
-        // Retail lists first, then the custom overlay (`CustomMultisellLoad`,
-        // **True** on this dist — these are the `6000xx` community-board shop
-        // lists, so turning it off empties the CB shop).
+        // The custom lists come second. Without them the community board's shop is empty.
         let subs: &[&str] = if custom { &["", "/custom"] } else { &[""] };
         for sub in subs {
             let dir = format!("{file_path}{MULTISELL_DIR}{sub}");
@@ -206,9 +189,8 @@ impl MultisellData {
     }
 }
 
-/// `MultisellData.itemExists`: negative client ids are special items (accepted
-/// here, refused at exchange); otherwise the template must exist and the count
-/// must fit stackability.
+/// Whether the item exists and can have this count. Ids below 0 are special items. They are
+/// accepted here, but the exchange refuses them.
 fn item_exists(id: i32, count: i64, items: &ItemData) -> bool {
     if id < 0 {
         return true;
@@ -325,8 +307,7 @@ fn parse_file(
                                 continue;
                             }
                             if item_exists(id, count, items) {
-                                // A product is non-stackable if its template is
-                                // missing or non-stackable (Java `MultisellEntryHolder`).
+                                // An entry is stackable only if all its products are.
                                 if id < 0 || !items.get(id).is_some_and(|t| t.is_stackable) {
                                     entry.stackable = false;
                                 }
@@ -370,19 +351,11 @@ fn parse_file(
     Some(list)
 }
 
-/// CT_0 `MultisellData.parseEntry`'s `GeneralConfig.CORRECT_PRICES` block —
-/// the other half of the key `BuyListData` reads.
+/// With `CorrectPrices`, an entry cannot cost less than what players get for selling the
+/// product, or they could make a profit.
 ///
-/// Java raises the **cost** rather than lowering the reward, and only for an
-/// entry with exactly **one** ingredient, which is adena, and exactly **one**
-/// product: the adena count may not be less than the product's sell value
-/// (`count * referencePrice / 2`), so it is raised to that. CT_0 has no
-/// chance products, so there is no chance weighting.
-///
-/// It corrects nothing on CT_0's shipped lists: the ten Apella entries of
-/// `1235.xml` sell below value but carry a second (clan reputation)
-/// ingredient, and the two five-product community-board bundles of
-/// `custom/600010.xml` fail the one-product guard.
+/// This raises the price of entries with one ingredient, which is adena, and one product.
+/// The current lists have no entry that needs it.
 fn correct_entry_price(entry: &mut MultisellEntry, items: &ItemData, list_id: i32) {
     let ([ingredient], [product]) = (entry.ingredients.as_mut_slice(), entry.products.as_slice())
     else {
@@ -402,7 +375,6 @@ fn correct_entry_price(entry: &mut MultisellEntry, items: &ItemData, list_id: i3
         "MultisellData: buy price {} is less than sell price {total_price} in multisell {list_id}.",
         ingredient.count
     );
-    // Java `ingredient.setItemCount(totalPrice)` — only the count moves.
     ingredient.count = total_price;
 }
 
@@ -443,7 +415,7 @@ mod tests {
             21
         );
 
-        // custom/600024.xml (CB shop): 19 adena→item entries, npc -1.
+        // A list of the community board with 19 items for adena.
         let cb = data.get(600024).expect("cb list 600024");
         assert_eq!(cb.entries.len(), 19);
         assert!(cb.is_npc_only(), "the <npcs> tag makes it npc-only");
@@ -511,8 +483,7 @@ mod correct_prices_tests {
         e.ingredients[0].count
     }
 
-    /// The correction raises the **cost**, not the reward, and only for an
-    /// entry bought with a single adena ingredient.
+    /// The price goes up, and the reward stays the same.
     #[test]
     fn an_underpriced_adena_entry_is_raised_to_what_it_hands_out() {
         let items = dist::items();
@@ -534,9 +505,7 @@ mod correct_prices_tests {
         assert_eq!(cost(&cheap_two), sell * 2);
     }
 
-    /// CT_0 prices one product only: an entry handing out several is left
-    /// alone however cheap (the guard `getProducts().size() == 1`), and a
-    /// declared chance does not weight the price.
+    /// An entry with several products is left alone.
     #[test]
     fn only_a_single_product_entry_is_priced() {
         let items = dist::items();
@@ -548,10 +517,10 @@ mod correct_prices_tests {
 
         let mut half = entry(1, &[(1, 1, Some(50.0))]);
         correct_entry_price(&mut half, items, 0);
-        assert_eq!(cost(&half), sell, "no chance weighting on CT_0");
+        assert_eq!(cost(&half), sell, "no chance weighting");
     }
 
-    /// Java's two guards: exactly one ingredient, and it must be adena.
+    /// There must be exactly one ingredient, and it must be adena.
     #[test]
     fn anything_but_a_lone_adena_ingredient_is_left_alone() {
         let items = dist::items();
@@ -575,11 +544,8 @@ mod correct_prices_tests {
         assert!(sell > 1, "…and the price would otherwise have moved");
     }
 
-    /// On CT_0's shipped lists the key changes nothing — the only lone-adena
-    /// entries priced below their products' sell value are the two
-    /// five-product bundles of `custom/600010.xml`, which the one-product
-    /// guard skips — so this is the counterpart of the buy-list assertion:
-    /// the mechanism is pinned above, the data here.
+    /// The current lists have no entry whose price is corrected. Two entries of
+    /// `custom/600010.xml` are cheap, but they have five products.
     #[test]
     fn the_shipped_lists_are_the_same_either_way() {
         let items = dist::items();

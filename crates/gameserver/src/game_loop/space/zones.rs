@@ -1,13 +1,6 @@
-//! Zone revalidation — the port of `Creature.revalidateZone(force)` +
-//! `ZoneRegion.revalidateZones` + the `Player.revalidateZone` override's
-//! compass-code push, driven by the `ZoneData` point queries instead of
-//! per-zone character lists (each zone type's enter/exit effect is a diff
-//! branch here; with three zone kinds and one consumer each, materializing
-//! Java's `ZoneType._characterList` buys nothing).
-//!
-//! Call sites mirror Java: every movement tick (self-filtered by the
-//! 100-unit `last_validate` distance), enter world / teleport / position
-//! snaps with `force = true`.
+//! Checks which zones a player is in after a movement, and applies what changes when a zone
+//! is entered or left. An ordinary movement is only checked after 100 units, and a teleport
+//! always (`force`).
 
 use crate::data::zone_data::ZoneKind;
 use crate::game_loop::combat::pvp;
@@ -19,9 +12,8 @@ use crate::world::World;
 
 use crate::game_loop::helpers::{send_sm_bare_to_player, send_to_player};
 
-/// Java `Creature.revalidateZone(force)` for a player. Recomputes the
-/// membership mask at the current position and applies the enter/exit
-/// effects of every bit that flipped.
+/// Finds the zones at the player's position and applies the effects of every zone that was
+/// entered or left.
 pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
     let Some(pos) = maybe_position(world, object_id) else {
         return;
@@ -51,9 +43,7 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
 
     let new_mask = current_zone_mask(world, object_id, (pos.x, pos.y, pos.z));
 
-    // Compass indicator (`Player.revalidateZone`'s tail): peace icon vs
-    // general, only pushed when the code changes. Siege/PvP/altered codes
-    // wait for their zone types.
+    // The colour of the compass. Only sent when it changes.
     let compass = if crate::game_loop::seven_signs::dungeons::is_in_dungeon(world, object_id) {
         compass_zone::SEVEN_SIGNS
     } else if new_mask & crate::data::zone_data::ZoneKind::Peace.bit() != 0 {
@@ -78,8 +68,7 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         );
     }
 
-    // WaterZone.onEnter/onExit: flip the swim-speed branch and let everyone
-    // (self included) re-read the speeds (Java `broadcastUserInfo`).
+    // In water the player moves at swimming speed.
     let water_bit = crate::data::zone_data::ZoneKind::Water.bit();
     if (old_mask ^ new_mask) & water_bit != 0 {
         let swimming = new_mask & water_bit != 0;
@@ -89,8 +78,7 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         if swimming {
             crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
         } else {
-            // `onExit`: Java skips the broadcast mid-teleport (the arrival
-            // sends a full UserInfo anyway).
+            // After a teleport everything is sent anyway.
             if !world
                 .objects
                 .get_component::<crate::model::Player>(&object_id)
@@ -101,19 +89,13 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         }
     }
 
-    // `Player.revalidateZone`'s tail: `if (Config.ALLOW_WATER) checkWaterState()`.
-    // Note this is *not* folded into the transition branch above — Java
-    // re-checks on every revalidate, so a player who enters the world already
-    // submerged (or is teleported in) starts drowning without ever crossing an
-    // edge.
+    // This runs every time and not only when the zone changes, because a player can also
+    // log in under water.
     if world.cfg.general.allow_water {
         crate::game_loop::space::water::check_water_state(world, object_id);
     }
 
-    // SwampZone.onEnter/onExit: refresh the cached move-speed multiplier and,
-    // when it actually changed, recompute the speeds and rebroadcast UserInfo
-    // (Java's `broadcastUserInfo()` on both edges). The mask bit answers the
-    // common "not in any swamp" case without the per-zone walk.
+    // A swamp makes the player slower.
     let active_swamp = if new_mask & crate::data::zone_data::ZoneKind::Swamp.bit() != 0 {
         super::effect_zones::active_swamp_at(world, object_id)
     } else {
@@ -130,15 +112,12 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         if let Some(speeds) = world.objects.get_component_mut::<Speeds>(&object_id) {
             speeds.swamp_multiplier = swamp;
         }
-        // Speeds only — the swamp multiplier is applied inside
-        // `recalculate_stats`, so a plain recompute picks it up.
+        // This also applies the swamp.
         crate::game_loop::helpers::recalculate_player_stats(world, object_id);
         crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
     }
 
-    // Quest `onEnterZone` (`addEnterZoneId`): edge-triggered off the quest
-    // zone the player stands in. Few zones are listened on, so the scan is
-    // short.
+    // Some quests react when a player enters a zone.
     let quest_zone = world
         .quests
         .enter_zone_ids()
@@ -159,7 +138,6 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         }
     }
 
-    // SiegeZone.onEnter/onExit — see `refresh_siege_zone_flag`.
     refresh_siege_zone_flag(world, object_id);
 
     let in_stadium = world
@@ -173,13 +151,7 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         on_olympiad_stadium_change(world, object_id, in_stadium);
     }
 
-    // CT_0's FishingZone.onEnter/onExit are empty: nothing to do here.
-    // Peace/NoRestart have no enter/exit side effects — membership itself is
-    // the state their consumers check (`is_inside_peace_zone`; NO_RESTART has
-    // no reader in this Mobius version beyond the login-inside teleport).
-
-    // JailZone.onExit (G31): a jailed player who has wandered out of the prison
-    // is teleported straight back. Geometry-queried (jail claims no mask bit).
+    // A jailed player who has left the jail is brought back.
     crate::game_loop::moderation::punishment::enforce_jail_keep_in(world, object_id);
 }
 
@@ -201,8 +173,7 @@ fn current_zone_mask(world: &World, object_id: i32, pos: (i32, i32, i32)) -> u8 
         new_mask |= crate::data::zone_data::ZoneKind::Peace.bit();
     }
 
-    // A `SiegeZone` hands out `ZoneId.SIEGE` only while its battle runs
-    // (`SiegeZone.onEnter` returns early otherwise).
+    // A siege zone only counts while its battle runs.
     let siege_bit = ZoneKind::Siege.bit();
     if new_mask & siege_bit != 0 && pvp::active_siege_field(world, object_id).is_none() {
         new_mask &= !siege_bit;
@@ -210,8 +181,8 @@ fn current_zone_mask(world: &World, object_id: i32, pos: (i32, i32, i32)) -> u8 
     new_mask
 }
 
-/// `OlympiadStadiumZone.onEnter`/`onExit`: the combat-zone messages, and only
-/// a fighter, an observer or a GM may stay; anyone else is sent to town.
+/// Entering or leaving an Olympiad stadium. Only fighters, observers and game masters may
+/// stay, and everyone else is sent to town.
 fn on_olympiad_stadium_change(world: &mut World, object_id: i32, entered: bool) {
     let message = if entered {
         server_packets::sm_ids::YOU_HAVE_ENTERED_A_COMBAT_ZONE
@@ -228,23 +199,9 @@ fn on_olympiad_stadium_change(world: &mut World, object_id: i32, entered: bool) 
     }
 }
 
-/// `PeaceZone`/`NoPvPZone`'s `Config.PEACE_ZONE_MODE` branches and
-/// `JailZone`'s `Config.JAIL_IS_PVP`, applied to the geometry mask before
-/// anything reads it.
-///
-/// Java puts these in each zone's `onEnter`, which is the same place in effect:
-/// the membership flag is what every consumer tests, so adjusting the mask as
-/// it is computed adjusts exactly what Java adjusts.
-///
-/// Two things about mode **1** worth writing down. It reads
-/// `getSiegeState() != 0`, which is *not* `isInSiege()`: the former is set for
-/// any registered clan member for the duration of the siege regardless of
-/// where they stand, so a participant is exempt in a town peace zone miles from
-/// the castle — see [`pvp::has_siege_state`](crate::game_loop::combat::pvp::has_siege_state).
-/// And Java tests it in `onEnter` only, so a player whose siege state changes
-/// while standing still keeps the flag they entered with; recomputing on every
-/// revalidate is *more* responsive, and the difference is only reachable by
-/// registering for a siege without moving.
+/// Changes the zones of a player as `PeaceZoneMode` and `JailIsPvp` say. With mode 1 a
+/// player whose clan is registered for a siege is not protected in any peace zone, even far
+/// away from the castle.
 #[cfg(test)]
 pub(crate) fn apply_zone_config_for_test(
     world: &World,
@@ -261,30 +218,25 @@ fn apply_zone_config(world: &World, object_id: i32, pos: (i32, i32, i32), mask: 
     let peace_bit = ZoneKind::Peace.bit();
     if mask & peace_bit != 0 {
         match world.cfg.general.peace_zone_mode {
-            // 2 — peace zones are off entirely.
+            // Peace zones are switched off.
             2 => mask &= !peace_bit,
-            // 1 — a siege participant is exempt.
+            // Nobody who takes part in a siege is protected.
             1 if crate::game_loop::combat::pvp::has_siege_state(world, object_id) => {
                 mask &= !peace_bit
             }
             _ => {}
         }
     }
-    // `JailZone.onEnter`: `if (JAIL_IS_PVP) setInsideZone(ZoneId.PVP, true)`.
-    // The jail is geometry-queried rather than masked, so this asks the same
-    // question the keep-in check does.
+    // With `JailIsPvp` players can fight in the jail.
     if world.cfg.general.jail_is_pvp && world.data.zone_data.in_jail_zone(pos.0, pos.1, pos.2) {
         mask |= ZoneKind::Pvp.bit();
     }
     mask
 }
 
-/// `SiegeZone.onEnter/onExit` for one player: a siege zone is a combat zone only
-/// while its castle's siege runs, which the membership mask can't express — so
-/// the active-siege state is tracked separately. On a change: flip the flag, show
-/// the combat-zone message, rebroadcast UserInfo (the in-siege **crown** bit,
-/// Java `updatePlayerSiegeStateFlags` → `updateUserInfo`) and RelationChanged
-/// (the attackable siege icon), and — on exit — flag the player.
+/// A siege zone only counts while its siege runs. When that changes for a player, the
+/// message, the crown and the attack icon change too. A player who leaves the zone gets a
+/// PvP flag.
 pub(crate) fn refresh_siege_zone_flag(world: &mut World, object_id: i32) {
     let now_active_siege = pvp::active_siege_field(world, object_id).is_some();
     let was = world
@@ -313,9 +265,9 @@ pub(crate) fn refresh_siege_zone_flag(world: &mut World, object_id: i32) {
     if now_active_siege {
         crate::game_loop::admin::mounts::enter_battlefield(world, object_id);
     }
-    // UserInfo — the in-siege crown bit (0x80) toggles with zone presence.
+    // The crown appears or disappears.
     crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
-    // RelationChanged — the attackable siege icon vs everyone nearby.
+    // The attack icon changes for everyone nearby.
     pvp::broadcast_siege_relation(world, object_id);
     if !now_active_siege {
         flag_after_a_siege(world, object_id);
@@ -333,10 +285,7 @@ fn flag_after_a_siege(world: &mut World, object_id: i32) {
     }
 }
 
-/// Java `Castle.getZone().updateZoneStatusForCharactersInside()` — on siege
-/// start/end, re-run the siege-zone check for every in-game player so those
-/// standing in the castle's zone gain/lose the in-siege crown + attackable icon
-/// the moment the siege flips (they never crossed a zone boundary themselves).
+/// A siege has started or ended, so all players in its zone must be updated.
 pub(crate) fn refresh_siege_zone_for_all(world: &mut World) {
     let players: Vec<i32> = world.in_game_player_oids().collect();
     for oid in players {
@@ -344,10 +293,9 @@ pub(crate) fn refresh_siege_zone_for_all(world: &mut World) {
     }
 }
 
-/// Java `Creature.isInsidePeaceZone(attacker, target)`: true when hostile
-/// actions between these two are refused. Both must be playable: a player, a
-/// pet or a servitor. Each side's zone is read where that creature stands,
-/// while the cursed weapon, level, karma and flag are the owner's.
+/// Whether a peace zone forbids an attack between these two. Both must be players, pets or
+/// servitors. For a pet or servitor its own position counts, but the level, karma and flag
+/// of the owner.
 pub(crate) fn is_inside_peace_zone(world: &World, attacker_oid: i32, target_oid: i32) -> bool {
     use crate::model::Player;
     const CURSED_WEAPON_PROTECTED_MAX_LEVEL: i32 = 20;
@@ -381,8 +329,7 @@ pub(crate) fn is_inside_peace_zone(world: &World, attacker_oid: i32, target_oid:
             .character
             .alt_karma_player_can_be_killed_in_peace_zone
         {
-            let target_is_flagged =
-                pvp::flag_of(world, pvp::acting_player(world, target_oid)) > 0;
+            let target_is_flagged = pvp::flag_of(world, pvp::acting_player(world, target_oid)) > 0;
             if attacked_player.karma > 0 || (attacking_player.karma > 0 && target_is_flagged) {
                 return false;
             }
@@ -412,13 +359,7 @@ pub(crate) fn players_in_zone(world: &World, zone_id: i32) -> Vec<i32> {
         .collect()
 }
 
-/// Java `ZoneType.broadcastPacket` — send `pkt` to every in-game player
-/// standing inside zone `zone_id`. A player outside the zone sees nothing,
-/// which is the point of running it on the zone rather than a region.
-///
-/// Falls open to everyone online when the zone isn't in the table, matching
-/// the boss-zone gates' convention: the dist always carries the zones this is
-/// asked about, so only minimal test worlds reach that branch.
+/// Sends a packet to all players in a zone, or to everyone if the zone does not exist.
 pub(crate) fn broadcast_to_zone(world: &World, zone_id: i32, pkt: &[u8]) {
     if world.data.zone_data.by_id(zone_id).is_none() {
         world.broadcast_to_all_online(pkt);
@@ -429,10 +370,8 @@ pub(crate) fn broadcast_to_zone(world: &World, zone_id: i32, pkt: &[u8]) {
     }
 }
 
-/// `player.isInsideZone(kind)` — read off the cached [`ZoneFlags`] the movement
-/// path maintains for this exact position, rather than walking the zone grid a
-/// second time like [`in_zone`]. A pet or a servitor has no cached flags, so
-/// its zones are looked up at its own position. `false` for anything else.
+/// Whether the creature is in a zone of this kind. Uses the stored flags of a player, and
+/// looks up the position for a pet or servitor. False for anything else.
 pub(crate) fn has_zone_flag(world: &World, object_id: i32, kind: ZoneKind) -> bool {
     if let Some(flags) = world.objects.get_component::<ZoneFlags>(&object_id) {
         return flags.contains(kind);
@@ -444,12 +383,7 @@ pub(crate) fn has_zone_flag(world: &World, object_id: i32, kind: ZoneKind) -> bo
         .is_some_and(|p| current_zone_mask(world, object_id, (p.x, p.y, p.z)) & kind.bit() != 0)
 }
 
-/// Whether an object stands in any zone of `zone_kind` right now.
-///
-/// The kind-based counterpart to [`crate::game_loop::helpers::in_zone`], which
-/// tests one already-resolved zone: this one asks the point index, so it suits
-/// the "am I in *a* water/peace/fishing zone?" checks that don't have a
-/// particular zone in hand. `false` for an object that has left the world.
+/// Whether an object is in any zone of this kind. False if it has left the world.
 pub(crate) fn in_zone(world: &World, object_id: i32, zone_kind: ZoneKind) -> bool {
     maybe_position(world, object_id).is_some_and(|p| {
         world
@@ -460,12 +394,12 @@ pub(crate) fn in_zone(world: &World, object_id: i32, zone_kind: ZoneKind) -> boo
     })
 }
 
-/// The swamp emitter a player was last shown (CT_0 `SwampZone` `eventId`).
+/// The effect of a swamp that the client shows at the moment.
 #[derive(bevy_ecs::component::Component, Debug, Clone, Copy)]
 pub(crate) struct ShownSwampEvent(pub i32);
 
-/// CT_0 `SwampZone.onEnter`/`onExit`: a player slowed by a swamp with an
-/// `eventId` gets `OnEventTrigger(eventId, true)`, and `false` once out.
+/// Shows the effect of a swamp to a player who enters it, and removes it when the player
+/// leaves.
 fn update_swamp_event_trigger(world: &mut World, object_id: i32, event_id: i32) {
     if world
         .objects
@@ -498,6 +432,8 @@ fn update_swamp_event_trigger(world: &mut World, object_id: i32, event_id: i32) 
             .objects
             .add_components(&object_id, ShownSwampEvent(event_id));
     } else {
-        world.objects.remove_component::<ShownSwampEvent>(&object_id);
+        world
+            .objects
+            .remove_component::<ShownSwampEvent>(&object_id);
     }
 }

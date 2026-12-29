@@ -1,5 +1,4 @@
-//! `calcEffectLandRate` — whether a debuff sticks — plus the attribute
-//! bonus and the resurrect restore percent that feed the same clamps.
+//! The chance that a debuff works, the chance to remove a buff, and the bonus of elements.
 
 /// The share of the lost exp a resurrection gives back: the WIT bonus of the
 /// caster scales the power of the skill, by at most 20 points (C4).
@@ -10,9 +9,8 @@ pub fn calc_resurrect_restore_percent(base: f64, wit_bonus: f64) -> f64 {
     (base * wit_bonus).min(base + 20.0).min(100.0)
 }
 
-/// `Player.ini`'s `MinAbnormalStateSuccessRate` and
-/// `MaxAbnormalStateSuccessRate`, in percent. The defaults are the constants of
-/// the official C4 server; CT_0 stops at 25 %.
+/// The limits for the chance of a debuff, in percent. The defaults are those of the
+/// official C4 server.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LandRateBounds {
     pub min: f64,
@@ -35,51 +33,40 @@ impl LandRateBounds {
     }
 }
 
-/// Inputs of [`calc_effect_land_rate`], one per term of CT_0's
-/// `Formulas.calcEffectSuccess`.
+/// The values for [`calc_effect_land_rate`].
 #[derive(Debug, Clone, Copy)]
 pub struct EffectSuccess {
     pub magic_level: i32,
     pub activate_rate: i32,
     pub lvl_bonus_rate: i32,
-    /// The skill's `<basicProperty>` is a base stat; `false` for `NONE`.
+    /// Whether the skill names a base stat that protects against it.
     pub has_basic_property: bool,
     pub target_level: i32,
-    /// The target's value of that base stat (`target.getMEN()`, …).
+    /// The target's value of that base stat.
     pub target_base_stat: i32,
-    /// `calcAttributeBonus(attacker, target, skill)`.
+    /// From [`calc_attribute_bonus`].
     pub element_mod: f64,
-    /// `calcGeneralTraitBonus(attacker, target, traitType, false)`.
+    /// How the target resists this kind of debuff, compared with the attacker's strength.
     pub trait_mod: f64,
-    /// `getValue(isDebuff ? DEBUFF_VULN : BUFF_VULN, 1)` — the stat itself;
-    /// the formula turns it into `1 + value/100`.
+    /// A bonus in percent: the formula uses `1 + value/100`.
     pub vuln: f64,
     /// Magic skills only, see [`effect_m_atk_mod`]; 1 for a physical skill.
     pub m_atk_mod: f64,
     pub bounds: LandRateBounds,
 }
 
-/// CT_0 `Formulas.calcEffectSuccess` — a continuous skill's landing chance
-/// in percent (the caller rolls `rate <= Rnd.get(100)` → resisted):
+/// The chance in percent that a debuff works:
 ///
-/// ```java
-/// if ((activateRate == -1) || (basicProperty == BaseStat.NONE)) return true;
-/// int magicLevel = skill.getMagicLevel();
-/// if (magicLevel <= -1) magicLevel = target.getLevel() + 3;
-/// final double baseMod = ((((((magicLevel - target.getLevel()) + 3) * skill.getLvlBonusRate())
-///     + activateRate) + 30.0) - targetBaseStat);
-/// final double buffDebuffMod = 1 + (target.getStat().getValue(isDebuff ? DEBUFF_VULN : BUFF_VULN, 1) / 100);
-/// final double rate = baseMod * elementMod * traitMod * mAtkMod * buffDebuffMod;
-/// final double finalRate = traitMod > 0 ? Math.clamp(rate, minChance, maxChance) : 0;
+/// ```text
+/// base = (magic level - target level + 3) · level bonus + activate rate + 30 - target's base stat
+/// rate = base · element · trait · mAtk · (1 + vulnerability/100)
 /// ```
 ///
-/// The base stat named by `<basicProperty>` is subtracted from the base
-/// rate — a high-MEN target shrugs off a MEN-keyed debuff. In CT_0 an
-/// unmodified target reads `1 + 1/100 = 1.01`; here, as on C4, it reads 1.
+/// The base stat depends on the skill, so a target with high MEN resists skills that work
+/// against MEN. A skill without a base stat always works.
 ///
-/// CT_0 also lets an `activateRate` above 99 land without a roll. The official
-/// C4 server (`CSkillInfo::ActivateSkill`, 0x799000) does not, so a debuff
-/// enchanted to +30 Chance can still be resisted.
+/// As on the official C4 server, a debuff with an activate rate above 99 can still be
+/// resisted.
 pub fn calc_effect_land_rate(i: &EffectSuccess) -> f64 {
     if i.activate_rate == -1 || !i.has_basic_property {
         return 100.0;
@@ -102,17 +89,15 @@ pub fn calc_effect_land_rate(i: &EffectSuccess) -> f64 {
     }
 }
 
-/// The `mAtkMod` term of [`calc_effect_land_rate`]:
-/// `sqrt(mAtk · spiritshot factor) / target mDef · 11`. The factor is 2 with a
-/// spiritshot and 4 with a blessed one, as on the official C4 server; in CT_0
-/// a normal spiritshot does nothing here.
+/// How the magic attack changes the chance of a debuff: `sqrt(mAtk · factor) / mDef · 11`.
+/// The factor is 2 with a spiritshot and 4 with a blessed one, as on the official C4
+/// server.
 pub fn effect_m_atk_mod(m_atk: f64, spiritshot_factor: f64, target_m_def: f64) -> f64 {
     ((m_atk * spiritshot_factor).sqrt() / target_m_def) * 11.0
 }
 
-/// CT_0 `Formulas.calcLvlBonusMod`:
-/// `(1 + lvlBonusRate/100) · (1 + (attackerLvl − targetLvl)/100)`, where the
-/// attacker level is the skill's magic level when positive.
+/// `(1 + lvlBonusRate/100) · (1 + (attacker level - target level)/100)`. The attacker level
+/// is the magic level of the skill, if it has one.
 pub fn calc_lvl_bonus_mod(attacker_level: i32, target_level: i32, lvl_bonus_rate: i32) -> f64 {
     (1.0 + (lvl_bonus_rate as f64 / 100.0))
         * (1.0 + ((attacker_level - target_level) as f64 / 100.0))
@@ -133,11 +118,10 @@ pub struct DispelAttempt {
 
 pub const CANCEL_CHANCE_RANGE_PERCENT: (f64, f64) = (25.0, 75.0);
 
-/// The chance in percent that a dispel removes a buff, as on the official C4
-/// server (`CCreature::DispelByCategory`, 0x501180).
+/// The chance in percent that a skill removes a buff, as on the official C4 server.
 ///
-/// For example, Cancellation (rate 5, magic level 72) on a 20 minute buff of
-/// magic level 52 gives `20·2 + 5 + 10 = 55` %.
+/// For example, Cancellation (rate 5, magic level 72) on a 20 minute buff of magic level 52
+/// gives `20·2 + 5 + 10 = 55` %.
 pub fn dispel_chance_percent(attempt: &DispelAttempt, (min, max): (f64, f64)) -> f64 {
     if attempt.base_rate_percent == 100 {
         return 100.0;
@@ -169,9 +153,8 @@ pub fn lethal_level_factor(target_levels_above_caster: i32) -> f64 {
     1.0 - ((gap - 1.0) / gap).powf(2.35) + correction
 }
 
-/// CT_0 `Formulas.calcEffectAbnormalTime`'s debuff tail (only with
-/// `DebuffDurationUsesResists`, off on this dist):
-/// `ceil(clamp(time · resMod · lvlBonusMod · elementMod / statMod, time/2, time))`.
+/// How long a debuff lasts if `DebuffDurationUsesResists` is on. The result is between half
+/// the time and the full time.
 pub fn debuff_time_after_resists(
     time: i32,
     stat_mod: f64,
@@ -183,11 +166,9 @@ pub fn debuff_time_after_resists(
     (((t * res_mod * lvl_bonus_mod * element_mod) / stat_mod).clamp(t * 0.5, t)).ceil() as i32
 }
 
-/// `Formulas.calcAttributeBonus`'s arithmetic tail (PLAN_G19_ATTRIBUTES.md):
-/// `diff = attack − defence`; a positive gap scales up as
-/// `min(1.025 + √(diff³/2)·0.0001, 1.25)`, a negative one down as
-/// `max(0.975 − √(−diff³/2)·0.0001, 0.75)`, zero is exactly 1. Note the
-/// discontinuity at ±1 (1.0 jumps past 1.025) — Java's, kept.
+/// The factor for elements, from the difference between attack and defense. It goes from
+/// 0.75 to 1.25. With no difference it is exactly 1, but the smallest advantage already
+/// gives 1.025.
 pub fn calc_attribute_bonus(attack: f64, defence: f64) -> f64 {
     let diff = attack - defence;
     if diff > 0.0 {
@@ -237,7 +218,11 @@ mod tests {
         assert_eq!(calc_effect_land_rate(&input(50, 45, 25)), 51.0);
         assert_eq!(calc_effect_land_rate(&input(50, 50, 25)), 41.0);
         assert_eq!(calc_effect_land_rate(&input(50, 30, 25)), 81.0);
-        assert_eq!(calc_effect_land_rate(&input(50, 10, 25)), 90.0, "highest rate");
+        assert_eq!(
+            calc_effect_land_rate(&input(50, 10, 25)),
+            90.0,
+            "highest rate"
+        );
     }
 
     #[test]

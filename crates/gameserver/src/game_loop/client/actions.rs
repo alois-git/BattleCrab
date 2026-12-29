@@ -1,20 +1,9 @@
-//! CT_0 `RequestActionUse` (0x45) — every non-skill button on the action bar
-//! and the `/command` aliases that share them (`/sit`, `/walk`, `/socialbow`,
-//! the pet and servitor orders) — plus the client's single-int toggles
-//! `RequestSocialAction` (0x1B), `ChangeMoveType2` (0x1C) and
-//! `ChangeWaitType2` (0x1D).
+//! `RequestActionUse` (0x45): the buttons on the action bar that are not skills, and
+//! commands like `/sit` that do the same. Also the packets for social actions (0x1B),
+//! walking (0x1C) and sitting (0x1D).
 //!
-//! CT_0 ships no `ActionData.xml` and has no `PlayerActionHandler` registry:
-//! `RequestActionUse.runImpl` is one `switch (_actionId)`, and
-//! [`handle_request_action_use`] is that switch. An id it does not name does
-//! nothing, as in Java.
-//!
-//! Summon orders take `player.getSummon()` (pet or servitor). `validateSummon`
-//! with `checkPet = true` accepts a pet **or** a servitor (the pet buttons
-//! drive both); with `false` only a servitor. Summon skills resolve as CT_0
-//! does: by AI parameter name from the summon's template
-//! (`<parameters><skill name=…>`), or by id through `PetData` (pets) /
-//! `PetSkillData` (servitors).
+//! Some buttons order a pet or a servitor. The skill of such a button is found by its name
+//! in the parameters of the NPC, or by its id.
 
 use crate::game_loop::helpers::{is_dead, send_action_failed, send_sm_bare_to_client};
 use crate::game_loop::servitor;
@@ -32,7 +21,7 @@ use tracing::warn;
 /// The action ids tests and guards name.
 #[allow(dead_code)]
 pub mod action {
-    /// Sit/Stand — the one action a fake-dead player may still use.
+    /// A player who plays dead can only use this button.
     pub const SIT_STAND: i32 = 0;
     pub const RUN_WALK: i32 = 1;
     pub const PRIVATE_STORE_SELL: i32 = 10;
@@ -54,9 +43,8 @@ pub mod action {
     pub const SIN_EATER_BUSTER: i32 = 1001;
 }
 
-/// CT_0 `RequestActionUse.SIN_EATER_ID`.
 const SIN_EATER_ID: i32 = 12564;
-/// CT_0 `RequestActionUse.NPC_STRINGS` — the Sin Eater's lines for 1001.
+/// What the Sin Eater says after action 1001.
 const SIN_EATER_LINES: [&str; 4] = [
     "Using a special skill here could trigger a bloodbath!",
     "Hey, what do you expect of me?",
@@ -64,7 +52,6 @@ const SIN_EATER_LINES: [&str; 4] = [
     "Ah, I missed the mark!",
 ];
 
-/// Java `Creature.isAlikeDead()` — really dead, or playing dead.
 pub(crate) fn is_alike_dead(world: &World, object_id: i32) -> bool {
     is_dead(world, object_id) || is_fake_death(world, object_id)
 }
@@ -75,16 +62,15 @@ fn is_fake_death(world: &World, object_id: i32) -> bool {
         != 0
 }
 
-/// How a summon skill button names its skill (CT_0's two `useSkill` overloads).
+/// How a button names the skill of the summon.
 #[derive(Clone, Copy)]
 enum SummonSkill {
-    /// `useSkill(player, "DDMagic", …)` — an AI parameter of the template.
+    /// A skill named in the NPC data, for example "DDMagic".
     Param(&'static str),
-    /// `useSkill(player, 4230, …)` — a skill id, levelled by PetData/PetSkillData.
+    /// A skill id. The level comes from the data of the pet or servitor.
     Id(i32),
 }
 
-/// Port of CT_0 `RequestActionUse.runImpl`.
 pub(crate) fn handle_request_action_use(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = RequestActionUse::read(body) else {
         return;
@@ -115,7 +101,7 @@ pub(crate) fn handle_request_action_use(world: &mut World, client_id: u32, body:
         0 => sit_stand(world, &ctx),
         // Walk/Run
         1 => run_walk(world, object_id),
-        // Private Store - Sell: `tryOpenPrivateSellStore(false)`
+        // Private Store - Sell
         10 => crate::game_loop::commerce::private_store::open_manage(world, client_id),
         // Change Movement Mode (Pets)
         15 => {
@@ -126,13 +112,15 @@ pub(crate) fn handle_request_action_use(world: &mut World, client_id: u32, body:
         // Attack (Pets) / Attack (Servitors)
         16 | 22 => {
             if let Some(summon) = summon_taking_orders(world, &ctx, pkt.action_id == 16)
-                && servitor::summon_can_attack(world, client_id, object_id, summon, ctx.target, ctx.ctrl)
+                && servitor::summon_can_attack(
+                    world, client_id, object_id, summon, ctx.target, ctx.ctrl,
+                )
                 && let Some(target_oid) = ctx.target
             {
                 servitor::summon_do_attack(world, client_id, summon, target_oid);
             }
         }
-        // Stop (Pets) / Stop (Servitors): `summon.cancelAction()`
+        // Stop (Pets) / Stop (Servitors)
         17 | 23 => {
             if let Some(summon) = validate_summon(world, &ctx, pkt.action_id == 17) {
                 servitor::summon_stop(world, summon);
@@ -146,11 +134,10 @@ pub(crate) fn handle_request_action_use(world: &mut World, client_id: u32, body:
                 servitor::summon_toggle_follow(world, summon);
             }
         }
-        // Private Store - Buy: `tryOpenPrivateBuyStore()`
+        // Private Store - Buy
         28 => crate::game_loop::commerce::private_store::open_manage_buy(world, client_id),
-        // Wild Hog Cannon - Mode Change: `summon.asServitor().switchSiegeMode()`.
-        // SKIP: the siege-mode stance (immobilised while deployed, 30 s switch)
-        // is not ported; the summon is validated and nothing else happens.
+        // Should switch the Wild Hog Cannon to siege mode, but that mode does not exist
+        // yet. Nothing happens.
         32 => {
             let _ = validate_summon(world, &ctx, false);
         }
@@ -171,7 +158,7 @@ pub(crate) fn handle_request_action_use(world: &mut World, client_id: u32, body:
         }
         45 => use_summon_skill(world, &ctx, Param("HealMagic"), Some(object_id), false), // Boxer the Unicorn - Master Recharge
         51 => manufacture(world, &ctx, false), // General Manufacture
-        52 => unsummon_servitor(world, &ctx), // Unsummon Servitor
+        52 => unsummon_servitor(world, &ctx),  // Unsummon Servitor
         // Move to target (Servitors) / (Pets)
         53 | 54 => {
             if let Some(summon) = summon_taking_orders(world, &ctx, pkt.action_id == 54)
@@ -215,7 +202,7 @@ pub(crate) fn handle_request_action_use(world: &mut World, client_id: u32, body:
         1033 | 1038 => use_summon_skill(world, &ctx, Param("PhysicalSpecial3"), ctx.target, false),
         1039 => use_summon_skill(world, &ctx, Id(5110), ctx.target, false), // Swoop Cannon - Cannon Fodder
         1040 => use_summon_skill(world, &ctx, Id(5111), ctx.target, false), // Swoop Cannon - Big Bang
-        // Social packets — `tryBroadcastSocial(player, id)`.
+        // The social actions.
         12 => try_broadcast_social(world, client_id, object_id, 2), // Greeting
         13 => try_broadcast_social(world, client_id, object_id, 3), // Victory
         14 => try_broadcast_social(world, client_id, object_id, 4), // Advance
@@ -230,22 +217,19 @@ pub(crate) fn handle_request_action_use(world: &mut World, client_id: u32, body:
         35 => try_broadcast_social(world, client_id, object_id, 13), // Sorrow
         62 => try_broadcast_social(world, client_id, object_id, 14), // Charm
         66 => try_broadcast_social(world, client_id, object_id, 15), // Shyness
-        // Every other id falls through CT_0's switch.
         _ => {}
     }
 }
 
-/// The per-press values the CT_0 helpers read off the packet and the player.
 struct Ctx {
     client_id: u32,
     owner: i32,
-    /// `player.getTarget()` at the time of the press.
+    /// The target when the button was pressed.
     target: Option<i32>,
     ctrl: bool,
 }
 
-/// CT_0 case 0: sit now if seated, standing still or fake-dead; otherwise
-/// queue `useSit` for when the walk ends (`NextAction(ARRIVED, MOVE_TO)`).
+/// Sits down or stands up. A player who is walking sits down on arrival.
 fn sit_stand(world: &mut World, ctx: &Ctx) {
     let moving = world
         .objects
@@ -263,9 +247,8 @@ fn sit_stand(world: &mut World, ctx: &Ctx) {
     }
 }
 
-/// CT_0 `validateSummon(player, summon, checkPet)`: the summon must be a
-/// servitor, or (with `check_pet`) a pet; a starving pet or a betrayed summon
-/// refuses with "unresponsive". Returns the summon.
+/// The player's servitor, or also the pet if `check_pet` is set. A starving pet does not
+/// react.
 fn validate_summon(world: &World, ctx: &Ctx, check_pet: bool) -> Option<i32> {
     let pet = servitor::pet_of(world, ctx.owner).filter(|_| check_pet);
     let Some(summon) = pet.or_else(|| servitor::servitor_of(world, ctx.owner)) else {
@@ -292,8 +275,8 @@ fn validate_summon(world: &World, ctx: &Ctx, check_pet: bool) -> Option<i32> {
     Some(summon)
 }
 
-/// [`validate_summon`] for an order to attack, cast or walk. A feared summon
-/// refuses it (`CreatureAI`'s `isControlBlocked()`).
+/// The summon that gets an order to attack, cast or walk. It ignores orders while it is
+/// afraid.
 fn summon_taking_orders(world: &World, ctx: &Ctx, check_pet: bool) -> Option<i32> {
     let summon = validate_summon(world, ctx, check_pet)?;
     if crate::game_loop::abnormal::is_control_blocked(world, summon) {
@@ -303,8 +286,7 @@ fn summon_taking_orders(world: &World, ctx: &Ctx, check_pet: bool) -> Option<i32
     Some(summon)
 }
 
-/// CT_0 case 19 (Unsummon Pet). A servitor passes `validateSummon(…, true)`
-/// but is refused at the end: only pets go back in the collar this way.
+/// Sends the pet away. A servitor is refused at the end, because it has its own button.
 fn unsummon_pet(world: &mut World, ctx: &Ctx) {
     let Some(summon) = validate_summon(world, ctx, true) else {
         return;
@@ -331,7 +313,11 @@ fn unsummon_pet(world: &mut World, ctx: &Ctx) {
     }
     match servitor::pet_fed_percent(world, summon) {
         Some(fed) if fed < 40.0 => {
-            send_sm_bare_to_client(world, ctx.client_id, sm_ids::YOU_MAY_NOT_RESTORE_A_HUNGRY_PET);
+            send_sm_bare_to_client(
+                world,
+                ctx.client_id,
+                sm_ids::YOU_MAY_NOT_RESTORE_A_HUNGRY_PET,
+            );
             return;
         }
         Some(_) => {}
@@ -347,7 +333,6 @@ fn unsummon_pet(world: &mut World, ctx: &Ctx) {
     servitor::unsummon_summon(world, ctx.owner, summon);
 }
 
-/// CT_0 case 52 (Unsummon Servitor).
 fn unsummon_servitor(world: &mut World, ctx: &Ctx) {
     let Some(summon) = validate_summon(world, ctx, false) else {
         return;
@@ -371,8 +356,7 @@ fn unsummon_servitor(world: &mut World, ctx: &Ctx) {
     servitor::unsummon_summon(world, ctx.owner, summon);
 }
 
-/// CT_0 cases 41 and 1000: the siege weapons fire only at a door or an HQ
-/// flag, anything else is "invalid target".
+/// Siege weapons can only fire at doors and headquarters flags.
 fn siege_skill(world: &mut World, ctx: &Ctx, skill_id: i32, pet: bool) {
     match ctx.target {
         Some(t) if servitor::is_door_or_siege_flag(world, t) => {
@@ -382,13 +366,7 @@ fn siege_skill(world: &mut World, ctx: &Ctx, skill_id: i32, pet: bool) {
     }
 }
 
-/// CT_0 `useSkill(player, skill, target, pet)` (both overloads):
-/// validate the summon, `canControl`, resolve the skill, then
-/// `summon.setTarget(target); summon.useMagic(skill)`.
-///
-/// SKIP: the baby-pet "auxiliary mode" refusal and Switch Stance (6054) —
-/// a CT_0 `BabyPet` starts in support mode and only 6054 switches it, which
-/// no CT_0 summon carries, so the refusal can never fire.
+/// The summon uses a skill on the target.
 fn use_summon_skill(
     world: &mut World,
     ctx: &Ctx,
@@ -401,7 +379,11 @@ fn use_summon_skill(
     };
     // `canControl`: a pet more than 20 levels above its owner.
     if servitor::pet_too_high_level(world, ctx.owner, summon) {
-        send_sm_bare_to_client(world, ctx.client_id, sm_ids::YOUR_PET_IS_TOO_HIGH_LEVEL_TO_CONTROL);
+        send_sm_bare_to_client(
+            world,
+            ctx.client_id,
+            sm_ids::YOUR_PET_IS_TOO_HIGH_LEVEL_TO_CONTROL,
+        );
         return;
     }
     let (skill_id, level) = match skill {
@@ -418,9 +400,7 @@ fn use_summon_skill(
     }
 }
 
-/// CT_0 cases 37 (Dwarven Manufacture, `is_dwarven = true`) and 51 (General
-/// Manufacture): leave any store, stand up, and open the recipe-shop manage
-/// window on that book.
+/// Opens the window to offer crafting to other players, for dwarven or for common recipes.
 fn manufacture(world: &mut World, ctx: &Ctx, is_dwarven: bool) {
     if crate::game_loop::commerce::trade::is_trading(world, ctx.owner) {
         crate::game_loop::helpers::send_sm_and_action_failed(
@@ -475,16 +455,9 @@ fn manufacture(world: &mut World, ctx: &Ctx, is_dwarven: bool) {
     );
 }
 
-// ---------------------------------------------------------------------------
-// The single-int toggle packets: `RequestSocialAction` (0x1B),
-// `ChangeMoveType2` (0x1C), `ChangeWaitType2` (0x1D)
-// ---------------------------------------------------------------------------
-
-/// Port of `clientpackets/ChangeWaitType2.runImpl` — the client's own sit /
-/// stand toggle (`1` = stand, `0` = sit).
-///
-/// A targeted castle throne within reach seats the player on it first
-/// (`ChairSit`), without the ownership check `RequestActionUse` 0 makes.
+/// `ChangeWaitType2` (0x1D): sits down (0) or stands up (1). A player who targets a throne
+/// within reach sits on it. Unlike [`handle_request_action_use`], this does not check who
+/// owns the castle.
 pub(crate) fn handle_change_wait_type2(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(stand) = crate::network::client_packets::combat::read_single_int(body).map(|v| v == 1)
     else {
@@ -521,8 +494,7 @@ pub(crate) fn handle_change_wait_type2(world: &mut World, client_id: u32, body: 
     }
 }
 
-/// Port of `clientpackets/ChangeMoveType2.runImpl` — `1` runs, anything else
-/// walks.
+/// `ChangeMoveType2`: 1 means run, anything else walk.
 pub(crate) fn handle_change_move_type2(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(run) = crate::network::client_packets::combat::read_single_int(body).map(|v| v == 1)
     else {
@@ -534,11 +506,8 @@ pub(crate) fn handle_change_move_type2(world: &mut World, client_id: u32, body: 
     set_running(world, object_id, run);
 }
 
-/// Port of `clientpackets/RequestSocialAction.runImpl` — the `/social…`
-/// commands. Only ids 2..=13 are legal (anything else is Java's
-/// `handleIllegalPlayerAction`, logged here); the emote plays when the player
-/// is idle: no store, no pending request, not (fake-)dead, skills not all
-/// disabled unless duelling, no cast/attack/move in progress, not seated.
+/// `RequestSocialAction` (0x1B): plays an emote. Only ids 2 to 13 are allowed, and only
+/// while the player does nothing else.
 pub(crate) fn handle_request_social_action(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(action_id) = crate::network::client_packets::combat::read_single_int(body) else {
         return;
@@ -546,8 +515,7 @@ pub(crate) fn handle_request_social_action(world: &mut World, client_id: u32, bo
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    if crate::game_loop::activities::fishing::is_fishing(world, object_id)
-    {
+    if crate::game_loop::activities::fishing::is_fishing(world, object_id) {
         send_sm_bare_to_client(world, client_id, sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
         return;
     }
@@ -588,11 +556,6 @@ pub(crate) fn handle_request_social_action(world: &mut World, client_id: u32, bo
     }
 }
 
-// ---------------------------------------------------------------------------
-// Run/walk — `Creature.setRunning(boolean)`
-// ---------------------------------------------------------------------------
-
-/// CT_0 `RequestActionUse` 1 — `isRunning() ? setWalking() : setRunning()`.
 pub(crate) fn run_walk(world: &mut World, object_id: i32) {
     let running = world
         .objects
@@ -601,14 +564,8 @@ pub(crate) fn run_walk(world: &mut World, object_id: i32) {
     set_running(world, object_id, !running);
 }
 
-/// Java `Creature.setRunning(boolean)`: no-op when unchanged, else flip the
-/// flag, broadcast `ChangeMoveType` (guarded on a non-zero run speed, since a
-/// rooted-to-zero creature has no gait to show), and refresh the player's own
-/// info.
-///
-/// The port needs no stat recalculation here: `Speeds::move_speed` picks the
-/// run or walk figure live off this same flag, so movement follows the moment
-/// it changes.
+/// Switches between running and walking and shows it to everyone. The speed follows from
+/// this flag.
 pub(crate) fn set_running(world: &mut World, object_id: i32, running: bool) {
     let Some(speeds) = world
         .objects
@@ -625,23 +582,13 @@ pub(crate) fn set_running(world: &mut World, object_id: i32, running: bool) {
         let pkt = server_packets::change_move_type(object_id, running);
         broadcast::broadcast_including_self(world, object_id, &pkt);
     }
-    // `if (isPlayer()) getActingPlayer().broadcastUserInfo()`. The summon and
-    // NPC legs of Java's method are not reachable from here — this is the
-    // player action — and both already have their own callers in the port.
     if world.objects.has_component::<Player>(&object_id) {
         crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
     }
 }
 
-
-// ---------------------------------------------------------------------------
-// Socials
-// ---------------------------------------------------------------------------
-
-/// CT_0 `RequestActionUse.tryBroadcastSocial` — the guarded emote broadcast.
 fn try_broadcast_social(world: &mut World, client_id: u32, object_id: i32, social_id: i32) {
-    if crate::game_loop::activities::fishing::is_fishing(world, object_id)
-    {
+    if crate::game_loop::activities::fishing::is_fishing(world, object_id) {
         send_sm_bare_to_client(world, client_id, sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
         return;
     }
@@ -652,17 +599,8 @@ fn try_broadcast_social(world: &mut World, client_id: u32, object_id: i32, socia
     broadcast::broadcast_including_self(world, object_id, &pkt);
 }
 
-/// Java `Player.canMakeSocialAction()`:
-/// `(_privateStoreType == NONE) && (getActiveRequester() == null) &&
-///  !isAlikeDead() && !isAllSkillsDisabled() && !isCastingNow() &&
-///  (getAI().getIntention() == AI_INTENTION_IDLE)`.
-///
-/// The last clause is the one that needs a mapping: the port has no single
-/// intention slot for a player. IDLE is therefore read as its components —
-/// not running an attack loop (`Intent`), not walking somewhere (`Movement`),
-/// and not seated (`sit_stand::is_resting`, which stands in for
-/// `AI_INTENTION_REST` exactly as that module documents). Together those are
-/// every non-IDLE intention a player can hold here.
+/// Whether the player is idle: alive and standing, with no private store or open request,
+/// and not attacking, casting or moving.
 fn can_make_social_action(world: &World, object_id: i32) -> bool {
     let store_none = world
         .objects
@@ -683,4 +621,3 @@ fn can_make_social_action(world: &World, object_id: i32) -> bool {
             .has_component::<components::space::Movement>(&object_id)
         && !crate::game_loop::character::sit_stand::is_resting(world, object_id)
 }
-

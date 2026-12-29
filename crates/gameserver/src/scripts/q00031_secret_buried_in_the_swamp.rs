@@ -1,5 +1,4 @@
-//! Secret Buried in the Swamp (31) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00031_SecretBuriedInTheSwamp/Q00031_SecretBuriedInTheSwamp.java`.
+//! Quest 31: Secret Buried in the Swamp.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

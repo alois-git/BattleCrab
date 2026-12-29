@@ -23,8 +23,7 @@ fn admin_create_item_adds_to_gm_inventory() {
     );
 }
 
-/// `//delete_item <objectId> [count]` trims a stack by the item's object id,
-/// and a count of 0 destroys the whole stack (Java's `numval == 0`).
+/// A count of 0 destroys the whole stack.
 #[test]
 fn admin_delete_item_trims_a_stack_by_object_id() {
     let (mut world, ..) = admin_world();
@@ -56,8 +55,6 @@ fn admin_delete_item_trims_a_stack_by_object_id() {
     assert_eq!(inv(&world).count_of(57), 0, "stack destroyed outright");
 }
 
-/// `//delete_item` on an object id nobody online owns reports it and changes
-/// nothing (Java's "Item doesn't have owner." / "Player is not online.").
 #[test]
 fn admin_delete_item_rejects_unowned_object_id() {
     let (mut world, ..) = admin_world();

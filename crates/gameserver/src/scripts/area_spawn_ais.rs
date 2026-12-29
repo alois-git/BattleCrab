@@ -1,9 +1,8 @@
-//! Two CT_0 area scripts that only act when their NPC spawns:
+//! Two scripts that only act when their NPC spawns:
 //!
-//! - `CorpseOfDeadman` (`ai/areas/ForestOfTheDead`): the corpse falls dead as
-//!   soon as it appears.
-//! - `AltarGatekeeper` (`ai/areas/PaganTemple`): the gatekeeper announces the
-//!   open door, at most once every 30 seconds whichever gatekeeper spawns.
+//! - `CorpseOfDeadman` (Forest of the Dead): the corpse falls dead as soon as it appears.
+//! - `AltarGatekeeper` (Pagan Temple): the gatekeepers announce the open door, together at
+//!   most once every 30 seconds.
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -37,7 +36,7 @@ impl QuestScript for CorpseOfDeadman {
         None
     }
 
-    /// `npc.disableCoreAI(true); npc.doDie(null)`: a corpse has no AI to stop.
+    /// A corpse has no AI, so nothing needs to be stopped.
     fn on_spawn(&self, ctx: &mut QuestCtx) {
         crate::game_loop::npc::npc_do_die(ctx.world, ctx.npc, 0);
     }
@@ -83,6 +82,9 @@ impl QuestScript for AltarGatekeeper {
             }
             *last = Some(now);
         }
-        ctx.broadcast_npc_text(ctx.npc, "The door to the 3rd floor of the altar is now open.");
+        ctx.broadcast_npc_text(
+            ctx.npc,
+            "The door to the 3rd floor of the altar is now open.",
+        );
     }
 }

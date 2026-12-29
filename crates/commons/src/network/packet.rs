@@ -1,6 +1,5 @@
-//! Packet body read/write helpers with L2 conventions: little-endian
-//! integers, `f64` doubles, UTF-16LE null-terminated strings.
-//! Port of the `ReadableBuffer`/`WritableBuffer` surface actually used.
+//! Reads and writes the content of packets: numbers with the lowest byte first, and texts
+//! in UTF-16 with a 0 at the end.
 
 pub struct PacketReader<'a> {
     data: &'a [u8],
@@ -75,12 +74,8 @@ impl<'a> PacketReader<'a> {
     }
 }
 
-/// Capacity a fresh [`PacketWriter`] starts with.
-///
-/// Packets are built field by field, so a zero-capacity `Vec` reallocates and
-/// memcpys its way up the powers of two on every single one — seven times over
-/// for a `CharInfo`. Most packets on this protocol fit inside this, and the few
-/// that do not should ask for their own size with
+/// The starting capacity of a [`PacketWriter`]. Most packets fit in it, so the buffer does
+/// not have to grow field by field. Larger packets should use
 /// [`PacketWriter::with_capacity`].
 const DEFAULT_PACKET_CAPACITY: usize = 64;
 

@@ -1,9 +1,8 @@
-//! Four Goblets (620) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00620_FourGoblets/Q00620_FourGoblets.java`.
+//! Quest 620: Four Goblets.
 //!
-//! The Four Sepulchers quest: the four goblets from the sepulchers buy the
-//! Antique Brooch (free passage); the chests' sealed boxes open for a random
-//! reward; 1000 relics buy a chosen recipe from Wigoth.
+//! The four goblets from the Four Sepulchers buy the Antique Brooch, which gives free
+//! passage. The sealed boxes from the chests hold a random reward, and 1000 relics buy a
+//! recipe of the player's choice from Wigoth.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 
@@ -27,7 +26,12 @@ const GOBLET_OF_MEKARA: i32 = 7258;
 const GOBLET_OF_MORIGUL: i32 = 7259;
 const USED_GRAVE_PASS: i32 = 7261;
 const ANTIQUE_BROOCH: i32 = 7262;
-const GOBLETS: [i32; 4] = [GOBLET_OF_ALECTIA, GOBLET_OF_TISHAS, GOBLET_OF_MEKARA, GOBLET_OF_MORIGUL];
+const GOBLETS: [i32; 4] = [
+    GOBLET_OF_ALECTIA,
+    GOBLET_OF_TISHAS,
+    GOBLET_OF_MEKARA,
+    GOBLET_OF_MORIGUL,
+];
 const MIN_LEVEL: i32 = 74;
 const RCP_REWARDS: [i32; 10] = [6881, 6883, 6885, 6887, 6891, 6893, 6895, 6897, 6899, 7580];
 const PILGRIMS_TEMPLE: (i32, i32, i32) = (169590, -90218, -2914);
@@ -140,7 +144,7 @@ struct BoxDraw {
     rows: &'static [(i32, i32, i64)],
 }
 
-/// The box's draws for `getRandom(5)` = 1 to 4 (0 pays 10,000 adena).
+/// What a box can hold on a roll of 1 to 4. A roll of 0 gives 10,000 adena.
 const BOX_DRAWS: [[BoxDraw; 2]; 4] = [
     [
         BoxDraw {
@@ -160,7 +164,15 @@ const BOX_DRAWS: [[BoxDraw; 2]; 4] = [
         },
         BoxDraw {
             chance: 323,
-            rows: &[(335, 1888, 1), (556, 4040, 1), (725, 1890, 1), (872, 5550, 1), (962, 1893, 1), (986, 4046, 1), (1000, 4048, 1)],
+            rows: &[
+                (335, 1888, 1),
+                (556, 4040, 1),
+                (725, 1890, 1),
+                (872, 5550, 1),
+                (962, 1893, 1),
+                (986, 4046, 1),
+                (1000, 4048, 1),
+            ],
         },
     ],
     [
@@ -181,12 +193,26 @@ const BOX_DRAWS: [[BoxDraw; 2]; 4] = [
         },
         BoxDraw {
             chance: 251,
-            rows: &[(350, 1887, 1), (587, 4042, 1), (798, 1886, 1), (922, 4041, 1), (966, 1892, 1), (996, 1891, 1), (1000, 4047, 1)],
+            rows: &[
+                (350, 1887, 1),
+                (587, 4042, 1),
+                (798, 1886, 1),
+                (922, 4041, 1),
+                (966, 1892, 1),
+                (996, 1891, 1),
+                (1000, 4047, 1),
+            ],
         },
     ],
     [
-        BoxDraw { chance: 31, rows: &[(223, 730, 1), (893, 948, 1), (1000, 960, 1)] },
-        BoxDraw { chance: 5, rows: &[(202, 729, 1), (928, 947, 1), (1000, 959, 1)] },
+        BoxDraw {
+            chance: 31,
+            rows: &[(223, 730, 1), (893, 948, 1), (1000, 960, 1)],
+        },
+        BoxDraw {
+            chance: 5,
+            rows: &[(202, 729, 1), (928, 947, 1), (1000, 959, 1)],
+        },
     ],
     [
         BoxDraw {
@@ -229,7 +255,7 @@ const BOX_DRAWS: [[BoxDraw; 2]; 4] = [
     ],
 ];
 
-/// `calculateBoxReward`: whether the box gave anything.
+/// Whether the box gave anything.
 fn open_box(ctx: &mut QuestCtx) -> bool {
     let kind = ctx.roll(5);
     if kind == 0 {
@@ -284,11 +310,29 @@ impl QuestScript for Q00620FourGoblets {
     }
 
     fn start_npcs(&self) -> &[i32] {
-        &[NAMELESS_SPIRIT, CONQUERORS_SEPULCHER_MANAGER, EMPERORS_SEPULCHER_MANAGER, GREAT_SAGES_SEPULCHER_MANAGER, JUDGES_SEPULCHER_MANAGER, GHOST_CHAMBERLAIN_1, GHOST_CHAMBERLAIN_2]
+        &[
+            NAMELESS_SPIRIT,
+            CONQUERORS_SEPULCHER_MANAGER,
+            EMPERORS_SEPULCHER_MANAGER,
+            GREAT_SAGES_SEPULCHER_MANAGER,
+            JUDGES_SEPULCHER_MANAGER,
+            GHOST_CHAMBERLAIN_1,
+            GHOST_CHAMBERLAIN_2,
+        ]
     }
 
     fn talk_npcs(&self) -> &[i32] {
-        &[NAMELESS_SPIRIT, CONQUERORS_SEPULCHER_MANAGER, EMPERORS_SEPULCHER_MANAGER, GREAT_SAGES_SEPULCHER_MANAGER, JUDGES_SEPULCHER_MANAGER, GHOST_CHAMBERLAIN_1, GHOST_CHAMBERLAIN_2, GHOST_OF_WIGOTH_1, GHOST_OF_WIGOTH_2]
+        &[
+            NAMELESS_SPIRIT,
+            CONQUERORS_SEPULCHER_MANAGER,
+            EMPERORS_SEPULCHER_MANAGER,
+            GREAT_SAGES_SEPULCHER_MANAGER,
+            JUDGES_SEPULCHER_MANAGER,
+            GHOST_CHAMBERLAIN_1,
+            GHOST_CHAMBERLAIN_2,
+            GHOST_OF_WIGOTH_1,
+            GHOST_OF_WIGOTH_2,
+        ]
     }
 
     fn kill_npcs(&self) -> &[i32] {
@@ -307,7 +351,12 @@ impl QuestScript for Q00620FourGoblets {
         match event {
             "31452-05.htm" => {
                 if ctx.roll_bool() {
-                    htmltext = if ctx.roll_bool() { "31452-03.htm" } else { "31452-04.htm" }.into();
+                    htmltext = if ctx.roll_bool() {
+                        "31452-03.htm"
+                    } else {
+                        "31452-04.htm"
+                    }
+                    .into();
                 }
             }
             "EXIT" => {
@@ -393,8 +442,22 @@ impl QuestScript for Q00620FourGoblets {
                 _ => {}
             },
             NAMELESS_SPIRIT => match cond {
-                0 => htmltext = if ctx.player_level() >= MIN_LEVEL { "31453-01.htm" } else { "31453-12.htm" }.into(),
-                1 => htmltext = if ctx.has_quest_items(&GOBLETS) { "31453-15.htm" } else { "31453-14.htm" }.into(),
+                0 => {
+                    htmltext = if ctx.player_level() >= MIN_LEVEL {
+                        "31453-01.htm"
+                    } else {
+                        "31453-12.htm"
+                    }
+                    .into()
+                }
+                1 => {
+                    htmltext = if ctx.has_quest_items(&GOBLETS) {
+                        "31453-15.htm"
+                    } else {
+                        "31453-14.htm"
+                    }
+                    .into()
+                }
                 2 => htmltext = "31453-17.htm".into(),
                 _ => {}
             },
@@ -420,7 +483,8 @@ impl QuestScript for Q00620FourGoblets {
         let Some(member) = ctx.random_party_member_state(-1, 3) else {
             return;
         };
-        let Some(&(_, per_100_kills)) = BOXES_PER_100_KILLS.iter().find(|m| m.0 == ctx.npc_id) else {
+        let Some(&(_, per_100_kills)) = BOXES_PER_100_KILLS.iter().find(|m| m.0 == ctx.npc_id)
+        else {
             return;
         };
         let has_one_more = ctx.roll(100) < per_100_kills % 100;

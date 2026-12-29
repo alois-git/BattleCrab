@@ -1,20 +1,16 @@
-//! Persisted launcher settings.
-//!
-//! Stored next to the launcher's own data (`%APPDATA%\BattleCrab\launcher.json` on
-//! Windows) rather than in the install directory, so wiping the game client does not
-//! lose the user's chosen install path.
+//! The launcher's saved settings. They are in the user's config folder
+//! (`%APPDATA%\BattleCrab\launcher.json` on Windows), so deleting the game does not lose
+//! the chosen install path.
 
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-/// Root URL downloads come from — the client's parts are in its `client/` folder.
-/// Baked in at build time from `LAUNCHER_CLIENT_URL` (see `bake_in_config` in
-/// `build.rs`, and `.env`), e.g. `https://static.battlecrab.com/`.
+/// The root of all downloads, such as `https://static.battlecrab.com/`. The client's parts
+/// are in its `client/` folder.
 ///
-/// Compiled in rather than persisted deliberately: it is a property of the build, not
-/// a user setting. Storing it in the config file would mean a user who ran an early
-/// build keeps a saved placeholder that silently overrides every later release.
+/// It comes from `LAUNCHER_CLIENT_URL` at build time (see `bake_in_config` in `build.rs`).
+/// It is not a saved setting, because an old saved address would win over a new release.
 pub const CLIENT_URL: &str = env!("LAUNCHER_CLIENT_URL");
 
 /// Server address passed to `l2.exe`, baked in from `LAUNCHER_SERVER_IP`.
@@ -28,12 +24,8 @@ pub const GAME_EXE: &str = "l2.exe";
 pub struct Config {
     /// Where the archive is unpacked.
     pub install_dir: PathBuf,
-    /// Resolved path to `l2.exe`, recorded after a successful install.
-    ///
-    /// Stored rather than derived because the archive decides its own layout: it may
-    /// unpack `system/l2.exe` at the root, or nest everything under a folder of its
-    /// own. Guessing `install_dir/system/l2.exe` would leave Play permanently
-    /// unavailable for the nested case.
+    /// The path of `l2.exe`, saved after an install. It is not guessed from `install_dir`,
+    /// because the archive may put everything into a folder of its own.
     pub game_exe: Option<PathBuf>,
 }
 
@@ -70,9 +62,8 @@ impl Config {
         Ok(())
     }
 
-    /// A client counts as installed only if the executable is actually on disk. The
-    /// recorded path alone is not trusted — the user may have deleted the folder
-    /// behind our back, or moved the install elsewhere.
+    /// Whether the client's executable exists. The saved path is not enough, because the
+    /// player may have moved or deleted the folder.
     pub fn is_installed(&self) -> bool {
         self.game_exe.as_deref().is_some_and(Path::is_file)
     }
@@ -83,15 +74,9 @@ impl Config {
     }
 }
 
-/// Finds `system/l2.exe` beneath `root`.
-///
-/// Checks `root/system/l2.exe` first, then one level of subdirectories, because a 7z
-/// archive commonly wraps everything in a single top-level folder. Deliberately not a
-/// recursive walk: a full scan of an unpacked 19 GB client to find one file would be
-/// slow, and anything deeper than one level is not a layout worth guessing at.
-///
-/// Matching is case-insensitive — Windows filesystems are, and archives are
-/// inconsistent about `System` versus `system`.
+/// Finds `system/l2.exe` in `root`, or one folder deeper, because an archive often has a
+/// single top folder. It does not search further: the client is 19 GB. Upper and lower case
+/// do not matter.
 pub fn locate_game_exe(root: &Path) -> Option<PathBuf> {
     if let Some(found) = game_exe_in(root) {
         return Some(found);
@@ -125,8 +110,8 @@ fn find_child(dir: &Path, name: &str) -> Option<PathBuf> {
     })
 }
 
-/// The launcher's own data directory (`%APPDATA%\\BattleCrab` on Windows) — shared
-/// by the config file and the single-instance lock.
+/// The launcher's own folder (`%APPDATA%\\BattleCrab` on Windows), for its settings and the
+/// lock that allows only one launcher.
 pub fn app_dir() -> PathBuf {
     directories::ProjectDirs::from("", "", "BattleCrab")
         .map(|d| d.config_dir().to_path_buf())
@@ -137,8 +122,8 @@ fn config_path() -> PathBuf {
     app_dir().join("launcher.json")
 }
 
-/// Default install location. Deliberately *not* under Program Files — writing there
-/// needs elevation, and the game itself writes into its own directory at runtime.
+/// Where the client is installed by default. It is not under Program Files, because writing
+/// there needs admin rights and the game writes into its own folder.
 fn default_install_dir() -> PathBuf {
     directories::UserDirs::new()
         .and_then(|d| d.home_dir().to_path_buf().into())
@@ -181,13 +166,9 @@ mod tests {
         assert_eq!(locate_game_exe(&root), Some(exe));
     }
 
-    /// Archives are inconsistent about `System` vs `system`, and Windows does not
-    /// care — so neither can this.
-    ///
-    /// Compared by resolved identity, not by string: on a case-insensitive
-    /// filesystem (macOS, Windows) the `exists()` fast path returns the *requested*
-    /// casing rather than the on-disk casing. The path still opens the right file,
-    /// which is all that matters.
+    /// Archives use both `System` and `system`. On macOS and Windows the returned path may
+    /// have the requested case instead of the one on disk, so compare the files and not the
+    /// strings.
     #[test]
     fn matching_is_case_insensitive() {
         let root = scratch("case");

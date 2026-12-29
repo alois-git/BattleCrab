@@ -1,13 +1,13 @@
-//! Yoke of the Past (385) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00385_YokeOfThePast/Q00385_YokeOfThePast.java`.
+//! Quest 385: Yoke of the Past.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
 
 // NPCs
 const GATEKEEPER_ZIGGURAT: [i32; 28] = [
-    31095, 31096, 31097, 31098, 31099, 31100, 31101, 31102, 31103, 31104, 31105, 31106, 31107, 31108, 31109, 31110,
-    31114, 31115, 31116, 31117, 31118, 31119, 31120, 31121, 31122, 31123, 31124, 31125,
+    31095, 31096, 31097, 31098, 31099, 31100, 31101, 31102, 31103, 31104, 31105, 31106, 31107,
+    31108, 31109, 31110, 31114, 31115, 31116, 31117, 31118, 31119, 31120, 31121, 31122, 31123,
+    31124, 31125,
 ];
 // Items
 const ANCIENT_SCROLL: i32 = 5902;
@@ -120,7 +120,14 @@ impl QuestScript for Q00385YokeOfThePast {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "02.htm" } else { "01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "02.htm"
+                } else {
+                    "01.htm"
+                }
+                .into()
+            }
             state::STARTED => {
                 if !ctx.has_quest_items(&[ANCIENT_SCROLL]) {
                     htmltext = "08.htm".into();

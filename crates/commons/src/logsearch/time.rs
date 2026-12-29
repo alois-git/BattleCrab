@@ -1,11 +1,5 @@
-//! The two timestamp shapes the log files carry, as epoch milliseconds: the
-//! RFC 3339 stamp on every line (`timestamp` in diagnostic JSON, `ts` in audit
-//! NDJSON, the leading token of an `_error.log` line), and the date
-//! `tracing-appender` puts in a rotated filename. Both are UTC — the appender
-//! rotates on UTC boundaries and every writer stamps in UTC.
-//!
-//! Hand-rolled rather than a date crate: two fixed formats, and this runs on
-//! every line a search touches.
+//! The two forms of time in the log files, as epoch milliseconds: the RFC 3339 time on
+//! every line, and the date in the name of a rotated file. Both are UTC.
 
 const DAY_MS: i64 = 86_400_000;
 const HOUR_MS: i64 = 3_600_000;
@@ -41,7 +35,8 @@ fn date(b: &[u8]) -> Option<i64> {
     Some(days_from_civil(y, m, d) * DAY_MS)
 }
 
-/// `2026-08-14T00:18:26.402259Z` (or with a `±HH:MM` offset) → epoch ms.
+/// The time in milliseconds for a text like `2026-08-14T00:18:26.402259Z`, also with a
+/// `±HH:MM` offset.
 pub fn parse_rfc3339(s: &[u8]) -> Option<i64> {
     if s.len() < 20 || s[10] != b'T' || s[13] != b':' || s[16] != b':' {
         return None;

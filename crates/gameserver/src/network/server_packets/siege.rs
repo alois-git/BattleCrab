@@ -1,15 +1,12 @@
-//! CT_0 castle-siege packets: `SiegeInfo` (the registration window),
-//! `SiegeAttackerList` and `SiegeDefenderList` (the rosters).
+//! Packets for sieges.
 
 use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// Port of CT_0 `serverpackets/SiegeInfo` (castle branch). `can_set_time` is Java's
-/// `(ownerId == player.getClanId()) && player.isClanLeader()`. When
-/// `hour_options` is non-empty (the owner-leader may still pick the hour —
-/// `!isTimeRegistrationOver()`), the packet sends the selectable siege-time list
-/// instead of a fixed date; otherwise it sends `siege_date_secs`.
+/// The window for joining a siege (0xC9). `can_set_time` is true for the leader of the clan
+/// that owns the castle. While this player can still choose the hour, `hour_options` has
+/// the choices, and they are sent instead of `siege_date_secs`.
 #[allow(clippy::too_many_arguments)]
 pub fn siege_info(
     castle_id: i32,
@@ -45,7 +42,7 @@ pub fn siege_info(
         w.write_i32(siege_date_secs);
         w.write_i32(0);
     } else {
-        // `Config.SIEGE_HOUR_LIST`: the owner picks from these siege times.
+        // The owner can choose one of these times for the siege.
         w.write_i32(0);
         w.write_i32(hour_options.len() as i32);
         for &secs in hour_options {
@@ -66,8 +63,7 @@ pub struct AttackerEntry {
     pub ally_crest_id: i32,
 }
 
-/// Port of CT_0 `serverpackets/SiegeAttackerList` — the castle's registered
-/// attacker clans.
+/// The clans that attack a castle (0xCA).
 pub fn siege_attacker_list(castle_id: i32, attackers: &[AttackerEntry]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SIEGE_ATTACKER_LIST);
@@ -85,7 +81,7 @@ pub fn siege_attacker_list(castle_id: i32, attackers: &[AttackerEntry]) -> Vec<u
         w.write_i32(0); // signed time (seconds) — not stored
         w.write_i32(a.ally_id);
         w.write_string(&a.ally_name);
-        w.write_string(""); // ally leader name (Java writes "")
+        w.write_string(""); // ally leader name
         w.write_i32(a.ally_crest_id);
     }
     w.into_bytes()
@@ -97,16 +93,15 @@ pub struct DefenderEntry {
     pub name: String,
     pub leader_name: String,
     pub crest_id: i32,
-    /// CT_0's type column: owner 1, defender-pending 2, defender 3.
+    /// 1 the owner, 2 waiting to be accepted as a defender, 3 defender.
     pub type_value: i32,
     pub ally_id: i32,
     pub ally_name: String,
     pub ally_crest_id: i32,
 }
 
-/// Port of CT_0 `serverpackets/SiegeDefenderList` — the owner's
-/// defender-management list (owner + confirmed + pending defenders). The ally
-/// block is always written, with an empty ally-leader name.
+/// The clans that defend a castle (0xCB): the owner, the accepted ones and those still
+/// waiting. The name of the alliance's leader is always empty.
 pub fn siege_defender_list(castle_id: i32, defenders: &[DefenderEntry]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SIEGE_DEFENDER_LIST);
@@ -125,7 +120,7 @@ pub fn siege_defender_list(castle_id: i32, defenders: &[DefenderEntry]) -> Vec<u
         w.write_i32(d.type_value);
         w.write_i32(d.ally_id);
         w.write_string(&d.ally_name);
-        w.write_string(""); // ally leader name (CT_0 writes "")
+        w.write_string(""); // ally leader name
         w.write_i32(d.ally_crest_id);
     }
     w.into_bytes()

@@ -1,11 +1,11 @@
-//! Coins of Magic (336) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00336_CoinsOfMagic/Q00336_CoinsOfMagic.java`.
+//! Quest 336: Coins of Magic.
 //!
-//! Sorint sends the player for Kaldis's gold dragon coin (memo 1–2, Bernard
-//! in between), then grants the coin collectors' club membership (memo 3),
-//! from rank 3 up to rank 1. Members trade coins with nine collectors, who
-//! also play a guessing game: three coins at a time, each of three kinds,
-//! with hints after a wrong guess. Sorint swaps coin sets for equipment.
+//! Sorint sends the player to get Kaldis's gold dragon coin (memo 1 and 2, with Bernard in
+//! between). He then grants membership in the coin collectors' club (memo 3), from rank 3
+//! up to rank 1. Members trade coins with nine collectors.
+//!
+//! The collectors also play a guessing game: three coins at a time, each of one of three
+//! kinds, with hints after a wrong guess. Sorint exchanges sets of coins for equipment.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -83,26 +83,26 @@ const MIN_LEVEL: i32 = 40;
 /// Each monster's coin, which it drops half of the time. The Harit lizardmen drop
 /// Kaldis's coin and are handled apart.
 const KILL_DROPS: [(i32, i32); 49] = [
-    (20235, Q_GOLD_WYVERN), // Shackle
-    (20279, Q_GOLD_WYVERN), // Shackle (hold)
-    (20146, Q_GOLD_WYVERN), // Headless Knight
-    (20583, Q_GOLD_WYVERN), // Timak Orc
-    (20280, Q_GOLD_WYVERN), // Headless Knight (hold)
-    (20240, Q_GOLD_WYVERN), // Royal Cave Servant
-    (20245, Q_GOLD_WYVERN), // Malruk Succubus Turen
-    (20276, Q_GOLD_WYVERN), // Royal Cave Servant (hold)
-    (21276, Q_GOLD_WYVERN), // Kukaburo B
-    (21278, Q_GOLD_WYVERN), // Antelope
-    (21279, Q_GOLD_WYVERN), // Antelope A
-    (21280, Q_GOLD_WYVERN), // Antelope B
-    (20284, Q_GOLD_WYVERN), // Malruk Succubus Turen (hold)
-    (21286, Q_GOLD_WYVERN), // Buffalo
-    (21287, Q_GOLD_WYVERN), // Buffalo A
-    (21288, Q_GOLD_WYVERN), // Buffalo B
-    (21274, Q_GOLD_WYVERN), // Kukaburo
-    (21275, Q_GOLD_WYVERN), // Kukaburo A
-    (21006, Q_GOLD_WYVERN), // Doom Servant
-    (20674, Q_GOLD_WYVERN), // Doom Knight
+    (20235, Q_GOLD_WYVERN),    // Shackle
+    (20279, Q_GOLD_WYVERN),    // Shackle (hold)
+    (20146, Q_GOLD_WYVERN),    // Headless Knight
+    (20583, Q_GOLD_WYVERN),    // Timak Orc
+    (20280, Q_GOLD_WYVERN),    // Headless Knight (hold)
+    (20240, Q_GOLD_WYVERN),    // Royal Cave Servant
+    (20245, Q_GOLD_WYVERN),    // Malruk Succubus Turen
+    (20276, Q_GOLD_WYVERN),    // Royal Cave Servant (hold)
+    (21276, Q_GOLD_WYVERN),    // Kukaburo B
+    (21278, Q_GOLD_WYVERN),    // Antelope
+    (21279, Q_GOLD_WYVERN),    // Antelope A
+    (21280, Q_GOLD_WYVERN),    // Antelope B
+    (20284, Q_GOLD_WYVERN),    // Malruk Succubus Turen (hold)
+    (21286, Q_GOLD_WYVERN),    // Buffalo
+    (21287, Q_GOLD_WYVERN),    // Buffalo A
+    (21288, Q_GOLD_WYVERN),    // Buffalo B
+    (21274, Q_GOLD_WYVERN),    // Kukaburo
+    (21275, Q_GOLD_WYVERN),    // Kukaburo A
+    (21006, Q_GOLD_WYVERN),    // Doom Servant
+    (20674, Q_GOLD_WYVERN),    // Doom Knight
     (20685, Q_SILVER_UNICORN), // Vanor Silenos Shaman
     (20960, Q_SILVER_UNICORN), // Bloody Ghost
     (20572, Q_SILVER_UNICORN), // Tarlk Bugbear Boss
@@ -117,21 +117,21 @@ const KILL_DROPS: [(i32, i32); 49] = [
     (20576, Q_SILVER_UNICORN), // Oel Mahum Witch Doctor
     (21539, Q_SILVER_UNICORN), // Brilliant Anguish
     (21540, Q_SILVER_UNICORN), // Brilliant Anguish
-    (20604, Q_BLOOD_MEDUSA), // Lakin
-    (20663, Q_BLOOD_MEDUSA), // Hatar Hanishee
-    (20678, Q_BLOOD_MEDUSA), // Punishment of Undead
-    (21003, Q_BLOOD_MEDUSA), // Float of Grave
-    (21283, Q_BLOOD_MEDUSA), // Bandersnatch A
-    (21284, Q_BLOOD_MEDUSA), // Bandersnatch B
-    (21282, Q_BLOOD_MEDUSA), // Bandersnatch
-    (20957, Q_BLOOD_MEDUSA), // Nihil Invader
-    (20587, Q_BLOOD_MEDUSA), // Timak Orc Shaman
-    (20584, Q_BLOOD_MEDUSA), // Timak Orc Archer
-    (20585, Q_BLOOD_MEDUSA), // Timak Orc Soldier
-    (21008, Q_BLOOD_MEDUSA), // Doom Archer
-    (21526, Q_BLOOD_MEDUSA), // Brilliant Wisdom
-    (21531, Q_BLOOD_MEDUSA), // Brilliant Vengeance
-    (21658, Q_BLOOD_MEDUSA), // Brilliant Vengeance
+    (20604, Q_BLOOD_MEDUSA),   // Lakin
+    (20663, Q_BLOOD_MEDUSA),   // Hatar Hanishee
+    (20678, Q_BLOOD_MEDUSA),   // Punishment of Undead
+    (21003, Q_BLOOD_MEDUSA),   // Float of Grave
+    (21283, Q_BLOOD_MEDUSA),   // Bandersnatch A
+    (21284, Q_BLOOD_MEDUSA),   // Bandersnatch B
+    (21282, Q_BLOOD_MEDUSA),   // Bandersnatch
+    (20957, Q_BLOOD_MEDUSA),   // Nihil Invader
+    (20587, Q_BLOOD_MEDUSA),   // Timak Orc Shaman
+    (20584, Q_BLOOD_MEDUSA),   // Timak Orc Archer
+    (20585, Q_BLOOD_MEDUSA),   // Timak Orc Soldier
+    (21008, Q_BLOOD_MEDUSA),   // Doom Archer
+    (21526, Q_BLOOD_MEDUSA),   // Brilliant Wisdom
+    (21531, Q_BLOOD_MEDUSA),   // Brilliant Vengeance
+    (21658, Q_BLOOD_MEDUSA),   // Brilliant Vengeance
 ];
 
 const KILL_NPCS: [i32; 51] = {
@@ -154,7 +154,10 @@ enum Exchange {
     Two([(i32, i32, i32); 4]),
     /// One coin in for one: 10×mul (times `first_mul` for choice 42).
     /// `(in, out)`.
-    One { first_mul: i64, trades: [(i32, i32); 4] },
+    One {
+        first_mul: i64,
+        trades: [(i32, i32); 4],
+    },
 }
 
 /// One of the nine collectors.
@@ -189,7 +192,12 @@ const COLLECTORS: [Collector; 9] = [
             (Q_SILVER_DRYAD, Q_SILVER_UNDINE, Q_SILVER_DRAGON),
             (Q_BLOOD_BASILISK, Q_BLOOD_SUCCUBUS, Q_BLOOD_DRAGON),
         ]),
-        prizes: [Q_BERETHS_SILVER_DRAGON, Q_GOLD_DRAGON, Q_SILVER_DRAGON, Q_BLOOD_DRAGON],
+        prizes: [
+            Q_BERETHS_SILVER_DRAGON,
+            Q_GOLD_DRAGON,
+            Q_SILVER_DRAGON,
+            Q_BLOOD_DRAGON,
+        ],
     },
     Collector {
         npc_id: COLLOB,
@@ -205,7 +213,12 @@ const COLLECTORS: [Collector; 9] = [
             (Q_SILVER_DRYAD, Q_SILVER_UNDINE, Q_SILVER_DRAGON),
             (Q_BLOOD_BASILISK, Q_BLOOD_SUCCUBUS, Q_BLOOD_DRAGON),
         ]),
-        prizes: [Q_BERETHS_GOLD_DRAGON, Q_GOLD_DRAGON, Q_SILVER_DRAGON, Q_BLOOD_DRAGON],
+        prizes: [
+            Q_BERETHS_GOLD_DRAGON,
+            Q_GOLD_DRAGON,
+            Q_SILVER_DRAGON,
+            Q_BLOOD_DRAGON,
+        ],
     },
     Collector {
         npc_id: RAPIN,
@@ -221,7 +234,12 @@ const COLLECTORS: [Collector; 9] = [
             (Q_SILVER_GOLEM, Q_SILVER_FAIRY, Q_SILVER_DRYAD),
             (Q_GOLD_DRAKE, Q_GOLD_KNIGHT, Q_GOLD_WYRM),
         ]),
-        prizes: [Q_MANAKS_BLOOD_WEREWOLF, Q_SILVER_UNDINE, Q_SILVER_DRYAD, Q_GOLD_WYRM],
+        prizes: [
+            Q_MANAKS_BLOOD_WEREWOLF,
+            Q_SILVER_UNDINE,
+            Q_SILVER_DRYAD,
+            Q_GOLD_WYRM,
+        ],
     },
     Collector {
         npc_id: HAGGER,
@@ -240,7 +258,12 @@ const COLLECTORS: [Collector; 9] = [
                 (Q_GOLD_WYVERN, Q_GOLD_DRAKE),
             ],
         },
-        prizes: [Q_NIAS_SILVER_FAIRY, Q_BLOOD_WEREWOLF, Q_SILVER_GOLEM, Q_GOLD_DRAKE],
+        prizes: [
+            Q_NIAS_SILVER_FAIRY,
+            Q_BLOOD_WEREWOLF,
+            Q_SILVER_GOLEM,
+            Q_GOLD_DRAKE,
+        ],
     },
     Collector {
         npc_id: STAN,
@@ -256,7 +279,12 @@ const COLLECTORS: [Collector; 9] = [
             (Q_BLOOD_WEREWOLF, Q_BLOOD_DREVANUL, Q_BLOOD_BASILISK),
             (Q_GOLD_KNIGHT, Q_GOLD_DRAKE, Q_GOLD_GIANT),
         ]),
-        prizes: [Q_MANAKS_SILVER_DRYAD, Q_SILVER_DRYAD, Q_BLOOD_BASILISK, Q_GOLD_GIANT],
+        prizes: [
+            Q_MANAKS_SILVER_DRYAD,
+            Q_SILVER_DRYAD,
+            Q_BLOOD_BASILISK,
+            Q_GOLD_GIANT,
+        ],
     },
     Collector {
         npc_id: RESEARCHER_LORAIN,
@@ -275,7 +303,12 @@ const COLLECTORS: [Collector; 9] = [
                 (Q_GOLD_WYVERN, Q_GOLD_KNIGHT),
             ],
         },
-        prizes: [Q_NIAS_GOLD_WYVERN, Q_BLOOD_DREVANUL, Q_SILVER_GOLEM, Q_GOLD_KNIGHT],
+        prizes: [
+            Q_NIAS_GOLD_WYVERN,
+            Q_BLOOD_DREVANUL,
+            Q_SILVER_GOLEM,
+            Q_GOLD_KNIGHT,
+        ],
     },
     Collector {
         npc_id: BLACKSMITH_DUNING,
@@ -291,7 +324,12 @@ const COLLECTORS: [Collector; 9] = [
             (Q_BLOOD_DREVANUL, Q_BLOOD_WEREWOLF, Q_BLOOD_SUCCUBUS),
             (Q_GOLD_DRAKE, Q_GOLD_KNIGHT, Q_GOLD_GIANT),
         ]),
-        prizes: [Q_MANAKS_GOLD_GIANT, Q_SILVER_UNDINE, Q_BLOOD_SUCCUBUS, Q_GOLD_GIANT],
+        prizes: [
+            Q_MANAKS_GOLD_GIANT,
+            Q_SILVER_UNDINE,
+            Q_BLOOD_SUCCUBUS,
+            Q_GOLD_GIANT,
+        ],
     },
     Collector {
         npc_id: MAGISTER_PAGE,
@@ -310,7 +348,12 @@ const COLLECTORS: [Collector; 9] = [
                 (Q_GOLD_WYVERN, Q_GOLD_KNIGHT),
             ],
         },
-        prizes: [Q_NIAS_BLOOD_MEDUSA, Q_BLOOD_WEREWOLF, Q_SILVER_FAIRY, Q_GOLD_KNIGHT],
+        prizes: [
+            Q_NIAS_BLOOD_MEDUSA,
+            Q_BLOOD_WEREWOLF,
+            Q_SILVER_FAIRY,
+            Q_GOLD_KNIGHT,
+        ],
     },
     Collector {
         npc_id: HEAD_BLACKSMITH_FERRIS,
@@ -326,31 +369,153 @@ const COLLECTORS: [Collector; 9] = [
             (Q_SILVER_DRYAD, Q_SILVER_UNDINE, Q_SILVER_DRAGON),
             (Q_BLOOD_BASILISK, Q_BLOOD_SUCCUBUS, Q_BLOOD_DRAGON),
         ]),
-        prizes: [Q_BERETHS_BLOOD_DRAGON, Q_GOLD_DRAGON, Q_SILVER_DRAGON, Q_BLOOD_DRAGON],
+        prizes: [
+            Q_BERETHS_BLOOD_DRAGON,
+            Q_GOLD_DRAGON,
+            Q_SILVER_DRAGON,
+            Q_BLOOD_DRAGON,
+        ],
     },
 ];
 
 /// Sorint's equipment for coins: event, coins taken in order, reward, page.
 const SORINT_TRADES: [(i32, &[(i32, i64)], i32, &str); 12] = [
-    (20, &[(Q_BERETHS_BLOOD_DRAGON, 1), (Q_SILVER_DRAGON, 1), (Q_GOLD_WYRM, 13)], DEMON_STAFF, "24a"),
-    (21, &[(Q_BERETHS_GOLD_DRAGON, 1), (Q_BLOOD_DRAGON, 1), (Q_SILVER_DRYAD, 1), (Q_GOLD_GIANT, 1)], DARK_SCREAMER, "24b"),
-    (22, &[(Q_BERETHS_SILVER_DRAGON, 1), (Q_GOLD_DRAGON, 1), (Q_BLOOD_SUCCUBUS, 1), (Q_BLOOD_BASILISK, 2)], WIDOW_MAKER, "24c"),
-    (23, &[(Q_GOLD_DRAGON, 1), (Q_SILVER_DRAGON, 1), (Q_BLOOD_DRAGON, 1), (Q_SILVER_UNDINE, 1)], SWORD_OF_LIMIT, "24d"),
+    (
+        20,
+        &[
+            (Q_BERETHS_BLOOD_DRAGON, 1),
+            (Q_SILVER_DRAGON, 1),
+            (Q_GOLD_WYRM, 13),
+        ],
+        DEMON_STAFF,
+        "24a",
+    ),
+    (
+        21,
+        &[
+            (Q_BERETHS_GOLD_DRAGON, 1),
+            (Q_BLOOD_DRAGON, 1),
+            (Q_SILVER_DRYAD, 1),
+            (Q_GOLD_GIANT, 1),
+        ],
+        DARK_SCREAMER,
+        "24b",
+    ),
+    (
+        22,
+        &[
+            (Q_BERETHS_SILVER_DRAGON, 1),
+            (Q_GOLD_DRAGON, 1),
+            (Q_BLOOD_SUCCUBUS, 1),
+            (Q_BLOOD_BASILISK, 2),
+        ],
+        WIDOW_MAKER,
+        "24c",
+    ),
+    (
+        23,
+        &[
+            (Q_GOLD_DRAGON, 1),
+            (Q_SILVER_DRAGON, 1),
+            (Q_BLOOD_DRAGON, 1),
+            (Q_SILVER_UNDINE, 1),
+        ],
+        SWORD_OF_LIMIT,
+        "24d",
+    ),
     (24, &[(Q_MANAKS_GOLD_GIANT, 1)], DEMONS_BOOTS, "24e"),
-    (25, &[(Q_MANAKS_SILVER_DRYAD, 1), (Q_SILVER_DRYAD, 1)], DEMONS_HOSE, "24f"),
+    (
+        25,
+        &[(Q_MANAKS_SILVER_DRYAD, 1), (Q_SILVER_DRYAD, 1)],
+        DEMONS_HOSE,
+        "24f",
+    ),
     (26, &[(Q_MANAKS_GOLD_GIANT, 1)], DEMONS_GLOVES, "24g"),
-    (27, &[(Q_MANAKS_BLOOD_WEREWOLF, 1), (Q_GOLD_GIANT, 1), (Q_GOLD_WYRM, 1)], FULL_PLATE_HELMET, "24h"),
-    (28, &[(Q_NIAS_BLOOD_MEDUSA, 2), (Q_GOLD_DRAKE, 2), (Q_BLOOD_DREVANUL, 2), (Q_GOLD_KNIGHT, 3)], MOONSTONE_EARING, "24i"),
-    (29, &[(Q_NIAS_BLOOD_MEDUSA, 7), (Q_GOLD_KNIGHT, 5), (Q_BLOOD_DREVANUL, 5), (Q_SILVER_GOLEM, 5)], NASSENS_EARING, "24j"),
-    (30, &[(Q_NIAS_GOLD_WYVERN, 5), (Q_SILVER_GOLEM, 4), (Q_GOLD_DRAKE, 4), (Q_BLOOD_DREVANUL, 4)], RING_OF_BINDING, "24k"),
-    (31, &[(Q_NIAS_SILVER_FAIRY, 5), (Q_SILVER_FAIRY, 3), (Q_GOLD_KNIGHT, 3), (Q_BLOOD_DREVANUL, 3)], NECKLACE_OF_PROTECTION, "24l"),
+    (
+        27,
+        &[
+            (Q_MANAKS_BLOOD_WEREWOLF, 1),
+            (Q_GOLD_GIANT, 1),
+            (Q_GOLD_WYRM, 1),
+        ],
+        FULL_PLATE_HELMET,
+        "24h",
+    ),
+    (
+        28,
+        &[
+            (Q_NIAS_BLOOD_MEDUSA, 2),
+            (Q_GOLD_DRAKE, 2),
+            (Q_BLOOD_DREVANUL, 2),
+            (Q_GOLD_KNIGHT, 3),
+        ],
+        MOONSTONE_EARING,
+        "24i",
+    ),
+    (
+        29,
+        &[
+            (Q_NIAS_BLOOD_MEDUSA, 7),
+            (Q_GOLD_KNIGHT, 5),
+            (Q_BLOOD_DREVANUL, 5),
+            (Q_SILVER_GOLEM, 5),
+        ],
+        NASSENS_EARING,
+        "24j",
+    ),
+    (
+        30,
+        &[
+            (Q_NIAS_GOLD_WYVERN, 5),
+            (Q_SILVER_GOLEM, 4),
+            (Q_GOLD_DRAKE, 4),
+            (Q_BLOOD_DREVANUL, 4),
+        ],
+        RING_OF_BINDING,
+        "24k",
+    ),
+    (
+        31,
+        &[
+            (Q_NIAS_SILVER_FAIRY, 5),
+            (Q_SILVER_FAIRY, 3),
+            (Q_GOLD_KNIGHT, 3),
+            (Q_BLOOD_DREVANUL, 3),
+        ],
+        NECKLACE_OF_PROTECTION,
+        "24l",
+    ),
 ];
 
 /// Hint pages after a game is lost (weight point 0), by the hidden answer.
 const HINT_PAGES: [(i32, i32); 27] = [
-    (21, 23), (25, 24), (37, 25), (41, 26), (61, 27), (29, 28), (45, 29), (53, 30), (57, 31),
-    (22, 32), (26, 33), (38, 34), (42, 35), (62, 36), (30, 37), (46, 38), (54, 39), (58, 40),
-    (23, 41), (27, 42), (39, 43), (43, 44), (63, 45), (31, 46), (47, 47), (55, 48), (59, 49),
+    (21, 23),
+    (25, 24),
+    (37, 25),
+    (41, 26),
+    (61, 27),
+    (29, 28),
+    (45, 29),
+    (53, 30),
+    (57, 31),
+    (22, 32),
+    (26, 33),
+    (38, 34),
+    (42, 35),
+    (62, 36),
+    (30, 37),
+    (46, 38),
+    (54, 39),
+    (58, 40),
+    (23, 41),
+    (27, 42),
+    (39, 43),
+    (43, 44),
+    (63, 45),
+    (31, 46),
+    (47, 47),
+    (55, 48),
+    (59, 49),
 ];
 
 fn collector(npc_id: i32) -> Option<&'static Collector> {
@@ -385,7 +550,12 @@ fn add_to_var(ctx: &mut QuestCtx, var: &str, amount: i32) {
 
 /// Pays a game's stake and draws its hidden answer: three coins, each 1–3,
 /// packed two bits apiece.
-fn short_first_steps(ctx: &mut QuestCtx, c: &Collector, weight_point: i32, base: i64) -> Option<String> {
+fn short_first_steps(
+    ctx: &mut QuestCtx,
+    c: &Collector,
+    weight_point: i32,
+    base: i64,
+) -> Option<String> {
     let paid = match ctx.get_int(PARAM_2) {
         42 => {
             let enough_a = ctx.quest_items_count(c.first_a) >= base * c.first_mul;
@@ -444,7 +614,11 @@ fn short_second_step(ctx: &mut QuestCtx, c: &Collector, mul: i64) -> Option<Stri
         }
         Exchange::One { first_mul, trades } => {
             let (coin, out) = trades[index];
-            let need = if index == 0 { 10 * mul * first_mul } else { 10 * mul };
+            let need = if index == 0 {
+                10 * mul * first_mul
+            } else {
+                10 * mul
+            };
             if ctx.quest_items_count(coin) >= need {
                 ctx.take_items(coin, need);
                 ctx.give_items(out, mul);
@@ -485,10 +659,14 @@ fn short_third_step(ctx: &mut QuestCtx, c: &Collector, flag: i32) -> Option<Stri
         ctx.set_var(PARAM_1, "0");
         return None;
     }
-    let right = [(answer % 4, guess % 4), (answer / 4 % 4, guess / 4 % 4), (answer / 16, guess / 16)]
-        .into_iter()
-        .filter(|(a, g)| a == g)
-        .count();
+    let right = [
+        (answer % 4, guess % 4),
+        (answer / 4 % 4, guess / 4 % 4),
+        (answer / 16, guess / 16),
+    ]
+    .into_iter()
+    .filter(|(a, g)| a == g)
+    .count();
     ctx.set_var(PARAM_3, right.to_string());
     ctx.set_var(FLAG, "1");
     ctx.set_var(WEIGHT_POINT, (weight - 1).to_string());
@@ -502,7 +680,11 @@ fn short_third_step(ctx: &mut QuestCtx, c: &Collector, flag: i32) -> Option<Stri
 
 /// The events every collector shares: choosing a coin kind (1–4), the menus
 /// and the coins of a guess (13–18).
-fn collector_common_event(ctx: &mut QuestCtx, c: &Collector, event_id: i32) -> Option<Option<String>> {
+fn collector_common_event(
+    ctx: &mut QuestCtx,
+    c: &Collector,
+    event_id: i32,
+) -> Option<Option<String>> {
     let choose = |ctx: &mut QuestCtx, param2: i32, number: &str| {
         ctx.set_var(PARAM_2, param2.to_string());
         Some(page(c, number))
@@ -571,20 +753,35 @@ fn sorint_event(ctx: &mut QuestCtx, event_id: i32) -> Option<String> {
             let ranks = [
                 (
                     Q_CC_MEMBERSHIP_3,
-                    [Q_BLOOD_DREVANUL, Q_BLOOD_WEREWOLF, Q_GOLD_KNIGHT, Q_GOLD_DRAKE, Q_SILVER_FAIRY, Q_SILVER_GOLEM],
+                    [
+                        Q_BLOOD_DREVANUL,
+                        Q_BLOOD_WEREWOLF,
+                        Q_GOLD_KNIGHT,
+                        Q_GOLD_DRAKE,
+                        Q_SILVER_FAIRY,
+                        Q_SILVER_GOLEM,
+                    ],
                     Q_CC_MEMBERSHIP_2,
                     (9, "16"),
                     (8, "13"),
                 ),
                 (
                     Q_CC_MEMBERSHIP_2,
-                    [Q_BLOOD_BASILISK, Q_BLOOD_SUCCUBUS, Q_GOLD_GIANT, Q_GOLD_WYRM, Q_SILVER_UNDINE, Q_SILVER_DRYAD],
+                    [
+                        Q_BLOOD_BASILISK,
+                        Q_BLOOD_SUCCUBUS,
+                        Q_GOLD_GIANT,
+                        Q_GOLD_WYRM,
+                        Q_SILVER_UNDINE,
+                        Q_SILVER_DRYAD,
+                    ],
                     Q_CC_MEMBERSHIP_1,
                     (11, "17"),
                     (10, "14"),
                 ),
             ];
-            for (membership, coins, next, (done_cond, done_page), (short_cond, short_page)) in ranks {
+            for (membership, coins, next, (done_cond, done_page), (short_cond, short_page)) in ranks
+            {
                 if !ctx.has_quest_items(&[membership]) {
                     continue;
                 }
@@ -631,7 +828,10 @@ fn sorint_event(ctx: &mut QuestCtx, event_id: i32) -> Option<String> {
         }
         _ => {
             let &(_, coins, reward, name) = SORINT_TRADES.iter().find(|t| t.0 == event_id)?;
-            if !coins.iter().all(|&(coin, count)| ctx.quest_items_count(coin) >= count) {
+            if !coins
+                .iter()
+                .all(|&(coin, count)| ctx.quest_items_count(coin) >= count)
+            {
                 return page("24");
             }
             for &(coin, count) in coins {
@@ -704,7 +904,13 @@ impl QuestScript for Q00336CoinsOfMagic {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[Q_COIN_DIAGRAM, Q_KALDIS_GOLD_DRAGON, Q_CC_MEMBERSHIP_1, Q_CC_MEMBERSHIP_2, Q_CC_MEMBERSHIP_3]
+        &[
+            Q_COIN_DIAGRAM,
+            Q_KALDIS_GOLD_DRAGON,
+            Q_CC_MEMBERSHIP_1,
+            Q_CC_MEMBERSHIP_2,
+            Q_CC_MEMBERSHIP_3,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -725,7 +931,7 @@ impl QuestScript for Q00336CoinsOfMagic {
         if event.contains(".htm") {
             return Some(event.to_string());
         }
-        // Java's `Integer.parseInt` throws on anything else: no page.
+        // Any other event has no page.
         let event_id: i32 = event.parse().ok()?;
         match ctx.npc_id {
             UNION_PRESIDENT_BERNARD => bernard_event(ctx, event_id),
@@ -774,7 +980,11 @@ impl QuestScript for Q00336CoinsOfMagic {
             }
             WAREHOUSE_KEEPER_SORINT => {
                 if ctx.is_created() {
-                    let page = if ctx.player_level() < MIN_LEVEL { "01" } else { "02" };
+                    let page = if ctx.player_level() < MIN_LEVEL {
+                        "01"
+                    } else {
+                        "02"
+                    };
                     return Some(format!("warehouse_keeper_sorint_q0336_{page}.htm"));
                 }
                 if ctx.state() == state::STARTED {

@@ -1,10 +1,5 @@
-//! Goods and adena changing hands — every path an item takes between two
-//! owners: merchant shops and multisells, player-to-player trade, the private
-//! sell/buy/manufacture stores and their offline continuation, the warehouses,
-//! the dwarven recipe book and the buff shop.
-//!
-//! Inventory mechanics themselves (add, drop, equip, enchant) belong to
-//! [`crate::game_loop::items`]; this module is about the exchange around them.
+//! Everything that moves items or adena between two owners: shops, exchange lists, trades,
+//! private stores and workshops, offline shops, warehouses and buff shops.
 
 pub(in crate::game_loop) mod crafting;
 pub(crate) mod multisell;

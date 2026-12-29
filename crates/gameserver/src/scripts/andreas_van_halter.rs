@@ -1,8 +1,7 @@
-//! CT_0 `ai/areas/PaganTemple/AndreasVanHalter`: High Priestess van Halter
-//! waits behind the altar doors of the Pagan Temple. Once 16 of the royal
-//! guards on the balcony fall, the balcony doors close, the altar doors open
-//! and she sacrifices the Ritual Offering in a short cinematic before the
-//! fight. Left alone for five hours she resets.
+//! High Priestess van Halter waits behind the altar doors of the Pagan Temple. Once 16 of
+//! the royal guards on the balcony are dead, the balcony doors close, the altar doors open
+//! and she sacrifices the Ritual Offering in a short cinematic before the fight. She resets
+//! when nobody has fought her for five hours.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::time::TICKS_PER_SECOND;
@@ -452,8 +451,7 @@ impl AndreasVanHalter {
         }
     }
 
-    /// CT_0's 11-argument `SpecialCamera`, which writes its `range` argument
-    /// as the duration.
+    /// Shows a camera scene. The packet takes the `range` argument as the duration.
     fn show_camera(
         &self,
         ctx: &QuestCtx,

@@ -1,5 +1,4 @@
-//! In Search of the Nest (109) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00109_InSearchOfTheNest/Q00109_InSearchOfTheNest.java`.
+//! Quest 109: In Search of the Nest.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

@@ -1,8 +1,6 @@
-//! `l2r-tools` — offline tools for the datapack and the game client.
-//!
-//! This file is only the command table. Each subcommand's flags and output
-//! live in its own module under [`cli`], and the work itself lives in the
-//! `tools` library, so adding a tool means adding a module and one arm here.
+//! `l2r-tools`: tools for the server's data and the game client. This file only lists the
+//! commands. Their flags and output are in [`cli`], and the work is done in the `tools`
+//! library.
 
 mod cli;
 
@@ -35,14 +33,13 @@ enum Command {
     /// Export item icons from the client's texture packages as PNGs.
     ExportIcon(cli::export_icon::Args),
 
-    /// Pack every datapack-referenced item icon into one sprite sheet + map
-    /// for the web dashboard.
+    /// Pack every item icon into one image and a map for the web dashboard.
     IconAtlas(cli::icon_atlas::Args),
 
     /// Edit system-message colours in a terminal UI.
     MsgColor(cli::msg_color::Args),
 
-    /// Regenerate `commons`' system-message table from the Java reference and
+    /// Write the system messages in `commons` again, from the reference server's list and
     /// the client's unpacked SystemMsg text.
     GenMessages(cli::gen_messages::Args),
 
@@ -50,8 +47,8 @@ enum Command {
     /// files: overwrite text and colour, append messages the client lacks.
     SyncMessages(cli::sync_messages::Args),
 
-    /// Reconcile NPC names and titles between the datapack and the client's
-    /// NpcName table, in either direction.
+    /// Make the names and titles of NPCs in the server's data and the client's NpcName
+    /// table the same, in either direction.
     SyncNpc(cli::sync_npc::Args),
 }
 

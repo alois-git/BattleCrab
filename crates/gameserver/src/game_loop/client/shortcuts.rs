@@ -1,9 +1,5 @@
-//! Shortcut-panel and macro handlers (G9.6, plan:
-//! `PLAN_MACROS_SHORTCUTS.md`) — ports of `RequestShortCutReg`/`Del`,
-//! `RequestMakeMacro`/`DeleteMacro`, and the `ShortCuts.updateShortCuts`
-//! skill-upgrade hook. Macro execution is client-side; the only server-side
-//! control point is registration, which is where the no-recurring-macros
-//! deviation lives (see `handle_request_make_macro`).
+//! Shortcuts and macros. The client runs macros itself. The server only stores them, and
+//! refuses those that could repeat forever (see [`handle_request_make_macro`]).
 
 use crate::game_loop::helpers::send_to_client as send;
 use crate::model::components::player::{Macros, Shortcuts};
@@ -13,8 +9,6 @@ use crate::network::server_packets::{self, sm_ids, system_message_with};
 use crate::session::ClientSession;
 use crate::world::World;
 
-/// The in-game player behind a client, or `None` (Java's `getPlayer() ==
-/// null` gate).
 fn ingame_object_id(world: &World, client_id: u32) -> Option<i32> {
     match world.clients.get(&client_id) {
         Some(ClientSession::InGame(s)) => Some(s.player_object_id()),
@@ -22,11 +16,9 @@ fn ingame_object_id(world: &World, client_id: u32) -> Option<i32> {
     }
 }
 
-/// CT_0 `RequestShortcutReg.runImpl` + `Shortcuts.registerShortcut`: pages
-/// 0-10 only. An ITEM/ACTION/MACRO/RECIPE slot is stored (an ITEM only when
-/// the object is in the inventory) and echoed with `ShortcutRegister` either
-/// way; a SKILL slot takes the player's own level of that skill and is stored
-/// and echoed only when they know it.
+/// Stores a shortcut on pages 0 to 10 and confirms it. A shortcut to an item is only stored
+/// if the player has the item, but still confirmed. One to a skill needs the skill, and
+/// always gets the level that the player knows.
 pub(crate) fn handle_request_short_cut_reg(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::shortcuts::RequestShortCutReg::read(body) else {
         return;
@@ -75,7 +67,6 @@ pub(crate) fn handle_request_short_cut_reg(world: &mut World, client_id: u32, bo
     send(world, client_id, server_packets::shortcut_register(&sc));
 }
 
-/// CT_0 `RequestShortcutDel.runImpl` (pages 0-10).
 pub(crate) fn handle_request_short_cut_del(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::shortcuts::RequestShortCutDel::read(body) else {
         return;
@@ -110,11 +101,10 @@ pub(crate) fn delete_recipe_shortcuts(
     }
 }
 
-/// CT_0 `Shortcuts.deleteShortcut`: remove + persist; an ITEM slot holding an
-/// auto-used shot disarms it (`ExAutoSoulShot(id, 0)`); then the whole panel
-/// is re-sent (`ShortcutInit`, there is no per-slot delete packet) followed by
-/// an `ExAutoSoulShot(id, 1)` per still-armed shot, since the fresh panel
-/// clears the client's auto-use glow.
+/// Deletes a shortcut. If it was for a shot that is used automatically, that stops.
+///
+/// There is no packet to delete a single shortcut, so all are sent again. The client then
+/// forgets which shots are automatic, and has to be told again.
 fn delete_shortcut(world: &mut World, client_id: u32, object_id: i32, slot: i32, page: i32) {
     let removed = world
         .objects
@@ -146,7 +136,7 @@ fn delete_shortcut(world: &mut World, client_id: u32, object_id: i32, slot: i32,
     }
 }
 
-/// CT_0 `MacroList.sendUpdate`: bump the revision, then re-send every macro.
+/// Sends all macros again.
 fn send_macro_update(world: &mut World, client_id: u32, object_id: i32) {
     let Some(macros) = world.objects.get_component_mut::<Macros>(&object_id) else {
         return;
@@ -158,14 +148,9 @@ fn send_macro_update(world: &mut World, client_id: u32, object_id: i32) {
     }
 }
 
-/// CT_0 `RequestMakeMacro.runImpl` + `MacroList.registerMacro` (which ends in
-/// `sendUpdate`, the full list re-send), with one deliberate deviation: macros
-/// carrying
-/// a `SHORTCUT`-type command are rejected (SM 810 "Invalid macro"). That
-/// command type ("press panel slot X") is what enables the classic
-/// recurring/looping AFK macro — a macro whose last command presses a slot
-/// holding a macro, possibly its own — and since execution is client-side,
-/// refusing to register it is the only enforcement point. Java accepts them.
+/// Stores a macro. Macros that press a shortcut are refused, because such a macro could
+/// call itself and repeat forever. The client runs the macros, so this is the only place to
+/// stop it.
 pub(crate) fn handle_request_make_macro(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::shortcuts::RequestMakeMacro::read(body) else {
         return;
@@ -236,9 +221,7 @@ pub(crate) fn handle_request_make_macro(world: &mut World, client_id: u32, body:
     send_macro_update(world, client_id, object_id);
 }
 
-/// CT_0 `RequestDeleteMacro.runImpl` + `MacroList.deleteMacro`: remove +
-/// persist, cascade-delete every panel slot holding the macro, then
-/// `sendUpdate` (the full list re-send) — all three even for an unknown id.
+/// Deletes a macro and all shortcuts to it.
 pub(crate) fn handle_request_delete_macro(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::shortcuts::RequestDeleteMacro::read(body) else {
         return;
@@ -263,10 +246,7 @@ pub(crate) fn handle_request_delete_macro(world: &mut World, client_id: u32, bod
     send_macro_update(world, client_id, object_id);
 }
 
-/// Port of `ShortCuts.updateShortCuts` — a learned/auto-granted skill
-/// upgrade rewrites every SKILL slot holding it (new level, `ShortCutRegister`
-/// echo per slot, row upsert). Called from `RequestAcquireSkill` and the
-/// level-up `rewardSkills` grants.
+/// Sets the new level of a skill in all shortcuts to it.
 pub(crate) fn update_skill_shortcuts(
     world: &mut World,
     object_id: i32,
@@ -294,11 +274,8 @@ pub(crate) fn update_skill_shortcuts(
     }
 }
 
-/// Port of the `Player.removeSkill` shortcut cascade: drop every panel slot
-/// holding `skill_id` as a SKILL shortcut (transform skills 3080–3259 are left
-/// in place, per Java), persist each deletion, and re-send the panel once
-/// (Java's `deleteShortCut` → `ShortCutInit`). Used when a delevel removes a
-/// skill outright.
+/// Deletes all shortcuts to a skill the player lost. Transformation skills (3080 to 3259)
+/// keep theirs.
 pub(crate) fn remove_skill_shortcuts(world: &mut World, object_id: i32, skill_id: i32) {
     if (3080..=3259).contains(&skill_id) {
         return;

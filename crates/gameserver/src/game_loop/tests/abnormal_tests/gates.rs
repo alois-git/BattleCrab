@@ -57,9 +57,8 @@ const BUFFBLOCK_ID: i32 = 9321;
 
 const PACIFY_ID: i32 = 9322;
 
-/// `BUFF_BLOCK` is the mirror of `DEBUFF_BLOCK`: CT_0 `calcEffectSuccess`
-/// refuses a buff **from someone else** (`!isDebuff && attacker != target &&
-/// BUFF_IMMUNITY`), while the bearer's own buffs and every debuff still land.
+/// `BUFF_BLOCK` refuses buffs from others. The player's own buffs and all debuffs still
+/// work.
 #[test]
 fn buff_block_refuses_others_buffs_and_lets_debuffs_through() {
     let (mut world, _db, _l) = cc2_world();
@@ -97,10 +96,6 @@ fn buff_block_refuses_others_buffs_and_lets_debuffs_through() {
     assert!(has_buff(&world, VICTIM, ROOT_ID), "a debuff still lands");
 }
 
-/// `PASSIVE` — Java `Monster.isAggressive()` is
-/// `getTemplate().isAggressive() && !isAffected(EffectFlag.PASSIVE)`, so a
-/// pacified mob stops aggroing whatever its template says. Veil (106) and
-/// Requiem (1049) are the learnable sources.
 #[test]
 fn the_passive_flag_pacifies_an_aggressive_monster() {
     let (mut world, _db, _l) = cc2_world();
@@ -158,37 +153,7 @@ fn an_attacker_outside_the_shield_arc_is_never_blocked() {
     );
 }
 
-/// `isStayAfterDeath()` is **one getter over three tags** —
-/// `_stayAfterDeath || _irreplacableBuff || _isNecessaryToggle` — and the port
-/// read only the first. On this dist **30 learnable skills** declare
-/// `<irreplacableBuff>` with no `<stayAfterDeath>` of their own (the whole
-/// Transform Grail Apostle / Unicorn / Lilim Knight / Golem Guardian family),
-/// so every one of them was being stripped on death when Java keeps it.
-///
-/// Asserted against the real dist and against a skill where the *new* tag is
-/// the only source, so the assertion can only pass because of the fold.
-#[test]
-#[ignore = "pure-interlude: no CT_0 skill declares irreplaceableBuff (CT_0 Skill.java spelling) — the Transform Grail Apostle family is Classic-only"]
-fn irreplacable_buffs_survive_death_like_stay_after_death_ones() {
-    const TRANSFORM_GRAIL_APOSTLE: i32 = 541;
-    let sd = dist::skills();
-    assert!(
-        sd.get(TRANSFORM_GRAIL_APOSTLE, 1)
-            .expect("Transform Grail Apostle 1")
-            .stay_after_death,
-        "declares <irreplacableBuff> and no <stayAfterDeath>, so it survives \
-         death only if the getter's three tags are folded"
-    );
-}
-
-/// G34 S4 sub-slice 5 — `EnlargeAbnormalSlot` (Divine Inspiration 1405) raises
-/// the shared cap of buffs, songs and dances.
-///
-/// Modelled as a `Stat` rather than Java's setter on purpose — `apply_buff`
-/// rebuilds `StatModifiers` from the surviving buffs on every change, so the
-/// bonus is *derived* and cannot drift the way an add/subtract pair can when a
-/// buff leaves by some other path. The expiry case is asserted for exactly
-/// that reason.
+/// Divine Inspiration (1405) raises the shared limit of buffs, songs and dances.
 #[test]
 fn enlarge_abnormal_slot_raises_the_buff_cap_and_gives_it_back() {
     use crate::model::stats::{Stat, StatModifierType};

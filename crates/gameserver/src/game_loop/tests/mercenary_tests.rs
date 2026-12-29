@@ -89,7 +89,6 @@ fn merc_world(max_posted: i32) -> (World, UnboundedReceiver<bytes::Bytes>) {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
 
@@ -133,9 +132,6 @@ fn give(world: &mut World, item_id: i32) {
     inventory::add_inventory_item(world, LORD, item_id, 1).unwrap();
 }
 
-/// **The posting loop.** Using a ticket asks for confirmation; answering yes
-/// records the mercenary, drops the ticket that marks the spot, and spends one
-/// from the bag.
 #[test]
 fn a_confirmed_ticket_posts_a_mercenary() {
     let (mut world, mut rx) = merc_world(5);
@@ -175,8 +171,6 @@ fn a_confirmed_ticket_posts_a_mercenary() {
     );
 }
 
-/// Declining leaves everything as it was — Java destroys the item only on the
-/// yes branch.
 #[test]
 fn a_declined_ticket_is_kept() {
     let (mut world, _rx) = merc_world(5);
@@ -224,8 +218,7 @@ fn mercenaries_need_space_around_them() {
     assert_eq!(postings(&world), 3);
 }
 
-/// `isAtNpcLimit` — the `<guard>` row's `npcMaxAmount` caps how many of that
-/// ticket a castle may field.
+/// `npcMaxAmount` limits how many mercenaries of one ticket a castle may have.
 #[test]
 fn the_guard_row_caps_how_many_can_be_posted() {
     let (mut world, _rx) = merc_world(1);
@@ -366,9 +359,7 @@ fn tickets_lie_on_the_ground_again_after_a_restart() {
     assert_eq!(ground.item_id, TICKET);
 }
 
-/// **The payoff.** A posting is only a row and a ticket on the ground until the
-/// siege starts; then the mercenary stands up beside the stationed garrison
-/// (`SiegeGuardManager.spawnSiegeGuard`'s hired half).
+/// Until the siege starts, a posted mercenary is only a ticket on the ground.
 #[test]
 fn posted_mercenaries_spawn_when_the_siege_starts() {
     let (mut world, _rx) = merc_world(5);
@@ -405,7 +396,7 @@ fn posted_mercenaries_spawn_when_the_siege_starts() {
         (spot.x, spot.y),
         "where it was posted"
     );
-    assert_eq!(placed.z, spot.z + 20, "lifted 20 units, as Java does");
+    assert_eq!(placed.z, spot.z + 20, "lifted 20 units");
 }
 
 /// A change of ownership wipes the former lord's postings — the rows, the

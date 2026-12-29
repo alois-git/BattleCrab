@@ -1,5 +1,4 @@
-//! Seed of Evil (158) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00158_SeedOfEvil/Q00158_SeedOfEvil.java`.
+//! Quest 158: Seed of Evil.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

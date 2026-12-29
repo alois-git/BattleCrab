@@ -1,19 +1,8 @@
-//! One loaded `x_y.l2j` geodata region — port of `geodata/regions/Region` and
-//! the three `geodata/blocks/*` classes.
+//! One loaded `x_y.l2j` file of geodata.
 //!
-//! Unlike Java (which parses every block into heap objects, hence its
-//! multi-GB geodata heap), the region keeps the raw little-endian file bytes
-//! memory-mapped and answers queries straight from them; the only parsed
-//! state is a 64K-entry byte-offset index locating each block (blocks are
-//! variable-length because of multilayer cells). See PLAN_GAME_SERVER §risks:
-//! "mmap + read-only shared geodata".
-//!
-//! Because the mapped bytes stay read-only, runtime NSWE edits
-//! (`setNearestNswe`/`unsetNearestNswe`) live in the engine's override map
-//! rather than in the blocks as Java's do. [`Region::write_to`] is where the
-//! two representations meet again: it re-emits the region in the on-disk
-//! format with the overrides folded into the cells they edit, reproducing what
-//! Java's mutated blocks would have serialized (`Region.saveToFile`).
+//! The file stays mapped into memory and is read directly. Only an index of where each
+//! block starts is built, because blocks differ in length. [`Region::write_to`] writes the
+//! region again with the changed cells.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -56,8 +45,7 @@ impl Bytes {
 
 pub struct Region {
     bytes: Bytes,
-    /// Byte offset of each block's type byte, indexed like Java's `_blocks`
-    /// array: `((geoX/8) % 256) * 256 + (geoY/8) % 256`.
+    /// Where each block starts, at `((geo_x / 8) % 256) * 256 + (geo_y / 8) % 256`.
     block_offsets: Box<[u32]>,
 }
 
@@ -75,8 +63,7 @@ impl Region {
         Self::from_bytes(Bytes::Owned(data))
     }
 
-    /// Single validation/index pass over all 65536 blocks — the equivalent of
-    /// Java's eager `new FlatBlock/ComplexBlock/MultilayerBlock` parse loop.
+    /// Checks all 65536 blocks and builds the index.
     fn from_bytes(bytes: Bytes) -> io::Result<Self> {
         let data = bytes.as_slice();
         let mut offsets = vec![0u32; REGION_BLOCKS as usize];
@@ -92,7 +79,7 @@ impl Region {
                 TYPE_MULTILAYER => {
                     for _ in 0..BLOCK_CELLS {
                         let &layers = data.get(pos).ok_or_else(|| bad("truncated region file"))?;
-                        // Java: `(nLayers <= 0) || (nLayers > 125)` → corrupt.
+                        // Such a layer count means that the file is damaged.
                         if layers == 0 || layers > 125 {
                             return Err(bad("invalid layer count in multilayer block"));
                         }
@@ -116,24 +103,22 @@ impl Region {
         i16::from_le_bytes([d[pos], d[pos + 1]])
     }
 
-    /// Java `Region.getBlock`'s index into `_blocks`.
     fn block_index(geo_x: i32, geo_y: i32) -> usize {
         ((((geo_x / BLOCK_CELLS_X) % REGION_BLOCKS_X) * REGION_BLOCKS_Y)
             + ((geo_y / BLOCK_CELLS_Y) % REGION_BLOCKS_Y)) as usize
     }
 
-    /// Java `Region.getBlock` index → this region's byte offset of the block.
+    /// Where the block of this cell starts in the file.
     fn block_offset(&self, geo_x: i32, geo_y: i32) -> usize {
         self.block_offsets[Self::block_index(geo_x, geo_y)] as usize
     }
 
-    /// Cell index inside a block (Java: `(geoX % 8) * 8 + geoY % 8`).
     fn cell_index(geo_x: i32, geo_y: i32) -> usize {
         ((geo_x % BLOCK_CELLS_X) * BLOCK_CELLS_Y + (geo_y % BLOCK_CELLS_Y)) as usize
     }
 
-    /// Byte offset of a multilayer cell's layer-count byte, walking the
-    /// preceding variable-length cells (Java `getCellDataOffset`).
+    /// Where the layer count of a multilayer cell is. The cells before it differ in length,
+    /// so they must be walked through.
     fn multilayer_cell_offset(&self, block_data_start: usize, geo_x: i32, geo_y: i32) -> usize {
         let data = self.bytes.as_slice();
         let mut pos = block_data_start;
@@ -143,8 +128,8 @@ impl Region {
         pos
     }
 
-    /// Java `checkNearestNswe` — can the cell nearest to `world_z` be exited
-    /// in every direction of `nswe`? Flat blocks are open in all directions.
+    /// Whether the cell nearest to `world_z` can be left in every direction of `nswe`. Flat
+    /// blocks are open in all directions.
     pub fn check_nearest_nswe(&self, geo_x: i32, geo_y: i32, world_z: i32, nswe: u8) -> bool {
         let pos = self.block_offset(geo_x, geo_y);
         match self.bytes.as_slice()[pos] {
@@ -175,7 +160,7 @@ impl Region {
         }
     }
 
-    /// Java `getNearestZ` — the height of the cell/layer closest to `world_z`.
+    /// The height of the layer nearest to `world_z`.
     pub fn nearest_z(&self, geo_x: i32, geo_y: i32, world_z: i32) -> i32 {
         let pos = self.block_offset(geo_x, geo_y);
         match self.bytes.as_slice()[pos] {
@@ -192,8 +177,7 @@ impl Region {
         self.bytes.as_slice()[self.block_offset(geo_x, geo_y)] == TYPE_MULTILAYER
     }
 
-    /// Java `getBaseZ`: the highest layer that is at most 26 units above
-    /// `world_z`, else the lowest layer.
+    /// The highest layer that is at most 26 units above `world_z`, else the lowest layer.
     pub fn base_z(&self, geo_x: i32, geo_y: i32, world_z: i32) -> i32 {
         if !self.is_multilayer(geo_x, geo_y) {
             return self.nearest_z(geo_x, geo_y, world_z);
@@ -207,7 +191,7 @@ impl Region {
             .unwrap_or(world_z)
     }
 
-    /// Java `getUpperZ`: the lowest layer at or above `world_z`, if any.
+    /// The lowest layer at or above `world_z`, if any.
     pub fn upper_z(&self, geo_x: i32, geo_y: i32, world_z: i32) -> Option<i32> {
         if !self.is_multilayer(geo_x, geo_y) {
             return Some(self.nearest_z(geo_x, geo_y, world_z)).filter(|&height| height >= world_z);
@@ -219,28 +203,18 @@ impl Region {
             .min()
     }
 
-    /// Java `getNextLowerZ` — highest layer at or below `world_z` (or
-    /// `world_z` itself if none).
+    /// The highest layer at or below `world_z`, or `world_z` itself if there is none.
     pub fn next_lower_z(&self, geo_x: i32, geo_y: i32, world_z: i32) -> i32 {
         self.next_z(geo_x, geo_y, world_z, true)
     }
 
-    /// Java `getNextHigherZ` — lowest layer at or above `world_z` (or
-    /// `world_z` itself if none).
+    /// The lowest layer at or above `world_z`, or `world_z` itself if there is none.
     pub fn next_higher_z(&self, geo_x: i32, geo_y: i32, world_z: i32) -> i32 {
         self.next_z(geo_x, geo_y, world_z, false)
     }
 
-    /// The one body behind [`next_lower_z`](Self::next_lower_z) and
-    /// [`next_higher_z`](Self::next_higher_z) — Java's two methods are mirror
-    /// images, so only the direction differs: `lower` keeps the highest layer
-    /// *below* `world_z`, otherwise the lowest *above* it.
-    ///
-    /// Both of Java's single-height blocks answer with the height clamped to
-    /// `world_z` on the wanted side, which is what the min/max is. Only the
-    /// multilayer block searches, and there an exact hit short-circuits — Java's
-    /// `== worldZ` return — while a block with nothing on that side answers
-    /// `world_z` itself rather than a sentinel.
+    /// The next height below `world_z` (`lower`) or above it. If there is none on that
+    /// side, it is `world_z` itself.
     fn next_z(&self, geo_x: i32, geo_y: i32, world_z: i32, lower: bool) -> i32 {
         let clamped = |height: i32| {
             if lower {
@@ -278,9 +252,7 @@ impl Region {
         }
     }
 
-    /// Java `MultilayerBlock.getNearestLayer`: exact z match wins, otherwise
-    /// smallest |dz|; the first layer seeds the search (so ties keep the
-    /// earlier layer).
+    /// The layer nearest to `world_z`. If two are equally near, the first one counts.
     fn nearest_layer(&self, cell_offset: usize, world_z: i32) -> i16 {
         let mut nearest_dz = 0;
         let mut nearest = 0i16;
@@ -303,7 +275,7 @@ impl Region {
         (0..count).map(move |i| self.i16_at(cell_offset + 1 + i * 2))
     }
 
-    // --- Serialization (`Region.saveToFile`) ---
+    // Writing the file
 
     /// Byte length of the block starting at `pos`, its type byte included.
     fn block_len(&self, pos: usize) -> usize {
@@ -321,18 +293,11 @@ impl Region {
         }
     }
 
-    /// Port of `Region.saveToFile`'s block loop: re-emit the region in the
-    /// on-disk `.l2j` layout with `edits` folded in — the engine's runtime
-    /// NSWE override map (`(geoX, geoY, nearestZ) → NSWE`) restricted to this
-    /// region.
+    /// Writes the region in the `.l2j` format with the changed cells in `edits`, `(geo_x,
+    /// geo_y, nearest_z)` to directions. Blocks without a change are copied as they are.
     ///
-    /// Java mutates its loaded blocks as the GM edits, so its save just dumps
-    /// them; here the mapped bytes are immutable, so only edited blocks are
-    /// rebuilt — including Java's flat→complex promotion
-    /// (`Region.convertFlatToComplex`, which a *disable* triggers because flat
-    /// cells are open in every direction and cannot express a cleared bit).
-    /// Untouched blocks are copied verbatim, so an unedited region round-trips
-    /// byte for byte.
+    /// A flat block has no directions of its own. If a direction in it is closed, it
+    /// becomes a complex block.
     pub fn write_to(
         &self,
         out: &mut impl Write,
@@ -374,9 +339,7 @@ impl Region {
         match data[pos] {
             TYPE_FLAT => {
                 let height = self.i16_at(pos + 1);
-                // Java's `setNearestNswe` returns early on a flat block (its
-                // cells are open in every direction already), so an edit that
-                // leaves the cell fully open never promotes it to complex.
+                // If everything is still open, the block can stay flat.
                 if cells.iter().all(|&(_, nswe)| nswe == super::NSWE_ALL) {
                     return out.write_all(&data[pos..pos + 3]);
                 }
@@ -408,10 +371,8 @@ impl Region {
                     let mut patched = false;
                     for i in 0..count {
                         let mut layer = self.i16_at(cur + 1 + i * 2);
-                        // Java patches the single layer `getNearestLayer`
-                        // picked at edit time; the override key carries that
-                        // layer's z, so match on it (first one wins, as in
-                        // Java's nearest-layer scan).
+                        // The key of the change holds the height of the layer it belongs
+                        // to. The first layer with that height is changed.
                         if let Some(((.., z), nswe)) = edit
                             && !patched
                             && cell_height(layer) == z
@@ -428,9 +389,7 @@ impl Region {
         }
     }
 
-    /// Java `Region.saveToFile`: delete any existing file, then write the
-    /// region (edits folded in). `false` on any I/O error, like Java's
-    /// swallowed `IOException`.
+    /// Writes the region to a file and replaces an old one. Returns whether it worked.
     pub fn save_to_file(&self, path: &Path, edits: &HashMap<(i32, i32, i32), u8>) -> bool {
         if path.exists() && std::fs::remove_file(path).is_err() {
             return false;
@@ -443,16 +402,13 @@ impl Region {
     }
 }
 
-/// Encode a complex/multilayer cell short the way the files store it: the
-/// height doubled into bits 4..15, NSWE in the low nibble (Java combines
-/// `height << 1` with the new NSWE the same way, low-nibble bits of the
-/// shifted height falling to the NSWE nibble — heights are multiples of 8).
+/// Packs a cell as in the files: twice the height in bits 4 to 15, the directions in the
+/// low 4 bits. Heights are multiples of 8.
 pub(crate) fn encode_cell(height: i16, nswe: u8) -> i16 {
     (((height as i32) << 1) as i16 & !0x000F) | nswe as i16
 }
 
-/// Replace a cell/layer short's NSWE nibble, keeping its height bits — Java's
-/// `(height << 1) | newNswe` recombination in `ComplexBlock`/`MultilayerBlock`.
+/// Replaces the directions of a packed cell and keeps its height.
 fn with_nswe(cell: i16, nswe: u8) -> i16 {
     (cell & !0x000F) | nswe as i16
 }
@@ -462,8 +418,7 @@ fn cell_nswe(data: i16) -> u8 {
     (data & 0x000F) as u8
 }
 
-/// Bits 4..15, arithmetic-shifted: height in world units (Java
-/// `(short) (data & 0x0fff0) >> 1`).
+/// The height of a packed cell in world units.
 fn cell_height(data: i16) -> i32 {
     ((data & !0x000F) >> 1) as i32
 }
@@ -473,9 +428,7 @@ mod tests {
     use super::*;
     use crate::geo::NSWE_ALL;
 
-    /// The stored short keeps NSWE in the low nibble and `height << 1` above
-    /// it (`(short) (data & 0x0fff0) >> 1` to decode), so representable
-    /// heights are multiples of 8 — which is what the client grid uses.
+    /// Heights in the file are multiples of 8. See the packing of a cell.
     #[test]
     fn cell_encoding_round_trips() {
         for h in [-16384, -3480, -8, 0, 8, 1000, 16376] {
@@ -530,8 +483,7 @@ mod tests {
         assert_eq!(region.nearest_z(0, 16, 100), 0);
         assert_eq!(region.next_higher_z(0, 16, 10), 1000);
         assert_eq!(region.next_lower_z(0, 16, 900), 0);
-        // Equidistant tie (worldZ=500): the first layer seeds the search and
-        // later layers need a strictly smaller |dz| — Java keeps layer 0.
+        // Both layers are equally far away, so the first one counts.
         assert_eq!(region.nearest_z(0, 16, 500), 0);
     }
 
@@ -568,9 +520,6 @@ mod tests {
         out
     }
 
-    /// **A save with no edits is the file it loaded.** Java dumps its parsed
-    /// blocks; here untouched blocks are copied byte for byte, which is the
-    /// only way the two can agree on regions the GM never edited.
     #[test]
     fn unedited_region_round_trips_byte_for_byte() {
         let img = mixed_region_image();
@@ -578,9 +527,7 @@ mod tests {
         assert_eq!(written(&region, &[]), img);
     }
 
-    /// **A complex cell keeps its height and loses only the cleared bit** —
-    /// Java's `ComplexBlock.unsetNearestNswe` recombines `height << 1` with
-    /// the new nibble, so the height bits must survive the edit.
+    /// The height must survive the change of the directions.
     #[test]
     fn complex_cell_edit_patches_only_the_nswe_nibble() {
         let region = Region::from_owned(mixed_region_image()).unwrap();
@@ -601,10 +548,7 @@ mod tests {
         );
     }
 
-    /// **Disabling a direction on a flat block promotes it to complex.** Flat
-    /// cells are open in every direction and cannot express a cleared bit, so
-    /// Java's `convertFlatToComplex` rewrites the whole block at the flat
-    /// height before applying the edit — the save has to reproduce that.
+    /// A flat block cannot store a closed direction.
     #[test]
     fn flat_block_is_promoted_to_complex_by_a_disable() {
         let region = Region::from_owned(mixed_region_image()).unwrap();
@@ -618,20 +562,15 @@ mod tests {
             reloaded.nearest_nswe(2, 3, 0),
             NSWE_ALL & !crate::geo::NSWE_WEST
         );
-        // A flat block stores its height raw, a complex cell stores it doubled
-        // above the NSWE nibble — so promoting a height that is not a multiple
-        // of 8 truncates it. Java's `convertFlatToComplex` does exactly this
-        // (`(currentHeight << 1) | NSWE_ALL`, decoded through `& 0x0fff0`), so
-        // -100 comes back as -104 there too; ported quirk and all.
+        // A flat block stores any height, but a complex cell only multiples of 8, so -100
+        // becomes -104.
         assert_eq!(reloaded.nearest_z(2, 3, 0), -104);
         // Every other cell of the promoted block stays open at that height.
         assert_eq!(reloaded.nearest_nswe(0, 0, 0), NSWE_ALL);
         assert_eq!(reloaded.nearest_z(0, 0, 0), -104);
     }
 
-    /// **An edit that leaves the cell fully open keeps the block flat.** Java's
-    /// `setNearestNswe` returns early on a flat block, so enabling a direction
-    /// there changes nothing — including the file.
+    /// A flat block is already open in every direction.
     #[test]
     fn flat_block_survives_an_enable_only_edit() {
         let img = mixed_region_image();
@@ -639,9 +578,8 @@ mod tests {
         assert_eq!(written(&region, &[((2, 3, -100), NSWE_ALL)]), img);
     }
 
-    /// **A multilayer edit hits the one layer it was made on.** The override
-    /// key carries the z `getNearestLayer` picked, so the other layer of the
-    /// same cell must come through untouched.
+    /// The key of a change holds the height of its layer, so the other layer of the cell
+    /// stays the same.
     #[test]
     fn multilayer_edit_patches_only_the_keyed_layer() {
         let region = Region::from_owned(mixed_region_image()).unwrap();

@@ -3,9 +3,8 @@
 use bevy_ecs::component::Component;
 use std::collections::HashMap;
 
-/// Party membership — **present only while in a party**; the value keys
-/// `World.parties`. The party's member list is the authority on membership,
-/// this is the O(1) back-pointer (Java `Player._party`).
+/// The party of a player, as a key of `World.parties`. The party itself holds the list of
+/// its members.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PartyRef(pub u32);
 
@@ -16,39 +15,25 @@ pub enum RequestKind {
     PartyInvite { party_id: u32 },
     /// A `FriendAddRequest` is on the target's screen.
     FriendInvite,
-    /// An `AskJoinPledge` is on the target's screen; answering joins the
-    /// inviter's clan. `pledge_type` rides along (Java keeps it on the stored
-    /// `RequestJoinPledge` packet) — only 0 (main pledge) is accepted until
-    /// sub-units land (G18 slice 6).
+    /// The target is asked to join the clan in this unit.
     ClanInvite { clan_id: i32, pledge_type: i32 },
     /// An `AskJoinAlly` is on the target clan leader's screen; accepting puts
     /// their whole clan into `ally_id`'s alliance.
     AllyInvite { ally_id: i32 },
-    /// An `ExAskJoinPartyRoom` is on the target's screen; accepting puts them
-    /// into the inviter's party matching room (G30).
+    /// The target is asked to join the inviter's party room.
     PartyRoomInvite { room_id: i32 },
-    /// An `ExAskJoinMPCC` is on the target party leader's screen; accepting
-    /// puts their party into the requestor's command channel (created on
-    /// accept if the requestor's party isn't in one yet — Java re-derives
-    /// everything from the requestor, so no channel id rides along).
+    /// The target's party is asked to join the command channel of the inviter. If there is
+    /// none yet, it is created on accept.
     CommandChannelInvite,
 }
 
-/// Display mirror of "this player is in a party matching room" (G30), for the
-/// `UserInfo`/`CharInfo` CLAN-block byte Java reads off
-/// `Player.isInMatchingRoom()`. The **authority is `World.matching_rooms`** —
-/// this component exists only because the packet builders take a component
-/// view, and it is written in exactly one place
-/// (`game_loop::party::rooms`'s join/leave helpers).
+/// Marks a player who is in a party room, for the packets that show the player. The rooms
+/// themselves are in `World.matching_rooms`.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InMatchingRoom;
 
-/// The one outstanding transaction-request slot — **present only while a
-/// request is in flight**, on *both* sides (Java splits this across
-/// `Player._requests`, `_activeRequester` and `_requestExpireTime`; one slot
-/// covers them because a busy player answers "C1 is on another task" either
-/// way). Cleared by the answer, the `RequestTimeout` task (seq-guarded), or
-/// either side leaving the world.
+/// A request that waits for an answer, on both sides. A player can only have one at a time,
+/// whatever its kind. It ends with the answer, after a timeout or when one side leaves.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PendingRequest {
     pub kind: RequestKind,
@@ -59,14 +44,11 @@ pub struct PendingRequest {
     pub seq: u64,
 }
 
-/// Friend-list snapshot (`Player._friendList` + the name/level/class data
-/// Java pulls from `CharInfoTable`), loaded with the character. Online
-/// status is always read live from `World`, never from here.
+/// The friends as they were when the character was loaded. It does not say who is online.
 #[derive(Component, Debug, Clone, Default)]
 pub struct Friends(pub Vec<crate::db::FriendInfo>);
 
-/// The duel this player is currently in (`Player._isInDuel` → the duel id).
-/// Present from the countdown until the duel ends.
+/// The duel this player is in, from the countdown until the end.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct DuelRef(pub u32);
 
@@ -79,16 +61,11 @@ pub struct PendingDuel {
     pub party: bool,
 }
 
-/// Quest progress (Java `Player._quests`), keyed by quest name — the same
-/// key the `character_quests` rows and the `Quest <Name> …` bypasses use.
-/// Loaded with the character; mutated only through the quest engine
-/// (`game_loop/quests.rs`), which mirrors every change to the DB.
+/// The quests of a player by name. Only the quest engine changes them.
 #[derive(Component, Debug, Clone, Default)]
 pub struct Quests(pub HashMap<String, crate::model::quest::QuestState>);
 
-/// Live quest-timer generations, keyed by `(quest name, timer name)` — the
-/// cancellation side of `ScheduledTask::QuestTimer` (a fired task whose seq
-/// no longer matches is stale). Starting a timer bumps the seq; so does
-/// cancelling (Java's `QuestTimer.cancel`). Not persisted, like Java.
+/// The number of each running quest timer. Starting or cancelling a timer raises it, and a
+/// timer with an older number does nothing. Timers are not saved.
 #[derive(Component, Debug, Clone, Default)]
 pub struct QuestTimerSeqs(pub HashMap<(&'static str, String), u64>);

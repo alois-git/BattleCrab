@@ -15,28 +15,12 @@ use crate::game_loop::admin::mounts;
 use crate::game_loop::clans::{self, clan_of_or_zero};
 use crate::game_loop::space::position::{maybe_position, pos_of};
 use crate::game_loop::{hall_siege, servitor};
-use crate::model::castle::CastleSide;
 use crate::model::components::player::Observing;
 use crate::model::components::space::{Position, RegionCell};
 use crate::model::siege::{SiegeClanType, SiegeSide};
 use crate::model::{Player, PlayerData};
 use crate::network::server_packets::sm_ids;
 use crate::world::{World, region_of};
-/// Holding a castle through a siege awards no Blood Alliances in Interlude.
-pub(crate) const BLOOD_ALLIANCE_REWARD: i32 = 0;
-
-/// The owner held its castle through the siege.
-pub(super) fn increase_blood_alliance(world: &mut World, clan_id: i32) {
-    let Some(clan) = world.clans.get_mut(&clan_id) else {
-        return;
-    };
-    clan.blood_alliance_count += BLOOD_ALLIANCE_REWARD;
-    let count = clan.blood_alliance_count;
-    let _ = world
-        .db
-        .send(DbCommand::UpdateClanBloodAlliance { clan_id, count });
-}
-
 /// The nobles of the clans that hold the castle after a capture get an entry in the hero
 /// diary.
 pub(super) fn record_castle_taken_for_nobles(world: &mut World, castle_id: i32) {
@@ -92,7 +76,6 @@ fn take_castle_from(world: &mut World, castle_id: i32, clan_id: i32) {
         castle_id: 0,
     });
     set_show_npc_crest(world, castle_id, false);
-    clans::strip_residential_skills_from_clan(world, clan_id, castle_id);
     super::treasury::remove_circlets_from_clan(world, clan_id, castle_id);
     super::treasury::take_lords_crown(world, clan_id);
     let is_on_wyvern = world
@@ -116,13 +99,6 @@ pub(crate) fn leave_castle_without_owner(world: &mut World, castle_id: i32) {
         return;
     };
     take_castle_from(world, castle_id, clan_id);
-    if let Some(castle) = world.castle_mut(castle_id) {
-        castle.side = CastleSide::Neutral;
-    }
-    let _ = world.db.send(DbCommand::UpdateCastleSide {
-        castle_id,
-        side: CastleSide::Neutral.as_db().to_string(),
-    });
     super::remove_registration(world, castle_id, clan_id);
     mercenaries::clear_castle(world, castle_id);
     super::treasury::remove_upgrades(world, castle_id);
@@ -167,7 +143,6 @@ pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
     if let Some(clan_info) = clans::pledge_show_info_update_of(world, new_clan_id) {
         clans::broadcast_to_clan(world, new_clan_id, &clan_info);
     }
-    crate::game_loop::clans::grant_residential_skills_to_clan(world, new_clan_id, castle_id);
 
     super::announce(
         world,
@@ -225,8 +200,7 @@ pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
     replace_battlefield_npcs(world, castle_id);
     unsummon_siege_weapons(world, castle_id);
 
-    // `updatePlayerSiegeStateFlags(false)` — every side just changed, so every
-    // member's icon and attackability has to be re-pushed.
+    // The sides have changed, so everyone's icon must be updated.
     update_player_siege_state_flags(world, castle_id, false);
     super::resume::save_running_siege(world, castle_id);
 }

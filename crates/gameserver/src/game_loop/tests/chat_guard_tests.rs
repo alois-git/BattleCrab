@@ -35,16 +35,8 @@ fn two_players(
     (speaker, listener)
 }
 
-/// `Say2`'s jail gate — the sibling of the one `world_chat` applies, and
-/// deliberately **not** a copy of it. Java silences a prisoner on exactly four
-/// channels (whisper, shout, trade, hero voice), leaves ordinary/party/clan
-/// chat open, and answers with a literal `sendMessage` line rather than a
-/// `SystemMessage`.
-///
-/// The channel *set* is the whole point. Asserting only that a jailed player is
-/// refused somewhere would pass just as well if the gate covered every channel,
-/// which is the plausible way to get this wrong — so the open channel is
-/// asserted too.
+/// A jailed player cannot whisper, shout, trade or use the hero voice. The other channels
+/// stay open.
 #[test]
 fn jail_silences_four_channels_and_leaves_the_rest_open() {
     let (mut world, ..) = test_world();
@@ -68,8 +60,7 @@ fn jail_silences_four_channels_and_leaves_the_rest_open() {
             drain(&mut listener_rx).is_empty(),
             "{ty:?} must not reach anyone from jail"
         );
-        // Java answers with `sendMessage(String)`, which is SM `S1_2` — not
-        // one of the prohibition SystemMessages the chat-ban path sends.
+        // The answer is a plain text line and not the message for a chat ban.
         assert_eq!(
             ids_after_opcode(&drain(&mut rx), opcodes::SYSTEM_MESSAGE),
             vec![sm_ids::S1_2],
@@ -77,7 +68,6 @@ fn jail_silences_four_channels_and_leaves_the_rest_open() {
         );
     }
 
-    // GENERAL is absent from Java's list: a prisoner may still talk locally.
     drain(&mut rx);
     drain(&mut listener_rx);
     chat::handle_say2(&mut world, 1, &line(ChatType::General, "hi"));

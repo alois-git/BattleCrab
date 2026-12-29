@@ -1,4 +1,4 @@
-//! `l2r-tools client-dat` — the client's editable data files, both ways.
+//! `l2r-tools client-dat`: unpacks the client's data files into text and packs them again.
 //!
 //! ```text
 //! decrypt:    system/*.{ini,int,dat}  ->  system_decrypted/  (text)
@@ -6,10 +6,7 @@
 //! roundtrip:  system/  ->  scratch text  ->  system_encrypted/  -> compare
 //! ```
 //!
-//! One directory each side, original filenames, no binary halfway stage. See
-//! [`client_files`] for how each type is handled and
-//! [`dat_roundtrip`] for what `roundtrip` proves; this module is only
-//! flags and output.
+//! The work is done in [`client_files`] and [`dat_roundtrip`].
 
 use std::path::PathBuf;
 use tools::{client_files, dat_roundtrip, dat_schema::SchemaSet};
@@ -203,10 +200,8 @@ fn roundtrip(
         report.count(|v| *v == dat_roundtrip::Verdict::Missing),
     );
 
-    // "Equivalent" needs saying out loud, not burying: those files really do
-    // have a different hash, and a reader who is only told the count will
-    // assume the worst. Naming all of them is `--verbose`, though — on a
-    // pristine client it is most of the tree.
+    // Mention these files, because their hashes really differ although their contents are
+    // the same. Their names only appear with `--verbose`, since there can be many.
     let framed = report.equivalent();
     if framed > 0 {
         println!(

@@ -2,12 +2,8 @@
 
 use super::*;
 
-/// `NpcBody` targeting: the `OpSweeper` spoil gate belongs to the Sweeper
-/// family alone — on this dist only Sweeper 42 carries the condition, which
-/// is what the gate keys off. A corpse skill without it (Corpse Burst 1155, Corpse Life
-/// Drain 1151, Life Scavenge 46, Corpse Plague 103 — all learnable) casts on
-/// any dead NPC, spoiled or not; Sweeper is still refused at cast time on an
-/// unspoiled corpse and passes on the caster's own spoil.
+/// Only Sweeper (42) needs a spoiled corpse. Other corpse skills, such as Corpse Burst
+/// (1155), work on any dead NPC.
 #[test]
 fn npc_body_spoil_gate_only_for_sweeper() {
     use crate::network::server_packets::sm_ids;
@@ -73,10 +69,8 @@ fn npc_body_spoil_gate_only_for_sweeper() {
     );
 }
 
-/// `PetAction`/`SummonAction`: an owner interacting with their **own** summon
-/// never opens the NPC talk flow — it fires `ON_PLAYER_SUMMON_TALK`, whose
-/// only listener on this dist is the Sin Eater (10 % chance of a grumble,
-/// CT_0's lines). A stranger's interact still takes the normal path.
+/// Talking to your own summon opens no chat window. The Sin Eater sometimes answers with a
+/// complaint (10 %).
 #[test]
 fn own_summon_interact_fires_summon_talk() {
     use model::components::summons::ServitorOf;

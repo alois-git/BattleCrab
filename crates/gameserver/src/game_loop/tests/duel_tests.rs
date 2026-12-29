@@ -1,5 +1,4 @@
-//! Duels (G20), 1v1: the challenge handshake, the countdown, and the
-//! consequence-free ending.
+//! Duels between two players or two parties.
 
 use super::*;
 
@@ -226,8 +225,7 @@ fn surrender_ends_the_duel() {
     ));
 }
 
-/// **A duel never kills.** The losing blow stops at 1 HP and ends the duel
-/// instead — the loser is alive and restored afterwards.
+/// The last blow stops at 1 HP and ends the duel.
 #[test]
 fn losing_blow_does_not_kill() {
     let (mut world, _db, _l) = cast_test_world();
@@ -283,9 +281,7 @@ fn ending_clears_the_duel_state() {
     assert!(duel::can_duel(&world, A).is_ok(), "free to duel again");
 }
 
-/// `restorePlayerConditions`: the duel restores the **pre-duel snapshot**, not
-/// a full heal — a challenger who accepted at 60 % HP walks away at 60 %,
-/// however the fight went.
+/// Everyone gets back the HP, MP and CP from before the duel, and not full HP.
 #[test]
 fn duel_end_restores_the_preduel_snapshot() {
     let (mut world, ..) = test_world();
@@ -320,16 +316,9 @@ fn duel_end_restores_the_preduel_snapshot() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Party duels (G27)
-// ---------------------------------------------------------------------------
-
-/// The full party-duel arc: leaders handshake (the ask lands on the target's
-/// party LEADER even when a member was challenged), everyone is teleported
-/// into a private arena instance at count 4, a knockout with a teammate still
-/// standing hands the win to the other team (Java's quirk, ported as-is), and
-/// the end restores vitals, teleports everyone back and tears the instance
-/// down.
+/// The question goes to the leader of the other party, even if a member was challenged. The
+/// fight takes place in an instance, and everyone returns at the end. The first knockout
+/// wins the duel.
 #[test]
 fn a_party_duel_fights_in_an_instance_and_returns_everyone() {
     use crate::model::components::social::PartyRef;
@@ -407,14 +396,14 @@ fn a_party_duel_fights_in_an_instance_and_returns_everyone() {
     let duel_id = *world.duels.keys().next().unwrap();
     assert!(world.duels[&duel_id].ends_at_tick > 0, "battle started");
 
-    // A knocks out 2004 while 2003 still stands: team A is declared winner
-    // (Java's inverted `teamdefeated` rule, ported as behaviour).
     let capped = duel::duel_lethal_guard(&mut world, 2001, 2004, 1e9);
     assert!(capped, "the blow is capped, never lethal");
     assert_eq!(
         world.objects.get_component::<Vitals>(&2004).unwrap().cur_hp,
         1.0
     );
+    assert_eq!(world.duels[&duel_id].winner_team, 0, "2003 still stands");
+    duel::duel_lethal_guard(&mut world, 2001, 2003, 1e9);
     assert_eq!(world.duels[&duel_id].winner_team, 1);
 
     // The next condition tick ends it: everyone restored, back home, freed.

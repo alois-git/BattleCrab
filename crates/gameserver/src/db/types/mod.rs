@@ -22,9 +22,7 @@ pub type CmdTx = tokio::sync::mpsc::UnboundedSender<DbCommand>;
 mod size_guards {
     use super::*;
 
-    /// Every [`DbCommand`] queued on the channel costs the size of the largest
-    /// variant, so an id reservation used to occupy `StorePlayer`'s 608 B.
-    /// Boxing that one field brought the enum to 200 B.
+    /// Every queued [`DbCommand`] takes as much memory as the largest variant.
     #[test]
     fn db_command_stays_small() {
         let size = size_of::<DbCommand>();

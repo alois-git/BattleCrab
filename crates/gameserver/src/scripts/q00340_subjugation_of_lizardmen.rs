@@ -1,5 +1,4 @@
-//! Subjugation of Lizardmen (340) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00340_SubjugationOfLizardmen/Q00340_SubjugationOfLizardmen.java`.
+//! Quest 340: Subjugation of Lizardmen.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -53,7 +52,15 @@ impl QuestScript for Q00340SubjugationOfLizardmen {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[FELIM_LIZARDMAN_WARRIOR, FELIM_LIZARDMAN_SCOUT, FELIM_LIZARDMAN, LANGK_LIZARDMAN, LANGK_LIZARDMAN_SCOUT, LANGK_LIZARDMAN_WARRIOR, SERPENT_DEMON_BIFRONS]
+        &[
+            FELIM_LIZARDMAN_WARRIOR,
+            FELIM_LIZARDMAN_SCOUT,
+            FELIM_LIZARDMAN,
+            LANGK_LIZARDMAN,
+            LANGK_LIZARDMAN_SCOUT,
+            LANGK_LIZARDMAN_WARRIOR,
+            SERPENT_DEMON_BIFRONS,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -115,12 +122,21 @@ impl QuestScript for Q00340SubjugationOfLizardmen {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30385-01.htm" } else { "30385-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30385-01.htm"
+                } else {
+                    "30385-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
                 let page = match (ctx.npc_id, cond) {
-                    (WEISZ, 1) => Some(if ctx.quest_items_count(CARGO) < 30 { "30385-05.htm" } else { "30385-06.htm" }),
+                    (WEISZ, 1) => Some(if ctx.quest_items_count(CARGO) < 30 {
+                        "30385-05.htm"
+                    } else {
+                        "30385-06.htm"
+                    }),
                     (WEISZ, 2) => Some("30385-11.htm"),
                     (WEISZ, 7) => {
                         ctx.give_adena(14700, true);

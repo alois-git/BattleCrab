@@ -1,5 +1,4 @@
-//! Minions (G21 slice 4): `MinionList` — escorts, respawn, master death,
-//! and pack aggro.
+//! Minions: the escort, its respawn, the death of the leader, and shared aggro.
 
 use super::*;
 
@@ -41,7 +40,10 @@ fn minion_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     m.collision_radius = 10.0;
     world.data.npc_data.insert_for_test(m);
     let no_minions = vec![];
-    world.data.npc_data.insert_for_test(leader_template(REINFORCEMENT_ID, "Monster", no_minions));
+    world
+        .data
+        .npc_data
+        .insert_for_test(leader_template(REINFORCEMENT_ID, "Monster", no_minions));
     world.data.npc_data.insert_for_test(leader_template(
         LEADER_ID,
         "Monster",
@@ -63,10 +65,8 @@ fn minion_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         }],
     ));
     world.id_pool = 0x2200_0000..0x2200_1000;
-    // `add_test_npc` hand-places the leader at `NPC_OID`, which is exactly
-    // `FIRST_NPC_OBJECT_ID` — i.e. the next id the runtime allocator will hand
-    // out. Minions spawn through that allocator, so without this the first
-    // minion overwrites the leader's own entity.
+    // The test leader uses the first id that the allocator would give out. Without this,
+    // the first minion would replace the leader.
     world.next_npc_object_id = LEADER_OID + 1;
     (world, db, l)
 }
@@ -151,8 +151,7 @@ fn minions_spawn_near_the_leader() {
     let (mut world, _db, _l) = minion_world();
     place_leader(&mut world, LEADER_ID);
 
-    // Leader is at the origin; Java's placement keeps the escort within
-    // roughly `offset` (200) plus the collision allowance.
+    // Minions spawn within about 200 units of the leader, plus the collision radius.
     for oid in minions_of(&mut world, LEADER_OID) {
         let p = world
             .objects
@@ -202,8 +201,7 @@ fn a_dead_leader_spawns_nothing() {
 
 #[test]
 fn an_ordinary_leaders_minion_does_not_come_back() {
-    // Java: `respawnTime < 0 ? (isRaid ? cfg : 0) : respawnTime` — a non-raid
-    // leader's minions are gone for good.
+    // Without a respawn time of their own, only the minions of a raid boss respawn.
     let (mut world, _db, _l) = minion_world();
     place_leader(&mut world, LEADER_ID);
     let victim = minions_of(&mut world, LEADER_OID)[0];
@@ -251,8 +249,8 @@ fn a_raid_leaders_minion_returns_after_the_configured_delay() {
 
 #[test]
 fn a_custom_zero_override_beats_the_raid_default() {
-    // `CustomMinionsRespawnTime` entries with 0 (25605..25608 on this dist)
-    // mean "never respawn" even though the leader is a raid boss.
+    // A `CustomMinionsRespawnTime` of 0 means that the minion never respawns, even for a
+    // raid boss.
     let (mut world, _db, _l) = minion_world();
     world
         .cfg
@@ -348,7 +346,11 @@ fn an_ordinary_leaders_escort_leaves_when_it_does_not_fight() {
     combat::npc_receive_damage(&mut world, fighter, PLAYER, 10.0, true);
 
     combat::npc_receive_damage(&mut world, LEADER_OID, PLAYER, 5000.0, true);
-    assert_eq!(minions_of(&mut world, LEADER_OID).len(), 3, "C4 checks every 20 s");
+    assert_eq!(
+        minions_of(&mut world, LEADER_OID).len(),
+        3,
+        "C4 checks every 20 s"
+    );
     let idle: Vec<i32> = minions_of(&mut world, LEADER_OID)
         .into_iter()
         .filter(|&oid| oid != fighter)
@@ -430,7 +432,7 @@ fn attacking_a_minion_pulls_in_the_leader_and_the_pack() {
 
 #[test]
 fn attacking_the_leader_aggros_the_pack_harder_than_hitting_a_minion() {
-    // Java: aggro is 10 when the leader was struck, 1 when a minion was.
+    // The aggro is 10 when the leader was hit and 1 when a minion was hit.
     let (mut world, _db, _l) = minion_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     place_leader(&mut world, LEADER_ID);
@@ -489,8 +491,7 @@ fn a_raid_leader_multiplies_the_pack_aggro() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Target switching (CT_0 `thinkAttack`'s "BOSS/Raid Minion Target Reconsider").
+// Raid bosses and their minions change targets.
 
 fn rolls_left(world: &World) -> usize {
     world.forced_rolls.borrow().len()
@@ -579,7 +580,12 @@ fn a_raid_minion_rolls_for_a_switch_every_minion_chaos_time() {
 fn add_two_line_group(world: &mut World, picks_one_line: bool) -> usize {
     use crate::data::spawn_data::{Territory, ZoneForm};
     let area = |max_x: i32| Territory {
-        form: ZoneForm::Cuboid { x1: 0, x2: max_x, y1: 0, y2: 1000 },
+        form: ZoneForm::Cuboid {
+            x1: 0,
+            x2: max_x,
+            y1: 0,
+            y2: 1000,
+        },
         min_z: -500,
         max_z: 500,
     };
@@ -662,12 +668,14 @@ fn a_random_spawn_point_has_ground_within_the_heights_of_its_area() {
         let mut spawned = 0;
         world
             .objects
-            .for_each_mut::<(&Npc, &crate::model::components::space::Position)>(|(npc, position)| {
-                if npc.spawn_template == Some(spawn_idx) {
-                    spawned += 1;
-                    assert!(heights.contains(&position.z), "{boss_id}: {position:?}");
-                }
-            });
+            .for_each_mut::<(&Npc, &crate::model::components::space::Position)>(
+                |(npc, position)| {
+                    if npc.spawn_template == Some(spawn_idx) {
+                        spawned += 1;
+                        assert!(heights.contains(&position.z), "{boss_id}: {position:?}");
+                    }
+                },
+            );
         assert_eq!(spawned, 50);
     }
 }
@@ -677,7 +685,9 @@ fn add_caller_with_reinforcements(world: &mut World, leave_when_caller_returns: 
     let spawn_idx = add_spawn_line(world, MINION_ID, 60);
     let template = &mut world.data.spawn_data.spawns[spawn_idx];
     template.ai = Some("CallsReinforcements".into());
-    template.parameters.insert("caller".into(), MINION_ID.to_string());
+    template
+        .parameters
+        .insert("caller".into(), MINION_ID.to_string());
     template.parameters.insert(
         "reinforcementsLeaveWhenCallerReturns".into(),
         leave_when_caller_returns.to_string(),
@@ -698,13 +708,25 @@ fn a_killed_caller_brings_reinforcements_once() {
         let (mut world, _db, _l) = minion_world();
         let spawn_idx = add_caller_with_reinforcements(&mut world, leave_when_caller_returns);
         crate::game_loop::npc::spawn_all(&mut world);
-        assert_eq!(npcs_of_spawn(&mut world, spawn_idx).len(), 1, "only the caller at first");
+        assert_eq!(
+            npcs_of_spawn(&mut world, spawn_idx).len(),
+            1,
+            "only the caller at first"
+        );
 
         for _ in 0..2 {
             let caller = world.npcs_by_id[&MINION_ID].iter().copied().next().unwrap();
-            world.objects.get_component_mut::<Vitals>(&caller).unwrap().dead = true;
+            world
+                .objects
+                .get_component_mut::<Vitals>(&caller)
+                .unwrap()
+                .dead = true;
             crate::game_loop::npc::handle_npc_decay(&mut world, caller);
-            assert_eq!(npcs_of_spawn(&mut world, spawn_idx).len(), 2, "topped up to two");
+            assert_eq!(
+                npcs_of_spawn(&mut world, spawn_idx).len(),
+                2,
+                "topped up to two"
+            );
 
             crate::game_loop::npc::handle_npc_respawn(&mut world, spawn_idx, 0, 0);
             let standing = if leave_when_caller_returns { 1 } else { 3 };

@@ -1,12 +1,11 @@
-//! Pursuit of Clan Ambition! (503) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00503_PursuitOfClanAmbition/Q00503_PursuitOfClanAmbition.java`.
+//! Quest 503: Pursuit of Clan Ambition!
 //!
-//! The leader of a level-4 clan earns the Seal of Aspiration (for clan
-//! level 5) from Sir Gustav Athebaldt in three parts: the wyrm and drake
-//! eggs for Martien (cond 1–3), Balthazar's Titan's powerstones (4–6), and
-//! the Imperial Tomb's Scepter of Judgment through Sir Eric Rodemai and Cleo
-//! (7–12). Members' kills count for the leader when the leader is near; the
-//! items always go to the leader.
+//! The leader of a level 4 clan earns the Seal of Aspiration, which raises the clan to
+//! level 5, from Sir Gustav Athebaldt. The quest has three parts: the wyrm and drake eggs
+//! for Martien (conditions 1 to 3), Balthazar's Titan's powerstones (4 to 6), and the
+//! Scepter of Judgment from the Imperial Tomb through Sir Eric Rodemai and Cleo (7 to 12).
+//!
+//! Kills of the members count when the leader is near. The items always go to the leader.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -41,7 +40,7 @@ const TELEPORT_1: (i32, i32, i32) = (179520, 6464, -2706);
 const TELEPORT_2: (i32, i32, i32) = (171104, 6496, -2706);
 // Skill
 const DARK_HEAL_SKILL: i32 = 4080;
-/// The Gravekeeper's Dark Heal reuse (Java's 60000 ms), in 100 ms ticks.
+/// The Gravekeeper casts Dark Heal at most once every 60 seconds.
 const DARK_HEAL_REUSE_TICKS: u64 = 600;
 // First part items
 const GUSTAVS_1ST_LETTER: i32 = 3866;
@@ -64,7 +63,7 @@ const IMPERIAL_KEY: i32 = 3847;
 // Final item
 const SEAL_OF_ASPIRATION: i32 = 3870;
 
-/// Java's `DROPLIST`: npcId, cond, max count, chance (of 1,000,000), item.
+/// NPC id, condition, maximum count, chance out of 1,000,000, item.
 const DROPLIST: [(i32, i32, i64, f64, i32); 5] = [
     (THUNDER_WYRM, 2, 10, 500_000.0, THUNDER_WYRM_EGG),
     (THUNDER_WYRM_HOLD, 2, 10, 500_000.0, THUNDER_WYRM_EGG),
@@ -78,8 +77,8 @@ const CORPSE_LEAVES: &str = "corpse_leaves";
 
 pub struct Q00503PursuitOfClanAmbition;
 
-/// The clan leader's (state, cond) through `getClanLeaderQuestState`;
-/// `None` when that is null.
+/// The state and condition of the clan leader's quest. `None` if there is no leader nearby
+/// with this quest.
 fn leader_state(ctx: &mut QuestCtx) -> Option<(u8, i32)> {
     let leader = ctx.clan_leader_quest_holder()?;
     let me = ctx.retarget(leader);
@@ -107,9 +106,14 @@ fn give_seal(ctx: &mut QuestCtx) {
     ctx.finish_quest_to_clan();
 }
 
-/// `addSpawn(id, npc.getX(), npc.getY(), npc.getZ(), npc.getHeading(),
-/// randomOffset, despawn)` at `at_oid`.
-fn spawn_at(ctx: &mut QuestCtx, npc_id: i32, at_oid: i32, random_offset: bool, despawn_ms: u64) -> Option<i32> {
+/// Spawns an NPC at the place of `at_oid`.
+fn spawn_at(
+    ctx: &mut QuestCtx,
+    npc_id: i32,
+    at_oid: i32,
+    random_offset: bool,
+    despawn_ms: u64,
+) -> Option<i32> {
     let (x, y, z) = ctx.npc_xyz(at_oid)?;
     let heading = ctx.npc_heading(at_oid);
     ctx.add_spawn(npc_id, x, y, z, heading, random_offset, despawn_ms)
@@ -231,10 +235,9 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
                     ctx.take_items(GUSTAVS_1ST_LETTER, -1);
                     ctx.set_cond(2, false);
                     ctx.set_var("kurt", "0");
-                    // Java hands the members this very state object first, so
-                    // they see the cond and var above; here they get a copy,
-                    // taken once those are set. The members' own cond is
-                    // never read: their pages go by the leader's.
+                    // Each member gets a copy of the leader's quest, so it must be made
+                    // after the condition and variable are set. The members' own condition
+                    // is never read, because their pages follow the leader's.
                     ctx.set_quest_to_clan_members();
                 }
             }
@@ -310,16 +313,24 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
                     ctx.set_cond(9, false);
                     ctx.npc_say_text("Blood and honor!");
                     let heading = ctx.npc_heading(ctx.npc);
-                    if let Some(sister1) = ctx.add_spawn(KALIS, 160665, 21209, -3710, heading, false, 180_000) {
+                    if let Some(sister1) =
+                        ctx.add_spawn(KALIS, 160665, 21209, -3710, heading, false, 180_000)
+                    {
                         ctx.broadcast_npc_text(sister1, "Ambition and power!");
                     }
-                    if let Some(sister2) = ctx.add_spawn(ATHREA, 160665, 21291, -3710, heading, false, 180_000) {
+                    if let Some(sister2) =
+                        ctx.add_spawn(ATHREA, 160665, 21291, -3710, heading, false, 180_000)
+                    {
                         ctx.broadcast_npc_text(sister2, "War and death!");
                     }
                 }
             }
             "OPEN" => {
-                if !leader || !ctx.is_started() || ctx.cond() != 10 || ctx.has_quest_items(&[SCEPTER_OF_JUDGMENT]) {
+                if !leader
+                    || !ctx.is_started()
+                    || ctx.cond() != 10
+                    || ctx.has_quest_items(&[SCEPTER_OF_JUDGMENT])
+                {
                     htmltext = "30765-02.htm".into();
                 } else if ctx.quest_items_count(IMPERIAL_KEY) < 6 {
                     htmltext = "30765-03a.htm".into();
@@ -345,12 +356,16 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
         let leader_st = leader_state(ctx);
         let leader = ctx.is_clan_leader();
         let leader_started = leader_st.is_some_and(|(s, _)| s == state::STARTED);
-        if ctx.npc_id == IMPERIAL_COFFER && !leader && leader_started && leader_st.is_some_and(|(_, c)| c == 10) {
+        if ctx.npc_id == IMPERIAL_COFFER
+            && !leader
+            && leader_started
+            && leader_st.is_some_and(|(_, c)| c == 10)
+        {
             return Some("30765-02.htm".into());
         }
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
-        // The quest used to close for good, but the next clan needs a seal too.
+        // The quest can be taken again, because the player's next clan needs a seal too.
         if ctx.is_completed() {
             ctx.set_state(state::CREATED);
         }
@@ -402,7 +417,7 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
             return;
         }
         let hp_percent = ctx.npc_hp_ratio() * 100.0;
-        // `getInt(key, 100)`: the vars set here are never 0, so 0 is unset.
+        // These variables are never set to 0, so 0 means they are not set.
         let or_100 = |v: i32| if v == 0 { 100 } else { v };
         let last_spawn_trigger = or_100(ctx.npc_var_int("lastSpawnTrigger"));
         for threshold in [80, 40, 20] {
@@ -425,9 +440,8 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
                 break;
             }
         }
-        // Dark Heal on itself, at most once a minute. The cast refuses an
-        // unknown skill, a busy caster, a disabled skill and a missing MP/HP
-        // cost, which are Java's other conditions.
+        // Casts Dark Heal on itself, at most once a minute. The cast itself checks
+        // everything else, such as the MP.
         let now = ctx.world_tick();
         let last_cast = u64::try_from(ctx.npc_var_int("lastDarkHealCast")).unwrap_or(0);
         if now.saturating_sub(last_cast) >= DARK_HEAL_REUSE_TICKS || last_cast == 0 {
@@ -439,9 +453,7 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // `getClanLeaderQuestState` already requires the leader within
-        // `AltPartyRange` (1500) of the monster, which is Java's distance
-        // check below too.
+        // The leader is already known to be within `AltPartyRange` of the monster.
         let Some(leader) = ctx.clan_leader_quest_holder() else {
             return;
         };
@@ -453,7 +465,7 @@ impl QuestScript for Q00503PursuitOfClanAmbition {
     }
 }
 
-/// `onKill` with the ctx pointed at the clan leader.
+/// A kill, with the clan leader as the acting player.
 fn leader_kill(ctx: &mut QuestCtx) {
     let npc_id = ctx.npc_id;
     let npc = ctx.npc;
@@ -461,10 +473,11 @@ fn leader_kill(ctx: &mut QuestCtx) {
     let tomb_open = cond == 10 && !ctx.has_quest_items(&[SCEPTER_OF_JUDGMENT]);
     match npc_id {
         IMPERIAL_GRAVEKEEPER => {
-            if tomb_open
-                && let Some(coffer) = spawn_at(ctx, IMPERIAL_COFFER, npc, true, 180_000)
-            {
-                ctx.broadcast_npc_text(coffer, "Curse of the gods on the one that defiles the property of the empire!");
+            if tomb_open && let Some(coffer) = spawn_at(ctx, IMPERIAL_COFFER, npc, true, 180_000) {
+                ctx.broadcast_npc_text(
+                    coffer,
+                    "Curse of the gods on the one that defiles the property of the empire!",
+                );
             }
         }
         GRAVE_GUARD => {
@@ -512,7 +525,7 @@ fn leader_kill(ctx: &mut QuestCtx) {
     }
 }
 
-/// `onTalk` for a started quest (or a member whose leader's quest is).
+/// The pages while the player's quest, or that of their clan leader, is started.
 fn started_talk(ctx: &mut QuestCtx, leader: bool, cond: i32, member_cond: i32) -> Option<String> {
     let page = match ctx.npc_id {
         SIR_GUSTAV_ATHEBALDT => {
@@ -606,7 +619,9 @@ fn started_talk(ctx: &mut QuestCtx, leader: bool, cond: i32, member_cond: i32) -
                         }
                     }
                     5 => {
-                        if ctx.quest_items_count(TITANS_POWERSTONE) > 9 && ctx.quest_items_count(NEBULITE_CRYSTALS) > 9 {
+                        if ctx.quest_items_count(TITANS_POWERSTONE) > 9
+                            && ctx.quest_items_count(NEBULITE_CRYSTALS) > 9
+                        {
                             ctx.take_items(TITANS_POWERSTONE, -1);
                             ctx.take_items(NEBULITE_CRYSTALS, -1);
                             ctx.take_items(BROOCH_OF_THE_MAGPIE, -1);

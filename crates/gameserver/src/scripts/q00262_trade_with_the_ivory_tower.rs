@@ -1,5 +1,4 @@
-//! Trade with the Ivory Tower (262) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00262_TradeWithTheIvoryTower/Q00262_TradeWithTheIvoryTower.java`.
+//! Quest 262: Trade with the Ivory Tower.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -50,7 +49,12 @@ impl QuestScript for Q00262TradeWithTheIvoryTower {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < 8 { "30137-01.htm" } else { "30137-02.htm" }.into();
+                htmltext = if ctx.player_level() < 8 {
+                    "30137-01.htm"
+                } else {
+                    "30137-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 if ctx.quest_items_count(FUNGUS_SAC) < 10 {

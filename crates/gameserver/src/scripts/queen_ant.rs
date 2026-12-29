@@ -85,7 +85,6 @@ struct StrikeTarget {
     timeout_tick: u64,
 }
 
-/// `spawnBoss`.
 pub(crate) fn on_boss_spawned(world: &mut World, queen: i32) {
     let Some(mut ctx) = QuestCtx::for_npc(world, queen, QueenAnt.name()) else {
         return;
@@ -98,8 +97,6 @@ pub(crate) fn on_boss_spawned(world: &mut World, queen: i32) {
     ctx.world.queen_ant_larva = ctx.add_spawn(LARVA, x, y, z, heading, false, 0);
 }
 
-/// CT_0 calls this too, but there it moves nobody: the zone of the nest is
-/// disabled in the datapack, and a disabled zone knows no players.
 fn move_players_out_of_nest(ctx: &mut QuestCtx) {
     let (x, y, z) = if ctx.roll(100) < 33 {
         OUTSIDE_NEST[0]
@@ -150,7 +147,7 @@ fn send_nurses_to_heal(ctx: &mut QuestCtx) {
     }
 }
 
-/// `useMagic`: the nurse walks to the patient when they are too far away.
+/// The nurse walks to the patient when they are too far away.
 fn heal(ctx: &mut QuestCtx, nurse: i32, patient: i32, skill: i32) {
     if within_2d(ctx.world, nurse, patient, NURSE_HEAL_RANGE) {
         cast::do_cast(ctx.world, nurse, Some(patient), skill, 1);

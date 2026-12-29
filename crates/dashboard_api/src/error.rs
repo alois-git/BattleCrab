@@ -22,10 +22,9 @@ pub enum ApiError {
     #[error("username is already taken")]
     LoginTaken,
 
-    /// Yes, this lets someone probe which addresses are registered. So does
-    /// `LoginTaken`, and the alternative — "check your inbox" for an address
-    /// that already has an account — strands users who forgot they signed up.
-    /// The password-reset flow stays non-enumerating; this one does not.
+    /// This tells anyone who asks that the address is registered. The alternative, "check
+    /// your inbox", would leave users stuck who forgot that they signed up. The password
+    /// reset never tells.
     #[error("an account already exists for that email address")]
     EmailTaken,
 
@@ -40,9 +39,8 @@ pub enum ApiError {
     #[error("registration is currently disabled")]
     RegistrationDisabled,
 
-    /// Authenticated, but not allowed to do this — the admin gate, and the
-    /// peer-protection rule (an admin cannot touch an account at or above their
-    /// own level).
+    /// The user is logged in but cannot do this: they are not an admin, or the other
+    /// account has the same level or a higher one.
     #[error("you don't have permission to do that")]
     Forbidden,
 
@@ -63,17 +61,16 @@ pub enum ApiError {
     #[error("please complete the captcha and try again")]
     CaptchaRequired,
 
-    /// A captcha token was sent but did not verify — stale, mangled, replayed,
-    /// or siteverify was unreachable (we fail closed; the split lives in logs).
+    /// The captcha is wrong, too old or used already, or Cloudflare could not be reached.
+    /// The log says which.
     #[error("captcha verification failed, please try again")]
     CaptchaFailed,
 
     #[error("this link is invalid or has expired")]
     InvalidToken,
 
-    /// A feature that is switched off or could not start — server
-    /// monitoring when `MonitorTargets` is empty. 503 rather than 404, so a
-    /// client can tell "off" from "no such route".
+    /// The feature is off or could not start, such as the monitoring without
+    /// `MonitorTargets`. The 503 tells the client that the address itself is right.
     #[error("{0}")]
     Unavailable(&'static str),
 
@@ -94,7 +91,7 @@ pub mod anyhow_lite {
 
 impl From<models::sea_orm::DbErr> for ApiError {
     fn from(e: models::sea_orm::DbErr) -> Self {
-        // The message is logged, never returned — it can carry SQL and paths.
+        // The message is only logged, because it can contain SQL and paths.
         tracing::error!("database error: {e}");
         ApiError::Internal(anyhow_lite::Error("database error".into()))
     }
@@ -113,7 +110,7 @@ impl From<crate::turnstile::CaptchaError> for ApiError {
 
 impl From<sqlx::Error> for ApiError {
     fn from(e: sqlx::Error) -> Self {
-        // The message is logged, never returned — it can carry SQL and paths.
+        // The message is only logged, because it can contain SQL and paths.
         tracing::error!("database error: {e}");
         ApiError::Internal(anyhow_lite::Error("database error".into()))
     }

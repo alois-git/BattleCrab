@@ -1,7 +1,4 @@
-//! Asamah AI — CT_0 port of
-//! `dist/game/data/scripts/ai/others/Asamah/Asamah.java`.
-//!
-//! The Elroki trader (32115) only deals with those who finished Q111
+//! Asamah (32115), the Elroki trader, only deals with players who finished quest 111,
 //! Elrokian Hunter's Proof.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -36,6 +33,13 @@ impl QuestScript for Asamah {
         matches!(event, "32115-03.htm" | "32115-04.htm").then(|| event.to_string())
     }
     fn on_first_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        Some(if ctx.other_quest_completed("Q00111_ElrokianHuntersProof") { "32115-01.htm" } else { "32115-02.htm" }.into())
+        Some(
+            if ctx.other_quest_completed("Q00111_ElrokianHuntersProof") {
+                "32115-01.htm"
+            } else {
+                "32115-02.htm"
+            }
+            .into(),
+        )
     }
 }

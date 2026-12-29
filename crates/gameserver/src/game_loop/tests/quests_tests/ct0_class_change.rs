@@ -1,12 +1,11 @@
-//! Tests of the CT_0 first class-change quests (Q402–Q418). Same patterns as
-//! `ct0_q222_q263.rs`: real bypasses, pages compared with the shipped files.
+//! Tests of the quests for the first class change (402 to 418).
 
 use super::ct0_q222_q263::{
     event_page, give, quest_rows, said, set_level, setup, talk_and_click, talk_page,
 };
 use super::*;
 
-/// The `PlayerClass` ordinals the gates check.
+/// The class ids that the quests check.
 const FIGHTER: i32 = 0;
 const KNIGHT: i32 = 4;
 const MAGE: i32 = 10;
@@ -33,9 +32,7 @@ fn has_social_action(pkts: &[Vec<u8>]) -> bool {
         .any(|p| p[0] == server_packets::opcodes::SOCIAL_ACTION)
 }
 
-// ---------------------------------------------------------------------------
 // Q402 Path to a Human Knight
-// ---------------------------------------------------------------------------
 
 const Q402: &str = "Q00402_PathOfTheHumanKnight";
 const SWORD_OF_RITUAL: i32 = 1161;
@@ -137,7 +134,7 @@ fn q00402_six_coins_finish_on_talk() {
     assert!(quest_of(&w, PLAYER, Q402).is_none());
 }
 
-/// The Undead Priest drops a crucifix on `getRandom(10) < 5`, up to 12.
+/// The Undead Priest drops a crucifix with a 50 % chance, up to 12.
 #[test]
 fn q00402_undead_priest_drop_chance() {
     let (mut w, mut rx, n) = setup(19, &q402_items(), &[30417, 30289]);
@@ -158,9 +155,7 @@ fn q00402_undead_priest_drop_chance() {
     assert_eq!(item_count(&w, PLAYER, 1163), 1, "2nd Coin of Lords");
 }
 
-// ---------------------------------------------------------------------------
 // Q403 Path to a Rogue
-// ---------------------------------------------------------------------------
 
 const Q403: &str = "Q00403_PathOfTheRogue";
 const ROGUE: i32 = 7;
@@ -202,7 +197,11 @@ fn q00403_full_path() {
     talk_page!(w, rx, n[1], Q403, "30425-01.htm");
     event_page!(w, rx, n[1], Q403, "30425-05.htm", "30425-05.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q403), Some(2));
-    assert_eq!(item_count(&w, PLAYER, 1180), 0, "Neti keeps Bezique's letter");
+    assert_eq!(
+        item_count(&w, PLAYER, 1180),
+        0,
+        "Neti keeps Bezique's letter"
+    );
 
     // Bare-handed kills drop nothing and never reach the roll.
     kill_with(&mut w, 20054, &[0]);
@@ -243,9 +242,7 @@ fn q00403_full_path() {
     assert!(quest_of(&w, PLAYER, Q403).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q404 Path to a Human Wizard
-// ---------------------------------------------------------------------------
 
 const Q404: &str = "Q00404_PathOfTheHumanWizard";
 const WIZARD: i32 = 11;
@@ -274,7 +271,6 @@ fn q00404_gates_on_first_talk() {
     talk_page!(w, rx, n[0], Q404, "30391-03.htm");
 }
 
-/// Parina → Salamander → Sylph → Lizardman → Undine → Snake → Parina.
 #[test]
 fn q00404_four_elements() {
     let (mut w, mut rx, n) = setup(
@@ -338,9 +334,7 @@ fn q00404_four_elements() {
     assert!(quest_of(&w, PLAYER, Q404).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q405 Path to a Cleric
-// ---------------------------------------------------------------------------
 
 const Q405: &str = "Q00405_PathOfTheCleric";
 const CLERIC: i32 = 15;
@@ -409,9 +403,7 @@ fn q00405_three_books_then_lionel_and_gallint() {
     assert!(quest_of(&w, PLAYER, Q405).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q406 Path to an Elven Knight
-// ---------------------------------------------------------------------------
 
 const Q406: &str = "Q00406_PathOfTheElvenKnight";
 const ELVEN_FIGHTER: i32 = 18;
@@ -474,9 +466,7 @@ fn q00406_topaz_and_emerald() {
     assert!(quest_of(&w, PLAYER, Q406).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q407 Path to an Elven Scout
-// ---------------------------------------------------------------------------
 
 const Q407: &str = "Q00407_PathOfTheElvenScout";
 const ELVEN_SCOUT: i32 = 22;
@@ -544,9 +534,7 @@ fn q00407_torn_letters_and_the_rusted_key() {
     assert!(quest_of(&w, PLAYER, Q407).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q408 Path to an Elven Wizard
-// ---------------------------------------------------------------------------
 
 const Q408: &str = "Q00408_PathOfTheElvenWizard";
 const ELVEN_MAGE: i32 = 25;
@@ -592,7 +580,6 @@ fn q00408_three_errands() {
     assert_eq!(item_count(&w, PLAYER, 1229), 1, "Fertility Peridot");
     talk_page!(w, rx, rosella, Q408, "30414-11.htm");
 
-    // Ruby: Rosella's letter → Greenis's charm → 5 red down → ruby.
     event_page!(w, rx, rosella, Q408, "30414-07.htm", "30414-07.htm");
     talk_page!(w, rx, rosella, Q408, "30414-08.htm");
     talk_page!(w, rx, greenis, Q408, "30157-01.htm");
@@ -607,7 +594,6 @@ fn q00408_three_errands() {
     assert_eq!(item_count(&w, PLAYER, 1220), 1, "Magical Powers Ruby");
     event_page!(w, rx, rosella, Q408, "30414-07.htm", "30414-10.htm");
 
-    // Aquamarine: apple → Thalia's sap → 5 gold leaves → aquamarine.
     event_page!(w, rx, rosella, Q408, "30414-14.htm", "30414-14.htm");
     talk_page!(w, rx, thalia, Q408, "30371-01.htm");
     event_page!(w, rx, thalia, Q408, "30371-02.htm", "30371-02.htm");
@@ -617,7 +603,6 @@ fn q00408_three_errands() {
     talk_page!(w, rx, thalia, Q408, "30371-04.htm");
     assert_eq!(item_count(&w, PLAYER, 1221), 1, "Pure Aquamarine");
 
-    // Amethyst: Immortal Love → Northwind's potpourri → 2 amethysts.
     event_page!(w, rx, rosella, Q408, "30414-18.htm", "30414-18.htm");
     talk_page!(w, rx, northwind, Q408, "30423-01.htm");
     kill_with(&mut w, 20047, &[3]);
@@ -629,9 +614,7 @@ fn q00408_three_errands() {
     assert!(quest_of(&w, PLAYER, Q408).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q409 Path to an Elven Oracle
-// ---------------------------------------------------------------------------
 
 const Q409: &str = "Q00409_PathOfTheElvenOracle";
 const ORACLE: i32 = 29;
@@ -686,7 +669,9 @@ fn q00409_lizardmen_and_tamato() {
     seed_started(&mut w, OTHER, Q409, 2);
     bypass_from_open_page(&mut w, 2, &format!("npc_{allana}_Script {Q409}"));
     bypass_from_open_page(&mut w, 2, &format!("Script {Q409} spawn_lizards"));
-    let others_lizardmen: Vec<i32> = [27032, 27033, 27034].map(|id| npcs_of(&mut w, id)[1]).into();
+    let others_lizardmen: Vec<i32> = [27032, 27033, 27034]
+        .map(|id| npcs_of(&mut w, id)[1])
+        .into();
     assert_eq!(others_lizardmen.len(), 3);
     for lizardman in others_lizardmen {
         npc::despawn_npc_by_oid(&mut w, lizardman);
@@ -696,7 +681,13 @@ fn q00409_lizardmen_and_tamato() {
         let lizardman = npcs_of(&mut w, id)[0];
         npc::despawn_npc_by_oid(&mut w, lizardman);
     }
-    talk_and_click(&mut w, &mut rx, allana, Q409, &["30424-08.htm", "spawn_lizards"]);
+    talk_and_click(
+        &mut w,
+        &mut rx,
+        allana,
+        Q409,
+        &["30424-08.htm", "spawn_lizards"],
+    );
     assert_eq!(npcs_of(&mut w, 27032).len(), 1);
     talk_page!(w, rx, manuel, Q409, "30293-09.htm");
     kill_with(&mut w, 27033, &[]);
@@ -706,7 +697,13 @@ fn q00409_lizardmen_and_tamato() {
     talk_page!(w, rx, allana, Q409, "30424-02.htm");
     talk_page!(w, rx, perrin, Q409, "30428-01.htm");
     event_page!(w, rx, perrin, Q409, "30428-06.htm", "30428-06.htm");
-    talk_and_click(&mut w, &mut rx, perrin, Q409, &["30428-03.htm", "30428-06.htm"]);
+    talk_and_click(
+        &mut w,
+        &mut rx,
+        perrin,
+        Q409,
+        &["30428-03.htm", "30428-06.htm"],
+    );
     assert_eq!(npcs_of(&mut w, 27035).len(), 1, "one Tamil at a time");
     kill_with(&mut w, 27035, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q409), Some(5));
@@ -718,9 +715,7 @@ fn q00409_lizardmen_and_tamato() {
     assert!(quest_of(&w, PLAYER, Q409).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q410 Path to a Palus Knight
-// ---------------------------------------------------------------------------
 
 const Q410: &str = "Q00410_PathOfThePalusKnight";
 const DARK_FIGHTER: i32 = 31;
@@ -783,9 +778,7 @@ fn q00410_skulls_silk_and_carapace() {
     assert!(quest_of(&w, PLAYER, Q410).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q411 Path to an Assassin
-// ---------------------------------------------------------------------------
 
 const Q411: &str = "Q00411_PathOfTheAssassin";
 const ASSASSIN: i32 = 35;
@@ -843,9 +836,7 @@ fn q00411_molars_and_shilens_tears() {
     assert!(quest_of(&w, PLAYER, Q411).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q412 Path to a Dark Wizard
-// ---------------------------------------------------------------------------
 
 const Q412: &str = "Q00412_PathOfTheDarkWizard";
 const DARK_MAGE: i32 = 38;
@@ -921,9 +912,7 @@ fn q00412_three_seeds() {
     assert!(quest_of(&w, PLAYER, Q412).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q413 Path to a Shillien Oracle
-// ---------------------------------------------------------------------------
 
 const Q413: &str = "Q00413_PathOfTheShillienOracle";
 const SHILLIEN_ORACLE: i32 = 42;
@@ -984,9 +973,7 @@ fn q00413_runes_and_ashen_bones() {
     assert!(quest_of(&w, PLAYER, Q413).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q414 Path to an Orc Raider
-// ---------------------------------------------------------------------------
 
 const Q414: &str = "Q00414_PathOfTheOrcRaider";
 const ORC_FIGHTER: i32 = 44;
@@ -1076,7 +1063,13 @@ fn q00414_tazeer_ending() {
     give(&mut w, 1579, 1); // Goblin dwelling map
     give(&mut w, 1580, 10);
     talk_and_click(&mut w, &mut rx, karukia, Q414, &["30570-07b.htm"]);
-    talk_and_click(&mut w, &mut rx, tazeer, Q414, &["31978-02.htm", "31978-03.htm"]);
+    talk_and_click(
+        &mut w,
+        &mut rx,
+        tazeer,
+        Q414,
+        &["31978-02.htm", "31978-03.htm"],
+    );
     assert_eq!(item_count(&w, PLAYER, 1590), 1, "Karukia's report");
     assert_eq!(quest_cond(&w, PLAYER, Q414), Some(6));
     kill_with(&mut w, 27320, &[5]);
@@ -1086,9 +1079,7 @@ fn q00414_tazeer_ending() {
     assert!(quest_of(&w, PLAYER, Q414).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q415 Path to a Monk
-// ---------------------------------------------------------------------------
 
 const Q415: &str = "Q00415_PathOfTheOrcMonk";
 const ORC_MONK: i32 = 47;
@@ -1224,9 +1215,7 @@ fn q00415_the_aren_and_moira_ending() {
     assert!(quest_of(&w, PLAYER, Q415).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q416 Path to an Orc Shaman
-// ---------------------------------------------------------------------------
 
 const Q416: &str = "Q00416_PathOfTheOrcShaman";
 const ORC_MAGE: i32 = 49;
@@ -1283,8 +1272,8 @@ fn q00416_class_and_level_gates() {
     event_page!(w, rx, n[0], Q416, "30585-05.htm", "30585-04.htm");
 }
 
-/// Umos's ending, which CT_0 never lets finish: grizzly blood, the Duda-Mara spirit's net and a Durka
-/// Spirit that the parasites summon.
+/// Umos's ending: grizzly blood, the net of the Duda-Mara spirit and a Durka Spirit that
+/// the parasites summon.
 #[test]
 fn q00416_umos_ending() {
     let (mut w, mut rx, n) = q416_at_cond_4(&[30502, 30593]);
@@ -1359,9 +1348,7 @@ fn q00416_moira_ending() {
     assert!(quest_of(&w, PLAYER, Q416).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q417 Path to become a Scavenger
-// ---------------------------------------------------------------------------
 
 const Q417: &str = "Q00417_PathOfTheScavenger";
 const DWARVEN_FIGHTER: i32 = 53;
@@ -1419,16 +1406,36 @@ fn q00417_full_path_through_raut() {
     assert_eq!(item_count(&w, PLAYER, 1649), 1, "Zimenf's potion");
     talk_page!(w, rx, mion, Q417, "30519-05.htm");
     for delivery in 1..=5 {
-        talk_page!(w, rx, zimenf, Q417, if delivery < 3 { "30538-01.htm" } else { "30538-02.htm" });
-        assert_eq!(quest_cond(&w, PLAYER, Q417), Some(if delivery < 3 { 2 } else { 3 }));
+        talk_page!(
+            w,
+            rx,
+            zimenf,
+            Q417,
+            if delivery < 3 {
+                "30538-01.htm"
+            } else {
+                "30538-02.htm"
+            }
+        );
+        assert_eq!(
+            quest_cond(&w, PLAYER, Q417),
+            Some(if delivery < 3 { 2 } else { 3 })
+        );
         if delivery < 5 {
             w.force_rolls([0]);
             talk_and_click(&mut w, &mut rx, mion, Q417, &["30519_2"]);
-            assert_eq!(item_count(&w, PLAYER, 1649), 1, "potion after delivery {delivery}");
+            assert_eq!(
+                item_count(&w, PLAYER, 1649),
+                1,
+                "potion after delivery {delivery}"
+            );
         }
     }
     talk_page!(w, rx, mion, Q417, "30519-15.htm");
-    assert_eq!((quest_cond(&w, PLAYER, Q417), item_count(&w, PLAYER, 1646)), (Some(4), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q417), item_count(&w, PLAYER, 1646)),
+        (Some(4), 1)
+    );
 
     talk_page!(w, rx, toma, Q417, "30556-01.htm");
     for _ in 0..21 {
@@ -1477,11 +1484,18 @@ fn q00417_mion_gives_in_to_refusals() {
     for _ in 0..3 {
         talk_and_click(&mut w, &mut rx, mion, Q417, &["30519-09.htm"]);
     }
-    assert_eq!(quest_cond(&w, PLAYER, Q417), Some(2), "not before three deliveries");
+    assert_eq!(
+        quest_cond(&w, PLAYER, Q417),
+        Some(2),
+        "not before three deliveries"
+    );
     set_quest_cond(&mut w, PLAYER, Q417, 3);
     talk_and_click(&mut w, &mut rx, mion, Q417, &["30519-09.htm"]);
     talk_and_click(&mut w, &mut rx, mion, Q417, &["30519-09.htm"]);
-    assert_eq!((quest_cond(&w, PLAYER, Q417), item_count(&w, PLAYER, 1646)), (Some(4), 1));
+    assert_eq!(
+        (quest_cond(&w, PLAYER, Q417), item_count(&w, PLAYER, 1646)),
+        (Some(4), 1)
+    );
 }
 
 #[test]
@@ -1497,9 +1511,7 @@ fn q00417_yasheni_ending() {
     assert!(quest_of(&w, PLAYER, Q417).is_none());
 }
 
-// ---------------------------------------------------------------------------
 // Q418 Path to an Artisan
-// ---------------------------------------------------------------------------
 
 const Q418: &str = "Q00418_PathOfTheArtisan";
 const ARTISAN: i32 = 56;
@@ -1580,7 +1592,13 @@ fn q00418_klutos_other_answer() {
     for id in [1633, 1634, 1641] {
         give(&mut w, id, 1);
     }
-    talk_and_click(&mut w, &mut rx, n[0], Q418, &["30317-11.htm", "30317-12.htm"]);
+    talk_and_click(
+        &mut w,
+        &mut rx,
+        n[0],
+        Q418,
+        &["30317-11.htm", "30317-12.htm"],
+    );
     assert_eq!(item_count(&w, PLAYER, FINAL_PASS_CERTIFICATE), 1);
 }
 
@@ -1592,19 +1610,54 @@ fn q00418_every_obi_hitchi_ending_finishes() {
     const LOCKIRIN: usize = 3;
     const RYDEL: usize = 4;
     let endings: [(&[&str], usize, &[&str]); 4] = [
-        (&["31963-02.htm", "31963-03.htm"], LOCKIRIN, &["30531-02.htm", "30531-03.htm", "30531-04.htm", "30531-05.htm"]),
-        (&["31963-02.htm", "31963-05.htm"], OBI, &["32052-08.htm", "32052-09.htm", "32052-10.htm", "32052-11.htm"]),
-        (&["31963-06.htm", "31963-07.htm"], RYDEL, &["31956-02.htm", "31956-03.htm", "31956-04.htm"]),
-        (&["31963-06.htm"], HITCHI, &["31963-06.htm", "31963-09.htm", "31963-10.htm"]),
+        (
+            &["31963-02.htm", "31963-03.htm"],
+            LOCKIRIN,
+            &[
+                "30531-02.htm",
+                "30531-03.htm",
+                "30531-04.htm",
+                "30531-05.htm",
+            ],
+        ),
+        (
+            &["31963-02.htm", "31963-05.htm"],
+            OBI,
+            &[
+                "32052-08.htm",
+                "32052-09.htm",
+                "32052-10.htm",
+                "32052-11.htm",
+            ],
+        ),
+        (
+            &["31963-06.htm", "31963-07.htm"],
+            RYDEL,
+            &["31956-02.htm", "31956-03.htm", "31956-04.htm"],
+        ),
+        (
+            &["31963-06.htm"],
+            HITCHI,
+            &["31963-06.htm", "31963-09.htm", "31963-10.htm"],
+        ),
     ];
     for (answers_to_hitchi, judge, answers_to_judge) in endings {
         let (mut w, mut rx, n) = q418_at_cond_2(&[32052, 31963, 30531, 31956]);
         talk_and_click(&mut w, &mut rx, n[0], Q418, &["30527-08b.htm"]);
-        let to_the_story = ["32052-03.htm", "32052-04.htm", "32052-05.htm", "32052-06.htm"];
+        let to_the_story = [
+            "32052-03.htm",
+            "32052-04.htm",
+            "32052-05.htm",
+            "32052-06.htm",
+        ];
         talk_and_click(&mut w, &mut rx, n[OBI], Q418, &to_the_story);
         talk_and_click(&mut w, &mut rx, n[HITCHI], Q418, answers_to_hitchi);
         talk_and_click(&mut w, &mut rx, n[judge], Q418, answers_to_judge);
-        assert_eq!(item_count(&w, PLAYER, FINAL_PASS_CERTIFICATE), 1, "judge {judge}");
+        assert_eq!(
+            item_count(&w, PLAYER, FINAL_PASS_CERTIFICATE),
+            1,
+            "judge {judge}"
+        );
         assert!(quest_of(&w, PLAYER, Q418).is_none());
     }
 }

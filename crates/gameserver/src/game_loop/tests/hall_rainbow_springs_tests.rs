@@ -774,8 +774,6 @@ fn treasure_boxes_drop_letters_and_the_sweepers_clean_up() {
     assert_eq!(npc_count(&mut s.world, rs::SWEEPER), 0);
 }
 
-/// The `//chsiege_*` commands: the hall page, the siege date with CT_0's
-/// checks, the attacker list, and the forward step.
 #[test]
 fn chsiege_commands_drive_a_hall_siege() {
     let mut s = Springs::new(OWNER_CLAN);

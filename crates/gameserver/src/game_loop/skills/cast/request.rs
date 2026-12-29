@@ -1,5 +1,4 @@
-//! The "player clicked a skill" pipeline: the two `RequestMagicSkillUse`
-//! packets and the `use_magic_on` validation gauntlet.
+//! The requests of a player to use a skill, and all checks before the cast starts.
 
 use super::CastOrigin;
 use super::check_skill_reuse;
@@ -22,8 +21,7 @@ use crate::model::skill::target::TargetType;
 use crate::network::client_packets as cp;
 use crate::network::server_packets;
 use crate::world::World;
-/// Port of `clientpackets/RequestMagicSkillUse.runImpl`: parse and hand to
-/// `use_magic`.
+/// Handles `RequestMagicSkillUse`.
 pub(crate) fn handle_request_magic_skill_use(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::combat::RequestMagicSkillUse::read(body) else {
         return;
@@ -31,8 +29,7 @@ pub(crate) fn handle_request_magic_skill_use(world: &mut World, client_id: u32, 
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    // CT_0 `RequestMagicSkillUse`: "Stop if use self-buff (except if on
-    // Boat)" — `setIntentionMoveTo(getLocation())`, here the halt only.
+    // A player who casts a buff on themselves stops walking.
     let self_buff = known_skill_level(world, object_id, pkt.magic_id)
         .and_then(|level| world.data.skill_data.get(pkt.magic_id, level))
         .is_some_and(|s| s.is_continuous && !s.is_debuff && s.target_type == TargetType::Self_);
@@ -49,12 +46,8 @@ pub(crate) fn handle_request_magic_skill_use(world: &mut World, client_id: u32, 
     );
 }
 
-/// Port of `RequestExMagicSkillUseGround` (ex 0x2F): store the aimed world
-/// position (Java `Player._currentSkillWorldPosition` — never cleared, only
-/// overwritten), face it ("normally magicskilluse packet turns char client
-/// side but for these skills, it doesn't"), then enter the normal `useMagic`
-/// path — the `Ground.java` target leg resolves the caster as sentinel from
-/// there.
+/// `RequestExMagicSkillUseGround` (0xD0:0x2F): a player casts a skill at a point on the
+/// ground. The client does not turn the character for these skills, so the server does.
 pub(crate) fn handle_request_magic_skill_use_ground(
     world: &mut World,
     client_id: u32,
@@ -84,8 +77,7 @@ pub(crate) fn handle_request_magic_skill_use_ground(
         );
     }
     if let Some(pos) = maybe_position(world, object_id) {
-        // `Broadcast.toKnownPlayers(player, new ValidateLocation(player))` —
-        // bystanders only, the caster's own client already turned.
+        // The client of the caster has already turned the character.
         broadcast::broadcast_to_others(
             world,
             object_id,
@@ -102,11 +94,8 @@ pub(crate) fn handle_request_magic_skill_use_ground(
     );
 }
 
-/// Port of `Player.useMagic`'s guards + `SkillCaster.castSkill`/
-/// `checkUseConditions`, entered from the packet handler and from the
-/// queued-skill replay (`run_queued_action`). Narrowing: no mute/sit/
-/// fake-death states (none exist), toggles and non-single targeting still
-/// silently ignored.
+/// A player wants to use a skill, by a click or from the queue: checks everything and
+/// starts the cast.
 pub(crate) fn use_magic(
     world: &mut World,
     client_id: u32,
@@ -125,10 +114,8 @@ enum CastSource {
     Item { item_object_id: i32 },
 }
 
-/// `use_magic` with an optional pre-resolved target: the walk-to-cast think
-/// (`player_cast_think`) re-enters here with the intent's snapshotted target
-/// so a mid-walk re-target can't redirect the cast; everything else about the
-/// click is re-validated from scratch.
+/// Like `use_magic`, for a player who first walked into range. The target is then the one
+/// of the original click, even if the player has selected another one since.
 pub(crate) fn use_magic_on(
     world: &mut World,
     client_id: u32,
@@ -141,21 +128,13 @@ pub(crate) fn use_magic_on(
     if !can_use_skills(world, client_id, object_id) {
         return;
     }
-    // Unknown skill → ActionFailed (RequestMagicSkillUse.runImpl).
-    //
-    // Java asks `getKnownSkill`, which is one map holding both the learned
-    // skills and everything granted with `addSkill(…, false)`. This port keeps
-    // the transient grants apart so they cannot be persisted, so the lookup has
-    // to consult both: without the `OptionSkills` fallback an augment's active
-    // skill appears on the bar (it is in the `SkillList`) and then answers
-    // every click with `ActionFailed`.
+    // Skills given by items, for example by an augmented weapon, count as known too.
     let Some(skill_level) = known_skill_level(world, object_id, magic_id) else {
         helpers::send_action_failed(world, client_id);
         return;
     };
-    // An enchanted skill resolves to its sub-level variant (Java's known
-    // skill IS the enchanted instance); the plain instance backs sub 0 and
-    // any sub the data lacks.
+    // An enchanted skill uses the data of its enchant level, or the normal data if there is
+    // none.
     let sub_level = world
         .objects
         .get_component::<crate::model::components::skills::SkillEnchants>(&object_id)
@@ -174,8 +153,7 @@ pub(crate) fn use_magic_on(
     cast_or_walk_into_range(world, client_id, object_id, &skill, forced_target, source);
 }
 
-/// `Player.useMagic(skill, item, false, false)`: casts a skill that belongs to
-/// an item, so the player does not have to know it.
+/// Casts the skill of an item. The player does not have to know the skill.
 pub(crate) fn use_item_skill_on(
     world: &mut World,
     client_id: u32,
@@ -197,12 +175,6 @@ pub(crate) fn use_item_skill_on(
 }
 
 fn can_use_skills(world: &World, client_id: u32, object_id: i32) -> bool {
-    // The dead can't cast (`checkUseConditions` → `isDead`).
-    //
-    // `Creature.isAllSkillsDisabled()` — `_allSkillsDisabled ||
-    // hasBlockActions()`: no casting while stunned/asleep/paralyzed, or while
-    // a script has locked skills outright (an event freeze). Checked before the
-    // skill lookup, like Java's `useMagic` guard order.
     if helpers::is_dead(world, object_id)
         || crate::game_loop::abnormal::all_skills_disabled(world, object_id)
     {
@@ -231,21 +203,18 @@ fn cast_or_walk_into_range(
         CastSource::Item { .. } => (true, false),
     };
 
-    // `Player.useMagic`'s `isOutOfControl()` term. No Interlude skill sets
-    // `canCastWhileDisabled`.
     if crate::game_loop::abnormal::is_control_blocked(world, object_id) {
         helpers::send_action_failed(world, client_id);
         return;
     }
 
-    // Passive → ActionFailed (useMagic); toggles/unsupported targeting are
-    // not castable yet and are consumed silently, same as before.
+    // A passive skill cannot be cast.
     if skill.operate_type == OperateType::Passive {
         helpers::send_action_failed(world, client_id);
         return;
     }
-    // `Player.useMagic`: while fishing only the fishing skills, and Pumping /
-    // Reeling only with a fish on the line (refused before any reuse delay).
+    // A player who is fishing can only use fishing skills, and Pumping and Reeling only
+    // with a fish on the line.
     if let Some((message, action_failed)) =
         crate::game_loop::activities::fishing::refuse_skill(world, object_id, skill)
     {
@@ -255,16 +224,8 @@ fn cast_or_walk_into_range(
         }
         return;
     }
-    // `Player.useMagic`: "Check if the caster is sitting" — a seated player may
-    // cast nothing at all, passive-or-not, toggle-or-not, and is told so.
-    // This gate is *not* the 2.5 s `SitBlock` animation block checked above:
-    // that one expires while the character stays seated, which is why a sitting
-    // player could cast freely a couple of seconds after sitting down.
-    //
-    // Java runs this check one step later, after the reuse-timer message, so a
-    // seated player whose skill is also on cooldown hears about the cooldown
-    // there and the chair here; ours always names the chair. Every other
-    // ordering (passive first, toggles after) matches.
+    // A sitting player cannot cast. The check above only covers the 2.5 seconds of sitting
+    // down.
     if crate::game_loop::character::sit_stand::is_resting(world, object_id) {
         helpers::send_sm_and_action_failed(
             world,
@@ -274,13 +235,8 @@ fn cast_or_walk_into_range(
         );
         return;
     }
-    // `Player.useMagic`'s toggle branch, ahead of every other check: recasting
-    // a live toggle switches it **off** and casts nothing; otherwise a toggle
-    // in a group first stops the others in that group, then casts normally.
-    //
-    // A necessary toggle (`isNecessaryToggle()` — the Borna and elemental/
-    // Holy/Dark Stances) is the exception to the first half: recasting it
-    // still casts nothing, but leaves it on.
+    // Using an active toggle switches it off. A new toggle first switches off the others in
+    // its group. Some toggles, the necessary ones, cannot be switched off this way.
     if skill.operate_type == OperateType::Toggle {
         let already_on = world
             .objects
@@ -299,8 +255,7 @@ fn cast_or_walk_into_range(
             return;
         }
         if skill.toggle_group_id > 0 {
-            // `EffectList.stopAllTogglesOfGroup` — the group is mutually
-            // exclusive, so switching this one on drops its siblings.
+            // Only one toggle of a group can be active, so the others are switched off.
             let siblings: Vec<i32> = world
                 .objects
                 .get_component::<crate::model::components::skills::Buffs>(&object_id)
@@ -321,19 +276,12 @@ fn cast_or_walk_into_range(
                 crate::game_loop::skills::effects::handle_buff_expire(world, object_id, sibling);
             }
         }
-        // `SkillCaster.run`'s instant-cast short circuit: a toggle is never
-        // "launched" — no cast bar, no launch/finish phases, no `Casting`
-        // component. It goes straight to `triggerCast`, so the effect is live
-        // the moment the client asks for it.
-        //
-        // Toggles are `targetType NONE` (the caster) on this dist, so the
-        // target resolution the phased path does is just `object_id`.
+        // A toggle works at once, without a cast bar and without the launch and finish
+        // phases. Its target is always the caster.
         if !check_skill_reuse(world, client_id, object_id, skill) {
             return;
         }
-        // `MagicSkillUse` with a 0 cast time — the client plays the toggle's
-        // animation without drawing a cast bar. The `TG`/`AU` variants are
-        // `isNotBroadcastable()` and send nothing.
+        // A cast time of 0 plays the animation without a cast bar.
         if !skill.not_broadcastable
             && let (Some(caster), Some(pos)) = (
                 world.objects.get_component::<Player>(&object_id),
@@ -362,15 +310,12 @@ fn cast_or_walk_into_range(
     ) {
         return;
     }
-    // The target handlers that return null with no message of their own;
-    // `useMagic` answers `target == null` with a bare ActionFailed.
+    // These target types never find a target. The client only needs an ActionFailed.
     if skill.target_type.resolves_to_nothing() {
         helpers::send_action_failed(world, client_id);
         return;
     }
-    // `useMagic`: a GROUND cast with no stored world position (the client
-    // always sends ex 0x41 first, which stores one) is refused with a bare
-    // ActionFailed — no system message.
+    // A ground skill without a chosen point is refused without a message.
     if skill.target_type == TargetType::Ground
         && !world
             .objects
@@ -379,10 +324,8 @@ fn cast_or_walk_into_range(
         helpers::send_action_failed(world, client_id);
         return;
     }
-    // `SkillCaster.checkDoCastConditions`' mute checks: a magic skill is
-    // refused while silenced, a non-magic one while physically muted. Static
-    // skills (`magic_type == 2`) bypass both, as in Java's `!skill.isStatic()`
-    // guard.
+    // Silence stops magic skills and the physical mute stops the others. Static skills
+    // (`magic_type` 2) ignore both.
     if skill.magic_type != 2 {
         let muted = if skill.magic_type == 1 {
             crate::game_loop::abnormal::is_muted(world, object_id)
@@ -395,22 +338,17 @@ fn cast_or_walk_into_range(
         }
     }
 
-    // Reuse gate (`Player.useMagic`'s `isSkillDisabled` branch), keyed by the
-    // shared reuse group when the skill has one: timestamp reuses (> 3000 ms)
-    // get the remaining h/m/s breakdown, short ones SM 48.
     if !check_skill_reuse(world, client_id, object_id, skill) {
         return;
     }
 
-    // Target validity first, like Java (`useMagic` resolves and checks the
-    // target before the queue/MP decisions).
+    // The target is checked before the queue and the MP.
     let Some(caster_pos) = maybe_position(world, object_id) else {
         return;
     };
     let caster_target =
         forced_target.or_else(|| crate::game_loop::combat::target::current(world, object_id));
-    // `PlayableAI.onIntentionCast`: a bad skill aimed at a playable runs the
-    // Blessing of Protection pair before anything else about the cast.
+    // Blessing of Protection stops a harmful skill before anything else is checked.
     if skill.is_bad()
         && let Some(t) = caster_target
         && (world.objects.has_component::<Player>(&t)
@@ -427,8 +365,7 @@ fn cast_or_walk_into_range(
         );
         return;
     }
-    // Fetched here rather than at the top of the function: the toggle branch
-    // above needs `&mut world`, so this borrow must start after it.
+    // Not at the top of the function: the toggles above need `&mut world`.
     let Some(player) = world.objects.get_component::<Player>(&object_id) else {
         return;
     };
@@ -448,11 +385,8 @@ fn cast_or_walk_into_range(
         }
     };
 
-    // `Player.useMagic`: `skill.checkCondition(this, target)` — every
-    // `<conditions>`/`<targetConditions>` entry, evaluated here because the
-    // target-scoped ones need the *resolved* target (G34 S1). The inline
-    // `OpExistNpc` and transform gates that used to sit further up are now two
-    // of these; the ordering change is Java's own.
+    // Some conditions of the skill depend on the target, so they are checked after it is
+    // known.
     if let Err(refusal) =
         crate::game_loop::skills::conditions::check_cast(world, object_id, skill, target_oid)
     {
@@ -462,9 +396,7 @@ fn cast_or_walk_into_range(
         return;
     }
 
-    // `Player.useMagic`: "Check if this is a Pvp skill and target isn't a
-    // non-flagged/non-karma player" — a single-target skill aimed at a
-    // playable runs `checkPvpSkill`.
+    // A skill with a single target must be allowed against this player or summon.
     if !matches!(skill.target_type, TargetType::Self_ | TargetType::Ground)
         && skill.affect_scope == crate::model::skill::target::AffectScope::Single
         && helpers::is_playable(world, target_oid)
@@ -482,11 +414,9 @@ fn cast_or_walk_into_range(
         return;
     }
 
-    // Busy — mid-cast or mid-swing (`useMagic`'s `isAttackingNow() ||
-    // isCastingNow()` branch): park the click in the queue slot instead of
-    // dropping it; it replays with full re-validation when the cast stops
-    // (`stop_casting`) or the swing ends (`AttackFinish`/`thinkAttack`).
-    // Java checks MP only after this, so a low-MP click still queues.
+    // A player who is casting or swinging gets the skill queued. It is checked again when
+    // it is its turn. The MP check comes later, so a skill that is too expensive now is
+    // queued as well.
     let mid_swing = world
         .objects
         .get_component::<components::combat::AttackState>(&object_id)
@@ -513,17 +443,13 @@ fn cast_or_walk_into_range(
         return;
     }
 
-    // `checkUseConditions`' opening line: `skill.isFlyType() &&
-    // caster.isMovementDisabled()` — a rooted caster cannot rush. Bare
-    // ActionFailed, no message.
+    // A rooted caster cannot rush.
     if skill.fly.is_some() && crate::game_loop::abnormal::is_movement_disabled(world, object_id) {
         helpers::send_action_failed(world, client_id);
         return;
     }
 
-    // MP/HP prechecks (`checkUseConditions`).
-    // Java `checkUseConditions`: `getMpConsume(skill) + getMpInitialConsume(skill)`
-    // — the consume is rate-scaled, the *initial* consume is not.
+    // The rates change the MP cost of the skill, but not its initial MP cost.
     let scaled_mp_consume =
         crate::game_loop::skills::effects::mp_consume_for(world, object_id, skill);
     let Some(v) = world
@@ -542,14 +468,11 @@ fn cast_or_walk_into_range(
     }
     let charges = helpers::player(world, object_id).map_or(0, |p| p.charges);
     if charges < skill.charge_consume {
-        // "Not enough energy": the client text of 565, misnamed in Java.
+        // The client shows this message as "Not enough energy".
         helpers::send_sm_and_action_failed(world, client_id, sm_ids::NOT_ENOUGH_LUCK, &[]);
         return;
     }
-    // Reagent gate (`SkillCaster.checkUseConditions`): the skill's
-    // `itemConsumeId × itemConsumeCount` must be in inventory — SM 2156.
-    // (Java uses a different message for SUMMON-effect skills; that path is
-    // G29's.) The consume itself happens at cast start (`start_casting`).
+    // The skill's item must be in the inventory. It is taken when the cast starts.
     if !super::has_skill_reagent(world, object_id, skill) {
         helpers::send_message(
             world,
@@ -560,12 +483,9 @@ fn cast_or_walk_into_range(
         return;
     }
 
-    // Shift-click is Java's `dontMove`, and the target handlers test it with a
-    // *different* metric from the walk gate below: `if (dontMove &&
-    // (creature.calculateDistance2D(target) > skill.getCastRange()))` — raw
-    // centre-to-centre 2D, **no collision radii**. So the refusal is strictly
-    // tighter than the range that would have been walked into, and a shift-cast
-    // that survives it never wants to move.
+    // With shift the player does not walk. This check measures from centre to centre
+    // without the collision radii, so it is stricter than the range check for walking
+    // below.
     if shift
         && skill.cast_range > 0
         && target_oid != object_id
@@ -583,9 +503,8 @@ fn cast_or_walk_into_range(
         }
     }
 
-    // Cast-range gate (`SkillCaster.castSkill` returning null → the AI walks
-    // into range via `thinkCast`/`maybeMoveToPawn`). This one *does* carry the
-    // collision radii — `Util.checkIfInRange` adds both.
+    // Out of range the player first walks to the target. This distance includes the
+    // collision radii of both.
     let out_of_range = skill.cast_range > 0
         && target_oid != object_id
         && !in_cast_range(
@@ -597,9 +516,8 @@ fn cast_or_walk_into_range(
             false,
         );
 
-    // Past every reject: this click is now the player's order — a walk-to-cast
-    // still in flight is superseded (Java: each accepted `useMagic` sets a
-    // fresh CAST intention; a rejected one leaves the old intention running).
+    // The click is accepted, so it replaces a cast that the player was still walking to. A
+    // refused click leaves that one alone.
     crate::game_loop::combat::stop_follow(world, object_id);
     if matches!(
         world
@@ -633,7 +551,7 @@ fn cast_or_walk_into_range(
         world
             .objects
             .add_components(&object_id, components::combat::Intent(intent));
-        // Start walking immediately — the first leg shouldn't wait a tick.
+        // The walk starts at once, not on the next tick.
         match source {
             CastSource::KnownSkill { .. } => {
                 crate::game_loop::combat::player_cast_think(world, object_id)

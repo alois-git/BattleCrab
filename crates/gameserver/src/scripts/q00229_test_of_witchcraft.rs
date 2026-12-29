@@ -1,8 +1,6 @@
-//! Test of Witchcraft (229) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00229_TestOfWitchcraft/Q00229_TestOfWitchcraft.java`.
+//! Quest 229: Test of Witchcraft.
 //!
-//! Evert's Zeruel and the `_swordOfBinding` flag are shared by every player, as
-//! in CT_0.
+//! All players share Evert's Zeruel and the Sword of Binding.
 
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
@@ -89,7 +87,12 @@ impl Q00229TestOfWitchcraft {
     }
 
     fn spawn_evert_zeruel(&self, ctx: &mut QuestCtx) {
-        ctx.spawn_unless_alive(&self.evert_zeruel, DREVANUL_PRINCE_ZERUEL, (13395, 169807, -3708), 299_000);
+        ctx.spawn_unless_alive(
+            &self.evert_zeruel,
+            DREVANUL_PRINCE_ZERUEL,
+            (13395, 169807, -3708),
+            299_000,
+        );
     }
 }
 
@@ -99,10 +102,12 @@ impl Default for Q00229TestOfWitchcraft {
     }
 }
 
-/// An Iker list drop: on `getRandom(10) < chance` (10 = always, no roll),
-/// below 20.
+/// Gives one item of Iker's list, up to 20. The chance is out of 10.
 fn iker_drop(ctx: &mut QuestCtx, chance: i32, item: i32) {
-    if ctx.has_quest_items(&[IKER_LIST]) && (chance >= 10 || ctx.roll(10) < chance) && ctx.quest_items_count(item) < 20 {
+    if ctx.has_quest_items(&[IKER_LIST])
+        && (chance >= 10 || ctx.roll(10) < chance)
+        && ctx.quest_items_count(item) < 20
+    {
         ctx.give_items(item, 1);
         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
     }
@@ -125,10 +130,27 @@ impl QuestScript for Q00229TestOfWitchcraft {
         &[ORIM]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[LARA, ALEXANDRIA, IKER, VADIN, NESTLE, SIR_KLAUS_VASPER, LEOPOLD, KAIRA, ORIM, RODERIK, ENDRIGO, EVERT]
+        &[
+            LARA,
+            ALEXANDRIA,
+            IKER,
+            VADIN,
+            NESTLE,
+            SIR_KLAUS_VASPER,
+            LEOPOLD,
+            KAIRA,
+            ORIM,
+            RODERIK,
+            ENDRIGO,
+            EVERT,
+        ]
     }
     fn attack_npcs(&self) -> &[i32] {
-        &[NAMELESS_REVENANT, SKELETAL_MERCENARY, DREVANUL_PRINCE_ZERUEL]
+        &[
+            NAMELESS_REVENANT,
+            SKELETAL_MERCENARY,
+            DREVANUL_PRINCE_ZERUEL,
+        ]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[
@@ -222,7 +244,15 @@ impl QuestScript for Q00229TestOfWitchcraft {
                         ctx.take_items(id, -1);
                     }
                     ctx.give_items(BRIMSTONE_1, 1);
-                    ctx.add_spawn(DREVANUL_PRINCE_ZERUEL, 70381, 109638, -3726, 0, false, 120_000);
+                    ctx.add_spawn(
+                        DREVANUL_PRINCE_ZERUEL,
+                        70381,
+                        109638,
+                        -3726,
+                        0,
+                        false,
+                        120_000,
+                    );
                 }
             }
             "30630-16.htm" => {
@@ -270,7 +300,7 @@ impl QuestScript for Q00229TestOfWitchcraft {
                     ctx.give_items(IKER_LIST, 1);
                 }
             }
-            // Java gates the next two on nothing but the page name.
+            // The next two pages check nothing.
             "30110-08.htm" => {
                 ctx.take_items(ORIM_LETTER_2, -1);
                 ctx.give_items(IKER_AMULET, 1);
@@ -283,7 +313,9 @@ impl QuestScript for Q00229TestOfWitchcraft {
             }
             "30476-02.htm" => {
                 ctx.give_items(AKLANTOTH_GEM_2, 1);
-                if ctx.has_quest_items(&[AKLANTOTH_GEM_1, AKLANTOTH_GEM_3]) && ctx.get_int("gem456") == 6 {
+                if ctx.has_quest_items(&[AKLANTOTH_GEM_1, AKLANTOTH_GEM_3])
+                    && ctx.get_int("gem456") == 6
+                {
                     ctx.set_cond(3, true);
                 } else {
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
@@ -343,16 +375,17 @@ impl QuestScript for Q00229TestOfWitchcraft {
         match ctx.state() {
             state::CREATED => {
                 let class_id = ctx.player_class_id();
-                htmltext = if class_id != KNIGHT && class_id != WIZARD && class_id != PALUS_KNIGHT {
-                    "30630-01.htm"
-                } else if ctx.player_level() < 39 {
-                    "30630-02.htm"
-                } else if class_id == WIZARD {
-                    "30630-03.htm"
-                } else {
-                    "30630-05.htm"
-                }
-                .into();
+                htmltext =
+                    if class_id != KNIGHT && class_id != WIZARD && class_id != PALUS_KNIGHT {
+                        "30630-01.htm"
+                    } else if ctx.player_level() < 39 {
+                        "30630-02.htm"
+                    } else if class_id == WIZARD {
+                        "30630-03.htm"
+                    } else {
+                        "30630-05.htm"
+                    }
+                    .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
@@ -401,7 +434,12 @@ impl QuestScript for Q00229TestOfWitchcraft {
                         if ctx.has_quest_items(&[AKLANTOTH_GEM_1]) {
                             htmltext = "30110-06.htm".into();
                         } else if ctx.has_quest_items(&[IKER_LIST]) {
-                            if ctx.quest_items_count_sum(&[DIRE_WYRM_FANG, LETO_LIZARDMAN_CHARM, EN_GOLEM_HEARTSTONE]) < 60 {
+                            if ctx.quest_items_count_sum(&[
+                                DIRE_WYRM_FANG,
+                                LETO_LIZARDMAN_CHARM,
+                                EN_GOLEM_HEARTSTONE,
+                            ]) < 60
+                            {
                                 htmltext = "30110-04.htm".into();
                             } else {
                                 htmltext = "30110-05.htm".into();
@@ -410,7 +448,9 @@ impl QuestScript for Q00229TestOfWitchcraft {
                                 ctx.take_items(EN_GOLEM_HEARTSTONE, -1);
                                 ctx.take_items(LETO_LIZARDMAN_CHARM, -1);
                                 ctx.give_items(AKLANTOTH_GEM_1, 1);
-                                if ctx.has_quest_items(&[AKLANTOTH_GEM_2, AKLANTOTH_GEM_3]) && gem456 == 6 {
+                                if ctx.has_quest_items(&[AKLANTOTH_GEM_2, AKLANTOTH_GEM_3])
+                                    && gem456 == 6
+                                {
                                     ctx.set_cond(3, true);
                                 } else {
                                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
@@ -529,14 +569,18 @@ impl QuestScript for Q00229TestOfWitchcraft {
             NAMELESS_REVENANT => {
                 if ctx.has_quest_items(&[LARA_MEMO]) && ctx.npc_script_value() != 1 {
                     ctx.set_npc_script_value(1);
-                    ctx.npc_say_text("I absolutely cannot give it to you! It is my precious jewel!");
+                    ctx.npc_say_text(
+                        "I absolutely cannot give it to you! It is my precious jewel!",
+                    );
                 }
             }
             SKELETAL_MERCENARY => {
                 let gem456 = ctx.get_int("gem456");
                 if gem456 > 2 && gem456 < 6 && ctx.npc_script_value() != 1 {
                     ctx.set_npc_script_value(1);
-                    ctx.npc_say_text("I absolutely cannot give it to you! It is my precious jewel!");
+                    ctx.npc_say_text(
+                        "I absolutely cannot give it to you! It is my precious jewel!",
+                    );
                 }
             }
             DREVANUL_PRINCE_ZERUEL => {
@@ -570,13 +614,19 @@ impl QuestScript for Q00229TestOfWitchcraft {
             DIRE_WYRM => iker_drop(ctx, 10, DIRE_WYRM_FANG),
             ENCHANTED_STONE_GOLEM => iker_drop(ctx, 10, EN_GOLEM_HEARTSTONE),
             LETO_LIZARDMAN | LETO_LIZARDMAN_ARCHER => iker_drop(ctx, 5, LETO_LIZARDMAN_CHARM),
-            LETO_LIZARDMAN_SOLDIER | LETO_LIZARDMAN_WARRIOR => iker_drop(ctx, 6, LETO_LIZARDMAN_CHARM),
-            LETO_LIZARDMAN_SHAMAN | LETO_LIZARDMAN_OVERLORD => iker_drop(ctx, 7, LETO_LIZARDMAN_CHARM),
+            LETO_LIZARDMAN_SOLDIER | LETO_LIZARDMAN_WARRIOR => {
+                iker_drop(ctx, 6, LETO_LIZARDMAN_CHARM)
+            }
+            LETO_LIZARDMAN_SHAMAN | LETO_LIZARDMAN_OVERLORD => {
+                iker_drop(ctx, 7, LETO_LIZARDMAN_CHARM)
+            }
             NAMELESS_REVENANT => {
                 if ctx.has_quest_items(&[LARA_MEMO]) {
                     ctx.take_items(LARA_MEMO, -1);
                     ctx.give_items(AKLANTOTH_GEM_3, 1);
-                    if ctx.has_quest_items(&[AKLANTOTH_GEM_1, AKLANTOTH_GEM_2]) && ctx.get_int("gem456") == 6 {
+                    if ctx.has_quest_items(&[AKLANTOTH_GEM_1, AKLANTOTH_GEM_2])
+                        && ctx.get_int("gem456") == 6
+                    {
                         ctx.set_cond(3, true);
                     } else {
                         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
@@ -614,16 +664,18 @@ impl QuestScript for Q00229TestOfWitchcraft {
                 }
             }
             DREVANUL_PRINCE_ZERUEL => {
-                if ctx.is_cond(9) && ctx.npc == self.evert_zeruel.load(Ordering::Relaxed)
-                    && self.sword_of_binding.load(Ordering::Relaxed) {
-                        ctx.set_cond(10, false);
-                        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-                        ctx.take_items(BRIMSTONE_2, -1);
-                        ctx.take_items(SOULTRAP_CRYSTAL, -1);
-                        ctx.give_items(PURGATORY_KEY, 1);
-                        ctx.give_items(ZERUEL_BIND_CRYSTAL, 1);
-                        ctx.npc_say_text("No! I haven't completely finished the command for destruction and slaughter yet!!!");
-                    }
+                if ctx.is_cond(9)
+                    && ctx.npc == self.evert_zeruel.load(Ordering::Relaxed)
+                    && self.sword_of_binding.load(Ordering::Relaxed)
+                {
+                    ctx.set_cond(10, false);
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.take_items(BRIMSTONE_2, -1);
+                    ctx.take_items(SOULTRAP_CRYSTAL, -1);
+                    ctx.give_items(PURGATORY_KEY, 1);
+                    ctx.give_items(ZERUEL_BIND_CRYSTAL, 1);
+                    ctx.npc_say_text("No! I haven't completely finished the command for destruction and slaughter yet!!!");
+                }
             }
             _ => {}
         }

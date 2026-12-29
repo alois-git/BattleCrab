@@ -1,13 +1,10 @@
-//! Port of CT_0 Interlude's `data/xml/BoatData` — `data/BoatData.xml`, the
-//! ferry routes as data: per `<boat id name heading initialDelay>`, the
-//! `<broadcastPoint>`s its announcements are heard around and the ordered
-//! `<station>`s it sails (`x y z dockId moveSpeed rotationSpeed departDelay
-//! busyMessageId`), a docking station carrying its `<kick>` point, its
-//! `<action sound messageId messageId2 wait>` announcement schedule and its
-//! `<ticket itemId x y z>` fare.
+//! The ferry routes from `data/BoatData.xml`.
 //!
-//! The boat engine (`game_loop/space/boats.rs`, CT_0 `BoatManager`) sails one
-//! boat per route.
+//! A route has the points around which its announcements are heard, and the stations in
+//! order. A station where the boat docks also has the point to which passengers without a
+//! ticket are moved, the announcements with their waiting times, and the ticket.
+//!
+//! The boats are moved in `game_loop/space/boats.rs`, one per route.
 
 use crate::data::xml;
 use crate::data::xml::{attr_i32, attr_str};
@@ -16,7 +13,6 @@ use tracing::{info, warn};
 
 pub const BOAT_DATA_FILE: &str = "data/BoatData.xml";
 
-/// Java `BoatActionHolder`.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct BoatAction {
     pub sound: Option<String>,
@@ -25,7 +21,6 @@ pub struct BoatAction {
     pub wait: i32,
 }
 
-/// Java `BoatStationHolder`.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct BoatStation {
     pub x: i32,
@@ -38,12 +33,11 @@ pub struct BoatStation {
     pub depart_delay: i32,
     pub busy_message_id: i32,
     pub kick: Option<(i32, i32, i32)>,
-    /// `(itemId, x, y, z)` — the fare and where the ticketless are put ashore.
+    /// The ticket and where a player without one is put ashore: `(itemId, x, y, z)`.
     pub ticket: Option<(i32, i32, i32, i32)>,
     pub actions: Vec<BoatAction>,
 }
 
-/// Java `BoatHolder`.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct BoatHolder {
     pub id: i32,
@@ -103,7 +97,7 @@ impl BoatData {
                 }
                 Event::End(e) if e.name().as_ref() == "boat" => {
                     if let Some(b) = boat.take() {
-                        // Java: "Boat N needs at least two stations." — skipped.
+                        // A boat needs at least two stations.
                         if b.stations.len() < 2 {
                             warn!("BoatData: Boat {} needs at least two stations.", b.id);
                         } else {
@@ -172,8 +166,7 @@ impl BoatData {
 mod tests {
     use super::*;
 
-    /// CT_0 ships five ferries (Java logs "Loaded 5 boats."); station counts
-    /// and fares counted off `BoatData.xml`.
+    /// The game has five ferries.
     #[test]
     fn ct0_boats_load() {
         let d = BoatData::load_from(crate::data::DIST_GAME);

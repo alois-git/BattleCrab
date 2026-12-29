@@ -1,5 +1,4 @@
-//! Warehouse Keeper's Ambition (357) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00357_WarehouseKeepersAmbition/Q00357_WarehouseKeepersAmbition.java`.
+//! Quest 357: Warehouse Keeper's Ambition.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -14,7 +13,12 @@ const VALLEY_TREANT_ELDER: i32 = 20597;
 // Item
 const JADE_CRYSTAL: i32 = 5867;
 const MIN_LEVEL: i32 = 47;
-const DROP_DATA: [(i32, f64); 4] = [(FOREST_RUNNER, 0.4), (FLINE_ELDER, 0.41), (LIELE_ELDER, 0.44), (VALLEY_TREANT_ELDER, 0.65)];
+const DROP_DATA: [(i32, f64); 4] = [
+    (FOREST_RUNNER, 0.4),
+    (FLINE_ELDER, 0.41),
+    (LIELE_ELDER, 0.44),
+    (VALLEY_TREANT_ELDER, 0.65),
+];
 
 pub struct Q00357WarehouseKeepersAmbition;
 
@@ -90,10 +94,20 @@ impl QuestScript for Q00357WarehouseKeepersAmbition {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30686-0a.htm" } else { "30686-0.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30686-0a.htm"
+                } else {
+                    "30686-0.htm"
+                }
+                .into();
             }
             state::STARTED => {
-                htmltext = if ctx.has_quest_items(&[JADE_CRYSTAL]) { "30686-6.htm" } else { "30686-4.htm" }.into();
+                htmltext = if ctx.has_quest_items(&[JADE_CRYSTAL]) {
+                    "30686-6.htm"
+                } else {
+                    "30686-4.htm"
+                }
+                .into();
             }
             _ => {}
         }
@@ -105,7 +119,10 @@ impl QuestScript for Q00357WarehouseKeepersAmbition {
             return;
         };
         let npc_id = ctx.npc_id;
-        let chance = DROP_DATA.iter().find(|d| d.0 == npc_id).map_or(0.0, |d| d.1);
+        let chance = DROP_DATA
+            .iter()
+            .find(|d| d.0 == npc_id)
+            .map_or(0.0, |d| d.1);
         ctx.retarget(member);
         ctx.give_item_randomly(JADE_CRYSTAL, 1, 0, chance, true);
     }

@@ -1,4 +1,4 @@
-//! CT_0 quest batch 1 tests (part c): Q032–Q036, Q038, Q039, Q042–Q053.
+//! Tests of quests 32 to 36, 38, 39 and 42 to 53.
 
 use super::*;
 
@@ -13,9 +13,7 @@ fn kill_plain(world: &mut World, mob_oid: i32, npc_id: i32) {
     npc::npc_do_die(world, mob_oid, PLAYER);
 }
 
-// ---------------------------------------------------------------------------
 // Q00032 An Obvious Lie
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00032_full_chain_to_the_rabbit_ears() {
@@ -66,7 +64,7 @@ fn q00032_full_chain_to_the_rabbit_ears() {
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(3));
     assert_eq!(item_count(&world, PLAYER, 7165), 0);
 
-    // Alligators: giveItemRandomly(…, 1, 20, 1, true) → the 20th herb → cond 4.
+    // The 20th herb leads to condition 4.
     give(&mut world, 7166, 18);
     kill_mob(&mut world, NPC_OID + 10, 20135, 40, 999_999);
     assert_eq!(item_count(&world, PLAYER, 7166), 19);
@@ -83,7 +81,6 @@ fn q00032_full_chain_to_the_rabbit_ears() {
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(5));
     assert_eq!(item_count(&world, PLAYER, 7166), 0);
 
-    // Not enough spirit ore → 30094-5 and no progress.
     assert_eq!(
         talk(&mut world, &mut rx, gentler, Q),
         Some(page(Q, "30094-5.htm", gentler))
@@ -173,9 +170,7 @@ fn q00032_level_gate_and_party_herb_credit() {
     assert_eq!(item_count(&world, PLAYER, 7166), 0);
 }
 
-// ---------------------------------------------------------------------------
 // Q00033 Make a Pair of Dress Shoes
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00033_gates_on_formal_wear_cond_7() {
@@ -306,9 +301,7 @@ fn q00033_full_chain_to_the_dress_shoes_box() {
     assert!(quest_completed(&world, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
 // Q00034 In Search of Cloth
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00034_full_chain_to_the_mysterious_cloth() {
@@ -368,7 +361,7 @@ fn q00034_full_chain_to_the_mysterious_cloth() {
         Some(page(Q, "30165-1a.htm", ralford))
     );
 
-    // Spiders: getRandomBoolean() (forced 0 = true, 1 = false); 10 → cond 5.
+    // Half of the spiders drop one (roll 0 yes, 1 no). The 10th leads to condition 5.
     give(&mut world, 7528, 9);
     kill_mob(&mut world, NPC_OID + 10, 20560, 40, 1);
     assert_eq!(item_count(&world, PLAYER, 7528), 9);
@@ -406,9 +399,7 @@ fn q00034_full_chain_to_the_mysterious_cloth() {
     assert!(quest_completed(&world, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
 // Q00035 Find Glittering Jewelry
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00035_full_chain_to_the_jewel_box() {
@@ -450,7 +441,7 @@ fn q00035_full_chain_to_the_jewel_box() {
         Some(page(Q, "30091-1a.htm", ellie))
     );
 
-    // Alligators: getRandomBoolean(); the 10th jewel → cond 3.
+    // Half of the alligators drop one. The 10th jewel leads to condition 3.
     give(&mut world, 7162, 9);
     kill_mob(&mut world, NPC_OID + 10, 20135, 40, 1);
     assert_eq!(item_count(&world, PLAYER, 7162), 9);
@@ -483,9 +474,7 @@ fn q00035_full_chain_to_the_jewel_box() {
     assert!(quest_completed(&world, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
 // Q00036 Make a Sewing Kit
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00036_full_chain_to_the_sewing_kit() {
@@ -522,7 +511,7 @@ fn q00036_full_chain_to_the_sewing_kit() {
         Some(page(Q, "30847-1a.htm", NPC_OID))
     );
 
-    // Iron golems: getRandomBoolean(); the 5th steel → cond 2.
+    // Half of the golems drop one. The 5th steel leads to condition 2.
     give(&mut world, 7163, 4);
     kill_mob(&mut world, NPC_OID + 10, 20566, 40, 1);
     assert_eq!(item_count(&world, PLAYER, 7163), 4);
@@ -554,9 +543,7 @@ fn q00036_full_chain_to_the_sewing_kit() {
     assert!(quest_completed(&world, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
 // Q00038 Dragon Fangs
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00038_full_chain_drop_boundary_and_random_reward() {
@@ -603,7 +590,7 @@ fn q00038_full_chain_drop_boundary_and_random_reward() {
         Some(page(Q, "30386-02a.htm", luis))
     );
 
-    // Feathers drop at 1,000,000 / 1,000,000; the 100th → cond 2.
+    // Every kill drops a feather. The 100th leads to condition 2.
     give(&mut world, 7173, 99);
     kill_mob(&mut world, NPC_OID + 10, 21100, 30, 999_999);
     assert_eq!(item_count(&world, PLAYER, 7173), 100);
@@ -692,12 +679,16 @@ fn q00038_a_party_member_can_get_the_drop() {
     make_party(&mut world, &[PLAYER, 3002], LootRule::FindersKeepers);
     seed_started(&mut world, 3002, Q, 1);
     kill_mob(&mut world, NPC_OID + 10, 21100, 30, 0);
-    assert_eq!((item_count(&world, PLAYER, FEATHER), item_count(&world, 3002, FEATHER)), (0, 1));
+    assert_eq!(
+        (
+            item_count(&world, PLAYER, FEATHER),
+            item_count(&world, 3002, FEATHER)
+        ),
+        (0, 1)
+    );
 }
 
-// ---------------------------------------------------------------------------
 // Q00039 Red-Eyed Invaders
-// ---------------------------------------------------------------------------
 
 #[test]
 fn q00039_two_droplists_and_the_fishing_reward() {
@@ -736,8 +727,8 @@ fn q00039_two_droplists_and_the_fishing_reward() {
     event(&mut world, &mut rx, Q, "30332-1.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(2));
 
-    // First droplist (chance 0.5): Maille lizardman → black necklace; cond 3
-    // once it reaches 100 while the red ones are at 100 too.
+    // A Maille Lizardman drops a black necklace with 50 %. With 100 black and 100 red ones,
+    // the quest goes to condition 3.
     give(&mut world, 7179, 100);
     give(&mut world, 7178, 98);
     kill_mob(&mut world, NPC_OID + 10, 20919, 50, 500_001);
@@ -760,7 +751,7 @@ fn q00039_two_droplists_and_the_fishing_reward() {
     assert_eq!(item_count(&world, PLAYER, 7178), 0);
     assert_eq!(item_count(&world, PLAYER, 7179), 0);
 
-    // Second droplist: Araneid → gem at 0.5 (Rnd.nextDouble() ≤ chance).
+    // The Araneid drops the gem with 50 %.
     kill_mob(&mut world, NPC_OID + 13, 20925, 50, 500_001);
     assert_eq!(item_count(&world, PLAYER, 7181), 0);
     kill_mob(&mut world, NPC_OID + 14, 20925, 50, 500_000);
@@ -768,7 +759,7 @@ fn q00039_two_droplists_and_the_fishing_reward() {
     // The plain Maille lizardman is not on the second droplist.
     kill_plain(&mut world, NPC_OID + 15, 20919);
     assert_eq!(item_count(&world, PLAYER, 7180), 0);
-    // Guard → incense pouch at 0.3.
+    // The guard drops the incense pouch with 30 %.
     kill_mob(&mut world, NPC_OID + 16, 20921, 50, 300_000);
     assert_eq!(item_count(&world, PLAYER, 7180), 1);
     give(&mut world, 7180, 29);
@@ -805,9 +796,7 @@ fn q00039_level_gate() {
     );
 }
 
-// ---------------------------------------------------------------------------
 // Q00042–Q00044 Help the Uncle / Sister / Son (same shape)
-// ---------------------------------------------------------------------------
 
 struct PetTicketQuest {
     name: &'static str,
@@ -840,7 +829,6 @@ fn run_pet_ticket_quest(q: &PetTicketQuest) {
     add_test_npc(&mut world, other, o, "Folk", 5, 60, 0, 0);
     let p = |f: &str, oid| page(Q, &format!("{}-{f}", if oid == giver { g } else { o }), oid);
 
-    // Level gate.
     assert_eq!(
         talk(&mut world, &mut rx, giver, Q),
         Some(p("00a.htm", giver))
@@ -882,7 +870,7 @@ fn run_pet_ticket_quest(q: &PetTicketQuest) {
         Some(p("03a.htm", giver))
     );
 
-    // Every kill at cond 2 gives a piece; the 30th → cond 3.
+    // Every kill gives a piece. The 30th leads to condition 3.
     give(&mut world, q.piece, 28);
     kill_plain(&mut world, NPC_OID + 10, q.mobs[0]);
     assert_eq!(item_count(&world, PLAYER, q.piece), 29);
@@ -890,7 +878,11 @@ fn run_pet_ticket_quest(q: &PetTicketQuest) {
     let far_away = NPC_OID + 13;
     add_test_npc(&mut world, far_away, q.mobs[0], "Monster", 40, 5000, 0, 0);
     npc::npc_do_die(&mut world, far_away, PLAYER);
-    assert_eq!(item_count(&world, PLAYER, q.piece), 29, "out of party range");
+    assert_eq!(
+        item_count(&world, PLAYER, q.piece),
+        29,
+        "out of party range"
+    );
     kill_plain(&mut world, NPC_OID + 11, q.mobs[q.mobs.len() - 1]);
     assert_eq!(item_count(&world, PLAYER, q.piece), 30);
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(3));
@@ -983,9 +975,7 @@ fn q00044_help_the_son_chain() {
     });
 }
 
-// ---------------------------------------------------------------------------
 // Q00045–Q00049 the racial "go home" errands (same shape)
-// ---------------------------------------------------------------------------
 
 #[allow(non_snake_case)] // `Q`, as in the other quest tests
 fn run_travel_quest(name: &'static str, race: i32, scroll: i32) {
@@ -1017,7 +1007,6 @@ fn run_travel_quest(name: &'static str, race: i32, scroll: i32) {
             .race = r;
     };
 
-    // Race gate (another race; and level 2).
     set_race(&mut world, (race + 1) % 5);
     assert_eq!(
         talk(&mut world, &mut rx, galladucci, Q),
@@ -1149,12 +1138,18 @@ fn q00049_the_road_home_chain() {
     run_travel_quest("Q00049_TheRoadHome", 4, 7558);
 }
 
-// ---------------------------------------------------------------------------
 // Q00050–Q00053 the fishermen's special baits (same shape)
-// ---------------------------------------------------------------------------
 
 #[allow(non_snake_case)] // `Q`, as in the other quest tests
-fn run_bait_quest(name: &'static str, npc_id: i32, mob: i32, item: i32, lure: i32, min_level: i32, chance: i32) {
+fn run_bait_quest(
+    name: &'static str,
+    npc_id: i32,
+    mob: i32,
+    item: i32,
+    lure: i32,
+    min_level: i32,
+    chance: i32,
+) {
     let Q = name;
     let (mut world, mut rx) = world_with_player(min_level - 1);
     add_quest_items(
@@ -1180,7 +1175,7 @@ fn run_bait_quest(name: &'static str, npc_id: i32, mob: i32, item: i32, lure: i3
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(1));
     assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(p("05.htm")));
 
-    // The 100th → cond 2.
+    // The 100th leads to condition 2.
     give(&mut world, item, 98);
     if chance < 100 {
         kill_mob(&mut world, NPC_OID + 10, mob, 40, chance);
@@ -1205,26 +1200,58 @@ fn run_bait_quest(name: &'static str, npc_id: i32, mob: i32, item: i32, lure: i3
 
 #[test]
 fn q00050_lanoscos_special_bait_chain() {
-    run_bait_quest("Q00050_LanoscosSpecialBait", 31570, 21026, 7621, 7610, 27, 50);
+    run_bait_quest(
+        "Q00050_LanoscosSpecialBait",
+        31570,
+        21026,
+        7621,
+        7610,
+        27,
+        50,
+    );
 }
 
 #[test]
 fn q00051_o_fulles_special_bait_chain() {
-    run_bait_quest("Q00051_OFullesSpecialBait", 31572, 20552, 7622, 7611, 36, 100);
+    run_bait_quest(
+        "Q00051_OFullesSpecialBait",
+        31572,
+        20552,
+        7622,
+        7611,
+        36,
+        100,
+    );
 }
 
 #[test]
 fn q00052_willies_special_bait_chain() {
-    run_bait_quest("Q00052_WilliesSpecialBait", 31574, 20573, 7623, 7612, 48, 50);
+    run_bait_quest(
+        "Q00052_WilliesSpecialBait",
+        31574,
+        20573,
+        7623,
+        7612,
+        48,
+        50,
+    );
 }
 
 #[test]
 fn q00053_linnaeus_special_bait_chain() {
-    run_bait_quest("Q00053_LinnaeusSpecialBait", 31577, 20670, 7624, 7613, 60, 50);
+    run_bait_quest(
+        "Q00053_LinnaeusSpecialBait",
+        31577,
+        20670,
+        7624,
+        7613,
+        60,
+        50,
+    );
 }
 
-/// `getRandomPartyMember(player, 1)`: the killer has no quest, the party
-/// member at cond 1 standing near the killer gets the essence.
+/// The killer does not have the quest, but a party member nearby at condition 1 gets the
+/// item.
 #[test]
 fn q00050_party_member_on_cond_1_is_credited() {
     const Q: &str = "Q00050_LanoscosSpecialBait";

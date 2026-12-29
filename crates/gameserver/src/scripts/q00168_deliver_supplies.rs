@@ -1,5 +1,4 @@
-//! Deliver Supplies (168) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00168_DeliverSupplies/Q00168_DeliverSupplies.java`.
+//! Quest 168: Deliver Supplies.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

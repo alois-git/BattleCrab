@@ -1,10 +1,6 @@
-//! Testimony of Glory (220) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00220_TestimonyOfGlory/Q00220_TestimonyOfGlory.java`.
+//! Quest 220: Testimony of Glory.
 //!
-//! Java's three static spawn groups (`_sonsOfVoltar`, `_enkuOrcOverlords`,
-//! `_makumBugbearThugs`) are server-wide; here they are `Mutex`ed object-id
-//! lists on the script singleton, and `isGroupAlive` is "any of them still
-//! present and not dead".
+//! The three groups of monsters that the quest spawns exist once for the whole server.
 
 use std::sync::Mutex;
 
@@ -82,7 +78,6 @@ const SCEPTER_OF_TANTOS: i32 = 3236;
 const RITUAL_BOX: i32 = 3237;
 // Rewards
 const MARK_OF_GLORY: i32 = 3203;
-/// CT_0 `Race.ORC` ordinal.
 const ORC: i32 = 3;
 
 const SONS_OF_VOLTAR: [(i32, i32, i32, i32); 2] = [
@@ -115,8 +110,7 @@ impl Q00220TestimonyOfGlory {
     }
 }
 
-/// `if (!isGroupAlive(group)) { group.clear(); group.add(addSpawn(…, false,
-/// 200000)) … }`.
+/// Spawns the group for 200 seconds, unless one of its members is still alive.
 fn spawn_group(ctx: &mut QuestCtx, group: &Mutex<Vec<i32>>, members: &[(i32, i32, i32, i32)]) {
     let mut group = group.lock().unwrap_or_else(|e| e.into_inner());
     if group.iter().any(|&oid| !ctx.is_oid_dead(oid)) {
@@ -130,7 +124,8 @@ fn spawn_group(ctx: &mut QuestCtx, group: &Mutex<Vec<i32>>, members: &[(i32, i32
     }
 }
 
-/// A scepter handed over: with the other four → cond 5, else ITEMGET.
+/// Called when a scepter is handed over. With the other four, the quest goes to condition
+/// 5.
 fn scepter_given(ctx: &mut QuestCtx, others: &[i32]) {
     if ctx.has_quest_items(others) {
         ctx.set_cond(5, true);
@@ -139,9 +134,9 @@ fn scepter_given(ctx: &mut QuestCtx, others: &[i32]) {
     }
 }
 
-/// Vokian's cond 1 trophies: `item` below 10 on the roll; ten of it and
-/// twenty of the other two together → cond 2. `hit` already includes the
-/// cond/count checks (Java short-circuits the roll behind them).
+/// Gives one of Vokian's trophies. With ten of it and twenty of the other two together, the
+/// quest moves to condition 2. The caller has already checked the condition, the count and
+/// the chance (`hit`).
 fn vokian_trophy(ctx: &mut QuestCtx, item: i32, others: [i32; 2], hit: bool) {
     if hit {
         ctx.give_items(item, 1);
@@ -155,8 +150,8 @@ fn vokian_trophy(ctx: &mut QuestCtx, item: i32, others: [i32; 2], hit: bool) {
     }
 }
 
-/// Chianta's cond 6 trophies: `item` below 20 on `getRandom(1000000) <
-/// chance`; twenty of both → cond 7.
+/// Gives one of Chianta's trophies, up to 20, with a chance out of 1,000,000. With 20 of
+/// both, the quest moves to condition 7.
 fn chianta_trophy(ctx: &mut QuestCtx, item: i32, other: i32, chance: i32) {
     if ctx.is_cond(6) && ctx.quest_items_count(item) < 20 && ctx.roll(1_000_000) < chance {
         ctx.give_items(item, 1);
@@ -168,7 +163,8 @@ fn chianta_trophy(ctx: &mut QuestCtx, item: i32, other: i32, chance: i32) {
     }
 }
 
-/// A champion's head under a glove: `count` heads → glove taken, MIDDLE.
+/// A champion's head, only while the player has the glove. After `count` heads the glove is
+/// taken.
 fn champion_head(ctx: &mut QuestCtx, glove: i32, head: i32, count: i64) {
     if ctx.has_quest_items(&[glove]) {
         ctx.give_items(head, 1);
@@ -181,7 +177,8 @@ fn champion_head(ctx: &mut QuestCtx, glove: i32, head: i32, count: i64) {
     }
 }
 
-/// A son of Voltar's head: once, with the glove; both heads → glove taken.
+/// The head of a son of Voltar, only one of each and only with the glove. After both heads
+/// the glove is taken.
 fn son_of_voltar_head(ctx: &mut QuestCtx, head: i32, other: i32) {
     if ctx.has_quest_items(&[GLOVE_OF_VOLTAR]) && !ctx.has_quest_items(&[head]) {
         ctx.give_items(head, 1);
@@ -409,12 +406,17 @@ impl QuestScript for Q00220TestimonyOfGlory {
                 }
             }
             "30618-03.htm" => {
-                // Java checks neither the quest state nor the letter here.
+                // Neither the quest's progress nor the letter is checked here.
                 ctx.take_items(KASMAN_LETTER_3, -1);
                 ctx.give_items(SCEPTER_OF_TUNATH, 1);
                 scepter_given(
                     ctx,
-                    &[SCEPTER_OF_BREKA, SCEPTER_OF_ENKU, SCEPTER_OF_VUKU, SCEPTER_OF_TUREK],
+                    &[
+                        SCEPTER_OF_BREKA,
+                        SCEPTER_OF_ENKU,
+                        SCEPTER_OF_VUKU,
+                        SCEPTER_OF_TUREK,
+                    ],
                 );
             }
             "30619-03.htm" => {
@@ -532,7 +534,12 @@ impl QuestScript for Q00220TestimonyOfGlory {
                                 ctx.give_items(SCEPTER_OF_BREKA, 1);
                                 scepter_given(
                                     ctx,
-                                    &[SCEPTER_OF_ENKU, SCEPTER_OF_VUKU, SCEPTER_OF_TUREK, SCEPTER_OF_TUNATH],
+                                    &[
+                                        SCEPTER_OF_ENKU,
+                                        SCEPTER_OF_VUKU,
+                                        SCEPTER_OF_TUREK,
+                                        SCEPTER_OF_TUNATH,
+                                    ],
                                 );
                             } else if ctx.has_quest_items(&[MANAKIA_LETTER_1]) {
                                 htmltext = "30615-02.htm".into();
@@ -563,7 +570,12 @@ impl QuestScript for Q00220TestimonyOfGlory {
                                 ctx.give_items(SCEPTER_OF_ENKU, 1);
                                 scepter_given(
                                     ctx,
-                                    &[SCEPTER_OF_BREKA, SCEPTER_OF_VUKU, SCEPTER_OF_TUREK, SCEPTER_OF_TUNATH],
+                                    &[
+                                        SCEPTER_OF_BREKA,
+                                        SCEPTER_OF_VUKU,
+                                        SCEPTER_OF_TUREK,
+                                        SCEPTER_OF_TUNATH,
+                                    ],
                                 );
                             } else if ctx.has_quest_items(&[SCEPTER_OF_ENKU]) {
                                 htmltext = "30616-07.htm".into();
@@ -588,7 +600,12 @@ impl QuestScript for Q00220TestimonyOfGlory {
                                 ctx.give_items(SCEPTER_OF_TUREK, 1);
                                 scepter_given(
                                     ctx,
-                                    &[SCEPTER_OF_BREKA, SCEPTER_OF_VUKU, SCEPTER_OF_ENKU, SCEPTER_OF_TUNATH],
+                                    &[
+                                        SCEPTER_OF_BREKA,
+                                        SCEPTER_OF_VUKU,
+                                        SCEPTER_OF_ENKU,
+                                        SCEPTER_OF_TUNATH,
+                                    ],
                                 );
                             } else if ctx.has_quest_items(&[SCEPTER_OF_TUREK]) {
                                 htmltext = "30617-06.htm".into();
@@ -626,7 +643,12 @@ impl QuestScript for Q00220TestimonyOfGlory {
                                     ctx.give_items(SCEPTER_OF_VUKU, 1);
                                     scepter_given(
                                         ctx,
-                                        &[SCEPTER_OF_BREKA, SCEPTER_OF_TUREK, SCEPTER_OF_ENKU, SCEPTER_OF_TUNATH],
+                                        &[
+                                            SCEPTER_OF_BREKA,
+                                            SCEPTER_OF_TUREK,
+                                            SCEPTER_OF_ENKU,
+                                            SCEPTER_OF_TUNATH,
+                                        ],
                                     );
                                 } else {
                                     htmltext = "30619-04.htm".into();
@@ -709,18 +731,36 @@ impl QuestScript for Q00220TestimonyOfGlory {
         }
         match ctx.npc_id {
             TYRANT | TYRANT_KINGPIN => {
-                let hit = ctx.is_cond(1) && ctx.quest_items_count(TYRANT_TALON) < 10 && ctx.roll(10) < 5;
-                vokian_trophy(ctx, TYRANT_TALON, [GUARDIAN_BASILISK_FANG, MANASHEN_SHARD], hit);
+                let hit =
+                    ctx.is_cond(1) && ctx.quest_items_count(TYRANT_TALON) < 10 && ctx.roll(10) < 5;
+                vokian_trophy(
+                    ctx,
+                    TYRANT_TALON,
+                    [GUARDIAN_BASILISK_FANG, MANASHEN_SHARD],
+                    hit,
+                );
             }
             GUARDIAN_BASILISK => {
                 let hit = ctx.is_cond(1)
                     && ctx.quest_items_count(GUARDIAN_BASILISK_FANG) < 10
                     && ctx.roll(10) < 5;
-                vokian_trophy(ctx, GUARDIAN_BASILISK_FANG, [TYRANT_TALON, MANASHEN_SHARD], hit);
+                vokian_trophy(
+                    ctx,
+                    GUARDIAN_BASILISK_FANG,
+                    [TYRANT_TALON, MANASHEN_SHARD],
+                    hit,
+                );
             }
             MANASHEN_GARGOYLE => {
-                let hit = ctx.is_cond(1) && ctx.quest_items_count(MANASHEN_SHARD) < 10 && ctx.roll(100) < 75;
-                vokian_trophy(ctx, MANASHEN_SHARD, [TYRANT_TALON, GUARDIAN_BASILISK_FANG], hit);
+                let hit = ctx.is_cond(1)
+                    && ctx.quest_items_count(MANASHEN_SHARD) < 10
+                    && ctx.roll(100) < 75;
+                vokian_trophy(
+                    ctx,
+                    MANASHEN_SHARD,
+                    [TYRANT_TALON, GUARDIAN_BASILISK_FANG],
+                    hit,
+                );
             }
             MARSH_STAKATO_DRONE => {
                 if ctx.has_quest_items(&[DRIKO_CONTRACT])
@@ -735,8 +775,8 @@ impl QuestScript for Q00220TestimonyOfGlory {
             VULTUS_SON_OF_VOLTAR => son_of_voltar_head(ctx, VULTUS_HEAD, PASHIKA_HEAD),
             ENKU_ORC_OVERLORD => champion_head(ctx, GLOVE_OF_KEPRA, ENKU_OVERLORD_HEAD, 4),
             MAKUM_BUGBEAR_THUG => champion_head(ctx, GLOVE_OF_BURAI, MAKUM_BUGBEAR_HEAD, 2),
-            TIMAK_ORC | TIMAK_ORC_ARCHER | TIMAK_ORC_SOLDIER | TIMAK_ORC_WARRIOR | TIMAK_ORC_SHAMAN
-            | TIMAK_ORC_OVERLORD => {
+            TIMAK_ORC | TIMAK_ORC_ARCHER | TIMAK_ORC_SOLDIER | TIMAK_ORC_WARRIOR
+            | TIMAK_ORC_SHAMAN | TIMAK_ORC_OVERLORD => {
                 let chance = 500000 + (ctx.npc_id - 20583) * 100000;
                 chianta_trophy(ctx, TIMAK_ORC_HEAD, TAMLIN_ORC_SKULL, chance);
             }

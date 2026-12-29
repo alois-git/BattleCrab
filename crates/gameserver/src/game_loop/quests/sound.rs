@@ -1,8 +1,4 @@
-//! CT_0 `QuestSound` — every constant under its Java name, so a port of
-//! `playSound(player, QuestSound.X)` is `ctx.play_sound(QuestSound::X)` with
-//! `use crate::game_loop::quests::QuestSound;`. The value is the client sound
-//! name `PlaySound` carries (a raw string from Java `playSound(player, "...")`
-//! goes to `play_sound` unchanged).
+//! The names of the client sounds that quests play with `ctx.play_sound`.
 
 #![allow(dead_code)]
 

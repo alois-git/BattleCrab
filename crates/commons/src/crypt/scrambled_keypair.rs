@@ -1,5 +1,5 @@
-//! Port of `loginserver/network/ScrambledKeyPair.java` plus the raw
-//! ("RSA/ECB/nopadding") decrypt used by `RequestAuthLogin`.
+//! The RSA key pair that protects the account name and password in `RequestAuthLogin`. The
+//! client receives the modulus scrambled.
 
 use num_bigint_dig::BigUint;
 use rsa::RsaPrivateKey;
@@ -14,7 +14,7 @@ pub struct ScrambledKeyPair {
 use crate::util::rnd;
 
 impl ScrambledKeyPair {
-    /// Generates a fresh RSA-1024 pair (Java: `KeyPairGenerator` with F4).
+    /// Generates a new 1024-bit RSA pair.
     pub fn generate() -> Self {
         let key = RsaPrivateKey::new(&mut rnd::InternalRng, 1024).expect("RSA keygen failed");
         Self::from_parts(key.n().clone(), key.d().clone())
@@ -33,8 +33,8 @@ impl ScrambledKeyPair {
         &self.scrambled_modulus
     }
 
-    /// Raw RSA: `block^d mod n`, no padding — the credential block decrypt.
-    /// Input and output are 128-byte big-endian blocks.
+    /// Decrypts a login block with plain RSA (`block^d mod n`), without padding. Input and
+    /// output are 128 bytes, highest byte first.
     pub fn decrypt_raw(&self, block: &[u8; 0x80]) -> [u8; 0x80] {
         let c = BigUint::from_bytes_be(block);
         let m = c.modpow(&self.d, &self.n);
@@ -45,7 +45,7 @@ impl ScrambledKeyPair {
     }
 }
 
-/// The four scramble transforms, 1:1 with the Java code.
+/// The four scramble steps that the client undoes.
 fn scramble_modulus(modulus: &BigUint) -> [u8; 0x80] {
     let bytes = modulus.to_bytes_be();
     assert_eq!(bytes.len(), 0x80, "expected 1024-bit modulus");

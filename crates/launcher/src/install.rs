@@ -1,8 +1,5 @@
-//! The install worker: download `client.7z`, unpack it, done.
-//!
-//! Runs on a plain `std::thread`, not a tokio runtime. The work is a linear sequence
-//! of blocking I/O with no concurrency to exploit, so async would add a runtime and
-//! buy nothing. All progress reaches the UI over [`crate::progress`].
+//! Installs the client: downloads its parts and unpacks the archive. It runs on its own
+//! thread and reports through [`crate::progress`].
 
 use std::fs::File;
 use std::io::{BufWriter, Read, Write};
@@ -20,9 +17,8 @@ use crate::progress::{Phase, Reporter};
 /// and costs more than the copy itself.
 const REPORT_INTERVAL: u64 = 4 * 1024 * 1024;
 
-/// Cooperative cancellation. Checked inside the copy loops and between archive
-/// entries, so a cancel lands within a few megabytes rather than at the end of a
-/// multi-gigabyte download.
+/// Cancels the work. The copy loops check it often, so a download stops within a few
+/// megabytes.
 #[derive(Clone, Default)]
 pub struct Cancel(Arc<AtomicBool>);
 
@@ -60,8 +56,7 @@ pub fn run(req: InstallRequest, reporter: Reporter) {
             reporter.send(Phase::Failed("Cancelled".into()));
         }
         Err(e) => {
-            // `{e:#}` prints the whole anyhow context chain — the difference between
-            // "install failed" and "install failed: connect timed out".
+            // `{e:#}` also prints the cause, such as "install failed: connect timed out".
             tracing::error!("install failed: {e:#}");
             reporter.send(Phase::Failed(format!("{e:#}")));
         }
@@ -97,8 +92,8 @@ fn install(req: &InstallRequest, reporter: &Reporter) -> anyhow::Result<()> {
     download_parts(&http, &manifest_url, &manifest, &staging, req, reporter)?;
     req.cancel.check()?;
 
-    // Read in place as one virtual file — concatenating them first would need another
-    // ~9 GB of disk for no benefit.
+    // Reads the parts as if they were one file. Joining them first would need another 9 GB
+    // of disk.
     let source = MultiPartReader::open(
         manifest
             .parts
@@ -156,8 +151,8 @@ impl Manifest {
             bail!("manifest lists no parts");
         }
         for p in &self.parts {
-            // Names become both URLs and file names in the staging folder, so they
-            // must be plain names — never paths.
+            // The names are used in URLs and as file names, so they must not contain a
+            // path.
             let plain = !p.name.is_empty()
                 && p.name != "."
                 && p.name != ".."
@@ -175,10 +170,8 @@ impl Manifest {
     }
 }
 
-/// `https://static.battlecrab.com/` → `https://static.battlecrab.com/client/manifest.json`.
-///
-/// The baked-in URL is the root everything is downloaded from; the client's parts
-/// live in its `client/` folder. A trailing slash is optional.
+/// `https://static.battlecrab.com/` gives
+/// `https://static.battlecrab.com/client/manifest.json`. The slash at the end is optional.
 fn manifest_url(base_url: &str) -> anyhow::Result<String> {
     let base = base_url.trim_end_matches('/');
     let host = base.split_once("://").map(|(_, rest)| rest);
@@ -203,15 +196,11 @@ const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 /// How often a waiting read wakes to check for cancellation.
 const CANCEL_POLL: Duration = Duration::from_millis(250);
 
-/// The HTTP client together with the runtime it runs on.
+/// The HTTP client and the runtime it runs on.
 ///
-/// The async client rather than `reqwest::blocking`, because only it can detect a
-/// stall: `read_timeout` bounds each read and resets whenever data arrives. The
-/// blocking client accepts that setting but reads the body on the calling thread,
-/// outside any runtime, where the timer cannot run (it panics). Its only timeout is
-/// a cap on the *whole* transfer, which is wrong for a 500 MB part.
-///
-/// The worker threads stay ordinary threads; each one drives its own request with
+/// Only the async client can notice a stalled download: its `read_timeout` starts again
+/// whenever data arrives. `reqwest::blocking` can only limit the whole transfer, which does
+/// not suit a 500 MB part. The workers are ordinary threads that run their requests with
 /// [`Http::block_on`].
 struct Http {
     rt: tokio::runtime::Runtime,
@@ -241,20 +230,19 @@ impl Http {
         Ok(Self { rt, client })
     }
 
-    /// Runs the future `make` builds to completion unless `stop` turns true first,
-    /// in which case it is dropped — which aborts any request it has in flight and
-    /// closes its connection — and `None` comes back within [`CANCEL_POLL`].
+    /// Runs the future that `make` builds, unless `stop` becomes true first. Then the
+    /// future is dropped, which closes its connection, and `None` is returned within
+    /// [`CANCEL_POLL`].
     ///
-    /// Every network wait goes through here. A bare `block_on` waits as long as
-    /// the network does — up to the connect or stall timeout, 30 s — and that is
-    /// exactly how Cancel used to be ignored.
+    /// Every wait for the network must go through here. A plain `block_on` would ignore a
+    /// cancel for up to 30 s.
     fn run<F: std::future::Future>(
         &self,
         stop: &(dyn Fn() -> bool + Sync),
         make: impl FnOnce() -> F,
     ) -> Option<F::Output> {
-        // Built inside the runtime: reqwest arms its timers when the future is
-        // created, and outside a runtime that panics.
+        // Must be created inside the runtime, because reqwest starts its timers at once and
+        // otherwise panics.
         let f = {
             let _guard = self.rt.enter();
             make()
@@ -313,9 +301,9 @@ fn fetch_manifest(
     Err(last_err.unwrap()).with_context(|| format!("requesting {url}"))
 }
 
-/// Keeps parts from an earlier, interrupted run of the *same* archive so they
-/// resume, and discards everything if the published archive has changed since —
-/// otherwise old and new bytes would be spliced into a corrupt archive.
+/// Keeps the parts of an earlier download of the same archive, so that it can continue. If
+/// the archive has changed since, everything is deleted, because old and new parts do not
+/// fit together.
 fn prepare_staging(staging: &Path, manifest: &Manifest) -> anyhow::Result<()> {
     let saved = staging.join(MANIFEST_NAME);
     let same = std::fs::read(&saved)
@@ -461,9 +449,9 @@ fn download_part(
 }
 
 enum Attempt {
-    /// Worth trying again — a dropped connection, a 5xx, a rate limit.
+    /// Can be tried again, such as after a lost connection, a 5xx answer or a rate limit.
     Retry(anyhow::Error),
-    /// Will not get better by retrying — a missing part, a forbidden URL.
+    /// Trying again does not help, such as when a part is missing or access is forbidden.
     Fatal(anyhow::Error),
 }
 
@@ -495,8 +483,8 @@ fn fetch_range(
             .append(true)
             .open(dest)
             .map_err(|e| Attempt::Fatal(e.into()))?,
-        // A full body — either a fresh start, or a server/cache that ignored the
-        // range. Either way the file is rewritten from byte zero.
+        // The whole file, either because this is a new download or because the server
+        // ignored the range. The file is written from the start.
         StatusCode::OK | StatusCode::PARTIAL_CONTENT => {
             done.fetch_sub(have, Ordering::Relaxed);
             File::create(dest).map_err(|e| Attempt::Fatal(e.into()))?
@@ -518,8 +506,8 @@ fn fetch_range(
 
     let mut written = file_len(dest);
     loop {
-        // Cancellable even mid-stall. The stall timer lives in the body itself, so
-        // it keeps counting while `run` polls in slices.
+        // A stalled download can be cancelled too. The stall timer is in the body, so it
+        // keeps counting between the polls.
         let Some(next) = http.run(stop, || resp.chunk()) else {
             return Err(Attempt::Retry(anyhow::anyhow!("cancelled")));
         };
@@ -568,7 +556,7 @@ fn file_len(path: &Path) -> u64 {
     std::fs::metadata(path).map_or(0, |m| m.len())
 }
 
-/// Sleeps in short slices so a cancel during a retry backoff lands promptly.
+/// Sleeps in short steps, so that a cancel works quickly.
 fn sleep_unless(total: Duration, stop: &(dyn Fn() -> bool + Sync)) {
     let deadline = std::time::Instant::now() + total;
     while std::time::Instant::now() < deadline && !stop() {
@@ -651,11 +639,8 @@ impl std::io::Seek for MultiPartReader {
 
 /// Unpacks the 7z archive into `install_dir`.
 ///
-/// Progress is in *uncompressed* bytes, which the archive index knows up front — so
-/// unlike a streamed tarball this bar is honest about the real total.
-///
-/// Per-entry CRCs are verified by the decoder, which is where integrity checking
-/// comes from now that there is no manifest carrying hashes.
+/// Progress counts unpacked bytes, whose total is known from the archive's index. The
+/// decoder checks the CRC of every file.
 fn extract<R: Read + std::io::Seek>(
     source: R,
     install_dir: &Path,
@@ -726,11 +711,9 @@ fn extract<R: Read + std::io::Seek>(
     Ok(())
 }
 
-/// Joins an archive-supplied path onto `root`, refusing anything that escapes it.
-///
-/// A malicious or malformed archive can carry `../` components or absolute paths;
-/// without this check ("zip slip") an entry could be written anywhere the process can
-/// write. Backslashes are normalised because 7z archives built on Windows use them.
+/// Joins a path from the archive onto `root`. Returns `None` for a path that would leave
+/// it, such as one with `../` ("zip slip"). Archives made on Windows use backslashes, so
+/// those are converted.
 fn safe_join(root: &Path, name: &str) -> Option<PathBuf> {
     use std::path::Component;
 
@@ -789,12 +772,8 @@ mod tests {
         dir
     }
 
-    /// Builds a real 7z archive laid out like the client, unpacks it through the
-    /// production path, and checks the result.
-    ///
-    /// This is the only test that exercises the actual 7z decoder rather than our
-    /// path handling around it — everything else could pass with extraction
-    /// completely broken.
+    /// Builds a real 7z archive like the client's, unpacks it and checks the result. This
+    /// is the only test that uses the real decoder.
     #[test]
     fn extracts_a_real_archive_and_the_game_is_then_findable() {
         let root = scratch("roundtrip");
@@ -816,8 +795,8 @@ mod tests {
             cancel: Cancel::default(),
         };
 
-        // Read back through uneven parts, so entries and the trailing index straddle
-        // part boundaries — the way the published archive is actually consumed.
+        // The parts have different sizes, so that files and the index at the end cross from
+        // one part into the next, as in the real archive.
         let bytes = std::fs::read(&archive).unwrap();
         let cuts = [0, bytes.len() / 3, bytes.len() / 3 + 7, bytes.len()];
         let parts: Vec<_> = cuts
@@ -921,9 +900,9 @@ mod tests {
         assert!(m("client.7z.001", 11).validate().is_err());
     }
 
-    /// A tiny HTTP/1.1 file server honouring `Range`, which cuts the *first*
-    /// response for every part off halfway — so each part has to resume. With
-    /// `hang`, it stops sending instead of closing the connection.
+    /// A small HTTP server with `Range` that stops the first answer for each part halfway,
+    /// so each part must be continued. With `hang` it stops sending but keeps the
+    /// connection open.
     struct FlakyServer {
         port: u16,
         range_requests: Arc<AtomicUsize>,
@@ -986,9 +965,8 @@ mod tests {
                             out.write_all(head.as_bytes()).unwrap();
                             let first_time = served.lock().unwrap().insert(path.clone());
                             if first_time && !path.ends_with(".json") && slice.len() > 1 {
-                                // Promise the whole body, deliver half, then
-                                // either hang up or go silent with the socket
-                                // still open — the stall a read timeout must catch.
+                                // Promises everything but sends only half. Then it closes
+                                // the connection, or keeps it open and sends nothing more.
                                 let _ = out.write_all(&slice[..slice.len() / 2]);
                                 let _ = out.flush();
                                 if hang {
@@ -1070,8 +1048,8 @@ mod tests {
         );
     }
 
-    /// A connection that stays open but stops sending must be abandoned after the
-    /// stall timeout and the part resumed — not waited on forever.
+    /// If a connection stays open but sends nothing, it is given up after a while and the
+    /// part is continued.
     #[test]
     fn a_stalled_connection_is_dropped_and_the_part_resumed() {
         let body: Vec<u8> = (0u32..300_000).map(|i| (i % 251) as u8).collect();
@@ -1097,8 +1075,8 @@ mod tests {
         );
     }
 
-    /// Runs a full install against `port`, cancels it after `after`, and returns
-    /// how long `install` took to give up after the cancel.
+    /// Starts an install against `port`, cancels it after `after`, and returns how long it
+    /// took to stop.
     fn cancel_install_after(port: u16, root: &Path, after: Duration) -> Duration {
         let cancel = Cancel::default();
         let req = InstallRequest {
@@ -1117,8 +1095,8 @@ mod tests {
         took
     }
 
-    /// The server accepts the connection and never answers — a cancel while
-    /// "Connecting" must not wait out the 30 s request timeout.
+    /// The server accepts the connection but never answers. Cancelling must work at once,
+    /// without waiting for the timeout of 30 s.
     #[test]
     fn cancel_stops_a_hung_manifest_request_at_once() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

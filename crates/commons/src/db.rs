@@ -1,18 +1,13 @@
-//! Port of `commons/database/DatabaseFactory.java`: SQLite or PostgreSQL,
-//! chosen by the URL (`docs/DATABASE.md`).
+//! Opens the database: SQLite by default, or PostgreSQL. The URL decides which
+//! (`docs/DATABASE.md`).
 //!
-//! Accepts the JDBC-style URLs the config files carry —
-//! `jdbc:sqlite:interlude_classic.db?journal_mode=WAL&busy_timeout=5000` or
-//! `jdbc:postgresql://10.0.0.9:5432/l2?user=l2` — as well as plain
-//! `postgres://` URLs, so one `URL` line in each `.ini` decides the backend for
-//! every binary.
+//! It accepts the URLs of the config files, such as
+//! `jdbc:sqlite:battlecrab.db?journal_mode=WAL&busy_timeout=5000` or
+//! `jdbc:postgresql://10.0.0.9:5432/l2?user=l2`, and plain `postgres://` URLs.
 //!
-//! SQLite is the default. PostgreSQL is an alternative backend for those who
-//! prefer a database server — and the one that lets the login server, game
-//! server and dashboard run on different machines, which one SQLite file cannot.
-//!
-//! A PostgreSQL password does not belong in a committed `.ini`: when the URL
-//! carries none, [`PASSWORD_ENV`] supplies it.
+//! With PostgreSQL the servers and the dashboard can run on different machines. Its
+//! password should not be in a committed `.ini`: when the URL has none, it is read from
+//! [`PASSWORD_ENV`].
 
 use std::str::FromStr;
 use std::time::Duration;
@@ -80,13 +75,9 @@ impl Backend {
     }
 }
 
-/// The ORM handle every consumer should ask for.
-///
-/// Builds the pool itself rather than calling `Database::connect`, so the
-/// JDBC prefix, SQLite's `journal_mode`/`busy_timeout` parameters,
-/// executable-relative paths and the password from the environment work the
-/// same in every binary — those behaviours have tests below and are the reason
-/// one URL string serves them all.
+/// Opens the database for the ORM. Use this instead of `Database::connect`, which does not
+/// know the `jdbc:` prefix, the SQLite parameters, paths relative to the executable, or the
+/// password from the environment.
 pub async fn connect(
     jdbc_url: &str,
     max_connections: u32,
@@ -105,12 +96,10 @@ pub async fn connect(
     }
 }
 
-/// Which of `tables` the database behind `db` lacks.
+/// The names in `tables` that the database does not have.
 ///
-/// Opening a SQLite URL creates a missing file, and a PostgreSQL URL may name
-/// an empty database: either way the connection succeeds and every query
-/// fails later. Checking the tables a binary cannot run without turns that
-/// into one clear error at boot.
+/// Opening a wrong SQLite path creates an empty file, so the connection succeeds and every
+/// query fails later. This check gives one clear error at boot instead.
 pub async fn missing_tables<'a, C: sea_orm::ConnectionTrait>(
     db: &C,
     tables: &[&'a str],
@@ -139,8 +128,8 @@ pub async fn missing_tables<'a, C: sea_orm::ConnectionTrait>(
     Ok(missing)
 }
 
-/// `jdbc:postgresql://host[:port]/db?user=…` → connect options, the password
-/// from [`PASSWORD_ENV`] when the URL has none.
+/// Reads `jdbc:postgresql://host[:port]/db?user=…`. The password comes from
+/// [`PASSWORD_ENV`] when the URL has none.
 fn postgres_options(jdbc_url: &str) -> Result<PgConnectOptions, DbError> {
     let url = jdbc_url.strip_prefix("jdbc:").unwrap_or(jdbc_url);
     // sqlx reads `postgres://`; JDBC writes `postgresql://`.
@@ -153,15 +142,10 @@ fn postgres_options(jdbc_url: &str) -> Result<PgConnectOptions, DbError> {
         resolved: redact(jdbc_url),
         reason: e.to_string(),
     })?;
-    // No prepared-statement cache. sqlx keys it by SQL text alone, so a
-    // statement first run with an `i64` parameter is reused for the next run of
-    // the same SQL even when that one binds an `i32` — and PostgreSQL rejects
-    // the 4-byte value against the 8-byte parameter ("insufficient data left
-    // in message"). The game code binds integer literals of either width for
-    // the same column in places (a character's `deletetime` is set from an
-    // `i64` and cleared with `0`), and SQLite never minded. Uncached, each
-    // statement is prepared with the types actually bound, and PostgreSQL
-    // converts between integer widths itself.
+    // Turn off the cache of prepared statements. sqlx finds a cached statement by its SQL
+    // text only, so a statement first used with an `i64` would be reused for an `i32`, and
+    // PostgreSQL refuses that. The game code does use both widths for some columns, such as
+    // `deletetime`.
     let options = options.statement_cache_capacity(0);
     let has_password = url.contains("password=") || url_userinfo_has_password(&url);
     Ok(match std::env::var(PASSWORD_ENV) {
@@ -235,14 +219,9 @@ pub async fn init_postgres(jdbc_url: &str, max_connections: u32) -> Result<sqlx:
 pub async fn init(jdbc_url: &str, max_connections: u32) -> Result<SqlitePool, DbError> {
     let (path, params) = parse_jdbc_sqlite_url(jdbc_url)?;
 
-    // A relative path is resolved against the **executable's** directory, not
-    // the working directory.
-    //
-    // All three binaries deploy alongside the database, so this makes one URL
-    // string correct for every one of them and independent of how the unit was
-    // started — the login and game servers previously had to disagree about
-    // the string to name the same file, and a `WorkingDirectory` change was
-    // enough to silently point a server at a different database.
+    // A relative path starts at the executable's directory, not at the working directory.
+    // The servers and the dashboard are installed next to the database, so the same URL
+    // works for all of them, however they are started.
     let resolved = if std::path::Path::new(&path).is_absolute() {
         std::path::PathBuf::from(&path)
     } else {
@@ -294,16 +273,15 @@ pub async fn init(jdbc_url: &str, max_connections: u32) -> Result<SqlitePool, Db
             reason: e.to_string(),
         })?;
 
-    // Canonicalize for the log only: `current_exe` can report the path as it
-    // was invoked, so the join reads like `dist/game/../../target/debug/x.db`
-    // — technically correct, and useless when you are trying to work out which
-    // file the server actually opened.
+    // Log the real path. The joined one may look like `game/../../target/debug/x.db`, which
+    // does not help to find the file.
     let shown = std::fs::canonicalize(&resolved).unwrap_or_else(|_| resolved.clone());
     info!("Database: Initialized ({})", shown.display());
     Ok(pool)
 }
 
-/// `jdbc:sqlite:PATH?k=v&k=v` → (PATH, params). A bare path is accepted too.
+/// Splits `jdbc:sqlite:PATH?k=v&k=v` into the path and the parameters. A path alone works
+/// too.
 fn parse_jdbc_sqlite_url(url: &str) -> Result<(String, Vec<(String, String)>), DbError> {
     if Backend::of(url)? != Backend::Sqlite {
         return Err(DbError::UnsupportedUrl(url.to_string()));
@@ -331,8 +309,8 @@ fn parse_jdbc_sqlite_url(url: &str) -> Result<(String, Vec<(String, String)>), D
 pub mod testing {
     use sea_orm::ConnectionTrait;
 
-    /// e.g. `postgres://l2:l2@localhost:55432/l2` — a server the tests may
-    /// create and drop databases on.
+    /// A server on which the tests can create and delete databases, such as
+    /// `postgres://l2:l2@localhost:55432/l2`.
     pub const ENV: &str = "L2R_TEST_DATABASE_URL";
 
     /// One empty database, for one test. Migrate it and use [`TestDb::url`];
@@ -405,10 +383,8 @@ pub mod testing {
                 Place::Dir(dir) => {
                     let _ = std::fs::remove_dir_all(dir);
                 }
-                // `Drop` cannot await, and may run inside a runtime that
-                // cannot be blocked on, so the drop runs on a thread of its
-                // own with a runtime of its own. `WITH (FORCE)` ends any
-                // connection a test left open.
+                // `Drop` cannot await, so the database is dropped on its own thread with
+                // its own runtime. `WITH (FORCE)` closes any connection a test left open.
                 Place::Postgres { admin_url, name } => {
                     let (admin_url, name) = (admin_url.clone(), name.clone());
                     let _ = std::thread::spawn(move || {
@@ -468,10 +444,10 @@ mod tests {
     #[test]
     fn parses_jdbc_sqlite_url() {
         let (path, params) = parse_jdbc_sqlite_url(
-            "jdbc:sqlite:../../interlude_classic.db?journal_mode=WAL&busy_timeout=5000",
+            "jdbc:sqlite:../../battlecrab.db?journal_mode=WAL&busy_timeout=5000",
         )
         .unwrap();
-        assert_eq!(path, "../../interlude_classic.db");
+        assert_eq!(path, "../../battlecrab.db");
         assert_eq!(params[0], ("journal_mode".into(), "WAL".into()));
         assert_eq!(params[1], ("busy_timeout".into(), "5000".into()));
     }
@@ -525,10 +501,6 @@ mod tests {
         );
     }
 
-    /// A relative database path must follow the executable, not the working
-    /// directory — that is the whole point of resolving it this way, and it is
-    /// what lets one URL string serve the login server, game server and
-    /// dashboard no matter which directory their unit files start them in.
     #[tokio::test]
     async fn a_relative_path_opens_next_to_the_executable() {
         let exe_dir = executable_dir();
@@ -536,11 +508,9 @@ mod tests {
         let expected = exe_dir.join(&name);
         let _ = std::fs::remove_file(&expected);
 
-        // Under `cargo test` the working directory is the crate root while the
-        // test binary lives in target/…/deps, so the two are already different
-        // and a cwd-relative implementation would put the file in the crate
-        // root. Deliberately does NOT chdir: that is process-global state and
-        // would race the other tests in this binary.
+        // The test binary lives in target/…/deps and the working directory is the crate
+        // root, so they already differ. Changing the working directory here would disturb
+        // the other tests.
         let cwd = std::env::current_dir().unwrap();
         assert_ne!(cwd, exe_dir, "test needs cwd and exe dir to differ");
         let _ = std::fs::remove_file(cwd.join(&name));

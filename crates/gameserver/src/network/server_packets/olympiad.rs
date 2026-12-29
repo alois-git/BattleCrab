@@ -1,16 +1,10 @@
-//! Grand Olympiad packets (CT_0 layouts): `ExOlympiadMode` (the fighter /
-//! spectator HUD), `ExOlympiadUserInfo` (the opponent's HP/CP bars),
-//! `ExOlympiadMatchEnd` and `ExHeroList`.
-//!
-//! CT_0 has no match-list packet: the spectator's arena picker is an
-//! `NpcHtmlMessage` (`olympiad_observe2.htm`, see `game_loop::olympiad`).
+//! Packets for the Olympiad and the heroes. There is none for the list of matches, which is
+//! a normal dialog (`olympiad_observe2.htm`).
 
 use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// CT_0 `OlympiadMode`: `NONE`, `BLUE`, `RED`, `SPECTATOR` (the ordinal goes on
-/// the wire).
 pub mod olympiad_mode {
     pub const NONE: u8 = 0;
     pub const BLUE: u8 = 1;
@@ -18,8 +12,7 @@ pub mod olympiad_mode {
     pub const SPECTATOR: u8 = 3;
 }
 
-/// Port of CT_0 `ExOlympiadMode` — the client swaps its HUD/camera for the
-/// given [`olympiad_mode`].
+/// Changes the display for a fighter or a spectator (0xFE 0x2B).
 pub fn ex_olympiad_mode(mode: u8) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -28,8 +21,8 @@ pub fn ex_olympiad_mode(mode: u8) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `ExOlympiadUserInfo` — one fighter's name/class and HP/CP
-/// bars; `side` is 1 or 2 (a fighter always sees the opponent as side 1).
+/// The name, class, HP and CP of a fighter (0xFE 0x29). `side` is 1 or 2. A fighter always
+/// sees the opponent as 1.
 pub fn ex_olympiad_user_info(
     side: u8,
     object_id: i32,
@@ -52,7 +45,7 @@ pub fn ex_olympiad_user_info(
     w.into_bytes()
 }
 
-/// Port of CT_0 `ExOlympiadMatchEnd` — no body.
+/// The match is over (0xFE 0x2C). It has no content.
 pub fn ex_olympiad_match_end() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -71,8 +64,7 @@ pub struct HeroListRow {
     pub count: i32,
 }
 
-/// Port of CT_0 `ExHeroList`: the roll of currently-crowned heroes shown by
-/// the Monument of Heroes / Olympiad Manager.
+/// The current heroes (0xFE 0x23).
 pub fn ex_hero_list(heroes: &[HeroListRow]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);

@@ -1,56 +1,32 @@
-//! Dashboard config, read from `dist/game/config/Dashboard.ini` through the
-//! same `PropertiesParser` the login and game servers use.
+//! The dashboard's settings, from `dist/game/config/Dashboard.ini`.
 //!
-//! Every key can be overridden by an environment variable, which is how secrets
-//! get injected in Docker/helm. `PropertiesParser` derives the variable name
-//! from the *config file path*, not from the crate name — so the prefix here is
-//! `DIST_GAME_CONFIG_DASHBOARD_`, e.g.
-//! `DIST_GAME_CONFIG_DASHBOARD_SESSIONSECRET`. Moving this file changes the
-//! variable names.
+//! An environment variable can override every key. Its name comes from the path of the
+//! file, for example `DIST_GAME_CONFIG_DASHBOARD_SESSIONSECRET`, so moving the file changes
+//! the names.
 
 use commons::config::PropertiesParser;
 
 pub const DASHBOARD_CONFIG_FILE: &str = "dist/game/config/Dashboard.ini";
 
-/// The only place the session signing key is read from.
-///
-/// A dedicated variable rather than `PropertiesParser`'s path-derived override
-/// (`DIST_GAME_CONFIG_DASHBOARD_SESSIONSECRET`), because this value must not be
-/// settable from the config file at all — the point is that there is no
-/// file-shaped path for it to leak through.
+/// The only source of the session signing key. It cannot be set in the config file, so that
+/// it cannot leak through that file.
 pub const SESSION_SECRET_ENV: &str = "DASHBOARD_SESSION_SECRET";
 
-/// Minimum accepted length for the signing key.
-///
-/// 32 hex chars is 128 bits, the floor for an HMAC key that guards session
-/// cookies. `openssl rand -hex 32` produces 64.
+/// The shortest signing key that is accepted. 32 hex characters are 128 bits. `openssl rand
+/// -hex 32` makes 64.
 pub const MIN_SESSION_SECRET_LEN: usize = 32;
 
-/// Fixed signing key **debug builds** fall back to when `$DASHBOARD_SESSION_SECRET`
-/// is unset, so `cargo run` needs no environment. Being a constant it is also
-/// stable across restarts, so dev sessions survive a rebuild.
-///
-/// Never used by release builds — they refuse to boot without the env var, and
-/// the value is obviously non-secret on purpose: anyone who finds it in a
-/// production cookie knows exactly what went wrong.
+/// The signing key of debug builds when `$DASHBOARD_SESSION_SECRET` is not set. It is
+/// constant, so sessions survive a rebuild. Release builds never use it: they refuse to
+/// start without the variable.
 pub const DEBUG_FALLBACK_SESSION_SECRET: &str =
     "battlecrab-debug-build-fallback-secret-do-not-use-in-production";
 
-/// The **entire** SMTP configuration is environment-only — not just the
-/// credentials.
+/// All mail settings come from the environment and not from `Dashboard.ini`. That file is
+/// committed, so it must not hold secrets, and a missing variable is reported at boot.
 ///
-/// The secrets have to be, because `Dashboard.ini` is committed. The host, port
-/// and from-address moved out for a different reason: the deploy script used to
-/// write them into the remote ini with `sed "s|^SmtpHost.*|...|"`, which exits
-/// 0 having changed nothing when the key is absent. A remote ini seeded before
-/// those keys existed therefore never received them, and mail stayed silently
-/// disabled while the deploy reported success. With no ini key to miss, the
-/// value either arrives in the environment or is visibly absent at boot.
-///
-/// With Amazon SES the username/password are **SES SMTP credentials** (SES
-/// console -> SMTP settings -> Create SMTP credentials), not AWS access keys.
-/// SES derives the SMTP password from a secret access key; pasting the access
-/// key itself is a common and confusing failure.
+/// With Amazon SES, the username and password are SES SMTP credentials (SES console, SMTP
+/// settings, Create SMTP credentials), not AWS access keys.
 pub const SMTP_HOST_ENV: &str = "DASHBOARD_SMTP_HOST";
 pub const SMTP_PORT_ENV: &str = "DASHBOARD_SMTP_PORT";
 pub const SMTP_FROM_ENV: &str = "DASHBOARD_SMTP_FROM";
@@ -67,8 +43,8 @@ pub const SMTP_ENV_VARS: [&str; 5] = [
     SMTP_PASSWORD_ENV,
 ];
 
-/// Ini keys that used to configure SMTP. Presence now means a stale config that
-/// is being silently ignored, which is worth saying out loud.
+/// Mail settings that no longer belong in the ini file. They are ignored, and the server
+/// warns about them.
 pub const OBSOLETE_SMTP_INI_KEYS: [&str; 6] = [
     "SmtpHost",
     "SmtpPort",
@@ -81,72 +57,62 @@ pub const OBSOLETE_SMTP_INI_KEYS: [&str; 6] = [
 /// Default envelope sender, used when `DASHBOARD_SMTP_FROM` is unset.
 const DEFAULT_SMTP_FROM: &str = "BattleCrab <no-reply@battlecrab.com>";
 
-/// Cloudflare Turnstile secret key. Environment-only for the same reason as
-/// `SESSION_SECRET_ENV`: `Dashboard.ini` is committed, and a secret placed in
-/// it is one `git add` away from living in history forever. Unset means the
-/// captcha is disabled (`turnstile::TurnstileVerifier` passes everything and
-/// `main` warns at boot).
+/// The secret key of Cloudflare Turnstile. It comes only from the environment, because
+/// `Dashboard.ini` is committed. When it is not set, the captcha is off and `main` warns at
+/// boot.
 ///
-/// The matching *site* key is public and lives in the SPA build
-/// (`TURNSTILE_SITE_KEY` → `web/dashboard/build.ts`); the server never needs it.
+/// The public site key belongs to the website's build (`TURNSTILE_SITE_KEY` in
+/// `web/dashboard/build.ts`).
 pub const TURNSTILE_SECRET_ENV: &str = "DASHBOARD_TURNSTILE_SECRET";
 
 pub struct DashboardConfig {
     pub bind_address: String,
     pub port: u16,
 
-    /// `StatusChannelAddress` — the login server's internal status channel
-    /// (`host:port`). Empty disables the probe, and `/server/status` then falls
-    /// back to reporting offline rather than guessing from the database.
+    /// `StatusChannelAddress`: the login server's status channel (`host:port`). When it is
+    /// empty, `/server/status` always reports offline.
     ///
-    /// This is the *only* accurate liveness source available to the dashboard:
-    /// a crashed game server leaves its `characters.online` rows set, so a
-    /// DB-derived count keeps ticking for a server that is gone.
+    /// The database cannot answer this, because a crashed game server leaves its characters
+    /// marked as online.
     pub status_channel_address: String,
 
-    /// `MonitorTargets` — `service=host:port` pairs, comma-separated: the game
-    /// and login servers' monitor channels (`docs/MONITORING.md` §4). Empty
-    /// disables the poller, and the `/admin/monitor` endpoints answer 503.
+    /// `MonitorTargets`: the monitor channels of the servers as `service=host:port`,
+    /// separated by commas (`docs/MONITORING.md` §4). When it is empty, nothing is polled
+    /// and `/admin/monitor` answers 503.
     pub monitor_targets: String,
-    /// `MetricsDatabase` — the dashboard-owned SQLite file samples are stored
-    /// in (§3). A relative path resolves against the *executable's* directory,
-    /// exactly like the game database's `URL` — not the working directory.
+    /// `MetricsDatabase`: the SQLite file for the samples (§3). A relative path starts at
+    /// the folder of the program, not at the working directory, as for the `URL` of the
+    /// game database.
     pub metrics_database: String,
-    /// `MetricsPollSeconds` — how often the monitor channels are polled.
+    /// `MetricsPollSeconds`: how often the servers are asked for samples.
     pub metrics_poll_seconds: u64,
-    /// `MetricsRetentionDays` — samples older than this are pruned hourly.
+    /// `MetricsRetentionDays`: older samples are deleted every hour.
     pub metrics_retention_days: u64,
 
-    /// `LogSearchEnabled` — admins may search the services' log files
-    /// (`docs/MONITORING.md` §6). Each server searches its own, over its
-    /// monitor channel; off, `/admin/logs` answers 503.
+    /// `LogSearchEnabled`: whether admins can search the log files (`docs/MONITORING.md`
+    /// §6). Otherwise `/admin/logs` answers 503.
     pub log_search_enabled: bool,
-    /// `LogSearchMaxBytes` — bytes one search request may read.
+    /// `LogSearchMaxBytes`: how many bytes one search can read.
     pub log_search_max_bytes: u64,
-    /// `LogSearchTimeoutMs` — wall-clock budget of one search request.
+    /// `LogSearchTimeoutMs`: how long one search can take.
     pub log_search_timeout_ms: u64,
-    /// `LogSearchConcurrency` — searches running at once; more get a 429.
+    /// `LogSearchConcurrency`: how many searches can run at once. Further ones get a 429.
     pub log_search_concurrency: usize,
 
     /// The API's own public origin (e.g. `https://api.battlecrab.com`).
     /// Only decides whether session cookies get the `Secure` flag.
     pub public_base_url: String,
 
-    /// Where the SPA is served (e.g. `https://battlecrab.com`).
-    ///
-    /// Distinct from `public_base_url` because password-reset and email
-    /// verification links must land on *frontend* routes; pointing them at the
-    /// API host would hand the user a URL with no page behind it.
+    /// The address of the website, such as `https://battlecrab.com`. The links in mails
+    /// must lead there and not to the API at `public_base_url`, which has no pages.
     pub site_base_url: String,
 
-    /// Browser origins allowed to call this API with credentials, as the raw
-    /// config string. Parsed by `cors::OriginPolicy`, which is where the
-    /// matching rules and their tests live.
+    /// The websites that may call this API with a login cookie. `cors::OriginPolicy` parses
+    /// the list.
     ///
-    /// A bare domain means that domain and its subdomains over HTTPS; an entry
-    /// with a scheme is matched exactly. Never a wildcard: with
-    /// `Access-Control-Allow-Credentials` browsers reject `*`, and accepting
-    /// arbitrary origins would let any site drive a logged-in user's account.
+    /// A plain domain means that domain and its subdomains over HTTPS. An entry with a
+    /// scheme must match exactly. There is no wildcard, because any website could then use
+    /// a logged-in user's account.
     pub allowed_origins: String,
 
     /// The game server's data root (the directory holding `data/`), for the
@@ -154,21 +120,16 @@ pub struct DashboardConfig {
     /// disables the catalog; items then come back with placeholder names.
     pub game_data_dir: String,
 
-    /// Must point at the *same* SQLite file the login/game servers use — a
-    /// stale copy would silently create accounts nobody can log in with.
+    /// Must be the database that the login and game servers use. In a copy, nobody could
+    /// log in with the new accounts.
     pub database_url: String,
     pub database_max_connections: u32,
 
-    /// HMAC key for session cookies and password-reset / email-verification
-    /// tokens.
+    /// The key that signs session cookies and the links in mails.
     ///
-    /// Read from the `DASHBOARD_SESSION_SECRET` environment variable **only**,
-    /// never from `Dashboard.ini`. That file is committed to the repository, so
-    /// a secret placed in it is one `git add` away from living in history
-    /// forever — and from being copied to every clone and CI runner.
-    ///
-    /// Must also be stable across restarts: regenerating it invalidates every
-    /// session and every outstanding reset link.
+    /// It comes only from the environment variable `DASHBOARD_SESSION_SECRET`, never from
+    /// the committed `Dashboard.ini`. It must stay the same across restarts: a new key ends
+    /// every session and breaks every open link.
     pub session_secret: String,
     pub session_ttl_days: i64,
 
@@ -177,11 +138,9 @@ pub struct DashboardConfig {
     pub max_password_length: usize,
     pub max_login_length: usize,
 
-    /// How many game accounts one master account may own.
-    ///
-    /// A cap is needed because creating them is authenticated and otherwise
-    /// unbounded: one signed-in user could fill the `accounts` table on their
-    /// own. It is also the server's multiboxing policy in practice.
+    /// How many game accounts one master account may have. Without a limit one user could
+    /// fill the `accounts` table. It also limits how many characters a player can have
+    /// online at once.
     pub max_game_accounts: usize,
 
     /// Login attempts per account/IP before the limiter starts rejecting.
@@ -190,17 +149,15 @@ pub struct DashboardConfig {
     pub login_rate_limit: u32,
     pub login_rate_window_secs: u64,
 
-    /// Minimum `accounts.accessLevel` a *master* account needs to reach the
-    /// `/admin` API. Defaults to 100 — "Master" in the game's AccessLevels.xml —
-    /// so lower GM tiers get nothing until this is deliberately lowered.
+    /// The `accounts.accessLevel` that a master account needs for the `/admin` API. The
+    /// default is 100, which is "Master" in AccessLevels.xml.
     ///
-    /// There is no way to set an access level through the dashboard itself;
-    /// promotion is a manual `UPDATE accounts SET accessLevel = 100 WHERE login
-    /// IS NULL AND email = '…'` by someone who already has DB access.
+    /// The dashboard cannot grant this. Someone with database access has to run `UPDATE
+    /// accounts SET accessLevel = 100 WHERE login IS NULL AND email = '…'`.
     pub admin_access_level: i32,
 
-    /// SES SMTP endpoint, e.g. `email-smtp.eu-west-1.amazonaws.com`. Empty
-    /// disables email entirely (links are logged instead — see `mail`).
+    /// The address of the SMTP server, such as `email-smtp.eu-west-1.amazonaws.com`. If it
+    /// is empty, no mails are sent and the links are logged (see `mail`).
     pub smtp_host: String,
     /// 587/25/2587 use STARTTLS; 465/2465 are TLS from the first byte. `mail`
     /// picks the right mode from this number.
@@ -208,13 +165,13 @@ pub struct DashboardConfig {
     /// Envelope sender. Must be an identity verified in SES, in production as
     /// well as in the sandbox.
     pub smtp_from: String,
-    /// From `DASHBOARD_SMTP_USERNAME` — never the config file.
+    /// From `DASHBOARD_SMTP_USERNAME`, never from the settings file.
     pub smtp_username: String,
-    /// From `DASHBOARD_SMTP_PASSWORD` — never the config file.
+    /// From `DASHBOARD_SMTP_PASSWORD`, never from the settings file.
     pub smtp_password: String,
 
-    /// From `DASHBOARD_TURNSTILE_SECRET` — never the config file. Empty
-    /// disables the captcha entirely (see `turnstile`).
+    /// From `DASHBOARD_TURNSTILE_SECRET`, never from the settings file. If it is empty,
+    /// there is no captcha (see `turnstile`).
     pub turnstile_secret: String,
 }
 
@@ -222,10 +179,8 @@ impl DashboardConfig {
     pub fn load() -> Self {
         let p = PropertiesParser::load(DASHBOARD_CONFIG_FILE);
 
-        // Any SMTP key left in the ini is now dead weight. For the credentials
-        // it also means one may have been committed at some point; for the rest
-        // it means someone is editing a file the server no longer reads, and
-        // wondering why nothing changes.
+        // Mail settings in the ini file do nothing. Report them, because someone may be
+        // editing them in vain, or may have committed a password.
         for key in OBSOLETE_SMTP_INI_KEYS {
             if p.contains_key(key) {
                 tracing::error!(
@@ -269,17 +224,14 @@ impl DashboardConfig {
 
             game_data_dir: p.get_string("GameDataDir", "dist/game"),
 
-            // Key names match `LoginServer.ini` (`URL`,
-            // `MaximumDatabaseConnections`) so both servers are configured the
-            // same way and the value can be copied across verbatim.
+            // The keys have the same names as in `LoginServer.ini`, so the values can be
+            // copied.
             database_url: p.get_string(
                 "URL",
-                "jdbc:sqlite:interlude_classic.db?journal_mode=WAL&busy_timeout=5000",
+                "jdbc:sqlite:battlecrab.db?journal_mode=WAL&busy_timeout=5000",
             ),
             status_channel_address: p.get_string("StatusChannelAddress", "127.0.0.1:7778"),
-            // Defaults match each server's `Monitor.ini` default port, so a
-            // remote `Dashboard.ini` seeded before these keys existed still
-            // polls the right places.
+            // The defaults are the default ports in each server's `Monitor.ini`.
             monitor_targets: p.get_string(
                 "MonitorTargets",
                 "game_server=127.0.0.1:7779,login_server=127.0.0.1:7780",
@@ -312,9 +264,9 @@ impl DashboardConfig {
 
             registration_enabled: p.get_bool("RegistrationEnabled", true),
             min_password_length: p.get_int("MinPasswordLength", 8) as usize,
-            // The client's login box caps out well before the column does; see
-            // DASHBOARD.md §12 open question 5 — confirm against the real
-            // client before launch.
+            // The database has room for more, but the login window of the client does not.
+            // The limit has not been checked with the real client yet (DASHBOARD.md §12,
+            // question 5).
             max_password_length: p.get_int("MaxPasswordLength", 45) as usize,
             max_login_length: p.get_int("MaxLoginLength", 45) as usize,
             // `.max(1)`: zero would make the feature unreachable while looking
@@ -328,11 +280,9 @@ impl DashboardConfig {
             // admin, which is the one direction this knob must never fail in.
             admin_access_level: p.get_int("AdminAccessLevel", 100).max(1),
 
-            // SMTP is environment-only, all of it — see SMTP_HOST_ENV.
+            // All SMTP settings come from the environment, see [`SMTP_HOST_ENV`].
             smtp_host: std::env::var(SMTP_HOST_ENV).unwrap_or_default(),
-            // A malformed port is not silently coerced to the default: that
-            // would turn a typo into a connection failure against the wrong
-            // port, diagnosed nowhere.
+            // Report a wrong port, so that a typo does not go unnoticed.
             smtp_port: match std::env::var(SMTP_PORT_ENV) {
                 Ok(v) if !v.trim().is_empty() => v.trim().parse().unwrap_or_else(|_| {
                     tracing::error!("${SMTP_PORT_ENV} is not a port number: {v:?} — using 587");
@@ -353,10 +303,8 @@ impl DashboardConfig {
     }
 }
 
-/// Why a session secret is unusable, if it is.
-///
-/// Checked at startup and fatal: booting with a weak or absent signing key
-/// would mean forgeable session cookies and forgeable password-reset links.
+/// Says why a session secret cannot be used, if so. This stops the start, because with a
+/// weak key anyone could forge sessions and reset links.
 pub fn validate_session_secret(secret: &str) -> Result<(), String> {
     if secret.is_empty() {
         return Err(format!(
@@ -415,13 +363,8 @@ mod secret_tests {
         assert!(validate_session_secret(&"0123456789abcdef".repeat(4)).is_ok());
     }
 
-    /// The shipped ini must define no SMTP key at all.
-    ///
-    /// This is the actual regression: the deploy script rewrote these keys with
-    /// `sed "s|^SmtpHost.*|...|"`, which changes nothing and still exits 0 when
-    /// the key is absent from the remote copy — so mail stayed disabled while
-    /// the deploy reported success. Re-adding a key here would revive that
-    /// whole failure mode, and would look like it works locally.
+    /// The shipped ini file must not contain mail settings, because the server ignores them
+    /// there.
     #[test]
     fn the_shipped_ini_defines_no_smtp_keys() {
         let ini = std::fs::read_to_string(concat!(
@@ -454,8 +397,8 @@ mod secret_tests {
 
     #[test]
     fn counts_characters_not_bytes() {
-        // A multi-byte string long enough in bytes but not in characters must
-        // still be rejected — otherwise `len()` would wave it through.
+        // The length is counted in characters. This text has enough bytes but not enough
+        // characters.
         let short_but_multibyte = "é".repeat(MIN_SESSION_SECRET_LEN - 1);
         assert!(short_but_multibyte.len() >= MIN_SESSION_SECRET_LEN);
         assert!(validate_session_secret(&short_but_multibyte).is_err());

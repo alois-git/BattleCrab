@@ -1,16 +1,10 @@
-//! Port of `geoengine/GeoEngine` + `geoengine/geodata/GeoData` — geodata
-//! loading from the stock `.l2j` region files and the position-validation
-//! queries built on it (`canSeeTarget`, `canMoveToTarget`,
-//! `getValidLocation`, spawn heights).
+//! The geodata: loads the `.l2j` files and answers whether one can see or walk somewhere
+//! and how high the ground is.
 //!
-//! Pathfinding (`CellPathFinding`) lives in [`path`] and runs on the
-//! dedicated [`worker`] thread. Door collision lives in [`doors`] — closed
-//! doors block LOS/movement via the segment checks Java runs at the head of
-//! these queries (G12). Runtime NSWE editing (the `//geoenable*`/
-//! `//geodisable*` admin commands) layers over the immutable regions through
-//! the override map, and [`GeoEngine::save_region`] writes those edits back
-//! out in the `.l2j` on-disk format. Not ported: fence checks (no fences
-//! exist on the Rust side).
+//! Pathfinding is in [`path`] and runs on the [`worker`] thread. Closed doors are in
+//! [`doors`]. Changes by the admin commands `//geoenable*` and `//geodisable*` are kept
+//! beside the loaded files, and [`GeoEngine::save_region`] can write them to a file. There
+//! are no fences.
 
 pub mod distance;
 pub mod doors;
@@ -36,10 +30,8 @@ pub const NSWE_SOUTH_EAST: u8 = NSWE_SOUTH | NSWE_EAST;
 pub const NSWE_SOUTH_WEST: u8 = NSWE_SOUTH | NSWE_WEST;
 pub const NSWE_ALL: u8 = NSWE_EAST | NSWE_WEST | NSWE_SOUTH | NSWE_NORTH;
 
-/// `GeoData.WORLD_MIN_X/Y`: geo-grid origin. Note these are *not*
-/// `World.WORLD_X/Y_MIN` — the geo grid is anchored at map tile (0,0)
-/// (world tile numbering has tile 20 at world x=0), so a region file's
-/// `x_y` filename equals `geoX / REGION_CELLS_X` directly.
+/// The corner of the geodata grid. The grid starts at map tile (0, 0), so the name of a
+/// file `x_y` is the cell position divided by `REGION_CELLS_X` and `REGION_CELLS_Y`.
 pub const WORLD_MIN_X: i32 = -655360;
 pub const WORLD_MIN_Y: i32 = -589824;
 
@@ -48,8 +40,7 @@ const GEO_REGIONS_X: i32 = 32;
 const GEO_REGIONS_Y: i32 = 32;
 const GEO_REGIONS: usize = (GEO_REGIONS_X * GEO_REGIONS_Y) as usize;
 
-/// `World.TILE_X_MIN..TILE_X_MAX` / `TILE_Y_MIN..TILE_Y_MAX` — the region
-/// filename ranges scanned at load.
+/// The range of the tile numbers in the file names.
 pub const TILE_X_MIN: i32 = 11;
 pub const TILE_X_MAX: i32 = 28;
 pub const TILE_Y_MIN: i32 = 10;
@@ -63,23 +54,21 @@ const MAX_SIGHT_STEP_UP_HEIGHT: i32 = 32;
 const SPAWN_Z_DELTA_LIMIT: i32 = 100;
 
 pub struct GeoEngine {
-    /// 32×32 grid; `None` = no geodata (Java `NullRegion`: everything passable
-    /// and `worldZ` echoed back).
+    /// 32 x 32 regions. `None` means no geodata: everything is passable, and heights are
+    /// returned as given.
     regions: Vec<Option<Region>>,
     /// Door collision polygons + open flags (registered at boot before the
     /// engine is shared; open flags are atomics, flipped through `&self`).
     pub doors: doors::DoorGrid,
-    /// Runtime NSWE edits (admin `//geoenable*`/`//geodisable*`), keyed by
-    /// `(geo_x, geo_y, nearest_z)` → the cell's overridden NSWE bits. The base
-    /// regions are immutable (mmap/shared), so edits layer on top here.
-    /// [`has_overrides`](Self::has_overrides) gates the query hot path so an
-    /// unedited engine never touches the lock.
+    /// Changed directions of cells, by `(geo_x, geo_y, nearest_z)`. The loaded files cannot
+    /// change. Queries check `has_overrides` first, so that they need the lock only after a
+    /// change.
     nswe_overrides: std::sync::RwLock<std::collections::HashMap<(i32, i32, i32), u8>>,
     has_overrides: std::sync::atomic::AtomicBool,
 }
 
 impl GeoEngine {
-    /// No geodata at all — every query behaves like Java's `NullRegion`.
+    /// No geodata: everything is passable.
     pub fn empty() -> Self {
         Self {
             regions: (0..GEO_REGIONS).map(|_| None).collect(),
@@ -105,12 +94,12 @@ impl GeoEngine {
             .map_or(NSWE_ALL, |r| r.nearest_nswe(geo_x, geo_y, world_z))
     }
 
-    /// Admin `//geoenable<dir>` — OR `nswe` into the nearest cell's flags.
+    /// `//geoenable<dir>`: opens these directions in the nearest cell.
     pub fn set_nearest_nswe(&self, geo_x: i32, geo_y: i32, world_z: i32, nswe: u8) {
         self.edit_nswe(geo_x, geo_y, world_z, |cur| cur | nswe);
     }
 
-    /// Admin `//geodisable<dir>` — clear `nswe` from the nearest cell's flags.
+    /// `//geodisable<dir>`: closes these directions in the nearest cell.
     pub fn unset_nearest_nswe(&self, geo_x: i32, geo_y: i32, world_z: i32, nswe: u8) {
         self.edit_nswe(geo_x, geo_y, world_z, |cur| cur & !nswe);
     }
@@ -131,8 +120,7 @@ impl GeoEngine {
         self.nswe_overrides.read().unwrap().len()
     }
 
-    /// The region-file tiles that carry geodata, in `x_y` order — Java's
-    /// `//geosaveall` sweep, which walks every tile and skips `NullRegion`s.
+    /// The tiles that have geodata, in the order of `x_y`.
     pub fn loaded_tiles(&self) -> Vec<(i32, i32)> {
         (0..GEO_REGIONS_X)
             .flat_map(|x| (0..GEO_REGIONS_Y).map(move |y| (x, y)))
@@ -140,13 +128,10 @@ impl GeoEngine {
             .collect()
     }
 
-    /// Java `Region.saveToFile` for one tile: write `{x}_{y}.l2j` into `dir`
-    /// with this tile's runtime NSWE edits folded into the cells they changed.
-    /// `None` when the tile has no geodata (Java's `NullRegion` branch —
-    /// "Could not find region"), else whether the write succeeded.
+    /// Writes a tile with its changed cells to `{x}_{y}.l2j` in `dir`. `None` if the tile
+    /// has no geodata, else whether it worked.
     pub fn save_region(&self, tile_x: i32, tile_y: i32, dir: &Path) -> Option<bool> {
-        // Out-of-grid tiles read as "no region", like `region()` — a GM standing
-        // at an absurd coordinate must not index past the tile array.
+        // A game master can stand outside the grid. There is no geodata there.
         if !(0..GEO_REGIONS_X).contains(&tile_x) || !(0..GEO_REGIONS_Y).contains(&tile_y) {
             return None;
         }
@@ -166,9 +151,8 @@ impl GeoEngine {
         Some(region.save_to_file(&dir.join(format!("{tile_x}_{tile_y}.l2j")), &edits))
     }
 
-    /// Admin `//geomap` — the geodata tile (region file) coords a world position
-    /// falls in, plus that tile's world bounds: `((tile_x, tile_y), (min_x,
-    /// min_y), (max_x, max_y))`.
+    /// For `//geomap`: the tile of a position and its corners, as `((tile_x, tile_y),
+    /// (min_x, min_y), (max_x, max_y))`.
     pub fn geomap_tile(&self, world_x: i32, world_y: i32) -> ((i32, i32), (i32, i32), (i32, i32)) {
         let tile_x = self.get_geo_x(world_x) / REGION_CELLS_X;
         let tile_y = self.get_geo_y(world_y) / REGION_CELLS_Y;
@@ -182,10 +166,8 @@ impl GeoEngine {
         )
     }
 
-    /// Java `GeoEngine()` constructor: scan `geodata_path` for
-    /// `{regionX}_{regionY}.l2j` over the world's tile range and mmap each
-    /// file found. A missing directory or file is not an error (regions
-    /// simply stay `None`); a corrupt file is skipped with a warning.
+    /// Loads every `{x}_{y}.l2j` file in the folder. A missing file or folder is no error,
+    /// and a damaged file is skipped with a warning.
     pub fn load(geodata_path: &Path) -> Self {
         let mut engine = Self::empty();
         let mut loaded = 0;
@@ -222,7 +204,7 @@ impl GeoEngine {
         self.regions.get(idx as usize)?.as_ref()
     }
 
-    // --- Coordinate transforms (`GeoData`) ---
+    // Coordinate transforms (`GeoData`)
 
     pub fn get_geo_x(&self, world_x: i32) -> i32 {
         (world_x - WORLD_MIN_X) / 16
@@ -240,7 +222,7 @@ impl GeoEngine {
         (geo_y * 16) + WORLD_MIN_Y + 8
     }
 
-    // --- Cell queries (`GeoData`, `NullRegion` behaviour when unloaded) ---
+    // Cell queries (`GeoData`, `NullRegion` behaviour when unloaded)
 
     pub fn has_geo_pos(&self, geo_x: i32, geo_y: i32) -> bool {
         self.region(geo_x, geo_y).is_some()
@@ -275,8 +257,8 @@ impl GeoEngine {
             .map_or(world_z, |r| r.next_higher_z(geo_x, geo_y, world_z))
     }
 
-    /// Java `checkNearestNsweAntiCornerCut`: a diagonal step is allowed only
-    /// when both cells beside it can also be crossed.
+    /// Whether one can leave the cell in this direction. A diagonal step also needs both
+    /// cells beside it to be passable.
     pub fn check_nearest_nswe_anti_corner_cut(
         &self,
         geo_x: i32,
@@ -304,20 +286,19 @@ impl GeoEngine {
         can && self.check_nearest_nswe(geo_x, geo_y, world_z, nswe)
     }
 
-    // --- World-coordinate helpers ---
+    // World-coordinate helpers
 
-    /// Java `hasGeo(x, y)`.
     pub fn has_geo(&self, world_x: i32, world_y: i32) -> bool {
         self.has_geo_pos(self.get_geo_x(world_x), self.get_geo_y(world_y))
     }
 
-    /// Java `getHeight`: nearest geodata z at a world position.
+    /// The ground height nearest to `world_z`.
     pub fn get_height(&self, world_x: i32, world_y: i32, world_z: i32) -> i32 {
         self.get_nearest_z(self.get_geo_x(world_x), self.get_geo_y(world_y), world_z)
     }
 
-    /// Java `getSpawnHeight`: snap a spawn z down onto the geodata surface,
-    /// unless it is implausibly far (> 100 units) from the requested z.
+    /// The ground height for a spawn, or the given height if the ground is more than 100
+    /// units away.
     pub fn get_spawn_height(&self, world_x: i32, world_y: i32, world_z: i32) -> i32 {
         let geo_x = self.get_geo_x(world_x);
         let geo_y = self.get_geo_y(world_y);
@@ -332,15 +313,13 @@ impl GeoEngine {
         }
     }
 
-    /// Port of `canSeeTarget`: is there a clear line of sight between two
-    /// positions?
+    /// Whether there is a clear line of sight between two positions.
     ///
-    /// Both ends are raised to eye level. A probe point is placed 64 units from
-    /// the higher end, toward the lower one, and 16 units above the higher eyes.
-    /// The probe must see both ends, and both ends must see the probe. Going
-    /// through the probe is what lets a creature look over a small bump or down
-    /// from a ledge. A closed door always blocks the sight. Fence checks are not
-    /// ported, because this server has no fences.
+    /// Both ends are raised to eye level. A probe point is placed 64 units from the higher
+    /// end, toward the lower one, and 16 units above the higher eyes. The probe must see
+    /// both ends, and both ends must see the probe. Going through the probe is what lets a
+    /// creature look over a small bump or down from a ledge. A closed door always blocks
+    /// the sight.
     pub fn can_see_target(&self, x: i32, y: i32, z: i32, tx: i32, ty: i32, tz: i32) -> bool {
         !self.doors.is_sight_blocked((x, y, z), (tx, ty, tz))
             && self.is_terrain_transparent(x, y, z, tx, ty, tz)
@@ -387,8 +366,8 @@ impl GeoEngine {
             && self.is_sight_line_clear(lower_eye, probe)
     }
 
-    /// Port of `getVerticalLimit`: 40 units above the feet, but below the
-    /// ceiling when there is a floor above, and never under the ground.
+    /// The eye level: 40 units above the feet, but below the ceiling when there is a floor
+    /// above, and never under the ground.
     fn eye_z(&self, (x, y, z): (i32, i32, i32)) -> i32 {
         let (geo_x, geo_y) = (self.get_geo_x(x), self.get_geo_y(y));
         let ceiling_z = self
@@ -403,8 +382,8 @@ impl GeoEngine {
         }
     }
 
-    /// Port of `checkSightLine`: follows the line cell by cell, and stops when
-    /// the line goes under the ground or cannot enter the next cell.
+    /// Follows the line cell by cell and stops when it goes under the ground or cannot
+    /// enter the next cell.
     fn is_sight_line_clear(&self, from: (f64, f64, f64), to: (f64, f64, f64)) -> bool {
         let (dx, dy, dz) = (to.0 - from.0, to.1 - from.1, to.2 - from.2);
         if dx * dx + dy * dy + dz * dz < 0.5 {
@@ -460,8 +439,8 @@ impl GeoEngine {
         true
     }
 
-    /// Port of `isUnderGround`. The ground is looked up one vertical step above
-    /// the line, so a steep line cannot jump over a thin floor.
+    /// Whether the line of sight is below the ground here. The ground is looked up one
+    /// vertical step above the line, so a steep line cannot jump over a thin floor.
     fn is_under_ground(&self, geo_x: i32, geo_y: i32, sight_z: f64, step_height: f64) -> bool {
         if step_height <= 0.0 || !self.has_geo_pos(geo_x, geo_y) {
             return false;
@@ -470,9 +449,9 @@ impl GeoEngine {
         z < self.get_base_z(geo_x, geo_y, z + step_height as i32)
     }
 
-    /// Port of `getNextSightZ`: the height of the next cell, or `None` when the
-    /// sight cannot enter it. The sight may go down from a ledge that has no
-    /// exit on that side, as long as one could climb back up.
+    /// The height of the next cell, or `None` when the sight cannot enter it. The sight may
+    /// go down from a ledge that has no exit on that side, as long as one could climb back
+    /// up.
     fn next_sight_z(&self, from: (i32, i32, i32), to: (i32, i32), sight_z: i32) -> Option<i32> {
         self.next_cell_z(from, to, sight_z).or_else(|| {
             let base_z = self.get_base_z(to.0, to.1, sight_z);
@@ -482,8 +461,8 @@ impl GeoEngine {
         })
     }
 
-    /// Port of `getNextCellZ`: an open side leads to the ground of the next
-    /// cell. A closed side can only be passed by a step of at most 32 units up.
+    /// An open side leads to the ground of the next cell. A closed side can only be passed
+    /// by a step of at most 32 units up.
     fn next_cell_z(&self, from: (i32, i32, i32), to: (i32, i32), z: i32) -> Option<i32> {
         let direction = compute_nswe(from.0, from.1, to.0, to.1);
         if self.check_nearest_nswe(from.0, from.1, from.2, direction) {
@@ -496,16 +475,14 @@ impl GeoEngine {
         (upper_z <= z + MAX_SIGHT_STEP_UP_HEIGHT).then_some(upper_z)
     }
 
-    /// Port of `getBaseZ`: the ground under a height.
+    /// The ground under a height.
     fn get_base_z(&self, geo_x: i32, geo_y: i32, z: i32) -> i32 {
         self.region(geo_x, geo_y)
             .map_or(z, |region| region.base_z(geo_x, geo_y, z))
     }
 
-    /// Java `getValidLocation` (fence checks omitted — none exist yet):
-    /// walk the cell line towards the destination and return the last
-    /// walkable location — the destination itself if nothing blocks. A
-    /// closed door across the line keeps the mover at the origin.
+    /// Walks in a straight line towards the destination and returns the last place that can
+    /// be reached. A closed door on the line keeps the walker at the start.
     pub fn get_valid_location(
         &self,
         x: i32,
@@ -522,10 +499,7 @@ impl GeoEngine {
         let t_geo_y = self.get_geo_y(ty);
         let nearest_to_z = self.get_nearest_z(t_geo_x, t_geo_y, tz);
 
-        if self
-            .doors
-            .is_walk_blocked((x, y, nearest_from_z), (tx, ty))
-        {
+        if self.doors.is_walk_blocked((x, y, nearest_from_z), (tx, ty)) {
             return (x, y, self.get_height(x, y, nearest_from_z));
         }
 
@@ -547,7 +521,7 @@ impl GeoEngine {
                     compute_nswe(prev_x, prev_y, cur_x, cur_y),
                 )
             {
-                // Can't continue — return the last walkable cell.
+                // The last cell that can be reached.
                 return (self.get_world_x(prev_x), self.get_world_y(prev_y), prev_z);
             }
             prev_x = cur_x;
@@ -555,17 +529,15 @@ impl GeoEngine {
             prev_z = cur_z;
         }
         if self.has_geo_pos(prev_x, prev_y) && prev_z != nearest_to_z {
-            // Different floor reached than requested — stay at the origin.
+            // The walk has ended on another floor, so the walker stays at the start.
             (x, y, nearest_from_z)
         } else {
             (tx, ty, nearest_to_z)
         }
     }
 
-    /// Java `canMoveToTarget` (fence checks omitted): can a character walk
-    /// the straight cell line from one location to the other? Closed doors
-    /// block (this is also the path worker's postfilter, so routes never
-    /// thread a closed door).
+    /// Whether one can walk in a straight line from one place to the other. Closed doors
+    /// block. The path worker uses it too, so paths never lead through a closed door.
     pub fn can_move_to_target(&self, x: i32, y: i32, z: i32, tx: i32, ty: i32, tz: i32) -> bool {
         let geo_x = self.get_geo_x(x);
         let geo_y = self.get_geo_y(y);
@@ -574,10 +546,7 @@ impl GeoEngine {
         let t_geo_y = self.get_geo_y(ty);
         let nearest_to_z = self.get_nearest_z(t_geo_x, t_geo_y, tz);
 
-        if self
-            .doors
-            .is_walk_blocked((x, y, nearest_from_z), (tx, ty))
-        {
+        if self.doors.is_walk_blocked((x, y, nearest_from_z), (tx, ty)) {
             return false;
         }
 
@@ -609,9 +578,7 @@ impl GeoEngine {
     }
 }
 
-/// Java `GeoUtils.computeNswe` — the direction mask of a single-cell step.
-/// Callers never pass identical points (the 2D iterator always advances an
-/// axis; the LOS loop skips z-only steps).
+/// The direction of a step to a neighbouring cell. The two cells must be different.
 fn compute_nswe(last_x: i32, last_y: i32, x: i32, y: i32) -> u8 {
     use std::cmp::Ordering::*;
     match (x.cmp(&last_x), y.cmp(&last_y)) {
@@ -648,15 +615,11 @@ pub fn synthetic_region(f: impl Fn(i32, i32) -> (i16, u8)) -> Region {
     Region::from_owned(img).expect("synthetic region image is well-formed")
 }
 
-/// The wall terrain three test modules build for [`synthetic_region`]: cell
-/// column x = 10 is a 200-unit wall with no exits, the approach column x = 9 is
-/// walkable but cannot be stepped out of eastward, everything else is open
-/// ground.
+/// Ground for tests with a wall at x = 10, which is 200 units high and has no exits. The
+/// cells at x = 9 cannot be left to the east, and everything else is open.
 ///
-/// LOS ([`GeoEngine::can_see_target`]), pathfinding ([`path::find_path`]) and
-/// the game-loop aggro tests each need this same obstacle, and a wall is only a
-/// wall if all three agree on its shape — a stray `NSWE_EAST` in one copy turns
-/// that module's "blocked" assertion into a tautology.
+/// Several test modules use the same wall, for sight, paths and monsters that notice
+/// players.
 pub fn wall_column(x: i32, _y: i32) -> (i16, u8) {
     if x == 10 {
         (200, 0) // the wall itself: 200 units high, no exits
@@ -677,14 +640,10 @@ pub fn fence_column(x: i32, y: i32) -> (i16, u8) {
     }
 }
 
-/// [`wall_column`] pierced by an open doorway over the local cell rows in
-/// `gap` — the classic walk-around case for the path search, which must find
-/// the gap instead of the blocked straight line.
+/// [`wall_column`] with an opening at the rows in `gap`.
 ///
-/// Callers pick the rows: the scene has to sit far from the region edges,
-/// because cells outside a loaded region are fully passable (Java
-/// `NullRegion`) and a wall near an edge can be legally skirted through the
-/// void rather than through the gap under test.
+/// Keep the scene far from the edges of the region. Everything outside a loaded region is
+/// passable, so a path could go around the wall there.
 pub fn wall_column_with_gap(gap: std::ops::Range<i32>) -> impl Fn(i32, i32) -> (i16, u8) {
     move |x, y| {
         if gap.contains(&y) {
@@ -699,8 +658,7 @@ pub fn wall_column_with_gap(gap: std::ops::Range<i32>) -> impl Fn(i32, i32) -> (
 mod tests {
     use super::*;
 
-    /// Region (11, 10) — the world's lowest tile — so local cell (0,0) is at
-    /// geo (11*2048, 10*2048).
+    /// The lowest tile of the world, so its first cell is at (11 * 2048, 10 * 2048).
     const BASE_GEO_X: i32 = 11 * REGION_CELLS_X;
     const BASE_GEO_Y: i32 = 10 * REGION_CELLS_Y;
 
@@ -718,9 +676,7 @@ mod tests {
         )
     }
 
-    /// Runtime NSWE edits (admin `//geodisable*`/`//geoenable*`) layer over the
-    /// immutable base region and change what `check_nearest_nswe` reports — so a
-    /// disabled direction actually blocks movement.
+    /// A direction closed with `//geodisable*` really blocks movement.
     #[test]
     fn runtime_nswe_override_edits_passability() {
         let g = engine_with(|_, _| (0, NSWE_ALL));
@@ -759,20 +715,18 @@ mod tests {
     #[test]
     fn coordinate_transforms_round_trip() {
         let g = GeoEngine::empty();
-        // Giran: 82698, 148638 → region file 22_22 (world tile 20_18 is the
-        // grid origin; 82698 >> 15 = 2 tiles east, 148638 >> 15 = 4 south).
+        // Giran at 82698, 148638 is in the file 22_22. Tile 20_18 is the origin of the
+        // grid. Giran is 2 tiles east (82698 >> 15) and 4 south (148638 >> 15).
         let gx = g.get_geo_x(82698);
         let gy = g.get_geo_y(148638);
         assert_eq!(gx / REGION_CELLS_X, 22);
         assert_eq!(gy / REGION_CELLS_Y, 22);
-        // World→geo→world lands on the cell centre, within one cell (16 units).
+        // The way back leads to the centre of the cell, at most 16 units away.
         assert!((g.get_world_x(gx) - 82698).abs() <= 16);
         assert!((g.get_world_y(gy) - 148638).abs() <= 16);
     }
 
-    /// Loads the real datapack geodata (mmap, so cheap) and sanity-checks
-    /// queries around Giran against known world geometry — same "test against
-    /// the real dist files" convention as the item/skill loaders.
+    /// Checks known places around Giran in the real geodata.
     #[test]
     fn loads_real_dist_geodata() {
         let path = Path::new(concat!(
@@ -873,7 +827,14 @@ mod tests {
     fn a_creature_on_a_ledge_sees_the_ground_below() {
         let g = engine_with(|x, _| {
             if x < 8 {
-                (160, if x == 7 { NSWE_ALL & !NSWE_EAST } else { NSWE_ALL })
+                (
+                    160,
+                    if x == 7 {
+                        NSWE_ALL & !NSWE_EAST
+                    } else {
+                        NSWE_ALL
+                    },
+                )
             } else {
                 (0, NSWE_ALL)
             }
@@ -884,8 +845,7 @@ mod tests {
         assert!(g.can_see_target(x1, y1, 0, x0, y0, 160));
     }
 
-    /// Places where the old sight check refused a target that CT_0 and the
-    /// official server both see.
+    /// Hills where a target must be visible, as on the official server.
     #[test]
     fn real_hillsides_do_not_hide_a_target() {
         let g = GeoEngine::load(Path::new(concat!(

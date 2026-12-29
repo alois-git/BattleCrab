@@ -1,5 +1,4 @@
-//! Secret Meeting With Ketra Orcs (11) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00011_SecretMeetingWithKetraOrcs/Q00011_SecretMeetingWithKetraOrcs.java`.
+//! Quest 11: Secret Meeting With Ketra Orcs.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

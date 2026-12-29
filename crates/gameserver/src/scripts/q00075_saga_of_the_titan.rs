@@ -1,6 +1,6 @@
-//! Saga of the Titan (75) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00075_SagaOfTheTitan/Q00075_SagaOfTheTitan.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 75: Saga of the Titan.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00075_SagaOfTheTitan",
         description: "Saga of the Titan",
         html_dir: "quests/Q00075_SagaOfTheTitan",
-        npc: [31327, 31624, 31289, 31290, 31607, 31646, 31649, 31651, 31654, 31655, 31658, 31290],
-        items: [7080, 7539, 7081, 7490, 7273, 7304, 7335, 7366, 7397, 7428, 7098, 0],
+        npc: [
+            31327, 31624, 31289, 31290, 31607, 31646, 31649, 31651, 31654, 31655, 31658, 31290,
+        ],
+        items: [
+            7080, 7539, 7081, 7490, 7273, 7304, 7335, 7366, 7397, 7428, 7098, 0,
+        ],
         mob: [27292, 27224, 27283],
         guardian: 27216,
         class_id: 113,

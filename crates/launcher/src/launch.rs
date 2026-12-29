@@ -1,33 +1,18 @@
-//! Starting the game client.
+//! Starts the game client.
 //!
-//! ## Why this is not just `Command::spawn`
+//! `l2.exe` asks for administrator rights. `std::process::Command` cannot give them and
+//! fails with "The requested operation requires elevation" (os error 740). So this uses
+//! `ShellExecuteEx`, as Explorer does, which shows the Windows prompt. The default verb
+//! only asks when the program needs it, unlike `runas`.
 //!
-//! `std::process::Command` goes through `CreateProcess`, which **cannot elevate**. If
-//! the target executable's manifest asks for administrator rights, `CreateProcess`
-//! fails outright with `ERROR_ELEVATION_REQUIRED` (os error 740) — which is exactly
-//! what `l2.exe` does:
-//!
-//! ```text
-//! failed to start …\system\l2.exe: The requested operation requires elevation. (os error 740)
-//! ```
-//!
-//! Double-clicking in Explorer works because the shell uses `ShellExecuteEx`, which
-//! recognises the elevation request and shows the UAC prompt. So this module does the
-//! same. The default verb is used rather than `runas`: with the default, Windows
-//! elevates only if the executable actually asks to, so a client that does not need
-//! administrator rights starts without a prompt.
-//!
-//! Passing the path and arguments as separate fields also sidesteps quoting entirely,
-//! which matters — install paths contain spaces (`…\BattleCrab\The Game\system`).
+//! The path and the arguments are separate fields, so spaces in the path need no quotes.
 
 use std::path::Path;
 
 use anyhow::{Context, bail};
 
-/// Launches `l2.exe` pointed at `server_ip`.
-///
-/// The working directory must be the `system/` folder the executable lives in — the
-/// client resolves its own data with relative paths and fails obscurely otherwise.
+/// Starts `l2.exe` with the address `server_ip`. The working directory must be its
+/// `system/` folder, because the client finds its files with relative paths.
 pub fn launch_game(exe: &Path, server_ip: &str) -> anyhow::Result<()> {
     if !exe.is_file() {
         bail!("game executable not found at {}", exe.display());

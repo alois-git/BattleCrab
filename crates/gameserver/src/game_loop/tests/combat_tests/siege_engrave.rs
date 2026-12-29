@@ -1,16 +1,9 @@
-//! Taking a castle the way Java does: the attacking clan's leader casts Seal
-//! of Ruler on the throne-room Holy Artifact (`HOLYTHING` target →
-//! `PossessHolything` → `TakeCastle` → `Castle.engrave`). Plus the other
-//! selection-testing target types that share its resolver.
-//!
-//! CT_0 Interlude has no castle sides: its castle-taking skill is Seal of
-//! Ruler 246 (`stats/skills/00200-00299.xml`), whose `TakeCastle` carries no
-//! `side` parameter (`handlers/skill/effects/TakeCastle.java`), so the castle
-//! stays `Neutral`.
+//! Taking a castle: the leader of an attacking clan casts Seal of Ruler (246) on the Holy
+//! Artifact. Also tests the other target types that check the selection. Castles have no
+//! side (light or dark), so it stays `Neutral`.
 
 use super::*;
 use crate::game_loop::skills::cast::{resolve_cast_target, selection_fits, use_magic_on};
-use crate::model::castle::CastleSide;
 use crate::model::siege::{Siege, SiegeClanType};
 use crate::model::skill::target::TargetType;
 use crate::network::server_packets::sm_ids;
@@ -22,8 +15,8 @@ const SEAL_OF_RULER: i32 = 246;
 /// `hitTime` 180 000 ms, and a little over.
 const SEAL_CAST_TICKS: u64 = 1900;
 
-/// Castle 3 under siege by clan 700, whose leader stands 50 units from the
-/// Holy Artifact with Seal of Ruler — the real dist skill — in their book.
+/// Clan 700 attacks castle 3. Its leader stands 50 units from the Holy Artifact and knows
+/// Seal of Ruler.
 fn engrave_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, _db, _l) = cast_test_world();
     insert_siege_zone(&mut world, 3, -1000, 1000, -1000, 1000);
@@ -97,19 +90,15 @@ fn seal_of_ruler_parses_as_an_engraving() {
             .iter()
             .any(|c| matches!(c, SkillCondition::PossessHolything))
     );
-    assert!(seal.effects.iter().any(|e| matches!(
-        e,
-        SkillEffect::TakeCastle {
-            side: CastleSide::Neutral
-        }
-    )));
-    // CT_0 ships no `ARTILLERY`-target skill (Classic's Cannon Fodder 5110 is a
-    // plain `TARGET` skill there), so the Artillery selection is pinned by
-    // `artillery_accepts_only_a_besieged_enemy_gate` alone.
+    assert!(
+        seal.effects
+            .iter()
+            .any(|e| matches!(e, SkillEffect::TakeCastle))
+    );
+    // No skill has the target type `ARTILLERY`, so only
+    // `artillery_accepts_only_a_besieged_enemy_gate` tests it.
 }
 
-/// The whole path: the leader's finished cast hands the castle to their clan
-/// (sideless, as CT_0 has no castle sides), and the siege roles flip.
 #[test]
 fn engraving_the_holy_artifact_takes_the_castle() {
     let (mut world, mut rx) = engrave_world();
@@ -122,7 +111,6 @@ fn engraving_the_holy_artifact_takes_the_castle() {
         "the attacker holds the castle"
     );
     assert_eq!(world.clans[&500].castle_id, 0, "the former owner does not");
-    assert_eq!(world.castle(3).unwrap().side, CastleSide::Neutral);
     let kind_of = |clan: i32| {
         world.sieges[&3]
             .clans
@@ -141,8 +129,7 @@ fn engraving_the_holy_artifact_takes_the_castle() {
     );
 }
 
-/// Clicking the artifact is just a click — Java's `Artefact` has no
-/// `onAction` of its own, and the castle used to change hands right here.
+/// Only the skill takes the castle, not a click on the artifact.
 #[test]
 fn touching_the_holy_artifact_takes_nothing() {
     let (mut world, _rx) = engrave_world();
@@ -194,8 +181,6 @@ fn only_an_attacking_leader_at_the_artifact_may_engrave() {
     ));
 }
 
-/// `HOLYTHING` accepts a Holy Artifact and nothing else, with Java's
-/// "incorrect target" rather than the generic invalid-target line.
 #[test]
 fn holything_resolves_only_to_an_artifact() {
     let (mut world, _rx) = engrave_world();

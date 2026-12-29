@@ -1,5 +1,4 @@
-//! Trespassing into the Sacred Area (368) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00368_TrespassingIntoTheHolyGround/Q00368_TrespassingIntoTheHolyGround.java`.
+//! Quest 368: Trespassing into the Sacred Area.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -50,7 +49,12 @@ impl QuestScript for Q00368TrespassingIntoTheHolyGround {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[BLADE_STAKATO, BLADE_STAKATO_WORKER, BLADE_STAKATO_WARRIOR, BLADE_STAKATO_DRONE]
+        &[
+            BLADE_STAKATO,
+            BLADE_STAKATO_WORKER,
+            BLADE_STAKATO_WARRIOR,
+            BLADE_STAKATO_DRONE,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -74,7 +78,12 @@ impl QuestScript for Q00368TrespassingIntoTheHolyGround {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30926-01a.htm" } else { "30926-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30926-01a.htm"
+                } else {
+                    "30926-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let fangs = ctx.quest_items_count(FANG);

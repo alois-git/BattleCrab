@@ -1,5 +1,4 @@
-//! Jumble, Tumble, Diamond Fuss (108) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00108_JumbleTumbleDiamondFuss/Q00108_JumbleTumbleDiamondFuss.java`.
+//! Quest 108: Jumble, Tumble, Diamond Fuss.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

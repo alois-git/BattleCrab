@@ -1,9 +1,8 @@
-//! Shared GS↔LS link crypto (`GameServerThread`/`LoginServerThread`): the
-//! static Blowfish key, the payload encrypt/decrypt (`[data + 4-byte checksum +
-//! pad-to-8]`, Blowfish ECB — no XOR pass, no static/session switch), and the
-//! RSA-`nopadding` public-key encrypt used by the game server to ship its
-//! session Blowfish key. Used by both the login server (LS side) and the game
-//! server (GS side), so it lives here.
+//! Encryption of the link between the game server and the login server.
+//!
+//! Packets are encrypted with Blowfish after a 4-byte checksum and padding to 8 bytes. The
+//! link starts with a fixed key. The game server then sends its own key, encrypted with the
+//! login server's RSA key.
 
 use num_bigint_dig::BigUint;
 
@@ -42,17 +41,15 @@ pub struct RsaPublicModulus {
 }
 
 impl RsaPublicModulus {
-    /// Parse the modulus bytes from `InitLS`. Java builds a *signed*
-    /// `BigInteger`; the value is positive, so a leading 0x00 sign byte is
-    /// harmless for the unsigned interpretation.
+    /// Reads the modulus from `InitLS`. A leading 0x00 sign byte does no harm.
     pub fn from_java_bytes(bytes: &[u8]) -> Self {
         let n = BigUint::from_bytes_be(bytes);
         let block_size = n.bits().div_ceil(8);
         Self { n, block_size }
     }
 
-    /// `data^F4 mod n`, big-endian, left-padded to the modulus byte length —
-    /// exactly Java's `RSA/ECB/nopadding` ENCRYPT of `data`.
+    /// RSA without padding: `data^F4 mod n`, big-endian, padded with zeros on the left to
+    /// the length of the modulus.
     pub fn encrypt_raw(&self, data: &[u8]) -> Vec<u8> {
         let m = BigUint::from_bytes_be(data);
         let c = m.modpow(&BigUint::from(65537u32), &self.n);
@@ -84,7 +81,7 @@ mod tests {
         // GS side encrypts the blowfish key with the modulus; LS side decrypts.
         let pair = RawRsaKeyPair::generate(512);
         let pubmod = RsaPublicModulus::from_java_bytes(&pair.modulus_java_bytes());
-        let key = crate::util::generate_hex(40); // non-zero bytes, like Java
+        let key = crate::util::generate_hex(40);
         let block = pubmod.encrypt_raw(&key);
         let decrypted = pair.decrypt_raw(&block);
         let first = decrypted

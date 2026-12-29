@@ -1,5 +1,4 @@
-//! Rise and Fall of the Elroki Tribe (643) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00643_RiseAndFallOfTheElrokiTribe/Q00643_RiseAndFallOfTheElrokiTribe.java`.
+//! Quest 643: Rise and Fall of the Elroki Tribe.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -74,7 +73,11 @@ impl QuestScript for Q00643RiseAndFallOfTheElrokiTribe {
                     ctx.take_items(BONES, 300);
                     let chance = ctx.roll(120);
                     // A recipe of 8712..=8722: 8712 below 20, then one per 10.
-                    let recipe = if chance < 20 { 8712 } else { 8712 + (chance - 10) / 10 };
+                    let recipe = if chance < 20 {
+                        8712
+                    } else {
+                        8712 + (chance - 10) / 10
+                    };
                     ctx.reward_items(recipe, 5);
                 } else {
                     htmltext = "32117-04.htm".into();
@@ -89,9 +92,23 @@ impl QuestScript for Q00643RiseAndFallOfTheElrokiTribe {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "32106-00.htm" } else { "32106-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "32106-00.htm"
+                } else {
+                    "32106-01.htm"
+                }
+                .into()
+            }
             state::STARTED => match ctx.npc_id {
-                SINGSING => htmltext = if ctx.has_quest_items(&[BONES]) { "32106-06.htm" } else { "32106-05.htm" }.into(),
+                SINGSING => {
+                    htmltext = if ctx.has_quest_items(&[BONES]) {
+                        "32106-06.htm"
+                    } else {
+                        "32106-05.htm"
+                    }
+                    .into()
+                }
                 KARAKAWEI => htmltext = "32117-01.htm".into(),
                 _ => {}
             },

@@ -1,5 +1,4 @@
-//! Plunder Their Supplies (360) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00360_PlunderTheirSupplies/Q00360_PlunderTheirSupplies.java`.
+//! Quest 360: Plunder Their Supplies.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -70,14 +69,20 @@ impl QuestScript for Q00360PlunderTheirSupplies {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30873-0a.htm" } else { "30873-0.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30873-0a.htm"
+                } else {
+                    "30873-0.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let supply_items = ctx.quest_items_count(SUPPLY_ITEM);
                 if supply_items == 0 {
                     htmltext = "30873-3.htm".into();
                 } else {
-                    let reward = 6000 + supply_items * 100 + ctx.quest_items_count(RECIPE_OF_SUPPLY) * 6000;
+                    let reward =
+                        6000 + supply_items * 100 + ctx.quest_items_count(RECIPE_OF_SUPPLY) * 6000;
                     htmltext = "30873-5.htm".into();
                     ctx.take_items(SUPPLY_ITEM, -1);
                     ctx.take_items(RECIPE_OF_SUPPLY, -1);
@@ -93,7 +98,11 @@ impl QuestScript for Q00360PlunderTheirSupplies {
         if !ctx.has_qs() || !ctx.is_started() || !ctx.in_party_range(ctx.player, false) {
             return;
         }
-        let chance = if ctx.npc_id == TAIK_ORC_SEEKER { 50 } else { 66 };
+        let chance = if ctx.npc_id == TAIK_ORC_SEEKER {
+            50
+        } else {
+            66
+        };
         if ctx.roll(100) < chance {
             ctx.give_items(SUPPLY_ITEM, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

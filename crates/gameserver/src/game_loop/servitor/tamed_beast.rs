@@ -1,13 +1,8 @@
-//! `TamedBeast`: the companion won at the beast farm. It follows its owner,
-//! buffs, heals or recharges them and weakens their enemies. It eats a spice a
-//! minute; without spice it leaves after six minutes. It also leaves when its
-//! owner teleports or logs out.
+//! The tamed beast from the beast farm. It follows its owner, buffs, heals or recharges
+//! them, and weakens their enemies.
 //!
-//! Most of this never works in CT_0. Fixed here:
-//! - It looks for the spice under the wrong id, and nothing prolongs its stay
-//!   when it eats.
-//! - Its buffs and heals find no target.
-//! - It only weakens an enemy who already has that debuff.
+//! It eats one spice per minute and leaves after six minutes without any. It also leaves
+//! when its owner teleports or logs out.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::{client_for_player, is_dead, player_name};
@@ -157,8 +152,8 @@ pub(crate) fn handle_buff(world: &mut World, beast: i32) {
     }
 }
 
-/// `onOwnerGotAttacked`: a healthy owner gets their enemy weakened, a badly
-/// wounded one gets healed or recharged.
+/// The owner was attacked. The beast weakens the enemy, or heals or recharges an owner who
+/// is badly hurt.
 pub(crate) fn on_owner_attacked(world: &mut World, owner: i32, attacker: i32) {
     let Some(beast) = beast_of(world, owner) else {
         return;

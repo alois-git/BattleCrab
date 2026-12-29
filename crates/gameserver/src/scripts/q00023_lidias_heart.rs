@@ -1,8 +1,6 @@
-//! Lidia's Heart (23) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00023_LidiasHeart/Q00023_LidiasHeart.java`.
+//! Quest 23: Lidia's Heart.
 //!
-//! Java's `private Npc _ghost` field (one ghost for the whole server) is the
-//! [`GHOST`] static: an object id, 0 for `null`.
+//! There is one ghost for the whole server ([`GHOST`]).
 
 use std::sync::atomic::{AtomicI32, Ordering};
 
@@ -24,12 +22,11 @@ const LIDIA_HAIRPIN: i32 = 7148;
 const LIDIA_DIARY: i32 = 7064;
 const SILVER_SPEAR: i32 = 7150;
 
-/// Java `_ghost` (object id, 0 = null).
+/// The ghost's object id, 0 for none.
 static GHOST: AtomicI32 = AtomicI32::new(0);
 
-/// `_ghost`, read as `null` (and cleared) once its NPC is no longer in this
-/// world: the static outlives a world, so a stale id must not block the next
-/// spawn.
+/// The object id of the ghost, 0 if it is not in this world. The static outlives a world,
+/// so an old id must not block the next spawn.
 fn ghost(ctx: &QuestCtx) -> i32 {
     let oid = GHOST.load(Ordering::Relaxed);
     if oid != 0 && ctx.object_pos(oid).is_none() {

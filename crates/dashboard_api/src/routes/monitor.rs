@@ -1,12 +1,11 @@
-//! `/admin/monitor` — per-server metrics (`docs/MONITORING.md` §5). Admin-only,
-//! like the rest of `/admin`: every handler starts with `require_admin`.
+//! `/admin/monitor`: the metrics of each server (`docs/MONITORING.md` §5). Every handler
+//! starts with `require_admin`.
 //!
-//! `/clients` is the Audit page's live connection list (§10), asked of the
-//! servers on each request and never stored; `/clients/disconnect` closes one
-//! of those connections.
+//! `/clients` asks the servers for their open connections (§10), and `/clients/disconnect`
+//! closes one.
 //!
-//! All of them answer 503 when monitoring is off (`MonitorTargets` empty, or
-//! `metrics.db` would not open), so the SPA can tell "disabled" from "broken".
+//! All of them answer 503 when monitoring is off, because `MonitorTargets` is empty or
+//! `metrics.db` could not be opened.
 
 use std::sync::Arc;
 
@@ -161,8 +160,8 @@ struct SeriesResponse {
     from: i64,
     to: i64,
     bucket_ms: i64,
-    /// How each series folds into a bucket: `sum` (deltas — divide by
-    /// `intervalMs` for a rate) or `max` (gauges — the bucket's peak).
+    /// How the samples of a bucket are combined: `sum` for amounts (divide by `intervalMs`
+    /// for a rate), or `max` for the highest value.
     aggregation: std::collections::BTreeMap<&'static str, &'static str>,
     #[serde(flatten)]
     buckets: Buckets,
@@ -210,8 +209,8 @@ async fn series(
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ClientsResponse {
-    /// The dashboard's clock, so the page measures durations against the
-    /// same clock that stamped `connectedMs`, not the viewer's.
+    /// The time of the dashboard. The page calculates durations with it, because the clock
+    /// of the viewer can be wrong.
     now_ms: i64,
     clients: Vec<commons::monitor::clients::ClientRecord>,
     sources: Vec<monitor::TargetAnswer>,

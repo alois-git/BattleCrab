@@ -1,5 +1,4 @@
-//! To the Primeval Isle (110) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00110_ToThePrimevalIsle/Q00110_ToThePrimevalIsle.java`.
+//! Quest 110: To the Primeval Isle.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

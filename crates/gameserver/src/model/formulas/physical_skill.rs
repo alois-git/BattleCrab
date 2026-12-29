@@ -1,7 +1,5 @@
-//! Damage of physical skills and dagger blows, and the chance of a blow, as in
-//! aCis (`Formulas.getPhysicalSkillDamage`, `getBlowDamage`,
-//! `getBackstabDamage`, `isBlowSuccess`). Normal hits have their own formula in
-//! [`super::physical`].
+//! The damage of physical skills and dagger blows, and the chance of a blow, as in aCis.
+//! Normal hits are in [`super::physical`].
 
 use super::physical::CritDamage;
 use crate::model::movement::Position;
@@ -87,13 +85,12 @@ pub fn calc_blow_damage(i: &BlowDam) -> f64 {
     (attack * 70.0 / i.defence).max(1.0)
 }
 
-/// What decides whether a blow lands.
+/// What decides whether a blow hits.
 #[derive(Debug, Clone, Copy)]
 pub struct BlowChance {
     /// Critical rate of the weapon alone, 12 for a dagger.
     pub weapon_critical_percent: f64,
-    /// `chanceBonus` of the official data: 200 triples the rate. A skill
-    /// without one never lands.
+    /// 200 triples the chance. A skill without a value never hits.
     pub chance_bonus: f64,
     pub dex_bonus: f64,
     /// Buffs like Focus Death: `blowRate`, and `critRate` for this position.
@@ -106,8 +103,8 @@ pub struct BlowChance {
 }
 
 impl BlowChance {
-    /// The chance in percent, at most 80, or 100 for Backstab. Backstab lands
-    /// only 3 % of the time from the front.
+    /// The chance in percent, at most 80, or 100 for Backstab. From the front, Backstab
+    /// only works 3 % of the time.
     pub fn percent(&self) -> f64 {
         if self.chance_bonus == 0.0 {
             return 0.0;

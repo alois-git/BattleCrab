@@ -1,6 +1,4 @@
-//! Life-state commands — `AdminHeal`/`AdminRes`, the `//set_hp`/`//set_mp`/
-//! `//set_cp` EditChar vitals, and `AdminKill`. All operate on the current
-//! target (or the GM) and push the resulting `StatusUpdate`.
+//! Commands about life and death: heal, resurrect, kill, and setting HP, MP or CP.
 
 use crate::game_loop::admin::{find_online_player, target_player};
 use crate::game_loop::combat::target;
@@ -13,12 +11,9 @@ use crate::model::npc::Npc;
 use crate::network::server_packets::{self, status_update_type as sut};
 use crate::world::World;
 
-/// `AdminHeal`'s `//heal [name|radius]` — port of `AdminHeal.handleHeal`. With no
-/// argument, heal the current target (or the GM if nothing is selected). A
-/// `<name>` heals that online player; a numeric `<radius>` heals every visible
-/// creature (players *and* NPCs) within it. Healing sets HP/MP to max (and CP to
-/// max for players) but does **not** revive — Java `setCurrentHpMp` leaves the
-/// death state untouched. A non-creature target replies `INVALID_TARGET`.
+/// `//heal [name|radius]`: fills the HP and MP, and the CP of players. Without an argument
+/// it is the target or the GM, and with a radius every player and NPC in it. The dead stay
+/// dead.
 pub(super) fn admin_heal(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let mut obj = target::current(world, object_id);
     if let Some(&arg) = args.first() {
@@ -35,7 +30,7 @@ pub(super) fn admin_heal(world: &mut World, client_id: u32, object_id: i32, args
             );
             return;
         }
-        // A non-name, non-numeric argument falls through to the target/self.
+        // Any other text: the target or the GM.
     }
     let target = obj.unwrap_or(object_id);
     if world.objects.has_component::<Vitals>(&target) {
@@ -45,9 +40,7 @@ pub(super) fn admin_heal(world: &mut World, client_id: u32, object_id: i32, args
     }
 }
 
-/// Java `//heal` on one creature: HP/MP → max (CP → max for players), no revive.
-/// StatusUpdate goes to the player (+ party), or is broadcast near an NPC.
-/// Also the `_bbsheal` community-board action.
+/// Fills the HP, MP and CP of one creature. The community board uses this too.
 pub(crate) fn heal_creature(world: &mut World, target: i32) {
     let is_player = world.objects.has_component::<Player>(&target);
     let (max_hp, max_mp) = {
@@ -72,9 +65,8 @@ pub(crate) fn heal_creature(world: &mut World, target: i32) {
     }
 }
 
-/// `AdminRes`'s `//res [name|radius]` — revive the targeted player (or self);
-/// with a `<name>` argument the named online player; with a numeric argument
-/// every player within that radius.
+/// `//res [name|radius]`: resurrects the target or the GM, a named player, or all players
+/// in the radius.
 pub(super) fn admin_res(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     if let Some(arg) = args.first() {
         if let Some(named) = find_online_player(world, arg) {
@@ -99,8 +91,8 @@ pub(super) fn admin_res(world: &mut World, client_id: u32, object_id: i32, args:
     res_creature(world, target);
 }
 
-/// `AdminRes`'s `//res_monster [radius]` — revive the targeted NPC, or every
-/// non-player creature within `radius`.
+/// `//res_monster [radius]`: brings the selected NPC back to life, or all NPCs in the
+/// radius.
 pub(super) fn admin_res_monster(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     if let Some(radius) = nth_arg::<i32>(args, 0) {
         for oid in super::creatures_in_range(world, object_id, radius, false, true) {
@@ -122,10 +114,8 @@ pub(super) fn admin_res_monster(world: &mut World, client_id: u32, object_id: i3
     res_creature(world, target);
 }
 
-/// Java `AdminRes.doResurrect` — revive one dead creature. For a player: revive
-/// + restore vitals (Java restores 100% of lost death-exp). For an NPC corpse:
-///   cancel its pending decay (via the `!dead` guard) and revive it in place with
-///   a `Revive` broadcast and refilled HP.
+/// Brings one creature back to life with full HP. A player gets back all XP that the death
+/// cost. The body of an NPC does not disappear any more.
 fn res_creature(world: &mut World, target: i32) {
     if !world
         .objects
@@ -158,8 +148,7 @@ fn res_creature(world: &mut World, target: i32) {
     }
 }
 
-/// Set a player's HP/MP/CP to full (clearing death) and push the resulting
-/// `StatusUpdate` to that player + their party. Shared by `//heal` and `//res`.
+/// Fills HP, MP and CP of a player, also of a dead one. For `//heal` and `//res`.
 fn full_restore(world: &mut World, target: i32) {
     let updates = {
         let Some((mut vitals, mut pvitals)) = world
@@ -183,7 +172,6 @@ fn full_restore(world: &mut World, target: i32) {
     super::party::notify_party_vitals(world, target);
 }
 
-/// The vitals `//editchar` can set directly.
 #[derive(Clone, Copy)]
 pub(super) enum Vital {
     Hp,
@@ -191,8 +179,8 @@ pub(super) enum Vital {
     Cp,
 }
 
-/// `//set_hp`/`//set_mp`/`//set_cp <n>` — set a vital on the target player (or
-/// self), clamped to its max, with a `StatusUpdate`.
+/// `//set_hp`, `//set_mp` and `//set_cp <n>`: sets a value of the target or the GM, at most
+/// its maximum.
 pub(super) fn set_vital(
     world: &mut World,
     client_id: u32,
@@ -237,10 +225,8 @@ pub(super) fn set_vital(
     super::party::notify_party_vitals(world, target);
 }
 
-/// `AdminKill`'s `//kill [name|radius]` — kill the current target (player or
-/// NPC), the named online player, or (numeric arg) every creature in radius. The
-/// `monster` flavour (`//kill_monster`) restricts the radius/target to
-/// non-players.
+/// `//kill [name|radius]`: kills the target, the named player, or everything in the radius.
+/// `//kill_monster` spares players.
 pub(super) fn admin_kill(
     world: &mut World,
     client_id: u32,
@@ -249,9 +235,8 @@ pub(super) fn admin_kill(
     monster: bool,
 ) {
     if let Some(arg) = args.first() {
-        // `//kill <name>` — a named online player (not for `//kill_monster`).
         if !monster && let Some(named) = find_online_player(world, arg) {
-            // `//kill <name> <radius>` kills players around that player.
+            // With a radius it kills the players around the named one.
             if let Some(radius) = nth_arg::<i32>(args, 1) {
                 for oid in super::creatures_in_range(world, named, radius, true, false) {
                     kill_creature(world, oid, object_id);
@@ -299,44 +284,14 @@ pub(super) fn admin_kill(
     kill_creature(world, target, object_id);
 }
 
-/// Java `AdminKill.kill` — **deal lethal damage**, rather than call the death
-/// path directly:
-///
-/// ```java
-/// if (target.isPlayer())
-/// {
-///     if (!target.isGM()) target.stopAllEffects(); // e.g. invincibility effect
-///     target.reduceCurrentHp(target.getMaxHp() + target.getMaxCp() + 1, activeChar, null);
-/// }
-/// else if (Config.CHAMPION_ENABLE && target.isChampion())
-///     target.reduceCurrentHp((target.getMaxHp() * Config.CHAMPION_HP) + 1, activeChar, null);
-/// else
-/// {
-///     // (invul is cleared around the blow and restored after)
-///     target.reduceCurrentHp(target.getMaxHp() + 1, activeChar, null);
-/// }
-/// ```
-///
-/// **Going through the damage path is the whole point.** The reward split reads
-/// the victim's `AggroList`, which only the damage path writes, so a kill that
-/// registers no damage has no damage dealer: this used to call `npc_do_die`
-/// straight and a GM got neither exp nor drops off it — the corpse of a mob
-/// with a full drop table came up empty, which is exactly the case a GM runs
-/// `//kill` to check. Found by driving the real server (`e2e_create::drop_check`).
-///
-/// Two of Java's clauses have no counterpart here and are left out rather than
-/// faked: NPCs carry no invulnerability flag in this port (`AdminFlags` is a
-/// player component), so there is nothing to clear and restore around the blow;
-/// and a player's own `//invul` **is** honoured by the damage path, which is
-/// what Java does too — its `reduceCurrentHp` refuses on `isInvul` and only the
-/// non-player branch clears the flag first.
+/// Kills a creature with a hit that is stronger than its HP. It must be real damage,
+/// because the drop and the experience go to those who have hurt the monster. A player with
+/// `//invul` survives.
 fn kill_creature(world: &mut World, target: i32, killer_oid: i32) {
     use crate::game_loop::combat::apply_physical_damage;
 
     if world.objects.has_component::<Player>(&target) {
-        // `if (!target.isGM()) target.stopAllEffects();` — the invincibility
-        // *buff* (not the GM flag) is the one Java names, and stripping it is
-        // why the sweep comes before the blow.
+        // A buff that makes the player invulnerable must go first. GMs keep theirs.
         let target_is_gm = world
             .objects
             .get_component::<Player>(&target)

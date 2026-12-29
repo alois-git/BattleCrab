@@ -1,15 +1,5 @@
-//! `AdminEditChar` breadth — the character info/search, rename, party info,
-//! pvp-flag and clan-penalty subcommands whose backing state exists in the
-//! port. The info/search commands (`//character_info`, `//character_list`/
-//! `//show_characters`, `//find_character`, `//edit_character`) render the same
-//! HTML windows as Java (`charinfo`/`charlist`/`charfind`/`charedit.htm`), with
-//! stats not yet computed in the port defaulted. `//fullfood` is wired as a
-//! pet-blocked stub (see [`admin_fullfood`]); the other pet/summon subcommands
-//! (`//summon_info`, `//show_pet_inv`, `//summon_setlvl`, `//unsummon`),
-//! `//setparam`/`//unsetparam` (no fixed-stat API) and `//setnoble`/`//rec`
-//! (fields not modelled) stay on the not-implemented path. The IP/dualbox tools
-//! (`//find_ip`, `//find_dualbox`, `//tracert`) live in [`super::moderation`]
-//! since G31.
+//! Commands about a character: information, search, renaming, party, PvP flag, and pets.
+//! Most of them open a page of the admin menu.
 
 use crate::game_loop::admin::find_online_player;
 use crate::game_loop::helpers::{send_message, send_sm_bare_to_client};
@@ -23,8 +13,7 @@ use crate::game_loop::combat::target;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
-/// Object ids of every in-game player (Java `World.getPlayers()`), name-sorted
-/// for stable listing.
+/// All players in the game, sorted by name.
 fn online_players(world: &World) -> Vec<i32> {
     let mut ids: Vec<i32> = world.in_game_player_oids().collect();
     ids.sort_by_key(|oid| {
@@ -37,9 +26,7 @@ fn online_players(world: &World) -> Vec<i32> {
     ids
 }
 
-/// HP/MP and CP for an admin read-out, zeroed when the object carries neither
-/// component. A panel renders what it can rather than bailing, so both
-/// fallbacks are display defaults — never write them back onto a character.
+/// HP, MP and CP for a page. Without them it shows 0.
 fn panel_vitals(
     world: &World,
     target: i32,
@@ -66,13 +53,7 @@ fn panel_vitals(
     (vit, cp)
 }
 
-/// `//current_player` / `//character_info [name]` — dump a player's key fields.
-/// `AdminEditChar`'s `//fullfood` — fill the targeted **pet**'s food bar.
-///
-/// Java's gate is `target.isPet()`, which is narrower than "an owned summon": a
-/// skill-summoned servitor has no food bar at all (its `PetInfo` fed slot
-/// carries its remaining lifetime instead), so targeting one is `INVALID_TARGET`
-/// exactly like targeting a player.
+/// `//fullfood`: fills the food bar of the selected pet. A servitor has none.
 pub(super) fn admin_fullfood(world: &mut World, client_id: u32, gm_object_id: i32) {
     let pet = target::current(world, gm_object_id).filter(|oid| {
         world
@@ -84,7 +65,6 @@ pub(super) fn admin_fullfood(world: &mut World, client_id: u32, gm_object_id: i3
         return;
     };
 
-    // Java `setCurrentFed(getMaxFed())`.
     let owner = {
         let Some(p) = world
             .objects
@@ -98,9 +78,7 @@ pub(super) fn admin_fullfood(world: &mut World, client_id: u32, gm_object_id: i3
     };
     crate::game_loop::servitor::recalculate_pet_stats(world, pet_oid);
 
-    // Java `broadcastStatusUpdate()`. The food bar rides in `PetInfo`, not in a
-    // `StatusUpdate`, and only the owner has a pet window to refresh — so this
-    // is the packet that actually moves the bar the GM just filled.
+    // The bar is part of `PetInfo`, which only the owner gets.
     if let Some(owner_oid) = owner {
         crate::game_loop::servitor::send_pet_info(
             world,
@@ -118,13 +96,8 @@ pub(super) fn admin_character_info(
     args: &[&str],
     self_only: bool,
 ) {
-    // Java `showCharacterInfo` reaches the player one of three ways, and the two
-    // that name him explicitly (`//current_player`, or a name coming from the
-    // char list / find-results links) also run `activeChar.setTarget(player)` —
-    // the `else` branch of `showCharacterInfo`. Every button on `charinfo.htm`
-    // (`Lv/Exp/Sp`, enchant, karma, …) then acts on that target, so the GM's
-    // pick from the list has to carry over. The third way — a bare
-    // `//character_info` describing the already-selected target — leaves it be.
+    // A player who is chosen by name also becomes the GM's target, because the buttons on
+    // the page work with the target.
     let (target, retarget) = if self_only {
         (object_id, true)
     } else if let Some(name) = args.first() {
@@ -177,10 +150,7 @@ pub(super) fn admin_character_info(
     } else {
         p.clan_id.to_string()
     };
-    // Java `gatherCharacterInfo` reads the IP/HWID off the target's `GameClient`
-    // and falls back to "N/A"/"Unknown" when there is none (client null or
-    // detached), telling the GM which case it was. An offline trader is the
-    // port's detached client — its session is gone but the `Player` stays.
+    // A player with an offline shop has no client.
     let (ip, hwid, protocol) = match helpers::client_for_player(world, target) {
         Some(cid) => (
             world
@@ -193,9 +163,7 @@ pub(super) fn admin_character_info(
                 .get(&cid)
                 .map(|h| h.mac_address.clone())
                 .unwrap_or_else(|| "Unknown".into()),
-            // Java `client.getProtocolVersion()`. Reported by the handshake and
-            // kept for the connection's lifetime; `0` means the client has not
-            // announced one yet, which is also `GameClient`'s initial value.
+            // 0 means that the client has not said its version yet.
             world
                 .protocol_versions
                 .get(&cid)
@@ -217,9 +185,8 @@ pub(super) fn admin_character_info(
             ("N/A".to_string(), "Unknown".to_string(), "0".to_string())
         }
     };
-    // Fill `charinfo.htm`. Stats not computed in the port yet (regen/load/
-    // ai/instance) default to `0`/`N/A`; class is the numeric id (no client-code
-    // table ported).
+    // Values that the server does not know are `0` or `N/A`, and the class is shown as its
+    // number.
     let r: Vec<(&str, String)> = vec![
         ("name", p.name.clone()),
         ("account", p.account.clone()),
@@ -268,8 +235,7 @@ pub(super) fn admin_character_info(
     super::menu::show_admin_html_replace(world, client_id, "charinfo.htm", &r);
 }
 
-/// One `charlist`/`charfind` table row (Java `listCharacters`/`findCharacter`
-/// body): a name link to `admin_character_info`, class id and level.
+/// A row with a link to the character, the class id and the level.
 fn char_row(name: &str, class_id: i32, level: i32) -> String {
     format!(
         "<tr><td width=80><a action=\"bypass -h admin_character_info {name}\">{name}</a></td>\
@@ -277,8 +243,8 @@ fn char_row(name: &str, class_id: i32, level: i32) -> String {
     )
 }
 
-/// `//character_list` / `//show_characters <page>` — the paginated online roster
-/// as `charlist.htm` (Java `listCharacters`, 20 per page).
+/// `//character_list <page>` and `//show_characters <page>`: all players online, 20 on a
+/// page.
 pub(super) fn admin_character_list(world: &mut World, client_id: u32, args: &[&str]) {
     const PER_PAGE: usize = 20;
     let page = helpers::nth_arg::<usize>(args, 0).unwrap_or(0);
@@ -292,7 +258,7 @@ pub(super) fn admin_character_list(world: &mut World, client_id: u32, args: &[&s
         .filter_map(|oid| world.objects.get_component::<Player>(oid))
         .map(|p| char_row(&p.name, p.class_id, p.level))
         .collect();
-    // Pager (Java `PageBuilder`): a link per page when there's more than one.
+    // A link for each page.
     let pager = if pages > 1 {
         (0..pages)
             .map(|i| {
@@ -318,13 +284,10 @@ pub(super) fn admin_character_list(world: &mut World, client_id: u32, args: &[&s
     );
 }
 
-/// `//find_character <name>` — case-insensitive substring match rendered as
-/// `charfind.htm` (Java `findCharacter`, capped at 20 rows).
+/// `//find_character <name>`: players whose name contains the text, at most 20.
 ///
-/// The main menu's "Find" button is `admin_find_character $qbox`, so an empty
-/// quick box arrives with no argument and [`super::quick_box_player_name`]
-/// stands the targeted player in for the missing name. With nothing targeted
-/// this keeps Java's usage line + full character list.
+/// The "Find" button of the main menu sends the text of its box. If the box is empty, the
+/// selected player is taken, see [`super::quick_box_player_name`].
 pub(super) fn admin_find_character(
     world: &mut World,
     client_id: u32,
@@ -332,7 +295,6 @@ pub(super) fn admin_find_character(
     args: &[&str],
 ) {
     let Some(needle) = super::quick_box_player_name(world, object_id, args) else {
-        // Java: empty name → usage sysmsg, then the full character list.
         send_message(world, client_id, "Usage: //find_character <character_name>");
         admin_character_list(world, client_id, &[]);
         return;
@@ -364,8 +326,7 @@ pub(super) fn admin_find_character(
     );
 }
 
-/// `//find_account <name>` — list every online character on the named player's
-/// account (Java also lists offline chars from the DB; online-only here).
+/// `//find_account <name>`: the online characters on the account of this player.
 pub(super) fn admin_find_account(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(name) = args.first() else {
         send_message(world, client_id, "Usage: //find_account <player_name>");
@@ -396,10 +357,7 @@ pub(super) fn admin_find_account(world: &mut World, client_id: u32, args: &[&str
     }
 }
 
-/// `//edit_character [name]` — Java opens the char-edit HTML panel; we route to
-/// the admin `charedit.htm` (falls back to the retail missing-text placeholder).
-/// `//edit_character` — the `charedit.htm` field-editor for the current target
-/// (Java `editCharacter`). Falls back to `INVALID_TARGET` with no player target.
+/// `//edit_character`: opens the page for changing the selected player.
 pub(super) fn admin_edit_character(world: &mut World, client_id: u32, object_id: i32) {
     let Some(target) = target::current_player(world, object_id) else {
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
@@ -435,10 +393,8 @@ pub(super) fn admin_edit_character(world: &mut World, client_id: u32, object_id:
     super::menu::show_admin_html_replace(world, client_id, "charedit.htm", &r);
 }
 
-/// `//changename <newname>` — rename the targeted player. Rejected if the name
-/// collides with an *online* player (Java also checks the offline name table).
-/// The rename lives in memory (persisted on the next flush, per the memory-first
-/// model) and rebroadcasts UserInfo/CharInfo.
+/// `//changename <newname>`: renames the selected player. Only the names of online players
+/// are checked, so the new name can already belong to an offline character.
 pub(super) fn admin_changename(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(new_name) = args.first().map(|s| s.to_string()) else {
         send_message(world, client_id, "Usage: //changename <new_name>");
@@ -460,13 +416,11 @@ pub(super) fn admin_changename(world: &mut World, client_id: u32, object_id: i32
         p.name = new_name.clone();
     }
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
-    // CharInfo to nearby so the new name shows on other clients too.
     super::visibility::update_region(world, target);
     send_message(world, client_id, &format!("Changed name to {new_name}"));
 }
 
-/// `//set_pvp_flag` — toggle the target playable's PvP flag (Java
-/// `updatePvPFlag(abs(flag - 1))`).
+/// `//set_pvp_flag`: switches the PvP flag of the target on or off.
 pub(super) fn admin_set_pvp_flag(world: &mut World, client_id: u32, object_id: i32) {
     let Some(target) = target::current_player(world, object_id) else {
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
@@ -480,8 +434,7 @@ pub(super) fn admin_set_pvp_flag(world: &mut World, client_id: u32, object_id: i
     crate::game_loop::combat::pvp::update_pvp_flag(world, target, next);
 }
 
-/// `//partyinfo [name]` — list the target player's party roster (Java opens an
-/// HTML window; text here).
+/// `//partyinfo [name]`: shows the party of the player.
 pub(super) fn admin_partyinfo(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let target = match args.first().and_then(|n| find_online_player(world, n)) {
         Some(t) => t,
@@ -499,7 +452,6 @@ pub(super) fn admin_partyinfo(world: &mut World, client_id: u32, object_id: i32,
         .get_component::<components::social::PartyRef>(&target)
         .copied()
     else {
-        // Java: not-in-party still opens the window (empty party table).
         super::menu::show_admin_html_replace(
             world,
             client_id,
@@ -532,10 +484,8 @@ pub(super) fn admin_partyinfo(world: &mut World, client_id: u32, object_id: i32,
     );
 }
 
-/// `AdminEditChar`'s `//setparam <stat> <value>` / `//unsetparam <stat>` — set
-/// or clear a fixed-value override on one of the target's combat stats (Java
-/// `CreatureStat.addFixedValue`/`removeFixedValue`), then recompute + broadcast.
-/// `maxHp`/`maxMp` compute on a separate path and aren't overridable here.
+/// `//setparam <stat> <value>` and `//unsetparam <stat>`: fixes one of the target's combat
+/// stats to a value, or frees it again. It does not work for `maxHp` and `maxMp`.
 pub(super) fn admin_setparam(
     world: &mut World,
     client_id: u32,
@@ -598,8 +548,7 @@ pub(super) fn admin_setparam(
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
 }
 
-/// Map a `//setparam` stat token (the XML `getValue()` name) to the engine
-/// [`Stat`]. Only the combat stats the finalizers compute are settable.
+/// The stat that belongs to a name in the command.
 fn stat_from_name(name: &str) -> Option<crate::model::stats::Stat> {
     use crate::model::stats::Stat;
     Some(match name {
@@ -621,9 +570,8 @@ fn stat_from_name(name: &str) -> Option<crate::model::stats::Stat> {
     })
 }
 
-/// `//remove_clan_penalty create|join <name>` — clear a clan cooldown. Only the
-/// `create` cooldown is modelled (`clan_create_expiry_time`); `join` reports it
-/// isn't tracked. Applies to an online target in memory.
+/// `//remove_clan_penalty create|join <name>`: ends the time in which an online player
+/// cannot create a clan. For `join` it only answers that this is not stored.
 pub(super) fn admin_remove_clan_penalty(world: &mut World, client_id: u32, args: &[&str]) {
     let [kind, name] = args else {
         send_message(
@@ -656,12 +604,7 @@ pub(super) fn admin_remove_clan_penalty(world: &mut World, client_id: u32, args:
     );
 }
 
-// ---------------------------------------------------------------------------
-// Pet / summon subcommands + `//rec` (`AdminEditChar`, category-4 sweep)
-// ---------------------------------------------------------------------------
-
-/// `//rec <n>` — set the targeted player's Recommend count (Java
-/// `setRecomHave` + `broadcastUserInfo` + both messages).
+/// `//rec <n>`: sets how many recommendations the target has.
 pub(super) fn admin_rec(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(val) = helpers::nth_arg::<i32>(args, 0) else {
         send_message(world, client_id, "Usage: //rec number");
@@ -671,9 +614,7 @@ pub(super) fn admin_rec(world: &mut World, client_id: u32, object_id: i32, args:
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
         return;
     };
-    // Java clamps inside the setter — `setRecomHave` is
-    // `Math.min(Math.max(value, 0), 255)` — so `//rec 99999` lands on 255 and
-    // `//rec -5` on 0 rather than storing the number typed (GitHub #7).
+    // Limited to 0 to 255.
     let val = crate::game_loop::character::reco::clamp_reco(val);
     let name = world
         .objects
@@ -698,28 +639,25 @@ pub(super) fn admin_rec(world: &mut World, client_id: u32, object_id: i32, args:
     );
 }
 
-/// The targeted summon's (npc_oid, owner_oid), if the target is one.
+/// The targeted summon and its owner.
 fn targeted_summon(world: &World, object_id: i32) -> Option<(i32, i32)> {
     let target = target::current(world, object_id)?;
     let owner = crate::game_loop::servitor::owner_of(world, target)?;
     Some((target, owner))
 }
 
-/// `//unsummon` — dismiss the targeted pet/servitor (Java
-/// `Summon.unSummon(owner)`).
+/// `//unsummon`: sends the selected pet or servitor away.
 pub(super) fn admin_unsummon(world: &mut World, client_id: u32, object_id: i32) {
     let Some((_, owner)) = targeted_summon(world, object_id) else {
         send_message(world, client_id, "Usable only with Pets/Summons");
         return;
     };
-    // Capture a pet's state first (Java `unSummon` → `storeMe`); no-op for a
-    // servitor.
+    // A pet is stored first.
     crate::game_loop::servitor::sync_pet_row(world, owner);
     crate::game_loop::servitor::unsummon_servitor(world, owner);
 }
 
-/// `//summon_info` — the `petinfo.htm` state dump for the targeted summon
-/// (Java `gatherSummonInfo`).
+/// `//summon_info`: shows the data of the selected pet or servitor.
 pub(super) fn admin_summon_info(world: &mut World, client_id: u32, object_id: i32) {
     let Some((summon_oid, owner)) = targeted_summon(world, object_id) else {
         send_message(world, client_id, "Invalid target.");
@@ -771,7 +709,7 @@ pub(super) fn admin_summon_info(world: &mut World, client_id: u32, object_id: i3
             ("ai", "N/A".to_string()),
             ("hp", format!("{cur_hp}/{max_hp}")),
             ("mp", format!("{cur_mp}/{max_mp}")),
-            // `Summon.getKarma()` is the owner's.
+            // The karma is that of the owner.
             (
                 "karma",
                 world
@@ -782,16 +720,14 @@ pub(super) fn admin_summon_info(world: &mut World, client_id: u32, object_id: i3
             ),
             ("race", "N/A".to_string()),
             ("inv", inv),
-            // Weight isn't tracked on the pet inventory in this port.
+            // The weight that a pet carries is not known.
             ("food", food),
             ("load", "N/A".to_string()),
         ],
     );
 }
 
-/// `//summon_setlvl <n>` — set the targeted *pet*'s level by moving its exp
-/// to `exp_for_level(n)` (Java add/removeExp), then re-run the per-level stat
-/// row and the collar-enchant sync.
+/// `//summon_setlvl <n>`: sets the level of the selected pet through its XP.
 pub(super) fn admin_summon_setlvl(
     world: &mut World,
     client_id: u32,
@@ -832,10 +768,10 @@ pub(super) fn admin_summon_setlvl(
     send_message(world, client_id, &format!("Pet level set to {level}."));
 }
 
-/// `//show_pet_inv [ownerObjectId]` — `GMViewItemList` of the targeted pet's
-/// own inventory (or the pet of the player with the given object id).
+/// `//show_pet_inv [ownerObjectId]`: shows the inventory of the selected pet, or of the pet
+/// of that player.
 pub(super) fn admin_show_pet_inv(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
-    // Java's argument is the *owner's* object id (`World.getPet(ownerId)`).
+    // The argument is the object id of the owner.
     let pet_oid = helpers::nth_arg::<i32>(args, 0)
         .and_then(|owner| crate::game_loop::servitor::servitor_of(world, owner))
         .filter(|oid| {
@@ -857,8 +793,6 @@ pub(super) fn admin_show_pet_inv(world: &mut World, client_id: u32, object_id: i
         return;
     };
     let name = npc::npc_name_or_empty(world, pet_oid);
-    // Java's `GMViewItemList(Pet)` ctor: `cha.getInventoryLimit()`, which for a
-    // pet is `Config.INVENTORY_MAXIMUM_PET`.
     let limit = world.cfg.npc.inventory_maximum_pet as i32;
     let Some(inv) = world
         .objects
@@ -871,11 +805,6 @@ pub(super) fn admin_show_pet_inv(world: &mut World, client_id: u32, object_id: i
     helpers::send_to_client(world, client_id, pkt);
 }
 
-// ---------------------------------------------------------------------------
-// Quest admin (`AdminShowQuests` / `AdminQuest`, category-4 sweep)
-// ---------------------------------------------------------------------------
-
-/// Resolve `[name]`-or-target to a player for the quest commands.
 fn quest_target(world: &World, object_id: i32, args: &[&str]) -> Option<i32> {
     args.first()
         .and_then(|name| find_online_player(world, name))
@@ -883,26 +812,13 @@ fn quest_target(world: &World, object_id: i32, args: &[&str]) -> Option<i32> {
         .or(Some(object_id).filter(|oid| world.objects.has_component::<Player>(oid)))
 }
 
-/// `AdminShowQuests`' `//charquestmenu` — **three pages**, not one table.
+/// `//charquestmenu <player> …`: shows and changes the quests of a player.
 ///
-/// Java's flow, and now this one:
-///
-/// * `//charquestmenu <player>` — the menu: Main/Back, then CREATED / STARTED /
-///   COMPLETED / All buttons and a "by quest number" edit box.
-/// * `//charquestmenu <player> 0|1|2` — the quests in that state, each a link;
-///   `3` is the full list.
-/// * `//charquestmenu <player> <quest_name>` — the editor for one quest: its
-///   state, every var with its own Set/Del buttons, the two "Quest Complete"
-///   buttons (repeatable and not) and a delete.
-///
-/// Java tells the modes apart by the argument: `0`/`1`/`2`/`3` are numbers, and
-/// anything containing `_` is a quest name (every quest here is
-/// `Q00258_BringWolfPelts`-shaped). This used to render a single flat table of
-/// every quest with no buttons and no navigation — none of the pages above,
-/// which is what "looks broken" meant (GitHub #9).
-///
-/// The data comes from the live `Quests` component rather than Java's
-/// `character_quests` query, so an unsaved change shows immediately.
+/// - Without more: the menu.
+/// - `0`, `1`, `2` or `3`: the quests that are created, started or completed, or all of
+///   them.
+/// - The name of a quest, which always contains a `_`: the page where a GM can change its
+///   state and variables.
 pub(super) fn admin_charquestmenu(
     world: &mut World,
     client_id: u32,
@@ -914,8 +830,7 @@ pub(super) fn admin_charquestmenu(
         return;
     };
     let name = helpers::player_name_or_empty(world, target);
-    // `args[0]` is the player name when one was typed; the mode selector is the
-    // argument after it, exactly as Java reads `cmdParams[2]`.
+    // The player's name can be left out, and then the argument moves forward.
     let mode = if args
         .first()
         .is_some_and(|a| find_online_player(world, a).is_some())
@@ -950,7 +865,7 @@ pub(super) fn admin_charquestmenu(
     super::menu::send_admin_html_content(world, client_id, &html);
 }
 
-/// `showFirstQuestMenu` — the landing page.
+/// The first page.
 fn quest_first_menu(name: &str, target: i32) -> String {
     let button = |label: &str, arg: &str| {
         format!(
@@ -980,8 +895,7 @@ fn quest_first_menu(name: &str, target: i32) -> String {
     )
 }
 
-/// `showQuestMenu`'s `var` and `full` arms — the quests in one state, or all of
-/// them, each linking to its editor.
+/// The quests in one state, or all of them, each with a link to its own page.
 fn quest_state_list(world: &World, target: i32, name: &str, state: Option<u8>) -> String {
     let mut rows = String::new();
     if let Some(q) = world
@@ -1013,7 +927,7 @@ fn quest_state_list(world: &World, target: i32, name: &str, state: Option<u8>) -
     format!("<html><body>{header}{rows}</table></body></html>")
 }
 
-/// `showQuestMenu`'s `name` arm — the per-quest editor.
+/// The page of one quest.
 fn quest_editor(world: &World, target: i32, name: &str, quest: &str) -> String {
     let st = world
         .objects
@@ -1057,10 +971,9 @@ fn quest_editor(world: &World, target: i32, name: &str, quest: &str) -> String {
     )
 }
 
-/// `//setcharquest <player> <quest> <var> <value>` — set a quest variable on
-/// the target; var `state` sets the state (`CREATED|STARTED|COMPLETED`), and
-/// value `DELETE` with var `state` removes the quest state entirely (Java
-/// `AdminShowQuests`' edit branch).
+/// `//setcharquest <player> <quest> <var> <value>`: sets a variable of a quest. The
+/// variable `state` sets the state (`CREATED`, `STARTED`, `COMPLETED`), and the value
+/// `DELETE` removes the quest.
 pub(super) fn admin_setcharquest(world: &mut World, client_id: u32, args: &[&str]) {
     let (Some(&name), Some(&quest), Some(&var), Some(&value)) =
         (args.first(), args.get(1), args.get(2), args.get(3))
@@ -1114,11 +1027,8 @@ pub(super) fn admin_setcharquest(world: &mut World, client_id: u32, args: &[&str
     );
 }
 
-/// Java's `AdminShowQuests.setQuestVar` closes every branch with `QuestList` +
-/// `ExShowQuestMark` on the *edited* player, so the journal reflects the edit
-/// immediately. The port set the vars in memory and sent nothing, which left
-/// the client showing the step it had before — a `//setcharquest … cond 28`
-/// looked like it had done nothing until the next relog rebuilt the journal.
+/// Sends the quest list to the player, whose window would otherwise show the old step until
+/// the next login.
 fn refresh_quest_journal(world: &mut World, target: i32, quest: &str) {
     let Some(target_cid) = helpers::client_for_player(world, target) else {
         return;
@@ -1130,8 +1040,7 @@ fn refresh_quest_journal(world: &mut World, target: i32, quest: &str) {
         return;
     };
     let list = crate::network::enter_world::quest_list(quests, &world.quests);
-    // ExShowQuestMark is skipped for a custom quest (id 0) and while the cond
-    // is still 0, as in `QuestState.setCond`.
+    // There is no mark for a quest without a number or before its first step.
     let cond = quests.0.get(quest).map(|qs| qs.cond()).unwrap_or(0);
     let mark = world
         .quests

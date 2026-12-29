@@ -3,8 +3,7 @@
 
 use super::*;
 
-/// `unspawnall` / `respawnall` are `confirmDlg` in CT_0's AdminCommands.xml:
-/// answer the prompt with "yes".
+/// Answers "yes" to the confirmation that `unspawnall` and `respawnall` ask for.
 fn confirm_admin_command(world: &mut World, client_id: u32) {
     on_packet(
         world,
@@ -17,12 +16,8 @@ fn confirm_admin_command(world: &mut World, client_id: u32) {
     );
 }
 
-/// **`//list_spawns` / `goSpawn` has to find territory spawns** (GitHub #3).
-/// Java lists `SpawnTable.getSpawns(npcId)` — the live spawn objects — while
-/// this walked the *loaded definitions* and kept only those with a fixed
-/// `<npc>` location. Most of this dist spawns inside `<territory>` polygons,
-/// where the definition carries no point, so the answer was always "No current
-/// spawns found".
+/// Most NPCs spawn inside a territory and have no fixed spawn point, so the command must
+/// list the live spawns.
 #[test]
 fn list_spawns_finds_a_territory_spawned_npc() {
     let (mut world, ..) = admin_world();
@@ -97,9 +92,7 @@ fn gospawn_teleports_to_the_listed_spawn() {
     );
 }
 
-/// **`//spawnnight` / `//spawnday`** (GitHub #1) — the two buttons
-/// `data/html/admin/spawn.htm` ships. Java registers no handler for either, so
-/// they are dead there; here they force the `DayNightSpawns` phase.
+/// The two buttons of `spawn.htm` force the day or the night phase of the spawns.
 #[test]
 fn spawnnight_and_spawnday_force_the_phase() {
     const DAY_MOB: i32 = 24052;
@@ -137,10 +130,8 @@ fn spawnnight_and_spawnday_force_the_phase() {
     assert_eq!(npc_count(&mut world, NIGHT_MOB), 0);
 }
 
-/// **`//respawnall` has to make the NPCs visible** (GitHub #2). The boot spawn
-/// pass places NPCs without announcing them — at boot there is nobody to
-/// announce to — so a GM running it on a live world got a field that looked
-/// empty until they walked out of the region and back.
+/// The spawn pass at server start announces nothing, so the command must show the new NPCs
+/// itself.
 #[test]
 fn respawnall_shows_the_new_npcs_to_a_player_standing_there() {
     let (mut world, ..) = admin_world();
@@ -396,9 +387,6 @@ fn admin_mobgroup_lifecycle() {
     );
 }
 
-/// `//spawn` with no arguments must not panic (it used to index `args[0]` on an
-/// empty token list, killing the game thread) — it answers with the spawns menu
-/// and the "doesnt exist" message like an unknown id does.
 #[test]
 fn admin_spawn_without_args_does_not_panic() {
     let (mut world, ..) = admin_world();
@@ -433,11 +421,7 @@ fn scan_html(pkts: &[Vec<u8>]) -> String {
         .expect("scan html")
 }
 
-/// `//scan`'s range is a 3D sphere (Java `getVisibleObjectsInRange` measures
-/// `calculateDistance3D`, default radius 1000): an NPC on a floor 2000 z away
-/// is horizontally on top of the GM yet out of range — the Tower of Insolence
-/// stairs case, where Java returns an empty list while the old Rust port
-/// dumped every stacked floor into one client-crashing html.
+/// The range is a sphere, so an NPC 2000 units above the GM is not listed.
 #[test]
 fn scan_range_is_a_3d_sphere() {
     let (mut world, ..) = scan_world();
@@ -464,8 +448,6 @@ fn scan_range_is_a_3d_sphere() {
     );
 }
 
-/// With nothing in range the list is empty — no rows at all (what the Java
-/// version shows on the ToI 13F stairs).
 #[test]
 fn scan_with_nothing_in_range_is_empty() {
     let (mut world, ..) = scan_world();
@@ -482,9 +464,7 @@ fn scan_with_nothing_in_range_is_empty() {
     assert_eq!(html.matches("admin_move_to").count(), 0, "{html}");
 }
 
-/// The list pages at 15 rows (Java `PageBuilder`): 20 NPCs in range render 15
-/// rows and a pager on the first page, and the remaining 5 on `page=1`. This
-/// (with the radius) is what keeps the dialog under the client's html limit.
+/// The page size keeps the html below the limit of the client.
 #[test]
 fn scan_paginates_at_fifteen_rows() {
     let (mut world, ..) = scan_world();
@@ -524,8 +504,6 @@ fn scan_paginates_at_fifteen_rows() {
     );
 }
 
-/// **Mobs don't notice an invisible GM** (Java `AttackableAI` drops invisible
-/// targets; the aggro scan must skip them, with no raid exemption).
 #[test]
 fn npc_aggro_ignores_hidden_gm() {
     use model::components::player::AdminFlags;
@@ -550,8 +528,6 @@ fn npc_aggro_ignores_hidden_gm() {
     );
 }
 
-/// **`//unspawnall` clears every NPC and `//respawnall` puts the world
-/// back** through the boot spawn pass.
 #[test]
 fn unspawnall_and_respawnall() {
     let (mut world, ..) = admin_world();
@@ -577,10 +553,8 @@ fn unspawnall_and_respawnall() {
 // Server control, olympiad manual commands, quest admin
 // ---------------------------------------------------------------------------
 
-/// **`//show_quests` is `AdminQuest`'s NPC listing, not `//charquestmenu`.**
-/// The two were aliased to the player quest-state editor, so the `Quests`
-/// button on the shift-click admin NPC window answered `INVALID_TARGET`
-/// instead of listing the scripts registered on the target NPC.
+/// `//show_quests` lists the scripts of the targeted NPC, while `//charquestmenu` shows the
+/// quests of a player.
 #[test]
 fn show_quests_lists_the_target_npcs_scripts() {
     use crate::game_loop::quests;
@@ -612,8 +586,7 @@ fn show_quests_lists_the_target_npcs_scripts() {
     world.quests = Arc::new(quests::QuestRegistry::new(vec![Arc::new(NpcQuestScript)]));
     add_test_npc(&mut world, NPC_OID, 30001, "Folk", 5, 100, 0, 0);
     let mut gm_rx = ingame_player_access(&mut world, 1, 7830, 100);
-    // Select the NPC — Java reads `activeChar.getTarget()`, ignoring the
-    // template id the html passes as an argument.
+    // The command uses the target and ignores the template id that the html passes.
     handle_action(&mut world, 1, &action_body(NPC_OID, 0));
     drain(&mut gm_rx);
 
@@ -647,7 +620,6 @@ fn admin_instance_spawns_lists_the_instances_npcs() {
     let mut rx = ingame_player_access(&mut world, 1, 7402, 100);
     drain(&mut rx);
 
-    // Not an instance id at all → Java's "Invalid instance number."
     on_packet(&mut world, 1, build_admin("instance_spawns 0"));
     assert!(
         last_admin_html(&drain(&mut rx)).is_none(),
@@ -685,11 +657,8 @@ fn admin_instance_spawns_lists_the_instances_npcs() {
     assert!(last_admin_html(&drain(&mut rx)).is_none());
 }
 
-/// **`//list_spawns` takes a name as well as an id** (GitHub #4). Java
-/// concatenates the middle words of the command and, when they aren't a
-/// number, resolves them through `NpcData.getTemplateByName` — so typing a
-/// name into the menu's box is meant to work. It answered with the usage line
-/// instead.
+/// The words of the command are joined and looked up as an NPC name if they are not a
+/// number.
 #[test]
 fn list_spawns_accepts_an_npc_name() {
     let (mut world, ..) = admin_world();
@@ -730,10 +699,8 @@ fn list_spawns_accepts_an_npc_name() {
     );
 }
 
-/// **The quick box falls back to the target.** The main menu pastes `$qbox`
-/// into the bypass, so "ListSpwn" with an empty box reaches the handler with no
-/// argument at all — Java's usage line. With an NPC selected the GM means
-/// *that* NPC, so it stands in for the missing token.
+/// The menu sends an empty argument if its text box is empty. The targeted NPC is used
+/// then.
 #[test]
 fn list_spawns_with_an_empty_quick_box_uses_the_target() {
     let (mut world, ..) = admin_world();

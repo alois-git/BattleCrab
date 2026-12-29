@@ -1,28 +1,22 @@
-//! Small CT_0 monster behaviours from `dist/game/data/scripts/ai/others`,
-//! one script each:
+//! Small behaviours of monsters, one script each:
 //!
-//! - `CoupleMonsters` — a beetle avenges its fallen partner: heals, buffs and
-//!   turns on the killer's target.
-//! - `BerserkerMonsters` — clan-mates within 300 of a kill roar (Rage Might,
-//!   a stronger level each time, up to the mob's cap).
-//! - `SelfExplosionMonsters` — the Destruction mobs may blow themselves up,
-//!   likelier the more wounded they are.
-//! - `SummonPrivatesOnDeath` — some Stakato/Destruction mobs call their
-//!   privates on the killer as they die.
-//! - `SpecialSkillMonsters` — orc overlords under 30% HP shout and cast their
-//!   ultimate buff.
-//! - `SeeThroughSilentMove` — these NPCs notice Silent Move users.
-//! - `HelpHero` — a beaten-down player sometimes gets a hero to their rescue
-//!   against a Breka Orc Shaman.
-//! - `DaggerBackAttack` — scouts strike a player who shows them their back.
-//! - `AttackLowLevelMonsters` — fighting mobs switch to a nearby player 15+
+//! - `CoupleMonsters`: a beetle avenges its dead partner. It heals and buffs itself and
+//!   attacks the killer's target.
+//! - `BerserkerMonsters`: members of the same monster clan within 300 of a kill cast Rage
+//!   Might, one level stronger each time up to their maximum.
+//! - `SelfExplosionMonsters`: some monsters may blow themselves up. The lower their HP, the
+//!   more likely.
+//! - `SummonPrivatesOnDeath`: some monsters call their minions on the killer when they die.
+//! - `SpecialSkillMonsters`: orc overlords below 30 % HP shout and cast their ultimate
+//!   buff.
+//! - `SeeThroughSilentMove`: these NPCs notice players who use Silent Move.
+//! - `HelpHero`: a badly wounded player sometimes gets a hero's help against a Breka Orc
+//!   Shaman.
+//! - `DaggerBackAttack`: scouts attack a player who turns their back to them.
+//! - `AttackLowLevelMonsters`: fighting monsters switch to a nearby player 15 or more
 //!   levels below them.
-//! - `WarriorShouts` — a few named bandits shout on spawn, now and then
-//!   while alive, and sometimes as they die.
-//!
-//! In Java these monsters keep their old target after a self-cast
-//! (`setTarget(target)`); an NPC's target here is its aggro list, which a
-//! self-cast does not touch.
+//! - `WarriorShouts`: a few named bandits shout when they spawn, now and then while alive,
+//!   and sometimes when they die.
 
 use crate::game_loop::npc::minions::MinionOf;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -40,12 +34,17 @@ pub(crate) fn is_dead(world: &World, oid: i32) -> bool {
 }
 
 fn pos(world: &World, oid: i32) -> Option<(f64, f64, f64)> {
-    world.objects.get_component::<Position>(&oid).map(|p| (f64::from(p.x), f64::from(p.y), f64::from(p.z)))
+    world
+        .objects
+        .get_component::<Position>(&oid)
+        .map(|p| (f64::from(p.x), f64::from(p.y), f64::from(p.z)))
 }
 
 pub(crate) fn distance_3d(world: &World, a: i32, b: i32) -> f64 {
     match (pos(world, a), pos(world, b)) {
-        (Some((ax, ay, az)), Some((bx, by, bz))) => ((ax - bx).powi(2) + (ay - by).powi(2) + (az - bz).powi(2)).sqrt(),
+        (Some((ax, ay, az)), Some((bx, by, bz))) => {
+            ((ax - bx).powi(2) + (ay - by).powi(2) + (az - bz).powi(2)).sqrt()
+        }
         _ => f64::MAX,
     }
 }
@@ -62,7 +61,10 @@ pub(crate) fn npc_id_of(world: &World, oid: i32) -> Option<i32> {
 }
 
 fn script_value(world: &World, oid: i32) -> i32 {
-    world.objects.get_component::<Npc>(&oid).map_or(0, |n| n.script_value)
+    world
+        .objects
+        .get_component::<Npc>(&oid)
+        .map_or(0, |n| n.script_value)
 }
 
 fn set_script_value(world: &mut World, oid: i32, value: i32) {
@@ -71,19 +73,29 @@ fn set_script_value(world: &mut World, oid: i32, value: i32) {
     }
 }
 
-/// `getParameters().getSkillHolder(name)` of `oid`'s template.
+/// The skill that the NPC's template names in this parameter, as id and level.
 fn param_skill(world: &World, oid: i32, name: &str) -> Option<(i32, i32)> {
     let npc_id = npc_id_of(world, oid)?;
-    world.data.npc_data.get(npc_id)?.ai_skill_params.get(name).copied()
+    world
+        .data
+        .npc_data
+        .get(npc_id)?
+        .ai_skill_params
+        .get(name)
+        .copied()
 }
 
-/// `getAI().getIntention()` is ATTACK or CAST.
 fn is_fighting(world: &World, oid: i32) -> bool {
-    world.objects.get_component::<NpcAi>(&oid).is_some_and(|ai| ai.intention == NpcIntention::Attack)
-        || world.objects.has_component::<crate::model::components::combat::Casting>(&oid)
+    world
+        .objects
+        .get_component::<NpcAi>(&oid)
+        .is_some_and(|ai| ai.intention == NpcIntention::Attack)
+        || world
+            .objects
+            .has_component::<crate::model::components::combat::Casting>(&oid)
 }
 
-/// `World.getVisibleObjectsInRange(npc, ..., range)`: live creatures around.
+/// The living creatures around the NPC.
 pub(crate) fn creatures_in_range(world: &mut World, oid: i32, range: f64) -> Vec<i32> {
     crate::game_loop::space::visible_creatures(world, oid)
         .into_iter()
@@ -92,19 +104,20 @@ pub(crate) fn creatures_in_range(world: &mut World, oid: i32, range: f64) -> Vec
 }
 
 fn is_player(world: &World, oid: i32) -> bool {
-    world.objects.get_component::<crate::model::Player>(&oid).is_some()
+    world
+        .objects
+        .get_component::<crate::model::Player>(&oid)
+        .is_some()
 }
 
-/// `addDamageHate(target, 0, hate)` + `setIntentionAttack(target)`: an NPC
-/// here attacks the top of its aggro list.
+/// Adds hate for the target and makes the NPC attack. It always attacks the creature it
+/// hates most.
 pub(crate) fn attack(world: &mut World, npc: i32, target: i32, hate: f64) {
     crate::game_loop::npc::minions::add_hate(world, npc, target, hate);
     crate::game_loop::npc::ai::set_attack_intention(world, npc);
 }
 
-// ---------------------------------------------------------------------------
 // CoupleMonsters
-// ---------------------------------------------------------------------------
 
 const CHAKRAM_BEETLE: i32 = 21432;
 const JAMADHR_BEETLE: i32 = 21433;
@@ -113,7 +126,7 @@ const EVENT_SELF_BUFF: &str = "SELF_BUFF";
 
 pub struct CoupleMonsters;
 
-/// `castOnSelf`: the cast's hit time when it started.
+/// The hit time of the cast if it started.
 fn cast_on_self(ctx: &mut QuestCtx, oid: i32, holder: Option<(i32, i32)>) -> Option<i32> {
     let (skill_id, level) = holder?;
     let hit_time = crate::game_loop::skills::skill_by_id(ctx.world, skill_id, level)?.hit_time;
@@ -124,7 +137,11 @@ fn avenge(ctx: &mut QuestCtx, partner: i32, fallen: i32) {
     if is_dead(ctx.world, partner) || distance_3d(ctx.world, partner, fallen) >= PARTNER_RANGE {
         return;
     }
-    let target = ctx.world.objects.get_component::<AggroList>(&partner).and_then(|a| a.most_hated());
+    let target = ctx
+        .world
+        .objects
+        .get_component::<AggroList>(&partner)
+        .and_then(|a| a.most_hated());
     let heal = param_skill(ctx.world, partner, "MagicHeal");
     match cast_on_self(ctx, partner, heal) {
         None => {
@@ -132,7 +149,13 @@ fn avenge(ctx: &mut QuestCtx, partner: i32, fallen: i32) {
             cast_on_self(ctx, partner, buff);
         }
         Some(hit_time) => {
-            ctx.start_script_timer(EVENT_SELF_BUFF, hit_time.max(0) as u64 + 500, partner, 0, false);
+            ctx.start_script_timer(
+                EVENT_SELF_BUFF,
+                hit_time.max(0) as u64 + 500,
+                partner,
+                0,
+                false,
+            );
         }
     }
     if let Some(target) = target {
@@ -183,13 +206,11 @@ impl QuestScript for CoupleMonsters {
     }
 }
 
-// ---------------------------------------------------------------------------
 // BerserkerMonsters
-// ---------------------------------------------------------------------------
 
 const RAGE_MIGHT: i32 = 4317;
 const CLAN_HELP_RANGE: f64 = 300.0;
-/// `npc id → how many times it may roar`.
+/// Each monster and how many times it may roar.
 const BERSERKERS: [(i32, i32); 31] = [
     (20086, 3), // Ant Guard
     (20248, 2), // Turak Bugbear
@@ -280,7 +301,10 @@ impl QuestScript for BerserkerMonsters {
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let npc = ctx.npc;
-        let Some(dead_template) = npc_id_of(ctx.world, npc).and_then(|id| ctx.world.data.npc_data.get(id)).cloned() else {
+        let Some(dead_template) = npc_id_of(ctx.world, npc)
+            .and_then(|id| ctx.world.data.npc_data.get(id))
+            .cloned()
+        else {
             return;
         };
         for berserker in creatures_in_range(ctx.world, npc, CLAN_HELP_RANGE) {
@@ -290,7 +314,12 @@ impl QuestScript for BerserkerMonsters {
             let Some(max) = max_roars(id) else {
                 continue;
             };
-            let same_clan = ctx.world.data.npc_data.get(id).is_some_and(|t| t.shares_clan_with(&dead_template));
+            let same_clan = ctx
+                .world
+                .data
+                .npc_data
+                .get(id)
+                .is_some_and(|t| t.shares_clan_with(&dead_template));
             if is_dead(ctx.world, berserker) || !same_clan {
                 continue;
             }
@@ -304,12 +333,11 @@ impl QuestScript for BerserkerMonsters {
     }
 }
 
-// ---------------------------------------------------------------------------
 // SelfExplosionMonsters
-// ---------------------------------------------------------------------------
 
 const EXPLODERS: [i32; 18] = [
-    21376, 21377, 21378, 21379, 21380, 21381, 21382, 21383, 21384, 21385, 21386, 21387, 21388, 21389, 21390, 21391, 21392, 21393,
+    21376, 21377, 21378, 21379, 21380, 21381, 21382, 21383, 21384, 21385, 21386, 21387, 21388,
+    21389, 21390, 21391, 21392, 21393,
 ];
 
 pub struct SelfExplosionMonsters;
@@ -355,10 +383,6 @@ impl QuestScript for SelfExplosionMonsters {
     }
 }
 
-// ---------------------------------------------------------------------------
-// SummonPrivatesOnDeath
-// ---------------------------------------------------------------------------
-
 const PRIVATE_SUMMONERS: [i32; 6] = [21652, 21653, 21654, 21655, 21656, 21657];
 
 pub struct SummonPrivatesOnDeath;
@@ -388,7 +412,10 @@ impl QuestScript for SummonPrivatesOnDeath {
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let npc = ctx.npc;
-        let Some(template) = npc_id_of(ctx.world, npc).and_then(|id| ctx.world.data.npc_data.get(id)).cloned() else {
+        let Some(template) = npc_id_of(ctx.world, npc)
+            .and_then(|id| ctx.world.data.npc_data.get(id))
+            .cloned()
+        else {
             return;
         };
         if ctx.roll(100) >= template.ai_param_i32("SummonPrivateRate", 0) {
@@ -406,7 +433,8 @@ impl QuestScript for SummonPrivatesOnDeath {
         let heading = ctx.npc_heading(npc);
         for minion in template.minions.iter().filter(|m| m.group == "Privates") {
             for _ in 0..minion.count {
-                if let Some(spawned) = ctx.add_spawn(minion.npc_id, x, y, z + 20, heading, false, 0) {
+                if let Some(spawned) = ctx.add_spawn(minion.npc_id, x, y, z + 20, heading, false, 0)
+                {
                     ctx.npc_set_running(spawned);
                     attack(ctx.world, spawned, attacker, 500.0);
                 }
@@ -415,9 +443,7 @@ impl QuestScript for SummonPrivatesOnDeath {
     }
 }
 
-// ---------------------------------------------------------------------------
 // SpecialSkillMonsters
-// ---------------------------------------------------------------------------
 
 const OVERLORDS: [i32; 5] = [20270, 20495, 20588, 20778, 21116];
 const ULTIMATE_BUFF: i32 = 4318;
@@ -458,7 +484,10 @@ impl QuestScript for SpecialSkillMonsters {
         let Some(v) = vitals(ctx.world, npc) else {
             return;
         };
-        if v.cur_hp > f64::from(v.max_hp) * 0.3 || ctx.roll(100) >= 10 || ctx.is_affected_by_skill(npc, ULTIMATE_BUFF) {
+        if v.cur_hp > f64::from(v.max_hp) * 0.3
+            || ctx.roll(100) >= 10
+            || ctx.is_affected_by_skill(npc, ULTIMATE_BUFF)
+        {
             return;
         }
         let shout = OVERLORD_SHOUTS[ctx.roll(OVERLORD_SHOUTS.len() as i32) as usize];
@@ -467,11 +496,9 @@ impl QuestScript for SpecialSkillMonsters {
     }
 }
 
-// ---------------------------------------------------------------------------
-// SeeThroughSilentMove
-// ---------------------------------------------------------------------------
-
-const SILENT_MOVE_SEERS: [i32; 11] = [18001, 18002, 22199, 22215, 22216, 22217, 29009, 29010, 29011, 29012, 29013];
+const SILENT_MOVE_SEERS: [i32; 11] = [
+    18001, 18002, 22199, 22215, 22216, 22217, 29009, 29010, 29011, 29012, 29013,
+];
 
 pub struct SeeThroughSilentMove;
 
@@ -508,9 +535,7 @@ impl QuestScript for SeeThroughSilentMove {
     }
 }
 
-// ---------------------------------------------------------------------------
 // HelpHero
-// ---------------------------------------------------------------------------
 
 const BREKA_ORC_SHAMAN: i32 = 20269;
 const HERO_TIMER: &str = "HERO_SAY";
@@ -577,7 +602,8 @@ impl QuestScript for HelpHero {
         let Some((x, y, z)) = ctx.object_pos(npc) else {
             return;
         };
-        let Some(hero) = ctx.add_spawn(hero_id, x + 80, y + 80, z, 0, false, HERO_DESPAWN_MS) else {
+        let Some(hero) = ctx.add_spawn(hero_id, x + 80, y + 80, z, 0, false, HERO_DESPAWN_MS)
+        else {
             return;
         };
         attack(ctx.world, hero, npc, 1000.0);
@@ -588,9 +614,7 @@ impl QuestScript for HelpHero {
     }
 }
 
-// ---------------------------------------------------------------------------
 // DaggerBackAttack
-// ---------------------------------------------------------------------------
 
 const BACKSTABBERS: [i32; 7] = [20084, 20267, 20551, 20600, 20681, 21109, 21112];
 const BACKSTAB_RANGE: f64 = 100.0;
@@ -625,10 +649,14 @@ impl QuestScript for DaggerBackAttack {
         if !is_player(ctx.world, creature) || is_dead(ctx.world, npc) {
             return;
         }
-        if is_fighting(ctx.world, npc) || ctx.roll(100) >= 50 || distance_2d(ctx.world, npc, creature) > BACKSTAB_RANGE {
+        if is_fighting(ctx.world, npc)
+            || ctx.roll(100) >= 50
+            || distance_2d(ctx.world, npc, creature) > BACKSTAB_RANGE
+        {
             return;
         }
-        let behind = crate::game_loop::combat::position_of(ctx.world, npc, creature) == crate::model::movement::Position::Back;
+        let behind = crate::game_loop::combat::position_of(ctx.world, npc, creature)
+            == crate::model::movement::Position::Back;
         if !behind {
             return;
         }
@@ -649,12 +677,11 @@ impl QuestScript for DaggerBackAttack {
     }
 }
 
-// ---------------------------------------------------------------------------
 // AttackLowLevelMonsters
-// ---------------------------------------------------------------------------
 
 const LOW_LEVEL_HUNTERS: [i32; 18] = [
-    20621, 20623, 20627, 20812, 20815, 20817, 20821, 20826, 20828, 20830, 20985, 21066, 21067, 21070, 21085, 21086, 21088, 21090,
+    20621, 20623, 20627, 20812, 20815, 20817, 20821, 20826, 20828, 20830, 20985, 21066, 21067,
+    21070, 21085, 21086, 21088, 21090,
 ];
 const LOOK_AROUND: &str = "LOOK_AROUND";
 const LOOK_AROUND_MS: u64 = 7000;
@@ -688,18 +715,23 @@ impl QuestScript for AttackLowLevelMonsters {
 
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
         let npc = ctx.npc;
-        if name != LOOK_AROUND || npc == 0 || is_dead(ctx.world, npc) || !is_fighting(ctx.world, npc) {
+        if name != LOOK_AROUND
+            || npc == 0
+            || is_dead(ctx.world, npc)
+            || !is_fighting(ctx.world, npc)
+        {
             return;
         }
         let npc_level = ctx.npc_level();
-        let target = creatures_in_range(ctx.world, npc, LOOK_AROUND_RANGE).into_iter().find(|&c| {
-            ctx.world
-                .objects
-                .get_component::<crate::model::Player>(&c)
-                .is_some_and(|p| p.level + LEVEL_GAP < npc_level)
-        });
+        let target = creatures_in_range(ctx.world, npc, LOOK_AROUND_RANGE)
+            .into_iter()
+            .find(|&c| {
+                ctx.world
+                    .objects
+                    .get_component::<crate::model::Player>(&c)
+                    .is_some_and(|p| p.level + LEVEL_GAP < npc_level)
+            });
         if let Some(target) = target {
-            // `clearAggroList(); addAttackDesire(npc, nearby, 700)`.
             crate::game_loop::npc::ai::clear_aggro(ctx.world, npc);
             ctx.npc_set_running(npc);
             attack(ctx.world, npc, target, 700.0);
@@ -709,35 +741,61 @@ impl QuestScript for AttackLowLevelMonsters {
 
     fn on_attack(&self, ctx: &mut QuestCtx) {
         let npc = ctx.npc;
-        if !ctx.world.script_timers.contains_key(&(self.name(), LOOK_AROUND.to_string(), npc, 0)) {
+        if !ctx
+            .world
+            .script_timers
+            .contains_key(&(self.name(), LOOK_AROUND.to_string(), npc, 0))
+        {
             ctx.start_script_timer(LOOK_AROUND, LOOK_AROUND_MS, npc, 0, false);
         }
     }
 }
 
-// ---------------------------------------------------------------------------
 // WarriorShouts
-// ---------------------------------------------------------------------------
 
 const SHOUTERS: [i32; 5] = [20376, 20398, 20520, 20522, 20738];
 const SHOUT_TIMER: &str = "SHOUT";
 const SHOUT_PERIOD_MS: u64 = 10000;
 /// The `ShoutMsg1`..`ShoutMsg4` npc parameters name these lines.
 const SHOUT_TEXTS: [(i32, &str); 20] = [
-    (1000092, "The sparkling mithril of the midget Dwarfs and their pretty treasures! I'll get them all!"),
-    (1000093, "Where are all the fearful midgets and sparkling things?"),
+    (
+        1000092,
+        "The sparkling mithril of the midget Dwarfs and their pretty treasures! I'll get them all!",
+    ),
+    (
+        1000093,
+        "Where are all the fearful midgets and sparkling things?",
+    ),
     (1000094, "Hand over your pretty treasures!"),
     (1000095, "Hey! You should have run away!"),
     (1000099, "Ta-da! Utanka has returned!"),
-    (1000100, "Wah, ha, ha, ha! Utanka has taken over this island today!"),
+    (
+        1000100,
+        "Wah, ha, ha, ha! Utanka has taken over this island today!",
+    ),
     (1000101, "Whew! He's quite a guy!"),
-    (1000102, "How exasperating and unfair to have things happen in such a meaningless way like this..."),
-    (1000103, "This world should be filled with fear and sadness..."),
+    (
+        1000102,
+        "How exasperating and unfair to have things happen in such a meaningless way like this...",
+    ),
+    (
+        1000103,
+        "This world should be filled with fear and sadness...",
+    ),
     (1000104, "I won't forgive the world that cursed me!"),
     (1000105, "I'll make everyone feel the same suffering as me!"),
-    (1000106, "I'll give you a curse that you'll never be able to remove forever!"),
-    (1000142, "I will never forgive the Pixy Murika... that is trying to... kill us!"),
-    (1000143, "Attack all the dull and stupid followers of Murika!"),
+    (
+        1000106,
+        "I'll give you a curse that you'll never be able to remove forever!",
+    ),
+    (
+        1000142,
+        "I will never forgive the Pixy Murika... that is trying to... kill us!",
+    ),
+    (
+        1000143,
+        "Attack all the dull and stupid followers of Murika!",
+    ),
     (1000144, "I didn't have any idea about such ambitions!"),
     (1000145, "This is not the end... It's just the beginning."),
     (1000154, "Hail Varika!!"),
@@ -759,7 +817,7 @@ fn shout(world: &World, npc: i32, parameter: &str) {
     }
 }
 
-/// `Creature.isInCombat()`: the attack stance is still up.
+/// Whether the creature is still in its combat stance.
 pub(super) fn in_combat(world: &World, oid: i32) -> bool {
     world
         .objects
@@ -816,7 +874,9 @@ impl QuestScript for WarriorShouts {
     fn on_spawn(&self, ctx: &mut QuestCtx) {
         let npc = ctx.npc;
         shout(ctx.world, npc, "ShoutMsg1");
-        if shout_param(ctx.world, npc, "ShoutMsg2") > 0 || shout_param(ctx.world, npc, "ShoutMsg3") > 0 {
+        if shout_param(ctx.world, npc, "ShoutMsg2") > 0
+            || shout_param(ctx.world, npc, "ShoutMsg3") > 0
+        {
             ctx.start_script_timer(SHOUT_TIMER, SHOUT_PERIOD_MS, npc, 0, true);
         }
     }

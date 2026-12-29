@@ -1,6 +1,6 @@
-//! Saga of the Elemental Master (92) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00092_SagaOfTheElementalMaster/Q00092_SagaOfTheElementalMaster.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 92: Saga of the Elemental Master.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00092_SagaOfTheElementalMaster",
         description: "Saga of the Elemental Master",
         html_dir: "quests/Q00092_SagaOfTheElementalMaster",
-        npc: [30174, 31281, 31614, 31614, 31629, 31646, 31648, 31652, 31654, 31655, 31659, 31614],
-        items: [7080, 7605, 7081, 7507, 7290, 7321, 7352, 7383, 7414, 7445, 7111, 0],
+        npc: [
+            30174, 31281, 31614, 31614, 31629, 31646, 31648, 31652, 31654, 31655, 31659, 31614,
+        ],
+        items: [
+            7080, 7605, 7081, 7507, 7290, 7321, 7352, 7383, 7414, 7445, 7111, 0,
+        ],
         mob: [27314, 27241, 27311],
         guardian: 27215,
         class_id: 104,

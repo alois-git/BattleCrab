@@ -1,13 +1,9 @@
 //! `ScriptZone` support — the groundwork every `ai/bosses` script needs.
 
 const DIST: &str = crate::data::DIST_GAME;
-/// Queen Ant's lair, the zone `QueenAnt.java` opens with
-/// `ZoneManager.getZoneById(12012)`.
+/// The lair of Queen Ant.
 const QUEEN_ANT_ZONE: i32 = 12012;
 
-/// The dist's `ScriptZone`s load, and the one the boss scripts address by id
-/// is findable. Read from the real data: a fixture would prove nothing about
-/// whether `type="ScriptZone"` maps or `id=` is kept.
 #[test]
 fn the_real_script_zones_load_and_are_addressable() {
     let zones = crate::data::zone_data::ZoneData::load_from(DIST);
@@ -18,15 +14,12 @@ fn the_real_script_zones_load_and_are_addressable() {
     assert_eq!(queen.kind, crate::data::zone_data::ZoneKind::Script);
 }
 
-/// `isInsideZone` — the containment test the scripts use to decide whether a
-/// stored boss location is still valid. Uses the zone's own bounds, so it
-/// cannot drift from the polygon the data defines.
 #[test]
 fn script_zone_containment_matches_the_polygon() {
     let zones = crate::data::zone_data::ZoneData::load_from(DIST);
     let queen = zones.by_id(QUEEN_ANT_ZONE).unwrap();
 
-    // Queen Ant's own spawn point, from QueenAnt.java's QUEEN_X/Y/Z.
+    // Queen Ant's spawn point.
     assert!(
         queen.contains(-21610, 181594, -5734),
         "the boss's own spawn point is inside its zone"
@@ -39,8 +32,6 @@ fn script_zone_containment_matches_the_polygon() {
     );
 }
 
-/// A `ScriptZone` claims **no membership bit**: Java gives it no `ZoneId`, so
-/// standing in one must not alter a player's zone flags.
 #[test]
 fn a_script_zone_claims_no_membership_bit() {
     assert_eq!(crate::data::zone_data::ZoneKind::Script.bit(), 0);

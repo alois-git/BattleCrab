@@ -3,11 +3,8 @@
 
 use super::*;
 
-/// **`OpenDoor`** — the lock-picking half of Unlock (27). Three outcomes, and
-/// the two refusals are different messages for different reasons: a door that
-/// is not `openMethod="BY_SKILL"` cannot be picked *at all* ("this door cannot
-/// be unlocked"), while a `BY_SKILL` door that fails its roll gets the softer
-/// "you have failed to unlock the door" and can be tried again.
+/// Unlock (27) can only open doors with `openMethod="BY_SKILL"`. Any other door refuses
+/// with a different message than a failed roll.
 #[test]
 fn unlock_picks_a_by_skill_door_and_refuses_the_rest() {
     use crate::data::door_data::DoorOpenMethod;
@@ -62,15 +59,8 @@ fn unlock_picks_a_by_skill_door_and_refuses_the_rest() {
     assert!(world.geo.doors.is_open(9901), "a passing roll opens it");
 }
 
-/// **`OpenChest`** — the treasure-box half of the same skill, gated by a
-/// *level band* rather than a roll. Inside the band the box pops open: it dies
-/// without paying exp/sp and is flagged `specialDrop` so it rolls its own list
-/// rather than the smashed-box one. Outside it, the box turns on you.
-///
-/// Note the reachability: **no `type="Chest"` NPC is spawned anywhere on this
-/// dist**, so the only way to meet one today is `//spawn`. The effect is
-/// ported anyway — a datapack with chest spawns is a data change, not a code
-/// change.
+/// Unlock opens a chest if the levels fit: the chest dies without exp and drops its own
+/// list. Otherwise the chest attacks.
 #[test]
 fn unlocking_a_chest_depends_on_the_level_band() {
     let (mut world, _db, _l) = cc2_world();
@@ -82,10 +72,7 @@ fn unlocking_a_chest_depends_on_the_level_band() {
 
     let in_band = NPC_OID;
     let out_of_band = NPC_OID + 1;
-    // 18265 is a real `type="Chest"` template on this dist, so its **level
-    // comes from the datapack** — `add_test_npc`'s level argument only applies
-    // to ids it has to invent. The caster's level is therefore the variable
-    // here, which is also the honest reading: the band is a gap, not a floor.
+    // Both limits are relative to the level of the chest.
     add_test_npc(&mut world, in_band, 18265, "Chest", 25, 100, 0, 0);
     add_test_npc(&mut world, out_of_band, 18265, "Chest", 25, 150, 0, 0);
     let chest_level = effects::creature_level_for_test(&world, in_band);
@@ -127,16 +114,8 @@ fn unlocking_a_chest_depends_on_the_level_band() {
     );
 }
 
-/// The other half of `OpenChest`, on the **death** side: an unlocked box pays
-/// no exp/sp and keeps its own drop list, while a box that was merely beaten
-/// to death rolls a *different* npc id's list (Java `Chest.doItemDrop`).
-///
-/// A dist finding recorded by this test: the ids that remap points at —
-/// 21801-21822 and the six 216xx/217xx ones — **do not exist** in this
-/// datapack, and the chest templates carry no `<drops>` of their own either.
-/// In Java that null template reaches `calculateDrops` and throws; here the
-/// swap simply falls back to the chest's own (empty) list, which is the only
-/// non-crashing reading of the same code.
+/// An unlocked chest pays no exp and keeps its own drop list. A chest that was beaten to
+/// death uses the list of another npc id, or its own if that id has no template.
 #[test]
 fn a_smashed_chest_and_an_unlocked_one_do_not_share_a_drop_table() {
     let (mut world, _db, _l) = cc2_world();
@@ -145,11 +124,8 @@ fn a_smashed_chest_and_an_unlocked_one_do_not_share_a_drop_table() {
         .data
         .skill_data
         .insert_for_test(cc_skill(9405, SkillEffect::OpenChest, "NONE"));
-    // A real experience table (the fixture ships an empty one, where the level
-    // cap makes *every* award clamp to -1 and an exp assertion would pass no
-    // matter what the gate does) and a chest that actually pays exp — 18265
-    // declares no `<acquire>` at all, so with the dist's own 0 there would be
-    // nothing for the gate to withhold.
+    // The test data has an empty experience table and its chest gives no exp, so both need
+    // real values here.
     world.data.experience =
         crate::data::ExperienceData::from_table(vec![0, 0, 1000, 2000, 3000, 4000, 5000], 6);
     let chest = NPC_OID;
@@ -167,11 +143,8 @@ fn a_smashed_chest_and_an_unlocked_one_do_not_share_a_drop_table() {
         .cloned()
         .expect("18265 is a Chest on this dist");
 
-    // The dist finding: 18265 + 3536 = 21801, and **21801 is not a template
-    // on this datapack** — nor is any of the six 216xx/217xx ids the fixed
-    // pairs map onto. Java hands that null straight to `calculateDrops` and
-    // throws; here the swap finds nothing and the caller falls back to the
-    // chest's own (also empty) list.
+    // A smashed chest 18265 uses the drops of npc 21801 (18265 + 3536). The test data has
+    // no such npc yet.
     assert!(
         world.data.npc_data.get(21801).is_none(),
         "the remap target does not exist on this dist — recorded, not assumed"
@@ -181,8 +154,7 @@ fn a_smashed_chest_and_an_unlocked_one_do_not_share_a_drop_table() {
         "so a smashed chest falls back to its own list"
     );
 
-    // Give 21801 a template and the redirect is visible: the *mechanism* is
-    // what this asserts, independently of whether this dist ships the target.
+    // With a template for 21801 the redirect becomes visible.
     register_npc_kind(&mut world, 21801, "Monster");
     assert_eq!(
         crate::game_loop::death::chest_drop_template_for_test(&world, chest, &template)

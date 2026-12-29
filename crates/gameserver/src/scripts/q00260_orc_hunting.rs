@@ -1,5 +1,4 @@
-//! Hunt the Orcs (260) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00260_OrcHunting/Q00260_OrcHunting.java`.
+//! Quest 260: Hunt the Orcs.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

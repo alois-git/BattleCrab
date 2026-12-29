@@ -1,12 +1,8 @@
-//! Authenticated master-account management: password, game accounts, character
-//! list.
+//! What a logged-in user can do: change the password, manage game accounts, list
+//! characters.
 //!
-//! There is deliberately **no** change-email endpoint. A master account's
-//! address is its identity, its login, and the only record of which game
-//! accounts belong to it — moving it is an account migration rather than an
-//! account setting, and every game account underneath has to move in the same
-//! breath. `/email/verify` remains, but only to confirm the address a
-//! registration was made with.
+//! The address cannot be changed. It is the login and the only link to the game accounts.
+//! `/email/verify` only confirms the address of the registration.
 
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
@@ -59,8 +55,8 @@ async fn change_password(
     accounts::set_master_password(&app.db, &subject, &hash).await?;
     tracing::info!("password changed for {subject}");
 
-    // The old cookie signed over the old hash and is now dead — including this
-    // browser's. Re-issue so the user isn't logged out of the tab they're in.
+    // The new password makes all old cookies invalid, including this one. A new cookie
+    // keeps the user logged in here.
     let mut out = HeaderMap::new();
     out.insert(
         axum::http::header::SET_COOKIE,
@@ -82,16 +78,11 @@ pub struct VerifyEmailQuery {
     pub token: String,
 }
 
-/// Confirms the address a registration was made with.
+/// Confirms the address of a registration. It only sets `is_verified` and never changes the
+/// address.
 ///
-/// This only ever sets `is_verified`; it never moves an account to a different
-/// address. `token::verify_email` refuses any token whose payload differs from
-/// its subject, which is what neutralises the change-email links the removed
-/// flow used to issue — those are still correctly signed and may still be
-/// sitting in inboxes.
-///
-/// Unauthenticated by design — the signed token is the credential, and the user
-/// may well open the link in a browser they are not signed in on.
+/// It needs no login, because the user may open the link in another browser. The signed
+/// token is enough.
 async fn verify_email(
     State(app): State<AppState>,
     Query(query): Query<VerifyEmailQuery>,
@@ -130,12 +121,8 @@ pub struct CreateGameAccountResponse {
     pub login: String,
 }
 
-/// Creates a game account — a login/password the game client can use — under
-/// the signed-in master account's address.
-///
-/// The shared address is the *only* thing recording ownership (there is no
-/// foreign key), so the address written here is always taken from the session,
-/// never from the request body.
+/// Creates a game account for the logged-in master account. The shared address is the only
+/// record of who owns it, so it is taken from the session and never from the request.
 async fn create_game_account(
     State(app): State<AppState>,
     headers: HeaderMap,
@@ -143,11 +130,8 @@ async fn create_game_account(
 ) -> ApiResult<impl IntoResponse> {
     let account = current_account(&app, &headers).await?;
 
-    // Ownership is derived from the address, and account recovery is delivered
-    // to it. Creating game accounts under an address nobody has proven would
-    // hand real game assets to whoever actually reads that inbox — and this is
-    // the first point where an unconfirmed address costs anything, which is
-    // what makes the verification step meaningful at all.
+    // The address must be verified first. It decides who owns the game account and where
+    // recovery mails go, so a mistyped address would give the account to a stranger.
     if !account.is_verified() {
         return Err(ApiError::EmailNotVerified);
     }
@@ -189,11 +173,11 @@ async fn list_characters(
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ItemRow {
-    /// Row identity for React keys — stacks of the same item are distinct rows.
+    /// Tells apart two stacks of the same item.
     pub object_id: i32,
     pub item_id: i32,
     pub name: String,
-    /// `Weapon`, `Armor`, `EtcItem` — or `Unknown` off-catalog.
+    /// `Weapon`, `Armor` or `EtcItem`, or `Unknown` for an item that is not in the files.
     #[serde(rename = "type")]
     pub kind: String,
     /// Lowercased icon reference, the atlas map's key. Absent when the
@@ -217,11 +201,10 @@ pub struct CharacterItemsResponse {
     pub warehouse: Vec<ItemRow>,
 }
 
-/// One character's inventory (worn gear included) and private warehouse,
-/// enriched with names and icons from the item catalog.
+/// The inventory and private warehouse of one character, with item names and icons.
 ///
-/// A character outside the session's game accounts answers 404, not 403 — the
-/// route must not confirm that a name exists to someone who does not own it.
+/// A character of another user gives 404 and not 403, so nobody learns that the name
+/// exists.
 async fn character_items(
     State(app): State<AppState>,
     headers: HeaderMap,

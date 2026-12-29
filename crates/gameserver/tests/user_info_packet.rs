@@ -203,8 +203,7 @@ async fn user_info_test() {
     };
     let packet = user_info(&view, &gd, &state);
 
-    // Expected bytes, written field by field in CT_0 `serverpackets/UserInfo`
-    // order (Interlude opcode 0x04).
+    // The expected bytes of `UserInfo` (0x04), field by field.
     let mut e = Expected::default();
     e.u8(0x04);
     e.i32(-90939); // x

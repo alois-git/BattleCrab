@@ -1,7 +1,5 @@
-//! Port of `GameServerTable.java`: server names from `servername.xml`,
-//! registered servers from the `gameservers` table, per-server live state.
-//! The mutable state lives inside the controller actor; this module holds the
-//! data types and loading.
+//! The game servers: their names from `servername.xml`, the registered ones from the
+//! `gameservers` table, and their live state.
 
 use std::collections::{HashMap, HashSet};
 
@@ -23,7 +21,7 @@ pub mod server_status {
     pub const SERVER_AGE: i32 = 0x06;
 }
 
-/// `LoginServerFail` reason codes (LS → GS).
+/// Why a game server is refused.
 pub mod login_server_fail {
     pub const REASON_IP_BANNED: u8 = 1;
     pub const REASON_WRONG_HEXID: u8 = 3;
@@ -47,7 +45,7 @@ pub enum GsCommand {
     },
 }
 
-/// IPv4 subnet ("a.b.c.d/n" or bare address), port of `IPSubnet`.
+/// An IPv4 subnet (`a.b.c.d/n`) or a single address.
 #[derive(Debug, Clone)]
 pub struct Subnet {
     addr: u32,
@@ -113,7 +111,7 @@ impl GameServerEntry {
         }
     }
 
-    /// `GameServerInfo.setDown()` + thread teardown.
+    /// Marks the server as offline.
     pub fn set_down(&mut self) {
         self.authed = false;
         self.status = server_status::STATUS_DOWN;
@@ -121,7 +119,7 @@ impl GameServerEntry {
         self.accounts.clear();
     }
 
-    /// `getServerAddress(clientAddr)`: first matching subnet's host.
+    /// The host for the first subnet that contains the client.
     pub fn address_for(&self, client_ip: std::net::Ipv4Addr) -> Option<&str> {
         self.addresses
             .iter()
@@ -129,7 +127,8 @@ impl GameServerEntry {
             .map(|(_, host)| host.as_str())
     }
 
-    /// `canLogin`.
+    /// Whether an account can log in to this server. If it is full or only for GMs, the
+    /// access level must be above 0.
     pub fn can_login(&self, access_level: i32) -> bool {
         if self.status == server_status::STATUS_DOWN {
             return false;

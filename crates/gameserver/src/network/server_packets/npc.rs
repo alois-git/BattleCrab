@@ -7,14 +7,13 @@ use super::opcodes;
 use crate::data::npc_data::NpcTemplate;
 use crate::model::inventory::PaperdollSlot;
 
-/// CT_0 `ChatType.NPC_GENERAL` client id (the "Epilogue adjustment": Interlude
-/// reuses `GENERAL`'s 0).
+/// The number of the chat for normal speech of an NPC, the same as for players.
 pub const CHAT_NPC_GENERAL: i32 = 0;
-/// CT_0 `ChatType.NPC_SHOUT` client id (reuses `SHOUT`'s 1).
+/// The number of the chat for shouts of an NPC, the same as for players.
 pub const CHAT_NPC_SHOUT: i32 = 1;
 
-/// Port of CT_0 `serverpackets/NpcSay`: a chat bubble over an NPC. Interlude
-/// has no client-side `NpcString` table, so the line is always literal text.
+/// An NPC says something (0x02). The text is always sent as it is, because Interlude has no
+/// table of NPC texts in the client.
 pub fn npc_say(npc_object_id: i32, chat_type: i32, npc_id: i32, text: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::NPC_SAY);
@@ -25,22 +24,15 @@ pub fn npc_say(npc_object_id: i32, chat_type: i32, npc_id: i32, text: &str) -> V
     w.into_bytes()
 }
 
-/// Java `enums/Team.RED` — the champion aura.
+/// The red circle around a champion.
 const TEAM_RED: u8 = 2;
 
-/// Port of `Creature.getTitle()`'s monster branch: with `ShowNpcLevel` /
-/// `ShowNpcAggression` on, a monster's title becomes `Lv <level>` plus `[A]`
-/// (template aggressive) / `[G]` (has a clan list and a clan-help range, i.e.
-/// calls faction help), with the template title appended after. The trap
-/// branch is skipped — traps are not modeled.
+/// The title of an NPC. With `ShowNpcLevel` or `ShowNpcAggression`, a monster's title
+/// starts with its level (`Lv 20`), followed by `[A]` if it attacks on sight and `[G]` if
+/// it helps its clan. The normal title comes last.
 ///
-/// `champion_title` is `Some(ChampionTitle)` for a champion and `None`
-/// otherwise — the config string travels in rather than the flag, because the
-/// title lives in `ChampionMonsters.ini` while `cfg` here is `NpcConfig`.
-/// Java has **two** champion arms and they
-/// behave differently: inside the decorated-monster branch the title is
-/// `"Champion " + decorated`, but the plain branch *replaces* the title with
-/// `CHAMP_TITLE` outright rather than prefixing it. Both are reproduced.
+/// `champion_title` is the title for champions from the settings, or `None` for a normal
+/// monster. It is put in front of a title with a level, but replaces a plain one.
 pub fn npc_title(
     t: &NpcTemplate,
     cfg: &crate::config::NpcConfig,
@@ -49,9 +41,7 @@ pub fn npc_title(
     decorated_title(t, &t.title, cfg, champion_title)
 }
 
-/// [`npc_title`] over an explicit base title — CT_0 `AbstractNpcInfo` starts
-/// from the template title when the template is `usingServerSideTitle`, else
-/// from the instance's own `getTitle()`, then decorates it the same way.
+/// Like [`npc_title`], but with another title in place of the template's.
 fn decorated_title(
     t: &NpcTemplate,
     base: &str,
@@ -59,8 +49,7 @@ fn decorated_title(
     champion_title: Option<&str>,
 ) -> String {
     if !t.is_monster() || (!cfg.show_npc_level && !cfg.show_npc_aggression) {
-        // Java: `if (isChampion()) return Config.CHAMP_TITLE;` — the template
-        // title is dropped, not prefixed.
+        // The champion's title replaces the normal one here.
         if let Some(champ) = champion_title {
             return champ.to_string();
         }
@@ -72,8 +61,7 @@ fn decorated_title(
         title.push_str(&t.level.to_string());
     }
     if cfg.show_npc_aggression {
-        // Java appends the separator space before checking the flags, so a
-        // calm loner still gets "Lv 20 " — kept for byte parity.
+        // The space is added even if no letter follows, as in "Lv 20 ".
         if !title.is_empty() {
             title.push(' ');
         }
@@ -88,20 +76,19 @@ fn decorated_title(
         title.push(' ');
         title.push_str(base);
     }
-    // Java: `return isChampion() ? Config.CHAMP_TITLE + " " + t1 : t1;` — here
-    // it *is* a prefix, unlike the plain branch above.
+    // Here the champion's title goes in front.
     if let Some(champ) = champion_title {
         return format!("{champ} {title}");
     }
     title
 }
 
-/// The per-instance, per-moment state `NpcInfo`/`SummonInfo` read off the live
-/// creature rather than its template — gathered once by
-/// `game_loop::space::visibility::npc_live_state` so every builder agrees.
+/// The state of one NPC or summon that its template does not have.
+/// `game_loop::space::visibility::npc_live_state` collects it, so all packets show the
+/// same.
 #[derive(Debug, Clone, Default)]
 pub struct NpcLiveState {
-    /// `getAbnormalVisualEffects()` — only the normal mask goes on the wire.
+    /// Only the normal visual effects are sent, not the special ones.
     pub aves: crate::model::skill::abnormal::AveMasks,
     /// `[clanId, crestId, allyId, allyCrestId]` of the owning castle / clan hall
     /// battle side, when the NPC displays one.
@@ -114,8 +101,7 @@ pub struct NpcLiveState {
     pub invisible: bool,
 }
 
-/// Every field of CT_0's `AbstractNpcInfo` record, in the order the three
-/// subclasses (`NpcInfo`, `TrapInfo`, `SummonInfo`) write it.
+/// The fields that `NpcInfo` and `SummonInfo` share, in the order in which they are sent.
 struct NpcInfoRecord<'a> {
     object_id: i32,
     display_id: i32,
@@ -126,8 +112,8 @@ struct NpcInfoRecord<'a> {
     heading: i32,
     m_atk_spd: i32,
     p_atk_spd: i32,
-    /// Run, walk, swim-run, swim-walk, fly-run, fly-walk — already divided by
-    /// the move multiplier (Java `Math.round(speed / _moveMultiplier)`).
+    /// The speeds for running, walking, running and walking in water, and both for flying.
+    /// They are already divided by the move multiplier.
     speeds: [i32; 6],
     move_multiplier: f64,
     atk_speed_multiplier: f64,
@@ -206,14 +192,13 @@ impl NpcInfoRecord<'_> {
     }
 }
 
-/// CT_0 `CreatureStat.getAttackSpeedMultiplier`: `(float) (1.1 * pAtkSpd /
-/// basePAtkSpd)` — a float, widened to double by `writeDouble`.
+/// `1.1 * attack speed / base attack speed`, with the precision of a 32-bit number.
 pub fn atk_speed_multiplier(p_atk_spd: i32, base_p_atk_spd: i32) -> f64 {
     ((1.1 * p_atk_spd as f64) / base_p_atk_spd.max(1) as f64) as f32 as f64
 }
 
-/// Java `AbstractNpcInfo`'s speed block: each speed divided by the move
-/// multiplier and rounded; the fly pair is zero unless the creature flies.
+/// The speeds divided by the move multiplier and rounded. Those for flying are 0 if the
+/// creature does not fly.
 fn speed_block(speeds: &crate::model::components::stats::Speeds) -> ([i32; 6], f64) {
     let mult = speeds.client_move_multiplier();
     let div = |v: f64| {
@@ -223,7 +208,7 @@ fn speed_block(speeds: &crate::model::components::stats::Speeds) -> ([i32; 6], f
             v as i32
         }
     };
-    // `getRunSpeed()`/`getWalkSpeed()` return the swim stats in water.
+    // In the water, the swimming speeds are used.
     let (run, walk) = if speeds.swimming {
         (speeds.swim_run_spd, speeds.swim_walk_spd)
     } else {
@@ -242,10 +227,8 @@ fn speed_block(speeds: &crate::model::components::stats::Speeds) -> ([i32; 6], f
     )
 }
 
-/// Port of CT_0 `AbstractNpcInfo.NpcInfo` (0x16). The localisation pass
-/// (`MULTILANG_ENABLE`) is skipped. `attackable` stands in for Java's
-/// per-viewer `isAutoAttackable(attacker)`: the packet is built once and
-/// broadcast, so it carries the template answer.
+/// An NPC appears or changes (0x16). `attackable` comes from the template and not from the
+/// player who sees the NPC, because everyone gets the same packet.
 pub fn npc_info(
     v: &crate::model::npc::NpcView,
     t: &NpcTemplate,
@@ -260,12 +243,10 @@ pub fn npc_info(
         speeds,
     } = v;
 
-    // `Config.CHAMPION_ENABLE && isChampion()` — every champion consumer in
-    // Java repeats the master gate rather than trusting the stored flag.
+    // A monster only counts as a champion while champions are turned on.
     let is_champion = npc.champion && champion_cfg.enable;
     let champion_title = is_champion.then_some(champion_cfg.title.as_str());
-    // `Attackable.onRespawn`: `setTeam(champion ? RED : NONE)`, and only when
-    // `ChampionAura` is on.
+    // A champion has the red circle only if `ChampionAura` is on.
     let team = if is_champion && champion_cfg.aura {
         TEAM_RED
     } else {
@@ -278,12 +259,9 @@ pub fn npc_info(
     } else {
         ""
     };
-    // CT_0 `AbstractNpcInfo`'s title chain: "Invisible" for a hidden NPC;
-    // otherwise the template title when the template is
-    // `usingServerSideTitle`, else the instance's own title (a per-instance
-    // `setTitle`, e.g. an EffectPoint seal naming its caster, falling back to
-    // the template's), then the monster level/aggression decoration and the
-    // champion prefix.
+    // The title is "Invisible" for a hidden NPC. Otherwise it is the template's title if
+    // `usingServerSideTitle` is set, or else the NPC's own one, such as a symbol with the
+    // name of its caster. The level and the champion's title are added last.
     let title = if live.invisible {
         "Invisible".to_string()
     } else {
@@ -335,9 +313,8 @@ pub fn npc_info(
     .write()
 }
 
-/// Port of CT_0 `AbstractNpcInfo.SummonInfo` (0x16, the `NPC_INFO` opcode) —
-/// how everyone but the owner sees a servitor or pet. The title is the owner's
-/// name while the owner is online; the title colour is always 1.
+/// What others see of a servitor or pet (0x16). The title is the name of its owner while
+/// the owner is online.
 #[allow(clippy::too_many_arguments)]
 pub fn summon_info(
     object_id: i32,
@@ -351,9 +328,8 @@ pub fn summon_info(
     pvp_flag: i32,
     karma: i32,
     team: u8,
-    // `_isSummoned ? 2 : _value` — 2 plays the summon animation, otherwise the
-    // caller's value (Java passes 0 for a plain refresh, 1 on the teleport-in
-    // path of `Summon.onTeleported`).
+    // 2 plays the animation of summoning. Otherwise the caller chooses: 0 for a change and
+    // 1 after a teleport.
     value: u8,
     summoned: bool,
 ) -> Vec<u8> {
@@ -395,8 +371,8 @@ pub fn summon_info(
     .write()
 }
 
-/// Everything CT_0's `PetInfo` / `PetStatusUpdate` write about the owner's own
-/// summon. `summon_type` is Java `getSummonType()`: **1 = servitor, 2 = pet**.
+/// What the owner sees of a servitor or pet. `summon_type` is 1 for a servitor and 2 for a
+/// pet.
 pub struct PetInfoView<'a> {
     pub summon_type: i32,
     pub object_id: i32,
@@ -409,19 +385,18 @@ pub struct PetInfoView<'a> {
     pub base_p_atk_spd: i32,
     pub collision_radius: f64,
     pub collision_height: f64,
-    /// `getWeapon()` / `getArmor()`: a pet's r-hand / chest item ids, 0 for a
-    /// servitor.
+    /// The item ids of a pet's weapon and armor, or 0 for a servitor.
     pub weapon: i32,
     pub armor: i32,
     pub has_owner: bool,
     /// The `0 = teleported, 1 = default, 2 = summoned` byte.
     pub value: u8,
     pub name: &'a str,
-    /// `getTitle()` — the owner's name.
+    /// The name of the owner.
     pub title: &'a str,
     pub pvp_flag: i32,
     pub karma: i32,
-    /// `(current, max)` food — a servitor's remaining / total lifetime.
+    /// The food of a pet or the remaining time of a servitor, as `(current, max)`.
     pub fed: (i32, i32),
     pub hp: (i32, i32),
     pub mp: (i32, i32),
@@ -446,8 +421,8 @@ pub struct PetInfoView<'a> {
     pub spiritshots_per_hit: i32,
 }
 
-/// Port of CT_0 `serverpackets/PetInfo` — the owner's full view of their pet
-/// or servitor (the status window, the summon's HP/food bars).
+/// Everything the owner sees of a servitor or pet (0xB1), such as its status window with HP
+/// and food.
 pub fn pet_info(v: &PetInfoView) -> Vec<u8> {
     let (speeds, mult) = speed_block(v.speeds);
     let [run, walk, swim_run, swim_walk, fly_run, fly_walk] = speeds;
@@ -520,8 +495,7 @@ pub fn pet_info(v: &PetInfoView) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/PetStatusUpdate` — the owner's summon status
-/// bars (HP/MP/food/exp) without the full `PetInfo`.
+/// The HP, MP, food and XP of the owner's servitor or pet (0xB5).
 pub fn pet_status_update(v: &PetInfoView) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PET_STATUS_UPDATE);
@@ -544,8 +518,7 @@ pub fn pet_status_update(v: &PetInfoView) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/PetStatusShow` — opens the owner's summon
-/// status window (`summon_type`: 1 = servitor, 2 = pet).
+/// Opens the status window of a servitor (1) or pet (2) for its owner (0xB0).
 pub fn pet_status_show(summon_type: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PET_STATUS_SHOW);
@@ -553,8 +526,7 @@ pub fn pet_status_show(summon_type: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/PetDelete` — removes the summon from the
-/// owner's pet window (`summon_type`: 1 = servitor, 2 = pet).
+/// Removes a servitor (1) or pet (2) from its owner's window (0xB6).
 pub fn pet_delete(summon_type: i32, object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PET_DELETE);
@@ -563,17 +535,13 @@ pub fn pet_delete(summon_type: i32, object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/NpcHtmlMessage` — the NPC dialog window
-/// (`npcObjId`, html, `itemId`). `item_id` stays 0: the window is replaced by
-/// the next html (or closed) on click.
+/// Opens the dialog of an NPC (0x0F). A click on a button closes or replaces it.
 pub fn npc_html_message(npc_object_id: i32, html: &str) -> Vec<u8> {
     npc_html_message_item(npc_object_id, 0, html)
 }
 
-/// `NpcHtmlMessage(npcObjId, itemId)`: a non-zero `item_id` marks the dialog
-/// as item-bound, which the client does NOT close when a bypass button is
-/// clicked — Java's `AdminHtml` sends every admin page as
-/// `NpcHtmlMessage(0, 1)` so the GM menu survives its own buttons.
+/// Like [`npc_html_message`]. With an `item_id` other than 0, the window stays open when a
+/// button is clicked. The admin pages use 1 for this.
 pub fn npc_html_message_item(npc_object_id: i32, item_id: i32, html: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::NPC_HTML_MESSAGE);
@@ -583,9 +551,7 @@ pub fn npc_html_message_item(npc_object_id: i32, item_id: i32, html: &str) -> Ve
     w.into_bytes()
 }
 
-/// `AbstractHtmlPacket.setHtml`'s length guard: the client *crashes* on an
-/// oversized dialog, so Java clips anything past 17 200 chars with a warning.
-/// Counted in chars like Java's `substring` (never mid-UTF-8).
+/// Cuts a dialog after 17,200 characters, because a longer one crashes the client.
 pub(super) fn clip_html(html: &str) -> &str {
     const HTML_MAX_CHARS: usize = 17200;
     match html.char_indices().nth(HTML_MAX_CHARS) {
@@ -600,8 +566,7 @@ pub(super) fn clip_html(html: &str) -> &str {
     }
 }
 
-/// Port of `serverpackets/SetSummonRemainTime` — refreshes the summon's
-/// remaining-lifetime bar. Sent on every upkeep tick.
+/// How long the servitor stays (0xD1).
 pub fn set_summon_remain_time(max_time: i32, remaining: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SET_SUMMON_REMAIN_TIME);
@@ -610,9 +575,7 @@ pub fn set_summon_remain_time(max_time: i32, remaining: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/PetItemList` — the contents of the pet's own
-/// inventory: a short count, then per item `type1`, object id, item id, count,
-/// `type2`, a zero short, equipped, body-part mask, enchant and a zero short.
+/// The items in a pet's inventory (0xB2).
 pub fn pet_item_list(
     inventory: &crate::model::inventory::Inventory,
     data: &crate::data::GameData,
@@ -638,10 +601,8 @@ pub fn pet_item_list(
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/PetInventoryUpdate` — changes to the pet's
-/// inventory: a short count, then per item the change (1 added, 2 modified,
-/// 3 removed) and the `PetItemList` fields. `inventory` is the pet's bag
-/// after the change, read for the equipped flag.
+/// Changes to a pet's inventory (0xB3), each with its type: 1 added, 2 changed, 3 removed.
+/// `inventory` is the state after the change and tells whether an item is equipped.
 pub fn pet_inventory_update(
     changes: &[crate::model::inventory::ItemChange],
     inventory: &crate::model::inventory::Inventory,
@@ -682,22 +643,11 @@ pub fn pet_inventory_update(
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/SpecialCamera` — the cinematic camera, used by the grand-boss
-/// entry sequences (Valakas 19 times, Antharas 7).
+/// Moves the player's camera, for the scenes with grand bosses (0xC7).
 ///
-/// **`range` is accepted and dropped.** Java's canonical constructor takes it,
-/// stores every other parameter, and never assigns it — the wire carries eleven
-/// ints and `range` is not one of them. It is kept in the signature so call
-/// sites transcribe the Java argument list literally rather than silently
-/// shifting every following parameter by one.
-///
-/// Java also ships an 11-arg overload that forwards `duration` and `range` into
-/// each other's slots, so a caller's *range* is what gets written as the
-/// duration. **The datapack uses it 38 times** — this doc used to claim nothing
-/// did — and every one of them is in `ai/bosses/Frintezza`. The swap is applied
-/// there, in `scripts/frintezza.rs::camera`, rather than here, so this function
-/// stays the canonical 12-arg order that Antharas, Valakas and Dr. Chaos (all
-/// 12-arg upstream, 36 sites) transcribe directly.
+/// `range` is not part of the packet. It is only a parameter so that the calls keep the
+/// same order as the scenes of the bosses. Frintezza's scenes exchange duration and range,
+/// which `scripts/frintezza.rs::camera` handles.
 #[allow(clippy::too_many_arguments)]
 pub fn special_camera(
     object_id: i32,
@@ -729,9 +679,7 @@ pub fn special_camera(
     w.into_bytes()
 }
 
-/// Port of `serverpackets/NicknameChanged` — `object_id`'s title is now
-/// `title`. Broadcast beside a `UserInfo` so onlookers redraw the plate
-/// without a full re-spawn.
+/// A creature has a new title (0xCC). Others see it at once.
 pub fn nickname_changed(object_id: i32, title: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::NICK_NAME_CHANGED);
@@ -740,20 +688,17 @@ pub fn nickname_changed(object_id: i32, title: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/ShopPreviewInfo` — the "try on" outfit.
+/// Shows what the character would look like with the items it tries on (0xF0). `slots` has
+/// the item id for each slot, and the client shows the character's own item for a missing
+/// one.
 ///
-/// `slots` is the previewed item id per paperdoll slot; anything absent is 0
-/// (the client draws what the character actually wears there).
-///
-/// The wire layout is CT_0's, quirks included: it leads with
-/// `PAPERDOLL_TOTALSLOTS` (**17**) but then writes only **16** ints (no face
-/// slot, underwear last), and the right hand is written **twice** — at the
-/// r-hand position and again in the two-handed slot.
+/// The packet starts with the number 17, but only 16 items follow. The right hand appears
+/// twice, the second time for two-handed weapons.
 pub fn shop_preview_info(slots: &std::collections::HashMap<PaperdollSlot, i32>) -> Vec<u8> {
     use PaperdollSlot as P;
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SHOP_PREVIEW_INFO);
-    w.write_i32(17); // CT_0 `Inventory.PAPERDOLL_TOTALSLOTS`, not the count that follows
+    w.write_i32(17);
     let at = |s: PaperdollSlot| slots.get(&s).copied().unwrap_or(0);
     for slot in [
         P::REar,
@@ -769,7 +714,7 @@ pub fn shop_preview_info(slots: &std::collections::HashMap<PaperdollSlot, i32>) 
         P::Legs,
         P::Feet,
         P::Cloak,
-        P::RHand, // written twice, as CT_0 does
+        P::RHand,
         P::Hair,
         P::Under,
     ] {
@@ -803,8 +748,7 @@ mod tests {
         (t, npc, pos, vitals, speeds)
     }
 
-    /// The CT_0 `AbstractNpcInfo.NpcInfo.writeImpl` byte layout for Gina,
-    /// with `enchant` as the trailing C4 enchant-effect int.
+    /// The expected packet for Gina. `enchant` is the last number, the glow of her weapon.
     fn gina_expected(enchant: i32) -> Vec<u8> {
         let mut w = PacketWriter::new();
         w.write_u8(0x16); // NPC_INFO
@@ -860,8 +804,6 @@ mod tests {
         }
     }
 
-    /// `NpcInfo` byte layout, hand-computed against CT_0's
-    /// `AbstractNpcInfo.NpcInfo.writeImpl`.
     #[test]
     fn npc_info_layout_matches_java() {
         let (t, npc, pos, vitals, speeds) = gina();
@@ -907,7 +849,7 @@ mod tests {
         );
     }
 
-    /// `Creature.getTitle()` monster branch, per config combination.
+    /// The title for each combination of the settings.
     #[test]
     fn npc_title_level_and_aggression_flags() {
         let mut t = crate::data::npc_data::default_template(20001);
@@ -925,7 +867,7 @@ mod tests {
 
         t.is_aggressive = false;
         t.clan_help_range = 0;
-        // Java writes the separator space even when no flag follows.
+        // The space is there even without a letter after it.
         assert_eq!(super::npc_title(&t, &cfg, None), "Lv 20 ");
 
         cfg.show_npc_level = false;

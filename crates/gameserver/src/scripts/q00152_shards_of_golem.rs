@@ -1,5 +1,4 @@
-//! Shards of Golem (152) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00152_ShardsOfGolem/Q00152_ShardsOfGolem.java`.
+//! Quest 152: Shards of Golem.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

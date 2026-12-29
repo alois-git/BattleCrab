@@ -1,15 +1,15 @@
 -- The rows that every new server starts with, on SQLite and on PostgreSQL.
 
-INSERT INTO "castle" ("id", "name", "side", "treasury", "siegeDate", "showNpcCrest", "taxPercent") VALUES
-    (1, 'Gludio', 'NEUTRAL', 0, 0, 'false', 0),
-    (2, 'Dion', 'NEUTRAL', 0, 0, 'false', 0),
-    (3, 'Giran', 'NEUTRAL', 0, 0, 'false', 0),
-    (4, 'Oren', 'NEUTRAL', 0, 0, 'false', 0),
-    (5, 'Aden', 'NEUTRAL', 0, 0, 'false', 0),
-    (6, 'Innadril', 'NEUTRAL', 0, 0, 'false', 0),
-    (7, 'Goddard', 'NEUTRAL', 0, 0, 'false', 0),
-    (8, 'Rune', 'NEUTRAL', 0, 0, 'false', 0),
-    (9, 'Schuttgart', 'NEUTRAL', 0, 0, 'false', 0);
+INSERT INTO "castle" ("id", "name", "treasury", "siegeDate", "showNpcCrest", "taxPercent") VALUES
+    (1, 'Gludio', 0, 0, 'false', 0),
+    (2, 'Dion', 0, 0, 'false', 0),
+    (3, 'Giran', 0, 0, 'false', 0),
+    (4, 'Oren', 0, 0, 'false', 0),
+    (5, 'Aden', 0, 0, 'false', 0),
+    (6, 'Innadril', 0, 0, 'false', 0),
+    (7, 'Goddard', 0, 0, 'false', 0),
+    (8, 'Rune', 0, 0, 'false', 0),
+    (9, 'Schuttgart', 0, 0, 'false', 0);
 
 INSERT INTO "clanhall" ("id", "ownerId", "paidUntil", "name", "lease", "desc", "location", "Grade", "paid") VALUES
     (22, 0, 0, 'Moonstone Hall', 500000, 'Clan hall located in the Town of Gludio', 'Gludio', 2, 0),

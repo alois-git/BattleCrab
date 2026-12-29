@@ -1,8 +1,7 @@
-//! Port of `loginserver/network/LoginEncryption.java`.
+//! The encryption of the login packets.
 //!
-//! Every packet is Blowfish-encrypted with the client's key, except the very
-//! first server packet (`Init`), which uses an XOR pass plus a well-known
-//! static key — after which the cipher switches to the per-client key.
+//! The first server packet (`Init`) uses an XOR pass and a well-known key. All others use
+//! the client's own Blowfish key.
 
 use commons::crypt::NewCrypt;
 use commons::util::rnd;
@@ -24,8 +23,7 @@ impl LoginEncryption {
         }
     }
 
-    /// Decrypts in place and validates the checksum. `false` = corrupt packet
-    /// (Java closes the connection).
+    /// Decrypts in place and checks the checksum. Returns `false` for a corrupt packet.
     pub fn decrypt(&self, data: &mut [u8]) -> bool {
         if !data.len().is_multiple_of(8) {
             return false;
@@ -34,8 +32,8 @@ impl LoginEncryption {
         NewCrypt::verify_checksum(data)
     }
 
-    /// `encryptedSize` from Java: reserve for checksum (or the XOR key int),
-    /// pad to the 8-byte block, plus one extra block.
+    /// Adds room for the checksum or the XOR key, fills up the 8-byte block, and adds one
+    /// more block if it was already full.
     fn encrypted_size(&self, data_size: usize) -> usize {
         let mut size = data_size + if self.static_mode { 8 } else { 4 };
         size += 8 - (size % 8);
@@ -48,8 +46,8 @@ impl LoginEncryption {
         self.encrypt_with_xor_key(body, rnd::next_int())
     }
 
-    /// [`Self::encrypt`] with the static-mode XOR key (`Rnd.nextInt()` in
-    /// Java) supplied, so the first packet is reproducible in tests.
+    /// [`Self::encrypt`] with a given XOR key for the first packet, so that tests can
+    /// repeat it.
     fn encrypt_with_xor_key(&mut self, body: Vec<u8>, xor_key: i32) -> Vec<u8> {
         let mut data = body;
         data.resize(self.encrypted_size(data.len()), 0);
@@ -70,9 +68,8 @@ mod tests {
     use super::LoginEncryption;
     use commons::crypt::mobius_golden::{bytes, value};
 
-    /// The whole server->client stream against Mobius CT_0's
-    /// `LoginEncryption`: `Init` under the static key and XOR pass, then a
-    /// session-key packet with checksum.
+    /// The packets to the client match the recorded ones: `Init` with the fixed key, then a
+    /// packet with the session key.
     #[test]
     fn server_stream_matches_mobius() {
         let mut enc = LoginEncryption::new(&bytes("LOGIN_SESSION_KEY"));

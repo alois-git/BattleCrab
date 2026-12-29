@@ -1,6 +1,5 @@
-//! The Seven Signs cases of CT_0 `Npc.showChatWindow`: the landing pages of
-//! the Mammon NPCs, the festival guides and witches, and the Rift's
-//! Guardians of the Border.
+//! The first page of the NPCs that depend on the Seven Signs: the Mammon NPCs, the festival
+//! guides and witches, and the Guardians of the Border in the Rift.
 
 use super::spawns::{MAMMON_BLACKSMITH, MAMMON_MARKETEER, MAMMON_MERCHANT};
 use crate::game_loop::helpers;
@@ -18,7 +17,6 @@ pub(crate) enum LandingPage {
     NotSevenSigns,
     /// The player was refused with a system message.
     Refused,
-    /// A file under the datapack root.
     File(String),
 }
 
@@ -71,7 +69,6 @@ fn strict_refusal(world: &World, player: i32, seal: Seal) -> Option<RefusalMessa
         Cabal::Dusk if !allowed => Some(RefusalMessage::WithActionFailed(
             sm_ids::ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS,
         )),
-        // Java sends no ActionFailed with this one.
         Cabal::None => Some(RefusalMessage::Alone(sm_ids::THIS_IS_A_QUEST_EVENT_PERIOD)),
         _ => None,
     }

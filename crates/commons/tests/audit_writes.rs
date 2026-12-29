@@ -1,8 +1,6 @@
-//! End-to-end check on the audit sink: records in, NDJSON on disk out.
+//! Checks the audit log from the call to the file on disk.
 //!
-//! **One `init` per process.** The sink lives in a `OnceLock`, and the repo
-//! runs tests under `cargo nextest`, which is process-per-test — so this file
-//! deliberately contains exactly one test.
+//! The sink can only be started once per process, so this file has exactly one test.
 
 use std::time::{Duration, Instant};
 
@@ -44,9 +42,8 @@ fn writes_ndjson_per_category() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("temp dir");
 
-    // Run from inside the temp dir with a relative audit directory — the same
-    // shape the servers use (`dist/game/log/audit`), and the only condition
-    // under which a bad symlink target shows up.
+    // Use a relative audit directory, as the servers do. A wrong link target only shows up
+    // that way.
     let original_cwd = std::env::current_dir().expect("cwd");
     std::env::set_current_dir(&dir).expect("enter temp dir");
 
@@ -70,8 +67,7 @@ fn writes_ndjson_per_category() {
 
     let audit_dir = std::path::PathBuf::from("log/audit");
 
-    // Each category gets its own file — a chat record must not land in the GM
-    // file, which is the whole point of separate categories.
+    // Each category has its own file, so a chat line must not be in the GM file.
     let chat = wait_for(&find(&audit_dir, "chat"));
     assert!(chat.contains("Tester"), "chat record missing: {chat}");
     assert!(
@@ -82,8 +78,7 @@ fn writes_ndjson_per_category() {
     let gm = wait_for(&find(&audit_dir, "gmaudit"));
     assert!(gm.contains("//help"), "gm record missing: {gm}");
 
-    // NDJSON: one complete JSON object per line, with the timestamp the sink
-    // adds so no call site has to remember one.
+    // Each line is one JSON object, and the time is added automatically.
     let first = chat.lines().next().expect("at least one line");
     let parsed: Value =
         serde_json::from_str(first).unwrap_or_else(|e| panic!("not valid JSON ({e}): {first}"));

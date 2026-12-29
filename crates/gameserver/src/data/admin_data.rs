@@ -1,14 +1,9 @@
-//! Port of `data/xml/AdminData` + `model/AccessLevel` +
-//! `model/AdminCommandAccessRight` — the GM access-level table and per-command
-//! access rights. Loads `config/AccessLevels.xml` (9 levels: Banned −1 …
-//! Master 100) and `config/AdminCommands.xml` (per-command required level +
-//! optional confirm dialog).
+//! Access levels and GM commands.
 //!
-//! Java splits this across three classes and a singleton; here it is one
-//! `AdminData` value owned by `GameData`. The `childAccess` privilege chain
-//! (a high level "contains" the commands of the lower levels it descends
-//! through) is walked on demand in [`AdminData::has_child_access`] rather than
-//! lazily cached on each `AccessLevel` as Java does.
+//! `config/AccessLevels.xml` defines the levels, from -1 (banned) to 100 (master).
+//! `config/AdminCommands.xml` says which level each command needs and whether it asks for
+//! confirmation. A level can also use the commands of its `childAccess` levels
+//! ([`AdminData::has_child_access`]).
 
 use std::collections::HashMap;
 
@@ -20,20 +15,19 @@ use tracing::info;
 pub const ACCESS_LEVELS_FILE: &str = "config/AccessLevels.xml";
 pub const ADMIN_COMMANDS_FILE: &str = "config/AdminCommands.xml";
 
-/// The default color Java uses when `nameColor`/`titleColor` is absent
-/// (`Integer.decode("0xFFFFFF")`).
+/// White, when the file gives no `nameColor` or `titleColor`.
 const DEFAULT_COLOR: i32 = 0xFF_FFFF;
 
-/// Port of `model/AccessLevel`. One GM (or user/banned) tier.
+/// One access level.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct AccessLevel {
     pub level: i32,
     pub name: String,
-    /// BGR-packed name color (client order); Java stores the raw hex.
+    /// The name colour, with blue in the highest byte, as the client expects.
     pub name_color: i32,
     pub title_color: i32,
-    /// `childAccess` — the next level down whose commands this level inherits
-    /// (0 = none). Walked by [`AdminData::has_child_access`].
+    /// The next lower level, whose commands this level can use too. 0 if there is none. See
+    /// [`AdminData::has_child_access`].
     pub child: i32,
     pub is_gm: bool,
     pub allow_peace_attack: bool,
@@ -52,8 +46,7 @@ impl Default for AccessLevel {
 }
 
 impl AccessLevel {
-    /// Java `AccessLevel()` no-arg ctor — the level-0 "User" fallback used when
-    /// a character's stored access level does not resolve to a defined tier.
+    /// The level 0 "User", for a stored access level that does not exist.
     pub fn user_default() -> Self {
         Self {
             level: 0,
@@ -73,11 +66,11 @@ impl AccessLevel {
     }
 }
 
-/// Port of `model/AdminCommandAccessRight`.
+/// What a GM command needs.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct AdminCommandAccessRight {
     pub command: String,
-    /// Required access level (Java default 7 when the attribute is absent).
+    /// The access level that the command needs, 7 if the file does not say.
     pub access_level: i32,
     pub require_confirm: bool,
 }
@@ -87,8 +80,7 @@ pub struct AdminData {
     access_levels: HashMap<i32, AccessLevel>,
     command_rights: HashMap<String, AdminCommandAccessRight>,
     highest_level: i32,
-    /// The level-0 "User" fallback, handed out by [`AdminData::access_level`]
-    /// when a lookup misses (mirrors Java handing back a fresh `AccessLevel()`).
+    /// Returned by [`AdminData::access_level`] for an unknown level.
     user_default: AccessLevel,
 }
 
@@ -180,8 +172,7 @@ impl AdminData {
                 continue;
             }
             let attr = |key: &str| attr_str(&e, key);
-            // CT_0 `AccessRight`: the file names the command without its
-            // `admin_` prefix, which the loader adds.
+            // The file names the command without `admin_`.
             let Some(command) = attr("command").map(|name| format!("admin_{name}")) else {
                 continue;
             };
@@ -191,12 +182,8 @@ impl AdminData {
             let require_confirm = attr("confirmDlg")
                 .map(|v| v.eq_ignore_ascii_case("true"))
                 .unwrap_or(false);
-            // Key on the lowercased command: L2J's handlers dispatch on
-            // `actualCommand.toLowerCase()`, and some XML entries are camelCase
-            // (e.g. `admin_deleteNpcByObjectId`, the `admin_chsiege_*` family)
-            // while the bypass/`//` bar that triggers them may use any case.
-            // Lookups (`has_command`/`has_access`/`require_confirm`) match the
-            // already-lowercased incoming command word.
+            // Store the command in lowercase, because some names in the file have capitals
+            // and players may type any case. The lookups expect lowercase.
             self.command_rights.insert(
                 command.to_ascii_lowercase(),
                 AdminCommandAccessRight {
@@ -208,9 +195,8 @@ impl AdminData {
         }
     }
 
-    /// Java `AdminData.getAccessLevel` — negatives collapse to the Banned
-    /// (`-1`) tier; a miss returns the shared level-0 "User" fallback (Java
-    /// hands back a fresh `AccessLevel()`).
+    /// The access level with this number. Every negative number means banned, and an
+    /// unknown one means "User".
     pub fn access_level(&self, level: i32) -> &AccessLevel {
         let key = if level < 0 { -1 } else { level };
         self.access_levels.get(&key).unwrap_or(&self.user_default)
@@ -221,17 +207,8 @@ impl AdminData {
         self.access_level(level).is_gm
     }
 
-    /// Java `Player.setAccessLevel`'s `DefaultAccessLevel` promotion: a
-    /// character whose level resolves to **0** is raised to
-    /// `Config.DEFAULT_ACCESS_LEVEL` when that is above zero and defined.
-    ///
-    /// The `> 0` guard is the feature, not a detail — without it every
-    /// character on a server shipping the dist's `0` would be re-resolved
-    /// through the table for no reason. Java also *rewrites the config field*
-    /// to 0 when the configured level is undefined, so the warning fires once
-    /// rather than per login; the port answers `0` for the same case and leaves
-    /// the config alone, which has the same observable effect without a
-    /// mutable global.
+    /// The access level after applying `DefaultAccessLevel`: characters of level 0 get that
+    /// level instead. An undefined `DefaultAccessLevel` counts as 0.
     pub fn effective_access_level(&self, level: i32, default_level: i32) -> i32 {
         if self.access_level(level).level != 0 || default_level <= 0 {
             return level;
@@ -247,22 +224,20 @@ impl AdminData {
         self.highest_level
     }
 
-    /// `true` if the command has a defined access right (Java: a handler is
-    /// registered). The "known command" set for dispatch.
+    /// Whether the command is known.
     pub fn has_command(&self, command: &str) -> bool {
         self.command_rights.contains_key(command)
     }
 
-    /// Java `AdminData.requireConfirm` — undefined commands do not confirm.
+    /// Whether the command asks for confirmation. Unknown commands do not.
     pub fn require_confirm(&self, command: &str) -> bool {
         self.command_rights
             .get(command)
             .is_some_and(|r| r.require_confirm)
     }
 
-    /// Java `AdminData.hasAccess`: an undefined command is granted only to the
-    /// master level (Java auto-registers a right for it; we grant without the
-    /// caching insert), otherwise checked against its right.
+    /// Whether the level may use the command. Only the highest level may use a command that
+    /// the file does not list.
     pub fn has_access(&self, command: &str, char_level: i32) -> bool {
         match self.command_rights.get(command) {
             Some(right) => self.right_has_access(right, char_level),
@@ -270,19 +245,16 @@ impl AdminData {
         }
     }
 
-    /// Java `AdminCommandAccessRight.hasAccess`.
     fn right_has_access(&self, right: &AdminCommandAccessRight, char_level: i32) -> bool {
-        // The required tier must itself be defined (Java: `getAccessLevel`
-        // non-null); a right pointing at an unknown level denies everyone.
+        // If the command needs a level that does not exist, nobody may use it.
         let Some(required) = self.access_levels.get(&right.access_level) else {
             return false;
         };
         required.level == char_level || self.has_child_access(char_level, required.level)
     }
 
-    /// Java `AccessLevel.hasChildAccess`: does `char_level`'s childAccess chain
-    /// reach `target_level`? The chain is strictly descending in the real data;
-    /// a depth cap guards against a malformed cyclic config.
+    /// Whether the `childAccess` chain of `char_level` reaches `target_level`. The number
+    /// of steps is limited, in case the file contains a circle.
     pub fn has_child_access(&self, char_level: i32, target_level: i32) -> bool {
         let mut current = self.access_levels.get(&char_level);
         for _ in 0..self.access_levels.len().max(1) {
@@ -323,7 +295,7 @@ mod tests {
         assert_eq!(data.access_levels.len(), 10);
         assert_eq!(data.highest_level(), 100);
         // AdminCommands.xml command count (verified against the raw file).
-        assert_eq!(data.command_rights.len(), 437);
+        assert_eq!(data.command_rights.len(), 436);
     }
 
     #[test]
@@ -355,8 +327,8 @@ mod tests {
         let data = real();
         // admin_heal requires level 100; a plain user is denied.
         assert!(!data.has_access("admin_heal", 0));
-        // Master(100) childAccess chain: 100→70→60→50→40→30→20→10→0. A right
-        // required at level 70 is reachable from 100 via the chain.
+        // Level 100 has the rights of all lower levels, because each level names the next
+        // lower one.
         assert!(data.has_child_access(100, 70));
         assert!(data.has_child_access(100, 10));
         // The chain only descends: level 20 cannot reach master(100).
@@ -377,10 +349,8 @@ mod tests {
     #[test]
     fn camelcase_commands_resolve_case_insensitively() {
         let data = real();
-        // AdminCommands.xml registers `admin_deleteNpcByObjectId` (camelCase,
-        // confirmDlg="true"), but the scan list's Delete link and the dispatch
-        // arm are lowercase. The table keys on the lowercased command so all
-        // three agree — otherwise the command would be unreachable.
+        // The file writes this command with capitals (`admin_deleteNpcByObjectId`), but it
+        // is used in lowercase.
         assert!(data.has_command("admin_deletenpcbyobjectid"));
         assert!(data.has_access("admin_deletenpcbyobjectid", 100));
         assert!(data.require_confirm("admin_deletenpcbyobjectid"));

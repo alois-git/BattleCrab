@@ -1,13 +1,9 @@
-//! The schema language that describes a decrypted `.dat` file's layout.
+//! Describes the layout of a decrypted `.dat` file.
 //!
-//! [`crate::client_dat`] turns a client file into plaintext, but that plaintext
-//! is a binary record stream, not text: `SysString-eu.dat` is a `UINT` count
-//! followed by that many `UINT` + string pairs, and every other `.dat` has its
-//! own shape. The layouts are not derivable from the bytes, so they come from
-//! the schema set vendored under `dist/client/structure/` (from
-//! MobiusDevelopment/l2clientdat, GPL-3.0 like this repo).
-//!
-//! # The three layers
+//! A `.dat` file is a stream of binary records, and its layout cannot be guessed from the
+//! bytes. `SysString-eu.dat`, for example, is a `UINT` count and then that many pairs of a
+//! `UINT` and a string. The layouts come from l2clientdat (GPL-3.0) and are in
+//! `dist/client/structure/`.
 //!
 //! ```text
 //! structure/44_path_of_rogue.xml   chronicle: filename pattern -> schema + version
@@ -19,19 +15,13 @@
 //! definitions.xml                  macros: reader="MTX" expands to a node group
 //! ```
 //!
-//! A chronicle is a *guess* until proven: several of them map our client's
-//! files identically, and only actually parsing tells you which is right. The
-//! oracle is exact consumption — a correct schema lands on the last byte (plus
-//! the 13-byte `SafePackage` trailer), and a wrong one derails long before.
-//! [`crate::dat_text`] reports that, and `--chronicle auto` picks the schema
-//! set that parses the most files cleanly.
+//! Several chronicles can match a file name. The right layout is the one that ends exactly
+//! at the last byte, or at the 13-byte `SafePackage` trailer. [`crate::dat_text`] checks
+//! this, and `--chronicle auto` uses the schemas that fit the most files.
 //!
-//! # Sizes and back-references
-//!
-//! `size="#data"` on a `<for>` means "repeat as many times as the value read
-//! into the variable `data`", so a walk has to keep every field it has read in
-//! scope. `<if param="#x" val="3">` and `<mask param="#x" val="4">` read the
-//! same variable pool.
+//! `size="#data"` on a `<for>` means "repeat as often as the field `data` says". `<if
+//! param="#x" val="3">` and `<mask param="#x" val="4">` also use fields that were read
+//! before.
 
 use quick_xml::Reader as XmlReader;
 use quick_xml::events::Event;
@@ -43,7 +33,7 @@ use std::sync::{Mutex, OnceLock};
 /// A leaf field type. These are the `reader="..."` values that are not macros.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Field {
-    /// One byte, signed (Java reads a `char` then casts through `byte`).
+    /// One signed byte.
     UChar,
     /// One byte, unsigned.
     UByte,
@@ -64,11 +54,10 @@ pub enum Field {
     Unicode,
     /// AARRGGBB, one byte each, printed as hex.
     Rgba,
-    /// RRGGBB.
     Rgb,
     Hex,
-    /// A `UInt` index into `L2GameDataName.dat`. Kept numeric here — resolving
-    /// it to a name needs that file and is not required to walk the stream.
+    /// A number that points into `L2GameDataName.dat`. It stays a number here, because the
+    /// name is not needed to read the file.
     MapInt,
     /// Only reachable as the type of a `<write>` constant, which consumes no
     /// bytes.
@@ -104,7 +93,7 @@ impl Field {
 #[derive(Clone, Debug)]
 pub enum Count {
     Fixed(i64),
-    /// `size="#name"` — read at walk time from the variable pool.
+    /// `size="#name"`: the value of a variable that was read earlier.
     Var(String),
 }
 
@@ -116,13 +105,11 @@ pub enum Node {
         field: Field,
         hidden: bool,
         enum_name: Option<String>,
-        /// This field is some `<for size="#name">`'s count. Such a field is
-        /// *not* printed: it is redundant with the number of records that
-        /// follow, and packing recomputes it. Emitting it would let a hand
-        /// edit disagree with reality.
+        /// This field is the count of a `<for size="#name">`. It is not written to the
+        /// text, because packing counts the records again.
         iterator: bool,
     },
-    /// `<write name="\r\n"/>` — literal text, consumes nothing.
+    /// `<write name="\r\n"/>`: fixed text, which reads nothing.
     Constant { text: String },
     /// `<for>`: repeat `children` `count` times.
     Cycle {
@@ -133,15 +120,15 @@ pub enum Node {
     },
     /// `<wrapper>`: groups fields under one name, printed inline.
     Wrapper { name: String, children: Vec<Node> },
-    /// `<if param="#x" val="v">` — walk `children` only when `x == v`.
-    /// `negate` carries `<else>`, which compares the same pair the other way.
+    /// `<if param="#x" val="v">`: reads `children` only if `x == v`. With `negate` it is
+    /// the `<else>`.
     If {
         param: String,
         val: String,
         negate: bool,
         children: Vec<Node>,
     },
-    /// `<mask param="#x" val="4">` — walk `children` when `(x & val) == val`.
+    /// `<mask param="#x" val="4">`: reads `children` if `(x & val) == val`.
     Mask {
         param: String,
         val: i64,
@@ -247,11 +234,9 @@ impl SchemaSet {
             })
     }
 
-    /// Every layout that could plausibly describe `file_name`: each chronicle
-    /// that links it, and within the linked schema every `<file>` version — the
-    /// link names one, but a client can ship a file from a neighbouring
-    /// revision. Labels are `chronicle/version`, and the caller picks the one
-    /// that parses exactly.
+    /// Every layout that could fit `file_name`, as `chronicle/version`. It includes all
+    /// versions of a linked schema, because a client can have a file of a neighbouring
+    /// version. The caller takes the one that fits exactly.
     pub fn candidates(&mut self, file_name: &str) -> Vec<(String, Layout)> {
         let mut seen = std::collections::HashSet::new();
         let mut out = Vec::new();
@@ -289,18 +274,15 @@ impl SchemaSet {
     }
 }
 
-/// Match a chronicle `<link pattern>` against a filename.
-///
-/// These are genuine Java regexes — `AbnormalDefaultEffect(_Classic(Aden)?)?.dat`
-/// nests optional groups, and plenty leave the `.` before `dat` unescaped as a
-/// wildcard. They are matched whole and case-insensitively, the way
-/// `Pattern.matches` does it.
+/// Compares a file name with a chronicle's `<link pattern>`. The pattern is a regular
+/// expression that must match the whole name, in any case. In many of them the `.` before
+/// `dat` is not escaped and matches any character.
 fn pattern_matches(pattern: &str, name: &str) -> bool {
     compiled(pattern).is_some_and(|re| re.is_match(name))
 }
 
-/// Compile once per distinct pattern — a chronicle has ~200 of them and every
-/// file is tested against all of them until one hits.
+/// Compiles each pattern only once. There are about 200, and every file is compared with
+/// them until one fits.
 fn compiled(pattern: &str) -> Option<std::sync::Arc<Regex>> {
     static CACHE: OnceLock<Mutex<HashMap<String, Option<std::sync::Arc<Regex>>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
@@ -524,8 +506,8 @@ fn build_container(
     })
 }
 
-/// Build a `<node>`. A `reader` naming a macro expands to that macro's nodes,
-/// each renamed to this node's name — matching `DescriptorParser`.
+/// Builds a `<node>`. If its `reader` is the name of a macro, the nodes of the macro are
+/// used, with the name of this node.
 fn build_leaf(
     e: &quick_xml::events::BytesStart,
     defs: &HashMap<String, Vec<Node>>,
@@ -557,11 +539,9 @@ fn build_leaf(
     }])
 }
 
-/// Mark every field that some `<for size="#name">` uses as its count.
-///
-/// Java resolves the name against the cycle's siblings first and then walks out
-/// to the enclosing scopes, so this recurses depth-first and hands names it
-/// could not resolve back up to the parent level.
+/// Marks every field that a `<for size="#name">` uses as its count. The field can be next
+/// to the cycle or in a surrounding level, so names that were not found are passed up to
+/// the parent.
 fn mark_iterators(nodes: &mut [Node]) -> std::collections::HashSet<String> {
     let mut wanted: std::collections::HashSet<String> = std::collections::HashSet::new();
 
@@ -652,8 +632,7 @@ mod tests {
         ] {
             assert!(pattern_matches(grp, name), "{name}");
         }
-        // These really are regexes, and most patterns leave the extension dot
-        // unescaped — so it is a wildcard, exactly as Java's Pattern treats it.
+        // A `.` that is not escaped matches any character.
         assert!(pattern_matches("armorgrp.dat", "armorgrpXdat"));
         // Escaped, it is literal.
         assert!(!pattern_matches(

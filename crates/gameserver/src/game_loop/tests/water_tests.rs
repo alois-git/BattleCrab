@@ -26,11 +26,8 @@ fn swim_speeds() -> Speeds {
     }
 }
 
-/// **The run-speed slot of `UserInfo`/`CharInfo` follows you into the water.**
-/// Java fills it from `getRunSpeed()`, which returns `SWIM_RUN_SPEED` while
-/// `isInsideZone(WATER)` — the client predicts movement and paces the run
-/// animation off that slot, so sending the land speed there is what made
-/// entering water feel like no slowdown at all.
+/// `UserInfo` and `CharInfo` have one place for the running speed. In water it must contain
+/// the swimming speed, because the client moves the character with it.
 #[test]
 fn client_speed_fields_switch_to_swim_speeds_underwater() {
     let mut s = swim_speeds();
@@ -41,8 +38,7 @@ fn client_speed_fields_switch_to_swim_speeds_underwater() {
     );
 
     s.swimming = true;
-    // `getMovementSpeedMultiplier` now divides by the *swim* base (50), and
-    // 50/50 = 1.0, so the wire values are the raw swim speeds.
+    // The multiplier is the speed divided by the base speed for swimming, here 50 / 50.
     assert!((s.client_move_multiplier() - 1.0).abs() < 1e-9);
     assert_eq!(
         s.client_speed_fields(),
@@ -53,8 +49,7 @@ fn client_speed_fields_switch_to_swim_speeds_underwater() {
     );
 }
 
-/// The animation-rate divisor is picked by mode, not fixed to the run base:
-/// Java's `getMovementSpeedMultiplier` chooses among all four template bases.
+/// Each way of moving has its own base speed.
 #[test]
 fn move_multiplier_uses_the_base_for_the_current_mode() {
     let mut s = swim_speeds();
@@ -66,9 +61,8 @@ fn move_multiplier_uses_the_base_for_the_current_mode() {
     assert!((s.client_move_multiplier() - 1.0).abs() < 1e-9);
 }
 
-/// **Drowning.** `checkWaterState` arms the breath gauge on entering water;
-/// nothing happens for 60 s, then 1% of max HP a second with the
-/// "unable to breathe" message. Leaving blanks the gauge and cancels.
+/// After 60 s under water, the player loses 1 % of the maximum HP per second. Leaving the
+/// water ends this.
 #[test]
 fn breath_runs_out_then_drowning_damage_ticks_every_second() {
     let (mut world, ..) = cast_test_world();
@@ -99,7 +93,7 @@ fn breath_runs_out_then_drowning_damage_ticks_every_second() {
         .into_iter()
         .find(|p| p[0] == server_packets::opcodes::SETUP_GAUGE)
         .expect("SetupGauge for the breath bar");
-    // CT_0: color, currentTime, maxTime (no object id).
+    // Color, current time and maximum time.
     assert_eq!(
         i32::from_le_bytes(gauge[1..5].try_into().unwrap()),
         2,
@@ -148,10 +142,8 @@ fn breath_runs_out_then_drowning_damage_ticks_every_second() {
             .count(),
         3
     );
-    // ...and *only* that line. `PlayerStatus.reduceHp`'s damage message sits
-    // inside `attacker != getActiveChar()`, and drowning names the victim as
-    // its own attacker — so "Bob hit you for 5 damage" must not
-    // appear alongside it.
+    // The player counts as their own attacker here, so the message "Bob hit you for 5
+    // damage" must not appear.
     assert!(
         !msgs.contains(&server_packets::sm_ids::S1_HIT_YOU_FOR_S2_DAMAGE),
         "drowning is announced once, by its own message"
@@ -182,8 +174,7 @@ fn breath_runs_out_then_drowning_damage_ticks_every_second() {
     );
 }
 
-/// `Player.doDie` calls `stopWaterTask()` — a corpse on the seabed does not
-/// keep drowning, and the breath bar leaves the screen with the death.
+/// Death ends the drowning and removes the breath bar.
 #[test]
 fn death_stops_the_drowning_clock() {
     let (mut world, ..) = cast_test_world();
@@ -199,14 +190,12 @@ fn death_stops_the_drowning_clock() {
         !world.objects.has_component::<WaterTask>(&3001),
         "the drowning clock is cancelled on death"
     );
-    // And a dead player standing in water is not re-armed by a revalidate
-    // (`startWaterTask`'s `!isDead()` guard).
+    // A dead player in water does not start to drown again.
     zones::revalidate_zone(&mut world, 3001, true);
     assert!(!world.objects.has_component::<WaterTask>(&3001));
 }
 
-/// `AllowWater = False` leaves water *slow* but harmless: Java gates only
-/// `checkWaterState()` on the flag, never `WaterZone.onEnter`'s speed switch.
+/// `AllowWater` switches off only the drowning, not the lower speed.
 #[test]
 fn allow_water_off_still_slows_you_down() {
     let (mut world, ..) = cast_test_world();
@@ -228,9 +217,7 @@ fn allow_water_off_still_slows_you_down() {
     );
 }
 
-/// `Creature.moveToLocation`'s `isInWater` is `WATER && !CASTLE` — a castle
-/// moat still swims (that's the plain WATER bit driving the speeds) but keeps
-/// geodata and the 700-unit click clamp off.
+/// In the moat of a castle, characters swim but still cannot walk through walls.
 #[test]
 fn castle_zone_is_the_exception_to_the_water_movement_branch() {
     let (mut world, ..) = cast_test_world();
@@ -285,22 +272,8 @@ fn a_long_swim_click_is_clamped_to_700_units() {
     );
 }
 
-/// G34 S4 — `Stat.BREATH`. The port hard-coded 60 s behind a comment claiming
-/// no skill on this dist grants the stat; **21 do**, two of them learnable
-/// (Boost Breath 195, Eva's Kiss 1073), plus the 19 Doom-set item skills.
-///
-/// Both modes are asserted because they read so differently against the
-/// 60 000 ms base: Eva's Kiss is `PER 400` → ×5, five minutes; Boost Breath is
-/// `DIFF 180` → +0.18 s, which looks like a datapack unit slip but is exactly
-/// what Java computes.
-///
-/// **The combined case asserted the wrong arithmetic.** It pinned
-/// `(base + add) × mul` with a comment saying that was Java's — and
-/// `Stat.defaultValue` is `(mul × base) + add`. The test could not have caught
-/// the bug because it was written from the same misreading as the code, which
-/// is the failure mode a test cannot protect against on its own: the fix came
-/// from reading Java's finalizer while porting a *different* stat
-/// (`Stat.FALL`, `game_loop::space::falling`) that runs through the same function.
+/// The breath time is `60 s · multiplier + bonus`. Eva's Kiss (1073) gives 400 %, which
+/// makes five minutes. Boost Breath (195) adds 180 s at level 1.
 #[test]
 fn the_breath_stat_extends_the_gauge() {
     use crate::model::stats::Stat;
@@ -328,22 +301,12 @@ fn the_breath_stat_extends_the_gauge() {
         "a PER source multiplies the whole gauge"
     );
 
-    // Boost Breath level 2: `DIFF 300`, added **after** the multiply —
-    // `Stat.defaultValue` is `(mul × base) + add`. The two orders differ by
-    // `add × (mul − 1)`, which is 1.8 s here; the numbers are spelled out
-    // rather than computed so the wrong one cannot be re-derived from the
-    // code under test.
+    // Boost Breath level 2 adds 300 s after the multiplication.
     mods.add.insert(Stat::Breath, 300.0);
     world.objects.add_components(&oid, mods);
-    assert_eq!(
-        water::breath_ms(&world, oid),
-        420_300,
-        "7 × 60000 + 300 — not (60000 + 300) × 7, which gives 422100"
-    );
+    assert_eq!(water::breath_ms(&world, oid), 720_000, "7 × 60 s + 300 s");
 
-    // …and the *drowning task* must use it. Asserting only `breath_ms` leaves
-    // the call site free to keep reading the old constant — the first draft of
-    // this test did exactly that and survived its own sabotage.
+    // The drowning itself must use the longer time too.
     water::start_water_task(&mut world, oid);
     let due = world
         .objects
@@ -352,21 +315,13 @@ fn the_breath_stat_extends_the_gauge() {
         .next_damage_tick;
     assert_eq!(
         due - world.tick,
-        420_300 / 100,
+        720_000 / 100,
         "the first drown tick is the buffed gauge, not the 60 s base"
     );
 }
 
-/// The MOVEMENTS byte both `UserInfo` and `CharInfo` carry:
-/// `insideZone(WATER) ? 1 : isFlyingMounted() ? 2 : 0`.
-///
-/// Both writers used to hardcode `0`, so a swimming player was never reported
-/// as being in water — the client had the swim *speeds* but not the state.
-///
-/// Asserted through `PlayerView::of_world`, because that is the seam the fix
-/// hangs on: `PlayerView::of` sees only the entity store and cannot answer a
-/// zone question, so a builder that skipped `of_world` would silently write 0
-/// again.
+/// `UserInfo` and `CharInfo` contain a byte that is 1 in water, 2 on a flying mount and 0
+/// otherwise.
 #[test]
 fn the_movement_byte_reports_a_player_in_water() {
     use crate::model::PlayerView;

@@ -1,5 +1,3 @@
-//! CT_0 `ai/areas/ForgeOfTheGods/Rooney`.
-
 use super::*;
 
 const ROONEY: i32 = 32049;

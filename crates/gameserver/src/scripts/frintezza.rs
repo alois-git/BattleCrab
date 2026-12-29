@@ -1,9 +1,7 @@
-//! `ai/bosses/Frintezza`: the Last Imperial Tomb. A command channel clears
-//! two rooms of monsters, then Frintezza plays his songs while Scarlet van
-//! Halisha fights and changes form twice.
+//! Frintezza in the Last Imperial Tomb. A command channel clears two rooms of monsters,
+//! then Frintezza plays his songs while Scarlet van Halisha fights and changes form twice.
 //!
-//! When Frintezza can be entered again is handled in
-//! [`crate::game_loop::grand_boss`].
+//! When Frintezza can be entered again is handled in [`crate::game_loop::grand_boss`].
 
 use crate::game_loop::combat::death;
 use crate::game_loop::grand_boss;
@@ -242,7 +240,6 @@ const DEATH_WATCH_MS: i32 = 3000;
 
 /// npc id, x, y, z, heading.
 type MobPlace = (i32, i32, i32, i32, i32);
-/// CT_0 has three more waves for the first room, which nothing starts.
 const ROOM1_MOBS: [MobPlace; 18] = [
     (18328, 172894, -76019, -5107, 243),
     (18328, 174095, -77279, -5107, 16216),
@@ -459,8 +456,7 @@ fn is_in_tomb(world: &World, creature: i32) -> bool {
     in_boss_zone_strict(world, TOMB_ZONE, creature)
 }
 
-/// CT_0's `SpecialCamera` with eleven numbers, which shows the sixth as the
-/// time the camera holds.
+/// Shows a camera scene. The sixth number is the time the camera holds.
 fn camera(
     world: &World,
     target: i32,
@@ -511,7 +507,6 @@ fn is_monster(world: &World, oid: i32) -> bool {
     template.is_some_and(|t| t.is_auto_attackable())
 }
 
-/// `BossZone.oustAllPlayers`.
 fn oust_all_players(world: &mut World) {
     for player in players_in_zone(world, TOMB_ZONE) {
         send_to_town(world, player);
@@ -560,9 +555,7 @@ fn set_floating(world: &mut World, player: i32, floating: bool) {
     }
 }
 
-/// The creature does nothing more until it is released: `abortAttack`,
-/// `abortCast`, `disableAllSkills`, `stopMove`, `setImmobilized(true)` and
-/// `setIntentionIdle`.
+/// Stops the creature. It does nothing more until it is released.
 fn hold(world: &mut World, oid: i32) {
     crate::game_loop::combat::abort_attack(world, oid);
     crate::game_loop::skills::cast::abort_cast(world, oid);
@@ -798,7 +791,7 @@ fn bring_in_command_channel(ctx: &mut QuestCtx) {
         for member in members {
             take_items_of_the_tomb(ctx, member);
         }
-        // CT_0 never uses the first entrance again.
+        // The first entrance is used only once.
         let next = ctx.world.frintezza.entrance + 1;
         state(ctx).entrance = if next >= ENTRANCES.len() { 1 } else { next };
     }
@@ -1195,7 +1188,6 @@ fn watch_death(ctx: &mut QuestCtx) {
         after(ctx, "morph_16", 0, scarlet);
         return;
     }
-    // CT_0 looks every 10 ms; a timer here waits at least one tick.
     let tick_ms = (1000 / TICKS_PER_SECOND) as i32;
     state(ctx).death_watch_ms += tick_ms;
     if ctx.world.frintezza.death_watch_ms < DEATH_WATCH_MS {
@@ -1452,8 +1444,8 @@ fn on_strong_scarlet_killed(ctx: &mut QuestCtx) {
     for timer in ["loc_check", "spawn_minion", "frintezza_despawn"] {
         ctx.cancel_script_timers(timer);
     }
-    // In CT_0 these hang on Scarlet, whose corpse is gone after 7 seconds,
-    // so they never come and the tomb is never cleaned.
+    // These timers must not belong to Scarlet, whose corpse is gone after 7 seconds. The
+    // tomb would then never be cleaned.
     after(ctx, "clean", 30_000, 0);
     after(ctx, "close", 30_000, 0);
     after(ctx, "room3_del", 60_000, 0);
@@ -1626,8 +1618,8 @@ impl QuestScript for Frintezza {
             "room2_del" => {
                 let mobs = std::mem::take(&mut state(ctx).room2_mobs);
                 delete_room(ctx, mobs);
-                // Not after a failed attempt: CT_0 would play the scene in an
-                // empty hall and keep the tomb closed.
+                // After a failed attempt the scene must not play in an empty hall and keep
+                // the tomb closed.
                 if status_of(ctx.world) == status::WAITING {
                     after(ctx, "waiting", 180_000, 0);
                 }

@@ -1,19 +1,9 @@
-//! Java `GlobalVariablesManager` — server-wide state that must outlive a
-//! restart, keyed by a plain string.
-//!
-//! The `global_variables` table and its sea-orm entity have existed in this
-//! port since the schema baseline; nothing read or wrote them. Two markers
-//! ("no GlobalVariables table in the port") were wrong about that.
-//!
-//! Writes go through immediately rather than on Java's 30-minute `onSave`
-//! timer. That matches how the rest of this port persists small global state,
-//! and closes the window where a crash loses the last half hour — the values
-//! stored here are precisely the ones a restart is supposed to preserve.
+//! Values of the whole server that must survive a restart, stored by name. Every change is
+//! written to the database at once.
 
 use crate::db::DbCommand;
 use crate::world::World;
 
-/// `getLong(name, default)`.
 pub(crate) fn get_i64(world: &World, name: &str, default: i64) -> i64 {
     world
         .global_vars
@@ -22,8 +12,7 @@ pub(crate) fn get_i64(world: &World, name: &str, default: i64) -> i64 {
         .unwrap_or(default)
 }
 
-/// `getBoolean(name, default)`. Java stores these through `String.valueOf`, so
-/// the stored text is `true`/`false`.
+/// Stored as the text `true` or `false`.
 pub(crate) fn get_bool(world: &World, name: &str, default: bool) -> bool {
     world
         .global_vars
@@ -45,7 +34,7 @@ pub(crate) fn remove(world: &mut World, name: &str) {
     }
 }
 
-/// `set(name, value)` — update the in-memory map and persist.
+/// Sets a value and saves it.
 pub(crate) fn set(world: &mut World, name: &str, value: impl ToString) {
     let value = value.to_string();
     world.global_vars.insert(name.to_string(), value.clone());

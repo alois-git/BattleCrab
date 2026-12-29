@@ -13,7 +13,6 @@ use models::entity;
 use models::sea_orm::DatabaseConnection;
 use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
 
-/// `CursedWeaponsManager.restore`: every `cursed_weapons` state row.
 pub(crate) async fn load_cursed_weapons(db: &DatabaseConnection) -> Vec<CursedWeaponRow> {
     entity::cursed_weapons::Entity::find()
         .all(db)
@@ -54,7 +53,6 @@ pub(crate) async fn load_posted_mercenaries(
         })
         .collect()
 }
-/// `Siege.loadSiegeClan`: every `siege_clans` row.
 pub(crate) async fn load_siege_clans(db: &DatabaseConnection) -> Vec<SiegeClanRow> {
     entity::siege_clans::Entity::find()
         .all(db)
@@ -86,8 +84,7 @@ pub(crate) async fn load_running_castle_sieges(
         }
     }
 }
-/// `CastleManorManager.loadDb`: the `castle_manor_production` rows (seeds the
-/// manor sells). Missing table → empty (the manor is simply unset).
+/// The seeds that each manor sells. Empty if the table is missing.
 pub(crate) async fn load_manor_production(db: &DatabaseConnection) -> Vec<ManorProductionRow> {
     entity::castle_manor_production::Entity::find()
         .all(db)
@@ -104,8 +101,7 @@ pub(crate) async fn load_manor_production(db: &DatabaseConnection) -> Vec<ManorP
         })
         .collect()
 }
-/// `CastleManorManager.loadDb`: the `castle_manor_procure` rows (crops the manor
-/// buys). Missing table → empty.
+/// The crops that each manor buys. Empty if the table is missing.
 pub(crate) async fn load_manor_procure(db: &DatabaseConnection) -> Vec<ManorProcureRow> {
     entity::castle_manor_procure::Entity::find()
         .all(db)
@@ -123,7 +119,7 @@ pub(crate) async fn load_manor_procure(db: &DatabaseConnection) -> Vec<ManorProc
         })
         .collect()
 }
-/// The `clanhall` table — persisted hall ownership (id → owner/paidUntil).
+/// The owner of each clan hall, and until when it is paid.
 pub(crate) async fn load_clan_hall_owners(db: &DatabaseConnection) -> Vec<ClanHallRow> {
     entity::clanhall::Entity::find()
         .all(db)
@@ -148,7 +144,7 @@ pub(crate) async fn load_clan_hall_auctions(
         .unwrap_or_default()
 }
 
-/// The `clanhall_auctions_bidders` table — the live auction bids.
+/// The bids of the running auctions.
 pub(crate) async fn load_clan_hall_bidders(db: &DatabaseConnection) -> Vec<ClanHallBidRow> {
     entity::clanhall_auctions_bidders::Entity::find()
         .all(db)
@@ -163,7 +159,7 @@ pub(crate) async fn load_clan_hall_bidders(db: &DatabaseConnection) -> Vec<ClanH
         })
         .collect()
 }
-/// The `residence_functions` table — active hall function upgrades.
+/// The functions that clan halls have rented.
 pub(crate) async fn load_residence_functions(db: &DatabaseConnection) -> Vec<ResidenceFunctionRow> {
     entity::residence_functions::Entity::find()
         .all(db)
@@ -188,9 +184,8 @@ pub(crate) async fn load_castles(db: &DatabaseConnection) -> Vec<crate::model::c
         .map(|r| crate::model::castle::Castle {
             id: r.id,
             name: r.name,
-            side: crate::model::castle::CastleSide::from_string(&r.side).unwrap_or_default(),
             show_npc_crest: r.show_npc_crest == "true",
-            // Runtime-only in Java too — a restart clears it.
+            // This is not stored, so a restart clears it.
             first_mid_victory: false,
             // `regTimeOver` is an enum('true','false'); default (missing) is true.
             siege_date: r.siege_date,
@@ -221,8 +216,7 @@ pub(crate) async fn load_castle_functions(
         .collect()
 }
 
-/// `CHSiegeManager.loadClanHalls` plus each siege engine's attackers and
-/// guards.
+/// The clan halls that are won in a siege, with their attackers and guards.
 pub(crate) async fn load_hall_sieges(db: &DatabaseConnection) -> DbEvent {
     DbEvent::HallSiegesLoaded {
         halls: entity::siegable_clanhall::Entity::find()

@@ -38,9 +38,7 @@ pub(crate) use shots::{
     remove_auto_shot,
 };
 
-/// The augment leg of CT_0 `Item.isTradeable()`, `isSellable()` and
-/// `isDropable()`: an augmented item passes only under `AltAllowAugmentTrade`
-/// (CT_0 default False). The template's own flag is checked first.
+/// An augmented item can only be traded, sold or dropped if `AltAllowAugmentTrade` is on.
 pub(crate) fn augment_trade_allowed(
     world: &crate::world::World,
     item: &crate::model::inventory::ItemInstance,

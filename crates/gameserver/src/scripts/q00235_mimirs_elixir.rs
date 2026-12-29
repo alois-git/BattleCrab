@@ -1,7 +1,6 @@
-//! Mimir's Elixir (235) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00235_MimirsElixir/Q00235_MimirsElixir.java`.
+//! Quest 235: Mimir's Elixir.
 //!
-//! Pure Silver comes from Supplier of Reagents (373); nothing here gives it.
+//! Pure Silver comes from quest 373, Supplier of Reagents. Nothing here gives it.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -25,7 +24,11 @@ pub struct Q00235MimirsElixir;
 
 /// An urn step: its page if all of `needed` are held, else "31149-havent".
 fn urn(ctx: &QuestCtx, event: &str, needed: &[i32]) -> String {
-    if ctx.has_quest_items(needed) { event.into() } else { "31149-havent.htm".into() }
+    if ctx.has_quest_items(needed) {
+        event.into()
+    } else {
+        "31149-havent.htm".into()
+    }
 }
 
 impl QuestScript for Q00235MimirsElixir {
@@ -51,7 +54,14 @@ impl QuestScript for Q00235MimirsElixir {
         &[20965, 21090]
     }
     fn quest_items(&self) -> &[i32] {
-        &[PURE_SILVER, TRUE_GOLD, SAGE_STONE, BLOOD_FIRE, MAGISTER_MIXING_STONE, MIMIR_ELIXIR]
+        &[
+            PURE_SILVER,
+            TRUE_GOLD,
+            SAGE_STONE,
+            BLOOD_FIRE,
+            MAGISTER_MIXING_STONE,
+            MIMIR_ELIXIR,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -90,12 +100,19 @@ impl QuestScript for Q00235MimirsElixir {
             }
             "31149-02.htm" => htmltext = urn(ctx, event, &[MAGISTER_MIXING_STONE]),
             "31149-03.htm" => htmltext = urn(ctx, event, &[MAGISTER_MIXING_STONE, PURE_SILVER]),
-            "31149-05.htm" => htmltext = urn(ctx, event, &[MAGISTER_MIXING_STONE, PURE_SILVER, TRUE_GOLD]),
+            "31149-05.htm" => {
+                htmltext = urn(ctx, event, &[MAGISTER_MIXING_STONE, PURE_SILVER, TRUE_GOLD])
+            }
             "31149-07.htm" => {
-                htmltext = urn(ctx, event, &[MAGISTER_MIXING_STONE, PURE_SILVER, TRUE_GOLD, BLOOD_FIRE]);
+                htmltext = urn(
+                    ctx,
+                    event,
+                    &[MAGISTER_MIXING_STONE, PURE_SILVER, TRUE_GOLD, BLOOD_FIRE],
+                );
             }
             "31149-success.htm" => {
-                if ctx.has_quest_items(&[MAGISTER_MIXING_STONE, PURE_SILVER, TRUE_GOLD, BLOOD_FIRE]) {
+                if ctx.has_quest_items(&[MAGISTER_MIXING_STONE, PURE_SILVER, TRUE_GOLD, BLOOD_FIRE])
+                {
                     ctx.set_cond(8, true);
                     ctx.take_items(PURE_SILVER, -1);
                     ctx.take_items(TRUE_GOLD, -1);

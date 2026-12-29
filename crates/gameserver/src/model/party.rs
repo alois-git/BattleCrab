@@ -1,14 +1,8 @@
-//! Port of `model/Party` (the state; the packet flows live in
-//! `game_loop/party.rs`) and the pure party XP-split math from
-//! `Party.distributeXpAndSp`. Duels are out of scope — see PLAN_G10_SOCIAL.md.
+//! The state of a party and how it shares XP. The packets are in `game_loop/party.rs`.
 
 use enum_ordinalize::Ordinalize;
 
-/// Java `PartyDistributionType` (client id + the sysstring-e.dat name id the
-/// loot-change SMs display).
-///
-/// The client id is the Java ordinal, so `Ordinalize` derives both directions
-/// from the declaration (see `enums::Race`).
+/// How the party shares loot. The number is what the client sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Ordinalize)]
 #[repr(i32)]
 #[ordinalize(ordinal(pub const fn id, doc = "Java `getId()` — the client id, which is the ordinal."))]
@@ -22,7 +16,7 @@ pub enum LootRule {
 }
 
 impl LootRule {
-    /// `getSysStringId` — for `REQUESTING_APPROVAL…`/`PARTY_LOOT_WAS_CHANGED…`.
+    /// The client's text for this rule, used in the messages about loot changes.
     pub fn sys_string_id(self) -> i32 {
         match self {
             Self::FindersKeepers => 487,
@@ -43,10 +37,8 @@ impl LootRule {
         matches!(self, Self::ByTurn | Self::ByTurnIncludingSpoil)
     }
 
-    /// Whether Sweeper (spoil) loot is distributed among the party rather than
-    /// kept by the sweeper. Java `getActualLooter(spoil=true)` only assigns a
-    /// party looter for the `*_INCLUDING_SPOIL` types; every other rule leaves
-    /// spoil loot with the caster.
+    /// Whether the party also shares spoil. Otherwise it goes to the player who used
+    /// Sweeper.
     pub fn includes_spoil(self) -> bool {
         matches!(
             self,
@@ -55,17 +47,15 @@ impl LootRule {
     }
 }
 
-/// One party. Keyed by `World.parties` id; members are player object ids,
-/// **leader first** (Java's `_members.get(0)`).
+/// A party. The members are object ids, and the first one is the leader.
 #[derive(Debug, Clone)]
 pub struct Party {
     pub members: Vec<i32>,
     pub distribution: LootRule,
-    /// An `AskJoinParty` is outstanding (`_pendingInvitation`); expires
-    /// `REQUEST_TIMEOUT` (15 s) after it was sent without an answer.
+    /// An invitation is still open. It ends after 15 seconds without an answer.
     pub pending_invitation: bool,
     pub pending_invite_expiry_tick: u64,
-    /// `_itemLastLoot` — the by-turn loot cursor.
+    /// Whose turn it is to get the next item.
     pub item_last_loot: usize,
     /// Generation counter for this party's scheduled tasks (position
     /// broadcast, loot-change timeout): a task with a stale seq no-ops, and
@@ -98,12 +88,10 @@ impl Party {
     }
 }
 
-/// CT_0 `Party.BONUS_EXP_SP` — the party-size XP/SP bonus ladder (index =
-/// member count − 1, capped, so a 9-member party keeps the 8-member 1.67).
-/// The official C4 server has the same values (and 1.72 for 9 members).
+/// The XP and SP bonus for 1 to 8 members. A party of 9 gets the bonus for 8. The official
+/// C4 server has the same values, but 1.72 for 9 members.
 pub const BONUS_EXP_SP: [f64; 8] = [1.0, 1.30, 1.39, 1.50, 1.54, 1.58, 1.63, 1.67];
 
-/// `getBaseExpSpBonus(membersCount)`.
 pub fn base_exp_sp_bonus(members_count: usize) -> f64 {
     if members_count < 2 {
         return 1.0;
@@ -111,8 +99,7 @@ pub fn base_exp_sp_bonus(members_count: usize) -> f64 {
     BONUS_EXP_SP[(members_count - 1).min(BONUS_EXP_SP.len() - 1)]
 }
 
-/// `getExpBonus`/`getSpBonus` (no instances): base bonus × the party rate for
-/// parties of 2+, plain base bonus solo.
+/// The party bonus times the party rate. A single player gets no party rate.
 pub fn exp_sp_bonus(members_count: usize, party_rate: f64) -> f64 {
     if members_count < 2 {
         base_exp_sp_bonus(members_count)
@@ -121,10 +108,8 @@ pub fn exp_sp_bonus(members_count: usize, party_rate: f64) -> f64 {
     }
 }
 
-/// `calculateExpSpPartyCutoff`'s "highfive" gap table: percentage of the
-/// reward a member keeps, by their level gap to the top rewarded level.
-/// `gaps` are inclusive `(from, to)` ranges paired with `percents`; a gap
-/// outside every range keeps **nothing** (Java only rewards inside a range).
+/// How much of the reward a member keeps, in percent. It depends on how many levels the
+/// member is below the highest one. A gap outside all ranges gives nothing.
 pub fn highfive_cutoff_percent(
     level_diff: i32,
     gaps: &[(i32, i32)],
@@ -136,9 +121,8 @@ pub fn highfive_cutoff_percent(
         .map(|(_, &p)| p)
 }
 
-/// `getValidMembers` — which rewarded members share the split, per
-/// `PartyXpCutoffMethod`. Takes `(object_id, level)` pairs; returns the
-/// valid subset's object ids.
+/// The members whose level is high enough to share the XP, by `PartyXpCutoffMethod`. Takes
+/// `(object_id, level)` pairs and returns object ids.
 pub fn valid_members(
     members: &[(i32, i32)],
     top_level: i32,
@@ -182,9 +166,7 @@ pub fn valid_members(
 mod tests {
     use super::*;
 
-    /// The id is what `RequestPartyChangeDistribution` sends and what the loot
-    /// rule is stored as, so it is pinned against Java's
-    /// `PartyDistributionType` rather than left to declaration order.
+    /// The client sends these numbers, so they must not change.
     #[test]
     fn loot_rule_ids_match_java_and_round_trip() {
         let expected = [

@@ -1,22 +1,8 @@
-//! Every shipped `.ini` must satisfy every key the server reads from it.
+//! Every setting that the server reads must be in the shipped `.ini` files.
 //!
-//! `PropertiesParser` is **fail-soft**: a key the code asks for and the file
-//! does not carry falls back to the *code* default and logs a warning. That is
-//! the right runtime behaviour and a terrible failure mode to rely on — the
-//! default is often the opposite of what an operator intends
-//! (`AutoCreateAccounts` defaults to `true`), and the warning scrolls past at
-//! boot among hundreds of other lines.
-//!
-//! One such warning had been printed at every boot for some time before anyone
-//! read it: `StrictDelevelSkillRemoval`, a port-invented deviation knob,
-//! defaulting to the *non*-retail branch, that was never written into
-//! `Player.ini`.
-//!
-//! This test turns that class of drift from a log line into a build failure:
-//! add a `get_*` call for a key the dist does not ship, and it fails here.
-//!
-//! **Not covered on purpose:** `HexId`, `IpConfig` and the login-link settings
-//! are per-environment and legitimately absent from a fresh checkout.
+//! A missing setting only logs a warning at boot and uses a default from the code, which
+//! may not be what the operator wants. `HexId`, `IpConfig` and the settings of the login
+//! link are not checked, because they depend on the installation.
 
 use std::sync::{Arc, Mutex};
 
@@ -25,11 +11,8 @@ use tracing::{Event, Level, Subscriber};
 
 const DIST: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist/game/");
 
-/// A minimal `Subscriber` that keeps WARN-and-worse messages.
-///
-/// Hand-rolled because `tracing-subscriber` is not a dependency of this crate
-/// and pulling one in for a single assertion is a poor trade. Only the message
-/// field is captured; spans are stubbed, since nothing here opens one.
+/// A small `Subscriber` that keeps the messages of warnings and errors, so that the crate
+/// does not need `tracing-subscriber`.
 #[derive(Default, Clone)]
 struct WarnSink(Arc<Mutex<Vec<String>>>);
 

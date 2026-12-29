@@ -1,10 +1,8 @@
-//! Attack Sailren! (641) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00641_AttackSailren/Q00641_AttackSailren.java`.
+//! Quest 641: Attack Sailren!
 //!
-//! Reference port for: another quest's state as a start gate (`Q00126`
-//! completed), a 5 % party drop credited through `getRandomPartyMemberState`,
-//! and a visual `MagicSkillUse` broadcast by the NPC at the turn-in.
-//! Repeatable; the Gazkh is the Sailren raid key.
+//! It needs quest 126 to be completed. Each kill has a 5 % chance to give an item to a
+//! random party member with the quest. The quest can be repeated, and its Gazkh is the key
+//! to the Sailren raid.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -16,7 +14,6 @@ const STATUE: i32 = 32109;
 const GAZKH_FRAGMENT: i32 = 8782;
 const GAZKH: i32 = 8784;
 
-/// `Q00126_TheNameOfEvil2.class.getSimpleName()`.
 const NAME_OF_EVIL_2: &str = "Q00126_TheNameOfEvil2";
 
 pub struct Q00641AttackSailren;
@@ -55,8 +52,7 @@ impl QuestScript for Q00641AttackSailren {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        // `player.getQuestState(getName()) == null → return null` (not the
-        // event: this script shows nothing to a player without a state).
+        // This event shows nothing to a player who does not have the quest.
         if !ctx.has_qs() {
             return None;
         }

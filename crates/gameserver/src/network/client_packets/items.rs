@@ -3,9 +3,7 @@
 
 use commons::network::PacketReader;
 
-/// Port of `clientpackets/UseItem` (`cdc`): the target item's object id, plus
-/// a ctrl-pressed flag (used for split-stack prompts — not needed while gear
-/// is the only thing `UseItem` acts on).
+/// Uses an item (0x14), with whether Ctrl is pressed.
 pub struct UseItem {
     pub object_id: i32,
     pub ctrl_pressed: bool,
@@ -23,8 +21,7 @@ impl UseItem {
     }
 }
 
-/// CT_0 `RequestDestroyItem` (`dd`): the inventory item object id and the
-/// count to destroy.
+/// Destroys an item (0x59).
 pub struct RequestDestroyItem {
     pub object_id: i32,
     pub count: i64,
@@ -39,16 +36,11 @@ impl RequestDestroyItem {
     }
 }
 
-/// Read `count` `(object id, count)` int pairs — the item-list body CT_0's
-/// item-moving requests carry (`SendWareHouseDepositList`,
-/// `SendWareHouseWithDrawList`, `RequestPackageSend`; 8 bytes a line).
+/// Reads pairs of object id and count, as sent for the warehouse and the freight.
 ///
-/// A malformed line rejects the **whole** packet rather than being skipped, as
-/// Java does: taking the valid prefix of a tampered list is how a client talks
-/// the server into a partial warehouse transfer. Java also rejects a body whose
-/// length is not exactly `count * 8`, which callers check first. The
-/// preallocation is clamped so a four-byte header cannot become a large
-/// allocation.
+/// One invalid pair refuses the whole packet, or a changed client could have only a part of
+/// its items moved. The caller first checks that the packet has the right size. The
+/// reserved memory is limited, so that a huge count cannot use up the memory.
 pub(crate) fn read_item_lines(r: &mut PacketReader, count: i32) -> Option<Vec<(i32, i64)>> {
     let mut items = Vec::with_capacity(count.clamp(0, 512) as usize);
     for _ in 0..count {
@@ -62,9 +54,8 @@ pub(crate) fn read_item_lines(r: &mut PacketReader, count: i32) -> Option<Vec<(i
     Some(items)
 }
 
-/// CT_0 `RequestRefine` / `RequestConfirmGemStone` body (`dddd`): the weapon
-/// being augmented, the life stone, the gemstone offered as the fee, and how
-/// many (an int on Interlude). The two handlers share only the body.
+/// Augments a weapon (0xD0 0x2C) or checks the gemstones for it (0xD0 0x2B): the weapon,
+/// the life stone, the gemstones and their count.
 pub struct RefineRequest {
     /// The item being augmented.
     pub target_obj: i32,
@@ -87,9 +78,7 @@ impl RefineRequest {
     }
 }
 
-/// CT_0 `clientpackets/MultiSellChoose` (`ddd`): the list id, the clicked
-/// row's `PreparedEntry` id, and how many to exchange. The amount is widened
-/// to `i64` for the handler's count math.
+/// Exchanges items in an exchange list (0xA7): the list, the id of the row and how often.
 pub struct MultiSellChoose {
     pub list_id: i32,
     pub entry_id: i32,
@@ -110,8 +99,7 @@ impl MultiSellChoose {
     }
 }
 
-/// CT_0 `RequestDropItem` (`ddddd`): item object id, count, and the requested
-/// drop location.
+/// Drops an item (0x12): object id, count and the point where it should lie.
 pub struct RequestDropItem {
     pub object_id: i32,
     pub count: i64,

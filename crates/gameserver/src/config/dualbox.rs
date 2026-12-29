@@ -1,13 +1,4 @@
-//! `Custom/DualboxCheck.ini` — port of the `DUALBOX_CHECK_CONFIG_FILE` block of
-//! `Config.java`, read by Java's `AntiFeedManager` to cap how many characters
-//! from one IP may take part in a thing at once.
-//!
-//! None of the three caps has a consumer yet (the only event that read the
-//! event cap was TvT, which is custom and not ported). They are carried
-//! because the whitelist below is shared by all three, the keys are cheap to
-//! read, and
-//! because a missing key silently falling back to a code default is the
-//! failure mode that bit the deploy once already.
+//! `Custom/DualboxCheck.ini`: how many characters may play from one IP address.
 
 use std::collections::HashMap;
 
@@ -20,14 +11,10 @@ pub struct DualboxConfig {
     /// `DualboxCheckMaxPlayersPerIP` — characters per IP allowed in game at
     /// once (0 here: unlimited). Read at character select.
     pub max_players_per_ip: i32,
-    /// `DualboxCheckMaxL2EventParticipantsPerIP` (**1** here) — participants per
-    /// IP in an event. No consumer yet. `0` means unlimited,
-    /// and Java skips the check entirely at 0 rather than treating it as a cap.
+    /// The most participants per address in an event. 0 means no limit. No event uses it.
     pub max_event_participants_per_ip: i32,
-    /// `DualboxCheckWhitelist` — `address,extra;address,extra…`, an *additional*
-    /// allowance per address on top of every cap above. Java hashes the resolved
-    /// `InetAddress`; the port keys by the literal string, which is equivalent
-    /// for the numeric forms this file uses and avoids a DNS lookup at boot.
+    /// `address,extra;address,extra…`: addresses that may have more characters than the
+    /// limit, and how many more.
     pub whitelist: HashMap<String, i32>,
 }
 
@@ -45,15 +32,13 @@ impl DualboxConfig {
         }
     }
 
-    /// The event cap for one address: the global limit plus the whitelist's
-    /// extra allowance (Java `max + DUALBOX_CHECK_WHITELIST.getOrDefault(…, 0)`).
+    /// The event limit for one address, with its extra allowance.
     pub fn event_limit_for(&self, ip: &str) -> i32 {
         self.max_event_participants_per_ip + self.whitelist.get(ip).copied().unwrap_or(0)
     }
 }
 
-/// `address,extra;address,extra…` — Java splits on `;` then `,`, warns on a
-/// malformed entry and skips it rather than failing the whole load.
+/// Malformed entries are skipped with a warning.
 fn parse_whitelist(raw: &str) -> HashMap<String, i32> {
     let mut out = HashMap::new();
     for entry in raw.split(';') {
@@ -87,7 +72,6 @@ mod tests {
         assert!(!wl.contains_key("10.0.0.6"), "non-numeric count → skipped");
     }
 
-    /// The whitelist adds *on top of* the global cap (Java `max + extra`).
     #[test]
     fn the_whitelist_raises_the_event_cap_for_one_address() {
         let cfg = DualboxConfig {

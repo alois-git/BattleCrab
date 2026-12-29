@@ -1,5 +1,4 @@
-//! HP/MP/CP restore effects and the party HP rebalance — the vitals half of
-//! the instant-effect match.
+//! Effects that restore HP, MP and CP.
 
 use super::broadcast_vitals;
 use super::caster_display_name;
@@ -12,14 +11,8 @@ use crate::model::skill::Skill;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// `effected.getStat().getValue(Stat.MANA_CHARGE, amount)` — the recipient's
-/// recharge bonus. Java's two-arg `getValue` is `mul * baseValue + add`, so
-/// Higher Mana Gain 285 (`mode=DIFF`, +22..81 by level) is a flat addition.
-///
-/// The order was already right here; routing it through
-/// [`crate::model::stat_finalize::finalize`] (which *is* `Stat.defaultValue`) rather than
-/// respelling it also picks up the `//setparam` fixed-value short-circuit that
-/// `getValue` checks first and this function did not.
+/// How much MP a recharge gives this target, with its bonuses such as Higher Mana Gain
+/// (285).
 pub(crate) fn mana_charge_of(world: &World, target_oid: i32, amount: f64) -> f64 {
     use crate::model::stats::Stat;
     let Some(mods) = world.objects.get_component::<StatModifiers>(&target_oid) else {
@@ -28,14 +21,9 @@ pub(crate) fn mana_charge_of(world: &World, target_oid: i32, amount: f64) -> f64
     crate::model::stat_finalize::finalize(mods, Stat::ManaCharge, amount)
 }
 
-/// `ManaHealByLevel`'s recharge penalty: a target more than 5 levels above the
-/// skill's `magicLevel` gets progressively less, and 15+ levels above gets
-/// **nothing at all**.
-///
-/// Java writes it as an `if/else if` ladder from `levelDiff == 6` (×0.9) down
-/// to `== 14` (×0.1) with `>= 15` → 0; that is exactly `1 - (diff - 5)/10`
-/// over the ladder's range, so it collapses to arithmetic here rather than
-/// nine branches. A gap of 5 or less is unpenalised.
+/// A recharge gives less to targets far above the magic level of the skill. Up to 5 levels
+/// above cost nothing, each further level costs 10 %, and from 15 levels on nothing is
+/// left.
 pub(crate) fn recharge_level_penalty(target_level: i32, skill_magic_level: i32) -> f64 {
     let diff = target_level - skill_magic_level;
     if diff <= 5 {
@@ -47,25 +35,16 @@ pub(crate) fn recharge_level_penalty(target_level: i32, skill_magic_level: i32) 
     1.0 - ((diff - 5) as f64 / 10.0)
 }
 
-/// The tail every MP-restore handler shares: the dead / `isMpBlocked` gate, the
-/// overheal clamp, the write, `broadcastStatusUpdate`, and the self-vs-other
-/// system message.
-///
-/// Java clamps against `getMaxRecoverableMp()` (`MAX_RECOVERABLE_MP` over
-/// `maxMp`). Two skills declare `LimitMp` — Seal of Limit (1509) and Mass
-/// Restriction (11603) — but **neither is reachable**: 1509 appears on no
-/// skill tree, NPC or item, and 11603 is post-Interlude. So the stat is
-/// identity and the ceiling is plain `maxMp` here.
+/// Restores MP up to the maximum and tells both sides. It does nothing for the dead, for
+/// doors or when the MP are blocked.
 pub(crate) fn restore_mp(world: &mut World, caster_oid: i32, target_oid: i32, amount: f64) {
     use server_packets::{SmParam, sm_ids};
-    // `effected.isDead() || effected.isDoor() || effected.isMpBlocked()`.
     if helpers::is_dead(world, target_oid) {
         return;
     }
     if crate::game_loop::abnormal::is_mp_blocked(world, target_oid) {
         return;
     }
-    // "Prevents overheal and negative amount".
     let restored = {
         let Some(v) = world.objects.get_component_mut::<Vitals>(&target_oid) else {
             return;
@@ -80,7 +59,7 @@ pub(crate) fn restore_mp(world: &mut World, caster_oid: i32, target_oid: i32, am
     if restored != 0.0 {
         broadcast_vitals(world, target_oid);
     }
-    // Java sends the message even when the amount rounded to nothing.
+    // The message is sent even when nothing was restored.
     if let Some(cid) = helpers::client_for_player(world, target_oid) {
         let pkt = if caster_oid != target_oid {
             server_packets::system_message_with(
@@ -100,19 +79,9 @@ pub(crate) fn restore_mp(world: &mut World, caster_oid: i32, target_oid: i32, am
     }
 }
 
-/// `RebalanceHP.instant` — Balance Life (1043).
-///
-/// Two passes over the same set: sum `maxHp` and `curHp` across every living
-/// party member in `affect_range` (plus their pet and servitors), then set each
-/// of them to `maxHp * (sumCur / sumMax)`. Java bails outright when the caster
-/// is not a player, and does nothing at all when there is no party — an
-/// unpartied cast is wasted, which is *not* the "party of one" reading every
-/// other party-scoped effect uses.
-///
-/// The heal direction matters: only a member whose HP goes **up** is clamped by
-/// `MAX_RECOVERABLE_HP` (and a member already above that ceiling keeps what
-/// they have rather than being pulled down to it). A member who loses HP is
-/// written unconditionally — the ceiling guards heals, not the redistribution.
+/// Balance Life (1043): gives every living party member in range, with their pets and
+/// servitors, the same percentage of HP. The total stays the same. Without a party nothing
+/// happens.
 pub(crate) fn rebalance_party_hp(world: &mut World, caster_oid: i32, skill: &Skill) {
     if !world
         .objects
@@ -121,7 +90,6 @@ pub(crate) fn rebalance_party_hp(world: &mut World, caster_oid: i32, skill: &Ski
         return;
     }
     let Some(members) = crate::game_loop::party::party_members(world, caster_oid) else {
-        // No party: Java's `if (party != null)` guard skips the whole effect.
         return;
     };
     let Some(origin) = maybe_position(world, caster_oid) else {
@@ -129,18 +97,14 @@ pub(crate) fn rebalance_party_hp(world: &mut World, caster_oid: i32, skill: &Ski
     };
     let range = skill.affect_range;
     let in_range = |world: &World, oid: i32| -> bool {
-        // `Util.checkIfInRange(range, effector, target, true)` — 3D, and a
-        // range of 0 means "no distance filter" the same way the affect
-        // helpers read it.
+        // A range of 0 means no limit.
         if range <= 0 {
             return true;
         }
         crate::geo::distance::within_3d_xyz(world, oid, origin.x, origin.y, origin.z, range as f64)
     };
 
-    // Every creature the effect touches: each member, then their pet and
-    // servitor. Java walks all three lists twice; collecting once keeps the
-    // two passes over exactly the same set.
+    // Every member with their pet and servitor.
     let mut touched: Vec<i32> = Vec::new();
     for member in &members {
         for oid in std::iter::once(*member)
@@ -184,19 +148,17 @@ pub(crate) fn rebalance_party_hp(world: &mut World, caster_oid: i32, skill: &Ski
     }
 }
 
-/// Which of the MP-restore family computed the amount — four Java handlers,
-/// four amount formulas, one shared apply path (`restore_mp`).
+/// How a skill computes the MP it restores.
 pub(crate) enum ManaHealKind {
     Flat,
     ByLevel,
     Percent,
 }
 
-/// Recharge bonuses add at most 70 % to the power, as on the official C4 server
-/// (0x7abdc0). CT_0 has no limit.
+/// Recharge bonuses add at most 70 % to the power, as on the official C4 server.
 const MAX_RECHARGE_WITH_BONUSES: f64 = 1.7;
 
-/// The `ManaHeal`/`ManaHealByLevel`/`ManaHealPercent` amount formulas.
+/// The MP that a mana heal gives.
 pub(crate) fn mana_heal(
     world: &mut World,
     caster_oid: i32,
@@ -211,16 +173,11 @@ pub(crate) fn mana_heal(
         .map(|v| v.max_mp as f64)
         .unwrap_or(0.0);
     let amount = match kind {
-        // `ManaHealPercent`: a straight share of the pool. Java special-cases
-        // `power == 100` to the full pool, which is the same number the
-        // multiply gives — kept as one branch.
+        // A percentage of the maximum MP.
         ManaHealKind::Percent => (max_mp * power) / 100.0,
-        // `ManaHeal`: flat power, then the recipient's `MANA_CHARGE`. Java
-        // skips that for a *static* skill; no skill in this family is static,
-        // so it always applies.
+        // The power plus the target's recharge bonus.
         ManaHealKind::Flat => mana_charge_of(world, target_oid, power),
-        // `ManaHealByLevel`: `MANA_CHARGE` first, *then* the level-gap
-        // penalty.
+        // Mana Charge counts first, then the penalty for the level difference.
         ManaHealKind::ByLevel => {
             let charged =
                 mana_charge_of(world, target_oid, power).min(power * MAX_RECHARGE_WITH_BONUSES);
@@ -231,7 +188,7 @@ pub(crate) fn mana_heal(
     restore_mp(world, caster_oid, target_oid, amount);
 }
 
-/// Java's `Mp` handler: `amount`, flat or as a share of max MP.
+/// Restores a fixed amount of MP or a percentage of the maximum.
 pub(crate) fn mp_restore(
     world: &mut World,
     caster_oid: i32,
@@ -252,17 +209,13 @@ pub(crate) fn mp_restore(
     restore_mp(world, caster_oid, target_oid, amount);
 }
 
-/// `HpByLevel.instant` — heals the **effector**. Life Scavenge (46) and
-/// Corpse Life Drain (1151) drain a corpse to top the *caster* up, so the
-/// target is only the corpse being consumed.
+/// Heals the caster. Life Scavenge (46) and Corpse Life Drain (1151) use the target only as
+/// a corpse.
 pub(crate) fn hp_by_level(world: &mut World, caster_oid: i32, power: f64) {
     use server_packets::{SmParam, sm_ids};
     let Some(v) = world.objects.get_component::<Vitals>(&caster_oid).copied() else {
         return;
     };
-    // Java clamps to `getMaxHp()` here, **not** to `getMaxRecoverableHp()` —
-    // the one heal in this family that ignores the recoverable cap. Ported as
-    // written.
     let restored = ((v.cur_hp + power).min(v.max_hp as f64) - v.cur_hp).trunc();
     if restored <= 0.0 {
         return;
@@ -280,26 +233,8 @@ pub(crate) fn hp_by_level(world: &mut World, caster_oid: i32, power: f64) {
     broadcast_vitals(world, caster_oid);
 }
 
-/// `Cp.instant` — an immediate CP change:
-///
-/// ```java
-/// if (effected.isDead() || effected.isDoor() || effected.isHpBlocked()) return;
-/// …
-/// case DIFF: amount = Math.min(basicAmount, Math.max(0, effected.getMaxRecoverableCp() - effected.getCurrentCp())); break;
-/// case PER:  amount = Math.min((effected.getMaxCp() * basicAmount) / 100, Math.max(0, effected.getMaxRecoverableCp() - effected.getCurrentCp())); break;
-/// ```
-///
-/// Two details this shares with its neighbour [`super::instant::cp_heal_percent`],
-/// and used not to. The headroom is **`getMaxRecoverableCp()`**, not `getMaxCp()`
-/// — `LimitCp`'s learnable carriers, Noblesse Harmony (1326) and Noblesse
-/// Symphony (1327), cap it at 60 %, so under either aura a CP potion has to stop
-/// where the aura says. And the three-way bail is Java's, `isHpBlocked` included
-/// (not a typo on Java's part: the *CP* effect reads the *HP* block).
-///
-/// Note the `PER` arm reads plain `getMaxCp()` for the *size* of the gain and
-/// the recoverable ceiling only for the *headroom* — the two are deliberately
-/// different reads, so a capped target still computes its percentage off the
-/// full pool.
+/// Gives CP: a fixed amount or a percentage of the maximum CP. It does nothing for the
+/// dead, for doors or when the HP are protected.
 pub(crate) fn cp(world: &mut World, target_oid: i32, amount: f64, percent: bool) {
     if crate::game_loop::helpers::is_dead(world, target_oid)
         || world

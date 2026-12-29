@@ -1,5 +1,4 @@
-//! Signs of Revolt (646) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00646_SignsOfRevolt/Q00646_SignsOfRevolt.java`.
+//! Quest 646: Signs of Revolt.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -88,7 +87,11 @@ impl QuestScript for Q00646SignsOfRevolt {
         if !ctx.has_qs() {
             return Some(htmltext);
         }
-        let reward = event.parse::<usize>().ok().and_then(|i| REWARDS.get(i)).copied();
+        let reward = event
+            .parse::<usize>()
+            .ok()
+            .and_then(|i| REWARDS.get(i))
+            .copied();
         if event == "32016-03.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
             ctx.start_quest();
         } else if let Some((item, count)) = reward
@@ -106,7 +109,14 @@ impl QuestScript for Q00646SignsOfRevolt {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "32016-02.htm" } else { "32016-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "32016-02.htm"
+                } else {
+                    "32016-01.htm"
+                }
+                .into()
+            }
             state::STARTED => match ctx.cond() {
                 1 => htmltext = "32016-04.htm".into(),
                 2 => htmltext = "32016-05.htm".into(),

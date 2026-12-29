@@ -1,5 +1,4 @@
-//! Orc Subjugation (263) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00263_OrcSubjugation/Q00263_OrcSubjugation.java`.
+//! Quest 263: Orc Subjugation.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -96,7 +95,14 @@ impl QuestScript for Q00263OrcSubjugation {
             return;
         }
         if ctx.roll_bool() {
-            ctx.give_items(if ctx.npc_id == 20385 { ORC_AMULET } else { ORC_NECKLACE }, 1);
+            ctx.give_items(
+                if ctx.npc_id == 20385 {
+                    ORC_AMULET
+                } else {
+                    ORC_NECKLACE
+                },
+                1,
+            );
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }
     }

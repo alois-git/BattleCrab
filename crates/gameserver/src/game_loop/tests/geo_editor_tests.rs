@@ -1,8 +1,5 @@
-//! `AdminGeodata`'s editor half — the heading-rotated cell panels
-//! (`//geoedit`, `//ge`), the NSWE edits their buttons fire (long forms and
-//! Java's `//en`/`//dn`/… aliases), the region export (`//geosave`) and
-//! `AdminPathNode`'s `//path_find`. Driven end-to-end through the `//command`
-//! bar against the real dist htmls.
+//! The geodata editor of the GM: the cell panels, the edits by their buttons, `//geosave`
+//! and `//path_find`.
 
 use super::*;
 
@@ -25,7 +22,7 @@ fn install_region(world: &mut World) {
         );
 }
 
-/// A GM with geodata under them and the dist htmls reachable.
+/// A GM on geodata, with the real html files.
 fn geo_world(heading: i32) -> (World, UnboundedReceiver<bytes::Bytes>, (i32, i32)) {
     let (mut world, ..) = admin_world();
     world.data.root = DIST.to_string();
@@ -62,9 +59,8 @@ fn board_html(pkts: &[Vec<u8>]) -> String {
         .collect()
 }
 
-/// **`//geoedit` resolves every button to a real geo cell.** Java replaces the
-/// `xy_dx_dy` / `bg_dx_dy` tokens of `geoedit.htm` in place, so a leftover
-/// token means that button would edit nothing.
+/// Each token in `geoedit.htm` must be replaced, because its button would do nothing
+/// otherwise.
 #[test]
 fn geoedit_panel_resolves_every_cell_button() {
     let (mut world, mut rx, (gx, gy)) = geo_world(0);
@@ -97,12 +93,8 @@ fn geoedit_panel_resolves_every_cell_button() {
     );
 }
 
-/// The `(screen dx, dy) → (geoX, geoY)` map of a rendered `//geoedit` panel.
-/// The file's buttons carry their `xy_dx_dy` tokens in a fixed document order,
-/// so zipping that order with the rendered values says which cell each *slot*
-/// addresses — the thing the heading rotation actually decides. (Asserting
-/// that a cell appears *somewhere* proves nothing: all 209 buttons resolve to
-/// the same set of cells whatever the rotation.)
+/// Tells which cell each button of a `//geoedit` panel edits. The buttons always come in
+/// the same order, and the heading of the GM decides which cell belongs to which button.
 fn slot_cells(rendered: &str) -> std::collections::HashMap<(i32, i32), (i32, i32)> {
     let raw = crate::data::htm_cache::read_htm(format!("{DIST}data/html/admin/geoedit.htm"))
         .expect("geoedit.htm");
@@ -124,9 +116,8 @@ fn slot_cells(rendered: &str) -> std::collections::HashMap<(i32, i32), (i32, i32
     slots.into_iter().zip(cells).collect()
 }
 
-/// **The grid follows the GM's heading.** Java rotates world offsets into
-/// screen offsets so "up" is always the way the GM faces; facing east, the
-/// button one row up addresses the cell to the *east*, not the north.
+/// The top of the panel is always the direction in which the GM looks. When he looks east,
+/// the button above the middle is the cell to the east.
 #[test]
 fn geoedit_panel_rotates_with_heading() {
     let (mut world, mut rx, (gx, gy)) = geo_world(0);
@@ -134,7 +125,7 @@ fn geoedit_panel_rotates_with_heading() {
     on_packet(&mut world, 1, build_admin("geoedit"));
     let facing_north = board_html(&drain(&mut rx));
 
-    // Heading 16384 = due east (Java's `getPlayerDirection` == 1).
+    // 16384 is east.
     world
         .objects
         .get_component_mut::<Position>(&7970)
@@ -162,18 +153,14 @@ fn geoedit_panel_rotates_with_heading() {
         (gx, gy + 1),
         "and the slot right of centre is the cell to the south"
     );
-    // CT_0's dist/game/data/html/admin/geoedit.htm writes the top letter as
-    // `<font color="CDB67F">%N%</font>`, with no padding spaces.
     assert!(
         facing_north.contains("\">N</font>") && facing_east.contains("\">E</font>"),
         "the compass letter at the top of the grid is the way the GM faces"
     );
 }
 
-/// **The cell panel offers the inverse of the current state, and its buttons
-/// work.** An open side gets the *disable* alias; after firing it the edit is
-/// live in the engine and the panel comes back showing the *enable* alias —
-/// Java's `admin_ge` re-open at the end of every short-alias edit.
+/// A side that is open gets a button to close it. After the click the panel opens again and
+/// shows the opposite button.
 #[test]
 fn cell_panel_buttons_edit_and_reopen() {
     let (mut world, mut rx, (gx, gy)) = geo_world(0);
@@ -204,9 +191,8 @@ fn cell_panel_buttons_edit_and_reopen() {
     );
 }
 
-/// **The long forms edit the GM's own cell and report in text.** Java only
-/// re-opens the panel for the short aliases (`!actualCommand.contains("geo")`),
-/// so `//geodisablenorth` typed in the command bar stays a chat-level tool.
+/// The long commands edit the cell under the GM and answer in the chat. Only the short ones
+/// open the panel again.
 #[test]
 fn long_form_edits_own_cell_without_the_panel() {
     let (mut world, mut rx, (gx, gy)) = geo_world(0);
@@ -228,7 +214,7 @@ fn long_form_edits_own_cell_without_the_panel() {
         "the edit is reported in chat"
     );
 
-    // And it takes an explicit cell like Java's optional geoX/geoY pair.
+    // A cell can also be given by its coordinates.
     on_packet(
         &mut world,
         1,
@@ -242,10 +228,8 @@ fn long_form_edits_own_cell_without_the_panel() {
     );
 }
 
-/// **`//geosave` writes a real region file with the runtime edits in it.**
-/// Java mutates its blocks and dumps them; here the edits live in the engine's
-/// override map, so the proof is reloading the written file and finding the
-/// edit — and finding the untouched cells unchanged.
+/// The edits are kept apart from the loaded geodata, so the test loads the written file
+/// again to find them.
 #[test]
 fn geosave_writes_the_edited_region() {
     let (mut world, mut rx, (gx, gy)) = geo_world(0);
@@ -278,8 +262,7 @@ fn geosave_writes_the_edited_region() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// **`//path_find` dumps the route the cell pathfinder returns**, and answers
-/// Java's two refusals: no target, and pathfinding switched off in
+/// The command refuses when there is no target or when path finding is off in
 /// `GeoEngine.ini`.
 #[test]
 fn path_find_reports_route_target_and_config() {

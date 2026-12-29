@@ -1,6 +1,5 @@
-//! Ground-item packets (CT_0 layouts): `SpawnItem` (an item already lying in
-//! view when you enter its region), `DropItem` (a fresh drop, with the toss
-//! animation from a dropper), and `GetItem` (the pickup animation).
+//! Packets for items on the ground: an item that already lies there, a new one with the
+//! animation of dropping it, and the animation of picking one up.
 
 use commons::network::PacketWriter;
 
@@ -23,8 +22,7 @@ fn clamp_count(count: i64) -> i32 {
     count.clamp(0, i32::MAX as i64) as i32
 }
 
-/// `serverpackets/SpawnItem` — the item is already on the ground; no toss
-/// animation.
+/// An item already lies on the ground (0x0B). It appears without an animation.
 pub fn spawn_item(it: &GroundItemView) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SPAWN_ITEM);
@@ -39,7 +37,7 @@ pub fn spawn_item(it: &GroundItemView) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `serverpackets/DropItem` — a fresh drop tossed from `dropper_object_id`.
+/// A creature drops an item (0x0C), with an animation.
 pub fn drop_item(dropper_object_id: i32, it: &GroundItemView) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::DROP_ITEM);
@@ -55,7 +53,7 @@ pub fn drop_item(dropper_object_id: i32, it: &GroundItemView) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `serverpackets/GetItem` — `player_object_id` picks up the item at (x,y,z).
+/// A player picks up an item at (x, y, z) (0x0D).
 pub fn get_item(player_object_id: i32, item_object_id: i32, x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::GET_ITEM);

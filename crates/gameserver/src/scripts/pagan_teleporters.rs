@@ -1,9 +1,8 @@
-//! `ai/areas/PaganTemple/PaganTeleporters` — the mark-gated doors into the
-//! Pagan Temple and the Triol's Mirrors that teleport deeper in.
+//! The doors into the Pagan Temple and the Triol's Mirrors that teleport deeper into it.
 //!
-//! Outside gatekeepers (32034/32036) demand a Visitor's/Pagan's Mark; the
-//! inside pair (32035/32037) always open the way back out. Every open closes
-//! itself 10 s later. The mirrors (32039/32040) teleport on first talk.
+//! The gatekeepers outside (32034, 32036) ask for a Visitor's or Pagan's Mark. Those inside
+//! (32035, 32037) always open the way out. Every door closes after 10 seconds. The mirrors
+//! (32039, 32040) teleport on the first talk.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -21,11 +20,8 @@ const PAGANS_MARK: i32 = 8067;
 const OUTER_DOOR: i32 = 19_160_001;
 const INNER_DOORS: [i32; 2] = [19_160_010, 19_160_011];
 
-/// Java's `Close_Door*` timers: 10 s.
 const CLOSE_TICKS: u64 = 100;
 
-/// Every NPC this script owns — Java registers the same set through both
-/// `addStartNpc` and `addTalkId`.
 const NPCS: [i32; 6] = [
     GATEKEEPER_OUTER_IN,
     GATEKEEPER_OUTER_OUT,
@@ -93,7 +89,7 @@ impl QuestScript for PaganTeleporters {
     }
 
     fn on_first_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        // The mirrors teleport on the first click — no chat window at all.
+        // The mirrors teleport on the first click and have no chat window.
         match ctx.npc_id {
             TRIOLS_MIRROR_1 => ctx.teleport_to(-12766, -35840, -10856),
             TRIOLS_MIRROR_2 => ctx.teleport_to(36640, -51218, 718),

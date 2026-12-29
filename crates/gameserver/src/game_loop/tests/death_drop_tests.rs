@@ -1,5 +1,4 @@
-//! Death item drops (G20): the karma penalty for dying as a PK, and the
-//! gentler drop a monster kill can cause.
+//! Items dropped on death: many for a PK, and few for a player killed by a monster.
 
 use super::*;
 
@@ -126,7 +125,7 @@ fn kill_by_player(world: &mut World) {
 
 // ---------------------------------------------------------------------------
 
-/// A repeat **PK** killed by another player scatters their inventory.
+/// A PK who is killed by another player drops items.
 #[test]
 fn pk_killed_by_player_drops_items() {
     let (mut world, _db, _l) = drop_world();
@@ -146,8 +145,7 @@ fn pk_killed_by_player_drops_items() {
     assert_eq!(ground_item_count(&world), 2, "and it is on the ground");
 }
 
-/// A **clean** player killed by a player drops nothing — this is a karma
-/// penalty, not general looting.
+/// Only a PK drops items when a player makes the kill.
 #[test]
 fn clean_player_killed_by_player_drops_nothing() {
     let (mut world, _db, _l) = drop_world();
@@ -199,7 +197,11 @@ fn a_monster_kill_costs_items_only_when_configured() {
                 crate::config::rates::RatesConfig::default().monster_kill_death_drops;
         }
         let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
-        world.objects.get_component_mut::<Player>(&VICTIM).unwrap().level = level;
+        world
+            .objects
+            .get_component_mut::<Player>(&VICTIM)
+            .unwrap()
+            .level = level;
         add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
         register_loot(&mut world, 2);
         give(&mut world, VICTIM, LOOT_ITEM, 1, 0x6000_0000);
@@ -224,7 +226,11 @@ fn a_red_player_loses_items_at_a_monster_kill_too() {
         add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
         register_loot(&mut world, 2);
         pk_victim(&mut world, 2);
-        world.objects.get_component_mut::<Player>(&VICTIM).unwrap().karma = karma;
+        world
+            .objects
+            .get_component_mut::<Player>(&VICTIM)
+            .unwrap()
+            .karma = karma;
 
         crate::game_loop::death::player_do_die(&mut world, VICTIM, NPC_OID);
 
@@ -256,7 +262,10 @@ fn a_lucky_newbie_loses_nothing_to_a_monster() {
         .get_component_mut::<Player>(&VICTIM)
         .unwrap()
         .level = 9;
-    let book = world.objects.get_component_mut::<SkillBook>(&VICTIM).unwrap();
+    let book = world
+        .objects
+        .get_component_mut::<SkillBook>(&VICTIM)
+        .unwrap();
     book.0.insert(194, 1);
     add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
     register_loot(&mut world, 1);
@@ -323,9 +332,6 @@ fn adena_and_quest_items_never_drop() {
     assert_eq!(inventory_len(&world, VICTIM), 2);
 }
 
-/// Items the datapack marks `is_dropable="false"` — the bound reward boxes such
-/// as *Mage Class Equipment Set (10-day)* (15195) — survive a PK death, and so
-/// do time-limited items. Java filters both in `Player.onDieDropItem`.
 #[test]
 fn bound_and_time_limited_items_never_drop() {
     let (mut world, _db, _l) = drop_world();
@@ -398,26 +404,15 @@ fn a_kill_by_a_player_in_an_arena_costs_nothing() {
     }
 }
 
-/// **A shadow item never drops on death.** Java's filter is `isShadowItem() ||
-/// isTimeLimitedItem() || !isDropable() || ADENA || TYPE2_QUEST`, and this port
-/// implemented every leg *except* the first — so a Shadow weapon scattered on a
-/// karma death where retail keeps it. 295 shadow items are reachable on this
-/// chronicle.
-///
-/// The half that makes this more than a one-line filter: `isShadowItem()` is
-/// `_mana >= 0` on the **item instance**, not a template property. Two copies
-/// of the same item id can differ, which is why the test gives the victim two
-/// stacks of one id and expects exactly the un-manaed one to fall.
+/// Whether an item is a shadow item depends on the single item and not on its id. Of two
+/// items with the same id, only the normal one drops.
 #[test]
 fn a_shadow_item_is_never_dropped_on_death() {
     let (mut world, _db, _l) = drop_world();
     let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
     let _k = ingame_caster(&mut world, KILLER_CID, KILLER, 50, 0);
     pk_victim(&mut world, 0);
-    // A **non-stackable** template, like every real shadow item (they are
-    // weapons and armour): two `give`s must yield two instances, not one
-    // stack of two, or the instance-vs-template distinction this test exists
-    // to prove cannot be set up at all.
+    // Shadow items do not stack, so this template must not either. Two items must stay two.
     {
         let mut t = crate::data::item_data::template::ItemTemplate {
             item_id: LOOT_ITEM,
@@ -457,10 +452,8 @@ fn a_shadow_item_is_never_dropped_on_death() {
     );
 }
 
-/// **The instance picked to drop is the one that drops.** The victim holds two
-/// copies of one item id: a +0 shadow copy (never dropped) listed first, and a
-/// +10 copy that is picked. Taking the drop by item id used to delete the +0
-/// copy and put a +10 on the ground while the victim kept their +10.
+/// The victim has a +0 shadow item and a +10 item with the same id. The +10 one is dropped,
+/// so it must also be the one that leaves the inventory.
 #[test]
 fn a_pk_drop_removes_the_dropped_instance_itself() {
     let (mut world, _db, _l) = drop_world();

@@ -4,10 +4,7 @@
 
 use super::*;
 
-/// The `create_clan` bypass: Java's guard matrix (SM ids in `ClanTable.
-/// createClan` order), then the success path — clan registered + persisted,
-/// leader flags/privileges set, the pledge-window packet trio + SM 189, and
-/// duplicate-name/already-in-clan rejects afterward.
+/// Checks each refusal in order, then the created clan, then the refusals for a second one.
 #[test]
 fn clan_create_guards_and_success() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -16,7 +13,11 @@ fn clan_create_guards_and_success() {
     drain_db(&mut db_rx);
 
     let create = |world: &mut World, client: u32, name: &str| {
-        bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script ClanMaster create_clan {name}"));
+        bypass_from_open_page(
+            world,
+            client,
+            &format!("npc_{NPC_OID}_Script ClanMaster create_clan {name}"),
+        );
     };
 
     // No name typed.
@@ -207,8 +208,7 @@ fn clan_roster_notifications_and_chat() {
     let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let mut b_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);
 
-    // A clan with A (leader, online) and B — installed directly; invites
-    // are deferred past G11.
+    // A clan with the leader A and the member B, both online.
     let clan_id = 5000;
     world.clans.insert(
         clan_id,
@@ -234,7 +234,6 @@ fn clan_roster_notifications_and_chat() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     for oid in [3001, 3002] {
@@ -278,7 +277,6 @@ fn clan_roster_notifications_and_chat() {
             .any(|p| p[0] == server_packets::opcodes::CREATURE_SAY)
     );
 
-    // A clanless player gets CT_0 `ChatClan`'s literal "You are not in a clan.".
     let mut c_rx = ingame_player(&mut world, 3, 3003, 0, 0, 0);
     chat::handle_say2(
         &mut world,
@@ -309,8 +307,7 @@ fn oust_body(name: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Invite guards (Java `checkClanJoinCondition` order), decline, and the full
-/// accept burst: JoinPledge + roster + info/count broadcasts + SMs + persistence.
+/// Checks each refusal in order, then a declined and an accepted invitation.
 #[test]
 fn clan_invite_guards_decline_and_accept() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -685,8 +682,6 @@ fn clan_dissolve_and_recover() {
     );
 }
 
-// --- G18 slice 2: clan level-up + pledge skill learning ---
-
 /// The delegated leader transfer: stamp + persist + confirmation htmls;
 /// a second request answers in-progress; cancel zeroes the stamp.
 #[test]
@@ -754,14 +749,7 @@ fn delegated_leader_transfer() {
     assert_eq!(world.clans[&5000].new_leader_id, 0);
 }
 
-// --- G18 slice 4: clan wars ---
-
-/// `Clan.removeClanMember`: `if (!player.isNoble()) player.setTitle("")`.
-///
-/// A noble's title is their own standing, not the clan's, so it outlives the
-/// clan. The single-member leave path already honoured this; the **dissolve**
-/// path stripped every ex-member's title unconditionally, which is what this
-/// pins — both directions in one test so a blanket "never clear" would fail too.
+/// A noble keeps the title when the clan is dissolved. Everyone else loses it.
 #[test]
 fn dissolving_a_clan_spares_a_nobles_title() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -791,16 +779,10 @@ fn dissolving_a_clan_spares_a_nobles_title() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Castle circlets (G24) — `CastleManager.removeCirclet`
-// ---------------------------------------------------------------------------
-
-/// Gludio's circlet, from Java's `_castleCirclets` table (index 1).
+/// The circlet of Gludio.
 const GLUDIO_CIRCLET: i32 = 6838;
 
-/// **Leaving a castle-owning clan costs you the circlet** (Java
-/// `Clan.removeClanMember` → `removeCirclet(exMember, getCastleId())`, gated on
-/// `RemoveCastleCirclets`).
+/// Applies if `RemoveCastleCirclets` is on.
 #[test]
 fn leaving_a_castle_owning_clan_takes_the_circlet() {
     use crate::game_loop::siege::treasury::circlet_of;
@@ -835,8 +817,6 @@ fn leaving_a_castle_owning_clan_takes_the_circlet() {
     );
 }
 
-/// **With `RemoveCastleCirclets` off, the circlet stays** — Java gates both
-/// call sites on that flag, so an operator can let members keep them.
 #[test]
 fn the_circlet_survives_when_the_config_says_so() {
     let (mut world, ..) = quest_test_world();
@@ -861,13 +841,11 @@ fn the_circlet_survives_when_the_config_says_so() {
     );
 }
 
-/// A clan with **no** castle has id 0, which maps to "no circlet" — so an
-/// ordinary clan leaver keeps whatever headgear they own.
 #[test]
 fn a_castleless_clan_takes_nothing() {
     use crate::game_loop::siege::treasury::circlet_of;
     assert_eq!(circlet_of(0), 0, "no castle, no circlet");
-    assert_eq!(circlet_of(10), 0, "out of range, as Java's bounds check is");
+    assert_eq!(circlet_of(10), 0, "out of range");
     // The nine real castles all map to a distinct item.
     let ids: Vec<i32> = (1..=9).map(circlet_of).collect();
     assert!(ids.iter().all(|&i| i != 0), "every castle has one: {ids:?}");
@@ -901,6 +879,5 @@ fn castle_owning_clan(id: i32) -> Clan {
         crest_id: 0,
         crest_large_id: 0,
         ally_crest_id: 0,
-        blood_alliance_count: 0,
     }
 }

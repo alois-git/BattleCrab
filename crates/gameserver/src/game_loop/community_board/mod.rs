@@ -1,43 +1,10 @@
-//! Community board (BBS) — the runtime side of `CommunityBoardHandler` plus
-//! the `HomeBoard` handler from `dist/game/data/scripts/handlers/communityboard`.
+//! The community board. With `CustomCommunityBoard` on it shows a menu with services:
+//! healing, buffs, teleports, shops, premium, favorites and the drop
+//! search. Otherwise it shows the ordinary boards.
 //!
-//! This dist runs `CustomCommunityBoard = True`, so the live board is the
-//! custom navigation board. Ported so far:
-//!   - the board window plumbing (`RequestShowBoard` → `_bbshome`, the
-//!     `_bbs*` bypass routing, and the chunked `ShowBoard` sender);
-//!   - `HomeBoard` home rendering (`_bbshome`/`_bbstop`) with the navigation
-//!     panel injected;
-//!   - the cheap, already-portable actions: `_bbsheal`, `_bbsteleport`,
-//!     `_bbsbuff` (direct buff list);
-//!   - `_bbspremium` — buy account premium (reuses the `PremiumManager` store
-//!     also driving `//premium_*`);
-//!   - the scheme buffer (`_bbs_buff_scheme_create`/`_delete`/`_execute`),
-//!     backed by the `buffer_schemes` table + the `SchemeBufferSkills.xml`
-//!     available-buff levels;
-//!   - the `FavoriteBoard` (`_bbsgetfav`/`bbs_add_fav`/`_bbsdelfav_`) backed by
-//!     the `bbs_favorites` table, and the `HomepageBoard` (`_bbslink`) — the two
-//!     client-toolbar buttons that live outside `HomeBoard`;
-//!   - the `DropSearchBoard` (`_bbs_search_item`/`_bbs_search_drop`/
-//!     `_bbs_npc_trace`): item-name search over the drop index, the per-item
-//!     drop/spoil list at server rates, and the `RadarControl` world-map trace.
-//!
-//!   - the merchant actions (`_bbsmultisell`/`_bbsexcmultisell`/`_bbssell`)
-//!     over the multisell/buy-list systems, and `_bbsdelevel` (config-off on
-//!     this dist, ported per the config-disabled rule);
-//!   - the `_bbsteleport` 3 s skill lock (`SkillsDisabled` + a timed
-//!     re-enable) and the retail home's favorite counter.
-//!
-//! The retail boards are ported to the reference's own depth — which is
-//! shallower than their names suggest: `_bbsloc` renders the region list off
-//! the castles (its per-region detail is left unimplemented in Java
-//! itself), `_maillist`/`_bbsmemo`/`_friendlist` serve their html shells
-//! (their writes are Java TODOs too), and the home page's `%region_count%`
-//! is 0 because Java's `getRegionCount` returns 0. The one board with real
-//! machinery is the clan board: the paginated clan list, the clan home page,
-//! and the clan notice (edit / enable / disable + the `Notice Set` write),
-//! stored in `clan_notices` and popped up to members at login while enabled.
-//! All of it unreachable in production — `CustomCommunityBoard = True` never
-//! links here — ported per the config-disabled rule.
+//! Of the ordinary boards only the clan board does something: it lists the clans and holds
+//! the clan notice that members see at login. The region board is a plain list. Mail, memos
+//! and friends are empty pages.
 
 use crate::game_loop::helpers::send_message;
 use crate::game_loop::helpers::send_to_client;
@@ -45,14 +12,10 @@ use crate::network::server_packets as sp;
 use crate::world::World;
 use tracing::warn;
 
-/// `Util.sendCBHtml`'s single-packet chunk size (client reassembles 101/102/103).
+/// A longer page is split. The client puts the parts together again.
 const CHUNK: usize = 16250;
 
-/// How many buff schemes a player can save.
-const MAX_SCHEMES: usize = 5;
-
-/// Entry point for `RequestShowBoard` and every `_bbs*` bypass — port of
-/// `CommunityBoardHandler.handleParseCommand` + `HomeBoard.parseCommunityBoardCommand`.
+/// Handles `RequestShowBoard` and every `_bbs*` bypass.
 pub(crate) fn handle_parse_command(world: &mut World, client_id: u32, command: &str) {
     let Some(object_id) = world.player_oid(client_id) else {
         return;
@@ -67,9 +30,7 @@ pub(crate) fn handle_parse_command(world: &mut World, client_id: u32, command: &
         return;
     }
 
-    // `FavoriteBoard` / `HomepageBoard` / `DropSearchBoard` are their own
-    // handlers in the Java datapack (not `HomeBoard`), so they skip the combat +
-    // karma gates below.
+    // These boards also open in combat and with karma.
     match first_token(command) {
         "_bbslink" => return show_homepage(world, client_id),
         "_bbsgetfav" => return show_favorites(world, client_id, object_id),
@@ -81,8 +42,7 @@ pub(crate) fn handle_parse_command(world: &mut World, client_id: u32, command: &
         _ => {}
     }
 
-    // `HomeBoard.COMBAT_CHECK`: the custom action commands are refused while the
-    // player is busy — every clause of Java's predicate, see `is_busy`.
+    // A busy player cannot use the services.
     if is_custom_action(command) && is_busy(world, object_id) {
         send_message(
             world,
@@ -92,7 +52,6 @@ pub(crate) fn handle_parse_command(world: &mut World, client_id: u32, command: &
         return;
     }
 
-    // `HomeBoard.KARMA_CHECK`.
     if world.cfg.community_board.karma_disabled && karma(world, object_id) > 0 {
         send_message(
             world,
@@ -108,9 +67,6 @@ pub(crate) fn handle_parse_command(world: &mut World, client_id: u32, command: &
         "_bbsteleport" => do_teleport(world, client_id, object_id, command),
         "_bbsbuff" => do_buff(world, client_id, object_id, command),
         "_bbspremium" => do_premium(world, client_id, object_id, command),
-        "_bbs_buff_scheme_create" | "_bbs_buff_scheme_delete" | "_bbs_buff_scheme_execute" => {
-            do_scheme(world, client_id, object_id, command)
-        }
         // `HomeBoard`'s merchant branches: open a multisell (`_bbsmultisell`
         // full / `_bbsexcmultisell` exchange) or the sell window (`_bbssell`),
         // re-rendering the accompanying Custom page when one is named.
@@ -135,15 +91,13 @@ pub(crate) fn handle_parse_command(world: &mut World, client_id: u32, command: &
             command,
         ),
         other => {
-            warn!("CommunityBoard: unhandled/unported command [{other}] (full: [{command}]).");
+            warn!("CommunityBoard: unknown command [{other}] (full: [{command}]).");
         }
     }
 }
 
-/// Port of `CommunityBoardHandler.handleWriteCommand` — the `RequestBBSwrite`
-/// submit. Java maps `url` → a `_bbs*` write command (Topic/Region/Notice),
-/// all of which target the retail forum boards that are deferred here, so we
-/// answer Java's "not implemented yet" page for every `url`.
+/// `RequestBBSwrite`: a form on the board was sent. Only the clan notice can be written.
+/// Everything else gets the page "not implemented yet".
 pub(crate) fn handle_write_command(
     world: &mut World,
     client_id: u32,
@@ -153,11 +107,7 @@ pub(crate) fn handle_write_command(
     if !world.cfg.community_board.enabled {
         return;
     }
-    // `ClanBoard.writeCommunityBoardCommand` — "the only Write bypass that
-    // comes to this handler is `Write Notice Set _ Content Content Content`":
-    // arg1 = "Set", arg3 = the notice text. Every other write target
-    // (Topic/Post/Region/Mail/Memo) is left unimplemented in Java itself,
-    // so the not-implemented answer below IS the reference's behaviour.
+    // `args[0]` is "Set" and `args[2]` is the text of the notice.
     if url == "Notice" && args[0] == "Set" {
         let Some(object_id) = world.player_oid(client_id) else {
             return;
@@ -199,7 +149,6 @@ mod drop_search;
 mod favorites;
 mod home;
 mod merchant;
-mod scheme;
 mod util;
 
 use crate::game_loop::clans;
@@ -210,17 +159,13 @@ use favorites::{add_favorite, del_favorite, show_favorites, show_homepage};
 pub(crate) use home::open_home_for_admin;
 use home::{show_home, show_shell};
 use merchant::{do_multisell, do_sell};
-#[cfg(test)]
-pub(crate) use scheme::apply_scheme;
-use scheme::{do_scheme, render_scheme_names};
 use util::{
     account_of, charge, charge_item, finalize_custom, first_token, is_busy, is_custom_action,
     karma, read_html, serve_page,
 };
 
-/// Port of `Util.sendCBHtml`: split the html into ≤3 chunks tagged 101/102/103
-/// and send each as a `ShowBoard`. Split by char boundaries (htmls are ASCII,
-/// so this matches Java's UTF-16-length branches for the content we serve).
+/// Sends a page to the board, split into three `ShowBoard` packets with the ids 101, 102
+/// and 103.
 pub(crate) fn send_cb_html(world: &World, client_id: u32, html: &str) {
     crate::game_loop::helpers::record_html_actions(
         world,
@@ -296,7 +241,7 @@ mod tests {
             cb_content(&pkts[0]).contains("hi"),
             "html lands in the first chunk"
         );
-        // Empty continuation chunks reproduce Java's literal `null`.
+        // An unused part is sent as the text `null`.
         assert_eq!(cb_content(&pkts[1]), "102\u{0008}null");
         assert_eq!(cb_content(&pkts[2]), "103\u{0008}null");
     }

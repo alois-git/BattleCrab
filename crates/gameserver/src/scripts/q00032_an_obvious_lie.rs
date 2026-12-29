@@ -1,5 +1,4 @@
-//! An Obvious Lie (32) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00032_AnObviousLie/Q00032_AnObviousLie.java`.
+//! Quest 32: An Obvious Lie.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

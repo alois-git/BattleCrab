@@ -328,7 +328,6 @@ fn a_castle_owner_cannot_join_dusk() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
     town.world

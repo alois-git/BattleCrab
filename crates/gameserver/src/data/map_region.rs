@@ -1,20 +1,10 @@
-//! Port of `instancemanager/MapRegionManager` + `model/MapRegion`, scoped to
-//! the death→"to village" flow: map every world position to its region and
-//! hand out that region's town respawn points.
+//! The regions of the map and the points where players return to town.
 //!
-//! Java `getTeleToLocation(TOWN)` resolves the region in two steps, and both
-//! are ported here: an enclosing **`RespawnZone`** (`data/zones/respawn.xml`)
-//! wins first (its per-race `<race point=…>` names the target region — this is
-//! what pulls e.g. Elven Ruins back to Talking Island even though its coarse
-//! 32768-unit map tile is shared with Giran Harbour); only outside every
-//! RespawnZone does it fall back to the map-tile lookup (`getMapRegion`).
+//! A `RespawnZone` around the place (`data/zones/respawn.xml`) decides first and names the
+//! region for each race. The Elven Ruins, for example, lead back to Talking Island. Outside
+//! such zones the map tile decides.
 //!
-//! A player with karma gets the region's chaotic points, outside the town.
-//!
-//! Not ported: the map-region `<banned>` race redirects and the
-//! castle/fort/clan-hall teleport targets — none of those systems
-//! exist yet. (RespawnZones already carry their own per-race redirects, so the
-//! common cross-race case — a Dark Elf in Elf territory, etc. — is covered.)
+//! A player with karma appears at the region's points for outlaws, outside the town.
 
 use std::collections::HashMap;
 
@@ -28,13 +18,11 @@ use crate::data::xml;
 use crate::data::xml::attr_str;
 
 pub const MAPREGION_DIR: &str = "data/mapregion";
-/// `data/zones/respawn.xml` — the `RespawnZone` polygons consulted before the
-/// map-tile fallback.
+/// The areas that decide where a dead player returns to. They are checked before the map
+/// tile.
 pub const RESPAWN_ZONE_FILE: &str = "data/zones/respawn.xml";
 
-/// Java `MapRegionManager.DEFAULT_RESPAWN`.
 const DEFAULT_RESPAWN: &str = "talking_island_town";
-/// `MapRegionData.DEFAULT_TOWN`.
 pub const DEFAULT_TOWN_NAME: &str = "Aden Castle Town";
 
 /// On C4 a red player with this many PKs is not welcome near the starting
@@ -58,33 +46,29 @@ const STARTING_REGIONS: [&str; 11] = [
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct MapRegion {
     pub name: String,
-    /// `town`: the town a spawn announcement names (`getClosestTownName`).
+    /// The town that announcements name.
     pub town: String,
-    /// `locId`: the client "Current location: … (near X)" system-message id
-    /// for this region (`MapRegion.getLocId`, the `/loc` user command). 0
-    /// when the XML has none.
+    /// The number of the system message for `/loc`, such as "Current location: … (near
+    /// Gludin)". 0 if the file has none.
     pub loc_id: i32,
-    /// `bbs`: the community-board region code (`MapRegion.getBbs`). This is
-    /// what Java's `MapRegionManager.getBBs(loc)` returns, and it is the
-    /// "location" a party matching room is created in and filtered by (G30).
+    /// The region's number on the community board. Party matching rooms are filtered by it.
     pub bbs: i32,
     /// Ordinary (non-chaotic, non-other) respawn points.
     pub respawn_points: Vec<(i32, i32, i32)>,
-    /// `isChaotic` points: where a player with karma restarts.
+    /// Where a player with karma appears.
     pub chaotic_points: Vec<(i32, i32, i32)>,
     /// `<map X= Y=/>` tile coordinates this region covers.
     pub tiles: Vec<(i32, i32)>,
 }
 
-/// Port of `zone/type/RespawnZone`: a polygon (+ z band) that overrides the
-/// map-tile lookup, mapping the dying player's race to a target region name
-/// (`_raceRespawnPoint`).
+/// An area that decides where a player who died there returns to town, before the map tile
+/// does. It names the region for each race.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct RespawnZone {
     #[allow(dead_code)]
     pub name: String,
     pub territory: Territory,
-    /// `<race name= point=/>`: race → target region name.
+    /// The region for each race.
     pub race_points: HashMap<Race, String>,
 }
 
@@ -94,7 +78,7 @@ pub struct MapRegionData {
     respawn_zones: Vec<RespawnZone>,
 }
 
-/// `getMapRegionX/Y`: world coordinate → 32768-unit map tile index.
+/// The map tile of a world coordinate. A tile is 32768 units wide.
 fn map_tile_x(x: i32) -> i32 {
     (x >> 15) + 9 + 11
 }
@@ -153,7 +137,7 @@ impl MapRegionData {
         }
     }
 
-    /// `getMapRegion(locX, locY)`.
+    /// The region at a point, by its map tile.
     pub fn region_at(&self, x: i32, y: i32) -> Option<&MapRegion> {
         let tile = (map_tile_x(x), map_tile_y(y));
         self.regions.iter().find(|r| r.tiles.contains(&tile))
@@ -163,12 +147,10 @@ impl MapRegionData {
         self.regions.iter().find(|r| r.name == name)
     }
 
-    /// `MapRegionManager.getBBs(loc)` — the community-board region code at a
-    /// point, falling back to the default respawn region's code exactly like
-    /// Java (`REGIONS.get(DEFAULT_RESPAWN).getBbs()`), then to 0.
-    /// Java `getClosestTownName`: the town of the region at the point.
+    /// The name of the town of this region.
     pub fn closest_town_name(&self, x: i32, y: i32) -> &str {
-        self.region_at(x, y).map_or(DEFAULT_TOWN_NAME, |r| r.town.as_str())
+        self.region_at(x, y)
+            .map_or(DEFAULT_TOWN_NAME, |r| r.town.as_str())
     }
 
     pub fn bbs_at(&self, x: i32, y: i32) -> i32 {
@@ -177,28 +159,20 @@ impl MapRegionData {
             .map_or(0, |r| r.bbs)
     }
 
-    /// `ZoneManager.getZone(loc, RespawnZone.class)`: the first RespawnZone
-    /// whose polygon and z band contain the point.
+    /// The first respawn zone that contains the point.
     fn respawn_zone_at(&self, x: i32, y: i32, z: i32) -> Option<&RespawnZone> {
         self.respawn_zones.iter().find(|zn| {
             z >= zn.territory.min_z && z <= zn.territory.max_z && zn.territory.contains_2d(x, y)
         })
     }
 
-    /// `getTeleToLocation(creature, TeleportWhereType.TOWN)` narrowed to the
-    /// no-clan path. Java resolves the region in two steps:
+    /// Where a player appears in town. A `RespawnZone` around the place names the region
+    /// for the race. Otherwise the map tile decides. Talking Island is used if neither
+    /// gives a region.
     ///
-    /// 1. an enclosing `RespawnZone` (`getRespawnPoint(race)` → region name,
-    ///    then `getRestartRegion` which itself defaults to `talking_island_town`
-    ///    when the name is missing/unknown), else
-    /// 2. the map-tile region (`getMapRegion`), defaulting to
-    ///    `talking_island_town` on a miss (Java's catch-all).
-    ///
-    /// `pick` indexes into the chosen region's ordinary spawn points
-    /// (`RandomRespawnInTownEnabled` — the caller rolls).
-    ///
-    /// `red_pk_count` is the PK count of a player with karma, `None` for
-    /// everybody else.
+    /// `pick` chooses one of the region's points. The caller rolls it if
+    /// `RandomRespawnInTownEnabled` is on. `red_pk_count` is the PK count of a player with
+    /// karma, and `None` for all others.
     pub fn town_respawn(
         &self,
         x: i32,
@@ -303,9 +277,8 @@ fn parse_file(path: &std::path::Path, out: &mut Vec<MapRegion>) {
     }
 }
 
-/// Parse the `type="RespawnZone"` entries of `respawn.xml`. Same geometry rules
-/// as `zone_data`/`spawn_data` (`<node X= Y=/>` + `minZ`/`maxZ`, all NPoly in
-/// this dist), plus the per-race `<race name= point=/>` region map.
+/// Reads the `RespawnZone`s of `respawn.xml`: the shape, the heights, and the region for
+/// each race.
 fn parse_respawn_zones(path: &str) -> Vec<RespawnZone> {
     let mut out = Vec::new();
     let Ok(content) = std::fs::read_to_string(path) else {
@@ -410,9 +383,7 @@ mod tests {
         // Giran town center must resolve to the Giran region.
         let region = data.region_at(83000, 148000).expect("region at Giran");
         assert_eq!(region.name, "giran_castle_town");
-        // Its first ordinary respawn point (hand-checked from the XML). Giran
-        // town proper isn't inside any RespawnZone at this z, so this is the
-        // pure map-tile path. (z picked inside the town peace-zone band.)
+        // Giran is in no respawn zone, so the map tile decides.
         assert_eq!(
             data.town_respawn(83000, 148000, -3350, Race::Human, None, 0),
             Some((82480, 149087, -3350))
@@ -435,10 +406,8 @@ mod tests {
     #[test]
     fn elven_ruins_respawn_zone_beats_shared_giran_harbour_tile() {
         let data = MapRegionData::load_from(DIST);
-        // Elven Ruins (Elf-side Siif teleport) at (48765, 248461, -6160).
-        // Its bare map tile (21,25) is claimed by giran_habor, but the death
-        // sits inside RespawnZone `talking_island_town_21_25`, which sends
-        // every race to talking_island_town.
+        // A place in the Elven Ruins. Its map tile belongs to Giran Harbor, but a respawn
+        // zone sends every race to Talking Island.
         let (x, y, _z) = data
             .town_respawn(48765, 248461, -6160, Race::Elf, None, 0)
             .expect("respawn");
@@ -459,8 +428,8 @@ mod tests {
     #[test]
     fn respawn_zone_redirects_dark_elf_out_of_elf_territory() {
         let data = MapRegionData::load_from(DIST);
-        // `elf_town_21_18` maps DARK_ELF → darkelf_town (per-race redirect),
-        // everyone else → elf_town. Pick a point inside that polygon/z band.
+        // Dark elves who die here return to their own town, and everyone else to the elven
+        // town.
         let (ex, ey, _z) = data
             .town_respawn(40000, 31000, -3000, Race::Elf, None, 0)
             .expect("elf respawn");

@@ -1,18 +1,11 @@
-//! "Liquid glass" slabs: panels and buttons drawn as thick, lit pieces of glass in
-//! the style of macOS 26.
+//! Panels and buttons that look like thick, lit glass, in the style of macOS 26.
 //!
-//! What makes that material read as glass is lighting at the edges, not
-//! translucency: a crisp specular rim where light catches the edge (bright facing
-//! the light, fainter on the far side, as if refracted through), a soft glow just
-//! inside the edge where the glass "lenses" what is behind it, and a gloss across
-//! the top. None of that can be drawn with egui's primitives — strokes are a single
-//! colour, and a gradient mesh is a sharp-cornered quad that spills past rounded
-//! corners — so each slab is rendered per pixel from a rounded-rectangle signed
-//! distance field into a texture, at the screen's real resolution.
+//! The light at the edges makes it look like glass: a bright rim, a soft glow inside it,
+//! and a gloss across the top. egui cannot draw that, so each panel is computed pixel by
+//! pixel from a rounded rectangle into a texture.
 //!
-//! Textures are cached by pixel size and style, so a slab is rendered once. An
-//! animating button (the hover pop) draws its rest-size texture scaled, rather than
-//! re-rendering every frame.
+//! Textures are cached by size and style. An animated button scales its texture instead of
+//! drawing a new one every frame.
 
 use std::collections::HashMap;
 
@@ -46,8 +39,8 @@ impl Slab {
         rim: 0.55,
     };
 
-    /// Clear glass for secondary buttons — a touch denser than the panel it sits
-    /// on, so it reads as a separate, raised piece.
+    /// Clear glass for the less important buttons. It is a bit denser than the panel, so
+    /// the button stands out.
     pub const CLEAR_BUTTON: Slab = Slab {
         tint: Color32::from_rgb(0xD8, 0xE8, 0xF8),
         body_top: 0.17,
@@ -222,8 +215,8 @@ mod tests {
         assert!(alpha_at(&img, 60, 20) > 0, "the middle must be glass");
     }
 
-    /// The rim facing the light must be clearly brighter than the body — that
-    /// edge highlight is the whole effect.
+    /// The edge towards the light must be clearly brighter than the rest, because this
+    /// makes it look like glass.
     #[test]
     fn the_lit_top_edge_is_brighter_than_the_body() {
         let img = render(200, 80, 16.0, 1.0, &Slab::PANEL);

@@ -1,19 +1,15 @@
-//! Clan-hall sieges: CT_0 `CHSiegeManager`, `SiegableHall` and the
-//! `ClanHallSiegeEngine` every conquerable-hall script extends.
+//! The sieges of clan halls.
 //!
-//! A hall's siege runs in three timed steps. `PrepareOwner` (one hour before
-//! the battle, two for Devastated Castle and Fortress of the Dead) closes
-//! registration. `Start` takes a boss hall away from its owner, who joins the
-//! attackers, spawns the guards, closes the doors and turns the battlefield
-//! into a combat zone. `End` gives the hall to the clan the hall's script
-//! names, or announces a draw, and schedules the next siege.
+//! A siege has three steps. `PrepareOwner` closes the registration, one hour before the
+//! battle or two for some halls. `Start` takes the hall from its owner, who joins the
+//! attackers, then spawns the guards and closes the doors. `End` gives the hall to the
+//! winner, or announces a draw, and schedules the next siege.
 //!
-//! The stored siege date only moves when a siege ends or is cancelled. A date
-//! that has passed at boot therefore belongs to a siege that a restart
-//! prevented or interrupted, and that siege starts again.
+//! The stored date only changes when a siege ends or is cancelled. If it has passed at
+//! boot, a restart prevented or interrupted that siege, so it starts again.
 //!
-//! What each hall does in between (which boss to kill, who wins) lives in
-//! [`halls`] and in the hall scripts under `scripts/`.
+//! What is special about each hall is in [`halls`] and in the hall scripts under
+//! `scripts/`.
 
 pub(crate) mod flag_war;
 pub(crate) mod fortress_of_resistance;
@@ -51,8 +47,7 @@ const OVERDUE_SIEGE_START_DELAY_MS: i64 = MILLIS_PER_MINUTE;
 const REPUTATION_FOR_A_HALL: i32 = 300;
 const LOWEST_LEVEL_WITH_REPUTATION: i32 = 5;
 
-/// `CHSiegeManager.loadClanHalls` followed by each engine's constructor
-/// (`setSiege`, the first `PrepareOwner` timer, `loadAttackers`).
+/// Restores the halls and their attackers at boot and schedules the sieges.
 pub(crate) fn apply_loaded(
     world: &mut World,
     halls: Vec<siegable_clanhall::Model>,
@@ -119,8 +114,7 @@ pub(crate) fn owner_of(world: &World, hall_id: i32) -> i32 {
     world.clan_halls.get(&hall_id).map_or(0, |h| h.owner_id)
 }
 
-/// CT_0 `SiegableHall.updateNextSiege`: the configured number of days,
-/// months and years from now, at the configured time of day, then saved.
+/// Sets the date of the next siege from the settings and saves it.
 pub(crate) fn update_next_siege(world: &mut World, hall_id: i32, now: i64) {
     let Some(siege) = world.hall_sieges.get_mut(&hall_id) else {
         return;
@@ -168,12 +162,9 @@ fn save_hall(world: &World, hall_id: i32) {
     });
 }
 
-/// `ClanHallSiegeEngine.saveAttackers`. CT_0 saves them only at shutdown;
-/// the port saves on every change.
+/// Saves the attackers.
 pub(crate) fn save_attackers(world: &World, hall_id: i32) {
-    // A flag-war hall keeps its list in its own tables, and Rainbow Springs
-    // in `rainbowsprings_attacker_list` (CT_0 writes this table for it at
-    // shutdown but never reads it back).
+    // Flag wars and Rainbow Springs have their own tables.
     if flag_war::is_flag_war(hall_id) || rainbow_springs::is_rainbow_springs(hall_id) {
         return;
     }
@@ -217,8 +208,8 @@ fn schedule_prepare_owner(world: &mut World, hall_id: i32, now: i64) {
     schedule_step(world, hall_id, HallSiegeStep::PrepareOwner, delay);
 }
 
-/// The `Start` timer: at the siege date, and never later than the hall's
-/// registration lead time from now. Returns the delay.
+/// Schedules the start of the siege for its date, but never later than the usual time
+/// between the end of the registration and the battle. Returns the delay.
 fn schedule_start(world: &mut World, hall_id: i32) -> i64 {
     let next = world
         .hall_sieges
@@ -297,15 +288,14 @@ pub(crate) fn handle_timer(world: &mut World, hall_id: i32, step: HallSiegeStep,
     }
 }
 
-/// CT_0 `cancelSiegeTask`.
+/// The timers that are already scheduled become invalid.
 pub(crate) fn cancel_siege_task(world: &mut World, hall_id: i32) {
     if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
         siege.timer_generation += 1;
     }
 }
 
-/// CT_0 `prepareOwner`, except that a boss hall's owner keeps the hall until
-/// the siege starts, as in C4.
+/// Closes the registration. The owner keeps the hall until the siege starts, as in C4.
 pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
     if flag_war::is_flag_war(hall_id) {
         flag_war::prepare_owner(world, hall_id);
@@ -338,7 +328,7 @@ pub(crate) fn free_hall(world: &mut World, hall_id: i32) {
     save_hall(world, hall_id);
 }
 
-/// CT_0 `ClanHall.setOwner`, which does nothing while the hall has an owner.
+/// Gives the hall to a clan, but only if it has no owner.
 pub(crate) fn set_owner(world: &mut World, hall_id: i32, clan_id: i32) {
     match world.clan_halls.get_mut(&hall_id) {
         Some(hall) if hall.owner_id == 0 => hall.owner_id = clan_id,
@@ -355,7 +345,6 @@ fn set_status(world: &mut World, hall_id: i32, status: HallSiegeStatus) {
     }
 }
 
-/// CT_0 `startSiege`.
 pub(crate) fn start_siege(world: &mut World, hall_id: i32) {
     let game_minutes = crate::game_loop::upkeep::game_time::game_time_minutes();
     if let Some(delay) = halls::start_delay_ms(hall_id, game_minutes) {
@@ -469,7 +458,6 @@ fn cancel_for_lack_of_interest(world: &mut World, hall_id: i32) {
     );
 }
 
-/// CT_0 `endSiege`.
 pub(crate) fn end_siege(world: &mut World, hall_id: i32) {
     let is_quiet = hall_id == FORTRESS_OF_RESISTANCE;
     if !is_quiet {
@@ -492,8 +480,7 @@ pub(crate) fn end_siege(world: &mut World, hall_id: i32) {
         }
         crate::game_loop::character::player_info::broadcast_user_info(world, member);
     }
-    // Everyone still on the battlefield gets a flag, which lapses at the next
-    // sweep unless they already had one running (CT_0 `startPvPFlag`).
+    // Everyone who is still on the battlefield gets a PvP flag for a moment.
     for oid in players_on_battlefield(world, hall_id) {
         crate::game_loop::combat::pvp::update_pvp_flag(world, oid, 1);
     }
@@ -576,7 +563,7 @@ fn change_reputation(world: &mut World, clan_id: i32, points: i32) {
     crate::game_loop::clans::broadcast_to_clan(world, clan_id, &message);
 }
 
-/// CT_0 `SiegableHall.removeAttacker`, a no-op while no script runs the hall.
+/// Does nothing if the hall has no siege.
 pub(crate) fn remove_attacker(world: &mut World, hall_id: i32, clan_id: i32) {
     let removed = world
         .hall_sieges
@@ -587,7 +574,7 @@ pub(crate) fn remove_attacker(world: &mut World, hall_id: i32, clan_id: i32) {
     }
 }
 
-/// `getAttackers().clear()`. A flag-war hall's own roster stays.
+/// The list of a flag war is separate and stays.
 pub(crate) fn clear_attackers(world: &mut World, hall_id: i32) {
     if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
         siege.attackers.clear();
@@ -621,8 +608,7 @@ pub(crate) fn forward(world: &mut World, hall_id: i32) {
     }
 }
 
-/// AdminCHSiege `setSiegeDate`: `setNextSiegeDate`, `updateSiege` (the
-/// `PrepareOwner` timer moves) and `updateDb`.
+/// Changes the date of the next siege (a command of game masters).
 pub(crate) fn set_next_siege(world: &mut World, hall_id: i32, next_siege_ms: i64) {
     let Some(siege) = world.hall_sieges.get_mut(&hall_id) else {
         return;
@@ -677,8 +663,7 @@ pub(crate) fn players_on_battlefield(world: &World, hall_id: i32) -> Vec<i32> {
         .collect()
 }
 
-/// CT_0 `ClanHall.banishForeigners`: everyone in the hall's residence zone
-/// but the owner's members goes to the zone's banish point, scattered.
+/// Teleports everyone out of the hall who is not in the owner's clan.
 pub(crate) fn banish_foreigners(world: &mut World, hall_id: i32) {
     let owner = owner_of(world, hall_id);
     let Some(banish) = world.clan_halls.get(&hall_id).map(|h| h.banish) else {
@@ -744,7 +729,6 @@ fn repair_and_close_doors(world: &mut World, hall_id: i32) {
     }
 }
 
-/// CT_0 `loadGuards` + `spawnSiegeGuards`.
 fn spawn_guards(world: &mut World, hall_id: i32) {
     let count = world
         .hall_sieges
@@ -780,7 +764,7 @@ fn spawn_guard(world: &mut World, hall_id: i32, index: usize) {
     }
 }
 
-/// CT_0 `unSpawnSiegeGuards`: the standing guards go, and none respawn.
+/// Removes the guards. None of them comes back.
 fn despawn_guards(world: &mut World, hall_id: i32) {
     let guards = world
         .hall_sieges
@@ -792,8 +776,7 @@ fn despawn_guards(world: &mut World, hall_id: i32) {
     }
 }
 
-/// A dead NPC decayed. A siege guard respawns after its delay while the
-/// siege runs (a delay of 0 never respawns, CT_0 `stopRespawn`).
+/// A guard comes back after its delay while the siege runs. With a delay of 0 it does not.
 pub(crate) fn on_npc_decayed(world: &mut World, npc_oid: i32) {
     if flag_war::on_npc_decayed(world, npc_oid) {
         return;
@@ -857,8 +840,7 @@ fn remove_flags(world: &mut World, hall_id: i32) {
     }
 }
 
-/// The hall whose battlefield is a combat zone at `(x, y, z)` right now (CT_0
-/// `SiegeZone.isActive()` for a hall's zone).
+/// The hall whose battle is running at this place.
 pub(crate) fn active_hall_at(world: &World, x: i32, y: i32, z: i32) -> Option<i32> {
     let hall_id = world.data.zone_data.siege_hall_at(x, y, z)?;
     world
@@ -876,8 +858,7 @@ pub(crate) fn attacks_running_hall(world: &World, clan_id: i32) -> bool {
         .any(|s| s.is_in_siege() && s.is_attacker(clan_id))
 }
 
-/// CT_0 `EnterWorld`: a member of a clan registered on a hall whose siege
-/// runs takes the attacker's siege state for that hall.
+/// A member of a clan in a running siege takes part from the login on.
 pub(crate) fn on_enter_world(world: &mut World, player_oid: i32) {
     let clan_id = crate::game_loop::clans::clan_of_or_zero(world, player_oid);
     if clan_id == 0 {
@@ -897,14 +878,12 @@ pub(crate) fn on_enter_world(world: &mut World, player_oid: i32) {
     }
 }
 
-/// Where a character appears who logs in on the hall's running battlefield, as on
-/// the official C4 server. `None` leaves the character in place.
+/// Where a character appears who logs in on the battlefield of a running siege, as on the
+/// official C4 server. `None` leaves the character in place.
 ///
-/// At Devastated Castle and Fortress of the Dead, an attacker appears next to
-/// their clan's headquarters (`CSiegeAgit::OnStartInBattleField`). Anyone else,
-/// and everyone in a flag war, appears in a village or at a chaotic restart point
-/// (`CTeamBattleAgit::OnStartInBattleField`). Fortress of Resistance has no such
-/// rule.
+/// At Devastated Castle and Fortress of the Dead an attacker appears next to the
+/// headquarters of the clan. Everyone else, and everyone in a flag war, appears in a
+/// village, or where chaotic players restart. Fortress of Resistance has no such rule.
 pub(crate) fn login_point(
     world: &World,
     hall_id: i32,
@@ -942,8 +921,7 @@ fn headquarters_of(world: &World, hall_id: i32, clan_id: i32) -> Option<i32> {
     siege.flags.get(&clan_id)?.first().copied()
 }
 
-/// CT_0 `ClanTable.destroyClan`: a clan that owns no hall leaves every
-/// attacker list; one that owns a siegable hall frees it.
+/// A destroyed clan leaves all lists of attackers, and its hall becomes free.
 pub(crate) fn on_clan_destroyed(world: &mut World, clan_id: i32) {
     let owned: Vec<i32> = world
         .hall_sieges

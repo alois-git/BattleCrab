@@ -1,7 +1,4 @@
-//! Cruma Tower entrance — CT_0 port of
-//! `dist/game/data/scripts/ai/areas/CrumaTower/CrumaTower.java`.
-//!
-//! Mozella lets players of level 55 or lower into the tower.
+//! Mozella (30483) lets players up to level 55 into Cruma Tower.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -47,7 +44,11 @@ impl QuestScript for CrumaTower {
             // Characters who are level 56 and above cannot enter.
             return Some("30483-1.html".to_string());
         }
-        let (x, y, z) = if ctx.roll_bool() { TELEPORT_LOC1 } else { TELEPORT_LOC2 };
+        let (x, y, z) = if ctx.roll_bool() {
+            TELEPORT_LOC1
+        } else {
+            TELEPORT_LOC2
+        };
         ctx.teleport_to(x, y, z);
         None
     }

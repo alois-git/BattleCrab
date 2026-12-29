@@ -1,5 +1,4 @@
-//! I'd Rather Be Collecting Fairy Breath (659) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00659_IdRatherBeCollectingFairyBreath/Q00659_IdRatherBeCollectingFairyBreath.java`.
+//! Quest 659: I'd Rather Be Collecting Fairy Breath.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -10,7 +9,13 @@ const GALATEA: i32 = 30634;
 const FAIRY_BREATH: i32 = 8286;
 const MIN_LEVEL: i32 = 26;
 /// The winds and their breath chance of 100.
-const MOBS: [(i32, i32); 5] = [(20078, 98), (21023, 82), (21024, 86), (21025, 90), (21026, 96)];
+const MOBS: [(i32, i32); 5] = [
+    (20078, 98),
+    (21023, 82),
+    (21024, 86),
+    (21025, 90),
+    (21026, 96),
+];
 const KILL_NPCS: [i32; 5] = [20078, 21023, 21024, 21025, 21026];
 
 pub struct Q00659IdRatherBeCollectingFairyBreath;
@@ -80,8 +85,22 @@ impl QuestScript for Q00659IdRatherBeCollectingFairyBreath {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "30634-01.htm" } else { "30634-02.htm" }.into(),
-            state::STARTED => htmltext = if ctx.has_quest_items(&[FAIRY_BREATH]) { "30634-05.htm" } else { "30634-04.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30634-01.htm"
+                } else {
+                    "30634-02.htm"
+                }
+                .into()
+            }
+            state::STARTED => {
+                htmltext = if ctx.has_quest_items(&[FAIRY_BREATH]) {
+                    "30634-05.htm"
+                } else {
+                    "30634-04.htm"
+                }
+                .into()
+            }
             _ => {}
         }
         Some(htmltext)

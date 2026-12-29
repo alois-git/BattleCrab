@@ -1,13 +1,8 @@
-//! `characters` is **strictly read-only** to this crate (DASHBOARD.md §3.2).
+//! Reads characters. This module never writes them (DASHBOARD.md §3.2): the game server
+//! keeps them in memory and would overwrite the change.
 //!
-//! Live character state is memory-first in the game server and flushed only by
-//! autosave/logout/shutdown — any write here would be silently clobbered, or
-//! would resurrect stale values over newer ones. There are deliberately no
-//! write helpers in this module.
-//!
-//! Columns are an explicit allowlist, never `SELECT *`: the table carries
-//! coordinates, access level and inventory-adjacent fields that must not reach
-//! the API (§5.6).
+//! The columns are listed one by one, because some of the table's fields must not reach the
+//! API (§5.6).
 
 use models::entity::characters::{Column, Entity, Model};
 use models::sea_orm::sea_query::Query;
@@ -65,12 +60,9 @@ pub async fn list_for_account(
     Ok(rows.into_iter().map(to_summary).collect())
 }
 
-/// Every character on every game account under a master address.
-///
-/// A master account has no `login` of its own, so there is nothing to match
-/// `characters.account_name` against directly — the join goes through the game
-/// accounts that share the address. `login IS NOT NULL` keeps the master's own
-/// row out of the subquery.
+/// Every character of a master account. Characters belong to game accounts, so the query
+/// goes through those with the same address. `login IS NOT NULL` leaves out the master
+/// account itself.
 pub async fn list_for_master(
     db: &DatabaseConnection,
     email: &str,
@@ -96,9 +88,8 @@ pub async fn list_for_master(
     Ok(rows.into_iter().map(to_summary).collect())
 }
 
-/// Just enough of a character to authorize and run an items lookup: its id
-/// (what `items.owner_id` references) and its game account (what ownership is
-/// checked against). Deliberately not the full `Model` — see the module doc.
+/// What is needed to show a character's items: its id (`items.owner_id`), and its account
+/// to check the owner. The top of the file explains why it is not the full `Model`.
 pub struct CharacterRef {
     pub char_id: i32,
     pub account_name: String,
@@ -118,11 +109,8 @@ pub async fn find_by_name(db: &DatabaseConnection, name: &str) -> ApiResult<Opti
     }))
 }
 
-/// Player count for the public status endpoint.
-///
-/// Caveat worth remembering: this reads persisted `online` flags, so a hard
-/// crash can leave them set — it says nothing about whether the process is up
-/// (DASHBOARD.md §12 open question 3).
+/// The number of characters marked as online in the database. After a crash the marks stay,
+/// so this does not tell whether the server is up.
 pub async fn online_count(db: &DatabaseConnection) -> ApiResult<i64> {
     let count = Entity::find()
         .filter(Column::Online.ne(0))

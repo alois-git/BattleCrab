@@ -1,8 +1,8 @@
-//! Port of `commons/util/PropertiesParser.java`.
+//! Reads `.properties` and `.ini` files. Environment variables override the values in the
+//! files.
 //!
-//! Reads Java-style `.properties`/`.ini` files and, like the Java version,
-//! lets environment variables override file values. The env key is derived
-//! from the file path: `config/LoginServer.ini` → `CONFIG_LOGINSERVER_<KEY>`.
+//! The variable's name comes from the file path: `config/LoginServer.ini` gives
+//! `CONFIG_LOGINSERVER_<KEY>`.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -16,8 +16,8 @@ pub struct PropertiesParser {
 }
 
 impl PropertiesParser {
-    /// Derives the environment-override prefix from a config path:
-    /// `config/LoginServer.ini` → `CONFIG_LOGINSERVER`.
+    /// The start of the environment variables for a settings file. `config/LoginServer.ini`
+    /// gives `CONFIG_LOGINSERVER`.
     fn env_prefix(path: &Path) -> String {
         path.to_string_lossy()
             .replace("./", "")
@@ -28,13 +28,8 @@ impl PropertiesParser {
             .to_uppercase()
     }
 
-    /// Loads `{root}{relative}` while deriving the env-override prefix from
-    /// `relative` **alone**.
-    ///
-    /// Without this the variable name follows the datapack location: started
-    /// inside `dist/game` the key is `CONFIG_SERVER_URL`, started from the repo
-    /// root it becomes `DIST_GAME_CONFIG_SERVER_URL`. An override that works in
-    /// one deployment would then silently do nothing in the other.
+    /// Loads `{root}{relative}`, but names the environment overrides after `relative` only.
+    /// The names are then the same wherever the server is started from.
     pub fn load_rel(root: &str, relative: &str) -> Self {
         let mut parser = Self::load(format!("{root}{relative}"));
         parser.env_path_prefix = Self::env_prefix(Path::new(relative));
@@ -135,16 +130,9 @@ impl PropertiesParser {
         self.get_parsed(key, default)
     }
 
-    /// Java `PropertiesParser.getDuration` + `TimeUtil.parseDuration`, in
-    /// **seconds**: a `<integer><unit>` pattern such as `20secs`, falling back
-    /// to `default_secs` when the key is absent or the pattern is malformed.
-    ///
-    /// Units are Java's, case-insensitively: `sec(s)`, `min(s)`, `hour(s)`,
-    /// `day(s)`. Java also spells `week(s)`, `month(s)` and `year(s)` cases,
-    /// but they are dead: `Duration.of` rejects those estimated `ChronoUnit`s,
-    /// the throw is swallowed by `getDuration`'s `catch`, and the *default* is
-    /// what the caller gets — so accepting them here would be more permissive
-    /// than the reference, not less.
+    /// Reads a duration such as `20secs` and returns it in seconds. The units are `sec(s)`,
+    /// `min(s)`, `hour(s)` and `day(s)`, in any case. Returns `default_secs` when the key
+    /// is missing or the value is malformed.
     pub fn get_duration_secs(&self, key: &str, default_secs: i64) -> i64 {
         let Some(raw) = self.value(key) else {
             self.warn_missing(key, default_secs);

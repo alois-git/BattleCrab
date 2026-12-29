@@ -1,8 +1,7 @@
-//! CT_0 `ai/others/GatekeeperSpirit`: the spirit gatekeepers of the
-//! Disciple's Necropolis. During the seal validation, the winners who hold
-//! the Seal of Avarice go to their side's raid boss (Anakim for Dusk,
-//! Lilith for Dawn); ten seconds after the boss falls, an exit gatekeeper
-//! appears beside it for fifteen minutes.
+//! The spirit gatekeepers of the Disciple's Necropolis. During the seal validation, winners
+//! who hold the Seal of Avarice go to their side's raid boss: Anakim for Dusk, Lilith for
+//! Dawn. Ten seconds after the boss dies, an exit gatekeeper appears beside it for fifteen
+//! minutes.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::seven_signs::{Cabal, Seal};

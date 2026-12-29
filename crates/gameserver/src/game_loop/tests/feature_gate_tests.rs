@@ -1,10 +1,5 @@
-//! `General.ini`'s feature gates — the keys that switch a whole subsystem off.
-//!
-//! All of them ship **on**, so none changes behaviour today. What the tests pin
-//! is the off branch, which is the one an operator reaches and the one nothing
-//! else in the suite exercises: `apply_dist_config` turns them on for
-//! every other fixture precisely so those fixtures do not measure a disabled
-//! server by accident.
+//! The settings of `General.ini` that turn a whole feature off. All of them are on by
+//! default, so the tests check the off state.
 
 use super::*;
 use crate::config::general::ChatScope;
@@ -30,18 +25,14 @@ fn gated_world() -> (World, db::CmdRx) {
     let (mut world, _tx, db_rx, _link) = test_world();
     world.data.item_data = crate::data::dist::items_owned();
     world.id_pool = 0x7000_0000..0x7000_0100;
-    // The chat-scope tests compare *map regions*, and `GameData::for_test`
-    // ships none — every position would answer `None` and share Java's `0`
-    // bucket, making "two players far apart" indistinguishable from "two
-    // players in one town".
+    // The chat ranges compare map regions. Without the real regions all players would seem
+    // to be in the same one.
     world.data.map_region =
         crate::data::map_region::MapRegionData::load_from(crate::data::DIST_GAME);
     (world, db_rx)
 }
 
-/// `AllowDiscardItem` (**True** here) gates `RequestDropItem` wholesale, and
-/// Java exempts a `DROP_ALL_ITEMS` override holder — the same override the
-/// bound-item gates read, so the two must not be conflated.
+/// A GM with the exception `DROP_ALL_ITEMS` can still drop items.
 #[test]
 fn allow_discard_item_off_refuses_the_drop_unless_overridden() {
     for (key, overrides, expect_dropped) in [
@@ -81,14 +72,11 @@ fn allow_discard_item_off_refuses_the_drop_unless_overridden() {
     }
 }
 
-/// **`TradeChat`/`GlobalChat` are not on/off switches.** Three values each:
-/// `on` is region-scoped, `global` is server-wide, and `gm` is region-scoped
-/// *only* for a `CHAT_CONDITIONS` holder — everyone else falls through and the
-/// line is dropped in silence, which is Java's own shape and the reason "off"
-/// has no spelling of its own.
+/// `on` reaches the region and `global` the whole server. `gm` reaches the region, but only
+/// a player with the exception `CHAT_CONDITIONS` can write. Everyone else gets no answer.
 #[test]
 fn the_chat_scopes_route_by_region_globally_or_not_at_all() {
-    // Two players in deliberately different map regions.
+    // Two players in different map regions.
     let far = (-80_000, 250_000);
     for (scope, overrides, expect_heard) in [
         (ChatScope::Region, false, false),
@@ -108,7 +96,7 @@ fn the_chat_scopes_route_by_region_globally_or_not_at_all() {
                 .unwrap()
                 .cond_overrides |= 1u64 << 8;
         }
-        // Trade needs level 20 (Java's own literal).
+        // The trade chat needs level 20.
         for oid in [100, 101] {
             world
                 .objects
@@ -134,9 +122,7 @@ fn the_chat_scopes_route_by_region_globally_or_not_at_all() {
     }
 }
 
-/// `ChatTrade` carries a **hard-coded** level 20 — not `MinimumChatLevel`, and
-/// Shout has no equivalent. Found while reading the scope branch; the port had
-/// neither gate.
+/// The level 20 for the trade chat is fixed and does not come from `MinimumChatLevel`.
 #[test]
 fn trade_chat_needs_level_twenty_and_shout_does_not() {
     for (chat_type, level, expect_heard) in [
@@ -169,10 +155,7 @@ fn trade_chat_needs_level_twenty_and_shout_does_not() {
     }
 }
 
-/// `MinimumChatLevel` gates General and Shout — CT_0's `ChatGeneral` and
-/// `ChatShout` each answer with **their own literal line** naming the channel,
-/// which is why it cannot be written once and shared. Trade is deliberately
-/// absent: it has its own literal 20 instead.
+/// Each channel has its own message. The trade chat has its own fixed level instead.
 #[test]
 fn minimum_chat_level_gates_three_channels_with_their_own_messages() {
     for (chat_type, line) in [
@@ -207,8 +190,6 @@ fn minimum_chat_level_gates_three_channels_with_their_own_messages() {
     }
 }
 
-/// A GM is exempt from the level gate (CT_0 `!activeChar.isGM()`), so a GM is
-/// not silenced by a level floor meant for new accounts.
 #[test]
 fn the_chat_level_gate_exempts_a_chat_conditions_holder() {
     let (mut world, _rx) = gated_world();

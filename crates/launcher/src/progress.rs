@@ -1,7 +1,5 @@
-//! Progress reporting from the install worker thread to the UI thread.
-//!
-//! The worker owns a [`Reporter`]; the UI drains the channel every frame. Messages
-//! are cheap and lossy-tolerant — the UI only ever renders the most recent state.
+//! Progress messages from the install thread to the UI. The UI reads them every frame and
+//! only shows the latest state.
 
 use std::sync::mpsc::{Receiver, Sender};
 
@@ -16,8 +14,8 @@ pub enum Phase {
         done: u64,
         total: Option<u64>,
     },
-    /// Unpacking, in *uncompressed* bytes — the 7z index carries the real total, so
-    /// this bar reflects actual progress rather than bytes consumed from the archive.
+    /// Counts unpacked bytes. The archive's index knows the total, so the bar shows the
+    /// real progress.
     Extracting {
         done: u64,
         total: u64,
@@ -42,8 +40,8 @@ impl Phase {
     }
 }
 
-/// Worker-side handle. Every send also wakes the UI thread, which is otherwise
-/// asleep — egui only repaints on input unless asked.
+/// Reports the progress of the worker. Each message also wakes the window, because egui
+/// otherwise only repaints after input.
 #[derive(Clone)]
 pub struct Reporter {
     tx: Sender<Phase>,

@@ -9,12 +9,10 @@ use crate::model::skill::Skill;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// Spoil, with the official C4 chance ([`spoil_chance_percent`]): mark a live
-/// monster spoiled so its `<spoil>` list rolls into sweep loot on death, wake
-/// its AI (`EVT_ATTACKED`), and message the caster. Non-monster/dead targets are rejected; an already-
-/// spoiled mob reports it; a resisted cast lands silently (no effect).
+/// Spoil, with the official C4 chance ([`spoil_chance_percent`]). A spoiled monster gets
+/// extra loot for Sweeper when it dies. The monster fights back.
 ///
-/// Every Spoil on a living monster is an attack for the quests, also a failed one.
+/// Every Spoil on a living monster is an attack for the quests, even a failed one.
 pub(crate) fn apply_spoil(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill) {
     let is_attack = try_spoil(world, caster_oid, target_oid, skill);
     if is_attack && let Some(npc_id) = crate::game_loop::npc::npc_id_of(world, target_oid) {
@@ -35,7 +33,6 @@ fn try_spoil(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill)
     use crate::model::npc::Npc;
     use server_packets::sm_ids;
 
-    // `!effected.isMonster() || effected.isDead()` → INVALID_TARGET.
     let is_monster = crate::game_loop::combat::is_npc_oid(target_oid)
         && npc_template(world, target_oid).is_some_and(|t| t.is_auto_attackable());
     let dead = world
@@ -47,7 +44,6 @@ fn try_spoil(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill)
         send_sm(world, caster_oid, sm_ids::INVALID_TARGET);
         return false;
     }
-    // `target.isSpoiled()` → already spoiled.
     if world
         .objects
         .get_component::<Npc>(&target_oid)
@@ -70,15 +66,13 @@ fn try_spoil(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill)
         caster_oid,
         sm_ids::THE_SPOIL_CONDITION_HAS_BEEN_ACTIVATED,
     );
-    // `target.getAI().notifyEvent(EVT_ATTACKED, effector)`.
     crate::game_loop::combat::npc_wake_on_attacked(world, target_oid, caster_oid);
     true
 }
 
-/// `handlers/effecthandlers/Sweeper.java`: hand out the spoil loot rolled at
-/// death (`Attackable.takeSweep`). The dead/spoiled/owner gate is enforced up
-/// front by `resolve_cast_target` (the `OpSweeper` condition), so here we only
-/// re-check ownership defensively and distribute the claimed items.
+/// Sweeper: gives out the spoil loot of a corpse.
+/// [`resolve_cast_target`](crate::game_loop::skills::cast::resolve_cast_target) has already
+/// checked the corpse and who may sweep it.
 pub(crate) fn apply_sweeper(world: &mut World, caster_oid: i32, target_oid: i32) {
     use crate::model::components::space::Position;
     use crate::model::npc::Npc;
@@ -86,8 +80,7 @@ pub(crate) fn apply_sweeper(world: &mut World, caster_oid: i32, target_oid: i32)
     if !crate::game_loop::combat::is_npc_oid(target_oid) {
         return;
     }
-    // `checkSpoilOwner(player, false)` — silent (the message-carrying check ran
-    // at cast start).
+    // No message here, because the player got it when the cast started.
     let spoiler = world
         .objects
         .get_component::<Npc>(&target_oid)
@@ -99,9 +92,8 @@ pub(crate) fn apply_sweeper(world: &mut World, caster_oid: i32, target_oid: i32)
     {
         return;
     }
-    // `checkInventorySlotsAndWeight(spoilLootItems, true, true)` — refuse the
-    // whole sweep (loot stays on the corpse) when the sweeper lacks the slots
-    // or the carry weight for it, with Java's YOUR_INVENTORY_IS_FULL.
+    // If the sweeper has no room for the loot or cannot carry it, all of it stays on the
+    // corpse.
     {
         let pending: Vec<(i32, i64)> = world
             .objects
@@ -113,9 +105,7 @@ pub(crate) fn apply_sweeper(world: &mut World, caster_oid: i32, target_oid: i32)
         for &(item_id, count) in &pending {
             slots +=
                 crate::game_loop::stats::weight::slots_needed(world, caster_oid, item_id, count);
-            // Java's `getSpoilLootItems` yields one *template* per line, so
-            // `lootWeight += item.getWeight()` counts each line once — the
-            // stack count is deliberately NOT multiplied in, quirk and all.
+            // Each kind of item counts its weight only once, whatever the amount.
             let _ = count;
             loot_weight += world
                 .data
@@ -134,7 +124,7 @@ pub(crate) fn apply_sweeper(world: &mut World, caster_oid: i32, target_oid: i32)
             return;
         }
     }
-    // `takeSweep()` — atomically claim the loot (a second sweep gets nothing).
+    // The loot can be taken only once.
     let Some(items) = world
         .objects
         .get_component_mut::<Npc>(&target_oid)
@@ -148,9 +138,8 @@ pub(crate) fn apply_sweeper(world: &mut World, caster_oid: i32, target_oid: i32)
         .map(|p| (p.x, p.y))
         .unwrap_or((0, 0));
     for (item_id, count) in items {
-        // Solo → the sweeper; partied `*_INCLUDING_SPOIL` → a party member.
-        // Sweep loot always enters the looter's inventory (Java `addItem`),
-        // bypassing the auto-loot ground-drop toggle.
+        // The loot goes to the sweeper or to a party member, depending on how the party
+        // shares its loot. It always goes into the inventory, never to the ground.
         let looter = crate::game_loop::party::spoil_looter(world, caster_oid, corpse);
         grant_and_notify(world, looter, &[(item_id, count, 0)]);
     }
@@ -220,16 +209,14 @@ pub(crate) fn apply_sow(world: &mut World, caster_oid: i32, target_oid: i32) {
         world.roll(100),
     );
     if sown {
-        // `player.sendPacket(QuestSound.ITEMSOUND_QUEST_ITEMGET.getPacket())`,
-        // which Java fires before flagging the mob. Private to the sower even
-        // when partied — only the result message below is broadcast.
+        // Only the sower hears the sound, not the party.
         send_to_player(
             world,
             caster_oid,
             server_packets::play_sound(server_packets::quest_sounds::ITEMGET),
         );
-        // The crop count: a "strong type" mob (skills 4303..=4310) multiplies it
-        // ×2..×9, plus a hi-level-mob bonus, all scaled by `RateDropManor`.
+        // Some monsters give 2 to 9 times the crop, which their skills 4303-4310 show.
+        // High-level monsters give a bonus. `RateDropManor` multiplies everything.
         let mut count: i64 = 1;
         for id in &skill_ids {
             if (4303..=4310).contains(id) {
@@ -248,11 +235,7 @@ pub(crate) fn apply_sow(world: &mut World, caster_oid: i32, target_oid: i32) {
         }
     }
 
-    // Java builds one `SystemMessage` for either outcome and then routes it:
-    // `party.broadcastPacket(sm)` when the sower is grouped, else a plain
-    // `player.sendPacket(sm)`. The whole party learns the result, not just the
-    // caster — a sown mob is shared loot, so this is information the group
-    // needs, not flavour.
+    // The whole party learns the result.
     let sm_id = if sown {
         sm_ids::THE_SEED_WAS_SUCCESSFULLY_SOWN
     } else {
@@ -270,7 +253,6 @@ pub(crate) fn apply_sow(world: &mut World, caster_oid: i32, target_oid: i32) {
         None => send_sm(world, caster_oid, sm_id),
     }
 
-    // Java sets the mob's AI to IDLE after a sow attempt.
     crate::game_loop::npc::ai::set_active_intention(world, target_oid);
 }
 
@@ -299,11 +281,10 @@ pub(crate) fn calc_sow_success(
     roll < basic.max(1)
 }
 
-/// `handlers/effecthandlers/Harvesting.java` — the manor harvest (skill 2098):
-/// roll `calcSuccess` on a dead, sown monster and hand over the crop.
+/// Harvesting (2098): takes the crop from a dead monster that was sown.
 ///
-/// Two rules come from the official C4 server, not from CT_0: the sower's party
-/// may harvest too, and a failed roll destroys the crop.
+/// As on the official C4 server the sower's party may harvest too, and a failed harvest
+/// destroys the crop.
 pub(crate) fn apply_harvesting(world: &mut World, caster_oid: i32, target_oid: i32) {
     use crate::model::Player;
     use crate::model::npc::Npc;
@@ -392,8 +373,8 @@ fn tell_party_about_harvest(world: &World, harvester_oid: i32, crop_id: i32, cou
     crate::game_loop::party::broadcast_to_party(world, party_id, &message, Some(harvester_oid));
 }
 
-/// `Harvesting.calcSuccess`: base 100 %, a 5 % penalty per level of gap beyond
-/// 5, floored at 1 % (this one *is* clamped, unlike [`calc_sow_success`]).
+/// The chance of a harvest is 100 %, minus 5 % for each level of difference beyond 5, but
+/// at least 1 %.
 pub(crate) fn calc_harvest_success(player_level: i32, target_level: i32, roll: i32) -> bool {
     let diff = (player_level - target_level).abs();
     let mut basic = 100;
@@ -406,9 +387,7 @@ pub(crate) fn calc_harvest_success(player_level: i32, target_level: i32, roll: i
     roll < basic
 }
 
-/// `handlers/effecthandlers/ConsumeBody.java`: decay the swept corpse at once
-/// (`Npc.endDecayTask` → `onDecay`). Paired after `Sweeper` on skill 42 so the
-/// body vanishes immediately. Only a dead NPC (the resolved corpse target).
+/// The corpse of an NPC disappears at once, for example after Sweeper.
 pub(crate) fn apply_consume_body(world: &mut World, _caster_oid: i32, target_oid: i32) {
     if !crate::game_loop::combat::is_npc_oid(target_oid) {
         return;
@@ -421,7 +400,5 @@ pub(crate) fn apply_consume_body(world: &mut World, _caster_oid: i32, target_oid
     {
         return;
     }
-    // `endDecayTask()` runs `onDecay` now; the corpse's originally-scheduled
-    // `NpcDecay` task then becomes a no-op (the entity is already despawned).
     crate::game_loop::npc::handle_npc_decay(world, target_oid);
 }

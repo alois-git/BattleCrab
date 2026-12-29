@@ -1,5 +1,4 @@
-//! Egg Delivery (621) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00621_EggDelivery/Q00621_EggDelivery.java`.
+//! Quest 621: Egg Delivery.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -21,11 +20,22 @@ const MIN_LEVEL: i32 = 68;
 /// The delivery order: Pulin first, Beolin last.
 const STOPS: [i32; 5] = [PULIN, NAFF, CROCUS, KUBER, BEOLIN];
 
-fn delivery_talk(ctx: &mut QuestCtx, item: i32, stops: &[i32], last: i32, jeremy: fn(i32) -> Option<&'static str>) -> String {
+fn delivery_talk(
+    ctx: &mut QuestCtx,
+    item: i32,
+    stops: &[i32],
+    last: i32,
+    jeremy: fn(i32) -> Option<&'static str>,
+) -> String {
     let mut htmltext = ctx.no_quest_html();
     match ctx.state() {
         state::CREATED => {
-            htmltext = if ctx.player_level() < MIN_LEVEL { "31521-03.htm" } else { "31521-01.htm" }.into();
+            htmltext = if ctx.player_level() < MIN_LEVEL {
+                "31521-03.htm"
+            } else {
+                "31521-01.htm"
+            }
+            .into();
         }
         state::STARTED => {
             let cond = ctx.cond();
@@ -55,7 +65,14 @@ fn delivery_talk(ctx: &mut QuestCtx, item: i32, stops: &[i32], last: i32, jeremy
 }
 
 /// A delivery stop's bypass `{npc}-02.htm`: hand over one item for a fee.
-fn deliver(ctx: &mut QuestCtx, stops: &[i32], event: &str, item: i32, fee: i32, sound_on_cond: bool) -> bool {
+fn deliver(
+    ctx: &mut QuestCtx,
+    stops: &[i32],
+    event: &str,
+    item: i32,
+    fee: i32,
+    sound_on_cond: bool,
+) -> bool {
     let Some(step) = stops.iter().position(|id| event == format!("{id}-02.htm")) else {
         return false;
     };
@@ -151,11 +168,17 @@ impl QuestScript for Q00621EggDelivery {
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         ctx.ensure_qs();
-        Some(delivery_talk(ctx, BOILED_EGGS, &STOPS, VALENTINE, |cond| match cond {
-            1 => Some("31521-04.htm"),
-            6 => Some("31521-05.htm"),
-            7 => Some("31521-07.htm"),
-            _ => None,
-        }))
+        Some(delivery_talk(
+            ctx,
+            BOILED_EGGS,
+            &STOPS,
+            VALENTINE,
+            |cond| match cond {
+                1 => Some("31521-04.htm"),
+                6 => Some("31521-05.htm"),
+                7 => Some("31521-07.htm"),
+                _ => None,
+            },
+        ))
     }
 }

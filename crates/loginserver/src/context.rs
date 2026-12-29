@@ -1,6 +1,5 @@
-//! Immutable process-wide state: config, the RSA keypair cache, and the
-//! Blowfish key cache (`LoginController` constructor, minus mutable state —
-//! that part becomes the controller actor in M3).
+//! What stays the same while the server runs: the settings, the RSA keys and the Blowfish
+//! keys.
 
 use std::sync::Arc;
 
@@ -27,14 +26,13 @@ pub struct LoginContext {
 
 impl LoginContext {
     pub fn new(config: LoginConfig, db: DatabaseConnection, controller: ControllerHandle) -> Self {
-        // Keygen is the dominant boot cost (prime hunting), so generate all
-        // pairs in parallel — one thread per key, wall time ≈ the slowest
-        // single key (Java generates the same caches sequentially).
+        // Finding primes takes most of the boot time, so each key pair is generated on its
+        // own thread.
         let (keypairs, gs_keypairs) = std::thread::scope(|s| {
             let client: Vec<_> = (0..KEYPAIRS)
                 .map(|_| s.spawn(|| Arc::new(ScrambledKeyPair::generate())))
                 .collect();
-            // GameServerTable.initRSAKeys: 512-bit pairs for the GS link.
+            // The keys for the link to the game servers have 512 bits.
             let gs: Vec<_> = (0..GS_KEYPAIRS)
                 .map(|_| s.spawn(|| Arc::new(RawRsaKeyPair::generate(512))))
                 .collect();

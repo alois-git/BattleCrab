@@ -1,10 +1,4 @@
-//! `MagicalAttackMp` — MP drain (G19).
-//!
-//! Mana Burn 1398 and Mana Storm 1399 carry **only** this effect, so before it
-//! was ported both parsed to an empty effect list and were dropped whole: the
-//! nukes cast, played their animation and drained nothing. Aura Sink 1102 and
-//! Seal of Gloom 1210 pair it with an already-ported `ManaDamOverTime`, so they
-//! landed but did none of the up-front damage.
+//! The MP drain of Mana Burn, Mana Storm, Aura Sink and Seal of Gloom.
 
 use crate::model::formulas;
 use crate::model::skill::effects::SkillEffect;
@@ -22,9 +16,6 @@ fn mana_dam_follows_the_java_formula() {
     assert!((d - 40.0).abs() < 1e-9, "expected 40, got {d}");
 }
 
-/// The target's **max MP is a direct multiplier** — the same nuke drains far
-/// more from a high-MP mage than from a fighter. This is the term that makes
-/// the effect feel different from an HP nuke.
 #[test]
 fn a_bigger_mp_pool_is_drained_harder() {
     let small = formulas::magic::calc_mana_dam(100.0, 50.0, 500.0, 20.0, 1.0, false, false, 1.0);
@@ -35,7 +26,6 @@ fn a_bigger_mp_pool_is_drained_harder() {
     );
 }
 
-/// A crit triples the drain (CT_0 has no per-skill `criticalLimit`).
 #[test]
 fn a_crit_triples_the_drain() {
     let base = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0);
@@ -43,9 +33,8 @@ fn a_crit_triples_the_drain() {
     assert!((crit - base * 3.0).abs() < 1e-9, "×3");
 }
 
-/// Spiritshots scale `mAtk` **before** the square root, so the drain grows by
-/// `sqrt(bonus)` rather than the bonus itself — the opposite of how
-/// `calc_magic_dam` applies them.
+/// Spiritshots multiply M. Atk. before the square root, so the drain grows by
+/// `sqrt(bonus)`. HP nukes apply them differently.
 #[test]
 fn spiritshots_scale_matk_before_the_square_root() {
     let plain = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0);
@@ -56,8 +45,7 @@ fn spiritshots_scale_matk_before_the_square_root() {
     );
 }
 
-/// CT_0's failure block here only ever *halves* — there is no `damage = 1`
-/// floor on a full resist.
+/// A full resist also only halves the drain. It has no minimum of 1.
 #[test]
 fn a_resisted_drain_is_halved_not_floored() {
     let full = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0);
@@ -115,8 +103,7 @@ fn the_gaussian_can_flip_the_verdict_either_way() {
     );
 }
 
-/// A zero-mAtk actor would divide by zero in Java and get NaN (which compares
-/// false); the port guards explicitly and reaches the same verdict.
+/// The formula would otherwise divide by zero.
 #[test]
 fn a_zero_attack_actor_never_lands_the_drain() {
     assert!(
@@ -125,15 +112,7 @@ fn a_zero_attack_actor_never_lands_the_drain() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Real dist data
-// ---------------------------------------------------------------------------
-
-/// All four learnable skills parse. Classic split a per-skill `criticalLimit`
-/// (1600 on the two debuffs, 7000 on the two nukes); CT_0's
-/// `<effect name="MagicalDamageMp" />` takes no params and
-/// `Formulas.calcManaDam` triples a magic crit with no cap, so every carrier
-/// reads as uncapped (`f64::MAX`).
+/// A magic critical drain has no upper limit (`f64::MAX`).
 #[test]
 fn real_dist_mana_drain_skills_parse() {
     let skills = super::dist::skills();
@@ -165,9 +144,7 @@ fn real_dist_mana_drain_skills_parse() {
     }
 }
 
-/// Mana Burn 1398 and Mana Storm 1399 carry the drain plus — on CT_0 — a
-/// `DispelBySlot SLEEP,1` that wakes the target first
-/// (`stats/skills/01300-01399.xml`). Pinning it keeps the regression visible.
+/// Both nukes also wake the target with a `DispelBySlot`.
 #[test]
 fn the_two_nukes_carry_only_the_drain_effect() {
     let skills = super::dist::skills();

@@ -30,13 +30,11 @@ fn taxed_castle(id: i32, name: &str) -> Castle {
     }
 }
 
-/// Gludio + Aden — the vassal/liege pair Java's `addToTreasury` switch names.
 fn with_castles(world: &mut World) {
     world.castles = vec![taxed_castle(GLUDIO, "Gludio"), taxed_castle(ADEN, "Aden")];
 }
 
-/// Give a castle an owner clan (Java `_ownerId > 0`), without touching any
-/// player's membership — the treasury only cares that *someone* holds it.
+/// Gives a castle an owner. The treasury only checks that there is one.
 fn own(world: &mut World, castle_id: i32, clan_id: i32) {
     world.clans.insert(
         clan_id,
@@ -62,7 +60,6 @@ fn own(world: &mut World, castle_id: i32, clan_id: i32) {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         },
     );
 }
@@ -108,8 +105,7 @@ fn insert_town_prices(world: &mut World, castle_id: i32) {
 
 // ------------------------------------------------------------------- vault
 
-/// **An unowned castle has no vault.** Java returns early on `_ownerId <= 0`,
-/// so income aimed at a castle nobody holds is lost — the balance doesn't move.
+/// Income for a castle that nobody owns is lost.
 #[test]
 fn an_unowned_castle_takes_nothing() {
     let (mut world, ..) = quest_test_world();
@@ -123,9 +119,6 @@ fn an_unowned_castle_takes_nothing() {
     assert_eq!(treasury(&world, GLUDIO), 1_000, "an owned castle banks it");
 }
 
-/// **A withdrawal larger than the balance changes nothing.** Java's negative
-/// branch returns before touching `_treasury`; one the vault can cover goes
-/// through.
 #[test]
 fn overdrawing_the_vault_is_refused() {
     let (mut world, ..) = quest_test_world();
@@ -140,8 +133,7 @@ fn overdrawing_the_vault_is_refused() {
     assert_eq!(treasury(&world, GLUDIO), 0);
 }
 
-/// **A credit past `MaxAdena` clamps instead of failing.** Java's overflow
-/// branch assigns the ceiling and still reports success.
+/// The balance stops at `MaxAdena`, and the call still succeeds.
 #[test]
 fn a_credit_over_the_ceiling_clamps() {
     let (mut world, ..) = quest_test_world();
@@ -154,8 +146,6 @@ fn a_credit_over_the_ceiling_clamps() {
     assert_eq!(treasury(&world, GLUDIO), max, "clamped to MaxAdena");
 }
 
-/// **Every accepted change is persisted, and only those.** Java writes
-/// `UPDATE castle SET treasury` per call; a refused call writes nothing.
 #[test]
 fn each_change_writes_the_row() {
     let (mut world, mut db, _link) = quest_test_world();
@@ -542,7 +532,7 @@ fn a_multisell_without_apply_taxes_is_untaxed() {
     assert_eq!(tax_revenue(&world, GLUDIO), 0);
 }
 
-/// CT_0 taxes a multisell only while a clan owns the castle, unlike a shop.
+/// Unlike a shop, a multisell is only taxed while a clan owns the castle.
 #[test]
 fn a_multisell_is_untaxed_while_the_castle_is_unowned() {
     let (mut world, _db, _rx) = shop_world();
@@ -585,9 +575,6 @@ fn chamberlain(world: &mut World, event: &str) {
     );
 }
 
-/// **Deposit then withdraw through the chamberlain.** The adena moves both
-/// ways, and the vault page shows the balance grouped into thousands
-/// (`Util.formatAdena`).
 #[test]
 fn the_chamberlain_deposits_and_withdraws() {
     let (mut world, mut rx) = chamberlain_vault_world();
@@ -634,8 +621,6 @@ fn the_vault_page_shows_the_income_of_the_day() {
     assert_eq!(adena_of(&world, 100), 0);
 }
 
-/// **Withdrawing more than the vault holds serves the "not enough balance"
-/// page and moves nothing.**
 #[test]
 fn withdrawing_over_the_balance_is_refused() {
     let (mut world, mut rx) = chamberlain_vault_world();
@@ -654,8 +639,6 @@ fn withdrawing_over_the_balance_is_refused() {
     assert_eq!(adena_of(&world, 100), 0, "and nothing reached the player");
 }
 
-/// **A depositor who can't cover the amount is refused** — no adena taken, no
-/// credit, and Java's "not enough adena" message instead.
 #[test]
 fn depositing_more_than_you_hold_is_refused() {
     let (mut world, mut rx) = chamberlain_vault_world();
@@ -674,8 +657,6 @@ fn depositing_more_than_you_hold_is_refused() {
     );
 }
 
-/// **The vault is gated on owning *this* castle.** A clan leader who owns Dion
-/// gets the refusal page at Gludio's chamberlain, and no adena moves.
 #[test]
 fn the_vault_gates_on_ownership() {
     let (mut world, mut rx) = chamberlain_vault_world();
@@ -692,11 +673,8 @@ fn the_vault_gates_on_ownership() {
     assert!(!page.is_empty(), "the refusal page is served");
 }
 
-// ------------------------------------------ the chamberlain console (G24/G26)
-
-/// Renting a castle function: `set_func` takes the lease from the buyer, the
-/// renewal task charges the clan warehouse each period, and a warehouse that
-/// can't pay loses the function (Java `CastleFunction.FunctionTask`).
+/// The buyer pays the first period of a castle function and the clan warehouse pays the
+/// next ones. If it cannot pay, the function ends.
 #[test]
 fn castle_functions_buy_renew_and_lapse() {
     let (mut world, mut rx) = chamberlain_vault_world();
@@ -865,8 +843,8 @@ fn a_castle_function_short_of_adena_takes_nothing() {
     );
 }
 
-/// HP level 300 regenerates 300 % more, so ×4, and MP level 40 gives ×1.4.
-/// CT_0 divides integers here, so its MP function stops the MP regeneration.
+/// HP level 300 adds 300 %, which makes 4 times the regeneration. MP level 40 makes 1.4
+/// times.
 #[test]
 fn a_castle_regen_function_adds_its_percentage() {
     use crate::data::spawn_data::{Territory, ZoneForm};
@@ -984,12 +962,6 @@ fn a_lord_who_loses_the_castle_loses_the_crown() {
     assert_eq!(lose_castle(false), (0, true));
 }
 
-/// `RequestBuyItem`'s slot gate — the "same G5 deferral as `shop.rs`" that both
-/// the shop and multisell module docs used to describe as absent.
-///
-/// The refusal must land **before** the charge: a purchase that cannot be
-/// carried leaves the adena untouched, which is what separates a real gate from
-/// one that takes the money and drops the goods.
 #[test]
 fn a_purchase_that_does_not_fit_is_refused_before_charging() {
     let (mut world, _db, _rx) = shop_world();
@@ -1080,7 +1052,7 @@ fn winning_the_seal_of_strife_lowers_the_taxes() {
     assert_eq!(tax_percent(&world, GLUDIO), 5, "a lower tax stays");
 }
 
-/// Unlike CT_0, aCis sells the siege functions at any time.
+/// The siege functions are sold at any time, as in aCis.
 #[test]
 fn siege_functions_are_open_during_the_competition() {
     use crate::model::seven_signs::Period;

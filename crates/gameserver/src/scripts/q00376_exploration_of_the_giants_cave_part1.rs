@@ -1,5 +1,4 @@
-//! Exploration of the Giants Cave, Part 1 (376) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00376_ExplorationOfTheGiantsCavePart1/Q00376_ExplorationOfTheGiantsCavePart1.java`.
+//! Quest 376: Exploration of the Giants Cave, Part 1.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -122,7 +121,12 @@ impl QuestScript for Q00376ExplorationOfTheGiantsCavePart1 {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "31147-01.htm" } else { "31147-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31147-01.htm"
+                } else {
+                    "31147-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();

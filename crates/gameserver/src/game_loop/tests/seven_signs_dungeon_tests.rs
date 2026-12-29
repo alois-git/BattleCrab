@@ -170,17 +170,22 @@ fn the_winners_stay_inside() {
     assert!(dungeon.inside());
 }
 
-/// CT_0's check is inverted outside the results and seal validation: the
-/// competition sends out the players who signed up.
+/// During the competition, the players who signed up are sent out, not the others.
 #[test]
-fn the_competition_sends_out_the_signed_players_as_in_ct0() {
+fn the_competition_sends_out_only_the_players_who_did_not_sign_up() {
     let mut dungeon = Dungeon::new(Period::Recruiting);
     dungeon.world.forced_now_millis = Some(MONDAY_MS);
     dungeon.sign(Cabal::Dawn);
     dungeon.put_inside();
     crate::game_loop::seven_signs::handle_period_change(&mut dungeon.world);
     assert_eq!(dungeon.world.seven_signs.period, Period::Competition);
-    assert!(!dungeon.inside(), "signed, yet sent out");
+    assert!(dungeon.inside(), "signed up");
+
+    let mut dungeon = Dungeon::new(Period::Recruiting);
+    dungeon.world.forced_now_millis = Some(MONDAY_MS);
+    dungeon.put_inside();
+    crate::game_loop::seven_signs::handle_period_change(&mut dungeon.world);
+    assert!(!dungeon.inside(), "not signed up");
 }
 
 #[test]

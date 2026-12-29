@@ -1,9 +1,7 @@
-//! Searching for Treasure (383) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00383_TreasureHunt/Q00383_TreasureHunt.java`.
+//! Quest 383: Searching for Treasure.
 //!
-//! Fixed CT_0 exploit: the pirate chest `31148-02.htm` opens only at cond 2;
-//! CT_0 checks only the thief key, so the chest's loot could be had without
-//! handing over the map.
+//! The pirate chest, `31148-02.htm`, opens only at condition 2. Otherwise a player with the
+//! thief key could get the loot without handing over the map.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -26,7 +24,11 @@ struct LootTable {
 
 /// Cut, item, count.
 const CHEST_LOOT: [LootTable; 4] = [
-    LootTable { of: 100, rows: &[(5, 2450, 1), (6, 2451, 1), (18, 956, 1), (28, 952, 1)], adena: 500 },
+    LootTable {
+        of: 100,
+        rows: &[(5, 2450, 1), (6, 2451, 1), (18, 956, 1), (28, 952, 1)],
+        adena: 500,
+    },
     LootTable {
         of: 1000,
         rows: &[
@@ -47,10 +49,22 @@ const CHEST_LOOT: [LootTable; 4] = [
     },
     LootTable {
         of: 100,
-        rows: &[(4, 1337, 1), (8, 1338, 2), (12, 1339, 2), (16, 3447, 2), (20, 3450, 1), (25, 3453, 1), (27, 3456, 1)],
+        rows: &[
+            (4, 1337, 1),
+            (8, 1338, 2),
+            (12, 1339, 2),
+            (16, 3447, 2),
+            (20, 3450, 1),
+            (25, 3453, 1),
+            (27, 3456, 1),
+        ],
         adena: 500,
     },
-    LootTable { of: 100, rows: &[(20, 4408, 1), (40, 4409, 1), (60, 4418, 1), (80, 4419, 1)], adena: 500 },
+    LootTable {
+        of: 100,
+        rows: &[(20, 4408, 1), (40, 4409, 1), (60, 4418, 1), (80, 4419, 1)],
+        adena: 500,
+    },
 ];
 
 pub struct Q00383TreasureHunt;
@@ -140,7 +154,9 @@ impl QuestScript for Q00383TreasureHunt {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL || !ctx.has_quest_items(&[PIRATE_TREASURE_MAP]) {
+                htmltext = if ctx.player_level() < MIN_LEVEL
+                    || !ctx.has_quest_items(&[PIRATE_TREASURE_MAP])
+                {
                     "30890-01.htm"
                 } else {
                     "30890-02.htm"
@@ -150,7 +166,14 @@ impl QuestScript for Q00383TreasureHunt {
             state::STARTED => {
                 let cond = ctx.cond();
                 match ctx.npc_id {
-                    ESPEN => htmltext = if cond == 1 { "30890-07a.htm" } else { "30890-12.htm" }.into(),
+                    ESPEN => {
+                        htmltext = if cond == 1 {
+                            "30890-07a.htm"
+                        } else {
+                            "30890-12.htm"
+                        }
+                        .into()
+                    }
                     PIRATE_CHEST => {
                         if cond == 2 {
                             htmltext = "31148-01.htm".into();

@@ -1,13 +1,5 @@
-//! Port of `data/xml/ItemData` + `util/DocumentItem`, scoped to what G5 needs:
-//! identity, equip slot, weight, stackability, and the `type1`/`type2` pair the
-//! client needs for `ItemList` sorting/icons, plus (for `UseItem`'s `EtcItem`
-//! branch) the `handler`/`<capsuled_items>` pair `ExtractableItems` reads, plus
-//! the combat-stat bonuses under `<stats>` (Java `ItemTemplate._funcTemplates`)
-//! the stats engine folds in when the item is equipped ([`ItemStats`], applied
-//! by `Player::recalculate_stats`), plus the `<cond>` blocks
-//! ([`crate::data::item_cond`]) that gate whether the item may be equipped or
-//! used at all — Java `ItemTemplate._preConditions`, evaluated by
-//! [`crate::game_loop::items::conditions`].
+//! All items: their slot, weight, price, stats, skills and conditions
+//! (`data/stats/items/*.xml`).
 
 pub mod kinds;
 pub mod parse;
@@ -33,8 +25,7 @@ pub const SLOT_NONE: i32 = 0x0000;
 pub const SLOT_UNDERWEAR: i32 = 0x0001;
 pub const SLOT_R_EAR: i32 = 0x0002;
 pub const SLOT_L_EAR: i32 = 0x0004;
-/// Combined `rear;lear` bodypart value (both bits set) — the dual-slot ear
-/// items actually carry this, not the single `SLOT_*_EAR` bits.
+/// An earring, which fits in either ear. Earrings have both bits, never just one.
 pub const SLOT_LR_EAR: i32 = 0x0006;
 pub const SLOT_NECK: i32 = 0x0008;
 pub const SLOT_R_FINGER: i32 = 0x0010;
@@ -78,9 +69,7 @@ pub const TYPE2_QUEST: i32 = 3;
 pub const TYPE2_MONEY: i32 = 4;
 pub const TYPE2_OTHER: i32 = 5;
 
-/// `ItemData.SLOTS` — the `bodypart` XML attribute string → slot bitmask table.
-/// Also serves callers outside this module (the enchant loader resolves
-/// `<item slot=…>` strings the same way).
+/// The slot bits for a `bodypart` text of the item files.
 pub(crate) fn slot_mask(name: &str) -> i32 {
     match name {
         "shirt" | "underwear" => SLOT_UNDERWEAR,
@@ -134,23 +123,16 @@ pub struct ItemData {
     /// Parsed `<stats>` blocks, keyed by item id. Sparse: only equipable
     /// items with a non-empty block have an entry.
     stat_bonuses: HashMap<i32, ItemStats>,
-    /// `<set name="armor_type"/>` by item id, side-mapped (like `stat_bonuses`)
-    /// so the `ItemTemplate` literals stay untouched. Sparse: only items that
-    /// declared a non-`None` armor type have an entry — the armor-conditioned
-    /// passive check (`ConditionUsingItemType`) reads it for the worn chest/legs.
+    /// The armor type by item id. Only armor that has a type is listed.
     armor_types: HashMap<i32, ArmorType>,
     /// `<set name="weapon_type"/>` by item id, side-mapped like `armor_types`.
     /// Sparse: only weapons with a non-`None` type. Read for the equipped weapon
     /// by the weapon-conditioned passive check (skill effect `<weaponType>`).
     weapon_types: HashMap<i32, WeaponType>,
-    /// `Weapon._soulShotCount` / `_spiritShotCount` (`<set name="soulshots"/>`
-    /// / `<set name="spiritshots"/>`) by weapon item id — how many shots one
-    /// charge consumes, and (non-zero ⇒) whether the weapon can use that shot
-    /// kind at all. Sparse: only weapons that declared a non-zero count.
+    /// How many soulshots and spiritshots one charge of the weapon uses. A weapon that is
+    /// not listed cannot use shots.
     weapon_shots: HashMap<i32, (i32, i32)>,
-    /// `<set name="icon"/>` by item id, side-mapped like the others. Read by the
-    /// community-board drop search's item-icon buttons (Java `ItemTemplate
-    /// .getIcon()`); missing → the question-mark fallback (see [`ItemData::icon`]).
+    /// The icon by item id, for the drop search of the community board.
     icons: HashMap<i32, String>,
     /// Every skill some weapon, armour or jewel gives its wearer. Kept apart so
     /// that a save can leave these skills out quickly.
@@ -168,12 +150,7 @@ impl ItemData {
         Self::load_from_with(file_path, true)
     }
 
-    /// `ItemData.load()` with Java's `Config.CUSTOM_ITEMS_LOAD` branch.
-    ///
-    /// **This dist ships no `stats/items/custom/` directory**, so the flag is
-    /// inert here — wired anyway, because an operator adding custom items is
-    /// exactly who would set the key, and a silently-ignored directory is the
-    /// hardest kind of missing feature to diagnose.
+    /// Loads all items, and those in `stats/items/custom/` if `CustomItemsLoad` is on.
     pub fn load_from_with(file_path: &str, custom: bool) -> Self {
         let mut by_id = HashMap::new();
         let mut stat_bonuses = HashMap::new();
@@ -223,8 +200,7 @@ impl ItemData {
         }
     }
 
-    /// `<set name="icon"/>` of an item, or the client question-mark fallback
-    /// (Java `DropSearchBoard`'s `icon == null` default). Never fails.
+    /// The item's icon, or a question mark if it has none.
     pub fn icon(&self, item_id: i32) -> &str {
         self.icons
             .get(&item_id)
@@ -232,7 +208,7 @@ impl ItemData {
             .unwrap_or("icon.etc_question_mark_i00")
     }
 
-    /// Every loaded template (Java `ItemData.getAllItems`), unordered.
+    /// All items, in no particular order.
     pub fn all(&self) -> impl Iterator<Item = &ItemTemplate> {
         self.by_id.values()
     }
@@ -246,9 +222,7 @@ impl ItemData {
         self.stat_bonuses.get(&item_id)
     }
 
-    /// The item's `<set name="armor_type"/>`, or `ArmorType::None` when
-    /// undeclared/unknown (Java's `ArmorType.NONE` default). Weapons/etc items
-    /// report `None` — the armor condition only inspects chest/legs armor.
+    /// The item's armor type, or `ArmorType::None` if it has none. Weapons have none.
     pub fn armor_type(&self, item_id: i32) -> ArmorType {
         self.armor_types
             .get(&item_id)
@@ -276,8 +250,7 @@ impl ItemData {
         self.worn_item_skill_ids.contains(&skill_id)
     }
 
-    /// `Weapon.getSoulShotCount()` — shots consumed per soulshot charge; 0 when
-    /// the weapon can't take soulshots (Java's default `_soulShotCount = 0`).
+    /// How many soulshots one charge uses. 0 if the weapon cannot use them.
     pub fn soulshot_count(&self, weapon_item_id: i32) -> i32 {
         self.weapon_shots
             .get(&weapon_item_id)
@@ -285,7 +258,7 @@ impl ItemData {
             .unwrap_or(0)
     }
 
-    /// `Weapon.getSpiritShotCount()` — shots consumed per spiritshot charge.
+    /// How many spiritshots one charge uses.
     pub fn spiritshot_count(&self, weapon_item_id: i32) -> i32 {
         self.weapon_shots
             .get(&weapon_item_id)
@@ -307,29 +280,25 @@ impl ItemData {
         }
     }
 
-    /// Attach a `<stats>` block to an already-registered template (tests that
-    /// exercise gear stat contributions without reading `dist/game` XML).
+    /// For tests: sets the stats of an item.
     #[doc(hidden)]
     pub fn set_item_stats_for_test(&mut self, item_id: i32, stats: ItemStats) {
         self.stat_bonuses.insert(item_id, stats);
     }
 
-    /// Attach an armor type to an already-registered template (tests exercising
-    /// the armor-conditioned passive check without reading `dist/game` XML).
+    /// For tests: sets the armor type of an item.
     #[doc(hidden)]
     pub fn set_armor_type_for_test(&mut self, item_id: i32, armor_type: ArmorType) {
         self.armor_types.insert(item_id, armor_type);
     }
 
-    /// Attach a weapon type to an already-registered template (tests exercising
-    /// the weapon-conditioned passive check without reading `dist/game` XML).
+    /// For tests: sets the weapon type of an item.
     #[doc(hidden)]
     pub fn set_weapon_type_for_test(&mut self, item_id: i32, weapon_type: WeaponType) {
         self.weapon_types.insert(item_id, weapon_type);
     }
 
-    /// Attach weapon soulshot/spiritshot counts (tests exercising shot charging
-    /// without reading `dist/game` XML).
+    /// For tests: sets how many shots a weapon uses.
     #[doc(hidden)]
     pub fn set_weapon_shots_for_test(
         &mut self,
@@ -341,12 +310,14 @@ impl ItemData {
             .insert(weapon_item_id, (soulshots, spiritshots));
     }
 
-    /// Synthetic catalog for unit tests that need specific templates without
-    /// reading `dist/game` XML.
+    /// For tests: only the given items.
     #[doc(hidden)]
     pub fn from_templates(templates: Vec<ItemTemplate>) -> Self {
         Self {
-            worn_item_skill_ids: templates.iter().flat_map(skill_ids_given_to_wearer).collect(),
+            worn_item_skill_ids: templates
+                .iter()
+                .flat_map(skill_ids_given_to_wearer)
+                .collect(),
             worn_skills: HashMap::new(),
             by_id: templates.into_iter().map(|t| (t.item_id, t)).collect(),
             stat_bonuses: HashMap::new(),
@@ -359,10 +330,7 @@ impl ItemData {
 
     /// Register one synthetic template (same hook as `NpcData`'s).
     #[doc(hidden)]
-    /// A neutral template to build test fixtures from — a plain, weightless,
-    /// non-stackable `EtcItem`. Only exists so tests can name the two or three
-    /// fields they care about instead of spelling out all thirty.
-    /// Attach `<stats>` bonuses to an item in a test fixture.
+    /// For tests: sets the stats of an item.
     #[cfg(test)]
     pub fn insert_stats_for_test(&mut self, item_id: i32, bonuses: Vec<(Stat, f64)>) {
         self.stat_bonuses.insert(
@@ -375,7 +343,8 @@ impl ItemData {
     }
 
     pub fn insert_for_test(&mut self, t: ItemTemplate) {
-        self.worn_item_skill_ids.extend(skill_ids_given_to_wearer(&t));
+        self.worn_item_skill_ids
+            .extend(skill_ids_given_to_wearer(&t));
         self.by_id.insert(t.item_id, t);
     }
 }

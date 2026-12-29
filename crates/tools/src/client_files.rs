@@ -1,26 +1,15 @@
-//! One-directory view of the client's editable data files.
-//!
-//! `system_decrypted/` holds *text* for everything, under the original
-//! filenames, and `system/` holds what the client reads. There is no binary
-//! halfway directory: the shape of a file on the way out is decided per type.
+//! Converts the client's data files between `system/`, which the client reads, and
+//! `system_decrypted/`, which holds text under the same names.
 //!
 //! ```text
-//! *.ini, *.int   cipher only          — deciphering already yields text
-//! *.dat          cipher + schema      — deciphered bytes are records, not text
+//! *.ini, *.int   decrypting already gives text
+//! *.dat          decrypting gives binary records, and a schema turns them into text
 //! ```
 //!
-//! Only those three extensions are touched. The client's executables,
-//! libraries, `.u` packages and the rest are left exactly where they are.
+//! All other files are left alone.
 //!
-//! # Why a manifest is not optional here
-//!
-//! Both directions need facts the files themselves do not carry. Which cipher
-//! a file used is not derivable from its name (`.ini` appears under Ver111,
-//! Ver413 *and* unencrypted), and once a `.dat` has become text there is
-//! nothing in it to say which schema produced it — or, for the handful no
-//! schema fits, that it is raw bytes rather than text at all. `decrypt`
-//! records all of that in [`MANIFEST_NAME`]; `encrypt` reads it back and
-//! refuses anything it cannot place.
+//! The files do not say which cipher or schema they need, so `decrypt` writes that to
+//! [`MANIFEST_NAME`]. `encrypt` reads it and refuses files that it does not find there.
 
 use crate::common::read_dir;
 use crate::dat_schema::{Layout, SchemaSet};
@@ -53,9 +42,8 @@ pub struct Record {
     /// `Lineage2Ver` code, e.g. `413`.
     pub version: String,
     pub form: Form,
-    /// `chronicle/version` of the layout that unpacked it, when `form` is
-    /// [`Form::Schema`] — reused verbatim on the way back so packing cannot
-    /// silently pick a different one.
+    /// The layout (`chronicle/version`) that unpacked the file, when `form` is
+    /// [`Form::Schema`]. Packing uses the same one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layout: Option<String>,
 }
@@ -91,11 +79,8 @@ impl Report {
     }
 }
 
-/// Watches a run file by file, so a caller can draw a progress bar.
-///
-/// Deliberately push-only and infallible: a display that cannot keep up, or a
-/// terminal that has gone away, must never be able to fail a conversion. The
-/// no-op implementation on `()` is what keeps the library silent by default.
+/// Is told about every file of a run, for example to draw a progress bar. Its methods
+/// cannot fail, so a display problem never stops a conversion. `()` does nothing.
 pub trait Observer {
     /// Once, before the first file.
     fn begin(&mut self, total: usize) {
@@ -356,10 +341,8 @@ fn pack(
         candidates.sort_by_key(|(label, _)| label != want);
     }
 
-    // Report the *first* candidate's failure, not the last. Candidates lead
-    // with the layout that unpacked this file, so its error is the one worth
-    // reading; a later chronicle's layout failing on some unrelated field only
-    // sends the reader hunting through the wrong schema.
+    // Report the error of the first layout. It is the one that unpacked the file, so its
+    // error helps most.
     let mut first: Option<String> = None;
     for (_label, layout) in candidates {
         let bytes = match dat_pack::pack(&text, &layout) {

@@ -1,7 +1,6 @@
-//! The Seven Signs engine (CT_0 `mechanics/sevensigns/SevenSigns.java`): a
-//! two-week cycle of a competition week and a seal validation week, each
-//! ending Monday at 18:00 with a 15-minute period in between. The state lives
-//! in [`crate::model::seven_signs`].
+//! The Seven Signs: one week of competition between Dawn and Dusk, then one week in which
+//! the winner keeps the seals. Both end on Monday at 18:00, with a pause of 15 minutes in
+//! between. The state is in [`crate::model::seven_signs`].
 
 pub(crate) mod castles;
 pub(crate) mod dungeons;
@@ -33,9 +32,8 @@ const MS_PER_WEEK: i64 = 7 * MS_PER_DAY;
 const PERIOD_START_HOUR: i64 = 18;
 /// Day of week with 0 = Sunday.
 const MONDAY: i64 = 1;
-/// The length of the two short periods (Java `PERIOD_MINOR_LENGTH`).
+/// The length of the two short periods.
 const MINOR_PERIOD_MS: i64 = 15 * MS_PER_MINUTE;
-/// Java `DailyResetManager.onSave`'s 30-minute global save.
 const STATUS_SAVE_INTERVAL_MS: i64 = 30 * MS_PER_MINUTE;
 
 /// The passive skills members get while a side holds the Seal of Strife:
@@ -43,8 +41,7 @@ const STATUS_SAVE_INTERVAL_MS: i64 = 30 * MS_PER_MINUTE;
 const THE_VICTOR_OF_WAR: i32 = 5074;
 const THE_VANQUISHED_OF_WAR: i32 = 5075;
 
-/// The `DbEvent::SevenSignsLoaded` half of Java's constructor: take in the
-/// rows.
+/// Restores the state from the database.
 pub(crate) fn apply_loaded(
     world: &mut World,
     status: Option<entity::seven_signs_status::Model>,
@@ -103,8 +100,8 @@ pub(crate) fn apply_loaded(
     log_seals(state);
 }
 
-/// The rest of Java's constructor: arm the next period change, running it at
-/// once when it fell due while the server was down.
+/// Schedules the next change of the period. If one was missed while the server was down, it
+/// happens at once.
 pub(crate) fn schedule_at_boot(world: &mut World) {
     let now_ms = world.now_millis();
     let delay_ms = if next_change_was_missed(&world.seven_signs, now_ms) {
@@ -125,8 +122,8 @@ pub(crate) fn schedule_at_boot(world: &mut World) {
         .schedule(world.tick + save_ticks, ScheduledTask::SevenSignsStatusSave);
 }
 
-/// Java `isNextPeriodChangeInPast`. A long period ended on the last Monday
-/// 18:00; a short one 15 minutes after the last save.
+/// Whether a change was missed: the last Monday at 18:00 for a long period, or 15 minutes
+/// after the last save for a short one.
 fn next_change_was_missed(state: &SevenSignsState, now_ms: i64) -> bool {
     let last_change_ms = if state.period.is_minor() {
         state.last_save_ms + MINOR_PERIOD_MS
@@ -151,10 +148,8 @@ fn last_monday_evening_ms(now_ms: i64) -> i64 {
     })
 }
 
-/// Java `setCalendarForNextPeriodChange` from `from_ms`: 15 minutes on for a
-/// short period, else the next Monday 18:00, or today's when it is Monday
-/// before 18:00. Like Java it only sets the hour and minute, so the seconds
-/// of `from_ms` carry over.
+/// When the current period ends: after 15 minutes for a short one, otherwise on the next
+/// Monday at 18:00. Only the hour and the minute are set, so the seconds of `from_ms` stay.
 pub(crate) fn next_period_change_ms(period: Period, from_ms: i64) -> i64 {
     if period.is_minor() {
         return from_ms + MINOR_PERIOD_MS;
@@ -186,8 +181,7 @@ fn schedule_period_change(world: &mut World, delay_ms: i64) {
         .schedule(fire_at, ScheduledTask::SevenSignsPeriodChange);
 }
 
-/// Java `SevenSignsPeriodChange.run`: end the current period and start the
-/// next.
+/// Ends the current period and starts the next.
 pub(crate) fn handle_period_change(world: &mut World) {
     let ended = world.seven_signs.period;
     match ended {
@@ -262,8 +256,8 @@ pub(crate) fn handle_period_change(world: &mut World) {
     schedule_period_change(world, delay_ms);
 }
 
-/// Java `resetPlayerData`, `resetSeals` and the score reset of a new cycle.
-/// Stones and Ancient Adena not yet collected stay.
+/// Starts a new cycle: all sides, seals and scores are reset. Stones and Ancient Adena that
+/// were not collected stay.
 fn start_new_cycle(state: &mut SevenSignsState) {
     for player in state.players.values_mut() {
         player.cabal = Cabal::None;
@@ -279,8 +273,7 @@ fn start_new_cycle(state: &mut SevenSignsState) {
     state.dusk_festival_score = 0;
 }
 
-/// Java `calcNewSealOwners`: settle each seal and announce every one a side
-/// obtains.
+/// Decides who owns each seal and announces it.
 fn update_seal_owners(world: &mut World) {
     for seal in Seal::ALL {
         let owner = world.seven_signs.new_seal_owner(seal);
@@ -346,13 +339,14 @@ pub(super) fn online_players(world: &mut World) -> Vec<i32> {
     ids
 }
 
-/// Java `giveCPMult(getSealOwner(SEAL_STRIFE))` at the start of the seal
-/// validation: every signed-up player gets The Victor of War when their side
-/// holds the Seal of Strife, else The Vanquished of War. Kept from CT_0: with
-/// the seal unclaimed, every signed-up player is "vanquished" until they log
-/// in again.
+/// At the start of the seal validation, the side with the Seal of Strife gets The Victor of
+/// War and the other side The Vanquished of War. Nobody gets anything if the seal has no
+/// owner.
 fn grant_strife_skills_to_all(world: &mut World) {
     let strife_owner = world.seven_signs.seal_owner(Seal::Strife);
+    if strife_owner == Cabal::None {
+        return;
+    }
     for player in online_players(world) {
         let cabal = world.seven_signs.player_cabal(player);
         if cabal == Cabal::None {
@@ -367,16 +361,14 @@ fn grant_strife_skills_to_all(world: &mut World) {
     }
 }
 
-/// Java `removeCPMult`.
 fn remove_strife_skills_from_all(world: &mut World) {
     for player in online_players(world) {
         set_strife_skill(world, player, None);
     }
 }
 
-/// Give a player one of the two Seal of Strife skills, or take it away. The
-/// skill is never stored, like Java's `addSkill(skill)` without saving it:
-/// its stats are a hidden passive buff and the skill list shows it.
+/// Gives the player one of the two skills of the Seal of Strife, or takes them away. They
+/// are never saved.
 fn set_strife_skill(world: &mut World, player: i32, skill_id: Option<i32>) {
     let current = world
         .objects
@@ -443,8 +435,8 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, player: i32) {
     festival::on_enter_world(world, player);
 }
 
-/// CT_0 `RequestSSQStatus`: the record page the client asks for. The
-/// predictions page is refused once the competition is over.
+/// `RequestSSQStatus`: a page of the Seven Signs window. The predictions are not shown
+/// after the competition.
 pub(crate) fn handle_request_ssq_status(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(page) = commons::network::PacketReader::new(body).read_u8() else {
         return;
@@ -466,7 +458,7 @@ pub(crate) fn use_record(world: &World, client_id: u32, player: i32) {
     helpers::send_to_client(world, client_id, packet);
 }
 
-/// The 30-minute status save (Java `DailyResetManager.onSave`).
+/// Saves the state every 30 minutes.
 pub(crate) fn handle_status_save(world: &mut World) {
     save_status(world);
     if world.seven_signs.loaded && !world.seven_signs.is_seal_validation() {
@@ -478,7 +470,6 @@ pub(crate) fn handle_status_save(world: &mut World) {
         .schedule(world.tick + save_ticks, ScheduledTask::SevenSignsStatusSave);
 }
 
-/// Java `saveSevenSignsStatus`.
 pub(crate) fn save_status(world: &mut World) {
     if let Some(status) = status_row(world) {
         let _ = world.db.send(DbCommand::SaveSevenSignsStatus { status });
@@ -530,7 +521,6 @@ fn status_row(world: &mut World) -> Option<entity::seven_signs_status::Model> {
     })
 }
 
-/// Java `saveSevenSignsData()`: every player's row.
 pub(crate) fn save_all_players(world: &World) {
     let players = world
         .seven_signs
@@ -541,7 +531,6 @@ pub(crate) fn save_all_players(world: &World) {
     let _ = world.db.send(DbCommand::SaveSevenSignsPlayers { players });
 }
 
-/// Java `saveSevenSignsData(objectId)`, run from `Player.store`.
 pub(crate) fn save_player(world: &World, char_id: i32) {
     let Some(player) = world.seven_signs.players.get(&char_id) else {
         return;
@@ -550,7 +539,7 @@ pub(crate) fn save_player(world: &World, char_id: i32) {
     let _ = world.db.send(DbCommand::SaveSevenSignsPlayers { players });
 }
 
-/// Java `setPlayerInfo`'s INSERT, for a player signing up the first time.
+/// Saves a player who signed up for the first time.
 pub(crate) fn insert_player(world: &World, char_id: i32) {
     let Some(player) = world.seven_signs.players.get(&char_id) else {
         return;

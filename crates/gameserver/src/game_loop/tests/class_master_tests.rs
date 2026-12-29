@@ -1,4 +1,4 @@
-//! CT_0 `ai/others/ClassMaster` (Mr. Cat, the Test Server Helper).
+//! The class master (Mr. Cat, the Test Server Helper).
 
 use super::*;
 
@@ -39,8 +39,7 @@ fn option(
     }
 }
 
-/// BattleCrab's former Classic file: free first and second transfers, one
-/// million adena for the third.
+/// The first two class changes are free and the third costs one million adena.
 fn enabled_config() -> ClassMasterData {
     ClassMasterData {
         enabled: true,
@@ -184,8 +183,7 @@ fn a_fighter_picks_his_first_class() {
     let mut shop = shop(enabled_config(), 20, HUMAN_FIGHTER);
     let npc = shop.npc;
     talk(&mut shop);
-    // The NPC page runs the event, then CT_0's bypass listener runs it again
-    // without an NPC.
+    // A click runs the event twice: once with the NPC and once without it.
     assert_eq!(
         click(&mut shop, "firstclass"),
         [
@@ -341,7 +339,6 @@ fn a_clan_leader_gains_two_levels_per_click_as_in_ct0() {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0
         },
     );
     if let Some(p) = shop.world.objects.get_component_mut::<Player>(&PLAYER) {

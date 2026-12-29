@@ -21,10 +21,8 @@ fn target_cancel_clears_the_target_and_aborts() {
     assert!(world.objects.has_component::<Casting>(&VICTIM));
     drain(&mut vout);
 
-    // `TargetCancel` rolls through `calcProbability` (`magicLevel + chance −
-    // targetLevel`), so even a 100-chance skill has a threshold below 100 and
-    // an unforced roll makes this flaky. Force the magic-crit throwaway and a
-    // winning probability roll.
+    // The first forced roll is an unused magic critical roll. The second one is the chance
+    // roll, which could fail even for a skill with a chance of 100.
     world.force_rolls([0, 0]);
     land(&mut world, TCANCEL_ID, VICTIM);
     assert_eq!(
@@ -56,9 +54,8 @@ fn zero_chance_target_cancel_does_nothing() {
         .get_component_mut::<TargetRef>(&VICTIM)
         .unwrap()
         .0 = Some(NPC_OID);
-    // CT_0 `calcProbability` is `Rnd.get(100) < magicLevel + chance - level +
-    // 30 - INT`: the `+30 - INT` margin leaves a few percent even here, so
-    // force the roll to the top of its range.
+    // The chance is `magicLevel + chance - level + 30 - INT`, which leaves a few percent
+    // even here. The highest roll makes it fail.
     world.force_rolls(std::iter::repeat_n(99, 8));
     land(&mut world, 9315, VICTIM);
     assert_eq!(
@@ -72,10 +69,7 @@ fn zero_chance_target_cancel_does_nothing() {
 // Abnormal visual effects
 // ---------------------------------------------------------------------------
 
-/// **An invincible target is never shaken off its mark.** Java's
-/// `TargetCancel.calcSuccess` vetoes on `ABNORMAL_INVINCIBILITY`,
-/// `INVINCIBILITY_SPECIAL` or `INVINCIBILITY` *before* the chance is rolled —
-/// so no amount of Shield Bash moves a target under Celestial Shield.
+/// Invincibility refuses `TargetCancel` before the chance is rolled.
 #[test]
 fn an_invincible_target_ignores_target_cancel() {
     for abnormal in [
@@ -109,10 +103,7 @@ fn an_invincible_target_ignores_target_cancel() {
     }
 }
 
-/// **The victim's level counts.** Java rolls `TargetCancel` through
-/// `Formulas.calcProbability` (`magicLevel + chance − targetLevel`), not
-/// against the raw percentage — so the same 100 %-on-paper Shield Bash slides
-/// off a target far above the skill's magic level.
+/// The chance to cancel a target falls with the target's level.
 #[test]
 fn target_cancel_slides_off_a_much_higher_level_target() {
     let (mut world, _db, _l) = cc2_world();
@@ -132,9 +123,8 @@ fn target_cancel_slides_off_a_much_higher_level_target() {
         .unwrap()
         .level = 100;
 
-    // CT_0 `calcProbability` is `Rnd.get(100) < magicLevel + chance - level +
-    // 30 - INT`: the `+30 - INT` margin leaves a few percent even here, so
-    // force the roll to the top of its range.
+    // The chance is `magicLevel + chance - level + 30 - INT`, which leaves a few percent
+    // even here. The highest roll makes it fail.
     world.force_rolls(std::iter::repeat_n(99, 8));
     land(&mut world, TCANCEL_ID, VICTIM);
     assert_eq!(
@@ -144,11 +134,6 @@ fn target_cancel_slides_off_a_much_higher_level_target() {
     );
 }
 
-/// **The trait resistance reaches the roll.** `calcProbability` multiplies the
-/// threshold by `calcGeneralTraitBonus(…, ignoreResistance = false)`, so a
-/// victim resisting the skill's trait shrugs off a `TargetCancel` that would
-/// otherwise land. (`calcAttributeBonus` rides the same call, on the line
-/// above.)
 #[test]
 fn a_trait_resistance_lowers_the_target_cancel_chance() {
     use crate::model::skill::traits::TraitType;
@@ -185,8 +170,6 @@ fn a_trait_resistance_lowers_the_target_cancel_chance() {
     );
 }
 
-/// And so does the **attribute** bonus, the sibling term: a victim resisting
-/// the skill's element pulls the same threshold down.
 #[test]
 fn an_element_resistance_lowers_the_target_cancel_chance() {
     use crate::model::stats::{Element, Stat};
@@ -206,15 +189,14 @@ fn an_element_resistance_lowers_the_target_cancel_chance() {
         skill.attribute_value = 20;
         world.data.skill_data.insert_for_test(skill.clone());
         if resist {
-            // A heavy fire resistance drags `calcAttributeBonus` below 1.
             let mods = world
                 .objects
                 .get_component_mut::<model::components::stats::StatModifiers>(&VICTIM)
                 .unwrap();
             *mods.add.entry(Stat::FireRes).or_insert(0.0) += 300.0;
         }
-        // `calcAttributeBonus` floors at 0.75, so the resisted threshold is
-        // ~74 against ~99 unresisted — a roll of 80 separates them.
+        // The resistance lowers the threshold from about 99 to about 74, so a roll of 80
+        // fails only for the resisting target.
         world.force_rolls([0, 80]);
         effects::apply_skill_effects(&mut world, CASTER, VICTIM, &skill);
         world.objects.get_component::<TargetRef>(&VICTIM).unwrap().0
@@ -228,14 +210,8 @@ fn an_element_resistance_lowers_the_target_cancel_chance() {
     );
 }
 
-/// G34 S4 sub-slice 3 — `TargetMe` (Aggression 28, Aggression Aura 18) and
-/// `TargetMeProbability` (Vengeance 368).
-///
-/// **Both are `if (effected.isPlayable())` in Java**, so taunting a *monster*
-/// through them does nothing — a mob's aggro comes from the `AddHate`/`GetAgro`
-/// effects the same skills carry. That is why Aggression declares both, and
-/// why this asserts the monster case explicitly: implementing `TargetMe` as
-/// "force any target" would look right in every player-vs-player test.
+/// `TargetMe` only works on players and summons. Monsters are taunted by the `AddHate` and
+/// `GetAgro` effects of the same skills.
 #[test]
 fn target_me_locks_a_playable_and_ignores_a_monster() {
     let (mut world, _db, _l) = cc2_world();
@@ -286,10 +262,8 @@ fn target_me_locks_a_playable_and_ignores_a_monster() {
     );
 }
 
-/// The lock's whole purpose: `Npc.canTarget` refuses a *different NPC* while it
-/// holds ("Failed to change enmity"). It is an NPC-side gate only — the victim
-/// can still click players and items, which is what stops it from reading as a
-/// blanket targeting freeze.
+/// While the lock holds, the victim cannot select another NPC. Players and items can still
+/// be selected.
 #[test]
 fn a_locked_target_cannot_click_a_different_npc() {
     let (mut world, _db, _l) = cc2_world();
@@ -337,11 +311,8 @@ fn a_locked_target_cannot_click_a_different_npc() {
     );
 }
 
-/// **`UNDEAD_REAL_ENEMY`** — the priest anti-undead auras (Sanctuary 97, Holy
-/// Aura 107, Repose 1034, Requiem 1049) are `SELF` + `POINT_BLANK`, so without
-/// this filter they sweep *everything* nearby: friendly players and every
-/// non-undead mob alike. That is what made it the one live correctness bug on
-/// the affect axis rather than a missing nicety.
+/// The priest auras against the undead (such as Holy Aura 107) sweep the area around the
+/// caster but only affect undead monsters.
 #[test]
 fn an_undead_aura_spares_the_living_and_the_caster() {
     let (mut world, _db, _l) = cc2_world();
@@ -372,19 +343,5 @@ fn an_undead_aura_spares_the_living_and_the_caster() {
     assert!(
         !passes(&world, CASTER),
         "\"you are not an enemy of yourself\""
-    );
-}
-
-/// **`OTHERS`** (Battle Stance 426, Spell Stance 427, Summon Friend 1403) — the
-/// current selection, with exactly one rule: it may not be you, and Java
-/// refuses with its own message rather than the generic invalid-target one.
-#[test]
-#[ignore = "pure-interlude: no CT_0 skill uses targetType OTHERS (CT_0 Battle Stance 426 is SELF, stats/skills/00400-00499.xml)"]
-fn the_others_target_type_refuses_the_caster_with_its_own_message() {
-    let skills = dist::skills();
-    assert_eq!(
-        skills.get(426, 1).unwrap().target_type,
-        TargetType::Others,
-        "Battle Stance is an OTHERS skill, not an unparsed fallback"
     );
 }

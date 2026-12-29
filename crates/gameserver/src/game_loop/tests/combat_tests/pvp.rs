@@ -109,8 +109,7 @@ fn pvp_flag_duration_depends_on_target_state() {
     );
 }
 
-/// `isAutoAttackable` relation for players: a clean player needs Ctrl (not
-/// auto-attackable), a flagged or PK one does not.
+/// A clean player can only be attacked with Ctrl. A flagged player or a PK needs no Ctrl.
 #[test]
 fn flagged_or_pk_player_is_auto_attackable() {
     use crate::game_loop::combat::pvp;

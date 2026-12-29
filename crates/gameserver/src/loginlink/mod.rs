@@ -1,12 +1,8 @@
-//! Port of `gameserver/LoginServerThread` — the game server's client end of the
-//! GS↔LS link. A single tokio task connects to the login server, runs the
-//! handshake (`InitLS` → `BlowFishKey` + `AuthRequest` → `AuthResponse`), then
-//! relays: game-thread commands out (`PlayerAuthRequest`, `PlayerLogout`, …) and
-//! login-server packets in (`PlayerAuthResponse`, `KickPlayer`, …) as events to
-//! the game thread. Reconnects every 5s, like Java.
+//! The link to the login server.
 //!
-//! All client/account state stays on the game thread (single-owner model); this
-//! task is just the encrypted pipe.
+//! A task connects, does the handshake (`InitLS`, then `BlowFishKey` and `AuthRequest`,
+//! then `AuthResponse`) and passes packets in both directions. After a lost connection it
+//! tries again every 5 seconds. The game thread keeps all state about clients and accounts.
 
 pub mod packets;
 
@@ -60,7 +56,6 @@ pub struct LoginLinkConfig {
     pub gmonly: bool,
 }
 
-/// Commands the game thread sends to the link (game → LS).
 pub enum LoginLinkCommand {
     PlayerAuthRequest {
         account: String,
@@ -77,8 +72,8 @@ pub enum LoginLinkCommand {
         chars: u8,
         del_times: Vec<i64>,
     },
-    /// Java `LoginServerThread.sendAccessLevel` (G31): relay an account's new
-    /// access level to the login server. `level < 0` bans it there.
+    /// Changes the access level of an account on the login server. A negative level bans
+    /// it.
     SetAccountAccessLevel {
         account: String,
         level: i32,
@@ -90,7 +85,6 @@ pub enum LoginLinkCommand {
     },
 }
 
-/// Events the link reports to the game thread (LS → game).
 pub enum LoginLinkEvent {
     Registered { server_id: i32, server_name: String },
     PlayerAuthResponse { account: String, authed: bool },
@@ -102,14 +96,13 @@ pub enum LoginLinkEvent {
 pub type CommandTx = tokio::sync::mpsc::UnboundedSender<LoginLinkCommand>;
 pub type CommandRx = tokio::sync::mpsc::UnboundedReceiver<LoginLinkCommand>;
 
-/// Sender facade for the login-link's share of the unified service→game
-/// channel ([`crate::events::GameEvent`]); a send wakes the sleeping game
-/// loop.
+/// Sends events of the login link to the game thread and wakes it. See
+/// [`crate::events::GameEvent`].
 #[derive(Clone)]
 pub struct EventTx(pub crate::events::GameEventTx);
 
 impl EventTx {
-    /// An `Err` means the game thread is gone — callers treat it as shutdown.
+    /// An error means that the game thread is gone, and callers then stop.
     pub fn send(&self, event: LoginLinkEvent) -> Result<(), std::sync::mpsc::SendError<()>> {
         self.0
             .send(crate::events::GameEvent::Login(event))
@@ -117,13 +110,10 @@ impl EventTx {
     }
 }
 
-/// The link task: connect / handshake / relay, reconnecting forever.
+/// Connects to the login server and passes packets, forever.
 ///
-/// `ready` fires once the game thread has loaded all boot data (including clans
-/// from the DB); the task blocks on it before its first connect so the login
-/// server never registers us — and thus never routes players to us — before the
-/// world is fully populated. Mirrors Java running `LoginServerThread.start()`
-/// dead-last in `GameServer`, after `ClanTable`.
+/// It waits for `ready` before the first connection, so that the login server sends no
+/// players before the world is loaded.
 pub async fn run(
     cfg: LoginLinkConfig,
     mut cmd_rx: CommandRx,
@@ -236,7 +226,7 @@ async fn session(
             }
             Some(cmd) = cmd_rx.recv() => {
                 if !authed {
-                    // Socket/crypto not ready — Java's sendPacket no-ops here too.
+                    // Not connected yet, so the packet is dropped.
                     continue;
                 }
                 let body = match cmd {
@@ -257,7 +247,7 @@ async fn session(
     }
 }
 
-/// The `ServerStatus` sent right after registration (Java AuthResponse handler).
+/// The `ServerStatus` that is sent right after the registration.
 fn status_attributes(cfg: &LoginLinkConfig) -> Vec<(i32, i32)> {
     let mut attrs = Vec::new();
     attrs.push((

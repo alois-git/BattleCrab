@@ -1,12 +1,9 @@
-//! The game thread and its 100 ms tick loop (THREADING_MODEL §2).
+//! The game thread and its tick loop.
 //!
-//! Runs on one dedicated OS thread that owns [`World`]. The base tick is 100 ms,
-//! matching Java's `GameTimeTaskManager` and high-priority task-manager rate.
-//! Each tick: handle service events (network, login-link, DB, path) **as they
-//! arrive** while sleeping on the unified channel, then at the tick boundary
-//! fire due timers and run the fixed-rate systems (G4+). Packet dispatch and
-//! login handoff land here on the game thread, keeping handler code sequential
-//! and 1:1 with Java `run()`.
+//! One thread owns the whole [`World`]. A tick takes 100 ms. The thread handles events
+//! (packets, database results, paths, the login server) as soon as they arrive, and at the
+//! end of each tick it fires the timers that are due and runs the systems. Handlers never
+//! run at the same time, so they need no locks.
 
 // Lives under skills/ but keeps its historical game_loop::abnormal path.
 pub(crate) use skills::abnormal;
@@ -18,10 +15,7 @@ pub(crate) mod automation;
 pub mod bench_api;
 // Boss submodules keep their historical `game_loop::<boss>` paths; callers
 // (scripts, death, net, scheduler dispatch) address them through this re-export.
-pub(crate) use npc::bosses::{
-    boss_respawn, common, grand_boss,
-    raid_curse, safe_spots,
-};
+pub(crate) use npc::bosses::{boss_respawn, common, grand_boss, raid_curse, safe_spots};
 mod boot;
 pub(crate) mod character;
 pub(crate) mod clans;
@@ -38,14 +32,14 @@ pub(crate) mod net;
 // The boot-time metric registration is the one thing `main` needs out of `net`;
 // re-exported rather than opening the whole module up.
 pub use net::register_metrics;
+pub(crate) mod auto_spawn;
+pub(crate) mod hall_siege;
 pub mod npc;
 pub(crate) mod olympiad;
 pub(crate) mod party;
 pub mod quests;
 pub(crate) mod servitor;
-pub(crate) mod auto_spawn;
 pub(crate) mod seven_signs;
-pub(crate) mod hall_siege;
 pub(crate) mod siege;
 pub(crate) mod skills;
 pub(crate) mod social;
@@ -78,13 +72,11 @@ use net::handle_game_event;
 use npc::{ai, walkers};
 use stats::regen::{REGEN_TICK_PERIOD, run_npc_regen_tick, run_regen_tick};
 
-/// Base tick period. Slower Java rates (1 s, 5 s…) become `world.tick % N == 0`
-/// systems on top of this.
+/// The length of a tick. Slower systems run when `world.tick % N == 0`.
 pub const TICK: Duration = Duration::from_millis(100);
 
-/// `Config.SAVE_DROPPED_ITEM_INTERVAL` in ticks, or `None` when the key is
-/// `<= 0` — Java skips scheduling the task entirely in that case rather than
-/// treating it as "every tick".
+/// How often the items on the ground are saved, in ticks. `None` if
+/// `SaveDroppedItemInterval` is 0 or less, which switches it off.
 fn ground_item_store_period(world: &World) -> Option<u64> {
     let minutes = world.cfg.general.save_dropped_item_interval_minutes;
     (minutes > 0).then(|| minutes as u64 * 60 * 10)
@@ -94,13 +86,11 @@ fn ground_item_store_period(world: &World) -> Option<u64> {
 /// design, so it must be visible from day one (THREADING_MODEL §4 rule 4).
 const TICK_OVERRUN_WARN: Duration = Duration::from_millis(50);
 
-/// How often the staggered autosave sweep runs — every 1 s (10 ticks), the same
-/// fixed-rate cadence as Java's `PlayerAutoSaveTaskManager`.
+/// In ticks: the autosave checks once a second which players are due.
 const AUTOSAVE_CHECK_PERIOD: u64 = 10;
 
-/// The last tick's busy time in microseconds. Headroom is this against the
-/// 100 000 µs budget — it turns "how close is the single-threaded design to
-/// its ceiling" from a guess into a graphable series.
+/// How long the last tick took in microseconds. A tick has 100 000, so this shows how much
+/// time is left.
 pub(crate) fn tick_busy_micros() -> &'static commons::metrics::Gauge {
     static G: std::sync::OnceLock<commons::metrics::Gauge> = std::sync::OnceLock::new();
     G.get_or_init(|| commons::metrics::gauge("tick_busy_micros"))
@@ -146,8 +136,8 @@ impl Shutdown {
 
 /// Everything the game thread needs to start.
 pub struct GameThreadChannels {
-    /// The unified service→game channel (`crate::events`): network, login-link,
-    /// DB and path events all arrive here, and the loop sleeps on it.
+    /// Everything from outside arrives here: packets, the login server, the database and
+    /// the search for paths.
     pub events_rx: GameEventRx,
     pub link_tx: CommandTx,
     /// Released once all boot data (incl. clans) is loaded, letting the
@@ -158,16 +148,14 @@ pub struct GameThreadChannels {
     pub geo: Arc<crate::geo::GeoEngine>,
     pub path_tx: crate::geo::worker::PathReqTx,
     pub path_finding: i32,
-    /// `GeoEngine.ini`'s pathfinding tuning + geo-editor output dir, for the
-    /// two admin commands that use them on the game thread (`//path_find`,
-    /// `//geosave*`).
+    /// The settings to search paths and to save geodata, for the commands `//path_find` and
+    /// `//geosave*`.
     pub path_cfg: crate::geo::path::PathConfig,
     pub geoedit_path: String,
     pub max_characters_per_account: i32,
     pub delete_days: i32,
     pub starting_adena: i64,
     pub cfg: crate::config::CombatConfig,
-    /// `Security.ini`, for the authentication deadline.
     pub security: crate::config::SecurityConfig,
 }
 
@@ -214,27 +202,17 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
     world.geoedit_path = geoedit_path;
     world.cfg = cfg;
     world.auth_guard.cfg = security;
-    // Java seeds `LoginServerThread._maxPlayer` from `MaximumOnlineUsers` when
-    // the thread is built; `//server_login`'s page prints it back, and
-    // `//server_max_player` overwrites it.
+    // `//server_login` shows this value and `//server_max_player` changes it.
     world.login.max_players = world.cfg.server.maximum_online_users;
-    // `Config.ALT_DEV_NO_QUESTS` — Java returns from
-    // `ScriptEngineManager.executeScriptList()` before loading anything, so
-    // despite the name it drops **every** script (AI and events included), not
-    // only quests. The port's registry holds the same set, so emptying it is
-    // the same switch.
+    // Despite its name, `AltDevNoQuests` drops every script, including AI and events.
     if world.cfg.general.alt_dev_no_quests {
         world.quests = Arc::new(quests::QuestRegistry::new(Vec::new()));
         info!("ScriptEngine: AltDevNoQuests is set — no scripts registered.");
     } else if world.cfg.general.alt_dev_show_quests_load_in_logs
         || world.cfg.general.alt_dev_show_scripts_load_in_logs
     {
-        // Java logs one line per registration, and the two keys are **not**
-        // synonyms: `Quest(int questId)` calls `addQuest` when the id is
-        // positive and `addScript` otherwise, and each has its own key and its
-        // own wording. The port registers everything in one pass rather than
-        // one call each, so the lines are emitted here — same split, same
-        // wording, one place.
+        // Quests have an id above 0, all other scripts do not. Each kind has its own
+        // setting for this log line.
         for name in world.quests.names() {
             let is_quest = world.quests.quest_id(name).is_some_and(|id| id > 0);
             if is_quest {
@@ -246,17 +224,15 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
             }
         }
     }
-    // Held until `DbEvent::ClansLoaded` arrives; then the login-link task is
-    // released to connect (Java: `LoginServerThread.start()` after `ClanTable`).
+    // The connection to the login server waits until the clans are loaded.
     world.login.ready = Some(login_ready_tx);
 
     boot::boot(&mut world);
 
     info!("GameLoop: started ({} ms tick).", TICK.as_millis());
 
-    // The boundary the current tick's event phase runs to. Starting at "now"
-    // makes tick 0 drain whatever the services queued during boot and run its
-    // boundary work immediately (parity with the old drain-first order).
+    // The end of the current tick. The first one starts at once and handles everything that
+    // has arrived during the boot.
     let mut deadline = Instant::now();
     // Per-step timings for the current tick, reused across ticks. Filled
     // every tick (two clock reads per step is noise against a 100 ms budget)
@@ -275,12 +251,8 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
     while !shutdown.is_requested() {
         timings.clear();
 
-        // 1. Events: connects, disconnects, inbound packets, and login-link /
-        //    DB / path results — handled the moment they arrive. This *is* the
-        //    tick sleep: between events the thread blocks on the channel until
-        //    the deadline, so a packet no longer waits out the remainder of
-        //    the 100 ms (the added-latency cost THREADING_MODEL §5 used to
-        //    carry).
+        // 1. Handle events until the tick is over. The thread sleeps in here while nothing
+        //    arrives.
         let events = pump_events_until(&mut world, &events_rx, deadline);
         let event_work = events.busy;
         timings.push(("events", event_work));
@@ -291,14 +263,9 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
         // 2. One-shot timers due this tick.
         timed!("timers", tasks::apply_due_tasks(&mut world));
 
-        // 3. Fixed-rate tick systems (movement, AI, attack…) — added in G4+.
-        // Movement runs every tick (unlike the gated systems below) — it
-        // needs to recompute the authoritative server-side position each
-        // 100 ms, same as Java's `MovementTaskManager`. Region-switch
-        // visibility events (CharInfo/DeleteObject) ride along.
+        // 3. Run the systems. Movement comes every tick, because the server computes every
+        //    position itself.
         timed!("movement", space::visibility::movement_tick(&mut world));
-        // Player attack intents (chase + swing) every tick, like Java's
-        // event-driven PlayerAI reacting as soon as it's ready to act.
         timed!("player_combat", combat::player_combat_tick(&mut world));
         if world.tick.is_multiple_of(space::effect_zones::SWEEP_PERIOD) {
             timed!("effect_zones", {
@@ -310,8 +277,8 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
             timed!("walkers", walkers::walker_tick(&mut world));
         }
         if world.tick.is_multiple_of(ai::NPC_THINK_PERIOD) {
-            // AttackableAI think (1 s) + the combat-stance sweep (15 s
-            // timeouts, checked at the same 1 s cadence as Java).
+            // The AI of NPCs, and the end of the combat stance after 15 seconds. Both run
+            // once a second.
             timed!("npc_ai", ai::npc_ai_tick(&mut world));
             timed!("stance", combat::stance_tick(&mut world));
             timed!("pvp_flags", pvp::pvp_flag_tick(&mut world));
@@ -347,34 +314,25 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
                 death::teleport_watchdog_tick(&mut world)
             );
         }
-        // `WaterTask`'s 1 s fixed-rate beat (Java schedules one future per
-        // drowning player; the port sweeps the component instead). Every tick,
-        // because each player's clock starts when *they* went under.
+        // Runs every tick, because the clock of each player starts when that player goes
+        // under water.
         timed!("drowning", space::water::drown_tick(&mut world));
         timed!("falling", space::falling::falling_damage_tick(&mut world));
-        // `ItemsOnGroundManager`'s `scheduleAtFixedRate(this, interval, interval)`
-        // — the periodic rewrite of `itemsonground`. Off entirely while
-        // `SaveDroppedItem` is off, which is why the period is read here rather
-        // than armed at boot.
+        // Saves the items on the ground if `SaveDroppedItem` is on.
         if world.cfg.general.save_dropped_item
             && let Some(period) = ground_item_store_period(&world)
             && world.tick.is_multiple_of(period)
         {
             timed!("ground_item_store", ground_items::store_all(&mut world));
         }
-        // Item losses noted by the inventory removal methods become audit
-        // records here, where the config gate and the owning player exist.
-        // Every tick: a record that waits is a record that a crash loses.
+        // Write the lost items to the log. This happens every tick, so that a crash loses
+        // nothing.
         timed!("item_audit", inventory::drain_item_audit(&mut world));
         // Monitoring: sessions per lifecycle stage (login / lobby / in game).
         timed!("session_gauges", net::refresh_session_gauges(&world));
-        // 4. Flush outbound packets / DB commands — added in G3+.
 
-        // The tick's *busy* time: event handling (waiting excluded) plus the
-        // boundary work above. Overrun is the failure mode of the
-        // single-thread design, so it must stay visible (rule 4) — and
-        // attributable: the warning names the slowest steps, and the gauge
-        // makes headroom (busy µs against the 100 000 µs budget) graphable.
+        // The time the tick worked, without the waiting. If it takes longer than a tick,
+        // the server falls behind, so the warning names the slowest steps.
         let busy = event_work + boundary_start.elapsed();
         tick_busy_micros().set(busy.as_micros() as u64);
         tick_busy_micros_total().add(busy.as_micros() as u64);
@@ -397,9 +355,8 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
                 events.detail(),
             );
         }
-        // Next boundary: one TICK after the previous one, but never in the
-        // past — an overrun tick slides the phase (the old sleep-skipping
-        // behaviour) rather than running back-to-back catch-up ticks.
+        // The next tick starts 100 ms after this one, but never in the past. After a long
+        // tick the later ones therefore move, instead of being made up for.
         deadline = std::cmp::max(deadline + TICK, Instant::now());
 
         world.tick += 1;
@@ -409,30 +366,15 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
     boot::shutdown_flush(&mut world);
 }
 
-/// What the event phase actually spent its time on.
+/// Where the time of the event phase went.
 ///
-/// The tick's overrun warning names its slowest *step*, which for every
-/// boundary system is enough to act on: `regen 0.6 ms` is a system with a known
-/// body. `events 376.4 ms` is not — the event phase is one step covering every
-/// inbound packet plus every DB, login-link and pathfinding result that arrived
-/// in the tick, so naming it says only "the work came from outside", which was
-/// already known.
-///
-/// This is the missing half: per-kind totals, and the single slowest individual
-/// event with the opcode that carried it. That distinguishes the two shapes an
-/// overrun takes — one pathological handler, or a legitimate flood of cheap
-/// ones — which are diagnosed in completely different places.
-///
-/// Cost: four `Instant` reads and some adds per event, on a path that already
-/// takes two for `busy`. There is no histogram and nothing per-opcode is
-/// accumulated, because a fixed-size struct is what makes this affordable
-/// enough to leave on always — and an overrun that cannot be reproduced is one
-/// that has to be diagnosed from the line that was already logged.
+/// If a tick takes too long because of events, this shows whether one slow handler or a
+/// flood of cheap events was the cause. It keeps the total per kind of event and the
+/// slowest single event with its opcode. It is small enough to run all the time.
 #[derive(Default)]
 struct EventProfile {
     /// Handler time only; the channel wait is excluded, as in `busy`.
     busy: Duration,
-    /// How many events were handled — the "flood of cheap ones" signal.
     handled: u32,
     /// Per-kind busy time and count, indexed by [`EventLabel::kind_index`].
     kinds: [(Duration, u32); 4],
@@ -445,7 +387,7 @@ struct EventProfile {
 /// consumes it. Copy, and never holds the packet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum EventLabel {
-    /// A connect/disconnect/protocol-version event — no opcode to name.
+    /// A connection was opened, closed or has sent its protocol version.
     Net(&'static str),
     /// An inbound packet, by opcode. `ex` is the `0xD0` sub-opcode, which is
     /// where the interesting handlers live, so a bare `0xd0` would name the
@@ -485,8 +427,7 @@ impl EventLabel {
         }
     }
 
-    /// Which [`EventProfile::kinds`] slot this counts against. The four service
-    /// channels, matching `handle_game_event`'s own four arms.
+    /// The place in [`EventProfile::kinds`] where this event is counted.
     fn kind_index(self) -> usize {
         match self {
             EventLabel::Net(_) | EventLabel::Packet { .. } => 0,
@@ -537,8 +478,7 @@ impl EventProfile {
         let Some(worst) = self.worst_label else {
             return String::new();
         };
-        // Worst-first, like the step list this clause hangs off — the reader is
-        // scanning for where the time went, not looking a name up.
+        // The slowest first.
         let mut rows: Vec<(&str, Duration, u32)> = EVENT_KINDS
             .iter()
             .zip(&self.kinds)
@@ -559,20 +499,13 @@ impl EventProfile {
     }
 }
 
-/// Phase 1 of each tick: handle service events until `deadline`.
+/// Handles events until `deadline`, and sleeps while there are none.
 ///
-/// Blocks on the unified channel (`recv_timeout`) between events — this *is*
-/// the tick sleep, so an event is handled the moment it arrives instead of
-/// waiting out the remainder of the 100 ms. When the deadline has already
-/// passed (boot, an overrun tick), everything queued is still drained: the
-/// deadline bounds *waiting*, not handling, exactly like the old
-/// drain-at-boundary calls. A client flooding faster than we can handle is
-/// therefore bounded by the flood protector (dispatch punishes it), not here
-/// — also as before.
+/// If the deadline has already passed, everything in the queue is still handled: the
+/// deadline limits the waiting, not the work. The flood protection deals with a client that
+/// sends too much.
 ///
-/// Returns the phase's [`EventProfile`] — the time spent handling events
-/// (waiting excluded) for the tick-overrun metric, plus the breakdown that
-/// makes an overrun attributable.
+/// Returns how much time was spent, without the waiting.
 fn pump_events_until(
     world: &mut World,
     events_rx: &GameEventRx,
@@ -605,9 +538,8 @@ fn pump_events_until(
             Ok(event) => handle!(event),
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return profile,
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                // Every service sender is gone — teardown (or a test driving
-                // the loop by hand). Keep the tick cadence instead of
-                // busy-spinning on an empty, closed channel.
+                // All senders are gone, so the server is stopping. Without this wait the
+                // loop would run without a pause.
                 std::thread::sleep(remaining);
                 return profile;
             }
@@ -623,10 +555,6 @@ mod event_profile_tests {
         Duration::from_millis(n)
     }
 
-    /// **The point of the whole type.** The old warning said
-    /// `slowest: events 376.4 ms` and stopped there; this asserts the clause
-    /// that turns that into something to act on — one pathological handler,
-    /// named by opcode, rather than a flood.
     #[test]
     fn the_detail_names_the_single_slowest_packet() {
         let mut p = EventProfile::default();
@@ -648,8 +576,7 @@ mod event_profile_tests {
 
         let detail = p.detail();
         assert!(detail.contains("3 handled"), "{detail}");
-        // The ex sub-opcode, not the bare 0xd0 envelope, is what identifies the
-        // handler — naming `0xd0` would point at every extended packet at once.
+        // 0xd0 alone would stand for every extended packet.
         assert!(
             detail.contains("slowest single packet 0xd0:0x005f 370.0 ms"),
             "{detail}"
@@ -688,9 +615,6 @@ mod event_profile_tests {
         assert_eq!(p.busy, ms(500));
     }
 
-    /// A tick that overran on boundary work alone must not carry an `events`
-    /// clause claiming otherwise — an empty phase says nothing, so it says
-    /// nothing.
     #[test]
     fn an_empty_event_phase_adds_no_clause() {
         assert_eq!(EventProfile::default().detail(), "");

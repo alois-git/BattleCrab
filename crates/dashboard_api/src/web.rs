@@ -1,8 +1,5 @@
-//! Serves the embedded SPA.
-//!
-//! In release the built assets are baked into the binary; in debug `rust-embed`
-//! reads them off disk, so `cargo run` works without a built frontend and
-//! `bun --hot` can own the reload loop (DASHBOARD.md §9).
+//! Serves the website. Release builds contain its files, and debug builds read them from
+//! disk (DASHBOARD.md §9).
 
 use axum::http::{StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
@@ -21,8 +18,7 @@ pub async fn serve_spa(uri: Uri) -> Response {
         return response;
     }
 
-    // An unmatched /api/* path is a missing endpoint, not a client route —
-    // returning index.html there would turn a 404 into a confusing 200.
+    // An unknown `/api/` address must answer 404 and not the website with a 200.
     if path.starts_with("api/") {
         return (StatusCode::NOT_FOUND, "not found").into_response();
     }
@@ -46,9 +42,8 @@ fn asset(path: &str) -> Option<Response> {
     let cache_control = match path {
         // A stale shell references bundles the deploy has already deleted.
         "index.html" => "no-cache",
-        // The link-preview card. Its URL is fixed and public, so platforms and
-        // CDNs re-fetch it on their own schedule — `immutable` would mean new
-        // artwork never reaches anyone who has already scraped the site.
+        // The picture for link previews. Its address never changes, so with `immutable`
+        // other sites would never load a new picture.
         "og-image.jpg" => "public, max-age=86400",
         _ => "public, max-age=31536000, immutable",
     };

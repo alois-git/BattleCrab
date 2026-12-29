@@ -1,15 +1,10 @@
-//! Monster Race Track runtime state — the World-side counterpart of the Java
-//! `MonsterRace` singleton (G26.5). This slice is the data + the pure odds/speed
-//! math + the `MonRaceInfo` packet; the 1-second race-cycle state machine, the
-//! Derby-zone broadcast, the monster spawns, and betting/payout via the
-//! `RaceManager` NPC are later slices.
+//! The state of the monster race: the bets, the odds and the speed of each racer.
 
 use std::collections::HashMap;
 
-/// The eight lanes (Java hard-codes 8 monsters).
+/// The number of racers.
 pub const LANES: usize = 8;
 
-/// The race-cycle phase (Java `MonsterRace.RaceState`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum RaceState {
     AcceptingBets,
@@ -19,8 +14,7 @@ pub enum RaceState {
     RaceEnd,
 }
 
-/// One finished race's record (Java `MonsterRace.HistoryInfo`), persisted in
-/// `mdt_history`.
+/// The result of a race, saved in `mdt_history`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct HistoryInfo {
     pub race_id: i32,
@@ -31,33 +25,27 @@ pub struct HistoryInfo {
     pub odd_rate: f64,
 }
 
-/// The Monster Race runtime (Java `MonsterRace` fields). Inert until enabled
-/// (`AllowRace`).
+/// The running race. It stays empty unless `AllowRace` is on.
 #[derive(Debug, Default)]
 pub struct MonsterRaceState {
-    /// Current race number (Java `_raceNumber`; the first race is 1).
+    /// The first race is 1.
     pub race_number: i32,
-    /// Countdown tick 0..=1200 driving the 1-second cycle (Java `_finalCountdown`).
+    /// Counts from 0 to 1200, once per second.
     pub countdown: i32,
     pub state: RaceState,
-    /// Adena bet on each lane this race (Java `_betsPerLane`, lane 1..=8 →
-    /// amount; reset to 0 after each race).
+    /// The adena bet on each lane (1 to 8) in this race.
     pub bets: HashMap<i32, i64>,
-    /// Odds per lane in lane order (Java `_odds`), recomputed when sales close.
+    /// The odds of each lane, set when the bets close.
     pub odds: Vec<f64>,
-    /// Past race records (Java `_history`).
     pub history: Vec<HistoryInfo>,
-    /// The eight racer object ids (Java `_monsters`), lane `i` = index `i`. `0`
-    /// when none is set. These are packet-only holders (Java `new Npc(template)`
-    /// is never added to the world), so an id is allocated, not a real spawn.
+    /// The object id of the racer in each lane, 0 for none. The racers exist only in
+    /// packets, not in the world.
     pub monsters: [i32; LANES],
-    /// The eight racers' NPC template ids (Java the `_monsters[i]` template),
-    /// for the `MonRaceInfo` display id + collision dims.
     pub monster_templates: [i32; LANES],
-    /// Per-lane 20-step speed table for this race (Java `_speeds`).
+    /// How fast each racer runs in each of the 20 parts of the track.
     pub speeds: [[i32; 20]; LANES],
-    /// `(lane, total_speed)` of the fastest / second-fastest racer, decided at
-    /// speed roll (Java `_first`/`_second`).
+    /// The lane and total speed of the winner and the second. Both are known as soon as the
+    /// speeds are rolled.
     pub first: (i32, i32),
     pub second: (i32, i32),
 }

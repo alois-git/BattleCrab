@@ -3,9 +3,8 @@
 
 use super::*;
 
-/// OrcChange1: an eligible Orc Fighter with the Mark of Raider becomes an
-/// Orc Raider — proof consumed, 15 coupons paid, class persisted; the
-/// category gates refuse a player who already transferred.
+/// An Orc Fighter with the Mark of Raider becomes an Orc Raider. The mark is taken, and 15
+/// coupons are paid. A player who has already changed class is refused.
 #[test]
 fn orc_change1_first_class_transfer() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -126,7 +125,11 @@ fn dwarf_warehouse_change1_first_class_transfer() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfWarehouseChange1 54"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DwarfWarehouseChange1 54"),
+    );
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 54, "now a Scavenger");
@@ -138,7 +141,7 @@ fn dwarf_warehouse_change1_first_class_transfer() {
     assert_eq!(item_count(&world, 3001, 8869), 15, "shadow coupons paid");
 }
 
-/// The level gate: 19 is refused, the proof is kept, and nothing is paid.
+/// Level 19 is refused, the proof is kept, and nothing is paid.
 #[test]
 fn dwarf_change1_refuses_below_level_20() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -172,7 +175,11 @@ fn dwarf_change1_refuses_below_level_20() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange1 56"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange1 56"),
+    );
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 53, "still a Dwarven Fighter at 19");
@@ -217,7 +224,11 @@ fn dwarf_change1_refuses_without_the_proof_item() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange1 56"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange1 56"),
+    );
 
     assert_eq!(
         world
@@ -230,8 +241,7 @@ fn dwarf_change1_refuses_without_the_proof_item() {
     );
 }
 
-/// Every html page the two scripts can return must exist in the dist, or a
-/// player hits a blank window at the moment of their class change.
+/// Every page the two scripts can return must exist.
 #[test]
 fn dwarf_change1_html_pages_exist_in_dist() {
     // Village-master pages live under data/scripts/, not data/html/.
@@ -256,9 +266,8 @@ fn dwarf_change1_html_pages_exist_in_dist() {
                 assert!(ships(&path), "missing dist page {dir}/{npc}-{suffix}.htm");
             }
         }
-        // Only the *first* NPC of each set ships a `-12` page; Java hard-codes
-        // that one id for the fourth-class refusal regardless of who you are
-        // talking to, which is why the port does the same.
+        // Only the first NPC of each group has a `-12` page. The script uses that id for
+        // the fourth class whoever the player talks to.
         assert!(
             ships(&format!("{DIST}{dir}/{extra}")),
             "missing fourth-class page {dir}/{extra}"
@@ -266,9 +275,8 @@ fn dwarf_change1_html_pages_exist_in_dist() {
     }
 }
 
-/// ElfHumanFighterChange1: a Human Fighter with the Medallion of Warrior
-/// becomes a Warrior. The same NPCs serve Elves, so the elf branch is checked
-/// too — a bad `from_class` match would let a Human take an Elven class.
+/// A Human Fighter with the Medallion of Warrior becomes a Warrior. The same NPCs serve
+/// Elves, so a Human must not get an Elven class.
 #[test]
 fn elf_human_fighter_change1_transfers_by_race() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -303,7 +311,11 @@ fn elf_human_fighter_change1_transfers_by_race() {
     drain(&mut rx);
 
     // A Human Fighter may not take the Elven Knight (19) branch.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange1 19"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange1 19"),
+    );
     assert_eq!(
         world
             .objects
@@ -320,7 +332,11 @@ fn elf_human_fighter_change1_transfers_by_race() {
     );
 
     // Warrior (1) is the Human branch.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange1 1"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange1 1"),
+    );
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 1, "now a Warrior");
     assert_eq!(p.base_class_id, 1);
@@ -359,7 +375,11 @@ fn elf_human_wizard_change1_elf_branch() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanWizardChange1 29"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ElfHumanWizardChange1 29"),
+    );
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 29, "now an Oracle");
@@ -367,9 +387,8 @@ fn elf_human_wizard_change1_elf_branch() {
     assert_eq!(item_count(&world, 3001, 8869), 15, "coupons paid");
 }
 
-/// Every page the two scripts can return must exist in the dist. The matrix is
-/// table-driven (four consecutive pages per target), so an off-by-one in the
-/// table would silently serve the wrong — or a missing — page.
+/// Every page the two scripts can return must exist. Each class uses four consecutive
+/// pages.
 #[test]
 fn elf_human_change1_html_pages_exist_in_dist() {
     const DIST: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist/game/data/scripts/");
@@ -410,9 +429,8 @@ fn elf_human_change1_html_pages_exist_in_dist() {
     }
 }
 
-/// DarkElfChange1: a Dark Fighter with the Gaze of Abyss becomes a Palus
-/// Knight. Note the bypass event is the CLASSES **row index** (0), not the
-/// class id — the opposite convention to the other Change1 scripts.
+/// Unlike in the other class change scripts, the link of this one carries the row of the
+/// table and not the class id.
 #[test]
 fn dark_elf_change1_transfers_by_row_index() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -439,7 +457,11 @@ fn dark_elf_change1_transfers_by_row_index() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DarkElfChange1 0"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DarkElfChange1 0"),
+    );
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 32, "row 0 is Palus Knight");
@@ -447,8 +469,6 @@ fn dark_elf_change1_transfers_by_row_index() {
     assert_eq!(item_count(&world, 3001, 8869), 15, "coupons paid");
 }
 
-/// A Dark Mage cannot take a Dark Fighter row, even though the same NPC
-/// serves both — Java checks the source class per row.
 #[test]
 fn dark_elf_change1_rejects_the_wrong_source_class() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -467,7 +487,11 @@ fn dark_elf_change1_rejects_the_wrong_source_class() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DarkElfChange1 0"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DarkElfChange1 0"),
+    );
 
     assert_eq!(
         world
@@ -481,8 +505,6 @@ fn dark_elf_change1_rejects_the_wrong_source_class() {
     assert_eq!(item_count(&world, 3001, 1244), 1, "and nothing consumed");
 }
 
-/// A character standing on a subclass is refused outright — Java's
-/// `if (player.isSubClassActive()) return getNoQuestMsg(player);`.
 #[test]
 fn dark_elf_change1_refuses_while_a_subclass_is_active() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -500,7 +522,11 @@ fn dark_elf_change1_refuses_while_a_subclass_is_active() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DarkElfChange1"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DarkElfChange1"),
+    );
 
     let html = drain(&mut rx)
         .iter()
@@ -512,8 +538,7 @@ fn dark_elf_change1_refuses_while_a_subclass_is_active() {
     );
 }
 
-/// Every page DarkElfChange1 can return exists — and note these are `.html`,
-/// not `.htm` like its siblings.
+/// The pages end in `.html`, not `.htm` as those of the other masters.
 #[test]
 fn dark_elf_change1_html_pages_exist_in_dist() {
     const DIST: &str = concat!(
@@ -588,15 +613,18 @@ fn first_class_transfer_talk_picks_the_page_by_race_and_progress() {
         }
         drain(&mut rx);
 
-        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest FirstClassTransferTalk"));
+        bypass_from_open_page(
+            &mut world,
+            1,
+            &format!("npc_{NPC_OID}_Quest FirstClassTransferTalk"),
+        );
 
         let html = drain(&mut rx)
             .iter()
             .find_map(|p| decode_npc_html(p))
             .unwrap_or_default();
-        // Compare against the actual dist page, run through the same strip the
-        // cache applies — asserting "non-empty" would happily accept the
-        // *wrong* page.
+        // Compares with the page on disk, because "not empty" would also accept a wrong
+        // page.
         let want = dist_page(
             &format!(
                 "data/scripts/ai/others/VillageMaster/FirstClassTransferTalk/{npc_id}_{expected}.html"
@@ -624,7 +652,11 @@ fn first_class_transfer_talk_refuses_another_race() {
     }
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest FirstClassTransferTalk"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest FirstClassTransferTalk"),
+    );
 
     let html = drain(&mut rx)
         .iter()
@@ -640,9 +672,8 @@ fn first_class_transfer_talk_refuses_another_race() {
     );
 }
 
-/// Every page the script can name must exist — and the availability is
-/// asymmetric: the Human fighter master ships no `mystic`, the priest no
-/// `fighter`, and neither Dwarf master ships a `mystic` at all.
+/// Not every master has every page. The Human fighter master has no `mystic` page, the
+/// priest has no `fighter` page, and neither Dwarf master has a `mystic` page.
 #[test]
 fn first_class_transfer_talk_pages_exist_in_dist() {
     const DIST: &str = concat!(
@@ -681,8 +712,6 @@ fn first_class_transfer_talk_pages_exist_in_dist() {
     assert!(!ships(&format!("{DIST}30520_mystic.html")));
 }
 
-/// DwarfBlacksmithChange2: an Artisan with **all three** marks becomes a
-/// Warsmith at level 40, paying C-grade coupons.
 #[test]
 fn dwarf_change2_second_class_transfer() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -716,7 +745,11 @@ fn dwarf_change2_second_class_transfer() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange2 57"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange2 57"),
+    );
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 57, "now a Warsmith");
@@ -726,9 +759,6 @@ fn dwarf_change2_second_class_transfer() {
     assert_eq!(item_count(&world, 3001, 8870), 15, "C-grade coupons");
 }
 
-/// Holding only *some* of the marks is not enough — Java's
-/// `hasQuestItems(a, b, c)` is an AND. Treating it as "any" would let a player
-/// transfer on one mark.
 #[test]
 fn dwarf_change2_requires_all_three_marks() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -762,7 +792,11 @@ fn dwarf_change2_requires_all_three_marks() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange2 57"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange2 57"),
+    );
 
     assert_eq!(
         world
@@ -815,7 +849,11 @@ fn dwarf_change2_requires_level_40() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfWarehouseChange2 55"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DwarfWarehouseChange2 55"),
+    );
 
     assert_eq!(
         world
@@ -829,8 +867,8 @@ fn dwarf_change2_requires_level_40() {
     assert_eq!(item_count(&world, 3001, 3119), 1, "marks kept");
 }
 
-/// One 12-page set serves all eight masters per script — every page the
-/// scripts can name belongs to the *first* NPC's id.
+/// All eight masters of a script use the same 12 pages, which carry the id of the first
+/// NPC.
 #[test]
 fn dwarf_change2_pages_exist_in_dist() {
     const DIST: &str = concat!(
@@ -898,7 +936,7 @@ fn orc_change2_transfer_pays_coupons() {
     );
 }
 
-/// DarkElfChange2 takes the **row index** and pays 15 C-grade coupons.
+/// The link carries the row of the table and not the class id.
 #[test]
 fn dark_elf_change2_uses_row_index_and_pays_coupons() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -929,7 +967,11 @@ fn dark_elf_change2_uses_row_index_and_pays_coupons() {
     drain(&mut rx);
 
     // Row 0 = Shillien Knight (33) from Palus Knight (32).
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DarkElfChange2 0"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DarkElfChange2 0"),
+    );
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 33, "row 0 is Shillien Knight");
@@ -984,8 +1026,8 @@ fn change2_scripts_require_all_three_marks() {
     assert_eq!(item_count(&world, 3001, 2627), 1, "the one mark is kept");
 }
 
-/// Both page sets exist, and both are owned by a single NPC — note the Dark
-/// Elf owner (30474) is the *third* entry in its NPC list, not the first.
+/// Each set of pages carries the id of one NPC. For the Dark Elves (30474) this is the
+/// third in the list, not the first.
 #[test]
 fn change2_pages_exist_in_dist() {
     const DIST: &str = concat!(
@@ -1054,7 +1096,11 @@ fn elf_human_change2_second_class_transfer() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange2 2"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange2 2"),
+    );
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 2, "now a Gladiator");
@@ -1065,9 +1111,8 @@ fn elf_human_change2_second_class_transfer() {
     assert_eq!(item_count(&world, 3001, 8870), 15, "15 C-grade coupons");
 }
 
-/// The `from_class` half of each row is load-bearing. All ten Fighter targets
-/// live on the same NPC, so without it a Human Knight could take Temple
-/// Knight — an *Elven* Knight's class — from the same master.
+/// All ten Fighter targets are at the same NPC. Without the check of the old class, a Human
+/// Knight could become a Temple Knight, which is for Elven Knights.
 #[test]
 fn elf_human_change2_rejects_the_wrong_source_class() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -1103,7 +1148,11 @@ fn elf_human_change2_rejects_the_wrong_source_class() {
     drain(&mut rx);
 
     // 20 = Temple Knight, which only an Elven Knight (19) may take.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange2 20"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange2 20"),
+    );
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 4, "still a Knight");
@@ -1112,8 +1161,6 @@ fn elf_human_change2_rejects_the_wrong_source_class() {
     }
 }
 
-/// All three marks are required — `hasQuestItems(a, b, c)` is an AND. With two
-/// of three at level 40 the master serves the noProof page and takes nothing.
 #[test]
 fn elf_human_change2_requires_all_three_marks() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -1148,7 +1195,11 @@ fn elf_human_change2_requires_all_three_marks() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanClericChange2 16"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ElfHumanClericChange2 16"),
+    );
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 15, "still a Cleric");
@@ -1157,9 +1208,7 @@ fn elf_human_change2_requires_all_three_marks() {
     }
 }
 
-/// `onTalk` routes to a class-list page, the first-occupation refusal, or the
-/// mismatch page. Compared byte-for-byte against the dist page — asserting
-/// "non-empty" would pass while serving the wrong window.
+/// Compares with the page on disk, because "not empty" would also accept a wrong page.
 #[test]
 fn elf_human_change2_talk_picks_the_class_list() {
     // (script, page npc, group, human cat, elf cat, class id, expected page)
@@ -1289,9 +1338,8 @@ fn elf_human_change2_talk_picks_the_class_list() {
     }
 }
 
-/// Every page the three scripts can name exists — and each set is owned by one
-/// NPC, so the other masters must ship nothing (which is why the hard-coded
-/// page owner cannot be tidied into a per-NPC name that would 404).
+/// Each set of pages carries the id of one NPC, and the other masters have no pages of
+/// their own.
 #[test]
 fn elf_human_change2_pages_exist_in_dist() {
     const DIST: &str = concat!(
@@ -1338,7 +1386,6 @@ fn elf_human_change2_pages_exist_in_dist() {
     }
 }
 
-/// AllianceMaster's dist page, run through the same strip the cache applies.
 fn alliance_page(name: &str) -> String {
     dist_page(
         &format!("data/scripts/ai/others/VillageMaster/AllianceMaster/{name}"),
@@ -1346,8 +1393,7 @@ fn alliance_page(name: &str) -> String {
     )
 }
 
-/// Talking to any village master opens the alliance menu — with no clan check,
-/// so a clanless player does see the two buttons.
+/// The alliance menu opens for everyone, also for players without a clan.
 #[test]
 fn alliance_master_talk_opens_the_menu_without_a_clan() {
     let (mut world, _db_rx, _link_rx) = quest_test_world();
@@ -1364,7 +1410,11 @@ fn alliance_master_talk_opens_the_menu_without_a_clan() {
     );
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest AllianceMaster"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest AllianceMaster"),
+    );
 
     let html = drain(&mut rx)
         .iter()
@@ -1401,7 +1451,11 @@ fn alliance_master_gates_every_page_but_the_menu_on_having_a_clan() {
             .clan_id = clan_id;
         drain(&mut rx);
 
-        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest AllianceMaster {requested}"));
+        bypass_from_open_page(
+            &mut world,
+            1,
+            &format!("npc_{NPC_OID}_Quest AllianceMaster {requested}"),
+        );
 
         let html = drain(&mut rx)
             .iter()
@@ -1415,8 +1469,7 @@ fn alliance_master_gates_every_page_but_the_menu_on_having_a_clan() {
     }
 }
 
-/// The four pages exist, and they are numbered against the **virtual** NPC id
-/// 9001 — no real master ships a page of its own.
+/// The four pages use the virtual NPC id 9001.
 #[test]
 fn alliance_master_pages_exist_in_dist() {
     const DIST: &str = concat!(
@@ -1436,23 +1489,31 @@ fn alliance_master_pages_exist_in_dist() {
 /// Talk to a village master and return the html it opens.
 fn talk_page(world: &mut World, rx: &mut Rx, script: &str) -> String {
     bypass_from_open_page(world, 1, &format!("npc_{NPC_OID}_Quest {script}"));
-    drain(rx).iter().find_map(|p| decode_npc_html(p)).unwrap_or_default()
+    drain(rx)
+        .iter()
+        .find_map(|p| decode_npc_html(p))
+        .unwrap_or_default()
 }
 
-/// Fairen (30175) is one of CT_0's eleven Dark Elf second-transfer masters,
-/// and a Dark Elf with a first class but not one of the four the script
-/// knows (here an elf Knight id, never a Dark Elf one, so the race check
-/// fails) gets page 56; a Dark Elf already past the second gets 54.
+/// A Dark Elf with a first class gets page 01, one with a second class gets page 54, and
+/// any other race gets page 56.
 #[test]
 fn dark_elf_change2_talk_pages_and_fairen() {
-    for (class_id, race, want) in [(32, 2, "30474-01.html"), (36, 2, "30474-54.html"), (4, 0, "30474-56.html")] {
+    for (class_id, race, want) in [
+        (32, 2, "30474-01.html"),
+        (36, 2, "30474-54.html"),
+        (4, 0, "30474-56.html"),
+    ] {
         let (mut world, _db_rx, _link_rx) = quest_test_world();
         add_test_npc(&mut world, NPC_OID, 30175, "VillageMaster", 70, 100, 0, 0);
         let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
         set_level_race_class(&mut world, 3001, 40, race, class_id);
         drain(&mut rx);
         let html = talk_page(&mut world, &mut rx, "DarkElfChange2");
-        let expected = dist_page(&format!("data/scripts/ai/others/VillageMaster/DarkElfChange2/{want}"), NPC_OID);
+        let expected = dist_page(
+            &format!("data/scripts/ai/others/VillageMaster/DarkElfChange2/{want}"),
+            NPC_OID,
+        );
         assert_eq!(html, expected, "class {class_id}: wanted {want}");
     }
 }
@@ -1461,21 +1522,41 @@ fn dark_elf_change2_talk_pages_and_fairen() {
 #[test]
 fn dark_elf_change1_plays_the_fanfare() {
     let (mut world, _db_rx, _link_rx) = quest_test_world();
-    add_quest_items(&mut world, &[(1244, "Gaze of Abyss", true), (8869, "Coupon D", false)]);
+    add_quest_items(
+        &mut world,
+        &[(1244, "Gaze of Abyss", true), (8869, "Coupon D", false)],
+    );
     add_test_npc(&mut world, NPC_OID, 30290, "VillageMaster", 70, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     set_level_race_class(&mut world, 3001, 20, 2, 31); // Dark Fighter
     inventory::add_inventory_item(&mut world, 3001, 1244, 1);
     drain(&mut rx);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DarkElfChange1 0"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest DarkElfChange1 0"),
+    );
     let pkts = drain(&mut rx);
-    assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().class_id, 32, "Palus Knight");
+    assert_eq!(
+        world
+            .objects
+            .get_component::<Player>(&3001)
+            .unwrap()
+            .class_id,
+        32,
+        "Palus Knight"
+    );
     assert_eq!(item_count(&world, 3001, 8869), 15);
-    assert!(sound_names(&pkts).iter().any(|s| s == "ItemSound.quest_fanfare_2"), "fanfare played");
+    assert!(
+        sound_names(&pkts)
+            .iter()
+            .any(|s| s == "ItemSound.quest_fanfare_2"),
+        "fanfare played"
+    );
 }
 
-/// Only the pages CT_0 lists open by link; another page of the same master
-/// gets no answer, and a class id the script does not teach does nothing.
+/// Another page of the same master gets no answer, and a class id the script does not teach
+/// does nothing.
 #[test]
 fn village_master_links_open_only_the_listed_pages() {
     let (mut world, _db_rx, _link_rx) = quest_test_world();
@@ -1486,9 +1567,24 @@ fn village_master_links_open_only_the_listed_pages() {
     talk_page(&mut world, &mut rx, "OrcChange1");
     let listed = event(&mut world, &mut rx, "OrcChange1", "30500-02.htm");
     assert!(listed.is_some(), "a listed page opens");
-    assert_eq!(event(&mut world, &mut rx, "OrcChange1", "30500-14.htm"), None, "the success page is not a link");
-    assert_eq!(event(&mut world, &mut rx, "OrcChange1", "46"), None, "Destroyer is not a first transfer");
-    assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().class_id, 44);
+    assert_eq!(
+        event(&mut world, &mut rx, "OrcChange1", "30500-14.htm"),
+        None,
+        "the success page is not a link"
+    );
+    assert_eq!(
+        event(&mut world, &mut rx, "OrcChange1", "46"),
+        None,
+        "Destroyer is not a first transfer"
+    );
+    assert_eq!(
+        world
+            .objects
+            .get_component::<Player>(&3001)
+            .unwrap()
+            .class_id,
+        44
+    );
 }
 
 /// Schule and Marie of Schuttgart: masters of the second class change, reached
@@ -1511,12 +1607,31 @@ fn the_schuttgart_masters_do_the_second_class_change() {
         handle_action(&mut world, 1, &action_body(NPC_OID, 0));
         drain(&mut rx);
         handle_action(&mut world, 1, &action_body(NPC_OID, 0));
-        let window = drain(&mut rx).iter().rev().find_map(|p| decode_npc_html(p)).expect("the master's window");
+        let window = drain(&mut rx)
+            .iter()
+            .rev()
+            .find_map(|p| decode_npc_html(p))
+            .expect("the master's window");
         assert!(window.contains(&format!("Script {script}\"")), "{window}");
-        assert!(window.contains("Script GuildMaster Subclass 0\""), "{window}");
+        assert!(
+            window.contains("Script GuildMaster Subclass 0\""),
+            "{window}"
+        );
         assert!(!window.contains("Change1"), "{window}");
 
-        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {script} {second_class}"));
-        assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().class_id, second_class, "{master}");
+        bypass_from_open_page(
+            &mut world,
+            1,
+            &format!("npc_{NPC_OID}_Quest {script} {second_class}"),
+        );
+        assert_eq!(
+            world
+                .objects
+                .get_component::<Player>(&3001)
+                .unwrap()
+                .class_id,
+            second_class,
+            "{master}"
+        );
     }
 }

@@ -1,5 +1,4 @@
-//! Bring Wolf Pelts (258) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00258_BringWolfPelts/Q00258_BringWolfPelts.java`.
+//! Quest 258: Bring Wolf Pelts.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -56,7 +55,12 @@ impl QuestScript for Q00258BringWolfPelts {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < 3 { "30001-01.htm" } else { "30001-02.htm" }.into();
+                htmltext = if ctx.player_level() < 3 {
+                    "30001-01.htm"
+                } else {
+                    "30001-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 if ctx.quest_items_count(WOLF_PELT) < 40 {

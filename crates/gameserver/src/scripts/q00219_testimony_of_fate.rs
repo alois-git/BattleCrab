@@ -1,5 +1,4 @@
-//! Testimony of Fate (219) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00219_TestimonyOfFate/Q00219_TestimonyOfFate.java`.
+//! Quest 219: Testimony of Fate.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -65,7 +64,6 @@ const BLIGHT_TREANT_SAP: i32 = 3201;
 const ARKENIA_LETTER: i32 = 3202;
 // Rewards
 const MARK_OF_FATE: i32 = 3172;
-/// CT_0 `Race.DARK_ELF` ordinal.
 const DARK_ELF: i32 = 2;
 
 /// Cond 6 drop chances.
@@ -95,12 +93,18 @@ const IXIA_INGREDIENTS: [i32; 5] = [
 
 pub struct Q00219TestimonyOfFate;
 
-/// A cond 6 kill: below 10 and on `getRandom(1000000) < CHANCES`, one
-/// `item`; all five at 10 → cond 7, else ITEMGET.
+/// Gives one ingredient, up to 10 of each. With 10 of all five, the quest moves to
+/// condition 7.
 fn ixia_ingredient(ctx: &mut QuestCtx, item: i32) {
-    if ctx.is_cond(6) && ctx.quest_items_count(item) < 10 && ctx.roll(1_000_000) < chances(ctx.npc_id) {
+    if ctx.is_cond(6)
+        && ctx.quest_items_count(item) < 10
+        && ctx.roll(1_000_000) < chances(ctx.npc_id)
+    {
         ctx.give_items(item, 1);
-        if IXIA_INGREDIENTS.iter().all(|&id| ctx.quest_items_count(id) >= 10) {
+        if IXIA_INGREDIENTS
+            .iter()
+            .all(|&id| ctx.quest_items_count(id) >= 10)
+        {
             ctx.set_cond(7, true);
         } else {
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

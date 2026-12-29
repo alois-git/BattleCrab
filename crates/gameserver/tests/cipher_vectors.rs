@@ -1,9 +1,6 @@
-//! Byte-for-byte parity test for the game XOR cipher against vectors dumped from
-//! the real Java `gameserver/network/Encryption` (`tools/game-cipher-vectors`).
-//!
-//! Replays the exact scripted encrypt/decrypt sequence and asserts identical
-//! output at every step — covering the first-call pass-through, both directions,
-//! and independent per-direction key rolling across varying packet sizes.
+//! Compares the game cipher with recorded output of the original server, for both
+//! directions and packets of different sizes. The first call passes the data through
+//! unchanged.
 
 use gameserver::network::cipher::Encryption;
 

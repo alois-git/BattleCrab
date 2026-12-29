@@ -2,11 +2,8 @@
 
 use super::*;
 
-/// **`CallParty`** (Chant of Gate 1429) — recall every *other* party member to
-/// the caster. Two halves matter: it is **not** Summon Friend, so there is no
-/// `ConfirmDlg` and the members get no say; and each one is gated by CallPc's
-/// shared `checkSummonTargetStatus`, whose refusals are messaged to the
-/// **caster**, not the member left behind.
+/// Gate Chant (1429) recalls the party without asking the members. The caster, not the
+/// member, is told why someone could not be recalled.
 #[test]
 fn chant_of_gate_recalls_the_party_but_not_someone_in_combat() {
     let (mut world, _db, _l) = cc2_world();
@@ -20,7 +17,7 @@ fn chant_of_gate_recalls_the_party_but_not_someone_in_combat() {
     world.data.skill_data.insert_for_test(skill);
     make_party(&mut world, &[CASTER, willing, fighting], LootRule::Random);
 
-    // One member is in combat — `isInCombat()` is the attack stance.
+    // A running attack stance counts as being in combat.
     combat::refresh_attack_stance(&mut world, fighting);
 
     land(&mut world, 9421, CASTER);
@@ -49,11 +46,7 @@ fn chant_of_gate_recalls_the_party_but_not_someone_in_combat() {
     );
 }
 
-/// **`Teleport`** — the destination Scrolls of Escape. 107 reachable skills
-/// carried this effect and the parser did not know the name, so every one of
-/// them loaded with an **empty effect list**: the scroll was consumed, the cast
-/// animated, and nothing happened. Note the destination is per skill *level* —
-/// skill 2213 alone carries 21 towns on CT_0, one per level.
+/// The destination of a Scroll of Escape depends on the skill level.
 #[test]
 fn every_destination_escape_scroll_now_carries_a_teleport() {
     use crate::model::skill::effects::SkillEffect as E;
@@ -76,16 +69,12 @@ fn every_destination_escape_scroll_now_carries_a_teleport() {
     );
     assert_eq!(
         a,
-        // CT_0 2213 "Escape - Talking Island Village" lv1
-        // (`stats/skills/02200-02299.xml`) — Interlude's TI village, not the
-        // Classic-era coordinates.
+        // Skill 2213 level 1 leads to Talking Island Village.
         Some((-84200, 244566, -3728)),
         "Talking Island, straight out of the datapack"
     );
 }
 
-/// And it has to actually move the player — an effect that parses and is never
-/// applied is the failure this epic keeps finding.
 #[test]
 fn a_scroll_of_escape_moves_the_caster() {
     let (mut world, _db, _l) = cc2_world();

@@ -1,11 +1,11 @@
-//! Little Wing's Big Adventure (421) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00421_LittleWingsBigAdventure/Q00421_LittleWingsBigAdventure.java`.
+//! Quest 421: Little Wing's Big Adventure.
 //!
-//! A level-45 player with exactly one Dragonflute whose hatchling is level 55
-//! takes Mimyu's four Fairy Leaves to the four fairy trees. Only the bound
-//! hatchling's hits count, and past each tree's hit threshold a lucky hit
-//! takes a leaf. With all four trees done, Mimyu turns the flute into a
-//! strider bugle that keeps the hatchling's name, level and experience.
+//! A level 45 player with exactly one Dragonflute, whose hatchling is level 55, brings
+//! Mimyu's four Fairy Leaves to the four fairy trees. Only the hits of that hatchling
+//! count. After enough hits on a tree, a lucky one uses up a leaf.
+//!
+//! After all four trees, Mimyu turns the flute into a strider bugle. The strider keeps the
+//! hatchling's name, level and experience.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -48,8 +48,7 @@ fn flute_count(ctx: &QuestCtx) -> i64 {
     FLUTES.iter().map(|&f| ctx.quest_items_count(f)).sum()
 }
 
-/// The first flute (by id, then Java's first instance) whose hatchling is
-/// level 55 or more: `(flute id, its object id)`.
+/// The first flute whose hatchling is level 55 or higher, as flute id and object id.
 fn grown_flute(ctx: &QuestCtx) -> Option<(i32, i32)> {
     FLUTES.iter().find_map(|&flute| {
         let level = ctx.item_enchant_level(flute)?;
@@ -119,7 +118,12 @@ impl QuestScript for Q00421LittleWingsBigAdventure {
             }
             "30747-02.htm" => {
                 if ctx.has_summon() {
-                    htmltext = if bound_pet_out(ctx) { "30747-04.htm" } else { "30747-03.htm" }.into();
+                    htmltext = if bound_pet_out(ctx) {
+                        "30747-04.htm"
+                    } else {
+                        "30747-03.htm"
+                    }
+                    .into();
                 }
             }
             "30747-05.htm" => {
@@ -140,7 +144,7 @@ impl QuestScript for Q00421LittleWingsBigAdventure {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            // Cronos' pages, from either NPC (CT_0 checks no NPC here).
+            // Cronos's pages. Both NPCs show them.
             state::CREATED => {
                 htmltext = if ctx.player_level() < MIN_LEVEL {
                     "30610-01.htm"
@@ -196,7 +200,8 @@ impl QuestScript for Q00421LittleWingsBigAdventure {
         // 20 guardian ghosts on the killer; the first one poisons it.
         for i in 0..20 {
             let heading = ctx.roll(65536);
-            let Some(ghost) = ctx.add_spawn(SOUL_OF_TREE_GUARDIAN, x, y, z, heading, true, 300_000) else {
+            let Some(ghost) = ctx.add_spawn(SOUL_OF_TREE_GUARDIAN, x, y, z, heading, true, 300_000)
+            else {
                 continue;
             };
             if i == 0 {

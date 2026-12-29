@@ -1,13 +1,6 @@
-//! Clans — the G11 creation/display slice of Java's `model/clan/Clan` +
-//! `ClanTable`. A clan is a name + leader + member roster; levels/skills/
-//! crests/wars/sub-pledges are later milestones (fields exist where the
-//! packets need a zero to write). Loaded once at boot (`DbEvent::
-//! ClansLoaded`), mutated only by `game_loop/clans.rs`.
+//! Clans with their members, ranks, sub-units, alliances and crests.
 
-
-/// One `clan_members`-equivalent row — Java reads members from `characters
-/// WHERE clanid=?`; this snapshot carries what the pledge packets show.
-/// Online status is always resolved live against `World.objects`.
+/// A member of a clan, online or not. Whether the member is online is not stored here.
 #[derive(Debug, Clone)]
 pub struct ClanMember {
     pub char_id: i32,
@@ -16,86 +9,55 @@ pub struct ClanMember {
     pub class_id: i32,
     pub sex: i32,
     pub race: i32,
-    /// Java `ClanMember._powerGrade` (`characters.power_grade`): the member's
-    /// rank (1 = leader, 5 = new member, 9 = academy). Privileges derive from
-    /// the clan's rank table at login and on rank edits.
+    /// The member's rank: 1 for the leader, 5 for a new member, 9 for the academy. The rank
+    /// decides the privileges.
     pub power_grade: i32,
-    /// `characters.title` — shown in the member-detail pledge window.
+    /// The title, shown in the member's details.
     pub title: String,
-    /// Java `ClanMember._pledgeType` (`characters.subpledge`): 0 = main pledge,
-    /// -1 = academy, 100/200 = royal guard units, 1001/1002/2001/2002 = knight
-    /// units. Mirrors the live `Player.pledge_type` for online members.
+    /// The unit of the member: 0 is the main clan, -1 the academy, 100 and 200 the royal
+    /// guards, 1001, 1002, 2001 and 2002 the orders of knights.
     pub pledge_type: i32,
-    /// Java `ClanMember._apprentice`/`_sponsor` (`characters.apprentice`/
-    /// `.sponsor`) — the academy mentorship pair, mirrored on the roster so an
-    /// offline member's pane still shows their partner.
+    /// The partner in the academy: the apprentice of a sponsor, or the sponsor of an
+    /// apprentice.
     pub apprentice: i32,
     pub sponsor: i32,
 }
 
-/// Java `Clan`, narrowed to the creation/display slice.
 #[derive(Debug, Clone)]
 pub struct Clan {
     pub id: i32,
     pub name: String,
     pub leader_id: i32,
     pub level: i32,
-    /// Java `Clan._reputationScore`. Above level 5 a clan accumulates it;
-    /// clamped to ±[`MAX_REPUTATION`]. Reputation-gated clan skills are a later
-    /// milestone, so nothing consumes it yet beyond the pledge windows.
+    /// Always within ±[`MAX_REPUTATION`].
     pub reputation_score: i32,
-    /// Java `clan_data.hasCastle` — the residence id of the castle this clan
-    /// owns (0 = none). Source of truth for `Castle` ownership.
+    /// The id of the clan's castle, 0 for none. This is the only place that stores who owns
+    /// a castle.
     pub castle_id: i32,
-    /// Java `Clan._bloodAllianceCount` (`clan_data.blood_alliance_count`):
-    /// incremented by `SiegeManager.getBloodAllianceReward()` each time the clan
-    /// holds its castle through a siege. The Interlude reward is 0 (Siege.ini
-    /// `BloodAllianceReward = 0`), so it stays 0 unless an admin raises it.
-    pub blood_alliance_count: i32,
     pub members: Vec<ClanMember>,
-    /// The clan's learned skills (Java `Clan._skills`, `skillId → level`).
-    /// Populated by `//give_clan_skills` and the boot-time `clan_skills` load;
-    /// re-applied to each member on login via the pledge social-class gate.
-    /// Sub-pledge skills (Java `_subPledgeSkills`) fold in here too — the port
-    /// has no sub-units, and `getMaxPledgeSkills` routes squad skills into the
-    /// main clan skill set anyway.
+    /// The level of each clan skill by skill id. Each member gets the skills that their
+    /// rank allows.
     pub skills: std::collections::HashMap<i32, i32>,
-    /// The shared clan warehouse (Java `Clan._warehouse`, a `ClanWarehouse`
-    /// container). Persisted with `owner_id = clan id`, `loc = "CLANWH"`.
+    /// The clan warehouse. Its items are saved with the clan id as the owner.
     pub warehouse: crate::model::inventory::Warehouse,
-    /// Java `_charPenaltyExpiryTime` (`clan_data.char_penalty_expiry_time`):
-    /// after ousting a member the clan cannot invite anyone for a day (SM 231
-    /// on the inviter).
+    /// After dismissing a member, the clan cannot invite anyone until this time.
     pub char_penalty_expiry_time: i64,
-    /// Java `_dissolvingExpiryTime` (`clan_data.dissolving_expiry_time`):
-    /// non-zero while a leader-requested dissolution is pending; the clan is
-    /// destroyed when it comes due (`ClanTable.scheduleRemoveClan`, re-armed
-    /// from this stamp at boot).
+    /// When a clan that its leader has dissolved disappears, or 0.
     pub dissolving_expiry_time: i64,
-    /// Java `_privs` (`clan_privs` table): rank (power grade 1–9) → privilege
-    /// bitmask. Ranks without a row hold no privileges (Java initializes all 9
-    /// to an empty mask). Member privileges are derived from this at login and
-    /// refreshed when the leader edits a rank.
+    /// The privileges of each rank, as a bitmask. A rank without an entry has none.
     pub rank_privs: std::collections::HashMap<i32, i32>,
-    /// Java `_newLeaderId` (`clan_data.new_leader_id`): a pending delegated
-    /// leader transfer (`AltClanLeaderInstantActivation = False` flow). Applied
-    /// at the Wednesday daily reset (Java `DailyTaskManager.clanLeaderApply`).
+    /// The next clan leader, who takes over in the daily task, or 0.
     pub new_leader_id: i32,
-    /// Java `_subPledges` (`clan_subpledges` table): the academy + up to 2
-    /// royal-guard + up to 4 knight-order sub-units this clan has founded,
-    /// keyed by pledge-type id.
+    /// The academy, up to two royal guards and up to four orders of knights, by unit id.
     pub sub_pledges: std::collections::HashMap<i32, SubPledge>,
-    /// Java `_allyId` (`clan_data.ally_id`): the alliance this clan belongs to
-    /// — the *leader clan's own id* doubles as the alliance id (0 = none).
+    /// The alliance of the clan, 0 for none. It has the id of the leading clan.
     pub ally_id: i32,
-    /// Java `_allyName` (`clan_data.ally_name`).
     pub ally_name: String,
-    /// Java `_allyPenaltyExpiryTime`/`_allyPenaltyType` — the 1-day ally
-    /// penalties ([`ALLY_PENALTY_TYPE_CLAN_LEAVED`] …).
+    /// What the clan may not do because of a recent change in its alliance, and until when.
+    /// See [`ALLY_PENALTY_TYPE_CLAN_LEAVED`].
     pub ally_penalty_expiry_time: i64,
     pub ally_penalty_type: i32,
-    /// Java `_crestId`/`_crestLargeId`/`_allyCrestId` — ids into
-    /// [`crate::world::World::crests`]; 0 = none.
+    /// Ids in [`crate::world::World::crests`], 0 for none.
     pub crest_id: i32,
     pub crest_large_id: i32,
     pub ally_crest_id: i32,
@@ -114,31 +76,15 @@ impl Clan {
         self.members.iter().find(|m| m.char_id == char_id)
     }
 
-    /// The roster entry for `name`, matched **case-insensitively** — Java
-    /// `Clan.getClanMember(String)`.
-    ///
-    /// The case-folding is the same rule [`crate::game_loop::clans::by_name`]
-    /// applies to clan names, and for the same reason: every caller is a chat
-    /// command or a pledge-window bypass carrying a name the player typed, and
-    /// an exact match would refuse an ordinary mis-capitalisation as "not in
-    /// the roster".
-    ///
-    /// Keyed by name rather than by [`member`](Self::member)'s char id because
-    /// these packets carry no id — the client sends what is drawn in the list.
+    /// Finds a member by name, in upper or lower case, because players type the name.
     pub fn member_by_name(&self, name: &str) -> Option<&ClanMember> {
         self.members
             .iter()
             .find(|m| m.name.eq_ignore_ascii_case(name))
     }
 
-    /// A member eligible to be appointed captain of a sub-unit — Java's
-    /// `CreateSubPledgeLeader` / `AssignSubPledgeLeader` guard.
-    ///
-    /// Three conditions, and all three matter: the name has to resolve, the
-    /// member must sit in the **main** pledge (`pledge_type == 0` — someone
-    /// already in a royal guard or knight order cannot captain another), and
-    /// they must not already captain one. Both appointment paths check exactly
-    /// this, and both answer a failure with the same pair of system messages.
+    /// The member with this name, if they can become the captain of a sub-unit. They must
+    /// be in the main clan and must not already be the captain of one.
     pub fn eligible_subunit_captain(&self, name: &str) -> Option<&ClanMember> {
         self.member_by_name(name)
             .filter(|m| m.pledge_type == 0)
@@ -153,14 +99,9 @@ impl Clan {
             .find(|sp| sp.name.eq_ignore_ascii_case(name))
     }
 
-    /// The pledge class a member of this clan holds — Java
-    /// `ClanMember.calculatePledgeClass`, a direct port of its per-level nested
-    /// switch on `player.getPledgeType()` (own sub-unit membership) and
-    /// `clan.getLeaderSubPledge` (which sub-unit, if any, they captain). Clan
-    /// levels run to 11 on this dist; a clan below level 4 yields 0 for
-    /// everyone, so the on-head rank crown (which the client draws from this
-    /// value, sent in UserInfo/CharInfo) only appears once the clan is
-    /// developed enough — matching retail.
+    /// The pledge class of a member, which decides the crown above the character's head. It
+    /// depends on the clan level, the member's unit and whether they lead one. Below clan
+    /// level 4 it is 0 for everyone.
     pub fn pledge_class_of(&self, char_id: i32) -> u8 {
         let is_leader = char_id == self.leader_id;
         let pledge_type = self.member(char_id).map(|m| m.pledge_type).unwrap_or(0);
@@ -174,11 +115,8 @@ impl Clan {
         if level == 5 {
             return if is_leader { 4 } else { 2 };
         }
-        // level 6..=11: verified against ClanMember.calculatePledgeClass's
-        // per-level switch — `default_member`/`royal_member` are uniform
-        // across this range; only the plain leader value (6→5, not 6) and the
-        // sub-unit-captain bonus (+1 at level 6 where knights don't exist yet,
-        // +2 from level 7 on) are level-6-irregular.
+        // For level 6 and higher. A clan of level 6 has no orders of knights yet, so its
+        // leader and captains get one less.
         let leader_val: i32 = if level == 6 { 5 } else { level };
         let default_member: i32 = level - 3; // 6→3, 7→4, …, 11→8
         let royal_member: i32 = level - 4; // 6→2, …, 11→7
@@ -200,14 +138,11 @@ impl Clan {
     }
 }
 
-/// Java `setReputationScore` clamp bound (±100M).
 pub const MAX_REPUTATION: i32 = 100_000_000;
 
 impl Clan {
-    /// Java `Clan.addReputationScore` → `setReputationScore`: add `value`
-    /// (signed) and clamp to ±[`MAX_REPUTATION`]; returns the new score. The
-    /// zero-crossing clan-skill (de)activation and the `PledgeShowInfoUpdate`
-    /// broadcast are the caller's job (clan skills are a later milestone).
+    /// Adds to the reputation, which can be negative, and returns the new value. The caller
+    /// updates the clan skills and tells the members.
     pub fn add_reputation_score(&mut self, value: i32) -> i32 {
         self.reputation_score = self
             .reputation_score
@@ -217,22 +152,18 @@ impl Clan {
     }
 }
 
-/// The all-bits leader privilege mask: Java `new EnumIntBitmask<>(
-/// ClanPrivilege.class, true)` over the 24-entry enum (ordinal = bit index,
-/// DUMMY included) = bits 0..24.
+/// All 24 privileges, which the leader has.
 pub const ALL_CLAN_PRIVILEGES: i32 = (1 << 24) - 1;
 
-/// One `clan_subpledges` row — a founded sub-unit (Java `Clan.SubPledge`).
+/// A sub-unit of a clan.
 #[derive(Debug, Clone)]
 pub struct SubPledge {
     pub id: i32,
     pub name: String,
-    /// 0 while vacant (Java: a departed leader's slot, or the academy, which
-    /// never has a sub-pledge leader of its own).
+    /// 0 when the unit has no captain. The academy never has one.
     pub leader_id: i32,
 }
 
-/// Java `Clan.SUBUNIT_*` pledge-type ids.
 pub const SUBUNIT_ROYAL1: i32 = 100;
 pub const SUBUNIT_ROYAL2: i32 = 200;
 pub const SUBUNIT_KNIGHT1: i32 = 1001;
@@ -241,8 +172,7 @@ pub const SUBUNIT_KNIGHT3: i32 = 2001;
 pub const SUBUNIT_KNIGHT4: i32 = 2002;
 
 impl Clan {
-    /// Java `Clan.getLeaderSubPledge(leaderId)` — the pledge-type id of the
-    /// sub-unit `leaderId` captains, or 0 if they don't lead one.
+    /// The id of the unit that this character leads, or 0.
     pub fn leader_sub_pledge_of(&self, leader_id: i32) -> i32 {
         self.sub_pledges
             .values()
@@ -251,9 +181,7 @@ impl Clan {
             .unwrap_or(0)
     }
 
-    /// Java `Clan.getAvailablePledgeTypes(pledgeType)`: 0 when every slot of
-    /// that family is taken, else the next open id in the chain (Royal 1→2,
-    /// Knight 1→2→3→4).
+    /// The next free unit of the requested kind, or 0 if all are taken.
     pub fn available_pledge_type(&self, requested: i32) -> i32 {
         if !self.sub_pledges.contains_key(&requested) {
             return requested;
@@ -271,87 +199,73 @@ impl Clan {
 // The Interlude client sends and draws these bits. Later chronicles have one more
 // clan right before the clan hall rights, which moves all the following ones.
 
-/// `ClanPrivilege.CL_JOIN_CLAN` (ordinal 1) — required to invite into the clan.
+/// May invite players into the clan.
 pub const CL_JOIN_CLAN: i32 = 1 << 1;
-/// `ClanPrivilege.CL_GIVE_TITLE` — set another member's title
-/// (`RequestGiveNickName`).
+/// May give titles to members (`RequestGiveNickName`).
 pub const CL_GIVE_TITLE: i32 = 1 << 2;
 
-/// `ClanPrivilege.CL_VIEW_WAREHOUSE` (ordinal 3) — required to withdraw from
-/// the clan warehouse.
+/// May take items out of the clan warehouse.
 pub const CL_VIEW_WAREHOUSE: i32 = 1 << 3;
 
-/// `ClanPrivilege.CL_DISMISS` (ordinal 6) — required to oust a member.
+/// May dismiss members.
 pub const CL_DISMISS: i32 = 1 << 6;
 
-/// The academy pledge type (Java `Clan.SUBUNIT_ACADEMY`).
 pub const SUBUNIT_ACADEMY: i32 = -1;
 
-/// `ClanPrivilege.CL_MANAGE_RANKS` (ordinal 4) — required to edit member ranks.
+/// May change the ranks of members.
 pub const CL_MANAGE_RANKS: i32 = 1 << 4;
 
-/// `ClanPrivilege.CL_PLEDGE_WAR` (ordinal 5) — required to declare/stop wars.
+/// May declare and end clan wars.
 pub const CL_PLEDGE_WAR: i32 = 1 << 5;
 
-/// `ClanPrivilege.CL_APPRENTICE` (ordinal 8) — required to pair or unpair an
-/// academy member with a sponsor (`RequestPledgeSetAcademyMaster`).
+/// May give an academy member a sponsor (`RequestPledgeSetAcademyMaster`).
 pub const CL_APPRENTICE: i32 = 1 << 8;
 
-/// `ClanPrivilege.CL_REGISTER_CREST` (ordinal 7) — required to register/
-/// delete a clan or large crest.
+/// May set and delete the clan crests.
 pub const CL_REGISTER_CREST: i32 = 1 << 7;
 
-/// `ClanPrivilege.CS_MANOR_ADMIN` — required to manage the castle manor
-/// (seed/crop setup) through the chamberlain.
+/// May manage the manor of the castle.
 pub const CS_MANOR_ADMIN: i32 = 1 << 16;
 
-/// `ClanPrivilege.CS_MANAGE_SIEGE` — required to register the clan for a castle
-/// siege.
+/// May register the clan for a castle siege.
 pub const CS_MANAGE_SIEGE: i32 = 1 << 17;
 
-/// `ClanPrivilege.CS_OPEN_DOOR` —
-/// open/close the castle gates and use the doormen's post teleports.
+/// May open and close the castle gates, and use the teleports of the doormen.
 pub const CS_OPEN_DOOR: i32 = 1 << 15;
 
-/// `ClanPrivilege.CS_USE_FUNCTIONS` — use the castle's rented
-/// functions: the chamberlain's teleport, buffer, products and function list.
+/// May use the rented functions of the castle.
 pub const CS_USE_FUNCTIONS: i32 = 1 << 18;
 
-/// `ClanPrivilege.CS_DISMISS` — banish foreigners from the
-/// castle grounds.
+/// May banish strangers from the castle.
 pub const CS_DISMISS: i32 = 1 << 19;
 
-/// `ClanPrivilege.CS_SET_FUNCTIONS` — buy/upgrade the
-/// castle's functions, doors and traps.
+/// May buy functions, doors and traps for the castle.
 pub const CS_SET_FUNCTIONS: i32 = 1 << 22;
 
-/// `ClanPrivilege.CS_TAXES` — the chamberlain's castle vault:
-/// view the balance, deposit and withdraw.
+/// May use the vault of the castle.
 pub const CS_TAXES: i32 = 1 << 20;
 
-/// `ClanPrivilege.CS_MERCENARIES` — the castle Mercenary
-/// Manager's console (ticket buy lists).
+/// May buy mercenary tickets.
 pub const CS_MERCENARIES: i32 = 1 << 21;
 
-/// `ClanPrivilege.CH_OPEN_DOOR` — open/close clan-hall doors.
+/// May open and close the doors of the clan hall.
 pub const CH_OPEN_DOOR: i32 = 1 << 10;
-/// `ClanPrivilege.CH_OTHER_RIGHTS` — use hall functions
-/// (teleport / buffs / item creation).
+/// May use the functions of the clan hall.
 pub const CH_OTHER_RIGHTS: i32 = 1 << 11;
-/// `ClanPrivilege.CH_DISMISS` — banish non-members from the hall.
+/// May banish strangers from the clan hall.
 pub const CH_DISMISS: i32 = 1 << 13;
-/// `ClanPrivilege.CH_SET_FUNCTIONS` — buy/remove hall functions.
+/// May buy functions for the clan hall.
 pub const CH_SET_FUNCTIONS: i32 = 1 << 14;
 
 /// Bid in clan hall auctions and put the clan's own hall up for sale.
 pub const CH_AUCTION: i32 = 1 << 12;
 
-/// Java `CrestType` ordinals (`crests.type` column).
+/// The values of `crests.type`.
 pub const CREST_TYPE_PLEDGE: i32 = 1;
 pub const CREST_TYPE_PLEDGE_LARGE: i32 = 2;
 pub const CREST_TYPE_ALLY: i32 = 3;
 
-/// One `crests` row — a stored bitmap (Java `Crest`).
+/// The image of a crest.
 #[derive(Debug, Clone)]
 pub struct Crest {
     pub id: i32,
@@ -359,31 +273,23 @@ pub struct Crest {
     pub kind: i32,
 }
 
-/// Java `Clan.PENALTY_TYPE_*` — what the running ally penalty forbids.
+/// Why the clan is limited after a change in its alliance.
 pub const ALLY_PENALTY_TYPE_CLAN_LEAVED: i32 = 1;
 pub const ALLY_PENALTY_TYPE_CLAN_DISMISSED: i32 = 2;
 pub const ALLY_PENALTY_TYPE_DISMISS_CLAN: i32 = 3;
 pub const ALLY_PENALTY_TYPE_DISSOLVE_ALLY: i32 = 4;
 
-/// The only rights bestowable on rank 9 (academy): CL_VIEW_WAREHOUSE (3),
-/// CH_OPEN_DOOR (11), CS_OPEN_DOOR (**16**) — Java `RequestPledgePower`'s mask.
-/// (The bit was 15 here until the G22 castle-staff slice named the CS_ block:
-/// 15 is `CH_SET_FUNCTIONS`, so academy members kept hall-function rights and
-/// lost the castle-door right the mask is supposed to grant.)
+/// The only privileges that the academy (rank 9) can have.
 pub const RANK9_PRIVS_MASK: i32 = CL_VIEW_WAREHOUSE | CH_OPEN_DOOR | CS_OPEN_DOOR;
 
 impl Clan {
-    /// Java `getRankPrivs(rank).getBitmask()` — an unset rank is an empty mask.
     pub fn rank_privs_of(&self, rank: i32) -> i32 {
         self.rank_privs.get(&rank).copied().unwrap_or(0)
     }
 }
 
 impl Clan {
-    /// Java `Clan.getMaxNrOfMembers(pledgeType)` — the member cap per pledge
-    /// type at this clan's level. The full retail table is ported even though
-    /// only the main pledge (0) can be joined until sub-units land (G18
-    /// slice 6).
+    /// How many members a unit can have at this clan level.
     pub fn max_members_of(&self, pledge_type: i32) -> usize {
         match pledge_type {
             0 => match self.level {
@@ -412,7 +318,6 @@ impl Clan {
         }
     }
 
-    /// Java `getSubPledgeMembersCount(pledgeType)`.
     pub fn sub_pledge_members_count(&self, pledge_type: i32) -> usize {
         self.members
             .iter()
@@ -422,17 +327,14 @@ impl Clan {
 }
 
 impl Clan {
-    /// Whether `char_id` holds `privilege` (a `CL_*` bit): the leader always
-    /// does (Java `Player.hasClanPrivilege` short-circuits for the leader),
-    /// otherwise it's tested against the member's stored `clan_privs`.
+    /// Whether the character has the privilege. The leader has all of them.
     pub fn has_privilege(&self, char_id: i32, member_privs: i32, privilege: i32) -> bool {
         char_id == self.leader_id || (member_privs & privilege) != 0
     }
 }
 
-/// One CT_0 `clan_wars` row: `declarer_id` has declared war on `target_id`
-/// (`Clan._atWarWith` of the declarer, `_atWarAttackers` of the target). A
-/// war is only fought both ways when the reverse row exists too.
+/// One clan has declared war on another. Both clans can only fight freely if the other one
+/// has declared war as well.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ClanWarDeclaration {
     pub declarer_id: i32,
@@ -481,13 +383,11 @@ mod pledge_class_tests {
             crest_id: 0,
             crest_large_id: 0,
             ally_crest_id: 0,
-            blood_alliance_count: 0,
         }
     }
 
-    /// Every `(level, leader_class, plain_member_class, academy, royal_member,
-    /// knight_member, royal_captain, knight_captain)` row hand-transcribed from
-    /// `ClanMember.calculatePledgeClass`'s per-level switch (levels 4..=11).
+    /// Every rank for the clan levels 4 to 11, as `(level, leader, member, academy, royal
+    /// guard member, knight order member, royal guard captain, knight order captain)`.
     #[test]
     fn matches_java_calculate_pledge_class_table() {
         // level 4: leader 3, member 0 (no sub-units possible).

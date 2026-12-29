@@ -1,7 +1,7 @@
-//! Magical Power of Fire - Part 2 (616) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00616_MagicalPowerOfFirePart2/Q00616_MagicalPowerOfFirePart2.java`.
+//! Quest 616: Magical Power of Fire - Part 2.
 //!
-//! The red totem summons Ketra's guardian Nastron at the Ketra totem; his heart ends the quest. The logic is shared with its mirror in
+//! The red totem summons Ketra's guardian Nastron at the Ketra totem. His heart ends the
+//! quest. The rules are shared with another quest in
 //! [`ketra_varka_quests`](super::ketra_varka_quests).
 
 use super::ketra_varka_quests::*;

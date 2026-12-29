@@ -1,5 +1,4 @@
-//! Elrokian Hunter's Proof (111) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00111_ElrokianHuntersProof/Q00111_ElrokianHuntersProof.java`.
+//! Quest 111: Elrokian Hunter's Proof.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -236,7 +235,9 @@ impl QuestScript for Q00111ElrokianHuntersProof {
                 ctx.set_cond(5, false);
             }
         } else if ctx.give_item_randomly(item, 1, TROPHIES_NEEDED, DROP_CHANCE, true)
-            && TROPHIES.iter().all(|&trophy| ctx.quest_items_count(trophy) >= TROPHIES_NEEDED)
+            && TROPHIES
+                .iter()
+                .all(|&trophy| ctx.quest_items_count(trophy) >= TROPHIES_NEEDED)
         {
             ctx.set_cond(11, false);
         }

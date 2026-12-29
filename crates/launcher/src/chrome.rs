@@ -1,34 +1,24 @@
-//! Native window composition: a genuinely see-through window with the desktop
-//! blurred behind it, and on Windows 11 the DWM's own rounded corners.
+//! Makes the window transparent, with the desktop blurred behind it. On Windows 11 the
+//! system also rounds its corners.
 //!
-//! This follows the recipe Zed's GPUI uses for its "blurred" window background,
-//! with one substitution forced by eframe:
+//! It takes three steps:
 //!
-//! 1. Nothing opaque may sit under what we present. The window's GDI redirection
-//!    surface does, and the DWM shows it unpainted as solid white — so alpha in our
-//!    pixels only lightened them towards white instead of showing the desktop. Zed
-//!    creates its window with `WS_EX_NOREDIRECTIONBITMAP` so the surface never
-//!    exists; that style only works at creation (Windows refuses it on a live
-//!    window, even from a CBT hook), and eframe exposes no way to pass it. So the
-//!    surface is kept transparent instead — see `clear_redirection_surface`.
-//! 2. Rendering goes to a DirectComposition swapchain with premultiplied alpha
-//!    ([`Dx12SwapchainKind::DxgiFromVisual`]). wgpu's default DX12 swapchain is made
-//!    straight from the HWND and has no alpha at all.
-//! 3. `SetWindowCompositionAttribute` with the acrylic-blur accent and an
-//!    effectively zero tint, so the DWM blurs the desktop behind the window and we
-//!    decide the tint ourselves by how opaque we paint the backdrop.
+//! 1. The window's own GDI surface lies below what we draw, and Windows shows it as solid
+//!    white. It cannot be removed, because that needs `WS_EX_NOREDIRECTIONBITMAP` when the
+//!    window is created and eframe does not allow it. `clear_redirection_surface` keeps it
+//!    transparent instead.
+//! 2. We draw to a DirectComposition swapchain with premultiplied alpha
+//!    ([`Dx12SwapchainKind::DxgiFromVisual`]). The default DX12 swapchain has no alpha.
+//! 3. `SetWindowCompositionAttribute` blurs the desktop behind the window with almost no
+//!    tint. How opaque we paint the backdrop decides the tint.
 //!
 //! [`Dx12SwapchainKind::DxgiFromVisual`]: eframe::wgpu::Dx12SwapchainKind::DxgiFromVisual
 
 use eframe::egui_wgpu::{WgpuConfiguration, WgpuSetupCreateNew};
 use eframe::wgpu;
 
-/// wgpu setup that can present a transparent window.
-///
-/// DX12 is preferred because it is the only Windows backend here whose swapchain
-/// supports alpha. Vulkan and GL stay enabled as a fallback, so a machine without
-/// a usable DX12 driver still gets a working (if opaque) launcher rather than none
-/// at all.
+/// A wgpu setup that can show a transparent window. Only DX12 supports alpha here. Vulkan
+/// and GL stay enabled, so a machine without DX12 gets an opaque launcher instead of none.
 pub fn wgpu_options() -> WgpuConfiguration {
     let mut setup = WgpuSetupCreateNew::without_display_handle();
     setup
@@ -75,9 +65,8 @@ fn pick_adapter(
 /// What the OS ended up doing for the window, which decides how we paint it.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Composition {
-    /// The DWM rounds and antialiases the window's corners itself, so the backdrop
-    /// should be painted square — rounding it ourselves as well would leave a sliver
-    /// of see-through between our curve and the DWM's tighter one.
+    /// Windows rounds the corners of the window itself. The background must then be painted
+    /// square, because a second curve would leave a transparent gap.
     pub os_rounds_corners: bool,
     /// The DWM is blurring the desktop behind the window, so the backdrop is painted
     /// translucent and reads as frosted glass.
@@ -113,20 +102,12 @@ mod windows_impl {
     /// winit's own window procedure, which ours forwards everything else to.
     static WINIT_WNDPROC: AtomicIsize = AtomicIsize::new(0);
 
-    /// Keeps the window's GDI redirection surface transparent.
+    /// Keeps the window's GDI surface transparent.
     ///
-    /// The DirectComposition visual we render into sits *on top of* that surface,
-    /// so whatever it holds shows through every translucent pixel. Nothing ever
-    /// paints it — winit registers no background brush — and the DWM shows an
-    /// unpainted surface as opaque white. That is what turned the corners white and
-    /// what made lowering the backdrop's opacity only wash it out.
-    ///
-    /// winit enables `DwmEnableBlurBehindWindow` for transparent windows, which makes
-    /// the DWM honour the surface's per-pixel alpha, and GDI writes alpha 0. So
-    /// filling it with black on every erase makes it fully transparent.
-    ///
-    /// (Zed avoids the surface entirely with `WS_EX_NOREDIRECTIONBITMAP`, but that
-    /// style only takes effect at window creation, which eframe gives no access to.)
+    /// What we draw lies on top of that surface, so it shows through every translucent
+    /// pixel. Nobody paints it, and Windows shows an unpainted surface as white. winit
+    /// makes Windows respect the surface's alpha, and GDI writes alpha 0, so filling it
+    /// with black makes it transparent.
     fn clear_redirection_surface(hwnd: HWND) {
         unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             unsafe {
@@ -183,9 +164,9 @@ mod windows_impl {
         composition
     }
 
-    /// `SetWindowCompositionAttribute(WCA_ACCENT_POLICY)` with the acrylic accent —
-    /// undocumented, but stable since Windows 10 1803 and what Zed, Windows Terminal
-    /// and others use. Looked up at runtime because it is not in the import library.
+    /// Turns on the acrylic blur with `SetWindowCompositionAttribute(WCA_ACCENT_POLICY)`.
+    /// This function is not documented, but has been stable since Windows 10 1803 and other
+    /// programs use it too. It is not in the import library, so it is looked up at runtime.
     fn enable_blur(hwnd: HWND) -> bool {
         const WCA_ACCENT_POLICY: u32 = 19;
         const ACCENT_ENABLE_ACRYLICBLURBEHIND: u32 = 4;

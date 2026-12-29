@@ -1,7 +1,5 @@
-//! Weekly Lucky Lottery (G26.5) — port of the Java `Lottery` singleton
-//! (`startLottery`/`stopSellingTickets`/`finishLottery`) plus the `Loto` NPC
-//! dialog. The round lifecycle + `lottery`-table persistence, ticket purchase,
-//! the two-phase draw, and prize claim.
+//! The weekly Lucky Lottery: the round and its draw, the sale of tickets, the prizes, and
+//! the dialog of the Lottery Ticket Seller.
 
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::helpers::send_to_client;
@@ -24,13 +22,11 @@ use crate::world::World;
 
 /// Sunday, in the `Mon=0..Sun=6` weekday space `siege::next_siege_millis` uses.
 const DRAW_WEEKDAY: u32 = 6;
-/// The draw fires at 19:00 (Java `Calendar.HOUR_OF_DAY = 19`).
+/// The draw takes place at 19:00.
 const DRAW_HOUR: u32 = 19;
-/// The Lottery Ticket item (Java 4442).
 const TICKET_ITEM: i32 = 4442;
 
-/// Port of the `Lottery` constructor + `startLottery`'s load branch, driven by
-/// the boot `DbEvent::LotteryLoaded`. Inert unless `AllowLottery`.
+/// Restores the current round at boot, if `AllowLottery` is on.
 pub(crate) fn on_loaded(
     world: &mut World,
     row: Option<LotteryRow>,
@@ -75,9 +71,7 @@ pub(crate) fn on_loaded(
     open_round(world);
 }
 
-/// Port of `startLottery`'s "create a new round" tail (also the scheduled
-/// `LotteryStart` restart): open sales, set the next Sunday-19:00 draw, insert
-/// the row.
+/// Starts a new round: tickets are sold until the draw on the next Sunday at 19:00.
 pub(crate) fn open_round(world: &mut World) {
     if !world.cfg.general.allow_lottery {
         return;
@@ -93,9 +87,6 @@ pub(crate) fn open_round(world: &mut World) {
         ),
     );
 
-    // Next Sunday 19:00. Java rolls to *next* week when today is already Sunday;
-    // `next_siege_millis` gives the next Sunday strictly after now (as in
-    // the siege schedule) — the boot-on-Sunday edge aside, the same slot.
     let enddate = crate::game_loop::siege::next_siege_millis(now, DRAW_WEEKDAY, DRAW_HOUR);
     world.lottery.enddate = enddate;
     schedule_at(
@@ -116,7 +107,6 @@ pub(crate) fn open_round(world: &mut World) {
     });
 }
 
-/// Port of `stopSellingTickets`.
 pub(crate) fn stop_selling(world: &mut World) {
     if !world.lottery.started {
         return;
@@ -128,16 +118,15 @@ pub(crate) fn stop_selling(world: &mut World) {
     );
 }
 
-/// Java `finishLottery`, phase 1 (`LotteryFinish` task): roll the five winning
-/// numbers, stash them, and request this round's sold tickets from the DB. The
-/// draw completes in [`finish_complete`] once they arrive.
+/// The first half of the draw: rolls the five winning numbers and asks the database for the
+/// tickets sold this round. [`finish_complete`] does the rest when they arrive.
 pub(crate) fn finish_begin(world: &mut World) {
     if !world.cfg.general.allow_lottery {
         return;
     }
     world.lottery.selling = false;
 
-    // Five distinct numbers 1..=20 → the two-word bitmask (Java `finishLottery`).
+    // Five different numbers from 1 to 20.
     let mut nums = [0i32; 5];
     for i in 0..5 {
         loop {
@@ -157,9 +146,11 @@ pub(crate) fn finish_begin(world: &mut World) {
     });
 }
 
-/// Java `finishLottery`, phase 2 (the `LotteryTicketsLoaded` reply): merge the
-/// offline `db_rows` with a scan of every online inventory (deduped by object
-/// id), tally the match tiers, split the pot, persist, and roll over.
+/// The second half of the draw: counts the winning tickets, splits the pot, saves the round
+/// and starts the next one.
+///
+/// The tickets come from the database (`db_rows`) and from the inventories of the online
+/// players. A ticket found in both counts once.
 pub(crate) fn finish_complete(world: &mut World, round: i32, db_rows: Vec<(i32, i32, i32)>) {
     // Ignore a stale reply (only the round we're mid-drawing counts).
     if !world.cfg.general.allow_lottery || round != world.lottery.number {
@@ -192,7 +183,6 @@ pub(crate) fn finish_complete(world: &mut World, round: i32, db_rows: Vec<(i32, 
         }
     }
 
-    // Tally the tiers by match count (Java's `count1..4`).
     let (mut count1, mut count2, mut count3, mut count4) = (0i64, 0i64, 0i64, 0i64);
     for (t_enchant, t_type2) in &tickets {
         match match_count(*t_enchant, *t_type2, d_enchant, d_type2) {
@@ -204,7 +194,6 @@ pub(crate) fn finish_complete(world: &mut World, round: i32, db_rows: Vec<(i32, 
         }
     }
 
-    // Split the pot (Java `finishLottery`'s arithmetic, verbatim).
     let g = &world.cfg.general;
     let prize4 = count4 * g.alt_lottery_2and1_number_prize;
     let prize1 = if count1 > 0 {
@@ -270,13 +259,13 @@ pub(crate) fn finish_complete(world: &mut World, round: i32, db_rows: Vec<(i32, 
     world.lottery.started = false;
     world.lottery.number = round + 1;
     world.lottery.prize = newprize;
-    // Java schedules a fresh `startLottery` one minute after the draw.
+    // The next round starts one minute after the draw.
     crate::game_loop::time::schedule_in_ms(world, MILLIS_PER_MINUTE, ScheduledTask::LotteryStart);
 }
 
-/// Java `Lottery.checkTicket(id, enchant, type2)`: the `(tier, prize)` a ticket
-/// of round `id` wins — `(0, 0)` if it lost or the round hasn't drawn. Tiers:
-/// 1 = 5 matches (prize1), 2 = 4 (prize2), 3 = 3 (prize3), 4 = 1–2 (flat).
+/// The `(tier, prize)` a ticket of round `id` wins, or `(0, 0)` if it lost or the round has
+/// not been drawn. Tier 1 is five matching numbers, tier 2 is four and tier 3 is three.
+/// Tier 4 is one or two, and pays a fixed prize.
 fn check_ticket(world: &World, id: i32, enchant: i32, type2: i32) -> (i32, i64) {
     let Some(d) = world.lottery.drawn.get(&id) else {
         return (0, 0);
@@ -290,7 +279,6 @@ fn check_ticket(world: &World, id: i32, enchant: i32, type2: i32) -> (i32, i64) 
     }
 }
 
-/// Grow the current round's pot after a ticket sale (Java `increasePrize`).
 fn increase_prize(world: &mut World, count: i64) {
     world.lottery.prize += count;
     let _ = world.db.send(DbCommand::IncreaseLotteryPrize {
@@ -299,8 +287,8 @@ fn increase_prize(world: &mut World, count: i64) {
     });
 }
 
-/// The two-word bitmask for five picked numbers (Java: `n < 17 → enchant |=
-/// 1<<(n-1)`, else `type2 |= 1<<(n-17)`).
+/// Packs the five numbers of a ticket into the two values stored on the item. Numbers 1 to
+/// 16 are bits of `enchant`, 17 to 20 are bits of `type2`.
 pub(crate) fn encode(nums: &[i32; 5]) -> (i32, i32) {
     let (mut enchant, mut type2) = (0i32, 0i32);
     for &n in nums {
@@ -316,7 +304,7 @@ pub(crate) fn encode(nums: &[i32; 5]) -> (i32, i32) {
     (enchant, type2)
 }
 
-/// Reverse [`encode`] into up to five numbers (Java `decodeNumbers`).
+/// The reverse of [`encode`]. Unused places are 0.
 pub(crate) fn decode(enchant: i32, type2: i32) -> [i32; 5] {
     let mut res = [0i32; 5];
     let mut id = 0;
@@ -335,8 +323,7 @@ pub(crate) fn decode(enchant: i32, type2: i32) -> [i32; 5] {
     res
 }
 
-/// How many of a ticket's numbers match the draw (Java's 16-bit popcount of the
-/// AND of each word).
+/// How many numbers of the ticket match the draw.
 fn match_count(t_enchant: i32, t_type2: i32, d_enchant: i32, d_type2: i32) -> i32 {
     ((t_enchant & d_enchant).count_ones() + (t_type2 & d_type2).count_ones()) as i32
 }
@@ -345,10 +332,6 @@ fn schedule_at(world: &mut World, at_millis: i64, task: ScheduledTask) {
     let now = commons::util::now_millis();
     crate::game_loop::time::schedule_in_ms(world, at_millis - now, task);
 }
-
-// ---------------------------------------------------------------------------
-// The Loto NPC dialog (Java `handlers/bypasshandlers/Loto`)
-// ---------------------------------------------------------------------------
 
 /// `bypass -h Loto <value>` from a Lottery Ticket Seller (NPCs 30990–30994).
 pub(crate) fn loto_bypass(
@@ -363,14 +346,21 @@ pub(crate) fn loto_bypass(
         .and_then(|s| s.trim().parse::<i32>().ok())
         .unwrap_or(0);
     if value == 0 {
-        set_picks(world, player, [0; 5]); // Java resets the pick buffer.
+        set_picks(world, player, [0; 5]);
     }
     show_loto_window(world, client_id, player, npc_oid, value);
 }
 
-/// Java `Loto.showLotoWindow`. `value`: 0 buy window; 1–20 toggle a number; 21
-/// the second buy window; 22 confirm-buy; 23 jackpot; 24 winning-numbers/claim
-/// list; 25 instructions; >25 claim a ticket by its item object id.
+/// Shows a window of the lottery dialog. `value` selects it:
+///
+/// - 0: the window to pick numbers
+/// - 1 to 20: toggle a number
+/// - 21: the second buy window
+/// - 22: buy the ticket
+/// - 23: the jackpot
+/// - 24: the winning numbers and the player's tickets
+/// - 25: the instructions
+/// - above 25: claim the prize of the ticket with this object id
 fn show_loto_window(world: &mut World, client_id: u32, player: i32, npc_oid: i32, value: i32) {
     let Some(npc_id) = npc_id_of(world, npc_oid) else {
         return;
@@ -436,7 +426,7 @@ fn show_loto_window(world: &mut World, client_id: u32, player: i32, npc_oid: i32
         25 => page(world, player, npc_id, 2),
         v if v > 25 => {
             claim_ticket(world, client_id, player, v);
-            return; // Java shows no window on a direct claim.
+            return;
         }
         _ => return,
     };
@@ -444,7 +434,7 @@ fn show_loto_window(world: &mut World, client_id: u32, player: i32, npc_oid: i32
     send_html(world, client_id, npc_oid, html);
 }
 
-/// Both sale gates (Java's two `sendPacket` early-returns).
+/// Whether tickets are on sale. Tells the player if they are not.
 fn sale_open(world: &World, client_id: u32) -> bool {
     if !world.lottery.started {
         send_sm(
@@ -465,15 +455,15 @@ fn sale_open(world: &World, client_id: u32) -> bool {
     true
 }
 
-/// Java `showLotoWindow`'s `value == 22`: charge, grow the pot, mint the ticket.
-/// `Some(())` on success (show page 6), `None` on any refusal (show nothing).
+/// Takes the price, adds it to the pot and gives the ticket. Returns `None` if the player
+/// cannot buy.
 fn buy_ticket(world: &mut World, client_id: u32, player: i32) -> Option<()> {
     if !sale_open(world, client_id) {
         return None;
     }
     let p = picks(world, player);
     if p.contains(&0) {
-        return None; // Java returns when a slot is still empty.
+        return None;
     }
     let (enchant, type2) = encode(&p);
     let round = world.lottery.number;
@@ -516,8 +506,7 @@ fn buy_ticket(world: &mut World, client_id: u32, player: i32) -> Option<()> {
     Some(())
 }
 
-/// Java `value == 24`: the `%result%` list of the player's past-round tickets,
-/// each a claim link.
+/// The player's tickets of past rounds. Each one is a link that claims its prize.
 fn claim_list(world: &World, player: i32, npc_oid: i32) -> String {
     let round = world.lottery.number;
     let tickets: Vec<(i32, i32, i32, i32)> = world
@@ -558,7 +547,7 @@ fn claim_list(world: &World, player: i32, npc_oid: i32) -> String {
     msg
 }
 
-/// Java `value > 25`: cash in a past-round ticket by its item object id.
+/// Pays the prize of a ticket from a past round.
 fn claim_ticket(world: &mut World, client_id: u32, player: i32, item_oid: i32) {
     let round = world.lottery.number;
     let ticket = world
@@ -620,8 +609,7 @@ fn set_picks(world: &mut World, player: i32, values: [i32; 5]) {
     }
 }
 
-/// Read a Lottery Seller html page (`data/html/default/<npcId>-<page>.htm`) and
-/// apply the shared `%…%` replaces (Java's tail of `showLotoWindow`).
+/// Reads a page of the lottery dialog and fills in the values that all pages share.
 fn page(world: &World, viewer_oid: i32, npc_id: i32, page: i32) -> String {
     let g = &world.cfg.general;
     let g_enddate = world.lottery.enddate;
@@ -647,8 +635,6 @@ fn page(world: &World, viewer_oid: i32, npc_id: i32, page: i32) -> String {
         &format!("{:.0}", g.alt_lottery_3_number_rate * 100.0),
     )
     .replace("%prize2%", &g.alt_lottery_2and1_number_prize.to_string())
-    // Java `DateFormat.getDateInstance().format(getEndDate())` —
-    // `commons::util::format_date` gives the same calendar date.
     .replace(
         "%enddate%",
         &commons::util::format_date(crate::game_loop::time::wall_clock(g_enddate)),

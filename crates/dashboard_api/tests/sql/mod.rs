@@ -1,12 +1,8 @@
-//! Raw SQL for the API tests, on whichever database they run against: SQLite
-//! by default, PostgreSQL under `L2R_TEST_DATABASE_URL`
+//! Raw SQL for the API tests, on SQLite or, with `L2R_TEST_DATABASE_URL`, on PostgreSQL
 //! (`commons::db::testing`).
 //!
-//! Shaped like the sqlx calls it replaced — `q(sql).bind(v).fetch_one(&pool)`
-//! — so a fixture reads the same as before. The SQL must be portable: `?`
-//! placeholders (numbered for PostgreSQL by `dashboard_api::db::portable`) and
-//! mixed-case identifiers in double quotes, which PostgreSQL would otherwise
-//! fold to lowercase.
+//! The SQL must work on both: use `?` as placeholder and put names with capitals in double
+//! quotes, because PostgreSQL turns other names into lowercase.
 
 use std::sync::Arc;
 

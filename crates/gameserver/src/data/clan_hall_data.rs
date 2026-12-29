@@ -1,22 +1,10 @@
-//! The clan-hall definitions, assembled from where CT_0 Interlude keeps them.
+//! The clan halls, put together from several places:
 //!
-//! Classic read one `data/residences/clanHalls/**` XML per hall; CT_0 has no
-//! such files. Its `data/sql/ClanHallTable` reads the hall rows from the
-//! `clanhall` table (seeded by `clanhall.sql`), `ClanHallAuctionManager` holds
-//! each hall's opening bid in `ITEM_INIT_DATA`, `DoorData` tags each hall door
-//! with `clanhallId`, the `ClanHallZone`/`SiegableHallZone` in
-//! `data/zones/clan_hall.xml` carries the restart and banish points, and the
-//! hall's agents (`ClanHallManager`, `ClanHallDoorman`) find their hall with
-//! `ClanHallTable.getNearbyClanHall(x, y, 500)`. This module reproduces each
-//! of those:
-//!
-//! * [`AUCTIONABLE_HALLS`] — the 38 `clanhall.sql` rows (id, name, lease,
-//!   `Grade`) with the `ITEM_INIT_DATA` starting bid; [`SIEGABLE_HALLS`] — the
-//!   six `siegable_clanhall.sql` rows. Transcribed because the static half of
-//!   the definition is needed before the database answers; the ownership half
-//!   is still overlaid from the `clanhall` table at boot.
-//! * doors from `DoorData.xml`, restart/banish points from the hall zone;
-//! * agents by [`attach_agents`], once NPC templates and spawns are loaded.
+//! - [`AUCTIONABLE_HALLS`] and [`SIEGABLE_HALLS`] hold the fixed facts. The owners are in
+//!   the `clanhall` table and are added at boot.
+//! - The doors come from `DoorData.xml`, and the restart and banish points from the hall's
+//!   zone in `data/zones/clan_hall.xml`.
+//! - [`attach_agents`] finds each hall's managers and doormen once the NPCs are loaded.
 
 use std::collections::HashMap;
 
@@ -29,9 +17,7 @@ use crate::model::clan_hall::{ClanHall, ClanHallType};
 const DOOR_FILE: &str = "data/DoorData.xml";
 const ZONE_FILE: &str = "data/zones/clan_hall.xml";
 
-/// `(id, name, lease, Grade)` from CT_0 `clanhall.sql`, plus the
-/// `startingBid` CT_0 `ClanHallAuctionManager.ITEM_INIT_DATA` opens its
-/// auction at.
+/// `(id, name, lease, grade, starting bid)`.
 #[rustfmt::skip]
 pub const AUCTIONABLE_HALLS: &[(i32, &str, i64, i32, i64)] = &[
     (22, "Moonstone Hall", 500_000, 2, 20_000_000),
@@ -74,8 +60,7 @@ pub const AUCTIONABLE_HALLS: &[(i32, &str, i64, i32, i64)] = &[
     (61, "Titan Hall", 500_000, 2, 20_000_000),
 ];
 
-/// `(clanHallId, name, town, grade)`. The names are those of CT_0
-/// `siegable_clanhall.sql`, the grades those of aCis.
+/// `(id, name, town, grade)`. The grades are as in aCis.
 pub const SIEGABLE_HALLS: &[(i32, &str, &str, i32)] = &[
     (21, "Fortress of Resistance", "Dion", 2),
     (34, "Devastated Castle", "Aden", 3),
@@ -161,7 +146,7 @@ type ZoneInfo = (
     Vec<(i32, i32, i32)>,
 );
 
-/// Hall id → (first owner-restart spawn, first banish spawn, polygons).
+/// By hall id: where the owner restarts, where others are moved to, and the shape.
 fn parse_zones(file_path: &str) -> HashMap<i32, ZoneInfo> {
     let content = std::fs::read_to_string(format!("{file_path}{ZONE_FILE}")).unwrap_or_default();
     let mut out: HashMap<i32, ZoneInfo> = HashMap::new();
@@ -247,10 +232,8 @@ fn distance_to(p: (i32, i32), poly: &[(i32, i32)]) -> f64 {
     if inside { 0.0 } else { best }
 }
 
-/// Java `ClanHallTable.getNearbyClanHall(x, y, 500)` as the hall agents run it
-/// on spawn: every spawned `ClanHallManager` / `ClanHallDoorman` belongs to the
-/// hall whose zone lies within 500 of it (the nearest, should two). Fills each
-/// hall's `npcs`, sorted.
+/// Finds the managers and doormen of each hall: an agent belongs to the nearest hall whose
+/// zone is within 500 of it. The ids in `npcs` are sorted.
 pub fn attach_agents(
     halls: &mut HashMap<i32, ClanHall>,
     file_path: &str,

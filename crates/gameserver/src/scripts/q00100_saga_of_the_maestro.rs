@@ -1,6 +1,6 @@
-//! Saga of the Maestro (100) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00100_SagaOfTheMaestro/Q00100_SagaOfTheMaestro.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 100: Saga of the Maestro.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00100_SagaOfTheMaestro",
         description: "Saga of the Maestro",
         html_dir: "quests/Q00100_SagaOfTheMaestro",
-        npc: [31592, 31273, 31597, 31597, 31596, 31646, 31648, 31653, 31654, 31655, 31656, 31597],
-        items: [7080, 7607, 7081, 7515, 7298, 7329, 7360, 7391, 7422, 7453, 7108, 0],
+        npc: [
+            31592, 31273, 31597, 31597, 31596, 31646, 31648, 31653, 31654, 31655, 31656, 31597,
+        ],
+        items: [
+            7080, 7607, 7081, 7515, 7298, 7329, 7360, 7391, 7422, 7453, 7108, 0,
+        ],
         mob: [27259, 27249, 27308],
         guardian: 27215,
         class_id: 118,

@@ -1,5 +1,4 @@
-//! Boot-time world population and the shutdown flush — the ordered subsystem
-//! registry `run` used to inline.
+//! Fills the world at boot and saves it at shutdown.
 
 use super::commerce::offline_trade;
 use super::events;
@@ -15,11 +14,8 @@ use crate::game_loop::npc::bosses::boss_respawn;
 use crate::game_loop::npc::doors;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
-/// The boot sequence: place the static world content and arm the self-
-/// rescheduling cycles before accepting anyone in.
+/// Prepares the world before anyone can log in: NPCs, doors and the regular tasks.
 pub(super) fn boot(world: &mut World) {
-    // Java `GameServer`: SpawnData.getInstance().init() — place the static
-    // world content before accepting anyone in.
     crate::game_loop::npc::spawn_all(world);
     // DoorData's boot spawn (entities + BY_TIME cycles; the collision grid
     // was registered into the GeoEngine in main.rs, before it was shared).
@@ -30,62 +26,43 @@ pub(super) fn boot(world: &mut World) {
     daily_tasks::schedule_castle_tax_day(world);
     crate::game_loop::character::reco::schedule_recommend_reset(world);
     restart::schedule_server_restart(world);
-    // Grand bosses spawn/respawn once their data lands — the `grandboss_data`
-    // table arrives asynchronously as `DbEvent::GrandBossesLoaded`, so
-    // `grand_boss::resolve_at_boot` (and the one of Dr. Chaos) run from that handler, not
-    // here where `world.grand_bosses` is still empty.
+    // Grand bosses are not spawned here. Their data arrives later from the database
+    // (`DbEvent::GrandBossesLoaded`), and that handler spawns them.
     boats::spawn_boats(world);
-    // Script-owned area NPCs (Toma is not in the spawn data — his script
-    // places and relocates him).
+    // Toma is not in the spawn data. His script puts him into the world and moves him.
     area::spawn_at_boot(world);
-    // Quest scripts' constructor side effects (CT_0 Q652 places Tantan).
+    // Lets the quests set up what they need at boot, such as their own NPCs.
     crate::game_loop::quests::notify_load(world);
-    // Each event's `config.xml` cron schedule (Java's per-event `loadConfig`).
     events::schedule_at_boot(world);
-    // Java `CreatureSeeTaskManager`: the 1 s creature-see scan behind
-    // `addCreatureSeeId` (G22). Armed once; the sweep re-arms itself.
+    // Checks once a second which creatures came into the sight of an NPC. It reschedules
+    // itself.
     world
         .scheduler
         .schedule(world.tick + 10, ScheduledTask::CreatureSeeSweep);
-    // The Monster Race (like the Lottery) starts from its DB-load event
-    // (`DbEvent::MdtLoaded` → `monster_race::on_mdt_loaded`), which seeds the
-    // race number from the loaded history before beginning the cycle.
+    // The Monster Race starts when its history has been loaded, see
+    // `monster_race::on_mdt_loaded`.
 }
 
-/// The ordered shutdown saves (Java `Shutdown` save-all): everything queued
-/// here drains ahead of the `DbCommand::Shutdown` `main` sends after this
-/// thread joins.
+/// Saves everything at shutdown. The game thread ends after this, and only then the
+/// database thread is told to stop, so it still handles all these commands.
 pub(super) fn shutdown_flush(world: &mut World) {
-    // Persist every still-online player so level/exp/position survive the
-    // restart (Java `Shutdown` save-all). These `StorePlayer` commands queue
-    // ahead of the `DbCommand::Shutdown` `main` sends only after this thread
-    // joins, so the DB thread drains them first.
     net::save_all_players(world);
-    // `Shutdown` → `OfflineTraderTable.storeOffliners()` — only meaningful with
-    // realtime storing off; with it on (this dist) the rows are already current
-    // and Java skips the sweep entirely.
+    // Only needed if the offline shops are not saved during play. Otherwise the rows are
+    // already up to date.
     offline_trade::store_offliners(world);
-    // `DBSpawnManager.updateDb` — every living raid boss's current HP/MP, so a
-    // restart mid-fight resumes at the HP the boss was left on.
+    // The raid bosses keep their HP after a restart.
     boss_respawn::save_all_bosses(world);
     crate::game_loop::grand_boss::store_all(world);
-    // `Olympiad.saveOlympiadStatus` — the period row + every noble's points.
     olympiad::save_all(world);
-    // `Shutdown` → `Hero.shutdown()`: the heroes' words.
     olympiad::save_hero_messages(world);
     // `Shutdown`: `saveSevenSignsData` + `saveSevenSignsStatus`.
     crate::game_loop::seven_signs::save_on_shutdown(world);
-    // `Shutdown` → `CursedWeaponsManager.saveData()`: every live weapon's row.
-    // Only `activate`/`increaseKills` write it during play, so without this the
-    // kill tally and the time already burned off a wielded weapon are lost on
-    // restart — it would come back with its count and deadline as of pickup.
+    // During play a cursed weapon is only saved when it changes hands or kills. Without
+    // this, a restart would lose what happened since.
     cursed_weapon::save_all(world);
-    // `Shutdown` → `FishingChampionshipManager.shutdown()`, when enabled.
     if world.cfg.general.alt_fish_championship_enabled {
         crate::game_loop::activities::fishing::championship::save(world);
     }
-    // `Shutdown` → `ItemsOnGroundManager.saveInDb()`: the ground set is
-    // in-memory between periodic writes, so without this every item dropped
-    // since the last one is lost. A no-op while `SaveDroppedItem` is off.
+    // Items on the ground are otherwise only saved from time to time.
     ground_items::store_all(world);
 }

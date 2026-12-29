@@ -1,28 +1,25 @@
-//! Weekly Lucky Lottery runtime state — the World-side counterpart of the Java
-//! `Lottery` singleton's fields (G26.5). The round lifecycle, persistence,
-//! ticket draw + claim live in `game_loop/activities/lottery.rs`.
+//! The state of the weekly lottery. The rounds, the draw and the tickets are in
+//! `game_loop/activities/lottery.rs`.
 
 use std::collections::HashMap;
 
-/// One `lottery` table row (Java the DB record), as loaded at boot. Only the
-/// columns the round engine reads on resume.
+/// A row of the `lottery` table.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct LotteryRow {
-    /// `idnr` — the round number.
+    /// The number of the round.
     pub idnr: i32,
-    /// `prize` — the round's jackpot at draw time.
+    /// The jackpot at the draw.
     pub prize: i64,
-    /// `newprize` — the pot carried to the next round (the jackpot minus paid
-    /// prizes; equals `prize` while the round is live).
+    /// What goes into the next round: the jackpot without the prizes that were paid.
     pub newprize: i64,
-    /// `enddate` — epoch millis the round draws.
+    /// When the round is drawn, in Unix milliseconds.
     pub enddate: i64,
-    /// `finished` — whether the draw has happened.
+    /// Whether the numbers have been drawn.
     pub finished: bool,
 }
 
-/// A drawn round's result (Java the `number1`/`number2`/`prize1..3` columns),
-/// cached so `checkTicket` can score an old ticket without a DB round-trip.
+/// The result of a finished round, kept so an old ticket can be checked without the
+/// database.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct DrawnRound {
     /// Winning-number bitmask words (`enchant`/`type2`).
@@ -34,28 +31,22 @@ pub struct DrawnRound {
     pub prize3: i64,
 }
 
-/// The lottery manager runtime (Java `Lottery` `_number`/`_prize`/… fields).
-/// Inert until [`crate::game_loop::activities::lottery::on_loaded`] initializes it at boot
-/// (only when `AllowLottery`).
+/// The running lottery. It stays empty until
+/// [`crate::game_loop::activities::lottery::on_loaded`] fills it, which needs
+/// `AllowLottery`.
 #[derive(Debug, Default)]
 pub struct LotteryState {
-    /// Current round number (Java `_number`; the first round is 1).
+    /// The first round is 1.
     pub number: i32,
-    /// Current jackpot (Java `_prize`).
     pub prize: i64,
-    /// Whether tickets can be bought right now (Java `_isSellingTickets`).
     pub selling: bool,
-    /// Whether a round is running (Java `_isStarted`).
     pub started: bool,
-    /// Epoch millis the current round draws (Java `_enddate`).
+    /// When the round is drawn, in Unix milliseconds.
     pub enddate: i64,
-    /// The winning-number bitmask rolled by `finish_begin`, held until the
-    /// async ticket load lets `finish_complete` score the tickets (the two words
-    /// of Java `finishLottery`'s `enchant`/`type2`). `1..=16 → draw_enchant`,
-    /// `17..=20 → draw_type2`.
+    /// The drawn numbers as bits, kept while the tickets are loaded. Numbers 1 to 16 are in
+    /// `draw_enchant` and 17 to 20 in `draw_type2`.
     pub draw_enchant: i32,
     pub draw_type2: i32,
-    /// Past drawn rounds by round id (Java re-queries the `lottery` row per
-    /// `checkTicket`; cached here so prize claim stays synchronous).
+    /// Finished rounds by round number.
     pub drawn: HashMap<i32, DrawnRound>,
 }

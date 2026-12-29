@@ -1,8 +1,5 @@
-//! `l2r-tools spawn-pockets` — report spawn rows buried under the floor by
-//! geodata layer snapping.
-//!
-//! See [`spawn_pockets`] for how a burial is detected and why the
-//! obvious detectors do not work; this module is only flags and output.
+//! `l2r-tools spawn-pockets`: finds monsters that spawn below the floor because of the
+//! geodata. The work is done in [`spawn_pockets`].
 
 use gameserver::geo::GeoEngine;
 use std::path::{Path, PathBuf};
@@ -23,13 +20,12 @@ pub struct Args {
     #[arg(long, conflicts_with_all = ["bbox", "region"])]
     all_regions: bool,
 
-    /// Spawn XMLs to judge. Defaults to `<game-dir>/data/spawns`; point it at
-    /// another checkout to sweep a different datapack copy.
+    /// Folder of the spawn files to check. Defaults to `<game-dir>/data/spawns`.
     #[arg(long)]
     spawns_dir: Option<PathBuf>,
 
-    /// Extra known-good standing position to seed the fill from, `x,y,z`
-    /// (repeatable) — e.g. where a player reported the problem from.
+    /// Another position to start from, as `x,y,z`, where a character can surely stand. Can
+    /// be given several times.
     #[arg(long = "seed", value_parser = parse_point)]
     seeds: Vec<(i32, i32, i32)>,
 
@@ -38,8 +34,8 @@ pub struct Args {
     #[arg(long)]
     csv: bool,
 
-    /// Restrict the metric dump to rows near `x,y[,radius]` (default radius
-    /// 400) — for investigating one mob a player reported. Implies `--csv`.
+    /// Print only the rows near `x,y[,radius]` (default radius 400), to look at one
+    /// monster. Implies `--csv`.
     #[arg(long, value_parser = parse_near)]
     near: Option<(i32, i32, i64)>,
 }

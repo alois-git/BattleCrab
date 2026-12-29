@@ -1,13 +1,5 @@
-//! GM utility, comms and session commands — `AdminAdmin` (GM list, diet,
-//! world-chat), `AdminOnline`, `AdminTargetSay`, `AdminMessages`,
-//! `AdminAnnouncements`, `AdminHtml`, `AdminDebug`, `AdminTest`, the
-//! `AdminMenu` action buttons, and `AdminKick`'s `//kick_non_gm`.
-//!
-//! Subsystem-blocked siblings (`//snoop`, `//reload`, `//setconfig`/`//set_mod`/
-//! `//config_server`, the hero/olympiad commands, `//ban_menu`/`//unban_menu`,
-//! `//fight_calculator`, the missing-html scanners) stay on the not-implemented
-//! path — they need chat-snoop, live-config, olympiad or punishment systems the
-//! server has not ported.
+//! Various commands for GMs: messages and announcements, the list of GMs, debugging,
+//! reloading of data, settings, and buttons of the menus.
 
 use crate::game_loop::admin::find_online_player;
 use crate::game_loop::combat::target;
@@ -24,11 +16,8 @@ use crate::network::server_packets::{self, sm_ids};
 use crate::session::ClientSession;
 use crate::world::World;
 
-/// `AdminAdmin`'s `//gmliston` / `//gmlistoff` — register/unregister from the
-/// GM list. Both are **message-only in Java too**: neither calls `showGm` or
-/// `hideGm` (which have no callers at all), so the `hidden` flag stays whatever
-/// enter-world set it to. The list itself is served by the `/gmlist` packet —
-/// see [`super::handle_request_gm_list`].
+/// `//gmliston` and `//gmlistoff`: they only send a message and change nothing. The list is
+/// in [`super::handle_request_gm_list`].
 pub(super) fn admin_gmlist(world: &mut World, client_id: u32, on: bool) {
     send_message(
         world,
@@ -42,9 +31,7 @@ pub(super) fn admin_gmlist(world: &mut World, client_id: u32, on: bool) {
     super::menu::show_admin_html(world, client_id, "gm_menu.htm");
 }
 
-/// `AdminAdmin`'s `//diet on|off` — toggle weight-overload immunity
-/// (`AdminFlags.diet`). Honoured by `weight::penalty_level`, which returns 0 in
-/// diet mode however much the GM carries, and by `weight::is_overloaded`.
+/// `//diet on|off`: the weight that the GM carries no longer matters.
 pub(super) fn admin_diet(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let mut flags = world
         .objects
@@ -71,10 +58,7 @@ pub(super) fn admin_diet(world: &mut World, client_id: u32, object_id: i32, args
     );
 }
 
-/// `AdminAdmin`'s `//worldchat shout <message>` — broadcast to every online
-/// player. Java uses `ChatType.WORLD`; the port's `ChatType` has no WORLD, so
-/// this sends the message as a system-message text line (the same simplification
-/// as `//announce`).
+/// `//worldchat shout <message>`: sends a text to every player online.
 pub(super) fn admin_worldchat(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     match args.first().copied() {
         Some("shout") => {
@@ -90,8 +74,7 @@ pub(super) fn admin_worldchat(world: &mut World, client_id: u32, object_id: i32,
     }
 }
 
-/// `AdminOnline`'s `//online` — online-player counts. IP/offline-mode stats are
-/// dropped (no per-client IP is tracked here).
+/// `//online`: how many players are online.
 pub(super) fn admin_online(world: &mut World, client_id: u32) {
     let mut total = 0;
     let mut gms = 0;
@@ -115,7 +98,7 @@ pub(super) fn admin_online(world: &mut World, client_id: u32) {
     );
 }
 
-/// `AdminTargetSay`'s `//targetsay <text>` — make the current target say `text`.
+/// `//targetsay <text>`: lets the target say something.
 pub(super) fn admin_targetsay(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(target) = target::current(world, object_id) else {
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
@@ -126,8 +109,6 @@ pub(super) fn admin_targetsay(world: &mut World, client_id: u32, object_id: i32,
         return;
     }
     let text = args.join(" ");
-    // Java uses GENERAL for players and NPC_GENERAL for NPCs; the port's
-    // `ChatType` has no NPC variant, so both use General (documented).
     let name = if let Some(p) = world.objects.get_component::<Player>(&target) {
         p.name.clone()
     } else if let Some(npc) = world.objects.get_component::<Npc>(&target) {
@@ -145,7 +126,7 @@ pub(super) fn admin_targetsay(world: &mut World, client_id: u32, object_id: i32,
     broadcast::broadcast_including_self(world, target, &say);
 }
 
-/// `AdminMessages`'s `//msg <id>` — send the raw `SystemMessage(id)` to the GM.
+/// `//msg <id>`: sends the system message with this number to the GM.
 pub(super) fn admin_msg(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(id) = helpers::nth_arg::<i16>(args, 0) else {
         send_message(world, client_id, "Command format: //msg <SYSTEM_MSG_ID>");
@@ -154,10 +135,8 @@ pub(super) fn admin_msg(world: &mut World, client_id: u32, args: &[&str]) {
     send_sm_bare_to_client(world, client_id, id);
 }
 
-/// `AdminAnnouncements`'s `//announce_crit` / `//announce_screen <message>` —
-/// broadcast to all players. `//announce_screen` puts the text on everyone's
-/// screen as an `ExShowScreenMessage` (top-centre, 10 s); `//announce_crit` /
-/// `//announces` fall back to the ordinary system-message text line.
+/// `//announce_crit` and `//announce_screen <message>`: sends a text to all players, the
+/// second one in the middle of the screen for 10 seconds.
 pub(super) fn admin_announce_variant(
     world: &mut World,
     client_id: u32,
@@ -171,25 +150,18 @@ pub(super) fn admin_announce_variant(
     }
     let text = args.join(" ");
     if screen {
-        // `ExShowScreenMessage(text, TOP_CENTER, 10000)`.
         broadcast_packet(
             world,
             server_packets::ex_show_screen_message(&text, 2, 10_000),
         );
     } else {
-        // Java appends the name on the `//announce`/`//announce_crit` branch
-        // only — `announce_screen` returns before reaching it.
+        // An announcement on the screen has no name.
         let text = with_announcer_name(world, object_id, text);
         broadcast_text(world, &text);
     }
 }
 
-/// `Config.GM_ANNOUNCER_NAME` (**False** here): Java's
-/// `announce = announce + " [" + activeChar.getName() + "]"`.
-///
-/// Off on this dist, so today it returns the text unchanged — the point of
-/// wiring it is that an operator who turns it on gets the attribution instead
-/// of nothing.
+/// Adds the name of the GM if `GMAnnouncerName` is on.
 pub(super) fn with_announcer_name(world: &World, object_id: i32, text: String) -> String {
     if !world.cfg.general.gm_announcer_name {
         return text;
@@ -200,8 +172,7 @@ pub(super) fn with_announcer_name(world: &World, object_id: i32, text: String) -
     }
 }
 
-/// `AdminHtml`'s `//html <path>` / `//loadhtml <path>` — serve an admin HTML
-/// file by relative path.
+/// `//html <path>` and `//loadhtml <path>`: shows an admin page.
 pub(super) fn admin_html(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(path) = args.first() else {
         send_message(world, client_id, "Usage: //html path");
@@ -210,7 +181,7 @@ pub(super) fn admin_html(world: &mut World, client_id: u32, args: &[&str]) {
     super::menu::show_admin_html(world, client_id, path);
 }
 
-/// `AdminDebug`'s `//showdoors` — list the doors visible from the GM's region.
+/// `//showdoors`: lists the doors nearby.
 pub(super) fn admin_showdoors(world: &mut World, client_id: u32, object_id: i32) {
     let Some(region) = position::region_cell_of(world, object_id) else {
         return;
@@ -235,28 +206,20 @@ pub(super) fn admin_showdoors(world: &mut World, client_id: u32, object_id: i32)
     }
 }
 
-/// Port of `AdminDebug` — `//debug [packets|doors|geodata|movement] [on|off]
-/// [menu]`. Bare `//debug` opens the four-toggle Debug panel (`debug.htm`,
-/// its `%…_status%` tokens filled from live state — Java `showMenu`; the old
-/// port routed this to a chat-text stat dump, so the panel was unreachable).
-/// The packets toggle drives `World::debug_packets` (Java flips
-/// `Config.DEBUG_*_PACKETS` for console packet logging); the
-/// doors/geodata/movement visualizers (Java `setDoorDebugging`/
-/// `setGeodataDebugging`/`setMovementDebugging` per-player draw tasks) run
-/// through `admin::debug_draw` over `ExServerPrimitive`, landed since.
+/// `//debug [packets|doors|geodata|movement] [on|off] [menu]`: switches a kind of debugging
+/// on or off. Without an argument the page with the four switches opens. The drawings are
+/// in `admin::debug_draw`.
 pub(super) fn admin_debug(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(&sub) = args.first() else {
         return show_debug_menu(world, client_id, object_id);
     };
-    // The htm buttons send e.g. `admin_debug packets on menu` — the trailing
-    // literal re-renders the panel (Java `command.contains("menu")`).
+    // The buttons of the page add `menu`, and then the page is shown again.
     let menu = args.contains(&"menu");
     match sub {
         "packet" | "packets" => {
             let on = match args.get(1).copied() {
                 Some("on") => true,
                 Some("off") => false,
-                // Bare `//debug packets` toggles (Java's no-token branch).
                 _ => !world.debug_packets,
             };
             world.debug_packets = on;
@@ -298,9 +261,7 @@ pub(super) fn admin_debug(world: &mut World, client_id: u32, object_id: i32, arg
     }
 }
 
-/// Java `AdminDebug.showMenu` — `debug.htm` with each `%token%` pair swapped
-/// for the live state (`Disable`+`… off` when active, `Enable`+`… on` when
-/// not).
+/// The page with the four switches and their current state.
 fn show_debug_menu(world: &World, client_id: u32, object_id: i32) {
     let toggle = |on: bool, noun: &str| {
         if on {
@@ -331,7 +292,7 @@ fn show_debug_menu(world: &World, client_id: u32, object_id: i32) {
     );
 }
 
-/// `AdminTest`'s `//stats` — server-wide counts.
+/// `//stats`: numbers about the whole server.
 pub(super) fn admin_stats(world: &mut World, client_id: u32) {
     let online = world
         .clients
@@ -351,7 +312,7 @@ pub(super) fn admin_stats(world: &mut World, client_id: u32) {
     );
 }
 
-/// `AdminKick`'s `//kick_non_gm` — disconnect every online non-GM player.
+/// `//kick_non_gm`: kicks every player who is not a GM.
 pub(super) fn admin_kick_non_gm(world: &mut World, client_id: u32) {
     let targets: Vec<i32> = world
         .in_game_player_oids()
@@ -369,9 +330,8 @@ pub(super) fn admin_kick_non_gm(world: &mut World, client_id: u32) {
     send_message(world, client_id, &format!("Kicked {n} non-GM player(s)."));
 }
 
-/// The `AdminMenu` character-panel convention: the button carries the name of
-/// the character already chosen on the previous page, so the name argument wins
-/// and the GM's own selection is only a fallback for a blank QuickBox.
+/// The button of the character page carries a name, which counts first. Without a name it
+/// is the target of the GM.
 fn resolve_named_or_target(world: &World, object_id: i32, args: &[&str]) -> Option<i32> {
     match args.first() {
         Some(name) => find_online_player(world, name),
@@ -379,12 +339,8 @@ fn resolve_named_or_target(world: &World, object_id: i32, args: &[&str]) -> Opti
     }
 }
 
-/// `AdminMenu`'s `//recall_party_menu <name>` — recall the named character's
-/// whole party to the GM. Like the "Go To" button, the Character panel passes
-/// the character chosen on the previous page (`$qbox`), and Java resolves it
-/// with `World.getPlayer(command.substring(24))`; only a blank name falls back
-/// to the GM's current target. A character with no party is simply recalled
-/// alone (Java sends "Player is not in party." and still teleports them).
+/// `//recall_party_menu <name>`: teleports the whole party of the player to the GM. Without
+/// a name it is the target. A player without a party comes alone.
 pub(super) fn admin_recall_party(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(target) = resolve_named_or_target(world, object_id, args) else {
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
@@ -408,10 +364,8 @@ pub(super) fn admin_recall_party(world: &mut World, client_id: u32, object_id: i
     );
 }
 
-/// `AdminMenu`'s `//recall_clan_menu <name>` — recall the named character's
-/// online clan members to the GM. Name resolution matches
-/// [`admin_recall_party`] (Java `command.substring(23)`), and a clanless
-/// character is recalled alone.
+/// `//recall_clan_menu <name>`: teleports the online members of the player's clan to the
+/// GM. The name works as in [`admin_recall_party`].
 pub(super) fn admin_recall_clan(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(target) = resolve_named_or_target(world, object_id, args) else {
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
@@ -440,7 +394,6 @@ pub(super) fn admin_recall_clan(world: &mut World, client_id: u32, object_id: i3
     );
 }
 
-/// Teleport each of `members` to the GM's position.
 fn recall_all(world: &mut World, gm_oid: i32, members: &[i32]) {
     let Some(pos) = maybe_position(world, gm_oid) else {
         return;
@@ -450,7 +403,7 @@ fn recall_all(world: &mut World, gm_oid: i32, members: &[i32]) {
     }
 }
 
-/// Broadcast a plain text line to every online player as a `$s1` system message.
+/// Sends a line of text to every player online.
 fn broadcast_text(world: &World, text: &str) {
     broadcast_packet(
         world,
@@ -461,19 +414,12 @@ fn broadcast_text(world: &World, text: &str) {
     );
 }
 
-/// Send one prebuilt packet to every online player (Java
-/// `Broadcast.toAllOnlinePlayers`).
 fn broadcast_packet(world: &World, packet: Vec<u8>) {
     world.broadcast_to_all_online(&packet);
 }
 
-// ---------------------------------------------------------------------------
-// Panel commands (category-4 sweep)
-// ---------------------------------------------------------------------------
-
-/// `AdminEffects`' `//play_sounds [page]` — the jukebox pages
-/// (`songs/songs.htm`, `songs/songs2.htm`, …); each button fires the already-
-/// wired `//play_sound <name>`.
+/// `//play_sounds [page]`: the pages with songs (`songs/songs.htm` and so on). Their
+/// buttons use `//play_sound`.
 pub(super) fn admin_play_sounds(world: &World, client_id: u32, args: &[&str]) {
     let page = args.first().copied().unwrap_or("");
     let file = if page.is_empty() {
@@ -484,9 +430,7 @@ pub(super) fn admin_play_sounds(world: &World, client_id: u32, args: &[&str]) {
     super::menu::show_admin_html(world, client_id, &file);
 }
 
-/// `//event_menu` (and the start/stop menu aliases) — `gm_events.htm` with
-/// `%LIST%` filled from the registered event engines (G28), each with
-/// Start/Stop buttons routing to the wired `//event_start`/`//event_stop`.
+/// `//event_menu`: lists the events with buttons to start and stop them.
 pub(super) fn admin_event_menu(world: &World, client_id: u32) {
     let mut list = String::new();
     for name in crate::game_loop::events::EVENT_NAMES {
@@ -501,46 +445,31 @@ pub(super) fn admin_event_menu(world: &World, client_id: u32) {
     super::menu::show_admin_html_replace(world, client_id, "gm_events.htm", &[("LIST", list)]);
 }
 
-/// `//bbs` — open the community board home for the GM (Java routes it into
-/// the CB parse loop).
+/// `//bbs`: opens the community board.
 pub(super) fn admin_bbs(world: &mut World, client_id: u32, object_id: i32) {
     crate::game_loop::community_board::open_home_for_admin(world, client_id, object_id);
 }
 
-// ---------------------------------------------------------------------------
-// Tail polish: tradeoff, cond overrides, quest_info, clanhall, reload,
-// switch_gm_buffs
-// ---------------------------------------------------------------------------
-
-/// Java `PlayerCondOverride.ITEM_CONDITIONS` — ordinal 1. Read by
-/// `ItemTemplate.checkCondition` (unported — see `GMItemRestriction`) and by
-/// `TradeStart`'s available-item list.
+/// The numbers of the rules that a GM can be allowed to ignore, see [`COND_OVERRIDES`].
+/// This one is about items.
 pub(crate) const ITEM_CONDITIONS_ORDINAL: u8 = 1;
 
-/// Java `PlayerCondOverride.SKILL_CONDITIONS` — ordinal 2, read by
-/// `Skill.checkCondition` and the `restoreSkills` skill check.
+/// Conditions of skills.
 pub(crate) const SKILL_CONDITIONS_ORDINAL: u8 = 2;
 
-/// Java `PlayerCondOverride.DESTROY_ALL_ITEMS` — ordinal 12, read by
-/// `RequestDestroyItem`. Distinct again from both the drop and item ordinals.
+/// Destroying items that cannot be destroyed.
 pub(crate) const DESTROY_ALL_ITEMS_ORDINAL: u8 = 12;
 
-/// Java `PlayerCondOverride.DROP_ALL_ITEMS` — ordinal 15, read by
-/// `RequestDropItem`. Deliberately *not* `ITEM_CONDITIONS`: Java uses a
-/// different override for dropping than for the trade window, on the same
-/// config key.
+/// Dropping items that cannot be dropped. This is not the same as
+/// [`ITEM_CONDITIONS_ORDINAL`], which counts for trading.
 pub(crate) const DROP_ALL_ITEMS_ORDINAL: u8 = 15;
 
-/// Java `PlayerCondOverride.getAllExceptionsMask()` — every ordinal set.
-///
-/// Load-bearing at login: `Player.restore` gives a **GM** this mask as the
-/// *default* value of the `cond_override` character variable, so a GM who has
-/// never touched `//set_exception` still overrides everything.
+/// All rules at once. A GM who has never used `//set_exception` starts with it.
 pub(crate) fn all_exceptions_mask() -> u64 {
     COND_OVERRIDES.iter().map(|&(o, _)| 1u64 << o).sum()
 }
 
-/// Java `PlayerCondOverride` ordinals + panel descriptions (bit = ordinal).
+/// The number of each rule, which is also its bit, and the text on the page.
 pub(crate) const COND_OVERRIDES: &[(u8, &str)] = &[
     (0, "Overrides maximum states conditions"),
     (1, "Overrides item usage conditions"),
@@ -560,7 +489,7 @@ pub(crate) const COND_OVERRIDES: &[(u8, &str)] = &[
     (15, "Overrides item drop conditions"),
 ];
 
-/// `//tradeoff on|off|status` (Java `AdminAdmin`).
+/// `//tradeoff on|off|status`: refuses trades with the GM.
 pub(super) fn admin_tradeoff(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     match args.first().copied() {
         Some("on") | Some("off") => {
@@ -595,8 +524,7 @@ pub(super) fn admin_tradeoff(world: &mut World, client_id: u32, object_id: i32, 
     }
 }
 
-/// `//exceptions` — the `cond_override.htm` panel with per-override toggles
-/// (Java `AdminPcCondOverride`).
+/// `//exceptions`: the page with the rules that the GM ignores.
 pub(super) fn admin_exceptions(world: &mut World, client_id: u32, object_id: i32) {
     let mask = world
         .objects
@@ -689,33 +617,20 @@ pub(super) fn admin_set_exception(
     admin_exceptions(world, client_id, object_id);
 }
 
-/// `AdminQuest`'s `//show_quests` — the quest scripts registered on the
-/// **current target**, each a link into `//quest_info`. This is the `Quests`
-/// button on the shift-click admin `npcinfo.htm` (whose `%tmplid%` argument
-/// Java ignores: it reads `activeChar.getTarget()`).
-///
-/// Java walks every `EventType`'s listeners on the target creature and
-/// dedups by quest name through a `TreeSet` (hence alphabetical); the port
-/// asks its compiled-in registry which scripts name this npc id in any of
-/// their hook lists — the same question, one indirection earlier.
-///
-/// Not to be confused with `AdminShowQuests`' `//charquestmenu`, the *player*
-/// quest-state editor — the two were aliased here, so this button used to open
-/// the player menu and answer `INVALID_TARGET` on an NPC.
+/// `//show_quests`: lists the scripts and quests that belong to the selected NPC, with
+/// links to `//quest_info`. The "Quests" button of the NPC page uses it. For the quests of
+/// a player there is `//charquestmenu`.
 pub(super) fn admin_show_quests(world: &mut World, client_id: u32, object_id: i32) {
     let Some(target) = target::current(world, object_id) else {
         send_message(world, client_id, "Get a target first.");
         return;
     };
-    // Java's gate is `isCreature()` — an NPC or a player, not a door/item.
     let npc_id = npc::npc_id_of(world, target);
     if npc_id.is_none() && !world.objects.has_component::<Player>(&target) {
         send_message(world, client_id, "Invalid Target.");
         return;
     }
-    // A player target has no quest *listeners* in this port (quest state lives
-    // on the player, hooks live on NPCs), so the list is empty — as in Java,
-    // where a player carries listeners only in exotic cases.
+    // A player has no scripts, so the list is empty.
     let mut rows = String::new();
     if let Some(npc_id) = npc_id {
         for name in world.quests.clone().scripts_for_npc(npc_id) {
@@ -737,8 +652,7 @@ pub(super) fn admin_show_quests(world: &mut World, client_id: u32, object_id: i3
     );
 }
 
-/// `//quest_info [name]` — the registered quest scripts (bare: list; with a
-/// name: its registration detail from the compiled-in registry).
+/// `//quest_info [name]`: lists the quests and scripts, or shows one of them.
 pub(super) fn admin_quest_info(world: &mut World, client_id: u32, args: &[&str]) {
     let quests = world.quests.clone();
     if let Some(&name) = args.first() {
@@ -774,9 +688,8 @@ pub(super) fn admin_quest_info(world: &mut World, client_id: u32, args: &[&str])
     super::menu::send_admin_html_content(world, client_id, &html);
 }
 
-/// `//clanhall [id [give|take]]` — list halls with owners; `give` hands the
-/// hall to the targeted player's clan, `take` frees it (the panel half of
-/// Java `AdminClanHall`; doors/teleport have their own commands).
+/// `//clanhall [id [give|take]]`: lists the clan halls and their owners, gives one to the
+/// clan of the target, or takes it away.
 pub(super) fn admin_clanhall(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(hall_id) = helpers::nth_arg::<i32>(args, 0) else {
         let mut halls: Vec<_> = world.clan_halls.values().collect();
@@ -842,9 +755,7 @@ pub(super) fn admin_clanhall(world: &mut World, client_id: u32, object_id: i32, 
     }
 }
 
-/// `//reload <section>` — re-read a data section from disk (Java
-/// `AdminReload`, narrowed to the loaders this port has; scripts are
-/// compiled in).
+/// `//reload <section>`: reads a part of the data files again. Scripts cannot be reloaded.
 pub(super) fn admin_reload(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(&what) = args.first() else {
         send_message(
@@ -886,9 +797,8 @@ pub(super) fn admin_reload(world: &mut World, client_id: u32, args: &[&str]) {
             "Multisell lists reloaded."
         }
         "buylist" => {
-            // `//reload buylist` re-applies the *live* `MaxEquipableItemGrade`,
-            // so editing Player.ini and reloading is enough to change the
-            // catalogue without a restart.
+            // `//reload buylist` also uses the current `MaxEquipableItemGrade`, so a change
+            // in the settings shows without a restart.
             let max_grade = world.cfg.character.max_equipable_item_grade;
             world.data.buy_lists = crate::data::BuyListData::load_from(
                 &root,
@@ -903,8 +813,6 @@ pub(super) fn admin_reload(world: &mut World, client_id: u32, args: &[&str]) {
             world.data.teleporters = crate::data::TeleporterData::load_from(&root);
             "Teleporter lists reloaded."
         }
-        // CT_0 reloads `FishData`, `FishingMonstersData` and `FishingRodsData`
-        // one by one; here the three tables are one loader.
         "fish" | "fishingmonsters" | "fishingrods" => {
             world.data.interlude_fishing =
                 crate::data::interlude_fishing_data::InterludeFishingData::load_from(&root);
@@ -927,10 +835,7 @@ pub(super) fn admin_reload(world: &mut World, client_id: u32, args: &[&str]) {
     send_message(world, client_id, msg);
 }
 
-/// `//reload html [path]` — Java `AdminReload`'s `htm`/`html` branch. With a
-/// path, re-read that file or directory under `data/html/` into the cache;
-/// without, `HtmCache.reload()`: the eager cache reloads the whole tree, the
-/// lazy one forgets what it read.
+/// `//reload html [path]`: reads one page, one folder or all pages again.
 fn admin_reload_html(world: &World, client_id: u32, root: &str, path: Option<&str>) {
     use crate::data::htm_cache;
     let Some(path) = path else {
@@ -959,20 +864,12 @@ fn admin_reload_html(world: &World, client_id: u32, root: &str, path: Option<&st
     send_message(world, client_id, &msg);
 }
 
-/// `//switch_gm_buffs` — Java swaps the GM special-skill tree for the aura
-/// variant only when `GmGiveSpecialSkills != GmGiveSpecialAuraSkills`; both
-/// default False on this dist, so Java answers exactly this.
+/// `//switch_gm_buffs`: does nothing but answer.
 pub(super) fn admin_switch_gm_buffs(world: &World, client_id: u32) {
     send_message(world, client_id, "There is nothing to switch.");
 }
 
-/// `AdminAdmin.showConfigPage` — `//config_server`, the three-row live-rates
-/// panel: each row prints the value in force and offers an edit box that posts
-/// back through `//setconfig`.
-///
-/// The page is assembled here rather than read from `data/html/admin` because
-/// Java assembles it too: the values are interpolated into the markup, so
-/// there is no file to read.
+/// `//config_server`: shows the rates and lets the GM change them through `//setconfig`.
 pub(super) fn admin_config_server(world: &World, client_id: u32) {
     let r = &world.cfg.rates;
     let row = |label: &str, value: f64, var: &str, key: &str| {
@@ -1008,16 +905,8 @@ pub(super) fn admin_config_server(world: &World, client_id: u32) {
     super::menu::send_admin_html_content(world, client_id, &html);
 }
 
-/// `AdminAdmin`'s `//setconfig <parameter> <value>` — the setter behind the
-/// panel above, and **only** these three parameters: Java's `switch` has three
-/// cases and no default, so any other name is accepted, announced as set, and
-/// silently does nothing. Reproduced, because the panel is the only thing that
-/// posts here and it can only post these three.
-///
-/// Java validates with `Float.valueOf(pValue) == null`, which never fires (the
-/// method throws instead of returning null) — the `NumberFormatException`
-/// lands in the surrounding `catch` and prints the usage line. The port checks
-/// the parse directly, which is the same outcome by the shorter road.
+/// `//setconfig <parameter> <value>`: changes one of the three rates of the page. Any other
+/// name is answered as if it had worked, but nothing changes.
 pub(super) fn admin_setconfig(world: &mut World, client_id: u32, args: &[&str]) {
     let (Some(name), Some(raw)) = (args.first(), args.get(1)) else {
         send_message(world, client_id, "Usage: //setconfig <parameter> <value>");
@@ -1031,7 +920,7 @@ pub(super) fn admin_setconfig(world: &mut World, client_id: u32, args: &[&str]) 
         "RateXp" => world.cfg.rates.rate_xp = value,
         "RateSp" => world.cfg.rates.rate_sp = value,
         "RateDropSpoil" => world.cfg.rates.spoil_drop_chance_multiplier = value,
-        // No default arm in Java either — the message goes out regardless.
+        // The message below comes all the same.
         _ => {}
     }
     send_message(
@@ -1039,23 +928,11 @@ pub(super) fn admin_setconfig(world: &mut World, client_id: u32, args: &[&str]) 
         client_id,
         &format!("Config parameter {name} set to {raw}"),
     );
-    // Java's `finally`: the panel is re-shown whatever happened.
     admin_config_server(world, client_id);
 }
 
-/// `AdminTest`'s `//skill_test <id>` — play a skill's cast animation, from the
-/// **targeted** creature if there is one and from the GM otherwise, aimed at
-/// the GM either way. A builder's eyeball on what a skill looks like.
-///
-/// Two things about Java's version are ported as written:
-///
-/// * it only ever **animates**. The handler picks between `MagicSkillUse` and
-///   `doCast` on `command.startsWith("admin_skill_test")` — inside the branch
-///   that already matched that prefix — so the `doCast` arm is unreachable and
-///   the skill is never actually cast.
-/// * with **no target** it answers with the usage line: `activeChar.getTarget()`
-///   is null, `target.isCreature()` throws, and the surrounding `catch` prints
-///   `Command format is //skill_test <ID>`.
+/// `//skill_test <id>`: plays the animation of a skill, from the target to the GM. The
+/// skill is never really cast. Without a target only the usage is shown.
 pub(super) fn admin_skill_test(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let usage = "Command format is //skill_test <ID>";
     let target = target::current(world, object_id);
@@ -1063,8 +940,7 @@ pub(super) fn admin_skill_test(world: &mut World, client_id: u32, object_id: i32
         send_message(world, client_id, usage);
         return;
     };
-    // Java's `target.isCreature() ? target : activeChar` — a targeted *item*
-    // or door falls back to the GM as the animation's source.
+    // For a door or an item the GM plays it.
     let caster_oid = if helpers::is_playable(world, target_oid)
         || crate::game_loop::combat::is_npc_oid(target_oid)
     {
@@ -1082,10 +958,7 @@ pub(super) fn admin_skill_test(world: &mut World, client_id: u32, object_id: i32
     ) else {
         return;
     };
-    // `caster.setTarget(activeChar)` before the broadcast: the animation's
-    // source looks at the GM. `Creature.setTarget` is a plain assignment for
-    // an NPC and the broadcasting override for a player, so the GM-as-caster
-    // case goes through the player path.
+    // The creature looks at the GM.
     if caster_oid == object_id {
         target::set_target(world, client_id, object_id, Some(object_id));
     } else {

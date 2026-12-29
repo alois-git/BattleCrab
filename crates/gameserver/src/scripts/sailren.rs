@@ -1,8 +1,6 @@
-//! `ai/bosses/Sailren`.
-//!
-//! A party leader with a Gazkh brings the party into Sailren's nest. Three
-//! Velociraptors come a minute later, then a Pterosaur, a Tyrannosaurus and,
-//! three minutes after it, Sailren.
+//! Sailren. A party leader with a Gazkh brings the party into Sailren's nest. Three
+//! Velociraptors come a minute later, then a Pterosaur, then a Tyrannosaurus and, three
+//! minutes after it, Sailren.
 
 use crate::game_loop::combat::death::teleport_player;
 use crate::game_loop::npc::bosses::common::in_boss_zone_strict;
@@ -51,9 +49,8 @@ const LAST_CAMERA_STEP_MS: u64 = 7_000;
 const ANIMATION_MS: u64 = 2_000;
 const MOVIE_NPC_LIFETIME_MS: u64 = 26_000;
 
-/// The camera of each step of the scene, as CT_0's `SpecialCamera`: distance,
-/// yaw, pitch, turn time, (unused) range, hold time, relative yaw, relative
-/// pitch.
+/// The camera of one step of the scene: distance, yaw, pitch, turn time, range (unused),
+/// hold time, relative yaw, relative pitch.
 type CameraShot = (i32, i32, i32, i32, i32, i32, i32, i32);
 const FIRST_SHOT: CameraShot = (60, 110, 30, 4000, 1500, 20000, 0, 65);
 const CAMERA_STEPS: [(&str, CameraShot, Option<(&str, u64)>); 6] = [

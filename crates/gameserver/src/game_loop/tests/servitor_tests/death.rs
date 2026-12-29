@@ -103,9 +103,7 @@ fn a_partial_resurrection_restores_part_of_the_loss() {
     );
 }
 
-/// Slice 7 deferred this branch because a pet could not yet be stored dead.
-/// It can now: a pet saved with `curHp < 1` comes back as a corpse rather
-/// than silently alive at 0 HP.
+/// A pet that was saved with less than 1 HP comes back as a corpse.
 #[test]
 fn a_pet_stored_dead_is_restored_dead() {
     let (mut world, _db, _l) = servitor_world();
@@ -126,12 +124,8 @@ fn a_pet_stored_dead_is_restored_dead() {
     );
 }
 
-/// At the species' top level there is no next-level band, so the penalty
-/// computes to zero rather than to garbage. Java would throw here (its
-/// `getExpForLevel(level + 1)` has no row and it logs an NPE); a max-level pet
-/// simply losing nothing is the safer reading, and it is pinned because the
-/// death tests silently measured *only* this case until the fixture grew a
-/// third level.
+/// The loss is a share of the experience between this level and the next, so at the highest
+/// level it is 0.
 #[test]
 fn a_max_level_pet_loses_nothing_on_death() {
     let (mut world, _db, _l) = servitor_world();
@@ -150,12 +144,6 @@ fn a_max_level_pet_loses_nothing_on_death() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Pet resurrection (slice 15)
-// ---------------------------------------------------------------------------
-
-/// Casting a resurrection on a dead pet puts the dialog in front of its
-/// **owner** — Java's `effected.getActingPlayer().reviveRequest(…, isPet, …)`.
 #[test]
 fn reviving_a_pet_asks_its_owner() {
     let (mut world, _db, _l) = servitor_world();
@@ -266,10 +254,6 @@ fn a_pet_revival_does_not_revive_the_owner() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Pet corpse decay (slice 16)
-// ---------------------------------------------------------------------------
-
 fn owner_has(world: &World, item_id: i32) -> i64 {
     world
         .objects
@@ -278,9 +262,7 @@ fn owner_has(world: &World, item_id: i32) -> i64 {
         .unwrap_or(0)
 }
 
-/// Letting a dead pet rot **destroys it permanently**: the collar is consumed
-/// and the saved row goes with it. Java `Summon.onDecay` → `Pet.deleteMe` →
-/// `destroyControlItem`.
+/// The collar is destroyed and the saved pet deleted when the corpse disappears.
 #[test]
 fn a_decayed_pet_corpse_destroys_the_collar_and_the_row() {
     let (mut world, _db, _l) = servitor_world();
@@ -308,8 +290,6 @@ fn a_decayed_pet_corpse_destroys_the_collar_and_the_row() {
     assert!(pet_of(&world, OWNER).is_none(), "the owner has no pet");
 }
 
-/// `_inventory.transferItemsToOwner()` runs **before** the collar is
-/// destroyed, so what the pet was carrying is handed back rather than lost.
 #[test]
 fn a_decayed_pet_hands_its_inventory_back() {
     let (mut world, _db, _l) = servitor_world();
@@ -391,18 +371,8 @@ fn a_decayed_servitor_does_not_take_the_pet_path() {
     let _ = collar;
 }
 
-// ---------------------------------------------------------------------------
-// Pet regen (slice 17)
-// ---------------------------------------------------------------------------
-
-/// Dying to a clan-war enemy quarters the exp penalty (Java
-/// `calculateDeathExpPenalty`'s `atWarWith(killer.getActingPlayer())`). That
-/// must hold when the killing blow came from the enemy's **summon**, or the
-/// victim pays four times the exp they should.
-///
-/// This behaviour was only ever covered *accidentally*, by a resolution
-/// shadowed part-way down `player_do_die`. It is pinned here because
-/// accidental coverage is invisible when it breaks.
+/// A player who dies to a clan at war loses only a quarter of the experience. This also
+/// counts when the enemy's summon strikes the last blow.
 #[test]
 fn dying_to_a_war_enemys_summon_still_quarters_the_penalty() {
     let (mut world, _db, _l) = servitor_world();
@@ -411,10 +381,8 @@ fn dying_to_a_war_enemys_summon_still_quarters_the_penalty() {
     let _rx2 = ingame_caster(&mut world, CID + 7, victim, 60, 0);
     let servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
 
-    // The exp penalty is measured; give the victim something to lose. The exp
-    // has to sit *above* level 20's own threshold — the penalty is capped at
-    // what the character has earned since it (`exp - exp_for_level(level)`),
-    // so a level set without matching exp loses nothing at all.
+    // The loss cannot be more than the experience earned since the last level, so the
+    // victim needs some.
     let exp_of = |w: &World| w.objects.get_component::<Player>(&victim).unwrap().exp;
     let at_level_20 = world.data.experience.exp_for_level(20);
     for oid in [OWNER, victim] {
@@ -430,12 +398,7 @@ fn dying_to_a_war_enemys_summon_still_quarters_the_penalty() {
     assert!(lost_to_summon > 0, "the victim lost exp ({lost_to_summon})");
 }
 
-/// `ConditionPlayerCanResurrect`'s summon leg, which the port used to answer
-/// with a blanket refusal.
-///
-/// The summon must be **dead**, and its **owner** must not already have a revive
-/// prompt open (`player.isRevivingPet()` — the flag lives on the owner, not on
-/// the summon, which is the part that is easy to get wrong).
+/// The summon must be dead, and its owner must not have another revival question open.
 #[test]
 fn a_dead_servitor_can_be_resurrected_but_a_live_one_cannot() {
     use crate::game_loop::skills::conditions::check_cast;
@@ -447,9 +410,6 @@ fn a_dead_servitor_can_be_resurrected_but_a_live_one_cannot() {
     let _rx = ingame_caster(&mut world, CID, OWNER, 100, 200);
     let pet = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).expect("summoned");
 
-    // Alive: refused. This is the case the blanket refusal used to get right
-    // by accident, so on its own it proves nothing — it is the *pair* that
-    // discriminates.
     assert!(
         check_cast(&world, OWNER, res, pet).is_err(),
         "a living servitor is not a resurrection target"

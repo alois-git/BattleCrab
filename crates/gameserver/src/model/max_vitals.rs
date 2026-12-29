@@ -1,5 +1,4 @@
-//! `calc_max_hp` / `_mp` / `_cp` — the class-template curve plus equipment and
-//! modifiers, and the vitals helpers that read the result.
+//! The maximum HP, MP and CP: the class and level, the equipment and the buffs.
 
 use crate::data::GameData;
 use crate::data::player_template::PlayerTemplate;
@@ -8,12 +7,8 @@ use super::components::stats::StatModifiers;
 use super::inventory::Inventory;
 use super::stats::Stat;
 
-/// Java `Creature.getCurrentHpPercent()` — `(int) ((currentHp * 100) / maxHp)`.
-///
-/// The integer truncation is Java's and is kept: at 30.9 % HP this answers 30,
-/// so a `<hpPercent>30</hpPercent>` effect is already up. A max of 0 answers 0
-/// rather than dividing by zero, which keeps a not-yet-initialised creature on
-/// the "hurt" side — the same side Java's `0/0 = NaN` comparison would fail to.
+/// The remaining HP in percent, rounded down. At 30.9 % it returns 30, so an effect that
+/// needs 30 % or less already works. Returns 0 if the maximum is 0.
 pub(crate) fn hp_percent_of(cur_hp: f64, max_hp: i32) -> i32 {
     if max_hp <= 0 {
         return 0;
@@ -21,9 +16,7 @@ pub(crate) fn hp_percent_of(cur_hp: f64, max_hp: i32) -> i32 {
     ((cur_hp * 100.0) / max_hp as f64) as i32
 }
 
-/// Sum of one `<stat>` across every equipped piece — the flat additive item
-/// term the `MaxHp`/`MaxMp` finalizers apply *after* the CON/MEN multiply
-/// (Java's `for (Item item : inv.getPaperdollItems()) maxHp += getStats(...)`).
+/// The sum of one stat over all equipped items.
 fn equipped_stat_sum(inventory: &Inventory, data: &GameData, stat: Stat) -> f64 {
     inventory
         .equipped_items()
@@ -35,10 +28,8 @@ fn equipped_stat_sum(inventory: &Inventory, data: &GameData, stat: Stat) -> f64 
         .sum()
 }
 
-/// CT_0 `MaxHpFinalizer`: `mul·(baseHpMax(level)·CON bonus) + add`, plus
-/// the enchanted-armour HP bonus *after* the modifiers, floored at 1 — no
-/// `MaxHP` cap and no item `maxHp` add (CT_0's finalizer reads neither).
-/// `inventory = None` for the pre-equip char-creation preview.
+/// `(base HP × CON bonus) × mul + add`, plus the HP of enchanted armor, and at least 1.
+/// `inventory` is `None` for the preview at character creation.
 pub fn calc_max_hp(
     data: &GameData,
     t: &PlayerTemplate,
@@ -55,9 +46,7 @@ pub fn calc_max_hp(
     (mul * base + add + enchant).max(1.0)
 }
 
-/// CT_0 `MaxHpFinalizer`'s enchant loop: every enchanted armour piece worn on
-/// CHEST, FEET, GLOVES, HEAD, LEGS, BACK, FULL_ARMOR, UNDERWEAR or L_HAND
-/// (a shield) adds its `EnchantItemHPBonusData` value.
+/// The HP that enchanted armor adds. Every armor piece and the shield count.
 fn enchanted_armour_hp(inventory: &Inventory, data: &GameData) -> f64 {
     use crate::data::item_data::kinds::ItemKind;
     use crate::data::item_data::{
@@ -85,8 +74,11 @@ fn enchanted_armour_hp(inventory: &Inventory, data: &GameData) -> f64 {
             )
         })
         .map(|(item, t)| {
-            data.enchant_hp_bonus
-                .bonus(t.crystal_type, inventory.stat_enchant_level(item), t.body_part)
+            data.enchant_hp_bonus.bonus(
+                t.crystal_type,
+                inventory.stat_enchant_level(item),
+                t.body_part,
+            )
         })
         .sum()
 }
@@ -110,9 +102,7 @@ pub fn calc_max_mp(
     (mul * base + add + item).max(1.0)
 }
 
-/// `MaxCpFinalizer`: `mul·(baseCpMax(level)·CON bonus) + add`. No item bonus —
-/// no item in this dist carries `maxCp`, and Java's `MaxCpFinalizer` has no
-/// paperdoll loop.
+/// `(base CP × CON bonus) × mul + add`. Items do not add CP.
 pub fn calc_max_cp(data: &GameData, t: &PlayerTemplate, level: i32, mods: &StatModifiers) -> f64 {
     let base = t.base_cp_max(level) * data.stat_bonus.con_bonus(t.base_con);
     let mul = mods.mul.get(&Stat::MaxCp).copied().unwrap_or(1.0);

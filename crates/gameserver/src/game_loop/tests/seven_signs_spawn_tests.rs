@@ -46,7 +46,7 @@ fn spot(group_id: i32, x: i32, y: i32) -> random_spawn_loc::Model {
     }
 }
 
-/// CT_0's rows for one of each NPC, each standing at its own place.
+/// One row for each NPC, each with its own place.
 const LILITH: i32 = 25283;
 const ANAKIM: i32 = 25286;
 

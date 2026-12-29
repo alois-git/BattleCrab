@@ -6,9 +6,8 @@ use commons::network::PacketWriter;
 use super::opcodes;
 
 pub mod sm_ids {
-    //! Every CT_0 `SystemMessageId` (`@ClientString` id + name), generated from
-    //! `L2J_Mobius_CT_0_Interlude/.../network/SystemMessageId.java`. The
-    //! client owns the text; the id is all the server sends.
+    //! The ids of all system messages. The client has the texts, so the server only sends
+    //! the id.
     #![allow(dead_code)]
     /// You have been disconnected from the server.
     pub const YOU_HAVE_BEEN_DISCONNECTED_FROM_THE_SERVER: i16 = 0;
@@ -4264,18 +4263,14 @@ pub mod sm_ids {
 // hand its params straight to the writer below without a conversion.
 pub use commons::system_messages::SmParam;
 
-/// Encode a message built from the generated table.
-///
-/// The typed constructors return a `commons` `SystemMessage`; this is the only
-/// place that turns one into bytes.
+/// Turns a message with its parameters into a packet. The `commons` crate has a function
+/// for each message.
 pub fn system_message(sm: &commons::system_messages::SystemMessage) -> Vec<u8> {
     system_message_with(sm.id as i16, &sm.params)
 }
 
-/// The "You have obtained …" pair every plain item grant sends, keyed on the
-/// count: `YOU_HAVE_OBTAINED_S2_S1` for a stack, `YOU_HAVE_OBTAINED_S1` for a
-/// single item. (Adena and single enchanted items have their own messages —
-/// callers with those cases branch before falling back to this.)
+/// "You have obtained …" for one item or for a stack. Adena and enchanted items have other
+/// messages, which the caller must send itself.
 pub fn obtained_item_sm(item_id: i32, count: i64) -> Vec<u8> {
     if count > 1 {
         system_message_with(
@@ -4287,9 +4282,8 @@ pub fn obtained_item_sm(item_id: i32, count: i64) -> Vec<u8> {
     }
 }
 
-/// Port of `serverpackets/SystemMessage.writeImpl` (localisation branch
-/// skipped — `MULTILANG_ENABLE` is off by default): message id, parameter
-/// count, then each parameter as a type byte + payload.
+/// A system message (0x64): its id, the number of parameters, and then the type and value
+/// of each parameter.
 pub fn system_message_with(message_id: i16, params: &[SmParam]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SYSTEM_MESSAGE);
@@ -4299,9 +4293,8 @@ pub fn system_message_with(message_id: i16, params: &[SmParam]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `SystemMessage.writeImpl` / `ConfirmDlg.writeImpl` parameter block:
-/// every type tag is an `int`, a skill is `int id, int level`, and a player
-/// name goes as `TYPE_TEXT` (`addPcName`).
+/// Writes the parameters of a `SystemMessage` or `ConfirmDlg`. Each starts with its type. A
+/// skill has an id and a level, and a player's name is sent as text.
 fn write_sm_params(w: &mut PacketWriter, params: &[SmParam]) {
     for param in params {
         match param {
@@ -4366,14 +4359,8 @@ pub fn confirm_dlg(message_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `serverpackets/ConfirmDlg` in full: a message id, typed parameters, an
-/// auto-decline `time`, and the `requesterId` the client echoes back in
-/// `DlgAnswer`.
-///
-/// The two narrower builders above are special cases of this one. The type
-/// tags are the **same values** `SystemMessage` uses, but written as 32-bit
-/// here rather than 8-bit — the one place where reusing `SmParam`'s writer
-/// would have produced a subtly wrong packet.
+/// Asks the player a question (0xED). After `time_ms` the answer is no. The client sends
+/// `requester_id` back in `DlgAnswer`.
 pub fn confirm_dlg_with(
     message_id: i32,
     params: &[SmParam],
@@ -4390,13 +4377,8 @@ pub fn confirm_dlg_with(
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ConfirmDlg` for the admin-confirm case: an
-/// `S1_3` message with a single text param (the "Are you sure…?" prompt).
-///
-/// Wire format differs from `SystemMessage`: the message id and parameter
-/// count are 32-bit, each param's type tag is 32-bit (here `TYPE_TEXT` = 0),
-/// and the packet ends with `time` then `requesterId` (both 0 for admin
-/// confirms — no auto-decline timer, no requester object).
+/// Asks the player a question with any text (0xED), such as "Are you sure…?" for a GM
+/// command. It has no time limit and no requester.
 pub fn confirm_dlg_text(text: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::CONFIRM_DLG);

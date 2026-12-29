@@ -1,6 +1,5 @@
-//! `custom/events/Race`: players sign up with a manager in Dion; after five
-//! minutes they ride striders to a finish NPC at one of four places, and the
-//! first to reach it wins a reward.
+//! An event: players sign up with a manager in Dion. After five minutes they ride striders
+//! to an NPC at one of four places, and the first to arrive wins a reward.
 
 use crate::game_loop::admin::mounts::{STRIDER, dismount, mount_player};
 use crate::game_loop::combat::death::teleport_player;
@@ -46,7 +45,7 @@ pub struct RaceState {
     manager: i32,
     npcs: Vec<i32>,
     pub(crate) players: Vec<i32>,
-    /// Kept after the race, as in CT_0, for the admin menu's teleport.
+    /// Kept after the race for the teleport in the admin menu.
     finish: Option<usize>,
 }
 
@@ -85,7 +84,6 @@ fn add_marker(world: &World, player: i32, (x, y, z, _): (i32, i32, i32, i32)) {
     helpers::send_to_player(world, player, radar_control(0, 1, x, y, z));
 }
 
-/// `teleToLocation(x, y, z, heading, randomOffset)`.
 fn teleport_near(world: &mut World, player: i32, (x, y, z): (i32, i32, i32)) {
     let offset = world.cfg.character.max_offset_on_teleport.max(0);
     let (dx, dy) = if world.cfg.character.offset_on_teleport_enabled && offset > 0 {
@@ -99,7 +97,6 @@ fn teleport_near(world: &mut World, player: i32, (x, y, z): (i32, i32, i32)) {
     teleport_player(world, player, x + dx, y + dy, z);
 }
 
-/// `Event.eventStart`.
 pub(crate) fn event_start(world: &mut World) -> bool {
     if world.race.is_active {
         return false;
@@ -162,7 +159,6 @@ fn start_race(ctx: &mut QuestCtx) {
     ctx.start_script_timer("TIME_UP", RACE_MINUTES * 60_000, 0, 0, false);
 }
 
-/// `Event.eventStop`.
 pub(crate) fn event_stop(world: &mut World) -> bool {
     if !world.race.is_active {
         return false;
@@ -191,7 +187,7 @@ pub(crate) fn event_stop(world: &mut World) -> bool {
     true
 }
 
-/// `Event.eventBypass`, from `//event_bypass Race <bypass>`.
+/// The admin command `//event_bypass Race <bypass>`.
 pub(crate) fn event_bypass(world: &mut World, client_id: u32, player: i32, bypass: &str) {
     if let Some(number) = bypass.strip_prefix("tele") {
         let Ok(number) = number.parse::<i32>() else {

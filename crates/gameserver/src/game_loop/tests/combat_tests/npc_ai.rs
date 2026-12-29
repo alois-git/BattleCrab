@@ -3,10 +3,7 @@
 
 use super::*;
 
-/// An idle monster with random walk enabled wanders: with no target and
-/// inside its drift radius, the 1-in-30 roll fires and it moves to a random
-/// spot near its spawn, broadcasting `MoveToLocation`
-/// (`AttackableAI.thinkActive`'s random-walk branch).
+/// A monster without a target wanders with a chance of 1 in 30 for each check.
 #[test]
 fn idle_monster_random_walks_near_spawn() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -60,9 +57,7 @@ fn idle_monster_random_walks_near_spawn() {
     );
 }
 
-/// An idle NPC in an active region plays a random social animation once its
-/// pending timer elapses, broadcasting `SocialAction` with id 2 or 3
-/// (`RandomAnimationTaskManager` → `onRandomAnimation`).
+/// The animations have the ids 2 and 3.
 #[test]
 fn idle_npc_plays_random_social_animation() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -110,8 +105,6 @@ fn idle_npc_plays_random_social_animation() {
     );
 }
 
-/// A moving NPC does not play idle animations even when its timer is due
-/// (Java gates on `!isMoving()`).
 #[test]
 fn moving_npc_skips_random_animation() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -135,10 +128,14 @@ fn moving_npc_skips_random_animation() {
         .get_component_mut::<NpcAi>(&npc_oid)
         .unwrap()
         .next_animation_tick = Some(50);
-    // Currently walking somewhere (`isMoving()`), so no idle animation.
     world.objects.add_components(
         &npc_oid,
-        Movement(model::movement::MoveData::new((0, 0, 0), (500, 0, 0), 500.0, 100)),
+        Movement(model::movement::MoveData::new(
+            (0, 0, 0),
+            (500, 0, 0),
+            500.0,
+            100,
+        )),
     );
     drain(&mut a_rx);
 
@@ -184,10 +181,8 @@ fn aggressive_monster_aggros_idle_player() {
         &world.data.stat_bonus,
     );
     world.objects.add_components(&npc_oid, cs);
-    // Give the idle victim a deep HP pool: an NPC now re-swings at its true
-    // weapon rate (not once per 1 s AI think), so a 100 HP player would be dead
-    // — and its target-cleared AI back to ACTIVE — before the 140-tick window
-    // ends. The deep pool keeps the fight going so we can observe the lock-on.
+    // The player needs much HP to survive the 140 ticks, or the monster would lose its
+    // target.
     if let Some(v) = world.objects.get_component_mut::<Vitals>(&3001) {
         v.max_hp = 5000;
         v.cur_hp = 5000.0;

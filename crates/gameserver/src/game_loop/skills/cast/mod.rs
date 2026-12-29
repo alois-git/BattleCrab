@@ -1,6 +1,5 @@
-//! The casting pipeline: `RequestMagicSkillUse` validation, target
-//! resolution, and the three scheduled phases (launch → finish → cool-down
-//! end), plus cast aborts.
+//! Casting skills: the checks of `RequestMagicSkillUse`, the choice of the target, the
+//! timed phases (launch, finish, end of the cool-down) and aborts.
 
 mod abort;
 mod channeling;
@@ -34,7 +33,4 @@ pub(crate) use start::{
 pub(crate) use target::{
     finalize_target, in_cast_range, is_artefact, resolve_cast_target, selection_fits, target_state,
 };
-// A deliberate one-function test seam, not path plumbing: `consequences` is the
-// only module here imported with a *private* glob (`use consequences::*` below),
-// because the cast pipeline's consequence half is internal. The shim on the
-// other end is `#[cfg(test)]` too, which is what forces the cfg here.
+// Only the tests need this import.

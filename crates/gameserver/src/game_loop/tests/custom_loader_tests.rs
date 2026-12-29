@@ -1,27 +1,14 @@
-//! `General.ini`'s `Custom*Load` family and the two `HtmCache.loadFile`
-//! content keys.
-//!
-//! The loader half is asserted against the **real dist** rather than fixtures:
-//! the whole question is what the shipped datapack contains under `custom/`,
-//! which a synthetic tree cannot answer. That is also how the gap survived:
-//! the old TvT tests registered the manager template by hand, so nothing ever
-//! asked whether the loader supplied it.
+//! The settings of `General.ini` that load the `custom` folders of the data, and those that
+//! change html files when they are read.
 
 use crate::data::htm_cache::{HtmlSettings, strip_htm_with};
 
-/// The TvT event manager, defined **only** in `stats/npcs/custom/tvt_event.xml`.
+/// The manager of the TvT event, defined only in `stats/npcs/custom/tvt_event.xml`.
 const TVT_MANAGER: i32 = 70010;
 /// Kadmos the Noblesse Master, defined only in `stats/npcs/custom/`.
 const NOBLESS_MASTER: i32 = 1_003_000;
 
-/// **The bug this cluster was opened on.** `NpcData` read `stats/npcs` without
-/// its `custom/` subdirectory, so 14 templates never loaded — and two of them
-/// belong to features the port implements.
-///
-/// `spawn_npc_at` returns `None` without a template, so `//event_start TvT`
-/// spawned no manager at all and `//spawn 1003000` failed. Asserted against the
-/// real datapack, because a fixture that inserts the template is exactly what
-/// hid this.
+/// Both NPCs are defined only in the `custom` folder.
 #[test]
 fn the_custom_npc_directory_is_loaded() {
     let npcs = crate::data::dist::npcs();
@@ -60,13 +47,8 @@ fn the_custom_skill_directory_is_loaded() {
     );
 }
 
-/// `HideBypassRemoval` (**True** here) strips `-h` from exactly three bypasses
-/// as the file is read. It is safe to do to content because the *client*
-/// consumes the flag — Java's `RequestBypassToServer` never sees a `-h` — so
-/// this changes what the chat box shows, not what the server parses.
-///
-/// The negative half matters as much as the positive: an unrelated `-h` bypass
-/// must survive, or every other link in the datapack silently changes meaning.
+/// The setting removes `-h` from three commands only. The flag tells the client to hide the
+/// command in the chat, and the server never sees it.
 #[test]
 fn hide_bypass_removal_strips_only_the_three_named_bypasses() {
     let on = HtmlSettings {
@@ -104,14 +86,8 @@ fn hide_bypass_removal_strips_only_the_three_named_bypasses() {
     );
 }
 
-/// The replacements run **after** the comment/whitespace strip, as Java's do,
-/// and the newline case is where that is observable.
-///
-/// Datapack authors wrap long tags across lines. Java removes `[\t\n]` first,
-/// which *joins* `…_Chat` and ` 1` into the literal the replacement looks for;
-/// run the replacement first and the same file keeps its `-h`. A commented-out
-/// link cannot show this — it is deleted either way — which is what the first
-/// version of this test asserted, and why it survived reversing the order.
+/// Line breaks are removed first. A command that is split over two lines is therefore
+/// joined before the replacement looks for it.
 #[test]
 fn the_bypass_replacement_runs_after_the_whitespace_strip() {
     let on = HtmlSettings {
@@ -134,9 +110,7 @@ fn the_bypass_replacement_runs_after_the_whitespace_strip() {
     assert_eq!(out, "keep");
 }
 
-/// `CheckHtmlEncoding` is a **diagnostic**: a non-ASCII file still loads and is
-/// still served. Pinned because the obvious wrong implementation — refusing the
-/// file — would blank every dialog an operator localised.
+/// A file with other characters than ASCII is only reported and is still shown.
 #[test]
 fn the_encoding_check_does_not_change_the_content() {
     let on = HtmlSettings {

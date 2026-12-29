@@ -1,12 +1,9 @@
-//! GM petitions (G31) — port of Java `RequestPetition`/`RequestPetitionCancel`/
-//! `RequestPetitionFeedback` + `PetitionManager` + `AdminPetition`. Petitions
-//! are in-memory (`World.petitions`); only the post-consultation feedback
-//! persists. The `PetitionManager` holds state; the notice/HTML orchestration
-//! lives here, where the client sessions are reachable.
+//! Petitions: a player asks for help, and a game master accepts and talks with the player.
+//! They are lost at a restart. Only the feedback of the player afterwards is saved.
 
 use crate::enums::ChatType;
-use crate::game_loop::helpers::{is_gm, send_npc_html_to_player};
 use crate::game_loop::helpers::send_to_player;
+use crate::game_loop::helpers::{is_gm, send_npc_html_to_player};
 use crate::model::Player;
 use crate::model::petition::{PetitionState, PetitionType};
 use crate::network::server_packets::{self as sp, SmParam, sm_ids};
@@ -17,16 +14,12 @@ use commons::network::PacketReader;
 use crate::game_loop::helpers::player_name_or_empty;
 use crate::game_loop::helpers::{client_for_player, send_sm_to_player as send_sm};
 
-/// Java `Petition`'s 255-char content cap.
 const MAX_CONTENT_LEN: usize = 255;
-
-// --- small send helpers -----------------------------------------------------
 
 fn is_online(world: &World, object_id: i32) -> bool {
     client_for_player(world, object_id).is_some()
 }
 
-/// Java `AdminData.isGmOnline` — at least one GM is connected.
 fn any_gm_online(world: &World) -> bool {
     world.clients.values().any(|cs| match cs {
         ClientSession::InGame(s) => is_gm(world, s.player_object_id()),
@@ -34,8 +27,7 @@ fn any_gm_online(world: &World) -> bool {
     })
 }
 
-/// Java `AdminData.broadcastToGMs(new CreatureSay(...))` — a `HeroVoice` line to
-/// every online GM, authored by `author`.
+/// Sends a chat line to every game master online.
 fn broadcast_to_gms(world: &World, author: &str, text: &str) {
     let say = sp::creature_say(0, ChatType::HeroVoice, author, text);
     for cs in world.clients.values() {
@@ -46,8 +38,6 @@ fn broadcast_to_gms(world: &World, author: &str, text: &str) {
         }
     }
 }
-
-// --- client packets ---------------------------------------------------------
 
 /// `RequestPetition` (0x89): a player files a petition (content + type 1-9).
 pub(crate) fn on_request_petition(world: &mut World, client_id: u32, body: &[u8]) {
@@ -62,7 +52,7 @@ pub(crate) fn on_request_petition(world: &mut World, client_id: u32, body: &[u8]
         return;
     };
     let Some(ptype) = PetitionType::from_wire(type_id) else {
-        return; // Java: type <= 0 || type >= 10 → drop
+        return;
     };
 
     if !any_gm_online(world) {
@@ -112,7 +102,7 @@ pub(crate) fn on_request_petition(world: &mut World, client_id: u32, body: &[u8]
         return;
     }
     if content.chars().count() > MAX_CONTENT_LEN {
-        return; // Java answers a "800 chars" SM; the client caps input already.
+        return;
     }
 
     let name = player_name_or_empty(world, sender);
@@ -195,11 +185,8 @@ pub(crate) fn on_request_petition_cancel(world: &mut World, client_id: u32) {
     }
 }
 
-// --- petition chat (Say2 PETITION_PLAYER / PETITION_GM) ----------------------
-
-/// Java `PetitionManager.sendActivePetitionMessage`: route a consultation chat
-/// line to both participants and append it to the transcript. Returns whether
-/// the speaker was a participant in some pending petition.
+/// Sends a chat line to both sides of a petition and adds it to the record. Returns false
+/// if the speaker is not part of a petition.
 pub(crate) fn send_active_petition_message(world: &mut World, speaker: i32, text: &str) -> bool {
     let name = player_name_or_empty(world, speaker);
     // Find the petition the speaker participates in and its role.
@@ -224,10 +211,7 @@ pub(crate) fn send_active_petition_message(world: &mut World, speaker: i32, text
     true
 }
 
-// --- GM actions (Java `AdminPetition` + the manager) ------------------------
-
-/// Java `AdminPetition` accept path + `PetitionManager.acceptPetition`: a GM
-/// takes a pending petition into consultation.
+/// A game master accepts a petition and starts to talk with the player.
 pub(crate) fn accept_petition(world: &mut World, gm: i32, id: i32) {
     if world.petitions.is_player_in_consultation(gm) {
         send_sm(
@@ -289,7 +273,6 @@ pub(crate) fn accept_petition(world: &mut World, gm: i32, id: i32) {
     }
 }
 
-/// Java `AdminPetition` reject path + `PetitionManager.rejectPetition`.
 pub(crate) fn reject_petition(world: &mut World, gm: i32, id: i32) {
     let ok = world
         .petitions
@@ -314,8 +297,7 @@ pub(crate) fn reject_petition(world: &mut World, gm: i32, id: i32) {
     send_pending_list(world, gm);
 }
 
-/// Java `AdminPetition` `admin_reset_petitions`: clear the pending queue (unless
-/// one is under consultation).
+/// Deletes all waiting petitions, unless a game master is handling one.
 pub(crate) fn reset_petitions(world: &mut World, gm: i32) {
     if world.petitions.any_in_process() {
         send_sm(world, gm, sm_ids::PETITION_UNDER_PROCESS, &[]);
@@ -325,7 +307,7 @@ pub(crate) fn reset_petitions(world: &mut World, gm: i32) {
     send_pending_list(world, gm);
 }
 
-/// Java `PetitionManager.viewPetition`: show the petition's content to the GM.
+/// Shows the text of a petition to the game master.
 pub(crate) fn view_petition(world: &World, gm: i32, id: i32) {
     if !is_gm(world, gm) {
         return;
@@ -349,8 +331,7 @@ pub(crate) fn view_petition(world: &World, gm: i32, id: i32) {
     send_npc_html_to_player(world, gm, 0, &html);
 }
 
-/// Java `PetitionManager.sendPendingPetitionList`: the GM's pending-petition
-/// menu. Trimmed of Java's table styling; the actions are the same.
+/// Lists the waiting petitions for the game master.
 pub(crate) fn send_pending_list(world: &World, gm: i32) {
     let mut body = String::from(
         "<html><body><center>Petition Menu</center><br>\
@@ -385,11 +366,8 @@ pub(crate) fn send_pending_list(world: &World, gm: i32) {
     send_npc_html_to_player(world, gm, 0, &body);
 }
 
-// --- shared internals -------------------------------------------------------
-
-/// Java `PetitionManager.cancelActivePetition`: end the pending petition the
-/// player owns (or, for a responding GM, is handling) with the matching cancel
-/// state. Returns whether one was ended.
+/// Ends the petition that the player made or the game master is handling. Returns false if
+/// there is none.
 fn cancel_pending(world: &mut World, player: i32) -> bool {
     let Some((id, as_petitioner)) = world.petitions.participation_of(player) else {
         return false;
@@ -403,8 +381,7 @@ fn cancel_pending(world: &mut World, player: i32) -> bool {
     true
 }
 
-/// Java `Petition.endPetitionConsultation`: notify the participants, prompt the
-/// petitioner for feedback, and move the petition from pending to completed.
+/// Tells both sides that the petition is over and asks the player for feedback.
 fn end_consultation(world: &mut World, id: i32, end_state: PetitionState) {
     let Some(mut petition) = world.petitions.take_pending(id) else {
         return;
@@ -418,7 +395,6 @@ fn end_consultation(world: &mut World, id: i32, end_state: PetitionState) {
         && is_online(world, r)
     {
         if end_state == PetitionState::ResponderReject {
-            // Java sends the petitioner a plain "rejected" line here.
             send_sm(
                 world,
                 petitioner,
@@ -457,9 +433,8 @@ fn end_consultation(world: &mut World, id: i32, end_state: PetitionState) {
     world.petitions.completed.insert(id, petition);
 }
 
-/// `AdminPetition`'s `//force_peti <text>` — submit a petition *as the
-/// targeted player* (Java type 9, "GM consultation") and immediately accept
-/// it as the issuing GM, opening the consultation chat.
+/// `//force_peti <text>`: makes a petition in the name of the targeted player and accepts
+/// it at once. This opens a chat with that player.
 pub(crate) fn force_petition(world: &mut World, gm: i32, target: i32, text: &str) -> bool {
     if world.petitions.is_player_petition_pending(target) {
         return false;

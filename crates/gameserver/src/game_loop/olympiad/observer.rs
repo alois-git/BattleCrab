@@ -20,9 +20,8 @@ fn arena_match(world: &World, arena: i32) -> Option<&OlympiadMatch> {
         .find(|m| m.arena as i32 == arena)
 }
 
-/// CT_0 `Olympiad.sendMatchList` (`RequestOlympiadMatchList`): Interlude has
-/// no match-list packet, so the arena picker is `olympiad_observe2.htm` with
-/// each arena's `%stateN%` / `%playersN%` filled in.
+/// Shows the list of the matches. Interlude has no packet for it, so it is the page
+/// `olympiad_observe2.htm` with the state and the players of each stadium.
 pub(crate) fn send_match_list(world: &World, client_id: u32) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -40,8 +39,7 @@ pub(crate) fn send_match_list(world: &World, client_id: u32) {
     for i in 0..STADIUMS.len() as i32 {
         let arena_id = i + 1;
         let (state, players) = match arena_match(world, i) {
-            // `getMatchList` lists the matches whose fighters are in the
-            // stadium; "Playing" once their fight is on.
+            // A match is shown as soon as its fighters are in the stadium.
             Some(m) if m.in_arena => (if m.started { "Playing" } else { "Standby" }, m.title()),
             _ => ("Initial State", "&nbsp;".to_string()),
         };
@@ -52,9 +50,8 @@ pub(crate) fn send_match_list(world: &World, client_id: u32) {
     send_npc_html(world, client_id, 0, &html);
 }
 
-/// CT_0 `Olympiad.addSpectator` + `handleSpectatorEnter`: put the viewer in
-/// the stadium as a hidden spectator, switching stadiums if already watching
-/// one (`bypassChangeArena`).
+/// Lets a player watch a match as an invisible observer. A player who already watches one
+/// changes the stadium.
 pub(crate) fn enter_observer(world: &mut World, client_id: u32, player_oid: i32, arena: i32) {
     let Some(&(x, y, z)) = usize::try_from(arena).ok().and_then(|a| STADIUMS.get(a)) else {
         return;
@@ -87,8 +84,8 @@ pub(crate) fn enter_observer(world: &mut World, client_id: u32, player_oid: i32,
         );
         return;
     }
-    // On first entry, remember where to return to (Java `setLastLocation`);
-    // a switch tells the client the old stadium's match is over for it.
+    // On the first visit, remember where the player was. When changing, the client is told
+    // that the old match is over.
     let already = world.objects.has_component::<OlympiadObserver>(&player_oid);
     if !already {
         begin_observing(world, client_id, player_oid, arena, (x, y, z));
@@ -168,8 +165,7 @@ fn set_observer_flags(world: &mut World, player_oid: i32, (is_invul, is_hidden):
     });
 }
 
-/// Java `RequestOlympiadObserverEnd` → `Player.leaveOlympiadObserverMode`:
-/// teleport the spectator back and drop the observer state.
+/// Ends the watching and sends the player back.
 pub(crate) fn leave_observer(world: &mut World, client_id: u32, player_oid: i32) {
     let Some(observer) = world
         .objects
@@ -188,8 +184,6 @@ pub(crate) fn leave_observer(world: &mut World, client_id: u32, player_oid: i32)
         sp::ex_olympiad_mode(sp::olympiad_mode::NONE),
     );
     let (x, y, z) = observer.return_pos;
-    // `exitOlympiadObserverMode` → `teleToLocation(_lastLoc, true)`: the
-    // return is one of Java's four scattering teleports.
     crate::game_loop::death::teleport_player_scattered(world, player_oid, x, y, z);
 }
 

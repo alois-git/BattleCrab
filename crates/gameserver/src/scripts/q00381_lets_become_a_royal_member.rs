@@ -1,5 +1,4 @@
-//! Let's Become a Royal Member! (381) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00381_LetsBecomeARoyalMember/Q00381_LetsBecomeARoyalMember.java`.
+//! Quest 381: Let's Become a Royal Member!
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -76,7 +75,9 @@ impl QuestScript for Q00381LetsBecomeARoyalMember {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL || !ctx.has_quest_items(&[COIN_COLLECTOR_MEMBERSHIP]) {
+                htmltext = if ctx.player_level() < MIN_LEVEL
+                    || !ctx.has_quest_items(&[COIN_COLLECTOR_MEMBERSHIP])
+                {
                     "30232-02.htm"
                 } else {
                     "30232-01.htm"

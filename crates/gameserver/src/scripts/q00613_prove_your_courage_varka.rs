@@ -1,8 +1,7 @@
-//! Prove your courage! (613) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00613_ProveYourCourageVarka/Q00613_ProveYourCourageVarka.java`.
+//! Quest 613: Prove your courage!
 //!
-//! Ketra's Hekaton's head buys the Valor Feather. The logic is shared with its mirror in
-//! [`ketra_varka_quests`](super::ketra_varka_quests).
+//! The head of Ketra's Hekaton buys the Valor Feather. The rules are shared with another
+//! quest in [`ketra_varka_quests`](super::ketra_varka_quests).
 
 use super::ketra_varka_quests::*;
 

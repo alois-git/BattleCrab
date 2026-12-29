@@ -1,6 +1,5 @@
-//! M5 acceptance: ReplyCharacters → char counts in ServerList,
-//! RequestTempBan → account_data + IP ban, ChangePassword roundtrip,
-//! PlayerTracert → accounts columns.
+//! What a game server can tell the login server: the number of characters, temporary bans,
+//! new passwords and the network path of a player.
 
 mod common;
 
@@ -123,7 +122,7 @@ async fn reply_characters_lands_in_server_list() {
     gs.send(w.into_bytes()).await;
     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
 
-    // RequestServerList → char count block present.
+    // The server list has the numbers of characters.
     let mut w = PacketWriter::new();
     w.write_u8(0x05);
     w.write_i32(ok1);
@@ -133,9 +132,9 @@ async fn reply_characters_lands_in_server_list() {
     let list = client.recv().await.expect("no ServerList");
     assert_eq!(list[0], 0x04);
     let count = list[1] as usize;
-    // CT_0 layout: 1 opcode + 1 count + 1 lastServer + count*21 + short 0,
-    // then servers-with-chars count and per server (id, chars, pending
-    // deletions, seconds left per deletion).
+    // The packet has an opcode, a count, the last server, 21 bytes per server and a zero.
+    // Then comes the number of servers with characters, and for each its id, characters,
+    // pending deletions and the seconds left.
     let tail = 3 + count * 21;
     assert_eq!(&list[tail..tail + 2], &[0, 0], "unknown short is 0");
     let block = tail + 2;
@@ -147,10 +146,7 @@ async fn reply_characters_lands_in_server_list() {
     assert!((3590..=3600).contains(&secs), "seconds to deletion: {secs}");
 }
 
-/// With two game servers connected, the ServerList must wait for *both*
-/// ReplyCharacters before it is sent — a fast first server no longer
-/// short-circuits a slower second one (regression: the char map went non-empty
-/// after the first reply and the wait exited early, dropping server 2's count).
+/// The server list waits for the character counts of both servers, even if one is slow.
 #[tokio::test]
 async fn server_list_waits_for_all_connected_gameservers() {
     let server = start_server(test_config()).await;
@@ -168,7 +164,7 @@ async fn server_list_waits_for_all_connected_gameservers() {
     let req2 = gs2.recv().await.expect("no RequestCharacters on gs2");
     assert_eq!(req2[0], 0x05);
 
-    // Server 1 answers immediately (3 chars); server 2 stays silent for now.
+    // Server 1 answers at once with 3 characters. Server 2 does not answer yet.
     let mut w = PacketWriter::new();
     w.write_u8(0x08);
     w.write_string("twogs");
@@ -185,7 +181,7 @@ async fn server_list_waits_for_all_connected_gameservers() {
     w.write_i32(ok2);
     client.send(&w.into_bytes()).await;
 
-    // Now server 2 answers (5 chars) — inside the wait window.
+    // Now server 2 answers with 5 characters, still in time.
     let mut w = PacketWriter::new();
     w.write_u8(0x08);
     w.write_string("twogs");
@@ -237,9 +233,8 @@ async fn temp_ban_writes_account_data_and_bans_ip() {
     let value = common::account_data_value(&server.db, "hacker", "ban_temp").await;
     assert_eq!(value, Some(ban_until.to_string()), "ban_temp row written");
 
-    // RequestTempBan also IP-bans the reported address (Java behavior), so a
-    // new connection is refused before Init: LoginFail(REASON_NOT_AUTHED)
-    // under the static first-packet encryption.
+    // `RequestTempBan` also bans the address, so a new connection gets
+    // `LoginFail(REASON_NOT_AUTHED)` instead of `Init`.
     let stream = TcpStream::connect(server.addr).await.unwrap();
     let (mut read, _write) = stream.into_split();
     let mut first = read_frame(&mut read, 8192)
@@ -251,8 +246,7 @@ async fn temp_ban_writes_account_data_and_bans_ip() {
     assert_eq!(first[0], 0x01, "LoginFail opcode");
     assert_eq!(first[1], 0x06, "REASON_NOT_AUTHED — IP banned by temp ban");
 
-    // Stored on the ban list, ending when the game server said the account's
-    // ban ends (Java would have banned the address for decades).
+    // The ban of the address ends together with the ban of the account.
     let ban = common::only_ip_ban(&server.db).await;
     let (expires_at, banned_by) = (ban.expires_at, ban.banned_by);
     assert_eq!(
@@ -280,7 +274,7 @@ async fn change_password_roundtrip() {
     gs.send(w.into_bytes()).await;
     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
 
-    // Wrong current password → error message.
+    // A wrong current password gives an error message.
     let mut w = PacketWriter::new();
     w.write_u8(0x0B);
     w.write_string("pwuser");
@@ -294,7 +288,7 @@ async fn change_password_roundtrip() {
     assert_eq!(r.read_string().unwrap(), "MyChar");
     assert!(r.read_string().unwrap().contains("doesn't match"));
 
-    // Correct current password → success + DB updated.
+    // With the right current password, the new one is saved.
     let mut w = PacketWriter::new();
     w.write_u8(0x0B);
     w.write_string("pwuser");

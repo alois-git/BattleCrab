@@ -1,16 +1,9 @@
-//! Per-server sampler — `docs/MONITORING.md` §4.
+//! Samples a server's metrics (`docs/MONITORING.md` §4).
 //!
-//! Every `SampleSeconds` a plain thread reads the [`crate::metrics`] registry
-//! and the process's CPU and memory, turns them into one interval [`Sample`],
-//! and pushes it into a bounded in-memory [`Ring`]. A loopback channel
-//! ([`channel`]) hands the ring to whoever asks; the dashboard is the intended
-//! asker and the only writer of long-term storage (§3).
-//!
-//! Sampling in-process is what makes the numbers honest: the interval is
-//! measured where the counters live, CPU deltas come from consecutive readings
-//! of the same process, and a restart needs no handling anywhere — the
-//! sampler's previous reading dies with the process, so the first sample after
-//! a restart is simply counts since start.
+//! Every `SampleSeconds` a thread reads the [`crate::metrics`] registry and the CPU and
+//! memory of the process, and puts one [`Sample`] in a [`Ring`] in memory. The dashboard
+//! fetches the samples through the [`channel`] and is the only one that stores them for
+//! long (§3).
 
 mod channel;
 pub mod clients;
@@ -29,18 +22,18 @@ use crate::metrics::{Kind, Reading};
 /// Datapack-relative location of the monitor config.
 pub const MONITOR_CONFIG_FILE: &str = "config/Monitor.ini";
 
-/// Everything `Monitor.ini` controls.
+/// The settings of `Monitor.ini`.
 #[derive(Debug, Clone)]
 pub struct MonitorConfig {
-    /// `InternalMonitorBindAddress` — loopback by default, and that is the
-    /// security control (see [`channel`]).
+    /// `InternalMonitorBindAddress`. It is loopback by default, which is what protects the
+    /// [`channel`].
     pub bind_address: String,
-    /// `InternalMonitorPort` — `0` disables the channel *and* the sampler:
-    /// with nothing able to read the ring there is no point filling it.
+    /// `InternalMonitorPort`. 0 turns off the channel and also the sampling, because nobody
+    /// could read the samples.
     pub port: u16,
-    /// `SampleSeconds` — the granularity every stored series has.
+    /// `SampleSeconds`: the time between two samples.
     pub sample_seconds: u64,
-    /// `RingSamples` — how much history survives a poller being away.
+    /// `RingSamples`: how many samples are kept, in case the dashboard is away for a while.
     pub ring_samples: usize,
 }
 
@@ -54,7 +47,7 @@ impl MonitorConfig {
         )
     }
 
-    /// Parses an in-memory ini body — for tests.
+    /// Reads the settings from a text, for tests.
     pub fn from_content(content: &str, default_port: u16) -> Self {
         Self::from_parser(
             &PropertiesParser::from_content(MONITOR_CONFIG_FILE, content),
@@ -82,8 +75,8 @@ pub type HeapProbe = fn() -> Option<u64>;
 /// One sampling interval.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sample {
-    /// Wall-clock epoch ms, floor-aligned to the sample period, so both
-    /// servers' samples for the same interval share a timestamp.
+    /// The time in milliseconds, rounded down to the sample period. Samples of both servers
+    /// for the same period therefore have the same time.
     pub ts_ms: u64,
     /// When this process's sampler started, epoch ms. A poller reads uptime
     /// from it, and a change between two samples means the server restarted.
@@ -151,8 +144,8 @@ impl Ring {
         samples.push_back(sample);
     }
 
-    /// Samples stamped strictly after `since_ms`, oldest first. Strictly, so
-    /// a poller passing back the last `ts` it stored never sees it twice.
+    /// The samples after `since_ms`, oldest first. The one at exactly `since_ms` is left
+    /// out, so a caller can pass the last time it has.
     pub fn since(&self, since_ms: u64) -> Vec<Sample> {
         self.lock()
             .iter()
@@ -166,12 +159,9 @@ impl Ring {
     }
 }
 
-/// Turns raw readings into interval values: a counter becomes its delta
-/// against `prev` (and `prev` advances), a gauge passes through as-is.
-///
-/// A counter missing from `prev` was registered after the last sample and
-/// counts from zero. One *below* `prev` cannot happen within a process (the
-/// counters only grow); it saturates to `0` rather than wrapping.
+/// Turns raw readings into values for the interval. A counter becomes its change since
+/// `prev`, which is then updated. A gauge stays as it is. A counter that is not in `prev`
+/// is new and counts from zero.
 fn interval_values(
     prev: &mut BTreeMap<String, u64>,
     readings: Vec<Reading>,
@@ -195,9 +185,9 @@ fn align_down(ms: u64, period_ms: u64) -> u64 {
     ms - ms % period_ms
 }
 
-/// How long to sleep from `now_ms` to the next period boundary. Sleeping to a
-/// boundary rather than for a fixed period is what keeps both servers in the
-/// same buckets and stops the phase drifting as each sample's work adds up.
+/// How long to sleep until the next period starts. Always sleeping for a full period would
+/// move the samples a little each time, and the two servers would no longer sample at the
+/// same time.
 fn until_next_boundary(now_ms: u64, period_ms: u64) -> u64 {
     period_ms - now_ms % period_ms
 }
@@ -252,8 +242,8 @@ impl Sampler {
         sample
     }
 
-    /// Runs forever on its own thread — a plain `std::thread`, so a busy
-    /// tokio runtime cannot delay a sample.
+    /// Never ends. It has a thread of its own, so a busy tokio runtime cannot delay a
+    /// sample.
     fn run(mut self, ring: Arc<Ring>) {
         loop {
             std::thread::sleep(Duration::from_millis(until_next_boundary(
@@ -261,10 +251,9 @@ impl Sampler {
                 self.period_ms,
             )));
             let ts = align_down(epoch_ms(), self.period_ms);
-            // A wall clock stepped backwards (NTP) would repeat a bucket the
-            // ring already holds, and P3 keys storage on (service, ts). Skip
-            // it without advancing the baseline: the next sample then covers
-            // both intervals, and its `interval_ms` says so.
+            // If the clock was set back, this time may already be in the ring, and the
+            // dashboard stores samples by service and time. Skip this sample: the next one
+            // covers both intervals.
             if ring.last_ts().is_some_and(|last| ts <= last) {
                 continue;
             }
@@ -273,13 +262,10 @@ impl Sampler {
     }
 }
 
-/// Start the sampler and its channel, if `InternalMonitorPort` is non-zero.
-/// `service` is the same name logging uses (`game_server`, `login_server`)
-/// and is stamped on every line served. `logs` is where this server writes
-/// its own logs, which the channel's `logs` requests search (§6).
+/// Starts the sampler and its channel, if `InternalMonitorPort` is not 0. `service` is the
+/// name that logging uses. `logs` says where this server writes its log files.
 ///
-/// A bind failure is logged and swallowed, as for the login server's status
-/// channel: a server must not fail to boot over a monitoring port.
+/// If the port cannot be opened, the error is logged and the server still starts.
 pub async fn spawn(
     service: &'static str,
     cfg: &MonitorConfig,

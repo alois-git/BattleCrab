@@ -141,8 +141,7 @@ fn respawning_an_already_alive_boss_is_a_no_op() {
     assert_eq!(npc_count(&mut world, QUEEN), before, "no second boss");
 }
 
-/// Boot with a boss **alive**: it is placed at its stored location, with its
-/// stored HP — a boss wounded before a restart comes back wounded.
+/// A boss that was wounded before a restart comes back with the same HP.
 #[test]
 fn boot_spawns_a_living_boss_with_its_stored_hp() {
     let (mut world, _db, _l) = boss_world();
@@ -161,14 +160,10 @@ fn boot_spawns_a_living_boss_with_its_stored_hp() {
     assert_eq!(hp, Some(4_242.0), "came back as wounded as it was left");
 }
 
-/// **The real records, the real templates** (GitHub #19). The synthetic
-/// fixtures above prove the state machine; this proves the two bosses the
-/// report named actually land on the map, at the coordinates the shipped
-/// `grandboss_data` carries, with a region cell the visibility pass can find
-/// them by.
+/// Uses the real templates and the positions from the `grandboss_data` table.
 #[test]
 fn the_shipped_queen_ant_and_orfen_records_spawn_where_they_should() {
-    // The rows this dist's `grandboss_data` ships, status 0 (alive).
+    // The rows for living bosses in `grandboss_data`.
     const ORFEN: i32 = 29014;
     let records = [(QUEEN, -21610, 181594, -5734), (ORFEN, 55024, 17368, -5412)];
 
@@ -228,12 +223,8 @@ fn the_shipped_queen_ant_and_orfen_records_spawn_where_they_should() {
     }
 }
 
-/// **`//respawnall` must not leave the world without its bosses** (GitHub #19).
-/// The static spawn pass defers the db-driven spawns — grand bosses to their
-/// own table, raid bosses to `pending_boss_spawns` — so a command that clears
-/// the world and re-runs only that pass took Orfen and Queen Ant off the map
-/// until the next restart. Java's own `//respawnall` ends with
-/// `DBSpawnManager.load()` for exactly this reason.
+/// The normal spawn pass leaves out the grand bosses, so the command must bring them back
+/// itself.
 #[test]
 fn respawnall_puts_the_grand_bosses_back() {
     let (mut world, ..) = boss_world();
@@ -258,7 +249,7 @@ fn respawnall_puts_the_grand_bosses_back() {
         ]
         .concat(),
     );
-    // `respawnall` is `confirmDlg` in CT_0's AdminCommands.xml.
+    // The command asks for a confirmation first.
     on_packet(
         &mut world,
         1,
@@ -284,9 +275,8 @@ fn respawnall_puts_the_grand_bosses_back() {
     );
 }
 
-/// Boot with a window that **elapsed while the server was down** spawns the
-/// boss immediately. Miss this and the boss stays dead forever: nothing else
-/// can bring it back, because killing it again is impossible.
+/// The respawn time ran out while the server was off. Without this check the boss would
+/// stay dead for good.
 #[test]
 fn boot_immediately_respawns_a_boss_whose_window_elapsed() {
     let (mut world, _db, _l) = boss_world();
@@ -305,7 +295,6 @@ fn boot_immediately_respawns_a_boss_whose_window_elapsed() {
     );
 }
 
-/// Boot with a window **still running** leaves the boss dead and waiting.
 #[test]
 fn boot_leaves_a_pending_boss_dead() {
     let (mut world, _db, _l) = boss_world();
@@ -324,9 +313,8 @@ fn boot_leaves_a_pending_boss_dead() {
     );
 }
 
-/// Zaken (29022). His whole Java script is the shared lifecycle — spawn at
-/// the deck, die, roll 60 h ± 20 h, come back — so this end-to-end pass over
-/// the generic paths *is* the boss.
+/// Zaken has no special script here. He spawns, dies and comes back after 60 hours, give or
+/// take 20.
 const ZAKEN: i32 = 29022;
 
 fn zaken_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
@@ -379,8 +367,7 @@ fn zaken_lives_and_dies_on_the_generic_lifecycle() {
     assert_eq!(world.grand_bosses.get(&ZAKEN).unwrap().status, ALIVE);
 }
 
-/// The simple bosses roar: `BS01_A` broadcast on spawn, `BS02_D` on death —
-/// the two `PlaySound`s that are the only packets in Zaken's Java script.
+/// `BS01_A` is the sound of the spawn and `BS02_D` the one of the death.
 #[test]
 fn a_simple_boss_roars_on_spawn_and_on_death() {
     let (mut world, _db, _l) = zaken_world();
@@ -459,7 +446,7 @@ fn default_config_matches_the_shipped_ini() {
 #[test]
 fn every_configured_boss_id_is_one_the_boss_table_tracks() {
     let cfg = crate::config::GrandBossConfig::load_from(crate::data::DIST_GAME);
-    // The ids `grandboss_data` ships on this dist.
+    // The boss ids in the `grandboss_data` table.
     const TRACKED: [i32; 8] = [25512, 29001, 29006, 29014, 29019, 29020, 29022, 29028];
     for id in TRACKED {
         // Not every tracked id needs a window (Gigantic Chaos Golem is a

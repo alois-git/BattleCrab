@@ -1,6 +1,4 @@
-//! A periodic tick chain lives exactly as long as the buff instance that armed
-//! it (CT_0 cancels the tick task with its `BuffInfo`), and NPC targets follow
-//! the same abnormal-type stacking as players (`EffectList.addActive`).
+//! The ticks of a buff end with the buff. NPCs follow the same stacking rules as players.
 
 use super::*;
 use crate::game_loop::skills::effects::{
@@ -281,16 +279,12 @@ fn toggling_off_and_on_within_one_interval_pays_a_single_upkeep() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// A displaced buff is removed in full (CT_0 `EffectList.addActive` → `remove`)
-// ---------------------------------------------------------------------------
-
 const SHOCK_GUARD: i32 = 9710;
 const SLEEP_GUARD: i32 = 9711;
 const SHOCK_RESIST: f64 = 0.30;
 
-/// A buff whose only effect is a `DefenceTrait`: it lives outside the stat
-/// maps, so only its `onExit` takes it off again.
+/// A buff whose only effect is a `DefenceTrait`. It is not in the stat maps, so only the
+/// end of the effect removes it.
 fn trait_skill(id: i32, level: i32, abnormal_type: &str, trait_type: TraitType) -> Skill {
     Skill {
         id,
@@ -460,7 +454,11 @@ fn a_herb_hides_a_buff_and_brings_it_back() {
         assert_eq!(buff_levels(&world, CASTER), vec![(HERB, 1)]);
         advance_ticks(&mut world, 100);
         cast(&mut world, CASTER, CASTER, HERB, 1);
-        assert_eq!(buff_levels(&world, CASTER), vec![(HERB, 1)], "a second herb");
+        assert_eq!(
+            buff_levels(&world, CASTER),
+            vec![(HERB, 1)],
+            "a second herb"
+        );
         advance_ticks(&mut world, 205);
         assert_eq!(buff_levels(&world, CASTER), wind_walk);
         let expires_at_tick =

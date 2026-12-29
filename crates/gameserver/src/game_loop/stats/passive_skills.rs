@@ -1,44 +1,25 @@
-//! Armor-conditioned passive skills — the `ConditionUsingItemType` (`<armorType>`)
-//! effects on passive skills whose stat contribution depends on the worn armor.
+//! Passive skills that only work with certain armor or below a certain HP. For example,
+//! Spellcraft (163) makes casting faster in a robe and slower in other armor.
 //!
-//! Java applies a passive skill's effects when it's learned (`Player.addSkill` →
-//! `EffectList`) and re-checks each effect's condition on every stat recompute.
-//! The only passives that reach the ported stat engine so far are the mystic
-//! robe passives — **Spellcraft (163)** (`+50%` casting speed in a robe, `−50%`
-//! in non-robe armor) and **Magician's Movement (118)** (`−20%` atk speed in
-//! non-robe armor).
-//!
-//! Enter-world folds these in up front (`Player::from_char` →
-//! [`crate::model::equip_conditions::conditioned_passive_buffs`], so the first `UserInfo` already
-//! carries them). This runs afterward, on every equip/unequip, to re-evaluate
-//! the conditions as a robe is worn or removed — mirroring [`expertise`].
-//! No-op when the applicable set is unchanged; resends `UserInfo` when it flips.
+//! They are first applied when the player enters the world, and checked again here whenever
+//! something changes.
 
 use crate::model::components::skills::SkillBook;
 use crate::model::inventory::Inventory;
 use crate::model::skill::effects::StatModifierEffect;
 use crate::world::World;
 
-/// Re-derive the armor-conditioned passive buffs from the player's known
-/// passives versus currently-worn gear and (re)apply them. Resends `UserInfo`
-/// only when the applied set actually changed (a robe swap moving
-/// casting/attack speed). Call after any equip/unequip. Sends a fresh
-/// `UserInfo` only when the applied set actually changed — a no-op otherwise.
+/// Checks the passive skills again and sends `UserInfo` if something changed. Must be
+/// called after a change of worn items.
 pub(crate) fn refresh_conditioned_passives(world: &mut World, object_id: i32) {
     if recompute_conditioned_passives(world, object_id) {
         crate::game_loop::character::player_info::send_user_info(world, object_id);
     }
 }
 
-/// The HP-conditioned half of the same mechanism —
-/// `AbstractConditionalHpEffect`'s `ON_CREATURE_HP_CHANGE` listener, which
-/// forces a stat recompute whenever `currentHpPercent <= hpPercent` flips.
-///
-/// Java attaches that listener per effect; the port calls this from the paths
-/// that actually move a player's HP. The gate up front is what keeps it free
-/// for everyone else: only **Final Frenzy (290)** and **Final Fortress (291)**
-/// are learnable carriers on this dist, so for every other character this is a
-/// single pass over the skill book with no allocation and no recompute.
+/// Checks the passive skills that depend on HP, such as Final Frenzy (290) and Final
+/// Fortress (291). Must be called when the HP of a player change. It returns at once for
+/// players without such a skill.
 pub(crate) fn refresh_on_hp_change(world: &mut World, object_id: i32) {
     use crate::model::skill::effects::SkillEffect;
     let carries = world
@@ -59,24 +40,17 @@ pub(crate) fn refresh_on_hp_change(world: &mut World, object_id: i32) {
     refresh_conditioned_passives(world, object_id);
 }
 
-/// Re-derive the armor-conditioned passive contributions in place, **without**
-/// sending any packet. Returns whether the applied set actually changed (so a
-/// caller that will broadcast its own stat update — e.g. `set_level`'s
-/// `UserInfo` on a delevel — doesn't send a redundant second one). Callers that
-/// aren't already refreshing the client use [`refresh_conditioned_passives`].
+/// Like [`refresh_conditioned_passives`], but sends nothing. Returns whether something
+/// changed.
 pub(crate) fn recompute_conditioned_passives(world: &mut World, object_id: i32) -> bool {
-    // Rate-carrying passives (`MagicMpCost`/`Reuse`) live in their own tables,
-    // not in `StatModifiers`, so they are rebuilt here rather than riding the
-    // buff diff below — which returns early when the *stat* set is unchanged
-    // and would skip them. Idempotent, so the extra calls cost nothing.
+    // MP costs and cooldowns are not part of the stats, so they are always updated here.
+    // The check below would miss them.
     crate::game_loop::skills::effects::refresh_passive_skill_rates(world, object_id);
     crate::game_loop::skills::effects::refresh_passive_traits(world, object_id);
 
-    // --- read phase: the buffs that should be applied now, and the ones that
-    // currently are (passive buffs whose skill is in the book — the expertise
-    // penalty buff 4267 isn't a learned skill, so they're left alone). A skill
-    // from gear counts even when it is no longer in the book: that is how the
-    // bonus of an item goes away once the item is taken off. ---
+    // First find out which passive buffs should be active and which are. The penalty for
+    // items above the grade (4267) is not in the skill book and is left alone. A skill from
+    // an item counts even after it has left the skill book, so that its bonus is removed.
     let Some(book) = world.objects.get_component::<SkillBook>(&object_id) else {
         return false;
     };
@@ -113,7 +87,7 @@ pub(crate) fn recompute_conditioned_passives(world: &mut World, object_id: i32) 
             (buff.passive
                 && (book.0.contains_key(&buff.skill_id)
                     || world.data.is_skill_from_gear(buff.skill_id)))
-                .then(|| (buff.skill_id, buff.effects.clone()))
+            .then(|| (buff.skill_id, buff.effects.clone()))
         });
     if same_buff_set(&current, &desired_pairs) {
         return false;
@@ -143,13 +117,7 @@ pub(crate) fn recompute_conditioned_passives(world: &mut World, object_id: i32) 
     if swapped.is_none() {
         return false;
     }
-    // Max HP/MP/CP live on a separate path from `recalculate_stats` (they are
-    // cached on `Vitals`/`PlayerVitals` rather than derived per read), so a
-    // passive carrying `MaxHp`/`MaxMp`/`MaxCp` only reaches the bar through
-    // this call — the same follow-up `apply_skill_effects` and the clan-skill
-    // pump already make. Without it the modifier sits in `StatModifiers`
-    // unnoticed until some *other* recompute folds it in, which is how a
-    // cursed weapon's `+MaxCp` first appeared at the moment the curse *ended*.
+    // The maximum HP, MP and CP are computed separately.
     crate::game_loop::skills::effects::recompute_max_vitals(world, object_id);
     true
 }

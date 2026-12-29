@@ -1,5 +1,4 @@
-//! Electrifying Recharge! (367) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00367_ElectrifyingRecharge/Q00367_ElectrifyingRecharge.java`.
+//! Quest 367: Electrifying Recharge!
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -18,9 +17,17 @@ const BROKEN_LAMP: i32 = 5880;
 const MIN_LEVEL: i32 = 37;
 const LIGHTNING_SKILL: i32 = 4072;
 /// Dyes, one of 14 at random: the last one twice as often.
-const REWARD: [i32; 14] = [4553, 4554, 4555, 4556, 4557, 4558, 4559, 4560, 4561, 4562, 4563, 4564, 4445, 4445];
+const REWARD: [i32; 14] = [
+    4553, 4554, 4555, 4556, 4557, 4558, 4559, 4560, 4561, 4562, 4563, 4564, 4445, 4445,
+];
 /// The lamp from empty to full.
-const LAMP_STAGES: [i32; 5] = [LORAIN_LAMP, TITAN_LAMP_1, TITAN_LAMP_2, TITAN_LAMP_3, FULL_LAMP];
+const LAMP_STAGES: [i32; 5] = [
+    LORAIN_LAMP,
+    TITAN_LAMP_1,
+    TITAN_LAMP_2,
+    TITAN_LAMP_3,
+    FULL_LAMP,
+];
 /// Of 37 hits on Catherok, one charges the lamp and one breaks it.
 const HITS_PER_LAMP_EVENT: i32 = 37;
 
@@ -52,7 +59,14 @@ impl QuestScript for Q00367ElectrifyingRecharge {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[LORAIN_LAMP, TITAN_LAMP_1, TITAN_LAMP_2, TITAN_LAMP_3, FULL_LAMP, BROKEN_LAMP]
+        &[
+            LORAIN_LAMP,
+            TITAN_LAMP_1,
+            TITAN_LAMP_2,
+            TITAN_LAMP_3,
+            FULL_LAMP,
+            BROKEN_LAMP,
+        ]
     }
 
     fn attack_npcs(&self) -> &[i32] {
@@ -85,7 +99,12 @@ impl QuestScript for Q00367ElectrifyingRecharge {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30673-02.htm" } else { "30673-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30673-02.htm"
+                } else {
+                    "30673-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 htmltext = if ctx.has_quest_items(&[FULL_LAMP]) {
@@ -98,7 +117,11 @@ impl QuestScript for Q00367ElectrifyingRecharge {
                     ctx.take_items(BROKEN_LAMP, -1);
                     give_empty_lamp(ctx);
                     "30673-05.htm"
-                } else if ctx.has_at_least_one_quest_item(&[TITAN_LAMP_1, TITAN_LAMP_2, TITAN_LAMP_3]) {
+                } else if ctx.has_at_least_one_quest_item(&[
+                    TITAN_LAMP_1,
+                    TITAN_LAMP_2,
+                    TITAN_LAMP_3,
+                ]) {
                     "30673-04.htm"
                 } else {
                     if !ctx.has_quest_items(&[LORAIN_LAMP]) {
@@ -135,7 +158,9 @@ fn give_empty_lamp(ctx: &mut QuestCtx) {
 }
 
 fn charge_lamp(ctx: &mut QuestCtx) {
-    let next_stage = LAMP_STAGES.windows(2).find(|stages| ctx.has_quest_items(&[stages[0]]));
+    let next_stage = LAMP_STAGES
+        .windows(2)
+        .find(|stages| ctx.has_quest_items(&[stages[0]]));
     let Some(&[lamp, brighter_lamp]) = next_stage else {
         return;
     };

@@ -1,6 +1,5 @@
-//! CT_0 `ai/others/HuntingGroundsTeleport`: the town priests' list of
-//! hunting grounds. A signed-up player who voted for the Seal of Gnosis and
-//! whose side holds it gets the cheaper list during the seal validation.
+//! The town priests' list of hunting grounds. During the seal validation it is cheaper for
+//! registered players who voted for the Seal of Gnosis and whose side holds it.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::seven_signs::{Cabal, Seal};

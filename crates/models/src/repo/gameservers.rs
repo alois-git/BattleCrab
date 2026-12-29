@@ -1,5 +1,5 @@
-//! `gameservers` — the registered game servers a login server will accept a
-//! hexid from (`GameServerTable.java`).
+//! `gameservers`: the game servers that may connect to the login server, with their hex
+//! ids.
 
 use sea_orm::ActiveValue::Set;
 use sea_orm::{ActiveModelTrait, ConnectionTrait, DbErr, EntityTrait};
@@ -11,7 +11,7 @@ pub async fn all<C: ConnectionTrait>(db: &C) -> Result<Vec<Model>, DbErr> {
     Entity::find().all(db).await
 }
 
-/// `registerServerOnDB` — records a server that completed the hexid handshake.
+/// Saves a game server that has registered with its hex id.
 pub async fn register<C: ConnectionTrait>(
     db: &C,
     server_id: i32,

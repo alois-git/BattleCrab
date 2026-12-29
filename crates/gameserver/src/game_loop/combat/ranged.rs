@@ -1,23 +1,9 @@
-//! Bow and crossbow attacks — ammunition, MP upkeep and the reload gauge.
+//! Attacks with a bow or crossbow. A shot differs from a normal swing:
 //!
-//! Java keeps this inside `Creature.doAttack`'s `WeaponType.BOW`/`CROSSBOW`
-//! branches plus `Player.checkAndEquipAmmunition` and
-//! `Inventory.findArrowForBow`/`reduceArrowCount`; it lives here so
-//! `combat::do_auto_attack` keeps one short ranged branch instead of the whole
-//! thing inline.
-//!
-//! A ranged swing differs from a melee one in four ways:
-//!
-//! 1. it needs **ammunition** of the weapon's own grade, auto-equipped into the
-//!    left hand,
-//! 2. it costs **MP** per shot,
-//! 3. the swing is followed by a **reload** (`_disableRangedAttackEndTime`)
-//!    during which no further shot is allowed, shown to the player as a red
-//!    `SetupGauge`, and
-//! 4. it consumes one arrow when it fires.
-//!
-//! The attack *range* already works — bows declare `pAtkRange` 500, which the
-//! item-stat path has applied to `CombatStats.atk_range` since G14.
+//! 1. It needs arrows of the weapon's grade, which are put into the left hand
+//!    automatically.
+//! 2. It costs MP and one arrow.
+//! 3. After it the bow is reloaded, which the player sees as a red bar.
 
 use crate::data::item_data::kinds::{EtcItemType, WeaponType};
 use crate::game_loop::character::inventory;
@@ -28,7 +14,7 @@ use crate::world::World;
 
 use crate::game_loop::helpers::client_for_player;
 
-/// Java `SetupGauge.RED` — the bar colour a reloading bow uses.
+/// The color of the bar while a bow is reloaded.
 const GAUGE_RED: i32 = 0;
 
 /// The equipped weapon's type, or `None` when unarmed. A monster or a summon
@@ -45,7 +31,7 @@ pub(crate) fn equipped_weapon_type(world: &World, object_id: i32) -> Option<Weap
     Some(world.data.item_data.weapon_type(rhand))
 }
 
-/// Java `WeaponType.isRanged()` — bows and crossbows in all their variants.
+/// Whether the weapon is a bow or a crossbow.
 pub(crate) fn is_ranged(t: WeaponType) -> bool {
     matches!(
         t,
@@ -59,11 +45,9 @@ fn is_crossbow(t: WeaponType) -> bool {
 
 /// Why a ranged swing was refused, so the caller can send the right reply.
 pub(crate) enum RangedRefusal {
-    /// The reload delay has not elapsed — Java sends a bare `ActionFailed`.
+    /// The bow is not reloaded yet.
     Reloading,
-    /// No matching ammunition; the attack intention is dropped.
     OutOfAmmo,
-    /// Not enough MP for the shot.
     NotEnoughMp,
 }
 
@@ -75,21 +59,18 @@ pub(crate) fn is_reloading(world: &World, attacker_oid: i32) -> bool {
         .is_some_and(|r| r.ready_at_tick > world.tick)
 }
 
-/// The whole pre-shot gate for a ranged weapon (Java's `BOW`/`CROSSBOW` block
-/// in `doAttack`): reload delay, ammunition, MP. On success the arrow is
-/// consumed, the MP spent, the gauge sent and the next-shot time armed, and the
-/// caller proceeds with an ordinary swing. Returns the time until the next shot.
+/// Checks whether the attacker can shoot, and then takes the arrow and the MP and starts
+/// reloading. Returns the time until the next shot.
 ///
-/// The reload starts when the swing of `swing_ms` ends, as on the official C4
-/// server: at 300 attack speed a bow with a reuse of 1500 needs 1666 + 1665 ms.
-/// A monster archer reloads as well, but needs neither arrows nor MP.
+/// The reload starts when the swing of `swing_ms` ends, as on the official C4 server: at
+/// 300 attack speed a bow with a reuse of 1500 needs 1666 + 1665 ms. A monster archer
+/// reloads as well, but needs neither arrows nor MP.
 pub(crate) fn prepare_ranged_shot(
     world: &mut World,
     attacker_oid: i32,
     weapon_type: WeaponType,
     swing_ms: i32,
 ) -> Result<i32, RangedRefusal> {
-    // 1. Reload delay (`_disableRangedAttackEndTime > now`).
     if is_reloading(world, attacker_oid) {
         return Err(RangedRefusal::Reloading);
     }
@@ -123,7 +104,6 @@ fn spend_arrow_and_mp(
         EtcItemType::Arrow
     };
 
-    // Ammunition: already equipped, or find + equip a matching stack.
     let equipped = equipped_ammo(world, attacker_oid, ammo_type);
     let ammo_object_id = match equipped {
         Some(oid) => oid,
@@ -133,7 +113,6 @@ fn spend_arrow_and_mp(
         },
     };
 
-    // MP for the shot.
     let mp_cost = shot_mp_cost(world, attacker_oid);
     if mp_cost > 0.0 {
         let cur_mp = world
@@ -151,14 +130,13 @@ fn spend_arrow_and_mp(
     Ok(())
 }
 
-/// Tell the player why the shot didn't happen, with Java's packet for each case.
+/// Tells the player why the shot did not happen.
 pub(crate) fn report_refusal(world: &mut World, attacker_oid: i32, why: RangedRefusal) {
     let Some(client_id) = client_for_player(world, attacker_oid) else {
         return;
     };
     match why {
-        // Java only schedules an AI re-think and sends ActionFailed; the swing
-        // is retried on the next combat tick.
+        // The shot is tried again on the next tick.
         RangedRefusal::Reloading => {
             send_action_failed(world, client_id);
         }
@@ -197,18 +175,13 @@ fn equipped_ammo(world: &World, object_id: i32, kind: EtcItemType) -> Option<i32
     inv.first_of_item(lhand_id).map(|i| i.object_id)
 }
 
-/// Java `Inventory.findArrowForBow` / `findBoltForCrossBow` + the equip half of
-/// `checkAndEquipAmmunition`: the first stack of the right kind whose **grade
-/// matches the bow's**, moved into the left hand.
+/// Puts the first stack of arrows or bolts of the bow's grade into the left hand.
 fn equip_ammunition(world: &mut World, object_id: i32, kind: EtcItemType) -> Option<i32> {
     let bow_grade = {
         let inv = world.objects.get_component::<Inventory>(&object_id)?;
         let rhand = inv.paperdoll_item_id(PaperdollSlot::RHand);
         world.data.item_data.get(rhand)?.crystal_type
     };
-    // Java matches on `getCrystalTypePlus()`, which collapses the S-grades; on
-    // an Interlude dist nothing above S exists, so plain grade equality is the
-    // same predicate.
     let found = {
         let inv = world.objects.get_component::<Inventory>(&object_id)?;
         inv.items()
@@ -222,8 +195,7 @@ fn equip_ammunition(world: &mut World, object_id: i32, kind: EtcItemType) -> Opt
             })
             .map(|i| i.object_id)
     }?;
-    // Ammunition goes straight into the left hand: the general equip path
-    // refuses `Etc` items and would displace the two-handed bow.
+    // The ordinary way to equip refuses arrows and would take off the bow.
     world
         .objects
         .get_component_mut::<Inventory>(&object_id)
@@ -231,19 +203,8 @@ fn equip_ammunition(world: &mut World, object_id: i32, kind: EtcItemType) -> Opt
     Some(found)
 }
 
-/// `PlayerInventory.reduceArrowCount` — one arrow per shot.
-///
-/// Java splits on what the stack has left (`updateItemCountNoDbUpdate`), and
-/// the two halves cost very different things:
-///
-/// * **still arrows left** — decrement, refresh the weight, and send an
-///   `InventoryUpdate` naming the modified stack. No unequip, no stat
-///   recompute: the quiver stays in the left hand.
-/// * **that was the last one** — `destroyItem`, whose `Inventory.removeItem`
-///   unequips the empty quiver and runs the full paperdoll refresh, then a
-///   full `ItemList`. Once per stack, not once per shot.
-///
-/// An *infinite* quiver bails before the decrement entirely.
+/// Uses up one arrow. When it was the last one, the left hand is empty afterwards and the
+/// stats are computed again. Arrows that never run out are not touched.
 fn consume_one(world: &mut World, object_id: i32, ammo_object_id: i32) {
     let Some((item_id, left)) = world
         .objects
@@ -255,7 +216,6 @@ fn consume_one(world: &mut World, object_id: i32, ammo_object_id: i32) {
     else {
         return;
     };
-    // Java `arrows.getEtcItem().isInfinite()` — the quiver is never spent.
     if world
         .data
         .item_data
@@ -266,7 +226,6 @@ fn consume_one(world: &mut World, object_id: i32, ammo_object_id: i32) {
     }
 
     if left > 1 {
-        // The ordinary shot: decrement and tell the client, nothing more.
         let changes = world
             .objects
             .get_component_mut::<Inventory>(&object_id)
@@ -275,16 +234,13 @@ fn consume_one(world: &mut World, object_id: i32, ammo_object_id: i32) {
         inventory::send_inventory_update(world, object_id, changes);
         return;
     }
-    // The last arrow: the quiver leaves the left hand, so this takes the
-    // destroy protocol (paperdoll, options, stats) like any other worn item.
-    // CT_0 `Player.reduceArrowCount` then answers with `sendItemList(false)`,
-    // not an `InventoryUpdate`.
+    // The last arrow is taken off like any other worn item, and the whole item list is
+    // sent.
     let _ = crate::game_loop::items::destroy_item_by_id(world, object_id, item_id, 1);
     inventory::send_inventory_item_list(world, object_id);
 }
 
-/// The MP a single shot costs — `weapon.getMpConsume()`, with Java's
-/// `reducedMpConsume` roll when the weapon declares one.
+/// The MP that one shot costs. Some weapons have a chance to need less.
 fn shot_mp_cost(world: &mut World, object_id: i32) -> f64 {
     let Some(inv) = world.objects.get_component::<Inventory>(&object_id) else {
         return 0.0;
@@ -305,8 +261,7 @@ fn shot_mp_cost(world: &mut World, object_id: i32) -> f64 {
     }
 }
 
-/// CT_0 `Formulas.calculateReuseTime`: a ranged weapon's
-/// `reuseDelay × 333 / getPAtkSpd()`.
+/// The time to reload in ms: the weapon's reuse delay times 333 / attack speed.
 fn reload_time_ms(world: &World, object_id: i32) -> i32 {
     let p_atk_spd = world
         .objects

@@ -1,6 +1,6 @@
-//! Saga of the Phoenix Knight (70) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00070_SagaOfThePhoenixKnight/Q00070_SagaOfThePhoenixKnight.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 70: Saga of the Phoenix Knight.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00070_SagaOfThePhoenixKnight",
         description: "Saga of the Phoenix Knight",
         html_dir: "quests/Q00070_SagaOfThePhoenixKnight",
-        npc: [30849, 31624, 31277, 30849, 31631, 31646, 31647, 31650, 31654, 31655, 31657, 31277],
-        items: [7080, 7534, 7081, 7485, 7268, 7299, 7330, 7361, 7392, 7423, 7093, 6482],
+        npc: [
+            30849, 31624, 31277, 30849, 31631, 31646, 31647, 31650, 31654, 31655, 31657, 31277,
+        ],
+        items: [
+            7080, 7534, 7081, 7485, 7268, 7299, 7330, 7361, 7392, 7423, 7093, 6482,
+        ],
         mob: [27286, 27219, 27278],
         guardian: 27214,
         class_id: 90,

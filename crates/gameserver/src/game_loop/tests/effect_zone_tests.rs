@@ -1,5 +1,4 @@
-//! `EffectZone` (G21 slice 5): zones that periodically cast on the players
-//! standing in them.
+//! Zones that cast skills on the players inside them at regular intervals.
 
 use super::*;
 
@@ -68,7 +67,6 @@ fn params(skills: Vec<(i32, i32)>) -> EffectZoneParams {
         skills,
         chance: 100,
         initial_delay: 0,
-        // 6000 ms is the shortest reuse in the datapack.
         reuse: 6000,
         enabled: true,
         casts_on_players: true,
@@ -96,9 +94,8 @@ fn insert_effect_zone(world: &mut World, p: EffectZoneParams) {
 
 fn zone_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db, l) = combat_test_world();
-    // A light burn (CT_0 `91·√mAtk/mDef·power` — small enough that a few
-    // casts do not kill the fixture player), and a stat buff with an abnormal
-    // type.
+    // A weak damage skill that does not kill the player in a few casts, and a buff with an
+    // abnormal type.
     world.data.skill_data.insert_for_test(zone_skill(
         BURN_ID,
         vec![SkillEffect::MagicalAttack { power: 1.0 }],
@@ -202,8 +199,8 @@ fn a_disabled_zone_does_nothing() {
 
 #[test]
 fn an_npc_targeted_zone_casts_on_nobody() {
-    // 27 zones on this dist declare `targetClass="Npc"`. Java tracks only NPCs
-    // as inside, then the tick requires `isPlayer()` — so they reach no one.
+    // A zone with `targetClass="Npc"` affects nobody, because its tick only accepts
+    // players.
     let (mut world, _db, _l) = zone_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     let mut p = params(vec![(BURN_ID, 1)]);
@@ -236,8 +233,8 @@ fn zero_chance_never_fires() {
 
 #[test]
 fn a_buff_zone_grants_its_buff_once_not_repeatedly() {
-    // The Hot Springs trio: without Java's `getAffectedSkillLevel < level`
-    // guard the zone would re-cast every reuse forever.
+    // The zone does not cast again on a player who already has the effect at the same
+    // level.
     let (mut world, _db, _l) = zone_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     insert_effect_zone(&mut world, params(vec![(BUFF_ID, 1)]));

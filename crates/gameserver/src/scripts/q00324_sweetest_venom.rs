@@ -1,5 +1,4 @@
-//! Sweetest Venom (324) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00324_SweetestVenom/Q00324_SweetestVenom.java`.
+//! Quest 324: Sweetest Venom.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -62,10 +61,7 @@ impl QuestScript for Q00324SweetestVenom {
         if !ctx.has_qs() {
             return Some(event.to_string());
         }
-        if event == "30351-04.htm"
-            && ctx.is_created()
-            && ctx.player_level() >= MIN_LEVEL
-        {
+        if event == "30351-04.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
             ctx.start_quest();
         }
         Some(event.to_string())
@@ -76,7 +72,12 @@ impl QuestScript for Q00324SweetestVenom {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30351-02.htm" } else { "30351-03.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30351-02.htm"
+                } else {
+                    "30351-03.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 if ctx.is_cond(1) {

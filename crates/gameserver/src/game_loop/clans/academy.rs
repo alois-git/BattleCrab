@@ -1,33 +1,15 @@
-//! Clan academy (G18.6) — the half of Java's clan system that G18's eight
-//! slices left behind.
+//! The clan academy, for characters before their second class change.
 //!
-//! An **academy member** is a low-level, un-transferred character parked in a
-//! clan's `SUBUNIT_ACADEMY` (-1) sub-pledge. They are second-class citizens by
-//! design: rank 9, no rank promotion, no clan-leader nomination, exempt from
-//! clan-war kill accounting. What makes them worth having is
-//! [`graduate`]: when the character completes its **2nd class transfer** the
-//! clan is paid reputation on a sliding scale and the graduate is ousted, free
-//! of the usual rejoin penalty.
+//! An academy member always has rank 9, cannot lead the clan and does not count in clan
+//! wars. On the second class change the member graduates ([`graduate`]): the clan gets
+//! reputation, and the character leaves the clan without the usual wait before joining
+//! another one.
 //!
-//! **`lvl_joined_academy` is the whole state machine.** Java's
-//! `isAcademyMember()` is literally `_lvlJoinedAcademy > 0`, and the graduation
-//! reward scales off the level the character *joined* at, not the level they
-//! graduate at — a level-10 recruit is worth 650 reputation and a level-39 one
-//! 190. That is why the field is set at join time and cleared in exactly three
-//! places (graduation, leaving the clan, clan dissolution).
+//! The reward depends on the level at which the member joined, so `lvl_joined_academy` is
+//! stored. It is above 0 exactly while the character is an academy member.
 //!
-//! **Apprentice / sponsor** is the mentorship pair layered on top: a full
-//! member sponsors one academy member, each row holding the other's object id.
-//! Java writes both `characters` rows straight through *even when the players
-//! are online* — "since both must match" — so the port does the same rather
-//! than waiting for an autosave.
-//!
-//! Out of scope, with reasons: **squad skills** (`subPledgeSkillTree.xml`) need
-//! clan level 8+ and Knight's Epaulettes (item 9910/9911), and the file's own
-//! comment marks the tree "Confirmed CT2.5" — later-chronicle content that no
-//! Interlude clan can reach (documented at the `RequestAcquireSkillInfo`
-//! SUBPLEDGE arm rather than deferred — it is a *verified skip*, not a
-//! gap).
+//! A full member can be the sponsor of one academy member, the apprentice. Each of the two
+//! stores the object id of the other.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::clans::clan_of;
@@ -40,12 +22,9 @@ use crate::model::clan::SUBUNIT_ACADEMY;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
-/// Java `Player.setClassId`'s graduation gift — the Clan Academy Circlet.
+/// The Clan Academy Circlet, a gift for graduates.
 const ACADEMY_CIRCLET: i32 = 8181;
 
-/// Java `Player.isAcademyMember()` — `_lvlJoinedAcademy > 0`. Note this is
-/// **not** "sits in the academy sub-pledge": the field is what the checks read,
-/// and it outlives a sub-pledge move.
 pub(crate) fn is_academy_member(world: &World, object_id: i32) -> bool {
     world
         .objects
@@ -66,9 +45,7 @@ pub(crate) fn member_is_academy(world: &World, clan_id: i32, char_id: i32) -> bo
         .is_some_and(|m| m.pledge_type == SUBUNIT_ACADEMY)
 }
 
-/// Java `RequestAnswerJoinPledge`: `setLvlJoinedAcademy(player.getLevel())`
-/// when the invite was for the academy sub-pledge. Called from the join path
-/// once the member row exists.
+/// Notes the level at which a new academy member joined.
 pub(crate) fn on_join(world: &mut World, player_oid: i32, pledge_type: i32) {
     if pledge_type != SUBUNIT_ACADEMY {
         return;
@@ -81,9 +58,8 @@ pub(crate) fn on_join(world: &mut World, player_oid: i32, pledge_type: i32) {
     set_academy_level(world, player_oid, level);
 }
 
-/// Java `Player.setClan(null)`'s reset of the academy trio — leaving the clan,
-/// being ousted, or the clan dissolving all clear it. Also drops the mentorship
-/// link, which cannot outlive the shared clan.
+/// Clears the academy level and the link between sponsor and apprentice when a character
+/// leaves the clan.
 pub(crate) fn on_leave_clan(world: &mut World, player_oid: i32) {
     let (was_academy, apprentice, sponsor) = world
         .objects
@@ -98,7 +74,7 @@ pub(crate) fn on_leave_clan(world: &mut World, player_oid: i32) {
     }
 }
 
-/// Write `lvl_joined_academy` in memory and to the row it gates.
+/// Sets the level at which the member joined the academy, in memory and in the database.
 fn set_academy_level(world: &mut World, player_oid: i32, level: i32) {
     if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
         p.lvl_joined_academy = level;
@@ -109,13 +85,11 @@ fn set_academy_level(world: &mut World, player_oid: i32, level: i32) {
     });
 }
 
-/// Java `Player.setClassId`'s academy block, run **before** the class actually
-/// changes: pay the clan, oust the graduate, and hand over the circlet.
+/// Graduates an academy member: pays the clan, removes the member and gives the circlet.
+/// Returns whether it happened.
 ///
-/// The caller has already established that the new class is in
-/// `THIRD_CLASS_GROUP` (Java's name for the *2nd-transfer* classes — the third
-/// group counting the base class as the first). Returns `true` when a
-/// graduation happened, which is only interesting to tests.
+/// Call it before the class changes, and only if the new class is one of the second class
+/// change.
 pub(crate) fn graduate(world: &mut World, player_oid: i32) -> bool {
     let (clan_id, joined_at, name) = match world.objects.get_component::<Player>(&player_oid) {
         Some(p) => (p.clan_id, p.lvl_joined_academy, p.name.clone()),
@@ -125,10 +99,8 @@ pub(crate) fn graduate(world: &mut World, player_oid: i32) -> bool {
         return false;
     }
 
-    // The sliding reward: max at ≤16, min at ≥39, `max - (joined - 16) * 20`
-    // between. Java's own bracketing, kept as three arms rather than a clamp —
-    // the middle arm is not `max`-anchored at 16 by accident, it *is* the
-    // formula, and folding the ends into it changes the ≥39 value.
+    // The full reward for a member who joined at level 16 or lower, the least for level 39
+    // or higher, and 20 points less per level in between.
     let cfg = &world.cfg.feature;
     let points = if joined_at <= 16 {
         cfg.complete_academy_max_points
@@ -153,8 +125,7 @@ pub(crate) fn graduate(world: &mut World, player_oid: i32) -> bool {
         &server_packets::pledge_show_member_list_delete(&name),
     );
 
-    // `removeClanMember(objectId, 0)` — **expiry 0**: a graduate may join a new
-    // clan immediately, which is the reward's other half.
+    // With an expiry of 0 the graduate may join another clan at once.
     crate::game_loop::clans::remove_clan_member_for_academy(world, clan_id, player_oid);
 
     send_sm_bare_to_player(
@@ -169,25 +140,21 @@ pub(crate) fn graduate(world: &mut World, player_oid: i32) -> bool {
     true
 }
 
-// ---------------------------------------------------------------------------
-// Apprentice / sponsor (`RequestPledgeSetAcademyMaster`)
-// ---------------------------------------------------------------------------
-
 /// Both ends of the mentorship, written to memory and straight to the rows.
 fn set_mentorship(world: &mut World, char_id: i32, apprentice: i32, sponsor: i32) {
     if let Some(p) = world.objects.get_component_mut::<Player>(&char_id) {
         p.apprentice = apprentice;
         p.sponsor = sponsor;
     }
-    // Mirror onto the clan roster, so an offline member's pane still shows
-    // the pair (Java keeps it on `ClanMember` alongside the live player).
+    // The clan window also shows the pair for offline members, so the member list needs it
+    // too.
     for clan in world.clans.values_mut() {
         if let Some(m) = clan.members.iter_mut().find(|m| m.char_id == char_id) {
             m.apprentice = apprentice;
             m.sponsor = sponsor;
         }
     }
-    // Java saves "even if online, since both must match".
+    // Saved at once, because the two characters must always agree.
     let _ = world.db.send(DbCommand::UpdateCharApprenticeSponsor {
         char_id,
         apprentice,
@@ -205,12 +172,9 @@ fn clear_mentorship(world: &mut World, player_oid: i32, apprentice: i32, sponsor
     }
 }
 
-/// Port of `clientpackets/RequestPledgeSetAcademyMaster` (0x?? ex): pair an
-/// academy member with a sponsor, or break the pair.
-///
-/// The packet names the two players by *name* and does not say which is which —
-/// Java decides by looking at whose pledge type is the academy, so a client that
-/// sends them in either order works. `set` is 1 to pair, 0 to unpair.
+/// `RequestPledgeSetAcademyMaster`: links an academy member with a sponsor (`set` = 1) or
+/// ends the link (0). The packet has two names in any order; the one in the academy is the
+/// apprentice.
 pub(crate) fn handle_set_academy_master(world: &mut World, client_id: u32, body: &[u8]) {
     use commons::network::PacketReader;
 
@@ -249,7 +213,7 @@ pub(crate) fn handle_set_academy_master(world: &mut World, client_id: u32, body:
     };
     let (Some(current), Some(target)) = (find(world, &current_name), find(world, &target_name))
     else {
-        return; // Java: either member missing → silent return.
+        return;
     };
     // Whichever of the two sits in the academy is the apprentice.
     let (apprentice, sponsor) = if current.1 == SUBUNIT_ACADEMY {
@@ -282,13 +246,10 @@ pub(crate) fn handle_set_academy_master(world: &mut World, client_id: u32, body:
             ],
         )
     } else {
-        // Java refuses if either side already has *any* link — an apprentice
-        // with a sponsor, a sponsor with an apprentice, and (its own words)
-        // the crossed cases too.
+        // Neither of the two may already have a sponsor or an apprentice.
         let (a_app, a_spon) = links_of(world, apprentice);
         let (s_app, s_spon) = links_of(world, sponsor);
         if a_spon != 0 || s_app != 0 || a_app != 0 || s_spon != 0 {
-            // Java has no retail message here and sends plain text.
             crate::game_loop::clans::send_to_member(
                 world,
                 player_oid,
@@ -310,7 +271,6 @@ pub(crate) fn handle_set_academy_master(world: &mut World, client_id: u32, body:
         )
     };
 
-    // Java tells the actor only when they are neither party.
     if player_oid != sponsor && player_oid != apprentice {
         crate::game_loop::clans::send_to_member(world, player_oid, message.clone());
     }
@@ -318,9 +278,7 @@ pub(crate) fn handle_set_academy_master(world: &mut World, client_id: u32, body:
     crate::game_loop::clans::send_to_member(world, apprentice, message);
 }
 
-/// Java `EnterWorld.notifySponsorOrApprentice`: tell the partner you're on.
-/// Note the `else if` — a character with both links (which the pairing rules
-/// forbid) would only notify the sponsor, and the port keeps that shape.
+/// Tells the sponsor or apprentice of a character that it logged in.
 pub(crate) fn notify_partner_on_login(world: &mut World, player_oid: i32) {
     let (apprentice, sponsor, name) = match world.objects.get_component::<Player>(&player_oid) {
         Some(p) => (p.apprentice, p.sponsor, p.name.clone()),
@@ -341,16 +299,11 @@ pub(crate) fn notify_partner_on_login(world: &mut World, player_oid: i32) {
     }
 }
 
-/// Java `ClanMember.getApprenticeOrSponsorName()` — the name shown in the clan
-/// window's member pane: this member's **apprentice** if they sponsor one,
-/// otherwise their **sponsor**, otherwise empty. Java reads the live player
-/// first when one is online, which is what keeps a just-made pairing visible
-/// before any reload.
+/// The name of the member's apprentice or sponsor for the clan window, or an empty text.
 pub(crate) fn partner_name(world: &World, clan_id: i32, char_id: i32) -> String {
     let (apprentice, sponsor) = match world.objects.get_component::<Player>(&char_id) {
         Some(p) => (p.apprentice, p.sponsor),
-        // Offline: the roster carries the pair (loaded with the clan and kept
-        // in step by `set_mentorship`), exactly like Java's `ClanMember`.
+        // For an offline member the clan's member list has the link.
         None => world
             .clans
             .get(&clan_id)
@@ -366,7 +319,6 @@ pub(crate) fn partner_name(world: &World, clan_id: i32, char_id: i32) -> String 
         .get(&clan_id)
         .and_then(|c| c.members.iter().find(|m| m.char_id == partner))
         .map(|m| m.name.clone())
-        // Java literally returns the string "Error" when the id names nobody
-        // in the clan; kept, since it is what a GM would see and chase.
+        // The linked character is not in the clan any more.
         .unwrap_or_else(|| "Error".to_string())
 }

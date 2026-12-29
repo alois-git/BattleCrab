@@ -3,23 +3,15 @@
 
 use super::*;
 
-/// G34 S4 sub-slice 6 — `SkillMastery` (330 STR / 331 INT) + `SkillMasteryRate`
-/// (Focus Skill Mastery 334): a chance for a skill to be ready again at once,
-/// announced with "A skill is ready to be used again".
-///
-/// The stat stores the **`BaseStat` ordinal**, not a magnitude, and Java's enum
-/// order (`STR, INT, DEX, …`) differs from this port's (`Str, Dex, Con, Int, …`)
-/// — copying Java's number across would make Skill Mastery 331 read DEX instead
-/// of INT. Asserted by driving both stats.
+/// Skill Mastery gives a chance that a skill is ready again at once. The stat stores which
+/// base stat the chance uses: STR for skill 330, INT for skill 331.
 #[test]
 fn skill_mastery_collapses_the_cooldown_and_reads_the_right_base_stat() {
     use crate::model::components::stats::{BaseStats, StatModifiers};
     use crate::model::stats::{BaseStat, Stat};
     let (mut world, _db, _l) = cc2_world();
-    // The **real** `statBonus` table: `GameData::for_test`'s stub returns 1.0
-    // for every stat, which makes "which BaseStat was selected" unobservable —
-    // exactly the property under test. One dist load, reused for all four
-    // measurements below.
+    // The test stub returns 1.0 for every base stat, so this test needs the real bonus
+    // table to see which one was used.
     world.data.stat_bonus = crate::data::StatBonus::load_from(crate::data::DIST_GAME);
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
 
@@ -82,24 +74,11 @@ fn skill_mastery_collapses_the_cooldown_and_reads_the_right_base_stat() {
     );
 }
 
-/// `calcEffectSuccess` is gated on **`activateRate != -1` alone**, not on
-/// `isBad()`:
-///
-/// ```java
-/// // Skill.applyEffects
-/// addContinuousEffects = !passive && (isToggle() || (isContinuous() && Formulas.calcEffectSuccess(effector, effected, this)));
-/// // Formulas.calcEffectSuccess
-/// if (activateRate == -1) return true;
-/// ```
-///
-/// Three learnable skills on this dist sit in the gap an `isBad()` gate opens,
-/// and the first assertion pins them **off the real dist** so the fixture below
-/// can't drift away from what it is modelling.
+/// A lasting skill rolls to succeed whenever it has an `activateRate`, even if its
+/// `effectPoint` is not negative.
 #[test]
 fn a_continuous_skill_rolls_to_land_even_when_its_effect_point_is_not_negative() {
-    // Veil is a mesmerize (`isDebuff`, trait DERANGEMENT) that declares no
-    // `<effectPoint>` at all; the two heals declare a positive one. All three
-    // carry an `activateRate`, so all three roll in Java.
+    // Veil (106) has no `effectPoint`, and the two heals have a positive one.
     let skills = dist::skills();
     for (id, rate) in [(106, 70), (1217, 0), (1219, 0)] {
         let skill = skills
@@ -238,22 +217,8 @@ fn a_mastered_attack_skill_is_ready_again_at_once() {
     }
 }
 
-/// `Formulas.calcEffectAbnormalTime` — a **Skill Mastery proc doubles a buff's
-/// duration**, and does so on a roll entirely separate from the one that
-/// collapses the cooldown.
-///
-/// ```java
-/// // BuffInfo(…) constructor
-/// _abnormalTime = Formulas.calcEffectAbnormalTime(effector, effected, skill);
-/// // Formulas
-/// int time = … skill.getAbnormalTime();
-/// if (!skill.isStatic() && calcSkillMastery(caster, skill)) time *= 2;
-/// ```
-///
-/// The cooldown proc (`apply_reuse`) is gated to `operateType A1`, which
-/// excludes every buff; this one is gated only on `isStatic()`. That difference
-/// is the mechanic: an Eva's Saint who learns Skill Mastery 331 at 77 rolls it
-/// on each buff they land and sometimes gets twice the duration.
+/// A Skill Mastery proc doubles the duration of a buff. This roll is separate from the one
+/// that resets the cooldown. Static skills are exempt.
 #[test]
 fn skill_mastery_doubles_a_buffs_duration() {
     use crate::model::components::stats::StatModifiers;
@@ -270,7 +235,7 @@ fn skill_mastery_doubles_a_buffs_duration() {
         level: 1,
         abnormal_type: "MAGIC_ATTACK_UP".into(),
         abnormal_time: 1200,
-        // Not `isStatic()` — `magicType == 2` is what would exempt it.
+        // A `magic_type` of 2 would make the skill static, and static skills are exempt.
         magic_type: 1,
         effects: vec![SkillEffect::StatModifier(StatModifierEffect {
             stat: Stat::MagicalAttack,
@@ -298,8 +263,7 @@ fn skill_mastery_doubles_a_buffs_duration() {
             .expect("the buff landed")
     };
 
-    // No Skill Mastery stat at all → `getAdd(SKILL_MASTERY, -1) == -1` bails
-    // before any roll, so this is the plain 1200 s.
+    // Without the Skill Mastery stat the duration is the plain 1200 s.
     assert_eq!(duration(&mut world), 12_000, "1200 s at 10 ticks/s");
 
     // Give the caster mastery off INT, with a rate that makes the proc certain
@@ -331,7 +295,6 @@ fn skill_mastery_doubles_a_buffs_duration() {
         "the proc doubles it — 1200 s becomes 2400 s"
     );
 
-    // A **static** skill is exempt in Java even on a proc.
     let static_skill = Skill {
         magic_type: 2,
         ..skill.clone()

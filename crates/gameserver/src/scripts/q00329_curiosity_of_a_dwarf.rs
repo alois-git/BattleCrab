@@ -1,5 +1,4 @@
-//! Curiosity of a Dwarf (329) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00329_CuriosityOfADwarf/Q00329_CuriosityOfADwarf.java`.
+//! Quest 329: Curiosity of a Dwarf.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -9,8 +8,8 @@ const ROLENTO: i32 = 30437;
 // Monsters
 const GRANITE_GOLEM: i32 = 20083;
 const PUNCHER: i32 = 20085;
-// Items. CT_0 does not register them as quest items, so they stay when the
-// quest is abandoned.
+// Items. They are not registered as quest items, so the player keeps them after abandoning
+// the quest.
 const GOLEM_HEARTSTONE: i32 = 1346;
 const BROKEN_HEARTSTONE: i32 = 1365;
 const MIN_LEVEL: i32 = 33;
@@ -67,7 +66,12 @@ impl QuestScript for Q00329CuriosityOfADwarf {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30437-01.htm" } else { "30437-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30437-01.htm"
+                } else {
+                    "30437-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let golem = ctx.quest_items_count(GOLEM_HEARTSTONE);

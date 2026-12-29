@@ -1,5 +1,4 @@
-//! Silver Haired Shaman (366) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00366_SilverHairedShaman/Q00366_SilverHairedShaman.java`.
+//! Quest 366: Silver Haired Shaman.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -68,7 +67,12 @@ impl QuestScript for Q00366SilverHairedShaman {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30111-0.htm" } else { "30111-1.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30111-0.htm"
+                } else {
+                    "30111-1.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let count = ctx.quest_items_count(SAIRONS_SILVER_HAIR);

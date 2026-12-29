@@ -3,12 +3,8 @@
 
 use super::*;
 
-/// Java `Creature.doAttack` flags `getActingPlayer()`, and `Summon`'s is its
-/// **owner** — so setting your pet on another player flags *you*.
-///
-/// Without this a player can attack through their summon and never go purple:
-/// the victim can't retaliate without taking the karma, which is the shape of
-/// an exploit rather than a cosmetic gap.
+/// The owner is flagged for PvP when the summon attacks. Otherwise the victim could not
+/// fight back without getting karma.
 #[test]
 fn a_summon_attacking_a_player_flags_its_owner() {
     let (mut world, _db, _l) = servitor_world();
@@ -49,10 +45,6 @@ fn a_real_summon_swing_flags_the_owner() {
     );
 }
 
-/// The counterpart guard: a **plain monster** hitting a player must still flag
-/// nobody. Moving the flag/stance block out of the player-only branch is only
-/// safe because `acting_player` resolves a mob to itself, and a mob is not a
-/// player.
 #[test]
 fn a_monster_attacking_a_player_flags_nobody() {
     let (mut world, _db, _l) = servitor_world();
@@ -78,21 +70,13 @@ fn a_monster_attacking_a_player_flags_nobody() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Summon kill credit (slice 22)
-// ---------------------------------------------------------------------------
-
-/// Java resolves every damage dealer to `getActingPlayer()` when handing out
-/// rewards, so a **summon's killing blow credits its owner**. Without that a
-/// player whose pet lands the last hit gets no exp — the core summoner loop.
 #[test]
 fn a_summon_killing_blow_credits_its_owner() {
     let (mut world, _db, _l) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
     add_test_npc(&mut world, FOE, PANTHER + 1, "Monster", 20, 60, 0, 0);
-    // `default_template` awards nothing, so without this the assertion would
-    // be vacuous — it would read 0 exp whether or not the credit worked.
+    // The test template gives no experience, so some is set here.
     {
         let mut t = world.data.npc_data.get(PANTHER + 1).unwrap().clone();
         t.exp = 1000.0;
@@ -100,10 +84,8 @@ fn a_summon_killing_blow_credits_its_owner() {
         world.data.npc_data.insert_for_test(t);
     }
 
-    // Rewards are shares of the aggro list's recorded damage. Seeded directly
-    // rather than by swinging, because a real swing lands on a *scheduled*
-    // tick — this test is about who the damage is credited to, not about
-    // attack timing.
+    // The damage is written directly into the list, because a real hit would come only some
+    // ticks later.
     world
         .objects
         .get_component_mut::<AggroList>(&FOE)
@@ -126,10 +108,7 @@ fn a_summon_killing_blow_credits_its_owner() {
     );
 }
 
-/// A player who fights *alongside* their summon appears twice in the aggro
-/// list once both resolve to them. Their shares must merge, not double-count —
-/// otherwise fighting with a pet would inflate the owner's slice of a
-/// contested kill against everyone else.
+/// The damage of the owner and of the summon counts as one share.
 #[test]
 fn an_owner_and_their_summon_share_one_slice() {
     let (mut world, _db, _l) = servitor_world();
@@ -173,13 +152,6 @@ fn an_owner_and_their_summon_share_one_slice() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// getActingPlayer audit, part 2 (slice 23)
-// ---------------------------------------------------------------------------
-
-/// Java's PK/karma block reads `killer.getActingPlayer()`, so killing a player
-/// **with your pet** carries the same consequences as killing them yourself.
-/// Without it, a pet kill is a free kill: no PK counter, no karma.
 #[test]
 fn a_summon_killing_a_player_gives_its_owner_the_karma() {
     let (mut world, _db, _l) = servitor_world();
@@ -206,9 +178,7 @@ fn a_summon_killing_a_player_gives_its_owner_the_karma() {
     );
 }
 
-/// **A duel never kills** (G20's invariant). The lethal guard resolves the
-/// attacker to its acting player, or a summon's blow slips past it and really
-/// kills the opponent.
+/// A duel never kills, also when a summon strikes.
 #[test]
 fn a_summons_blow_cannot_kill_a_duel_opponent() {
     let (mut world, _db, _l) = servitor_world();

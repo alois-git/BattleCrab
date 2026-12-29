@@ -15,8 +15,6 @@ fn auth_then_load_reaches_lobby_with_char_list() {
         LoginLinkCommand::PlayerAuthRequest { .. }
     ));
 
-    // PlayerAuthResponse(authed) → Authenticated + LoadCharacters (CT_0 sends
-    // no LOGIN_SUCCESS: CharSelectionInfo is the only reply).
     handle_player_auth_response(&mut world, "bob".to_string(), true);
     assert!(matches!(
         world.clients.get(&1),
@@ -82,8 +80,7 @@ fn character_delete_marks_slot() {
     }
 }
 
-/// CT_0 `markToDeleteChar`: a clan leader (reason 3) or member (reason 2)
-/// can't be deleted; nothing is marked, and the character list is re-sent.
+/// A clan leader is refused with reason 3 and a member with reason 2.
 #[test]
 fn a_clan_leader_or_member_cannot_be_deleted() {
     let (mut world, _db_tx, mut db_rx, _link_rx) = test_world();
@@ -157,10 +154,6 @@ fn duplicate_account_login_is_rejected() {
     assert_eq!(world.login.accounts_in_gameserver.get("bob"), Some(&99));
 }
 
-/// Server-shutdown save-all: every online player is persisted (level/exp/
-/// position) without being despawned, so a restart doesn't revert them to
-/// their last logout — the bug where a character leveled up, the server was
-/// restarted, and the level was lost (skills, saved eagerly, were not).
 #[test]
 fn shutdown_saves_all_online_players() {
     let (mut world, _db_tx, mut db_rx, _link_rx) = test_world();
@@ -292,10 +285,7 @@ fn logout_blocked_while_in_combat_stance() {
     assert!(out_rx.try_recv().is_err(), "no LeaveWorld");
 }
 
-/// The staggered periodic autosave (Java `PlayerAutoSaveTaskManager`): a due
-/// player is flushed once and rescheduled one interval out, and at most one
-/// player is flushed per sweep (SQL-flood throttle). The player stays in the
-/// world — this is a live save, not logout.
+/// Each sweep saves at most one player, so the database is not flooded.
 #[test]
 fn autosave_flushes_one_due_player_and_reschedules() {
     let (mut world, _db_tx, mut db_rx, _link_rx) = test_world();
@@ -338,9 +328,6 @@ fn autosave_flushes_one_due_player_and_reschedules() {
     );
 }
 
-/// Entering the world exchanges `CharInfo` with players in the surrounding
-/// regions (Java `spawnMe` → `World.addVisibleObject`) and with no one
-/// beyond them.
 #[test]
 fn enter_world_exchanges_char_info_with_nearby_players_only() {
     let (mut world, ..) = test_world();
@@ -350,8 +337,7 @@ fn enter_world_exchanges_char_info_with_nearby_players_only() {
 
     handle_enter_world(&mut world, 3);
 
-    // The nearby player learns about the newcomer — CharInfo then the paired
-    // RelationChanged (Java `sendInfo`), and nothing more.
+    // The nearby player gets `CharInfo` and then `RelationChanged`.
     let pkt = near_rx.try_recv().expect("nearby player must get CharInfo");
     assert_eq!(char_info_object_id(&pkt), 6003);
     let rc = near_rx
@@ -375,10 +361,8 @@ fn enter_world_exchanges_char_info_with_nearby_players_only() {
     assert_eq!(char_infos, vec![6001]);
 }
 
-/// Issue #68: a second login for an account already in game kicks the first
-/// client the way Java's `doKickPlayer` does — "logged in to two places",
-/// then the character is saved and leaves the world — so the new login loads
-/// the character as it was, not the last periodic save.
+/// The first client is told about the second login. Its character is saved before the
+/// second client loads it.
 #[test]
 fn a_kick_from_login_saves_and_removes_the_character() {
     let (mut world, mut db_rx, mut link_rx) = combat_test_world();
@@ -420,9 +404,8 @@ fn a_kick_from_login_saves_and_removes_the_character() {
     ));
 }
 
-/// The object id carried by a CT_0 `CharInfo`: opcode, x, y, z, vehicle id,
-/// then the object id (bytes 17..21). Shadows the shared helper in `mod.rs`,
-/// which still reads the Classic offset.
+/// The object id in a `CharInfo`. It follows the opcode, the position and the vehicle id
+/// (bytes 17 to 20).
 fn char_info_object_id(pkt: &[u8]) -> i32 {
     assert_eq!(pkt[0], server_packets::opcodes::CHAR_INFO);
     i32::from_le_bytes(pkt[17..21].try_into().unwrap())

@@ -1,18 +1,16 @@
-//! The Seven Signs priests (CT_0 `SignsPriest`, `DawnPriest`, `DuskPriest`):
-//! the Priests of Dawn and Dusk Priestesses in every town, and the three
-//! Mammon NPCs, which are plain `SignsPriest`s. They sign players up, take
-//! seal stones, sell the record, exchange stones and Ancient Adena and teleport
-//! to the hunting grounds, all through `SevenSigns <n> …` links.
+//! The priests of Dawn and Dusk in the towns, and the three Mammon NPCs. Players sign up
+//! with them, hand in seal stones, exchange stones and Ancient Adena, and teleport to the
+//! hunting grounds. The links are `SevenSigns <n> …`.
 
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::inventory;
-use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers;
+use crate::game_loop::helpers::send_npc_html;
 use crate::model::Player;
 use crate::model::npc::Npc;
 use crate::model::seven_signs::{
-    ANCIENT_ADENA, BLUE_SEAL_STONE, BLUE_STONE_POINTS, Cabal, GREEN_SEAL_STONE,
-    GREEN_STONE_POINTS, Period, RED_SEAL_STONE, RED_STONE_POINTS, Seal, stone_value,
+    ANCIENT_ADENA, BLUE_SEAL_STONE, BLUE_STONE_POINTS, Cabal, GREEN_SEAL_STONE, GREEN_STONE_POINTS,
+    Period, RED_SEAL_STONE, RED_STONE_POINTS, Seal, stone_value,
 };
 use crate::network::server_packets::{SmParam, sm_ids};
 use crate::world::World;
@@ -23,8 +21,7 @@ const RECORD_PRICE_ADENA: i64 = 500;
 /// The fewest Ancient Adena a winner's contribution reward can pay out.
 const MIN_CONTRIBUTION_REWARD: i64 = 3;
 
-/// The side a priest stands for. Java tests `this instanceof DawnPriest`, so
-/// the Mammon NPCs answer as Dusk.
+/// The side of a priest. The Mammon NPCs answer like those of Dusk.
 fn priest_side(world: &World, npc: i32) -> Option<Cabal> {
     let template = world.objects.get_component::<Npc>(&npc)?.template(world)?;
     match template.type_name.as_str() {
@@ -47,15 +44,13 @@ pub(crate) fn handles(world: &World, npc: i32) -> bool {
     priest_side(world, npc).is_some()
 }
 
-/// `DawnPriest.onBypassFeedback`'s `Chat` override: any `Chat` link reopens
-/// the landing page.
+/// Any `Chat` link of these priests shows their first page.
 pub(crate) fn handles_chat(world: &World, npc: i32) -> bool {
     is_dawn_or_dusk_priest(world, npc)
 }
 
-/// `DawnPriest.showChatWindow` / `DuskPriest.showChatWindow`: the landing
-/// page by the player's side, the period and the last winner. Returns false
-/// for any other NPC.
+/// Shows the first page of a priest, which depends on the player's side, the period and the
+/// last winner. Returns false for any other NPC.
 pub(crate) fn show_chat_window(world: &World, client_id: u32, player: i32, npc: i32) -> bool {
     if !is_dawn_or_dusk_priest(world, npc) {
         return false;
@@ -105,9 +100,8 @@ pub(crate) fn show_chat_window(world: &World, client_id: u32, player: i32, npc: 
     true
 }
 
-/// `SignsPriest.onBypassFeedback` for `SevenSignsDesc <n>` and
-/// `SevenSigns <n> …`. The argument positions follow Java's fixed
-/// `substring` offsets, so the links in the dist's pages parse the same way.
+/// Handles `SevenSignsDesc <n>` and `SevenSigns <n> …`. The arguments are read at fixed
+/// positions, because the links on the pages are written that way.
 pub(crate) fn npc_bypass(world: &mut World, client_id: u32, player: i32, npc: i32, command: &str) {
     let Some(side) = priest_side(world, npc) else {
         return;
@@ -168,8 +162,7 @@ struct Priest {
 }
 
 impl Priest {
-    /// Java `showChatWindow(player, value, suffix, false)`: `signs_<value>.htm`
-    /// or `signs_<value>_<suffix>.htm`.
+    /// Shows `signs_<value>.htm` or `signs_<value>_<suffix>.htm`.
     fn page(&self, world: &World, value: i32, suffix: Option<&str>) {
         let file = match suffix {
             Some(suffix) => format!("signs_{value}_{suffix}.htm"),
@@ -384,6 +377,9 @@ fn contribute_counted(world: &mut World, priest: &Priest, command: &str) {
     let Some(stone_id) = java_substring(command, 14, 18).and_then(parse_int) else {
         return;
     };
+    if refuses_stones(world, priest) {
+        return;
+    }
     let score = contribution_score(world, player);
     let Some(count) = java_substring(command, 19, command.len()).and_then(|s| parse_int(s.trim()))
     else {
@@ -422,6 +418,9 @@ fn contribute_counted(world: &mut World, priest: &Priest, command: &str) {
 /// in every stone that fits (4).
 fn contribute(world: &mut World, priest: &Priest, command: &str, value: i32) {
     let player = priest.player;
+    if refuses_stones(world, priest) {
+        return;
+    }
     let Some(stone_type) = java_substring(command, 13, command.len()).and_then(parse_int) else {
         return;
     };
@@ -473,7 +472,6 @@ fn contribute(world: &mut World, priest: &Priest, command: &str, value: i32) {
             }
             return;
         }
-        // Java throws building the page with no colour.
         _ => return,
     };
     let file = format!("signs_6_{}_contribute.htm", priest.side_name());
@@ -487,6 +485,16 @@ fn contribute(world: &mut World, priest: &Priest, command: &str, value: i32) {
         .replace("%stoneItemId%", &stone_id.to_string())
         .replace("%objectId%", &priest.npc.to_string());
     send_html(world, priest.client_id, priest.npc, &html);
+}
+
+/// Whether the priest takes no stones, because the player is not on the priest's side. The
+/// player sees a page about it.
+fn refuses_stones(world: &World, priest: &Priest) -> bool {
+    let is_on_this_side = world.seven_signs.player_cabal(priest.player) == priest.side;
+    if !is_on_this_side {
+        priest.side_page(world, 5, "_no");
+    }
+    !is_on_this_side
 }
 
 /// Destroy the stones of a contribution, red first, with a message for each
@@ -524,8 +532,6 @@ fn take_stones(world: &mut World, priest: &Priest, stones: &StoneCounts) -> bool
 fn credit_stones(world: &mut World, priest: &Priest, stones: &StoneCounts) {
     let player = priest.player;
     let max = world.cfg.feature.seven_signs_max_player_contribution as i64;
-    // A player who never signed up has no row: Java throws here, after the
-    // stones are gone.
     let Some(points) = world.seven_signs.add_stone_contribution(
         player,
         stones.blue,
@@ -571,7 +577,7 @@ fn collect_contribution_reward(world: &mut World, priest: &Priest) {
     if !state.is_seal_validation() || state.player_cabal(player) != state.leading_cabal() {
         return;
     }
-    // Java throws for a player with no row (a tie, and never signed up).
+    // The player never signed up.
     let Some(reward) = world.seven_signs.take_ancient_adena_reward(player) else {
         return;
     };
@@ -584,8 +590,8 @@ fn collect_contribution_reward(world: &mut World, priest: &Priest) {
     priest.side_page(world, 9, "_a");
 }
 
-/// `SevenSigns 11 <x> <y> <z> <cost>`: teleport for Ancient Adena. Like CT_0
-/// it trusts the coordinates and the price in the link.
+/// `SevenSigns 11 <x> <y> <z> <cost>`: teleports for Ancient Adena. The place and the price
+/// are taken from the link.
 fn teleport_to_hunting_ground(world: &mut World, priest: &Priest, command: &str) {
     let Some(tail) = java_substring(command, 14, command.len()) else {
         return;
@@ -664,7 +670,6 @@ fn offer_stone_exchange(world: &mut World, priest: &Priest, command: &str) {
             priest.side_page(world, 18, "");
             return;
         }
-        // Java throws building the page with no colour.
         _ => return,
     };
     let held = inventory::count_of(world, player, stone_id);
@@ -746,9 +751,6 @@ fn show_seal_status(world: &mut World, priest: &Priest) {
     send_html(world, priest.client_id, priest.npc, &html);
 }
 
-// --- parsing ---------------------------------------------------------------
-
-/// Java `String.substring(begin, end)`, `None` where Java would throw.
 fn java_substring(text: &str, begin: usize, end: usize) -> Option<&str> {
     if begin > end || end > text.len() {
         return None;
@@ -756,7 +758,7 @@ fn java_substring(text: &str, begin: usize, end: usize) -> Option<&str> {
     text.get(begin..end)
 }
 
-/// Java `Integer.parseInt`, which rejects surrounding spaces.
+/// Does not accept spaces around the number.
 fn parse_int(text: &str) -> Option<i32> {
     text.parse().ok()
 }
@@ -767,8 +769,7 @@ fn parse_value(command: &str) -> Option<i32> {
     java_substring(command, 11, end).and_then(|s| parse_int(s.trim()))
 }
 
-/// The side argument: at offset 14, else 13, else the second word. Java logs
-/// a warning and goes on with no side when all three fail.
+/// The side in a link. It can be at two positions or be the second word.
 fn parse_cabal(command: &str) -> Cabal {
     if command.len() <= 13 {
         return Cabal::None;
@@ -781,7 +782,6 @@ fn parse_cabal(command: &str) -> Cabal {
     id.map_or(Cabal::None, Cabal::from_id)
 }
 
-/// Java `getCabalShortName` as a page name, where no side reads "No Cabal".
 fn cabal_page_name(cabal: Cabal) -> &'static str {
     match cabal {
         Cabal::None => "No Cabal",
@@ -789,7 +789,6 @@ fn cabal_page_name(cabal: Cabal) -> &'static str {
     }
 }
 
-/// Java `getSealName(seal, true)`.
 fn short_seal_name(seal: Seal) -> &'static str {
     match seal {
         Seal::Avarice => "Avarice",
@@ -797,8 +796,6 @@ fn short_seal_name(seal: Seal) -> &'static str {
         Seal::Strife => "Strife",
     }
 }
-
-// --- player helpers --------------------------------------------------------
 
 fn class_level(world: &World, player: i32) -> i32 {
     let class_id = world
@@ -824,7 +821,7 @@ fn contribution_score(world: &World, player: i32) -> i64 {
         .map_or(0, |p| p.contribution_score)
 }
 
-/// Java's join check: 80% of the inventory slots, or of the weight limit.
+/// Whether the bag has reached 80 % of its slots or its weight.
 fn inventory_at_80_percent(world: &World, player: i32) -> bool {
     use crate::game_loop::stats::weight;
     use crate::model::inventory::Inventory;
@@ -850,8 +847,7 @@ fn send_sm(world: &World, player: i32, message: i16, params: &[SmParam]) {
     helpers::send_sm_to_player(world, player, message, params);
 }
 
-/// Java `Player.destroyItemByItemId`: all or nothing, with the "has
-/// disappeared" message when `announce` is set.
+/// Takes items from the player, all or none.
 fn destroy_items(
     world: &mut World,
     client_id: u32,
@@ -886,7 +882,6 @@ fn destroy_items(
     true
 }
 
-/// Java `Player.reduceAdena(…, true)`.
 fn reduce_adena(world: &mut World, client_id: u32, player: i32, count: i64) -> bool {
     if count <= 0 {
         return true;
@@ -904,7 +899,6 @@ fn reduce_adena(world: &mut World, client_id: u32, player: i32, count: i64) -> b
     true
 }
 
-/// Java `Player.addAncientAdena(…, true)`.
 fn give_ancient_adena(world: &mut World, player: i32, count: i64) {
     if count > 0 {
         give_silently(world, player, ANCIENT_ADENA, count);
@@ -917,7 +911,7 @@ fn give_ancient_adena(world: &mut World, player: i32, count: i64) {
     }
 }
 
-/// Java `Inventory.addItem`: the item and its inventory update, no message.
+/// Gives items without a message.
 fn give_silently(world: &mut World, player: i32, item_id: i32, count: i64) {
     if let Some(changes) = inventory::add_inventory_item_changes(world, player, item_id, count) {
         inventory::send_inventory_update(world, player, changes);
@@ -932,7 +926,6 @@ fn read_page(world: &World, player: i32, file: &str) -> Option<String> {
     )
 }
 
-/// Java `Npc.showChatWindow(player, filename)`.
 fn send_page(world: &World, client_id: u32, player: i32, npc: i32, file: &str) {
     let html = read_page(world, player, file)
         .unwrap_or_else(|| {

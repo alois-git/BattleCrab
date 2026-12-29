@@ -4,10 +4,9 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// Java `StatusUpdateType` client ids used so far (grow as more stats need to
-/// be pushed — regen, level-up, gear/buff changes, …).
+/// What a `StatusUpdate` can contain.
 pub mod status_update_type {
-    /// `StatusUpdateType.PVP_FLAG` — the purple-name flag value (0/1/2).
+    /// The state of the purple name: 0, 1 or 2.
     pub const PVP_FLAG: u8 = 0x1A;
     pub const CUR_HP: u8 = 0x09;
     pub const MAX_HP: u8 = 0x0A;
@@ -21,15 +20,12 @@ pub mod status_update_type {
     pub const KARMA: u8 = 0x1B;
 }
 
-/// Port of `serverpackets/StatusUpdate`. `updates` is a list of
-/// `(StatusUpdateType client id, value)` pairs, in the order Java's
-/// `LinkedHashMap` would iterate (insertion order). `isVisible`/caster id
-/// (used to tell nearby players who's responsible for the change) are scoped
-/// to "not visible" — self-only updates, no known-list broadcast yet (G7).
+/// New values for a creature (0x0E), such as its HP. `updates` has the kind of each value
+/// and the value itself.
 pub fn status_update(object_id: i32, updates: &[(u8, i32)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::STATUS_UPDATE);
-    // CT_0 `StatusUpdate`: object id, count, then `(int id, int value)`.
+    // The object id, the number of values, and then each kind and value as 32-bit numbers.
     w.write_i32(object_id);
     w.write_i32(updates.len() as i32);
     for &(kind, value) in updates {
@@ -39,12 +35,8 @@ pub fn status_update(object_id: i32, updates: &[(u8, i32)]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/RelationChanged` in its single-relation `SEND_ONE`
-/// form (`new RelationChanged(playable, relation, autoAttackable)`): tells one
-/// viewer how `object_id` relates to it now — the purple-flag/attackable state
-/// under the target's name. `relation` is the party/clan/war bitmask (0 in a
-/// world with no clans/parties yet); `karma` is the karma value and
-/// `pvp_flag` the 0/1/2 flag byte.
+/// Tells a player how another one now relates to them (0xCE): flagged, with karma,
+/// attackable. `relation` is a bit mask for party, clan and war. `pvp_flag` is 0, 1 or 2.
 pub fn relation_changed(
     object_id: i32,
     relation: i32,
@@ -53,8 +45,6 @@ pub fn relation_changed(
     pvp_flag: u8,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    // CT_0 `RelationChanged`: five ints — object, relation, auto-attackable,
-    // karma, pvp flag.
     w.write_u8(opcodes::RELATION_CHANGED);
     w.write_i32(object_id);
     w.write_i32(relation);

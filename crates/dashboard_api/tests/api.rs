@@ -1,9 +1,4 @@
-//! End-to-end tests over the real axum stack and the real schema.
-//!
-//! The schema comes from the migrations, so these tests exercise exactly the
-//! column names, nullability and indexes the live database has — including the
-//! partial unique index that is the only thing stopping two master accounts
-//! from sharing an address.
+//! Tests the whole API with the real tables, which the migrations create.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -21,7 +16,7 @@ use sql::{TestPool, q, scalar};
 
 fn test_config() -> DashboardConfig {
     DashboardConfig {
-        // No status channel in tests — the probe reports offline.
+        // The tests have no status channel, so the servers count as offline.
         status_channel_address: String::new(),
         // No poller in tests; monitor tests attach one explicitly.
         monitor_targets: String::new(),
@@ -76,8 +71,8 @@ async fn test_app() -> (axum::Router, TestPool) {
     (dashboard_api::app(state), pool)
 }
 
-/// `test_app`, but with `/server/status` pointed at `channel` (a `host:port`
-/// running something that speaks the login server's status line).
+/// Like `test_app`, but `/server/status` asks the status channel at `channel`
+/// (`host:port`).
 async fn test_app_with_status_channel(channel: &str) -> (axum::Router, TestPool) {
     let pool = TestPool::migrated().await;
     let db: DatabaseConnection = pool.db.clone();
@@ -102,8 +97,7 @@ async fn fake_status_channel(line: &'static str) -> String {
     addr
 }
 
-/// Adds a game account under a master address — the row the dashboard will
-/// create in a later milestone, and the only thing `characters` can hang off.
+/// Adds a game account under the address of a master account.
 async fn add_game_account(pool: &TestPool, email: &str, login: &str) {
     q(
         "INSERT INTO accounts (login, password, email, is_verified, lastactive, \"accessLevel\")
@@ -151,13 +145,9 @@ fn post_with_cookie(path: &str, cookie: &str, body: serde_json::Value) -> Reques
     )
 }
 
-/// Registers a master account, confirms its address, and returns the session
-/// cookie.
-///
-/// Game-account creation is gated on a confirmed address, so the interesting
-/// state for these tests is "verified", not "just registered". The column is
-/// set directly rather than through the link — the link itself has its own test
-/// (`a_master_account_starts_unverified_and_the_link_verifies_it`).
+/// Registers a master account, marks its address as verified, and returns the session
+/// cookie. Only a verified account can create game accounts. The verification link has its
+/// own test.
 async fn verified_master(pool: &TestPool, app: &axum::Router, email: &str) -> String {
     let registered = app
         .clone()
@@ -178,9 +168,8 @@ async fn verified_master(pool: &TestPool, app: &axum::Router, email: &str) -> St
     session_cookie(&registered)
 }
 
-/// A verified master promoted to admin the only way that exists: a direct
-/// `accessLevel` write, as an operator with DB access would do it. There is
-/// deliberately no API path to reach this state.
+/// A verified master account with admin rights. The rights are written to the database,
+/// because the API cannot grant them.
 async fn admin_master(pool: &TestPool, app: &axum::Router, email: &str) -> String {
     let cookie = verified_master(pool, app, email).await;
     q("UPDATE accounts SET \"accessLevel\" = 100 WHERE login IS NULL AND email = ?")
@@ -232,13 +221,9 @@ async fn register_stores_the_hash_the_game_client_expects() {
         .unwrap();
     assert_eq!(response.status(), StatusCode::CREATED);
 
-    // This is the acceptance test for the whole design: the stored value must be
-    // Base64(SHA1(pw)), exactly as the login server writes it — the game
-    // accounts created under this master reuse the hash, so a mismatch here
-    // produces accounts the real client cannot log into.
-    //
-    // `login` must be NULL and the address stored lowercased: that pair is what
-    // marks the row a master account rather than something the game can see.
+    // The stored password must be Base64(SHA1(pw)), or the game client cannot log in to the
+    // game accounts that reuse it. A master account has no `login`, and its address is in
+    // lowercase.
     let (login, email, password, is_verified): (Option<String>, String, String, Option<i32>) =
         q("SELECT login, email, password, is_verified FROM accounts")
             .fetch_one(&pool)
@@ -254,9 +239,8 @@ async fn register_stores_the_hash_the_game_client_expects() {
 async fn a_game_account_cannot_sign_into_the_dashboard() {
     let (app, pool) = test_app().await;
 
-    // A game account carrying the same address as a master must never satisfy
-    // the dashboard login — otherwise a leaked sub-account password would open
-    // the owner's dashboard.
+    // A game account can have the same address as a master account. Its password must not
+    // open the dashboard, because whoever knows it would get everything of the owner.
     q(
         "INSERT INTO accounts (login, password, email, is_verified, lastactive, \"accessLevel\")
          VALUES ('alice', ?, 'alice@example.com', NULL, 0, 0)",
@@ -500,8 +484,8 @@ async fn character_items_split_by_location_with_worn_gear_first() {
     .execute(&pool)
     .await
     .unwrap();
-    // A worn weapon, adena in the bag, and a warehoused stack — plus another
-    // character's row that must not bleed in.
+    // A weapon that is worn, adena in the bag, items in the warehouse, and an item of
+    // another character, which must not appear.
     q(
         "INSERT INTO items (owner_id, object_id, item_id, count, enchant_level, loc, loc_data, mana_left, time) VALUES
          (1, 101, 57, 25000, 0, 'INVENTORY', 0, -1, 0),
@@ -536,8 +520,8 @@ async fn character_items_split_by_location_with_worn_gear_first() {
     assert_eq!(inventory[1]["count"], 25000);
     assert_eq!(inventory[1]["equipped"], false);
     assert_eq!(inventory[1]["slot"], serde_json::Value::Null);
-    // Tests run without a datapack (GameDataDir is empty), so enrichment
-    // falls back to placeholders rather than dropping rows.
+    // The tests have no item files (`GameDataDir` is empty), so the items get placeholder
+    // names.
     assert_eq!(inventory[1]["name"], "Item 57");
     assert_eq!(inventory[1]["type"], "Unknown");
 
@@ -559,8 +543,8 @@ async fn character_items_of_someone_elses_character_are_not_found() {
     .await
     .unwrap();
 
-    // 404 for a character that exists but is someone else's, and 404 for one
-    // that does not exist at all — indistinguishable on purpose.
+    // The answer is 404 for a character of someone else and for one that does not exist, so
+    // nobody can tell the difference.
     for name in ["NotYours", "NoSuchChar"] {
         let response = app
             .clone()
@@ -591,10 +575,7 @@ async fn a_game_account_is_created_under_the_masters_address() {
     assert_eq!(created.status(), StatusCode::CREATED);
     assert_eq!(body_json(created).await["login"], "alice1");
 
-    // The whole ownership model is "same address, non-null login, NULL
-    // is_verified". Each part is load-bearing: the address is the only link
-    // back to the master, the login is what the game matches on, and a
-    // non-NULL is_verified would make this row look like a second identity.
+    // A game account has the address of its master account, a login, and no `is_verified`.
     let (login, email, password, is_verified): (String, String, String, Option<i64>) =
         q("SELECT login, email, password, is_verified FROM accounts WHERE login IS NOT NULL")
             .fetch_one(&pool)
@@ -647,7 +628,7 @@ async fn a_dashboard_created_game_account_cannot_sign_into_the_dashboard() {
 async fn an_unverified_master_cannot_create_game_accounts() {
     let (app, _pool) = test_app().await;
 
-    // Registered but never confirmed — the address may belong to someone else.
+    // Registered but not confirmed, so the address may belong to someone else.
     let registered = app
         .clone()
         .oneshot(post(
@@ -687,8 +668,8 @@ async fn creating_a_game_account_requires_a_session() {
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }
 
-/// A taken login must be refused rather than reassigned — an UPDATE-shaped bug
-/// here would let anyone take over an existing account by "creating" it.
+/// A login that exists must be refused. Otherwise anyone could take over an account by
+/// "creating" it.
 #[tokio::test]
 async fn a_login_taken_by_another_master_is_refused_and_left_untouched() {
     let (app, pool) = test_app().await;
@@ -892,8 +873,7 @@ async fn duplicate_registration_is_rejected() {
         .unwrap();
     assert_eq!(first.status(), StatusCode::CREATED);
 
-    // Same address in different case must still collide — addresses are
-    // normalized, and the partial unique index is case-insensitive to match.
+    // Upper and lower case do not matter in an address, so this is the same one.
     let second = app
         .oneshot(post(
             "/api/v1/auth/register",
@@ -1035,8 +1015,8 @@ async fn changing_the_password_invalidates_the_old_session() {
         .unwrap();
     assert_eq!(changed.status(), StatusCode::NO_CONTENT);
 
-    // The old cookie signed over the old hash — it must be dead now. This is
-    // the design's only session-revocation mechanism (DASHBOARD.md §5.3).
+    // The old cookie must not work any more. Changing the password is the only way to end
+    // all sessions (DASHBOARD.md §5.3).
     let after = app
         .oneshot(get_with_cookie("/api/v1/auth/me", &old_cookie))
         .await
@@ -1122,11 +1102,8 @@ async fn unknown_api_routes_404_instead_of_returning_the_spa() {
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
 }
 
-/// **A crashed server leaves `characters.online` set, and that must not read as
-/// players being online.** This endpoint used to answer straight from that
-/// column with a hard-coded `online: true`, so a dead server kept reporting a
-/// population. With no status channel reachable, the honest answer is offline
-/// and zero — the rows below say otherwise and are ignored.
+/// After a crash `characters.online` stays set. Without a status channel the server is
+/// offline and has no players, whatever the table says.
 #[tokio::test]
 async fn server_status_ignores_stale_online_rows_when_the_server_is_unreachable() {
     let (app, pool) = test_app().await; // no status channel configured
@@ -1156,8 +1133,7 @@ async fn server_status_ignores_stale_online_rows_when_the_server_is_unreachable(
     );
 }
 
-/// The whole point of the channel: status comes from the **live** login server,
-/// so the count is right even though the database says nothing useful.
+/// The status comes from the login server and not from the database.
 #[tokio::test]
 async fn server_status_reports_what_the_status_channel_says() {
     let channel = fake_status_channel(
@@ -1201,14 +1177,8 @@ async fn server_status_survives_a_dead_status_channel() {
     assert_eq!(body_json(response).await["online"], false);
 }
 
-// ---------------------------------------------------------------------------
-// CORS
-//
-// The SPA calls this API from another origin (battlecrab.com ->
-// api.battlecrab.com). Credentialed CORS fails closed and silently — the
-// browser just reports a network error — so these assert the exact headers a
-// browser requires rather than trusting the layer's defaults.
-// ---------------------------------------------------------------------------
+// Requests from the website on another origin. The browser only reports a network error
+// when a header is wrong, so these tests check the exact headers.
 
 const SITE: &str = "https://battlecrab.com";
 
@@ -1243,8 +1213,7 @@ async fn preflight_from_the_site_is_allowed_with_credentials() {
         "preflight must not fail: {}",
         response.status()
     );
-    // Must echo the exact origin — "*" is rejected by browsers when credentials
-    // are involved.
+    // The exact origin is needed, because browsers refuse "*" together with cookies.
     assert_eq!(
         headers.get(header::ACCESS_CONTROL_ALLOW_ORIGIN).unwrap(),
         SITE
@@ -1257,8 +1226,8 @@ async fn preflight_from_the_site_is_allowed_with_credentials() {
         "true"
     );
 
-    // X-Requested-With must be allowed or every mutation is blocked by the
-    // CSRF gate it exists to satisfy.
+    // The website sends `X-Requested-With` with every change. If the browser may not send
+    // it, nothing can be changed.
     let allowed = headers
         .get(header::ACCESS_CONTROL_ALLOW_HEADERS)
         .unwrap()
@@ -1435,12 +1404,8 @@ async fn foreign_and_lookalike_origins_are_refused_over_http_layer() {
     }
 }
 
-/// The link-preview card has to be reachable at the exact, unhashed URL that
-/// `index.html` advertises in `og:image` — a crawler follows that URL and
-/// nothing else.
-///
-/// Skips when the SPA has not been built, matching the frontend tests: a plain
-/// `cargo test` should not require a `bun run build` first.
+/// The preview image must be at exactly the address that `index.html` gives in `og:image`.
+/// The test is skipped when the website has not been built.
 #[tokio::test]
 async fn the_link_preview_image_is_served_at_a_stable_url() {
     let dist = concat!(
@@ -1484,8 +1449,7 @@ async fn the_link_preview_image_is_served_at_a_stable_url() {
     );
 
     let body = response.into_body().collect().await.unwrap().to_bytes();
-    // JPEG magic — proves a real image came back rather than the SPA fallback,
-    // which would be a 200 full of HTML.
+    // The first bytes of a JPEG. The website itself would also answer 200, but with HTML.
     assert_eq!(
         &body[..2],
         &[0xff, 0xd8],
@@ -1493,19 +1457,15 @@ async fn the_link_preview_image_is_served_at_a_stable_url() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Admin (DASHBOARD.md §16)
-//
-// The two properties everything below defends: the /admin surface is closed to
-// ordinary sessions, and no admin action can ever move an access level upward.
-// ---------------------------------------------------------------------------
+// The admin API (DASHBOARD.md §16). Normal accounts cannot use it, and no admin action can
+// raise an access level.
 
 #[tokio::test]
 async fn admin_routes_are_closed_to_ordinary_accounts() {
     let (app, pool) = test_app().await;
     let cookie = verified_master(&pool, &app, "player@example.com").await;
 
-    // Authenticated but not an admin: 403, not 401 — the session is fine.
+    // Logged in but not an admin, so the answer is 403 and not 401.
     let response = app
         .clone()
         .oneshot(get_with_cookie("/api/v1/admin/accounts", &cookie))
@@ -1721,8 +1681,7 @@ async fn the_admin_api_never_raises_an_access_level() {
     );
 }
 
-/// Equal admins cannot ban each other, and an admin cannot ban themself —
-/// which would otherwise be the quickest way to lock everyone out.
+/// Two admins of the same level cannot ban each other, and no admin can ban themself.
 #[tokio::test]
 async fn an_admin_cannot_touch_a_peer_or_themself() {
     let (app, pool) = test_app().await;
@@ -1773,8 +1732,8 @@ async fn a_banned_master_cannot_log_in_and_its_open_sessions_die() {
         .unwrap();
     assert_eq!(banned.status(), StatusCode::NO_CONTENT);
 
-    // The session that was already open dies on its next request — the account
-    // is re-read every time, which is what stands in for revocable sessions.
+    // The open session ends at its next request, because the account is read again each
+    // time.
     let me = app
         .clone()
         .oneshot(get_with_cookie("/api/v1/auth/me", &alice))
@@ -1782,8 +1741,7 @@ async fn a_banned_master_cannot_log_in_and_its_open_sessions_die() {
         .unwrap();
     assert_eq!(me.status(), StatusCode::UNAUTHORIZED);
 
-    // A fresh login with the *correct* password says "suspended" — after the
-    // password check, so it is not an enumeration oracle.
+    // Only somebody with the right password is told that the account is banned.
     let login = app
         .oneshot(post(
             "/api/v1/auth/login",
@@ -1837,7 +1795,8 @@ async fn an_admin_resets_a_game_account_password() {
         "must be the game's own hash or the client cannot use it"
     );
 
-    // Masters have no admin password reset — recovery must prove inbox control.
+    // An admin cannot reset the password of a master account. The owner must use the link
+    // in the mail.
     let master = app
         .oneshot(post_with_cookie(
             "/api/v1/admin/accounts/admin%40example.com/password",
@@ -1887,8 +1846,8 @@ async fn an_admin_can_force_verify_a_master() {
     assert_eq!(is_verified, Some(1));
 }
 
-/// Rows the login server auto-created carry no master email, so the master
-/// list can never reach them — the game-account search is their only way in.
+/// Accounts that the login server created itself have no master account, so only this
+/// search finds them.
 #[tokio::test]
 async fn game_account_search_reaches_masterless_rows() {
     let (app, pool) = test_app().await;
@@ -2005,8 +1964,8 @@ async fn an_admin_creates_a_gm_game_account_at_their_own_level() {
         .unwrap();
     assert_eq!(created.status(), StatusCode::CREATED);
 
-    // The new row copies the actor's accessLevel — that is the whole point —
-    // and lands under the actor's own master address.
+    // The new account has the same `accessLevel` as the admin and belongs to the admin's
+    // master account.
     let (level, email): (i32, String) =
         q("SELECT \"accessLevel\", email FROM accounts WHERE login = 'gmalt'")
             .fetch_one(&pool)
@@ -2055,9 +2014,8 @@ async fn an_admin_creates_a_gm_game_account_at_their_own_level() {
 // Turnstile captcha
 // ---------------------------------------------------------------------------
 
-/// Stand-in for Cloudflare's siteverify: answers every request with JSON
-/// chosen by the token in the form body — `good-token` verifies, anything else
-/// is rejected. Returns the URL to point `TurnstileVerifier::for_tests` at.
+/// Stands in for Cloudflare. It accepts the token `good-token` and refuses all others.
+/// Returns the address for `TurnstileVerifier::for_tests`.
 async fn fake_siteverify() -> String {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -2190,8 +2148,7 @@ async fn register_demands_a_captcha_when_the_verifier_is_enabled() {
 
 #[tokio::test]
 async fn forgot_password_works_without_a_captcha_when_disabled() {
-    // The plain 202 contract, captcha unconfigured — the default deployment
-    // shape for local dev, and a guard that the gate really is a no-op.
+    // Without a captcha, as on a developer's machine, the answer is always 202.
     let (app, pool) = test_app().await;
     verified_master(&pool, &app, "alice@example.com").await;
 
@@ -2223,8 +2180,7 @@ async fn forgot_password_requires_a_captcha_and_is_rate_limited() {
         "captcha_required"
     );
 
-    // With a valid token the answer is 202 whether or not the account exists —
-    // the captcha must not become an enumeration oracle.
+    // With a valid captcha the answer is 202, whether or not the account exists.
     for _ in 0..5 {
         let accepted = app
             .clone()
@@ -2340,9 +2296,8 @@ async fn throttled_login_demands_then_accepts_a_captcha() {
 
 #[tokio::test]
 async fn the_cf_header_separates_rate_limit_buckets() {
-    // Captcha disabled — this exercises the client-ip fix on its own. The
-    // register budget is 5/hour per IP; behind the tunnel every request used
-    // to look like 127.0.0.1 and share one bucket.
+    // Each address can register 5 accounts per hour. Behind the tunnel all requests come
+    // from 127.0.0.1, so the real address must be used. There is no captcha here.
     let (app, _pool) = test_app().await;
 
     for i in 0..5 {
@@ -2594,7 +2549,8 @@ async fn clients_are_merged_across_servers_and_a_bad_target_is_reported() {
     ]
     .concat();
     let (game, game_requests) = fake_monitor_channel(game_body).await;
-    // Ports swapped in MonitorTargets: the "login" port answers as the game.
+    // The ports in `MonitorTargets` are swapped, so the login port answers as the game
+    // server.
     let (swapped, _) = fake_monitor_channel(client_line("game_server", 9, "lobby", None)).await;
     let (app, pool, _monitor) = test_app_with_monitor(&format!(
         "game_server={game},login_server={swapped},other=127.0.0.1:1"
@@ -2803,7 +2759,8 @@ async fn ip_bans_are_listed_edited_and_lifted() {
         .unwrap();
     assert_eq!(list.status(), StatusCode::FORBIDDEN);
 
-    // No monitor: the ban still lands, and says nobody could be disconnected.
+    // Without a monitor channel the ban still works, and the answer says that nobody could
+    // be disconnected.
     let created = body_json(
         app.clone()
             .oneshot(post_with_cookie(
@@ -2951,7 +2908,7 @@ async fn series_rejects_unknown_services_and_metrics() {
 
 #[tokio::test]
 async fn a_target_answering_as_another_service_is_refused_not_stored() {
-    // Ports swapped in MonitorTargets: the "login" port is the game server.
+    // The ports in `MonitorTargets` are swapped, so the login port is the game server.
     let (addr, _) = fake_monitor_channel(monitor_line("game_server", 5000, 1, 1)).await;
     let (_app, _pool, monitor) = test_app_with_monitor(&format!("login_server={addr}")).await;
     let target =
@@ -2974,7 +2931,7 @@ async fn a_target_answering_as_another_service_is_refused_not_stored() {
 // Log search (docs/MONITORING.md §6)
 // ---------------------------------------------------------------------------
 
-/// A scratch datapack root, removed on drop.
+/// A temporary data folder, removed on drop.
 struct ScratchRoot(std::path::PathBuf);
 
 impl ScratchRoot {
@@ -3250,7 +3207,6 @@ async fn admins_list_streams_and_page_through_a_search() {
 async fn a_server_that_is_down_is_named_not_mistaken_for_one_without_logs() {
     let root = ScratchRoot::new("logs-down");
     write_game_log(&root);
-    // Nothing listens on port 1.
     let (app, pool, _) = test_app_with_logs_at(&root, 2, "game_server=127.0.0.1:1").await;
     let admin = admin_master(&pool, &app, "admin@example.com").await;
 
@@ -3377,7 +3333,7 @@ async fn search_refuses_unknown_services_streams_and_bad_patterns() {
 async fn logs_from_a_target_answering_as_another_service_are_refused() {
     let root = ScratchRoot::new("logs-swapped");
     write_game_log(&root);
-    // Ports swapped in MonitorTargets: the "login" port is the game server.
+    // The ports in `MonitorTargets` are swapped, so the login port is the game server.
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(commons::monitor::serve(

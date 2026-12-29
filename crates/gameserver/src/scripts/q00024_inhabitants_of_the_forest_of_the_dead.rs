@@ -1,5 +1,4 @@
-//! Inhabitants of the Forest of the Dead (24) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00024_InhabitantsOfTheForestOfTheDead/Q00024_InhabitantsOfTheForestOfTheDead.java`.
+//! Quest 24: Inhabitants of the Forest of the Dead.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -19,7 +18,6 @@ const MOBS: [i32; 8] = [
     21566, // SKULL_ANIMATOR
     21567, // BONE_SLAYER
 ];
-/// `addAggroRangeEnterId(25332)`.
 const AGGRO_NPC: i32 = 25332;
 
 // Items
@@ -67,7 +65,14 @@ impl QuestScript for Q00024InhabitantsOfTheForestOfTheDead {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[FLOWER, SILVER_CROSS, BROKEN_SILVER_CROSS, LETTER, HAIRPIN, TOTEM]
+        &[
+            FLOWER,
+            SILVER_CROSS,
+            BROKEN_SILVER_CROSS,
+            LETTER,
+            HAIRPIN,
+            TOTEM,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -266,9 +271,7 @@ impl QuestScript for Q00024InhabitantsOfTheForestOfTheDead {
     }
 
     fn on_aggro_range_enter(&self, ctx: &mut QuestCtx) {
-        // Java's `isPet` branch (`npc.getAttackByList().remove(player.getSummon())`)
-        // never runs here: the aggro scan notifies players only, never a summon.
-        // There is no attack-by list apart from the hate list.
+        // Only players are noticed here, never a summon.
         if ctx.has_qs() && ctx.quest_items_count(SILVER_CROSS) > 0 {
             ctx.take_items(SILVER_CROSS, -1);
             ctx.give_items(BROKEN_SILVER_CROSS, 1);
@@ -278,7 +281,11 @@ impl QuestScript for Q00024InhabitantsOfTheForestOfTheDead {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if ctx.has_qs() && ctx.is_cond(9) && ctx.in_party_range(ctx.player, true) && ctx.roll(100) < 10 {
+        if ctx.has_qs()
+            && ctx.is_cond(9)
+            && ctx.in_party_range(ctx.player, true)
+            && ctx.roll(100) < 10
+        {
             ctx.give_items(TOTEM, 1);
             ctx.set_cond(10, true);
         }

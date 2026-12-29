@@ -9,10 +9,7 @@ use crate::model::stats::StatModifierType;
 use std::collections::BTreeSet;
 use std::collections::HashMap;
 
-/// `Skill.getName()` — `<skill name="…">` is parsed and kept per id, for
-/// the messages that quote a skill back to the player. The name lives on
-/// the `<skill>` element, so it must answer for every level of the skill,
-/// not just level 1.
+/// All levels of a skill share its name.
 #[test]
 fn skill_names_load_from_the_dist() {
     let sd = dist::skills();
@@ -24,10 +21,8 @@ fn skill_names_load_from_the_dist() {
     assert!(sd.get(1177, 6).is_none(), "sanity: and 6 does not");
     assert_eq!(sd.name(1177), Some("Wind Strike"));
 
-    // **CT_0 ships 12 skills declaring `name=""`** (`stats/skills/*.xml`). They are stored as
-    // "no name" rather than as an empty string, so a caller can choose its
-    // own fallback instead of printing Java's literal "…casting ." Pinned
-    // as a census: if this moves, the datapack changed, not the parser.
+    // Twelve skills have an empty name. It is stored as no name, so the caller can choose
+    // what to show.
     let mut nameless: Vec<i32> = sd
         .skills
         .keys()
@@ -45,13 +40,8 @@ fn skill_names_load_from_the_dist() {
     );
 }
 
-/// Skill-enchant sub-levels against the real dist. CT_0 Interlude numbers
-/// the two enchant routes `101–130` and `141–170` (Classic used `1001+`,
-/// `2001+`, …). Sonic Storm 7 at level 28 (`00000-00099.xml`): route 1
-/// declares an enchanted `EnergyDamage` whose power climbs in bands
-/// (`{457 + subIndex·4}` on 101–103, `{470 + subIndex·4}` on 104–112, …,
-/// `581` at 130, `subIndex` counting from each band's own start — CT_0
-/// `SkillData.parseValues`); route 2 only re-prices `mpConsume`.
+/// Enchanting Sonic Storm (7) at level 28. The first route raises the power of its damage,
+/// and the rows cover a few steps each. The second route only changes the MP cost.
 #[test]
 fn skill_enchant_sublevels_resolve() {
     let sd = dist::skills();
@@ -91,10 +81,7 @@ fn skill_enchant_sublevels_resolve() {
     assert_eq!(energy_powers(base), vec![457.0]);
     assert_eq!(base.magic_level, 74);
 
-    // `EnergyDamage` is not one of the effects CT_0 lets an enchanted row
-    // *replace* (`hasMatchingEnchantedEffectOverride`: Summon, SummonCubic,
-    // StatModify only), so the generic row stays alongside the enchanted one
-    // — Java builds both.
+    // `EnergyDamage` is not replaced by the enchanted row, so the skill has both effects.
     for (sub, power, magic_level) in [
         (101, 461.0, 76),
         (103, 469.0, 76),
@@ -114,12 +101,9 @@ fn skill_enchant_sublevels_resolve() {
     );
     assert!(sd.get_enchanted(7, 28, 131).is_none(), "no +31");
 
-    // A skill-FIELD route and the StatModify replacement: Ultimate Defense
-    // 110 level 2 (`00100-00199.xml`). Route 1 extends `abnormalTime`
-    // (30 → {29 + subIndex} … {48 + subIndex}: 30 at +1, 52 at +30) and
-    // re-declares the pDef/mDef/cancelVuln `StatModify`s with their final
-    // values — which **replace** the generic rows of the same stat instead
-    // of stacking on them (CT_0 `SkillData.isMatchingEnchantedEffectReplacement`).
+    // Enchanting Ultimate Defense (110) at level 2. The first route raises the duration
+    // from 30 to 52 seconds. Its `StatModify` effects replace the normal ones with the same
+    // stat instead of being added to them.
     assert_eq!(sd.enchant_routes(110, 2), &[(101, 130), (141, 170)]);
     let ud = sd.get(110, 2).expect("Ultimate Defense 2");
     assert_eq!(ud.abnormal_time, 30);
@@ -155,25 +139,17 @@ fn skill_enchant_sublevels_resolve() {
             "the generic cancelVuln is replaced, not doubled"
         );
     }
-    // The skill-enchant cost table is CT_0's `EnchantSkillTreeData.xml` +
-    // `EnchantSkillGroups.xml`, pinned by `enchant_skill_tree_data`'s test.
 }
 
-/// Regression guard: the real dist XMLs are `<list>`-rooted, which the
-/// original parser mis-indexed (it tracked the root on the tag stack and
-/// loaded 0 skills). Every value below is read off CT_0's
-/// `stats/skills/*.xml` and pins how the parser represents it.
+/// Loads the real skill files and checks some well-known skills.
 #[test]
 fn loads_real_dist_files() {
     use crate::model::skill::effect_flag;
     use skill::effects::SkillEffect as E;
     let sd = dist::skills();
-    // CT_0 ships 2694 `<skill>` elements in `stats/skills/*.xml` whose
-    // `toLevel`s sum to 15311, plus 6 single-level skills in
-    // `stats/skills/custom/` (`CustomSkillsLoad = True`, CT_0 `SkillData.load`).
     assert_eq!(sd.skills.len(), 15_311 + 6, "every CT_0 skill level");
 
-    // Wind Strike 1177 — the canonical probe. CT_0 writes `TARGET`.
+    // Wind Strike (1177).
     let ws = sd.get(1177, 1).expect("Wind Strike lvl 1");
     assert_eq!(ws.target_type, skill::target::TargetType::Target);
     assert_eq!(ws.cast_range, 600);
@@ -184,9 +160,8 @@ fn loads_real_dist_files() {
     );
     assert_eq!(ws.reuse_key(), 1177);
 
-    // CT_0's `MagicalDamage` / `PhysicalDamage` read the skill-level
-    // `<power>` (build/ct0.rs): Prominence 1230 lvl 28 is a plain 108-power
-    // nuke; Power Strike 3 lvl 1 is 25 power with a critical chance of 15 %.
+    // The power belongs to the skill. Prominence (1230) has a power of 108 at level 28.
+    // Power Strike (3) has 25 at level 1, with a critical chance of 15 %.
     assert!(matches!(
         sd.get(1230, 28).expect("Prominence lvl 28").effects.as_slice(),
         [E::MagicalAttack { power }] if *power == 108.0
@@ -197,9 +172,7 @@ fn loads_real_dist_files() {
             if *power == 25.0 && *p_atk_mod == 1.0 && *p_def_mod == 1.0 && *critical_chance == 15.0
     ));
 
-    // Slow 1160: a single-target bad skill — a -30 % speed debuff on all
-    // four move stats — and the landing-rate inputs (`activateRate` 80,
-    // `lvlBonusRate` 2).
+    // Slow (1160) lowers all four move speeds by 30 %.
     let slow = sd.get(1160, 1).expect("Slow lvl 1");
     assert!(slow.affect_scope == skill::target::AffectScope::Single && slow.is_bad());
     assert_eq!((slow.activate_rate, slow.lvl_bonus_rate), (80, 2));
@@ -212,8 +185,7 @@ fn loads_real_dist_files() {
     let sonic_storm = sd.get(7, 1).expect("Sonic Storm lvl 1");
     assert!(sonic_storm.affect_scope != skill::target::AffectScope::Single);
 
-    // Tempest 1176 — the reference AoE nuke: RANGE scope, NOT_FRIEND, a
-    // 200-unit sweep and a 5-12 target cap.
+    // Tempest (1176) hits up to 5 to 12 enemies within 200 units.
     let tempest = sd.get(1176, 1).expect("Tempest lvl 1");
     assert_eq!(tempest.affect_scope, skill::target::AffectScope::Range);
     assert_eq!(
@@ -222,15 +194,14 @@ fn loads_real_dist_files() {
     );
     assert_eq!(tempest.affect_range, 200);
     assert_eq!(tempest.affect_limit, (5, 12));
-    // `getAffectLimit()` is `min + Rnd.get(max)`, so "5-12" yields 5..=16.
+    // The limit is `min + random(max)`, so "5-12" gives 5 to 16.
     assert_eq!(tempest.affect_limit(|_| 0), 5);
     assert_eq!(tempest.affect_limit(|bound| bound - 1), 16);
     assert_eq!(sonic_storm.affect_range, 150);
     assert_eq!(sonic_storm.affect_limit, (5, 12));
 
-    // Geometric scopes. Sonic Buster 9 is the reference FAN (radius 200,
-    // 180°); Frintezza's Daemon Charge 5015 carries `0;0;400;380`. A skill
-    // with no `<fanRange>` parses to all zeroes.
+    // Sonic Buster (9) hits a fan of 180° up to 200 units away, and Daemon Charge (5015) of
+    // Frintezza has `0;0;400;380`. All values are 0 without `<fanRange>`.
     let sonic_buster = sd.get(9, 1).expect("Sonic Buster lvl 1");
     assert_eq!(sonic_buster.affect_scope, skill::target::AffectScope::Fan);
     assert_eq!(sonic_buster.fan_range, [0, 0, 200, 180]);
@@ -244,8 +215,7 @@ fn loads_real_dist_files() {
     );
     assert_eq!(tempest.fan_range, [0; 4]);
 
-    // Over-hit: CT_0 `Skill` reads `<overHit>` as a **skill** field (64
-    // skills); Classic put it on the damage effect.
+    // 64 skills can over-hit.
     assert_eq!(
         sd.skills
             .values()
@@ -262,7 +232,7 @@ fn loads_real_dist_files() {
     assert!(!sd.get(7, 1).expect("Sonic Storm").over_hit);
     assert!(!sd.get(1068, 1).expect("Might").over_hit, "a buff does not");
 
-    // Polearm Mastery 216 raises ATTACK_COUNT_MAX to 5, gated on a polearm.
+    // Polearm Mastery (216) lets a pole hit up to 5 targets.
     let mastery = sd.get(216, 1).expect("Polearm Mastery lvl 1");
     assert!(
         mastery
@@ -296,9 +266,9 @@ fn loads_real_dist_files() {
         Some(7)
     );
 
-    // The CC family: Seal of Silence 1246 silences (magic only); Shield
-    // Slam 353 is the physical twin; Mystic Immunity 1411 blocks incoming
-    // debuffs; Horror 65 makes the target flee; Trick 11 cancels the target.
+    // Seal of Silence (1246) blocks magic skills, Shield Slam (353) blocks physical skills,
+    // Mystic Immunity (1411) blocks new debuffs, Horror (65) makes the target run away, and
+    // Trick (11) makes it lose its target.
     assert_eq!(
         sd.get(1246, 1).expect("Seal of Silence").effect_flags(),
         effect_flag::MUTED
@@ -311,7 +281,6 @@ fn loads_real_dist_files() {
         sd.get(1411, 1).expect("Mystic Immunity").effect_flags() & effect_flag::DEBUFF_BLOCK,
         effect_flag::DEBUFF_BLOCK
     );
-    // CT_0 Horror is a `Fear` effect, whose `getEffectFlags` is `FEAR`.
     assert_eq!(
         sd.get(65, 1).expect("Horror").effect_flags(),
         effect_flag::FEAR
@@ -328,7 +297,6 @@ fn loads_real_dist_files() {
         0
     );
 
-    // Noblesse Blessing 1323 — its only effect is the flag the death path reads.
     let bless = sd.get(1323, 1).expect("Noblesse Blessing");
     assert!(matches!(bless.effects.as_slice(), [E::NoblesseBless]));
     assert_eq!(bless.effect_flags(), effect_flag::NOBLESS_BLESSING);
@@ -336,8 +304,7 @@ fn loads_real_dist_files() {
         !bless.stay_after_death,
         "the blessing itself is what death consumes"
     );
-    // `<stayAfterDeath>true` — only the Grade (4267) and Weight (4270)
-    // Penalty skills on CT_0. Might 1068 is untagged.
+    // Only the penalties for grade (4267) and weight (4270) stay after death.
     assert!(sd.get(4267, 1).expect("Grade Penalty").stay_after_death);
     assert!(sd.get(4270, 1).expect("Weight Penalty").stay_after_death);
     assert!(!sd.get(1068, 1).expect("Might").stay_after_death);
@@ -364,7 +331,7 @@ fn loads_real_dist_files() {
     assert_eq!(silent_move.operate_type, skill::target::OperateType::Toggle);
     assert!(matches!(silent_move.effects.first(), Some(E::SilentMove)));
 
-    // Braveheart 440 grants a flat +1000 CP (CT_0 `CpHeal`).
+    // Braveheart (440) gives 1000 CP.
     assert!(matches!(
         sd.get(440, 1).expect("Braveheart").effects.as_slice(),
         [E::Cp { amount, percent: false }] if *amount == 1000.0
@@ -396,7 +363,7 @@ fn loads_real_dist_files() {
     assert_eq!(
         (resist.mode, resist.amount),
         (StatModifierType::Diff, -30.0),
-        "CT_0 `calcEffectSuccess` reads debuffVuln as a percent: `1 + vuln / 100`"
+        "`calcEffectSuccess` reads debuffVuln as a percent: `1 + vuln / 100`"
     );
     // Ultimate Defense 110 resists *dispel* (`cancelVuln` -60).
     assert!(
@@ -407,12 +374,11 @@ fn loads_real_dist_files() {
             .any(|m| m.stat == Stat::ResistDispelBuff && m.amount == -60.0)
     );
 
-    // Prophecy of Water 1355: CT_0 keeps the Prophecies exclusive through a
-    // shared `MULTI_BUFF` abnormal type, not a `BlockAbnormalSlot` list.
+    // Only one Prophecy can be active, because they share the abnormal type `MULTI_BUFF`.
     let prophecy = sd.get(1355, 1).expect("Prophecy of Water lvl 1");
     assert_eq!(prophecy.abnormal_type, "MULTI_BUFF");
 
-    // Warrior Bane 1350 / Mass Warrior Bane 1344 — probabilistic dispel.
+    // Warrior Bane (1350) and Mass Warrior Bane (1344) remove buffs with a certain chance.
     match sd.get(1350, 1).expect("Warrior Bane").effects.as_slice() {
         [E::DispelBySlotProbability { dispel, rate }] => {
             assert_eq!(*rate, 80, "single-target Bane is 80%");
@@ -428,7 +394,6 @@ fn loads_real_dist_files() {
         [E::DispelBySlotProbability { rate: 40, .. }]
     ));
 
-    // Shield Stun 92 / Arrest 402 — the crowd-control pair.
     let shield_stun = sd.get(92, 1).expect("Shield Stun lvl 1");
     assert_eq!(shield_stun.effect_flags(), effect_flag::BLOCK_ACTIONS);
     assert_eq!(shield_stun.abnormal_type, "STUN");
@@ -452,12 +417,12 @@ fn loads_real_dist_files() {
     );
     assert_eq!(thunder_storm.affect_range, 150);
     assert_eq!(thunder_storm.effect_flags(), effect_flag::BLOCK_ACTIONS);
-    // No `<activateRate>` → -1 (always lands); no `<affectLimit>` → uncapped.
+    // Without `<activateRate>` the skill always works (-1), and without `<affectLimit>` the
+    // number of targets has no limit.
     let might = sd.get(1068, 1).expect("Might lvl 1");
     assert_eq!(might.activate_rate, -1);
     assert_eq!(might.affect_limit(|_| 0), 0);
 
-    // Heal 1011 lvl 3: CT_0 writes the `power` param (67).
     assert!(matches!(
         sd.get(1011, 3).expect("Heal lvl 3").effects.as_slice(),
         [E::Heal { power }] if *power == 67.0
@@ -542,7 +507,7 @@ fn loads_real_dist_files() {
         }]
     ));
 
-    // Quiver of Arrow: Grade A 323 — a `RestorationRandom` skill.
+    // Quiver of Arrow: Grade A (323) gives a random number of arrows.
     match sd
         .get(323, 1)
         .expect("Quiver of Arrow lvl 1")
@@ -587,7 +552,6 @@ fn loads_real_dist_files() {
         );
     }
 
-    // Spoil 254: CT_0 targets `TARGET`, `magicLevel` 10.
     let spoil = sd.get(254, 1).expect("Spoil lvl 1");
     assert_eq!(spoil.target_type, skill::target::TargetType::Target);
     assert_eq!(spoil.magic_level, 10);
@@ -617,8 +581,8 @@ fn loads_real_dist_files() {
         [E::OpenRecipeBook { dwarven: true }]
     ));
 
-    // Bless Shield 1243 (`rShld` PER +30) and Death Whisper 1242
-    // (`critDmg` PER +30 → CRITICAL_DAMAGE, not the DIFF sibling).
+    // Bless Shield (1243) raises the block rate by 30 %, and Death Whisper (1242) raises
+    // critical damage by 30 %, not by 30 points.
     assert!(matches!(
         sd.get(1243, 1).expect("Bless Shield").effects.as_slice(),
         [E::StatModifier(m)] if m.stat == Stat::ShieldDefenceRate && m.mode == StatModifierType::Per && m.amount == 30.0
@@ -628,8 +592,6 @@ fn loads_real_dist_files() {
         [E::StatModifier(m)] if m.stat == Stat::CriticalDamage && m.mode == StatModifierType::Per && m.amount == 30.0
     ));
 
-    // Mental Shield 1035 and Resist Shock 1259 carry a `DefenceTrait`;
-    // Vampiric Rage 1268 is CT_0's `StatModify absorbDam` 6.
     let mental_shield = sd.get(1035, 1).expect("Mental Shield lvl 1");
     assert!(matches!(
         mental_shield.effects.as_slice(),
@@ -646,9 +608,7 @@ fn loads_real_dist_files() {
     ));
 }
 
-/// A trimmed Wind Strike (1177): per-level `targetType` and
-/// `power`, scalar `isMagic`/`castRange`, per-level
-/// `effectPoint` — the exact shapes in `01100-01199.xml`.
+/// A shortened Wind Strike (1177), with values for each level and values for all levels.
 #[test]
 fn parses_wind_strike_shaped_skill() {
     let xml = r#"
@@ -710,9 +670,7 @@ fn parses_wind_strike_shaped_skill() {
     );
 }
 
-/// A Heal-shaped effect parses to `SkillEffect::Heal`; a stat-modifier
-/// effect still lands in `StatModifier` with `<amount>`; an unregistered
-/// effect name is dropped without dropping the skill.
+/// An effect with an unknown name is left out, but the skill stays.
 #[test]
 fn parses_heal_stat_and_unknown_effects() {
     let xml = r#"
@@ -747,12 +705,8 @@ fn parses_heal_stat_and_unknown_effects() {
     ));
 }
 
-/// G19 hate-manipulation effects — real dist shapes: `GetAgro` is a
-/// self-closing no-param tag (Aggression 28, paired with `TargetMe`,
-/// which stays unported — no locked-target UI concept on this port);
-/// `AddHate` reads `power`; `DeleteHate`/`DeleteHateOfMe` read `chance`.
-/// Before this arm all four fell through to `EFFECT_REGISTRY`, weren't
-/// found, and were silently dropped.
+/// Effects that change whom a monster attacks. `GetAgro` has no parameters, `AddHate` has a
+/// power, and the other two have a chance.
 #[test]
 fn hate_effects_parse_getagro_addhate_deletehate() {
     let xml = r#"
@@ -797,11 +751,8 @@ fn hate_effects_parse_getagro_addhate_deletehate() {
     parse_str(xml, &mut out);
 
     let aggression = out.skills.get(&(28, 1)).expect("Aggression parsed");
-    // G34 S4: `TargetMe` is ported now, so Aggression keeps **both** its
-    // effects — the playable-side target lock and the monster-side hate
-    // grab. They are not alternatives: Java runs `TargetMe` only for
-    // playables and `GetAgro` only for attackables, so one skill needs the
-    // pair to taunt both kinds of target.
+    // Aggression has two effects. `TargetMe` makes players target the caster, and `GetAgro`
+    // makes monsters attack the caster.
     assert!(
         matches!(
             aggression.effects.as_slice(),
@@ -839,12 +790,8 @@ fn hate_effects_parse_getagro_addhate_deletehate() {
     );
 }
 
-/// G19 `DispelByCategory` — the "Cancel" family, real dist shapes:
-/// Cancellation (`BUFF`/25/5) and Cleanse (`DEBUFF`/100/10, no `<slot>`
-/// exercised here since Cancellation already covers the explicit-BUFF
-/// path — Cleanse's own tag is DEBUFF). Before this arm the effect fell
-/// through to `EFFECT_REGISTRY`, wasn't found, and these skills stripped
-/// nothing.
+/// Cancellation removes up to 5 buffs with a chance of 25 %. Cleanse removes up to 10
+/// debuffs and always works.
 #[test]
 fn dispel_by_category_parses_slot_rate_max() {
     let xml = r#"
@@ -903,9 +850,8 @@ fn dispel_by_category_parses_slot_rate_max() {
     );
 }
 
-/// `EnableModifySkillDuration`/`SkillDurationList`: an ordinary-level buff in
-/// the list has its `abnormalTime` replaced, a toggle in the list is exempt,
-/// and a skill absent from the list is untouched (Java `Skill` constructor).
+/// `SkillDurationList` replaces the duration of a buff. Toggles and skills that are not in
+/// the list stay as they are.
 #[test]
 fn skill_duration_list_overrides_abnormal_time() {
     let xml = r#"
@@ -970,10 +916,8 @@ fn skill_duration_list_overrides_abnormal_time() {
     );
 }
 
-/// **Every `abnormalVisualEffect` name the dist's own skills use resolves.**
-/// The table is generated from CT_0's `AbnormalVisualEffect` enum in full, so
-/// a name the datapack uses never parses into nothing. `NONE` sets no bit
-/// and is skipped (CT_0's skills spell it out explicitly).
+/// Every visual effect that the skill files name is known, except `NONE`, which shows
+/// nothing.
 #[test]
 fn every_datapack_abnormal_visual_name_resolves() {
     use crate::model::skill::abnormal::abnormal_visual_index;
@@ -999,12 +943,9 @@ fn every_datapack_abnormal_visual_name_resolves() {
             }
         }
     }
-    // CT_0 `stats/skills` names 18 distinct visuals besides NONE (filtered
-    // above): BIG_BODY … ULTIMATE_DEFENCE.
-    assert_eq!(names.len(), 18, "CT_0's abnormal visuals: {names:?}");
+    assert_eq!(names.len(), 18, "abnormal visuals: {names:?}");
     assert!(names.contains("ULTIMATE_DEFENCE") && names.contains("FLOATING_ROOT"));
-    // `NONE` (Holy Blade 196, …) is CT_0 `AbnormalVisualEffect.NONE`, mask
-    // `0x0`: it draws nothing, so it must *not* resolve to a visual index.
+    // `NONE` shows nothing, so it has no index.
     assert_eq!(abnormal_visual_index("NONE"), None);
     assert!(
         dist::skills()
@@ -1021,16 +962,14 @@ fn every_datapack_abnormal_visual_name_resolves() {
         unresolved.is_empty(),
         "every name the dist skills use must resolve, missing: {unresolved:?}"
     );
-    // Spot-check indices into CT_0's enum order, across the normal and
-    // special masks.
+    // Some indexes from the normal and the special effects.
     assert_eq!(abnormal_visual_index("STUN"), Some(7));
     assert_eq!(abnormal_visual_index("BIG_BODY"), Some(17));
     assert_eq!(abnormal_visual_index("INVINCIBILITY"), Some(34));
 }
 
-/// `SkillOperateType.isFlyType()`: the DA family are active casts that carry
-/// a rush, DA2/DA4/DA5 are additionally continuous, and an ordinary active
-/// carries none.
+/// The DA types move the caster. DA2, DA4 and DA5 also last for some time. A normal active
+/// skill does not move the caster.
 #[test]
 fn rush_operate_types_are_castable_and_carry_a_fly() {
     let xml = r#"
@@ -1093,8 +1032,7 @@ fn rush_operate_types_are_castable_and_carry_a_fly() {
     );
 }
 
-/// `SkillOperateType.isToggle()` is `T || TG || AU`; the two variants are the
-/// not-broadcastable ones, and `isNecessaryToggle` is read off its own tag.
+/// `T`, `TG` and `AU` are all toggles. Whether a toggle is necessary has its own tag.
 #[test]
 fn toggle_variants_parse_as_toggles() {
     let xml = r#"

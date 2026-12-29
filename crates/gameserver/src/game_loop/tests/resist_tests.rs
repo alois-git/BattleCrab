@@ -1,4 +1,4 @@
-//! Abnormal resistance, blocking and probabilistic dispel (G19).
+//! Resistance to debuffs, blocked debuffs, and dispels with a chance.
 
 use super::*;
 use crate::game_loop::abnormal::has_buff;
@@ -9,8 +9,7 @@ use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
 use crate::model::skill::target::{AffectObject, AffectScope, OperateType, TargetType};
 use crate::model::stats::{Stat, StatModifierType};
 
-/// A stand-in attacker with no `AttackTraits` of its own — these tests are
-/// about the *defence* side, and Java's `getAttackTrait` identity is 1.0.
+/// An attacker without traits. These tests are about the defender.
 const ATTACKER_NO_TRAITS: i32 = 2999;
 const CASTER: i32 = 2001;
 const VICTIM: i32 = 2002;
@@ -65,10 +64,8 @@ fn base_skill(id: i32, effects: Vec<SkillEffect>) -> Skill {
 // Debuff resistance
 // ---------------------------------------------------------------------------
 
-/// `ResistAbnormalByCategory` pumps a **multiplier** on incoming debuff chance:
-/// a negative amount makes you resistant, a positive one vulnerable. This is
-/// the parse-level guarantee that the PER mode is forced (a DIFF read would
-/// make Guts' `-50` mean "-50 percentage points" instead of "×0.5").
+/// A negative amount makes debuffs less likely. −50 means half the chance, not 50
+/// percentage points less.
 #[test]
 fn resist_buff_pumps_a_multiplier() {
     let (mut world, _db, _l) = cast_test_world();
@@ -93,9 +90,7 @@ fn resist_buff_pumps_a_multiplier() {
     assert!((mul - 0.5).abs() < 1e-9, "-50 PER → x0.5, got {mul}");
 }
 
-/// A trait resistance (`calcGeneralTraitBonus`) reaches the CT_0 landing
-/// formula: the same debuff is half as likely to land on a resistant target,
-/// and the clamp is applied *after* the multiply.
+/// The limits for the chance are applied after the resistance.
 #[test]
 fn resist_multiplier_lowers_the_landing_rate() {
     use crate::model::formulas::land_rate::{EffectSuccess, LandRateBounds, calc_effect_land_rate};
@@ -143,10 +138,7 @@ fn resist_multiplier_lowers_the_landing_rate() {
 
 fn seed_dispel_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db, l) = cast_test_world();
-    // Two dispellable buffs plus one that is not on the list. The two must
-    // carry *distinct* abnormal types — same-type buffs replace each other via
-    // the abnormal stacking rules, which would mask what the dispel did.
-    // Both types below are on the real Warrior Bane list.
+    // The two buffs need different abnormal types, or the second would replace the first.
     for (id, abnormal) in [
         (9421, "SPEED_UP"),
         (9422, "IMPROVE_SPEED_AVOID_UP"),
@@ -225,16 +217,8 @@ fn a_dispel_by_type_rolls_for_each_buff() {
     assert!(has_buff(&world, VICTIM, 9422));
 }
 
-// ---------------------------------------------------------------------------
-// Trait resistances (G16 sweep) — `DefenceTrait` vs a debuff's `<trait>`
-// ---------------------------------------------------------------------------
-
-/// **Stun Resistance actually resists stuns now.** The dist pairs a debuff's
-/// `<trait>` (304 skills declare `SHOCK`) with `DefenceTrait`'s per-trait
-/// percentages; before this the buff landed icon-only and changed nothing.
-///
-/// Levels 1..4 of Stun Resistance (1259) grant 15/20/30/40 %, and the bonus is
-/// Java's `max(1.0 - defence, 0.05)` multiplier on the landing chance.
+/// Stun Resistance (1259) gives 15, 20, 30 and 40 % at levels 1 to 4. The chance of the
+/// debuff is multiplied by `max(1.0 − defence, 0.05)`.
 #[test]
 fn stun_resistance_lowers_a_shock_debuffs_land_rate() {
     use crate::game_loop::skills::effects::{
@@ -276,9 +260,8 @@ fn stun_resistance_lowers_a_shock_debuffs_land_rate() {
     );
 }
 
-/// Two resistance buffs **stack additively** (Java `mergeDefenceTrait` sums),
-/// and a value of 100+ in the XML is not "100 % resist" but outright
-/// invulnerability — which is a different code path, and returns 0.
+/// Two resistances add up. A value of 100 or more in the data means full immunity, and the
+/// bonus is then 0.
 #[test]
 fn defence_traits_stack_and_100_means_invulnerable() {
     use crate::game_loop::skills::effects::{
@@ -316,12 +299,8 @@ fn defence_traits_stack_and_100_means_invulnerable() {
     );
 }
 
-/// Only Java's **group 3** traits are resisted *through the landing roll*. A
-/// weapon-type trait (group 1) passes through at 1.0 here, and so does the
-/// `*_WEAKNESS` family (group 2) unless the attacker carries the matching
-/// `AttackTrait`. Both groups do bite elsewhere — the damage formulas read them
-/// through `calcWeaponTraitBonus`/`calcWeaknessBonus` — this is only about the
-/// landing roll.
+/// Only resistance traits (group 3) change the chance of a debuff. Weapon traits (group 1)
+/// do not. Weakness traits (group 2) count only if the attacker has the matching trait.
 #[test]
 fn only_the_resistable_trait_group_is_scaled() {
     use crate::game_loop::skills::effects::{calc_general_trait_bonus, merge_defence_traits};
@@ -358,8 +337,7 @@ fn only_the_resistable_trait_group_is_scaled() {
         1.0
     );
 
-    // …but **invulnerability** is tested before the group switch, so it does
-    // reach a group-2 trait. Java's clause order, not an accident.
+    // Full immunity is checked first, so it also works for a weakness trait.
     merge_defence_traits(
         &mut world,
         3001,
@@ -378,8 +356,6 @@ fn only_the_resistable_trait_group_is_scaled() {
     );
 }
 
-/// The dist parse: Stun Resistance's real XML yields a `SHOCK` `DefenceTrait`
-/// whose value is the percentage over 100, per level.
 #[test]
 fn stun_resistance_parses_its_per_level_percentages() {
     use crate::model::skill::traits::TraitType;
@@ -400,11 +376,7 @@ fn stun_resistance_parses_its_per_level_percentages() {
     assert_eq!(stun.trait_type, TraitType::Shock);
 }
 
-/// End to end: casting a `DefenceTrait` buff **installs** the resistance and
-/// letting it expire **takes it back**. Java does this in
-/// `DefenceTrait.onStart`/`onExit` (`mergeDefenceTrait` / `removeDefenceTrait`),
-/// and the buff carries no stat modifier of its own — so it also has to survive
-/// the empty-effects guard that drops icon-only buffs.
+/// The buff has no stat of its own, but it must not be dropped as an empty buff.
 #[test]
 fn a_defence_trait_buff_installs_and_removes_its_resistance() {
     use crate::game_loop::skills::effects::calc_general_trait_bonus;

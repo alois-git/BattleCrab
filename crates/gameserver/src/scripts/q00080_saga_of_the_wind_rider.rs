@@ -1,6 +1,6 @@
-//! Saga of the Wind Rider (80) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00080_SagaOfTheWindRider/Q00080_SagaOfTheWindRider.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 80: Saga of the Wind Rider.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00080_SagaOfTheWindRider",
         description: "Saga of the Wind Rider",
         html_dir: "quests/Q00080_SagaOfTheWindRider",
-        npc: [31603, 31624, 31284, 31615, 31612, 31646, 31648, 31652, 31654, 31655, 31659, 31616],
-        items: [7080, 7517, 7081, 7495, 7278, 7309, 7340, 7371, 7402, 7433, 7103, 0],
+        npc: [
+            31603, 31624, 31284, 31615, 31612, 31646, 31648, 31652, 31654, 31655, 31659, 31616,
+        ],
+        items: [
+            7080, 7517, 7081, 7495, 7278, 7309, 7340, 7371, 7402, 7433, 7103, 0,
+        ],
         mob: [27300, 27229, 27303],
         guardian: 27215,
         class_id: 101,

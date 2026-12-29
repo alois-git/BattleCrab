@@ -1,7 +1,8 @@
-//! Tests of the CT_0 village quests Q264–Q299. Same patterns as
-//! `ct0_q222_q263.rs`: real bypasses, pages compared with the shipped files.
+//! Tests of the village quests (264 to 299).
 
-use super::ct0_q222_q263::{event_page, give, kill_with, quest_rows, set_level, set_race, setup, talk_page};
+use super::ct0_q222_q263::{
+    event_page, give, kill_with, quest_rows, set_level, set_race, setup, talk_page,
+};
 use super::*;
 
 const ELF: i32 = 1;
@@ -23,13 +24,21 @@ fn done(world: &World, quest: &str) -> bool {
 #[test]
 fn q00264_keen_claws() {
     const Q: &str = "Q00264_KeenClaws";
-    let (mut w, mut rx, n) = setup(2, &items([1367], &[4633, 5140, 735, 737, 734, 35]), &[30136]);
+    let (mut w, mut rx, n) = setup(
+        2,
+        &items([1367], &[4633, 5140, 735, 737, 734, 35]),
+        &[30136],
+    );
     talk_page!(w, rx, n[0], Q, "30136-01.htm");
     set_level(&mut w, 3);
     talk_page!(w, rx, n[0], Q, "30136-02.htm");
     event_page!(w, rx, n[0], Q, "30136-03.htm", "30136-03.htm");
     kill_with(&mut w, 20003, &[0]);
-    assert_eq!(item_count(&w, PLAYER, 1367), 0, "a goblin has claws half of the time");
+    assert_eq!(
+        item_count(&w, PLAYER, 1367),
+        0,
+        "a goblin has claws half of the time"
+    );
     kill_with(&mut w, 20003, &[1, 0]);
     assert_eq!(item_count(&w, PLAYER, 1367), 2, "2 or 4 from a goblin");
     kill_with(&mut w, 20456, &[4]);
@@ -40,7 +49,11 @@ fn q00264_keen_claws() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     w.force_rolls([0]);
     talk_page!(w, rx, n[0], Q, "30136-05.htm");
-    assert_eq!((item_count(&w, PLAYER, 4633), item_count(&w, PLAYER, 1367)), (1, 0), "the red soul crystal");
+    assert_eq!(
+        (item_count(&w, PLAYER, 4633), item_count(&w, PLAYER, 1367)),
+        (1, 0),
+        "the red soul crystal"
+    );
     assert!(done(&w, Q));
 }
 
@@ -69,7 +82,11 @@ fn q00265_bonds_of_slavery() {
 #[test]
 fn q00266_pleas_of_pixies() {
     const Q: &str = "Q00266_PleasOfPixies";
-    let (mut w, mut rx, n) = setup(3, &items([1334], &[1336, 1337, 1338, 1339, 3032, 2176, 1061, 1060]), &[31852]);
+    let (mut w, mut rx, n) = setup(
+        3,
+        &items([1334], &[1336, 1337, 1338, 1339, 3032, 2176, 1061, 1060]),
+        &[31852],
+    );
     talk_page!(w, rx, n[0], Q, "31852-00.htm");
     set_race(&mut w, ELF);
     talk_page!(w, rx, n[0], Q, "31852-02.htm");
@@ -85,7 +102,11 @@ fn q00266_pleas_of_pixies() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     w.force_rolls([1]);
     talk_page!(w, rx, n[0], Q, "31852-05.htm");
-    assert_eq!([1337, 3032].map(|item| item_count(&w, PLAYER, item)), [1, 1], "an emerald and a recipe");
+    assert_eq!(
+        [1337, 3032].map(|item| item_count(&w, PLAYER, item)),
+        [1, 1],
+        "an emerald and a recipe"
+    );
     assert!(done(&w, Q));
 }
 
@@ -100,7 +121,10 @@ fn q00267_wrath_of_verdure() {
     kill_with(&mut w, 20325, &[0]);
     kill_with(&mut w, 20325, &[1]);
     talk_page!(w, rx, n[0], Q, "31853-05.htm");
-    assert_eq!((item_count(&w, PLAYER, 1340), item_count(&w, PLAYER, 1335)), (1, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1340), item_count(&w, PLAYER, 1335)),
+        (1, 0)
+    );
     event_page!(w, rx, n[0], Q, "31853-06.htm", "31853-06.htm");
     assert!(done(&w, Q));
 }
@@ -120,7 +144,11 @@ fn q00271_proof_of_valor() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     w.force_rolls([9]);
     talk_page!(w, rx, n[0], Q, "30577-05.htm");
-    assert_eq!(item_count(&w, PLAYER, 1507), 1, "10%: the Necklace of Valor");
+    assert_eq!(
+        item_count(&w, PLAYER, 1507),
+        1,
+        "10%: the Necklace of Valor"
+    );
     talk_page!(w, rx, n[0], Q, "30577-06.htm");
 }
 
@@ -146,7 +174,10 @@ fn q00273_invaders_of_the_holy_land() {
     event_page!(w, rx, n[0], Q, "30566-03.htm", "30566-03.htm");
     kill_with(&mut w, 20311, &[90]);
     kill_with(&mut w, 20311, &[91]);
-    assert_eq!((item_count(&w, PLAYER, 1475), item_count(&w, PLAYER, 1476)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1475), item_count(&w, PLAYER, 1476)),
+        (1, 1)
+    );
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, n[0], Q, "30566-06.htm");
     assert_eq!(adena_of(&w, PLAYER) - adena, 13);
@@ -164,7 +195,11 @@ fn q00274_skirmish_with_the_werewolves() {
     talk_page!(w, rx, n[0], Q, "30569-02.htm");
     event_page!(w, rx, n[0], Q, "30569-03.htm", "30569-03.htm");
     kill_with(&mut w, 20363, &[5]);
-    assert_eq!((item_count(&w, PLAYER, 1477), item_count(&w, PLAYER, 1501)), (1, 1), "head and a 6% totem");
+    assert_eq!(
+        (item_count(&w, PLAYER, 1477), item_count(&w, PLAYER, 1501)),
+        (1, 1),
+        "head and a 6% totem"
+    );
     give(&mut w, 1477, 38);
     kill_with(&mut w, 20364, &[6]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
@@ -182,13 +217,19 @@ fn q00275_dark_winged_spies() {
     talk_page!(w, rx, n[0], Q, "30567-02.htm");
     event_page!(w, rx, n[0], Q, "30567-03.htm", "30567-03.htm");
     kill_with(&mut w, 20316, &[0]);
-    assert!(npcs_of(&mut w, 27043).is_empty(), "no tracker under 11 fangs");
+    assert!(
+        npcs_of(&mut w, 27043).is_empty(),
+        "no tracker under 11 fangs"
+    );
     give(&mut w, 1478, 19);
     kill_with(&mut w, 20316, &[9]);
     assert_eq!(npcs_of(&mut w, 27043).len(), 1, "a Varangka Tracker");
     assert_eq!(item_count(&w, PLAYER, 1479), 1);
     kill_with(&mut w, 27043, &[]);
-    assert_eq!((item_count(&w, PLAYER, 1478), item_count(&w, PLAYER, 1479)), (26, 0));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1478), item_count(&w, PLAYER, 1479)),
+        (26, 0)
+    );
     give(&mut w, 1478, 43);
     kill_with(&mut w, 20316, &[50]);
     talk_page!(w, rx, n[0], Q, "30567-05.htm");
@@ -207,33 +248,61 @@ fn q00276_totem_of_the_hestui() {
     assert_eq!(item_count(&w, PLAYER, 1480), 1);
     give(&mut w, 1480, 38);
     kill_with(&mut w, 20479, &[1]);
-    assert_eq!(npcs_of(&mut w, 27044).len(), 1, "39 parasites and a 2% roll");
+    assert_eq!(
+        npcs_of(&mut w, 27044).len(),
+        1,
+        "39 parasites and a 2% roll"
+    );
     assert_eq!(item_count(&w, PLAYER, 1480), 0);
     kill_with(&mut w, 27044, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     talk_page!(w, rx, n[0], Q, "30571-05.htm");
-    assert_eq!((item_count(&w, PLAYER, 1500), item_count(&w, PLAYER, 29)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1500), item_count(&w, PLAYER, 29)),
+        (1, 1)
+    );
 }
 
-/// Q277 and Q297 share a shape; CT_0's Q277 does not register its starstone.
+/// The two quests work the same way, but the starstone of quest 277 is not registered as a
+/// quest item.
 #[test]
 fn q00277_and_q00297_gatekeepers() {
     for (q, npc, golem, stone, reward, page) in [
-        ("Q00277_GatekeepersOffering", 30576, 20333, 1572, 1658, "30576"),
+        (
+            "Q00277_GatekeepersOffering",
+            30576,
+            20333,
+            1572,
+            1658,
+            "30576",
+        ),
         ("Q00297_GatekeepersFavor", 30540, 20521, 1573, 1659, "30540"),
     ] {
         let (mut w, mut rx, n) = setup(14, &items([stone], &[reward]), &[npc]);
         talk_page!(w, rx, n[0], q, &format!("{page}-01.htm"));
         set_level(&mut w, 15);
         talk_page!(w, rx, n[0], q, &format!("{page}-02.htm"));
-        event_page!(w, rx, n[0], q, &format!("{page}-03.htm"), &format!("{page}-03.htm"));
+        event_page!(
+            w,
+            rx,
+            n[0],
+            q,
+            &format!("{page}-03.htm"),
+            &format!("{page}-03.htm")
+        );
         kill_with(&mut w, golem, &[1]);
         assert_eq!(item_count(&w, PLAYER, stone), 0);
         give(&mut w, stone, 19);
         kill_with(&mut w, golem, &[0]);
         assert_eq!(quest_cond(&w, PLAYER, q), Some(2));
         talk_page!(w, rx, n[0], q, &format!("{page}-05.htm"));
-        assert_eq!((item_count(&w, PLAYER, reward), item_count(&w, PLAYER, stone)), (2, 0));
+        assert_eq!(
+            (
+                item_count(&w, PLAYER, reward),
+                item_count(&w, PLAYER, stone)
+            ),
+            (2, 0)
+        );
     }
 }
 
@@ -247,23 +316,37 @@ fn q00291_revenge_of_the_redbonnet() {
     kill_with(&mut w, 20317, &[]);
     w.force_rolls([46]);
     talk_page!(w, rx, n[0], Q, "30553-05.htm");
-    assert_eq!((item_count(&w, PLAYER, 736), item_count(&w, PLAYER, 1505)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 736), item_count(&w, PLAYER, 1505)),
+        (1, 1)
+    );
 }
 
 #[test]
 fn q00292_brigands_sweep() {
     const Q: &str = "Q00292_BrigandsSweep";
-    let (mut w, mut rx, n) = setup(5, &items([1483, 1484, 1485, 1486, 1487], &[]), &[30532, 30533]);
+    let (mut w, mut rx, n) = setup(
+        5,
+        &items([1483, 1484, 1485, 1486, 1487], &[]),
+        &[30532, 30533],
+    );
     let (spiron, balanki) = (n[0], n[1]);
     set_race(&mut w, DWARF);
     talk_page!(w, rx, spiron, Q, "30532-02.htm");
     event_page!(w, rx, spiron, Q, "30532-03.htm", "30532-03.htm");
     kill_with(&mut w, 20322, &[6]);
     kill_with(&mut w, 20323, &[9]);
-    assert_eq!((item_count(&w, PLAYER, 1483), item_count(&w, PLAYER, 1484)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1483), item_count(&w, PLAYER, 1484)),
+        (1, 1)
+    );
     give(&mut w, 1486, 2);
     kill_with(&mut w, 20322, &[5]);
-    assert_eq!((item_count(&w, PLAYER, 1486), item_count(&w, PLAYER, 1487)), (0, 1), "3 memos make the contract");
+    assert_eq!(
+        (item_count(&w, PLAYER, 1486), item_count(&w, PLAYER, 1487)),
+        (0, 1),
+        "3 memos make the contract"
+    );
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, spiron, Q, "30532-10.htm");
@@ -276,7 +359,11 @@ fn q00292_brigands_sweep() {
     give(&mut w, 1487, 1);
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, spiron, Q, "30532-10.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 1120, "the contract alone is paid too");
+    assert_eq!(
+        adena_of(&w, PLAYER) - adena,
+        1120,
+        "the contract alone is paid too"
+    );
     event_page!(w, rx, spiron, Q, "30532-06.htm", "30532-06.htm");
     assert!(done(&w, Q));
 }
@@ -292,7 +379,10 @@ fn q00293_the_hidden_veins() {
     kill_with(&mut w, 20446, &[51]);
     kill_with(&mut w, 20446, &[4]);
     kill_with(&mut w, 20446, &[50]);
-    assert_eq!((item_count(&w, PLAYER, 1488), item_count(&w, PLAYER, 1489)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1488), item_count(&w, PLAYER, 1489)),
+        (1, 1)
+    );
     talk_page!(w, rx, chinchirin, Q, "30539-01.htm");
     event_page!(w, rx, chinchirin, Q, "30539-02.htm", "30539-02.htm");
     give(&mut w, 1489, 3);
@@ -301,14 +391,22 @@ fn q00293_the_hidden_veins() {
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, filaur, Q, "30535-09.htm");
     assert_eq!(adena_of(&w, PLAYER) - adena, 505);
-    for (ores, maps, page) in [(9, 1, "30535-09.htm"), (10, 10, "30535-09.htm"), (0, 10, "30535-08.htm")] {
+    for (ores, maps, page) in [
+        (9, 1, "30535-09.htm"),
+        (10, 10, "30535-09.htm"),
+        (0, 10, "30535-08.htm"),
+    ] {
         if ores > 0 {
             give(&mut w, 1488, ores);
         }
         give(&mut w, 1490, maps);
         let adena = adena_of(&w, PLAYER);
         talk_page!(w, rx, filaur, Q, page);
-        assert_eq!(adena_of(&w, PLAYER) - adena, ores * 5 + maps * 500 + 2000, "one bonus from 10 items");
+        assert_eq!(
+            adena_of(&w, PLAYER) - adena,
+            ores * 5 + maps * 500 + 2000,
+            "one bonus from 10 items"
+        );
     }
 }
 
@@ -356,7 +454,10 @@ fn q00296_tarantulas_spider_silk() {
     kill_with(&mut w, 20394, &[96]);
     kill_with(&mut w, 20394, &[46]);
     kill_with(&mut w, 20394, &[45]);
-    assert_eq!((item_count(&w, PLAYER, 1494), item_count(&w, PLAYER, 1493)), (1, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 1494), item_count(&w, PLAYER, 1493)),
+        (1, 1)
+    );
     talk_page!(w, rx, nathan, Q, "30548-01.htm");
     w.force_rolls([3]);
     event_page!(w, rx, nathan, Q, "30548-02.htm", "30548-03.htm");
@@ -398,17 +499,27 @@ fn q00298_the_member_with_the_quest_gets_the_gem() {
     make_party(&mut w, &[PLAYER, 3002], LootRule::FindersKeepers);
     seed_started(&mut w, 3002, Q, 2);
     kill_with(&mut w, 20926, &[0]);
-    assert_eq!((item_count(&w, PLAYER, 7184), item_count(&w, 3002, 7184)), (0, 1));
+    assert_eq!(
+        (item_count(&w, PLAYER, 7184), item_count(&w, 3002, 7184)),
+        (0, 1)
+    );
     // The killer counts once when both have the quest.
     seed_started(&mut w, PLAYER, Q, 2);
     kill_with(&mut w, 20926, &[1, 0]);
-    assert_eq!((item_count(&w, PLAYER, 7184), item_count(&w, 3002, 7184)), (0, 2));
+    assert_eq!(
+        (item_count(&w, PLAYER, 7184), item_count(&w, 3002, 7184)),
+        (0, 2)
+    );
 }
 
 #[test]
 fn q00299_gather_ingredients_for_pie() {
     const Q: &str = "Q00299_GatherIngredientsForPie";
-    let (mut w, mut rx, n) = setup(34, &items([7136, 7137, 7138], &[1865]), &[30620, 30063, 30466]);
+    let (mut w, mut rx, n) = setup(
+        34,
+        &items([7136, 7137, 7138], &[1865]),
+        &[30620, 30063, 30466],
+    );
     let (emily, lara, bright) = (n[0], n[1], n[2]);
     talk_page!(w, rx, emily, Q, "30620-0.htm");
     event_page!(w, rx, emily, Q, "30620-1.htm", "30620-1.htm");
@@ -429,6 +540,10 @@ fn q00299_gather_ingredients_for_pie() {
     talk_page!(w, rx, emily, Q, "30620-6.htm");
     w.force_rolls([40]);
     event_page!(w, rx, emily, Q, "30620-7a.htm", "30620-7.htm");
-    assert_eq!(item_count(&w, PLAYER, 1865), 50, "40% adena, then 15% for each material");
+    assert_eq!(
+        item_count(&w, PLAYER, 1865),
+        50,
+        "40% adena, then 15% for each material"
+    );
     assert!(done(&w, Q));
 }

@@ -1,9 +1,8 @@
-//! `l2r-tools sync-messages` — push `commons::system_messages` into the client.
+//! `l2r-tools sync-messages`: copies the texts of `commons::system_messages` into the
+//! client.
 //!
-//! The server sends a message id; the client supplies the wording and colour
-//! from its own table. So a message this server invents shows as nothing, and
-//! a reworded one keeps the old text, until this has run. See
-//! [`tools::msg_sync`] for what it writes and how the appended rows are filled.
+//! The server only sends a message id, and the client looks up the text. New or changed
+//! texts therefore appear only after this has run. The work is done in [`tools::msg_sync`].
 
 use std::path::PathBuf;
 use tools::dat_schema::SchemaSet;
@@ -64,9 +63,8 @@ pub fn run(args: &Args) {
                     println!("  appended ids: {:?}", report.appended);
                 }
                 if report.missing_not_custom > 0 {
-                    // Not an error: the Java reference is newer than this
-                    // client. Adding rows it was never built to use is not
-                    // something to do behind the operator's back.
+                    // This is not an error: the message list is newer than this client,
+                    // which would never use the extra messages.
                     println!(
                         "  {} table message(s) this client has no row for, left alone",
                         report.missing_not_custom

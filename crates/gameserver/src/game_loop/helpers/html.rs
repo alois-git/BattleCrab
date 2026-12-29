@@ -1,7 +1,5 @@
-//! Every html page goes out through here, so its bypasses and links are
-//! recorded as the only ones the client may send back (CT_0
-//! `AbstractHtmlPacket.runImpl`). The check is
-//! [`validate_html_action`].
+//! Sends html pages to clients. The links of every page are recorded, because a client may
+//! only send back a link that it was shown. [`validate_html_action`] checks that.
 
 use super::client_for_player;
 use super::send_to_client;
@@ -9,14 +7,13 @@ use crate::model::html_actions::HtmlActionScope;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// `NpcHtmlMessage(origin, html)`: the dialog window. `origin_object_id` is the
-/// object the page belongs to (0 for none); a bypass from the page is refused
-/// once the player is out of interaction range of it.
+/// Shows a page in the dialog window. `origin_object_id` is the object it belongs to, or 0.
+/// The links only work while the player is near this object.
 pub(crate) fn send_npc_html(world: &World, client_id: u32, origin_object_id: i32, html: &str) {
     send_item_html(world, client_id, origin_object_id, 0, html);
 }
 
-/// [`send_npc_html`] by player object id; no-op when the player is offline.
+/// Like [`send_npc_html`], but by object id. Does nothing if the player is offline.
 pub(crate) fn send_npc_html_to_player(
     world: &World,
     player: i32,
@@ -28,9 +25,8 @@ pub(crate) fn send_npc_html_to_player(
     }
 }
 
-/// `NpcHtmlMessage(origin, itemId, html)`. A non-zero `item_id` keeps the
-/// window open when one of its buttons is pressed (admin pages, books) and
-/// gives the page its own action scope.
+/// Like [`send_npc_html`], but if `item_id` is not 0 the window stays open after a click.
+/// Used for books and the pages of game masters.
 pub(crate) fn send_item_html(
     world: &World,
     client_id: u32,
@@ -51,9 +47,8 @@ pub(crate) fn send_item_html(
     );
 }
 
-/// A dialog whose links are not recorded (CT_0 `disableValidation`): the
-/// clan notice at login and the hero diary. It still replaces the open dialog,
-/// so the old page's actions are forgotten.
+/// Sends a dialog without recording its links, as for the clan notice at login and the hero
+/// diary. It still replaces the open dialog, so the links of the old page are forgotten.
 pub(crate) fn send_npc_html_unvalidated(world: &World, client_id: u32, html: &str) {
     clear_html_actions(world, client_id, HtmlActionScope::NpcHtml);
     send_to_client(world, client_id, server_packets::npc_html_message(0, html));
@@ -107,9 +102,8 @@ fn clear_html_actions(world: &World, client_id: u32, scope: HtmlActionScope) {
     }
 }
 
-/// CT_0 `Player.validateHtmlAction`: the origin object id of the open page
-/// that offers `action` (a bypass command, or `link <path>`), `None` when no
-/// page offers it.
+/// The object id of the NPC whose open page offers `action`, which is a bypass command or
+/// `link <path>`. `None` if no open page offers it.
 pub(crate) fn validate_html_action(world: &World, client_id: u32, action: &str) -> Option<i32> {
     world
         .clients
@@ -118,10 +112,8 @@ pub(crate) fn validate_html_action(world: &World, client_id: u32, action: &str) 
         .and_then(|cache| cache.borrow().validate(action))
 }
 
-/// Test helper: let `action` (a bypass command or `link <path>`) through as
-/// if an open page from `origin_object_id` offered it, replacing the action
-/// the last call allowed. For tests whose page is not worth building; prefer
-/// sending the real page.
+/// For tests: allows `action` as if an open page of `origin_object_id` offered it. It
+/// replaces the action that the last call allowed. Prefer to send the real page.
 #[cfg(test)]
 pub(crate) fn allow_html_action_for_test(
     world: &World,

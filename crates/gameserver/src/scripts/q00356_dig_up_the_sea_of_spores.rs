@@ -1,5 +1,4 @@
-//! Dig Up the Sea of Spores! (356) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00356_DigUpTheSeaOfSpores/Q00356_DigUpTheSeaOfSpores.java`.
+//! Quest 356: Dig Up the Sea of Spores!
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -26,7 +25,10 @@ fn has_all_spores(ctx: &QuestCtx) -> bool {
 
 /// The journal step: 1, and one more for each full pouch.
 fn update_cond(ctx: &mut QuestCtx) {
-    let full_pouches = [HERB_SPORE, CARN_SPORE].iter().filter(|&&spore| has_full_pouch(ctx, spore)).count();
+    let full_pouches = [HERB_SPORE, CARN_SPORE]
+        .iter()
+        .filter(|&&spore| has_full_pouch(ctx, spore))
+        .count();
     ctx.set_cond(1 + full_pouches as i32, false);
 }
 
@@ -125,10 +127,18 @@ impl QuestScript for Q00356DigUpTheSeaOfSpores {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30717-01.htm" } else { "30717-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30717-01.htm"
+                } else {
+                    "30717-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
-                htmltext = match (has_full_pouch(ctx, HERB_SPORE), has_full_pouch(ctx, CARN_SPORE)) {
+                htmltext = match (
+                    has_full_pouch(ctx, HERB_SPORE),
+                    has_full_pouch(ctx, CARN_SPORE),
+                ) {
                     (true, true) => "30717-10.htm",
                     (true, false) => "30717-08.htm",
                     (false, true) => "30717-09.htm",
@@ -145,7 +155,11 @@ impl QuestScript for Q00356DigUpTheSeaOfSpores {
         if !ctx.has_qs() || !ctx.is_started() {
             return;
         }
-        let (spore, chance) = if ctx.npc_id == ROTTING_TREE { (HERB_SPORE, 63) } else { (CARN_SPORE, 76) };
+        let (spore, chance) = if ctx.npc_id == ROTTING_TREE {
+            (HERB_SPORE, 63)
+        } else {
+            (CARN_SPORE, 76)
+        };
         if has_full_pouch(ctx, spore) || ctx.roll(100) >= chance {
             return;
         }

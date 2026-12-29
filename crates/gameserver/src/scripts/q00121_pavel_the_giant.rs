@@ -1,5 +1,4 @@
-//! Pavel the Giant (121) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00121_PavelTheGiant/Q00121_PavelTheGiant.java`.
+//! Quest 121: Pavel the Giant.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

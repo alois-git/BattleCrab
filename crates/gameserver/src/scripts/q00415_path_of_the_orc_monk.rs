@@ -1,9 +1,9 @@
-//! Path to a Monk (415) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00415_PathOfTheOrcMonk/Q00415_PathOfTheOrcMonk.java`.
+//! Quest 415: Path to a Monk.
 //!
-//! Two endings: Kasman's (cond 9–13, through Toruku) or Moira's (cond 14–20,
-//! through Aren), chosen with Gantaki's `30587-09a` / `30587-09b` at cond 8.
-//! A monster hit with a weapon that is not a fist weapon gives nothing.
+//! There are two endings: Kasman's (conditions 9 to 13, through Toruku) or Moira's
+//! (conditions 14 to 20, through Aren). The player chooses with Gantaki's buttons
+//! `30587-09a` and `30587-09b` at condition 8. A monster hit with a weapon that is not a
+//! fist weapon gives nothing.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -85,7 +85,7 @@ fn toruku_trophy(ctx: &mut QuestCtx, trophy: i32) {
     }
 }
 
-/// The Kasha spider tooth of Aren's ending: `getRandomBoolean()` at cond 15.
+/// Gives a Kasha spider tooth for Aren's ending with a 50 % chance.
 fn kasha_spider_tooth(ctx: &mut QuestCtx) {
     if ctx.is_cond(15) && ctx.roll_bool() {
         ctx.give_items(KASHA_SPIDER_TOOTH, 1);
@@ -131,7 +131,9 @@ impl QuestScript for Q00415PathOfTheOrcMonk {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[20014, 20017, 20024, 20359, 20415, 20476, 20478, 20479, 21118]
+        &[
+            20014, 20017, 20024, 20359, 20415, 20476, 20478, 20479, 21118,
+        ]
     }
 
     fn attack_npcs(&self) -> &[i32] {
@@ -383,17 +385,35 @@ impl QuestScript for Q00415PathOfTheOrcMonk {
         match ctx.npc_id {
             20479 => {
                 if ctx.is_cond(2) {
-                    fill_pouch(ctx, KASHA_BEAR_CLAW, LEATHER_POUCH_1, LEATHER_POUCH_FULL_1, 2);
+                    fill_pouch(
+                        ctx,
+                        KASHA_BEAR_CLAW,
+                        LEATHER_POUCH_1,
+                        LEATHER_POUCH_FULL_1,
+                        2,
+                    );
                 }
             }
             20478 => {
                 if ctx.is_cond(4) {
-                    fill_pouch(ctx, KASHA_BLADE_SPIDER_TALON, LEATHER_POUCH_2, LEATHER_POUCH_FULL_2, 4);
+                    fill_pouch(
+                        ctx,
+                        KASHA_BLADE_SPIDER_TALON,
+                        LEATHER_POUCH_2,
+                        LEATHER_POUCH_FULL_2,
+                        4,
+                    );
                 }
             }
             20415 => {
                 if ctx.is_cond(6) {
-                    fill_pouch(ctx, SCARLET_SALAMANDER_SCALE, LEATHER_POUCH_3, LEATHER_POUCH_FULL_3, 6);
+                    fill_pouch(
+                        ctx,
+                        SCARLET_SALAMANDER_SCALE,
+                        LEATHER_POUCH_3,
+                        LEATHER_POUCH_FULL_3,
+                        6,
+                    );
                 }
             }
             20014 => {

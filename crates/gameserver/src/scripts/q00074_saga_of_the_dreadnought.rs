@@ -1,6 +1,6 @@
-//! Saga of the Dreadnoughts (74) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00074_SagaOfTheDreadnought/Q00074_SagaOfTheDreadnought.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 74: Saga of the Dreadnoughts.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00074_SagaOfTheDreadnought",
         description: "Saga of the Dreadnoughts",
         html_dir: "quests/Q00074_SagaOfTheDreadnought",
-        npc: [30850, 31624, 31298, 31276, 31595, 31646, 31648, 31650, 31654, 31655, 31657, 31522],
-        items: [7080, 7538, 7081, 7489, 7272, 7303, 7334, 7365, 7396, 7427, 7097, 6480],
+        npc: [
+            30850, 31624, 31298, 31276, 31595, 31646, 31648, 31650, 31654, 31655, 31657, 31522,
+        ],
+        items: [
+            7080, 7538, 7081, 7489, 7272, 7303, 7334, 7365, 7396, 7427, 7097, 6480,
+        ],
         mob: [27290, 27223, 27282],
         guardian: 27215,
         class_id: 89,

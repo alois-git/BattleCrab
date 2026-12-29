@@ -1,5 +1,4 @@
-//! Chest Caught With A Bait Of Earth (29) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00029_ChestCaughtWithABaitOfEarth/Q00029_ChestCaughtWithABaitOfEarth.java`.
+//! Quest 29: Chest Caught With A Bait Of Earth.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

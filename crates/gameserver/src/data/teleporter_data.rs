@@ -1,8 +1,5 @@
-//! Port of `data/xml/TeleporterData` + `model/teleporter/{TeleportHolder,
-//! TeleportLocation}` (G15.5): every gatekeeper's named teleport lists from
-//! `data/teleporters/**` (town/castle/clanhall/fortress/others). The runtime
-//! flow (`showTeleports`/`teleport` bypasses, fees) lives in
-//! `game_loop/teleporter.rs`.
+//! The teleport lists of the gatekeepers (`data/teleporters/**`). `game_loop/teleporter.rs`
+//! shows them and takes the fee.
 
 use std::collections::HashMap;
 
@@ -15,7 +12,6 @@ use crate::data::xml::attr_str;
 
 pub const TELEPORTERS_DIR: &str = "data/teleporters";
 
-/// Java `enums/TeleportType`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum TeleportType {
     Normal,
@@ -37,7 +33,7 @@ impl TeleportType {
         })
     }
 
-    /// The list's default name when the XML gives none (`type.name()`).
+    /// The name of a list that has none in the file.
     pub fn default_name(self) -> &'static str {
         match self {
             Self::Normal => "NORMAL",
@@ -49,9 +45,7 @@ impl TeleportType {
     }
 }
 
-/// Java `TeleportLocation` — one destination line. `id` is the position in
-/// the holder's list (Java `registerLocation`'s running index), which is what
-/// the html buttons send back.
+/// One destination. The buttons of the dialog send back its position in the list.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TeleportLocation {
     pub x: i32,
@@ -60,13 +54,11 @@ pub struct TeleportLocation {
     pub name: Option<String>,
     pub fee_id: i32,
     pub fee_count: i64,
-    /// `castleId` — the castle(s) whose siege blocks this destination
-    /// (Java `TeleportLocation._castleId`, a `;`-separated list). Empty for
-    /// most lines.
+    /// The castles whose sieges block this destination. Mostly empty.
     pub castle_ids: Vec<i32>,
 }
 
-/// Java `TeleportHolder` minus the html/teleport behavior (game-loop side).
+/// One teleport list of a gatekeeper.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TeleportHolder {
     pub name: String,
@@ -75,7 +67,6 @@ pub struct TeleportHolder {
 }
 
 impl TeleportHolder {
-    /// `TeleportHolder.isNoblesse()`.
     pub fn is_noblesse(&self) -> bool {
         matches!(
             self.teleport_type,
@@ -83,8 +74,7 @@ impl TeleportHolder {
         )
     }
 
-    /// `TeleportHolder.isNormalTeleport()` — the lists whose fee waives below
-    /// the free-teleport level.
+    /// Whether this is a normal list. Characters below a certain level use these for free.
     pub fn is_normal_teleport(&self) -> bool {
         matches!(
             self.teleport_type,
@@ -93,7 +83,7 @@ impl TeleportHolder {
     }
 }
 
-/// npc template id → list name → holder.
+/// By NPC id and then by the name of the list.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct TeleporterData {
     teleporters: HashMap<i32, HashMap<String, TeleportHolder>>,
@@ -127,7 +117,7 @@ impl TeleporterData {
             .insert(holder.name.clone(), holder);
     }
 
-    /// `TeleporterData.getHolder(npcId, listName)`.
+    /// The list with this name of a gatekeeper.
     pub fn holder(&self, npc_id: i32, list_name: &str) -> Option<&TeleportHolder> {
         self.teleporters.get(&npc_id)?.get(list_name)
     }
@@ -211,8 +201,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, HashMap<String, Tel
                 "npcs" => in_npcs = false,
                 "teleport" => {
                     if let Some(holder) = current.take() {
-                        // Java warns on duplicates and keeps the first
-                        // (`putIfAbsent`).
+                        // If two lists have the same name, the first one counts.
                         if lists.contains_key(&holder.name) {
                             warn!(
                                 "TeleporterData: duplicate teleport list ({}) in {}.",
@@ -248,15 +237,13 @@ mod tests {
     #[test]
     fn loads_real_dist_roxxy() {
         let data = TeleporterData::load_from(DIST);
-        // Roxxy (Talking Island gatekeeper) — 9 NORMAL destinations.
+        // Roxxy, the gatekeeper of Talking Island, has 9 destinations.
         let holder = data.holder(30006, "NORMAL").expect("Roxxy NORMAL list");
         assert_eq!(holder.teleport_type, TeleportType::Normal);
         assert!(holder.is_normal_teleport());
         assert!(!holder.is_noblesse());
         assert_eq!(holder.locations.len(), 9);
-        // First line: The Village of Gludin, hand-checked from CT_0
-        // teleporters/town/30006.xml — CT_0 names destinations with `name`
-        // (no `npcStringId`) and charges 18000 adena.
+        // The first destination is Gludin Village.
         let gludin = &holder.locations[0];
         assert_eq!((gludin.x, gludin.y, gludin.z), (-80749, 149834, -3043));
         assert_eq!(gludin.name.as_deref(), Some("The Village of Gludin"));
@@ -278,8 +265,6 @@ mod tests {
     #[test]
     fn loads_every_dist_file() {
         let data = TeleporterData::load_from(DIST);
-        // The dist ships teleport lists for a few hundred NPCs across the
-        // town/castle/clanhall/fortress/others subdirectories.
         assert!(
             data.teleporter_count() > 100,
             "unexpectedly few teleporters: {}",

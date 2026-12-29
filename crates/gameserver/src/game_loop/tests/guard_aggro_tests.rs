@@ -1,4 +1,4 @@
-//! Town-guard PK aggro and faction help calls (G21 slice 2).
+//! Guards that attack PKs, and monsters that call their clan for help.
 
 use super::*;
 
@@ -13,11 +13,8 @@ const LONER_ID: i32 = 41103;
 const GUARD_OID: i32 = NPC_OID;
 const MATE_OID: i32 = NPC_OID + 1;
 
-/// A `Guard` template, mirroring the real datapack: every one of the 186 stock
-/// guards carries `isAggressive="true"` with `aggroRange="450"`. That combination
-/// is the whole point of the fixture — it is what the generic aggro scan would
-/// pick up if it weren't gated on `is_monster()`, which is how guards ended up
-/// killing lawful players. Guard aggro must come *only* from the PK rule.
+/// The real guards have `isAggressive="true"` with a range of 450. They must still only
+/// attack a PK, so this guard has the same values.
 fn guard_template() -> crate::data::npc_data::NpcTemplate {
     let mut t = crate::data::npc_data::default_template(GUARD_ID);
     t.type_name = "Guard".into();
@@ -122,11 +119,8 @@ fn guard_ignores_a_pk_beyond_500_units() {
 
 #[test]
 fn guard_ignores_a_lawful_player_standing_point_blank() {
-    // Regression: guards carry `isAggressive="true"`/`aggroRange="450"`, so the
-    // generic aggro scan used to seed hate on anyone who walked up to one and
-    // the guard would then beat a lawful player to death. Java never reaches
-    // that scan's target filter for a guard — `Player.isAutoAttackable` is only
-    // true for a `Monster` attacker — so proximity alone must mean nothing.
+    // A guard must not attack an innocent player who comes close, although it has
+    // `isAggressive="true"`.
     let (mut world, _db, _l) = guard_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_test_npc(&mut world, GUARD_OID, GUARD_ID, "Guard", 20, 40, 0, 0);
@@ -205,14 +199,8 @@ fn attacked_mob_pulls_its_clan_mate_in() {
     );
 }
 
-/// `AttackableAI.onEvtAggression` sets the recruit **running** before it
-/// switches intention (`if (!me.isRunning()) me.setRunning();`).
-///
-/// The port seeded hate and set the intention directly, skipping the flip
-/// `thinkActive` does when it promotes a target of its own — so a mob that
-/// answered a call for help chased at walk speed. On the stock templates that
-/// is ~30 against a run speed of ~170: the pack "aggros" and then dawdles in
-/// one at a time, which is the opposite of what group aggro is for.
+/// A monster that is called for help must run. Its walking speed is far too slow for a
+/// fight.
 #[test]
 fn a_recruited_clan_mate_runs_rather_than_walks() {
     let (mut world, _db, _l) = guard_world();
@@ -268,8 +256,7 @@ fn a_different_faction_is_not_pulled_in() {
 
 #[test]
 fn no_call_when_the_target_never_attacked_this_mob() {
-    // Hate but zero damage — e.g. seeded by an aggro-range scan. Java checks
-    // `getAttackByList`, so this must NOT pull the camp.
+    // Hate without damage, as from noticing a player, must not call the others.
     let (mut world, _db, _l) = guard_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     engaged_pair(&mut world, ORC_B_ID, 200, 0.0);
@@ -355,13 +342,8 @@ fn a_clan_mate_already_fighting_gets_more_hate() {
     assert!((hate_on(&world, MATE_OID, PLAYER) - expected).abs() < 0.001);
 }
 
-// ---------------------------------------------------------------------------
-// Faction calls on death (`Creature.doDie`'s "Clan help range aggro on kill").
-//
-// The distinguishing scenario for all of these: the mob is killed *outright*,
-// with no think tick in between, so `thinkAttack`'s faction call cannot have
-// run. That is what a high-level character farming low-level `[G]` mobs sees,
-// and before this block existed such a pack never retaliated.
+// A monster that dies from a single hit never thinks, so the call for help must also come
+// from its death.
 
 /// Place a mob and a clan-mate, then one-shot the mob through the real death
 /// path. No `advance_world` — the victim never reaches a think.
@@ -411,10 +393,8 @@ fn a_different_faction_ignores_a_death_call() {
 
 #[test]
 fn a_death_call_does_not_reach_past_the_bare_help_range() {
-    // Java's `doDie` block scans `getClanHelpRange()` flat — unlike
-    // `thinkAttack`, it does *not* widen by the caller's collision radius. The
-    // mate sits at 310 from the corpse: inside thinkAttack's 300 + 10 + 10, but
-    // outside the death call's 300.
+    // The call at death reaches exactly 300 units. The call during a fight also adds the
+    // collision radii, which would include the monster at 310.
     let (mut world, _db, _l) = guard_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     one_shot_kill(&mut world, ORC_B_ID, 410, PLAYER);
@@ -458,9 +438,7 @@ fn a_gm_kill_calls_nobody() {
 
 #[test]
 fn a_monster_killing_a_monster_calls_nobody() {
-    // `killer.isPlayable()` — the killer here is another NPC (a summoned mob
-    // finishing off a faction-mate, a scripted execution), which in Java calls
-    // nobody.
+    // Only a kill by a player or a summon calls for help.
     let (mut world, _db, _l) = guard_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_test_npc(&mut world, NPC_OID + 5, LONER_ID, "Monster", 10, 120, 0, 0);

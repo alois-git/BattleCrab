@@ -1,9 +1,5 @@
-//! Player-to-player trade packets, CT_0 (Interlude) layouts: the incoming
-//! request (`SendTradeRequest`), the trade window (`TradeStart`), added-item
-//! echoes (`TradeOwnAdd`/`TradeOtherAdd`) plus the own-inventory refresh
-//! (`TradeUpdate`), the partner's confirm (`TradeOtherDone`) and completion
-//! (`TradeDone`). Every count is an `int`; the rows are trade-specific, not
-//! the shared item block.
+//! Packets for a trade between two players. All counts are 32-bit numbers. An item is
+//! written differently here than in the lists of items.
 
 use commons::network::PacketWriter;
 
@@ -15,7 +11,7 @@ fn int(v: i64) -> i32 {
     v.clamp(0, i64::from(i32::MAX)) as i32
 }
 
-/// CT_0 `SendTradeRequest`: a trade ask shown to the target, naming the sender.
+/// Asks a player to trade (0x5E).
 pub fn send_trade_request(sender_object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SEND_TRADE_REQUEST);
@@ -23,9 +19,7 @@ pub fn send_trade_request(sender_object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `TradeStart`: open the trade window against `partner`, listing this
-/// player's tradeable items (type1, object id, item id, count, type2, `0`,
-/// body part, enchant, `0`, customType2).
+/// Opens the trade window (0x1E) with the items that this player can trade.
 pub fn trade_start(partner_object_id: i32, items: &[(ItemInstance, &ItemTemplate)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TRADE_START);
@@ -46,8 +40,8 @@ pub fn trade_start(partner_object_id: i32, items: &[(ItemInstance, &ItemTemplate
     w.into_bytes()
 }
 
-/// CT_0 `TradeOwnAdd` / `TradeOtherAdd`: one item added to the trade, echoed to
-/// the adder (`own`) or the partner. `item.count` is the amount offered.
+/// An item was added to the trade: sent to the player who added it (0x20) or to the partner
+/// (0x21). `item.count` is the offered amount.
 pub fn trade_add(own: bool, item: &ItemInstance, template: &ItemTemplate) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(if own {
@@ -77,10 +71,9 @@ pub struct TradeUpdateLine<'a> {
     pub held: i64,
 }
 
-/// CT_0 `TradeUpdate`: after an own add, re-describe every offered line by
-/// what is left in the inventory (`held - offered`). A fully-offered line is
-/// written as count 1, non-stackable (Java's `aveCount == 0` branch); the
-/// leading short is the update type (3 = modify stack, 2 = remove).
+/// What the player still has of each offered item (0x74). An item that is offered
+/// completely is sent with a count of 1. Each line starts with 3 for a changed stack or 2
+/// for a removed one.
 pub fn trade_update(lines: &[TradeUpdateLine]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TRADE_UPDATE);
@@ -107,14 +100,12 @@ pub fn trade_update(lines: &[TradeUpdateLine]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `TradeOtherDone` (`TRADE_PRESS_OTHER_OK`): the partner confirmed.
-/// Empty body. (CT_0 never sends `TRADE_PRESS_OWN_OK`.)
+/// The partner confirmed the trade (0x7C). It has no content.
 pub fn trade_other_done() -> Vec<u8> {
     vec![opcodes::TRADE_PRESS_OTHER_OK]
 }
 
-/// CT_0 `TradeDone`: `1` = the trade window closes after completion, `0` = it
-/// was cancelled.
+/// The trade is over (0x22): 1 if it was completed and 0 if it was cancelled.
 pub fn trade_done(success: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TRADE_DONE);

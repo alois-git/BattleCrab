@@ -1,6 +1,5 @@
-//! CT_0 `RequestActionUse` — the action-id switch: socials, run/walk,
-//! sit/stand (queued sit, thrones), the manufacture windows. The summon
-//! orders are covered in `servitor_tests`.
+//! `RequestActionUse`: emotes, run and walk, sit and stand, and the crafting windows. The
+//! orders for summons are tested in `servitor_tests`.
 
 use super::*;
 use crate::game_loop::client::actions;
@@ -10,7 +9,6 @@ use crate::network::server_packets::opcodes;
 
 const DIST: &str = crate::data::DIST_GAME;
 
-/// CT_0 case 12 (Greeting) → `tryBroadcastSocial(player, 2)`.
 const ACTION_HELLO: i32 = 12;
 const SOCIAL_HELLO: i32 = 2;
 const ACTION_RUN_WALK: i32 = actions::action::RUN_WALK;
@@ -36,9 +34,6 @@ fn social_id_of(packet: &[u8]) -> Option<i32> {
 // SocialAction
 // ---------------------------------------------------------------------------
 
-/// An emote reaches **both** the actor and the bystanders — Java's
-/// `broadcastPacket(packet)` defaults to `includeSelf = true`, so a player who
-/// bows sees themselves bow.
 #[test]
 fn an_emote_broadcasts_to_the_actor_and_the_bystanders() {
     let (mut world, ..) = test_world();
@@ -63,9 +58,6 @@ fn an_emote_broadcasts_to_the_actor_and_the_bystanders() {
     );
 }
 
-/// `Player.canMakeSocialAction()`'s IDLE clause. A player who is walking is not
-/// idle, and Java refuses the emote outright — silently, which is why this
-/// asserts on the absence of the packet rather than on a refusal message.
 #[test]
 fn an_emote_is_refused_while_the_player_is_moving() {
     let (mut world, ..) = test_world();
@@ -95,9 +87,7 @@ fn an_emote_is_refused_while_the_player_is_moving() {
     );
 }
 
-/// A dead player is refused before the handler is even reached
-/// (`RequestActionUse.runImpl`'s first guard), and gets `ActionFailed` for it —
-/// the old dispatcher returned without that packet.
+/// A dead player gets only `ActionFailed`.
 #[test]
 fn a_dead_player_gets_action_failed_rather_than_silence() {
     let (mut world, ..) = test_world();
@@ -193,7 +183,6 @@ fn walking_slows_the_move_speed_the_movement_maths_reads() {
 // The switch
 // ---------------------------------------------------------------------------
 
-/// Every CT_0 social case maps to its `SocialAction` id.
 #[test]
 fn every_ct0_social_case_plays_its_emote() {
     const SOCIALS: [(i32, i32); 14] = [
@@ -225,8 +214,7 @@ fn every_ct0_social_case_plays_its_emote() {
     }
 }
 
-/// An id CT_0's switch does not name falls through silently — e.g. Classic's
-/// package sale (61) and the post-Interlude tactical signs (78).
+/// 61 is the package sale and 78 a tactical sign, both from later chronicles.
 #[test]
 fn an_id_outside_the_ct0_switch_does_nothing() {
     let (mut world, ..) = test_world();
@@ -238,8 +226,6 @@ fn an_id_outside_the_ct0_switch_does_nothing() {
     assert!(drain(&mut rx).is_empty());
 }
 
-/// CT_0 case 0 while walking: `NextAction(ARRIVED, MOVE_TO, useSit)` — the
-/// player sits once they arrive, not mid-stride.
 #[test]
 fn sit_pressed_while_walking_sits_on_arrival() {
     let (mut world, ..) = test_world();
@@ -281,11 +267,13 @@ fn a_new_move_cancels_the_queued_sit() {
     handle_move_backward_to_location(&mut world, 1, &move_body((0, 200, 0), (0, 0, 0), 1));
 
     advance_world(&mut world, 30);
-    assert!(!crate::game_loop::character::sit_stand::is_sitting(&world, 7013));
+    assert!(!crate::game_loop::character::sit_stand::is_sitting(
+        &world, 7013
+    ));
 }
 
-/// The Gludio throne (`StaticObjects.xml` 19210010, type 1) for a world
-/// carrying CT_0's zones and static objects. Returns its object id.
+/// Loads the real zones and static objects and returns the object id of the throne in
+/// Gludio castle.
 fn gludio_throne(world: &mut World) -> i32 {
     world.data.zone_data = crate::data::zone_data::ZoneData::load_from(DIST);
     world.data.static_object_data = crate::data::StaticObjectData::load_from(DIST);
@@ -303,9 +291,8 @@ fn gludio_throne(world: &mut World) -> i32 {
         .expect("the Gludio throne spawns")
 }
 
-/// CT_0 `useSit`'s throne branch: a member of the owning clan who targets
-/// the castle's throne sits on it (`ChairSit` to self and others); anyone
-/// else just sits.
+/// A member of the owning clan who targets the throne sits on it. Everyone else sits on the
+/// ground.
 #[test]
 fn the_castle_owner_sits_on_the_throne() {
     let (mut world, ..) = test_world();
@@ -327,7 +314,9 @@ fn the_castle_owner_sits_on_the_throne() {
     drain(&mut other_rx);
 
     press(&mut world, 1, actions::action::SIT_STAND);
-    assert!(crate::game_loop::character::sit_stand::is_sitting(&world, 7014));
+    assert!(crate::game_loop::character::sit_stand::is_sitting(
+        &world, 7014
+    ));
     assert!(
         drain(&mut rx).iter().any(|p| p[0] == opcodes::CHAIR_SIT),
         "the owner is seated on the throne"
@@ -341,16 +330,20 @@ fn the_castle_owner_sits_on_the_throne() {
 
     // A non-owner pressing sit beside it just sits.
     press(&mut world, 2, actions::action::SIT_STAND);
-    assert!(crate::game_loop::character::sit_stand::is_sitting(&world, 7015));
+    assert!(crate::game_loop::character::sit_stand::is_sitting(
+        &world, 7015
+    ));
     assert!(
-        !drain(&mut other_rx).iter().any(|p| p[0] == opcodes::CHAIR_SIT
-            && i32::from_le_bytes([p[1], p[2], p[3], p[4]]) == 7015),
+        !drain(&mut other_rx)
+            .iter()
+            .any(|p| p[0] == opcodes::CHAIR_SIT
+                && i32::from_le_bytes([p[1], p[2], p[3], p[4]]) == 7015),
         "no throne for a non-owner"
     );
 }
 
-/// CT_0 37 sends `RecipeShopManageList(player, true)` and 51 sends it with
-/// `false`; the packet carries `!isDwarven`.
+/// Action 37 opens the dwarven recipes and 51 the common ones. The packet contains the
+/// opposite flag, "not dwarven".
 #[test]
 fn the_manufacture_actions_open_their_book() {
     let (mut world, ..) = test_world();

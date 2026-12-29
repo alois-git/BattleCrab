@@ -1,9 +1,8 @@
-//! The Clan's Prestige (509) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00509_AClansFame/Q00509_AClansFame.java`.
+//! Quest 509: The Clan's Prestige.
 //!
-//! Q508 for level-6+ clans at Valdis: the leader picks one of six raid bosses
-//! (`raid` var, 1–6), whose trophy drops to the leader when any clan member
-//! kills it with the leader nearby, and is worth reputation.
+//! Valdis gives this quest to leaders of clans of level 6 or higher. The leader picks one
+//! of six raid bosses (`raid` variable, 1 to 6). When a clan member kills that boss with
+//! the leader nearby, the leader gets its trophy, which is worth clan reputation.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -35,20 +34,51 @@ struct RaidChoice {
     radar: (i32, i32, i32),
 }
 
-/// Java's `REWARD_LIST` and `radar`, in the order of `31331-0c.htm`.
+/// In the order of `31331-0c.htm`.
 const RAIDS: [RaidChoice; 6] = [
-    RaidChoice { boss: DAIMON_THE_WHITE_EYED, trophy: DAIMONS_EYES, clan_points: (180, 215), radar: (186320, -43904, -3175) },
-    RaidChoice { boss: HESTIA_GUARDIAN_DEITY, trophy: HESTIAS_FAIRY_STONE, clan_points: (430, 465), radar: (134672, -115600, -1216) },
-    RaidChoice { boss: PLAGUE_GOLEM, trophy: NUCLEUS_OF_LESSER_GOLEM, clan_points: (380, 415), radar: (170000, -59900, -3848) },
-    RaidChoice { boss: DEMONS_AGENT_FALSTON, trophy: FALSTON_FANG, clan_points: (220, 255), radar: (93296, -75104, -1824) },
-    RaidChoice { boss: QUEEN_SHYEED, trophy: SHAIDS_TALON, clan_points: (130, 165), radar: (79635, -55612, -5980) },
-    RaidChoice { boss: FLAMESTONE_GIANT, trophy: NUCLEUS_OF_FLAMESTONE_GIANT, clan_points: (250, 250), radar: (144218, -5816, -4722) },
+    RaidChoice {
+        boss: DAIMON_THE_WHITE_EYED,
+        trophy: DAIMONS_EYES,
+        clan_points: (180, 215),
+        radar: (186320, -43904, -3175),
+    },
+    RaidChoice {
+        boss: HESTIA_GUARDIAN_DEITY,
+        trophy: HESTIAS_FAIRY_STONE,
+        clan_points: (430, 465),
+        radar: (134672, -115600, -1216),
+    },
+    RaidChoice {
+        boss: PLAGUE_GOLEM,
+        trophy: NUCLEUS_OF_LESSER_GOLEM,
+        clan_points: (380, 415),
+        radar: (170000, -59900, -3848),
+    },
+    RaidChoice {
+        boss: DEMONS_AGENT_FALSTON,
+        trophy: FALSTON_FANG,
+        clan_points: (220, 255),
+        radar: (93296, -75104, -1824),
+    },
+    RaidChoice {
+        boss: QUEEN_SHYEED,
+        trophy: SHAIDS_TALON,
+        clan_points: (130, 165),
+        radar: (79635, -55612, -5980),
+    },
+    RaidChoice {
+        boss: FLAMESTONE_GIANT,
+        trophy: NUCLEUS_OF_FLAMESTONE_GIANT,
+        clan_points: (250, 250),
+        radar: (144218, -5816, -4722),
+    },
 ];
 
-/// The choice stored in the `raid` var (1-based); `None` for a missing or
-/// out-of-range value, where Java would throw.
+/// The boss chosen in the `raid` variable, which counts from 1.
 fn chosen_raid(ctx: &QuestCtx) -> Option<&'static RaidChoice> {
-    usize::try_from(ctx.get_int("raid") - 1).ok().and_then(|i| RAIDS.get(i))
+    usize::try_from(ctx.get_int("raid") - 1)
+        .ok()
+        .and_then(|i| RAIDS.get(i))
 }
 
 pub struct Q00509AClansFame;
@@ -106,7 +136,10 @@ impl QuestScript for Q00509AClansFame {
             return Some(htmltext);
         }
 
-        let choice = event.parse::<usize>().ok().filter(|n| (1..=RAIDS.len()).contains(n));
+        let choice = event
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=RAIDS.len()).contains(n));
         if let Some(n) = choice
             && ctx.is_clan_leader()
             && ctx.clan_level() >= 6
@@ -163,8 +196,7 @@ impl QuestScript for Q00509AClansFame {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // `getClanLeaderQuestState` already requires the leader within
-        // `AltPartyRange` of the boss, which is Java's second check too.
+        // The leader is already known to be within `AltPartyRange` of the boss.
         let Some(leader) = ctx.clan_leader_quest_holder() else {
             return;
         };

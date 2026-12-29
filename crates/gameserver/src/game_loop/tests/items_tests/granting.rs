@@ -4,11 +4,7 @@
 
 use super::*;
 
-/// The bug this guards: `UseItem` on a non-equipable `EtcItem` used to be a
-/// silent no-op (`is_equipable() == false` → early return before any handler
-/// dispatch existed), so pack/box items like "Mage Class Equipment Set"
-/// never unpacked in-game. `ExtractableItems` should destroy the pack and
-/// grant its `<capsuled_items>` contents.
+/// The pack is destroyed and gives the items of its `<capsuled_items>`.
 #[test]
 fn extractable_pack_item_unpacks_into_its_contents() {
     use crate::data::item_data::kinds::{ItemHandler, ItemKind};
@@ -152,15 +148,8 @@ fn extractable_pack_item_unpacks_into_its_contents() {
     // deletion on the next flush, not per use — so no per-action DB write.
 }
 
-/// The bug this guards: a capsule entry with `min == max == 2` on a
-/// non-stackable, equipable item (e.g. the real "Jewelry Pack"'s Majestic
-/// Earring/Ring, `min="2" max="2"` in `15200-15299.xml`) used to be granted
-/// as a single item instance with `count == 2` — a state the paperdoll can't
-/// represent. The client showed "you obtained 2" but only one icon in the
-/// bag, and equipping it made the whole pair disappear (one unit moved to
-/// the paperdoll, the other had no object id of its own to remain behind
-/// with). `ItemContainer.addItem` in Java splits any non-stackable count
-/// into one instance per unit; this asserts the Rust port now does too.
+/// Two items that do not stack must become two separate items. A single one with a count of
+/// 2 could not be worn correctly.
 #[test]
 fn extractable_pack_item_splits_non_stackable_multi_count_capsule() {
     use crate::data::item_data;
@@ -316,11 +305,7 @@ fn extractable_pack_item_splits_non_stackable_multi_count_capsule() {
     );
 }
 
-/// The bug this guards: `extract_item` used to grant capsule rewards with no
-/// capacity check at all, so a full inventory would silently overflow.
-/// `ExtractableItems.useItem` refuses (leaving the box untouched) once
-/// non-quest item count reaches 80% of the inventory cap
-/// (`Player.isInventoryUnder80(false)`).
+/// A pack cannot be opened when the inventory is 80 % full.
 #[test]
 fn extractable_pack_item_blocked_when_inventory_is_over_80_percent() {
     use crate::data::item_data::kinds::{ItemHandler, ItemKind};
@@ -413,11 +398,6 @@ fn extractable_pack_item_blocked_when_inventory_is_over_80_percent() {
     assert_eq!(full_count, 1, "YOUR_INVENTORY_IS_FULL sent");
 }
 
-/// The bug this guards: a `Restoration`-effect skill (e.g. the "Mysterious
-/// Blessed Spiritshot Pack" line, item 22599 → skill 22490) used to parse
-/// with an empty effect list — `SkillEffect::GiveItem`/`GiveItemRandom`
-/// didn't exist yet — so `use_item_skills` still consumed the pack (a skill
-/// was found and "cast") but granted nothing: the pack just disappeared.
 #[test]
 fn item_skill_give_item_grants_reward_and_consumes_pack() {
     use crate::data::item_data::kinds::{ItemHandler, ItemKind};
@@ -554,10 +534,7 @@ fn item_skill_give_item_grants_reward_and_consumes_pack() {
     );
 }
 
-/// `RestorationRandom` (e.g. "Quiver of Arrow"-shaped skills): exactly one
-/// weighted group is picked and its items granted together, matching Java's
-/// `100 * Rnd.nextDouble()` roulette roll against the raw 0-100 `chance`
-/// values.
+/// One group is chosen by its chance, and all its items are given together.
 #[test]
 fn item_skill_give_item_random_grants_one_weighted_group() {
     use crate::data::item_data::kinds::{ItemHandler, ItemKind};
@@ -568,12 +545,8 @@ fn item_skill_give_item_random_grants_one_weighted_group() {
     let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
     world.id_pool = 0x4000_0000..0x4000_0100;
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    // `apply_skill_effects` rolls a magic-crit check unconditionally before
-    // walking the effect list (unused here since this isn't a
-    // `MagicalAttack`) — force it out of the queue first, then force the
-    // roulette roll: `roll_f64` reads a forced value `v` as `v / 1_000_000`,
-    // so 600_000 -> 0.6 -> `100 * 0.6 = 60`, landing in the second slice
-    // (30..80) below.
+    // The first roll is the unused critical roll. The second one chooses the group: 600,000
+    // stands for 60 %, which lies in the second group (30 to 80).
     world.force_roll(0);
     world.force_roll(600_000);
 
@@ -719,8 +692,7 @@ fn item_skill_give_item_random_grants_one_weighted_group() {
     let _ = &mut rx;
 }
 
-/// `RestorationRandom` with `maxEnchant > 0` rolls `Rnd.get(min, max)` (inclusive)
-/// onto the created non-stackable item and sends the "obtained a +S1 S2" message.
+/// The enchant level is rolled between the two limits, both included.
 #[test]
 fn item_skill_give_item_random_rolls_enchant_on_created_item() {
     use crate::data::item_data::kinds::{ItemHandler, ItemKind};
@@ -732,9 +704,8 @@ fn item_skill_give_item_random_rolls_enchant_on_created_item() {
     world.id_pool = 0x4000_0000..0x4000_0100;
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     drain(&mut rx);
-    // Forced rolls, in consumption order: crit check (0), roulette `roll_f64`
-    // (500_000 -> 0.5 -> 50, inside the single 0..100 slice), then the enchant
-    // `roll(max-min+1)` = `roll(3)`; forcing 1 -> enchant = min(3) + 1 = 4.
+    // Three rolls are used in this order: the unused critical roll, the group (500,000
+    // stands for 50 %) and the enchant level. The last one gives 3 + 1 = 4.
     world.force_roll(0);
     world.force_roll(500_000);
     world.force_roll(1);

@@ -7,17 +7,15 @@ use crate::model::components::social::Quests;
 use crate::model::quest;
 use crate::network::server_packets;
 impl<'w> QuestCtx<'w> {
-    // --- Tutorial window / global-event helpers (Q255) ---------------------
+    // Tutorial window and events (Q255)
 
-    /// `QuestState.isMemoState`.
-    ///
-    /// CT_0 compares the raw `memoState` var — no STARTED gate, unlike
-    /// [`memo_state`](Self::memo_state).
+    /// Whether the memo state has this value. Unlike [`memo_state`](Self::memo_state), it
+    /// does not matter whether the quest is started.
     pub fn is_memo_state(&self, value: i32) -> bool {
         self.get_int(crate::model::quest::MEMO_VAR) == value
     }
 
-    /// Another quest's `getMemoState` (with Java's STARTED gate).
+    /// The memo state of another quest, 0 unless that quest is started.
     pub fn other_quest_memo_state(&self, quest_name: &str) -> i32 {
         self.world
             .objects
@@ -33,8 +31,8 @@ impl<'w> QuestCtx<'w> {
             .unwrap_or(0)
     }
 
-    /// Another quest's `getInt(var)`, whatever its state (0 without one) —
-    /// Q999 and the Newbie Helper reading Q255's `Ex`.
+    /// A variable of another quest, whatever its state. 0 if the player does not have the
+    /// quest.
     pub fn other_quest_int(&self, quest_name: &str, var: &str) -> i32 {
         self.world
             .objects
@@ -53,8 +51,7 @@ impl<'w> QuestCtx<'w> {
             .and_then(|qs| qs.vars.get(var).cloned())
     }
 
-    /// Another quest's `setCond(cond, playSound)` — only on a STARTED state,
-    /// like Java (Dorian breaking Q024's Silver Cross).
+    /// Sets the condition of another quest, if it is started.
     pub fn set_other_quest_cond(&mut self, quest_name: &str, cond: i32, play_quest_middle: bool) {
         let started = self
             .world
@@ -72,8 +69,6 @@ impl<'w> QuestCtx<'w> {
         self.send_quest_list();
     }
 
-    /// Whether the player has a quest state for another quest at all (Java
-    /// `player.getQuestState(name) != null`).
     pub fn has_other_quest_state(&self, quest_name: &str) -> bool {
         self.world
             .objects
@@ -81,9 +76,8 @@ impl<'w> QuestCtx<'w> {
             .is_some_and(|q| q.0.contains_key(quest_name))
     }
 
-    /// Write a var on *another* quest's state (Java
-    /// `getQuestState(name).set(...)` — the NewbieGuide advancing Q255's
-    /// memoState). No-op when the player has no state for that quest.
+    /// Sets a variable of another quest. Does nothing if the player does not have the
+    /// quest.
     pub fn set_other_quest_var(&mut self, quest_name: &str, var: &str, value: impl Into<String>) {
         if let Some(qs) = self
             .world
@@ -95,9 +89,8 @@ impl<'w> QuestCtx<'w> {
         }
     }
 
-    /// Java `qs2.setState(State.STARTED); qs2.setCond(cond)` on another
-    /// quest's state (Q505 sending the player into Q635's rift). No-op when
-    /// the player has no state for that quest.
+    /// Starts another quest at this condition. Does nothing if the player does not have a
+    /// state for it.
     pub fn start_other_quest_at_cond(&mut self, quest_name: &str, cond: i32) {
         if self.simulated {
             return;
@@ -111,12 +104,13 @@ impl<'w> QuestCtx<'w> {
             return;
         };
         qs.state = quest::state::STARTED;
-        qs.vars.insert(quest::COND_VAR.to_string(), cond.to_string());
+        qs.vars
+            .insert(quest::COND_VAR.to_string(), cond.to_string());
         self.send_quest_list();
     }
 
-    /// Java `qs2.unset(var)` on another quest's state. No-op when the player
-    /// has no state for that quest.
+    /// Removes a variable of another quest. Does nothing if the player does not have the
+    /// quest.
     pub fn unset_other_quest_var(&mut self, quest_name: &str, var: &str) {
         if self.simulated {
             return;
@@ -131,9 +125,8 @@ impl<'w> QuestCtx<'w> {
         }
     }
 
-    /// Java `player.getQuestState(name).exitQuest(repeatable)` on another
-    /// quest: only a STARTED state is touched, and that quest's own
-    /// registered items go with it. No sound.
+    /// Ends another quest without a sound and removes its registered quest items. Does
+    /// nothing unless that quest is started.
     pub fn exit_other_quest(&mut self, quest_name: &str, repeatable: bool) {
         let Some(other) = self.world.quests.by_name(quest_name) else {
             return;
@@ -145,8 +138,7 @@ impl<'w> QuestCtx<'w> {
         self.script = own;
     }
 
-    /// `TutorialShowHtml` with the content of a file from the script's html
-    /// dir (Java `showTutorialHtml(getHtm(player, file))`).
+    /// Shows one of the script's pages in the tutorial window.
     pub fn tutorial_show_html_file(&mut self, filename: &str) {
         let html = load_quest_html(self.world, self.player, &self.script, filename)
             .unwrap_or_else(|| format!("<html><body>File {filename} not found.</body></html>"));
@@ -165,8 +157,7 @@ impl<'w> QuestCtx<'w> {
         }
     }
 
-    /// `playTutorialVoice` — a `PlaySound(2, voice, …)` anchored at the
-    /// player's position.
+    /// Plays the voice at the player's position.
     pub fn play_tutorial_voice(&mut self, voice: &str) {
         let Some(pos) = self
             .world
@@ -188,8 +179,7 @@ impl<'w> QuestCtx<'w> {
         ));
     }
 
-    /// The template id of whatever the player currently targets, 0 when
-    /// nothing / not an NPC (Java `player.getTarget().getId()`).
+    /// The NPC id of the player's target, 0 if the target is no NPC.
     pub fn player_target_npc_id(&self) -> i32 {
         crate::game_loop::combat::target::current(self.world, self.player)
             .and_then(|oid| {
@@ -201,8 +191,8 @@ impl<'w> QuestCtx<'w> {
             .unwrap_or(0)
     }
 
-    /// `Npc.dropItem(killer, …)`: toss an item on the ground at the involved
-    /// NPC's feet (the tutorial gremlins' Blue Gemstone).
+    /// Drops an item on the ground at the NPC, for example the Blue Gemstone of the
+    /// tutorial gremlins.
     pub fn drop_item_from_npc(&mut self, item_id: i32, count: i64) {
         let Some(pos) = self
             .world
@@ -226,8 +216,7 @@ impl<'w> QuestCtx<'w> {
         );
     }
 
-    /// Ground items of `item_id` within `radius` (2D) of the involved NPC
-    /// (Java's `World.getVisibleObjectsInRange` gem-count cap).
+    /// How many items of this kind lie on the ground within `radius` (2D) of the NPC.
     pub fn count_ground_items_near_npc(&self, item_id: i32, radius: f64) -> usize {
         let Some(npos) = self
             .world

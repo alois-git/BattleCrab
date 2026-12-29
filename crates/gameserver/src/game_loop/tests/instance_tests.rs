@@ -1,4 +1,4 @@
-//! Instances (G27) slice 1: id allocation + cross-instance invisibility.
+//! Players and NPCs in different instances do not see each other.
 
 use super::*;
 
@@ -76,8 +76,6 @@ fn npcs_are_visible_only_within_their_instance() {
         "a same-instance NPC is visible"
     );
 }
-
-// ---- slice 4: instance lifecycle (create → enter → exit → destroy) ----
 
 use crate::data::instance_data::{ExitType, InstanceTemplate, SpawnGroup, TemplateSpawn};
 use crate::game_loop::helpers::instance_of;
@@ -338,9 +336,7 @@ fn saw_delete_object(packets: &[Vec<u8>]) -> bool {
         .any(|p| p.first() == Some(&opcodes::DELETE_OBJECT))
 }
 
-/// An instanced NPC's despawn `DeleteObject` reaches same-instance players only
-/// — the overworld player standing on the same spot never learns of it (G27
-/// slice 6: NPC-lifecycle broadcasts are instance-scoped).
+/// A player who stands at the same place outside the instance is not told.
 #[test]
 fn instanced_npc_despawn_reaches_only_the_instance() {
     let (mut world, _tx, _db, _l) = test_world();

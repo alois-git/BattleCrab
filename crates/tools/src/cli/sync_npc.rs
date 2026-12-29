@@ -1,14 +1,10 @@
-//! `l2r-tools sync-npc` — reconcile NPC names and titles between the datapack
-//! and the client's `NpcName*.dat`, in either direction.
+//! `l2r-tools sync-npc`: makes the names and titles of NPCs in the server's data and in the
+//! client's `NpcName*.dat` the same, in either direction.
 //!
-//! The client, not the server, supplies the name over a mob's head unless its
-//! template is flagged `usingServerSideName`. So renaming an NPC in the
-//! datapack changes nothing on screen until `to-client` has run, and
-//! `to-datapack` is how the strings only the client knows come back the other
-//! way. See [`npc_sync`] for what each writes and what neither does.
-//!
-//! This module is only flags and output; the whole diff is computed before
-//! anything is printed, so the progress bar never has to share the line.
+//! The client shows its own name for an NPC unless the template has `usingServerSideName`.
+//! A new name in the server's data therefore appears only after `to-client` has run.
+//! `to-datapack` copies the client's names into the server's data. The work is done in
+//! [`npc_sync`].
 
 use super::progress::Bar;
 use gameserver::data::npc_data::NpcData;
@@ -19,11 +15,10 @@ use tools::npc_sync::{self, Options, Report};
 
 #[derive(Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum Direction {
-    /// Rewrite the client's table from `dist/game/data/stats/npcs`.
+    /// Rewrite the client's table from the server's files in `dist/game/data/stats/npcs`.
     ToClient,
-    /// Rewrite that XML from the client's table. Only NPCs the datapack
-    /// already declares are touched; a row the client has and the datapack
-    /// does not is reported and skipped.
+    /// Rewrite the server's files from the client's table. NPCs that only the client has
+    /// are reported and skipped.
     ToDatapack,
 }
 
@@ -47,12 +42,9 @@ pub struct Args {
 
     /// Tables to write. Repeatable.
     ///
-    /// Only the Classic table by default. `system` also ships a plain
-    /// `NpcName-eu.dat`, but that is a *different chronicle's* mapping — id
-    /// 20138 is "Gargoyle" there and "Turek Orc Commander" in both the Classic
-    /// table and this datapack — so pointing a Classic datapack at it would
-    /// rewrite a thousand rows into names the file was never about. Name it
-    /// explicitly if you really mean it.
+    /// `system` may also contain a plain `NpcName-eu.dat` of another chronicle, in which
+    /// the same ids mean other NPCs. Only name a table that belongs to the server's
+    /// chronicle.
     #[arg(long = "npc-file", default_values_t = ["NpcName_Classic-eu.dat".to_string()])]
     npc_files: Vec<String>,
 
@@ -60,9 +52,8 @@ pub struct Args {
     #[arg(long)]
     dry_run: bool,
 
-    /// `to-client` only: do not add rows for NPCs the client has no row for,
-    /// only correct the ones it already has. `to-datapack` never adds
-    /// templates, so this changes nothing there.
+    /// `to-client` only: correct the existing rows, but do not add rows for NPCs that the
+    /// client does not have.
     #[arg(long)]
     no_append: bool,
 
@@ -119,9 +110,7 @@ pub fn run(game_dir: &Path, args: &Args) {
         (true, true) => npc_sync::STAGES_TO_DATAPACK_DRY,
     };
 
-    // The datapack load is one step of the bar because it is one of the slower
-    // things here: 182 XML files, every template parsed by the server's own
-    // reader rather than a shortcut that could disagree with it.
+    // Loading the NPC files is one of the slower steps, so it counts as one in the bar.
     let total = files.len() * stages + 1;
     let mut bar = Bar::new("sync-npc");
     bar.begin(total);

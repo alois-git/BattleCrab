@@ -1,5 +1,4 @@
-//! Legacy of the Poet (163) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00163_LegacyOfThePoet/Q00163_LegacyOfThePoet.java`.
+//! Quest 163: Legacy of the Poet.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -24,7 +23,7 @@ const DARK_ELF: i32 = 2;
 pub struct Q00163LegacyOfThePoet;
 
 impl Q00163LegacyOfThePoet {
-    /// One of the four `if (roll && !has(poem)) { give; cond 2 or ITEMGET }` blocks.
+    /// Gives one of the four poems. The last one leads to condition 2.
     fn poem(ctx: &mut QuestCtx, hit: bool, poem: i32, others: [i32; 3]) {
         if hit && !ctx.has_quest_items(&[poem]) {
             ctx.give_items(poem, 1);

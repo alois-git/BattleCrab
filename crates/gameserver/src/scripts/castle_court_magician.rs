@@ -53,7 +53,6 @@ impl QuestScript for CastleCourtMagician {
         }
         match event {
             "courtmagician.html" => Some(event.into()),
-            // CT_0 leaves the squad skill list commented out.
             "squadSkill" => Some("courtmagician-05.html".into()),
             "clanTeleport" => clan_teleport(ctx).map(String::from),
             _ => None,

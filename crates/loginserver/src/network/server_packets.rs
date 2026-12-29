@@ -1,5 +1,5 @@
-//! Ports of L2J Mobius CT_0_Interlude `loginserver/network/serverpackets/*`. Each returns the packet body (opcode +
-//! payload) — encryption and framing happen in the connection task.
+//! The packets the login server sends to the client. Each function returns the opcode and
+//! the payload. The connection task encrypts them.
 
 use commons::network::PacketWriter;
 
@@ -8,7 +8,8 @@ use crate::session::SessionKey;
 
 pub const PROTOCOL_REVISION: i32 = 0x0000c621;
 
-/// `Init.java` — session id, scrambled RSA modulus, GG constants, Blowfish key.
+/// `Init` (0x00): the session id, the scrambled RSA modulus, the GameGuard constants and
+/// the Blowfish key.
 pub fn init(session_id: i32, scrambled_modulus: &[u8; 0x80], blowfish_key: &[u8; 16]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(0x00);
@@ -25,7 +26,7 @@ pub fn init(session_id: i32, scrambled_modulus: &[u8; 0x80], blowfish_key: &[u8;
     w.into_bytes()
 }
 
-/// `GGAuth.java` — GameGuard authentication reply.
+/// `GGAuth` (0x0B): the GameGuard answer.
 pub fn gg_auth(response: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(0x0b);
@@ -37,7 +38,6 @@ pub fn gg_auth(response: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `LoginFail.java`.
 pub fn login_fail(reason: LoginFailReason) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(0x01);
@@ -45,7 +45,7 @@ pub fn login_fail(reason: LoginFailReason) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `LoginOk.java` — the loginOk half of the session key.
+/// `LoginOk` (0x03) with the first half of the session key.
 pub fn login_ok(key: &SessionKey) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(0x03);
@@ -61,7 +61,6 @@ pub fn login_ok(key: &SessionKey) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `AccountKicked.java`.
 pub fn account_kicked(reason: AccountKickedReason) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(0x02);
@@ -69,10 +68,9 @@ pub fn account_kicked(reason: AccountKickedReason) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `ServerList.java` (CT_0_Interlude). The tail after the rows is a short
-/// zero, then — once a game server has reported characters for the account —
-/// a count of servers with characters and, per server, its character count
-/// and the seconds left on each pending deletion; otherwise a single zero.
+/// `ServerList` (0x04). After the servers comes a zero, then the number of servers with
+/// characters. Each of those has its character count and the seconds until each pending
+/// deletion.
 pub fn server_list(
     servers: &[crate::controller::ServerListEntry],
     last_server: i32,
@@ -98,8 +96,8 @@ pub fn server_list(
     w.write_i16(0x00); // Unknown.
     match &chars.counts {
         Some(counts) => {
-            // Java iterates a HashMap; the order carries no meaning to the
-            // client, so sort for a deterministic packet.
+            // The order means nothing to the client. Sorting makes the packet the same
+            // every time.
             let mut ids: Vec<_> = counts.keys().copied().collect();
             ids.sort_unstable();
             w.write_u8(counts.len() as u8);
@@ -122,7 +120,7 @@ pub fn server_list(
     w.into_bytes()
 }
 
-/// `PlayOk.java` — the playOk half of the session key.
+/// `PlayOk` (0x07) with the second half of the session key.
 pub fn play_ok(key: &SessionKey) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(0x07);
@@ -131,7 +129,6 @@ pub fn play_ok(key: &SessionKey) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PlayFail.java`.
 pub fn play_fail(reason: PlayFailReason) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(0x06);

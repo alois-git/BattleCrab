@@ -1,9 +1,6 @@
-//! Loyalty/currency point commands — `AdminPcCafePoints` (`//pccafepoints`,
-//! character-scoped `characters.pccafe_points`) and `AdminPrimePoints`
-//! (`//primepoints`, account-scoped `account_gsdata` "PRIME_POINTS"). Both
-//! operate on the current target player (or the GM when nothing/no player is
-//! targeted) and re-render their HTML menu after every action, exactly like the
-//! Java handlers.
+//! `//pccafepoints` and `//primepoints`: changes the points of the target or the GM and
+//! shows the page again. PC Cafe points belong to the character, prime points to the
+//! account.
 
 use crate::game_loop::helpers::{format_amount, nth_arg};
 use crate::model::Player;
@@ -13,27 +10,18 @@ use crate::world::World;
 use super::{menu::show_admin_html_replace, send_message, target_player};
 use crate::game_loop::helpers::player_name_or_empty;
 
-/// `Config.PC_CAFE_MAX_POINTS` — the stored-value ceiling, read from
-/// `config/Custom/PremiumSystem.ini` alongside the rest of the PC-café block.
-///
-/// It used to be inlined here as 200 000 with a comment crediting
-/// `config/Custom/PcCafe.ini`. That file exists on this dist but **no Java
-/// constant names it**, so nothing reads it — `CUSTOM_PREMIUM_SYSTEM_CONFIG_FILE`
-/// is the only PC-café config path. Both files happen to say 200 000, so the
-/// value was right and the provenance was not.
+/// The highest number of PC Cafe points (`MaxPcCafePoints`).
 fn max_points(world: &World) -> i32 {
     world.cfg.premium.pc_cafe_max_points
 }
 
-/// `AdminPcCafePoints` — the `//pccafepoints [action] [value] [range]` command
-/// and the `pccafe.htm` menu it renders. `action` ∈ `set`/`increase`/`decrease`
-/// (target player or self) or `rewardOnline` (every online / in-range player).
-/// With no action it just (re)opens the menu.
+/// `//pccafepoints [action] [value] [range]`: `set`, `increase` or `decrease` for one
+/// player, or `rewardOnline` for everyone online or within the range. Without an action it
+/// only opens the page.
 pub(super) fn admin_pccafepoints(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     if let Some(&action) = args.first() {
         let target = target_player(world, object_id);
-        // Java: no value token after the action → `return false` (no menu, no
-        // message); a present-but-non-numeric value → menu + "Invalid Value!".
+        // Without a value nothing happens.
         let Some(value_tok) = args.get(1) else { return };
         let Some(value) = value_tok.parse::<i32>().ok() else {
             show_pccafe_menu(world, client_id, object_id);
@@ -108,8 +96,7 @@ pub(super) fn admin_pccafepoints(world: &mut World, client_id: u32, object_id: i
                 send_pccafe_packet(world, target, points_of(world, target), -value);
             }
             "rewardOnline" => {
-                // Java `rewardOnline`: the parsed `value` is the amount; the
-                // optional next token is the range (default 0 = all online).
+                // A range of 0 means everyone online.
                 let range = nth_arg::<i32>(args, 2).unwrap_or(0);
                 let count = reward_online_pccafe(world, object_id, value, range);
                 if range <= 0 {
@@ -136,8 +123,8 @@ pub(super) fn admin_pccafepoints(world: &mut World, client_id: u32, object_id: i
     show_pccafe_menu(world, client_id, object_id);
 }
 
-/// Java `AdminPcCafePoints.increaseForAll` — raise every online player's (or
-/// every in-range player's) PC-cafe points by `value`; returns how many.
+/// Gives points to everyone online or within the range, and returns how many players that
+/// were.
 fn reward_online_pccafe(world: &mut World, gm_oid: i32, value: i32, range: i32) -> i32 {
     let targets: Vec<i32> = if range <= 0 {
         world.in_game_player_oids().collect()
@@ -166,19 +153,12 @@ fn reward_online_pccafe(world: &mut World, gm_oid: i32, value: i32, range: i32) 
     count
 }
 
-/// `AdminPrimePoints` — `//primepoints [action] [value] [range]` and the
-/// `primepoints.htm` menu. Prime (NCoin) points are account-scoped: Java stores
-/// them in the `account_gsdata` "PRIME_POINTS" variable via
-/// `AccountVariables.setPrimePoints`/`storeMe` (always `max(value, 0)`, capped
-/// at `Integer.MAX_VALUE`). This port keeps a per-player mirror
-/// (`Player.prime_points`, loaded at enter-world) and write-throughs each change
-/// to the DB immediately. One account has one online character here, so the
-/// per-player mirror is a documented multi-box simplification.
+/// `//primepoints [action] [value] [range]`: the same for prime points. They belong to the
+/// account and are stored in `account_gsdata` at once.
 pub(super) fn admin_primepoints(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     if let Some(&action) = args.first() {
         let target = target_player(world, object_id);
-        // Java: no value token → `return false` (no menu); non-numeric → menu +
-        // "Invalid Value!".
+        // Without a value nothing happens.
         let Some(value_tok) = args.get(1) else { return };
         let Some(value) = value_tok.parse::<i32>().ok() else {
             show_primepoints_menu(world, client_id, object_id);
@@ -266,8 +246,8 @@ pub(super) fn admin_primepoints(world: &mut World, client_id: u32, object_id: i3
     show_primepoints_menu(world, client_id, object_id);
 }
 
-/// Java `AdminPrimePoints.increaseForAll` — raise every online (or in-range)
-/// player's prime points by `value`; returns how many were affected.
+/// Gives points to everyone online or within the range, and returns how many players that
+/// were.
 fn reward_online_prime(world: &mut World, gm_oid: i32, value: i32, range: i32) -> i32 {
     let targets: Vec<i32> = if range <= 0 {
         world.in_game_player_oids().collect()
@@ -314,8 +294,7 @@ fn prime_of(world: &World, target: i32) -> i32 {
         .map_or(0, |p| p.prime_points)
 }
 
-/// Java `Player.setPrimePoints` — store `max(value, 0)` on the account var,
-/// with immediate write-through to `account_gsdata` (Java `storeMe`).
+/// Sets the prime points, at least 0, and stores them at once.
 fn set_prime(world: &mut World, target: i32, value: i32) {
     let value = value.max(0);
     let Some(account) = ({
@@ -353,7 +332,7 @@ fn points_of(world: &World, target: i32) -> i32 {
         .map_or(0, |p| p.pccafe_points)
 }
 
-/// Java `Player.setPcCafePoints` — store the value capped at the max.
+/// Sets the PC Cafe points, at most the maximum.
 fn set_points(world: &mut World, target: i32, value: i32) {
     let capped = value.min(max_points(world));
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
@@ -361,12 +340,7 @@ fn set_points(world: &mut World, target: i32, value: i32) {
     }
 }
 
-/// Java `target.sendMessage(...)` — a system message to the target player (the
-/// GM themselves when self-targeted).
-/// Tell the target what a GM just did to them, and confirm it back to the GM.
-///
-/// Every `set` / `increase` / `decrease` arm of both point commands sends this
-/// pair; only the two message texts differ.
+/// Tells the target and the GM what has changed.
 fn announce(world: &World, client_id: u32, target: i32, to_target: &str, to_gm: &str) {
     send_player_message(world, target, to_target);
     send_message(world, client_id, to_gm);
@@ -378,8 +352,7 @@ fn send_player_message(world: &World, target: i32, text: &str) {
     }
 }
 
-/// Push an `ExPCCafePointInfo` to the target player so the client updates its
-/// point display (`time = 1`, matching the Java admin handler).
+/// Updates the number of points that the client shows.
 fn send_pccafe_packet(world: &World, target: i32, points: i32, add: i32) {
     super::helpers::send_to_player(
         world,

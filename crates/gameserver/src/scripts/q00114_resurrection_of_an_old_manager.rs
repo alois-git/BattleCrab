@@ -1,5 +1,4 @@
-//! Resurrection of an Old Manager (114) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00114_ResurrectionOfAnOldManager/Q00114_ResurrectionOfAnOldManager.java`.
+//! Quest 114: Resurrection of an Old Manager.
 
 use std::sync::atomic::{AtomicI32, Ordering};
 
@@ -23,7 +22,6 @@ const STARSTONE_2: i32 = 8289;
 /// Adena.
 const ADENA: i32 = 57;
 
-/// `Q00121_PavelTheGiant.class.getSimpleName()`.
 const Q00121_PAVEL_THE_GIANT: &str = "Q00121_PavelTheGiant";
 /// `ExShowScreenMessage.TOP_CENTER`.
 const TOP_CENTER: i32 = 2;
@@ -214,9 +212,14 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
             "32047-15a.htm" => {
                 if !ctx.is_oid_dead(self.golem.load(Ordering::Relaxed)) {
                     htmltext = "32047-19a.htm".into();
-                } else if let Some(golem) = ctx.spawn_unless_alive(&self.golem, GOLEM, GOLEM_LOC, GOLEM_STAY_MS) {
+                } else if let Some(golem) =
+                    ctx.spawn_unless_alive(&self.golem, GOLEM, GOLEM_LOC, GOLEM_STAY_MS)
+                {
                     let name = ctx.player_name();
-                    ctx.broadcast_npc_text(golem, &format!("You, {name}, you attacked Wendy. Prepare to die!"));
+                    ctx.broadcast_npc_text(
+                        golem,
+                        &format!("You, {name}, you attacked Wendy. Prepare to die!"),
+                    );
                     let player = ctx.player;
                     ctx.npc_attack(golem, player);
                 }

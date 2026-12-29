@@ -1,12 +1,9 @@
-//! `/admin/ip-bans` — the IP ban list on the Audit page (`docs/MONITORING.md`
-//! §10). Admin-only like the rest of `/admin`.
+//! `/admin/ip-bans`: the banned addresses on the Audit page (`docs/MONITORING.md` §10).
 //!
-//! A ban is enforced by the login server, which checks `ip_bans` on every new
-//! connection: it stops new logins, not connections already open. That is
-//! what `disconnect` on a new ban is for — it closes every connection the ban
-//! covers, on both servers, through the monitor channel.
+//! A ban stops new connections, not open ones. With `disconnect`, a new ban also closes
+//! every connection that it covers, on both servers.
 //!
-//! Every change lands in the GM audit log with the acting admin.
+//! Every change is written to the GM audit log with the acting admin.
 
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -56,9 +53,8 @@ pub struct BanRequest {
     pub reason: String,
 }
 
-/// Normalizes and checks what an admin typed. The address must be an IP —
-/// a trailing `.0` octet widens it to a subnet — and
-/// a timed ban must end in the future.
+/// Checks what an admin has typed. The address must be an IP, and `.0` at the end means the
+/// whole subnet. A ban with an end must end in the future.
 fn fields(body: &BanRequest, now: i64) -> ApiResult<BanFields> {
     let ip = body
         .ip

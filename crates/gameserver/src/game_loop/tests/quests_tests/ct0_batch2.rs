@@ -1,6 +1,4 @@
-//! Tests of the CT_0 quest re-port, batch 2 (Q115–Q227), and of the batch's
-//! `QuestCtx` helpers (`game_loop/quests/ctx_batch2.rs`). Same patterns as
-//! `ct0_reference.rs`: real bypasses, pages compared with the shipped files.
+//! Tests of quests 115 to 227 and of the helpers in `game_loop/quests/ctx_batch2.rs`.
 
 use super::*;
 
@@ -22,7 +20,11 @@ fn setup(level: i32, items: &[(i32, &str, bool)], npcs: &[i32]) -> (World, Rx, V
 }
 
 fn set_race(world: &mut World, race: i32) {
-    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().race = race;
+    world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap()
+        .race = race;
 }
 
 fn give(world: &mut World, item: i32, count: i64) {
@@ -32,7 +34,8 @@ fn give(world: &mut World, item: i32, count: i64) {
 /// Whether any drained packet carries `text` (UTF-16LE, as NpcSay writes it).
 fn said(pkts: &[Vec<u8>], text: &str) -> bool {
     let needle: Vec<u8> = text.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
-    pkts.iter().any(|p| p.windows(needle.len()).any(|w| w == needle.as_slice()))
+    pkts.iter()
+        .any(|p| p.windows(needle.len()).any(|w| w == needle.as_slice()))
 }
 
 /// `talk` must serve `file` of quest `q`.
@@ -65,16 +68,18 @@ const ELF: i32 = 1;
 const DARK_ELF: i32 = 2;
 const DWARF: i32 = 4;
 
-// ---------------------------------------------------------------------------
-// Q151–Q171 — the village delivery / hunt quests
-// ---------------------------------------------------------------------------
+// Q151 to Q171: deliveries and hunts of the villages
 
 #[test]
 fn q00151_cure_for_fever() {
     const Q: &str = "Q00151_CureForFever";
     let (mut w, mut rx, n) = setup(
         15,
-        &[(703, "Poison Sac", true), (704, "Fever Medicine", true), (102, "Round Shield", false)],
+        &[
+            (703, "Poison Sac", true),
+            (704, "Fever Medicine", true),
+            (102, "Round Shield", false),
+        ],
         &[30050, 30032],
     );
     talk_page!(w, rx, n[0], Q, "30050-02.htm");
@@ -141,8 +146,10 @@ fn q00152_shards_of_golem() {
 #[test]
 fn q00153_deliver_goods() {
     const Q: &str = "Q00153_DeliverGoods";
-    let items: Vec<(i32, &str, bool)> =
-        (1012..=1018).map(|id| (id, "Delivery", true)).chain([(1835, "Soulshot", false), (875, "Ring of Knowledge", false)]).collect();
+    let items: Vec<(i32, &str, bool)> = (1012..=1018)
+        .map(|id| (id, "Delivery", true))
+        .chain([(1835, "Soulshot", false), (875, "Ring of Knowledge", false)])
+        .collect();
     let (mut w, mut rx, n) = setup(2, &items, &[30041, 30002, 30003, 30054]);
     talk_page!(w, rx, n[0], Q, "30041-01.htm");
     event_page!(w, rx, n[0], Q, "30041-02.htm", "30041-02.htm");
@@ -154,7 +161,7 @@ fn q00153_deliver_goods() {
     talk_page!(w, rx, n[3], Q, "30054-01.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2), "third receipt");
     talk_page!(w, rx, n[0], Q, "30041-04.htm");
-    assert_eq!(item_count(&w, PLAYER, 875), 2, "two rings, as CT_0 gives");
+    assert_eq!(item_count(&w, PLAYER, 875), 2, "two rings");
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
@@ -163,13 +170,18 @@ fn q00154_sacrifice_to_the_sea() {
     const Q: &str = "Q00154_SacrificeToTheSea";
     let (mut w, mut rx, n) = setup(
         2,
-        &[(1032, "Fox Fur", true), (1033, "Fox Fur Yarn", true), (1034, "Maiden Doll", true), (113, "Earring", false)],
+        &[
+            (1032, "Fox Fur", true),
+            (1033, "Fox Fur Yarn", true),
+            (1034, "Maiden Doll", true),
+            (113, "Earring", false),
+        ],
         &[30312, 30051, 30055],
     );
     talk_page!(w, rx, n[0], Q, "30312-03.htm");
     event_page!(w, rx, n[0], Q, "30312-04.htm", "30312-04.htm");
     talk_page!(w, rx, n[1], Q, "30051-01a.htm");
-    // giveItemRandomly 40 % (`chance >= random`): 400_001 misses, 400_000 hits; the 10th → cond 2.
+    // 40 % per kill: 400,001 misses and 400,000 hits. The 10th leads to condition 2.
     kill_mob(&mut w, NPC_OID + 100, 20481, 5, 400_001);
     assert_eq!(item_count(&w, PLAYER, 1032), 0);
     give(&mut w, 1032, 9);
@@ -198,7 +210,14 @@ fn q00154_the_fur_goes_to_the_killer_only() {
 #[test]
 fn q00155_find_sir_windawood() {
     const Q: &str = "Q00155_FindSirWindawood";
-    let (mut w, mut rx, n) = setup(3, &[(1019, "Official Letter", true), (734, "Haste Potion", false)], &[30042, 30311]);
+    let (mut w, mut rx, n) = setup(
+        3,
+        &[
+            (1019, "Official Letter", true),
+            (734, "Haste Potion", false),
+        ],
+        &[30042, 30311],
+    );
     talk_page!(w, rx, n[0], Q, "30042-01.htm");
     event_page!(w, rx, n[0], Q, "30042-02.htm", "30042-02.htm");
     talk_page!(w, rx, n[0], Q, "30042-03.htm");
@@ -210,7 +229,11 @@ fn q00155_find_sir_windawood() {
 #[test]
 fn q00156_millennium_love_both_endings() {
     const Q: &str = "Q00156_MillenniumLove";
-    let items = [(1022, "Lilith's Letter", true), (1023, "Theon's Diary", true), (5250, "Greater Soulshot", false)];
+    let items = [
+        (1022, "Lilith's Letter", true),
+        (1023, "Theon's Diary", true),
+        (5250, "Greater Soulshot", false),
+    ];
     // Diary ending.
     let (mut w, mut rx, n) = setup(15, &items, &[30368, 30369]);
     talk_page!(w, rx, n[0], Q, "30368-01.htm");
@@ -234,7 +257,11 @@ fn q00156_millennium_love_both_endings() {
 #[test]
 fn q00157_recover_smuggled_goods() {
     const Q: &str = "Q00157_RecoverSmuggledGoods";
-    let (mut w, mut rx, n) = setup(5, &[(1024, "Adamantite Ore", true), (20, "Buckler", false)], &[30005]);
+    let (mut w, mut rx, n) = setup(
+        5,
+        &[(1024, "Adamantite Ore", true), (20, "Buckler", false)],
+        &[30005],
+    );
     talk_page!(w, rx, n[0], Q, "30005-03.htm");
     event_page!(w, rx, n[0], Q, "30005-05.htm", "30005-05.htm");
     give(&mut w, 1024, 19);
@@ -249,13 +276,20 @@ fn q00157_recover_smuggled_goods() {
 #[test]
 fn q00158_seed_of_evil_and_nerkas_last_words() {
     const Q: &str = "Q00158_SeedOfEvil";
-    let (mut w, mut rx, n) = setup(21, &[(1025, "Clay Tablet", true), (956, "Enchant Armor D", false)], &[30031]);
+    let (mut w, mut rx, n) = setup(
+        21,
+        &[(1025, "Clay Tablet", true), (956, "Enchant Armor D", false)],
+        &[30031],
+    );
     talk_page!(w, rx, n[0], Q, "30031-03.htm");
     event_page!(w, rx, n[0], Q, "30031-04.htm", "30031-04.htm");
     talk_page!(w, rx, n[0], Q, "30031-05.htm");
     drain(&mut rx);
     kill_mob(&mut w, NPC_OID + 100, 27016, 21, 0);
-    assert!(said(&drain(&mut rx), "The power of Lord Beleth rules the whole world...!"));
+    assert!(said(
+        &drain(&mut rx),
+        "The power of Lord Beleth rules the whole world...!"
+    ));
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     talk_page!(w, rx, n[0], Q, "30031-06.htm");
     assert_eq!(item_count(&w, PLAYER, 956), 1);
@@ -269,7 +303,11 @@ fn q00159_protect_the_water_source() {
     const Q: &str = "Q00159_ProtectTheWaterSource";
     let (mut w, mut rx, n) = setup(
         12,
-        &[(1035, "Plague Dust", true), (1071, "Hyacinth Charm", true), (1072, "Hyacinth Charm", true)],
+        &[
+            (1035, "Plague Dust", true),
+            (1071, "Hyacinth Charm", true),
+            (1072, "Hyacinth Charm", true),
+        ],
         &[30154],
     );
     talk_page!(w, rx, n[0], Q, "30154-00.htm");
@@ -293,7 +331,10 @@ fn q00159_protect_the_water_source() {
 #[test]
 fn q00160_nerupas_request() {
     const Q: &str = "Q00160_NerupasRequest";
-    let items: Vec<(i32, &str, bool)> = (1026..=1029).map(|id| (id, "Item", true)).chain([(1060, "Lesser Healing Potion", false)]).collect();
+    let items: Vec<(i32, &str, bool)> = (1026..=1029)
+        .map(|id| (id, "Item", true))
+        .chain([(1060, "Lesser Healing Potion", false)])
+        .collect();
     let (mut w, mut rx, n) = setup(3, &items, &[30370, 30147, 30149, 30152]);
     set_race(&mut w, ELF);
     talk_page!(w, rx, n[0], Q, "30370-03.htm");
@@ -310,7 +351,11 @@ fn q00160_nerupas_request() {
 #[test]
 fn q00161_fruit_of_the_mother_tree() {
     const Q: &str = "Q00161_FruitOfTheMotherTree";
-    let (mut w, mut rx, n) = setup(3, &[(1036, "Letter", true), (1037, "Fruit", true)], &[30362, 30371]);
+    let (mut w, mut rx, n) = setup(
+        3,
+        &[(1036, "Letter", true), (1037, "Fruit", true)],
+        &[30362, 30371],
+    );
     set_race(&mut w, ELF);
     talk_page!(w, rx, n[0], Q, "30362-03.htm");
     event_page!(w, rx, n[0], Q, "30362-04.htm", "30362-04.htm");
@@ -322,8 +367,15 @@ fn q00161_fruit_of_the_mother_tree() {
 #[test]
 fn q00162_curse_of_the_underground_fortress() {
     const Q: &str = "Q00162_CurseOfTheUndergroundFortress";
-    let (mut w, mut rx, n) =
-        setup(12, &[(1158, "Bone Fragment", true), (1159, "Elf Skull", true), (625, "Bone Shield", false)], &[30147]);
+    let (mut w, mut rx, n) = setup(
+        12,
+        &[
+            (1158, "Bone Fragment", true),
+            (1159, "Elf Skull", true),
+            (625, "Bone Shield", false),
+        ],
+        &[30147],
+    );
     set_race(&mut w, DARK_ELF);
     talk_page!(w, rx, n[0], Q, "30147-00.htm");
     set_race(&mut w, HUMAN);
@@ -365,7 +417,10 @@ fn q00164_blood_fiend() {
     event_page!(w, rx, n[0], Q, "30149-04.htm", "30149-04.htm");
     drain(&mut rx);
     kill_mob(&mut w, NPC_OID + 100, 27021, 21, 0);
-    assert!(said(&drain(&mut rx), "I have fulfilled my contract with Trader Creamees."));
+    assert!(said(
+        &drain(&mut rx),
+        "I have fulfilled my contract with Trader Creamees."
+    ));
     talk_page!(w, rx, n[0], Q, "30149-06.htm");
     assert!(quest_completed(&w, PLAYER, Q));
 }
@@ -373,7 +428,14 @@ fn q00164_blood_fiend() {
 #[test]
 fn q00165_shilens_hunt() {
     const Q: &str = "Q00165_ShilensHunt";
-    let (mut w, mut rx, n) = setup(3, &[(1160, "Dark Bezoar", true), (1060, "Lesser Healing Potion", false)], &[30348]);
+    let (mut w, mut rx, n) = setup(
+        3,
+        &[
+            (1160, "Dark Bezoar", true),
+            (1060, "Lesser Healing Potion", false),
+        ],
+        &[30348],
+    );
     set_race(&mut w, DARK_ELF);
     talk_page!(w, rx, n[0], Q, "30348-02.htm");
     event_page!(w, rx, n[0], Q, "30348-03.htm", "30348-03.htm");
@@ -407,7 +469,14 @@ fn q00166_mass_of_darkness() {
 #[test]
 fn q00167_dwarven_kinship_norman_ending() {
     const Q: &str = "Q00167_DwarvenKinship";
-    let (mut w, mut rx, n) = setup(15, &[(1076, "Carlon's Letter", true), (1106, "Norman's Letter", true)], &[30350, 30255, 30210]);
+    let (mut w, mut rx, n) = setup(
+        15,
+        &[
+            (1076, "Carlon's Letter", true),
+            (1106, "Norman's Letter", true),
+        ],
+        &[30350, 30255, 30210],
+    );
     talk_page!(w, rx, n[0], Q, "30350-03.htm");
     event_page!(w, rx, n[0], Q, "30350-04.htm", "30350-04.htm");
     talk_page!(w, rx, n[1], Q, "30255-01.htm");
@@ -453,11 +522,20 @@ fn q00168_deliver_supplies() {
 #[test]
 fn q00169_offspring_of_nightmares() {
     const Q: &str = "Q00169_OffspringOfNightmares";
-    let (mut w, mut rx, n) = setup(15, &[(1030, "Cracked Skull", true), (1031, "Perfect Skull", true), (31, "Bone Gaiters", false)], &[30145]);
+    let (mut w, mut rx, n) = setup(
+        15,
+        &[
+            (1030, "Cracked Skull", true),
+            (1031, "Perfect Skull", true),
+            (31, "Bone Gaiters", false),
+        ],
+        &[30145],
+    );
     set_race(&mut w, DARK_ELF);
     talk_page!(w, rx, n[0], Q, "30145-03.htm");
     event_page!(w, rx, n[0], Q, "30145-04.htm", "30145-04.htm");
-    // 7 is not > 7 → second roll 5 > 4: a cracked skull.
+    // The first roll must be above 7, so 7 misses. The second must be above 4, so 5 gives a
+    // cracked skull.
     add_test_npc(&mut w, NPC_OID + 100, 20105, "Monster", 15, 30, 0, 0);
     w.force_rolls([7, 5]);
     npc::npc_do_die(&mut w, NPC_OID + 100, PLAYER);
@@ -497,7 +575,7 @@ fn q00171_acts_of_evil() {
     event_page!(w, rx, n[1], Q, "30207-02.htm", "30207-02.htm");
     // Turek Orc 20496: 530000 / 1e6; the fifth mold brings a support troop.
     register_npc_vitals(&mut w, 27190, "Monster", 27, 100.0, 50.0);
-    // `addSpawn` refuses (0, 0): step the player off the origin.
+    // Nothing can spawn at (0, 0), where the player stands.
     crate::game_loop::space::position::set_position(&mut w, PLAYER, (1, 0, 0));
     give(&mut w, 4239, 4);
     kill_mob(&mut w, NPC_OID + 100, 20496, 27, 530_000);
@@ -518,7 +596,11 @@ fn q00171_acts_of_evil() {
     // Ranger reports: the first is certain, the rest at 20 %.
     add_test_npc(&mut w, NPC_OID + 110, 20062, "Monster", 27, 30, 0, 0);
     npc::npc_do_die(&mut w, NPC_OID + 110, PLAYER);
-    assert_eq!(item_count(&w, PLAYER, 4241), 1, "no roll for the first report");
+    assert_eq!(
+        item_count(&w, PLAYER, 4241),
+        1,
+        "no roll for the first report"
+    );
     for i in 0..3 {
         kill_mob(&mut w, NPC_OID + 111 + i, 20062, 27, 19);
     }
@@ -541,9 +623,7 @@ fn q00171_acts_of_evil() {
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
-// ---------------------------------------------------------------------------
-// Q115–Q127 — story quests
-// ---------------------------------------------------------------------------
+// Q115 to Q127: story quests
 
 /// Talk + button, then the page (both bypasses), for `npc_oid`.
 fn talk_then(w: &mut World, rx: &mut Rx, npc_oid: i32, q: &str, ev: &str) -> Option<String> {
@@ -551,9 +631,12 @@ fn talk_then(w: &mut World, rx: &mut Rx, npc_oid: i32, q: &str, ev: &str) -> Opt
     event(w, rx, q, ev)
 }
 
-/// Mark `quest` COMPLETED for the test player (a prerequisite gate).
+/// Marks a quest as completed that another one needs.
 fn seed_completed(world: &mut World, quest: &str) {
-    let q = world.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
+    let q = world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap();
     q.0.entry(quest.to_string()).or_default().state = model::quest::state::COMPLETED;
 }
 
@@ -574,7 +657,10 @@ fn q00115_the_other_side_of_truth() {
     event_page!(w, rx, n[0], Q, "32020-02.htm", "32020-02.htm");
     talk_page!(w, rx, n[1], Q, "32018-01.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
-    assert_eq!(talk_then(&mut w, &mut rx, n[0], Q, "32020-05.htm"), Some(page(Q, "32020-05.htm", n[0])));
+    assert_eq!(
+        talk_then(&mut w, &mut rx, n[0], Q, "32020-05.htm"),
+        Some(page(Q, "32020-05.htm", n[0]))
+    );
     event(&mut w, &mut rx, Q, "32020-08.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
     talk_page!(w, rx, n[0], Q, "32020-11.htm");
@@ -583,9 +669,17 @@ fn q00115_the_other_side_of_truth() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
     talk_then(&mut w, &mut rx, n[1], Q, "32018-04.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
-    let quests = w.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
+    let quests = w
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap();
     for other_sculpture in ["32077", "32078", "32079"] {
-        quests.0.get_mut(Q).unwrap().vars.insert(other_sculpture.into(), "1".into());
+        quests
+            .0
+            .get_mut(Q)
+            .unwrap()
+            .vars
+            .insert(other_sculpture.into(), "1".into());
     }
     give(&mut w, 8081, 1);
     talk_page!(w, rx, n[2], Q, "Sculpture-06.htm");
@@ -622,7 +716,12 @@ fn q00116_beyond_the_hills_of_winter() {
     const Q: &str = "Q00116_BeyondTheHillsOfWinter";
     let (mut w, mut rx, n) = setup(
         30,
-        &[(1833, "Bandage", false), (5589, "Energy Stone", false), (1661, "Thief Key", false), (8098, "Goods", true)],
+        &[
+            (1833, "Bandage", false),
+            (5589, "Energy Stone", false),
+            (1661, "Thief Key", false),
+            (8098, "Goods", true),
+        ],
         &[30535, 32052],
     );
     talk_page!(w, rx, n[0], Q, "30535-00.htm");
@@ -637,7 +736,10 @@ fn q00116_beyond_the_hills_of_winter() {
     // Closing this window costs nothing.
     talk_page!(w, rx, n[0], Q, "30535-03.htm");
     event_page!(w, rx, n[0], Q, "30535-05.htm", "30535-05.htm");
-    assert_eq!([1833, 5589, 1661].map(|item| item_count(&w, PLAYER, item)), [0; 3]);
+    assert_eq!(
+        [1833, 5589, 1661].map(|item| item_count(&w, PLAYER, item)),
+        [0; 3]
+    );
     assert_eq!(item_count(&w, PLAYER, 8098), 1);
     talk_page!(w, rx, n[1], Q, "32052-00.htm");
     let adena = item_count(&w, PLAYER, 57);
@@ -649,8 +751,11 @@ fn q00116_beyond_the_hills_of_winter() {
 #[test]
 fn q00117_the_ocean_of_distant_stars() {
     const Q: &str = "Q00117_TheOceanOfDistantStars";
-    let (mut w, mut rx, n) =
-        setup(39, &[(8495, "Grey Star", true), (8488, "Engraved Hammer", true)], &[32053, 32055, 32052, 32076, 32054]);
+    let (mut w, mut rx, n) = setup(
+        39,
+        &[(8495, "Grey Star", true), (8488, "Engraved Hammer", true)],
+        &[32053, 32055, 32052, 32076, 32054],
+    );
     talk_page!(w, rx, n[0], Q, "32053-01.htm");
     event(&mut w, &mut rx, Q, "32053-02.htm");
     talk_then(&mut w, &mut rx, n[1], Q, "32055-02.htm");
@@ -685,14 +790,21 @@ fn academy(level: i32, items: &[(i32, &str, bool)], npc: i32) -> (World, Rx, Rx,
         p.pledge_type = -1;
         p.sponsor = 3002;
     }
-    w.objects.get_component_mut::<Player>(&3002).unwrap().apprentice = PLAYER;
+    w.objects
+        .get_component_mut::<Player>(&3002)
+        .unwrap()
+        .apprentice = PLAYER;
     (w, rx, rx2, n[0])
 }
 
 #[test]
 fn q00118_to_lead_and_be_led_sponsor_pays_and_the_heavy_set_is_given() {
     const Q: &str = "Q00118_ToLeadAndBeLed";
-    let mut items: Vec<(i32, &str, bool)> = vec![(8062, "Blood", true), (8063, "Leg", true), (1458, "Crystal D", false)];
+    let mut items: Vec<(i32, &str, bool)> = vec![
+        (8062, "Blood", true),
+        (8063, "Leg", true),
+        (1458, "Crystal D", false),
+    ];
     items.extend((7850..=7859).map(|id| (id, "Clan Oath", false)));
     let (mut w, mut rx, mut rx2, pinter) = academy(19, &items, 30298);
     talk_page!(w, rx, pinter, Q, "30298-01.htm");
@@ -709,7 +821,10 @@ fn q00118_to_lead_and_be_led_sponsor_pays_and_the_heavy_set_is_given() {
 
     // The sponsor's side: talk (sets the NPC), then the chooser's sponsor link.
     bypass_as(&mut w, 2, &mut rx2, &format!("npc_{pinter}_Script {Q}"));
-    assert_eq!(bypass_as(&mut w, 2, &mut rx2, &format!("Script {Q} sponsor")), Some(page(Q, "30298-08.html", pinter)));
+    assert_eq!(
+        bypass_as(&mut w, 2, &mut rx2, &format!("Script {Q} sponsor")),
+        Some(page(Q, "30298-08.html", pinter))
+    );
     assert_eq!(
         bypass_as(&mut w, 2, &mut rx2, &format!("Script {Q} 30298-10.html")),
         Some(page(Q, "30298-11.html", pinter)),
@@ -721,14 +836,22 @@ fn q00118_to_lead_and_be_led_sponsor_pays_and_the_heavy_set_is_given() {
         Some(page(Q, "30298-10.html", pinter))
     );
     assert_eq!(item_count(&w, 3002, 1458), 0);
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(6), "the apprentice advances");
+    assert_eq!(
+        quest_cond(&w, PLAYER, Q),
+        Some(6),
+        "the apprentice advances"
+    );
 
     talk_page!(w, rx, pinter, Q, "30298-15.html");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
     give(&mut w, 8063, 7);
     make_party(&mut w, &[PLAYER, 3002], LootRule::FindersKeepers);
     kill_mob(&mut w, NPC_OID + 101, 20927, 20, 0);
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(8), "a party does not stop the drop");
+    assert_eq!(
+        quest_cond(&w, PLAYER, Q),
+        Some(8),
+        "a party does not stop the drop"
+    );
     talk_page!(w, rx, pinter, Q, "30298-17.html");
     for id in [7850, 7851, 7852, 7853] {
         assert_eq!(item_count(&w, PLAYER, id), 1, "heavy set {id}");
@@ -755,19 +878,29 @@ fn ctx_batch2_reads_sponsor_apprentice_pledge_type_and_quest_state() {
     assert_eq!(ctx.online_player(3002), Some(3002));
     assert_eq!(ctx.online_player(4242), None);
     assert!(!ctx.is_in_party());
-    assert_eq!(ctx.other_quest_state("Q00123_TheLeaderAndTheFollower"), Some(model::quest::state::COMPLETED));
+    assert_eq!(
+        ctx.other_quest_state("Q00123_TheLeaderAndTheFollower"),
+        Some(model::quest::state::COMPLETED)
+    );
     assert_eq!(ctx.other_quest_state("Q00118_ToLeadAndBeLed"), None);
 }
 
 #[test]
 fn q00123_the_leader_and_the_follower_robe_set() {
     const Q: &str = "Q00123_TheLeaderAndTheFollower";
-    let mut items: Vec<(i32, &str, bool)> = vec![(8549, "Blood", true), (8550, "Leg", true), (1458, "Crystal D", false)];
+    let mut items: Vec<(i32, &str, bool)> = vec![
+        (8549, "Blood", true),
+        (8550, "Leg", true),
+        (1458, "Crystal D", false),
+    ];
     items.extend((7850..=7859).map(|id| (id, "Clan Oath", false)));
     let (mut w, mut rx, mut rx2, newyear) = academy(19, &items, 31961);
     seed_completed(&mut w, "Q00118_ToLeadAndBeLed");
     talk_page!(w, rx, newyear, Q, "31961-02a.html");
-    let q = w.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
+    let q = w
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap();
     q.0.remove("Q00118_ToLeadAndBeLed");
     talk_page!(w, rx, newyear, Q, "31961-01.htm");
     event(&mut w, &mut rx, Q, "31961-03.htm");
@@ -818,7 +951,10 @@ fn q00119_last_imperial_prince() {
 #[test]
 fn q00120_pavels_last_research() {
     const Q: &str = "Q00120_PavelsLastResearch";
-    let mut items: Vec<(i32, &str, bool)> = (8058..=8060).chain(8290..=8292).map(|id| (id, "Item", true)).collect();
+    let mut items: Vec<(i32, &str, bool)> = (8058..=8060)
+        .chain(8290..=8292)
+        .map(|id| (id, "Item", true))
+        .collect();
     items.push((854, "Earring of Binding", false));
     // Stones, Yumi, Wendy, Weather 1.
     let (mut w, mut rx, n) = setup(50, &items, &[32046, 32041, 32047, 32042]);
@@ -862,7 +998,10 @@ fn q00121_pavel_the_giant_and_q00122_ominous_news() {
     talk_page!(w, rx, n[1], Q121, "32041-1.htm");
     let exp = w.objects.get_component::<Player>(&PLAYER).unwrap().exp;
     event(&mut w, &mut rx, Q121, "32041-2.htm");
-    assert_eq!(w.objects.get_component::<Player>(&PLAYER).unwrap().exp - exp, 10_000);
+    assert_eq!(
+        w.objects.get_component::<Player>(&PLAYER).unwrap().exp - exp,
+        10_000
+    );
     assert!(quest_completed(&w, PLAYER, Q121));
 
     const Q122: &str = "Q00122_OminousNews";
@@ -879,7 +1018,11 @@ fn q00121_pavel_the_giant_and_q00122_ominous_news() {
 #[test]
 fn q00124_meeting_the_elroki() {
     const Q: &str = "Q00124_MeetingTheElroki";
-    let (mut w, mut rx, n) = setup(75, &[(8778, "Egg", true)], &[32113, 32114, 32115, 32117, 32118]);
+    let (mut w, mut rx, n) = setup(
+        75,
+        &[(8778, "Egg", true)],
+        &[32113, 32114, 32115, 32117, 32118],
+    );
     talk_page!(w, rx, n[0], Q, "32113-01.htm");
     event(&mut w, &mut rx, Q, "32113-03.htm");
     event(&mut w, &mut rx, Q, "32113-04.htm");
@@ -919,7 +1062,10 @@ fn q00125_the_name_of_evil_1() {
     // Closing this window costs nothing.
     talk_page!(w, rx, n[1], Q, "32117-10.htm");
     event(&mut w, &mut rx, Q, "32117-14.htm");
-    assert_eq!([8779, 8780].map(|item| item_count(&w, PLAYER, item)), [0, 0]);
+    assert_eq!(
+        [8779, 8780].map(|item| item_count(&w, PLAYER, item)),
+        [0, 0]
+    );
     talk_page!(w, rx, n[2], Q, "32119-01.htm");
     event(&mut w, &mut rx, Q, "32119-14.htm");
     talk_then(&mut w, &mut rx, n[3], Q, "32120-15.htm");
@@ -932,7 +1078,11 @@ fn q00125_the_name_of_evil_1() {
 #[test]
 fn q00126_the_name_of_evil_2_songs() {
     const Q: &str = "Q00126_TheNameOfEvil2";
-    let (mut w, mut rx, n) = setup(77, &[(8783, "Bone Powder", true), (729, "EWA", false)], &[32115, 32122, 32114]);
+    let (mut w, mut rx, n) = setup(
+        77,
+        &[(8783, "Bone Powder", true), (729, "EWA", false)],
+        &[32115, 32122, 32114],
+    );
     talk_page!(w, rx, n[0], Q, "32115-04.htm");
     seed_completed(&mut w, "Q00125_TheNameOfEvil1");
     talk_page!(w, rx, n[0], Q, "32115-01.htm");
@@ -942,7 +1092,12 @@ fn q00126_the_name_of_evil_2_songs() {
     // Song one at the warrior's grave.
     set_quest_cond(&mut w, PLAYER, Q, 14);
     talk_page!(w, rx, n[1], Q, "32122-24.htm");
-    for (ev, p) in [("DOOne", "32122-26.htm"), ("MIOne", "32122-30.htm"), ("FAOne", "32122-34.htm"), ("SOLOne", "32122-38.htm")] {
+    for (ev, p) in [
+        ("DOOne", "32122-26.htm"),
+        ("MIOne", "32122-30.htm"),
+        ("FAOne", "32122-34.htm"),
+        ("SOLOne", "32122-38.htm"),
+    ] {
         event_page!(w, rx, n[1], Q, ev, p);
     }
     event_page!(w, rx, n[1], Q, "FA_2One", "32122-42.htm");
@@ -965,7 +1120,11 @@ fn q00126_the_name_of_evil_2_songs() {
 fn q00127_kamael_a_window_to_the_future() {
     const Q: &str = "Q00127_KamaelAWindowToTheFuture";
     let items: Vec<(i32, &str, bool)> = (8939..=8944).map(|id| (id, "Mark", true)).collect();
-    let (mut w, mut rx, n) = setup(1, &items, &[31350, 30187, 32092, 31288, 30862, 30113, 30756]);
+    let (mut w, mut rx, n) = setup(
+        1,
+        &items,
+        &[31350, 30187, 32092, 31288, 30862, 30113, 30756],
+    );
     talk_page!(w, rx, n[0], Q, "31350-01.htm");
     event(&mut w, &mut rx, Q, "31350-04.htm");
     assert_eq!(item_count(&w, PLAYER, 8939), 1);
@@ -982,7 +1141,10 @@ fn q00127_kamael_a_window_to_the_future() {
     drain(&mut rx);
     bypass_from_open_page(&mut w, 1, &format!("Script {Q} kamaelstory"));
     let pkts = drain(&mut rx);
-    assert!(pkts.iter().any(|p| is_ex(p, server_packets::opcodes::EX_SHOW_SLIDESHOW_KAMAEL)));
+    assert!(
+        pkts.iter()
+            .any(|p| is_ex(p, server_packets::opcodes::EX_SHOW_SLIDESHOW_KAMAEL))
+    );
     assert_eq!(last_html(&pkts), None);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
     event(&mut w, &mut rx, Q, "30756-05.htm");

@@ -1,37 +1,33 @@
-//! Command channel / MPCC packets — CT_0 `ExOpenMPCC`, `ExCloseMPCC`,
-//! `ExAskJoinMPCC`, `ExMPCCShowPartyMemberInfo` and
-//! `ExMultiPartyCommandChannelInfo` (the `/channelinfo` window).
+//! Packets for command channels, including the window of `/channelinfo`.
 
 use super::ex;
 use super::opcodes;
 
-/// `ExOpenMPCC` — open the command channel window. No body.
+/// Opens the window of the command channel (0xFE 0x25). It has no content.
 pub fn ex_open_mpcc() -> Vec<u8> {
     ex(opcodes::EX_OPEN_MPCC).into_bytes()
 }
 
-/// `ExCloseMPCC` — close the command channel window. No body.
+/// Closes the window of the command channel (0xFE 0x26). It has no content.
 pub fn ex_close_mpcc() -> Vec<u8> {
     ex(opcodes::EX_CLOSE_MPCC).into_bytes()
 }
 
-/// `ExAskJoinMPCC` — the yes/no invite dialog on the target party's leader
-/// (the channel leader's name only).
+/// Asks a party leader to join a command channel (0xFE 0x27).
 pub fn ex_ask_join_mpcc(requestor_name: &str) -> Vec<u8> {
     let mut w = ex(opcodes::EX_ASK_JOIN_MPCC);
     w.write_string(requestor_name);
     w.into_bytes()
 }
 
-/// One row of `ExMPCCShowPartyMemberInfo` — `(name, object id, class id)`,
-/// party order (leader first).
+/// One member of a party. The leader comes first.
 pub struct PartyMemberInfoView {
     pub name: String,
     pub object_id: i32,
     pub class_id: i32,
 }
 
-/// `ExMPCCShowPartyMemberInfo` — a party's roster, queried by the CC window.
+/// The members of a party in the command channel (0xFE 0x4A).
 pub fn ex_mpcc_show_party_member_info(members: &[PartyMemberInfoView]) -> Vec<u8> {
     let mut w = ex(opcodes::EX_MPCC_SHOW_PARTY_MEMBER_INFO);
     w.write_i32(members.len() as i32);
@@ -43,9 +39,8 @@ pub fn ex_mpcc_show_party_member_info(members: &[PartyMemberInfoView]) -> Vec<u8
     w.into_bytes()
 }
 
-/// `ExMultiPartyCommandChannelInfo` — the `/channelinfo` window: the channel
-/// leader, its total member count, and one row per party (leader name, leader
-/// object id, member count). The loot int is Java's hard-coded 0.
+/// The window of `/channelinfo` (0xFE 0x30): the leader, the number of members, and for
+/// each party the leader and the number of members. The loot rule is always 0.
 pub fn ex_multi_party_command_channel_info(
     leader_name: &str,
     member_count: i32,
@@ -53,7 +48,7 @@ pub fn ex_multi_party_command_channel_info(
 ) -> Vec<u8> {
     let mut w = ex(opcodes::EX_MULTI_PARTY_COMMAND_CHANNEL_INFO);
     w.write_string(leader_name);
-    w.write_i32(0); // channel loot (Java writes 0)
+    w.write_i32(0); // channel loot
     w.write_i32(member_count);
     w.write_i32(parties.len() as i32);
     for (name, leader_oid, count) in parties {

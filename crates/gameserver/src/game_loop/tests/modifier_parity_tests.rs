@@ -1,23 +1,9 @@
-//! **Modifier parity** — the bonuses every damage and land-rate formula takes
-//! as an *input*.
+//! Compares the trait bonuses in the damage and land rate formulas with a second, simple
+//! version of the same formulas.
 //!
-//! `crates/tools/tests/formula_parity.rs` sweeps the expressions that consume
-//! these: attack, defence, crit, land rate, timing. It feeds them trait and
-//! attribute multipliers off a grid of made-up constants, because the real ones
-//! are not arithmetic over numbers — they are lookups over two per-trait tables
-//! with their own defaults, membership tests and gates. So a wrong bonus is
-//! invisible to all twenty-five of those sweeps, which is where this file comes
-//! in: the same method, but the port side is driven through a real `World` with
-//! the components set, against a transcription of Java that takes the tables as
-//! plain values.
-//!
-//! The tables are the whole subtlety. `CreatureStat` fills
-//! `_attackTraitValues` with **1** and `_defenceTraitValues` with **0** in its
-//! constructor, and keeps a separate `Set` per side for `hasAttackTrait` /
-//! `hasDefenceTrait` — so "absent" means 1.0 on one side, 0.0 on the other, and
-//! *membership* is a third question that some gates ask instead of the value.
-//! The port models the pair as two optional components; an absent component is
-//! an empty table, not a reason to stop.
+//! Each side has a table of traits. A trait that is missing counts as 1.0 for the attacker
+//! and as 0.0 for the defender. Some rules only ask whether the trait is in the table, so
+//! "missing" is not the same as the default value.
 
 use super::*;
 
@@ -26,32 +12,15 @@ use crate::model::components::stats::{AttackTraits, DefenceTraits, Vitals};
 use crate::model::skill::traits::{TraitType, WeaknessTrait};
 use crate::model::stats::Stat;
 
-/// Transcriptions of Java's expressions. Nothing here touches the port.
+/// The simple version, which takes the table values as plain numbers.
 mod java {
     use crate::model::skill::traits::TraitType;
 
-    /// CT_0 `Formulas.calcGeneralTraitBonus`:
+    /// The bonus of a skill's own trait: `attack − defence`, between 0.05 and 2.0.
     ///
-    /// ```java
-    /// if (traitType == TraitType.NONE) return 1.0;
-    /// if (target.getStat().isInvulnerableTrait(traitType)) return 0;
-    /// switch (traitType.getType())
-    /// {
-    ///     case 2: if (!attacker.getStat().hasAttackTrait(traitType) || !target.getStat().hasDefenceTrait(traitType)) return 1.0; break;
-    ///     case 3: if (ignoreResistance) return 1.0; break;
-    ///     default: return 1.0;
-    /// }
-    /// final double result = (attacker.getStat().getAttackTrait(traitType) - target.getStat().getDefenceTrait(traitType)) + 1.0;
-    /// return Math.clamp(result, 0.05, 2.0);
-    /// ```
-    ///
-    /// (CT_0's defence table starts at 1; the engine's at 0, so `+ 1.0`
-    /// drops out below.)
-    ///
-    /// `attack`/`defence` are the *table* values — `None` meaning the trait is
-    /// not in that side's set, which is Java's `hasAttackTrait` /
-    /// `hasDefenceTrait`. The values it reads in that case are the constructor
-    /// defaults: **1.0** attacking, **0.0** defending.
+    /// It is 0 if the target is immune to the trait. A weakness trait (group 2) counts only
+    /// if both sides have it, and a resistance trait (group 3) only if resistances are not
+    /// ignored. `None` means that the trait is not in the table.
     pub fn general_trait_bonus(
         trait_type: TraitType,
         attack: Option<f64>,
@@ -81,35 +50,13 @@ mod java {
         (attack.unwrap_or(1.0) - defence.unwrap_or(0.0)).clamp(0.05, 2.0)
     }
 
-    /// CT_0 `Formulas.calcWeaponTraitBonus`:
-    ///
-    /// ```java
-    /// final double result = target.getStat().getDefenceTrait(type) - 1.0;
-    /// return 1.0 - result;
-    /// ```
-    ///
-    /// No membership gate on this one — the raw table value is read, so an
-    /// absent entry is a clean 1.0.
+    /// The bonus against a weapon type. A missing entry gives 1.0.
     pub fn weapon_trait_bonus(defence: Option<f64>) -> f64 {
         1.0 - defence.unwrap_or(0.0)
     }
 
-    /// CT_0 `Formulas.calcAttackTraitBonus`:
-    ///
-    /// ```java
-    /// final double weaponTraitBonus = calcWeaponTraitBonus(attacker, target);
-    /// if (weaponTraitBonus == 0) return 0;
-    /// double weaknessBonus = 1.0;
-    /// for (TraitType traitType : TraitType.values())
-    /// {
-    ///     if (traitType.getType() == 2)
-    ///     {
-    ///         weaknessBonus *= calcGeneralTraitBonus(attacker, target, traitType, true);
-    ///         if (weaknessBonus == 0) return 0;
-    ///     }
-    /// }
-    /// return Math.clamp((weaponTraitBonus * weaknessBonus), 0.05, 2.0);
-    /// ```
+    /// The bonus of a normal attack: the weapon bonus times the bonus of every weakness
+    /// trait, between 0.05 and 2.0.
     pub fn attack_trait_bonus(
         weapon_defence: Option<f64>,
         invulnerable: &dyn Fn(TraitType) -> bool,
@@ -137,8 +84,7 @@ mod java {
     }
 }
 
-/// The grid: one group-3 trait (what the dist's `<trait>` tags almost all
-/// declare), one group-2 weakness, one weapon trait and `NONE`.
+/// One resistance trait (group 3), one weakness (group 2), one weapon trait and none.
 fn traits_under_test() -> [TraitType; 4] {
     [
         TraitType::Shock,
@@ -148,9 +94,8 @@ fn traits_under_test() -> [TraitType; 4] {
     ]
 }
 
-/// Table values swept on both sides. `None` is "not in the set", which is a
-/// different input from `Some(1.0)`/`Some(0.0)` for every gate that asks
-/// `hasAttackTrait`/`hasDefenceTrait`.
+/// `None` means that the trait is not in the table. That is not the same as the default
+/// value.
 const ATTACK_VALUES: &[Option<f64>] = &[None, Some(1.0), Some(1.15), Some(1.71), Some(0.8)];
 const DEFENCE_VALUES: &[Option<f64>] = &[None, Some(0.0), Some(0.3), Some(1.0), Some(-0.15)];
 
@@ -165,13 +110,9 @@ fn world_with_two_actors() -> (World, i32, i32) {
     (world, attacker, target)
 }
 
-/// Rebuilds both tables from scratch. The entries are the *table* values, so a
-/// `None` is "not in that side's set" rather than a zero, and `invulnerable`
-/// names the trait the target is immune to — which Java keys independently of
-/// the resist entry, and which the weakness sweep needs to point at a trait the
-/// tables don't otherwise carry. An empty table is left as an absent component,
-/// which is the state most targets are in and which no formula here treats as a
-/// short circuit.
+/// Replaces both tables. `None` leaves the trait out, and `invulnerable` names a trait to
+/// which the target is immune. An empty table removes the component, as for most targets in
+/// the game.
 fn set_tables(
     world: &mut World,
     attacker: i32,
@@ -197,15 +138,8 @@ fn set_tables(
     }
 }
 
-/// **The general-trait sweep.**
-///
-/// The finding: the port bailed out to 1.0 whenever the target carried no
-/// `DefenceTraits` component at all. Java has no such exit — its arrays are
-/// always present — so for a group-3 trait it computes
-/// `max(attackTrait − 0, 0.05)`, which is the *attacker's* bonus. Most targets
-/// carry no defence traits, so that early return was throwing away every
-/// group-3 `AttackTrait` in the game: the four augment options (3952–3955), the
-/// boss-jewel line, and Dual - Physical/Mental Trait Increase.
+/// The attacker's bonus must also count when the target has no defence traits, as is the
+/// case for most targets.
 #[test]
 fn general_trait_bonus_matches_java_across_the_grid() {
     let (mut world, attacker, target) = world_with_two_actors();
@@ -281,10 +215,6 @@ fn an_attack_trait_still_counts_against_an_untraited_target() {
     );
 }
 
-/// **The weapon and auto-attack trait sweep.** `calcWeaponTraitBonus` reads the
-/// raw table with no membership gate and floors at 0.22;
-/// `calcAttackTraitBonus` multiplies it by every group-2 trait at
-/// `ignoreResistance = true` and floors the product at 0.05.
 #[test]
 fn weapon_and_attack_trait_bonuses_match_java_across_the_grid() {
     let (mut world, attacker, target) = world_with_two_actors();
@@ -294,9 +224,7 @@ fn weapon_and_attack_trait_bonuses_match_java_across_the_grid() {
         for &weakness_attack in ATTACK_VALUES {
             for &weakness_defence in DEFENCE_VALUES {
                 for invulnerable in [false, true] {
-                    // Bare-handed here, so the weapon trait the port looks up
-                    // is `TraitType::None` — the table entry that answers it is
-                    // keyed the same way on both sides.
+                    // The attacker has no weapon, so the weapon trait is `TraitType::None`.
                     set_tables(
                         &mut world,
                         attacker,
@@ -336,24 +264,8 @@ fn weapon_and_attack_trait_bonuses_match_java_across_the_grid() {
     assert!(cases > 100, "the grid collapsed to {cases} cases");
 }
 
-/// **`calcCounterAttack` reads its bonuses in Java's orientation.**
-///
-/// ```java
-/// double counterdmg = ((target.getPAtk() * 873) / attacker.getPDef());
-/// counterdmg *= calcWeaponTraitBonus(attacker, target);
-/// counterdmg *= calcGeneralTraitBonus(attacker, target, skill.getTraitType(), true);
-/// counterdmg *= calcAttributeBonus(attacker, target, skill);
-/// ```
-///
-/// All three take `(attacker, target)` — the attacker being the one *taking*
-/// the counter — so the weapon term reads the target's (the counter-attacker's)
-/// resistance table even though the damage flows the other way. The port used
-/// the shared `skill_trait_mod` helper with the actors swapped, which also
-/// folded in a `calcWeaknessBonus` and the `generalTraitMod == 0 ? 1` guard
-/// that only the `PhysicalAttack` handler family has.
-///
-/// The fixture puts a resistance on the **counter-attacker**: under Java's
-/// orientation it halves the counter, under the swapped one it does nothing.
+/// The one who takes the counterattack counts as the attacker in the trait bonuses. A
+/// resistance of the one who strikes back therefore halves the counter damage.
 #[test]
 fn the_counter_attack_reads_the_defenders_table_java_side_up() {
     /// Power Strike — `castRange` 40, `magicType` 0, no `<trait>`.

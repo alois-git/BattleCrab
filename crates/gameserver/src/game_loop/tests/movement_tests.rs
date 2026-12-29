@@ -2,10 +2,7 @@ use super::*;
 use crate::game_loop;
 use crate::game_loop::client::actions;
 use crate::game_loop::combat::death;
-/// A move click during a cast is rejected (ActionFailed, cast keeps going)
-/// but saved as the next intention, and the move starts by itself once the
-/// cast stops — Java `PlayerAI.onIntentionMoveTo`'s `saveNextIntention` +
-/// `onEvtFinishCasting`.
+/// The click is saved, and the move starts when the cast ends.
 #[test]
 fn move_click_during_cast_is_queued_and_replayed_when_cast_stops() {
     use crate::model::components::combat::QueuedAction;
@@ -78,9 +75,8 @@ fn move_click_during_cast_is_queued_and_replayed_when_cast_stops() {
     );
 }
 
-/// A move click mid-swing waits out the swing (Java `onIntentionMoveTo`'s
-/// `isAttackingNow` branch) and starts at swing end via `AttackFinish` —
-/// which must fire even though the click dropped the attack intent.
+/// The move starts at the end of the swing, although the click has already cancelled the
+/// attack.
 #[test]
 fn move_click_mid_swing_defers_to_swing_end() {
     use crate::game_loop;
@@ -139,12 +135,7 @@ fn move_click_mid_swing_defers_to_swing_end() {
     assert_eq!((mv.0.dest_x, mv.0.dest_y), (500, 0));
 }
 
-/// `MoveBackwardToLocation` starts a move: `move_data` is set, a
-/// `MoveToLocation` is sent to the mover (the client only starts walking
-/// on the server's confirmation) and broadcast to other players, and
-/// `movement::tick` interpolates the position over the precomputed tick
-/// count before snapping to the destination and clearing `move_data` on
-/// arrival.
+/// The client starts to walk only when the server confirms with `MoveToLocation`.
 #[test]
 fn move_backward_to_location_interpolates_and_arrives() {
     let (mut world, ..) = test_world();
@@ -194,10 +185,7 @@ fn move_backward_to_location_interpolates_and_arrives() {
     assert!(!world.objects.has_component::<Movement>(&4001));
 }
 
-/// Java's `MoveBackwardToLocation` early-returns with `StopMove` +
-/// `ActionFailed` when the client's echoed origin equals its target
-/// (used by the client as an explicit "stop" signal) — no movement state
-/// is set.
+/// The client sends the same origin and target when it wants to stop.
 #[test]
 fn move_backward_to_location_same_origin_and_target_sends_stop_move() {
     let (mut world, ..) = test_world();
@@ -220,10 +208,8 @@ fn move_backward_to_location_same_origin_and_target_sends_stop_move() {
     assert!(!world.objects.has_component::<Movement>(&5001));
 }
 
-/// A click past a geodata wall used to just clamp; now a clamp that
-/// shortens the move by > 30 units defers the move to the path worker
-/// (Java: `CellPathFinding.findPath` inline): nothing moves yet, a
-/// `PathWait` marks the pending request, and no packet is sent.
+/// When a wall would shorten the move by more than 30 units, the path worker looks for a
+/// way around it. Until it answers, `PathWait` marks the request and no packet is sent.
 #[test]
 fn move_blocked_by_wall_defers_to_path_worker() {
     let (mut world, ..) = test_world();
@@ -291,11 +277,8 @@ fn move_destination_is_clamped_by_geodata() {
     );
 }
 
-/// Full pathfinding round-trip against a real path-worker thread: a click
-/// across a walled-off area (with a gap further south) starts a
-/// multi-segment route move once the worker replies, route advances
-/// broadcast `MoveToLocation` per segment, and the mover arrives at the
-/// exact requested destination on the far side of the wall.
+/// The wall has a gap further south. Every part of the route sends its own
+/// `MoveToLocation`.
 #[test]
 fn path_worker_round_trip_walks_around_wall() {
     use crate::geo::path::PathConfig;
@@ -390,8 +373,6 @@ fn path_worker_round_trip_walks_around_wall() {
     worker.join().unwrap();
 }
 
-/// Standing right at the wall, a click into it clamps the whole path away
-/// (distance < 1) — Java cancels the movement with `ActionFailed`.
 #[test]
 fn move_into_wall_from_adjacent_cell_is_cancelled() {
     let (mut world, ..) = test_world();
@@ -462,11 +443,8 @@ fn validate_position_reconciles_client_and_server() {
     assert_eq!((c.x, c.y, c.z), (3000, 1000, 0));
 }
 
-/// `ValidatePosition` is ignored while teleporting (Java's `isTeleporting()`
-/// bail): during a far teleport the client keeps reporting its OLD position
-/// until the destination region loads — without the bail the desync snap
-/// reverts the teleport and the client hangs on the loading screen
-/// (gatekeeper → Elven Ruins regression).
+/// The client keeps reporting its old position until the new area has loaded. Correcting it
+/// then would undo the teleport and leave the client on the loading screen.
 #[test]
 fn validate_position_ignored_while_teleporting() {
     let (mut world, ..) = test_world();
@@ -517,10 +495,8 @@ fn validate_position_ignored_while_teleporting() {
     );
 }
 
-/// `TeleportWatchdogTimeout = 0` (Java's default and this dist) leaves the
-/// feature off: nothing is armed, and a client that never sends `Appearing`
-/// stays in the teleporting state indefinitely — retail behaviour, which is
-/// exactly what the watchdog exists to opt out of.
+/// `TeleportWatchdogTimeout` is 0 by default. A client that never sends `Appearing` then
+/// stays in the teleporting state.
 #[test]
 fn teleport_watchdog_off_by_default() {
     let (mut world, ..) = test_world();
@@ -546,9 +522,8 @@ fn teleport_watchdog_off_by_default() {
     );
 }
 
-/// Java `TeleportWatchdogTask`: with a timeout configured, a teleport whose
-/// `Appearing` never arrives is completed server-side once the deadline
-/// passes, instead of leaving the character decayed out of the world forever.
+/// With a timeout set, the server finishes the teleport itself when `Appearing` does not
+/// arrive in time.
 #[test]
 fn teleport_watchdog_forces_completion_when_appearing_never_arrives() {
     let (mut world, ..) = test_world();
@@ -584,14 +559,13 @@ fn teleport_watchdog_forces_completion_when_appearing_never_arrives() {
             .get_component::<Player>(&4001)
             .unwrap()
             .teleporting,
-        "watchdog completed the teleport (Java onTeleported)"
+        "watchdog completed the teleport"
     );
     assert!(
         world.teleport_watchdog_due.is_empty(),
         "the fired entry is retired, not left to fire again"
     );
-    // `onTeleported` → spawnMe + fresh UserInfo, same as the Appearing
-    // path — the client is what would otherwise still be on a black screen.
+    // The client gets the same packets as after `Appearing`.
     assert!(
         drain(&mut rx)
             .iter()
@@ -600,10 +574,7 @@ fn teleport_watchdog_forces_completion_when_appearing_never_arrives() {
     );
 }
 
-/// The client answering in time cancels the watchdog (Java
-/// `setTeleporting(false)` → `_teleportWatchdog.cancel(false)`). Without the
-/// cancel a stale entry would fire into the *next* teleport and complete it
-/// early, spawning the character in before their client had loaded.
+/// Otherwise the old timeout would end the next teleport too early.
 #[test]
 fn appearing_cancels_the_watchdog_so_the_next_teleport_arms_fresh() {
     let (mut world, ..) = test_world();
@@ -628,8 +599,6 @@ fn appearing_cancels_the_watchdog_so_the_next_teleport_arms_fresh() {
     );
 }
 
-/// A move click while walking to cast abandons the cast intention (Java: the
-/// new MOVE_TO intention replaces CAST) — the player never casts.
 #[test]
 fn move_click_cancels_walk_to_cast() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -656,10 +625,8 @@ fn move_click_cancels_walk_to_cast() {
     );
 }
 
-/// Selecting another target mid-walk must NOT drop the cast: Java's
-/// `RequestTargetCanceld` (which the client also sends on a target switch)
-/// never touches the AI intention, and `thinkCast` casts at the intention's
-/// snapshotted target even after a re-target.
+/// The client also sends `RequestTargetCanceld` when it changes target. The cast still goes
+/// to the first target.
 #[test]
 fn retarget_mid_walk_keeps_cast_intent() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -769,12 +736,9 @@ fn retarget_mid_walk_to_far_target_keeps_cast_intent() {
     assert_eq!(nvit(&world, npc_b).cur_hp, 5000.0, "monster B untouched");
 }
 
-/// Off-axis approach where the reach-boundary point rounds to integer
-/// coordinates just *outside* reach: from (0,0) to a monster at (500,500)
-/// (distance ~707.1, reach 619) the exact-boundary destination rounds to
-/// (62,62), which is ~619.4 from the target. Without Java `moveToLocation`'s
-/// "move a bit closer" inset (`distance -= (offset - 5)`) the chase wedges
-/// in an arrive/re-path loop there and the cast never fires.
+/// From (0, 0) to a monster at (500, 500), the point at exactly the casting range of 619
+/// rounds to (62, 62). That is 619.4 units from the monster, just too far. The walk
+/// therefore ends a little closer.
 #[test]
 fn walk_to_cast_boundary_rounding_still_casts() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -884,11 +848,8 @@ fn idle_monster_without_random_walk_stays_put() {
     );
 }
 
-/// **The client reports it walked into a wall.** `CannotMoveAnymore` (0x47)
-/// drops the server-side walk, plants the player where the client says it
-/// stopped, and tells everyone (including the mover — Java's
-/// `broadcastPacket` on `StopMove` from `clientStopMoving`) to stop the
-/// animation. A pending cast intention is dropped with it.
+/// `CannotMoveAnymore` (0x47): the client walked into something. The server takes over the
+/// position it reports, and drops a waiting cast.
 #[test]
 fn a_client_stuck_report_stops_the_walk_where_it_says() {
     let (mut world, ..) = cast_test_world();
@@ -967,10 +928,6 @@ fn a_client_stuck_report_stops_the_walk_where_it_says() {
     assert_eq!(pos.x, 300, "no drift after the stop");
 }
 
-// ---------------------------------------------------------------------------
-// Sitting (G29 sweep) — `sitDown`/`standUp` + the SitStand player action
-// ---------------------------------------------------------------------------
-
 fn sit_action_body(action_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_i32(action_id);
@@ -981,11 +938,8 @@ fn sit_action_body(action_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// **Sitting is two-phase, and the phases are different predicates.** Sitting
-/// down flips the flag at once but blocks actions for the 2.5 s animation;
-/// standing up broadcasts first and only clears the flag when the animation
-/// ends. A port that collapsed either into one step would let a player act
-/// mid-animation, or stand instantly.
+/// Sitting down sets the flag at once but blocks actions for 2.5 s. Standing up clears the
+/// flag only when its animation ends.
 #[test]
 fn sitting_down_and_standing_up_each_take_an_animation() {
     let (mut world, ..) = cast_test_world();
@@ -1021,8 +975,6 @@ fn sitting_down_and_standing_up_each_take_an_animation() {
     assert!(!seated(&world), "on their feet");
 }
 
-/// **The seated regen bonus is the point of sitting**: `MoveType::Sitting`
-/// wins over standing/running, and it is the largest multiplier.
 #[test]
 fn sitting_selects_the_seated_regen_multiplier() {
     use crate::model::stats::MoveType;
@@ -1046,8 +998,7 @@ fn sitting_selects_the_seated_regen_multiplier() {
     );
 }
 
-/// **You cannot sit-tank.** Java's `PlayerStatus.reduceHp` stands a seated
-/// victim up on any hit — and takes their shop down with them.
+/// A hit makes a sitting player stand up and closes their private store.
 #[test]
 fn taking_a_hit_stands_a_seated_player_up() {
     let (mut world, ..) = cast_test_world();
@@ -1071,9 +1022,6 @@ fn taking_a_hit_stands_a_seated_player_up() {
     );
 }
 
-/// A shopkeeper stays seated while their store is open — Java's `standUp`
-/// refuses outright for `isInStoreMode()`, which is what keeps a vendor sitting
-/// behind their wares.
 #[test]
 fn a_shopkeeper_cannot_stand_while_the_store_is_open() {
     let (mut world, ..) = cast_test_world();
@@ -1106,16 +1054,8 @@ fn a_shopkeeper_cannot_stand_while_the_store_is_open() {
     ));
 }
 
-/// **The seated *state* is what refuses actions, not the sit animation.** The
-/// `SitBlock` that `sitDown` raises covers 2.5 s and then lapses while the
-/// character stays in the chair — so every gate that reads only
-/// `hasBlockActions()` goes quiet after two and a half seconds. Java refuses on
-/// the seat itself, in three separate places: `Player.useMagic`'s
-/// `_waitTypeSitting` branch (SM 31), `PlayableAI.onIntentionAttack`'s
-/// `isSitting()` early return (silent — no packet at all), and
-/// `CreatureAI.onIntentionMoveTo`'s `AI_INTENTION_REST` branch
-/// (`clientActionFailed`). Without them a player who sat down mid-fight kept
-/// casting, swinging and running from the chair.
+/// `SitBlock` lasts only for the 2.5 s of the animation. After that, the sitting state
+/// itself must refuse casts (message 31), attacks (without a message) and moves.
 #[test]
 fn a_seated_player_cannot_cast_attack_or_move_once_the_animation_lapses() {
     use crate::game_loop;
@@ -1166,7 +1106,7 @@ fn a_seated_player_cannot_cast_attack_or_move_once_the_animation_lapses() {
         "no cast from the chair"
     );
 
-    // Attack: refused silently — Java's `onIntentionAttack` just returns.
+    // An attack is refused without a message.
     handle_attack_request(&mut world, 1, &attack_request_body(npc_oid));
     assert!(
         !world.objects.has_component::<Intent>(&3001),
@@ -1207,18 +1147,9 @@ fn a_seated_player_cannot_cast_attack_or_move_once_the_animation_lapses() {
     );
 }
 
-/// **Sitting down must not cancel the combat stance — only the swing.** Java's
-/// `sitDown` calls `breakAttack()` → `abortAttack()`, which ends the current
-/// swing and nothing else; the 15 s stance lives in a separate
-/// `AttackStanceTaskManager` map that sitting never touches, so it expires on
-/// its own schedule and broadcasts `AutoAttackStop`.
-///
-/// The port used to drop the whole `AttackState` component here, and that
-/// component carries `stance_until_tick` — so a player who sat down while in
-/// stance left the stance sweep for good: `AutoAttackStop` never went out (the
-/// client held the sword drawn forever) and `refresh_attack_stance`'s `if let
-/// Some` write silently no-opped from then on, so no later fight could put them
-/// back in stance either.
+/// Sitting down ends the current swing. The combat stance goes on until its own 15 s are
+/// over, and then `AutoAttackStop` is sent. Without that packet the client keeps the weapon
+/// drawn.
 #[test]
 fn sitting_down_keeps_the_combat_stance_ticking_toward_its_own_expiry() {
     let (mut world, ..) = combat_test_world();
@@ -1259,15 +1190,12 @@ fn sitting_down_keeps_the_combat_stance_ticking_toward_its_own_expiry() {
     ));
     assert!(
         combat::has_attack_stance(&world, 3001),
-        "sitting does not sheathe the sword — Java's breakAttack only ends the swing"
+        "sitting does not sheathe the sword"
     );
     drain(&mut rx);
 
-    // …and it still runs out on its own, 15 s after the last swing. Advance
-    // with the timer-only helper and drive the stance sweep by hand: under the
-    // full world tick the monster swings back, and every hit it lands re-arms
-    // the stance (and stands its victim up) — which is precisely the state this
-    // assertion must not be measuring.
+    // The monster is removed, because each of its hits would start the 15 s again and make
+    // the player stand up.
     let region = region_cell_of(&world, npc_oid).unwrap();
     game_loop::npc::despawn_npc(&mut world, npc_oid, region);
     advance_ticks(&mut world, combat::COMBAT_STANCE_TICKS + 1);
@@ -1284,10 +1212,7 @@ fn sitting_down_keeps_the_combat_stance_ticking_toward_its_own_expiry() {
     );
 }
 
-/// "Demonic mode" (`//instant_move`): the armed GM's next click teleports
-/// instead of walking, and the latch is spent — the click after it walks
-/// normally again (Java `MoveBackwardToLocation`'s `case DEMONIC`, which ends
-/// with `setTeleMode(NORMAL)`).
+/// `//instant_move` teleports a GM to the next click. The click after that walks again.
 #[test]
 fn demonic_tele_mode_teleports_the_click_and_disarms() {
     use crate::enums::AdminTeleportType;

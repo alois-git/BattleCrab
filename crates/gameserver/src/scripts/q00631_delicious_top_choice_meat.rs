@@ -1,5 +1,4 @@
-//! Delicious Top Choice Meat (631) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00631_DeliciousTopChoiceMeat/Q00631_DeliciousTopChoiceMeat.java`.
+//! Quest 631: Delicious Top Choice Meat.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -10,7 +9,14 @@ const TUNATUN: i32 = 31537;
 const TOP_QUALITY_MEAT: i32 = 7546;
 const MIN_LEVEL: i32 = 65;
 /// Reward bypass "0".."5": item and count.
-const REWARDS: [(i32, i64); 6] = [(4039, 15), (4043, 15), (4044, 15), (4040, 10), (4042, 10), (4041, 5)];
+const REWARDS: [(i32, i64); 6] = [
+    (4039, 15),
+    (4043, 15),
+    (4044, 15),
+    (4040, 10),
+    (4042, 10),
+    (4041, 5),
+];
 /// Monster and its drop chance of 1,000,000.
 const CHANCES: [(i32, i32); 24] = [
     (21460, 601000),
@@ -92,7 +98,11 @@ impl QuestScript for Q00631DeliciousTopChoiceMeat {
         if !ctx.has_qs() {
             return Some(htmltext);
         }
-        let reward = event.parse::<usize>().ok().and_then(|i| REWARDS.get(i)).copied();
+        let reward = event
+            .parse::<usize>()
+            .ok()
+            .and_then(|i| REWARDS.get(i))
+            .copied();
         if event == "31537-03.htm" && ctx.is_created() {
             if ctx.player_level() >= MIN_LEVEL {
                 ctx.start_quest();

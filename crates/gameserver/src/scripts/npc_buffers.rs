@@ -1,13 +1,9 @@
-//! CT_0 `ai/others/NpcBuffers` (`NpcBuffers`, `NpcBufferAI`,
-//! `NpcBuffersData`, `NpcBufferData`, `NpcBufferSkillData`): NPCs summoned by
-//! a player that keep putting a skill on the creatures around them. On this
-//! dist they are the Special Christmas Tree (13007) and the nine
-//! `EffectPoint` totems 13018-13026.
+//! NPCs summoned by a player that keep casting a skill on the creatures around them: the
+//! Special Christmas Tree (13007) and the nine totems 13018 to 13026.
 //!
-//! Each NPC's skills come from `NpcBuffersData.xml`, compiled in here as
-//! [`NPC_BUFFERS`] (a test checks it against the dist file). On spawn every
-//! skill gets a `BUFF_<skill id>` timer; each run applies the skill with no
-//! cast and re-arms the timer `delay` seconds later.
+//! [`NPC_BUFFERS`] holds the skills of `NpcBuffersData.xml`, and a test compares the two.
+//! Every skill gets a `BUFF_<skill id>` timer when the NPC spawns. Each run applies the
+//! skill without a cast and starts the timer again after `delay` seconds.
 
 use crate::data::zone_data::ZoneKind;
 use crate::game_loop::helpers;
@@ -22,36 +18,36 @@ use crate::world::World;
 const SPECIAL_CHRISTMAS_TREE: i32 = 13007;
 const TIMER_PREFIX: &str = "BUFF_";
 
-/// `AffectScope`, narrowed to the two values `NpcBufferAI.run` handles.
+/// Whom a skill reaches: a party or everyone in range.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum BufferScope {
-    /// No buffer of this dist uses it.
+    /// No NPC uses it.
     #[allow(dead_code)]
     Party,
     Range,
 }
 
-/// `AffectObject`, narrowed to the two values `NpcBufferAI.run` handles.
+/// Whether a skill is for friends or enemies.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum BufferObject {
     Friend,
     NotFriend,
 }
 
-/// One `<skill>` of `NpcBuffersData.xml` (`NpcBufferSkillData`).
+/// One `<skill>` of `NpcBuffersData.xml`.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct NpcBufferSkill {
     pub skill_id: i32,
     pub level: i32,
-    /// `set.getInt("skillInitDelay", 0)`. The xml writes `initialDelay`,
-    /// which Java never reads, so every buffer starts at once.
+    /// Always 0. The XML names it `initialDelay`, which the original server never reads, so
+    /// every skill starts at once.
     pub initial_delay_secs: u64,
     pub delay_secs: u64,
     pub scope: BufferScope,
     pub object: BufferObject,
 }
 
-/// `NpcBuffersData.xml`: npc id → its skills.
+/// The skills of each NPC, as in `NpcBuffersData.xml`.
 pub(crate) const NPC_BUFFERS: &[(i32, &[NpcBufferSkill])] = &[
     (13007, &[friend_aura(2139, 10)]), // Special Christmas Tree: Special Tree Recovery Bonus
     (13018, &[friend_aura(5123, 5)]),  // Maximum Defense
@@ -129,7 +125,7 @@ impl QuestScript for NpcBuffers {
         None
     }
 
-    /// CT_0 returns null: clicking the NPC shows nothing.
+    /// Clicking the NPC shows nothing.
     fn on_first_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
         None
     }
@@ -158,8 +154,8 @@ impl QuestScript for NpcBuffers {
     }
 }
 
-/// `NpcBufferAI.run`: one application of the skill, then the next run
-/// `delay` later. A dead NPC, or one without a player summoner, stops.
+/// Applies the skill once and starts the timer for the next time. It stops if the NPC is
+/// dead or was not summoned by a player.
 fn run_buffer(ctx: &mut QuestCtx, data: &NpcBufferSkill) {
     let npc = ctx.npc;
     if helpers::is_dead(ctx.world, npc) {
@@ -220,9 +216,8 @@ fn run_buffer(ctx: &mut QuestCtx, data: &NpcBufferSkill) {
     ctx.start_script_timer(&timer, delay_ms, npc, 0, false);
 }
 
-/// `World.forEachVisibleObjectInRange(npc, Creature.class, range)`: the
-/// creatures in the surrounding regions, in the NPC's instance, within
-/// `range` in 3D, the NPC itself left out.
+/// The creatures within `range` of the NPC and in its instance, without the NPC itself. The
+/// height counts.
 fn creatures_in_range(world: &mut World, npc: i32, range: i32) -> Vec<i32> {
     let instance = helpers::instance_of(world, npc);
     let Some(origin) = world.objects.get_component::<Position>(&npc).copied() else {
@@ -244,8 +239,8 @@ fn creatures_in_range(world: &mut World, npc: i32, range: i32) -> Vec<i32> {
         .collect()
 }
 
-/// `LocationUtil.checkIfInRange(range, a, b, true)`: 3D centre distance
-/// against the range plus both collision radii.
+/// The distance between the centres, with the height, compared with the range plus both
+/// collision radii.
 fn in_range_with_radii(world: &World, range: i32, a: i32, b: i32) -> bool {
     if helpers::instance_of(world, a) != helpers::instance_of(world, b) {
         return false;
@@ -263,8 +258,7 @@ fn in_range_with_radii(world: &World, range: i32, a: i32, b: i32) -> bool {
         <= f64::from(range) + radius(a) + radius(b)
 }
 
-/// `target.isPlayable() ? target.asPlayer()`: a player is itself, a summon
-/// stands for its owner.
+/// The player who acts: a summon stands for its owner.
 fn acting_playable(world: &World, target: i32) -> Option<i32> {
     if world.objects.has_component::<Player>(&target) {
         return Some(target);
@@ -272,8 +266,8 @@ fn acting_playable(world: &World, target: i32) -> Option<i32> {
     crate::game_loop::servitor::owner_of(world, target)
 }
 
-/// `NpcBufferAI.isFriendly`: the summoner, or someone sharing their party,
-/// command channel, clan, alliance or siege side.
+/// Whether the target is the summoner, or is in their party, command channel, clan,
+/// alliance or siege side.
 fn is_friendly(ctx: &QuestCtx, player: i32, target: i32) -> bool {
     let Some(other) = acting_playable(ctx.world, target) else {
         return false;
@@ -286,14 +280,12 @@ fn is_friendly(ctx: &QuestCtx, player: i32, target: i32) -> bool {
         || ctx.on_same_siege_side_with(player, other)
 }
 
-/// `NpcBufferAI.isEnemy`.
 fn is_enemy(ctx: &QuestCtx, player: i32, target: i32) -> bool {
     if is_friendly(ctx, player, target) {
         return false;
     }
     if ctx.world.objects.has_component::<TamedBeastOf>(&target) {
-        // Java recurses on `getOwner()`; an ownerless beast would throw a
-        // NullPointerException there, so it counts as no enemy.
+        // A beast without an owner is no enemy.
         return crate::game_loop::servitor::tamed_beast::owner_of(ctx.world, target)
             .is_some_and(|owner| is_enemy(ctx, player, owner));
     }

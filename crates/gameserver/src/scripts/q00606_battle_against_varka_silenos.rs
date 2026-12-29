@@ -1,8 +1,7 @@
-//! War with Varka Silenos (606) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00606_BattleAgainstVarkaSilenos/Q00606_BattleAgainstVarkaSilenos.java`.
+//! Quest 606: War with Varka Silenos.
 //!
-//! Varka manes buy Buffalo Horns, 20 for every 100. The logic is shared with its mirror in
-//! [`ketra_varka_quests`](super::ketra_varka_quests).
+//! Varka manes buy Buffalo Horns, 20 for every 100. The rules are shared with another quest
+//! in [`ketra_varka_quests`](super::ketra_varka_quests).
 
 use super::ketra_varka_quests::*;
 

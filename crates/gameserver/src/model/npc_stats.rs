@@ -1,5 +1,5 @@
-//! NPC-side stat composition — the config multipliers (`NpcStatMods`) and the
-//! finalized combat stats an NPC template plus its buffs produce.
+//! The stats of an NPC: its template, its passive skills, its buffs, and the factors for
+//! champions and raid bosses.
 
 use crate::data::GameData;
 
@@ -10,19 +10,11 @@ use super::components::stats::{CombatStats, Speeds, StatModifiers, Vitals};
 use super::stat_finalize::{apply_modifier, finalize};
 use super::stats::Stat;
 
-/// The permanent stat modifiers an NPC's *passive* template skills contribute.
-/// Java's `Creature` constructor copies every `template.getSkills()` onto the
-/// mob (`for (Skill s : template.getSkills().values()) addSkill(s)`); the
-/// passive ones (operateType `P`) pump stats through the same add/mul maps as
-/// buffs — this is where a retail mob's real HP/atk/def come from (skills 4408
-/// HP Increase, 4410 P.Atk, 4412 P.Def, …), on top of the raw `<vitals>`/
-/// `<attack>` base. The NPC counterpart of the player's `conditioned_passive_buffs`.
+/// The stat changes from the passive skills of an NPC, such as HP Increase (4408). Much of
+/// a monster's real HP, attack and defense comes from them.
 ///
-/// Weapon-conditioned effects (4415 "One-handed Sword" mastery, …) evaluate
-/// against the template's `<equipment>` right hand — the NPC counterpart of
-/// the player's paperdoll check. Armor-conditioned ones stay skipped: an NPC
-/// wears no armor pieces, and Java's `<using kind="Heavy">` evaluates false
-/// there too.
+/// Effects that need a weapon look at the template's right hand. Effects that need armor
+/// never apply, because an NPC wears none.
 fn npc_passive_mods(data: &GameData, t: &crate::data::npc_data::NpcTemplate) -> StatModifiers {
     use crate::model::skill::effects::SkillEffect;
     use crate::model::skill::target::OperateType;
@@ -65,27 +57,19 @@ pub(crate) fn npc_stat_modifiers(
     mods
 }
 
-/// The champion multipliers that reach the NPC stat pipeline, resolved from
-/// `Custom/ChampionMonsters.ini` for one NPC. Neutral (all ×1) for an ordinary
-/// mob and whenever `ChampionEnable` is off, so a caller that has no champion
-/// state to offer can pass `Default` and change nothing.
-///
-/// This exists so the finalizers stay pure functions of (template, buffs,
-/// mods) — the config itself lives on `World`, which the stat layer has no
-/// access to.
+/// What makes a champion or a raid boss stronger. The default changes nothing.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct NpcStatMods {
-    /// `ChampionAtk` — P.Atk and M.Atk.
+    /// `ChampionAtk`, for P. Atk. and M. Atk.
     pub atk: f64,
-    /// `ChampionSpdAtk` — P.Atk speed and M.Atk speed.
+    /// `ChampionSpdAtk`, for attack speed and casting speed.
     pub spd_atk: f64,
-    /// `RaidPAttackMultiplier` / `RaidMAttackMultiplier` — the raid-only pass
-    /// in `P|MAttackFinalizer`, applied *after* the champion one.
+    /// `RaidPAttackMultiplier` and `RaidMAttackMultiplier`. They come on top of the
+    /// champion's.
     pub raid_p_atk: f64,
     pub raid_m_atk: f64,
-    /// `RaidMDefenceMultiplier` — same, in `MDefenseFinalizer`. CT_0's
-    /// `PDefenseFinalizer` has no raid pass, so `RaidPDefenceMultiplier` is
-    /// read by nothing.
+    /// `RaidMDefenceMultiplier`. There is no such factor for P. Def.:
+    /// `RaidPDefenceMultiplier` is not used.
     pub raid_m_def: f64,
 }
 
@@ -102,16 +86,8 @@ impl Default for NpcStatMods {
 }
 
 impl NpcStatMods {
-    /// The two guards the finalizers repeat: champion multipliers need
-    /// `Config.CHAMPION_ENABLE && creature.isChampion()`, raid multipliers need
-    /// `creature.isRaid()`. They are independent — a champion raid minion takes
-    /// both.
-    ///
-    /// `is_raid` is the caller's, not the template's, because Java's `_isRaid`
-    /// is an *instance* flag: `Monster.onSpawn` calls
-    /// `setIsRaidMinion(_master.isRaid())`, which sets the very same field, so
-    /// a raid boss's escort scales like the boss. Only the spawn site knows
-    /// whether it is building a minion.
+    /// The factors for one NPC. A minion of a raid boss also counts as `is_raid`, and only
+    /// the caller knows this. A raid minion can be a champion as well.
     pub(crate) fn of(cfg: &crate::config::CombatConfig, champion: bool, is_raid: bool) -> Self {
         let mut m = Self::default();
         if cfg.champion.enable && champion {
@@ -127,12 +103,8 @@ impl NpcStatMods {
     }
 }
 
-/// Finalize an NPC's `CombatStats`, `Speeds`, and max HP/MP from its template
-/// base → passive template skills → active buffs, through the same add/mul maps
-/// and `finalize*` the player uses. Max HP/MP fold in the CON/MEN bonus exactly
-/// like Java's `Max{Hp,Mp}Finalizer` (`base × statBonus`, then the passive/buff
-/// `mul`/`add`) — NPCs are uncapped there (the HP_LIMIT branch is player-only).
-/// Shared by spawn ([`crate::model::npc::spawn`]) and buff recompute.
+/// The final stats, speeds and maximum HP and MP of an NPC: the template, then the passive
+/// skills, then the active buffs.
 pub(crate) fn npc_finalized_stats(
     data: &GameData,
     t: &crate::data::npc_data::NpcTemplate,
@@ -142,33 +114,22 @@ pub(crate) fn npc_finalized_stats(
     let sb = &data.stat_bonus;
     let caps = &data.combat_caps;
     let mut base = game_loop::npc::npc_combat_stats(t, sb);
-    // `PAttackFinalizer`/`MAttackFinalizer`/`P|MAttackSpeedFinalizer`:
-    // `baseValue *= CHAMPION_ATK | CHAMPION_SPD_ATK` **before** the STR/DEX
-    // bonus and before the buff mul/add. Multiplication commutes with the
-    // bonus `npc_combat_stats` has already folded in, so scaling the base here
-    // lands on the same number Java's chain does, and the caps below still
-    // clamp last exactly like `validateValue`.
+    // The factors go in before the buffs and before the limits below.
     base.p_atk *= mods_in.atk * mods_in.raid_p_atk;
     base.m_atk *= mods_in.atk * mods_in.raid_m_atk;
-    // Unrounded: `getPAtkSpd` rounds once, after the finalizer.
     let p_atk_spd = t.base_p_atk_spd as f64
         * mods_in.spd_atk
         * sb.bonus(crate::model::stats::BaseStat::Dex, t.base_dex);
     let m_atk_spd = t.base_m_atk_spd as f64
         * mods_in.spd_atk
         * sb.bonus(crate::model::stats::BaseStat::Wit, t.base_wit);
-    // `MDefenseFinalizer`'s raid pass. There is no champion equivalent —
-    // a champion hits harder but is no tougher.
+    // A champion hits harder but has no better defense.
     base.m_def *= mods_in.raid_m_def;
     // Template passive skills are the NPC's innate stat base; player-cast buffs
     // (buffs.0) stack on top through the same maps.
     let mods = npc_stat_modifiers(data, t, buffs);
-    // CT_0 finalizer bounds (`validateValue`) and getters: P/M.Atk in
-    // [1, MaxPAtk/MaxMAtk], defences and attack speeds at least 1, the P.Atk
-    // speed rounded (`getPAtkSpd`, uncapped for an NPC), the M.Atk speed and
-    // both crit rates capped by the player config ceilings (`getMAtkSpd`,
-    // `getCriticalHit`, `getMCriticalHit` apply them to every creature),
-    // evasion capped at `MaxEvasion`.
+    // P. Atk. and M. Atk. have the same limits as for players, and so do casting speed,
+    // critical rate and evasion. Attack speed has no upper limit for an NPC.
     let combat = CombatStats {
         p_atk: finalize(&mods, Stat::PhysicalAttack, base.p_atk).clamp(1.0, caps.max_p_atk),
         m_atk: finalize(&mods, Stat::MagicalAttack, base.m_atk).clamp(1.0, caps.max_m_atk),
@@ -190,7 +151,7 @@ pub(crate) fn npc_finalized_stats(
             .min(caps.max_evasion as i32),
         magic_evasion: 0,
         magic_accuracy: 0,
-        // Range / random-damage aren't buffable here — keep the template values.
+        // Buffs cannot change the range and the random damage of an NPC.
         atk_range: base.atk_range,
         random_dmg: base.random_dmg,
         shots_bonus_add: 0.0,
@@ -207,10 +168,7 @@ pub(crate) fn npc_finalized_stats(
         move_multiplier: 1.0,
         base_run_spd: t.base_run_spd,
         base_walk_spd: t.base_walk_spd,
-        // NPC templates on this dist declare no `<speed><…swim=…>`, so the
-        // swim bases are 0 — `client_move_multiplier` falls back to 1.0 for
-        // them, and nothing flips `swimming` on an NPC anyway (zone
-        // revalidation is player-only in the port).
+        // The templates have no swim speed, and NPCs never swim.
         base_swim_run_spd: 0.0,
         base_swim_walk_spd: 0.0,
         running: false,
@@ -238,12 +196,8 @@ pub(crate) fn npc_finalized_stats(
     (combat, speeds, max_hp, max_mp)
 }
 
-/// Rebuild an NPC's `CombatStats`/`Speeds`/max-HP·MP from its template (incl.
-/// passive template skills) plus its active buffs — the NPC counterpart of
-/// `Player::recalculate_stats` + `apply_buff`/`remove_buff`. Called on every
-/// buff apply/expire, so it starts from a clean base each time and can't drift.
-/// Current HP/MP are only clamped *down* to a new max (Java never heals on a
-/// max increase).
+/// Computes the stats of an NPC again after a buff was added or removed. Current HP and MP
+/// only change if they are above the new maximum.
 pub(crate) fn recompute_npc_stats_from_buffs(
     data: &GameData,
     t: &crate::data::npc_data::NpcTemplate,
@@ -255,8 +209,7 @@ pub(crate) fn recompute_npc_stats_from_buffs(
 ) {
     let (new_combat, new_speeds, max_hp, max_mp) = npc_finalized_stats(data, t, buffs, mods_in);
     *combat = new_combat;
-    // Preserve the live running/swimming state (a mid-chase mob is running);
-    // only the speed magnitudes recompute.
+    // The NPC keeps running or walking. Only its speeds change.
     speeds.run_spd = new_speeds.run_spd;
     speeds.walk_spd = new_speeds.walk_spd;
     vitals.max_hp = max_hp as i32;

@@ -1,10 +1,6 @@
-//! Test of the Lord (232) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00232_TestOfTheLord/Q00232_TestOfTheLord.java`.
+//! Quest 232: Test of the Lord.
 //!
-//! The Java's static `_firstOrc` is an [`AtomicI32`] on the script (0 = null),
-//! shared by every player as in CT_0. Like CT_0, the registered quest items
-//! list Ragna Orc Head twice and leave out the Ordeal Necklace and the Ragna
-//! Chief Notice, so those two stay with a player who aborts the quest.
+//! There is one first orc for all players.
 
 use std::sync::atomic::AtomicI32;
 
@@ -77,7 +73,9 @@ pub struct Q00232TestOfTheLord {
 
 impl Q00232TestOfTheLord {
     pub fn new() -> Self {
-        Self { first_orc: AtomicI32::new(0) }
+        Self {
+            first_orc: AtomicI32::new(0),
+        }
     }
 }
 
@@ -106,10 +104,12 @@ fn charm(ctx: &mut QuestCtx, item: i32) {
     }
 }
 
-/// A drop on `getRandom(100) < chance` (100 = always, no roll) while
-/// `needed` is held, below `cap`.
+/// Gives one item, up to `cap`, to a player who holds `needed`. The chance is out of 100.
 fn loot(ctx: &mut QuestCtx, needed: i32, chance: i32, item: i32, cap: i64) {
-    if ctx.has_quest_items(&[needed]) && (chance >= 100 || ctx.roll(100) < chance) && ctx.quest_items_count(item) < cap {
+    if ctx.has_quest_items(&[needed])
+        && (chance >= 100 || ctx.roll(100) < chance)
+        && ctx.quest_items_count(item) < cap
+    {
         ctx.give_items(item, 1);
         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
     }
@@ -138,10 +138,25 @@ impl QuestScript for Q00232TestOfTheLord {
         &[KAKAI]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[KAKAI, CHIANTA, HATOS, SOMAK, SUMARI, TAKUNA, TANTUS, JAKAL, VARKEES, MANAKIA, ANCESTOR_MARTANKUS, FIRST_ORC]
+        &[
+            KAKAI,
+            CHIANTA,
+            HATOS,
+            SOMAK,
+            SUMARI,
+            TAKUNA,
+            TANTUS,
+            JAKAL,
+            VARKEES,
+            MANAKIA,
+            ANCESTOR_MARTANKUS,
+            FIRST_ORC,
+        ]
     }
     fn kill_npcs(&self) -> &[i32] {
-        &[20233, 20269, 20270, 20564, 20583, 20584, 20585, 20586, 20587, 20588, 20778, 20779]
+        &[
+            20233, 20269, 20270, 20564, 20583, 20584, 20585, 20586, 20587, 20588, 20778, 20779,
+        ]
     }
     fn quest_items(&self) -> &[i32] {
         &[
@@ -295,7 +310,9 @@ impl QuestScript for Q00232TestOfTheLord {
                         if ctx.has_quest_items(&[AXE_OF_CEREMONY]) {
                             htmltext = "30567-05.htm".into();
                         } else if ctx.has_quest_items(&[TANTUS_CHARM]) {
-                            if ctx.quest_items_count(BONE_ARROW) >= 1000 && ctx.has_quest_items(&[NERUGA_AXE_BLADE]) {
+                            if ctx.quest_items_count(BONE_ARROW) >= 1000
+                                && ctx.has_quest_items(&[NERUGA_AXE_BLADE])
+                            {
                                 htmltext = "30567-04.htm".into();
                                 ctx.take_items(BONE_ARROW, 1000);
                                 ctx.take_items(NERUGA_AXE_BLADE, -1);
@@ -326,7 +343,9 @@ impl QuestScript for Q00232TestOfTheLord {
                         if ctx.has_quest_items(&[SWORD_INTO_SKULL]) {
                             htmltext = "30568-05.htm".into();
                         } else if ctx.has_quest_items(&[HATOS_CHARM]) {
-                            if ctx.has_quest_items(&[URUTU_BLADE]) && ctx.quest_items_count(TIMAK_ORC_SKULL) >= 10 {
+                            if ctx.has_quest_items(&[URUTU_BLADE])
+                                && ctx.quest_items_count(TIMAK_ORC_SKULL) >= 10
+                            {
                                 htmltext = "30568-04.htm".into();
                                 ctx.take_items(HATOS_CHARM, -1);
                                 ctx.take_items(URUTU_BLADE, -1);
@@ -462,7 +481,11 @@ impl QuestScript for Q00232TestOfTheLord {
             20587 | 20588 => loot(ctx, HATOS_CHARM, 100, TIMAK_ORC_SKULL, 10),
             20233 => {
                 let has_all_feelers = ctx.quest_items_count(MARSH_SPIDER_FEELER) >= 10;
-                let part = if has_all_feelers { MARSH_SPIDER_FEET } else { MARSH_SPIDER_FEELER };
+                let part = if has_all_feelers {
+                    MARSH_SPIDER_FEET
+                } else {
+                    MARSH_SPIDER_FEELER
+                };
                 loot(ctx, TAKUNA_CHARM, 100, part, 10);
             }
             20269 => loot(ctx, MANAKIAS_ORDERS, 41, BREKA_ORC_FANG, 20),

@@ -1,5 +1,4 @@
-//! Testimony of Prosperity (221) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00221_TestimonyOfProsperity/Q00221_TestimonyOfProsperity.java`.
+//! Quest 221: Testimony of Prosperity.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -83,13 +82,12 @@ const SPIDER_THORN: i32 = 3275;
 const CRYSTAL_BROOCH: i32 = 3428;
 // Rewards
 const MARK_OF_PROSPERITY: i32 = 3238;
-/// CT_0 `Race.DWARF` ordinal.
 const DWARF: i32 = 4;
 
 pub struct Q00221TestimonyOfProsperity;
 
-/// One of Parman's four proofs handed over: with the other three → cond 2,
-/// else ITEMGET.
+/// Called when one of Parman's four proofs is handed over. With the other three, the quest
+/// goes to condition 2.
 fn parman_proof(ctx: &mut QuestCtx, others: &[i32]) {
     if ctx.has_quest_items(others) {
         ctx.set_cond(2, true);
@@ -109,9 +107,16 @@ fn bright_drop(ctx: &mut QuestCtx, item: i32, cap: i64, chance: i32) {
     }
 }
 
-/// Nikola's cond 7 list: `item` below `cap` on `getRandom(10) < chance`;
-/// `cap` of it and `others_total` of the other two together → cond 8.
-fn nikola_drop(ctx: &mut QuestCtx, item: i32, cap: i64, others: [i32; 2], others_total: i64, chance: i32) {
+/// Gives one item of Nikola's list, up to `cap`, with a chance out of 10. With `cap` of it
+/// and `others_total` of the other two together, the quest moves to condition 8.
+fn nikola_drop(
+    ctx: &mut QuestCtx,
+    item: i32,
+    cap: i64,
+    others: [i32; 2],
+    others_total: i64,
+    chance: i32,
+) {
     if ctx.is_cond(7) && ctx.quest_items_count(item) < cap && ctx.roll(10) < chance {
         ctx.give_items(item, 1);
         if ctx.quest_items_count(item) >= cap
@@ -368,7 +373,7 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                     ctx.give_items(PROCURATION_OF_TOROCCO, 1);
                 }
             }
-            // Java gates the next three on nothing but the page name.
+            // The next three pages check nothing.
             "30368-03.htm" => {
                 ctx.take_items(CRYSTAL_BROOCH, -1);
                 ctx.give_items(LILITH_ELVEN_WAFER, 1);
@@ -486,7 +491,10 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                                         ctx.take_items(id, -1);
                                     }
                                     ctx.give_items(OLD_ACCOUNT_BOOK, 1);
-                                    parman_proof(ctx, &[BLESSED_SEED, EMILY_RECIPE, LILITH_ELVEN_WAFER]);
+                                    parman_proof(
+                                        ctx,
+                                        &[BLESSED_SEED, EMILY_RECIPE, LILITH_ELVEN_WAFER],
+                                    );
                                     Some("30531-05.htm")
                                 } else {
                                     Some("30531-04.htm")
@@ -510,7 +518,12 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                                 LOCKIRIN_NOTICE_1,
                                 &[CONTRIBUTION_OF_SHARI],
                                 RECEIPT_OF_CONTRIBUTION_1,
-                                ["30532-01.htm", "30532-02.htm", "30532-03.htm", "30532-04.htm"],
+                                [
+                                    "30532-01.htm",
+                                    "30532-02.htm",
+                                    "30532-03.htm",
+                                    "30532-04.htm",
+                                ],
                             )
                             .unwrap_or(htmltext),
                         );
@@ -523,7 +536,12 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                                 LOCKIRIN_NOTICE_2,
                                 &[CONTRIBUTION_OF_MARYSE, CONTRIBUTION_OF_MION],
                                 RECEIPT_OF_CONTRIBUTION_2,
-                                ["30533-01.htm", "30533-02.htm", "30533-03.htm", "30533-04.htm"],
+                                [
+                                    "30533-01.htm",
+                                    "30533-02.htm",
+                                    "30533-03.htm",
+                                    "30533-04.htm",
+                                ],
                             )
                             .unwrap_or(htmltext),
                         );
@@ -553,7 +571,12 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                                 LOCKIRIN_NOTICE_4,
                                 &[RECEIPT_OF_BOLTER],
                                 RECEIPT_OF_CONTRIBUTION_4,
-                                ["30535-01.htm", "30535-02.htm", "30535-03.htm", "30535-04.htm"],
+                                [
+                                    "30535-01.htm",
+                                    "30535-02.htm",
+                                    "30535-03.htm",
+                                    "30535-04.htm",
+                                ],
                             )
                             .unwrap_or(htmltext),
                         );
@@ -566,7 +589,12 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                                 LOCKIRIN_NOTICE_5,
                                 &[CONTRIBUTION_OF_TOMA],
                                 RECEIPT_OF_CONTRIBUTION_5,
-                                ["30536-01.htm", "30536-02.htm", "30536-03.htm", "30536-04.htm"],
+                                [
+                                    "30536-01.htm",
+                                    "30536-02.htm",
+                                    "30536-03.htm",
+                                    "30536-04.htm",
+                                ],
                             )
                             .unwrap_or(htmltext),
                         );
@@ -611,9 +639,10 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                                 }
                             } else if ctx.has_quest_items(&[CONTRIBUTION_OF_MARYSE]) {
                                 Some("30553-04.htm")
-                            } else if !ctx
-                                .has_at_least_one_quest_item(&[LOCKIRIN_NOTICE_2, RECEIPT_OF_CONTRIBUTION_2])
-                            {
+                            } else if !ctx.has_at_least_one_quest_item(&[
+                                LOCKIRIN_NOTICE_2,
+                                RECEIPT_OF_CONTRIBUTION_2,
+                            ]) {
                                 ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                                 ctx.give_items(MARYSE_REQUEST, 1);
                                 Some("30553-01.htm")
@@ -628,9 +657,10 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                         if cond == 1 && ctx.has_quest_items(&[COLLECTION_LICENSE]) {
                             if ctx.has_quest_items(&[PROCURATION_OF_TOROCCO]) {
                                 Some("30555-03.htm")
-                            } else if !ctx
-                                .has_at_least_one_quest_item(&[LOCKIRIN_NOTICE_3, RECEIPT_OF_CONTRIBUTION_3])
-                            {
+                            } else if !ctx.has_at_least_one_quest_item(&[
+                                LOCKIRIN_NOTICE_3,
+                                RECEIPT_OF_CONTRIBUTION_3,
+                            ]) {
                                 Some("30555-01.htm")
                             } else {
                                 None
@@ -715,7 +745,10 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                             } else if ctx.has_quest_items(&[MANDRAGORA_BOUQUET]) {
                                 Some("30466-06.htm")
                             } else if ctx.has_quest_items(&[BRIGHT_LIST]) {
-                                if ctx.quest_items_count(CRIMSON_MOSS) + ctx.quest_items_count(MANDRAGORA_PETAL) < 30 {
+                                if ctx.quest_items_count(CRIMSON_MOSS)
+                                    + ctx.quest_items_count(MANDRAGORA_PETAL)
+                                    < 30
+                                {
                                     Some("30466-04.htm")
                                 } else {
                                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
@@ -803,12 +836,22 @@ impl QuestScript for Q00221TestimonyOfProsperity {
             MANDRAGORA_SAPLING => bright_drop(ctx, MANDRAGORA_PETAL, 20, 8),
             MANDRAGORA_BLOSSOM => bright_drop(ctx, MANDRAGORA_PETAL, 20, 10),
             GIANT_CRIMSON_ANT => bright_drop(ctx, CRIMSON_MOSS, 10, 10),
-            MARSH_STAKATO => nikola_drop(ctx, STAKATO_SHELL, 20, [TOAD_LORD_SAC, SPIDER_THORN], 20, 2),
-            MARSH_STAKATO_WORKER => nikola_drop(ctx, STAKATO_SHELL, 20, [TOAD_LORD_SAC, SPIDER_THORN], 20, 3),
-            MARSH_STAKATO_SOLDIER => nikola_drop(ctx, STAKATO_SHELL, 20, [TOAD_LORD_SAC, SPIDER_THORN], 20, 5),
-            MARSH_STAKATO_DRONE => nikola_drop(ctx, STAKATO_SHELL, 20, [TOAD_LORD_SAC, SPIDER_THORN], 20, 6),
+            MARSH_STAKATO => {
+                nikola_drop(ctx, STAKATO_SHELL, 20, [TOAD_LORD_SAC, SPIDER_THORN], 20, 2)
+            }
+            MARSH_STAKATO_WORKER => {
+                nikola_drop(ctx, STAKATO_SHELL, 20, [TOAD_LORD_SAC, SPIDER_THORN], 20, 3)
+            }
+            MARSH_STAKATO_SOLDIER => {
+                nikola_drop(ctx, STAKATO_SHELL, 20, [TOAD_LORD_SAC, SPIDER_THORN], 20, 5)
+            }
+            MARSH_STAKATO_DRONE => {
+                nikola_drop(ctx, STAKATO_SHELL, 20, [TOAD_LORD_SAC, SPIDER_THORN], 20, 6)
+            }
             TOAD_LORD => nikola_drop(ctx, TOAD_LORD_SAC, 10, [STAKATO_SHELL, SPIDER_THORN], 30, 2),
-            MARSH_SPIDER => nikola_drop(ctx, SPIDER_THORN, 10, [STAKATO_SHELL, TOAD_LORD_SAC], 30, 2),
+            MARSH_SPIDER => {
+                nikola_drop(ctx, SPIDER_THORN, 10, [STAKATO_SHELL, TOAD_LORD_SAC], 30, 2)
+            }
             _ => {}
         }
     }

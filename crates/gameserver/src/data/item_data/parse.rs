@@ -1,5 +1,4 @@
-//! Reading `data/stats/items/*.xml` into [`super::ItemTemplate`]s — the port
-//! of Java's `DocumentItem`.
+//! Reads `data/stats/items/*.xml` into [`super::ItemTemplate`]s.
 
 use super::kinds::{
     ActionType, ArmorType, CrystalType, EtcItemType, ItemHandler, ItemKind, WeaponType,
@@ -20,8 +19,8 @@ use crate::model::stats::Stat;
 use quick_xml::events::Event;
 use std::collections::HashMap;
 
-/// `damage_range` is `a;b;radius;angle`; Java only reads it when all four parts
-/// parse, otherwise falling back to 40/0.
+/// Reads one part of `damage_range`, which is `a;b;radius;angle`. Without four valid parts
+/// it returns `fallback`.
 fn damage_range_part(raw: Option<&String>, index: usize, fallback: i32) -> i32 {
     let Some(raw) = raw else { return fallback };
     let parts: Vec<&str> = raw.split(';').collect();
@@ -161,11 +160,9 @@ pub(super) fn parse_file(
                     }
                 }
             }
-            // `<cond msgId="113" addName="1"><and><player …/></and></cond>` —
-            // Java `DocumentItem`'s `cond` arm. The block's message lives on
-            // the `<cond>` element; the tree is assembled by [`CondBuilder`].
-            // CT_0 Interlude's `DocumentItem` names the element `<conditions>`
-            // (same attributes, same tree); Classic's `<cond>`.
+            // `<conditions msgId="113" addName="1"><and><player …/></and></conditions>`.
+            // The message belongs to the block, and [`CondBuilder`] collects the
+            // conditions.
             Event::Start(e) if matches!(e.name().as_ref(), "cond" | "conditions") => {
                 conds.begin(item_cond::message_from(
                     attr_str(&e, "msg"),
@@ -180,21 +177,18 @@ pub(super) fn parse_file(
             }
             Event::Start(e) if conds.is_open() => {
                 match e.name().as_ref() {
-                    // A `<player>`/`<target>` written with an explicit end tag
-                    // rather than self-closed. None on this dist, but the two
-                    // spellings are the same element.
+                    // A `<player>` with an end tag of its own.
                     "player" => conds.push_leaf(item_cond::player_condition(&attr_pairs(&e))),
-                    "target" => conds.push_leaf(item_cond::target_condition(&attr_pairs(&e))),
                     name => conds.open_group(name),
                 }
             }
-            Event::Empty(e) if conds.is_open() => match e.name().as_ref() {
-                "player" => conds.push_leaf(item_cond::player_condition(&attr_pairs(&e))),
-                "target" => conds.push_leaf(item_cond::target_condition(&attr_pairs(&e))),
-                _ => {}
-            },
+            Event::Empty(e) if conds.is_open() => {
+                if e.name().as_ref() == "player" {
+                    conds.push_leaf(item_cond::player_condition(&attr_pairs(&e)));
+                }
+            }
             Event::End(e) if conds.is_open() => {
-                if !matches!(e.name().as_ref(), "player" | "target") {
+                if e.name().as_ref() != "player" {
                     conds.close_group(e.name().as_ref());
                 }
             }
@@ -219,9 +213,7 @@ pub(super) fn parse_file(
                     {
                         stats_out.insert(item_id, stats);
                     }
-                    // CT_0 `Armor.set`: an armour whose `armor_type` is NONE
-                    // (absent) and whose bodypart is `lhand` is a SHIELD — CT_0's
-                    // datapack declares no `armor_type` on any shield.
+                    // An armor without `armor_type` in the left hand is a shield.
                     let at = attrs
                         .get("armor_type")
                         .map(|s| ArmorType::from_name(s))
@@ -242,8 +234,8 @@ pub(super) fn parse_file(
                     {
                         weapon_out.insert(item_id, wt);
                     }
-                    // `Weapon._soulShotCount`/`_spiritShotCount` — only weapons
-                    // declaring a non-zero count can charge that shot kind.
+                    // Only a weapon with a count above 0 can be charged with that kind of
+                    // shot.
                     let ss = attrs
                         .get("soulshots")
                         .and_then(|v| v.parse().ok())
@@ -346,10 +338,8 @@ fn make_template(
         Some("SevenSignsRecord") => ItemHandler::SevenSignsRecord,
         Some("Harvester") => ItemHandler::Harvester,
         Some("BeastSpice") => ItemHandler::BeastSpice,
-        // `Elixir extends ItemSkills` and adds one guard — "not a pet" — which
-        // the port gets for free: an etc-item use always arrives from a player's
-        // own inventory. So it collapses onto `ItemSkills`, the same way
-        // `ItemSkillsTemplate` does above.
+        // An elixir cannot be used by a pet. That needs no check, because only a player's
+        // own items come here.
         Some("Elixir") => ItemHandler::ItemSkills,
         _ => ItemHandler::None,
     };
@@ -406,8 +396,7 @@ fn make_template(
                 .get("is_destroyable")
                 .map(|v| v == "true")
                 .unwrap_or(true),
-            // Java: quest items are never depositable (barring the
-            // `CustomDepositableQuestItems` config, which this dist leaves off).
+            // Quest items can never be put into a warehouse.
             depositable: !is_quest_item
                 && attrs
                     .get("is_depositable")
@@ -467,11 +456,8 @@ fn make_template(
     }
 }
 
-/// Map an item `<stat type="..">` name to the engine [`Stat`] it feeds.
-/// Returns `None` for stat kinds the finalizers don't compute yet (elemental
-/// power/resistance, shield defence, `sDef`, `moveSpeed`, …); those are dropped
-/// rather than silently miscredited to a related stat. `pAtkRange`/
-/// `randomDamage` are handled by the caller (they aren't `Stat`s).
+/// The [`Stat`] for the name in the file. Returns `None` for names that the stats do not
+/// know. The caller handles `pAtkRange` and `randomDamage`.
 fn stat_from_xml(name: &str) -> Option<Stat> {
     Some(match name {
         "pAtk" => Stat::PhysicalAttack,
@@ -480,7 +466,7 @@ fn stat_from_xml(name: &str) -> Option<Stat> {
         "mDef" => Stat::MagicalDefence,
         "pAtkSpd" => Stat::PhysicalAttackSpeed,
         "mAtkSpd" => Stat::MagicAttackSpeed,
-        // CT_0 Interlude spells `CRITICAL_RATE` `critRate`; Classic `rCrit`.
+        // The files write either name.
         "critRate" | "rCrit" => Stat::CriticalRate,
         "mCritRate" => Stat::MagicCriticalRate,
         "accCombat" => Stat::AccuracyCombat,

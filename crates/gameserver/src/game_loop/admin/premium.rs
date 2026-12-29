@@ -1,30 +1,17 @@
-//! Premium-account commands — `AdminPremium` (`//premium_menu` + the
-//! `//premium_add1|add2|add3|info|remove <account>` subcommands). Ports the
-//! `PremiumManager` account-premium store: an in-memory `World.premium` cache
-//! (`account_name` lowercase → enddate millis) mirroring `_premiumData`, with
-//! immediate write-through to `account_premium`. All operate on a typed account
-//! name (online or offline) and re-render `premium_menu.htm` afterwards, like
-//! the Java handler.
+//! Premium accounts: `//premium_menu` and the commands `//premium_add1`, `add2`, `add3`,
+//! `info` and `remove <account>`. The account does not have to be online. The end dates are
+//! in `World.premium` and in the table `account_premium`.
 
 use crate::game_loop::helpers::send_npc_html;
 use crate::world::World;
 
 use super::send_message;
 
-/// `Config.PREMIUM_SYSTEM_ENABLED` — now read from
-/// `config/Custom/PremiumSystem.ini` via [`crate::config::PremiumConfig`]
-/// (G16 replaced the previously inlined `true` with the real loader).
 pub(crate) fn premium_system_enabled(world: &World) -> bool {
     world.cfg.premium.enabled
 }
 
-/// Java `Player.hasPremiumStatus()` — `PREMIUM_SYSTEM_ENABLED && _premiumStatus`.
-///
-/// Java caches the flag on the `Player` at login (`PremiumManager` loads the
-/// account's row then); this port keeps the whole `account_premium` table in
-/// `World.premium` and resolves through the character's account name, so a
-/// `//premium_add`/`//premium_remove` while the player is online takes effect
-/// immediately rather than at next login.
+/// Whether the player's account has premium now. A change by a GM works at once.
 pub(crate) fn has_premium_status(world: &World, object_id: i32) -> bool {
     if !premium_system_enabled(world) {
         return false;
@@ -38,23 +25,12 @@ pub(crate) fn has_premium_status(world: &World, object_id: i32) -> bool {
     get_premium_expiration(world, &p.account) > commons::util::now_millis()
 }
 
-/// One day of premium in milliseconds — the unit `_bbspremium` grants (Java
-/// `addPremiumTime(account, premiumDays, DAYS)`).
 pub(crate) const DAY_MILLIS: i64 = 86_400_000;
 
-/// One month of premium = 30 days (Java `addPremiumTime(account, months * 30,
-/// DAYS)`), in milliseconds.
+/// A month counts as 30 days.
 const MONTH_MILLIS: i64 = 30 * DAY_MILLIS;
 
-/// The account a `//premium_*` subcommand acts on: the typed argument, or —
-/// when none is given — the account of the GM's current target.
-///
-/// **This is a step past Java.** `AdminPremium` there takes an account name and
-/// nothing else; with no argument it answers "Please enter a valid account
-/// name" and stops. Selecting the character and clicking the menu button is the
-/// obvious gesture, though, and the menu's own buttons pass no argument, so the
-/// target is used as the fallback (GitHub #5). The error message is kept for
-/// the case where there is no argument *and* no player targeted.
+/// The account that is meant: the one that was typed, or that of the target.
 fn account_arg(world: &World, client_id: u32, object_id: i32, args: &[&str]) -> Option<String> {
     if let Some(&typed) = args.first() {
         return Some(typed.to_string());
@@ -70,9 +46,7 @@ fn account_arg(world: &World, client_id: u32, object_id: i32, args: &[&str]) -> 
         })
 }
 
-/// `AdminPremium.useAdminCommand` — route a `//premium_*` command and always
-/// re-render the menu afterwards (Java sends the `premium_menu.htm`
-/// `NpcHtmlMessage` at the end regardless of subcommand).
+/// Runs a `//premium_*` command and shows the page again.
 pub(super) fn admin_premium(
     world: &mut World,
     client_id: u32,
@@ -86,13 +60,13 @@ pub(super) fn admin_premium(
         "admin_premium_add3" => add_premium(world, client_id, object_id, 3, args),
         "admin_premium_info" => view_premium(world, client_id, object_id, args),
         "admin_premium_remove" => remove_premium(world, client_id, object_id, args),
-        // "admin_premium_menu" and anything else: just (re)show the menu.
+        // Everything else only shows the page.
         _ => {}
     }
     super::menu::show_admin_html(world, client_id, "premium_menu.htm");
 }
 
-/// `AdminPremium.addPremiumStatus` — grant `months` × 30 days of premium.
+/// Gives the account this many months of premium.
 fn add_premium(world: &mut World, client_id: u32, object_id: i32, months: i64, args: &[&str]) {
     let Some(account) = account_arg(world, client_id, object_id, args) else {
         return;
@@ -111,10 +85,8 @@ fn add_premium(world: &mut World, client_id: u32, object_id: i32, months: i64, a
             format_datetime(enddate)
         ),
     );
-    // Java re-arms the PA-point timer for that account's online character, if
-    // any. Note the `break`: the first match wins, so a dual-boxed account only
-    // gets one of its characters re-armed. `pc_cafe::run` re-checks
-    // `PC_CAFE_RETAIL_LIKE` itself.
+    // Only one character of the account starts to collect PC Cafe points, even if several
+    // are online.
     let online = world.clients.values().find_map(|cs| match cs {
         crate::session::ClientSession::InGame(s) => {
             let oid = s.player_object_id();
@@ -131,7 +103,6 @@ fn add_premium(world: &mut World, client_id: u32, object_id: i32, months: i64, a
     }
 }
 
-/// `AdminPremium.viewPremiumInfo`.
 fn view_premium(world: &World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(account) = account_arg(world, client_id, object_id, args) else {
         return;
@@ -160,7 +131,6 @@ fn view_premium(world: &World, client_id: u32, object_id: i32, args: &[&str]) {
     }
 }
 
-/// `AdminPremium.removePremium`.
 fn remove_premium(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(account) = account_arg(world, client_id, object_id, args) else {
         return;
@@ -190,7 +160,7 @@ fn remove_premium(world: &mut World, client_id: u32, object_id: i32, args: &[&st
     }
 }
 
-/// Java `PremiumManager.getPremiumExpiration` — the cached enddate, or 0.
+/// When the premium of an account ends, or 0.
 fn get_premium_expiration(world: &World, account: &str) -> i64 {
     world
         .premium
@@ -199,9 +169,8 @@ fn get_premium_expiration(world: &World, account: &str) -> i64 {
         .unwrap_or(0)
 }
 
-/// Java `PremiumManager.addPremiumTime` — extend from `max(now, current)` by
-/// `duration` ms, cache it, and write through to `account_premium`. Returns the
-/// new enddate.
+/// Adds premium time and stores it. It starts now or at the end of the time that is left.
+/// Returns the new end.
 pub(crate) fn add_premium_time(world: &mut World, account: &str, duration_millis: i64) -> i64 {
     let key = account.to_lowercase();
     let now = commons::util::now_millis();
@@ -221,16 +190,9 @@ pub(crate) fn format_datetime(millis: i64) -> String {
     format!("{day:02}.{month:02}.{year:04} {hour:02}:{minute:02}")
 }
 
-/// `handlers/voicedcommandhandlers/Premium` — the `.premium` account panel.
-///
-/// Two layouts, chosen by whether the account has time left: a "Normal" page
-/// that advertises what premium *would* give, and a "Premium" page showing the
-/// rates in force plus the expiry. Java builds both by hand in a
-/// `StringBuilder` and sends them as `NpcHtmlMessage(5)`.
-///
-/// The rates shown are Java's arithmetic verbatim: the premium multiplier is
-/// applied *on top of* the base rate (`RATE_XP * PREMIUM_RATE_XP`), so the page
-/// reports the effective rate rather than the multiplier.
+/// `.premium`: shows a player the state of the account. Without premium the page says what
+/// it would give, with premium which rates apply and until when. The rates are the normal
+/// ones multiplied by those of premium.
 pub(crate) fn show_premium_panel(world: &World, client_id: u32, object_id: i32) {
     let Some(player) = world
         .objects
@@ -241,7 +203,7 @@ pub(crate) fn show_premium_panel(world: &World, client_id: u32, object_id: i32) 
     let end_date = get_premium_expiration(world, &player.account);
     let r = &world.cfg.rates;
     let p = &world.cfg.premium;
-    // Java prints raw `double`s, so a 1.0 rate reads "x1.0" rather than "x1".
+    // 1.0 is shown as "x1.0".
     let row = |label: &str, value: f64| {
         format!("<tr><td>{label}: <font color=\"LEVEL\"> x{value}<br1></font></td></tr>")
     };
@@ -310,9 +272,7 @@ mod tests {
     #[test]
     fn formats_known_timestamps() {
         assert_eq!(format_datetime(0), "01.01.1970 00:00");
-        // 2021-01-01 00:00:00 UTC = 1609459200 s.
         assert_eq!(format_datetime(1_609_459_200_000), "01.01.2021 00:00");
-        // 2021-03-01 13:45:00 UTC = 1614606300 s (leap-year boundary check).
         assert_eq!(format_datetime(1_614_606_300_000), "01.03.2021 13:45");
     }
 }

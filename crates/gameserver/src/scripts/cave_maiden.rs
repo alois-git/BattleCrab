@@ -1,5 +1,4 @@
-//! `ai/areas/DragonValley/CaveMaiden` — killing a Cave Maiden or Cave
-//! Keeper has a 20% chance to spring a Banshee on the killer.
+//! A Cave Maiden or Cave Keeper calls a Banshee on its killer in 20 % of cases.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -7,7 +6,6 @@ const CAVE_MAIDEN: i32 = 20134;
 const CAVE_KEEPER: i32 = 20246;
 const BANSHEE: i32 = 20412;
 
-/// Java `addSpawn(…, 300000)` — the banshee lingers 5 minutes.
 const BANSHEE_LIFE_MS: u64 = 300_000;
 
 pub struct CaveMaiden;
@@ -38,8 +36,7 @@ impl QuestScript for CaveMaiden {
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
         if ctx.roll(100) < 20 {
-            // `isSummon ? killer.getServitors()… : killer` — the avenger goes
-            // after whatever actually landed the kill, pet included.
+            // The banshee attacks whoever landed the kill, which can be a summon or pet.
             let target = ctx.killing_playable();
             if let Some(banshee) = ctx.spawn_attacker_on(BANSHEE, false, target) {
                 ctx.schedule_despawn(banshee, BANSHEE_LIFE_MS);

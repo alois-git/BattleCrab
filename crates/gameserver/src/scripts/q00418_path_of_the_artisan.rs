@@ -1,11 +1,9 @@
-//! Path to an Artisan (418) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/Q00418_PathOfTheArtisan.java`.
+//! Quest 418: Path to an Artisan.
 //!
-//! Two endings, chosen with Silvera's `30527-08a` / `30527-08b` at cond 2:
-//! Kluto's (cond 3–7, through Pinter) or the Obi–Hitchi one (cond 8–12).
-//! Hitchi's answers lead to one of four judges: Lockirin (cond 10), Obi
-//! (cond 11), Rydel (cond 12), or Hitchi at once (cond 9). In CT_0 this ending
-//! wants the certificates and the box of Kluto's, so nobody can finish it.
+//! There are two endings, chosen with Silvera's buttons `30527-08a` and `30527-08b` at
+//! condition 2: Kluto's (conditions 3 to 7, through Pinter) or that of Obi and Hitchi
+//! (conditions 8 to 12). Hitchi's answers lead to one of four judges: Lockirin (condition
+//! 10), Obi (11), Rydel (12) or Hitchi himself at once (9).
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;

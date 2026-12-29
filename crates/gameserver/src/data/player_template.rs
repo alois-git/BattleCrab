@@ -1,7 +1,5 @@
-//! Port of `data/xml/PlayerTemplateData` (CT_0 Interlude) — per-class base data
-//! from `data/stats/players/templates/**/*.xml` (Java walks the directory
-//! recursively: `StartingClass/`, `1stClass/`, `2ndClass/`, `3rdClass/`). G3 needs the creation-screen stats
-//! (base STR/DEX/…), the level-1 HP/MP, and the creation spawn points.
+//! The base values of each class (`data/stats/players/templates/**/*.xml`): base stats, HP,
+//! MP and CP by level, speeds, size, and where new characters start.
 
 use std::collections::HashMap;
 
@@ -52,8 +50,7 @@ pub struct PlayerTemplate {
     pub hp_regen_table: Vec<f64>,
     pub mp_regen_table: Vec<f64>,
     pub cp_regen_table: Vec<f64>,
-    // Base combat stats — the naked-class bases the stat finalizers build on
-    // (modifiers/items fold in downstream, `model::calc_*` / `ItemStats`).
+    // The base stats of the class, without items or bonuses.
     pub base_p_atk: i32,
     pub base_p_atk_spd: i32,
     pub base_m_atk: i32,
@@ -64,23 +61,19 @@ pub struct PlayerTemplate {
     /// Sum of the base armor-slot defenses / jewel defenses.
     pub base_p_def: i32,
     pub base_m_def: i32,
-    /// Per-slot naked defense (Java `PlayerTemplate._baseSlotDef` /
-    /// `getBaseDefBySlot`), keyed by `PaperdollSlot as usize`. The pDef/mDef
-    /// finalizers subtract the occupied slots' entries from the summed base so
-    /// worn gear *replaces* the naked slot defense rather than stacking on it.
+    /// The defense of each empty equipment slot, by `PaperdollSlot as usize`. An item in
+    /// the slot replaces this value and is not added to it.
     pub base_def_by_slot: HashMap<usize, i32>,
     // Movement (before the run-speed multiplier).
     pub base_run_spd: i32,
     pub base_walk_spd: i32,
     pub base_swim_run_spd: i32,
     pub base_swim_walk_spd: i32,
-    /// Collision box, **per gender** — the dist gives every class both a
-    /// `<collisionMale>` and a `<collisionFemale>`, and they differ (a female
-    /// Human Fighter is 7.5/22.8 against the male 9/23.5). Collision feeds cast
-    /// range, `position`'s height checks and `CharInfo`, so reading the male
-    /// box for both sexes is visible, not cosmetic.
+    /// The size, which differs between men and women. A male Human Fighter has a radius of
+    /// 9 and a height of 23.5, a female one 7.5 and 22.8. It matters for the cast range,
+    /// for height checks and for `CharInfo`.
     ///
-    /// Use [`PlayerTemplate::collision`] rather than these directly.
+    /// Use [`PlayerTemplate::collision`] instead of reading these directly.
     pub collision_radius: f64,
     pub collision_height: f64,
     pub collision_radius_female: f64,
@@ -96,13 +89,8 @@ impl PlayerTemplate {
         creatable_race(self.class_id)
     }
 
-    /// `(radius, height)` for the given sex — Java
-    /// `PlayerTemplate.getCollisionRadius()`/`getCollisionHeight()`, which
-    /// branch on `appearance.isFemale()`.
-    ///
-    /// Falls back to the male box when a template carries no
-    /// `<collisionFemale>`, so a datapack that omits it degrades to the old
-    /// behaviour rather than to a zero-size cylinder.
+    /// The radius and height for the character's sex. If the file has no female size, the
+    /// male one is used.
     pub fn collision(&self, is_female: bool) -> (f64, f64) {
         if is_female && self.collision_radius_female > 0.0 {
             (self.collision_radius_female, self.collision_height_female)
@@ -119,7 +107,7 @@ impl PlayerTemplate {
         self.base_mp_max(1)
     }
 
-    /// `getBaseHpMax(level)` — clamps out-of-range levels to the table ends.
+    /// A level outside the table gives its first or last row.
     pub fn base_hp_max(&self, level: i32) -> f64 {
         table_get(&self.hp_table, level)
     }
@@ -139,16 +127,13 @@ impl PlayerTemplate {
         table_get(&self.cp_regen_table, level)
     }
 
-    /// Java `getBaseDefBySlot(slotId)` — the naked defense of an *empty* slot,
-    /// 0 when the slot has no base contribution (`_baseSlotDef`'s `getOrDefault`).
+    /// The defense of this slot while it is empty.
     pub fn base_def_by_slot(&self, slot: usize) -> i32 {
         self.base_def_by_slot.get(&slot).copied().unwrap_or(0)
     }
 }
 
-/// `<basePDef>`/`<baseMDef>` child tag → the `PaperdollSlot as usize` its base
-/// defense belongs to (Java's per-slot `_baseSlotDef` keys). Tags with no
-/// paperdoll slot (none here) are ignored.
+/// The equipment slot that a child tag of `<basePDef>` or `<baseMDef>` stands for.
 fn def_slot_index(tag: &str) -> Option<usize> {
     use crate::model::inventory::PaperdollSlot;
     Some(match tag {
@@ -193,11 +178,9 @@ impl PlayerTemplateData {
     }
     pub fn load_from(file_path: &str) -> Self {
         let mut templates = HashMap::new();
-        // Deliberately **not** `xml::xml_files_in`: that helper answers an
-        // unreadable directory with an empty list, and an empty player-template
-        // set is not a degraded server, it is one where no character can be
-        // created or loaded. The panic names the CWD because the usual cause is
-        // a datapack path resolved from the wrong directory.
+        // `xml::xml_files_in` would return an empty list for a missing folder. Without
+        // templates no character can be created or loaded, so stop here. The message
+        // contains the working directory, because it is usually the wrong one.
         let root = format!("{file_path}{BASE_STATS_DIR}");
         if let Err(e) = std::fs::read_dir(&root) {
             let cwd = std::env::current_dir().unwrap();
@@ -220,10 +203,8 @@ impl PlayerTemplateData {
         self.templates.get(&class_id)
     }
 
-    /// The template every *stat* path wants: the active class's, falling back
-    /// to the base class's. A subclass id that never got its own template file
-    /// would otherwise recompute a player's stats off `PlayerTemplate::default`
-    /// — zeroed base stats and collision box — the moment they switched to it.
+    /// The template of the active class, or of the base class if the active one has none.
+    /// Without this, a player who switches to such a subclass would have stats of 0.
     pub fn get_or_base(&self, class_id: i32, base_class_id: i32) -> Option<&PlayerTemplate> {
         self.get(class_id).or_else(|| self.get(base_class_id))
     }
@@ -247,11 +228,8 @@ fn parse_template(path: &std::path::Path) -> Option<PlayerTemplate> {
     let content = std::fs::read_to_string(path).ok()?;
     let mut reader = Reader::from_str(&content);
 
-    // CT_0's template files omit `baseMAtkSpd` and `baseMCritRate`, so the
-    // `CreatureTemplate` constructor defaults apply (`set.getInt("baseMAtkSpd",
-    // 333)`, `getInt("baseMCritRate", 5)`, `getInt("baseCritRate", 4)`,
-    // `getDouble("basePAtkSpd", 300)`, `getInt("baseAtkRange", 40)`). Seeded
-    // here so an absent tag lands on Java's value instead of zero.
+    // The files leave out some values, such as `baseMAtkSpd` and `baseMCritRate`. These are
+    // the defaults.
     let mut t = PlayerTemplate {
         class_id: -1,
         base_m_atk_spd: 333,
@@ -420,13 +398,8 @@ mod tests {
     use super::*;
     use crate::data::dist;
 
-    /// Every class ships **both** collision boxes and they differ, so reading
-    /// the male one for a female character is a visible error — collision feeds
-    /// cast range, the position height checks and `CharInfo`.
-    ///
-    /// Asserted across the whole dist rather than on one class: the failure
-    /// this guards against is a parser that silently drops `<collisionFemale>`,
-    /// which one hand-picked class could miss.
+    /// Every class has a size for men and one for women, and they differ. Checking all
+    /// classes shows whether the female one was read.
     #[test]
     fn every_class_has_a_distinct_female_collision_box() {
         let data = dist::player_templates();

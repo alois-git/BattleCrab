@@ -1,5 +1,4 @@
-//! Power of Darkness (353) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00353_PowerOfDarkness/Q00353_PowerOfDarkness.java`.
+//! Quest 353: Power of Darkness.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -43,7 +42,12 @@ impl QuestScript for Q00353PowerOfDarkness {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[MALRUK_SUCCUBUS, MALRUK_SUCCUBUS_TUREN, MALRUK_SUCCUBUS_2, MALRUK_SUCCUBUS_TUREN_2]
+        &[
+            MALRUK_SUCCUBUS,
+            MALRUK_SUCCUBUS_TUREN,
+            MALRUK_SUCCUBUS_2,
+            MALRUK_SUCCUBUS_TUREN_2,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -67,7 +71,12 @@ impl QuestScript for Q00353PowerOfDarkness {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "31044-01.htm" } else { "31044-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31044-01.htm"
+                } else {
+                    "31044-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let stones = ctx.quest_items_count(STONE);
@@ -88,7 +97,11 @@ impl QuestScript for Q00353PowerOfDarkness {
         if !ctx.has_qs() || !ctx.is_cond(1) {
             return;
         }
-        let chance = if matches!(ctx.npc_id, MALRUK_SUCCUBUS | MALRUK_SUCCUBUS_2) { 48 } else { 50 };
+        let chance = if matches!(ctx.npc_id, MALRUK_SUCCUBUS | MALRUK_SUCCUBUS_2) {
+            48
+        } else {
+            50
+        };
         if ctx.roll(100) < chance {
             ctx.give_items(STONE, 1);
         }

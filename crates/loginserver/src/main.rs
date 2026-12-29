@@ -1,5 +1,4 @@
-//! Port of `loginserver/LoginServer.java` — bootstrap in the same order
-//! (GUI dropped by decision; ThreadPool replaced by the tokio runtime).
+//! The login server's start and shutdown.
 
 use std::sync::Arc;
 
@@ -10,12 +9,11 @@ use tracing::info;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // `LOGIN_ROOT`, not the working directory: the login server addresses its
-    // files from the deployment root, so this is what puts `Logging.ini` and
-    // `log/` beside `LoginServer.ini` instead of two levels above it.
+    // The login server runs in the repository root, so `LOGIN_ROOT` is needed to find
+    // `Logging.ini` and `log/` next to `LoginServer.ini`.
     //
-    // Held for the whole of `main`: dropping the guard stops the writer threads
-    // and truncates the tail of the log.
+    // Hold the guard until the end of `main`. Dropping it stops the writer threads and
+    // loses the last lines.
     let _log_guard = commons::logging::init(LOGIN_ROOT, "login_server");
     commons::logging::install_panic_hook();
 
@@ -24,9 +22,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _audit_guard =
         commons::audit::init(LOGIN_ROOT, &commons::audit::AuditConfig::load(LOGIN_ROOT));
 
-    // "How is the server doing" is a counter question, not a log question —
-    // the sampler below charts these on the dashboard. Mirrors
-    // `gameserver::main`.
+    // Counts the traffic, which the dashboard shows.
     loginserver::metrics::register_metrics();
     // The 5 s sampler + channel the dashboard polls (Monitor.ini), which also
     // searches this server's logs for it. No heap probe: the login server runs
@@ -38,7 +34,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         commons::logsearch::Source::of_server("login_server", LOGIN_ROOT),
     )
     .await;
-    // The Audit page's live client list (`docs/MONITORING.md` §10).
+    // The list of clients on the dashboard (`docs/MONITORING.md` §10).
     commons::monitor::clients::set_provider(
         || commons::monitor::clients::ready(loginserver::clients::records()),
         |id, connected_ms| {
@@ -46,16 +42,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
     );
 
-    // Load Config (Java: Config.load(ServerMode.LOGIN)).
     let config = LoginConfig::load();
 
-    // Prepare the database (Java: DatabaseFactory.init()).
     let db = commons::db::connect(&config.database_url, config.database_max_connections).await?;
 
     // GameServerTable: server names + registered servers.
     let gs_table = loginserver::gs_table::GameServerTable::load(&db).await;
 
-    // LoginController.load(): RSA + Blowfish key caches + the state actor.
     info!("Loading LoginController...");
     let controller = loginserver::controller::spawn(
         loginserver::controller::ControllerSettings {
@@ -77,7 +70,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let gs_bind = format!("{}:{}", gs_host, config.game_server_login_port);
     let ctx = Arc::new(LoginContext::new(config, db, controller.clone()));
 
-    // GameServerListener.
     let gs_listener = tokio::net::TcpListener::bind(&gs_bind).await?;
     info!("Listening for GameServers on {gs_bind}");
     tokio::spawn(loginserver::gs_link::listener::accept_loop(
@@ -92,12 +84,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         listener,
     ));
 
-    // The internal status channel (loopback by default) — the dashboard's only
-    // accurate source of "is the game server actually up".
+    // Tells the dashboard which game servers are online. Listens on loopback by default.
     loginserver::status_channel::spawn(ctx.clone()).await;
 
-    // Scheduled LS restart (Java: ThreadPool.schedule(() -> shutdown(true))).
-    // Exit code 2 = restart request, honored by a wrapper/orchestrator.
+    // The scheduled restart of the login server. Exit code 2 asks the script that started
+    // the server to start it again.
     let restart = async {
         if ctx.config.login_server_schedule_restart {
             let hours = ctx.config.login_server_schedule_restart_time;
@@ -125,7 +116,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// `DatabaseBackup.performBackup` for SQLite: timestamped file copy.
+/// Copies the SQLite file and adds the time to its name.
 fn backup_database(jdbc_url: &str, backup_path: &str) {
     let path = jdbc_url.strip_prefix("jdbc:sqlite:").unwrap_or(jdbc_url);
     let path = path.split('?').next().unwrap_or(path);

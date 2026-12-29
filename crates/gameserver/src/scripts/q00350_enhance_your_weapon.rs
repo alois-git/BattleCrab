@@ -1,11 +1,11 @@
-//! Enhance Your Weapon (350) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00350_EnhanceYourWeapon/Q00350_EnhanceYourWeapon.java`.
+//! Quest 350: Enhance Your Weapon.
 //!
-//! The soul crystals. One of three NPCs hands a red, green or blue crystal
-//! (stage 0); killing the monsters of `LevelUpCrystalData.xml` levels it.
-//! Most of them first need the Soul Crystal skill (2096) cast on them below
-//! half HP. The data's absorb type says who may level: the killer, one
-//! random party member, each member with a 33% chance, or the whole party.
+//! Soul crystals. Any of three NPCs gives a red, green or blue crystal of stage 0. Killing
+//! the monsters of `LevelUpCrystalData.xml` raises its stage.
+//!
+//! Most of these monsters must first be hit with the Soul Crystal skill (2096) below half
+//! HP. The absorb type in the data says whose crystal can grow: the killer's, that of one
+//! random party member, that of each member with a 33 % chance, or that of the whole party.
 
 use std::collections::HashMap;
 
@@ -20,17 +20,19 @@ const BLUE_SOUL_CRYSTAL0_ID: i32 = 4651;
 const SOUL_CRYSTAL_SKILL: i32 = 2096;
 const MIN_LEVEL: i32 = 40;
 
-/// Java `check`: any crystal of item ids 4629–4664 (stages 0–11 of the
-/// three colours).
+/// Whether the player has any soul crystal (item ids 4629 to 4664, stages 0 to 11 in three
+/// colours).
 fn check(ctx: &QuestCtx) -> bool {
     (4629..4665).any(|item| ctx.quest_items_count(item) > 0)
 }
 
-/// Java `getSCForPlayer`: the single soul crystal `member` carries, if their
-/// quest is started (none, or several, gives `None`).
+/// The one soul crystal the member carries, if their quest is started. `None` if they have
+/// none or several.
 fn crystal_of(ctx: &mut QuestCtx, member: i32) -> Option<i32> {
     let prev = ctx.retarget(member);
-    let crystal = (ctx.has_qs() && ctx.is_started()).then(|| ctx.single_soul_crystal()).flatten();
+    let crystal = (ctx.has_qs() && ctx.is_started())
+        .then(|| ctx.single_soul_crystal())
+        .flatten();
     ctx.retarget(prev);
     crystal
 }
@@ -42,8 +44,7 @@ fn has_quest_started(ctx: &mut QuestCtx, member: i32) -> bool {
     is_started
 }
 
-/// Java `levelCrystal`: `member`'s crystal `item` may absorb this monster's
-/// soul.
+/// Lets the member's crystal absorb the soul of this monster, if it can.
 fn level_crystal(ctx: &mut QuestCtx, member: i32, item: Option<i32>) {
     let Some(item) = item else {
         return;
@@ -61,8 +62,7 @@ fn level_crystal(ctx: &mut QuestCtx, member: i32, item: Option<i32>) {
         None => ctx.send_sm(sm_ids::THE_SOUL_CRYSTAL_IS_REFUSING_TO_ABSORB_A_SOUL),
         Some(info) => {
             if ctx.roll(100) <= info.chance {
-                // `exchangeCrystal(…, broke = false)`; the "broke" message is
-                // never sent by this quest.
+                // This quest never sends the message that the crystal broke.
                 ctx.take_items(item, 1);
                 ctx.send_sm(sm_ids::THE_SOUL_CRYSTAL_SUCCEEDED_IN_ABSORBING_A_SOUL);
                 ctx.give_items(crystal.leveled_item_id, 1);
@@ -74,7 +74,7 @@ fn level_crystal(ctx: &mut QuestCtx, member: i32, item: Option<i32>) {
     ctx.retarget(prev);
 }
 
-/// Java `levelSoulCrystals`, with the killer as the acting player.
+/// Lets the crystals of the killer or the party absorb the monster's soul.
 fn level_soul_crystals(ctx: &mut QuestCtx) {
     let npc_id = ctx.npc_id;
     let killer = ctx.player;
@@ -82,9 +82,17 @@ fn level_soul_crystals(ctx: &mut QuestCtx) {
     let party_leveling = ctx
         .soul_crystal_data()
         .npc_levels(npc_id)
-        .is_some_and(|levels| levels.values().any(|info| info.absorb_type != AbsorbType::LastHit));
+        .is_some_and(|levels| {
+            levels
+                .values()
+                .any(|info| info.absorb_type != AbsorbType::LastHit)
+        });
     let candidates: Vec<i32> = match (&party, party_leveling) {
-        (Some(members), true) => members.iter().copied().filter(|&m| ctx.within_party_range_of_player(m)).collect(),
+        (Some(members), true) => members
+            .iter()
+            .copied()
+            .filter(|&m| ctx.within_party_range_of_player(m))
+            .collect(),
         _ => vec![killer],
     };
     let mut crystals: HashMap<i32, i32> = HashMap::new();
@@ -105,7 +113,11 @@ fn level_soul_crystals(ctx: &mut QuestCtx) {
     if crystals.is_empty() {
         return;
     }
-    let Some(level_info) = ctx.soul_crystal_data().leveling_info(npc_id, max_level).copied() else {
+    let Some(level_info) = ctx
+        .soul_crystal_data()
+        .leveling_info(npc_id, max_level)
+        .copied()
+    else {
         return;
     };
     if level_info.skill_needed && (!ctx.npc_is_absorbed() || !ctx.killer_absorbed_below_half()) {
@@ -120,7 +132,11 @@ fn level_soul_crystals(ctx: &mut QuestCtx) {
     match level_info.absorb_type {
         AbsorbType::PartyOneRandom => match &party {
             Some(members) => {
-                let with_quest: Vec<i32> = members.iter().copied().filter(|&m| has_quest_started(ctx, m)).collect();
+                let with_quest: Vec<i32> = members
+                    .iter()
+                    .copied()
+                    .filter(|&m| has_quest_started(ctx, m))
+                    .collect();
                 if !with_quest.is_empty() {
                     let lucky = with_quest[ctx.roll(with_quest.len() as i32) as usize];
                     level_crystal(ctx, lucky, crystals.get(&lucky).copied());
@@ -153,8 +169,7 @@ fn level_soul_crystals(ctx: &mut QuestCtx) {
 }
 
 pub struct Q00350EnhanceYourWeapon {
-    /// The monsters of `LevelUpCrystalData.xml` (`addKillId` and
-    /// `addSkillSeeId`), read at boot.
+    /// The monsters of `LevelUpCrystalData.xml`, read at boot.
     leveling_npc_ids: Vec<i32>,
 }
 
@@ -237,8 +252,11 @@ impl QuestScript for Q00350EnhanceYourWeapon {
             }
         } else if check(ctx) {
             format!("{npc_id}-03.htm")
-        } else if !ctx.has_at_least_one_quest_item(&[RED_SOUL_CRYSTAL0_ID, GREEN_SOUL_CRYSTAL0_ID, BLUE_SOUL_CRYSTAL0_ID])
-        {
+        } else if !ctx.has_at_least_one_quest_item(&[
+            RED_SOUL_CRYSTAL0_ID,
+            GREEN_SOUL_CRYSTAL0_ID,
+            BLUE_SOUL_CRYSTAL0_ID,
+        ]) {
             format!("{npc_id}-21.htm")
         } else {
             ctx.no_quest_html()
@@ -253,7 +271,9 @@ impl QuestScript for Q00350EnhanceYourWeapon {
     }
 
     fn on_skill_see(&self, ctx: &mut QuestCtx, skill_id: i32) {
-        if skill_id != SOUL_CRYSTAL_SKILL || ctx.soul_crystal_data().npc_levels(ctx.npc_id).is_none() {
+        if skill_id != SOUL_CRYSTAL_SKILL
+            || ctx.soul_crystal_data().npc_levels(ctx.npc_id).is_none()
+        {
             return;
         }
         ctx.add_absorber();

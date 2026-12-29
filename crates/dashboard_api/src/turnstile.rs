@@ -1,15 +1,11 @@
-//! Cloudflare Turnstile verification (the captcha on register, forgot-password
-//! and throttled logins).
+//! Checks the captcha (Cloudflare Turnstile) on registration, forgotten passwords and
+//! logins after many attempts.
 //!
-//! The widget runs in the SPA; all this module does is present the token it
-//! produced to Cloudflare's `siteverify` endpoint and turn the answer into a
-//! pass/fail. Tokens are single-use on Cloudflare's side (`timeout-or-duplicate`),
-//! so a verified token cannot be replayed.
+//! The website shows the captcha and sends a token, which this module checks with
+//! Cloudflare's `siteverify`. Each token works once.
 //!
-//! **Disabled by default.** With no secret configured every check passes, which
-//! is what makes local development and the test suite work without touching the
-//! network. Production is expected to configure it; `main` warns at boot when
-//! it is not — the same contract as `mail::Mailer`.
+//! Without a secret every check passes, so development and tests need no network. `main`
+//! warns about it at boot.
 
 use std::time::Duration;
 
@@ -28,16 +24,15 @@ pub enum CaptchaError {
     Missing,
     #[error("captcha verification failed")]
     Rejected,
-    /// siteverify unreachable, non-2xx, or unparseable. Failing closed here is
-    /// deliberate: an attacker must never gain anything by breaking our path
-    /// to Cloudflare.
+    /// Cloudflare could not be reached or its answer was unreadable. This counts as a
+    /// failed check, so that breaking the connection does not help an attacker.
     #[error("captcha verification unavailable")]
     Unavailable,
 }
 
 #[derive(Clone)]
 pub struct TurnstileVerifier {
-    /// `None` when `$DASHBOARD_TURNSTILE_SECRET` is unset — every check passes.
+    /// `None` without `$DASHBOARD_TURNSTILE_SECRET`. Every check then passes.
     inner: Option<Inner>,
 }
 
@@ -49,8 +44,7 @@ struct Inner {
     client: reqwest::Client,
 }
 
-/// The wire shape of a siteverify answer. Only what classification needs —
-/// Cloudflare also returns `challenge_ts`/`hostname`, which we ignore.
+/// The part of Cloudflare's answer that we need. It also has `challenge_ts` and `hostname`.
 #[derive(Debug, serde::Deserialize)]
 struct SiteverifyResponse {
     success: bool,
@@ -150,10 +144,9 @@ fn evaluate(resp: SiteverifyResponse) -> Result<(), CaptchaError> {
         return Ok(());
     }
 
-    // `invalid-input-response` / `timeout-or-duplicate` are the user's problem
-    // (stale or mangled token — the SPA mints a fresh one and retries).
-    // A secret-side code means *our* configuration is broken, and every
-    // request is about to fail: that has to be loud.
+    // Most errors mean an old or broken token, and the website tries again with a new one.
+    // An error about the secret means that our settings are wrong and every request will
+    // fail, so log it.
     let ours = resp.error_codes.iter().any(|c| {
         matches!(
             c.as_str(),
@@ -206,8 +199,8 @@ mod tests {
 
     #[test]
     fn parses_the_real_wire_shape() {
-        // Taken from Cloudflare's documented response, extra fields included —
-        // they must be ignored, and `error-codes` must map through the rename.
+        // The example from Cloudflare's documentation. The other fields must be ignored,
+        // and `error-codes` must be read into the renamed field.
         let json = r#"{
             "success": false,
             "challenge_ts": "2022-02-28T15:14:30.096Z",
@@ -253,8 +246,8 @@ mod tests {
 
     #[tokio::test]
     async fn an_unreachable_siteverify_fails_closed() {
-        // Port 9 (discard) refuses the connection — the request must come back
-        // Unavailable, not hang and not pass.
+        // Nothing listens on port 9. The result must be `Unavailable`, without waiting for
+        // ever and without passing.
         let v = TurnstileVerifier::for_tests("secret", "http://127.0.0.1:9/siteverify");
         assert!(matches!(
             v.verify(Some("token"), None).await,

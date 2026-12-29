@@ -9,9 +9,8 @@ pub(crate) fn maybe_distance_too_far(world: &World, player_object_id: i32) {
     );
 }
 
-/// Is the object inside a boss zone? Falls **open** when the zone table isn't
-/// loaded (minimal test worlds) — the dist always carries these zones, so the
-/// gates keyed on this never misfire in production.
+/// Whether the object is in a boss zone. If the zone does not exist, as in small tests, the
+/// answer is yes.
 pub(crate) fn in_boss_zone(world: &World, zone_id: i32, oid: i32) -> bool {
     let Some(pos) = world
         .objects
@@ -26,10 +25,7 @@ pub(crate) fn in_boss_zone(world: &World, zone_id: i32, oid: i32) -> bool {
         .is_none_or(|z| z.contains(pos.x, pos.y, pos.z))
 }
 
-/// The strict variant of [`in_boss_zone`]: a missing zone row counts as
-/// **outside** — for the anti-exploit gates (Valakas' kill-from-outside rule)
-/// where falling open would punish nobody but falling closed must not punish
-/// everybody in a world that genuinely has the zone.
+/// Like [`in_boss_zone`], but the answer is no if the zone does not exist.
 pub(crate) fn in_boss_zone_strict(world: &World, zone_id: i32, oid: i32) -> bool {
     let Some(pos) = world
         .objects
@@ -44,8 +40,7 @@ pub(crate) fn in_boss_zone_strict(world: &World, zone_id: i32, oid: i32) -> bool
         .is_some_and(|z| z.contains(pos.x, pos.y, pos.z))
 }
 
-/// The buttons of `//grandboss`. CT_0 also accepts them from players, as events
-/// of the boss's script.
+/// The buttons of `//grandboss`.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum AdminOrder {
     SkipWaiting,
@@ -54,7 +49,6 @@ pub(crate) enum AdminOrder {
     AbortFight,
 }
 
-/// CT_0 `teleToLocation(TeleportWhereType.TOWN)`.
 pub(crate) fn send_to_town(world: &mut World, player: i32) {
     let pick = if world.cfg.character.random_respawn_in_town {
         world.roll(64) as usize

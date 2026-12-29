@@ -1,5 +1,4 @@
-//! Catch the Wind (317) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00317_CatchTheWind/Q00317_CatchTheWind.java`.
+//! Quest 317: Catch the Wind.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -52,10 +51,7 @@ impl QuestScript for Q00317CatchTheWind {
         if !ctx.has_qs() {
             return Some(event.to_string());
         }
-        if event == "30361-04.htm"
-            && ctx.is_created()
-            && ctx.player_level() >= MIN_LEVEL
-        {
+        if event == "30361-04.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
             ctx.start_quest();
         } else if event == "30361-08.htm" && ctx.is_started() {
             ctx.exit_quest(true, true);
@@ -68,7 +64,12 @@ impl QuestScript for Q00317CatchTheWind {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30361-02.htm" } else { "30361-03.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30361-02.htm"
+                } else {
+                    "30361-03.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let count = ctx.quest_items_count(WIND_SHARD);

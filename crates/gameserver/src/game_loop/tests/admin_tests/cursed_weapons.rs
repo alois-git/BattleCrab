@@ -45,8 +45,8 @@ fn admin_cursed_weapons_info_add_remove() {
         "inactive status"
     );
 
-    // //cw_add 8190 — Java marks it confirmDlg, so it prompts first; the "yes"
-    // reply then activates it on the GM (no target).
+    // `cw_add` asks for a confirmation first. After the "yes" the GM gets the weapon,
+    // because nobody is targeted.
     drain_db(&mut db_rx);
     on_packet(
         &mut world,
@@ -159,12 +159,7 @@ fn admin_cursed_weapons_info_add_remove() {
     );
 }
 
-/// The `cwinfo.htm` panel draws its buttons from the weapon's live state —
-/// "Give to Target" while it is nowhere, "Remove"/"Go" once it is live. Java
-/// returns from `//cw_add` without touching the window, so the page kept
-/// offering "Give to Target" and could not remove the sword it had just handed
-/// out; the GM had to back out and re-enter `//cw_info_menu`. Both commands now
-/// redraw the panel from the state they just changed.
+/// The buttons of the panel depend on the weapon's state, so both commands must redraw it.
 #[test]
 fn cursed_weapon_panel_redraws_after_give_and_remove() {
     const ROOT: &str = crate::data::DIST_GAME;
@@ -242,17 +237,8 @@ fn cursed_weapon_panel_redraws_after_give_and_remove() {
     );
 }
 
-/// `//cw_add 8689` then `//cw_remove 8689` — the Akamanah passive (3629) has to
-/// be gone from the live book *and* from every list the next flush writes.
-///
-/// The live half always worked; the flush half did not. `PlayerSaveData` ships
-/// both the live `SkillBook` **and** `Player.skills_by_index`, a login-time
-/// snapshot that still carried an entry for the class being played, and
-/// `store_player` inserts both. So after a relog while cursed (which is what
-/// puts 3629 into `character_skills`, and therefore into the banked map at the
-/// next login), removing the weapon dropped the `MaxCp` pump live but the
-/// banked row put 3629 straight back on the next flush — the reported "max CP
-/// returns to the cursed value after a relog".
+/// The saved data must not contain the Akamanah skill (3629) any more either, or the next
+/// login would bring it back.
 #[test]
 fn cursed_weapon_skill_not_persisted_after_removal() {
     const ROOT: &str = crate::data::DIST_GAME;
@@ -261,9 +247,8 @@ fn cursed_weapon_skill_not_persisted_after_removal() {
     world.data.skill_data = dist::skills_owned();
     world.data.cursed_weapons = crate::data::CursedWeaponData::load_from(ROOT);
     world.cursed_weapons = game_loop::items::cursed_weapon::from_config(&world.data);
-    // CT_0's 3629 pumps MaxCp by `PER` only (`stats/skills/03600-03699.xml`,
-    // ×13 at level 1 — Classic also had a flat `DIFF`), so the class needs a CP
-    // bar for the pump to show: `GameData::for_test` ships empty templates.
+    // Skill 3629 raises max CP by a percentage only, so the class needs CP for the bonus to
+    // show.
     let mut template = world
         .data
         .player_templates
@@ -386,13 +371,8 @@ fn cursed_weapon_skill_not_persisted_after_removal() {
     );
 }
 
-/// `//cw_goto` tries the holder first, then the dropped item, and only reports
-/// "isn't in the World" when neither has a position.
-///
-/// The fall-through is the whole behaviour: a cursed weapon can be flagged
-/// activated while its holder carries no position (offline, mid-teleport), and
-/// Java still checks the ground item before giving up. Pinned because the
-/// command has no other test and the branch order is easy to flatten.
+/// A cursed weapon can be active while its holder has no position, for example offline. The
+/// command then looks for the item on the ground.
 #[test]
 fn cw_goto_falls_through_from_the_holder_to_the_dropped_item() {
     use model::components::space::Position;

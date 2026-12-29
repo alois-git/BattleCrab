@@ -1,5 +1,4 @@
-//! Acts of Evil (171) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00171_ActsOfEvil/Q00171_ActsOfEvil.java`.
+//! Quest 171: Acts of Evil.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -271,7 +270,12 @@ impl QuestScript for Q00171ActsOfEvil {
                         // Support troops arrive with the fifth mold and now and then from the tenth on.
                         if count + 1 == 5 || (count + 1 >= 10 && ctx.roll(100) < 25) {
                             let npc = ctx.npc;
-                            if let Some(troop) = ctx.add_spawn_at_object(SUPPORT_TROOP, npc, false, SUPPORT_TROOP_STAY_MS) {
+                            if let Some(troop) = ctx.add_spawn_at_object(
+                                SUPPORT_TROOP,
+                                npc,
+                                false,
+                                SUPPORT_TROOP_STAY_MS,
+                            ) {
                                 ctx.npc_set_running(troop);
                                 ctx.npc_attack(troop, member);
                             }

@@ -1,13 +1,9 @@
-//! Port of `geoengine/pathfinding/cellnodes` (`CellPathFinding` +
-//! `CellNodeBuffer`/`CellNode`/`NodeLoc`) — best-first search over geo cells
-//! with the cost-sorted-chain open list and the LOS postfilter, as a pure
-//! function over `&GeoEngine`. Java's cross-thread buffer pool
-//! (`PathFindBuffers`, locking, temp-buffer overflow) is collapsed to "pick
-//! the smallest configured buffer size that fits, allocate fresh" — the
-//! search runs on the single path-worker thread (`geo::worker`), so pooling
-//! buys nothing. As in CT_0, a failed search tries the larger buffers, and the
-//! last one settles for the reachable cell closest to the target. Debug-item
-//! drops and the stats counters are not ported.
+//! Finds a path between two places over the cells of the geodata.
+//!
+//! The search looks at the cheapest cell first. Then it removes points that one can skip by
+//! walking straight. It uses the smallest configured buffer that fits. If it fails, it
+//! tries the larger ones, and with the last one it goes to the reachable cell closest to
+//! the target.
 
 use super::GeoEngine;
 use super::doors::PathObstacle;
@@ -18,8 +14,7 @@ const MIN_ITERATION_LIMIT: usize = 3500;
 /// Room left around the straight line for a detour, in cells.
 const DETOUR_MARGIN_CELLS: i32 = 64;
 
-/// The pathfinding tuning block of `GeoEngine.ini` (`Config.java` geoengine
-/// section). Defaults match Java's.
+/// The pathfinding settings of `GeoEngine.ini`.
 #[derive(Debug, Clone)]
 pub struct PathConfig {
     /// Buffer map sizes parsed from `PathFindBuffers` (counts dropped —
@@ -103,8 +98,7 @@ impl NodeLoc {
     }
 }
 
-/// `CellNode`, arena-allocated: `parent` is an index into
-/// `CellNodeBuffer.nodes` (-1 = none) instead of object references.
+/// A cell in the search. `parent` is an index into `CellNodeBuffer.nodes`, or -1.
 #[derive(Debug, Clone, Copy)]
 struct CellNode {
     loc: NodeLoc,
@@ -112,13 +106,14 @@ struct CellNode {
     cost: f32,
 }
 
-/// `CellNodeBuffer`: a `map_size`² window of cells centred on the from→to
-/// midpoint, holding the search state for one `find_path` call.
+/// The state of one search: a square window of `map_size` cells around the middle between
+/// start and target.
 struct CellNodeBuffer<'a> {
     geo: &'a GeoEngine,
     cfg: &'a PathConfig,
     map_size: i32,
-    /// (ax * map_size + ay) → node index + 1; 0 = no node yet.
+    /// The node of each cell, at `ax * map_size + ay`. The value is the index plus 1, and 0
+    /// means no node yet.
     grid: Vec<u32>,
     nodes: Vec<CellNode>,
     base_x: i32,
@@ -132,19 +127,8 @@ struct CellNodeBuffer<'a> {
     /// window cannot give a better answer.
     has_met_edge: bool,
     current: usize,
-    /// The open set, cheapest-first.
-    ///
-    /// Java keeps it as a cost-sorted **linked list** and walks it from the
-    /// current node on every insert, which is O(open set) per node and O(n^2)
-    /// over a search: profiling one 1000-unit Giran route showed 160,424 chain
-    /// steps to place 2,311 nodes, and that walk was ~60% of the total time.
-    /// A binary heap answers the same question in O(log n).
-    ///
-    /// This is not a behaviour change. The chain was already kept globally
-    /// sorted, so `current.next` was always the cheapest unvisited node — the
-    /// same node this pops — and ties break by insertion order in both (the
-    /// chain walks past equal costs and appends; `HeapEntry` orders equal costs
-    /// by ascending index). Verified by diffing the produced routes.
+    /// The cells still to visit, cheapest first. Equal costs keep the order in which they
+    /// were added.
     open: std::collections::BinaryHeap<HeapEntry>,
 }
 
@@ -203,7 +187,6 @@ impl<'a> CellNodeBuffer<'a> {
         }
     }
 
-    /// `NodeBuffer.findPath`: searches the way to the target cell.
     fn find_path(&mut self, x: i32, y: i32, z: i32, tx: i32, ty: i32, tz: i32) -> SearchResult {
         // Middle of the line (x,y)-(tx,ty) lands in the center of the buffer.
         self.base_x = x + ((tx - x - self.map_size) / 2);
@@ -275,7 +258,6 @@ impl<'a> CellNodeBuffer<'a> {
             .any(|obstacle| obstacle.blocks_step(from, to))
     }
 
-    /// `CellNodeBuffer.getNeighbors`.
     fn get_neighbors(&mut self) {
         let loc = self.nodes[self.current].loc;
         if loc.can_go_none() {
@@ -330,9 +312,8 @@ impl<'a> CellNodeBuffer<'a> {
         }
     }
 
-    /// `CellNodeBuffer.getNode`: cell → arena node, created on first visit.
-    /// Nodes are keyed by (x, y) only — a revisit at a different z reuses the
-    /// existing node, same as Java.
+    /// The node of a cell, created on the first visit. There is one node per (x, y), so a
+    /// later visit at another height gets the same one.
     fn get_node(&mut self, x: i32, y: i32, z: i32) -> Option<usize> {
         let ax = x - self.base_x;
         let ay = y - self.base_y;
@@ -357,8 +338,8 @@ impl<'a> CellNodeBuffer<'a> {
         }
     }
 
-    /// `CellNodeBuffer.addNode`: weigh a neighbour and insert it into the
-    /// open set (skipped if already weighed — cost ≥ 0).
+    /// Works out the cost of a neighbour and adds it to the open cells. A cell that already
+    /// has a cost is skipped.
     fn add_node(&mut self, x: i32, y: i32, z: i32, diagonal: bool) -> Option<usize> {
         if self.is_step_blocked_by_door(x, y) {
             return None;
@@ -398,20 +379,12 @@ impl<'a> CellNodeBuffer<'a> {
         Some(new_idx)
     }
 
-    /// `CellNodeBuffer.isHighWeight` — is the cell beside a neighbour off the
-    /// buffer, impassable, or a step of more than 16 from `z`?
+    /// Whether the cell is outside the buffer, not passable, or more than 16 units higher
+    /// or lower than `z`.
     ///
-    /// `&mut self` despite the `is_` name, and deliberately so: [`get_node`]
-    /// *creates* the node on first touch, and for the cells one ring out from
-    /// the frontier this probe is usually what touches them first. Nodes are
-    /// keyed by (x, y) alone, while their `nswe` and `geo_height` are resolved
-    /// from whatever `z` created them ([`NodeLoc::new`]) — so a version of this
-    /// that peeked without inserting would leave those cells to be created
-    /// later, from a different `z`, and the search would see different heights
-    /// and exits there. Java allocates here too; the side effect is part of the
-    /// algorithm, not a wart to be borrowed away.
-    ///
-    /// [`get_node`]: Self::get_node
+    /// This also creates the node if needed, which matters: a node takes its height and
+    /// exits from the `z` of the first visit. Without that, the search would later see
+    /// other heights there.
     fn is_high_weight(&mut self, x: i32, y: i32, z: i32) -> bool {
         match self.get_node(x, y, z) {
             None => true,
@@ -422,8 +395,8 @@ impl<'a> CellNodeBuffer<'a> {
         }
     }
 
-    /// `CellNodeBuffer.getCost` — distance to target plus the step weight
-    /// (only when farther than the weight itself, per the Java quirk).
+    /// The distance to the target plus the weight of the step. The weight only counts if
+    /// the distance is larger than it.
     fn cost(&self, x: i32, y: i32, z: i32, weight: f64) -> f32 {
         let dx = (x - self.target_x) as f64;
         let dy = (y - self.target_y) as f64;
@@ -435,19 +408,17 @@ impl<'a> CellNodeBuffer<'a> {
         result.min(f32::MAX as f64) as f32
     }
 
-    /// `CellPathFinding.constructPath`: walk the parent chain from the target
-    /// back to the start, keeping only the points where the moving direction
-    /// changes, in start→target order as (geo_x, geo_y, geo_height).
+    /// The way from start to target as (geo_x, geo_y, geo_height), only with the points
+    /// where the direction changes.
     fn construct_path(&self, target: usize) -> Vec<(i32, i32, i32)> {
         let mut path = Vec::new();
         let mut previous_direction = (i32::MIN, i32::MIN);
         let mut temp = target;
         while self.nodes[temp].parent != -1 {
             let parent = self.nodes[temp].parent as usize;
-            // The step away from the parent — and, under the plain strategy,
-            // the step away from the *grandparent* instead when those two hops
-            // form one clean diagonal, which is how Java collapses a staircase
-            // into a single route point.
+            // The step from the parent. Without the advanced strategy, two steps that
+            // together form a diagonal count as one, so a staircase becomes a single
+            // straight line.
             let mut direction = (
                 self.nodes[temp].loc.geo_x - self.nodes[parent].loc.geo_x,
                 self.nodes[temp].loc.geo_y - self.nodes[parent].loc.geo_y,
@@ -475,15 +446,11 @@ impl<'a> CellNodeBuffer<'a> {
     }
 }
 
-/// `CellPathFinding.findPath`: the full search — buffer sizing, cell search,
-/// path construction, LOS postfilter — returning route points in world
-/// coordinates (`NodeLoc.getX()/getY()/getZ()`).
+/// Finds a path and returns its points in world coordinates.
 ///
-/// When the target cannot be reached, the path ends at the reachable cell
-/// closest to it. `None` means that either end has no geodata, or that no cell
-/// is closer than the start. The `instance` parameter is dropped (doors are
-/// shared by all instances); `playable` keeps its Java meaning (players get
-/// multiple postfilter passes, AI gets one).
+/// If the target cannot be reached, the path ends at the reachable cell closest to it.
+/// `None` means that either end has no geodata, or that no cell is closer than the start.
+/// The path of a `playable` is smoothed several times, that of a monster once.
 pub fn find_path(
     geo: &GeoEngine,
     cfg: &PathConfig,
@@ -578,10 +545,8 @@ mod tests {
     const BASE_GEO_X: i32 = 11 * REGION_CELLS_X;
     const BASE_GEO_Y: i32 = 10 * REGION_CELLS_Y;
 
-    /// Flat ground with a north-south wall at local cell x == 10, open only
-    /// at local y ∈ [1000, 1004) — the classic walk-around case. The scene
-    /// sits ~1000 cells from the region edges so the search cannot skirt the
-    /// wall through unloaded void (see [`wall_column_with_gap`]).
+    /// Flat ground with a wall at x = 10 that is open only at y from 1000 to 1003, far from
+    /// the edges of the region (see [`wall_column_with_gap`]).
     fn walled_engine() -> GeoEngine {
         let mut engine = GeoEngine::empty();
         engine.set_region(11, 10, synthetic_region(wall_column_with_gap(1000..1004)));
@@ -750,8 +715,7 @@ mod tests {
         assert_eq!(path.last(), Some(&(reached_x, reached_y, 0)));
     }
 
-    /// Same convention as `geo::tests::loads_real_dist_geodata` — run the
-    /// pathfinder over the real Giran geodata.
+    /// Finds a path in the real geodata of Giran.
     #[test]
     fn finds_path_on_real_dist_geodata() {
         let path = std::path::Path::new(concat!(

@@ -1,6 +1,6 @@
-//! Saga of the Cardinal (85) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00085_SagaOfTheCardinal/Q00085_SagaOfTheCardinal.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 85: Saga of the Cardinal.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00085_SagaOfTheCardinal",
         description: "Saga of the Cardinal",
         html_dir: "quests/Q00085_SagaOfTheCardinal",
-        npc: [30191, 31626, 31588, 31280, 31644, 31646, 31647, 31651, 31654, 31655, 31658, 31280],
-        items: [7080, 7522, 7081, 7500, 7283, 7314, 7345, 7376, 7407, 7438, 7087, 0],
+        npc: [
+            30191, 31626, 31588, 31280, 31644, 31646, 31647, 31651, 31654, 31655, 31658, 31280,
+        ],
+        items: [
+            7080, 7522, 7081, 7500, 7283, 7314, 7345, 7376, 7407, 7438, 7087, 0,
+        ],
         mob: [27267, 27234, 27274],
         guardian: 27214,
         class_id: 97,

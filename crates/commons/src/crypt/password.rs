@@ -1,5 +1,4 @@
-//! Account password hash: `Base64(SHA-1(password))`, as in
-//! `LoginController.retriveAccountInfo`.
+//! The hash of an account's password: `Base64(SHA-1(password))`.
 
 use base64::Engine;
 use sha1::{Digest, Sha1};
@@ -13,7 +12,7 @@ pub fn hash_password(password: &str) -> String {
 mod tests {
     #[test]
     fn known_hash() {
-        // Java: Base64(SHA("test")) — well-known vector.
+        // Base64(SHA("test")), a well-known value.
         assert_eq!(super::hash_password("test"), "qUqP5cyxm6YcTAhz05Hph5gvu9M=");
     }
 }

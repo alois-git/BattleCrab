@@ -1,5 +1,4 @@
-//! Linnaeus' Special Bait (53) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00053_LinnaeusSpecialBait/Q00053_LinnaeusSpecialBait.java`.
+//! Quest 53: Linnaeus' Special Bait.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

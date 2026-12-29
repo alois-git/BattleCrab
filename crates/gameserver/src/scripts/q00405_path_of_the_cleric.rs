@@ -1,5 +1,4 @@
-//! Path to a Cleric (405) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00405_PathOfTheCleric/Q00405_PathOfTheCleric.java`.
+//! Quest 405: Path to a Cleric.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -240,7 +239,8 @@ impl QuestScript for Q00405PathOfTheCleric {
         if !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared) || !ctx.is_cond(1) {
             return;
         }
-        if ctx.has_quest_items(&[NECKLACE_OF_MOTHER]) && !ctx.has_quest_items(&[PENDANT_OF_MOTHER]) {
+        if ctx.has_quest_items(&[NECKLACE_OF_MOTHER]) && !ctx.has_quest_items(&[PENDANT_OF_MOTHER])
+        {
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
             ctx.give_items(PENDANT_OF_MOTHER, 1);
         }

@@ -1,4 +1,4 @@
-//! Party packets — CT_0 Interlude layouts.
+//! Packets about parties.
 
 use commons::network::PacketWriter;
 
@@ -21,8 +21,7 @@ pub struct PartyMemberView {
     pub race: i32,
 }
 
-/// `AskJoinParty` — the invite dialog: requestor name + the party
-/// distribution (loot) type id.
+/// Asks a player to join a party (0x39), with the rule for the loot.
 pub fn ask_join_party(requestor_name: &str, loot_rule_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ASK_JOIN_PARTY);
@@ -31,7 +30,7 @@ pub fn ask_join_party(requestor_name: &str, loot_rule_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `JoinParty` — the invitee's answer echoed to the requestor.
+/// Tells the player who invited what the answer was (0x3A).
 pub fn join_party(response: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::JOIN_PARTY);
@@ -39,8 +38,8 @@ pub fn join_party(response: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Object id, name, CP/HP/MP pairs, level and class — the member block all
-/// three party-window packets share.
+/// The object id, name, CP, HP, MP, level and class of a member. Three packets have this
+/// part.
 fn write_party_member(w: &mut PacketWriter, m: &PartyMemberView) {
     w.write_i32(m.object_id);
     w.write_string(&m.name);
@@ -54,8 +53,8 @@ fn write_party_member(w: &mut PacketWriter, m: &PartyMemberView) {
     w.write_i32(m.class_id);
 }
 
-/// `PartySmallWindowAll` — the receiver's full party window (every member
-/// **except the receiver**, in party order).
+/// Everyone in the party except the player who gets the packet, in the order of the party
+/// (0x4E).
 pub fn party_small_window_all(
     leader_object_id: i32,
     loot_rule_id: i32,
@@ -74,7 +73,7 @@ pub fn party_small_window_all(
     w.into_bytes()
 }
 
-/// `PartySmallWindowAdd` — one new member for the existing members' windows.
+/// Adds a member to the party window (0x4F).
 pub fn party_small_window_add(
     leader_object_id: i32,
     loot_rule_id: i32,
@@ -90,7 +89,7 @@ pub fn party_small_window_add(
     w.into_bytes()
 }
 
-/// `PartySmallWindowDelete`.
+/// Removes a member from the party window (0x51).
 pub fn party_small_window_delete(object_id: i32, name: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PARTY_SMALL_WINDOW_DELETE);
@@ -99,13 +98,12 @@ pub fn party_small_window_delete(object_id: i32, name: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PartySmallWindowDeleteAll`.
+/// Empties the party window (0x50). It has no content.
 pub fn party_small_window_delete_all() -> Vec<u8> {
     vec![opcodes::PARTY_SMALL_WINDOW_DELETE_ALL]
 }
 
-/// `PartySmallWindowUpdate` — the full member block (CT_0 has no
-/// per-field mask) for the other members' windows.
+/// The new state of one party member, for the others (0x52).
 pub fn party_small_window_update(m: &PartyMemberView) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PARTY_SMALL_WINDOW_UPDATE);
@@ -113,7 +111,7 @@ pub fn party_small_window_update(m: &PartyMemberView) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PartyMemberPosition` — the 12 s member-location refresh.
+/// Where the members are (0xA7). Sent every 12 seconds.
 pub fn party_member_position(locations: &[(i32, i32, i32, i32)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PARTY_MEMBER_POSITION);
@@ -127,9 +125,8 @@ pub fn party_member_position(locations: &[(i32, i32, i32, i32)]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PartySpelled` — a party member's (or their summon's) buff icons for the
-/// party window. `kind` is 0 for a player, 1 for a pet, 2 for a servitor;
-/// each effect is `(display skill id, display level, remaining seconds)`.
+/// The buffs of a party member or their pet (0xEE). `kind` is 0 for a player, 1 for a pet
+/// and 2 for a servitor. Each effect is `(skill id, level, remaining seconds)`.
 pub fn party_spelled(kind: i32, object_id: i32, effects: &[(i32, i32, i32)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PARTY_SPELLED);

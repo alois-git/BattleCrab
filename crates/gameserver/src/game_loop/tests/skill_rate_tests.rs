@@ -1,10 +1,5 @@
-//! `MagicMpCost` / `Reuse` — the per-`magicType` MP-cost and cooldown rates
-//! (G16).
-//!
-//! Java keeps two `magicType → factor` maps on `CreatureStat` (`_mpConsumeStat`
-//! / `_reuseStat`), merged multiplicatively by the two effect handlers and read
-//! by `getMpConsume(skill)` / `getReuseTime(skill)`. Until this landed, both
-//! effects were icon-only markers: Arcane Wisdom cost nothing to *have*.
+//! Effects that change the MP cost and the reuse time of skills, separately for each magic
+//! type.
 
 use super::*;
 use crate::game_loop::abnormal::has_buff;
@@ -47,9 +42,8 @@ fn rate_skill(id: i32, effects: Vec<SkillEffect>) -> Skill {
     }
 }
 
-/// The cooldown actually armed for `skill` on `oid`, in ms. `None` when the
-/// reuse map holds no entry — which is itself an outcome here, since Java's
-/// `> 10` gate drops a short enough cooldown rather than registering it.
+/// The reuse time that was started for the skill, in ms. A time of 10 ms or less is not
+/// started at all, which gives `None`.
 fn armed_reuse_ms(world: &World, oid: i32, skill: &Skill) -> Option<i32> {
     world
         .objects
@@ -74,8 +68,8 @@ fn set_speeds(world: &mut World, oid: i32, p_atk_spd: i32, m_atk_spd: i32) {
 // The rate tables
 // ---------------------------------------------------------------------------
 
-/// `mergeMpConsumeTypeValue(magicType, amount/100 + 1, mul)`: −30 % becomes a
-/// ×0.70 factor on **that bucket only**, and `getMpConsume` truncates.
+/// −30 % means a factor of 0.70, and the cost is rounded down. Other magic types are not
+/// affected.
 #[test]
 fn an_mp_cost_buff_discounts_only_its_own_magic_type() {
     let (mut world, _db, _l) = cast_test_world();
@@ -116,9 +110,7 @@ fn an_mp_cost_buff_discounts_only_its_own_magic_type() {
     );
 }
 
-/// Java merges with `mul`, so two −10 % songs are **0.81, not 0.80** — and the
-/// `div` on exit is the exact inverse, so unmerging the *first* one out of
-/// order still lands on the second's 0.90.
+/// Two effects of −10 % give 0.81, not 0.80.
 #[test]
 fn overlapping_rate_buffs_compound_and_unmerge_out_of_order() {
     let (mut world, _db, _l) = cast_test_world();
@@ -151,8 +143,7 @@ fn overlapping_rate_buffs_compound_and_unmerge_out_of_order() {
     assert_eq!(mp_consume_for(&world, CASTER, &victim), 900);
 }
 
-/// A positive amount is a **penalty**: Magical Backfire (1396) is `+200`, i.e.
-/// ×3 MP cost, and Seal of Suspension (1248) trebles cooldowns the same way.
+/// +200 % means three times the cost, as for Magical Backfire (1396).
 #[test]
 fn a_positive_amount_is_a_penalty() {
     let (mut world, _db, _l) = cast_test_world();
@@ -176,9 +167,7 @@ fn a_positive_amount_is_a_penalty() {
 // Reuse
 // ---------------------------------------------------------------------------
 
-/// `getReuseTime` scales the delay the same way — but returns **before** the
-/// multiply for a static-reuse or static (`isMagic == 2`) skill, which is what
-/// keeps Super Haste's −99 % away from fixed cooldowns.
+/// Skills with a static reuse time ignore these effects.
 #[test]
 fn a_reuse_buff_shortens_cooldowns_except_the_static_ones() {
     let (mut world, _db, _l) = cast_test_world();
@@ -221,9 +210,8 @@ fn a_reuse_buff_shortens_cooldowns_except_the_static_ones() {
     );
 }
 
-/// The cooldown the port actually *arms* is the scaled one, and Java's `> 10`
-/// gate is applied to it — so a −99 % rate can take a short skill out of the
-/// reuse map altogether rather than parking it there for 9 ms.
+/// The limit of 10 ms applies to the shortened time. With −99 %, a short skill has no reuse
+/// time at all.
 #[test]
 fn the_armed_cooldown_is_the_scaled_one() {
     let (mut world, _db, _l) = cast_test_world();
@@ -261,8 +249,8 @@ fn the_armed_cooldown_is_the_scaled_one() {
     );
 }
 
-/// Official C4 and aCis divide the cooldown by speed against 333: casting
-/// speed for a magic skill, attack speed for anything else. CT_0 does not.
+/// As in C4 and aCis, the reuse time is multiplied by 333 and divided by the casting speed
+/// for magic, or by the attack speed for other skills.
 #[test]
 fn a_faster_caster_gets_a_proportionally_shorter_cooldown() {
     let (mut world, _db, _l) = cast_test_world();
@@ -328,10 +316,6 @@ fn speed_leaves_static_cooldowns_alone() {
     assert_eq!(reuse_time_for(&world, CASTER, &static_skill), 10_000);
 }
 
-// ---------------------------------------------------------------------------
-// Buff lifecycle + the dist data
-// ---------------------------------------------------------------------------
-
 /// The rates ride the *buff*, not the cast: landing the buff merges them and
 /// its expiry unmerges them, like `DefenceTrait`. Both carriers are icon-only
 /// otherwise, so this also proves they still survive the empty-effects guard.
@@ -370,9 +354,6 @@ fn the_rates_arrive_and_leave_with_the_buff() {
     assert_eq!(reuse_time_for(&world, CASTER, &victim), 6_000);
 }
 
-/// The dist's real carriers parse with the right bucket and percentage —
-/// including the per-level `amount` and the `magicType` that is *not* the
-/// carrying skill's own.
 #[test]
 fn the_dist_carriers_parse_their_buckets_and_amounts() {
     let sd = dist::skills();
@@ -391,11 +372,8 @@ fn the_dist_carriers_parse_their_buckets_and_amounts() {
         aw.effects
     );
 
-    // The physical bucket (0): CT_0's Zealot (420) has no MP-cost stat, so
-    // the carrier is Song of Renewal (349), which writes both buckets
-    // (`physicalMpConsumeRate` / `magicalMpConsumeRate` -5 PER, CT_0
-    // `stats/skills/00300-00399.xml`) — the bucket is the effect's, not the
-    // skill's.
+    // Song of Renewal (349) lowers the MP cost of physical skills (0) and of magic (1). The
+    // type belongs to the effect, not to the skill.
     let renewal = sd.get(349, 1).expect("Song of Renewal");
     for bucket in [0, 1] {
         assert!(
@@ -411,8 +389,7 @@ fn the_dist_carriers_parse_their_buckets_and_amounts() {
         );
     }
 
-    // Quick Recovery: a per-level Reuse on magic (1) — CT_0 writes
-    // -20/-25/-30 (`stats/skills/00100-00199.xml`).
+    // Quick Recovery (164) shortens the reuse time of magic by 20, 25 or 30 %.
     for (level, pct) in [(1, -20.0), (2, -25.0), (3, -30.0)] {
         let qr = sd.get(164, level).expect("Quick Recovery");
         assert!(
@@ -428,9 +405,7 @@ fn the_dist_carriers_parse_their_buckets_and_amounts() {
         );
     }
 
-    // Song of Renewal is the physical-bucket counterpart, on the same effect —
-    // proof the bucket is read per effect rather than guessed from the family.
-    // CT_0: `pReuse` -30 PER.
+    // Song of Renewal shortens the reuse time of physical skills by 30 %.
     assert!(
         renewal.effects.iter().any(|e| matches!(
             e,
@@ -455,9 +430,6 @@ fn the_dist_carriers_parse_their_buckets_and_amounts() {
     );
 }
 
-/// `<staticReuse>` is parsed — CT_0 Interlude declares it on 53 skills
-/// (`grep -c '<staticReuse>' stats/skills/*.xml`; Classic had 1 297), which is
-/// what makes the bypass above reachable from real data.
 #[test]
 fn static_reuse_is_read_from_the_dist() {
     let sd = dist::skills();
@@ -475,10 +447,6 @@ fn static_reuse_is_read_from_the_dist() {
 // End to end through the cast pipeline
 // ---------------------------------------------------------------------------
 
-/// **The gate: a real cast spends the discounted MP and arms the shortened
-/// cooldown.** Both accessors are exercised above in isolation; this is the
-/// proof they are actually wired into `use_magic`'s precheck,
-/// `handle_skill_finish`'s consume, and `set_skill_reuse`.
 #[test]
 fn a_cast_spends_the_discounted_mp_and_arms_the_shortened_cooldown() {
     use crate::model::components::skills::SkillBook;
@@ -538,9 +506,7 @@ fn a_cast_spends_the_discounted_mp_and_arms_the_shortened_cooldown() {
     assert_eq!(armed, 10_000, "20 s halved");
 }
 
-/// The **precheck** reads the scaled cost too (Java `checkUseConditions`:
-/// `getMpConsume(skill) + getMpInitialConsume(skill)`), so a discount doesn't
-/// just refund MP after the fact — it makes an unaffordable skill castable.
+/// The check before the cast also uses the lower cost.
 #[test]
 fn the_discount_makes_an_unaffordable_skill_castable() {
     use crate::model::components::combat::Casting;

@@ -1,5 +1,4 @@
-//! Blood Fiend (164) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00164_BloodFiend/Q00164_BloodFiend.java`.
+//! Quest 164: Blood Fiend.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

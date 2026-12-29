@@ -4,14 +4,14 @@
 use super::apply_continuous_effects;
 use crate::game_loop::helpers::is_dead;
 use crate::game_loop::skills;
+use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::model::components::skills::{Buffs, HiddenBuff, HiddenBuffs};
 use crate::model::skill::Skill;
-use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::world::World;
 
-/// The buffs that stay hidden once `landing` is up: for a herb the ones already
-/// hidden plus the one it replaces, for any other skill none. Call it before the
-/// replaced buff is removed, and give the result to [`hide`] afterwards.
+/// The buffs that stay hidden while the new one is active: for a herb the ones already
+/// hidden plus the one it replaces, for any other skill none. Call it before the replaced
+/// buff is removed, and give the result to [`hide`] afterwards.
 pub(super) fn hidden_by(world: &World, target_oid: i32, landing: &Skill) -> Vec<HiddenBuff> {
     let Some(buffs) = world.objects.get_component::<Buffs>(&target_oid) else {
         return Vec::new();
@@ -54,7 +54,9 @@ pub(super) fn hide(
     abnormal_type: &str,
     hidden: Vec<HiddenBuff>,
 ) {
-    forget_hidden_buffs(world, target_oid, |buff| buff.abnormal_type == abnormal_type);
+    forget_hidden_buffs(world, target_oid, |buff| {
+        buff.abnormal_type == abnormal_type
+    });
     if hidden.is_empty() {
         return;
     }
@@ -92,7 +94,9 @@ pub(super) fn bring_back(world: &mut World, target_oid: i32, abnormal_type: &str
                 .max_by_key(|buff| buff.abnormal_level)
                 .cloned()
         });
-    forget_hidden_buffs(world, target_oid, |buff| buff.abnormal_type == abnormal_type);
+    forget_hidden_buffs(world, target_oid, |buff| {
+        buff.abnormal_type == abnormal_type
+    });
     let Some(buff) = strongest.filter(|_| !is_dead(world, target_oid)) else {
         return;
     };

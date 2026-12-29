@@ -264,7 +264,7 @@ fn anger(world: &mut World, npc_oid: i32, attacker: i32, hate: f64) {
     }
 }
 
-/// `AttackLowHP`: the monster may leave its target for a weak attacker.
+/// The monster may leave its target for a weak attacker.
 fn turn_to_weak_attacker(
     world: &mut World,
     npc_oid: i32,
@@ -293,7 +293,7 @@ fn turn_to_weak_attacker(
     }
 }
 
-/// `SetCurse`: a dying monster may curse its target.
+/// A dying monster may curse its target.
 fn curse_in_despair(world: &mut World, npc_oid: i32, attacker: i32) {
     let has_curse = npc_template(world, npc_oid)
         .is_some_and(|t| t.ai_skill_params.contains_key(spells::LAST_CURSE));
@@ -310,7 +310,7 @@ fn curse_in_despair(world: &mut World, npc_oid: i32, attacker: i32) {
     }
 }
 
-/// `ShoutTarget`: the monster calls others against its target.
+/// The monster calls others against its target.
 fn call_for_attack(world: &mut World, caller: i32, target: i32) {
     let Some(template) = npc_template(world, caller) else {
         return;

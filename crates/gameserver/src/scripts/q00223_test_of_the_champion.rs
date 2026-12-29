@@ -1,5 +1,4 @@
-//! Test of the Champion (223) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00223_TestOfTheChampion/Q00223_TestOfTheChampion.java`.
+//! Quest 223: Test of the Champion.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -49,8 +48,8 @@ const ORC_RAIDER: i32 = 45;
 
 pub struct Q00223TestOfTheChampion;
 
-/// Spawn `npc_id` on the attacked NPC and set it running at the attacker
-/// (`originalKiller`: the summon when a summon hit).
+/// Spawns `npc_id` at the attacked NPC and lets it attack. If a summon hit, it attacks the
+/// summon.
 fn call_help(ctx: &mut QuestCtx, npc_id: i32) {
     let original_killer = ctx.killing_playable();
     let npc = ctx.npc;
@@ -60,8 +59,7 @@ fn call_help(ctx: &mut QuestCtx, npc_id: i32) {
     }
 }
 
-/// `for (int i = 1; i < ((getRandom(10) < 7) ? 2 : 3); i++)`: the bound is
-/// rolled again before every iteration, so one or two helpers spawn.
+/// Calls one or two helpers. The limit is rolled again before each one.
 fn call_one_or_two(ctx: &mut QuestCtx, npc_id: i32) {
     let mut i = 1;
     while i < if ctx.roll(10) < 7 { 2 } else { 3 } {
@@ -70,7 +68,8 @@ fn call_one_or_two(ctx: &mut QuestCtx, npc_id: i32) {
     }
 }
 
-/// The cond-6 trophies: below 30, one more; all three at 30 → cond 7.
+/// The trophies of condition 6. With 30 of each of the three, the quest goes to condition
+/// 7.
 fn cond6_trophy(ctx: &mut QuestCtx, item: i32) {
     if ctx.is_cond(6) && ctx.roll_bool() && ctx.quest_items_count(item) < 30 {
         ctx.give_items(item, 1);
@@ -85,7 +84,7 @@ fn cond6_trophy(ctx: &mut QuestCtx, item: i32) {
     }
 }
 
-/// An uncapped 100-piece collection on `cond` → `next_cond`.
+/// Collects 100 pieces at `cond`, then the quest goes to `next_cond`.
 fn hundred(ctx: &mut QuestCtx, cond: i32, item: i32, next_cond: i32) {
     if ctx.is_cond(cond) {
         ctx.give_items(item, 1);

@@ -1,15 +1,12 @@
-//! Packets for the "games" managers — the Monster Race board/animation
-//! (`MonRaceInfo`, G26.5).
+//! The packets of the Monster Race Track.
 
 use super::opcodes;
 use commons::network::PacketWriter;
 
-/// Port of CT_0 `MonRaceInfo(code1, code2, monsters, speeds)` — the Derby Track board and
-/// race animation. `code1/code2` pick the phase (`(-1,0)` set up / `(0,15322)`
-/// they're off / `(13765,-1)` mid-race). `monsters[i]` is
-/// `(object_id, display_id, collision_height, collision_radius)` for lane index
-/// `i`; the 20 per-step speeds are written only on the setup packet
-/// (`code1 == 0`), else zeroed.
+/// The monster race (0xDD). The two codes give the phase: `(-1, 0)` before the race, `(0,
+/// 15322)` at the start and `(13765, -1)` during it. Each monster has its object id, NPC
+/// id, height and radius, by lane. The 20 speeds are only sent if `code1` is 0. Otherwise
+/// they are 0.
 pub fn mon_race_info(
     code1: i32,
     code2: i32,
@@ -42,8 +39,7 @@ pub fn mon_race_info(
     w.into_bytes()
 }
 
-/// `ExCursedWeaponList` — every cursed-weapon item id the server knows (the
-/// client's window uses it to label the entries).
+/// The item ids of all cursed weapons (0xFE 0x45).
 pub fn ex_cursed_weapon_list(item_ids: &[i32]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -55,10 +51,9 @@ pub fn ex_cursed_weapon_list(item_ids: &[i32]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `ExCursedWeaponLocation` — one entry per *live* cursed weapon: its item id,
-/// whether it is currently wielded (`1`) or lying on the ground (`0`), and
-/// where. Java's request handler sends nothing at all when the list is empty;
-/// the builder itself writes CT_0's `0, 0` body for that case.
+/// Where the cursed weapons are (0xFE 0x46): for each its item id, whether a player holds
+/// it (1) or it lies on the ground (0), and the place. The caller does not send an empty
+/// list.
 pub fn ex_cursed_weapon_location(entries: &[(i32, i32, i32, i32, i32)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);

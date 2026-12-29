@@ -1,9 +1,8 @@
-//! A Clan's Reputation (508) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00508_AClansReputation/Q00508_AClansReputation.java`.
+//! Quest 508: A Clan's Reputation.
 //!
-//! The leader of a level-5+ clan picks one of eight raid bosses from Sir Eric
-//! Rodemai (`raid` var, 1–8). Its trophy drops to the leader when any clan
-//! member kills that boss with the leader nearby, and is worth reputation.
+//! The leader of a clan of level 5 or higher picks one of eight raid bosses from Sir Eric
+//! Rodemai (`raid` variable, 1 to 8). When a clan member kills that boss with the leader
+//! nearby, the leader gets its trophy, which is worth clan reputation.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -39,22 +38,63 @@ struct RaidChoice {
     radar: (i32, i32, i32),
 }
 
-/// Java's `REWARD_LIST` and `radar`, in the order of `30868-0c.htm`.
+/// In the order of `30868-0c.htm`.
 const RAIDS: [RaidChoice; 8] = [
-    RaidChoice { boss: PALIBATI_QUEEN_THEMIS, trophy: THEMIS_SCALE, clan_points: (65, 100), radar: (192346, 21528, -3648) },
-    RaidChoice { boss: HEKATON_PRIME, trophy: NUCLEUS_OF_HEKATON_PRIME, clan_points: (40, 75), radar: (191979, 54902, -7658) },
-    RaidChoice { boss: GARGOYLE_LORD_TIPHON, trophy: TIPHON_SHARD, clan_points: (30, 65), radar: (170038, -26236, -3824) },
-    RaidChoice { boss: LAST_LESSER_GIANT_GLAKI, trophy: GLAKIS_NUCLEUS, clan_points: (105, 140), radar: (171762, 55028, -5992) },
-    RaidChoice { boss: RAHHA, trophy: RAHHAS_FANG, clan_points: (40, 75), radar: (117232, -9476, -3320) },
-    RaidChoice { boss: FLAMESTONE_GIANT, trophy: NUCLEUS_OF_FLAMESTONE_GIANT, clan_points: (60, 95), radar: (144218, -5816, -4722) },
-    RaidChoice { boss: KERNONS_FAITHFUL_SERVANT_KELONE, trophy: SEKINAS_SCALE, clan_points: (200, 200), radar: (144400, -28192, -1920) },
-    RaidChoice { boss: PALATANOS_OF_HORRIFIC_POWER, trophy: VERMILION_SHARD, clan_points: (250, 250), radar: (147104, -20560, -3377) },
+    RaidChoice {
+        boss: PALIBATI_QUEEN_THEMIS,
+        trophy: THEMIS_SCALE,
+        clan_points: (65, 100),
+        radar: (192346, 21528, -3648),
+    },
+    RaidChoice {
+        boss: HEKATON_PRIME,
+        trophy: NUCLEUS_OF_HEKATON_PRIME,
+        clan_points: (40, 75),
+        radar: (191979, 54902, -7658),
+    },
+    RaidChoice {
+        boss: GARGOYLE_LORD_TIPHON,
+        trophy: TIPHON_SHARD,
+        clan_points: (30, 65),
+        radar: (170038, -26236, -3824),
+    },
+    RaidChoice {
+        boss: LAST_LESSER_GIANT_GLAKI,
+        trophy: GLAKIS_NUCLEUS,
+        clan_points: (105, 140),
+        radar: (171762, 55028, -5992),
+    },
+    RaidChoice {
+        boss: RAHHA,
+        trophy: RAHHAS_FANG,
+        clan_points: (40, 75),
+        radar: (117232, -9476, -3320),
+    },
+    RaidChoice {
+        boss: FLAMESTONE_GIANT,
+        trophy: NUCLEUS_OF_FLAMESTONE_GIANT,
+        clan_points: (60, 95),
+        radar: (144218, -5816, -4722),
+    },
+    RaidChoice {
+        boss: KERNONS_FAITHFUL_SERVANT_KELONE,
+        trophy: SEKINAS_SCALE,
+        clan_points: (200, 200),
+        radar: (144400, -28192, -1920),
+    },
+    RaidChoice {
+        boss: PALATANOS_OF_HORRIFIC_POWER,
+        trophy: VERMILION_SHARD,
+        clan_points: (250, 250),
+        radar: (147104, -20560, -3377),
+    },
 ];
 
-/// The choice stored in the `raid` var (1-based); `None` for a missing or
-/// out-of-range value, where Java would throw.
+/// The boss chosen in the `raid` variable, which counts from 1.
 fn chosen_raid(ctx: &QuestCtx) -> Option<&'static RaidChoice> {
-    usize::try_from(ctx.get_int("raid") - 1).ok().and_then(|i| RAIDS.get(i))
+    usize::try_from(ctx.get_int("raid") - 1)
+        .ok()
+        .and_then(|i| RAIDS.get(i))
 }
 
 pub struct Q00508AClansReputation;
@@ -116,7 +156,10 @@ impl QuestScript for Q00508AClansReputation {
             return Some(htmltext);
         }
 
-        let choice = event.parse::<usize>().ok().filter(|n| (1..=RAIDS.len()).contains(n));
+        let choice = event
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=RAIDS.len()).contains(n));
         if let Some(n) = choice
             && ctx.is_clan_leader()
             && ctx.clan_level() >= 5
@@ -173,8 +216,7 @@ impl QuestScript for Q00508AClansReputation {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // `getClanLeaderQuestState` already requires the leader within
-        // `AltPartyRange` of the boss, which is Java's second check too.
+        // The leader is already known to be within `AltPartyRange` of the boss.
         let Some(leader) = ctx.clan_leader_quest_holder() else {
             return;
         };

@@ -1,32 +1,19 @@
-//! Java `ISkillCondition` (`handlers/skillconditionhandlers/*`) — the
-//! `<condition name="…">` gates a cast has to pass, as a closed enum.
+//! The conditions a skill can have before it may be cast (`<condition name="…">`).
 
 use super::{AffectType, MountKind, PercentType, Vital};
 
-/// One parsed `<condition name="…">` — Java's `ISkillCondition` implementations
-/// (`handlers/skillconditionhandlers/*`), as a closed enum rather than 121
-/// one-method classes.
-///
-/// Only the conditions with a source on this dist are here. The evaluator lives
-/// in `game_loop::skills::conditions`; a variant added here without a match arm
-/// there will not compile, which is the point.
+/// A condition of a skill. `game_loop::skills::conditions` checks them.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum SkillCondition {
-    /// `EquipWeapon` — the *equipped* weapon's type must be in the mask.
-    /// Java tests `weapon.getItemMask() & mask`, so a skill listing several
-    /// types accepts any of them.
+    /// The equipped weapon is one of these types.
     EquipWeapon { mask: u32 },
-    /// `EquipShield` — the secondary slot holds an `ArmorType.SHIELD`.
+    /// The player holds a shield.
     EquipShield,
-    /// `Op1hWeapon` / `Op2hWeapon` — the equipped weapon is of a listed type
-    /// **and** its body part is (or is not) `SLOT_LR_HAND`. Java returns on the
-    /// first type match rather than continuing, so a weapon of a listed type
-    /// held in the wrong number of hands fails rather than falling through.
+    /// The equipped weapon is one of these types and is held in one or two hands, as
+    /// `two_handed` says.
     HandedWeapon { mask: u32, two_handed: bool },
-    /// `OpEncumbered` — *free* inventory slots and weight, each as a
-    /// percentage, must both be at least the declared amount. Java's
-    /// `calcPercent` is `100 - current*100/max`, i.e. the headroom, and it uses
-    /// the **non-quest** inventory size.
+    /// At least this much of the inventory slots and of the weight limit is still free, in
+    /// percent. Quest items do not count.
     Encumbered {
         weight_percent: i32,
         slots_percent: i32,
@@ -38,44 +25,39 @@ pub enum SkillCondition {
         percent: PercentType,
         affect: AffectType,
     },
-    /// `EnergySaved` — the caster holds at least `amount` force charges.
+    /// The caster has at least this many charges.
     EnergySaved { amount: i32 },
-    /// `OpEnergyMax` — the *inverse*: refuses once the caster is **at** the
-    /// cap, with its own "force has reached maximum capacity" message. This is
-    /// what stops a charge skill from being cast at full charges.
+    /// The player does not have the maximum number of charges yet. This stops a charge
+    /// skill from being used for nothing.
     EnergyMax { amount: i32 },
-    /// `TargetRace` — `Creature.getRace()`, so it reads the NPC template's race
-    /// for a monster and the character race for a player.
+    /// The target has this race. This works for players and NPCs.
     TargetRace { race: crate::enums::Race },
-    /// `TargetMyParty` — target is a player in the caster's party. With no
-    /// party, only `includeMe` self-targeting passes; with one, `includeMe`
-    /// decides whether the caster may pick themselves.
+    /// The target is in the caster's party. `include_me` decides whether the caster may be
+    /// the target, and without a party nobody else can.
     TargetMyParty { include_me: bool },
-    /// `ConsumeBody` — a *spawned dead* monster or summon corpse.
+    /// The target is the corpse of a monster or a servitor.
     ConsumeBody,
-    /// `OpCanEscape` — `!caster.cannotEscape()` (the `CANNOT_ESCAPE` flag).
+    /// Nothing keeps the caster from escaping.
     CanEscape,
-    /// `OpResurrection` — the target is a dead, un-blocked, not-already-asked
-    /// player (or the caster themselves, which always passes).
+    /// The target can be resurrected: it is dead and has no open offer. The caster always
+    /// passes.
     Resurrection,
-    /// `OpCallPc` — Summon Friend's caster-side gate.
+    /// The caster may use Summon Friend here.
     CallPc,
-    /// `CanSummon` — servitor summoning.
+    /// The caster may summon a servitor.
     CanSummon,
-    /// `CanSummonSiegeGolem`.
+    /// The caster may summon a siege golem.
     CanSummonSiegeGolem,
-    /// `CanUseInBattlefield`, `OpSiegeHammer` **and** `CanUseSwoopCannon` —
-    /// three Java classes with one body: the caster is inside a `SIEGE` zone.
+    /// The caster is in a siege zone.
     InsideSiegeZone,
-    /// `BuildCamp` — the outpost/headquarters gate.
+    /// The caster may build a headquarters here.
     BuildCamp,
-    /// `PossessHolything` — may this caster engrave the castle's Holy
-    /// Artifact: a living, uncursed clan leader on the attacker side of the
-    /// siege they stand in, aimed at that castle's artifact from close by.
+    /// The caster can capture the castle: a living clan leader on the attackers' side,
+    /// without a cursed weapon, close to the artifact of this castle.
     PossessHolything,
-    /// `OpStrider` / `OpWyvern` — the caster is riding that mount.
+    /// The caster rides this mount.
     Mounted { kind: MountKind },
-    /// `CheckLevel` — a level band, on caster or target.
+    /// The caster or the target has a level in this range.
     CheckLevel {
         min: i32,
         max: i32,
@@ -83,41 +65,33 @@ pub enum SkillCondition {
     },
     /// `CheckSex`.
     CheckSex { is_female: bool },
-    /// `OpTargetNpc` — the target is an NPC (or a door) whose id is listed.
-    ///
-    /// Java re-reads `caster.getTarget()` for a player caster instead of using
-    /// the resolved target it was handed — for a `SELF`-targeted skill like
-    /// Nectar (2005) those differ, and it is the *selection* that counts.
+    /// The target is one of these NPCs or doors. For a player, the selected target counts,
+    /// even if the skill itself works on the caster.
     TargetNpc { npc_ids: Vec<i32> },
-    /// `OpAlignment` — caster's or target's karma standing. `LAWFUL` is
-    /// `karma == 0`, `CHAOTIC` is `karma > 0`.
+    /// Whether the caster or the target has karma.
     Alignment { affect: AffectType, chaotic: bool },
-    /// `OpCheckClassList` — the subject is a player whose class is in (or,
-    /// `!is_within`, not in) the list.
+    /// The class of the caster or the target is in this list, or not in it if `is_within`
+    /// is `false`.
     CheckClassList {
         class_ids: Vec<i32>,
         affect: AffectType,
         is_within: bool,
     },
-    /// `OpAffectedBySkill` — the caster carries this skill's buff, at
-    /// `skill_level` or better when that is positive.
+    /// The caster has this buff, at `skill_level` or higher if it is above 0.
     AffectedBySkill { skill_id: i32, skill_level: i32 },
-    /// CT_0 `TargetNotAffectedBySkill` — the target neither carries this
-    /// skill's buff nor knows the skill (at `skill_level` or better when that
-    /// is positive). Recharge (1013) on a fellow Recharge-user is refused.
+    /// The target does not have this skill's buff and has not learned the skill at this
+    /// level. Recharge (1013) cannot be used on someone who has it too.
     TargetNotAffectedBySkill { skill_id: i32, skill_level: i32 },
-    /// CT_0 `OpElementSeed` — the caster holds at least `amount` live element
-    /// seeds of `element` (or of all elements together when `None`).
+    /// The caster has at least `amount` seeds of this element, or of all elements together
+    /// if there is none.
     ElementSeed {
         element: Option<crate::model::stats::Element>,
         amount: i32,
     },
-    /// CT_0 `OpInZoneList` — the caster stands in one of these zones
-    /// (`is_within`), or in none of them (`!is_within`): Return 1050 and
-    /// Party Recall 1255 are refused inside the `no_escape_*` zones.
+    /// The caster is inside one of these zones, or outside all of them if `is_within` is
+    /// `false`.
     InZoneList { zone_ids: Vec<i32>, is_within: bool },
-    /// `OpSweeper` — the spoil-owner / corpse-age gate of Sweeper (42). The
-    /// checks run during target resolution (`cast::target`'s `NpcBody` arm),
-    /// which keys off this condition, so evaluating it here passes.
+    /// The caster may sweep this corpse. This is checked when the target is chosen, so the
+    /// condition itself always passes.
     Sweeper,
 }

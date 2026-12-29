@@ -42,7 +42,6 @@ fn holds(world: &World, oid: i32, (id, _): (i32, i32)) -> bool {
     live_buffs(world, oid).contains(&id)
 }
 
-/// The share of attempts, in percent, after which `gone` is no longer held.
 fn removal_percent(world: &mut World, dispel: (i32, i32), held: (i32, i32)) -> f64 {
     let mut removed = 0;
     for _ in 0..ATTEMPTS {
@@ -390,7 +389,7 @@ fn bonuses_raise_a_recharge_by_seventy_percent_at_most() {
     assert!((recharged(10_000.0) - plain * 1.7).abs() < 0.01);
 }
 
-/// CT_0 counts an unmodified target as 1 % weaker against debuffs.
+/// A target without any resistance counts as 1 % weaker against debuffs.
 #[test]
 fn a_target_without_resistance_changes_nothing() {
     let mut world = real_world();

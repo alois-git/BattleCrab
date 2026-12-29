@@ -1,8 +1,5 @@
-//! Effect scopes — `<selfEffects>`, `<pveEffects>`, `<pvpEffects>` (G19).
-//!
-//! The parser read only the default `<effects>` block, so every effect declared
-//! in another scope silently never loaded. Found by the `BlockMove` slice, where
-//! Vengeance 368's immobilise sat in `<selfEffects>` and did nothing.
+//! The effects of a skill can stand in `<selfEffects>`, `<pveEffects>` or `<pvpEffects>`
+//! besides the normal `<effects>`.
 
 use super::*;
 use crate::game_loop::abnormal::has_buff;
@@ -39,9 +36,8 @@ fn vengeance_self_effect_now_loads() {
             .any(|e| matches!(e, SkillEffect::BlockMove)),
         "and not duplicated into the general list"
     );
-    // CT_0 Vengeance (`stats/skills/00300-00399.xml`) moved its pDef/mDef/
-    // cancelVuln buffs into `<selfEffects>` next to the `ImmobileBuff`; its
-    // `<effects>` is the lone `TargetMeProbability` 60 that pulls aggro.
+    // Vengeance has its defence buffs in `<selfEffects>`. Its only normal effect draws the
+    // target's attention.
     assert!(
         v.self_effects.len() >= 4,
         "the immobilise and the three self-buffs: {:?}",
@@ -57,9 +53,6 @@ fn vengeance_self_effect_now_loads() {
     );
 }
 
-/// The other learnable `<selfEffects>` carriers. Every one of them holds an
-/// already-ported effect, so this slice is pure plumbing with immediate
-/// payoff — six skills gained a real self-buff.
 #[test]
 fn the_learnable_self_effect_skills_all_load_something() {
     let skills = dist::skills_owned();
@@ -78,9 +71,7 @@ fn the_learnable_self_effect_skills_all_load_something() {
     }
 }
 
-/// Critical Blow 409's self-effect is a `FatalBlowRate` buff — a stat the port
-/// already reads in `BlowChance`, so the plumbing produces a real
-/// mechanical change rather than an inert marker.
+/// Critical Blow (409) gives its caster a buff for the success rate of blows.
 #[test]
 fn critical_blow_self_buffs_its_own_blow_rate() {
     let skills = dist::skills_owned();
@@ -99,10 +90,8 @@ fn critical_blow_self_buffs_its_own_blow_rate() {
     );
 }
 
-/// Scopes the port can't act on (`startEffects`, `endEffects`) are parsed as
-/// `Other` and dropped rather than silently merged into the general list —
-/// which would apply them at the wrong time. (`channelingEffects` graduated
-/// to `Skill.channeling_effects` in the G19 ground/channeling slice.)
+/// The effects of an unsupported scope are dropped. As normal effects they would apply at
+/// the wrong time.
 #[test]
 fn unsupported_scopes_are_dropped_not_merged() {
     let skills = dist::skills_owned();
@@ -126,8 +115,6 @@ fn unsupported_scopes_are_dropped_not_merged() {
 // Application
 // ---------------------------------------------------------------------------
 
-/// A self-effect lands on the **caster**, not the target — the whole point of
-/// the scope.
 #[test]
 fn a_self_effect_lands_on_the_caster() {
     let (mut world, _db, _l) = cast_test_world();
@@ -167,9 +154,7 @@ fn a_self_effect_lands_on_the_caster() {
     );
 }
 
-/// `Default for Skill` — added so struct literals stop breaking every time a
-/// field is added (this slice added three). The non-obvious defaults are the
-/// two Java sentinels that gates test for explicitly.
+/// Two defaults are special values that mean "not set".
 #[test]
 fn skill_default_uses_javas_sentinels() {
     let d = Skill::default();
@@ -182,8 +167,6 @@ fn skill_default_uses_javas_sentinels() {
     assert!(d.effects.is_empty() && d.self_effects.is_empty());
 }
 
-/// A skill with no scoped effects is unaffected — the overwhelming majority of
-/// the datapack, and the case that must not regress.
 #[test]
 fn an_ordinary_skill_has_no_scoped_effects() {
     let skills = dist::skills_owned();

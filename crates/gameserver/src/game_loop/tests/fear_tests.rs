@@ -1,8 +1,3 @@
-//! `Fear` — forced flight (G19).
-//!
-//! A feared creature runs 400 units away from the caster when the fear lands,
-//! and again every 2 seconds. Until the fear ends it takes no orders.
-
 use super::*;
 use crate::game_loop::skills::effects::handle_buff_expire;
 use crate::model::components::space::{Movement, Position};
@@ -16,10 +11,7 @@ const VICTIM: i32 = 3002;
 const CID: u32 = 1;
 const VICTIM_CID: u32 = 2;
 
-/// A `Fear`-only skill, so the assertions can't be satisfied by some other
-/// effect on the same skill. The real dist skills pair `Fear` with
-/// `BlockControl` (and sometimes `Lethal`); `real_dist_fear_skill_*` below
-/// covers that shape.
+/// A skill with the effect `Fear` only.
 fn fear_skill(id: i32) -> Skill {
     Skill {
         without_action: false,
@@ -81,11 +73,8 @@ fn pos(world: &World, oid: i32) -> (i32, i32) {
 /// One fear beat is 2 seconds, 20 game ticks.
 const ONE_BEAT: u64 = 21;
 
-/// Advance with the scheduler **and** the movement/AI systems running, the way
-/// the real loop does. Plain `advance_ticks` only fires due tasks, so a fear
-/// beat would arm a move that never actually travels — and the mob AI would
-/// never get the chance to chase back that
-/// `feared_mob_stops_thinking_until_it_arrives` needs it to have.
+/// Advances the tasks together with movement and AI. `advance_ticks` alone only runs the
+/// tasks, so nobody would move.
 pub(super) fn advance_moving(world: &mut World, n: u64) {
     for _ in 0..n {
         world.tick += 1;
@@ -138,7 +127,11 @@ fn fear_keeps_pushing_the_victim_further_each_beat() {
 
     land_skill_on_target(&mut world, 9601, VICTIM);
     let start_x = pos(&world, VICTIM).0;
-    world.objects.get_component_mut::<Position>(&CASTER).unwrap().x = 5000;
+    world
+        .objects
+        .get_component_mut::<Position>(&CASTER)
+        .unwrap()
+        .x = 5000;
 
     // Let the first leg run out, then take a reading after each of two beats.
     advance_moving(&mut world, ONE_BEAT * 2);
@@ -203,7 +196,11 @@ fn fear_makes_a_shopkeeper_stand_up_and_run() {
     crate::game_loop::character::sit_stand::sit_down(&mut world, VICTIM);
     advance_moving(&mut world, 30);
     const SELL_STORE: u8 = 1;
-    world.objects.get_component_mut::<Player>(&VICTIM).unwrap().store_type = SELL_STORE;
+    world
+        .objects
+        .get_component_mut::<Player>(&VICTIM)
+        .unwrap()
+        .store_type = SELL_STORE;
 
     let fear = world.data.skill_data.get(9608, 1).unwrap().clone();
     effects::apply_skill_effects(&mut world, CASTER, VICTIM, &fear);
@@ -212,7 +209,11 @@ fn fear_makes_a_shopkeeper_stand_up_and_run() {
     let victim = world.objects.get_component::<Player>(&VICTIM).unwrap();
     assert_eq!(victim.store_type, 0, "the store is closed");
     assert!(!victim.sitting);
-    assert!(pos(&world, VICTIM).0 > 200, "and the victim ran, now at {:?}", pos(&world, VICTIM));
+    assert!(
+        pos(&world, VICTIM).0 > 200,
+        "and the victim ran, now at {:?}",
+        pos(&world, VICTIM)
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -241,9 +242,7 @@ fn fear_never_moves_a_raid_boss() {
     );
 }
 
-/// The siege-defence exemption: `Defender`/`FortCommander`/`SiegeFlag` (and the
-/// `SIEGE_WEAPON` race) are all `Attackable`, so without Java's explicit
-/// carve-out a fear would scatter a castle's stationed defenders off the wall.
+/// Castle defenders and siege flags are immune to fear.
 #[test]
 fn fear_never_moves_siege_defenders() {
     let (mut world, _db, _l) = cast_test_world();
@@ -261,9 +260,7 @@ fn fear_never_moves_siege_defenders() {
     }
 }
 
-/// A plain non-`Attackable` NPC (a merchant) is outside Java's
-/// `isPlayer() || isSummon() || isAttackable()` set, so it is not fearable
-/// either — the effect simply never starts.
+/// Only players, summons and monsters can be feared.
 #[test]
 fn fear_does_not_move_a_non_attackable_npc() {
     let (mut world, _db, _l) = cast_test_world();
@@ -282,12 +279,8 @@ fn fear_does_not_move_a_non_attackable_npc() {
 // The NPC AI half
 // ---------------------------------------------------------------------------
 
-/// The load-bearing bit of the NPC port: `AttackableAI.onEvtThink`'s switch has
-/// no `AI_INTENTION_MOVE_TO` case, so a fleeing mob thinks about nothing while
-/// it runs. Without that gate the next think tick re-issues a chase and the mob
-/// simply walks back to its victim — the flee would be invisible.
-///
-/// `onEvtArrived` then puts it back on `Active`.
+/// A fleeing monster must not think. Otherwise it would turn around at once and chase its
+/// victim.
 #[test]
 fn feared_mob_stops_thinking_until_it_arrives() {
     let (mut world, _db, _l) = cast_test_world();
@@ -334,10 +327,7 @@ fn feared_mob_stops_thinking_until_it_arrives() {
     );
 }
 
-/// `Fear.onExit`: `if (!effected.isPlayer()) notifyEvent(EVT_THINK)` — a mob
-/// whose fear runs out mid-flight is still parked on `MoveTo`, whose think arm
-/// does nothing. Without the re-think it would finish its last leg before ever
-/// re-engaging.
+/// When the fear ends while the monster still runs, it must think again at once.
 #[test]
 fn fear_expiry_returns_the_mob_to_active() {
     let (mut world, _db, _l) = cast_test_world();
@@ -367,23 +357,13 @@ fn fear_expiry_returns_the_mob_to_active() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Real dist data
-// ---------------------------------------------------------------------------
-
-/// The real skills parse to a `Fear` effect. On Classic every carrier also
-/// held a `BlockControl` (which is why this was a *quiet* gap: the buff landed
-/// off `BlockControl` alone and never moved anyone); on CT_0 the carriers hold
-/// a bare `<effect name="Fear" />` whose handler supplies the `FEAR` flag
-/// itself (`handlers/skill/effects/Fear.java` `getEffectFlags`).
 #[test]
 fn real_dist_fear_skills_parse_a_fear_effect() {
     let skills = dist::skills();
 
-    // Horror 65, Fear 1092, Curse Fear 1169, Word of Fear 1272, Heroic Dread
-    // 1376 — every learnable `Fear` instance on CT_0. Banish Undead 405, Banish
-    // Seraph 450, Mass Fear 1381 and Turn Undead 1400 use CT_0's `RunAway`
-    // instead (`skill_gap_ct0_tests`).
+    // Horror, Fear, Curse Fear, Word of Fear and Heroic Dread. Banish Undead (405), Banish
+    // Seraph (450), Mass Fear (1381) and Turn Undead (1400) use the effect `RunAway`
+    // instead.
     for id in [65, 1092, 1169, 1272, 1376] {
         let skill = skills
             .get(id, 1)

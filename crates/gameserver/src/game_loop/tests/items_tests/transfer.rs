@@ -96,9 +96,7 @@ fn store_sell(owner: i32, lines: &[(i32, i32, i32, i32)]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// A sell-store line sent twice used to hand the buyer two copies of the
-/// one sword the seller had (and charge for both). Now the sword moves once,
-/// keeps its enchant, and is paid once.
+/// The buyer gets the sword once, with its enchant level, and pays for it once.
 #[test]
 fn a_repeated_store_buy_line_moves_the_item_once() {
     let mut world = commerce_world();
@@ -126,8 +124,6 @@ fn a_repeated_store_buy_line_moves_the_item_once() {
     assert_eq!(count_of(&world, 9600, 57), 100);
 }
 
-/// CT_0 `RequestPrivateStoreBuy`: the buyer must stand within interaction
-/// distance of the store.
 #[test]
 fn a_store_cannot_be_bought_from_afar() {
     let mut world = commerce_world();
@@ -149,9 +145,7 @@ fn a_store_cannot_be_bought_from_afar() {
     assert_eq!(count_of(&world, 9601, 57), 1_000);
 }
 
-/// The enchant a buy store's owner claims for a wanted line is the client's
-/// word (CT_0 ignores it). The owner receives the seller's own sword: a +7
-/// stays +7, where the owner used to get a new sword at the claimed +16.
+/// The owner gets the sword of the seller, whatever enchant level the client claims.
 #[test]
 fn a_buy_store_owner_receives_the_real_instance() {
     let mut world = commerce_world();
@@ -177,8 +171,7 @@ fn a_buy_store_owner_receives_the_real_instance() {
     assert_eq!(count_of(&world, 9611, 57), 100);
 }
 
-/// The owner pays for what moved: two lines of 5 crystals from a seller
-/// holding 5 used to be priced at 10 and paid in full for the 5 that moved.
+/// Two lines of 5 crystals from a seller who has only 5 must cost the price of 5.
 #[test]
 fn a_buy_store_pays_only_for_what_moved() {
     let mut world = commerce_world();
@@ -244,7 +237,7 @@ fn one_int(opcode: u8, value: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `TradeRequest`: the partner must be within 150.
+/// The partner must be within 150 units.
 #[test]
 fn a_trade_cannot_be_requested_from_afar() {
     let mut world = commerce_world();
@@ -271,8 +264,8 @@ fn a_trade_cannot_be_requested_from_afar() {
     ));
 }
 
-/// CT_0 `REQUEST_TIMEOUT`: a request left unanswered for 15 seconds stops
-/// holding its target up, and a late "yes" opens nothing.
+/// A request ends after 15 seconds. The other player can then get new ones, and a late
+/// "yes" does nothing.
 #[test]
 fn an_unanswered_trade_request_expires() {
     use crate::game_loop::commerce::trade::has_pending_trade;
@@ -299,8 +292,6 @@ fn an_unanswered_trade_request_expires() {
     ));
 }
 
-/// CT_0 `TradeDone`: a partner who walked away cancels the trade instead of
-/// confirming it, and nothing changes hands.
 #[test]
 fn a_trade_is_cancelled_when_the_partner_walked_away() {
     let mut world = commerce_world();

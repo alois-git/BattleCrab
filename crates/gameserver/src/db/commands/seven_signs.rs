@@ -2,12 +2,12 @@
 
 use super::super::{PlayerSaveData, warn_err, write_player};
 use models::entity;
-use models::sea_orm::{ActiveModelTrait, IntoActiveModel};
 use models::sea_orm::sea_query::OnConflict;
+use models::sea_orm::{ActiveModelTrait, IntoActiveModel};
 use models::sea_orm::{ColumnTrait, EntityTrait, Iterable, QueryFilter};
 use models::sea_orm::{ConnectionTrait, DatabaseConnection, DbErr, TransactionTrait};
 
-/// `SevenSigns.saveSevenSignsStatus`: the single status row.
+/// Saves the one row with the state of the competition.
 pub(super) async fn save_status(
     db: &DatabaseConnection,
     status: entity::seven_signs_status::Model,
@@ -30,8 +30,7 @@ async fn upsert_status(
     Ok(())
 }
 
-/// `setPlayerInfo`'s insert: the row of a player signing up for the first
-/// time. The only place a `seven_signs` row is created.
+/// Creates the row of a player who signs up for the first time.
 pub(super) async fn insert_player(db: &DatabaseConnection, player: entity::seven_signs::Model) {
     warn_err(
         entity::seven_signs::Entity::insert(player.into_active_model())
@@ -45,8 +44,8 @@ pub(super) async fn insert_player(db: &DatabaseConnection, player: entity::seven
     );
 }
 
-/// `SevenSigns.saveSevenSignsData`: an UPDATE of each player's row. A row
-/// that is gone (its character was deleted) stays gone.
+/// Updates the rows of the players. A row that was deleted with its character does not come
+/// back.
 pub(super) async fn save_players(
     db: &DatabaseConnection,
     players: Vec<entity::seven_signs::Model>,
@@ -66,8 +65,7 @@ pub(super) async fn save_players(
     }
 }
 
-/// `SevenSignsFestival.saveFestivalData`: each record, inserted the first
-/// time.
+/// Saves the records of the festival.
 pub(crate) async fn save_festival(
     db: &DatabaseConnection,
     rows: Vec<entity::seven_signs_festival::Model>,

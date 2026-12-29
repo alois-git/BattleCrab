@@ -1,8 +1,5 @@
-//! Abercrombie AI — CT_0 port of
-//! `dist/game/data/scripts/ai/others/Abercrombie/Abercrombie.java`.
-//!
-//! The Golden Ram mercenary captain (31555) greets by badge: a soldier's
-//! badge, a recruit's badge, or none.
+//! Abercrombie (31555), captain of the Golden Ram mercenaries, greets players by the badge
+//! they carry: a soldier's, a recruit's or none.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 

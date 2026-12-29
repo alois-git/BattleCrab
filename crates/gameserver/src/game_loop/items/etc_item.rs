@@ -19,11 +19,8 @@ use crate::network::server_packets::sm_ids;
 use crate::world::World;
 use tracing::warn;
 
-/// The `EtcItem` branch of `UseItem.runImpl` (Java:
-/// `ItemHandler.getInstance().getHandler(etcItem)`). Dispatches on
-/// `ItemTemplate.handler`; only `ExtractableItems` (pack/box items) is
-/// implemented so far. Anything else is consumed as a no-op, matching Java's
-/// "Unmanaged Item handler" branch (logged, no visible effect to the player).
+/// Uses an item that cannot be worn. The handler named in the item data decides what
+/// happens. An item with an unknown handler does nothing.
 pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     if crate::game_loop::activities::fishing::hook_lure(world, object_id, item_object_id) {
         return;
@@ -74,18 +71,14 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
             object_id,
             item_object_id,
         ),
-        // A fishing shot used by hand charges immediately (the fishing engine
-        // otherwise charges it on cast via `rechargeShots(fish=true)`).
+        // A fishing shot charges the rod at once.
         ItemHandler::FishShots => {
             let item_id = inventory::item_id_of(world, object_id, item_object_id);
             if let Some(item_id) = item_id {
                 charge_fish_shot(world, object_id, item_id);
             }
         }
-        // `SummonItems extends ItemSkillsTemplate` — the guards, then the same
-        // cast. `use_item_skills` is what parks the collar as Java's
-        // `PetItemHolder`, so the delegation is not a shortcut: it is where the
-        // summon effect gets the item it needs.
+        // The item is needed to know which pet to summon.
         ItemHandler::SummonItems => {
             if summon_item_allowed(world, client_id, object_id) {
                 use_item_skills(world, client_id, object_id, item_object_id)
@@ -114,11 +107,8 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
     }
 }
 
-/// `handlers/itemhandlers/SummonItems`' guard block, in Java's order.
-///
-/// The observer-mode and casting legs are folded into the two the port models:
-/// `all_skills_disabled` already covers Java's `isAllSkillsDisabled()`, and an
-/// in-flight cast is the `Casting` component.
+/// Whether the player may summon a pet or servitor with an item now. Tells the player if
+/// not.
 fn summon_item_allowed(world: &mut World, client_id: u32, object_id: i32) -> bool {
     use crate::network::server_packets::sm_ids;
     if !crate::game_loop::client::flood::gate(
@@ -139,8 +129,7 @@ fn summon_item_allowed(world: &mut World, client_id: u32, object_id: i32) -> boo
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::YOU_CANNOT_MOVE_WHILE_SITTING);
         return false;
     }
-    // `player.hasPet() || player.isMounted()` — one summon at a time, and a
-    // rider is already using theirs.
+    // A player can only have one pet and cannot summon one while mounted.
     let mounted = world
         .objects
         .get_component::<crate::model::Player>(&object_id)
@@ -160,17 +149,13 @@ fn summon_item_allowed(world: &mut World, client_id: u32, object_id: i32) -> boo
     true
 }
 
-/// `handlers/itemhandlers/Book` — show `data/html/help/<itemId>.htm`.
-///
-/// The book is **not** consumed, and Java answers with `ActionFailed` after the
-/// page so the client stops waiting on the use.
+/// Shows the page of a book. The book is not used up.
 fn read_book(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     let Some(item_id) = inventory::item_id_of(world, object_id, item_object_id) else {
         return;
     };
     let path = format!("{}data/html/help/{item_id}.htm", world.data.root);
-    // Java's missing-file branch says so in the window rather than staying
-    // silent, which is how a datapack gap gets noticed.
+    // Shows an error in the window, so that a missing page is noticed.
     let html = crate::data::htm_cache::read_htm_for(world, object_id, &path).unwrap_or_else(|| {
         format!("<html><body>My Text is missing:<br>data/html/help/{item_id}.htm</body></html>")
     });
@@ -178,15 +163,12 @@ fn read_book(world: &mut World, client_id: u32, object_id: i32, item_object_id: 
     helpers::send_action_failed(world, client_id);
 }
 
-/// `handlers/itemhandlers/RollingDice` — roll 1–6 and land the die in front of
-/// the roller.
+/// Rolls a die from 1 to 6 and shows it in front of the player.
 fn roll_dice(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     use crate::network::server_packets::sm_ids;
     let Some(item_id) = inventory::item_id_of(world, object_id, item_object_id) else {
         return;
     };
-    // Java's `rollDice` returns 0 when the flood protector refuses, and the
-    // caller turns that into the "try again later" message.
     if !crate::game_loop::client::flood::gate(
         world,
         client_id,
@@ -199,11 +181,9 @@ fn roll_dice(world: &mut World, client_id: u32, object_id: i32, item_object_id: 
         );
         return;
     }
-    // `Rnd.get(1, 6)`.
     let number = world.roll(6) + 1;
 
-    // "Retail dice position land calculation": 40 units along the heading,
-    // then geo-validated so the die cannot land through a wall.
+    // The die lies 40 units in front of the player, but not behind a wall.
     let Some(pos) = maybe_position(world, object_id) else {
         return;
     };
@@ -221,8 +201,8 @@ fn roll_dice(world: &mut World, client_id: u32, object_id: i32, item_object_id: 
         &server_packets::dice(object_id, item_id, number, dx, dy, dz),
     );
 
-    // The result line: always to the roller; also to everyone nearby in a peace
-    // zone, or to the party outside one (Java's own `TODO: Verify this!`).
+    // The result is shown to the roller, and also to everyone nearby in a peace zone or to
+    // the party elsewhere.
     let name = helpers::player_name(world, object_id).unwrap_or_default();
     let sm = server_packets::system_message_with(
         sm_ids::S1_HAS_ROLLED_S2,
@@ -243,12 +223,8 @@ fn roll_dice(world: &mut World, client_id: u32, object_id: i32, item_object_id: 
     }
 }
 
-/// `handlers/itemhandlers/PetFood`'s **player** branch: a mounted rider eating
-/// the food their mount takes.
-///
-/// The pet-eats-from-its-own-bag branch is a different packet entirely
-/// (`RequestPetUseItem` → `servitor::handle_pet_use_item`), which was ported
-/// with G29; only this half was missing.
+/// A rider eats the food of the mount, which feeds the mount. Pets eat through
+/// `servitor::handle_pet_use_item`.
 fn feed_mount(world: &mut World, _client_id: u32, object_id: i32, item_object_id: i32) {
     use crate::network::server_packets::sm_ids;
     let Some(item_id) = inventory::item_id_of(world, object_id, item_object_id) else {
@@ -267,7 +243,6 @@ fn feed_mount(world: &mut World, _client_id: u32, object_id: i32, item_object_id
             .get(mount_npc_id)
             .is_some_and(|t| t.food_item_id == item_id);
     if !eats {
-        // Java's fall-through for every other case, mount or not.
         helpers::send_sm_to_player(
             world,
             object_id,
@@ -276,7 +251,6 @@ fn feed_mount(world: &mut World, _client_id: u32, object_id: i32, item_object_id
         );
         return;
     }
-    // `player.destroyItem("Consume", objectId, 1, null, false)`.
     let changes = destroy_item_by_id(world, object_id, item_id, 1);
     if changes.is_empty() {
         return;
@@ -289,35 +263,14 @@ fn feed_mount(world: &mut World, _client_id: u32, object_id: i32, item_object_id
     }
 }
 
-/// Port of `handlers/itemhandlers/ItemSkillsTemplate.useItem` (potions, buff
-/// scrolls, escape scrolls, …). Each of the item's `<skills>` entries takes
-/// one of Java's two branches:
+/// Uses an item that works through its skills, such as a potion or a scroll.
 ///
-/// * **instant** (`SkillCaster.triggerCast`) when the skill is
-///   `withoutAction` or the item carries `immediate_effect`/
-///   `ex_immediate_effect` — the effects land at once, no cast bar. This is
-///   the potion/herb/capsule path.
-/// * **cast** (`playable.useMagic(itemSkill, item, …)`) otherwise — a real
-///   cast bar of the skill's own `hitTime`, interruptible by damage. This is
-///   the scroll path: a Scroll of Escape (736 → 2013) casts for 20 s, a
-///   Scroll: Might (3933 → 2057) for 4 s.
+/// - A potion or herb works at once, even during a cast.
+/// - A scroll is cast like a skill and can be interrupted. A Scroll of Escape takes 20
+///   seconds.
 ///
-/// The item is taken once, by its skill or by the handler (see
-/// [`handler_takes_item`]). It is taken when the branch *starts*, so a scroll is
-/// spent even if the cast is interrupted.
-///
-/// `<cond>` gating is **not** a narrowing any more: `UseItem` runs
-/// `ItemTemplate.checkCondition` (`items::conditions`) before it reaches this
-/// dispatch, which is exactly where Java's `UseItem` runs it — so an etc item
-/// whose conditions fail never gets here. Java's pet and Olympiad legs are not
-/// narrowings either — both subsystems landed (G29, G25) — but this path has
-/// never routed to them; wiring them is the open half, not their absence.
-/// A timed item skill that loses the race against a running cast is queued as
-/// `QueuedAction::UseItem` and replayed when the cast ends — the port's
-/// equivalent of Java's `_queuedSkill` (an immediate-effect item, a potion,
-/// never raced: its branch bypasses `Casting` entirely).
-/// Sows a seed on the targeted monster. The seed belongs to the cast, so two
-/// players can sow the same monster at the same time.
+/// The item is used up at the start, so an interrupted scroll is lost. If the player is
+/// already casting, a scroll waits until that cast is over.
 fn use_seed_item(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     if !world.cfg.general.allow_manor {
         return;
@@ -362,8 +315,7 @@ fn sowable_target(world: &World, object_id: i32, seed_id: i32) -> Result<i32, i1
     Ok(target)
 }
 
-/// `handlers/itemhandlers/Harvester`: harvests the targeted corpse. The
-/// `Harvesting` effect decides who gets the crop.
+/// Harvests the targeted corpse. The effect of the skill decides who gets the crop.
 fn use_harvester(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     if !world.cfg.general.allow_manor {
         return;
@@ -383,8 +335,7 @@ fn use_harvester(world: &mut World, client_id: u32, object_id: i32, item_object_
     }
 }
 
-/// `handlers/itemhandlers/BeastSpice`: feeds the targeted beast. The cast
-/// itself uses up the spice (`start_casting`).
+/// Feeds the targeted beast. The cast uses up the spice.
 fn use_beast_spice(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     let feedable_beast =
         crate::game_loop::combat::target::current(world, object_id).filter(|&oid| {
@@ -427,9 +378,8 @@ fn cast_item_skills_on(
     }
 }
 
-/// Drink/consume one carried item by object id, on the player's own behalf —
-/// the auto-potion loop's entry into the ordinary item-skill path, so the cast,
-/// the cooldown and the consumption are identical to using it by hand.
+/// Uses an item for the player, exactly as if the player had clicked it. Called by the
+/// automatic use of potions.
 pub(crate) fn use_item_by_object_id(world: &mut World, player_oid: i32, item_object_id: i32) {
     let Some(client_id) = helpers::client_for_player(world, player_oid) else {
         return;
@@ -467,10 +417,8 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
     if item_skills.is_empty() {
         return;
     }
-    // Java's `SummonItems` handler attaches a `PetItemHolder` to the player
-    // before casting, because the `SummonPet` effect never receives the item.
-    // Park the collar's object id the same way; the effect *takes* it, so an
-    // unused one cannot linger into an unrelated cast.
+    // The effect that summons the pet does not get the item, so its object id is kept here
+    // until the effect takes it.
     {
         let is_collar = inventory::item_id_of(world, object_id, item_object_id)
             .is_some_and(|item_id| world.data.pet_data.is_pet_collar(item_id));
@@ -537,10 +485,7 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
             set_item_skill_reuse(world, object_id, &skill);
         } else {
             if world.objects.has_component::<Casting>(&object_id) {
-                // Java's `useMagic` queues the skill that loses this race
-                // (`Player._queuedSkill`); the port queues the *item use* and
-                // replays it when the running cast ends — same observable,
-                // and the consume happens on the replay's own branch.
+                // The item is used again when the running cast ends.
                 world.objects.add_components(
                     &object_id,
                     crate::model::components::combat::QueuedAction::UseItem { item_object_id },
@@ -565,8 +510,7 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
     }
 }
 
-/// `ItemSkillsTemplate.checkConsume`: whether using the item takes it here. When
-/// its skill uses up an item, the skill takes it instead (`take_skill_reagent`).
+/// Whether using the item takes it here. If its skill uses up an item, the skill does that.
 fn handler_takes_item(
     default_action: crate::data::item_data::kinds::ActionType,
     skill_uses_up_an_item: bool,
@@ -580,8 +524,7 @@ fn handler_takes_item(
         && immediate_effect
 }
 
-/// Destroys one unit of a used etc item and notifies the client — the
-/// consume tail shared by `ExtractableItems` and `ItemSkills`.
+/// Takes one of a used item and tells the client.
 pub(crate) fn destroy_used_item(world: &mut World, object_id: i32, item_object_id: i32) {
     let Some(destroyed) = ({
         let Some(inventory) = world.objects.get_component_mut::<Inventory>(&object_id) else {
@@ -596,16 +539,9 @@ pub(crate) fn destroy_used_item(world: &mut World, object_id: i32, item_object_i
     inventory::send_inventory_update(world, object_id, vec![destroyed]);
 }
 
-/// Port of `handlers/itemhandlers/ExtractableItems.useItem`: destroys the
-/// used item, then rolls its `<capsuled_items>` list and grants what hits.
-/// `extractableCountMin == 0` (every currently-loaded pack/box item) takes a
-/// single pass over the list; `> 0` re-rolls the whole list until at least
-/// that many entries have been granted, mirroring Java's `while` loop (used
-/// by "pick one of N" reward boxes) — capped at a generous iteration count
-/// so a misconfigured item (chances that can never sum to the minimum)
-/// can't hang the single-threaded game loop the way it could a Java
-/// per-client thread. Per-entry enchant rolls are skipped (later milestone;
-/// nothing currently loaded needs them).
+/// Opens a box: destroys it and gives what its list yields. With `extractableCountMin`
+/// above 0 the list is rolled again until that many items have come out. The number of
+/// tries is limited, so a box with wrong data cannot block the server.
 fn extract_item(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     let (capsules, count_min, count_max) = {
         let Some(inventory) = world.objects.get_component::<Inventory>(&object_id) else {
@@ -627,13 +563,7 @@ fn extract_item(world: &mut World, client_id: u32, object_id: i32, item_object_i
         return;
     }
 
-    // Port of `Player.isInventoryUnder80(false)`, the gate
-    // `ExtractableItems.useItem` checks before touching the item: refuse
-    // (leaving the box and inventory untouched) if the bag is already too
-    // full for the reward roll to have anywhere to go.
-    // The canonical `Player.isInventoryUnder80` — the hand-rolled copy this
-    // replaces read the plain race cap, dropping the GM cap and the
-    // `EnlargeSlot` passive bonus `weight::inventory_limit` folds in.
+    // A box needs some free room in the bag. Otherwise it stays closed.
     if !crate::game_loop::stats::weight::is_inventory_under_80(world, object_id) {
         helpers::send_to_client(
             world,

@@ -1,5 +1,4 @@
-//! Gatekeeper's Offering (277) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00277_GatekeepersOffering/Q00277_GatekeepersOffering.java`.
+//! Quest 277: Gatekeeper's Offering.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -8,7 +7,7 @@ use crate::model::quest::state;
 const TAMIL: i32 = 30576;
 // Monster
 const GRAYSTONE_GOLEM: i32 = 20333;
-// Item (CT_0 does not register it as a quest item)
+// Not registered as a quest item
 const STARSTONE: i32 = 1572;
 // Reward
 const GATEKEEPER_CHARM: i32 = 1658;
@@ -50,7 +49,11 @@ impl QuestScript for Q00277GatekeepersOffering {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        if ctx.has_qs() && event == "30576-03.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
+        if ctx.has_qs()
+            && event == "30576-03.htm"
+            && ctx.is_created()
+            && ctx.player_level() >= MIN_LEVEL
+        {
             ctx.start_quest();
         }
         Some(event.to_string())
@@ -61,7 +64,12 @@ impl QuestScript for Q00277GatekeepersOffering {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30576-01.htm" } else { "30576-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30576-01.htm"
+                } else {
+                    "30576-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 if ctx.is_cond(1) {

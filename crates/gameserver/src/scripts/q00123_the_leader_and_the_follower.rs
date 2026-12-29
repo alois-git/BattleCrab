@@ -1,8 +1,7 @@
-//! The Leader and the Follower (123) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00123_TheLeaderAndTheFollower/Q00123_TheLeaderAndTheFollower.java`.
+//! Quest 123: The Leader and the Follower.
 //!
-//! An academy quest: the apprentice collects, the sponsor pays the crystals
-//! (the `sponsor` link the quest chooser adds when the apprentice is online).
+//! An academy quest. The apprentice collects the items, and the sponsor pays the crystals.
+//! The sponsor gets a link for this while the apprentice is online.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -31,7 +30,6 @@ const PICOT_ARANEID: i32 = 27322;
 const MIN_LEVEL: i32 = 19;
 const CRYSTAL_COUNT_1: i64 = 922;
 const CRYSTAL_COUNT_2: i64 = 771;
-/// `Q00118_ToLeadAndBeLed.class.getSimpleName()`.
 const Q118: &str = "Q00118_ToLeadAndBeLed";
 
 pub struct Q00123TheLeaderAndTheFollower;

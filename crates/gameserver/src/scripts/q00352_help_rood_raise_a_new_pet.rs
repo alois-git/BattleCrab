@@ -1,5 +1,4 @@
-//! Help Rood Raise A New Pet! (352) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00352_HelpRoodRaiseANewPet/Q00352_HelpRoodRaiseANewPet.java`.
+//! Quest 352: Help Rood Raise A New Pet!
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -68,7 +67,12 @@ impl QuestScript for Q00352HelpRoodRaiseANewPet {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "31067-00.htm" } else { "31067-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31067-00.htm"
+                } else {
+                    "31067-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let eggs1 = ctx.quest_items_count(LIENRIK_EGG_1);
@@ -101,7 +105,11 @@ impl QuestScript for Q00352HelpRoodRaiseANewPet {
             return;
         }
         let random = ctx.roll(100);
-        let chance = if matches!(ctx.npc_id, LIENRIK | LIENRIK_2) { 44 } else { 58 };
+        let chance = if matches!(ctx.npc_id, LIENRIK | LIENRIK_2) {
+            44
+        } else {
+            58
+        };
         if random < chance {
             ctx.give_items(LIENRIK_EGG_1, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

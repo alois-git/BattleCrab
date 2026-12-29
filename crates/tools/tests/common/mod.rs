@@ -1,16 +1,11 @@
-//! The raw-XML scan both census tests measure the datapack with.
-//!
-//! Reachability is deliberately read off the XML rather than through the ported
-//! loaders: a text scan answers "does the dist reference this skill id
-//! anywhere", which is the honest denominator, where going through
-//! `SkillTreeData`/`NpcData` would measure the port's own coverage of *those*
-//! files instead.
+//! Finds skill ids in the server's XML files as plain text. The tests do not use the
+//! server's own loaders here, because a mistake in those could hide a skill.
 
 use std::collections::BTreeSet;
 
 pub const DIST: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist/game/");
 
-/// Every `needle`-prefixed integer in the file (`skillId="123"` →  123).
+/// All numbers that follow `needle` in the file, such as 123 in `skillId="123"`.
 pub fn ids_in(text: &str, needle: &str, out: &mut BTreeSet<i32>) {
     let mut rest = text;
     while let Some(at) = rest.find(needle) {
@@ -46,9 +41,7 @@ pub fn scan(dir: &str, recursive: bool, needles: &[&str], out: &mut BTreeSet<i32
     }
 }
 
-/// Skill ids a player can learn — `data/skillTrees/**`. The denominator that
-/// matters: rank by *learnable* usage, never by raw instance count (`StatUp` is
-/// 465 skills and 9 learnable ones).
+/// The ids of all skills that a player can learn (`data/skillTrees/**`).
 pub fn learnable() -> BTreeSet<i32> {
     let mut out = BTreeSet::new();
     scan(

@@ -1,13 +1,5 @@
-//! `NPC.ini`'s last unread keys (row 14).
-//!
-//! Thirteen keys were parsed and five of them wired to a consumer that already
-//! existed (`AltAttackableNpcs` came later — its tests live with the forced
-//! attack in `combat_tests::attack`). These tests hold the five to Java's
-//! behaviour, and the config test at the bottom holds the parse itself to the
-//! shipped file — the seven inert
-//! ones have no observable behaviour to pin at their shipped values (see the
-//! field docs in [`crate::config::npc`]), so what matters for them is that the
-//! numbers are read correctly.
+//! The settings of `NPC.ini`: how they change the game, and that they are read correctly
+//! from the file.
 
 use super::*;
 use crate::config::npc::NpcConfig;
@@ -58,8 +50,6 @@ fn a_spoiled_corpse_outlives_a_plain_one_by_the_configured_extension() {
     );
 }
 
-/// A seeded corpse takes the same extension — Java's guard is
-/// `isSpoiled() || isSeeded()`, not spoil alone.
 #[test]
 fn a_seeded_corpse_takes_the_same_extension_as_a_spoiled_one() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -87,12 +77,8 @@ fn a_seeded_corpse_takes_the_same_extension_as_a_spoiled_one() {
     );
 }
 
-/// `ConditionPlayerCanSweep`'s third gate:
-/// `!attackable.isOldCorpse(sweeper, CORPSE_CONSUME_SKILL_ALLOWED_TIME_BEFORE_DECAY)`.
-/// A corpse with more than 2 s left sweeps; the same corpse with less than 2 s
-/// left is refused with "the corpse is too old", *after* the spoiler-owner
-/// check has already passed — so this is the gate under test and not one of
-/// the two before it.
+/// A corpse cannot be swept in its last 2 seconds. The check for who spoiled it comes first
+/// and passes here.
 #[test]
 fn a_corpse_about_to_decay_is_too_old_to_sweep() {
     use crate::model::skill::Skill;
@@ -100,8 +86,7 @@ fn a_corpse_about_to_decay_is_too_old_to_sweep() {
     use crate::model::skill::target::TargetType;
     use crate::network::server_packets::sm_ids;
 
-    // `None` = no decay scheduled at all, which Java answers with
-    // `Long.MAX_VALUE` remaining.
+    // `None` means that the corpse has no decay time at all.
     let attempt = |ticks_left: Option<u64>| {
         let (mut world, _db_rx, _link_rx) = combat_test_world();
         let _rx = ingame_caster(&mut world, 1, 3001, 0, 0);
@@ -157,19 +142,14 @@ fn a_corpse_about_to_decay_is_too_old_to_sweep() {
         Err(sm_ids::THE_CORPSE_IS_TOO_OLD_THE_SKILL_CANNOT_BE_USED),
         "a corpse inside CorpseConsumeSkillAllowedTimeBeforeDecay is refused"
     );
-    // No decay scheduled: `getRemainingTime` is `Long.MAX_VALUE`, so the gate
-    // must let it through rather than reading the sentinel as "0 ms left".
     assert!(
         attempt(None).is_ok(),
         "a corpse with no decay scheduled is never too old"
     );
 }
 
-/// `MaximumSlotsForPet` is `Config.INVENTORY_MAXIMUM_PET`, the pet bag's slot
-/// count — it used to be a `const` in `servitor::pet`. The bag must actually
-/// stop taking *non-stackable* items at the configured number, and a stackable
-/// the bag already holds must still go in past the limit (Java's
-/// `Inventory.validateCapacity` counts slots, not items).
+/// `MaximumSlotsForPet` counts slots. A stackable item that the pet already carries still
+/// fits in a full bag.
 #[test]
 fn the_pet_bag_stops_at_the_configured_slot_count() {
     use crate::game_loop::servitor::pet::pet_inventory_has_room;
@@ -225,9 +205,7 @@ fn the_pet_bag_stops_at_the_configured_slot_count() {
     );
 }
 
-/// `P|MAttackFinalizer` and `P|MDefenseFinalizer`'s `if (creature.isRaid())`
-/// pass. At the dist's 100 (÷100 = ×1.0) it changes nothing, which is exactly
-/// why it needs a test: the raw `100` must not reach the multiplier.
+/// The setting is a percentage: 100 means ×1.0.
 #[test]
 fn raid_multipliers_scale_only_raids_and_are_neutral_at_the_shipped_value() {
     let (world, _db_rx, _link_rx) = combat_test_world();
@@ -276,9 +254,6 @@ fn raid_multipliers_scale_only_raids_and_are_neutral_at_the_shipped_value() {
     assert_eq!(ratio(boosted_raid.m_def, shipped_raid.m_def), 5, "m.def ×5");
 }
 
-/// `NpcStatMods::of` composes the two guards independently: a champion raid
-/// takes both multipliers, matching Java's two separate `if`s in
-/// `PAttackFinalizer`.
 #[test]
 fn champion_and_raid_multipliers_compose() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -295,10 +270,7 @@ fn champion_and_raid_multipliers_compose() {
     assert_eq!(raid_only.atk, 1.0);
 }
 
-/// The parse itself, against the shipped file. `NpcConfig::default()` is
-/// Java's fallbacks rather than the dist's values (`AnnounceMammonSpawn`
-/// already differs), so this pins the thirteen new keys by name instead of
-/// comparing whole structs.
+/// The defaults in the code differ from our config file, so each key is checked by name.
 #[test]
 fn the_thirteen_npc_keys_parse_to_the_shipped_values() {
     let c = NpcConfig::load_from(crate::data::DIST_GAME);
@@ -308,7 +280,7 @@ fn the_thirteen_npc_keys_parse_to_the_shipped_values() {
         c.corpse_consume_skill_allowed_time_before_decay, 2000,
         "CorpseConsumeSkillAllowedTimeBeforeDecay"
     );
-    // The four stat multipliers ship as `100` and Java divides by 100.
+    // The file has 100, which is divided by 100.
     assert_eq!(c.raid_p_atk_multiplier, 1.0, "RaidPAttackMultiplier");
     assert_eq!(c.raid_m_atk_multiplier, 1.0, "RaidMAttackMultiplier");
     assert_eq!(c.raid_m_def_multiplier, 1.0, "RaidMDefenceMultiplier");

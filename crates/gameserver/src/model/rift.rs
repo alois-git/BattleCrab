@@ -1,7 +1,6 @@
-//! The Dimensional Rift (CT_0 `DimensionalRiftManager`, `DimensionalRift`
-//! and `DimensionalRiftRoom`): six areas of nine rooms beside a waiting room.
-//! A party pays Dimensional Fragments to enter an area and is moved from room
-//! to room until its jumps are used up.
+//! The Dimensional Rift: six areas of nine rooms beside a waiting room. A party pays
+//! Dimensional Fragments to enter an area and is moved from room to room until its jumps
+//! are used up.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -13,8 +12,7 @@ pub const WHOLE_RIFT: u8 = 1;
 /// Dimensional Fragment, the entry fee.
 pub const DIMENSIONAL_FRAGMENT: i32 = 7079;
 
-/// A `dimensional_rift` row: one room's bounds, where a party lands in it,
-/// and the monsters it holds.
+/// A room: its bounds, where the party arrives, and its monsters.
 #[derive(Debug, Clone)]
 pub struct RiftRoom {
     pub area: u8,
@@ -34,8 +32,7 @@ pub struct RiftRoom {
 }
 
 impl RiftRoom {
-    /// CT_0 `checkIfInZone`: the room's rectangle as a `java.awt.Polygon`,
-    /// which holds its left and top edges but not its right and bottom ones.
+    /// The left and top edges belong to the room, the right and bottom ones do not.
     pub fn contains(&self, x: i32, y: i32, z: i32) -> bool {
         (self.x_min..self.x_max).contains(&x)
             && (self.y_min..self.y_max).contains(&y)
@@ -43,8 +40,7 @@ impl RiftRoom {
     }
 }
 
-/// A monster spot of a room (one CT_0 `Spawn` of amount 1). The place is
-/// drawn once, at load.
+/// Where a monster of the room appears. The place is chosen once, when the server starts.
 #[derive(Debug, Clone)]
 pub struct RoomSpawn {
     pub npc_id: i32,
@@ -55,7 +51,7 @@ pub struct RoomSpawn {
     pub oid: Option<i32>,
 }
 
-/// One party's passage through the rift (CT_0 `DimensionalRift`).
+/// A party on its way through the rift.
 #[derive(Debug, Clone, Default)]
 pub struct RiftRun {
     pub area: u8,
@@ -66,7 +62,7 @@ pub struct RiftRun {
     pub jumps: u8,
     /// Members who died in the rift and were not revived inside it.
     pub dead_members: BTreeSet<i32>,
-    /// CT_0 `isBossRoom`: set on each jump, never for the first room.
+    /// The boss room is chosen at each jump and is never the first room.
     pub in_boss_room: bool,
     /// The pending spawn timer's generation; an older one lapses.
     pub spawn_generation: u32,
@@ -74,8 +70,7 @@ pub struct RiftRun {
     pub jump_generation: u32,
 }
 
-/// The rift's timers (CT_0 `DimensionalRift`'s spawn timer, teleporter timer
-/// and earthquake task).
+/// The timers of the rift.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RiftTimer {
     /// The monsters of this room appear.

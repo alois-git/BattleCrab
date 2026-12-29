@@ -23,8 +23,7 @@ fn a_servitor_without_upkeep_is_never_charged() {
     assert_eq!(servitor_of(&world, OWNER), Some(oid));
 }
 
-/// A pet charges from its **owner's** Beast shots, spending the count its
-/// level demands.
+/// The number of shots depends on the level of the pet.
 #[test]
 fn a_pet_charges_shots_from_its_owner() {
     let (mut world, _db, _l) = servitor_world();
@@ -106,7 +105,7 @@ fn toggle_is_on(world: &World, item_id: i32) -> bool {
         .is_some_and(|p| p.auto_shots.contains(&item_id))
 }
 
-/// The `(item_id, enable)` of every CT_0 `ExAutoSoulShot` in `packets`.
+/// The `(item id, on or off)` of every `ExAutoSoulShot`.
 fn auto_shot_echoes(packets: &[Vec<u8>]) -> Vec<(i32, i32)> {
     packets
         .iter()
@@ -125,10 +124,8 @@ fn auto_shot_echoes(packets: &[Vec<u8>]) -> Vec<(i32, i32)> {
         .collect()
 }
 
-/// **A stack too thin for one swing retires the toggle.** Java's Beast handler
-/// fails `destroyItemWithoutTrace` and falls into `disableAutoShot`; without it
-/// the shot bar stays lit over a pet that silently stopped using shots, and
-/// every swing re-walks a list it can never satisfy.
+/// With too few shots for one hit, automatic use is switched off. Otherwise the client
+/// would keep showing it as active.
 #[test]
 fn a_partial_soulshot_stack_retires_the_toggle() {
     let (mut world, _db, _l) = servitor_world();
@@ -235,10 +232,6 @@ fn without_the_toggle_a_pet_charges_nothing() {
     assert_eq!(owner_shot_count(&world), 10, "untouched");
 }
 
-// ---------------------------------------------------------------------------
-// SUMMON target type (slice 19)
-// ---------------------------------------------------------------------------
-
 const BEAST_SPIRITSHOT: i32 = 6646;
 
 fn register_beast_spiritshot(world: &mut World) {
@@ -291,10 +284,8 @@ fn a_pet_charges_spiritshots_from_its_owner() {
     );
 }
 
-/// The charge is spent by the **cast**, not a swing — and it raises the
-/// summon's magic damage while it lasts. CT_0 `calcMagicDam` doubles the mAtk
-/// *under the square root*, so the hit grows by √2 (less the ±random spread
-/// between the two casts).
+/// The cast uses up the shot. It doubles M. Atk. under a square root, so the damage grows
+/// by √2, apart from the random spread.
 #[test]
 fn a_spiritshot_doubles_a_summons_magic_damage() {
     let damage_with = |charged: bool| {
@@ -385,10 +376,6 @@ fn a_physical_skill_does_not_spend_a_spiritshot() {
     );
 }
 
-/// **The spiritshot path retires the toggle exactly like the soulshot one.**
-/// It used to do neither prune, so a summoner who ran dry kept a lit Beast
-/// Spiritshot toggle over a servitor that had quietly stopped using shots —
-/// forever, since nothing else on the summon path ever cleared it.
 #[test]
 fn a_partial_spiritshot_stack_retires_the_toggle() {
     let (mut world, _db, _l) = servitor_world();
@@ -424,8 +411,6 @@ fn a_partial_spiritshot_stack_retires_the_toggle() {
     ));
 }
 
-/// An empty bag retires the spiritshot toggle too — Java's
-/// `Summon.rechargeShots` prunes any auto-shot entry whose item is gone.
 #[test]
 fn an_exhausted_spiritshot_stack_retires_the_toggle() {
     let (mut world, _db, _l) = servitor_world();
@@ -484,10 +469,6 @@ fn retiring_one_shot_kind_leaves_the_other_armed() {
 
 // ---------------------------------------------------------------------------
 // Community-board "Pet" buffer (applies a scheme to the summon)
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Beast shots used by hand (CT_0 `BeastSoulShot`, `BeastSpiritShot`)
 // ---------------------------------------------------------------------------
 
 const BLESSED_BEAST_SPIRITSHOT: i32 = 6647;
@@ -612,8 +593,8 @@ fn switching_on_blessed_beast_spiritshots_charges_a_blessed_shot() {
     assert_eq!(owned(&world, BLESSED_BEAST_SPIRITSHOT), 8);
 }
 
-/// CT_0 `calcMagicDam` multiplies M. Atk. by 4 for a blessed shot and by 2 for a
-/// normal one, under a square root: a blessed one hits √2 times harder.
+/// A blessed shot multiplies M. Atk. by 4 and a normal one by 2, under a square root. The
+/// blessed one therefore does √2 times the damage.
 #[test]
 fn a_blessed_beast_spiritshot_hits_harder_and_is_used_up_first() {
     use model::components::combat::ChargedShots;

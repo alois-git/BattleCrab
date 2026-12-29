@@ -1,7 +1,5 @@
-//! Moderation & session commands — disconnects (`//kick`,
-//! `//character_disconnect`), broadcasts (`//announce`, `//gmchat`), access-level
-//! management (`//changelvl`, `//gm`), targeting (`//target`), and
-//! `//serverinfo`.
+//! Commands to keep order: kicking, bans and jail, access levels, announcements, petitions,
+//! and searching for players by IP.
 
 use crate::game_loop::helpers::player_name_or_empty;
 use crate::game_loop::helpers::{disconnect_player, nth_arg};
@@ -12,8 +10,7 @@ use crate::world::World;
 
 use super::{find_online_player, send_message};
 
-/// `AdminKick`'s `//kick <name>` (or the targeted player) — the clean logout
-/// teardown: persist, despawn, and drop the session (Java `Disconnection.of`).
+/// `//kick <name>`, or the target: logs the player out, with everything saved.
 pub(super) fn admin_kick(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let target = match args.first() {
         Some(name) => find_online_player(world, name),
@@ -26,8 +23,7 @@ pub(super) fn admin_kick(world: &mut World, client_id: u32, object_id: i32, args
     disconnect_player(world, target);
 }
 
-/// `AdminDisconnect`'s `//character_disconnect` — disconnect the targeted
-/// player.
+/// `//character_disconnect`: disconnects the target.
 pub(super) fn admin_character_disconnect(world: &mut World, client_id: u32, object_id: i32) {
     let Some(target) = target::current_player(world, object_id) else {
         send_message(world, client_id, "Select a player first.");
@@ -36,10 +32,7 @@ pub(super) fn admin_character_disconnect(world: &mut World, client_id: u32, obje
     disconnect_player(world, target);
 }
 
-/// `AdminAnnouncements`'s `//announce <message>` — broadcast to every online
-/// player. Java sends a `ChatType.ANNOUNCEMENT` `CreatureSay`; we send it as a
-/// system-message text line (documented simplification — the announce chat
-/// type isn't wired yet).
+/// `//announce <message>`: sends a text to every player online.
 pub(super) fn admin_announce(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     if args.is_empty() {
         send_message(world, client_id, "Usage: //announce <message>");
@@ -54,8 +47,7 @@ pub(super) fn admin_announce(world: &mut World, client_id: u32, object_id: i32, 
     world.broadcast_to_all_online(&packet);
 }
 
-/// `AdminGmChat`'s `//gmchat <message>` — broadcast to every online GM
-/// (`AdminData.broadcastToGMs`, `ChatType.ALLIANCE`).
+/// `//gmchat <message>`: writes to all GMs online.
 pub(super) fn admin_gmchat(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     if args.is_empty() {
         send_message(world, client_id, "Usage: //gmchat <message>");
@@ -69,7 +61,7 @@ pub(super) fn admin_gmchat(world: &mut World, client_id: u32, object_id: i32, ar
     else {
         return;
     };
-    // Java passes a null sender (object id 0); the name carries the display.
+    // The object id is 0, because only the name is shown.
     let say = server_packets::creature_say(0, crate::enums::ChatType::Alliance, &name, &text);
     for cs in world.clients.values() {
         if let ClientSession::InGame(s) = cs
@@ -83,11 +75,9 @@ pub(super) fn admin_gmchat(world: &mut World, client_id: u32, object_id: i32, ar
     }
 }
 
-/// `AdminChangeAccessLevel`'s `//changelvl <level>` (target/self) or
-/// `//changelvl <name> <level>` — set a character's GM access level. The
-/// change is applied in memory (colors + is_gm) and persisted immediately (Java
-/// `setAccessLevel(updateInDb=true)`). This sets the *character* access level;
-/// the login-server account-level relay is `//login_ban` (G31 slice 4).
+/// `//changelvl <level>` for the target or the GM, and `//changelvl <name> <level>`: sets
+/// the access level of a character and stores it. The one of an account is set with
+/// `//login_ban`.
 pub(super) fn admin_changelvl(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let (target, level) = match args {
         [level_str] => {
@@ -122,7 +112,7 @@ pub(super) fn admin_changelvl(world: &mut World, client_id: u32, object_id: i32,
             return;
         }
     };
-    // Java `AdminData.getAccessLevel(level) != null` — the tier must exist.
+    // The access level must exist.
     if world.data.admin.access_level(level).level != level {
         send_message(
             world,
@@ -135,15 +125,14 @@ pub(super) fn admin_changelvl(world: &mut World, client_id: u32, object_id: i32,
     send_message(world, client_id, &format!("Access level set to {level}."));
 }
 
-/// `AdminGm`'s `//gm` — deactivate the caller's own GM access for this session
-/// (Java `setAccessLevel(0, broadcast=true, updateInDb=false)`), not persisted.
+/// `//gm`: gives up the GM rights until the next login.
 pub(super) fn admin_gm(world: &mut World, client_id: u32, object_id: i32) {
     set_access(world, object_id, 0, false);
     send_message(world, client_id, "GM access deactivated for this session.");
 }
 
-/// Apply an access-level change: level + name/title colors in memory, an
-/// optional immediate DB persist, and a UserInfo rebroadcast (colors changed).
+/// Changes the access level and the colors that belong to it. `persist` also saves it at
+/// once.
 fn set_access(world: &mut World, target: i32, level: i32, persist: bool) {
     let (name_color, title_color) = {
         let al = world.data.admin.access_level(level);
@@ -170,8 +159,7 @@ fn set_access(world: &mut World, target: i32, level: i32, persist: bool) {
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
 }
 
-/// `AdminTarget`'s `//target <name>` — select a player by name (reuses the
-/// normal targeting flow, including its Z-distance guard).
+/// `//target <name>`: selects a player by name.
 pub(super) fn admin_target(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(name) = args.first() else {
         send_message(world, client_id, "Usage: //target <player name>");
@@ -184,10 +172,8 @@ pub(super) fn admin_target(world: &mut World, client_id: u32, object_id: i32, ar
     super::target::set_target(world, client_id, object_id, Some(target));
 }
 
-/// `AdminPunishment`'s `//jail <name> [minutes]` — jail an online player
-/// (Java's `admin_jail` fixes CHARACTER/JAIL; the optional minutes come from the
-/// underlying `admin_punishment_add`, `0`/omitted = forever). The character's
-/// object id is the punishment key, so it survives relog.
+/// `//jail <name> [minutes]`: puts a player who is online into jail. Without minutes it is
+/// for ever.
 pub(super) fn admin_jail(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(name) = args.first() else {
         send_message(world, client_id, "Usage: //jail <player name> [minutes]");
@@ -225,7 +211,7 @@ pub(super) fn admin_jail(world: &mut World, client_id: u32, object_id: i32, args
     }
 }
 
-/// `AdminPunishment`'s `//unjail <name>` — release a jailed player.
+/// `//unjail <name>`: lets a player out of jail.
 pub(super) fn admin_unjail(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(name) = args.first() else {
         send_message(world, client_id, "Usage: //unjail <player name>");
@@ -246,12 +232,9 @@ pub(super) fn admin_unjail(world: &mut World, client_id: u32, args: &[&str]) {
     }
 }
 
-// --- Ban / chat-ban / party-ban (Java `AdminPunishment`, G31 slice 2) --------
-
 use crate::game_loop::combat::target;
 use crate::model::punishment::{PunishmentAffect, PunishmentType};
 
-/// The GM's display name for the `punishedBy` field.
 fn gm_name(world: &World, object_id: i32) -> String {
     world
         .objects
@@ -260,16 +243,14 @@ fn gm_name(world: &World, object_id: i32) -> String {
         .unwrap_or_else(|| "System".to_string())
 }
 
-/// Resolve a character target for the un-ban commands: an online player by name,
-/// else a raw numeric char id — so a kicked/offline ban can still be lifted
-/// (this port has no offline name→id table like Java's `CharInfoTable`).
+/// An online player by name, or a character id. A character who is offline can only be
+/// found by the id.
 fn resolve_char(world: &World, arg: &str) -> Option<i32> {
     find_online_player(world, arg).or_else(|| arg.parse::<i32>().ok())
 }
 
-/// The stored key of a punishment: CHARACTER keys go by char id (Java
-/// `findCharId` swap), every other affect keys on the raw string. `None` means
-/// the character name/id did not resolve.
+/// What a punishment is stored under: the character id, or the text itself for an account
+/// or an IP. `None` if there is no such character.
 fn punishment_key(world: &World, key: &str, affect: PunishmentAffect) -> Option<String> {
     if affect == PunishmentAffect::Character {
         resolve_char(world, key).map(|id| id.to_string())
@@ -278,7 +259,6 @@ fn punishment_key(world: &World, key: &str, affect: PunishmentAffect) -> Option<
     }
 }
 
-/// Shared body for `//ban` / `//chatban` / `//partyban` on an online character.
 fn char_punish(
     world: &mut World,
     client_id: u32,
@@ -325,7 +305,6 @@ fn char_punish(
     }
 }
 
-/// Shared body for `//unban` / `//chatunban` / `//partyunban`.
 fn char_unpunish(
     world: &mut World,
     client_id: u32,
@@ -362,8 +341,8 @@ fn char_unpunish(
     }
 }
 
-/// `//ban_char <name> [minutes]` (Java `admin_ban_char`, CHARACTER/BAN) — kicks
-/// the player and blocks re-login.
+/// `//ban_char <name> [minutes]`: kicks the player, who then cannot log in with this
+/// character.
 pub(super) fn admin_ban_char(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     char_punish(
         world,
@@ -380,7 +359,7 @@ pub(super) fn admin_unban_char(world: &mut World, client_id: u32, args: &[&str])
     char_unpunish(world, client_id, args, PunishmentType::Ban, "unban");
 }
 
-/// `//ban_chat <name> [minutes]` (Java `admin_ban_chat`, CHARACTER/CHAT_BAN).
+/// `//ban_chat <name> [minutes]`
 pub(crate) fn admin_ban_chat(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     char_punish(
         world,
@@ -397,8 +376,7 @@ pub(crate) fn admin_unban_chat(world: &mut World, client_id: u32, args: &[&str])
     char_unpunish(world, client_id, args, PunishmentType::ChatBan, "chatunban");
 }
 
-/// `//ban_party <name> [minutes]` (CHARACTER/PARTY_BAN) — a port convenience;
-/// Java only sets PARTY_BAN through the generic `admin_punishment_add` flow.
+/// `//ban_party <name> [minutes]`
 pub(super) fn admin_ban_party(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     char_punish(
         world,
@@ -421,7 +399,7 @@ pub(super) fn admin_unban_party(world: &mut World, client_id: u32, args: &[&str]
     );
 }
 
-/// `//ban_acc <account> [minutes]` (Java `admin_ban_acc`, ACCOUNT/BAN).
+/// `//ban_acc <account> [minutes]`
 pub(super) fn admin_ban_acc(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(account) = args.first() else {
         send_message(world, client_id, "Usage: //ban_acc <account> [minutes]");
@@ -471,10 +449,7 @@ pub(super) fn admin_unban_acc(world: &mut World, client_id: u32, args: &[&str]) 
     }
 }
 
-// --- Login-ban relay + IP tools (Java `Player.setAccountAccesslevel` +
-// `AdminEditChar` find_ip/find_dualbox/tracert, G31 slice 4) -----------------
-
-/// A player's live client IP (`Player.getIPAddress`), or `None` when offline.
+/// The player's IP, or `None` if they are offline.
 fn player_ip(world: &World, object_id: i32) -> Option<String> {
     super::helpers::client_for_player(world, object_id)
         .and_then(|cid| world.clients.get(&cid))
@@ -493,7 +468,7 @@ fn online_ips(world: &World) -> Vec<(i32, String)> {
         .collect()
 }
 
-/// The online characters connected from `ip` (Java `findCharactersPerIp`).
+/// The online characters with this IP.
 pub(crate) fn characters_from_ip(world: &World, ip: &str) -> Vec<i32> {
     online_ips(world)
         .into_iter()
@@ -502,8 +477,7 @@ pub(crate) fn characters_from_ip(world: &World, ip: &str) -> Vec<i32> {
         .collect()
 }
 
-/// IPs with `threshold` or more online characters, most-populous first (Java
-/// `findDualbox`).
+/// The IPs with at least `threshold` online characters, those with the most first.
 pub(crate) fn dualbox_ips(world: &World, threshold: usize) -> Vec<(String, usize)> {
     let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     for (_, ip) in online_ips(world) {
@@ -517,8 +491,7 @@ pub(crate) fn dualbox_ips(world: &World, threshold: usize) -> Vec<(String, usize
     hits
 }
 
-/// Relay an account's new access level to the login server (Java
-/// `Player.setAccountAccesslevel` → `LoginServerThread.sendAccessLevel`).
+/// Sends the new access level of an account to the login server.
 fn relay_account_access(world: &World, account: &str, level: i32) {
     let _ = world
         .login
@@ -529,17 +502,15 @@ fn relay_account_access(world: &World, account: &str, level: i32) {
         });
 }
 
-/// `//login_ban <account>` — ban an account at the login server (relay access
-/// level −1), and kick anyone on it who is currently online. This is the
-/// login-link ban, distinct from the game-side `//ban_acc` punishment.
+/// `//login_ban <account>`: bans an account on the login server and kicks its players.
+/// `//ban_acc` only bans it on this game server.
 pub(super) fn admin_login_ban(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(account) = args.first() else {
         send_message(world, client_id, "Usage: //login_ban <account>");
         return;
     };
     relay_account_access(world, account, -1);
-    // Kick any online characters on that account (Java sets the LS level; we
-    // also drop live sessions so the ban bites immediately, not just next login).
+    // Players on this account are kicked, so that the ban works at once.
     let online: Vec<i32> = world
         .in_game_player_oids()
         .filter(|oid| {
@@ -559,8 +530,7 @@ pub(super) fn admin_login_ban(world: &mut World, client_id: u32, args: &[&str]) 
     );
 }
 
-/// `//login_unban <account>` — restore an account at the login server (relay
-/// access level 0).
+/// `//login_unban <account>`: ends such a ban.
 pub(super) fn admin_login_unban(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(account) = args.first() else {
         send_message(world, client_id, "Usage: //login_unban <account>");
@@ -574,8 +544,7 @@ pub(super) fn admin_login_unban(world: &mut World, client_id: u32, args: &[&str]
     );
 }
 
-/// `AdminEditChar`'s `//find_ip <ip>` — list the online characters connected
-/// from a given IP.
+/// `//find_ip <ip>`: lists the online characters with this IP.
 pub(super) fn admin_find_ip(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(ip) = args.first() else {
         send_message(world, client_id, "Usage: //find_ip <a.b.c.d>");
@@ -594,24 +563,14 @@ pub(super) fn admin_find_ip(world: &mut World, client_id: u32, args: &[&str]) {
     }
 }
 
-/// `AdminEditChar`'s `//find_dualbox [n]` — IPs with `n` or more online
-/// characters (default 2). Java's default `multibox` is 2.
+/// `//find_dualbox [n]`: shows the IPs with at least `n` online characters, 2 if nothing is
+/// given.
 ///
-/// The result is the **`dualbox.htm` panel**, not chat lines: Java fills
-/// `%multibox%` and `%results%` and sends the page, where each IP is an
-/// `admin_find_ip` link and the footer buttons re-run the search at 2/3/4/5.
-/// Printing the hits to system chat (what this did) threw away both the links
-/// and the buttons (GitHub #6).
-///
-/// `strict` is the `//strict_find_dualbox` variant. Java groups by a wider key
-/// there (`IpPack`, i.e. IP plus the client's hardware hashes); the port has no
-/// hardware id, so the two searches find the same thing — but the panel still
-/// has to say which one it is, or its footer buttons send the GM back to the
-/// other command.
+/// `strict` is for `//strict_find_dualbox`. It finds the same, but the page must know it
+/// for its buttons.
 pub(super) fn admin_find_dualbox(world: &mut World, client_id: u32, args: &[&str], strict: bool) {
     let threshold = nth_arg::<usize>(args, 0).filter(|&n| n >= 1).unwrap_or(2);
     let hits = dualbox_ips(world, threshold);
-    // Java's row: `<a action="bypass -h admin_find_ip <ip>"><ip> (<count>)</a><br1>`.
     let results: String = hits
         .iter()
         .map(|(ip, count)| {
@@ -625,7 +584,7 @@ pub(super) fn admin_find_dualbox(world: &mut World, client_id: u32, args: &[&str
         &[
             ("multibox", threshold.to_string()),
             ("results", results),
-            // `%strict%` picks which command the footer buttons re-run.
+            // The buttons below the list repeat the same command.
             (
                 "strict",
                 if strict {
@@ -638,9 +597,7 @@ pub(super) fn admin_find_dualbox(world: &mut World, client_id: u32, args: &[&str
     );
 }
 
-/// `AdminEditChar`'s `//tracert <name>` — show a player's connecting IP (Java
-/// dumps the client's route trace; the port has only the peer address, so it
-/// reports that — a documented simplification).
+/// `//tracert <name>`: shows the IP of a player.
 pub(super) fn admin_tracert(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let target = match args.first() {
         Some(name) => find_online_player(world, name),
@@ -657,9 +614,7 @@ pub(super) fn admin_tracert(world: &mut World, client_id: u32, object_id: i32, a
     }
 }
 
-/// `AdminGmChat`'s `//snoop <name>` (Java `AdminGmChat.snoop`, G31): begin
-/// eavesdropping on a player's chat — their outgoing lines are mirrored to this
-/// GM by a `Snoop` packet until they log out.
+/// `//snoop <name>`: the GM sees what the player writes until the player logs out.
 pub(super) fn admin_snoop(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let target = match args.first() {
         Some(name) => find_online_player(world, name),
@@ -673,7 +628,6 @@ pub(super) fn admin_snoop(world: &mut World, client_id: u32, object_id: i32, arg
         send_message(world, client_id, "You cannot snoop yourself.");
         return;
     }
-    // Java `player.addSnooper(gm)` + `gm.addSnooped(player)` (both dedupe).
     if let Some(t) = world.objects.get_component_mut::<Player>(&target)
         && !t.snoop_listeners.contains(&object_id)
     {
@@ -688,9 +642,8 @@ pub(super) fn admin_snoop(world: &mut World, client_id: u32, object_id: i32, arg
     send_message(world, client_id, &format!("Now snooping '{name}'."));
 }
 
-/// `AdminHwid`'s `//hwid`/`//hwinfo` (Java, G31): show a target's client
-/// hardware fingerprint. Java renders `hwid.htm`; the port sends text lines.
-/// Empty unless `EnableHardwareInfo` is on and the client volunteered it.
+/// `//hwid` and `//hwinfo`: shows what is known about the player's computer. Without
+/// `EnableHardwareInfo` there is nothing.
 pub(super) fn admin_hwid(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let target = match args.first() {
         Some(name) => find_online_player(world, name),
@@ -733,11 +686,9 @@ pub(super) fn admin_hwid(world: &mut World, client_id: u32, object_id: i32, args
     );
 }
 
-/// `AdminRepairChar`'s `//repair <name>` / `//restore <name>` (Java, G33): unstick
-/// a broken **offline** character — teleport to Giran, wipe its shortcuts, and
-/// un-equip all items. Runs entirely on the DB (`RepairCharacter`). Refused for
-/// an online character (the memory-first autosave would overwrite the fix — a
-/// documented improvement over Java's racy version).
+/// `//repair <name>` and `//restore <name>`: helps a character who cannot log in any more.
+/// The character is moved to Giran, and the shortcuts and worn items are removed. The
+/// character must be offline, or the next save would undo it.
 pub(super) fn admin_repair_char(world: &mut World, client_id: u32, args: &[&str]) {
     let Some(name) = args.first() else {
         send_message(world, client_id, "Usage: //repair <character name>");
@@ -761,9 +712,7 @@ pub(super) fn admin_repair_char(world: &mut World, client_id: u32, args: &[&str]
     );
 }
 
-/// `AdminServerInfo` — Java opens an HTML window; we send the key figures as
-/// text lines (a documented G13.A simplification; the HTML build waits for the
-/// admin-menu work in G13.B).
+/// `//serverinfo`: writes the most important numbers into the chat.
 pub(super) fn admin_serverinfo(world: &World, client_id: u32) {
     let online = world
         .clients
@@ -775,18 +724,10 @@ pub(super) fn admin_serverinfo(world: &World, client_id: u32) {
     send_message(world, client_id, &format!("Server tick: {}", world.tick));
 }
 
-// ---------------------------------------------------------------------------
-// `AdminPunishment` panel (category-4 sweep): the generic punishment console
-// over the same `punishment::start/stop_punishment` engine the plain commands
-// use.
-// ---------------------------------------------------------------------------
-
 const PUNISHMENT_TYPES: &str = "BAN;CHAT_BAN;PARTY_BAN;JAIL";
 const PUNISHMENT_AFFECTS: &str = "ACCOUNT;CHARACTER;IP;HWID";
 
-/// Millis-epoch expiration → the panel's display string. Java renders a
-/// formatted date; without a date-time dependency the panel shows the
-/// remaining minutes, which is what a GM actually reads off it.
+/// How many minutes a punishment still lasts, or "never".
 fn format_expiration(expiration: i64) -> String {
     if expiration <= 0 {
         return "never".to_string();
@@ -795,10 +736,9 @@ fn format_expiration(expiration: i64) -> String {
     format!("in {} min", left.max(0))
 }
 
-/// `//punishment` — the console (`punishment.htm`), `//punishment info <key>
-/// <affect>` — active punishments of one key (`punishment-info.htm`), and
-/// `//punishment player [name]` — the per-player quick page
-/// (`punishment-player.htm`).
+/// `//punishment`: the page for punishments. `//punishment info <key> <affect>` shows those
+/// of one character, account or IP, and `//punishment player [name]` a short page for one
+/// player.
 pub(super) fn admin_punishment(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     match args.first().copied() {
         None => super::menu::show_admin_html_replace(
@@ -897,8 +837,8 @@ pub(super) fn admin_punishment(world: &mut World, client_id: u32, object_id: i32
     }
 }
 
-/// `//punishment_add <key> <affect> <type> <minutes> <reason…>` — Java
-/// `admin_punishment_add`; `-1`/`0` minutes = forever.
+/// `//punishment_add <key> <affect> <type> <minutes> <reason…>`: 0 or -1 minutes means for
+/// ever.
 pub(super) fn admin_punishment_add(
     world: &mut World,
     client_id: u32,
@@ -963,7 +903,7 @@ pub(super) fn admin_punishment_add(
     }
 }
 
-/// `//punishment_remove <key> <affect> <type>` — Java `admin_punishment_remove`.
+/// `//punishment_remove <key> <affect> <type>`
 pub(super) fn admin_punishment_remove(world: &mut World, client_id: u32, args: &[&str]) {
     let (Some(&key), Some(&af), Some(&ty)) = (args.first(), args.get(1), args.get(2)) else {
         send_message(world, client_id, "Not enough data specified!");
@@ -980,7 +920,7 @@ pub(super) fn admin_punishment_remove(world: &mut World, client_id: u32, args: &
         );
         return;
     };
-    // Removal is lenient: an unresolvable name falls back to the raw key.
+    // A key that does not belong to anybody is used as it is.
     let key = punishment_key(world, key, affect).unwrap_or_else(|| key.to_string());
     if super::super::moderation::punishment::stop_punishment(world, &key, affect, ptype) {
         send_message(world, client_id, &format!("Punishment {ty} removed."));
@@ -989,8 +929,8 @@ pub(super) fn admin_punishment_remove(world: &mut World, client_id: u32, args: &
     }
 }
 
-/// `AdminMenu`'s `//ban_menu <name> [min]` / `//unban_menu <name>` — run the
-/// character ban/unban, then put the char-manage panel back up.
+/// `//ban_menu <name> [min]` and `//unban_menu <name>`: bans a character or ends the ban,
+/// and shows the page again.
 pub(super) fn admin_ban_menu(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     if !args.is_empty() {
         admin_ban_char(world, client_id, object_id, args);

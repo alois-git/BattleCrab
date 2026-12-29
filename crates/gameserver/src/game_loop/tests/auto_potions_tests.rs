@@ -35,8 +35,7 @@ fn potion_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
         t.is_stackable = true;
         t.handler = crate::data::item_data::kinds::ItemHandler::ItemSkills;
         t.item_skills = vec![(skill_id, 1)];
-        // The dist's potions: `default_action = SKILL_REDUCE` +
-        // `immediate_effect`, which is what makes the handler consume one.
+        // These two settings make the handler use up a potion.
         t.default_action = crate::data::item_data::kinds::ActionType::SkillReduce;
         t.immediate_effect = true;
         world.data.item_data.insert_for_test(t);
@@ -109,8 +108,6 @@ fn the_voiced_commands_toggle_membership() {
     );
 }
 
-/// The tick drinks only when the pool is actually low, and takes the **first**
-/// carried item from the preference list.
 #[test]
 fn the_tick_drinks_the_preferred_potion_when_low() {
     let (mut world, mut rx) = potion_world();
@@ -177,8 +174,7 @@ fn the_tick_drinks_the_preferred_potion_when_low() {
     assert_eq!(count_of(&world, MP_POTION), 4, "20 % is below it");
 }
 
-/// **Java's noisy message, kept verbatim:** carrying no configured potion at
-/// all is reported every tick, whether or not anything needed restoring.
+/// The message is sent on every tick, even if nothing needs to be restored.
 #[test]
 fn an_empty_bag_is_reported_every_tick() {
     let (mut world, mut rx) = potion_world();
@@ -197,8 +193,7 @@ fn an_empty_bag_is_reported_every_tick() {
     }
 }
 
-/// The sweep **drops** a dead player rather than skipping them, so reviving
-/// does not silently resume the loop.
+/// A dead player is removed from the loop, so it does not go on after a resurrection.
 #[test]
 fn death_removes_the_player_from_the_loop() {
     let (mut world, _rx) = potion_world();

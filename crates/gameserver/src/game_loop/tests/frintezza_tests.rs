@@ -332,7 +332,7 @@ fn after_35_minutes_in_the_rooms_everyone_is_sent_out_and_the_tomb_opens_again()
     assert_eq!(status_of(world), status::DORMANT);
     assert!(!is_in_tomb(world, LEADER));
     assert!(npcs_of(world, HALL_ALARM_DEVICE).is_empty());
-    // CT_0 would begin the scene in the empty hall now.
+    // Five more minutes with an empty hall must not start the scene.
     advance_ticks(world, 5 * TICKS_PER_MINUTE);
     assert_eq!(status_of(world), status::DORMANT);
     assert!(npcs_of(world, FRINTEZZA).is_empty());

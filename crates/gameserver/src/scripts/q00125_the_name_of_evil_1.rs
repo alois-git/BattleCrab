@@ -1,5 +1,4 @@
-//! The Name of Evil - 1 (125) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00125_TheNameOfEvil1/Q00125_TheNameOfEvil1.java`.
+//! Quest 125: The Name of Evil - 1.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -13,9 +12,8 @@ const ORNITHOMIMUS_CLAW: i32 = 8779;
 const DEINONYCHUS_BONE: i32 = 8780;
 const EPITAPH_OF_WISDOM: i32 = 8781;
 const GAZKH_FRAGMENT: i32 = 8782;
-/// `Q00124_MeetingTheElroki.class.getSimpleName()`.
 const Q124: &str = "Q00124_MeetingTheElroki";
-/// The Kaimu's representation cast (`SkillData.getSkill(5089, 1)`).
+/// Only an animation, cast by Kaimu.
 const KAIMU_CAST: i32 = 5089;
 
 fn ornithomimus(npc_id: i32) -> Option<i32> {
@@ -33,7 +31,7 @@ fn has_claws_and_bones(ctx: &QuestCtx) -> bool {
 pub struct Q00125TheNameOfEvil1;
 
 impl Q00125TheNameOfEvil1 {
-    /// `npc.doCast(SkillData.getSkill(5089, 1))` — at the talking player.
+    /// Kaimu casts on the player who talks to him.
     fn kaimu_cast(ctx: &mut QuestCtx) {
         let (npc, player) = (ctx.npc, ctx.player);
         ctx.npc_cast(npc, player, KAIMU_CAST, 1);

@@ -1,5 +1,5 @@
-//! The end of a season: the gate passes, the new heroes, the snapshot for the
-//! ranking page, and the start of the next season.
+//! The end of a season: the gate passes, the new heroes, the list for the ranking page, and
+//! the start of the next season.
 
 use super::UNCLAIMED_POINTS_VAR;
 use super::{MIN_MATCHES_TO_BE_CLASSED, calendar, compute_heroes, is_online, save_all};
@@ -82,7 +82,7 @@ pub(crate) fn end_season(world: &mut World, now_ms: i64) {
     save_all(world);
     snapshot_eom(world);
 
-    // `Hero.resetData`: no hero has diary or fight pages until claimed.
+    // The new heroes have no diary until they collect the title.
     world.olympiad.hero_diary.clear();
     world.olympiad.hero_fights.clear();
     // Uncrown the previous cycle's (online) heroes and take their hero items,
@@ -95,9 +95,8 @@ pub(crate) fn end_season(world: &mut World, now_ms: i64) {
         }
     }
     let _ = world.db.send(DbCommand::DeleteHeroItems);
-    // The new crown grants **no** status yet: Java's `computeNewHeroes` writes
-    // `claimed = false` and stops, so each hero must collect the title at the
-    // Monument of Heroes (`claim_hero`) before `setHero` runs.
+    // The new heroes do not have the status yet. They must collect it at the Monument of
+    // Heroes (`claim_hero`).
     let heroes = compute_heroes(world);
     world.olympiad.heroes = heroes;
     // Record each new hero's display data (name from the noble, clan from the
@@ -117,7 +116,6 @@ pub(crate) fn end_season(world: &mut World, now_ms: i64) {
             crate::model::olympiad::HeroInfo {
                 name,
                 clan_id,
-                // A freshly-crowned hero has not written any words yet.
                 message: String::new(),
             },
         );
@@ -127,9 +125,7 @@ pub(crate) fn end_season(world: &mut World, now_ms: i64) {
         world.olympiad.current_cycle,
         world.olympiad.heroes.len()
     );
-    // Persist the crown (Java `Hero.computeNewHeroes`): bump each hero's count
-    // and replace the `heroes` table so it survives relogs and applies to
-    // offline heroes on their next login.
+    // Save the heroes, so that those who are offline get their status later.
     let hero_rows: Vec<HeroRow> = world
         .olympiad
         .heroes
@@ -152,9 +148,7 @@ pub(crate) fn end_season(world: &mut World, now_ms: i64) {
                 name: info.map(|i| i.name.clone()).unwrap_or_default(),
                 clan_id: info.map(|i| i.clan_id).unwrap_or(0),
                 message: info.map(|i| i.message.clone()).unwrap_or_default(),
-                // Java `computeNewHeroes` writes `claimed = false` for both the
-                // re-crowned and the newly crowned: a fresh cycle must be
-                // collected again at the monument.
+                // Everyone must collect the title again, also a hero who won again.
                 claimed: false,
                 played: true,
             }
@@ -186,8 +180,8 @@ fn start_season(world: &mut World, now_ms: i64) {
     save_all(world);
 }
 
-/// Java `Olympiad.updateMonthlyData` — replace the end-of-cycle snapshot with a
-/// copy of the live nobles, in memory and in `olympiad_nobles_eom`.
+/// Copies the nobles as they are at the end of the season, in memory and in
+/// `olympiad_nobles_eom`.
 fn snapshot_eom(world: &mut World) {
     world.olympiad.eom_nobles = world
         .olympiad

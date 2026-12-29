@@ -1,5 +1,4 @@
-//! Parcel Delivery (13) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00013_ParcelDelivery/Q00013_ParcelDelivery.java`.
+//! Quest 13: Parcel Delivery.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

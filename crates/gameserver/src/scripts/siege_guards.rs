@@ -1,11 +1,10 @@
-//! CT_0 `ai/others/SiegeGuards`: the castle guards and mercenaries of a siege.
-//! They never stroll, only sword and pole fighters leave their post (unless they
-//! were hired as stationary), and every three seconds each idle guard picks the first enemy it sees in its aggro
-//! range. A defender of another castle's siege who hits one gets no hate.
+//! The castle guards and mercenaries of a siege. They never walk around, and only fighters
+//! with a sword or pole leave their post, unless they were hired as stationary. Every three
+//! seconds each idle guard attacks the first enemy it sees in its aggro range. A defender
+//! of another castle's siege who hits a guard gets no hate.
 //!
-//! CT_0 keeps the guards of each castle in a list and deletes them when the
-//! siege ends; here the siege itself despawns the NPCs it spawned
-//! (`game_loop::siege::end_siege`), and a guard's castle is its script value.
+//! A guard's castle is its script value. The end of the siege despawns the guards
+//! (`game_loop::siege::end_siege`).
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::space::{Position, RegionCell};
@@ -260,7 +259,7 @@ fn player_of<'a>(ctx: &'a QuestCtx, playable: i32) -> Option<&'a crate::model::P
         .get_component::<crate::model::Player>(&owner)
 }
 
-/// CT_0 `isRegisteredOnThisSiegeField`.
+/// Whether the player takes part in the siege of this castle or in any castle siege.
 fn is_registered_on_this_siege_field(player: &crate::model::Player, residence_id: i32) -> bool {
     player.siege_side == residence_id || (81..=89).contains(&player.siege_side)
 }

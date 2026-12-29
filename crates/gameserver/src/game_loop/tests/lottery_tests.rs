@@ -1,6 +1,4 @@
-//! Lucky Lottery (G26.5) — the round lifecycle + persistence, the two-phase
-//! prize draw + tier split, ticket purchase, and prize claim through the Loto
-//! NPC dialog.
+//! The lottery: its rounds, the draw and the prizes, and the tickets.
 
 use super::*;
 use crate::game_loop::character::inventory;
@@ -11,8 +9,7 @@ use crate::model::inventory::Inventory;
 use crate::model::lottery::{DrawnRound, LotteryRow};
 use crate::scheduler::ScheduledTask;
 
-/// A test world with the lottery enabled + the dist economics (dist ships the
-/// feature off).
+/// A world with the lottery on and its default prizes.
 fn enabled_world() -> (World, db::CmdRx) {
     let (mut world, _tx, db_rx, _link) = test_world();
     let g = &mut world.cfg.general;

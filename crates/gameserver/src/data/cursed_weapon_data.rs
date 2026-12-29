@@ -1,6 +1,5 @@
-//! Port of `data/xml/CursedWeaponsManager`'s XML load (`data/CursedWeapons.xml`).
-//! Produces the static [`CursedWeapon`] config list; the live wielder state is
-//! overlaid at boot from the `cursed_weapons` table (see `game_loop/net.rs`).
+//! The cursed weapons (`data/CursedWeapons.xml`). Who holds them comes from the table
+//! `cursed_weapons`, which is read at boot (see `game_loop/net.rs`).
 
 use quick_xml::Reader;
 use quick_xml::events::Event;

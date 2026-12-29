@@ -1,5 +1,4 @@
-//! The internal status channel — the dashboard's only accurate source of
-//! "is a game server actually up".
+//! The status channel, which tells the dashboard whether a game server is online.
 
 mod common;
 
@@ -11,8 +10,7 @@ use migration::MigratorTrait;
 use models::sea_orm::{DatabaseConnection, SqlxSqliteConnector};
 use tokio::io::AsyncReadExt;
 
-/// A context with the stock `gameservers` row registered but **no** game server
-/// linked — the state after a game server crashes, or before one starts.
+/// A login server with one registered game server that is not connected, as after a crash.
 async fn ctx_with_no_game_server() -> Arc<LoginContext> {
     let pool = sqlx::sqlite::SqlitePoolOptions::new()
         .max_connections(1)
@@ -53,18 +51,12 @@ async fn read_channel(ctx: Arc<LoginContext>) -> serde_json::Value {
     serde_json::from_slice(&buf).expect("one line of JSON")
 }
 
-/// **A registered-but-unlinked game server reports `up: false`.**
-///
-/// This is the case the old database-derived status could not see: the row
-/// exists (the server is configured and has registered before), but no process
-/// is holding the link. `characters.online` would still be set from before the
-/// crash; the link is what tells the truth.
+/// A registered game server without a connection is reported as down.
 #[tokio::test]
 async fn a_registered_game_server_with_no_link_is_down() {
     let body = read_channel(ctx_with_no_game_server().await).await;
 
-    // Reaching the channel at all proves the login server is up — that is why
-    // the field is constant rather than computed.
+    // An answer at all means that the login server is up, so this is always the same.
     assert_eq!(body["login"], "up");
 
     let servers = body["servers"].as_array().expect("servers array");
@@ -78,9 +70,8 @@ async fn a_registered_game_server_with_no_link_is_down() {
     assert_eq!(servers[0]["players"], 0);
 }
 
-/// The field names are a contract with `dashboard_api`'s parser, which defaults
-/// every missing field rather than erroring — so a rename there degrades
-/// silently to "offline" instead of failing loudly. Pin the names here.
+/// `dashboard_api` reads these names. It uses a default for a missing field, so after a
+/// renaming it would only show "offline" and no error.
 #[tokio::test]
 async fn the_snapshot_uses_the_field_names_the_dashboard_reads() {
     let body = read_channel(ctx_with_no_game_server().await).await;

@@ -1,5 +1,5 @@
-//! Attack-think tactics: unstacking piled mobs, archer back-off and raid
-//! target chaos. All share the "did I end this think?" bool contract.
+//! What monsters do during a fight besides attacking. Each function returns whether the
+//! think ends there.
 
 use super::move_npc_to;
 use super::target_reconsider_random;
@@ -14,30 +14,21 @@ use crate::model::components::stats::Vitals;
 use crate::model::npc::AggroList;
 use crate::model::npc::NpcAi;
 use crate::world::World;
-/// `npc.getAiType()`, defaulting to `FIGHTER` for a template we can't read.
 pub(super) fn ai_type_of(world: &World, npc_oid: i32) -> AiType {
     npc_template(world, npc_oid)
         .map(|t| t.ai_type)
         .unwrap_or(AiType::Fighter)
 }
 
-/// `Creature.isMovementDisabled()` for a monster: the abnormal states that pin
-/// it (root/stun/sleep/paralysis) *or* a template that cannot move at all.
+/// Whether a monster cannot move, because of an effect or because its template never moves.
 pub(in crate::game_loop::npc) fn movement_disabled(world: &World, npc_oid: i32) -> bool {
     abnormal::is_movement_disabled(world, npc_oid)
         || !npc_template(world, npc_oid).is_some_and(|t| t.can_move)
 }
 
-/// `thinkAttack`'s "In case many mobs are trying to hit from same place, move a
-/// bit, circling around the target" block.
-///
-/// A 3-in-100 roll per think, and only when another `Attackable` is standing
-/// inside this mob's own collision radius: step to a fresh spot roughly
-/// `combinedCollision + Rnd(40)` off the *target* on each axis, sign chosen at
-/// random, geo-validated. It is what stops a pack from stacking into one pixel
-/// while they all beat on the same player. Returns whether the think ends here
-/// — Java `return`s whenever it found a crowding neighbour, **even if the
-/// chosen spot was rejected**.
+/// Sometimes moves a monster a bit around its target when another one stands in the same
+/// place. It keeps a pack from standing on one spot. Returns whether the think ends here,
+/// which is also the case when the new spot was not usable.
 pub(super) fn shuffle_off_a_stacked_mob(world: &mut World, npc_oid: i32, target_oid: i32) -> bool {
     if movement_disabled(world, npc_oid) || world.roll(100) > 3 {
         return false;
@@ -77,9 +68,8 @@ pub(super) fn shuffle_off_a_stacked_mob(world: &mut World, npc_oid: i32, target_
         return false;
     }
 
-    // `newX = combinedCollision + Rnd.get(40)`, then added to or subtracted
-    // from the *target's* coordinate on a coin flip — per axis, so the mob can
-    // end up on any of the four diagonals around whoever it is hitting.
+    // The direction is random for x and y, so the monster can end up on any side of its
+    // target.
     let (dx_step, dy_step) = (
         combined as i32 + world.roll(40),
         combined as i32 + world.roll(40),
@@ -95,8 +85,7 @@ pub(super) fn shuffle_off_a_stacked_mob(world: &mut World, npc_oid: i32, target_
     } else {
         target.y - dy_step
     };
-    // `if (!npc.isInsideRadius2D(newX, newY, 0, collision))` — don't bother
-    // shuffling onto the spot we already occupy.
+    // Do not move to the place where the monster already is.
     let (dx, dy) = ((new_x - me.x) as f64, (new_y - me.y) as f64);
     if dx * dx + dy * dy > collision * collision {
         let new_z = me.z + 30;
@@ -108,14 +97,9 @@ pub(super) fn shuffle_off_a_stacked_mob(world: &mut World, npc_oid: i32, target_
     true
 }
 
-/// `thinkAttack`'s "Calculate Archer movement" block: an `ARCHER` mob that has
-/// been closed to inside `60 + combinedCollision` backs off 300 units on each
-/// axis, away from its target, on a 15-in-100 roll — but only if the geodata
-/// says it can actually walk there (`canMoveToTarget`, not `canSeeTarget`).
-///
-/// This is the kiting that makes bow mobs feel different from melee ones.
-/// Returns whether the think ends here; Java returns as soon as the mob is
-/// inside the trigger distance, whether or not the retreat was walkable.
+/// An archer whose target has come too close sometimes steps back 300 units, if the way is
+/// free. Returns whether the think ends here. That is so for every target that is too
+/// close, even if the archer stays.
 pub(super) fn archer_backs_off(world: &mut World, npc_oid: i32, target_oid: i32) -> bool {
     if movement_disabled(world, npc_oid)
         || ai_type_of(world, npc_oid) != AiType::Archer
@@ -156,13 +140,12 @@ pub(super) fn archer_backs_off(world: &mut World, npc_oid: i32, target_oid: i32)
     true
 }
 
-/// CT_0 `thinkAttack`'s "BOSS/Raid Minion Target Reconsider" block: what
-/// makes a boss fight stop tunnelling the tank. A grand boss rolls on a curve
-/// that climbs as it loses HP once `GrandChaosTime` thinks have passed. A raid
-/// minion checks every `MinionChaosTime` seconds and switches one time in
-/// three (its first check only arms the timer). A raid boss itself never
-/// switches, and neither does an ordinary monster's minion: both were
-/// Classic rules. Returns whether the think ends here.
+/// Makes bosses change their target now and then, so that they do not only attack the tank.
+/// A grand boss does it more often the fewer HP it has, once `GrandChaosTime` thinks have
+/// passed. The minion of a raid boss checks every `MinionChaosTime` seconds and changes one
+/// time in three. Raid bosses themselves and ordinary monsters do not.
+///
+/// Returns whether the think ends here.
 pub(crate) fn raid_target_chaos(world: &mut World, npc_oid: i32) -> bool {
     let Some(template) = npc_template(world, npc_oid) else {
         return false;
@@ -213,14 +196,11 @@ pub(crate) fn raid_target_chaos(world: &mut World, npc_oid: i32) -> bool {
         return false;
     }
 
-    // `targetReconsider(true)` — a *random* valid attacker rather than the
-    // most hated one. That randomness is the whole mechanic.
+    // The new target is random and not the one hated most.
     let Some(new_target) = target_reconsider_random(world, npc_oid) else {
         return false;
     };
-    // Java `setTarget(target); chaostime = 0; return;` — the swap is expressed
-    // here by making the new pick dominant in the aggro list, since an NPC's
-    // "target" in this port *is* its most-hated entry.
+    // The new target becomes the one that is hated most.
     let top = world
         .objects
         .get_component::<AggroList>(&npc_oid)

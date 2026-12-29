@@ -1,5 +1,4 @@
-//! Path to an Elven Scout (407) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00407_PathOfTheElvenScout/Q00407_PathOfTheElvenScout.java`.
+//! Quest 407: Path to an Elven Scout.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -96,13 +95,11 @@ impl QuestScript for Q00407PathOfTheElvenScout {
             } else if ctx.has_quest_items(&[REISA_RECOMMENDATION]) {
                 htmltext = "30328-04.htm".into();
             } else {
-                // CT_0 checks no state here: the button starts the quest again.
+                // The state is not checked, so the button starts the quest again.
                 ctx.start_quest();
                 ctx.give_items(REISA_LETTER, 1);
             }
-        } else if event == "30337-03.htm"
-            && ctx.is_cond(1)
-            && ctx.has_quest_items(&[REISA_LETTER])
+        } else if event == "30337-03.htm" && ctx.is_cond(1) && ctx.has_quest_items(&[REISA_LETTER])
         {
             ctx.set_cond(2, true);
             ctx.take_items(REISA_LETTER, -1);

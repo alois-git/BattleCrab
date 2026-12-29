@@ -15,17 +15,8 @@ use crate::world::World;
 use crate::game_loop::net::broadcast;
 use crate::model;
 
-/// Port of `clientpackets/MoveToLocation.runImpl` +
-/// `Creature.moveToLocation`'s geodata movement checks: the requested
-/// destination is clamped to the last walkable cell via
-/// `GeoEngine.getValidLocation`, and when the clamp shortens the move by
-/// more than 30 units the destination goes to the path worker instead —
-/// the move then starts from `handle_path_result` when the route lands
-/// (Java runs `CellPathFinding.findPath` synchronously at this point).
-/// Door-crossing is skipped as out of scope; the GM teleport-mode switch is
-/// ported (see [`take_admin_tele_mode`]). Java's "remove queued skill upon move request" is
-/// covered by the busy branch overwriting the `QueuedAction` slot — outside
-/// a cast/swing the slot is always empty, so there is nothing to clear.
+/// The player clicked on the ground. If there is an obstacle on the straight way, a way
+/// around it is searched in the background, and the walk starts in [`handle_path_result`].
 pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::movement::MoveToLocation::read(body) else {
         return;
@@ -36,16 +27,13 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
     if world.objects.get_component::<Player>(&object_id).is_none() {
         return;
     }
-    // A new MOVE_TO drops a queued sit (`NextAction(ARRIVED, MOVE_TO, …)` is
-    // removed by the MOVE_TO intention).
+    // The player walks on and does not sit down on arrival any more.
     world
         .objects
         .remove_component::<crate::model::components::player::SitOnArrival>(&object_id);
     let Some(cur) = maybe_position(world, object_id) else {
         return;
     };
-    // `if (player.isOverloaded())` — refused with the weight message before
-    // anything else.
     if crate::game_loop::stats::weight::is_overloaded(world, object_id) {
         helpers::send_sm_bare_to_client(
             world,
@@ -85,12 +73,8 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
     }
     let target_z = pkt.target_z;
 
-    // Java `MoveBackwardToLocation`'s `switch (player.getTeleMode())`, armed
-    // from the GM "Additional Movement Options" window (`//instant_move`,
-    // `//teleto sayune|charge`). It sits here — *before* the movement-disabled
-    // / rest / dead gates, which live inside `PlayerAI.onIntentionMoveTo`, i.e.
-    // inside the `default:` arm — so an armed GM warps even while stunned or
-    // seated. `NORMAL` falls through to the ordinary walk below.
+    // A game master may have switched the click to a teleport. This comes first, so it also
+    // works while stunned or sitting.
     if take_admin_tele_mode(
         world,
         object_id,
@@ -112,8 +96,6 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
         return;
     }
 
-    // Stunned/asleep/paralyzed or rooted players can't move either — the rest
-    // of `isMovementDisabled`'s effect-driven terms.
     if crate::game_loop::abnormal::is_movement_disabled(world, object_id) {
         helpers::send_to_client(
             world,
@@ -123,28 +105,17 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
         helpers::send_action_failed(world, client_id);
         return;
     }
-    // `PlayerAI.onIntentionMoveTo`'s first branch: `if (getIntention() ==
-    // AI_INTENTION_REST) { clientActionFailed(); return; }` — a seated player
-    // stays put, and stays seated: Java neither stands them up nor moves them,
-    // it just drops the click. The refusal outlives the 2.5 s sit animation and
-    // covers the 2.5 s stand-up animation too, since REST is only released by
-    // `StandUpTask` (which clears the seated flag in the same breath).
+    // A sitting player stays where they are, also while sitting down or standing up.
     if crate::game_loop::character::sit_stand::is_resting(world, object_id) {
         helpers::send_action_failed(world, client_id);
         return;
     }
-    // Dead players can't move at all (`isMovementDisabled`).
     if helpers::is_dead(world, object_id) {
         helpers::send_action_failed(world, client_id);
         return;
     }
-    // Java `PlayerAI.onIntentionMoveTo`: a move request while busy (mid-cast
-    // or mid-swing, `isCastingNow || isAttackingNow`) is rejected with
-    // ActionFailed (the cast/swing is NOT aborted) but saved as the next
-    // intention (`saveNextIntention`), replayed when the cast stops
-    // (`stop_casting`) or the swing ends (`AttackFinish`). The click also
-    // displaces a pending attack loop — afterwards the player moves, not
-    // swings.
+    // A click during a cast or an attack is remembered, and the player walks when it is
+    // over.
     let mid_swing = world
         .objects
         .get_component::<components::combat::AttackState>(&object_id)
@@ -188,23 +159,14 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
     );
 }
 
-/// The GM click-to-move latch (`Player.getTeleMode()`) armed from the
-/// "Additional Movement Options" window — `MoveBackwardToLocation`'s
-/// `switch (teleMode)`. Returns `true` when the click was consumed by a mode
-/// and must not start an ordinary walk.
+/// Game masters can change what a click on the ground does. Returns true if the click was
+/// used that way.
 ///
-/// The three armed modes differ in how the GM travels and in whether the latch
-/// survives the click:
-///
-/// | mode | travel | latch after |
+/// | mode | what happens | after the click |
 /// |---|---|---|
-/// | `DEMONIC` | `teleToLocation` — full teleport, loading screen | cleared |
-/// | `SAYUNE` | `setXYZ` — silent slide, no loading screen | cleared |
-/// | `CHARGE` | `setXYZ` + charge animation (skill 30012) | **kept** |
-///
-/// `CHARGE` keeping the latch is Java's, not an oversight here: its arm is the
-/// only one of the three that never calls `setTeleMode(NORMAL)`, so charge mode
-/// stays on until "Normal mode" (`//teleto end`) turns it off.
+/// | `DEMONIC` | a teleport with the loading screen | switched off |
+/// | `SAYUNE` | a quick move without the loading screen | switched off |
+/// | `CHARGE` | the same with an animation | stays on |
 fn take_admin_tele_mode(
     world: &mut World,
     object_id: i32,
@@ -224,28 +186,10 @@ fn take_admin_tele_mode(
             set_tele_mode(world, object_id, crate::enums::AdminTeleportType::Normal);
         }
         crate::enums::AdminTeleportType::Sayune => {
-            // Java sends `ExFlyMove` to the GM and `ExFlyMoveBroadcast` to
-            // everyone else around the Sayune hop, then `setXYZ`.
-            //
-            // SKIP(protocol): those two are `0xFE:0xE8` / `0xFE:0x108`,
-            // Ertheia-era ex-opcodes with no counterpart in the Interlude
-            // protocol this server speaks. This is not deferred work — the
-            // client on the other end has no handler for them, so there is
-            // nothing to send and nothing a later milestone could change. The
-            // hop itself (the `setXYZ` half) is ported; the port substitutes a
-            // `FlyToLocation(DUMMY)` — the Interlude "slide, no animation"
-            // packet — so the client actually follows the server instead of
-            // staying put and being snapped back.
             slide_to(world, object_id, dest, crate::enums::FlyType::Dummy);
             set_tele_mode(world, object_id, crate::enums::AdminTeleportType::Normal);
         }
         crate::enums::AdminTeleportType::Charge => {
-            // Java: `setXYZ` first, then MagicSkillUse(30012, lvl 10, 500ms) →
-            // FlyToLocation(CHARGE) → MagicSkillLaunched, all to self and known
-            // players, then ActionFailed. Because `setXYZ` runs first, Java's
-            // `FlyToLocation` constructor reads the *destination* as its origin
-            // — the client flies to `dest` regardless, so the port keeps that
-            // ordering rather than "fixing" the origin.
             let Some(pos) = maybe_position(world, object_id) else {
                 return true;
             };
@@ -269,8 +213,6 @@ fn take_admin_tele_mode(
                 })
                 .unwrap_or_default();
             slide_to(world, object_id, dest, crate::enums::FlyType::Charge);
-            // The two skill packets bracket the fly in Java; the fly itself is
-            // sent by `slide_to`, which also moves the server position.
             broadcast::broadcast_including_self(world, object_id, &skill_use);
             let launched = server_packets::magic_skill_launched(
                 object_id,
@@ -285,9 +227,7 @@ fn take_admin_tele_mode(
     true
 }
 
-/// Java `AdminTeleport`'s charge animation — "Rush Impact"-style flourish the
-/// CHARGE tele mode plays on arrival (`new MagicSkillUse(player, 30012, 10,
-/// 500, 0)`).
+/// The animation of the `CHARGE` mode.
 const CHARGE_SKILL_ID: i32 = 30012;
 const CHARGE_SKILL_LEVEL: i32 = 10;
 
@@ -297,10 +237,8 @@ fn set_tele_mode(world: &mut World, object_id: i32, mode: crate::enums::AdminTel
     }
 }
 
-/// The point `reach` away from `origin` along `Math.PI + heading + course` —
-/// the one expression `SkillCaster.handleSkillFly` and the `Blink` effect both
-/// place a flier with, each axis truncated toward zero by Java's `(int)` cast.
-/// A `course` of π is straight ahead of `heading`, 0 straight behind it.
+/// The place `reach` units away from `origin`. A `course` of π is straight ahead, and 0 is
+/// straight behind.
 pub(crate) fn heading_offset(
     origin: &components::space::Position,
     heading: i32,
@@ -316,11 +254,8 @@ pub(crate) fn heading_offset(
     )
 }
 
-/// CT_0 `SkillCaster.handleSkillFly`: `setXYZ` + `revalidateZone` — move a
-/// creature without a teleport (no fade, no decay/respawn round trip). The
-/// Interlude protocol has no `FlyToLocation`, so the clients are told with a
-/// `ValidateLocation` broadcast — what CT_0's `TeleportToTarget` sends — rather
-/// than left to discover the jump on the next position check.
+/// Moves a creature at once without the loading screen. Interlude has no packet for this,
+/// so the clients get `ValidateLocation`.
 pub(crate) fn slide_to(
     world: &mut World,
     object_id: i32,
@@ -356,12 +291,8 @@ pub(crate) fn slide_to(
     super::zones::revalidate_zone(world, object_id, false);
 }
 
-/// Java `Creature.moveToLocation`'s `isInWater` local:
-/// `isInsideZone(ZoneId.WATER) && !isInsideZone(ZoneId.CASTLE)`. **Not** the
-/// same predicate as [`Speeds::swimming`] — the speed branch has no castle
-/// exception, so a player in a castle moat swims at swim speed but still moves
-/// under geodata. Nor is it `Player.isInWater()`, which in Java means "the
-/// drowning task is running" (see [`super::water`]).
+/// Whether the creature is in water and moves without following the ground. The moat of a
+/// castle does not count, although a player swims there at swimming speed.
 pub(crate) fn is_in_water(world: &World, object_id: i32) -> bool {
     let Some(pos) = maybe_position(world, object_id) else {
         return false;
@@ -386,8 +317,8 @@ pub(crate) fn is_water_point(world: &World, (x, y, z): (i32, i32, i32)) -> bool 
         .any(|zone| zone.kind == crate::data::zone_data::ZoneKind::Water)
 }
 
-/// `_isFlying || isInWater` — such a creature moves in a straight line in three
-/// dimensions, and the geodata does not hold it.
+/// Whether the creature flies or swims. It then moves in a straight line and does not
+/// follow the ground.
 pub(crate) fn is_flying_or_swimming(world: &World, object_id: i32) -> bool {
     let is_flying = match world.objects.get_component::<Player>(&object_id) {
         Some(player) => player.is_flying(),
@@ -467,13 +398,10 @@ pub(crate) fn request_path(
     });
 }
 
-/// The movement pipeline behind the intention gates — geodata clamping,
-/// path-worker handoff, or a straight move (`Creature.moveToLocation`'s
-/// body). Entered from the move packet handler and from the queued-move
-/// replay when a cast stops.
+/// Starts to walk to a place. The caller has checked that the player may move.
 ///
-/// The arrow keys send a new point all the time, so such a walk stops at a wall
-/// and never looks for a way round it. The same goes for a far click.
+/// The arrow keys send a new point all the time, so such a walk stops at a wall and no way
+/// around it is searched. The same goes for a click far away.
 pub(crate) fn intention_move_to(
     world: &mut World,
     client_id: u32,
@@ -486,17 +414,13 @@ pub(crate) fn intention_move_to(
     let mut dx = (target_x - cur.x) as f64;
     let mut dy = (target_y - cur.y) as f64;
     if dx * dx + dy * dy > 98_010_000.0 {
-        // 9900² — Java's max single-click move distance.
+        // The limit for one click is 9900 units.
         helpers::send_action_failed(world, client_id);
         return;
     }
     let mut distance = (dx * dx + dy * dy).sqrt();
 
-    // Java `Creature.moveToLocation` gates the whole geodata section on
-    // `!_isFlying && !isInWater` (`isInWater` = WATER zone, minus castle
-    // moats): a wyvern rider or swimmer moves in a straight 3D line — no
-    // destination clamp, no pathfinder, no "no path found" abort. Without
-    // this exemption every flight click was snapped back to the terrain.
+    // Flying and swimming creatures move in a straight line and do not follow the ground.
     let is_flying = world
         .objects
         .get_component::<Player>(&object_id)
@@ -512,13 +436,10 @@ pub(crate) fn intention_move_to(
         distance = (dx * dx + dy * dy).sqrt();
     }
 
-    // GEODATA MOVEMENT CHECKS AND PATHFINDING (`Creature.moveToLocation`).
     let (original_x, original_y, original_z) = (target_x, target_y, target_z);
     let original_distance = distance;
     if world.path_finding > 0 && !floating {
-        // A re-click onto the geo cell we're already pathing to is ignored;
-        // a click elsewhere abandons route following on the in-flight move
-        // (Java `isOnGeodataPath()` → same gtx/gty return / index = -1).
+        // A second click on the same place is ignored.
         let gtx = world.geo.get_geo_x(original_x);
         let gty = world.geo.get_geo_y(original_y);
         if let Some(mv) = world
@@ -542,9 +463,8 @@ pub(crate) fn intention_move_to(
         dy = (target_y - cur.y) as f64;
         distance = (dx * dx + dy * dy).sqrt();
 
-        // The clamp shortened the move by > 30 units — hand the original
-        // destination to the path worker; the move starts in
-        // `handle_path_result` when the reply lands.
+        // Something is in the way, so search a way around it. The walk starts in
+        // [`handle_path_result`].
         if (original_distance - distance) > 30.0
             && original_distance <= MAX_PATH_SEARCH_DISTANCE
             && !uses_arrow_keys
@@ -561,10 +481,7 @@ pub(crate) fn intention_move_to(
         }
     }
 
-    // Java: `(distance < 1) && (Config.PATHFINDING > 0 || isPlayable())` —
-    // a fully clamped-away (or degenerate) move is canceled. Exception:
-    // `verticalMovementOnly` (flying, dx=dy=0, dz≠0) sets `distance = |dz|`
-    // first, so a straight up/down flight click goes through.
+    // There is nowhere to go. Flying straight up or down is the exception.
     if distance < 1.0 && !(is_flying && target_z != cur.z) {
         stop_movement(world, object_id);
         helpers::send_action_failed(world, client_id);
@@ -581,10 +498,9 @@ pub(crate) fn intention_move_to(
     );
 }
 
-/// The path worker's reply (`geo::worker::PathEvent`): start the route move.
-/// Without a path the mover walks straight ahead, up to the first obstacle. The
-/// extra liveness re-checks cover state changes during the round-trip, which
-/// the synchronous Java flow can't see.
+/// The search for a way is done. Without a result the creature walks straight ahead to the
+/// first obstacle. It may have died or been stunned in the meantime, so this is checked
+/// again.
 pub(crate) fn handle_path_result(world: &mut World, ev: PathEvent) {
     let PathEvent {
         seq,
@@ -593,7 +509,7 @@ pub(crate) fn handle_path_result(world: &mut World, ev: PathEvent) {
         to,
         path,
     } = ev;
-    // Stale reply: the player left, or clicked again (newer seq) — drop it.
+    // The player has left or clicked somewhere else in the meantime.
     match world
         .objects
         .get_component::<components::space::PathWait>(&object_id)
@@ -605,7 +521,7 @@ pub(crate) fn handle_path_result(world: &mut World, ev: PathEvent) {
         .objects
         .remove_component::<components::space::PathWait>(&object_id);
 
-    // Move gates re-checked after the round-trip (same set as the click).
+    // The player may not be able to move any more.
     let is_dead = helpers::is_dead(world, object_id);
     if world
         .objects
@@ -622,7 +538,6 @@ pub(crate) fn handle_path_result(world: &mut World, ev: PathEvent) {
         return;
     };
 
-    // Java `found = (geoPath != null) && (geoPath.size() > 1)`.
     let Some(points) = path.filter(|points| points.len() > 1) else {
         crate::game_loop::safe_spots::note_failed_path_search(world, object_id);
         walk_straight_to_obstacle(world, client_id, object_id, cur, to);
@@ -685,11 +600,8 @@ pub(crate) fn current_speed(world: &World, object_id: i32) -> f64 {
         .map_or(0.0, components::stats::Speeds::move_speed)
 }
 
-/// The tail of `Creature.moveToLocation`: store the `MoveData` (heading,
-/// distance, optional geodata route) and broadcast
-/// `MoveToLocation` — including the mover, who does not self-predict and
-/// only starts walking on the server's confirmation (Java `broadcastPacket`,
-/// which `Player` overrides with `includeSelf == true`).
+/// Starts the movement and tells everyone who can see it. The player's own client also
+/// waits for this packet before it moves.
 pub(crate) fn start_move(
     world: &mut World,
     client_id: u32,
@@ -712,10 +624,7 @@ pub(crate) fn start_move(
     let dx = (target_x - cur.x) as f64;
     let dy = (target_y - cur.y) as f64;
     let mut distance = (dx * dx + dy * dy).sqrt();
-    // Java: when floating (flying / swimming) the Z leg is real travel, so it
-    // counts toward the move duration (`distance = Math.hypot(distance, dz)`).
-    // Same `_isFlying || isInWater` pair as the geodata gate — castle moats
-    // included, so a moat crossing is timed as flat ground like Java does.
+    // When flying or swimming, the height counts for the duration.
     if is_flying_or_swimming(world, object_id) {
         let dz = (target_z - cur.z) as f64;
         distance = (distance * distance + dz * dz).sqrt();
@@ -745,8 +654,6 @@ pub(crate) fn start_move(
     let move_pkt = server_packets::move_to_location(
         object_id, target_x, target_y, target_z, start_x, start_y, start_z,
     );
-    // The mover's own copy (Java's `includeSelf` override on `Player`); an NPC
-    // has no client, and `broadcast_to_others` covers the onlookers either way.
     if world.objects.has_component::<Player>(&object_id) {
         helpers::send_to_client(world, client_id, move_pkt.clone());
     }
@@ -757,13 +664,12 @@ const IGNORED_GAP_ON_FOOT: f64 = 500.0;
 const IGNORED_GAP_IN_AIR_OR_WATER: f64 = 300.0;
 const TELEPORT_BACK_GAP: f64 = 1024.0;
 
-/// `ValidatePosition`: compares the position that the client reports with the
-/// server's own. The server never moves a walker to the reported position,
-/// because a modified client could then teleport itself.
+/// `ValidatePosition`: compares the position that the client reports with the server's own.
+/// The server never moves a walking player to the reported position, because a modified
+/// client could then teleport.
 ///
-/// On foot, the official server ignores a gap under 500 units, sends the
-/// server's position back from 500, and teleports the player back when the
-/// horizontal gap is over 1024.
+/// On foot, a gap under 500 units is ignored. From 500 the server sends its own position,
+/// and above 1024 it teleports the player back, as the official server does.
 pub(crate) fn handle_validate_position(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::movement::ValidatePosition::read(body) else {
         return;
@@ -771,12 +677,9 @@ pub(crate) fn handle_validate_position(world: &mut World, client_id: u32, body: 
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    // Java bails while casting, teleporting, or in observer mode. The
-    // teleporting bail is load-bearing: during a far teleport
-    // the client keeps reporting its OLD position until it finishes loading
-    // and sends Appearing — without the bail, the out-of-sync snap below
-    // reverts the server position to the pre-teleport spot and the client
-    // hangs on the black loading screen.
+    // During a teleport the client reports its old position until it has loaded. Without
+    // this check the player would be moved back and the client would stay on the loading
+    // screen.
     if world
         .objects
         .has_component::<components::combat::Casting>(&object_id)
@@ -801,8 +704,7 @@ pub(crate) fn handle_validate_position(world: &mut World, client_id: u32, body: 
         return;
     }
 
-    // A player aboard a boat stands where the boat is; the client's report is
-    // not reconciled (Java `ValidatePosition`'s `isInVehicle()` bail).
+    // On a boat, the position of the boat counts.
     if world
         .objects
         .has_component::<crate::model::boat::InVehicle>(&object_id)
@@ -877,10 +779,9 @@ pub(crate) fn handle_validate_position(world: &mut World, client_id: u32, body: 
     super::zones::revalidate_zone(world, object_id, false);
 }
 
-/// `CannotMoveAnymore`: the client reports that its walk is blocked.
-///
-/// The walk ends at the reported point if the player could be there by now.
-/// Otherwise it ends at the server's own position.
+/// `CannotMoveAnymore`: the client reports that something blocks the way. The walk ends at
+/// the reported place if the player could be there by now, otherwise at the server's own
+/// position.
 pub(crate) fn handle_cannot_move_anymore(world: &mut World, client_id: u32, body: &[u8]) {
     let mut r = commons::network::PacketReader::new(body);
     let Some([x, y, z, heading]) = r.read_i32_array::<4>() else {
@@ -902,9 +803,7 @@ pub(crate) fn handle_cannot_move_anymore(world: &mut World, client_id: u32, body
         return;
     }
     let server_position = position(world, object_id);
-    // `if (getIntention() == MOVE_TO || getIntention() == CAST) setIntention(ACTIVE)`
-    // — an attack or interact intention survives, and its own think re-issues
-    // the walk.
+    // A player who wanted to attack or talk to someone goes on doing so.
     let clear = matches!(
         world
             .objects
@@ -944,16 +843,17 @@ fn walk_end_position(
     if world.path_finding == 0 || is_flying_or_swimming(world, object_id) {
         return (x, y, z);
     }
-    if world.geo.can_move_to_target(from.x, from.y, from.z, x, y, z) {
+    if world
+        .geo
+        .can_move_to_target(from.x, from.y, from.z, x, y, z)
+    {
         (x, y, world.geo.get_height(x, y, z))
     } else {
         (from.x, from.y, from.z)
     }
 }
 
-/// `StartRotating` (0x4A) — the client turning on the spot with the keyboard,
-/// mirrored to everyone who can see it so the character faces the same way on
-/// their screens mid-turn. `Player.broadcastPacket` includes the mover.
+/// `StartRotating` (0x4A): the player turns with the keyboard. The others must see it too.
 pub(crate) fn handle_start_rotating(world: &mut World, client_id: u32, body: &[u8]) {
     if !world.cfg.character.keyboard_movement {
         return;
@@ -972,15 +872,13 @@ pub(crate) fn handle_start_rotating(world: &mut World, client_id: u32, body: &[u
     );
 }
 
-/// `FinishRotating` (0x4B) — the turn settled. Unlike its opening half this
-/// one **commits the heading server-side**, which is what makes a keyboard
-/// turn survive the next `ValidatePosition`.
+/// `FinishRotating` (0x4B): the player has stopped turning with the keyboard. Only now the
+/// server stores the direction.
 pub(crate) fn handle_finish_rotating(world: &mut World, client_id: u32, body: &[u8]) {
     if !world.cfg.character.keyboard_movement {
         return;
     }
     let mut r = commons::network::PacketReader::new(body);
-    // The second int is Java's `readInt(); // Unknown.`
     let Some([degree, _unknown]) = r.read_i32_array::<2>() else {
         return;
     };
@@ -1000,14 +898,8 @@ pub(crate) fn handle_finish_rotating(world: &mut World, client_id: u32, body: &[
     );
 }
 
-/// `CannotMoveAnymoreInVehicle` (0x5D) — the deck-walking counterpart of
-/// [`handle_cannot_move_anymore`]: the player stopped while standing on a
-/// boat, so the position that changes is the **seat offset**, not a world
-/// coordinate.
-///
-/// Java checks the boat id off the wire against the one the player is actually
-/// on, which is what stops a forged packet re-seating someone onto a boat they
-/// are not aboard.
+/// `CannotMoveAnymoreInVehicle` (0x5D): the player has stopped on the deck of a boat. The
+/// position is relative to the boat. Ignored if the player is not on this boat.
 pub(crate) fn handle_cannot_move_anymore_in_vehicle(
     world: &mut World,
     client_id: u32,
@@ -1020,7 +912,6 @@ pub(crate) fn handle_cannot_move_anymore_in_vehicle(
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    // `player.isInBoat() && player.getBoat().getObjectId() == _boatId`.
     use crate::model::boat::InVehicle;
     let aboard = world
         .objects
@@ -1029,7 +920,6 @@ pub(crate) fn handle_cannot_move_anymore_in_vehicle(
     if !aboard {
         return;
     }
-    // `setInVehiclePosition` — the deck spot relative to the boat.
     if let Some(v) = world.objects.get_component_mut::<InVehicle>(&object_id) {
         v.seat_x = x;
         v.seat_y = y;
@@ -1048,29 +938,14 @@ pub(crate) fn handle_cannot_move_anymore_in_vehicle(
     );
 }
 
-/// The world coordinates of any object carrying a [`Position`], or `None` if
-/// it has despawned.
-///
-/// Delegates to the geo layer's own accessor so there is exactly one
-/// implementation; `crate::geo` cannot depend on `game_loop`, so the
-/// definition has to live down there.
+/// The coordinates of an object, or `None` if it has left the world.
 pub(crate) fn pos_of(world: &World, object_id: i32) -> Option<(i32, i32, i32)> {
     crate::geo::distance::position_of(world, object_id)
 }
 
-/// Java `Creature.setXYZ` — put an object at `(x, y, z)` by writing its
-/// [`Position`] outright.
-///
-/// **Teleport semantics, not movement.** This changes where the object *is* and
-/// nothing else: no region re-index, no knownlist update, no packet. Every
-/// caller pairs it with the rest — `set_player_region` /
-/// `visibility::update_npc_region`, a `TeleportToLocation` or `FlyToLocation`
-/// broadcast, sometimes an instance change — and dropping one of those is how
-/// an object ends up visible to the wrong people or invisible to everyone.
-/// [`crate::game_loop::space::position`] is where movement the world watches happen
-/// lives.
-///
-/// A no-op for an object that has left the world.
+/// Sets the position of an object and does nothing else. The caller must also update its
+/// region and send the packets. Otherwise the wrong players see the object. Does nothing if
+/// the object has left the world.
 pub(crate) fn set_position(world: &mut World, object_id: i32, (x, y, z): (i32, i32, i32)) {
     if let Some(p) = world
         .objects
@@ -1082,9 +957,8 @@ pub(crate) fn set_position(world: &mut World, object_id: i32, (x, y, z): (i32, i
     }
 }
 
-/// [`set_position`] that also faces the object — Java's
-/// `setXYZ` + `setHeading` pair, which the respawn and summon paths do
-/// together because a creature placed without a heading faces due east.
+/// Like [`set_position`], but also sets the direction. Otherwise a new creature would look
+/// to the east.
 pub(crate) fn set_position_heading(
     world: &mut World,
     object_id: i32,
@@ -1102,12 +976,8 @@ pub(crate) fn set_position_heading(
     }
 }
 
-/// Halt a creature mid-path and tell everyone where it stopped — Java
-/// `Creature.stopMove` followed by the `StopMove` broadcast.
-///
-/// A walk that still waits for its path is dropped too. Nothing is sent for a
-/// creature that isn't currently moving. Every intent that interrupts a walk
-/// (attack, cast, sit, target change) opens with this.
+/// Stops a creature and tells everyone who can see it. A search for a way that is still
+/// running is dropped too. Sends nothing if the creature does not move.
 pub(crate) fn stop_movement(world: &mut World, object_id: i32) {
     world
         .objects
@@ -1130,14 +1000,8 @@ pub(crate) fn stop_movement(world: &mut World, object_id: i32) {
     }
 }
 
-/// The region cell an object is binned into, or `None` once it has left the
-/// world.
-///
-/// The key for [`broadcast_near_region`] and the visibility grids — almost
-/// every caller feeds the answer straight to one of those.
-///
-/// Distinct from [`crate::world::region_of`], which derives a region from raw
-/// coordinates; this reads the cell the object is actually registered in.
+/// The region where an object is registered, or `None` if it has left the world.
+/// [`crate::world::region_of`] computes a region from coordinates instead.
 pub(crate) fn region_cell_of(world: &World, object_id: i32) -> Option<(i32, i32)> {
     world
         .objects
@@ -1145,11 +1009,8 @@ pub(crate) fn region_cell_of(world: &World, object_id: i32) -> Option<(i32, i32)
         .map(|r| r.0)
 }
 
-/// The full [`Position`] component of an object — coordinates *and* heading —
-/// or `None` once it has left the world.
-///
-/// [`pos_of`] is the same read narrowed to `(x, y, z)`; take this one where the
-/// heading matters or the whole struct gets passed on.
+/// The position of an object with its direction, or `None` if it has left the world. Use
+/// [`pos_of`] if only the coordinates are needed.
 pub(crate) fn maybe_position(world: &World, object_id: i32) -> Option<components::space::Position> {
     world
         .objects
@@ -1157,9 +1018,8 @@ pub(crate) fn maybe_position(world: &World, object_id: i32) -> Option<components
         .copied()
 }
 
-/// [`maybe_position`] for the call sites that hold something which cannot be
-/// anywhere but in the world — panics rather than inventing an origin, because
-/// a missing position there is a bug in the caller, not a despawn.
+/// Like [`maybe_position`], for an object that must be in the world. Panics if it is not,
+/// because that is a mistake in the caller.
 pub(crate) fn position(world: &World, object_id: i32) -> components::space::Position {
     maybe_position(world, object_id)
         .unwrap_or_else(|| panic!("object {} must have position", object_id))

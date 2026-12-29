@@ -1,5 +1,4 @@
-//! Clean up the Swamp of Screams (629) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00629_CleanUpTheSwampOfScreams/Q00629_CleanUpTheSwampOfScreams.java`.
+//! Quest 629: Clean up the Swamp of Screams.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -115,8 +114,22 @@ impl QuestScript for Q00629CleanUpTheSwampOfScreams {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "31553-0a.htm" } else { "31553-0.htm" }.into(),
-            state::STARTED => htmltext = if ctx.quest_items_count(TALON_OF_STAKATO) >= 100 { "31553-2.htm" } else { "31553-1a.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31553-0a.htm"
+                } else {
+                    "31553-0.htm"
+                }
+                .into()
+            }
+            state::STARTED => {
+                htmltext = if ctx.quest_items_count(TALON_OF_STAKATO) >= 100 {
+                    "31553-2.htm"
+                } else {
+                    "31553-1a.htm"
+                }
+                .into()
+            }
             _ => {}
         }
         Some(htmltext)

@@ -1,26 +1,18 @@
-//! Java `TraitType` (`enums/TraitType.java`) — the attack/defence trait pairs
-//! a skill can carry, plus the weapon/weakness groupings built on them.
+//! Traits link skills and resistances. A debuff has a trait, such as a stun, and a creature
+//! can be resistant to it. Weapons and kinds of monsters are traits too.
 
-/// Java `enums/TraitType` — the tag a debuff carries (`<trait>`) and the tag a
-/// resistance buff raises (`DefenceTrait`'s params). The numeric group is
-/// Java's `_type`, and it decides how `calcGeneralTraitBonus` treats the pair:
+/// The trait of a skill or a weapon. Its group decides how it works:
 ///
-/// - **3** (`SHOCK`, `HOLD`, `SLEEP`, `POISON`, `DERANGEMENT`, `PARALYZE`,
-///   `BLEED`, `DEATH`, …) — a plain resistance: the target's defence applies
-///   with no attacker-side requirement. **This is the group the dist uses**:
-///   304 skills carry `<trait>SHOCK</trait>`, 194 `DERANGEMENT`, and the
-///   learnable Stun/Mental/Poison resistances defend exactly these.
-/// - **2** (the `*_WEAKNESS` family) — needs the *attacker* to carry a matching
-///   `AttackTrait` as well, which is why "Detect Beast Weakness" is inert on
-///   this dist (nothing gives a monster the paired `DefenceTrait`).
-/// - **1** (weapon types) and **0** (`NONE`) — never resisted this way.
+/// - 3: debuffs such as stun, sleep and poison. The target's resistance counts.
+/// - 2: kinds of monsters. They count only if the attacker has a bonus against them.
+/// - 1: weapon types. 0: no trait. These are not resisted as debuffs.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
 pub enum TraitType {
     #[default]
     None,
-    /// Group 3 — the resistable debuff traits this dist actually uses.
+    /// Group 3, the debuffs.
     Poison,
     Hold,
     Bleed,
@@ -50,19 +42,16 @@ pub enum TraitType {
     Changebody,
     Zone,
     Psychic,
-    /// Group 2 — the creature-category weaknesses (attacker-gated).
+    /// Group 2, the kinds of monsters.
     Weakness(WeaknessTrait),
-    /// Group 1 — the weapon types (and `ETC`). Distinct values so a bearer's
-    /// SWORD and DAGGER resistances can't fold into one bucket, which
-    /// `calcWeaponTraitBonus` reads to soften hits from that weapon type
-    /// (Deflect Arrow's BOW, Provoke's negative POLE).
+    /// Group 1, the weapon types. Resistance to one type does not help against another:
+    /// Deflect Arrow only protects against bows.
     Weapon(WeaponTrait),
-    /// Anything unrecognised — treated as group 1, i.e. never resisted.
+    /// An unknown name. It is never resisted.
     Other,
 }
 
-/// The `*_WEAKNESS` members of `TraitType`, kept as one variant so the enum
-/// stays small; they all share group 2 and the same attacker-gated rule.
+/// The kinds of monsters. They all belong to group 2.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum WeaknessTrait {
     Bug,
@@ -85,8 +74,7 @@ pub enum WeaknessTrait {
     Spirit,
 }
 
-/// Java's group-1 `TraitType` members: the weapon types a `DefenceTrait` can
-/// name, plus `ETC` (which 61 skills declare as their `<trait>`).
+/// The weapon types that a creature can be resistant to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum WeaponTrait {
     Sword,
@@ -107,9 +95,7 @@ pub enum WeaponTrait {
 }
 
 impl TraitType {
-    /// Java's `TraitType.getAllWeakness()` — the group-2 members, in Java's own
-    /// order (the product is commutative, but the list is the authority on
-    /// *which* traits count as a weakness).
+    /// All traits of group 2.
     pub const ALL_WEAKNESS: [TraitType; 18] = {
         use WeaknessTrait as W;
         [
@@ -134,9 +120,7 @@ impl TraitType {
         ]
     };
 
-    /// Java `WeaponType.getTraitType()` — every weapon type *is* a trait, which
-    /// is what `calcWeaponTraitBonus` looks the target's defence up by. The
-    /// types Java maps to `NONE` (fishing rod, flag) stay `None`.
+    /// The trait of a weapon type. A fishing rod has none.
     pub fn of_weapon(weapon: crate::data::item_data::kinds::WeaponType) -> Self {
         use crate::data::item_data::kinds::WeaponType as W;
         use WeaponTrait as P;
@@ -155,21 +139,13 @@ impl TraitType {
             W::AncientSword => Self::Weapon(P::AncientSword),
             W::DualDagger => Self::Weapon(P::DualDagger),
             W::TwoHandCrossbow => Self::Weapon(P::TwoHandCrossbow),
-            // Java maps `WeaponType.NONE`/`FISHINGROD` to `TraitType.NONE`,
-            // but a *creature* never reaches this with NONE: `getAttackType()`
-            // falls back to `_template.getBaseAttackType()`, which is **FIST**
-            // for every player template and — since no NPC row declares
-            // `baseAtkType` — for every NPC here as well. The distinction only
-            // shows up against a FIST defence trait, and the one in-chronicle
-            // skill that grants one (5525, Chain Buff - Melee Resistance) is on
-            // no NPC skill list and in no skill tree; 10338 is post-Interlude.
-            // Left as `None` with the carrier named rather than mapped to FIST
-            // on a guess about `of_weapon`'s other callers.
+            // A creature without a weapon fights with its fists, but its weapon type is
+            // still `None` here. Resistance to fists therefore does not work.
             W::None | W::FishingRod => Self::None,
         }
     }
 
-    /// Java's `TraitType._type`.
+    /// See the groups in [`TraitType`].
     pub fn group(self) -> u8 {
         match self {
             Self::None => 0,
@@ -179,9 +155,7 @@ impl TraitType {
         }
     }
 
-    /// Parse a `<trait>` tag or a `DefenceTrait` param name. Unknown names fall
-    /// to [`TraitType::Other`] (group 1) rather than being dropped, so a later
-    /// chronicle's trait can't silently read as `None` and skip the gate.
+    /// Reads the name of a trait. An unknown name gives [`TraitType::Other`].
     pub fn from_xml(name: &str) -> Self {
         use WeaknessTrait as W;
         use WeaponTrait as P;

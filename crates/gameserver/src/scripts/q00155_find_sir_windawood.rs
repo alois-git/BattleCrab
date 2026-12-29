@@ -1,5 +1,4 @@
-//! Find Sir Windawood (155) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00155_FindSirWindawood/Q00155_FindSirWindawood.java`.
+//! Quest 155: Find Sir Windawood.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

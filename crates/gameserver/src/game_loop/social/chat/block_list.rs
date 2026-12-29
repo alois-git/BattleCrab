@@ -1,28 +1,8 @@
-//! Port of `model/BlockList` + `clientpackets/RequestBlock` — the per-player
-//! ignore list, and the `isBlocked` filter every broadcast channel applies.
+//! The block list of a player, and the setting to block everyone.
 //!
-//! **`isBlocked` is two things ORed together**, and reading either alone is a
-//! bug:
-//!
-//! ```text
-//! isBlocked(owner, target) = owner.isBlockAll() || owner.isInBlockList(target)
-//! ```
-//!
-//! `isBlockAll()` is `Player.getMessageRefusal()` — message-refusal / silence
-//! mode, which this port already had as [`AdminFlags::silence`] and which the
-//! whisper handler was already honouring. `isInBlockList` is the persisted list
-//! this module adds ([`World::block_lists`]). A player in refusal mode has an
-//! *empty* block list and still blocks everyone, which is exactly why
-//! [`is_blocked`] exists rather than callers reading either source directly.
-//!
-//! **The list is the receiver's, never the speaker's.** Every call site passes
-//! the person who would *hear* the line as `owner`. The single exception is
-//! `ChatShout`'s in-region branch, which checks both directions — see
-//! `game_loop::chat`.
-//!
-//! Blocking is **not** mutual: one row, one direction. Java's
-//! `character_friends` stores friends at `relation = 0` and blocks at
-//! `relation = 1`.
+//! Always ask [`is_blocked`], because a player who blocks everyone usually has an empty
+//! list. Blocking only works in one direction: what counts is the list of the player who
+//! would hear the message.
 
 use crate::game_loop::helpers::{
     is_friend, is_gm, send_message, send_sm_bare_to_client as send_sm, send_to_client,
@@ -39,11 +19,8 @@ const BLOCKLIST: i32 = 2;
 const ALLBLOCK: i32 = 3;
 const ALLUNBLOCK: i32 = 4;
 
-/// Java `BlockList.isBlocked(listOwner, target)` — whether `owner` refuses to
-/// hear from `target`.
-///
-/// Both halves, in Java's order: message-refusal mode first (it blocks
-/// everyone regardless of the list), then the list itself.
+/// Whether `owner` does not want to hear from `target`, because the owner blocks everyone
+/// or has the target on the list.
 pub(crate) fn is_blocked(world: &World, owner_oid: i32, target_oid: i32) -> bool {
     let block_all = world
         .objects
@@ -52,8 +29,7 @@ pub(crate) fn is_blocked(world: &World, owner_oid: i32, target_oid: i32) -> bool
     block_all || is_in_block_list(world, owner_oid, target_oid)
 }
 
-/// The persisted half — Java `BlockList.isInBlockList`. Works for an offline
-/// owner, which `RequestSendPost` depends on.
+/// Whether the target is on the owner's list. Also works if the owner is offline.
 pub(crate) fn is_in_block_list(world: &World, owner_oid: i32, target_oid: i32) -> bool {
     world
         .block_lists
@@ -61,7 +37,6 @@ pub(crate) fn is_in_block_list(world: &World, owner_oid: i32, target_oid: i32) -
         .is_some_and(|set| set.contains(&target_oid))
 }
 
-/// Port of `clientpackets/RequestBlock` (0xA9).
 pub(crate) fn handle_request_block(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = world.player_oid(client_id) else {
         return;
@@ -77,8 +52,6 @@ pub(crate) fn handle_request_block(world: &mut World, client_id: u32, body: &[u8
             let Some(name) = r.read_string() else {
                 return;
             };
-            // CT_0 `RequestBlock`: both arms share the unknown-name, GM and
-            // self guards before branching.
             let Some(target_oid) = resolve(world, &name) else {
                 send_sm(
                     world,
@@ -109,8 +82,6 @@ pub(crate) fn handle_request_block(world: &mut World, client_id: u32, body: &[u8
     }
 }
 
-/// CT_0 `BlockList.addToBlockList`: already-a-friend, already-blocked and
-/// the 64-name cap, in that order.
 fn add_to_block_list(world: &mut World, client_id: u32, owner_oid: i32, target_oid: i32) {
     if is_friend(world, owner_oid, target_oid) {
         send_sm(
@@ -122,7 +93,6 @@ fn add_to_block_list(world: &mut World, client_id: u32, owner_oid: i32, target_o
     }
     let already = is_in_block_list(world, owner_oid, target_oid);
     if already {
-        // Java sends this as a literal `sendMessage`, not a SystemMessage.
         send_message(world, client_id, "Already in ignore list.");
         return;
     }
@@ -153,7 +123,7 @@ fn add_to_block_list(world: &mut World, client_id: u32, owner_oid: i32, target_o
         &display,
     );
 
-    // The blocked player is *told*, if online — so blocking is not silent.
+    // The blocked player is told, if online.
     let owner_name = char_names::char_name_by_id(world, owner_oid);
     if let Some(cid) = client_of(world, target_oid) {
         send_sm_str(
@@ -165,7 +135,6 @@ fn add_to_block_list(world: &mut World, client_id: u32, owner_oid: i32, target_o
     }
 }
 
-/// Java `BlockList.removeFromBlockList`.
 fn remove_from_block_list(world: &mut World, client_id: u32, owner_oid: i32, target_oid: i32) {
     if !is_in_block_list(world, owner_oid, target_oid) {
         send_sm(world, client_id, sm_ids::THAT_IS_THE_INCORRECT_TARGET);
@@ -189,7 +158,6 @@ fn remove_from_block_list(world: &mut World, client_id: u32, owner_oid: i32, tar
     );
 }
 
-/// Java `BlockList.sendListToOwner`.
 fn send_list_to_owner(world: &World, client_id: u32, owner_oid: i32) {
     let ids: Vec<i32> = world
         .block_lists
@@ -212,9 +180,8 @@ fn send_list_to_owner(world: &World, client_id: u32, owner_oid: i32) {
     send_sm(world, client_id, sm_ids::EMPTY_3);
 }
 
-/// Java `BlockList.setBlockAll` — message-refusal mode, the `isBlockAll()`
-/// half of `isBlocked`. Shares its flag with the GM `//silence` toggle, as
-/// Java shares `getMessageRefusal()`.
+/// Blocks everyone or stops doing so. Game masters switch the same setting with
+/// `//silence`.
 fn set_block_all(world: &mut World, client_id: u32, owner_oid: i32, on: bool) {
     send_sm(
         world,
@@ -234,9 +201,6 @@ fn set_block_all(world: &mut World, client_id: u32, owner_oid: i32, on: bool) {
     world.objects.add_components(&owner_oid, flags);
 }
 
-// ---------------------------------------------------------------------------
-
-/// Java `CharInfoTable.getIdByName` — works for offline characters.
 fn resolve(world: &World, name: &str) -> Option<i32> {
     char_names::char_id_by_name(world, name)
 }

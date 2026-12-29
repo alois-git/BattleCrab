@@ -1,6 +1,4 @@
-//! `GrandBoss.ini` — the per-boss respawn windows.
-//!
-//! A grand boss respawns a configured number of hours after its death, plus or
+//! `GrandBoss.ini`: how many hours after its death each grand boss comes back, plus or
 //! minus a random time.
 
 use commons::config::PropertiesParser;
@@ -17,14 +15,12 @@ pub struct RespawnWindow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GrandBossConfig {
     pub antharas: RespawnWindow,
-    /// `AntharasWaitTime` — minutes between the first group entering the lair
-    /// (WAITING) and Antharas teleporting in (`SPAWN_ANTHARAS`).
+    /// `AntharasWaitTime`: how many minutes after the first group Antharas appears.
     pub antharas_wait_minutes: i32,
-    /// `AntharasRecognizeHero` — Antharas mocks a hero he sees.
+    /// `AntharasRecognizeHero`: Antharas speaks to a hero he sees.
     pub antharas_recognizes_hero: bool,
     pub valakas: RespawnWindow,
-    /// `ValakasWaitTime` — minutes between the first player entering the lair
-    /// (WAITING) and the `"beginning"` cinematic/spawn.
+    /// `ValakasWaitTime`: how many minutes after the first player Valakas appears.
     pub valakas_wait_minutes: i32,
     /// `ValakasRecognizeHero`: Valakas mocks a hero in his lair.
     pub valakas_recognizes_hero: bool,
@@ -106,8 +102,7 @@ impl GrandBossConfig {
                 .get_bool("AntharasRecognizeHero", d.antharas_recognizes_hero),
             valakas: w("Valakas", d.valakas),
             valakas_wait_minutes: p.get_int("ValakasWaitTime", d.valakas_wait_minutes),
-            valakas_recognizes_hero: p
-                .get_bool("ValakasRecognizeHero", d.valakas_recognizes_hero),
+            valakas_recognizes_hero: p.get_bool("ValakasRecognizeHero", d.valakas_recognizes_hero),
             baium: w("Baium", d.baium),
             baium_recognizes_hero: p.get_bool("BaiumRecognizeHero", d.baium_recognizes_hero),
             core: w("Core", d.core),
@@ -119,8 +114,7 @@ impl GrandBossConfig {
         }
     }
 
-    /// The window for a boss NPC id, or `None` for an id with no configured
-    /// window — which is how a non-grand-boss reaches this by mistake.
+    /// The respawn time of a boss, or `None` for an NPC that is not in the file.
     pub fn window_for(&self, boss_npc_id: i32) -> Option<RespawnWindow> {
         Some(match boss_npc_id {
             29019 => self.antharas,

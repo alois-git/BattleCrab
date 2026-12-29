@@ -1,6 +1,4 @@
-//! Static data loaders — ports of `data/xml/*`, reading the existing
-//! `dist/game/data` XML. Added per milestone; G3 covers the character-creation
-//! set (experience table + player templates).
+//! The game's fixed data, read from the XML files in `dist/game/data`.
 
 pub mod admin_data;
 pub mod armor_set_data;
@@ -17,8 +15,7 @@ pub mod class_master_data;
 pub mod cubic_data;
 pub mod cursed_weapon_data;
 pub mod dimensional_rift_data;
-/// The real datapack, loaded once per test process — the fixture every test
-/// that wants dist content should go through.
+/// The real game data, loaded once per process, for the tests.
 #[cfg(test)]
 pub(crate) mod dist;
 pub mod door_data;
@@ -51,15 +48,13 @@ pub mod pledge_skill_tree;
 pub mod recipe_data;
 
 pub mod route_data;
-pub mod scheme_buffer;
 pub mod sell_buff_data;
 pub mod siege_data;
 pub mod skill_data;
 pub mod skill_expr;
 pub mod skill_learn_data;
 pub mod skill_tree;
-/// The test fixtures' binary cache of the parsed catalogues. Test-only: the
-/// server parses the datapack it was pointed at, every boot.
+/// A saved copy of the loaded data, for the tests only. The server always reads the files.
 #[cfg(test)]
 pub(crate) mod snapshot;
 pub mod soul_crystal_data;
@@ -97,7 +92,6 @@ pub use player_template::PlayerTemplateData;
 pub use pledge_skill_tree::PledgeSkillTreeData;
 pub use recipe_data::RecipeData;
 pub use route_data::RouteData;
-pub use scheme_buffer::SchemeBufferData;
 pub use skill_data::SkillData;
 pub use skill_tree::SkillTreeData;
 pub use soul_crystal_data::SoulCrystalData;
@@ -108,34 +102,17 @@ pub use teleporter_data::TeleporterData;
 pub use xp_lost::PlayerXpPercentLostData;
 pub use zone_data::ZoneData;
 
-/// The in-repo datapack root, for the tests that load the real XML rather than
-/// a synthetic fixture.
+/// The data folder in this repository, for tests that load the real files. It does not
+/// depend on the working directory.
 ///
-/// `CARGO_MANIFEST_DIR` resolves at compile time, so this holds regardless of
-/// which directory the test binary is run from — and unlike the `DATAPACK_ROOT`
-/// override, it cannot be pointed somewhere else, which is the property the
-/// loader tests need. Integration tests and the `tools` crate spell their own
-/// out: `CARGO_MANIFEST_DIR` is per-crate, so this exact relative path only
-/// means "the repo's datapack" from inside `crates/gameserver`.
-///
-/// The `bench-api` arm is not decoration: `game_loop::bench_api::DIST_ROOT` is
-/// this same path, and that module compiles **without** `cfg(test)`. Gated on
-/// `test` alone, the benches stop building — which no ordinary `cargo check`,
-/// `clippy` or `nextest` run notices, because none of them turns the feature
-/// on. Keep the two cfgs in step.
+/// `game_loop::bench_api::DIST_ROOT` uses it without `cfg(test)`, so the `bench-api`
+/// feature must stay in the condition, or the benchmarks do not compile.
 #[cfg(any(test, feature = "bench-api"))]
 pub(crate) const DIST_GAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist/game/");
 
-/// The static game data bundle owned by the game thread (Java: the swarm of
-/// `*Data.getInstance()` singletons, here a plain struct — decision #4).
-/// `Player.ini` stat ceilings + the flat run-speed boost — the tuning values
-/// the stat finalizers clamp/offset with (`MaxPAtk`/`MaxEvasion`/…,
-/// `RunSpeedBoost`). Carried on `GameData` so the stat engine
-/// (`Player::recalculate_stats`, `recompute_npc_stats_from_buffs`) reads them
-/// without threading `CharacterConfig` through the whole pipeline. Defaults are
-/// this dist's Player.ini values (which the finalizers used to hardcode);
-/// production overwrites them from the parsed config at boot (`main.rs`), tests
-/// keep the defaults.
+/// The upper limits of the stats and the bonus to the run speed, from `Player.ini`
+/// (`MaxPAtk`, `MaxEvasion`, `RunSpeedBoost`, …). `main.rs` sets the configured values at
+/// boot, and tests use the defaults.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct CombatCaps {
     pub run_spd_boost: f64,
@@ -147,9 +124,7 @@ pub struct CombatCaps {
     pub max_m_atk_speed: f64,
     pub max_evasion: f64,
     pub max_run_speed: f64,
-    /// `MaxRunSpeedSummon` (350) — `SummonStat`'s own ceiling. Separate from
-    /// `max_run_speed` because Java overrides the finalizer for summons only:
-    /// a plain NPC is uncapped.
+    /// `MaxRunSpeedSummon`: the limit for pets and servitors. Other NPCs have none.
     pub max_run_speed_summon: f64,
     /// `MaxBuffAmount` (20), see [`crate::config::character::CharacterConfig::max_buff_count`].
     pub max_buff_count: i32,
@@ -173,13 +148,8 @@ impl Default for CombatCaps {
     }
 }
 
-/// GM login-state / hero-aura settings from `General.ini` (`Config.GM_*`).
-/// Carried on `GameData` the same way as [`CombatCaps`] so the enter-world
-/// flow and packet builders (`Player::from_char` hero aura, `UserInfo`) read
-/// them off `world.data` without threading `GeneralConfig` through the
-/// pipeline. Defaults are the Java `Config` fallbacks (all `false`);
-/// production overwrites them from the parsed config at boot (`main.rs`),
-/// tests keep the defaults.
+/// The `GM…` settings of `General.ini` that apply when a GM enters the world. `main.rs`
+/// sets the configured values at boot, and tests use the defaults.
 #[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub struct GmSettings {
     pub hero_aura: bool,
@@ -189,25 +159,19 @@ pub struct GmSettings {
     pub startup_silence: bool,
     pub startup_auto_list: bool,
     pub startup_diet_mode: bool,
-    /// `GMGiveSpecialSkills` / `GMGiveSpecialAuraSkills` — hand a GM the
-    /// convenience kits at enter-world. Session-only: Java grants them with
-    /// `addSkill(skill, false)`.
+    /// Give a GM extra skills when entering the world. They are not saved.
     pub give_special_skills: bool,
     pub give_special_aura_skills: bool,
 }
 
-/// `General.ini`'s `SkillCheck*` trio, carried on [`GameData`] because the only
-/// consumer is `Player::from_char`, which runs against `&GameData` and never
-/// sees the live `World`. Same shape as [`GmSettings`] beside it.
+/// The `SkillCheck…` settings of `General.ini`. They are part of [`GameData`] because
+/// `Player::from_char` needs them and does not see the `World`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct SkillCheckSettings {
-    /// `SkillCheckEnable` — run the check at all.
     pub enable: bool,
-    /// `SkillCheckRemove` — remove what fails, rather than only reporting it.
+    /// Whether skills that fail the check are removed. Otherwise they are only reported.
     pub remove: bool,
-    /// `SkillCheckGM` — also check a character holding
-    /// `PlayerCondOverride.SKILL_CONDITIONS`. **False on this dist**, which
-    /// *exempts* them.
+    /// `SkillCheckGM`: also check the skills of a GM.
     pub gm: bool,
 }
 
@@ -216,12 +180,11 @@ pub struct GameData {
     pub experience: ExperienceData,
     pub player_templates: PlayerTemplateData,
     pub skill_trees: SkillTreeData,
-    /// `SellBuffData.xml` — the skills a player buff shop may list.
+    /// The skills that a player can sell as buffs.
     pub sell_buff_data: sell_buff_data::SellBuffData,
-    /// Clan (pledge/sub-pledge) skill trees — see [`PledgeSkillTreeData`].
     pub pledge_skill_trees: PledgeSkillTreeData,
     pub stat_bonus: StatBonus,
-    /// CT_0 `PetSkillData.xml` — servitor skill levels for `RequestActionUse`.
+    /// The skill levels of servitors, for `RequestActionUse`.
     pub pet_skill_data: PetSkillData,
     pub item_data: ItemData,
     pub initial_equipment: InitialEquipmentData,
@@ -229,21 +192,18 @@ pub struct GameData {
     pub skill_data: SkillData,
     pub npc_data: NpcData,
     pub cubic_data: CubicData,
-    /// CT_0's Interlude fishing tables (`stats/fishing/`), see
-    /// [`interlude_fishing_data`].
+    /// See [`interlude_fishing_data`].
     pub interlude_fishing: interlude_fishing_data::InterludeFishingData,
     pub soul_crystal_data: SoulCrystalData,
     pub four_sepulchers: FourSepulchersData,
     /// The Dimensional Rift's monsters, see [`dimensional_rift_data`].
     pub dimensional_rift: DimensionalRiftData,
-    /// Pet templates (collar → npc, food, hunger) — see [`pet_data::PetData`].
     pub pet_data: pet_data::PetData,
-    /// Per-template AI skill buckets — see [`NpcAiSkillIndex`].
     pub npc_ai_skills: NpcAiSkillIndex,
     pub spawn_data: SpawnData,
-    /// `KarmaData` — the per-level divisor `Formulas.calculateKarmaLost` reads.
+    /// Decides how fast karma goes down.
     pub karma: KarmaData,
-    /// `EnchantItemHPBonusData` — the max-HP an enchanted armour piece adds.
+    /// The HP that enchanted armour gives.
     pub enchant_hp_bonus: EnchantHpBonusData,
     pub xp_lost: PlayerXpPercentLostData,
     pub map_region: MapRegionData,
@@ -255,19 +215,15 @@ pub struct GameData {
     /// lists), see [`MultisellData`].
     pub multisells: MultisellData,
 
-    /// Instance templates (`data/instances/**/*.xml`), see [`instance_data`].
+    /// See [`instance_data`].
     pub instance_templates: instance_data::InstanceData,
-    /// Community-board scheme buffer available-buff table (`_availableBuffs`),
-    /// see [`SchemeBufferData`].
-    pub scheme_buffer: SchemeBufferData,
+    /// The buffs that the community board offers.
     pub hennas: HennaData,
-    /// The castle-manor seed catalogue (`Seeds.xml`), see [`manor_data::ManorData`].
     pub manor: manor_data::ManorData,
     pub recipes: RecipeData,
-    /// NPC walking routes (`Routes.xml`), see [`RouteData`].
+    /// The routes that NPCs walk.
     pub routes: RouteData,
     pub categories: CategoryData,
-    /// Class display names (`classList.xml`).
     pub class_list: class_list_data::ClassListData,
     /// The class master's switches and payment options (`config/ClassMaster.xml`).
     pub class_master: class_master_data::ClassMasterData,
@@ -276,13 +232,12 @@ pub struct GameData {
     pub siege_towers: std::collections::HashMap<i32, Vec<crate::model::siege::SiegeSpawn>>,
     pub flame_towers: std::collections::HashMap<i32, Vec<siege_data::FlameTower>>,
     pub siege_schedule: siege_data::SiegeSchedule,
-    /// Castle residence respawn points per castle, from `castle_hall.xml` — where
-    /// defenders respawn while the control towers stand.
+    /// Where the defenders of each castle come back to life while the control towers stand,
+    /// from `castle_hall.xml`.
     pub castle_restart_points:
         std::collections::HashMap<i32, castle_zone_data::CastleRespawnPoints>,
     pub hall_restart_points: std::collections::HashMap<i32, castle_zone_data::CastleRespawnPoints>,
-    /// The 48 clan-hall definitions (`data/residences/clanHalls/**`), keyed by id.
-    /// Static defs only; ownership is overlaid onto `World::clan_halls` at boot.
+    /// The clan halls by id. Their owners are added to `World::clan_halls` at boot.
     pub clan_halls: std::collections::HashMap<i32, crate::model::clan_hall::ClanHall>,
     pub mercenary_tickets: mercenary_tickets::MercenaryTickets,
     /// Per castle.
@@ -290,63 +245,45 @@ pub struct GameData {
     /// What the clan hall functions cost (`data/ClanHallDeco.xml`).
     pub clan_hall_deco: clan_hall_deco_data::ClanHallDecoData,
     pub merchant_prices: merchant_price_config::MerchantPriceTable,
-    /// Gatekeeper teleport lists (G15.5), see [`TeleporterData`].
+    /// See [`TeleporterData`].
     pub teleporters: TeleporterData,
     pub armor_sets: armor_set_data::ArmorSetData,
     /// Enchant chance engine (rate groups + branded scrolls), see [`EnchantData`].
     pub enchant: EnchantData,
-    /// CT_0's Interlude skill-enchant tables (`EnchantSkillGroups.xml` +
-    /// `EnchantSkillTreeData.xml`), see [`enchant_skill_tree_data`].
+    /// See [`enchant_skill_tree_data`].
     pub enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData,
-    /// The classes each trainer teaches (`SkillLearn.xml`), see
-    /// [`skill_learn_data`].
+    /// The classes that each trainer teaches.
     pub skill_learn: skill_learn_data::SkillLearnData,
-    /// CT_0's augmentation tables (`stats/augmentation/`), see
-    /// [`augmentation_data`].
+    /// See [`augmentation_data`].
     pub augmentation: augmentation_data::AugmentationData,
-    /// CT_0's ferry routes (`BoatData.xml`), see [`boat_data`].
+    /// See [`boat_data`].
     pub boats: boat_data::BoatData,
     /// Augment option bonuses (`data/stats/augmentation/options`).
     pub options: OptionData,
-    /// GM access-level table + per-command access rights (G13).
+    /// See [`AdminData`].
     pub admin: AdminData,
-    /// Stat ceilings + run-speed boost, from `Player.ini` (see [`CombatCaps`]).
     pub combat_caps: CombatCaps,
-    /// GM login-state / hero-aura settings, from `General.ini` (see [`GmSettings`]).
     pub gm: GmSettings,
-    /// `SkillCheckEnable`/`Remove`/`GM`, from `General.ini` (see
-    /// [`SkillCheckSettings`]).
     pub skill_check: SkillCheckSettings,
-    /// `General.ini`'s `DefaultAccessLevel` — carried here for the same reason
-    /// as [`SkillCheckSettings`]: `Player::from_char` applies it and sees only
-    /// `&GameData`.
+    /// `DefaultAccessLevel` of `General.ini`. It is here because `Player::from_char` needs
+    /// it and does not see the `World`.
     pub default_access_level: i32,
-    /// Datapack root prefix (`""` when running from `dist/game`) — the prefix
-    /// of every `HtmCache` key (`{root}data/html/…`) and of the reloaders'
-    /// paths.
+    /// The path in front of `data/`, or `""` when the server runs in `dist/game`.
     pub root: String,
 }
 
-/// The handful of `Player.ini` values the *datapack loaders* need, so they
-/// travel as one named argument rather than a growing positional list.
-///
-/// `Default` is this dist's shipped pair, which is what the test fixtures use —
-/// `data::dist`'s snapshot macro needs a one-argument `load_from`, so the
-/// cached snapshot is always the shipped configuration.
+/// The settings that the loaders need. `Default` has the values of the shipped files, which
+/// the tests use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DataOptions {
-    /// `MaxEquipableItemGrade` — the buy-list / multisell grade filter.
+    /// `MaxEquipableItemGrade`: shops and multisells leave out items of a higher grade.
     pub max_equipable_item_grade: item_data::kinds::CrystalType,
-    /// `MaximumPlayerLevel` **as Java stores it** (the ini value + 1) — the
-    /// ceiling `ExperienceData` clamps its own `maxLevel + 1` to, and stops
-    /// loading rows above.
+    /// The setting + 1. Levels above it are not loaded.
     pub maximum_player_level: i32,
-    /// `CorrectPrices` — the shop price floor, applied while the buy lists and
-    /// multisells parse (Java does it in both loaders).
+    /// `CorrectPrices`: shops never sell below the price at which players sell the item
+    /// back.
     pub correct_prices: bool,
-    /// The `General.ini` `Custom*Load` family — whether each loader also reads
-    /// its `custom/` subdirectory. **All True on this dist**, and each is a
-    /// separate key in Java because the directories are independent.
+    /// The `Custom…Load` settings: whether each loader also reads its `custom/` folder.
     pub custom_npc_data: bool,
     pub custom_skills_load: bool,
     pub custom_items_load: bool,
@@ -360,8 +297,7 @@ impl Default for DataOptions {
             max_equipable_item_grade: item_data::kinds::CrystalType::S,
             maximum_player_level: experience::DIST_PLAYER_MAXIMUM_LEVEL,
             correct_prices: true,
-            // The dist's values, so the cached test snapshot is the shipped
-            // datapack — including the custom NPCs the TvT manager needs.
+            // The values of the shipped settings. The TvT event needs the custom NPCs.
             custom_npc_data: true,
             custom_skills_load: true,
             custom_items_load: true,
@@ -390,10 +326,8 @@ impl GameData {
             .any(|w| w.skill_id == skill_id)
     }
 
-    /// The datapack, with `MaxEquipableItemGrade` at this dist's shipped **S**.
-    /// The test fixtures go through here (`data::dist`'s snapshot macro needs a
-    /// one-argument `load_from`), so the cached snapshot is always the shipped
-    /// filter; the server calls [`Self::load_from_with`] and honours the config.
+    /// Loads everything with the default settings, for the tests. The server uses
+    /// [`Self::load_from_with`].
     pub fn load_from(file_path: &str) -> Self {
         Self::load_from_with(file_path, DataOptions::default())
     }
@@ -422,9 +356,8 @@ impl GameData {
         let multisells =
             MultisellData::load_from(file_path, &item_data, custom_multisell_load, correct_prices);
         let instance_templates = instance_data::InstanceData::load_from(file_path);
-        // The NPC AI skill index buckets each template's *active* skills by
-        // what the AI would use them for, so it needs both loaders done first
-        // (Java does the same bucketing inline at the end of `NpcData.parse`).
+        // The skills are sorted by how the monster AI uses them, so this needs both the
+        // skills and the NPCs.
         let skill_data = SkillData::load_from_with(file_path, custom_skills_load);
         let npc_data = NpcData::load_from_with(file_path, custom_npc_data);
         let cubic_data = CubicData::load_from(file_path);
@@ -464,7 +397,6 @@ impl GameData {
             buy_lists,
             multisells,
             instance_templates,
-            scheme_buffer: SchemeBufferData::load_from(file_path),
             hennas: HennaData::load_from(file_path),
             manor: manor_data::ManorData::load_from(file_path),
             recipes: RecipeData::load_from(file_path),
@@ -492,24 +424,21 @@ impl GameData {
             boats: boat_data::BoatData::load_from(file_path),
             options: OptionData::load_from(file_path),
             admin: AdminData::load_from(file_path),
-            // Overwritten from the parsed `CharacterConfig` at boot (`main.rs`);
-            // the default is this dist's Player.ini values.
+            // `main.rs` sets the configured values at boot.
             combat_caps: CombatCaps::default(),
-            // Overwritten from the parsed `GeneralConfig` at boot (`main.rs`).
+            // `main.rs` sets the configured values at boot.
             gm: GmSettings::default(),
             skill_check: SkillCheckSettings::default(),
             default_access_level: 0,
         };
-        // Deferred to here, not `SkillData::load_from`: separating a parser gap
-        // that touches a skill a player can learn from one that only touches
-        // later-chronicle datapack content needs the skill trees, and this is
-        // the first point at which they exist.
+        // Report unknown parts of the skill files only now. The skill trees are needed to
+        // tell whether a player can learn the skill.
         skill_data::parse::log_gaps(
             data.skill_data.gaps(),
             &data.skill_trees.all_learnable_skill_ids(),
         );
-        // CT_0's hall agents find their hall by where they stand, so the
-        // agent lists need the NPC templates and spawns.
+        // The NPCs of a clan hall are found by where they stand, so this needs the NPCs and
+        // their spawns.
         clan_hall_data::attach_agents(
             &mut data.clan_halls,
             file_path,
@@ -558,7 +487,6 @@ impl GameData {
             buy_lists: BuyListData::empty(),
             multisells: MultisellData::empty(),
             instance_templates: instance_data::InstanceData::empty(),
-            scheme_buffer: SchemeBufferData::default(),
             hennas: HennaData::empty(),
             manor: manor_data::ManorData::empty(),
             recipes: RecipeData::empty(),

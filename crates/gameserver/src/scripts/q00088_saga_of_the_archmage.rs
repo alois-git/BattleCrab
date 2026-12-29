@@ -1,6 +1,6 @@
-//! Saga of the Archmage (88) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00088_SagaOfTheArchmage/Q00088_SagaOfTheArchmage.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 88: Saga of the Archmage.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00088_SagaOfTheArchmage",
         description: "Saga of the Archmage",
         html_dir: "quests/Q00088_SagaOfTheArchmage",
-        npc: [30176, 31627, 31282, 31282, 31590, 31646, 31647, 31650, 31654, 31655, 31657, 31282],
-        items: [7080, 7529, 7081, 7503, 7286, 7317, 7348, 7379, 7410, 7441, 7082, 0],
+        npc: [
+            30176, 31627, 31282, 31282, 31590, 31646, 31647, 31650, 31654, 31655, 31657, 31282,
+        ],
+        items: [
+            7080, 7529, 7081, 7503, 7286, 7317, 7348, 7379, 7410, 7441, 7082, 0,
+        ],
         mob: [27250, 27237, 27254],
         guardian: 27214,
         class_id: 94,

@@ -3,21 +3,12 @@
 
 use super::*;
 
-/// Delevel skill filtering runs at character *select*, before `from_char`, so
-/// the built `Player` folds only the surviving passives and its enter-world
-/// `UserInfo` is right the first time (the casting-speed-349 bug). A mystic
-/// delevelled below 7 loses its getLevel-7 class skill but keeps Spellcraft
-/// (getLevel 1). On CT_0 Spellcraft is `MagicalAttackSpeed −50% PER` gated to
-/// non-robe armor (`stats/skills/00100-00199.xml`), so the mystic here wears no
-/// robe and the surviving Spellcraft shows as casting speed 166 (333 × 0.5).
+/// The skills that are too high after a lost level are removed before the character is
+/// built, so the first `UserInfo` already shows the right stats. The mystic wears no robe,
+/// so Spellcraft halves the casting speed to 166.
 ///
-/// Runs under `StrictDelevelSkillRemoval = true`, which is **not** what ships
-/// (see `the_delevel_grace_is_what_ships_and_what_defaults`). The subject here
-/// is the *stat refold* after a strip, and a strip is only the trigger — under
-/// the shipped 9-level grace a `getLevel`-7 skill can never be stripped at all
-/// (the threshold is negative), so the grace would leave this test with no
-/// trigger and nothing to assert. Strict is the cheapest way to produce one;
-/// the refold path is identical either way.
+/// The test uses `StrictDelevelSkillRemoval`. Without it, a skill stays until the character
+/// is 9 levels below it, and this one would never be removed.
 #[test]
 fn delevel_filter_on_select_keeps_passive_stats() {
     const DIST: &str = crate::data::DIST_GAME;
@@ -38,7 +29,7 @@ fn delevel_filter_on_select_keeps_passive_stats() {
     chr.class_id = 10;
     chr.base_class_id = 10;
     chr.level = 5; // below the getLevel-7 skills
-    // Wand only, no robe: Spellcraft's CT_0 non-robe penalty applies.
+    // Without a robe, Spellcraft halves the casting speed.
     chr.items = vec![paperdoll_row(1001, 6, 5)];
     // Spellcraft (163, getLevel 1) + Magician's Movement (118, getLevel 1) +
     // Shield (1040, getLevel 7) that a level-5 delevel strips.
@@ -74,15 +65,9 @@ fn delevel_filter_on_select_keeps_passive_stats() {
     );
 }
 
-/// A live level-down (`check_player_skills`) removes a now-too-high passive and
-/// re-folds the stat block: Weapon Mastery (249, getLevel 7, +m.atk) is stripped
-/// at level 5, lowering m.atk, while Spellcraft (getLevel 1) stays and keeps
-/// its CT_0 non-robe −50% on casting speed (166; the mystic wears no robe).
-/// Only passive skills move stats — step 4.
-///
-/// Under `StrictDelevelSkillRemoval = true` for the same reason as
-/// `delevel_filter_on_select_keeps_passive_stats`: the shipped 9-level grace
-/// never strips a getLevel-7 skill, so it would leave this test no trigger.
+/// At level 5, Weapon Mastery (learned at level 7) is lost and M. Atk. drops. Spellcraft
+/// stays and still halves the casting speed. As above, this needs
+/// `StrictDelevelSkillRemoval`.
 #[test]
 fn live_delevel_removes_passive_and_recomputes_stats() {
     const DIST: &str = crate::data::DIST_GAME;
@@ -102,7 +87,7 @@ fn live_delevel_removes_passive_and_recomputes_stats() {
     chr.class_id = 10;
     chr.base_class_id = 10;
     chr.level = 5;
-    // Wand only, no robe: Spellcraft's CT_0 non-robe penalty applies.
+    // Without a robe, Spellcraft halves the casting speed.
     chr.items = vec![paperdoll_row(1001, 6, 5)];
     // Spellcraft (163, getLevel 1) + Weapon Mastery (249, getLevel 7, passive +m.atk).
     chr.skills = vec![(163, 1, 0), (249, 1, 0)];
@@ -215,10 +200,8 @@ fn auto_learn_grants_all_reachable_class_skills() {
     }
 }
 
-/// `Player.checkPlayerSkills` on delevel: a skill above the `(level − 9)` grace
-/// is downgraded to the highest still-reachable level, then removed once even
-/// level 1 is out of range — and kept untouched when `DecreaseSkillOnDelevel`
-/// is off.
+/// A skill that is more than 9 levels too high falls to the highest level the character may
+/// still have, and disappears if there is none. `DecreaseSkillOnDelevel` switches this off.
 #[test]
 fn delevel_downgrades_then_removes_skills() {
     let mk_data = || {
@@ -230,8 +213,7 @@ fn delevel_downgrades_then_removes_skills() {
             .insert_for_test(0, skill_learn(91, 1, "S1", 20, 100));
         data.skill_trees
             .insert_for_test(0, skill_learn(91, 2, "S2", 40, 200));
-        // Skill 92: a single level @ getLevel 7 — used to show the strict flag
-        // vs the 9-level grace at low character levels.
+        // This skill has only one level, learned at level 7.
         data.skill_trees
             .insert_for_test(0, skill_learn(92, 1, "S3", 7, 100));
         data
@@ -270,9 +252,8 @@ fn delevel_downgrades_then_removes_skills() {
             .copied()
     };
 
-    // --- Strict mode (StrictDelevelSkillRemoval = true), the port extension. ---
-    // 40 → 30: skill 91 @ level 2 (getLevel 40) is out of range → downgrade to
-    // the highest reachable level (1, getLevel 20).
+    // With `StrictDelevelSkillRemoval`: at level 30, skill level 2 (learned at 40) is too
+    // high, so level 1 (learned at 20) remains.
     assert_eq!(
         run(true, true, 30, 91),
         Some(1),
@@ -291,8 +272,7 @@ fn delevel_downgrades_then_removes_skills() {
         "strict removes a getLevel-7 skill at level 1"
     );
 
-    // --- Non-strict: the Java 9-level grace, which is what ships. ---
-    // …but the 9-level grace keeps it (1 ≥ 7 − 9).
+    // Without it, the skill stays as long as the character is at most 9 levels too low.
     assert_eq!(
         run(true, false, 1, 92),
         Some(1),
@@ -307,10 +287,6 @@ fn delevel_downgrades_then_removes_skills() {
     );
 }
 
-/// **Which of the two branches above actually ships.**
-///
-/// The strict branch is not a CT_0 key: the loaded config and the code default
-/// both sit on the Java-faithful 9-level grace.
 #[test]
 fn the_delevel_grace_is_what_ships_and_what_defaults() {
     let shipped = crate::config::CharacterConfig::load_from(crate::data::DIST_GAME);
@@ -471,9 +447,8 @@ fn skill_acquire_requires_and_consumes_the_book() {
     );
 }
 
-/// CT_0 `AcquireSkillList` (0x8A) rows are `id, nextLevel, maxLevel, spCost,
-/// requirements` — there is no required-item block in the Interlude list; the
-/// book is shown by `AcquireSkillInfo` when the player clicks the skill.
+/// `AcquireSkillList` (0x8A) does not name the book a skill needs. Only `AcquireSkillInfo`
+/// does, when the player clicks on the skill.
 #[test]
 fn acquire_skill_info_carries_the_required_book() {
     use crate::data::skill_tree::SkillLearn;
@@ -533,9 +508,8 @@ fn acquire_skill_info_carries_the_required_book() {
     assert_eq!(i64::from_le_bytes(info[29..37].try_into().unwrap()), 2);
 }
 
-/// `DivineInspirationSpBookNeeded = False` (this dist): `checkPlayerSkill`
-/// returns early for skill 1405, so it needs no book — and because that `return`
-/// sits above Java's SP deduction, no SP either. Only 1405 is waived.
+/// With `DivineInspirationSpBookNeeded` off, Divine Inspiration (1405) needs neither the
+/// book nor SP. This is true only for this skill.
 #[test]
 fn divine_inspiration_book_waiver_also_waives_sp() {
     use crate::data::skill_tree::{DIVINE_INSPIRATION_SKILL_ID, SkillLearn};

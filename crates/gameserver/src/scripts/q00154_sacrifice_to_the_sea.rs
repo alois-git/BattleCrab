@@ -1,5 +1,4 @@
-//! Sacrifice to the Sea (154) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00154_SacrificeToTheSea/Q00154_SacrificeToTheSea.java`.
+//! Quest 154: Sacrifice to the Sea.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

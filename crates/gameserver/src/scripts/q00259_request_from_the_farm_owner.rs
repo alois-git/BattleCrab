@@ -1,5 +1,4 @@
-//! Rancher's Plea (259) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00259_RequestFromTheFarmOwner/Q00259_RequestFromTheFarmOwner.java`.
+//! Quest 259: Rancher's Plea.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -93,7 +92,12 @@ impl QuestScript for Q00259RequestFromTheFarmOwner {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < 15 { "30497-01.htm" } else { "30497-02.htm" }.into();
+                htmltext = if ctx.player_level() < 15 {
+                    "30497-01.htm"
+                } else {
+                    "30497-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let count = ctx.quest_items_count(GIANT_SPIDER_SKIN);
@@ -112,7 +116,12 @@ impl QuestScript for Q00259RequestFromTheFarmOwner {
                         }
                     }
                     MARIUS => {
-                        htmltext = if count < 10 { "30405-01.htm" } else { "30405-02.htm" }.into();
+                        htmltext = if count < 10 {
+                            "30405-01.htm"
+                        } else {
+                            "30405-02.htm"
+                        }
+                        .into();
                     }
                     _ => {}
                 }

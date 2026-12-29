@@ -1,11 +1,8 @@
-//! Per-connection tokio task + the acceptor. Replaces Async-mmocore's AIO
-//! read/write handlers (THREADING_MODEL §1).
+//! Accepts connections from game clients, with one task for each connection.
 //!
-//! One task per socket owns the [`GameClient`] transport state (and thus the
-//! cipher). It reads → decrypts → either answers the transport handshake
-//! (`ProtocolVersion` → `KeyPacket`) itself, or forwards the decrypted body to
-//! the game thread. Outbound packet bodies queued by the game thread are
-//! encrypted and framed here.
+//! The task reads and decrypts the packets. It answers the first one, `ProtocolVersion`,
+//! itself and passes all others to the game thread. It also encrypts and sends the packets
+//! that the game thread queues.
 
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
@@ -33,10 +30,9 @@ use super::{
 /// Frame payloads never exceed the 16-bit length header.
 const MAX_PAYLOAD: usize = u16::MAX as usize;
 
-/// Stop coalescing outbound packets once the batch reaches this size and get
-/// it on the wire; whatever is still queued rides the next wakeup. Bounds the
-/// per-connection buffer against a pathological burst without capping the
-/// common case (a tick's worth of packets is far below this).
+/// Once this many bytes are collected, they are sent, and the rest of the queue waits for
+/// the next round. This limits the memory of one connection. The packets of a normal tick
+/// need far less.
 const OUT_BATCH_SOFT_LIMIT: usize = 32 * 1024;
 
 /// Capacity the outbound batch buffer is allowed to retain between wakeups.
@@ -50,52 +46,40 @@ pub struct NetworkConfig {
     pub protocol_list: Vec<i32>,
     pub server_id: i32,
     pub is_classic: bool,
-    /// `Security.ini` — the transport-level flood limits.
+    /// The limits of `Security.ini` against floods.
     pub security: SecurityConfig,
-    /// `Network.ini` `DropPackets` — the outbound drop policy switch.
+    /// `DropPackets` of `Network.ini`: whether packets can be thrown away when the client
+    /// is too slow.
     pub drop_packets: bool,
-    /// `Network.ini` `DropPacketThreshold` — outbound queue depth above which
-    /// disposable packets are dropped.
+    /// `DropPacketThreshold` of `Network.ini`: above this many waiting packets, the less
+    /// important ones are thrown away.
     pub drop_packet_threshold: usize,
 }
 
-/// Inbound packets one connection may have *queued at the game thread* before
-/// its socket stops being read (the read task blocks on a permit, so TCP flow
-/// control pushes back to the client). Bounds what one connection can put in
-/// flight during a game-thread stall to a constant, where the per-second rate
-/// limit above alone would let the backlog grow for as long as the stall
-/// lasts. Not config: like the frame-size limit, it is a structural bound far
-/// above anything a real client queues (a tick drains the whole backlog), not
-/// an operator tunable. Java has no equivalent — its unbounded instant pool
-/// queue is one of the defects THREADING_MODEL §3 lists.
+/// How many packets of one connection may wait for the game thread. When there are more,
+/// the socket is not read until some are done, and the client has to wait. Without this
+/// limit the queue would keep growing while the game thread is busy. A real client never
+/// gets near it, so it is not a setting.
 const MAX_PACKETS_IN_FLIGHT: usize = 256;
 
-/// Java `FloodProtectedListener.ForeignConnection`: what one address is doing.
+/// The connections from one address.
 struct ForeignConnection {
     /// Live connections from this address.
     connection_number: i32,
     last_connection: Instant,
-    /// Java's `isFlooding` latch — log the onset and the recovery, not each
-    /// refused packet.
+    /// Set while connections are being refused, so that only the start and the end are
+    /// logged.
     is_flooding: bool,
 }
 
-/// Java: `ConnectionBuilder<>(addr, GameClient::new, GamePacketHandler, ...).build().start()`.
+/// Accepts connections and starts a task for each.
 ///
-/// Plus the per-IP accept rules Java keeps in `FloodProtectedListener` (which
-/// upstream wires only to the game-server↔login listener, never to players).
+/// Too many connections from one address are refused, and so are addresses in the table
+/// `ip_bans`, which `bans` reads for each new connection. A ban made on the dashboard or by
+/// `game_loop::net::auth_guard` therefore works at once. With `None` bans are not checked.
 ///
-/// `bans` is the database the IP ban list (`ip_bans`) is read from, once per
-/// accepted connection — the same check the login server makes, so a ban
-/// placed on the dashboard or by the authentication deadline
-/// (`game_loop::net::auth_guard`) applies here at once. `None` skips it.
-///
-/// The per-address table is owned **solely by this task** and connections
-/// report their close over a channel, rather than sharing a `Mutex`: the game
-/// server deliberately holds exactly one lock process-wide
-/// (`geo::GeoEngine::nswe_overrides`), which is the standing argument for not
-/// needing Java's deadlock detector, and a second lock would cost that argument
-/// for no benefit here.
+/// Only this task uses the table of addresses. The others report a closed connection
+/// through a channel, so no lock is needed.
 pub async fn accept_loop(
     listener: TcpListener,
     net_tx: NetEventTx,
@@ -108,8 +92,7 @@ pub async fn accept_loop(
 
     loop {
         tokio::select! {
-            // Java `removeFloodProtection`: drop the address once its last
-            // connection is gone, so the table tracks live clients only.
+            // Forget an address when its last connection is closed.
             Some(ip) = closed_rx.recv() => {
                 if let Some(entry) = per_ip.get_mut(&ip) {
                     entry.connection_number -= 1;
@@ -123,8 +106,7 @@ pub async fn accept_loop(
                     if cfg.security.enable_connection_flood_protection
                         && refuse_connection(&mut per_ip, addr.ip(), &cfg.security, Instant::now())
                     {
-                        // Dropping the stream closes it, as Java's
-                        // `connection.close()` does.
+                        // Dropping the stream closes the connection.
                         continue;
                     }
                     let client_id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
@@ -171,9 +153,8 @@ async fn is_banned(db: &models::sea_orm::DatabaseConnection, ip: IpAddr) -> bool
     }
 }
 
-/// Java `FloodProtectedListener.run`'s accept test, verbatim in structure:
-/// count the new connection first, then refuse when *any* of the three rules
-/// trips. Returns `true` when the connection must be dropped.
+/// Returns true if the connection must be refused. It is counted first, and any of the
+/// three rules is enough to refuse it.
 fn refuse_connection(
     per_ip: &mut HashMap<IpAddr, ForeignConnection>,
     ip: IpAddr,
@@ -200,8 +181,8 @@ fn refuse_connection(
     let too_many = entry.connection_number > cfg.max_connections_per_ip;
 
     if too_many_too_fast || too_fast || too_many {
-        // Java updates `lastConnection` on the *refused* attempt too, so a
-        // client hammering the port keeps pushing its own window out.
+        // A refused connection also counts as the last one, so a client that keeps trying
+        // keeps being refused.
         entry.last_connection = now;
         entry.connection_number -= 1;
         if !entry.is_flooding {
@@ -219,14 +200,12 @@ fn refuse_connection(
     false
 }
 
-/// A fixed one-second window of inbound packets for one connection.
+/// Counts the packets of one connection per second.
 ///
-/// The game thread's inbound queue is unbounded, so without this a single
-/// socket can put an unbounded amount of work in flight between two 100 ms
-/// ticks. This is a transport backstop — per-*action* limits are
-/// `FloodProtector.ini`'s job — so it only trips far above any real client,
-/// and it closes the connection rather than silently dropping packets, which
-/// would desynchronise the client's view of its own requests.
+/// Without it, one client could send the game thread any number of packets between two
+/// ticks. The limit is far above what a real client sends. A connection above it is closed,
+/// because dropping single packets would confuse the client. Limits for single actions are
+/// in `FloodProtector.ini`.
 struct PacketRateLimiter {
     window_start: Instant,
     count: u32,
@@ -297,9 +276,9 @@ async fn handle(
             frame = read_frame(&mut read, MAX_PAYLOAD) => {
                 match frame {
                     Ok(Some(payload)) => {
-                        // Counted before the rate limiter: this is "what
-                        // arrived on the wire", not "what a handler saw" —
-                        // `game_loop::net::packets_handled` is that number.
+                        // Counted before the limit is checked, so this is everything that
+                        // arrived. `game_loop::net::packets_handled` counts what was
+                        // handled.
                         note_inbound_frame(&stats, payload.len());
                         // Charged before decryption: the cost this bounds is
                         // the work the frame is about to create, and a frame
@@ -335,27 +314,18 @@ async fn handle(
                 match out {
                     Some(first) => {
                         out_depth.fetch_sub(1, Ordering::Relaxed);
-                        // Coalesce every packet already queued into one write.
-                        // A game tick hands this task a burst (CharInfo +
-                        // StatusUpdate + MoveToLocation + …), and with
-                        // TCP_NODELAY each `write_frame` would be its own
-                        // syscall and its own TCP segment. Draining with
-                        // `try_recv` costs nothing when only one is waiting.
+                        // Send all waiting packets in one write, because a tick often has
+                        // several for the same player and each write costs a system call.
                         //
-                        // Encryption stays strictly in queue order: the cipher
-                        // rolls its key forward by the bytes processed, so the
-                        // client's decrypt only lines up if we encrypt each
-                        // body in the order it was sent.
+                        // They must be encrypted in the order of the queue, because the key
+                        // changes with each one.
                         out_batch.clear();
                         let mut body = first;
                         let mut batched: u64 = 1;
                         loop {
-                            // The packet arrives as shared, immutable `Bytes`
-                            // (one broadcast, many recipients), so it is copied
-                            // into the batch and encrypted *there* — the cipher
-                            // needs a mutable buffer, and this is the one copy
-                            // that has to exist. It happens here, on a tokio
-                            // worker, rather than on the game thread.
+                            // Several connections share the same packet, so it is copied
+                            // before it is encrypted. This happens here and not on the game
+                            // thread.
                             let header_at = out_batch.len();
                             out_batch.extend_from_slice(&[0, 0]);
                             let body_at = out_batch.len();
@@ -364,8 +334,8 @@ async fn handle(
                             let total = (body.len() + HEADER_SIZE) as u16;
                             out_batch[header_at..body_at]
                                 .copy_from_slice(&total.to_le_bytes());
-                            // Bound the buffer so a pathological burst can't
-                            // grow it without limit — flush and come back.
+                            // Sends what is there and continues, so that the buffer cannot
+                            // grow without limit.
                             if out_batch.len() >= OUT_BATCH_SOFT_LIMIT {
                                 break;
                             }
@@ -404,9 +374,9 @@ async fn handle(
     result
 }
 
-/// Dispatch one decrypted packet body (opcode + payload). Returns `Ok(false)`
-/// when the connection should close. Mirrors `GamePacketHandler` for the
-/// transport handshake; everything else is forwarded to the game thread.
+/// Handles one decrypted packet. Only the first packets of a connection are handled here,
+/// and all others go to the game thread. Returns `Ok(false)` if the connection should be
+/// closed.
 async fn on_packet<W: AsyncWrite + Unpin>(
     client: &mut GameClient,
     write: &mut W,
@@ -418,11 +388,11 @@ async fn on_packet<W: AsyncWrite + Unpin>(
 ) -> std::io::Result<bool> {
     let opcode = body[0];
     match (client.state, opcode) {
-        // Port of clientpackets/ProtocolVersion.runImpl (never encrypted).
+        // The first packet, which is never encrypted.
         (ConnectionState::Connected, cop::PROTOCOL_VERSION) => {
             let pv = ProtocolVersion::read(&body[1..]);
             if pv.version == -2 {
-                // Ping attempt from the new C2 client — just disconnect.
+                // Only a ping, so the connection is closed.
                 return Ok(false);
             }
             if !cfg.protocol_list.contains(&pv.version) {
@@ -445,7 +415,7 @@ async fn on_packet<W: AsyncWrite + Unpin>(
                     ),
                 )
                 .await?;
-                return Ok(false); // Java: close(KeyPacket) → disconnect
+                return Ok(false);
             }
             client.protocol_version = pv.version;
             client.protocol_ok = true;
@@ -471,11 +441,9 @@ async fn on_packet<W: AsyncWrite + Unpin>(
         }
         // Past the handshake: hand the decrypted body to the game thread.
         _ => {
-            // Waits when `MAX_PACKETS_IN_FLIGHT` packets are already queued —
-            // which stops this task reading the socket, so the client is
-            // backpressured by TCP instead of growing the game thread's
-            // queue. The permit rides the event; the game thread releases it
-            // by dropping the handled event.
+            // Waits if `MAX_PACKETS_IN_FLIGHT` packets are already queued. The socket is
+            // not read meanwhile, so the client has to wait. The permit is released when
+            // the game thread drops the handled event.
             let permit = in_flight
                 .clone()
                 .acquire_owned()
@@ -502,8 +470,7 @@ async fn send<W: AsyncWrite + Unpin>(
 ) -> std::io::Result<()> {
     client.encrypt(&mut body);
     write_frame(write, &body).await?;
-    // The KeyPacket path — written here, not through the outbound arm's
-    // batch, so it is counted here too.
+    // This packet is not sent with the others, so it is counted here.
     note_outbound_batch(stats, 1, body.len() + HEADER_SIZE);
     Ok(())
 }
@@ -524,8 +491,8 @@ mod tests {
         SecurityConfig::default()
     }
 
-    /// A first connection from an unseen address is always allowed, whatever
-    /// the rules say — there is nothing to compare it against.
+    /// The first connection from an address is always allowed, because there is no earlier
+    /// one to compare it with.
     #[test]
     fn the_first_connection_from_an_address_is_allowed() {
         let mut per_ip = HashMap::new();
@@ -605,7 +572,7 @@ mod tests {
         );
     }
 
-    /// Addresses are independent — one flooder must not lock anyone else out.
+    /// Each address has its own limit, so one that floods the server locks out nobody else.
     #[test]
     fn addresses_do_not_share_a_budget() {
         let mut per_ip = HashMap::new();

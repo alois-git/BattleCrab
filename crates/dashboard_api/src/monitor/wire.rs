@@ -1,7 +1,5 @@
-//! The monitor channel's line format, as the dashboard reads it — the other
-//! half of `commons::monitor::Sample::to_json_line` (`docs/MONITORING.md` §4),
-//! of the channel's `clients` and `kick` lines (§10), and of its `logs` lines
-//! (§6).
+//! Reads the lines of the monitor channel (`docs/MONITORING.md` §4): samples, written by
+//! `commons::monitor::Sample::to_json_line`, clients and kicks (§10), and logs (§6).
 
 use std::collections::BTreeMap;
 
@@ -31,8 +29,7 @@ pub struct Parsed {
     pub samples: Vec<WireSample>,
     /// The channel's own `{"error":…}` line, if it sent one.
     pub error: Option<String>,
-    /// Lines that were neither — counted, not fatal: one bad line must not
-    /// throw away the good ones around it.
+    /// Lines that could not be read. They are counted, and the other lines are still used.
     pub malformed: usize,
 }
 
@@ -84,9 +81,9 @@ pub fn parse_kick(body: &str) -> Result<bool, String> {
         .ok_or_else(|| "unexpected answer to a kick".to_string())
 }
 
-/// A `logs streams` answer: one line per stream, or the channel's error. A
-/// line that is neither fails the whole answer — a listing with holes in it
-/// would read as streams that don't exist.
+/// Reads the answer to `logs streams`: one line for each stream, or an error. If one line
+/// cannot be read, the whole answer fails, because otherwise a stream would seem to be
+/// missing.
 pub fn parse_streams(body: &str) -> Result<Vec<StreamInfo>, String> {
     body.lines()
         .filter(|l| !l.trim().is_empty())

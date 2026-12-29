@@ -1,29 +1,18 @@
-//! Augment option bonuses at runtime — Java `VariationInstance.applyBonus` /
-//! `removeBonus` (`Options.apply`/`remove`), fired from the equip/unequip
-//! listeners in `Inventory.equipItem`/`unEquipItemInBodySlot`.
+//! The bonuses of augmented items while they are worn.
 //!
-//! An augmented item carries two option ids ([`crate::data::option_data`]).
-//! While it is **equipped**, each option's stat effects are folded into the
-//! wearer's modifier maps, exactly as Java folds them in as a `BuffInfo` on the
-//! effect list. The port carries them as **passive buffs** (the same mechanism
-//! the grade-penalty and clan-skill pumps use), keyed by a synthetic negative
-//! skill id so they can be removed again and never collide with a real skill.
+//! An augmentation has two options ([`crate::data::option_data`]). An option can give
+//! stats, points in STR, CON, INT or MEN, passive and active skills, and skills that start
+//! by chance.
 //!
-//! Also applied: the option's **passive skills**, whose own stat effects are
-//! folded the same way, its **active** skills (both appear in the skill list),
-//! its **activation** skills (`attack_skill` / `magic_skill` /
-//! `critical_skill`) and its STR, CON, INT or MEN.
-//!
-//! Both live in their own transient components rather than the
-//! [`crate::model::components::skills::SkillBook`], because Java grants them with
-//! `store = false` and this port persists the whole book — an option skill
-//! filed there would outlive the item. See
-//! [`OptionSkills`] /
-//! [`OptionTriggers`].
+//! The stats are kept as hidden buffs with a negative id. The skills are in
+//! [`OptionSkills`] and [`OptionTriggers`] and not in the
+//! [`crate::model::components::skills::SkillBook`], because that one is saved and the
+//! skills would stay after the item is gone.
 
 use crate::game_loop::admin::refresh_skill_list;
+use crate::game_loop::skills::expertise::expertise_level;
 use crate::game_loop::stats::context::with_stat_ctx;
-use crate::model::components::skills::{OptionBaseStats, OptionSkills, OptionTriggers};
+use crate::model::components::skills::{OptionBaseStats, OptionSkills, OptionTriggers, SkillBook};
 use crate::model::inventory::Inventory;
 use crate::model::skill::BuffSlot;
 use crate::model::skill::active_buff::ActiveBuff;
@@ -38,11 +27,8 @@ fn option_buff_id(option_id: i32) -> i32 {
     OPTION_BUFF_ID_BASE - option_id
 }
 
-/// Java `VariationInstance.applyBonus` — fold both options of a newly equipped
-/// augmented item into the wearer. No-op for an unaugmented item.
-///
-/// Java's `AugmentationStatBoni._active` guard ("make sure the bonuses are not
-/// applied twice"): an item whose bonus is already on is left alone.
+/// Adds the bonuses of an item that was just put on. Does nothing if they are already
+/// active.
 pub(crate) fn apply_item_options(world: &mut World, player_oid: i32, item_object_id: i32) {
     if item_bonus_active(world, player_oid, item_object_id) {
         return;
@@ -52,12 +38,7 @@ pub(crate) fn apply_item_options(world: &mut World, player_oid: i32, item_object
     }
 }
 
-/// Every currently-equipped item's options, applied at enter-world.
-///
-/// Java reaches this through `restoreCharData` → the equip listeners; there is
-/// no equivalent replay here, so it is done explicitly. Idempotent by
-/// construction: each option lands as one buff keyed by
-/// [`option_buff_id`], and the skill grants are map inserts.
+/// Adds the bonuses of all worn items when the player enters the world.
 pub(crate) fn apply_equipped_item_options(world: &mut World, player_oid: i32) {
     let equipped: Vec<i32> = world
         .objects
@@ -75,15 +56,8 @@ pub(crate) fn apply_equipped_item_options(world: &mut World, player_oid: i32) {
     }
 }
 
-/// Java `VariationInstance.removeBonus` — drop both options of an item that was
-/// just unequipped (or whose augmentation was cancelled).
-///
-/// Reads the ids off the instance **in the bag**, so this only works while the
-/// item is still there. A destroyed item is already gone by the time anything
-/// can react to it — use [`remove_option_ids`] with ids captured beforehand.
-///
-/// Guarded like Java's `removeBonus` ("make sure the bonuses are not removed
-/// twice"): an item whose bonus is off is left alone.
+/// Removes the bonuses of an item that was just taken off. The item must still be in the
+/// bag. If it is gone, use [`remove_option_ids`].
 pub(crate) fn remove_item_options(world: &mut World, player_oid: i32, item_object_id: i32) {
     if !item_bonus_active(world, player_oid, item_object_id) {
         return;
@@ -95,22 +69,15 @@ pub(crate) fn remove_item_options(world: &mut World, player_oid: i32, item_objec
     );
 }
 
-/// [`remove_item_options`] for an item that has already left the inventory:
-/// the option ids come from the caller's snapshot instead of a lookup.
-///
-/// Destroying a *worn* augmented item used to leak its bonuses permanently —
-/// the removal ran, took the "unequipped" branch, and then found no instance to
-/// read option ids from, so it removed nothing. Zeroes are ignored, so an
-/// unaugmented item's `[0, 0]` is a no-op.
+/// Removes the bonuses of an item that has already left the bag. The caller must remember
+/// its option ids before. An id of 0 is ignored.
 pub(crate) fn remove_option_ids(world: &mut World, player_oid: i32, option_ids: &[i32]) {
     for &option_id in option_ids.iter().filter(|&&id| id != 0) {
         remove_option(world, player_oid, option_id);
     }
 }
 
-/// Whether any part of the item's augment bonus is on the player: an option's
-/// stat buff, active skill or trigger. Java keeps an `_active` flag per
-/// augmentation; the port reads the applied state instead.
+/// Whether a bonus of this item is active.
 fn item_bonus_active(world: &World, player_oid: i32, item_object_id: i32) -> bool {
     let buffs = world
         .objects
@@ -149,13 +116,9 @@ fn option_ids_of(world: &World, player_oid: i32, item_object_id: i32) -> Vec<i32
         .unwrap_or_default()
 }
 
-/// `Options.apply(player)`, narrowed to the stat half: the option's own effects
-/// plus every effect of its passive skills.
+/// Adds the bonuses of an option.
 fn apply_option(world: &mut World, player_oid: i32, option_id: i32) {
-    // The skill halves run first and unconditionally: an option can grant an
-    // active skill or a trigger while contributing no stats at all (1793
-    // `<active_skill>` rows on this dist, and plenty of options carry nothing
-    // else), so they must not sit behind the `effects.is_empty()` bail below.
+    // This must come first, because many options only give a skill and no stats.
     apply_option_skills(world, player_oid, option_id);
     set_option_base_stat(world, player_oid, option_id, true);
 
@@ -187,8 +150,37 @@ fn apply_option(world: &mut World, player_oid: i32, option_id: i32) {
     crate::game_loop::skills::effects::recompute_max_vitals(world, player_oid);
 }
 
-/// `Options.remove(player)` — drop this option's contribution and rebuild.
+/// The options of all worn items that are within the character's grade.
+fn worn_options(world: &World, player_oid: i32) -> Vec<i32> {
+    let Some(inventory) = world.objects.get_component::<Inventory>(&player_oid) else {
+        return Vec::new();
+    };
+    let has_grade_penalty = |item_id: i32| {
+        let expertise = world
+            .objects
+            .get_component::<SkillBook>(&player_oid)
+            .map_or(0, expertise_level);
+        world.cfg.character.expertise_penalty
+            && world
+                .data
+                .item_data
+                .get(item_id)
+                .is_some_and(|template| template.crystal_type.level() > expertise)
+    };
+    inventory
+        .equipped_items()
+        .into_iter()
+        .filter(|item| !has_grade_penalty(item.item_id))
+        .flat_map(|item| item.augment_options())
+        .filter(|&option_id| option_id != 0)
+        .collect()
+}
+
+/// Removes the bonuses of an option, unless another worn item has the same one.
 fn remove_option(world: &mut World, player_oid: i32, option_id: i32) {
+    if worn_options(world, player_oid).contains(&option_id) {
+        return;
+    }
     remove_option_skills(world, player_oid, option_id);
     set_option_base_stat(world, player_oid, option_id, false);
     let skill_id = option_buff_id(option_id);
@@ -222,8 +214,7 @@ fn set_option_base_stat(world: &mut World, player_oid: i32, option_id: i32, in_e
     }
 }
 
-/// An option's stat contributions: its own `<effects>` plus the effects of the
-/// passive skills it grants (Java applies both through the same effect list).
+/// The stats an option gives, including those of its passive skills.
 fn option_effects(world: &World, option_id: i32) -> Option<Vec<StatModifierEffect>> {
     use crate::model::skill::effects::SkillEffect;
     use crate::model::skill::target::OperateType;
@@ -246,20 +237,8 @@ fn option_effects(world: &World, option_id: i32) -> Option<Vec<StatModifierEffec
     Some(effects)
 }
 
-/// `Options.apply`'s skill half — the active and passive skills and the
-/// activation (trigger) skills.
-///
-/// Java grants the skills with `addSkill(skill, false)`; the `false` is
-/// `store`, so they never reach `character_skills`. That distinction is
-/// load-bearing here, where the whole [`crate::model::components::skills::SkillBook`]
-/// is persisted: they go into [`OptionSkills`] instead.
-///
-/// The reuse-timestamp restore Java does alongside (`getSkillRemainingReuseTime`
-/// → `addTimeStamp`/`disableSkill` + `SkillCoolTime`) is a no-op here: this
-/// port keeps reuse entries keyed by skill id in `Reuses` whether or not the
-/// skill is currently known, so a cooldown already survives unequip/re-equip
-/// without being re-armed.
-fn apply_option_skills(world: &mut World, player_oid: i32, option_id: i32) {
+/// Adds the active and passive skills of an option, and those that start by chance.
+fn insert_option_skills(world: &mut World, player_oid: i32, option_id: i32) {
     let Some(entry) = world.data.options.get(option_id) else {
         return;
     };
@@ -277,23 +256,25 @@ fn apply_option_skills(world: &mut World, player_oid: i32, option_id: i32) {
         .objects
         .get_component_mut::<OptionTriggers>(&player_oid)
     {
-        // Java's `_triggerSkills` is keyed by the *triggered* skill's id, so a
-        // second option granting the same proc replaces rather than doubles it.
+        // If two options give the same skill, it only counts once.
         for trigger in &triggers {
             reg.0.insert(trigger.skill_id, *trigger);
         }
     }
-    refresh_skill_list(world, player_oid);
 }
 
-/// `Options.remove`'s skill half.
-///
-/// **Java's own quirk, kept:** the removal is unconditional, so when two
-/// equipped items carry options granting the *same* skill, unequipping either
-/// one takes the skill away even though the other still grants it. Re-equipping
-/// anything restores it. Reproducing this is deliberate — the alternative is
-/// refcounting that Java does not do, which would diverge on a case the
-/// datapack can actually produce.
+fn apply_option_skills(world: &mut World, player_oid: i32, option_id: i32) {
+    let gives_skills =
+        world.data.options.get(option_id).is_some_and(|entry| {
+            !entry.triggers.is_empty() || entry.granted_skills().next().is_some()
+        });
+    if gives_skills {
+        insert_option_skills(world, player_oid, option_id);
+        refresh_skill_list(world, player_oid);
+    }
+}
+
+/// Removes the skills of an option, except those that another worn item also gives.
 fn remove_option_skills(world: &mut World, player_oid: i32, option_id: i32) {
     let Some(entry) = world.data.options.get(option_id) else {
         return;
@@ -315,6 +296,9 @@ fn remove_option_skills(world: &mut World, player_oid: i32, option_id: i32) {
         for trigger in &triggers {
             reg.0.remove(&trigger.skill_id);
         }
+    }
+    for worn_option in worn_options(world, player_oid) {
+        insert_option_skills(world, player_oid, worn_option);
     }
     refresh_skill_list(world, player_oid);
 }

@@ -3,10 +3,7 @@
 
 use super::*;
 
-/// Esc (once the target is dropped) aborts a pre-launch cast: `MagicSkillCanceled` broadcast (self
-/// included) + `ActionFailed`, the stale phase tasks no-op, the reuse
-/// registered at cast start still stands (Java semantics), and once it
-/// runs out the caster can cast again.
+/// The reuse time that started with the cast continues.
 #[test]
 fn esc_aborts_cast_and_stale_tasks_noop() {
     let (mut world, ..) = cast_test_world();
@@ -19,9 +16,7 @@ fn esc_aborts_cast_and_stale_tasks_noop() {
     drain(&mut b_rx);
     let mp_after_start = pvit(&world, 3001).cur_mp;
 
-    // CT_0 `RequestTargetCanceld`: the first Esc only drops the target (the
-    // cast is abortable only once the caster has no target —
-    // `SkillCaster.canAbortCast`); the second Esc aborts.
+    // The first Esc only drops the target, and the second one stops the cast.
     handle_request_target_canceld(&mut world, 1, &target_canceld_body(false));
     assert!(
         world.objects.has_component::<Casting>(&3001),
@@ -74,9 +69,7 @@ fn esc_aborts_cast_and_stale_tasks_noop() {
     );
 }
 
-/// Finish-phase MP shortfall stops the cast quietly: SM 24 +
-/// ActionFailed to the caster, but no `MagicSkillCanceled` (Java
-/// `stopCasting(false)`), and no effects land.
+/// The caster gets message 24 but no `MagicSkillCanceled`.
 #[test]
 fn finish_phase_mp_shortfall_aborts_quietly() {
     let (mut world, ..) = cast_test_world();
@@ -137,11 +130,8 @@ fn incoming_magic_damage_can_break_precast() {
     drain(&mut a_rx);
     drain(&mut b_rx);
 
-    // Force the rolls: crit d1000 (rate 0 → miss regardless), the magic-success
-    // d100 (PvP accuracy branch, rate 98 → 0 lands, so damage is unreduced),
-    // the random-damage d21 (10 is the middle, i.e. a ×1.0 spread — the term
-    // `calcMagicDam` multiplies by, added when the formula-parity sweep found
-    // it missing), then the interruption d100 → 0 always interrupts (chance ≥ 2 %).
+    // The rolls: no magic critical, no resist, a random spread in the middle (×1.0), and an
+    // interruption.
     world.force_rolls([999, 0, 10, 0]);
 
     advance_ticks(&mut world, 45);
@@ -174,12 +164,7 @@ fn incoming_magic_damage_can_break_precast() {
     assert_eq!(pbuffs(&world, 3002), 0);
 }
 
-/// Casting any skill while running stops the move for good — Java's
-/// `PlayerAI.changeIntention` saves the MOVE_TO as `_nextIntention` for a
-/// good-skill cast, but `SkillCaster.startCasting` immediately replaces the
-/// intention with IDLE, wiping the saved move; a bad skill clears it in
-/// `changeIntention` itself. Either way the player stands where the cast
-/// began and does not resume walking.
+/// The player stays where the cast began and does not walk on afterwards.
 #[test]
 fn cast_discards_inflight_move() {
     use model::components::combat::QueuedAction;
@@ -246,8 +231,7 @@ fn cast_discards_inflight_move() {
     );
 }
 
-/// Broadcasts only reach players whose region cell is adjacent to the
-/// broadcaster's (Java `broadcastPacket` over `forEachVisibleObject`).
+/// A broadcast reaches the players in the same region and the eight regions around it.
 #[test]
 fn broadcast_is_scoped_to_surrounding_regions() {
     let (mut world, ..) = test_world();
@@ -272,8 +256,7 @@ fn broadcast_is_scoped_to_surrounding_regions() {
     );
 }
 
-/// **Spiritshots speed the cast up**: CT_0 `calcSkillTiming` takes 60 % of a
-/// magic skill's speed-scaled hit time while a spiritshot is charged.
+/// With a spiritshot, a magic skill needs only 60 % of its casting time.
 #[test]
 fn a_charged_spiritshot_shortens_the_cast() {
     use crate::model::components::stats::CombatStats;

@@ -1,5 +1,4 @@
-//! Through the Gate Once More (637) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00637_ThroughOnceMore/Q00637_ThroughOnceMore.java`.
+//! Quest 637: Through the Gate Once More.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -57,7 +56,11 @@ impl QuestScript for Q00637ThroughOnceMore {
         if !ctx.has_qs() {
             return Some(event.to_string());
         }
-        if event == "32010-04.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL && ctx.has_quest_items(&[FADED_VISITOR_MARK]) {
+        if event == "32010-04.htm"
+            && ctx.is_created()
+            && ctx.player_level() >= MIN_LEVEL
+            && ctx.has_quest_items(&[FADED_VISITOR_MARK])
+        {
             ctx.start_quest();
         } else if event == "32010-10.htm" && ctx.is_started() {
             ctx.exit_quest(true, false);
@@ -70,7 +73,9 @@ impl QuestScript for Q00637ThroughOnceMore {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL || !ctx.has_quest_items(&[FADED_VISITOR_MARK]) {
+                htmltext = if ctx.player_level() < MIN_LEVEL
+                    || !ctx.has_quest_items(&[FADED_VISITOR_MARK])
+                {
                     "32010-01a.htm"
                 } else if ctx.has_quest_items(&[PAGAN_MARK]) {
                     "32010-00.htm"
@@ -104,7 +109,11 @@ impl QuestScript for Q00637ThroughOnceMore {
         let killer = ctx.player;
         for member in ctx.party_or_self() {
             ctx.retarget(member);
-            if !ctx.has_qs() || !ctx.is_cond(1) || !ctx.within_3d_of_npc(member, DROP_RADIUS) || ctx.roll(1000) >= DROP_CHANCE {
+            if !ctx.has_qs()
+                || !ctx.is_cond(1)
+                || !ctx.within_3d_of_npc(member, DROP_RADIUS)
+                || ctx.roll(1000) >= DROP_CHANCE
+            {
                 continue;
             }
             ctx.give_items(NECROMANCER_HEART, 1);

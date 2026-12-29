@@ -1,41 +1,15 @@
-//! Audit records — the never-dropped half of the logging story.
+//! Audit records: who logged in, chatted, moved items, enchanted, used a GM command.
 //!
-//! Port of the category loggers in the Java server's `log.cfg`: `accounting`,
-//! `chat`, `item`, `enchant.items` / `enchant.skills`, `olympiad`, `audit` and
-//! the separate `GMAudit` writer. Java gave each its own rotating file; so do
-//! we, as newline-delimited JSON under `log/audit/`.
+//! Unlike diagnostic lines ([`crate::logging`]), an audit record is never dropped. It may
+//! be read months later to answer "this player says his +12 weapon vanished". When the
+//! queue is full the caller waits, and a shutdown writes everything that is queued.
 //!
-//! ## Why this is not [`crate::logging`]
+//! The records are JSON lines in files under `log/audit/`, not rows in the game database.
+//! SQLite allows one writer at a time, so an insert could block the game for seconds, and
+//! old files are easier to delete than old rows.
 //!
-//! Diagnostics are droppable: when the server is busy enough to fill the write
-//! buffer, losing lines is the correct trade against tick budget. Audit records
-//! are the opposite kind of object. They are *records* — low-volume,
-//! high-value, and read months later to answer "this player says his +12
-//! weapon vanished". Routing them through a lossy sink would discard precisely
-//! the evidence a busy server is most likely to be asked for, so this sink
-//! never drops:
-//!
-//! * the queue is bounded, but a full queue makes the caller **wait** rather
-//!   than discarding the record (see [`record`]). Audit volume is a rounding
-//!   error next to diagnostics, so in practice the queue never fills; if it
-//!   ever does, a brief stall is the lesser harm.
-//! * the writer thread is joined on shutdown, so nothing queued is lost.
-//!
-//! ## Why files rather than the game database
-//!
-//! `interlude_classic.db` is opened by the login server, the game server and
-//! the dashboard at once. SQLite allows one writer per *file*, and the
-//! connection string sets `busy_timeout=5000` — so an audit insert contending
-//! with a player-persistence flush does not fail fast, it parks the caller for
-//! up to five seconds. Retention would be worse: pruning rows needs `VACUUM` to
-//! return space, and `VACUUM` takes an exclusive lock on the whole database.
-//! Separate NDJSON files make retention a file deletion instead.
-//!
-//! ## Denormalised on purpose
-//!
-//! Records carry `char_name` / `account` inline rather than an id to join on.
-//! An audit record must read as it did *then*: a later rename, or a deleted
-//! character, must not rewrite history.
+//! Each record holds the character name and the account as they were at that time, so a
+//! later rename does not change history.
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -50,29 +24,23 @@ use tracing_appender::rolling::{RollingFileAppender, Rotation};
 
 use crate::config::PropertiesParser;
 
-/// The audit categories, one file each. Names match the Java logger names so
-/// an operator moving from the Java server finds the same filenames.
+/// The audit categories, one file each.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Category {
     /// Connect, disconnect, login, logout, character create/delete/restore.
     Accounting,
-    /// Public and private chat (Java: `Say2`, `RequestSendFriendMsg`).
+    /// Public and private chat.
     Chat,
-    /// Item ownership and count changes (Java: `Item.setOwnerId`/`changeCount`).
+    /// Changes of an item's owner or count.
     Item,
-    /// Item and skill enchant attempts (Java: `enchant.items`/`enchant.skills`).
+    /// Attempts to enchant an item or a skill.
     Enchant,
     /// Olympiad match results.
     Olympiad,
-    /// Illegal-action reports (Java: `IllegalPlayerActionTask`, whose logger is
-    /// plain `audit`).
-    ///
-    /// Written by the game server's illegal-action task
-    /// (`game_loop::moderation::punishment::on_illegal_action_punish`, the port of Java's
-    /// `IllegalPlayerActionTask`) 5 seconds after a packet-validation guard
-    /// trips, alongside the configured `DefaultPunish` kick/ban/jail.
+    /// A player did something the client cannot do. Written together with the punishment
+    /// that `DefaultPunish` sets.
     Illegal,
-    /// GM command usage (Java: `GMAudit.auditGMAction`).
+    /// GM commands.
     GmAudit,
 }
 
@@ -87,7 +55,7 @@ impl Category {
         Self::GmAudit,
     ];
 
-    /// Filename stem, matching the Java logger/handler names.
+    /// The file name without date and extension.
     pub fn file_stem(self) -> &'static str {
         match self {
             Self::Accounting => "accounting",
@@ -101,15 +69,14 @@ impl Category {
     }
 }
 
-/// Everything the `Audit*` keys in `Logging.ini` control.
+/// The `Audit…` settings of `Logging.ini`.
 #[derive(Debug, Clone)]
 pub struct AuditConfig {
     pub enable: bool,
-    /// Directory for the NDJSON files, relative to the datapack root.
+    /// Directory of the audit files, relative to the server's data folder.
     pub directory: String,
-    /// How many rotated files to keep. Rotation is daily, so this is a window
-    /// in days — deliberately far longer than the diagnostic retention, since
-    /// these are the records a support question reaches for.
+    /// How many daily files to keep. This is much longer than for diagnostic logs, because
+    /// support questions come late.
     pub retention: usize,
     /// Bounded queue depth before a writer stall starts blocking callers.
     pub queue_capacity: usize,
@@ -127,8 +94,7 @@ impl Default for AuditConfig {
 }
 
 impl AuditConfig {
-    /// Reads the `Audit*` keys out of the same `Logging.ini` the diagnostic
-    /// pipeline uses — one file for the whole logging story.
+    /// Reads the `Audit…` settings from the `Logging.ini` of the server.
     pub fn load(root: &str) -> Self {
         Self::from_parser(&PropertiesParser::load_rel(
             root,
@@ -160,10 +126,7 @@ struct Sink {
 
 static SINK: OnceLock<Sink> = OnceLock::new();
 
-/// Counts how many times a caller had to wait for the writer. Non-zero means
-/// the queue filled — worth surfacing, because the cost of never dropping is
-/// paid here rather than in lost records. Charted by the dashboard's
-/// monitoring page, like every other registered metric.
+/// How often a caller had to wait because the queue was full. The dashboard shows it.
 fn blocked() -> &'static crate::metrics::Counter {
     static C: OnceLock<crate::metrics::Counter> = OnceLock::new();
     C.get_or_init(|| crate::metrics::counter("audit_blocked"))
@@ -272,14 +235,10 @@ pub fn init(root: &str, config: &AuditConfig) -> AuditGuard {
     AuditGuard { handle }
 }
 
-/// Writes one record. A no-op when the sink was never started, so tests and
-/// tools can call audited code paths without wiring anything up.
+/// Writes one record and adds its `ts` field. `value` should be a JSON object.
 ///
-/// `value` should be a JSON object; a `ts` field is added here so no caller has
-/// to remember one.
-///
-/// **This can block.** A full queue waits for the writer instead of discarding
-/// the record — the whole point of the category. See the module docs.
+/// This can block: when the queue is full it waits for the writer. It does nothing when the
+/// sink was never started, as in tests and tools.
 pub fn record(category: Category, mut value: Value) {
     let Some(sink) = SINK.get() else {
         return;
@@ -334,7 +293,6 @@ mod tests {
         let count = stems.len();
         stems.dedup();
         assert_eq!(stems.len(), count, "two categories share a filename");
-        // The Java logger names, which operators will be looking for.
         assert!(stems.contains(&"accounting"));
         assert!(stems.contains(&"gmaudit"));
         assert!(stems.contains(&"audit"));

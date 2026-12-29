@@ -1,21 +1,12 @@
-//! Castle sieges — Java `model/siege/Siege`, the registration/state slice. Each
-//! castle has a `Siege` holding the clans registered as attackers / defenders /
-//! pending defenders and an in-progress flag. Loaded from `siege_clans` at boot.
-//!
-//! Scope: the registration/state slice — add/remove siege clans and the
-//! start/stop transition. The siege combat this header once listed as "a later
-//! milestone" landed with G24 and lives in `game_loop::siege`: control and
-//! flame towers, siege flags, siege guards, the siege zone and its PvP,
-//! teleport-to-siege, the scheduled window, and ownership-on-victory.
+//! The siege of a castle: the clans that take part, the flags, the towers and the running
+//! battle. The table `siege_clans` stores the registered clans, and `game_loop::siege` runs
+//! the battle.
 
 use enum_ordinalize::Ordinalize;
 
 const MILLIS_PER_TICK: i64 = 100;
 
-/// Java `Siege`'s `byte` type constants (the `siege_clans.type` column). These
-/// are hand-numbered constants rather than an ordinal — `OWNER` is `-1` — so
-/// the numbers live on the discriminants and `Ordinalize` derives the pair of
-/// conversions from them (see `enums::Race`).
+/// The role of a clan. The number is stored in `siege_clans.type`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Ordinalize)]
 #[repr(i32)]
 #[ordinalize(ordinal(pub const fn as_db, doc = "The `siege_clans.type` column value."))]
@@ -24,7 +15,7 @@ pub enum SiegeClanType {
     Owner = -1,
     Defender = 0,
     Attacker = 1,
-    /// Java `DEFENDER_NOT_APPROVED` — a defender awaiting the owner's approval.
+    /// Waits for the owner of the castle to accept.
     DefenderPending = 2,
 }
 
@@ -53,8 +44,7 @@ pub struct SiegeClan {
     pub kind: SiegeClanType,
 }
 
-/// A battlefield NPC spawn point — a siege guard (`castle_siege_guards`) or a
-/// control/flame tower (`SiegeManager` config).
+/// Where a guard or a tower of the siege appears.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SiegeSpawn {
     pub npc_id: i32,
@@ -126,15 +116,14 @@ pub struct SavedHeadquarters {
     pub hp: i32,
 }
 
-/// A castle's siege (Java `Castle.getSiege()`).
 #[derive(Debug, Clone)]
 pub struct Siege {
     pub castle_id: i32,
     pub clans: Vec<SiegeClan>,
-    /// Java `isInProgress()` — runtime only, not persisted in `siege_clans`.
+    /// Only in memory, not saved.
     pub in_progress: bool,
-    /// Java `_firstOwnerClanId` — the castle owner captured at siege start, so
-    /// `endSiege` can tell "defender held" from "attacker captured" (0 = NPC).
+    /// The clan that owned the castle when the siege began, 0 for none. At the end this
+    /// tells whether the castle was held or captured.
     pub first_owner_clan_id: i32,
     /// Object ids of the NPCs (siege guards / towers) spawned for this siege,
     /// despawned at `endSiege`.
@@ -143,20 +132,14 @@ pub struct Siege {
     pub battlefield_npcs: Vec<BattlefieldNpc>,
     /// Where the owner's mercenaries stood up for this siege.
     pub mercenaries: Vec<SiegeSpawn>,
-    /// Java `_controlTowerCount` — live control towers. Set on spawn,
-    /// decremented as attackers destroy them.
-    ///
-    /// Two things read it. Defenders can only be resurrected while two towers
-    /// stand, and the castle mass gatekeeper stretches its evacuation timer
-    /// from 30 s to **8 minutes** once the count hits 0.
-    ///
-    /// It does **not** gate the restart-point respawn.
+    /// How many control towers stand. The defenders can only be resurrected in the field
+    /// while at least two stand. Without any, the gatekeeper in the castle takes 8 minutes
+    /// instead of 30 seconds.
     pub control_tower_count: i32,
     /// The castle's traps that work now.
     pub active_trap_zone_ids: Vec<i32>,
-    /// Java attacker `SiegeClan.getFlag()` — HQ flags planted during the siege
-    /// (owning clan id + flag npc oid). A flag is an attacker's respawn point
-    /// (`getTeleToLocation(SIEGEFLAG)`) until a defender destroys it.
+    /// The headquarters of the attackers, as `(clan id, object id of the flag)`. The clan
+    /// can return there after death until the flag is destroyed.
     pub flags: Vec<(i32, i32)>,
     /// Identifies the one timer this siege listens to: the next hop towards the
     /// start, or the end of the running battle. Arming a timer makes the
@@ -196,12 +179,11 @@ impl Siege {
         self.battle_ends_at_tick.saturating_sub(tick) as i64 * MILLIS_PER_TICK
     }
 
-    /// How many HQ flags a clan has planted (`SiegeClan.getNumFlags`).
+    /// How many headquarters the clan has placed.
     pub fn flag_count(&self, clan_id: i32) -> i32 {
         self.flags.iter().filter(|&&(c, _)| c == clan_id).count() as i32
     }
 
-    /// A clan's HQ flag oid, if it has one (`getFlag(clan)` — the respawn point).
     pub fn flag_of(&self, clan_id: i32) -> Option<i32> {
         self.flags
             .iter()
@@ -213,32 +195,28 @@ impl Siege {
         self.flags.push((clan_id, npc_oid));
     }
 
-    /// Drop a destroyed flag (`Siege.killedFlag`); returns whether one was removed.
+    /// Removes a destroyed headquarters. Returns whether it was there.
     pub fn remove_flag(&mut self, npc_oid: i32) -> bool {
         let before = self.flags.len();
         self.flags.retain(|&(_, oid)| oid != npc_oid);
         self.flags.len() != before
     }
 
-    /// Java `checkIsDefender(clan)` — registered as OWNER or DEFENDER. The
-    /// *pending* defenders are deliberately not counted: Java's
-    /// `getDefenderClans()` holds only approved ones, and an unapproved
-    /// applicant is a spectator on the field, not a side.
+    /// Whether the clan is the owner or an accepted defender. A clan that still waits does
+    /// not count.
     pub fn is_defender(&self, clan_id: i32) -> bool {
         self.clans.iter().any(|c| {
             c.clan_id == clan_id && matches!(c.kind, SiegeClanType::Owner | SiegeClanType::Defender)
         })
     }
 
-    /// Java `checkIsAttacker(clan)`.
     pub fn is_attacker(&self, clan_id: i32) -> bool {
         self.clans
             .iter()
             .any(|c| c.clan_id == clan_id && c.kind == SiegeClanType::Attacker)
     }
 
-    /// Java `Player.getSiegeState()` for a member of `clan_id`: 1 attacker,
-    /// 2 defender, 0 uninvolved.
+    /// 1 for an attacker, 2 for a defender, 0 for everyone else.
     pub fn side_of(&self, clan_id: i32) -> u8 {
         if self.is_attacker(clan_id) {
             1
@@ -249,13 +227,11 @@ impl Siege {
         }
     }
 
-    /// Any clan registered as an ATTACKER (`getAttackerClans().isEmpty()`).
     pub fn has_attackers(&self) -> bool {
         self.clans.iter().any(|c| c.kind == SiegeClanType::Attacker)
     }
 
-    /// Whether `clan_id` is registered for this siege in any role
-    /// (`SiegeManager.checkIsRegistered`, narrowed to this castle).
+    /// Whether the clan takes part in this siege in any role.
     pub fn is_registered(&self, clan_id: i32) -> bool {
         self.clans.iter().any(|c| c.clan_id == clan_id)
     }
@@ -301,9 +277,7 @@ impl Siege {
 mod tests {
     use super::*;
 
-    /// The `siege_clans.type` column: `OWNER` is `-1`, not an ordinal, so the
-    /// numbers are pinned here — renumbering would silently re-side every
-    /// registered clan in an existing database.
+    /// These numbers are saved in the database, so they must not change.
     #[test]
     fn siege_clan_type_db_values_round_trip() {
         let expected = [

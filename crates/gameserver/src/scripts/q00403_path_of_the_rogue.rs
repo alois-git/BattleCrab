@@ -1,5 +1,4 @@
-//! Path to a Rogue (403) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00403_PathOfTheRogue/Q00403_PathOfTheRogue.java`.
+//! Quest 403: Path to a Rogue.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -113,9 +112,7 @@ impl QuestScript for Q00403PathOfTheRogue {
                 }
             }
             "30379-06.htm" => {
-                if ctx.is_created()
-                    && ctx.player_class_id() == FIGHTER
-                    && ctx.player_level() >= 19
+                if ctx.is_created() && ctx.player_class_id() == FIGHTER && ctx.player_level() >= 19
                 {
                     ctx.start_quest();
                     ctx.give_items(BEZIQUE_LETTER, 1);

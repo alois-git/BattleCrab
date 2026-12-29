@@ -1,8 +1,5 @@
-//! `l2r-tools icon-atlas` — pack every datapack-referenced item icon into one
-//! sprite sheet for the web dashboard.
-//!
-//! See [`icon_atlas`] for what goes on the sheet and why; this module
-//! is only flags and the two output files.
+//! `l2r-tools icon-atlas`: packs all item icons into one image for the web dashboard. The
+//! work is done in [`icon_atlas`].
 
 use std::path::PathBuf;
 use tools::{icon_atlas, utx};
@@ -17,8 +14,8 @@ pub struct Args {
     #[arg(long, default_value = "dist/client")]
     client_dir: PathBuf,
 
-    /// The sprite sheet. Written as lossless WebP for a `.webp` extension,
-    /// PNG otherwise — both pixel-identical, WebP ~20% smaller.
+    /// The image to write. A name with `.webp` gives lossless WebP, which is about 20%
+    /// smaller. Anything else gives PNG.
     #[arg(long, default_value = "web/dashboard/assets/l2icons.webp")]
     out_png: PathBuf,
 

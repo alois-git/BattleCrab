@@ -1,14 +1,5 @@
-//! `CtrlEvent.EVT_ARRIVED` → `CreatureAI.onEvtArrived` → `onEvtThink()`.
-//!
-//! Java runs `MovementTaskManager` every 100 ms; the tick that lands a creature
-//! on its destination fires `EVT_ARRIVED`, and `CreatureAI.onEvtArrived` ends
-//! with `onEvtThink()`. For a chasing monster that means `thinkAttack()` →
-//! `doAutoAttack(target)` on the very same 100 ms tick it closes the gap —
-//! because `Creature.moveToLocation`'s offset branch already shortened the
-//! chase destination to `range - 5`, so *arriving* is *being in attack range*.
-//!
-//! Without that hook the mob sits in range until the next 1 s `AttackableAI`
-//! think, which is a visible 0–1000 ms hitch before a monster's first swing.
+//! A monster that reaches its target attacks in the same tick, without waiting for its next
+//! think, which comes once per second.
 
 use super::*;
 
@@ -33,9 +24,8 @@ fn mob_chasing_player(world: &mut World, mob_at: (i32, i32)) {
     ai.attack_timeout_tick = tick + 10_000;
 }
 
-/// A swing is in flight: `AttackState` rides along on every NPC from spawn, so
-/// presence proves nothing — `attack_end_tick` past *now* is the real signal
-/// that `do_auto_attack` just ran.
+/// Every NPC has an `AttackState`. Only an `attack_end_tick` in the future shows that it is
+/// swinging.
 fn is_swinging(world: &World) -> bool {
     world
         .objects
@@ -68,8 +58,6 @@ fn walk_until_arrival(world: &mut World, expect_no_early_swing: bool) -> Option<
     None
 }
 
-/// The regression: a mob that walks into attack range swings on the arrival
-/// tick itself, not up to a second later.
 #[test]
 fn a_mob_attacks_on_the_tick_it_arrives_in_range() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();

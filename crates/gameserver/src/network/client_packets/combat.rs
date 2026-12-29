@@ -4,9 +4,8 @@
 
 use commons::network::PacketReader;
 
-/// Port of `clientpackets/RequestMagicSkillUse` (`cddc`): skill id, ctrl
-/// (int), shift (byte). `shift_pressed` is Java's `dontMove`: an
-/// out-of-range shift-cast is cancelled instead of walking into range.
+/// Uses a skill (0x2F). With Shift pressed, the character does not walk into range, and the
+/// cast is cancelled if the target is too far away.
 pub struct RequestMagicSkillUse {
     pub magic_id: i32,
     pub ctrl_pressed: bool,
@@ -27,8 +26,7 @@ impl RequestMagicSkillUse {
     }
 }
 
-/// Port of `clientpackets/RequestExMagicSkillUseGround` (ex 0x2F) — a
-/// `targetType GROUND` cast aimed at a world position (format `dddddc`).
+/// Uses a skill on a point on the ground (0xD0 0x2F).
 pub struct RequestExMagicSkillUseGround {
     pub x: i32,
     pub y: i32,
@@ -58,9 +56,8 @@ impl RequestExMagicSkillUseGround {
     }
 }
 
-/// Port of `clientpackets/RequestAcquireSkill` / `RequestAcquireSkillInfo`
-/// (`cddd`): skill id, level, `AcquireSkillType` ordinal (Interlude has only
-/// CLASS 0, FISHING 1 and PLEDGE 2).
+/// Learns a skill from a trainer (0x6C) or asks what it costs (0x6B). The type is 0 for a
+/// class skill, 1 for fishing and 2 for a clan skill.
 pub struct RequestAcquireSkill {
     pub skill_id: i32,
     pub skill_level: i32,
@@ -85,9 +82,7 @@ impl RequestAcquireSkill {
     }
 }
 
-/// Port of `clientpackets/Action` (`cdddc`). Origin x/y/z are the client's own
-/// echoed position — Java reads them but never uses them (`@SuppressWarnings
-/// ("unused")` on all three), so they're dropped here too.
+/// A click on something (0x04). The client also sends its own position, which is not used.
 pub struct Action {
     pub object_id: i32,
     pub action_id: u8,
@@ -108,11 +103,9 @@ impl Action {
     }
 }
 
-/// Port of `clientpackets/AttackRequest` (`cddddc`) — the client clicking an
-/// attackable creature. The origin coordinates are read and discarded like
-/// Java's unused fields; the trailing `attackId` byte (`0` = simple click, `1`
-/// = shift-click) — Java ignores it, but the port honours it so a
-/// shift-attack refuses to chase (see `start_attack_intent`).
+/// A click on something that can be attacked (0x0A). With Shift pressed, the character does
+/// not run after it (see `start_attack_intent`). The client also sends its own position,
+/// which is not used.
 pub struct AttackRequest {
     pub object_id: i32,
     pub shift: bool,
@@ -130,9 +123,7 @@ impl AttackRequest {
     }
 }
 
-/// Port of `clientpackets/RequestRestartPoint` (`cd`) — the death dialog's
-/// revive choice (0 = to village; the clan-hall/castle/fixed variants need
-/// systems that don't exist yet).
+/// Where a dead player wants to continue (0x6D). 0 is the town.
 pub struct RequestRestartPoint {
     pub point_type: i32,
 }
@@ -145,9 +136,8 @@ impl RequestRestartPoint {
     }
 }
 
-/// Port of `clientpackets/RequestTargetCanceld` (`ch`): Java's `_unselect`
-/// short. 0 (Esc) aborts an abortable cast first, else clears the target;
-/// any other value just clears the target.
+/// Escape or a click on nothing (0x37). `unselect` 0 first cancels a cast, if that is
+/// possible, and otherwise clears the target. Any other value clears the target.
 pub struct RequestTargetCanceld {
     pub unselect: i16,
 }
@@ -166,8 +156,7 @@ pub fn read_symbol_id(body: &[u8]) -> Option<i32> {
     PacketReader::new(body).read_i32()
 }
 
-/// `RequestDuelStart` (`Sd`) — the challenged player's name and the
-/// party-duel flag.
+/// Challenges a player to a duel (0xD0 0x27): the name, and 1 for a duel of whole parties.
 pub fn read_duel_start(body: &[u8]) -> Option<(String, i32)> {
     let mut r = PacketReader::new(body);
     let name = r.read_string()?;
@@ -175,8 +164,8 @@ pub fn read_duel_start(body: &[u8]) -> Option<(String, i32)> {
     Some((name, party_duel))
 }
 
-/// `RequestDuelAnswerStart` (`ddd`) — reads `partyDuel`, an unused field, then
-/// the response (1 accepts, anything else declines).
+/// Answers a challenge (0xD0 0x28): the kind of duel, a number without use, and the answer.
+/// 1 accepts it.
 pub fn read_duel_answer(body: &[u8]) -> Option<i32> {
     let mut r = PacketReader::new(body);
     let _party_duel = r.read_i32()?;
@@ -191,8 +180,8 @@ pub fn read_single_int(body: &[u8]) -> Option<i32> {
     PacketReader::new(body).read_i32()
 }
 
-/// Port of `clientpackets/RequestActionUse` — the action bar's non-skill
-/// buttons (sit/stand, socials, and the servitor commands).
+/// The buttons for actions that are not skills (0x45): sitting down, gestures, and orders
+/// for a servitor.
 #[derive(Debug, Clone, Copy)]
 pub struct RequestActionUse {
     pub action_id: i32,

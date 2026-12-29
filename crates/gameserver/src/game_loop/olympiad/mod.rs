@@ -1,9 +1,9 @@
-//! The Grand Olympiad: registration, the daily match hours, the matches, the
-//! weekly points, the end of the season with its heroes, and what is saved.
+//! The Grand Olympiad: registration, the hours of the matches, the weekly points, the end
+//! of the season with its heroes, and saving.
 //!
-//! As in aCis (`Olympiad.onTick`), one timer looks at the clock every second and
-//! does whatever is due. A server that was down when a season ended or when the
-//! weekly points were due therefore catches up when it starts.
+//! As in aCis, one timer looks at the clock every second and does whatever is due. If the
+//! server was down when a season ended or weekly points were due, this is made up for at
+//! the next start.
 use crate::db::{DbCommand, OlympiadEomRow, OlympiadNobleRow};
 use crate::game_loop::time::{MILLIS_PER_MINUTE, TICKS_PER_SECOND};
 use crate::model::olympiad::NobleStats;
@@ -13,11 +13,9 @@ use crate::world::World;
 
 /// The hero animation played on claiming.
 const HERO_SOCIAL_ACTION: i32 = 16;
-/// Java `Hero.ACTION_RAID_KILLED` — the diary entry written by `setRBkilled`.
+/// The number of each action in the hero diary.
 const HERO_ACTION_RAID_KILLED: i32 = 1;
-/// Java `Hero.ACTION_HERO_GAINED` — the diary entry written by `setHeroGained`.
 const HERO_ACTION_GAINED_HERO: i32 = 2;
-/// Java `Hero.ACTION_CASTLE_TAKEN` — the diary entry written by `setCastleTaken`.
 pub(crate) const HERO_ACTION_CASTLE_TAKEN: i32 = 3;
 /// Registration closes this long before the match hours end.
 const REGISTRATION_CLOSES_BEFORE_END_MS: i64 = 10 * MILLIS_PER_MINUTE;

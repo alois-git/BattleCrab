@@ -1,53 +1,24 @@
-//! Push the datapack's NPC names and titles into the client's `NpcName*.dat`.
+//! Copies the names and titles of NPCs between the server's data and the client's
+//! `NpcName*.dat`.
 //!
-//! `NpcInfo` carries a name and a title only for templates flagged
-//! `usingServerSideName` / `usingServerSideTitle`. For everyone else the packet
-//! says nothing and the client looks the strings up itself, keyed by
-//! `displayId`, in `NpcName*.dat`. So a mob this datapack renamed keeps its old
-//! name on screen, and one the client has no row for is nameless, until this
-//! has run.
+//! `NpcInfo` only carries a name or title when the template has `usingServerSideName` or
+//! `usingServerSideTitle`. Otherwise the client looks them up in its own table.
 //!
-//! # Two directions, not one mirrored one
+//! - [`sync_to_client`] rewrites the client's table and adds the NPCs it lacks.
+//! - [`sync_to_datapack`] corrects the server's data. It never adds an NPC, because the
+//!   client does not know its level, stats or drops.
 //!
-//! [`sync_to_client`] treats the datapack as the specification and rewrites the
-//! client's table, appending rows for NPCs the client lacks.
-//! [`sync_to_datapack`] goes the other way — useful when the client's table is
-//! the retail truth and the datapack has drifted — but it is deliberately the
-//! weaker of the two: it only *corrects* NPCs the datapack already declares. A
-//! row the client has and the datapack does not is reported and skipped,
-//! because a name cannot support inventing a template whose level, stats,
-//! drops and AI would all be guesses. Editing there is line-local, for the
-//! reasons in [`crate::npc_xml`].
+//! A name or title that is missing in the source does not delete the one in the target. It
+//! is reported instead ([`Report::kept`]).
 //!
-//! # The source wins, but silence is not a value
+//! The last column is the colour of the title. The server does not know it, so a row keeps
+//! its colour, and a new row gets the most common one.
 //!
-//! Where the source states a name or a title it overwrites the target's. An
-//! *absent* `name=` / `title=` attribute is not a statement that the string is
-//! empty, though — it is the datapack declining to say, and for a
-//! non-server-side NPC the client's own row is then the only thing that knows.
-//! Blanking those would delete retail data that nothing else in this tree
-//! carries, so the target keeps what it has and the disagreement is reported
-//! instead ([`Report::kept`]). The rule holds in both directions: the client's
-//! own `[]` rows do not blank a datapack name either.
+//! The client finds a row by the template's `displayId`, not by its id. When two templates
+//! with the same `displayId` have different names, neither is copied, and both are
+//! reported.
 //!
-//! # Colour is not synced
-//!
-//! The fifth column is the title's render colour — grey for a monster, blue for
-//! the summon-and-servitor rows. Nothing in the datapack models it, so an
-//! existing row keeps whatever colour it has and an appended one takes the
-//! file's own modal colour rather than a value invented here.
-//!
-//! # Keyed by `displayId`, not by id
-//!
-//! `NpcInfo` writes `getDisplayId() + 1000000` and the client resolves both the
-//! model and the name from that, so the row that governs what a player sees for
-//! template X is X's *display* id. Two templates sharing a display id and
-//! disagreeing about their strings cannot both be honoured by one row; those
-//! are reported and left alone rather than resolved by whichever the map
-//! happened to see last.
-//!
-//! Nothing is written unless the packed file re-reads as the text it came from,
-//! the same gate [`crate::client_files`] uses.
+//! The packed file is read again and compared before anything is written.
 
 use crate::dat_schema::{Layout, SchemaSet};
 use crate::dat_text::bracket;
@@ -56,14 +27,12 @@ use gameserver::data::npc_data::{NpcData, NpcTemplate};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
-/// Tab positions within a record line: `npc_begin id [name] [title] colour
-/// npc_end`. The trailing columns, if a chronicle ever grows any, are carried
-/// through untouched — only these three are ours.
+/// The columns of a line: `npc_begin id [name] [title] colour npc_end`. Only these three
+/// are used, and any others stay as they are.
 const ID: usize = 1;
 const NAME: usize = 2;
 const TITLE: usize = 3;
-/// Only the tests name the colour column, because the sync never writes it —
-/// see the module docs. Its position is here so the row layout reads whole.
+/// Only the tests use the colour, because the sync never writes it.
 #[cfg(test)]
 const COLOUR: usize = 4;
 /// Shortest row that still has all four fields plus both labels.
@@ -83,7 +52,7 @@ pub struct Options {
     pub append: bool,
 }
 
-/// One field of one row, as it is and as the datapack would have it.
+/// One field of one row, before and after.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldChange {
     pub field: &'static str,
@@ -105,8 +74,7 @@ pub struct Entry {
     pub title: String,
 }
 
-/// A field the datapack leaves unset where the client has something — the
-/// client's value is kept, because an absent attribute is not an empty string.
+/// A field that the server's data leaves out but the client has. The client's value stays.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Kept {
     pub id: i32,
@@ -118,18 +86,17 @@ pub struct Report {
     pub file: String,
     /// Rows in the client's table.
     pub total_rows: usize,
-    /// Templates in the datapack, after display-id collisions are dropped.
+    /// Templates in the server's data, without those whose `displayId` is disputed.
     pub templates: usize,
     pub changed: Vec<RowChange>,
-    /// Templates the client has no row for. Always listed, whether or not this
-    /// run was allowed to add them — the caller says which by reading
-    /// [`Report::written`] and its own `append` flag.
+    /// NPCs without a row in the client. They are always listed. Whether they were added
+    /// depends on `append`, see [`Report::written`].
     pub missing: Vec<Entry>,
     /// Client rows no template claims: NPCs of other chronicles, mostly.
     pub orphans: Vec<Entry>,
     pub kept: Vec<Kept>,
-    /// Templates with no name *and* no title that the client also lacks —
-    /// nothing to say about them, so no row is invented.
+    /// NPCs without a name and title that the client does not have either. No row is added
+    /// for them.
     pub skipped_blank: usize,
     /// Display ids claimed by two templates that disagree; left alone.
     pub conflicts: Vec<i32>,
@@ -137,17 +104,15 @@ pub struct Report {
     /// server sends anyway, making the client row cosmetic.
     pub server_side_name: usize,
     pub server_side_title: usize,
-    /// Datapack XML files edited. Only the client-to-datapack direction fills
-    /// this; the other writes one table, named by [`Report::file`].
+    /// Edited XML files. Only filled when copying from the client to the server. The other
+    /// direction writes one table, [`Report::file`].
     pub files_written: Vec<String>,
     pub written: bool,
 }
 
 impl Report {
-    /// An empty report for a run over `file`, holding the two facts known
-    /// before the comparison starts: how many templates are in play, and which
-    /// display ids were dropped as contested. Every other field is a tally the
-    /// run fills in.
+    /// An empty report for a run over `file`, with the number of templates and the disputed
+    /// display ids.
     fn new(file: &str, templates: usize, conflicts: Vec<i32>) -> Self {
         Self {
             file: file.to_string(),
@@ -176,9 +141,7 @@ struct Table {
     lines: Vec<String>,
 }
 
-/// Decrypt `name` and render it, trying each candidate layout until one
-/// consumes the file exactly. Shared by both directions — the reverse one
-/// reads the very same text it would otherwise write.
+/// Decrypts the file `name` and turns it into text with the first layout that fits exactly.
 fn read_table(
     set: &mut SchemaSet,
     system_dir: &Path,
@@ -330,13 +293,8 @@ pub fn sync_to_client(
     Ok(report)
 }
 
-/// Rewrite the datapack's `name=` / `title=` from the client's table.
-///
-/// The mirror of [`sync_to_client`], and deliberately not its equal: this
-/// direction only ever *corrects* NPCs the datapack already declares. A row the
-/// client has and the datapack does not is reported and skipped — inventing a
-/// template from a name is not something a name alone can support, since every
-/// other column of an NPC (its level, stats, drops, AI) would be a guess.
+/// Rewrites `name=` and `title=` in the server's data from the client's table. NPCs that
+/// only the client has are reported and skipped.
 pub fn sync_to_datapack(
     set: &mut SchemaSet,
     system_dir: &Path,
@@ -354,9 +312,8 @@ pub fn sync_to_datapack(
     // that could point somewhere else would make that pass prove nothing.
     let npcs_dir = game_dir.join(gameserver::data::npc_data::NPCS_DIR);
     let mut files = crate::npc_xml::load(&npcs_dir)?;
-    // Which line of which file declares each id. A duplicate id across files
-    // would make "the" line ambiguous; the last one wins here exactly as it
-    // does in the server's own map, which parses the files in this order.
+    // In which line of which file each id is. If an id appears twice, the last one counts,
+    // as in the server, which reads the files in the same order.
     let mut sites: HashMap<i32, (usize, usize)> = HashMap::new();
     for (f, file) in files.iter().enumerate() {
         for (l, line) in file.lines.iter().enumerate() {
@@ -380,8 +337,7 @@ pub fn sync_to_datapack(
         report.total_rows += 1;
         // From the client's display id back to the template that wears it.
         let Some(t) = wanted.get(&display_id) else {
-            // The row the user asked to be warned about and skipped: the client
-            // knows this NPC and the datapack does not.
+            // The client knows this NPC and the server's data does not.
             report.orphans.push(Entry {
                 id: display_id,
                 name: client_name,
@@ -390,8 +346,8 @@ pub fn sync_to_datapack(
             continue;
         };
         let Some(&(f, l)) = sites.get(&t.id) else {
-            // In `NpcData` but not in a line we can edit — only reachable if
-            // the loader read a file this scan did not.
+            // The NPC was loaded but is in none of the lines that we can change. This only
+            // happens if the loader reads a file that is not searched here.
             continue;
         };
         seen.insert(t.id);
@@ -405,8 +361,7 @@ pub fn sync_to_datapack(
             ("name", client_name.as_str(), &["type", "level", "id"][..]),
             ("title", client_title.as_str(), &["name", "type", "level"]),
         ] {
-            // An absent attribute is an empty value here, not an unreadable
-            // one — `<npc>` simply not saying `title=` is the ordinary case.
+            // A missing attribute counts as empty. Many NPCs have no `title`.
             let have = crate::npc_xml::attribute(&edited, key).unwrap_or_default();
             match decide(Some(have.as_str()), want) {
                 Verdict::Same | Verdict::Unreadable => {}
@@ -432,8 +387,8 @@ pub fn sync_to_datapack(
         if change.fields.is_empty() {
             continue;
         }
-        // The same gate the other direction uses: an edit that does not read
-        // back as what it meant to say is a bug, not something to write.
+        // Reads each change again before it is saved. If the result is not what was meant,
+        // there is a bug and nothing is written.
         for edit in &change.fields {
             let back = crate::npc_xml::attribute(&edited, edit.field).unwrap_or_default();
             if back != edit.to {
@@ -452,8 +407,7 @@ pub fn sync_to_datapack(
         report.changed.push(change);
     }
 
-    // Templates the client's table has no row for: nothing to copy from, so
-    // they keep whatever the datapack already says.
+    // The client has no row for these templates, so they keep their names.
     let mut absent: Vec<&NpcTemplate> = wanted
         .values()
         .copied()
@@ -482,12 +436,8 @@ pub fn sync_to_datapack(
     Ok(report)
 }
 
-/// Re-parse the datapack the way the server does and confirm every edit took.
-///
-/// The per-line readback already proved each attribute says what it should.
-/// This proves the *document* survived: a broken tag makes its whole file fail
-/// to parse, which drops a hundred NPCs at once and shows up nowhere else until
-/// the server starts.
+/// Loads the NPC files as the server does and checks every edit. A broken tag would make
+/// the server drop a whole file.
 fn verify_datapack(game_dir: &Path, changed: &[RowChange]) -> Result<(), String> {
     let reloaded = NpcData::load_from(&format!("{}/", game_dir.display()));
     if reloaded.is_empty() {
@@ -539,7 +489,7 @@ fn merge(lines: Vec<String>, additions: Vec<(i32, String)>) -> String {
 enum Verdict {
     Same,
     Set(String),
-    /// The datapack says nothing and the client does — keep the client's.
+    /// The server's data has no value but the client does, so keep the client's.
     KeepBlank,
     /// The field is not a bracketed string; leave it entirely alone.
     Unreadable,
@@ -560,9 +510,8 @@ fn decide(current: Option<&str>, want: &str) -> Verdict {
     }
 }
 
-/// Index the datapack by the id the client keys on, dropping display ids two
-/// templates claim with different strings — one row cannot serve both, and
-/// picking a winner by iteration order would make the run non-deterministic.
+/// Indexes the templates by `displayId`. Ids that two templates use with different names
+/// are left out and returned.
 fn by_display_id(npcs: &NpcData) -> (HashMap<i32, &NpcTemplate>, Vec<i32>) {
     let mut map: HashMap<i32, &NpcTemplate> = HashMap::new();
     let mut conflicts: BTreeSet<i32> = BTreeSet::new();
@@ -590,12 +539,9 @@ fn row_id(line: &str) -> Option<i32> {
         .flatten()
 }
 
-/// The text inside a `[...]` field, with the reader's escapes undone and its
-/// storage marker (`w`/`n`/`z`) dropped. `None` for anything not bracketed.
-///
-/// Comparing the *text* rather than the rendered token is what keeps a
-/// wide-stored name that happens to be ASCII from reading as a difference on
-/// every run and being rewritten narrow for nothing.
+/// The text inside a `[...]` field, without its escapes and its mark (`w`, `n` or `z`).
+/// `None` if there are no brackets. Comparing the text avoids rewriting a name just because
+/// it is stored in another way.
 fn field_text(field: &str) -> Option<String> {
     let body = match field.strip_prefix(['w', 'n', 'z']) {
         Some(rest) if rest.starts_with('[') => rest,
@@ -605,10 +551,8 @@ fn field_text(field: &str) -> Option<String> {
     Some(dat_text::unescape_string(inner))
 }
 
-/// A record for an NPC the client has never seen. Every column we do not model
-/// — the colour, and anything a later chronicle added — takes the file's own
-/// modal value, so the row is shaped like the client's own habit rather than
-/// like a guess made here.
+/// A new row for an NPC that the client does not have. Columns we do not know get the most
+/// common value in the file.
 fn new_row(id: i32, t: &NpcTemplate, defaults: &[String]) -> String {
     let mut fields = defaults.to_vec();
     fields[ID] = id.to_string();
@@ -702,9 +646,8 @@ mod tests {
         );
     }
 
-    /// The bug this guards: an absent `name=` attribute is the datapack
-    /// declining to say, not a claim that the name is empty. Writing it would
-    /// delete a retail string nothing else in this tree carries.
+    /// A missing `name=` does not mean that the name is empty, so the client's name must
+    /// stay.
     #[test]
     fn silence_in_the_datapack_never_blanks_the_client() {
         assert_eq!(decide(Some("Gremlin"), ""), Verdict::KeepBlank);
@@ -748,7 +691,7 @@ mod tests {
         assert_eq!(fields[ID], "9000");
         assert_eq!(fields[NAME], "[Dreco]");
         assert_eq!(fields[TITLE], "[Earth Guardian]");
-        // Colour is nobody's business here — the file's own habit stands.
+        // The colour stays as it was in the file.
         assert_eq!(fields[COLOUR], "9CE8A9FF");
         assert_eq!(fields[MIN_FIELDS - 1], "npc_end");
     }

@@ -1,5 +1,4 @@
-//! Phase 0: `SkillCaster.startCasting` — and `stop_casting`, where every
-//! cast-stop path funnels.
+//! The start of a cast, and the end that every cast goes through.
 
 use super::set_item_skill_reuse;
 use super::set_skill_reuse;
@@ -65,11 +64,8 @@ pub(crate) enum CastOrigin {
     },
 }
 
-/// Port of `SkillCaster.startCasting` (phase 0). Narrowing: no `MAGIC_REUSE_RATE` stat (reuse = the skill's `reuseDelay`), no fame/
-/// clan-rep consumes (item reagents ARE consumed — see below), no
-/// `stopEffectsOnAction`. Facing the target is a server-side heading change
-/// only: CT_0's `MoveToPawn` cosmetic is gated on `!isCastingNow()`, which is
-/// already true by then (`addSkillCaster` runs first), so it never fires.
+/// Starts a cast after all checks have passed: stops the caster, turns them to the target,
+/// takes the first part of the MP and the item, and schedules the launch.
 pub(crate) fn start_casting(
     world: &mut World,
     client_id: u32,
@@ -90,20 +86,17 @@ pub(crate) fn start_casting(
     else {
         return;
     };
-    // Java reads the flag *before* `rechargeShots` below, so a cast that charges its own shot
-    // only speeds up from the **next** one — which is where this read sits.
+    // This is read before new shots are charged below, so a shot only speeds up the next
+    // cast.
     let spiritshot_charged = player.is_charged_shot(crate::model::ShotType::Spiritshots)
         || player.is_charged_shot(crate::model::ShotType::BlessedSpiritshots);
     let (hit_ms, cancel_ms, cool_ms) =
         formulas::timing::calc_cast_times(combat, skill, spiritshot_charged);
     let displayed_cast_time = hit_ms + cancel_ms;
 
-    // `SkillCaster`: recharge shots before the cast so the shot bonus is
-    // in effect when the effects land (`rechargeShots(useSoulShot, useSpiritShot)`).
+    // The shots are charged before the cast, so that they count for its effects.
     crate::game_loop::skills::shots::recharge_skill_shots(world, object_id, skill);
 
-    // Register the reuse (skipped when trivially short, like Java's `> 10`),
-    // under the shared group id when the skill has one.
     let reuse_ms = if let CastOrigin::Item { .. } = origin {
         set_item_skill_reuse(world, object_id, skill)
     } else {
@@ -112,24 +105,15 @@ pub(crate) fn start_casting(
 
     take_skill_reagent(world, client_id, object_id, skill);
 
-    // The post-cast raid-curse scan (Java runs it at the tail of the cast, so
-    // the skill itself goes off first). Catches a high-level player *helping*
-    // a low-level raid party from outside the fight, which the damage-side
-    // check never sees.
+    // A high-level player who helps a party fight a low-level raid boss is cursed. The
+    // skill itself still works.
     crate::game_loop::raid_curse::on_skill_cast_near_raid(world, object_id);
 
-    // A new cast wipes the queue slot — Java clears `_queuedSkill` on every
-    // successful `useMagic`, `changeIntention` drops `_nextIntention` for
-    // offensive skills, and `setIntention(CAST)` cancels a pending equip.
+    // A new cast drops whatever was queued.
     world.objects.remove_component::<QueuedAction>(&object_id);
 
-    // Stop movement (`clientStopMoving`) — the client freezes on its own; the
-    // broadcast pins the position for everyone else. The interrupted manual
-    // move is NOT resumed: `PlayerAI.changeIntention` does save the MOVE_TO
-    // as `_nextIntention` when a good-skill CAST comes in, but
-    // `startCasting` immediately follows with `setIntention(IDLE)`, whose
-    // `changeIntention(IDLE)` wipes `_nextIntention` ("Also replace other
-    // intentions with idle. (Mainly done for AI_INTENTION_MOVE_TO)").
+    // Stops the caster for everyone who sees them. The walk is not continued after the
+    // cast.
     position::stop_movement(world, object_id);
     // Every cast ends the auto-attack, as on official C4. A skill whose next
     // action is an attack starts it again when the cast ends.
@@ -141,7 +125,6 @@ pub(crate) fn start_casting(
         world.objects.remove_component::<Intent>(&object_id);
     }
 
-    // Face the target (Java: `setHeading`; no packet).
     if target_oid != object_id {
         let Some((tx, ty, _, _)) = target_state(world, target_oid) else {
             return;
@@ -157,7 +140,6 @@ pub(crate) fn start_casting(
         }
     }
 
-    // Initial MP consume + StatusUpdate (re-checked here in Java too).
     let mut mp_update = None;
     if skill.mp_initial_consume > 0 {
         let Some(vitals) = world.objects.get_component_mut::<Vitals>(&object_id) else {
@@ -182,7 +164,6 @@ pub(crate) fn start_casting(
         crate::game_loop::party::notify_party_vitals(world, object_id);
     }
 
-    // Broadcast the cast start, then the caster-only YOU_USE_S1 + cast bar.
     {
         let Some((tx, ty, tz, _)) = target_state(world, target_oid) else {
             return;
@@ -208,7 +189,6 @@ pub(crate) fn start_casting(
             ),
         );
     }
-    // CT_0: skill 2046 (pet summoning) says "Summoning your pet." instead.
     if skill.id == 2046 {
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::SUMMONING_YOUR_PET);
     } else {
@@ -250,15 +230,13 @@ pub(crate) fn start_casting(
     if skill.effects.iter().any(|effect| {
         matches!(
             effect,
-            crate::model::skill::effects::SkillEffect::TakeCastle { .. }
+            crate::model::skill::effects::SkillEffect::TakeCastle
         )
     }) {
         crate::game_loop::siege::announce_engraving_started(world, object_id);
     }
 
-    // `SkillCaster.startCasting`: "Trigger any skill cast start effects" —
-    // the `START` scope on the primary target, after the costs are paid and
-    // before the channelizer starts.
+    // Some effects act at the start, after the costs have been paid.
     if !skill.start_effects.is_empty() {
         crate::game_loop::skills::effects::ct0::apply_start_effects(
             world,
@@ -269,11 +247,8 @@ pub(crate) fn start_casting(
         );
     }
 
-    // `SkillCaster.startCasting`'s channeling hook: the `SkillChannelizer`
-    // fixed-rate task — first fire after `channelingStart`, then every
-    // `channelingTickInterval` (the tick handler re-schedules itself while
-    // the cast lives; `stop_casting` removing `Casting` is Java's
-    // `stopChanneling`, on completion and abort alike).
+    // Schedules the first tick of a channeled skill. Each tick schedules the next one while
+    // the cast is running.
     if skill.operate_type == OperateType::Channeling && skill.channeling_tick_ms > 0 {
         world.scheduler.schedule(
             world.tick + ms_to_ticks(skill.channeling_start_ms),
@@ -285,12 +260,8 @@ pub(crate) fn start_casting(
     }
 }
 
-/// The shared arm of `SkillCaster.startCasting`, player and NPC caster alike:
-/// occupy the `Casting` slot and arm the `SkillLaunch` timer `hit_ms` out.
-/// Everything caster-specific stays with the callers — the cast-time formulas
-/// differ deliberately (DEX/WIT for a player, raw `atkSpd/333` for an NPC),
-/// and the sequence counter lives on `Player` for one and `NpcAi` for the
-/// other.
+/// Marks the creature as casting and schedules the launch after `hit_ms`. Players and NPCs
+/// both use it, but they compute the cast time differently.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn begin_cast(
     world: &mut World,
@@ -324,14 +295,10 @@ pub(crate) fn begin_cast(
     );
 }
 
-/// Every cast-stop path funnels here — Java `SkillCaster.stopCasting`: free
-/// the casting slot, then fire whatever the cast held back (the queued skill
-/// `useMagic` replay, or `EVT_FINISH_CASTING` → the saved MOVE_TO / pending
-/// equip). The dead don't replay (guarded in `run_queued_action`; the slot is
-/// also cleared in `player_do_die`).
+/// Ends a cast, however it ended, and then does what waited behind it, such as a queued
+/// skill or a walk.
 pub(crate) fn stop_casting(world: &mut World, object_id: i32) {
     world.objects.remove_component::<Casting>(&object_id);
-    // Java `stopChanneling()` runs off the same stop path.
     stop_channelizing(world, object_id);
     run_queued_action(world, object_id);
 }

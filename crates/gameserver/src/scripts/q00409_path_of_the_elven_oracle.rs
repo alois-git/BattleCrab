@@ -1,5 +1,4 @@
-//! Path to an Elven Oracle (409) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00409_PathOfTheElvenOracle/Q00409_PathOfTheElvenOracle.java`.
+//! Quest 409: Path to an Elven Oracle.
 
 use std::sync::Mutex;
 
@@ -55,7 +54,10 @@ pub struct Q00409PathOfTheElvenOracle {
 
 impl Q00409PathOfTheElvenOracle {
     fn has_living_monster(&self, ctx: &QuestCtx, npc_ids: &[i32]) -> bool {
-        let mut summoned_monsters = self.summoned_monsters.lock().unwrap_or_else(|e| e.into_inner());
+        let mut summoned_monsters = self
+            .summoned_monsters
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         summoned_monsters.retain(|monster| !ctx.is_oid_dead(monster.object_id));
         summoned_monsters
             .iter()
@@ -65,8 +67,15 @@ impl Q00409PathOfTheElvenOracle {
     fn spawn_for_player(&self, ctx: &mut QuestCtx, npc_id: i32, x: i32, y: i32, z: i32) {
         let player = ctx.player;
         if let Some(object_id) = ctx.add_spawn(npc_id, x, y, z, 2000, false, 0) {
-            let mut summoned_monsters = self.summoned_monsters.lock().unwrap_or_else(|e| e.into_inner());
-            summoned_monsters.push(SummonedMonster { player, npc_id, object_id });
+            let mut summoned_monsters = self
+                .summoned_monsters
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            summoned_monsters.push(SummonedMonster {
+                player,
+                npc_id,
+                object_id,
+            });
         }
     }
 }
@@ -198,7 +207,8 @@ impl QuestScript for Q00409PathOfTheElvenOracle {
                         }
                     }
                     ALLANA => {
-                        if cond == 1 || (cond == 2 && !self.has_living_monster(ctx, &LIZARDMAN_IDS)) {
+                        if cond == 1 || (cond == 2 && !self.has_living_monster(ctx, &LIZARDMAN_IDS))
+                        {
                             htmltext = "30424-01.htm".into();
                         } else if cond == 3 {
                             htmltext = "30424-02.htm".into();

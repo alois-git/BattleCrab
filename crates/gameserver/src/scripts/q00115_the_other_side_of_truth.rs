@@ -1,5 +1,4 @@
-//! The Other Side of Truth (115) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00115_TheOtherSideOfTruth/Q00115_TheOtherSideOfTruth.java`.
+//! Quest 115: The Other Side of Truth.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -79,7 +78,13 @@ impl QuestScript for Q00115TheOtherSideOfTruth {
     }
     fn talk_npcs(&self) -> &[i32] {
         &[
-            RAFFORTY, MISA, SCULPTURES[0], SCULPTURES[1], SCULPTURES[2], SCULPTURES[3], KIERRE,
+            RAFFORTY,
+            MISA,
+            SCULPTURES[0],
+            SCULPTURES[1],
+            SCULPTURES[2],
+            SCULPTURES[3],
+            KIERRE,
         ]
     }
     fn quest_items(&self) -> &[i32] {

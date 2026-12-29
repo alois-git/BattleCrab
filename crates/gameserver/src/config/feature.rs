@@ -1,6 +1,4 @@
-//! `Feature.ini` — the residence-feature keys the port reads. Only the wyvern
-//! riding gates so far (the siege calendar and clan-hall data come from their
-//! own sources); the rest of the file lands with the subsystems that read it.
+//! `Feature.ini`: castles, wyverns, clan reputation and the Seven Signs.
 
 use commons::config::PropertiesParser;
 
@@ -17,14 +15,11 @@ pub struct FeatureConfig {
     /// `AllowRideMountsDuringSiege`: when false, only the castle's lord and GMs
     /// ride on a battlefield.
     pub allow_ride_mounts_during_siege: bool,
-    /// `CompleteAcademyMinPoints` (190) / `CompleteAcademyMaxPoints` (650) —
-    /// the clan-reputation reward for graduating an academy member, scaled by
-    /// the level they *joined* at: max at ≤16, min at ≥39, and
-    /// `max - (level - 16) * 20` in between (Java `Player.setClassId`).
+    /// The clan reputation for a member who graduates from the academy. It is highest for
+    /// members who joined at level 16 or below, and falls by 20 for each level up to 39.
     pub complete_academy_min_points: i32,
     pub complete_academy_max_points: i32,
-    /// `HeroPoints` (1000) — the clan reputation a clan of level ≥ 3 earns when
-    /// one of its members claims hero status (Java `Hero.claimHero`).
+    /// The reputation for a clan of level 3 or higher when a member claims the hero status.
     pub hero_points: i32,
     /// `1stRaidRankingPoints` … `10thRaidRankingPoints`: the clan reputation
     /// the monthly raid-point reset pays for a member ranked 1st … 10th.
@@ -34,7 +29,6 @@ pub struct FeatureConfig {
     pub raid_ranking_up_to_50th: i32,
     pub raid_ranking_up_to_100th: i32,
 
-    // --- Seven Signs -------------------------------------------------------
     /// `AltCastleForDawn` / `AltCastleForDusk`: a player whose clan owns a
     /// castle may not join Dusk, and joining Dawn costs a fee unless it does.
     pub seven_signs_castle_for_dawn: bool,
@@ -57,8 +51,8 @@ pub struct FeatureConfig {
     /// the period and the seals.
     pub seven_signs_open_catacombs: bool,
     pub seven_signs_open_necropolises: bool,
-    /// `AltDawnGatesPdefMult` and its kin: how much the castle gates' and
-    /// walls' P.Def and M.Def change while a side holds the Seal of Strife.
+    /// `AltDawnGatesPdefMult` and similar keys: how much the defense of castle gates and
+    /// walls changes while a side holds the Seal of Strife.
     pub seven_signs_dawn_gates_p_def_multiplier: f64,
     pub seven_signs_dusk_gates_p_def_multiplier: f64,
     pub seven_signs_dawn_gates_m_def_multiplier: f64,
@@ -74,9 +68,8 @@ pub struct FeatureConfig {
     /// `FestivalOfDarknessWin`: clan reputation for each member of a level
     /// range's best party.
     pub festival_win_reputation: i32,
-    /// The castle-function fees (`Castle<X>FunctionFeeRatio` / `…FeeLvl1/2`,
-    /// Java `CS_*_FEE*`): rental cost per period, per function level. Ratios
-    /// are in milliseconds (the dist ships 7 days for every castle function).
+    /// What the castle functions cost for each level, and how long one payment lasts in
+    /// milliseconds.
     pub cs_tele_fee_ratio: i64,
     pub cs_tele_fee: [i64; 2],
     pub cs_support_fee_ratio: i64,
@@ -93,21 +86,19 @@ pub struct FeatureConfig {
     /// `TrapUpgradePriceLvlN` — the flame-tower (damage-zone) upgrade prices.
     pub trap_upgrade_price: [i64; 4],
 
-    // --- the clan-reputation economy -------------------------------------
     /// `TakeCastlePoints` — reputation the clan gains that captured the castle.
     pub take_castle_points: i32,
     /// `CastleDefendedPoints` — reputation for holding your own castle.
     pub castle_defended_points: i32,
     /// `LooseCastlePoints` — reputation the former owner loses.
     pub loose_castle_points: i32,
-    /// Classic `LevelUp{20And25..81Plus}ReputationScore` — clan reputation
-    /// granted per level a member gains. Not CT_0 keys: every band is 0, so
-    /// the grant is inert outside tests.
+    /// Clan reputation for the level-ups of members, by level range. Interlude gives none,
+    /// so all are 0 outside tests.
     pub level_up_reputation: [i32; 13],
-    /// `LevelObtainedReputationScoreMultiplier` — applied to the band total,
-    /// rounded **up** (Java `Math.ceil`).
+    /// Multiplies the reputation of a level-up. The result is rounded up.
     pub level_obtained_reputation_multiplier: f64,
-    /// `ReputationScorePerKill` — moved between clans on a mutual-war kill.
+    /// `ReputationScorePerKill`: goes from one clan to the other for a kill in a war that
+    /// both have declared.
     pub reputation_score_per_kill: i32,
     /// `CreateRoyalGuardCost` / `CreateKnightUnitCost` /
     /// `ReinforceKnightUnitCost` — sub-pledge reputation prices.
@@ -117,16 +108,10 @@ pub struct FeatureConfig {
     pub clan_level_reputation_costs: [i32; 3],
     /// `ClanLevel{6,7,8}Requirement`: the members each clan level needs.
     pub clan_level_member_requirements: [i32; 3],
-    /// `BloodAlliancePoints` / `BloodOathPoints` / `KnightsEpaulettePoints`
-    /// — the clan reputation the Clan Traders give per exchange.
-    pub blood_alliance_points: i32,
-    pub blood_oath_points: i32,
-    pub knights_epaulette_points: i32,
 }
 
 impl Default for FeatureConfig {
     fn default() -> Self {
-        // Java's config defaults (== this dist's ini values).
         Self {
             allow_ride_wyvern_always: false,
             allow_ride_wyvern_during_siege: false,
@@ -181,15 +166,11 @@ impl Default for FeatureConfig {
             create_knight_unit_cost: 10_000,
             clan_level_reputation_costs: [10_000, 20_000, 40_000],
             clan_level_member_requirements: [30, 80, 120],
-            blood_alliance_points: 500,
-            blood_oath_points: 200,
-            knights_epaulette_points: 20,
         }
     }
 }
 
-/// The `LevelUp…ReputationScore` bands, as `(min_level, max_level)` in Java's
-/// order. `level_up_reputation[i]` is the score for band `i`.
+/// The level ranges `(min_level, max_level)` of `level_up_reputation`.
 pub const REPUTATION_LEVEL_BANDS: [(i32, i32); 13] = [
     (20, 25),
     (26, 30),
@@ -207,9 +188,7 @@ pub const REPUTATION_LEVEL_BANDS: [(i32, i32); 13] = [
 ];
 
 impl FeatureConfig {
-    /// The reputation one level *at* `level` is worth, before the multiplier.
-    /// 0 outside every band — including below 20, which is most of the newbie
-    /// game.
+    /// The reputation for reaching this level, before the multiplier. 0 below level 20.
     pub fn reputation_for_level(&self, level: i32) -> i32 {
         REPUTATION_LEVEL_BANDS
             .iter()
@@ -364,7 +343,6 @@ impl FeatureConfig {
             take_castle_points: p.get_int("TakeCastlePoints", d.take_castle_points),
             castle_defended_points: p.get_int("CastleDefendedPoints", d.castle_defended_points),
             loose_castle_points: p.get_int("LooseCastlePoints", d.loose_castle_points),
-            // Not CT_0 keys: CT_0 pays the clan nothing for a member's level-up.
             level_up_reputation: [0; 13],
             level_obtained_reputation_multiplier: 1.0,
             reputation_score_per_kill: p
@@ -381,10 +359,6 @@ impl FeatureConfig {
                 p.get_int("ClanLevel7Requirement", d.clan_level_member_requirements[1]),
                 p.get_int("ClanLevel8Requirement", d.clan_level_member_requirements[2]),
             ],
-            blood_alliance_points: p.get_int("BloodAlliancePoints", d.blood_alliance_points),
-            blood_oath_points: p.get_int("BloodOathPoints", d.blood_oath_points),
-            knights_epaulette_points: p
-                .get_int("KnightsEpaulettePoints", d.knights_epaulette_points),
         }
     }
 }
@@ -405,13 +379,11 @@ mod row14_tests {
         assert_eq!(f.create_knight_unit_cost, 10_000);
         assert_eq!(f.clan_level_reputation_costs, [10_000, 20_000, 40_000]);
         assert_eq!(f.clan_level_member_requirements, [30, 80, 120]);
-        // **Every band is 0**, which is what makes the level-up grant inert.
         assert_eq!(f.level_up_reputation, [0; 13], "no band pays anything");
         assert_eq!(f.level_obtained_reputation_multiplier, 1.0);
     }
 
-    /// The band lookup is by the level *reached*, and everything below 20 —
-    /// most of the newbie game — is worth nothing.
+    /// The new level counts. Below level 20 there is no reputation.
     #[test]
     fn reputation_bands_are_looked_up_by_level() {
         let mut f = FeatureConfig::default();

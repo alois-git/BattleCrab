@@ -1,15 +1,8 @@
-//! CT_0 `AdminRide` mount commands — `//ride_strider`/`//ride_wyvern` and
-//! `//unride`.
+//! Riding: the commands `//ride_strider`, `//ride_wyvern` and `//unride`, and what they
+//! share with the rest of the game.
 //!
-//! A mount is durable state on the `Player` (`mount_type` + `mount_npc_id` +
-//! `mount_level`) that the UserInfo/CharInfo builders serialize, so it renders
-//! on every client that later sees the rider. Mounting swaps the rider's
-//! speeds to the mount's `speed_on_ride` row (`recalculate_stats`) and its
-//! collision cylinder to the mount NPC template's (Java
-//! `Player.getCollisionRadius/Height` read the mount template while mounted);
-//! a wyvern (`mount_type == 2`) additionally flies — `Player::is_flying`
-//! feeds the movement pipeline's geodata exemptions and the packet fly
-//! fields.
+//! A mounted player has the speed and the size of the mount. A wyvern (`mount_type == 2`)
+//! also flies.
 
 use crate::game_loop::combat::{pvp, target};
 use crate::game_loop::helpers::{
@@ -26,12 +19,11 @@ use crate::model::skill::target::OperateType;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
-/// `MountType` ordinals.
+/// The mount types of the client.
 pub(crate) const STRIDER: u8 = 1;
 pub(crate) const WYVERN: u8 = 2;
 
-/// The fixed npc ids `AdminRide` mounts (Java `petRideId`), with their
-/// `MountType` ordinal (1 strider, 2 wyvern).
+/// What a GM can ride, with the mount type of the client: 1 strider, 2 wyvern.
 pub(super) enum Mount {
     Strider,
     Wyvern,
@@ -53,16 +45,15 @@ impl Mount {
     }
 }
 
-/// Java `AdminRide.getRideTarget` — the current target if it's a *different*
-/// player, else the GM.
+/// The target if it is another player, otherwise the GM.
 pub(super) fn ride_target(world: &World, object_id: i32) -> i32 {
     target::current(world, object_id)
         .filter(|&oid| oid != object_id && world.objects.has_component::<Player>(&oid))
         .unwrap_or(object_id)
 }
 
-/// `AdminRide`'s `//ride_strider|ride_wolf|ride_wyvern` — mount the ride target
-/// on the fixed creature. Refused if already mounted or with a summon out.
+/// `//ride_strider` and `//ride_wyvern`: puts the target or the GM on a mount, unless they
+/// are already riding or have a pet or servitor.
 pub(super) fn admin_ride(world: &mut World, client_id: u32, object_id: i32, mount: Mount) {
     let target = ride_target(world, object_id);
     if has_mount_or_summon(world, target) {
@@ -72,9 +63,7 @@ pub(super) fn admin_ride(world: &mut World, client_id: u32, object_id: i32, moun
     mount_player(world, target, mount.npc_id(), mount.mount_type());
 }
 
-/// Java `AdminRide`'s shared refusal gate — `player.isMounted() ||
-/// player.hasSummon()` runs before every `//ride_*` branch. `hasSummon()` is
-/// either kind of summon: servitor or pet.
+/// Whether the player is already riding or has a pet or servitor. Then they cannot mount.
 fn has_mount_or_summon(world: &World, target: i32) -> bool {
     world
         .objects
@@ -84,21 +73,11 @@ fn has_mount_or_summon(world: &World, target: i32) -> bool {
         || crate::game_loop::servitor::pet_of(world, target).is_some()
 }
 
-/// Java `Player.mount(npcId, controlItemObjId, useFood)` +
-/// `setMount(npcId, getLevel())`: disarm both hands and stop toggles, then
-/// set the mount fields (mount level = the *rider's* level on this path),
-/// swap collision and speeds to the mount's, and broadcast `Ride` +
-/// UserInfo/CharInfo. Returns whether the mount happened (Java returns false
-/// when the weapon can't be removed).
-///
-/// Java also starts the feed clock here ([`start_feed`]) — the gauge that
-/// drains every 10 s and force-dismounts at zero.
+/// Puts a player on a mount: the hands are emptied, toggle skills stop, and speed and size
+/// change. The mount has the level of its rider. Returns false if the weapon cannot be
+/// taken off.
 pub(crate) fn mount_player(world: &mut World, target: i32, npc_id: i32, mount_type: u8) -> bool {
-    // Java: `if (!disarmWeapons() || !disarmShield()) return false;` — then
-    // `getEffectList().stopAllToggles()`. The disarm is load-bearing for the
-    // client, not cosmetic: a mounted paperdoll that still carries a weapon is
-    // a state retail never produces, and the client renders it as a ghostly,
-    // non-animated mount.
+    // With a weapon in the hand the client would show a ghostly mount that does not move.
     if !disarm_hands(world, target) {
         return false;
     }
@@ -117,17 +96,14 @@ pub(crate) fn mount_player(world: &mut World, target: i32, npc_id: i32, mount_ty
         p.mount_npc_id = npc_id;
         p.mount_level = pet_level.unwrap_or(p.level);
     }
-    // Java `Player.getCollisionRadius/Height`: while mounted, the mount NPC
-    // template's cylinder replaces the class template's.
+    // The rider gets the size of the mount.
     if let Some(t) = world.data.npc_data.get(npc_id) {
         let (radius, height) = (t.collision_radius, t.collision_height);
         world
             .objects
             .add_components(&target, Collision { radius, height });
     }
-    // `startFeed(pet.getId())` runs *before* Java unsummons the pet, so a live
-    // pet's own food carries onto the mount's gauge; with no pet out (the
-    // admin rides, the wyvern manager) the bar starts full.
+    // A pet that the player mounts keeps its food. Otherwise the bar is full.
     let inherited = crate::game_loop::servitor::pet_of(world, target)
         .and_then(|pet| {
             world
@@ -139,21 +115,14 @@ pub(crate) fn mount_player(world: &mut World, target: i32, npc_id: i32, mount_ty
     crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, target);
     broadcast_ride(world, target, true);
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
-    // The visual list has to follow *after* the client has rebuilt the actor
-    // around the mount model, or it is dropped with the old one — Java's
-    // `updateAbnormalVisualEffects` schedules it 50 ms out for the same reason.
+    // The client loses the visual effects when it draws the mount, so they are sent again a
+    // little later.
     crate::game_loop::abnormal::schedule_visual_refresh(world, target);
     true
 }
 
-/// Java `Player.disarmWeapons()` + `disarmShield()` — unequip both hands
-/// before the `Ride` goes out, with the same client traffic as a manual
-/// unequip (InventoryUpdate/UserInfo/equip-slot via `finish_equip_change`)
-/// plus Java's per-item system message. Returns false when the weapon can't
-/// be removed: a cursed weapon refuses the whole mount (Java also refuses on
-/// an equipped Combat Flag and on force-equip weapons — neither state exists
-/// in the port yet). Java additionally calls `abortAttack()` here; the mount
-/// paths can't currently be reached mid-swing, so that leg is skipped.
+/// Takes the weapon and the shield off. Returns false if that is impossible, because a
+/// cursed weapon stays in the hand.
 fn disarm_hands(world: &mut World, target: i32) -> bool {
     if world
         .objects
@@ -200,12 +169,9 @@ fn disarm_hands(world: &mut World, target: i32) -> bool {
     true
 }
 
-/// Java `EffectList.stopAllToggles()` — every live toggle drops on mount
-/// (mounted players can't keep toggles up; `Player.useMagic` blocks
-/// re-lighting them while mounted in Java).
+/// Stops all toggle skills. They cannot be used while riding.
 fn stop_all_toggles(world: &mut World, target: i32) {
-    // Level 1 (not the buff's own level) is what the original lookup used, and
-    // `operate_type` does not vary by level.
+    // Whether a skill is a toggle does not depend on its level, so level 1 is enough.
     crate::game_loop::skills::effects::expire_buffs_where(world, target, |world, buff| {
         world
             .data
@@ -215,17 +181,8 @@ fn stop_all_toggles(world: &mut World, target: i32) {
     });
 }
 
-/// Java `Player.dismount()` — refuse mid-air/over-water dismounts, then clear
-/// the mount, restore the class collision/speeds, and broadcast. No-op if not
-/// mounted. The `//unride*` commands route here.
-///
-/// Java also clears the feed gauge and stops its task here; the port's task
-/// self-cancels on the next tick once `is_mounted()` is false, so only the
-/// gauge needs sending. The leftover feed is written back onto the ridden
-/// pet's collar row first (`storePetFood` — memory-first: the `PlayerPets`
-/// row carries it to the next save/summon). Java's `removeSkill(WYVERN_BREATH
-/// 4289)` here is dead even in Java: its own `setMount` grants only the
-/// noble's Strider Siege Assault, never 4289, so there is nothing to remove.
+/// Gets a player off the mount, unless they are too high in the air. The food that is left
+/// goes back to the pet. The timer for the food ends by itself.
 pub(crate) fn dismount(world: &mut World, target: i32) {
     if !world
         .objects
@@ -237,19 +194,16 @@ pub(crate) fn dismount(world: &mut World, target: i32) {
     let Some(pos) = maybe_position(world, target) else {
         return;
     };
-    // Java: with no water 300 below, a dismount hanging in the sky (z > 10000
-    // outside water) or more than 300 above the geodata floor is refused —
-    // land the wyvern first.
+    // A rider more than 300 above the ground, or very high up, must first go lower. Over
+    // water it is allowed.
     let water_below = world
         .data
         .zone_data
         .zones_at(pos.x, pos.y, pos.z - 300)
         .any(|z| z.kind == crate::data::zone_data::ZoneKind::Water);
     if !water_below {
-        // Java's guard here is `isInWater()` — the *drowning task*, not the
-        // zone flag (`Player.isInWater()` returns `_taskWater != null`). They
-        // usually agree, but with `AllowWater = False` the task never starts,
-        // and Java then refuses a high-altitude dismount even in open sea.
+        // This asks for the timer of drowning, not for the water zone. With `AllowWater`
+        // off a rider high above the sea cannot get off.
         let swimming = crate::game_loop::space::water::is_drowning_task_active(world, target);
         let client = super::helpers::client_for_player(world, target);
         if !swimming && pos.z > 10000 {
@@ -269,19 +223,14 @@ pub(crate) fn dismount(world: &mut World, target: i32) {
             return;
         }
     } else {
-        // Dismounting *into* water: Java re-broadcasts `UserInfo` 1.5 s later
-        // if the rider is by then actually swimming. The immediate broadcast at
-        // the end of this function still carries the dismounted-but-dry speeds
-        // — the fall into the water finishes after it, so without the delayed
-        // resend the client keeps running speed while submerged.
+        // A rider who falls into the water gets another `UserInfo` after 1.5 seconds.
+        // Otherwise the client would keep the running speed under water.
         world.scheduler.schedule(
             world.tick + 15,
             crate::scheduler::ScheduledTask::DismountWaterUserInfo { object_id: target },
         );
     }
-    // `storePetFood(_mountNpcId)` — the drained gauge goes back onto the
-    // ridden pet's collar row before the mount fields clear (memory-first:
-    // the `PlayerPets` row is what the save and the next summon read).
+    // The pet keeps the food that is left.
     let (collar, feed) = world
         .objects
         .get_component::<Player>(&target)
@@ -301,9 +250,7 @@ pub(crate) fn dismount(world: &mut World, target: i32) {
         p.mount_feed = 0;
         p.mount_collar_object_id = 0;
     }
-    // `stopFeed()` + `SetupGauge(3, 0, 0)`: blank the bar. Sent by hand rather
-    // than through `set_current_feed`, which needs the (now cleared) mount to
-    // resolve its level row.
+    // Empties the bar. `set_current_feed` would need the mount, which is already gone.
     super::helpers::send_to_player(
         world,
         target,
@@ -313,22 +260,18 @@ pub(crate) fn dismount(world: &mut World, target: i32) {
     crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, target);
     broadcast_ride(world, target, false);
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
-    // Same on the way down, and this leg is a *fix*, not a port: Java's
-    // `dismount()` sends `Ride` + `broadcastUserInfo()` and never refreshes the
-    // visuals, so a GM who dismounts stays invisible with no STEALTH glow and
-    // any other abnormal visual silently missing from their own view.
+    // The client would also lose the visual effects here, for example that of an invisible
+    // GM.
     crate::game_loop::abnormal::schedule_visual_refresh(world, target);
 }
 
-/// `AdminRide`'s `//unride*` — `player.dismount()` on the ride target.
+/// `//unride`: gets the target or the GM off the mount.
 pub(super) fn admin_unride(world: &mut World, object_id: i32) {
     let target = ride_target(world, object_id);
     dismount(world, target);
 }
 
-/// Put the player's own collision box back, from their class template — the
-/// undo half of the mount collision override. Falls back to the base class's
-/// template when a subclass has none.
+/// Gives the player the size of their class again.
 fn restore_class_collision(world: &mut World, target: i32) {
     let (class_id, base_class_id) = world
         .objects
@@ -350,8 +293,7 @@ fn restore_class_collision(world: &mut World, target: i32) {
     }
 }
 
-/// Broadcast the `Ride` packet (mount/dismount) to the rider and everyone
-/// nearby.
+/// Shows to everyone around that the player mounts or dismounts.
 fn broadcast_ride(world: &World, target: i32, mounted: bool) {
     let (Some(p), Some(pos)) = (
         world.objects.get_component::<Player>(&target),
@@ -371,8 +313,8 @@ fn broadcast_ride(world: &World, target: i32, mounted: bool) {
     broadcast::broadcast_including_self(world, target, &packet);
 }
 
-/// The siege rule of `Player.mount(pet)`: with `AllowRideMountsDuringSiege` off,
-/// nobody mounts a pet on a battlefield except the castle's lord, on a strider.
+/// Without `AllowRideMountsDuringSiege` nobody mounts a pet on a battlefield, except the
+/// lord of the castle on a strider.
 pub(crate) fn siege_forbids_mounting(world: &World, player: i32, mount_type: u8) -> bool {
     if world.cfg.feature.allow_ride_mounts_during_siege || !in_active_siege(world, player) {
         return false;
@@ -385,9 +327,9 @@ pub(crate) fn siege_forbids_mounting(world: &World, player: i32, mount_type: u8)
 
 const SIEGE_WYVERN_DISMOUNT_TICKS: u64 = 5 * 10;
 
-/// The mount rules of `SiegeZone.onEnter`, with `AllowRideMountsDuringSiege`
-/// off. The castle's lord may stay on a strider or a wyvern and a GM on any
-/// mount. Everyone else is dismounted, from a wyvern after 5 seconds.
+/// What happens to riders who enter a battlefield without `AllowRideMountsDuringSiege`. The
+/// lord of the castle stays on a strider or wyvern, and a GM on any mount. Everyone else
+/// has to get off, from a wyvern after 5 seconds.
 pub(crate) fn enter_battlefield(world: &mut World, player: i32) {
     if world.cfg.feature.allow_ride_mounts_during_siege {
         return;
@@ -434,10 +376,7 @@ pub(crate) fn handle_siege_wyvern_dismount(world: &mut World, player: i32) {
     }
 }
 
-/// Java `isInsideZone(ZoneId.SIEGE)` for a player — the zone flag the
-/// `SiegeZone` sets while its castle's siege is running (`ZoneFlags`, kept
-/// separately from the plain membership mask because a siege zone is only a
-/// combat zone while active).
+/// Whether the player is on the battlefield of a running siege.
 pub(crate) fn in_active_siege(world: &World, object_id: i32) -> bool {
     world
         .objects
@@ -445,25 +384,15 @@ pub(crate) fn in_active_siege(world: &World, object_id: i32) -> bool {
         .is_some_and(|f| f.in_active_siege)
 }
 
-// ---------------------------------------------------------------------------
-// Mount feeding (Java `Player.startFeed`/`stopFeed` + `PetFeedTask`)
-// ---------------------------------------------------------------------------
-
-/// Java `ThreadPool.scheduleAtFixedRate(new PetFeedTask(this), 10000, 10000)`.
 const FEED_TICK_SECS: u64 = 10;
-/// `SetupGauge`'s green bar — the colour the feed gauge uses.
+/// The color of the food bar.
 const GAUGE_GREEN: i32 = 3;
 
-/// Java `Player.startFeed(npcId)`: fill the gauge, show it, and start the 10 s
-/// clock. `inherited` is the food a **live pet** brings to the mount — Java
-/// calls `startFeed` while `hasPet()` is still true (the pet is unsummoned one
-/// line later), so mounting your own half-starved strider gives you a
-/// half-empty bar; every other path (admin `//ride_*`, the wyvern manager,
-/// the enter-world restore) has no pet and starts full.
+/// Starts the food bar of a mount, which goes down every 10 seconds. `inherited` is the
+/// food of the pet that is mounted. Without it the bar is full.
 pub(crate) fn start_feed(world: &mut World, target: i32, inherited: Option<i32>) {
     let Some(max) = max_feed(world, target) else {
-        // Java: `getPetData(npcId) == null` → the task stops itself on the
-        // first tick. Nothing to drain, so don't arm it at all.
+        // This mount needs no food.
         return;
     };
     let feed = inherited.unwrap_or(max).clamp(0, max);
@@ -477,9 +406,8 @@ pub(crate) fn start_feed(world: &mut World, target: i32, inherited: Option<i32>)
     );
 }
 
-/// Java `Player.setCurrentFeed(num)` — clamp to the maximum and re-send the
-/// gauge. A mount that gets hungry halves the attack and casting speed of its
-/// rider until it eats.
+/// Sets the food and shows the bar. A hungry mount halves the attack and casting speed of
+/// its rider.
 pub(crate) fn set_current_feed(world: &mut World, target: i32, feed: i32) {
     let Some(max) = max_feed(world, target) else {
         return;
@@ -502,17 +430,10 @@ pub(crate) fn set_current_feed(world: &mut World, target: i32, feed: i32) {
     }
 }
 
-/// The gauge, in the milliseconds-of-riding-left the client draws: each unit of
-/// feed buys one 10 s tick, so `feed * 10000 / consume` ms.
+/// The client shows the food as the riding time left, in milliseconds. A mount eats
+/// `consume` every 10 seconds.
 fn send_feed_gauge(world: &World, target: i32, feed: i32, max: i32) {
     let consume = feed_consume(world, target).max(1);
-    // **Java bug, not reproduced.** All four feed call sites read
-    // `new SetupGauge(3, cur, max)` — the *three*-argument constructor, whose
-    // first parameter is the **object id**. Mobius added `objectId` to the
-    // signature and never updated these lines, so retail-Mobius sends
-    // `objectId = 3, colour = cur`: garbage the client cannot draw. Every other
-    // `SetupGauge` call site passes `getObjectId()` first, which is what the
-    // four-argument form here does.
     super::helpers::send_to_player(
         world,
         target,
@@ -525,9 +446,8 @@ fn send_feed_gauge(world: &World, target: i32, feed: i32, max: i32) {
     );
 }
 
-/// Java `PetFeedTask.run`: burn one tick's feed, or force-dismount when the bar
-/// cannot cover it. Self-cancelling — a rider who has dismounted (or whose
-/// mount has no pet data) simply stops re-arming, which is Java's `stopFeed`.
+/// The mount eats. If there is not enough food, the player has to get off. The timer ends
+/// when the player no longer rides.
 pub(crate) fn handle_mount_feed_tick(world: &mut World, target: i32) {
     if !world
         .objects
@@ -547,7 +467,6 @@ pub(crate) fn handle_mount_feed_tick(world: &mut World, target: i32) {
     if feed > consume {
         set_current_feed(world, target, feed - consume);
     } else {
-        // "You are out of feed. Mount status canceled."
         set_current_feed(world, target, 0);
         dismount(world, target);
         send_sm_bare_to_client(
@@ -563,8 +482,7 @@ pub(crate) fn handle_mount_feed_tick(world: &mut World, target: i32) {
     );
 }
 
-/// Java `Player.getFeedConsume()` — the battle rate while swinging, else the
-/// normal one, from the mount's level row.
+/// How much the mount eats. It is more while fighting.
 fn feed_consume(world: &World, target: i32) -> i32 {
     let attacking = world
         .objects
@@ -579,13 +497,12 @@ fn feed_consume(world: &World, target: i32) -> i32 {
     })
 }
 
-/// Java `Player.getMaxFeed()` — the level row's `max_meal`. `None` when the
-/// ridden species has no pet data (Java's `getPetData(...) == null` guard).
+/// The maximum of the food bar. `None` for a mount that needs no food.
 fn max_feed(world: &World, target: i32) -> Option<i32> {
     mount_level_row(world, target).map(|row| row.max_meal)
 }
 
-/// The mount's `<level>` row, at the *mount's* level (Java `getPetLevelData`).
+/// The values of the mount at its level.
 fn mount_level_row(world: &World, target: i32) -> Option<&crate::data::pet_data::PetLevel> {
     let p = world.objects.get_component::<Player>(&target)?;
     world
@@ -595,14 +512,9 @@ fn mount_level_row(world: &World, target: i32) -> Option<&crate::data::pet_data:
         .and_then(|pet| pet.level_row(p.mount_level))
 }
 
-/// Java `Player.isHungry()` — **inert, and faithfully so**: the predicate reads
-/// `hasPet() && _canFeed && _curFeed < hungryLimit% * maxFeed`, but `mount()`
-/// unsummons the pet immediately after starting the feed, so a rider never has
-/// one. Both consumers — the `SpeedFinalizer` halving and the "a hungry strider
-/// cannot be dismounted" refusal — are therefore dead code in this Java build.
-/// The slower attacks use [`Player::is_mount_hungry`], which does work.
-/// Kept as a named function so the two call sites can point at the reason
-/// rather than silently omitting a branch.
+/// Always false in practice: it asks for a pet, and the pet disappears when the player
+/// mounts it. So a hungry strider is not slower and can be left at any time. For the slower
+/// attacks there is [`Player::is_mount_hungry`].
 pub(crate) fn is_hungry(world: &World, target: i32) -> bool {
     if crate::game_loop::servitor::pet_of(world, target).is_none() {
         return false;

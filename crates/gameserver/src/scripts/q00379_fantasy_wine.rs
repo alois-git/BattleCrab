@@ -1,8 +1,4 @@
-//! Fantasy Wine (379) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00379_FantasyWine/Q00379_FantasyWine.java`.
-//!
-//! Fixed CT_0 bug: Harlan makes the wine at cond 2 (CT_0 checks cond 1,
-//! which the kills have already left, so the quest could not be finished).
+//! Quest 379: Fantasy Wine.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -69,8 +65,8 @@ impl QuestScript for Q00379FantasyWine {
                 }
             }
             "30074-6.htm" => {
-                // CT_0 checks cond 1 here, but the last leaf or stone sets
-                // cond 2, so the wine never came: fixed to cond 2.
+                // The last leaf or stone sets condition 2. The original script checks
+                // condition 1 here, which would make the quest impossible to finish.
                 if ctx.is_cond(2)
                     && ctx.quest_items_count(LEAF) >= LEAVES_NEEDED
                     && ctx.quest_items_count(STONE) >= STONES_NEEDED
@@ -105,7 +101,12 @@ impl QuestScript for Q00379FantasyWine {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30074-0a.htm" } else { "30074-0.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30074-0a.htm"
+                } else {
+                    "30074-0.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let leaves = ctx.quest_items_count(LEAF) >= LEAVES_NEEDED;
@@ -134,7 +135,8 @@ impl QuestScript for Q00379FantasyWine {
         };
         if ctx.quest_items_count(item) < needed {
             ctx.give_items(item, 1);
-            if ctx.quest_items_count(item) >= needed && ctx.quest_items_count(other) >= other_needed {
+            if ctx.quest_items_count(item) >= needed && ctx.quest_items_count(other) >= other_needed
+            {
                 ctx.set_cond(2, true);
             } else {
                 ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

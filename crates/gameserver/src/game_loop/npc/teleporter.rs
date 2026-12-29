@@ -1,19 +1,8 @@
-//! Gatekeeper teleports (G15.5) — the runtime half of
-//! `model/teleporter/TeleportHolder` (`showTeleportList`/`doTeleport`) plus
-//! the `Teleporter.onBypassFeedback` verb routing. Data side:
-//! [`crate::data::teleporter_data`].
+//! Gatekeepers: the list of destinations, the price and the teleport itself. The data comes
+//! from [`crate::data::teleporter_data`].
 //!
-//! The G15.5 narrowings are closed by the row-9 tail: the siege gates
-//! (`TeleportWhileSiegeInProgress` = **False** here, so a destination whose
-//! `castleId` is under siege is refused, and a castle gatekeeper serves
-//! `castleteleporter-busy.htm` while its own castle is besieged), the Mon/Tue
-//! 20:00+ half-price window, `isSubClassActive()` in the free-teleport check,
-//! the combat-flag gate, and the noble page.
-//!
-//! Still narrowed:
-//! - Fee consumption sends `InventoryUpdate` but not Java's
-//!   `destroyItemByItemId` "disappeared" system message — none of the ported
-//!   consume paths (quest takes, buy) send those yet.
+//! With `TeleportWhileSiegeInProgress` off nobody can teleport to a castle under siege, and
+//! the gatekeeper in that castle does not work.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::clans::clan_of_or_zero;
@@ -29,14 +18,11 @@ use crate::game_loop::siege;
 use crate::network::server_packets::{self, sm_ids};
 use crate::world::World;
 
-/// `instanceof Teleporter` stand-in.
 pub(crate) fn is_teleporter(world: &World, npc_object_id: i32) -> bool {
     npc_template(world, npc_object_id).is_some_and(|t| t.type_name == "Teleporter")
 }
 
-/// The `Teleporter.onBypassFeedback` verbs this slice serves. Returns `false`
-/// for verbs that aren't teleporter commands (the caller falls through to its
-/// unhandled-verb log).
+/// The buttons of a gatekeeper. Returns false if the command belongs to somebody else.
 pub(crate) fn handle_bypass(
     world: &mut World,
     client_id: u32,
@@ -82,7 +68,7 @@ pub(crate) fn handle_bypass(
             true
         }
         "teleport" => {
-            // Java requires exactly two more tokens (`countTokens() != 2`).
+            // The command needs a list and a destination, and nothing else.
             let (Some(list_name), Some(loc_id), None) =
                 (tokens.next(), tokens.next(), tokens.next())
             else {
@@ -113,8 +99,8 @@ fn holder<'a>(world: &'a World, npc_object_id: i32, list_name: &str) -> Option<&
     world.data.teleporters.holder(template_id, list_name)
 }
 
-/// `TeleportHolder.shouldPayFee`: non-NORMAL lists always charge; NORMAL/
-/// HUNTING charge above the free-teleport level (subclass check skipped).
+/// A free teleport list is only free for low levels without an active subclass. The other
+/// lists always cost their fee.
 fn should_pay_fee(
     world: &World,
     level: i32,
@@ -129,8 +115,8 @@ fn should_pay_fee(
             && loc.fee_count > 0)
 }
 
-/// `TeleportHolder.calculateFee`: free below the level cap (unless a subclass is
-/// active), and **half price from 20:00 on Monday and Tuesday**.
+/// The price of a teleport. It is free for low levels without an active subclass, and costs
+/// half on Monday and Tuesday from 20:00.
 fn calculate_fee(
     world: &World,
     level: i32,
@@ -142,7 +128,7 @@ fn calculate_fee(
     calculate_fee_at(world, level, object_id, holder, loc, now)
 }
 
-/// [`calculate_fee`] with the clock injected, so the Mon/Tue window is testable.
+/// [`calculate_fee`] at a given time, for the tests.
 pub(crate) fn calculate_fee_at(
     world: &World,
     level: i32,
@@ -174,8 +160,7 @@ pub(crate) fn is_half_price_window(now_millis: i64) -> bool {
     hour >= 20 && matches!(local_weekday(now_millis), MONDAY | TUESDAY)
 }
 
-/// Java `Player.isSubClassActive()` — the character is playing a subclass, not
-/// their base class. Such a character pays the teleport fee at any level.
+/// Whether the player is currently using a subclass. They then pay at every level.
 fn is_subclass_active(world: &World, object_id: i32) -> bool {
     world
         .objects
@@ -183,8 +168,7 @@ fn is_subclass_active(world: &World, object_id: i32) -> bool {
         .is_some_and(|p| p.class_id != p.base_class_id)
 }
 
-/// Java `Player.isCombatFlagEquipped()` — carrying a siege ward (item 9819)
-/// blocks gatekeeper teleports.
+/// Whether the player carries a combat flag (item 9819), which forbids teleports.
 pub(crate) fn has_combat_flag(world: &World, object_id: i32) -> bool {
     const COMBAT_FLAG: i32 = 9819;
     world
@@ -193,14 +177,14 @@ pub(crate) fn has_combat_flag(world: &World, object_id: i32) -> bool {
         .is_some_and(|inv| inv.count_of(COMBAT_FLAG) > 0)
 }
 
-/// Whether any of `castle_ids` has a siege running (Java's destination check).
+/// Whether a siege is running at one of these castles.
 fn any_siege_in_progress(world: &World, castle_ids: &[i32]) -> bool {
     castle_ids
         .iter()
         .any(|id| world.sieges.get(id).is_some_and(|s| s.in_progress))
 }
 
-/// `TeleportHolder.getItemName(feeId)`: the fee suffix on the list links.
+/// The currency that is written behind the price.
 fn fee_item_name(world: &World, fee_id: i32) -> String {
     world
         .data
@@ -210,11 +194,8 @@ fn fee_item_name(world: &World, fee_id: i32) -> String {
         .unwrap_or_else(|| format!("Unknown item: {fee_id}"))
 }
 
-/// `TeleportHolder.showTeleportList`: build the button list into
-/// `data/html/teleporter/teleports.htm` and send it (quest-zone priority buttons
-/// skipped — no quest zones ported). `bypass` is the button-action prefix —
-/// normally `npc_<oid>_teleport` (the gatekeeper handler), but the Clan Hall
-/// Manager passes its own quest bypass so the list routes back through it.
+/// Shows the list of destinations as buttons. `bypass` is the start of the command behind
+/// them, because the manager of a clan hall uses the same list with a command of his own.
 pub(crate) fn show_teleport_list(
     world: &mut World,
     client_id: u32,
@@ -234,7 +215,6 @@ pub(crate) fn show_teleport_list(
         warn!("Teleporter: unknown teleport list [{list_name}] for npc {npc_object_id}.");
         return;
     };
-    // Java `TeleportType.NOBLESS`: only a noble may open the list.
     if holder.is_noblesse() && !is_noble(world, object_id) {
         warn!("Teleporter: noblesse teleport list [{list_name}] requested by a non-noble.");
         return;
@@ -266,7 +246,7 @@ pub(crate) fn show_teleport_list(
     send_npc_html(world, client_id, npc_object_id, &html);
 }
 
-/// `TeleportHolder.doTeleport`: validate, charge the fee, and teleport.
+/// Checks everything, takes the price and teleports the player.
 pub(crate) fn do_teleport(
     world: &mut World,
     client_id: u32,
@@ -299,8 +279,8 @@ pub(crate) fn do_teleport(
     let pay = should_pay_fee(world, level, object_id, holder, &loc);
     let fee = calculate_fee(world, level, object_id, holder, &loc);
 
-    // A destination whose castle is under siege is refused outright
-    // (`TeleportWhileSiegeInProgress` is False on this dist).
+    // Nobody can teleport to a castle under siege, unless `TeleportWhileSiegeInProgress`
+    // allows it.
     if !world.cfg.character.teleport_while_siege_in_progress
         && any_siege_in_progress(world, &loc.castle_ids)
     {
@@ -315,9 +295,9 @@ pub(crate) fn do_teleport(
         return;
     }
 
-    // NORMAL-list conditions (`doTeleport`'s isNormalTeleport block).
+    // These rules only concern the normal list.
     if is_normal {
-        // The gatekeeper's own castle under siege: the busy page.
+        // A gatekeeper whose castle is under siege only shows the page that it is busy.
         let npc_castle = npc_castle_id(world, npc_object_id);
         if !world.cfg.character.teleport_while_siege_in_progress
             && npc_castle.is_some_and(|id| any_siege_in_progress(world, &[id]))
@@ -331,8 +311,8 @@ pub(crate) fn do_teleport(
         }
     }
 
-    // Fee charge — Java `destroyItemByItemId` checks the full amount before
-    // touching anything; `take_items` strips partial stacks, so pre-check.
+    // Checks first whether the player has enough, because `take_items` would also take a
+    // part of the price.
     if pay && fee > 0 {
         let have = world
             .objects
@@ -359,15 +339,13 @@ pub(crate) fn do_teleport(
         }
     }
 
-    // `!player.isAlikeDead()` → teleport.
     let dead = is_dead(world, object_id);
     if !dead {
         death::teleport_player(world, object_id, loc.x, loc.y, loc.z);
     }
 }
 
-/// `Teleporter.sendHtmlMessage`: a fixed page from `data/html/teleporter/`
-/// with the `%objectId%`/`%npcname%` replacements.
+/// Shows a page from `data/html/teleporter/`.
 pub(crate) fn send_teleporter_html(world: &World, client_id: u32, npc_object_id: i32, file: &str) {
     let name = npc_name_or_empty(world, npc_object_id);
     let html = crate::data::htm_cache::read_htm_for_client(
@@ -381,7 +359,7 @@ pub(crate) fn send_teleporter_html(world: &World, client_id: u32, npc_object_id:
     send_npc_html(world, client_id, npc_object_id, &html);
 }
 
-/// `Player.isNoble()` — nobless gates the `NOBLESS` teleport lists.
+/// Whether the player is a noble.
 fn is_noble(world: &World, player_object_id: i32) -> bool {
     world
         .objects
@@ -389,16 +367,9 @@ fn is_noble(world: &World, player_object_id: i32) -> bool {
         .is_some_and(|p| p.is_noble)
 }
 
-/// `CastleManager.getCastle(npc)` for a gatekeeper — the castle whose
-/// `SiegeZone` actually **contains** the gatekeeper, if any.
-///
-/// This is `CastleManager.getCastle(x, y, z)` (a `checkIfInZone` scan over the
-/// castle list), **not** `Npc.getCastle()` / `findNearestCastle`: only
-/// `Teleporter.showChatWindow` reaches for the strict containment form, and the
-/// difference is load-bearing. `findNearestCastle` falls back to the closest
-/// castle at *any* distance, so resolving through it makes every town
-/// gatekeeper in the world (Roxxy in Talking Island, …) "stand on castle
-/// ground" and answer with `castleteleporter-no.htm`.
+/// The castle on whose ground the gatekeeper stands, if any. Do not use the nearest castle
+/// here. Every gatekeeper in a town would then count as part of a castle and refuse to
+/// work.
 fn npc_castle_id(world: &World, npc_object_id: i32) -> Option<i32> {
     let pos = world
         .objects
@@ -407,15 +378,13 @@ fn npc_castle_id(world: &World, npc_object_id: i32) -> Option<i32> {
         .data
         .zone_data
         .siege_castle_at(pos.x, pos.y, pos.z)
-        // Java iterates castles, so a `SiegeZone` carrying no castle id (the
-        // stray later-chronicle `GainakSiege`) belongs to no castle.
+        // Some siege zones belong to no castle.
         .filter(|&id| id > 0)
 }
 
-/// `Teleporter.showChatWindow`'s castle branch. `None` when the gatekeeper does
-/// not stand on castle ground (Java falls back to `super.showChatWindow`);
-/// otherwise the page file, relative to `data/html/teleporter/`, except the
-/// owner case which returns `None` so the normal `<id>.htm` lookup runs.
+/// The page of a gatekeeper in a castle for a player who cannot use it: during a siege, or
+/// because another clan owns the castle. `None` for the owners and for all other
+/// gatekeepers, who show the normal page.
 pub(crate) fn castle_landing_page(
     world: &World,
     npc_object_id: i32,

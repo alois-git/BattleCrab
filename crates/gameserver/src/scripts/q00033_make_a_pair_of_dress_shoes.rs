@@ -1,8 +1,7 @@
-//! Make a Pair of Dress Shoes (33) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00033_MakeAPairOfDressShoes/Q00033_MakeAPairOfDressShoes.java`.
+//! Quest 33: Make a Pair of Dress Shoes.
 //!
-//! One of the four Formal Wear sub-quests: it only opens while
-//! `Q00037_MakeFormalWear` is at cond 7.
+//! One of the four quests that belong to Make Formal Wear (quest 37). It is only offered
+//! while that quest is at condition 7.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

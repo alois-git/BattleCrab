@@ -1,5 +1,4 @@
-//! The Finest Ingredients - Part 2 (625) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00625_TheFinestIngredientsPart2/Q00625_TheFinestIngredientsPart2.java`.
+//! Quest 625: The Finest Ingredients - Part 2.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -13,7 +12,14 @@ const SOY_SOURCE_JAR: i32 = 7205;
 const FOOD_FOR_BUMBALUMP: i32 = 7209;
 const SPECIAL_YETI_MEAT: i32 = 7210;
 /// Five of one Greater Dye, each about 1 in 6 (cut of 1000, dye).
-const DYES: [(i32, i32); 6] = [(167, 4589), (334, 4590), (501, 4591), (668, 4592), (835, 4593), (1000, 4594)];
+const DYES: [(i32, i32); 6] = [
+    (167, 4589),
+    (334, 4590),
+    (501, 4591),
+    (668, 4592),
+    (835, 4593),
+    (1000, 4594),
+];
 const BUMBALUMP_LOC: (i32, i32, i32) = (158240, -121536, -2222);
 const BUMBALUMP_RESPAWN_TIME: &str = "ICICLE_EMPEROR_BUMBALUMP_RESPAWN_TIME";
 const BUMBALUMP_STAY_MS: u64 = 1000 * 1200;
@@ -147,7 +153,14 @@ impl QuestScript for Q00625TheFinestIngredientsPart2 {
                 }
             }
             YETIS_TABLE => match ctx.cond() {
-                1 => htmltext = if bumbalump_present(ctx) { "31542-05.html" } else { "31542-01.html" }.into(),
+                1 => {
+                    htmltext = if bumbalump_present(ctx) {
+                        "31542-05.html"
+                    } else {
+                        "31542-01.html"
+                    }
+                    .into()
+                }
                 2 => {
                     htmltext = if bumbalump_present(ctx) {
                         "31542-03.html".into()

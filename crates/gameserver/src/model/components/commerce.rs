@@ -3,47 +3,35 @@
 
 use bevy_ecs::component::Component;
 
-/// An item lying on the ground (Java `Item` in `ItemLocation.VOID`, tracked by
-/// `ItemsOnGroundManager`). A world entity with [`super::space::Position`]/[`super::space::RegionCell`];
-/// indexed in `World::ground_item_regions`. Dropped by players (`//` drop) or
-/// monster death (auto-loot off), picked up via a click (`Action`).
+/// An item on the ground, dropped by a player or a monster. It is found through
+/// `World::ground_item_regions`.
 #[derive(Component, Debug, Clone)]
 pub struct GroundItem {
     pub object_id: i32,
     pub item_id: i32,
     pub count: i64,
     pub enchant: i32,
-    /// Loot protection (Java `Item._ownerId` + the `ResetOwner` schedule,
-    /// set by `ItemData.createItem("loot")`): while `world.tick <
-    /// owner_until_tick`, only `owner_id`, their party, or — for raid drops —
-    /// their command channel may pick the item up. `0`/`0` = unprotected.
-    /// Expiry is lazy (checked at pickup) instead of Java's scheduled task.
+    /// Until this tick, only the owner and the owner's party can pick the item up. The
+    /// drops of a raid boss belong to the whole command channel. 0 means that anyone can
+    /// take it.
     pub owner_id: i32,
     pub owner_until_tick: u64,
     /// The loot of a command channel is only for the party of its leader.
     pub only_for_owners_party: bool,
-    /// Java `Item._dropTime`, wall-clock ms — **`-1` means protected**, i.e.
-    /// never auto-destroyed (`item.setProtected(dropTime == -1)`).
-    ///
-    /// Only [`game_loop::ground_items`](crate::game_loop::items::ground_items)'
-    /// persistence reads it: the decay itself is a scheduler entry, but a row
-    /// reloaded from `itemsonground` has to know how much of its lifetime was
-    /// already spent, and ticks do not survive a restart.
+    /// When the item was dropped, in Unix milliseconds. -1 means that it never disappears.
+    /// It is only needed to save the item, because game ticks do not survive a restart.
     pub drop_time_ms: i64,
 }
 
-/// Java `Attackable._firstCommandChannelAttacked` + `_commandChannelLastAttack`:
-/// the command channel that earned raid looting rights on this boss, refreshed
-/// on every hit from that channel. Expires `RaidLootRightsInterval` after the
-/// last hit — lazily (checked on read) instead of Java's 10 s polling timer.
+/// The command channel that may take the drops of a raid boss. The right ends
+/// `RaidLootRightsInterval` after its last hit.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct RaidLootRights {
     pub cc_id: u32,
     pub last_attack_tick: u64,
 }
 
-/// One line in a player's private sell store (Java `TradeItem`): the inventory
-/// instance offered, how many, and the asking price per unit.
+/// An item for sale in a private store. The price is for one piece.
 #[derive(Debug, Clone, Copy)]
 pub struct StoreItem {
     pub object_id: i32,
@@ -53,24 +41,18 @@ pub struct StoreItem {
     pub enchant: i32,
 }
 
-/// A player's active private sell store (Java `Player._sellList` + store title).
-/// Present only while the store is open; the store *type* (the CharInfo byte)
-/// lives on [`Player::store_type`](crate::model::Player::store_type).
+/// A private store that sells. The kind of the store is in
+/// [`Player::store_type`](crate::model::Player::store_type).
 #[derive(Component, Debug, Clone, Default)]
 pub struct PrivateStore {
     pub items: Vec<StoreItem>,
     pub title: String,
-    /// Java `TradeList.isPackaged()` — a **package** store (`/packagesale`,
-    /// `PrivateStoreType.PACKAGE_SELL`): the whole list is sold as one lot, so
-    /// a buyer must take every line at once.
+    /// The whole store is sold as one package.
     pub packaged: bool,
 }
 
-/// One line of a private **buy** store: what the owner wants, how many are
-/// still wanted, and what they pay each. Keyed by item id — the owner doesn't
-/// hold the item yet, which is what separates this from [`StoreItem`]. Any
-/// enchant is accepted, as in CT_0 (`TradeList.addItemByItemId`): the owner
-/// receives whatever instance the seller hands over.
+/// An item that a private store wants to buy. Any enchantment is accepted, and the buyer
+/// gets exactly the item that the seller hands over.
 #[derive(Debug, Clone, Copy)]
 pub struct WantedItem {
     pub item_id: i32,
@@ -78,9 +60,7 @@ pub struct WantedItem {
     pub price: i64,
 }
 
-/// A player's active private *buy* store (Java `Player._buyList` + store
-/// title). Present only while the store is open; the store *type* byte
-/// (BUY / BUY_MANAGE) lives on
+/// A private store that buys. The kind of the store is in
 /// [`Player::store_type`](crate::model::Player::store_type).
 #[derive(Component, Debug, Clone, Default)]
 pub struct PrivateBuyStore {
@@ -88,9 +68,7 @@ pub struct PrivateBuyStore {
     pub title: String,
 }
 
-/// An in-progress player-to-player trade (Java `Player._activeTradeList`).
-/// Present on both partners while the trade window is open; `items` are this
-/// player's offered lines (`price` unused), `confirmed` is their "OK" press.
+/// An open trade with another player. Both have one, with the items they offer.
 #[derive(Component, Debug, Clone, Default)]
 pub struct Trade {
     pub partner: i32,
@@ -98,20 +76,16 @@ pub struct Trade {
     pub confirmed: bool,
 }
 
-/// A pending trade *request* on the target (Java `Player._activeRequester`):
-/// `from` asked to trade. Cleared by the answer; from `expires_at_tick` on it
-/// counts for nothing (Java `_requestExpireTime`), so check it with
-/// `commerce::trade::has_pending_trade`, not by its presence.
+/// Another player has asked for a trade. The request can be too old, so check it with
+/// `commerce::trade::has_pending_trade`.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct PendingTrade {
     pub from: i32,
     pub expires_at_tick: u64,
 }
 
-/// Which warehouse the player currently has open (Java
-/// `Player._activeWarehouse`), set by the warehouse-keeper bypass. The
-/// deposit/withdraw client packets carry no warehouse type, so the handlers
-/// read this to route items to the right container.
+/// The warehouse the player has opened. The packets for storing and taking items do not say
+/// which one they mean.
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum ActiveWarehouse {
     #[default]
@@ -120,19 +94,16 @@ pub enum ActiveWarehouse {
     Freight,
 }
 
-/// The enchant scroll a player has picked (CT_0 `Player._activeEnchantItemId`):
-/// present from the `EnchantScrolls` handler's `ChooseInventoryItem` until the
-/// next `RequestEnchantItem`, a cancel, or the scroll leaving the inventory.
+/// The enchant scroll that the player is about to use.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct EnchantRequest {
     /// The scroll's inventory object id.
     pub scroll_oid: i32,
 }
 
-/// The player's workshop: the recipes they craft for others and the price of each, as
-/// `(recipe_list_id, adena)`. The list stays when the workshop closes, so that the
-/// setup window shows it again, and is gone after the logout. The workshop is open
-/// while [`Player::store_type`](crate::model::Player::store_type) is MANUFACTURE.
+/// What the player crafts for others, as `(recipe_list_id, adena)`. The list stays when the
+/// workshop closes, so that the setup window shows it again. The workshop is open while
+/// [`Player::store_type`](crate::model::Player::store_type) is MANUFACTURE.
 #[derive(Component, Debug, Clone, Default)]
 pub struct ManufactureStore {
     pub items: Vec<(i32, i64)>,
@@ -141,13 +112,8 @@ pub struct ManufactureStore {
     pub is_dwarven: bool,
 }
 
-/// The player's registered crafting recipes as recipe-*list* ids, split by
-/// book (Java `Player._dwarvenRecipeBook` / `_commonRecipeBook`, keyed by
-/// `RecipeList.getId()`). Loaded from `character_recipebook`, persisted in the
-/// store transaction (the `type` column = dwarven/common, derived from
-/// `RecipeData`). Player-only. Order is kept stable (Java uses a sorted map;
-/// here insertion order — the wire packet carries a running 1-based slot index
-/// the client keys buttons by, so consistency across resends is what matters).
+/// The recipes a player knows, by recipe list id. Their order must not change, because the
+/// client refers to a recipe by its position.
 #[derive(Component, Debug, Clone, Default)]
 pub struct RecipeBook {
     pub dwarven: Vec<i32>,
@@ -155,41 +121,30 @@ pub struct RecipeBook {
 }
 
 impl RecipeBook {
-    /// Whether either book holds this recipe-list id (Java `hasRecipeList`).
     pub fn contains(&self, list_id: i32) -> bool {
         self.dwarven.contains(&list_id) || self.common.contains(&list_id)
     }
 }
 
-/// The multisell list the player currently has open (Java
-/// `Player._currentMultiSell` / `setMultiSell`), player-only. Presence-based:
-/// added when a `MultiSellList` is sent, read/validated by `MultiSellChoose`,
-/// removed on a stale/forged choose. The multipliers still come off the list
-/// itself (the community-board path uses the default 1.0), but the two fields
-/// `PreparedMultisellListHolder` derives *from the NPC* are latched here, so the
-/// exchange charges exactly the rate the window displayed.
+/// The multisell window the player has opened. The tax is stored here, so that the player
+/// pays exactly what the window showed.
 #[derive(Component, Debug, Clone, PartialEq)]
 pub struct ActiveMultisell {
     pub list_id: i32,
-    /// Object id of the NPC the window was opened from (Java `_npcObjectId`),
-    /// 0 for the npc-less community-board path. Tax is paid to its castle.
+    /// The NPC who opened the window, or 0 for the community board. The tax goes to the
+    /// NPC's castle.
     pub npc_oid: i32,
-    /// Java `PreparedMultisellListHolder.getTaxRate()` — already 0 for a list
-    /// that doesn't `applyTaxes`, and for an NPC outside every tax zone.
+    /// 0 for a list without taxes and outside the tax zones.
     pub tax_rate: f64,
-    /// The rows the window actually displayed, in order — Java's prepared
-    /// `_entries`. `MultiSellChoose`'s entry id is matched against
-    /// [`PreparedRow::entry_id`] of these rows, which is what makes an
-    /// inventory-only (`exc_multisell`) window addressable.
+    /// The rows in the order in which the window shows them. The client answers with the
+    /// [`PreparedRow::entry_id`] of one of them.
     pub rows: Vec<PreparedRow>,
 }
 
-/// One displayed multisell row: which entry of the static list it shows and,
-/// for an inventory-only window, which of the player's item instances it was
-/// paired with (CT_0 `PreparedListContainer` / `PreparedEntry`).
+/// One row of the window. If the window only shows what the player can exchange, the row
+/// also belongs to one item in the inventory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PreparedRow {
-    /// Index into `MultisellList.entries`.
     pub entry_index: usize,
     /// The paired inventory instance, `0` on a normal (non-inventory) window.
     pub item_object_id: i32,
@@ -199,9 +154,8 @@ pub struct PreparedRow {
 }
 
 impl PreparedRow {
-    /// CT_0 `PreparedEntry` entry id, the one `MultiSellList` shows and
-    /// `MultiSellChoose` sends back: the 1-based list entry id × 100000, plus
-    /// the paired item's enchant level on a `maintainEnchantment` list.
+    /// The id of the row in the packets: the position in the list, starting at 1, times
+    /// 100000. If the list keeps enchantments, the enchantment of the item is added.
     pub fn entry_id(&self, maintain_enchantment: bool) -> i32 {
         let base = (self.entry_index as i32 + 1) * 100_000;
         if maintain_enchantment && self.item_object_id != 0 {

@@ -1,5 +1,4 @@
-//! `Rates.ini` — port of the `RATES_CONFIG_FILE` block of `Config.java`,
-//! scoped to the keys the G9 combat/reward slice consumes.
+//! `Rates.ini`, and the settings of `PVP.ini` for the items a player drops at death.
 
 use std::collections::HashMap;
 
@@ -12,27 +11,18 @@ pub struct RatesConfig {
     /// `RateXp` / `RateSp` — multiply every NPC's template exp/sp reward.
     pub rate_xp: f64,
     pub rate_sp: f64,
-    /// `RateKarmaLost` — the divisor on experience *earned* when working karma
-    /// off (`Formulas.calculateKarmaLost`). **`-1` means "use `RateXp`"**, which
-    /// is what this dist ships, and Java resolves that at load time rather than
-    /// at each use — so this field never holds -1.
+    /// Divides the experience that works off karma. -1 in the ini file means `RateXp`, and
+    /// it is replaced when the file is loaded.
     pub rate_karma_lost: f64,
-    /// `RateSiegeGuardsPrice` — multiplies the price of a `CASTLE_GUARD`
-    /// item (the mercenary tickets) wherever it appears on a buy list
-    /// (Java `Product.getPrice`). **1 on this dist**, so the multiply is
-    /// numerically inert — carried anyway because it is the only thing
-    /// standing between a server that raises it and a free garrison.
+    /// Multiplies the price of mercenary tickets.
     pub rate_siege_guards_price: f64,
-    /// `RateKarmaExpLost` — scales the **exp a PK loses on death** (Java
-    /// multiplies `percentLost` by it when `getKarma() > 0`). 1 here.
+    /// Multiplies the experience that a player with karma loses at death.
     pub rate_karma_exp_lost: f64,
-    /// `PetXpRate` / `SinEaterXpRate` — multiply what a pet earns. Java picks
-    /// the Sin Eater rate for that pet and `PetXpRate` for the rest. Both 1.
+    /// Multiply the experience of a pet. The Sin Eater has its own rate.
     pub pet_xp_rate: f64,
     pub sin_eater_xp_rate: f64,
-    /// `UseQuestRewardMultipliers` — **False** here, and it gates the four
-    /// per-type rates below entirely: with it off, quest rewards use the flat
-    /// `RateQuestReward` instead and the type split never runs.
+    /// Uses the four rates below for quest rewards, by the type of the item. If false, all
+    /// items use `RateQuestReward`.
     pub use_quest_reward_multipliers: bool,
     /// `RateQuestRewardPotion` / `Scroll` / `Recipe` / `Material`, all 1 and
     /// all unreachable while the flag above is off.
@@ -44,16 +34,11 @@ pub struct RatesConfig {
     /// herb drop groups at NPC-template load. Both 1.
     pub herb_drop_amount_multiplier: f64,
     pub herb_drop_chance_multiplier: f64,
-    /// `PetFoodRate` — multiplies what one helping of pet food restores
-    /// (Java `Feed`: `normal * Config.PET_FOOD_RATE`). 1 on this dist.
+    /// Multiplies how much a pet is fed by its food.
     pub pet_food_rate: i32,
-    /// `RateDropManor` — multiplies the manor seed/crop setup limits
-    /// (`Seed.getSeedLimit`/`getCropLimit` = `_limit * RATE_DROP_MANOR`). 1 on
-    /// this dist.
+    /// Multiplies how many seeds and crops a castle can offer.
     pub rate_drop_manor: i32,
-    /// `RatePartyXp` / `RatePartySp` — extra multiplier folded into the
-    /// party-size bonus for parties of 2+ (`Party.getExpBonus`). **70** on
-    /// this dist!
+    /// Extra multiplier for the bonus of a party with two or more members.
     pub rate_party_xp: f64,
     pub rate_party_sp: f64,
 
@@ -61,46 +46,29 @@ pub struct RatesConfig {
     /// (non-per-item) drop multipliers for normal monsters.
     pub death_drop_chance_multiplier: f64,
     pub death_drop_amount_multiplier: f64,
-    /// `SpoilDropChanceMultiplier` / `SpoilDropAmountMultiplier` — the spoil
-    /// (Sweeper loot) multipliers. Java's `calculateUngroupedDrop` `SPOIL`
-    /// branch seeds `rateChance`/`rateAmount` from these instead of the death
-    /// multipliers; the per-item `RATE_DROP_*_BY_ID` overrides do NOT apply to
-    /// spoil (only the death branch reads them).
+    /// Multipliers for items from Spoil. The rates for single items do not apply to them.
     pub spoil_drop_chance_multiplier: f64,
     pub spoil_drop_amount_multiplier: f64,
-    /// `DropChanceMultiplierByItemId` / `DropAmountMultiplierByItemId` —
-    /// per-item overrides (the dist boosts adena ×50 chance / ×30 amount).
+    /// Rates for single items.
     pub drop_chance_by_id: HashMap<i32, f64>,
     pub drop_amount_by_id: HashMap<i32, f64>,
-    /// `RaidDropChanceMultiplier` / `RaidDropAmountMultiplier` — the drop
-    /// multipliers for raid/grand bosses (`Npc.isRaid()`). Currently consumed
-    /// only by the `NpcViewMod` drop-list preview; the death-drop roll itself
-    /// still applies the death multipliers to raids (raid loot is deferred).
+    /// Multipliers for the drops of raid bosses and grand bosses.
     pub raid_drop_chance_multiplier: f64,
     pub raid_drop_amount_multiplier: f64,
 
-    /// Classic `RateQuestDrop` — multiplies quest-kill drop chance *and*
-    /// amount (`AbstractScript.giveItemRandomly`). Not a CT_0 key: always 1
-    /// outside tests.
+    /// Multiplies the chance and amount of quest items. Always 1 outside tests.
     pub rate_quest_drop: f64,
-    /// CT_0 `QuestItemDropAmountMultiplier` — multiplies the *amount* of a
-    /// quest item handed out by `giveItems` (quest items only) and by
-    /// `giveItemRandomly` (every item). CT_0 has no drop-*chance* multiplier
-    /// for quest drops; `RateQuestDrop` above only feeds the Classic scripts
-    /// still being replaced.
+    /// Multiplies the amount of quest items that a monster or an NPC gives.
     pub quest_item_drop_amount_multiplier: f64,
-    /// `RateQuestReward` / `RateQuestRewardAdena` — turn-in reward
-    /// multipliers (`rewardItems`; the per-EtcItem-type multipliers behind
-    /// `RateQuestRewardUseMultipliers = False` are not ported). Both **10**.
+    /// Multipliers for the items and the adena of quest rewards.
     pub rate_quest_reward: f64,
     pub rate_quest_reward_adena: f64,
-    /// `RateQuestRewardXP` / `RateQuestRewardSP` — quest `addExpAndSp`
-    /// multipliers. Both **10**.
+    /// Multipliers for the experience and SP of quest rewards.
     pub rate_quest_reward_xp: f64,
     pub rate_quest_reward_sp: f64,
 
-    /// The level-gap gates: full drop chance while `mobLevel - playerLevel >=
-    /// -minDiff`, scaling linearly down to `minGapChance`% at `-maxDiff`.
+    /// The drop chance depends on how far the monster is below the player. Up to `minDiff`
+    /// levels it is full, and at `maxDiff` levels it has fallen to `minGapChance` percent.
     pub drop_adena_min_level_difference: i32,
     pub drop_adena_max_level_difference: i32,
     pub drop_adena_min_level_gap_chance: f64,
@@ -112,17 +80,12 @@ pub struct RatesConfig {
     pub monster_kill_death_drops: DeathDropRates,
     /// `Karma*Drop*`: what any death can cost a red player with enough PKs.
     pub red_player_death_drops: DeathDropRates,
-    /// `PVP.ini` `MinimumPKRequiredToDrop` (aCis: 5) — a red player below this
-    /// many kills loses items no more easily than anybody else.
+    /// `MinimumPKRequiredToDrop` in `PVP.ini`: with fewer kills, a red player loses items
+    /// no more easily than anybody else.
     pub karma_pk_limit: i32,
-    /// `PVP.ini` `ListOfNonDroppableItems` — item ids a dying PK never
-    /// scatters, whatever the rates say. Kept **sorted**, as Java sorts it for
-    /// the `Arrays.binarySearch` the drop filter uses. Lives here with the
-    /// other death-drop settings rather than in `config::pvp`, following
-    /// `karma_pk_limit`: PVP.ini's keys are split by consumer.
+    /// Items that a player with karma never drops at death. Sorted for the binary search.
     pub karma_nondroppable_items: Vec<i32>,
-    /// `PVP.ini` `ListOfPetItems` — the same list for pet gear (collars,
-    /// armour, food), checked separately by Java and merged nowhere.
+    /// The same for the equipment and food of pets.
     pub karma_nondroppable_pet_items: Vec<i32>,
 }
 
@@ -159,7 +122,6 @@ impl DeathDropRates {
 }
 
 impl Default for RatesConfig {
-    /// Java `Config` defaults (what tests run with — notably rates ×1).
     fn default() -> Self {
         Self {
             rate_xp: 1.0,
@@ -263,7 +225,6 @@ impl RatesConfig {
             drop_amount_by_id: parse_id_multiplier_list(
                 &p.get_string("DropAmountMultiplierByItemId", "57,1;6656,1;6657,1;6658,1;6659,1;6660,1;6661,1;6662,1;8191,1"),
             ),
-            // Not a CT_0 key: CT_0 scales no quest drop chance.
             rate_quest_drop: 1.0,
             quest_item_drop_amount_multiplier: f64::from(
                 p.get_float("QuestItemDropAmountMultiplier", 1.0),
@@ -297,8 +258,7 @@ impl RatesConfig {
     }
 }
 
-/// Java `Config`'s `id,mult;id,mult;…` list shape (used by both per-item drop
-/// multiplier keys). Malformed entries are skipped like Java's try/catch.
+/// Reads `id,mult;id,mult;…`. Malformed entries are skipped.
 pub(crate) fn parse_id_multiplier_list(raw: &str) -> HashMap<i32, f64> {
     let mut out = HashMap::new();
     for entry in raw.split(';') {
@@ -312,10 +272,7 @@ pub(crate) fn parse_id_multiplier_list(raw: &str) -> HashMap<i32, f64> {
     out
 }
 
-/// A comma-separated item-id list, parsed and **sorted** — Java stores these
-/// two as `int[]` and sorts them so the drop filter can binary-search.
-/// Unparseable entries are skipped rather than failing the load; Java would
-/// throw and lose the whole config, which is a worse answer for a stray space.
+/// Reads a list of ids and sorts it. Malformed entries are skipped.
 fn sorted_ids(raw: &str) -> Vec<i32> {
     let mut ids: Vec<i32> = raw
         .split(',')
@@ -329,25 +286,20 @@ fn sorted_ids(raw: &str) -> Vec<i32> {
 mod row14_tests {
     use super::*;
 
-    /// The block added for row 14 claims specific shipped values; hold it to
-    /// them. Every one is neutral or disabled, which is *why* wiring them
-    /// changes nothing today — and exactly why a drift would go unnoticed.
+    /// The delivered values of these keys change nothing.
     #[test]
     fn the_rates_block_matches_the_shipped_ini() {
         let r = RatesConfig::load_from(crate::data::DIST_GAME);
         assert_eq!(r.rate_karma_exp_lost, 1.0);
         assert_eq!(r.pet_xp_rate, 1.0);
         assert_eq!(r.sin_eater_xp_rate, 1.0);
-        // -1 is Java's "use RateXp/RateSp" sentinel, not a multiplier.
         assert!(
             !r.use_quest_reward_multipliers,
             "the four per-type quest rates are gated off"
         );
     }
 
-    /// The two `PVP.ini` drop lists that live here with `karma_pk_limit`:
-    /// parsed, sorted for the binary search the drop filter does, and holding
-    /// the shipped ids.
+    /// The two lists of items that a player killer does not drop.
     #[test]
     fn the_non_droppable_lists_are_parsed_and_sorted() {
         let r = RatesConfig::load_from(crate::data::DIST_GAME);

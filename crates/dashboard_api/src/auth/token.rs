@@ -1,13 +1,9 @@
-//! Stateless one-time links (DASHBOARD.md §5.4).
+//! Signed one-time links (DASHBOARD.md §5.4).
 //!
-//! Password reset signs over the account's *current* password hash, which buys
-//! single-use semantics with no storage: the moment the password changes, the
-//! hash changes and every outstanding reset link stops verifying.
+//! The signature of a password reset link includes the current password hash. Once the
+//! password changes, all older links stop working.
 //!
-//! Email verification signs over the pending address and is only honored by the
-//! handler that writes `accounts.email` — so an address in that column is
-//! verified by construction, replacing an `email_verified` column we have
-//! nowhere to store.
+//! Only the handler of a verification link marks an address as verified.
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -84,23 +80,16 @@ pub fn verify_reset(key: &SigningKey, raw: &str, current_password_hash: &str) ->
     (payload == current_password_hash).then_some(login)
 }
 
-/// Email confirmation link.
-///
-/// Subject and payload are the *same* address. There is no pending-address
-/// flow: an account's address is its identity and cannot be changed from the
-/// dashboard, so a token naming two addresses is not something this system
-/// issues.
+/// Makes the token that confirms an address. Subject and payload are the same address,
+/// because an account's address cannot be changed from the dashboard.
 pub fn issue_verify_email(key: &SigningKey, email: &str) -> String {
     encode(key, PURPOSE_VERIFY, email, email, VERIFY_EMAIL_TTL_SECS)
 }
 
-/// Returns the address to confirm, iff the token is valid **and** names a
-/// single address.
+/// Returns the address to confirm if the token is valid.
 ///
-/// The equality check is load-bearing rather than cosmetic: the removed
-/// change-email flow issued `(old, new)` tokens, and any of those still sitting
-/// in an inbox would otherwise keep working and move an account after the
-/// feature was withdrawn.
+/// A token that names two different addresses is refused. Old mails may still contain such
+/// tokens from a removed feature that changed the address.
 pub fn verify_email(key: &SigningKey, raw: &str) -> Option<String> {
     let (subject, payload) = decode(key, PURPOSE_VERIFY, raw)?;
     (payload == subject).then_some(subject)
@@ -150,9 +139,8 @@ mod tests {
         );
     }
 
-    /// A leftover change-email link from before that feature was removed is
-    /// correctly signed and unexpired — the *only* thing that stops it moving
-    /// an account is this equality check.
+    /// A link from the old feature for changing the email address has a valid signature.
+    /// Only this comparison keeps it from moving an account.
     #[test]
     fn a_token_naming_two_addresses_is_refused() {
         let forged = encode(

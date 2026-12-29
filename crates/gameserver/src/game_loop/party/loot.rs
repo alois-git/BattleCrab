@@ -35,8 +35,7 @@ pub(crate) fn spoil_looter(world: &mut World, sweeper: i32, corpse: (i32, i32)) 
     if rule.is_random() {
         in_range[world.roll(in_range.len() as i32) as usize]
     } else {
-        // `getCheckedNextLooter`: advance the cursor over the member list,
-        // skipping out-of-range members.
+        // Take the next member in turn who is near enough.
         let mut cursor = last_loot;
         let mut picked = sweeper;
         for _ in 0..members.len() {
@@ -53,8 +52,7 @@ pub(crate) fn spoil_looter(world: &mut World, sweeper: i32, corpse: (i32, i32)) 
     }
 }
 
-/// `Party.distributeItem`/`distributeAdena` for an auto-looted drop. The
-/// corpse position gates the in-range member set (`ALT_PARTY_RANGE`).
+/// Gives a drop to the party. Only members near the corpse can get something.
 pub(crate) fn distribute_item(
     world: &mut World,
     party_id: u32,
@@ -76,7 +74,7 @@ pub(crate) fn distribute_item(
     let in_range = members_within(world, &members, corpse, range);
 
     if item_id == ADENA_ID {
-        // `distributeAdena` — an even split over the in-range members.
+        // Adena is shared equally among the members who are near enough.
         if in_range.is_empty() {
             return;
         }
@@ -96,8 +94,7 @@ pub(crate) fn distribute_item(
             in_range[world.roll(in_range.len() as i32) as usize]
         }
     } else if rule.is_by_turn() {
-        // `getCheckedNextLooter`: advance the cursor over the member list,
-        // skipping out-of-range members.
+        // Take the next member in turn who is near enough.
         let mut cursor = last_loot;
         let mut picked = None;
         for _ in 0..members.len() {

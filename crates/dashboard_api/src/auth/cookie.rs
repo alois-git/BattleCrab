@@ -1,8 +1,7 @@
-//! Session cookie: `login|expiry|signature`, HMAC-signed, no server-side state.
+//! The session cookie: `login|expiry|signature`. The server stores no sessions.
 //!
-//! The signature covers the account's *current* password hash, so changing the
-//! password invalidates every outstanding session — the one revocation case
-//! that actually matters after a compromise (DASHBOARD.md §5.3).
+//! The signature includes the account's current password hash, so changing the password
+//! ends every open session (DASHBOARD.md §5.3).
 
 use axum::http::HeaderMap;
 use axum::http::header::{COOKIE, SET_COOKIE};
@@ -76,7 +75,7 @@ pub fn extract(headers: &HeaderMap) -> Option<String> {
         .map(|(_, value)| value.to_string())
 }
 
-/// The login a `Set-Cookie` header would authenticate — test/debug helper.
+/// For tests: the cookie that a `Set-Cookie` header sets.
 pub fn header_value(set_cookie: &HeaderMap) -> Option<String> {
     let raw = set_cookie.get(SET_COOKIE)?.to_str().ok()?;
     raw.split(';')

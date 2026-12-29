@@ -1,5 +1,4 @@
-//! Into the World (10) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00010_IntoTheWorld/Q00010_IntoTheWorld.java`.
+//! Quest 10: Into the World.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

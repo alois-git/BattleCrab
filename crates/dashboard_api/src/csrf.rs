@@ -1,14 +1,11 @@
-//! CSRF defence for a cookie-authenticated API.
+//! Protects against requests that another website sends in the user's name (CSRF).
 //!
-//! `SameSite=Lax` already blocks cross-site *sub-resource* requests from
-//! carrying the session cookie, but it deliberately allows top-level
-//! navigations — which includes a cross-site form POST in some browsers. So
-//! mutating requests must additionally carry a header that a plain HTML form
-//! cannot set. Any custom header forces a CORS preflight, which a cross-origin
-//! attacker cannot satisfy (we send no permissive CORS headers).
+//! `SameSite=Lax` keeps the cookie out of most such requests, but some browsers still send
+//! it with a form POST. So every request that changes something must also carry a custom
+//! header, which a form cannot set. A script on another site cannot send it either, because
+//! the browser asks this server first.
 //!
-//! GET/HEAD are exempt: they must stay usable for links and navigation, which is
-//! why they must also never mutate state.
+//! GET and HEAD are exempt, so they must never change anything.
 
 use axum::extract::Request;
 use axum::http::{Method, StatusCode};

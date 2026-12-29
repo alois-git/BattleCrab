@@ -1,22 +1,16 @@
-//! Every query the `/admin` API is allowed to run, in one auditable place.
+//! All queries of the `/admin` API.
 //!
-//! Reads here are wider than the player-facing modules — an admin sees
-//! `accessLevel`, `lastactive`, `created_time` and `lastIP` — but the write
-//! surface stays deliberately tiny:
+//! Admins see more than players, such as `accessLevel`, `lastactive`, `created_time` and
+//! `lastIP`, but they can change very little:
 //!
-//! * `accounts.accessLevel`, **and only to values ≤ 0** (ban / unban). The
-//!   dashboard can never *grant* privileges: `set_access_level` rejects a
-//!   positive level outright, so even a compromised admin session cannot mint
-//!   a GM. Promotion stays a manual SQL statement by someone with DB access.
-//!   The one nuance is [`create_gm_game_account`], which writes a *new* row at
-//!   exactly the actor's own level — copying, never exceeding, what the actor
-//!   already holds, so the no-elevation property is preserved.
-//! * `accounts.is_verified` and `accounts.password` reuse the existing helpers
-//!   in [`super::accounts`].
+//! - `accounts.accessLevel`, only to 0 or less, to ban and unban. `set_access_level`
+//!   refuses a positive level, so even a stolen admin session cannot make a game master.
+//!   [`create_gm_game_account`] gives a new account the admin's own level, never more.
+//! - `accounts.is_verified` and `accounts.password`, with the functions of
+//!   [`super::accounts`].
 //!
-//! `characters` remains strictly read-only (DASHBOARD.md §3.2) — live
-//! character state is memory-first in the game server, so there is no such
-//! thing as a safe character write from here, admin or not.
+//! `characters` is never written (DASHBOARD.md §3.2), because the game server keeps
+//! characters in memory and would overwrite the change.
 
 use models::entity::accounts::{ActiveModel, Column, Entity};
 use models::sea_orm::ActiveValue::Set;
@@ -27,14 +21,9 @@ use models::sea_orm::{
 use super::portable;
 use crate::error::{ApiError, ApiResult};
 
-// The three list queries below stay raw SQL on purpose. Each one carries two
-// correlated `COUNT(*)` subqueries, a `LIKE … ESCAPE` and a whitelisted dynamic
-// `ORDER BY`; expressing that through the query builder would be a rewrite of
-// working, audited SQL rather than a port of it. The SQL is written once for
-// SQLite and PostgreSQL ([`portable`]): identifiers double-quoted, and
-// case-insensitive matching spelled `lower(x)`, which both backends read alike
-// — SQLite's `LIKE` ignores ASCII case and PostgreSQL's does not, so neither
-// side's default is relied on. Everything that writes is entity-based.
+// The list queries are raw SQL, because their subqueries and sorting are hard to express
+// with the query builder. They must work on SQLite and PostgreSQL ([`portable`]). Text is
+// compared with `lower(x)`, because `LIKE` ignores case on SQLite only.
 
 /// One master account row in the admin list, with ownership counts.
 #[derive(Debug, serde::Serialize)]
@@ -51,8 +40,7 @@ pub struct MasterSummary {
     pub characters: i64,
 }
 
-/// A game account as the admin sees it — includes the columns the player API
-/// must never return (`accessLevel`, `lastIP`).
+/// A game account as an admin sees it. Players must never get `accessLevel` and `lastIP`.
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameAccountInfo {
@@ -66,10 +54,8 @@ pub struct GameAccountInfo {
     pub characters: i64,
 }
 
-/// Turns user input into a `LIKE` pattern that matches it literally.
-///
-/// Without the escaping, a search for `%` would match every row — harmless for
-/// an admin, but it makes "search for this text" quietly mean something else.
+/// Turns the search text into a `LIKE` pattern that matches it literally. Without this, a
+/// search for `%` would match every row.
 fn like_contains(query: &str) -> String {
     let escaped = query
         .replace('\\', "\\\\")
@@ -78,15 +64,11 @@ fn like_contains(query: &str) -> String {
     format!("%{escaped}%")
 }
 
-/// A sortable column of the master list.
-///
-/// This enum is the whitelist that keeps caller-supplied sort input away from
-/// the SQL: an unknown name never reaches the query, it fails parsing here.
+/// A column by which the master list can be sorted. Only these names can reach the SQL.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum MasterSort {
-    /// Insertion order — `rowid` (SQLite's implicit one, PostgreSQL's
-    /// `SERIAL`), not the text timestamp, so two accounts created in the same
-    /// second still sort deterministically.
+    /// The order in which the accounts were created. It uses `rowid`, because two accounts
+    /// can have the same time.
     #[default]
     Created,
     Email,
@@ -148,11 +130,9 @@ impl SortDir {
     }
 }
 
-/// The list behind `/admin/accounts`: master accounts, newest first by default.
-///
-/// `query` matches the master's address *or* the login of any game account
-/// under it — "which master owns login X" is the single most common admin
-/// lookup, and making the one search box answer it beats a second endpoint.
+/// The master accounts for `/admin/accounts`, newest first by default. `query` matches the
+/// address or the login of any of its game accounts, so an admin can find out who owns a
+/// login.
 pub async fn list_masters(
     db: &DatabaseConnection,
     query: &str,
@@ -181,8 +161,8 @@ pub async fn list_masters(
         .transpose()?
         .unwrap_or(0);
 
-    // `sort`/`dir` are interpolated, but only through the enums' fixed sql()
-    // strings — nothing caller-supplied can reach the statement text.
+    // `sort` and `dir` can only be the fixed texts of the enums, so nothing from the
+    // request gets into the SQL.
     let order = format!("{} {}, a.rowid DESC", sort.sql(), dir.sql());
     let mut values = filter();
     values.extend([limit.into(), offset.into()]);
@@ -265,10 +245,8 @@ pub async fn game_accounts_for_master(
     .await
 }
 
-/// Search over *all* game accounts by login, masterless ones included.
-///
-/// The master list cannot reach a row the login server auto-created with no
-/// email — this is the only way an admin finds those.
+/// Searches all game accounts by login. This also finds accounts without a master account,
+/// which the login server created automatically.
 pub async fn search_game_accounts(
     db: &DatabaseConnection,
     query: &str,
@@ -290,15 +268,10 @@ pub async fn search_game_accounts(
     .await
 }
 
-/// Creates a game account under the acting admin's own master address, with
-/// the actor's `accessLevel` copied onto it — a GM game account.
+/// Creates a game account for the acting admin, with the admin's own `accessLevel`.
 ///
-/// This is the crate's second `accessLevel` write, and it keeps the "never
-/// upward" property structurally: the level written is read from `actor`
-/// inside this function, not taken as a parameter, so no caller can mint an
-/// account above (or below a different admin than) itself. The player-facing
-/// `create_game_account` cap (`MaxGameAccounts`) deliberately does not apply —
-/// this is a privileged, logged path, not a farmable one.
+/// The level is read from `actor`, so a caller cannot ask for a higher one.
+/// `MaxGameAccounts` does not apply here.
 pub async fn create_gm_game_account(
     db: &DatabaseConnection,
     actor: &super::accounts::Account,
@@ -313,7 +286,7 @@ pub async fn create_gm_game_account(
         email: Set(Some(super::accounts::normalize_email(actor.subject()))),
         is_verified: Set(None),
         lastactive: Set(now_millis),
-        // Read from the actor, never from a parameter — see the module docs.
+        // Always the level of the admin and never a parameter, see the top of the file.
         access_level: Set(actor.access_level),
         last_ip: Set(None),
         ..Default::default()
@@ -332,18 +305,15 @@ pub async fn create_gm_game_account(
 
 /// Which row a ban/unban targets.
 pub enum AccessLevelTarget<'a> {
-    /// A master account, by address — bans it out of the *dashboard*.
+    /// A master account, by address. A ban locks it out of the dashboard.
     Master(&'a str),
-    /// A game account, by login — bans it out of the *game* (the login server
-    /// refuses `accessLevel < 0`).
+    /// A game account, by login. A ban locks it out of the game, because the login server
+    /// refuses `accessLevel < 0`.
     GameAccount(&'a str),
 }
 
-/// The only `accessLevel` write in the crate, and it refuses to elevate.
-///
-/// The `level <= 0` check lives here rather than only in the handler so that no
-/// future caller — however convinced it has validated — can turn this into a
-/// promotion primitive. See the module docs.
+/// Changes the `accessLevel` of an existing account, only to 0 or less. The check is here
+/// and not only in the handler, so no caller can use it to make a game master.
 pub async fn set_access_level(
     db: &DatabaseConnection,
     target: AccessLevelTarget<'_>,

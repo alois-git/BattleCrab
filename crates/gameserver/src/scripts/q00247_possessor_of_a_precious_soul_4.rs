@@ -1,5 +1,4 @@
-//! Possessor of a Precious Soul - 4 (247) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00247_PossessorOfAPreciousSoul4/Q00247_PossessorOfAPreciousSoul4.java`.
+//! Quest 247: Possessor of a Precious Soul - 4.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -56,7 +55,11 @@ impl QuestScript for Q00247PossessorOfAPreciousSoul4 {
                 }
             }
             "31745-05.htm" => {
-                if ctx.is_started() && ctx.is_cond(2) && ctx.is_subclass_active() && ctx.player_level() >= 75 {
+                if ctx.is_started()
+                    && ctx.is_cond(2)
+                    && ctx.is_subclass_active()
+                    && ctx.player_level() >= 75
+                {
                     ctx.set_noble(true);
                     ctx.give_items(NOBLESS_TIARA, 1);
                     ctx.add_exp_and_sp(93836, 0);
@@ -99,7 +102,12 @@ impl QuestScript for Q00247PossessorOfAPreciousSoul4 {
                     }
                     LADY_OF_THE_LAKE => {
                         if cond == 2 {
-                            htmltext = if ctx.player_level() < 75 { "31745-06.htm" } else { "31745-01.htm" }.into();
+                            htmltext = if ctx.player_level() < 75 {
+                                "31745-06.htm"
+                            } else {
+                                "31745-01.htm"
+                            }
+                            .into();
                         }
                     }
                     _ => {}

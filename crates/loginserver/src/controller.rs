@@ -1,7 +1,6 @@
-//! The `LoginController` actor: single owner of all mutable login state
-//! (authed clients, failed-login counters, IP bans), per the concurrency
-//! model. Connection tasks talk to it via messages; DB work runs inside the
-//! actor (acceptable at login rates, see PLAN_LOGIN_SERVER.md §5).
+//! The actor that owns all changing login state: logged-in clients, failed logins and
+//! connected game servers. Connection tasks talk to it with messages, and it runs its
+//! database queries itself.
 
 use crate::gs_table;
 use std::collections::HashMap;
@@ -19,15 +18,15 @@ use tracing::{info, warn};
 /// `LoginResult` outcomes seen by `RequestAuthLogin`.
 #[derive(Debug)]
 pub enum AuthOutcome {
-    /// AUTH_SUCCESS — account checked in on the LS.
+    /// The account is now logged in here.
     Success {
         key: SessionKey,
         access_level: i32,
         last_server: i32,
     },
-    /// Java: `retriveAccountInfo` returned null (bad account/password).
+    /// Unknown account or wrong password.
     AccessFailed,
-    /// Java: `canCheckin` failed (ipauth lists / DB error).
+    /// The account may not log in from this address, or the database failed.
     InvalidPassword,
     /// accessLevel < 0.
     AccountBanned,
@@ -38,18 +37,15 @@ pub enum AuthOutcome {
 struct AuthedEntry {
     key: SessionKey,
     kick: mpsc::Sender<LoginFailReason>,
-    /// server_id → character count, filled by ReplyCharacters
-    /// (`LoginClient._charsOnServers`). Only servers with ≥1 char get an entry
-    /// (Java's `if (charsNum > 0)`); `None` until such a reply arrives.
+    /// Characters per server id, from `ReplyCharacters`. Servers without a character are
+    /// left out. `None` until such a reply arrives.
     chars_on_servers: Option<HashMap<i32, i32>>,
-    /// server_id → deletion timestamps (ms) of the characters pending
-    /// deletion there (`LoginClient._charsToDelete`). Only servers with ≥1
-    /// pending deletion get an entry (Java's `if (timeToDel.length > 0)`).
+    /// Per server id, the times (ms) at which characters will be deleted. Servers without
+    /// one are left out.
     chars_to_delete: HashMap<i32, Vec<i64>>,
-    /// How many game servers were asked for this account's char count
-    /// (`RequestCharacters` fan-out) and how many have replied. The ServerList
-    /// waits for `chars_received >= chars_expected` so a slow second server
-    /// isn't dropped — the map alone can't tell "0 chars" from "not replied".
+    /// How many game servers were asked for this account's characters, and how many have
+    /// replied. The server list waits until all have replied. The map alone cannot tell "0
+    /// characters" from "no reply yet".
     chars_expected: usize,
     chars_received: usize,
 }
@@ -58,9 +54,10 @@ struct AuthedEntry {
 /// tail of the `ServerList` packet.
 #[derive(Debug, Clone, Default)]
 pub struct AccountChars {
-    /// `LoginClient.getCharsOnServ()`: `None` until a server reports ≥1 char.
+    /// How many characters the account has on each server. `None` until a server reports at
+    /// least one.
     pub counts: Option<HashMap<i32, i32>>,
-    /// `LoginClient.getCharsWaitingDelOnServ()`: deletion timestamps (ms).
+    /// When the characters that are being deleted will be gone, in milliseconds.
     pub to_delete: HashMap<i32, Vec<i64>>,
 }
 
@@ -79,19 +76,17 @@ pub struct ServerListEntry {
     pub brackets: bool,
 }
 
-/// One game server's live state, for the internal status channel.
+/// The real state of a game server, for the internal status channel.
 ///
-/// Deliberately *not* [`ServerListEntry`]: that is the client-facing view and
-/// applies visibility rules — a GM-only server reports DOWN to ordinary
-/// players, and the address is resolved per client subnet. An operator dashboard
-/// wants the truth, so this reports what the login server actually knows.
+/// [`ServerListEntry`] is what the client sees: there, a server for game masters only looks
+/// down to normal players.
 #[derive(Debug, Clone)]
 pub struct GameServerStatus {
     pub id: i32,
     pub name: String,
-    /// Registered, authenticated **and** holding a live link. The link is the
-    /// part that matters: it drops when the game-server process dies, which is
-    /// exactly the case a database-derived "online" flag cannot see.
+    /// The server is registered, authenticated and connected right now. When its process
+    /// dies the connection drops, so this is more reliable than the online flags in the
+    /// database.
     pub up: bool,
     /// Accounts currently in game, as the link reports them.
     pub players: u16,
@@ -169,27 +164,26 @@ pub enum Msg {
         last_server: i32,
         reply: oneshot::Sender<bool>,
     },
-    /// ReplyCharacters (0x08) — `setCharactersOnServer`.
+    /// How many characters an account has on a server (`ReplyCharacters`, 0x08).
     SetCharactersOnServer {
         server_id: i32,
         account: String,
         chars: i32,
         delete_times: Vec<i64>,
     },
-    /// `LoginClient.getCharsOnServ` — returns `(all_replied, counts)`. The
-    /// ServerList polls this until `all_replied` (or it times out) so every
-    /// connected game server's count is included, not just the first to answer.
+    /// Returns `(all_replied, counts)`. The caller asks again until `all_replied` is true
+    /// or it has waited too long, so the list includes every server.
     GetCharsOnServers {
         account: String,
         reply: oneshot::Sender<(bool, AccountChars)>,
     },
-    /// RequestTempBan (0x0A).
+    /// Bans an account and an address for some time (`RequestTempBan`, 0x0A).
     TempBan {
         account: String,
         ip: String,
         ban_time: i64,
     },
-    /// ChangePassword (0x0B) — full flow incl. the response to the right GS.
+    /// Changes a password (0x0B) and answers the game server that asked.
     ChangePassword {
         account: String,
         character_name: String,
@@ -212,7 +206,7 @@ struct Controller {
     authed_clients: HashMap<String, AuthedEntry>,
     failed_login_attempts: HashMap<String, i32>,
     gs: gs_table::GameServerTable,
-    /// `LoginServer._loginStatus` — global override (STATUS_NORMAL default).
+    /// A status for all servers. Normally `STATUS_NORMAL`.
     login_status: i32,
 }
 
@@ -433,9 +427,8 @@ impl ControllerHandle {
             .await;
     }
 
-    /// `(all_expected_servers_replied, counts)` for the account. The caller
-    /// (ServerList) polls this, sleeping between tries, until the first element
-    /// is `true` or its own timeout elapses — then sends whatever counts it has.
+    /// How many characters the account has on each server, and whether all servers have
+    /// replied. The caller asks again until they have, or until it has waited too long.
     pub async fn chars_on_servers(&self, account: &str) -> (bool, AccountChars) {
         let (reply, rx) = oneshot::channel();
         let _ = self
@@ -478,8 +471,7 @@ impl ControllerHandle {
     }
 }
 
-/// `InetAddress.getByName(host).getAddress()` — accepts an IP literal or a
-/// resolvable hostname.
+/// The address for an IP or a host name.
 fn resolve_host(host: &str) -> Option<[u8; 4]> {
     if let Ok(ip) = host.parse::<std::net::Ipv4Addr>() {
         return Some(ip.octets());
@@ -583,8 +575,8 @@ impl Controller {
             } => {
                 let matches = match self.authed_clients.get(&account) {
                     Some(entry) => {
-                        // SessionKey.equals: only the playOk pair when the
-                        // license screen is skipped.
+                        // Without the licence screen, only the second pair of keys is
+                        // compared.
                         if self.settings.show_licence {
                             entry.key == key
                         } else {
@@ -613,8 +605,8 @@ impl Controller {
             } => {
                 if let Some(entry) = self.authed_clients.get_mut(&account) {
                     entry.chars_received += 1;
-                    // Java `setCharactersOnServer`: only servers with ≥1 char are
-                    // recorded; a 0-char reply still counts as "replied" above.
+                    // Only servers with a character are recorded, but every reply was
+                    // counted above.
                     if chars > 0 {
                         entry
                             .chars_on_servers
@@ -655,10 +647,8 @@ impl Controller {
                     &ban_time.to_string(),
                 )
                 .await;
-                // Java passes the *absolute* ban-end timestamp to
-                // addBanForAddress as a duration, which bans for decades. The
-                // ban list shows its end date now, so it gets the end the game
-                // server asked for. An end already past bans nothing.
+                // `ban_time` is the time at which the ban ends, not its length. A time in
+                // the past bans nobody.
                 let now = util::now_millis();
                 if ban_time <= 0 || ban_time > now {
                     let reason = format!("temp ban of account {account} from a game server");
@@ -716,7 +706,6 @@ impl Controller {
         }
     }
 
-    /// `GameServerAuth.handleRegProcess`.
     #[allow(clippy::too_many_arguments)]
     async fn register_game_server(
         &mut self,
@@ -793,8 +782,8 @@ impl Controller {
         })
     }
 
-    /// `ChangePassword.java`: verify against the stored hash, update, and
-    /// report the result to the GS hosting the account.
+    /// Checks the old password, stores the new one, and tells the result to the game server
+    /// where the account plays.
     async fn change_password(
         &mut self,
         account: String,
@@ -809,7 +798,7 @@ impl Controller {
             .find(|e| e.accounts.contains(&account))
             .and_then(|e| e.link.clone())
         else {
-            return; // Java: no GS has the account → silently drop.
+            return;
         };
         let respond = |message: &str| gs_table::GsCommand::ChangePasswordResponse {
             character_name: character_name.clone(),
@@ -865,7 +854,8 @@ impl Controller {
         for (kind, value) in attributes {
             match kind {
                 gs_table::server_status::SERVER_LIST_STATUS => {
-                    // GameServerInfo.setStatus: the global LS status wins.
+                    // The status for all servers, if there is one, replaces that of the
+                    // single server.
                     entry.status = match login_status {
                         gs_table::server_status::STATUS_DOWN => {
                             gs_table::server_status::STATUS_DOWN
@@ -895,7 +885,7 @@ impl Controller {
             .gs
             .servers
             .values()
-            // Java `ServerList`: hide GM-only servers from non-GM accounts.
+            // Servers for game masters only are hidden from other accounts.
             .filter(|gsi| {
                 !(gsi.status == gs_table::server_status::STATUS_GM_ONLY && access_level < 1)
             })
@@ -929,16 +919,8 @@ impl Controller {
         entries
     }
 
-    /// Records the outcome of every authentication attempt, then delegates.
-    ///
-    /// This is the login server's whole `accounting` story: who got in, who did
-    /// not, and from where. Wrapping rather than recording at each `return` is
-    /// deliberate — the inner function has eight exit points, and a ninth added
-    /// later would silently escape the audit.
-    ///
-    /// Ungated and never dropped, like the game server's accounting records:
-    /// Java has no config switch for these either, and a failed-login pattern is
-    /// exactly what someone opens this file to reconstruct.
+    /// Tries the login and writes the outcome to the audit log. The inner function has many
+    /// exits, and recording here covers all of them.
     async fn try_auth_login(
         &mut self,
         login: String,
@@ -972,7 +954,7 @@ impl Controller {
         outcome
     }
 
-    /// `RequestAuthLogin.run` DB half: `retriveAccountInfo` + `tryCheckinAccount`.
+    /// Checks the account in the database and logs it in.
     async fn try_auth_login_inner(
         &mut self,
         login: String,
@@ -980,16 +962,12 @@ impl Controller {
         ip: String,
         kick: mpsc::Sender<LoginFailReason>,
     ) -> AuthOutcome {
-        // Accounts are case-insensitive: the login server works entirely in
-        // lowercase (Java `AccountInfo._login = login.toLowerCase()`). This must
-        // match the game server, which lowercases the account in `AuthLogin`;
-        // otherwise the `PlayerAuthRequest` handoff misses `authed_clients` and
-        // the player never reaches character selection.
+        // Account names are case-insensitive and kept in lowercase, here and on the game
+        // server. If the two differed, `PlayerAuthRequest` would not find the account.
         let login = login.to_lowercase();
         let hash = hash_password(&password);
         let now = util::now_millis();
 
-        // retriveAccountInfo
         let mut info = dao::select_account_info(&self.db, &login, now).await;
         match &info {
             Some(acc) if !acc.check_pass_hash(&hash) => {
@@ -1017,7 +995,6 @@ impl Controller {
         }
         let info = info.unwrap();
 
-        // tryCheckinAccount
         if info.access_level < 0 {
             return AuthOutcome::AccountBanned;
         }
@@ -1034,8 +1011,7 @@ impl Controller {
         }
         dao::update_account_info(&self.db, &info.login, &ip, now).await;
 
-        // ALREADY_ON_GS: kick from the game server (RequestAuthLogin does
-        // gsi.getGameServerThread().kickPlayer(login)).
+        // The account is in the game already. The game server is told to disconnect it.
         if let Some(entry) = self
             .gs
             .servers
@@ -1139,11 +1115,9 @@ impl Controller {
         }
     }
 
-    /// `isBannedAddress`, against `ip_bans` (exact match, then the .0 / .0.0 /
-    /// .0.0.0 ranges). Read per connection, so a ban placed anywhere — the
-    /// dashboard, the game server — applies here at once. A database error
-    /// lets the client through: the ban list is not worth taking logins down
-    /// over.
+    /// Whether the address, or its range (`.0`, `.0.0`, `.0.0.0`), is in `ip_bans`. The
+    /// table is read for every connection, so a new ban works at once. If the database
+    /// fails, the client is let in.
     async fn is_banned_address(&self, ip: &str) -> bool {
         match models::repo::ip_bans::active_for(&self.db, ip, util::now_millis()).await {
             Ok(ban) => ban.is_some(),

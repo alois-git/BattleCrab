@@ -1,7 +1,7 @@
-//! Magical Power of Water - Part 1 (609) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00609_MagicalPowerOfWaterPart1/Q00609_MagicalPowerOfWaterPart1.java`.
+//! Quest 609: Magical Power of Water - Part 1.
 //!
-//! The green totem is stolen from Udan's box, if no enemy saw you first. The logic is shared with its mirror in
+//! The player steals the green totem from Udan's box, if no enemy has seen them before. The
+//! rules are shared with another quest in
 //! [`ketra_varka_quests`](super::ketra_varka_quests).
 
 use super::ketra_varka_quests::*;

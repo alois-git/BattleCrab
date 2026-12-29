@@ -1,9 +1,5 @@
-//! Newbie Travel Token AI — CT_0 port of
-//! `dist/game/data/scripts/ai/others/NewbieTravelToken/NewbieTravelToken.java`.
-//!
-//! The Newbie Guides teleport a level 20 or lower character to another
-//! starter village for one Newbie Travel Token (`Script NewbieTravelToken
-//! <guide id>`).
+//! The Newbie Guides teleport characters up to level 20 to another starter village for one
+//! Newbie Travel Token (`Script NewbieTravelToken <guide id>`).
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::network::server_packets::sm_ids;
@@ -13,11 +9,11 @@ const MAX_LEVEL: i32 = 20;
 
 /// Each guide's village, where a token sends the player.
 const DATA: [(i32, (i32, i32, i32)); 5] = [
-    (30600, (9716, 15502, -4500)),      // Dark Elven Village
-    (30601, (115120, -178112, -916)),   // Dwarven Village
-    (30599, (46890, 51531, -2976)),     // Elven Village
-    (30602, (-45186, -112459, -236)),   // Orc Village
-    (30598, (-84141, 244623, -3729)),   // Talking Island
+    (30600, (9716, 15502, -4500)),    // Dark Elven Village
+    (30601, (115120, -178112, -916)), // Dwarven Village
+    (30599, (46890, 51531, -2976)),   // Elven Village
+    (30602, (-45186, -112459, -236)), // Orc Village
+    (30598, (-84141, 244623, -3729)), // Talking Island
 ];
 const NPCS: [i32; 5] = [30600, 30601, 30599, 30602, 30598];
 

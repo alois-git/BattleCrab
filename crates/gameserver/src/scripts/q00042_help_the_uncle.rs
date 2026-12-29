@@ -1,5 +1,4 @@
-//! Help the Uncle! (42) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00042_HelpTheUncle/Q00042_HelpTheUncle.java`.
+//! Quest 42: Help the Uncle!
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

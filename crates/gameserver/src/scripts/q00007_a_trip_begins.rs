@@ -1,5 +1,4 @@
-//! A Trip Begins (7) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00007_ATripBegins/Q00007_ATripBegins.java`.
+//! Quest 7: A Trip Begins.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

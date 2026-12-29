@@ -34,10 +34,9 @@ fn is_door(world: &World, object_id: i32) -> bool {
         .has_component::<crate::model::door::Door>(&object_id)
 }
 
-/// Port of `Creature.doAutoAttack` + `generateAttackTargetData`/`generateHit`
-/// shared by players and NPCs: roll the hits now, broadcast `Attack`, land them
-/// later via the scheduler. A siege gate is hit like a creature, but it cannot
-/// dodge and has no shield.
+/// Starts a normal attack of a player or an NPC: rolls the hits, shows the swing, and
+/// schedules the damage. A siege gate is hit like a creature, but it cannot dodge and has
+/// no shield.
 pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i32) {
     let Some(attacker) = combatant(world, attacker_oid) else {
         return;
@@ -60,9 +59,8 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         return;
     }
 
-    // Either side may have entered a peace zone since the attack started, so
-    // every swing checks it. This ends the attack, as `setIntentionActive()`
-    // does.
+    // Either side may have entered a peace zone since the attack started, so every swing
+    // checks it.
     if crate::game_loop::space::zones::peace_zone_forbids_attack(world, attacker_oid, target_oid) {
         if is_summon {
             npc::ai::clear_aggro(world, attacker_oid);
@@ -77,7 +75,6 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         return;
     }
 
-    // GeoData LOS check (`doAutoAttack`).
     if !can_see(world, attacker_oid, target_oid) {
         if let Some(client_id) = helpers::client_for_player(world, attacker_oid) {
             crate::game_loop::helpers::send_sm_and_action_failed(
@@ -93,8 +90,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
 
     crate::game_loop::skills::effects::end_fake_death_protection(world, attacker_oid);
     let time_atk = formulas::timing::calculate_time_between_attacks(attacker.p_atk_spd);
-    // Ranged weapons run Java's `doAttack` BOW/CROSSBOW gate before the swing:
-    // reload delay, ammunition, MP.
+    // A bow first needs to be reloaded, with arrows and MP.
     let weapon_type = super::ranged::equipped_weapon_type(world, attacker_oid).unwrap_or_default();
     let mut next_attack_ms = time_atk;
     if super::ranged::is_ranged(weapon_type) {
@@ -109,7 +105,6 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     let is_dual = formulas::timing::is_dual(weapon_type);
     let hit_delays_ms = hit_delays_ms(world, attacker_oid, weapon_type, time_atk);
 
-    // Face the target (Java `setHeading(calculateHeadingFrom(...))`).
     let heading = movement::calculate_heading(
         (target.x - attacker.x) as f64,
         (target.y - attacker.y) as f64,
@@ -118,11 +113,9 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         pos.heading = heading;
     }
 
-    // Java `doAttack`: "Always try to charge soulshots" before the swing —
-    // the auto-use toggle re-charges the physical shot if the player set one.
+    // Shots that are used automatically are charged before the swing.
     if is_npc_oid(attacker_oid) {
-        // A **summon** charges from its owner's Beast shots (Java
-        // `Summon.rechargeShots`); a plain monster has no owner and no-ops.
+        // A summon uses its owner's Beast shots.
         crate::game_loop::servitor::recharge_shots(world, attacker_oid, true);
     } else if !world
         .objects
@@ -132,10 +125,8 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         crate::game_loop::items::recharge_shots(world, attacker_oid, true, false, false);
     }
 
-    // `generateAttackTargetData` — one swing can carry several hits, and a
-    // **dual** weapon rolls the whole ladder twice (miss, shield, crit,
-    // damage), each hit at half damage. A charged soulshot boosts every hit of
-    // the swing.
+    // A dual weapon hits twice for half the damage, and each hit is rolled on its own. A
+    // charged soulshot counts for every hit of the swing.
     let weapon_id = world
         .objects
         .get_component::<crate::model::inventory::Inventory>(&attacker_oid)
@@ -156,7 +147,6 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         ));
     }
 
-    // `Hit.getGrade()`: the equipped weapon's crystal-grade ordinal.
     let weapon_grade = world
         .data
         .item_data
@@ -168,8 +158,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         .iter()
         .map(|hit| hit.to_packet(target_oid, weapon_grade))
         .collect();
-    // Java rolls a fresh `generateHit` for every swept target: its own miss,
-    // crit, shield and damage against its own defences.
+    // Every further target of a polearm gets its own roll.
     for extra in sweep_targets(world, attacker_oid, target_oid, weapon_id) {
         let Some(extra_target) = combatant(world, extra) else {
             continue;
@@ -187,9 +176,8 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     }
 
     let now = world.tick;
-    // Anything that swings needs the component: it carries both the swing
-    // period and the counter an abort invalidates the pending hit with, and a
-    // creature that acquired one only lazily could not be aborted mid-swing.
+    // Without this component the swing could not be aborted: it holds the attack period and
+    // the number of the current swing.
     if !world.objects.has_component::<AttackState>(&attacker_oid) {
         world
             .objects
@@ -202,7 +190,8 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         st.attack_end_tick = now + ms_to_ticks(time_atk);
         st.has_soulshot_to_spend = has_soulshot;
     }
-    // Stamped onto every hit of this swing so an abort can invalidate them.
+    // Every hit carries this number, so an abort can cancel the hits that are still to
+    // come.
     let swing_seq = world
         .objects
         .get_component::<AttackState>(&attacker_oid)
@@ -225,12 +214,9 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
             },
         );
     }
-    // Swing-end hook (Java's `EVT_READY_TO_ACT` schedule in `doAttack`).
-    // Players: fire the action the swing held back, if any. NPCs: re-run the AI
-    // think at the swing's end so it re-swings at the weapon's attack rate
-    // instead of stalling until the coarse 1 s `AttackableAI` tick — the fix for
-    // the "attack, pause a second, attack again" stutter (siege guards & mobs).
-    // An archer thinks again when his bow is reloaded.
+    // At the end of the swing a player does what was queued meanwhile. An NPC thinks again
+    // at once, so that it attacks as fast as its weapon allows. An archer thinks again when
+    // the bow is reloaded.
     if !is_npc_oid(attacker_oid) {
         world.scheduler.schedule(
             now + ms_to_ticks(time_atk),
@@ -247,7 +233,6 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         );
     }
 
-    // Broadcast the swing (all of its hits in one packet).
     let pkt = server_packets::attack(
         attacker_oid,
         &hits,
@@ -274,18 +259,8 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
 
     crate::game_loop::skills::cubic::on_owner_attack(world, attacker_oid, target_oid);
 
-    // `Creature.doAttack` tail: outside a PVP zone, and not self-targeting, the
-    // attacker enters stance and flags against a player target.
-    //
-    // Java hangs both off `getActingPlayer()`, which is **not** the same as
-    // "the attacker is a player": a summon's acting player is its owner, so a
-    // pet's swing flags and stances the *owner*. This block used to live in the
-    // player-only `else` above, so a summon attacking a player flagged nobody —
-    // a player could attack through their pet and never go purple, leaving the
-    // victim unable to retaliate without taking the karma.
-    //
-    // A plain monster resolves to itself, is not a player, and so still flags
-    // nobody.
+    // Attacking a player outside a PvP zone flags the attacker. For a summon this is its
+    // owner. Otherwise a player could attack through a pet without being flagged.
     let actor = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
     if world.objects.has_component::<crate::model::Player>(&actor) {
         refresh_attack_stance(world, actor);
@@ -299,14 +274,14 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     }
 }
 
-/// When the blows of one swing land. Only a pair of weapons strikes twice; for
-/// any other weapon both times are the same.
+/// When the blows of one swing hit. Only a pair of weapons strikes twice. For any other
+/// weapon both times are the same.
 struct HitDelaysMs {
     first: i32,
     last: i32,
 }
 
-/// A player's blow lands at a fixed part of the swing for his kind of weapon. A
+/// A player's blow hits at a fixed part of the swing that depends on the kind of weapon. A
 /// monster has its own part, for example 0.39 for a wolf.
 fn hit_delays_ms(
     world: &World,
@@ -350,8 +325,8 @@ fn is_soulshot_charged(world: &World, attacker_oid: i32) -> bool {
     }
 }
 
-/// The first blow of a charged swing that lands spends the soulshot. A swing
-/// that misses or is aborted keeps it (official C4).
+/// The first blow of a charged swing that hits uses up the soulshot. A swing that misses or
+/// is aborted keeps it (official C4).
 fn spend_soulshot_of_swing(world: &mut World, attacker_oid: i32) {
     let has_soulshot_to_spend = world
         .objects
@@ -370,7 +345,7 @@ fn spend_soulshot_of_swing(world: &mut World, attacker_oid: i32) {
     }
 }
 
-/// One rolled hit of a swing (Java `Hit`).
+/// One rolled hit of a swing.
 #[derive(Clone, Copy)]
 struct RolledHit {
     miss: bool,
@@ -395,8 +370,7 @@ impl RolledHit {
     }
 }
 
-/// Java `generateHit`: miss, then crit, shield and damage against `target`.
-/// `half_damage` halves the damage (each hit of a dual weapon's pair).
+/// Rolls one hit against the target. `half_damage` is for the two hits of a dual weapon.
 fn generate_hit(
     world: &mut World,
     attacker_oid: i32,
@@ -425,9 +399,8 @@ fn generate_hit(
             shield: formulas::physical::SHIELD_NONE,
         };
     }
-    // CT_0 `generateHit`: crit first, then the shield roll (official C4 rates:
-    // a crit or a bow shot is blocked three times as often), then
-    // `calcPhysDam(…, null, shld, crit, ss)`.
+    // The critical comes before the shield. As on official C4 a shield blocks a critical or
+    // a bow shot three times as often.
     let crit = super::roll_crit(world, attacker_oid, target_oid, None);
     let weapon_type = super::ranged::equipped_weapon_type(world, attacker_oid);
     let bow = weapon_type == Some(WeaponType::Bow);
@@ -455,15 +428,14 @@ fn generate_hit(
     }
 }
 
-/// The polearm sweep's extra targets.
+/// The other targets of a polearm swing.
 ///
-/// `ATTACK_COUNT_MAX` is 6 from the polearm itself (3599) plus 5 or 10 from
-/// Polearm Mastery (216), so 6, 11 or 16 targets, main target included (aCis
-/// `CreatureAttack`). The other targets must be alive, attackable without
-/// Ctrl, outside peace zones, inside the weapon's attack radius (66), and inside
-/// its angle: 120 means 60 degrees to each side of the attacker's heading.
+/// A polearm hits 6 targets, or 11 or 16 with Polearm Mastery (216), the main target
+/// included, as in aCis. The others must be alive, attackable without Ctrl, outside peace
+/// zones, inside the weapon's attack radius (66), and inside its angle: 120 means 60
+/// degrees to each side of the attacker's heading.
 ///
-/// Focus Attack (317) trades the sweep for accuracy and critical damage.
+/// Focus Attack (317) hits only one target, with more accuracy and critical damage.
 fn sweep_targets(world: &World, attacker_oid: i32, main_target: i32, weapon_id: i32) -> Vec<i32> {
     if world.data.item_data.weapon_type(weapon_id) != WeaponType::Pole {
         return Vec::new();
@@ -476,7 +448,7 @@ fn sweep_targets(world: &World, attacker_oid: i32, main_target: i32, weapon_id: 
     if max_targets <= 1 {
         return Vec::new();
     }
-    // Focus Attack: give up the sweep entirely.
+    // Focus Attack: only the main target is hit.
     if world
         .objects
         .get_component::<crate::model::components::stats::StatModifiers>(&attacker_oid)
@@ -527,8 +499,7 @@ fn sweep_targets(world: &World, attacker_oid: i32, main_target: i32, weapon_id: 
         {
             continue;
         }
-        // Only auto-attackable creatures are swept up (Java `isAutoAttackable`).
-        // A monster sweeps by template, never a player.
+        // A monster never hits other players with its swing.
         let attackable = if attacker_is_playable {
             helpers::instance_of(world, candidate) == attacker_instance
                 && super::target::is_auto_attackable(world, attacker_oid, candidate)
@@ -562,17 +533,9 @@ fn sweep_targets(world: &World, attacker_oid: i32, main_target: i32, weapon_id: 
     out
 }
 
-/// `ScheduledTask::AttackHit` — `onHitTimeNotDual` + `onHitTarget`: the swing
-/// lands (or misses).
-/// Java `Creature.abortAttack()` — the swing already in flight never lands.
-///
-/// Java cancels the scheduled hit through its task handle. The port's
-/// scheduler cannot cancel, so this bumps the attacker's swing counter and the
-/// stale hit is dropped when it fires (see `AttackState::swing_seq`). The
-/// observable behaviour is the same: no damage, no hit packet, no aggro.
-///
-/// A creature with no `AttackState` has never swung, so there is nothing to
-/// abort — the miss is not silent, it is vacuous.
+/// Stops a swing that has started, so that it does no damage. A scheduled hit cannot be
+/// cancelled. Instead the number of the swing changes, and the old hit is ignored when its
+/// time comes.
 pub(crate) fn abort_attack(world: &mut World, object_id: i32) {
     if let Some(st) = world.objects.get_component_mut::<AttackState>(&object_id) {
         st.swing_seq = st.swing_seq.wrapping_add(1);
@@ -588,10 +551,7 @@ pub(crate) fn handle_attack_hit(
     crit: bool,
     swing_seq: u64,
 ) {
-    // Java `abortAttack()` cancels the scheduled hit; the port drops it here
-    // instead, because a heap-backed scheduler has no cancel handle. A stale
-    // seq means the swing was aborted after this hit was queued — by a stun,
-    // a paralyze, or anything else that calls `abort_attack`.
+    // The swing was aborted, for example by a stun.
     if world
         .objects
         .get_component::<AttackState>(&attacker)
@@ -599,12 +559,11 @@ pub(crate) fn handle_attack_hit(
     {
         return;
     }
-    // Attacker died mid-swing → EVT_CANCEL (nothing lands).
+    // The attacker died during the swing.
     let attacker_alive = vitals_of(world, attacker).map(|v| !v.dead);
     if attacker_alive != Some(true) {
         return;
     }
-    // Target dead/gone → skipped (Java's per-hit target check).
     if super::target_is_dead(world, target) {
         return;
     }
@@ -614,9 +573,6 @@ pub(crate) fn handle_attack_hit(
         super::ranged::equipped_weapon_type(world, attacker).is_some_and(super::ranged::is_ranged);
     let is_hidden = is_ranged && !can_see(world, attacker, target);
     if miss || is_hidden {
-        // CT_0 `Player.sendDamageMessage(miss)` — `YOU_HAVE_MISSED` to the
-        // attacker — and `Creature.sendDamageMessage`'s target half:
-        // `YOU_HAVE_AVOIDED_S1_S_ATTACK` naming the attacker.
         if let Some(client_id) = helpers::client_for_player(world, attacker) {
             helpers::send_sm_bare_to_client(world, client_id, sm_ids::YOU_HAVE_MISSED);
         }
@@ -640,8 +596,6 @@ pub(crate) fn handle_attack_hit(
         * crate::game_loop::combat::pvp::noble_damage_factor(world, attacker, target))
         as i32;
 
-    // CT_0 `Player.sendDamageMessage`: `CRITICAL_HIT` on a crit, then
-    // `YOU_HIT_FOR_S1_DAMAGE`.
     if let Some(client_id) = helpers::client_for_player(world, attacker) {
         if crit {
             helpers::send_sm_bare_to_client(world, client_id, sm_ids::CRITICAL_HIT);
@@ -668,8 +622,7 @@ pub(crate) fn handle_attack_hit(
         crate::game_loop::items::cursed_weapon::empty_cp_on_hit(world, attacker, target);
     }
 
-    // The auto-attack path is `doAttack` proper: vampiric absorb + reflect ride
-    // along (`skill_magic = None` — there is no skill).
+    // A normal attack can also be reflected and drain HP.
     apply_attack_damage(world, attacker, target, damage as f64, false, None);
 
     // The skills that an augmentation casts on a normal or a critical hit.
@@ -681,7 +634,7 @@ pub(crate) fn handle_attack_hit(
     }
 }
 
-/// How an attacker shows up in the *victim's* damage messages ($c2).
+/// The name of the attacker in the damage messages of the victim.
 pub(crate) fn attacker_display_name(world: &World, attacker: i32) -> SmParam {
     if let Some(p) = world
         .objects

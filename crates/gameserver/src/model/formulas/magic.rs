@@ -1,5 +1,4 @@
-//! The magic path: official C4's spell damage, level resist and spoil chance,
-//! and CT_0's `calcManaDam`, `calcProbability` and `calcMagicAffected`.
+//! Damage, resistance and critical hits of magic, and the chance of a spoil.
 
 /// How much of a damage spell the target resisted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -18,13 +17,12 @@ pub struct MagicDam {
     pub m_atk: f64,
     /// The target's mDef, × its PvP defence stat in PvP.
     pub m_def: f64,
-    /// `skill.getPower(...)`.
     pub power: f64,
     /// `bss ? 4 : sps ? 2 : 1`, applied to mAtk.
     pub shots_mul: f64,
     pub resist: MagicResist,
     pub mcrit: bool,
-    /// `getValue(MAGIC_CRIT_DMG, 1)`.
+    /// Multiplies the damage of a magic critical.
     pub mcrit_dmg: f64,
     /// PvP only: `PVP_MAGICAL_DMG` (or `PVP_PHYS_SKILL_DMG` for a
     /// non-magic skill); 1 otherwise.
@@ -32,11 +30,8 @@ pub struct MagicDam {
     pub attribute: f64,
 }
 
-/// Damage of a spell, as official C4 deals it (`CSkillEffect_i_m_attack`):
-/// `91·√mAtk·power / mDef`, reduced by the level resist, ×4 on a critical.
-///
-/// Differs from CT_0, where the weapon's random spread applies, a shield can
-/// block the spell, and a resisted spell cannot be a critical.
+/// The damage of a spell, as on the official C4 server: `91·√mAtk·power / mDef`. A resisted
+/// spell does less, and a critical one does four times as much.
 pub fn calc_magic_dam(i: &MagicDam) -> f64 {
     let m_atk = i.m_atk * i.shots_mul;
     let unresisted = 91.0 * m_atk.sqrt() * i.power / i.m_def * i.pvp_dmg * i.attribute;
@@ -120,15 +115,13 @@ pub fn spoil_chance_percent(monster_level: i32, skill_magic_level: i32) -> i32 {
     (5 * (20 - level_gap)).max(5)
 }
 
-/// CT_0 `Formulas.calcProbability` — the chance gate on `Confuse`/
-/// `RandomizeHate`/…:
+/// The chance of effects such as Confuse:
 ///
-/// ```java
-/// return Rnd.get(100) < ((((((skill.getMagicLevel() + baseChance) - target.getLevel()) + 30)
-///     - target.getINT()) * calcAttributeBonus(...)) * calcGeneralTraitBonus(...));
+/// ```text
+/// (magic level + base chance - target level + 30 - target INT) · element · trait
 /// ```
 ///
-/// Unclamped: it can go negative (never lands) or above 100.
+/// The result can be below 0 (never) or above 100 (always).
 pub fn calc_probability(
     magic_level: i32,
     base_chance: i32,
@@ -144,17 +137,14 @@ pub fn calc_probability(
     (roll as f64) < threshold
 }
 
-/// CT_0 `Formulas.calcManaDam`:
+/// The MP that a skill burns:
 ///
-/// ```java
-/// mAtk *= bss ? 4 : sps ? 2 : 1;
-/// double damage = (Math.sqrt(mAtk) * power * (mp / 97)) / mDef;
-/// damage *= calcGeneralTraitBonus(...);   // ignoreResistance = false
-/// if (MAGICFAILURES && !calcMagicSuccess(...)) damage /= 2;
-/// if (mcrit) damage *= 3;
+/// ```text
+/// sqrt(mAtk) · power · (target MP / 97) / mDef · trait
 /// ```
 ///
-/// No crit cap (Classic's per-skill `criticalLimit`).
+/// A spiritshot doubles the magic attack, and a blessed one multiplies it by four. A
+/// resisted skill does half, and a critical one three times as much.
 #[allow(clippy::too_many_arguments)]
 pub fn calc_mana_dam(
     m_atk: f64,
@@ -178,22 +168,16 @@ pub fn calc_mana_dam(
     damage
 }
 
-/// `Formulas.calcMagicAffected` — the drain's own landing roll:
+/// Whether a drain works. It compares twice the magic attack with the magic defense and
+/// adds a random part:
 ///
-/// ```java
-/// double defence = (skill.isActive() && skill.hasNegativeEffect()) ? target.getMDef(actor, skill) : 0;
-/// final double attack = 2 * actor.getMAtk() * calcGeneralTraitBonus(actor, target, skill.getTraitType(), false);
-/// double d = (attack - defence) / (attack + defence);
-/// d += 0.5 * Rnd.nextGaussian();
-/// return d > 0;
+/// ```text
+/// (attack - defense) / (attack + defense) + 0.5 · gaussian > 0
 /// ```
-///
-/// (The `DEBUFF_IMMUNITY` refusal for a debuff is the caller's.)
 pub fn calc_magic_affected(m_atk: f64, defence: f64, trait_bonus: f64, gaussian: f64) -> bool {
     let attack = 2.0 * m_atk * trait_bonus;
     let sum = attack + defence;
-    // Java would divide by zero here for a 0-mAtk actor and get NaN, which
-    // compares false; guard explicitly rather than relying on that.
+    // Avoids a division by zero.
     if sum <= 0.0 {
         return false;
     }
@@ -201,39 +185,28 @@ pub fn calc_magic_affected(m_atk: f64, defence: f64, trait_bonus: f64, gaussian:
     d > 0.0
 }
 
-/// The chance of a magic critical before buffs, in per mille: 0.5 % × WIT
-/// bonus as on official C4, with or without a weapon. CT_0 starts from 1 %.
+/// The chance of a magic critical before buffs, in per mille: 0.5 % times the WIT bonus, as
+/// on the official C4 server.
 pub fn base_magic_crit_per_mille(wit_bonus: f64) -> f64 {
     5.0 * wit_bonus
 }
 
-/// CT_0 `Formulas.calcMCrit(mRate)`: `mRate > Rnd.get(1000)`, where `mRate` is
-/// `getMCriticalHit` — the truncated `mCritRate` stat capped at
-/// `MaxMCritRate` (already folded into `CombatStats::m_crit_hit`).
+/// `roll` is from 0 to 999, and the rate is in per mille.
 pub fn calc_magic_crit(m_crit_rate: f64, roll: i32) -> bool {
     m_crit_rate > roll as f64
 }
 
-/// CT_0 `Formulas.calcMagicSuccess` — the percent chance (may fall below 0,
-/// meaning "always fails") that a magic attack is not resisted:
+/// The chance in percent that the target does not resist a spell: `100 - 1.3^(target level
+/// - level) · resistance`. It can fall below 0, which means that the spell always fails.
 ///
-/// ```java
-/// final double lvlModifier = MathUtil.pow(1.3, target.getLevel() - level);
-/// final double resModifier = target.getStat().getValue(Stat.MAGIC_SUCCESS_RES, 1);
-/// final int rate = 100 - Math.round((float) (lvlModifier * resModifier));
-/// ```
-///
-/// `effective_level` is the skill's magic level under
-/// `CalculateMagicSuccessBySkillMagicLevel` when positive, else the
-/// caster's level. (A skill with `power == -1` always succeeds — the
-/// caller's.) No PvP magic-accuracy table and no NPC level penalty (both
-/// Classic).
+/// `effective_level` is the magic level of the skill or the level of the caster, depending
+/// on `CalculateMagicSuccessBySkillMagicLevel`.
 pub fn calc_magic_success_rate(target_level: i32, effective_level: i32, res_modifier: f64) -> i32 {
     let lvl_modifier = 1.3f64.powi(target_level - effective_level);
     100 - java_round_float(lvl_modifier * res_modifier)
 }
 
-/// `Rnd.get(100) < rate` — `roll` is 0-99.
+/// `roll` is from 0 to 99.
 pub fn calc_magic_success(
     target_level: i32,
     effective_level: i32,
@@ -243,10 +216,7 @@ pub fn calc_magic_success(
     roll < calc_magic_success_rate(target_level, effective_level, res_modifier)
 }
 
-/// Java `Math.round(float)`, which is `(int) floor(a + 0.5f)` — *not* Rust's
-/// `f64::round` (half away from zero). The narrowing to `f32` first matters
-/// too: `1.3^n` grows past `f32::MAX` around n = 330, where both languages
-/// saturate the cast to `Integer.MAX_VALUE` / `i32::MAX`.
+/// Rounds halves up, so -2.5 becomes -2. Rust's `f64::round` would give -3.
 fn java_round_float(v: f64) -> i32 {
     ((v as f32) + 0.5f32).floor() as i32
 }

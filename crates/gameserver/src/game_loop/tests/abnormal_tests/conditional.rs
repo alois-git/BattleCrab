@@ -14,7 +14,10 @@ fn lucky_protects_a_newbie_up_to_level_nine() {
 
     set_level(&mut world, CASTER, 9);
     assert!(!is_lucky(&world), "level alone is not enough");
-    let book = world.objects.get_component_mut::<SkillBook>(&CASTER).unwrap();
+    let book = world
+        .objects
+        .get_component_mut::<SkillBook>(&CASTER)
+        .unwrap();
     book.0.insert(LUCKY, 1);
     assert!(is_lucky(&world));
 
@@ -22,10 +25,6 @@ fn lucky_protects_a_newbie_up_to_level_nine() {
     assert!(!is_lucky(&world), "nor is the skill past level 9");
 }
 
-/// The other half of Focus Attack: the buff has to actually *grant* the stat.
-/// Testing the sweep gate against a hand-inserted modifier proves the consumer
-/// and nothing about the grant — which is the same registry-line-without-a-
-/// consumer trap this epic keeps hitting, just pointing the other way.
 #[test]
 fn focus_attack_grants_the_single_target_stat_and_gives_it_back() {
     use crate::model::stats::Stat;
@@ -60,11 +59,8 @@ fn focus_attack_grants_the_single_target_stat_and_gives_it_back() {
     );
 }
 
-/// **`ReduceDropPenalty`** (Residence Death Fortune 610) — the exp you lose on
-/// death is scaled by *what killed you*: a raid, an ordinary monster, or a
-/// playable each read a different stat. Residence Death Fortune grants the
-/// **mob** one at `-12` (×0.88), so dying to a monster costs less while it is
-/// up and dying to a player costs exactly as much as before.
+/// `ReduceDropPenalty` scales the exp lost on death. The skill in this test lowers it by 12
+/// % for deaths by a monster only.
 #[test]
 fn residence_death_fortune_softens_a_mob_death_but_not_a_pvp_one() {
     use crate::model::stats::Stat;
@@ -113,10 +109,8 @@ fn residence_death_fortune_softens_a_mob_death_but_not_a_pvp_one() {
     );
 }
 
-/// **`NightStatModify`** (Shadow Sense 294) — "increases Accuracy by 3 **at
-/// night**". The stat is not a property of the buff but of the *clock*: it has
-/// to appear at dusk and vanish at dawn while the buff sits there unchanged,
-/// which is the half a plain stat grant would get wrong in both directions.
+/// Shadow Sense (294) gives 3 Accuracy at night. The bonus follows the clock while the buff
+/// stays up.
 #[test]
 fn shadow_sense_grants_its_accuracy_only_at_night() {
     use crate::model::stats::Stat;

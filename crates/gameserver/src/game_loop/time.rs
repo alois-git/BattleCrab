@@ -1,5 +1,4 @@
-//! Shared time-unit constants for the 100 ms tick world — previously
-//! re-declared file-locally by two dozen modules.
+//! Units of time and conversions for the game loop.
 
 /// Game-loop ticks per second (the loop runs at [`super::TICK`], 100 ms).
 pub(crate) const TICKS_PER_SECOND: u64 = 10;
@@ -76,10 +75,8 @@ fn zone_offset(_utc_millis: i64) -> i64 {
     TEST_ZONE_OFFSET.get()
 }
 
-/// Schedule `task` to fire `delay_ms` from now at whole-second resolution —
-/// the arming idiom the wall-clock schedulers (siege, manor, lottery,
-/// punishments, auctions, events, cursed weapons) each hand-rolled. A
-/// past-due delay fires on the next timer sweep.
+/// Schedules `task` to run `delay_ms` from now, in whole seconds. A delay in the past runs
+/// with the next tick.
 pub(crate) fn schedule_in_ms(
     world: &mut crate::world::World,
     delay_ms: i64,

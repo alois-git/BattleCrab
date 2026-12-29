@@ -1,6 +1,5 @@
-//! `ai/others/BlackJudge` — the Black Judge (30981), who sells off Death
-//! Penalty levels (CT_0 `DeathPenalty`, skill 5076) for adena scaled by the
-//! player's expertise grade.
+//! The Black Judge (30981) removes levels of Death Penalty (skill 5076) for adena. The
+//! price depends on the player's expertise grade.
 
 use crate::game_loop::combat::death::death_penalty;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -9,7 +8,7 @@ use crate::network::server_packets::sm_ids;
 const BLACK_JUDGE: i32 = 30981;
 /// Adena per level, indexed by expertise level (none, D, C, B, A, S).
 const COSTS: [i64; 6] = [3600, 8640, 25200, 50400, 86400, 144000];
-/// The Expertise skill; its level is `Player.getExpertiseLevel()`.
+/// The level of this skill is the character's grade of expertise.
 const EXPERTISE_SKILL: i32 = 239;
 const ADENA: i32 = 57;
 
@@ -63,12 +62,15 @@ impl QuestScript for BlackJudge {
                     return Some("30981-07.html".into());
                 }
                 ctx.take_items(ADENA, cost);
-                // Java `deathPenalty.setLevel(level - 1)`: the level only —
-                // unlike `decrease()` it leaves skill 5076 as it was until the
-                // next restore (relog).
+                // This changes only the level. The player keeps the old level of skill 5076
+                // until the next login.
                 death_penalty::set_level(ctx.world, ctx.player, current - 1);
                 ctx.send_sm(sm_ids::YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED);
-                crate::game_loop::helpers::send_etc_status_update(ctx.world, ctx.client_id, ctx.player);
+                crate::game_loop::helpers::send_etc_status_update(
+                    ctx.world,
+                    ctx.client_id,
+                    ctx.player,
+                );
                 None
             }
             _ => None,

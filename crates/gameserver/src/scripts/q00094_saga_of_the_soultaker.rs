@@ -1,6 +1,6 @@
-//! Saga of the Soultaker (94) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00094_SagaOfTheSoultaker/Q00094_SagaOfTheSoultaker.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 94: Saga of the Soultaker.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00094_SagaOfTheSoultaker",
         description: "Saga of the Soultaker",
         html_dir: "quests/Q00094_SagaOfTheSoultaker",
-        npc: [30832, 31623, 31279, 31279, 31645, 31646, 31648, 31650, 31654, 31655, 31657, 31279],
-        items: [7080, 7533, 7081, 7509, 7292, 7323, 7354, 7385, 7416, 7447, 7085, 0],
+        npc: [
+            30832, 31623, 31279, 31279, 31645, 31646, 31648, 31650, 31654, 31655, 31657, 31279,
+        ],
+        items: [
+            7080, 7533, 7081, 7509, 7292, 7323, 7354, 7385, 7416, 7447, 7085, 0,
+        ],
         mob: [27257, 27243, 27265],
         guardian: 27215,
         class_id: 95,

@@ -1,32 +1,15 @@
-//! Proves the client's own files survive a lap through the tools.
+//! Checks that the client's files survive decrypting and encrypting without a change.
 //!
 //! ```text
 //! system/  --decrypt-->  <scratch>/  --encrypt-->  system_encrypted/
-//!    |                                                    |
-//!    +----------------------- compare --------------------+
+//!     |                                                    |
+//!     +---------------------- compare ---------------------+
 //! ```
 //!
-//! Nothing is edited in between, so every byte the client shipped should come
-//! back. Anything that does not is either a packer bug or a lossy field, and
-//! this is the cheapest way to find out which before a wrong `.dat` reaches a
-//! running client.
-//!
-//! # Two gates, not one
-//!
-//! The obvious test is "the file hash is unchanged", and for 199 of our 201
-//! files it holds exactly. It cannot be the *only* gate, because the last step
-//! of writing a `.dat` is a zlib stream, and a deflate encoder is free to pick
-//! among equally valid encodings of the same bytes. NCsoft's compressor and
-//! `flate2` agree on almost everything and then part ways on the two largest
-//! files, where a 7 MB plaintext deflates to a stream ~128 bytes shorter than
-//! the client's. Nothing about the data differs — only its framing.
-//!
-//! So a mismatch is not a verdict, it is a question, and the answer is one
-//! decryption away: [`Verdict::Equivalent`] is a file whose *plaintext* is
-//! identical and whose bytes are not, and [`Verdict::Broken`] is a file that
-//! genuinely changed. Only the latter fails a run. Treating every byte
-//! difference as breakage would have this test crying wolf on two files
-//! forever; ignoring bytes entirely would let real corruption through.
+//! A file can come back with other bytes but the same contents, because two zlib encoders
+//! may write different streams for the same data. Our two largest files do. These are
+//! [`Verdict::Equivalent`]. Only a file whose decrypted contents changed is
+//! [`Verdict::Broken`] and fails the run.
 
 use crate::client_files::{self, Observer};
 use crate::{client_dat, dat_schema::SchemaSet};
@@ -100,15 +83,13 @@ pub struct Config<'a> {
     pub system_dir: &'a Path,
     /// Scratch text for the lap. Rebuilt from scratch each run.
     pub decrypted_dir: &'a Path,
-    /// Where the rebuilt `system` lands, for comparison.
+    /// Where the new `system` folder is written, to compare it.
     pub encrypted_dir: &'a Path,
     pub chronicle: Option<&'a str>,
 }
 
-/// Run a full lap and compare what came back with what went in.
-///
-/// `decrypting` and `encrypting` watch the two halves; pass `&mut ()` twice for
-/// a silent run.
+/// Decrypts and encrypts all files and compares the result with the original. `decrypting`
+/// and `encrypting` are told about the progress. Pass `&mut ()` for none.
 pub fn verify(
     set: &mut SchemaSet,
     cfg: &Config,
@@ -292,10 +273,7 @@ mod tests {
         }
     }
 
-    /// A run passes on identical *and* equivalent files, and on nothing else.
-    /// Getting this wrong in either direction is the whole risk: too strict and
-    /// the check cries wolf on every pristine client, too loose and it stops
-    /// being a check at all.
+    /// A run passes if every file is identical or equivalent.
     #[test]
     fn a_run_passes_only_when_every_file_survived() {
         assert!(report_of(vec![Verdict::Identical, Verdict::Equivalent]).passed());

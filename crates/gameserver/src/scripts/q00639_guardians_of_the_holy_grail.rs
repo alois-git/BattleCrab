@@ -1,5 +1,4 @@
-//! Guardians of the Holy Grail (639) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00639_GuardiansOfTheHolyGrail/Q00639_GuardiansOfTheHolyGrail.java`.
+//! Quest 639: Guardians of the Holy Grail.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -13,7 +12,9 @@ const SCRIPTURE: i32 = 8069;
 const WATER_BOTTLE: i32 = 8070;
 const HOLY_WATER_BOTTLE: i32 = 8071;
 // Monsters: the Monastery of Silence.
-const MONSTERS: [i32; 12] = [22122, 22123, 22124, 22125, 22126, 22127, 22128, 22129, 22132, 22133, 22134, 22135];
+const MONSTERS: [i32; 12] = [
+    22122, 22123, 22124, 22125, 22126, 22127, 22128, 22129, 22132, 22133, 22134, 22135,
+];
 const DROP_CHANCE: i32 = 52;
 const MIN_LEVEL: i32 = 73;
 const DROP_RADIUS: i32 = 1500;
@@ -59,7 +60,9 @@ impl QuestScript for Q00639GuardiansOfTheHolyGrail {
         }
         let page = Some(event.to_string());
         match event {
-            "31350-03.htm" | "31350-07.htm" | "32008-02.htm" | "32008-03.htm" | "32008-04.htm" => page,
+            "31350-03.htm" | "31350-07.htm" | "32008-02.htm" | "32008-03.htm" | "32008-04.htm" => {
+                page
+            }
             "31350-04.htm" => {
                 if !ctx.is_created() || ctx.player_level() < MIN_LEVEL {
                     return None;
@@ -129,9 +132,23 @@ impl QuestScript for Q00639GuardiansOfTheHolyGrail {
         ctx.ensure_qs();
         let mut htmltext = ctx.no_quest_html();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "31350-02.htm" } else { "31350-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31350-02.htm"
+                } else {
+                    "31350-01.htm"
+                }
+                .into()
+            }
             state::STARTED => match ctx.npc_id {
-                DOMINIC => htmltext = if ctx.has_quest_items(&[SCRIPTURE]) { "31350-05.htm" } else { "31350-06.htm" }.into(),
+                DOMINIC => {
+                    htmltext = if ctx.has_quest_items(&[SCRIPTURE]) {
+                        "31350-05.htm"
+                    } else {
+                        "31350-06.htm"
+                    }
+                    .into()
+                }
                 GREMORY => match ctx.cond() {
                     1 => htmltext = "32008-01.htm".into(),
                     2 => htmltext = "32008-06.htm".into(),
@@ -157,7 +174,11 @@ impl QuestScript for Q00639GuardiansOfTheHolyGrail {
         let killer = ctx.player;
         for member in ctx.party_or_self() {
             ctx.retarget(member);
-            if ctx.has_qs() && ctx.is_started() && ctx.within_3d_of_npc(member, DROP_RADIUS) && ctx.roll(100) < DROP_CHANCE {
+            if ctx.has_qs()
+                && ctx.is_started()
+                && ctx.within_3d_of_npc(member, DROP_RADIUS)
+                && ctx.roll(100) < DROP_CHANCE
+            {
                 ctx.give_item_randomly(SCRIPTURE, 1, 0, 1.0, true);
             }
         }

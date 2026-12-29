@@ -1,26 +1,19 @@
-//! The client's system-message table, as an editable model.
+//! The client's system messages, ready for editing.
 //!
-//! `SystemMsg*-eu.dat` is what the client prints for every server message —
-//! the text and the colour it appears in. A session owns the whole thing in
-//! memory: opening decrypts and unpacks straight from `system/`, so nothing
-//! has to have been run first and no intermediate file is left behind, and
-//! saving packs and re-encrypts back over the same file. Unpacked, a record
-//! is one line:
+//! `SystemMsg*-eu.dat` holds the text and colour of every message that the server can send.
+//! The file is unpacked from `system/` into memory, and saving packs it back into the same
+//! file. One message is one line of text:
 //!
 //! ```text
 //! msg_begin  0  1  [You have been disconnected...]  2  799BB0FF  1  1  ...  msg_end
 //!            ^id                          ^message     ^colour
 //! ```
 //!
-//! The colour bytes on disk are **blue, green, red, alpha** — not RGB. Java's
-//! reader names the first byte "a", which is misleading twice over. A session
-//! works in RGBA throughout and swaps only at the file boundary, so a colour
-//! typed here is the colour that appears: message 0's `B09B79` is the pale
-//! tan the client uses for ordinary notices.
+//! The file stores a colour as blue, green, red, alpha. Everything here uses RGBA, and the
+//! bytes are swapped only when reading and writing.
 //!
-//! Editing a field in place keeps every other token on the line untouched, so
-//! nothing outside the colour can drift; the file still has to survive
-//! [`dat_pack`]'s verify step before it reaches the client.
+//! An edit changes one field and leaves the rest of the line alone. [`dat_pack`] checks the
+//! file before it is saved.
 
 use crate::dat_schema::{Layout, SchemaSet};
 use crate::{client_dat, dat_pack, dat_text};
@@ -64,17 +57,15 @@ pub struct MsgFile {
     path: PathBuf,
     /// `Lineage2Ver` code it was enciphered with.
     version: String,
-    /// The layout that unpacked it, reused verbatim to pack it again.
+    /// The layout that unpacked the file. Saving uses the same one.
     layout: Layout,
     lines: Vec<String>,
     pub messages: Vec<Message>,
 }
 
 impl MsgFile {
-    /// Decrypt and unpack `name` from the client's `system` directory.
-    ///
-    /// Everything stays in memory: no `system_decrypted` is read or written,
-    /// so an editing session leaves no trace unless it is saved.
+    /// Decrypts and unpacks `name` from the client's `system` folder. Nothing is written
+    /// until the user saves.
     pub fn open(set: &mut SchemaSet, system_dir: &Path, name: &str) -> Result<Self, String> {
         let u = dat_text::unpack(set, system_dir, name, &mut |_| {})?;
         Self::from_text(name, &u.text, u.version, u.layout, u.path)
@@ -158,11 +149,8 @@ impl MsgFile {
         }
     }
 
-    /// Pack and re-encrypt the session over the client file.
-    ///
-    /// The packed bytes are re-read and must reproduce the text they came
-    /// from before anything is written, so a `.dat` the client cannot parse is
-    /// never produced.
+    /// Packs and encrypts the messages into the client's file. The packed bytes are read
+    /// again and compared with the text first, so a broken file is never written.
     pub fn save(&mut self, set: &mut SchemaSet) -> Result<(), String> {
         let text = self.to_text();
         let bytes = dat_pack::pack(&text, &self.layout)?;
@@ -200,11 +188,8 @@ impl MsgFile {
     }
 }
 
-/// Exchange the red and blue bytes of an 8-digit colour.
-///
-/// The dat stores B,G,R,A and everything above works in R,G,B,A; the swap is
-/// its own inverse, so one function serves both directions. Getting this wrong
-/// is invisible in the editor and obvious in game — red comes out blue.
+/// Swaps the red and blue bytes of an 8-digit colour. The file stores B, G, R, A and
+/// everything else uses R, G, B, A. Swapping twice gives the original.
 fn swap_rb(hex: &str) -> String {
     if hex.len() != 8 {
         return hex.to_string();
@@ -314,8 +299,7 @@ mod tests {
         assert!(session("something\telse").is_err());
     }
 
-    /// Edits go back into the same tab positions, leaving every other field
-    /// on the line exactly as it was.
+    /// Only the changed fields of a line are different afterwards.
     #[test]
     fn rendering_back_to_text_touches_only_the_colour() {
         let mut file = open(&tmp());

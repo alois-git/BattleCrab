@@ -3,10 +3,8 @@
 
 use super::*;
 
-/// `ItemSkills` (the `handlers/itemhandlers/ItemSkillsTemplate` port): a
-/// self-targeted potion heals immediately (no cast bar) and consumes one
-/// unit from the stack; a second use inside the skill's reuse window is
-/// blocked and doesn't consume another.
+/// A potion works at once, without a cast bar. A second one during its reuse time is
+/// refused and not used up.
 #[test]
 fn item_skill_potion_heals_and_enforces_reuse() {
     use crate::data::item_data::kinds::{ItemHandler, ItemKind};
@@ -20,8 +18,7 @@ fn item_skill_potion_heals_and_enforces_reuse() {
     world.data.skill_data.insert_for_test(Skill {
         id: 2031,
         name: "Lesser Healing Potion".into(),
-        // Static, like every CT_0 potion (`<isMagic>2</isMagic>`): `Heal`
-        // adds no `sqrt(mAtk)` term to a static skill.
+        // Potions are static skills, so `Heal` does not add the M.Atk of the player.
         magic_type: 2,
         effect_point: 100,
         reuse_delay: 6000,
@@ -118,14 +115,8 @@ fn item_skill_potion_heals_and_enforces_reuse() {
     assert_eq!(potion.count, 1, "reuse blocks a second consume");
 }
 
-/// `ItemSkillsTemplate` only fires an item's skills instantly on the
-/// `triggerCast` branch (`withoutAction`, or the item's `immediate_effect`/
-/// `ex_immediate_effect`); everything else goes through `useMagic` and gets a
-/// real cast bar. This models the Scroll of Escape (item 736 → skill 2013,
-/// `hitTime` 20000, `SKILL_REDUCE`, no `immediate_effect`): using it must
-/// *start a 20 s cast* rather than teleport on the spot, and the scroll is
-/// spent up front because the start of the cast takes the skill's
-/// `itemConsumeId`.
+/// Only an item with an immediate effect works at once. A Scroll of Escape starts a cast of
+/// 20 s, and the scroll is used up at the start.
 #[test]
 fn non_immediate_item_skill_casts_instead_of_firing_instantly() {
     use crate::data::item_data::kinds::{ItemHandler, ItemKind};
@@ -141,7 +132,7 @@ fn non_immediate_item_skill_casts_instead_of_firing_instantly() {
         id: 2013,
         name: "Scroll of Escape".into(),
         magic_type: 2,
-        // static: hitTime used verbatim
+        // The casting speed does not change the time of a static skill.
         magic_level: 0,
         hit_time: 20_000,
         item_consume_id: 9909,
@@ -249,10 +240,7 @@ fn non_immediate_item_skill_casts_instead_of_firing_instantly() {
 // Row 11 — the augment window's confirm steps (ex 0x26 / 0x28 / 0x3F)
 // ---------------------------------------------------------------------------
 
-/// `handlers/itemhandlers/Book` — a readable book opens
-/// `data/html/help/<itemId>.htm` and is **not** consumed. 31 of the 50 book
-/// items on this dist are sold in shops; before this they were eaten in
-/// silence.
+/// A book opens `data/html/help/<itemId>.htm` and is not used up.
 #[test]
 fn a_book_opens_its_help_page_and_survives() {
     let (mut world, ..) = test_world();

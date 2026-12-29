@@ -1,11 +1,12 @@
-//! An Arrogant Search (348) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00348_AnArrogantSearch/Q00348_AnArrogantSearch.java`.
+//! Quest 348: An Arrogant Search.
 //!
-//! Hanellin's three letters lead to the three holy arks and their relics
-//! (memo 5–8), then the white fabric soaked in the Platinum tribe's or the
-//! angels' blood (memo 9–19). Memo state ex 1 packs the progress: the tens,
-//! hundreds and thousands digits track the three arks; later it counts the
-//! soaking points, and in memo 18 its low bits record the three deliveries.
+//! Hanellin's three letters lead to the three holy arks and their relics (memo 5 to 8).
+//! Then the white fabric must be soaked in the blood of the Platinum tribe or of the angels
+//! (memo 9 to 19).
+//!
+//! Memo state ex 1 packs the progress. The tens, hundreds and thousands digits first track
+//! the three arks. Later the value counts the soaking points, and at memo 18 its low bits
+//! record the three deliveries.
 
 use std::sync::atomic::{AtomicI32, Ordering};
 
@@ -50,11 +51,13 @@ const ANTIDOTE: i32 = 1831;
 const HEALING_POTION: i32 = 1061;
 const MIN_LEVEL: i32 = 60;
 const GUARDIAN_DESPAWN_MS: u64 = 600_000;
-/// `member.isInsideRadius3D(npc, 1500)` of the fabric soaking.
+/// How near a party member must be to the soaking of the fabric.
 const FABRIC_RANGE: f64 = 1500.0;
 
 const DAGGER_CLASSES: [i32; 6] = [8, 23, 36, 93, 101, 108];
-const SWORD_CLASSES: [i32; 16] = [5, 6, 17, 20, 21, 33, 34, 43, 90, 91, 98, 99, 100, 106, 107, 112];
+const SWORD_CLASSES: [i32; 16] = [
+    5, 6, 17, 20, 21, 33, 34, 43, 90, 91, 98, 99, 100, 106, 107, 112,
+];
 const BOW_CLASSES: [i32; 6] = [9, 24, 37, 92, 102, 109];
 const AXE_CLASSES: [i32; 6] = [2, 16, 30, 88, 97, 105];
 const LANCE_CLASSES: [i32; 6] = [3, 55, 57, 89, 117, 118];
@@ -62,8 +65,8 @@ const STAFF_CLASSES: [i32; 6] = [12, 27, 51, 94, 103, 115];
 const KNIFE_CLASSES: [i32; 4] = [13, 40, 95, 110];
 const SUMMONER_CLASSES: [i32; 4] = [28, 41, 104, 111];
 
-/// Java `_elberoth`, `_shadowFang`, `_angelKiller` (object id, 0 = null):
-/// one guardian of each at a time, shared by every player.
+/// The object ids of the three guardians, 0 for none. There is one of each at a time for
+/// all players.
 static ELBEROTH: AtomicI32 = AtomicI32::new(0);
 static SHADOW_FANG: AtomicI32 = AtomicI32::new(0);
 static ANGEL_KILLER_OID: AtomicI32 = AtomicI32::new(0);
@@ -118,7 +121,11 @@ fn open_ark(ctx: &mut QuestCtx, key: i32, relic: i32, progress: i32, page: &str)
 }
 
 fn give_angel_fabric(ctx: &mut QuestCtx) -> String {
-    let count = if ctx.has_quest_items(&[BLOODED_FABRIC]) { 9 } else { 10 };
+    let count = if ctx.has_quest_items(&[BLOODED_FABRIC]) {
+        9
+    } else {
+        10
+    };
     ctx.give_items(WHITE_FABRIC, count);
     ctx.set_memo_state(17);
     ctx.set_memo_state_ex(1, 0);
@@ -173,7 +180,10 @@ fn give_class_reward(ctx: &mut QuestCtx) {
     let high_level = level >= 69;
     let rewards: Vec<(i32, i64)> = if DAGGER_CLASSES.contains(&class_id) {
         // Demon Dagger Edge / Kris Edge, Cokes / Synthetic Cokes
-        vec![(if high_level { 4119 } else { 4109 }, 1), (if high_level { 1879 } else { 1888 }, 2)]
+        vec![
+            (if high_level { 4119 } else { 4109 }, 1),
+            (if high_level { 1879 } else { 1888 }, 2),
+        ]
     } else if class_id == 48 || class_id == 114 {
         if high_level {
             vec![(4120, 1), (1874, 2)] // Bellion Cestus Edge, Oriharukon Ore
@@ -182,7 +192,10 @@ fn give_class_reward(ctx: &mut QuestCtx) {
         }
     } else if SWORD_CLASSES.contains(&class_id) {
         // Sword of Damascus Blade / Keshanberk Blade, Oriharukon Ore / Synthetic Cokes
-        vec![(if high_level { 4114 } else { 4107 }, 1), (if high_level { 1874 } else { 1888 }, 2)]
+        vec![
+            (if high_level { 4114 } else { 4107 }, 1),
+            (if high_level { 1874 } else { 1888 }, 2),
+        ]
     } else if BOW_CLASSES.contains(&class_id) {
         if high_level {
             vec![(4121, 1), (1881, 9)] // Bow of Peril Shaft, Coarse Bone Powder
@@ -268,7 +281,12 @@ impl Q00348AnArrogantSearch {
                 if !ctx.has_quest_items(&[WHITE_FABRIC]) {
                     return None;
                 }
-                ["30864-32.htm", "30864-35.htm", "30864-38.htm", "30864-39.htm"][(memo_state - 10) as usize]
+                [
+                    "30864-32.htm",
+                    "30864-35.htm",
+                    "30864-38.htm",
+                    "30864-39.htm",
+                ][(memo_state - 10) as usize]
             }
             14 => {
                 give_class_reward(ctx);
@@ -299,7 +317,10 @@ impl Q00348AnArrogantSearch {
 
     /// A guardian of the second or third ark dies: its killer gets the key.
     fn drop_ark_key(ctx: &mut QuestCtx, unit: i32, key: i32, relic: i32, message: &str) {
-        if !ctx.has_qs() || !ctx.is_started() || ctx.memo_state() >= 8 || ctx.has_at_least_one_quest_item(&[key, relic])
+        if !ctx.has_qs()
+            || !ctx.is_started()
+            || ctx.memo_state() >= 8
+            || ctx.has_at_least_one_quest_item(&[key, relic])
         {
             return;
         }
@@ -316,7 +337,9 @@ impl Q00348AnArrogantSearch {
     /// The Platinum tribe's blood soaks a white fabric of memo 12 (sold back
     /// to Hanellin, the quest ends) or memo 13 (the class reward).
     fn soak_white_fabric(ctx: &mut QuestCtx, points: i32) {
-        let Some(member) = ctx.random_party_member_memo_holding(&[12, 13], WHITE_FABRIC, FABRIC_RANGE) else {
+        let Some(member) =
+            ctx.random_party_member_memo_holding(&[12, 13], WHITE_FABRIC, FABRIC_RANGE)
+        else {
             return;
         };
         ctx.retarget(member);
@@ -375,11 +398,21 @@ impl QuestScript for Q00348AnArrogantSearch {
     }
 
     fn spawn_npcs(&self) -> &[i32] {
-        &[ARK_GUARDIAN_ELBEROTH, ARK_GUARDIAN_SHADOW_FANG, ANGEL_KILLER]
+        &[
+            ARK_GUARDIAN_ELBEROTH,
+            ARK_GUARDIAN_SHADOW_FANG,
+            ANGEL_KILLER,
+        ]
     }
 
     fn attack_npcs(&self) -> &[i32] {
-        &[ARK_GUARDIAN_ELBEROTH, ARK_GUARDIAN_SHADOW_FANG, ANGEL_KILLER, PLATINUM_TRIBE_SHAMAN, PLATINUM_TRIBE_OVERLORD]
+        &[
+            ARK_GUARDIAN_ELBEROTH,
+            ARK_GUARDIAN_SHADOW_FANG,
+            ANGEL_KILLER,
+            PLATINUM_TRIBE_SHAMAN,
+            PLATINUM_TRIBE_OVERLORD,
+        ]
     }
 
     fn kill_npcs(&self) -> &[i32] {
@@ -429,7 +462,8 @@ impl QuestScript for Q00348AnArrogantSearch {
             }
             "30864-09.htm" => {
                 let ok = started
-                    && (ctx.is_memo_state(2) || (ctx.is_memo_state(1) && ctx.has_quest_items(&[TITAN_POWERSTONE])));
+                    && (ctx.is_memo_state(2)
+                        || (ctx.is_memo_state(1) && ctx.has_quest_items(&[TITAN_POWERSTONE])));
                 if ok {
                     ctx.set_memo_state(4);
                     ctx.set_memo_state_ex(1, 0);
@@ -443,8 +477,8 @@ impl QuestScript for Q00348AnArrogantSearch {
                 }
                 false
             }
-            "30864-21.htm" | "30864-22.htm" | "30864-23.htm" | "30864-32.htm" | "30144-02.htm" | "30645-02.htm"
-            | "31001-02.htm" => started,
+            "30864-21.htm" | "30864-22.htm" | "30864-23.htm" | "30864-32.htm" | "30144-02.htm"
+            | "30645-02.htm" | "31001-02.htm" => started,
             "30864-33.htm" => {
                 let ok = started && ctx.is_memo_state(10) && ctx.has_quest_items(&[WHITE_FABRIC]);
                 if ok {
@@ -501,7 +535,8 @@ impl QuestScript for Q00348AnArrogantSearch {
                 started
             }
             "30864-58.htm" => {
-                let ok = started && ctx.is_memo_state(17) && ctx.quest_items_count(BLOODED_FABRIC) >= 10;
+                let ok =
+                    started && ctx.is_memo_state(17) && ctx.quest_items_count(BLOODED_FABRIC) >= 10;
                 if ok {
                     ctx.set_memo_state(18);
                     ctx.set_cond(27, true);
@@ -521,7 +556,14 @@ impl QuestScript for Q00348AnArrogantSearch {
         let npc_id = ctx.npc_id;
         if ctx.is_created() {
             if npc_id == HANELLIN {
-                return Some(if ctx.player_level() < MIN_LEVEL { "30864-01.htm" } else { "30864-02.htm" }.into());
+                return Some(
+                    if ctx.player_level() < MIN_LEVEL {
+                        "30864-01.htm"
+                    } else {
+                        "30864-02.htm"
+                    }
+                    .into(),
+                );
             }
             return Some(ctx.no_quest_html());
         }
@@ -535,7 +577,10 @@ impl QuestScript for Q00348AnArrogantSearch {
                     ctx.set_memo_state_ex(1, ex + 10);
                     ctx.add_radar(-2908, 44128, -2712);
                     Some("30144-01.htm".into())
-                } else if memo_state < 8 && ark_progress(ex, 10) == 1 && !ctx.has_quest_items(&[FIRST_KEY_OF_ARK]) {
+                } else if memo_state < 8
+                    && ark_progress(ex, 10) == 1
+                    && !ctx.has_quest_items(&[FIRST_KEY_OF_ARK])
+                {
                     ctx.add_radar(-2908, 44128, -2712);
                     Some("30144-03.htm".into())
                 } else if ctx.has_quest_items(&[FIRST_KEY_OF_ARK]) {
@@ -569,10 +614,22 @@ impl QuestScript for Q00348AnArrogantSearch {
             }
             HOLY_ARK_OF_SECRECY_1 => {
                 if ctx.has_quest_items(&[FIRST_KEY_OF_ARK]) {
-                    Some(open_ark(ctx, FIRST_KEY_OF_ARK, BLOOD_OF_SAINT, 20, "30977-02.htm"))
-                } else if memo_state <= 8 && ark_progress(ex, 10) == 0 && ctx.has_quest_items(&[BLOOD_OF_SAINT]) {
+                    Some(open_ark(
+                        ctx,
+                        FIRST_KEY_OF_ARK,
+                        BLOOD_OF_SAINT,
+                        20,
+                        "30977-02.htm",
+                    ))
+                } else if memo_state <= 8
+                    && ark_progress(ex, 10) == 0
+                    && ctx.has_quest_items(&[BLOOD_OF_SAINT])
+                {
                     Some("30977-03.htm".into())
-                } else if memo_state < 8 && ark_progress(ex, 10) == 1 && !ctx.has_quest_items(&[BLOOD_OF_SAINT]) {
+                } else if memo_state < 8
+                    && ark_progress(ex, 10) == 1
+                    && !ctx.has_quest_items(&[BLOOD_OF_SAINT])
+                {
                     Some("30977-04.htm".into())
                 } else {
                     None
@@ -584,7 +641,10 @@ impl QuestScript for Q00348AnArrogantSearch {
                     ctx.set_memo_state_ex(1, ex + 100);
                     ctx.add_radar(181472, 7158, -2725);
                     Some("31001-01.htm".into())
-                } else if memo_state < 8 && ark_progress(ex, 100) == 1 && !ctx.has_quest_items(&[SECOND_KEY_OF_ARK]) {
+                } else if memo_state < 8
+                    && ark_progress(ex, 100) == 1
+                    && !ctx.has_quest_items(&[SECOND_KEY_OF_ARK])
+                {
                     ctx.add_radar(181472, 7158, -2725);
                     Some("31001-03.htm".into())
                 } else if ctx.has_quest_items(&[SECOND_KEY_OF_ARK]) {
@@ -597,12 +657,24 @@ impl QuestScript for Q00348AnArrogantSearch {
                 }
             }
             HOLY_ARK_OF_SECRECY_2 => {
-                if memo_state < 8 && ark_progress(ex, 100) == 1 && !ctx.has_quest_items(&[SECOND_KEY_OF_ARK]) {
+                if memo_state < 8
+                    && ark_progress(ex, 100) == 1
+                    && !ctx.has_quest_items(&[SECOND_KEY_OF_ARK])
+                {
                     spawn_guardian(ctx, &ELBEROTH, ARK_GUARDIAN_ELBEROTH);
                     Some("30978-01.htm".into())
                 } else if ctx.has_quest_items(&[SECOND_KEY_OF_ARK]) {
-                    Some(open_ark(ctx, SECOND_KEY_OF_ARK, BOOK_OF_SAINT, 200, "30978-02.htm"))
-                } else if memo_state <= 8 && ark_progress(ex, 100) == 0 && ctx.has_quest_items(&[BOOK_OF_SAINT]) {
+                    Some(open_ark(
+                        ctx,
+                        SECOND_KEY_OF_ARK,
+                        BOOK_OF_SAINT,
+                        200,
+                        "30978-02.htm",
+                    ))
+                } else if memo_state <= 8
+                    && ark_progress(ex, 100) == 0
+                    && ctx.has_quest_items(&[BOOK_OF_SAINT])
+                {
                     Some("30978-03.htm".into())
                 } else {
                     None
@@ -614,7 +686,10 @@ impl QuestScript for Q00348AnArrogantSearch {
                     ctx.set_memo_state_ex(1, ex + 1000);
                     ctx.add_radar(50693, 158674, 376);
                     Some("30645-01.htm".into())
-                } else if memo_state < 8 && ark_progress(ex, 1000) == 1 && !ctx.has_quest_items(&[THIRD_KEY_OF_ARK]) {
+                } else if memo_state < 8
+                    && ark_progress(ex, 1000) == 1
+                    && !ctx.has_quest_items(&[THIRD_KEY_OF_ARK])
+                {
                     ctx.add_radar(50693, 158674, 376);
                     Some("30645-03.htm".into())
                 } else if ctx.has_quest_items(&[THIRD_KEY_OF_ARK]) {
@@ -627,12 +702,24 @@ impl QuestScript for Q00348AnArrogantSearch {
                 }
             }
             HOLY_ARK_OF_SECRECY_3 => {
-                if memo_state < 8 && ark_progress(ex, 1000) == 1 && !ctx.has_quest_items(&[THIRD_KEY_OF_ARK]) {
+                if memo_state < 8
+                    && ark_progress(ex, 1000) == 1
+                    && !ctx.has_quest_items(&[THIRD_KEY_OF_ARK])
+                {
                     spawn_guardian(ctx, &SHADOW_FANG, ARK_GUARDIAN_SHADOW_FANG);
                     Some("30979-01.htm".into())
                 } else if ctx.has_quest_items(&[THIRD_KEY_OF_ARK]) {
-                    Some(open_ark(ctx, THIRD_KEY_OF_ARK, BOUGH_OF_SAINT, 2000, "30979-02.htm"))
-                } else if memo_state <= 8 && ark_progress(ex, 1000) == 0 && ctx.has_quest_items(&[BOUGH_OF_SAINT]) {
+                    Some(open_ark(
+                        ctx,
+                        THIRD_KEY_OF_ARK,
+                        BOUGH_OF_SAINT,
+                        2000,
+                        "30979-02.htm",
+                    ))
+                } else if memo_state <= 8
+                    && ark_progress(ex, 1000) == 0
+                    && ctx.has_quest_items(&[BOUGH_OF_SAINT])
+                {
                     Some("30979-03.htm".into())
                 } else {
                     None
@@ -648,7 +735,9 @@ impl QuestScript for Q00348AnArrogantSearch {
 
     fn on_spawn(&self, ctx: &mut QuestCtx) {
         match ctx.npc_id {
-            ARK_GUARDIAN_ELBEROTH => ctx.npc_say_text("That doesn't belong to you. Don't touch it!"),
+            ARK_GUARDIAN_ELBEROTH => {
+                ctx.npc_say_text("That doesn't belong to you. Don't touch it!")
+            }
             ARK_GUARDIAN_SHADOW_FANG => ctx.npc_say_text("Get out of my sight, you infidels!"),
             ANGEL_KILLER => ctx.npc_say_text("I have the key. Why don't you come and take it?"),
             _ => {}
@@ -672,7 +761,9 @@ impl QuestScript for Q00348AnArrogantSearch {
                     return;
                 }
                 const KEY_TAUNT: &str = "We don't have any further business to discuss... Have you searched the corpse for the key?";
-                if ctx.has_at_least_one_quest_item(&[FIRST_KEY_OF_ARK, BLOOD_OF_SAINT]) || ctx.memo_state() >= 8 {
+                if ctx.has_at_least_one_quest_item(&[FIRST_KEY_OF_ARK, BLOOD_OF_SAINT])
+                    || ctx.memo_state() >= 8
+                {
                     ctx.npc_say_text(KEY_TAUNT);
                     return;
                 }
@@ -684,7 +775,9 @@ impl QuestScript for Q00348AnArrogantSearch {
                 } else if progress == 1 && ctx.npc_current_hp(npc) < ctx.npc_max_hp(npc) * 0.3 {
                     ctx.set_memo_state_ex(1, ex + 10);
                     ctx.add_radar(-2908, 44128, -2712);
-                    ctx.npc_say_text("Ha, that was fun! If you wish to find the key, search the corpse.");
+                    ctx.npc_say_text(
+                        "Ha, that was fun! If you wish to find the key, search the corpse.",
+                    );
                     ctx.delete_npc();
                     ANGEL_KILLER_OID.store(0, Ordering::Relaxed);
                 }
@@ -710,7 +803,13 @@ impl QuestScript for Q00348AnArrogantSearch {
             }
             ARK_GUARDIAN_ELBEROTH => {
                 ELBEROTH.store(0, Ordering::Relaxed);
-                Self::drop_ark_key(ctx, 100, SECOND_KEY_OF_ARK, BOOK_OF_SAINT, "You fools will get what's coming to you!");
+                Self::drop_ark_key(
+                    ctx,
+                    100,
+                    SECOND_KEY_OF_ARK,
+                    BOOK_OF_SAINT,
+                    "You fools will get what's coming to you!",
+                );
             }
             ARK_GUARDIAN_SHADOW_FANG => {
                 SHADOW_FANG.store(0, Ordering::Relaxed);
@@ -726,13 +825,15 @@ impl QuestScript for Q00348AnArrogantSearch {
             PLATINUM_TRIBE_OVERLORD => Self::soak_white_fabric(ctx, 700),
             _ => {
                 // The angels soak the fabrics of memo 17.
-                let Some(member) = ctx.random_party_member_memo_holding(&[17], WHITE_FABRIC, FABRIC_RANGE) else {
+                let Some(member) =
+                    ctx.random_party_member_memo_holding(&[17], WHITE_FABRIC, FABRIC_RANGE)
+                else {
                     return;
                 };
                 ctx.retarget(member);
                 let value = ctx.memo_state_ex(1) + ctx.roll(100) + 100;
                 ctx.set_memo_state_ex(1, value);
-                // Java adds `value` to the ex it just set to `value`.
+                // The value counts twice here, as in the original script.
                 if value + value > 750 {
                     ctx.take_items(WHITE_FABRIC, 1);
                     ctx.give_items(BLOODED_FABRIC, 1);

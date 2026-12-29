@@ -1,9 +1,5 @@
-//! `TwoHandedBluntBonus` / `TwoHandedSwordBonus` (G19).
-//!
-//! Rage 94, Frenzy 176 and Two-handed Weapon Mastery 293 grant extra pAtk and
-//! accuracy — but **only** while a matching *two-handed* weapon is equipped.
-//! Both conditions are separate axes: a one-handed mace fails the slot test
-//! even though it passes the weapon-type one.
+//! Rage (94), Frenzy (176) and Two-handed Weapon Mastery (293) give P. Atk. and accuracy
+//! only with a two-handed sword or blunt weapon.
 
 use crate::model::skill::effects::SkillEffect;
 use crate::model::stats::Stat;
@@ -32,14 +28,9 @@ fn conditioned(
 // Parsing
 // ---------------------------------------------------------------------------
 
-/// All three carriers produce two-handed-conditioned modifiers: Rage 94,
-/// Frenzy 176 and Two-handed Weapon Mastery 293 grant pAtk and accuracy (CT_0
-/// `stats/skills/`).
 #[test]
 fn the_three_carriers_produce_two_handed_modifiers() {
     let skills = super::dist::skills_owned();
-    // Level 2 (CT_0 Rage 94 also grants at level 1 — see
-    // `rage_grants_its_two_handed_bonus_from_level_one`).
     for id in [94, 176, 293] {
         let got = conditioned(&skills, id, 2);
         assert!(
@@ -55,7 +46,6 @@ fn the_three_carriers_produce_two_handed_modifiers() {
             "skill {id} grants pAtk: {got:?}"
         );
     }
-    // All three add accuracy on top in CT_0 (Classic's Rage did not).
     for id in [94, 176, 293] {
         assert!(
             conditioned(&skills, id, 2)
@@ -66,11 +56,6 @@ fn the_three_carriers_produce_two_handed_modifiers() {
     }
 }
 
-/// Rage 94 grants its two-handed bonus from level 1 in CT_0 Interlude
-/// (`stats/skills/00000-00099.xml`: `pAtkAmount` 7 PER and `pAccuracyAmount`
-/// 2 DIFF at level 1; the Classic datapack wrote `pAtkAmount = 0` there and
-/// no accuracy). A zero-amount modifier would still be dropped rather than
-/// stored, so level 1 carrying both is proof the amounts were read.
 #[test]
 fn rage_grants_its_two_handed_bonus_from_level_one() {
     let skills = super::dist::skills_owned();
@@ -85,9 +70,6 @@ fn rage_grants_its_two_handed_bonus_from_level_one() {
     );
 }
 
-/// Rage 94 and Frenzy 176 carry **both** the Blunt and the Sword variant, so
-/// they cover either two-hander. (This is what made the naive per-effect
-/// cluster count read 5 when only 3 distinct skills are involved.)
 #[test]
 fn rage_and_frenzy_cover_both_weapon_families() {
     let skills = super::dist::skills_owned();
@@ -135,16 +117,12 @@ fn the_weapon_and_slot_conditions_are_separate_axes() {
 // The slot condition
 // ---------------------------------------------------------------------------
 
-/// `two_handed_weapon_equipped` reads the weapon template's `bodypart`, so a
-/// one-handed weapon fails even with an empty off-hand — inferring "two-handed"
-/// from an empty left hand would wrongly match an unarmed or shield-less
-/// one-hander.
+/// A weapon counts as two-handed by its own slot, not because the left hand is empty.
 #[test]
 fn the_slot_condition_reads_the_weapon_bodypart() {
     let items = super::dist::items();
 
-    // A two-handed weapon really is marked `lrhand` in the datapack, and a
-    // one-handed one is not — the premise the condition rests on.
+    // In the item data, two-handed weapons have the slot `lrhand`.
     let first_in_slot =
         |slot: i32| (1..=1000).find(|&id| items.get(id).is_some_and(|t| t.body_part == slot));
     let two_handed = first_in_slot(crate::data::item_data::SLOT_LR_HAND);
@@ -157,8 +135,6 @@ fn the_slot_condition_reads_the_weapon_bodypart() {
     assert_ne!(two_handed, one_handed);
 }
 
-/// A bonus that is *not* two-handed-gated is unaffected by the new axis — the
-/// vast majority of the datapack, and the case that must not regress.
 #[test]
 fn an_unconditioned_modifier_is_not_two_handed_gated() {
     let skills = super::dist::skills_owned();

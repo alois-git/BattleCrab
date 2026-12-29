@@ -1,5 +1,4 @@
-//! Test of the Maestro (231) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00231_TestOfTheMaestro/Q00231_TestOfTheMaestro.java`.
+//! Quest 231: Test of the Maestro.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -79,7 +78,9 @@ impl QuestScript for Q00231TestOfTheMaestro {
         &[LOCKIRIN]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[LOCKIRIN, SPIRON, BALANKI, KEEF, FILAUR, ARIN, TOMA, CROTO, DUBABAH, LORAIN]
+        &[
+            LOCKIRIN, SPIRON, BALANKI, KEEF, FILAUR, ARIN, TOMA, CROTO, DUBABAH, LORAIN,
+        ]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[GIANT_MIST_LEECH, STINGER_WASP, MARSH_SPIDER, EVIL_EYE_LORD]
@@ -159,7 +160,11 @@ impl QuestScript for Q00231TestOfTheMaestro {
         }
         if name == "spawn_bugbears" {
             let player = ctx.player;
-            for (x, y, z) in [(140333, -194153, -3138), (140395, -194147, -3146), (140304, -194082, -3157)] {
+            for (x, y, z) in [
+                (140333, -194153, -3138),
+                (140395, -194147, -3146),
+                (140304, -194082, -3157),
+            ] {
                 if let Some(bugbear) = ctx.add_spawn(KING_BUGBEAR, x, y, z, 0, false, 200_000) {
                     ctx.npc_attack(bugbear, player);
                 }
@@ -323,7 +328,9 @@ impl QuestScript for Q00231TestOfTheMaestro {
             STINGER_WASP => ingredient(ctx, STINGER_WASP_NEEDLE),
             MARSH_SPIDER => ingredient(ctx, MARSH_SPIDER_WEB),
             EVIL_EYE_LORD => {
-                if ctx.has_quest_items(&[PAINT_OF_KAMURU]) && !ctx.has_quest_items(&[NECKLACE_OF_KAMURU]) {
+                if ctx.has_quest_items(&[PAINT_OF_KAMURU])
+                    && !ctx.has_quest_items(&[NECKLACE_OF_KAMURU])
+                {
                     ctx.give_items(NECKLACE_OF_KAMURU, 1);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                 }

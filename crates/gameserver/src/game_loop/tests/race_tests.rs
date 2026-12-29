@@ -210,7 +210,7 @@ fn the_first_mounted_racer_at_the_finish_wins() {
         .filter(|&id| count_of_item(&dion.world, RACER, id) > 0)
         .collect();
     assert_eq!(won.len(), 1, "one reward");
-    assert_ne!(won[0], 1538, "CT_0 never gives the last reward");
+    assert_ne!(won[0], 1538, "never gives the last reward");
     assert!(!dion.world.race.is_active);
     assert!(!is_mounted(&dion.world, RACER));
     assert!(is_near(&dion.world, RACER, (START_PLACE.0, START_PLACE.1)));

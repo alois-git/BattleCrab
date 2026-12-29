@@ -1,18 +1,11 @@
-//! `AdminAdmin` — the `//admin` GM menu. Port of `AdminAdmin.showMainPage`:
-//! `admin_admin` / `admin_admin1..7` open the admin HTML panels. The panels'
-//! buttons fire `bypass admin_…`, which the `admin_` bypass path routes back
-//! through [`use_admin_command`](super::use_admin_command) into the ordinary
-//! handlers — so the menu drives the same commands the `//` bar does.
+//! The menu of the GMs, `//admin`. Its buttons send the same commands that a GM can type.
 
 use crate::game_loop::helpers::send_item_html;
 use crate::world::World;
 
-/// `AdminAdmin.showMainPage`: `mode = parseInt(command.substring(11))` (the
-/// digit after `admin_admin`), switch 1..7 → menu page, default `main`.
+/// `//admin` and `admin_admin1` to `admin_admin7`: opens one of the menus.
 pub(super) fn admin_admin(world: &mut World, client_id: u32, command: &str) {
-    // `command.substring(11)` — "admin_admin" is exactly 11 chars, so this is
-    // the trailing digit ("" for the bare `admin_admin`, which falls through to
-    // `main`, matching Java's parseInt-throws → mode 0 default).
+    // "admin_admin" has 11 characters. The number behind it chooses the page.
     let filename = match command.get(11..).and_then(|s| s.trim().parse::<i32>().ok()) {
         Some(1) => "main",
         Some(2) => "game",
@@ -26,17 +19,13 @@ pub(super) fn admin_admin(world: &mut World, client_id: u32, command: &str) {
     show_admin_html(world, client_id, &format!("{filename}_menu.htm"));
 }
 
-/// Java `AdminHtml.showAdminHtml`: serve `data/html/admin/<path>` through a
-/// `NpcHtmlMessage(0, 1)` (not NPC-scoped; item id 1 keeps the window open
-/// when its bypass buttons are clicked, so the GM menu stays up across
-/// commands that send no html back). A missing file shows the retail "text is
-/// missing" placeholder rather than nothing.
+/// Shows a page from `data/html/admin/`. The item id 1 in the packet keeps the window open
+/// when a button is clicked.
 pub(super) fn show_admin_html(world: &World, client_id: u32, path: &str) {
     show_admin_html_replace(world, client_id, path, &[]);
 }
 
-/// As [`show_admin_html`] but substitutes `%token%` placeholders first (Java
-/// `NpcHtmlMessage.replace`). Each `(token, value)` replaces every `%token%`.
+/// Like [`show_admin_html`], but every `%token%` is replaced by its value first.
 pub(super) fn show_admin_html_replace(
     world: &World,
     client_id: u32,
@@ -54,9 +43,7 @@ pub(super) fn show_admin_html_replace(
     send_item_html(world, client_id, 0, 1, &content);
 }
 
-/// Send fully-built admin HTML through the same `NpcHtmlMessage(0, 1)` channel
-/// as [`show_admin_html`], for the dynamically-generated listings (spawn-by-level,
-/// npc-by-letter) that Java assembles in a `StringBuilder` rather than a file.
+/// Shows a page that was made by the code and not read from a file.
 pub(super) fn send_admin_html_content(world: &World, client_id: u32, html: &str) {
     send_item_html(world, client_id, 0, 1, html);
 }

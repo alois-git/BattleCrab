@@ -77,7 +77,7 @@ fn a_long_period_ends_on_the_next_monday_evening() {
     assert_eq!(
         seven_signs::next_period_change_ms(competition, MONDAY_MS + 3 * DAY_MS + 30_000),
         monday_evening + 7 * DAY_MS + 30_000,
-        "the seconds carry over, as Java only sets the hour and minute"
+        "the seconds carry over"
     );
 }
 
@@ -274,7 +274,7 @@ fn the_victor_of_war_raises_max_cp_and_leaves_with_the_period() {
 }
 
 #[test]
-fn with_strife_unclaimed_every_member_is_vanquished_as_in_ct0() {
+fn with_strife_unclaimed_nobody_gets_a_skill() {
     let (mut world, _db, _a, _b) = two_sides();
     world
         .seven_signs
@@ -282,8 +282,7 @@ fn with_strife_unclaimed_every_member_is_vanquished_as_in_ct0() {
         .insert(DAWN_PLAYER, signed(Cabal::Dawn, Seal::Strife));
     world.seven_signs.period = Period::Results;
     seven_signs::handle_period_change(&mut world);
-    assert_eq!(strife_skill(&world, DAWN_PLAYER), Some(VANQUISHED_OF_WAR));
-    assert_eq!(strife_skill(&world, DUSK_PLAYER), None, "not signed up");
+    assert_eq!(strife_skill(&world, DAWN_PLAYER), None);
 }
 
 #[test]

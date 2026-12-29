@@ -1,8 +1,5 @@
-//! Minimal readers for the bits of the datapack the tools need.
-//!
-//! Deliberately not the server's XML parsers: a tool wants the *source
-//! location* of every row (file and line) so its report can be applied back to
-//! the datapack by hand or by script, and the server's parsers throw that away.
+//! Reads the parts of the server's data that the tools need. Unlike the server's own
+//! readers, these keep the file and line of every row, so that a report can point to it.
 
 use gameserver::geo;
 
@@ -83,8 +80,8 @@ pub fn spawn_rows(dir: &Path) -> Vec<SpawnRow> {
     out
 }
 
-/// Every `<location x= y= z=>` under `dir` — teleporter destinations, i.e.
-/// coordinates players demonstrably arrive standing on.
+/// All `<location x= y= z=>` under `dir`. These are targets of teleports, so characters can
+/// surely stand there.
 pub fn teleport_locations(dir: &Path) -> Vec<(i32, i32, i32)> {
     let mut out = Vec::new();
     walk_xml(dir, &mut |_, text| {

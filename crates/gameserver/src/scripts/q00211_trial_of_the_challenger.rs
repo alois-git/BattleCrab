@@ -1,5 +1,4 @@
-//! Trial of the Challenger (211) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00211_TrialOfTheChallenger/Q00211_TrialOfTheChallenger.java`.
+//! Quest 211: Trial of the Challenger.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

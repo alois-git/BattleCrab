@@ -14,11 +14,8 @@ pub struct NewItem {
     pub paperdoll_index: Option<usize>,
 }
 
-/// An initial shortcut to persist at creation (`InitialShortcutData.
-/// registerAllShortcuts`), already filtered by the game thread (unknown
-/// skills / missing macro presets dropped). For `ShortcutType::Item` the `id`
-/// is still the *item id* — the DB thread resolves it to the freshly created
-/// item's object id (the game thread never learns those).
+/// A shortcut that a new character starts with. For an item, `id` is the item id. The DB
+/// thread replaces it with the object id of the created item.
 #[derive(Debug, Clone, Copy)]
 pub struct NewShortcut {
     pub slot: i32,
@@ -48,22 +45,16 @@ pub struct NewCharacter {
     pub skills: Vec<(i32, i32)>,
     /// Initial equipment + starting adena, pre-resolved by the game thread.
     pub items: Vec<NewItem>,
-    /// Initial panel shortcuts (`initialShortcuts.xml`, global + class pages).
+    /// The first shortcuts from `initialShortcuts.xml`.
     pub shortcuts: Vec<NewShortcut>,
     /// Macro presets referenced by MACRO shortcuts above.
     pub macros: Vec<crate::model::shortcut::Macro>,
-    /// Quest states created STARTED with the character (CT_0
-    /// `CharacterCreate.startTutorialQuest`: `Q00255_Tutorial` unless
-    /// `DisableTutorial`).
+    /// Quests that the character starts with: the tutorial, unless `DisableTutorial` is on.
     pub started_quests: Vec<&'static str>,
 }
 
-/// The persistable slice of a `Player`, snapshotted on the game thread when the
-/// character leaves the world (restart / logout / disconnect) — Java
-/// `Disconnection.storeMe().deleteMe()`. Covers the `storeCharBase` columns the
-/// Rust `Player` actually tracks; the rest (clan, title, online time, faction,
-/// …) keep their stored values. The subclasses (Java `storeCharSub`) go with it.
-/// Items and learned skills are already persisted at mutation time.
+/// The columns of `characters` that are saved with a player. All other columns keep their
+/// stored values.
 #[derive(Debug, Clone)]
 pub struct PlayerSnapshot {
     pub object_id: i32,
@@ -96,20 +87,14 @@ pub struct PlayerSnapshot {
     pub class_id: i32,
     pub base_class_id: i32,
     pub pccafe_points: i32,
-    /// `characters.expBeforeDeath` — Java `Player._expBeforeDeath`, the exp
-    /// total the character had **before** its last death, so a resurrection
-    /// can hand back a percentage of what the death penalty took. Java stores
-    /// it in `UPDATE_CHARACTER` and restores it, which is what lets a player
-    /// die, log out, come back and *then* be resurrected with their exp.
+    /// The total experience before the last death, 0 if there is nothing to restore. It is
+    /// saved so that a resurrection after a relog can still give back the lost experience.
     ///
-    /// The live side holds the **delta** (`Player::lost_exp_on_death`), so this
-    /// is `exp + lost` on the way out and `stored − exp` on the way back —
-    /// which is exactly the arithmetic Java's `restoreExp` does at the far end.
-    /// Zero means nothing to restore.
+    /// The player itself only holds the lost part (`Player::lost_exp_on_death`).
     pub exp_before_death: i64,
-    /// `characters.nobless` — Olympiad nobless, toggled by `//setnoble`.
+    /// The player is a noble.
     pub noble: bool,
-    /// `characters.isin7sdungeon`.
+    /// The player is in a necropolis or catacomb.
     pub in_seven_signs_dungeon: bool,
     /// Every subclass held, with the active one's current progress.
     pub subclasses: Vec<crate::model::SubClass>,
@@ -165,10 +150,8 @@ impl PlayerSnapshot {
             class_id: p.class_id,
             base_class_id: p.base_class_id,
             pccafe_points: p.pccafe_points,
-            // The column is Java's absolute "exp before the death"; the live
-            // side keeps the delta, so re-add the current total. Zero when
-            // there is nothing to restore, which is also what Java writes once
-            // `restoreExp` has cleared it.
+            // The column holds the total before the death, so the current experience is
+            // added to the lost part.
             exp_before_death: if p.lost_exp_on_death > 0 {
                 p.exp + p.lost_exp_on_death
             } else {
@@ -181,36 +164,24 @@ impl PlayerSnapshot {
     }
 }
 
-/// The full persistable state of an online player, gathered on the game thread
-/// and flushed by the DB thread in one transaction (`store_player`). Built by
-/// `game_loop::net::build_save_data` at the four flush points — the staggered
-/// periodic autosave, logout, class-transfer, and shutdown save-all. Between
-/// flushes, gameplay mutations (equip, loot, skill learn, shortcuts, quests)
-/// touch only in-memory ECS components; nothing is written on the packet path,
-/// so no client packet can drive database load (the memory-first model — Java
-/// `Player.store()` gathers the same data, but Java also writes eagerly on many
-/// actions, which is exactly what this port deliberately does not do).
+/// Everything that is saved for an online player. It is written in one transaction from
+/// time to time, at logout, at a class change and at shutdown.
+///
+/// Between these saves, equipping, looting and learning skills only change the memory. A
+/// client therefore cannot flood the database with packets.
 #[derive(Debug, Clone)]
 pub struct PlayerSaveData {
     /// The `characters` row (level/exp/vitals/position/appearance).
     pub base: PlayerSnapshot,
-    /// Every item the character owns — inventory + equipped — serialized from
-    /// the `Inventory` component (`Inventory::to_rows`). The DB thread deletes
-    /// any `items` row for this owner not present here, so this is the whole
-    /// authoritative set, covering pickups, drops, stack changes and equips.
+    /// Every item the character owns. A row that is missing here is deleted from the
+    /// database.
     pub items: Vec<ItemRow>,
-    /// `Config.UPDATE_ITEMS_ON_CHAR_STORE` (**True** here, Java default
-    /// `false`) — whether this save writes the item half at all.
-    ///
-    /// It has to be a flag rather than an empty [`Self::items`], because the
-    /// write is delete-then-reinsert over the whole owned set: an empty vector
-    /// would not mean "leave the items alone", it would mean "delete them".
+    /// Whether the items are saved this time (`UpdateItemsOnCharStore`). An empty list
+    /// could not say this, because it would delete all items.
     pub store_items: bool,
-    /// Learned skills as `(skill_id, skill_level, skill_sub_level)` for the
-    /// **active** class index (see [`Self::class_index`]).
+    /// The learned skills of the active class, as `(skill id, level, enchant level)`.
     pub skills: Vec<(i32, i32, i32)>,
-    /// The *inactive* class indices' books (G17 subclasses), so a slot keeps
-    /// what it learned while it was active.
+    /// The learned skills of the classes that are not active.
     pub skills_by_index: std::collections::HashMap<i32, Vec<(i32, i32, i32)>>,
     /// Inactive indices' worn hennas.
     pub hennas_by_index: std::collections::HashMap<i32, Vec<(i32, i32)>>,
@@ -220,8 +191,7 @@ pub struct PlayerSaveData {
     pub class_index: i32,
     /// Worn henna dyes as `(slot 1-3, symbol_id)` (class_index 0).
     pub hennas: Vec<(i32, i32)>,
-    /// Registered recipes as `(recipe_list_id, is_dwarven)` — the `type` column
-    /// (1 dwarven / 0 common) is derived on the game thread from `RecipeData`.
+    /// The known recipes as `(recipe id, is dwarven)`.
     pub recipe_book: Vec<(i32, bool)>,
     /// Panel/hotbar shortcuts (`Shortcuts` component).
     pub shortcuts: Vec<crate::model::shortcut::Shortcut>,
@@ -229,22 +199,16 @@ pub struct PlayerSaveData {
     pub macros: Vec<crate::model::shortcut::Macro>,
     /// Quest states + vars (`Quests` component), keyed by quest name.
     pub quests: std::collections::HashMap<String, crate::model::quest::QuestState>,
-    /// Live skill reuse cooldowns (`Reuses` component) as `character_skills_save`
-    /// rows — empty when `StoreSkillCooltime` is off. See [`SkillReuseRow`].
+    /// The running cooldowns. Empty if `StoreSkillCooltime` is off.
     pub skill_reuses: Vec<SkillReuseRow>,
-    /// Active buffs (`Buffs` component) as `character_skills_save` rows —
-    /// empty when `StoreSkillCooltime` is off. See [`SkillBuffRow`].
+    /// The active buffs. Empty if `StoreSkillCooltime` is off.
     pub skill_buffs: Vec<SkillBuffRow>,
     /// `character_variables` rows (`PlayerVariables` component) as `(var, val)`.
     pub variables: Vec<(String, String)>,
-    /// Every `pets` row this character owns (`PlayerPets` component), including
-    /// the currently-summoned pet, whose live state is folded in before the
-    /// save. Upserted row by row — **never** deleted as a set, because a row is
-    /// keyed by a collar this character may trade away rather than by the
-    /// character (Java writes one pet at a time for the same reason).
+    /// Every pet of the character. Missing pets are not deleted, because the collar may
+    /// have been traded to somebody else.
     pub pets: Vec<PetRow>,
-    /// `character_summons` rows — at most one on this dist. Replaced as a set
-    /// (unlike `pets`), because a servitor row is keyed by its **owner** and
-    /// so cannot be traded away.
+    /// The servitor that is out. It belongs to its owner and cannot be traded, so the old
+    /// rows are replaced.
     pub summons: Vec<SummonRow>,
 }

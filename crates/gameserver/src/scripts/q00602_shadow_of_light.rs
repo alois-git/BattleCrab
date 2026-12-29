@@ -1,5 +1,4 @@
-//! Shadow of Light (602) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00602_ShadowOfLight/Q00602_ShadowOfLight.java`.
+//! Quest 602: Shadow of Light.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;

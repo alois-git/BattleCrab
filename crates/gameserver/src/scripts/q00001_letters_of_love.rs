@@ -1,9 +1,4 @@
-//! Letters of Love (1) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00001_LettersOfLove/Q00001_LettersOfLove.java`.
-//!
-//! Reference port for the plain talk chain (see
-//! `docs/pure-interlude/quest_port_brief.md`): Darin → Roxxy → Darin → Baulro
-//! → Darin, one-time.
+//! Quest 1: Letters of Love.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

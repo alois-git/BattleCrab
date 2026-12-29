@@ -12,8 +12,6 @@ pub struct Model {
     pub reputation_score: i32,
     #[sea_orm(column_name = "hasCastle")]
     pub has_castle: Option<i32>,
-    pub blood_alliance_count: i32,
-    pub blood_oath_count: i32,
     pub ally_id: Option<i32>,
     pub ally_name: Option<String>,
     pub leader_id: Option<i32>,

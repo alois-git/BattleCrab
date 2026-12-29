@@ -1,13 +1,6 @@
-//! World-feature commands — `AdminDoorControl` (open/close doors),
-//! `AdminZone`/`AdminZones` (zone inspection), `AdminShop` (`//buy`/`//gmshop`),
-//! `AdminClan`'s `//clan_info`, `AdminGeodata`'s read-only queries and
-//! `AdminPathNode`'s `//path_find`. The geodata *editor* half lives in
+//! Commands about the world: doors, zones, buy lists, clan information, geodata, path
+//! finding, and the shutdown of the server. The geodata is changed in
 //! [`super::geo_editor`].
-//!
-//! `AdminFence` needs a spawnable-fence runtime the server has not ported;
-//! quest-script reload / clan leadership ops / pledge editing likewise need
-//! systems (script engine, clan mutation) that are only partially present, so
-//! those siblings stay on the not-implemented path.
 
 use crate::data::zone_data::ZoneKind;
 use crate::game_loop::helpers::player_name_or_empty;
@@ -22,14 +15,13 @@ use crate::network::server_packets;
 use crate::network::trade;
 use crate::world::World;
 
-/// `Inventory.ADENA_ID` — Java's zone visualiser drops adena as its marker.
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::clans;
 use crate::game_loop::combat::target;
 use crate::game_loop::space::position;
 
-/// `AdminDoorControl`'s `//open`/`//close [doorId]` and `//openall`/`//closeall`
-/// — toggle one door (by template id, or the targeted door) or every door.
+/// `//open` and `//close [doorId]`: opens or closes a door, without an id the selected one.
+/// `//openall` and `//closeall` do it for every door.
 pub(super) fn admin_door(
     world: &mut World,
     client_id: u32,
@@ -58,7 +50,7 @@ pub(super) fn admin_door(
         doors::open_close_by_door_id(world, door_id, open);
         return;
     }
-    // No id → the targeted door.
+    // Without an id it is the targeted door.
     let Some(target) =
         target::current(world, object_id).filter(|oid| world.objects.has_component::<Door>(oid))
     else {
@@ -76,8 +68,7 @@ fn toggle(world: &mut World, door_oid: i32, open: bool) {
     }
 }
 
-/// `AdminZone`/`AdminZones`'s `//zones` / `//zone_check` — report which zones the
-/// GM currently stands in (Java opens a map-region HTML; text here).
+/// `//zones` and `//zone_check`: writes in which zones the GM stands.
 pub(super) fn admin_zones(world: &mut World, client_id: u32, object_id: i32) {
     let mask = world
         .objects
@@ -106,25 +97,13 @@ pub(super) fn admin_zones(world: &mut World, client_id: u32, object_id: i32) {
     );
 }
 
-/// `AdminZone`'s `//zone_visual <id|all>` — drop a line of adena along each
-/// zone boundary so a GM can *see* where a zone actually is.
-///
-/// Java's `ZoneForm.visualizeZone(z)`, one implementation per shape, all
-/// stepping 10 units and dropping `ADENA_ID` ×1 at the GM's own Z. `all`
-/// visualises every zone covering the GM; a numeric argument visualises that
-/// zone by id.
-///
-/// SKIP(census): Java also walks `getSpawnTerritories(activeChar)` on `all` —
-/// the spawn-territory polygons out of `spawns.xml`. The port keeps those in
-/// `SpawnData` rather than in the zone list, and they are not what the command
-/// is for; the zones themselves are.
+/// `//zone_visual <id|all>`: shows the border of a zone by dropping an adena every 10 units
+/// along it. `all` means every zone in which the GM stands.
 pub(super) fn admin_zone_visual(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(pos) = maybe_position(world, object_id) else {
         return;
     };
     let Some(arg) = args.first() else {
-        // Java's `st.nextToken()` throws here; the handler's caller catches
-        // nothing, so the command simply does not run.
         return;
     };
 
@@ -177,8 +156,7 @@ pub(super) fn admin_zone_visual(world: &mut World, client_id: u32, object_id: i3
     );
 }
 
-/// `//zone_visual_clear` → `ZoneManager.clearDebugItems()`: every marker this
-/// GM session dropped decays.
+/// `//zone_visual_clear`: removes the adena that show the borders of zones.
 pub(super) fn admin_zone_visual_clear(world: &mut World, client_id: u32) {
     let markers = std::mem::take(&mut world.zone_debug_items);
     let count = markers.len();
@@ -190,7 +168,7 @@ pub(super) fn admin_zone_visual_clear(world: &mut World, client_id: u32) {
     send_message(world, client_id, &format!("{count} zone markers cleared."));
 }
 
-/// `ZoneForm.visualizeZone`, one arm per shape. `STEP` is Java's 10.
+/// Points along the border, 10 units apart.
 fn border_points(form: &crate::data::spawn_data::ZoneForm, out: &mut Vec<(i32, i32)>) {
     use crate::data::spawn_data::ZoneForm;
     const STEP: i32 = 10;
@@ -243,8 +221,7 @@ fn border_points(form: &crate::data::spawn_data::ZoneForm, out: &mut Vec<(i32, i
     }
 }
 
-/// `AdminShop`'s `//buy <buyListId>` — open a buy window for a merchant buy-list
-/// (admin path skips the npc-allowed check Java also bypasses).
+/// `//buy <buyListId>`: opens the list of a merchant.
 pub(super) fn admin_buy(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(list_id) = nth_arg::<i32>(args, 0) else {
         send_message(world, client_id, "Please specify buylist.");
@@ -254,8 +231,7 @@ pub(super) fn admin_buy(world: &mut World, client_id: u32, object_id: i32, args:
         send_message(world, client_id, &format!("Buylist {list_id} not found."));
         return;
     };
-    // Java `AdminShop`: `new BuyList(buyList, activeChar.getAdena(), 0)` — no
-    // castle tax.
+    // There is no castle tax for a GM.
     send_to_client(
         world,
         client_id,
@@ -270,8 +246,7 @@ pub(super) fn admin_buy(world: &mut World, client_id: u32, object_id: i32, args:
     );
 }
 
-/// `AdminClan`'s `//clan_info` — dump the targeted player's clan (name, leader,
-/// level, member count).
+/// `//clan_info`: shows the clan of the target.
 pub(super) fn admin_clan_info(world: &mut World, client_id: u32, object_id: i32) {
     let Some(target) = target::current_player(world, object_id) else {
         send_sm_bare_to_client(world, client_id, server_packets::sm_ids::INVALID_TARGET);
@@ -279,12 +254,10 @@ pub(super) fn admin_clan_info(world: &mut World, client_id: u32, object_id: i32)
     };
     let name = player_name_or_empty(world, target);
     let Some(clan_id) = clans::clan_of(world, target) else {
-        // Java sends THE_TARGET_MUST_BE_A_CLAN_MEMBER; that sysstring id isn't
-        // in the ported table yet, so fall back to INVALID_TARGET.
         send_sm_bare_to_client(world, client_id, server_packets::sm_ids::INVALID_TARGET);
         return;
     };
-    // The clan hall this clan owns, if any (Java `ClanHall.getOwner()` reverse).
+    // The clan hall of this clan, if any.
     let clan_hall = world
         .clan_halls
         .values()
@@ -294,8 +267,8 @@ pub(super) fn admin_clan_info(world: &mut World, client_id: u32, object_id: i32)
     let Some(clan) = world.clans.get(&clan_id) else {
         return;
     };
-    // `claninfo.htm` (Java `AdminClan.admin_clan_info`). Castle/fort/reputation/
-    // ally aren't modelled yet → the Java "None"/0 defaults.
+    // Castle, reputation and alliance are not filled in. The page always shows "No", 0 and
+    // "Not in ally".
     let r: Vec<(&str, String)> = vec![
         ("clan_name", clan.name.clone()),
         ("clan_leader", clan.leader_name().to_string()),
@@ -312,9 +285,8 @@ pub(super) fn admin_clan_info(world: &mut World, client_id: u32, object_id: i32)
     super::menu::show_admin_html_replace(world, client_id, "claninfo.htm", &r);
 }
 
-/// `AdminGeodata`'s read-only queries: `//geo_pos` / `//geo_spawn_pos` (report
-/// the GM's geo coordinates + height) and `//geo_can_move` / `//geo_can_see`
-/// (line-of-sight from the GM to the current target).
+/// `//geo_pos` and `//geo_spawn_pos` show the place of the GM in the geodata.
+/// `//geo_can_move` and `//geo_can_see` test the way and the sight to the target.
 pub(super) fn admin_geo_pos(world: &mut World, client_id: u32, object_id: i32, spawn: bool) {
     let Some(pos) = maybe_position(world, object_id) else {
         return;
@@ -363,8 +335,7 @@ pub(super) fn admin_geo_can_see(world: &mut World, client_id: u32, object_id: i3
     );
 }
 
-/// `AdminGeodata`'s `//geomap` — the geodata tile (region file) the GM stands in
-/// plus that tile's world bounds.
+/// `//geomap`: shows in which map tile the GM stands, and its borders.
 pub(super) fn admin_geomap(world: &mut World, client_id: u32, object_id: i32) {
     let Some(pos) = maybe_position(world, object_id) else {
         return;
@@ -377,8 +348,7 @@ pub(super) fn admin_geomap(world: &mut World, client_id: u32, object_id: i32) {
     );
 }
 
-/// `AdminGeodata`'s `//geocell` — the geo cell (geoX/geoY), its nearest Z and
-/// the cell-center world coords at the GM's position.
+/// `//geocell`: shows the geodata cell under the GM.
 pub(super) fn admin_geocell(world: &mut World, client_id: u32, object_id: i32) {
     let Some(pos) = maybe_position(world, object_id) else {
         return;
@@ -394,9 +364,7 @@ pub(super) fn admin_geocell(world: &mut World, client_id: u32, object_id: i32) {
     );
 }
 
-/// `AdminPathNode`'s `//path_find` — run the cell pathfinder from the GM to
-/// their target and dump every node of the route, Java's `PathFinding.findPath`
-/// with `playable = true`.
+/// `//path_find`: searches a way from the GM to the target and writes all its points.
 pub(super) fn admin_path_find(world: &mut World, client_id: u32, object_id: i32) {
     if world.path_finding < 1 {
         send_message(world, client_id, "PathFinding is disabled.");
@@ -428,11 +396,7 @@ pub(super) fn admin_path_find(world: &mut World, client_id: u32, object_id: i32)
     }
 }
 
-// ---------------------------------------------------------------------------
-// `AdminShutdown` + `AdminLogin` (category-4 sweep)
-// ---------------------------------------------------------------------------
-
-/// Java's `Shutdown` countdown announce marks (seconds).
+/// The seconds before the shutdown at which players are warned.
 const SHUTDOWN_MARKS: &[u64] = &[
     540, 480, 420, 360, 300, 240, 180, 120, 60, 30, 10, 5, 4, 3, 2, 1,
 ];
@@ -445,11 +409,9 @@ fn announce_all(world: &World, text: &str) {
     world.broadcast_to_all_online(&packet);
 }
 
-/// `//server_shutdown [sec]` / `//server_restart [sec]` — start the countdown
-/// (Java `Shutdown.startShutdown`). The final tick requests the game thread's
-/// graceful stop, which runs the save-all path `main` already wires; under
-/// systemd a "restart" is the same stop with the service manager bringing the
-/// process back (Java's dedicated restart exit code isn't needed).
+/// `//server_shutdown [sec]` and `//server_restart [sec]`: starts the countdown. At the end
+/// everything is saved and the server stops. Both do the same, because the system starts
+/// the server again after a restart.
 pub(super) fn admin_server_shutdown(
     world: &mut World,
     client_id: u32,
@@ -463,9 +425,8 @@ pub(super) fn admin_server_shutdown(
     begin_shutdown(world, secs as i32, restart);
 }
 
-/// `Shutdown.startShutdown(null, seconds, restart)` — the countdown itself,
-/// shared by `//server_shutdown`, the scheduled restart and the watchdog, so
-/// all three announce alike and all three are cancelled by `//server_abort`.
+/// Starts the countdown to the shutdown. Planned restarts use it too, and `//server_abort`
+/// stops all of them.
 pub(crate) fn begin_shutdown(world: &mut World, seconds: i32, restart: bool) {
     let secs = seconds.max(0) as u64;
     let deadline = world.tick + secs * 10;
@@ -479,7 +440,7 @@ pub(crate) fn begin_shutdown(world: &mut World, seconds: i32, restart: bool) {
     schedule_shutdown_tick(world);
 }
 
-/// `//server_abort` — cancel a running countdown (Java `Shutdown.abort`).
+/// `//server_abort`: stops the countdown.
 pub(super) fn admin_server_abort(world: &mut World, client_id: u32) {
     if world.pending_shutdown.take().is_some() {
         announce_all(world, "Server aborts and continues normal operation.");
@@ -488,8 +449,7 @@ pub(super) fn admin_server_abort(world: &mut World, client_id: u32) {
     }
 }
 
-/// Schedule the next countdown beat: the next Java announce mark, or the
-/// deadline itself.
+/// Plans the next warning or the end itself.
 fn schedule_shutdown_tick(world: &mut World) {
     let Some((deadline, _)) = world.pending_shutdown else {
         return;
@@ -506,7 +466,7 @@ fn schedule_shutdown_tick(world: &mut World) {
         .schedule(fire_at, crate::scheduler::ScheduledTask::ServerShutdownTick);
 }
 
-/// The countdown beat — announce the mark, or stop the server at 0.
+/// Warns the players, or stops the server at 0.
 pub(crate) fn server_shutdown_tick(world: &mut World) {
     let Some((deadline, restart)) = world.pending_shutdown else {
         return; // aborted — stale beat
@@ -532,11 +492,9 @@ pub(crate) fn server_shutdown_tick(world: &mut World) {
     schedule_shutdown_tick(world);
 }
 
-/// `AdminLogin`'s `ServerStatus` toggles — pushed straight over the login
-/// link. `//server_gm_only`/`//server_all` flip the listing status,
-/// `//server_max_player <n>`, `//server_list_age <0|15|18>`, and
-/// `//server_list_type <n>` set their attributes (Java's named-type parsing
-/// accepts the numeric bitmask here).
+/// Commands that change how the server appears in the list of the login server:
+/// `//server_gm_only`, `//server_all`, `//server_max_player <n>`, `//server_list_age
+/// <0|15|18>` and `//server_list_type <n>`.
 pub(super) fn admin_server_status(world: &mut World, client_id: u32, cmd: &str, args: &[&str]) {
     use crate::loginlink::{LoginLinkCommand, status};
     let attrs: Vec<(i32, i32)> = match cmd {
@@ -570,9 +528,7 @@ pub(super) fn admin_server_status(world: &mut World, client_id: u32, cmd: &str, 
         }
         _ => return,
     };
-    // Java's `setServerStatus`/`setMaxPlayer` keep the pushed value on the
-    // `LoginServerThread`, which is where `//server_login`'s page reads it
-    // back from. Remember it here for the same reason.
+    // Remembered here for the page of `//server_login`.
     for &(attr, value) in &attrs {
         match attr {
             status::SERVER_LIST_STATUS => world.login.server_status = value,
@@ -589,18 +545,13 @@ pub(super) fn admin_server_status(world: &mut World, client_id: u32, cmd: &str, 
         client_id,
         "Server status updated on the login server.",
     );
-    // Every branch of `AdminLogin` ends with `showMainPage(activeChar)` — the
-    // page is the panel these buttons live on, so it redraws with the value
-    // that just changed.
+    // The page shows the new value.
     admin_server_login(world, client_id);
 }
 
-/// `AdminLogin.showMainPage` — `//server_login`, the Server Management Menu.
-/// `data/html/admin/login.htm` is the page the five `//server_*` commands
-/// above are buttons on; without this it was a file nothing served.
+/// `//server_login`: the page with the buttons for the commands above.
 pub(super) fn admin_server_login(world: &World, client_id: u32) {
     use crate::loginlink::status;
-    // `ServerStatus.STATUS_STRING[_status]`.
     let status_name = match world.login.server_status {
         status::STATUS_AUTO => "Auto",
         1 => "Good",
@@ -627,8 +578,7 @@ pub(super) fn admin_server_login(world: &World, client_id: u32) {
     );
 }
 
-/// `AdminLogin.getServerTypeName` — the `ServerListType` bitmask spelled out,
-/// `+`-joined in bit order.
+/// The names of all types that are set, joined by `+`.
 fn server_type_name(server_type: i32) -> String {
     const NAMES: [(i32, &str); 7] = [
         (0x01, "Normal"),

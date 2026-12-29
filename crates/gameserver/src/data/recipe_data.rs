@@ -1,11 +1,9 @@
-//! Port of `data/xml/RecipeData` + `model/RecipeList` (G15.7): the crafting
-//! recipes from `dist/game/data/Recipes.xml`. The runtime flow (recipe book,
-//! self-craft, manufacture stores) lives in `game_loop/commerce/crafting.rs`.
+//! The crafting recipes (`data/Recipes.xml`). `game_loop/commerce/crafting.rs` has the
+//! recipe book, crafting and the manufacture stores.
 //!
-//! `altStatChange` (XP/SP/GIM) feeds the `AltGameCreation` staged craft —
-//! inert while the config ships `False`, parsed for when it doesn't. The Java `production`-block
-//! max-equipable-grade filter (`MAX_EQUIPABLE_ITEM_GRADE`) is a no-op here
-//! (`MaxEquipableItemGrade = S`, the top grade), so every recipe loads.
+//! `altStatChange` gives XP and SP for crafting. It only counts if `AltGameCreation` is on.
+//!
+//! `MaxEquipableItemGrade` does not filter the recipes.
 
 use std::collections::HashMap;
 
@@ -25,17 +23,16 @@ pub struct RareProduction {
     pub rarity: i32,
 }
 
-/// Port of `model/RecipeList` — one crafting recipe. `id` is the recipe *list*
-/// id used in the book/packets; `recipe_item_id` (Java `recipeId`) is the id of
-/// the etc-item that teaches it.
+/// One recipe. `id` is used in the recipe book and in packets. `recipe_item_id` is the item
+/// that teaches the recipe.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct RecipeList {
     pub id: i32,
-    /// `craftLevel` — the create-item skill level needed to use it.
+    /// The level of the crafting skill that is needed.
     pub level: i32,
     pub recipe_item_id: i32,
     pub name: String,
-    /// `successRate` (%), before `Stat.CRAFT_RATE` (identity in the ported set).
+    /// The chance of success in percent.
     pub success_rate: i32,
     pub item_id: i32,
     pub count: i32,
@@ -47,8 +44,8 @@ pub struct RecipeList {
     pub mp_use: i32,
     /// `statUse` HP cost on the crafter (0 if none).
     pub hp_use: i32,
-    /// `altStatChange` XP/SP overrides and the grab-per-pass multiplier (GIM)
-    /// — the `AltGameCreation` staged craft's knobs (`None`/1 when absent).
+    /// Other XP and SP for the slow crafting of `AltGameCreation`, and how many ingredients
+    /// one step takes. `None` or 1 if the file has nothing.
     pub alt_exp: Option<i64>,
     pub alt_sp: Option<i64>,
     pub alt_gim: i32,
@@ -58,7 +55,7 @@ pub struct RecipeList {
 pub struct RecipeData {
     /// Keyed by recipe-list id (`_id`).
     recipes: HashMap<i32, RecipeList>,
-    /// `recipe_item_id` → list id, for the learning path (`getRecipeByItemId`).
+    /// The recipe id by the item that teaches it.
     by_item: HashMap<i32, i32>,
 }
 
@@ -85,12 +82,11 @@ impl RecipeData {
         self.recipes.insert(recipe.id, recipe);
     }
 
-    /// `getRecipeList(listId)`.
     pub fn get(&self, list_id: i32) -> Option<&RecipeList> {
         self.recipes.get(&list_id)
     }
 
-    /// `getRecipeByItemId(itemId)` — the recipe an etc-item teaches.
+    /// The recipe that this item teaches.
     pub fn by_recipe_item_id(&self, item_id: i32) -> Option<&RecipeList> {
         self.by_item
             .get(&item_id)
@@ -221,7 +217,6 @@ mod tests {
     #[test]
     fn loads_real_dist_recipes() {
         let data = load();
-        // CT_0 Recipes.xml: 871 `<item>` entries.
         assert_eq!(data.len(), 871);
 
         // Recipe list 1 = Wooden Arrow, taught by item 1666, dwarven, 100%.
@@ -246,8 +241,13 @@ mod tests {
     fn the_journeyman_ring_takes_steel_and_varnish() {
         const JOURNEYMAN_RING_RECIPE: i32 = 3024;
         let data = load();
-        let ring = data.by_recipe_item_id(JOURNEYMAN_RING_RECIPE).expect("ring recipe");
+        let ring = data
+            .by_recipe_item_id(JOURNEYMAN_RING_RECIPE)
+            .expect("ring recipe");
         // Decoration Beads, Journeyman Gem, Steel, Varnish, Crystal: D-Grade.
-        assert_eq!(ring.ingredients, vec![(3138, 1), (3134, 1), (1880, 1), (1865, 10), (1458, 10)]);
+        assert_eq!(
+            ring.ingredients,
+            vec![(3138, 1), (3134, 1), (1880, 1), (1865, 10), (1458, 10)]
+        );
     }
 }

@@ -1,4 +1,4 @@
-//! Clicks on town maps, signboards and thrones (CT_0 `StaticObjectClick`).
+//! Clicks on town maps, signs and thrones.
 
 use super::*;
 use crate::game_loop::character::sit_stand;
@@ -94,11 +94,7 @@ fn a_far_town_map_is_walked_to_and_opens_on_the_next_click() {
 
     advance_world(&mut world, 150);
     assert!(crate::geo::distance::within_2d(&world, PLAYER, map, 100.0));
-    assert_eq!(
-        town_map(&drain(&mut rx)),
-        None,
-        "CT_0 opens nothing on arrival"
-    );
+    assert_eq!(town_map(&drain(&mut rx)), None, "opens nothing on arrival");
 
     click(&mut world, map, NORMAL_CLICK);
     assert!(town_map(&drain(&mut rx)).is_some());

@@ -1,5 +1,4 @@
-//! Meeting the Elroki (124) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00124_MeetingTheElroki/Q00124_MeetingTheElroki.java`.
+//! Quest 124: Meeting the Elroki.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

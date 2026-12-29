@@ -1,10 +1,6 @@
-//! The `RequestGMCommand` (0x6E) answer packets — a GM inspecting a player's
-//! stats, clan, skills, quests, inventory or warehouse.
-//!
-//! CT_0 has seven; two live elsewhere (`GMViewItemList` in `enter_world`,
-//! `GMViewPledgeInfo` in `clan`), and the five here complete the set. They are
-//! read-only dumps: nothing in this file changes state, and the GM's own client
-//! renders whichever window it asked for.
+//! What a GM sees of another player: stats, clan, skills, quests, inventory and warehouse.
+//! They answer `RequestGMCommand` (0x6E). The inventory is in `enter_world` and the clan in
+//! `clan`.
 
 use commons::network::PacketWriter;
 
@@ -13,9 +9,8 @@ use crate::data::GameData;
 use crate::model::PlayerView;
 use crate::model::inventory::{ItemInstance, PaperdollSlot};
 
-/// CT_0 `GMViewCharacterInfo` paperdoll order (object ids, then item ids):
-/// the `UserInfo` order, `RHand` repeated for the two-handed slot and the face
-/// slot last (CT_0's `PAPERDOLL_FACE` is the port's `Hair2`).
+/// The order of the equipment, first the object ids and then the item ids. `RHand` appears
+/// again for two-handed weapons, and `Hair2` is the face accessory.
 const GM_VIEW_PAPERDOLL_ORDER: [PaperdollSlot; 17] = [
     PaperdollSlot::Under,
     PaperdollSlot::REar,
@@ -36,12 +31,10 @@ const GM_VIEW_PAPERDOLL_ORDER: [PaperdollSlot; 17] = [
     PaperdollSlot::Hair2,
 ];
 
-/// Java `CommonSkill.CREATE_DWARVEN` — `hasDwarvenCraft()`.
+/// The skill for crafting dwarven items.
 const CREATE_DWARVEN_SKILL_ID: i32 = 172;
 
-/// Port of CT_0 `serverpackets/GMViewCharacterInfo` — the GM's read-only twin
-/// of `UserInfo`. `state` supplies the load and attack-speed multiplier the
-/// `UserInfo` path already computes.
+/// Shows a GM the stats of a player (0x8F). It has about the same content as `UserInfo`.
 pub fn gm_view_character_info(v: &PlayerView, state: &CharInfoState, is_gm: bool) -> Vec<u8> {
     let PlayerView {
         p,
@@ -89,7 +82,7 @@ pub fn gm_view_character_info(v: &PlayerView, state: &CharInfoState, is_gm: bool
     for slot in GM_VIEW_PAPERDOLL_ORDER {
         w.write_i32(inventory.paperdoll_item_id(slot));
     }
-    // "c6 new h's" — 34 zero shorts.
+    // 34 empty shorts.
     for _ in 0..34 {
         w.write_i16(0);
     }
@@ -101,7 +94,7 @@ pub fn gm_view_character_info(v: &PlayerView, state: &CharInfoState, is_gm: bool
     w.write_i32(combat.crit_hit as i32);
     w.write_i32(combat.m_atk as i32);
     w.write_i32(combat.m_atk_spd);
-    w.write_i32(combat.p_atk_spd); // CT_0 writes the physical speed again here
+    w.write_i32(combat.p_atk_spd);
     w.write_i32(combat.m_def as i32);
     w.write_i32(i32::from(v.pvp_flag));
     w.write_i32(p.karma);
@@ -135,7 +128,7 @@ pub fn gm_view_character_info(v: &PlayerView, state: &CharInfoState, is_gm: bool
     w.write_i32(pvitals.max_cp);
     w.write_i32(pvitals.cur_cp as i32);
     w.write_u8(u8::from(speeds.running));
-    w.write_u8(321u32 as u8); // CT_0's literal 321, truncated to a byte
+    w.write_u8(321u32 as u8);
     w.write_i32(i32::from(p.pledge_class));
     w.write_u8(u8::from(p.is_noble));
     w.write_u8(u8::from(p.is_hero));
@@ -144,9 +137,8 @@ pub fn gm_view_character_info(v: &PlayerView, state: &CharInfoState, is_gm: bool
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/GMHennaInfo` — the target's dye totals (bytes,
-/// in `INT, STR, CON, MEN, DEX, WIT` order), the class's henna slot count and
-/// the worn dye ids.
+/// Shows a GM the dyes of a player (0xEA): the total for INT, STR, CON, MEN, DEX and WIT,
+/// the number of slots, and the dyes.
 pub fn gm_henna_info(values: [i32; 6], max_slots: i32, dye_ids: &[i32]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::GM_VIEW_HENNA_INFO);
@@ -171,11 +163,8 @@ pub struct GmSkillRow {
     pub enchantable: bool,
 }
 
-/// Port of CT_0 `serverpackets/GMViewSkillInfo`.
-///
-/// `clan_disabled` is Java's `clan != null && clan.getReputationScore() < 0`,
-/// computed once for the whole list and applied only to clan skills — a clan
-/// in reputation debt has its granted skills greyed out.
+/// Shows a GM the skills of a player (0x91). With `clan_disabled` the clan skills are gray,
+/// because the clan's reputation is below 0.
 pub fn gm_view_skill_info(name: &str, skills: &[GmSkillRow], clan_disabled: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::GM_VIEW_SKILL_INFO);
@@ -191,9 +180,8 @@ pub fn gm_view_skill_info(name: &str, skills: &[GmSkillRow], clan_disabled: bool
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/GmViewQuestInfo` — every started quest and its
-/// condition, then the target's quest items (object id, item id, count,
-/// body-part mask).
+/// Shows a GM the started quests of a player and their progress, followed by the quest
+/// items (0x93).
 pub fn gm_view_quest_info(
     name: &str,
     quests: &[(i32, i32)],
@@ -218,9 +206,8 @@ pub fn gm_view_quest_info(
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/GMViewWarehouseWithdrawList` — the target's (or
-/// clan's) warehouse in CT_0's own item layout: equipables carry their body
-/// part, enchant and — for weapons — shot counts and augmentation halves.
+/// Shows a GM the warehouse of a player or clan (0x95). Items that can be equipped also
+/// have their body part and enchant level, and weapons their shots and augmentation.
 pub fn gm_view_warehouse_withdraw_list(
     name: &str,
     adena: i64,

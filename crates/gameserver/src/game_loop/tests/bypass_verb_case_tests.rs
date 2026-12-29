@@ -1,16 +1,6 @@
-//! `Npc.onBypassFeedback` verb routing.
-//!
-//! Java resolves an NPC bypass through `BypassHandler.getHandler`, which
-//! lower-cases both the registry keys and the incoming command — so every
-//! `bypasshandlers/` verb is case-insensitive, and this dist relies on it:
-//! Giran's luxury shop (Galladucci 30097 / Alexandria 30098, plus five more
-//! merchant htmls) spells the verb `Multisell`, while the rest of the dist
-//! writes `multisell`.
-//!
-//! The same handler set includes `Link`, which the dist reaches in *both*
-//! forms — bare (`Link <page>`, the support-magic pages) and NPC-scoped
-//! (`npc_<id>_Link <page>`, the fisherman manuals, warehouse and pet-manager
-//! info pages, craft and skill-enchant help: 73 files).
+//! The commands that NPC pages send to the server. Upper and lower case do not matter, and
+//! the pages do mix them (`Multisell`, `multisell`). `Link` works both alone and as
+//! `npc_<id>_Link`.
 
 use super::*;
 use crate::data::multisell_data::MultisellData;
@@ -28,8 +18,6 @@ const FISHERMAN_ID: i32 = 30845;
 const NPC_OID: i32 = 5101;
 const PLAYER_OID: i32 = 3101;
 
-/// The real item catalog and multisell lists — the lists are the thing under
-/// test's payload, so a synthetic pair would prove nothing about the dist.
 fn shop_world(npc_id: i32) -> (World, db::CmdRx, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, db_rx, _link_rx) = quest_test_world();
     world.data.item_data = dist::items_owned();
@@ -40,7 +28,7 @@ fn shop_world(npc_id: i32) -> (World, db::CmdRx, UnboundedReceiver<bytes::Bytes>
     (world, db_rx, rx)
 }
 
-/// `MultiSellList`'s list id: CT_0 writes it straight after the opcode.
+/// The list id follows the opcode.
 fn multisell_list_id(pkt: &[u8]) -> i32 {
     i32::from_le_bytes(pkt[1..5].try_into().unwrap())
 }
@@ -55,12 +43,10 @@ fn opened_list(pkts: &[Vec<u8>]) -> Option<i32> {
 // The reported bug: the Giran luxury shop's buttons did nothing
 // ---------------------------------------------------------------------------
 
-/// Every button on the two luxury-shop htmls, verbatim as the client sends it.
+/// The commands exactly as the client sends them.
 #[test]
 fn the_giran_luxury_shop_buttons_open_their_exchange_windows() {
     for (npc_id, command, expected) in [
-        // CT_0's list ids (dist/game/data/html/merchant/30097.htm, 30098.htm;
-        // multisell/300974001.xml, 300984001.xml, 300984002.xml).
         (GALLADUCCI_ID, "multisell 300974001", 300974001),
         (ALEXANDRIA_ID, "multisell 300984001", 300984001),
         (ALEXANDRIA_ID, "multisell 300984002", 300984002),
@@ -75,13 +61,15 @@ fn the_giran_luxury_shop_buttons_open_their_exchange_windows() {
     }
 }
 
-/// `BypassHandler` is a lower-cased map lookup, so the spelling in the html is
-/// free. Both dist spellings must land, and so must anything in between.
 #[test]
 fn a_registered_handler_verb_routes_whatever_its_casing() {
     for spelling in ["multisell", "Multisell", "MULTISELL", "MuLtIsElL"] {
         let (mut world, _db_rx, mut rx) = shop_world(GALLADUCCI_ID);
-        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_{spelling} 300974001"));
+        bypass_from_open_page(
+            &mut world,
+            1,
+            &format!("npc_{NPC_OID}_{spelling} 300974001"),
+        );
         assert_eq!(
             opened_list(&drain(&mut rx)),
             Some(300974001),
@@ -111,16 +99,16 @@ fn an_npc_instance_verb_stays_case_sensitive() {
 // `Link` in its NPC-scoped form
 // ---------------------------------------------------------------------------
 
-/// The private-warehouse page's own buttons. (CT_0 ships no fisherman
-/// manual; `warehouse/privatewh.htm` is on both the port's whitelist and CT_0's
-/// `handlers/bypass/npc/Link.java` VALID_LINKS.) Java routes `npc_<id>_Link` and
-/// bare `Link` to the same `bypasshandlers/Link`, and the window belongs to
-/// the NPC that was clicked (`%objectId%` must be substituted or the page's
-/// own buttons come back inert).
+/// The window must belong to the clicked NPC. `%objectId%` has to be replaced, or the
+/// buttons of the page do nothing.
 #[test]
 fn an_npc_scoped_link_serves_the_whitelisted_page() {
     let (mut world, _db_rx, mut rx) = shop_world(FISHERMAN_ID);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Link warehouse/privatewh.htm"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Link warehouse/privatewh.htm"),
+    );
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -135,12 +123,15 @@ fn an_npc_scoped_link_serves_the_whitelisted_page() {
     );
 }
 
-/// `Link.java` answers a page outside its whitelist with an empty html — the
-/// window opens blank rather than serving an arbitrary file.
+/// A page that is not on the list opens an empty window.
 #[test]
 fn an_npc_scoped_link_refuses_a_page_outside_the_whitelist() {
     let (mut world, _db_rx, mut rx) = shop_world(FISHERMAN_ID);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Link merchant/30097.htm"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Link merchant/30097.htm"),
+    );
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -180,9 +171,8 @@ fn player_help_opens_a_help_page() {
     assert!(!html.is_empty(), "and carries the file's text");
 }
 
-/// The `#<itemId>` suffix — Java turns it into `NpcHtmlMessage(0, itemId)`, an
-/// item-bound dialog the client keeps open when a button inside is pressed.
-/// That is what lets the book page through its own links.
+/// `#<itemId>` ties the window to an item, so the client keeps it open when a link inside
+/// is clicked.
 #[test]
 fn player_help_marks_the_dialog_item_bound() {
     let (mut world, _db_rx, mut rx) = shop_world(FISHERMAN_ID);
@@ -206,7 +196,6 @@ fn player_help_marks_the_dialog_item_bound() {
     );
 }
 
-/// Java's traversal guard: a path with `..` is refused outright.
 #[test]
 fn player_help_refuses_a_traversal_path() {
     let (mut world, _db_rx, mut rx) = shop_world(FISHERMAN_ID);
@@ -221,8 +210,6 @@ fn player_help_refuses_a_traversal_path() {
     );
 }
 
-/// `bypasshandlers/TerritoryStatus` — the "local lord and tax rate" button that
-/// 254 of the dist's folk htmls carry. Unowned castle → the no-clan page.
 #[test]
 fn territory_status_answers_for_an_unowned_castle() {
     let (mut world, _db_rx, mut rx) = shop_world(FISHERMAN_ID);
@@ -233,9 +220,6 @@ fn territory_status_answers_for_an_unowned_castle() {
     bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_TerritoryStatus"));
 
     let html = html_packet(&drain(&mut rx)).expect("the page opens");
-    // `territorynoclan.htm` — Java's other branch, and it words itself
-    // differently from the owned page (CT_0 wording:
-    // dist/game/data/html/territorynoclan.htm).
     assert!(
         html.contains("Currently, this area is not ruled by any clan."),
         "the no-clan page, got: {html}"
@@ -279,7 +263,6 @@ fn territory_status_names_the_lord_of_an_owned_castle() {
         crest_id: 0,
         crest_large_id: 0,
         ally_crest_id: 0,
-        blood_alliance_count: 0,
     };
     clan.members.push(model::clan::ClanMember {
         level: 80,

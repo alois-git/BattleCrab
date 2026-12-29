@@ -1,5 +1,4 @@
-//! The Zero Hour (640) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00640_TheZeroHour/Q00640_TheZeroHour.java`.
+//! Quest 640: The Zero Hour.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -25,7 +24,10 @@ const REWARDS: [(i64, i32, i64); 9] = [
     (123, 1893, 5),
 ];
 // Monsters: the Stakato Nest.
-const KILL_NPCS: [i32; 15] = [22105, 22106, 22107, 22108, 22109, 22110, 22111, 22113, 22114, 22115, 22116, 22117, 22118, 22119, 22121];
+const KILL_NPCS: [i32; 15] = [
+    22105, 22106, 22107, 22108, 22109, 22110, 22111, 22113, 22114, 22115, 22116, 22117, 22118,
+    22119, 22121,
+];
 
 pub struct Q00640TheZeroHour;
 
@@ -76,7 +78,7 @@ impl QuestScript for Q00640TheZeroHour {
         } else if event == "31554-08.htm" && ctx.is_started() {
             ctx.exit_quest(true, true);
         } else if let Ok(index) = event.parse::<usize>() {
-            // Java's array index throws past the table, so nothing happens.
+            // Nothing happens for an unknown reward.
             let &(fangs, item, count) = REWARDS.get(index)?;
             if ctx.quest_items_count(FANG_OF_STAKATO) >= fangs {
                 htmltext = "31554-09.htm".into();
@@ -103,7 +105,14 @@ impl QuestScript for Q00640TheZeroHour {
                 }
                 .into();
             }
-            state::STARTED => htmltext = if ctx.has_quest_items(&[FANG_OF_STAKATO]) { "31554-04.htm" } else { "31554-03.htm" }.into(),
+            state::STARTED => {
+                htmltext = if ctx.has_quest_items(&[FANG_OF_STAKATO]) {
+                    "31554-04.htm"
+                } else {
+                    "31554-03.htm"
+                }
+                .into()
+            }
             _ => {}
         }
         Some(htmltext)
@@ -113,7 +122,11 @@ impl QuestScript for Q00640TheZeroHour {
         let killer = ctx.player;
         for member in ctx.party_or_self() {
             ctx.retarget(member);
-            if ctx.has_qs() && ctx.is_cond(1) && ctx.within_3d_of_npc(member, DROP_RADIUS) && ctx.roll(100) < DROP_CHANCE {
+            if ctx.has_qs()
+                && ctx.is_cond(1)
+                && ctx.within_3d_of_npc(member, DROP_RADIUS)
+                && ctx.roll(100) < DROP_CHANCE
+            {
                 ctx.give_item_randomly(FANG_OF_STAKATO, 1, 0, 1.0, true);
             }
         }

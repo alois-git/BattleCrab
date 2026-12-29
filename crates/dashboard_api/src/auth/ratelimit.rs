@@ -1,14 +1,10 @@
-//! In-memory fixed-window limiter, keyed by an arbitrary string.
+//! Limits how many attempts are allowed in a time window, per key.
 //!
-//! This is load-bearing, not decorative: web login verifies against the game's
-//! unsalted SHA-1 hash (DASHBOARD.md §5.2), so throttling is the primary
-//! defence against online password guessing. Login is limited per-IP *and*
-//! per-account, so one attacker cannot spread a spray across many IPs against
-//! one account, nor walk many accounts from one IP.
+//! This is the main protection against guessing passwords, because the game stores them as
+//! unsalted SHA-1 (DASHBOARD.md §5.2). Logins are limited per address and per account, so
+//! neither many addresses on one account nor many accounts from one address get around it.
 //!
-//! Deliberately in-process: a single dashboard instance is the deployment shape
-//! (it must share a host with the game server anyway — §9). If this ever runs
-//! multi-instance, this becomes per-instance and needs rethinking.
+//! The counts are in memory, so this only works while a single dashboard runs.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -51,8 +47,8 @@ impl RateLimiter {
         entry.1 <= self.limit
     }
 
-    /// Clears a key's budget — called after a *successful* login so a legitimate
-    /// user who fumbled their password a few times isn't left throttled.
+    /// Forgets the attempts of a key. Called after a login that worked, so that a few wrong
+    /// passwords have no effect later.
     pub fn reset(&self, key: &str) {
         self.hits
             .lock()

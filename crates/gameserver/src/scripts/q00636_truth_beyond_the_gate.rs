@@ -1,9 +1,7 @@
-//! Truth Beyond the Gate (636) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00636_TruthBeyondTheGate/Q00636_TruthBeyondTheGate.java`.
+//! Quest 636: Truth Beyond the Gate.
 //!
-//! Flauron's Visitor Mark turns into the Faded Visitor Mark (Q637's ticket)
-//! when its holder steps onto the Pagan Temple's mark spot (script zone
-//! 30100, `on_enter_zone`).
+//! Flauron's Visitor Mark turns into the Faded Visitor Mark, the ticket for quest 637, when
+//! its holder steps into script zone 30100 of the Pagan Temple.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 

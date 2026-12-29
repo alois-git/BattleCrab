@@ -1,11 +1,9 @@
-//! The Seven Signs state (CT_0 `mechanics/sevensigns/SevenSigns.java`): the
-//! weekly competition between the Lords of Dawn and the Revolutionaries of
-//! Dusk, the three seals they fight over, and every signed-up player's
-//! contribution. Driven by `game_loop/seven_signs`.
+//! The Seven Signs: every week the Lords of Dawn and the Revolutionaries of Dusk compete
+//! for three seals. This is the state, and `game_loop/seven_signs` runs it.
 
 use std::collections::BTreeMap;
 
-/// A side of the competition (Java `CABAL_*`, also the wire value).
+/// A side of the competition. The number is what the packets send.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub enum Cabal {
     #[default]
@@ -23,8 +21,7 @@ impl Cabal {
         }
     }
 
-    /// The `seven_signs.cabal` column (Java `getCabalShortName`, with `""`
-    /// for none as `resetPlayerData` writes it).
+    /// Reads the `seven_signs.cabal` column. An empty text means no side.
     pub fn from_short_name(name: &str) -> Self {
         if name.eq_ignore_ascii_case("dawn") {
             Self::Dawn
@@ -43,7 +40,6 @@ impl Cabal {
         }
     }
 
-    /// Java `getCabalName`.
     pub fn name(self) -> &'static str {
         match self {
             Self::Dawn => "Lords of Dawn",
@@ -53,8 +49,7 @@ impl Cabal {
     }
 }
 
-/// One of the three seals (Java `SEAL_*`); the wire and column value is
-/// `index + 1`.
+/// One of the three seals. The packets and the database count from 1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Seal {
     Avarice = 1,
@@ -78,7 +73,6 @@ impl Seal {
         self as usize - 1
     }
 
-    /// Java `getSealName(seal, false)`.
     pub fn name(self) -> &'static str {
         match self {
             Self::Avarice => "Seal of Avarice",
@@ -88,7 +82,7 @@ impl Seal {
     }
 }
 
-/// The four periods of a two-week cycle (Java `PERIOD_*`), in order.
+/// The four periods of a cycle of two weeks, in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Period {
     /// 15 minutes before the competition.
@@ -112,7 +106,6 @@ impl Period {
         }
     }
 
-    /// Java `getCurrentPeriodName`.
     pub fn name(self) -> &'static str {
         match self {
             Self::Recruiting => "Quest Event Initialization",
@@ -128,8 +121,7 @@ impl Period {
     }
 }
 
-/// One player's row (Java's `StatSet` in `_signsPlayerData`, the
-/// `seven_signs` table).
+/// What one player has done in this cycle (table `seven_signs`).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SignsPlayer {
     pub cabal: Cabal,
@@ -143,7 +135,6 @@ pub struct SignsPlayer {
 }
 
 impl SignsPlayer {
-    /// Java `getPlayerStoneContrib`.
     pub fn stones_turned_in(&self) -> i32 {
         self.red_stones + self.green_stones + self.blue_stones
     }
@@ -166,15 +157,15 @@ pub struct SevenSignsState {
     /// How many members of each side voted for each seal this cycle.
     pub dawn_seal_votes: [i32; 3],
     pub dusk_seal_votes: [i32; 3],
-    /// Festival columns of the status row, kept as loaded until the Festival
-    /// of Darkness is ported.
+    /// The Festival of Darkness: how often it was held in this competition, and the entry
+    /// fees that each level range has collected for the winners.
     pub festival_cycle: i32,
     pub festival_accumulated_bonus: [i32; 5],
-    /// When the status row was last written (Java `_lastSave`), epoch ms.
+    /// When the state was last saved, in Unix milliseconds.
     pub last_save_ms: i64,
-    /// Epoch ms of the next period change (Java `_nextPeriodChange`).
+    /// When the next period starts, in Unix milliseconds.
     pub next_period_change_ms: i64,
-    /// Signed-up players by character id (Java `_signsPlayerData`).
+    /// The players who take part, by character id.
     pub players: BTreeMap<i32, SignsPlayer>,
 }
 
@@ -219,15 +210,15 @@ impl SevenSignsState {
         }
     }
 
-    /// The stone score scaled to [`STONE_SCORE_SCALE`] (the proportion
-    /// `getCurrentScore` and `SSQStatus` compute).
+    /// The stone score of a side, scaled so that both sides together reach
+    /// [`STONE_SCORE_SCALE`].
     pub fn scaled_stone_score(&self, cabal: Cabal) -> i32 {
         let total = (self.dawn_stone_score + self.dusk_stone_score) as f64;
         let divisor = if total as f32 == 0.0 { 1.0 } else { total };
         java_round((self.stone_score(cabal) as f64 / divisor) as f32 * STONE_SCORE_SCALE)
     }
 
-    /// Java `getCurrentScore`: the scaled stone score plus the festival score.
+    /// The scaled stone score plus the festival score.
     pub fn total_score(&self, cabal: Cabal) -> i32 {
         if cabal == Cabal::None {
             return 0;
@@ -235,7 +226,7 @@ impl SevenSignsState {
         self.scaled_stone_score(cabal) + self.festival_score(cabal)
     }
 
-    /// Java `getCabalHighestScore`: the side ahead, or none on a tie.
+    /// The side with the higher score, or none if they are equal.
     pub fn leading_cabal(&self) -> Cabal {
         let dusk = self.total_score(Cabal::Dusk);
         let dawn = self.total_score(Cabal::Dawn);
@@ -248,7 +239,7 @@ impl SevenSignsState {
         }
     }
 
-    /// Java `getSealProportion`: the votes `cabal` cast for `seal`.
+    /// How many members of this side voted for the seal.
     pub fn seal_votes(&self, seal: Seal, cabal: Cabal) -> i32 {
         match cabal {
             Cabal::Dawn => self.dawn_seal_votes[seal.index()],
@@ -257,21 +248,19 @@ impl SevenSignsState {
         }
     }
 
-    /// Java `getTotalMembers`.
     pub fn member_count(&self, cabal: Cabal) -> i32 {
         self.players.values().filter(|p| p.cabal == cabal).count() as i32
     }
 
-    /// The share of `cabal`'s members who voted for `seal`, in percent, with
-    /// an empty side counted as one member (Java `calcNewSealOwners`).
+    /// How many members of this side voted for the seal, in percent.
     pub fn seal_vote_percent(&self, seal: Seal, cabal: Cabal) -> i32 {
         let members = self.member_count(cabal).max(1);
         java_round(self.seal_votes(seal, cabal) as f32 / members as f32 * 100.0)
     }
 
-    /// Java `calcNewSealOwners`' rule for one seal: a seal changes hands to
-    /// the winning side when 35% of its members voted for it, and the current
-    /// owner keeps it with 10%.
+    /// Who owns the seal in the next cycle. The winning side takes it from another owner if
+    /// 35 % of its members voted for it. Otherwise the current owner keeps it if 10 % of
+    /// its own members voted for it.
     pub fn new_seal_owner(&self, seal: Seal) -> Cabal {
         const CLAIM_PERCENT: i32 = 35;
         const RETAIN_PERCENT: i32 = 10;
@@ -292,8 +281,7 @@ impl SevenSignsState {
 
 pub const ANCIENT_ADENA: i32 = 5575;
 
-/// The three seal stones: item id, contribution points and the Ancient Adena
-/// each is worth (Java `SEAL_STONE_*` and `*_CONTRIB_POINTS`, which agree).
+/// The seal stones, and how many points each one is worth.
 pub const BLUE_SEAL_STONE: i32 = 6360;
 pub const GREEN_SEAL_STONE: i32 = 6361;
 pub const RED_SEAL_STONE: i32 = 6362;
@@ -301,22 +289,19 @@ pub const BLUE_STONE_POINTS: i64 = 3;
 pub const GREEN_STONE_POINTS: i64 = 5;
 pub const RED_STONE_POINTS: i64 = 10;
 
-/// Java `calcContributionScore` and `calcAncientAdenaReward`: a stone is worth
-/// as many points as Ancient Adena.
+/// What the stones are worth, in points and also in Ancient Adena.
 pub fn stone_value(blue: i64, green: i64, red: i64) -> i64 {
     blue * BLUE_STONE_POINTS + green * GREEN_STONE_POINTS + red * RED_STONE_POINTS
 }
 
 impl SevenSignsState {
-    /// Java `setPlayerInfo`: sign a player up for `cabal` and `seal`, keeping
-    /// any stones and Ancient Adena left from earlier cycles, and count the
-    /// vote. Returns true when the player had no row yet.
+    /// Signs a player up for a side and a seal, and counts the vote. Stones and Ancient
+    /// Adena from earlier cycles stay. Returns `true` if the player is new.
     pub fn sign_up(&mut self, char_id: i32, cabal: Cabal, seal: Seal) -> bool {
         let is_new = !self.players.contains_key(&char_id);
         let player = self.players.entry(char_id).or_default();
         player.cabal = cabal;
         player.seal = seal as i32;
-        // Java counts the vote for Dusk whenever the side is not "dawn".
         if cabal == Cabal::Dawn {
             self.dawn_seal_votes[seal.index()] += 1;
         } else {
@@ -325,9 +310,8 @@ impl SevenSignsState {
         is_new
     }
 
-    /// Java `addPlayerStoneContrib`: record turned-in stones and add their
-    /// points to the player's side. Returns the points they were worth, or
-    /// `None` when they would take the player past `max_contribution`.
+    /// Adds the stones a player turned in to the score of the side. Returns their points,
+    /// or `None` if the player would exceed `max_contribution`.
     pub fn add_stone_contribution(
         &mut self,
         char_id: i32,
@@ -354,8 +338,7 @@ impl SevenSignsState {
         Some(points)
     }
 
-    /// Java `getAncientAdenaReward(objectId, true)`: hand out the Ancient Adena
-    /// the player's turned-in stones earned and clear the stones.
+    /// Takes the Ancient Adena that the player has earned and clears the stones.
     pub fn take_ancient_adena_reward(&mut self, char_id: i32) -> Option<i64> {
         let player = self.players.get_mut(&char_id)?;
         let reward = player.ancient_adena_amount;
@@ -367,7 +350,7 @@ impl SevenSignsState {
     }
 }
 
-/// Java's `Math.round(float)`: halves round up, toward positive infinity.
+/// Rounds halves up, also for negative numbers.
 pub fn java_round(value: f32) -> i32 {
     (value + 0.5).floor() as i32
 }

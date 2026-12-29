@@ -1,10 +1,6 @@
-//! CT_0 `DeathPenalty` (`entity/actor/holders/player/DeathPenalty.java`) — the
-//! Interlude Death Penalty: a 1–15 level debuff (skill 5076, "Combat ability
-//! is decreased due to death") that a death can raise by one.
-//!
-//! The level is persisted in the character's `PlayerVariables`
-//! ([`DEATH_PENALTY_LEVEL`]) rather than CT_0's `characters.death_penalty_level`
-//! column, which this schema does not have yet; the rules are CT_0's.
+//! The Death Penalty: a debuff with levels 1 to 15 (skill 5076) that can grow by one level
+//! at each death. The level is stored in the character's variables under
+//! [`DEATH_PENALTY_LEVEL`].
 
 use crate::game_loop::helpers;
 use crate::model::Player;
@@ -14,14 +10,12 @@ use crate::model::stats::Stat;
 use crate::network::server_packets::{SmParam, sm_ids};
 use crate::world::World;
 
-/// CT_0's Death Penalty skill; its level is the penalty level.
+/// The level of this skill is the level of the penalty.
 pub(crate) const DEATH_PENALTY_SKILL: i32 = 5076;
-/// `DeathPenalty.increase`'s cap.
 const MAX_LEVEL: i32 = 15;
-/// The `PlayerVariables` key holding the level.
+/// The player variable that holds the level.
 pub(crate) const DEATH_PENALTY_LEVEL: &str = "DEATH_PENALTY_LEVEL";
 
-/// `DeathPenalty.getLevel()`.
 pub(crate) fn level(world: &World, player_oid: i32) -> i32 {
     world
         .objects
@@ -43,13 +37,12 @@ pub(crate) fn set_level(world: &mut World, player_oid: i32, level: i32) {
     world.objects.add_components(&player_oid, vars);
 }
 
-/// `DeathPenalty.calculate(killer)`, run from `Player.doDie`. No penalty for
-/// a holder of an auto-resurrect, a Lucky newbie, an event player, inside a
-/// PvP or siege zone, or a GM. Otherwise the chance is `DeathPenaltyChance`
-/// × the victim's `REDUCE_DEATH_PENALTY_BY_*` for the killer's kind (raid,
-/// monster — Fortune of Noblesse 1325 zeroes the raid one); a player with
-/// karma always takes it. A kill by a player never gives one, not even to a red
-/// player (aCis `calculateDeathPenaltyBuffLevel`).
+/// May raise the Death Penalty of a player who died.
+///
+/// The chance is `DeathPenaltyChance`, lowered by skills against raid bosses or monsters
+/// such as Fortune of Noblesse (1325). A player with karma always gets it. There is none
+/// after a kill by a player, not even for a red player (as in aCis). Game masters,
+/// beginners with Lucky, event players, and players in a PvP or siege zone are spared too.
 pub(crate) fn calculate(world: &mut World, player_oid: i32, killer_oid: i32) {
     use crate::data::zone_data::ZoneKind;
     use crate::game_loop::space::zones::has_zone_flag;
@@ -76,7 +69,6 @@ pub(crate) fn calculate(world: &mut World, player_oid: i32, killer_oid: i32) {
     } else {
         None
     };
-    // `getValue(stat, 1)` with base 1: `mul × 1 + add`.
     let percent = reduce.map_or(1.0, |stat| {
         helpers::stat_mul(world, player_oid, stat) + helpers::stat_add(world, player_oid, stat)
     });
@@ -84,8 +76,7 @@ pub(crate) fn calculate(world: &mut World, player_oid: i32, killer_oid: i32) {
         .objects
         .get_component::<Player>(&player_oid)
         .map_or(0, |p| p.karma);
-    // `Rnd.get(1, 100) <= chance × percent` — drawn only when karma does not
-    // already decide it, like Java's short-circuit.
+    // Players with karma need no roll.
     let rolls = karma > 0 || {
         let roll = world.roll(100) + 1;
         f64::from(roll) <= f64::from(world.cfg.character.death_penalty_chance) * percent
@@ -102,8 +93,7 @@ pub(crate) fn is_guarded_by_a_raid_charm(world: &World, player_oid: i32, killer_
         && helpers::stat_mul(world, player_oid, Stat::ReduceDeathPenaltyByRaid) <= 0.0
 }
 
-/// `DeathPenalty.increase` — one level up (to 15), the 5076 pump swapped,
-/// `EtcStatusUpdate` and `YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1`.
+/// Raises the Death Penalty by one level, up to 15.
 pub(crate) fn increase(world: &mut World, player_oid: i32) {
     let current = level(world, player_oid);
     if current >= MAX_LEVEL {
@@ -115,8 +105,7 @@ pub(crate) fn increase(world: &mut World, player_oid: i32) {
     notify(world, player_oid, next);
 }
 
-/// `DeathPenalty.decrease` — one level down; at 0 the penalty is lifted
-/// (`YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED`).
+/// Lowers the Death Penalty by one level. At 0 it is gone.
 pub(crate) fn decrease(world: &mut World, player_oid: i32) {
     let current = level(world, player_oid);
     if current <= 0 {
@@ -128,8 +117,7 @@ pub(crate) fn decrease(world: &mut World, player_oid: i32) {
     notify(world, player_oid, next);
 }
 
-/// `DeathPenalty.restore` — at enter-world, the saved level's pump goes back
-/// on (no message).
+/// Puts the stored penalty back at login, without a message.
 pub(crate) fn restore(world: &mut World, player_oid: i32) {
     let current = level(world, player_oid);
     if current > 0 {
@@ -137,8 +125,7 @@ pub(crate) fn restore(world: &mut World, player_oid: i32) {
     }
 }
 
-/// `removeSkill(5076, old)` + `addSkill(5076, level)`: the skill is a passive
-/// stat pump, carried the way the grade penalties are.
+/// Replaces the passive bonuses of the old level by those of the new one.
 fn apply_pump(world: &mut World, player_oid: i32, level: i32) {
     let effects = (level > 0)
         .then(|| world.data.skill_data.get(DEATH_PENALTY_SKILL, level))
@@ -147,7 +134,11 @@ fn apply_pump(world: &mut World, player_oid: i32, level: i32) {
     crate::game_loop::stats::context::with_stat_ctx(world, player_oid, |ctx| {
         ctx.remove(DEATH_PENALTY_SKILL);
         if let Some(effects) = effects {
-            ctx.apply(ActiveBuff::passive_pump(DEATH_PENALTY_SKILL, level, effects));
+            ctx.apply(ActiveBuff::passive_pump(
+                DEATH_PENALTY_SKILL,
+                level,
+                effects,
+            ));
         }
     });
 }
@@ -165,6 +156,10 @@ fn notify(world: &mut World, player_oid: i32, level: i32) {
             &[SmParam::Int(level)],
         );
     } else {
-        helpers::send_sm_bare_to_player(world, player_oid, sm_ids::YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED);
+        helpers::send_sm_bare_to_player(
+            world,
+            player_oid,
+            sm_ids::YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED,
+        );
     }
 }

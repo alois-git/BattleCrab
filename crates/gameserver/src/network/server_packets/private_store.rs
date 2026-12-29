@@ -1,14 +1,8 @@
-//! Private-store packets, CT_0 (Interlude) layouts: the owner's manage window
-//! (`PrivateStoreManageListSell`/`Buy`), a customer's view of the store
-//! (`PrivateStoreListSell`/`Buy`), and the title shown above the owner
-//! (`PrivateStoreMsgSell`/`Buy`). Every count and price is an `int`.
+//! Packets for private stores: the window for setting one up, what a customer sees, and the
+//! title above the owner. All counts and prices are 32-bit numbers. Each packet writes its
+//! items in its own way. The reference price is the `price` of the item.
 //!
-//! The rows are not the shared item block: each packet has its own field
-//! order, written here as Java writes it. "Reference price" is
-//! `ItemTemplate.getReferencePrice()` (the template `price`).
-//!
-//! The buy side reads the opposite way round: the owner posts *wanted* items
-//! and adena, and the customer sells into it.
+//! In a buying store, the owner lists the wanted items, and customers sell to it.
 
 use commons::network::PacketWriter;
 
@@ -59,10 +53,9 @@ impl StoreLine<'_> {
     }
 }
 
-/// CT_0 `PrivateStoreManageListSell`: the owner's setup window — every
-/// inventory item they *could* sell (count already net of what the store
-/// holds, priced at the reference price) then the items already added to the
-/// store (owner's price + reference price).
+/// The window for setting up a selling store (0x9A): first the items that can still be
+/// added, with the reference price, and then the items in the store, with the owner's
+/// price.
 pub fn manage_list_sell(
     owner_object_id: i32,
     owner_adena: i64,
@@ -93,7 +86,7 @@ pub fn manage_list_sell(
     w.into_bytes()
 }
 
-/// CT_0 `PrivateStoreListSell`: a customer's view of `seller`'s store.
+/// What a customer sees of a selling store (0x9B).
 pub fn list_sell(
     seller_object_id: i32,
     buyer_adena: i64,
@@ -116,7 +109,7 @@ pub fn list_sell(
     w.into_bytes()
 }
 
-/// CT_0 `PrivateStoreMsgSell`: the store title shown above the owner.
+/// The title above a selling store (0x9C).
 pub fn msg_sell(owner_object_id: i32, title: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PRIVATE_STORE_MSG_SELL);
@@ -125,10 +118,8 @@ pub fn msg_sell(owner_object_id: i32, title: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `PrivateStoreManageListBuy`: the owner's buy-store setup window — one
-/// row per distinct item id in the inventory (`getUniqueItems`, a price
-/// reference for what they might want) then the lines already on the wanted
-/// list, which add the owner's price and the reference price.
+/// The window for setting up a buying store (0xB7): first each kind of item that the owner
+/// has, and then the wanted items with the owner's price.
 pub fn manage_list_buy(
     owner_object_id: i32,
     owner_adena: i64,
@@ -152,11 +143,9 @@ pub fn manage_list_buy(
     w.into_bytes()
 }
 
-/// CT_0 `PrivateStoreListBuy`: a customer's view of what `owner` is buying.
-/// Each line is the wanted entry adjusted to the viewer's inventory
-/// (`PlayerInventory.adjustAvailableItem`): object id / enchant of the
-/// viewer's matching item and `count = min(held, wanted)` (0 when the viewer
-/// holds none, object id 0). `store_count` is the wanted amount.
+/// What a customer sees of a buying store (0xB8). Each wanted item shows how many the
+/// customer can sell, which is the smaller of the wanted amount and what the customer has.
+/// `store_count` is the wanted amount.
 pub fn list_buy(owner_object_id: i32, viewer_adena: i64, items: &[(StoreLine, i64)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PRIVATE_STORE_BUY_LIST);
@@ -178,7 +167,7 @@ pub fn list_buy(owner_object_id: i32, viewer_adena: i64, items: &[(StoreLine, i6
     w.into_bytes()
 }
 
-/// CT_0 `PrivateStoreMsgBuy`: the buy-store title shown above the owner.
+/// The title above a buying store (0xB9).
 pub fn msg_buy(owner_object_id: i32, title: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PRIVATE_STORE_BUY_MSG);

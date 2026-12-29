@@ -1,6 +1,4 @@
-//! `SkillCaster.handleSkillFly` — the rush half of a fly-type skill
-//! (`SkillOperateType.isFlyType()`): as the cast launches, the caster is slid
-//! to where the skill puts it.
+//! Rush skills, which move the caster to the target when the cast launches.
 
 use crate::game_loop::space::position;
 use crate::game_loop::space::position::maybe_position;
@@ -10,12 +8,8 @@ use crate::model::skill::Skill;
 use crate::model::skill::target::SkillFly;
 use crate::world::World;
 
-/// Port of `SkillCaster.handleSkillFly`: work out the landing point,
-/// geo-validate it, drop the caster's intention and slide it there.
-///
-/// Java sends `FlyToLocation` with a trailing `flySpeed 0, flyDelay 0,
-/// animationSpeed 333`; the Interlude packet has no such tail (see
-/// `server_packets::fly_to_location`), so only the fly type survives.
+/// Moves the caster of a rush or jump skill to where it ends, as far as the terrain allows,
+/// and drops what the caster was about to do.
 pub(super) fn handle_skill_fly(
     world: &mut World,
     caster_oid: i32,
@@ -31,8 +25,8 @@ pub(super) fn handle_skill_fly(
     let mut fly_type = crate::enums::FlyType::Charge;
     let (x, y, z) = match fly {
         SkillFly::ToTarget if caster_oid == target_oid => {
-            // `course = 180°` on top of the `Math.PI` already in the formula:
-            // a full turn, i.e. `castRange` straight ahead.
+            // The formula turns the caster around twice, so the flight goes `cast_range`
+            // straight ahead.
             offset(&from, from.heading, PI, skill.cast_range as f64)
         }
         SkillFly::ToTarget => {
@@ -41,7 +35,6 @@ pub(super) fn handle_skill_fly(
             };
             (to.x, to.y, to.z)
         }
-        // No course: `Math.PI + heading` is straight back.
         SkillFly::Back => {
             fly_type = crate::enums::FlyType::WarpBack;
             offset(&from, from.heading, 0.0, skill.cast_range as f64)
@@ -70,8 +63,7 @@ pub(super) fn handle_skill_fly(
         }
     };
 
-    // `creature.isFlying() ? new Location(x, y, z) : getValidLocation(...)` —
-    // a wyvern rider is not held to the ground mesh.
+    // A player on a wyvern does not need solid ground.
     let flying = world
         .objects
         .get_component::<Player>(&caster_oid)
@@ -84,16 +76,13 @@ pub(super) fn handle_skill_fly(
             .get_valid_location(from.x, from.y, from.z, x, y, z)
     };
 
-    // `getAI().setIntention(AI_INTENTION_IDLE)`. The cast itself is not an
-    // intention here (it lives in `Casting`), so this only drops what was
-    // queued behind it; `attack_after_cast` starts the attack for a
-    // `nextAction ATTACK` skill, as Java's `finishSkill` does.
+    // This drops only what waits behind the cast. `attack_after_cast` starts the attack for
+    // a skill that is followed by one.
     world
         .objects
         .remove_component::<components::combat::Intent>(&caster_oid);
 
     position::slide_to(world, caster_oid, dest, fly_type);
-    // Java's `revalidateZone(true)`: `slide_to` revalidates unforced, which
-    // skips a landing less than 100 units from the last check.
+    // Forced, because `slide_to` skips the zone check for moves shorter than 100 units.
     crate::game_loop::space::zones::revalidate_zone(world, caster_oid, true);
 }

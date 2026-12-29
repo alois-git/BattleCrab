@@ -26,14 +26,11 @@ pub fn api_router() -> Router<AppState> {
         .merge(status::router())
 }
 
-/// Resolves the session cookie to the master account that owns the session.
+/// The master account that the session cookie belongs to.
 ///
-/// Re-reads the account on every request so the cookie's signature can be
-/// checked against the *current* password hash — that check is what makes a
-/// password change invalidate outstanding sessions (DASHBOARD.md §5.3).
-///
-/// The lookup goes through `find_master_by_email`, so a game account can never
-/// become the subject of a session even if one is forged into the cookie.
+/// The account is read on every request, because the cookie's signature depends on the
+/// current password hash. Changing the password therefore ends open sessions (DASHBOARD.md
+/// §5.3). Only master accounts are looked up, so a game account can never have a session.
 pub async fn current_account(app: &AppState, headers: &HeaderMap) -> ApiResult<Account> {
     let raw = cookie::extract(headers).ok_or(ApiError::Unauthorized)?;
 
@@ -50,9 +47,8 @@ pub async fn current_account(app: &AppState, headers: &HeaderMap) -> ApiResult<A
 
     cookie::authenticate(&app.key, &raw, &account.password).ok_or(ApiError::Unauthorized)?;
 
-    // A banned master's sessions die here, on the next request — which is the
-    // instant revocation the signed-cookie design otherwise lacks, and it works
-    // exactly because the account is re-read every time.
+    // The account is read again for each request, so a ban ends open sessions at once. The
+    // signed cookies alone could not do that.
     if account.access_level < 0 {
         return Err(ApiError::Unauthorized);
     }
@@ -60,12 +56,8 @@ pub async fn current_account(app: &AppState, headers: &HeaderMap) -> ApiResult<A
     Ok(account)
 }
 
-/// `current_account`, plus the admin gate: the session's master account must
-/// carry `accessLevel >= AdminAccessLevel`.
-///
-/// The check runs per request against the *stored* level, so demoting an admin
-/// takes effect on their next call — there is no admin flag baked into the
-/// cookie to go stale.
+/// Like `current_account`, but the account needs at least `AdminAccessLevel`. The stored
+/// level is read on every request, so taking away an admin's rights works at once.
 pub async fn require_admin(app: &AppState, headers: &HeaderMap) -> ApiResult<Account> {
     let account = current_account(app, headers).await?;
     if account.access_level < app.config.admin_access_level {
@@ -74,17 +66,12 @@ pub async fn require_admin(app: &AppState, headers: &HeaderMap) -> ApiResult<Acc
     Ok(account)
 }
 
-/// The real client address, for rate-limit keys and Turnstile's `remoteip`.
+/// The client's real address, for the limits and for Turnstile.
 ///
-/// Production runs behind a Cloudflare Tunnel: `cloudflared` dials out and
-/// forwards to a loopback bind, so the TCP peer is always `127.0.0.1` and
-/// keying anything on it collapses every visitor into one bucket. Cloudflare
-/// sets `CF-Connecting-IP` on every request it proxies.
-///
-/// The header is trusted **only when the peer is loopback** — that is what
-/// makes it safe: on the tunnel deployment nothing but `cloudflared` can reach
-/// the socket, while a directly exposed instance keeps using the TCP peer and
-/// ignores whatever headers a client invents.
+/// In production Cloudflare forwards every request from this machine, so the connection
+/// always comes from `127.0.0.1`. The real address is in the header `CF-Connecting-IP`. The
+/// header is only trusted when the connection is local, because other clients could put
+/// anything in it.
 pub fn client_ip(headers: &HeaderMap, peer: &std::net::SocketAddr) -> String {
     if peer.ip().is_loopback()
         && let Some(forwarded) = headers
@@ -97,10 +84,9 @@ pub fn client_ip(headers: &HeaderMap, peer: &std::net::SocketAddr) -> String {
     peer.ip().to_string()
 }
 
-/// Account names must survive the round trip into the game client's login box.
-/// Restricting to ASCII alphanumerics keeps us inside what the client accepts;
-/// see DASHBOARD.md §12 open question 5 — this needs confirming against a
-/// real client before launch, and is deliberately conservative until then.
+/// The game client must accept the name in its login box, so only ASCII letters and digits
+/// are allowed. This has not been checked against a real client yet (DASHBOARD.md §12,
+/// question 5).
 pub fn validate_login(login: &str, config: &DashboardConfig) -> ApiResult<String> {
     let normalized = accounts::normalize_login(login);
 
@@ -149,13 +135,8 @@ pub fn validate_password(password: &str, config: &DashboardConfig) -> ApiResult<
     Ok(())
 }
 
-/// Shape check only — real validation is still "the verification mail arrived".
-/// It is deliberately not an RFC 5322 parser; the goal is to reject typos and
-/// non-addresses (the address is now the account identity), not to litigate
-/// exotic-but-legal forms.
-///
-/// Returns the normalized (trimmed, lowercased) address, which is what gets
-/// stored and compared.
+/// Rejects typos and anything that is not an address. The real check is the verification
+/// mail. Returns the address trimmed and in lowercase.
 pub fn validate_email(email: &str) -> ApiResult<String> {
     let email = accounts::normalize_email(email);
 
@@ -167,7 +148,7 @@ pub fn validate_email(email: &str) -> ApiResult<String> {
 
     let (local, domain) = email.split_once('@').ok_or_else(reject)?;
 
-    // A second '@' lands in `domain`; catching it here also rejects "a@@b".
+    // A second '@' would be in `domain`, so this also refuses "a@@b".
     if local.is_empty() || domain.contains('@') {
         return Err(reject());
     }
@@ -224,7 +205,7 @@ mod tests {
             smtp_from: "BattleCrab <no-reply@battlecrab.com>".into(),
             smtp_username: String::new(),
             smtp_password: String::new(),
-            // Empty: captcha disabled, like SMTP — tests never touch the network.
+            // Empty turns the captcha off, so the tests do not need the network.
             turnstile_secret: String::new(),
         }
     }

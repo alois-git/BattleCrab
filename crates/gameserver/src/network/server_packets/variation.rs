@@ -1,21 +1,19 @@
-//! Augmentation (variation) server packets, CT_0 layouts (`0xFE 0x50`–`0x57`):
-//! the make/cancel windows, the per-slot confirm echoes, and the results.
+//! Packets for augmenting weapons.
 
 use super::ex;
 use super::opcodes;
 
-/// CT_0 `ExShowVariationMakeWindow` — open the augment (make) UI. Empty body.
+/// Opens the window for augmenting a weapon (0xFE 0x50). It has no content.
 pub fn ex_show_variation_make_window() -> Vec<u8> {
     ex(opcodes::EX_SHOW_VARIATION_MAKE_WINDOW).into_bytes()
 }
 
-/// CT_0 `ExShowVariationCancelWindow` — open the augment-removal UI. Empty body.
+/// Opens the window for removing an augmentation (0xFE 0x51). It has no content.
 pub fn ex_show_variation_cancel_window() -> Vec<u8> {
     ex(opcodes::EX_SHOW_VARIATION_CANCEL_WINDOW).into_bytes()
 }
 
-/// CT_0 `ExPutItemResultForVariationMake` — echo the weapon dropped into the
-/// augment window's first slot: object id, item id, then a constant `1`.
+/// Accepts the weapon that was put into the window (0xFE 0x52): object id, item id and a 1.
 pub fn ex_put_item_result_for_variation_make(item_obj_id: i32, item_id: i32) -> Vec<u8> {
     let mut w = ex(opcodes::EX_PUT_ITEM_RESULT_FOR_VARIATION_MAKE);
     w.write_i32(item_obj_id);
@@ -24,9 +22,8 @@ pub fn ex_put_item_result_for_variation_make(item_obj_id: i32, item_id: i32) -> 
     w.into_bytes()
 }
 
-/// CT_0 `ExPutIntensiveResultForVariationMake` — echo the chosen life stone and
-/// the gemstone fee it requires (refiner object id, life stone id, gemstone id,
-/// gemstone count, then Java's constant `_unk2 = 1`).
+/// Accepts the life stone (0xFE 0x53) and tells which gemstones and how many are needed.
+/// The last number is always 1.
 pub fn ex_put_intensive_result_for_variation_make(
     refiner_obj_id: i32,
     lifestone_item_id: i32,
@@ -42,8 +39,7 @@ pub fn ex_put_intensive_result_for_variation_make(
     w.into_bytes()
 }
 
-/// CT_0 `ExPutCommissionResultForVariationMake` — echo the gemstone fee placed
-/// in the window: gemstone object id, `0`, count, `0`, `1`.
+/// Accepts the gemstones (0xFE 0x54): object id, 0, count, 0 and 1.
 pub fn ex_put_commission_result_for_variation_make(
     gemstone_obj_id: i32,
     gemstone_count: i32,
@@ -57,8 +53,8 @@ pub fn ex_put_commission_result_for_variation_make(
     w.into_bytes()
 }
 
-/// CT_0 `ExVariationResult` — the augment outcome: the low (`stat12`) and high
-/// (`stat34`) 16-bit halves of the augmentation id and `1` success / `0` fail.
+/// The result of augmenting (0xFE 0x55): the lower and the upper half of the augmentation
+/// id, and 1 if it worked or 0 if it failed.
 pub fn ex_variation_result(stat12: i32, stat34: i32, success: bool) -> Vec<u8> {
     let mut w = ex(opcodes::EX_VARIATION_RESULT);
     w.write_i32(stat12);
@@ -67,9 +63,8 @@ pub fn ex_variation_result(stat12: i32, stat34: i32, success: bool) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `ExPutItemResultForVariationCancel` — echo the augmented item dropped
-/// into the cancel window with the adena price. The three constants are
-/// written verbatim by Java (`0x40A97712`, object id, `0x27`, `0x2006`).
+/// Accepts the weapon whose augmentation should be removed, and tells the price in adena
+/// (0xFE 0x56). The three other numbers are always the same.
 pub fn ex_put_item_result_for_variation_cancel(item_obj_id: i32, price: i32) -> Vec<u8> {
     let mut w = ex(opcodes::EX_PUT_ITEM_RESULT_FOR_VARIATION_CANCEL);
     w.write_i32(0x40A9_7712);
@@ -81,8 +76,8 @@ pub fn ex_put_item_result_for_variation_cancel(item_obj_id: i32, price: i32) -> 
     w.into_bytes()
 }
 
-/// CT_0 `ExVariationCancelResult` — `closeWindow = 1`, then `1` success / `0`
-/// failure.
+/// The result of removing an augmentation (0xFE 0x57). The first 1 closes the window. The
+/// second number is 1 if it worked and 0 if not.
 pub fn ex_variation_cancel_result(success: bool) -> Vec<u8> {
     let mut w = ex(opcodes::EX_VARIATION_CANCEL_RESULT);
     w.write_i32(1);

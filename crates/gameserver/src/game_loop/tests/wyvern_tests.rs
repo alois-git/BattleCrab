@@ -12,11 +12,7 @@ use crate::network::server_packets::sm_ids;
 
 const CRYSTAL_B: i32 = 1460;
 
-/// **`//ride_wyvern` produces a flying mount moving at the wyvern's
-/// `speed_on_ride`, and dismounting mid-air is refused.** The speed is the
-/// ride row's 250 plus the class `RunSpdBoost` 35 (Java `SpeedFinalizer
-/// .getBaseSpeed`); hanging above z 10000 the dismount is blocked until the
-/// rider lands (Java `Player.dismount`).
+/// The speed is the 250 of the wyvern. The rider cannot dismount above a height of 10000.
 #[test]
 fn admin_ride_wyvern_flies_at_ride_speed_and_gates_dismount() {
     let (mut world, ..) = admin_world();
@@ -38,7 +34,7 @@ fn admin_ride_wyvern_flies_at_ride_speed_and_gates_dismount() {
             .unwrap()
             .run_spd,
         250.0,
-        "speed_on_ride 250 (CT_0 RunSpeedBoost 0, MaxRunSpeed 250) replaces the class run speed"
+        "speed_on_ride 250 replaces the class run speed"
     );
     assert!(
         drain(&mut gm_rx)
@@ -91,11 +87,8 @@ fn admin_ride_wyvern_flies_at_ride_speed_and_gates_dismount() {
     );
 }
 
-/// **Mounting disarms the rider's hands** (Java `Player.mount` runs
-/// `disarmWeapons()`/`disarmShield()` before the `Ride` broadcast). The
-/// client renders a mounted paperdoll that still holds a weapon as a
-/// ghostly, non-animated mount, so this is part of making the wyvern render
-/// at all — and a cursed weapon refuses the whole mount.
+/// A rider with a weapon in the hand is drawn wrongly by the client. A player with a cursed
+/// weapon cannot mount at all.
 #[test]
 fn mounting_disarms_the_weapon_and_cursed_refuses() {
     let (mut world, ..) = admin_world();
@@ -117,7 +110,6 @@ fn mounting_disarms_the_weapon_and_cursed_refuses() {
     assert!(!changed.is_empty(), "the sword equips");
     drain(&mut gm_rx);
 
-    // A cursed weapon blocks the mount outright (Java `disarmWeapons`).
     world
         .objects
         .get_component_mut::<Player>(&8920)
@@ -173,12 +165,7 @@ fn mounting_disarms_the_weapon_and_cursed_refuses() {
     );
 }
 
-/// **A flying player's move click goes straight through the geodata wall.**
-/// The same click that defers a walker to the path worker (see
-/// `move_blocked_by_wall_defers_to_path_worker`) starts a direct move for a
-/// wyvern rider — Java gates the whole geodata block on `!_isFlying`. A
-/// purely vertical click (dx = dy = 0) also moves instead of being canceled
-/// as degenerate (`verticalMovementOnly`).
+/// A flying player needs no path around walls and can also move straight up or down.
 #[test]
 fn flying_move_ignores_geodata_and_allows_vertical_flight() {
     let (mut world, ..) = test_world();
@@ -223,7 +210,6 @@ fn flying_move_ignores_geodata_and_allows_vertical_flight() {
         "MoveToLocation broadcast to the mover"
     );
 
-    // Straight up: dx = dy = 0, dz > 0 — Java's verticalMovementOnly.
     world.objects.remove_component::<Movement>(&4001);
     handle_move_backward_to_location(&mut world, 1, &move_body((8, 8, 500), (8, 8, 0), 1));
     let md = world
@@ -234,10 +220,8 @@ fn flying_move_ignores_geodata_and_allows_vertical_flight() {
     assert!(md.dest_z >= 500, "climbing to the requested z (head level)");
 }
 
-/// **`ValidatePosition` trusts a flying client's Z outright.** A +3000 climb
-/// report — far outside the walker's ±1500 stairs window — is adopted
-/// silently (Java `setXYZ(realX, realY, _z)` for `isFlying()`), where a
-/// walker would have been pushed back with `ValidateLocation`.
+/// The server accepts any height that a flying client reports. A walking player would be
+/// put back.
 #[test]
 fn validate_position_trusts_flying_client_z() {
     let (mut world, ..) = test_world();
@@ -453,11 +437,9 @@ fn clan_hall_wyvern_managers_serve_the_owner_of_their_hall() {
     }
 }
 
-/// The hero-glow byte's offset in a captured packet, found by clearing the
-/// flag and re-building the same packet: exactly one byte moves, and that is
-/// the glow (Java `CharInfo`/`UserInfo`'s `isHero() || (isGM() &&
-/// GM_HERO_AURA)`). Located rather than hard-coded so the assertions survive
-/// a layout change.
+/// The position of the hero glow in `UserInfo` and `CharInfo`. It is found by building each
+/// packet with and without the glow and comparing them, so it stays right when the packet
+/// changes.
 fn glow_offsets(world: &mut World, oid: i32) -> (usize, usize) {
     let build = |world: &World| {
         let v = model::PlayerView::of(&world.objects, oid).unwrap();
@@ -497,13 +479,7 @@ fn glow_offsets(world: &mut World, oid: i32) -> (usize, usize) {
     (only_diff(&ui_on, &ui_off), only_diff(&ci_on, &ci_off))
 }
 
-/// **The hero glow survives mounting.** Java writes the glow byte as
-/// `isHero() || (isGM() && GM_HERO_AURA)` in *both* `UserInfo` (the rider's
-/// own client) and `CharInfo` (everyone else's), and `Player.mount` neither
-/// touches the flag nor suppresses the byte while mounted — so a hero (or a
-/// GM with `GMHeroAura=True`) keeps the glow on a wyvern and after landing.
-/// Regression test for a field report of the glow vanishing on a wyvern: the
-/// flag is on the wire in every state, mounted included.
+/// The glow is shown for heroes, and for GMs if `GMHeroAura` is on.
 #[test]
 fn hero_glow_survives_mount_for_gm_and_hero() {
     let (mut world, ..) = admin_world();
@@ -529,8 +505,7 @@ fn hero_glow_survives_mount_for_gm_and_hero() {
     drain(&mut hero_rx);
     drain(&mut ob_rx);
 
-    // The GM rides via `//ride_wyvern`; the hero has no admin rights, so they
-    // take the script path the WyvernManager uses (Java `Player.mount`).
+    // The GM uses `//ride_wyvern`. The hero mounts like at the wyvern manager.
     for (is_gm, oid, own_rx) in [(true, 8940i32, &mut gm_rx), (false, 8941, &mut hero_rx)] {
         let (ui_off, ci_off) = glow_offsets(&mut world, oid);
         // Unmounted baseline. (`CharInfo` is coalesced 50 ms out, so tick
@@ -621,11 +596,6 @@ fn moved_bytes(base: &[u8], sitting: &[u8]) -> Vec<usize> {
         .map(|(i, _)| i)
         .collect()
 }
-/// **`CharInfo` carries the states an onlooker can only learn from it.** Java
-/// fills sitting / in-combat / dead / pvp-flag / noble / cursed-weapon /
-/// clan-crest / clan-reputation from live state inside the packet ctor; the
-/// port had them hard-coded to 0, so a player who walked into view of someone
-/// sitting, flagged or dead saw them standing, clean and alive.
 #[test]
 fn char_info_reflects_live_player_state() {
     let (mut world, ..) = admin_world();
@@ -660,8 +630,7 @@ fn char_info_reflects_live_player_state() {
     );
     let sitting = snapshot(&mut world, &mut ob_rx);
     let moved: Vec<usize> = moved_bytes(&base, &sitting);
-    // CT_0 `CharInfo` writes the pvp flag twice (once after the paperdoll
-    // augment block, once after the attack speeds).
+    // `CharInfo` contains the PvP flag twice.
     assert_eq!(
         moved.len(),
         4,
@@ -672,7 +641,6 @@ fn char_info_reflects_live_player_state() {
         "each flipped between 0 and 1"
     );
 
-    // Dying flips the alike-dead byte (Java `isAlikeDead`).
     world
         .objects
         .get_component_mut::<Vitals>(&8960)
@@ -684,15 +652,8 @@ fn char_info_reflects_live_player_state() {
     assert_eq!(dead[dead_moved[0]], 1);
 }
 
-/// **A model swap must not eat the character's visual effects.** Field report:
-/// a hidden GM who mounts a strider and dismounts is still invisible, but the
-/// STEALTH glow is gone from their own view — and Java does the same, because
-/// `Player.dismount()` sends `Ride` + `broadcastUserInfo()` and never calls
-/// `updateAbnormalVisualEffects`. The client rebuilds the actor around the new
-/// model and starts it with no visuals, so the list has to be *re-sent, and
-/// late* — Java schedules its own refresh 50 ms out rather than inline. In
-/// Interlude the visual mask rides in `UserInfo` itself, so the refresh is a
-/// fresh `UserInfo` carrying STEALTH one tick after the swap.
+/// The client forgets the visual effects when a character mounts or dismounts. They must
+/// therefore be sent again a moment later, here the stealth of a hidden GM.
 #[test]
 fn mounting_and_dismounting_resend_the_visual_effects() {
     use crate::model::skill::abnormal::STEALTH_MASK;
@@ -715,7 +676,7 @@ fn mounting_and_dismounting_resend_the_visual_effects() {
     for step in ["ride_strider", "unride"] {
         on_packet(&mut world, 1, build_admin(step));
         drain(&mut gm_rx);
-        // One tick later (Java's 50 ms) the visuals are re-sent.
+        // They are sent again one tick later.
         advance_ticks(&mut world, 1);
         assert!(
             stealth_packet(&drain(&mut gm_rx)),
@@ -814,15 +775,13 @@ fn register_strider_with_feed(world: &mut World, max_meal: i32, normal: i32, bat
         });
 }
 
-/// Java `Player.startFeed` + `PetFeedTask`: mounting fills the gauge, each 10 s
-/// tick burns `consume_meal_in_normal`, and the tick that cannot cover the cost
-/// force-dismounts with "You are out of feed."
+/// The food goes down every 10 s. When it does not cover the next step, the player is
+/// dismounted with "You are out of feed."
 #[test]
 fn the_mount_feed_gauge_drains_and_force_dismounts() {
     let (mut world, _tx, _db, _l) = test_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    // `setMount(npcId, getLevel())` on this path, so the rider's level selects
-    // the mount's feed row.
+    // The level of the rider decides how much food the mount needs.
     world
         .objects
         .get_component_mut::<Player>(&3001)
@@ -867,8 +826,8 @@ fn the_mount_feed_gauge_drains_and_force_dismounts() {
     );
 }
 
-/// The `Feed` effect's `ride` param tops up a **rider's** gauge (its `normal`
-/// param feeds a summoned pet instead), clamped to the mount's maximum.
+/// The `ride` value of the food counts for a mount and the `normal` value for a summoned
+/// pet.
 #[test]
 fn mount_food_refills_the_riders_gauge() {
     let (mut world, _tx, _db, _l) = test_world();
@@ -924,5 +883,9 @@ fn dusk_grounds_the_castle_wyverns() {
 
     world.seven_signs.period = Period::Competition;
     wyvern_manager(&mut world, "RideWyvern");
-    assert_eq!(mount_type_of(&world, 100), 2, "a wyvern outside the validation");
+    assert_eq!(
+        mount_type_of(&world, 100),
+        2,
+        "a wyvern outside the validation"
+    );
 }

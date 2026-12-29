@@ -1,36 +1,16 @@
-//! Push [`commons::system_messages`] into the client's `SystemMsg*.dat`.
+//! Copies [`commons::system_messages`] into the client's `SystemMsg*.dat`.
 //!
-//! The server only ever sends a message id and its parameters — the client
-//! supplies the wording and the colour from its own table. So a message this
-//! server invents displays as *nothing* until that table has a row for it, and
-//! a reworded one keeps showing the old text. This is what closes that gap.
+//! The server only sends an id and parameters, and the client looks up the text. A new or
+//! changed message therefore needs this. It overwrites the text, `group` and `type` of
+//! every message that both have, and adds the messages marked `custom` that the client
+//! lacks.
 //!
-//! Two things happen per run:
+//! Colours are not copied. They are set with `l2r-tools msg-color`, and this would undo
+//! those changes. A new row gets [`DEFAULT_COLOUR`].
 //!
-//! * every id the table and the dat share has its text and render class
-//!   (`group`, `type`) overwritten from the table;
-//! * every message marked `custom` that the dat has no row for is appended,
-//!   in [`DEFAULT_COLOUR`].
+//! The other columns of a new row get the most common value of that column in the file.
 //!
-//! # Colour is not synced
-//!
-//! Colour belongs to whoever is looking at the client, not to the server, and
-//! `l2r-tools msg-color` is how it is set. Rewriting it here would silently
-//! undo every such edit on the next run, so an existing row keeps whatever
-//! colour it has and a new one starts neutral, to be coloured deliberately.
-//!
-//! # Defaults for the columns we do not model
-//!
-//! A record has sixteen fields; the table knows three of them (id, text,
-//! colour). Rather than invent values for the other thirteen, an appended row
-//! takes the *modal* value of each column across the file — what the client
-//! already uses for the overwhelming majority of its own messages. That is a
-//! defensible default precisely because it is the client's own habit rather
-//! than our guess, and it keeps the guess visible: the values are derived at
-//! run time, not baked in here.
-//!
-//! Nothing is written unless the packed file re-reads as the text it came
-//! from, the same gate [`crate::client_files`] uses.
+//! The packed file is read again and compared before anything is written.
 
 use crate::dat_schema::{Layout, SchemaSet};
 use crate::dat_text::bracket;
@@ -57,8 +37,8 @@ pub struct Report {
     pub updated: usize,
     /// Custom messages appended because the client had no row.
     pub appended: Vec<i32>,
-    /// Table entries absent from the dat that are *not* marked custom — a
-    /// client older than the Java reference, rather than something to add.
+    /// Messages that the client does not have and that are not marked `custom`. The client
+    /// is then older than the list, and they are not added.
     pub missing_not_custom: usize,
     pub total_rows: usize,
 }
@@ -98,7 +78,7 @@ pub fn sync(
         let Some(info) = commons::system_messages::by_id(id) else {
             continue;
         };
-        // Text and render class, never colour — see the module docs.
+        // Compares the text and the kind, but not the colour, see the top of the file.
         let want_text = bracket(info.text);
         let want_group = info.group.map(|g| g.to_string());
         let want_type = info.msg_type.map(str::to_owned);
@@ -290,8 +270,8 @@ mod tests {
         assert_eq!(fields[TYPE], "[damage]");
     }
 
-    /// The bug this guards: 53 retail messages end in `…`, which packs as
-    /// UTF-16 and re-reads with a `w` marker.
+    /// 53 of the messages end in `…`. They are packed as UTF-16 and are read again with a
+    /// `w` in front.
     #[test]
     fn wide_text_is_bracketed_the_way_it_will_read_back() {
         assert_eq!(bracket("plain"), "[plain]");

@@ -1,13 +1,9 @@
-//! An Elder Sows Seeds (370) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00370_AnElderSowsSeeds/Q00370_AnElderSowsSeeds.java`.
+//! Quest 370: An Elder Sows Seeds.
 //!
-//! Reference port for `giveItemRandomly` + the two party pickers (see
-//! `docs/pure-interlude/quest_port_brief.md`): `getRandomPartyMemberState(
-//! player, -1, 3, npc)` gates the kill on "someone in the party has the quest
-//! STARTED"; the integer-chance mobs then pick the lucky looter with
-//! `getRandomPartyMember(player, npc)` (any member near the mob, quest or
-//! not), the fractional-chance mobs credit the state holder through
-//! `giveItemRandomly`. Unlimited collection (limit 0), repeatable.
+//! A kill counts if someone in the party has started the quest. Monsters with a
+//! whole-number chance give their item to any random party member nearby, even one without
+//! the quest. Monsters with a fractional chance give it to the member who has the quest.
+//! There is no limit, and the quest can be repeated.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

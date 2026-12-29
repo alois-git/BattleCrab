@@ -1,12 +1,10 @@
-//! CT_0 `ai/others/ClassMaster`: Mr. Cat, the "Test Server Helper" (31756).
-//! He changes a character's class, grants noblesse, teaches every skill and
-//! raises clan levels. Everything is switched by `config/ClassMaster.xml`,
-//! which CT_0 ships with the class master off.
+//! Mr. Cat, the "Test Server Helper" (31756). He changes a character's class, grants
+//! noblesse, teaches every skill and raises clan levels. `config/ClassMaster.xml` switches
+//! each service on or off.
 //!
-//! Like CT_0, the script also listens to every bypass the player sends: a
-//! `Script ClassMaster <event>` command runs again without an NPC (that is how
-//! the tutorial question mark's pages work), so a click on Mr. Cat's own page
-//! runs its event twice.
+//! The script also listens to every command the player sends, because the pages behind the
+//! tutorial question mark have no NPC. A click on Mr. Cat's own page therefore runs its
+//! event twice.
 
 use crate::data::class_master_data::ClassChangeOption;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -201,8 +199,7 @@ impl QuestScript for ClassMaster {
         let Some(event) = command.strip_prefix(BYPASS_PREFIX) else {
             return;
         };
-        // Without an NPC this event throws in CT_0 (`npc.getId()` on null),
-        // before the tutorial window is closed.
+        // This event needs an NPC.
         if ctx.world.data.class_master.enabled
             && event.split_whitespace().next() == Some("test_server_helper001.html")
         {
@@ -273,8 +270,7 @@ fn set_class<'a>(ctx: &mut QuestCtx, mut tokens: impl Iterator<Item = &'a str>) 
     if option_index == -1 && class_change_has_options(ctx) {
         return Some(options_page(ctx, class_id));
     }
-    // As in CT_0, the chosen option is not checked against the player's
-    // categories.
+    // The chosen option is not checked against the player's categories.
     let option = usize::try_from(option_index)
         .ok()
         .and_then(|i| ctx.world.data.class_master.options.get(i))
@@ -289,8 +285,7 @@ fn set_class<'a>(ctx: &mut QuestCtx, mut tokens: impl Iterator<Item = &'a str>) 
     Some("test_server_helper021.html".into())
 }
 
-/// CT_0 `changeToNextClass`: the third transfer, to the first class whose
-/// parent is the player's.
+/// The third class change: moves the player to the class whose parent is the current one.
 fn change_to_next_class(ctx: &mut QuestCtx) -> bool {
     let current = ctx.player_class_id();
     let Some(next_class) = player_class::all().find(|&c| player_class::parent(c) == Some(current))
@@ -441,8 +436,7 @@ fn has_option_for(ctx: &QuestCtx) -> bool {
         .any(|option| option_applies(ctx, option))
 }
 
-/// CT_0 `checkIfClassChangeHasOptions`: a payment to make, or more than one
-/// reward to choose from.
+/// Whether the player must pay or can choose between several rewards.
 fn class_change_has_options(ctx: &QuestCtx) -> bool {
     let options = options_for(ctx);
     options
@@ -462,8 +456,8 @@ fn options_page(ctx: &QuestCtx, class_id: i32) -> String {
         .replace("%options%", &options_table(ctx, class_id))
 }
 
-/// CT_0 `getClassChangeOptions`: one table per option that applies to the
-/// player, its link carrying the option's index in the whole list.
+/// One table for each option that applies to the player. Its link carries the option's
+/// index in the whole list.
 fn options_table(ctx: &QuestCtx, class_id: i32) -> String {
     let item_row = |&(item_id, count): &(i32, i64)| {
         format!(
@@ -516,7 +510,6 @@ fn options_table(ctx: &QuestCtx, class_id: i32) -> String {
     html
 }
 
-/// `showResult(player, html)` with no NPC, as CT_0's `changeToNextClass` does.
 fn show_without_npc(ctx: &mut QuestCtx, html: &str) {
     let npc = std::mem::replace(&mut ctx.npc, 0);
     ctx.show_result(html);

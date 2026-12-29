@@ -1,5 +1,4 @@
-//! Seekers of the Holy Grail (638) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00638_SeekersOfTheHolyGrail/Q00638_SeekersOfTheHolyGrail.java`.
+//! Quest 638: Seekers of the Holy Grail.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -74,7 +73,14 @@ impl QuestScript for Q00638SeekersOfTheHolyGrail {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "31328-00.htm" } else { "31328-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31328-00.htm"
+                } else {
+                    "31328-01.htm"
+                }
+                .into()
+            }
             state::STARTED => {
                 if ctx.quest_items_count(PAGAN_TOTEM) >= 2000 {
                     htmltext = "31328-03.htm".into();
@@ -98,7 +104,11 @@ impl QuestScript for Q00638SeekersOfTheHolyGrail {
         let killer = ctx.player;
         for member in ctx.party_or_self() {
             ctx.retarget(member);
-            if ctx.has_qs() && ctx.is_started() && ctx.within_3d_of_npc(member, DROP_RADIUS) && ctx.roll(100) < DROP_CHANCE {
+            if ctx.has_qs()
+                && ctx.is_started()
+                && ctx.within_3d_of_npc(member, DROP_RADIUS)
+                && ctx.roll(100) < DROP_CHANCE
+            {
                 ctx.give_item_randomly(PAGAN_TOTEM, 1, 0, 1.0, true);
             }
         }

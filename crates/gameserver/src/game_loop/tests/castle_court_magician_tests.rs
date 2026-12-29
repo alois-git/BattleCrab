@@ -1,5 +1,3 @@
-//! CT_0 `ai/others/CastleCourtMagician`.
-
 use super::*;
 
 use crate::data::zone_data::ZoneData;

@@ -1,8 +1,6 @@
-//! Warehouse window packets, CT_0 (Interlude) layouts: `WareHouseDepositList`
-//! (the player's inventory items available to deposit),
-//! `WareHouseWithdrawalList` (the warehouse contents), and the freight pair
-//! `PackageToList` / `PackageSendableList`. Every count is an `int`; the rows
-//! are warehouse-specific, not the shared item block.
+//! Packets for warehouses and for sending items to another character of the account. All
+//! counts are 32-bit numbers. An item is written differently here than in the lists of
+//! items.
 
 use commons::network::PacketWriter;
 
@@ -44,8 +42,8 @@ fn write_warehouse_row(w: &mut PacketWriter, item: &ItemInstance, template: &Ite
     }
 }
 
-/// CT_0 `WareHouseDepositList` — the deposit window: `whType`, the player's
-/// adena, then the inventory items that can go into the warehouse.
+/// Opens the window for putting items into a warehouse (0x41): the type of the warehouse,
+/// the player's adena and the items that can go in.
 pub fn warehouse_deposit_list(
     wh_type: i16,
     adena: i64,
@@ -62,8 +60,8 @@ pub fn warehouse_deposit_list(
     w.into_bytes()
 }
 
-/// CT_0 `WareHouseWithdrawalList` — the withdraw window: `whType`, the
-/// player's adena, then the warehouse contents.
+/// Opens the window for taking items out of a warehouse (0x42): the type of the warehouse,
+/// the player's adena and the items in it.
 pub fn warehouse_withdrawal_list(
     wh_type: i16,
     adena: i64,
@@ -80,8 +78,7 @@ pub fn warehouse_withdrawal_list(
     w.into_bytes()
 }
 
-/// CT_0 `PackageToList` — the freight "send to" chooser: every other
-/// character on the account, by object id and name.
+/// The other characters of the account, to choose who gets the items (0xC2).
 pub fn package_to_list(chars: &[(i32, String)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PACKAGE_TO_LIST);
@@ -93,9 +90,7 @@ pub fn package_to_list(chars: &[(i32, String)]) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `PackageSendableList` — the sender's freightable items and adena, for
-/// the character chosen in [`package_to_list`]. Rows: type1, object id, item
-/// id, count, type2, `0`, body part, enchant, `0`, `0`, object id again.
+/// The items that can be sent to the chosen character, and the player's adena (0xC3).
 pub fn package_sendable_list(
     recipient_object_id: i32,
     adena: i64,

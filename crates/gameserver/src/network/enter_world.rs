@@ -1,11 +1,8 @@
-//! The enter-world packet burst (`EnterWorld.runImpl`). Inventory is real as
-//! of G5, skills as of G6, shortcuts/macros as of G9.6, friends as of G10,
-//! quest lists as of G11, hennas as of G16 and mail as of G30 (those builders
-//! live in `server_packets.rs`, `game_loop::character::henna` and `game_loop::mail`);
-//! stat/position/action/item packets carry real values.
+//! The packets sent when a player enters the world. Others of them are in
+//! `server_packets.rs`, `game_loop::character::henna` and `game_loop::mail`.
 //!
-//! Opcodes: plain packets use a single-byte id; extended packets use `0xFE` +
-//! a 2-byte little-endian sub-opcode.
+//! A packet starts with one byte for its number. For the extended ones this is `0xFE`,
+//! followed by two bytes, the lower one first.
 
 use commons::network::PacketWriter;
 
@@ -24,10 +21,9 @@ fn ex(sub: i16) -> PacketWriter {
     w
 }
 
-/// CT_0 `AbstractItemPacket.writeItem`, shared by `ItemList`,
-/// `InventoryUpdate` and the other item lists: type1, object id, display id,
-/// count (int), type2, customType1, equipped, body-part mask, enchant,
-/// customType2, augmentation id, mana.
+/// Writes one item, as in `ItemList`, `InventoryUpdate` and the other lists of items:
+/// type1, object id, item id, count, type2, customType1, equipped, body part, enchant
+/// level, customType2, augmentation and remaining mana.
 pub(crate) fn write_item_entry(
     w: &mut PacketWriter,
     item: &ItemInstance,
@@ -48,15 +44,12 @@ pub(crate) fn write_item_entry(
     w.write_i32(item.mana_left);
 }
 
-/// CT_0 `ItemInfo.getAugmentationBonus`: the augmentation id, 0 when none.
+/// The augmentation of the item, or 0.
 pub(crate) fn item_augmentation_id(item: &ItemInstance) -> i32 {
     item.augmentation_id
 }
 
-/// Every inventory item paired with its template, dropping ids with no
-/// template row. The four item-list packets (`ItemList`, `GMViewItemList`,
-/// `ExQuestItemList`, `PetItemList`) all start here and differ only in the
-/// quest-item filter they layer on top.
+/// The items of an inventory with their templates. Items without a template are left out.
 pub(crate) fn templated_items<'a>(
     inventory: &'a crate::model::inventory::Inventory,
     data: &'a GameData,
@@ -69,10 +62,8 @@ pub(crate) fn templated_items<'a>(
 
 // ---- plain packets ----
 
-/// CT_0 `ItemList`. Interlude has no separate quest inventory packet, so every
-/// item (quest items included) goes in the one list. `open` is Java's
-/// `_showWindow`: the enter-world burst sends it false; a client
-/// `RequestItemList` sends it true so the client pops the inventory window.
+/// All items of the player (0x1B), including quest items. `open` also opens the inventory
+/// window. It is false when entering the world and true when the player asked for it.
 pub fn item_list(
     inventory: &crate::model::inventory::Inventory,
     data: &GameData,
@@ -90,9 +81,8 @@ pub fn item_list(
     w.into_bytes()
 }
 
-/// CT_0 `GMViewItemList` — the GM inventory dump of a player or pet: the
-/// owner's name, its `getInventoryLimit()`, a constant 1 ("show window"), then
-/// every inventory item as an `AbstractItemPacket.writeItem` row.
+/// Shows a GM the inventory of a player or pet (0x94): the owner's name, the size of the
+/// inventory, a constant 1 and the items.
 pub fn gm_view_item_list(
     name: &str,
     inventory: &crate::model::inventory::Inventory,
@@ -104,7 +94,7 @@ pub fn gm_view_item_list(
     w.write_u8(opcodes::GM_VIEW_ITEM_LIST);
     w.write_string(name);
     w.write_i32(inventory_limit);
-    w.write_i16(1); // "show window ??" (Java constant)
+    w.write_i16(1); // "show window ??"
     w.write_i16(entries.len() as i16);
     for (item, template) in &entries {
         let equipped = inventory.paperdoll_slot_of(item.object_id).is_some();
@@ -113,22 +103,11 @@ pub fn gm_view_item_list(
     w.into_bytes()
 }
 
-/// `InventoryUpdate` (0x21) from [`ItemChange`]s — the one builder every
-/// inventory delta goes through. The change type is the variant (1 = added,
-/// 2 = modified, 3 = removed), decided where the mutation happened; Java picks
-/// the same way in `PlayerInventory.addItem`:
+/// Changes to the inventory (0x27). Each has a type: 1 added, 2 changed, 3 removed. For 1
+/// the client creates a new slot, and for 2 it updates the existing one, so the type must
+/// be right.
 ///
-/// ```java
-/// if (item.isStackable() && (item.getCount() > count)) playerIU.addModifiedItem(item);
-/// else                                                 playerIU.addNewItem(item);
-/// ```
-///
-/// and the add/modify distinction is load-bearing — type 1 tells the client to
-/// create the inventory slot, type 2 only refreshes one it already has.
-/// `inventory` supplies the equipped flag (an arrow stack still on the
-/// paperdoll, an enchant landing on a worn piece); a `Removed` instance is by
-/// definition off the paperdoll, and the entry falls back to unequipped when
-/// the owner has no inventory at all.
+/// `inventory` tells whether an item is equipped. Without one, items count as not equipped.
 pub fn inventory_update_changes(
     data: &GameData,
     inventory: Option<&crate::model::inventory::Inventory>,
@@ -155,10 +134,8 @@ pub fn inventory_update_changes(
     w.into_bytes()
 }
 
-/// `SkillList` (0x5F), one entry per known skill (Java `Player.sendSkillList`
-/// via `SkillList.addSkill`): passive flag, level, sub-level, id, reuse-delay
-/// group (`Skill.reuseDelayGroup`, -1 when ungrouped), disabled (clan
-/// reputation gate — always false, no clans yet), enchanted (always false).
+/// The skills of the player (0x58): for each whether it is passive, its level, its id and
+/// whether it is disabled, which is never the case here.
 pub fn skill_list(
     skills: &crate::model::components::skills::SkillBook,
     enchants: &crate::model::components::skills::SkillEnchants,
@@ -166,10 +143,8 @@ pub fn skill_list(
     option_skills: &crate::model::components::skills::OptionSkills,
     data: &GameData,
 ) -> Vec<u8> {
-    // Java `sendSkillList` writes the player's own skills *and* everything it
-    // added transiently with `addSkill(…, false)` — clan skills and the augment
-    // options' active skills — in one list. Merge so an id present in more than
-    // one source isn't double-written; the player's own level wins.
+    // The list also contains the skills from the clan and from augmented weapons. If a
+    // skill comes from several of them, the player's own level counts.
     let mut merged: std::collections::HashMap<i32, i32> = skills.0.clone();
     for (&id, &lvl) in &clan_skills.0 {
         merged.entry(id).or_insert(lvl);
@@ -184,10 +159,8 @@ pub fn skill_list(
         let skill = data.skill_data.get(skill_id, level);
         let passive = skill
             .is_some_and(|s| s.operate_type == crate::model::skill::target::OperateType::Passive);
-        // CT_0 `Player.sendSkillList`: an enchanted skill is listed at its
-        // sub-level (`subLevel > 0 ? subLevel : displayLevel`), which on CT_0's
-        // data is already the Interlude enchant level (101–130 route 1,
-        // 141–170 route 2).
+        // An enchanted skill shows its enchant level instead: 101 to 130 for the first
+        // route and 141 to 170 for the second.
         let shown_level = enchants
             .0
             .get(&skill_id)
@@ -202,8 +175,8 @@ pub fn skill_list(
     w.into_bytes()
 }
 
-/// `OnEventTrigger` (0xCF) — toggle a client-side emitter (bridges, castle
-/// gates FX, …). `//event_trigger`'s payload.
+/// Turns an effect of the map on or off (0xCF), such as that of a castle gate. For
+/// `//event_trigger`.
 pub fn event_trigger(emitter_id: i32, enabled: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EVENT_TRIGGER);
@@ -212,27 +185,26 @@ pub fn event_trigger(emitter_id: i32, enabled: bool) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `AcquireSkillType` ordinals — the first field of `AcquireSkillList`.
+/// What kind of skills `AcquireSkillList` has.
 pub mod acquire_skill_type {
     pub const CLASS: i32 = 0;
     pub const FISHING: i32 = 1;
     pub const PLEDGE: i32 = 2;
 }
 
-/// One `AcquireSkillList` row: CT_0 `AcquireSkillList.Skill`.
+/// One skill in `AcquireSkillList`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AcquireSkillRow {
     pub id: i32,
     pub next_level: i32,
     pub max_level: i32,
     pub sp_cost: i32,
-    /// CT_0 `requirements`: `0` for class/fishing; the pledge rows carry
-    /// `SkillLearn.getSocialClass().ordinal()`.
+    /// 0 for class and fishing skills. For a clan skill it is the rank a member needs.
     pub requirements: i32,
 }
 
-/// CT_0 `AcquireSkillList` (0x8A). Java's `writeImpl` writes nothing at all
-/// when the list is empty, so an empty list is `None`: nothing to send.
+/// The skills that can be learned from a trainer (0x8A). Returns `None` for an empty list,
+/// which is not sent.
 pub fn acquire_skill_list(skill_type: i32, rows: &[AcquireSkillRow]) -> Option<Vec<u8>> {
     if rows.is_empty() {
         return None;
@@ -251,9 +223,7 @@ pub fn acquire_skill_list(skill_type: i32, rows: &[AcquireSkillRow]) -> Option<V
     Some(w.into_bytes())
 }
 
-/// CT_0 `Folk.showSkillList`'s list half: the class skills the player can
-/// learn now (`SkillTreeData.getAvailableSkills`), each as
-/// `addSkill(id, level, level, sp, 0)`.
+/// The class skills that the player can learn now.
 pub fn class_acquire_skill_list(
     p: &Player,
     skills: &crate::model::components::skills::SkillBook,
@@ -274,10 +244,8 @@ pub fn class_acquire_skill_list(
     acquire_skill_list(acquire_skill_type::CLASS, &rows)
 }
 
-/// `EtcStatusUpdate` (0xF9). `death_penalty_level` is CT_0's
-/// `DeathPenalty.getLevel()` (skill 5076); `charges` (G19, `Player.charges` — the Force resource), the
-/// weight penalty (`refresh_weight_penalty`) and the weapon/armor grade-penalty
-/// bytes (`refresh_expertise_penalty`) all carry real state.
+/// The icons for the player's state (0xF3): charges, the penalties for weight and for the
+/// grade of items, and the level of the Death Penalty (skill 5076).
 pub fn etc_status_update(
     charges: i32,
     weight_penalty: i32,
@@ -287,8 +255,8 @@ pub fn etc_status_update(
     has_charm_of_courage: bool,
     death_penalty_level: i32,
 ) -> Vec<u8> {
-    // CT_0 `EtcStatusUpdate`: seven ints — charges, weight penalty, chat
-    // block, danger area, grade penalty (any), charm of courage, death penalty.
+    // Seven numbers: charges, weight penalty, chat ban, danger area, grade penalty, Charm
+    // of Courage and Death Penalty.
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ETC_STATUS_UPDATE);
     w.write_i32(charges);
@@ -301,8 +269,7 @@ pub fn etc_status_update(
     w.into_bytes()
 }
 
-/// CT_0 `QuestList`: every started quest as `(id, cond-or-step-flags)`. No
-/// completed-quest mask on this chronicle.
+/// The quests that the player has started, with their progress (0x80).
 pub fn quest_list(
     quests: &crate::model::components::social::Quests,
     registry: &crate::game_loop::quests::QuestRegistry,
@@ -329,25 +296,22 @@ pub fn quest_list(
     w.into_bytes()
 }
 
-/// CT_0 `Skill.isHealingPotionSkill`: an `HP_RECOVER` buff shows as the short
-/// buff icon, not in the abnormal list.
+/// Whether the buff is a healing potion. These have a short icon of their own.
 pub fn is_short_buff(buff: &crate::model::skill::active_buff::ActiveBuff) -> bool {
     buff.abnormal_type == "HP_RECOVER"
 }
 
-/// CT_0 `AbnormalStatusUpdate`: one entry per shown buff — display id (int),
-/// display level (short), remaining seconds (int, `-1` infinite). `now_tick`
-/// is `world.tick` (10 ticks/s).
+/// The player's buffs and debuffs (0x7F): for each the skill, its level and the remaining
+/// seconds, or -1 if it lasts for ever. `now_tick` is `world.tick`, with 10 ticks per
+/// second.
 pub fn abnormal_status_update(
     buffs: &crate::model::components::skills::Buffs,
     now_tick: u64,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ABNORMAL_STATUS_UPDATE);
-    // Passive stand-ins (grade penalties) drive stats but never show as an
-    // abnormal icon; `displayed` is Java's `isDisplayedForEffected()`. A
-    // healing potion (`HP_RECOVER`) goes to `ShortBuffStatusUpdate` instead
-    // (CT_0 `EffectList.updateEffectIcons`).
+    // Passive effects such as the grade penalty have no icon. Healing potions are sent with
+    // `ShortBuffStatusUpdate` instead.
     let shown = buffs
         .0
         .iter()
@@ -366,8 +330,8 @@ pub fn abnormal_status_update(
     w.into_bytes()
 }
 
-/// `MoveToLocation` (0x2F): destination == current position (Java sends this on
-/// enter so the client fixes the character's position).
+/// Tells the client that the character stands where it is (0x01). The target equals the
+/// current position.
 pub fn move_to_location(
     object_id: i32,
     pos: &crate::model::components::space::Position,
@@ -394,8 +358,8 @@ pub const SM_WELCOME: i16 = 34;
 
 // ---- extended packets ----
 
-/// CT_0 `ExStorageMaxCount`: inventory, warehouse, clan warehouse, private
-/// sell, private buy, dwarven recipes, common recipes, extra inventory slots.
+/// The limits of the player's inventory, warehouse, clan warehouse, private stores and
+/// recipe books, and the extra inventory slots (0xFE 0x2E).
 pub fn ex_storage_max_count(
     race: i32,
     is_gm: bool,
@@ -418,12 +382,12 @@ pub fn ex_storage_max_count(
     w.write_i32(f(Stat::TradeBuy, if is_dwarf { 5 } else { 4 }));
     w.write_i32(f(Stat::RecipeDwarven, cfg.dwarf_recipe_limit));
     w.write_i32(f(Stat::RecipeCommon, cfg.common_recipe_limit));
-    // `getStat().getValue(Stat.INV_LIM, 0)` — the bonus alone.
+    // Only the bonus.
     w.write_i32(f(Stat::InventoryNormal, 0));
     w.into_bytes()
 }
 
-/// CT_0 `ExAutoSoulShot`: item id, enabled.
+/// Turns the automatic use of a shot on or off (0xFE 0x12).
 pub fn ex_auto_soul_shot(item_id: i32, enable: bool) -> Vec<u8> {
     let mut w = ex(opcodes::EX_AUTO_SOUL_SHOT);
     w.write_i32(item_id);

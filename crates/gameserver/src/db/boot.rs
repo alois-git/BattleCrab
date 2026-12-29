@@ -2,7 +2,6 @@ use super::DbEvent;
 use super::EventTx;
 use super::clear_ground_items;
 use super::load_all_block_lists;
-use super::load_buffer_schemes;
 use super::load_buy_list_stock;
 use super::load_castle_functions;
 use super::load_castles;
@@ -39,9 +38,8 @@ use super::load_siege_clans;
 use models::sea_orm::DatabaseConnection;
 use tracing::info;
 use tracing::warn;
-/// The three `General.ini` keys `ItemsOnGroundManager`'s constructor reads.
-/// Passed to the DB thread rather than read there, because the thread has no
-/// `Config`.
+/// Three keys of `General.ini` for items on the ground. The database thread has no config
+/// of its own.
 #[derive(Debug, Clone, Copy)]
 pub struct GroundItemBootConfig {
     pub save_dropped_item: bool,
@@ -49,11 +47,8 @@ pub struct GroundItemBootConfig {
     pub empty_dropped_item_table_after_load: bool,
 }
 
-/// Confirms the pool actually points at a game database.
-///
-/// `characters` and `accounts` are the two tables the server cannot run without
-/// and that no other database on the box would have together, which makes them
-/// a cheap and unambiguous fingerprint.
+/// Checks that the pool is connected to a game database, by looking for the `characters`
+/// and `accounts` tables.
 pub(crate) async fn verify_schema(db: &DatabaseConnection) -> Result<(), String> {
     let missing = commons::db::missing_tables(db, &["characters", "accounts"])
         .await
@@ -67,29 +62,23 @@ pub(crate) async fn verify_schema(db: &DatabaseConnection) -> Result<(), String>
     ))
 }
 
-/// The unprompted boot loads: every table the world needs before it comes up,
-/// pushed to the game thread as `DbEvent`s. The game loop cannot ask for these —
-/// it does not know the DB thread is up yet — so they are sent on our own
-/// initiative, in dependency order.
+/// Sends the tables that the world needs before it comes up to the game thread. The game
+/// loop does not ask for them, because it cannot know when the DB thread is up.
 ///
-/// The tail order is load-bearing: `ClansLoaded` must be sent **last**, because
-/// the game loop releases the login link when it arrives.
+/// `ClansLoaded` must be sent last: the game loop opens the server to the login server when
+/// it arrives.
 pub(crate) async fn send_boot_events(
     db: &DatabaseConnection,
     cfg: &GroundItemBootConfig,
     event_tx: &EventTx,
 ) {
-    // `GlobalVariablesManager.restoreMe()` — small, and read by boot code that
-    // runs before the world is up, so it goes first.
+    // The global variables come first, because other code reads them during the start.
     let _ = event_tx.send(DbEvent::GlobalVariablesLoaded {
         entries: load_global_variables(db).await,
     });
 
-    // `ItemsOnGroundManager` construction, in Java's own order: the
-    // clear-on-disabled case first, then the load, then the empty-after-load.
     if !cfg.save_dropped_item {
-        // "may want to delete all items previously stored to avoid add old
-        // items on reactivate" — only when the operator asked for it.
+        // Only if `ClearDroppedItemTable` is on.
         if cfg.clear_dropped_item_table {
             clear_ground_items(db).await;
         }
@@ -108,79 +97,58 @@ pub(crate) async fn send_boot_events(
         entries: load_premium(db).await,
     });
 
-    // `SchemeBufferTable.load` — likewise unprompted, before `ClansLoaded`.
-    let _ = event_tx.send(DbEvent::BufferSchemesLoaded {
-        entries: load_buffer_schemes(db).await,
-    });
-
-    // Last lottery round (Java `Lottery.startLottery`'s restore) + the drawn
-    // rounds cache — likewise unprompted, before `ClansLoaded`.
+    // The current lottery round and the results of the earlier ones.
     let _ = event_tx.send(DbEvent::LotteryLoaded {
         row: load_lottery(db).await,
         draws: load_lottery_draws(db).await,
     });
 
-    // The raid points (CT_0 `RaidBossPointsManager.init`).
     let _ = event_tx.send(DbEvent::RaidPointsLoaded {
         rows: super::load_raid_points(db).await,
     });
 
-    // The Fishing Championship rows (Java `FishingChampionshipManager`'s
-    // restore) — likewise unprompted, before `ClansLoaded`.
     let _ = event_tx.send(DbEvent::FishingChampionshipLoaded {
         rows: load_fishing_championship(db).await,
     });
 
-    // Monster Race history + lane bets (Java `MonsterRace` constructor) —
-    // likewise unprompted, before `ClansLoaded`.
     let _ = event_tx.send(DbEvent::MdtLoaded {
         history: load_mdt_history(db).await,
         bets: load_mdt_bets(db).await,
     });
 
-    // The offline name->id table (Java `CharInfoTable`) and every ignore list
-    // — likewise unprompted, before `ClansLoaded`.
     let _ = event_tx.send(DbEvent::CharNamesLoaded {
         char_ids_by_name: load_char_ids_by_name(db).await,
         block_lists: load_all_block_lists(db).await,
     });
 
-    // Active punishments (Java `PunishmentManager.load`, G31) — likewise
-    // unprompted, before `ClansLoaded`.
     let (next_punishment_id, punishments) = load_punishments(db).await;
     let _ = event_tx.send(DbEvent::PunishmentsLoaded {
         next_id: next_punishment_id,
         punishments,
     });
 
-    // `FavoriteBoard` favorites cache — likewise unprompted, before `ClansLoaded`.
     let _ = event_tx.send(DbEvent::FavoritesLoaded {
         entries: load_favorites(db).await,
     });
 
-    // `DBSpawnManager.load` — likewise unprompted, before `ClansLoaded`.
     let _ = event_tx.send(DbEvent::NpcRespawnsLoaded {
         rows: load_npc_respawns(db).await,
     });
 
-    // `OfflineTraderTable.restoreOfflineTraders` — the stored shops. The rows
-    // are always read (the config lives on the game thread), which also means a
-    // server that turned the feature off still gets to clear them.
+    // The offline shops are always loaded, even if the feature is off. The game thread then
+    // deletes them.
     let _ = event_tx.send(DbEvent::OfflineTradersLoaded {
         traders: load_offline_traders(db).await,
     });
 
-    // `GrandBossManager.init` — likewise unprompted, before `ClansLoaded`.
     let _ = event_tx.send(DbEvent::GrandBossesLoaded {
         bosses: load_grandboss_data(db).await,
     });
 
-    // `CursedWeaponsManager.restore` — likewise unprompted, before `ClansLoaded`.
     let _ = event_tx.send(DbEvent::CursedWeaponsLoaded {
         rows: load_cursed_weapons(db).await,
     });
 
-    // `CastleManager.load` — likewise unprompted, before `ClansLoaded`.
     let _ = event_tx.send(DbEvent::CastlesLoaded {
         castles: load_castles(db).await,
     });
@@ -188,23 +156,21 @@ pub(crate) async fn send_boot_events(
         functions: load_castle_functions(db).await,
     });
 
-    // `SevenSigns` construction — the competition state and every player's
-    // row. Before the sieges, whose dates fall in a seal validation.
+    // The Seven Signs come before the sieges, because the siege dates depend on them.
     let _ = event_tx.send(super::load_seven_signs(db).await);
 
-    // `Siege.loadSiegeClan` — after castles (the game loop keys sieges off them).
+    // The sieges come after the castles they belong to.
     let _ = event_tx.send(DbEvent::SiegesLoaded {
         rows: load_siege_clans(db).await,
         interrupted: super::load_running_castle_sieges(db).await,
     });
 
-    // `CastleManorManager.loadDb` — the manor production/procure state.
     let _ = event_tx.send(DbEvent::ManorLoaded {
         production: load_manor_production(db).await,
         procure: load_manor_procure(db).await,
     });
 
-    // Clan-hall ownership — overlaid onto the static hall defs at boot.
+    // The owners of the clan halls.
     let _ = event_tx.send(DbEvent::ClanHallsLoaded {
         rows: load_clan_hall_owners(db).await,
     });
@@ -224,14 +190,13 @@ pub(crate) async fn send_boot_events(
         rows: load_residence_functions(db).await,
     });
 
-    // `Olympiad.load` — the period/cycle row + every noble's record.
     let _ = event_tx.send(load_olympiad(db).await);
 
     let _ = event_tx.send(super::load_auto_spawns(db).await);
     let _ = event_tx.send(super::load_dimensional_rift(db).await);
 
-    // `Hero.init` — every hero ever; the crowned ones (`played = 1`) also
-    // get their diary and fight history.
+    // Everyone who was ever a hero. The current heroes also get their diary and their
+    // matches.
     let heroes = load_heroes(db).await;
     let crowned: Vec<i32> = heroes
         .iter()
@@ -245,8 +210,7 @@ pub(crate) async fn send_boot_events(
         fights,
     });
 
-    // `BuyListData.load`'s second half: the merchant stock that survived the
-    // last shutdown, and how long each has left before it refills.
+    // The remaining stock of the shops, and when it is filled up again.
     let _ = event_tx.send(DbEvent::BuyListStockLoaded {
         rows: load_buy_list_stock(db).await,
     });
@@ -255,7 +219,6 @@ pub(crate) async fn send_boot_events(
         guards: load_posted_mercenaries(db).await,
     });
 
-    // `ClanTable`'s boot restore, likewise unprompted.
     let _ = event_tx.send(DbEvent::ClansLoaded {
         clans: load_clans(db).await,
         wars: load_clan_wars(db).await,

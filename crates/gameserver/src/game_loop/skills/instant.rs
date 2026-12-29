@@ -1,10 +1,6 @@
-//! The instant (one-shot) skill effects — Java's `AbstractEffect.instant()`
-//! implementations, one function per [`crate::model::skill::effects::SkillEffect`] variant.
-//!
-//! These were the fat arms of [`super::effects::apply_skill_effects`]'s match.
-//! They are pure extractions: each body is its original arm verbatim, with the
-//! loop's `continue` (skip to the next effect) rewritten as `return`, which is
-//! equivalent because the match was the last statement in the effect loop.
+//! The instant effects of skills, one function for each larger
+//! [`crate::model::skill::effects::SkillEffect`]. [`super::effects::apply_skill_effects`]
+//! calls them.
 
 use super::effects;
 use crate::game_loop::net::broadcast;
@@ -20,21 +16,18 @@ use crate::world::World;
 
 use crate::network::server_packets::{SmParam, sm_ids};
 
-/// The per-cast state the instant effects share, computed once by
-/// `apply_skill_effects` before it walks the effect list.
+/// What the instant effects of one cast share.
 #[derive(Clone, Copy)]
 pub(super) struct CastCtx {
     pub caster_oid: i32,
     pub target_oid: i32,
-    /// Magic crit for this cast — Java rolls once per `instant()`; skills carry
-    /// a single instant effect, so one roll covers them all.
+    /// The cast is a magic critical. It is rolled once per cast.
     pub mcrit: bool,
-    /// Soulshot charged (physical/thrown skills).
+    /// Whether a soulshot is charged.
     pub ss: bool,
-    /// Spiritshot / blessed spiritshot charged (magic skills).
     pub sps: bool,
     pub bss: bool,
-    /// The spiritshot damage multiplier those two flags resolve to: 1, 2 or 4.
+    /// The damage factor of the spiritshots: 1, 2 or 4.
     pub magic_shots_bonus: f64,
 }
 
@@ -83,9 +76,7 @@ fn magic_damage(
     .trunc()
 }
 
-/// The `apply_skill_damage` tail all four [`magic_damage`] callers share: a
-/// magic hit crediting the cast's single magic-crit roll and carrying the
-/// skill's over-hit flag and id.
+/// Applies the damage of a spell, with the critical roll of the cast.
 fn apply_magic_hit(
     world: &mut World,
     ctx: &CastCtx,
@@ -115,9 +106,8 @@ pub(super) fn magical_attack(world: &mut World, ctx: &CastCtx, skill: &Skill, po
     apply_magic_hit(world, ctx, skill, damage, &caster_name);
 }
 
-/// CT_0 `MagicalDamageMp`: `calcSuccess` (`isInvul` / `calcMagicAffected`),
-/// then `calcShldUse(skill)` and `calcManaDam`, the drained MP capped at the
-/// target's current MP.
+/// Drains MP. The target can resist the skill or block part of it with its shield. It
+/// cannot lose more MP than it has.
 pub(super) fn magical_attack_mp(
     world: &mut World,
     ctx: &CastCtx,
@@ -138,9 +128,8 @@ pub(super) fn magical_attack_mp(
     }
     let m_atk = effects::caster_m_atk(world, caster_oid);
     let m_def = effects::target_m_def(world, target_oid);
-    // `calcMagicAffected`: `defence` is the target's mDef only for an
-    // active bad skill; the attack is `2·mAtk·generalTrait(…, false)`, and a
-    // debuff on a `DEBUFF_IMMUNITY` target never lands.
+    // A target that is immune to debuffs never loses MP. The magic defence only counts
+    // against harmful skills.
     let defence = if skill.is_bad() { m_def } else { 0.0 };
     let trait_bonus =
         effects::calc_general_trait_bonus(world, caster_oid, target_oid, skill.trait_type, false);
@@ -180,8 +169,7 @@ pub(super) fn magical_attack_mp(
             } else {
                 0.0
             };
-        // `calcManaDam`'s failure block: a player caster's drain is halved
-        // (no second roll, no level gate) with a plain-text notice.
+        // A player whose drain is resisted gets half of it.
         let failed = world.cfg.character.magic_failures
             && !effects::roll_magic_success(world, caster_oid, target_oid, skill);
         let caster_is_player = world
@@ -217,9 +205,7 @@ pub(super) fn magical_attack_mp(
         )
     };
 
-    // `mp = Math.min(effected.getCurrentMp(), damage)` — you cannot
-    // drain more than is there, and the *reported* figure is the
-    // clamped one.
+    // The target cannot lose more MP than it has, and the message shows the real loss.
     let drained = {
         let Some(v) = world.objects.get_component_mut::<Vitals>(&target_oid) else {
             return;
@@ -251,10 +237,9 @@ pub(super) fn magical_attack_mp(
     effects::broadcast_vitals(world, target_oid);
 }
 
-/// A dagger blow, as in aCis: it lands by [`blow_chance`], then deals
-/// [`calc_blow_damage`](formulas::physical_skill::calc_blow_damage), doubled by a
-/// critical. (The evasion roll of physical skills runs before, in
-/// `apply_skill_effects`.)
+/// A dagger blow, as in aCis. It succeeds by [`blow_chance`] and then deals
+/// [`calc_blow_damage`](formulas::physical_skill::calc_blow_damage), doubled by a critical.
+/// The target's chance to dodge comes before, in `apply_skill_effects`.
 pub(super) fn blow(
     world: &mut World,
     ctx: &CastCtx,
@@ -396,17 +381,12 @@ pub(super) fn lethal(
         target_oid,
         ..
     } = *ctx;
-    // `skill.getMagicLevel() < effected.getLevel() - 6`: silently
-    // refused against a target too far above the skill's level.
+    // A target more than 6 levels above the skill is refused silently.
     let target_level = effects::creature_level(world, target_oid);
     if skill.magic_level < target_level - 6 {
         return;
     }
-    // `isLethalable()` is false for four things in Java, and all four are
-    // covered here: `Door` and `RaidBoss` and `GrandBoss` set it in their
-    // constructors, and the `NonLethalableNpcs` script sets it on the siege
-    // Headquarters. `is_raid()` matches the `GrandBoss` type name as well as
-    // `RaidBoss`, so the grand bosses need no separate test.
+    // Raid bosses, doors and siege headquarters cannot be killed by a lethal strike.
     let is_raid = npc::is_raid_npc(world, target_oid);
     if is_raid
         || world
@@ -418,35 +398,17 @@ pub(super) fn lethal(
     {
         return;
     }
-    // `isHpBlocked()` (Celestial Shield, …): a landed `DamageBlock`
-    // refuses this too, now that it's modeled.
     if crate::game_loop::abnormal::is_hp_blocked(world, target_oid) {
         return;
     }
-    // Java rolls a resist first — `Rnd.get(100) < getValue(INSTANT_KILL_RESIST, 0)`
-    // — and on a hit sends "has evaded"/"went astray" instead of executing.
-    // **19 skills declare `InstantKillResist`, and every one is off-chronicle**:
-    // the lowest id is 11395, the set is R-grade talismans, the eleven "Instant
-    // Kill Attack Resistance" entries (14814-14823) and four Ertheia
-    // accessories, and none is learnable or otherwise reachable here. So the
-    // stat is a fixed 0, the roll can only lose, and it is not rolled at all —
-    // which also keeps two `SystemMessage`s off a path that can never send them.
-    // None of the four outcome messages below take parameters
-    // (`"Lethal Strike!"`, `"Half-Kill!"`, …).
-    //
-    // Java's other two gates are narrowed the same way: `canGiveDamage()` is a
-    // GM access-level permission, and the `DUELIST_FURY` exemption has exactly
-    // one carrier (Duelist's Fury 10319), also post-Interlude.
     let caster_client = helpers::client_for_player(world, caster_oid);
     let is_player_target = world
         .objects
         .get_component::<crate::model::Player>(&target_oid)
         .is_some();
-    // CT_0 `Lethal.instant`: one roll in [0, 100) at 1/10000 resolution
-    // against stacked thresholds — `full` for the lethal strike, `full +
-    // half` (capped at 100) for the half-kill — both scaled by
-    // `max(0, attributeBonus · generalTrait(…, false))`. A stronger target
-    // lowers both, as in aCis.
+    // One roll decides between a lethal strike, a half kill and nothing. The element, the
+    // trait and the target's level change both chances. As in aCis a stronger target lowers
+    // them.
     let level_factor = formulas::land_rate::lethal_level_factor(
         target_level - effects::creature_level(world, caster_oid),
     );
@@ -463,8 +425,7 @@ pub(super) fn lethal(
     let full_chance = (full_lethal * mult).clamp(0.0, 100.0);
     let half_chance = (half_lethal * mult).clamp(0.0, 100.0);
     let roll = world.roll(1_000_000) as f64 / 10_000.0;
-    // `isMonster() || isSummon()` — an NPC that is neither (a guard, a
-    // townsfolk) loses nothing.
+    // Guards and townspeople lose nothing.
     let monster_or_summon = crate::game_loop::combat::is_npc_oid(target_oid)
         && (crate::game_loop::combat::is_attackable(world, target_oid)
             || world
@@ -519,16 +480,8 @@ pub(super) fn lethal(
             helpers::send_message(world, client_id, "Half-Kill!");
         }
     }
-    // "No matter if lethal succeeded or not, its reflected." — Java's own
-    // comment. The counter sits *outside* the if/else chain, so a lethal that
-    // rolled nothing still bounces off a Vengeance.
-    //
-    // This is Java's **second** counter roll for the same cast, not a
-    // duplicate: `reduceCurrentHp` already ran one for the skill's damage
-    // effect, and `Lethal.instant` adds another. Java has exactly those two
-    // call sites, so every reachable lethal carrier on this dist — all of them
-    // pair Lethal with FatalBlow/Backstab/PhysicalAttack — counters twice
-    // there as well. Suppressing the second would be the deviation.
+    // The target may counter the skill even when the lethal strike failed. This is a second
+    // chance, because the damage of the same skill has already given it one.
     crate::game_loop::skills::effects::damage::calc_counter_attack(
         world, caster_oid, target_oid, skill.id, false,
     );
@@ -551,11 +504,9 @@ pub(super) fn hp_drain(
     // What a cubic drains heals its owner.
     let caster_oid = effects::credited_creature(world, caster_oid);
 
-    // `HpDrain.instant()`: the caster heals from the HP the target actually
-    // loses (Java reads both as truncated ints, pre-damage). CP soaks the hit
-    // first only when the caster is playable, as in the damage routine: a
-    // monster's drain goes straight to HP, so it heals from the full hit.
-    // Either way the drain can't exceed the HP the target had left.
+    // The caster gets back a share of the HP that the target really loses, at most those it
+    // had left. When a player or a summon drains, the target's CP take the damage first and
+    // heal nothing.
     let cur_hp = world
         .objects
         .get_component::<Vitals>(&target_oid)
@@ -571,7 +522,6 @@ pub(super) fn hp_drain(
         0.0
     };
     let drain = (damage - cp_soak).clamp(0.0, cur_hp);
-    // Heal the caster by `percentage`% of the drain, overheal-clamped.
     let heal = (percentage / 100.0) * drain;
     if heal > 0.0 {
         helpers::absorb_into_hp(world, caster_oid, heal);
@@ -624,18 +574,6 @@ pub(super) fn open_door(
         .door_data
         .get(door_id)
         .is_some_and(|t| t.open_method == crate::data::door_data::DoorOpenMethod::BySkill);
-    // Java also refuses when `door.getFort() != null`. This port
-    // has no fort system, so that half cannot be evaluated — and
-    // for the *skill* path it is vacuous on this dist anyway: none
-    // of the 34 `BY_SKILL` doors is a fort door (they are Cruma,
-    // Devil's Isle, the Water Garden, Rune ToH and the Four
-    // Sepulchers). It is **not** vacuous for an item-cast unlock,
-    // which skips the `BY_SKILL` gate entirely.
-    // SKIP(off-chronicle): the fort half of Java's gate. Fort sieges are an
-    // explicit scope-out for this build (docs/SCOPE.md), so "once forts
-    // exist" is not a milestone that can arrive — and the argument above
-    // already shows the skill path is vacuous here regardless: none of the 34
-    // `BY_SKILL` doors belongs to a fort.
     if !openable_by_skill && !is_item {
         effects::send_sm(world, caster_oid, sm_ids::THIS_DOOR_CANNOT_BE_UNLOCKED);
         return;
@@ -685,8 +623,7 @@ pub(super) fn open_chest(world: &mut World, ctx: &CastCtx) {
             .unwrap_or(0.0);
         crate::game_loop::combat::npc_receive_damage(world, target_oid, caster_oid, max_hp, false);
     } else {
-        // Out of band the box is a mimic: Java gives it a single
-        // point of hate and points its AI at the caster.
+        // A chest that cannot be opened attacks the caster.
         effects::broadcast_social_action(world, caster_oid, 13);
         crate::game_loop::npc::minions::add_hate(world, target_oid, caster_oid, 1.0);
     }
@@ -698,16 +635,12 @@ pub(super) fn unsummon(world: &mut World, ctx: &CastCtx, skill: &Skill, chance: 
         target_oid,
         ..
     } = *ctx;
-    // `canStart`: the *effected* must be a summon. The port keys
-    // ownership the other way (owner → `SummonRef`), so find the
-    // owner by asking the target's own back-reference.
+    // The target must be a summon.
     let Some(owner) = crate::game_loop::servitor::owner_of(world, target_oid) else {
-        // Not a servitor — Java's `canStart` refuses outright.
         return;
     };
-    // `calcSuccess`: a negative chance always lands; otherwise the
-    // magic-level gate `(effected.getLevel() - 9) <= magicLevel`
-    // has to pass first.
+    // A negative chance always succeeds. Otherwise the target may be at most 9 levels above
+    // the magic level of the skill.
     if chance >= 0 {
         let target_level = effects::creature_level(world, target_oid);
         if skill.magic_level > 0 && (target_level - 9) > skill.magic_level {
@@ -726,8 +659,7 @@ pub(super) fn unsummon(world: &mut World, ctx: &CastCtx, skill: &Skill, chance: 
             return;
         }
     }
-    // Capture a pet's state first (Java `unSummon` → `storeMe`); no-op for a
-    // servitor.
+    // Saves the state of a pet before it goes.
     crate::game_loop::servitor::sync_pet_row(world, owner);
     crate::game_loop::servitor::unsummon_servitor(world, owner);
 }
@@ -746,12 +678,8 @@ pub(super) fn death_link(world: &mut World, ctx: &CastCtx, skill: &Skill, power:
     apply_magic_hit(world, ctx, skill, damage, &caster_name);
 }
 
-/// Heal an NPC: clamp against its own max, then refresh the HP bar for
-/// everyone watching (Java `broadcastStatusUpdate`). Without the broadcast the
-/// server-side heal is invisible — the bar never moves.
-///
-/// No system messages: there is nobody to send them to. A dead or already-gone
-/// target is a no-op, which is why every caller returns straight after.
+/// Heals an NPC and shows its new HP to everyone nearby. It does nothing if the NPC is dead
+/// or gone.
 pub(crate) fn heal_npc(world: &mut World, target_oid: i32, amount: f64) {
     let hp = {
         let Some(vitals) = world.objects.get_component_mut::<Vitals>(&target_oid) else {
@@ -779,15 +707,10 @@ pub(crate) fn heal_npc(world: &mut World, target_oid: i32, amount: f64) {
     );
 }
 
-/// Java `Heal`'s message tail: tell the healed player how much landed and who
-/// did it, refresh their HP bar, and push the new vitals to their party.
-///
-/// A self-heal reports the shorter `S1_HP_HAS_BEEN_RESTORED`. Offline targets
-/// fall through silently.
+/// Tells the healed player how many HP were restored and by whom, and shows the new HP to
+/// the party.
 fn notify_heal(world: &mut World, caster_oid: i32, target_oid: i32, healed: f64) {
-    // A heal can lift the target back **out** of an HP-conditioned passive's
-    // band (Final Frenzy / Final Fortress), which Java notices through
-    // `ON_CREATURE_HP_CHANGE`. Both heal writes funnel through here.
+    // Some passives, such as Final Frenzy, only work below a certain HP and may end now.
     crate::game_loop::stats::passive_skills::refresh_on_hp_change(world, target_oid);
     let caster_oid = effects::credited_creature(world, caster_oid);
     let caster_name = effects::caster_display_name(world, caster_oid);
@@ -847,7 +770,7 @@ pub(super) fn heal(world: &mut World, ctx: &CastCtx, skill: &Skill, power: f64) 
         return;
     }
     let m_atk = effects::caster_m_atk(world, caster_oid);
-    // CT_0 counts any spiritshot of a monster as a blessed one.
+    // Any spiritshot of a monster counts as a blessed one.
     let is_plain_npc = crate::game_loop::combat::is_npc_oid(caster_oid)
         && crate::game_loop::servitor::owner_of(world, caster_oid).is_none();
     let mut amount = formulas::heal::calc_heal(
@@ -858,8 +781,7 @@ pub(super) fn heal(world: &mut World, ctx: &CastCtx, skill: &Skill, power: f64) 
         skill.magic_level,
         skill.magic_type == 2,
     );
-    // CT_0 `Heal`: `amount = effected.getStat().getValue(HEAL_EFFECT, amount)`
-    // — the *recipient's* stat, and only for a non-static skill.
+    // The target's bonus to received healing.
     if skill.magic_type != 2 {
         amount = helpers::stat_value(
             world,
@@ -901,17 +823,14 @@ pub(super) fn heal_percent(world: &mut World, ctx: &CastCtx, skill: &Skill, powe
     else {
         return;
     };
-    // Java `full = power == 100.0`, else `maxHp * power / 100`. No
-    // `HealEffect`/`HealEffectAdd` recipient scaling (unlike `Heal`).
+    // A percentage of the maximum HP. The target's healing bonus does not count.
     let amount = if power == 100.0 {
         max_hp
     } else {
         max_hp * power / 100.0
     };
     if amount < 0.0 {
-        // A negative-power instance (none learnable today) is
-        // damage, not healing — Java's `reduceCurrentHp` +
-        // `sendDamageMessage`, reusing the shared damage path.
+        // A negative power does damage instead.
         let caster_name = effects::caster_display_name(world, caster_oid);
         effects::apply_skill_damage(
             world,
@@ -1029,10 +948,7 @@ pub(super) fn hp(world: &mut World, ctx: &CastCtx, amount: f64, percent: bool) {
     }
 }
 
-/// The `(skill_id, skill_level)` of every buff currently up on a target.
-///
-/// Snapshotted into a Vec because both dispel paths re-enter `world.data` to
-/// decide what to strip, which they cannot do while the `Buffs` borrow is live.
+/// The skill id and level of every buff on the target.
 fn buffs_on(world: &World, target_oid: i32) -> Vec<(i32, i32)> {
     crate::game_loop::skills::effects::buffs_snapshot(world, target_oid, |b| {
         Some((b.skill_id, b.skill_level))
@@ -1046,16 +962,8 @@ pub(super) fn dispel_by_slot(
     dispel: &[(String, i32)],
 ) {
     let CastCtx { target_oid, .. } = *ctx;
-    // Java `DispelBySlot.instant`: stop each active effect whose
-    // originating skill's `<abnormalType>` is in the dispel set and
-    // whose `abnormalLevel` is at or below the listed level (a
-    // negative level dispels every level). We look each active buff's
-    // source skill back up in `skill_data` for its type/level, then
-    // route removals through `handle_buff_expire` — which drops the
-    // buff, reverts its stats, and rebroadcasts the abnormal icons
-    // for both player and NPC targets; the DoT tick chain (e.g.
-    // Poison) self-terminates once its buff is gone. Buff snapshot is
-    // collected first to avoid overlapping borrows of `world`.
+    // Removes every buff of the listed abnormal types, up to the listed abnormal level. A
+    // negative level means any level.
     let candidates = buffs_on(world, target_oid);
     let to_dispel: Vec<i32> = candidates
         .into_iter()
@@ -1110,10 +1018,7 @@ pub(super) fn target_cancel(world: &mut World, ctx: &CastCtx, skill: &Skill, cha
         target_oid,
         ..
     } = *ctx;
-    // `calcSuccess`: an invincible target is never shaken off its
-    // mark. Java names the three abnormal types directly rather
-    // than going through an effect flag, so this reads the live
-    // buffs' `abnormalType` the same way.
+    // An invincible target keeps its own target.
     const INVINCIBLE: [&str; 3] = [
         "ABNORMAL_INVINCIBILITY",
         "INVINCIBILITY_SPECIAL",
@@ -1129,22 +1034,16 @@ pub(super) fn target_cancel(world: &mut World, ctx: &CastCtx, skill: &Skill, cha
     {
         return;
     }
-    // Java gates this on `Formulas.calcProbability`, not on the raw
-    // percentage — so the victim's **level** counts, and Shield
-    // Bash slides off a target well above the skill's magic level.
+    // The chance also depends on the target's level.
     if !effects::confuse_chance_passes(world, caster_oid, target_oid, skill, chance) {
         return;
     }
-    // `setTarget(null)` — the Player override broadcasts
-    // `TargetUnselected` with includeSelf, which is what clears the
-    // client's selection ring.
+    // This also removes the selection from the player's screen.
     if let Some(client_id) = helpers::client_for_player(world, target_oid) {
         crate::game_loop::combat::target::set_target(world, client_id, target_oid, None);
     } else {
-        // NPC: no client to notify.
         crate::game_loop::combat::target::set_ref(world, target_oid, None);
     }
-    // `abortAttack()` / `abortCast()`.
     world
         .objects
         .remove_component::<crate::model::components::combat::Intent>(&target_oid);

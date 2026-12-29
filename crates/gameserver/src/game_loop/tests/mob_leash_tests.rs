@@ -1,10 +1,7 @@
-//! `AggroDistanceCheck` — the chase leash in `AttackableAI.thinkAttack`.
+//! A monster that is pulled too far from its spawn point forgets its attackers, heals fully
+//! and teleports home with its minions.
 //!
-//! A monster dragged past its leash radius forgets every attacker, heals to
-//! full and snaps back onto its spawn point with its escort. The dist enables
-//! it (`NPC.ini`: `AggroDistanceCheckEnabled = True`, 2000 / 4000 units,
-//! `RestoreLife = True`) — the `Default` config the fixtures use matches Java's
-//! own code defaults (on, 1500 / 3000), so the numbers below are the 1500 one.
+//! The numbers below use the default leash of 1500 units (3000 for raid bosses).
 
 use super::*;
 use crate::game_loop::space::position;
@@ -120,9 +117,7 @@ fn a_mob_inside_the_leash_keeps_chasing() {
     assert_eq!(v.cur_hp, 10.0, "not healed");
 }
 
-/// `spawn.getChaseRange()` — a spawn line that says `chaseRange="5000"` lets
-/// its mobs follow that far before the leash bites. Silent Valley and Tower of
-/// Insolence use this on the dist.
+/// `chaseRange` in a spawn line lets the monster follow that far before it goes home.
 #[test]
 fn a_spawn_line_chase_range_widens_the_leash() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -141,8 +136,7 @@ fn a_spawn_line_chase_range_widens_the_leash() {
     assert_eq!(hate_count(&world, MOB), 1, "still hates the player");
 }
 
-/// Java takes `max(MAX_DRIFT_RANGE, chaseRange)`, so a chase range *below* the
-/// mob's own random-walk radius can never shrink the leash under it.
+/// The leash is never shorter than the monster's random walk radius.
 #[test]
 fn a_chase_range_under_the_drift_radius_is_floored_at_it() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -180,8 +174,7 @@ fn a_grand_boss_is_never_leashed() {
     assert_eq!(hate_count(&world, MOB), 1, "keeps its hate");
 }
 
-/// A raid boss only leashes under `AggroDistanceCheckRaids` — off in the
-/// fixture config (Java's code default), on in this dist's `NPC.ini`.
+/// Raid bosses go home only if `AggroDistanceCheckRaids` is on.
 #[test]
 fn a_raid_leashes_only_when_the_raid_flag_is_set() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -198,8 +191,7 @@ fn a_raid_leashes_only_when_the_raid_flag_is_set() {
     assert_eq!(pos_of(&world, MOB), (0, 0, 0), "raid leashed once enabled");
 }
 
-/// A route walker's home is wherever its route has it, so `!npc.isWalker()`
-/// keeps the leash off it.
+/// A monster that walks a route has no fixed home.
 #[test]
 fn a_route_walker_is_never_leashed() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -256,14 +248,8 @@ fn the_leash_can_be_switched_off() {
     assert_eq!(hate_count(&world, MOB), 1, "keeps its hate");
 }
 
-/// The client side of the snap-back: Java's `teleToLocation` opens with
-/// `decayMe()`, and `World.removeVisibleObject` there clears the selection of
-/// every creature holding the teleporting object before sending the
-/// `DeleteObject`. Without the `TargetUnselected` half our client keeps the mob
-/// id locked and strands the ground selection ring at the drag spot (same
-/// failure as the corpse ring at decay); without the unconditional
-/// `DeleteObject` a same-region hop is announced by `NpcInfo` alone. A player
-/// who never selected the mob must get neither packet's target half.
+/// The client needs `TargetUnselected` and `DeleteObject`. Without them it keeps the
+/// monster selected and leaves the selection ring on the ground.
 #[test]
 fn a_leashed_mob_clears_the_selection_ring_it_leaves_behind() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -298,10 +284,7 @@ fn a_leashed_mob_clears_the_selection_ring_it_leaves_behind() {
         .position(|p| is_for(p, server_packets::opcodes::DELETE_OBJECT, MOB));
     let unselect = unselect.expect("TargetUnselected releases the ring");
     let delete = delete.expect("DeleteObject un-spawns the mob at its old spot");
-    assert!(
-        unselect < delete,
-        "TargetUnselected first — Java's setTarget(null) runs before the DeleteObject"
-    );
+    assert!(unselect < delete, "TargetUnselected first");
     assert!(
         packets
             .iter()
@@ -323,8 +306,7 @@ fn a_leashed_mob_clears_the_selection_ring_it_leaves_behind() {
 // "Minions should return as well."
 // ---------------------------------------------------------------------------
 
-/// The escort goes home with its leader — to the *leader's* spawn point, which
-/// is what Java passes down — healed and with an empty hate list of its own.
+/// The minions return to the leader's spawn point.
 #[test]
 fn the_escort_returns_home_with_its_leader() {
     use crate::data::npc_data::MinionHolder;

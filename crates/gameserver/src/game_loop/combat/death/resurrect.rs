@@ -11,13 +11,13 @@ use crate::network::server_packets;
 use crate::world::World;
 use bevy_ecs::world::Mut;
 
-/// Why a player lying on a running castle siege's battlefield may not be
-/// resurrected, as the system message to show. `None` when they may be.
+/// Why a player who died on the battlefield of a running castle siege may not be
+/// resurrected, as the system message to show. `None` means that it is allowed.
 ///
-/// The rules are those of the official C4 server (`User::CanResurrection`): an
-/// attacker needs their clan's headquarters, a defender needs two standing life
-/// control towers, and nobody else is resurrected there. Until the castle is
-/// captured for the first time, defenders on the side of Dusk are refused too.
+/// The rules are those of the official C4 server. An attacker needs the headquarters of the
+/// clan, a defender needs two standing life control towers, and nobody else is resurrected
+/// there. Until the castle is captured for the first time, defenders on the side of Dusk
+/// are refused too.
 pub(crate) fn siege_resurrection_refusal(
     world: &World,
     player_oid: i32,
@@ -63,15 +63,13 @@ const CONTROL_TOWERS_NEEDED_TO_RESURRECT: i32 = 2;
 /// The HP a resurrection gives when its skill names no share (C4).
 const RESURRECTION_HP_PERCENT: i32 = 70;
 
-/// Java `2393` — "Blessed Scroll of Resurrection (Battleground)".
+/// Blessed Scroll of Resurrection (Battleground).
 const BATTLEGROUND_RESURRECTION_SKILL_ID: i32 = 2393;
 
-/// `Player.reviveRequest` — propose a resurrection to a dead player.
+/// Offers a dead player a resurrection. The player decides in a dialog.
 ///
-/// Nothing is restored here: the corpse gets a `ConfirmDlg` and decides.
-/// A second offer replaces the first one when it gives back at least as much
-/// exp (C4). A lower one is refused with "Resurrection has already been
-/// proposed", and so is an offer for the pet while one for its owner waits, or
+/// As on C4 a second offer replaces the first one if it gives back at least as much XP. A
+/// lower one is refused, and so is an offer for the pet while one for its owner is open, or
 /// the other way round.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn revive_request(
@@ -92,10 +90,7 @@ pub(crate) fn revive_request(
         send_to_reviver(world, refusal);
         return;
     }
-    // Java `Resurrection` calls `effected.getActingPlayer().reviveRequest(…,
-    // effected.isPet(), …)`: casting on a dead **pet** puts the dialog in front
-    // of its **owner**, who is the one who answers. So resolve the corpse to
-    // the player who will be asked, and remember which of the two is dying.
+    // For a dead pet the owner is asked.
     let is_pet = world
         .objects
         .has_component::<crate::model::components::summons::PetOf>(&target_oid);
@@ -120,7 +115,7 @@ pub(crate) fn revive_request(
         return;
     }
     let pending_offer = target.revive_request;
-    // `calculateSkillResurrectRestorePercent(power, reviver)`.
+    // The WIT of the reviver raises the restored share.
     let wit_bonus = world
         .objects
         .get_component::<BaseStats>(&reviver_oid)
@@ -148,7 +143,7 @@ pub(crate) fn revive_request(
     };
 
     let lost = if is_pet {
-        // A pet's restorable exp is the gap the death penalty opened.
+        // A pet gets back a part of the experience it lost by dying.
         world
             .objects
             .get_component::<crate::model::components::summons::PetOf>(&corpse_oid)
@@ -173,9 +168,7 @@ pub(crate) fn revive_request(
             is_pet,
         });
     }
-    // Java's `ConfirmDlg(C1_IS_ATTEMPTING_TO_DO_A_RESURRECTION_THAT_RESTORES_S2_S3_XP_ACCEPT)`.
-    // This port has only the generic text dialog, so the message is rendered
-    // rather than composed from the client's string table.
+    // The dialog can only show plain text here, so the server writes the message.
     let reviver_name = helpers::player_name_or_empty(world, reviver_oid);
     helpers::send_to_player(
         world,
@@ -186,10 +179,8 @@ pub(crate) fn revive_request(
     );
 }
 
-/// `Player.reviveAnswer` — the corpse's `ConfirmDlg` reply.
-///
-/// Returns `true` when a pending proposal was consumed, so the shared
-/// `DlgAnswer` dispatch knows this reply was ours and not the admin flow's.
+/// The player answered the offer of a resurrection. Returns false when the answer belongs
+/// to another question.
 pub(crate) fn handle_revive_answer(world: &mut World, player_oid: i32, accepted: bool) -> bool {
     let Some(request) = world
         .objects
@@ -198,10 +189,7 @@ pub(crate) fn handle_revive_answer(world: &mut World, player_oid: i32, accepted:
     else {
         return false;
     };
-    // Java re-checks the corpse is still dead — it may have used "to village"
-    // while the dialog sat on screen.
-    // The corpse to revive: the pet when this was a pet proposal, else the
-    // answering player themselves.
+    // The pet if the offer was for the pet, otherwise the player.
     let corpse_oid = if request.is_pet {
         match crate::game_loop::servitor::pet_of(world, player_oid) {
             Some(oid) => oid,
@@ -249,7 +237,6 @@ pub(crate) fn handle_revive_answer(world: &mut World, player_oid: i32, accepted:
     true
 }
 
-/// The three components every player revive path writes together.
 fn revive_target(
     world: &mut World,
     player_oid: i32,
@@ -259,10 +246,8 @@ fn revive_target(
         .get_many_mut::<(&mut Player, &mut Vitals, &mut PlayerVitals)>(&player_oid)
 }
 
-/// Refill each pool to `percent` of its maximum, clamped there. A percentage of
-/// zero or less leaves that pool as it is — Java's `if (reviveHp > 0)` guards,
-/// which is how a skill that names only some of the three keeps whatever the
-/// config restore already gave the others.
+/// Fills HP, MP and CP up to a percentage of their maximum. A percentage of 0 leaves that
+/// value as it is.
 fn restore_pools(vitals: &mut Vitals, pvitals: &mut PlayerVitals, hp: f64, mp: f64, cp: f64) {
     if hp > 0.0 {
         vitals.cur_hp = (vitals.max_hp as f64 * hp / 100.0).min(vitals.max_hp as f64);
@@ -275,9 +260,8 @@ fn restore_pools(vitals: &mut Vitals, pvitals: &mut PlayerVitals, hp: f64, mp: f
     }
 }
 
-/// `Player.doRevive(double revivePower)` — revive with the skill's own
-/// percentages rather than the config respawn ones, and give back
-/// `revivePower`% of the XP the death cost.
+/// Brings a player back to life with the percentages of the resurrection skill and gives
+/// back a part of the lost XP.
 pub(crate) fn do_revive_with(
     world: &mut World,
     player_oid: i32,
@@ -293,7 +277,7 @@ pub(crate) fn do_revive_with(
         let Some((_, mut vitals, mut pvitals)) = revive_target(world, player_oid) else {
             return;
         };
-        // The skill's percentages override `do_revive`'s config defaults.
+        // The percentages of the skill replace those of the settings.
         restore_pools(
             &mut vitals,
             &mut pvitals,
@@ -305,8 +289,8 @@ pub(crate) fn do_revive_with(
     crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
 }
 
-/// `Player.doRevive`: restore the configured percentages (`RespawnRestoreHP`
-/// = 65% on the stock config) and broadcast `Revive`.
+/// Brings a player back to life with the percentages from the settings, such as
+/// `RespawnRestoreHP`.
 pub(crate) fn do_revive(world: &mut World, player_oid: i32) {
     {
         let c = &world.cfg.character;
@@ -353,11 +337,7 @@ pub(crate) fn do_revive(world: &mut World, player_oid: i32) {
     );
 }
 
-/// `Pet.doRevive(revivePower)` — restore a share of the exp the death penalty
-/// took, then bring the pet back.
-///
-/// Java's pet revive restores HP/MP by the skill's percentages like a player's,
-/// but there is no CP on a pet.
+/// Brings a pet back to life with a part of its lost XP. Pets have no CP.
 fn revive_pet(
     world: &mut World,
     owner_oid: i32,
@@ -366,7 +346,6 @@ fn revive_pet(
     hp_percent: i32,
     mp_percent: i32,
 ) {
-    // `restoreExp` runs *before* `doRevive`, and consumes the record.
     crate::game_loop::servitor::pet_restore_exp(world, pet_oid, restore_percent);
 
     if let Some(v) = world.objects.get_component_mut::<Vitals>(&pet_oid) {
@@ -383,6 +362,6 @@ fn revive_pet(
         crate::game_loop::servitor::PetInfoKind::Default,
     );
     crate::game_loop::servitor::broadcast_summon_info(world, pet_oid, false);
-    // The revived state is what should persist if the owner logs out now.
+    // Otherwise the pet would be dead again if the owner logs out now.
     crate::game_loop::servitor::sync_pet_row(world, owner_oid);
 }

@@ -1,4 +1,4 @@
-//! The Seven Signs record window (CT_0 `SSQStatus`).
+//! The window with the record of the Seven Signs.
 
 use commons::network::PacketWriter;
 
@@ -12,10 +12,15 @@ use crate::model::seven_signs::{Cabal, Period, Seal, SevenSignsState, java_round
 const CLAIM_PERCENT: i32 = 35;
 const RETAIN_PERCENT: i32 = 10;
 
-/// CT_0 `SSQStatus` — one page of the Seven Signs record: 1 the overview and
-/// the player's own record, 2 the festival high scores, 3 the seal votes, 4 the
-/// predicted seal owners.
-pub fn ssq_status(state: &SevenSignsState, festival: &FestivalState, char_id: i32, page: u8) -> Vec<u8> {
+/// One page of the record of the Seven Signs (0xF5): 1 the overview and the player's own
+/// part, 2 the best scores of the festival, 3 the votes for the seals, 4 who will probably
+/// own the seals.
+pub fn ssq_status(
+    state: &SevenSignsState,
+    festival: &FestivalState,
+    char_id: i32,
+    page: u8,
+) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SSQ_STATUS);
     w.write_u8(page);
@@ -49,8 +54,8 @@ fn write_overview(w: &mut PacketWriter, state: &SevenSignsState, char_id: i32) {
     w.write_i32(player.map_or(0, |p| p.stones_turned_in()));
     w.write_i32(player.map_or(0, |p| p.ancient_adena_amount) as i32);
 
-    // Java scales the stone scores itself here, and leaves them 0 while no
-    // stone has been turned in.
+    // The scores for stones are shown as a share of all stones. They are 0 until the first
+    // one is handed in.
     let any_stones = (state.dawn_stone_score + state.dusk_stone_score) as f64 != 0.0;
     let stone_share = |cabal| {
         if any_stones {
@@ -77,8 +82,8 @@ fn write_overview(w: &mut PacketWriter, state: &SevenSignsState, char_id: i32) {
     }
 }
 
-/// Each level range's best score of the cycle per side, with its party. A
-/// blank record gives one empty name, as in CT_0.
+/// The best score of both sides for each level range, and the party that made it. Without a
+/// score there is one empty name.
 fn write_festival_scores(w: &mut PacketWriter, festival: &FestivalState) {
     w.write_i16(1);
     w.write_u8(LEVEL_SCORES.len() as u8);
@@ -130,8 +135,7 @@ fn write_seal_predictions(w: &mut PacketWriter, state: &SevenSignsState) {
     }
 }
 
-/// The message `SSQStatus` page 4 shows under a seal: why it goes to the
-/// predicted side, following Java's table case by case.
+/// The message on page 4 that explains why a seal goes to this side.
 fn prediction_reason(owner: Cabal, winner: Cabal, predicted: Cabal) -> i16 {
     const TIE: i16 =
         sm_ids::THE_COMPETITION_HAS_ENDED_IN_A_TIE_THEREFORE_NOBODY_HAS_BEEN_AWARDED_THE_SEAL;

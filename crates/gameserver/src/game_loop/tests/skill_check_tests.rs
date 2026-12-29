@@ -1,17 +1,12 @@
-//! `General.ini`'s `SkillCheckEnable`/`Remove`/`GM` — the `restoreSkills`
-//! validation of every `character_skills` row against the skill trees.
-//!
-//! The allow-list itself ([`SkillTreeData::is_skill_allowed`]) is tested
-//! against the **real dist trees** in `data::skill_tree`'s own module, because
-//! what it does turns on what the shipped data contains. What is tested here is
-//! the other half: that the check runs at load, obeys its three keys, and hands
-//! the finding to the login path.
+//! `SkillCheckEnable`, `SkillCheckRemove` and `SkillCheckGM`: at login, the skills of a
+//! character are compared with the skill trees. Which skills are allowed is tested in
+//! `data::skill_tree`.
 
 use super::*;
 use crate::data::SkillCheckSettings;
 use crate::model::components::skills::SkillBook;
 
-/// A skill id no tree on this dist grants at any level.
+/// A skill that no class can learn.
 const ILLEGAL_SKILL: i32 = 999_001;
 
 /// Build a world whose class 0 tree teaches exactly one skill, so "allowed"
@@ -40,11 +35,6 @@ fn book_of(bundle: &crate::model::PlayerData) -> Vec<(i32, i32)> {
     v
 }
 
-/// The default path on this dist: check on, remove on. The illegal row is
-/// dropped from the book **and** recorded; the legitimate one is untouched.
-///
-/// Both halves matter — a check that removed everything would satisfy the first
-/// assertion on its own, which is why the class skill is in the same fixture.
 #[test]
 fn an_illegal_row_is_removed_and_recorded_while_a_class_skill_survives() {
     let world = world_with_one_class_skill(SkillCheckSettings {
@@ -67,14 +57,8 @@ fn an_illegal_row_is_removed_and_recorded_while_a_class_skill_survives() {
     );
 }
 
-/// `SkillCheckRemove` is a **separate** key from `SkillCheckEnable`, and with
-/// it off the check is a pure audit: the finding is still made, the skill still
-/// kept.
-///
-/// This is the configuration an operator uses to see what a check *would* do
-/// before letting it delete anything, so collapsing the two keys into one —
-/// the obvious simplification — destroys the only safe way to turn the feature
-/// on.
+/// With `SkillCheckRemove` off, a forbidden skill is only reported. An operator can use
+/// this to see what would be removed.
 #[test]
 fn removal_is_a_separate_key_from_the_check_itself() {
     let world = world_with_one_class_skill(SkillCheckSettings {
@@ -108,19 +92,8 @@ fn the_check_is_off_by_default() {
     assert!(bundle.illegal_skills.is_empty());
 }
 
-/// **`SkillCheckGM` reads backwards, and this is the test that says so.**
-///
-/// Java's guard is
-/// `(!canOverrideCond(SKILL_CONDITIONS) || Config.SKILL_CHECK_GM)`, so the key
-/// being **False** — the dist value — *exempts* a character holding the
-/// override, and True subjects them to the check like anyone else. Reading the
-/// name as "should GMs be checked" and wiring it as written gives exactly the
-/// opposite behaviour on both branches, and no other test in this file would
-/// notice.
-///
-/// The override reaches a GM by way of `Player.restore`'s default of
-/// `getAllExceptionsMask()`, which is why an access level is all this fixture
-/// sets.
+/// The setting is easy to misread: false means that GMs are not checked, and true that they
+/// are checked like everyone else.
 #[test]
 fn skill_check_gm_false_exempts_a_gm_and_true_checks_them() {
     for (gm_key, expect_checked) in [(false, false), (true, true)] {
@@ -172,10 +145,7 @@ fn an_ordinary_character_is_checked_whatever_skill_check_gm_says() {
     }
 }
 
-/// Java's first arm: `skill.isExcludedFromCheck()`, read off the **skill**, not
-/// any tree. The subclass certification families are in no tree at all and are
-/// legitimate anyway; without this arm the check would delete every one of them
-/// the moment a dist shipped a `subClassSkillTree`.
+/// Some valid skills are in no tree. They are marked in the skill data itself.
 #[test]
 fn an_excluded_from_check_skill_is_kept_though_no_tree_grants_it() {
     let mut world = world_with_one_class_skill(SkillCheckSettings {
@@ -193,25 +163,11 @@ fn an_excluded_from_check_skill_is_kept_though_no_tree_grants_it() {
     assert!(bundle.illegal_skills.is_empty());
 }
 
-/// **Noble skills are re-derived from the `nobless` column at load and are not
-/// persisted** — Java `Player.restore`'s `setNoble(...)`, which grants them
-/// with `addSkill(skill, false)`.
+/// Nobles get their skills from the `nobless` column at login, and these skills are not
+/// saved. A saved row for one is therefore forbidden and removed, but the noble keeps the
+/// skill.
 ///
-/// Three things are asserted together because they only make sense together:
-/// the column grants them, a stored row for one is illegal, and the check does
-/// not take the granted skill away with the row.
-///
-/// The order is the subtle part, and it is the opposite of the intuitive one.
-/// Java's check reads its **`ResultSet`**, so it only ever judges stored rows;
-/// the port runs it in the same place, over the DB rows, *before* the derived
-/// grants. Running it over the finished book instead — which looks equivalent —
-/// removes the noble skill the line above just granted, because noble skills
-/// are (correctly) in no allow-list arm.
-///
-/// One consequence worth knowing: a nobless carrying legacy rows logs in, has
-/// them reported and removed, and keeps the skills anyway. The audit line is
-/// accurate — the rows really should not be there — and it stops after the
-/// first login, because the flush no longer writes them.
+/// The check must run before the noble skills are added, or it would remove them.
 #[test]
 fn noble_skills_come_from_the_column_and_survive_the_check() {
     let mut world = world_with_one_class_skill(SkillCheckSettings {

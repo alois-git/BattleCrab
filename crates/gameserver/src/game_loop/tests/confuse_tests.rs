@@ -1,12 +1,5 @@
-//! `Confuse` + `RandomizeHate` — turning a victim on a bystander (G19).
-//!
-//! Both were blocked on the same thing: the hate-effects slice deferred
-//! `RandomizeHate` because it "needs a general nearby-visible-creatures query
-//! `faction_call`'s NPC-only neighbour scan doesn't provide". Building
-//! `visibility::visible_creatures` once unblocks both.
-//!
-//! Madness 1105, Curse Discord 1163 and Confusion 2 each carry **only** the
-//! unported effect, so all three were dropped whole.
+//! `Confuse` turns a monster on someone nearby. `RandomizeHate` moves its hate to someone
+//! nearby.
 
 use super::*;
 
@@ -61,8 +54,7 @@ fn set_hate(world: &mut World, npc: i32, target: i32, hate: f64) {
         .hate = hate;
 }
 
-/// Cast a one-effect skill from `CASTER` at `target`. `magic_level` feeds the
-/// `calcProbability` gate.
+/// Casts a skill with one effect. The magic level is part of its chance.
 fn cast(
     world: &mut World,
     skill_id: i32,
@@ -95,8 +87,8 @@ fn cast(
 /// effect simply never lands.
 #[test]
 fn calc_probability_is_magic_level_plus_chance_minus_target_level() {
-    // A target INT of 30 cancels CT_0's `+ 30`, leaving the level terms.
-    // 40 + 80 - 20 = 100 → every roll 0..99 lands.
+    // The formula adds 30 and subtracts the target's INT, so an INT of 30 cancels out. 40 +
+    // 80 - 20 = 100, so every roll succeeds.
     assert!(formulas::magic::calc_probability(
         40, 80, 20, 30, 1.0, 1.0, 99
     ));
@@ -113,9 +105,6 @@ fn calc_probability_is_magic_level_plus_chance_minus_target_level() {
     ));
 }
 
-/// The attribute and trait bonuses scale that threshold. They used to be 1.0
-/// for everyone this port modelled — that stopped being true once the attribute
-/// and trait tables landed, so they are real inputs now.
 #[test]
 fn calc_probability_scales_by_the_attribute_and_trait_bonuses() {
     // Threshold 50. A 1.25 attribute bonus lifts it to 62.5, so roll 62 lands…
@@ -167,12 +156,8 @@ fn a_far_higher_level_target_is_never_confused() {
 // Confuse
 // ---------------------------------------------------------------------------
 
-/// The victim turns on a bystander instead of whoever it was fighting.
-///
-/// The candidate list is `[CASTER, BYSTANDER_OID]` sorted by object id (NPC
-/// ids start far above player ids), so forcing the index roll to 1 picks the
-/// bystander deterministically — otherwise the pick is a coin flip and the
-/// assertion below would be flaky.
+/// The candidates are sorted by object id, and players come before NPCs. An index roll of 1
+/// therefore picks the bystander.
 #[test]
 fn a_confused_mob_turns_on_a_bystander() {
     let (mut world, _db, _l) = confuse_world();
@@ -182,16 +167,8 @@ fn a_confused_mob_turns_on_a_bystander() {
     // The victim is currently fixated on the caster.
     set_hate(&mut world, VICTIM_OID, CASTER, 500.0);
 
-    // Three rolls are consumed, in this order:
-    //   1. `apply_skill_effects`' unconditional per-cast magic-crit `roll(1000)`
-    //   2. `Confuse`'s chance gate, `roll(100)`
-    //   3. the candidate index, `roll(len)`
-    //
-    // The first one is easy to miss — it is charged before any effect runs. An
-    // earlier version of this test forced only two values, so the *index* fell
-    // through to the real RNG and the assertion below passed or failed on a
-    // coin flip. It happened to pass for two slices before a later change
-    // shifted the draw and exposed it.
+    // Three rolls are used in this order: the magic critical roll of the cast, the chance
+    // of the effect, and the index of the candidate.
     world.force_rolls([0, 0, 1]);
     cast(
         &mut world,
@@ -233,7 +210,11 @@ fn a_confusion_reaches_five_hundred_units_and_reports_a_failure() {
     world.force_rolls([0; 8]);
     confuse(&mut world, 9803, 100);
     assert_eq!(hate_on(&world, VICTIM_OID, CASTER), 0.0, "700 units away");
-    assert_eq!(hate_on(&world, VICTIM_OID, BYSTANDER_OID), 0.0, "550 units away");
+    assert_eq!(
+        hate_on(&world, VICTIM_OID, BYSTANDER_OID),
+        0.0,
+        "550 units away"
+    );
 
     let failure = server_packets::sm_ids::YOUR_CONFUSION_SPELL_FAILED;
     let packet = server_packets::system_message_with(failure, &[]);
@@ -244,9 +225,7 @@ fn a_confusion_reaches_five_hundred_units_and_reports_a_failure() {
     assert!(drain(&mut rx).contains(&packet));
 }
 
-/// `Confuse` does **not** clear the original hate — Java only adds a new
-/// target, unlike `RandomizeHate` which moves it. Worth pinning because the two
-/// effects look interchangeable at a glance.
+/// `Confuse` adds a new target and keeps the old hate, while `RandomizeHate` moves it.
 #[test]
 fn confuse_adds_a_target_without_erasing_the_old_hate() {
     let (mut world, _db, _l) = confuse_world();
@@ -263,10 +242,7 @@ fn confuse_adds_a_target_without_erasing_the_old_hate() {
         VICTIM_OID,
     );
 
-    // Which of the two visible creatures the roll picks is not fixed, so the
-    // invariant asserted here is the one that holds either way: `Confuse` only
-    // ever *adds* a target, so the caster's entry survives at its original
-    // value or higher. (`RandomizeHate`, below, is the one that removes it.)
+    // The roll may pick either creature, but the caster's hate never falls.
     assert!(
         hate_on(&world, VICTIM_OID, CASTER) >= 500.0,
         "Confuse never erases existing hate, got {}",
@@ -317,8 +293,7 @@ fn confuse_with_no_bystanders_does_nothing() {
 // RandomizeHate
 // ---------------------------------------------------------------------------
 
-/// The caster's hate is **moved**, not copied: they drop off the aggro list
-/// entirely and the bystander inherits the whole amount.
+/// The caster disappears from the hate list, and the bystander gets the whole amount.
 #[test]
 fn randomize_hate_moves_the_casters_hate_to_a_bystander() {
     let (mut world, _db, _l) = confuse_world();
@@ -378,8 +353,6 @@ fn randomize_hate_refuses_to_pass_aggro_to_a_clan_mate() {
     );
 }
 
-/// Java bails when the effected is not an `Attackable` — a player cannot have
-/// their "hate" randomized.
 #[test]
 fn randomize_hate_ignores_a_player_target() {
     let (mut world, _db, _l) = confuse_world();
@@ -401,10 +374,6 @@ fn randomize_hate_ignores_a_player_target() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Real dist data
-// ---------------------------------------------------------------------------
-
 /// The three skills that carry *only* one of these effects — the ones that were
 /// dropped whole. Confusion 2's chance is the real 80, and the Confuse skills
 /// default to 100 (they declare no `<chance>` at all).
@@ -412,12 +381,7 @@ fn randomize_hate_ignores_a_player_target() {
 fn real_dist_skills_parse_with_their_chances() {
     let skills = dist::skills();
 
-    // Every one of these declares a real `<chance>` — **none** falls back to
-    // the parser's default of 100, so the default is exercised by no shipped
-    // skill on this dist.
-    // CT_0 (`stats/skills/01100-01199.xml`, `01200-01299.xml`): Seal of Mirage
-    // 1213 is 20 (Classic 60), and Curse Discord 1163 is a `Distrust` skill on
-    // CT_0 (`skill_gap_ct0_tests`), not a Confuse one.
+    // Curse Discord (1163) is not in the list because it has the effect `Distrust`.
     for (id, chance) in [(1105, 20), (1213, 20)] {
         let skill = skills
             .get(id, 1)
@@ -428,8 +392,6 @@ fn real_dist_skills_parse_with_their_chances() {
         });
         assert_eq!(got, Some(chance), "skill {id} carries Confuse at {chance}%");
     }
-    // Madness and Seal of Mirage carry *only* Confuse — the reason they were
-    // dropped whole before this slice.
     for id in [1105, 1213] {
         assert_eq!(
             skills.get(id, 1).unwrap().effects.len(),
@@ -452,7 +414,7 @@ fn real_dist_skills_parse_with_their_chances() {
         "with its real 80% chance"
     );
 
-    // Switch 12 pairs it with the already-ported TargetCancel, which must survive.
+    // Switch (12) also cancels the target.
     let switch = skills.get(12, 1).expect("Switch loads");
     assert!(
         switch
@@ -469,14 +431,8 @@ fn real_dist_skills_parse_with_their_chances() {
     );
 }
 
-/// The `abnormalTime="20"` **attribute** on Madness/Curse Discord/Seal of
-/// Mirage's `<effect>` element is dead data: Java's `parseNamedParamInfo` reads
-/// only `name`/`level`/`from|toLevel`/`sub*Level` off an effect, so the
-/// attribute is silently ignored — and none of these skills has an
-/// `<abnormalTime>` *child*, which is where a real duration would live.
-///
-/// That is what makes `effect_flag::CONFUSED` unreachable: with no duration
-/// there is no buff for an instant effect's flag to persist in.
+/// These skills have an `abnormalTime` on the effect, where it has no meaning, and none on
+/// the skill. They therefore have no duration, and the flag `CONFUSED` is never set.
 #[test]
 fn confuse_skills_have_no_real_abnormal_time() {
     let skills = dist::skills();
@@ -489,8 +445,6 @@ fn confuse_skills_have_no_real_abnormal_time() {
     }
 }
 
-/// **CT_0 `calcProbability` subtracts the target's INT**, inside the
-/// parenthesis and ahead of both multipliers.
 #[test]
 fn target_int_lowers_the_confuse_chance() {
     use crate::model::formulas;

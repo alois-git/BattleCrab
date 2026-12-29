@@ -153,7 +153,6 @@ fn count_living_players_near(world: &World, doctor: i32) -> usize {
         .count()
 }
 
-/// `crazyMidgetBecomesAngry`.
 fn become_angry(ctx: &mut QuestCtx) {
     if !is_doctor_calm(ctx.world) {
         return;
@@ -199,8 +198,8 @@ fn golem_leaves_when_idle(ctx: &mut QuestCtx) {
         return;
     }
     let golem = ctx.npc;
-    // CT_0 stops all distance checks after the doctor has spawned, so his own
-    // stops as well. He only walks a few steps anyway.
+    // The distance checks end once the doctor has spawned, so his own ends as well. He only
+    // walks a few steps anyway.
     spawn_doctor(ctx);
     grand_boss::set_status(ctx.world, CHAOS_GOLEM, status::NORMAL);
     ctx.cancel_script_timers("DISTANCE_CHECK");

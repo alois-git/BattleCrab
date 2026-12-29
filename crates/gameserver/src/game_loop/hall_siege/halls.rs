@@ -9,8 +9,8 @@ use crate::model::hall_siege::{
 };
 use crate::world::World;
 
-/// The default `getRegistrationLeadTime`, and Devastated Castle's and
-/// Fortress of the Dead's longer one.
+/// How long before the battle the registration closes. The longer time is for Devastated
+/// Castle and Fortress of the Dead.
 const LEAD_TIME_MS: i64 = 3_600_000;
 const LONG_LEAD_TIME_MS: i64 = 7_200_000;
 
@@ -19,7 +19,7 @@ const LAST_NIGHT_HOUR: i32 = 6;
 /// Real milliseconds per game hour (10 minutes).
 const MILLIS_PER_GAME_HOUR: i64 = 10 * 60_000;
 
-/// The halls whose siege script is ported.
+/// The halls that can be won in a siege.
 pub(crate) fn has_engine(hall_id: i32) -> bool {
     matches!(
         hall_id,
@@ -51,7 +51,7 @@ pub(crate) fn start_delay_ms(hall_id: i32, game_minutes: i32) -> Option<i64> {
     (hour > LAST_NIGHT_HOUR).then(|| i64::from(24 - hour) * MILLIS_PER_GAME_HOUR)
 }
 
-/// The scripts' `onSiegeStarts`.
+/// What a hall does when its siege starts.
 pub(crate) fn on_siege_starts(world: &mut World, hall_id: i32) {
     match hall_id {
         DEVASTATED_CASTLE => {
@@ -65,9 +65,7 @@ pub(crate) fn on_siege_starts(world: &mut World, hall_id: i32) {
     }
 }
 
-/// The scripts' `onSiegeEnds`. Fortress of Resistance rebuilds its
-/// messenger's page with the new date, which the port reads when the page is
-/// shown.
+/// What a hall does when its siege ends.
 pub(crate) fn on_siege_ends(world: &mut World, hall_id: i32) {
     if super::flag_war::is_flag_war(hall_id) {
         super::flag_war::on_siege_ends(world, hall_id);

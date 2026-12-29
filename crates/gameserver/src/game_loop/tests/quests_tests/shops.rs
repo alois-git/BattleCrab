@@ -2,10 +2,8 @@
 
 use super::*;
 
-/// A purchase debits adena, adds the items, and answers with CT_0's
-/// `StatusUpdate(CUR_LOAD)` / `ItemList` / "The transaction is complete." tail;
-/// the guards
-/// (wrong quantity, empty purse, no merchant target) refuse cleanly.
+/// A purchase costs adena, adds the items and ends with a new item list and a message. A
+/// wrong quantity, too little adena or no merchant as the target is refused.
 #[test]
 fn request_buy_item_purchases_and_guards() {
     let (mut world, _db_rx, mut rx) = shop_world();
@@ -47,8 +45,8 @@ fn request_buy_item_purchases_and_guards() {
     );
     assert_eq!(adena_of(&world, 3001), 850);
 
-    // Off-list item: no charge, and the probe now punishes (the illegal-action
-    // warning line is the only reply — no inventory or trade packet).
+    // The item is not on the list. Nothing is paid, and the player is warned for an illegal
+    // action.
     shop::handle_request_buy_item(&mut world, 1, &buy_body(3, &[(702, 1)]));
     let pkts = drain(&mut rx);
     assert!(
@@ -71,10 +69,8 @@ fn request_buy_item_purchases_and_guards() {
     assert_eq!(adena_of(&world, 3001), 850);
 }
 
-/// A non-sellable item (`is_sellable=false`, e.g. the event Agathion
-/// bracelets) is hidden from CT_0's `SellList` and refused by
-/// `RequestSellItem`; sellable items sell for reference-price/2. (Interlude has
-/// no refund tab, so nothing can be bought back.)
+/// An item with `is_sellable=false` is not in the sell list and cannot be sold. Other items
+/// sell for half their reference price.
 #[test]
 fn sell_list_hides_unsellable_and_pays_half_price() {
     let (mut world, _db_rx, mut rx) = shop_world();
@@ -127,9 +123,8 @@ fn sell_list_hides_unsellable_and_pays_half_price() {
     assert!(sell.contains(&(9002, 100)), "sword at price/2");
     assert!(sell.contains(&(9003, 30)), "potion at price/2");
 
-    // Selling the non-sellable bracelet is refused (Java skips it silently;
-    // CT_0 still answers with the load/ItemList refresh and "transaction
-    // complete", so only the inventory and adena prove nothing was sold).
+    // The client gets the usual answer even when the sale is refused, so only the inventory
+    // and the adena show that nothing was sold.
     let bracelet_oid = obj_of(&world, 9001);
     shop::handle_request_sell_item(&mut world, 1, &sell_body(3, &[(bracelet_oid, 9001, 1)]));
     drain(&mut rx);
@@ -189,7 +184,6 @@ fn a_sale_over_the_adena_limit_sells_nothing() {
     assert_eq!(adena_of(&world, 3001), 1_999_001_000);
 }
 
-/// The CT_0 `SellList` among the drained packets.
 fn sell_list_of(pkts: &[Vec<u8>]) -> Vec<u8> {
     pkts.iter()
         .find(|p| p[0] == server_packets::opcodes::SELL_LIST)
@@ -197,10 +191,11 @@ fn sell_list_of(pkts: &[Vec<u8>]) -> Vec<u8> {
         .clone()
 }
 
-/// Parse a CT_0 `SellList` into `(item_id, unit price)` rows: opcode, adena
-/// (i32), 0 (i32), count (i16), then per row type1(h) oid(d) itemId(d)
-/// count(d) type2(h) custom1(h) bodyPart(d) enchant(h) custom2(h) 0(h)
-/// price(d).
+/// Reads the item ids and prices of a `SellList`.
+///
+/// The packet has the opcode, adena (i32), 0 (i32) and a count (i16). Each row has type1
+/// (h), object id (d), item id (d), count (d), type2 (h), custom1 (h), body part (d),
+/// enchant (h), custom2 (h), 0 (h) and price (d).
 fn parse_sell_list(p: &[u8]) -> Vec<(i32, i32)> {
     let mut r = commons::network::PacketReader::new(&p[1..]);
     r.read_i32().unwrap();

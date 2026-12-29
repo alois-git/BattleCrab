@@ -1,7 +1,5 @@
-//! Castle manor (G26) — the chamberlain's manor menu entry and the
-//! `manor_menu_select` display bypass. Seven Signs is removed from this dist;
-//! the manor is config-disabled (`AllowManor=False`) but fully wired so an
-//! operator can enable it.
+//! The castle manor: the chamberlain's menu, buying seeds, sowing, selling crops, and the
+//! change of the manor period.
 
 use super::*;
 use crate::game_loop::character::inventory;
@@ -105,9 +103,6 @@ fn sowing_never_has_less_than_one_percent_chance() {
     assert!(!calc_sow_success(10, true, 80, 80, 1));
 }
 
-/// **Sow a seed on a monster, then harvest the crop from its corpse.** A
-/// successful `Sow` marks the mob seeded and stashes the crop; a successful
-/// `Harvesting` on the dead mob hands it over (and clears it).
 #[test]
 fn sow_then_harvest_yields_the_crop() {
     use crate::game_loop::skills::effects::{apply_harvesting, apply_sow};
@@ -126,8 +121,6 @@ fn sow_then_harvest_yields_the_crop() {
     drain(&mut rx);
     apply_sow(&mut world, 100, NPC_OID);
     {
-        // Java's success leg: the item-get sound, then the result message —
-        // sent solo here because this sower has no party.
         let pkts = drain(&mut rx);
         assert!(
             ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
@@ -174,8 +167,6 @@ fn sow_then_harvest_yields_the_crop() {
     );
 }
 
-/// **Only the seeder may harvest.** A different player's `Harvesting` cast on a
-/// sown corpse yields nothing and leaves the crop stashed.
 #[test]
 fn harvest_refused_when_not_the_seeder() {
     use crate::game_loop::skills::effects::apply_harvesting;
@@ -335,9 +326,7 @@ fn harvesting_after_a_failed_sow_says_that_the_seed_was_not_sown() {
     );
 }
 
-/// The test world's `item_data` is `empty()`; register a stackable Etc item
-/// (cloned from the always-present Adena template) so crops/rewards stack and
-/// carry a reference price.
+/// A stackable item with a reference price, made from the adena template.
 fn add_stackable_item(world: &mut World, item_id: i32, price: i64) {
     let mut t = world
         .data
@@ -398,9 +387,7 @@ fn buy_seed_trades_adena_for_seeds_and_decrements_stock() {
     );
 }
 
-/// **Seed money paid at a castle nobody owns leaves the economy.** Java's
-/// `addToTreasuryNoTax` returns early on `_ownerId <= 0`, so the buyer is still
-/// charged and the stock still drops — the adena just goes nowhere.
+/// The buyer still pays and the stock still drops, but no castle receives the adena.
 #[test]
 fn buy_seed_at_an_unowned_castle_banks_nothing() {
     let (mut world, _rx) = chamberlain_world();
@@ -467,8 +454,6 @@ fn buy_seed_refused_without_adena() {
     );
 }
 
-/// Buying more than the manor stocks is refused outright (Java's
-/// `sp.getAmount() < count` guard).
 #[test]
 fn buy_seed_refused_when_overdrawing_stock() {
     let (mut world, _rx) = chamberlain_world();
@@ -503,9 +488,6 @@ fn buy_seed_refused_when_overdrawing_stock() {
     );
 }
 
-/// A player sells crops at the crop's own Manor Manager: the reward item
-/// arrives, the crops leave the inventory, the procurement stock drops, and
-/// **no** cross-manor fee is charged.
 #[test]
 fn sell_crop_same_manor_pays_reward_without_fee() {
     let (mut world, _rx) = chamberlain_world();
@@ -552,8 +534,6 @@ fn sell_crop_same_manor_pays_reward_without_fee() {
     );
 }
 
-/// Selling a crop at a *different* castle's Manor Manager charges the Java 5 %
-/// adena fee.
 #[test]
 fn sell_crop_cross_manor_charges_five_percent_fee() {
     let (mut world, _rx) = chamberlain_world();
@@ -723,8 +703,6 @@ fn the_manager_does_not_trade_during_the_maintenance() {
     assert_eq!(inv_count(&world, 5073), 20);
 }
 
-/// A sell for crops the player doesn't hold is rejected outright (no stock
-/// change), matching Java's item-validation `ActionFailed` + return.
 #[test]
 fn sell_crop_rejected_when_item_missing() {
     let (mut world, _rx) = chamberlain_world();
@@ -768,10 +746,7 @@ fn chamberlain_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     (world, rx)
 }
 
-/// **The chamberlain's manor button gates on castle ownership specifically.**
-/// A clan *leader* (who holds every privilege) who owns a *different* castle is
-/// still refused at Gludio's chamberlain — it's the ownership check, not the
-/// privilege check, doing the gating. The Gludio owner gets the console.
+/// The leader has every privilege here, so only the castle's ownership can refuse them.
 #[test]
 fn manor_button_gates_on_ownership() {
     let (mut world, mut rx) = chamberlain_world();
@@ -798,8 +773,6 @@ fn manor_button_gates_on_ownership() {
     );
 }
 
-/// **The manor button also gates on the `CS_MANOR_ADMIN` privilege.** A clan
-/// member who owns the castle but lacks the manor-admin privilege is refused.
 #[test]
 fn manor_button_gates_on_privilege() {
     let (mut world, mut rx) = chamberlain_world();
@@ -819,8 +792,6 @@ fn manor_button_gates_on_privilege() {
     );
 }
 
-/// **When the manor is disabled the button only chats "deactivated".** No
-/// console page is served (Java's `player.sendMessage` branch).
 #[test]
 fn manor_button_deactivated_when_disabled() {
     let (mut world, mut rx) = chamberlain_world();
@@ -835,14 +806,11 @@ fn manor_button_deactivated_when_disabled() {
     );
 }
 
-/// **The manor "Seeds/Crops status" button sends the reference table.** Request
-/// 5 (`manor_menu_select?ask=5`) → `ExShowManorDefaultInfo` with one line per
-/// distinct crop id (Java `CastleManorManager.getCrops`).
 #[test]
 fn manor_menu_select_request5_sends_default_info() {
     let (mut world, mut rx) = chamberlain_world();
     world.cfg.general.allow_manor = true;
-    // CT_0 `CastleChamberlain.onNpcManorBypass` answers only the owner.
+    // The chamberlain answers only the owner.
     own_castle(&mut world, 1);
     // Two distinct crops (5073, 5074) plus a duplicate of 5073 in another
     // castle — the reference table dedupes by crop id.
@@ -864,8 +832,6 @@ fn manor_menu_select_request5_sends_default_info() {
     assert_eq!(count, 2, "two distinct crops in the reference table");
 }
 
-/// **A disabled manor sends no reference table.** The `manor_menu_select`
-/// bypass no-ops when `AllowManor=False`.
 #[test]
 fn manor_menu_select_gated_when_disabled() {
     let (mut world, mut rx) = chamberlain_world();
@@ -884,14 +850,11 @@ fn manor_menu_select_gated_when_disabled() {
     );
 }
 
-/// **Requests 3/4 send the castle's live seed-production / crop-procure state.**
-/// The "Seed Purchase" view (request 3) → `ExShowSeedInfo`; "Crop Sales"
-/// (request 4) → `ExShowCropInfo`, each carrying the runtime `ManorState` list.
 #[test]
 fn manor_menu_select_requests_3_and_4_send_live_state() {
     let (mut world, mut rx) = chamberlain_world();
     world.cfg.general.allow_manor = true;
-    // CT_0 `CastleChamberlain.onNpcManorBypass` answers only the owner.
+    // The chamberlain answers only the owner.
     own_castle(&mut world, 1);
     // Catalogue (for level/reward resolution) + live state for Gludio.
     world.data.manor.insert_for_test(seed(1, 5016, 5073, 10));
@@ -950,9 +913,6 @@ fn manor_menu_select_requests_3_and_4_send_live_state() {
     );
 }
 
-/// **The manor state loads at boot, grouped by castle/period and filtered to
-/// known ids** (Java `CastleManorManager.loadDb`'s "don't load unknown"). An
-/// unknown seed row and unknown crop row are dropped.
 #[test]
 fn manor_state_loads_at_boot() {
     let (mut world, _db, _l) = quest_test_world();
@@ -1019,9 +979,8 @@ fn manor_state_loads_at_boot() {
     assert_eq!(proc[0].reward_type, 1);
 }
 
-/// **The daily mode cycle advances and rolls an owned castle's production.**
-/// APPROVED → MAINTENANCE promotes the next-period setup to current; the cycle
-/// then continues MAINTENANCE → MODIFIABLE → APPROVED.
+/// The modes follow each other in the order APPROVED, MAINTENANCE, MODIFIABLE. Entering
+/// MAINTENANCE makes the next period the current one.
 #[test]
 fn mode_cycle_rolls_owned_castle_production() {
     let (mut world, _rx) = chamberlain_world();
@@ -1062,8 +1021,6 @@ fn mode_cycle_rolls_owned_castle_production() {
     assert_eq!(world.manor.mode(), ManorMode::Approved);
 }
 
-/// **An unowned castle's manor does not roll.** Java skips castles with no owner
-/// in `changeMode`, so a next-period setup on an ownerless castle stays put.
 #[test]
 fn mode_cycle_skips_unowned_castle() {
     let (mut world, _rx) = chamberlain_world();
@@ -1117,14 +1074,11 @@ fn seed_full(
     }
 }
 
-/// **The owner setup views (requests 7/8) are gated to the modifiable period.**
-/// During the settled (`Approved`) period nothing is shown; once the manor is
-/// `Modifiable` the seed/crop setup windows are sent.
 #[test]
 fn manor_setup_views_gated_by_period() {
     let (mut world, mut rx) = chamberlain_world();
     world.cfg.general.allow_manor = true;
-    // CT_0 `CastleChamberlain.onNpcManorBypass` answers only the owner.
+    // The chamberlain answers only the owner.
     own_castle(&mut world, 1);
     // Seed id 90001 is not a real item ⇒ reference price defaults to 1.
     world
@@ -1171,9 +1125,6 @@ fn manor_setup_views_gated_by_period() {
     );
 }
 
-/// **RequestSetSeed writes the owner's next-period seed setup, filtering bad
-/// lines.** A valid seed within its limit/price band is stored; an unknown
-/// seed and an over-limit sale are dropped.
 #[test]
 fn request_set_seed_writes_next_period() {
     let (mut world, _rx) = chamberlain_world();
@@ -1223,8 +1174,6 @@ fn request_set_seed_writes_next_period() {
     assert!(world.manor.seed_production(1, true).is_empty());
 }
 
-/// **RequestSetSeed is refused outside the modifiable period.** In the settled
-/// period the write is dropped (Java's `!isModifiablePeriod` → ActionFailed).
 #[test]
 fn request_set_seed_refused_when_not_modifiable() {
     let (mut world, _rx) = chamberlain_world();
@@ -1337,8 +1286,6 @@ fn insert_tax_zone_for(world: &mut World, castle_id: i32) {
     });
 }
 
-// --- The rollover settlement (Java `CastleManorManager.changeMode`) ----------
-
 const MATURE_ID: i32 = 91101;
 
 /// A seed line whose crop matures into [`MATURE_ID`].
@@ -1383,9 +1330,8 @@ fn clan_wh_count(world: &World, clan_id: i32, item_id: i32) -> i64 {
         .map_or(0, |c| c.warehouse.0.count_of(item_id))
 }
 
-/// **The closing period pays the owner and refunds the vault.** Crops players
-/// sold are paid into the clan warehouse as *mature* crops at 90 %, and the
-/// adena still reserved for crops nobody sold goes back to the treasury.
+/// The clan warehouse gets 90 % of the sold crops as mature crops. The adena reserved for
+/// crops that nobody sold goes back to the treasury.
 #[test]
 fn rollover_pays_crops_to_the_warehouse_and_refunds_the_treasury() {
     // 60 of 100 crops sold at 7 adena, 40 still reserved.
@@ -1405,9 +1351,7 @@ fn rollover_pays_crops_to_the_warehouse_and_refunds_the_treasury() {
     );
 }
 
-/// **A payout that rounds to nothing is Java's 90 % consolation item.** One crop
-/// sold gives `(1 × 0.9) = 0`, which becomes 1 when `Rnd.get(99) < 90` — and
-/// stays 0 on the other roll.
+/// One crop gives `1 × 0.9`, rounded down to 0. A 90 % roll then turns it into 1.
 #[test]
 fn a_rounded_down_payout_is_one_item_ninety_percent_of_the_time() {
     let (mut world, _rx) = settlement_world(1, 0, 7);
@@ -1421,8 +1365,6 @@ fn a_rounded_down_payout_is_one_item_ninety_percent_of_the_time() {
     assert_eq!(clan_wh_count(&world, 500, MATURE_ID), 0, "no payout");
 }
 
-/// **A line that was never set up is skipped whole** (Java's
-/// `startAmount > 0` guard) — no payout, no refund.
 #[test]
 fn an_unset_crop_line_settles_nothing() {
     let (mut world, _rx) = settlement_world(0, 0, 7);
@@ -1431,8 +1373,6 @@ fn an_unset_crop_line_settles_nothing() {
     assert_eq!(crate::game_loop::siege::treasury::treasury(&world, 1), 0);
 }
 
-/// **The next period is wiped when the treasury can't cover the one just
-/// promoted.** With a full vault the setup survives the rollover.
 #[test]
 fn the_next_period_is_gated_on_the_treasury() {
     // A next-period crop setup worth 100 × 7 = 700 adena.
@@ -1471,9 +1411,6 @@ fn the_next_period_is_gated_on_the_treasury() {
     );
 }
 
-/// **The rollover is written through.** Java `storeMe()`s after the APPROVED
-/// transition; the port sends one `StoreManor` per rolled castle carrying both
-/// periods.
 #[test]
 fn the_rollover_persists_the_manor() {
     let (mut world, _db, _link) = quest_test_world();
@@ -1518,8 +1455,7 @@ fn the_rollover_persists_the_manor() {
     );
 }
 
-/// **Maintenance tells the owner's online leader the manor was updated**
-/// (SM 884).
+/// System message 884 tells the leader.
 #[test]
 fn maintenance_notifies_the_online_clan_leader() {
     let (mut world, mut rx) = settlement_world(0, 0, 7);
@@ -1535,7 +1471,6 @@ fn maintenance_notifies_the_online_clan_leader() {
     );
 }
 
-/// **Approving the new period charges its cost to the treasury.**
 #[test]
 fn approving_charges_the_manor_cost() {
     let (mut world, _rx) = settlement_world(0, 0, 7);
@@ -1677,18 +1612,13 @@ fn a_missed_period_change_is_made_at_the_start() {
     assert_eq!(treasury_of_gludio(&world), 1_000, "paid before the stop");
 }
 
-/// **`//manor` shows the period state and each castle's bill.** Java's
-/// `AdminManor` is a read-only page; the parts worth pinning are that the two
-/// costs come from the *current* and *next* period lists (they differ), the
-/// castles are listed in id order, and the mode name is the bare enum constant.
 #[test]
 fn the_manor_admin_page_reports_the_period_and_the_costs() {
     let (mut world, ..) = admin_world();
     let mut gm_rx = ingame_player_access(&mut world, 1, 5001, 100);
-    // The page is a real dist html, so the datapack root has to be set.
     world.data.root = crate::data::DIST_GAME.to_string();
     world.cfg.general.allow_manor = true;
-    // Two castles, deliberately inserted out of id order.
+    // The castles are out of id order here, but the page lists them by id.
     world.castles = vec![castle_row(5, "Aden"), castle_row(1, "Gludio")];
     // Seed id 90001 is not a real item ⇒ its reference price defaults to 1, so
     // the cost is just the start amount — 30 now, 70 next period. The two must
@@ -1724,10 +1654,7 @@ fn the_manor_admin_page_reports_the_period_and_the_costs() {
     );
 
     let page = raw_html(&mut gm_rx).expect("the manor page");
-    assert!(
-        page.contains("APPROVED"),
-        "the bare enum name, as Java sends"
-    );
+    assert!(page.contains("APPROVED"), "the bare enum name");
     assert!(page.contains("30 Adena"), "the current period's cost");
     assert!(
         page.contains("70 Adena"),
@@ -1738,7 +1665,7 @@ fn the_manor_admin_page_reports_the_period_and_the_costs() {
         page.find("Gludio").unwrap() < page.find("Aden").unwrap(),
         "castles are listed in id order, not in map order"
     );
-    // The next-change stamp is `dd/MM HH:mm:ss` — no year (Java's format).
+    // The time of the next change is `dd/MM HH:mm:ss`, without a year.
     assert!(
         page.contains(&commons::util::format_day_month_time(
             crate::game_loop::manor::next_mode_change_at(&world, commons::util::now_millis())
@@ -1747,9 +1674,8 @@ fn the_manor_admin_page_reports_the_period_and_the_costs() {
     );
 }
 
-/// **An overweight buyer is refused before the adena check.** Java validates
-/// weight, then slots, then adena, and the order is visible: a player who is
-/// both overloaded and broke is told about the weight.
+/// The weight is checked first, then the slots, then the adena. A player who is overloaded
+/// and poor is told about the weight.
 #[test]
 fn buy_seed_refused_when_it_would_exceed_the_weight_limit() {
     let (mut world, mut rx) = chamberlain_world();

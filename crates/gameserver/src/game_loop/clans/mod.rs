@@ -1,27 +1,6 @@
-//! Clans — Java `ClanTable` / `Clan` and the pledge packet surface.
-//!
-//! This module keeps the clan core: `create_clan` (behind the village-master
-//! `create_clan` bypass) and `destroy_clan`, level and reputation, the
-//! enter/leave-world roster notifications, the pledge-info packets, and the
-//! small shared helpers the rest of the module leans on (`send_sm_with`,
-//! `broadcast_to_clan`, `has_clan_privilege`, `online_members`).
-//!
-//! Everything else lives in a submodule; all of it is re-exported here, so
-//! callers keep saying `clans::handle_request_join_pledge` and never name a
-//! submodule:
-//!
-//! - `skills` — pledge + residential skills, the leader's siege skills,
-//!   `//give_clan_skills`, and re-applying them to each member on login.
-//! - `membership` — invite / answer / leave / oust, and the village-master
-//!   `dissolve_clan`/`recover_clan` verbs with the delayed
-//!   `ScheduledTask::ClanDissolve` removal.
-//! - `ranks` — clan level-up, the pledge skill-learning window, rank
-//!   privileges and member power grades, and the leader change flow.
-//! - `wars` — declare / stop / surrender, the war-state timeout, and the
-//!   on-kill reputation accounting.
-//! - `alliance` — create / dissolve / join / leave / dismiss.
-//! - `sub_pledge` — academy, royal guard and knight units.
-//! - `crests` — pledge, large pledge and ally crests.
+//! Clans: creating and destroying them, their level and reputation, and what members see
+//! when they log in. The submodules hold the rest. Everything is exported here, so callers
+//! write `clans::name`.
 
 use crate::game_loop::helpers::{player_name_or_empty, send_to_client, send_to_player};
 use commons::network::PacketReader;
@@ -58,12 +37,9 @@ pub(crate) use crests::refresh_clan_crest_on_members_for_test;
 
 pub(crate) use clan_skills::{
     add_clan_skill, apply_clan_skills_to_member, apply_siege_skills_to_leader, clan_skill_pairs,
-    force_new_leader, give_clan_skills, grant_residential_skills_to_clan, online_members,
-    remove_clan_skills_from_member, remove_siege_skills_from_leader,
-    strip_residential_skills_from_clan,
+    force_new_leader, give_clan_skills, online_members, remove_clan_skills_from_member,
+    remove_siege_skills_from_leader,
 };
-#[cfg(test)]
-pub(crate) use clan_skills::{give_residential_skills, remove_residential_skills};
 pub(crate) use crests::{
     handle_request_ally_crest, handle_request_ex_pledge_crest_large,
     handle_request_ex_set_pledge_crest_large, handle_request_pledge_crest,
@@ -99,17 +75,8 @@ use crate::game_loop::helpers;
 // re-exported here rather than imported once per file.
 pub(crate) use commons::util::now_millis;
 
-/// Java `ClanTable.getClanByName` — the clan holding `name`, matched
-/// **case-insensitively**.
-///
-/// The case-folding is the whole point of naming this. Clan names are stored as
-/// the founder typed them and looked up as another player spells them, so a war
-/// declared on `dragonslayers` has to find the clan called `DragonSlayers`. A
-/// plain `==` here fails only for the players who get the case wrong — most of
-/// them — and it fails as "no such clan", which nobody reports as a bug.
-///
-/// Linear in the number of clans, as Java's own `ClanTable` scan is; every
-/// caller is a chat command typing a name by hand.
+/// The clan with this name. Upper and lower case do not matter, because players type the
+/// names by hand.
 pub(crate) fn by_name<'w>(world: &'w World, name: &str) -> Option<&'w Clan> {
     world
         .clans
@@ -117,19 +84,12 @@ pub(crate) fn by_name<'w>(world: &'w World, name: &str) -> Option<&'w Clan> {
         .find(|c| c.name.eq_ignore_ascii_case(name))
 }
 
-/// Whether a clan already holds `name` — the uniqueness gate on creation.
-///
-/// Deliberately [`by_name`] rather than its own scan: a name that cannot be
-/// created must be exactly a name that can be found. Letting the two drift
-/// apart is how you end up able to found `dragonslayers` alongside
-/// `DragonSlayers` and then have every war and alliance command reach only
-/// whichever one the hash map happens to yield first.
+/// Whether a clan has this name already, in any spelling of upper and lower case.
 pub(crate) fn name_taken(world: &World, name: &str) -> bool {
     by_name(world, name).is_some()
 }
 
-/// The pledge-window fields CT_0 reads off `Clan` that live outside the port's
-/// [`Clan`]: the owned clan hall and `isAtWar()`.
+/// The owned clan hall and the war status, which the clan window also shows.
 pub(crate) fn clan_extras(world: &World, clan_id: i32) -> server_packets::ClanExtras {
     server_packets::ClanExtras {
         hideout_id: world
@@ -163,22 +123,22 @@ pub(crate) fn pledge_member_list_burst(world: &World, clan_id: i32) -> Vec<Vec<u
     })
 }
 
-/// `DaysBeforeCreateAClan` → the recreate cooldown in millis.
+/// How long a player must wait before creating another clan.
 pub(crate) fn clan_create_cooldown_ms(world: &World) -> i64 {
     i64::from(world.cfg.character.alt_clan_create_days) * super::time::MILLIS_PER_DAY
 }
 
-/// `DaysBeforeJoinAClan` → the rejoin penalty in millis.
+/// How long a player must wait before joining another clan.
 pub(crate) fn clan_join_penalty_ms(world: &World) -> i64 {
     i64::from(world.cfg.character.alt_clan_join_days) * super::time::MILLIS_PER_DAY
 }
 
-/// `DaysToPassToDissolveAClan` → the dissolution delay in millis.
+/// How long it takes until a dissolved clan is gone.
 pub(crate) fn clan_dissolve_delay_ms(world: &World) -> i64 {
     i64::from(world.cfg.character.alt_clan_dissolve_days) * super::time::MILLIS_PER_DAY
 }
 
-/// `isValidName`: the whole name must match `ClanNameTemplate`.
+/// The whole name must match `ClanNameTemplate`.
 fn matches_clan_name_template(world: &World, name: &str) -> bool {
     let template = &world.cfg.server.clan_name_template;
     match regex::Regex::new(&format!("^(?:{template})$")) {
@@ -190,8 +150,8 @@ fn matches_clan_name_template(world: &World, name: &str) -> bool {
     }
 }
 
-/// CT_0 `ClanMaster`'s `create_clan <name>`; `extra` is the word after the
-/// name, there only when the typed name holds a space.
+/// `create_clan <name>` at a village master. `extra` is only there if the player typed a
+/// name with a space.
 pub(crate) fn handle_create_clan(
     world: &mut World,
     client_id: u32,
@@ -210,17 +170,12 @@ pub(crate) fn handle_create_clan(
     create_clan(world, player_oid, name);
 }
 
-/// Core `ClanTable.createClan(leader, name)`: the guards in Java's order, then
-/// the insert + the pledge windows sent to the leader's own client. Returns the
-/// new clan id, or `None` on any guarded failure (the matching sysmsg has
-/// already gone to the leader). Admin `//pledge create` bypasses the recreate
-/// cooldown the same way Java does — by zeroing the target's expiry field
-/// *before* calling this (and restoring it on failure), not via a flag here.
+/// Creates a clan. Returns its id, or `None` if it is not allowed, and then the leader
+/// already got a message.
 pub(crate) fn create_clan(world: &mut World, leader_oid: i32, name: &str) -> Option<i32> {
     let leader_client = client_for_player(world, leader_oid)?;
     let name = name.to_string();
 
-    // --- ClanTable.createClan guards, in order ---
     let p = world.objects.get_component::<Player>(&leader_oid)?;
     if p.level < 10 {
         helpers::send_sm_bare_to_client(
@@ -287,7 +242,7 @@ pub(crate) fn create_clan(world: &mut World, leader_oid: i32, name: &str) -> Opt
             class_id: p.class_id,
             sex: p.is_female as i32,
             race: p.race,
-            power_grade: 1, // Java restore: the leader holds grade 1
+            power_grade: 1,
             title: p.title.clone(),
             pledge_type: 0,
             apprentice: 0,
@@ -316,7 +271,6 @@ pub(crate) fn create_clan(world: &mut World, leader_oid: i32, name: &str) -> Opt
         crest_id: 0,
         crest_large_id: 0,
         ally_crest_id: 0,
-        blood_alliance_count: 0,
     };
     let _ = world.db.send(DbCommand::InsertClan {
         clan_id,
@@ -363,16 +317,11 @@ pub(crate) fn create_clan(world: &mut World, leader_oid: i32, name: &str) -> Opt
     }
     helpers::send_sm_bare_to_client(world, leader_client, sm_ids::YOUR_CLAN_HAS_BEEN_CREATED);
     world.clans.insert(clan_id, clan);
-    // `broadcastUserInfo(RELATION, CLAN)` — the full re-send stands in
-    // (same G10 substitution for RelationChanged).
     super::character::player_info::broadcast_user_info(world, leader_oid);
     Some(clan_id)
 }
 
-/// `Clan.changeLevel` (admin `//pledge setlevel`): set the level, persist it,
-/// and refresh every online member — Java broadcasts `YOUR_CLAN_S_LEVEL_HAS_
-/// INCREASED` + `PledgeShowInfoUpdate`, and AdminPledge re-broadcasts UserInfo
-/// (`RELATION, CLAN`).
+/// Sets the level of a clan and shows it to its members.
 pub(crate) fn set_clan_level(world: &mut World, clan_id: i32, level: i32) {
     let member_ids: Vec<i32> = {
         let Some(clan) = world.clans.get_mut(&clan_id) else {
@@ -399,7 +348,7 @@ pub(crate) fn set_clan_level(world: &mut World, clan_id: i32, level: i32) {
         if let Some(p) = world.objects.get_component_mut::<Player>(&oid) {
             p.set_clan_rank(clan_rank);
         }
-        // `setPledgeClass` → `checkItemRestriction()`.
+        // Some items can only be worn with a certain rank.
         crate::game_loop::items::check_item_restriction(world, oid);
         super::character::player_info::broadcast_user_info(world, oid);
     }
@@ -410,8 +359,7 @@ pub(crate) fn set_clan_level(world: &mut World, clan_id: i32, level: i32) {
         } else {
             remove_siege_skills_from_leader(world, leader_id);
         }
-        // Java `changeLevel`: crossing level 5 tells the leader the clan can now
-        // accumulate reputation.
+        // From level 5 a clan can collect reputation.
         if level > 4
             && let Some(cid) = client_for_player(world, leader_id)
         {
@@ -424,10 +372,10 @@ pub(crate) fn set_clan_level(world: &mut World, clan_id: i32, level: i32) {
     }
 }
 
-/// `Clan.addReputationScore` (admin `//pledge rep`): add signed points, clamp,
-/// persist, and refresh every online member's pledge window. Returns the new
-/// score. Clan-skill (de)activation on the zero crossing is deferred (clan
-/// skills unported).
+/// Adds points to the clan's reputation, or takes them away if negative. Returns the new
+/// value.
+///
+/// A clan with negative reputation keeps its clan skills.
 pub(crate) fn add_clan_reputation(world: &mut World, clan_id: i32, points: i32) -> Option<i32> {
     let new_score = world.clans.get_mut(&clan_id)?.add_reputation_score(points);
     let _ = world.db.send(DbCommand::UpdateClanReputation {
@@ -439,12 +387,10 @@ pub(crate) fn add_clan_reputation(world: &mut World, clan_id: i32, points: i32) 
     Some(new_score)
 }
 
-/// `ClanTable.destroyClan` (admin `//pledge dismiss`), narrowed to what the port
-/// models: broadcast `CLAN_HAS_DISPERSED`, reset every member's clan state (in
-/// memory for the online ones + a blanket DB reset for all), close their clan
-/// windows, and drop the clan with its war declarations (made by it or on it).
-/// Siege/fort/ally teardown, apprentice links, and clan-skill
-/// removal are deferred (those systems are unported).
+/// Destroys a clan. Its members lose the clan and its skills, its wars end and its hall and
+/// sieges are given up.
+///
+/// The academy level and the links between sponsors and apprentices are not cleared.
 pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
     let (leader_id, member_ids) = {
         let Some(clan) = world.clans.get(&clan_id) else {
@@ -455,19 +401,16 @@ pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
             clan.members.iter().map(|m| m.char_id).collect::<Vec<_>>(),
         )
     };
-    // CT_0 `destroyClan` takes the clan off the clan-hall sieges, or frees the
-    // siegable hall it owns.
     crate::game_loop::hall_siege::on_clan_destroyed(world, clan_id);
     hall_ownership::on_clan_destroyed(world, clan_id);
     crate::game_loop::siege::on_clan_destroyed(world, clan_id);
-    // Java broadcasts the dispersal message before tearing the roster down.
+    // The members must still be in the clan to get this message.
     broadcast_to_clan(
         world,
         clan_id,
         &crate::network::enter_world::system_message(sm_ids::CLAN_HAS_DISPERSED),
     );
 
-    // Java stamps the recreate cooldown on the (online) leader in removeClanMember.
     let leader_expiry = now_millis() + clan_create_cooldown_ms(world);
     let delete_all = server_packets::pledge_show_member_list_delete_all();
     for oid in &member_ids {
@@ -481,9 +424,7 @@ pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
                 if *oid == leader_id {
                     p.clan_create_expiry_time = leader_expiry;
                 }
-                // Java `Clan.removeClanMember`: `if (!player.isNoble())
-                // player.setTitle("")`. A noble's title is their own standing,
-                // not the clan's, so it survives the clan dissolving.
+                // Only nobles keep their title.
                 if !p.is_noble {
                     p.title.clear();
                 }
@@ -511,11 +452,8 @@ pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
     }
 }
 
-/// `RequestPledgeInfo.runImpl`: answer with the clan's name/ally names for a
-/// clan id (Java resolves through `ClanTable.getClan`; unknown ids are
-/// silently dropped, matching the "should not happen" early return).
+/// `RequestPledgeInfo`: answers with the name of a clan and its alliance.
 pub(crate) fn handle_request_pledge_info(world: &World, client_id: u32, body: &[u8]) {
-    // Java guards on a logged-in player before touching the clan table.
     if !matches!(
         world.clients.get(&client_id),
         Some(crate::session::ClientSession::InGame(_))
@@ -531,9 +469,7 @@ pub(crate) fn handle_request_pledge_info(world: &World, client_id: u32, body: &[
     send_to_client(world, client_id, server_packets::pledge_info(clan));
 }
 
-/// `EnterWorld.runImpl`'s clan section (narrowed): fix the leader flag from
-/// the live table, refresh the member's level in the roster, send the
-/// pledge window to the enterer and the online-status update to the rest.
+/// A member logs in: updates the member list of the clan and tells the others.
 pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) {
     let Some(p) = world.objects.get_component::<Player>(&object_id) else {
         return;
@@ -548,9 +484,8 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
         .get(&clan_id)
         .map(|c| (c.leader_id == object_id, c.pledge_class_of(object_id)))
         .unwrap_or((false, 0));
-    // Java `Player.restore`: the leader gets all privileges + grade 1; anyone
-    // else gets their rank's mask (grade defaulting to 5) — the stored
-    // `clan_privs` column never wins over the live rank table.
+    // The leader has all rights. Everyone else has those of their rank, whatever is stored
+    // with the character.
     let rank_privs = {
         let grade = p.power_grade;
         world.clans.get(&clan_id).map(|c| {
@@ -579,8 +514,6 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
     if let Some(m) = clan.members.iter_mut().find(|m| m.char_id == object_id) {
         m.level = level;
     }
-    // CT_0 `EnterWorld`: `PledgeShowMemberListAll` (+ its sub-unit follow-ups)
-    // then `PledgeStatusChanged`.
     for pkt in pledge_member_list_burst(world, clan_id) {
         send_to_client(world, client_id, pkt);
     }
@@ -591,14 +524,11 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
         server_packets::pledge_status_changed(clan),
     );
     notify_members(world, clan_id, object_id, true);
-    // Clan skills — Java `EnterWorld` → `clan.addSkillEffects(player)`.
     apply_clan_skills_to_member(world, clan_id, object_id);
-    // Siege/leader skills — Java `EnterWorld`: `if (clan.getLevel() >=
-    // siegeClanMinLevel && isClanLeader()) addSiegeSkills(player)`.
     apply_siege_skills_to_leader(world, clan_id, object_id);
 }
 
-/// `Player.deleteMe`'s clan half: the offline ping to online members.
+/// A member leaves the world: tells the others.
 pub(crate) fn on_leave_world(world: &World, object_id: i32, clan_id: i32) {
     if clan_id == 0 {
         return;
@@ -624,8 +554,7 @@ fn notify_members(world: &World, clan_id: i32, subject: i32, online: bool) {
     }
 }
 
-/// Clan chat (`ChatType::Clan` in `Say2`): `CreatureSay` to every online
-/// member including the speaker (Java `Clan.broadcastToOnlineMembers`).
+/// Sends a packet to every online member.
 pub(crate) fn broadcast_to_clan(world: &World, clan_id: i32, pkt: &[u8]) {
     let Some(clan) = world.clans.get(&clan_id) else {
         return;
@@ -635,19 +564,14 @@ pub(crate) fn broadcast_to_clan(world: &World, clan_id: i32, pkt: &[u8]) {
     }
 }
 
-// --- G18 slice 1: membership lifecycle -------------------------------------
-
-/// The game loop runs at 10 ticks/s — wall-clock millis to scheduler ticks.
 pub(crate) const MS_PER_TICK: i64 = 100;
 
 pub(crate) fn send_to_member(world: &World, oid: i32, pkt: Vec<u8>) {
     send_to_player(world, oid, pkt);
 }
 
-/// `oid`'s standing in their clan: the clan id, their privilege mask, and
-/// whether they lead it. `None` covers both "no `Player` there" and "in no
-/// clan" — the distinction every clan handler opens by erasing, since a
-/// clanless player and a vanished one get the same answer to "may I?".
+/// The clan id, the rights in the clan, and whether the player leads it. `None` without a
+/// clan.
 pub(crate) fn clan_membership(world: &World, player_oid: i32) -> Option<(i32, i32, bool)> {
     world
         .objects
@@ -656,18 +580,14 @@ pub(crate) fn clan_membership(world: &World, player_oid: i32) -> Option<(i32, i3
         .map(|p| (p.clan_id, p.clan_privs, p.clan_leader))
 }
 
-/// The clan `player_oid` *leads*, or `None` — which the clanless and the
-/// rank-and-file member share, because that is the only distinction the
-/// leader-only village-master bypasses draw.
+/// The clan that the player leads, or `None`.
 pub(crate) fn clan_leader_of(world: &World, player_oid: i32) -> Option<i32> {
     clan_membership(world, player_oid)
         .and_then(|(clan_id, _, is_leader)| is_leader.then_some(clan_id))
 }
 
-/// Copy the clan's alliance id and the three crest ids onto one member — the
-/// denormalized half of Java `Player.setClan`, since `UserInfo`/`CharInfo`
-/// read the insignia off the player and never off the clan. Zeros when the
-/// clan is gone, which is what a clanless player carries anyway.
+/// Copies the ids of the alliance and the crests to a member, because the packets about a
+/// player read them there. All are 0 if the clan is gone.
 pub(crate) fn sync_clan_insignia(world: &mut World, clan_id: i32, player_oid: i32) {
     let (ally_id, ally_crest_id, clan_crest_id, clan_crest_large_id) = world
         .clans
@@ -682,8 +602,7 @@ pub(crate) fn sync_clan_insignia(world: &mut World, clan_id: i32, player_oid: i3
     }
 }
 
-/// Whether `oid` holds `privilege` in their clan (leader always does — the
-/// clan's `has_privilege` folds that in).
+/// Whether the player has a right in the clan. The leader has all of them.
 pub(crate) fn has_clan_privilege(world: &World, oid: i32, privilege: i32) -> bool {
     let Some(p) = world.objects.get_component::<Player>(&oid) else {
         return false;
@@ -694,19 +613,12 @@ pub(crate) fn has_clan_privilege(world: &World, oid: i32, privilege: i32) -> boo
         .is_some_and(|c| c.has_privilege(oid, p.clan_privs, privilege))
 }
 
-/// `Clan.removeClanMember(objectId, 0)` for a graduating academy member: the
-/// **zero** rejoin expiry is the point — a graduate may join a new clan at
-/// once, which is half of what the academy is worth to them.
+/// A graduate of the academy may join another clan at once.
 pub(crate) fn remove_clan_member_for_academy(world: &mut World, clan_id: i32, member_oid: i32) {
     remove_clan_member(world, clan_id, member_oid, 0);
 }
 
-/// Whether `player_oid` is standing inside *some* castle's siege zone.
-///
-/// The gate Java puts in front of dissolving a clan or an alliance. Note it
-/// asks about the zone, not about a running siege — unlike
-/// [`crate::game_loop::combat::pvp::active_siege_castle`], which additionally requires
-/// `in_progress`. Preserved as the ported code had it.
+/// Whether the player stands in the siege zone of any castle, even if no siege is running.
 pub(crate) fn in_siege_zone(world: &World, player_oid: i32) -> bool {
     world
         .objects
@@ -715,7 +627,7 @@ pub(crate) fn in_siege_zone(world: &World, player_oid: i32) -> bool {
         .is_some()
 }
 
-/// CT_0 `Clan.isInSiegeBattle`: attacking or defending in a siege under way.
+/// Whether the clan attacks or defends in a running siege.
 pub(crate) fn is_in_siege_battle(world: &World, clan_id: i32) -> bool {
     world
         .sieges
@@ -723,10 +635,8 @@ pub(crate) fn is_in_siege_battle(world: &World, clan_id: i32) -> bool {
         .any(|s| s.in_progress && (s.is_attacker(clan_id) || s.is_defender(clan_id)))
 }
 
-/// Java `Player.isProcessingRequest()` on both sides of an invite: refuse when
-/// either already has a request window open, and tell the inviter who is busy.
-///
-/// `true` means the caller should stop.
+/// Returns true if one of the two players already has an open request, and tells the player
+/// who is busy.
 pub(crate) fn refuse_if_busy(world: &World, player: i32, target_oid: i32) -> bool {
     let busy = world
         .objects
@@ -745,12 +655,7 @@ pub(crate) fn refuse_if_busy(world: &World, player: i32, target_oid: i32) -> boo
     busy
 }
 
-/// Java's `if (clan == null) { sendPacket(NOT_A_CLAN_MEMBER); return; }` — the
-/// prologue every clan and alliance packet opens with, taking the `clan_id` the
-/// caller already read off the `Player` component alongside the leader flag or
-/// privilege mask it also needs.
-///
-/// `true` means the caller should stop.
+/// Returns true if the player has no clan, and tells the player.
 pub(crate) fn refuse_if_clanless(world: &World, player_oid: i32, clan_id: i32) -> bool {
     if clan_id != 0 {
         return false;
@@ -763,22 +668,17 @@ pub(crate) fn refuse_if_clanless(world: &World, player_oid: i32, clan_id: i32) -
     true
 }
 
-/// A clan's name, or `None` when no clan carries that id — a disbanded clan,
-/// or the sentinel `0` a clanless player reports.
+/// The name of a clan, or `None` if it does not exist.
 pub(crate) fn clan_name(world: &World, clan_id: i32) -> Option<String> {
     world.clans.get(&clan_id).map(|c| c.name.clone())
 }
 
-/// A clan's name, empty when no clan carries that id.
-///
-/// The shape the message formatters want, mirroring
-/// [`player_name_or_empty`].
+/// The name of a clan, or an empty text if there is no such clan.
 pub(crate) fn clan_name_or_empty(world: &World, clan_id: i32) -> String {
     clan_name(world, clan_id).unwrap_or_default()
 }
 
-/// The player's clan id, or `None` when they are clanless — Java
-/// `player.getClan() == null`, which the port spells as the sentinel `0`.
+/// The player's clan, or `None` without one.
 pub(crate) fn clan_of(world: &World, player_object_id: i32) -> Option<i32> {
     world
         .objects
@@ -787,11 +687,8 @@ pub(crate) fn clan_of(world: &World, player_object_id: i32) -> Option<i32> {
         .filter(|&clan_id| clan_id != 0)
 }
 
-/// A player's `(clan_id, clan_privs)` pair — the opening of every clan packet
-/// handler that gates on a privilege, since the privilege mask is only
-/// meaningful alongside the clan it belongs to. `None` once the player has left
-/// the world; `clan_id == 0` still means clanless, which each handler refuses
-/// with its own system message.
+/// The player's clan id and rights. The id is 0 without a clan. `None` if the player is not
+/// in the world.
 pub(crate) fn clan_and_privs(world: &World, player_object_id: i32) -> Option<(i32, i32)> {
     world
         .objects
@@ -806,13 +703,8 @@ pub(crate) fn led_clan_id(world: &World, player_object_id: i32) -> Option<i32> {
     (clan.leader_id == player_object_id).then_some(clan_id)
 }
 
-/// The player's clan id with Java's `0` sentinel for clanless, for the call
-/// sites that compare against clan ids read straight off the wire or out of a
-/// row and so need the sentinel anyway.
-///
-/// Prefer [`clan_of`]: the `Option` makes "clanless" unrepresentable as a clan
-/// id, which is what stops two clanless players comparing equal. Reach for this
-/// only where the sentinel is genuinely the shape needed.
+/// The player's clan id, or 0 without one. Prefer [`clan_of`]: with 0, two players without
+/// a clan look like members of the same clan.
 pub(crate) fn clan_of_or_zero(world: &World, player_object_id: i32) -> i32 {
     clan_of(world, player_object_id).unwrap_or(0)
 }

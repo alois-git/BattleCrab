@@ -1,20 +1,7 @@
-//! The `Say2` chat filters — `General.ini`'s `UseChatFilter` /
-//! `ChatFilterChars` / `BanChatChannels`, plus the word list in
-//! `config/chatfilter.txt`.
+//! The chat settings of `General.ini` and the word list in `config/chatfilter.txt`.
 //!
-//! Two unrelated things share this module because Java reads them from the same
-//! block of `Config.java`:
-//!
-//! * the **say filter**, which rewrites matched words in an outgoing line
-//!   (`Say2.checkText`), and
-//! * **`BanChatChannels`**, which decides only which channels a chat-*banned*
-//!   player gets the prohibition message on. Java's ban itself covers every
-//!   channel — the `return` in `Say2` is unconditional — so this list changes
-//!   what the player is *told*, not what gets through.
-//!
-//! The say filter ships **off** on this dist (`UseChatFilter = False`); it is
-//! ported anyway, per the standing rule that a disabled flag is not a reason to
-//! skip a port.
+//! The filter replaces listed words in chat lines. `BanChatChannels` only decides in which
+//! channels a chat-banned player is told about the ban. The ban itself covers all channels.
 
 use std::collections::HashSet;
 
@@ -23,22 +10,15 @@ use regex::Regex;
 
 use crate::enums::ChatType;
 
-/// Java `Config.CHAT_FILTER_FILE`.
 pub const CHAT_FILTER_FILE: &str = "config/chatfilter.txt";
 
 #[derive(Debug, Clone, Default)]
 pub struct ChatFilterConfig {
-    /// `UseChatFilter` (Java's field is `USE_SAY_FILTER` — the key and the
-    /// field disagree upstream; the *key* is what an operator sets).
     pub use_say_filter: bool,
     /// `ChatFilterChars` — what a matched word is replaced with (`^_^` here).
     pub filter_chars: String,
-    /// The compiled `chatfilter.txt` patterns, in file order.
-    ///
-    /// Java compiles each line per message, inside `String.replaceAll("(?i)" +
-    /// pattern, chars)`. Compiling once at load is the same match semantics,
-    /// and it turns a malformed pattern from "every chat line by every player
-    /// throws" into one warning at boot — the one deliberate deviation here.
+    /// The patterns of `chatfilter.txt` in file order. A malformed one is skipped with a
+    /// warning.
     pub patterns: Vec<Regex>,
     /// `BanChatChannels`.
     pub ban_chat_channels: HashSet<ChatType>,
@@ -70,9 +50,7 @@ impl ChatFilterConfig {
         }
     }
 
-    /// Java `Say2.checkText`: replace every match of every pattern, in file
-    /// order, case-insensitively. Returns `None` when nothing changed, so the
-    /// common case allocates nothing.
+    /// Replaces every match, whatever its case. Returns `None` if nothing changed.
     pub fn filter(&self, text: &str) -> Option<String> {
         if !self.use_say_filter || self.patterns.is_empty() {
             return None;
@@ -92,7 +70,7 @@ impl ChatFilterConfig {
     }
 }
 
-/// Java: trim, drop blanks and `#` comments, keep the rest as regexes.
+/// One pattern per line. Empty lines and lines with `#` are skipped.
 fn compile_patterns(body: &str) -> Vec<Regex> {
     body.lines()
         .map(str::trim)
@@ -109,10 +87,7 @@ fn compile_patterns(body: &str) -> Vec<Regex> {
         .collect()
 }
 
-/// `GENERAL;SHOUT;TRADE;…` — Java `Enum.valueOf(ChatType.class, name)`.
-///
-/// A name this port has no variant for is skipped with a warning rather than
-/// aborting the load.
+/// Reads channel names separated by `;`. Unknown names are skipped with a warning.
 fn parse_ban_channels(raw: &str) -> HashSet<ChatType> {
     raw.split(';')
         .map(str::trim)
@@ -127,14 +102,8 @@ fn parse_ban_channels(raw: &str) -> HashSet<ChatType> {
         .collect()
 }
 
-/// Java's `ChatType` constant names, which are what the ini spells.
-///
-/// **This must cover every name the shipped ini uses.** Java resolves them with
-/// `Enum.valueOf(ChatType.class, chatId)` under a `catch (NumberFormatException)`
-/// — which does *not* catch the `IllegalArgumentException` a bad name throws —
-/// so upstream an unknown channel aborts config loading outright. Warning and
-/// skipping is the gentler deviation, but it means a name missing from this map
-/// silently drops a channel from the ban list instead of failing loudly.
+/// The names of the channels as the ini file spells them. A name that is missing here is
+/// dropped from the ban list.
 fn chat_type_by_java_name(name: &str) -> Option<ChatType> {
     Some(match name {
         "GENERAL" => ChatType::General,
@@ -164,7 +133,6 @@ mod tests {
         ChatFilterConfig::from_parts(&PropertiesParser::from_content("General.ini", ini), words)
     }
 
-    /// The dist's own word list and replacement string.
     #[test]
     fn matched_words_are_replaced_case_insensitively() {
         let c = cfg(
@@ -180,17 +148,13 @@ mod tests {
         assert_eq!(c.filter("perfectly fine"), None, "no match → no allocation");
     }
 
-    /// Java matches a bare word anywhere in the line, substring included —
-    /// `replaceAll` is not word-anchored. Pinned because it is surprising and
-    /// an operator's list depends on it.
+    /// A pattern also matches inside a longer word.
     #[test]
     fn a_pattern_matches_inside_a_longer_word() {
         let c = cfg("UseChatFilter = True\n", "ass\n");
         assert_eq!(c.filter("classic").as_deref(), Some("cl^_^ic"));
     }
 
-    /// `UseChatFilter = False` (what this dist ships) leaves every line alone,
-    /// even with a loaded word list.
     #[test]
     fn the_filter_is_inert_while_disabled() {
         let c = cfg("UseChatFilter = False\n", "suck\n");
@@ -215,8 +179,6 @@ mod tests {
         assert_eq!(c.filter("good").as_deref(), Some("^_^"));
     }
 
-    /// The whole shipped list (CT_0 `General.ini`) resolves; CT_0's `ChatType`
-    /// has no `WORLD` channel, so the list carries five names.
     #[test]
     fn every_shipped_ban_channel_resolves() {
         let c = cfg(
@@ -236,10 +198,6 @@ mod tests {
         assert!(!c.ban_chat_channels.contains(&ChatType::Party));
     }
 
-    /// A name with no `ChatType` really is skipped rather than fatal — the
-    /// deviation from Java, which throws an uncaught `IllegalArgumentException`
-    /// out of `Enum.valueOf`. Kept as its own case so that behaviour stays
-    /// covered now that the shipped list no longer exercises it.
     #[test]
     fn an_unknown_channel_name_is_skipped_not_fatal() {
         let c = cfg("BanChatChannels = GENERAL;NOT_A_CHANNEL;TRADE\n", "");

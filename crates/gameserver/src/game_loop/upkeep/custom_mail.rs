@@ -1,24 +1,15 @@
-//! Custom mail — port of `managers/CustomMailManager`, gated on
-//! `Custom/CustomMailManager.ini`.
+//! Custom mail: gives players the items that an operator or a web shop wrote into the table
+//! `custom_mail`. The server reads the table every `DatabaseQueryDelay` seconds. It
+//! whispers the subject and text to the player, puts the items into the bag and deletes the
+//! row.
 //!
-//! The `custom_mail` table is an **inbound** interface: an operator, a web shop
-//! or a support tool writes a row, and the game server polls it. Interlude has
-//! no in-game post, so CT_0 delivers a row as a whisper carrying the subject
-//! and text, followed by the items straight into the inventory, then deletes
-//! the row. Nothing in the game ever writes to the table.
-//!
-//! **A row is only delivered while its recipient is online.** Java looks the
-//! player up in `World` and skips the row entirely otherwise, leaving it for a
-//! later poll — so an offline character's gift waits rather than being lost,
-//! and the delete only happens on the delivering pass.
+//! A row waits until its receiver is online.
 
 use crate::db::{CustomMailRow, DbCommand};
 use crate::world::World;
 
 use crate::game_loop::helpers::{client_for_player, send_to_player};
 
-/// Java `CUSTOM_MAIL_MANAGER_DELAY` is `DatabaseQueryDelay * 1000`, so the
-/// ini's `30` is thirty **seconds** — three hundred game-loop ticks.
 pub(crate) fn poll_period_ticks(world: &World) -> u64 {
     (world.cfg.custom_mail.query_delay_secs.max(1) as u64) * 10
 }
@@ -35,8 +26,7 @@ pub(crate) fn poll(world: &mut World) {
 /// Handle the poll's reply: deliver what we can, delete what we delivered.
 pub(crate) fn apply_loaded(world: &mut World, rows: Vec<CustomMailRow>) {
     for row in rows {
-        // `World.getPlayer(playerId)` + `isOnline()`: an offline recipient's row
-        // is left in the table for a later pass.
+        // An offline receiver's row stays in the table.
         let Some(client_id) = client_for_player(world, row.receiver) else {
             continue;
         };
@@ -52,9 +42,8 @@ pub(crate) fn apply_loaded(world: &mut World, rows: Vec<CustomMailRow>) {
     }
 }
 
-/// `new CreatureSay(null, ChatType.WHISPER, subject, message)` — a sender-less
-/// whisper whose name slot is the subject — then
-/// `player.addItem(TRANSFER, id, count, enchant, null, true)` per item.
+/// Shows the mail as a whisper, with the subject as the name of the sender, and gives the
+/// items.
 fn deliver(world: &mut World, client_id: u32, row: &CustomMailRow) {
     send_to_player(
         world,
@@ -78,10 +67,8 @@ fn deliver(world: &mut World, client_id: u32, row: &CustomMailRow) {
     }
 }
 
-/// `itemId count enchant;itemId count;itemId;…` — Java's parser, quirks
-/// included: a bare id means one of it, a two-field entry defaults the enchant
-/// to 0, and anything unparseable is silently skipped rather than failing the
-/// whole row.
+/// Parses `itemId count enchant;itemId count;itemId;...`. The count is 1 and the enchant
+/// level 0 if missing. Entries that cannot be read are skipped.
 fn parse_item_list(raw: &str) -> Vec<(i32, i64, i32)> {
     let mut out = Vec::new();
     for entry in raw.split(';') {
@@ -110,7 +97,6 @@ fn parse_item_list(raw: &str) -> Vec<(i32, i64, i32)> {
 mod tests {
     use super::parse_item_list;
 
-    /// The three shapes Java accepts, and the junk it drops.
     #[test]
     fn the_item_list_parses_each_shape() {
         assert_eq!(

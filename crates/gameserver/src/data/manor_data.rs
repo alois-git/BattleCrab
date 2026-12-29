@@ -1,7 +1,5 @@
-//! Port of `CastleManorManager`'s seed catalogue — `data/Seeds.xml`. Each
-//! `<castle>` block lists the crops that can be farmed at that castle's manor
-//! (Java `model/Seed`). Manor is gated by `AllowManor` (off on this dist), but
-//! the data is loaded regardless so it works the moment an operator enables it.
+//! The seeds that can be planted, by castle (`data/Seeds.xml`). They are loaded even if
+//! `AllowManor` is off.
 
 use crate::data::xml::attr_i32_trimmed as attr_i32;
 use std::collections::HashMap;
@@ -12,30 +10,28 @@ use tracing::info;
 
 const SEEDS_XML: &str = "data/Seeds.xml";
 
-/// One farmable crop line (Java `model/Seed`). The seed/crop **reference
-/// prices** Java resolves from item data are not stored here — the sow/harvest
-/// slices resolve them from `ItemData` at use time.
+/// One seed and its crop. Their prices come from `ItemData` when they are needed.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Seed {
     /// The castle whose manor offers this seed (from the parent `<castle id>`).
     pub castle_id: i32,
-    /// `seedId` — the item sown into a mob.
+    /// The seed that is sown into a monster.
     pub seed_id: i32,
-    /// `id` — the crop item the mob then yields.
+    /// The crop that the monster then gives.
     pub crop_id: i32,
-    /// `mature_Id` — the crop matured at the manor into the reward.
+    /// The ripe crop, which the manor manager gives in exchange.
     pub mature_id: i32,
     pub level: i32,
     pub reward1: i32,
     pub reward2: i32,
-    /// `alternative` — the alternative (higher-limit, lower-yield) seed line.
+    /// Whether this is the alternative seed, with a higher limit and a smaller yield.
     pub alternative: bool,
     pub limit_seeds: i32,
     pub limit_crops: i32,
 }
 
 impl Seed {
-    /// `Seed.getReward(type)` — reward item id for type 1 or 2.
+    /// The item of reward 1 or 2.
     pub fn reward(&self, reward_type: i32) -> i32 {
         if reward_type == 1 {
             self.reward1
@@ -45,7 +41,7 @@ impl Seed {
     }
 }
 
-/// The seed catalogue keyed by castle id (Java `CastleManorManager._seeds`).
+/// The seeds by castle id.
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ManorData {
     by_castle: HashMap<i32, Vec<Seed>>,
@@ -75,7 +71,7 @@ impl ManorData {
         }
     }
 
-    /// The seeds farmable at a castle's manor (Java `getSeedsForCastle`).
+    /// The seeds of a castle.
     pub fn seeds_for_castle(&self, castle_id: i32) -> &[Seed] {
         self.by_castle
             .get(&castle_id)
@@ -83,19 +79,15 @@ impl ManorData {
             .unwrap_or(&[])
     }
 
-    /// The castle ids that offer a manor (Java `ExSendManorList` — every castle
-    /// with seed data), sorted ascending.
+    /// The castles that have seeds, sorted by id.
     pub fn manor_castle_ids(&self) -> Vec<i32> {
         let mut ids: Vec<i32> = self.by_castle.keys().copied().collect();
         ids.sort_unstable();
         ids
     }
 
-    /// The reference crop table (Java `getCrops`) — one seed per distinct crop
-    /// id across every castle, used by `ExShowManorDefaultInfo`. Java iterates
-    /// `_seeds.values()` in `HashMap` order and keeps the first seed seen for
-    /// each crop; we iterate castles in id order (then file order within a
-    /// castle) so the list is deterministic — the client doesn't rely on order.
+    /// One seed for each crop of all castles, for `ExShowManorDefaultInfo`. The castles are
+    /// sorted, so the list is always the same.
     pub fn all_crops(&self) -> Vec<&Seed> {
         let mut seen = std::collections::HashSet::new();
         let mut out = Vec::new();
@@ -109,16 +101,14 @@ impl ManorData {
         out
     }
 
-    /// The seed with a given seed id at a castle (Java `getSeed`).
+    /// The seed with this id at a castle.
     pub fn seed(&self, castle_id: i32, seed_id: i32) -> Option<&Seed> {
         self.seeds_for_castle(castle_id)
             .iter()
             .find(|s| s.seed_id == seed_id)
     }
 
-    /// Java global `getSeed(seedId)` — the seed with this id, regardless of
-    /// castle (Java's `_seeds` map is keyed by seed id). Seed ids are unique
-    /// across the catalogue, so the first match is the only one.
+    /// The seed with this id at any castle. Seed ids are unique.
     pub fn seed_by_id(&self, seed_id: i32) -> Option<&Seed> {
         self.by_castle
             .values()
@@ -126,8 +116,7 @@ impl ManorData {
             .find(|s| s.seed_id == seed_id)
     }
 
-    /// Java global `getSeedByCrop(cropId)` — the first seed yielding this crop,
-    /// regardless of castle (used to resolve a procure line's level/rewards).
+    /// The first seed that gives this crop, at any castle.
     pub fn seed_by_crop(&self, crop_id: i32) -> Option<&Seed> {
         self.by_castle
             .values()
@@ -189,8 +178,7 @@ mod tests {
 
     const DIST: &str = crate::data::DIST_GAME;
 
-    /// The dist `Seeds.xml` loads: all 9 castles offer a manor, and Gludio's
-    /// first seed carries its full crop/reward/limit fields.
+    /// All nine castles have seeds.
     #[test]
     fn loads_the_seed_catalogue() {
         let m = ManorData::load_from(DIST);

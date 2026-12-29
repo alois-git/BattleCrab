@@ -1,20 +1,17 @@
 //! Pet death: the death penalty, exp restore, and corpse decay.
 
 use super::PetInfoKind;
+use super::exp::settle_pet_level;
 use super::notify_owner;
 use super::npc_template_id;
 use super::send_pet_info;
 use super::send_pet_item_list;
 use super::set_summon_link;
-use super::exp::settle_pet_level;
 use super::sync_pet_row;
 use crate::game_loop::character::inventory;
 use crate::game_loop::combat::pvp;
 use crate::world::World;
-/// Java `Pet.doDie` — the pet-specific half, called from the NPC death path
-/// once a dying NPC turns out to be a pet.
-///
-/// Returns the owner so the caller can finish its own bookkeeping.
+/// What happens when a pet dies. Returns the owner.
 pub(crate) fn pet_do_die(world: &mut World, pet_oid: i32) -> Option<i32> {
     use crate::network::server_packets::sm_ids;
     let owner = super::owner_of(world, pet_oid)?;
@@ -22,16 +19,13 @@ pub(crate) fn pet_do_die(world: &mut World, pet_oid: i32) -> Option<i32> {
         .objects
         .get_component::<crate::model::components::summons::PetOf>(&pet_oid)?;
 
-    // `if (owner != null && !owner.isInDuel() && (!isInsideZone(PVP) || isInsideZone(SIEGE)))`
-    // — no exp is lost to a duel or an arena death.
-    let is_arena_death = pvp::in_pvp_zone(world, pet_oid)
-        && pvp::active_siege_field(world, pet_oid).is_none();
+    // A pet loses no experience in a duel or an arena.
+    let is_arena_death =
+        pvp::in_pvp_zone(world, pet_oid) && pvp::active_siege_field(world, pet_oid).is_none();
     if !is_arena_death && !crate::game_loop::combat::duel::is_in_duel(world, owner) {
         pet_death_penalty(world, owner, pet_oid);
     }
 
-    // `stopFeed()` — the food clock stops with the pet. The scheduled tick
-    // checks `dead` and ends its own chain, so there is nothing to cancel.
     notify_owner(world, owner, sm_ids::YOUR_PET_HAS_BEEN_KILLED_MAKE_SURE_YOU_RESURRECT_YOUR_PET_WITHIN_20_MINUTES_OR_YOUR_PET_AND_ALL_OF_IT_S_ITEMS_WILL_DISAPPEAR_FOREVER, &[]);
     // The pet's state is captured now: the corpse can decay or be resurrected,
     // but either way the exp penalty is already what should persist.
@@ -40,12 +34,8 @@ pub(crate) fn pet_do_die(world: &mut World, pet_oid: i32) -> Option<i32> {
     Some(owner)
 }
 
-/// Java `Pet.deathPenalty`, whose own comment admits the penalty is a guess
-/// ("Need Correct Penalty") — ported as written.
-///
-/// `percentLost = -0.07 × level + 6.5`, applied to the size of the pet's
-/// *current* level band — so the loss is a share of one level's worth of exp,
-/// and it shrinks as the pet levels. It can cost the pet a level (aCis).
+/// A dead pet loses experience: `6.5 - 0.07 × level` percent of what its current level
+/// takes. It can lose a level, as in aCis.
 fn pet_death_penalty(world: &mut World, owner_oid: i32, pet_oid: i32) {
     let Some(pet) = world
         .objects
@@ -75,16 +65,15 @@ fn pet_death_penalty(world: &mut World, owner_oid: i32, pet_oid: i32) {
         .objects
         .get_component_mut::<crate::model::components::summons::PetOf>(&pet_oid)
     {
-        // Captured *before* the penalty — `restoreExp` gives back a share of
-        // the gap between this and the post-penalty total.
+        // A resurrection gives back a part of what is lost here.
         p.exp_before_death = p.exp;
         p.exp = (p.exp - lost).max(lowest_exp);
     }
     settle_pet_level(world, owner_oid, pet_oid);
 }
 
-/// Java `Pet.restoreExp(restorePercent)` — hand back a share of what the death
-/// penalty took. Called from the resurrection path with the skill's power.
+/// Gives back a part of the experience that the pet lost at its death. Called when it is
+/// resurrected.
 pub(crate) fn pet_restore_exp(world: &mut World, pet_oid: i32, restore_percent: f64) {
     let Some(pet) = world
         .objects
@@ -103,8 +92,7 @@ pub(crate) fn pet_restore_exp(world: &mut World, pet_oid: i32, restore_percent: 
         .get_component_mut::<crate::model::components::summons::PetOf>(&pet_oid)
     {
         p.exp += regained.max(0);
-        // One resurrection consumes the record — a second revive restores
-        // nothing, as in Java.
+        // This only works once per death.
         p.exp_before_death = 0;
     }
     if let Some(owner_oid) = super::owner_of(world, pet_oid) {
@@ -112,21 +100,8 @@ pub(crate) fn pet_restore_exp(world: &mut World, pet_oid: i32, restore_percent: 
     }
 }
 
-/// `Summon.onDecay` → `unSummon(owner)` + `Pet.deleteMe(owner)` for a pet whose
-/// corpse has decayed.
-///
-/// **This destroys the pet permanently.** Java's `deleteMe` is:
-///
-/// ```java
-/// _inventory.transferItemsToOwner();
-/// super.deleteMe(owner);
-/// destroyControlItem(owner, false); // "this should also delete the pet from the db"
-/// ```
-///
-/// So letting a dead pet rot costs the player the collar *and* everything the
-/// pet was carrying stays only because the inventory is handed back first. The
-/// corpse lasts the `corpseTime` of the pet's template, 20 minutes as the death
-/// message says.
+/// The corpse of a pet is gone after 20 minutes. The pet is then lost forever, together
+/// with its collar. The owner gets the items it carried.
 pub(crate) fn pet_decay(world: &mut World, pet_oid: i32) {
     lose_pet_for_good(world, pet_oid);
 }
@@ -145,12 +120,16 @@ pub(super) fn lose_pet_for_good(world: &mut World, pet_oid: i32) {
         return;
     };
 
-    // `_inventory.transferItemsToOwner()` — the pet's bag is handed back
-    // before the collar goes, so its contents are not lost with it.
+    // The owner gets back what the pet carried.
     let carried: Vec<(i32, i64)> = world
         .objects
         .get_component::<crate::model::inventory::PetInventory>(&owner)
-        .map(|pi| pi.0.items().iter().map(|i| (i.object_id, i.count)).collect())
+        .map(|pi| {
+            pi.0.items()
+                .iter()
+                .map(|i| (i.object_id, i.count))
+                .collect()
+        })
         .unwrap_or_default();
     let received: Vec<_> = carried
         .into_iter()
@@ -163,8 +142,7 @@ pub(super) fn lose_pet_for_good(world: &mut World, pet_oid: i32) {
         inventory::send_inventory_update(world, owner, received);
     }
 
-    // `destroyControlItem` — the collar is consumed, and with it the pet's
-    // identity: the saved row is keyed by that object id.
+    // The pet is lost with its collar.
     let collar = pet.collar_object_id;
     let removed = inventory::remove_inventory_item_change(world, owner, collar, 1);
     if let Some(change) = removed {
@@ -181,7 +159,6 @@ pub(super) fn lose_pet_for_good(world: &mut World, pet_oid: i32) {
     // The owner has no pet any more.
     set_summon_link(world, owner, None, None, true);
     send_pet_item_list(world, owner);
-    // `Pet.deleteMe`: "Delete the pet client side last".
     crate::game_loop::helpers::send_to_player(
         world,
         owner,

@@ -3,10 +3,8 @@
 
 use commons::network::PacketReader;
 
-/// A client's hardware fingerprint (Java `ClientHardwareInfoHolder`). Keyed
-/// off the MAC address for HWID punishments; the rest is shown by `//hwid`.
-/// Only the display-relevant fields are kept. Interlude has no
-/// `RequestHardWareInfo` packet, so nothing on the wire fills this in.
+/// Facts about the player's computer, shown by `//hwid`. A punishment for a computer uses
+/// the MAC address. The Interlude client never sends them, so they stay empty.
 #[derive(Debug, Clone, Default)]
 pub struct HardwareInfo {
     pub mac_address: String,
@@ -31,8 +29,8 @@ pub fn read_ex_opcode(body_after_opcode: &[u8]) -> Option<(u16, &[u8])> {
     Some((sub, &body_after_opcode[2..]))
 }
 
-/// Port of `clientpackets/ProtocolVersion`. Never encrypted (first packet).
-/// A missing/short version reads as 0 (Java swallows the exception → `_version = 0`).
+/// The first packet of a connection (0x00), never encrypted. A version that is missing or
+/// too short counts as 0.
 pub struct ProtocolVersion {
     pub version: i32,
 }
@@ -47,9 +45,8 @@ impl ProtocolVersion {
     }
 }
 
-/// Port of `clientpackets/AuthLogin`. The account name and the two session-key
-/// halves the client echoes from the login handoff. Field order matches
-/// `readImpl`: name, playKey2, playKey1, loginKey1, loginKey2.
+/// The account and the keys that the client got from the login server (0x08). The keys come
+/// in the order playKey2, playKey1, loginKey1, loginKey2.
 pub struct AuthLogin {
     pub login_name: String,
     pub play_key1: i32,
@@ -76,7 +73,7 @@ impl AuthLogin {
     }
 }
 
-/// Port of `clientpackets/CharacterCreate` (`cSdddddddddddd`).
+/// Creates a character (0x0B).
 pub struct CharacterCreate {
     pub name: String,
     pub is_female: bool,
@@ -110,11 +107,9 @@ impl CharacterCreate {
     }
 }
 
-/// `clientpackets/CharacterDelete` / `CharacterRestore` / the leading field of
-/// `CharacterSelect` (whose trailing short + 3 ints are unused) — a char
-/// slot. `RequestUnEquipItem`'s single `int` field (a body-part bitmask, not a
-/// slot index — see `Inventory::unequip_slot`) has the same shape, so it
-/// reuses this reader too.
+/// Reads one number: the character's place in the list for `CharacterDelete` (0x0C),
+/// `CharacterRestore` (0x62) and `CharacterSelect` (0x0D). `RequestUnEquipItem` (0x11) also
+/// uses it, but there it is the body part of the item.
 pub fn read_char_slot(body_after_opcode: &[u8]) -> Option<i32> {
     PacketReader::new(body_after_opcode).read_i32()
 }

@@ -1,7 +1,4 @@
-//! `ai/areas/DenOfEvil` — the Ragna Orc scripts. The zone's `DenOfEvil.java`
-//! itself (Kasha's Eye grid + effect-zone curse) is `@Disabled` on this dist
-//! and its eyes (18812–18814) have no spawns, so only the orcs are live
-//! content.
+//! The Ragna Orcs of the Den of Evil.
 
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::items::ground_items::{LOOT_PROTECTION_TICKS, reserve_for};
@@ -12,8 +9,8 @@ const RAGNA_ORC_COMMANDER: i32 = 22694;
 const RAGNA_ORC_SEER: i32 = 22697;
 const RAGNA_ORC_HERO: i32 = 22693;
 
-/// The three leaders pick their escort at spawn from named `<minions>`
-/// groups — the generic escort path only spawns the default `"Privates"`.
+/// The three leaders choose their escort from named `<minions>` groups when they spawn.
+/// Usual escorts come from the group `Privates`.
 pub struct RagnaOrcLeaders;
 
 impl QuestScript for RagnaOrcLeaders {
@@ -74,9 +71,7 @@ impl QuestScript for RagnaOrcLeaders {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Frightened Ragna Orc — the bribing coward
-// ---------------------------------------------------------------------------
+// The Frightened Ragna Orc, who offers money for his life
 
 const FRIGHTENED_ORC: i32 = 18807;
 /// The small payout: 10 × 10 000 adena at 1 000-in-100 000.
@@ -196,8 +191,7 @@ impl QuestScript for FrightenedRagnaOrc {
                 ctx.start_quest_timer("despawn", 1000);
             }
             "despawn" => {
-                // Java plays a run-away intention in the same breath as
-                // `deleteMe` — the flight is unobservable, so just vanish.
+                // It would run away first, but nobody could see that before it disappears.
                 ctx.delete_npc();
             }
             _ => {}
@@ -210,8 +204,8 @@ fn cast_vanish(ctx: &mut QuestCtx) {
     ctx.npc_cast(npc, npc, VANISH_SKILL, 1);
 }
 
-/// Java drops ten separate stacks on the ground (`npc.dropItem` × 10, no
-/// auto-loot branch), each protected for the rescuer.
+/// Drops ten separate stacks on the ground, each reserved for the rescuer at first.
+/// Auto-loot does not apply.
 fn drop_adena(ctx: &mut QuestCtx, per_stack: i64) {
     let Some((x, y, z)) = pos_of(ctx.world, ctx.npc) else {
         return;

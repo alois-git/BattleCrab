@@ -1,9 +1,5 @@
-//! Ground items (`ItemsOnGroundManager`): items lying in the world as entities
-//! with [`GroundItem`]/[`Position`]/[`RegionCell`], indexed in
-//! `World::ground_item_regions`. Created by a player drop (`RequestDropItem`) or
-//! monster death with auto-loot off, made visible to players entering the
-//! region (`SpawnItem`, via `visibility`), and picked up by a click (`Action` →
-//! [`pickup_ground_item`]).
+//! Items lying on the ground. Players and monsters drop them, everyone in the region sees
+//! them, and a click picks them up ([`pickup_ground_item`]).
 
 use super::cursed_weapon;
 use crate::game_loop::character::{inventory, sit_stand};
@@ -24,23 +20,17 @@ use crate::network::server_packets::{self, GroundItemView};
 use crate::scheduler::ScheduledTask;
 use crate::world::{World, region_of};
 
-/// `ItemTemplate.TYPE2_QUEST` — the `type2` value quest-typed templates carry.
+/// The type of quest items in the item data.
 const TYPE2_QUEST: i32 = 3;
 
-/// `RequestDropItem`'s `isInsideRadius2D(_x, _y, 0, 150)` — how far from the
-/// player the client may ask for the item to land, in 2D.
+/// How far from the player an item can be dropped.
 const DROP_RADIUS: i64 = 150;
 
-/// `RequestDropItem`'s `Math.abs(_z - player.getZ()) > 50` — the vertical
-/// tolerance on that same request, so a drop can't be aimed off a ledge.
+/// How far above or below the player an item can be dropped.
 const DROP_MAX_Z_DIFF: i32 = 50;
 
-/// `ItemData.createItem("loot")`'s ordinary drop protection: 15 s (150 ticks)
-/// during which only the killer and their party may pick the stack up.
-///
-/// Raid drops use `RaidLootRightsInterval` instead — a config value, and a
-/// different owner (the privileged command channel's leader) — so they pass
-/// their own window to [`reserve_for`] rather than this.
+/// For 15 seconds (150 ticks) only the killer and their party can pick up a drop. The loot
+/// of raid bosses uses `RaidLootRightsInterval` instead, see [`reserve_for`].
 pub(crate) const LOOT_PROTECTION_TICKS: u64 = 150;
 
 #[derive(Debug, Clone, Copy)]
@@ -86,39 +76,28 @@ pub(crate) fn is_reserved_for_others(world: &World, item: &GroundItem, picker_oi
     }
 }
 
-/// Who dropped a ground item — Java gates auto-destroy differently for the two
-/// (`Player.dropItem` vs `Npc.dropItem`).
+/// Who dropped the item. This decides whether it disappears after a while.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DropSource {
-    /// A player's `RequestDropItem`: only auto-destroyed when
-    /// `DestroyPlayerDroppedItem` is set (+ the equipable sub-gate).
+    /// Dropped by a player. It only disappears if `DestroyPlayerDroppedItem` is on.
     Player,
     /// An NPC death drop with auto-loot off: auto-destroyed whenever
     /// `AutoDestroyDroppedItemAfter > 0`.
     Npc,
-    /// A cursed weapon dropped by a slain monster: Java calls
-    /// `_item.setDropTime(0)` to exempt it from `ItemsAutoDestroy` — the
-    /// `CursedWeapon` remove-task owns its lifetime instead.
+    /// A cursed weapon has its own timer.
     CursedWeapon,
     /// The ticket of a mercenary. It lies there until the siege starts.
     PostedMercenary,
 }
 
-/// The auto-destroy delay (seconds) for a freshly dropped item, or `None` when
-/// it should never be scheduled — the port of the `ItemsAutoDestroyTaskManager.
-/// addItem` gates in `Player.dropItem` / `Npc.dropItem`.
-///
-/// **Herbs run their own clock.** Java's gate is
-/// `((AUTODESTROY_ITEM_AFTER > 0) && !hasExImmediateEffect()) ||
-/// ((HERB_AUTO_DESTROY_TIME > 0) && hasExImmediateEffect())` — an *either/or*,
-/// so a herb is scheduled off `AutoDestroyHerbTime` (60 s) whether or not the
-/// ordinary destroyer is on, and never off the 600 s one.
+/// After how many seconds a dropped item disappears, or `None` if it stays. Herbs always
+/// use `AutoDestroyHerbTime`, and all other items `AutoDestroyDroppedItemAfter`.
 fn auto_destroy_delay(world: &World, item_id: i32, source: DropSource) -> Option<u64> {
     let g = &world.cfg.general;
     if g.protected_items.contains(&item_id) {
         return None;
     }
-    // `hasExImmediateEffect()` — the herb flag.
+    // Only herbs have an immediate effect.
     let herb = world
         .data
         .item_data
@@ -152,8 +131,7 @@ fn auto_destroy_delay(world: &World, item_id: i32, source: DropSource) -> Option
     }
 }
 
-/// Build a ground item's wire view (display id = item id — no disguised items;
-/// stackable from the template).
+/// What the packet about an item on the ground shows.
 pub(crate) fn ground_item_view(world: &World, oid: i32) -> Option<GroundItemView> {
     let g = world.objects.get_component::<GroundItem>(&oid)?;
     let pos = world.objects.get_component::<Position>(&oid)?;
@@ -207,9 +185,7 @@ pub(crate) fn spawn_ground_item(
                 owner_id: 0,
                 owner_until_tick: 0,
                 only_for_owners_party: false,
-                // Java stamps `System.currentTimeMillis()` and flips it to -1
-                // for a protected item; the auto-destroy decision below is the
-                // same one, so reuse it rather than recomputing the gates.
+                // -1 marks an item that never disappears.
                 drop_time_ms: if auto_destroy_delay(world, item_id, source).is_some() {
                     commons::util::now_millis()
                 } else {
@@ -232,9 +208,6 @@ pub(crate) fn spawn_ground_item(
             &server_packets::drop_item(dropper_oid, &view),
         );
     }
-    // Auto-destroy scheduling, gated by General.ini: a player's drop persists
-    // unless `DestroyPlayerDroppedItem` is set (dist default: off), while an NPC
-    // drop decays after `AutoDestroyDroppedItemAfter`.
     if let Some(delay_secs) = auto_destroy_delay(world, item_id, source) {
         world.scheduler.schedule(
             world.tick + delay_secs * 10,
@@ -246,8 +219,8 @@ pub(crate) fn spawn_ground_item(
     object_id
 }
 
-/// `ItemsOnGroundManager` cleanup task: remove a ground item that has lain past
-/// its lifetime (no-op if it was already picked up).
+/// An item has been on the ground for too long and disappears. Does nothing if it was
+/// picked up.
 pub(crate) fn handle_ground_item_decay(world: &mut World, item_object_id: i32) {
     let Some(region) = region_cell_of(world, item_object_id) else {
         return;
@@ -268,25 +241,15 @@ pub(crate) fn despawn_ground_item(world: &mut World, item_oid: i32, region: (i32
     broadcast::broadcast_near_region(world, region, &server_packets::delete_object(item_oid));
 }
 
-/// `Player.doPickupItem`: pick a ground item up into `player_oid`'s inventory —
-/// the pickup animation to nearby, remove from the world, and add to inventory
-/// with the "you obtained" message + `InventoryUpdate`.
-///
-/// The **enchant level survives the round trip**. Java gets that for free —
-/// drop and pickup move one `Item` instance between containers — while this
-/// port mints a fresh instance on the give path, so `GroundItem::enchant` is
-/// passed across explicitly. Without it a dropped `+7` weapon came back `+0`.
+/// The player picks up an item from the ground. It keeps its enchant level.
 pub(crate) fn pickup_ground_item(
     world: &mut World,
     client_id: u32,
     player_oid: i32,
     item_oid: i32,
 ) {
-    // `CreatureAI.onIntentionPickUp`'s REST branch. The click path enforces it
-    // up front in `combat::start_pickup_intent` (where Java has it); repeating
-    // it here covers the callers that reach `doPickupItem` without an
-    // intention — auto-play looting — and the case where the player sits down
-    // mid-walk. Loot stays on the floor until they stand.
+    // A sitting player cannot pick up anything. A click is refused earlier, but automatic
+    // looting also comes here.
     if sit_stand::is_resting(world, player_oid) {
         send_action_failed(world, client_id);
         return;
@@ -302,17 +265,14 @@ pub(crate) fn pickup_ground_item(
         return;
     };
     let region = region_cell_of(world, item_oid).unwrap_or_else(|| region_of(pos.x, pos.y));
-    // A cursed weapon lying on the ground curses whoever grabs it — route into
-    // the cursed-weapon pickup path (its own get-item broadcast + despawn +
-    // activation) instead of the plain give.
+    // A cursed weapon curses whoever picks it up.
     if cursed_weapon::is_dropped_cursed(world, g.item_id) {
         cursed_weapon::try_pickup(
             world, client_id, player_oid, item_oid, region, g.item_id, pos,
         );
         return;
     }
-    // Loot protection (`Player.doPickupItem`): while owned, only the owner,
-    // their party, or their command channel (raid drops) may take it.
+    // For a while only the owner, their party or their command channel can take the item.
     if is_reserved_for_others(world, &g, player_oid) {
         use crate::network::server_packets::{SmParam, sm_ids};
         let sm = if g.item_id == crate::data::item_data::ADENA_ID {
@@ -345,23 +305,12 @@ pub(crate) fn pickup_ground_item(
     inventory::give_item_with_earned_message_enchanted(
         world, client_id, player_oid, g.item_id, g.count, g.enchant,
     );
-    // Java `ON_PLAYER_ITEM_PICKUP` (the tutorial's Blue Gemstone listener).
     quests::notify_item_pickup(world, client_id, player_oid, g.item_id);
 }
 
-/// Port of `clientpackets/RequestDropItem.runImpl`: drop `count` of an
-/// inventory item onto the ground **at the requested location**. Quest items
-/// and items the datapack marks `is_dropable="false"` are protected; a worn
-/// item is unequipped first.
-///
-/// The client sends where it wants the item to land (the cursor position when
-/// the stack is dragged out of the inventory), and Java validates it twice:
-/// here, the request must be within 150 units in 2D and 50 in z of the player
-/// (else SM 151, "You cannot discard something that far away from you"), and
-/// again in `Item.dropMe`, which runs the surviving point through
-/// `GeoEngine.getValidLocation` so an item can never be thrown through a wall
-/// or a closed door onto ground the player couldn't walk to. Standing inside a
-/// `ConditionZone` with `NoItemDrop` (`no_drop_item.xml`) refuses outright.
+/// `RequestDropItem`: drops an item at the place the client asks for. This must be within
+/// 150 units of the player and 50 in height. If a wall or a closed door is in between, the
+/// item falls in front of it.
 pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::items::RequestDropItem::read(body) else {
         return;
@@ -382,9 +331,7 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
     if is_dead(world, player_oid) {
         return;
     }
-    // Java's `_count < 0` branch punishes (`handleIllegalPlayerAction`);
-    // `_count == 0` falls into the big refusal below. Neither may reach the
-    // inventory.
+    // A negative count is a forged request.
     if pkt.count < 0 {
         punishment::illegal_action(
             world,
@@ -421,8 +368,6 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
                 ench,
                 t.map(|t| t.is_stackable).unwrap_or(false),
                 t.map(|t| t.is_quest_item).unwrap_or(false),
-                // CT_0 `Item.isDropable()`: the template flag, then the
-                // `AltAllowAugmentTrade` augment leg.
                 t.map(|t| t.is_dropable()).unwrap_or(false) && augment_ok,
                 augmented,
             )
@@ -433,25 +378,13 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
     let Some(ppos) = maybe_position(world, player_oid) else {
         return;
     };
-    // `PlayerCondOverride.DROP_ALL_ITEMS` — the drop path's override, and note
-    // it is **not** the `ITEM_CONDITIONS` the trade window reads for the same
-    // config key.
-    //
-    // Bound once because the three gates below combine it *differently*: the
-    // undroppable and quest-item gates want it together with
-    // `Config.GM_TRADE_RESTRICTED_ITEMS` (**False** here), the `TYPE2_QUEST`
-    // gate wants the override on its own. Keeping both spellings next to each
-    // other is what makes that asymmetry visible instead of looking like a
-    // typo at one of the sites.
+    // Game masters may drop everything. For quest items and items that cannot be dropped,
+    // `GMTradeRestrictedItems` must be on as well.
     let can_drop_all = world
         .objects
         .get_component::<crate::model::Player>(&player_oid)
         .is_some_and(|p| p.can_override_cond(crate::game_loop::admin::DROP_ALL_ITEMS_ORDINAL));
     let gm_bound_exempt = world.cfg.general.gm_trade_restricted_items && can_drop_all;
-    // `!Config.ALLOW_DISCARDITEM && !canOverrideCond(DROP_ALL_ITEMS)` — the
-    // first clause of Java's big refusal, and the only one that turns dropping
-    // off wholesale.
-    // CT_0 answers an augmented item's refusal with its own message.
     let cannot_discard = if augmented {
         server_packets::sm_ids::THE_AUGMENTED_ITEM_CANNOT_BE_DISCARDED
     } else {
@@ -465,20 +398,14 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         );
         return;
     }
-    // `(item.getItemType() == EtcItemType.PET_COLLAR) && player.havePetInvItems()`
-    // — a collar whose pet is still carrying things may not be thrown away;
-    // the pet inventory would be stranded with no collar to reach it through.
+    // A collar cannot be dropped while its pet carries items, because nobody could reach
+    // them any more.
     let loaded_collar = world.data.pet_data.is_pet_collar(item_id)
         && world
             .objects
             .get_component::<crate::model::inventory::PetInventory>(&player_oid)
             .is_some_and(|inv| !inv.0.items().is_empty());
-    // Java's first (big OR) refusal: `!item.isDropable()` — bound reward boxes
-    // (`is_dropable="false"`) never reach the ground — a loaded pet collar, or
-    // standing inside `ZoneId.NO_ITEM_DROP`. All answer
-    // `THAT_ITEM_CANNOT_BE_DISCARDED`. `_count > item.getCount()` refuses with
-    // the same message rather than clamping, so a forged count cannot drop
-    // more than is held.
+    // If the player has fewer than asked for, nothing is dropped.
     if (!dropable && !gm_bound_exempt)
         || loaded_collar
         || pkt.count > held
@@ -491,10 +418,6 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         );
         return;
     }
-    // `item.isQuestItem() && !(canOverrideCond(DROP_ALL_ITEMS) &&
-    // GM_TRADE_RESTRICTED_ITEMS)` — the quest-item gate takes the same
-    // exemption, unlike the trade window's, where `isQuestItem()` sits outside
-    // the exempted parenthesis and refuses even a GM.
     if (is_quest && !gm_bound_exempt) || (!is_stackable && pkt.count > 1) {
         return;
     }
@@ -508,8 +431,7 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         items::send_item_message(world, client_id, "You cannot drop items in Jail.");
         return;
     }
-    // `player.getPrivateStoreType() != PrivateStoreType.NONE` — a shop owner
-    // may not discard out from under an in-flight sale.
+    // With an open store nothing can be dropped, because the item may be for sale.
     if world
         .objects
         .get_component::<crate::model::Player>(&player_oid)
@@ -518,7 +440,6 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         send_to_client(world, client_id, server_packets::system_message_with( server_packets::sm_ids::WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM, &[], ));
         return;
     }
-    // `player.isFishing()` — "You cannot do that while fishing."
     if crate::game_loop::activities::fishing::is_fishing(world, player_oid) {
         send_to_client(
             world,
@@ -530,7 +451,6 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         );
         return;
     }
-    // `player.isFlying()` — a silent return in Java (no message on a wyvern).
     if world
         .objects
         .get_component::<crate::model::Player>(&player_oid)
@@ -538,16 +458,8 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
     {
         return;
     }
-    // `ItemTemplate.TYPE2_QUEST == item.getTemplate().getType2()` — a second,
-    // wider quest gate than the `isQuestItem()` flag above: it catches the
-    // quest-typed items whose template never sets that flag.
-    //
-    // **Its exemption is `can_drop_all` alone.** Java writes
-    // `&& !player.canOverrideCond(DROP_ALL_ITEMS)` here, with no
-    // `GM_TRADE_RESTRICTED_ITEMS`, unlike the two gates above which require
-    // both. So on this dist's `False` a GM clears this gate and is still
-    // stopped by the `isQuestItem()` one. Ported as written; the port
-    // previously had no exemption on this gate at all.
+    // Some quest items are only marked by their type. Here `GMTradeRestrictedItems` does
+    // not matter for game masters.
     if world
         .data
         .item_data
@@ -565,9 +477,6 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         );
         return;
     }
-    // `!player.isInsideRadius2D(_x, _y, 0, 150) || (Math.abs(_z - player.getZ()) > 50)`.
-    // Note Java's radius test is 2D and *inclusive* (`distance <= radius`),
-    // while the z test is a strict `>`.
     let dx = (pkt.x - ppos.x) as i64;
     let dy = (pkt.y - ppos.y) as i64;
     if ((dx * dx) + (dy * dy)) > (DROP_RADIUS * DROP_RADIUS)
@@ -583,12 +492,7 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         );
         return;
     }
-    // "Do not drop items when casting known skills to avoid exploits." Java
-    // walks the player's `SkillCaster`s and refuses if any of them is a skill
-    // the character actually knows, then repeats the test for the *queued*
-    // skill. The port holds one cast at a time, so one lookup covers both.
-    // The message quotes the skill by name, as Java's does:
-    // `"You cannot drop an item while casting " + skill.getName() + "."`.
+    // Nothing can be dropped during a cast. This prevents cheating.
     if let Some(casting) = world
         .objects
         .get_component::<crate::model::components::combat::Casting>(&player_oid)
@@ -597,10 +501,7 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
             .get_component::<crate::model::components::skills::SkillBook>(&player_oid)
             .is_some_and(|book| book.0.contains_key(&casting.0.skill_id))
     {
-        // The fallback covers the 15 dist skills that declare `name=""` (and
-        // an id that never parsed at all). Java would print its empty
-        // `getName()` straight through — "…while casting ." — so this is a
-        // deliberate cosmetic deviation, not a missing lookup.
+        // Some skills have no name in the data.
         let text = match world.data.skill_data.name(casting.0.skill_id) {
             Some(name) => format!("You cannot drop an item while casting {name}."),
             None => "You cannot drop an item while casting.".to_string(),
@@ -610,7 +511,6 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
     }
     let count = pkt.count;
 
-    // Unequip first if worn (Java unequips before the drop, with its own update).
     items::unequip_if_worn(world, client_id, player_oid, pkt.object_id);
 
     let Some(change) =
@@ -619,10 +519,7 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         return;
     };
     inventory::send_inventory_update(world, player_oid, vec![change]);
-    // `Item.dropMe` → `GeoEngine.getValidLocation(dropper, x, y, z)`: walk the
-    // cell line from the dropper to the requested point and stop at the last
-    // walkable cell, so the item lands short of a wall/closed door rather than
-    // on the far side of it.
+    // The item stops in front of a wall or a closed door.
     let (dx, dy, dz) = world
         .geo
         .get_valid_location(ppos.x, ppos.y, ppos.z, pkt.x, pkt.y, pkt.z);
@@ -639,19 +536,9 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
     );
 }
 
-/// `ItemsOnGroundManager.load()`'s world half: put every persisted row back on
-/// the ground, and re-arm the decay each one still has coming.
-///
-/// Java re-adds an item to `ItemsAutoDestroy` only when it is **not** protected
-/// (`dropTime > -1`) and the relevant destroy clock is on. The port schedules
-/// the same decay, but against the *remaining* lifetime rather than the whole
-/// of it: `drop_time` is wall-clock, so an item that lay for 500 s of its 600 s
-/// before the restart has 100 s left, not 600. Java gets this right implicitly
-/// by comparing timestamps in its sweep; here the scheduler holds ticks, which
-/// do not survive a restart, so the arithmetic has to be done on the way in.
-///
-/// Rows whose item template is gone from the datapack are dropped, matching
-/// Java's `getTemplate() == null` guard on the same path.
+/// Puts the saved items back on the ground at boot. The time an item was already lying
+/// there counts, so one that lay for 500 of 600 seconds disappears after 100 more. Items
+/// that no longer exist in the data are dropped.
 pub(crate) fn restore_from_db(world: &mut World, rows: &[crate::db::GroundItemRow]) -> usize {
     let now = commons::util::now_millis();
     let mut restored = 0;
@@ -673,9 +560,7 @@ pub(crate) fn restore_from_db(world: &mut World, rows: &[crate::db::GroundItemRo
                     item_id: row.item_id,
                     count: row.count,
                     enchant: row.enchant_level,
-                    // Loot protection is *not* persisted: Java's `_ownerId` and
-                    // its `ResetOwner` task are both in-memory, so a restart
-                    // frees a reserved drop for anyone. Ported as written.
+                    // After a restart everyone can pick up the item.
                     owner_id: 0,
                     owner_until_tick: 0,
                     only_for_owners_party: false,
@@ -690,7 +575,7 @@ pub(crate) fn restore_from_db(world: &mut World, rows: &[crate::db::GroundItemRo
                 RegionCell(region),
             ),
         );
-        // `dropTime == -1` is Java's protected flag: no decay was ever armed.
+        // -1 marks an item that never disappears.
         if row.drop_time_ms >= 0
             && let Some(delay_secs) = auto_destroy_delay(world, row.item_id, DropSource::Npc)
         {
@@ -708,11 +593,7 @@ pub(crate) fn restore_from_db(world: &mut World, rows: &[crate::db::GroundItemRo
     restored
 }
 
-/// `ItemsOnGroundManager.run()`'s game-thread half: gather the live set for
-/// [`crate::db::DbCommand::StoreGroundItems`].
-///
-/// A no-op when `SaveDroppedItem` is off — Java's `run()` returns immediately,
-/// and its `save`/`removeObject` never populate the set in the first place.
+/// Saves all items on the ground, if `SaveDroppedItem` is on.
 pub(crate) fn store_all(world: &mut World) {
     if !world.cfg.general.save_dropped_item {
         return;
@@ -733,9 +614,7 @@ pub(crate) fn store_all(world: &mut World) {
                 equipable: false,
             });
         });
-    // Java skips cursed weapons: `CursedWeaponsManager` owns their row and
-    // would otherwise write a second one. Also fills in `equipable`, which the
-    // loader uses only for the `DestroyEquipableItem` recycle sweep.
+    // Cursed weapons are saved in their own table.
     items.retain(|row| !super::cursed_weapon::is_cursed_item(world, row.item_id));
     // The postings have their own table and put their tickets down again.
     items.retain(|row| !crate::game_loop::siege::is_posted_ticket(world, row.object_id));

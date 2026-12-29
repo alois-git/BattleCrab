@@ -1,10 +1,8 @@
-//! Path to an Orc Raider (414) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00414_PathOfTheOrcRaider/Q00414_PathOfTheOrcRaider.java`.
+//! Quest 414: Path to an Orc Raider.
 //!
-//! Two endings: Kasman (the betrayers' heads, cond 3–4) or Tazeer (a
-//! Timora Orc's head, cond 5–7), chosen with Karukia's `30570-07a` / `30570-07b`
-//! buttons at cond 2. CT_0 accepts `30570-07b` only at cond 4, so the Tazeer
-//! ending can never start there.
+//! There are two endings: Kasman (the heads of the betrayers, conditions 3 and 4) or Tazeer
+//! (the head of a Timora Orc, conditions 5 to 7). The player chooses with Karukia's buttons
+//! `30570-07a` and `30570-07b` at condition 2.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::npc::FirstAttackerMark;
@@ -72,7 +70,12 @@ impl QuestScript for Q00414PathOfTheOrcRaider {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[GOBLIN_TOMB_RAIDER_LEADER, KURUKA_RATMAN_LEADER, UMBAR_ORC, TIMORA_ORC]
+        &[
+            GOBLIN_TOMB_RAIDER_LEADER,
+            KURUKA_RATMAN_LEADER,
+            UMBAR_ORC,
+            TIMORA_ORC,
+        ]
     }
 
     fn attack_npcs(&self) -> &[i32] {
@@ -220,7 +223,12 @@ impl QuestScript for Q00414PathOfTheOrcRaider {
                     } else {
                         ctx.take_items(GREEN_BLOOD, -1);
                         let npc = ctx.npc;
-                        ctx.add_spawn_at_object(KURUKA_RATMAN_LEADER, npc, false, RATMAN_LEADER_DESPAWN_MS);
+                        ctx.add_spawn_at_object(
+                            KURUKA_RATMAN_LEADER,
+                            npc,
+                            false,
+                            RATMAN_LEADER_DESPAWN_MS,
+                        );
                     }
                 }
             }
@@ -235,9 +243,7 @@ impl QuestScript for Q00414PathOfTheOrcRaider {
                 }
             }
             UMBAR_ORC => {
-                if ctx.is_cond(3)
-                    && ctx.quest_items_count(HEAD_OF_BETRAYER) < 2
-                    && ctx.roll(10) < 2
+                if ctx.is_cond(3) && ctx.quest_items_count(HEAD_OF_BETRAYER) < 2 && ctx.roll(10) < 2
                 {
                     ctx.give_items(HEAD_OF_BETRAYER, 1);
                     if ctx.quest_items_count(HEAD_OF_BETRAYER) >= 2 {

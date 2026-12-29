@@ -1,11 +1,8 @@
-//! Hunting Leto Lizardman (300) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00300_HuntingLetoLizardman/Q00300_HuntingLetoLizardman.java`.
+//! Quest 300: Hunting Leto Lizardman.
 //!
-//! Reference port for the repeatable party kill-collect shape (see
-//! `docs/pure-interlude/quest_port_brief.md`): `random_nearby_party_member(
-//! Some(1))` picks who is credited, the ctx is retargeted onto
-//! them, then 60 bracelets → cond 2 → a random turn-in reward and a
-//! repeatable exit.
+//! Each kill gives a bracelet to a random party member nearby who is at condition 1. At 60
+//! bracelets the quest moves to condition 2, and handing them in gives a random reward. The
+//! quest can be repeated.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -30,7 +27,7 @@ const MONSTERS: [i32; 5] = [
 // Item
 const BRACELET: i32 = 7139;
 
-/// `CHANCES` — drop chance out of 1,000,000.
+/// The drop chance out of 1,000,000.
 fn chance(npc_id: i32) -> i32 {
     match npc_id {
         LETO_LIZARDMAN => 300_000,

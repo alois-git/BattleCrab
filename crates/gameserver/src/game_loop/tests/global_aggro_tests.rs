@@ -1,18 +1,6 @@
-//! `AttackableAI._globalAggro` — the calm windows a mob sits in before it will
-//! act on hate at all.
-//!
-//! Two of them, both counted down one step per 1 s think in `thinkActive`:
-//! - **−10**, seeded in the `AttackableAI` constructor, so a freshly spawned
-//!   mob ignores everyone for ~10 s.
-//! - **−25**, from `setGlobalAggro(-25)` in `Attackable.setTarget(null)`, so a
-//!   mob whose last hated target vanished stands down instead of re-aggroing
-//!   the next passer-by on the very next scan tick.
-//!
-//! The gate wraps *both* halves of `thinkActive`'s aggro block in Java — the
-//! range scan **and** the most-hated/attack decision. Gating only the scan
-//! leaks: hate can arrive without ever clearing the counter (faction calls,
-//! minion relays, script seeding), and >10 of it would then punch straight
-//! through the calm window.
+//! The time in which a monster ignores its hate. The counter goes up by one each second:
+//! from -10 after the spawn, and from -25 after it lost its last target. While it is
+//! negative, the monster neither looks for targets nor attacks one it already hates.
 
 use super::*;
 
@@ -64,12 +52,7 @@ fn hate_count(world: &World) -> usize {
 // The −10 post-spawn window.
 // ---------------------------------------------------------------------------
 
-/// **The bug this guards.** A mob carrying more hate than the calm counter is
-/// deep must still refuse to engage: Java skips the whole block, so hate never
-/// gets weighed against `_globalAggro` at all while it is negative. With only
-/// the scan gated, `100 + (-9) > 0` promoted the mob to `Attack` on its first
-/// think — a mob that faction-called or was script-seeded charged out of its
-/// spawn window instantly.
+/// Even 100 hate does not end the calm time early.
 #[test]
 fn a_calm_mob_ignores_hate_it_already_carries() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -109,10 +92,7 @@ fn hate_takes_effect_once_the_calm_window_closes() {
     );
 }
 
-/// A calm mob is not a frozen one: because Java's `return` sits *inside* the
-/// `_globalAggro >= 0` block, a mob holding hate it may not act on falls
-/// through to the idle branches and still walks home. It must not be parked
-/// over its aggro list.
+/// A calm monster still walks back to its spawn.
 #[test]
 fn a_calm_mob_still_drifts_back_towards_its_spawn() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -138,10 +118,8 @@ fn a_calm_mob_still_drifts_back_towards_its_spawn() {
 // The −25 window: `Attackable.setTarget(null)` via `EVT_FORGET_OBJECT`.
 // ---------------------------------------------------------------------------
 
-/// Java fires `EVT_FORGET_OBJECT` when the mob's target leaves its 3×3 block,
-/// and `Attackable.setTarget(null)` turns that into: drop the entry, and — the
-/// list now being empty — stand down for ~25 s. Without it the mob keeps the
-/// grudge and re-engages the instant the player steps back into range.
+/// A target that leaves the surrounding regions is forgotten. The monster then stays calm
+/// for about 25 s.
 #[test]
 fn a_mob_whose_only_target_leaves_the_block_stands_down_for_25s() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -176,8 +154,6 @@ fn an_ordinary_monster_is_not_calm_after_its_target_has_left() {
     assert_ne!(global_aggro(&world), -25);
 }
 
-/// Logging out mid-fight is the other departure Java forgets on
-/// (`World.removeVisibleObject`).
 #[test]
 fn a_logout_mid_fight_also_stands_the_mob_down() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -191,10 +167,8 @@ fn a_logout_mid_fight_also_stands_the_mob_down() {
     assert_eq!(global_aggro(&world), -25, "stood down");
 }
 
-/// The `if (_aggroList.isEmpty())` guard, read literally as Java does: a second
-/// attacker still on the list — even one whose hate has decayed to nothing —
-/// keeps the mob out of the calm window, because there is still someone to
-/// re-pick next think.
+/// A second attacker on the list keeps the monster from becoming calm, even if no hate is
+/// left for that attacker.
 #[test]
 fn a_second_attacker_on_the_list_keeps_the_mob_engaged() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -218,10 +192,8 @@ fn a_second_attacker_on_the_list_keeps_the_mob_engaged() {
     );
 }
 
-/// The edge, not the level. A grudge seeded on someone who was never in the
-/// mob's block (quest choreography spawning two duellists far apart) must not
-/// count as a forget — Java only raises `EVT_FORGET_OBJECT` for an object that
-/// *was* known and stopped being known.
+/// Only a target that was near the monster and left counts as forgotten. One that was never
+/// near does not.
 #[test]
 fn a_grudge_seeded_across_the_map_is_not_a_forget() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();

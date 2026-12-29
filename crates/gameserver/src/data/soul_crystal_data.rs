@@ -1,10 +1,9 @@
-//! Port of `data/LevelUpCrystalData.xml`, loaded by quest 350 (Enhance Your
-//! Weapon — the Soul Crystal system). It answers two questions:
-//!   * given a Soul Crystal item, what level is it and what does it level *into*?
-//!   * given a monster, which crystal levels can it raise, how, and at what odds?
+//! Which monsters can raise the level of a Soul Crystal, and with what chance
+//! (`data/LevelUpCrystalData.xml`). Quest 350 (Enhance Your Weapon) uses it. It also has
+//! the level of each crystal and the crystal that follows it.
 //!
-//! The crystal chain runs Red/Green/Blue stages 0→18; Interlude only reaches
-//! ~13, so the higher rungs are simply unreachable data, not a problem.
+//! The red, green and blue crystals have the levels 0 to 18 here, but Interlude only
+//! reaches about 13.
 
 use std::collections::HashMap;
 
@@ -15,8 +14,7 @@ use tracing::{info, warn};
 
 const CRYSTAL_FILE: &str = "data/LevelUpCrystalData.xml";
 
-/// How a monster distributes a crystal level-up across a party (Java
-/// `AbsorbCrystalType`). Solo play collapses every variant to "the killer".
+/// Who in the party gets the higher crystal. A player without a party is always the one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum AbsorbType {
     /// Only whoever struck the killing blow.
@@ -24,7 +22,7 @@ pub enum AbsorbType {
     LastHit,
     /// Every party member holding a crystal.
     FullParty,
-    /// One randomly-chosen party member (retail's naive pick — may miss).
+    /// One member of the party, chosen at random. It can be one without a crystal.
     PartyOneRandom,
     /// A cascading 33%-per-member roll over the party.
     PartyRandom,
@@ -45,10 +43,10 @@ impl AbsorbType {
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct LevelingInfo {
     pub absorb_type: AbsorbType,
-    /// Whether the Soul Crystal skill (2096) must have been cast on the mob
-    /// (below half HP) before the kill.
+    /// Whether the crystal must be used on the monster (skill 2096) before it dies, when it
+    /// has less than half of its HP.
     pub skill_needed: bool,
-    /// Percent chance (`Rnd.get(100) <= chance`) that the crystal levels.
+    /// The chance in percent.
     pub chance: i32,
     /// Rolled once per kill for the whole party, before any crystal's own `chance`.
     pub kill_chance_per_mille: Option<i32>,
@@ -63,9 +61,9 @@ pub struct SoulCrystal {
 
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SoulCrystalData {
-    /// item id → the crystal's stage + next-stage item id.
+    /// By item id: the stage of the crystal and the item of the next stage.
     crystals: HashMap<i32, SoulCrystal>,
-    /// npc id → (crystal level → how that level absorbs from this mob).
+    /// By NPC id and level of the crystal: how the crystal grows.
     npc_info: HashMap<i32, HashMap<i32, LevelingInfo>>,
 }
 
@@ -121,8 +119,7 @@ impl SoulCrystalData {
         self.npc_info.get(&npc_id)?.get(&crystal_level)
     }
 
-    /// The union of every monster registered for crystal leveling — the quest's
-    /// `addKillId` / `addSkillSeeId` set.
+    /// All monsters that can make a crystal grow.
     pub fn leveling_npc_ids(&self) -> impl Iterator<Item = i32> + '_ {
         self.npc_info.keys().copied()
     }
@@ -170,8 +167,8 @@ impl SoulCrystalData {
                                 kill_chance_per_mille: num("killChancePerMille"),
                             };
                             let map = self.npc_info.entry(npc_id).or_default();
-                            // `maxLevel="N"` → levels 0..=N; `levelList="a,b,c"`
-                            // → exactly those levels.
+                            // `maxLevel="N"` means the levels from 0 to N, and
+                            // `levelList="a,b,c"` only these levels.
                             if let Some(max_level) = num("maxLevel") {
                                 for lvl in 0..=max_level {
                                     map.insert(lvl, info);
@@ -226,7 +223,8 @@ mod tests {
         assert_eq!(data.crystal(4630).unwrap().level, 1);
         assert!(data.crystal(9999).is_none());
 
-        // `maxLevel="1"` → levels 0 and 1, skill-needed, LAST_HIT (default).
+        // `maxLevel="1"` means the levels 0 and 1. The skill is needed, and only the last
+        // hit counts, which is the default.
         let l0 = data.leveling_info(20583, 0).unwrap();
         assert!(l0.skill_needed);
         assert_eq!(l0.chance, 100);
@@ -246,7 +244,8 @@ mod tests {
     fn loads_the_real_dist_file() {
         let root = crate::data::DIST_GAME;
         let data = SoulCrystalData::load_from(root);
-        // The Red/Green/Blue stage-0 crystals and a well-known leveling mob.
+        // The red, green and blue crystals of stage 0, and one monster that makes them
+        // grow.
         assert_eq!(data.crystal(4629).unwrap().level, 0); // Red 0
         assert_eq!(data.crystal(4640).unwrap().level, 0); // Green 0
         assert_eq!(data.crystal(4651).unwrap().level, 0); // Blue 0

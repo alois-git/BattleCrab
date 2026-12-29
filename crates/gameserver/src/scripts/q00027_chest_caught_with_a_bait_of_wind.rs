@@ -1,5 +1,4 @@
-//! Chest Caught With A Bait Of Wind (27) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00027_ChestCaughtWithABaitOfWind/Q00027_ChestCaughtWithABaitOfWind.java`.
+//! Quest 27: Chest Caught With A Bait Of Wind.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

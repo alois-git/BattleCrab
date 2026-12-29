@@ -1,5 +1,4 @@
-//! Kail's Magic Coin (382) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00382_KailsMagicCoin/Q00382_KailsMagicCoin.java`.
+//! Quest 382: Kail's Magic Coin.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -46,7 +45,12 @@ impl QuestScript for Q00382KailsMagicCoin {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[FALLEN_ORC, FALLEN_ORC_ARCHER, FALLEN_ORC_SHAMAN, FALLEN_ORC_CAPTAIN]
+        &[
+            FALLEN_ORC,
+            FALLEN_ORC_ARCHER,
+            FALLEN_ORC_SHAMAN,
+            FALLEN_ORC_CAPTAIN,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -72,7 +76,9 @@ impl QuestScript for Q00382KailsMagicCoin {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL || !ctx.has_quest_items(&[ROYAL_MEMBERSHIP]) {
+                htmltext = if ctx.player_level() < MIN_LEVEL
+                    || !ctx.has_quest_items(&[ROYAL_MEMBERSHIP])
+                {
                     "30687-01.htm"
                 } else {
                     "30687-02.htm"

@@ -1,11 +1,5 @@
-//! The game server's answer to the monitor channel's `clients` and `kick`
-//! requests (`docs/MONITORING.md` §10): one record per session in
-//! `world.clients`, built on the game thread, which owns them; and the
-//! dashboard's "disconnect" button.
-//!
-//! The request arrives as a [`GameEvent::Monitor`](crate::events::GameEvent)
-//! and is answered in the same drain, so the dashboard pays one event's latency
-//! and the game thread pays nothing while nobody is looking.
+//! Lists the connected clients for the monitoring dashboard and handles its "disconnect"
+//! button (`docs/MONITORING.md` §10).
 
 use commons::monitor::clients::ClientRecord;
 use serde_json::{Map, Value, json};

@@ -1,10 +1,5 @@
-//! Port of `loginserver/crypt/NewCrypt.java` (+ `BlowfishEngine.java`).
-//!
-//! The Java engine is standard Blowfish ECB except 32-bit words are packed
-//! little-endian (`bits32ToBytes` writes LSB first, buffers are LE), which is
-//! exactly `blowfish::Blowfish<byteorder::LE>`. All offsets/sizes below
-//! operate on a slice starting at the packet payload (every Java call site
-//! passes offset 0).
+//! The checksum and Blowfish encryption of the login packets. The 32-bit words are
+//! little-endian, unlike in standard Blowfish.
 
 use std::slice;
 
@@ -25,18 +20,15 @@ impl NewCrypt {
         }
     }
 
-    /// Encrypts `data` in-place using 8-byte ECB blocks.
+    /// Encrypts `data` in place, in blocks of 8 bytes.
     ///
     /// # Safety
     ///
-    /// This function uses an `unsafe` transmute-style pointer cast to view `data`
-    /// as a slice of `Block<BlowfishLe>`. This is sound because:
-    /// 1. `Block<BlowfishLe>` is a `#[repr(transparent)]` wrapper over `GenericArray<u8, U8>`,
-    ///    which has the exact same memory layout and alignment as an 8-byte slice (`[u8; 8]`).
-    /// 2. `data.as_mut_ptr()` yields a valid, mutable, and properly aligned byte pointer.
-    /// 3. The slice length is strictly limited to `data.len() / 8`, guaranteeing that the
-    ///    constructed slice does not read or write past the allocation boundary of `data`.
-    /// 4. Any remaining tail bytes (`data.len() % 8`) are safely ignored and left unencrypted.
+    /// The cast to a slice of `Block<BlowfishLe>` is sound because:
+    /// 1. `Block<BlowfishLe>` has the same memory layout and alignment as `[u8; 8]`.
+    /// 2. `data.as_mut_ptr()` is a valid, mutable and aligned byte pointer.
+    /// 3. The slice has `data.len() / 8` blocks, so it never reaches past the end of
+    ///    `data`.
     pub fn crypt(&self, data: &mut [u8]) {
         assert_eq!(
             data.len() % 8,
@@ -52,12 +44,11 @@ impl NewCrypt {
         self.cipher.encrypt_blocks(blocks);
     }
 
-    /// Decrypts `data` in-place using 8-byte ECB blocks.
+    /// Decrypts `data` in place, in blocks of 8 bytes.
     ///
     /// # Safety
     ///
-    /// Identical safety guarantees as [`crypt`]: reinterprets whole 8-byte chunks of
-    /// `data` as a contiguous slice of `Block<BlowfishLe>` for maximum batch processing speed.
+    /// The cast is sound for the same reasons as in [`crypt`].
     pub fn decrypt(&self, data: &mut [u8]) {
         assert_eq!(
             data.len() % 8,
@@ -73,8 +64,7 @@ impl NewCrypt {
         self.cipher.decrypt_blocks(blocks);
     }
 
-    /// `NewCrypt.verifyChecksum` — XOR of all LE i32 words except the last,
-    /// compared against the last word.
+    /// Whether the last word is the XOR of all the words before it.
     pub fn verify_checksum(data: &[u8]) -> bool {
         let size = data.len();
         if (size & 3) != 0 || size <= 4 {
@@ -90,7 +80,7 @@ impl NewCrypt {
         read_i32_le(data, i) == checksum
     }
 
-    /// `NewCrypt.appendChecksum` — writes the XOR checksum into the last word.
+    /// Writes the XOR of all other words into the last word.
     pub fn append_checksum(data: &mut [u8]) {
         let size = data.len();
         let mut checksum: i32 = 0;
@@ -103,9 +93,8 @@ impl NewCrypt {
         write_i32_le(data, i, checksum);
     }
 
-    /// `NewCrypt.encXORPass` — the XOR pass applied to the very first server
-    /// packet (`Init`), keyed with a random int whose final state is stored in
-    /// the last 8 bytes.
+    /// Hides the first packet of the server (`Init`) with a random key. The last 8 bytes
+    /// hold what the key has become at the end.
     pub fn enc_xor_pass(data: &mut [u8], key: i32) {
         let stop = data.len() as isize - 8;
         let mut pos: isize = 4;

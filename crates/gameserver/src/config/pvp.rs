@@ -1,19 +1,7 @@
-//! `PVP.ini` (CT_0 `PvpConfig`) — the flag timers, `AwardPKKillPVPPoint`,
-//! `CanGMDropEquipment` and the anti-feed block.
+//! `PVP.ini`: how long a player stays flagged, and what happens after a PK kill.
 //!
-//! Three of this file's keys were already read elsewhere and stay where they
-//! are (`VampiricAttackAffectsPvP` / `MpVampiricAttackAffectsPvP` in
-//! `character`, `MinimumPKRequiredToDrop` in `rates`) — moving them would be
-//! churn for its own sake. What this module adds is the block that was
-//! hardcoded to the shipped values.
-//!
-//! **The anti-feed keys are parsed and inert, deliberately.**
-//! `AntiFeedEnable = False` on this dist, and Java's `AntiFeedManager` checks
-//! it first in every entry point, so the whole manager is dead weight here —
-//! the dualbox, disconnected-as-dualbox and interval keys below only ever
-//! matter once it is switched on. They are carried so the values are visible
-//! and so turning the flag on is a code change in one place rather than a
-//! hunt; the manager itself is not ported.
+//! Some of its keys are read elsewhere: those for vampiric attacks in `character`, and
+//! those for dropped items in `rates`. The anti-feed keys have no effect.
 
 use commons::config::PropertiesParser;
 
@@ -26,17 +14,13 @@ pub struct PvpConfig {
     pub pvp_normal_time_ms: i32,
     /// `PvPVsPvPTime` (ms) — the shorter flag for everything else.
     pub pvp_pvp_time_ms: i32,
-    /// `AwardPKKillPVPPoint` (Java `KARMA_AWARD_PK_KILL`) — whether killing a
-    /// player with karma counts as a pvp kill. False on CT_0.
+    /// Whether killing a player with karma counts as a PvP kill.
     pub karma_award_pk_kill: bool,
-    /// `CanGMDropEquipment` (Java `KARMA_DROP_GM`) — whether a GM's corpse
-    /// drops like anyone else's. False here, so a GM never drops.
+    /// Whether a GM drops items at death like other players.
     pub karma_drop_gm: bool,
 }
 
 impl Default for PvpConfig {
-    /// The dist's own values, so a test world matches production without
-    /// reading the file.
     fn default() -> Self {
         Self {
             pvp_normal_time_ms: 40_000,

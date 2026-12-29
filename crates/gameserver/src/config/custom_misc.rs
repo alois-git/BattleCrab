@@ -1,10 +1,4 @@
-//! The small `config/Custom/*.ini` files — one struct per file, grouped here
-//! because none of them is more than a handful of keys.
-//!
-//! Each is enabled on this dist and live in Java, which is what pulls it back
-//! inside the scope gate (`docs/SCOPE.md`) ("the Mobius `config/Custom/*` features are
-//! out of scope **except any the operator explicitly enables**"). See
-//! `PLAN_G33_CUSTOM_INI_AUDIT.md` for the audit that found them.
+//! The small files in `config/Custom/`, with one struct for each file.
 
 use commons::config::PropertiesParser;
 
@@ -19,10 +13,8 @@ pub const CUSTOM_MAIL_MANAGER_CONFIG_FILE: &str = "config/Custom/CustomMailManag
 /// `Custom/CustomMailManager.ini` — the inbound `custom_mail` table poll.
 #[derive(Debug, Clone)]
 pub struct CustomMailConfig {
-    /// `CustomMailManagerEnabled` (**True** here).
     pub enabled: bool,
-    /// `DatabaseQueryDelay` (30) — seconds between polls. Java multiplies it by
-    /// 1000 for its millisecond scheduler; kept in seconds here.
+    /// The seconds between two checks for new mail.
     pub query_delay_secs: i32,
 }
 
@@ -46,14 +38,10 @@ impl CustomMailConfig {
     }
 }
 
-/// `Custom/AllowedPlayerRaces.ini` — which races may be created. All five are
-/// `True` on this dist, so the gate is a no-op today; it is ported because an
-/// operator flipping one off is exactly the "explicitly enables" case, and a
-/// missing gate would silently ignore them.
+/// `Custom/AllowedPlayerRaces.ini`: the races that players can create.
 #[derive(Debug, Clone)]
 pub struct AllowedRacesConfig {
-    /// Indexed by Java's `Race` ordinal: 0 human, 1 elf, 2 dark elf, 3 orc,
-    /// 4 dwarf. Java's own defaults are all `true`.
+    /// By race: 0 human, 1 elf, 2 dark elf, 3 orc, 4 dwarf.
     allowed: [bool; 5],
 }
 
@@ -88,9 +76,7 @@ impl AllowedRacesConfig {
         Self { allowed }
     }
 
-    /// Whether `race` (a Java `Race` ordinal) may be created. An unknown
-    /// ordinal is allowed — Java's `switch` has no `default` arm that refuses,
-    /// so a race it does not name falls through to creation.
+    /// Whether characters of this race can be created. An unknown race is allowed.
     pub fn allows(&self, race: i32) -> bool {
         usize::try_from(race)
             .ok()
@@ -103,17 +89,15 @@ impl AllowedRacesConfig {
 /// swap adena for goldbars at a fixed rate.
 #[derive(Debug, Clone)]
 pub struct BankingConfig {
-    /// `BankingEnabled` (**True** here; Java's default is false).
     pub enabled: bool,
-    /// `BankingGoldbarCount` — goldbars one deposit yields (1 here).
+    /// `BankingGoldbarCount`: how many gold bars a deposit gives.
     pub goldbars: i64,
-    /// `BankingAdenaCount` — adena one deposit costs (1 000 000 000 here).
+    /// `BankingAdenaCount`: how much adena a deposit costs.
     pub adena: i64,
 }
 
 impl Default for BankingConfig {
     fn default() -> Self {
-        // Java `Config`'s defaults for an absent file.
         Self {
             enabled: false,
             goldbars: 1,
@@ -137,9 +121,9 @@ impl BankingConfig {
     }
 }
 
-/// `Custom/BossAnnouncements.ini` — the server-wide "X has spawned!" lines.
-/// Only the two *spawn* flags are on here; the defeat and instance flags ship
-/// `false`, so those arms are parsed and never taken.
+/// `Custom/BossAnnouncements.ini`: tells everyone when a boss appears. The two keys for
+/// instances also announce a boss that appears inside one. There are no messages for a
+/// defeat.
 #[derive(Debug, Clone, Default)]
 pub struct BossAnnouncementsConfig {
     pub raidboss_spawn: bool,
@@ -166,16 +150,14 @@ impl BossAnnouncementsConfig {
     }
 }
 
-/// `Custom/OnlineInfo.ini` + `Custom/PrivateStoreRange.ini` +
-/// `Custom/WalkerBotProtection.ini` — one key each.
+/// Three small files with one or a few keys each: `Custom/OnlineInfo.ini`,
+/// `Custom/PrivateStoreRange.ini` and `Custom/WalkerBotProtection.ini`.
 #[derive(Debug, Clone)]
 pub struct CustomMiscConfig {
     /// `EnableOnlineCommand` — the `.online` player count.
     pub online_command: bool,
-    /// `ShopMinRangeFromPlayer` (50) — how close another **seated** player may
-    /// be when you open a private store. Java reads it through
-    /// `Player.getMinShopDistance`, which returns it only while sitting, so it
-    /// spaces shops out rather than blocking on any bystander.
+    /// How far a private store must be from other players who are sitting. This keeps the
+    /// stores apart from each other.
     pub shop_min_range_from_player: i32,
     /// `ShopMinRangeFromNpc` (100) — the same distance from any NPC.
     pub shop_min_range_from_npc: i32,
@@ -186,7 +168,6 @@ pub struct CustomMiscConfig {
 
 impl Default for CustomMiscConfig {
     fn default() -> Self {
-        // Java's defaults for absent files.
         Self {
             online_command: false,
             shop_min_range_from_player: 50,
@@ -212,9 +193,8 @@ impl CustomMiscConfig {
     }
 }
 
-/// Java `Say2.WALKER_COMMAND_LIST` — the L2Walker bot client announces itself
-/// by whispering these verbs, so a whisper *starting with* one is taken as
-/// proof of an emulator rather than a player typing.
+/// Commands that the bot program L2Walker sends as whispers. A whisper that starts with one
+/// of them gives the bot away.
 pub const WALKER_COMMAND_LIST: [&str; 8] = [
     "USESKILL", "USEITEM", "BUYITEM", "SELLITEM", "SAVEITEM", "LOADITEM", "MSG", "SET",
 ];
@@ -225,11 +205,10 @@ mod tests {
 
     const DIST: &str = crate::data::DIST_GAME;
 
-    /// CT_0's shipped values.
     #[test]
     fn dist_values_load() {
         let banking = BankingConfig::load_from(DIST);
-        assert!(!banking.enabled, "BankingEnabled = False (CT_0)");
+        assert!(!banking.enabled, "BankingEnabled = False");
         assert_eq!(banking.goldbars, 1);
         assert_eq!(banking.adena, 1_000_000_000);
 
@@ -242,7 +221,7 @@ mod tests {
         let boss = BossAnnouncementsConfig::load_from(DIST);
         assert!(
             !boss.raidboss_spawn && !boss.grandboss_spawn,
-            "spawn lines off (CT_0)"
+            "spawn lines off"
         );
 
         let races = AllowedRacesConfig::load_from(DIST);
@@ -252,8 +231,6 @@ mod tests {
         );
     }
 
-    /// An unknown race ordinal falls through to allowed — Java's `switch` has
-    /// no refusing `default` arm.
     #[test]
     fn an_unknown_race_is_allowed() {
         let races = AllowedRacesConfig {

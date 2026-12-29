@@ -1,8 +1,5 @@
-//! Port of the party flows: `RequestJoinParty`/`RequestAnswerJoinParty`/
-//! `RequestWithDrawalParty`/`RequestOustPartyMember`/`RequestChangePartyLeader`
-//! + `Party`'s member management, loot-rule voting, the 12 s position
-//!   broadcast, and the `PartySmallWindowUpdate` vitals piggyback.
-//!   Out of scope (PLAN_G10_SOCIAL.md): duels, block list.
+//! Parties: inviting, leaving and dismissing, the leader, sharing loot and experience, and
+//! the windows of the members.
 
 use crate::game_loop::helpers::send_to_player;
 
@@ -18,19 +15,14 @@ use crate::scheduler::ScheduledTask;
 
 use crate::world::World;
 
-/// `Player.REQUEST_TIMEOUT` (15 s) in ticks — the `_pendingInvitation`
-/// expiry and the friend-invite request timeout.
+/// How long most requests to another player stay open: 15 seconds.
 pub(crate) const REQUEST_TIMEOUT_TICKS: u64 = 15 * 10;
-/// `PartyRequest.scheduleTimeout(30 * 1000)` in ticks.
+/// How long a party invitation stays open: 30 seconds.
 const PARTY_REQUEST_TIMEOUT_TICKS: u64 = 30 * 10;
-/// `PARTY_POSITION_BROADCAST_INTERVAL` (12 s) in ticks.
+/// How often the members get each other's positions: every 12 seconds.
 const POSITION_BROADCAST_TICKS: u64 = 12 * 10;
 
-// ---------------------------------------------------------------------------
-// Small lookups
-// ---------------------------------------------------------------------------
-
-/// `World.getPlayer(name)` — case-insensitive scan over in-game players.
+/// Finds a player who is online. Capital and small letters do not matter.
 pub(crate) fn find_player_by_name(world: &World, name: &str) -> Option<(u32, i32)> {
     world.in_game_clients().find(|&(_, oid)| {
         world
@@ -60,7 +52,7 @@ pub(crate) fn member_view(world: &World, object_id: i32) -> Option<PartyMemberVi
     })
 }
 
-/// `Party.broadcastPacket` — every member, or all but `exclude`.
+/// Sends a packet to all members except `exclude`.
 pub(crate) fn broadcast_to_party(
     world: &World,
     party_id: u32,
@@ -98,10 +90,6 @@ pub(crate) use membership::{
 };
 pub(crate) use rewards::distribute_xp_and_sp;
 
-// ---------------------------------------------------------------------------
-// Position broadcast + vitals piggyback
-// ---------------------------------------------------------------------------
-
 pub(crate) fn handle_position_broadcast(world: &mut World, party_id: u32, seq: u64) {
     let Some(party) = world.parties.get(&party_id) else {
         return;
@@ -127,15 +115,12 @@ pub(crate) fn handle_position_broadcast(world: &mut World, party_id: u32, seq: u
     );
 }
 
-/// The `PartySmallWindowUpdate` piggyback: whenever a party member's vitals
-/// `StatusUpdate` goes out, the other members' windows refresh too (Java
-/// `Player.broadcastStatusUpdate`, hysteresis dropped).
+/// Updates the party windows of the others when the HP, MP or CP of a member change.
 pub(crate) fn notify_party_vitals(world: &World, object_id: i32) {
     notify_party_window(world, object_id);
 }
 
-/// The level-up refresh (Java `PlayerStat.addLevel` →
-/// `PartySmallWindowUpdate(player)`); the same full packet on CT_0.
+/// Updates the party windows of the others after a level up.
 pub(crate) fn notify_party_all(world: &World, object_id: i32) {
     notify_party_window(world, object_id);
 }
@@ -152,17 +137,8 @@ fn notify_party_window(world: &World, object_id: i32) {
     broadcast_to_party(world, party_id, &pkt, Some(object_id));
 }
 
-/// The members of `object_id`'s party, or `None` when they are not in one.
-///
-/// The honest lookup. What "solo" *means* differs by caller and the three
-/// readings are not interchangeable, so the `Option` is deliberately left for
-/// the call site to answer:
-///
-/// - a party of one — reach for [`group_or_self`];
-/// - nobody at all — `.unwrap_or_default()`, e.g. quest kill credit, where a
-///   solo killer is already handled separately;
-/// - nothing happens — `else { return; }`, which is how Java's
-///   `if (party == null)` guards read.
+/// The members of the player's party, or `None` without a party. Use [`group_or_self`] if a
+/// player without a party should count as a party of one.
 pub(crate) fn party_members(world: &World, object_id: i32) -> Option<Vec<i32>> {
     world
         .objects
@@ -171,17 +147,11 @@ pub(crate) fn party_members(world: &World, object_id: i32) -> Option<Vec<i32>> {
         .map(|p| p.members.clone())
 }
 
-/// [`party_members`], counting an unpartied player as their own party of one.
-///
-/// Java's reading wherever a group effect must still reach a solo caster — the
-/// trigger skills and the party-affect scope.
+/// The members of the player's party. A player without a party counts as a party of one.
 pub(crate) fn group_or_self(world: &World, object_id: i32) -> Vec<i32> {
     party_members(world, object_id).unwrap_or_else(|| vec![object_id])
 }
 
-/// Whether `a` and `b` are in the same party (`Player.isInLooterParty` half —
-/// the party-membership test, minus the online/proximity filtering the caller
-/// doesn't need for the spoil-owner check).
 pub(crate) fn same_party(world: &World, a: i32, b: i32) -> bool {
     match (
         world.objects.get_component::<PartyRef>(&a).map(|r| r.0),
@@ -192,12 +162,7 @@ pub(crate) fn same_party(world: &World, a: i32, b: i32) -> bool {
     }
 }
 
-/// `Party.getActualLooter(sweeper, itemId, spoil=true, corpse)` — who receives
-/// a Sweeper loot item. Solo (or a party rule that doesn't spread spoil) → the
-/// sweeper. `*_INCLUDING_SPOIL` rules pick a random / by-turn member in loot
-/// range of the corpse, falling back to the sweeper when none qualifies.
-/// The party members standing within `range` (2D) of a corpse — Java's
-/// `getPartyMembersInRange` check that gates both spoil and drop distribution.
+/// The members within `range` of a corpse. Only they can get loot from it.
 fn members_within(world: &World, members: &[i32], corpse: (i32, i32), range: f64) -> Vec<i32> {
     members
         .iter()

@@ -1,14 +1,8 @@
-//! Port of `data/xml/DoorData` — parses `data/DoorData.xml` (547 doors on
-//! CT_0 Interlude's dist; CT_0's `DoorData.setMapped` renames the XML
-//! attributes to the historic `StatSet` keys with the same defaults read
-//! here). Java flattens every child element's attributes into one
-//! `StatSet` (`parseDoor`), so `openMethod`/`closeTime` living on
-//! `<openStatus>`, `height` on `<location>`, `targetable` on `<status>` all
-//! land in the same bag; this parser does the same.
+//! The doors from `data/DoorData.xml`. The attributes of all tags inside a `<door>` are
+//! read into one map, because their names do not repeat.
 //!
-//! Not carried: `masterClose` events (80 doors — the "closing door X also
-//! closes door Y" cascade waits for a consumer), and the group/childId/emitter
-//! machinery Java parses but this dist's XML never uses.
+//! `masterClose` and `masterOpen` are not supported: three doors should open and close
+//! together with another one.
 
 use std::collections::HashMap;
 
@@ -19,12 +13,10 @@ use tracing::info;
 
 pub const DOOR_FILE: &str = "data/DoorData.xml";
 
-/// `enums/DoorOpenType` narrowed to the methods this dist declares
-/// (`BY_CYCLE` exists in the enum but appears in no door).
+/// How a door opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum DoorOpenMethod {
-    /// No `openMethod` attribute — the door only moves when a script/system
-    /// calls open/close (333 of CT_0's 547).
+    /// Only a script or the server opens and closes it.
     #[default]
     None,
     ByClick,
@@ -33,18 +25,17 @@ pub enum DoorOpenMethod {
     ByTime,
 }
 
-/// Java `DoorTemplate` narrowed to the fields with data behind them.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct DoorTemplate {
     pub id: i32,
     pub name: String,
-    /// Collision polygon (`<nodes>` — always 4 points in this dist).
+    /// The four corners of the door.
     pub node_x: [i32; 4],
     pub node_y: [i32; 4],
     pub node_z: i32,
     /// Collision height above `node_z` (`<location height>`, default 150).
     pub height: i32,
-    /// Spawn location; Java clamps `z` to `min(z, nodeZ)`.
+    /// The position. `z` is not above `node_z`.
     pub x: i32,
     pub y: i32,
     pub z: i32,
@@ -55,7 +46,7 @@ pub struct DoorTemplate {
     pub show_hp: bool,
     /// A castle wall, which only siege weapons can damage.
     pub is_wall: bool,
-    /// `<openStatus default>` — "open" or "close" (every door declares it).
+    /// Whether the door is open at the start.
     pub open_by_default: bool,
     pub open_method: DoorOpenMethod,
     /// BY_TIME cycle (seconds): stays open `open_time`, closed `close_time`,
@@ -124,7 +115,7 @@ fn parse_file(path: &str, out: &mut Vec<DoorTemplate>) {
         return;
     };
 
-    // Flat per-door attribute bag (Java's StatSet) + the node list.
+    // All attributes of one door, and its corners.
     let mut attrs: HashMap<String, String> = HashMap::new();
     let mut xs: Vec<i32> = Vec::new();
     let mut ys: Vec<i32> = Vec::new();
@@ -156,8 +147,7 @@ fn parse_file(path: &str, out: &mut Vec<DoorTemplate>) {
                 xs.push(attr_i32(&e, "x").unwrap_or(0));
                 ys.push(attr_i32(&e, "y").unwrap_or(0));
             }
-            // <nodes>/<location>/<stats>/<status>/<openStatus>/<event> — all
-            // attributes flatten into the same bag, like Java's parseDoor.
+            // All tags inside a `<door>` go into the same map.
             _ if in_door => absorb_attrs(&e, &mut attrs),
             _ => {}
         }
@@ -166,7 +156,7 @@ fn parse_file(path: &str, out: &mut Vec<DoorTemplate>) {
 
 fn build_door(attrs: &HashMap<String, String>, xs: &[i32], ys: &[i32]) -> Option<DoorTemplate> {
     if xs.len() < 4 || ys.len() < 4 {
-        return None; // Java assumes exactly 4 collision nodes, as does the dist.
+        return None;
     }
     let get_i32 = |k: &str| attrs.get(k).and_then(|v| v.parse::<i32>().ok());
     let get_bool = |k: &str, dflt: bool| attrs.get(k).map(|v| v == "true").unwrap_or(dflt);
@@ -216,7 +206,7 @@ mod tests {
     #[test]
     fn loads_real_dist_file() {
         let data = DoorData::load_from(crate::data::DIST_GAME);
-        // CT_0 DoorData.xml: 547 `<door>` elements, all with 4 nodes.
+        // 547 doors, all with four corners.
         assert_eq!(data.doors.len(), 547);
 
         // First door in the file: the Gludin clan-hall door 17220001.

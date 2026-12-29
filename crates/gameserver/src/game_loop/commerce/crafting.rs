@@ -1,18 +1,10 @@
-//! Crafting (G15.7) — port of `instancemanager/RecipeManager` +
-//! `handlers/itemhandlers/Recipes` + the `RequestRecipe*` packet family.
+//! Crafting from recipes, for oneself or for customers of a private workshop.
 //!
-//! `AltGameCreation = False` on this dist, so the whole staged multi-pass craft
-//! (the `_activeMakers` scheduler, `MagicSkillUse` animation loop, `SetupGauge`,
-//! crafting XP/SP, and the HP/MP rest-wait branch) is dead — `maker.run()` runs
-//! `finishCrafting()` inline. This module is therefore the *synchronous*
-//! `RecipeItemMaker`: check materials + MP/HP + adena, consume them, roll
-//! success, reward or send the failure message. `StoreRecipeShopList = False`,
-//! so manufacture stores are transient (no persistence).
+//! A craft normally finishes at once. With `AltGameCreation` it runs in several steps that
+//! take time and MP, and it gives experience.
 //!
-//! Deferred (identity in the ported set): `Stat.CRAFT_RATE` (success bonus),
-//! `Stat.CRAFTING_CRITICAL` (double-output crit) — no item/skill grants either,
-//! so they stay `+0`. `Stat.RECIPE_DWARVEN/COMMON` (Expand Dwarven/Common
-//! Craft, G19 `EnlargeSlot`) *is* wired — see `learn_recipe`'s limit lookup.
+//! Bonuses to the success chance and the chance for a double result do not exist here,
+//! because nothing in the game data gives them.
 
 use crate::data::item_data::ADENA_ID;
 use crate::data::recipe_data::RecipeList;
@@ -32,9 +24,7 @@ use crate::network::server_packets::{
 };
 use crate::world::World;
 
-/// `CommonSkill.CREATE_DWARVEN` (172) / `CREATE_COMMON` (1320) — the craft
-/// ability skills; the player's level in them is their `getDwarvenCraft` /
-/// `getCommonCraft`.
+/// The level in these skills decides which recipes a player can use.
 const SKILL_CREATE_DWARVEN: i32 = 172;
 const SKILL_CREATE_COMMON: i32 = 1320;
 /// `PrivateStoreType.MANUFACTURE` (the CharInfo/UserInfo store byte).
@@ -43,10 +33,7 @@ const MAX_WORKSHOP_RECIPES: usize = 20;
 /// Key of Titan, Journeyman Ring, Amber Bead and Titan's Powerstone.
 const QUEST_RECIPES: [i32; 4] = [314, 315, 316, 322];
 
-// --- small accessors -------------------------------------------------------
-
-/// The player's level in the relevant create-item skill (0 if not known) — Java
-/// `getDwarvenCraft` / `getCommonCraft`.
+/// The player's level in creating dwarven or common items, or 0 without the skill.
 fn craft_skill_level(world: &World, oid: i32, is_dwarven: bool) -> i32 {
     let skill_id = if is_dwarven {
         SKILL_CREATE_DWARVEN
@@ -84,13 +71,8 @@ fn vitals(world: &World, oid: i32) -> Option<(f64, i32, f64)> {
         .map(|v| (v.cur_mp, v.max_mp, v.cur_hp))
 }
 
-// --- recipe book -----------------------------------------------------------
-
-/// CT_0 `RequestRecipeBookOpen` + `RecipeManager.requestBookOpen` — send the
-/// recipe window for one craft type. Refused while casting (system message)
-/// or while a transaction request is waiting on this player's answer (literal
-/// message). (The "engaged in manufacturing" guard is moot: crafts finish
-/// inline, so no maker is ever active when this arrives.)
+/// Opens the recipe book. Refused while the player casts or has an open request on the
+/// screen.
 pub(crate) fn request_book_open(world: &mut World, client_id: u32, is_dwarven: bool) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -109,8 +91,7 @@ pub(crate) fn request_book_open(world: &mut World, client_id: u32, is_dwarven: b
         );
         return;
     }
-    // Java `getActiveRequester() != null`: someone's request is on this
-    // player's screen.
+    // Someone's request is on this player's screen.
     if world
         .objects
         .get_component::<crate::model::components::social::PendingRequest>(&oid)
@@ -195,11 +176,7 @@ fn book_ids(world: &World, oid: i32, is_dwarven: bool) -> Vec<i32> {
         .unwrap_or_default()
 }
 
-// --- recipe learning (item handler `Recipes`) ------------------------------
-
-/// Port of `handlers/itemhandlers/Recipes.useItem`: register the recipe the
-/// used item teaches (craft-ability / level / limit / duplicate gates), consume
-/// the item on success.
+/// Learns the recipe of a used item. The item is taken if it works.
 pub(crate) fn learn_recipe(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     let send = |world: &World, msg: i16, params: &[SmParam]| {
         send_to_client(world, client_id, sp::system_message_with(msg, params));
@@ -262,7 +239,6 @@ pub(crate) fn learn_recipe(world: &mut World, client_id: u32, object_id: i32, it
         (limit, len)
     };
 
-    // `hasDwarvenCraft` / `hasCommonCraft`: the create-item skill (level ≥ 1).
     if craft_level < 1 {
         send(
             world,
@@ -329,9 +305,7 @@ pub(crate) fn learn_recipe(world: &mut World, client_id: u32, object_id: i32, it
     );
 }
 
-// --- self-craft ------------------------------------------------------------
-
-/// `RequestRecipeItemMakeInfo` — (re)open the self-craft "make" window.
+/// `RequestRecipeItemMakeInfo`: opens the window to craft for oneself.
 pub(crate) fn handle_make_info(world: &mut World, client_id: u32, id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -347,7 +321,7 @@ pub(crate) fn handle_make_info(world: &mut World, client_id: u32, id: i32) {
     );
 }
 
-/// `RequestRecipeItemMakeSelf` — craft one of the player's own recipes.
+/// `RequestRecipeItemMakeSelf`: the player crafts for themselves.
 pub(crate) fn handle_make_self(world: &mut World, client_id: u32, id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -361,8 +335,6 @@ pub(crate) fn handle_make_self(world: &mut World, client_id: u32, id: i32) {
         );
         return;
     }
-    // Java: refuse while running a store or mid-craft. Crafts finish inline, so
-    // only the store guard is observable here.
     if store_type(world, oid) != 0 {
         crate::game_loop::helpers::send_message(
             world,
@@ -396,8 +368,6 @@ fn is_fighting(world: &World, player: i32) -> bool {
         || (!world.cfg.character.crafting_in_combat
             && crate::game_loop::combat::has_attack_stance(world, player))
 }
-
-// --- manufacture store -----------------------------------------------------
 
 /// Whether the player may open a workshop now. Tells them why not.
 pub(crate) fn may_open_workshop(world: &World, client_id: u32, oid: i32) -> bool {
@@ -465,8 +435,7 @@ fn workshop_mut(world: &mut World, oid: i32) -> &mut components::commerce::Manuf
         .expect("added just above")
 }
 
-/// `RequestRecipeShopMessageSet` — set the store title (Java `setStoreName`,
-/// stored on the player across store types; here on the `ManufactureStore`).
+/// `RequestRecipeShopMessageSet`: sets the title of the workshop.
 pub(crate) fn handle_message_set(world: &mut World, client_id: u32, name: String) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -478,8 +447,8 @@ pub(crate) fn handle_message_set(world: &mut World, client_id: u32, name: String
     workshop_mut(world, oid).title = name;
 }
 
-/// `RequestRecipeShopListSet` — activate the manufacture store with the given
-/// recipe/price lines (each validated against the seller's book).
+/// `RequestRecipeShopListSet`: opens the workshop with the chosen recipes and prices. The
+/// player must know all of them.
 pub(crate) fn handle_list_set(
     world: &mut World,
     client_id: u32,
@@ -514,9 +483,7 @@ pub(crate) fn handle_list_set(
     store.items = lines.iter().map(|l| (l.recipe_id, l.cost)).collect();
     let title = store.title.clone();
     set_store_type(world, oid, STORE_TYPE_MANUFACTURE);
-    // Java `sitDown()`s the manufacturer — a shop owner sits behind their
-    // wares, and `standUp` refuses while the store is open, so they stay put
-    // until they close it.
+    // The owner sits until the workshop closes.
     crate::game_loop::character::sit_stand::sit_down(world, oid);
     crate::game_loop::character::player_info::broadcast_user_info(world, oid);
     broadcast::broadcast_including_self(world, oid, &sp::recipe_shop_msg(oid, &title));
@@ -563,8 +530,7 @@ fn back_to_setup(world: &mut World, client_id: u32, oid: i32) {
     send_manage_list(world, client_id, oid, is_dwarven);
 }
 
-/// CT_0 `RequestRecipeShopManageQuit` — close the manufacture store: store
-/// type NONE, `broadcastUserInfo`, then stand up.
+/// `RequestRecipeShopManageQuit`: closes the workshop.
 pub(crate) fn handle_manage_quit(world: &mut World, client_id: u32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -599,15 +565,8 @@ pub(crate) fn open_sell_list(world: &mut World, client_id: u32, buyer: i32, manu
     );
 }
 
-/// `(curMp as int, maxMp)` — the crafter's MP gauge, as every recipe packet in
-/// this file carries it.
-///
-/// Java reads `getCurrentMp()` / `getMaxMp()` off the *manufacturer*, who is
-/// not always the packet's recipient: a customer browsing a private workshop
-/// sees the shop owner's MP, because that is what limits what can be crafted.
-///
-/// `(0, 0)` when the object has left the world — the packet still goes out, and
-/// an empty gauge is what Java's null-safe path draws.
+/// The current and maximum MP of the crafter. A customer sees the MP of the workshop's
+/// owner, because the owner pays it.
 fn mp_gauge(world: &World, oid: i32) -> (i32, i32) {
     world
         .objects
@@ -656,7 +615,7 @@ fn price_of(world: &World, manufacturer: i32, recipe_id: i32) -> Option<i64> {
         .map(|&(_, price)| price)
 }
 
-/// `RequestRecipeShopMakeItem` — a customer buys a craft from a manufacturer.
+/// `RequestRecipeShopMakeItem`: a customer orders an item in a workshop.
 pub(crate) fn handle_shop_make_item(
     world: &mut World,
     client_id: u32,
@@ -679,7 +638,7 @@ pub(crate) fn handle_shop_make_item(
         );
         return;
     }
-    // `player.isInStoreMode()` — the customer can't be running a store.
+    // A customer cannot have a store open.
     if store_type(world, buyer) != 0 {
         crate::game_loop::helpers::send_message(
             world,
@@ -695,7 +654,6 @@ pub(crate) fn handle_shop_make_item(
         send_sm_bare_to_client(world, client_id, NOT_DURING_A_FIGHT);
         return;
     }
-    // `Util.checkIfInRange(150, player, manufacturer, true)`.
     if !crate::geo::distance::within_3d_collision(world, buyer, manufacturer, 150.0) {
         return;
     }
@@ -718,8 +676,6 @@ pub(crate) fn handle_shop_make_item(
         },
     );
 }
-
-// --- the synchronous RecipeItemMaker --------------------------------------
 
 /// Who makes what for whom. The crafter gives the recipe and the MP, the customer the
 /// materials and the adena. They are the same player when nobody else is involved.
@@ -746,8 +702,7 @@ fn do_craft(world: &mut World, order: CraftOrder) {
     let CraftOrder {
         crafter, customer, ..
     } = order;
-    // The crafter must actually hold this recipe; a request for a recipe not
-    // in the book punishes the requester (Java `RecipeManager`).
+    // The crafter must have the recipe. If not, the request is forged.
     if !world
         .objects
         .get_component::<components::commerce::RecipeBook>(&crafter)
@@ -775,10 +730,7 @@ fn do_craft(world: &mut World, order: CraftOrder) {
 
     // --- all checks passed ---
 
-    // `Config.ALT_GAME_CREATION`: the staged multi-pass craft takes over —
-    // materials are "equipped" in per-pass grabs with the create-skill
-    // animation and gauge, stat use is paid per pass, and the settle runs
-    // when the last grab lands (Java `RecipeItemMaker.run`).
+    // The craft runs in steps.
     if world.cfg.character.alt_game_creation {
         staged_start(world, order, &recipe);
         return;
@@ -876,31 +828,24 @@ fn missing_material(world: &World, customer: i32, recipe: &RecipeList) -> Option
     })
 }
 
-/// One player's staged craft in flight (Java `RecipeItemMaker` under
-/// `_activeMakers`). Component on the **crafter**; its presence IS Java's
-/// `isCrafting()` — which is what the logout gate observes.
+/// A craft that is still running. Only used with `AltGameCreation`.
 #[derive(bevy_ecs::component::Component, Debug, Clone)]
 pub struct ActiveCraft {
     order: CraftOrder,
-    /// The material units still to "equip", as `(item_id, remaining)` — Java's
-    /// `TempItem` list.
+    /// The materials that still have to be taken, as `(item_id, count)`.
     pub remaining: Vec<(i32, i64)>,
-    /// `_creationPasses` — per-pass stat use divides by this.
+    /// In how many steps the craft is done.
     pub passes: i32,
-    /// `_itemGrab` — units consumed per pass (skill level × GIM).
+    /// How many materials are taken in each step.
     pub item_grab: i64,
     /// The last pass delay in ms (`_delay`), reused by the finish gauge.
     pub delay_ms: i32,
 }
 
-/// Java `RecipeItemMaker`'s ALT branch of the constructor + `_activeMakers`
-/// registration: compute the grab size and pass count, park the session on
-/// the crafter, and schedule the first pass (Java `ThreadPool.schedule(maker,
-/// 100)`).
+/// Starts a craft in steps: computes the number of steps and schedules the first one.
 fn staged_start(world: &mut World, order: CraftOrder, recipe: &RecipeList) {
     let crafter = order.crafter;
-    // Java refuses a second craft while one runs (`_activeMakers.containsKey`
-    // → "You are busy creating").
+    // Only one craft at a time.
     if world.objects.has_component::<ActiveCraft>(&crafter) {
         send_to_client(
             world,
@@ -936,23 +881,21 @@ fn staged_start(world: &mut World, order: CraftOrder, recipe: &RecipeList) {
     );
 }
 
-/// One staged pass (Java `RecipeItemMaker.run`'s ALT arm): pay the per-pass
-/// stat use (waiting on the gauge when HP/MP are short), grab up to
-/// `item_grab` material units with the "equipped" message, and either animate
-/// into the next pass or glide the gauge into the finish.
+/// One step of a craft: takes its share of HP or MP and a part of the materials, then
+/// schedules the next step or the end. A crafter who is too low on HP or MP waits.
 pub(crate) fn handle_craft_pass(world: &mut World, crafter: i32) {
     let Some(session) = world
         .objects
         .get_component::<ActiveCraft>(&crafter)
         .cloned()
     else {
-        return; // aborted (Java's "Item creation aborted" fires on the abort itself)
+        return;
     };
     let Some(recipe) = world.data.recipes.get(session.order.recipe_id).cloned() else {
         world.objects.remove_component::<ActiveCraft>(&crafter);
         return;
     };
-    // `calculateStatUse(isWait = true, isReduce = true)` — per-pass share.
+    // The part of the HP or MP for this step.
     let (mp_share, hp_share) = (
         f64::from(recipe.mp_use) / f64::from(session.passes),
         f64::from(recipe.hp_use) / f64::from(session.passes),
@@ -962,8 +905,7 @@ pub(crate) fn handle_craft_pass(world: &mut World, crafter: i32) {
         return;
     };
     if (recipe.mp_use > 0 && cur_mp < mp_share) || (recipe.hp_use > 0 && cur_hp <= hp_share) {
-        // Short on HP/MP: rest — gauge + retry after the same delay, nothing
-        // consumed (Java's isWait branch).
+        // Too low on HP or MP: try again later without taking anything.
         send_to_player(
             world,
             crafter,
@@ -1010,7 +952,7 @@ pub(crate) fn handle_craft_pass(world: &mut World, crafter: i32) {
         }
     }
 
-    // Delay = speed × the create skill's reuse (Java `getReuseTime(_skill)`).
+    // The delay also depends on the reuse time of the skill.
     let skill_id = if recipe.is_dwarven {
         SKILL_CREATE_DWARVEN
     } else {
@@ -1047,8 +989,7 @@ pub(crate) fn handle_craft_pass(world: &mut World, crafter: i32) {
             },
         );
     } else {
-        // Last grab: gauge out, then settle (Java sleeps `_delay` and calls
-        // `finishCrafting`).
+        // All materials are taken. The craft ends after one more delay.
         send_to_player(world, crafter, sp::setup_gauge(crafter, 0, delay_ms));
         world.scheduler.schedule(
             world.tick + 1 + crate::scheduler::ms_to_ticks(delay_ms),
@@ -1059,9 +1000,8 @@ pub(crate) fn handle_craft_pass(world: &mut World, crafter: i32) {
     }
 }
 
-/// The staged finish: drop the session and run the shared settle. Stat use
-/// was already paid per pass, so this is fee → materials → roll → reward —
-/// and on success the ALT XP/SP award (Java `rewardPlayer`'s alt tail).
+/// The end of a craft in steps. HP and MP are paid already. A success gives experience and
+/// SP.
 pub(crate) fn handle_craft_finish(world: &mut World, crafter: i32) {
     let Some(session) = world
         .objects
@@ -1074,8 +1014,7 @@ pub(crate) fn handle_craft_finish(world: &mut World, crafter: i32) {
     let Some(recipe) = world.data.recipes.get(session.order.recipe_id).cloned() else {
         return;
     };
-    // Re-verify the materials are still there (Java's `listItems(true)` after
-    // the passes — "handle possible cheaters here").
+    // The player may have moved the materials away in the meantime.
     let order = session.order;
     let is_adena_gone = order.is_paid() && inventory::adena(world, order.customer) < order.price;
     if is_adena_gone || missing_material(world, order.customer, &recipe).is_some() {
@@ -1084,16 +1023,13 @@ pub(crate) fn handle_craft_finish(world: &mut World, crafter: i32) {
     settle_and_reward(world, order, &recipe);
 }
 
-/// Java `Player.isCrafting()` — a staged craft is in flight. The logout gate
-/// reads this; the inline mode never exposes it (the craft finishes within
-/// its own packet).
+/// Whether the player is in the middle of a craft in steps. Such a player cannot log out.
 pub(crate) fn is_crafting(world: &World, player_oid: i32) -> bool {
     world.objects.has_component::<ActiveCraft>(&player_oid)
 }
 
-/// The shared settle (Java `finishCrafting` minus the stat use, which each
-/// mode pays its own way): fee, materials, the success roll, reward or
-/// failure messages, make-info + inventory refresh.
+/// Finishes a craft: takes the fee and the materials, rolls for success and gives the item.
+/// The caller has already taken HP and MP.
 fn settle_and_reward(world: &mut World, order: CraftOrder, recipe: &RecipeList) {
     let CraftOrder {
         crafter,
@@ -1105,7 +1041,6 @@ fn settle_and_reward(world: &mut World, order: CraftOrder, recipe: &RecipeList) 
     let sm_customer = |world: &World, msg: i16, params: &[SmParam]| {
         send_to_client(world, customer_client, sp::system_message_with(msg, params));
     };
-    // Pay the manufacture fee (customer → crafter).
     if order.is_paid() {
         if let Some(inv) = world.objects.get_component_mut::<Inventory>(&customer) {
             inv.remove_item(ADENA_ID, price);
@@ -1133,7 +1068,6 @@ fn settle_and_reward(world: &mut World, order: CraftOrder, recipe: &RecipeList) 
         }
     }
 
-    // Roll success (`Rnd.get(100) < successRate`, `CRAFT_RATE` = 0 here).
     let success = world.roll(100) < recipe.success_rate;
     if success {
         reward(world, crafter, customer, customer_client, recipe, price);
@@ -1178,8 +1112,7 @@ fn settle_and_reward(world: &mut World, order: CraftOrder, recipe: &RecipeList) 
     show_craft_status(world, &order, recipe.is_dwarven, status);
 }
 
-/// `rewardPlayer` (`!ALT_GAME_CREATION` slice — no XP/SP): produce the item,
-/// rolling the masterwork rare when the recipe has one.
+/// Creates the item, or by chance its rare version if the recipe has one.
 fn reward(
     world: &mut World,
     crafter: i32,
@@ -1190,8 +1123,7 @@ fn reward(
 ) {
     let mut item_id = recipe.item_id;
     let mut count = recipe.count;
-    // Masterwork: `(rareProdId != -1) && (rareProdId == itemId || CRAFT_MASTERWORK)`
-    // then `Rnd.get(100) <= rarity`.
+    // The recipe's rare item. Interlude has none, so this never happens.
     if let Some(rare) = recipe.rare
         && (rare.item_id == item_id || world.cfg.character.craft_masterwork)
         && world.roll(100) <= rare.rarity
@@ -1232,9 +1164,6 @@ fn reward(
             crate::game_loop::death::add_exp_and_sp(world, crafter, exp, sp);
         }
     }
-    // `Stat.CRAFTING_CRITICAL` (double output) is not modelled. Not a
-    // deferral: nothing in `dist/game/data/stats` grants the stat, so the roll
-    // would always be against zero.
 
     // Cross-player profit/receipt messages (manufacture only).
     if crafter != customer {
@@ -1314,8 +1243,6 @@ fn reward(
     }
 }
 
-// --- helpers ---------------------------------------------------------------
-
 /// Updates the customer's craft window.
 fn show_craft_status(world: &World, order: &CraftOrder, is_dwarven: bool, status: CraftStatus) {
     let (cur_mp, max_mp) = mp_gauge(world, order.crafter);
@@ -1333,7 +1260,6 @@ fn show_craft_status(world: &World, order: &CraftOrder, is_dwarven: bool, status
     send_to_client(world, order.customer_client, packet);
 }
 
-/// The crafter's `StatusUpdate(CUR_MP/CUR_HP)` after a craft consumed vitals.
 fn send_crafter_mp(world: &World, crafter: i32) {
     let Some(v) = world
         .objects
@@ -1368,7 +1294,7 @@ fn store_items_of_kind(world: &World, oid: i32, is_dwarven: bool) -> Vec<(i32, i
     items
 }
 
-/// The seller's full active manufacture list (buyer view — no book-side filter).
+/// Everything the workshop offers.
 fn current_store_items(world: &World, oid: i32) -> Vec<(i32, i64)> {
     world
         .objects
@@ -1382,21 +1308,13 @@ pub(crate) fn is_manufacture_owner(world: &World, oid: i32) -> bool {
     store_type(world, oid) == STORE_TYPE_MANUFACTURE
 }
 
-/// `RequestRecipeShopManagePrev` (0xC0) — the "back" button in a manufacture
-/// store's browse window, which re-opens the seller's list.
-///
-/// Java reads the *target*, not a packet field, and requires it to be a
-/// player; a dead or untargeted requester gets `ActionFailed`. Note it does
-/// **not** re-check that the target is actually running a store — Java hands
-/// `RecipeShopSellList` a player whose manufacture list may be empty, and
-/// [`open_sell_list`]'s own `store_type` guard is what makes that a no-op
-/// here rather than an empty window.
+/// `RequestRecipeShopManagePrev` (0xC0): the "back" button in a workshop. It shows the list
+/// of the targeted player again.
 pub(crate) fn handle_request_recipe_shop_manage_prev(world: &mut World, client_id: u32) {
     let Some(player) = world.player_oid(client_id) else {
         return;
     };
     let target = crate::game_loop::combat::target::current(world, player);
-    // `isAlikeDead() || getTarget() == null || !getTarget().isPlayer()`.
     let target = target.filter(|t| world.objects.has_component::<crate::model::Player>(t));
     let Some(manufacturer) = target.filter(|_| !is_dead(world, player)) else {
         crate::game_loop::helpers::send_action_failed(world, client_id);

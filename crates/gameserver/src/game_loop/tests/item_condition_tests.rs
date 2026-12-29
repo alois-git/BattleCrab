@@ -16,8 +16,7 @@ const PLAYER: i32 = 3001;
 const ITEM: i32 = 8100;
 const ITEM_OID: i32 = 9500;
 
-/// A one-block gated item. `msg_id` is the block's own refusal line, exactly as
-/// the datapack spells it.
+/// An item with one condition. `msg_id` is the message shown when the condition refuses.
 fn gated_item(world: &mut World, item_id: i32, body_part: i32, node: Cond, msg_id: i16) {
     world.data.item_data.insert_for_test(ItemTemplate {
         item_id,
@@ -67,8 +66,6 @@ fn set_player(world: &mut World, f: impl FnOnce(&mut Player)) {
     f(world.objects.get_component_mut::<Player>(&PLAYER).unwrap());
 }
 
-/// The gate itself: a race-locked item is not worn, and the refusal is the
-/// **block's own** message id rather than a generic one.
 #[test]
 fn a_race_gated_item_is_refused_with_the_blocks_own_message() {
     let (mut world, mut rx, _db) = world_with_gated_item(Cond::Race(vec![Race::Orc]), 1518);
@@ -88,9 +85,8 @@ fn a_race_gated_item_is_refused_with_the_blocks_own_message() {
     assert!(is_equipped(&world, ITEM_OID));
 }
 
-/// Java gates on `!item.isEquipped()`: the check stops an item going **on**,
-/// never coming off. Without that leg a player whose state changed while
-/// wearing something would be locked into it.
+/// The condition only stops a player from putting an item on. Otherwise a worn item could
+/// never be taken off.
 #[test]
 fn taking_a_gated_item_off_is_never_refused() {
     let (mut world, mut rx, _db) = world_with_gated_item(Cond::Level(80), 1518);
@@ -129,9 +125,7 @@ fn an_and_block_needs_every_leaf() {
     assert!(is_equipped(&world, ITEM_OID));
 }
 
-/// `ConditionPlayerPkCount` is an inclusive **maximum** (`getPkKills() <=
-/// value`) — read as a minimum it would gate the 16 items that use it exactly
-/// backwards.
+/// The value is the highest number of PK kills allowed.
 #[test]
 fn pk_count_is_a_maximum_not_a_minimum() {
     let (mut world, _rx, _db) = world_with_gated_item(Cond::PkCount(0), 1685);
@@ -144,9 +138,7 @@ fn pk_count_is_a_maximum_not_a_minimum() {
     assert!(!is_equipped(&world, ITEM_OID), "one kill is one too many");
 }
 
-/// A clan leader satisfies **any** `pledgeClass`, and `-1` means leaders only —
-/// the two special cases in `ConditionPlayerPledgeClass`, either of which a
-/// plain `>=` would get wrong.
+/// A clan leader meets every `pledgeClass`, and -1 allows only leaders.
 #[test]
 fn a_clan_leader_passes_any_pledge_class_and_minus_one_means_leaders_only() {
     let (mut world, _rx, _db) = world_with_gated_item(Cond::PledgeClass(8), 1518);
@@ -208,18 +200,14 @@ fn a_noble_without_a_clan_wears_what_asks_for_his_rank() {
     assert!(!is_equipped(&world, ITEM_OID));
 }
 
-/// `GMItemRestriction` is **True** on this dist, which is what makes the
-/// override inert here — the whole reason the key had nothing to gate before
-/// the conditions landed.
+/// With `GMItemRestriction` on, a GM must meet the conditions of an item like any player.
 #[test]
 fn the_gm_override_is_switched_off_by_gm_item_restriction() {
     let (mut world, _rx, _db) = world_with_gated_item(Cond::Race(vec![Race::Orc]), 1518);
     set_player(&mut world, |p| {
         p.cond_overrides = 1u64 << crate::game_loop::admin::ITEM_CONDITIONS_ORDINAL;
     });
-    // The shipped `General.ini` sets `GMItemRestriction = True`; the test
-    // world builds a default config, so the dist value is set here rather
-    // than assumed.
+    // The setting is on in the real `General.ini`, but not in the test world.
     world.cfg.general.gm_item_restriction = true;
     items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
     assert!(
@@ -309,8 +297,7 @@ fn an_event_restricted_item_is_refused_while_on_an_event() {
     assert!(has_system_message(&drain(&mut rx), sm_ids::S1_2));
 }
 
-/// The other half of the gate: what is already worn is re-judged when the
-/// state behind the condition moves, and comes off with Java's per-item line.
+/// Worn items are checked again when the player changes, and come off with a message.
 #[test]
 fn check_item_restriction_strips_what_stopped_qualifying() {
     let (mut world, mut rx, _db) = world_with_gated_item(Cond::PkCount(0), 1685);
@@ -355,9 +342,7 @@ fn a_stripped_enchanted_item_gets_the_enchant_wording() {
     assert!(!has_system_message(&pkts, sm_ids::S1_HAS_BEEN_DISARMED));
 }
 
-/// Java `return`s out of the whole sweep when a **cloak** comes off, and says
-/// so with the armour-set line. Reproduced deliberately: the message is the
-/// one `cloakStatus` exists for.
+/// When a cloak comes off, the check stops and leaves the other items alone.
 #[test]
 fn a_failing_cloak_ends_the_sweep_with_its_own_message() {
     let (mut world, mut rx, _db) = world_with_gated_item(Cond::PkCount(0), 1685);
@@ -375,7 +360,7 @@ fn a_failing_cloak_ends_the_sweep_with_its_own_message() {
     items::check_item_restriction(&mut world, PLAYER);
     let pkts = drain(&mut rx);
     assert!(!is_equipped(&world, ITEM_OID + 2));
-    // The Interlude client has no cloak line: the port sends it as text.
+    // The client has no message for cloaks, so it is sent as text.
     assert!(
         pkts.iter()
             .filter_map(|p| sysmsg_text(p))
@@ -386,18 +371,6 @@ fn a_failing_cloak_ends_the_sweep_with_its_own_message() {
     assert!(
         !has_system_message(&pkts, sm_ids::S1_HAS_BEEN_DISARMED),
         "the cloak arm returns instead of falling through to the generic line"
-    );
-}
-
-/// `cloakStatus` is `PlayerStat._cloakSlot`, whose setter has no caller in the
-/// Java tree — so the 49 items gated on it are unwearable on both sides.
-#[test]
-fn the_cloak_status_gate_is_closed_for_everyone() {
-    let (mut world, _rx, _db) = world_with_gated_item(Cond::CloakStatus(true), 2453);
-    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
-    assert!(
-        !is_equipped(&world, ITEM_OID),
-        "nothing sets the cloak slot, in Java either"
     );
 }
 
@@ -415,25 +388,7 @@ fn the_castle_gate_reads_the_clans_castle() {
     assert!(is_equipped(&world, ITEM_OID));
 }
 
-/// `instanceId` matches the instance **template** id, not the runtime id the
-/// player's component carries.
-#[test]
-fn the_instance_gate_matches_the_template_id() {
-    let (mut world, _rx, _db) = world_with_gated_item(Cond::InstanceId(vec![43, 44]), 1518);
-    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
-    assert!(!is_equipped(&world, ITEM_OID), "not in an instance");
-
-    let instance_id = world.instances.create(44);
-    world.objects.add_components(
-        &PLAYER,
-        crate::model::components::space::InstanceId(instance_id),
-    );
-    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
-    assert!(is_equipped(&world, ITEM_OID), "inside template 44");
-}
-
-/// `categoryType` resolves against `CategoryData.xml` with the wearer's id —
-/// a player's **class** id.
+/// For a player the category contains class ids.
 #[test]
 fn the_category_gate_reads_the_players_class_id() {
     let (mut world, _rx, _db) =

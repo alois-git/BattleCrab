@@ -1,5 +1,4 @@
-//! Dreaming of the Skies (295) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00295_DreamingOfTheSkies/Q00295_DreamingOfTheSkies.java`.
+//! Quest 295: Dreaming of the Skies.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -50,7 +49,11 @@ impl QuestScript for Q00295DreamingOfTheSkies {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        if ctx.has_qs() && event == "30536-03.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
+        if ctx.has_qs()
+            && event == "30536-03.htm"
+            && ctx.is_created()
+            && ctx.player_level() >= MIN_LEVEL
+        {
             ctx.start_quest();
         }
         Some(event.to_string())
@@ -61,7 +64,12 @@ impl QuestScript for Q00295DreamingOfTheSkies {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30536-01.htm" } else { "30536-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30536-01.htm"
+                } else {
+                    "30536-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 if ctx.is_cond(1) {

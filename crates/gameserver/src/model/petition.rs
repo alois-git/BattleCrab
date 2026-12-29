@@ -1,25 +1,12 @@
-//! Petition runtime state (G31) — the World-side counterpart of Java's
-//! `model/Petition` + `instancemanager/PetitionManager`. Petitions are entirely
-//! **in-memory** (only the post-consultation feedback persists, to
-//! `petition_feedback`), so this is pure runtime state that dies with a restart,
-//! matching Java.
-//!
-//! The manager here holds only state and queries; the packet orchestration
-//! (notify petitioner/responder/GMs, the HTML list) lives in
-//! `game_loop::moderation::petition`, because this port's managers can't reach the client
-//! sessions.
+//! Petitions from players to the GMs. They exist only in memory and are lost at a restart.
+//! Only the feedback is saved, in `petition_feedback`. The messages are sent by
+//! `game_loop::moderation::petition`.
 
 use std::collections::HashMap;
 
 use enum_ordinalize::Ordinalize;
 
-/// The petition category the client picks (Java `PetitionType`, 1-indexed on the
-/// wire). Kept for the GM list display; behaviour doesn't branch on it.
-///
-/// `Ordinalize` derives the lookup from the declaration (see `enums::Race`);
-/// the `- 1` that turns the wire value into the ordinal stays in
-/// [`from_wire`](Self::from_wire), which is the only place the off-by-one
-/// belongs.
+/// The subject the player chose. It is only displayed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Ordinalize)]
 #[repr(i32)]
 #[ordinalize(from_ordinal(const fn from_ordinal, doc = "`values()[ordinal]` — note the wire value is this **plus one**."))]
@@ -36,12 +23,12 @@ pub enum PetitionType {
 }
 
 impl PetitionType {
-    /// Java `PetitionType.values()[type - 1]` — the wire value is 1-indexed.
+    /// The client counts from 1.
     pub fn from_wire(type_id: i32) -> Option<Self> {
         Self::from_ordinal(type_id.checked_sub(1)?)
     }
 
-    /// Java `Petition.getTypeAsString` (enum name with `_`→space).
+    /// The name shown in the list of the GMs.
     pub fn as_label(self) -> &'static str {
         match self {
             PetitionType::Immobility => "IMMOBILITY",
@@ -57,8 +44,7 @@ impl PetitionType {
     }
 }
 
-/// A petition's lifecycle (Java `PetitionState`). The end-states differ only in
-/// which notices go out; `Pending` and `InProcess` are the two live states.
+/// Where a petition stands. `Pending` and `InProcess` are open, all others are closed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PetitionState {
     Pending,
@@ -70,9 +56,7 @@ pub enum PetitionState {
     InProcess,
 }
 
-/// One petition (Java `model.Petition`). Object ids and names are cached
-/// (rather than live refs) so a notice can still address a petitioner/responder
-/// who logged out mid-consultation.
+/// A petition. It keeps the names, so they are known even after a logout.
 pub struct Petition {
     pub id: i32,
     pub ptype: PetitionType,
@@ -83,9 +67,8 @@ pub struct Petition {
     pub responder: Option<i32>,
     pub responder_name: Option<String>,
     pub submit_time: i64,
-    /// The consultation transcript — serialized `CreatureSay` packets, replayed
-    /// to a petitioner who reconnects mid-consultation (Java
-    /// `checkPetitionMessages`).
+    /// The chat of the consultation as finished packets. It is sent again to a player who
+    /// logs back in.
     pub log: Vec<Vec<u8>>,
 }
 
@@ -96,8 +79,7 @@ impl Petition {
     }
 }
 
-/// The petition registry (Java `PetitionManager`): pending + completed queues
-/// and the id allocator. Pure state — the game loop drives the notices.
+/// All open and closed petitions.
 #[derive(Default)]
 pub struct PetitionManager {
     pub pending: HashMap<i32, Petition>,
@@ -107,13 +89,11 @@ pub struct PetitionManager {
 
 impl PetitionManager {
     fn alloc_id(&mut self) -> i32 {
-        // Java draws from the global IdManager; a private counter is enough here
-        // since petitions never touch the object store or persist.
         self.next_id += 1;
         self.next_id
     }
 
-    /// Java `submitPetition`: register a new pending petition, return its id.
+    /// Adds a petition and returns its id.
     pub fn submit(
         &mut self,
         petitioner: i32,
@@ -140,8 +120,7 @@ impl PetitionManager {
         id
     }
 
-    /// Java `getPlayerTotalPetitionCount`: pending + completed petitions this
-    /// player has filed (the per-day cap counts both).
+    /// Counts open and closed petitions. The daily limit applies to both.
     pub fn player_total_petition_count(&self, petitioner: i32) -> usize {
         self.pending
             .values()
@@ -150,8 +129,6 @@ impl PetitionManager {
             .count()
     }
 
-    /// Java `isPlayerPetitionPending`: the player has a pending (not-yet-ended)
-    /// petition.
     pub fn is_player_petition_pending(&self, petitioner: i32) -> bool {
         self.pending.values().any(|p| p.petitioner == petitioner)
     }
@@ -164,8 +141,7 @@ impl PetitionManager {
             .map(|p| p.id)
     }
 
-    /// Java `isPlayerInConsultation`: the player is a participant in an
-    /// IN_PROCESS petition.
+    /// Whether the player takes part in a running consultation.
     pub fn is_player_in_consultation(&self, object_id: i32) -> bool {
         self.pending
             .values()
@@ -180,8 +156,8 @@ impl PetitionManager {
             .map(|p| p.id)
     }
 
-    /// The pending petition this player participates in, as `(id, is_petitioner)`
-    /// — `false` means they are the responding GM.
+    /// The open petition this player takes part in, as `(id, is_petitioner)`. `false` means
+    /// that the player is the GM who answers.
     pub fn participation_of(&self, object_id: i32) -> Option<(i32, bool)> {
         self.pending.values().find_map(|p| {
             if p.petitioner == object_id {
@@ -194,7 +170,6 @@ impl PetitionManager {
         })
     }
 
-    /// Java `isPetitionInProcess()`: any petition currently under consultation.
     pub fn any_in_process(&self) -> bool {
         self.pending
             .values()
@@ -216,9 +191,6 @@ impl PetitionManager {
 mod tests {
     use super::*;
 
-    /// Java reads the category with `values()[type - 1]`, so the wire value is
-    /// the ordinal *plus one*. Pinned here because getting the off-by-one wrong
-    /// mislabels every petition in the GM list by exactly one category.
     #[test]
     fn petition_type_wire_values_are_one_indexed() {
         let expected = [
@@ -235,8 +207,6 @@ mod tests {
         for (kind, wire) in expected {
             assert_eq!(PetitionType::from_wire(wire), Some(kind), "{kind:?}");
         }
-        // 0 is Java's `values()[-1]` — an ArrayIndexOutOfBounds there, `None`
-        // here — and the subtraction must not wrap at `i32::MIN`.
         for wire in [i32::MIN, -1, 0, 10, i32::MAX] {
             assert_eq!(PetitionType::from_wire(wire), None, "{wire}");
         }

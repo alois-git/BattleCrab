@@ -1,6 +1,4 @@
-//! Community board (G30) — synthetic-world tests over the real dist htmls and
-//! config. The board button (`_bbshome`), the offline gate, and the heal /
-//! teleport actions are driven end-to-end through `handle_parse_command`.
+//! The community board, tested with the real html files and settings.
 
 use super::*;
 use crate::game_loop::character::inventory;
@@ -12,14 +10,12 @@ use crate::model::components::stats::Vitals;
 
 const DIST: &str = crate::data::DIST_GAME;
 
-/// Point the world at the real dist htmls and load the real community-board
-/// config (custom board, buff/teleport whitelists).
 fn enable_board(world: &mut World) {
     let general = commons::config::PropertiesParser::load(format!("{DIST}config/General.ini"));
     let cb =
         commons::config::PropertiesParser::load(format!("{DIST}config/Custom/CommunityBoard.ini"));
     let mut c = CommunityBoardConfig::from_parsers(&general, &cb);
-    // CT_0 ships the custom board off; these tests drive it.
+    // The custom board is off by default.
     c.custom_enabled = true;
     world.cfg.community_board = c;
     world.data.root = DIST.to_string();
@@ -148,7 +144,7 @@ fn teleport_action_moves_player_and_hides_board() {
     let mut rx = ingame_player(&mut world, 1, 7004, 0, 0, 0);
     drain(&mut rx);
 
-    // A destination from CT_0's `CommunityTeleportList`.
+    // One of the destinations in `CommunityTeleportList`.
     let key = "Giran";
     assert!(
         world
@@ -174,7 +170,7 @@ fn teleport_action_moves_player_and_hides_board() {
         "the board is hidden (ShowBoard show=0) around the teleport"
     );
 
-    // Java `disableAllSkills()` + `ThreadPool.schedule(enableAllSkills, 3000)`.
+    // All skills are disabled for 3 seconds.
     assert!(
         world
             .objects
@@ -198,9 +194,8 @@ fn give_test_item(world: &mut World, player: i32, item_id: i32, count: i64) {
         .add_item(&data.item_data, 8_200_000 + item_id, item_id, count);
 }
 
-/// `_bbsdelevel` (config-off on this dist; flipped on here): funds first,
-/// then the level-1 floor, then the charge and the one-level drop with a full
-/// top-up.
+/// `_bbsdelevel` is off by default. It checks the adena first and then the level, takes the
+/// fee, removes one level and restores HP, MP and CP.
 #[test]
 fn delevel_action_drops_one_level_for_a_fee() {
     let (mut world, ..) = test_world();
@@ -263,9 +258,9 @@ fn teleport_to_unlisted_destination_is_refused() {
 fn premium_buy_grants_status_and_serves_thankyou() {
     let (mut world, _tx, _rx, _l) = test_world();
     enable_board(&mut world);
-    // `EnablePremiumSystem` is False in CT_0 (and in `PremiumConfig::default`).
+    // `EnablePremiumSystem` is off by default.
     world.cfg.premium.enabled = true;
-    // CT_0 ships `CommunityPremiumSystem = False`.
+    // `CommunityPremiumSystem` is off by default.
     world.cfg.community_board.community_premium_system = true;
     world.cfg.community_board.premium_price_per_day = 0; // free — isolate the grant path
     let mut rx = ingame_player(&mut world, 1, 7101, 0, 0, 0);
@@ -294,7 +289,7 @@ fn premium_buy_grants_status_and_serves_thankyou() {
 fn premium_buy_refused_without_currency() {
     let (mut world, ..) = test_world();
     enable_board(&mut world);
-    // dist price 1,000,000/day; the fresh test player cannot pay.
+    // A day costs 1,000,000 adena, which the new player does not have.
     let mut rx = ingame_player(&mut world, 1, 7102, 0, 0, 0);
     drain(&mut rx);
 
@@ -317,172 +312,6 @@ fn premium_buy_rejects_out_of_range_days() {
     assert!(
         world.premium.is_empty(),
         "an out-of-range day count is refused"
-    );
-}
-
-#[test]
-fn scheme_create_from_active_buffs_persists() {
-    let (mut world, _tx, mut db_rx, _l) = test_world();
-    enable_board(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 7110, 0, 0, 0);
-    give_flag_buff(&mut world, 7110, 1204, 0); // Wind Walk — on the dist whitelist
-    drain(&mut rx);
-    let _ = drain_db(&mut db_rx);
-
-    handle_parse_command(
-        &mut world,
-        1,
-        "_bbs_buff_scheme_create Windy buffer/schemes.html",
-    );
-
-    let schemes = world.buffer_schemes.get(&7110).expect("scheme registered");
-    assert_eq!(schemes.len(), 1);
-    assert_eq!(schemes[0].0, "Windy", "scheme stored under its name");
-    assert_eq!(
-        schemes[0].1,
-        vec![1204],
-        "the active whitelisted buff was captured"
-    );
-    let cmds = drain_db(&mut db_rx);
-    assert!(
-        cmds.iter().any(|c| matches!(
-            c,
-            db::DbCommand::StoreBufferScheme { object_id, scheme_name, .. }
-                if *object_id == 7110 && scheme_name == "Windy"
-        )),
-        "the scheme is written through to buffer_schemes"
-    );
-}
-
-#[test]
-#[ignore = "pure-interlude: CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html"]
-fn scheme_create_without_buffs_shows_error() {
-    let (mut world, ..) = test_world();
-    enable_board(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 7111, 0, 0, 0);
-    drain(&mut rx);
-
-    handle_parse_command(
-        &mut world,
-        1,
-        "_bbs_buff_scheme_create Empty buffer/schemes.html",
-    );
-    assert!(
-        world.buffer_schemes.get(&7111).is_none_or(|s| s.is_empty()),
-        "no scheme created without active buffs"
-    );
-    let pkts = drain(&mut rx);
-    let content = pkts
-        .iter()
-        .find(|p| p[0] == server_packets::opcodes::SHOW_BOARD)
-        .map(|p| cb_content(p))
-        .unwrap_or_default();
-    assert!(
-        content.contains("You don't have any buffs applied."),
-        "the error banner is rendered"
-    );
-}
-
-#[test]
-fn scheme_delete_removes_it() {
-    let (mut world, _tx, mut db_rx, _l) = test_world();
-    enable_board(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 7112, 0, 0, 0);
-    give_flag_buff(&mut world, 7112, 1204, 0);
-    handle_parse_command(
-        &mut world,
-        1,
-        "_bbs_buff_scheme_create Gone buffer/schemes.html",
-    );
-    assert_eq!(world.buffer_schemes.get(&7112).unwrap().len(), 1);
-    let _ = drain_db(&mut db_rx);
-    drain(&mut rx);
-
-    handle_parse_command(
-        &mut world,
-        1,
-        "_bbs_buff_scheme_delete Gone buffer/schemes.html",
-    );
-    assert!(
-        world.buffer_schemes.get(&7112).unwrap().is_empty(),
-        "scheme removed"
-    );
-    let cmds = drain_db(&mut db_rx);
-    assert!(
-        cmds.iter().any(|c| matches!(
-            c,
-            db::DbCommand::DeleteBufferScheme { scheme_name, .. } if scheme_name == "Gone"
-        )),
-        "the delete is written through"
-    );
-}
-
-#[test]
-#[ignore = "pure-interlude: CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html"]
-fn scheme_execute_pet_without_pet_errors() {
-    let (mut world, ..) = test_world();
-    enable_board(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 7113, 0, 0, 0);
-    give_flag_buff(&mut world, 7113, 1204, 0);
-    handle_parse_command(
-        &mut world,
-        1,
-        "_bbs_buff_scheme_create Petless buffer/schemes.html",
-    );
-    drain(&mut rx);
-
-    handle_parse_command(
-        &mut world,
-        1,
-        "_bbs_buff_scheme_execute Petless buffer/schemes.html pet",
-    );
-    let pkts = drain(&mut rx);
-    let content = pkts
-        .iter()
-        .find(|p| p[0] == server_packets::opcodes::SHOW_BOARD)
-        .map(|p| cb_content(p))
-        .unwrap_or_default();
-    assert!(
-        content.contains("You don't have a pet."),
-        "the pet execute reports no pet"
-    );
-}
-
-#[test]
-#[ignore = "pure-interlude: CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html"]
-fn scheme_create_enforces_max_schemes() {
-    let (mut world, ..) = test_world();
-    enable_board(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 7114, 0, 0, 0);
-    give_flag_buff(&mut world, 7114, 1204, 0);
-    for i in 0..5 {
-        handle_parse_command(
-            &mut world,
-            1,
-            &format!("_bbs_buff_scheme_create S{i} buffer/schemes.html"),
-        );
-    }
-    assert_eq!(
-        world.buffer_schemes.get(&7114).unwrap().len(),
-        5,
-        "five schemes created"
-    );
-    drain(&mut rx);
-
-    handle_parse_command(
-        &mut world,
-        1,
-        "_bbs_buff_scheme_create S6 buffer/schemes.html",
-    );
-    assert_eq!(
-        world.buffer_schemes.get(&7114).unwrap().len(),
-        5,
-        "the sixth is rejected at the cap"
-    );
-    let content = filter_show_board_html(&mut rx);
-    assert!(
-        content.contains("Maximum schemes amount is already reached."),
-        "the cap error is shown"
     );
 }
 
@@ -529,7 +358,7 @@ fn add_favorite_from_home_persists_and_renders() {
     let (mut world, _tx, mut db_rx, _l) = test_world();
     enable_board(&mut world);
     let mut rx = ingame_player(&mut world, 1, 7202, 0, 0, 0);
-    // Opening the board home queues the "Home" bypass (Java `addBypass`).
+    // Opening the home page remembers it as the page that can be added to the favourites.
     handle_parse_command(&mut world, 1, "_bbshome");
     drain(&mut rx);
     let _ = drain_db(&mut db_rx);
@@ -565,7 +394,7 @@ fn add_favorite_without_queued_bypass_is_noop() {
     let mut rx = ingame_player(&mut world, 1, 7203, 0, 0, 0);
     drain(&mut rx);
 
-    // No `_bbshome` first → nothing queued, nothing added (Java logs & returns).
+    // Without an open page there is nothing to add.
     handle_parse_command(&mut world, 1, "bbs_add_fav");
     assert!(
         world.bbs_favorites.get(&7203).is_none_or(|f| f.is_empty()),
@@ -647,9 +476,7 @@ fn multisell_choose_exchanges_adena_for_the_product() {
     load_real_multisell_data(&mut world, DIST);
     world.id_pool = 0x7000_0000..0x7000_1000;
     let mut rx = ingame_player(&mut world, 1, 7206, 0, 0, 0);
-    // 600024 entry 1: 10,000,000 adena → 1 Blood Mark (1419)
-    // (CT_0 dist/game/data/multisell/custom/600024.xml; CT_0 ships no 600026
-    // belt list — belts are not Interlude items).
+    // The first entry of list 600024 sells a Blood Mark (1419) for 10,000,000 adena.
     inventory::add_inventory_item(&mut world, 7206, ADENA_ID, 10_000_000);
     drain(&mut rx);
 
@@ -663,8 +490,7 @@ fn multisell_choose_exchanges_adena_for_the_product() {
     let inv = world.objects.get_component::<Inventory>(&7206).unwrap();
     assert_eq!(inv.count_of(ADENA_ID), 0, "adena was spent");
     assert_eq!(inv.count_of(1419), 1, "the Blood Mark was granted");
-    // CT_0 has no ExMultiSellResult: the exchange is acknowledged by a full
-    // `ItemList` refresh (`sendItemList(false)`).
+    // The client learns about the exchange from a complete `ItemList`.
     assert!(
         pkts.iter()
             .any(|p| p[0] == server_packets::opcodes::ITEM_LIST),
@@ -722,8 +548,7 @@ fn multisell_choose_ignored_for_a_stale_list() {
 
 // --- DropSearchBoard --------------------------------------------------------
 
-/// Load the real NPC + item datapack into the synthetic world so the drop
-/// index and item catalog are populated (the empty test data has no drops).
+/// Loads the real NPCs and items, because the test data has no drops.
 fn load_real_drop_data(world: &mut World) {
     world.data.npc_data = dist::npcs_owned();
     world.data.item_data = dist::items_owned();
@@ -827,8 +652,6 @@ fn npc_trace_without_a_spawn_messages_the_player() {
     );
 }
 
-/// Java's `_bbsheal` tops up the owner's pet and servitors alongside the
-/// player. The leg was deferred while summons didn't exist; it is live now.
 #[test]
 fn heal_action_also_restores_the_pet() {
     use crate::model::components::summons::SummonRef;
@@ -864,9 +687,8 @@ fn heal_action_also_restores_the_pet() {
 // `HomeBoard.COMBAT_CHECK`
 // ---------------------------------------------------------------------------
 
-/// The gate is per-clause, so each one is worth its own assertion: an earlier
-/// version of this port only checked casting / pvp-flag / dead, which let a
-/// player heal for free mid-duel and mid-siege.
+/// Each reason to refuse needs its own test, or a player could heal for free during a duel
+/// or a siege.
 #[test]
 fn the_combat_check_refuses_a_custom_action_in_a_duel() {
     let (mut world, ..) = test_world();
@@ -892,8 +714,6 @@ fn the_combat_check_refuses_a_custom_action_in_a_duel() {
         .get_component_mut::<Vitals>(&7101)
         .unwrap()
         .cur_hp = 1.0;
-    // `isInDuel()` is `DuelRef` presence — the same component the duel start
-    // path attaches.
     world
         .objects
         .add_components(&7101, model::components::social::DuelRef(1));
@@ -906,8 +726,7 @@ fn the_combat_check_refuses_a_custom_action_in_a_duel() {
     );
 }
 
-/// `isInsideZone(SIEGE)` — the zone, not "a siege is running". Standing on
-/// castle ground is enough.
+/// Standing in the siege zone is enough, even when no siege is running.
 #[test]
 fn the_combat_check_refuses_a_custom_action_in_a_siege_zone() {
     let (mut world, ..) = test_world();
@@ -932,13 +751,9 @@ fn the_combat_check_refuses_a_custom_action_in_a_siege_zone() {
     );
 }
 
-/// `SpecialItemType.CLAN_REPUTATION` as a multisell ingredient — the Clan
-/// Traders' list 1235, the only special ingredient the dist actually uses.
-///
-/// Java's refusal *order* is the part worth pinning: membership, then
-/// leadership, then balance. A non-leader in a broke clan is told they are not
-/// the leader, never that the clan is poor — reordering the checks would leak
-/// the clan's balance to any member who clicked.
+/// List 1235 of the Clan Traders costs clan reputation. The checks run in this order:
+/// membership, leadership, balance. A member who is not the leader therefore never learns
+/// that the clan has too little.
 #[test]
 fn a_multisell_can_charge_clan_reputation_and_refuses_in_javas_order() {
     use crate::model::clan::{Clan, ClanMember};
@@ -985,7 +800,6 @@ fn a_multisell_can_charge_clan_reputation_and_refuses_in_javas_order() {
                     crest_id: 0,
                     crest_large_id: 0,
                     ally_crest_id: 0,
-                    blood_alliance_count: 0,
                 },
             );
             let p = world.objects.get_component_mut::<Player>(&PLAYER).unwrap();
@@ -1102,7 +916,6 @@ fn cb_test_clan(id: i32, name: &str, leader: i32, level: i32, castle_id: i32) ->
         crest_id: 0,
         crest_large_id: 0,
         ally_crest_id: 0,
-        blood_alliance_count: 0,
     }
 }
 fn filter_show_board_html(rx: &mut UnboundedReceiver<bytes::Bytes>) -> String {
@@ -1115,9 +928,6 @@ fn filter_show_board_html_from_bytes(data: Vec<Vec<u8>>) -> String {
         .collect::<String>()
 }
 
-/// The retail clan board (G30): the list shows the clans, the leader's notice
-/// flow enables and writes the notice (persisted through `SaveClanNotice`),
-/// and a member sees the read-only view.
 #[test]
 fn clan_board_lists_clans_and_edits_the_notice() {
     let (mut world, mut db_rx, _l) = combat_test_world();
@@ -1171,8 +981,7 @@ fn clan_board_lists_clans_and_edits_the_notice() {
     );
 }
 
-/// The retail region board (G30): `_bbsloc` renders the nine regions off the
-/// castles — owner clan and buy tax included.
+/// The page shows the nine regions with the owner and the tax of their castles.
 #[test]
 fn region_board_renders_the_castles() {
     let (mut world, _db, _l) = combat_test_world();

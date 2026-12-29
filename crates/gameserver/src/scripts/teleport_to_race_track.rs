@@ -1,35 +1,21 @@
-//! Monster Derby Track teleport AI — port of
-//! `dist/game/data/scripts/ai/others/TeleportToRaceTrack/`. Twelve
-//! gatekeepers carry a free "Teleport to the Monster Arena and the Monster
-//! Race Track" button; the Race Track Manager (30995) at the other end
-//! sends the player back where they came from.
+//! The teleports to the Monster Race Track and back. Twelve gatekeepers send players there
+//! for free, and the Race Track Manager (30995) sends them back to where they came from.
 //!
-//! The return point is remembered in the *character* variable store
-//! (`MONSTER_RETURN` → the gatekeeper's npc id), not in quest state, which
-//! is why this script needs `QuestCtx::{player_var_int, set_player_var_int,
-//! unset_player_var}`.
-//!
-//! All twelve htmls (`html/teleporter/<id>.htm`, plus `html/default/`
-//! 30995 and 31210) point their button at the *named* `Quest
-//! TeleportToRaceTrack` bypass: the
-//! script is reached by name, never through the quest-window chooser
-//! (which filters `id() > 0` on both sides).
+//! The character variable `MONSTER_RETURN` remembers the gatekeeper's NPC id. The buttons
+//! call this script by name, so it never shows in the quest window.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
-/// Race Track Manager — the NPC on the arena side, who sends players back.
+/// The Race Track Manager at the arena, who sends players back.
 const RACE_MANAGER: i32 = 30995;
 /// Where every gatekeeper drops the player off.
 const RACE_TRACK_TELEPORT: (i32, i32, i32) = (12661, 181687, -3540);
-/// Java's `MONSTER_RETURN` player variable.
 const MONSTER_RETURN: &str = "MONSTER_RETURN";
-/// Fallback return NPC when the player has no stored origin — Trisha
-/// (Dion), matching Java's `TELEPORTER_LOCATIONS.get(30059)`.
+/// Trisha in Dion, used when it is not known where the player came from.
 const DEFAULT_RETURN: i32 = 30059;
 
-/// npc id → where talking to that gatekeeper returns you (Java
-/// `TELEPORTER_LOCATIONS`). These are the gatekeepers' own towns, not the
-/// gatekeeper's coordinates.
+/// Where the player returns to, by the NPC id of the gatekeeper. These are the towns, not
+/// the positions of the gatekeepers.
 const TELEPORTER_LOCATIONS: &[(i32, (i32, i32, i32))] = &[
     (30320, (-80826, 149775, -3043)), // Richlin
     (30256, (-12672, 122776, -3116)), // Bella
@@ -99,14 +85,11 @@ impl QuestScript for TeleportToRaceTrack {
             return None;
         }
         if ctx.npc_id == RACE_MANAGER {
-            // Java guards with `> 30000` for "old script compatibility" —
-            // the variable used to hold something else. Keep the guard so a
-            // legacy value falls through to the Dion default instead of
-            // being looked up.
+            // A stored value of 30000 or less is not an NPC id. The player then goes to
+            // Dion.
             let return_id = ctx.player_var_int(MONSTER_RETURN, -1);
             if return_id > 30000 {
-                // Java would NPE on an id outside the map; we fall back to
-                // the default rather than drop the teleport on the floor.
+                // An unknown gatekeeper also leads to Dion.
                 let loc = return_location(return_id).unwrap_or_else(|| {
                     return_location(DEFAULT_RETURN).expect("Trisha is in TELEPORTER_LOCATIONS")
                 });
@@ -123,8 +106,7 @@ impl QuestScript for TeleportToRaceTrack {
             );
             ctx.set_player_var_int(MONSTER_RETURN, ctx.npc_id);
         }
-        // Java returns `super.onTalk(...)` — null, i.e. no html: the
-        // teleport closes the window on its own.
+        // The teleport closes the window, so there is no page.
         None
     }
 }

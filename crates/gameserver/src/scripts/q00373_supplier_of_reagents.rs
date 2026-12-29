@@ -1,9 +1,8 @@
-//! Supplier of Reagents (373) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00373_SupplierOfReagents/Q00373_SupplierOfReagents.java`.
+//! Quest 373: Supplier of Reagents.
 //!
-//! Wesley's mixing stone: reagents drop, and at the Mixing Urn an ingredient
-//! (ten of it, or one for the last three formulas) and a catalyst are mixed
-//! at one of three temperatures. Hotter is likelier to fail but gives more.
+//! Wesley gives a mixing stone, and monsters drop reagents. At the Mixing Urn the player
+//! mixes an ingredient (ten of it, or one for the last three formulas) with a catalyst at
+//! one of three temperatures. A higher temperature fails more often but gives more.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -61,7 +60,14 @@ enum Drop {
     Single { item: i32, chance: i32 },
     /// Of 1000: below `first_cut` `first_count` of `first`, below
     /// `second_cut` `second_count` of `second`.
-    Pair { first: i32, second: i32, first_cut: i32, second_cut: i32, first_count: i64, second_count: i64 },
+    Pair {
+        first: i32,
+        second: i32,
+        first_cut: i32,
+        second_cut: i32,
+        first_count: i64,
+        second_count: i64,
+    },
 }
 
 fn drop_of(npc_id: i32) -> Option<Drop> {
@@ -74,8 +80,14 @@ fn drop_of(npc_id: i32) -> Option<Drop> {
         second_count,
     };
     Some(match npc_id {
-        PLATINUM_GUARDIAN_SHAMAN => Drop::Single { item: REAGENT_BOX, chance: 442_000 },
-        HAMES_ORC_SHAMAN => Drop::Single { item: REAGENT_POUCH_3, chance: 470_000 },
+        PLATINUM_GUARDIAN_SHAMAN => Drop::Single {
+            item: REAGENT_BOX,
+            chance: 442_000,
+        },
+        HAMES_ORC_SHAMAN => Drop::Single {
+            item: REAGENT_POUCH_3,
+            chance: 470_000,
+        },
         PLATINUM_TRIBE_SHAMAN => pair(REAGENT_POUCH_2, QUICKSILVER, 680, 900, 1, 2),
         HALLATE_MAID => pair(REAGENT_POUCH_1, VOLCANIC_ASH, 664, 844, 1, 1),
         HALLATE_GUARDIAN => pair(DEMONS_BLOOD, MOONSTONE_SHARD, 729, 833, 3, 1),
@@ -140,7 +152,15 @@ impl QuestScript for Q00373SupplierOfReagents {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[CRENDION, HALLATE_MAID, HALLATE_GUARDIAN, PLATINUM_TRIBE_SHAMAN, PLATINUM_GUARDIAN_SHAMAN, LAVA_WYRM, HAMES_ORC_SHAMAN]
+        &[
+            CRENDION,
+            HALLATE_MAID,
+            HALLATE_GUARDIAN,
+            PLATINUM_TRIBE_SHAMAN,
+            PLATINUM_GUARDIAN_SHAMAN,
+            LAVA_WYRM,
+            HAMES_ORC_SHAMAN,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -179,14 +199,18 @@ impl QuestScript for Q00373SupplierOfReagents {
         } else if event.starts_with("31149-12-") {
             let ingredient = ctx.get_int(INGREDIENT);
             let catalyst = ctx.get_int(CATALYST);
-            if let Some(&(needed, _, _, product)) = FORMULAS.iter().find(|f| f.1 == ingredient && f.2 == catalyst)
+            if let Some(&(needed, _, _, product)) = FORMULAS
+                .iter()
+                .find(|f| f.1 == ingredient && f.2 == catalyst)
                 && ctx.quest_items_count(ingredient) >= needed
                 && ctx.has_quest_items(&[catalyst])
             {
                 ctx.take_items(ingredient, needed);
                 ctx.take_items(catalyst, 1);
                 let temperature = event.get(9..10).and_then(|t| t.parse::<i32>().ok());
-                if let Some(&(_, chance, made)) = TEMPERATURES.iter().find(|t| Some(t.0) == temperature) {
+                if let Some(&(_, chance, made)) =
+                    TEMPERATURES.iter().find(|t| Some(t.0) == temperature)
+                {
                     if ctx.roll(100) < chance {
                         ctx.give_items(product, made);
                         return Some(format!("31149-12-{product}.htm"));
@@ -204,10 +228,20 @@ impl QuestScript for Q00373SupplierOfReagents {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30166-01.htm" } else { "30166-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30166-01.htm"
+                } else {
+                    "30166-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
-                htmltext = if ctx.npc_id == WESLEY { "30166-05.htm" } else { "31149-01.htm" }.into();
+                htmltext = if ctx.npc_id == WESLEY {
+                    "30166-05.htm"
+                } else {
+                    "31149-01.htm"
+                }
+                .into();
             }
             _ => {}
         }
@@ -229,10 +263,21 @@ impl QuestScript for Q00373SupplierOfReagents {
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                 }
             }
-            Drop::Pair { first, second, first_cut, second_cut, first_count, second_count } => {
+            Drop::Pair {
+                first,
+                second,
+                first_cut,
+                second_cut,
+                first_count,
+                second_count,
+            } => {
                 let random = ctx.roll(1000);
                 if random < second_cut {
-                    let (item, count) = if random < first_cut { (first, first_count) } else { (second, second_count) };
+                    let (item, count) = if random < first_cut {
+                        (first, first_count)
+                    } else {
+                        (second, second_count)
+                    };
                     ctx.retarget(member);
                     ctx.give_items(item, count);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

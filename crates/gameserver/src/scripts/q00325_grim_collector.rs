@@ -1,5 +1,4 @@
-//! Grim Collector (325) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00325_GrimCollector/Q00325_GrimCollector.java`.
+//! Quest 325: Grim Collector.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -23,16 +22,58 @@ const MIN_LEVEL: i32 = 15;
 /// Drops: per monster, the first `(item, under)` whose `under` beats one
 /// roll of 100.
 const DROPLIST: [(i32, &[(i32, i32)]); 10] = [
-    (20026, &[(ZOMBIE_HEAD, 30), (ZOMBIE_HEART, 50), (ZOMBIE_LIVER, 75)]),
-    (20029, &[(ZOMBIE_HEAD, 30), (ZOMBIE_HEART, 52), (ZOMBIE_LIVER, 75)]),
-    (20035, &[(SKULL, 5), (RIB_BONE, 15), (SPINE, 29), (THIGH_BONE, 79)]),
-    (20042, &[(SKULL, 6), (RIB_BONE, 19), (ARM_BONE, 69), (THIGH_BONE, 86)]),
-    (20045, &[(SKULL, 9), (SPINE, 59), (ARM_BONE, 77), (THIGH_BONE, 97)]),
-    (20051, &[(SKULL, 9), (RIB_BONE, 59), (SPINE, 79), (ARM_BONE, 100)]),
-    (20457, &[(ZOMBIE_HEAD, 40), (ZOMBIE_HEART, 60), (ZOMBIE_LIVER, 80)]),
-    (20458, &[(ZOMBIE_HEAD, 40), (ZOMBIE_HEART, 70), (ZOMBIE_LIVER, 100)]),
-    (20514, &[(SKULL, 6), (RIB_BONE, 21), (SPINE, 30), (ARM_BONE, 31), (THIGH_BONE, 64)]),
-    (20515, &[(SKULL, 5), (RIB_BONE, 20), (SPINE, 31), (ARM_BONE, 33), (THIGH_BONE, 69)]),
+    (
+        20026,
+        &[(ZOMBIE_HEAD, 30), (ZOMBIE_HEART, 50), (ZOMBIE_LIVER, 75)],
+    ),
+    (
+        20029,
+        &[(ZOMBIE_HEAD, 30), (ZOMBIE_HEART, 52), (ZOMBIE_LIVER, 75)],
+    ),
+    (
+        20035,
+        &[(SKULL, 5), (RIB_BONE, 15), (SPINE, 29), (THIGH_BONE, 79)],
+    ),
+    (
+        20042,
+        &[(SKULL, 6), (RIB_BONE, 19), (ARM_BONE, 69), (THIGH_BONE, 86)],
+    ),
+    (
+        20045,
+        &[(SKULL, 9), (SPINE, 59), (ARM_BONE, 77), (THIGH_BONE, 97)],
+    ),
+    (
+        20051,
+        &[(SKULL, 9), (RIB_BONE, 59), (SPINE, 79), (ARM_BONE, 100)],
+    ),
+    (
+        20457,
+        &[(ZOMBIE_HEAD, 40), (ZOMBIE_HEART, 60), (ZOMBIE_LIVER, 80)],
+    ),
+    (
+        20458,
+        &[(ZOMBIE_HEAD, 40), (ZOMBIE_HEART, 70), (ZOMBIE_LIVER, 100)],
+    ),
+    (
+        20514,
+        &[
+            (SKULL, 6),
+            (RIB_BONE, 21),
+            (SPINE, 30),
+            (ARM_BONE, 31),
+            (THIGH_BONE, 64),
+        ],
+    ),
+    (
+        20515,
+        &[
+            (SKULL, 5),
+            (RIB_BONE, 20),
+            (SPINE, 31),
+            (ARM_BONE, 33),
+            (THIGH_BONE, 69),
+        ],
+    ),
 ];
 const PIECES: [i32; 9] = [
     ZOMBIE_HEAD,
@@ -70,7 +111,10 @@ fn payback(ctx: &mut QuestCtx) {
         (THIGH_BONE, 14),
         (COMPLETE_SKELETON, 341),
     ];
-    let mut reward: i64 = prices.iter().map(|&(item, price)| price * ctx.quest_items_count(item)).sum();
+    let mut reward: i64 = prices
+        .iter()
+        .map(|&(item, price)| price * ctx.quest_items_count(item))
+        .sum();
     if count > 10 {
         reward += 1629;
     }
@@ -109,11 +153,24 @@ impl QuestScript for Q00325GrimCollector {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[20026, 20029, 20035, 20042, 20045, 20051, 20457, 20458, 20514, 20515]
+        &[
+            20026, 20029, 20035, 20042, 20045, 20051, 20457, 20458, 20514, 20515,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[ZOMBIE_HEAD, ZOMBIE_HEART, ZOMBIE_LIVER, SKULL, RIB_BONE, SPINE, ARM_BONE, THIGH_BONE, COMPLETE_SKELETON, ANATOMY_DIAGRAM]
+        &[
+            ZOMBIE_HEAD,
+            ZOMBIE_HEART,
+            ZOMBIE_LIVER,
+            SKULL,
+            RIB_BONE,
+            SPINE,
+            ARM_BONE,
+            THIGH_BONE,
+            COMPLETE_SKELETON,
+            ANATOMY_DIAGRAM,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -179,12 +236,21 @@ impl QuestScript for Q00325GrimCollector {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30336-01.htm" } else { "30336-02.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30336-01.htm"
+                } else {
+                    "30336-02.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let diagram = ctx.has_quest_items(&[ANATOMY_DIAGRAM]);
                 let page = match ctx.npc_id {
-                    CURTIS => Some(if diagram { "30336-05.htm" } else { "30336-04.htm" }),
+                    CURTIS => Some(if diagram {
+                        "30336-05.htm"
+                    } else {
+                        "30336-04.htm"
+                    }),
                     SAMED => Some(if !diagram {
                         "30434-01.htm"
                     } else if number_of_pieces(ctx) == 0 {

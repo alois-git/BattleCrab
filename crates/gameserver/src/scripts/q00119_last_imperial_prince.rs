@@ -1,5 +1,4 @@
-//! Last Imperial Prince (119) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00119_LastImperialPrince/Q00119_LastImperialPrince.java`.
+//! Quest 119: Last Imperial Prince.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

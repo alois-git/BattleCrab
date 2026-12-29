@@ -1,5 +1,4 @@
-//! Trial of Duty (212) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00212_TrialOfDuty/Q00212_TrialOfDuty.java`.
+//! Quest 212: Trial of Duty.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -296,8 +295,7 @@ impl QuestScript for Q00212TrialOfDuty {
                 }
             }
             20144 => {
-                if (ctx.is_cond(7) || ctx.is_cond(8))
-                    && spirit_appears(ctx, "ripper_kills", 3, 33)
+                if (ctx.is_cond(7) || ctx.is_cond(8)) && spirit_appears(ctx, "ripper_kills", 3, 33)
                 {
                     if ctx.is_cond(7) {
                         ctx.set_cond(8, true);

@@ -1,6 +1,6 @@
-//! Saga of the Shillien Saint (98) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00098_SagaOfTheShillienSaint/Q00098_SagaOfTheShillienSaint.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 98: Saga of the Shillien Saint.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00098_SagaOfTheShillienSaint",
         description: "Saga of the Shillien Saint",
         html_dir: "quests/Q00098_SagaOfTheShillienSaint",
-        npc: [31581, 31626, 31588, 31287, 31621, 31646, 31647, 31651, 31654, 31655, 31658, 31287],
-        items: [7080, 7525, 7081, 7513, 7296, 7327, 7358, 7389, 7420, 7451, 7090, 0],
+        npc: [
+            31581, 31626, 31588, 31287, 31621, 31646, 31647, 31651, 31654, 31655, 31658, 31287,
+        ],
+        items: [
+            7080, 7525, 7081, 7513, 7296, 7327, 7358, 7389, 7420, 7451, 7090, 0,
+        ],
         mob: [27270, 27247, 27277],
         guardian: 27214,
         class_id: 112,

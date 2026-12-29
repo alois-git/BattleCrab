@@ -1,6 +1,4 @@
-//! The `<condition>` gates on a passive skill's stat modifiers — Java's
-//! `ConditionUsingItemType` / `ConditionUsingSlotType` armour and weapon
-//! checks, applied when composing a creature's modifier set.
+//! Conditions of passive skills on the worn weapon and armor.
 
 use crate::data::GameData;
 
@@ -9,16 +7,11 @@ use super::inventory::Inventory;
 use super::skill::active_buff::ActiveBuff;
 use super::skill::effects::StatModifierEffect;
 
-/// Port of CT_0 Interlude's `ConditionUsingItemType.testImpl` for a player
-/// and an `<armorType>` mask.
+/// Whether the worn armor fits a mask of armor types.
 ///
-/// When the mask names a body-armour kind (MAGIC/LIGHT/HEAVY — Java's
-/// `_armor`), the chest/legs pair decides: nothing worn → NONE; a chest alone
-/// → its own kind if it is a full-body piece, else NONE; a matching pair → that
-/// kind; a mismatched pair → NONE. Legs without a chest, and a mask with no
-/// body-armour kind (e.g. `SHIELD`, or `NONE` alone), fall through to
-/// `(_mask & inv.getWearedMask()) != 0` — any equipped armour or accessory
-/// whose kind is in the mask (an accessory's kind is NONE).
+/// If the mask names light, heavy or magic armor, the chest and the legs must both be of
+/// that kind. A full-body armor counts for both. For other types, such as a shield, one
+/// worn item of the type is enough.
 pub(crate) fn armor_condition_passes(
     mask: u8,
     inventory: &Inventory,
@@ -57,8 +50,7 @@ pub(crate) fn armor_condition_passes(
             (None, Some(_)) => {}
         }
     }
-    // `getWearedMask()`: the OR of every equipped item's own type mask; only
-    // armour and accessories carry an `ArmorType` bit.
+    // The types of all worn armor and accessories.
     let weared = inventory
         .equipped_items()
         .into_iter()
@@ -71,16 +63,8 @@ pub(crate) fn armor_condition_passes(
     mask & weared != 0
 }
 
-/// Whether a skill effect's `<weaponType>` condition (`mask`, an OR of
-/// `WeaponType::mask_bit`s) is satisfied by the currently equipped weapon. No
-/// weapon (or a type not in the mask) → `false`, so e.g. Weapon Mastery 249's
-/// `-30% MagicalAttackSpeed` only bites a BOW/POLE user, not a staff caster.
-/// Java `ConditionUsingSlotType(ItemTemplate.SLOT_LR_HAND)` — the equipped
-/// weapon occupies **both** hands.
-///
-/// Read off the weapon template's `bodypart`, which is how the datapack marks
-/// a two-hander, rather than by inferring it from the left hand being empty
-/// (that would also match an unarmed or shield-less one-hander).
+/// Whether the worn weapon needs both hands. The template of the weapon decides this, not
+/// an empty left hand.
 pub(crate) fn two_handed_weapon_equipped(
     inventory: &Inventory,
     items: &crate::data::item_data::ItemData,
@@ -104,17 +88,11 @@ pub(crate) fn weapon_condition_passes(
     mask & items.weapon_type(weapon.item_id).mask_bit() != 0
 }
 
-/// The passive buffs a player's skill book contributes **right now**, with each
-/// effect's own conditions evaluated against the state they name.
+/// The bonuses of the passive skills whose conditions are met at the moment. Enchanted
+/// skills count with their enchantment.
 ///
-/// `hp_percent_now` is Java's `effected.getCurrentHpPercent()` —
-/// `(int) ((currentHp * 100) / maxHp)` — read by the
-/// `AbstractConditionalHpEffect` family. It is a parameter rather than a
-/// component read because this runs from `Player::from_char`, before the
-/// entity exists.
-///
-/// An enchanted passive (Blunt Mastery 205, Boost HP 211) contributes its
-/// sub-level's effects: Java's known skill is the enchanted instance.
+/// `hp_percent_now` is a parameter because this also runs before the player's entity
+/// exists.
 pub(crate) fn conditioned_passive_buffs(
     data: &GameData,
     skills: &SkillBook,
@@ -137,8 +115,7 @@ pub(crate) fn conditioned_passive_buffs(
         if skill.operate_type != OperateType::Passive {
             continue;
         }
-        // Java `checkConditions(PASSIVE, …)` — a passive whose own
-        // `<passiveConditions>` don't hold contributes nothing (G34 S1).
+        // A passive skill whose conditions are not met gives nothing.
         if !crate::game_loop::skills::conditions::passive_stat_gate(
             skill,
             inventory,
@@ -156,12 +133,11 @@ pub(crate) fn conditioned_passive_buffs(
             .filter(|m| {
                 (m.armor_condition == 0 || armor_condition_passes(m.armor_condition, inventory, &data.item_data))
                     && (m.weapon_condition == 0 || weapon_condition_passes(m.weapon_condition, inventory, &data.item_data))
-                    // `ConditionUsingSlotType(SLOT_LR_HAND)` — a *separate*
-                    // axis from the weapon type: the same blunt bonus is off
-                    // while a one-handed mace is equipped.
+                    // Whether the weapon is held in both hands. The weapon type does not
+                    // say this: there are one-handed and two-handed blunt weapons.
                     && (!m.two_handed || two_handed_weapon_equipped(inventory, &data.item_data))
-                    // `AbstractConditionalHpEffect.canPump`:
-                    // `(_hpPercent <= 0) || (effected.getCurrentHpPercent() <= _hpPercent)`.
+                    // Whether the HP is low enough. 0 means that there is no such
+                    // condition.
                     && (m.hp_percent <= 0 || hp_percent_now <= m.hp_percent)
             })
             .collect();

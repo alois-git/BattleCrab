@@ -1,12 +1,12 @@
-//! Shortcut-panel and macro-list packets, CT_0 (Interlude) layouts.
+//! Packets for shortcuts and macros.
 
 use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// CT_0 `ShortcutInit` — the full panel, sent on enter world and after every
-/// deletion (there's no per-slot delete packet; Java re-sends the whole
-/// panel). Per slot: type ordinal, `slot + page * 12`, then the type's arm.
+/// All shortcuts (0x45), sent when entering the world and after one was deleted, because
+/// there is no packet for deleting one. Each has its type, its place (`slot + page * 12`)
+/// and what it contains.
 pub fn shortcut_init(shortcuts: &crate::model::components::player::Shortcuts) -> Vec<u8> {
     use crate::model::shortcut::ShortcutType;
     let mut w = PacketWriter::new();
@@ -35,16 +35,15 @@ pub fn shortcut_init(shortcuts: &crate::model::components::player::Shortcuts) ->
                 w.write_i32(sc.id);
                 w.write_i32(1);
             }
-            // CT_0's switch has no other arm — nothing more is written.
+            // Nothing more is sent for these.
             ShortcutType::None | ShortcutType::Bookmark => {}
         }
     }
     w.into_bytes()
 }
 
-/// CT_0 `ShortcutRegister` — the echo for one registered slot: type ordinal,
-/// `slot + page * 12`, the id (plus level and a `0` byte for a skill), then a
-/// trailing constant `1`.
+/// One new shortcut (0x44): its type, its place (`slot + page * 12`), its id, for a skill
+/// also the level and a 0, and at the end a 1.
 pub fn shortcut_register(sc: &crate::model::shortcut::Shortcut) -> Vec<u8> {
     use crate::model::shortcut::ShortcutType;
     let mut w = PacketWriter::new();
@@ -66,9 +65,8 @@ pub fn shortcut_register(sc: &crate::model::shortcut::Shortcut) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// CT_0 `SendMacroList(rev, count, macro)`: the macro-list revision, a `0`
-/// byte, the total macro count, whether a macro follows, then the macro
-/// (id, name, description, acronym, icon byte, commands).
+/// One macro of the player (0xE7): the number of the last change, the number of macros,
+/// whether a macro follows, and the macro.
 pub fn send_macro_list(
     revision: i32,
     count: i32,
@@ -98,10 +96,8 @@ pub fn send_macro_list(
     w.into_bytes()
 }
 
-/// CT_0 `MacroList.sendUpdate` (minus the revision bump, which the caller
-/// owns): one `SendMacroList` per macro carrying the total count, or a single
-/// empty one when the player has none — at enter world and after every
-/// create/modify/delete.
+/// One packet for each macro, or an empty one if the player has none. Sent when entering
+/// the world and after every change. The caller raises the revision.
 pub fn send_all_macros(macros: &crate::model::components::player::Macros) -> Vec<Vec<u8>> {
     if macros.entries.is_empty() {
         vec![send_macro_list(macros.revision, 0, None)]
@@ -117,7 +113,6 @@ pub fn send_all_macros(macros: &crate::model::components::player::Macros) -> Vec
 
 #[cfg(test)]
 mod tests {
-    // Layouts hand-computed against the CT_0 writeImpls.
 
     use commons::network::PacketWriter;
 

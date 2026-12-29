@@ -1,7 +1,7 @@
-//! `data/MerchantPriceConfig.xml` (CT_0 `MerchantPriceConfigTable`): what a
-//! merchant adds to an item's price, by the town it stands near.
+//! What a merchant adds to an item's price, depending on the town
+//! (`data/MerchantPriceConfig.xml`).
 //!
-//! price = item price × (1 + base tax + the castle's rate)
+//! The price is `item price * (1 + base tax + the castle's rate)`.
 
 use super::xml::{self, attr_i32};
 use super::zone_data::ZoneData;

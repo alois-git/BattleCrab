@@ -15,13 +15,7 @@ use crate::model::skill::effects::RestorationGroup;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// `handlers/effecthandlers/Restoration.java` — instant single-item grant.
-/// Backs item-use skills wrapping a fixed pack/box reward (spiritshot packs,
-/// jewelry boxes, …): the item's `<skills>` entry casts a skill with this
-/// effect, and *that* is where the actual reward comes from — before this
-/// was ported, such skills loaded with an empty effect list, so the item was
-/// still consumed (`items::use_item_skills` destroys it once any skill
-/// "lands") but granted nothing.
+/// Gives an item, for example the content of a spiritshot pack.
 pub(crate) fn give_item(
     world: &mut World,
     target_oid: i32,
@@ -39,7 +33,6 @@ pub(crate) fn give_item(
         );
         return;
     }
-    // Java `Restoration`: `if (_itemEnchantmentLevel > 0) setEnchantLevel(...)`.
     grant_and_notify(
         world,
         target_oid,
@@ -47,11 +40,8 @@ pub(crate) fn give_item(
     );
 }
 
-/// `handlers/effecthandlers/RestorationRandom.java` — one weighted roulette
-/// pick among reward groups: walk `groups` accumulating `chance` until the
-/// roll falls in a slice's `[chance_from, chance_from + chance)` range, then
-/// grant every item in that slice's group together (Java: `100 *
-/// Rnd.nextDouble()` against the raw 0-100 XML percentages).
+/// Gives one random group of items. Each group has a chance in percent, and all items of
+/// the chosen group are given.
 pub(crate) fn give_item_random(world: &mut World, target_oid: i32, groups: &[RestorationGroup]) {
     use server_packets::sm_ids;
 
@@ -73,8 +63,7 @@ pub(crate) fn give_item_random(world: &mut World, target_oid: i32, groups: &[Res
         );
         return;
     };
-    // Java `RestorationRandom`: roll `Rnd.get(minEnchant, maxEnchant)` (inclusive)
-    // per created item when `maxEnchant > 0`, else no enchant.
+    // Each item gets a random enchant level between its limits, if it has any.
     let grants: Vec<(i32, i64, i32)> = items
         .iter()
         .filter(|i| i.item_id > 0 && i.count > 0)
@@ -90,9 +79,7 @@ pub(crate) fn give_item_random(world: &mut World, target_oid: i32, groups: &[Res
     grant_and_notify(world, target_oid, &grants);
 }
 
-/// Shared grant + `InventoryUpdate` + "You have obtained…" messaging tail for
-/// `give_item`/`give_item_random` (Java: `Player.addItem` plus the
-/// `sendMessage` helper both `Restoration` variants duplicate).
+/// Gives the items and tells the player about each of them.
 pub(crate) fn grant_and_notify(world: &mut World, target_oid: i32, grants: &[(i32, i64, i32)]) {
     use crate::model::inventory::Inventory;
     use server_packets::{SmParam, sm_ids};
@@ -102,9 +89,8 @@ pub(crate) fn grant_and_notify(world: &mut World, target_oid: i32, grants: &[(i3
         else {
             continue;
         };
-        // Stamp the rolled/fixed enchant onto the freshly created item(s). Only
-        // non-stackable items carry an enchant; a stackable grant returns an
-        // existing stack's oid, which must not be touched.
+        // Only items that do not stack can be enchanted. For a stackable item the id can be
+        // that of an older stack, which must stay as it is.
         if enchant > 0
             && !world
                 .data
@@ -118,11 +104,9 @@ pub(crate) fn grant_and_notify(world: &mut World, target_oid: i32, grants: &[(i3
                 inv.set_item_enchant(oid, enchant);
             }
         }
-        // Snapshot after the enchant stamp, so the packet carries the `+N`.
+        // The enchant level is already set, so the packet contains it.
         let changes = inventory::added_changes(world, target_oid, &added);
         if let Some(client_id) = helpers::client_for_player(world, target_oid) {
-            // Java `RestorationRandom.sendMessage`: count>1 → "obtained S2 S1";
-            // single enchanted → "obtained a +S1 S2"; else "obtained S1".
             let sm = if amount <= 1 && enchant > 0 {
                 server_packets::system_message_with(
                     sm_ids::YOU_HAVE_OBTAINED_A_S1_S2,
@@ -137,20 +121,16 @@ pub(crate) fn grant_and_notify(world: &mut World, target_oid: i32, grants: &[(i3
     }
 }
 
-/// `Creature.broadcastSocialAction` — a playable's emote goes to everyone in
-/// range *including* itself (`broadcastPacket`), unlike the quest engine's
-/// self-only `sendPacket` variant.
+/// Shows an emote to everyone nearby and to the player.
 pub(crate) fn broadcast_social_action(world: &mut World, oid: i32, action_id: i32) {
     let pkt = server_packets::social_action(oid, action_id);
     broadcast::broadcast_from(world, oid, &pkt);
 }
 
-/// CT_0 `Formulas.calcMagicSuccess(attacker, target, skill)` against world
-/// state (its `power == -1` shortcut has no carrier on this datapack):
-/// `Rnd.get(100) <
-/// 100 − round(1.3^(targetLevel − level) × MAGIC_SUCCESS_RES)`, `level` being
-/// the skill's magic level (under `CalculateMagicSuccessBySkillMagicLevel`)
-/// or the caster's.
+/// Whether a magic effect succeeds against the target's level. The chance in percent is
+/// `100 - 1.3^(target level - level) * magic success resistance`. `level` is the magic
+/// level of the skill or the level of the caster, depending on
+/// `CalculateMagicSuccessBySkillMagicLevel`.
 pub(crate) fn roll_magic_success(
     world: &mut World,
     caster_oid: i32,
@@ -169,9 +149,9 @@ pub(crate) fn roll_magic_success(
     formulas::magic::calc_magic_success(target_level, effective_level, res, roll)
 }
 
-/// The level resist of a damage spell, as official C4 rolls it: first for a
-/// full resist (1 damage), then for half damage. Monsters casting a spell are
-/// resisted like players. Both sides get their system message.
+/// How the target resists a damage spell because of its level, as on official C4. The first
+/// roll is for a full resist (1 damage), the second for half damage. Spells of monsters are
+/// resisted too. Both sides get a message.
 ///
 /// `MagicFailures = False` switches it off.
 pub(crate) fn roll_magic_resist(
@@ -267,8 +247,6 @@ fn effective_magic_level(world: &World, caster_oid: i32, skill: &Skill) -> i32 {
     }
 }
 
-// --- arms extracted from the `apply_skill_effects` match -------------------
-
 /// SP Scrolls and the crystals of Primeval Isle. The SP goes to the caster, with no rate
 /// applied.
 pub(crate) fn give_sp(world: &mut World, caster_oid: i32, target_oid: i32, sp: i64) {
@@ -284,9 +262,7 @@ pub(crate) fn give_sp(world: &mut World, caster_oid: i32, target_oid: i32, sp: i
     }
 }
 
-/// `OpenCommonRecipeBook`/`OpenDwarfRecipeBook.instant`: players only,
-/// refused while a private store (incl. manufacture) is up, then
-/// `RecipeManager.requestBookOpen`.
+/// Opens the recipe book of a player, except while a private store is open.
 pub(crate) fn open_recipe_book(world: &mut World, caster_oid: i32, dwarven: bool) {
     use server_packets::sm_ids;
     if world
@@ -311,9 +287,8 @@ pub(crate) fn open_recipe_book(world: &mut World, caster_oid: i32, dwarven: bool
     }
 }
 
-/// `FocusMomentum.instant` — the "Force" charge gain (Force Meditation and
-/// friends), capped at Java's hardcoded fallback for the never-set
-/// `MAX_MOMENTUM` stat.
+/// Gives Force charges, for example with Force Meditation. 8 is the highest possible
+/// number.
 pub(crate) fn focus_momentum(world: &mut World, target_oid: i32, amount: i32, max_charges: i32) {
     use server_packets::{SmParam, sm_ids};
     let max = max_charges.min(8);
@@ -363,10 +338,7 @@ pub(crate) fn focus_momentum(world: &mut World, target_oid: i32, amount: i32, ma
     crate::game_loop::helpers::send_etc_status_update(world, client_id, target_oid);
 }
 
-/// `ChangeFace` / `ChangeHairStyle` / `ChangeHairColor` — the appearance
-/// potions. Players only (`effected.isPlayer()`), and the re-broadcast is what
-/// makes the change visible: the value lives in `UserInfo`/`CharInfo`, so
-/// without it the client would keep drawing the old head until relog.
+/// The potions that change a player's face, hair style or hair color.
 pub(crate) fn change_appearance(
     world: &mut World,
     target_oid: i32,
@@ -388,12 +360,8 @@ pub(crate) fn change_appearance(
     crate::game_loop::character::player_info::broadcast_user_info(world, target_oid);
 }
 
-/// `Creature.getRandomDamageMultiplier()` — `1 + Rnd.get(-random, random)/100`
-/// over the caster's own `RANDOM_DAMAGE`.
-///
-/// The auto-attack path rolls this inline because it already holds the
-/// attacker's `CombatStats`; the skill paths need it by object id, and Java
-/// reads it in `calcMagicDam` and `PhysicalAttack` alike.
+/// The random factor of the caster's damage. With a random damage of 10 it is between 0.9
+/// and 1.1.
 pub(crate) fn random_damage_multiplier_of(world: &mut World, oid: i32) -> f64 {
     let r = world
         .objects

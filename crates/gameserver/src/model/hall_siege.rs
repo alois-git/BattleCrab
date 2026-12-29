@@ -1,10 +1,8 @@
-//! Clan-hall sieges: CT_0 `SiegableHall` (the siege half; ownership stays on
-//! [`crate::model::clan_hall::ClanHall`]) plus the state its
-//! `ClanHallSiegeEngine` script keeps.
+//! The sieges of clan halls. The owner of a hall is stored in
+//! [`crate::model::clan_hall::ClanHall`].
 
 use std::collections::{BTreeMap, BTreeSet};
 
-/// CT_0 `ClanHallSiegeEngine` hall ids.
 pub const FORTRESS_OF_RESISTANCE: i32 = 21;
 pub const DEVASTATED_CASTLE: i32 = 34;
 pub const BANDIT_STRONGHOLD: i32 = 35;
@@ -12,7 +10,6 @@ pub const RAINBOW_SPRINGS: i32 = 62;
 pub const BEAST_FARM: i32 = 63;
 pub const FORTRESS_OF_THE_DEAD: i32 = 64;
 
-/// CT_0 `SiegeStatus`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum HallSiegeStatus {
     #[default]
@@ -32,8 +29,7 @@ pub struct HallGuardSpawn {
     pub respawn_delay_seconds: i32,
 }
 
-/// The next step a hall's siege timer runs (CT_0's `PrepareOwner`,
-/// `SiegeStarts` and `SiegeEnds` runnables).
+/// What happens when the siege timer of a hall runs out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HallSiegeStep {
     PrepareOwner,
@@ -45,12 +41,11 @@ pub enum HallSiegeStep {
     /// A flag-war hall's final round against the owner, five minutes after
     /// the first round ended.
     FinalRound,
-    /// Rainbow Springs' game ends, 58 minutes after it started (CT_0
-    /// `finishGame`).
+    /// Ends the game of Rainbow Springs, 58 minutes after it started.
     FinishGame,
 }
 
-/// One clan registered for a flag-war hall (CT_0 `ClanData`).
+/// A clan that takes part in the siege of a flag-war hall.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FlagWarClan {
     /// The clan's flag NPC: a colour flag for a challenger, the winner's flag
@@ -71,10 +66,9 @@ pub struct FlagWarClan {
 pub struct FlagWar {
     /// The registered clans by clan id.
     pub clans: BTreeMap<i32, FlagWarClan>,
-    /// The first round (challengers against each other) runs. CT_0 never
-    /// sets it; the port sets it when the battle starts.
+    /// Whether the first round is running, in which the challengers fight each other.
     pub first_phase: bool,
-    /// CT_0 `_winner`: starts as the owner at boot.
+    /// The clan that has won so far. At first this is the owner.
     pub winner: i32,
     /// The hall teleport zones whose 30-second teleport is pending.
     pub resting_teleporters: BTreeSet<i32>,
@@ -123,18 +117,15 @@ pub struct HallSiege {
     /// `nextSiege`, epoch milliseconds.
     pub next_siege_ms: i64,
     pub status: HallSiegeStatus,
-    /// CT_0 `SiegeZone.isActive()`: the battlefield is a combat zone. Set when
-    /// the siege starts and cleared at the beginning of its end.
+    /// Whether the battlefield is a combat zone. This ends a little before the siege does.
     pub zone_active: bool,
-    /// Whether a script runs this hall's siege (CT_0 `SiegableHall.getSiege()`
-    /// is not null). Without one the hall is never besieged and refuses
-    /// registration.
+    /// Whether this hall can be besieged at all. If not, clans cannot register.
     pub has_engine: bool,
     /// The registered attacker clans.
     pub attackers: BTreeSet<i32>,
     /// The attacker clans' headquarters: clan id → flag object ids.
     pub flags: BTreeMap<i32, Vec<i32>>,
-    /// CT_0 `_missionAccomplished`: the script won the siege for someone.
+    /// Whether a clan has won the siege.
     pub mission_accomplished: bool,
     /// The damage each clan dealt to the hall's boss, which picks the winner.
     pub boss_damage: BTreeMap<i32, i64>,
@@ -144,8 +135,7 @@ pub struct HallSiege {
     pub boss_oids: Vec<i32>,
     /// The guards standing now: object id and index into [`Self::guards`].
     pub spawned_guards: Vec<(i32, usize)>,
-    /// Bumped whenever the siege timer is rescheduled, so a stale timer finds
-    /// a different generation and does nothing (CT_0 `cancelSiegeTask`).
+    /// Raised whenever the siege timer changes, so that an older timer does nothing.
     pub timer_generation: u64,
     /// Bandit Stronghold's and Wild Beast Reserve's script state.
     pub flag_war: FlagWar,
@@ -174,8 +164,7 @@ impl HallSiege {
         self.status == HallSiegeStatus::Running
     }
 
-    /// CT_0 `checkIsAttacker`, which answers false while no script runs the
-    /// hall.
+    /// Always false for a hall that cannot be besieged.
     pub fn is_attacker(&self, clan_id: i32) -> bool {
         self.has_engine && clan_id != 0 && self.attackers.contains(&clan_id)
     }
@@ -201,8 +190,7 @@ impl HallSiege {
     }
 }
 
-/// Parses `schedule_config`; CT_0 keeps the default for a value it cannot
-/// read.
+/// Reads `schedule_config`. A value that cannot be read keeps its default.
 pub fn parse_schedule(raw: &str) -> [i32; 5] {
     let mut schedule = [7, 0, 0, 12, 0];
     let parts: Vec<&str> = raw.split(';').collect();

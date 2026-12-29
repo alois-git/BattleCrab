@@ -1,6 +1,5 @@
-//! Shared test client: performs the protocol exactly as a real Interlude
-//! client — Init decode (static Blowfish + XOR unwrap), session-key packet
-//! encryption, RSA modulus unscramble and credential-block encryption.
+//! A test client that speaks the protocol as a real Interlude client does, with all the
+//! encryption.
 
 // Each test binary compiles this module separately and uses a different
 // subset of it, so per-binary dead_code warnings are false positives.
@@ -29,7 +28,7 @@ pub const STATIC_BLOWFISH_KEY: [u8; 16] = [
 
 pub fn test_config() -> LoginConfig {
     LoginConfig {
-        // Status channel off in tests: nothing binds a monitoring port.
+        // Port 0 turns the status channel off.
         internal_status_bind_address: "127.0.0.1".into(),
         internal_status_port: 0,
         login_bind_address: "127.0.0.1".into(),
@@ -55,10 +54,7 @@ pub fn test_config() -> LoginConfig {
     }
 }
 
-/// Builds the real schema, the same way a deployment does: `Migrator::up`.
-///
-/// Hand-written `CREATE TABLE`s used to live here and drifted from dist —
-/// which is the failure mode the migrations exist to end.
+/// Creates the tables with the migrations, as a real server does.
 pub async fn setup_schema(db: &DatabaseConnection) {
     migration::Migrator::up(db, None).await.unwrap();
 }
@@ -76,7 +72,7 @@ pub async fn start_server(config: LoginConfig) -> TestServer {
     let test_db = commons::db::testing::TestDb::new("login").await;
     let db = commons::db::connect(&test_db.url, 2).await.unwrap();
     setup_schema(&db).await;
-    // Seed the stock gameservers row + server names like dist data.
+    // Registers the standard game server.
     models::repo::gameservers::register(&db, 1, "-2ad66b3f483c22be097019f55c8abdf0", "")
         .await
         .unwrap();
@@ -197,7 +193,7 @@ pub async fn set_ip_ban_expiry(db: &DatabaseConnection, expires_at: i64) {
         .unwrap();
 }
 
-/// Client-side inverse of `NewCrypt.encXORPass` (as the real client decodes `Init`).
+/// Undoes the XOR of the `Init` packet, as the client does.
 pub fn dec_xor_pass(data: &mut [u8]) {
     let stop = data.len() - 8;
     let read = |d: &[u8], i: usize| i32::from_le_bytes(d[i..i + 4].try_into().unwrap());

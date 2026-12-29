@@ -6,10 +6,8 @@ use models::entity;
 use models::sea_orm::DatabaseConnection;
 use models::sea_orm::{EntityTrait, QueryOrder};
 
-/// Best-effort read of one `account_gsdata` variable (Java
-/// `AccountVariables.restoreMe`). Returns `None` on a missing row or any error
-/// (e.g. the table absent in a minimal test schema), mirroring Java's
-/// catch-and-default-empty behaviour.
+/// Reads one variable from `account_gsdata`. Returns `None` for a missing row and also on
+/// an error.
 pub(super) async fn load_account_var(
     db: &DatabaseConnection,
     account: &str,
@@ -22,9 +20,8 @@ pub(super) async fn load_account_var(
         .flatten()
         .map(|row| row.value)
 }
-/// Best-effort boot load of the whole `account_premium` table (Java
-/// `PremiumManager` has no table-wide load; this port caches all rows so the
-/// admin `//premium_*` commands work for offline accounts). Missing table → empty.
+/// Loads all premium accounts, so that the `//premium_*` commands also work for accounts
+/// that are offline.
 pub(crate) async fn load_premium(db: &DatabaseConnection) -> Vec<(String, i64)> {
     entity::account_premium::Entity::find()
         .all(db)
@@ -34,30 +31,7 @@ pub(crate) async fn load_premium(db: &DatabaseConnection) -> Vec<(String, i64)> 
         .map(|row| (row.account_name.to_lowercase(), row.enddate))
         .collect()
 }
-/// Boot load of the whole `buffer_schemes` table (Java `SchemeBufferTable.load`).
-/// `skills` is stored comma-joined; parse it here, drop empties. Availability
-/// filtering (skills still in the buffer table) happens on the game thread,
-/// where the datapack lives. Missing table → empty.
-pub(crate) async fn load_buffer_schemes(db: &DatabaseConnection) -> Vec<(i32, String, Vec<i32>)> {
-    entity::buffer_schemes::Entity::find()
-        .all(db)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|row| {
-            let skills = row
-                .skills
-                .split(',')
-                .filter_map(|s| s.trim().parse::<i32>().ok())
-                .collect();
-            (row.object_id, row.scheme_name, skills)
-        })
-        .collect()
-}
-/// Boot load of the whole `bbs_favorites` table (Java `FavoriteBoard` loads it
-/// per-player on `_bbsgetfav`; this port caches all rows at boot like the
-/// buffer schemes). `ORDER BY favAddDate DESC` matches Java's list order.
-/// Missing table → empty.
+/// Loads the community board favorites of all players, newest first.
 pub(crate) async fn load_favorites(
     db: &DatabaseConnection,
 ) -> Vec<(i32, i32, String, String, String)> {

@@ -45,8 +45,8 @@ pub(super) async fn delete_pet_row(db: &DatabaseConnection, collar_object_id: i3
     );
 }
 
-/// Whether a pet with this kind of collar has the name. Upper and lower case
-/// count as the same letter, as in the MySQL tables of CT_0.
+/// Whether a pet with this kind of collar already has the name. Upper and lower case count
+/// as the same letter.
 pub(super) async fn pet_name_is_taken(
     db: &DatabaseConnection,
     collar_item_id: i32,

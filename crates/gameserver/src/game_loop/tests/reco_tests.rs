@@ -1,5 +1,4 @@
-//! CT_0 `Recommendations`: the once-a-day-per-target list of
-//! `RequestEvaluate`, `AltRecommend`, and the daily restart.
+//! Recommendations: once per day and target, `AltRecommend`, and the daily reset.
 
 use super::*;
 
@@ -103,7 +102,8 @@ fn a_new_day_gives_by_level_and_takes_some_received_away() {
         let p = world.objects.get_component::<Player>(&GIVER).unwrap();
         assert_eq!((p.rec_left, p.rec_have), (left, have), "level {level}");
         assert!(p.recommended.is_empty());
-        // CT_0 keeps the minutes of "now": yesterday 13:15.
+        // The reset is always at 13 o'clock but keeps the minutes of the current time, so
+        // here it is yesterday at 13:15.
         assert_eq!(p.last_recom_date, now + 4 * 3_600_000 - 86_400_000);
     }
     assert!(

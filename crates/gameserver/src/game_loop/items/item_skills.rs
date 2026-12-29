@@ -1,9 +1,8 @@
-//! The skills an equipped weapon, armour or jewel gives its wearer, and the ones
-//! a weapon casts by itself on a critical hit or on a spell.
+//! The skills that a worn item gives, and those that a weapon casts by itself on a critical
+//! hit or a spell.
 //!
-//! As in C4 (`CCreature::ValidateAttachedSkills`), an item above the grade of
-//! the wearer gives nothing. The skills live in the `SkillBook` next to the
-//! learned ones, like those of an armour set, and are never saved.
+//! As on the official C4 server, an item above the grade of the character gives nothing.
+//! These skills are in the `SkillBook` with the learned ones, but are never saved.
 
 use crate::data::GameData;
 use crate::data::item_data::template::WornItemSkills;
@@ -56,9 +55,9 @@ pub(crate) fn skills_from_worn_items(
     levels.into_iter().collect()
 }
 
-/// Puts the skills of the worn items into the `SkillBook` and takes out those of
-/// items no longer worn. Returns whether something changed. The caller refreshes
-/// the stats and the client, see [`refresh_item_skills`].
+/// Updates the skills of the worn items in the `SkillBook` and returns whether something
+/// changed. The caller must refresh the stats and the client, as [`refresh_item_skills`]
+/// does.
 pub(crate) fn recompute_item_skills(world: &mut World, player_oid: i32) -> bool {
     let (Some(book), Some(inventory)) = (
         world.objects.get_component::<SkillBook>(&player_oid),
@@ -165,22 +164,19 @@ fn weapon_proc_skills(world: &World, attacker_oid: i32) -> Option<&WornItemSkill
     world.data.item_data.worn_skills(weapon.item_id)
 }
 
-/// Critical Stun, Critical Poison and the like (C4 `CheckItemSkill`). There is no
-/// roll for the weapon itself, only the skill's own landing roll. CT_0 does the
-/// same.
+/// Casts the skill a weapon has for critical hits, for example Critical Stun. The weapon
+/// always tries, and only the skill's own chance decides.
 pub(crate) fn cast_weapon_skill_on_critical(world: &mut World, attacker_oid: i32, target_oid: i32) {
-    let Some((id, level)) =
-        weapon_proc_skills(world, attacker_oid).and_then(|s| s.on_critical)
+    let Some((id, level)) = weapon_proc_skills(world, attacker_oid).and_then(|s| s.on_critical)
     else {
         return;
     };
     cast_weapon_skill(world, attacker_oid, target_oid, id, level);
 }
 
-/// Magic Silence, Magic Regeneration and the like (C4 `CSkillAction2::OnTick`).
-/// A harmful skill only follows a harmful spell and a helpful one a helpful
-/// one, so healing a friend never poisons him. As in C4 a physical skill counts
-/// too, only toggles do not.
+/// Casts the skill a weapon has for spells, for example Magic Silence. A harmful skill only
+/// follows a harmful spell and a helpful one a helpful spell, so healing a friend never
+/// hurts them. As on the official C4 server, physical skills count too, but toggles do not.
 pub(crate) fn cast_weapon_skill_on_magic(
     world: &mut World,
     caster_oid: i32,
@@ -190,8 +186,7 @@ pub(crate) fn cast_weapon_skill_on_magic(
     if spell.operate_type == OperateType::Toggle {
         return;
     }
-    let Some(proc) = weapon_proc_skills(world, caster_oid).and_then(|s| s.on_magic)
-    else {
+    let Some(proc) = weapon_proc_skills(world, caster_oid).and_then(|s| s.on_magic) else {
         return;
     };
     let same_side = skill_by_id(world, proc.skill_id, proc.skill_level)

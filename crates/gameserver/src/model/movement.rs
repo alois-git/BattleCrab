@@ -1,23 +1,16 @@
-//! Port of `Creature.MoveData`/`Creature.updatePosition`: each tick moves the
-//! creature along a straight line by the distance it covers at its current
-//! speed, plus multi-segment route following when the move carries a geodata
-//! path (`geoPath`/`onGeodataPathIndex`/`moveToNextRoutePoint`). Java's
-//! `disregardingGeodata` flag has no equivalent — the conditions it tracks
-//! (inactive region, flying, water, vehicles) don't exist yet.
+//! Moves creatures. Each tick a creature goes along a straight line as far as its speed
+//! allows. A route around obstacles is a list of such lines.
 
 const TICKS_PER_SECOND: f64 = 10.0;
 
-/// The geodata route attached to a pathfound move — Java `MoveData.geoPath` +
-/// `onGeodataPathIndex`/`geoPathAccurateTx`/`geoPathAccurateTy`/`geoPathGtx`/
-/// `geoPathGty` flattened into one struct (present ⇔ the Java index != -1).
+/// The rest of a route around obstacles.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GeoPath {
-    /// Route points in world coordinates (`CellPathFinding.findPath` output).
+    /// The points of the route in world coordinates.
     pub points: Vec<(i32, i32, i32)>,
     /// Index of the point the current segment is heading to.
     pub index: usize,
-    /// The player-requested destination — the final segment aims here rather
-    /// than at the last cell-centre route point.
+    /// Where the player wanted to go. The last line of the route ends exactly here.
     pub accurate_tx: i32,
     pub accurate_ty: i32,
     /// Geo cell of the requested destination, for the "re-click on the cell
@@ -27,15 +20,12 @@ pub struct GeoPath {
 }
 
 impl GeoPath {
-    /// Java `isOnGeodataPath()`: false once the final route point is the
-    /// active segment — arrival there ends the move.
     pub fn has_next(&self) -> bool {
         self.index != self.points.len() - 1
     }
 }
 
-/// Java `Creature.MoveData`. `Some` on the `Movement` component ⇔ the
-/// creature is currently moving (mirrors Java's nullable `_move`).
+/// A walk in progress. A creature that stands still has none.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MoveData {
     pub start_x: i32,
@@ -48,7 +38,7 @@ pub struct MoveData {
     /// flies or swims.
     pub distance: f64,
     pub travelled_distance: f64,
-    /// `world.tick` up to which `travelled_distance` is counted.
+    /// The tick up to which `travelled_distance` is counted.
     pub last_update_tick: u64,
     /// The remaining pathfound route, `None` for plain straight moves.
     pub geo_path: Option<GeoPath>,
@@ -85,7 +75,7 @@ pub fn walk_duration_ticks(distance: f64, speed: f64) -> u64 {
     ((TICKS_PER_SECOND * distance / speed).round() as u64).max(1)
 }
 
-/// Port of `Util.calculateHeadingFrom(double dx, double dy)`.
+/// The heading that points along this direction.
 pub fn calculate_heading(dx: f64, dy: f64) -> i32 {
     let mut angle_target = dy.atan2(dx).to_degrees();
     if angle_target < 0.0 {
@@ -105,9 +95,8 @@ pub fn angle_between_degrees(a_degrees: f64, b_degrees: f64) -> f64 {
     }
 }
 
-/// Port of `enums/Position` — where the attacker stands relative to the
-/// target's facing (drives positional crit/hit bonuses and the proximity
-/// damage bonus).
+/// On which side of the target the attacker stands. Hits from the side and from behind are
+/// stronger.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Position {
     Front,
@@ -115,9 +104,8 @@ pub enum Position {
     Back,
 }
 
-/// `Position.getPosition(from, to)`: compare the target's heading with the
-/// from→to direction. `diff` near 0 (same facing, attacker behind) = BACK,
-/// near 0x8000 (facing each other) = FRONT, the quarter-turn bands = SIDE.
+/// Compares the direction the target looks in with the direction of the attack. If they are
+/// about the same, the attacker is behind the target.
 pub fn get_position(from_x: i32, from_y: i32, to_x: i32, to_y: i32, to_heading: i32) -> Position {
     let heading_to = calculate_heading((to_x - from_x) as f64, (to_y - from_y) as f64);
     let diff = (to_heading - heading_to).abs();
@@ -130,13 +118,12 @@ pub fn get_position(from_x: i32, from_y: i32, to_x: i32, to_y: i32, to_heading: 
     }
 }
 
-/// Moves one creature forward by what it covers at `speed` since the last
-/// update. Returns its new position and whether it has arrived.
+/// Moves a creature as far as it gets at `speed` since the last update. Returns the new
+/// position and whether it has arrived.
 ///
-/// The speed is read again at each tick, so a slow or a haste changes the pace
-/// of a walk that is already under way, without a jump in position. The creature
-/// arrives on the tick that brings it closest to the destination, which is why
-/// half a step may be missing.
+/// The speed is read at every tick, so a slow or haste works on a walk that has already
+/// started. The creature arrives on the tick that brings it closest to the destination, so
+/// up to half a step can be missing.
 fn advance(m: &mut MoveData, speed: f64, now: u64) -> (i32, i32, i32, bool) {
     let elapsed_ticks = now.saturating_sub(m.last_update_tick);
     m.last_update_tick = now;
@@ -166,20 +153,12 @@ fn advance(m: &mut MoveData, speed: f64, now: u64) -> (i32, i32, i32, bool) {
 pub struct TickOutcome {
     /// NPCs whose position changed (region re-index/visibility deltas).
     pub moved_npcs: Vec<i32>,
-    /// Players whose position changed — the only players whose region/zone
-    /// membership can have moved with it, so `visibility::movement_tick`
-    /// revalidates exactly these instead of sweeping everyone online. Every
-    /// *other* Position writer (teleports, respawn, slides) already calls
-    /// `update_region`/`revalidate_zone` itself; the debug region-index check
-    /// keeps that contract honest.
+    /// The players who moved. Only for them the region and the zones must be checked again.
     pub moved_players: Vec<i32>,
-    /// Movers that finished a route segment and started the next one — the
-    /// caller broadcasts `MoveToLocation` for the new segment (Java
-    /// `moveToNextRoutePoint` → `broadcastMoveToLocation`).
+    /// Creatures that started the next line of their route. The caller sends
+    /// `MoveToLocation` for it.
     pub route_advanced: Vec<i32>,
-    /// Movers that reached their destination this tick — Java's
-    /// `CreatureAI.onEvtArrived`. Only the `AI_INTENTION_MOVE_TO` → `ACTIVE`
-    /// reset is ported off it (see `visibility::movement_tick`).
+    /// Creatures that reached their destination.
     pub arrived: Vec<i32>,
     /// Movers whose next step would go through a closed door. They stay where
     /// they are, and the caller ends their walk.
@@ -216,19 +195,10 @@ fn ground_z_after_step(
     Some(z)
 }
 
-/// `Creature.updatePosition`: advance **every** mover — player or NPC — one
-/// tick in a single presence-filtered sweep (only entities carrying
-/// `Movement` are visited; arrivals are collected and their component
-/// removed after the iteration). Called unconditionally every game-loop
-/// iteration (100 ms), not gated like the slower fixed-rate systems —
-/// movement must keep the server's authoritative position current.
-/// A mover that finishes a segment of a geodata path advances to the next
-/// route point instead of arriving (`Creature.moveToNextRoutePoint`: new
-/// destination, heading updated); the
-/// final segment aims at the accurate requested destination. Plain arrivals
-/// need no broadcast — the client self-predicts.
+/// Moves every walking creature by one tick (100 ms). Nothing is sent for a normal arrival,
+/// because the client works it out itself.
 ///
-/// A walker follows the ground of the geodata, and stops in front of a door that
+/// A creature follows the height of the ground, and stops in front of a door that has
 /// closed on its way.
 pub fn tick(world: &mut crate::world::World) -> TickOutcome {
     use crate::model::components::space::{Movement, Position};
@@ -300,10 +270,8 @@ pub fn tick(world: &mut crate::world::World) -> TickOutcome {
     out
 }
 
-/// `Creature.moveToNextRoutePoint`, minus the packet send (the caller's job):
-/// rewrite `m` in place for the next segment of its geodata path. Returns
-/// false — final arrival — when there is no next route point or the mover
-/// can no longer move (speed ≤ 0).
+/// Starts the next line of the route. Returns `false` if the route is finished or the
+/// creature can no longer move.
 fn advance_route(
     m: &mut MoveData,
     pos: &mut crate::model::components::space::Position,
@@ -334,7 +302,12 @@ fn advance_route(
     let geo_path = m.geo_path.take();
     *m = MoveData {
         geo_path,
-        ..MoveData::new((pos.x, pos.y, pos.z), (dest_x, dest_y, dest_z), distance, now)
+        ..MoveData::new(
+            (pos.x, pos.y, pos.z),
+            (dest_x, dest_y, dest_z),
+            distance,
+            now,
+        )
     };
     if distance != 0.0 {
         pos.heading = calculate_heading(dx, dy);

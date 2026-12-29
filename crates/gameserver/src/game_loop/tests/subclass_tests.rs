@@ -1,4 +1,4 @@
-//! Subclasses (G17 slice 2) — `addSubClass` / `setActiveClass`.
+//! Subclasses: adding, switching and replacing them, and what each class keeps for itself.
 
 use super::*;
 
@@ -195,8 +195,7 @@ fn adding_a_subclass_is_persisted() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Per-class-index skill books (slice 3).
+// Every class has its own skills.
 
 use crate::model::components::skills::SkillBook;
 
@@ -213,8 +212,8 @@ fn learn_by_hand(world: &mut World, skill_id: i32) {
 
 #[test]
 fn a_hand_learned_skill_survives_a_switch_away_and_back() {
-    // The gap this slice closes: before per-index books, a switch re-derived
-    // only the auto-granted tree, so anything learned by hand vanished.
+    // Skills learned from a trainer must come back too, not only those that a class gets
+    // for free.
     let (mut world, _db, _l) = sub_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_subclass(&mut world, PLAYER, 3).unwrap();
@@ -281,8 +280,7 @@ fn the_save_carries_every_slots_book() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Per-class-index hennas and shortcuts (slice 4).
+// Every class has its own dyes and shortcuts.
 
 use crate::model::components::player::Shortcuts;
 use crate::model::components::skills::HennaSlots;
@@ -331,8 +329,6 @@ fn shortcut_ids(world: &World) -> Vec<i32> {
 
 #[test]
 fn hennas_are_per_subclass() {
-    // Java clears `_henna` and calls `restoreHenna()` inside setActiveClass —
-    // dyes belong to the class you painted them on.
     let (mut world, _db, _l) = sub_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_subclass(&mut world, PLAYER, 3).unwrap();
@@ -403,19 +399,19 @@ fn the_save_carries_hennas_and_shortcuts_for_every_slot() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// The village-master flow: CT_0 `GuildMaster` (`Script GuildMaster Subclass`).
+// Subclasses at the village master.
 
 use crate::game_loop::character::subclass::SUBCLASS_MIN_LEVEL;
 
 const FIGHTER_MASTER: i32 = 30026; // Bitz, Talking Island (human)
 const MASTER_OID: i32 = 9100;
 
-/// A level-75 Gladiator next to a human fighter master, on the real datapack.
+/// A level 75 Gladiator next to a human fighter master, with the real data.
 fn guild_master_world() -> (World, tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>) {
     let (mut world, _db, _l) = combat_test_world();
     world.data = dist::game_data_owned();
-    // CT_0's `AltSubclassEverywhere = False`: each master teaches its own kind.
+    // With `AltSubclassEverywhere` off, each master offers only the classes of his own
+    // kind.
     world.cfg.character.alt_game_subclass_everywhere = false;
     world.cfg.character.alt_sub_class_without_quests = true;
     let mut rx = ingame_player(&mut world, 1, PLAYER, 0, 0, 0);
@@ -425,13 +421,28 @@ fn guild_master_world() -> (World, tokio::sync::mpsc::UnboundedReceiver<bytes::B
         p.base_class_id = 2;
     }
     crate::game_loop::death::set_level(&mut world, PLAYER, SUBCLASS_MIN_LEVEL);
-    add_test_npc(&mut world, MASTER_OID, FIGHTER_MASTER, "VillageMaster", 70, 20, 0, 0);
-    world.objects.add_components(&PLAYER, LastFolkNpc(MASTER_OID));
+    add_test_npc(
+        &mut world,
+        MASTER_OID,
+        FIGHTER_MASTER,
+        "VillageMaster",
+        70,
+        20,
+        0,
+        0,
+    );
+    world
+        .objects
+        .add_components(&PLAYER, LastFolkNpc(MASTER_OID));
     drain(&mut rx);
     (world, rx)
 }
 
-fn guild_master(world: &mut World, rx: &mut tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>, args: &str) -> Option<String> {
+fn guild_master(
+    world: &mut World,
+    rx: &mut tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>,
+    args: &str,
+) -> Option<String> {
     drain(rx);
     bypass_from_open_page(world, 1, &format!("Script GuildMaster Subclass {args}"));
     drain(rx).iter().rev().find_map(|p| decode_npc_html(p))
@@ -444,14 +455,20 @@ fn guild_master_offers_its_own_kind_and_adds_the_subclass() {
     // A human fighter master offers Human/Elf fighter third classes only…
     assert!(html.contains("Subclass 4 3\""), "Warlord: {html}");
     assert!(html.contains("Subclass 4 20\""), "Temple Knight: {html}");
-    assert!(!html.contains("Subclass 4 2\""), "not the base class: {html}");
+    assert!(
+        !html.contains("Subclass 4 2\""),
+        "not the base class: {html}"
+    );
     assert!(!html.contains("Subclass 4 12\""), "no mystics: {html}");
     assert!(!html.contains("Subclass 4 33\""), "no dark elves: {html}");
     assert!(!html.contains("Subclass 4 57\""), "never Warsmith: {html}");
 
     // …and adding one switches to it.
     let html = guild_master(&mut world, &mut rx, "4 3").expect("added");
-    assert!(html.contains("Congratulations"), "SubClass_AddOk.htm: {html}");
+    assert!(
+        html.contains("Congratulations"),
+        "SubClass_AddOk.htm: {html}"
+    );
     let p = world.objects.get_component::<Player>(&PLAYER).unwrap();
     assert_eq!(p.subclasses.len(), 1);
     assert_eq!(p.class_id, 3);
@@ -463,13 +480,25 @@ fn guild_master_refuses_below_level_75_and_switches_back() {
     let (mut world, mut rx) = guild_master_world();
     crate::game_loop::death::set_level(&mut world, PLAYER, SUBCLASS_MIN_LEVEL - 1);
     guild_master(&mut world, &mut rx, "4 3");
-    assert!(world.objects.get_component::<Player>(&PLAYER).unwrap().subclasses.is_empty(), "74 is not enough");
+    assert!(
+        world
+            .objects
+            .get_component::<Player>(&PLAYER)
+            .unwrap()
+            .subclasses
+            .is_empty(),
+        "74 is not enough"
+    );
 
     crate::game_loop::death::set_level(&mut world, PLAYER, SUBCLASS_MIN_LEVEL);
     guild_master(&mut world, &mut rx, "4 3");
     guild_master(&mut world, &mut rx, "5 0");
     let p = world.objects.get_component::<Player>(&PLAYER).unwrap();
-    assert_eq!((p.class_id, p.class_index), (2, 0), "back on the base class");
+    assert_eq!(
+        (p.class_id, p.class_index),
+        (2, 0),
+        "back on the base class"
+    );
 }
 
 /// A Gladiator who is past his third class change gets the same list: no similar
@@ -485,7 +514,10 @@ fn a_third_occupation_is_offered_the_subclasses_of_its_second_one() {
     for (second, third, never_offered) in [(2, 88, 2), (5, 90, 20), (5, 90, 5)] {
         let list = offered_to(&mut world, &mut rx, second);
         assert_eq!(offered_to(&mut world, &mut rx, third), list);
-        assert!(!list.contains(&format!("Subclass 4 {never_offered}\"")), "{list}");
+        assert!(
+            !list.contains(&format!("Subclass 4 {never_offered}\"")),
+            "{list}"
+        );
     }
 }
 
@@ -509,13 +541,21 @@ fn a_master_switches_only_to_classes_he_teaches() {
     add_subclass(&mut world, PLAYER, SORCERER).unwrap();
     add_subclass(&mut world, PLAYER, 3).unwrap();
     let list = guild_master(&mut world, &mut rx, "2").expect("change list");
-    assert!(list.contains("Subclass 5 0\"") && list.contains("Subclass 5 2\""), "{list}");
+    assert!(
+        list.contains("Subclass 5 0\"") && list.contains("Subclass 5 2\""),
+        "{list}"
+    );
     assert!(!list.contains("Subclass 5 1\""), "no Sorcerer here: {list}");
 
     for sorcerer_or_no_slot in ["5 1", "5 3"] {
         drain(&mut rx);
-        bypass_from_open_page(&mut world, 1, &format!("Script GuildMaster Subclass {sorcerer_or_no_slot}"));
-        let transfer_completed = crate::network::server_packets::sm_ids::THE_TRANSFER_OF_SUB_CLASS_HAS_BEEN_COMPLETED;
+        bypass_from_open_page(
+            &mut world,
+            1,
+            &format!("Script GuildMaster Subclass {sorcerer_or_no_slot}"),
+        );
+        let transfer_completed =
+            crate::network::server_packets::sm_ids::THE_TRANSFER_OF_SUB_CLASS_HAS_BEEN_COMPLETED;
         assert!(!has_system_message(&drain(&mut rx), transfer_completed));
         assert_eq!(p(&world).class_index, 0);
     }
@@ -554,7 +594,11 @@ fn a_subclass_just_raised_to_75_allows_the_next_one() {
 
 /// Every skill of `class_id` up to level 40, at its highest level.
 fn class_skills_at_40(world: &World, class_id: i32) -> Vec<(i32, i32)> {
-    let mut skills = world.data.skill_trees.all_available_skills(class_id, 40, &HashMap::new(), true, true);
+    let mut skills =
+        world
+            .data
+            .skill_trees
+            .all_available_skills(class_id, 40, &HashMap::new(), true, true);
     skills.sort_unstable();
     assert!(skills.len() > 10, "a real skill tree");
     skills
@@ -577,15 +621,26 @@ fn a_new_and_a_replaced_subclass_start_with_their_class_skills() {
     assert_eq!(p(&world).class_id, 5);
     assert!(knows_all(&world, &class_skills_at_40(&world, 5)));
     let warlord_only = class_skills_at_40(&world, 3).into_iter().find(|(id, _)| {
-        class_skills_at_40(&world, 5).iter().all(|(other, _)| other != id)
+        class_skills_at_40(&world, 5)
+            .iter()
+            .all(|(other, _)| other != id)
     });
-    assert!(!knows(&world, warlord_only.unwrap().0, PLAYER), "the old subclass is gone");
+    assert!(
+        !knows(&world, warlord_only.unwrap().0, PLAYER),
+        "the old subclass is gone"
+    );
 }
 
 /// A Gladiator with a Warlord and a Sorcerer from before the start skills. He
 /// plays the Warlord.
 fn character_with_old_subclasses() -> db::CharData {
-    let old_subclass = |class_id, class_index| crate::model::SubClass { class_id, class_index, level: 45, exp: 0, sp: 0 };
+    let old_subclass = |class_id, class_index| crate::model::SubClass {
+        class_id,
+        class_index,
+        level: 45,
+        exp: 0,
+        sp: 0,
+    };
     let mut chr = dummy_char(PLAYER, "Old");
     (chr.base_class_id, chr.class_id, chr.level) = (2, 3, 45);
     chr.subclasses = vec![old_subclass(3, 1), old_subclass(12, 2)];
@@ -597,8 +652,14 @@ fn old_subclasses_get_their_start_skills_once_at_login() {
     use crate::game_loop::character::subclass::give_missing_start_skills;
     let (mut world, _db, _l) = combat_test_world();
     world.data = dist::game_data_owned();
-    let (raised, start_level) = class_skills_at_40(&world, 3).into_iter().find(|&(_, level)| level > 1).unwrap();
-    let (enchanted, _) = class_skills_at_40(&world, 3).into_iter().find(|&(id, _)| id != raised).unwrap();
+    let (raised, start_level) = class_skills_at_40(&world, 3)
+        .into_iter()
+        .find(|&(_, level)| level > 1)
+        .unwrap();
+    let (enchanted, _) = class_skills_at_40(&world, 3)
+        .into_iter()
+        .find(|&(id, _)| id != raised)
+        .unwrap();
     let mut chr = character_with_old_subclasses();
     let base_skills = vec![(raised, 1, 0)];
     chr.skills_by_index.insert(0, base_skills.clone());
@@ -606,13 +667,32 @@ fn old_subclasses_get_their_start_skills_once_at_login() {
 
     give_missing_start_skills(&world, &mut chr);
 
-    assert!(chr.skills.contains(&(raised, start_level, 0)), "a lower level is raised");
-    assert!(chr.skills.contains(&(enchanted, 60, 5)), "a higher or enchanted level stays");
+    assert!(
+        chr.skills.contains(&(raised, start_level, 0)),
+        "a lower level is raised"
+    );
+    assert!(
+        chr.skills.contains(&(enchanted, 60, 5)),
+        "a higher or enchanted level stays"
+    );
     assert!(chr.skills.contains(&(7777, 3, 0)), "other skills stay");
-    let given = |skills: &[(i32, i32, i32)], (id, level): (i32, i32)| skills.iter().any(|s| s.0 == id && s.1 >= level);
-    assert!(class_skills_at_40(&world, 3).into_iter().all(|skill| given(&chr.skills, skill)));
-    assert!(class_skills_at_40(&world, 12).into_iter().all(|skill| given(&chr.skills_by_index[&2], skill)));
-    assert_eq!(chr.skills_by_index[&0], base_skills, "the base class is not touched");
+    let given = |skills: &[(i32, i32, i32)], (id, level): (i32, i32)| {
+        skills.iter().any(|s| s.0 == id && s.1 >= level)
+    };
+    assert!(
+        class_skills_at_40(&world, 3)
+            .into_iter()
+            .all(|skill| given(&chr.skills, skill))
+    );
+    assert!(
+        class_skills_at_40(&world, 12)
+            .into_iter()
+            .all(|skill| given(&chr.skills_by_index[&2], skill))
+    );
+    assert_eq!(
+        chr.skills_by_index[&0], base_skills,
+        "the base class is not touched"
+    );
 
     // Only once: a skill lost later does not come back.
     chr.skills.clear();
@@ -637,15 +717,24 @@ fn an_old_subclass_logs_in_with_its_start_skills_and_saves_them() {
     let warlord_skills = class_skills_at_40(&world, 3);
     let book = &world.objects.get_component::<SkillBook>(&PLAYER).unwrap().0;
     // Level 45 brings some of them higher by itself.
-    assert!(warlord_skills.iter().all(|(id, level)| book.get(id) >= Some(level)));
+    assert!(
+        warlord_skills
+            .iter()
+            .all(|(id, level)| book.get(id) >= Some(level))
+    );
     let save = crate::game_loop::net::build_save_data(&world, PLAYER).unwrap();
     assert!(save.skills.len() >= warlord_skills.len());
     assert!(save.skills_by_index[&2].len() >= class_skills_at_40(&world, 12).len());
-    assert_eq!(save.variables.iter().filter(|(var, _)| var.starts_with("SUBCLASS_START_SKILLS_GIVEN_")).count(), 2);
+    assert_eq!(
+        save.variables
+            .iter()
+            .filter(|(var, _)| var.starts_with("SUBCLASS_START_SKILLS_GIVEN_"))
+            .count(),
+        2
+    );
 }
 
-// ---------------------------------------------------------------------------
-// Occupation change (slice 6).
+// Class changes.
 
 use crate::game_loop::character::subclass::set_class_id;
 
@@ -666,9 +755,7 @@ fn a_class_change_on_the_base_slot_moves_the_base_class() {
 
 #[test]
 fn a_class_change_on_a_subclass_leaves_the_base_class_alone() {
-    // The bug this slice fixes: `//setclass` set base_class_id
-    // unconditionally, so advancing while on a subclass rewrote the
-    // character's base class. Java updates only that slot.
+    // A class change on a subclass must not touch the base class.
     let (mut world, _db, _l) = sub_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     let base = p(&world).base_class_id;
@@ -722,7 +809,6 @@ fn an_unknown_class_is_rejected() {
 
 #[test]
 fn a_class_change_broadcasts_the_visual_effect() {
-    // Java: broadcastPacket(new MagicSkillUse(this, 5103, 1, 0, 0)).
     let (mut world, _db, _l) = sub_world();
     let mut out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     let _ = drain(&mut out);
@@ -738,8 +824,7 @@ fn a_class_change_broadcasts_the_visual_effect() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Skill cooldowns across a class switch (slice 7).
+// Reuse times when the class changes.
 
 #[test]
 fn a_class_switch_clears_skill_cooldowns() {
@@ -822,11 +907,9 @@ fn cooldowns_are_saved_under_the_active_class_index() {
     assert!(!save.skill_reuses.is_empty(), "and the cooldown is in them");
 }
 
-/// `modifySubClass` (village-master cases 3/6/7): the slot is wiped — its
-/// banked skills/hennas/shortcuts included, plus the DB rows — the new class
-/// lands in the freed index, and the player is switched onto it. Java's
-/// documented sharp edge holds: the old subclass is gone even when the
-/// replacement fails, and the player reverts to base.
+/// The old subclass is deleted with its skills, dyes and shortcuts, and the player switches
+/// to the new one. If the new class is refused, the old one is still lost and the player
+/// returns to the base class.
 #[test]
 fn modify_subclass_wipes_the_slot_and_replaces_it() {
     use crate::game_loop::character::subclass::modify_subclass;
@@ -862,15 +945,14 @@ fn modify_subclass_wipes_the_slot_and_replaces_it() {
         "the slot's DB rows are wiped"
     );
 
-    // Replacing with an unknown class still costs the slot (Java's warning).
+    // An unknown class costs the old subclass too.
     assert!(!modify_subclass(&mut world, PLAYER, 1, 9999), "refused");
     let pl = p(&world);
     assert!(pl.subclasses.is_empty(), "the slot is gone even on failure");
     assert_eq!(pl.class_index, 0, "reverted to the base class");
 }
 
-// ---------------------------------------------------------------------------
-// What a switch takes off and puts back (CT_0 `Player.setActiveClass`).
+// What a class change ends and what it restores.
 
 use crate::model::components::stats::{PlayerVitals, Vitals};
 use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
@@ -899,9 +981,8 @@ fn learn_passive(world: &mut World, skill_id: i32, stat: Stat, amount: f64) {
 fn passive_bonuses_stay_with_their_class() {
     let (mut world, _db, _l) = sub_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    let bonus = |world: &World| {
-        crate::game_loop::helpers::stat_add(world, PLAYER, Stat::PhysicalDefence)
-    };
+    let bonus =
+        |world: &World| crate::game_loop::helpers::stat_add(world, PLAYER, Stat::PhysicalDefence);
     learn_passive(&mut world, BASE_PASSIVE, Stat::PhysicalDefence, 10.0);
     add_subclass(&mut world, PLAYER, 3).unwrap();
     assert_eq!(bonus(&world), 10.0);
@@ -940,8 +1021,14 @@ fn noble_skills_follow_the_character_and_hero_skills_the_base_class() {
     const NOBLE_SKILL: i32 = 1323;
     const HERO_SKILL: i32 = 395;
     let (mut world, _db, _l) = sub_world();
-    world.data.skill_trees.set_noble_skills_for_test(vec![(NOBLE_SKILL, 1)]);
-    world.data.skill_trees.set_hero_skills_for_test(vec![(HERO_SKILL, 1)]);
+    world
+        .data
+        .skill_trees
+        .set_noble_skills_for_test(vec![(NOBLE_SKILL, 1)]);
+    world
+        .data
+        .skill_trees
+        .set_hero_skills_for_test(vec![(HERO_SKILL, 1)]);
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     crate::game_loop::admin::hero::set_noble(&mut world, PLAYER, true);
     crate::game_loop::admin::hero::set_hero(&mut world, PLAYER, true);
@@ -963,7 +1050,10 @@ fn noble_skills_follow_the_character_and_hero_skills_the_base_class() {
     set_active_class(&mut world, PLAYER, 1);
     assert!(knows(&world, NOBLE_SKILL, PLAYER));
     assert!(!knows(&world, HERO_SKILL, PLAYER));
-    assert!(has_cooldown(&world, NOBLE_SKILL), "a noble skill keeps its cooldown");
+    assert!(
+        has_cooldown(&world, NOBLE_SKILL),
+        "a noble skill keeps its cooldown"
+    );
     assert!(!has_cooldown(&world, 1234));
 
     // Nobility lost on the subclass must not come back with the base class.
@@ -988,9 +1078,17 @@ fn a_switch_neither_heals_nor_hurts() {
     learn_passive(&mut world, BASE_PASSIVE, Stat::MaxHp, 5_000.0);
     add_subclass(&mut world, PLAYER, 3).unwrap();
     let set_hp = |world: &mut World, hp: f64| {
-        world.objects.get_component_mut::<Vitals>(&PLAYER).unwrap().cur_hp = hp;
+        world
+            .objects
+            .get_component_mut::<Vitals>(&PLAYER)
+            .unwrap()
+            .cur_hp = hp;
     };
-    world.objects.get_component_mut::<PlayerVitals>(&PLAYER).unwrap().cur_cp = 1.0;
+    world
+        .objects
+        .get_component_mut::<PlayerVitals>(&PLAYER)
+        .unwrap()
+        .cur_cp = 1.0;
 
     set_hp(&mut world, 11.0);
     set_active_class(&mut world, PLAYER, 1);
@@ -1064,7 +1162,11 @@ async fn each_class_keeps_its_own_progress_across_relogs() {
         .lost_exp_on_death = 100;
 
     let lobby = relog(&mut world, &conn).await;
-    assert_eq!((lobby.class_id, lobby.level), (3, 45), "the lobby shows the class played");
+    assert_eq!(
+        (lobby.class_id, lobby.level),
+        (3, 45),
+        "the lobby shows the class played"
+    );
     assert_eq!(p(&world).class_index, 1);
     assert_eq!(progress(&world), (3, 45, 4_500, 450));
     assert_eq!(p(&world).lost_exp_on_death, 100);
@@ -1077,10 +1179,18 @@ async fn each_class_keeps_its_own_progress_across_relogs() {
     set_progress(&mut world, 46, 4_600, 460);
     relog(&mut world, &conn).await;
     assert_eq!(progress(&world), (5, 46, 4_600, 460));
-    assert_eq!(p(&world).subclasses.len(), 1, "the old class left no row behind");
+    assert_eq!(
+        p(&world).subclasses.len(),
+        1,
+        "the old class left no row behind"
+    );
 
     set_active_class(&mut world, PLAYER, 0);
-    assert_eq!(progress(&world), (0, 78, 7_800, 780), "the base class is intact");
+    assert_eq!(
+        progress(&world),
+        (0, 78, 7_800, 780),
+        "the base class is intact"
+    );
     relog(&mut world, &conn).await;
     assert_eq!(progress(&world), (0, 78, 7_800, 780));
     set_active_class(&mut world, PLAYER, 1);

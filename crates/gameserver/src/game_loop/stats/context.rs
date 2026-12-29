@@ -1,16 +1,6 @@
-//! The seven-component borrow every buff change needs, resolved once.
-//!
-//! [`Player::apply_buff`] and `remove_buff` rebuild the modifier
-//! maps from scratch, so they need the player, their base stats, the modifier
-//! maps, the inventory, the buff list, and the speed and combat blocks — seven
-//! components plus [`GameData`]. Ten call sites across the game loop used to
-//! spell that `get_many_mut` tuple out in full, twenty-odd lines apiece, purely
-//! to reach a one-line buff call.
-//!
-//! The borrow is deliberately scoped by a closure rather than handed out: half
-//! the call sites make *several* buff calls against one lookup (a loop over
-//! removed skills, or a remove-then-reapply at a new level), and re-resolving
-//! seven components per call would turn one lookup into N.
+//! Gives access to all components of a creature that are needed to change its buffs. A buff
+//! changes the stats, so the player, the base stats, the bonuses, the items, the buffs, the
+//! speeds and the combat values are needed together.
 
 use crate::data::GameData;
 use crate::model::Player;
@@ -33,8 +23,7 @@ pub(crate) struct StatCtx<'a> {
 }
 
 impl StatCtx<'_> {
-    /// [`Player::apply_buff`] — `false` when the buff was refused (a same-type
-    /// buff of equal or higher level is already up).
+    /// Adds a buff. Returns false if an equal or stronger one of the same type is active.
     pub(crate) fn apply(&mut self, buff: ActiveBuff) -> bool {
         self.player.apply_buff(
             self.data,
@@ -48,8 +37,7 @@ impl StatCtx<'_> {
         )
     }
 
-    /// [`Player::rebuild_modifiers`] — for callers that edited a live buff's
-    /// effects in place and now need the maps refolded.
+    /// Computes the bonuses again after an active buff was changed.
     pub(crate) fn rebuild(&mut self) {
         self.player.rebuild_modifiers(
             self.data,
@@ -62,7 +50,7 @@ impl StatCtx<'_> {
         );
     }
 
-    /// [`Player::remove_buff`] — a no-op when the skill isn't up.
+    /// Removes a buff. Does nothing if it is not active.
     pub(crate) fn remove(&mut self, skill_id: i32) {
         self.player.remove_buff(
             self.data,
@@ -77,14 +65,10 @@ impl StatCtx<'_> {
     }
 }
 
-/// Resolve the buff-editing components for `object_id` and run `f` against
-/// them. `None` — and `f` never runs — when the object is gone or is missing
-/// one of the seven, which is the same guard every call site used to write by
-/// hand.
+/// Runs `f` with the components needed to change buffs. Returns `None` without running it
+/// if the object is gone or lacks one of them.
 ///
-/// `world` stays borrowed for the closure's duration, exactly as it did while
-/// the `get_many_mut` tuple was alive; reach anything else the body needs
-/// (`world.tick`, packet sends) before or after the call.
+/// The world cannot be used inside `f`. Read from it before, and send packets after.
 pub(crate) fn with_stat_ctx<R>(
     world: &mut World,
     object_id: i32,

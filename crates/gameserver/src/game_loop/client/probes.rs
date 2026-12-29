@@ -1,84 +1,33 @@
-//! The unknown-input log: what to do when a client sends something no handler
-//! claims — an unrecognised opcode, ex-opcode or `bypass -h` command.
+//! Logs input that no handler knows, such as an unknown opcode or bypass command.
 //!
-//! # Why this is not just a `warn!` at the dispatch site
+//! Anyone who can connect can send such input, so it must not flood the log. Each
+//! connection gets one line per different input, up to [`PROBE_LOG_CAP`] lines, and then
+//! one last line. The line for an opcode also shows the first bytes of the packet, to help
+//! find out what it was.
 //!
-//! The inbound side of dispatch is reachable by anything that can complete the
-//! handshake, so "the client sent something I don't know" is a statement about
-//! *the client*, not about the server. Two consequences the plain log line at
-//! each `_ =>` arm got wrong:
-//!
-//! 1. **Severity.** `error!` puts it in `game_server_error.log`, next to the
-//!    failures an operator is paged for. A port scanner sending opcode `0xff`
-//!    — not a Interlude client opcode at all — is not a server fault, and
-//!    training operators to skip that file is worse than logging nothing.
-//!    `warn!` is what the bypass router already chose for the same situation.
-//!
-//! 2. **Rate.** One line per packet, formatted **on the game thread**
-//!    (`docs/LOGGING.md`: the non-blocking appender moves the `write(2)` off
-//!    thread, not the formatting), with no cap. A socket looping on one
-//!    unknown opcode turns the tick budget into log formatting and buries
-//!    every real warning in the same file.
-//!
-//! # What it does instead
-//!
-//! One line per *distinct* unknown input per connection, up to
-//! [`PROBE_LOG_CAP`] distinct inputs, then one closing line and silence.
-//!
-//! An opcode line carries a hex preview of the body that followed it
-//! ([`payload`]). An opcode alone does not say what a client sent — `0xff` is
-//! not an opcode this chronicle defines, so the only way to tell a port
-//! scanner from a mis-framed real packet is to see the bytes. The preview is
-//! *not* part of the dedupe key: the same opcode with a different body stays
-//! one line, or a client could spend the whole cap on one opcode.
-//!
-//! The distinct-key part is deliberate and is what keeps this useful in
-//! development: an unported bypass still announces itself exactly once per
-//! session, which is how an unported corner of the datapack gets found. The cap is what keeps it useless as an amplifier — a client that
-//! wants to write to the log gets [`PROBE_LOG_CAP`] lines and no more, for a
-//! bounded `PROBE_LOG_CAP * 8` bytes of state.
-//!
-//! The state rides on `Session` next to the flood protectors, and for the same
-//! reason they do: it must survive the connection's state transitions, or the
-//! cap resets every time a client bounces to character select and back.
+//! The record belongs to the session, so going back to the character selection does not
+//! reset it.
 
 use std::collections::BTreeSet;
 
 use tracing::warn;
 
-/// How many *distinct* unknown inputs one connection may put in the log.
-///
-/// Sized for the development case rather than the abuse case: a client
-/// exercising an unported NPC dialog trips a handful of distinct bypasses in
-/// one session and all of them should be visible. Past that the connection has
-/// stopped being informative — the same 32 names are already on the record,
-/// and a 33rd tells an operator nothing the first 32 did not.
+/// How many different unknown inputs of one connection are logged.
 pub const PROBE_LOG_CAP: usize = 32;
 
-/// Longest client-supplied command echoed into a log line.
-///
-/// The bypass string is attacker-controlled and reaches a plain-text sink
-/// (`game_server_error.log`), so it is bounded here rather than trusted to be
-/// dialog-sized.
+/// The longest part of a command that is logged. The client chooses this text, so it has to
+/// be limited.
 const MAX_ECHO: usize = 80;
 
-/// How many bytes of an unhandled packet's body are hex-dumped into its line.
-///
-/// Enough to identify what the packet actually was — an extended packet's
-/// sub-opcode, a string's length prefix, a leading int — without putting a
-/// client-sized frame in the log. The line already carries the full length, so
-/// what is lost to truncation is the tail, not the fact that there was one.
+/// How many bytes of an unknown packet are logged.
 const MAX_PAYLOAD_PREVIEW: usize = 16;
 
-/// What kind of unknown input this was — the log line's subject, and part of
-/// the dedupe key so opcode `0x32` and ex-opcode `0x0032` do not collide.
+/// The kind of unknown input. It keeps opcode `0x32` and extended opcode `0x0032` apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Probe<'a> {
-    /// An opcode with no arm in `dispatch::on_packet`, and the packet body
-    /// that followed it (logged as hex — see [`payload`]).
+    /// An unknown opcode and the rest of the packet.
     Opcode(u8, &'a [u8]),
-    /// A `0xD0` sub-opcode with no arm in `dispatch::on_ex_packet`, and the
-    /// body that followed the sub-opcode.
+    /// An unknown opcode after `0xD0` and the rest of the packet.
     ExOpcode(u16, &'a [u8]),
     /// A `bypass -h` command the router has no branch for. Deduped on the
     /// leading verb, so `Foo 1` and `Foo 2` are one entry; the first sighting
@@ -87,9 +36,8 @@ pub enum Probe<'a> {
 }
 
 impl Probe<'_> {
-    /// The dedupe key. Tagged per variant, and for a bypass a hash of the verb
-    /// rather than the string itself — the set is bounded state, so it must not
-    /// store client-sized keys.
+    /// The key to find input that was already logged. A bypass command is stored as a hash,
+    /// because the client decides how long it is.
     fn key(&self) -> u64 {
         match *self {
             Probe::Opcode(op, _) => u64::from(op),
@@ -132,14 +80,8 @@ fn echo(s: &str) -> String {
     out
 }
 
-/// Render an unhandled packet's body for a log line: its length, then the
-/// first [`MAX_PAYLOAD_PREVIEW`] bytes in hex.
-///
-/// **Hex and not raw bytes** for the reason [`echo`] escapes its string — this
-/// is client-chosen content reaching a plain-text sink, and hex cannot forge a
-/// line. The length is outside the preview because it is the part that stays
-/// true when the preview is truncated: a one-byte packet and a 300-byte packet
-/// carrying the same opening bytes are different things.
+/// The length of a packet and its first bytes in hex. A client cannot forge log lines with
+/// hex.
 fn payload(body: &[u8]) -> String {
     if body.is_empty() {
         return "empty".to_string();
@@ -159,11 +101,7 @@ fn payload(body: &[u8]) -> String {
     out
 }
 
-/// Per-connection record of which unknown inputs have already been logged.
-///
-/// Lives on `Session` (see the module docs) and is empty for every well-behaved
-/// client, which is all of them — the `BTreeSet` allocates only once a
-/// connection actually sends something unrecognised.
+/// Which unknown inputs of a connection were already logged.
 #[derive(Debug, Clone, Default)]
 pub struct ProbeLog {
     seen: BTreeSet<u64>,
@@ -173,10 +111,7 @@ pub struct ProbeLog {
 }
 
 impl ProbeLog {
-    /// Log `probe` if this connection has not been told about it yet.
-    ///
-    /// Returns whether a line was written, which is what the tests assert on —
-    /// the point of this type is the *second* call being silent.
+    /// Logs the input if it is new for this connection. Returns whether it was logged.
     pub fn report(&mut self, client_id: u32, probe: Probe<'_>) -> bool {
         if self.capped {
             return false;
@@ -216,9 +151,6 @@ impl ProbeLog {
 mod tests {
     use super::*;
 
-    /// **The second sighting is silent.** The whole reason this type exists: a
-    /// socket looping on one unknown opcode must cost one log line, not one per
-    /// packet.
     #[test]
     fn a_repeated_probe_is_logged_once() {
         let mut log = ProbeLog::default();
@@ -227,8 +159,6 @@ mod tests {
         assert!(!log.report(1, Probe::Opcode(0xff, &[])));
     }
 
-    /// A *different* unknown input is still news — that is what keeps the
-    /// porting-gap signal alive.
     #[test]
     fn distinct_probes_each_get_a_line() {
         let mut log = ProbeLog::default();
@@ -257,9 +187,6 @@ mod tests {
         assert!(!log.report(1, Probe::Bypass("something_else 2")));
     }
 
-    /// Past the cap the connection goes quiet — after exactly one line saying
-    /// so, because silence that is not announced is indistinguishable from a
-    /// client that stopped probing.
     #[test]
     fn the_cap_is_announced_once_and_then_the_connection_is_silent() {
         let mut log = ProbeLog::default();
@@ -276,25 +203,16 @@ mod tests {
         assert!(!log.report(1, Probe::Opcode(0xff, &[])));
     }
 
-    /// **The whole point of the payload preview.** An opcode with no arm says
-    /// only that the client sent something unknown; the bytes say *what*. This
-    /// is the shape an extended packet would have if one ever arrived under a
-    /// prefix we do not treat as one.
     #[test]
     fn the_payload_is_rendered_with_its_length_and_bytes() {
         assert_eq!(payload(&[0x03, 0x00, 0x5c]), "3 B [03 00 5c]");
     }
 
-    /// An empty body is named rather than rendered as an empty bracket pair —
-    /// "the client sent a bare opcode" is itself the diagnosis.
     #[test]
     fn an_empty_payload_says_so() {
         assert_eq!(payload(&[]), "empty");
     }
 
-    /// The preview is bounded like every other client-chosen string here, and
-    /// the *length* survives the truncation — that is what says how much was
-    /// cut.
     #[test]
     fn a_long_payload_is_truncated_but_still_reports_its_full_length() {
         let body = vec![0xabu8; 300];
@@ -306,9 +224,6 @@ mod tests {
         assert!(!payload(&[0xabu8; MAX_PAYLOAD_PREVIEW]).contains('…'));
     }
 
-    /// **The preview must not become a cap-spending lever.** A socket looping
-    /// one unknown opcode with a different body each time is still one line —
-    /// the body is logged, but it is not part of the dedupe key.
     #[test]
     fn the_payload_does_not_widen_the_dedupe_key() {
         let mut log = ProbeLog::default();

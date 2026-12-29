@@ -1,8 +1,7 @@
-//! Prove your courage! (607) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00607_ProveYourCourageKetra/Q00607_ProveYourCourageKetra.java`.
+//! Quest 607: Prove your courage!
 //!
-//! Varka's Shadith's head buys the Valor Totem. The logic is shared with its mirror in
-//! [`ketra_varka_quests`](super::ketra_varka_quests).
+//! The head of Varka's Shadith buys the Valor Totem. The rules are shared with another
+//! quest in [`ketra_varka_quests`](super::ketra_varka_quests).
 
 use super::ketra_varka_quests::*;
 

@@ -1,6 +1,5 @@
-//! G31 slice 4: the login-ban relay (Java `setAccountAccesslevel` →
-//! `ChangeAccessLevel`) and the editchar IP tools (`find_ip`/`find_dualbox`/
-//! `tracert`).
+//! Bans that are sent to the login server, and the admin commands `find_ip`, `find_dualbox`
+//! and `tracert`.
 
 use super::*;
 
@@ -89,8 +88,6 @@ fn find_dualbox_reports_ips_at_or_above_the_threshold() {
     // Threshold 3 is above the pair → nothing.
     assert!(dualbox_ips(&world, 3).is_empty());
 }
-
-// --- AdminRepairChar (G33 tail) ---------------------------------------------
 
 #[test]
 fn repair_queues_a_db_command_only_for_an_offline_character() {

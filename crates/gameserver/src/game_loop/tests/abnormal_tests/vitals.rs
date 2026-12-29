@@ -49,11 +49,8 @@ fn a_cp_restore_stops_at_full_cp_and_at_an_hp_block() {
     assert_eq!(cur_cp(&world), 100.0, "HP-blocked, so no CP is restored");
 }
 
-/// `HpByLevel` (Life Scavenge 46, Corpse Life Drain 1151) heals the caster, not the target.
-///
-/// The `HpByLevel` direction is the trap: every other heal in the family reads
-/// `effected`, and pointing this one at the target would heal the corpse you
-/// are draining.
+/// `HpByLevel` (Life Scavenge 46, Corpse Life Drain 1151) heals the caster and not the
+/// target.
 #[test]
 fn hp_by_level_heals_the_caster() {
     let (mut world, _db, _l) = cc2_world();
@@ -92,11 +89,8 @@ fn hp_by_level_heals_the_caster() {
     );
 }
 
-/// G34 S4 sub-slice 9 — `DeathLink` (Curse Death Link 1159). The power scales
-/// with how close the **caster** is to death: `power × (2 − 2·curHp/maxHp)`,
-/// so it is ×2 at 0 HP and **×0 at full**. Casting it healthy does literally
-/// nothing, which is the opposite of how every other nuke behaves and the
-/// reason to assert the full-HP case explicitly.
+/// The power of Curse Death Link (1159) is `power * (2 - 2 * curHp / maxHp)` of the caster.
+/// It is doubled near 0 HP and zero at full HP.
 #[test]
 fn death_link_scales_with_the_casters_missing_hp() {
     let (mut world, _db, _l) = cc2_world();
@@ -137,11 +131,8 @@ fn death_link_scales_with_the_casters_missing_hp() {
     );
 }
 
-/// **`RebalanceHP`** (Balance Life 1043) — pool the party's HP and set everyone
-/// to the party average *percentage*. It is a redistribution, not a heal: the
-/// total is unchanged, so the healthy pay for the dying. That is the half a
-/// "heal the party" implementation would get wrong in the most visible way —
-/// the caster at full HP is supposed to come out of it *worse*.
+/// Balance Life (1335) sets every party member to the party's average HP percentage, so
+/// healthy members lose HP.
 #[test]
 fn balance_life_averages_the_party_and_costs_the_healthy() {
     let (mut world, _db, _l) = cc2_world();
@@ -177,15 +168,8 @@ fn balance_life_averages_the_party_and_costs_the_healthy() {
     );
 }
 
-/// Java guards the whole effect with `if (party != null)`, so an unpartied
-/// Balance Life is simply wasted — it does **not** fall back to the "party of
-/// one" reading every other party-scoped effect uses.
-///
-/// The caster alone cannot show this: with one member the average *is* their
-/// own percentage, so the maths is a no-op either way and the guard is
-/// invisible. A **pet** is what makes the difference observable — under the
-/// fallback the pair would rebalance against each other, under Java's guard
-/// neither of them moves.
+/// Without a party the skill is wasted. The pet is here because a caster alone would look
+/// the same either way.
 #[test]
 fn balance_life_without_a_party_does_nothing() {
     let (mut world, _db, _l) = cc2_world();
@@ -225,11 +209,8 @@ fn balance_life_without_a_party_does_nothing() {
     );
 }
 
-/// **`Hp`** — the raw instant HP change behind Elixir of Life (2287) and the
-/// food items, which parsed to *nothing* before. It is not a `Heal`: no
-/// `calcHeal`, no healing-stat scaling. Java's guard list is dead / door /
-/// HP-blocked / **raid**, that last one being the clause the `Heal` family
-/// does not have.
+/// The `Hp` effect (Elixir of Life 2287, food) ignores healing bonuses and does not work on
+/// raid bosses.
 #[test]
 fn an_elixir_restores_hp_but_never_a_raid_bosss() {
     let (mut world, _db, _l) = cc2_world();
@@ -263,9 +244,8 @@ fn an_elixir_restores_hp_but_never_a_raid_bosss() {
     );
 }
 
-/// CT_0 `EffectList.updateEffectIcons`: a healing potion (`HP_RECOVER`) shows
-/// as `ShortBuffStatusUpdate`, not in `AbnormalStatusUpdate`, and its expiry
-/// sends the all-zero reset.
+/// A healing potion (`HP_RECOVER`) uses `ShortBuffStatusUpdate` instead of
+/// `AbnormalStatusUpdate`. Its end sends the same packet with zeros.
 #[test]
 fn a_healing_potion_shows_as_the_short_buff() {
     use crate::network::server_packets::opcodes as sop;

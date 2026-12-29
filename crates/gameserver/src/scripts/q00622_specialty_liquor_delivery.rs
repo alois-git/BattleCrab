@@ -1,5 +1,4 @@
-//! Specialty Liquor Delivery (622) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00622_SpecialtyLiquorDelivery/Q00622_SpecialtyLiquorDelivery.java`.
+//! Quest 622: Specialty Liquor Delivery.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -22,11 +21,22 @@ const MIN_LEVEL: i32 = 68;
 /// The delivery order: the egg route backwards, Beolin first.
 const STOPS: [i32; 5] = [BEOLIN, KUBER, CROCUS, NAFF, PULIN];
 
-fn delivery_talk(ctx: &mut QuestCtx, item: i32, stops: &[i32], last: i32, jeremy: fn(i32) -> Option<&'static str>) -> String {
+fn delivery_talk(
+    ctx: &mut QuestCtx,
+    item: i32,
+    stops: &[i32],
+    last: i32,
+    jeremy: fn(i32) -> Option<&'static str>,
+) -> String {
     let mut htmltext = ctx.no_quest_html();
     match ctx.state() {
         state::CREATED => {
-            htmltext = if ctx.player_level() < MIN_LEVEL { "31521-03.htm" } else { "31521-01.htm" }.into();
+            htmltext = if ctx.player_level() < MIN_LEVEL {
+                "31521-03.htm"
+            } else {
+                "31521-01.htm"
+            }
+            .into();
         }
         state::STARTED => {
             let cond = ctx.cond();
@@ -56,7 +66,14 @@ fn delivery_talk(ctx: &mut QuestCtx, item: i32, stops: &[i32], last: i32, jeremy
 }
 
 /// A delivery stop's bypass `{npc}-02.htm`: hand over one item for a fee.
-fn deliver(ctx: &mut QuestCtx, stops: &[i32], event: &str, item: i32, fee: i32, sound_on_cond: bool) -> bool {
+fn deliver(
+    ctx: &mut QuestCtx,
+    stops: &[i32],
+    event: &str,
+    item: i32,
+    fee: i32,
+    sound_on_cond: bool,
+) -> bool {
     let Some(step) = stops.iter().position(|id| event == format!("{id}-02.htm")) else {
         return false;
     };
@@ -110,7 +127,14 @@ impl QuestScript for Q00622SpecialtyLiquorDelivery {
         if !ctx.has_qs() {
             return Some(htmltext);
         }
-        if deliver(ctx, &STOPS, event, SPECIAL_DRINK, FEE_OF_SPECIAL_DRINK, true) {
+        if deliver(
+            ctx,
+            &STOPS,
+            event,
+            SPECIAL_DRINK,
+            FEE_OF_SPECIAL_DRINK,
+            true,
+        ) {
             return Some(htmltext);
         }
         match event {
@@ -145,11 +169,17 @@ impl QuestScript for Q00622SpecialtyLiquorDelivery {
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         ctx.ensure_qs();
-        Some(delivery_talk(ctx, SPECIAL_DRINK, &STOPS, LIETTA, |cond| match cond {
-            1..=5 => Some("31521-04.htm"),
-            6 => Some("31521-05.htm"),
-            7 => Some("31521-06.htm"),
-            _ => None,
-        }))
+        Some(delivery_talk(
+            ctx,
+            SPECIAL_DRINK,
+            &STOPS,
+            LIETTA,
+            |cond| match cond {
+                1..=5 => Some("31521-04.htm"),
+                6 => Some("31521-05.htm"),
+                7 => Some("31521-06.htm"),
+                _ => None,
+            },
+        ))
     }
 }

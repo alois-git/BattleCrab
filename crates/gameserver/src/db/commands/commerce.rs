@@ -77,8 +77,7 @@ pub(super) async fn store_offline_trader(
     title: String,
     items: Vec<(i32, i64, i64)>,
 ) {
-    // Java rewrites both tables for this trader (`onTransaction`
-    // clears the item rows first, then re-inserts).
+    // The shop's items are deleted first and then inserted again.
     warn_err(
         entity::character_offline_trade_items::Entity::delete_many()
             .filter(entity::character_offline_trade_items::Column::CharId.eq(char_id))

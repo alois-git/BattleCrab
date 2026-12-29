@@ -1,7 +1,5 @@
-//! pure-interlude: the CT_0 skill handlers that had no engine equivalent —
-//! the effects, conditions, scopes and `StatModify` stats a class tree reaches
-//! (`docs/PURE_INTERLUDE.md`, "Skill data"), plus the Death Penalty system the
-//! `reduceDeathPenaltyBy*` stats feed.
+//! Skill effects, conditions, target areas and stats of the class skills, and the Death
+//! Penalty.
 
 use super::*;
 
@@ -27,11 +25,6 @@ fn mul_stat(world: &mut World, oid: i32, stat: Stat, value: f64) {
     world.objects.add_components(&oid, mods);
 }
 
-// ---------------------------------------------------------------------------
-// The real dist: every reachable handler now parses
-// ---------------------------------------------------------------------------
-
-/// Each formerly-dropped CT_0 handler lands on its engine counterpart.
 #[test]
 fn real_dist_ct0_handlers_parse() {
     let skills = crate::data::dist::skills();
@@ -41,7 +34,8 @@ fn real_dist_ct0_handlers_parse() {
             .unwrap_or_else(|| panic!("skill {id} loads"))
     };
     let has_effect = |id: i32, f: &dyn Fn(&SkillEffect) -> bool| get(id, 1).effects.iter().any(f);
-    let has_cond = |id: i32, f: &dyn Fn(&SkillCondition) -> bool| get(id, 1).conditions.iter().any(f);
+    let has_cond =
+        |id: i32, f: &dyn Fn(&SkillCondition) -> bool| get(id, 1).conditions.iter().any(f);
     let stat_of = |id: i32, stat: Stat| {
         get(id, 1)
             .stat_modifier_effects()
@@ -67,25 +61,49 @@ fn real_dist_ct0_handlers_parse() {
     );
     // Conditions.
     assert!(has_cond(42, &|c| matches!(c, SkillCondition::Sweeper)));
-    assert!(has_cond(1288, &|c| matches!(c, SkillCondition::ElementSeed { .. })));
+    assert!(has_cond(1288, &|c| matches!(
+        c,
+        SkillCondition::ElementSeed { .. }
+    )));
     assert!(has_cond(1013, &|c| matches!(
         c,
         SkillCondition::TargetNotAffectedBySkill { .. }
     )));
-    assert!(has_cond(1050, &|c| matches!(c, SkillCondition::InZoneList { .. })));
+    assert!(has_cond(1050, &|c| matches!(
+        c,
+        SkillCondition::InZoneList { .. }
+    )));
     // Effects.
-    assert!(has_effect(1285, &|e| matches!(e, SkillEffect::ElementSeed { .. })));
-    assert!(has_effect(320, &|e| matches!(e, SkillEffect::CpDamPercent { .. })));
-    assert!(has_effect(1163, &|e| matches!(e, SkillEffect::Distrust { chance: 20, seconds: 20 })));
-    assert!(has_effect(405, &|e| matches!(e, SkillEffect::RunAway { .. })));
-    // Silent Move 221 now pays its CT_0 MP upkeep.
-    assert!(has_effect(221, &|e| matches!(e, SkillEffect::ManaDamOverTime { .. })));
+    assert!(has_effect(1285, &|e| matches!(
+        e,
+        SkillEffect::ElementSeed { .. }
+    )));
+    assert!(has_effect(320, &|e| matches!(
+        e,
+        SkillEffect::CpDamPercent { .. }
+    )));
+    assert!(has_effect(1163, &|e| matches!(
+        e,
+        SkillEffect::Distrust {
+            chance: 20,
+            seconds: 20
+        }
+    )));
+    assert!(has_effect(405, &|e| matches!(
+        e,
+        SkillEffect::RunAway { .. }
+    )));
+    // Silent Move (221) costs MP while it is active.
+    assert!(has_effect(221, &|e| matches!(
+        e,
+        SkillEffect::ManaDamOverTime { .. }
+    )));
     // StatModify stats.
     assert_eq!(stat_of(316, Stat::ShieldDefenceAngle), Some(360.0));
     assert_eq!(stat_of(143, Stat::MaxCubic), Some(2.0));
     assert!(stat_of(1325, Stat::ReduceDeathPenaltyByRaid).is_some());
-    // Skill Mastery works by STR for fighters and by INT for mages, as on
-    // official C4. In CT_0 both are inert.
+    // As on the official C4 server, Skill Mastery works by STR for fighters and by INT for
+    // mages.
     assert_eq!(
         stat_of(330, Stat::SkillMastery),
         Some(f64::from(BaseStat::Str as i32))
@@ -109,19 +127,45 @@ fn element_seeds_count_expire_and_gate_the_symphonies() {
     let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     let need = |element, amount| SkillCondition::ElementSeed { element, amount };
 
-    assert!(!conditions::check_for_test(&world, PLAYER, PLAYER, &[need(None, 1)]));
+    assert!(!conditions::check_for_test(
+        &world,
+        PLAYER,
+        PLAYER,
+        &[need(None, 1)]
+    ));
     ct0::add_element_seed(&mut world, PLAYER, Element::Fire);
     ct0::add_element_seed(&mut world, PLAYER, Element::Fire);
     ct0::add_element_seed(&mut world, PLAYER, Element::Wind);
-    assert_eq!(ct0::element_seed_count(&world, PLAYER, Some(Element::Fire)), 2);
+    assert_eq!(
+        ct0::element_seed_count(&world, PLAYER, Some(Element::Fire)),
+        2
+    );
     assert_eq!(ct0::element_seed_count(&world, PLAYER, None), 3);
-    assert!(conditions::check_for_test(&world, PLAYER, PLAYER, &[need(Some(Element::Fire), 2)]));
-    assert!(!conditions::check_for_test(&world, PLAYER, PLAYER, &[need(Some(Element::Water), 1)]));
+    assert!(conditions::check_for_test(
+        &world,
+        PLAYER,
+        PLAYER,
+        &[need(Some(Element::Fire), 2)]
+    ));
+    assert!(!conditions::check_for_test(
+        &world,
+        PLAYER,
+        PLAYER,
+        &[need(Some(Element::Water), 1)]
+    ));
 
     world.tick += crate::scheduler::ms_to_ticks(5000) + 1;
-    assert_eq!(ct0::element_seed_count(&world, PLAYER, None), 0, "the window lapsed");
+    assert_eq!(
+        ct0::element_seed_count(&world, PLAYER, None),
+        0,
+        "the window lapsed"
+    );
     ct0::add_element_seed(&mut world, PLAYER, Element::Water);
-    assert_eq!(ct0::element_seed_count(&world, PLAYER, None), 1, "a late seed restarts the count");
+    assert_eq!(
+        ct0::element_seed_count(&world, PLAYER, None),
+        1,
+        "a late seed restarts the count"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -138,18 +182,38 @@ fn target_not_affected_by_skill_reads_the_targets_buffs() {
         skill_id: 1012,
         skill_level,
     };
-    assert!(conditions::check_for_test(&world, PLAYER, PLAYER, &[cond(-1)]));
+    assert!(conditions::check_for_test(
+        &world,
+        PLAYER,
+        PLAYER,
+        &[cond(-1)]
+    ));
 
     let mut buff = test_buff();
     buff.skill_id = 1012;
     buff.skill_level = 2;
     crate::game_loop::stats::context::with_stat_ctx(&mut world, PLAYER, |ctx| ctx.apply(buff));
-    assert!(!conditions::check_for_test(&world, PLAYER, PLAYER, &[cond(-1)]));
-    assert!(!conditions::check_for_test(&world, PLAYER, PLAYER, &[cond(2)]));
-    assert!(conditions::check_for_test(&world, PLAYER, PLAYER, &[cond(3)]));
+    assert!(!conditions::check_for_test(
+        &world,
+        PLAYER,
+        PLAYER,
+        &[cond(-1)]
+    ));
+    assert!(!conditions::check_for_test(
+        &world,
+        PLAYER,
+        PLAYER,
+        &[cond(2)]
+    ));
+    assert!(conditions::check_for_test(
+        &world,
+        PLAYER,
+        PLAYER,
+        &[cond(3)]
+    ));
 }
 
-/// `OpInZoneList`: inside a listed zone answers `isWithin`.
+/// A condition can demand that the caster is inside or outside the listed zones.
 #[test]
 fn in_zone_list_compares_the_casters_zone_with_is_within() {
     let (mut world, _db, _l) = cast_test_world();
@@ -164,8 +228,18 @@ fn in_zone_list_compares_the_casters_zone_with_is_within() {
         is_within: false,
     };
     // An unknown zone: the caster is in none of them.
-    assert!(!conditions::check_for_test(&world, PLAYER, PLAYER, &[within]));
-    assert!(conditions::check_for_test(&world, PLAYER, PLAYER, &[outside]));
+    assert!(!conditions::check_for_test(
+        &world,
+        PLAYER,
+        PLAYER,
+        &[within]
+    ));
+    assert!(conditions::check_for_test(
+        &world,
+        PLAYER,
+        PLAYER,
+        &[outside]
+    ));
 }
 
 // ---------------------------------------------------------------------------
@@ -219,7 +293,10 @@ fn a_monster_kill_raises_the_death_penalty_and_recovery_lowers_it() {
 
     death_penalty::calculate(&mut world, PLAYER, mob);
     assert_eq!(death_penalty::level(&world, PLAYER), 1);
-    assert!(has_sm(&drain(&mut rx), sm_ids::YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1));
+    assert!(has_sm(
+        &drain(&mut rx),
+        sm_ids::YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1
+    ));
 
     let skill = Skill {
         id: 2286,
@@ -228,7 +305,10 @@ fn a_monster_kill_raises_the_death_penalty_and_recovery_lowers_it() {
     };
     effects::apply_skill_effects(&mut world, PLAYER, PLAYER, &skill);
     assert_eq!(death_penalty::level(&world, PLAYER), 0);
-    assert!(has_sm(&drain(&mut rx), sm_ids::YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED));
+    assert!(has_sm(
+        &drain(&mut rx),
+        sm_ids::YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED
+    ));
 }
 
 /// Fortune of Noblesse's `reduceDeathPenaltyByMob PER -100` zeroes the chance
@@ -248,7 +328,11 @@ fn reduce_stats_and_pvp_rules_spare_the_player() {
     assert_eq!(death_penalty::level(&world, PLAYER), 0, "reduce stat at 0");
 
     death_penalty::calculate(&mut world, PLAYER, PLAYER + 1);
-    assert_eq!(death_penalty::level(&world, PLAYER), 0, "PvP death, no karma");
+    assert_eq!(
+        death_penalty::level(&world, PLAYER),
+        0,
+        "PvP death, no karma"
+    );
 }
 
 /// The level survives in the character's variables and is capped at 15.
@@ -273,7 +357,10 @@ fn curse_discord() -> Skill {
     Skill {
         id: 1163,
         magic_level: 40,
-        effects: vec![SkillEffect::Distrust { chance: 20, seconds: 20 }],
+        effects: vec![SkillEffect::Distrust {
+            chance: 20,
+            seconds: 20,
+        }],
         ..Default::default()
     }
 }
@@ -288,7 +375,10 @@ fn curse_discord_turns_a_monster_on_its_neighbour_for_a_while() {
     add_test_npc(&mut world, victim, 20001, "Monster", 5, 100, 0, 0);
     add_test_npc(&mut world, other, 20001, "Monster", 5, 200, 0, 0);
     let forced_target = |world: &World| {
-        world.objects.get_component::<ct0::DistrustTarget>(&victim).map(|d| d.target_oid)
+        world
+            .objects
+            .get_component::<ct0::DistrustTarget>(&victim)
+            .map(|d| d.target_oid)
     };
     drain(&mut rx);
 
@@ -302,7 +392,10 @@ fn curse_discord_turns_a_monster_on_its_neighbour_for_a_while() {
     effects::apply_skill_effects(&mut world, PLAYER, victim, &curse_discord());
     world.clear_forced_rolls();
     assert_eq!(forced_target(&world), Some(other));
-    assert!(hate_on(&world, victim, other) > 0.0, "forced onto the neighbour");
+    assert!(
+        hate_on(&world, victim, other) > 0.0,
+        "forced onto the neighbour"
+    );
     assert!(has_sm(
         &drain(&mut rx),
         sm_ids::YOU_HAVE_SUCCEEDED_IN_CONFUSING_THE_ENEMY
@@ -369,7 +462,10 @@ fn curse_of_lake_ghost_and_day_of_doom_carry_the_debuff_effect() {
     for skill_id in [4382, 5145] {
         let skill = skills.get(skill_id, 1).unwrap();
         assert!(
-            skill.effects.iter().any(|e| matches!(e, SkillEffect::Debuff)),
+            skill
+                .effects
+                .iter()
+                .any(|e| matches!(e, SkillEffect::Debuff)),
             "{skill_id}"
         );
     }
@@ -401,7 +497,13 @@ fn clan_gate_tells_the_other_clan_members_and_not_the_caster() {
 fn forgiveness_and_pardon_take_a_fixed_amount_of_hp() {
     const TARGET: i32 = NPC_OID + 700;
     const MAX_HP: i32 = 10_000;
-    let hp = |world: &World| world.objects.get_component::<Vitals>(&TARGET).unwrap().cur_hp;
+    let hp = |world: &World| {
+        world
+            .objects
+            .get_component::<Vitals>(&TARGET)
+            .unwrap()
+            .cur_hp
+    };
     for (skill_id, damage) in [(3260, 100.0), (3262, 200.0)] {
         let (mut world, mut rx, _other_rx) = world_with_two_players();
         add_test_npc(&mut world, TARGET, 13031, "Monster", 70, 60, 0, 0);

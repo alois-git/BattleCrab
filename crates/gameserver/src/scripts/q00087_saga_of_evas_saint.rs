@@ -1,6 +1,6 @@
-//! Saga of Eva's Saint (87) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00087_SagaOfEvasSaint/Q00087_SagaOfEvasSaint.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 87: Saga of Eva's Saint.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00087_SagaOfEvasSaint",
         description: "Saga of Eva's Saint",
         html_dir: "quests/Q00087_SagaOfEvasSaint",
-        npc: [30191, 31626, 31588, 31280, 31620, 31646, 31649, 31653, 31654, 31655, 31657, 31280],
-        items: [7080, 7524, 7081, 7502, 7285, 7316, 7347, 7378, 7409, 7440, 7088, 0],
+        npc: [
+            30191, 31626, 31588, 31280, 31620, 31646, 31649, 31653, 31654, 31655, 31657, 31280,
+        ],
+        items: [
+            7080, 7524, 7081, 7502, 7285, 7316, 7347, 7378, 7409, 7440, 7088, 0,
+        ],
         mob: [27266, 27236, 27276],
         guardian: 27216,
         class_id: 105,

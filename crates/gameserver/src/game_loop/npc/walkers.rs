@@ -1,18 +1,8 @@
-//! NPC walking routes — port of `WalkingManager` + `WalkInfo.calculateNextNode`.
+//! NPCs that walk a fixed route through a town, such as Gordon. The routes are in the data
+//! files, and each NPC remembers where it is on its route.
 //!
-//! 13 routes on this dist drive 13 town NPCs: Giran's porters and scribes on
-//! their circuits, the running boy, and Gordon on a 67-node patrol. They spawn
-//! from `TownNpcWalkers.xml` and, until now, stood still.
-//!
-//! **Shape difference from Java.** Java hangs a `ScheduledFuture` off each
-//! arrival and keeps a per-NPC `WalkInfo` in a manager map. The port keeps the
-//! state on the NPC as a component and drives it from a one-second sweep, which
-//! is the same cadence the rest of the NPC AI already runs at. The state
-//! machine is the two phases Java's arrive-task implies:
-//!
-//! - **Travelling** — a `Movement` is in flight. When it disappears the NPC has
-//!   arrived, so bank the node's `delay` and switch to waiting.
-//! - **Waiting** — once the delay elapses, advance to the next node and walk.
+//! Once per second each of them is checked. An NPC that has arrived at a point waits there
+//! for the time given in the route and then walks to the next one.
 
 use crate::data::route_data::RepeatStyle;
 use crate::game_loop::helpers::is_dead;
@@ -23,22 +13,21 @@ use commons::util::rnd;
 /// The sweep runs once a second, like the AI think.
 pub(crate) const WALKER_PERIOD: u64 = 10;
 
-/// Where an NPC is along its route (Java `WalkInfo`).
+/// Where an NPC is on its route.
 #[derive(Debug, Clone, Copy, bevy_ecs::component::Component)]
 pub struct WalkState {
     pub route_idx: usize,
-    /// Index of the node the NPC is at (waiting) or heading to (travelling).
+    /// The node where the NPC waits or to which it walks.
     pub node: usize,
-    /// `WalkInfo._forward` — only meaningful for `GoBack` routes.
+    /// The direction. Only used by routes that go back.
     pub forward: bool,
-    /// True while a `Movement` should be in flight.
+    /// Whether the NPC is walking.
     pub travelling: bool,
-    /// Absolute tick the node's `delay` expires at.
+    /// The wait at the node ends at this tick.
     pub resume_at: u64,
 }
 
-/// `WalkingManager.onSpawn`: attach a route if this NPC id has one. Called
-/// from the spawn path, next to the minion hook.
+/// Puts a new NPC on its route if it has one.
 pub(crate) fn on_npc_spawn(world: &mut World, npc_oid: i32, npc_id: i32) {
     let Some((route_idx, route)) = world.data.routes.route_for_npc(npc_id) else {
         return;
@@ -58,7 +47,6 @@ pub(crate) fn on_npc_spawn(world: &mut World, npc_oid: i32, npc_id: i32) {
     );
 }
 
-/// One sweep over every NPC on a route.
 pub(crate) fn walker_tick(world: &mut World) {
     let mut walkers: Vec<(i32, WalkState)> = Vec::new();
     world
@@ -68,27 +56,22 @@ pub(crate) fn walker_tick(world: &mut World) {
         });
 
     for (oid, mut state) in walkers {
-        // `WalkingManager.onDeath` cancels the route permanently.
+        // A dead NPC does not go on with its route.
         if is_dead(world, oid) {
             world.objects.remove_component::<WalkState>(&oid);
             continue;
         }
-        // Still walking this leg.
         if world.objects.has_component::<Movement>(&oid) {
             continue;
         }
 
-        // Borrowed per use rather than cloned — Gordon's 67-node route was
-        // being copied wholesale every second, mid-delay ticks included.
         if world.data.routes.get(state.route_idx).is_none() {
             world.objects.remove_component::<WalkState>(&oid);
             continue;
         }
 
         if state.travelling {
-            // The `Movement` vanished, so the NPC reached `node`: bank its
-            // delay, then wait (Java schedules `ArrivedTask` with the node's
-            // `delay` and blocks the walk check meanwhile).
+            // The NPC has arrived and now waits.
             let delay_ticks = world
                 .data
                 .routes
@@ -105,7 +88,7 @@ pub(crate) fn walker_tick(world: &mut World) {
             continue;
         }
 
-        // Delay served — pick the next node.
+        // The wait is over.
         let next = world
             .data
             .routes
@@ -132,13 +115,10 @@ pub(crate) fn walker_tick(world: &mut World) {
     }
 }
 
-/// `WalkInfo.calculateNextNode`. Returns the next node index, or `None` when a
-/// non-repeating route has run out.
+/// The next point of the route, or `None` at the end of a route that does not repeat.
 ///
-/// The `GoBack` arithmetic is Java's and looks odd on purpose: on overrunning
-/// the last node it steps back **two** (`_currentNode -= 2`), because the
-/// index was already incremented past the end — landing on the second-to-last
-/// node, which is the first step of the return leg.
+/// At the end of a route that goes back, `current` is already one too far, so it goes back
+/// by two.
 fn advance(
     route: &crate::data::route_data::WalkRoute,
     current: usize,
@@ -163,7 +143,6 @@ fn advance(
     let mut node = current as i64 + if *forward { 1 } else { -1 };
 
     if node == count as i64 {
-        // Ran past the last node.
         if !route.repeat {
             return None;
         }
@@ -172,16 +151,13 @@ fn advance(
                 *forward = false;
                 node -= 2;
             }
-            // `conveyor` teleports rather than walks back; without NPC
-            // teleport plumbing it behaves as `cycle` here.
-            // `TeleportFirst` would teleport rather than walk back to node 0.
-            // Not a deferral: no route in `dist/game/data` declares that repeat
-            // style, so the branch has no way to be reached.
+            // `TeleportFirst` should teleport to the start instead of walking. No route
+            // uses it.
             RepeatStyle::GoFirst | RepeatStyle::TeleportFirst => node = 0,
             _ => return None,
         }
     } else if node < 0 {
-        // Retraced past the first node — turn around again.
+        // Back at the start, so it turns around again.
         node = 1;
         *forward = true;
     }

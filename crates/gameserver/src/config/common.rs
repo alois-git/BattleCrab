@@ -1,7 +1,6 @@
 use std::str::FromStr;
 
-/// Parse format `id,seconds;id,seconds;…`. Malformed pairs are
-/// skipped rather than failing the boot, matching Java's lenient split.
+/// Reads `id,seconds;id,seconds;…`. Malformed pairs are skipped.
 pub(crate) fn parse_tuples_separated_by_semicolon<C, A, B>(raw: &str) -> C
 where
     C: FromIterator<(A, B)>,

@@ -1,5 +1,5 @@
-//! Player-facing siege registration (G24) — the `checkIfCanRegister` ladder and
-//! the register / approve / remove operations.
+//! Registering for a siege: who may register, the approval of defenders, leaving, and the
+//! windows. Also the buttons in the death window.
 
 use super::*;
 
@@ -42,7 +42,6 @@ fn mk_clan(id: i32, level: i32, castle_id: i32, ally_id: i32) -> Clan {
         crest_id: 0,
         crest_large_id: 0,
         ally_crest_id: 0,
-        blood_alliance_count: 0,
     }
 }
 
@@ -67,8 +66,6 @@ fn attackers(world: &World, castle_id: i32) -> Vec<i32> {
         .collect()
 }
 
-/// **A qualified clan registers as an attacker.** It lands on the siege as an
-/// `Attacker` — the happy path the whole ladder guards.
 #[test]
 fn a_qualified_clan_registers_as_attacker() {
     let (mut world, _db, _l) = siege_world();
@@ -200,8 +197,6 @@ fn defending_an_npc_castle_is_refused() {
     );
 }
 
-/// **Registration closes 24 h before the siege.** Open a day and a half out,
-/// shut half a day out.
 #[test]
 fn registration_closes_24h_before_the_siege() {
     let (world, _db, _l) = siege_world();
@@ -293,9 +288,7 @@ fn sent_opcode(rx: &mut UnboundedReceiver<bytes::Bytes>, opcode: u8) -> bool {
     drain_count(rx, opcode) > 0
 }
 
-/// **A clan leader registers through the packet** — the whole point of the
-/// slice: `RequestJoinSiege` lands the clan on the siege and the refreshed
-/// `SiegeInfo` window (0xC9) goes back.
+/// `RequestJoinSiege` registers the clan and sends the new `SiegeInfo` (0xC9).
 #[test]
 fn a_leader_registers_through_the_packet() {
     let (mut world, mut rx) = world_with_leader();
@@ -331,7 +324,7 @@ fn the_castle_owner_is_told_that_it_already_defends() {
     }
 }
 
-/// Cancelling through the packet (`isJoining == 0`) removes the clan.
+/// `isJoining` 0 cancels the registration.
 #[test]
 fn cancelling_through_the_packet_removes_it() {
     let (mut world, _rx) = world_with_leader();
@@ -348,7 +341,6 @@ fn cancelling_through_the_packet_removes_it() {
 #[test]
 fn a_member_without_the_privilege_is_refused() {
     let (mut world, _rx) = world_with_leader();
-    // Demote the actor: no longer the leader, and no siege-manage bit.
     world.clans.get_mut(&10).unwrap().leader_id = 9999;
 
     crate::game_loop::siege::handle_request_join_siege(&mut world, 5, &join_body(CASTLE, 1, 1));
@@ -380,8 +372,7 @@ fn kind_of(world: &World, castle_id: i32, clan_id: i32) -> Option<SiegeClanType>
         .map(|c| c.kind)
 }
 
-/// **The owner's leader approves a pending defender through the packet.** The
-/// pending clan becomes a full defender and the defender list (0xCB) is sent.
+/// The defender list (0xCB) is sent afterwards.
 #[test]
 fn the_owner_approves_a_pending_defender_through_the_packet() {
     let (mut world, _db, _l) = siege_world();
@@ -498,8 +489,7 @@ fn take_packet(rx: &mut UnboundedReceiver<bytes::Bytes>, opcode: u8) -> Option<V
     drain(rx).into_iter().rfind(|p| p.first() == Some(&opcode))
 }
 
-/// **The attacker list (0xCA) answers a `RequestSiegeAttackerList` (0xAB)** with
-/// the castle's registered attacker clans.
+/// `RequestSiegeAttackerList` (0xAB) is answered with the attacker list (0xCA).
 #[test]
 fn the_attacker_list_is_sent_on_request() {
     let (mut world, mut rx) = world_with_leader();
@@ -514,8 +504,8 @@ fn the_attacker_list_is_sent_on_request() {
     assert_eq!(count, 1, "the one registered attacker is listed");
 }
 
-/// **The defender list (0xCB) answers a `RequestSiegeDefenderList` (0xAC)** with
-/// the owner and the registered defenders.
+/// `RequestSiegeDefenderList` (0xAC) is answered with the owner and the registered
+/// defenders (0xCB).
 #[test]
 fn the_defender_list_is_sent_on_request() {
     let (mut world, mut rx) = world_with_leader();
@@ -532,8 +522,6 @@ fn the_defender_list_is_sent_on_request() {
     assert_eq!(count, 2, "the owner plus the one pending defender");
 }
 
-/// A request for a castle that does not exist sends nothing (Java's
-/// `getCastleById == null → return`).
 #[test]
 fn a_list_request_for_an_unknown_castle_is_ignored() {
     let (mut world, mut rx) = world_with_leader();
@@ -652,8 +640,7 @@ fn a_non_owner_cannot_set_the_siege_time() {
     assert_eq!(choose_siege_time(&mut world, sunday - 20 * HOUR_MS), sunday);
 }
 
-/// **`SiegeInfo` offers the hour list when the window is open** — the packet
-/// carries the extra hour entries instead of the single fixed date.
+/// The packet then lists the possible hours instead of the fixed date.
 #[test]
 fn siege_info_offers_the_hour_list_when_open() {
     use crate::network::server_packets::siege_info;
@@ -667,15 +654,8 @@ fn siege_info_offers_the_hour_list_when_open() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// The death window's restart buttons (Java `Die`'s constructor)
-// ---------------------------------------------------------------------------
-
-/// **The client only sends a `RequestRestartPoint` for a button it was told
-/// exists.** Every flag in the `Die` packet was a hard-coded 0, which made
-/// `clanhall_restart_location` and `siege_restart_location` — both fully
-/// implemented — unreachable in play: a defender could never pick "to castle",
-/// an attacker never "to siege HQ".
+/// The client shows only the restart buttons that the `Die` packet names: "to castle" for
+/// defenders and "to siege HQ" for attackers.
 #[test]
 fn the_death_window_offers_the_siege_restart_buttons() {
     use crate::game_loop::combat::death::die_options;
@@ -720,9 +700,7 @@ fn the_death_window_offers_the_siege_restart_buttons() {
     assert!(d.to_castle, "a registered defender restarts at the castle");
     assert!(!d.to_outpost);
 
-    // The attacker gets the HQ button **only while a flag stands** — Java reads
-    // `!siegeClan.getFlag().isEmpty()`, so a razed base camp removes it rather
-    // than offering a respawn that would fail.
+    // The attackers have the button only while their headquarters flag stands.
     assert!(
         !die_options(&world, ATK).to_outpost,
         "no base camp, no button"
@@ -792,9 +770,8 @@ fn the_death_window_offers_the_ordinary_restart_buttons() {
     );
 }
 
-/// **A spoiled corpse advertises itself as sweepable.** Java's
-/// `_isSweepable = isAttackable() && isSweepActive()`; the port wrote a hard 0,
-/// so the client never knew the loot was there.
+/// The client lets the player sweep only if the `Die` packet says that the corpse is
+/// spoiled.
 #[test]
 fn a_spoiled_corpse_is_marked_sweepable_in_its_die_packet() {
     const KILLER: i32 = 8804;
@@ -828,10 +805,7 @@ fn a_spoiled_corpse_is_marked_sweepable_in_its_die_packet() {
     assert_eq!(die_flag(true), 1, "a spoiled one is");
 }
 
-/// `BuildCampSkillCondition`'s last gate: a headquarters may only be planted
-/// inside one of the battlefield's marked HQ patches (`castle_hq.xml`, 19 of
-/// them across the castles). The zone kind was never parsed, so a base camp
-/// could previously go up anywhere on the field.
+/// A headquarters can be built only in the marked zones of `castle_hq.xml`.
 #[test]
 fn a_headquarters_needs_an_hq_zone() {
     use crate::data::zone_data::{Zone, ZoneKind};
@@ -923,10 +897,6 @@ fn a_headquarters_needs_an_hq_zone() {
     assert_eq!(world.sieges[&CASTLE].flag_count(CLAN), 1, "camp planted");
 }
 
-// ---------------------------------------------------------------------------
-// Refusal feedback — the player must be told *why* (G24)
-// ---------------------------------------------------------------------------
-
 #[test]
 fn each_registration_refusal_sends_its_own_message() {
     use crate::network::server_packets::sm_ids;
@@ -1010,8 +980,7 @@ fn a_registration_cannot_be_cancelled_once_it_has_closed() {
     );
 }
 
-/// Leaving a siege is also refused to a castle's owner and to a clan that never
-/// registered.
+/// Leaving is refused to the owner of a castle and to a clan that is not registered.
 #[test]
 fn cancelling_without_a_registration_tells_why() {
     use crate::network::server_packets::sm_ids;

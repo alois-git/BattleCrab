@@ -1,26 +1,16 @@
-//! Cursed weapons — Java `model/CursedWeapon` + `CursedWeaponsManager`. On this
-//! Interlude dist there are two: Demonic Sword Zariche (8190) and Blood Sword
-//! Akamanah (8689). Static config comes from `CursedWeapons.xml`; the live
-//! wielder state (`cursed_weapons` table) is overlaid at boot.
-//!
-//! Scope: the manager state + the admin surface (`//cw_*`) and its
-//! activate/end-of-life lifecycle. The autonomous parts — drop-from-monster,
-//! the expiry task and the login restore — live in
-//! `game_loop::items::cursed_weapon`, including drop-on-PK-death and the per-kill
-//! time decay (the `end_time -= durationLost` tail of `increase_kills`). Java
-//! has no HP drain here.
+//! The two cursed weapons, Demonic Sword Zariche (8190) and Blood Sword Akamanah (8689).
+//! Their settings come from `CursedWeapons.xml`, and their owner is saved in the database.
+//! What they do is in `game_loop::items::cursed_weapon`.
 
-/// One cursed weapon: its `CursedWeapons.xml` config plus the runtime state Java
-/// keeps on the `CursedWeapon` object (persisted in the `cursed_weapons` table).
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct CursedWeapon {
-    // --- config (CursedWeapons.xml) ---
+    // Settings from `CursedWeapons.xml`
     pub item_id: i32,
     pub skill_id: i32,
     pub name: String,
-    /// `disapearChance` (%) — used by the (deferred) drop logic.
+    /// The chance in percent that the weapon disappears when its owner dies.
     pub disappear_chance: i32,
-    /// `dropRate` (100000 == 100%) — used by the (deferred) drop logic.
+    /// The chance that a monster drops the weapon. 100000 is 100 %.
     pub drop_rate: i32,
     /// `duration` in minutes: how long a fresh activation lasts.
     pub duration: i32,
@@ -28,34 +18,32 @@ pub struct CursedWeapon {
     pub duration_lost: i32,
     /// `stageKills`: kills per skill-level step.
     pub stage_kills: i32,
-    /// `SkillData.getMaxLevel(skillId)` — computed at boot; clamps `level`.
+    /// The highest level of the weapon's skill.
     pub skill_max_level: i32,
 
-    // --- runtime state (cursed_weapons table) ---
+    // Current state, saved in the table `cursed_weapons`
     pub is_activated: bool,
     pub is_dropped: bool,
-    /// Object id of the wielder (Java `_playerId`), 0 when unowned.
+    /// 0 when nobody has the weapon.
     pub player_id: i32,
     /// The wielder's saved karma/pk-kills, restored on end-of-life.
     pub player_karma: i32,
     pub player_pk_kills: i32,
     pub nb_kills: i32,
-    /// Epoch millis at which the weapon expires (Java `_endTime`). Also the
-    /// disappear deadline while `is_dropped` (an un-grabbed drop vanishes).
+    /// When the weapon disappears, in Unix milliseconds. This also counts while it lies on
+    /// the ground.
     pub end_time: i64,
-    /// The ground-item object id while `is_dropped` (0 otherwise) — so the
-    /// pickup / disappear paths can despawn it. Runtime only, not persisted.
+    /// The object id of the weapon while it lies on the ground, otherwise 0.
     pub dropped_item_oid: i32,
 }
 
 impl CursedWeapon {
-    /// Java `isActive()` — activated (held) or dropped (on the ground).
+    /// Whether somebody has the weapon or it lies on the ground.
     pub fn is_active(&self) -> bool {
         self.is_activated || self.is_dropped
     }
 
-    /// Java `getLevel()`: `1 + kills/stageKills` clamped to the skill max, or 0
-    /// when not activated.
+    /// The level of the weapon's skill, which rises with the kills. 0 when nobody has it.
     pub fn level(&self) -> i32 {
         if self.is_activated {
             (1 + self.nb_kills / self.stage_kills.max(1)).min(self.skill_max_level.max(1))
@@ -64,12 +52,11 @@ impl CursedWeapon {
         }
     }
 
-    /// Java `getTimeLeft()` = `endTime - now` (never negative).
     pub fn time_left(&self, now_ms: i64) -> i64 {
         (self.end_time - now_ms).max(0)
     }
 
-    /// Reset to the "not in the world" state (Java `endOfLife`'s tail).
+    /// Takes the weapon out of the world.
     pub fn reset(&mut self) {
         self.is_activated = false;
         self.is_dropped = false;

@@ -1,5 +1,4 @@
-//! Meeting with the Golden Ram (18) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00018_MeetingWithTheGoldenRam/Q00018_MeetingWithTheGoldenRam.java`.
+//! Quest 18: Meeting with the Golden Ram.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

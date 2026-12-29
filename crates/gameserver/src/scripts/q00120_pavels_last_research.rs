@@ -1,5 +1,4 @@
-//! Pavel's Research (120) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00120_PavelsLastResearch/Q00120_PavelsLastResearch.java`.
+//! Quest 120: Pavel's Research.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -21,13 +20,11 @@ const ENIGMA: i32 = 8060;
 const FLOWER: i32 = 8290;
 const HEART: i32 = 8291;
 const NECKLACE: i32 = 8292;
-/// `Q00114_ResurrectionOfAnOldManager.class.getSimpleName()`.
 const Q114: &str = "Q00114_ResurrectionOfAnOldManager";
 
 pub struct Q00120PavelsLastResearch;
 
 impl Q00120PavelsLastResearch {
-    /// `if (!qs.isCond(from)) break; qs.setCond(to, true);`
     fn step(ctx: &mut QuestCtx, from: i32, to: i32) -> bool {
         if !ctx.is_cond(from) {
             return false;
@@ -67,7 +64,14 @@ impl QuestScript for Q00120PavelsLastResearch {
         &[BOOKSHELF, STONES, WEATHER1, WEATHER2, WEATHER3, WENDY, YUMI]
     }
     fn quest_items(&self) -> &[i32] {
-        &[FLOWER, LOCKED_REPORT, OPENED_REPORT, ENIGMA, HEART, NECKLACE]
+        &[
+            FLOWER,
+            LOCKED_REPORT,
+            OPENED_REPORT,
+            ENIGMA,
+            HEART,
+            NECKLACE,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {

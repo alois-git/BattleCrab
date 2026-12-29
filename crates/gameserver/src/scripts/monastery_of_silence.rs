@@ -1,7 +1,6 @@
-//! CT_0 `ai/areas/MonasteryOfSilence`: the monks of the Monastery of Silence
-//! only fight the armed. A brother who sees someone carrying a weapon calls
-//! it out and attacks (some slow the intruder with Decrease Speed first),
-//! and the guardians answer a provocation by its caster's name.
+//! The monks of the Monastery of Silence only fight armed players. A brother who sees
+//! someone with a weapon shouts and attacks, and some cast Decrease Speed first. The
+//! guardians call a player who provokes them by name.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::space::RegionCell;
@@ -14,7 +13,6 @@ const WARRIOR_MONK: i32 = 22129;
 const GUARDIAN_OF_THE_HOLY_LAND: i32 = 22134;
 const BEHOLDER_OF_LIGHT: i32 = 22135;
 
-/// They fight only the armed.
 const BROTHERS: [i32; 5] = [
     SOLINA_BROTHER,
     SOLINA_LAY_BROTHER,
@@ -89,8 +87,7 @@ impl QuestScript for MonasteryOfSilence {
         if !BROTHERS.contains(&ctx.npc_id) || is_engaged(ctx) || !is_armed(ctx, ctx.player) {
             return;
         }
-        // CT_0 casts here for these two only; the spawn check adds the
-        // Silent Brother.
+        // Only these two cast here. The Silent Brother casts when he spawns.
         let slows_first = matches!(ctx.npc_id, SOLINA_BROTHER | SILENT_SEEKER);
         confront(ctx, ctx.player, slows_first);
     }
@@ -152,8 +149,7 @@ fn is_armed(ctx: &QuestCtx, player: i32) -> bool {
         })
 }
 
-/// CT_0 `npc.isInCombat() || npc.getTarget() != null`; here the NPC has a
-/// target while it casts or hates someone.
+/// An NPC has a target while it casts or hates someone.
 fn is_engaged(ctx: &QuestCtx) -> bool {
     let world = &*ctx.world;
     let in_combat = world

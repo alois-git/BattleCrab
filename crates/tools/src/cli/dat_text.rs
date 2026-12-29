@@ -1,7 +1,5 @@
-//! `l2r-tools dat-text` — render decrypted `.dat` files as editable text.
-//!
-//! See [`dat_text`] for the walk and [`tools::dat_schema`] for where the
-//! layouts come from; this module is only flags and output.
+//! `l2r-tools dat-text`: turns decrypted `.dat` files into text that can be edited. The
+//! work is done in [`dat_text`].
 
 use std::path::PathBuf;
 use tools::{dat_schema::SchemaSet, dat_text};
@@ -11,8 +9,8 @@ pub struct Args {
     /// Which way to convert.
     mode: Direction,
 
-    /// Source directory. Defaults to `<client-dir>/system_decrypted` for
-    /// `unpack` — run `client-dat decrypt` first to produce it.
+    /// Source folder. For `unpack` the default is `<client-dir>/system_decrypted`, which
+    /// `client-dat decrypt` creates.
     in_dir: Option<PathBuf>,
 
     /// Destination directory. Defaults to `<client-dir>/system_text`.
@@ -130,8 +128,7 @@ pub fn run(args: &Args) {
 
     let failures: Vec<_> = report.failures().collect();
     if !failures.is_empty() {
-        // Not written rather than written wrong: a drifting walk would produce
-        // text that repacks into a corrupt .dat.
+        // Such a file is not written, because packing it again would give a broken `.dat`.
         eprintln!(
             "\n{} file(s) had no layout that consumed them exactly, so were not written:",
             failures.len()

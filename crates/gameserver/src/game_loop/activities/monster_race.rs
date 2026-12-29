@@ -1,12 +1,9 @@
-//! Monster Race Track (G26.5) — port of Java `MonsterRace` + the `RaceManager`
-//! NPC: the pure race math (per-lane speed roll → winner, pari-mutuel odds), the
-//! 1-second race-cycle state machine (board/animation via `MonRaceInfo`), the
-//! `mdt_history`/`mdt_bets` persistence, and the RaceManager betting dialog
-//! (buy a lane ticket, view odds/history, cash a winning ticket out).
+//! The Monster Race Track: the races themselves, the odds, the race cycle with its
+//! announcements, and the dialog of the Race Manager who sells and pays out the tickets.
 
 use crate::data::item_data::ADENA_ID;
-use crate::game_loop::helpers::{send_action_failed, send_npc_html};
 use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::{send_action_failed, send_npc_html};
 use crate::game_loop::time::TICKS_PER_SECOND;
 use std::collections::HashMap;
 
@@ -26,22 +23,22 @@ use crate::scheduler::ScheduledTask;
 use crate::session::ClientSession;
 use crate::world::World;
 
-/// The Monster Race ticket item (Java 4443) + the eight bet-price tiers.
+/// The race ticket item and the eight prices of a bet.
 const RACE_TICKET_ITEM: i32 = 4443;
 const TICKET_PRICES: [i64; LANES] = [100, 500, 1000, 5000, 10000, 20000, 50000, 100000];
-/// The racer NPC templates (Java `for i in 31003..31027`).
 const FIRST_RACER_TEMPLATE: i32 = 31003;
 const LAST_RACER_TEMPLATE: i32 = 31026;
-/// `MonRaceInfo` phase codes (Java `CODES`): set up / they're off / mid-race.
+/// The `MonRaceInfo` codes for the three phases: the monsters line up, start, and run.
 const CODE_SETUP: (i32, i32) = (-1, 0);
 const CODE_OFF: (i32, i32) = (0, 15322);
 const CODE_MID: (i32, i32) = (13765, -1);
 
-/// Roll the eight lanes' 20-step speed tables and decide the placings (Java
-/// `MonsterRace.newSpeeds`). Returns `(speeds, first, second)` where `first`/
-/// `second` are `(lane, total_speed)` — lane `8 - i` for monster index `i`, so
-/// index 0 is lane 8 and index 7 is lane 1. Each step is `Rnd.get(60) + 65`
-/// (65..=124), except the final step which is a flat 100.
+/// Rolls the speed of each monster for the 20 steps of the race, which decides the result.
+/// Returns `(speeds, first, second)`, where first and second place are `(lane, total
+/// speed)`.
+///
+/// Monster index 0 runs in lane 8 and index 7 in lane 1. A step is 65 to 124, but the last
+/// one is always 100.
 pub(crate) fn roll_speeds() -> ([[i32; 20]; LANES], (i32, i32), (i32, i32)) {
     let mut speeds = [[0i32; 20]; LANES];
     let mut first = (0i32, 0i32);
@@ -67,8 +64,8 @@ pub(crate) fn roll_speeds() -> ([[i32; 20]; LANES], (i32, i32), (i32, i32)) {
     (speeds, first, second)
 }
 
-/// Pari-mutuel odds per lane in lane order 1..=8 (Java `calculateOdds`): a lane
-/// with no bets pays `0`, else `max(1.25, totalPool * 0.7 / laneBets)`.
+/// The odds of lanes 1 to 8. 70 % of all bets is shared among the bets on the winner:
+/// `max(1.25, total * 0.7 / bets on the lane)`. A lane without bets gives 0.
 pub(crate) fn calculate_odds(bets: &HashMap<i32, i64>) -> Vec<f64> {
     let total: i64 = (1..=LANES as i32)
         .map(|l| bets.get(&l).copied().unwrap_or(0))
@@ -85,18 +82,11 @@ pub(crate) fn calculate_odds(bets: &HashMap<i32, i64>) -> Vec<f64> {
         .collect()
 }
 
-/// Add `amount` to a lane's pooled bet (Java `setBetOnLane`, the in-memory half).
 pub(crate) fn add_bet(bets: &mut HashMap<i32, i64>, lane: i32, amount: i64) {
     *bets.entry(lane).or_insert(0) += amount;
 }
 
-// ---------------------------------------------------------------------------
-// The 1-second race cycle (Java `MonsterRace.Announcement`)
-// ---------------------------------------------------------------------------
-
-/// Boot restore (Java `MonsterRace` constructor's `loadHistory`/`loadBets`),
-/// driven by `DbEvent::MdtLoaded`: seed the history + lane bets, set the race
-/// number from the record count, then begin the cycle.
+/// Restores the history and the open bets at boot, then starts the race cycle.
 pub(crate) fn on_mdt_loaded(world: &mut World, history: Vec<HistoryInfo>, bets: Vec<(i32, i64)>) {
     world.monster_race.race_number = history.len() as i32 + 1;
     world.monster_race.history = history;
@@ -104,8 +94,7 @@ pub(crate) fn on_mdt_loaded(world: &mut World, history: Vec<HistoryInfo>, bets: 
     start(world);
 }
 
-/// Begin the perpetual race cycle (Java `scheduleAtFixedRate(new Announcement(),
-/// 0, 1000)`). No-op unless `AllowRace`.
+/// Starts the endless race cycle if `AllowRace` is on.
 pub(crate) fn start(world: &mut World) {
     if !world.cfg.general.allow_race {
         return;
@@ -123,8 +112,7 @@ fn schedule_tick(world: &mut World) {
     );
 }
 
-/// One 1-second beat of the race cycle: advance the `countdown` timeline (Java
-/// `Announcement.run` on `_finalCountdown`), then re-arm.
+/// One second of the race cycle.
 pub(crate) fn tick(world: &mut World) {
     if !world.cfg.general.allow_race {
         return;
@@ -175,10 +163,8 @@ pub(crate) fn tick(world: &mut World) {
                 broadcast_to_derby(world, &pkt);
             }
         }
-        // Java's reminder cadence, in the free-text style this module
-        // announces with: a 30-second "tickets available" drumbeat while the
-        // window is open, the 10/5/1-minute sale-closing warnings, and the
-        // pre-race countdown notices.
+        // Announces that tickets are on sale, how soon the sale ends, and how soon the race
+        // starts.
         c @ 300 | c @ 600 | c @ 840 => {
             let n = world.monster_race.race_number;
             let minutes = match c {
@@ -237,8 +223,8 @@ pub(crate) fn tick(world: &mut World) {
     schedule_tick(world);
 }
 
-/// Java `newRace` + `newSpeeds`: a fresh history row, eight shuffled racers
-/// (packet-only object ids), and the speed roll that fixes the winner.
+/// Prepares the next race: a new history entry, eight random monsters and their speeds. The
+/// winner is fixed from here on.
 fn new_race(world: &mut World) {
     let race_number = world.monster_race.race_number;
     world.monster_race.history.push(HistoryInfo {
@@ -261,8 +247,7 @@ fn new_race(world: &mut World) {
     world.monster_race.second = second;
 }
 
-/// Java's `RACE_END` block: record the placings + winning odds into the current
-/// history row, clear the bets, announce the result, advance the race number.
+/// Records the result and the winning odds, clears the bets and announces the winners.
 fn finish_race(world: &mut World) {
     let (first_lane, second_lane) = (world.monster_race.first.0, world.monster_race.second.0);
     let odd_rate = world
@@ -279,9 +264,7 @@ fn finish_race(world: &mut World) {
     } else {
         world.monster_race.race_number
     };
-    // Persist the result (Java `saveHistory`) and clear the pooled bets in both
-    // memory and the DB (Java `clearBets`). Winning tickets pay out later, when
-    // their holder cashes them in at the RaceManager (Java `CalculateWin`).
+    // Winning tickets are paid later, when their owner brings them to the Race Manager.
     let _ = world.db.send(DbCommand::SaveMdtHistory {
         race_id,
         first: first_lane,
@@ -318,8 +301,7 @@ fn race_packet(world: &World, code: (i32, i32)) -> Vec<u8> {
     server_packets::mon_race_info(code.0, code.1, &monsters, &world.monster_race.speeds)
 }
 
-/// Send a packet to every player standing in a Derby Track zone (Java
-/// `Broadcast.toAllPlayersInZoneType(DerbyTrackZone.class, …)`).
+/// Sends a packet to every player in a Derby Track zone.
 fn broadcast_to_derby(world: &World, pkt: &[u8]) {
     for cs in world.clients.values() {
         let ClientSession::InGame(s) = cs else {
@@ -347,10 +329,6 @@ fn announce(world: &World, text: &str) {
     broadcast_to_derby(world, &pkt);
 }
 
-// ---------------------------------------------------------------------------
-// The RaceManager NPC dialog (Java `RaceManager.onBypassFeedback`, NPC 30995)
-// ---------------------------------------------------------------------------
-
 /// Route a RaceManager bypass verb (`BuyTicket`/`ShowOdds`/…) to its handler.
 pub(crate) fn race_bypass(
     world: &mut World,
@@ -371,9 +349,8 @@ pub(crate) fn race_bypass(
     }
 }
 
-/// Java `RaceManager` `BuyTicket <val>`: the multi-step lane/price picker, and
-/// the final purchase (`val >= 21`) that charges adena, mints ticket 4443, and
-/// pools the bet.
+/// The steps of buying a ticket: pick the lane, pick the price, confirm. With `val >= 21`
+/// the player pays and gets the ticket, and the bet joins the pool.
 fn buy_ticket(world: &mut World, client_id: u32, player: i32, npc_oid: i32, command: &str) {
     if !world.cfg.general.allow_race || world.monster_race.state != RaceState::AcceptingBets {
         send_sm(
@@ -389,7 +366,7 @@ fn buy_ticket(world: &mut World, client_id: u32, player: i32, npc_oid: i32, comm
     if val == 0 {
         t = [0, 0];
     }
-    // Java: a stray "next step" click with the prior step unset restarts.
+    // A click on "next" without the previous choice starts over.
     if (val == 10 && t[0] == 0) || (val == 20 && (t[0] == 0 || t[1] == 0)) {
         val = 0;
     }
@@ -487,8 +464,7 @@ fn buy_ticket(world: &mut World, client_id: u32, player: i32, npc_oid: i32, comm
     }
 }
 
-/// Java `ShowOdds` (page 5): the per-lane odds board (available only once sales
-/// have closed).
+/// Page 5: the odds of each lane. They are only shown after the ticket sale has closed.
 fn show_odds(world: &mut World, client_id: u32, player: i32, npc_oid: i32) {
     if !world.cfg.general.allow_race || world.monster_race.state == RaceState::AcceptingBets {
         send_sm(
@@ -517,7 +493,7 @@ fn show_odds(world: &mut World, client_id: u32, player: i32, npc_oid: i32) {
     finalize(world, client_id, npc_oid, html);
 }
 
-/// Java `ShowInfo` (page 6): the racer names.
+/// Page 6: the names of the racing monsters.
 fn show_info(world: &World, client_id: u32, npc_oid: i32) {
     if !world.cfg.general.allow_race {
         return;
@@ -526,7 +502,7 @@ fn show_info(world: &World, client_id: u32, npc_oid: i32) {
     finalize(world, client_id, npc_oid, html);
 }
 
-/// Java `ShowTickets` (page 7): the player's past-race tickets as claim links.
+/// Page 7: the player's tickets of past races.
 fn show_tickets(world: &mut World, client_id: u32, player: i32, npc_oid: i32) {
     if !world.cfg.general.allow_race {
         chat0(world, client_id, npc_oid);
@@ -549,7 +525,7 @@ fn show_tickets(world: &mut World, client_id: u32, player: i32, npc_oid: i32) {
     finalize(world, client_id, npc_oid, html);
 }
 
-/// Java `ShowTicket <oid>` (page 8): one past ticket's result + a cash-out link.
+/// Page 8: the result of one past ticket and a link to cash it in.
 fn show_ticket(world: &mut World, client_id: u32, player: i32, npc_oid: i32, command: &str) {
     if !world.cfg.general.allow_race {
         chat0(world, client_id, npc_oid);
@@ -584,8 +560,8 @@ fn show_ticket(world: &mut World, client_id: u32, player: i32, npc_oid: i32, com
     finalize(world, client_id, npc_oid, html);
 }
 
-/// Java `CalculateWin <oid>`: destroy the ticket and pay its winnings —
-/// `bet * (lane == winner ? oddRate : 0.01)`.
+/// Takes a past ticket and pays `bet * odds` for the winning lane. A losing ticket still
+/// returns 1 % of the bet.
 fn calculate_win(world: &mut World, player: i32, command: &str) {
     if !world.cfg.general.allow_race {
         return;
@@ -626,7 +602,7 @@ fn calculate_win(world: &mut World, player: i32, command: &str) {
     inventory::send_inventory_update(world, player, changes);
 }
 
-/// Java `ViewHistory` (page 9): the last seven finished races.
+/// Page 9: the last seven finished races.
 fn view_history(world: &mut World, client_id: u32, npc_oid: i32) {
     if !world.cfg.general.allow_race {
         chat0(world, client_id, npc_oid);
@@ -645,7 +621,7 @@ fn view_history(world: &mut World, client_id: u32, npc_oid: i32) {
 
 // --- dialog helpers ---
 
-/// The trailing integer of a bypass command (e.g. `BuyTicket 12` → 12), 0 if none.
+/// The number at the end of a command such as `BuyTicket 12`, or 0.
 fn arg(command: &str) -> i32 {
     command
         .rsplit(' ')
@@ -743,7 +719,7 @@ fn finalize(world: &World, client_id: u32, npc_oid: i32, html: String) {
     send_action_failed(world, client_id);
 }
 
-/// Java `super.onBypassFeedback(player, "Chat 0")` — fall back to the default page.
+/// Falls back to the NPC's first page.
 fn chat0(world: &mut World, client_id: u32, npc_oid: i32) {
     crate::game_loop::combat::target::show_chat_window(world, client_id, npc_oid, 0);
 }

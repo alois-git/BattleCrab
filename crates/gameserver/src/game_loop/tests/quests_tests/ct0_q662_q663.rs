@@ -1,4 +1,4 @@
-//! Tests of the CT_0 card-game quests Q662 and Q663.
+//! Tests of the card game quests 662 and 663.
 
 use super::ct0_q222_q263::{event_page, give, kill_with, quest_rows, setup, talk_page};
 use super::*;
@@ -23,19 +23,38 @@ fn q00662_a_triple_pays_the_30_hand() {
     assert_eq!(item_count(&w, PLAYER, 8765), 1);
     give(&mut w, 8765, 49);
     talk_page!(w, rx, n[0], Q, "30845-05.htm");
-    // Deal ! ! ! ! = (rolls 0,0,0,0,1): four of card 1 → 30 points.
+    // Four equal cards pay 30 points.
     w.force_rolls([0, 0, 0, 0, 1]);
     event_page!(w, rx, n[0], Q, "30845-11.htm", "30845-11.htm");
-    assert_eq!((var(&w, Q, "state").as_deref(), var(&w, Q, "stateEx").as_deref()), (Some("1010101"), Some("2")));
+    assert_eq!(
+        (
+            var(&w, Q, "state").as_deref(),
+            var(&w, Q, "stateEx").as_deref()
+        ),
+        (Some("1010101"), Some("2"))
+    );
     assert_eq!(item_count(&w, PLAYER, 8765), 0, "the 50 gems are spent");
     for turn in ["First", "Second", "Third", "Fourth"] {
         let page = event(&mut w, &mut rx, Q, turn).unwrap();
-        assert!(page.contains("Put the first card face up"), "{turn}: still turning");
+        assert!(
+            page.contains("Put the first card face up"),
+            "{turn}: still turning"
+        );
     }
     let page = event(&mut w, &mut rx, Q, "Fifth").unwrap();
-    assert!(page.contains("<font color=\"ff6f6f\">!</font>"), "the turned cards show");
-    assert_eq!((item_count(&w, PLAYER, 959), item_count(&w, PLAYER, 951)), (2, 2));
-    assert_eq!(var(&w, Q, "state").as_deref(), Some("0"), "the table is cleared");
+    assert!(
+        page.contains("<font color=\"ff6f6f\">!</font>"),
+        "the turned cards show"
+    );
+    assert_eq!(
+        (item_count(&w, PLAYER, 959), item_count(&w, PLAYER, 951)),
+        (2, 2)
+    );
+    assert_eq!(
+        var(&w, Q, "state").as_deref(),
+        Some("0"),
+        "the table is cleared"
+    );
 }
 
 #[test]
@@ -66,5 +85,8 @@ fn q00663_a_round_won_and_the_practice_game() {
     let adena = adena_of(&w, PLAYER);
     let page = event(&mut w, &mut rx, Q, "30846-25.htm").unwrap();
     assert!(page.contains("Moon Card: 5"));
-    assert_eq!((adena_of(&w, PLAYER) - adena, var(&w, Q, "state").as_deref()), (800, Some("1")));
+    assert_eq!(
+        (adena_of(&w, PLAYER) - adena, var(&w, Q, "state").as_deref()),
+        (800, Some("1"))
+    );
 }

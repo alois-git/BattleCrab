@@ -1,9 +1,8 @@
-//! Java `enums/ClassId` names — the spelling the datapack uses wherever it
-//! names a class (`<classId>WARCRYER</classId>`), against the numeric id the
-//! rest of the port carries on `Player.class_id`.
+//! The names of the classes as the data files write them, such as `WARCRYER`, and their
+//! ids.
 
-/// `ClassId.valueOf(name).getId()`. The enum carries the later-chronicle
-/// classes too (the skill data names them); `None` is a name it lacks.
+/// The id of a class name in the skill data. `None` for an unknown name. The list also has
+/// classes of later game versions, because the skill data names them.
 pub fn class_id_by_name(name: &str) -> Option<i32> {
     CLASS_IDS
         .iter()

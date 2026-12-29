@@ -1,5 +1,4 @@
-//! Hunt of the Golden Ram Mercenary Force (628) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00628_HuntGoldenRam/Q00628_HuntGoldenRam.java`.
+//! Quest 628: Hunt of the Golden Ram Mercenary Force.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -71,7 +70,12 @@ impl QuestScript for Q00628HuntGoldenRam {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[SPLINTER_STAKATO_CHITIN, NEEDLE_STAKATO_CHITIN, GOLDEN_RAM_BADGE_RECRUIT, GOLDEN_RAM_BADGE_SOLDIER]
+        &[
+            SPLINTER_STAKATO_CHITIN,
+            NEEDLE_STAKATO_CHITIN,
+            GOLDEN_RAM_BADGE_RECRUIT,
+            GOLDEN_RAM_BADGE_SOLDIER,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -107,12 +111,26 @@ impl QuestScript for Q00628HuntGoldenRam {
         let mut htmltext = ctx.no_quest_html();
         ctx.ensure_qs();
         match ctx.state() {
-            state::CREATED => htmltext = if ctx.player_level() < MIN_LEVEL { "31554-01a.htm" } else { "31554-01.htm" }.into(),
+            state::CREATED => {
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31554-01a.htm"
+                } else {
+                    "31554-01.htm"
+                }
+                .into()
+            }
             state::STARTED => {
                 let splinter = ctx.quest_items_count(SPLINTER_STAKATO_CHITIN);
                 let needle = ctx.quest_items_count(NEEDLE_STAKATO_CHITIN);
                 match ctx.cond() {
-                    1 => htmltext = if splinter >= 100 { "31554-03.htm" } else { "31554-03a.htm" }.into(),
+                    1 => {
+                        htmltext = if splinter >= 100 {
+                            "31554-03.htm"
+                        } else {
+                            "31554-03a.htm"
+                        }
+                        .into()
+                    }
                     2 => {
                         if splinter >= 100 && needle >= 100 {
                             htmltext = "31554-05.htm".into();

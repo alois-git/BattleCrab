@@ -43,9 +43,7 @@ fn look_range_and_interval_ms(kind: MonsterKind) -> Option<(f64, i64)> {
     match kind {
         MonsterKind::CornerLeader | MonsterKind::CornerArcher => Some((500.0, 5_000)),
         MonsterKind::MiddleArcher | MonsterKind::Supporter => Some((600.0, 3_000)),
-        MonsterKind::Heavy | MonsterKind::Light | MonsterKind::EvokedSpirit => {
-            Some((600.0, 5_000))
-        }
+        MonsterKind::Heavy | MonsterKind::Light | MonsterKind::EvokedSpirit => Some((600.0, 5_000)),
         MonsterKind::Private | MonsterKind::Chest | MonsterKind::Flame => None,
     }
 }
@@ -60,13 +58,20 @@ pub(crate) fn is_festival_monster(world: &World, npc: i32) -> bool {
 }
 
 pub(super) fn of_room(world: &World, key: RoomKey) -> Vec<i32> {
-    let in_room = world.festival.monsters.iter().filter(|(_, m)| m.room == key);
+    let in_room = world
+        .festival
+        .monsters
+        .iter()
+        .filter(|(_, m)| m.room == key);
     in_room.map(|(&oid, _)| oid).collect()
 }
 
 fn of_kind(world: &World, key: RoomKey, kind: MonsterKind) -> Vec<i32> {
     let monsters = world.festival.monsters.iter();
-    monsters.filter(|(_, m)| m.room == key && m.kind == kind).map(|(&oid, _)| oid).collect()
+    monsters
+        .filter(|(_, m)| m.room == key && m.kind == kind)
+        .map(|(&oid, _)| oid)
+        .collect()
 }
 
 fn of_corner(world: &World, key: RoomKey, corner: usize, kind: MonsterKind) -> Vec<i32> {
@@ -74,8 +79,6 @@ fn of_corner(world: &World, key: RoomKey, corner: usize, kind: MonsterKind) -> V
     monsters.retain(|oid| world.festival.monsters[oid].corner == Some(corner));
     monsters
 }
-
-// --- coming and going -------------------------------------------------------------
 
 pub(crate) fn spawn(
     world: &mut World,
@@ -125,7 +128,12 @@ pub(super) fn take_in_escort(world: &mut World, leader: i32, corner: usize) {
     let key = world.festival.monsters[&leader].room;
     for private in minions::live_pack(world, leader) {
         take_in(world, key, private, MonsterKind::Private);
-        world.festival.monsters.get_mut(&private).expect("just taken in").corner = Some(corner);
+        world
+            .festival
+            .monsters
+            .get_mut(&private)
+            .expect("just taken in")
+            .corner = Some(corner);
     }
 }
 
@@ -170,8 +178,6 @@ pub(super) fn clear_corners(world: &mut World, key: RoomKey) {
     }
 }
 
-// --- each second ------------------------------------------------------------------
-
 pub(super) fn update_room(world: &mut World, key: RoomKey) {
     for monster in of_room(world, key) {
         update_monster(world, key, monster);
@@ -188,7 +194,8 @@ fn update_monster(world: &mut World, key: RoomKey, monster: i32) {
     };
     let now = world.now_millis();
     if details.vanishes_at_ms.is_some_and(|due| now >= due)
-        || (details.kind == MonsterKind::Private && has_lost_its_leader(world, key, &details, monster))
+        || (details.kind == MonsterKind::Private
+            && has_lost_its_leader(world, key, &details, monster))
     {
         vanish(world, monster);
         return;
@@ -202,10 +209,18 @@ fn update_monster(world: &mut World, key: RoomKey, monster: i32) {
         return;
     }
     if is_archer(details.kind) && details.vanishes_at_ms.is_none() && is_asleep(world, monster) {
-        let delay_ms = if details.kind == MonsterKind::CornerArcher { 3_000 } else { 5_000 };
+        let delay_ms = if details.kind == MonsterKind::CornerArcher {
+            3_000
+        } else {
+            5_000
+        };
         details_mut(world, monster).vanishes_at_ms = Some(now + delay_ms);
     }
-    if world.objects.get_component::<Npc>(&monster).is_none_or(|npc| npc.core_ai_disabled) {
+    if world
+        .objects
+        .get_component::<Npc>(&monster)
+        .is_none_or(|npc| npc.core_ai_disabled)
+    {
         return;
     }
     drop_targets_out_of_reach(world, key, monster, details.kind);
@@ -215,14 +230,21 @@ fn update_monster(world: &mut World, key: RoomKey, monster: i32) {
     if now >= details.next_look_ms {
         // A corner leader looks around once. Afterwards he waits to be hit.
         let looks_again = details.kind != MonsterKind::CornerLeader;
-        details_mut(world, monster).next_look_ms =
-            if looks_again { now + interval_ms } else { i64::MAX };
+        details_mut(world, monster).next_look_ms = if looks_again {
+            now + interval_ms
+        } else {
+            i64::MAX
+        };
         look_for_a_target(world, key, monster, range);
     }
 }
 
 fn details_mut(world: &mut World, monster: i32) -> &mut FestivalMonster {
-    world.festival.monsters.get_mut(&monster).expect("the caller found this monster")
+    world
+        .festival
+        .monsters
+        .get_mut(&monster)
+        .expect("the caller found this monster")
 }
 
 fn is_fighting(world: &World, monster: i32) -> bool {
@@ -236,7 +258,10 @@ fn has_lost_its_leader(
     details: &FestivalMonster,
     private: i32,
 ) -> bool {
-    let leader = world.objects.get_component::<minions::MinionOf>(&private).map(|m| m.0);
+    let leader = world
+        .objects
+        .get_component::<minions::MinionOf>(&private)
+        .map(|m| m.0);
     let leader_is_here = details.corner.is_some_and(|corner| {
         of_corner(world, key, corner, MonsterKind::CornerLeader)
             .iter()
@@ -251,7 +276,10 @@ fn is_asleep(world: &World, monster: i32) -> bool {
 }
 
 fn target_of(world: &World, monster: i32) -> Option<i32> {
-    world.objects.get_component::<AggroList>(&monster)?.most_hated()
+    world
+        .objects
+        .get_component::<AggroList>(&monster)?
+        .most_hated()
 }
 
 fn is_in_room(world: &World, creature: i32, key: RoomKey) -> bool {
@@ -293,7 +321,10 @@ fn look_for_a_target(world: &mut World, key: RoomKey, monster: i32, range: f64) 
     }
     let mut nearest: Option<(f64, i32)> = None;
     for player in super::super::online_players(world) {
-        let companions = [servitor::servitor_of(world, player), servitor::pet_of(world, player)];
+        let companions = [
+            servitor::servitor_of(world, player),
+            servitor::pet_of(world, player),
+        ];
         for creature in std::iter::once(player).chain(companions.into_iter().flatten()) {
             let Some(distance) = distance_2d(world, monster, creature) else {
                 continue;
@@ -325,8 +356,10 @@ pub(super) fn send_idle_troops_to_the_witch(
             world.festival.monsters[&monster].kind,
             MonsterKind::Heavy | MonsterKind::Light | MonsterKind::EvokedSpirit
         );
-        let ai_is_on =
-            world.objects.get_component::<Npc>(&monster).is_some_and(|npc| !npc.core_ai_disabled);
+        let ai_is_on = world
+            .objects
+            .get_component::<Npc>(&monster)
+            .is_some_and(|npc| !npc.core_ai_disabled);
         if !is_troop
             || !ai_is_on
             || is_fighting(world, monster)
@@ -363,8 +396,11 @@ fn walk_to_the_witch_and_explode(
     let Some((skill_id, level)) = named_skill(world, flame, "DDMagic") else {
         return;
     };
-    let cast_time_ms =
-        world.data.skill_data.get(skill_id, level).map_or(0, |skill| i64::from(skill.hit_time));
+    let cast_time_ms = world
+        .data
+        .skill_data
+        .get(skill_id, level)
+        .map_or(0, |skill| i64::from(skill.hit_time));
     npc::cast::cast_skill(world, flame, flame, skill_id, level);
     details_mut(world, flame).explodes_at_ms = Some(world.now_millis() + cast_time_ms);
 }
@@ -382,8 +418,6 @@ pub(super) fn stop_ranged_attackers(world: &mut World, key: RoomKey) {
         }
     }
 }
-
-// --- when hit -----------------------------------------------------------------------
 
 /// Whether this attacker takes from the value of the kill: a pet, or anybody
 /// who does not belong to the party of the hall.
@@ -464,7 +498,10 @@ pub(crate) fn on_skill_seen(world: &mut World, witness: i32, caster: i32) {
 }
 
 fn named_skill(world: &World, monster: i32, name: &str) -> Option<(i32, i32)> {
-    npc::npc_template(world, monster)?.ai_skill_params.get(name).copied()
+    npc::npc_template(world, monster)?
+        .ai_skill_params
+        .get(name)
+        .copied()
 }
 
 fn maybe_cast(world: &mut World, monster: i32, target: i32, name: &str, chance_percent: i32) {
@@ -489,7 +526,11 @@ fn is_spell_caster(details: &FestivalMonster) -> bool {
 /// The weak light monsters fight with spells as long as their MP lasts.
 /// Returns whether one was cast. The other monsters cast only when hit.
 pub(crate) fn cast_instead_of_hitting(world: &mut World, monster: i32, target: i32) -> bool {
-    let fights_with_spells = world.festival.monsters.get(&monster).is_some_and(is_spell_caster);
+    let fights_with_spells = world
+        .festival
+        .monsters
+        .get(&monster)
+        .is_some_and(is_spell_caster);
     if !fights_with_spells {
         return false;
     }
@@ -504,12 +545,7 @@ pub(crate) fn cast_instead_of_hitting(world: &mut World, monster: i32, target: i
 
 /// The first time a corner leader falls below half his health, one or two
 /// archers appear in his corner.
-fn call_archers_when_weak(
-    world: &mut World,
-    key: RoomKey,
-    leader: i32,
-    details: &FestivalMonster,
-) {
+fn call_archers_when_weak(world: &mut World, key: RoomKey, leader: i32, details: &FestivalMonster) {
     let is_weak = helpers::hp_fraction(world, leader).is_some_and(|fraction| fraction < 0.5);
     let corners_are_open = run::seconds_since_opening(world, key)
         .is_some_and(|seconds| seconds < run::CORNERS_CLOSE_SECONDS);
@@ -540,8 +576,11 @@ fn maybe_focus_attacks(
     chance_percent: i32,
 ) {
     let now = world.now_millis();
-    let may_speak =
-        world.festival.runs.get(&key).is_some_and(|run| now >= run.next_focused_attack_ms);
+    let may_speak = world
+        .festival
+        .runs
+        .get(&key)
+        .is_some_and(|run| now >= run.next_focused_attack_ms);
     if !may_speak
         || !world.objects.has_component::<Player>(&attacker)
         || world.roll(100) >= chance_percent
@@ -554,8 +593,10 @@ fn maybe_focus_attacks(
     let name = helpers::player_name_or_empty(world, attacker);
     npc::say::npc_say_text(world, heavy, &line.replace("%s", &name));
     for light in of_kind(world, key, MonsterKind::Light) {
-        let ai_is_on =
-            world.objects.get_component::<Npc>(&light).is_some_and(|npc| !npc.core_ai_disabled);
+        let ai_is_on = world
+            .objects
+            .get_component::<Npc>(&light)
+            .is_some_and(|npc| !npc.core_ai_disabled);
         if ai_is_on && within_2d(world, heavy, light, LIGHT_TROOPS_RANGE) {
             ai::force_attack_target(world, light, attacker);
         }
@@ -587,8 +628,17 @@ fn maybe_swap_places(world: &mut World, key: RoomKey, monster: i32, attacker: i3
     npc::relocate_npc(world, monster, new_place.0, new_place.1, new_place.2, 0);
     teleport_player(world, attacker, old_place.0, old_place.1, old_place.2);
     for _ in 0..EVOKED_SPIRIT_COUNT {
-        let place = (old_place.0 - 50 + world.roll(101), old_place.1 - 50 + world.roll(101));
-        let spirit = spawn(world, key, room.monsters.spirit, place, MonsterKind::EvokedSpirit);
+        let place = (
+            old_place.0 - 50 + world.roll(101),
+            old_place.1 - 50 + world.roll(101),
+        );
+        let spirit = spawn(
+            world,
+            key,
+            room.monsters.spirit,
+            place,
+            MonsterKind::EvokedSpirit,
+        );
         if let Some(spirit) = spirit {
             ai::force_attack_target(world, spirit, attacker);
         }
@@ -622,7 +672,11 @@ fn run_away(world: &mut World, key: RoomKey, chest: i32, attacker: i32) {
         y + (dy / distance * CHEST_FLIGHT_DISTANCE) as i32,
         z,
     );
-    let refuge = if rooms::is_inside(key, away) { away } else { room.witch };
+    let refuge = if rooms::is_inside(key, away) {
+        away
+    } else {
+        room.witch
+    };
     ai::set_running(world, chest);
     ai::move_npc_to(world, chest, refuge.0, refuge.1, refuge.2);
 }

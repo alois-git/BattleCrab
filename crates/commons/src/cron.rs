@@ -1,17 +1,9 @@
-//! Cron-style scheduling patterns — the port of `commons/time/SchedulingPattern`
-//! narrowed to what the datapack can express.
+//! Cron patterns: `minute (0-59) hour (0-23) day-of-month (1-31) month (1-12) day-of-week
+//! (0-7, where 0 and 7 are Sunday)`.
 //!
-//! Five space-separated fields, in the order the event config documents them:
-//! `minute (0-59) hour (0-23) day-of-month (1-31) month (1-12) day-of-week
-//! (0-7, where both 0 and 7 are Sunday)`. Each field accepts `*`, a value, a
-//! `a-b` range, a `a,b,c` list, and a `/n` step on any of those.
-//!
-//! Java's matcher also supports `L`/`W`-style day-of-month tokens and multiple
-//! patterns separated by `|`; nothing in this datapack uses them, so they parse
-//! as an error here rather than being silently mis-read.
-//!
-//! This module knows no time zone: the caller passes times on the server's own
-//! clock (`game_loop::time::wall_clock`).
+//! Each field accepts `*`, a value, an `a-b` range, an `a,b,c` list, and a `/n` step on any
+//! of those. The caller passes times on the server's own clock
+//! (`game_loop::time::wall_clock`).
 
 /// One parsed field of a pattern.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,7 +46,6 @@ impl Field {
     }
 }
 
-/// A parsed scheduling pattern (Java `SchedulingPattern`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SchedulingPattern {
     minute: Field,
@@ -65,8 +56,7 @@ pub struct SchedulingPattern {
 }
 
 impl SchedulingPattern {
-    /// Parse `"m h dom mon dow"`; `None` when the pattern is malformed (Java
-    /// throws `InvalidPatternException`, which the loader logs and skips).
+    /// Parses `"m h dom mon dow"`. Returns `None` when the pattern is malformed.
     pub fn parse(pattern: &str) -> Option<Self> {
         let parts: Vec<&str> = pattern.split_whitespace().collect();
         if parts.len() != 5 {
@@ -77,12 +67,12 @@ impl SchedulingPattern {
             hour: Field::parse(parts[1], 0, 23)?,
             day_of_month: Field::parse(parts[2], 1, 31)?,
             month: Field::parse(parts[3], 1, 12)?,
-            // 0 and 7 both mean Sunday, as in Java.
+            // 0 and 7 both mean Sunday.
             day_of_week: Field::parse(parts[4], 0, 7)?,
         })
     }
 
-    /// Java `match(millis)` — does this minute match the pattern?
+    /// Whether this minute matches the pattern.
     pub fn matches(&self, millis: i64) -> bool {
         let (month, day, hour, minute) = civil_fields(millis);
         let dow = day_of_week(millis);
@@ -94,9 +84,8 @@ impl SchedulingPattern {
             && (self.day_of_week.matches(dow) || (dow == 0 && self.day_of_week.matches(7)))
     }
 
-    /// Java `next(millis)` — the next matching moment strictly after `millis`,
-    /// at minute granularity. `None` for a pattern no date satisfies (e.g.
-    /// `0 0 30 2 *`), which Java would loop on forever.
+    /// The next matching minute after `millis`. Returns `None` for a date that never comes,
+    /// such as 30 February (`0 0 30 2 *`).
     pub fn next_after(&self, millis: i64) -> Option<i64> {
         const MINUTE: i64 = 60_000;
         // Start at the next whole minute.
@@ -112,7 +101,7 @@ impl SchedulingPattern {
         None
     }
 
-    /// Java `getDelayToNextFromNow()` — milliseconds until the next match.
+    /// Milliseconds until the next match.
     pub fn delay_from(&self, now_millis: i64) -> Option<i64> {
         self.next_after(now_millis).map(|t| t - now_millis)
     }
@@ -153,7 +142,7 @@ mod tests {
 
     #[test]
     fn matches_the_named_minute() {
-        // The dist's commented-out example: 20:00 every day.
+        // 20:00 every day.
         let p = SchedulingPattern::parse("0 20 * * *").unwrap();
         assert!(p.matches(20 * HOUR));
         assert!(!p.matches(20 * HOUR + MINUTE));
@@ -164,9 +153,9 @@ mod tests {
     #[test]
     fn next_after_finds_the_following_slot() {
         let p = SchedulingPattern::parse("0 20 * * *").unwrap();
-        // From 19:30 on epoch day 0 → 20:00 the same day.
+        // After 19:30 the next time is 20:00 on the same day.
         assert_eq!(p.next_after(19 * HOUR + 30 * MINUTE), Some(20 * HOUR));
-        // From 20:00 exactly → tomorrow (strictly after).
+        // At exactly 20:00 the next time is 20:00 on the next day.
         assert_eq!(p.next_after(20 * HOUR), Some(DAY + 20 * HOUR));
         assert_eq!(p.delay_from(19 * HOUR), Some(HOUR));
     }
@@ -185,7 +174,7 @@ mod tests {
 
     #[test]
     fn an_impossible_pattern_terminates() {
-        // 30 February never happens — Java's search would spin forever.
+        // 30 February never comes.
         let p = SchedulingPattern::parse("0 0 30 2 *").unwrap();
         assert_eq!(p.next_after(0), None);
     }

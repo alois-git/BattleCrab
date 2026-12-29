@@ -1,9 +1,5 @@
-//! Shutdown signal handling shared by the login and game server binaries.
-//!
-//! `tokio::signal::ctrl_c()` alone only catches SIGINT. `systemctl stop` sends
-//! SIGTERM, so without a SIGTERM handler a systemd-managed server never gets
-//! the chance to shut down gracefully — systemd just waits out
-//! `TimeoutStopSec` and then SIGKILLs it.
+//! Waits for the signal to shut down. `tokio::signal::ctrl_c()` only catches SIGINT, but
+//! `systemctl stop` sends SIGTERM and kills the server later if it does not react.
 
 /// Resolves once either SIGINT (Ctrl+C) or SIGTERM (systemd's default stop
 /// signal) is received.

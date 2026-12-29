@@ -1,5 +1,4 @@
-//! Method to Raise the Dead (345) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00345_MethodToRaiseTheDead/Q00345_MethodToRaiseTheDead.java`.
+//! Quest 345: Method to Raise the Dead.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -24,7 +23,13 @@ const BILL_OF_IASON_HEINE: i32 = 4407;
 const IMPERIAL_DIAMOND: i32 = 3456;
 const ADENA: i32 = 57;
 const MIN_LEVEL: i32 = 35;
-const BONES: [i32; 5] = [VICTIM_ARM_BONE, VICTIM_THIGH_BONE, VICTIM_SKULL, VICTIM_RIB_BONE, VICTIM_SPINE];
+const BONES: [i32; 5] = [
+    VICTIM_ARM_BONE,
+    VICTIM_THIGH_BONE,
+    VICTIM_SKULL,
+    VICTIM_RIB_BONE,
+    VICTIM_SPINE,
+];
 
 pub struct Q00345MethodToRaiseTheDead;
 
@@ -58,7 +63,15 @@ impl QuestScript for Q00345MethodToRaiseTheDead {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[VICTIM_ARM_BONE, VICTIM_THIGH_BONE, VICTIM_SKULL, VICTIM_RIB_BONE, VICTIM_SPINE, POWDER_TO_SUMMON_DEAD_SOULS, USELESS_BONE_PIECES]
+        &[
+            VICTIM_ARM_BONE,
+            VICTIM_THIGH_BONE,
+            VICTIM_SKULL,
+            VICTIM_RIB_BONE,
+            VICTIM_SPINE,
+            POWDER_TO_SUMMON_DEAD_SOULS,
+            USELESS_BONE_PIECES,
+        ]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -124,14 +137,24 @@ impl QuestScript for Q00345MethodToRaiseTheDead {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "30970-00.htm" } else { "30970-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "30970-00.htm"
+                } else {
+                    "30970-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();
                 match ctx.npc_id {
                     DOROTHY => {
                         if cond == 1 {
-                            htmltext = if ctx.has_quest_items(&BONES) { "30970-05.htm" } else { "30970-04.htm" }.into();
+                            htmltext = if ctx.has_quest_items(&BONES) {
+                                "30970-05.htm"
+                            } else {
+                                "30970-04.htm"
+                            }
+                            .into();
                         } else if cond == 2 {
                             htmltext = "30970-07.htm".into();
                         } else if cond > 2 && cond < 6 {
@@ -180,7 +203,14 @@ impl QuestScript for Q00345MethodToRaiseTheDead {
         if chance < 25 {
             let bone = VICTIM_ARM_BONE + chance / 5;
             let is_new_bone = !ctx.has_quest_items(&[bone]);
-            ctx.give_items(if is_new_bone { bone } else { USELESS_BONE_PIECES }, 1);
+            ctx.give_items(
+                if is_new_bone {
+                    bone
+                } else {
+                    USELESS_BONE_PIECES
+                },
+                1,
+            );
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         } else if chance < 50 {
             ctx.give_items(USELESS_BONE_PIECES, 1);

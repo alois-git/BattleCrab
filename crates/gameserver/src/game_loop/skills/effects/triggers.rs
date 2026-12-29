@@ -38,12 +38,12 @@ fn known_passives(world: &World, oid: i32) -> Vec<(i32, i32)> {
     .collect()
 }
 
-/// `TriggerSkillByDamage`: each hit the bearer takes may cast a skill, on the
-/// bearer or on the attacker. The carrier is a buff (Mirage) or a passive skill
-/// (an armor set, the augmentation of a weapon).
+/// Each hit that the bearer takes may cast a skill on the bearer or on the attacker. The
+/// effect comes from a buff (Mirage) or a passive skill (an armor set or the augmentation
+/// of a weapon).
 ///
-/// It does not fire on damage over time, on damage from oneself, on a dead
-/// bearer, or while the skill is reloading. The bearer is the caster.
+/// It does not work with damage over time, with damage from oneself, on a dead bearer, or
+/// while the skill is reloading. The bearer is the caster.
 pub(crate) fn fire_damage_received_triggers(
     world: &mut World,
     victim_oid: i32,
@@ -51,7 +51,6 @@ pub(crate) fn fire_damage_received_triggers(
     damage: i32,
     is_dot: bool,
 ) {
-    // `event.isDamageOverTime()` and `attacker == target` both bail.
     if is_dot || victim_oid == attacker_oid {
         return;
     }
@@ -92,8 +91,7 @@ pub(crate) fn fire_damage_received_triggers(
             if *attacker_playable_only && !attacker_is_playable {
                 continue;
             }
-            // `hpPercent` is an *upper* bound: Java bails when the bearer is
-            // healthier than it. 100 (the default) can never bail.
+            // The effect only works when the bearer has at most this share of HP.
             if *hp_percent < 100 {
                 let share = world
                     .objects
@@ -105,7 +103,6 @@ pub(crate) fn fire_damage_received_triggers(
                     continue;
                 }
             }
-            // `Rnd.get(100) > _chance` bails — `chance` itself passes.
             if *chance < 100 && world.roll(100) > *chance {
                 continue;
             }
@@ -130,16 +127,8 @@ pub(crate) fn fire_damage_received_triggers(
     }
 }
 
-/// Cast `trigger` on each of `targets`, skipping anyone already carrying it at
-/// that level or higher.
-///
-/// That skip is Java's refresh guard — `if (buffInfo == null || buffInfo
-/// .getSkill().getLevel() < triggerSkill.getLevel())` — and it is the whole
-/// reason this is a function rather than three loops: getting it wrong the
-/// permissive way re-casts an equal-level buff and resets its duration on every
-/// swing, which reads as "the buff never expires" rather than as a bug.
-///
-/// `SkillCaster.triggerCast`: no cast time, no MP, no reuse.
+/// Casts the skill on each target at once and for free. Targets that already have it at
+/// this level or higher are skipped, so the hits do not renew it again and again.
 fn cast_trigger_on(world: &mut World, caster_oid: i32, targets: &[i32], trigger: &Skill) {
     for &t in targets {
         let already = world.objects.get_component::<Buffs>(&t).is_some_and(|b| {
@@ -153,24 +142,12 @@ fn cast_trigger_on(world: &mut World, caster_oid: i32, targets: &[i32], trigger:
     }
 }
 
-/// The augment **activation** skills — Java's `_triggerSkills` map, checked at
-/// its two firing sites.
+/// May cast the skills of an augmented weapon. `want` selects the ones that fit the event:
 ///
-/// Java writes the same loop twice with different predicates, so this takes the
-/// predicate as `want`:
+/// - a hit: `ATTACK`, and also `CRITICAL` if it is critical, as in aCis;
+/// - a finished cast: `MAGIC` for a magic skill, `ATTACK` for a physical one.
 ///
-/// - an ordinary hit: `ATTACK`, and also `CRITICAL` when it is critical (aCis);
-/// - `SkillCaster` (a finished cast, `!skill.isStatic()`): `MAGIC` when the cast
-///   skill is magic, `ATTACK` when it is physical.
-///
-/// `ATTACK` therefore fires from both sites, which is Java's shape and not a
-/// duplicate: a physical *skill* and a plain swing are different events.
-///
-/// The fighter reads that the skill was activated. A skill that is still
-/// reloading does not fire.
-///
-/// The roll is Java's `Rnd.get(100) < chance` — an integer roll against a
-/// `double` chance, so a `chance` of 1.0 is a 1-in-100 proc, not 1-in-1.
+/// The player is told about the activation. A skill that is still reloading is skipped.
 fn fire_option_triggers(
     world: &mut World,
     caster_oid: i32,
@@ -215,14 +192,14 @@ fn fire_option_triggers(
                 level: skill.level,
             }],
         );
-        // The trigger lands on whoever was hit or was the target of the cast.
+        // The skill acts on whoever was hit or was the target of the cast.
         if !blocks_support_skill(world, caster_oid, target_oid, &skill) {
             apply_skill_effects(world, caster_oid, target_oid, &skill);
         }
     }
 }
 
-/// `Creature.onHitTarget`'s trigger loop — the auto-attack half.
+/// May cast the skills of an augmented weapon after a normal hit.
 pub(crate) fn fire_option_attack_triggers(
     world: &mut World,
     attacker_oid: i32,
@@ -237,9 +214,8 @@ pub(crate) fn fire_option_attack_triggers(
     });
 }
 
-/// `SkillCaster`'s trigger loop — the finished-cast half. `magic_type` is the
-/// cast skill's, so `1` is magic and `0` physical; a **static** skill (2) fires
-/// nothing, which is Java's `!skill.isStatic()` gate around the whole block.
+/// May cast the skills of an augmented weapon after a finished cast. Static skills do not
+/// trigger any.
 pub(crate) fn fire_option_cast_triggers(
     world: &mut World,
     caster_oid: i32,

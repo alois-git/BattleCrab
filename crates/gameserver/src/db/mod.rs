@@ -1,24 +1,12 @@
-//! The DB thread (THREADING_MODEL §1). A dedicated OS thread owns the SQLite
-//! pool; the game thread never blocks on the database — it sends [`DbCommand`]s
-//! and drains [`DbEvent`]s each tick. Character id allocation lives here too
-//! (a minimal `IdManager`).
+//! The database thread. The game thread never waits for the database: it sends
+//! [`DbCommand`]s and reads the [`DbEvent`]s that come back. The thread also hands out
+//! object ids.
 //!
-//! [`spawn`] is the entry point and lives here; the rest is split by role and
-//! re-exported, so callers keep saying `db::DbCommand` / `db::load_characters`
-//! and never name a submodule:
-//!
-//! - `types` — the [`DbCommand`] / [`DbEvent`] protocol between the two
-//!   threads, plus the payloads each half carries and the plain row structs
-//!   the queries return.
-//! - `character` — the character-load bundle ([`CharData`] and the rows it
-//!   carries), restored for the selection screen and enter-world.
-//! - `boot` — the schema check and the unprompted boot loads (`ClansLoaded`
-//!   must be sent last; the game loop releases the login link on it).
-//! - `commands` — the thread's main loop: receive a [`DbCommand`], run it,
-//!   emit any [`DbEvent`].
-//! - `queries` — the `load_*` readers and the handful of writers they sit
-//!   beside; the only place that speaks sea-orm, split by the same domains
-//!   as `commands`.
+//! - `types`: the commands, the events and the rows they carry.
+//! - `character`: everything that is loaded for one character.
+//! - `boot`: the schema check and the tables loaded at boot.
+//! - `commands`: the main loop, which runs each [`DbCommand`].
+//! - `queries`: the functions that read from the database.
 
 use std::thread::JoinHandle;
 
@@ -34,7 +22,7 @@ pub use character::{CharData, FriendInfo, ItemRow};
 pub(crate) use commands::run;
 #[cfg(test)]
 pub(crate) use commands::{save_festival, store_players_with_festival};
-pub(crate) use queries::account::{load_buffer_schemes, load_favorites, load_premium};
+pub(crate) use queries::account::{load_favorites, load_premium};
 pub(crate) use queries::character_load::{load_char_ids_by_name, reload};
 pub(crate) use queries::character_store::{
     count_characters, create_character, delete_char, store_player, write_player,
@@ -72,9 +60,8 @@ pub use types::rows::{
 pub use types::save::{NewCharacter, NewItem, NewShortcut, PlayerSaveData, PlayerSnapshot};
 pub use types::{CmdTx, CreateResult};
 
-/// First object id handed out by `IdManager` (Java `FIRST_OID`). Shared by
-/// every world-object type (characters, items, …) — Java's `IdManager` is a
-/// single pool, not one per type.
+/// The first object id. Characters, items and all other objects take their ids from the
+/// same range.
 pub(crate) const FIRST_OID: i64 = 0x10000000;
 
 /// How many object ids each `IdBlock` reservation hands the game thread.
@@ -82,15 +69,13 @@ pub const ID_BLOCK_SIZE: i64 = 5000;
 
 pub type CmdRx = tokio::sync::mpsc::UnboundedReceiver<DbCommand>;
 
-/// Sender facade for the DB thread's share of the unified service→game
-/// channel ([`crate::events::GameEvent`]); a send wakes the sleeping game
-/// loop, which is what lets a mid-handler read's continuation run the moment
-/// the row arrives instead of at the next tick boundary.
+/// Sends the events of the DB thread to the game thread. Sending wakes the game loop, so it
+/// does not wait for the next tick.
 #[derive(Clone)]
 pub struct EventTx(pub crate::events::GameEventTx);
 
 impl EventTx {
-    /// An `Err` means the game thread is gone — callers treat it as shutdown.
+    /// An error means that the game thread has ended, so the server is shutting down.
     pub fn send(&self, event: DbEvent) -> Result<(), std::sync::mpsc::SendError<()>> {
         self.0
             .send(crate::events::GameEvent::Db(event))

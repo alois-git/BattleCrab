@@ -1,5 +1,4 @@
-//! Hunt of the Black Lion (333) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00333_HuntOfTheBlackLion/Q00333_HuntOfTheBlackLion.java`.
+//! Quest 333: Hunt of the Black Lion.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -62,11 +61,26 @@ const SPIRITSHOT_D: i32 = 2510;
 const MIN_LEVEL: i32 = 25;
 const MAX_LION_EYES: i64 = 8;
 
-const LETTERS: [i32; 4] = [SOPHYA_LETTER_1, SOPHYA_LETTER_2, SOPHYA_LETTER_3, SOPHYA_LETTER_4];
+const LETTERS: [i32; 4] = [
+    SOPHYA_LETTER_1,
+    SOPHYA_LETTER_2,
+    SOPHYA_LETTER_3,
+    SOPHYA_LETTER_4,
+];
 const CARGO_BOXES: [i32; 4] = [CARGO_BOX_1, CARGO_BOX_2, CARGO_BOX_3, CARGO_BOX_4];
 const TROPHIES: [i32; 4] = [UNDEAD_ASH, BLOODY_AXE_INSIGNIA, DELU_FANG, STAKATO_TALON];
-const STATUE: [i32; 4] = [STATUE_SHILIEN_HEAD, STATUE_SHILIEN_TORSO, STATUE_SHILIEN_ARM, STATUE_SHILIEN_LEG];
-const TABLET: [i32; 4] = [TABLET_FRAGMENT_1, TABLET_FRAGMENT_2, TABLET_FRAGMENT_3, TABLET_FRAGMENT_4];
+const STATUE: [i32; 4] = [
+    STATUE_SHILIEN_HEAD,
+    STATUE_SHILIEN_TORSO,
+    STATUE_SHILIEN_ARM,
+    STATUE_SHILIEN_LEG,
+];
+const TABLET: [i32; 4] = [
+    TABLET_FRAGMENT_1,
+    TABLET_FRAGMENT_2,
+    TABLET_FRAGMENT_3,
+    TABLET_FRAGMENT_4,
+];
 
 /// Per hunting ground: the letter it needs, the monster, the trophy and its
 /// chance, the cargo box and its chance (chances of 1,000,000).
@@ -80,7 +94,14 @@ struct Drop {
 }
 
 const fn drop(letter: i32, npc_id: i32, item: i32, box_id: i32, box_chance: i32) -> Drop {
-    Drop { letter, npc_id, item, item_chance: 500_000, box_id, box_chance }
+    Drop {
+        letter,
+        npc_id,
+        item,
+        item_chance: 500_000,
+        box_id,
+        box_chance,
+    }
 }
 
 const DROPLIST: [Drop; 18] = [
@@ -92,11 +113,41 @@ const DROPLIST: [Drop; 18] = [
     drop(SOPHYA_LETTER_1, 20200, UNDEAD_ASH, CARGO_BOX_1, 100_000), // Strain
     drop(SOPHYA_LETTER_1, 20201, UNDEAD_ASH, CARGO_BOX_1, 110_000), // Ghoul
     // Part #2 - Partisan Hideaway
-    drop(SOPHYA_LETTER_2, 20207, BLOODY_AXE_INSIGNIA, CARGO_BOX_2, 60_000), // Ol Mahum Guerilla
-    drop(SOPHYA_LETTER_2, 20208, BLOODY_AXE_INSIGNIA, CARGO_BOX_2, 70_000), // Ol Mahum Raider
-    drop(SOPHYA_LETTER_2, 20209, BLOODY_AXE_INSIGNIA, CARGO_BOX_2, 80_000), // Ol Mahum Marksman
-    drop(SOPHYA_LETTER_2, 20210, BLOODY_AXE_INSIGNIA, CARGO_BOX_2, 90_000), // Ol Mahum Sergeant
-    drop(SOPHYA_LETTER_2, 20211, BLOODY_AXE_INSIGNIA, CARGO_BOX_2, 100_000), // Ol Mahum Captain
+    drop(
+        SOPHYA_LETTER_2,
+        20207,
+        BLOODY_AXE_INSIGNIA,
+        CARGO_BOX_2,
+        60_000,
+    ), // Ol Mahum Guerilla
+    drop(
+        SOPHYA_LETTER_2,
+        20208,
+        BLOODY_AXE_INSIGNIA,
+        CARGO_BOX_2,
+        70_000,
+    ), // Ol Mahum Raider
+    drop(
+        SOPHYA_LETTER_2,
+        20209,
+        BLOODY_AXE_INSIGNIA,
+        CARGO_BOX_2,
+        80_000,
+    ), // Ol Mahum Marksman
+    drop(
+        SOPHYA_LETTER_2,
+        20210,
+        BLOODY_AXE_INSIGNIA,
+        CARGO_BOX_2,
+        90_000,
+    ), // Ol Mahum Sergeant
+    drop(
+        SOPHYA_LETTER_2,
+        20211,
+        BLOODY_AXE_INSIGNIA,
+        CARGO_BOX_2,
+        100_000,
+    ), // Ol Mahum Captain
     // Part #3 - Near Giran Town
     drop(SOPHYA_LETTER_3, 20251, DELU_FANG, CARGO_BOX_3, 100_000), // Delu Lizardman
     drop(SOPHYA_LETTER_3, 20252, DELU_FANG, CARGO_BOX_3, 110_000), // Delu Lizardman Scout
@@ -125,10 +176,26 @@ const KILL_NPCS: [i32; 20] = {
 
 /// Redfoot's tips: one page per 5 points of a roll of 100.
 const TIP_PAGES: [&str; 20] = [
-    "30736-08a.htm", "30736-08b.htm", "30736-08c.htm", "30736-08d.htm", "30736-08e.htm",
-    "30736-08f.htm", "30736-08g.htm", "30736-08h.htm", "30736-08i.htm", "30736-08j.htm",
-    "30736-08k.htm", "30736-08l.htm", "30736-08m.htm", "30736-08n.htm", "30736-08o.htm",
-    "30736-08p.htm", "30736-08q.htm", "30736-08r.htm", "30736-08s.htm", "30736-08t.htm",
+    "30736-08a.htm",
+    "30736-08b.htm",
+    "30736-08c.htm",
+    "30736-08d.htm",
+    "30736-08e.htm",
+    "30736-08f.htm",
+    "30736-08g.htm",
+    "30736-08h.htm",
+    "30736-08i.htm",
+    "30736-08j.htm",
+    "30736-08k.htm",
+    "30736-08l.htm",
+    "30736-08m.htm",
+    "30736-08n.htm",
+    "30736-08o.htm",
+    "30736-08p.htm",
+    "30736-08q.htm",
+    "30736-08r.htm",
+    "30736-08s.htm",
+    "30736-08t.htm",
 ];
 
 /// The first cargo box held, in box order.
@@ -298,7 +365,11 @@ impl QuestScript for Q00333HuntOfTheBlackLion {
                             give_third(
                                 ctx,
                                 i1,
-                                [(GLUDIO_APPLE, "30736-04a.htm"), (CORN_MEAL, "30736-04b.htm"), (WOLF_PELTS, "30736-04c.htm")],
+                                [
+                                    (GLUDIO_APPLE, "30736-04a.htm"),
+                                    (CORN_MEAL, "30736-04b.htm"),
+                                    (WOLF_PELTS, "30736-04c.htm"),
+                                ],
                             )
                         } else if i0 < 60 {
                             give_third(
@@ -314,13 +385,21 @@ impl QuestScript for Q00333HuntOfTheBlackLion {
                             give_third(
                                 ctx,
                                 i1,
-                                [(ALEXANDRITE, "30736-04g.htm"), (SILVER_TEA, "30736-04h.htm"), (GOLEM_PART, "30736-04i.htm")],
+                                [
+                                    (ALEXANDRITE, "30736-04g.htm"),
+                                    (SILVER_TEA, "30736-04h.htm"),
+                                    (GOLEM_PART, "30736-04i.htm"),
+                                ],
                             )
                         } else if i0 < 75 {
                             give_third(
                                 ctx,
                                 i1,
-                                [(FIRE_EMERALD, "30736-04j.htm"), (SILK_FROCK, "30736-04k.htm"), (PORCELAN_URN, "30736-04l.htm")],
+                                [
+                                    (FIRE_EMERALD, "30736-04j.htm"),
+                                    (SILK_FROCK, "30736-04k.htm"),
+                                    (PORCELAN_URN, "30736-04l.htm"),
+                                ],
                             )
                         } else if i0 < 76 {
                             ctx.give_items(IMPERIAL_DIAMOND, 1);
@@ -436,9 +515,14 @@ impl QuestScript for Q00333HuntOfTheBlackLion {
                         if !ctx.has_at_least_one_quest_item(&LETTERS) {
                             "30735-14.htm"
                         } else if !ctx.has_at_least_one_quest_item(&TROPHIES) {
-                            if has_box { "30735-15a.htm" } else { "30735-15.htm" }
+                            if has_box {
+                                "30735-15a.htm"
+                            } else {
+                                "30735-15.htm"
+                            }
                         } else {
-                            let count: i64 = TROPHIES.iter().map(|&t| ctx.quest_items_count(t)).sum();
+                            let count: i64 =
+                                TROPHIES.iter().map(|&t| ctx.quest_items_count(t)).sum();
                             for trophy in TROPHIES {
                                 ctx.take_items(trophy, -1);
                             }
@@ -453,7 +537,11 @@ impl QuestScript for Q00333HuntOfTheBlackLion {
                             if claws > 0 {
                                 ctx.give_items(LION_CLAW, claws);
                             }
-                            if has_box { "30735-23.htm" } else { "30735-22.htm" }
+                            if has_box {
+                                "30735-23.htm"
+                            } else {
+                                "30735-22.htm"
+                            }
                         }
                     }
                     REDFOOT => {
@@ -521,7 +609,10 @@ impl QuestScript for Q00333HuntOfTheBlackLion {
             }
             return;
         }
-        let Some(info) = DROPLIST.iter().find(|d| ctx.has_quest_items(&[d.letter]) && d.npc_id == npc_id) else {
+        let Some(info) = DROPLIST
+            .iter()
+            .find(|d| ctx.has_quest_items(&[d.letter]) && d.npc_id == npc_id)
+        else {
             return;
         };
         let mut play_sound = false;

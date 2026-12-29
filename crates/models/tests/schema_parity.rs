@@ -1,15 +1,9 @@
-//! Every entity must agree with the schema the migrations build.
+//! Every entity must match the table that the migrations create, or the server fails when
+//! it reads that column.
 //!
-//! The entities are generated from a migrated database, but nothing forces a
-//! regeneration after a migration changes a table. When they drift, the
-//! symptom in production is a decode error on a column nobody touched in
-//! months, so it is worth one test.
-//!
-//! What is checked, per table: the column sets match, and a column the entity
-//! calls non-nullable is `NOT NULL` in the database. Primary keys are exempt
-//! from the null check — SQLite lets a non-INTEGER key column be nullable, and
-//! the entities deliberately type those as non-`Option` (SeaORM cannot build a
-//! key out of `Option<_>`).
+//! The test compares the column names, and checks that a column which is not optional in
+//! the entity is `NOT NULL` in the database. Primary keys are exempt from the second check:
+//! SQLite allows NULL in some of them, but SeaORM cannot build a key from an `Option<_>`.
 
 use std::collections::BTreeMap;
 
@@ -107,7 +101,6 @@ async fn entities_match_the_migrated_schema() {
         accounts,
         accounts_ipauth,
         bbs_favorites,
-        buffer_schemes,
         buylists,
         castle,
         castle_functions,

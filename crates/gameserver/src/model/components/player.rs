@@ -4,22 +4,12 @@
 use bevy_ecs::component::Component;
 use std::collections::HashMap;
 
-/// The per-character key/value store (Java `PlayerVariables`, table
-/// `character_variables`). Java's `AbstractVariables` is a `StatSet` with typed
-/// getters and a dirty flag that `storeMe` consults; here the map is plain and
-/// the memory-first autosave flushes it wholesale with the rest of the
-/// character, so no dirty tracking is needed.
-///
-/// Only the keys a ported subsystem reads live here today —
-/// [`VITALITY_ITEMS_USED`]. The rest of Java's key set (instance origin/restore,
-/// UI key mapping, ability points, auto-use settings, …) belongs to subsystems
-/// that are not ported; they will land as their milestones do. Player-only.
+/// Values stored under a name for one character, saved in `character_variables`.
 #[derive(Component, Debug, Clone, Default)]
 pub struct PlayerVariables(pub HashMap<String, String>);
 
 impl PlayerVariables {
-    /// Java `AbstractVariables.getInt(key, default)` — a non-numeric or absent
-    /// value yields the default.
+    /// Returns the default if the value is missing or not a number.
     pub fn get_int(&self, key: &str, default: i32) -> i32 {
         self.0
             .get(key)
@@ -27,33 +17,27 @@ impl PlayerVariables {
             .unwrap_or(default)
     }
 
-    /// Java `AbstractVariables.set(key, value)`.
     pub fn set_int(&mut self, key: &str, value: i32) {
         self.0.insert(key.to_string(), value.to_string());
     }
 }
 
-/// Java `AutoPlaySettings` + the auto-attack half of `AutoUseSettings` — the
-/// `.play` panel's state. Persisted through `PlayerVariables` at logout
-/// (`AUTO_USE_SETTINGS`), so the panel survives a relog; whether the *loop*
-/// restarts is `ResumeAutoPlay`'s call.
+/// The settings of the `.play` window for automatic hunting. They are saved at logout.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AutoPlaySettings {
     /// The loop is running.
     pub active: bool,
-    /// `AutoUseSettings.getAutoActions().contains(2)` — the auto-attack box.
-    /// Java calls the inverse `isMageCaster`: with it off the loop acquires a
-    /// target but never swings.
+    /// Whether the player attacks. Without it, the player only selects targets.
     pub auto_attack: bool,
-    /// `doPickup()` — walk to and take nearby loot.
+    /// Picks up items nearby.
     pub pickup: bool,
-    /// `isRespectfulHunting()` — skip a mob already fighting somebody else.
+    /// Leaves monsters alone that already fight somebody else.
     pub respectful_hunting: bool,
-    /// `isShortRange()` — 600 units instead of 1400.
+    /// Searches within 600 units instead of 1400.
     pub short_range: bool,
     /// 0 any / 1 monster / 2 characters / 3 npc.
     pub next_target_mode: i32,
-    /// The HP percentage the auto-potion half drinks at (slice 2).
+    /// Drinks a potion below this percentage of HP.
     pub potion_percent: i32,
 }
 
@@ -71,12 +55,11 @@ impl Default for AutoPlaySettings {
     }
 }
 
-/// Java `AutoUseSettings` — what the three sub-pages choose: buffs to keep up,
-/// attack skills to fire, supply items to use, and the one healing potion.
-/// Persisted alongside [`AutoPlaySettings`] so the panel survives a relog.
+/// What is used automatically: buffs, attack skills, items and one healing potion. Saved
+/// like [`AutoPlaySettings`].
 #[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
 pub struct AutoUseSettings {
-    /// Self-target skills, cast **even in town**.
+    /// Used on the player, also in towns.
     pub buffs: Vec<i32>,
     /// Offensive skills, cast at the current target outside a peace zone.
     pub skills: Vec<i32>,
@@ -86,17 +69,12 @@ pub struct AutoUseSettings {
     pub potion_item: i32,
 }
 
-/// Panel shortcuts (Java `Player._shortCuts`), keyed by
-/// `slot + page * 12` — a `BTreeMap` so `ShortCutInit` order is stable.
-/// Player-only; registry logic in `model/shortcut.rs`.
+/// The shortcut bars. The key is `slot + page * 12`.
 #[derive(Component, Debug, Clone, Default)]
 pub struct Shortcuts(pub std::collections::BTreeMap<i32, crate::model::shortcut::Shortcut>);
 
-/// Server-stored macros (Java `Player._macros`), insertion-ordered like
-/// Java's `LinkedHashMap`. `next_id` is `MacroList._macroId` (starts at
-/// 1000); `revision` is `MacroList._revision`, the counter every
-/// `SendMacroList` carries (bumped once per update burst). Player-only;
-/// registry logic in `model/shortcut.rs`.
+/// The macros of a player, in the order in which they were created. `next_id` starts at
+/// 1000. `revision` is sent with every macro list and rises with each change.
 #[derive(Component, Debug, Clone)]
 pub struct Macros {
     pub next_id: i32,
@@ -104,81 +82,54 @@ pub struct Macros {
     pub entries: Vec<crate::model::shortcut::Macro>,
 }
 
-/// Abnormal visual effects a GM pinned on this creature with `//ave_abnormal`,
-/// independent of any buff. Java has no such component — it calls
-/// `startAbnormalVisualEffect` directly, which mutates the same
-/// `EffectList._abnormalVisualEffects` set the buffs feed. This port keeps the
-/// buff-derived set computed (a fold, never stored), so the manual ones need
-/// somewhere of their own to live.
+/// Visual effects that a GM has put on this creature with `//ave_abnormal`. They do not
+/// depend on any buff.
 #[derive(Component, Debug, Clone, Default)]
 pub struct AdminVisuals(pub Vec<i16>);
 
-/// GM-toggled state on a player (Java `Creature._isInvul`, `_isUndying`,
-/// `Player.setInvisible`/`setSilenceMode`/`setDietMode`). Presence-based:
-/// absent = every flag `false`, added on the first toggle or by the GM-startup
-/// block at enter-world.
+/// What a GM has switched on for a creature. Without this component, everything is off.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct AdminFlags {
-    /// `isInvul` — incoming damage is ignored entirely.
+    /// The creature takes no damage.
     pub invul: bool,
-    /// `isUndying` — damage applies but HP never drops below 1 (no death).
+    /// The creature takes damage, but its HP never fall below 1.
     pub undying: bool,
-    /// `isInvisible` — hidden from other players (`//hide`).
+    /// Other players cannot see the GM (`//hide`).
     pub hidden: bool,
-    /// `isSilenceMode` — GM refuses incoming whispers/PMs. Set by
-    /// `GMStartupSilence` and `//silence`; honored in `chat.rs`'s `Whisper` arm,
-    /// which answers the sender `THAT_PERSON_IS_IN_MESSAGE_REFUSAL_MODE` and
-    /// delivers nothing.
+    /// The GM gets no whispers. The sender is told so.
     pub silence: bool,
-    /// `isInDietMode` — weight overload is ignored. Set by `GMStartupDietMode`
-    /// and `//diet`; read by [`crate::game_loop::stats::weight`], which reports penalty
-    /// level 0 and "not overloaded" for a dieting GM no matter what they carry.
+    /// The weight of the inventory has no effect.
     pub diet: bool,
-    /// `//para`'s `setBlockActions(true)` + `startParalyze()` — ORed into
-    /// `abnormal::is_action_blocked`/`is_movement_disabled` beside the buff
-    /// flags. Attachable to NPCs too (Java paralyzes any creature target).
+    /// The creature cannot act or move (`//para`). This also works on NPCs.
     pub paralyzed: bool,
-    /// `//settargetable`'s `setTargetable(false)` — `handle_action` refuses to
-    /// select this creature.
+    /// The creature cannot be selected.
     pub untargetable: bool,
 }
 
-/// The player's in-progress Lucky Lottery number picks (Java `Player._loto[5]`,
-/// G26.5) — the five 1–20 numbers chosen through the Loto NPC dialog before a
-/// ticket is bought. Transient; presence-based (added on first pick, reset to
-/// zeros each time the buy window is (re)opened). `0` = an empty slot.
+/// The five numbers from 1 to 20 that the player has picked for a lottery ticket. 0 is an
+/// empty place.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct LotoPicks(pub [i32; 5]);
 
-/// The player's in-progress Monster Race bet (Java `Player._raceTickets[2]`,
-/// G26.5): slot 0 = the chosen lane (1–8), slot 1 = the price tier (1–8) picked
-/// through the RaceManager dialog before the ticket is bought. `0` = unset.
+/// The lane (1 to 8) and the price (1 to 8) that the player has picked for a Monster Race
+/// ticket. 0 is not chosen.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct RaceTicket(pub [i32; 2]);
 
-/// Object id of the last NPC this player clicked/talked to (Java
-/// `Player._lastFolkNpc`, set by `NpcAction.action`). A bare
-/// `Script <Name> <event>` bypass runs at this NPC when it is still in reach,
-/// like CT_0 `Player.processScriptEvent`. Player-only.
+/// The last NPC the player talked to. Links without an NPC id run at this one if it is
+/// still near.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LastFolkNpc(pub i32);
 
-/// Java `Player._observerMode` for the **plain** flavour — the Broadcasting
-/// Tower's spectator seats (`bypasshandlers/Observation`). Present only while
-/// observing; `return_pos` is Java's `_lastLoc`, where `leaveObserverMode` puts
-/// the viewer back.
-///
-/// The Olympiad's spectator mode is [`OlympiadObserver`] and is deliberately a
-/// different component: Java shares one flag but two enter/leave pairs and two
-/// client packets, and answering the wrong one would strand a viewer.
+/// The player watches through a Broadcasting Tower. `return_pos` is where they stood
+/// before. Watching the Olympiad uses [`OlympiadObserver`], because it has other packets.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Observing {
     pub return_pos: (i32, i32, i32),
 }
 
-/// Java `Player._observerMode` + `_lastLoc` — present while a player is watching
-/// an Olympiad match. Holds the location to teleport back to on exit and the
-/// arena being watched (`_olympiadGameId`).
+/// The player watches an Olympiad match in this arena. `return_pos` is where they stood
+/// before.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct OlympiadObserver {
     pub return_pos: (i32, i32, i32),
@@ -188,23 +139,8 @@ pub struct OlympiadObserver {
     pub was_hidden: bool,
 }
 
-/// Marks an HQ flag planted by **skill 326 "Build Advanced Headquarters"**
-/// (Java `SiegeFlag._isAdvanced`). Same NPC as the basic camp (35062); the
-/// flag only changes how much damage the thing takes.
-///
-/// **Deliberate deviation from Java** — see `docs/CUSTOM_DIST_DEVIATIONS.md`.
-/// `SiegeFlagStatus.reduceHp` reads:
-///
-/// ```text
-/// if (isAdvancedHeadquarter()) super.reduceHp(value / 2, …);
-/// super.reduceHp(value, …);
-/// ```
-///
-/// with no `else` and no `return`, so upstream an advanced HQ takes
-/// `value/2 + value` — **1.5× damage**, making the noble-only skill strictly
-/// worse than the basic one. This port halves, which is what the skill's name,
-/// its `autoGet` place in the noble tree, and the obvious intent of that `if`
-/// all say it should do.
+/// A headquarters built with Build Advanced Headquarters (skill 326). It takes only half
+/// the damage.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdvancedHeadquarter;
 
@@ -218,16 +154,12 @@ pub struct HeadquartersAttackWarning {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct CharmOfCourage;
 
-/// CT_0 `Player._throneId` — the throne (`StaticObjects.xml` type 1) this
-/// player sat down on through `RequestActionUse` 0. Present only while seated
-/// there; `standUp` clears it. Late arrivals are shown the `ChairSit` again
-/// (`Player.sendInfo`).
+/// The throne on which the player sits.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct ThroneSeat(pub i32);
 
-/// CT_0 `RequestActionUse` 0's `NextAction(ARRIVED, MOVE_TO, useSit)`: a
-/// player who pressed Sit while walking sits down on arrival. `target` is the
-/// object they had selected when they pressed it. A new move request drops it.
+/// The player pressed Sit while walking and sits down on arrival. `target` was selected at
+/// that moment. Another move drops it.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct SitOnArrival {
     pub target: Option<i32>,

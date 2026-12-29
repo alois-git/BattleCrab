@@ -34,10 +34,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
         "Heal" => vec![skill::effects::SkillEffect::Heal {
             power: param("power").unwrap_or(0.0),
         }],
-        // Miracle (1426), Benediction (1271), Restore Life (1258),
-        // Revival (181), Touch of Life (341): without this arm the
-        // effect fell through to `EFFECT_REGISTRY`, wasn't found,
-        // and the heal amount was silently 0.
+        // Heals a percentage of the HP, such as Benediction (1271) or Restore Life (1258).
         "HealPercent" => vec![skill::effects::SkillEffect::HealPercent {
             power: param("power").unwrap_or(0.0),
         }],
@@ -49,21 +46,17 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             })
             .into_iter()
             .collect(),
-        // `HpByLevel` heals the **effector**, not the effected
-        // — Life Scavenge (46) and Corpse Life Drain (1151) top
-        // the *caster* up off a corpse.
+        // Heals the caster and not the target. Life Scavenge (46) and Corpse Life Drain
+        // (1151) take the HP from a corpse.
         "HpByLevel" => param("power")
             .map(|power| vec![skill::effects::SkillEffect::HpByLevel { power }])
             .unwrap_or_default(),
-        // `Hp.java` — a raw instant HP change, not a `Heal`:
-        // no `calcHeal`, no healing-stat scaling, no overheal
-        // message. `DIFF` is a flat amount, `PER` a share of
-        // **max** HP.
+        // Changes HP directly. Unlike a heal, no healing bonus counts. `DIFF` is a fixed
+        // amount and `PER` a percentage of the maximum HP.
         "Hp" => vec![skill::effects::SkillEffect::Hp {
             amount: param("amount").unwrap_or(0.0),
             percent: mode == "PER",
         }],
-        // Java's `Mp` handler reads `amount`/`mode`, not `power`.
         "Mp" => vec![skill::effects::SkillEffect::MpRestore {
             amount: param("amount").unwrap_or(0.0),
             percent: modifier_mode == StatModifierType::Per,
@@ -81,10 +74,9 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             power: param("power").unwrap_or(0.0),
         }],
         "RebalanceHP" => vec![skill::effects::SkillEffect::RebalanceHp],
-        // CT_0: lowers the Death Penalty — see the variant.
+        // Lowers the Death Penalty by one level.
         "Recovery" => vec![skill::effects::SkillEffect::Recovery],
-        // Pet food (Wolf Food 2048, etc.). Without this arm the
-        // food item was consumed and restored nothing.
+        // Pet food, such as Wolf Food (2048).
         "Feed" => vec![skill::effects::SkillEffect::Feed {
             normal: param("normal").unwrap_or(0.0) as i32,
             ride: param("ride").unwrap_or(0.0) as i32,

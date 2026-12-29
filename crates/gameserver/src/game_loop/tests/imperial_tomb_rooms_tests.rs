@@ -1,5 +1,3 @@
-//! CT_0 `ai/areas/ImperialTomb/ImperialTombRooms`.
-
 use super::*;
 
 use crate::game_loop::npc::spawn_scripts;

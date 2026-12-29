@@ -1,23 +1,19 @@
-//! Small CT_0 area AIs from `dist/game/data/scripts/ai`:
+//! Small scripts for the monsters and NPCs of single areas:
 //!
-//! - `SummonPc` (`areas/CrumaTower`): Porta and Perum pull a distant attacker
-//!   to themselves.
-//! - `GatekeeperZombie` (`areas/PaganTemple`): sends players below level 73
-//!   without a Pagan's Mark back to Rune.
-//! - `PastureRaiders` (`areas/BeastFarm`): raiders flee when one of their
-//!   clan dies nearby.
-//! - `SplendorNinjas` (`areas/Rune/ValleyOfSaints`): the ninjas split in two
-//!   when struck and slip back to their post when left alone.
-//! - `Gordon` (`others`): the patrolling raid boss hunts cursed-weapon
-//!   wielders and does not walk back to his spawn.
+//! - `SummonPc` (Cruma Tower): Porta and Perum pull a distant attacker to themselves.
+//! - `GatekeeperZombie` (Pagan Temple): sends players below level 73 without a Pagan's Mark
+//!   back to Rune.
+//! - `PastureRaiders` (Beast Farm): raiders flee when one of their clan dies nearby.
+//! - `SplendorNinjas` (Valley of Saints): the ninjas split in two when hit and return to
+//!   their post when left alone.
+//! - `Gordon`: the patrolling raid boss hunts players with cursed weapons and does not walk
+//!   back to his spawn point.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::npc::{AggroList, Npc, NpcAi, NpcIntention};
 use crate::scripts::monster_ais::{attack, creatures_in_range, distance_3d, is_dead, npc_id_of};
 
-// ---------------------------------------------------------------------------
 // SummonPc
-// ---------------------------------------------------------------------------
 
 const PORTA: i32 = 20213;
 const PERUM: i32 = 20221;
@@ -27,8 +23,7 @@ const ATTACKED: &str = "attacked";
 pub struct SummonPc;
 
 impl SummonPc {
-    /// `npc.setTarget(attacker); npc.doCast(SUMMON_PC)`, remembered when it
-    /// starts (it needs the MP, the HP and no reuse delay).
+    /// Remembered when the cast starts, which needs enough MP and HP and no reuse delay.
     fn summon(ctx: &mut QuestCtx, attacker: i32) {
         let npc = ctx.npc;
         if ctx.npc_cast(npc, attacker, SUMMON_PC, 1) {
@@ -73,7 +68,11 @@ impl QuestScript for SummonPc {
                 Self::summon(ctx, attacker);
             }
         } else if distance > 100.0 && !attacked {
-            let most_hated = ctx.world.objects.get_component::<AggroList>(&npc).and_then(|a| a.most_hated());
+            let most_hated = ctx
+                .world
+                .objects
+                .get_component::<AggroList>(&npc)
+                .and_then(|a| a.most_hated());
             if let Some(most_hated) = most_hated
                 && ((most_hated == attacker && chance < 50) || chance < 10)
             {
@@ -84,7 +83,11 @@ impl QuestScript for SummonPc {
 
     fn on_spell_finished(&self, ctx: &mut QuestCtx, skill_id: i32) {
         let npc = ctx.npc;
-        if skill_id != SUMMON_PC || ctx.player == 0 || is_dead(ctx.world, npc) || ctx.npc_var_int(ATTACKED) == 0 {
+        if skill_id != SUMMON_PC
+            || ctx.player == 0
+            || is_dead(ctx.world, npc)
+            || ctx.npc_var_int(ATTACKED) == 0
+        {
             return;
         }
         if let Some((x, y, z)) = ctx.object_pos(npc) {
@@ -94,9 +97,7 @@ impl QuestScript for SummonPc {
     }
 }
 
-// ---------------------------------------------------------------------------
 // GatekeeperZombie
-// ---------------------------------------------------------------------------
 
 const GATEKEEPER_ZOMBIE: i32 = 22136;
 const PAGAN_MARK: i32 = 8067;
@@ -106,7 +107,7 @@ const RUNE_TOWNSHIP: (i32, i32, i32) = (43797, -48141, -792);
 
 pub struct GatekeeperZombie;
 
-/// `isIntruder` for `player`, then the trip to Rune for one.
+/// Teleports the player to Rune if they are below level 73 and have no Pagan's Mark.
 fn expel_if_intruder(ctx: &mut QuestCtx, player: i32) {
     let own = ctx.retarget(player);
     if ctx.player_level() < PAGAN_MAX_LEVEL && ctx.quest_items_count(PAGAN_MARK) == 0 {
@@ -142,10 +143,14 @@ impl QuestScript for GatekeeperZombie {
         None
     }
 
-    /// The sight sweep here only reports players; Java also catches a summon
-    /// and sends its owner.
+    /// Only players are reported here. A summon does not cause its owner to be sent away.
     fn on_creature_see(&self, ctx: &mut QuestCtx, creature: i32) {
-        if ctx.world.objects.get_component::<crate::model::Player>(&creature).is_some() {
+        if ctx
+            .world
+            .objects
+            .get_component::<crate::model::Player>(&creature)
+            .is_some()
+        {
             expel_if_intruder(ctx, creature);
         }
     }
@@ -163,9 +168,7 @@ impl QuestScript for GatekeeperZombie {
     }
 }
 
-// ---------------------------------------------------------------------------
 // PastureRaiders
-// ---------------------------------------------------------------------------
 
 const PASTURE_CLAN: [i32; 8] = [21443, 21444, 21445, 21446, 21447, 21448, 21449, 21450];
 const PASTURE_RAIDERS: [i32; 4] = [21443, 21446, 21447, 21449];
@@ -204,7 +207,8 @@ impl QuestScript for PastureRaiders {
             return;
         };
         for raider in creatures_in_range(ctx.world, npc, PASTURE_HELP_RANGE) {
-            let is_raider = npc_id_of(ctx.world, raider).is_some_and(|id| PASTURE_RAIDERS.contains(&id));
+            let is_raider =
+                npc_id_of(ctx.world, raider).is_some_and(|id| PASTURE_RAIDERS.contains(&id));
             if !is_raider || is_dead(ctx.world, raider) {
                 continue;
             }
@@ -221,11 +225,9 @@ impl QuestScript for PastureRaiders {
     }
 }
 
-// ---------------------------------------------------------------------------
 // SplendorNinjas
-// ---------------------------------------------------------------------------
 
-/// `main form → its other self`.
+/// Each form and the one it turns into.
 const OTHER_SELF: [(i32, i32); 3] = [
     (21524, 21525), // Blade of Splendor
     (21531, 21658), // Punishment of Splendor
@@ -275,7 +277,11 @@ impl QuestScript for SplendorNinjas {
         if npc == 0 || is_dead(ctx.world, npc) {
             return;
         }
-        let in_combat = ctx.world.objects.get_component::<NpcAi>(&npc).is_some_and(|ai| ai.intention == NpcIntention::Attack);
+        let in_combat = ctx
+            .world
+            .objects
+            .get_component::<NpcAi>(&npc)
+            .is_some_and(|ai| ai.intention == NpcIntention::Attack);
         match name {
             "DESPAWN" => {
                 if in_combat {
@@ -286,8 +292,8 @@ impl QuestScript for SplendorNinjas {
             }
             "TELEPORT" => {
                 if !in_combat {
-                    // Only a ninja placed by the spawn data has a post to go
-                    // back to; Java finds none for the split-off selves.
+                    // Only a ninja placed by the spawn data has a post to go back to. The
+                    // copies that split off have none.
                     let post = ctx
                         .world
                         .objects
@@ -307,7 +313,11 @@ impl QuestScript for SplendorNinjas {
 
     fn on_attack(&self, ctx: &mut QuestCtx) {
         let npc = ctx.npc;
-        let script_value = ctx.world.objects.get_component::<Npc>(&npc).map_or(0, |n| n.script_value);
+        let script_value = ctx
+            .world
+            .objects
+            .get_component::<Npc>(&npc)
+            .map_or(0, |n| n.script_value);
         if script_value != 0 || ctx.roll(100) >= 80 {
             return;
         }
@@ -323,7 +333,6 @@ impl QuestScript for SplendorNinjas {
         let (dx, dy) = (ctx.roll(20), ctx.roll(20));
         let heading = ctx.npc_heading(npc);
         if let Some(spawned) = ctx.add_spawn(other_self, x + dx, y + dy, z, heading, false, 0) {
-            // `addAttackDesire(spawned, attacker)`.
             let attacker = ctx.player;
             ctx.npc_set_running(spawned);
             attack(ctx.world, spawned, attacker, 999.0);
@@ -343,9 +352,7 @@ impl QuestScript for SplendorNinjas {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Gordon
-// ---------------------------------------------------------------------------
 
 const GORDON: i32 = 29095;
 
@@ -384,7 +391,6 @@ impl QuestScript for Gordon {
             .get_component::<crate::model::Player>(&creature)
             .is_some_and(|p| p.cursed_weapon_equipped_id != 0);
         if cursed {
-            // `addAttackDesire(npc, creature)`.
             let npc = ctx.npc;
             ctx.npc_set_running(npc);
             attack(ctx.world, npc, creature, 999.0);

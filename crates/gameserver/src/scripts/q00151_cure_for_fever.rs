@@ -1,5 +1,4 @@
-//! Cure for Fever Disease (151) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00151_CureForFever/Q00151_CureForFever.java`.
+//! Quest 151: Cure for Fever Disease.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

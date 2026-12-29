@@ -1,14 +1,11 @@
-//! Fishing packets (CT_0 layouts): `ExFishingStart` (the bob appearing) and
-//! `ExFishingEnd` (the line reeled in).
+//! The packets for fishing.
 
 use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// Port of CT_0 `serverpackets/ExFishingStart` — the bob lands at `bait`.
-/// Broadcast so onlookers see it. `fish_type` is the hooked fish's group and
-/// `night_lure` whether a night lure is in use. The ranking button opens the
-/// Fishing Championship.
+/// The bait lands in the water at `bait` (0xFE 0x13). Others nearby see it too. `fish_type`
+/// is the group of the fish. One button opens the Fishing Championship.
 pub fn ex_fishing_start(
     player_object_id: i32,
     fish_type: i32,
@@ -29,8 +26,7 @@ pub fn ex_fishing_start(
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/ExFishingEnd` — the line reeled in; `win` is
-/// whether the fish was caught.
+/// The fishing line comes back in (0xFE 0x14). `win` is true if the fish was caught.
 pub fn ex_fishing_end(player_object_id: i32, win: bool) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -40,9 +36,8 @@ pub fn ex_fishing_end(player_object_id: i32, win: bool) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/ExFishingStartCombat` — the fish bit: the
-/// mini-game's time, the fish HP, its mode (0 resting, 1 fighting), the lure
-/// type (0 beginner, 1 normal, 2 night) and the deceptive mode.
+/// A fish bites (0xFE 0x15): the time and the fish's HP, whether it rests (0) or fights
+/// (1), the lure (0 beginner, 1 normal, 2 night), and whether the fish tricks the player.
 pub fn ex_fishing_start_combat(
     player_object_id: i32,
     time: i32,
@@ -63,10 +58,9 @@ pub fn ex_fishing_start_combat(
     w.into_bytes()
 }
 
-/// Port of CT_0 `serverpackets/ExFishingHpRegen` — one update of the
-/// mini-game: the time left, the fish HP, its mode, how the last move went
-/// (0 none, 1 success, 2 failure), the animation, the mastery penalty and the
-/// HP bar colour (the deceptive mode).
+/// The state of the fight with a fish (0xFE 0x16): time, HP, whether it rests or fights,
+/// and the result of the last action (0 none, 1 worked, 2 failed). Then the animation, the
+/// penalty for low skill, and the color of the HP bar.
 #[allow(clippy::too_many_arguments)]
 pub fn ex_fishing_hp_regen(
     player_object_id: i32,

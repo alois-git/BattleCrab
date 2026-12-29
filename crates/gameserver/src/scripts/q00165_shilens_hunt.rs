@@ -1,5 +1,4 @@
-//! Shilen's Hunt (165) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00165_ShilensHunt/Q00165_ShilensHunt.java`.
+//! Quest 165: Shilen's Hunt.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -12,7 +11,7 @@ const LESSER_HEALING_POTION: i32 = 1060;
 /// `Race.DARK_ELF`.
 const DARK_ELF: i32 = 2;
 
-/// `MONSTERS` (npc id → chance out of 3).
+/// The chance of a drop, out of 3.
 fn monsters(npc_id: i32) -> i32 {
     match npc_id {
         20456 => 3, // Ashen Wolf

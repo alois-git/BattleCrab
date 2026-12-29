@@ -3,18 +3,11 @@
 use sea_orm::sea_query;
 use sea_orm::{DbErr, QueryResult, TryGetError, TryGetable, Value};
 
-/// A number that may be stored as either `INTEGER` or `REAL`.
+/// A number that may be stored as `INTEGER` or as `REAL`.
 ///
-/// The Java server writes doubles into columns the DDL declares as integers —
-/// `characters.curHp` is `MEDIUMINT`, `pets.curHp` is `int` — and SQLite's type
-/// affinity keeps whichever form the value actually took: `1234.5` stays REAL,
-/// `1234.0` becomes INTEGER. One column therefore holds both storage classes,
-/// often within one table.
-///
-/// sqlx 0.9 refuses to decode an `f64` from an INTEGER value, so a plain `f64`
-/// field fails to load any character whose HP happens to be a whole number —
-/// which is most of them. This type tries REAL first and falls back to INTEGER,
-/// exactly as the hand-written `getf` helper did before the ORM.
+/// Some columns, such as `characters.curHp`, are declared as integers but hold fractions.
+/// SQLite then stores `1234.5` as REAL and `1234.0` as INTEGER, and sqlx refuses to read an
+/// INTEGER as `f64`. This type tries REAL first and then INTEGER.
 #[derive(Debug, Clone, Copy, Default, PartialEq, PartialOrd)]
 pub struct LooseF64(pub f64);
 

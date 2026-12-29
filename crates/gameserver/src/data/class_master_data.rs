@@ -1,7 +1,6 @@
-//! `config/ClassMaster.xml`, read by CT_0's `ai/others/ClassMaster` script
-//! (its `parseDocument`): whether the class master works at all, whether it
-//! spawns its 16 NPCs, whether it pops a tutorial question mark, and the
-//! payment options of each class change.
+//! The class master's settings from `config/ClassMaster.xml`: whether it works, whether its
+//! 16 NPCs appear, whether a tutorial question mark appears, and what each class change
+//! costs.
 
 use crate::data::xml;
 use quick_xml::events::Event;
@@ -65,7 +64,8 @@ impl ClassMasterData {
                     match e.name().as_ref() {
                         "classMaster" => {
                             data.enabled = flag("classChangeEnabled", false);
-                            // Java stops reading the file when the master is off.
+                            // When the class master is off, the rest of the file does not
+                            // matter.
                             if !data.enabled {
                                 return data;
                             }
@@ -115,7 +115,7 @@ impl ClassMasterData {
                     "category" => in_category = false,
                     "appliesTo" | "rewards" | "conditions" => section = Section::None,
                     "classChangeOption" => {
-                        // Java skips an option that applies to no category.
+                        // Skip an option that belongs to no category.
                         if let Some(option) = option.take().filter(|o| !o.categories.is_empty()) {
                             data.options.push(option);
                         }

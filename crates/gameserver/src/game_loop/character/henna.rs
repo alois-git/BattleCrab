@@ -1,12 +1,7 @@
-//! Henna / dye symbols (G16) — port of the `RequestHenna*` packet family +
-//! `Player.addHenna`/`removeHenna`/`getHennaEmptySlots` + the SymbolMaker NPC
-//! bypass. A worn dye's six base-stat bonuses are folded into `BaseStats` (see
-//! `Player::from_char`), so drawing/removing one recomputes `BaseStats =
-//! template + henna` and re-runs the stat finalizers.
+//! Dyes (henna): drawing and removing a symbol, and the Symbol Maker NPC.
 //!
-//! Interlude hennas are permanent (`duration = -1`), so the timed-henna
-//! scheduler + `HennaDuration` character variables are out of scope; dye
-//! `<skill>` grants (none on Interlude dyes) are likewise skipped.
+//! A dye changes the six base stats, so drawing or removing one recomputes all stats. Dyes
+//! are permanent in Interlude.
 
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::inventory;
@@ -20,9 +15,8 @@ use crate::model::stats::BaseStat;
 use crate::network::server_packets::{self as sp, HennaStatWire, SmParam, StatPreview, sm_ids};
 use crate::world::World;
 
-/// CT_0 `HennaList.getMaxSlots`: 2 slots at class level 1, 3 at level ≥ 2, 0
-/// at a base class. (The class level is the `helpers::class_level` category
-/// test, read straight from the data so the enter-world burst can use it.)
+/// A character has no dye slots before the first class change, 2 after it and 3 after the
+/// second.
 pub(crate) fn max_slots(data: &crate::data::GameData, class_id: i32) -> i32 {
     let c = &data.categories;
     if c.contains("SECOND_CLASS_GROUP", class_id) {
@@ -36,8 +30,6 @@ pub(crate) fn max_slots(data: &crate::data::GameData, class_id: i32) -> i32 {
     }
 }
 
-/// CT_0 `HennaList.getEmptySlots`: [`max_slots`] minus the worn dyes, floored
-/// at 0.
 fn empty_slots(world: &World, oid: i32) -> i32 {
     let Some(class_id) = world
         .objects
@@ -63,10 +55,7 @@ fn class_id_of(world: &World, oid: i32) -> i32 {
         .unwrap_or(0)
 }
 
-// --- windows (SymbolMaker "Draw"/"Remove") --------------------------------
-
-/// `RequestHennaItemList` / SymbolMaker "Draw" → `HennaEquipList`: the dyes the
-/// player's class may wear and currently holds the item for.
+/// `RequestHennaItemList`: shows the dyes that the player has and the class can use.
 pub(crate) fn handle_item_list(world: &mut World, client_id: u32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -78,8 +67,7 @@ pub(crate) fn handle_item_list(world: &mut World, client_id: u32) {
     );
 }
 
-/// `RequestHennaRemoveList` / SymbolMaker "Remove" → `HennaRemoveList`: the
-/// worn dyes.
+/// `RequestHennaRemoveList`: shows the dyes that are drawn.
 pub(crate) fn handle_remove_list(world: &mut World, client_id: u32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -89,7 +77,7 @@ pub(crate) fn handle_remove_list(world: &mut World, client_id: u32) {
         .get_component::<components::skills::HennaSlots>(&oid)
         .map(|h| h.0)
         .unwrap_or_default();
-    // CT_0 writes a constant `1` in the "allowed" column of this window.
+    // This column is always 1.
     let lines: Vec<sp::HennaLine> = worn
         .iter()
         .filter_map(|d| *d)
@@ -103,11 +91,7 @@ pub(crate) fn handle_remove_list(world: &mut World, client_id: u32) {
     );
 }
 
-// --- per-dye previews -----------------------------------------------------
-
-/// `RequestHennaItemInfo` → `HennaItemDrawInfo`: the current vs. after-adding
-/// stat columns. Current stats read from `BaseStats` (which already includes
-/// worn henna); the preview adds this candidate dye's bonus.
+/// `RequestHennaItemInfo`: shows how the base stats would change with this dye.
 pub(crate) fn handle_item_info(world: &mut World, client_id: u32, symbol_id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -139,7 +123,7 @@ pub(crate) fn handle_item_info(world: &mut World, client_id: u32, symbol_id: i32
     );
 }
 
-/// `RequestHennaItemRemoveInfo` → `HennaItemRemoveInfo`: current vs. after-removing.
+/// `RequestHennaItemRemoveInfo`: shows how the base stats would change without this dye.
 pub(crate) fn handle_item_remove_info(world: &mut World, client_id: u32, symbol_id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -174,10 +158,8 @@ pub(crate) fn handle_item_remove_info(world: &mut World, client_id: u32, symbol_
     );
 }
 
-// --- draw / remove --------------------------------------------------------
-
-/// `RequestHennaEquip`: draw the dye onto the first empty slot (class / count /
-/// adena / free-slot gates), consuming the dyes + fee.
+/// `RequestHennaEquip`: draws a dye into the first free slot and takes the dyes and the
+/// fee.
 pub(crate) fn handle_equip(world: &mut World, client_id: u32, symbol_id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -207,8 +189,8 @@ pub(crate) fn handle_equip(world: &mut World, client_id: u32, symbol_id: i32) {
             client_id,
             sp::system_message_with(sm_ids::THE_SYMBOL_CANNOT_BE_DRAWN, &[]),
         );
-        // Java: a dye the class can't wear at all is an exploit attempt (the
-        // client never offers it), on top of the cannot-draw notice.
+        // The client never offers a dye that the class cannot wear, so this request is
+        // forged.
         if !class_allowed {
             crate::game_loop::moderation::punishment::illegal_action(
                 world,
@@ -239,9 +221,6 @@ pub(crate) fn handle_equip(world: &mut World, client_id: u32, symbol_id: i32) {
         inv.remove_item(ADENA_ID, henna.wear_fee);
     }
 
-    // CT_0 answers a successful draw with `HennaInfo` + `UserInfo` (from
-    // `HennaList.add`), the inventory refresh and the notice — the draw window
-    // is not re-sent.
     apply_henna_change(world, client_id, oid);
     send_inventory_item_list(world, oid);
     send(
@@ -251,8 +230,7 @@ pub(crate) fn handle_equip(world: &mut World, client_id: u32, symbol_id: i32) {
     );
 }
 
-/// `RequestHennaRemove`: erase the worn dye with this id (adena-fee gated),
-/// refunding its cancel count of dyes.
+/// `RequestHennaRemove`: removes a dye for a fee and gives some of the dyes back.
 pub(crate) fn handle_remove(world: &mut World, client_id: u32, symbol_id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -313,12 +291,8 @@ pub(crate) fn handle_remove(world: &mut World, client_id: u32, symbol_id: i32) {
     );
 }
 
-// --- shared -----------------------------------------------------------------
-
-/// Build the `HennaInfo` payload from a slot set. Split out from
-/// [`send_henna_info`] so the enter-world burst can send the *real* panel
-/// straight from the `Entering` bundle, before the player is in the world store
-/// (Java sends `HennaInfo` inside the burst, ahead of the welcome message).
+/// Builds the `HennaInfo` packet. Entering the world needs it before the player is in the
+/// world, so it takes the data and not a player id.
 pub(crate) fn henna_info_packet(
     data: &crate::data::GameData,
     class_id: i32,
@@ -337,8 +311,7 @@ pub(crate) fn henna_info_packet(
     sp::henna_info(wire, max_slots(data, class_id), &dyes)
 }
 
-/// `HennaInfo` — the worn-dye panel. Sent after any dye change (the
-/// enter-world copy goes out through [`henna_info_packet`]).
+/// Sends the drawn dyes to the player.
 pub(crate) fn send_henna_info(world: &World, client_id: u32, oid: i32) {
     let class_id = class_id_of(world, oid);
     let slots = world
@@ -350,10 +323,7 @@ pub(crate) fn send_henna_info(world: &World, client_id: u32, oid: i32) {
     send(world, client_id, pkt);
 }
 
-/// Recompute `BaseStats` through [`crate::model::stat_finalize::compose_base_stats`],
-/// re-run the finalizers + max-HP/MP, then push `UserInfo` + `HennaInfo` to the
-/// owner (Java `addHenna`/`removeHenna`'s `recalcHennaStats` +
-/// `broadcastUserInfo(BASE_STATS, …)`).
+/// Recomputes all stats after a change of dyes and sends them to the player.
 pub(crate) fn apply_henna_change(world: &mut World, client_id: u32, oid: i32) {
     let (class_id, base_class_id) = world
         .objects
@@ -366,8 +336,7 @@ pub(crate) fn apply_henna_change(world: &mut World, client_id: u32, oid: i32) {
         .get_or_base(class_id, base_class_id)
         .cloned()
         .unwrap_or_default();
-    // Through the shared composition, so a worn armor set's flat bonus is not
-    // dropped by a dye redraw (this path used to sum template + hennas only).
+    // This includes the bonus of a worn armor set, not only the class and the dyes.
     let composed = crate::model::stat_finalize::compose_base_stats(world, oid);
 
     if let Some((player, mut base, mods, inventory, mut vitals, mut speeds, mut combat)) =
@@ -456,12 +425,8 @@ fn stat_preview(base: &components::stats::BaseStats, f: impl Fn(BaseStat) -> i32
     ]
 }
 
-/// Java `Player.setClassId`'s "Remove class permitted hennas" block: a dye the
-/// **new** class may not wear comes off on a class change.
-///
-/// Java drops it outright — no refund, no `removeHenna` fee path — because the
-/// character never chose to remove it. Returns whether anything was taken off,
-/// so the caller can skip a redundant stat recompute.
+/// Removes the dyes that the new class may not wear. The player did not ask for it and gets
+/// nothing back. Returns whether a dye was removed.
 pub(crate) fn drop_hennas_the_class_cannot_wear(world: &mut World, oid: i32) -> bool {
     let Some(class_id) = world
         .objects

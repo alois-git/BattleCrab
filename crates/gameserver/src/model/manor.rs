@@ -1,42 +1,28 @@
-//! Castle-manor runtime state — port of `CastleManorManager`'s per-castle
-//! production/procure lists (`model/SeedProduction`, `model/CropProcure`). The
-//! static seed catalogue lives in [`crate::data::manor_data`]; this is the
-//! *live* state a castle owner sets up: how much of each seed the manor sells
-//! (production) and how much of each crop it buys back (procure), for the
-//! current and next manor period.
-//!
-//! Loaded at boot from `castle_manor_production` / `castle_manor_procure`
-//! (`DbEvent::ManorLoaded`). The manor-period [`ManorMode`] (APPROVED /
-//! MODIFIABLE / MAINTENANCE) is driven by the wall-clock scheduler in
-//! [`crate::game_loop::manor`], which also runs the daily [`ManorState::roll_period`]
-//! production rollover and the economic settlement Java folds into it (crop
-//! payout to the clan warehouse, treasury refund/charge) — see
-//! `advance_manor_mode`.
+//! The manor of each castle: the seeds it sells and the crops it buys back, for the current
+//! period and the next one. The seeds themselves are described in
+//! [`crate::data::manor_data`], and [`crate::game_loop::manor`] changes the periods.
 
 use std::collections::HashMap;
 
-/// Java `model/SeedProduction` — one seed line the manor offers for sale.
+/// A seed that the manor sells.
 #[derive(Debug, Clone)]
 pub struct SeedProduction {
-    /// Java `_seedId`.
     pub seed_id: i32,
-    /// `_amount` — quantity left to sell (mutated as players buy seeds).
+    /// How many are left.
     pub amount: i64,
     pub price: i64,
-    /// `_startAmount` — the quantity originally set up (the display's "total").
+    /// How many there were at the start of the period.
     pub start_amount: i64,
 }
 
 impl SeedProduction {
-    /// Java `decreaseAmount`: subtract `value`, refusing (returning `false`)
-    /// if it would go negative.
+    /// Returns `false` and changes nothing if less than `value` is left.
     pub fn decrease_amount(&mut self, value: i64) -> bool {
         decrease_amount(&mut self.amount, value)
     }
 }
 
-/// The body Java's `SeedProduction.decreaseAmount` and `CropProcure.decreaseAmount`
-/// share: subtract `value`, refusing (returning `false`) if it would go negative.
+/// Returns `false` and changes nothing if less than `value` is left.
 fn decrease_amount(amount: &mut i64, value: i64) -> bool {
     if *amount - value < 0 {
         return false;
@@ -45,8 +31,7 @@ fn decrease_amount(amount: &mut i64, value: i64) -> bool {
     true
 }
 
-/// Java `model/CropProcure` (a `SeedProduction` plus a reward type) — one crop
-/// line the manor buys back. The `id` here is the **crop** id.
+/// A crop that the manor buys back.
 #[derive(Debug, Clone)]
 pub struct CropProcure {
     pub crop_id: i32,
@@ -54,7 +39,7 @@ pub struct CropProcure {
     pub amount: i64,
     pub price: i64,
     pub start_amount: i64,
-    /// Java `_rewardType` (0/1/2) — which reward the crop is exchanged for.
+    /// Which of the rewards the crop is exchanged for (0, 1 or 2).
     pub reward_type: i32,
 }
 
@@ -92,9 +77,7 @@ impl ManorMode {
     }
 }
 
-/// Per-castle manor production/procure lists for the current and next period
-/// (Java `CastleManorManager._production/_productionNext/_procure/_procureNext`,
-/// keyed by castle id), plus the period [`ManorMode`].
+/// The lists of every castle, by castle id, and the current [`ManorMode`].
 #[derive(Debug, Default)]
 pub struct ManorState {
     mode: ManorMode,
@@ -105,33 +88,29 @@ pub struct ManorState {
 }
 
 impl ManorState {
-    /// Java `getManorMode` — the current period phase.
     pub fn mode(&self) -> ManorMode {
         self.mode
     }
 
-    /// Set the period phase (Java's `scheduleModeChange` transitions; here
-    /// driven by tests / a future scheduler).
     pub fn set_mode(&mut self, mode: ManorMode) {
         self.mode = mode;
     }
 
-    /// Java `isManorApproved` — the settled phase (setup locked).
+    /// The settings are fixed and cannot be changed.
     pub fn is_manor_approved(&self) -> bool {
         self.mode == ManorMode::Approved
     }
 
-    /// Java `isModifiablePeriod` — the owner may edit the next-period setup.
+    /// The castle owner may change the settings for the next period.
     pub fn is_modifiable_period(&self) -> bool {
         self.mode == ManorMode::Modifiable
     }
 
-    /// Java `isUnderMaintenance` — the daily production/procure rollover window.
+    /// The lists are being moved to the next period.
     pub fn is_under_maintenance(&self) -> bool {
         self.mode == ManorMode::Maintenance
     }
 
-    /// Java `getSeedProduction(castleId, nextPeriod)`.
     pub fn seed_production(&self, castle_id: i32, next_period: bool) -> &[SeedProduction] {
         let map = if next_period {
             &self.production_next
@@ -141,7 +120,6 @@ impl ManorState {
         map.get(&castle_id).map(Vec::as_slice).unwrap_or(&[])
     }
 
-    /// Java `getSeedProduct(castleId, seedId, nextPeriod)`.
     pub fn seed_product(
         &self,
         castle_id: i32,
@@ -153,7 +131,6 @@ impl ManorState {
             .find(|s| s.seed_id == seed_id)
     }
 
-    /// Java `getCropProcure(castleId, nextPeriod)`.
     pub fn crop_procure(&self, castle_id: i32, next_period: bool) -> &[CropProcure] {
         let map = if next_period {
             &self.procure_next
@@ -163,7 +140,6 @@ impl ManorState {
         map.get(&castle_id).map(Vec::as_slice).unwrap_or(&[])
     }
 
-    /// Java `getCropProcure(castleId, cropId, nextPeriod)`.
     pub fn crop_procure_for(
         &self,
         castle_id: i32,
@@ -200,21 +176,18 @@ impl ManorState {
         map.insert(castle_id, list);
     }
 
-    /// Java `setNextSeedProduction(list, castleId)` — replace the castle's
-    /// next-period seed setup (the owner's `RequestSetSeed`).
+    /// Replaces the seeds for the next period (`RequestSetSeed`).
     pub fn set_next_seed_production(&mut self, castle_id: i32, list: Vec<SeedProduction>) {
         self.set_seed_production(castle_id, true, list);
     }
 
-    /// Java `setNextCropProcure(list, castleId)` — replace the castle's
-    /// next-period crop setup (the owner's `RequestSetCrop`).
+    /// Replaces the crops for the next period (`RequestSetCrop`).
     pub fn set_next_crop_procure(&mut self, castle_id: i32, list: Vec<CropProcure>) {
         self.set_crop_procure(castle_id, true, list);
     }
 
-    /// Decrease a current-period seed's remaining amount (a player bought
-    /// `value` of it). Returns `false` — leaving the amount unchanged — when the
-    /// seed is absent or the buy would overdraw (Java `SeedProduction.decreaseAmount`).
+    /// Takes `value` seeds from the current period. Returns `false` and changes nothing if
+    /// the seed is not sold or too few are left.
     pub fn decrease_seed_amount(&mut self, castle_id: i32, seed_id: i32, value: i64) -> bool {
         self.production
             .get_mut(&castle_id)
@@ -231,16 +204,8 @@ impl ManorState {
             .is_some_and(|cp| cp.decrease_amount(value))
     }
 
-    /// The daily production rollover (the data half of Java `changeMode`'s
-    /// `APPROVED` case): the castle's next-period setup becomes current, and the
-    /// next period is re-seeded from it with amounts reset to their start (a
-    /// fresh full period). Java shares the `SeedProduction`/`CropProcure` objects
-    /// between the two lists (a latent aliasing quirk); this port keeps them
-    /// independent clones, which matches the intended "next starts fresh"
-    /// semantics — and is observably equivalent, since a setup always writes
-    /// `amount == startAmount` and only the *current* lists are decremented by
-    /// players. The economic settlement around this call (crop payout, treasury
-    /// refund/charge, affordability gating) lives at the caller.
+    /// Starts the next period. Its settings become the current ones, and the period after
+    /// it starts as a copy with full amounts. The caller handles the payments.
     pub fn roll_period(&mut self, castle_id: i32) {
         let next_prod = self
             .production_next
@@ -349,7 +314,7 @@ mod tests {
         let next = m.seed_production(1, true);
         assert_eq!(next.len(), 1);
         assert_eq!(next[0].amount, 500, "next resets to its start amount");
-        // The two lists are independent (no Java-style aliasing).
+        // Selling from the current period must not change the next one.
         assert_ne!(cur[0].amount, next[0].amount);
     }
 

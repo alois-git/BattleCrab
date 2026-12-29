@@ -1,47 +1,33 @@
-//! Packs the text [`crate::dat_text`] produces back into a decrypted `.dat`.
+//! Packs the text from [`crate::dat_text`] back into a decrypted `.dat` file.
 //!
-//! This is the exact inverse of the reader's walk: the same schema drives both,
-//! so packing is a *guided* parse — at every point the layout says what type to
-//! expect, which is the only reason the text is parseable at all (fields sit
-//! directly against each other, with no delimiter between an int and the string
-//! after it).
+//! The layout that unpacked the file says which field comes next. The text cannot be read
+//! without it, because nothing separates a number from the string after it.
 //!
-//! # Counts are recomputed, never trusted
+//! # Counts
 //!
-//! A `<for size="#n">`'s count field is not in the text at all (see
-//! [`crate::dat_schema::Node::Value::iterator`]). The packer emits a
-//! placeholder where that field belongs and backfills it once it has counted
-//! the records that actually follow, so a hand edit that adds or deletes rows
-//! cannot desynchronise the file.
+//! The count of a `<for size="#n">` is not in the text (see
+//! [`crate::dat_schema::Node::Value::iterator`]). The packer counts the records and fills
+//! in the number afterwards, so rows can be added or deleted by hand.
 //!
-//! Counting is by label: a cycle's records are the `<name>_begin` blocks that
-//! follow. Two *sibling* cycles can share both a name and a count field, though
-//! — `MTX3_NEW` reads N meshes and then N value pairs, both under
-//! `for_mtx3_size_1_` — and then the labels alone cannot say where one cycle's
-//! records stop and the next one's start. Such a run is counted as a whole and
-//! split evenly between its cycles, which is exactly what sharing one `#size`
-//! means. See [`Packer::walk_shared_run`].
+//! Records are counted by their `<name>_begin` blocks. Two neighbouring cycles can have the
+//! same name and the same count, as in `MTX3_NEW`. Their blocks are counted together and
+//! divided evenly. See [`Packer::walk_shared_run`].
 //!
-//! # The one lossy case
+//! # Limitation
 //!
-//! The reader brackets strings as `[text]` without escaping a `]` inside them,
-//! exactly as L2ClientDat does. A string containing `]` therefore cannot be
-//! re-read unambiguously; the packer takes the first `]` and the round-trip
-//! test reports any file this affects rather than silently writing a wrong
-//! `.dat`.
+//! Strings are written as `[text]`. If a string contains a `]` that is not escaped, the
+//! packer stops at the first one. The round-trip test reports such files instead of writing
+//! them.
 
 use crate::common::read_dir;
 use crate::dat_schema::{Count, Field, Layout, Node};
 use std::collections::HashMap;
 
-/// Explain how a re-read rendering differs from the text it was packed from,
-/// or `None` when the two say the same thing.
+/// Explains how the text after packing differs from the original, or returns `None` if they
+/// are the same.
 ///
-/// Compared line by line, not byte for byte, because the line separator is not
-/// data: [`pack`] throws `\r` and `\n` away when it tokenises, and a real one
-/// inside a string arrives escaped as `\r` or `\n`. The reader writes CRLF, but
-/// most editors outside Windows rewrite a file to LF the moment it is saved,
-/// and a hand edit must not become unpackable for having been saved.
+/// Line ends are ignored. The reader writes CRLF, but many editors save a file with LF, and
+/// that must not matter.
 pub fn diff_text(packed: &str, source: &str) -> Option<String> {
     let mut packed_lines = packed.trim_end().lines();
     let mut source_lines = source.trim_end().lines();
@@ -266,10 +252,8 @@ impl Packer<'_> {
                     return Ok(());
                 }
                 let raw = self.next_token()?.to_string();
-                // A bracketed string may carry a mark saying how the client
-                // stored it, which nothing in the text itself implies. The
-                // reader records it and we honour it here; ignoring one is how
-                // a repack silently changes a file's size.
+                // A letter in front of a string says how the client stored it. Ignoring it
+                // would change the size of the file.
                 let form = StringForm::of(&raw);
                 let inner = match field {
                     Field::Ascf | Field::Unicode => form
@@ -296,10 +280,8 @@ impl Packer<'_> {
         Ok(())
     }
 
-    /// How many balanced `<name>_begin … <name>_end` blocks sit at the cursor.
-    ///
-    /// Matched by depth rather than by counting `_begin` tokens, so a cycle
-    /// nested inside a record under the same name cannot inflate the tally.
+    /// How many `<name>_begin … <name>_end` blocks follow. Blocks of the same name inside
+    /// another block are not counted.
     fn count_blocks(&self, name: &str) -> i64 {
         let begin = format!("{name}_begin");
         let end = format!("{name}_end");
@@ -329,11 +311,8 @@ impl Packer<'_> {
         blocks
     }
 
-    /// Walk a run of sibling cycles that share one label and one count field.
-    ///
-    /// Sharing `size="#n"` means every cycle in the run has the same length, so
-    /// the run's blocks divide evenly between them — that division is the only
-    /// thing that can tell the cycles apart, since their labels cannot.
+    /// Packs neighbouring cycles that share a name and a count. They all have the same
+    /// length, so their blocks are divided evenly between them.
     fn walk_shared_run(&mut self, run: &[Node]) -> Result<(), String> {
         let (name, var) = match &run[0] {
             Node::Cycle {
@@ -393,12 +372,10 @@ impl Packer<'_> {
     }
 }
 
-/// How many cycles starting at `nodes[start]` are siblings sharing one label
-/// and one count field. Anything else — including a lone cycle — is 1.
+/// How many cycles from `nodes[start]` on share one name and one count, or 1 if none do.
 ///
-/// Only a shared *name* makes the text ambiguous; the many `skipWriteSize`
-/// cycles in `weapongrp` share `#Enchanted` under distinct names, so each still
-/// counts its own blocks and [`Packer::fill_count`] just checks they agree.
+/// Cycles that only share the count, as in `weapongrp`, have different names and count
+/// their own blocks. [`Packer::fill_count`] checks that they agree.
 fn shared_label_run(nodes: &[Node], start: usize) -> usize {
     let Some(Node::Cycle {
         name,
@@ -455,18 +432,16 @@ fn encode(raw: &str, field: Field) -> Result<Vec<u8>, String> {
     })
 }
 
-/// Which storage form a bracketed string token asks for.
-///
-/// Written by [`crate::dat_text`] as a letter in front of the `[`. `Plain` is
-/// by far the common case and carries no letter.
+/// How a string is stored in the file. [`crate::dat_text`] writes it as a letter before the
+/// `[`. `Plain` is the usual form and has no letter.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum StringForm {
     Plain,
-    /// `w[…]` — an `ASCF` stored UTF-16 though it would fit in single bytes.
+    /// `w[…]`: an `ASCF` in UTF-16, although it would fit into single bytes.
     Wide,
-    /// `n[…]` — a `UNICODE` whose byte count excludes the terminator.
+    /// `n[…]`: a `UNICODE` whose length does not include the 0 at the end.
     NoTerminator,
-    /// `z[…]` — an `ASCF` of length 1: a terminator and nothing else.
+    /// `z[…]`: an `ASCF` of length 1, which is only the 0 at the end.
     BareTerminator,
 }
 
@@ -490,8 +465,8 @@ impl StringForm {
     }
 }
 
-/// An `ASCF` that is a terminator and nothing else: stored length 1, one NUL.
-/// Length 0 — the ordinary empty string — writes a single zero byte instead.
+/// An `ASCF` with only the 0 at the end, so its length is 1. The normal empty text has
+/// length 0 and is a single 0 byte.
 fn encode_ascf_bare_terminator() -> Vec<u8> {
     vec![1, 0]
 }
@@ -524,11 +499,8 @@ fn encode_ascf(s: &str) -> Vec<u8> {
     }
 }
 
-/// The UTF-16 form of ASCF: a negative length, then the units.
-///
-/// Reached only for text that is already known to be stored wide, so an empty
-/// string here is a real `-1` — two NUL bytes — and not the `0` that
-/// [`encode_ascf`] writes for an ordinary empty string.
+/// Encodes a string as UTF-16 with a negative length. An empty string becomes `-1` and two
+/// zero bytes, unlike in [`encode_ascf`], which writes `0`.
 fn encode_ascf_utf16(s: &str) -> Vec<u8> {
     let units: Vec<u16> = s.encode_utf16().collect();
     let mut out = encode_compact(-(units.len() as i64 + 1));
@@ -588,11 +560,10 @@ fn encode_compact(value: i64) -> Vec<u8> {
 
 // --- directory driver -------------------------------------------------------
 
-/// Pack every `<name>.dat.txt` under `in_dir` back into `<out_dir>/<name>`.
+/// Packs every `<name>.dat.txt` in `in_dir` into `<out_dir>/<name>`.
 ///
-/// Each file is verified before it is written: the packed bytes are re-read
-/// with the same layout and must reproduce the text they came from. A `.dat`
-/// that fails is reported, never written — a corrupt one crashes the client.
+/// Each file is unpacked again and compared before it is written, because a broken `.dat`
+/// crashes the client. A file that fails is only reported.
 pub fn pack_dir(
     set: &mut crate::dat_schema::SchemaSet,
     in_dir: &std::path::Path,
@@ -669,8 +640,8 @@ mod tests {
         }
     }
 
-    /// The shape `MTX3_NEW2` has: one count, then two cycles under one label —
-    /// N meshes and then N value pairs.
+    /// Like `MTX3_NEW2`: one count for two lists with the same name, first the meshes and
+    /// then the pairs of values.
     fn mtx3_shaped_layout() -> Layout {
         Layout {
             version: "test".to_string(),
@@ -690,11 +661,8 @@ mod tests {
         }
     }
 
-    /// Both cycles print `grp_begin`/`grp_end`, so the labels alone cannot say
-    /// where the first cycle's records stop. Counting the run as a whole and
-    /// halving it is what keeps such a file packable at all — greedily giving
-    /// every block to the first cycle derails on the second cycle's extra
-    /// field.
+    /// Both cycles write `grp_begin` and `grp_end`, so the names do not tell where the
+    /// first one ends. Their blocks are counted together and halved.
     #[test]
     fn sibling_cycles_sharing_a_label_split_their_records() {
         let layout = mtx3_shaped_layout();
@@ -731,10 +699,8 @@ mod tests {
         assert!(err.contains("equal lengths"), "{err}");
     }
 
-    /// Cycles under *distinct* labels are unambiguous even when they share a
-    /// count — `weapongrp`'s `skipWriteSize` blocks all hang off `#Enchanted` —
-    /// so each still counts its own blocks and they are checked against each
-    /// other.
+    /// Cycles with different names count their own blocks, even if they share a count. The
+    /// counts must agree.
     #[test]
     fn distinctly_labelled_cycles_still_share_one_count() {
         let layout = Layout {
@@ -754,9 +720,8 @@ mod tests {
         assert!(err.contains("different lengths"), "{err}");
     }
 
-    /// The reader writes CRLF; most editors save LF. That rewrite touches no
-    /// data — the tokeniser drops both — so a file edited on a Mac or Linux
-    /// box has to stay packable.
+    /// The tool writes CRLF, but most editors save LF. Both must work, because the line
+    /// ends carry no data.
     #[test]
     fn line_endings_are_not_a_difference() {
         let crlf = "item_begin\t1\titem_end\r\nitem_begin\t2\titem_end";
@@ -847,9 +812,8 @@ mod tests {
         }
     }
 
-    /// `L2GameDataName.dat` stores its byte count without a terminator, so the
-    /// reader marks those strings and the packer must not helpfully add one —
-    /// two bytes times 91,155 names is how that file grew before.
+    /// `L2GameDataName.dat` stores its texts without a 0 at the end. They are marked when
+    /// read, and the packer must not add one.
     #[test]
     fn unterminated_unicode_survives_the_mark() {
         let bare = encode_unicode_unterminated("Gremlin");

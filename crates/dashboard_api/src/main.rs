@@ -6,24 +6,19 @@ use dashboard_api::state::App;
 
 #[tokio::main]
 async fn main() {
-    // Shares the game server's `Logging.ini` and log directory, distinguished by
-    // the `dashboard_api` filename prefix — this binary reads `Dashboard.ini`
-    // out of `dist/game/config` too, so it is launched from the same place.
+    // The log files are in the same folder as the game server's, with the prefix
+    // `dashboard_api`.
     //
-    // Note the `process::exit` paths below bypass this guard, so their last few
-    // lines may not reach the *file*. They are startup-fatal and the console
-    // layer writes synchronously, so the message still reaches the journal.
+    // `process::exit` below skips this guard, so the last lines may be missing in the file.
+    // They still appear on the console.
     let _log_guard = commons::logging::init("dist/game/", "dashboard_api");
     commons::logging::install_panic_hook();
 
-    // Account creation, password resets and admin actions on other people's
-    // accounts are records, so this service gets the never-dropped sink too.
+    // Creating accounts, resetting passwords and admin actions are written to an audit log.
     //
-    // Its own directory, NOT the game server's. Both resolve against
-    // `dist/game`, so sharing `log/audit` would put two processes on the same
-    // NDJSON files — interleaved appends, and worse, two independent retention
-    // sweeps deleting each other's rotated files. Overridden here rather than in
-    // `Logging.ini` because both services read that same file.
+    // It has its own folder. If two programs shared `log/audit`, they would write to the
+    // same files and delete each other's old ones. `Logging.ini` cannot set this, because
+    // the game server reads the same file.
     let mut audit_config = commons::audit::AuditConfig::load("dist/game/");
     audit_config.directory = dashboard_api::logsearch::DASHBOARD_AUDIT_DIR.to_string();
     let _audit_guard = commons::audit::init("dist/game/", &audit_config);
@@ -38,16 +33,11 @@ async fn main() {
         std::process::exit(1);
     }
 
-    // Resolve and log the absolute path. `commons::db::init` opens with
-    // `create_if_missing(true)`, so a wrong path does not fail — it silently
-    // produces an empty database, and every request 500s at runtime instead.
-    // Naming the path here, and refusing to boot below, is what makes a
-    // misconfigured URL obvious (DASHBOARD.md §10).
-    // Resolved the same way `commons::db::init` will resolve it — a relative
-    // path against the *executable's* directory, never the cwd. These used to
-    // disagree: this check joined the cwd, so started from the repo root it
-    // examined (and blamed, in the FATAL below) the real database while `init`
-    // opened — and created — an empty one next to the binary in target/debug.
+    // Log the full path of the database. A wrong path creates an empty database instead of
+    // an error, and every request would fail later, so the server refuses to start below
+    // (DASHBOARD.md §10).
+    //
+    // A relative path starts at the executable's folder, as in `commons::db::init`.
     let absolute = dashboard_api::db::sqlite_path(&config.database_url).map(|p| {
         if p.is_absolute() {
             p
@@ -75,7 +65,7 @@ async fn main() {
                  A relative path resolves against the executable's directory (target/debug \
                  under `cargo run`), not the working directory — set an absolute path via \
                  DIST_GAME_CONFIG_DASHBOARD_URL, e.g.\n  \
-                 DIST_GAME_CONFIG_DASHBOARD_URL='jdbc:sqlite:/path/to/interlude_classic.db?\
+                 DIST_GAME_CONFIG_DASHBOARD_URL='jdbc:sqlite:/path/to/battlecrab.db?\
                  journal_mode=WAL&busy_timeout=5000'",
             shown.display(),
         );
@@ -91,16 +81,15 @@ async fn main() {
         }
     };
 
-    // The file existing is not enough — it may be an empty database created by
-    // an earlier misconfigured run, which is exactly what produces a stream of
-    // "no such table: characters" 500s rather than a startup failure.
+    // The file can exist but be empty, after an earlier start with wrong settings. Then
+    // every request would fail with "no such table", so stop here instead.
     match commons::db::missing_tables(&db, &dashboard_api::db::REQUIRED_TABLES).await {
         Ok(missing) if !missing.is_empty() => {
             eprintln!(
                 "FATAL: database is missing required table(s): {}\n  {}\n\n\
                  This is not the game database. The usual cause is an empty file created by a \
                  previous run with a wrong path or working directory.\n\
-                 Point DIST_GAME_CONFIG_DASHBOARD_URL at the real interlude_classic.db (the same \
+                 Point DIST_GAME_CONFIG_DASHBOARD_URL at the real battlecrab.db (the same \
                  one dist/login/config/LoginServer.ini uses), and delete the empty file.",
                 missing.join(", "),
                 absolute
@@ -134,12 +123,8 @@ async fn main() {
     let state = Arc::new(App::new(db, config).with_monitor(monitor));
 
     if !state.mailer.is_enabled() {
-        // Not fatal — the API is fully usable without it — but password reset
-        // and email verification silently do nothing useful, so it must not be
-        // discoverable only by a user never receiving mail.
-        // Name the variables that are actually missing rather than the whole
-        // set: "one of these is unset" is the message that sent the last
-        // debugging session looking at the wrong one.
+        // The dashboard works without mail, but nobody can reset a password or verify an
+        // address. Say at boot which variables are missing.
         let missing: Vec<&str> = [
             dashboard_api::config::SMTP_HOST_ENV,
             dashboard_api::config::SMTP_USERNAME_ENV,

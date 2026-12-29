@@ -58,13 +58,6 @@ CREATE TABLE "bbs_favorites" (
 );
 CREATE UNIQUE INDEX "favId_playerId" ON "bbs_favorites" ("favId", "playerId");
 
-CREATE TABLE "buffer_schemes" (
-    "object_id" integer NOT NULL DEFAULT 0,
-    "scheme_name" varchar(16) NOT NULL DEFAULT 'default',
-    "skills" varchar(200) NOT NULL,
-    PRIMARY KEY (object_id, scheme_name)
-);
-
 CREATE TABLE "buylists" (
     "buylist_id" integer NOT NULL,
     "item_id" integer NOT NULL,
@@ -76,7 +69,6 @@ CREATE TABLE "buylists" (
 CREATE TABLE "castle" (
     "id" integer NOT NULL DEFAULT 0,
     "name" varchar(25) NOT NULL,
-    "side" varchar(10) NOT NULL DEFAULT 'NEUTRAL',
     "treasury" bigint NOT NULL DEFAULT 0,
     "siegeDate" bigint NOT NULL DEFAULT '0',
     "showNpcCrest" varchar(10) NOT NULL DEFAULT 'false',
@@ -355,8 +347,6 @@ CREATE TABLE "clan_data" (
     "clan_level" integer,
     "reputation_score" integer NOT NULL DEFAULT 0,
     "hasCastle" integer,
-    "blood_alliance_count" integer NOT NULL DEFAULT 0,
-    "blood_oath_count" integer NOT NULL DEFAULT 0,
     "ally_id" integer,
     "ally_name" varchar(45),
     "leader_id" integer,

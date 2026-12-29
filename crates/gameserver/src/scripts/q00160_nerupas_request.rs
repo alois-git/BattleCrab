@@ -1,5 +1,4 @@
-//! Nerupa's Request (160) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00160_NerupasRequest/Q00160_NerupasRequest.java`.
+//! Quest 160: Nerupa's Request.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

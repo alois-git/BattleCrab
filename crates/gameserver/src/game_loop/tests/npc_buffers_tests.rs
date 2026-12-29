@@ -1,5 +1,3 @@
-//! CT_0 `ai/others/NpcBuffers`.
-
 use super::*;
 
 use crate::game_loop::skills::effect_point::{spawn_effect_point, spawn_plain_summon};
@@ -98,7 +96,7 @@ fn the_table_matches_the_dist_xml() {
             parsed.last_mut().unwrap().1.push((
                 int("id") as i32,
                 int("level") as i32,
-                // Java reads `skillInitDelay`, which the file never sets.
+                // `skillInitDelay` is read here, but the file never sets it.
                 int("skillInitDelay") as u64,
                 int("delay") as u64,
                 attr(line, "affectScope").unwrap(),

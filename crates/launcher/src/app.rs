@@ -1,11 +1,10 @@
-//! egui application shell.
+//! The launcher's window.
 //!
-//! The window is undecorated and transparent so the frosted panels and rounded
-//! corners are not framed by an opaque OS title bar — which means this file also
-//! owns the title bar: dragging, minimise, and close.
+//! The window has no title bar of the system, so that its rounded, transparent panels look
+//! right. This file therefore also handles dragging, minimising and closing.
 //!
-//! Structurally: the UI thread never blocks. All install work lives on a worker
-//! thread, and every state the user can reach is reflected in [`LauncherApp::phase`].
+//! The UI thread never waits. Installing runs on a worker thread, and
+//! [`LauncherApp::phase`] says what the user can see.
 
 use std::sync::mpsc;
 use std::thread;
@@ -24,16 +23,13 @@ const LOGO_ASPECT: f32 = 1408.0 / 768.0;
 const LOGO_WIDTH: f32 = 380.0;
 const TITLE_BAR_HEIGHT: f32 = 38.0;
 
-/// The window is a fixed size, so this is shared with the render test — which
-/// asserts the layout fits inside it.
+/// The size of the window, which cannot be changed. A test checks that everything fits
+/// inside.
 pub const WINDOW_SIZE: [f32; 2] = [900.0, 520.0];
 
-/// Fixed height of the glass panel's contents.
-///
-/// The window is a fixed size and cannot scroll, so the panel must not be
-/// content-sized — a long error message would push its bottom edge past the bottom
-/// of the window. Every state reserves the same space instead, which also stops the
-/// layout jumping as an install progresses.
+/// The fixed height of the panel's contents. The window cannot grow or scroll, so a long
+/// error message must not push the panel past its edge. It also keeps the layout still
+/// during an install.
 const PANEL_CONTENT_HEIGHT: f32 = 234.0;
 
 /// One line, reserved whether or not there is anything to say.
@@ -71,9 +67,8 @@ impl LauncherApp {
         app
     }
 
-    /// Construction from a bare [`egui::Context`], so the UI can be built by the
-    /// headless render harness — `CreationContext` cannot be constructed outside
-    /// eframe's own startup.
+    /// Builds the app without a window, for the render test. A `CreationContext` only
+    /// exists inside eframe.
     pub fn with_context(ctx: &egui::Context) -> Self {
         theme::install(ctx);
         Self {
@@ -108,9 +103,8 @@ impl LauncherApp {
     }
 
     fn start_install(&mut self, ctx: &egui::Context) {
-        // A cancelled worker may still be unwinding. Two workers on one install
-        // folder would fight over the same files, so wait for it — briefly, since
-        // it stops within a quarter-second of being cancelled.
+        // A cancelled worker may still be running, and two workers would change the same
+        // files. It stops within a quarter of a second, so wait for it.
         if let Some(previous) = self.worker.take() {
             self.cancel.cancel();
             let _ = previous.join();
@@ -177,10 +171,8 @@ impl LauncherApp {
         }
     }
 
-    /// Moves the launcher next to the installed client and returns the status line.
-    ///
-    /// A failure here is cosmetic — the client is installed and playable either way —
-    /// so it is reported and swallowed rather than turned into a failed install.
+    /// Moves the launcher next to the installed client and returns the status line. The
+    /// client can be played either way, so a failure is only reported.
     fn settle_into_game_folder(&mut self) -> String {
         match relocate::relocate_self(&self.config.install_dir) {
             Ok(Relocation::AlreadyInPlace) => "Installation complete.".into(),
@@ -218,8 +210,8 @@ impl LauncherApp {
 }
 
 impl eframe::App for LauncherApp {
-    /// Runs before every repaint, including repaints the worker requests while the
-    /// window is hidden — so progress keeps advancing when minimised.
+    /// Runs before each repaint. The worker also asks for repaints while the window is
+    /// hidden, so the progress continues when it is minimised.
     fn logic(&mut self, _ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_worker();
     }
@@ -240,9 +232,8 @@ impl LauncherApp {
     /// render test can drive it without an `eframe::Frame`.
     pub fn draw(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        // The whole window, not `ui.max_rect()` — that is inset by the root margin,
-        // which would leave an unpainted strip along the top edge showing through to
-        // the transparent background.
+        // The whole window. `ui.max_rect()` is a bit smaller and would leave a transparent
+        // strip at the top.
         let screen = ctx.viewport_rect();
         theme::paint_backdrop(ui.painter(), screen, &self.surfaces, self.composition);
 
@@ -274,8 +265,8 @@ impl LauncherApp {
         self.panel_bottom
     }
 
-    /// Pretends a client is installed, so the render test can reach the Play state.
-    /// That state has an extra button and is the tallest one — it needs covering.
+    /// Pretends that a client is installed, so that the render test can check the Play
+    /// state. It has one more button and is the tallest state.
     #[cfg(test)]
     pub fn set_installed_for_test(&mut self, game_exe: Option<std::path::PathBuf>) {
         self.config.game_exe = game_exe;
@@ -334,12 +325,10 @@ impl LauncherApp {
         });
     }
 
-    /// Always occupies [`STATUS_HEIGHT`], message or not.
+    /// Always takes [`STATUS_HEIGHT`], with or without a message.
     ///
-    /// The text is truncated to a single line: failures carry a full `anyhow`
-    /// context chain ("install failed: requesting https://…: connect timed out"),
-    /// which wraps to several lines and would otherwise overflow the panel. The
-    /// whole message stays available on hover.
+    /// An error message can be several lines long, so it is cut to one line. The full text
+    /// appears on hover.
     fn status_line(&mut self, ui: &mut egui::Ui) {
         let width = ui.available_width();
         let Some(status) = self.status.clone() else {
@@ -421,8 +410,8 @@ impl LauncherApp {
             });
         });
         ui.add_space(6.0);
-        // A failed install must not animate — an indeterminate sweep reads as "still
-        // working", which is the opposite of what happened. Show an empty track.
+        // After an error the bar is empty and does not move, because a moving bar looks as
+        // if the work continues.
         let fraction = match phase {
             Phase::Failed(_) => Some(0.0),
             _ => phase.fraction(),
@@ -476,12 +465,11 @@ enum WindowGlyph {
 
 /// Close and minimise are identical squares.
 const WINDOW_BUTTON: egui::Vec2 = egui::Vec2::new(28.0, 28.0);
-/// Both icons fill the same square, so they look the same size. Font glyphs
-/// cannot: `—` is far wider than `×`.
+/// Both icons fill the same square, so they look the same size. The characters of a font
+/// have different widths.
 const WINDOW_GLYPH: f32 = 10.0;
 
-/// Small square title-bar button. Tinted on hover only, so the bar stays quiet —
-/// the tint fades in and out rather than snapping.
+/// A small button of the title bar. Its colour fades in when the mouse is over it.
 fn window_button(
     ui: &mut egui::Ui,
     glyph: WindowGlyph,
@@ -556,12 +544,10 @@ mod tests {
         );
     }
 
-    /// Rasterizes the full window headlessly so the composition can actually be
-    /// inspected — a theme that compiles is not a theme that looks right.
+    /// Draws the whole window into PNG files, so that a person can check how it looks.
     ///
-    /// Ignored by default: it needs a GPU adapter, which CI may not have. Run with
-    /// `cargo test -p launcher -- --ignored render_window` and look at the PNGs in
-    /// `target/ui-render/`.
+    /// Ignored by default, because it needs a GPU. Run `cargo test -p launcher -- --ignored
+    /// render_window` and look in `target/ui-render/`.
     #[test]
     #[ignore = "requires a GPU adapter; run manually to inspect the UI"]
     fn render_window() {
@@ -605,10 +591,8 @@ mod tests {
         }
     }
 
-    /// The states worth rendering. A *long* failure message is included on purpose:
-    /// the panel used to be content-sized, so a full `anyhow` context chain grew it
-    /// straight past the bottom of the fixed-size window. Rendering the failed state
-    /// with no status message at all is what let that ship.
+    /// The states to draw. A long error message is among them, because it could make the
+    /// panel larger than the window.
     #[allow(clippy::type_complexity)]
     fn states() -> Vec<(&'static str, Option<Phase>, Option<String>, bool)> {
         vec![
@@ -649,13 +633,13 @@ mod tests {
         ]
     }
 
-    /// Representative of what `install()` actually produces via `{e:#}`.
+    /// An error message as `install()` really creates it.
     const LONG_ERROR: &str = "install failed: requesting \
         https://pub-example.r2.dev/chunks/textures.tar.zst: error sending request \
         for url: connect timed out after 30s";
 
-    /// The logo is keyed to transparency at load; a regression here would put a
-    /// black box over the backdrop.
+    /// The black around the logo becomes transparent when it is loaded. Otherwise it would
+    /// show as a black box.
     #[test]
     fn logo_black_is_keyed_transparent() {
         let img = crate::assets::decode_logo_for_test();
@@ -668,8 +652,8 @@ mod tests {
             "top-left pixel should be fully transparent"
         );
 
-        // Note the centre must be indexed as row-major (`y * w + x`) — `len / 2`
-        // lands on column 0 of the middle row, which is background, not artwork.
+        // The pixel in the middle is `y * w + x`. `len / 2` would be at the left edge,
+        // which is only background.
         let centre = img.pixels[(h / 2) * w + w / 2];
         assert!(
             centre.a() > 0,

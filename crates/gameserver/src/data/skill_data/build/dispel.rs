@@ -31,15 +31,8 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
     let _stat_mod = |stat: Stat, amount: f64| cx.stat_mod(stat, amount);
 
     Some(match xml_name.as_str() {
-        // Cure Poison/Bleeding etc.: the `<dispel>` string is a
-        // per-level `"TYPE,level"` list (Java splits on ';' then ',').
-        // Falls through to an empty effect (silent no-op, like other
-        // unhandled bodies) if the string is missing/unparseable,
-        // rather than dropping the whole cast. Without this arm the
-        // effect fell through to `EFFECT_REGISTRY`, wasn't found, and
-        // got dropped — the skill cast but cured nothing.
-        // The Bane family: `<dispel>` is a plain `;` list of
-        // abnormal types (no `,level` suffix) plus a `<rate>`.
+        // The Bane skills: `<dispel>` lists abnormal types without a level, separated by
+        // `;`, and `<rate>` is the chance.
         "DispelBySlotProbability" => {
             let dispel: Vec<String> = value_at(params, "dispel", level)
                 .unwrap_or("")
@@ -73,10 +66,8 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             }
             _ => Vec::new(),
         },
-        // The "Cancel" family: Cancellation 1056/Touch of Death
-        // 342 (BUFF, rate 25, max 5), Cleanse 1409/Purification
-        // Field 1425 (DEBUFF, rate 100, max 10). `slot` defaults
-        // to BUFF (Java's `DispelSlotType` default) when absent.
+        // Skills that remove several effects at once: buffs, as with Cancellation (1056),
+        // or debuffs, as with Cleanse (1409). Without `slot` they remove buffs.
         "DispelByCategory" => {
             let slot = match value_at(params, "slot", level) {
                 Some("DEBUFF") => skill::effects::DispelSlot::Debuff,

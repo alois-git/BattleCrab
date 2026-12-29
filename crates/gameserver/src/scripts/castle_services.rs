@@ -1,16 +1,12 @@
-//! The castle staff of CT_0 `ai/others`: `CastleBlacksmith`, `CastleWarehouse`,
-//! `CastleMercenaryManager`, `CastleSiegeManager` and `CastleTeleporter`. The
-//! gate keepers are [`crate::game_loop::npc::doorman`].
+//! The castle staff: blacksmith, warehouse keeper, mercenary manager, siege manager and
+//! teleporter. The gate keepers are in [`crate::game_loop::npc::doorman`].
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::Player;
 use crate::model::clan::{CS_MANOR_ADMIN, CS_MERCENARIES};
 
-// ---------------------------------------------------------------------------
 // Shared rights helpers
-// ---------------------------------------------------------------------------
 
-/// `npc.getCastle().getResidenceId()`.
 fn castle_id(ctx: &QuestCtx) -> Option<i32> {
     let pos = ctx
         .world
@@ -34,8 +30,6 @@ fn player_clan_id(ctx: &QuestCtx) -> i32 {
         .map_or(0, |p| p.clan_id)
 }
 
-/// `npc.getCastle().getOwnerId() == player.getClanId()` (with the clanless
-/// player excluded, as every Java caller does).
 fn is_owning_clan(ctx: &QuestCtx) -> bool {
     let clan_id = player_clan_id(ctx);
     if clan_id == 0 {
@@ -45,7 +39,7 @@ fn is_owning_clan(ctx: &QuestCtx) -> bool {
         == Some(clan_id)
 }
 
-/// Java's `isMyLord`: the clan **leader** of the clan that owns this castle.
+/// Whether the player leads the clan that owns this castle.
 fn is_my_lord(ctx: &QuestCtx) -> bool {
     ctx.is_clan_leader()
         && ctx
@@ -57,7 +51,6 @@ fn is_my_lord(ctx: &QuestCtx) -> bool {
             == castle_id(ctx)
 }
 
-/// `npc.getCastle().getSiege().isInProgress()`.
 fn siege_in_progress(ctx: &QuestCtx) -> bool {
     castle_id(ctx).is_some_and(|id| ctx.world.sieges.get(&id).is_some_and(|s| s.in_progress))
 }
@@ -71,10 +64,6 @@ fn towers_down(ctx: &QuestCtx) -> bool {
             .is_some_and(|s| s.in_progress && s.control_tower_count == 0)
     })
 }
-
-// ---------------------------------------------------------------------------
-// CastleBlacksmith
-// ---------------------------------------------------------------------------
 
 pub struct CastleBlacksmith;
 
@@ -122,36 +111,27 @@ impl QuestScript for CastleBlacksmith {
         })
     }
 
-    /// Java: the single `<npcId>-02.html` page, and only with rights.
+    /// There is only one page to open, and only for players with the right.
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
         let page = format!("{}-02.html", ctx.npc_id);
         (event.eq_ignore_ascii_case(&page) && blacksmith_rights(ctx)).then_some(page)
     }
 }
 
-/// `hasRights`: a GM, the castle's lord, or a member with the manor right.
+/// Game masters, the castle's lord and members with the manor right.
 fn blacksmith_rights(ctx: &QuestCtx) -> bool {
-    is_gm(ctx)
-        || is_my_lord(ctx)
-        || (is_owning_clan(ctx) && ctx.has_clan_privilege(CS_MANOR_ADMIN))
+    is_gm(ctx) || is_my_lord(ctx) || (is_owning_clan(ctx) && ctx.has_clan_privilege(CS_MANOR_ADMIN))
 }
 
-// ---------------------------------------------------------------------------
-// CastleWarehouse
-// ---------------------------------------------------------------------------
-
 pub struct CastleWarehouse;
+
+const ADEN_CASTLE: i32 = 5;
+const RUNE_CASTLE: i32 = 8;
 
 const WAREHOUSE_KEEPERS: &[i32] = &[
     35099, 35141, 35183, 35225, 35273, 35315, 35362, 35508, 35554,
 ];
 
-/// Neither item is in CT_0's item data, and no page links to the Blood
-/// Alliance account (`warehouse-04.html`).
-const BLOOD_OATH: i32 = 9910;
-const BLOOD_ALLIANCE: i32 = 9911;
-
-/// Java's pass-through pages.
 const WAREHOUSE_PAGES: &[&str] = &[
     "warehouse-01.html",
     "warehouse-02.html",
@@ -186,76 +166,10 @@ impl QuestScript for CastleWarehouse {
         Some("warehouse-01.html".to_string())
     }
 
-    fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        if WAREHOUSE_PAGES.contains(&event) {
-            return Some(event.to_string());
-        }
-        let my_lord = is_my_lord(ctx);
-        match event {
-            // The Blood Alliance page shows the clan's unclaimed count.
-            "warehouse-04.html" => Some(if my_lord {
-                ctx.get_htm("warehouse-04.html")
-                    .replace("%blood%", &blood_alliance_count(ctx).to_string())
-            } else {
-                "warehouse-no.html".to_string()
-            }),
-            // Claim the Blood Alliances the clan earned defending its castle.
-            "Receive" => Some(if !my_lord {
-                "warehouse-no.html".to_string()
-            } else {
-                let count = blood_alliance_count(ctx);
-                if count == 0 {
-                    "warehouse-05.html".to_string()
-                } else {
-                    ctx.give_items(BLOOD_ALLIANCE, count as i64);
-                    set_blood_alliance_count(ctx, 0);
-                    "warehouse-06.html".to_string()
-                }
-            }),
-            // One Blood Alliance → 30 Blood Oaths.
-            "Exchange" => Some(if !my_lord {
-                "warehouse-no.html".to_string()
-            } else if ctx.quest_items_count(BLOOD_ALLIANCE) == 0 {
-                "warehouse-08.html".to_string()
-            } else {
-                ctx.take_items(BLOOD_ALLIANCE, 1);
-                ctx.give_items(BLOOD_OATH, 30);
-                "warehouse-07.html".to_string()
-            }),
-            _ => None,
-        }
+    fn on_event(&self, _ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        WAREHOUSE_PAGES.contains(&event).then(|| event.to_string())
     }
 }
-
-/// `player.getClan().getBloodAllianceCount()`.
-fn blood_alliance_count(ctx: &QuestCtx) -> i32 {
-    let clan_id = player_clan_id(ctx);
-    ctx.world
-        .clans
-        .get(&clan_id)
-        .map_or(0, |c| c.blood_alliance_count)
-}
-
-/// `Clan.resetBloodAllianceCount()` — mirrors `siege::increase_blood_alliance`
-/// on the way down: update the live clan and write the column through.
-fn set_blood_alliance_count(ctx: &mut QuestCtx, value: i32) {
-    let clan_id = player_clan_id(ctx);
-    let Some(clan) = ctx.world.clans.get_mut(&clan_id) else {
-        return;
-    };
-    clan.blood_alliance_count = value;
-    let _ = ctx
-        .world
-        .db
-        .send(crate::db::DbCommand::UpdateClanBloodAlliance {
-            clan_id,
-            count: value,
-        });
-}
-
-// ---------------------------------------------------------------------------
-// CastleMercenaryManager
-// ---------------------------------------------------------------------------
 
 pub struct CastleMercenaryManager;
 
@@ -297,18 +211,19 @@ impl QuestScript for CastleMercenaryManager {
         }
         let mut words = event.split_whitespace();
         match words.next().unwrap_or("") {
-            // CT_0 has pages of their own for Aden and Rune, but looks for the
-            // names "aden" and "rune" while the castles are "Aden" and "Rune",
-            // so every castle gets this one.
+            // Aden and Rune have more teleporters and guards than the other castles.
             "limit" => {
-                let name = castle_id(ctx)
+                let castle = castle_id(ctx);
+                let page = match castle {
+                    Some(ADEN_CASTLE) => "mercmanager-aden-limit.html",
+                    Some(RUNE_CASTLE) => "mercmanager-rune-limit.html",
+                    _ => "mercmanager-limit.html",
+                };
+                let name = castle
                     .and_then(|id| ctx.world.castle(id))
                     .map(|c| c.name.clone())
                     .unwrap_or_default();
-                Some(
-                    ctx.get_htm("mercmanager-limit.html")
-                        .replace("%feud_name%", &name),
-                )
+                Some(ctx.get_htm(page).replace("%feud_name%", &name))
             }
             "buy" if !ctx.world.seven_signs.is_seal_validation() => {
                 Some("mercmanager-ssq.html".to_string())
@@ -352,10 +267,6 @@ fn mercenary_main(ctx: &mut QuestCtx) -> String {
     page.to_string()
 }
 
-// ---------------------------------------------------------------------------
-// CastleSiegeManager
-// ---------------------------------------------------------------------------
-
 pub struct CastleSiegeManager;
 
 const SIEGE_MANAGERS: &[i32] = &[
@@ -364,7 +275,7 @@ const SIEGE_MANAGERS: &[i32] = &[
     35420, // Devastated Castle
 ];
 
-/// CT_0 `Npc.getConquerableHall()`: the siegable hall within 10 000 of the NPC.
+/// The clan hall with a siege within 10,000 units of the NPC.
 fn conquerable_hall(ctx: &QuestCtx) -> Option<i32> {
     let pos = ctx
         .world
@@ -405,8 +316,8 @@ impl QuestScript for CastleSiegeManager {
             .and_then(|id| ctx.world.hall_sieges.get(&id))
             .is_some_and(|s| s.is_in_siege())
             || siege_in_progress(ctx);
-        // The owner's leader gets the console; everyone else gets the siege
-        // notice, or — outside a siege — the registration window itself.
+        // The leader of the owning clan gets the menu. Everyone else gets a notice during a
+        // siege, and otherwise the window to register.
         if ctx.is_clan_leader() && is_owning_clan(ctx) {
             return Some(
                 if in_siege {
@@ -421,7 +332,12 @@ impl QuestScript for CastleSiegeManager {
             return Some("CastleSiegeManager-02.html".to_string());
         }
         if let Some(hall_id) = hall {
-            crate::game_loop::hall_siege::send_siege_info(ctx.world, ctx.client_id, ctx.player, hall_id);
+            crate::game_loop::hall_siege::send_siege_info(
+                ctx.world,
+                ctx.client_id,
+                ctx.player,
+                hall_id,
+            );
             return None;
         }
         if let Some(id) = castle_id(ctx) {
@@ -430,10 +346,6 @@ impl QuestScript for CastleSiegeManager {
         None
     }
 }
-
-// ---------------------------------------------------------------------------
-// CastleTeleporter
-// ---------------------------------------------------------------------------
 
 pub struct CastleTeleporter;
 

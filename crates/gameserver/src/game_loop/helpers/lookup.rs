@@ -6,12 +6,7 @@ use crate::model::Player;
 use crate::model::npc::Npc;
 use crate::session::ClientSession;
 use crate::world::World;
-/// The client id of the in-game session linked to a `Player`, or `None` if
-/// they've disconnected since the task was scheduled (dead-id ⇒ no-op, per
-/// the scheduler's contract).
-///
-/// O(1): [`crate::session::ClientTable`] keeps the object-id → client-id
-/// reverse index. This used to scan every connected session.
+/// The client that plays this character, or `None` if the character is offline.
 pub(crate) fn client_for_player(world: &World, player_object_id: i32) -> Option<u32> {
     world.clients.client_of_player(player_object_id)
 }
@@ -28,29 +23,20 @@ pub(crate) fn maybe_object_name(world: &World, oid: i32) -> Option<String> {
     None
 }
 
-/// Java `WorldObject.getName()` for GM feedback — player name, else the NPC
-/// template name, else the object id.
+/// The name of a player or NPC, or the object id if it has none.
 pub(crate) fn object_name(world: &World, oid: i32) -> String {
     maybe_object_name(world, oid).unwrap_or(oid.to_string())
 }
 
-/// The object id of the player driven by `client_id`, or `None` when that
-/// session is not `InGame` (still logging in, in the lobby, or already gone).
-///
-/// The inverse of [`client_for_player`], and the first line of nearly every
-/// packet handler — Java reaches the same state through `GameClient.getPlayer()`.
+/// The character that this client plays, or `None` if it is not in the world yet or any
+/// more.
 pub(crate) fn player_of(world: &World, client_id: u32) -> Option<i32> {
     match world.clients.get(&client_id) {
         Some(ClientSession::InGame(s)) => Some(s.player_object_id()),
         _ => None,
     }
 }
-/// `ClassId.level()` — the occupation tier a class sits at: 0 for a base
-/// class, 1/2/3 after the first/second/third transfer.
-///
-/// Read off the `*_CLASS_GROUP` categories rather than the class id itself,
-/// the same mapping the henna slots, the clan-membership gate and the
-/// `/dismount`-style user commands all need.
+/// 0 for a starting class, then 1, 2 or 3 after the first, second or third class change.
 pub(crate) fn class_level(world: &World, class_id: i32) -> i32 {
     let c = &world.data.categories;
     if c.contains("FOURTH_CLASS_GROUP", class_id) {
@@ -64,30 +50,13 @@ pub(crate) fn class_level(world: &World, class_id: i32) -> i32 {
     }
 }
 
-/// Argument `n` of a chat command, parsed as `T`. `None` when it is missing
-/// **or** does not parse.
-///
-/// Those two failures are the same failure to every caller — both mean "show
-/// the usage line" — and Java's handlers conflate them the same way, wrapping a
-/// `countTokens()` check and the parse in one `try`. Bundling them here is what
-/// lets a command state its arity as a tuple pattern at its head instead of
-/// three lines of `args.get(i).and_then(|s| s.parse::<i32>().ok())` each.
-///
-/// The turbofish is usually only needed on the first element of such a tuple;
-/// the rest infer from the binding.
+/// Argument `n` of a chat command as a `T`. `None` if it is missing or cannot be parsed.
 pub(crate) fn nth_arg<T: std::str::FromStr>(args: &[&str], n: usize) -> Option<T> {
     args.get(n).and_then(|s| s.parse().ok())
 }
 
-/// Java `CharInfoTable.getAccessLevelById(id) > 0` — whether a character is a
-/// GM.
-///
-/// Only answerable for someone **in the world**: the port's offline name→id
-/// table carries no access level, so an offline GM reads as `false`. That is
-/// load-bearing at exactly one call site — the block list, where the
-/// consequence is a block row against a GM that the chat filter then honours —
-/// and it is recorded here rather than papered over with a DB round-trip on a
-/// packet any client can spam.
+/// Whether the character is a game master. Only known while the character is online, so an
+/// offline game master counts as an ordinary player.
 pub(crate) fn is_gm(world: &World, object_id: i32) -> bool {
     world
         .objects
@@ -95,17 +64,8 @@ pub(crate) fn is_gm(world: &World, object_id: i32) -> bool {
         .is_some_and(|p| p.is_gm(&world.data))
 }
 
-/// Read-modify-write one object's [`AdminFlags`](model::components::player::AdminFlags),
-/// creating the component from its all-false default when absent.
-///
-/// The systems' half of the GM flags: olympiad observer mode, TvT's freeze and
-/// the `//invul`-style toggles all set *one* bit on a component that may or may
-/// not be there yet, and must leave every other bit alone — a GM who enters
-/// observer mode keeps their `//hide`. Absent and all-false are the same state
-/// to every reader (they all go through `is_some_and`/`map_or` on a field), so
-/// inserting the default and then flipping the bit is the whole operation.
-///
-/// A no-op for an object that has left the world, like `add_components` itself.
+/// Changes the [`AdminFlags`](model::components::player::AdminFlags) of an object, and adds
+/// them if it has none yet. Does nothing if the object left the world.
 pub(crate) fn update_admin_flags(
     world: &mut World,
     object_id: i32,
@@ -120,17 +80,11 @@ pub(crate) fn update_admin_flags(
     world.objects.add_components(&object_id, flags);
 }
 
-/// One object's [`Reuses`](model::components::skills::Reuses) for writing,
-/// attaching an empty map first when the object has none. `None` only for an
-/// id that has left the world, like `add_components` itself.
+/// The cooldowns of a creature, to change them. `None` only if it left the world.
 ///
-/// The attach is the point. Players are given `Reuses` at load but **NPCs are
-/// not** — the map is attached on first stamp rather than at spawn, so only
-/// the creatures that actually cast pay for it (this world holds ~34.9k NPCs,
-/// the vast majority of which never cast anything). A plain
-/// `get_component_mut` write is therefore a silent no-op on an NPC, and the
-/// reuse check reads an absent component as "ready", so the cooldown would
-/// never apply at all and a mob could re-cast as fast as its AI ticked.
+/// NPCs have no [`Reuses`](model::components::skills::Reuses) until they first cast,
+/// because most never do. This adds them, so use it for every write: otherwise the cooldown
+/// of an NPC would be lost.
 pub(crate) fn reuses_mut(
     world: &mut World,
     object_id: i32,
@@ -149,12 +103,8 @@ pub(crate) fn reuses_mut(
         .get_component_mut::<model::components::skills::Reuses>(&object_id)
 }
 
-/// One entry of a character's [`PlayerVariables`](model::components::player::PlayerVariables)
-/// store — Java `player.getVariables().getString(key, null)`.
-///
-/// The raw string, so a caller can tell **absent** from a stored `"0"`;
-/// [`player_var_int`] folds both into its default. `None` also covers "not in
-/// the world", which every reader treats as absent.
+/// Reads a stored variable of a character. `None` if it was never set or the character is
+/// not in the world.
 pub(crate) fn player_var<'a>(world: &'a World, object_id: i32, key: &str) -> Option<&'a str> {
     world
         .objects
@@ -163,8 +113,7 @@ pub(crate) fn player_var<'a>(world: &'a World, object_id: i32, key: &str) -> Opt
         .map(String::as_str)
 }
 
-/// Java `player.getVariables().getInt(key, default)` — `default` for an absent
-/// character, an absent key, or a value that does not parse.
+/// Reads a variable as a number. Returns `default` if it is missing or not a number.
 pub(crate) fn player_var_int(world: &World, object_id: i32, key: &str, default: i32) -> i32 {
     world
         .objects
@@ -172,13 +121,8 @@ pub(crate) fn player_var_int(world: &World, object_id: i32, key: &str, default: 
         .map_or(default, |v| v.get_int(key, default))
 }
 
-/// Java `player.getVariables().set(key, value)`, memory-first: the map is
-/// flushed with the rest of the character by the autosave, so there is no
-/// `storeMe` half to call.
-///
-/// `false` when the character is not in the world — the write went nowhere, and
-/// a caller that must land it anyway (the olympiad season roll, which pays
-/// offline nobles too) can fall back to a direct `StoreCharVar`.
+/// Sets a variable of a character. It is saved with the character. Returns false if the
+/// character is not in the world, and then nothing is stored.
 pub(crate) fn set_player_var(
     world: &mut World,
     object_id: i32,
@@ -197,14 +141,10 @@ pub(crate) fn set_player_var(
     }
 }
 
-/// [`set_player_var`] for the numeric keys — Java stores them as their decimal
-/// string, which is what [`player_var_int`] parses back.
 pub(crate) fn set_player_var_int(world: &mut World, object_id: i32, key: &str, value: i32) -> bool {
     set_player_var(world, object_id, key, value.to_string())
 }
 
-/// Java `player.getVariables().remove(key)`. A no-op for a character who is
-/// not in the world, which no caller distinguishes from "the key was not set".
 pub(crate) fn unset_player_var(world: &mut World, object_id: i32, key: &str) {
     if let Some(v) = world
         .objects
@@ -214,13 +154,8 @@ pub(crate) fn unset_player_var(world: &mut World, object_id: i32, key: &str) {
     }
 }
 
-/// Java `Creature.isPlayable()` — the `Playable` subtree: a player, their pet,
-/// or a summoned servitor. A monster, a guard, or a door is false.
-///
-/// Note the summons are NPC objects on this side, so an `isPlayable` question
-/// can never be answered by "is it an NPC" alone; that is exactly why the three
-/// component probes belong in one place rather than being re-spelled per call
-/// site.
+/// Whether this is a player, a pet or a servitor. Pets and servitors are also NPCs, so "is
+/// not an NPC" is not the same.
 pub(crate) fn is_playable(world: &World, object_id: i32) -> bool {
     world.objects.has_component::<Player>(&object_id)
         || world
@@ -231,11 +166,6 @@ pub(crate) fn is_playable(world: &World, object_id: i32) -> bool {
             .has_component::<model::components::summons::ServitorOf>(&object_id)
 }
 
-/// A player's character name, or `None` once the object has left the world.
-///
-/// Prefer this whenever the caller can say something useful about a missing
-/// player; reach for [`player_name_or_empty`] only where Java would have
-/// formatted a `null` name into the message anyway.
 pub(crate) fn player_name(world: &World, object_id: i32) -> Option<String> {
     world
         .objects
@@ -243,15 +173,12 @@ pub(crate) fn player_name(world: &World, object_id: i32) -> Option<String> {
         .map(|p| p.name.clone())
 }
 
-/// A player's character name, empty when the object has left the world.
-///
-/// The shape every message-formatting call site wants — `SmParam::Text` and
-/// friends take a `String`, and an absent player formats as blank.
+/// The player's name, or an empty text if the player is not in the world.
 pub(crate) fn player_name_or_empty(world: &World, object_id: i32) -> String {
     player_name(world, object_id).unwrap_or_default()
 }
 
-/// `DecimalFormat("#,###")` — thousands-grouped integer.
+/// Writes a number with commas, for example 1,000,000.
 pub(crate) fn format_amount(value: i64) -> String {
     let digits = value.unsigned_abs().to_string();
     let mut out = String::with_capacity(digits.len() + digits.len() / 3 + 1);
@@ -270,16 +197,12 @@ pub fn player(world: &World, object_id: i32) -> Option<&Player> {
     world.objects.get_component::<Player>(&object_id)
 }
 
-/// `Player.getRace()` — the race decoded from the ordinal the component stores.
-/// `None` for a non-player object; also for an ordinal outside the enum, which
-/// no character-create or load path can produce.
+/// The race of a player, or `None` for anything else.
 pub(crate) fn player_race(world: &World, object_id: i32) -> Option<crate::enums::Race> {
     player(world, object_id).and_then(|p| crate::enums::Race::from_ordinal(p.race))
 }
 
-/// [`player_race`] with the port's established Human fallback, for the callers
-/// that need a race to index a table (`MapRegion::town_respawn`) and have no
-/// meaningful branch for "no race" — Java's `getRace()` cannot fail there.
+/// The player's race, or Human if the player is not in the world.
 pub(crate) fn player_race_or_human(world: &World, object_id: i32) -> crate::enums::Race {
     player_race(world, object_id).unwrap_or(crate::enums::Race::Human)
 }
@@ -291,10 +214,7 @@ pub(crate) fn level_of(world: &World, object_id: i32) -> Option<i32> {
     npc::lvl_of_npc(world, object_id)
 }
 
-/// Send `packet` to every in-game player that can see `from_object_id`,
-/// excluding the broadcaster — Java `Creature.broadcastPacket(packet)` via
-/// The instance (world partition) an object is in (Java
-/// `WorldObject.getInstanceId()`) — 0, the overworld, when uninstanced.
+/// The id of the instance an object is in. 0 is the normal world.
 pub(crate) fn instance_of(world: &World, object_id: i32) -> i32 {
     world
         .objects

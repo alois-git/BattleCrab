@@ -17,9 +17,7 @@ use crate::network::server_packets as sp;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
-/// Apply the boot-loaded `heroes` rows (Java `Hero.init`): the crown from the
-/// `played` rows, the hero counts from all of them, and the crowned heroes'
-/// diaries and fights.
+/// Restores the heroes at boot, with the diaries and fights of the current ones.
 pub(crate) fn apply_heroes_loaded(
     world: &mut World,
     heroes: Vec<HeroRow>,
@@ -70,9 +68,8 @@ pub(crate) fn apply_hero_records_loaded(
     store_hero_records(world, char_id, &diary, &fights);
 }
 
-/// Java `loadDiary` + `loadFights` for one hero, out of rows that may cover
-/// several heroes. `loadFights` keeps the fights that started before the
-/// 1st of the current month.
+/// Restores the diaries and fights of heroes. Only fights from before the first day of this
+/// month are shown.
 fn store_hero_records(
     world: &mut World,
     char_id: i32,
@@ -126,8 +123,7 @@ fn hero_fight(char_id: i32, f: &models::entity::olympiad_fights::Model) -> Optio
     })
 }
 
-/// Java `Hero.setDiaryData` plus, for a hero whose diary is loaded, the
-/// in-memory entry `setRBkilled` / `setCastleTaken` add.
+/// Adds an entry to a hero's diary, in the database and in memory if it is loaded.
 pub(crate) fn add_diary_entry(world: &mut World, char_id: i32, action: i32, param: i32) {
     let time = commons::util::now_millis();
     let _ = world.db.send(DbCommand::SaveHeroDiary {
@@ -145,8 +141,7 @@ pub(crate) fn add_diary_entry(world: &mut World, char_id: i32, action: i32, para
     }
 }
 
-/// `RaidBoss.doDie` / `GrandBoss.doDie`: every noble in the killer's party,
-/// or the killer alone, gets a "was defeated" diary entry for the boss.
+/// A raid boss died. All nobles in the party of the killer get an entry in their diary.
 pub(crate) fn record_raid_kill(world: &mut World, npc_id: i32, killer_oid: i32) {
     let members = crate::game_loop::party::group_or_self(world, killer_oid);
     for member in members {
@@ -160,25 +155,15 @@ pub(crate) fn record_raid_kill(world: &mut World, npc_id: i32, killer_oid: i32) 
     }
 }
 
-/// On enter-world, apply hero status to a crowned character (Java
-/// `Player.setHero(Hero.isHero(objectId))` — crowned **and** claimed, so a
-/// hero who has not visited the monument yet logs in without the status).
+/// Gives a hero the status at login. A hero who has not collected it at the monument yet
+/// does not get it.
 pub(crate) fn on_enter_world(world: &mut World, object_id: i32) {
     if world.olympiad.is_hero(object_id) {
         crate::game_loop::admin::hero::set_hero(world, object_id, true);
     }
 }
 
-/// Java `Hero.claimHero`: the crowned character collects the status — at the
-/// Monument of Heroes, or through a GM's `//givehero`. Marks the crown claimed
-/// (in memory and in `heroes.claimed`), pays the clan its reputation, grants
-/// hero status/skills, plays the hero animation, and logs the deed in the diary.
-///
-/// The caller is responsible for the eligibility gate
-/// ([`OlympiadState::is_unclaimed_hero`]); Java's `claimHero` itself would
-/// happily crown a non-hero, and both of its call sites check first.
-/// A clan of this level or above earns `HeroPoints` when a member claims the
-/// hero status.
+/// A clan needs this level to get the `HeroPoints` when a member becomes a hero.
 const HERO_POINTS_MIN_CLAN_LEVEL: i32 = 5;
 
 pub(crate) fn claim_hero(world: &mut World, object_id: i32) {
@@ -208,16 +193,15 @@ pub(crate) fn claim_hero(world: &mut World, object_id: i32) {
     }
 
     crate::game_loop::admin::hero::set_hero(world, object_id, true);
-    // `broadcastPacket(new SocialAction(objectId, 20016))` — the hero animation.
+    // The animation for a new hero.
     broadcast::broadcast_including_self(
         world,
         object_id,
         &sp::social_action(object_id, HERO_SOCIAL_ACTION),
     );
     crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
-    // `setHeroGained` — the diary's "gained hero" entry — then `loadFights`
-    // and `loadDiary` read the hero's pages back, and the hero's words start
-    // empty again (`HERO_MESSAGE.put(objectId, "")`).
+    // Adds the entry for becoming a hero, then loads the diary and the fights. The hero's
+    // message starts empty.
     let _ = world.db.send(DbCommand::SaveHeroDiary {
         char_id: object_id,
         time: commons::util::now_millis(),
@@ -232,8 +216,7 @@ pub(crate) fn claim_hero(world: &mut World, object_id: i32) {
     }
 }
 
-/// `Hero.shutdown`: save the words of every hero whose pages are loaded
-/// (Java's `HERO_MESSAGE` holds exactly those).
+/// Saves the messages of the heroes at shutdown.
 pub(crate) fn save_hero_messages(world: &World) {
     let messages: Vec<(i32, String)> = world
         .olympiad
@@ -247,14 +230,12 @@ pub(crate) fn save_hero_messages(world: &World) {
     }
 }
 
-/// The classes that crown a hero (CT_0 `Olympiad.HERO_IDS`, Interlude's
-/// 4th classes; the Kamael ids it also lists do not exist here).
+/// The classes that can have a hero.
 const HERO_CLASS_IDS: std::ops::RangeInclusive<i32> = 88..=118;
 
-/// `Olympiad.sortHerosToBe` (`OLYMPIAD_GET_HEROS`): for each hero class, the
-/// noble on exactly that class with at least 9 matches and a win, ordered by
-/// points, wins, then win ratio. When the next noble ties on points, wins and
-/// matches, the class has no hero this round.
+/// Finds the new heroes: for each class the noble with the most points who has at least 9
+/// matches and a win. Wins, then the share of wins decide a tie. If two are still equal,
+/// the class has no hero.
 pub(crate) fn compute_heroes(world: &World) -> Vec<(i32, i32)> {
     let mut heroes = Vec::new();
     for hero_class in HERO_CLASS_IDS {
@@ -295,9 +276,7 @@ pub(crate) fn compute_heroes(world: &World) -> Vec<(i32, i32)> {
     heroes
 }
 
-/// Java `RequestBypassToServer`'s `_diary` / `_match` lookup
-/// (`Hero.getHeroByClass`): the crowned hero of the bypass's `class`, and the
-/// page (`page`, from 1).
+/// Reads the class and the page from a link, and finds the hero of that class.
 fn hero_page_request(world: &World, args: &str) -> Option<(i32, i32, usize)> {
     let class_id = query_param(args, "class")?;
     let page = query_param(args, "page")?.max(1) as usize;
@@ -309,8 +288,6 @@ fn hero_page_request(world: &World, args: &str) -> Option<(i32, i32, usize)> {
     Some((char_id, class_id, page))
 }
 
-/// Java `PlayerInfoTable.getNameById` on a hero: the name read with the
-/// crown, else the character table's.
 fn hero_name(world: &World, char_id: i32) -> String {
     match world.olympiad.hero_info.get(&char_id) {
         Some(info) if !info.name.is_empty() => info.name.clone(),
@@ -348,12 +325,11 @@ fn page_buttons(
     (prev, next)
 }
 
-/// The words a hero typed, as Java puts them in the diary page: tags
-/// stripped, any `<` or `>` left escaped.
+/// The hero's message for the page, without anything that would work as HTML.
 fn sanitize_hero_message(message: &str) -> String {
     let mut out = String::with_capacity(message.len());
     let mut rest = message;
-    // Java `replaceAll("<.*?>", "")`: each `<` up to the nearest `>` goes.
+    // Remove everything from a `<` to the next `>`.
     while let Some(open) = rest.find('<') {
         match rest[open..].find('>') {
             Some(close) => {
@@ -367,10 +343,9 @@ fn sanitize_hero_message(message: &str) -> String {
     out.replace('<', "&lt;").replace('>', "&gt;")
 }
 
-/// Java `Hero.showHeroDiary` (`_diary?class=<classId>&page=<n>`): the
-/// crowned hero's words and notable deeds, newest first, 10 a page. Nothing
-/// for a hero whose pages are not loaded (crowned this round and not
-/// claimed yet).
+/// Shows the diary of a hero, newest entries first and 10 per page. The link is
+/// `_diary?class=<classId>&page=<n>`. Shows nothing if the hero has not collected the title
+/// yet.
 pub(crate) fn show_hero_diary(world: &mut World, client_id: u32, args: &str) {
     const PER_PAGE: usize = 10;
     let Some((char_id, class_id, page)) = hero_page_request(world, args) else {
@@ -429,10 +404,9 @@ pub(crate) fn show_hero_diary(world: &mut World, client_id: u32, args: &str) {
     send_npc_html_unvalidated(world, client_id, &html);
 }
 
-/// Java `Hero.showHeroFights` (`_match?class=<classId>&page=<n>`): the
-/// crowned hero's olympiad fights from before this month, oldest first, 20 a
-/// page, with the win / tie / loss totals. A fight against a character that
-/// no longer exists is left out, of the totals too.
+/// Shows the Olympiad fights of a hero from before this month, oldest first and 20 per
+/// page. The link is `_match?class=<classId>&page=<n>`. Fights against deleted characters
+/// are left out, also in the totals.
 pub(crate) fn show_hero_fights(world: &mut World, client_id: u32, args: &str) {
     use crate::model::olympiad::FightResult;
     const PER_PAGE: usize = 20;
@@ -488,7 +462,6 @@ pub(crate) fn show_hero_fights(world: &mut World, client_id: u32, args: &str) {
             FightResult::Loss => "<font color=\"ff0000\">loss</font>",
             FightResult::Draw => "<font color=\"ffff00\">draw</font>",
         };
-        // Java's unclosed `<font>` after "non-cls" is kept.
         let kind = if fight.classed {
             "<font color=\"FFFF99\">cls</font>"
         } else {
@@ -520,8 +493,8 @@ pub(crate) fn show_hero_fights(world: &mut World, client_id: u32, args: &str) {
     send_npc_html(world, client_id, 0, &html);
 }
 
-/// Format one diary entry's action (Java `showHeroDiary`'s three `ACTION_*`
-/// cases): 1 raid-killed (NPC name), 2 hero-gained, 3 castle-taken (castle name).
+/// The text of a diary entry. The action is 1 for a killed raid boss, 2 for becoming a hero
+/// and 3 for a captured castle. `param` is the id of the boss or the castle.
 fn diary_action_text(world: &World, action: i8, param: i32) -> String {
     match action {
         1 => world
@@ -560,15 +533,13 @@ fn fight_date(millis: i64) -> String {
     format!("{y:04}-{m:02}-{d:02} {hour:02}:{minute:02}")
 }
 
-/// Java `calcFightTime`: a fight's length as `mm:ss`.
+/// The length of a fight as `mm:ss`.
 fn fight_duration(millis: i64) -> String {
     let secs = millis / 1000;
     format!("{:02}:{:02}", (secs % 3600) / 60, secs % 60)
 }
 
-/// Java `ExHeroList` (`Hero.getHeroes`): send the current heroes' roll — name,
-/// class, and (resolved from the live clan registry) clan/ally names + crests +
-/// the times-been-a-hero count.
+/// Sends the list of the current heroes with their clans and how often each was a hero.
 pub(crate) fn send_hero_list(world: &World, client_id: u32) {
     let rows: Vec<sp::HeroListRow> = world
         .olympiad
@@ -641,7 +612,6 @@ mod diary_tests {
         // 2024-01-01 00:00:00 UTC = epoch day 19723.
         let ms = 19723i64 * 86_400_000;
         assert_eq!(diary_date(ms), "2024-01-01 00");
-        // + 13h30m → hour 13, same day.
         assert_eq!(
             diary_date(ms + 13 * 3_600_000 + 30 * 60_000),
             "2024-01-01 13"

@@ -1,7 +1,6 @@
-//! CT_0 `ai/areas/ForgeOfTheGods/Rooney`: Rooney, the Blacksmith of Wind
-//! (quest 617), appears at one of 39 places in the Forge of the Gods. Once he
-//! has seen a player he grumbles every minute and after four minutes moves
-//! on to another place.
+//! Rooney, the Blacksmith of Wind (quest 617), appears at one of 39 places in the Forge of
+//! the Gods. Once he has seen a player, he grumbles every minute and moves to another place
+//! after four minutes.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 

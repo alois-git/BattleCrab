@@ -13,51 +13,33 @@ pub fn distance_2d(world: &World, a: i32, b: i32) -> Option<f64> {
     Some(distance_2d_xy(ax, ay, bx, by))
 }
 
-/// `Util.calculateDistance(…, includeZAxis = true)` — what an NPC's cast-range
-/// gate measures.
+/// The distance with the height, as used for the cast range of NPCs.
 pub fn distance_3d(world: &World, a: i32, b: i32) -> Option<f64> {
     let (ax, ay, az) = position_of(world, a)?;
     let (bx, by, bz) = position_of(world, b)?;
     Some(dist3d_xyz(ax, ay, az, bx, by, bz))
 }
 
-/// `Util.checkIfInRange(range, a, b, includeZAxis = false)` — the flat-range
-/// gate, **inclusive** of `range`.
-///
-/// `false` when either object has left the world, which every caller wants: a
-/// departed object is not in range of anything.
-///
-/// Note the axis: this deliberately ignores z, so a target directly overhead
-/// counts as near. Reach for [`within_3d`] where height matters.
+/// Whether two objects are at most `range` apart, without the height. False if one of them
+/// has left the world. Use [`within_3d`] if the height matters.
 pub fn within_2d(world: &World, a: i32, b: i32, range: f64) -> bool {
     distance_2d(world, a, b).is_some_and(|d| d <= range)
 }
 
-/// `Util.checkIfInRange(range, a, b, includeZAxis = true)` — the [`within_2d`]
-/// counterpart that measures height too, inclusive of `range`.
-///
-/// Callers needing a *strict* `<` keep their own comparison: Java is not
-/// consistent about the boundary, and `death::resurrect` in particular ports
-/// `calculateDistance3D(this) < ALT_PARTY_RANGE`.
+/// Whether two objects are at most `range` apart, with the height. False if one of them has
+/// left the world.
 pub fn within_3d(world: &World, a: i32, b: i32, range: f64) -> bool {
     distance_3d(world, a, b).is_some_and(|d| d <= range)
 }
 
-/// [`within_2d`] measured against a bare point instead of a second object —
-/// the "everyone standing within `range` of this spot" gate that radius sweeps
-/// (admin effects, boss aggro counts, loot distribution) each spelled out by
-/// hand.
-///
-/// `false` when the object has left the world, same as [`within_2d`].
+/// Whether an object is at most `range` from a point, without the height. False if it has
+/// left the world.
 pub fn within_2d_xy(world: &World, oid: i32, x: i32, y: i32, range: f64) -> bool {
     position_of(world, oid).is_some_and(|(ox, oy, _)| distance_2d_xy(ox, oy, x, y) <= range)
 }
 
-/// [`within_3d`] measured against a bare point — the height-aware twin of
-/// [`within_2d_xy`], for the sweeps whose origin is a captured `Position`
-/// rather than a live object.
-///
-/// `false` when the object has left the world, same as [`within_3d`].
+/// Whether an object is at most `range` from a point, with the height. False if it has left
+/// the world.
 pub fn within_3d_xyz(world: &World, oid: i32, x: i32, y: i32, z: i32, range: f64) -> bool {
     position_of(world, oid).is_some_and(|(ox, oy, oz)| dist3d_xyz(ox, oy, oz, x, y, z) <= range)
 }
@@ -70,11 +52,8 @@ pub fn distance_2d_xy(tx: i32, ty: i32, cx: i32, cy: i32) -> f64 {
     (((tx - cx) as f64).powi(2) + ((ty - cy) as f64).powi(2)).sqrt()
 }
 
-/// [`within_3d`] widened by both objects' collision radii before comparing —
-/// Java's `Creature.isInsideRadius3D` as the interaction gates use it
-/// (`MathUtil.calculateDistance` against `range + this.collisionRadius +
-/// target.collisionRadius`). A plain [`within_3d`] under-reaches for fat
-/// NPCs.
+/// Like [`within_3d`], but measured between the edges of the two objects and not their
+/// centres. This matters for large NPCs.
 pub fn within_3d_collision(world: &World, a: i32, b: i32, range: f64) -> bool {
     use crate::model::components::space::Collision;
     let radius = |oid: &i32| {

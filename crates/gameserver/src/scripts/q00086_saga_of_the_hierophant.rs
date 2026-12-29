@@ -1,6 +1,6 @@
-//! Saga of the Hierophant (86) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00086_SagaOfTheHierophant/Q00086_SagaOfTheHierophant.java`: the per-class
-//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
+//! Quest 86: Saga of the Hierophant.
+//!
+//! Only the data. [`SagaQuest`](super::saga::SagaQuest) is the quest itself.
 
 use super::saga::SagaData;
 
@@ -10,8 +10,12 @@ pub fn saga() -> SagaData {
         name: "Q00086_SagaOfTheHierophant",
         description: "Saga of the Hierophant",
         html_dir: "quests/Q00086_SagaOfTheHierophant",
-        npc: [30191, 31626, 31588, 31280, 31591, 31646, 31648, 31652, 31654, 31655, 31659, 31280],
-        items: [7080, 7523, 7081, 7501, 7284, 7315, 7346, 7377, 7408, 7439, 7089, 0],
+        npc: [
+            30191, 31626, 31588, 31280, 31591, 31646, 31648, 31652, 31654, 31655, 31659, 31280,
+        ],
+        items: [
+            7080, 7523, 7081, 7501, 7284, 7315, 7346, 7377, 7408, 7439, 7089, 0,
+        ],
         mob: [27269, 27235, 27275],
         guardian: 27215,
         class_id: 98,

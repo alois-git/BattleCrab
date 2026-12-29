@@ -1,6 +1,5 @@
-//! GM petitions (G31 slice 3): submit → GM accept (the gate) → consultation
-//! chat → end. (CT_0 has no petition feedback: `PetitionVotePacket` is
-//! commented out and there is no `RequestPetitionFeedback`.)
+//! Petitions: a player sends one, a GM accepts it, they chat, and it ends. Interlude has no
+//! feedback about petitions.
 
 use super::*;
 
@@ -70,7 +69,6 @@ fn only_one_pending_petition_per_player() {
 
 #[test]
 fn gm_accept_starts_the_consultation_and_records_the_gm() {
-    // The slice gate: a player files a petition and a GM answers it.
     let (mut world, _tx, _rx, _link) = admin_world();
     let mut p_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let mut gm_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);

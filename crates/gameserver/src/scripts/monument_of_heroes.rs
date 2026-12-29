@@ -1,8 +1,8 @@
-//! `ai/others/MonumentOfHeroes` — CT_0 port. The five Monuments of Heroes,
-//! where a crowned hero claims the status, one Infinity weapon and the Wings
-//! of Destiny Circlet. The monument's main page is its own default page;
-//! its hero list button (`Olympiad 4`) belongs to the Olympiad manager NPC
-//! type, not to this script. Registered only while the Olympiad is enabled.
+//! The five Monuments of Heroes, where a hero claims the status, one Infinity weapon and
+//! the Wings of Destiny Circlet. They are registered only while the Olympiad is enabled.
+//!
+//! The hero list button on their page (`Olympiad 4`) belongs to the Olympiad manager, not
+//! to this script.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -81,10 +81,8 @@ impl QuestScript for MonumentOfHeroes {
         }
         match event {
             "HeroClaim" => Some(claim_page(ctx).into()),
-            // CT_0 claims with no check and relies on `receive_hero.htm` being
-            // the open page, but that page stays valid after the claim, and
-            // every claim adds clan reputation. So the claim re-checks what
-            // offered it.
+            // The page stays valid after the claim, and every claim adds clan reputation.
+            // The claim therefore checks again whether the hero may still make it.
             "HeroReceive" => {
                 let page = claim_page(ctx);
                 if page != RECEIVE_HERO_PAGE {
@@ -97,7 +95,14 @@ impl QuestScript for MonumentOfHeroes {
                 if !is_hero(ctx) {
                     return Some("not_a_hero.htm".into());
                 }
-                Some(if has_a_weapon(ctx) { "already_have_weapon.htm" } else { "weapon_list.htm" }.into())
+                Some(
+                    if has_a_weapon(ctx) {
+                        "already_have_weapon.htm"
+                    } else {
+                        "weapon_list.htm"
+                    }
+                    .into(),
+                )
             }
             "HeroCirclet" => {
                 if !is_hero(ctx) {

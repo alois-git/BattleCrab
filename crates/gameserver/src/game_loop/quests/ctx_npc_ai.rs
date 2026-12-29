@@ -1,14 +1,12 @@
-//! CT_0 NPC AI calls for scripts that steer a monster themselves
-//! (`disableCoreAI`, `broadcastEvent`, `returnHome`, `staysInSpawnLoc`,
-//! `addDamageHate`), first used by `ai/others/TurekOrcs`.
+//! `QuestCtx` helpers for scripts that control a monster themselves: switching off its AI,
+//! calling other NPCs and sending it home.
 
 use super::QuestCtx;
 use crate::model::npc::{AggroList, Npc, NpcAi, NpcIntention};
 
 impl QuestCtx<'_> {
-    /// `npc.disableCoreAI(value)`: while disabled the NPC does not think
-    /// (no aggro scan, no attack) and being hit does not turn it on its
-    /// attacker, but hate still builds.
+    /// While disabled, the NPC does not look for targets, does not attack and does not turn
+    /// on its attacker. Its hate still grows.
     pub fn disable_core_ai(&mut self, npc_oid: i32, disabled: bool) {
         if self.simulated {
             return;
@@ -18,7 +16,6 @@ impl QuestCtx<'_> {
         }
     }
 
-    /// `npc.getAI().getIntention() == Intention.ATTACK`.
     pub fn npc_is_attacking(&self, npc_oid: i32) -> bool {
         self.world
             .objects
@@ -26,8 +23,8 @@ impl QuestCtx<'_> {
             .is_some_and(|ai| ai.intention == NpcIntention::Attack)
     }
 
-    /// `npc.getAI().setIntentionAttack(target)`. The AI takes its target from
-    /// the hate list, so seed it first ([`add_damage_hate`](Self::add_damage_hate)).
+    /// The AI picks its target from the hate list, so call
+    /// [`add_damage_hate`](Self::add_damage_hate) first.
     pub fn set_npc_attack_intention(&mut self, npc_oid: i32) {
         if self.simulated {
             return;
@@ -35,7 +32,6 @@ impl QuestCtx<'_> {
         crate::game_loop::npc::ai::set_attack_intention(self.world, npc_oid);
     }
 
-    /// `npc.asAttackable().addDamageHate(target, damage, hate)`.
     pub fn add_damage_hate(&mut self, npc_oid: i32, target_oid: i32, damage: f64, hate: f64) {
         if self.simulated {
             return;
@@ -47,8 +43,7 @@ impl QuestCtx<'_> {
         }
     }
 
-    /// `npc.asAttackable().returnHome()`: forget everyone and walk back to the
-    /// spawn point.
+    /// The NPC forgets everyone it hates and walks back to its spawn point.
     pub fn return_home(&mut self, npc_oid: i32) {
         if self.simulated {
             return;
@@ -65,8 +60,7 @@ impl QuestCtx<'_> {
         crate::game_loop::npc::ai::set_move_to_intention(self.world, npc_oid, x, y, z);
     }
 
-    /// `npc.staysInSpawnLoc()`: the NPC stands exactly on its spawn point's
-    /// x and y.
+    /// Whether the NPC stands exactly on the x and y of its spawn point.
     pub fn stays_in_spawn_loc(&self, npc_oid: i32) -> bool {
         let Some(npc) = self.world.objects.get_component::<Npc>(&npc_oid) else {
             return false;
@@ -77,7 +71,6 @@ impl QuestCtx<'_> {
             .is_some_and(|p| p.x == npc.spawn_loc.0 && p.y == npc.spawn_loc.1)
     }
 
-    /// `npc.getVariables().hasVariable(key)` for the in-context NPC.
     pub fn has_npc_var(&self, key: &str) -> bool {
         self.world
             .objects
@@ -85,7 +78,6 @@ impl QuestCtx<'_> {
             .is_some_and(|n| n.vars.contains_key(key))
     }
 
-    /// `npc.getVariables().remove(key)` for the in-context NPC.
     pub fn remove_npc_var(&mut self, key: &str) {
         if self.simulated {
             return;
@@ -95,9 +87,9 @@ impl QuestCtx<'_> {
         }
     }
 
-    /// `npc.broadcastEvent(event, radius, reference)` from the in-context NPC:
-    /// the NPCs around it that listen (`event_received_npcs`) get
-    /// `on_event_received`. `reference` 0 is Java's null.
+    /// Sends an event to the NPCs within `radius` that listen for events
+    /// (`event_received_npcs`). They get `on_event_received`. A `reference` of 0 means
+    /// none.
     pub fn broadcast_event(&mut self, event: &str, radius: i32, reference: i32) {
         if self.simulated {
             return;
@@ -105,8 +97,6 @@ impl QuestCtx<'_> {
         super::dispatch::broadcast_event(self.world, self.npc, event, radius, reference);
     }
 
-    /// `npc.getParameters().contains(name)` for the in-context NPC (template
-    /// parameters).
     pub fn npc_has_param(&self, name: &str) -> bool {
         crate::game_loop::npc::npc_template(self.world, self.npc)
             .is_some_and(|t| t.ai_params.contains_key(name))

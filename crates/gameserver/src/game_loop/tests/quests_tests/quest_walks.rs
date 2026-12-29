@@ -18,7 +18,13 @@ impl Walk {
     fn new(quest: &'static str, level: i32, items: &[(i32, &str, bool)], npcs: &[i32]) -> Self {
         let (world, rx, oids) = setup(level, items, npcs);
         let npcs = npcs.iter().copied().zip(oids).collect();
-        Self { world, rx, quest, npcs, page: String::new() }
+        Self {
+            world,
+            rx,
+            quest,
+            npcs,
+            page: String::new(),
+        }
     }
 
     fn talk(&mut self, npc_id: i32) {
@@ -80,7 +86,9 @@ impl Walk {
         const MAX_ACTIONS: usize = 200_000;
         let mut state = seed;
         let mut random_below = move |bound: usize| {
-            state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             (state >> 33) as usize % bound
         };
         for _ in 0..MAX_ACTIONS {
@@ -97,14 +105,22 @@ impl Walk {
             }
             other_action(self);
         }
-        panic!("{} (seed {seed}) is stuck at step {:?}, page: {}", self.quest, self.cond(), self.page);
+        panic!(
+            "{} (seed {seed}) is stuck at step {:?}, page: {}",
+            self.quest,
+            self.cond(),
+            self.page
+        );
     }
 }
 
 const SEEDS: std::ops::Range<u64> = 1..9;
 
 fn complete(world: &mut World, quest: &str) {
-    let quests = world.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
+    let quests = world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap();
     quests.0.entry(quest.to_string()).or_default().state = model::quest::state::COMPLETED;
 }
 
@@ -120,7 +136,7 @@ fn add_party_member(walk: &mut Walk, member: i32, cond: i32) -> Rx {
     rx
 }
 
-// --- Q111 -----------------------------------------------------------------------
+// Q111
 
 const MARQUEZ: i32 = 32113;
 const MUSHIKA: i32 = 32114;
@@ -131,21 +147,37 @@ const KIRIKASHIN: i32 = 32116;
 fn q00111_can_be_finished() {
     let mut items = quest_rows(8768..=8773);
     items.extend([(8763, "Elrokian Trap", false), (8764, "Trap Stone", false)]);
-    let mut walk = Walk::new("Q00111_ElrokianHuntersProof", 75, &items, &[MARQUEZ, MUSHIKA, ASAMAH, KIRIKASHIN]);
+    let mut walk = Walk::new(
+        "Q00111_ElrokianHuntersProof",
+        75,
+        &items,
+        &[MARQUEZ, MUSHIKA, ASAMAH, KIRIKASHIN],
+    );
     walk.visit(MARQUEZ, &["001a", "001b", "002"]);
     walk.talk(MUSHIKA);
     walk.visit(ASAMAH, &["002"]);
     walk.visit(MARQUEZ, &["004", "005", "006", "007", "008", "009"]);
     walk.assert_cond(4);
     kill_with(&mut walk.world, 22201, &[0]);
-    assert_eq!(walk.count(8770), 0, "no trophies before Asamah asks for them");
+    assert_eq!(
+        walk.count(8770),
+        0,
+        "no trophies before Asamah asks for them"
+    );
     for _ in 0..50 {
         kill_with(&mut walk.world, 22197, &[0]);
     }
     walk.assert_cond(5);
-    walk.visit(MARQUEZ, &["011", "012", "013", "014", "015", "016", "017", "018"]);
+    walk.visit(
+        MARQUEZ,
+        &["011", "012", "013", "014", "015", "016", "017", "018"],
+    );
     walk.talk(KIRIKASHIN);
-    assert_eq!(walk.count(8769), 1, "a closed window does not cost the letter");
+    assert_eq!(
+        walk.count(8769),
+        1,
+        "a closed window does not cost the letter"
+    );
     walk.visit(KIRIKASHIN, &["002", "003"]);
     assert_eq!(walk.count(8769), 0);
     walk.visit(KIRIKASHIN, &["005"]);
@@ -163,7 +195,7 @@ fn q00111_can_be_finished() {
     assert_eq!((walk.count(8763), walk.count(8764)), (1, 100));
 }
 
-// --- Q114 -----------------------------------------------------------------------
+// Q114
 
 const YUMI: i32 = 32041;
 const STONES: i32 = 32046;
@@ -191,7 +223,9 @@ fn answer_wendy(walk: &mut Walk, answer: &str) {
     walk.visit(YUMI, &["02", "03", "04", "05", "06", "07"]);
     walk.visit(WENDY, &["02"]);
     walk.visit(WENDY, &["02", "01", "03", "01", answer]);
-    let after_the_answer = ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"];
+    let after_the_answer = [
+        "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20",
+    ];
     walk.visit(YUMI, &after_the_answer[..1]);
     for page in &after_the_answer[1..] {
         walk.click(&format!("{YUMI}-{page}.htm"));
@@ -239,7 +273,10 @@ fn q00114_speaking_up_for_wendy_and_asking_about_the_golem() {
     let mut walk = old_manager();
     answer_wendy(&mut walk, "05");
     walk.visit(WENDY, &["11", "12", "13"]);
-    walk.visit(WENDY, &["15", "16", "15", "17", "15", "18", "19", "15", "20"]);
+    walk.visit(
+        WENDY,
+        &["15", "16", "15", "17", "15", "18", "19", "15", "20"],
+    );
     walk.visit(WENDY, &["21", "22", "23"]);
     fetch_the_starstone(&mut walk);
     find_the_stones(&mut walk);
@@ -271,12 +308,19 @@ fn q00114_threatening_wendy_and_fighting_the_golem() {
     walk.visit(WENDY, &["11a", "12a", "13a", "15a"]);
     let golem = npcs_of(&mut walk.world, GOLEM)[0];
     walk.visit(WENDY, &["15a"]);
-    assert_eq!(npcs_of(&mut walk.world, GOLEM), [golem], "one golem at a time");
+    assert_eq!(
+        npcs_of(&mut walk.world, GOLEM),
+        [golem],
+        "one golem at a time"
+    );
     // Somebody else kills it, so Wendy calls another one.
     npc::npc_do_die(&mut walk.world, golem, NPC_OID);
     walk.assert_cond(10);
     walk.visit(WENDY, &["15a"]);
-    let golem = npcs_of(&mut walk.world, GOLEM).into_iter().find(|&oid| oid != golem).expect("a second golem");
+    let golem = npcs_of(&mut walk.world, GOLEM)
+        .into_iter()
+        .find(|&oid| oid != golem)
+        .expect("a second golem");
     npc::npc_do_die(&mut walk.world, golem, PLAYER);
     walk.assert_cond(11);
     walk.visit(WENDY, &["17a"]);
@@ -323,7 +367,7 @@ fn q00114_has_no_dead_end() {
     }
 }
 
-// --- Q115 -----------------------------------------------------------------------
+// Q115
 
 const RAFFORTY: i32 = 32020;
 const MISA: i32 = 32018;
@@ -334,7 +378,12 @@ const TABLET: i32 = 8081;
 fn other_side_of_truth() -> Walk {
     let mut npcs = vec![RAFFORTY, MISA, KIERRE];
     npcs.extend(SCULPTURES);
-    Walk::new("Q00115_TheOtherSideOfTruth", 53, &quest_rows(8079..=8082), &npcs)
+    Walk::new(
+        "Q00115_TheOtherSideOfTruth",
+        53,
+        &quest_rows(8079..=8082),
+        &npcs,
+    )
 }
 
 fn go_to_the_sculptures(walk: &mut Walk) {
@@ -429,8 +478,16 @@ fn q00115_a_player_stuck_before_the_fix_goes_on() {
 }
 
 fn set_quest_var(world: &mut World, quest: &str, var: &str) {
-    let quests = world.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
-    quests.0.get_mut(quest).unwrap().vars.insert(var.into(), "1".into());
+    let quests = world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap();
+    quests
+        .0
+        .get_mut(quest)
+        .unwrap()
+        .vars
+        .insert(var.into(), "1".into());
 }
 
 #[test]
@@ -440,7 +497,7 @@ fn q00115_has_no_dead_end() {
     }
 }
 
-// --- Q117 -----------------------------------------------------------------------
+// Q117
 
 const ABEY: i32 = 32053;
 const GHOST: i32 = 32054;
@@ -452,7 +509,12 @@ const BANDIT_WARRIOR: i32 = 22023;
 
 fn distant_stars() -> Walk {
     let npcs = [ABEY, GHOST, ANCIENT_GHOST, OBI, HAMMER_BOX];
-    Walk::new("Q00117_TheOceanOfDistantStars", 39, &quest_rows([8488, GREY_STAR]), &npcs)
+    Walk::new(
+        "Q00117_TheOceanOfDistantStars",
+        39,
+        &quest_rows([8488, GREY_STAR]),
+        &npcs,
+    )
 }
 
 #[test]
@@ -473,7 +535,11 @@ fn q00117_can_be_finished_in_a_party() {
     kill_with(&mut walk.world, BANDIT_WARRIOR, &[200_000]);
     walk.assert_cond(8);
     assert_eq!(walk.count(GREY_STAR), 1);
-    assert_eq!(quest_cond(&walk.world, MEMBER, quest), Some(7), "the star and the step go to the same player");
+    assert_eq!(
+        quest_cond(&walk.world, MEMBER, quest),
+        Some(7),
+        "the star and the step go to the same player"
+    );
     walk.visit(OBI, &["06"]);
     walk.visit(ANCIENT_GHOST, &["04"]);
     let exp = player_exp(&walk.world);
@@ -492,7 +558,7 @@ fn q00117_a_player_left_without_the_star_can_still_get_one() {
     walk.assert_cond(8);
 }
 
-// --- Q120 -----------------------------------------------------------------------
+// Q120
 
 const NORTH_DEVICE: i32 = 32042;
 const EAST_DEVICE: i32 = 32043;
@@ -504,7 +570,15 @@ const KEY_OF_ENIGMA: i32 = 8060;
 
 /// With the real items and skills, because the key opens the report by a skill.
 fn last_research() -> Walk {
-    let npcs = [STONES, YUMI, WENDY, NORTH_DEVICE, EAST_DEVICE, WEST_DEVICE, BOOKSHELF];
+    let npcs = [
+        STONES,
+        YUMI,
+        WENDY,
+        NORTH_DEVICE,
+        EAST_DEVICE,
+        WEST_DEVICE,
+        BOOKSHELF,
+    ];
     let mut walk = Walk::new("Q00120_PavelsLastResearch", 50, &[], &npcs);
     walk.world.data.item_data = dist::items_owned();
     walk.world.data.skill_data = dist::skills_owned();
@@ -513,8 +587,15 @@ fn last_research() -> Walk {
 }
 
 fn use_key(walk: &mut Walk) {
-    let inventory = walk.world.objects.get_component::<Inventory>(&PLAYER).unwrap();
-    let Some(key) = inventory.first_of_item(KEY_OF_ENIGMA).map(|item| item.object_id) else {
+    let inventory = walk
+        .world
+        .objects
+        .get_component::<Inventory>(&PLAYER)
+        .unwrap();
+    let Some(key) = inventory
+        .first_of_item(KEY_OF_ENIGMA)
+        .map(|item| item.object_id)
+    else {
         return;
     };
     items::handle_use_item(&mut walk.world, 1, &use_item_body(key));
@@ -534,30 +615,66 @@ fn finish_last_research(walk: &mut Walk) {
     walk.visit(WENDY, &["09", "10"]);
     walk.visit(YUMI, &["08", "09", "10", "11", "12"]);
     walk.visit(WENDY, &["13", "14", "15"]);
-    walk.visit(STONES, &["15", "16", "17", "18", "19", "20", "21", "22", "24", "23", "25"]);
+    walk.visit(
+        STONES,
+        &[
+            "15", "16", "17", "18", "19", "20", "21", "22", "24", "23", "25",
+        ],
+    );
     enter_password(walk, NORTH_DEVICE, ["w1_1", "w1_2", "32042-06.htm"]);
-    walk.visit(NORTH_DEVICE, &["07", "06", "08", "09", "10", "11", "10", "12", "10", "13", "10", "15"]);
+    walk.visit(
+        NORTH_DEVICE,
+        &[
+            "07", "06", "08", "09", "10", "11", "10", "12", "10", "13", "10", "15",
+        ],
+    );
     walk.visit(STONES, &["27", "28", "28a", "28c", "28", "28b", "28", "29"]);
     walk.visit(WENDY, &["17", "18"]);
     walk.visit(BOOKSHELF, &["02"]);
-    assert_eq!((walk.count(LOCKED_REPORT), walk.count(OPENED_REPORT)), (1, 0));
+    assert_eq!(
+        (walk.count(LOCKED_REPORT), walk.count(OPENED_REPORT)),
+        (1, 0)
+    );
     walk.visit(YUMI, &["15", "16"]);
     walk.talk(YUMI);
     assert!(walk.links().is_empty(), "the report must be opened first");
     use_key(walk);
-    assert_eq!((walk.count(LOCKED_REPORT), walk.count(OPENED_REPORT)), (0, 1), "opened with the key");
+    assert_eq!(
+        (walk.count(LOCKED_REPORT), walk.count(OPENED_REPORT)),
+        (0, 1),
+        "opened with the key"
+    );
     walk.visit(YUMI, &["19", "21", "22", "24", "25"]);
     enter_password(walk, EAST_DEVICE, ["w2_1", "w2_2", "32043-06.htm"]);
-    walk.visit(EAST_DEVICE, &["11", "12", "13", "14", "15", "18", "19", "20", "15", "25", "28", "25", "15", "30"]);
+    walk.visit(
+        EAST_DEVICE,
+        &[
+            "11", "12", "13", "14", "15", "18", "19", "20", "15", "25", "28", "25", "15", "30",
+        ],
+    );
     walk.visit(STONES, &["32", "33", "34", "35"]);
     enter_password(walk, WEST_DEVICE, ["w3_1", "w3_2", "32044-06.htm"]);
-    walk.visit(WEST_DEVICE, &["07", "08", "09", "08", "10", "08", "12", "13", "14", "15", "16", "17"]);
+    walk.visit(
+        WEST_DEVICE,
+        &[
+            "07", "08", "09", "08", "10", "08", "12", "13", "14", "15", "16", "17",
+        ],
+    );
     walk.visit(STONES, &["38"]);
-    walk.visit(WENDY, &["22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32"]);
+    walk.visit(
+        WENDY,
+        &[
+            "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32",
+        ],
+    );
     let exp = player_exp(&walk.world);
     walk.visit(YUMI, &["27", "28", "29", "30", "31", "32"]);
     assert!(walk.is_completed());
-    assert_eq!((walk.count(854), walk.count(57)), (1, 0), "the earring only");
+    assert_eq!(
+        (walk.count(854), walk.count(57)),
+        (1, 0),
+        "the earring only"
+    );
     assert_eq!(player_exp(&walk.world), exp);
 }
 
@@ -583,7 +700,7 @@ fn q00120_has_no_dead_end() {
     }
 }
 
-// --- Q126 -----------------------------------------------------------------------
+// Q126
 
 const ULU_KAIMU: i32 = 32119;
 const BALU_KAIMU: i32 = 32120;
@@ -592,8 +709,19 @@ const WARRIORS_GRAVE: i32 = 32122;
 const SHILEN_STATUE: i32 = 32109;
 
 fn name_of_evil_2() -> Walk {
-    let npcs = [ASAMAH, MUSHIKA, ULU_KAIMU, BALU_KAIMU, CHUTA_KAIMU, WARRIORS_GRAVE, SHILEN_STATUE];
-    let items = [(8783, "Bone Powder", true), (729, "Enchant Weapon A", false)];
+    let npcs = [
+        ASAMAH,
+        MUSHIKA,
+        ULU_KAIMU,
+        BALU_KAIMU,
+        CHUTA_KAIMU,
+        WARRIORS_GRAVE,
+        SHILEN_STATUE,
+    ];
+    let items = [
+        (8783, "Bone Powder", true),
+        (729, "Enchant Weapon A", false),
+    ];
     let mut walk = Walk::new("Q00126_TheNameOfEvil2", 77, &items, &npcs);
     complete(&mut walk.world, "Q00125_TheNameOfEvil1");
     walk
@@ -611,11 +739,19 @@ fn sing(walk: &mut Walk, notes: &[&str]) {
 fn finish_name_of_evil_2(does_close_windows: bool) {
     let mut walk = name_of_evil_2();
     walk.visit(ASAMAH, &["05", "06", "07", "08", "09", "10"]);
-    walk.visit(ULU_KAIMU, &["03", "04", "05", "06", "07", "08", "09", "10", "11"]);
-    walk.visit(BALU_KAIMU, &["03", "04", "05", "06", "07", "08", "09", "10", "11"]);
+    walk.visit(
+        ULU_KAIMU,
+        &["03", "04", "05", "06", "07", "08", "09", "10", "11"],
+    );
+    walk.visit(
+        BALU_KAIMU,
+        &["03", "04", "05", "06", "07", "08", "09", "10", "11"],
+    );
     walk.visit(
         CHUTA_KAIMU,
-        &["03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15"],
+        &[
+            "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15",
+        ],
     );
     walk.assert_cond(11);
     if does_close_windows {
@@ -626,28 +762,42 @@ fn finish_name_of_evil_2(does_close_windows: bool) {
         walk.visit(
             WARRIORS_GRAVE,
             &[
-                "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18",
-                "21", "24",
+                "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16",
+                "17", "18", "21", "24",
             ],
         );
     }
     walk.assert_cond(14);
     sing(&mut walk, &["DOOne", "MIOne", "FAOne", "SOLOne", "FA_2One"]);
     walk.assert_cond(15);
-    sing(&mut walk, &["FATwo", "SOLTwo", "TITwo", "SOL_2Two", "FA_2Two"]);
+    sing(
+        &mut walk,
+        &["FATwo", "SOLTwo", "TITwo", "SOL_2Two", "FA_2Two"],
+    );
     walk.assert_cond(16);
-    assert_eq!(quest_var_int(&walk.world, PLAYER, walk.quest, "FA_2"), 0, "the third verse starts without notes");
-    sing(&mut walk, &["SOLTri", "FATri", "MITri", "FA_2Tri", "MI_2Tri"]);
+    assert_eq!(
+        quest_var_int(&walk.world, PLAYER, walk.quest, "FA_2"),
+        0,
+        "the third verse starts without notes"
+    );
+    sing(
+        &mut walk,
+        &["SOLTri", "FATri", "MITri", "FA_2Tri", "MI_2Tri"],
+    );
     walk.assert_cond(17);
     walk.visit(WARRIORS_GRAVE, &["87", "88", "90"]);
     walk.visit(
         SHILEN_STATUE,
-        &["05", "07", "08", "09", "10", "11", "12", "13", "15", "16", "17", "18", "19"],
+        &[
+            "05", "07", "08", "09", "10", "11", "12", "13", "15", "16", "17", "18", "19",
+        ],
     );
     walk.assert_cond(20);
     walk.visit(
         ASAMAH,
-        &["15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "28"],
+        &[
+            "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "28",
+        ],
     );
     walk.visit(MUSHIKA, &["03", "08", "09"]);
     assert!(walk.is_completed());
@@ -671,7 +821,7 @@ fn q00126_has_no_dead_end() {
     }
 }
 
-// --- Q330 -----------------------------------------------------------------------
+// Q330
 
 const JONAS: i32 = 30469;
 const SONIA: i32 = 30062;
@@ -687,7 +837,12 @@ fn q00330_a_mix_of_roots_makes_the_plain_ingredient() {
     const GREEN_MOSS: i32 = 1435;
     const BROWN_MOSS: i32 = 1436;
     const GREEN_BUNDLE: i32 = 1437;
-    let mut walk = Walk::new("Q00330_AdeptOfTaste", 24, &quest_rows(1420..=1451), &[JONAS, SONIA, GLYVKA, JACOB]);
+    let mut walk = Walk::new(
+        "Q00330_AdeptOfTaste",
+        24,
+        &quest_rows(1420..=1451),
+        &[JONAS, SONIA, GLYVKA, JACOB],
+    );
     walk.visit(JONAS, &["03"]);
     walk.talk(SONIA);
     give(&mut walk.world, RED_ROOT, 38);
@@ -697,9 +852,20 @@ fn q00330_a_mix_of_roots_makes_the_plain_ingredient() {
     // 20154: red under 70, white under 77.
     kill_with(&mut walk.world, 20154, &[76]);
     walk.visit(SONIA, &["04"]);
-    assert_eq!(walk.count(RED_ROOT), 38, "the player may look for more white roots");
+    assert_eq!(
+        walk.count(RED_ROOT),
+        38,
+        "the player may look for more white roots"
+    );
     walk.visit(SONIA, &["05"]);
-    assert_eq!((walk.count(RED_SAP), walk.count(WHITE_SAP), walk.count(RED_ROOT)), (1, 0, 0));
+    assert_eq!(
+        (
+            walk.count(RED_SAP),
+            walk.count(WHITE_SAP),
+            walk.count(RED_ROOT)
+        ),
+        (1, 0, 0)
+    );
     walk.talk(GLYVKA);
     give(&mut walk.world, GREEN_MOSS, 15);
     give(&mut walk.world, BROWN_MOSS, 5);
@@ -709,7 +875,12 @@ fn q00330_a_mix_of_roots_makes_the_plain_ingredient() {
 
 #[test]
 fn q00330_forty_white_roots_make_the_special_ingredient() {
-    let mut walk = Walk::new("Q00330_AdeptOfTaste", 24, &quest_rows(1420..=1451), &[JONAS, SONIA]);
+    let mut walk = Walk::new(
+        "Q00330_AdeptOfTaste",
+        24,
+        &quest_rows(1420..=1451),
+        &[JONAS, SONIA],
+    );
     walk.visit(JONAS, &["03"]);
     walk.talk(SONIA);
     give(&mut walk.world, 1423, 40);
@@ -717,7 +888,7 @@ fn q00330_forty_white_roots_make_the_special_ingredient() {
     assert_eq!(walk.count(1425), 1);
 }
 
-// --- Q333 -----------------------------------------------------------------------
+// Q333
 
 const SOPHYA: i32 = 30735;
 const REDFOOT: i32 = 30736;
@@ -728,7 +899,19 @@ const DELU_HEADHUNTER: i32 = 27151;
 const STAKATO_MARQUESS: i32 = 27152;
 
 fn black_lion() -> Walk {
-    let mut items = quest_rows([3675, 3676, 3677, 3848, 3849, DELU_FANG, STAKATO_TALON, 3671, 3672, 3673, 3674]);
+    let mut items = quest_rows([
+        3675,
+        3676,
+        3677,
+        3848,
+        3849,
+        DELU_FANG,
+        STAKATO_TALON,
+        3671,
+        3672,
+        3673,
+        3674,
+    ]);
     items.extend([BLACK_LION_MARK, 3442, 3443, 1061].map(|id| (id, "Item", false)));
     let mut walk = Walk::new("Q00333_HuntOfTheBlackLion", 25, &items, &[SOPHYA, REDFOOT]);
     give(&mut walk.world, BLACK_LION_MARK, 1);
@@ -782,7 +965,13 @@ fn q00333_rare_hunters_come_and_pay_in_bulk() {
 fn q00333_sophya_leaves_a_player_eight_lion_eyes() {
     let mut walk = black_lion();
     walk.visit(SOPHYA, &["04", "05", "08", "12"]);
-    for (eyes, page, eyes_after) in [(3, "20", 4), (4, "25", 5), (7, "25", 8), (8, "50", 8), (9, "50", 8)] {
+    for (eyes, page, eyes_after) in [
+        (3, "20", 4),
+        (4, "25", 5),
+        (7, "25", 8),
+        (8, "50", 8),
+        (9, "50", 8),
+    ] {
         let held = walk.count(3676);
         give(&mut walk.world, 3676, eyes - held);
         give(&mut walk.world, 3675, 10);
@@ -790,7 +979,11 @@ fn q00333_sophya_leaves_a_player_eight_lion_eyes() {
         walk.talk(SOPHYA);
         walk.world.force_rolls([0]);
         walk.click("30735-16.htm");
-        assert_eq!((walk.count(1061) - potions).to_string(), page, "potions with {eyes} eyes");
+        assert_eq!(
+            (walk.count(1061) - potions).to_string(),
+            page,
+            "potions with {eyes} eyes"
+        );
         assert_eq!(walk.count(3676), eyes_after);
     }
 }

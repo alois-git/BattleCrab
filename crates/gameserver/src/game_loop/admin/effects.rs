@@ -1,11 +1,5 @@
-//! `AdminEffects` — the broadcast-driven visual/environment commands
-//! (`//social`, `//effect`, `//earthquake`, `//atmosphere`, `//play_sound`).
-//!
-//! The abnormal-visual-effect subset (`//invis`/`//para`/`//bighead`/…, teams,
-//! `//settargetable`, `//event_trigger`, `//set_displayeffect`)
-//! needs a per-creature AbnormalVisualEffect list / Team / targetable runtime
-//! state this server does not model yet, so those stay deferred (still gated by
-//! `AdminCommands.xml`, reaching the "not implemented" path).
+//! Commands for things that players see or hear: social actions, effects, earthquakes, the
+//! sky, sounds, teams and paralysis.
 
 use crate::game_loop::admin::find_online_player;
 use crate::game_loop::combat::target;
@@ -22,11 +16,8 @@ use crate::network::server_packets::{self, sm_ids};
 use crate::session::ClientSession;
 use crate::world::World;
 
-/// Port of `AdminEffects.performSocial` — broadcast a `SocialAction` on
-/// `target`, gated by the same action-id ranges (NPCs 1..=20, players 2..=18 or
-/// the level-up gesture). Returns whether the gesture was performed;
-/// `NOTHING_HAPPENED` is sent to the GM on the out-of-range rejections exactly
-/// as Java does inside this method.
+/// Plays a social action if its number is allowed for this creature. Returns whether it
+/// did.
 fn perform_social(world: &World, action: i32, target: i32, gm_client_id: u32) -> bool {
     if !is_creature(world, target) {
         return false;
@@ -34,7 +25,6 @@ fn perform_social(world: &World, action: i32, target: i32, gm_client_id: u32) ->
     let is_npc = world
         .objects
         .has_component::<crate::model::npc::Npc>(&target);
-    // (Java also rejects `Chest` NPCs outright; no Chest type exists here.)
     if is_npc && !(1..=3).contains(&action) {
         send_sm_bare_to_client(world, gm_client_id, sm_ids::NOTHING_HAPPENED);
         return false;
@@ -49,8 +39,8 @@ fn perform_social(world: &World, action: i32, target: i32, gm_client_id: u32) ->
     true
 }
 
-/// `AdminEffects`' `//social <id> [player_name|radius]` — play a social gesture
-/// on the target/self, a named player, or every creature within a radius.
+/// `//social <id> [player_name|radius]`: plays a social action for the target, a named
+/// player or everyone in the radius.
 pub(super) fn admin_social(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     match args.len() {
         2 => {
@@ -107,9 +97,7 @@ pub(super) fn admin_social(world: &mut World, client_id: u32, object_id: i32, ar
     }
 }
 
-/// Every creature (player or NPC) within `radius` of `center`, excluding
-/// `exclude` — Java `World.forEachVisibleObjectInRange(activeChar, …)`, which
-/// omits the reference object itself.
+/// Every player and NPC around the point, without `exclude`.
 fn creatures_in_range(world: &World, center: &Position, radius: i32, exclude: i32) -> Vec<i32> {
     let r = radius as f64;
     let mut out = Vec::new();
@@ -141,9 +129,8 @@ fn creatures_in_range(world: &World, center: &Position, radius: i32, exclude: i3
     out
 }
 
-/// `AdminEffects`' `//effect` / `//npc_use_skill <skill> [level [hittime]]` —
-/// broadcast a `MagicSkillUse` so the targeted creature (or the GM if none)
-/// plays the skill's animation toward the GM. Purely cosmetic (no effects run).
+/// `//effect` and `//npc_use_skill <skill> [level [hittime]]`: the target plays the
+/// animation of a skill towards the GM. The skill has no effect.
 pub(super) fn admin_effect(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(skill_id) = nth_arg::<i32>(args, 0) else {
         send_message(
@@ -155,7 +142,7 @@ pub(super) fn admin_effect(world: &mut World, client_id: u32, object_id: i32, ar
     };
     let level = nth_arg::<i32>(args, 1).unwrap_or(1);
     let hit_time = nth_arg::<i32>(args, 2).unwrap_or(1);
-    // Java: obj = target, or self if none; must be a creature.
+    // Without a target the GM does it.
     let source = target::current(world, object_id).unwrap_or(object_id);
     if !is_creature(world, source) {
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
@@ -183,8 +170,7 @@ pub(super) fn admin_effect(world: &mut World, client_id: u32, object_id: i32, ar
     );
 }
 
-/// `AdminEffects`' `//earthquake <intensity> <duration>` — a localised
-/// screen-shake centred on the GM, broadcast to the surrounding regions.
+/// `//earthquake <intensity> <duration>`: shakes the screen of everyone nearby.
 pub(super) fn admin_earthquake(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let (Some(intensity), Some(duration)) = (nth_arg::<i32>(args, 0), nth_arg::<i32>(args, 1))
     else {
@@ -202,10 +188,8 @@ pub(super) fn admin_earthquake(world: &mut World, client_id: u32, object_id: i32
     broadcast::broadcast_including_self(world, object_id, &packet);
 }
 
-/// `AdminEffects`' `//atmosphere <type> <state> <duration>` — port of
-/// `adminAtmosphere`: only `sky day|night|red` is a real packet; the
-/// `signsky` form is a no-op in Java too. Broadcast to *all* online players
-/// (`Broadcast.toAllOnlinePlayers`), not just the surrounding regions.
+/// `//atmosphere <type> <state> <duration>`: changes the sky for all players online. Only
+/// `sky day|night|red` does something, `signsky` does not.
 pub(super) fn admin_atmosphere(world: &mut World, client_id: u32, args: &[&str]) {
     let usage = "Usage: //atmosphere <signsky dawn|dusk>|<sky day|night|red> <duration>";
     let (Some(&kind), Some(&state)) = (args.first(), args.get(1)) else {
@@ -234,8 +218,7 @@ pub(super) fn admin_atmosphere(world: &mut World, client_id: u32, args: &[&str])
     world.broadcast_to_all_online(&packet);
 }
 
-/// `AdminEffects`' `//play_sound <name>` — play a client sound for the GM and
-/// everyone who can see them.
+/// `//play_sound <name>`: plays a sound for everyone nearby.
 pub(super) fn admin_play_sound(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(&sound) = args.first() else {
         send_message(world, client_id, "Usage: //play_sound <soundname>");
@@ -246,16 +229,8 @@ pub(super) fn admin_play_sound(world: &mut World, client_id: u32, object_id: i32
     send_message(world, client_id, &format!("Playing {sound}."));
 }
 
-// ---------------------------------------------------------------------------
-// AdminEffects' G19 tail (PLAN: close the milestone's unblock list): teams,
-// targetable, GM paralysis, big head, cinematics, event triggers, NPC display
-// state. Java: handlers/admincommandhandlers/AdminEffects.java.
-// ---------------------------------------------------------------------------
-
-/// `//setteam <none|blue|red>` (current target) and `//setteam_close <team>
-/// [radius=400]` (players around the GM). Java's single-target form takes any
-/// `Creature`, so an **NPC** target gets the aura too (`NpcInfo`'s `TEAM`
-/// block); the `_close` sweep is players-only, as it is in Java.
+/// `//setteam <none|blue|red>` for the target, which can be an NPC, and `//setteam_close
+/// <team> [radius=400]` for all players around the GM.
 pub(super) fn admin_setteam(
     world: &mut World,
     client_id: u32,
@@ -293,20 +268,18 @@ pub(super) fn admin_setteam(
         {
             n.team = team;
             set += 1;
-            // The aura rides `NpcInfo`, so the whole packet is re-sent.
+            // The color is part of `NpcInfo`.
             npc::introduce_npc(world, target);
         }
     }
     send_message(world, client_id, &format!("Team set on {set} target(s)."));
 }
 
-/// `//clearteams` — every visible player back to NONE.
+/// `//clearteams`: takes the team color away from all players nearby.
 pub(super) fn admin_clearteams(world: &mut World, client_id: u32, object_id: i32) {
     let Some(origin) = maybe_position(world, object_id) else {
         return;
     };
-    // "Visible" ≈ the same broadcast radius the packet fan-out uses; a large
-    // sweep is fine for a GM tool.
     let targets = players_in_radius(world, &origin, 10_000.0);
     for target in targets {
         if let Some(p) = world.objects.get_component_mut::<Player>(&target)
@@ -326,8 +299,7 @@ fn players_in_radius(world: &World, origin: &Position, radius: f64) -> Vec<i32> 
         .collect()
 }
 
-/// `//settargetable` — toggle whether the GM can be selected (Java toggles
-/// `activeChar` itself, not the target).
+/// `//settargetable`: decides whether others can select the GM.
 pub(super) fn admin_settargetable(world: &mut World, client_id: u32, object_id: i32) {
     let mut flags = world
         .objects
@@ -348,9 +320,8 @@ pub(super) fn admin_settargetable(world: &mut World, client_id: u32, object_id: 
     );
 }
 
-/// `//para [type]` / `//unpara [type]` on the current target, and the `_all`
-/// variants over nearby players. Type 1 draws PARALYZE, anything else
-/// FLESH_STONE (Java's split); the block itself is `AdminFlags.paralyzed`.
+/// `//para [type]` and `//unpara [type]` for the target, and the `_all` forms for the
+/// players nearby. Type 1 looks like paralysis, every other one like petrification.
 pub(super) fn admin_para(
     world: &mut World,
     client_id: u32,
@@ -382,10 +353,7 @@ pub(super) fn admin_para(
         flags.paralyzed = on;
         world.objects.add_components(target, flags);
         set_admin_visual(world, *target, ave, on);
-        // Java's `startAbnormalVisualEffect`/`stopAbnormalVisualEffect` end in
-        // `updateAbnormalVisualEffects()`, which sends the owner their own
-        // `ExUserInfoAbnormalVisualEffect` on top of the `CharInfo` broadcast.
-        // A `UserInfo` alone left the paralysis with no visual (GitHub #10).
+        // The player must also see it on their own character.
         super::flags::push_admin_visuals(world, *target);
     }
     send_message(
@@ -399,7 +367,7 @@ pub(super) fn admin_para(
     );
 }
 
-/// `//bighead` / `//shrinkhead` — the BIG_HEAD abnormal visual on the target.
+/// `//bighead` and `//shrinkhead`: gives the target a big head or takes it away.
 pub(super) fn admin_bighead(world: &mut World, client_id: u32, object_id: i32, on: bool) {
     let ave = crate::model::skill::abnormal::abnormal_visual_index("BIG_HEAD").expect("known AVE");
     let target = target::current(world, object_id).unwrap_or(object_id);
@@ -412,7 +380,7 @@ pub(super) fn admin_bighead(world: &mut World, client_id: u32, object_id: i32, o
     );
 }
 
-/// Pin/unpin one GM abnormal visual (the `//ave_abnormal` storage).
+/// Switches one visual effect of `//ave_abnormal` on or off.
 fn set_admin_visual(world: &mut World, target: i32, ave: i16, on: bool) {
     use crate::model::components::player::AdminVisuals;
     match world.objects.get_component_mut::<AdminVisuals>(&target) {
@@ -434,8 +402,8 @@ fn set_admin_visual(world: &mut World, target: i32, ave: i16, on: bool) {
     }
 }
 
-/// `//event_trigger <id> [true|false]` — toggle a client emitter for everyone
-/// nearby (Java fans out to visible players plus the GM).
+/// `//event_trigger <id> [true|false]`: switches an effect of the map on or off for
+/// everyone nearby.
 pub(super) fn admin_event_trigger(
     world: &mut World,
     client_id: u32,
@@ -453,10 +421,8 @@ pub(super) fn admin_event_trigger(
     broadcast::broadcast_including_self(world, object_id, &pkt);
 }
 
-/// `//set_displayeffect <state>` — an NPC target's display-effect state. Java
-/// stores it on the NPC (`setDisplayEffect`) *and* broadcasts
-/// `ExChangeNpcState`, so the change reaches everyone watching now **and**
-/// anyone who walks up later (`NpcInfo`'s `DISPLAY_EFFECT` block).
+/// `//set_displayeffect <state>`: changes how the selected NPC looks. It is stored, so that
+/// players who come later see it too.
 pub(super) fn admin_set_displayeffect(
     world: &mut World,
     client_id: u32,

@@ -1,6 +1,5 @@
-//! The item classification enums — Java's `ItemType` hierarchy
-//! (`ArmorType`/`WeaponType`/`EtcItemType`), the crystal grade, and the
-//! `handler`/`<action>` tags that decide what using the item does.
+//! The kinds of items: armor, weapon and other types, the grade, and what using an item
+//! does.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum ItemKind {
@@ -12,11 +11,7 @@ pub enum ItemKind {
     Etc,
 }
 
-/// Port of `model/item/type/ArmorType`, scoped to the armor kinds the
-/// armor-conditioned passive skills (`ConditionUsingItemType`) test against.
-/// `<set name="armor_type" val="..."/>`; absent → `None`. `mask_bit` gives each
-/// type its own bit so a `ConditionUsingItemType` mask (the OR of an effect's
-/// `<armorType>` list) can be intersected against the worn chest/legs.
+/// The type of an armor (`armor_type`). Some passive skills only work with certain types.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum ArmorType {
     #[default]
@@ -29,8 +24,7 @@ pub enum ArmorType {
 }
 
 impl ArmorType {
-    /// The single-type mask bit (Java `ArmorType.mask()`, reduced to a `u8`
-    /// since only these six kinds are ever masked here).
+    /// One bit per type, so that a condition can list several.
     pub const fn mask_bit(self) -> u8 {
         match self {
             ArmorType::None => 1,
@@ -42,8 +36,7 @@ impl ArmorType {
         }
     }
 
-    /// `<set name="armor_type"/>` / `<armorType><item>..</item>` value → variant
-    /// (Java `set.getEnum("armor_type", ArmorType.class, NONE)`). Unknown → `None`.
+    /// Reads the type from its name. Unknown names give `None`.
     pub fn from_name(name: &str) -> Self {
         match name.to_ascii_uppercase().as_str() {
             "LIGHT" => ArmorType::Light,
@@ -56,15 +49,12 @@ impl ArmorType {
     }
 }
 
-/// `<set name="weapon_type" val="..."/>` — the weapon's kind (Java
-/// `WeaponType`). `mask_bit` gives each kind its own bit so a skill effect's
-/// `<weaponType>` list (an OR of these bits) can be intersected against the
-/// currently equipped weapon — the weapon-gated counterpart of [`ArmorType`],
-/// e.g. Weapon Mastery 249's `-30% MagicalAttackSpeed` for BOW/POLE only.
+/// The type of a weapon (`weapon_type`). Some skill effects only work with certain weapons,
+/// such as Weapon Mastery (249), which slows casting with a bow or a pole.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum WeaponType {
-    /// No weapon / not a real combat type (fists count as unarmed, `Etc`, …) —
-    /// never matches a `<weaponType>` condition (bit 0).
+    /// No weapon, or a kind that no `<weaponType>` condition means. Bare hands count as
+    /// this.
     #[default]
     None,
     Sword,
@@ -108,8 +98,7 @@ impl WeaponType {
         }
     }
 
-    /// `<set name="weapon_type"/>` / `<weaponType><item>..</item>` value →
-    /// variant (Java `WeaponType.valueOf`). Unknown/`ETC` → `None`.
+    /// Reads the type from its name. Unknown names give `None`.
     pub fn from_name(name: &str) -> Self {
         match name.to_ascii_uppercase().as_str() {
             "SWORD" => WeaponType::Sword,
@@ -132,11 +121,8 @@ impl WeaponType {
     }
 }
 
-/// Port of `model/item/type/CrystalType` — an item's grade. `level()` returns
-/// the same ordinal Java's `CrystalType(int level, ...)` uses, which is what
-/// the expertise/grade-penalty check compares against `Player.getExpertiseLevel`
-/// (`Inventory`/`Player.refreshExpertisePenalty`). Parsed from
-/// `<set name="crystal_type" val="D"/>`; absent → `None` (level 0, no penalty).
+/// The grade of an item (`crystal_type`). `level()` is compared with the character's
+/// expertise to find the grade penalty.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
@@ -158,9 +144,8 @@ pub enum CrystalType {
 }
 
 impl CrystalType {
-    /// `ItemTemplate.getCrystalTypePlus`: collapses the split top grades
-    /// (S80/S84→S, R95/R99→R) so a shot matches any weapon of the same base
-    /// grade. Identity for every grade Interlude actually uses (≤ S).
+    /// Counts S80 and S84 as S, and R95 and R99 as R, so that shots fit all weapons of a
+    /// grade. Nothing changes up to grade S.
     pub fn plus(self) -> CrystalType {
         match self {
             CrystalType::S80 | CrystalType::S84 => CrystalType::S,
@@ -169,7 +154,7 @@ impl CrystalType {
         }
     }
 
-    /// Java `CrystalType.getLevel()` (the first enum-constructor arg).
+    /// The number of the grade: 0 for none, 1 for D, up to 5 for S.
     pub fn level(self) -> i32 {
         match self {
             CrystalType::None => 0,
@@ -187,8 +172,7 @@ impl CrystalType {
         }
     }
 
-    /// CT_0 `CrystalType.getCrystalEnchantBonusArmor()`: the crystals each
-    /// enchant level adds to an armour or accessory's `Item.getCrystalCount()`.
+    /// The crystals that each enchant level adds to an armor or accessory.
     pub fn crystal_enchant_bonus_armor(self) -> i32 {
         match self {
             CrystalType::D => 11,
@@ -200,9 +184,7 @@ impl CrystalType {
         }
     }
 
-    /// CT_0 `CrystalType.getCrystalEnchantBonusWeapon()` — the crystals each
-    /// enchant level adds to a weapon's `Item.getCrystalCount()`. Zero above S,
-    /// grades CT_0 does not have.
+    /// The crystals that each enchant level adds to a weapon. 0 above grade S.
     pub fn crystal_enchant_bonus_weapon(self) -> i32 {
         match self {
             CrystalType::D => 90,
@@ -214,9 +196,8 @@ impl CrystalType {
         }
     }
 
-    /// `CrystalType.getCrystalItemId()` — the crystal item the grade yields on
-    /// crystallization (`Crystal (D-grade)` 1458 … `S-grade` 1462). `None` for
-    /// un-crystallizable grades (NONE and R+, which the ported set doesn't use).
+    /// The crystal item that breaking an item of this grade gives, from 1458 (D) to 1462
+    /// (S). `None` if there is none.
     pub fn crystal_item_id(self) -> Option<i32> {
         Some(match self {
             CrystalType::D => 1458,
@@ -228,20 +209,14 @@ impl CrystalType {
         })
     }
 
-    /// The minimum `CRYSTALLIZE` (skill 248) level needed to crystallize this
-    /// grade (Java's `RequestCrystallizeItem` per-grade gate): D→1 … S→5.
+    /// The level of the skill Crystallize (248) needed to break an item of this grade: 1
+    /// for D up to 5 for S.
     pub fn required_crystallize_level(self) -> i32 {
         self.plus().level().min(5)
     }
 
-    /// `<set name="crystal_type" val="..."/>` → variant (Java
-    /// `CrystalType.valueOf(name.toUpperCase())`). Unknown/absent → `None`.
-    /// `Enum.valueOf(CrystalType.class, …)` for `Player.ini`'s
-    /// `MaxEquipableItemGrade`. Separate from [`Self::from_name`] because that
-    /// one reads a datapack attribute and answers `None` for anything it does
-    /// not know; an unreadable *config* value must not silently become "no
-    /// grade", which would filter the entire shop catalogue away. Java throws
-    /// here, so the port keeps the permissive end of the enum and says so.
+    /// Reads the setting `MaxEquipableItemGrade`. Unlike in [`Self::from_name`], an unknown
+    /// name gives the highest grade, because "no grade" would empty all shops.
     pub fn from_config_name(name: &str) -> Self {
         match name.trim().to_ascii_uppercase().as_str() {
             "NONE" => CrystalType::None,
@@ -283,93 +258,62 @@ impl CrystalType {
     }
 }
 
-/// `<set name="handler">` (Java `EtcItem._handlerName`, dispatched at use time
-/// through `ItemHandler.getInstance().getHandler(name)`). Rust resolves the
-/// name to a typed variant once at load time instead of a runtime string
-/// registry — mirrors `SkillEffect`'s `name="..."` → enum pattern. Add new
-/// variants here (and a match arm in `game_loop::items::use_etc_item`) as
-/// more handlers get ported; unrecognized/absent names fall back to `None`
-/// and the item is consumed as a no-op, same as Java's "Unmanaged Item
-/// handler" branch.
+/// What using the item does (`handler`). `game_loop::items::use_etc_item` has the code for
+/// each. Using an item with an unknown handler does nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum ItemHandler {
     #[default]
     None,
     ExtractableItems,
-    /// `ItemSkills`/`ItemSkillsTemplate` — casts the item's `<skills>` list
-    /// (potions, buff scrolls, …) via `ItemTemplate::item_skills`. Both Java
-    /// classes collapse to one variant: the only difference between them is
-    /// an Olympiad-mode guard, and there's no Olympiad here.
+    /// Casts the skills of the item, such as a potion or a scroll.
     ItemSkills,
-    /// `handlers/itemhandlers/Seed` — sow a manor seed on a monster: flags the
-    /// mob with the seed, then casts the item's `<skills>` (the Sow skill).
+    /// Sows a manor seed on a monster.
     Seed,
-    /// `handlers/itemhandlers/SoulShots` — charges the physical-attack shot on
-    /// the equipped weapon (`ShotType::SOULSHOTS`).
+    /// Charges the weapon for normal attacks.
     SoulShots,
-    /// `handlers/itemhandlers/SpiritShot` — charges the magic-attack shot
-    /// (`ShotType::SPIRITSHOTS`).
+    /// Charges the weapon for magic. The damage is doubled.
     SpiritShot,
-    /// `handlers/itemhandlers/BlessedSpiritShot` — the blessed magic shot
-    /// (`ShotType::BLESSED_SPIRITSHOTS`, ×4 magic bonus vs. ×2).
+    /// Charges the weapon for magic. The damage is four times as high.
     BlessedSpiritShot,
-    /// `handlers/itemhandlers/EnchantScrolls` — opens the enchant window for an
-    /// enchant scroll (adds an `EnchantRequest` + `ChooseInventoryItem`).
+    /// Opens the enchant window for the scroll.
     EnchantScrolls,
-    /// `handlers/itemhandlers/Recipes` — registers the recipe the item teaches
-    /// into the player's dwarven/common recipe book (G15.7).
+    /// Adds the recipe to the player's recipe book.
     Recipes,
-    /// `handlers/itemhandlers/BeastSoulShot` / `BeastSpiritShot` — a **pet's**
-    /// shots, used by hand or by `Summon.rechargeShots` when the summon swings
-    /// or casts (`servitor::use_beast_shot`).
+    /// The shots of a pet or servitor, used by hand or automatically when it attacks or
+    /// casts (`servitor::use_beast_shot`).
     BeastSoulShot,
     BeastSpiritShot,
-    /// `handlers/itemhandlers/FishShots` — a fishing shot (Corroded Fishing
-    /// Shot). Charged during a cast (`rechargeShots(fish=true)`), it doubles the
-    /// fishing win chance (`ShotType::FISH_SOULSHOTS`).
+    /// Charges the fishing rod during fishing, which makes catching the fish more likely.
     FishShots,
-    /// `handlers/itemhandlers/SummonItems` — **every pet collar on this dist**,
-    /// the Wolf Collar included. `extends ItemSkillsTemplate`: it adds the
-    /// summon guards, parks the item as Java's `PetItemHolder`, then casts the
-    /// item's own skills like any other. Until this variant existed the name
-    /// fell through to [`ItemHandler::None`] and a collar was eaten in silence,
-    /// which left the whole pet system with no way in from the client.
+    /// A pet collar. Checks that a pet may be summoned, remembers the item, then casts its
+    /// skills.
     SummonItems,
     CharmOfCourage,
-    /// `handlers/itemhandlers/Book` — a readable book: opens
-    /// `data/html/help/<itemId>.htm` in a dialog. Not consumed.
+    /// Opens a book (`data/html/help/<itemId>.htm`). It is not used up.
     Book,
-    /// `handlers/itemhandlers/RollingDice` — the party dice (4625–4628).
+    /// Rolls a die (4625 to 4628).
     RollingDice,
-    /// `handlers/itemhandlers/MercTicket` — a mercenary posting ticket. 499
-    /// ship across the nine castles; using one inside your own castle's grounds
-    /// asks for confirmation and then posts a defender at that exact spot.
+    /// Posts a mercenary. The player must stand in the grounds of their own castle and is
+    /// asked first. The mercenary then guards exactly this place.
     MercTicket,
-    /// `handlers/itemhandlers/PetFood` — food used from the **owner's** bag.
-    /// The pet eating out of its *own* inventory is a different packet
-    /// (`RequestPetUseItem`, already ported); this arm is Java's other branch,
-    /// where a mounted rider feeds the mount they are sitting on.
+    /// Food from the player's own inventory, for the animal they are riding. A pet that
+    /// eats from its own inventory uses `RequestPetUseItem`.
     PetFood,
-    /// `handlers/itemhandlers/SevenSignsRecord` — the Record of Seven Signs
-    /// (5707): opens the Seven Signs record window.
+    /// Opens the record of the Seven Signs (5707).
     SevenSignsRecord,
-    /// `handlers/itemhandlers/Harvester` (5125): takes the crop from the corpse
-    /// of a monster that was sown.
+    /// Harvests the crop from the corpse of a sown monster (5125).
     Harvester,
-    /// `handlers/itemhandlers/BeastSpice`: Golden Spice (6643) and Crystal
-    /// Spice (6644), the food of the beasts on the Beast Farm.
+    /// Feeds a beast of the Beast Farm with Golden Spice (6643) or Crystal Spice (6644).
     BeastSpice,
 }
 
 impl ItemHandler {
-    /// Whether this handler charges a physical (soulshot) shot — the
-    /// `rechargeShots(physical=…)` category (Java `ActionType.SOULSHOT`).
+    /// Whether the item is a soulshot.
     pub fn is_soulshot(self) -> bool {
         matches!(self, ItemHandler::SoulShots | ItemHandler::BeastSoulShot)
     }
 
-    /// Whether this handler charges a magic (spirit/blessed) shot — the
-    /// `rechargeShots(magic=…)` category (Java `ActionType.SPIRITSHOT`).
+    /// Whether the item is a spiritshot, blessed or not.
     pub fn is_spiritshot(self) -> bool {
         matches!(
             self,
@@ -377,26 +321,21 @@ impl ItemHandler {
         )
     }
 
-    /// Whether this handler charges a fishing shot — the
-    /// `rechargeShots(fish=…)` category (Java `ActionType.FISHINGSHOT`).
+    /// Whether the item is a fishing shot.
     pub fn is_fishshot(self) -> bool {
         matches!(self, ItemHandler::FishShots)
     }
 }
 
-/// `<set name="default_action">` (Java `ActionType`), narrowed to the three
-/// values the item handlers branch on. Everything else — `EQUIP`, `PEEL`,
-/// `RECIPE`, … — collapses to [`ActionType::Other`].
+/// The item's `default_action`, as far as something depends on it. Everything else is
+/// [`ActionType::Other`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum ActionType {
     #[default]
     Other,
     Capsule,
     SkillReduce,
-    /// Beast Soulshot / Beast Spiritshot — a **summon's** shots, charged from
-    /// the owner's inventory before the summon swings (Java
-    /// `Summon.rechargeShots`). Distinct from the player's own shots, which
-    /// carry no `default_action` of this kind.
+    /// Shots of a pet or servitor, taken from the owner's inventory before it attacks.
     SummonSoulshot,
     SummonSpiritshot,
 }
@@ -413,37 +352,33 @@ impl ActionType {
     }
 }
 
-/// `<set name="etcitem_type">` (CT_0 `EtcItemType`), narrowed to the kinds
-/// something branches on: the enchant-scroll kinds
-/// (`AbstractEnchantItem.ENCHANT_TYPES` + `EnchantScroll`'s type flags), the
-/// ammunition and bait kinds, and the quest-reward multiplier kinds. Every
-/// other value collapses to [`EtcItemType::Other`].
+/// The item's `etcitem_type`, as far as something depends on it: enchant scrolls,
+/// ammunition, bait, and the types with their own quest reward rate. Everything else is
+/// [`EtcItemType::Other`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum EtcItemType {
     #[default]
     Other,
-    /// `ARROW` / `BOLT` — bow and crossbow ammunition. Matched to the weapon by
-    /// crystal grade (`findArrowForBow`) and auto-equipped into the left hand.
+    /// Arrows and bolts. They must have the grade of the weapon and are put into the left
+    /// hand automatically.
     Arrow,
     Bolt,
-    /// `LURE` — fishing bait, hooked in the left hand under a fishing rod.
+    /// Bait for fishing, held in the left hand with a fishing rod.
     Lure,
-    /// `CASTLE_GUARD` — the mercenary posting tickets. The only thing that
-    /// reads it is `Product.getPrice`'s `RateSiegeGuardsPrice` multiply.
+    /// A ticket for posting a mercenary. Its price is multiplied by `RateSiegeGuardsPrice`.
     CastleGuard,
     ScrlEnchantWp,
     ScrlEnchantAm,
     BlessScrlEnchantWp,
     BlessScrlEnchantAm,
-    /// `SCRL_INC_ENCHANT_PROP_*` — in `ENCHANT_TYPES`, but CT_0 ships no item
-    /// of this kind.
+    /// No item has this type.
     ScrlIncEnchantPropWp,
     ScrlIncEnchantPropAm,
-    /// `ANCIENT_CRYSTAL_ENCHANT_*` — a safe scroll (no CT_0 item uses it).
+    /// A safe enchant scroll. No item has this type.
     AncientCrystalEnchantWp,
     AncientCrystalEnchantAm,
-    /// `POTION` / `SCROLL` / `RECIPE` / `MATERIAL` — read only by quest
-    /// `rewardItems`' per-type multipliers (`UseQuestRewardMultipliers`).
+    /// These kinds only matter for the rates of quest rewards
+    /// (`UseQuestRewardMultipliers`).
     Potion,
     Scroll,
     Recipe,
@@ -473,8 +408,7 @@ impl EtcItemType {
         }
     }
 
-    /// `AbstractEnchantItem.ENCHANT_TYPES`: the kinds an `EnchantItemData.xml`
-    /// row may name.
+    /// The kinds that a row of `EnchantItemData.xml` can name.
     pub fn is_enchant_scroll(self) -> bool {
         matches!(
             self,
@@ -489,7 +423,7 @@ impl EtcItemType {
         )
     }
 
-    /// `EnchantScroll._isWeapon` (CT_0 leaves `SCRL_INC_ENCHANT_PROP_WP` out).
+    /// Whether the scroll is for weapons.
     pub fn is_enchant_weapon(self) -> bool {
         matches!(
             self,
@@ -499,8 +433,7 @@ impl EtcItemType {
         )
     }
 
-    /// `EnchantScroll._isBlessed` — the item survives a failure, its enchant
-    /// resets to 0.
+    /// If the enchant fails, the item is kept but goes back to +0.
     pub fn is_blessed(self) -> bool {
         matches!(
             self,
@@ -508,7 +441,7 @@ impl EtcItemType {
         )
     }
 
-    /// `EnchantScroll._isSafe` — the enchant level is kept on a failure.
+    /// If the enchant fails, the item keeps its enchant level.
     pub fn is_safe(self) -> bool {
         matches!(
             self,

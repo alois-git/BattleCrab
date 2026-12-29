@@ -1,22 +1,8 @@
-//! `AdminPForge` — the packet forge: a GM hand-assembles a server→client
-//! packet from an opcode triple and a typed operand list, and sends it to
-//! themselves or broadcasts it.
+//! The packet forge: a GM builds a server packet by hand and sends it, to see how the
+//! client reacts.
 //!
-//! It exists to test a client's reaction to a packet the server would not
-//! normally produce, so its whole point is to emit bytes no other code path
-//! can. That makes it the one admin tool with no game behaviour to match —
-//! only a wire format.
-//!
-//! Three commands: `//forge` opens `pforge/main.htm`; `//forge_values` builds
-//! the per-operand editor page from a format string; `//forge_send` assembles
-//! and dispatches.
-//!
-//! **`cs` (client→server) refuses, exactly as Java does.** Java's branch is
-//! `throw new UnsupportedOperationException("Not implemented yet!")` with the
-//! real body commented out above it — forging *inbound* packets was never
-//! shipped upstream. It is refused here for that reason and not because the
-//! port deferred it; without this note the refusal reads as a porting gap and
-//! invites someone to "finish" a feature that does not exist.
+//! `//forge` opens the page, `//forge_values` the page for the single values, and
+//! `//forge_send` sends the packet. Packets from the client (`cs`) cannot be built.
 
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::net::broadcast;
@@ -26,12 +12,8 @@ use commons::network::PacketWriter;
 
 use super::{menu, send_message};
 
-/// Java's `validateOpCodes`: 1-3 opcodes, each bounded by the width its
-/// position implies — byte, then word, then dword. That is the client's
-/// opcode / ex-opcode / ex-ex-opcode shape.
-///
-/// Java returns `i > 0` when a token will not parse, i.e. a non-numeric
-/// *first* opcode is invalid but a later one merely ends the list. Kept.
+/// One to three opcodes: the first is one byte, the second two bytes and the third four. A
+/// first opcode that is not a number is an error, a later one only ends the list.
 fn validate_opcodes(opcodes: &[String]) -> bool {
     if opcodes.is_empty() || opcodes.len() > 3 {
         return false;
@@ -55,9 +37,8 @@ fn validate_opcodes(opcodes: &[String]) -> bool {
     true
 }
 
-/// `Long.decode` — accepts decimal, `0x`/`#` hex and a leading `0` for octal,
-/// with an optional sign. The forge's inputs are hand-typed opcodes, which are
-/// conventionally written in hex.
+/// A number that a GM has typed: decimal, hexadecimal with `0x` or `#`, or octal with a
+/// leading `0`.
 fn decode_i64(s: &str) -> Option<i64> {
     let s = s.trim();
     let (neg, s) = match s.strip_prefix('-') {
@@ -76,7 +57,7 @@ fn decode_i64(s: &str) -> Option<i64> {
     Some(if neg { -v } else { v })
 }
 
-/// Java's `validateFormat`: every char must name an operand type.
+/// Every letter must stand for a type.
 fn validate_format(format: &str) -> bool {
     format.chars().all(|c| {
         matches!(
@@ -86,14 +67,14 @@ fn validate_format(format: &str) -> bool {
     })
 }
 
-/// `validateMethod` — `sc` send-to-self, `sb` broadcast, `cs` client→server.
+/// `sc` sends to the GM, `sb` to everyone nearby, and `cs` would be a packet from the
+/// client.
 fn validate_method(method: &str) -> bool {
     matches!(method, "sc" | "sb" | "cs")
 }
 
-/// Java's `write`/`AdminForgePacket.writeImpl`: append one operand of the
-/// given type. Returns `false` when the value will not parse as that type,
-/// which aborts the whole send (Java throws and falls into its catch).
+/// Writes one value of the given type. Returns `false` if the text does not fit the type,
+/// and then nothing is sent.
 fn write_operand(w: &mut PacketWriter, ty: char, value: &str) -> bool {
     match ty.to_ascii_lowercase() {
         'c' => match decode_i64(value) {
@@ -131,15 +112,11 @@ fn write_operand(w: &mut PacketWriter, ty: char, value: &str) -> bool {
             }
             Err(_) => false,
         },
-        // `writeString` — UTF-16LE with a null terminator, which is what
-        // `write_string` already emits.
         's' => {
             w.write_string(value);
             true
         }
-        // `new BigInteger(string).toByteArray()` — a decimal bignum written as
-        // big-endian two's-complement bytes. Java takes the decimal string, so
-        // the forge's "array" operand is a number, not a hex blob.
+        // The text is a decimal number, not hexadecimal.
         'b' | 'x' => match big_integer_bytes(value) {
             Some(bytes) => {
                 w.write_bytes(&bytes);
@@ -151,21 +128,16 @@ fn write_operand(w: &mut PacketWriter, ty: char, value: &str) -> bool {
     }
 }
 
-/// `new BigInteger(decimal).toByteArray()` for the range this port can hold:
-/// the minimal big-endian two's-complement encoding, which for a non-negative
-/// value keeps one leading zero byte when the top bit would otherwise be set.
-///
-/// Java's is arbitrary-precision; this is bounded by `i128`. A GM typing a
-/// number wider than that gets the same refusal as any other unparseable
-/// operand rather than a silently truncated packet.
+/// A decimal number as bytes, the highest one first and as few as possible. A positive
+/// number gets a zero byte in front if it would otherwise look negative. Numbers beyond
+/// `i128` are refused.
 fn big_integer_bytes(value: &str) -> Option<Vec<u8>> {
     let v: i128 = value.trim().parse().ok()?;
     if v == 0 {
         return Some(vec![0]);
     }
     let be = v.to_be_bytes();
-    // Drop the redundant sign-extension bytes, keeping the first that carries
-    // real information plus its sign bit.
+    // Leaves out the leading bytes that only repeat the sign.
     let skip = if v > 0 {
         be.iter().take_while(|&&b| b == 0).count()
     } else {
@@ -180,12 +152,8 @@ fn big_integer_bytes(value: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// The `$name` substitutions Java resolves before writing an operand: the
-/// GM's own state, and their target's.
-///
-/// `$boid`/`$tboid` are boat object ids. Boats exist in this port (G24.5) but
-/// a player's *current* boat is not tracked, so both resolve to Java's
-/// no-boat answer, `0` — the same value a GM standing on land would get.
+/// The value behind a name such as `$oid`, taken from the GM or the target. `$boid` and
+/// `$tboid`, the boat of a player, are always `0`.
 fn substitute(world: &World, gm_oid: i32, token: &str) -> Option<String> {
     let pos = |oid: i32| maybe_position(world, oid);
     let target = || -> Option<i32> {
@@ -236,9 +204,7 @@ fn substitute(world: &World, gm_oid: i32, token: &str) -> Option<String> {
     Some(s)
 }
 
-/// Assemble the packet body: the opcodes (typed by position) then each operand.
-/// `None` when any piece will not parse, which is Java falling into its catch
-/// and re-showing the usage.
+/// The whole packet: the opcodes and then the values. `None` if one of them is wrong.
 fn build_packet(
     world: &World,
     gm_oid: i32,
@@ -258,7 +224,7 @@ fn build_packet(
         }
     }
     for (i, ty) in format.chars().enumerate() {
-        // "Not enough values!"
+        // A value is missing, so nothing is sent.
         let raw = values.get(i)?;
         let resolved = substitute(world, gm_oid, raw).unwrap_or_else(|| raw.clone());
         if !write_operand(&mut w, ty, &resolved) {
@@ -268,16 +234,13 @@ fn build_packet(
     Some(w.into_bytes())
 }
 
-/// `//forge` — the main page.
+/// `//forge`: the first page.
 pub(super) fn admin_forge(world: &mut World, client_id: u32) {
     menu::show_admin_html(world, client_id, "pforge/main.htm");
 }
 
-/// `//forge_values <op1[ op2[ op3]]> ;[ format]` — build the editor page.
-///
-/// Java's tokenizer reads opcodes until a bare `;`, then optionally a format.
-/// The page it renders carries a `%send_bypass%` that calls `//forge_send`
-/// back with `$v0…$vN` placeholders the client fills from the input boxes.
+/// `//forge_values <op1[ op2[ op3]]> ;[ format]`: shows a page with a box for each value.
+/// The client puts what is typed into the command `//forge_send`.
 pub(super) fn admin_forge_values(world: &mut World, client_id: u32, args: &[&str]) {
     let mut opcodes: Vec<String> = Vec::new();
     let mut rest = args.iter();
@@ -321,8 +284,7 @@ fn show_send_usage(world: &mut World, client_id: u32) {
     admin_forge(world, client_id);
 }
 
-/// `showValuesPage`: one editor row per format char, and a bypass that carries
-/// the opcodes, the format and a `$vN` placeholder per operand.
+/// The page with one field for each value of the packet.
 fn show_values_page(world: &mut World, client_id: u32, opcodes: &[String], format: Option<&str>) {
     let opformat = match opcodes.len() {
         3 => "chd",
@@ -393,10 +355,6 @@ pub(super) fn admin_forge_send(world: &mut World, client_id: u32, gm_oid: i32, a
     }
     let values: Vec<String> = args.iter().skip(3).map(|v| (*v).to_string()).collect();
 
-    // Java: the `cs` body is commented out and the live path throws
-    // `UnsupportedOperationException("Not implemented yet!")`. Forging an
-    // *inbound* packet was never shipped upstream, so this refuses for the
-    // same reason rather than as a port deferral.
     if *method == "cs" {
         send_message(
             world,
@@ -417,7 +375,7 @@ pub(super) fn admin_forge_send(world: &mut World, client_id: u32, gm_oid: i32, a
         "sc" => {
             send_to_client(world, client_id, bytes);
         }
-        // `broadcastPacket` — everyone who can see the GM, the GM included.
+        // To everyone nearby and the GM.
         "sb" => broadcast::broadcast_including_self(world, gm_oid, &bytes),
         _ => unreachable!("validate_method"),
     }
@@ -428,8 +386,7 @@ pub(super) fn admin_forge_send(world: &mut World, client_id: u32, gm_oid: i32, a
 mod tests {
     use super::*;
 
-    /// Opcodes are typed by **position**, so the same number is fine as the
-    /// second opcode and out of range as the first.
+    /// A number can be too large as the first opcode and fine as the second.
     #[test]
     fn opcode_ranges_are_per_position() {
         assert!(validate_opcodes(&["0x2F".into()]));
@@ -451,7 +408,6 @@ mod tests {
         assert!(!validate_opcodes(&["-1".into()]), "never negative");
     }
 
-    /// `Long.decode`'s radix prefixes — opcodes are conventionally hex.
     #[test]
     fn opcodes_decode_hex_octal_and_decimal() {
         assert_eq!(decode_i64("0x2F"), Some(47));
@@ -475,15 +431,11 @@ mod tests {
         assert_eq!(out('d', "1"), vec![1, 0, 0, 0]);
         assert_eq!(out('q', "1"), vec![1, 0, 0, 0, 0, 0, 0, 0]);
         assert_eq!(out('f', "1.0"), 1.0f64.to_le_bytes().to_vec());
-        // UTF-16LE + null terminator.
         assert_eq!(out('s', "Hi"), vec![b'H', 0, b'i', 0, 0, 0]);
-        // Uppercase is the same type.
         assert_eq!(out('D', "1"), out('d', "1"));
     }
 
-    /// The `b`/`x` operand is Java's `new BigInteger(decimal).toByteArray()` —
-    /// big-endian, minimal, sign-extended. A GM typing `255` gets two bytes,
-    /// not one, because the top bit would otherwise read as negative.
+    /// 255 needs two bytes, because a single one would mean a negative number.
     #[test]
     fn the_array_operand_is_a_bigendian_bignum() {
         assert_eq!(big_integer_bytes("0"), Some(vec![0]));
@@ -494,8 +446,6 @@ mod tests {
         assert_eq!(big_integer_bytes("256"), Some(vec![0x01, 0x00]));
     }
 
-    /// A format char with no value left is Java's "Not enough values!", not a
-    /// short packet quietly put on the wire.
     #[test]
     fn a_missing_value_aborts_the_whole_packet() {
         let (world, ..) = crate::game_loop::tests::admin_world();

@@ -1,11 +1,9 @@
-//! Settlement: closing-period payout, the treasury gate, next-period
-//! charge and the clan-warehouse deposit.
+//! What the castle gets and pays when a period ends.
 
 use super::castle_owner_clan_id;
 use super::persist::notify_leader;
 use super::reference_price;
-/// The manor castles that currently have an owning clan — Java skips the rest
-/// (`if (owner == null) continue`).
+/// The castles that have a manor and an owner. Nothing happens for the others.
 use crate::model::manor::CropProcure;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
@@ -19,16 +17,11 @@ pub(super) fn owned_manor_castles(world: &World) -> Vec<i32> {
         .collect()
 }
 
-/// The settlement half of Java's `APPROVED` case, run **before** the rollover so
-/// it reads the closing period's procure list:
+/// Settles the period that ends. This must run before the next period starts.
 ///
-/// - crops players actually sold (`startAmount - amount`) are paid to the owner
-///   clan's warehouse as **mature** crops at 90 %, with Java's consolation
-///   rounding: a payout that rounds to 0 becomes 1 item 90 % of the time.
-/// - the adena still reserved for crops nobody sold (`amount × price`) goes back
-///   into the castle treasury.
-///
-/// A line whose `startAmount` is 0 (nothing was ever set up) is skipped whole.
+/// - The owner's clan gets 90 % of the crops that players sold, as mature crops in the
+///   warehouse. If that rounds to 0, it usually gets one.
+/// - The adena for crops that nobody sold goes back to the castle.
 pub(super) fn settle_closing_period(world: &mut World, castle_id: i32) {
     let Some(clan_id) = castle_owner_clan_id(world, castle_id) else {
         return;
@@ -41,7 +34,6 @@ pub(super) fn settle_closing_period(world: &mut World, castle_id: i32) {
         if crop.start_amount != crop.amount {
             let sold = crop.start_amount - crop.amount;
             let mut count = (sold as f64 * 0.9) as i64;
-            // Java: `if ((count < 1) && (Rnd.get(99) < 90)) count = 1;`
             if count < 1 && world.roll(99) < 90 {
                 count = 1;
             }
@@ -66,10 +58,8 @@ pub(super) fn settle_closing_period(world: &mut World, castle_id: i32) {
     }
 }
 
-/// Java's post-rollover check: if the treasury can't cover the period that was
-/// just promoted to *current*, the castle's **next** setup is wiped, so the
-/// manor closes after this one. (Nothing is charged here — that happens at the
-/// MODIFIABLE → APPROVED step.)
+/// If the castle cannot pay for the period that just started, the plan of the next one is
+/// deleted. Nothing is paid here.
 pub(super) fn gate_next_period_on_treasury(world: &mut World, castle_id: i32) {
     if crate::game_loop::siege::treasury::treasury(world, castle_id)
         < manor_cost(world, castle_id, false)
@@ -123,9 +113,8 @@ pub(super) fn charge_next_period(world: &mut World, castle_id: i32) {
     }
 }
 
-/// Java `getManorCost(castleId, nextPeriod)` — what a period costs its castle:
-/// each seed line at its reference price × start amount (an unknown seed counts
-/// as 1), plus each crop line's reserved buy-back money (price × start amount).
+/// What a period costs the castle: the normal price of all seeds, and the money for all
+/// crops it wants to buy.
 pub(crate) fn manor_cost(world: &World, castle_id: i32, next_period: bool) -> i64 {
     let seeds: i64 = world
         .manor
@@ -145,8 +134,7 @@ pub(crate) fn manor_cost(world: &World, castle_id: i32, next_period: bool) -> i6
     seeds + crops
 }
 
-/// `cwh.addItem("Manor", matureId, count, null, null)` — drop the payout into
-/// the clan warehouse (merging into an existing stack) and persist it.
+/// Puts items into the clan warehouse and saves them.
 fn add_to_clan_warehouse(world: &mut World, clan_id: i32, item_id: i32, count: i64) {
     let stackable = world
         .data

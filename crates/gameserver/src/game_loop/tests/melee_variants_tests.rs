@@ -1,4 +1,4 @@
-//! Multi-hit melee swings (G20): dual-weapon split hits and the polearm sweep.
+//! Melee swings with several hits: dual weapons and the polearm sweep.
 
 use super::*;
 
@@ -111,7 +111,7 @@ fn attack_hits(pkts: &[Vec<u8>]) -> Vec<(i32, i32)> {
         .find(|p| p[0] == server_packets::opcodes::ATTACK)
         .expect("Attack packet");
     let mut r = commons::network::PacketReader::new(&pkt[1..]);
-    // CT_0 `Attack`: attacker, then per hit (target, damage, flags byte).
+    // `Attack`: the attacker, then a target, a damage and a flags byte per hit.
     let _attacker = r.read_i32().unwrap();
     let first_target = r.read_i32().unwrap();
     let first_damage = r.read_i32().unwrap();
@@ -134,10 +134,7 @@ fn attack_hits(pkts: &[Vec<u8>]) -> Vec<(i32, i32)> {
 
 // ---------------------------------------------------------------------------
 
-/// A **dual** weapon strikes the main target twice, each hit at half damage
-/// and **independently rolled** (Java calls `generateHit` twice): pin one
-/// crit and one plain hit through the forced-roll tape — under the old
-/// shared-roll shape the two damages could never differ.
+/// Each of the two hits does half the damage and has its own critical roll.
 #[test]
 fn dual_weapon_strikes_twice_with_independent_rolls() {
     let (mut world, _db, _l) = melee_world();
@@ -197,8 +194,6 @@ fn polearm_without_mastery_hits_one_target() {
     );
 }
 
-/// **With** mastery the polearm sweeps neighbours inside its radius and arc —
-/// the G20 gate line "a polearm hits a line".
 #[test]
 fn polearm_with_mastery_sweeps_neighbours() {
     let (mut world, _db, _l) = melee_world();
@@ -273,7 +268,11 @@ fn polearm_sweeps_flagged_players_only() {
         .get_component_mut::<Vitals>(&(NEIGHBOUR + 1))
         .unwrap()
         .dead = true;
-    make_party(&mut world, &[ATTACKER, NEIGHBOUR + 2], LootRule::FindersKeepers);
+    make_party(
+        &mut world,
+        &[ATTACKER, NEIGHBOUR + 2],
+        LootRule::FindersKeepers,
+    );
     equip(&mut world, POLE_ID);
     grant_hit_number(&mut world, 5.0);
     add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
@@ -440,11 +439,8 @@ fn sweep_respects_the_attack_angle() {
     );
 }
 
-/// **Focus Attack (317)** is a *trade*: accuracy and crit damage in exchange
-/// for giving up the sweep. Its two stat halves landed through the effect
-/// registry long before the sweep gate did, so until G34 S4 the toggle was a
-/// pure bonus with no cost at all — the thing it exists to trade away was
-/// still happening.
+/// Focus Attack (317) gives accuracy and critical damage, but the polearm then hits only
+/// one target.
 #[test]
 fn focus_attack_gives_up_the_polearm_sweep() {
     let (mut world, _db, _l) = melee_world();
@@ -508,10 +504,6 @@ fn only_a_polearm_sweeps() {
     assert_eq!(attack_hits(&drain(&mut out)).len(), 1);
 }
 
-/// Every swept target gets its own hit roll (Java calls `generateHit` again
-/// for each one): the main target can be missed while the neighbour is hit.
-/// The port used to copy the main target's miss, crit and damage onto every
-/// swept target.
 #[test]
 fn each_swept_target_rolls_its_own_hit() {
     let (mut world, _db, _l) = melee_world();

@@ -32,19 +32,13 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
     let mut cur_field = String::new();
     let mut pending_level: i32 = 0;
 
-    // Effects collected for the current skill: (xml name, per-level params
-    // keyed by param name — `amount` for stat modifiers, `power` for the
-    // instant damage/heal handlers —, mode, RestorationRandom groups).
+    // The effects of the current skill, with their parameters by name and level.
     let mut effects: Vec<ParsedEffect> = Vec::new();
-    // The current `<effect>`'s level-range attributes (Java `NamedParamInfo`).
     let mut cur_effect_levels: (Option<i32>, Option<i32>, Option<i32>, Option<i32>) =
         (None, None, None, None);
     let mut in_effects = false;
     let mut cur_scope = EffectScope::General;
-    // Which `<*onditions>` block is open, for the coverage record: Java's three
-    // `SkillConditionScope`s (`conditions`/`targetConditions`/
-    // `passiveConditions`). `in_conditions` above stays GENERAL-only, since
-    // that is the only block `op_exist_npc` may be read from.
+    // The block of conditions that is open.
     let mut cond_block: Option<String> = None;
     // Conditions collected for the current skill, all three scopes.
     let mut conditions: Vec<ParsedCondition> = Vec::new();
@@ -53,8 +47,7 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
     let mut cur_cond_lists: HashMap<String, Vec<String>> = HashMap::new();
     let mut cur_cond_name: Option<String> = None;
     let mut cur_cond_field = String::new();
-    // Ranged `<value>` rows (fromLevel/fromSubLevel bounds) — collected raw
-    // per skill field / effect param, resolved at finalize.
+    // A `<value>` for a range of levels. It is calculated at the end.
     let mut pending_range: Option<RangedRow> = None;
     let mut field_rows: HashMap<String, Vec<RangedRow>> = HashMap::new();
     let mut cur_effect_sub_params: HashMap<String, Vec<RangedRow>> = HashMap::new();
@@ -69,12 +62,9 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
     // list; 0 = no weapon condition. Reset per effect.
     let mut cur_effect_weapon: u32 = 0;
 
-    // `RestorationRandom`'s `<items><item chance="30"><item id=".." count=".."
-    // /></item></items>` shape doesn't fit the scalar/leveled-value model
-    // above (a list of chance-weighted item groups), so it's tracked
-    // separately: `cur_restoration_groups` accumulates finished groups for
-    // the current `<effect>`, `cur_group_chance`/`cur_group_items` build the
-    // group currently open.
+    // The items of `RestorationRandom`: groups of items, each with a chance. They are
+    // neither one value nor a table, so they are collected here. `cur_group_chance` and
+    // `cur_group_items` belong to the group that is open.
     let mut cur_restoration_groups: Vec<RestorationGroup> = Vec::new();
     let mut cur_group_chance: f64 = 0.0;
     let mut cur_group_items: Vec<RestorationItem> = Vec::new();
@@ -85,17 +75,14 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
     for event in xml::events(content) {
         match event {
             Event::Empty(e) => {
-                // A param-less `<condition name="X" />` — by far the common
-                // shape (`OpCanEscape`, `CanSummon`, `EquipShield`, …). No
-                // Start/End pair fires for an `Empty`, so the coverage record
-                // has to happen here as well or the census under-reports.
+                // A condition without parameters, such as `<condition name="CanSummon" />`,
+                // has no end tag, so it is added here.
                 if path.len() == 2
                     && e.name().as_ref() == "condition"
                     && let Some(block) = &cond_block
                 {
-                    // No Start/End pair fires for an `Empty`, so the param-less
-                    // condition has to be pushed here or it is lost — which is
-                    // most of them (`CanSummon`, `EquipShield`, `OpCanEscape`…).
+                    // A tag without content has no end tag, so a condition without
+                    // parameters must be added here. Most conditions are like that.
                     if let (Some(scope), Some(name)) =
                         (CondScope::from_xml(block), attr_str(&e, "name"))
                     {
@@ -108,11 +95,9 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
                         });
                     }
                 }
-                // Self-closing leaf (e.g. an attribute-only tag with no text).
-                // Not pushed onto `path` since no matching `End` event follows
-                // — the one shape this loader reads here is `RestorationRandom`'s
-                // inner `<item id=".." count=".."/>`, sitting right inside an
-                // open group (`path` still at the group's depth, 5).
+                // A tag without content has no end tag, so it is not pushed onto `path`.
+                // Here this can only be an `<item id="…" count="…"/>` of a
+                // `RestorationRandom` group.
                 if in_effects
                     && cur_effect_field == "items"
                     && path.len() == 5
@@ -129,11 +114,8 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
                         });
                     }
                 } else if in_effects && path.len() == 2 && e.name().as_ref() == "effect" {
-                    // A param-less self-closing `<effect name="X" />` (Spoil,
-                    // Sweeper, ConsumeBody, …). No Start/End pair fires for an
-                    // `Empty` element, so capture it here with empty params —
-                    // otherwise the effect is silently dropped and the skill
-                    // becomes a no-op.
+                    // An effect without parameters, such as `<effect name="Spoil" />`, has
+                    // no end tag, so it is added here.
                     if let Some(effect_name) = attr_str(&e, "name") {
                         if cur_scope == EffectScope::Other {
                             record_dropped_scope(
@@ -165,16 +147,10 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
             Event::Start(e) => {
                 let name = e.name().as_ref().to_owned();
 
-                // Coverage record (PLAN_G34 §S0) — every `<condition>` in any
-                // of the three scopes, ported or not; `record_condition` drops
-                // the one that *is* enforced. Sits ahead of the branch chain
-                // because the chain only descends into the GENERAL block.
-
                 if path.is_empty() {
                     if name != "skill" {
-                        // The `<list>` document root (or anything else outside
-                        // a `<skill>`) is not tracked — the stack is relative
-                        // to `<skill>`, see its matching End guard below.
+                        // Tags outside a `<skill>` are ignored, so the depth is counted
+                        // from `<skill>`.
                         continue;
                     }
                     skill_id = attr_i32(&e, "id").unwrap_or(-1);
@@ -204,8 +180,8 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
                 } else if path.len() == 2 && cond_block.is_some() && name == "condition" {
                     cur_cond_name = attr_str(&e, "name");
                 } else if path.len() == 4 && cond_block.is_some() && name == "value" {
-                    // `<condition><amount><value level="2">…` — same shape as an
-                    // effect param one level shallower.
+                    // A condition's `<value level="2">`. It is one level less deep than
+                    // that of an effect.
                     pending_level = attr_i32(&e, "level").unwrap_or(0);
                     pending_range = ranged_bounds(&e);
                 } else if path.len() == 3 && cond_block.is_some() {
@@ -251,25 +227,22 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
                 }
                 if cond_block.is_some() {
                     match path.len() {
-                        // `<condition><range>10</range>` — a plain scalar param,
-                        // stored at level 0 so `value_at`'s fallback finds it at
-                        // every level.
+                        // A parameter without levels, such as `<range>10</range>`. It is
+                        // stored as level 0, which `value_at` uses for every level.
                         4 => {
                             cur_cond_params
                                 .entry(cur_cond_field.clone())
                                 .or_default()
                                 .insert(0, text.to_string());
                         }
-                        // `<condition><weaponType><item>DUAL</item>…` — the two
-                        // list-valued params in this datapack.
+                        // The parameters that are lists.
                         5 if path.last().is_some_and(|t| t == "item") => {
                             cur_cond_lists
                                 .entry(cur_cond_field.clone())
                                 .or_default()
                                 .push(text.to_string());
                         }
-                        // `<condition><amount><value …>` — level table, with
-                        // ranged rows resolved per (level, sub) at finalize.
+                        // A condition's value for a range of levels.
                         5 if pending_range.is_some() => {
                             let mut row = pending_range.take().expect("checked");
                             row.text = text.to_string();
@@ -287,13 +260,11 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
                         _ => {}
                     }
                 } else if in_effects && cur_effect_field == "armorType" && path.len() == 5 {
-                    // `<effect><armorType><item>MAGIC</item>...` — OR each armor
-                    // kind's bit into the effect's condition mask.
+                    // Adds this kind of armour to those that the effect needs.
                     cur_effect_armor |=
                         crate::data::item_data::kinds::ArmorType::from_name(text).mask_bit();
                 } else if in_effects && cur_effect_field == "weaponType" && path.len() == 5 {
-                    // `<effect><weaponType><item>BOW</item>...` — OR each weapon
-                    // kind's bit into the effect's weapon-condition mask.
+                    // Adds this kind of weapon to those that the effect needs.
                     cur_effect_weapon |=
                         crate::data::item_data::kinds::WeaponType::from_name(text).mask_bit();
                 } else if in_effects {
@@ -308,8 +279,7 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
                                 .or_default()
                                 .insert(0, text.to_string());
                         }
-                        // `<effect><param><value fromLevel=… [fromSubLevel=…]>`
-                        // — a ranged (possibly computed) row.
+                        // An effect's value for a range of levels.
                         5 if pending_range.is_some() => {
                             let mut row = pending_range.take().expect("checked");
                             row.text = text.to_string();
@@ -336,11 +306,7 @@ pub(crate) fn parse_str(content: &str, out: &mut ParsedSkills) {
                                 .or_default()
                                 .insert(0, text.to_string());
                         }
-                        // `<field><value fromLevel=… [fromSubLevel=…]>` — a
-                        // ranged (possibly computed) row. Before this branch
-                        // these rows fell into the level-0 slot below, where
-                        // the last row's `{…}` text clobbered the field's
-                        // scalar fallback.
+                        // A row for a range of levels.
                         3 if pending_range.is_some() => {
                             let mut row = pending_range.take().expect("checked");
                             row.text = text.to_string();
@@ -435,7 +401,7 @@ pub fn log_gaps(gaps: &SkillGaps, learnable: &BTreeSet<i32>) {
         hit
     }
 
-    /// `Name (skill 1/2/3); …` — the work list, naming exact ids.
+    /// Lists each name with the ids of its skills.
     fn named(rows: &[(&String, &BTreeSet<i32>)], learnable: &BTreeSet<i32>) -> String {
         rows.iter()
             .map(|(name, ids)| {
@@ -465,8 +431,7 @@ pub fn log_gaps(gaps: &SkillGaps, learnable: &BTreeSet<i32>) {
         }
     }
 
-    // With no skill tree loaded every gap would read as "not learnable" —
-    // the split below would be meaningless, so say so instead.
+    // Without the skill trees, every skill would look as if nobody could learn it.
     if learnable.is_empty() {
         warn!(
             "SkillData: no skill tree loaded, so parser gaps cannot be split into \

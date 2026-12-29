@@ -1,29 +1,20 @@
-//! Walks a decrypted `.dat` with its [`crate::dat_schema`] layout and renders
-//! it as the tab-separated text L2ClientDat produces.
+//! Turns a decrypted `.dat` file into text, with its layout from [`crate::dat_schema`]. The
+//! text is separated by tabs and has the same form as that of l2clientdat.
 //!
-//! # Why "did it consume the whole file" is the test
+//! A wrong layout still reads something, but it does not stop at the end of the file. A
+//! correct one ends exactly at the last byte, or at the 13-byte `SafePackage` trailer.
+//! [`Outcome::exact`] is that check, and `--chronicle auto` uses it to find the right
+//! schema.
 //!
-//! Nothing in a `.dat` is self-describing past the first field, so a schema
-//! that is subtly wrong still reads *something* — it just drifts. The one
-//! reliable signal is the end position: a correct walk stops on the final byte
-//! (plus the 13-byte `SafePackage` trailer, which is an `ASCF` `"SafePackage"`
-//! string), and a drifting one stops early, runs off the end, or reads an
-//! absurd length. [`Outcome::exact`] is that check, and it is what makes
-//! `--chronicle auto` able to pick the right schema set by itself.
-//!
-//! # Output shape
-//!
-//! Ported from `DescriptorReader.parseData`. Strings are bracketed, fields
-//! inside a hidden-name group are `;`-separated and wrapped in `{}`, and named
-//! cycles bracket their body with `<name>_begin` / `<name>_end`. Line breaks
-//! come from `<write name="\r\n"/>` constants in the schema, not from the
-//! walker.
+//! Strings are in brackets. Fields of an unnamed group are separated by `;` and wrapped in
+//! `{}`. Named cycles start with `<name>_begin` and end with `<name>_end`. Line breaks come
+//! from the schema (`<write name="\r\n"/>`).
 
 use crate::dat_schema::{Count, Field, Layout, Node};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-/// The 13 bytes a `isSafePackage` file ends with: compact length 12 then
+/// The size of the trailer of an `isSafePackage` file: the length 12, then
 /// `"SafePackage\0"`.
 pub const SAFE_PACKAGE_LEN: usize = 13;
 
@@ -49,8 +40,7 @@ impl Value {
     }
 }
 
-/// One client `.dat`, decrypted and decoded — plus everything needed to write
-/// it back.
+/// One `.dat` file of the client as text, with everything that is needed to write it again.
 pub struct Unpacked {
     /// Where it came from, so a caller that saves does not re-derive the path.
     pub path: PathBuf,
@@ -58,25 +48,16 @@ pub struct Unpacked {
     pub text: String,
     /// The `Lineage2Ver` header, needed to re-encrypt with the same cipher.
     pub version: String,
-    /// The layout that consumed the file exactly. Handed back so packing uses
-    /// the very same one — unpack and pack cannot disagree about the shape.
+    /// The layout that fits the file exactly. Packing uses the same one.
     pub layout: Layout,
     pub enums: HashMap<String, HashMap<i64, String>>,
 }
 
-/// Decrypt `system_dir/name` and decode it with whichever schema candidate
-/// consumes the file **exactly**.
+/// Decrypts `system_dir/name` and unpacks it with the layout that ends exactly at the end
+/// of the file (see the module description).
 ///
-/// That test is the whole point (see the module header): nothing in a `.dat` is
-/// self-describing past the first field, so a subtly wrong schema still reads
-/// *something*. The layout that accounts for every byte is the one that
-/// describes the file, and keeping it is what lets `--chronicle auto` work.
-///
-/// Everything stays in memory — no `system_decrypted` is read or written — so
-/// an editing or sync run leaves no trace on disk unless its caller saves.
-///
-/// `progress` is called with a one-word stage name before each slow step; pass
-/// `&mut |_| {}` where there is no UI to feed.
+/// Nothing is written to disk. `progress` is called with the name of each slow step. Pass
+/// `&mut |_| {}` to ignore it.
 pub fn unpack(
     set: &mut crate::dat_schema::SchemaSet,
     system_dir: &Path,
@@ -122,7 +103,7 @@ pub struct Outcome {
 }
 
 impl Outcome {
-    /// Whether the schema accounted for every byte — the correctness test.
+    /// Whether the layout used every byte, which shows that it is the right one.
     pub fn exact(&self) -> bool {
         self.error.is_none() && self.position + self.expected_tail == self.total
     }
@@ -233,17 +214,15 @@ pub(crate) const WIDE: char = '\u{1}';
 /// Marks a `UNICODE` string whose stored byte count does *not* include a
 /// terminator. Emitted as `n[…]`.
 pub(crate) const NO_TERMINATOR: char = '\u{2}';
-/// Marks an `ASCF` stored as length 1 — a terminator and no content, which is
-/// not the same file as length 0. Emitted as `z[…]`.
+/// Marks an `ASCF` of length 1, which has only the 0 at the end. It differs from one of
+/// length 0. Written as `z[…]`.
 pub(crate) const BARE_TERMINATOR: char = '\u{3}';
 
-/// Compact-length string. A negative length means UTF-16LE and `-2 * len`
-/// bytes; the stored length counts the terminator, which is dropped.
+/// Reads a string with a compact length. A negative length means UTF-16LE with `-2 * len`
+/// bytes. The length includes the terminator, which is dropped.
 ///
-/// Lengths 0 and 1 both read as the empty string — nothing at all, versus a
-/// lone terminator — so length 1 keeps the [`BARE_TERMINATOR`] mark. Without
-/// it `EULA-eu.dat`, which is four of these, loses a byte per string every
-/// time it is packed.
+/// Lengths 0 and 1 are both empty strings. Length 1 is marked with [`BARE_TERMINATOR`], or
+/// packing would lose that byte.
 fn read_ascf(cur: &mut Cursor) -> Result<String, String> {
     let len = cur.compact()?;
     if len == 0 {
@@ -270,13 +249,10 @@ fn read_ascf(cur: &mut Cursor) -> Result<String, String> {
     })
 }
 
-/// `int32` byte count, then UTF-16 stored as byte-swapped pairs.
+/// Reads a string with an `int32` byte count, stored as UTF-16 with swapped bytes.
 ///
-/// Whether that count includes a terminator is not fixed by the format: most
-/// files store one, `L2GameDataName.dat` stores none, and the two read back as
-/// the same text. So the terminator-less form keeps the [`NO_TERMINATOR`]
-/// mark, exactly as a wide `ASCF` keeps [`WIDE`] — otherwise packing grows
-/// every one of that file's 91,155 names by two bytes.
+/// Most files count a terminator, but `L2GameDataName.dat` has none. Such strings are
+/// marked with [`NO_TERMINATOR`], or packing would add two bytes to each.
 fn read_unicode(cur: &mut Cursor) -> Result<String, String> {
     let size = i32::from_le_bytes(cur.take(4)?.try_into().unwrap()) as i64;
     if size <= 0 {
@@ -320,8 +296,7 @@ fn decode_utf16le(b: &[u8]) -> String {
     String::from_utf16_lossy(&units)
 }
 
-/// Java prints floats via `BigDecimal(Double.toString(v)).toPlainString()`,
-/// i.e. shortest round-trip form without exponent notation.
+/// Writes the shortest number that reads back the same, without an exponent.
 fn format_float(v: f64) -> String {
     if v == v.trunc() && v.abs() < 1e15 {
         return format!("{:.1}", v);
@@ -338,8 +313,8 @@ fn format_float(v: f64) -> String {
 
 struct Walker<'a> {
     cur: Cursor<'a>,
-    /// Nesting depth of the cycle being walked, so only the outermost one
-    /// breaks the line — a record stays on one line however deep it nests.
+    /// How deep the current loop is inside others. Only the outermost one starts a new
+    /// line, so each record stays on one line.
     depth: usize,
     vars: HashMap<String, Value>,
     enums: &'a HashMap<String, HashMap<i64, String>>,
@@ -525,14 +500,8 @@ impl Walker<'_> {
     }
 }
 
-/// Make a string safe to sit inside `[...]` in a tab-separated stream. Unlike
-/// L2ClientDat we escape the terminators, so a `]` or a tab in game text can
-/// survive the round trip.
-///
-/// Public because the sync tools have to write text that reads back through
-/// [`unescape_string`] byte for byte; they each carried a private copy of this
-/// before, which is a round-trip bug waiting for someone to add an escape here
-/// and not there.
+/// Escapes a string so that it can stand in `[...]` in the text. [`unescape_string`] gives
+/// back exactly the same string, even with a `]` or a tab in it.
 pub fn escape_string(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
@@ -548,14 +517,10 @@ pub fn escape_string(s: &str) -> String {
     out
 }
 
-/// Wrap a string the way [`read`] would have emitted it, so a repack
-/// round-trips.
+/// Puts a string in brackets in the form that [`read`] would write.
 ///
-/// Text that will not fit in single bytes packs as UTF-16, which the reader
-/// marks `w[...]` — 40 rows of the shipped `NpcName` are such names, and 53
-/// retail system messages end in a `…`. Writing a plain `[...]` for those makes
-/// the file fail its own round-trip check, which is how the case was caught
-/// rather than shipped.
+/// Text with a character that does not fit in one byte, such as `…`, is stored as UTF-16
+/// and gets the mark `w[...]`.
 pub fn bracket(text: &str) -> String {
     let escaped = escape_string(text);
     if text.chars().any(|c| (c as u32) >= 0x100) {
@@ -565,21 +530,11 @@ pub fn bracket(text: &str) -> String {
     }
 }
 
-/// The most common value of each column of `tag` rows, over the rows of the
-/// most common arity.
+/// The most common value of each column in the rows of type `tag`.
 ///
-/// This is what an appended row takes for every column the caller does not
-/// model: the file's own habit rather than a value invented here. It keeps the
-/// guess visible too — the values are derived at run time, not baked into a
-/// sync tool.
-///
-/// The arity is derived rather than assumed: `NpcName` has four columns in
-/// every chronicle this tree ships, but a table that grew a fifth should carry
-/// it through, not be truncated to what the caller expected. Rows that are not
-/// `tag` rows, or that are shorter than `min_fields`, are ignored; `Err` when
-/// that leaves nothing to derive from.
-///
-/// Public because both sync tools need it and each carried its own copy.
+/// A new row uses these for the columns that the caller does not know. The number of
+/// columns is also the most common one, so a table with an extra column keeps it. Rows with
+/// fewer than `min_fields` are ignored. Returns `Err` if no row is left.
 pub fn modal_fields(lines: &[String], tag: &str, min_fields: usize) -> Result<Vec<String>, String> {
     let rows = || {
         lines.iter().filter_map(move |line| {
@@ -675,11 +630,8 @@ impl Report {
     }
 }
 
-/// Unpack every `.dat` under `in_dir` into `<out_dir>/<name>.txt`.
-///
-/// A file is only written when some layout consumed it exactly; a partial parse
-/// is reported instead, because a `.txt` from a drifting walk would repack into
-/// a corrupt `.dat`.
+/// Unpacks every `.dat` in `in_dir` into `<out_dir>/<name>.txt`. A file that no layout fits
+/// exactly is only reported, because its text could not be packed again.
 pub fn unpack_dir(set: &mut crate::dat_schema::SchemaSet, cfg: &Config) -> Result<Report, String> {
     let mut files: Vec<PathBuf> = std::fs::read_dir(cfg.in_dir)
         .map_err(|e| format!("cannot read {}: {e}", cfg.in_dir.display()))?
@@ -781,10 +733,7 @@ pub fn unpack_dir(set: &mut crate::dat_schema::SchemaSet, cfg: &Config) -> Resul
     Ok(Report { entries })
 }
 
-// --- test hooks -------------------------------------------------------------
-//
-// `dat_pack`'s encoders are only correct if they invert these exactly, so its
-// tests decode through the very same code the reader uses rather than a copy.
+// For the tests of `dat_pack`, which decode with the same code as the reader.
 
 /// Decode a compact int, returning the value and how many bytes it used.
 pub fn decode_compact_for_test(bytes: &[u8]) -> Option<(i64, usize)> {

@@ -1,58 +1,39 @@
-//! Finds spawn rows that land in a geodata "pocket" — a layer underneath the
-//! floor players actually walk on, where the mob is invisible, unaggroable and
-//! unhittable until its AI walks it out and `getValidLocation` re-grounds it.
+//! Finds monsters that spawn in a geodata "pocket": a layer below the floor, where nobody
+//! can see or hit them until they walk out.
 //!
-//! # The defect
-//!
-//! `Spawn.initializeNpc` snaps a spawn z with `getHeight` = `getNearestZ`,
-//! which picks the nearest layer by |dz| — *not* the surface at or below.
-//! Dungeon cells carry spurious slabs 48-128 units under the floor, so a
-//! datapack z of `floor - 50` lands under the floor wherever a slab exists:
+//! A spawn is moved to the nearest layer, which can be below the floor. Many dungeons have
+//! false layers 48 to 128 units under it:
 //!
 //! ```text
 //! z="-12131" -> -12176 instead of -12080   (Cruma Tower)
 //! z="-9092"  -> -9096  instead of -9040
 //! ```
 //!
-//! # Why it is detected this way
+//! The size of a layer does not tell, because Cruma's false layer spans the whole tower. A
+//! flood fill alone does not tell either, because it leaks onto the false layer.
 //!
-//! Two detectors that look obvious do not work:
+//! So the tool starts a fill where teleporters drop players, and then checks each spawn
+//! from the floor around it: can a player walk to the monster's layer
+//! ([`GeoEngine::get_valid_location`]) and see it ([`GeoEngine::can_see_target`])?
 //!
-//! - **Component size.** A pocket is not always small: Cruma's slab spans the
-//!   whole tower, flood filling to 800+ cells exactly like a real floor.
-//! - **Reachability alone.** The engine's step rule has no vertical limit, so a
-//!   fill leaks onto the slab wherever `getNearestZ` jumps, and the slab then
-//!   looks reachable everywhere.
-//!
-//! What works is asking the engine the question a player asks: seed a fill from
-//! the coordinates teleporters actually drop players on, then per row check
-//! whether a walker starting on the floor can *arrive* at the mob's layer
-//! ([`GeoEngine::get_valid_location`] bails back to the origin when the walk
-//! ends on a different layer than requested) and whether the floor can *see*
-//! it ([`GeoEngine::can_see_target`]).
-//!
-//! Thresholds are calibrated, not guessed: [`Candidate`] carries the raw
-//! metrics of every row considered, and the cut-offs below come from ten Cruma
-//! rows fixed and confirmed in game. The sweep recovers all ten.
+//! The limits below come from ten spawns in Cruma that were confirmed in the game.
+//! [`Candidate`] holds the measured values.
 
 use crate::datapack::{Bbox, SpawnRow};
 use gameserver::geo;
 
 use std::collections::{HashSet, VecDeque};
 
-/// A sub-floor slab sits tens of units under the floor; a real storey is
-/// hundreds to thousands. Beyond this it is a different level, not a burial —
-/// this is what keeps caves and lower floors out of the report.
+/// The false floor is a few dozen units below the real one, but another storey is hundreds
+/// of units away. Anything deeper than this is a different level and no error.
 pub const MAX_SLAB_GAP: i32 = 130;
-/// Vantage points from which a walker may still reach the mob's own layer.
-/// Not zero: `get_valid_location` walks a straight cell line, and from the odd
-/// angle that line drags z down onto the slab (the in-game-verified Cruma
-/// Dicor scores 1).
+/// From how many points a player may still reach the monster's layer. It is not 0, because
+/// from some angles the straight walk drops onto the false layer.
 pub const MAX_WALKABLE_HITS: usize = 1;
 /// The floor above must be walkable from most vantage points.
 pub const MIN_FLOOR_WALKS: usize = 8;
-/// A buried mob may still be visible from a stray angle (Dicor scored 2 and
-/// was still unhittable in game).
+/// A monster inside the floor may still be seen from a few points. Dicor was seen from 2
+/// and could not be hit in the game.
 pub const MAX_VISIBLE_BEFORE: usize = 2;
 /// ...and must become widely visible once lifted onto the floor.
 pub const MIN_VISIBLE_AFTER: usize = 8;
@@ -62,17 +43,16 @@ const SAME_STOREY: i32 = 80;
 const VANTAGE_MIN: i32 = 150;
 const VANTAGE_MAX: i32 = 1100;
 const VANTAGE_COUNT: usize = 24;
-/// Fill ceiling. A full geo region is ~4M cells and several layers deep; this
-/// is a runaway guard, not a working limit — a saturated fill silently loses
-/// coverage, which is why [`Report::uncovered`] is reported alongside.
+/// A limit against endless filling. A region has about 4 million cells in several layers,
+/// so normally it is never reached. If it is, places are missing and [`Report::uncovered`]
+/// is higher.
 const FILL_CAP: usize = 24_000_000;
 
 /// What to sweep. Nothing here is read from the environment.
 pub struct Config<'a> {
     /// Spawn rows to judge (already loaded, so a GUI can filter them first).
     pub rows: &'a [SpawnRow],
-    /// Coordinates players demonstrably stand on — teleport destinations, plus
-    /// anything else known-good (a player-reported position, say).
+    /// Points where characters can surely stand, such as the targets of teleports.
     pub seeds: &'a [(i32, i32, i32)],
     /// Area to fill and judge. The fill is area-bounded, so sweeping the world
     /// means sweeping region by region.
@@ -85,7 +65,7 @@ pub struct Config<'a> {
 #[derive(Debug, Clone)]
 pub struct Candidate {
     pub row: SpawnRow,
-    /// Where `getHeight` actually puts the mob.
+    /// Where the server really puts the monster.
     pub snapped_z: i32,
     /// Lowest walkable layer above it.
     pub floor_z: i32,
@@ -96,7 +76,7 @@ pub struct Candidate {
     pub walk_to_snapped: usize,
     /// ...and at `floor_z`.
     pub walk_to_floor: usize,
-    /// Vantage points that can see the mob where it is now.
+    /// From how many points the monster can be seen where it is now.
     pub visible_before: usize,
     /// ...and where it would be.
     pub visible_after: usize,
@@ -105,7 +85,7 @@ pub struct Candidate {
 }
 
 impl Candidate {
-    /// How far under the floor the mob sits.
+    /// How far below the floor the monster is.
     pub fn gap(&self) -> i32 {
         self.floor_z - self.snapped_z
     }
@@ -115,8 +95,8 @@ pub struct Report {
     pub candidates: Vec<Candidate>,
     /// Rows inside the bbox that had geodata.
     pub rows_judged: usize,
-    /// Rows on cells the fill never reached — no seed leads there, so they get
-    /// no verdict either way. A non-zero count is a coverage gap, not a pass.
+    /// Rows in places that were not reached from any start point. They were not checked, so
+    /// they are not proven to be right.
     pub uncovered: usize,
     pub walkable_cells: usize,
 }
@@ -127,7 +107,7 @@ impl Report {
     }
 }
 
-/// Layers at a cell, ascending, walking `getNextHigherZ` from the bottom.
+/// The layers at a cell, from the bottom up.
 fn layers(geo: &geo::GeoEngine, gx: i32, gy: i32) -> Vec<i32> {
     let mut out = Vec::new();
     let mut z = -32000;
@@ -142,9 +122,7 @@ fn layers(geo: &geo::GeoEngine, gx: i32, gy: i32) -> Vec<i32> {
     out
 }
 
-/// Flood fill the walkable surface from `seeds` with the engine's own step
-/// rule (`checkNearestNswe` + `getNearestZ(neighbour, prevZ)`), clipped to the
-/// bbox.
+/// Fills the walkable area from `seeds` with the engine's own step rule, inside the box.
 fn reachable(
     geo: &geo::GeoEngine,
     seeds: &[(i32, i32, i32)],
@@ -210,8 +188,8 @@ fn vantages(
                 .then_some((d, wx, wy, gz))
         })
         .collect();
-    // Total order, not just by distance: the source is a HashSet, so anything
-    // less makes the sampled vantage points — and the verdicts — run-dependent.
+    // Sorts by everything and not only by distance. The points come from a `HashSet`, so
+    // otherwise the result would differ from run to run.
     candidates.sort_unstable();
     let step = (candidates.len() / VANTAGE_COUNT).max(1);
     candidates
@@ -279,9 +257,8 @@ pub fn sweep(geo: &geo::GeoEngine, cfg: &Config) -> Report {
         report.rows_judged += 1;
         let snapped_z = geo.get_nearest_z(gx, gy, row.z);
 
-        // Which layers here are reachable at all? The fill leaks between
-        // storeys wherever `getNearestZ` jumps, so this only narrows the
-        // candidate floors — the walk test below is what decides.
+        // The layers that the fill reached. It leaks between floors, so this only narrows
+        // the choice, and the walk test below decides.
         let reach: Vec<i32> = layers(geo, gx, gy)
             .into_iter()
             .filter(|&l| walkable.contains(&(gx, gy, l)))
@@ -290,7 +267,7 @@ pub fn sweep(geo: &geo::GeoEngine, cfg: &Config) -> Report {
             report.uncovered += 1;
             continue;
         }
-        // The floor this mob belongs to: the lowest reachable layer above it.
+        // The floor for this monster is the lowest reachable layer above it.
         let Some(&floor_z) = reach.iter().filter(|&&l| l > snapped_z).min() else {
             continue;
         };

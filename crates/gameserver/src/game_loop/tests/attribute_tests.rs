@@ -1,7 +1,4 @@
-//! Elemental attributes (G19, PLAN_G19_ATTRIBUTES.md): `calcAttributeBonus`'s
-//! arithmetic, the dist parse of skill elements / the AttackAttribute+
-//! DefenceAttribute effects / NPC template defences, and the damage behavior —
-//! resistance reduces, Surrender-style debuffs restore, Holy Weapon elects.
+//! Elemental attributes: the bonus formula, the parsed data and the effect on damage.
 
 use super::*;
 
@@ -65,9 +62,7 @@ fn cast_damage(world: &mut World, caster: i32, target: i32, skill: &Skill) -> f6
 // The formula
 // ---------------------------------------------------------------------------
 
-/// `calcAttributeBonus`'s curve: 1.0 at parity, ≈1.031 at +20, ≈0.969 at −20,
-/// hard caps 1.25 / 0.75 far out. The land-rate factor multiplies before the
-/// clamp like every other mod.
+/// The bonus is about 1.031 at +20 and 0.969 at -20, and is limited to 0.75 to 1.25.
 #[test]
 fn attribute_bonus_curve_and_caps() {
     assert_eq!(calc_attribute_bonus(0.0, 0.0), 1.0);
@@ -116,10 +111,8 @@ fn attribute_bonus_curve_and_caps() {
 // Dist parse
 // ---------------------------------------------------------------------------
 
-/// Volcano carries FIRE 20; Holy Weapon 1043 is an `AttackAttribute HOLY +20`
-/// (a `HolyPower` modifier); Day of Doom's aura 5145 debuffs four resistances
-/// by 50. Classic's totem 13028 declared 20 across the board; no CT_0 npc
-/// template carries an `<attribute>` block (`stats/npcs/*.xml`), so it reads 0.
+/// Volcano has 20 fire. Holy Weapon (1043) adds 20 holy power. The aura 5145 of Day of Doom
+/// lowers four resistances by 50.
 #[test]
 fn dist_attributes_parse() {
     let sd = dist::skills();
@@ -159,7 +152,7 @@ fn dist_attributes_parse() {
     let totem = npcs.get(13028).expect("totem 13028");
     assert_eq!(
         totem.base_element_res, [0; 6],
-        "CT_0 npc templates declare no elemental defence"
+        "npc templates declare no elemental defence"
     );
 }
 
@@ -228,9 +221,7 @@ fn fire_resistance_reduces_and_surrender_restores() {
     );
 }
 
-/// Holy Weapon's election: an attribute-**less** skill still gets the bonus
-/// once the caster carries a POWER stat — the strongest element is elected
-/// (Java `getAttackElement`'s scan).
+/// A skill without an element uses the strongest attack element of the caster.
 #[test]
 fn holy_weapon_colors_an_attributeless_skill() {
     let (mut world, _db, _l) = cast_test_world();
@@ -256,11 +247,7 @@ fn holy_weapon_colors_an_attributeless_skill() {
     );
 }
 
-/// **`calcAutoAttackDamage` multiplies by `calcAttributeBonus(attacker,
-/// target, null)`** — with no skill to name an element, the attacker's
-/// strongest POWER stat elects one. So a Holy Weapon-style buff colours plain
-/// swings, not just skills; the port had been applying the elemental term on
-/// the skill paths only.
+/// A normal attack uses the strongest attack element of the attacker.
 #[test]
 fn an_elemental_buff_reaches_plain_auto_attacks() {
     use crate::game_loop::combat;
@@ -288,13 +275,8 @@ fn an_elemental_buff_reaches_plain_auto_attacks() {
             v.max_hp = 1_000_000;
             v.cur_hp = 1_000_000.0;
         }
-        // The **smallest landed** swing over 40, which is the ordinary
-        // non-crit hit: with the spread off, every plain swing deals exactly
-        // the same amount, a crit deals strictly more, and a miss deals
-        // nothing and is skipped. Taking the first landed swing instead made
-        // this test fail about one run in fifty — a single crit slipping into
-        // one of the two samples moved the ratio by the crit multiplier, which
-        // dwarfs the 5 % the elemental term is worth.
+        // The smallest hit is a normal one, because critical hits deal more and misses are
+        // skipped.
         let mut smallest = f64::MAX;
         for _ in 0..40 {
             let before = world

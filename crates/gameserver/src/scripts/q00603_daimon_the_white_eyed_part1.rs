@@ -1,5 +1,4 @@
-//! Daimon the White-Eyed - Part 1 (603) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00603_DaimonTheWhiteEyedPart1/Q00603_DaimonTheWhiteEyedPart1.java`.
+//! Quest 603: Daimon the White-Eyed - Part 1.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -21,7 +20,13 @@ const BROKEN_CRYSTAL: i32 = 7191;
 const UNFINISHED_SUMMON_CRYSTAL: i32 = 7192;
 const MIN_LEVEL: i32 = 73;
 /// The five tablets in order: the one at cond `n` is `TABLETS[n - 1]`.
-const TABLETS: [i32; 5] = [MYSTERIOUS_TABLET_1, MYSTERIOUS_TABLET_2, MYSTERIOUS_TABLET_3, MYSTERIOUS_TABLET_4, MYSTERIOUS_TABLET_5];
+const TABLETS: [i32; 5] = [
+    MYSTERIOUS_TABLET_1,
+    MYSTERIOUS_TABLET_2,
+    MYSTERIOUS_TABLET_3,
+    MYSTERIOUS_TABLET_4,
+    MYSTERIOUS_TABLET_5,
+];
 
 pub struct Q00603DaimonTheWhiteEyedPart1;
 
@@ -47,7 +52,14 @@ impl QuestScript for Q00603DaimonTheWhiteEyedPart1 {
     }
 
     fn talk_npcs(&self) -> &[i32] {
-        &[EYE_OF_ARGOS, MYSTERIOUS_TABLET_1, MYSTERIOUS_TABLET_2, MYSTERIOUS_TABLET_3, MYSTERIOUS_TABLET_4, MYSTERIOUS_TABLET_5]
+        &[
+            EYE_OF_ARGOS,
+            MYSTERIOUS_TABLET_1,
+            MYSTERIOUS_TABLET_2,
+            MYSTERIOUS_TABLET_3,
+            MYSTERIOUS_TABLET_4,
+            MYSTERIOUS_TABLET_5,
+        ]
     }
 
     fn kill_npcs(&self) -> &[i32] {
@@ -106,7 +118,12 @@ impl QuestScript for Q00603DaimonTheWhiteEyedPart1 {
         ctx.ensure_qs();
         match ctx.state() {
             state::CREATED => {
-                htmltext = if ctx.player_level() < MIN_LEVEL { "31683-02.htm" } else { "31683-01.htm" }.into();
+                htmltext = if ctx.player_level() < MIN_LEVEL {
+                    "31683-02.htm"
+                } else {
+                    "31683-01.htm"
+                }
+                .into();
             }
             state::STARTED => {
                 let cond = ctx.cond();

@@ -1,21 +1,12 @@
-//! End-to-end check on the logging pipeline: config in, files on disk out.
+//! Checks logging from the config to the files on disk: a line logged after `init` reaches
+//! the file, and the error file holds only errors.
 //!
-//! The unit tests next to the module only cover config parsing, which would
-//! still pass if the layers were wired up wrong and nothing was ever written.
-//! This test asserts the part that actually matters — that a line logged after
-//! `init` reaches the file, and that the error file really is filtered.
-//!
-//! **One `init` per process.** Installing the global subscriber twice panics,
-//! and the repo runs tests under `cargo nextest`, which is process-per-test —
-//! so this file deliberately contains exactly one test.
+//! The global subscriber can only be installed once per process, so this file has exactly
+//! one test.
 
 use std::time::{Duration, Instant};
 
-/// Reads `path` until it contains `needle`, or the deadline passes.
-///
-/// `WorkerGuard`'s drop joins the writer thread, so the content is normally
-/// there immediately; the retry only keeps the test off a knife edge if the
-/// flush and the filesystem disagree about timing.
+/// Reads `path` until it contains `needle` or five seconds have passed.
 fn wait_for_contents(path: &std::path::Path, needle: &str) -> String {
     let deadline = Instant::now() + Duration::from_secs(5);
     let mut last = String::new();
@@ -30,9 +21,8 @@ fn wait_for_contents(path: &std::path::Path, needle: &str) -> String {
 }
 
 fn find_file(dir: &std::path::Path, predicate: impl Fn(&str) -> bool) -> std::path::PathBuf {
-    // Symlinks are skipped so the "latest" link cannot stand in for the real
-    // file here — it is asserted on separately, and picking it up by read_dir
-    // order would make this test pass with a dangling link.
+    // Leaves out links. Otherwise the "latest" link could be taken for the real file, and
+    // the test would pass even if it pointed to nothing.
     let listing: Vec<String> = std::fs::read_dir(dir)
         .unwrap_or_else(|e| panic!("log dir {} unreadable: {e}", dir.display()))
         .filter_map(|e| e.ok())
@@ -52,14 +42,9 @@ fn writes_the_diagnostic_and_error_files() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("temp dir");
 
-    // Run from *inside* the temp dir with an empty root, so the log directory
-    // the appender receives is the relative `log` — which is what the servers
-    // actually pass (`dist/game/log`, `dist/login/log`) and the only condition
-    // under which the latest-symlink bug appears. Handing it the absolute temp
-    // path instead would make the symlink assertion below vacuous.
-    //
-    // Changing the process-wide cwd is safe here only because this binary holds
-    // exactly one test and nextest runs it in its own process.
+    // Run inside the temp directory with an empty root, so the log directory is the
+    // relative `log`. A wrong link target only shows up with a relative directory. Changing
+    // the working directory is safe because this file has only one test.
     let original_cwd = std::env::current_dir().expect("cwd");
     std::env::set_current_dir(&dir).expect("enter temp dir");
 
@@ -112,12 +97,8 @@ fn writes_the_diagnostic_and_error_files() {
         "the error file must not receive INFO lines: {err_body}"
     );
 
-    // The stable path an operator tails, since rotation dates the real
-    // filenames. `tracing-appender` builds the link target by joining the log
-    // directory onto the filename and then places the link *inside* that same
-    // directory, so the target only resolves when the directory handed to the
-    // appender is absolute. Hand it a relative one and every link dangles —
-    // which is exactly what this asserts against.
+    // The undated link must lead to a real file. It would point nowhere if the appender got
+    // a relative directory.
     #[cfg(unix)]
     {
         let latest = log_dir.join("test_server.json");

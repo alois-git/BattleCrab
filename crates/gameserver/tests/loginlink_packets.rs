@@ -1,6 +1,5 @@
-//! G2 protocol-parity tests for the GS↔LS link, cross-checked against the
-//! **login server's** own packet code (added as a dev-dependency). Proves the
-//! game side and login side agree byte-for-byte without spinning up sockets.
+//! Compares the packets of the link between game server and login server with the login
+//! server's own code.
 
 use commons::crypt::{
     GS_STATIC_BLOWFISH_KEY, NewCrypt, RawRsaKeyPair, RsaPublicModulus, gs_decrypt, gs_encrypt,
@@ -10,7 +9,7 @@ use gameserver::loginlink::packets as gs;
 use gameserver::session::SessionKey;
 use loginserver::gs_link::packets as ls;
 
-/// LS builders → GS parsers (the packets the game server receives).
+/// What the login server builds, the game server can read.
 #[test]
 fn ls_to_gs_packets_parse() {
     // InitLS: revision + modulus.
@@ -50,7 +49,7 @@ fn ls_to_gs_packets_parse() {
     );
 }
 
-/// GS→LS `BlowFishKey` RSA block decrypts on the LS side to the original key.
+/// The login server gets the original key out of the `BlowFishKey` packet.
 #[test]
 fn blowfish_key_rsa_roundtrips_to_ls() {
     let pair = RawRsaKeyPair::generate(512);
@@ -73,7 +72,7 @@ fn blowfish_key_rsa_roundtrips_to_ls() {
     assert_eq!(&decrypted[first..], &key[..]);
 }
 
-/// GS→LS `AuthRequest` has the exact field layout the LS reader consumes.
+/// `AuthRequest` has the fields in the order that the login server reads.
 #[test]
 fn auth_request_layout() {
     let hexid = commons::util::generate_hex(16);
@@ -94,7 +93,7 @@ fn auth_request_layout() {
     assert_eq!(r.read_string().unwrap(), "127.0.0.1");
 }
 
-/// GS→LS `PlayerAuthRequest` field order: play keys first, then login keys.
+/// `PlayerAuthRequest` has the play keys first and then the login keys.
 #[test]
 fn player_auth_request_key_order() {
     let key = SessionKey::new(11, 12, 21, 22); // login1,login2,play1,play2
@@ -108,7 +107,7 @@ fn player_auth_request_key_order() {
     assert_eq!(r.read_i32().unwrap(), 12); // loginOk2
 }
 
-/// The shared payload crypto round-trips a GS→LS packet.
+/// An encrypted packet from game server to login server can be read again.
 #[test]
 fn gs_link_payload_crypto_roundtrips() {
     let crypt = NewCrypt::new(GS_STATIC_BLOWFISH_KEY);

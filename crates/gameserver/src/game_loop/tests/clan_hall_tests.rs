@@ -1,6 +1,3 @@
-//! Clan halls (G24) — the residence definitions load, and persisted ownership
-//! overlays onto them at boot.
-
 use super::*;
 
 use crate::data::clan_hall_data::load_clan_halls;
@@ -25,10 +22,8 @@ use crate::model::inventory::Inventory;
 
 const DIST: &str = crate::data::DIST_GAME;
 
-/// **All 44 CT_0 clan halls load, with their auction terms, agents and doors.**
-/// 38 auctionable rows from CT_0 `clanhall.sql` plus the 6 contestable halls of
-/// `siegable_clanhall.sql`. Onyx Hall (id 27) is the fixture — a Gludin
-/// auctionable hall (`Grade` 2).
+/// 38 halls are sold at auction and 6 are won in a siege. Onyx Hall (27) is an auction hall
+/// in Gludin.
 #[test]
 fn all_ct0_clan_halls_load() {
     let halls = load_clan_halls(DIST);
@@ -59,9 +54,7 @@ fn all_ct0_clan_halls_load() {
     );
 }
 
-/// **The hall agents are found where CT_0 finds them** — the spawned
-/// `ClanHallManager`/`ClanHallDoorman` within 500 of the hall zone
-/// (`ClanHallTable.getNearbyClanHall`).
+/// A hall's agents are the managers and doormen that stand within 500 units of its zone.
 #[test]
 fn hall_agents_attach_by_location() {
     let mut halls = load_clan_halls(DIST);
@@ -79,14 +72,12 @@ fn hall_agents_attach_by_location() {
     assert_eq!(halls[&22].npcs, vec![35384, 35385]);
     assert_eq!(halls[&21].npcs, vec![35383], "Fortress of Resistance");
     let with_agents = halls.values().filter(|h| !h.npcs.is_empty()).count();
-    // Every auctionable hall plus 21, 34, 35, 62 and 64 (Beast Farm, 63, has
-    // no agent spawned in CT_0's spawn files).
+    // Every auction hall has an agent, and so do the halls 21, 34, 35, 62 and 64. Beast
+    // Farm (63) has none.
     assert_eq!(with_agents, 43);
 }
 
-/// **Persisted ownership overlays onto the static defs at boot.** The
-/// `ClanHallsLoaded` event carries `clanhall` rows; draining it sets the owner
-/// and lease on the matching hall.
+/// The owners and leases come from the database and are added to the halls at server start.
 #[test]
 fn ownership_overlays_at_boot() {
     let (mut world, _db, _l) = combat_test_world();
@@ -179,7 +170,6 @@ fn mk_clan(id: i32, level: i32) -> Clan {
         crest_id: 0,
         crest_large_id: 0,
         ally_crest_id: 0,
-        blood_alliance_count: 0,
     }
 }
 
@@ -405,7 +395,7 @@ fn a_bid_has_to_beat_the_minimum_and_the_clans_own_bid() {
     );
 }
 
-/// Raising a bid and cancelling it over and over used to create adena.
+/// Bidding and cancelling many times must not create adena.
 #[test]
 fn no_way_of_bidding_creates_adena() {
     let mut world = auction_world();
@@ -1096,9 +1086,7 @@ fn a_new_owner_starts_without_the_functions_of_the_old_one() {
     assert_eq!(function_level(&world, ONYX, HallFunction::Teleport), 0);
 }
 
-/// An agent NPC resolves to its hall (Java `Npc.getClanHall`). CT_0 places
-/// the agents by location (`ClanHallTable.getNearbyClanHall`, ported as
-/// `attach_agents`): Onyx Hall's door manager 35395 stands at its zone.
+/// An agent belongs to the hall it stands at. Door manager 35395 stands at Onyx Hall.
 #[test]
 fn a_managers_hall_is_found_by_its_npc() {
     let (mut world, _db, _l) = combat_test_world();
@@ -1109,7 +1097,6 @@ fn a_managers_hall_is_found_by_its_npc() {
     assert_eq!(hall_by_npc_id(&world, 999_999), None, "not an agent");
 }
 
-/// **Opening the hall's doors opens them; closing closes them.**
 #[test]
 fn opening_a_halls_doors_toggles_them() {
     use crate::data::door_data::DoorOpenMethod;
@@ -1127,9 +1114,7 @@ fn opening_a_halls_doors_toggles_them() {
     assert!(!world.geo.doors.is_open(door_id), "the door closed");
 }
 
-/// **Clan-hall zones load and resolve a position to their `clanHallId`** — the
-/// groundwork banish and the regen benefits need. The Gludio Onyx Hall zone
-/// (clanHallId 23) is a rectangle around (-14943, 125584).
+/// The point lies in the Onyx Hall of Gludio (hall 23).
 #[test]
 fn a_point_inside_a_hall_resolves_to_its_id() {
     let zones = ZoneData::load_from(DIST);
@@ -1145,8 +1130,6 @@ fn a_point_inside_a_hall_resolves_to_its_id() {
     );
 }
 
-/// **Banish ejects outsiders standing in the hall but leaves the owning clan's
-/// members** (Java `banishOthers`, scoped by the ClanHallZone).
 #[test]
 fn banish_ejects_outsiders_but_not_members() {
     let (mut world, _db, _l) = combat_test_world();

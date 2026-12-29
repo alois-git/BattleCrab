@@ -1,6 +1,5 @@
-//! CT_0 `ai/others/NpcBuffers/impl/CabaleBuffer`: the Orator of Revelations
-//! blesses the members of the winning side who come near, and the Preacher of
-//! Doom curses those of the losing side. Both shout a prophecy every minute.
+//! The Orator of Revelations blesses nearby members of the winning side, and the Preacher
+//! of Doom curses those of the losing side. Both shout a prophecy every minute.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::Player;
@@ -137,9 +136,7 @@ impl QuestScript for CabaleBuffer {
     }
 }
 
-/// One pass over the players the NPC sees. CT_0 means to stop after one
-/// blessing and one curse, but its `continue` skips that check, so every
-/// player in reach is served.
+/// Blesses or curses every player the NPC sees.
 fn bless_and_curse(ctx: &mut QuestCtx) {
     let npc = ctx.npc;
     if !ctx.world.objects.contains_id(&npc) {
@@ -186,8 +183,8 @@ fn bless_and_curse(ctx: &mut QuestCtx) {
     }
 }
 
-/// CT_0 `handleCast`: a first cast at level 1, then a 5% chance each pass of
-/// the level 2 one.
+/// The first cast is at level 1. After that, each pass has a 5 % chance of the level 2
+/// skill.
 fn cast_on(ctx: &mut QuestCtx, player: i32, skill_id: i32) -> bool {
     if crate::game_loop::helpers::is_dead(ctx.world, player)
         || !within_watch_distance(ctx.world, ctx.npc, player)
@@ -204,8 +201,7 @@ fn cast_on(ctx: &mut QuestCtx, player: i32, skill_id: i32) -> bool {
     true
 }
 
-/// CT_0 `getAbnormalLevel`: the level of the player's effect from `skill_id`,
-/// 0 without one.
+/// The level of the skill's effect on the player, 0 without one.
 fn abnormal_level(world: &World, player: i32, skill_id: i32) -> i32 {
     world
         .objects

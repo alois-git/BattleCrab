@@ -3,8 +3,8 @@
 
 use commons::network::PacketReader;
 
-/// Port of `clientpackets/Say2`: chat text, channel (`ChatType` client id),
-/// and — for WHISPER (2) only — the target player name.
+/// Says something in the chat (0x38): the text, the channel and, only for a whisper, the
+/// name of the target.
 pub struct Say2 {
     pub text: String,
     pub chat_type: i32,
@@ -29,17 +29,14 @@ impl Say2 {
     }
 }
 
-/// Port of `clientpackets/RequestBypassToServer` — one command string, sent
-/// by the client when an HTML `action="bypass -h …"` link is clicked (the
-/// `bypass -h ` prefix is stripped client-side; the command arrives bare).
+/// A click on a link in a dialog (0x21). The client removes the `bypass -h ` in front of
+/// the command.
 pub fn read_bypass_command(body_after_opcode: &[u8]) -> Option<String> {
     PacketReader::new(body_after_opcode).read_string()
 }
 
-/// Port of `clientpackets/RequestBBSwrite.readImpl` — a board write/submit:
-/// the target `url` plus five string arguments. `CommunityBoardHandler`
-/// maps the `url` (`Topic`/`Post`/`Region`/`Notice`) to a `_bbs*` write
-/// command; anything else answers a "not implemented" page.
+/// Submits a form of the community board (0x22): the `url` (`Topic`, `Post`, `Region` or
+/// `Notice`) and five texts.
 pub fn read_bbs_write(body_after_opcode: &[u8]) -> Option<[String; 6]> {
     let mut r = PacketReader::new(body_after_opcode);
     Some([
@@ -52,22 +49,21 @@ pub fn read_bbs_write(body_after_opcode: &[u8]) -> Option<[String; 6]> {
     ])
 }
 
-/// Port of `clientpackets/SendBypassBuildCmd.readImpl` — one command string for
-/// the `//command` GM bar, trimmed. The `admin_` prefix is added by the caller
-/// (Java's `useAdminCommand(player, "admin_" + cmd, true)`).
+/// A GM command typed as `//command` (0x5B), without spaces around it. The caller puts
+/// `admin_` in front.
 pub fn read_build_command(body_after_opcode: &[u8]) -> Option<String> {
     PacketReader::new(body_after_opcode)
         .read_string()
         .map(|s| s.trim().to_string())
 }
 
-/// Port of `clientpackets/BypassUserCmd` — the `/command` bar's int command id.
+/// A command such as `/loc`, as a number (0xAA).
 pub fn read_user_command(body_after_opcode: &[u8]) -> Option<i32> {
     PacketReader::new(body_after_opcode).read_i32()
 }
 
-/// Port of `clientpackets/DlgAnswer` — the client's reply to a `ConfirmDlg`:
-/// the echoed message id, the answer (1 = yes, 0 = no), and the requester id.
+/// The answer to a `ConfirmDlg` (0xC5): the id of its message, 1 for yes or 0 for no, and
+/// the requester.
 pub struct DlgAnswer {
     pub message_id: i32,
     pub answer: i32,
@@ -88,17 +84,17 @@ impl DlgAnswer {
     }
 }
 
-/// `RequestOustPartyMember` / `RequestChangePartyLeader` — one name.
+/// Reads a packet that has only a name.
 pub fn read_name(body_after_opcode: &[u8]) -> Option<String> {
     PacketReader::new(body_after_opcode).read_string()
 }
 
-/// `RequestAnswerFriendInvite` — the response int (1 = accept).
+/// The answer to a friend invitation. 1 accepts it.
 pub fn read_friend_answer(body_after_opcode: &[u8]) -> Option<i32> {
     PacketReader::new(body_after_opcode).read_i32()
 }
 
-/// Port of `clientpackets/RequestSendFriendMsg`.
+/// Sends a message to a friend (0xCC).
 pub struct RequestSendFriendMsg {
     pub message: String,
     pub receiver: String,

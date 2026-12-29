@@ -1,5 +1,3 @@
-//! CT_0 `ai/areas/FrozenLabyrinth/IceQueensCastle`.
-
 use super::*;
 
 use crate::game_loop::quests;

@@ -1,6 +1,5 @@
-//! CT_0 `entity/actor/instance/Doorman` and `CastleDoorman`: gate keepers whose
-//! pages (`html/doorman/`) open and close doors and carry the owner through a
-//! gate.
+//! Doormen: NPCs that open and close the gates of a castle or clan hall and teleport the
+//! owners through them. Their pages are in `html/doorman/`.
 
 use super::{npc_template, teleporter};
 use crate::data::htm_cache::read_htm_for_client;
@@ -30,8 +29,8 @@ pub(crate) fn is_doorman(world: &World, npc: i32) -> bool {
     kind_of(world, npc).is_some()
 }
 
-/// CT_0 `Npc.getConquerableHall()`: the siegable hall within 10 000 of the
-/// doorman, whose owner it serves in place of a castle's.
+/// The siegable clan hall within 10 000 units of the doorman, if any. The doorman then
+/// serves its owner.
 fn conquerable_hall(world: &World, npc: i32) -> Option<i32> {
     let pos = maybe_position(world, npc)?;
     crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, 10_000.0)
@@ -42,8 +41,8 @@ fn castle_of(world: &World, npc: i32) -> Option<i32> {
     world.data.zone_data.nearest_castle_at(pos.x, pos.y, pos.z)
 }
 
-/// `isOwnerClan`: anyone for a plain doorman; for a castle doorman, a member of
-/// the owning clan with the right to open its gates.
+/// Whether the doorman obeys this player. A normal one obeys everybody, one in a castle
+/// only members of the owning clan who may open the gates.
 fn obeys(world: &World, npc: i32, player: i32) -> bool {
     match kind_of(world, npc) {
         Some(Kind::Plain) => true,
@@ -70,7 +69,10 @@ fn is_under_siege(world: &World, npc: i32) -> bool {
         return false;
     }
     if let Some(hall_id) = conquerable_hall(world, npc) {
-        return world.hall_sieges.get(&hall_id).is_some_and(|s| s.is_in_siege());
+        return world
+            .hall_sieges
+            .get(&hall_id)
+            .is_some_and(|s| s.is_in_siege());
     }
     castle_of(world, npc)
         .and_then(|id| world.sieges.get(&id))
@@ -91,15 +93,14 @@ fn send_page(world: &World, client_id: u32, npc: i32, suffix: &str) {
     send_npc_html(world, client_id, npc, &html);
 }
 
-/// `showChatWindow(player)`, whatever page number is asked for.
 pub(crate) fn show_chat_window(world: &World, client_id: u32, player: i32, npc: i32) {
     let suffix = if obeys(world, npc, player) { "" } else { "-no" };
     send_page(world, client_id, npc, suffix);
 }
 
-/// `onBypassFeedback`: `open_doors <group>, <door>, …`, `close_doors …` and
-/// `tele <location>`. The bypass validation lets through only the commands on
-/// the doorman's own page, so the door ids and the location are his.
+/// The buttons of a doorman: `open_doors <group>, <door>, …`, `close_doors …` and `tele
+/// <location>`. Only buttons that are on the doorman's own page arrive here, so the doors
+/// and the place are his.
 pub(crate) fn handle_bypass(
     world: &mut World,
     client_id: u32,
@@ -131,8 +132,8 @@ pub(crate) fn handle_bypass(
     }
 }
 
-/// `Castle.openCloseDoor` only moves the castle's own doors, and
-/// `ClanHall.openCloseDoor` the hall's.
+/// A castle doorman only moves the doors of the castle, a clan hall doorman those of the
+/// hall.
 fn guards_door(world: &World, npc: i32, door_id: i32) -> bool {
     if kind_of(world, npc) == Some(Kind::Plain) {
         return true;

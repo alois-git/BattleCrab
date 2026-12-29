@@ -1,9 +1,7 @@
-//! Registration, login, logout, email verification, and the stateless
-//! password-reset flow.
+//! Registration, login, logout, email verification and password reset.
 //!
-//! Everything here operates on **master accounts** (`accounts.login IS NULL`),
-//! whose identity is their email address — see the `db::accounts` module docs.
-//! Game accounts have login names but are never a dashboard session subject.
+//! All of it is about master accounts (`accounts.login IS NULL`), which are known by their
+//! address. See `db::accounts`.
 
 use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
@@ -84,10 +82,8 @@ fn session_headers(app: &AppState, subject: &str, password_hash: &str) -> ApiRes
     Ok(headers)
 }
 
-/// Sends the "confirm your address" mail. A delivery failure is logged, never
-/// surfaced: registration itself succeeded, and failing the request would tell
-/// the user their account does not exist when it does. `/resend-verification`
-/// is the retry path.
+/// Sends the mail that confirms an address. A failure is only logged, because the account
+/// exists already. The user can ask again with `/resend-verification`.
 async fn send_verification(app: &AppState, email: &str) {
     let raw = token::issue_verify_email(&app.key, email);
     // site_base_url: /verify-email is an SPA route, not an API one.
@@ -113,9 +109,9 @@ async fn register(
     }
 
     let ip = client_ip(&headers, &peer);
-    // Captcha before the limiter, so a fumbled widget doesn't burn the tight
-    // 5/hour budget. Not a bypass: tokens are single-use at siteverify, so
-    // captcha-passing traffic still lands on the limiter below.
+    // The captcha comes first, so that a mistake there does not use up one of the 5
+    // attempts per hour. Each token works only once, so the limit below still counts
+    // everyone who passes.
     app.turnstile
         .verify(body.captcha_token.as_deref(), Some(&ip))
         .await?;
@@ -127,9 +123,8 @@ async fn register(
     let email = validate_email(&body.email)?;
     validate_password(&body.password, &app.config)?;
 
-    // The game's scheme — see DASHBOARD.md §3.1. The master account never
-    // logs into the game, but the game accounts created under it reuse this
-    // hashing, so there is one implementation for both.
+    // The master account uses the same hash as the game accounts, although it never logs
+    // into the game (DASHBOARD.md §3.1).
     let hash = commons::crypt::hash_password(&body.password);
     let account = accounts::create_master(&app.db, &email, &hash).await?;
     tracing::info!("registered master account {email}");
@@ -160,26 +155,22 @@ async fn login(
     // "invalid credentials". Normalize only.
     let email = accounts::normalize_email(&body.email);
 
-    // Limit per-IP *and* per-account: neither a spray from many IPs at one
-    // account nor a walk of many accounts from one IP should get a free pass.
-    // Both checks run unconditionally — `check` records the attempt, and
-    // short-circuiting would leave one budget silently untouched.
+    // Limit by address and by account. Run both checks every time, because each one also
+    // counts the attempt.
     let ip = client_ip(&headers, &peer);
     let ip_key = format!("ip:{ip}");
     let account_key = format!("account:{email}");
     let ip_ok = app.login_limiter.check(&ip_key);
     let account_ok = app.login_limiter.check(&account_key);
     if !ip_ok || !account_ok {
-        // With no verifier configured the limiter stays a hard stop — it is
-        // the primary defence for the unsalted SHA-1 hashes, and a missing
-        // env var must not turn into a bypass.
+        // Without a captcha, too many attempts are always refused. This limit is the main
+        // protection of the weak SHA-1 hashes, so a missing setting must not turn it off.
         if !app.turnstile.is_enabled() {
             tracing::warn!("rate limited login for {email} from {ip}");
             return Err(ApiError::RateLimited);
         }
-        // A valid single-use token buys exactly this attempt past the limiter:
-        // each further try costs the caller another solved challenge. Missing
-        // token → `captcha_required`, which is the SPA's cue to show the widget.
+        // A captcha that was solved allows exactly one more attempt. Without a token the
+        // answer is `captcha_required`, and the website then shows the captcha.
         tracing::warn!("rate limited login for {email} from {ip} — demanding a captcha");
         app.turnstile
             .verify(body.captcha_token.as_deref(), Some(&ip))
@@ -202,9 +193,9 @@ async fn login(
         return Err(ApiError::InvalidCredentials);
     };
 
-    // Only after the password verified — a banned answer for a wrong password
-    // would leak which addresses exist. `current_account` re-checks on every
-    // later request, so a ban also kills sessions that are already open.
+    // Only checked after the password. Otherwise the answer would tell anyone which
+    // addresses exist. `current_account` checks it again for each request, so a ban also
+    // ends open sessions.
     if account.access_level < 0 {
         return Err(ApiError::AccountBanned);
     }
@@ -213,9 +204,8 @@ async fn login(
     app.login_limiter.reset(&ip_key);
     app.login_limiter.reset(&account_key);
 
-    // An unverified address can still sign in — it just carries `isVerified:
-    // false` so the SPA can nag. Locking the account out would strand anyone
-    // whose verification mail bounced, with no way to ask for another.
+    // A user can log in without a verified address, and the website shows a reminder.
+    // Otherwise someone whose mail got lost could never ask for another.
     let headers = session_headers(&app, account.subject(), &account.password)?;
     let view = AccountView::new(&account, &app.config);
     Ok((headers, Json(view)))
@@ -273,10 +263,8 @@ async fn forgot_password(
     headers: HeaderMap,
     Json(body): Json<ForgotPasswordRequest>,
 ) -> ApiResult<StatusCode> {
-    // Captcha and a per-IP budget, both before the lookup: each request can
-    // send a mail, so an uncapped endpoint lets one host bomb an inbox and
-    // burn the SES sender reputation. Neither gate depends on whether the
-    // address exists, so neither is an enumeration oracle.
+    // Check the captcha and the limit first, because each request can send a mail. Neither
+    // depends on whether the address exists, so they do not reveal it.
     let ip = client_ip(&headers, &peer);
     app.turnstile
         .verify(body.captcha_token.as_deref(), Some(&ip))
@@ -285,13 +273,11 @@ async fn forgot_password(
         return Err(ApiError::RateLimited);
     }
 
-    // Always 202, whether or not the address exists — otherwise this endpoint
-    // becomes an account-enumeration oracle.
+    // Always answers 202. Otherwise anyone could find out which addresses exist.
     if let Some(account) = accounts::find_master_by_email(&app.db, &body.email).await? {
         let subject = account.subject().to_string();
         let raw = token::issue_reset(&app.key, &subject, &account.password);
-        // site_base_url, not public_base_url: /reset-password is a route in the
-        // SPA, which no longer lives on the API's origin.
+        // The reset page belongs to the website, so use its address and not the API's.
         let link = format!("{}/reset-password?token={raw}", app.config.site_base_url);
 
         // A delivery failure must NOT change the response: whether the address
@@ -320,9 +306,8 @@ async fn reset_password(
 ) -> ApiResult<StatusCode> {
     validate_password(&body.password, &app.config)?;
 
-    // The token carries the address in cleartext, but is only trusted after the
-    // HMAC verifies against that account's *current* hash — which is what makes
-    // it single-use (DASHBOARD.md §5.4).
+    // The address in the token is only trusted once the signature fits the account's
+    // current password hash. This is also why a link works only once (DASHBOARD.md §5.4).
     let claimed = decode_subject_hint(&body.token).ok_or(ApiError::InvalidToken)?;
     let account = accounts::find_master_by_email(&app.db, &claimed)
         .await?
@@ -350,8 +335,8 @@ async fn reset_password(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Reads the subject out of a token *without* trusting it — used only to look
-/// up which account's hash to verify the signature against.
+/// Reads the address from a token without trusting it, only to find the account whose hash
+/// checks the signature.
 fn decode_subject_hint(raw: &str) -> Option<String> {
     use base64::Engine;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;

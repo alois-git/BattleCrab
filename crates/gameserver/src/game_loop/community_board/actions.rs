@@ -26,8 +26,6 @@ pub(super) fn do_heal(world: &mut World, client_id: u32, object_id: i32, command
         return;
     }
     crate::game_loop::admin::vitals::heal_creature(world, object_id);
-    // Java tops up `getPet()` and every `getServitors()` entry alongside the
-    // owner — both summonable since G29, so the leg is live now.
     for summon in [
         crate::game_loop::servitor::pet_of(world, object_id),
         crate::game_loop::servitor::servitor_of(world, object_id),
@@ -70,9 +68,7 @@ pub(super) fn do_teleport(world: &mut World, client_id: u32, object_id: i32, com
     if !charge(world, client_id, object_id, price) {
         return;
     }
-    // Java hides the board (`new ShowBoard()`) and `disableAllSkills()` for
-    // 3 s around the teleport; `SkillsDisabled` + the timed re-enable mirror
-    // the `enableAllSkills` ThreadPool.schedule.
+    // The player cannot use skills for 3 seconds around the teleport.
     send_to_client(world, client_id, sp::show_board_hide());
     world
         .objects
@@ -87,11 +83,7 @@ pub(super) fn do_teleport(world: &mut World, client_id: u32, object_id: i32, com
     }
 }
 
-/// `HomeBoard`'s `_bbsdelevel` branch — config-off on this dist
-/// (`EnableDelevel = False`), ported per the config-disabled rule: pay the
-/// currency, drop exactly one level, come back at full HP/MP/CP. Java's
-/// refusal order is funds first, then the level-1 floor, and only then the
-/// charge; `set_level` carries the `checkPlayerSkills()` re-check.
+/// Lowers the player by one level for a price, if `EnableDelevel` is on.
 pub(super) fn do_delevel(world: &mut World, client_id: u32, object_id: i32) {
     if !world.cfg.community_board.enable_delevel {
         return;
@@ -161,20 +153,13 @@ pub(super) fn do_buff(world: &mut World, client_id: u32, object_id: i32, command
             continue;
         };
         if !world.cfg.community_board.available_buffs.contains(&id) {
-            continue; // anti-exploit whitelist (Java `COMMUNITY_AVAILABLE_BUFFS`)
+            continue;
         }
         let Some(skill) = skill_by_id(world, id, lvl) else {
             warn!("CommunityBoard: buff skill {id}/{lvl} missing from skill data.");
             continue;
         };
-        // Java builds one target list — `[player, pet?, servitor…]` — and casts
-        // each buff at every member of it, gated on `isSharedWithSummon() ||
-        // target.isPlayer()`: a non-shared buff reaches only the player.
-        //
-        // The servitor is in this list *and* picks the same buff up again
-        // through `Skill.applyEffects`' own sharing branch. That double-apply is
-        // Java's too, and it refreshes rather than stacks, so the literal target
-        // list is kept rather than "optimised" into something that diverges.
+        // A buff that is not shared with summons only reaches the player.
         for target in buff_targets(world, object_id) {
             if !skill.shared_with_summon && target != object_id {
                 continue;
@@ -182,9 +167,7 @@ pub(super) fn do_buff(world: &mut World, client_id: u32, object_id: i32, command
             crate::game_loop::skills::effects::apply_skill_effects(
                 world, object_id, target, &skill,
             );
-            // `CommunityCastAnimations`: Java sends this to the **caster only** —
-            // its own source carries a commented-out `broadcastPacket` with the
-            // note "not recommend broadcast", so onlookers see nothing.
+            // Only the buyer sees the animation.
             if world.cfg.community_board.cast_animations {
                 cast_animation(world, client_id, object_id, target, &skill);
             }
@@ -193,8 +176,7 @@ pub(super) fn do_buff(world: &mut World, client_id: u32, object_id: i32, command
     serve_page(world, client_id, object_id, page, "");
 }
 
-/// Java's `targets` list in `_bbsbuff`: the player, their pet if any, then
-/// their servitors. Order matters only for the animation packets.
+/// The player, then their pet, then their servitor.
 pub(super) fn buff_targets(world: &World, object_id: i32) -> Vec<i32> {
     let mut targets = vec![object_id];
     targets.extend(crate::game_loop::servitor::pet_of(world, object_id));
@@ -202,9 +184,8 @@ pub(super) fn buff_targets(world: &World, object_id: i32) -> Vec<i32> {
     targets
 }
 
-/// The `CommunityCastAnimations` `MagicSkillUse`, sent to the buying player
-/// only. The caster is the player in every case — including the pet/servitor
-/// targets, which Java also credits to the owner rather than to the summon.
+/// Shows the buff's cast animation to the buyer only. The player is always the caster, also
+/// for the pet and the servitor.
 pub(super) fn cast_animation(
     world: &World,
     client_id: u32,
@@ -239,9 +220,8 @@ pub(super) fn cast_animation(
     send_to_client(world, client_id, pkt);
 }
 
-/// `HomeBoard`'s `_bbspremium;<days>` branch: buy `<days>` (1–30) days of
-/// account premium at `premium_price_per_day` each, then serve the thank-you
-/// page. Reuses the `PremiumManager` store already ported for `//premium_*`.
+/// `_bbspremium;<days>`: buys 1 to 30 days of premium for the account, then shows the
+/// thank-you page.
 pub(super) fn do_premium(world: &mut World, client_id: u32, object_id: i32, command: &str) {
     use crate::game_loop::admin::premium;
     // `HomeBoard.CUSTOM_COMMANDS` only registers `_bbspremium` when both the
@@ -251,7 +231,6 @@ pub(super) fn do_premium(world: &mut World, client_id: u32, object_id: i32, comm
     {
         return;
     }
-    // `_bbspremium;<days>` → Java splits the tail on `,` and takes the first field.
     let days: i64 = command
         .strip_prefix("_bbspremium;")
         .and_then(|t| t.split(',').next())
@@ -262,7 +241,7 @@ pub(super) fn do_premium(world: &mut World, client_id: u32, object_id: i32, comm
         .community_board
         .premium_price_per_day
         .saturating_mul(days);
-    // Java folds the range check into the "Not enough currency!" guard.
+    // An invalid number of days gets the same message as a lack of money.
     if !(1..=30).contains(&days) {
         send_message(world, client_id, "Not enough currency!");
         return;
@@ -284,8 +263,7 @@ pub(super) fn do_premium(world: &mut World, client_id: u32, object_id: i32, comm
             premium::format_datetime(enddate)
         ),
     );
-    // `HomeBoard`: a fresh premium account re-arms the PA-point timer (the
-    // `PcCafeOnlyPremium` gate may only now be satisfied).
+    // The points may only be for premium accounts, so their timer can start now.
     crate::game_loop::character::pc_cafe::run(world, object_id);
     serve_page(
         world,

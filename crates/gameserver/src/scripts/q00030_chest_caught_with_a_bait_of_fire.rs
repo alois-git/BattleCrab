@@ -1,5 +1,4 @@
-//! Chest Caught With A Bait Of Fire (30) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00030_ChestCaughtWithABaitOfFire/Q00030_ChestCaughtWithABaitOfFire.java`.
+//! Quest 30: Chest Caught With A Bait Of Fire.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;

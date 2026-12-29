@@ -1,10 +1,9 @@
-//! Repent Your Sins (422) — CT_0 port of
-//! `dist/game/data/scripts/quests/Q00422_RepentYourSins/Q00422_RepentYourSins.java`.
+//! Quest 422: Repent Your Sins.
 //!
-//! The Black Judge sends a player with PKs to one of four penance masters by
-//! level. After their errand, Pushkin forges the Penitent Manacles, the
-//! Black Judge turns them into the Sin Eater pet's collar, and every time the
-//! Sin Eater has gained a level she takes 1–10 PKs off the player.
+//! The Black Judge sends a player with PKs to one of four penance masters, chosen by level.
+//! After the errand Pushkin forges the Penitent Manacles, and the Black Judge turns them
+//! into the collar of the Sin Eater pet. Each time the Sin Eater has gained a level, the
+//! Black Judge removes 1 to 10 PKs.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -39,7 +38,7 @@ const SIN_EATER: i32 = 12564;
 
 pub struct Q00422RepentYourSins;
 
-/// The Sin Eater's level: `getItemByItemId(PENITENT_MANACLES).getEnchantLevel()`.
+/// The Sin Eater's level, which is stored as the enchant level of the manacles.
 fn sin_eater_level(ctx: &QuestCtx) -> Option<i32> {
     ctx.item_enchant_level(PENITENT_MANACLES)
 }
@@ -100,7 +99,12 @@ impl QuestScript for Q00422RepentYourSins {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[RATMAN_SCAVENGER, TUREK_WAR_HOUND, TYRANT_KINGPIN, TRISALIM_TARANTULA]
+        &[
+            RATMAN_SCAVENGER,
+            TUREK_WAR_HOUND,
+            TYRANT_KINGPIN,
+            TRISALIM_TARANTULA,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -169,7 +173,7 @@ impl QuestScript for Q00422RepentYourSins {
                     // The Sin Eater must not be out.
                     htmltext = "30981-16.htm".into();
                 } else {
-                    // CT_0 throws here when the manacles are gone; no page.
+                    // Without the manacles there is no page.
                     let sin_eater = sin_eater_level(ctx)?;
                     if sin_eater > ctx.get_int("level") {
                         ctx.take_items(PENITENT_MANACLES, 1);
@@ -212,8 +216,7 @@ impl QuestScript for Q00422RepentYourSins {
     }
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        // `player.getQuestState(name)`, not created here: only the Black
-        // Judge's quest window makes one (Java's `QuestLink`).
+        // Only the Black Judge can start the quest.
         if !ctx.has_qs() && ctx.npc_id != BLACK_JUDGE {
             return Some(ctx.already_completed_html());
         }
@@ -301,7 +304,12 @@ fn started_talk(ctx: &mut QuestCtx) -> Option<&'static str> {
                 done_cond: 10,
                 trophy: RATMAN_SCAVENGER_SKULL,
                 needed: 10,
-                pages: ["30668-01.htm", "30668-02.htm", "30668-03.htm", "30668-04.htm"],
+                pages: [
+                    "30668-01.htm",
+                    "30668-02.htm",
+                    "30668-03.htm",
+                    "30668-04.htm",
+                ],
             },
         ),
         PIOTUR => master_talk(
@@ -313,7 +321,12 @@ fn started_talk(ctx: &mut QuestCtx) -> Option<&'static str> {
                 done_cond: 11,
                 trophy: TUREK_WAR_HOUND_TAIL,
                 needed: 10,
-                pages: ["30597-01.htm", "30597-02.htm", "30597-03.htm", "30597-04.htm"],
+                pages: [
+                    "30597-01.htm",
+                    "30597-02.htm",
+                    "30597-03.htm",
+                    "30597-04.htm",
+                ],
             },
         ),
         CASIAN => master_talk(
@@ -325,7 +338,12 @@ fn started_talk(ctx: &mut QuestCtx) -> Option<&'static str> {
                 done_cond: 12,
                 trophy: TYRANT_KINGPIN_HEART,
                 needed: 1,
-                pages: ["30612-01.htm", "30612-02.htm", "30612-03.htm", "30612-04.htm"],
+                pages: [
+                    "30612-01.htm",
+                    "30612-02.htm",
+                    "30612-03.htm",
+                    "30612-04.htm",
+                ],
             },
         ),
         JOAN => master_talk(
@@ -337,7 +355,12 @@ fn started_talk(ctx: &mut QuestCtx) -> Option<&'static str> {
                 done_cond: 13,
                 trophy: TRISALIM_TARANTULA_VENOM_SAC,
                 needed: 3,
-                pages: ["30718-01.htm", "30718-02.htm", "30718-03.htm", "30718-04.htm"],
+                pages: [
+                    "30718-01.htm",
+                    "30718-02.htm",
+                    "30718-03.htm",
+                    "30718-04.htm",
+                ],
             },
         ),
         PUSHKIN => {
@@ -359,7 +382,11 @@ fn started_talk(ctx: &mut QuestCtx) -> Option<&'static str> {
                 ctx.take_items(BLACKSMITH_FRAME, 1);
                 ctx.give_items(QITEM_PENITENT_MANACLES, 1);
                 Some("30300-01.htm")
-            } else if ctx.has_at_least_one_quest_item(&[QITEM_PENITENT_MANACLES, PENITENT_MANACLES, LEFT_PENITENT_MANACLES]) {
+            } else if ctx.has_at_least_one_quest_item(&[
+                QITEM_PENITENT_MANACLES,
+                PENITENT_MANACLES,
+                LEFT_PENITENT_MANACLES,
+            ]) {
                 Some("30300-03.htm")
             } else {
                 None
