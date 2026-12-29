@@ -534,8 +534,8 @@ fn teleport_to_target_puts_the_caster_behind_its_target() {
 }
 
 // ---------------------------------------------------------------------------
-// Row 18: the live tail after S9 — the appearance potions, the clan message,
-// the vitality-loss rate, and the five conditions behind them.
+// Row 18: the live tail after S9 — the appearance potions, the clan message
+// and the five conditions behind them.
 // ---------------------------------------------------------------------------
 
 /// `ChangeFace` / `ChangeHairStyle` / `ChangeHairColor` — the Facelifting, Hair
@@ -603,60 +603,4 @@ fn a_clan_message_effect_reaches_every_online_member() {
 
     assert!(has_system_message(&drain(&mut a_rx), 1524), "the caster");
     assert!(has_system_message(&drain(&mut b_rx), 1524), "and the clan");
-}
-
-/// `VitalityPointsRate` — the herb's -10 % scales vitality **loss** only, and
-/// a rate that reaches 0 stops the loss entirely (Java returns early).
-#[test]
-fn the_vitality_consume_rate_scales_only_the_loss() {
-    use crate::model::stats::Stat;
-
-    let (mut world, ..) = cast_test_world();
-    let _rx = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    world.cfg.character.enable_vitality = true;
-    world.cfg.rates.rate_vitality_lost = 1.0;
-    world.cfg.rates.rate_vitality_gain = 1.0;
-
-    let vit = |w: &World| {
-        w.objects
-            .get_component::<Player>(&CASTER)
-            .expect("player")
-            .vitality_points
-    };
-    let set = |w: &mut World, v: i32| {
-        w.objects
-            .get_component_mut::<Player>(&CASTER)
-            .expect("player")
-            .vitality_points = v;
-    };
-
-    // No buff: the loss lands in full.
-    set(&mut world, 10_000);
-    crate::game_loop::character::vitality::update_vitality_points(
-        &mut world, CASTER, -1000, true, true,
-    );
-    assert_eq!(vit(&world), 9_000);
-
-    // -50 %: half of it.
-    set_mul_modifier(&mut world, CASTER, Stat::VitalityConsumeRate, 0.5);
-    set(&mut world, 10_000);
-    crate::game_loop::character::vitality::update_vitality_points(
-        &mut world, CASTER, -1000, true, true,
-    );
-    assert_eq!(vit(&world), 9_500);
-
-    // …and the gain side is untouched by it.
-    set(&mut world, 10_000);
-    crate::game_loop::character::vitality::update_vitality_points(
-        &mut world, CASTER, 1000, true, true,
-    );
-    assert_eq!(vit(&world), 11_000, "the rate is loss-only");
-
-    // A rate of 0 bails out before anything is spent.
-    set_mul_modifier(&mut world, CASTER, Stat::VitalityConsumeRate, 0.0);
-    set(&mut world, 10_000);
-    crate::game_loop::character::vitality::update_vitality_points(
-        &mut world, CASTER, -1000, true, true,
-    );
-    assert_eq!(vit(&world), 10_000, "no consumption at all");
 }

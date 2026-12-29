@@ -13,9 +13,6 @@
 use crate::db::DbCommand;
 use crate::world::World;
 
-/// Java `GlobalVariablesManager.DAILY_TASK_RESET`.
-pub(crate) const DAILY_TASK_RESET: &str = "DAILY_TASK_RESET";
-
 /// `getLong(name, default)`.
 pub(crate) fn get_i64(world: &World, name: &str, default: i64) -> i64 {
     world

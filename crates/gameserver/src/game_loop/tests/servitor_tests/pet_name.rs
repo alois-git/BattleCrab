@@ -151,7 +151,6 @@ impl GameWithDatabase {
             }],
             shortcuts: vec![],
             macros: vec![],
-            vitality_points: 0,
             started_quests: vec![],
         };
         let create = db::DbCommand::CreateCharacter { client_id: 0, data };

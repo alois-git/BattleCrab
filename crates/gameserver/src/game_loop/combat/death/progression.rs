@@ -1,4 +1,3 @@
-use crate::data::npc_data::NpcTemplate;
 use crate::game_loop::admin::refresh_skill_list;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::{clans, helpers};
@@ -40,78 +39,12 @@ pub(crate) fn overhit_bonus(world: &mut World, npc_oid: i32, attacker_oid: i32, 
     (percentage / 100.0) * exp
 }
 
-/// The vitality half of `Attackable.onKill`'s reward block: charge the killer
-/// for the kill (`updateVitalityPoints(getVitalityPoints(level, exp, isRaid),
-/// true, false)`).
-///
-/// `RaidbossUseVitality = False` on this dist, so raid kills are skipped
-/// outright — Java expresses the same thing through
-/// `Config.RAIDBOSS_USE_VITALITY` gating `_isRaid` into the boss branch.
-pub(crate) fn consume_kill_vitality(
-    world: &mut World,
-    player_oid: i32,
-    player_level: i32,
-    t: &NpcTemplate,
-    exp: f64,
-) {
-    if !world.cfg.character.enable_vitality {
-        return;
-    }
-    let is_boss = t.is_raid();
-    if is_boss && !world.cfg.character.raidboss_use_vitality {
-        return;
-    }
-    let delta = crate::game_loop::character::vitality::kill_vitality_delta(
-        world,
-        t.level,
-        t.exp,
-        player_level,
-        exp,
-        is_boss,
-    );
-    crate::game_loop::character::vitality::update_vitality_points(
-        world, player_oid, delta, true, false,
-    );
-    // (Java's `givePcCafePoint` sits beside this call in `Attackable.onKill`,
-    // but outside the vitality-enabled guard above — see the two call sites.)
-}
+/// Gives a player experience and SP. A pet nearby gets its part of both, and the
+/// experience also lowers the karma of a player killer.
+pub(crate) fn add_exp_and_sp(world: &mut World, player_oid: i32, exp: f64, sp: f64) {
+    let (mut add_exp, mut add_sp) = (exp, sp);
 
-/// `PlayerStat.addExpAndSp(addToExp, addToSp, useBonuses)`.
-///
-/// `use_bonuses` is Java's third argument: the kill path passes
-/// `Attackable.useVitalityRate()` — true for an ordinary mob, and false for a
-/// champion unless `ChampionEnableVitality` — while quest rewards and
-/// `//add_exp_sp` go through the two-argument overload, which passes **false**. When set, the vitality/skill exp bonus
-/// multiplies the reward and the acquisition message reports the surplus in its
-/// "bonus" slots — which is where the client's floating "+N XP bonus" comes
-/// from.
-///
-/// Classic's fishing-rod branch (`FANCY_FISHING_ROD_SKILL` → ×1.5) has no CT_0
-/// counterpart. Amounts stay `f64` until the final `Math.round`, as in Java,
-/// so the bonus never compounds a rounding error.
-pub(crate) fn add_exp_and_sp(
-    world: &mut World,
-    player_oid: i32,
-    exp: f64,
-    sp: f64,
-    use_bonuses: bool,
-) {
-    let (bonus_exp, bonus_sp) = if use_bonuses {
-        // Java reads the exp and sp multipliers separately; with BONUS_EXP /
-        // BONUS_SP unmodelled they are the same value today.
-        (
-            crate::game_loop::character::vitality::exp_bonus_multiplier(world, player_oid),
-            crate::game_loop::character::vitality::exp_bonus_multiplier(world, player_oid),
-        )
-    } else {
-        (1.0, 1.0)
-    };
-    let (base_exp, base_sp) = (exp, sp);
-    let (mut add_exp, mut add_sp) = (exp * bonus_exp, sp * bonus_sp);
-
-    // Java `PlayerStat.addExpAndSp`: a nearby pet takes its cut **out of the
-    // owner's award**, not on top of it — hunting with a pet costs the player
-    // exp. The split happens after the bonuses, so the pet shares them.
+    // The pet's part is taken from what its owner gets.
     let (owner_ratio, pet_exp, pet_sp) =
         crate::game_loop::servitor::split_exp_with_pet(world, player_oid, add_exp, add_sp);
     if pet_exp > 0.0 || pet_sp > 0.0 {
@@ -178,7 +111,6 @@ pub(crate) fn add_exp_and_sp(
     if exp > 0 || sp > 0 {
         helpers::send_sm_to_player(world, player_oid, sm, &params);
     }
-    let _ = (base_exp, base_sp);
 
     // `PlayerStat.addExp`'s "Set new karma" block, which runs on the **uncapped**
     // amount that was asked for, not on what the level cap let through.
@@ -300,11 +232,10 @@ pub(crate) fn restore_lost_exp(world: &mut World, player_oid: i32, percent: f64)
     let new_level = level_for_exp(world, new_exp, max_level).max(old_level);
     apply_level_change(world, player_oid, old_level, new_level);
     // A level gained back refills nothing.
-    if let Some((mut v, mut pv)) = world
-        .objects
-        .get_many_mut::<(&mut components::stats::Vitals, &mut components::stats::PlayerVitals)>(
-            &player_oid,
-        )
+    if let Some((mut v, mut pv)) = world.objects.get_many_mut::<(
+        &mut components::stats::Vitals,
+        &mut components::stats::PlayerVitals,
+    )>(&player_oid)
     {
         v.cur_hp = vitals.cur_hp;
         v.cur_mp = vitals.cur_mp;
@@ -654,7 +585,10 @@ pub(crate) fn reward_skills(world: &mut World, player_oid: i32) {
 /// or not. Like CT_0 it sends no skill list; with `AutoLearnSkills` it updates
 /// the shortcuts and tells the player how many skills are new.
 pub(crate) fn give_all_available_skills(world: &mut World, player_oid: i32) {
-    let Some((class_id, level)) = world.objects.get_component::<Player>(&player_oid).map(|p| (p.class_id, p.level))
+    let Some((class_id, level)) = world
+        .objects
+        .get_component::<Player>(&player_oid)
+        .map(|p| (p.class_id, p.level))
     else {
         return;
     };
@@ -663,28 +597,47 @@ pub(crate) fn give_all_available_skills(world: &mut World, player_oid: i32) {
         .get_component::<components::skills::SkillBook>(&player_oid)
         .map(|book| book.0.clone())
         .unwrap_or_default();
-    let granted = world.data.skill_trees.all_available_skills(class_id, level, &known, true, true);
-    let new_skill_count = granted.iter().filter(|&&(id, _)| !known.contains_key(&id)).count();
-    if let Some(book) = world.objects.get_component_mut::<components::skills::SkillBook>(&player_oid) {
+    let granted = world
+        .data
+        .skill_trees
+        .all_available_skills(class_id, level, &known, true, true);
+    let new_skill_count = granted
+        .iter()
+        .filter(|&&(id, _)| !known.contains_key(&id))
+        .count();
+    if let Some(book) = world
+        .objects
+        .get_component_mut::<components::skills::SkillBook>(&player_oid)
+    {
         book.0.extend(granted.iter().copied());
     }
     if !world.cfg.character.auto_learn_skills {
         return;
     }
     for &(id, skill_level) in &granted {
-        crate::game_loop::client::shortcuts::update_skill_shortcuts(world, player_oid, id, skill_level);
+        crate::game_loop::client::shortcuts::update_skill_shortcuts(
+            world,
+            player_oid,
+            id,
+            skill_level,
+        );
     }
     if new_skill_count > 0
         && let Some(client_id) = helpers::client_for_player(world, player_oid)
     {
-        if let Some(shortcuts) = world.objects.get_component::<crate::model::components::player::Shortcuts>(&player_oid) {
+        if let Some(shortcuts) = world
+            .objects
+            .get_component::<crate::model::components::player::Shortcuts>(&player_oid)
+        {
             helpers::send_to_client(world, client_id, server_packets::shortcut_init(shortcuts));
         }
         helpers::send_sm_to_client(
             world,
             client_id,
             sm_ids::S1_2,
-            &[SmParam::Text(format!("You have learned {new_skill_count} new skills."))],
+            &[SmParam::Text(format!(
+                "You have learned {new_skill_count} new skills."
+            ))],
         );
     }
 }

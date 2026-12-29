@@ -588,9 +588,6 @@ fn eval(
                 && crate::game_loop::servitor::servitor_of(world, caster).is_none()
                 && *summon_points <= 0)
         }
-        skill::condition::SkillCondition::VitalityRoom { amount } => ok(is_player(world, caster)
-            && crate::game_loop::character::vitality::vitality_points(world, caster) + *amount
-                <= crate::model::MAX_VITALITY_POINTS),
         skill::condition::SkillCondition::PossessHolything => {
             possess_holything(world, caster, skill, target)
         }

@@ -19,8 +19,7 @@ pub struct PremiumConfig {
     /// inert.
     pub enabled: bool,
     /// `PremiumRateXp` / `PremiumRateSp` — multipliers applied to a premium
-    /// killer's exp/sp reward, *before* the vitality/skill bonus multiplier
-    /// (`Attackable.onKill`). Both **2** on this dist.
+    /// killer's exp/sp reward.
     pub rate_xp: f64,
     pub rate_sp: f64,
     /// `PremiumRateDropChance` / `PremiumRateDropAmount` — drop-roll

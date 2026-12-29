@@ -16,13 +16,6 @@ pub(crate) fn distribute_xp_and_sp(
     top_level: i32,
     base_exp: f64,
     base_sp: f64,
-    // The killed monster's template — needed for the per-member vitality
-    // charge (`target.getVitalityPoints(...)` in Java's loop).
-    target: &crate::data::npc_data::NpcTemplate,
-    // Java `Attackable.useVitalityRate()` — false for a champion unless
-    // `ChampionEnableVitality`. It gates three things at once: the bonus
-    // multiplier inside `addExpAndSp`, the vitality charge, and the PA points.
-    use_vitality_rate: bool,
 ) {
     let cfg = &world.cfg.character;
     let valid = crate::model::party::valid_members(
@@ -73,12 +66,8 @@ pub(crate) fn distribute_xp_and_sp(
                 None => continue, // outside every gap range: nothing at all
             }
         }
-        crate::game_loop::death::add_exp_and_sp(world, member, xp, sp, use_vitality_rate);
-        // Java charges each rewarded member's vitality on the post-cutoff xp,
-        // and awards that member's PA points from the same value — both inside
-        // the same `if (useVitalityRate())`.
-        if xp > 0.0 && use_vitality_rate {
-            crate::game_loop::death::consume_kill_vitality(world, member, level, target, xp);
+        crate::game_loop::death::add_exp_and_sp(world, member, xp, sp);
+        if xp > 0.0 {
             crate::game_loop::character::pc_cafe::give_point(world, member, xp);
         }
     }

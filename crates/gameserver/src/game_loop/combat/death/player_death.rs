@@ -229,12 +229,8 @@ fn stop_effects_on_death(world: &mut World, player_oid: i32) {
 
 /// Java `Player.isLucky()` — `getLevel() <= 9 && isAffectedBySkill(194)`.
 ///
-/// Lucky is a passive skill every new character knows, so knowing it is the
-/// whole mechanic: it exempts a newbie from the death exp penalty and from
-/// losing items. Java's other reader is
-/// `PlayerStat.updateVitalityPoints`, where being lucky skips vitality
-/// consumption outright; `vitality::update_vitality_points` calls this for
-/// exactly that.
+/// Lucky is a passive skill that every new character knows. A beginner who has it loses
+/// no experience and no items at death.
 pub(crate) fn is_lucky(world: &World, player_oid: i32) -> bool {
     /// `CommonSkill.LUCKY`.
     const LUCKY_SKILL_ID: i32 = 194;

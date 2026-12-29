@@ -535,9 +535,7 @@ pub enum ScheduledTask {
         player_object_id: i32,
         seq: u64,
     },
-    /// Java `DailyTaskManager.onReset`, fired daily at 06:30: the vitality
-    /// daily/weekly refill (G33). Reschedules itself 24 h
-    /// out.
+    /// Runs every day at 06:30, see `daily_tasks`.
     DailyReset,
     /// `DailyResetManager.applyCastleTaxes`: every midnight.
     CastleTaxDay,

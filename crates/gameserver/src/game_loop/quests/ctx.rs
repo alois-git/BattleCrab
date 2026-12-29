@@ -69,13 +69,7 @@ pub(crate) fn add_quest_exp_and_sp(world: &mut World, player: i32, exp: i64, sp:
     }
     let exp = (exp * world.cfg.rates.rate_quest_reward_xp) as i64;
     let sp = (sp * world.cfg.rates.rate_quest_reward_sp) as i64;
-    // Java routes quest rewards through `Player.addExpAndSp(exp, sp)`, the
-    // two-arg overload — `useBonuses = false`, so vitality neither boosts the
-    // reward nor is spent on it.
-    crate::game_loop::death::add_exp_and_sp(world, player, exp as f64, sp as f64, false);
-    // `AbstractScript.addExpAndSp` closes with
-    // `givePcCafePoint(player, addExp * RATE_QUEST_REWARD_XP)` — the premium-
-    // and rate-multiplied value, which is exactly `exp` here.
+    crate::game_loop::death::add_exp_and_sp(world, player, exp as f64, sp as f64);
     crate::game_loop::character::pc_cafe::give_point(world, player, exp as f64);
 }
 

@@ -556,12 +556,6 @@
 	<!-- ADMIN TEST -->
 	<admin command="skill_test" description="Test a skill by ID." accessLevel="100" />
 
-	<!-- ADMIN VITALITY -->
-	<admin command="set_vitality" description="Opens vitality panel." accessLevel="100" />
-	<admin command="set_vitality_level" description="Set vitality level." accessLevel="100" />
-	<admin command="full_vitality" description="Give full vitality." accessLevel="100" />
-	<admin command="empty_vitality" description="Remove vitality." accessLevel="100" />
-	<admin command="get_vitality" description="See vitality level." accessLevel="100" />
 
 	<!-- ADMIN ZONE -->
 	<admin command="zone_check" description="Check zone menu." accessLevel="30" />

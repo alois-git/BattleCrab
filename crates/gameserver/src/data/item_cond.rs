@@ -148,8 +148,6 @@ pub enum Cond {
     CategoryType(Vec<String>),
     /// `isOnSide="LIGHT"` — `ConditionPlayerIsOnSide`.
     IsOnSide(CastleSide),
-    /// `MinimumVitalityPoints="35000"` — `ConditionMinimumVitalityPoints`.
-    MinimumVitalityPoints(i32),
 
     // ---- `<target …>` ----
     /// `<target levelRange="…">` — `ConditionTargetLevelRange`. One item on
@@ -187,8 +185,7 @@ pub(crate) fn message_from(
 pub(crate) fn player_condition(attrs: &[(String, String)]) -> Option<Cond> {
     let mut out: Vec<Cond> = Vec::new();
     for (name, value) in attrs {
-        // Java lowercases the attribute name before the switch, so
-        // `SiegeZone` and `MinimumVitalityPoints` reach lower-case arms.
+        // The attribute names are compared in lower case.
         //
         // Every arm yields an `Option` because half of them read a number:
         // `None` is a value `Integer.decode` would have thrown on. Neither
@@ -232,7 +229,6 @@ pub(crate) fn player_condition(attrs: &[(String, String)]) -> Option<Cond> {
                     .collect(),
             )),
             "isonside" => CastleSide::from_string(value).map(Cond::IsOnSide),
-            "minimumvitalitypoints" => decode_i32(value).map(Cond::MinimumVitalityPoints),
             // No default arm in Java either: an unknown attribute contributes
             // nothing and the recognised ones still build.
             _ => continue,
@@ -500,19 +496,12 @@ mod tests {
 
     #[test]
     fn attribute_names_are_matched_case_insensitively() {
-        // `DocumentBase` lowercases before the switch, which is the only
-        // reason `SiegeZone` and `MinimumVitalityPoints` — spelled in mixed
-        // case in every item that uses them — are recognised at all.
         assert_eq!(
             player_condition(&attrs(&[("SiegeZone", "126")])),
             Some(Cond::SiegeZone {
                 value: 126,
                 self_: true
             })
-        );
-        assert_eq!(
-            player_condition(&attrs(&[("MinimumVitalityPoints", "35000")])),
-            Some(Cond::MinimumVitalityPoints(35000))
         );
     }
 
@@ -670,7 +659,6 @@ mod tests {
             Cond::InsideZoneId(_) => "insideZoneId",
             Cond::CategoryType(_) => "categoryType",
             Cond::IsOnSide(_) => "isOnSide",
-            Cond::MinimumVitalityPoints(_) => "MinimumVitalityPoints",
             Cond::TargetLevelRange(..) => "target levelRange",
             Cond::And(_) | Cond::Or(_) | Cond::Not(_) => "logic",
         }

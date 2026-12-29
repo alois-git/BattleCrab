@@ -128,13 +128,6 @@ pub struct RatesConfig {
     pub drop_item_max_level_difference: i32,
     pub drop_item_min_level_gap_chance: f64,
 
-    /// Classic `RateVitalityExpMultiplier` — the exp/sp multiplier a player
-    /// with any vitality points left earns. Not a CT_0 key; fixed at 2.
-    pub rate_vitality_exp_multiplier: f64,
-    /// `RateVitalityGain` / `RateVitalityLost` — scale applied to a positive /
-    /// negative vitality delta in `updateVitalityPoints` (both **1**).
-    pub rate_vitality_gain: f64,
-    pub rate_vitality_lost: f64,
     /// `Player*Drop*`: what a monster kill can cost a player above level 4.
     pub monster_kill_death_drops: DeathDropRates,
     /// `Karma*Drop*`: what any death can cost a red player with enough PKs.
@@ -236,9 +229,6 @@ impl Default for RatesConfig {
             drop_item_min_level_difference: 5,
             drop_item_max_level_difference: 10,
             drop_item_min_level_gap_chance: 10.0,
-            rate_vitality_exp_multiplier: 2.0,
-            rate_vitality_gain: 1.0,
-            rate_vitality_lost: 1.0,
             monster_kill_death_drops: DeathDropRates::NOTHING_FALLS,
             red_player_death_drops: DeathDropRates {
                 max_items: 10,
@@ -341,12 +331,6 @@ impl RatesConfig {
             drop_item_min_level_difference: p.get_int("DropItemMinLevelDifference", 5),
             drop_item_max_level_difference: p.get_int("DropItemMaxLevelDifference", 10),
             drop_item_min_level_gap_chance: p.get_float("DropItemMinLevelGapChance", 10.0) as f64,
-            // Not a CT_0 key (CT_0 rates each vitality level instead,
-            // `RateVitalityLevel1..4`); the last shipped value. Inert while
-            // `EnableVitality` is False, as CT_0 ships it.
-            rate_vitality_exp_multiplier: 2.0,
-            rate_vitality_gain: p.get_float("RateVitalityGain", d.rate_vitality_gain as f32) as f64,
-            rate_vitality_lost: p.get_float("RateVitalityLost", 0.6) as f64,
             monster_kill_death_drops: DeathDropRates::read(&p, "Player", d.monster_kill_death_drops),
             red_player_death_drops: DeathDropRates::read(&p, "Karma", d.red_player_death_drops),
             // Lives in PVP.ini, not Rates.ini.

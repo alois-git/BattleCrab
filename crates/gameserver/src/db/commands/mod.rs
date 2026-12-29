@@ -785,7 +785,6 @@ pub(crate) async fn run(
             DbCommand::ClearRecommends { char_id } => {
                 characters::clear_recommends(&db, char_id).await
             }
-            DbCommand::ResetVitality { weekly } => characters::reset_vitality(&db, weekly).await,
             DbCommand::RepairCharacter { char_name } => {
                 characters::repair_character(&db, char_name).await
             }

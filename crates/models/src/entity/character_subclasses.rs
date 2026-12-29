@@ -12,7 +12,6 @@ pub struct Model {
     pub exp: i64,
     pub sp: i64,
     pub level: i32,
-    pub vitality_points: i32,
     pub class_index: i32,
     pub dual_class: i32,
 }

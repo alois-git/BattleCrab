@@ -119,20 +119,13 @@ fn killing_a_clean_player_costs_karma() {
 
     assert_eq!(pk_kills(&world, KILLER), 1);
     assert_eq!(pvp_kills(&world, KILLER), 0);
-    assert_eq!(
-        karma(&world, KILLER),
-        240,
-        "karma for the first PK"
-    );
+    assert_eq!(karma(&world, KILLER), 240, "karma for the first PK");
 
     // A second PK costs more, from the now-higher pk count.
     let after_first = karma(&world, KILLER);
     kill(&mut world);
     assert_eq!(pk_kills(&world, KILLER), 2);
-    assert_eq!(
-        karma(&world, KILLER),
-        after_first + 360
-    );
+    assert_eq!(karma(&world, KILLER), after_first + 360);
 }
 
 /// Killing an unflagged **PK** is neither: no karma, no PK, and — with
@@ -458,7 +451,7 @@ fn hunting_works_a_pks_karma_off() {
     pk_at(&mut world, KILLER, 10, 50_000);
 
     // 15 · 2.0 · 12 000 = 360 000 exp buys 12 000 karma back at level 10.
-    add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0, false);
+    add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0);
 
     assert_eq!(karma(&world, KILLER), 38_000, "karma worked off by hunting");
 }
@@ -470,7 +463,7 @@ fn karma_decay_stops_at_zero() {
     two_players(&mut world);
     pk_at(&mut world, KILLER, 10, 100);
 
-    add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0, false);
+    add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0);
 
     assert_eq!(karma(&world, KILLER), 0, "clamped at clean");
 }
@@ -483,7 +476,7 @@ fn karma_decay_slows_down_with_level() {
         let (mut world, ..) = test_world();
         two_players(&mut world);
         pk_at(&mut world, KILLER, level, 1_000_000);
-        add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0, false);
+        add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0);
         1_000_000 - karma(&world, KILLER)
     };
     let (low, high) = (redeemed(10), redeemed(70));
@@ -518,7 +511,7 @@ fn a_pvp_zone_exempts_karma_decay() {
                 .unwrap()
                 .access_level = 100;
         }
-        add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0, false);
+        add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0);
         karma(&world, KILLER) != 50_000
     };
     assert!(!in_arena_redeems(false), "an arena grind buys nothing");
@@ -538,7 +531,7 @@ fn a_cursed_weapon_bearer_works_nothing_off() {
         .unwrap()
         .cursed_weapon_equipped_id = 8190;
 
-    add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0, false);
+    add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0);
 
     assert_eq!(
         karma(&world, KILLER),
@@ -558,7 +551,7 @@ fn the_xp_rate_does_not_make_redemption_cheaper() {
         world.cfg.rates.rate_karma_lost = rate;
         pk_at(&mut world, KILLER, 10, 1_000_000);
         // The hunt yields `rate` times as much exp on a `rate`-times server.
-        add_exp_and_sp(&mut world, KILLER, 360_000.0 * rate, 0.0, false);
+        add_exp_and_sp(&mut world, KILLER, 360_000.0 * rate, 0.0);
         1_000_000 - karma(&world, KILLER)
     };
     assert!(redeemed(1.0) > 0, "the baseline actually redeems something");

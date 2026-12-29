@@ -36,7 +36,6 @@ fn new_char(name: &str) -> NewCharacter {
         items: vec![],
         shortcuts: vec![],
         macros: vec![],
-        vitality_points: 0,
         started_quests: vec![],
     }
 }
@@ -79,7 +78,6 @@ fn save_from(c: &gameserver::db::CharData) -> db::PlayerSaveData {
             race: c.race,
             class_id: c.class_id,
             base_class_id: c.base_class_id,
-            vitality_points: c.vitality_points,
             pccafe_points: c.pccafe_points,
             noble: false,
             in_seven_signs_dungeon: c.in_seven_signs_dungeon,

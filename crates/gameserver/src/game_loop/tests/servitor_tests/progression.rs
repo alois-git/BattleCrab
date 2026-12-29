@@ -225,7 +225,7 @@ fn the_reward_path_actually_splits_with_the_pet() {
             .get_component_mut::<Player>(&OWNER)
             .unwrap()
             .exp = 0;
-        crate::game_loop::death::add_exp_and_sp(&mut world, OWNER, 1000.0, 100.0, false);
+        crate::game_loop::death::add_exp_and_sp(&mut world, OWNER, 1000.0, 100.0);
         (
             world.objects.get_component::<Player>(&OWNER).unwrap().exp,
             world.objects.get_component::<PetOf>(&pet_oid).unwrap().exp,

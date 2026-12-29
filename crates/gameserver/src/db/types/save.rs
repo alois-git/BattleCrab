@@ -52,10 +52,6 @@ pub struct NewCharacter {
     pub shortcuts: Vec<NewShortcut>,
     /// Macro presets referenced by MACRO shortcuts above.
     pub macros: Vec<crate::model::shortcut::Macro>,
-    /// `CharacterCreate`: `min(StartingVitalityPoints, MAX_VITALITY_POINTS)`
-    /// when `EnableVitality`, else the column default (0). Resolved on the game
-    /// thread, which owns the config.
-    pub vitality_points: i32,
     /// Quest states created STARTED with the character (CT_0
     /// `CharacterCreate.startTutorialQuest`: `Q00255_Tutorial` unless
     /// `DisableTutorial`).
@@ -99,7 +95,6 @@ pub struct PlayerSnapshot {
     pub race: i32,
     pub class_id: i32,
     pub base_class_id: i32,
-    pub vitality_points: i32,
     pub pccafe_points: i32,
     /// `characters.expBeforeDeath` — Java `Player._expBeforeDeath`, the exp
     /// total the character had **before** its last death, so a resurrection
@@ -169,7 +164,6 @@ impl PlayerSnapshot {
             race: p.race,
             class_id: p.class_id,
             base_class_id: p.base_class_id,
-            vitality_points: p.vitality_points,
             pccafe_points: p.pccafe_points,
             // The column is Java's absolute "exp before the death"; the live
             // side keeps the delta, so re-add the current total. Zero when

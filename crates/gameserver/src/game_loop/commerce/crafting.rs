@@ -1229,7 +1229,7 @@ fn reward(
         let exp = exp as f64 * cfgc.alt_game_creation_xp_rate * cfgc.alt_game_creation_speed;
         let sp = sp as f64 * cfgc.alt_game_creation_sp_rate * cfgc.alt_game_creation_speed;
         if exp > 0.0 || sp > 0.0 {
-            crate::game_loop::death::add_exp_and_sp(world, crafter, exp, sp, false);
+            crate::game_loop::death::add_exp_and_sp(world, crafter, exp, sp);
         }
     }
     // `Stat.CRAFTING_CRITICAL` (double output) is not modelled. Not a

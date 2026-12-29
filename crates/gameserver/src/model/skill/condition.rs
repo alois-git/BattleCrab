@@ -265,9 +265,6 @@ pub enum SkillCondition {
     /// only for a skill costing none, cast by an unmounted, unprotected player
     /// with no servitor out.
     CanSummonMulti { summon_points: i32 },
-    /// `CanUseVitalityIncreaseItem` — the item's `amount` still fits under the
-    /// vitality cap.
-    VitalityRoom { amount: i32 },
 }
 
 /// `enums/ResidenceType` — [`SkillCondition::Home`]'s parameter. `FORTRESS` is

@@ -166,14 +166,6 @@ fn player_state_checks() {
         }
     ));
     assert!(!passes(&world, 0, C::HaveSummon));
-    assert!(passes(&world, 0, C::VitalityRoom { amount: 1000 }));
-    assert!(!passes(
-        &world,
-        0,
-        C::VitalityRoom {
-            amount: crate::model::MAX_VITALITY_POINTS + 1
-        }
-    ));
     assert!(passes(&world, 0, C::CanSummonMulti { summon_points: 0 }));
     assert!(
         !passes(&world, 0, C::CanSummonMulti { summon_points: 1 }),

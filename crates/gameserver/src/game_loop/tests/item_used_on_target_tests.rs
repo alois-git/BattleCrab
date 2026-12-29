@@ -103,7 +103,7 @@ fn golden_spice_makes_a_young_beast_grow_and_one_spice_is_used() {
     advance_until_cast_starts(&mut world);
     assert_eq!(item_count(&world, PLAYER, GOLDEN_SPICE), 4);
     // It grows, into the first beast of the list.
-    world.force_rolls([0; 10]);
+    world.force_rolls([0; 500]);
     advance_world(&mut world, 20);
 
     assert_eq!(npc_count(&mut world, YOUNG_BEAST), 0);

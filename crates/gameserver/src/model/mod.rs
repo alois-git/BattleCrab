@@ -50,12 +50,6 @@ use crate::data::admin_data::AccessLevel;
 pub const DEFAULT_NAME_COLOR: i32 = 0x00FF_FFFF;
 pub const DEFAULT_TITLE_COLOR: i32 = 0x00FF_FF77;
 
-/// `PlayerStat.MAX_VITALITY_POINTS` / `MIN_VITALITY_POINTS` — the bounds every
-/// vitality read and write clamps to. Lives here (rather than in
-/// `game_loop::character::vitality`) because both the config loader and the stat code need
-/// them.
-pub const MAX_VITALITY_POINTS: i32 = 140_000;
-pub const MIN_VITALITY_POINTS: i32 = 0;
 use components::player::{Macros, Shortcuts};
 use components::skills::{Buffs, Reuses, SkillBook};
 use components::space::{Collision, Position, RegionCell};
@@ -306,11 +300,6 @@ pub struct Player {
     /// cancel a task, so each first charge bumps this counter and schedules a
     /// task carrying the new value; a task with an older value does nothing.
     pub charges_seq: u64,
-    /// `PlayerStat._vitalityPoints` — always clamped to
-    /// [`MIN_VITALITY_POINTS`]..=[`MAX_VITALITY_POINTS`]. Persisted in
-    /// `characters.vitality_points`; consumed on monster kills and spent as an
-    /// exp/sp multiplier (see `game_loop::character::vitality`).
-    pub vitality_points: i32,
     /// `characters.pccafe_points` — PC-cafe loyalty points (`//pccafepoints`).
     pub pccafe_points: i32,
     /// CT_0 `Player._isIn7sDungeon` (`characters.isin7sdungeon`): sent into a

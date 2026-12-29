@@ -283,9 +283,6 @@ fn eval(world: &World, who: &Effector, node: &Cond) -> bool {
         },
         // `Player.getPlayerSide()`: NEUTRAL without a clan or a castle.
         Cond::IsOnSide(side) => who.is_player() && side_of(world, who) == *side,
-        Cond::MinimumVitalityPoints(min) => who
-            .with_player(world, |p| p.vitality_points >= *min)
-            .unwrap_or(false),
     }
 }
 

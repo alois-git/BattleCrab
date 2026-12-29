@@ -97,9 +97,8 @@ pub struct CharData {
     pub base_class_id: i32,
     pub delete_time: i64,
     pub last_access: i64,
-    pub vitality_points: i32,
     /// `characters.pccafe_points` (PC bang loyalty points; capped by
-    /// `PC_CAFE_MAX_POINTS`). Character-scoped like vitality.
+    /// `PC_CAFE_MAX_POINTS`).
     pub pccafe_points: i32,
     /// `characters.newbie` (CT_0 `Player._newbie`).
     pub newbie: bool,

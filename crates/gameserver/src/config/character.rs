@@ -25,7 +25,6 @@
 use std::collections::HashMap;
 
 use crate::config::common::parse_tuples_separated_by_semicolon;
-use crate::model::MAX_VITALITY_POINTS;
 use commons::config::PropertiesParser;
 
 pub const PLAYER_CONFIG_FILE: &str = "config/Player.ini";
@@ -121,13 +120,6 @@ pub struct CharacterConfig {
     /// `AltLeavePartyLeader`: leader leaving transfers lead instead of
     /// disbanding (True on this dist).
     pub alt_leave_party_leader: bool,
-    /// `EnableVitality`: master switch for the vitality system (True on this
-    /// dist). Java gates `PlayerStat.updateVitalityPoints` and the daily/weekly
-    /// resets on it.
-    pub enable_vitality: bool,
-    /// `StartingVitalityPoints`: vitality a freshly created character gets
-    /// (0 on this dist; Java's default is `MAX_VITALITY_POINTS`).
-    pub starting_vitality_points: i32,
     /// `PetitioningAllowed`: whether players may file GM petitions (True). Java
     /// `PetitionManager.isPetitioningAllowed` (G31).
     pub petitioning_allowed: bool,
@@ -135,9 +127,6 @@ pub struct CharacterConfig {
     pub max_petitions_per_player: i32,
     /// `MaxPetitionsPending`: total pending petitions the queue holds (25).
     pub max_petitions_pending: i32,
-    /// `RaidbossUseVitality`: whether raid-boss kills move vitality at all
-    /// (False on this dist, so boss kills neither consume nor grant points).
-    pub raidboss_use_vitality: bool,
     /// `PartyXpCutoffMethod` (+ its per-method tuning): which rewarded
     /// members share the party XP split, and — for "highfive" (this dist) —
     /// the per-member level-gap percentage table.
@@ -575,12 +564,6 @@ pub struct CharacterConfig {
     pub auto_learn_fs_skills: bool,
 
     // --- The last of Player.ini ----------------------------------------
-    /// `MaxExpBonus` / `MaxSpBonus` — ceilings on the *bonus* multiplier
-    /// `PlayerStat` applies (vitality, premium, …). Both **0**, and Java's
-    /// guard is `if (MAX_BONUS_EXP > 0)`, so neither clamp runs.
-    pub max_bonus_exp: f64,
-    /// See [`Self::max_bonus_exp`].
-    pub max_bonus_sp: f64,
     /// `NpcTalkBlockingTime`, in **milliseconds** (Java multiplies the key by
     /// 1000 at parse) — how long a player is pinned in place after opening an
     /// NPC dialog. **0**, and every use site is guarded on `> 0`.
@@ -665,14 +648,9 @@ impl Default for CharacterConfig {
             random_respawn_in_town: true,
             alt_party_max_members: 7,
             alt_leave_party_leader: false,
-            // Java `Config` defaults: vitality off, but full points when it is
-            // switched on.
-            enable_vitality: false,
-            starting_vitality_points: MAX_VITALITY_POINTS,
             petitioning_allowed: true,
             max_petitions_per_player: 5,
             max_petitions_pending: 25,
-            raidboss_use_vitality: false,
             party_xp_cutoff_method: "level".to_string(),
             party_xp_cutoff_level: 20,
             party_xp_cutoff_percent: 3.0,
@@ -791,8 +769,6 @@ impl Default for CharacterConfig {
             max_subclass_level: 80,
             alt_game_subclass_everywhere: true,
             auto_learn_fs_skills: true,
-            max_bonus_exp: 0.0,
-            max_bonus_sp: 0.0,
             player_movement_block_time_ms: 0,
             silence_mode_exclude: false,
             teleport_while_siege_in_progress: true,
@@ -965,11 +941,6 @@ impl CharacterConfig {
             max_petitions_per_player: p
                 .get_int("MaxPetitionsPerPlayer", d.max_petitions_per_player),
             max_petitions_pending: p.get_int("MaxPetitionsPending", d.max_petitions_pending),
-            enable_vitality: p.get_bool("EnableVitality", d.enable_vitality),
-            starting_vitality_points: p
-                .get_int("StartingVitalityPoints", 20000)
-                .clamp(0, MAX_VITALITY_POINTS),
-            raidboss_use_vitality: p.get_bool("RaidbossUseVitality", d.raidboss_use_vitality),
             party_xp_cutoff_method: p.get_string("PartyXpCutoffMethod", "level").to_lowercase(),
             party_xp_cutoff_level: p.get_int("PartyXpCutoffLevel", 20),
             party_xp_cutoff_percent: p.get_float("PartyXpCutoffPercent", 3.0) as f64,
@@ -1198,8 +1169,6 @@ impl CharacterConfig {
                 .get_bool("AltSubclassEverywhere", false),
             auto_learn_fs_skills: p
                 .get_bool("AutoLearnForgottenScrollSkills", false),
-            max_bonus_exp: f64::from(p.get_float("MaxExpBonus", 3.5)),
-            max_bonus_sp: f64::from(p.get_float("MaxSpBonus", 3.5)),
             // Java stores this one already in millis (`getInt(...) * 1000`).
             player_movement_block_time_ms: p.get_int("NpcTalkBlockingTime", 0) * 1000,
             silence_mode_exclude: p.get_bool("SilenceModeExclude", d.silence_mode_exclude),

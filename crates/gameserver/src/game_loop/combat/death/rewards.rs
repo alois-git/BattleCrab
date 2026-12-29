@@ -1,7 +1,6 @@
 use std::collections::HashSet;
 
 use super::add_exp_and_sp;
-use super::consume_kill_vitality;
 use super::overhit_bonus;
 use crate::data::item_data::ADENA_ID;
 use crate::data::npc_data::NpcTemplate;
@@ -35,7 +34,6 @@ struct Kill<'a> {
     template: &'a NpcTemplate,
     corpse: Position,
     is_champion: bool,
-    uses_vitality: bool,
 }
 
 /// The damage players did to a monster, their summons' damage included.
@@ -69,7 +67,6 @@ pub(crate) fn calculate_rewards(world: &mut World, npc_oid: i32, killer_oid: i32
         template: &template,
         corpse,
         is_champion,
-        uses_vitality: world.cfg.champion.uses_vitality_rate(is_champion),
     };
 
     // The owner of a pet or summon counts as the killer.
@@ -276,9 +273,8 @@ fn reward_lone_player(world: &mut World, kill: &Kill, player_oid: i32, damage_sh
         exp *= world.cfg.premium.rate_xp;
         sp *= world.cfg.premium.rate_sp;
     }
-    add_exp_and_sp(world, player_oid, exp, sp, kill.uses_vitality);
-    if exp > 0.0 && kill.uses_vitality {
-        consume_kill_vitality(world, player_oid, player_level, kill.template, exp);
+    add_exp_and_sp(world, player_oid, exp, sp);
+    if exp > 0.0 {
         crate::game_loop::character::pc_cafe::give_point(world, player_oid, exp);
     }
 }
@@ -332,8 +328,6 @@ fn reward_party(
         party_level,
         exp,
         sp,
-        kill.template,
-        kill.uses_vitality,
     );
 }
 

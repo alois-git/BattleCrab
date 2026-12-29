@@ -119,7 +119,6 @@ pub(crate) async fn store_subclass_slot(
         exp: Set(slot.exp),
         sp: Set(slot.sp),
         level: Set(slot.level),
-        vitality_points: Set(0),
         class_index: Set(slot.class_index),
         dual_class: Set(0),
     })

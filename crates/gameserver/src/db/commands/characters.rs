@@ -10,8 +10,6 @@ use super::set_char_col;
 use models::entity;
 use models::sea_orm::ActiveValue::Set;
 use models::sea_orm::DatabaseConnection;
-use models::sea_orm::sea_query::CaseStatement;
-use models::sea_orm::sea_query::Expr;
 use models::sea_orm::sea_query::OnConflict;
 use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
@@ -73,7 +71,11 @@ pub(super) async fn delete_quest_rows(
     );
 }
 
-pub(super) async fn insert_started_quest_state(db: &DatabaseConnection, char_ids: Vec<i32>, quest_name: String) {
+pub(super) async fn insert_started_quest_state(
+    db: &DatabaseConnection,
+    char_ids: Vec<i32>,
+    quest_name: String,
+) {
     for char_id in char_ids {
         warn_err(
             entity::character_quests::Entity::insert(entity::character_quests::ActiveModel {
@@ -97,11 +99,7 @@ pub(super) async fn insert_started_quest_state(db: &DatabaseConnection, char_ids
     }
 }
 
-pub(super) async fn wipe_subclass_slot(
-    db: &DatabaseConnection,
-    char_id: i32,
-    class_index: i32,
-) {
+pub(super) async fn wipe_subclass_slot(db: &DatabaseConnection, char_id: i32, class_index: i32) {
     warn_err(
         entity::character_subclasses::Entity::delete_many()
             .filter(entity::character_subclasses::Column::CharId.eq(char_id))
@@ -310,47 +308,6 @@ pub(super) async fn clear_recommends(db: &DatabaseConnection, char_id: i32) {
     warn_err(
         entity::character_recommends::Entity::delete_many()
             .filter(entity::character_recommends::Column::CharId.eq(char_id))
-            .exec(db)
-            .await,
-    );
-}
-
-pub(super) async fn reset_vitality(db: &DatabaseConnection, weekly: bool) {
-    // Java `resetVitalityDaily`/`resetVitalityWeekly` — both the
-    // `characters` and `character_subclasses` rows. `MAX/4` is added
-    // uncapped (as Java does); the read-side clamp hides any overflow.
-    const MAX: i32 = 140_000;
-    // `ExprTrait` is imported here rather than at module scope: it
-    // adds `min`/`max`/`add` to *every* type, which shadows the
-    // `Ord` ones everywhere else in this file.
-    use models::sea_orm::sea_query::ExprTrait as _;
-    // Daily adds a quarter of the cap unless the pool is already
-    // full; weekly refills it outright.
-    fn refill<C: ColumnTrait>(col: C, weekly: bool) -> Expr {
-        if weekly {
-            Expr::value(MAX)
-        } else {
-            CaseStatement::new()
-                .case(Expr::col(col).eq(MAX), Expr::col(col))
-                .finally(Expr::col(col).add(MAX / 4))
-                .into()
-        }
-    }
-    warn_err(
-        entity::characters::Entity::update_many()
-            .col_expr(
-                entity::characters::Column::VitalityPoints,
-                refill(entity::characters::Column::VitalityPoints, weekly),
-            )
-            .exec(db)
-            .await,
-    );
-    warn_err(
-        entity::character_subclasses::Entity::update_many()
-            .col_expr(
-                entity::character_subclasses::Column::VitalityPoints,
-                refill(entity::character_subclasses::Column::VitalityPoints, weekly),
-            )
             .exec(db)
             .await,
     );

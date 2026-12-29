@@ -354,42 +354,32 @@ fn the_retail_max_check_reads_the_award_not_the_balance() {
 // Call sites
 // ---------------------------------------------------------------------------
 
-/// **The gate: a real kill pays PA points.** Java awards them beside
-/// `updateVitalityPoints` in `Attackable.onKill` — but *outside* the
-/// vitality-enabled guard, so the points must survive `EnableVitality = False`
-/// too. That is exactly the placement bug this call site invites.
 #[test]
-fn a_real_kill_pays_pa_points_even_with_vitality_off() {
+fn a_kill_pays_pa_points() {
     const NPC_OID: i32 = 6100;
 
-    for vitality_on in [true, false] {
-        let (mut world, _db, _l) = cast_test_world();
-        let mut out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-        enable(&mut world, false);
-        world.cfg.character.enable_vitality = vitality_on;
-        drain(&mut out);
+    let (mut world, _db, _l) = cast_test_world();
+    let mut out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    enable(&mut world, false);
+    drain(&mut out);
 
-        let mut t = crate::data::npc_data::default_template(20001);
-        t.type_name = "Monster".into();
-        t.level = 10;
-        t.base_hp_max = 100.0;
-        t.exp = 1_000_000.0;
-        t.sp = 100.0;
-        world.data.npc_data.insert_for_test(t);
-        add_test_npc(&mut world, NPC_OID, 20001, "Monster", 10, 0, 0, 0);
-        add_hate(&mut world, NPC_OID, PLAYER, 100.0, 100.0);
-        world
-            .objects
-            .get_component_mut::<Vitals>(&NPC_OID)
-            .unwrap()
-            .cur_hp = 1.0;
-        crate::game_loop::npc::npc_do_die(&mut world, NPC_OID, PLAYER);
+    let mut t = crate::data::npc_data::default_template(20001);
+    t.type_name = "Monster".into();
+    t.level = 10;
+    t.base_hp_max = 100.0;
+    t.exp = 1_000_000.0;
+    t.sp = 100.0;
+    world.data.npc_data.insert_for_test(t);
+    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 10, 0, 0, 0);
+    add_hate(&mut world, NPC_OID, PLAYER, 100.0, 100.0);
+    world
+        .objects
+        .get_component_mut::<Vitals>(&NPC_OID)
+        .unwrap()
+        .cur_hp = 1.0;
+    crate::game_loop::npc::npc_do_die(&mut world, NPC_OID, PLAYER);
 
-        assert!(
-            points(&world) > 0,
-            "vitality on={vitality_on}: the kill still pays PA points"
-        );
-    }
+    assert!(points(&world) > 0, "the kill pays PA points");
 }
 
 /// The block is read from the dist's own `Custom/PremiumSystem.ini` — the file
@@ -526,8 +516,6 @@ fn a_party_kill_pays_each_member_from_their_own_share() {
         10,
         200_000.0,
         0.0,
-        &t,
-        true, // not a champion kill → vitality/PA points apply as before
     );
 
     let a = pc_cafe::points_of(&world, PLAYER);

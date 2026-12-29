@@ -60,7 +60,6 @@ pub struct Model {
     pub sponsor: i32,
     pub clan_join_expiry_time: i64,
     pub clan_create_expiry_time: i64,
-    pub vitality_points: i32,
     #[sea_orm(column_name = "createDate")]
     pub create_date: String,
     pub pccafe_points: i32,

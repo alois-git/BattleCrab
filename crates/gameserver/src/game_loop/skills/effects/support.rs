@@ -269,12 +269,8 @@ fn effective_magic_level(world: &World, caster_oid: i32, skill: &Skill) -> i32 {
 
 // --- arms extracted from the `apply_skill_effects` match -------------------
 
-/// `GiveSp.instant` — SP Scrolls and the Primeval Isle crystals.
-///
-/// Java credits the **effector**, guards on both ends being players and on
-/// the effected not being alike-dead, and calls the plain two-arg
-/// `addExpAndSp` — which is `useBonuses = false`, so no vitality or rate
-/// multiplier applies to a scroll.
+/// SP Scrolls and the crystals of Primeval Isle. The SP goes to the caster, with no rate
+/// applied.
 pub(crate) fn give_sp(world: &mut World, caster_oid: i32, target_oid: i32, sp: i64) {
     let both_players = world
         .objects
@@ -284,7 +280,7 @@ pub(crate) fn give_sp(world: &mut World, caster_oid: i32, target_oid: i32, sp: i
             .has_component::<crate::model::Player>(&target_oid);
     let dead = helpers::is_dead(world, target_oid);
     if both_players && !dead {
-        crate::game_loop::death::add_exp_and_sp(world, caster_oid, 0.0, sp as f64, false);
+        crate::game_loop::death::add_exp_and_sp(world, caster_oid, 0.0, sp as f64);
     }
 }
 

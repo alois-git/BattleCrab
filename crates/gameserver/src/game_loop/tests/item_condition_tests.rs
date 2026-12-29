@@ -432,19 +432,6 @@ fn the_instance_gate_matches_the_template_id() {
     assert!(is_equipped(&world, ITEM_OID), "inside template 44");
 }
 
-/// `MinimumVitalityPoints` is a floor on the live vitality pool.
-#[test]
-fn the_vitality_gate_is_a_floor() {
-    let (mut world, _rx, _db) = world_with_gated_item(Cond::MinimumVitalityPoints(35_000), 1518);
-    set_player(&mut world, |p| p.vitality_points = 34_999);
-    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
-    assert!(!is_equipped(&world, ITEM_OID));
-
-    set_player(&mut world, |p| p.vitality_points = 35_000);
-    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
-    assert!(is_equipped(&world, ITEM_OID));
-}
-
 /// `categoryType` resolves against `CategoryData.xml` with the wearer's id —
 /// a player's **class** id.
 #[test]

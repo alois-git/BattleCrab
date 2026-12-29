@@ -74,9 +74,6 @@ pub struct ChampionConfig {
     /// `ChampionRewardItems` — `id,count;id,count` pairs appended to a
     /// champion's drop list.
     pub reward_items: Vec<ItemHolder>,
-    /// `ChampionEnableVitality` — whether a champion kill consumes vitality.
-    /// Java's `Attackable.useVitalityRate()` is `!champion || this`.
-    pub enable_vitality: bool,
     /// `ChampionEnableInInstances` — allow the roll inside an instance.
     pub enable_in_instances: bool,
 }
@@ -106,7 +103,6 @@ impl Default for ChampionConfig {
             reward_higher_level_item_chance: 0,
             // Java's default string is "4356,10", parsed the same way.
             reward_items: vec![(4356, 10)],
-            enable_vitality: false,
             enable_in_instances: false,
         }
     }
@@ -155,14 +151,8 @@ impl ChampionConfig {
             ),
             reward_higher_level_item_chance: p.get_int("ChampionRewardHigherLvlItemChance", 100),
             reward_items: parse_reward_items(&p.get_string("ChampionRewardItems", "6393,1")),
-            enable_vitality: p.get_bool("ChampionEnableVitality", d.enable_vitality),
             enable_in_instances: p.get_bool("ChampionEnableInInstances", d.enable_in_instances),
         }
-    }
-
-    /// Java `Attackable.useVitalityRate()`: `!_champion || CHAMPION_ENABLE_VITALITY`.
-    pub fn uses_vitality_rate(&self, champion: bool) -> bool {
-        !champion || self.enable_vitality
     }
 
     /// The champion-extra-drop gate of `NpcTemplate.calculateDrops`, ported
@@ -240,7 +230,6 @@ mod tests {
         assert_eq!(c.reward_items, vec![(6393, 1)]);
         assert_eq!(c.reward_lower_level_item_chance, 0);
         assert_eq!(c.reward_higher_level_item_chance, 100);
-        assert!(!c.enable_vitality);
         assert!(!c.enable_in_instances);
     }
 
@@ -277,17 +266,5 @@ mod tests {
         assert!(c.suppresses_reward_items(40, 30, 99));
         // Equal level is not covered by either arm → always pays.
         assert!(!c.suppresses_reward_items(35, 35, 0));
-    }
-
-    #[test]
-    fn vitality_rate_follows_java() {
-        let mut c = ChampionConfig::default();
-        assert!(c.uses_vitality_rate(false), "a normal mob always consumes");
-        assert!(
-            !c.uses_vitality_rate(true),
-            "a champion does not, with the flag off"
-        );
-        c.enable_vitality = true;
-        assert!(c.uses_vitality_rate(true), "…and does with it on");
     }
 }

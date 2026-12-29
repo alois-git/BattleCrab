@@ -250,7 +250,6 @@ CREATE TABLE "character_subclasses" (
     "exp" bigint NOT NULL DEFAULT 0,
     "sp" bigint NOT NULL DEFAULT 0,
     "level" integer NOT NULL DEFAULT 40,
-    "vitality_points" integer NOT NULL DEFAULT 0,
     "class_index" integer NOT NULL DEFAULT 0,
     "dual_class" integer NOT NULL DEFAULT 0,
     PRIMARY KEY ("charId", class_id)
@@ -332,7 +331,6 @@ CREATE TABLE "characters" (
     "sponsor" integer NOT NULL DEFAULT 0,
     "clan_join_expiry_time" bigint NOT NULL DEFAULT '0',
     "clan_create_expiry_time" bigint NOT NULL DEFAULT '0',
-    "vitality_points" integer NOT NULL DEFAULT 0,
     "createDate" text NOT NULL DEFAULT '2015-01-01',
     "pccafe_points" integer NOT NULL DEFAULT 0,
     "newbie" integer NOT NULL DEFAULT 0,

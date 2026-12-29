@@ -205,7 +205,6 @@ pub(crate) const EFFECT_REGISTRY: &[(&str, Stat)] = &[
         Stat::DefencePhysicalSkillCriticalDamage,
     ),
     ("Breath", Stat::Breath),
-    ("VitalityPointsRate", Stat::VitalityConsumeRate),
     // Acrobatics (173), the one learnable source: `SafeFallHeight` →
     // `Stat.FALL`, a plain single-stat `AbstractStatEffect` consumed by
     // `game_loop::space::falling`'s `fall_damage`.
@@ -1361,9 +1360,6 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
         "OpChangeWeapon" => Some(SkillCondition::ChangeWeapon),
         "CanSummonMulti" => Some(SkillCondition::CanSummonMulti {
             summon_points: num("summonPoints").unwrap_or(0),
-        }),
-        "CanUseVitalityIncreaseItem" => Some(SkillCondition::VitalityRoom {
-            amount: num("amount").unwrap_or(0),
         }),
         "OpSkill" => num("skillId").map(|skill_id| SkillCondition::SkillKnown {
             skill_id,

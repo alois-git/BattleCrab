@@ -182,7 +182,6 @@ pub(crate) async fn create_character(
         char_slot: Set(Some(count as i32)),
         last_access: Set(now_millis()),
         create_date: Set(today()),
-        vitality_points: Set(data.vitality_points),
         // CT_0 `Player.create`: newbie when the account had no character yet
         // (`accountCharNumber == 0`; `AltNewCharAlwaysIsNewbie` is applied
         // at read time, as in `isNewbie()`).
@@ -362,7 +361,6 @@ pub(crate) async fn write_player(
         race: Set(Some(b.race)),
         classid: Set(Some(b.class_id)),
         base_class: Set(b.base_class_id),
-        vitality_points: Set(b.vitality_points),
         pccafe_points: Set(b.pccafe_points),
         exp_before_death: Set(Some(b.exp_before_death)),
         nobless: Set(if b.noble { 1 } else { 0 }),

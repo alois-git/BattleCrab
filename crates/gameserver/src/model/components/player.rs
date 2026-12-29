@@ -33,11 +33,6 @@ impl PlayerVariables {
     }
 }
 
-/// `PlayerVariables.VITALITY_ITEMS_USED_VARIABLE_NAME` — how many
-/// vitality-restoring items the character has consumed this week, capped by
-/// `Config.VITALITY_MAX_ITEMS_ALLOWED` and reported by `ExVitalityEffectInfo`.
-pub const VITALITY_ITEMS_USED: &str = "VITALITY_ITEMS_USED";
-
 /// Java `AutoPlaySettings` + the auto-attack half of `AutoUseSettings` — the
 /// `.play` panel's state. Persisted through `PlayerVariables` at logout
 /// (`AUTO_USE_SETTINGS`), so the panel survives a relog; whether the *loop*

@@ -69,11 +69,6 @@ pub struct NpcConfig {
     /// `MinionChaosTime`: seconds between a raid minion's target-switch
     /// checks.
     pub minion_chaos_time: i32,
-    /// Classic `VitalityConsumeByMob` / `VitalityConsumeByBoss` — the divisors
-    /// in `Attackable.getVitalityPoints`, used only at level 85+. Not CT_0
-    /// keys; fixed at Java's 2250 / 1125.
-    pub vitality_consume_by_mob: i32,
-    pub vitality_consume_by_boss: i32,
     /// `RaidMinionRespawnTime` (ms, 300000 here) — how long a *raid* boss's
     /// minion stays dead. A non-raid leader's minions don't come back at all
     /// unless overridden below (Java's `respawnTime < 0 ? isRaid ? cfg : 0`).
@@ -195,7 +190,6 @@ impl Default for NpcConfig {
             aggro_distance_check_restore_life: true,
             grand_chaos_time: 10,
             minion_chaos_time: 10,
-            vitality_consume_by_mob: 2250,
             raid_minion_respawn_time: 300_000,
             custom_minions_respawn_time: std::collections::HashMap::new(),
             force_delete_minions: false,
@@ -208,7 +202,6 @@ impl Default for NpcConfig {
             cp_regen_multiplier: 1.0,
             hp_regen_multiplier: 1.0,
             mp_regen_multiplier: 1.0,
-            vitality_consume_by_boss: 1125,
             announce_mammon_spawn: false,
             // These thirteen match the dist as well as Java's own fallbacks.
             inventory_maximum_pet: 12,
@@ -271,9 +264,6 @@ impl NpcConfig {
             ),
             grand_chaos_time: p.get_int("GrandChaosTime", 30),
             minion_chaos_time: p.get_int("MinionChaosTime", 60),
-            // Not CT_0 keys (Classic vitality); Java's code defaults.
-            vitality_consume_by_mob: d.vitality_consume_by_mob,
-            vitality_consume_by_boss: d.vitality_consume_by_boss,
             raid_minion_respawn_time: p
                 .get_int("RaidMinionRespawnTime", d.raid_minion_respawn_time),
             custom_minions_respawn_time: parse_tuples_separated_by_semicolon(

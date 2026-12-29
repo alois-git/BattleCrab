@@ -721,11 +721,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         | "admin_chsiege_forwardsiege" => {
             ch_siege::admin_chsiege(world, client_id, object_id, command, &args)
         }
-        // AdminVitality (player vitality points).
-        "admin_set_vitality" => admin_vitality(world, client_id, object_id, "set", &args),
-        "admin_full_vitality" => admin_vitality(world, client_id, object_id, "full", &args),
-        "admin_empty_vitality" => admin_vitality(world, client_id, object_id, "empty", &args),
-        "admin_get_vitality" => admin_vitality(world, client_id, object_id, "get", &args),
         // AdminGeodata read-only queries.
         "admin_geo_pos" => admin_geo_pos(world, client_id, object_id, false),
         "admin_geo_spawn_pos" => admin_geo_pos(world, client_id, object_id, true),

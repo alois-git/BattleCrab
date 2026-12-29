@@ -930,14 +930,6 @@ pub enum DbCommand {
     ClearRecommends {
         char_id: i32,
     },
-    /// The offline-population vitality refill (Java `DailyTaskManager
-    /// .resetVitalityDaily`/`resetVitalityWeekly`, G33): `weekly` sets the pool
-    /// to max, otherwise adds `MAX/4`. Online players are refilled in memory on
-    /// the game thread (rewritten by the next autosave); this fixes the offline
-    /// rows in both `characters` and `character_subclasses`.
-    ResetVitality {
-        weekly: bool,
-    },
     /// `AdminRepairChar` (Java `//repair`/`//restore`, G33): unstick a broken
     /// **offline** character by name — teleport to a safe spot (Giran), clear
     /// its shortcuts (a corrupt one crashes the client), and move every item

@@ -513,25 +513,6 @@ fn champion_passive_stops_the_aggro_scan() {
 // Config-level reward behaviour
 // ---------------------------------------------------------------------------
 
-/// `Attackable.useVitalityRate()` — the gate that decides whether a champion
-/// kill charges vitality and pays PA points at all.
-#[test]
-fn a_champion_kill_skips_vitality_unless_the_flag_is_set() {
-    let cfg = champion_on();
-    assert!(
-        cfg.uses_vitality_rate(false),
-        "an ordinary kill always consumes vitality"
-    );
-    assert!(
-        !cfg.uses_vitality_rate(true),
-        "ChampionEnableVitality = False → a champion kill does not"
-    );
-
-    let mut with_vitality = champion_on();
-    with_vitality.enable_vitality = true;
-    assert!(with_vitality.uses_vitality_rate(true));
-}
-
 // ---------------------------------------------------------------------------
 // Drops
 // ---------------------------------------------------------------------------
@@ -619,7 +600,11 @@ fn a_champion_multiplies_the_quest_item_payout() {
             .unwrap()
             .level = 65;
         bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {quest}"));
-        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {quest} 30312-04.htm"));
+        bypass_from_open_page(
+            &mut world,
+            1,
+            &format!("npc_{NPC_OID}_Quest {quest} 30312-04.htm"),
+        );
         assert_eq!(quest_cond(&world, PLAYER, quest), Some(1), "quest started");
 
         let mob = NPC_OID + 1;
@@ -668,7 +653,11 @@ fn the_quest_item_multiplier_respects_the_master_gate() {
         .unwrap()
         .level = 65;
     bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {quest}"));
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {quest} 30312-04.htm"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest {quest} 30312-04.htm"),
+    );
 
     let mob = NPC_OID + 1;
     add_test_npc(&mut world, mob, KELTIR, "Monster", 65, 30, 0, 0);

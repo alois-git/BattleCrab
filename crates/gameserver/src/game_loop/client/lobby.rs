@@ -4,8 +4,8 @@
 use crate::game_loop::clans::clan_name_or_empty;
 use crate::game_loop::clans::clan_of;
 use crate::game_loop::helpers::is_dead;
-use crate::game_loop::helpers::{send_npc_html, send_npc_html_unvalidated};
 use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::{send_npc_html, send_npc_html_unvalidated};
 use tracing::info;
 
 use crate::db::{self, NewCharacter};
@@ -140,17 +140,6 @@ pub(crate) fn handle_character_create(world: &mut World, client_id: u32, body: &
         items,
         shortcuts,
         macros,
-        // `CharacterCreate`: only seeded when the system is on, and capped at
-        // the pool maximum. 0 on this dist — a fresh character starts drained.
-        vitality_points: if world.cfg.character.enable_vitality {
-            world
-                .cfg
-                .character
-                .starting_vitality_points
-                .min(crate::model::MAX_VITALITY_POINTS)
-        } else {
-            0
-        },
         // CT_0 `CharacterCreate`: `startTutorialQuest` unless `DisableTutorial`.
         started_quests: if world.cfg.character.disable_tutorial {
             Vec::new()
@@ -557,7 +546,9 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // the restored `Clan` object) — fix it before the first UserInfo.
     if let Some(clan) = world.clans.get(&bundle.player.clan_id) {
         bundle.player.clan_leader = clan.leader_id == bundle.player.object_id;
-        bundle.player.set_clan_rank(clan.pledge_class_of(bundle.player.object_id));
+        bundle
+            .player
+            .set_clan_rank(clan.pledge_class_of(bundle.player.object_id));
     } else {
         bundle.player.clan_leader = false;
         bundle.player.set_clan_rank(0);

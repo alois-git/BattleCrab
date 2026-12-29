@@ -268,11 +268,7 @@ pub enum SkillEffect {
     HpByLevel {
         power: f64,
     },
-    /// `Lucky` (194) — an **empty effect**: Java's handler carries only a
-    /// `canStart` player guard and no mechanic at all. `Player.isLucky()` is
-    /// `level <= 9 && isAffectedBySkill(194)`, so the buff's *presence* is the
-    /// whole implementation; it exempts a newbie from the death exp penalty
-    /// and from vitality consumption.
+    /// Lucky (194) does nothing itself. A beginner who has it loses no experience at death.
     Lucky,
     /// `DispelBySlotMyself` — strip the bearer's own buffs of the listed
     /// abnormal types (Flames of Invincibility 1427 clears `MAGICAL_STANCE`

@@ -880,7 +880,7 @@ fn a_subclass_stops_at_its_own_ceiling_and_the_base_class_does_not() {
             p.level = 1;
             p.exp = 0;
         }
-        crate::game_loop::death::add_exp_and_sp(world, 3001, 1e18, 0.0, false);
+        crate::game_loop::death::add_exp_and_sp(world, 3001, 1e18, 0.0);
         world
             .objects
             .get_component::<Player>(&3001)
@@ -907,8 +907,6 @@ fn a_subclass_stops_at_its_own_ceiling_and_the_base_class_does_not() {
 #[test]
 fn the_last_character_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
-    assert_eq!(c.max_bonus_exp, 3.5);
-    assert_eq!(c.max_bonus_sp, 3.5);
     assert_eq!(c.player_movement_block_time_ms, 0, "seconds x 1000");
     assert!(!c.silence_mode_exclude);
 }
@@ -945,7 +943,7 @@ fn a_character_stops_at_the_interlude_cap_of_80() {
     let (mut world, _db, _l) = capped_world();
     let _rx = ingame_caster(&mut world, 1, 3001, 0, 0);
 
-    crate::game_loop::death::add_exp_and_sp(&mut world, 3001, 1e18, 0.0, false);
+    crate::game_loop::death::add_exp_and_sp(&mut world, 3001, 1e18, 0.0);
 
     let p = world
         .objects
@@ -1006,7 +1004,7 @@ fn the_subclass_ceiling_sits_under_the_main_cap() {
         p.class_index = 1;
     }
 
-    crate::game_loop::death::add_exp_and_sp(&mut world, 3001, 1e18, 0.0, false);
+    crate::game_loop::death::add_exp_and_sp(&mut world, 3001, 1e18, 0.0);
     assert_eq!(
         world
             .objects
