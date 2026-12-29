@@ -3052,7 +3052,7 @@ fn q00259_request_from_the_farm_owner() {
     event_page!(w, rx, n[1], Q, "30405-07.htm", "30405-07.htm");
     give(&mut w, 1495, 10);
     event_page!(w, rx, n[1], Q, "30405-05.htm", "30405-05.htm");
-    assert_eq!(item_count(&w, PLAYER, 17), 250);
+    assert_eq!(item_count(&w, PLAYER, 17), 50);
     // Edmond pays 25 a skin, +250 for ten or more.
     give(&mut w, 1495, 12);
     let adena = adena_of(&w, PLAYER);

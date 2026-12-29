@@ -79,7 +79,7 @@ impl QuestScript for Q00259RequestFromTheFarmOwner {
                 }
             }
             "30405-04.htm" => htmltext = trade_skins(ctx, event, HEALING_POTION, 2),
-            "30405-05.htm" => htmltext = trade_skins(ctx, event, WOODEN_ARROW, 250),
+            "30405-05.htm" => htmltext = trade_skins(ctx, event, WOODEN_ARROW, 50),
             "30405-05a.htm" => htmltext = trade_skins(ctx, event, SOULSHOT_NO_GRADE, 60),
             "30405-05c.htm" => htmltext = trade_skins(ctx, event, SPIRITSHOT_NO_GRADE, 30),
             "30405-07.htm" => {

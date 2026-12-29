@@ -507,12 +507,14 @@ fn q00022_report_box_and_reward() {
     event(&mut world, &mut rx, Q22, "31328-19.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q22), Some(16));
     // The reward XP must not re-derive the fixture's level from 0 exp.
+    world.data.experience = crate::data::ExperienceData::load_from(crate::data::DIST_GAME);
     let lvl63 = world.data.experience.exp_for_level(63);
     world.objects.get_component_mut::<Player>(&PLAYER).unwrap().exp = lvl63;
     let exp = world.objects.get_component::<Player>(&PLAYER).unwrap().exp;
+    // Still 63: Lidia's Heart needs 64.
     assert_eq!(
         talk(&mut world, &mut rx, innocentin, Q22),
-        Some(page(Q22, "31328-20.htm", innocentin))
+        Some(page(Q22, "31328-21.htm", innocentin))
     );
     assert!(quest_completed(&world, PLAYER, Q22));
     assert!(world.objects.get_component::<Player>(&PLAYER).unwrap().exp > exp);

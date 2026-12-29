@@ -36,6 +36,8 @@ const REPORT_BOX: i32 = 7147;
 
 // Misc
 const MIN_LEVEL: i32 = 63;
+/// Q00023, which Innocentin offers next.
+const LIDIAS_HEART_MIN_LEVEL: i32 = 64;
 const PRIEST_LOC: (i32, i32, i32) = (38354, -49777, -1128);
 const SOUL_WELL_LOC: (i32, i32, i32) = (34706, -54590, -2054);
 
@@ -375,7 +377,7 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
                 16 => {
                     ctx.add_exp_and_sp(345966, 31578);
                     ctx.exit_quest(false, false);
-                    htmltext = if ctx.player_level() >= MIN_LEVEL {
+                    htmltext = if ctx.player_level() >= LIDIAS_HEART_MIN_LEVEL {
                         "31328-20.htm"
                     } else {
                         "31328-21.htm"
