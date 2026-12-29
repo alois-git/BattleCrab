@@ -319,7 +319,7 @@ impl QuestScript for Q00025HidingBehindTheTruth {
         if ctx.is_cond(7) {
             ctx.set_cond(8, true);
             ctx.npc_say_text(
-                "You've ended my immortal life! You've protected by the feudal lord, aren't you?",
+                "You've ended my immortal life! You're protected by the feudal lord, aren't you?",
             );
             ctx.give_items(TOTEM_DOLL, 1);
             ctx.set_var("step", "2");

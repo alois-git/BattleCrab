@@ -41,7 +41,7 @@ const MESSAGES: [&str; 21] = [
     "Surrender!",
     "Oh, I'm dead!",
     "I'll be back!",
-    "I'll give you ten million arena if you let me live!",
+    "I'll give you ten million adena if you let me live!",
 ];
 
 const STATE: &str = "state";

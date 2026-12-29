@@ -867,7 +867,7 @@ fn q00025_triol_spawn_and_kill() {
     assert_eq!(quest_var_int(&world, PLAYER, Q25, "step"), 2);
     assert!(
         npc_says(&drain(&mut rx)).contains(
-            &"You've ended my immortal life! You've protected by the feudal lord, aren't you?"
+            &"You've ended my immortal life! You're protected by the feudal lord, aren't you?"
                 .to_string()
         )
     );

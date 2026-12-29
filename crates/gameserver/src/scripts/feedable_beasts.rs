@@ -49,42 +49,42 @@ fn calmed_cow(npc_id: i32) -> Option<i32> {
     })
 }
 
-/// By growth level. The missing spaces are CT_0's.
+/// By growth level.
 const EATING_LINES: [&[&str]; 3] = [
     &[
-        "Whatdidyoujustdotome?",
-        "Youwanttotameme, huh?",
-        "Donotgivemethis.Perhapsyouwillbeindanger.",
-        "Bahbah.Whatisthisunpalatablething?",
-        "Mybellyhasbeencomplaining.Thishitthespot.",
-        "Whatisthis?CanIeatit?",
-        "Youdon'tneedtoworryaboutme.",
-        "Deliciousfood, thanks.",
-        "Iamstartingtolikeyou!",
-        "Gulp!",
+        "What did you just do to me?",
+        "Are you trying to tame me? Don't do that!",
+        "Don't give such a thing. You can endanger yourself!",
+        "Yuck! What is this? It tastes terrible!",
+        "I'm hungry. Give me a little more, please.",
+        "What is this? Is this edible?",
+        "Don't worry about me.",
+        "Thank you. That was delicious!",
+        "I think I am starting to like you!",
+        "Eeeeek! Eeeeek!",
     ],
     &[
-        "Idonotthinkyouhavegivenupontheideaoftamingme.",
-        "Thatisjustfoodtome.PerhapsIcaneatyourhandtoo.",
-        "Willeatingthismakemefat?Haha.",
-        "Whydoyoualwaysfeedme?",
-        "Donottrustme.Imaybetrayyou.",
+        "Don't keep trying to tame me. I don't want to be tamed.",
+        "It is just food to me. Although it may also be your hand.",
+        "If I keep eating like this, won't I become fat? *chomp chomp*",
+        "Why do you keep feeding me?",
+        "Don't trust me. I'm afraid I may betray you later.",
     ],
     &[
-        "Destroy!",
-        "Lookwhatyouhavedone!",
-        "Strangefeeling...!Evilintentionsgrowinmyheart...!",
-        "Itishappening!",
-        "Thisissad...Goodissad...!",
+        "Grrrrr....",
+        "You brought this upon yourself...!",
+        "I feel strange...! I keep having these evil thoughts...!",
+        "Alas... so this is how it all ends...",
+        "I don't feel so good... Oh, my mind is very troubled...!",
     ],
 ];
 
 const TAMED_LINES: [&str; 5] = [
-    "$s1, will you show me your hideaway?",
-    "$s1, whenever I look at spice, I think about you.",
-    "$s1, you do not need to return to the village. I will give you strength.",
-    "Thanks, $s1. I hope I can help you.",
-    "$s1, what can I do to help you?",
+    "$s1, so what do you think it is like to be tamed?",
+    "$s1, whenever I see spice, I think I will miss your hand that used to feed it to me.",
+    "$s1, don't go to the village. I don't have the strength to follow you.",
+    "Thank you for trusting me, $s1. I hope I will be helpful to you.",
+    "$s1, will I be able to help you?",
 ];
 
 struct Growth {

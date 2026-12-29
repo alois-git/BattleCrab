@@ -648,9 +648,9 @@ impl QuestScript for Q00348AnArrogantSearch {
 
     fn on_spawn(&self, ctx: &mut QuestCtx) {
         match ctx.npc_id {
-            ARK_GUARDIAN_ELBEROTH => ctx.npc_say_text("This does not belong to you. Take your hands out!"),
-            ARK_GUARDIAN_SHADOW_FANG => ctx.npc_say_text("I don't believe it! Grrr!"),
-            ANGEL_KILLER => ctx.npc_say_text("I have the key, do you wish to steal it?"),
+            ARK_GUARDIAN_ELBEROTH => ctx.npc_say_text("That doesn't belong to you. Don't touch it!"),
+            ARK_GUARDIAN_SHADOW_FANG => ctx.npc_say_text("Get out of my sight, you infidels!"),
+            ANGEL_KILLER => ctx.npc_say_text("I have the key. Why don't you come and take it?"),
             _ => {}
         }
     }
@@ -660,9 +660,9 @@ impl QuestScript for Q00348AnArrogantSearch {
             ARK_GUARDIAN_ELBEROTH | ARK_GUARDIAN_SHADOW_FANG => {
                 if ctx.npc_script_value() == 0 {
                     ctx.npc_say_text(if ctx.npc_id == ARK_GUARDIAN_ELBEROTH {
-                        "...I feel very sorry, but I have taken your life."
+                        "Sorry about this, but I must kill you now."
                     } else {
-                        "I will cover this mountain with your blood!"
+                        "I shall drench this mountain with your blood!"
                     });
                     ctx.set_npc_script_value(1);
                 }
@@ -671,7 +671,7 @@ impl QuestScript for Q00348AnArrogantSearch {
                 if !ctx.has_qs() || !ctx.is_started() {
                     return;
                 }
-                const KEY_TAUNT: &str = "Can't get rid of you... Did you get the key from the corpse?";
+                const KEY_TAUNT: &str = "We don't have any further business to discuss... Have you searched the corpse for the key?";
                 if ctx.has_at_least_one_quest_item(&[FIRST_KEY_OF_ARK, BLOOD_OF_SAINT]) || ctx.memo_state() >= 8 {
                     ctx.npc_say_text(KEY_TAUNT);
                     return;
@@ -684,7 +684,7 @@ impl QuestScript for Q00348AnArrogantSearch {
                 } else if progress == 1 && ctx.npc_current_hp(npc) < ctx.npc_max_hp(npc) * 0.3 {
                     ctx.set_memo_state_ex(1, ex + 10);
                     ctx.add_radar(-2908, 44128, -2712);
-                    ctx.npc_say_text("Haha.. Really amusing! As for the key, search the corpse!");
+                    ctx.npc_say_text("Ha, that was fun! If you wish to find the key, search the corpse.");
                     ctx.delete_npc();
                     ANGEL_KILLER_OID.store(0, Ordering::Relaxed);
                 }
@@ -710,7 +710,7 @@ impl QuestScript for Q00348AnArrogantSearch {
             }
             ARK_GUARDIAN_ELBEROTH => {
                 ELBEROTH.store(0, Ordering::Relaxed);
-                Self::drop_ark_key(ctx, 100, SECOND_KEY_OF_ARK, BOOK_OF_SAINT, "Oh, dull-witted.. God, they...");
+                Self::drop_ark_key(ctx, 100, SECOND_KEY_OF_ARK, BOOK_OF_SAINT, "You fools will get what's coming to you!");
             }
             ARK_GUARDIAN_SHADOW_FANG => {
                 SHADOW_FANG.store(0, Ordering::Relaxed);
@@ -719,7 +719,7 @@ impl QuestScript for Q00348AnArrogantSearch {
                     1000,
                     THIRD_KEY_OF_ARK,
                     BOUGH_OF_SAINT,
-                    "You do not know.. Seven seals are.. coughs",
+                    "You guys wouldn't know... the seven seals are... Arrrgh!",
                 );
             }
             PLATINUM_TRIBE_SHAMAN => Self::soak_white_fabric(ctx, 600),
