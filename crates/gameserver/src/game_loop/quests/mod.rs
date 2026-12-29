@@ -266,6 +266,7 @@ pub trait QuestScript: Send + Sync {
 mod ctx;
 mod ctx_batch1;
 mod ctx_batch2;
+mod ctx_beginner;
 mod ctx_clan;
 mod ctx_ct0;
 mod ctx_first_attacker;
