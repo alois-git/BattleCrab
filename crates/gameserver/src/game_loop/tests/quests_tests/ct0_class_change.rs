@@ -2,7 +2,7 @@
 //! `ct0_q222_q263.rs`: real bypasses, pages compared with the shipped files.
 
 use super::ct0_q222_q263::{
-    event_page, give, kill_with, quest_rows, said, set_level, setup, talk_and_click, talk_page,
+    event_page, give, quest_rows, said, set_level, setup, talk_and_click, talk_page,
 };
 use super::*;
 
@@ -10,6 +10,23 @@ use super::*;
 const FIGHTER: i32 = 0;
 const KNIGHT: i32 = 4;
 const MAGE: i32 = 10;
+
+/// Hits a fresh `npc_id` once, then kills it with the forced `rolls`.
+fn kill_with(world: &mut World, npc_id: i32, rolls: &[i32]) {
+    kill_after_hits(world, npc_id, &[None], rolls);
+}
+
+/// As [`kill_with`]; each hit is a skill, or `None` for a plain blow.
+fn kill_after_hits(world: &mut World, npc_id: i32, hits: &[Option<i32>], rolls: &[i32]) {
+    let oid = world.next_npc_object_id;
+    world.next_npc_object_id += 1;
+    add_test_npc(world, oid, npc_id, "Monster", 40, 30, 0, 0);
+    for &skill in hits {
+        quests::notify_attack(world, PLAYER, oid, npc_id, skill, false);
+    }
+    world.force_rolls(rolls.iter().copied());
+    npc::npc_do_die(world, oid, PLAYER);
+}
 
 fn has_social_action(pkts: &[Vec<u8>]) -> bool {
     pkts.iter()
@@ -185,6 +202,7 @@ fn q00403_full_path() {
     talk_page!(w, rx, n[1], Q403, "30425-01.htm");
     event_page!(w, rx, n[1], Q403, "30425-05.htm", "30425-05.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q403), Some(2));
+    assert_eq!(item_count(&w, PLAYER, 1180), 0, "Neti keeps Bezique's letter");
 
     // Bare-handed kills drop nothing and never reach the roll.
     kill_with(&mut w, 20054, &[0]);
@@ -618,6 +636,7 @@ fn q00408_three_errands() {
 const Q409: &str = "Q00409_PathOfTheElvenOracle";
 const ORACLE: i32 = 29;
 const LEAF_OF_ORACLE: i32 = 1235;
+const OTHER: i32 = 3002;
 
 fn q409_items() -> Vec<(i32, &'static str, bool)> {
     let mut items = quest_rows([1231, 1232, 1233, 1234, 1236, 1275]);
@@ -662,6 +681,16 @@ fn q00409_lizardmen_and_tamato() {
     // A second click at cond 2 spawns nothing more.
     event(&mut w, &mut rx, Q409, "spawn_lizards");
     assert_eq!(npcs_of(&mut w, 27032).len(), 1);
+    // The lizardmen of one player do not keep another player from calling theirs.
+    let _other_rx = ingame_player(&mut w, 2, OTHER, 0, 0, 0);
+    seed_started(&mut w, OTHER, Q409, 2);
+    bypass_from_open_page(&mut w, 2, &format!("npc_{allana}_Script {Q409}"));
+    bypass_from_open_page(&mut w, 2, &format!("Script {Q409} spawn_lizards"));
+    let others_lizardmen: Vec<i32> = [27032, 27033, 27034].map(|id| npcs_of(&mut w, id)[1]).into();
+    assert_eq!(others_lizardmen.len(), 3);
+    for lizardman in others_lizardmen {
+        npc::despawn_npc_by_oid(&mut w, lizardman);
+    }
     // Allana calls them again when they are gone.
     for id in [27032, 27033, 27034] {
         let lizardman = npcs_of(&mut w, id)[0];
@@ -677,7 +706,8 @@ fn q00409_lizardmen_and_tamato() {
     talk_page!(w, rx, allana, Q409, "30424-02.htm");
     talk_page!(w, rx, perrin, Q409, "30428-01.htm");
     event_page!(w, rx, perrin, Q409, "30428-06.htm", "30428-06.htm");
-    assert_eq!(npcs_of(&mut w, 27035).len(), 1, "Tamato");
+    talk_and_click(&mut w, &mut rx, perrin, Q409, &["30428-03.htm", "30428-06.htm"]);
+    assert_eq!(npcs_of(&mut w, 27035).len(), 1, "one Tamil at a time");
     kill_with(&mut w, 27035, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q409), Some(5));
     talk_page!(w, rx, allana, Q409, "30424-06.htm");
@@ -1047,9 +1077,11 @@ fn q00414_tazeer_ending() {
     give(&mut w, 1580, 10);
     talk_and_click(&mut w, &mut rx, karukia, Q414, &["30570-07b.htm"]);
     talk_and_click(&mut w, &mut rx, tazeer, Q414, &["31978-02.htm", "31978-03.htm"]);
+    assert_eq!(item_count(&w, PLAYER, 1590), 1, "Karukia's report");
     assert_eq!(quest_cond(&w, PLAYER, Q414), Some(6));
     kill_with(&mut w, 27320, &[5]);
     talk_page!(w, rx, tazeer, Q414, "31978-05.htm");
+    assert_eq!(item_count(&w, PLAYER, 1590), 0);
     assert_eq!(item_count(&w, PLAYER, MARK_OF_RAIDER), 1);
     assert!(quest_of(&w, PLAYER, Q414).is_none());
 }
@@ -1094,7 +1126,7 @@ fn q00415_class_and_level_gates() {
     event_page!(w, rx, n[0], Q415, "30587-05.htm", "30587-04.htm");
 }
 
-/// A kill with a sword in hand abandons the quest; fist weapons are fine.
+/// A kill with a sword in hand gives nothing and keeps the quest; fist weapons are fine.
 #[test]
 fn q00415_only_fists() {
     const SWORD: i32 = 1;
@@ -1110,16 +1142,11 @@ fn q00415_only_fists() {
     equip_weapon_row(&mut w, PLAYER, FIST);
     kill_with(&mut w, 20479, &[]);
     assert_eq!(item_count(&w, PLAYER, 1600), 1, "a Kasha Bear claw");
+    // `equip_weapon_row` also empties the bag.
     equip_weapon_row(&mut w, PLAYER, SWORD);
-    drain(&mut rx);
     kill_with(&mut w, 20479, &[]);
-    assert!(
-        sound_names(&drain(&mut rx))
-            .iter()
-            .any(|s| s == "ItemSound.quest_giveup")
-    );
-    assert!(quest_of(&w, PLAYER, Q415).is_none(), "abandoned");
-    assert_eq!(item_count(&w, PLAYER, 1600), 0, "quest items taken");
+    assert_eq!(item_count(&w, PLAYER, 1600), 0, "nothing for a sword");
+    assert_eq!(quest_cond(&w, PLAYER, Q415), Some(2), "the quest goes on");
 }
 
 /// Rosheek's three pouches, then Gantaki's choice: Kasman's ending.
@@ -1347,18 +1374,10 @@ fn q417_items() -> Vec<(i32, &'static str, bool)> {
     items
 }
 
-/// `kill_with`, with the monster spoiled by `spoiler` first.
-fn kill_spoiled(world: &mut World, npc_id: i32, spoiler: i32, rolls: &[i32]) {
-    let oid = world.next_npc_object_id;
-    world.next_npc_object_id += 1;
-    add_test_npc(world, oid, npc_id, "Monster", 40, 30, 0, 0);
-    world
-        .objects
-        .get_component_mut::<crate::model::npc::Npc>(&oid)
-        .unwrap()
-        .spoiler_object_id = spoiler;
-    world.force_rolls(rolls.iter().copied());
-    npc::npc_do_die(world, oid, PLAYER);
+/// `kill_with`, using Spoil once.
+fn kill_spoiled(world: &mut World, npc_id: i32, rolls: &[i32]) {
+    const SPOIL: i32 = 254;
+    kill_after_hits(world, npc_id, &[None, Some(SPOIL)], rolls);
 }
 
 #[test]
@@ -1381,7 +1400,7 @@ fn q00417_class_and_level_gates() {
 }
 
 /// Mion's errands (the `id` var), the honey bears, the spoiled tarantulas
-/// and Raut's ending. Yasheni's ending never starts (CT_0 bug, kept).
+/// and Raut's ending.
 #[test]
 fn q00417_full_path_through_raut() {
     let (mut w, mut rx, n) = setup(
@@ -1423,14 +1442,14 @@ fn q00417_full_path_through_raut() {
     kill_with(&mut w, 27058, &[]);
     assert_eq!(item_count(&w, PLAYER, 1655), 0, "not spoiled");
     for _ in 0..5 {
-        kill_spoiled(&mut w, 27058, PLAYER, &[]);
+        kill_spoiled(&mut w, 27058, &[]);
     }
     assert_eq!(quest_cond(&w, PLAYER, Q417), Some(6));
     talk_page!(w, rx, toma, Q417, "30556-03.htm");
-    kill_spoiled(&mut w, 20403, PLAYER, &[33]);
+    kill_spoiled(&mut w, 20403, &[33]);
     assert_eq!(item_count(&w, PLAYER, 1656), 0, "Hunter Tarantula: 33%");
     for _ in 0..20 {
-        kill_spoiled(&mut w, 20508, PLAYER, &[59]);
+        kill_spoiled(&mut w, 20508, &[59]);
     }
     assert_eq!(quest_cond(&w, PLAYER, Q417), Some(8));
     talk_page!(w, rx, toma, Q417, "30556-05a.htm");
@@ -1440,6 +1459,7 @@ fn q00417_full_path_through_raut() {
     talk_page!(w, rx, torai, Q417, "30557-01.htm");
     event_page!(w, rx, torai, Q417, "30557-03.htm", "30557-03.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q417), Some(11));
+    assert!(npcs_of(&mut w, 30557).is_empty(), "Torai leaves");
     talk_page!(w, rx, toma, Q417, "30556-07.htm");
     talk_page!(w, rx, raut, Q417, "30316-05.htm");
     assert_eq!(item_count(&w, PLAYER, RING_OF_RAVEN), 1);

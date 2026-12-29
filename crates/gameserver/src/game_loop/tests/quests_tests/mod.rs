@@ -2,6 +2,7 @@
 //! blocks; the helpers every block needs live here.
 
 mod class_transfer;
+mod class_quest_kill_credit;
 mod ct0_batch1_sagas;
 mod ct0_batch1a;
 mod ct0_batch1b;

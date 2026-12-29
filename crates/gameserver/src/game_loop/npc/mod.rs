@@ -546,6 +546,7 @@ fn spawn_npc_entity(
         must_reward_exp_sp: true,
         spoiler_object_id: 0,
         decay_at_tick: 0,
+        kill_credits: Default::default(),
         crest_clan_id,
         sweep_items: None,
         seed_id: 0,

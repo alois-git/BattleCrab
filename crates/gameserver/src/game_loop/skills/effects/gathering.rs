@@ -13,7 +13,19 @@ use crate::world::World;
 /// monster spoiled so its `<spoil>` list rolls into sweep loot on death, wake
 /// its AI (`EVT_ATTACKED`), and message the caster. Non-monster/dead targets are rejected; an already-
 /// spoiled mob reports it; a resisted cast lands silently (no effect).
+///
+/// Every Spoil on a living monster is an attack for the quests, also a failed one.
 pub(crate) fn apply_spoil(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill) {
+    let is_attack = try_spoil(world, caster_oid, target_oid, skill);
+    if is_attack && let Some(npc_id) = crate::game_loop::npc::npc_id_of(world, target_oid) {
+        crate::game_loop::quests::notify_attack_with_damage(
+            world, caster_oid, target_oid, npc_id, Some(skill.id), false, 0.0,
+        );
+    }
+}
+
+/// Returns whether the target was a living monster.
+fn try_spoil(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill) -> bool {
     use crate::model::npc::Npc;
     use server_packets::sm_ids;
 
@@ -27,7 +39,7 @@ pub(crate) fn apply_spoil(world: &mut World, caster_oid: i32, target_oid: i32, s
         .unwrap_or(true);
     if !is_monster || dead {
         send_sm(world, caster_oid, sm_ids::INVALID_TARGET);
-        return;
+        return false;
     }
     // `target.isSpoiled()` → already spoiled.
     if world
@@ -37,12 +49,12 @@ pub(crate) fn apply_spoil(world: &mut World, caster_oid: i32, target_oid: i32, s
         .unwrap_or(false)
     {
         send_sm(world, caster_oid, sm_ids::IT_HAS_ALREADY_BEEN_SPOILED);
-        return;
+        return true;
     }
     let monster_level = super::creature_level(world, target_oid);
     let chance_percent = spoil_chance_percent(monster_level, skill.magic_level);
     if world.roll(100) >= chance_percent {
-        return;
+        return true;
     }
     if let Some(npc) = world.objects.get_component_mut::<Npc>(&target_oid) {
         npc.spoiler_object_id = caster_oid;
@@ -54,6 +66,7 @@ pub(crate) fn apply_spoil(world: &mut World, caster_oid: i32, target_oid: i32, s
     );
     // `target.getAI().notifyEvent(EVT_ATTACKED, effector)`.
     crate::game_loop::combat::npc_wake_on_attacked(world, target_oid, caster_oid);
+    true
 }
 
 /// `handlers/effecthandlers/Sweeper.java`: hand out the spoil loot rolled at

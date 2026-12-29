@@ -3,11 +3,10 @@
 //!
 //! Two endings: Umos's (cond 5–11, through the Duda-Mara totem spirit) or
 //! Moira's (cond 12–21, through the spirit of Gandi and the dead leopard),
-//! chosen with Tataru's `30585-11b` / `30585-11c` at cond 4. CT_0 bug, kept:
-//! Umos's ritual `30502-07` acts only at cond 21, but his ending stops at
-//! cond 11, so only Moira's ending gives the Mask of Medium.
+//! chosen with Tataru's `30585-11b` / `30585-11c` at cond 4.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::npc::FirstAttackerMark;
 use crate::model::quest::state;
 
 // NPCs
@@ -117,6 +116,18 @@ impl QuestScript for Q00416PathOfTheOrcShaman {
             KASHA_BEAR,
             DURKA_SPIRIT,
             BLACK_LEOPARD,
+        ]
+    }
+
+    fn attack_npcs(&self) -> &[i32] {
+        &[
+            VENOMOUS_SPIDER,
+            ARACHNID_TRACKER,
+            GRIZZLY_BEAR,
+            SCARLET_SALAMANDER,
+            KASHA_BLADE_SPIDER,
+            KASHA_BEAR,
+            DURKA_SPIRIT,
         ]
     }
 
@@ -345,8 +356,16 @@ impl QuestScript for Q00416PathOfTheOrcShaman {
         Some(htmltext)
     }
 
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        ctx.mark_first_attacker();
+    }
+
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        // The Black Leopard pays its killer.
+        if ctx.npc_id != BLACK_LEOPARD && !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared) {
+            return;
+        }
+        if !ctx.is_started() {
             return;
         }
 

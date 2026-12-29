@@ -2,6 +2,7 @@
 //! `dist/game/data/scripts/quests/Q00403_PathOfTheRogue/Q00403_PathOfTheRogue.java`.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::npc::FirstAttackerMark;
 use crate::model::quest::state;
 
 // NPCs
@@ -23,6 +24,10 @@ const BEZIQUE_RECOMMENDATION: i32 = 1190;
 /// `PlayerClass.FIGHTER` / `PlayerClass.ROGUE`.
 const FIGHTER: i32 = 0;
 const ROGUE: i32 = 7;
+
+const CATS_EYE_BANDIT: i32 = 27038;
+const YOU_CHILDISH_FOOL: i32 = 40306;
+const SHAMEFUL_INCIDENT: i32 = 40307;
 
 pub struct Q00403PathOfTheRogue;
 
@@ -64,7 +69,11 @@ impl QuestScript for Q00403PathOfTheRogue {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[20035, 20042, 20045, 20051, 20054, 20060, 27038]
+        &[20035, 20042, 20045, 20051, 20054, 20060, CATS_EYE_BANDIT]
+    }
+
+    fn attack_npcs(&self) -> &[i32] {
+        self.kill_npcs()
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -115,6 +124,7 @@ impl QuestScript for Q00403PathOfTheRogue {
             "30425-05.htm" => {
                 if ctx.is_cond(1) {
                     ctx.set_cond(2, true);
+                    ctx.take_items(BEZIQUE_LETTER, 1);
                     ctx.give_items(NETI_BOW, 1);
                     ctx.give_items(NETI_DAGGER, 1);
                 }
@@ -182,12 +192,18 @@ impl QuestScript for Q00403PathOfTheRogue {
         Some(htmltext)
     }
 
-    fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
-            return;
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        let weapon = ctx.equipped_weapon_id();
+        let has_netis_weapon = weapon == NETI_BOW || weapon == NETI_DAGGER;
+        if ctx.mark_first_attacker_with_weapon(FirstAttackerMark::WarriorAndRogue, has_netis_weapon)
+            && ctx.npc_id == CATS_EYE_BANDIT
+        {
+            ctx.npc_say(YOU_CHILDISH_FOOL);
         }
-        let equipped_item_id = ctx.equipped_weapon_id();
-        if equipped_item_id != NETI_BOW && equipped_item_id != NETI_DAGGER {
+    }
+
+    fn on_kill(&self, ctx: &mut QuestCtx) {
+        if !ctx.retarget_to_first_attacker(FirstAttackerMark::WarriorAndRogue) {
             return;
         }
 
@@ -195,7 +211,8 @@ impl QuestScript for Q00403PathOfTheRogue {
             20035 | 20045 | 20051 => spartoi_bone(ctx, 2),
             20042 => spartoi_bone(ctx, 3),
             20054 | 20060 => spartoi_bone(ctx, 8),
-            27038 => {
+            CATS_EYE_BANDIT => {
+                ctx.npc_say(SHAMEFUL_INCIDENT);
                 if ctx.is_cond(5) {
                     let random_item = ctx.roll_range(STOLEN_JEWELRY, STOLEN_NECKLACE);
                     if !ctx.has_quest_items(&[random_item]) {

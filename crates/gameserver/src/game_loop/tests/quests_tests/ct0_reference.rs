@@ -315,13 +315,19 @@ fn q00401_spider_legs_need_the_sword_in_hand_and_the_medallion_ends_it() {
 
     set_quest_cond(&mut world, PLAYER, Q, 5);
     // Unarmed: nothing.
-    kill_mob(&mut world, NPC_OID + 10, 20038, 15, 0);
+    let hit_and_kill = |world: &mut World, npc_id: i32| {
+        let oid = world.next_npc_object_id;
+        world.next_npc_object_id += 1;
+        add_test_npc(world, oid, npc_id, "Monster", 15, 30, 0, 0);
+        quests::notify_attack(world, PLAYER, oid, npc_id, None, false);
+        npc::npc_do_die(world, oid, PLAYER);
+    };
+    hit_and_kill(&mut world, 20038);
     assert_eq!(item_count(&world, PLAYER, 1144), 0);
     // With the third sword in the right hand: every kill pays.
     equip_weapon_row(&mut world, PLAYER, 1142);
-    let mut kill = mob_killer(NPC_OID + 20, 15, PLAYER, 30, 0);
     for _ in 0..20 {
-        kill(&mut world, 20043);
+        hit_and_kill(&mut world, 20043);
     }
     assert_eq!(item_count(&world, PLAYER, 1144), 20);
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(6));

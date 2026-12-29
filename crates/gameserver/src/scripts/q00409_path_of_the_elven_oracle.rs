@@ -4,6 +4,7 @@
 use std::sync::Mutex;
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
+use crate::model::npc::FirstAttackerMark;
 use crate::model::quest::state;
 
 // NPCs
@@ -23,28 +24,49 @@ const TAMIL_NECKLACE: i32 = 1275;
 const ELVEN_MAGE: i32 = 25;
 const ORACLE: i32 = 29;
 
-/// The three lizardmen who attack Allana, with their places.
-const LIZARDMEN: [(i32, i32, i32, i32); 3] =
-    [(27032, -92319, 154235, -3284), (27033, -92361, 154190, -3284), (27034, -92375, 154278, -3278)];
+// Monsters
+const LIZARDMAN_WARRIOR: i32 = 27032;
+const LIZARDMAN_SCOUT: i32 = 27033;
+const LIZARDMAN: i32 = 27034;
+/// Perrin's bodyguard.
+const TAMIL: i32 = 27035;
 
+const LIZARDMAN_IDS: [i32; 3] = [LIZARDMAN_WARRIOR, LIZARDMAN_SCOUT, LIZARDMAN];
+
+/// The three lizardmen who attack Allana, with their places.
+const LIZARDMEN: [(i32, i32, i32, i32); 3] = [
+    (LIZARDMAN_WARRIOR, -92319, 154235, -3284),
+    (LIZARDMAN_SCOUT, -92361, 154190, -3284),
+    (LIZARDMAN, -92375, 154278, -3278),
+];
+
+struct SummonedMonster {
+    player: i32,
+    npc_id: i32,
+    object_id: i32,
+}
+
+/// Every player calls their own lizardmen and their own Tamil. When these are gone,
+/// killed by others or lost in a server restart, the player can call them again.
 #[derive(Default)]
 pub struct Q00409PathOfTheElvenOracle {
-    spawned_lizardmen: Mutex<Vec<i32>>,
+    summoned_monsters: Mutex<Vec<SummonedMonster>>,
 }
 
 impl Q00409PathOfTheElvenOracle {
-    /// Whether none of the lizardmen is left to kill. This happens after a server
-    /// restart, or when other players killed them.
-    fn lizardmen_are_gone(&self, ctx: &QuestCtx) -> bool {
-        let spawned_lizardmen = self.spawned_lizardmen.lock().unwrap_or_else(|e| e.into_inner());
-        spawned_lizardmen.iter().all(|&lizardman| ctx.is_oid_dead(lizardman))
+    fn has_living_monster(&self, ctx: &QuestCtx, npc_ids: &[i32]) -> bool {
+        let mut summoned_monsters = self.summoned_monsters.lock().unwrap_or_else(|e| e.into_inner());
+        summoned_monsters.retain(|monster| !ctx.is_oid_dead(monster.object_id));
+        summoned_monsters
+            .iter()
+            .any(|monster| monster.player == ctx.player && npc_ids.contains(&monster.npc_id))
     }
 
-    fn spawn_lizardmen(&self, ctx: &mut QuestCtx) {
-        let mut spawned_lizardmen = self.spawned_lizardmen.lock().unwrap_or_else(|e| e.into_inner());
-        spawned_lizardmen.retain(|&lizardman| !ctx.is_oid_dead(lizardman));
-        for (npc_id, x, y, z) in LIZARDMEN {
-            spawned_lizardmen.extend(ctx.add_spawn(npc_id, x, y, z, 2000, false, 0));
+    fn spawn_for_player(&self, ctx: &mut QuestCtx, npc_id: i32, x: i32, y: i32, z: i32) {
+        let player = ctx.player;
+        if let Some(object_id) = ctx.add_spawn(npc_id, x, y, z, 2000, false, 0) {
+            let mut summoned_monsters = self.summoned_monsters.lock().unwrap_or_else(|e| e.into_inner());
+            summoned_monsters.push(SummonedMonster { player, npc_id, object_id });
         }
     }
 }
@@ -75,7 +97,11 @@ impl QuestScript for Q00409PathOfTheElvenOracle {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[27032, 27033, 27034, 27035]
+        &[LIZARDMAN_WARRIOR, LIZARDMAN_SCOUT, LIZARDMAN, TAMIL]
+    }
+
+    fn attack_npcs(&self) -> &[i32] {
+        self.kill_npcs()
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -106,18 +132,21 @@ impl QuestScript for Q00409PathOfTheElvenOracle {
                 }
             }
             "spawn_lizards" => {
-                if ctx.is_cond(1) {
+                let has_lizardmen = self.has_living_monster(ctx, &LIZARDMAN_IDS);
+                if ctx.is_cond(1) || (ctx.is_cond(2) && !has_lizardmen) {
                     ctx.set_cond(2, true);
-                    self.spawn_lizardmen(ctx);
-                    return None;
-                }
-                if ctx.is_cond(2) && self.lizardmen_are_gone(ctx) {
-                    self.spawn_lizardmen(ctx);
+                    if !has_lizardmen {
+                        for (npc_id, x, y, z) in LIZARDMEN {
+                            self.spawn_for_player(ctx, npc_id, x, y, z);
+                        }
+                    }
                     return None;
                 }
             }
             "30428-06.htm" => {
-                ctx.add_spawn(27035, -93194, 147587, -2672, 2000, false, 0);
+                if ctx.is_cond(4) && !self.has_living_monster(ctx, &[TAMIL]) {
+                    self.spawn_for_player(ctx, TAMIL, -93194, 147587, -2672);
+                }
             }
             _ => {}
         }
@@ -169,7 +198,7 @@ impl QuestScript for Q00409PathOfTheElvenOracle {
                         }
                     }
                     ALLANA => {
-                        if cond == 1 || (cond == 2 && self.lizardmen_are_gone(ctx)) {
+                        if cond == 1 || (cond == 2 && !self.has_living_monster(ctx, &LIZARDMAN_IDS)) {
                             htmltext = "30424-01.htm".into();
                         } else if cond == 3 {
                             htmltext = "30424-02.htm".into();
@@ -208,16 +237,31 @@ impl QuestScript for Q00409PathOfTheElvenOracle {
         Some(htmltext)
     }
 
-    fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        if !ctx.mark_first_attacker() {
             return;
         }
-        if ctx.npc_id == 27035 {
+        ctx.npc_say(match ctx.npc_id {
+            LIZARDMAN_WARRIOR => 40909,
+            LIZARDMAN_SCOUT => 40911,
+            LIZARDMAN => 40912,
+            _ => 40913,
+        });
+    }
+
+    fn on_kill(&self, ctx: &mut QuestCtx) {
+        if !ctx.retarget_to_first_attacker(FirstAttackerMark::Shared) {
+            return;
+        }
+        if ctx.npc_id == TAMIL {
             if ctx.is_cond(4) {
                 ctx.set_cond(5, true);
                 ctx.give_items(TAMIL_NECKLACE, 1);
             }
         } else if ctx.is_cond(2) {
+            if ctx.npc_id == LIZARDMAN_WARRIOR {
+                ctx.npc_say(40910);
+            }
             ctx.set_cond(3, true);
             ctx.give_items(LIZARD_CAPTAIN_ORDER, 1);
         }

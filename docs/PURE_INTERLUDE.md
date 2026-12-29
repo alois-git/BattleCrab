@@ -1008,7 +1008,9 @@ follow the texts of the pages.
 - Q229: Orim goes on without a hit on his Zeruel.
 - Q230: Lara gives as many lists as needed, and a lost duel can be fought again.
 - Q232: Kakai accepts the Immortal Flame without the meeting with the First Orc.
-- Q409: Allana calls the lizardmen again when they are gone.
+- Q409: Allana calls the lizardmen of a player again when they are gone. Perrin's
+  Tamil comes back the same way, one per player at a time, also while lizardmen are
+  left (aCis waits for those).
 - Q414, Q417, Q418: the second endings (Tazeer, Yasheni, and Obi with Hitchi) can
   be finished.
 - Q415: Aren repeats his last page.
@@ -1019,7 +1021,29 @@ Official C4 drops: a Halisha mark drops one at a time (CT_0 gives 1 to 4, as Hig
 Five does), and the report pieces of Q212 drop from half of the kills. The spirits
 of Q212 never appear for the first kills (41 for Herod, 4 for Talianus), then get
 more likely with each kill. Norman's materials in Q216 drop two at a time. The
-other drop chances, party rules and kill credit of these quests are still CT_0's.
+other drop chances, party rules and kill credit of these quests are still CT_0's,
+except for the first class quests (next list).
+
+First class quests (Q401 to Q418), from aCis and C4:
+
+- The first holder of the quest who hits a monster gets its drop, whoever lands the
+  last blow. If a second holder hits it, nobody gets anything. The mark is on the
+  monster and shared by these quests; Q401 and Q403 use a second one. The killer must
+  be within `AltPartyRange` of the monster, the paid player can be anywhere. A quest
+  opts in with `mark_first_attacker` and `retarget_to_first_attacker`
+  (`ctx_first_attacker.rs`); all other quests still pay the killer.
+- The killer is paid for the skeletons of Q401, the Timora Orc (Q414), the Kasha
+  spider teeth and Baar Dre Vanul (Q415), and the Black Leopard (Q416).
+- Q401, Q403 and Q415 check the weapon at every hit of a holder. One hit with a wrong
+  weapon spoils the monster; Q415 is no longer cancelled by it.
+- Hits of a pet count as hits of its owner, as in C4, but not in Q401, Q403 and Q415.
+- Q417: honey bears and tarantulas pay the first player who hit them, if anybody used
+  Spoil on them, also without success. When that first one has no quest, or is a pet,
+  nobody is paid.
+- Every Spoil on a living monster now calls `on_attack`, with no damage, for all
+  scripts. Scripts that answer any hit or any skill therefore answer a Spoil too, as
+  in aCis (for example the monsters of the Frozen Labyrinth split).
+- SP rewards and the 33 % bead chance of Q417 stay as in aCis, where C4 differs.
 
 Kept CT_0 bugs:
 
