@@ -48,9 +48,7 @@ use tracing::warn;
 /// `Util.sendCBHtml`'s single-packet chunk size (client reassembles 101/102/103).
 const CHUNK: usize = 16250;
 
-/// `Config.BUFFER_MAX_SCHEMES` from `config/Custom/SchemeBuffer.ini`
-/// (`BufferMaxSchemesPerChar = 5`). Inlined like the premium flag — a dedicated
-/// SchemeBuffer.ini loader isn't ported and the dist value is authoritative.
+/// How many buff schemes a player can save.
 const MAX_SCHEMES: usize = 5;
 
 /// Entry point for `RequestShowBoard` and every `_bbs*` bypass — port of

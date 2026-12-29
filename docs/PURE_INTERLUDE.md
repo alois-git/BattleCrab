@@ -241,9 +241,8 @@ missing key).
   `DropPackets` off (threshold 250), flood protector bypass 5 → 3.
 - **Not converted:** `dist/login/config` (the login server still reads
   BattleCrab's `LoginServer.ini`; CT_0 splits it into `Server.ini`,
-  `Database.ini`, `Network.ini`, `Interface.ini`, `Threads.ini`). CT_0 keys
-  no Rust code reads (e.g. `DynamicExpRates.xml`, `Scripts.xml`, most of
-  `Siege.ini`, new Custom files such as `Wedding.ini`) ship unread.
+  `Database.ini`, `Network.ini`, `Interface.ini`, `Threads.ini`). Files that no
+  Rust code reads are removed.
 
 ### Personal fame removed
 

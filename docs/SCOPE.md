@@ -37,9 +37,8 @@ enables**. The audit ran: all 17 features enabled here are ported, consumed and
 tested. The three whose consumers are least obvious, recorded so the next audit
 need not re-derive them: L2Walker protection in `game_loop/social/chat/`, the
 private-store spacing rule in `game_loop/commerce/private_store.rs`, and the
-boss spawn announcement in `model/npc.rs`. Fourteen further `Custom/*` files are
-genuinely disabled on this dist and stay out — among them `FakePlayers.ini` and
-`OfflinePlay.ini`.
+boss spawn announcement in `model/npc.rs`. The settings files of the features
+that this server does not have (fake players, weddings, rebirth and others) are gone.
 
 ## Measured, and correctly out of scope
 
