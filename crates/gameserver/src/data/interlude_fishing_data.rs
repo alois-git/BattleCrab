@@ -16,6 +16,14 @@ use tracing::info;
 pub const FISHES_FILE: &str = "data/stats/fishing/fishes.xml";
 pub const FISHING_RODS_FILE: &str = "data/stats/fishing/fishingRods.xml";
 pub const FISHING_MONSTERS_FILE: &str = "data/stats/fishing/fishingMonsters.xml";
+pub const LURES_FILE: &str = "data/stats/fishing/lures.xml";
+pub const DISTRIBUTIONS_FILE: &str = "data/stats/fishing/distributions.xml";
+pub const FISHING_PLACES_FILE: &str = "data/stats/fishing/fishingPlaces.xml";
+
+/// How many groups of fish there are, see [`group_id`].
+const FISH_GROUPS: usize = 11;
+/// One number for each group of fish.
+pub type FishGroupWeights = [i32; FISH_GROUPS];
 
 /// Java `Fish` — one `<fish>` row.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -42,7 +50,7 @@ pub struct Fish {
     /// `ExFishingStart` use.
     pub fish_group_id: i32,
     /// Java `getGradeId(fishGrade)`: `fish_easy` 0, `fish_normal` 1,
-    /// `fish_hard` 2 — the three maps `FishData` files a fish into.
+    /// `fish_hard` 2.
     pub fish_grade: i32,
 }
 
@@ -65,21 +73,69 @@ pub struct FishingMonster {
     pub probability: i32,
 }
 
+/// What a lure attracts, and how fast.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct Lure {
+    pub item_id: i32,
+    /// The time until a bite is divided by this.
+    pub bite_speed: f64,
+    pub is_night_lure: bool,
+    /// Added to the length of a fish in the championship, in thousandths of a centimetre.
+    pub extra_length: i32,
+    /// Added to the chance that a fish counts for the championship.
+    pub extra_championship_percent: f64,
+    pub liked_by: FishGroupWeights,
+}
+
+/// The fish that live in a place, in percent. What is missing to 100 is the
+/// chance that nothing bites.
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct FishDistribution {
+    pub by_day: FishGroupWeights,
+    pub at_night: FishGroupWeights,
+}
+
+/// Where places overlap, the special place wins over the ordinary one, and the
+/// ordinary one over the default.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
+pub enum FishingPlaceKind {
+    Default,
+    Ordinary,
+    /// The line can land on dry ground here.
+    Special,
+}
+
+/// The rules of a `fishing_place_N` zone.
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+pub struct FishingPlace {
+    pub distribution_id: i32,
+    pub kind: FishingPlaceKind,
+    /// Two casts closer than this are at the same spot.
+    pub spot_radius: i32,
+    /// After more casts than this at one spot, almost nothing bites there.
+    pub casts_per_spot: u32,
+}
+
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct InterludeFishingData {
-    /// `[_fishEasy, _fishNormal, _fishHard]`, each keyed by `fishId` (a later
-    /// row with the same id replaces an earlier one, as `Map.put` does).
-    pub fish_by_grade: [HashMap<i32, Fish>; 3],
+    pub fishes: Vec<Fish>,
+    /// By item id.
+    pub lures: HashMap<i32, Lure>,
+    pub distributions: HashMap<i32, FishDistribution>,
+    /// By the number in the name of the zone.
+    pub places: HashMap<i32, FishingPlace>,
     /// `_fishingRods`, keyed by `fishingRodItemId`.
     pub rods: HashMap<i32, FishingRod>,
     /// `_fishingMonstersData`, keyed by `fishingMonsterId`.
     pub monsters: HashMap<i32, FishingMonster>,
 }
 
-/// Java `Fish.getGroupId`. `hs_fish` is 10 (CT_0 marks the number
-/// "FIXME: Verify the ID"); anything unknown is 0, like `wide`.
+/// The number of a group of fish, which the client knows too. Anything unknown
+/// is 0, like `wide`.
 fn group_id(group: &str) -> i32 {
-    match group {
+    match group.to_ascii_lowercase().as_str() {
         "swift" => 1,
         "ugly" => 2,
         "fish_box" => 3,
@@ -102,6 +158,90 @@ fn grade_id(grade: &str) -> Option<i32> {
         "fish_hard" => Some(2),
         _ => None,
     }
+}
+
+fn load_lures(xml_text: &str) -> HashMap<i32, Lure> {
+    let mut lures = HashMap::new();
+    let mut current: Option<Lure> = None;
+    for event in xml::events(xml_text) {
+        match event {
+            Event::Start(e) if e.name().as_ref() == "lure" => {
+                current = Some(Lure {
+                    item_id: attr_i32(&e, "lureItemId").unwrap_or(0),
+                    bite_speed: attr_f64(&e, "revisionNumber").unwrap_or(1.0),
+                    is_night_lure: attr_str(&e, "lureType").as_deref() == Some("NIGHT_LURE"),
+                    extra_length: attr_f64(&e, "lengthBonus").unwrap_or(0.0) as i32,
+                    extra_championship_percent: attr_f64(&e, "lengthRateBonus").unwrap_or(0.0),
+                    liked_by: FishGroupWeights::default(),
+                });
+            }
+            Event::Empty(e) if e.name().as_ref() == "set" => {
+                if let Some(lure) = &mut current {
+                    set_weight(&mut lure.liked_by, &e);
+                }
+            }
+            Event::End(e) if e.name().as_ref() == "lure" => {
+                lures.extend(current.take().map(|lure| (lure.item_id, lure)));
+            }
+            _ => {}
+        }
+    }
+    lures
+}
+
+fn load_distributions(xml_text: &str) -> HashMap<i32, FishDistribution> {
+    let mut distributions: HashMap<i32, FishDistribution> = HashMap::new();
+    let mut id = 0;
+    let mut at_night = false;
+    for event in xml::events(xml_text) {
+        match event {
+            Event::Start(e) => match e.name().as_ref() {
+                "distribution" => id = attr_i32(&e, "id").unwrap_or(0),
+                "defaultFishing" => at_night = false,
+                "nightFishing" => at_night = true,
+                _ => {}
+            },
+            Event::Empty(e) if e.name().as_ref() == "set" => {
+                let distribution = distributions.entry(id).or_default();
+                let weights = if at_night {
+                    &mut distribution.at_night
+                } else {
+                    &mut distribution.by_day
+                };
+                set_weight(weights, &e);
+            }
+            _ => {}
+        }
+    }
+    distributions
+}
+
+fn set_weight(weights: &mut FishGroupWeights, set: &quick_xml::events::BytesStart) {
+    let group = group_id(&attr_str(set, "fishType").unwrap_or_default());
+    weights[group as usize] = attr_i32(set, "value").unwrap_or(0);
+}
+
+fn load_places(xml_text: &str) -> HashMap<i32, FishingPlace> {
+    let mut places = HashMap::new();
+    for event in xml::events(xml_text) {
+        if let Event::Empty(e) | Event::Start(e) = event
+            && e.name().as_ref() == "fishingPlace"
+        {
+            let kind = match attr_str(&e, "fishingPlaceType").as_deref() {
+                Some("FISHING_PLACE_TYPE2") => FishingPlaceKind::Special,
+                Some("FISHING_PLACE_TYPE1") => FishingPlaceKind::Ordinary,
+                _ => FishingPlaceKind::Default,
+            };
+            let place = FishingPlace {
+                distribution_id: attr_i32(&e, "distributionId").unwrap_or(0),
+                kind,
+                spot_radius: attr_i32(&e, "limitGrid").unwrap_or(0),
+                casts_per_spot: attr_i32(&e, "maintainDistributionTime").unwrap_or(0) as u32,
+            };
+            places.insert(attr_i32(&e, "id").unwrap_or(0), place);
+        }
+    }
+    places
 }
 
 impl InterludeFishingData {
@@ -141,7 +281,7 @@ impl InterludeFishingData {
                     cheating_prob: f("cheatingProb"),
                     fish_grade,
                 };
-                data.fish_by_grade[fish_grade as usize].insert(fish.fish_id, fish);
+                data.fishes.push(fish);
             }
         }
 
@@ -174,7 +314,12 @@ impl InterludeFishingData {
             }
         }
 
-        info!("FishData: Loaded {} fishes.", data.fish_count());
+        data.lures = load_lures(&read(LURES_FILE));
+        data.distributions = load_distributions(&read(DISTRIBUTIONS_FILE));
+        data.places = load_places(&read(FISHING_PLACES_FILE));
+
+        info!("FishData: Loaded {} fishes.", data.fishes.len());
+        info!("FishData: Loaded {} lures.", data.lures.len());
         info!("FishingRodsData: Loaded {} fishing rods.", data.rods.len());
         info!(
             "FishingMonstersData: Loaded {} fishing monsters.",
@@ -183,29 +328,19 @@ impl InterludeFishingData {
         data
     }
 
-    /// Java's log line: `_fishEasy.size() + _fishNormal.size() + _fishHard.size()`.
-    pub fn fish_count(&self) -> usize {
-        self.fish_by_grade.iter().map(HashMap::len).sum()
-    }
-
     pub fn empty() -> Self {
         Self::default()
     }
 
-    /// Java `FishData.getFish(level, group, grade)`: every fish of that grade
-    /// with exactly that level and group, in fish id order (Java walks a
-    /// `HashMap`, whose order is no more meaningful). Empty for a grade
-    /// outside 0..=2.
-    pub fn fish_for(&self, level: i32, group: i32, grade: i32) -> Vec<&Fish> {
-        let Some(by_id) = usize::try_from(grade).ok().and_then(|g| self.fish_by_grade.get(g)) else {
-            return Vec::new();
-        };
-        let mut found: Vec<&Fish> = by_id
-            .values()
+    pub fn fish_for(&self, level: i32, group: i32) -> Vec<&Fish> {
+        self.fishes
+            .iter()
             .filter(|f| f.fish_level == level && f.fish_group_id == group)
-            .collect();
-        found.sort_by_key(|f| f.fish_id);
-        found
+            .collect()
+    }
+
+    pub fn lure(&self, item_id: i32) -> Option<&Lure> {
+        self.lures.get(&item_id)
     }
 
     /// Java `FishingRodsData.getFishingRod(itemId)`.
@@ -231,12 +366,15 @@ mod tests {
     #[test]
     fn ct0_fishing_tables_load() {
         let d = InterludeFishingData::load_from(crate::data::DIST_GAME);
-        assert_eq!(d.fish_count(), 278);
+        assert_eq!(d.fishes.len(), 278);
+        assert_eq!(d.lures.len(), 30);
+        assert_eq!(d.distributions.len(), 4);
+        assert_eq!(d.places.len(), 43);
         assert_eq!(d.rods.len(), 6);
         assert_eq!(d.monsters.len(), 8);
 
         // fishes.xml row 1: Small Nimble Green Fish, a normal-grade swift fish.
-        let nimble = &d.fish_by_grade[1][&1];
+        let nimble = &d.fishes[0];
         assert_eq!(nimble.item_id, 6411);
         assert_eq!(nimble.fish_group, "swift");
         assert_eq!(nimble.fish_hp, 100);
@@ -244,7 +382,7 @@ mod tests {
         assert_eq!(nimble.fish_group_id, 1);
 
         // Level 1 normal-grade swift fish: just the one.
-        let ids: Vec<i32> = d.fish_for(1, 1, 1).iter().map(|f| f.item_id).collect();
+        let ids: Vec<i32> = d.fish_for(1, 1).iter().map(|f| f.item_id).collect();
         assert_eq!(ids, vec![6411]);
         assert_eq!(d.monster_for_level(5).map(|m| m.npc_id), None);
         assert_eq!(d.monster_for_level(30).map(|m| m.npc_id), Some(18321));

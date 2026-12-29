@@ -1004,6 +1004,7 @@ pub(crate) fn apply_effect_part(
         {
             crate::game_loop::skills::cast::abort_cast(world, target_oid);
             crate::game_loop::character::sit_stand::interrupt_rest(world, target_oid);
+            crate::game_loop::activities::fishing::stop_fishing(world, target_oid);
             if let Some(caster_at) = maybe_position(world, caster_oid) {
                 let source = FearSource { x: caster_at.x, y: caster_at.y };
                 world.objects.add_components(&target_oid, source);
@@ -1051,7 +1052,6 @@ fn set_skill(world: &mut World, player_oid: i32, skill_id: i32, skill_level: i32
     refresh_skill_list(world, player_oid);
 }
 
-/// `MapRegionManager.getTeleToLocation(player, where)` for the destinations
 /// No escape skill takes anybody out of an Olympiad match.
 fn may_escape(world: &World, caster_oid: i32, target_oid: i32) -> bool {
     use crate::game_loop::olympiad::in_match;
@@ -1062,6 +1062,7 @@ fn may_escape(world: &World, caster_oid: i32, target_oid: i32) -> bool {
         && !in_match(world, target_oid)
 }
 
+/// `MapRegionManager.getTeleToLocation(player, where)` for the destinations
 /// [`SkillEffect::Escape`] can name.
 ///
 /// The structure is Java's, and the important part of it is that the residence

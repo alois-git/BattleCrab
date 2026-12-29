@@ -759,13 +759,9 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
         }
         // RequestGetBossRecord (IN_GAME): the raid-point window.
         exop::REQUEST_GET_BOSS_RECORD => handle_request_get_boss_record(world, client_id),
-        // RequestExFishRanking: the championship's current ranking, only
-        // with `AltFishChampionshipEnabled`.
         exop::REQUEST_EX_FISH_RANKING => {
-            if world.cfg.general.alt_fish_championship_enabled
-                && let Some(player) = world.player_oid(client_id)
-            {
-                crate::game_loop::activities::fishing::championship::show_mid_result(world, player);
+            if let Some(player) = world.player_oid(client_id) {
+                crate::game_loop::activities::fishing::championship::show_this_week(world, player);
             }
         }
         // RequestPCCafeCouponUse: CT_0 only logs the coupon string.
@@ -894,6 +890,10 @@ fn opcode_allowed(session: Option<&ClientSession>, opcode: u8) -> bool {
         cop::LOGOUT | cop::REQUEST_PLEDGE_CREST => lobby || in_game,
         cop::ENTER_WORLD => matches!(session, ClientSession::Entering(_)),
         cop::EX_PACKET => true,
+        _ => in_game,
+    }
+}
+
 /// A spectator of an Olympiad match, or at a Broadcasting Tower.
 fn is_spectator(world: &World, client_id: u32) -> bool {
     world.player_oid(client_id).is_some_and(|player| {
@@ -982,10 +982,6 @@ fn is_refused_to_spectators(opcode: u8) -> bool {
             | cop::REQUEST_BUY_PROCURE
             | cop::REQUEST_BUY_SEED
     )
-}
-
-        _ => in_game,
-    }
 }
 
 /// Port of `clientpackets/RequestWriteHeroWords.runImpl`. Like Java's

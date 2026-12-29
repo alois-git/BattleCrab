@@ -185,13 +185,13 @@ pub enum ScheduledTask {
     InstanceEmptyCheck {
         instance_id: i32,
     },
-    /// CT_0 `LookingForFishTask`: one bite check. `seq` must match the
-    /// player's live look task or the task is stale.
-    FishingLookForFish {
+    /// A fish bites, or the player learns that there is none. Does nothing if the
+    /// player has cast the line again since.
+    FishingWaitOver {
         player_object_id: i32,
         cast_seq: u64,
     },
-    /// CT_0 `Fishing.run`: one second of the fishing mini-game.
+    /// One second of the fight with a fish.
     FishingCombatTick {
         player_object_id: i32,
         seq: u64,

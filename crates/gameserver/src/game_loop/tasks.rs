@@ -237,10 +237,10 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::InstanceEmptyCheck { instance_id } => {
                 instances::handle_empty_check(world, instance_id)
             }
-            ScheduledTask::FishingLookForFish {
+            ScheduledTask::FishingWaitOver {
                 player_object_id,
-                seq,
-            } => fishing::handle_look_for_fish(world, player_object_id, seq),
+                cast_seq,
+            } => fishing::handle_wait_over(world, player_object_id, cast_seq),
             ScheduledTask::FishingCombatTick {
                 player_object_id,
                 seq,

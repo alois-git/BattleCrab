@@ -31,7 +31,7 @@ pub(crate) fn npc_bypass(
         show_fish_skill_list(world, client_id, player);
     } else if command.starts_with("FishingChampionship") {
         if world.cfg.general.alt_fish_championship_enabled {
-            championship::show_champ_screen(world, player, npc_oid);
+            championship::show_winners(world, player, npc_oid);
         } else {
             send_page(world, client_id, player, npc_oid, "no_fish_event001.htm");
         }
@@ -42,7 +42,7 @@ pub(crate) fn npc_bypass(
             .fish_championship
             .is_winner(&player_name_or_empty(world, player))
         {
-            championship::get_reward(world, player);
+            championship::claim_prizes(world, player);
         } else {
             send_page(
                 world,

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<list>
+	<!-- The rules of the zones "fishing_place_N" in zones/fishing.xml. -->
+	<fishingPlace id="1" distributionId="1" limitGrid="1000" fishingPlaceType="FISHING_PLACE_DEFAULT" maintainDistributionTime="60" />
+	<fishingPlace id="2" distributionId="4" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="3" distributionId="4" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="4" distributionId="4" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="5" distributionId="4" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="6" distributionId="4" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="7" distributionId="4" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="8" distributionId="4" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="9" distributionId="4" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="10" distributionId="4" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="11" distributionId="4" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="12" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="13" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="14" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="15" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="16" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="17" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="18" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="19" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="20" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="21" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="22" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="23" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="24" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="25" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="26" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="27" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="28" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="29" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="30" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="31" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="32" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="33" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="34" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="35" distributionId="2" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE1" maintainDistributionTime="60" />
+	<fishingPlace id="36" distributionId="3" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="37" distributionId="3" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="38" distributionId="3" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="39" distributionId="3" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="40" distributionId="3" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="41" distributionId="3" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="42" distributionId="3" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+	<fishingPlace id="43" distributionId="3" limitGrid="1000" fishingPlaceType="FISHING_PLACE_TYPE2" maintainDistributionTime="60" />
+</list>
