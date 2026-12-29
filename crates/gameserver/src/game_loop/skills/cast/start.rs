@@ -83,6 +83,7 @@ pub(crate) fn start_casting(
 ) {
     use server_packets::{SmParam, sm_ids};
 
+    crate::game_loop::skills::effects::end_fake_death_protection(world, object_id);
     let Some(player) = world.objects.get_component::<Player>(&object_id) else {
         return;
     };

@@ -119,23 +119,18 @@ fn a_red_player_gets_no_karma_for_killing_a_flagged_one() {
 }
 
 #[test]
-fn leaving_an_arena_flags_unless_into_a_peace_zone() {
-    for (kind_outside, is_flagged) in [(None, true), (Some(ZoneKind::Peace), false)] {
-        let (mut world, ..) = test_world();
-        insert_zone(&mut world, ZoneKind::Pvp, -500, 500, -500, 500);
-        if let Some(kind) = kind_outside {
-            insert_zone(&mut world, kind, 500, 5000, -500, 500);
-        }
-        let _rx = ingame_player(&mut world, 1, A, 0, 0, 0);
-        zones::revalidate_zone(&mut world, A, true);
-        assert!(pvp::in_pvp_zone(&world, A));
+fn leaving_an_arena_does_not_flag() {
+    let (mut world, ..) = test_world();
+    insert_zone(&mut world, ZoneKind::Pvp, -500, 500, -500, 500);
+    let _rx = ingame_player(&mut world, 1, A, 0, 0, 0);
+    zones::revalidate_zone(&mut world, A, true);
+    assert!(pvp::in_pvp_zone(&world, A));
 
-        world.objects.get_component_mut::<Position>(&A).unwrap().x = 1000;
-        zones::revalidate_zone(&mut world, A, true);
+    world.objects.get_component_mut::<Position>(&A).unwrap().x = 1000;
+    zones::revalidate_zone(&mut world, A, true);
 
-        assert!(!pvp::in_pvp_zone(&world, A));
-        assert_eq!(flag(&world, A).flag != 0, is_flagged, "into {kind_outside:?}");
-    }
+    assert!(!pvp::in_pvp_zone(&world, A));
+    assert_eq!(flag(&world, A).flag, 0);
 }
 
 #[test]
@@ -303,6 +298,11 @@ fn a_raid_charm_guards_a_player_whom_a_raid_boss_kills() {
     const NOBLESSE_BLESSING: (i32, i32) = (1323, 1);
     let die_with = |charm: Option<(i32, i32)>, killer_id: i32| {
         let mut world = real_world();
+        // With this setting an item in the bag of a killed player always falls.
+        world.cfg.rates.monster_kill_death_drops = crate::config::rates::DeathDropRates {
+            max_items: 5,
+            ..world.cfg.rates.red_player_death_drops
+        };
         world.cfg.character.death_penalty_chance = 100;
         if let Some((id, level)) = charm {
             let skill = skill_by_id(&world, id, level).unwrap();
@@ -334,7 +334,7 @@ fn a_raid_charm_guards_a_player_whom_a_raid_boss_kills() {
 // --- Servitors ---------------------------------------------------------------
 
 #[test]
-fn a_servitor_keeps_its_share_of_the_exp_and_sp() {
+fn a_servitor_costs_its_lone_owner_exp_but_no_sp() {
     const SUMMON_KAT_THE_CAT: (i32, i32) = (1111, 1);
     let reward = |has_servitor: bool| {
         let mut world = real_world();
@@ -364,7 +364,7 @@ fn a_servitor_keeps_its_share_of_the_exp_and_sp() {
     let (exp, sp, share) = reward(true);
     assert!(exp_alone > 0.0 && share < 1.0, "{exp_alone} exp, share {share}");
     assert!((exp - exp_alone * share).abs() <= 1.0, "{exp} of {exp_alone}");
-    assert!((sp - sp_alone * share).abs() <= 1.0, "{sp} of {sp_alone}");
+    assert_eq!(sp, sp_alone);
 }
 
 #[test]
@@ -396,11 +396,11 @@ fn a_new_attack_order_ends_the_old_one() {
 }
 
 #[test]
-fn transfer_pain_works_at_any_distance_and_never_kills() {
-    let hit = |servitor_hp: f64| {
+fn transfer_pain_needs_a_servitor_nearby_and_never_kills_it() {
+    let hit = |servitor_hp: f64, distance: i32, is_dot: bool| {
         let mut world = real_world();
         let servitor = summon_for(&mut world, B);
-        world.objects.get_component_mut::<Position>(&servitor).unwrap().x = 3000;
+        world.objects.get_component_mut::<Position>(&servitor).unwrap().x = distance;
         world.objects.get_component_mut::<Vitals>(&servitor).unwrap().cur_hp = servitor_hp;
         let stats = world.objects.get_component_mut::<model::components::stats::StatModifiers>(&B);
         stats.unwrap().add.insert(Stat::TransferDamageSummonPercent, 50.0);
@@ -409,12 +409,14 @@ fn transfer_pain_works_at_any_distance_and_never_kills() {
         (vitals.max_hp, vitals.cur_hp) = (5000, 5000.0);
         add_test_npc(&mut world, MONSTER, PLAIN_MONSTER, "Monster", 40, 100, 0, 0);
 
-        combat::apply_attack_damage(&mut world, MONSTER, B, 100.0, false, None);
+        combat::apply_attack_damage(&mut world, MONSTER, B, 100.0, is_dot, None);
 
         (5000.0 - hp_of(&world, B), servitor_hp - hp_of(&world, servitor))
     };
-    assert_eq!(hit(200.0), (50.0, 50.0));
-    assert_eq!(hit(50.0), (100.0, 0.0), "the share would kill the servitor");
+    assert_eq!(hit(200.0, 800, false), (50.0, 50.0));
+    assert_eq!(hit(200.0, 800, true), (50.0, 50.0), "poison counts too");
+    assert_eq!(hit(200.0, 1000, false), (100.0, 0.0), "too far");
+    assert_eq!(hit(31.0, 800, false), (70.0, 30.0), "it keeps one hit point");
 }
 
 // --- War ---------------------------------------------------------------------

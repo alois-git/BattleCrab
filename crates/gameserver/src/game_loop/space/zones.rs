@@ -161,11 +161,6 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
 
     // SiegeZone.onEnter/onExit — see `refresh_siege_zone_flag`.
     refresh_siege_zone_flag(world, object_id);
-    let arena_bit = ZoneKind::Pvp.bit();
-    let left_an_arena = old_mask & arena_bit != 0 && new_mask & arena_bit == 0;
-    if left_an_arena && !flags.in_olympiad_stadium {
-        flag_after_a_battle_zone(world, object_id);
-    }
 
     let in_stadium = world
         .data
@@ -323,18 +318,18 @@ pub(crate) fn refresh_siege_zone_flag(world: &mut World, object_id: i32) {
     // RelationChanged — the attackable siege icon vs everyone nearby.
     pvp::broadcast_siege_relation(world, object_id);
     if !now_active_siege {
-        flag_after_a_battle_zone(world, object_id);
+        flag_after_a_siege(world, object_id);
     }
 }
 
-/// On C4 a player who leaves an arena or a siege battlefield is flagged, unless
-/// he steps into a peace zone or into another battle zone.
-fn flag_after_a_battle_zone(world: &mut World, object_id: i32) {
+/// A player who leaves a siege battlefield is flagged, unless he steps into a
+/// peace zone or into another battle zone. Leaving an arena does not flag (aCis).
+fn flag_after_a_siege(world: &mut World, object_id: i32) {
     if !has_zone_flag(world, object_id, ZoneKind::Peace)
         && !pvp::in_pvp_zone(world, object_id)
         && pvp::active_siege_field(world, object_id).is_none()
     {
-        pvp::flag_on_leaving_a_battle_zone(world, object_id);
+        pvp::flag_on_leaving_a_siege(world, object_id);
     }
 }
 

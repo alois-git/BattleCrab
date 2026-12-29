@@ -3,6 +3,7 @@
 
 use super::*;
 
+use crate::config::rates::DeathDropRates;
 use crate::data::item_data::template::ItemTemplate;
 use crate::game_loop::character::inventory::get_inventory_items_oids;
 use crate::model::Player;
@@ -18,6 +19,13 @@ const LOOT_ITEM: i32 = 8400;
 fn drop_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db, l) = cast_test_world();
     world.cfg.rates.karma_pk_limit = 5;
+    world.cfg.rates.monster_kill_death_drops = DeathDropRates {
+        max_items: 3,
+        any_item_percent: 5,
+        carried_item_percent: 70,
+        worn_item_percent: 25,
+        worn_weapon_percent: 5,
+    };
     world.force_rolls([0; 64]);
     (world, db, l)
 }
@@ -181,44 +189,62 @@ fn pk_below_the_limit_drops_nothing() {
     );
 }
 
-/// Dying to a **monster** can cost a clean player something too.
+/// What a monster kill costs is a setting, and by default it costs nothing.
 #[test]
-fn a_monster_kill_can_cost_items() {
-    let (mut world, _db, _l) = drop_world();
-    let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
-    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
-    register_loot(&mut world, 2);
-    give(&mut world, VICTIM, LOOT_ITEM, 1, 0x6000_0000);
+fn a_monster_kill_costs_items_only_when_configured() {
+    for (is_configured, level, falls) in [(true, 5, 1), (true, 4, 0), (false, 5, 0)] {
+        let (mut world, _db, _l) = drop_world();
+        if !is_configured {
+            world.cfg.rates.monster_kill_death_drops =
+                crate::config::rates::RatesConfig::default().monster_kill_death_drops;
+        }
+        let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
+        world.objects.get_component_mut::<Player>(&VICTIM).unwrap().level = level;
+        add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+        register_loot(&mut world, 2);
+        give(&mut world, VICTIM, LOOT_ITEM, 1, 0x6000_0000);
 
-    crate::game_loop::death::player_do_die(&mut world, VICTIM, NPC_OID);
+        crate::game_loop::death::player_do_die(&mut world, VICTIM, NPC_OID);
 
-    assert_eq!(
-        inventory_len(&world, VICTIM),
-        0,
-        "a monster kill can cost items"
-    );
-    assert_eq!(ground_item_count(&world), 1);
+        assert_eq!(ground_item_count(&world), falls, "{is_configured} {level}");
+    }
 }
 
-/// A PK past the limit risks more by his karma whoever killed him, a guard or a
-/// monster included: 7 % at 1000 karma against 1 %.
+/// A red player with enough PKs uses his own chances whoever killed him, a guard
+/// or a monster included, and the amount of karma does not matter.
 #[test]
-fn a_pk_risks_more_at_a_monster_death_too() {
+fn a_red_player_loses_items_at_a_monster_kill_too() {
+    for karma in [1, 100_000] {
+        let (mut world, _db, _l) = drop_world();
+        world.cfg.rates.monster_kill_death_drops.any_item_percent = 0;
+        world.clear_forced_rolls();
+        // 39 of 40 % that anything falls, then 49 of 50 % and 50 of 50 %.
+        world.force_rolls([39, 49, 50]);
+        let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
+        add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+        register_loot(&mut world, 2);
+        pk_victim(&mut world, 2);
+        world.objects.get_component_mut::<Player>(&VICTIM).unwrap().karma = karma;
+
+        crate::game_loop::death::player_do_die(&mut world, VICTIM, NPC_OID);
+
+        assert_eq!(ground_item_count(&world), 1, "karma {karma}");
+    }
+}
+
+#[test]
+fn nothing_falls_when_the_first_roll_fails() {
     let (mut world, _db, _l) = drop_world();
     world.clear_forced_rolls();
-    world.force_rolls([500; 64]);
+    world.force_rolls([40, 0, 0]);
     let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
-    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+    let _k = ingame_caster(&mut world, KILLER_CID, KILLER, 50, 0);
     register_loot(&mut world, 2);
     pk_victim(&mut world, 2);
 
-    crate::game_loop::death::player_do_die(&mut world, VICTIM, NPC_OID);
+    kill_by_player(&mut world);
 
-    assert_eq!(
-        ground_item_count(&world),
-        2,
-        "karma drop on a monster death"
-    );
+    assert_eq!(ground_item_count(&world), 0);
 }
 
 #[test]
@@ -242,16 +268,16 @@ fn a_lucky_newbie_loses_nothing_to_a_monster() {
 }
 
 #[test]
-fn at_most_five_items_fall() {
+fn at_most_ten_items_fall() {
     let (mut world, _db, _l) = drop_world();
     let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
     let _k = ingame_caster(&mut world, KILLER_CID, KILLER, 50, 0);
-    register_loot(&mut world, 8);
-    pk_victim(&mut world, 8);
+    register_loot(&mut world, 13);
+    pk_victim(&mut world, 13);
 
     kill_by_player(&mut world);
 
-    assert_eq!(ground_item_count(&world), 5);
+    assert_eq!(ground_item_count(&world), 10);
     assert_eq!(inventory_len(&world, VICTIM), 3, "the rest is kept");
 }
 
@@ -350,28 +376,26 @@ fn bound_and_time_limited_items_never_drop() {
     assert!(kept.contains(&(LOOT_ITEM + 1)), "the timed item stayed");
 }
 
-/// An arena or a siege does not save a red player from losing items, but it
-/// divides the risk by four: 1.77 % instead of 7.1 % at 1000 karma.
+/// In an arena a red player loses items to a monster but not to a player.
 #[test]
-fn a_red_player_risks_a_quarter_in_an_arena() {
-  for (roll, falls) in [(176, true), (178, false)] {
-    let (mut world, _db, _l) = drop_world();
-    world.clear_forced_rolls();
-    world.force_rolls([roll; 8]);
-    let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
-    let _k = ingame_caster(&mut world, KILLER_CID, KILLER, 50, 0);
-    register_loot(&mut world, 1);
-    pk_victim(&mut world, 1);
-    world
-        .objects
-        .get_component_mut::<model::components::space::ZoneFlags>(&VICTIM)
-        .unwrap()
-        .mask = crate::data::zone_data::ZoneKind::Pvp.bit();
+fn a_kill_by_a_player_in_an_arena_costs_nothing() {
+    for (killer, falls) in [(KILLER, 0), (NPC_OID, 1)] {
+        let (mut world, _db, _l) = drop_world();
+        let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
+        let _k = ingame_caster(&mut world, KILLER_CID, KILLER, 50, 0);
+        add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+        register_loot(&mut world, 1);
+        pk_victim(&mut world, 1);
+        world
+            .objects
+            .get_component_mut::<model::components::space::ZoneFlags>(&VICTIM)
+            .unwrap()
+            .mask = crate::data::zone_data::ZoneKind::Pvp.bit();
 
-    kill_by_player(&mut world);
+        crate::game_loop::death::player_do_die(&mut world, VICTIM, killer);
 
-    assert_eq!(ground_item_count(&world) == 1, falls, "roll {roll}");
-  }
+        assert_eq!(ground_item_count(&world), falls, "killer {killer}");
+    }
 }
 
 /// **A shadow item never drops on death.** Java's filter is `isShadowItem() ||
@@ -530,11 +554,11 @@ fn the_non_droppable_lists_survive_a_pk_death() {
     assert_eq!(kill_with_lists(false), (0, 3), "unlisted, everything drops");
 }
 
-/// A worn weapon never falls at a monster kill; at the death of a red player it
-/// risks a third of the rest: 2.36 % at 1000 karma.
+/// What a red player wears is safer than what is in the bag: 40 % for armor and
+/// 10 % for the weapon, once the first roll let something fall.
 #[test]
-fn a_worn_weapon_falls_from_red_players_only() {
-    let falls = |is_red: bool, roll: i32| {
+fn worn_armor_and_weapons_have_their_own_chances() {
+    let falls = |type2: i32, roll: i32| {
         let (mut world, _db, _l) = drop_world();
         let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
         add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
@@ -542,14 +566,12 @@ fn a_worn_weapon_falls_from_red_players_only() {
             item_id: LOOT_ITEM,
             kind: crate::data::item_data::kinds::ItemKind::Weapon,
             body_part: crate::data::item_data::SLOT_R_HAND,
-            type2: crate::data::item_data::TYPE2_WEAPON,
+            type2,
             is_stackable: false,
             ..items_tests_template()
         };
         world.data.item_data.insert_for_test(sword);
-        if is_red {
-            pk_victim(&mut world, 0);
-        }
+        pk_victim(&mut world, 0);
         give(&mut world, VICTIM, LOOT_ITEM, 1, 0x6100_0000);
         {
             let World { objects, data, .. } = &mut world;
@@ -558,11 +580,12 @@ fn a_worn_weapon_falls_from_red_players_only() {
             assert!(bag.paperdoll_slot_of(0x6100_0000).is_some());
         }
         world.clear_forced_rolls();
-        world.force_rolls([roll; 16]);
+        world.force_rolls([0, roll]);
         crate::game_loop::death::player_do_die(&mut world, VICTIM, NPC_OID);
         ground_item_count(&world) == 1
     };
-    assert!(!falls(false, 0));
-    assert!(falls(true, 235));
-    assert!(!falls(true, 237));
+    use crate::data::item_data::TYPE2_WEAPON;
+    const TYPE2_ARMOR: i32 = 1;
+    assert!(falls(TYPE2_WEAPON, 9) && !falls(TYPE2_WEAPON, 10));
+    assert!(falls(TYPE2_ARMOR, 39) && !falls(TYPE2_ARMOR, 40));
 }

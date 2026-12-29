@@ -54,7 +54,8 @@ use crate::game_loop::npc::ai::force_attack_target;
 pub(crate) use aggro::{add_hate, delete_hate, delete_hate_of_me, randomize_hate, target_me};
 pub(crate) use continuous::{
     apply_continuous_effects, broadcast_change_wait_type, effect_success, refresh_abnormal_visuals,
-    restore_persisted_buffs, set_collision_grown, stop_fake_death,
+    end_fake_death_protection, has_just_stood_up, restore_persisted_buffs, set_collision_grown,
+    stop_fake_death,
 };
 pub(crate) use control::{
     apply_block_actions_interrupt, apply_mute_interrupt, apply_root_interrupt, blink, bluff,

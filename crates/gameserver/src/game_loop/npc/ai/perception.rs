@@ -171,7 +171,9 @@ pub(crate) fn notices_target(world: &World, npc_oid: i32, target_oid: i32) -> bo
     if crate::game_loop::combat::spawn_protection::is_protected(world, target_oid) {
         return false;
     }
-    if fools_monsters(world, target_oid) {
+    if fools_monsters(world, target_oid)
+        || crate::game_loop::skills::effects::has_just_stood_up(world, target_oid)
+    {
         return false;
     }
     let flags = abnormal::flags_of(world, target_oid);

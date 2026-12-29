@@ -98,6 +98,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         return;
     }
 
+    crate::game_loop::skills::effects::end_fake_death_protection(world, attacker_oid);
     let time_atk = formulas::timing::calculate_time_between_attacks(attacker.p_atk_spd);
     // Ranged weapons run Java's `doAttack` BOW/CROSSBOW gate before the swing:
     // reload delay, ammunition, MP.

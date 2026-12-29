@@ -316,6 +316,12 @@ fn cast_or_walk_into_range(
             helpers::send_action_failed(world, client_id);
             return;
         }
+        let feigns_death =
+            skill.effect_flags() & crate::model::skill::effect_flag::FAKE_DEATH != 0;
+        if feigns_death && crate::game_loop::skills::effects::has_just_stood_up(world, object_id) {
+            helpers::send_action_failed(world, client_id);
+            return;
+        }
         if skill.toggle_group_id > 0 {
             // `EffectList.stopAllTogglesOfGroup` — the group is mutually
             // exclusive, so switching this one on drops its siblings.

@@ -235,6 +235,34 @@ fn a_hit_ends_a_fake_death_after_three_seconds() {
     assert!(!is_on_the_ground(&world));
 }
 
+/// After standing up, monsters do not notice the player for three seconds. An
+/// attack ends this at once, and he cannot feign death again meanwhile.
+#[test]
+fn monsters_do_not_notice_a_player_who_has_just_stood_up() {
+    use crate::game_loop::npc::ai::notices_target;
+    let (mut world, _db, _l) = stealth_world();
+    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    add_test_npc(&mut world, MOB_OID, MOB_ID, "Monster", 20, 40, 0, 0);
+    let stand_up = |world: &mut World| {
+        feign_death(world, 0);
+        effects::handle_buff_expire(world, PLAYER, 60);
+        assert!(!is_on_the_ground(world));
+    };
+
+    stand_up(&mut world);
+    world.objects.get_component_mut::<SkillBook>(&PLAYER).unwrap().0.insert(60, 1);
+    game_loop::skills::cast::use_magic(&mut world, CID, PLAYER, 60, false, false);
+    assert!(!is_on_the_ground(&world), "not again so soon");
+    world.tick += 29;
+    assert!(!notices_target(&world, MOB_OID, PLAYER));
+    world.tick += 1;
+    assert!(notices_target(&world, MOB_OID, PLAYER));
+
+    stand_up(&mut world);
+    combat::do_auto_attack(&mut world, PLAYER, MOB_OID);
+    assert!(notices_target(&world, MOB_OID, PLAYER), "he attacked");
+}
+
 /// A zero-damage event must *not* stand the player up (Java gates on
 /// `amount > 0`) — otherwise a missed swing would break fake death.
 #[test]

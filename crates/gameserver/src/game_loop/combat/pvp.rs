@@ -450,9 +450,9 @@ pub(crate) fn broadcast_siege_relation(world: &World, object_id: i32) {
     }
 }
 
-/// Leaving a battle zone (a running siege or an arena) flags the player. One
-/// whose flag is still solid keeps his timer.
-pub(crate) fn flag_on_leaving_a_battle_zone(world: &mut World, object_id: i32) {
+/// Leaving a running siege flags the player. One whose flag is still solid keeps
+/// his timer.
+pub(crate) fn flag_on_leaving_a_siege(world: &mut World, object_id: i32) {
     if flag_of(world, object_id) != 1 {
         raise_flag(world, object_id, false);
     }

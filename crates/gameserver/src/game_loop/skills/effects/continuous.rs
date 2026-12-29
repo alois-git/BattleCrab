@@ -18,10 +18,12 @@ use super::recompute_max_vitals;
 use super::schedule_dam_over_time;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::game_loop::{helpers, skills};
 
 use crate::model::components::skills::Buffs;
 use crate::model::components::stats::StatModifiers;
+use crate::model::Player;
 use crate::model::ShotType;
 use crate::model::formulas;
 use crate::model::skill::Skill;
@@ -543,6 +545,22 @@ pub(crate) fn broadcast_change_wait_type(world: &mut World, object_id: i32, move
     broadcast::broadcast_including_self(world, object_id, &pkt);
 }
 
+const UNNOTICED_AFTER_FAKE_DEATH_TICKS: u64 = 3 * TICKS_PER_SECOND;
+
+pub(crate) fn has_just_stood_up(world: &World, object_id: i32) -> bool {
+    world
+        .objects
+        .get_component::<Player>(&object_id)
+        .is_some_and(|player| player.stood_up_from_fake_death_until_tick > world.tick)
+}
+
+/// Attacking or casting makes monsters notice the player again.
+pub(crate) fn end_fake_death_protection(world: &mut World, object_id: i32) {
+    if let Some(player) = world.objects.get_component_mut::<Player>(&object_id) {
+        player.stood_up_from_fake_death_until_tick = 0;
+    }
+}
+
 /// The percentage of fake deaths that fool the monsters (`p_avoid_agro` of the
 /// C4 skill data).
 const FAKE_DEATH_SUCCESS_PERCENT: i32 = 70;
@@ -566,9 +584,12 @@ fn landing_effect_flags(world: &World, target_oid: i32, skill: &Skill) -> u32 {
 /// and re-`Revive` the body (Java sends both, with a comment about a client
 /// quirk that needs the second one).
 ///
-/// CT_0 then lets monsters ignore the player for `PlayerFakeDeathUpProtection`
-/// seconds. The official C4 server has no such protection.
+/// Monsters then ignore the player for three seconds, unless he attacks or
+/// casts, and he cannot feign death again meanwhile (aCis `setRecentFakeDeath`).
 pub(crate) fn stop_fake_death(world: &mut World, object_id: i32) {
+    if let Some(player) = world.objects.get_component_mut::<Player>(&object_id) {
+        player.stood_up_from_fake_death_until_tick = world.tick + UNNOTICED_AFTER_FAKE_DEATH_TICKS;
+    }
     broadcast_change_wait_type(world, object_id, server_packets::wait_type::STOP_FAKEDEATH);
     let pkt = server_packets::revive(object_id);
     broadcast::broadcast_including_self(world, object_id, &pkt);
