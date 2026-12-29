@@ -43,11 +43,7 @@ fn holds(world: &World, oid: i32, (id, _): (i32, i32)) -> bool {
 }
 
 /// The share of attempts, in percent, after which `gone` is no longer held.
-fn removal_percent(
-    world: &mut World,
-    dispel: (i32, i32),
-    held: (i32, i32),
-) -> f64 {
+fn removal_percent(world: &mut World, dispel: (i32, i32), held: (i32, i32)) -> f64 {
     let mut removed = 0;
     for _ in 0..ATTEMPTS {
         use_on(world, TARGET, held);
@@ -59,7 +55,10 @@ fn removal_percent(
 }
 
 fn assert_near(actual: f64, expected: f64, what: &str) {
-    assert!((actual - expected).abs() < 9.0, "{what}: {actual} %, expected {expected} %");
+    assert!(
+        (actual - expected).abs() < 9.0,
+        "{what}: {actual} %, expected {expected} %"
+    );
 }
 
 #[test]
@@ -67,7 +66,11 @@ fn a_debuff_enchanted_to_plus_30_chance_can_be_resisted() {
     let mut world = real_world();
     let enchanted_sleep = (100..=300)
         .filter_map(|sub_level| {
-            world.data.skill_data.get_enchanted(SLEEP.0, SLEEP.1, sub_level).cloned()
+            world
+                .data
+                .skill_data
+                .get_enchanted(SLEEP.0, SLEEP.1, sub_level)
+                .cloned()
         })
         .find(|skill| skill.activate_rate > 99)
         .expect("Sleep has a +30 Chance enchant");
@@ -86,7 +89,11 @@ fn a_spiritshot_helps_a_debuff_to_land() {
     let landed_percent = |shot: Option<ShotType>| {
         let mut world = real_world();
         if let Some(shot) = shot {
-            world.objects.get_component_mut::<Player>(&CASTER).unwrap().charge_shot(shot);
+            world
+                .objects
+                .get_component_mut::<Player>(&CASTER)
+                .unwrap()
+                .charge_shot(shot);
         }
         let landed = (0..MANY_ATTEMPTS)
             .filter(|_| {
@@ -106,9 +113,20 @@ fn a_spiritshot_helps_a_debuff_to_land() {
     };
 
     let without = landed_percent(None);
-    assert!(without > 10.0 && without < 47.0, "{without} % without a shot");
-    assert_near(landed_percent(Some(ShotType::Spiritshots)), without * 2f64.sqrt(), "spiritshot");
-    assert_near(landed_percent(Some(ShotType::BlessedSpiritshots)), without * 2.0, "blessed");
+    assert!(
+        without > 10.0 && without < 47.0,
+        "{without} % without a shot"
+    );
+    assert_near(
+        landed_percent(Some(ShotType::Spiritshots)),
+        without * 2f64.sqrt(),
+        "spiritshot",
+    );
+    assert_near(
+        landed_percent(Some(ShotType::BlessedSpiritshots)),
+        without * 2.0,
+        "blessed",
+    );
 }
 
 #[test]
@@ -144,7 +162,11 @@ fn a_heal_does_nothing_on_a_dead_or_invulnerable_player() {
     set_hp(&mut world, false);
     give_flag_buff(&mut world, TARGET, 1418, effect_flag::HP_BLOCK);
     use_on(&mut world, TARGET, GREATER_HEAL);
-    assert_eq!(hp_of(&world, TARGET), 1.0, "nor is a player under Celestial Shield");
+    assert_eq!(
+        hp_of(&world, TARGET),
+        1.0,
+        "nor is a player under Celestial Shield"
+    );
 }
 
 #[test]
@@ -181,7 +203,9 @@ fn debuffs_come_back_after_a_reconnection() {
     use_on(&mut world, TARGET, SLEEP);
     world.clear_forced_rolls();
     assert!(holds(&world, TARGET, SLEEP));
-    let saved = build_save_data(&world, TARGET).expect("save data").skill_buffs;
+    let saved = build_save_data(&world, TARGET)
+        .expect("save data")
+        .skill_buffs;
     assert_eq!(saved.len(), 1);
 
     const RETURNED: i32 = 3003;
@@ -193,11 +217,24 @@ fn debuffs_come_back_after_a_reconnection() {
     assert!(holds(&world, RETURNED, SLEEP));
 }
 
-/// Four places instead of twenty, to keep the tests short.
+/// Fewer places than the usual twenty, to keep the tests short.
 fn world_with_few_places(places: i32) -> World {
     let mut world = real_world();
     world.data.combat_caps.max_buff_count = places;
     world
+}
+
+#[test]
+fn each_level_of_divine_inspiration_gives_one_more_place() {
+    use crate::model::player_buffs::max_held_buffs;
+    let world = real_world();
+    let places_at = |level: i32| {
+        let mut chr = dummy_char(9703, "Inspired");
+        chr.skills = vec![(1405, level, 0)];
+        let bundle = Player::from_char(&world.data, &chr);
+        max_held_buffs(&world.data, Some(&bundle.stat_modifiers))
+    };
+    assert_eq!([1, 2, 3, 4].map(places_at), [21, 22, 23, 24]);
 }
 
 /// Lands a real debuff whatever its chance.
@@ -214,10 +251,16 @@ fn buffs_and_dances_share_the_places_and_debuffs_take_none() {
     use_on(&mut world, TARGET, MIGHT);
     curse(&mut world, TARGET, POISON);
     use_on(&mut world, TARGET, DANCE_OF_THE_WARRIOR);
-    assert_eq!(live_buffs(&world, TARGET), [MIGHT.0, POISON.0, DANCE_OF_THE_WARRIOR.0]);
+    assert_eq!(
+        live_buffs(&world, TARGET),
+        [MIGHT.0, POISON.0, DANCE_OF_THE_WARRIOR.0]
+    );
 
     use_on(&mut world, TARGET, SHIELD);
-    assert_eq!(live_buffs(&world, TARGET), [POISON.0, DANCE_OF_THE_WARRIOR.0, SHIELD.0]);
+    assert_eq!(
+        live_buffs(&world, TARGET),
+        [POISON.0, DANCE_OF_THE_WARRIOR.0, SHIELD.0]
+    );
 
     curse(&mut world, TARGET, SLEEP);
     assert_eq!(
@@ -227,7 +270,10 @@ fn buffs_and_dances_share_the_places_and_debuffs_take_none() {
     );
 
     use_on(&mut world, TARGET, HASTE);
-    assert_eq!(live_buffs(&world, TARGET), [POISON.0, SHIELD.0, SLEEP.0, HASTE.0]);
+    assert_eq!(
+        live_buffs(&world, TARGET),
+        [POISON.0, SHIELD.0, SLEEP.0, HASTE.0]
+    );
 }
 
 #[test]
@@ -235,7 +281,10 @@ fn a_healing_potion_takes_no_place() {
     let mut world = world_with_few_places(1);
     use_on(&mut world, TARGET, MIGHT);
     use_on(&mut world, TARGET, GREATER_HEALING_POTION);
-    assert_eq!(live_buffs(&world, TARGET), [MIGHT.0, GREATER_HEALING_POTION.0]);
+    assert_eq!(
+        live_buffs(&world, TARGET),
+        [MIGHT.0, GREATER_HEALING_POTION.0]
+    );
 }
 
 #[test]
@@ -265,7 +314,10 @@ fn a_taunt_always_works_on_monsters_and_players() {
         use_on(&mut world, TARGET, taunt);
 
         assert!(hate_on(&world, monster, CASTER) > 0.0, "{taunt:?}");
-        let forced_target = world.objects.get_component::<TargetRef>(&TARGET).and_then(|t| t.0);
+        let forced_target = world
+            .objects
+            .get_component::<TargetRef>(&TARGET)
+            .and_then(|t| t.0);
         assert_eq!(forced_target, Some(CASTER), "{taunt:?}");
     }
 }
@@ -288,20 +340,32 @@ fn a_spiritshot_heals_more_by_the_level_of_the_skill() {
     let healed = |shot: Option<ShotType>| {
         let mut world = real_world();
         if let Some(shot) = shot {
-            world.objects.get_component_mut::<Player>(&CASTER).unwrap().charge_shot(shot);
+            world
+                .objects
+                .get_component_mut::<Player>(&CASTER)
+                .unwrap()
+                .charge_shot(shot);
         }
-        world.objects.get_component_mut::<CombatStats>(&CASTER).unwrap().m_atk = 2500.0;
+        world
+            .objects
+            .get_component_mut::<CombatStats>(&CASTER)
+            .unwrap()
+            .m_atk = 2500.0;
         let vitals = world.objects.get_component_mut::<Vitals>(&TARGET).unwrap();
         (vitals.max_hp, vitals.cur_hp) = (10_000, 1.0);
         use_on(&mut world, TARGET, GREATER_HEAL);
         hp_of(&world, TARGET) - 1.0
     };
     let level = f64::from(
-        skill_by_id(&real_world(), GREATER_HEAL.0, GREATER_HEAL.1).unwrap().magic_level,
+        skill_by_id(&real_world(), GREATER_HEAL.0, GREATER_HEAL.1)
+            .unwrap()
+            .magic_level,
     );
     let bonus = 0.0116 * level * level + 0.6371 * level + 6.4512;
     let plain = healed(None);
-    assert!((healed(Some(ShotType::Spiritshots)) - plain - bonus - 5000f64.sqrt() + 50.0).abs() < 1.0);
+    assert!(
+        (healed(Some(ShotType::Spiritshots)) - plain - bonus - 5000f64.sqrt() + 50.0).abs() < 1.0
+    );
     let blessed = healed(Some(ShotType::BlessedSpiritshots));
     assert!((blessed - plain - bonus * 2.4 - 50.0).abs() < 1.0);
 }
@@ -315,7 +379,11 @@ fn bonuses_raise_a_recharge_by_seventy_percent_at_most() {
         let vitals = world.objects.get_component_mut::<Vitals>(&TARGET).unwrap();
         (vitals.max_mp, vitals.cur_mp) = (10_000, 0.0);
         use_on(&mut world, TARGET, RECHARGE);
-        world.objects.get_component::<Vitals>(&TARGET).unwrap().cur_mp
+        world
+            .objects
+            .get_component::<Vitals>(&TARGET)
+            .unwrap()
+            .cur_mp
     };
     let plain = recharged(0.0);
     assert!(plain > 0.0);
@@ -338,7 +406,10 @@ fn a_target_without_resistance_changes_nothing() {
         ..Default::default()
     };
     world.force_roll(50);
-    assert!(!effects::effect_success(&mut world, CASTER, TARGET, &debuff), "exactly 50 %");
+    assert!(
+        !effects::effect_success(&mut world, CASTER, TARGET, &debuff),
+        "exactly 50 %"
+    );
 }
 
 #[test]
@@ -347,15 +418,32 @@ fn a_spiritshot_of_a_servitor_helps_its_debuffs() {
     let percent_landed = |blessed_spiritshot: bool| {
         let mut world = real_world();
         let servitor = crate::game_loop::servitor::summon_servitor(
-            &mut world, CASTER, PHANTOM_SERVITOR, 1, 1200, 0, 0,
+            &mut world,
+            CASTER,
+            PHANTOM_SERVITOR,
+            1,
+            1200,
+            0,
+            0,
         )
         .unwrap();
         world.objects.add_components(
             &servitor,
-            model::components::combat::ChargedShots { blessed_spiritshot, ..Default::default() },
+            model::components::combat::ChargedShots {
+                blessed_spiritshot,
+                ..Default::default()
+            },
         );
-        world.objects.get_component_mut::<CombatStats>(&servitor).unwrap().m_atk = 13.0;
-        world.objects.get_component_mut::<CombatStats>(&TARGET).unwrap().m_def = 100.0;
+        world
+            .objects
+            .get_component_mut::<CombatStats>(&servitor)
+            .unwrap()
+            .m_atk = 13.0;
+        world
+            .objects
+            .get_component_mut::<CombatStats>(&TARGET)
+            .unwrap()
+            .m_def = 100.0;
         let sleep = skill_by_id(&world, SLEEP.0, SLEEP.1).unwrap();
         let mut landed = 0;
         for _ in 0..ATTEMPTS {
@@ -366,7 +454,10 @@ fn a_spiritshot_of_a_servitor_helps_its_debuffs() {
         landed as f64 * 100.0 / ATTEMPTS as f64
     };
     let (plain, charged) = (percent_landed(false), percent_landed(true));
-    assert!(plain > 5.0 && charged > plain * 1.5, "{plain} % and {charged} %");
+    assert!(
+        plain > 5.0 && charged > plain * 1.5,
+        "{plain} % and {charged} %"
+    );
 }
 
 // --- Monsters that run away --------------------------------------------------
@@ -384,7 +475,16 @@ fn is_running_away(world: &World) -> bool {
 #[test]
 fn a_fear_makes_a_monster_run_even_when_the_debuff_is_resisted() {
     let mut world = real_world();
-    add_test_npc(&mut world, MONSTER, LEVEL_40_MONSTER, "Monster", 40, 100, 0, 0);
+    add_test_npc(
+        &mut world,
+        MONSTER,
+        LEVEL_40_MONSTER,
+        "Monster",
+        40,
+        100,
+        0,
+        0,
+    );
     // The rolls: magic critical, running away, the debuff.
     world.force_rolls([999, 0, 99]);
     use_on(&mut world, MONSTER, FEAR);
@@ -392,13 +492,15 @@ fn a_fear_makes_a_monster_run_even_when_the_debuff_is_resisted() {
     assert!(!holds(&world, MONSTER, FEAR), "the debuff was resisted");
     assert!(is_running_away(&world));
 
-    let distance = |world: &World| {
-        world.objects.get_component::<Position>(&MONSTER).unwrap().x
-    };
+    let distance = |world: &World| world.objects.get_component::<Position>(&MONSTER).unwrap().x;
     let start = distance(&world);
     fear_tests::advance_moving(&mut world, 190);
     assert!(is_running_away(&world));
-    assert!(distance(&world) > start + 500, "more than one stretch: {}", distance(&world));
+    assert!(
+        distance(&world) > start + 500,
+        "more than one stretch: {}",
+        distance(&world)
+    );
     fear_tests::advance_moving(&mut world, 30);
     assert!(!is_running_away(&world), "over after 20 seconds");
 }
@@ -415,8 +517,10 @@ fn a_monster_of_a_lower_level_runs_away_more_easily() {
         world.force_rolls([999, roll]);
         apply_skill_effects(&mut world, 3003, MONSTER, &skill);
         world.clear_forced_rolls();
-        let is_failure_told =
-            has_sm(&drain(&mut rx), server_packets::sm_ids::YOUR_FEAR_SPELL_FAILED);
+        let is_failure_told = has_sm(
+            &drain(&mut rx),
+            server_packets::sm_ids::YOUR_FEAR_SPELL_FAILED,
+        );
         assert_ne!(is_running_away(&world), is_failure_told);
         is_running_away(&world)
     };
@@ -458,11 +562,16 @@ fn monster_skills_have_the_durations_and_chances_of_the_official_data() {
     for id in [4173, 4174, 4175, 4176, 4211, 4212, 4213, 4214] {
         assert_eq!((seconds(id, 1), seconds(id, 12)), (60, 60), "skill {id}");
     }
-    for id in [4183, 4184, 4199, 4200, 4577, 4580, 4586, 4587, 4592, 4593, 4594] {
+    for id in [
+        4183, 4184, 4199, 4200, 4577, 4580, 4586, 4587, 4592, 4593, 4594,
+    ] {
         let by_level = [1, 2, 3, 4, 12].map(|level| seconds(id, level));
         assert_eq!(by_level, [5, 10, 10, 15, 15], "skill {id}");
     }
-    assert_eq!([1, 2, 3, 4, 5].map(|level| seconds(4038, level)), [5, 10, 10, 15, 15]);
+    assert_eq!(
+        [1, 2, 3, 4, 5].map(|level| seconds(4038, level)),
+        [5, 10, 10, 15, 15]
+    );
     assert_eq!([1, 2, 3].map(|level| seconds(4119, level)), [5, 10, 15]);
     for id in [4028, 4029, 4030, 4031, 4074] {
         assert_eq!(seconds(id, 1), 1200, "skill {id}");
@@ -471,11 +580,15 @@ fn monster_skills_have_the_durations_and_chances_of_the_official_data() {
         assert_eq!(seconds(id, 1), 120, "skill {id}");
     }
     for (id, chance) in [(4117, 50), (4118, 25), (4189, 30), (4205, 30)] {
-        assert_eq!(skill_by_id(&world, id, 1).unwrap().activate_rate, chance, "skill {id}");
+        assert_eq!(
+            skill_by_id(&world, id, 1).unwrap().activate_rate,
+            chance,
+            "skill {id}"
+        );
     }
     for id in [65, 1092, 1169] {
-        let strength = [1, 3, 4, 7, 10]
-            .map(|level| skill_by_id(&world, id, level).unwrap().abnormal_level);
+        let strength =
+            [1, 3, 4, 7, 10].map(|level| skill_by_id(&world, id, level).unwrap().abnormal_level);
         assert_eq!(strength, [1, 1, 2, 3, 4], "skill {id}");
     }
 }

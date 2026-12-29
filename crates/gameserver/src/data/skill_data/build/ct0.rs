@@ -65,6 +65,7 @@ fn ct0_stat(name: &str) -> Option<Target> {
         Stat::SwimWalkSpeed,
     ];
     Some(match name {
+        "maxBuffCount" => One(Stat::MaxBuffSlots),
         "pAtk" => One(Stat::PhysicalAttack),
         "pDef" => One(Stat::PhysicalDefence),
         "mAtk" => One(Stat::MagicalAttack),
@@ -222,7 +223,12 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
                         _ => None,
                     };
                     base.map(|b| {
-                        cx.fixed_stat_mod(Stat::SkillMastery, StatModifierType::Diff, b.ordinal() as f64, None)
+                        cx.fixed_stat_mod(
+                            Stat::SkillMastery,
+                            StatModifierType::Diff,
+                            b.ordinal() as f64,
+                            None,
+                        )
                     })
                     .into_iter()
                     .collect()
