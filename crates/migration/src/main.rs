@@ -14,21 +14,19 @@
 //! resolves against **this executable's** directory, exactly as it does for the
 //! servers — deploy them side by side and one string is correct for all of them.
 //!
-//! No clap: the whole surface is five verbs and two flags, and the servers'
+//! No clap: the whole surface is four verbs and three flags, and the servers'
 //! dependency tree is not the place to grow an argument parser.
 
 use migration::{Migrator, MigratorTrait};
 use sea_orm_migration::sea_orm::DatabaseConnection;
 
 const USAGE: &str = "\
-usage: l2r-migrate <up|down|status|fresh|refresh|reset> [-n STEPS] [-u URL] [--yes]
+usage: l2r-migrate <up|down|status|fresh> [-n STEPS] [-u URL] [--yes]
 
   up        apply pending migrations (idempotent; safe against a live database)
   down      roll back; needs -n
   status    list every migration and whether it is applied
   fresh     drop all tables and re-apply from scratch   (requires --yes)
-  refresh   roll back everything, then re-apply         (requires --yes)
-  reset     roll back everything                        (requires --yes)
 
   -n STEPS  how many migrations to apply/roll back (default: all)
   -u URL    database URL; defaults to $DATABASE_URL. `jdbc:sqlite:` and
@@ -109,12 +107,8 @@ async fn main() -> std::process::ExitCode {
         return std::process::ExitCode::FAILURE;
     };
 
-    let destructive = matches!(args.command.as_str(), "fresh" | "refresh" | "reset");
-    if destructive && !args.yes {
-        eprintln!(
-            "`{}` destroys data. Re-run with --yes if that is what you want.",
-            args.command
-        );
+    if args.command == "fresh" && !args.yes {
+        eprintln!("`fresh` destroys data. Re-run with --yes if that is what you want.");
         return std::process::ExitCode::FAILURE;
     }
 
@@ -131,14 +125,12 @@ async fn main() -> std::process::ExitCode {
         "down" => match args.steps {
             Some(_) => Migrator::down(&db, args.steps).await,
             None => {
-                eprintln!("`down` needs -n: rolling everything back is `reset --yes`");
+                eprintln!("`down` needs -n");
                 return std::process::ExitCode::FAILURE;
             }
         },
         "status" => Migrator::status(&db).await,
         "fresh" => Migrator::fresh(&db).await,
-        "refresh" => Migrator::refresh(&db).await,
-        "reset" => Migrator::reset(&db).await,
         other => {
             eprintln!("unknown command `{other}`\n\n{USAGE}");
             return std::process::ExitCode::FAILURE;

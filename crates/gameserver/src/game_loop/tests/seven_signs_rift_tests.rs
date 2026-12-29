@@ -16,25 +16,20 @@ const RECRUIT_COST: i64 = 18;
 const WAITING_ROOM: (i32, i32, i32) = (-114790, -180576, -6752);
 const RIFT_QUEST: &str = "Q00635_IntoTheDimensionalRift";
 
-/// The `dimensional_rift` rows the migration seeds.
+/// The rooms that every new database starts with.
 fn seeded_rooms() -> Vec<dimensional_rift::Model> {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../migration/src/ct0_seed_data.rs"
-    );
-    let source = std::fs::read_to_string(path).expect("the seed data");
-    let table = source
-        .split("pub(crate) const DIMENSIONAL_RIFT")
+    let starting_rows = include_str!("../../../../migration/src/base/data.sql");
+    starting_rows
+        .split("INSERT INTO \"dimensional_rift\"")
         .nth(1)
-        .and_then(|rest| rest.split("};").next())
-        .expect("the dimensional_rift table");
-    table
+        .and_then(|rest| rest.split(';').next())
+        .expect("the dimensional_rift rows")
         .lines()
-        .filter_map(|line| line.trim().strip_prefix("\"("))
+        .filter_map(|line| line.strip_prefix("    ("))
         .map(|row| {
             let v: Vec<i32> = row
-                .trim_end_matches(")\",")
-                .split(',')
+                .trim_end_matches([')', ','])
+                .split(", ")
                 .map(|n| n.parse().unwrap())
                 .collect();
             dimensional_rift::Model {
@@ -145,7 +140,11 @@ impl Rift {
     /// A link of the rift post, through the bypass router.
     fn post_link(&mut self, player: i32, command: &str) -> Vec<Vec<u8>> {
         drain(self.rx(player));
-        bypass_from_open_page(&mut self.world, Self::client(player), &format!("npc_{POST}_{command}"));
+        bypass_from_open_page(
+            &mut self.world,
+            Self::client(player),
+            &format!("npc_{POST}_{command}"),
+        );
         drain(self.rx(player))
     }
 

@@ -250,7 +250,7 @@ missing key).
 CT_0 still carries the fame system of later chronicles, switched off by
 `EnableFameSystem = False`. BattleCrab has none of it: no siege payments, no
 `//setfame`, no fame settings, no fame entry in multisell 103, and no
-`characters.fame` column (`m20261228_000002_drop_fame`). Clan reputation is a
+`characters.fame` column. Clan reputation is a
 different system and is unchanged.
 
 ## Static database data
@@ -372,8 +372,7 @@ Classic's signed *reputation* is gone; the CT_0 karma model replaces it end to
 end (`Player.karma`, never negative, > 0 = PK):
 
 - **Storage** — `characters.reputation` → `karma` and
-  `cursed_weapons.playerReputation` → `playerKarma`, values converted to
-  `max(0, -reputation)` (migration `m20261219_000001_ct0_karma`). Packets
+  `cursed_weapons.playerReputation` → `playerKarma`. Packets
   (UserInfo, CharInfo, CharSelectionInfo, RelationChanged, GMViewCharacterInfo,
   summon/pet info) carry the stored karma; the dashboard JSON key is `karma`.
 - **`Player.setKarma`** (`combat::pvp::set_karma`) — clamp at 0,
@@ -434,12 +433,8 @@ CT_0's one-way declarations replace Classic's war objects
   is fought both ways when the reverse entry exists. No state, timeout, kill
   count or history. Loaded at boot (`restoreClanWars`, rows naming a missing
   clan skipped); a destroyed clan's declarations go with it (memory and DB).
-- **Schema** — migration `m20261222_000002_ct0_clan_wars`: deletes ended
-  Classic wars (`endTime <> 0` or state WIN/LOSS/TIE), adds the reverse row
-  of each MUTUAL war, drops `clan1Kill`, `clan2Kill`, `winnerClan`,
-  `startTime`, `endTime`, `state`, adds `wantspeace1`, `wantspeace2`
-  (`decimal(1,0) NOT NULL DEFAULT 0`, always 0). Key `(clan1, clan2)`
-  unchanged. Final shape = CT_0 `clan_wars.sql`.
+- **Schema** — `clan_wars` has one row per declaration, with the key `(clan1, clan2)`,
+  as in CT_0. `wantspeace1` and `wantspeace2` are always 0.
 - **Packets** — `RequestStartPledgeWar` (CT_0's checks and order; a clan that
   declared first can be answered even if small; at most 30 declarations),
   `RequestStopPledgeWar` (own declaration only, free, not while an online
@@ -507,8 +502,7 @@ from CT_0:
   increase per festival.
 - **Offerings** — each kind of monster has its own value, with bonuses for a
   leader close to the corpse. A stranger's help makes a monster worth less.
-- **Scores** — one point per offering; CT_0 counts five. The migration divides
-  the saved scores by five. A score is registered within 40 minutes, with the
+- **Scores** — one point per offering; CT_0 counts five. A score is registered within 40 minutes, with the
   guide of the same hall, by the leader who paid. A tie gives neither side the
   points of the level range.
 - **Fees** — when the competition ends, the fees of the level ranges the winner
@@ -561,9 +555,8 @@ Brought in line with CT_0:
 - Beast shots can be used by hand, and Blessed Beast Spiritshots (6647) multiply
   the M. Atk. of the pet's spell by 4 instead of 2.
 - A pet can be named (`RequestChangePetName`). The name is saved with the pet
-  and the collar is marked (`custom_type2 = 1`). The server used to save the
-  species as the name of every pet, so the migration
-  `m20261228_000010_unnamed_pets` clears those names.
+  and the collar is marked (`custom_type2 = 1`). A pet without a name of
+  its own is saved with an empty name.
 
 A sale into a buy store that wants one item at two prices fills the line at the
 price named (CT_0 looks at the first line of the item only).
@@ -661,9 +654,8 @@ aCis and C4 agree on most of this. Where they differ, the source is named.
   - A death is stored at once and not when the corpse disappears.
   - Lilith, Anakim (36 ± 24 h) and Eilhalder (at night, 3 ± 1 h) are raid bosses
     of `RaidbossSpawns.xml` with a stored respawn time.
-  - Bosses appear at a random place of their territory. Cerberon (25280) and
-    Kenishee (25481) keep their fixed place, because the aCis territory does not
-    fit our geodata.
+  - Bosses appear at a random place of their territory. Cerberon (25280) is in the
+    aCis room near (-12700, -240450): the C4 place has no room in the Interlude world.
   - The four Shadows of Halisha in the Four Sepulchers are raid bosses.
   - Killed minions return after 270 to 329 s (C4; aCis has 100 to 149 s). Ixion's
     return after 30 s, at most 32 times. The guards of Queen Ant and Core return
@@ -717,8 +709,6 @@ aCis and C4 agree on most of this. Where they differ, the source is named.
 - **Character delete** — `deleteCharByObjId`: every row of the character
   goes, its items' augmentations and pets included (`mods_wedding` does not
   exist here).
-- **Schema** — Classic's `item_variations` is dropped
-  (`m20261222_000011_drop_item_variations`).
 - Not ported: the `OnPlayerAugment` event (no listener in CT_0).
 
 Follows aCis since the systems review:
@@ -739,10 +729,8 @@ Follows aCis since the systems review:
 
 CT_0 `Recommendations` replaces Classic's reco bonus:
 
-- **Schema** — `m20261222_000012_ct0_recommendations`: `characters` gets
-  `last_recom_date BIGINT`, `rec_have TINYINT`, `rec_left TINYINT` (NOT NULL
-  DEFAULT 0), the values of `character_reco_bonus` are copied over and that
-  table is dropped. `character_recommends (charId, target_id)` holds the day's
+- **Schema** — `characters` has `last_recom_date`, `rec_have` and `rec_left`.
+  `character_recommends (charId, target_id)` holds the day's
   list.
 - **Give** — `RequestEvaluate` refuses a character already recommended today
   (`THAT_CHARACTER_HAS_ALREADY_BEEN_RECOMMENDED`) unless `AltRecommend`
@@ -2188,6 +2176,8 @@ These follow aCis, checked against two C4 packs.
   Blacksmith of Mammon unseals it for ancient adena.
 
 ## Spawn groups and areas (2026-12-29)
+- A random spawn point needs ground within the heights of its area and 100 units of free
+  ground in four directions, as in aCis. After 100 tries the best point found is used.
 
 - **Random groups** — a group marked `selection="random"` places one of its lines
   at a time and draws a new one for every respawn. Every line used to be placed,

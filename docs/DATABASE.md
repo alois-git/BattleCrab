@@ -9,10 +9,17 @@ resolves a **relative SQLite path against the executable's directory** — so th
 database belongs beside the binaries, and one URL string is correct for the
 login server, the game server, the dashboard and the migration tool alike.
 
-The schema is defined by the migrations in `crates/migration`, written with
-SeaORM/sea-query, and nothing else. The baselines were transcribed from the Java
-installer's SQL (`dist/db_installer`), which has since been removed: the
-migrations are the only source of the schema now.
+The tables are defined by the migrations in `crates/migration` and nothing else. The
+base version (`m20261230_000001_base`) creates everything a new server needs, from
+three files in `crates/migration/src/base`:
+
+| File | Content |
+|---|---|
+| `schema_sqlite.sql` | the tables and indexes on SQLite |
+| `schema_postgres.sql` | the same tables and indexes on PostgreSQL |
+| `data.sql` | the starting rows, for both: castles, clan halls, grand bosses, Seven Signs, the Dimensional Rift, random spawns and herb drops |
+
+A database from before the base version cannot be updated. Delete it and run `up` again.
 
 ## Applying migrations
 
@@ -23,19 +30,17 @@ The binary is `l2r-migrate` (`cargo build -p migration --release` →
 l2r-migrate status -u jdbc:sqlite:interlude_classic.db   # what is applied
 l2r-migrate up     -u jdbc:sqlite:interlude_classic.db   # apply everything pending
 l2r-migrate up     -n 1 -u …                             # apply one
-l2r-migrate down   -n 1 -u …                             # roll one back
+l2r-migrate down   -n 1 -u …                             # roll one back (not the base version)
 ```
 
 `-u` may be omitted when `DATABASE_URL` is set. During development,
 `cargo run -p migration -- status -u sqlite://./interlude_classic.db` works the
 same way.
 
-Destructive commands refuse to run without `--yes`:
+One command deletes data and refuses to run without `--yes`:
 
 ```bash
 l2r-migrate fresh   --yes -u …    # drop every table, rebuild from scratch
-l2r-migrate refresh --yes -u …    # roll all the way back, then re-apply
-l2r-migrate reset   --yes -u …    # roll all the way back
 ```
 
 ## Fresh install
@@ -44,7 +49,7 @@ l2r-migrate reset   --yes -u …    # roll all the way back
 l2r-migrate up -u jdbc:sqlite:interlude_classic.db
 ```
 
-That creates all 101 tables and their indexes. Add the one row the login server
+That creates all 122 tables, their indexes and the starting rows. Add the one row the login server
 needs to know about a game server — either through the server's own
 registration handshake, or by hand:
 
@@ -52,43 +57,21 @@ registration handshake, or by hand:
 INSERT INTO gameservers (server_id, hexid, host) VALUES (1, '<hexid>', '127.0.0.1');
 ```
 
-## Adopting a database that already exists
-
-This is the normal case for an existing deployment, and it is safe:
-
-```bash
-cp interlude_classic.db interlude_classic.db.bak-$(date +%Y%m%d)
-l2r-migrate status -u jdbc:sqlite:interlude_classic.db   # all "Pending"
-l2r-migrate up     -u jdbc:sqlite:interlude_classic.db
-```
-
-Every baseline statement is `CREATE TABLE IF NOT EXISTS` / `CREATE INDEX IF NOT
-EXISTS`, and the master-account migration checks for its own column before
-touching anything. So `up` on a provisioned database creates the
-`seaql_migrations` bookkeeping table, records the three migrations as applied,
-and changes nothing else. `crates/migration/tests/idempotent.rs` checks that a
-second `up` is a no-op.
-
-A database still on the pre-dashboard `accounts` shape (login as a NOT NULL
-primary key) is the one case where `up` does rewrite a table: migration
-`m20260801_000003_master_accounts` rebuilds `accounts` so `login` may be NULL —
-that is what a dashboard master account is. Take the backup first.
-
 ## Adding a migration
 
-1. Create `crates/migration/src/m<YYYYMMDD>_<NNNNNN>_<name>.rs` with a
-   `Migration` struct implementing `MigrationTrait` (copy the shape of
-   `m20260801_000003_master_accounts.rs`).
-2. Register it in `Migrator::migrations()` in `crates/migration/src/lib.rs`.
-3. Regenerate the entities (below), or write the new one in the same shape, and
-   run `cargo nextest run -p migration -p models`. `models/tests/schema_parity.rs`
-   fails if an entity and the migrated table disagree.
+1. Create `crates/migration/src/m<YYYYMMDD>_<NNNNNN>_<name>.rs` with a `Migration`
+   struct that implements `MigrationTrait`.
+2. Add it to `Migrator::migrations()` in `crates/migration/src/lib.rs`, after the others.
+3. Regenerate the entities (below), or write the new one in the same shape, and run
+   `cargo nextest run -p migration -p models`. `models/tests/schema_parity.rs` fails if
+   an entity and its table disagree.
 
-**SQLite caveat:** before 3.35 there is no `DROP COLUMN`, and there has never
-been an `ALTER COLUMN`. Anything beyond adding a column or an index means the
-create-copy-drop-rename dance — `m20260801_000003_master_accounts.rs` is the
-worked example, including how it stays a no-op on a database that already has
-the new shape.
+As long as no server with players exists, a change can also go straight into the three
+base files. `crates/migration/tests/base.rs` checks that both schema files have the same
+tables and columns.
+
+SQLite cannot change a column. Anything beyond adding or dropping a column or an index
+means creating a new table, copying the rows and renaming it.
 
 ## Regenerating entities
 
@@ -125,58 +108,16 @@ instead, and applies the handful of overrides that the DDL cannot express:
 * `accounts` keys off SQLite's implicit `rowid`, because its `login` is nullable
   (a NULL login marks a dashboard master account).
 
-## CT_0 Interlude static data
-
-`m20261218_000001_ct0_interlude_schema` adds the tables and columns L2J Mobius
-CT_0 Interlude's installer (`dist/db_installer/sql/game/*.sql`) declares that
-the Classic baseline lacks: Seven Signs (`seven_signs`, `seven_signs_status`,
-`seven_signs_festival`), `dimensional_rift`, contestable clan halls
-(`siegable_clanhall`, `clanhall_siege_guards`, `clanhall_siege_attackers`,
-`siegable_hall_flagwar_attackers[_members]`, `rainbowsprings_attacker_list`),
-clan-hall `auction` / `clanhall_functions`, `random_spawn[_loc]`,
-`herb_droplist_groups`, `grandboss_list`, `character_raid_points`,
-`character_recommends`, `fishing_championship`, `item_augmentations`,
-`bbs_mail`; plus `castle.taxPercent` and the `clanhall` columns
-`name`/`lease`/`desc`/`location`/`Grade`/`paid`. All are `IF NOT EXISTS` /
-guarded, so a database built by the Classic baseline migrates cleanly.
-
-`m20261218_000002_ct0_interlude_seed` inserts CT_0's static rows, transcribed
-into `crates/migration/src/ct0_seed_data.rs` by
-`crates/migration/scripts/gen_ct0_seed.py <CT_0 dist/db_installer/sql/game>
-<out.rs>` (then `rustfmt --edition 2024`; regenerate, do not edit). Seeds never
-overwrite what a server wrote: keyed tables use `ON CONFLICT DO NOTHING`,
-`clanhall` updates only its static columns, keyless tables (`announcements`,
-`clanhall_siege_guards`) are seeded only when empty, and the castle garrison
-only when no `isHired = 0` row exists. Rows seeded: castle 9, clanhall 38,
-castle_siege_guards 3689, grandboss_data 9, announcements 2, forums 4,
-mdt_bets 8, siegable_clanhall 6, seven_signs_status 1, seven_signs_festival 10,
-dimensional_rift 56, clanhall_siege_guards 729, random_spawn 124,
-random_spawn_loc 151, herb_droplist_groups 101 (pinned by
-`crates/migration/tests/ct0_seed.rs`).
-
-The entities for the new tables were written in sea-orm-codegen's shape by
-hand-run generation (sea-orm-cli was not installed); `tools/normalize_entities.py`,
-cited above, is not in the repository.
-
-Known follow-ups: an upgraded Classic database keeps Classic's grand-boss row
-29068 and Classic boss positions, because boss state is never overwritten;
-`castle.taxPercent` is stored but not yet read by `load_castles`; differences in
-tables both installers have (e.g. `characters`, `character_shortcuts`) are not
-migrated.
-
 ## Backup and rollback
 
 Back the file up before every `up` — `deploy.sh` (untracked, per-operator) is
 the natural place for `cp interlude_classic.db interlude_classic.db.bak-$(date
-+%Y%m%d)` followed by `l2r-migrate up`, before the services start. To go back a
-step, `l2r-migrate down -n 1`; to go back to a known-good file, stop the
-services and restore the copy. Note that rolling back
-`m20260801_000003_master_accounts` **drops every master account** — they have no
-`login`, and the pre-dashboard schema has nowhere to put them.
++%Y%m%d)` followed by `l2r-migrate up`, before the services start. To go back, stop the
+services and restore the copy.
 
 ## Which tables are in use
 
-All 101 are created; the Rust server currently reads or writes 57 of them. The
+All 122 are created; the Rust server currently reads or writes 57 of them. The
 rest belong to features that are not ported yet (forums, offline trade, instance
 timers, …) and exist so that porting one of them needs no schema work.
 
@@ -211,23 +152,13 @@ createdb -U postgres -O l2 l2
 L2_DATABASE_PASSWORD=… l2r-migrate up -u 'jdbc:postgresql://10.0.0.9:5432/l2?user=l2'
 ```
 
-### How the schema is translated
+### Differences from SQLite
 
-The baselines keep the Java installer's MySQL-flavoured column types. On SQLite
-they pass through verbatim; on PostgreSQL `crates/migration/src/dialect.rs` maps
-each to the type its entity reads (`INTEGER` for `i32`, `BIGINT` for `i64`,
-`TEXT` for a timestamp the entity reads as a `String`, `VARCHAR` for `CHAR` —
-which PostgreSQL would pad with spaces — and so on), because PostgreSQL's driver
-will not decode across types the way SQLite does.
-
-What else differs, and why it is safe:
-
-- **`accounts.rowid`** is SQLite's implicit row id; on PostgreSQL it is a real
-  `SERIAL` column.
-- **The repair migrations** (`master_accounts`, `grandboss_real_hp`) rebuild
-  SQLite tables that predate them. A PostgreSQL database is built in the final
-  shape by the baselines, so on PostgreSQL they only add the master-email index
-  (as `lower(email)`, PostgreSQL having no `COLLATE NOCASE`).
+- **Column types.** PostgreSQL's driver does not convert between types as SQLite does, so
+  each column has the type that its entity reads: `integer` for `i32`, `bigint` for
+  `i64`, `text` for a timestamp read as a `String`, and `varchar` for `CHAR`, which
+  PostgreSQL would pad with spaces.
+- **`accounts.rowid`** is SQLite's implicit row id. On PostgreSQL it is a real column.
 - **Case-insensitive matches** (emails, character names) are spelled
   `lower(x) = lower(?)` in code, which both backends read alike for ASCII.
 - **No prepared-statement cache** on PostgreSQL: sqlx keys it by SQL text, and

@@ -541,7 +541,7 @@ with the datapack.
 | Sample line parsing | `crates/dashboard_api/src/monitor/wire.rs` |
 | Dashboard's own log search | `crates/dashboard_api/src/logsearch.rs` |
 | HTTP routes | `crates/dashboard_api/src/routes/{monitor,logs,ip_bans}.rs` |
-| IP ban table and matching | `models::repo::ip_bans`, migration `m20261007_000001_ip_bans` |
+| IP ban table and matching | `models::repo::ip_bans` |
 | Pages | `web/dashboard/src/pages/{Monitoring,Logs,Audit}.tsx` |
 | Charts | `web/dashboard/src/components/LineChart.tsx`, `lib/chart.ts` |
 
@@ -712,7 +712,7 @@ the port can disconnect players.
 #### IP bans
 
 Bans live in the `ip_bans` table (`ip`, `expires_at` in epoch ms with `0` for permanent, `reason`,
-`banned_by`, `created_at`; migration `m20261007_000001_ip_bans`). There is no boot-time
+`banned_by`, `created_at`). There is no boot-time
 `banned_ip.cfg` and no in-memory list on the login server, so every ban survives a restart.
 
 - **Both servers read the table on every new connection**, so an edit needs no reload. The game

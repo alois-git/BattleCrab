@@ -86,11 +86,8 @@ pub(crate) async fn load_next_id(db: &DatabaseConnection) -> i64 {
 }
 /// `GrandBossManager.init` — every `grandboss_data` row.
 ///
-/// A failure here is **logged**, not swallowed. This whole `SELECT` used to
-/// fail on a single row whose `currentHP` had been stored as an INTEGER (see
-/// `m20260908_000001_grandboss_real_hp`), and the empty result that came back
-/// read as "this world has no grand bosses": no Queen Ant, no Orfen, nothing
-/// to respawn, and not a word in the log (GitHub #19).
+/// A failure is logged, because an empty result looks like a world without grand
+/// bosses (GitHub #19).
 pub(crate) async fn load_grandboss_data(
     db: &DatabaseConnection,
 ) -> Vec<crate::model::grand_boss::GrandBoss> {
