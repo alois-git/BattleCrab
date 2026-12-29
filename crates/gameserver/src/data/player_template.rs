@@ -16,19 +16,15 @@ pub const BASE_STATS_DIR: &str = "data/stats/players/templates";
 /// The creatable base classes and their race / mage flag (from `ClassId`).
 /// Only these can be created; `NewCharacter` offers exactly this set.
 pub const CREATABLE_CLASSES: &[(i32, Race, bool)] = &[
-    (0, Race::Human, false),     // Human Fighter
-    (10, Race::Human, true),     // Human Mystic
-    (18, Race::Elf, false),      // Elven Fighter
-    (25, Race::Elf, true),       // Elven Mystic
-    (31, Race::DarkElf, false),  // Dark Fighter
-    (38, Race::DarkElf, true),   // Dark Mystic
-    (44, Race::Orc, false),      // Orc Fighter
-    (49, Race::Orc, true),       // Orc Mystic
-    (53, Race::Dwarf, false),    // Dwarven Fighter
-    (123, Race::Kamael, false),  // Male Soldier
-    (124, Race::Kamael, false),  // Female Soldier
-    (182, Race::Ertheia, false), // Ertheia Fighter
-    (183, Race::Ertheia, true),  // Ertheia Wizard
+    (0, Race::Human, false),    // Human Fighter
+    (10, Race::Human, true),    // Human Mystic
+    (18, Race::Elf, false),     // Elven Fighter
+    (25, Race::Elf, true),      // Elven Mystic
+    (31, Race::DarkElf, false), // Dark Fighter
+    (38, Race::DarkElf, true),  // Dark Mystic
+    (44, Race::Orc, false),     // Orc Fighter
+    (49, Race::Orc, true),      // Orc Mystic
+    (53, Race::Dwarf, false),   // Dwarven Fighter
 ];
 
 pub fn creatable_race(class_id: i32) -> Option<Race> {

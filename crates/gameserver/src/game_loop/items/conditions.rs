@@ -226,12 +226,6 @@ fn eval(world: &World, who: &Effector, node: &Cond) -> bool {
                 }
             }
         },
-        // No fortresses on this chronicle, so `getFortId()` is 0 for every
-        // clan — see the module header of `data::item_cond`.
-        Cond::HasFort(fort) => match acting_clan_of(world, who) {
-            None => *fort == 0,
-            Some(_) => *fort != -1 && *fort == 0,
-        },
         Cond::HasCastle(castle) => match acting_clan_of(world, who) {
             None => *castle == 0,
             Some(clan_id) => {

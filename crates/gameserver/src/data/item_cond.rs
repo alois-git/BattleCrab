@@ -26,14 +26,8 @@
 //! attribute is dropped, an element with nothing left is [`None`], and the
 //! evaluator skips a `<cond>` block that parsed to nothing.
 //!
-//! Two of Java's attributes are parsed here into conditions that are
-//! **constant** on this dist rather than left unported, because that is what
-//! Java computes, not a narrowing:
+//! One attribute has the same answer for everyone:
 //!
-//! * `fort="-1"` (one item, 10018) — `ConditionPlayerHasFort` asks the clan for
-//!   `getFortId()`. There are no fortresses on this chronicle, so the answer is
-//!   0 for every clan and the condition is false for everyone. [`Cond::HasFort`]
-//!   reads a clan fort id the port models as always 0.
 //! * `cloakStatus="true"` (49 items, all ≥ 13686) — `Inventory.canEquipCloak()`
 //!   forwards to `PlayerStat._cloakSlot`, whose only setter
 //!   (`setCloakSlotStatus`) has **no caller anywhere in the Java tree**. The
@@ -117,8 +111,6 @@ pub enum Cond {
     /// `clanHall="36, 37"` — `ConditionPlayerHasClanHall`. A lone `-1` means
     /// "any hall"; a lone `0` is the clanless case.
     HasClanHall(Vec<i32>),
-    /// `fort="-1"` — `ConditionPlayerHasFort`; see the module header.
-    HasFort(i32),
     /// `castle="-1"` — `ConditionPlayerHasCastle`. `-1` = any castle.
     HasCastle(i32),
     /// `sex="1"` — `ConditionPlayerSex`, `1` = female.
@@ -211,7 +203,6 @@ pub(crate) fn player_condition(attrs: &[(String, String)]) -> Option<Cond> {
             "isclanleader" => Some(Cond::IsClanLeader(parse_bool(value))),
             "pledgeclass" => decode_i32(value).map(Cond::PledgeClass),
             "clanhall" => Some(Cond::HasClanHall(int_list(value))),
-            "fort" => decode_i32(value).map(Cond::HasFort),
             "castle" => decode_i32(value).map(Cond::HasCastle),
             "sex" => decode_i32(value).map(Cond::Sex),
             "flymounted" => Some(Cond::FlyMounted(parse_bool(value))),
@@ -486,8 +477,8 @@ mod tests {
         // Java's switch has no default arm: `hairColour` matches nothing and
         // contributes nothing, while `races` on the same element still does.
         assert_eq!(
-            player_condition(&attrs(&[("hairColour", "3"), ("races", "KAMAEL")])),
-            Some(Cond::Race(vec![Race::Kamael]))
+            player_condition(&attrs(&[("hairColour", "3"), ("races", "ORC")])),
+            Some(Cond::Race(vec![Race::Orc]))
         );
         // …and an element with *nothing* recognised is Java's `null`, which
         // `checkCondition` skips rather than failing.
@@ -647,7 +638,6 @@ mod tests {
             Cond::IsClanLeader(_) => "isClanLeader",
             Cond::PledgeClass(_) => "pledgeClass",
             Cond::HasClanHall(_) => "clanHall",
-            Cond::HasFort(_) => "fort",
             Cond::HasCastle(_) => "castle",
             Cond::Sex(_) => "sex",
             Cond::FlyMounted(_) => "flyMounted",

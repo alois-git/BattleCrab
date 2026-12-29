@@ -2,18 +2,8 @@
 
 use enum_ordinalize::Ordinalize;
 
-/// Port of `enums/Race` (ordinals matter — sent on the wire). The six
-/// playable races (plus Ertheia, unused by this dist's char-creation but
-/// present in the shared Java enum) were the only ones this port needed
-/// until G19's `AttackTrait` — Java's `Race` is one enum shared by players
-/// *and* the creature-category values every NPC's `<race>` also carries
-/// (`Npc.getRace()`/`TraitType`'s `*_WEAKNESS` family checks `target.
-/// getRace() == Race.X`) — so the monster-flavor variants join here rather
-/// than in a separate type, matching Java's actual design.
-///
-/// `#[repr(i32)]` fixes the ordinal type the wire and the stored `Player.race`
-/// byte use; `Ordinalize` derives both directions from the declaration, so a
-/// variant's number lives in exactly one place.
+/// The races of players and NPCs. The numbers are sent to the client and saved with the
+/// player. 5 and 6 belong to the races of later chronicles.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, Ordinalize,
 )]
@@ -26,8 +16,6 @@ pub enum Race {
     DarkElf = 2,
     Orc = 3,
     Dwarf = 4,
-    Kamael = 5,
-    Ertheia = 6,
     Animal = 7,
     Beast = 8,
     Bug = 9,
@@ -60,8 +48,6 @@ impl Race {
             "DARK_ELF" => Race::DarkElf,
             "ORC" => Race::Orc,
             "DWARF" => Race::Dwarf,
-            "KAMAEL" => Race::Kamael,
-            "ERTHEIA" => Race::Ertheia,
             "ANIMAL" => Race::Animal,
             "BEAST" => Race::Beast,
             "BUG" => Race::Bug,
@@ -236,8 +222,6 @@ mod tests {
             (Race::DarkElf, 2),
             (Race::Orc, 3),
             (Race::Dwarf, 4),
-            (Race::Kamael, 5),
-            (Race::Ertheia, 6),
         ];
         for (race, ordinal) in playable {
             assert_eq!(race.ordinal(), ordinal, "{race:?}");

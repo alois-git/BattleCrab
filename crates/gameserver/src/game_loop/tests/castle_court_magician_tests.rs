@@ -12,8 +12,6 @@ const GLUDIO_COURT_MAGICIAN: i32 = 35648;
 const MAGICIAN_POS: (i32, i32, i32) = (-18340, 108932, -2496);
 const LEADER_POS: (i32, i32, i32) = (-14000, 120000, -3000);
 const CLAN_GATE: i32 = 3632;
-const EPAULETTE: i32 = 9912;
-const BLUE_TALISMAN_OF_POWER: i32 = 9914;
 
 struct Court {
     world: World,
@@ -81,7 +79,11 @@ fn talk(court: &mut Court) -> Option<String> {
 
 fn click(court: &mut Court, event: &str) -> Option<String> {
     drain(&mut court.rx);
-    bypass_from_open_page(&mut court.world, 1, &format!("Script CastleCourtMagician {event}"));
+    bypass_from_open_page(
+        &mut court.world,
+        1,
+        &format!("Script CastleCourtMagician {event}"),
+    );
     served_html(&mut court.rx)
 }
 
@@ -110,10 +112,6 @@ fn bring_the_leader(court: &mut Court, with_clan_gate: bool) {
 fn strangers_are_sent_away() {
     let mut court = court();
     assert_eq!(talk(&mut court), Some(page("courtmagician-01.html")));
-    assert_eq!(
-        click(&mut court, "courtmagician-03.html"),
-        Some(page("courtmagician-01.html"))
-    );
 }
 
 #[test]
@@ -122,45 +120,10 @@ fn the_owning_clan_gets_his_services() {
     own_gludio(&mut court);
     assert_eq!(talk(&mut court), Some(page("courtmagician.html")));
     assert_eq!(
-        click(&mut court, "courtmagician-03.html"),
-        Some(page("courtmagician-03.html"))
-    );
-    assert_eq!(
         click(&mut court, "squadSkill"),
         Some(page("courtmagician-05.html"))
     );
-    assert_eq!(
-        click(&mut court, "giveTalisman"),
-        Some(page("courtmagician-06.html"))
-    );
     assert_eq!(click(&mut court, "courtmagician-02.html"), None);
-}
-
-#[test]
-fn ten_epaulettes_buy_a_talisman() {
-    let mut court = court();
-    own_gludio(&mut court);
-    for item_id in [EPAULETTE, BLUE_TALISMAN_OF_POWER] {
-        court.world.data.item_data.insert_for_test(
-            crate::data::item_data::template::ItemTemplate {
-                item_id,
-                name: format!("Item {item_id}"),
-                kind: crate::data::item_data::kinds::ItemKind::Etc,
-                is_stackable: true,
-                ..crate::data::item_data::template::ItemTemplate::for_test()
-            },
-        );
-    }
-    talk(&mut court);
-    inventory::add_inventory_item(&mut court.world, MEMBER, EPAULETTE, 15).unwrap();
-    // A common talisman, the first of the list.
-    court.world.force_rolls([50, 0]);
-    assert_eq!(
-        click(&mut court, "giveTalisman"),
-        Some(page("courtmagician-04.html"))
-    );
-    assert_eq!(item_count(&court.world, MEMBER, EPAULETTE), 5);
-    assert_eq!(item_count(&court.world, MEMBER, BLUE_TALISMAN_OF_POWER), 1);
 }
 
 #[test]

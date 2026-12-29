@@ -371,8 +371,6 @@ fn race_name(t: &NpcTemplate) -> &'static str {
         Race::DarkElf => "DARK_ELF",
         Race::Orc => "ORC",
         Race::Dwarf => "DWARF",
-        Race::Kamael => "KAMAEL",
-        Race::Ertheia => "ERTHEIA",
         Race::Animal => "ANIMAL",
         Race::Beast => "BEAST",
         Race::Bug => "BUG",

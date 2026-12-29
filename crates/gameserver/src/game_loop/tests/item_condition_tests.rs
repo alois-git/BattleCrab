@@ -71,7 +71,7 @@ fn set_player(world: &mut World, f: impl FnOnce(&mut Player)) {
 /// **block's own** message id rather than a generic one.
 #[test]
 fn a_race_gated_item_is_refused_with_the_blocks_own_message() {
-    let (mut world, mut rx, _db) = world_with_gated_item(Cond::Race(vec![Race::Kamael]), 1518);
+    let (mut world, mut rx, _db) = world_with_gated_item(Cond::Race(vec![Race::Orc]), 1518);
     // `dummy_char` is a Human, and no Kamael can exist on this chronicle —
     // which is what makes the 698 Kamael-gated items unwearable here.
     items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
@@ -83,7 +83,7 @@ fn a_race_gated_item_is_refused_with_the_blocks_own_message() {
     );
 
     // The same item on a matching race goes on.
-    set_player(&mut world, |p| p.race = Race::Kamael.ordinal());
+    set_player(&mut world, |p| p.race = Race::Orc.ordinal());
     items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
     assert!(is_equipped(&world, ITEM_OID));
 }
@@ -213,7 +213,7 @@ fn a_noble_without_a_clan_wears_what_asks_for_his_rank() {
 /// the conditions landed.
 #[test]
 fn the_gm_override_is_switched_off_by_gm_item_restriction() {
-    let (mut world, _rx, _db) = world_with_gated_item(Cond::Race(vec![Race::Kamael]), 1518);
+    let (mut world, _rx, _db) = world_with_gated_item(Cond::Race(vec![Race::Orc]), 1518);
     set_player(&mut world, |p| {
         p.cond_overrides = 1u64 << crate::game_loop::admin::ITEM_CONDITIONS_ORDINAL;
     });
