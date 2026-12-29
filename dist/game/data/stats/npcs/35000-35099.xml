@@ -1701,9 +1701,9 @@
 		<race>ETC</race>
 		<sex>ETC</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
-			<vitals hp="39.74519" hpRegen="2" mp="40" mpRegen="0.9" />
+			<vitals hp="31645.57" hpRegen="2" mp="40" mpRegen="0.9" />
 			<attack physical="547.68" magical="773.28" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="753.0" magical="271.4" />
+			<defence physical="528.889" magical="348.8161" /> <!-- With level and stat bonuses: 50000 HP, P. Def. 476, M. Def. 383 -->
 			<speed>
 				<walk ground="50" />
 				<run ground="120" />

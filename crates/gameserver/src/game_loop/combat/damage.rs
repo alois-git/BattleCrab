@@ -316,6 +316,10 @@ fn npc_lose_hp(
     if helpers::is_dead(world, npc_oid) {
         return;
     }
+    if crate::game_loop::siege::is_harmless_to_headquarters(world, npc_oid, attacker_oid) {
+        return;
+    }
+    crate::game_loop::siege::warn_of_attack_on_headquarters(world, npc_oid);
     if attacker_oid != npc_oid && crate::game_loop::servitor::owner_of(world, npc_oid).is_some() {
         refresh_attack_stance(world, npc_oid);
     }
@@ -399,8 +403,7 @@ fn npc_lose_hp(
         .copied()
         .unwrap_or_default();
     let is_invulnerable = flags.invul;
-    let is_undying =
-        flags.undying || npc::npc_template(world, npc_oid).is_some_and(|t| t.undying);
+    let is_undying = flags.undying || npc::npc_template(world, npc_oid).is_some_and(|t| t.undying);
     // `AttackableAI.onEvtAttacked`: an NPC whose core AI a script disabled
     // still hates and runs, but does not turn on its attacker.
     let core_ai_disabled = npc::core_ai_disabled(world, npc_oid);
@@ -497,7 +500,12 @@ fn npc_lose_hp(
     );
 
     let is_skill = world.quest_attack_skill.is_some();
-    crate::game_loop::seven_signs::festival::monsters::on_attacked(world, npc_oid, attacker_oid, is_skill);
+    crate::game_loop::seven_signs::festival::monsters::on_attacked(
+        world,
+        npc_oid,
+        attacker_oid,
+        is_skill,
+    );
 
     // Quest `onAttack` (Java `addAttackId` scripts, notified from
     // `Attackable.reduceCurrentHp` before any death processing). The acting

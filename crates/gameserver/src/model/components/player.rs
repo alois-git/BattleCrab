@@ -210,6 +210,16 @@ pub struct OlympiadObserver {
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdvancedHeadquarter;
 
+/// When the clan was last told that this headquarters is under attack.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct HeadquartersAttackWarning {
+    pub sent_at_tick: u64,
+}
+
+/// A Charm of Courage works: the next death in a siege costs no exp.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct CharmOfCourage;
+
 /// CT_0 `Player._throneId` — the throne (`StaticObjects.xml` type 1) this
 /// player sat down on through `RequestActionUse` 0. Present only while seated
 /// there; `standUp` clears it. Late arrivals are shown the `ChairSit` again

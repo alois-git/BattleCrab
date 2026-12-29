@@ -5,11 +5,11 @@ use crate::game_loop::combat::{pvp, target};
 use crate::game_loop::helpers::instance_of;
 use crate::game_loop::items::cursed_weapon;
 use crate::game_loop::net::broadcast;
-use crate::game_loop::space::position::{maybe_position, region_cell_of, set_position, set_position_heading};
-use crate::game_loop::space::visibility;
-use crate::game_loop::{
-    boss_respawn, grand_boss, quests, servitor, siege,
+use crate::game_loop::space::position::{
+    maybe_position, region_cell_of, set_position, set_position_heading,
 };
+use crate::game_loop::space::visibility;
+use crate::game_loop::{boss_respawn, grand_boss, quests, servitor, siege};
 use crate::model::Player;
 use crate::model::components::space::{Movement, RegionCell};
 use crate::model::components::stats::Vitals;
@@ -128,11 +128,9 @@ pub fn npc_combat_stats(
         m_atk: (t.base_m_atk * (int_bonus * int_bonus) * (level_mod * level_mod)).max(1.0),
         p_def: (t.base_p_def * level_mod).max(1.0),
         m_def: (t.base_m_def * sb.bonus(BaseStat::Men, t.base_men) * level_mod).max(1.0),
-        p_atk_spd: ((t.base_p_atk_spd as f64 * sb.bonus(BaseStat::Dex, t.base_dex)).round()
-            as i32)
+        p_atk_spd: ((t.base_p_atk_spd as f64 * sb.bonus(BaseStat::Dex, t.base_dex)).round() as i32)
             .max(1),
-        m_atk_spd: ((t.base_m_atk_spd as f64 * sb.bonus(BaseStat::Wit, t.base_wit)).round()
-            as i32)
+        m_atk_spd: ((t.base_m_atk_spd as f64 * sb.bonus(BaseStat::Wit, t.base_wit)).round() as i32)
             .max(1),
         crit_hit: t.base_crit_rate * sb.bonus(BaseStat::Dex, t.base_dex) * 10.0,
         m_crit_hit: base_magic_crit_per_mille(sb.bonus(BaseStat::Wit, t.base_wit)),
@@ -309,7 +307,11 @@ fn spawnable(world: &World, def: &NpcSpawnDef) -> bool {
 }
 
 /// The lines of a group that are placed together: all of them, or a single random one.
-pub(crate) fn lines_to_place(world: &World, spawn_idx: usize, group_idx: usize) -> std::ops::Range<usize> {
+pub(crate) fn lines_to_place(
+    world: &World,
+    spawn_idx: usize,
+    group_idx: usize,
+) -> std::ops::Range<usize> {
     let group = &world.data.spawn_data.spawns[spawn_idx].groups[group_idx];
     if group.picks_one_line && !group.npcs.is_empty() {
         let line = rnd::get(group.npcs.len() as i32) as usize;
@@ -387,8 +389,18 @@ pub(crate) fn spawn_one(
 /// Java `npc.getParameters().getString(name)` for a spawn-template
 /// parameter: `None` for an NPC that did not come from the spawn files.
 pub(crate) fn spawn_parameter<'a>(world: &'a World, npc_oid: i32, name: &str) -> Option<&'a str> {
-    let index = world.objects.get_component::<Npc>(&npc_oid)?.spawn_template?;
-    world.data.spawn_data.spawns.get(index)?.parameters.get(name).map(String::as_str)
+    let index = world
+        .objects
+        .get_component::<Npc>(&npc_oid)?
+        .spawn_template?;
+    world
+        .data
+        .spawn_data
+        .spawns
+        .get(index)?
+        .parameters
+        .get(name)
+        .map(String::as_str)
 }
 
 /// Runtime spawn of a single NPC at an explicit location with no respawn and no
@@ -650,7 +662,11 @@ fn resolve_location(
         let (x, y) = random_point_2d(rng, territory)?;
         let z = geo.get_height(x, y, territory.mid_z());
         point = Some((x, y, z, -1));
-        if !template.banned_territories.iter().any(|banned| banned.contains(x, y, z)) {
+        if !template
+            .banned_territories
+            .iter()
+            .any(|banned| banned.contains(x, y, z))
+        {
             break;
         }
     }
@@ -863,9 +879,7 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
         ai::hit_response::on_summon_killed(world, npc_oid, killer_oid);
     }
 
-    // `ControlTower.onDeath` → `Siege.killedCT`: a felled control tower weakens
-    // the defenders (no-op for every other NPC).
-    siege::killed_control_tower(world, npc_oid);
+    siege::killed_siege_tower(world, npc_oid);
     // `SiegeFlag.doDie` → `Siege.killedFlag`: a destroyed HQ flag stops being an
     // attacker respawn point.
     siege::killed_siege_flag(world, npc_oid);
@@ -1018,7 +1032,11 @@ pub(crate) fn remove_and_respawn(world: &mut World, npc_oid: i32) {
     schedule_respawn(world, &npc, pos);
 }
 
-fn schedule_respawn(world: &mut World, npc: &Npc, removed_at: Option<crate::model::components::space::Position>) {
+fn schedule_respawn(
+    world: &mut World,
+    npc: &Npc,
+    removed_at: Option<crate::model::components::space::Position>,
+) {
     let db_saved = boss_respawn::is_db_saved(world, npc.spawn_ref);
     // `Spawn.decreaseCount`: respawn only when the spawn line asked for it
     // (`_doRespawn = respawnMinDelay > 0`), with the ± random spread.
@@ -1114,7 +1132,11 @@ pub(crate) fn handle_npc_respawn(
     {
         return;
     }
-    let picks_one_line = world.data.spawn_data.spawns.get(spawn_idx)
+    let picks_one_line = world
+        .data
+        .spawn_data
+        .spawns
+        .get(spawn_idx)
         .and_then(|template| template.groups.get(group_idx))
         .is_some_and(|group| group.picks_one_line);
     let npc_idx = if picks_one_line {

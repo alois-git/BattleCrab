@@ -134,8 +134,7 @@ impl QuestScript for Venom {
             }
             DUNGEON_KEEPER => {
                 let now_ms = ctx.wall_clock_ms();
-                let siege_ms =
-                    crate::game_loop::siege::effective_siege_millis(ctx.world, RUNE_CASTLE, now_ms);
+                let siege_ms = crate::game_loop::siege::siege_start_millis(ctx.world, RUNE_CASTLE);
                 if now_ms > siege_ms - PRISON_OPENS_BEFORE_SIEGE_MS && now_ms < siege_ms {
                     let (x, y, z) = PRISON_ENTRANCE;
                     ctx.teleport_to(x, y, z);

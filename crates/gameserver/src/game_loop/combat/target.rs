@@ -3,8 +3,8 @@
 //! to a targeted NPC opens its chat window.
 
 use crate::game_loop::combat::pvp;
-use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::{components, npc};
@@ -74,7 +74,7 @@ pub(crate) fn is_auto_attackable(world: &World, attacker_oid: i32, target_oid: i
 
     (!attacker_is_wild_monster
         && npc_template(world, target_oid).is_some_and(|t| t.is_auto_attackable()))
-        || crate::game_loop::siege::attackable_siege_tower(world, target_oid)
+        || crate::game_loop::siege::attackable_siege_tower(world, target_oid, attacker_oid)
         || crate::game_loop::siege::attackable_siege_flag(world, target_oid)
         || crate::game_loop::siege::attackable_siege_guard(world, target_oid, attacker_oid)
 }
@@ -230,13 +230,7 @@ pub(crate) fn handle_action(world: &mut World, client_id: u32, body: &[u8]) {
                 .objects
                 .get_component::<components::commerce::GroundItem>(&pkt.object_id)
                 .map(|g| g.item_id)?;
-            if !world
-                .data
-                .castle_siege_guards
-                .is_ticket_of(castle_id, item_id)
-            {
-                return None;
-            }
+            world.data.mercenary_tickets.of_castle(castle_id, item_id)?;
             let clan_id = world
                 .objects
                 .get_component::<model::Player>(&object_id)
@@ -809,7 +803,12 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
         _ => 0,
     };
     // `DawnPriest` / `DuskPriest` replace the whole window, karma gate included.
-    if crate::game_loop::seven_signs::priests::show_chat_window(world, client_id, viewer_oid, npc_object_id) {
+    if crate::game_loop::seven_signs::priests::show_chat_window(
+        world,
+        client_id,
+        viewer_oid,
+        npc_object_id,
+    ) {
         return;
     }
     // `showChatWindow`'s karma gate, before anything else it does. Java
@@ -846,11 +845,17 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
         }
     }
     if crate::game_loop::npc::doorman::is_doorman(world, npc_object_id) {
-        crate::game_loop::npc::doorman::show_chat_window(world, client_id, viewer_oid, npc_object_id);
+        crate::game_loop::npc::doorman::show_chat_window(
+            world,
+            client_id,
+            viewer_oid,
+            npc_object_id,
+        );
         return;
     }
     use crate::game_loop::seven_signs::npc_pages::{self, LandingPage};
-    let seven_signs_page = match npc_pages::landing_page(world, client_id, viewer_oid, t.id, value) {
+    let seven_signs_page = match npc_pages::landing_page(world, client_id, viewer_oid, t.id, value)
+    {
         LandingPage::Refused => return,
         LandingPage::File(file) => Some(file),
         LandingPage::NotSevenSigns => None,
@@ -873,14 +878,21 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
         return;
     }
     let html = match seven_signs_page {
-        Some(file) => crate::data::htm_cache::read_htm_for_client(world, client_id, format!("{}{file}", world.data.root)),
+        Some(file) => crate::data::htm_cache::read_htm_for_client(
+            world,
+            client_id,
+            format!("{}{file}", world.data.root),
+        ),
         None => load_chat_window_html(world, client_id, &t.type_name, t.id, value),
     };
     let html = html
         .unwrap_or_else(|| "<html><body>My Text is missing:<br></body></html>".to_string())
         .replace("%npcname%", &t.name)
         .replace("%objectId%", &npc_object_id.to_string())
-        .replace("%festivalMins%", &crate::game_loop::seven_signs::festival::guide::next_registration_text(world));
+        .replace(
+            "%festivalMins%",
+            &crate::game_loop::seven_signs::festival::guide::next_registration_text(world),
+        );
     send_npc_html(world, client_id, npc_object_id, &html);
 }
 

@@ -94,11 +94,7 @@ pub struct FeatureConfig {
     pub trap_upgrade_price: [i64; 4],
 
     // --- the clan-reputation economy -------------------------------------
-    /// `SiegeHourList` — the hours a castle owner may pick for their siege.
-    pub siege_hour_list: Vec<u32>,
-    /// `TakeCastlePoints` — reputation the captor gains (`Castle
-    /// .updateClansReputation`). Capped by what the former owner *had* when
-    /// there was one, which is Java's `min(TAKE, maxreward)`.
+    /// `TakeCastlePoints` — reputation the clan gains that captured the castle.
     pub take_castle_points: i32,
     /// `CastleDefendedPoints` — reputation for holding your own castle.
     pub castle_defended_points: i32,
@@ -180,10 +176,9 @@ impl Default for FeatureConfig {
                 [1_600_000, 1_800_000, 2_000_000],
             ],
             trap_upgrade_price: [3_000_000, 4_000_000, 5_000_000, 6_000_000],
-            siege_hour_list: vec![16, 20],
-            take_castle_points: 1500,
-            castle_defended_points: 750,
-            loose_castle_points: 3000,
+            take_castle_points: 1000,
+            castle_defended_points: 500,
+            loose_castle_points: 2000,
             level_up_reputation: [0; 13],
             level_obtained_reputation_multiplier: 1.0,
             reputation_score_per_kill: 1,
@@ -264,14 +259,16 @@ impl FeatureConfig {
                 ];
                 p.get_int(KEYS[i], d.raid_ranking_points[i])
             }),
-            raid_ranking_up_to_50th: p.get_int("UpTo50thRaidRankingPoints", d.raid_ranking_up_to_50th),
-            raid_ranking_up_to_100th: p.get_int("UpTo100thRaidRankingPoints", d.raid_ranking_up_to_100th),
-            seven_signs_castle_for_dawn: p.get_bool("AltCastleForDawn", d.seven_signs_castle_for_dawn),
-            seven_signs_castle_for_dusk: p.get_bool("AltCastleForDusk", d.seven_signs_castle_for_dusk),
-            seven_signs_max_player_contribution: p.get_int(
-                "AltMaxPlayerContrib",
-                d.seven_signs_max_player_contribution,
-            ),
+            raid_ranking_up_to_50th: p
+                .get_int("UpTo50thRaidRankingPoints", d.raid_ranking_up_to_50th),
+            raid_ranking_up_to_100th: p
+                .get_int("UpTo100thRaidRankingPoints", d.raid_ranking_up_to_100th),
+            seven_signs_castle_for_dawn: p
+                .get_bool("AltCastleForDawn", d.seven_signs_castle_for_dawn),
+            seven_signs_castle_for_dusk: p
+                .get_bool("AltCastleForDusk", d.seven_signs_castle_for_dusk),
+            seven_signs_max_player_contribution: p
+                .get_int("AltMaxPlayerContrib", d.seven_signs_max_player_contribution),
             seven_signs_join_dawn_fee: i64::from(
                 p.get_int("SevenSignsJoinDawnFee", d.seven_signs_join_dawn_fee as i32),
             ),
@@ -279,25 +276,41 @@ impl FeatureConfig {
                 "SevenSignsManorsAgreementId",
                 d.seven_signs_manors_agreement_id,
             ),
-            seven_signs_lazy_update: p.get_bool("AltSevenSignsLazyUpdate", d.seven_signs_lazy_update),
+            seven_signs_lazy_update: p
+                .get_bool("AltSevenSignsLazyUpdate", d.seven_signs_lazy_update),
             seven_signs_strict: p.get_bool("StrictSevenSigns", false),
-            seven_signs_open_catacombs: p.get_bool("AltOpenCatacumbs", d.seven_signs_open_catacombs),
-            seven_signs_open_necropolises: p.get_bool(
-                "AltOpenNecropolis",
-                d.seven_signs_open_necropolises,
+            seven_signs_open_catacombs: p
+                .get_bool("AltOpenCatacumbs", d.seven_signs_open_catacombs),
+            seven_signs_open_necropolises: p
+                .get_bool("AltOpenNecropolis", d.seven_signs_open_necropolises),
+            seven_signs_dawn_gates_p_def_multiplier: p.get_double(
+                "AltDawnGatesPdefMult",
+                d.seven_signs_dawn_gates_p_def_multiplier,
             ),
-            seven_signs_dawn_gates_p_def_multiplier: p.get_double("AltDawnGatesPdefMult", d.seven_signs_dawn_gates_p_def_multiplier),
-            seven_signs_dusk_gates_p_def_multiplier: p.get_double("AltDuskGatesPdefMult", d.seven_signs_dusk_gates_p_def_multiplier),
-            seven_signs_dawn_gates_m_def_multiplier: p.get_double("AltDawnGatesMdefMult", d.seven_signs_dawn_gates_m_def_multiplier),
-            seven_signs_dusk_gates_m_def_multiplier: p.get_double("AltDuskGatesMdefMult", d.seven_signs_dusk_gates_m_def_multiplier),
-            seven_signs_dawn_ticket_quantity: p
-                .get_int("SevenSignsDawnTicketQuantity", d.seven_signs_dawn_ticket_quantity),
+            seven_signs_dusk_gates_p_def_multiplier: p.get_double(
+                "AltDuskGatesPdefMult",
+                d.seven_signs_dusk_gates_p_def_multiplier,
+            ),
+            seven_signs_dawn_gates_m_def_multiplier: p.get_double(
+                "AltDawnGatesMdefMult",
+                d.seven_signs_dawn_gates_m_def_multiplier,
+            ),
+            seven_signs_dusk_gates_m_def_multiplier: p.get_double(
+                "AltDuskGatesMdefMult",
+                d.seven_signs_dusk_gates_m_def_multiplier,
+            ),
+            seven_signs_dawn_ticket_quantity: p.get_int(
+                "SevenSignsDawnTicketQuantity",
+                d.seven_signs_dawn_ticket_quantity,
+            ),
             seven_signs_dawn_ticket_price: i64::from(p.get_int(
                 "SevenSignsDawnTicketPrice",
                 d.seven_signs_dawn_ticket_price as i32,
             )),
-            seven_signs_dawn_ticket_bundle: p
-                .get_int("SevenSignsDawnTicketBundle", d.seven_signs_dawn_ticket_bundle),
+            seven_signs_dawn_ticket_bundle: p.get_int(
+                "SevenSignsDawnTicketBundle",
+                d.seven_signs_dawn_ticket_bundle,
+            ),
             festival_min_players: p.get_int("AltFestivalMinPlayer", d.festival_min_players),
             festival_win_reputation: p.get_int("FestivalOfDarknessWin", d.festival_win_reputation),
             complete_academy_min_points: p
@@ -355,18 +368,6 @@ impl FeatureConfig {
                 p.get_int("TrapUpgradePriceLvl3", 5_000_000) as i64,
                 p.get_int("TrapUpgradePriceLvl4", 6_000_000) as i64,
             ],
-            siege_hour_list: {
-                let raw = p.get_string("SiegeHourList", "16,20");
-                let hrs: Vec<u32> = raw
-                    .split(',')
-                    .filter_map(|h| h.trim().parse().ok())
-                    .collect();
-                if hrs.is_empty() {
-                    d.siege_hour_list.clone()
-                } else {
-                    hrs
-                }
-            },
             take_castle_points: p.get_int("TakeCastlePoints", d.take_castle_points),
             castle_defended_points: p.get_int("CastleDefendedPoints", d.castle_defended_points),
             loose_castle_points: p.get_int("LooseCastlePoints", d.loose_castle_points),
@@ -407,10 +408,9 @@ mod row14_tests {
     #[test]
     fn the_reputation_block_matches_the_shipped_ini() {
         let f = FeatureConfig::load_from(crate::data::DIST_GAME);
-        assert_eq!(f.siege_hour_list, vec![16, 20]);
-        assert_eq!(f.take_castle_points, 1500);
-        assert_eq!(f.castle_defended_points, 750);
-        assert_eq!(f.loose_castle_points, 3000);
+        assert_eq!(f.take_castle_points, 1000);
+        assert_eq!(f.castle_defended_points, 500);
+        assert_eq!(f.loose_castle_points, 2000);
         assert_eq!(f.reputation_score_per_kill, 1);
         assert_eq!(f.create_royal_guard_cost, 5000);
         assert_eq!(f.create_knight_unit_cost, 10_000);

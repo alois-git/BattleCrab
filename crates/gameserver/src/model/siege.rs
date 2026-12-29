@@ -28,6 +28,24 @@ pub enum SiegeClanType {
     DefenderPending = 2,
 }
 
+/// Who hears an announcement of the siege.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SiegeSide {
+    Attackers,
+    Defenders,
+    Both,
+}
+
+impl SiegeSide {
+    pub fn includes(self, kind: SiegeClanType) -> bool {
+        match kind {
+            SiegeClanType::Attacker => self != Self::Defenders,
+            SiegeClanType::Owner | SiegeClanType::Defender => self != Self::Attackers,
+            SiegeClanType::DefenderPending => false,
+        }
+    }
+}
+
 /// One `siege_clans` row.
 #[derive(Debug, Clone, Copy)]
 pub struct SiegeClan {
@@ -37,7 +55,7 @@ pub struct SiegeClan {
 
 /// A battlefield NPC spawn point — a siege guard (`castle_siege_guards`) or a
 /// control/flame tower (`SiegeManager` config).
-#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SiegeSpawn {
     pub npc_id: i32,
     pub x: i32,
@@ -46,20 +64,12 @@ pub struct SiegeSpawn {
     pub heading: i32,
 }
 
-/// A mercenary the castle owner has posted with a ticket (Java's
-/// `castle_siege_guards` rows with `isHired = 1`, plus the ticket item lying on
-/// the ground that marks the spot).
+/// A mercenary the castle's owner has posted for the next siege. Its ticket lies
+/// on the ground.
 #[derive(Debug, Clone, Copy)]
 pub struct Mercenary {
     pub item_id: i32,
-    pub npc_id: i32,
-    pub x: i32,
-    pub y: i32,
-    pub z: i32,
-    pub heading: i32,
-    /// The dropped ticket's object id — Java keeps the `Item` itself in
-    /// `_droppedTickets` and decays it when the posting is undone. 0 for a row
-    /// restored at boot before its ticket has been re-dropped.
+    pub spot: SiegeSpawn,
     pub ticket_oid: i32,
 }
 
@@ -76,6 +86,8 @@ pub struct BattlefieldNpc {
 /// fallen NPC.
 #[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct SavedBattlefield {
+    #[serde(default)]
+    pub mercenaries: Vec<SiegeSpawn>,
     pub doors: Vec<SavedDoorDamage>,
     pub npcs: Vec<SavedNpcDamage>,
     pub headquarters: Vec<SavedHeadquarters>,
@@ -129,6 +141,8 @@ pub struct Siege {
     pub spawned_npcs: Vec<i32>,
     /// The towers, guards and mercenaries of the battle, fallen ones included.
     pub battlefield_npcs: Vec<BattlefieldNpc>,
+    /// Where the owner's mercenaries stood up for this siege.
+    pub mercenaries: Vec<SiegeSpawn>,
     /// Java `_controlTowerCount` — live control towers. Set on spawn,
     /// decremented as attackers destroy them.
     ///
@@ -138,6 +152,8 @@ pub struct Siege {
     ///
     /// It does **not** gate the restart-point respawn.
     pub control_tower_count: i32,
+    /// The castle's traps that work now.
+    pub active_trap_zone_ids: Vec<i32>,
     /// Java attacker `SiegeClan.getFlag()` — HQ flags planted during the siege
     /// (owning clan id + flag npc oid). A flag is an attacker's respawn point
     /// (`getTeleToLocation(SIEGEFLAG)`) until a defender destroys it.
@@ -147,6 +163,9 @@ pub struct Siege {
     /// previous one stale, because the scheduler cannot cancel a task.
     pub timer_seq: u64,
     pub battle_ends_at_tick: u64,
+    pub last_capture_tick: Option<u64>,
+    /// Whether everyone was told that the registration for the next siege has ended.
+    pub is_registration_closed: bool,
     /// This siege was under way when the server stopped. Only set during the
     /// boot, until the clans are loaded.
     pub interrupted: Option<models::entity::running_castle_sieges::Model>,
@@ -161,10 +180,14 @@ impl Siege {
             first_owner_clan_id: 0,
             spawned_npcs: Vec::new(),
             battlefield_npcs: Vec::new(),
+            mercenaries: Vec::new(),
             control_tower_count: 0,
+            active_trap_zone_ids: Vec::new(),
             flags: Vec::new(),
             timer_seq: 0,
             battle_ends_at_tick: 0,
+            last_capture_tick: None,
+            is_registration_closed: false,
             interrupted: None,
         }
     }

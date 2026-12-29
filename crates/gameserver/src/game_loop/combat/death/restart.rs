@@ -3,6 +3,8 @@ use super::progression::restore_lost_exp;
 use crate::game_loop::clans::clan_of;
 use crate::game_loop::helpers;
 use crate::game_loop::net::broadcast;
+use crate::game_loop::seven_signs::castles;
+use crate::game_loop::siege;
 use crate::game_loop::space::position;
 use crate::game_loop::space::position::maybe_position;
 
@@ -10,6 +12,7 @@ use crate::model::Player;
 use crate::model::components::combat::Intent;
 use crate::model::components::space::Movement;
 use crate::model::components::space::Position;
+use crate::model::seven_signs::Cabal;
 use crate::network::client_packets as cp;
 use crate::network::server_packets;
 use crate::world::World;
@@ -18,6 +21,8 @@ use crate::world::World;
 /// requested restart type — the siege "to castle"/"to siege HQ" cases when the
 /// dead player is a participant, else the map-region town respawn — and start
 /// the teleport; the revive itself lands on `Appearing`.
+/// The restart type of the "To castle" button.
+const TO_CASTLE: i32 = 2;
 /// The restart type of the "To siege HQ" button.
 const TO_SIEGE_HQ: i32 = 3;
 /// The restart type of the "Fixed" button (revive where you fell).
@@ -73,7 +78,7 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     let siege_spawn = siege_restart_location(world, object_id, pkt.point_type, pick);
     // Java case 2 ("to castle"): the castle's EXP-restore function gives back
     // its share of the death penalty, exactly like the clan hall's.
-    if pkt.point_type == 2 && siege_spawn.is_some() {
+    if pkt.point_type == TO_CASTLE && siege_spawn.is_some() {
         restore_castle_exp(world, object_id);
     }
     let Some((x, y, z)) = inner_spawn
@@ -172,7 +177,8 @@ const NEARBY_HALL_RANGE: f64 = 10_000.0;
 /// The siegable hall within 10 000 of the player, if their clan attacks it.
 fn nearby_hall_attacked_by(world: &World, player_oid: i32, clan_id: i32) -> Option<i32> {
     let pos = world.objects.get_component::<Position>(&player_oid)?;
-    let hall_id = crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, NEARBY_HALL_RANGE)?;
+    let hall_id =
+        crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, NEARBY_HALL_RANGE)?;
     world
         .hall_sieges
         .get(&hall_id)
@@ -207,7 +213,8 @@ fn may_restart_at_headquarters(world: &World, player_oid: i32) -> bool {
 /// player is, siege running or not.
 fn flag_war_inner_spawn(world: &World, player_oid: i32) -> Option<(i32, i32, i32)> {
     let pos = world.objects.get_component::<Position>(&player_oid)?;
-    let hall_id = crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, NEARBY_HALL_RANGE)?;
+    let hall_id =
+        crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, NEARBY_HALL_RANGE)?;
     crate::game_loop::hall_siege::flag_war::inner_spawn(world, hall_id, player_oid)
 }
 
@@ -284,8 +291,8 @@ fn restore_castle_exp(world: &mut World, player_oid: i32) {
 /// The siege restart-point cases of Java `RequestRestartPoint.portPlayer` /
 /// `MapRegionManager.getTeleToLocation` we can honor at a castle under an active
 /// siege:
-/// - **to castle** (type 2): a *defender* (the owner or a registered defender
-///   clan) respawns inside the castle at the residence `getSpawnLoc`.
+/// - **to castle** (type 2): the clan of a castle lord respawns in its own castle, siege
+///   or not. A registered defender respawns inside the castle under siege.
 /// - **to siege HQ** (type 3): an *attacker* respawns at their planted HQ flag
 ///   (`getFlag`), if one still stands. A clan hall's attacker goes to town:
 ///   CT_0's `getTeleToLocation(SIEGEFLAG)` only looks for a castle's flags.
@@ -306,6 +313,10 @@ fn siege_restart_location(
     if clan_id == 0 {
         return None;
     }
+    let own_castle_id = world.clans.get(&clan_id).map_or(0, |c| c.castle_id);
+    if point_type == TO_CASTLE && own_castle_id != 0 {
+        return castle_restart_point(world, own_castle_id, player_oid, pick);
+    }
     let pos = world.objects.get_component::<Position>(&player_oid)?;
     let castle_id = world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z)?;
     let siege = world.sieges.get(&castle_id)?;
@@ -317,23 +328,12 @@ fn siege_restart_location(
         .iter()
         .find(|c| c.clan_id == clan_id)
         .map(|c| c.kind);
-    // `checkIsDefender` covers the castle owner even if it holds no `siege_clans`
-    // row, so fold in castle ownership.
-    let is_defender = world
-        .clans
-        .get(&clan_id)
-        .is_some_and(|c| c.castle_id == castle_id)
-        || matches!(role, Some(SiegeClanType::Owner | SiegeClanType::Defender));
+    // The members of Dusk who help to defend the castle of another clan go to a village.
+    let is_admitted_defender = role == Some(SiegeClanType::Defender)
+        && world.seven_signs.player_cabal(player_oid) != Cabal::Dusk;
     match point_type {
-        2 if is_defender => {
-            // `getSpawnLoc()` / `getChaoticSpawnLoc()`: a defender with
-            // karma restarts at the castle's chaotic points.
-            let pts = world.data.castle_restart_points.get(&castle_id)?;
-            let chaotic = world
-                .objects
-                .get_component::<Player>(&player_oid)
-                .is_some_and(|p| p.karma > 0);
-            pts.pick(chaotic, pick)
+        TO_CASTLE if is_admitted_defender => {
+            castle_restart_point(world, castle_id, player_oid, pick)
         }
         TO_SIEGE_HQ if role == Some(SiegeClanType::Attacker) => {
             let flag_oid = siege.flag_of(clan_id)?;
@@ -341,6 +341,26 @@ fn siege_restart_location(
         }
         _ => None,
     }
+}
+
+fn castle_restart_point(
+    world: &World,
+    castle_id: i32,
+    player_oid: i32,
+    pick: usize,
+) -> Option<(i32, i32, i32)> {
+    world
+        .data
+        .castle_restart_points
+        .get(&castle_id)?
+        .pick(has_karma(world, player_oid), pick)
+}
+
+fn has_karma(world: &World, player_oid: i32) -> bool {
+    world
+        .objects
+        .get_component::<Player>(&player_oid)
+        .is_some_and(|p| p.karma > 0)
 }
 
 /// Java's `Creature.teleToLocation(ILocational)` overload — send `subject` to
@@ -368,6 +388,9 @@ pub(crate) fn teleport_to_object(world: &mut World, subject: i32, anchor: i32) -
 /// town, and with karma he lands outside of it.
 fn town_respawn_of(world: &World, player_oid: i32, pick: usize) -> Option<(i32, i32, i32)> {
     let pos = maybe_position(world, player_oid)?;
+    if let Some(point) = village_of_battlefield(world, player_oid, &pos) {
+        return Some(point);
+    }
     let race = helpers::player_race_or_human(world, player_oid);
     let red_pk_count = world
         .objects
@@ -378,6 +401,21 @@ fn town_respawn_of(world: &World, player_oid: i32, pick: usize) -> Option<(i32, 
         .data
         .map_region
         .town_respawn(pos.x, pos.y, pos.z, race, red_pk_count, pick)
+}
+
+/// While Dawn holds the Seal of Strife, people leave a castle's battlefield for a village
+/// further away.
+fn village_of_battlefield(
+    world: &World,
+    player_oid: i32,
+    position: &Position,
+) -> Option<(i32, i32, i32)> {
+    if castles::strife_owner(world) != Cabal::Dawn {
+        return None;
+    }
+    let castle_id = siege::active_siege_castle_at(world, position.x, position.y, position.z)?;
+    let restart_points = world.data.castle_restart_points.get(&castle_id)?;
+    siege::random_village_point(world, restart_points, has_karma(world, player_oid))
 }
 
 /// `MapRegionManager.getTeleToLocation(player, TeleportWhereType.TOWN)` plus the

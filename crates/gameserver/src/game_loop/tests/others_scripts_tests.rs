@@ -39,7 +39,11 @@ fn multisell_bypass_opens_an_npc_restricted_list() {
     let mut rx = ingame_player(&mut world, 1, 8801, 60, 0, 0);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}"),
+    );
 
     let pkts = drain(&mut rx);
     assert!(
@@ -111,7 +115,11 @@ fn multisell_bypass_refuses_a_foreign_npc() {
     let mut rx = ingame_player(&mut world, 1, 8803, 60, 0, 0);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}"),
+    );
 
     assert!(
         !drain(&mut rx)
@@ -362,7 +370,11 @@ fn mercenary_manager_limit_page_names_the_castle() {
     make_castle_lord(&mut world, 8813);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest CastleMercenaryManager limit"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest CastleMercenaryManager limit"),
+    );
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -398,7 +410,11 @@ fn mercenary_manager_needs_its_privilege() {
         !refused.contains("Script CastleMercenaryManager"),
         "no console without CS_MERCENARIES: {refused}"
     );
-    bypass_from_open_page(&mut world, 1, &format!( "npc_{NPC_OID}_Script CastleMercenaryManager limit" ));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Script CastleMercenaryManager limit"),
+    );
     let limit = drain(&mut rx).iter().find_map(|p| decode_npc_html(p));
     assert!(
         limit.is_some_and(|h| h.contains("Do you wish to join")),
@@ -423,7 +439,14 @@ fn mercenary_manager_needs_its_privilege() {
 fn mercenary_manager_follows_the_seal_of_strife() {
     use crate::model::seven_signs::{Cabal, Period, Seal};
     let (mut world, _db, _l) = castle_world(GLUDIO_MERC_MANAGER, BLACKSMITH_POS);
-    let mut rx = ingame_player(&mut world, 1, 8815, BLACKSMITH_POS.0 + 40, BLACKSMITH_POS.1, BLACKSMITH_POS.2);
+    let mut rx = ingame_player(
+        &mut world,
+        1,
+        8815,
+        BLACKSMITH_POS.0 + 40,
+        BLACKSMITH_POS.1,
+        BLACKSMITH_POS.2,
+    );
     make_castle_lord(&mut world, 8815);
     drain(&mut rx);
 
@@ -433,9 +456,19 @@ fn mercenary_manager_follows_the_seal_of_strife() {
     assert!(talk_to_npc(&mut world, 1, &mut rx).contains("Lords of Dawn"));
 
     world.seven_signs.period = Period::Competition;
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script CastleMercenaryManager buy 1"));
-    let refusal = drain(&mut rx).iter().find_map(|p| decode_npc_html(p)).unwrap_or_default();
-    assert!(refusal.contains("only hire mercenaries during the seal validation"), "{refusal}");
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Script CastleMercenaryManager buy 1"),
+    );
+    let refusal = drain(&mut rx)
+        .iter()
+        .find_map(|p| decode_npc_html(p))
+        .unwrap_or_default();
+    assert!(
+        refusal.contains("only hire mercenaries during the seal validation"),
+        "{refusal}"
+    );
 }
 
 /// The 9 `ResidenceTeleportZone`s parse with their castle ids and oust points.
@@ -820,8 +853,7 @@ fn the_dist_ships_day_night_templates_and_non_default_groups() {
         .filter(|g| !g.spawn_by_default)
         .count();
     assert_eq!(
-        non_default,
-        142,
+        non_default, 142,
         "groups a script owns rather than the boot pass"
     );
     assert!(
@@ -1039,11 +1071,19 @@ fn arena_manager_charges_for_cp_recovery() {
     drain(&mut rx);
 
     // Broke: nothing is taken.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ArenaManager CPrecovery"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ArenaManager CPrecovery"),
+    );
     assert_eq!(adena_of(&mut world, 8850), 0, "nothing to take");
 
     give_adena(&mut world, 8850, 5_000);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ArenaManager CPrecovery"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ArenaManager CPrecovery"),
+    );
     assert_eq!(
         adena_of(&mut world, 8850),
         4_900,
@@ -1114,7 +1154,11 @@ fn toi_vortex_sells_dimension_stones() {
     give_adena(&mut world, 8853, 150_000);
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ToIVortex GREEN"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest ToIVortex GREEN"),
+    );
     assert_eq!(adena_of(&mut world, 8853), 50_000, "100k for a stone");
     assert_eq!(
         world
@@ -1255,7 +1299,11 @@ fn an_exchange_window_lists_only_the_players_own_items() {
     }
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"),
+    );
 
     let rows = rows_of(&world, 8801);
     assert_eq!(rows.len(), 1, "only the held weapon's row is shown");
@@ -1263,7 +1311,11 @@ fn an_exchange_window_lists_only_the_players_own_items() {
     assert_eq!(rows[0].enchant_level, 5, "with its enchant level");
 
     // The unfiltered verb still opens everything.
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}"),
+    );
     assert!(
         rows_of(&world, 8801).len() > 100,
         "`multisell` is unfiltered"
@@ -1284,7 +1336,11 @@ fn an_equipped_item_is_not_offered() {
     }
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"),
+    );
 
     assert!(
         rows_of(&world, 8801).is_empty(),
@@ -1306,7 +1362,11 @@ fn the_exchange_consumes_the_paired_instance() {
     }
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"),
+    );
     // CT_0 `PreparedListContainer` pairs each entry with the **first** matching
     // instance (`break`), so the two Stormbringers share one row.
     let rows = rows_of(&world, 8801);
@@ -1346,7 +1406,11 @@ fn a_mismatched_echo_is_refused() {
     let (mut world, mut rx) = mammon_world();
     let oid = inventory::add_inventory_item(&mut world, 8801, 4681, 1).expect("SA weapon")[0];
     drain(&mut rx);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"),
+    );
 
     // The row's item is +0; claim +9.
     handle_multi_sell_choose(&mut world, 1, &choose_body(BLACKSMITH_LIST, 1, 1, 9));
@@ -1375,7 +1439,11 @@ fn a_multisell_exchange_is_refused_away_from_the_npc() {
     let (mut world, mut rx) = mammon_world();
     let weapon = inventory::add_inventory_item(&mut world, 8801, 4681, 1).expect("weapon")[0];
     drain(&mut rx);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"),
+    );
     let rows = rows_of(&world, 8801);
     assert_eq!(rows.len(), 1, "the window opened next to the blacksmith");
     let maintain = world
@@ -1495,7 +1563,8 @@ fn mercenary_ticket_pickup_needs_the_privilege() {
 
     let (mut world, _db, _l, _link) = test_world();
     insert_siege_zone(&mut world, GLUDIO, -500, 500, -500, 500);
-    world.data.castle_siege_guards.insert_for_test(3960, GLUDIO);
+    world.data.mercenary_tickets =
+        crate::data::mercenary_tickets::MercenaryTickets::load_from(crate::data::DIST_GAME);
     let mut rx = ingame_player(&mut world, 1, 8815, 0, 0, 0);
     let ticket = spawn_ground_item(&mut world, 3960, 1, 0, 50, 0, 0, 8815, DropSource::Player);
     drain(&mut rx);
@@ -1552,7 +1621,11 @@ fn nobless_master_charges_its_price() {
         .level = 80;
     drain(&mut rx);
 
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest NoblessMaster noblesse"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest NoblessMaster noblesse"),
+    );
     assert!(
         !world
             .objects
@@ -1563,7 +1636,11 @@ fn nobless_master_charges_its_price() {
     );
 
     give_adena(&mut world, 8852, 1_500);
-    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest NoblessMaster noblesse"));
+    bypass_from_open_page(
+        &mut world,
+        1,
+        &format!("npc_{NPC_OID}_Quest NoblessMaster noblesse"),
+    );
     assert!(
         world
             .objects

@@ -35,9 +35,9 @@ use crate::network::server_packets;
 use crate::world::World;
 pub(crate) use ai::{
     is_attacking_or_in_combat, is_door_or_siege_flag, pet_fed_percent, pet_too_high_level,
-    servitor_attack, servitor_follow_tick, summon_can_attack, summon_do_attack, summon_move_to_target,
-    summon_of, summon_param_skill, summon_skill_level, summon_stop, summon_toggle_follow,
-    summon_use_skill, unsummon_summon,
+    servitor_attack, servitor_follow_tick, summon_can_attack, summon_do_attack,
+    summon_move_to_target, summon_of, summon_param_skill, summon_skill_level, summon_stop,
+    summon_toggle_follow, summon_use_skill, unsummon_summon,
 };
 #[cfg(test)]
 pub(crate) use ai::{servitor_stop, servitor_toggle_follow};
@@ -61,8 +61,8 @@ pub(crate) use pet::{
 pub(crate) use pet_name::{given_name, handle_request_change_pet_name, on_pet_name_checked};
 pub(crate) use restore::{restore_pet_on_login, restore_servitor_on_login, sync_summon_row};
 pub(crate) use shots::{
-    is_soulshot_charged, recharge_shots, recharge_spiritshots, uncharge_blessed_spiritshot, uncharge_soulshot,
-    uncharge_spiritshot, use_beast_shot,
+    is_soulshot_charged, recharge_shots, recharge_spiritshots, uncharge_blessed_spiritshot,
+    uncharge_soulshot, uncharge_spiritshot, use_beast_shot,
 };
 pub(crate) use stats::recalculate_pet_stats;
 
@@ -98,6 +98,11 @@ fn is_siege_weapon_template(world: &World, npc_id: i32) -> bool {
 pub(crate) fn is_siege_weapon(world: &World, object_id: i32) -> bool {
     crate::game_loop::npc::npc_template(world, object_id)
         .is_some_and(|t| is_siege_weapon_template(world, t.id))
+}
+
+pub(crate) fn is_swoop_cannon(world: &World, object_id: i32) -> bool {
+    crate::game_loop::npc::npc_template(world, object_id)
+        .is_some_and(|t| (14_839..=14_869).contains(&t.id))
 }
 
 /// The consume period for one servitor — [`CONSUME_INTERVAL_SECS`] unless the

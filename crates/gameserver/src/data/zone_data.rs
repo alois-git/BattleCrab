@@ -555,9 +555,9 @@ impl ZoneData {
 
     /// A siegable hall's battlefield zone.
     pub fn hall_siege_zone(&self, hall_id: i32) -> Option<&Zone> {
-        self.zones
-            .iter()
-            .find(|zn| zn.kind == ZoneKind::Siege && zn.castle_id == 0 && zn.clan_hall_id == hall_id)
+        self.zones.iter().find(|zn| {
+            zn.kind == ZoneKind::Siege && zn.castle_id == 0 && zn.clan_hall_id == hall_id
+        })
     }
 
     /// A siegable hall's residence zone (`SiegableHallZone` in `clan_hall.xml`).
@@ -600,7 +600,11 @@ impl ZoneData {
 
     /// A flag-war hall's `ResidenceHallTeleportZone` number `index` and its
     /// `<spawn>` points.
-    pub fn hall_teleport_zone(&self, hall_id: i32, index: i32) -> Option<(&Zone, &[(i32, i32, i32)])> {
+    pub fn hall_teleport_zone(
+        &self,
+        hall_id: i32,
+        index: i32,
+    ) -> Option<(&Zone, &[(i32, i32, i32)])> {
         let (zone, spawns) = self.hall_teleports.get(&(hall_id, index))?;
         Some((self.zones.get(*zone)?, spawns.as_slice()))
     }
@@ -1046,12 +1050,12 @@ mod tests {
         // ported kinds: 102 peace + 440 water (424 + custom_water 16) + 43
         // fishing + 39 no_restart + 7 no_landing + 8 arena (pvp 6 + ctf 2) +
         // 15 siege (castle 9, clan hall 6) + 153 effect (effect 136, devil_isle 3, zone 14) + 36 damage
-        // + 20 swamp + 40 script (custom_script 5, custom_boss 10 `BossZone`,
+        // + 26 swamp + 40 script (custom_script 5, custom_boss 10 `BossZone`,
         // dummy 24, zone 1) + 43 clan hall + 8 derby + 3 jail + 9 residence
         // teleport + 121 tax + 21 hq (castle 19, clan hall 2) + 9 castle + 7 condition + 6 mother tree
         // + 28 no_store + 28 no_summon_friend + 22 olympiad stadium + 18 town
-        // + 6 siegable hall + 12 hall teleport (clanhall_teleport) = 1244.
-        assert_eq!(data.zones.len(), 1244);
+        // + 6 siegable hall + 12 hall teleport (clanhall_teleport) = 1250.
+        assert_eq!(data.zones.len(), 1250);
         let count = |k: ZoneKind| data.zones.iter().filter(|z| z.kind == k).count();
         assert_eq!(count(ZoneKind::HallTeleport), 12);
         assert_eq!(count(ZoneKind::MotherTree), 6);
@@ -1138,10 +1142,13 @@ mod tests {
         assert_eq!(count(ZoneKind::Siege), 15);
         assert_eq!(data.siege_hall_at(177408, -17904, -2200), Some(34));
         assert_eq!(data.siege_castle_at(177408, -17904, -2200), None);
-        assert!(data.in_hq_zone(178000, -13500, -2200), "Devastated Castle HQ");
+        assert!(
+            data.in_hq_zone(178000, -13500, -2200),
+            "Devastated Castle HQ"
+        );
         assert_eq!(count(ZoneKind::Effect), 153);
         assert_eq!(count(ZoneKind::Damage), 36);
-        assert_eq!(count(ZoneKind::Swamp), 20);
+        assert_eq!(count(ZoneKind::Swamp), 26);
 
         // Talking Island town center sits in talking_island_town_peace_zone1
         // (NPoly, z band [-3966, -3466]).

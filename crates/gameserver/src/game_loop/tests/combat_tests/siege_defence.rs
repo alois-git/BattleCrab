@@ -321,6 +321,8 @@ fn door_click_does_not_attack_outside_siege() {
 fn siege_control_tower_destruction_decrements_the_count() {
     use crate::game_loop::npc;
     use model::siege::SiegeSpawn;
+    const ATTACKER: i32 = 9101;
+    const DEFENDER: i32 = 9102;
     let (mut world, ..) = test_world();
     insert_siege_zone(&mut world, 3, 0, 1000, -1000, 1000);
     world.sieges.insert(3, siege_with_an_attacker(3));
@@ -340,6 +342,16 @@ fn siege_control_tower_destruction_decrements_the_count() {
         }],
     );
 
+    let _packets = [(1, ATTACKER, 700), (2, DEFENDER, 500)].map(|(client_id, oid, clan_id)| {
+        let rx = ingame_player(&mut world, client_id, oid, 0, 0, 0);
+        world
+            .objects
+            .get_component_mut::<Player>(&oid)
+            .unwrap()
+            .clan_id = clan_id;
+        rx
+    });
+
     crate::game_loop::siege::start_siege(&mut world, 3);
     assert_eq!(
         world.sieges[&3].control_tower_count, 1,
@@ -347,8 +359,12 @@ fn siege_control_tower_destruction_decrements_the_count() {
     );
     let tower = *world.sieges[&3].spawned_npcs.last().expect("tower spawned");
     assert!(
-        crate::game_loop::siege::attackable_siege_tower(&world, tower),
-        "attackable during the siege"
+        [(ATTACKER, true), (DEFENDER, false)]
+            .into_iter()
+            .all(|(oid, attacks)| {
+                crate::game_loop::siege::attackable_siege_tower(&world, tower, oid) == attacks
+            }),
+        "only the attackers may attack it"
     );
 
     // Destroy it → the count drops.
@@ -436,14 +452,19 @@ fn siege_attacker_hq_flag_is_respawn_point_and_destructible() {
         "flag is attackable"
     );
 
-    // The attacker respawns at the flag on "to siege HQ" (type 4).
+    // The attacker respawns at the flag on "to siege HQ".
+    world
+        .objects
+        .get_component_mut::<Position>(&3001)
+        .unwrap()
+        .x = 500;
     world
         .objects
         .get_component_mut::<Vitals>(&3001)
         .unwrap()
         .dead = true;
     let flag_pos = *world.objects.get_component::<Position>(&flag).unwrap();
-    handle_request_restart_point(&mut world, 1, &restart_to(4));
+    handle_request_restart_point(&mut world, 1, &restart_to(3));
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
         (pos.x, pos.y),

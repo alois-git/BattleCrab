@@ -549,11 +549,18 @@ pub enum ScheduledTask {
     /// out.
     DailyReset,
     /// `DailyResetManager.applyCastleTaxes`: every midnight.
-    CastleTaxChange,
+    CastleTaxDay,
     /// `Siege.ScheduleEndSiegeTask`: a castle siege's timed window elapsed —
     /// auto-end the siege. Dropped unless `timer_seq` is still the siege's own.
     SiegeEnd {
         castle_id: i32,
+        timer_seq: u64,
+    },
+    /// Tells both sides of a running siege how much time is left. Dropped unless
+    /// `timer_seq` is still the siege's own.
+    SiegeTimeLeft {
+        castle_id: i32,
+        seconds_left: i64,
         timer_seq: u64,
     },
     /// Saves a running siege, then again every 10 seconds. Dropped unless
@@ -613,9 +620,14 @@ pub enum ScheduledTask {
     SevenSignsStatusSave,
     /// A `random_spawn` group's spawn timer (Java `AutoSpawner`). Ignored
     /// when the group was switched on or off since it was armed.
-    AutoSpawn { group: usize, generation: u32 },
+    AutoSpawn {
+        group: usize,
+        generation: u32,
+    },
     /// A `random_spawn` group's despawn timer (Java `AutoDespawner`).
-    AutoDespawn { group: usize },
+    AutoDespawn {
+        group: usize,
+    },
     /// The clock and the halls of the Festival of Darkness, every second.
     FestivalUpdate,
     /// A Dimensional Rift timer of a party; a stale `generation` lapses.
@@ -626,7 +638,12 @@ pub enum ScheduledTask {
     },
     /// A Dimensional Rift monster's spot fills again, unless its room
     /// emptied meanwhile.
-    RiftRespawn { area: u8, room: u8, spot: usize, generation: u32 },
+    RiftRespawn {
+        area: u8,
+        room: u8,
+        spot: usize,
+        generation: u32,
+    },
     /// A clan-hall siege step; a stale `generation` was cancelled.
     HallSiege {
         hall_id: i32,
@@ -640,7 +657,9 @@ pub enum ScheduledTask {
         generation: u64,
     },
     /// A hall script's own boss respawns (Fortress of Resistance's Nurka).
-    HallSiegeBossRespawn { hall_id: i32 },
+    HallSiegeBossRespawn {
+        hall_id: i32,
+    },
     /// A flag-war clan's flag comes back; stale once the siege moved on.
     FlagWarFlagRespawn {
         hall_id: i32,
@@ -648,10 +667,15 @@ pub enum ScheduledTask {
         generation: u64,
     },
     /// A flag-war hall teleporter moves the players in its zone.
-    HallTeleportZone { hall_id: i32, index: i32 },
+    HallTeleportZone {
+        hall_id: i32,
+        index: i32,
+    },
     /// Rainbow Springs refills its arenas' treasure boxes (every minute while
     /// the game runs); a stale `generation` was stopped.
-    RainbowSpringsChests { generation: u64 },
+    RainbowSpringsChests {
+        generation: u64,
+    },
     /// A Rainbow Springs yeti calls the next word (every five minutes). Only
     /// the task with a `generation` can be stopped, as in CT_0.
     RainbowSpringsWord {

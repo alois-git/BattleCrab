@@ -60,12 +60,12 @@ mod andreas_van_halter_tests;
 mod antharas_tests;
 mod area_scripts_tests;
 mod armor_set_tests;
+mod attack_rules_tests;
 mod attribute_tests;
 mod augment_skill_tests;
 mod auth_guard_tests;
 mod auto_play_tests;
 mod auto_potions_tests;
-mod attack_rules_tests;
 mod baby_pets_tests;
 mod baium_tests;
 mod block_list_tests;
@@ -75,17 +75,19 @@ mod boss_zone_tests;
 mod buff_instance_tests;
 mod buff_rules_tests;
 mod bypass_verb_case_tests;
-mod castle_court_magician_tests;
 mod cast_interruption_tests;
+mod castle_battle_tests;
+mod castle_court_magician_tests;
+mod castle_trap_tests;
 mod castle_treasury_tests;
 mod champion_tests;
 mod character_config_tests;
-mod class_master_tests;
 mod chase_parity_tests;
 mod chat_guard_tests;
 mod clan_hall_tests;
 mod clan_war_ct0_tests;
 mod clans_tests;
+mod class_master_tests;
 mod combat_tests;
 mod command_channel_tests;
 mod community_board_tests;
@@ -99,7 +101,6 @@ mod cursed_weapon_combat_tests;
 mod cursed_weapon_tests;
 mod custom_loader_tests;
 mod daily_tasks_tests;
-mod reco_tests;
 mod damage_swamp_tests;
 mod death_buff_tests;
 mod death_drop_tests;
@@ -113,8 +114,8 @@ mod effect_scope_tests;
 mod effect_zone_tests;
 mod falling_tests;
 mod fear_tests;
-mod fishing_tests;
 mod feature_gate_tests;
+mod fishing_tests;
 mod flood_tests;
 mod four_sepulchers_tests;
 mod frintezza_tests;
@@ -128,6 +129,10 @@ mod grand_boss_tests;
 mod ground_channeling_tests;
 mod ground_persistence_tests;
 mod guard_aggro_tests;
+mod hall_flag_war_tests;
+mod hall_rainbow_springs_tests;
+mod hall_siege_restart_tests;
+mod hall_siege_tests;
 mod healer_trainer_tests;
 mod henna_tests;
 mod hero_voice_tests;
@@ -182,8 +187,8 @@ mod others_scripts_tests;
 mod overhit_tests;
 mod packet_gap_tests;
 mod party_room_tests;
-mod peace_zone_combat_tests;
 mod pc_cafe_tests;
+mod peace_zone_combat_tests;
 mod periodic_tests;
 mod petition_tests;
 mod player_actions_tests;
@@ -198,13 +203,14 @@ mod quests_tests;
 mod race_tests;
 mod rafforty_tests;
 mod raid_curse_tests;
-mod safe_spots_tests;
 mod ranged_tests;
+mod reco_tests;
 mod reflect_tests;
 mod reflected_debuff_tests;
 mod resist_tests;
 mod resurrection_tests;
 mod rooney_tests;
+mod safe_spots_tests;
 mod sailren_tests;
 mod sell_buffs_tests;
 mod servitor_tests;
@@ -212,12 +218,8 @@ mod seven_signs_castle_tests;
 mod seven_signs_dungeon_tests;
 mod seven_signs_festival_room_tests;
 mod seven_signs_festival_tests;
-mod hall_flag_war_tests;
-mod hall_siege_restart_tests;
-mod hall_rainbow_springs_tests;
-mod hall_siege_tests;
-mod seven_signs_rift_tests;
 mod seven_signs_priest_tests;
+mod seven_signs_rift_tests;
 mod seven_signs_spawn_tests;
 mod seven_signs_tests;
 mod shadow_weapons_tests;
@@ -233,11 +235,11 @@ mod skill_check_tests;
 mod skill_condition_narrow_tests;
 mod skill_condition_tests;
 mod skill_enchant_tests;
-mod skill_trainer_tests;
 mod skill_gap_ct0_tests;
 mod skill_rate_tests;
 mod skill_shield_tests;
 mod skill_shots_tests;
+mod skill_trainer_tests;
 mod skills_tests;
 mod snoop_tests;
 mod social_tests;
@@ -247,6 +249,7 @@ mod stealth_tests;
 mod subclass_tests;
 mod support_hate_tests;
 mod symbol_tests;
+mod tamed_beast_tests;
 mod target_reconsider_tests;
 mod teleport_cmds_tests;
 mod trait_damage_tests;
@@ -254,8 +257,6 @@ mod trigger_skill_tests;
 mod turek_orcs_tests;
 mod two_handed_tests;
 mod user_command_tests;
-mod zaken_tests;
-mod tamed_beast_tests;
 mod valakas_tests;
 mod venom_tests;
 mod vervato_tests;
@@ -266,6 +267,7 @@ mod walker_tests;
 mod water_tests;
 mod weight_tests;
 mod wyvern_tests;
+mod zaken_tests;
 mod zone_kinds_tests;
 mod zones_tests;
 
@@ -930,11 +932,13 @@ async fn character_create_inserts_into_real_schema() {
         four_sepulchers: crate::data::FourSepulchersData::empty(),
         dimensional_rift: crate::data::DimensionalRiftData::empty(),
         siege_towers: std::collections::HashMap::new(),
-        siege_schedule: std::collections::HashMap::new(),
+        flame_towers: std::collections::HashMap::new(),
+        siege_schedule: Default::default(),
         castle_restart_points: std::collections::HashMap::new(),
         hall_restart_points: std::collections::HashMap::new(),
         clan_halls: std::collections::HashMap::new(),
-        castle_siege_guards: crate::data::castle_siege_guards::CastleSiegeGuards::empty(),
+        mercenary_tickets: Default::default(),
+        garrisons: Default::default(),
         merchant_prices: Default::default(),
         residence_functions: crate::data::residence_function_data::ResidenceFunctionData::default(),
         teleporters: crate::data::TeleporterData::empty(),
@@ -1827,8 +1831,20 @@ fn trainer_beside(world: &mut World, player_oid: i32) {
         .get_component::<Player>(&player_oid)
         .expect("player")
         .class_id;
-    add_test_npc(world, NPC_OID, TRAINER_NPC_ID, "Trainer", 70, pos.x, pos.y, pos.z);
-    world.data.skill_learn.insert_for_test(TRAINER_NPC_ID, &[class_id]);
+    add_test_npc(
+        world,
+        NPC_OID,
+        TRAINER_NPC_ID,
+        "Trainer",
+        70,
+        pos.x,
+        pos.y,
+        pos.z,
+    );
+    world
+        .data
+        .skill_learn
+        .insert_for_test(TRAINER_NPC_ID, &[class_id]);
     world.objects.add_components(
         &player_oid,
         crate::model::components::player::LastFolkNpc(NPC_OID),
@@ -2787,10 +2803,7 @@ fn castle_row(id: i32, name: &str) -> model::castle::Castle {
         name: name.into(),
         side: model::castle::CastleSide::Neutral,
         show_npc_crest: false,
-        ticket_buy_count: 0,
         first_mid_victory: false,
-        time_registration_over: true,
-        siege_time_registration_end: 0,
         siege_date: 0,
         treasury: 0,
         tax_percent: 0,
@@ -3354,7 +3367,12 @@ fn day_night_test_template(day_npc: i32, night_npc: i32) -> SpawnTemplate {
 
 /// Logs a character in at `(x, y)` and returns where it appears. The position
 /// comes from the character select, before the client loads the map.
-fn login_position(world: &mut World, clan_id: i32, karma: i32, (x, y, z): (i32, i32, i32)) -> (i32, i32) {
+fn login_position(
+    world: &mut World,
+    clan_id: i32,
+    karma: i32,
+    (x, y, z): (i32, i32, i32),
+) -> (i32, i32) {
     const CLIENT: u32 = 77;
     let mut character = dummy_char(9100, "Late");
     (character.x, character.y, character.z) = (x, y, z);

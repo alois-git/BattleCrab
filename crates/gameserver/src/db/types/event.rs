@@ -213,14 +213,7 @@ pub enum DbEvent {
         diary: Vec<(i32, i64, i8, i32)>,
         fights: Vec<models::entity::olympiad_fights::Model>,
     },
-    /// The `castle_siege_guards` table (the stationed garrison, `isHired=0`),
-    /// pushed unprompted at boot. `(castle_id, spawn)`; grouped by castle on the
-    /// game thread.
-    SiegeGuardsLoaded {
-        guards: Vec<(i32, crate::model::siege::SiegeSpawn)>,
-    },
-    /// The same table's `isHired = 1` rows — the mercenaries the owning clans
-    /// posted between sieges. Pushed unprompted at boot beside the garrison.
+    /// The mercenaries that castle owners have posted, by castle id.
     MercenariesLoaded {
         guards: Vec<(i32, crate::model::siege::SiegeSpawn)>,
     },

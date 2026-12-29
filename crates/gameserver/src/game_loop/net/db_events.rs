@@ -493,48 +493,9 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             }
             info!("BuyListData: Restored stock for {restored} products.");
         }
-        // The hired half of the siege-guard table. `Mercenary` carries the
-        // ticket item id too, which the row does not: it is recovered from the
-        // npc id through `CastleSiegeGuards`, the same lookup Java's
-        // `getSiegeGuardByNpc` does at load.
         DbEvent::MercenariesLoaded { guards } => {
-            let mut total = 0usize;
-            for (castle_id, spawn) in guards {
-                let item_id = world
-                    .data
-                    .castle_siege_guards
-                    .by_npc(castle_id, spawn.npc_id)
-                    .map(|h| h.item_id)
-                    .unwrap_or(0);
-                world.mercenaries.entry(castle_id).or_default().push(
-                    crate::model::siege::Mercenary {
-                        item_id,
-                        npc_id: spawn.npc_id,
-                        x: spawn.x,
-                        y: spawn.y,
-                        z: spawn.z,
-                        heading: spawn.heading,
-                        ticket_oid: 0,
-                    },
-                );
-                total += 1;
-            }
-            info!("GameLoop: loaded {total} hired siege guard tickets.");
-        }
-        DbEvent::SiegeGuardsLoaded { guards } => {
-            let mut by_castle: std::collections::HashMap<
-                i32,
-                Vec<crate::model::siege::SiegeSpawn>,
-            > = std::collections::HashMap::new();
-            for (castle_id, spawn) in guards {
-                by_castle.entry(castle_id).or_default().push(spawn);
-            }
-            let total: usize = by_castle.values().map(|v| v.len()).sum();
-            info!(
-                "GameLoop: loaded {total} siege guards for {} castles.",
-                by_castle.len()
-            );
-            world.siege_guards = by_castle;
+            info!("GameLoop: loaded {} posted mercenaries.", guards.len());
+            crate::game_loop::siege::restore_mercenary_postings(world, guards);
         }
         DbEvent::ClansLoaded {
             clans,

@@ -227,6 +227,11 @@ pub enum DbCommand {
         pk_kills: i32,
         skill_ids: Vec<i32>,
     },
+    /// Deletes an item of a character who is offline, wherever it is stored.
+    DeleteItemOfCharacter {
+        char_id: i32,
+        item_id: i32,
+    },
     /// `Castle.setSide`/`switchSide` — persist a castle's side.
     UpdateCastleSide {
         castle_id: i32,
@@ -251,11 +256,6 @@ pub enum DbCommand {
     /// `Clan.updateBloodAllianceCountInDB` — persist the blood-alliance count.
     UpdateClanBloodAlliance {
         clan_id: i32,
-        count: i32,
-    },
-    /// `Castle.setTicketBuyCount` — persist the mercenary ticket-buy count.
-    UpdateCastleTicketCount {
-        castle_id: i32,
         count: i32,
     },
     /// `Product.save()` — upsert the remaining stock and restock deadline of
@@ -351,16 +351,9 @@ pub enum DbCommand {
         castle_id: i32,
         func_type: i32,
     },
-    /// `Siege.saveSiegeDate` — persist the owner-chosen siege time + that the
-    /// time-registration window has closed.
     UpdateCastleSiegeTime {
         castle_id: i32,
         siege_date: i64,
-        time_registration_over: bool,
-        /// `castle.regTimeEnd` — only written when the hour-picking window is
-        /// (re)stamped at siege end; `None` leaves the stored value alone, the
-        /// way Java's `saveSiegeDate` touches only the columns it owns.
-        siege_time_registration_end: Option<i64>,
     },
     /// `GlobalVariablesManager.set` — upsert one `global_variables` row.
     ///
@@ -776,10 +769,16 @@ pub enum DbCommand {
     /// row, then insert `(player_name, fish_length, rewarded)` one by one; a
     /// failed insert (the name is the key) ends the loop, as Java's shared
     /// `try` does.
-    SaveFishingChampionship { rows: Vec<(String, f64, i32)> },
+    SaveFishingChampionship {
+        rows: Vec<(String, f64, i32)>,
+    },
     /// CT_0 `RaidBossPointsManager.updatePointsInDB`: `REPLACE INTO
     /// character_raid_points` with the character's new total for one boss.
-    StoreRaidPoints { char_id: i32, boss_id: i32, points: i32 },
+    StoreRaidPoints {
+        char_id: i32,
+        boss_id: i32,
+        points: i32,
+    },
     /// CT_0 `RaidBossPointsManager.cleanUp`: delete every raid-point row.
     ClearRaidPoints,
     /// Insert a fresh Lucky Lottery round (Java `Lottery.INSERT_LOTTERY`, G26.5).
@@ -918,10 +917,15 @@ pub enum DbCommand {
     },
     /// CT_0 `Recommendations.give`'s `ADD_CHAR_RECOM`: `char_id` recommended
     /// `target_id` today.
-    AddRecommend { char_id: i32, target_id: i32 },
+    AddRecommend {
+        char_id: i32,
+        target_id: i32,
+    },
     /// CT_0 `Recommendations.restart`'s `DELETE_CHAR_RECOMS`: a new
     /// recommendation day for `char_id`.
-    ClearRecommends { char_id: i32 },
+    ClearRecommends {
+        char_id: i32,
+    },
     /// The offline-population vitality refill (Java `DailyTaskManager
     /// .resetVitalityDaily`/`resetVitalityWeekly`, G33): `weekly` sets the pool
     /// to max, otherwise adds `MAX/4`. Online players are refilled in memory on

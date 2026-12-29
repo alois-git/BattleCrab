@@ -3,19 +3,15 @@
 
 use super::RegisterOutcome;
 use super::approve_defender;
-use super::broadcast_sm;
 use super::cancel_registration;
-use super::effective_siege_millis;
 use super::is_registration_open;
 use super::owner_clan_id_opt;
 use super::register;
 use super::remove_registration;
-use super::selectable_siege_times;
-use crate::db::DbCommand;
+use super::schedule::{change_siege_date, selectable_siege_times, siege_start_millis};
 use crate::game_loop::clans;
 use crate::game_loop::clans::clan_of_or_zero;
 use crate::game_loop::helpers::send_sm_bare_to_client as send_sm_to;
-use crate::game_loop::helpers::send_sm_to_client;
 use crate::game_loop::helpers::send_to_client;
 use crate::model::Player;
 use crate::model::siege::SiegeClanType;
@@ -23,13 +19,8 @@ use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
-/// The SystemMessage for a refusal, or `None` when nothing is said.
-///
-/// Two outcomes are absent on purpose. `Approved` says nothing (Java's success
-/// path sends the updated window, not a message), and `DefendingNpcCastle` is
-/// not a SystemMessage at all: Java uses `player.sendMessage(...)` with a
-/// hand-built string naming the castle, which [`register_refusal_text`]
-/// reproduces.
+/// The message for a refusal. A clan that could register gets the updated window
+/// instead.
 fn outcome_sm(outcome: RegisterOutcome) -> Option<i16> {
     use RegisterOutcome::*;
     match outcome {
@@ -44,24 +35,25 @@ fn outcome_sm(outcome: RegisterOutcome) -> Option<i16> {
         AttackerSideFull => {
             Some(sm_ids::NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_ATTACKER_SIDE)
         }
-        DefenderSideFull => {
+        DefenderSideFull | DefendingNpcCastle => {
             Some(sm_ids::NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_DEFENDER_SIDE)
         }
         SiegeInProgress => Some(sm_ids::THIS_IS_NOT_THE_TIME_FOR_SIEGE_REGISTRATION_AND_SO_REGISTRATION_AND_CANCELLATION_CANNOT_BE_DONE),
         AllianceWithOwner => Some(
             sm_ids::YOU_CANNOT_REGISTER_ON_THE_ATTACKING_SIDE_BECAUSE_YOU_ARE_PART_OF_AN_ALLIANCE_WITH_THE_CLAN_THAT_OWNS_THE_CASTLE,
         ),
-        AlreadyRegisteredSameDay => Some(
+        AlreadyInAnotherSiege => Some(
             sm_ids::YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_SIEGE_BATTLE,
         ),
         // `RegistrationOver` carries a castle-name parameter, so it goes out
         // through `send_register_outcome` rather than this id-only path.
-        RegistrationOver | DefendingNpcCastle | Approved => None,
+        AllyOnOtherSide => {
+            Some(sm_ids::CANNOT_ACCEPT_CLAN_ALLY_IS_REGISTERED_AS_AN_ENEMY_DURING_SIEGE_BATTLE)
+        }
+        RegistrationOver | Approved => None,
     }
 }
 
-/// Deliver a registration outcome, including the two Java does not express as
-/// a bare SystemMessage id.
 fn send_register_outcome(world: &World, client_id: u32, castle_id: i32, outcome: RegisterOutcome) {
     use RegisterOutcome::*;
     match outcome {
@@ -75,25 +67,6 @@ fn send_register_outcome(world: &World, client_id: u32, castle_id: i32, outcome:
                     sm_ids::THE_DEADLINE_TO_REGISTER_FOR_THE_SIEGE_OF_S1_HAS_PASSED,
                     &[SmParam::CastleName(castle_id)],
                 ),
-            );
-        }
-        // Java: `player.sendMessage("You cannot register as a defender because
-        // " + castle.getName() + " is owned by NPC.")` — a plain line, not a
-        // SystemMessage, so there is no id to look up.
-        DefendingNpcCastle => {
-            let name = world
-                .castles
-                .iter()
-                .find(|c| c.id == castle_id)
-                .map(|c| c.name.clone())
-                .unwrap_or_default();
-            send_sm_to_client(
-                world,
-                client_id,
-                sm_ids::S1_2,
-                &[SmParam::Text(format!(
-                    "You cannot register as a defender because {name} is owned by NPC."
-                ))],
             );
         }
         other => {
@@ -221,7 +194,7 @@ pub(crate) fn send_siege_info(
     } else {
         Vec::new()
     };
-    let siege_date_secs = (effective_siege_millis(world, castle_id, now_millis) / 1000) as i32;
+    let siege_date_secs = (siege_start_millis(world, castle_id) / 1000) as i32;
 
     let pkt = server_packets::siege_info(
         castle_id,
@@ -313,8 +286,7 @@ pub(crate) fn handle_request_confirm_siege_waiting_list(
 }
 
 /// Java `RequestSetCastleSiegeTime` (client 0xAF): the castle owner's clan leader
-/// picks the siege hour from `SIEGE_HOUR_LIST`, closing the time-registration
-/// window. Announces it to everyone and refreshes the viewer's `SiegeInfo`.
+/// chooses another time for the next siege.
 pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -349,24 +321,7 @@ pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id:
         return;
     }
 
-    // Set the date, close the window, persist, and re-arm the auto-start.
-    if let Some(c) = world.castle_mut(castle_id) {
-        c.siege_date = chosen_millis;
-        c.time_registration_over = true;
-    }
-    let _ = world.db.send(DbCommand::UpdateCastleSiegeTime {
-        castle_id,
-        siege_date: chosen_millis,
-        time_registration_over: true,
-        siege_time_registration_end: None,
-    });
-
-    // "S1 has announced the next castle siege time." to everyone, then refresh.
-    broadcast_sm(
-        world,
-        sm_ids::S1_HAS_ANNOUNCED_THE_CASTLE_SIEGE_TIME,
-        castle_id,
-    );
+    change_siege_date(world, castle_id, chosen_millis);
     send_siege_info(world, client_id, castle_id, clan_id, player, now);
 }
 

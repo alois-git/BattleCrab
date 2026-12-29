@@ -273,40 +273,25 @@ fn clans_register_through_request_join_siege() {
     assert!(!halls.siege(DEVASTATED_CASTLE).is_attacker(ATTACKER_CLAN));
 }
 
-/// A castle siege on the hall siege's weekday keeps a clan off the hall, and
-/// a hall siege keeps it off a castle siege that day.
+/// A clan cannot be in a castle siege and in a hall siege at the same time.
 #[test]
-fn a_castle_siege_on_the_same_weekday_blocks_registration() {
+fn a_castle_siege_at_the_same_time_blocks_registration() {
     let mut halls = Halls::new();
-    let hall_day = hall_siege::weekday_of(halls.siege(DEVASTATED_CASTLE).next_siege_ms) as u32;
-    // A siege date on the hall's weekday at least two days ahead, so castle
-    // registration is still open whatever day the test runs.
-    let two_days_ms = 2 * 24 * 3_600_000;
-    let mut gludio = castle_row(1, "Gludio");
-    gludio.siege_date = crate::game_loop::siege::next_siege_millis(
-        commons::util::now_millis() + two_days_ms,
-        hall_day,
-        16,
-    );
-    halls.world.castles = vec![gludio];
+    let siege_date = halls.siege(DEVASTATED_CASTLE).next_siege_ms;
+    let castle_at_the_same_time = |id, name| crate::model::castle::Castle {
+        siege_date,
+        ..castle_row(id, name)
+    };
+    halls.world.castles = vec![castle_at_the_same_time(1, "Gludio")];
     let mut siege = Siege::new(1);
     siege.add_clan(ATTACKER_CLAN, crate::model::siege::SiegeClanType::Attacker);
     halls.world.sieges.insert(1, siege);
-    halls.world.data.siege_schedule.insert(
-        1,
-        crate::data::siege_data::SiegeScheduleEntry {
-            weekday: hall_day,
-            hour: 16,
-            enabled: true,
-        },
-    );
     halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
     assert!(!halls.siege(DEVASTATED_CASTLE).is_attacker(ATTACKER_CLAN));
 
-    // The other way round: an attacker of the hall cannot join a castle
-    // siege on that weekday.
+    // The other way round: an attacker of the hall cannot join the castle siege.
     halls.world.sieges.insert(1, Siege::new(1));
-    halls.world.castles.push(castle_row(2, "Dion"));
+    halls.world.castles.push(castle_at_the_same_time(2, "Dion"));
     halls.world.sieges.insert(2, Siege::new(2));
     halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
     assert!(halls.siege(DEVASTATED_CASTLE).is_attacker(ATTACKER_CLAN));

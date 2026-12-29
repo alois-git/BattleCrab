@@ -30,9 +30,9 @@
 		<sex>ETC</sex>
 		<acquire sp="10" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
-			<vitals hp="342.5127" hpRegen="2.5" mp="192" mpRegen="1.2" />
+			<vitals hp="6329.114" hpRegen="2.5" mp="192" mpRegen="1.2" />
 			<attack physical="44.32863" magical="30.2707" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="86.87049" magical="63.56806" />
+			<defence physical="767.89" magical="557.0709" /> <!-- With level and stat bonuses: 10000 HP, P. Def. 837, M. Def. 674 -->
 			<speed>
 				<walk ground="50" />
 				<run ground="1" />
@@ -40,7 +40,6 @@
 		</stats>
 		<status undying="false" />
 		<skillList>
-			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="19" /> <!-- Others -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
@@ -80,9 +79,9 @@
 		<sex>ETC</sex>
 		<acquire sp="10" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
-			<vitals hp="342.5127" hpRegen="2.5" mp="192" mpRegen="1.2" />
+			<vitals hp="6329.114" hpRegen="2.5" mp="192" mpRegen="1.2" />
 			<attack physical="44.32863" magical="30.2707" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="86.87049" magical="63.56806" />
+			<defence physical="767.89" magical="557.0709" /> <!-- With level and stat bonuses: 10000 HP, P. Def. 837, M. Def. 674 -->
 			<speed>
 				<walk ground="50" />
 				<run ground="1" />
@@ -90,7 +89,6 @@
 		</stats>
 		<status undying="false" />
 		<skillList>
-			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="19" /> <!-- Others -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>

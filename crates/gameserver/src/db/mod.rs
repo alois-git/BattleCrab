@@ -43,14 +43,15 @@ pub(crate) use queries::clans::{load_clan_notices, load_clan_wars, load_clans, l
 pub use queries::commerce::OfflineTraderRow;
 pub(crate) use queries::commerce::{load_buy_list_stock, load_offline_traders};
 pub(crate) use queries::minigames::{
-    load_fishing_championship, load_raid_points, load_lottery, load_lottery_draws, load_mdt_bets, load_mdt_history,
+    load_fishing_championship, load_lottery, load_lottery_draws, load_mdt_bets, load_mdt_history,
+    load_raid_points,
 };
 pub(crate) use queries::olympiad::{load_hero_records, load_heroes, load_olympiad};
 pub(crate) use queries::residences::{
     load_castle_functions, load_castles, load_clan_hall_bidders, load_clan_hall_owners,
-    load_cursed_weapons, load_hall_sieges, load_hired_siege_guards, load_manor_procure,
-    load_manor_production,
-    load_residence_functions, load_running_castle_sieges, load_siege_clans, load_siege_guards,
+    load_cursed_weapons, load_hall_sieges, load_manor_procure, load_manor_production,
+    load_posted_mercenaries, load_residence_functions, load_running_castle_sieges,
+    load_siege_clans,
 };
 pub(crate) use queries::seven_signs::{load_auto_spawns, load_dimensional_rift, load_seven_signs};
 pub(crate) use queries::social::{BLOCK_RELATION, load_all_block_lists, load_punishments};

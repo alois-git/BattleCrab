@@ -15,6 +15,7 @@
 //! per-creature chance roll — without the enter/exit bookkeeping. A zone with
 //! nobody in it costs one hash lookup and never advances its timer.
 
+use crate::game_loop::siege::is_trap_on;
 use crate::game_loop::skills::skill_by_id;
 use crate::game_loop::space::position::maybe_position;
 use commons::util::rnd;
@@ -158,10 +159,8 @@ fn arm_timer(world: &mut World, idx: usize, now: u64, initial_delay: i32, reuse:
 /// acid or a castle trap. Same sweep shape as the effect tick above (one pass,
 /// grouped by zone, each zone on its own `reuse`).
 ///
-/// **Castle traps are siege-only and spare the defenders.** A zone with a
-/// `castleId` does nothing unless that castle's siege is in progress, and even
-/// then skips anyone defending it — otherwise the castle's own garrison would
-/// cook itself on its own traps.
+/// A zone with a `castleId` is a castle trap. It only works while the siege has
+/// it turned on, and it spares the defenders.
 pub(crate) fn damage_zone_tick(world: &mut World) {
     let occupants = zone_occupants(world, ZoneKind::Damage);
 
@@ -176,12 +175,13 @@ pub(crate) fn damage_zone_tick(world: &mut World) {
         let Some(params) = world.data.zone_data.zones[idx].damage.clone() else {
             continue;
         };
-        if !params.enabled {
-            continue;
-        }
-        // Castle traps: only during that castle's siege.
         let siege = params.castle_id > 0;
-        if siege && !world.sieges.contains_key(&params.castle_id) {
+        let is_on = if siege {
+            is_trap_on(world, params.castle_id, world.data.zone_data.zones[idx].id)
+        } else {
+            params.enabled
+        };
+        if !is_on {
             continue;
         }
 
@@ -226,7 +226,7 @@ pub(crate) fn damage_zone_tick(world: &mut World) {
 
 /// The `SwampZone` slowing `oid` where it stands, if any: its `move_bonus`
 /// is `SpeedFinalizer`'s `baseValue *= zone.getMoveBonus()` for a playable
-/// inside one. Castle-trap swamps only bite during their siege.
+/// inside one.
 pub(crate) fn active_swamp_at(
     world: &World,
     oid: i32,
@@ -240,18 +240,15 @@ pub(crate) fn active_swamp_at(
         let Some(p) = zone.swamp.as_ref() else {
             continue;
         };
-        if !p.enabled {
-            continue;
+        let slows_down = if p.castle_id > 0 {
+            is_trap_on(world, p.castle_id, zone.id)
+                && !crate::game_loop::siege::is_siege_defender(world, p.castle_id, oid)
+        } else {
+            p.enabled
+        };
+        if slows_down {
+            return Some(p);
         }
-        if p.castle_id > 0 {
-            if !world.sieges.contains_key(&p.castle_id) {
-                continue;
-            }
-            if crate::game_loop::siege::is_siege_defender(world, p.castle_id, oid) {
-                continue;
-            }
-        }
-        return Some(p);
     }
     None
 }

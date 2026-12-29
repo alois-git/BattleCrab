@@ -41,12 +41,7 @@ pub(crate) fn has_skill_reagent(world: &World, object_id: i32, skill: &Skill) ->
 /// Takes the item that this skill uses up, also when the skill comes from that
 /// same item. The item handler only takes items whose skill uses up nothing, so
 /// nothing is paid twice.
-pub(crate) fn take_skill_reagent(
-    world: &mut World,
-    client_id: u32,
-    object_id: i32,
-    skill: &Skill,
-) {
+pub(crate) fn take_skill_reagent(world: &mut World, client_id: u32, object_id: i32, skill: &Skill) {
     if skill.item_consume_id > 0 && skill.item_consume_count > 0 {
         inventory::take_items(
             world,
@@ -245,6 +240,15 @@ pub(crate) fn start_casting(
         skill.next_action == NextAction::Attack && origin != CastOrigin::ForcedSkill;
     if let Some(casting) = world.objects.get_component_mut::<Casting>(&object_id) {
         casting.0.attacks_after = attacks_after;
+    }
+
+    if skill.effects.iter().any(|effect| {
+        matches!(
+            effect,
+            crate::model::skill::effects::SkillEffect::TakeCastle { .. }
+        )
+    }) {
+        crate::game_loop::siege::announce_engraving_started(world, object_id);
     }
 
     // `SkillCaster.startCasting`: "Trigger any skill cast start effects" —

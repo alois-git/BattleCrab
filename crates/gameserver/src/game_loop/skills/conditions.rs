@@ -355,10 +355,10 @@ fn eval(
         skill::condition::SkillCondition::CanSummonCubic => {
             ok(!helpers::is_dead(world, caster) && can_summon(world, caster))
         }
-        skill::condition::SkillCondition::CanSummonSiegeGolem => can_summon_siege_golem(world, caster),
-        skill::condition::SkillCondition::BuildCamp => {
-            ok(siege_deployable(world, caster) || hall_camp_deployable(world, caster))
+        skill::condition::SkillCondition::CanSummonSiegeGolem => {
+            can_summon_siege_golem(world, caster)
         }
+        skill::condition::SkillCondition::BuildCamp => headquarters_may_be_built(world, caster),
         // ---- the narrow ones (PLAN_G34: the off-chronicle tail) -----------
         skill::condition::SkillCondition::Constant { passes } => ok(*passes),
         skill::condition::SkillCondition::CasterIsPlayer => ok(is_player(world, caster)),
@@ -520,10 +520,12 @@ fn eval(
             })
         }
         // `OpElementSeedSkillCondition`: a player only.
-        skill::condition::SkillCondition::ElementSeed { element, amount } => ok(is_player(
-            world, caster,
-        ) && crate::game_loop::skills::effects::ct0::element_seed_count(world, caster, *element)
-            >= *amount),
+        skill::condition::SkillCondition::ElementSeed { element, amount } => {
+            ok(is_player(world, caster)
+                && crate::game_loop::skills::effects::ct0::element_seed_count(
+                    world, caster, *element,
+                ) >= *amount)
+        }
         // `OpInZoneListSkillCondition`: the first listed zone the caster is in
         // answers `isWithin`; none of them answers its opposite. An unknown
         // id is skipped, like Java's `zone != null`.
@@ -975,63 +977,16 @@ fn can_summon(world: &World, caster: i32) -> bool {
     })
 }
 
-/// `CanSummonSiegeGolemSkillCondition` / `BuildCampSkillCondition` — the same
-/// gate twice in Java: alive, uncursed, in a clan, standing in a residence
-/// whose siege is in progress, and on the attacker side of it.
-fn siege_deployable(world: &World, caster: i32) -> bool {
-    let Some(p) = helpers::player(world, caster) else {
-        return false;
-    };
-    if helpers::is_dead(world, caster) || p.cursed_weapon_equipped_id != 0 || p.clan_id == 0 {
-        return false;
+fn headquarters_may_be_built(world: &World, caster: i32) -> Result<(), Refusal> {
+    let is_able = helpers::player(world, caster).is_some_and(|p| p.cursed_weapon_equipped_id == 0)
+        && !helpers::is_dead(world, caster);
+    if !is_able {
+        return Err(Refusal(None));
     }
-    // Java asks `CastleManager.getCastle(player)` / `FortManager.getFort`
-    // for the residence the caster stands in, then requires that residence's
-    // siege to be running with the caster's clan on the **attacker** side.
-    // Here the standing-in-a-residence half is the `SiegeZone` the caster is
-    // inside, which carries the `castle_id` the siege is keyed by. Forts have
-    // no port, so only the castle leg exists.
-    let Some(pos) = maybe_position(world, caster) else {
-        return false;
-    };
-    world
-        .data
-        .zone_data
-        .zones_at(pos.x, pos.y, pos.z)
-        .filter(|z| z.kind == ZoneKind::Siege)
-        .any(|z| {
-            world.sieges.get(&z.castle_id).is_some_and(|s| {
-                s.in_progress
-                    && s.clans.iter().any(|c| {
-                        c.clan_id == p.clan_id
-                            && c.kind == crate::model::siege::SiegeClanType::Attacker
-                    })
-            })
-        })
+    crate::game_loop::siege::headquarters_field(world, caster)
+        .map(|_| ())
+        .map_err(|message_id| Refusal(message_id.map(RefusalLine::Sm)))
 }
-
-/// `BuildCampSkillCondition` away from every castle: the siegable hall within
-/// 10 000 of the caster must be under siege with the caster's clan attacking.
-fn hall_camp_deployable(world: &World, caster: i32) -> bool {
-    let Some(p) = helpers::player(world, caster) else {
-        return false;
-    };
-    if helpers::is_dead(world, caster) || p.cursed_weapon_equipped_id != 0 || p.clan_id == 0 {
-        return false;
-    }
-    let Some(pos) = maybe_position(world, caster) else {
-        return false;
-    };
-    if world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z).is_some() {
-        return false;
-    }
-    crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, HALL_RANGE)
-        .and_then(|hall_id| world.hall_sieges.get(&hall_id))
-        .is_some_and(|s| s.is_in_siege() && s.is_attacker(p.clan_id))
-}
-
-/// CT_0 `CHSiegeManager.getNearbyClanHall(creature)`'s range.
-const HALL_RANGE: f64 = 10_000.0;
 
 /// CT_0 `CanSummonSiegeGolemSkillCondition`: an attacker of the castle whose
 /// siege runs where the caster stands, outside the castle walls, and not a
@@ -1041,7 +996,8 @@ fn can_summon_siege_golem(world: &World, caster: i32) -> Result<(), Refusal> {
     let Some(p) = helpers::player(world, caster) else {
         return refuse(None);
     };
-    let fit = !helpers::is_dead(world, caster) && p.cursed_weapon_equipped_id == 0 && p.clan_id != 0;
+    let fit =
+        !helpers::is_dead(world, caster) && p.cursed_weapon_equipped_id == 0 && p.clan_id != 0;
     let Some(pos) = maybe_position(world, caster) else {
         return refuse(None);
     };
@@ -1053,9 +1009,9 @@ fn can_summon_siege_golem(world: &World, caster: i32) -> Result<(), Refusal> {
         return refuse(Some(sm_ids::INVALID_TARGET));
     }
     let is_attacker = siege.is_some_and(|s| {
-        s.clans
-            .iter()
-            .any(|c| c.clan_id == p.clan_id && c.kind == crate::model::siege::SiegeClanType::Attacker)
+        s.clans.iter().any(|c| {
+            c.clan_id == p.clan_id && c.kind == crate::model::siege::SiegeClanType::Attacker
+        })
     });
     if p.clan_id != 0 && !is_attacker {
         return refuse(Some(sm_ids::INVALID_TARGET));

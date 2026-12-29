@@ -69,34 +69,15 @@ pub struct Castle {
     /// true — an operator flips the DB column (or `ShowCrestWithoutQuest` in
     /// `NPC.ini`) to turn the display on.
     pub show_npc_crest: bool,
-    /// Java `Castle._ticketBuyCount` (`castle.ticketBuyCount`): how many
-    /// mercenary tickets the owner has placed; reset to 0 when the castle
-    /// changes hands at a siege end. (The mercenary-placement system itself is
-    /// a later milestone, so nothing increments it yet.)
-    pub ticket_buy_count: i32,
     /// Java `Castle._isFirstMidVictory` — set when an attacker first engraves
     /// the castle mid-siege (`Siege.midVictory`), cleared at `endSiege`. It is
     /// the *only* thing that lets two attacker clans fight each other, and it
     /// makes every side a "siege friend" while still false.
     ///
-    /// Runtime-only (Java never persists it). **Nothing sets it true yet**: the
-    /// engrave skill (`Siege.midVictory`) is unported, so the port behaves as a
-    /// siege where no one has engraved — which is Java's own behaviour up to
-    /// that moment, not a divergence.
+    /// Runtime-only (Java never persists it).
     pub first_mid_victory: bool,
-    /// Java `Castle._isTimeRegistrationOver` (`castle.regTimeOver`): while this
-    /// is `false` the owner may pick the siege hour (`RequestSetCastleSiegeTime`);
-    /// it defaults `true`, so the feature is dormant until an operator opens the
-    /// window. Picking an hour closes it again.
-    pub time_registration_over: bool,
-    /// Java `Castle._siegeTimeRegistrationEndDate` (`castle.regTimeEnd`): the
-    /// deadline for the owner to pick the siege hour, stamped `now + 1 day` when
-    /// the previous siege ended. Only consulted while `time_registration_over`
-    /// is false — that flag is the gate, this is the countdown behind it.
-    pub siege_time_registration_end: i64,
-    /// Java `Castle._siegeDate` (`castle.siegeDate`): the owner-chosen siege
-    /// time (epoch-millis), 0 when none has been set — then the fixed
-    /// `SiegeSchedule.xml` slot is used.
+    /// `castle.siegeDate`: when the next siege starts, in milliseconds since 1970
+    /// UTC. 0 when there is no date. While a siege runs, this is its start.
     pub siege_date: i64,
     /// Java `Castle._treasury` (`castle.treasury`): the castle vault, in adena.
     /// Fed by the tax on purchases made inside the castle's tax zone, by manor

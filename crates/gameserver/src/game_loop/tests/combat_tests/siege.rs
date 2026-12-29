@@ -35,8 +35,7 @@ fn siege_zone_makes_participants_attackable_only_during_siege() {
     );
 }
 
-/// Starting a siege evicts everyone in the battlefield except the owning clan
-/// to their nearest town (Java teleportPlayer(NotOwner, TOWN)).
+/// Everyone who does not defend the castle has to leave it when the siege starts.
 #[test]
 fn siege_start_evicts_non_owners_to_town() {
     use model::clan::{Clan, ClanMember};
@@ -44,6 +43,8 @@ fn siege_start_evicts_non_owners_to_town() {
     let (mut world, ..) = test_world();
     world.data.map_region = crate::data::MapRegionData::load_from(ROOT);
     insert_siege_zone(&mut world, 3, 0, 1000, 0, 1000);
+    let castle_walls = crate::data::zone_data::ZoneKind::Castle;
+    insert_castle_zone(&mut world, castle_walls, 3, (0, 1000), (0, 1000));
     world.castles = vec![castle_row(3, "Giran")];
     world.sieges.insert(3, siege_with_an_attacker(3));
     // Owner clan 500 holds castle 3.
@@ -115,9 +116,8 @@ fn siege_spawns_and_despawns_the_stationed_guards() {
         .npc_data
         .insert_for_test(crate::data::npc_data::default_template(35085));
     world.sieges.insert(3, siege_with_an_attacker(3));
-    world.siege_guards.insert(
-        3,
-        vec![
+    let guards = crate::data::castle_garrisons::Garrison {
+        without_owner: vec![
             SiegeSpawn {
                 npc_id: 35085,
                 x: 100,
@@ -133,7 +133,9 @@ fn siege_spawns_and_despawns_the_stationed_guards() {
                 heading: 0,
             },
         ],
-    );
+        with_owner: Vec::new(),
+    };
+    world.data.garrisons.insert(3, guards);
 
     // start_siege → both guards spawn as live NPCs, tracked on the siege.
     crate::game_loop::siege::start_siege(&mut world, 3);

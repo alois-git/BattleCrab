@@ -136,7 +136,6 @@ fn recv(rx: &std::sync::mpsc::Receiver<gameserver::events::GameEvent>) -> DbEven
             | DbEvent::HallSiegesLoaded { .. }
             | DbEvent::ClanHallBiddersLoaded { .. }
             | DbEvent::ResidenceFunctionsLoaded { .. }
-            | DbEvent::SiegeGuardsLoaded { .. }
             | DbEvent::MercenariesLoaded { .. }
             | DbEvent::BuyListStockLoaded { .. }
             | DbEvent::OlympiadLoaded { .. }
@@ -589,7 +588,10 @@ async fn shortcuts_and_macros_persist() {
                 "skill preserved"
             );
             assert_eq!(c.pccafe_points, 4200, "pccafe points persisted");
-            assert!(c.in_seven_signs_dungeon, "the Seven Signs dungeon flag persisted");
+            assert!(
+                c.in_seven_signs_dungeon,
+                "the Seven Signs dungeon flag persisted"
+            );
         }
         _ => panic!("expected CharactersLoaded"),
     }
@@ -1865,6 +1867,10 @@ async fn the_seven_signs_save_never_recreates_a_deleted_row() {
     let db = commons::db::connect(&url, 1).await.unwrap();
     let rows = seven_signs::Entity::find().all(&db).await.unwrap();
     db.close().await.unwrap();
-    assert_eq!(rows, vec![row(1, 50)], "the live row is updated, no row for 2");
+    assert_eq!(
+        rows,
+        vec![row(1, 50)],
+        "the live row is updated, no row for 2"
+    );
     test_db.remove().await;
 }

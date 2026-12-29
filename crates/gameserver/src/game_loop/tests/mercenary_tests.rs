@@ -1,14 +1,10 @@
-//! Mercenary posting (`handlers/itemhandlers/MercTicket` +
-//! `SiegeGuardManager`'s hired half).
-//!
-//! The 499 posting tickets across the nine castles were inert: `MercTicket` was
-//! not in `ItemHandler`'s name match, so a ticket used on your own castle
-//! grounds was consumed as a no-op and no defender ever appeared.
+//! Castle owners post mercenaries with tickets, and the mercenaries fight in the
+//! next siege.
 
 use super::*;
 use crate::game_loop::character::inventory;
 
-use crate::data::castle_siege_guards::SiegeGuardHolder;
+use crate::data::mercenary_tickets::{MercenaryTicket, MercenaryTickets, StrifeOwner};
 use crate::data::zone_data::{Zone, ZoneKind};
 use crate::game_loop::siege::{handle_mercenary_confirm, use_mercenary_ticket};
 use crate::model::Player;
@@ -18,9 +14,12 @@ const CASTLE: i32 = 3;
 const LORD: i32 = 9601;
 const CID: u32 = 1;
 const CLAN: i32 = 77;
-/// Gludio's "Greater Mercenary Posting Ticket (Sword/Stationary)" pair.
-const TICKET: i32 = 6038;
+/// A stationary sword mercenary of Giran.
+const TICKET: i32 = 6064;
 const GUARD_NPC: i32 = 35030;
+const TELEPORTER_TICKET: i32 = 3996;
+const DAWN_TICKET: i32 = 6135;
+const DUSK_TICKET: i32 = 6195;
 
 fn siege_zone(castle_id: i32) -> Zone {
     Zone {
@@ -48,23 +47,21 @@ fn siege_zone(castle_id: i32) -> Zone {
     }
 }
 
-/// A castle owned by `CLAN`, its siege zone, one guard row, and a lord standing
-/// inside with a ticket and the `CS_MERCENARIES` privilege.
-fn merc_world(max_npc_amount: i32) -> (World, UnboundedReceiver<bytes::Bytes>) {
+/// The lord stands in the siege zone of the castle with some tickets.
+fn merc_world(max_posted: i32) -> (World, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, ..) = test_world();
     world.data.item_data = dist::items_owned();
     world.id_pool = 0x4600_0000..0x4600_0200;
     world.data.zone_data.insert(siege_zone(CASTLE));
-    world
-        .data
-        .castle_siege_guards
-        .insert_holder_for_test(SiegeGuardHolder {
-            castle_id: CASTLE,
-            item_id: TICKET,
-            npc_id: GUARD_NPC,
-            max_npc_amount,
-            stationary: true,
-        });
+    world.data.mercenary_tickets = MercenaryTickets::load_from(crate::data::DIST_GAME);
+    world.data.mercenary_tickets.insert(MercenaryTicket {
+        castle_id: CASTLE,
+        item_id: TICKET,
+        npc_id: GUARD_NPC,
+        max_posted,
+        spacing: 50,
+        strife_owner: StrifeOwner::NoneOrDawn,
+    });
     world.castles = vec![castle_row(CASTLE, "Giran")];
     // Ownership lives on the clan (`Clan.castle_id`), which is what the
     // handler's `owns` check reads.
@@ -111,9 +108,29 @@ fn ticket_oid(world: &World) -> i32 {
 }
 
 fn place(world: &mut World) {
-    let obj = ticket_oid(world);
-    use_mercenary_ticket(world, CID, LORD, obj, TICKET);
+    place_ticket(world, TICKET);
+}
+
+fn place_ticket(world: &mut World, item_id: i32) {
+    let obj = item_oid(world, LORD, item_id);
+    use_mercenary_ticket(world, CID, LORD, obj, item_id);
     handle_mercenary_confirm(world, LORD, true);
+}
+
+fn move_lord_to_x(world: &mut World, x: i32) {
+    world
+        .objects
+        .get_component_mut::<Position>(&LORD)
+        .unwrap()
+        .x = x;
+}
+
+fn postings(world: &World) -> usize {
+    world.mercenaries.get(&CASTLE).map_or(0, Vec::len)
+}
+
+fn give(world: &mut World, item_id: i32) {
+    inventory::add_inventory_item(world, LORD, item_id, 1).unwrap();
 }
 
 /// **The posting loop.** Using a ticket asks for confirmation; answering yes
@@ -142,7 +159,10 @@ fn a_confirmed_ticket_posts_a_mercenary() {
 
     let posted = world.mercenaries.get(&CASTLE).expect("posted");
     assert_eq!(posted.len(), 1);
-    assert_eq!(posted[0].npc_id, GUARD_NPC, "the guard the ticket names");
+    assert_eq!(
+        posted[0].spot.npc_id, GUARD_NPC,
+        "the guard the ticket names"
+    );
     assert_ne!(posted[0].ticket_oid, 0, "the ticket marks the spot");
     assert_eq!(
         world
@@ -177,27 +197,31 @@ fn a_declined_ticket_is_kept() {
     );
 }
 
-/// `isTooCloseToAnotherTicket` — 25 units. Two postings cannot share a spot.
+/// A ticket keeps the next one 50 units away, that of a caster or teleporter 100.
 #[test]
-fn mercenaries_cannot_be_posted_on_top_of_each_other() {
-    let (mut world, _rx) = merc_world(5);
+fn mercenaries_need_space_around_them() {
+    let (mut world, mut rx) = merc_world(5);
     place(&mut world);
-    assert_eq!(world.mercenaries[&CASTLE].len(), 1);
+    move_lord_to_x(&mut world, 49);
+    drain(&mut rx);
+    place(&mut world);
+    assert_eq!(postings(&world), 1);
+    assert!(has_system_message(
+        &drain(&mut rx),
+        server_packets::sm_ids::POSITIONING_CANNOT_BE_DONE_HERE_BECAUSE_THE_DISTANCE_BETWEEN_MERCENARIES_IS_TOO_SHORT
+    ));
 
-    // Same position → refused.
-    place(&mut world);
-    assert_eq!(
-        world.mercenaries[&CASTLE].len(),
-        1,
-        "the second posting is too close"
-    );
+    move_lord_to_x(&mut world, 50);
+    give(&mut world, TELEPORTER_TICKET);
+    place_ticket(&mut world, TELEPORTER_TICKET);
+    assert_eq!(postings(&world), 2);
 
-    // 30 units away → accepted.
-    if let Some(p) = world.objects.get_component_mut::<Position>(&LORD) {
-        p.x = 30;
-    }
+    move_lord_to_x(&mut world, 149);
     place(&mut world);
-    assert_eq!(world.mercenaries[&CASTLE].len(), 2, "far enough apart");
+    assert_eq!(postings(&world), 2);
+    move_lord_to_x(&mut world, 150);
+    place(&mut world);
+    assert_eq!(postings(&world), 3);
 }
 
 /// `isAtNpcLimit` — the `<guard>` row's `npcMaxAmount` caps how many of that
@@ -241,17 +265,105 @@ fn an_outsider_cannot_post_mercenaries() {
     assert!(world.mercenaries.get(&CASTLE).is_none_or(|v| v.is_empty()));
 }
 
-/// `castle.getSiege().isInProgress()` — postings are a between-sieges activity.
 #[test]
 fn mercenaries_cannot_be_posted_once_the_siege_starts() {
-    let (mut world, _rx) = merc_world(5);
+    let (mut world, mut rx) = merc_world(5);
+    let obj = ticket_oid(&world);
+    use_mercenary_ticket(&mut world, CID, LORD, obj, TICKET);
     let mut siege = model::siege::Siege::new(CASTLE);
     siege.in_progress = true;
     world.sieges.insert(CASTLE, siege);
+    drain(&mut rx);
+
+    handle_mercenary_confirm(&mut world, LORD, true);
+    assert_eq!(
+        postings(&world),
+        0,
+        "asked before the siege, answered during it"
+    );
+    assert!(has_system_message(
+        &drain(&mut rx),
+        server_packets::sm_ids::YOU_CANNOT_POSITION_MERCENARIES_DURING_A_SIEGE
+    ));
 
     place(&mut world);
+    assert_eq!(postings(&world), 0);
+}
 
-    assert!(world.mercenaries.get(&CASTLE).is_none_or(|v| v.is_empty()));
+fn add_guard_template(world: &mut World) {
+    let mut t = crate::data::npc_data::default_template(GUARD_NPC);
+    t.type_name = "Defender".into();
+    t.level = 60;
+    t.base_hp_max = 3000.0;
+    world.data.npc_data.insert_for_test(t);
+}
+
+/// The tickets are used up when the siege starts. The next siege needs new ones.
+#[test]
+fn mercenaries_fight_in_one_siege_only() {
+    let (mut world, _rx) = merc_world(5);
+    add_guard_template(&mut world);
+    world.sieges.insert(CASTLE, siege_with_an_attacker(CASTLE));
+    place(&mut world);
+    let ticket_oid = world.mercenaries[&CASTLE][0].ticket_oid;
+
+    crate::game_loop::siege::start_siege(&mut world, CASTLE);
+    assert_eq!(npc_count(&mut world, GUARD_NPC), 1);
+    assert_eq!(postings(&world), 0);
+    assert!(
+        !world
+            .objects
+            .has_component::<model::components::commerce::GroundItem>(&ticket_oid),
+        "the ticket is gone from the ground"
+    );
+
+    crate::game_loop::siege::end_siege(&mut world, CASTLE);
+    assert_eq!(npc_count(&mut world, GUARD_NPC), 0);
+    world.sieges.insert(CASTLE, siege_with_an_attacker(CASTLE));
+    crate::game_loop::siege::start_siege(&mut world, CASTLE);
+    assert_eq!(npc_count(&mut world, GUARD_NPC), 0);
+}
+
+/// Who picks a ticket up has the ticket again, so the mercenary must not come.
+#[test]
+fn picking_the_ticket_up_cancels_the_mercenary() {
+    let (mut world, _rx) = merc_world(5);
+    place(&mut world);
+    let ticket_oid = world.mercenaries[&CASTLE][0].ticket_oid;
+
+    crate::game_loop::items::ground_items::pickup_ground_item(&mut world, CID, LORD, ticket_oid);
+
+    assert_eq!(postings(&world), 0);
+    assert_eq!(
+        world
+            .objects
+            .get_component::<Inventory>(&LORD)
+            .unwrap()
+            .count_of(TICKET),
+        5
+    );
+}
+
+#[test]
+fn tickets_lie_on_the_ground_again_after_a_restart() {
+    let (mut world, _rx) = merc_world(5);
+    let spot = model::siege::SiegeSpawn {
+        npc_id: GUARD_NPC,
+        x: 10,
+        y: 20,
+        z: 30,
+        heading: 40,
+    };
+
+    crate::game_loop::siege::restore_mercenary_postings(&mut world, vec![(CASTLE, spot)]);
+
+    let posted = world.mercenaries[&CASTLE][0];
+    assert_eq!((posted.item_id, posted.spot), (TICKET, spot));
+    let ground = world
+        .objects
+        .get_component::<model::components::commerce::GroundItem>(&posted.ticket_oid)
+        .expect("the ticket is on the ground");
+    assert_eq!(ground.item_id, TICKET);
 }
 
 /// **The payoff.** A posting is only a row and a ticket on the ground until the
@@ -266,9 +378,7 @@ fn posted_mercenaries_spawn_when_the_siege_starts() {
     t.level = 60;
     t.base_hp_max = 3000.0;
     world.data.npc_data.insert_for_test(t);
-    world
-        .sieges
-        .insert(CASTLE, siege_with_an_attacker(CASTLE));
+    world.sieges.insert(CASTLE, siege_with_an_attacker(CASTLE));
     place(&mut world);
     let spot = *world.objects.get_component::<Position>(&LORD).unwrap();
 
@@ -344,26 +454,34 @@ fn mercenaries_wait_for_the_seal_validation() {
     assert!(!asked_to_confirm(&mut world));
     assert!(has_system_message(
         &drain(&mut rx),
-        crate::network::server_packets::sm_ids::THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE
+        crate::network::server_packets::sm_ids::A_MERCENARY_CAN_BE_ASSIGNED_TO_A_POSITION_FROM_THE_BEGINNING_OF_THE_SEAL_VALIDATION_PERIOD_UNTIL_THE_TIME_WHEN_A_SIEGE_STARTS
     ));
 }
 
-/// Under Dusk's Seal of Strife only the rookie tickets post; with no owner,
-/// the elite tickets of Dawn do not.
 #[test]
 fn the_seal_of_strife_chooses_the_mercenaries() {
-    use crate::game_loop::seven_signs::castles::{is_dawn_posting_ticket, is_rookie_posting_ticket};
     use crate::model::seven_signs::{Cabal, Seal};
-    assert!(is_rookie_posting_ticket(6175) && !is_rookie_posting_ticket(TICKET));
-    assert!(is_dawn_posting_ticket(6115) && !is_dawn_posting_ticket(TICKET));
-
-    let (mut world, _rx) = merc_world(2);
-    world.seven_signs.seal_owners[Seal::Strife.index()] = Cabal::Dusk;
-    let obj = ticket_oid(&world);
-    use_mercenary_ticket(&mut world, CID, LORD, obj, TICKET);
-    assert!(!asked_to_confirm(&mut world), "an ordinary ticket under Dusk");
-
-    world.seven_signs.seal_owners[Seal::Strife.index()] = Cabal::Dawn;
-    use_mercenary_ticket(&mut world, CID, LORD, obj, TICKET);
-    assert!(asked_to_confirm(&mut world), "anything under Dawn");
+    let (mut world, mut rx) = merc_world(2);
+    for item_id in [TELEPORTER_TICKET, DAWN_TICKET, DUSK_TICKET] {
+        give(&mut world, item_id);
+    }
+    let mut accepted = |strife_owner: Cabal| {
+        world.seven_signs.seal_owners[Seal::Strife.index()] = strife_owner;
+        [TICKET, TELEPORTER_TICKET, DAWN_TICKET, DUSK_TICKET].map(|item_id| {
+            drain(&mut rx);
+            let obj = item_oid(&world, LORD, item_id);
+            use_mercenary_ticket(&mut world, CID, LORD, obj, item_id);
+            let asked = asked_to_confirm(&mut world);
+            handle_mercenary_confirm(&mut world, LORD, false);
+            let refused = has_system_message(
+                &drain(&mut rx),
+                server_packets::sm_ids::THIS_MERCENARY_CANNOT_BE_ASSIGNED_TO_A_POSITION_BY_USING_THE_SEAL_OF_STRIFE,
+            );
+            assert_ne!(asked, refused);
+            asked
+        })
+    };
+    assert_eq!(accepted(Cabal::None), [true, true, false, false]);
+    assert_eq!(accepted(Cabal::Dawn), [true, true, true, false]);
+    assert_eq!(accepted(Cabal::Dusk), [false, true, false, true]);
 }

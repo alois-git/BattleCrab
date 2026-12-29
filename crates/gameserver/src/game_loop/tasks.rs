@@ -190,7 +190,9 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 cow_oid,
                 feeder_oid,
             } => {
-                crate::scripts::feedable_beasts::handle_mad_cow_polymorph(world, cow_oid, feeder_oid);
+                crate::scripts::feedable_beasts::handle_mad_cow_polymorph(
+                    world, cow_oid, feeder_oid,
+                );
             }
             ScheduledTask::SprigantTrap { npc_oid } => {
                 crate::scripts::primeval_isle::handle_sprigant_trap(world, npc_oid);
@@ -254,7 +256,9 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::FishingChampionshipFinish { seq } => {
                 fishing::championship::handle_finish(world, seq)
             }
-            ScheduledTask::RaidPointsReset => crate::game_loop::npc::raid_points::handle_reset(world),
+            ScheduledTask::RaidPointsReset => {
+                crate::game_loop::npc::raid_points::handle_reset(world)
+            }
             ScheduledTask::CubicTimer {
                 owner_oid,
                 cubic_oid,
@@ -396,14 +400,21 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::DailyReset => {
                 daily_tasks::handle_daily_reset(world);
             }
-            ScheduledTask::CastleTaxChange => {
-                daily_tasks::handle_castle_tax_change(world);
+            ScheduledTask::CastleTaxDay => {
+                daily_tasks::handle_castle_tax_day(world);
             }
             ScheduledTask::SiegeEnd {
                 castle_id,
                 timer_seq,
             } => {
                 siege::handle_scheduled_siege_end(world, castle_id, timer_seq);
+            }
+            ScheduledTask::SiegeTimeLeft {
+                castle_id,
+                seconds_left,
+                timer_seq,
+            } => {
+                siege::handle_time_left(world, castle_id, seconds_left, timer_seq);
             }
             ScheduledTask::SiegeSave {
                 castle_id,
@@ -449,20 +460,33 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::SevenSignsPeriodChange => {
                 crate::game_loop::seven_signs::handle_period_change(world)
             }
-            ScheduledTask::SevenSignsStatusSave => crate::game_loop::seven_signs::handle_status_save(world),
+            ScheduledTask::SevenSignsStatusSave => {
+                crate::game_loop::seven_signs::handle_status_save(world)
+            }
             ScheduledTask::AutoSpawn { group, generation } => {
                 crate::game_loop::auto_spawn::handle_spawn(world, group, generation)
             }
-            ScheduledTask::AutoDespawn { group } => crate::game_loop::auto_spawn::despawn(world, group),
+            ScheduledTask::AutoDespawn { group } => {
+                crate::game_loop::auto_spawn::despawn(world, group)
+            }
             ScheduledTask::FestivalUpdate => {
                 crate::game_loop::seven_signs::festival::handle_scheduled_update(world)
             }
-            ScheduledTask::RiftTimer { party_id, timer, generation } => {
-                crate::game_loop::seven_signs::rift::handle_timer(world, party_id, timer, generation)
-            }
-            ScheduledTask::RiftRespawn { area, room, spot, generation } => {
-                crate::game_loop::seven_signs::rift::handle_respawn(world, area, room, spot, generation)
-            }
+            ScheduledTask::RiftTimer {
+                party_id,
+                timer,
+                generation,
+            } => crate::game_loop::seven_signs::rift::handle_timer(
+                world, party_id, timer, generation,
+            ),
+            ScheduledTask::RiftRespawn {
+                area,
+                room,
+                spot,
+                generation,
+            } => crate::game_loop::seven_signs::rift::handle_respawn(
+                world, area, room, spot, generation,
+            ),
             ScheduledTask::HallSiege {
                 hall_id,
                 step,
@@ -472,7 +496,9 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 hall_id,
                 index,
                 generation,
-            } => crate::game_loop::hall_siege::handle_guard_respawn(world, hall_id, index, generation),
+            } => crate::game_loop::hall_siege::handle_guard_respawn(
+                world, hall_id, index, generation,
+            ),
             ScheduledTask::HallSiegeBossRespawn { hall_id } => {
                 crate::game_loop::hall_siege::halls::handle_boss_respawn(world, hall_id)
             }

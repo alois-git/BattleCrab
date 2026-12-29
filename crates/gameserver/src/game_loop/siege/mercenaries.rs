@@ -1,45 +1,27 @@
-//! Mercenary posting — `handlers/itemhandlers/MercTicket` plus the half of
-//! `instancemanager/SiegeGuardManager` that deals with **hired** guards.
-//!
-//! Between sieges the castle's owning clan buys posting tickets from the
-//! Mercenary Manager and uses them where it wants a defender to stand. Each use
-//! writes a `castle_siege_guards` row with `isHired = 1`, drops the ticket on
-//! the ground to mark the spot, and the mercenary itself only appears when the
-//! siege starts — beside the stationed garrison, which is the same table's
-//! `isHired = 0` rows and was already ported.
-//!
-//! **The dropped ticket is the record, in Java and here.** `SiegeGuardManager`
-//! keeps the `Item` objects in `_droppedTickets` and reads them back for the
-//! spacing rule and the per-guard cap; this port keeps
-//! [`Mercenary`](Mercenary) rows in `World::mercenaries`
-//! and drops the ticket alongside, because the ground item is player-visible
-//! and `ItemAction`'s pickup refusal already expects to find one there.
-//!
-//! SKIP(census): Java's `spawnMercenary` calls `scheduleDespawn(3000)` on the
-//! guard it spawns from `addTicket` — a 3-second preview of the mercenary at
-//! the moment of posting. The siege-start spawn is the real one and is
-//! unaffected.
+//! The mercenaries of a castle. Between sieges the owner's clan buys tickets and
+//! puts them on the ground where it wants a defender to stand. The mercenary
+//! takes the ticket's place when the siege starts, so every siege needs new
+//! tickets.
 
+use crate::data::mercenary_tickets::MercenaryTicket;
 use crate::db::DbCommand;
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::{send_sm_and_action_failed, send_to_client};
+use crate::game_loop::items::ground_items::{self, DropSource};
+use crate::game_loop::seven_signs::castles::refusal_of_mercenary_ticket;
 use crate::game_loop::space::position;
 use crate::model::Player;
-use crate::model::siege::Mercenary;
+use crate::model::siege::{Mercenary, SiegeSpawn};
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
-
-/// Java `SiegeGuardManager.isTooCloseToAnotherTicket`: 25 units.
-const TICKET_SPACING: f64 = 25.0;
 
 /// `ConfirmDlg.addTime(15000)` — the prompt auto-declines after 15 s.
 const CONFIRM_TIMEOUT_MS: i32 = 15_000;
 
-/// `MercTicket.useItem` — the guards, then the confirmation prompt.
-///
-/// Returns whether the ticket was claimed; the item is **not** consumed here.
-/// Java destroys it only once the player answers yes, which is why a declined
-/// prompt leaves the ticket in the bag.
+/// The mercenary appears a little above its ticket.
+const SPAWN_HEIGHT: i32 = 20;
+
+/// The player is asked to confirm. The ticket is used up only after a yes.
 pub(crate) fn use_ticket(
     world: &mut World,
     client_id: u32,
@@ -47,86 +29,15 @@ pub(crate) fn use_ticket(
     item_object_id: i32,
     item_id: i32,
 ) {
-    let Some(pos) = position::maybe_position(world, object_id) else {
-        return;
+    let ticket = match postable_ticket(world, object_id, item_id) {
+        Ok(ticket) => ticket,
+        Err(message_id) => {
+            send_sm_and_action_failed(world, client_id, message_id, &[]);
+            return;
+        }
     };
-    // `CastleManager.getCastle(player)` — which castle's grounds is this?
-    let castle_id = world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z);
-    let clan_id = world
-        .objects
-        .get_component::<Player>(&object_id)
-        .map(|p| p.clan_id)
-        .unwrap_or(0);
-    let owns = castle_id.is_some_and(|id| {
-        clan_id != 0 && world.clans.get(&clan_id).is_some_and(|c| c.castle_id == id)
-    });
-    if !owns
-        || !crate::game_loop::clans::has_clan_privilege(
-            world,
-            object_id,
-            crate::model::clan::CS_MERCENARIES,
-        )
-    {
-        send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::YOU_DO_NOT_HAVE_THE_AUTHORITY_TO_POSITION_MERCENARIES,
-            &[],
-        );
-        return;
-    }
-    let castle_id = castle_id.unwrap_or(0);
 
-    // This ticket has to belong to *this* castle — a Gludio ticket posts
-    // nothing at Giran.
-    let Some(holder) = world
-        .data
-        .castle_siege_guards
-        .by_item(castle_id, item_id)
-        .copied()
-    else {
-        send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::MERCENARIES_CANNOT_BE_POSITIONED_HERE,
-            &[],
-        );
-        return;
-    };
-    if world.sieges.get(&castle_id).is_some_and(|s| s.in_progress) {
-        send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE,
-            &[],
-        );
-        return;
-    }
-    if crate::game_loop::seven_signs::castles::refuses_mercenary_ticket(world, client_id, item_id) {
-        return;
-    }
-    if too_close_to_another_ticket(world, pos.x, pos.y, pos.z) {
-        send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::POSITIONING_CANNOT_BE_DONE_HERE_BECAUSE_THE_DISTANCE_BETWEEN_MERCENARIES_IS_TOO_SHORT,
-            &[],
-        );
-        return;
-    }
-    if at_npc_limit(world, castle_id, item_id, holder.max_npc_amount) {
-        send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE,
-            &[],
-        );
-        return;
-    }
-
-    // `player.addAction(PlayerAction.MERCENARY_CONFIRM)` + the prompt. The
-    // pending item rides on the player, so a second ticket used before the
-    // first is answered replaces it — as Java's per-player map does.
+    // A second ticket used before the first is answered replaces it.
     if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
         p.pending_mercenary_ticket = Some(item_object_id);
     }
@@ -135,7 +46,7 @@ pub(crate) fn use_ticket(
         client_id,
         server_packets::confirm_dlg_with(
             sm_ids::PLACE_S1_IN_THE_CURRENT_LOCATION_AND_DIRECTION_DO_YOU_WISH_TO_CONTINUE as i32,
-            &[SmParam::NpcName(holder.npc_id)],
+            &[SmParam::NpcName(ticket.npc_id)],
             CONFIRM_TIMEOUT_MS,
             0,
         ),
@@ -157,42 +68,42 @@ pub(crate) fn handle_confirm(world: &mut World, object_id: i32, accepted: bool) 
     if !accepted {
         return true;
     }
-    let Some(pos) = position::maybe_position(world, object_id) else {
-        return true;
-    };
-    // Java re-checks the spacing on the *answer* as well as the use: 15 s is
-    // long enough for someone else to have posted next to you.
-    if too_close_to_another_ticket(world, pos.x, pos.y, pos.z) {
-        if let Some(client_id) = crate::game_loop::helpers::client_for_player(world, object_id) {
-            send_sm_and_action_failed(
-                world,
-                client_id,
-                sm_ids::POSITIONING_CANNOT_BE_DONE_HERE_BECAUSE_THE_DISTANCE_BETWEEN_MERCENARIES_IS_TOO_SHORT,
-                &[],
-            );
-        }
-        return true;
-    }
     let Some(item_id) = inventory::item_id_of(world, object_id, item_object_id) else {
         return true;
     };
-    let Some(castle_id) = world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z) else {
+    // Much can change in the seconds before the answer: the siege may have
+    // started, or somebody else may have posted a mercenary here.
+    let ticket = match postable_ticket(world, object_id, item_id) {
+        Ok(ticket) => ticket,
+        Err(message_id) => {
+            if let Some(client_id) = crate::game_loop::helpers::client_for_player(world, object_id)
+            {
+                send_sm_and_action_failed(world, client_id, message_id, &[]);
+            }
+            return true;
+        }
+    };
+    let Some(pos) = position::maybe_position(world, object_id) else {
         return true;
     };
-    let Some(holder) = world
-        .data
-        .castle_siege_guards
-        .by_item(castle_id, item_id)
-        .copied()
-    else {
-        return true;
-    };
-    // `addTicket` re-checks the cap too, for the same reason.
-    if at_npc_limit(world, castle_id, item_id, holder.max_npc_amount) {
-        return true;
-    }
+    let castle_id = ticket.castle_id;
 
-    place(world, castle_id, &holder, pos.x, pos.y, pos.z, pos.heading);
+    let spot = SiegeSpawn {
+        npc_id: ticket.npc_id,
+        x: pos.x,
+        y: pos.y,
+        z: pos.z,
+        heading: pos.heading,
+    };
+    let _ = world.db.send(DbCommand::AddHiredSiegeGuard {
+        castle_id,
+        npc_id: spot.npc_id,
+        x: spot.x,
+        y: spot.y,
+        z: spot.z,
+        heading: spot.heading,
+    });
+    put_ticket_down(world, castle_id, item_id, spot);
 
     // `player.destroyItem("Consume", item.getObjectId(), 1, null, false)`.
     let changes = crate::game_loop::items::destroy_item_by_id(world, object_id, item_id, 1);
@@ -202,117 +113,173 @@ pub(crate) fn handle_confirm(world: &mut World, object_id: i32, accepted: bool) 
     true
 }
 
-/// `SiegeGuardManager.addTicket`'s tail: persist the row, drop the ticket that
-/// marks the spot, and remember the posting.
-fn place(
-    world: &mut World,
-    castle_id: i32,
-    holder: &crate::data::castle_siege_guards::SiegeGuardHolder,
-    x: i32,
-    y: i32,
-    z: i32,
-    heading: i32,
-) {
-    let _ = world.db.send(DbCommand::AddHiredSiegeGuard {
-        castle_id,
-        npc_id: holder.npc_id,
-        x,
-        y,
-        z,
-        heading,
-    });
-    // The ticket lies where the mercenary will stand. `DropSource::Player` with
-    // no dropper means no toss animation is owed to anyone in particular.
-    let ticket_oid = crate::game_loop::items::ground_items::spawn_ground_item(
+/// The ticket, if the player may post its mercenary where they stand. Otherwise
+/// the message that says why not.
+fn postable_ticket(world: &World, object_id: i32, item_id: i32) -> Result<MercenaryTicket, i16> {
+    let pos = position::maybe_position(world, object_id)
+        .ok_or(sm_ids::MERCENARIES_CANNOT_BE_POSITIONED_HERE)?;
+    let castle_id = world
+        .data
+        .zone_data
+        .siege_castle_at(pos.x, pos.y, pos.z)
+        .filter(|&castle_id| may_post_mercenaries(world, object_id, castle_id))
+        .ok_or(sm_ids::YOU_DO_NOT_HAVE_THE_AUTHORITY_TO_POSITION_MERCENARIES)?;
+    let ticket = *world
+        .data
+        .mercenary_tickets
+        .of_castle(castle_id, item_id)
+        .ok_or(sm_ids::MERCENARIES_CANNOT_BE_POSITIONED_HERE)?;
+    if world.sieges.get(&castle_id).is_some_and(|s| s.in_progress) {
+        return Err(sm_ids::YOU_CANNOT_POSITION_MERCENARIES_DURING_A_SIEGE);
+    }
+    if let Some(message_id) = refusal_of_mercenary_ticket(world, &ticket) {
+        return Err(message_id);
+    }
+    if has_all_posted(world, &ticket) {
+        return Err(sm_ids::THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
+    }
+    if too_close_to_another_ticket(world, pos.x, pos.y, pos.z) {
+        return Err(sm_ids::POSITIONING_CANNOT_BE_DONE_HERE_BECAUSE_THE_DISTANCE_BETWEEN_MERCENARIES_IS_TOO_SHORT);
+    }
+    Ok(ticket)
+}
+
+fn may_post_mercenaries(world: &World, object_id: i32, castle_id: i32) -> bool {
+    let clan_id = crate::game_loop::clans::clan_of_or_zero(world, object_id);
+    clan_id != 0
+        && super::owner_clan_id_opt(world, castle_id) == Some(clan_id)
+        && crate::game_loop::clans::has_clan_privilege(
+            world,
+            object_id,
+            crate::model::clan::CS_MERCENARIES,
+        )
+}
+
+/// The tickets of the saved postings lie on the ground again after a restart.
+pub(crate) fn restore_postings(world: &mut World, postings: Vec<(i32, SiegeSpawn)>) {
+    for (castle_id, spot) in postings {
+        let ticket = world
+            .data
+            .mercenary_tickets
+            .posting_npc(castle_id, spot.npc_id)
+            .copied();
+        match ticket {
+            Some(ticket) => put_ticket_down(world, castle_id, ticket.item_id, spot),
+            None => tracing::warn!(
+                "No ticket of castle {castle_id} posts the mercenary {}.",
+                spot.npc_id
+            ),
+        }
+    }
+}
+
+fn put_ticket_down(world: &mut World, castle_id: i32, item_id: i32, spot: SiegeSpawn) {
+    let ticket_oid = ground_items::spawn_ground_item(
         world,
-        holder.item_id,
+        item_id,
         1,
         0,
-        x,
-        y,
-        z,
+        spot.x,
+        spot.y,
+        spot.z,
         0,
-        crate::game_loop::items::ground_items::DropSource::Npc,
+        DropSource::PostedMercenary,
     );
     world
         .mercenaries
         .entry(castle_id)
         .or_default()
         .push(Mercenary {
-            item_id: holder.item_id,
-            npc_id: holder.npc_id,
-            x,
-            y,
-            z,
-            heading,
+            item_id,
+            spot,
             ticket_oid,
         });
 }
 
-/// Java `isTooCloseToAnotherTicket` — within 25 units of *any* posted ticket,
-/// on any castle. The check is deliberately global, as Java's is: the ticket
-/// set is not partitioned by castle.
 fn too_close_to_another_ticket(world: &World, x: i32, y: i32, z: i32) -> bool {
-    world.mercenaries.values().flatten().any(|m| {
-        let (dx, dy, dz) = ((m.x - x) as f64, (m.y - y) as f64, (m.z - z) as f64);
-        (dx * dx + dy * dy + dz * dz).sqrt() < TICKET_SPACING
+    world.mercenaries.values().flatten().any(|posted| {
+        let spacing = world.data.mercenary_tickets.spacing_of(posted.item_id);
+        let (dx, dy, dz) = (
+            f64::from(posted.spot.x - x),
+            f64::from(posted.spot.y - y),
+            f64::from(posted.spot.z - z),
+        );
+        (dx * dx + dy * dy + dz * dz).sqrt() < f64::from(spacing)
     })
 }
 
-/// Java `isAtNpcLimit` — how many of *this ticket* are already posted, against
-/// the `npcMaxAmount` its `<guard>` row declares.
-///
-/// Java counts across every castle (`_droppedTickets` is one flat set) and the
-/// count is per **item id**, not per npc id; both are reproduced, since ticket
-/// ids do not repeat between castles.
-fn at_npc_limit(world: &World, _castle_id: i32, item_id: i32, max: i32) -> bool {
-    let count = world
+fn has_all_posted(world: &World, ticket: &MercenaryTicket) -> bool {
+    let posted = world
+        .mercenaries
+        .get(&ticket.castle_id)
+        .into_iter()
+        .flatten()
+        .filter(|m| m.item_id == ticket.item_id)
+        .count();
+    posted >= ticket.max_posted as usize
+}
+
+/// Whoever picks the ticket up takes the mercenary back.
+pub(crate) fn cancel_posting(world: &mut World, ticket_oid: i32) {
+    for postings in world.mercenaries.values_mut() {
+        let Some(index) = postings.iter().position(|m| m.ticket_oid == ticket_oid) else {
+            continue;
+        };
+        let spot = postings.remove(index).spot;
+        let _ = world.db.send(DbCommand::RemoveHiredSiegeGuard {
+            npc_id: spot.npc_id,
+            x: spot.x,
+            y: spot.y,
+            z: spot.z,
+        });
+        return;
+    }
+}
+
+pub(crate) fn is_posted_ticket(world: &World, item_oid: i32) -> bool {
+    world
         .mercenaries
         .values()
         .flatten()
-        .filter(|m| m.item_id == item_id)
-        .count() as i32;
-    count >= max
+        .any(|m| m.ticket_oid == item_oid)
 }
 
-/// `SiegeGuardManager.spawnSiegeGuard`'s hired half: where the mercenaries
-/// appear beside the garrison.
-pub(super) fn hired_spawns(world: &World, castle_id: i32) -> Vec<crate::model::siege::SiegeSpawn> {
-    world
-        .mercenaries
-        .get(&castle_id)
-        .map(|list| {
-            list.iter()
-                .map(|m| crate::model::siege::SiegeSpawn {
-                    npc_id: m.npc_id,
-                    x: m.x,
-                    y: m.y,
-                    // `npc.spawnMe(x, y, z + 20)`.
-                    z: m.z + 20,
-                    heading: m.heading,
-                })
-                .collect()
+/// The siege starts: the tickets disappear and the mercenaries stand up. The
+/// siege remembers them, because they must survive a restart.
+pub(super) fn use_up_tickets(world: &mut World, castle_id: i32) {
+    let mercenaries = remove_tickets_from_ground(world, castle_id)
+        .into_iter()
+        .map(|posted| SiegeSpawn {
+            z: posted.spot.z + SPAWN_HEIGHT,
+            ..posted.spot
         })
-        .unwrap_or_default()
+        .collect();
+    if let Some(siege) = world.sieges.get_mut(&castle_id) {
+        siege.mercenaries = mercenaries;
+    }
 }
 
-/// `SiegeGuardManager.deleteTickets` + `removeSiegeGuards` — every posting for
-/// this castle is undone, which is what a change of ownership does.
-pub(crate) fn clear_castle(world: &mut World, castle_id: i32) {
-    let Some(list) = world.mercenaries.remove(&castle_id) else {
-        return;
-    };
-    if list.is_empty() {
-        return;
-    }
-    for m in &list {
-        if m.ticket_oid != 0
-            && let Some(region) = position::region_cell_of(world, m.ticket_oid)
-        {
-            crate::game_loop::items::ground_items::despawn_ground_item(world, m.ticket_oid, region);
-        }
-    }
+/// So that a posting is never lost in a crash, this comes after the siege has
+/// saved its mercenaries.
+pub(super) fn forget_used_tickets(world: &World, castle_id: i32) {
     let _ = world
         .db
         .send(DbCommand::ClearHiredSiegeGuards { castle_id });
+}
+
+/// The former owner's mercenaries do not work for the new one.
+pub(crate) fn clear_castle(world: &mut World, castle_id: i32) {
+    if !remove_tickets_from_ground(world, castle_id).is_empty() {
+        forget_used_tickets(world, castle_id);
+    }
+}
+
+fn remove_tickets_from_ground(world: &mut World, castle_id: i32) -> Vec<Mercenary> {
+    let postings = world.mercenaries.remove(&castle_id).unwrap_or_default();
+    for posted in &postings {
+        if let Some(region) = position::region_cell_of(world, posted.ticket_oid) {
+            ground_items::despawn_ground_item(world, posted.ticket_oid, region);
+        }
+    }
+    postings
 }

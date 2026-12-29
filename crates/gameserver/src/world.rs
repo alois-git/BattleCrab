@@ -407,10 +407,6 @@ pub struct World {
     /// armed. Drives the auctioneer's countdown fields.
     pub auction_end_tick: u64,
 
-    /// Per-castle siege-guard spawn points (`castle_siege_guards`, the stationed
-    /// garrison), spawned at siege start (`DbEvent::SiegeGuardsLoaded`).
-    pub siege_guards: HashMap<i32, Vec<crate::model::siege::SiegeSpawn>>,
-
     /// `ZoneManager._debugItems` — the adena markers `//zone_visual` drops
     /// along zone borders, so `//zone_visual_clear` can decay exactly those and
     /// nothing else a player happens to have dropped nearby.
@@ -680,7 +676,10 @@ impl World {
             shutdown_signal: None,
             pending_shutdown: None,
             cfg: crate::config::CombatConfig::default(),
-            quests: std::sync::Arc::new(crate::scripts::build_registry(soul_crystal_npc_ids, berserker_kill_ids)),
+            quests: std::sync::Arc::new(crate::scripts::build_registry(
+                soul_crystal_npc_ids,
+                berserker_kill_ids,
+            )),
             region_activation: std::collections::HashMap::new(),
             clans: HashMap::new(),
             clan_wars: Vec::new(),
@@ -698,7 +697,6 @@ impl World {
             castle_functions: HashMap::new(),
             clan_notices: HashMap::new(),
             auction_end_tick: 0,
-            siege_guards: HashMap::new(),
             buy_list_stock: HashMap::new(),
             mercenaries: HashMap::new(),
             zone_debug_items: Vec::new(),

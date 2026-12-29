@@ -156,9 +156,11 @@ fn a_castle_trap_bites_during_a_siege() {
     let (mut world, _db, _l) = combat_test_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     insert_damage_zone(&mut world, damage_params(CASTLE));
-    world
-        .sieges
-        .insert(CASTLE, model::siege::Siege::new(CASTLE));
+    let trap_zone_id = world.data.zone_data.zones.last().unwrap().id;
+    let mut siege = model::siege::Siege::new(CASTLE);
+    siege.in_progress = true;
+    siege.active_trap_zone_ids = vec![trap_zone_id];
+    world.sieges.insert(CASTLE, siege);
     let before = hp(&world);
 
     sweep(&mut world, 20);
@@ -175,9 +177,10 @@ fn a_defender_is_spared_by_its_own_castles_trap() {
     let (mut world, _db, _l) = combat_test_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     insert_damage_zone(&mut world, damage_params(CASTLE));
-    world
-        .sieges
-        .insert(CASTLE, model::siege::Siege::new(CASTLE));
+    let mut siege = model::siege::Siege::new(CASTLE);
+    siege.in_progress = true;
+    siege.active_trap_zone_ids = vec![world.data.zone_data.zones.last().unwrap().id];
+    world.sieges.insert(CASTLE, siege);
     // Put the player in a clan that owns the castle.
     let clan_id = 700;
     world
@@ -313,7 +316,10 @@ fn a_swamp_with_an_event_id_switches_its_emitter() {
         },
     );
     let move_to = |world: &mut World, x: i32| {
-        let pos = world.objects.get_component_mut::<Position>(&PLAYER).unwrap();
+        let pos = world
+            .objects
+            .get_component_mut::<Position>(&PLAYER)
+            .unwrap();
         pos.x = x;
         pos.y = x;
     };

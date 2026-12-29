@@ -1,7 +1,67 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/zones.xsd">
 	<!-- Castle Trap Zones -->
-	<zone name="aden_slow_2" id="70001" type="SwampZone" shape="NPoly" minZ="-496" maxZ="-296"> <!-- [24_18] -->
+	<zone name="aden_slow_8" id="70001" type="SwampZone" shape="NPoly" minZ="-560" maxZ="-360"> <!-- [24_18] -->
+		<stat name="default_enabled" val="false" />
+		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
+		<stat name="castleId" val="5" />
+		<stat name="eventId" val="2418008" />
+		<node X="149084" Y="7070" />
+		<node X="149349" Y="7069" />
+		<node X="149349" Y="7203" />
+		<node X="149084" Y="7204" />
+	</zone>
+	<zone name="aden_slow_7" id="70002" type="SwampZone" shape="NPoly" minZ="-528" maxZ="-328"> <!-- [24_18] -->
+		<stat name="default_enabled" val="false" />
+		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
+		<stat name="castleId" val="5" />
+		<stat name="eventId" val="2418007" />
+		<node X="149084" Y="6942" />
+		<node X="149349" Y="6941" />
+		<node X="149349" Y="7075" />
+		<node X="149084" Y="7076" />
+	</zone>
+	<zone name="aden_slow_6" id="70003" type="SwampZone" shape="NPoly" minZ="-528" maxZ="-328"> <!-- [24_18] -->
+		<stat name="default_enabled" val="false" />
+		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
+		<stat name="castleId" val="5" />
+		<stat name="eventId" val="2418006" />
+		<node X="149084" Y="6814" />
+		<node X="149349" Y="6813" />
+		<node X="149349" Y="6947" />
+		<node X="149084" Y="6948" />
+	</zone>
+	<zone name="aden_slow_5" id="70004" type="SwampZone" shape="NPoly" minZ="-528" maxZ="-328"> <!-- [24_18] -->
+		<stat name="default_enabled" val="false" />
+		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
+		<stat name="castleId" val="5" />
+		<stat name="eventId" val="2418005" />
+		<node X="149084" Y="6686" />
+		<node X="149349" Y="6685" />
+		<node X="149349" Y="6819" />
+		<node X="149084" Y="6820" />
+	</zone>
+	<zone name="aden_slow_4" id="70005" type="SwampZone" shape="NPoly" minZ="-528" maxZ="-328"> <!-- [24_18] -->
+		<stat name="default_enabled" val="false" />
+		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
+		<stat name="castleId" val="5" />
+		<stat name="eventId" val="2418004" />
+		<node X="145548" Y="7054" />
+		<node X="145813" Y="7053" />
+		<node X="145813" Y="7187" />
+		<node X="145548" Y="7188" />
+	</zone>
+	<zone name="aden_slow_3" id="70006" type="SwampZone" shape="NPoly" minZ="-496" maxZ="-296"> <!-- [24_18] -->
+		<stat name="default_enabled" val="false" />
+		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
+		<stat name="castleId" val="5" />
+		<stat name="eventId" val="2418003" />
+		<node X="145548" Y="6926" />
+		<node X="145813" Y="6925" />
+		<node X="145813" Y="7059" />
+		<node X="145548" Y="7060" />
+	</zone>
+	<zone name="aden_slow_2" id="70007" type="SwampZone" shape="NPoly" minZ="-496" maxZ="-296"> <!-- [24_18] -->
 		<stat name="default_enabled" val="false" />
 		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
 		<stat name="castleId" val="5" />
@@ -11,7 +71,7 @@
 		<node X="145813" Y="6931" />
 		<node X="145548" Y="6932" />
 	</zone>
-	<zone name="aden_slow_1" id="70005" type="SwampZone" shape="NPoly" minZ="-496" maxZ="-296"> <!-- [24_18] -->
+	<zone name="aden_slow_1" id="70008" type="SwampZone" shape="NPoly" minZ="-496" maxZ="-296"> <!-- [24_18] -->
 		<stat name="default_enabled" val="false" />
 		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
 		<stat name="castleId" val="5" />
@@ -46,6 +106,7 @@
 		<node X="149084" Y="6948" />
 	</zone>
 	<zone name="aden_damage_5" id="70012" type="DamageZone" shape="NPoly" minZ="-528" maxZ="-328"> <!-- [24_18] -->
+		<stat name="default_enabled" val="false" />
 		<stat name="castleId" val="5" />
 		<node X="149084" Y="6686" />
 		<node X="149349" Y="6685" />
@@ -149,6 +210,7 @@
 		<node X="22216" Y="158576" />
 	</zone>
 	<zone name="dion_damage_2" id="70024" type="DamageZone" shape="NPoly" minZ="-2789" maxZ="30373"> <!-- [20_22] -->
+		<stat name="default_enabled" val="false" />
 		<stat name="castleId" val="2" />
 		<node X="23173" Y="162613" />
 		<node X="22787" Y="162613" />
@@ -299,17 +361,7 @@
 		<node X="145760" Y="-47633" />
 		<node X="145415" Y="-47471" />
 	</zone>
-	<zone name="rune_slow_1" id="70041" type="SwampZone" shape="NPoly" minZ="509" maxZ="809"> <!-- [20_16] -->
-		<stat name="default_enabled" val="false" />
-		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
-		<stat name="castleId" val="8" />
-		<stat name="eventId" val="2016002" />
-		<node X="13785" Y="-47663" />
-		<node X="14046" Y="-47854" />
-		<node X="14203" Y="-47668" />
-		<node X="13916" Y="-47450" />
-	</zone>
-	<zone name="rune_slow_2" id="70042" type="SwampZone" shape="NPoly" minZ="518" maxZ="818"> <!-- [20_16] -->
+	<zone name="rune_slow_1" id="70041" type="SwampZone" shape="NPoly" minZ="500" maxZ="800"> <!-- [20_16] -->
 		<stat name="default_enabled" val="false" />
 		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
 		<stat name="castleId" val="8" />
@@ -319,15 +371,17 @@
 		<node X="14052" Y="-50447" />
 		<node X="13788" Y="-50647" />
 	</zone>
-	<zone name="rune_damage_1" id="70043" type="DamageZone" shape="NPoly" minZ="509" maxZ="809"> <!-- [20_16] -->
+	<zone name="rune_slow_2" id="70042" type="SwampZone" shape="NPoly" minZ="-30" maxZ="200"> <!-- [20_16] -->
 		<stat name="default_enabled" val="false" />
+		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
 		<stat name="castleId" val="8" />
+		<stat name="eventId" val="2016002" />
 		<node X="13785" Y="-47663" />
 		<node X="14046" Y="-47854" />
 		<node X="14203" Y="-47668" />
 		<node X="13916" Y="-47450" />
 	</zone>
-	<zone name="rune_damage_2" id="70044" type="DamageZone" shape="NPoly" minZ="518" maxZ="818"> <!-- [20_16] -->
+	<zone name="rune_damage_1" id="70043" type="DamageZone" shape="NPoly" minZ="500" maxZ="800"> <!-- [20_16] -->
 		<stat name="default_enabled" val="false" />
 		<stat name="castleId" val="8" />
 		<node X="13917" Y="-50851" />
@@ -335,17 +389,15 @@
 		<node X="14052" Y="-50447" />
 		<node X="13788" Y="-50647" />
 	</zone>
-	<zone name="schutt_slow_1" id="70045" type="SwampZone" shape="NPoly" minZ="-93" maxZ="207"> <!-- [22_13] -->
+	<zone name="rune_damage_2" id="70044" type="DamageZone" shape="NPoly" minZ="-30" maxZ="200"> <!-- [20_16] -->
 		<stat name="default_enabled" val="false" />
-		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
-		<stat name="castleId" val="9" />
-		<stat name="eventId" val="2213002" />
-		<node X="75440" Y="-151667" />
-		<node X="75787" Y="-151830" />
-		<node X="75849" Y="-151697" />
-		<node X="75503" Y="-151535" />
+		<stat name="castleId" val="8" />
+		<node X="13785" Y="-47663" />
+		<node X="14046" Y="-47854" />
+		<node X="14203" Y="-47668" />
+		<node X="13916" Y="-47450" />
 	</zone>
-	<zone name="schutt_slow_2" id="70046" type="SwampZone" shape="NPoly" minZ="-77" maxZ="223"> <!-- [22_13] -->
+	<zone name="schutt_slow_1" id="70045" type="SwampZone" shape="NPoly" minZ="-30" maxZ="200"> <!-- [22_13] -->
 		<stat name="default_enabled" val="false" />
 		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
 		<stat name="castleId" val="9" />
@@ -355,20 +407,30 @@
 		<node X="79606" Y="-151535" />
 		<node X="79261" Y="-151699" />
 	</zone>
-	<zone name="schutt_damage_1" id="70047" type="DamageZone" shape="NPoly" minZ="-93" maxZ="207"> <!-- [22_13] -->
+	<zone name="schutt_slow_2" id="70046" type="SwampZone" shape="NPoly" minZ="-30" maxZ="200"> <!-- [22_13] -->
 		<stat name="default_enabled" val="false" />
+		<stat name="move_bonus" val="0.2" /> <!-- -80% -->
 		<stat name="castleId" val="9" />
+		<stat name="eventId" val="2213002" />
 		<node X="75440" Y="-151667" />
 		<node X="75787" Y="-151830" />
 		<node X="75849" Y="-151697" />
 		<node X="75503" Y="-151535" />
 	</zone>
-	<zone name="schutt_damage_2" id="70048" type="DamageZone" shape="NPoly" minZ="-77" maxZ="223"> <!-- [22_13] -->
+	<zone name="schutt_damage_1" id="70047" type="DamageZone" shape="NPoly" minZ="-30" maxZ="200"> <!-- [22_13] -->
 		<stat name="default_enabled" val="false" />
 		<stat name="castleId" val="9" />
 		<node X="79322" Y="-151831" />
 		<node X="79668" Y="-151670" />
 		<node X="79606" Y="-151535" />
 		<node X="79261" Y="-151699" />
+	</zone>
+	<zone name="schutt_damage_2" id="70048" type="DamageZone" shape="NPoly" minZ="-30" maxZ="200"> <!-- [22_13] -->
+		<stat name="default_enabled" val="false" />
+		<stat name="castleId" val="9" />
+		<node X="75440" Y="-151667" />
+		<node X="75787" Y="-151830" />
+		<node X="75849" Y="-151697" />
+		<node X="75503" Y="-151535" />
 	</zone>
 </list>

@@ -1,6 +1,6 @@
 //! CT_0 `ai/others/SiegeGuards`: the castle guards and mercenaries of a siege.
-//! They never stroll, only sword and pole fighters leave their post, and every
-//! three seconds each idle guard picks the first enemy it sees in its aggro
+//! They never stroll, only sword and pole fighters leave their post (unless they
+//! were hired as stationary), and every three seconds each idle guard picks the first enemy it sees in its aggro
 //! range. A defender of another castle's siege who hits one gets no hate.
 //!
 //! CT_0 keeps the guards of each castle in a list and deletes them when the
@@ -11,16 +11,16 @@ use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::space::{Position, RegionCell};
 
 #[rustfmt::skip]
-const CASTLE_GUARDS: [i32; 114] = [
+const CASTLE_GUARDS: [i32; 124] = [
     35064, 35065, 35066, 35067, 35068, 35069, 35071, 35072, 35079, 35080, 35081, 35082, 35083, 35084, 35085, // Gludio
     35106, 35107, 35108, 35109, 35110, 35111, 35113, 35114, 35121, 35122, 35123, 35124, 35125, 35126, 35127, // Dion
-    35150, 35151, 35152, 35153, 35155, 35156, 35163, 35164, 35165, 35166, 35167, 35168, 35169, // Giran
-    35192, 35193, 35194, 35195, 35197, 35198, 35205, 35206, 35207, 35208, 35209, 35210, 35211, // Oren
+    35148, 35150, 35151, 35152, 35153, 35155, 35156, 35163, 35164, 35165, 35166, 35167, 35168, 35169, // Giran
+    35190, 35192, 35193, 35194, 35195, 35197, 35198, 35205, 35206, 35207, 35208, 35209, 35210, 35211, // Oren
     35234, 35239, 35240, 35248, 35249, 35250, 35251, 35252, 35253, 35254, // Aden
     35280, 35281, 35282, 35283, 35284, 35285, 35287, 35288, 35295, 35296, 35297, 35298, 35299, 35300, 35301, // Innadril
     35324, 35325, 35326, 35327, 35328, 35330, 35339, 35340, 35341, 35343, 35350, 35351, // Goddard
-    35475, 35477, 35480, 35484, 35486, 35487, 35488, 35489, 35490, // Rune
-    35516, 35517, 35518, 35519, 35520, 35522, 35531, 35532, 35533, 35535, 35542, 35543, // Schuttgart
+    35470, 35471, 35472, 35473, 35474, 35475, 35476, 35477, 35480, 35484, 35485, 35486, 35487, 35488, 35489, 35490, // Rune
+    35516, 35517, 35518, 35519, 35520, 35522, 35531, 35532, 35533, 35535, 35541, 35542, 35543, // Schuttgart
 ];
 
 #[rustfmt::skip]
@@ -57,6 +57,11 @@ const GUARD_IDS: [i32; GUARD_COUNT] = {
     }
     ids
 };
+
+#[cfg(test)]
+pub(crate) fn is_siege_guard(npc_id: i32) -> bool {
+    GUARD_IDS.contains(&npc_id)
+}
 
 const AGGRO_CHECK_PREFIX: &str = "AGGRO_CHECK_";
 const AGGRO_CHECK_PERIOD_MS: u64 = 3000;
@@ -119,8 +124,11 @@ impl QuestScript for SiegeGuards {
         let world = &mut *ctx.world;
         let guard = ctx.npc;
         crate::game_loop::npc::spawn_scripts::disable_random_walk(world, guard);
-        let fights_at_its_post = crate::game_loop::npc::npc_template(world, guard)
-            .is_some_and(|t| t.base_attack_type != "SWORD" && t.base_attack_type != "POLE");
+        let fights_at_its_post =
+            crate::game_loop::npc::npc_template(world, guard).is_some_and(|t| {
+                STATIONARY_MERCENARIES.contains(&t.id)
+                    || (t.base_attack_type != "SWORD" && t.base_attack_type != "POLE")
+            });
         if fights_at_its_post {
             world
                 .objects
