@@ -25,33 +25,52 @@ const MIN_LEVEL: i32 = 61;
 /// The card faces; 0 is a face-down card.
 const CARDS: [&str; 15] = ["?", "!", "=", "T", "V", "O", "P", "S", "E", "H", "A", "R", "D", "I", "N"];
 /// Monster and its gem chance of 1,000,000.
-const CHANCES: [(i32, i32); 21] = [
+const CHANCES: [(i32, i32); 40] = [
     (18001, 500000), // Blood Queen
     (20672, 350000), // Trives
     (20673, 350000), // Falibati
+    (20674, 350000), // Doom Knight
     (20677, 350000), // Tulben
+    (20955, 350000), // Ghostly Warrior
+    (20958, 350000), // Death Agent
+    (20959, 350000), // Dark Guard
+    (20961, 350000), // Bloody Knight
+    (20962, 350000), // Bloody Priest
     (20965, 350000), // Chimera Piece
     (20966, 350000), // Changed Creation
     (20968, 350000), // Nonexistant Man
     (20972, 350000), // Shaman of Ancient Times
     (20973, 350000), // Forgotten Ancient People
+    (21002, 350000), // Doom Scout
     (21004, 350000), // Dismal Pole
+    (21006, 350000), // Doom Servant
+    (21008, 350000), // Doom Archer
+    (21010, 350000), // Doom Warrior
     (21109, 350000), // Hames Orc Scout
     (21112, 350000), // Hames Orc Footman
     (21114, 350000), // Cursed Guardian
     (21116, 350000), // Hames Orc Overlord
+    (21278, 350000), // Antelope
+    (21279, 350000), // Antelope
+    (21280, 350000), // Antelope
+    (21281, 350000), // Antelope
     (21286, 350000), // Buffalo
+    (21287, 350000), // Buffalo
+    (21288, 350000), // Buffalo
+    (21289, 350000), // Buffalo
     (21508, 350000), // Splinter Stakato
+    (21510, 350000), // Splinter Stakato Soldier
     (21513, 350000), // Needle Stakato
     (21515, 350000), // Needle Stakato Soldier
     (21520, 350000), // Eye of Splendor
+    (21526, 350000), // Wisdom of Splendor
     (21530, 350000), // Victory of Splendor
     (21535, 350000), // Signet of Splendor
 ];
-const KILL_NPCS: [i32; 21] = {
-    let mut ids = [0; 21];
+const KILL_NPCS: [i32; 40] = {
+    let mut ids = [0; 40];
     let mut i = 0;
-    while i < 21 {
+    while i < 40 {
         ids[i] = CHANCES[i].0;
         i += 1;
     }

@@ -1,14 +1,11 @@
 //! Wild Maiden (653) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00653_WildMaiden/Q00653_WildMaiden.java`.
 //!
-//! Suki runs off on an escape scroll and reappears at another of 4
-//! spots; Java's `_currentPosition` field (shared by all players) is a
-//! static atomic here.
+//! Suki runs off on an escape scroll (see [`runaway`](super::runaway)).
 
+use super::runaway::Runaway;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
-
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 // NPCs
 const SUKI: i32 = 32013;
@@ -17,18 +14,20 @@ const GALIBREDO: i32 = 30181;
 const SCROLL_OF_ESCAPE: i32 = 736;
 const ESCAPE_SKILL: i32 = 2013;
 const ESCAPE_HIT_TIME_MS: i32 = 3500;
-const APPARITION_DELAY_MS: u64 = 4000;
 const MIN_LEVEL: i32 = 36;
-/// Where SUKI can reappear `(x, y, z, heading)`; the first is the
-/// load-time spawn.
-const SPAWNS: [(i32, i32, i32, i32); 4] = [
-    (66578, 72351, -3731, 0),
-    (77189, 73610, -3708, 2555),
-    (71809, 67377, -3675, 29130),
-    (69166, 88825, -3447, 43886),
-];
-/// Java `_currentPosition`.
-static CURRENT_POSITION: AtomicUsize = AtomicUsize::new(0);
+const RUNAWAY: Runaway = Runaway {
+    npc_id: SUKI,
+    escape_ms: 4000,
+    away_spread_minutes: 15,
+    places: &[
+        (69152, 88816, -3408),
+        (75392, 87600, -3344),
+        (67920, 77888, -3616),
+        (76544, 73616, -3709),
+        (66768, 72016, -3677),
+        (71520, 67936, -3564),
+    ],
+};
 
 pub struct Q00653WildMaiden;
 
@@ -58,8 +57,7 @@ impl QuestScript for Q00653WildMaiden {
     }
 
     fn on_load(&self, ctx: &mut QuestCtx) {
-        let (x, y, z, heading) = SPAWNS[0];
-        ctx.add_spawn(SUKI, x, y, z, heading, false, 0);
+        RUNAWAY.appear(ctx);
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -68,12 +66,15 @@ impl QuestScript for Q00653WildMaiden {
             return Some(htmltext);
         }
         if event == "32013-03.htm" {
-            if ctx.has_quest_items(&[SCROLL_OF_ESCAPE]) {
+            if RUNAWAY.is_leaving(ctx) {
+                htmltext = "32013-06.htm".into();
+                ctx.exit_quest(true, false);
+            } else if ctx.has_quest_items(&[SCROLL_OF_ESCAPE]) {
                 ctx.start_quest();
                 ctx.take_items(SCROLL_OF_ESCAPE, 1);
-                let (npc, player) = (ctx.npc, ctx.player);
+                let npc = ctx.npc;
                 ctx.broadcast_npc_self_cast(npc, ESCAPE_SKILL, 1, ESCAPE_HIT_TIME_MS);
-                ctx.start_script_timer("apparition_npc", APPARITION_DELAY_MS, npc, player, false);
+                RUNAWAY.leave(ctx);
                 
             } else {
                 htmltext = "32013-03a.htm".into();
@@ -83,18 +84,8 @@ impl QuestScript for Q00653WildMaiden {
         Some(htmltext)
     }
 
-    fn on_timer(&self, ctx: &mut QuestCtx, event: &str) {
-        if event == "apparition_npc" {
-            // Never the same spot twice in a row.
-            let mut chance = ctx.roll(4) as usize;
-            while chance == CURRENT_POSITION.load(Ordering::Relaxed) {
-                chance = ctx.roll(4) as usize;
-            }
-            CURRENT_POSITION.store(chance, Ordering::Relaxed);
-            ctx.delete_npc();
-            let (x, y, z, heading) = SPAWNS[chance];
-            ctx.add_spawn(SUKI, x, y, z, heading, false, 0);
-        }
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        RUNAWAY.on_timer(ctx, name);
     }
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {

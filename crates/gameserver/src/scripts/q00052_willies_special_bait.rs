@@ -107,7 +107,7 @@ impl QuestScript for Q00052WilliesSpecialBait {
             return;
         };
         ctx.retarget(party_member);
-        if ctx.quest_items_count(TARLK_EYE) < 100 && ctx.roll(100) < 33 {
+        if ctx.quest_items_count(TARLK_EYE) < 100 && ctx.roll(100) < 50 {
             ctx.give_items(TARLK_EYE, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }

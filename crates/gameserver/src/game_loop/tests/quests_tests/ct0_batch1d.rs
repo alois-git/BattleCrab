@@ -151,10 +151,72 @@ fn q00101_full_chain_with_the_newbie_soulshots() {
     assert_eq!(item_count(&world, PLAYER, LESSER_HEALING_POT), 100);
     assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 7000, "fighter newbie shots");
     assert_eq!(item_count(&world, PLAYER, SPIRITSHOT_FOR_BEGINNERS), 0);
-    assert_eq!(newbie_shots(&world), 1);
     assert_echoes(&world);
     assert_eq!(item_count(&world, PLAYER, 739), 0);
     assert!(quest_completed(&world, PLAYER, Q101));
+}
+
+/// Beginner soulshots Q101 gives to a character who hands in the sword now.
+fn q101_beginner_soulshots(change: impl FnOnce(&mut World)) -> i64 {
+    let (mut world, mut rx, _, altran) = q101_world(9, HUMAN);
+    world.data.categories = crate::data::CategoryData::load_from(crate::data::DIST_GAME);
+    seed_started(&mut world, PLAYER, Q101, 5);
+    inventory::add_inventory_item(&mut world, PLAYER, 739, 1).unwrap();
+    change(&mut world);
+    talk(&mut world, &mut rx, altran, Q101);
+    event(&mut world, &mut rx, Q101, "30283-06.htm");
+    assert!(quest_completed(&world, PLAYER, Q101));
+    assert_eq!(item_count(&world, PLAYER, SPIRITSHOT_FOR_BEGINNERS), 0);
+    item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS)
+}
+
+#[test]
+fn any_character_of_level_6_to_25_before_the_second_class_change_is_a_beginner() {
+    const WARRIOR: i32 = 1;
+    const GLADIATOR: i32 = 2;
+    const HUMAN_MYSTIC: i32 = 10;
+    let at = |level: i32, class: i32| {
+        q101_beginner_soulshots(|w| {
+            set_level_race(w, PLAYER, level, HUMAN);
+            set_class(w, class);
+        })
+    };
+    assert_eq!(at(5, 0), 0);
+    assert_eq!(at(6, 0), 7000);
+    assert_eq!(at(25, WARRIOR), 7000);
+    assert_eq!(at(26, WARRIOR), 0);
+    assert_eq!(at(25, GLADIATOR), 0);
+    assert_eq!(at(9, HUMAN_MYSTIC), 0, "Q101 has shots only for fighters");
+}
+
+#[test]
+fn second_characters_get_beginner_shots_and_other_quests_do_not_use_them_up() {
+    let shots = q101_beginner_soulshots(|w| {
+        w.objects.get_component_mut::<Player>(&PLAYER).unwrap().newbie = false;
+        set_newbie_shots(w, 2);
+    });
+    assert_eq!(shots, 7000);
+}
+
+#[test]
+fn beginner_shots_come_once_per_quest() {
+    let shots = q101_beginner_soulshots(|w| {
+        crate::game_loop::helpers::set_player_var_int(w, PLAYER, "BEGINNER_SHOTS_GIVEN_101", 1);
+    });
+    assert_eq!(shots, 0);
+}
+
+#[test]
+fn q00101_abandoning_removes_every_quest_item() {
+    let (mut world, _rx, _, _) = q101_world(9, HUMAN);
+    seed_started(&mut world, PLAYER, Q101, 2);
+    for item in [739, 740, 741, 742, 796, 937] {
+        inventory::add_inventory_item(&mut world, PLAYER, item, 1).unwrap();
+    }
+    quests::handle_request_quest_abort(&mut world, 1, &101i32.to_le_bytes());
+    for item in [739, 740, 741, 742, 796, 937] {
+        assert_eq!(item_count(&world, PLAYER, item), 0, "{item}");
+    }
 }
 
 #[test]
@@ -242,53 +304,28 @@ fn q102_to_cond_6(world: &mut World, rx: &mut Rx, n: &[i32]) {
 }
 
 #[test]
-fn q00102_mage_gets_the_staff_and_newbie_spiritshots() {
+fn q00102_mage_gets_the_staff_and_no_beginner_shots() {
     let (mut world, mut rx, n) = q102_world(12, ELF);
     set_class(&mut world, ELVEN_MYSTIC);
     q102_to_cond_6(&mut world, &mut rx, &n);
     assert_eq!(talk(&mut world, &mut rx, n[0], Q102), Some(page(Q102, "30284-06.htm", n[0])));
     assert_eq!(item_count(&world, PLAYER, 744), 1, "staff");
     assert_eq!(item_count(&world, PLAYER, 2509), 500);
-    assert_eq!(item_count(&world, PLAYER, SPIRITSHOT_FOR_BEGINNERS), 3000);
+    assert_eq!(item_count(&world, PLAYER, SPIRITSHOT_FOR_BEGINNERS), 0);
     assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 0);
-    assert_eq!(newbie_shots(&world), 1);
     assert_echoes(&world);
     assert!(quest_completed(&world, PLAYER, Q102));
 }
 
 #[test]
-fn q00102_newbie_shots_stop_after_two_rewards() {
+fn q00102_fighter_gets_the_sword_and_no_beginner_shots() {
     let (mut world, mut rx, n) = q102_world(12, ELF);
-    set_newbie_shots(&mut world, 2);
     q102_to_cond_6(&mut world, &mut rx, &n);
     assert_eq!(talk(&mut world, &mut rx, n[0], Q102), Some(page(Q102, "30284-06.htm", n[0])));
-    assert_eq!(item_count(&world, PLAYER, 743), 1, "fighter sword");
+    assert_eq!(item_count(&world, PLAYER, 743), 1, "sword");
     assert_eq!(item_count(&world, PLAYER, 1835), 1000);
-    assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 0, "cap reached");
-    assert_eq!(newbie_shots(&world), 2);
+    assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 0);
     assert!(quest_completed(&world, PLAYER, Q102));
-}
-
-/// CT_0 `isNewbie()`: a second character on the account (`newbie` false)
-/// gets the quest reward but no beginner shots — unless
-/// `AltNewCharAlwaysIsNewbie` makes everyone a newbie.
-#[test]
-fn q00102_non_newbie_gets_no_beginner_shots() {
-    for always in [false, true] {
-        let (mut world, mut rx, n) = q102_world(12, ELF);
-        world
-            .objects
-            .get_component_mut::<model::Player>(&PLAYER)
-            .unwrap()
-            .newbie = false;
-        world.cfg.character.alt_new_char_always_is_newbie = always;
-        q102_to_cond_6(&mut world, &mut rx, &n);
-        assert_eq!(talk(&mut world, &mut rx, n[0], Q102), Some(page(Q102, "30284-06.htm", n[0])));
-        assert_eq!(item_count(&world, PLAYER, 743), 1, "fighter sword");
-        let shots = if always { 7000 } else { 0 };
-        assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), shots, "always={always}");
-        assert!(quest_completed(&world, PLAYER, Q102));
-    }
 }
 
 #[test]
@@ -339,8 +376,10 @@ fn q00103_full_chain_to_the_bloodsaber() {
     assert_eq!(quest_cond(&world, PLAYER, Q103), Some(3));
     assert_eq!(item_count(&world, PLAYER, 970), 1);
 
-    // Bone fragments: chance 1, limit 10 → cond 4 at the 10th.
-    kill_with(&mut world, NPC_OID + 10, 20517, &[0]);
+    // Bone fragments: 30 %, cond 4 at the 10th.
+    kill_with(&mut world, NPC_OID + 9, 20517, &[300_001]);
+    assert_eq!(item_count(&world, PLAYER, 1107), 0);
+    kill_with(&mut world, NPC_OID + 10, 20517, &[300_000]);
     assert_eq!(item_count(&world, PLAYER, 1107), 1);
     inventory::add_inventory_item(&mut world, PLAYER, 1107, 8).unwrap();
     kill_with(&mut world, NPC_OID + 11, 20455, &[0]);
@@ -354,10 +393,10 @@ fn q00103_full_chain_to_the_bloodsaber() {
     assert_eq!(quest_cond(&world, PLAYER, Q103), Some(6));
     assert_eq!(item_count(&world, PLAYER, 972), 1);
 
-    // Zombie head: getRandom(10) < 5.
-    kill_with(&mut world, NPC_OID + 12, 20015, &[5]);
+    // Zombie head: 30 %.
+    kill_with(&mut world, NPC_OID + 12, 20015, &[300_001]);
     assert_eq!(quest_cond(&world, PLAYER, Q103), Some(6));
-    kill_with(&mut world, NPC_OID + 13, 20020, &[4]);
+    kill_with(&mut world, NPC_OID + 13, 20020, &[300_000]);
     assert_eq!(quest_cond(&world, PLAYER, Q103), Some(7));
     assert_eq!((item_count(&world, PLAYER, 973), item_count(&world, PLAYER, 972)), (1, 0));
 
@@ -373,17 +412,20 @@ fn q00103_full_chain_to_the_bloodsaber() {
 }
 
 #[test]
-fn q00103_party_member_on_the_quest_gets_the_bone() {
-    let (mut world, _rx) = world_with_player(11);
-    add_quest_items(&mut world, &[(1107, "Bone Fragment", true), (970, "Cecktinon's Voucher 2", true)]);
-    let _rx2 = ingame_player(&mut world, 2, 3002, 10, 0, 0);
-    make_party(&mut world, &[PLAYER, 3002], LootRule::FindersKeepers);
-    seed_started(&mut world, 3002, Q103, 3);
-    inventory::add_inventory_item(&mut world, 3002, 970, 1).unwrap();
-    // The killer has no quest: 3002 is the only candidate (pick roll 0).
-    kill_with(&mut world, NPC_OID + 10, 20518, &[0, 0]);
-    assert_eq!(item_count(&world, 3002, 1107), 1);
-    assert_eq!(item_count(&world, PLAYER, 1107), 0);
+fn q00103_only_the_killer_gets_the_bone() {
+    for (killer_on_quest, bones) in [(false, 0), (true, 1)] {
+        let (mut world, _rx) = world_with_player(11);
+        add_quest_items(&mut world, &[(1107, "Bone Fragment", true)]);
+        let _rx2 = ingame_player(&mut world, 2, 3002, 10, 0, 0);
+        make_party(&mut world, &[PLAYER, 3002], LootRule::FindersKeepers);
+        seed_started(&mut world, 3002, Q103, 3);
+        if killer_on_quest {
+            seed_started(&mut world, PLAYER, Q103, 3);
+        }
+        kill_with(&mut world, NPC_OID + 10, 20518, &[0]);
+        assert_eq!(item_count(&world, PLAYER, 1107), bones);
+        assert_eq!(item_count(&world, 3002, 1107), 0);
+    }
 }
 
 #[test]

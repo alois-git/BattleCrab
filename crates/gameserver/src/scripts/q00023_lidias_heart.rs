@@ -134,12 +134,10 @@ impl QuestScript for Q00023LidiasHeart {
             }
             "31523-02.htm" => {
                 if ghost(ctx) == 0
-                    && let Some(g) = ctx.add_spawn(31524, 51432, -54570, -3136, 0, false, 60000)
+                    && let Some(g) = ctx.add_spawn(31524, 51432, -54570, -3136, 0, false, 300_000)
                 {
                     GHOST.store(g, Ordering::Relaxed);
                     ctx.broadcast_npc_text(g, "Who awoke me?");
-                    let player = ctx.player;
-                    ctx.start_script_timer("ghost_cleanup", 58000, 0, player, false);
                 }
             }
             "31523-05.htm" => {
@@ -163,20 +161,10 @@ impl QuestScript for Q00023LidiasHeart {
     }
 
     fn on_timer(&self, ctx: &mut QuestCtx, event: &str) {
-        if !ctx.has_qs() {
-            return;
-        }
-
-        match event {
-            "tomb_digger" => {
-                if ctx.is_cond(7) {
-                    ctx.set_cond(8, true);
-                    ctx.give_items(SILVER_KEY, 1);
-                    ctx.show_result("31523-06.htm");
-                }
-            }
-            "ghost_cleanup" => GHOST.store(0, Ordering::Relaxed),
-            _ => {}
+        if event == "tomb_digger" && ctx.has_qs() && ctx.is_cond(7) {
+            ctx.set_cond(8, true);
+            ctx.give_items(SILVER_KEY, 1);
+            ctx.show_result("31523-06.htm");
         }
     }
 

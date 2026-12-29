@@ -101,12 +101,12 @@ impl QuestScript for Q00643RiseAndFallOfTheElrokiTribe {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(-1, 3) else {
+        let Some(member) = ctx.random_party_member_where(QuestCtx::is_started) else {
             return;
         };
         ctx.retarget(member);
-        if ctx.is_started() && ctx.roll(100) < 52 {
-            ctx.give_items(BONES, 2);
+        if ctx.roll(100) < 75 {
+            ctx.give_items(BONES, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }
     }

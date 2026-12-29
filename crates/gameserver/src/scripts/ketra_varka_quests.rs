@@ -53,6 +53,8 @@ pub struct AllianceQuest {
     pub npc: i32,
     pub drops: &'static [BadgeDrop],
     pub kill_npcs: &'static [i32],
+    /// The war quest of the same side: its trophies drop from these monsters too.
+    pub war: &'static BattleQuest,
     /// Soldier, officer and captain badges of the enemy.
     pub badges: [i32; 3],
     /// The valor and wisdom totems (Ketra) or feathers (Varka).
@@ -79,6 +81,14 @@ impl AllianceQuest {
     /// Holds at least the badges cond `cond` asks for.
     fn has_badges(&self, ctx: &QuestCtx, cond: i32) -> bool {
         self.badges.iter().zip(Self::needed(cond)).all(|(&badge, n)| ctx.quest_items_count(badge) >= n)
+    }
+
+    fn wants_badge(&self, ctx: &QuestCtx, drop: &BadgeDrop) -> bool {
+        let cond = ctx.cond();
+        let kind = (drop.min_cond - 1) as usize;
+        ctx.is_started()
+            && (drop.min_cond..6).contains(&cond)
+            && ctx.quest_items_count(self.badges[kind]) < Self::needed(cond)[kind]
     }
 
     fn page(&self, n: &str) -> String {
@@ -184,23 +194,26 @@ impl QuestScript for AllianceQuest {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_with_state(state::STARTED) else {
+        let Some(badge_drop) = self.drops.iter().find(|d| d.npc_id == ctx.npc_id) else {
             return;
         };
-        let Some(drop) = self.drops.iter().find(|d| d.npc_id == ctx.npc_id) else {
+        let trophy_drop = self.war.drops.iter().find(|d| d.0 == ctx.npc_id);
+        let wants_badge = |ctx: &QuestCtx| self.wants_badge(ctx, badge_drop);
+        let wants_trophy = |ctx: &QuestCtx| trophy_drop.is_some() && ctx.other_quest_cond(self.war.info.name) == 1;
+        let Some(member) = ctx.random_party_member_where(|ctx| wants_badge(ctx) || wants_trophy(ctx)) else {
             return;
         };
         let killer = ctx.player;
         ctx.retarget(member);
-        let cond = ctx.cond();
-        let badge = self.badges[(drop.min_cond - 1) as usize];
-        let wanted = Self::needed(cond)[(drop.min_cond - 1) as usize];
-        if cond >= drop.min_cond
-            && cond < 6
-            && ctx.quest_items_count(badge) < wanted
-            && ctx.roll(1000) < drop.chance
-        {
-            ctx.give_items(badge, 1);
+        let badge = (self.badges[(badge_drop.min_cond - 1) as usize], badge_drop.chance);
+        let (item, chance) = match trophy_drop {
+            Some(&(_, chance)) if wants_trophy(ctx) && (!wants_badge(ctx) || ctx.roll_bool()) => {
+                (self.war.trophy, chance)
+            }
+            _ => badge,
+        };
+        if ctx.roll(1000) < chance {
+            ctx.give_items(item, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }
         ctx.retarget(killer);
@@ -255,14 +268,14 @@ impl QuestScript for AllianceQuest {
 }
 
 // ---------------------------------------------------------------------------
-// Q606 / Q612: the war, trading enemy trophies for horns (Ketra) or seeds.
+// Q606 / Q612: the war, trading enemy trophies for horns (Ketra) or seeds. The
+// trophies drop in `AllianceQuest::on_kill`: a kill pays a badge or a trophy.
 
 pub struct BattleQuest {
     pub info: QuestInfo,
     pub npc: i32,
     /// Monster and trophy chance of 1000.
     pub drops: &'static [(i32, i32)],
-    pub kill_npcs: &'static [i32],
     /// The trophy (Varka mane, Ketra molar) and what 100 of them buy.
     pub trophy: i32,
     pub reward: i32,
@@ -280,10 +293,6 @@ impl QuestScript for BattleQuest {
 
     fn talk_npcs(&self) -> &[i32] {
         std::slice::from_ref(&self.npc)
-    }
-
-    fn kill_npcs(&self) -> &[i32] {
-        self.kill_npcs
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -316,20 +325,6 @@ impl QuestScript for BattleQuest {
             _ => return None,
         }
         Some(event.to_string())
-    }
-
-    fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_cond(1) else {
-            return;
-        };
-        let Some(&(_, chance)) = self.drops.iter().find(|d| d.0 == ctx.npc_id) else {
-            return;
-        };
-        if ctx.roll(1000) < chance {
-            ctx.retarget(member);
-            ctx.give_items(self.trophy, 1);
-            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-        }
     }
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
@@ -533,7 +528,7 @@ impl QuestScript for StolenTotemQuest {
     }
 
     fn on_attack(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_cond(2) || ctx.is_set(SPOTTED) {
+        if ctx.attack_is_summon() || !ctx.has_qs() || !ctx.is_cond(2) || ctx.is_set(SPOTTED) {
             return;
         }
         ctx.set_var(SPOTTED, "1");
@@ -623,12 +618,14 @@ pub struct GuardianHeartQuest {
     pub summon_text: &'static str,
     /// The global variable of the next allowed summon.
     pub respawn_var: &'static str,
-    /// The script timer that despawns the guardian.
+    /// The script timer that ends the guardian's visit.
     pub despawn_timer: &'static str,
 }
 
 const GUARDIAN_MIN_LEVEL: i32 = 75;
 const GUARDIAN_STAY_MS: u64 = 1_200_000;
+/// The enemy totem leaves with every summon, whatever happens to the guardian.
+const ENEMY_TOTEM_RETURN_MS: i64 = 36 * 60 * 60 * 1000;
 const FAILED_TEXT: &str = "The power of constraint is getting weaker. Your ritual has failed!";
 
 impl GuardianHeartQuest {
@@ -637,8 +634,7 @@ impl GuardianHeartQuest {
         ctx.add_spawn(self.enemy_totem, x, y, z, heading, false, 0);
     }
 
-    /// `spawnAshutar` / `spawnNastron`: the totem goes, the guardian comes
-    /// for 20 minutes. Refused while the guardian is waiting to respawn.
+    /// The totem goes for 36 hours and the guardian comes for 20 minutes.
     fn summon_guardian(&self, ctx: &mut QuestCtx) -> String {
         let totem_npc = self.enemy_totem;
         if ctx.has_script_timer("spawn_npc", 0, 0) {
@@ -649,6 +645,8 @@ impl GuardianHeartQuest {
             ctx.set_cond(2, true);
         }
         ctx.delete_npc();
+        ctx.set_global(self.respawn_var, ctx.wall_clock_ms() + ENEMY_TOTEM_RETURN_MS);
+        ctx.start_script_timer("spawn_npc", ENEMY_TOTEM_RETURN_MS as u64, 0, 0, false);
         let (x, y, z) = self.guardian_loc;
         if let Some(guardian) = ctx.add_spawn(self.guardian, x, y, z, 0, false, 0) {
             ctx.broadcast_npc_text(guardian, self.summon_text);
@@ -723,7 +721,6 @@ impl QuestScript for GuardianHeartQuest {
         if name == self.despawn_timer {
             ctx.npc_say_text(FAILED_TEXT);
             ctx.delete_npc();
-            self.spawn_enemy_totem(ctx);
         } else if name == "spawn_npc" {
             self.spawn_enemy_totem(ctx);
         }
@@ -732,8 +729,6 @@ impl QuestScript for GuardianHeartQuest {
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let npc = ctx.npc;
         ctx.cancel_script_timer(self.despawn_timer, npc, 0);
-        let delay = ctx.set_quest_raid_respawn(self.respawn_var, 43_200_000, 129_600_000);
-        ctx.start_script_timer("spawn_npc", delay as u64, 0, 0, false);
         let killer = ctx.player;
         for player in ctx.for_each_player_targets(true, false) {
             ctx.retarget(player);

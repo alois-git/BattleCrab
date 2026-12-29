@@ -18,8 +18,15 @@ const fn id_range<const N: usize>(first: i32) -> [i32; N] {
 }
 /// The necropolis and catacomb gatekeepers 31494–31507.
 const GATEKEEPERS: [i32; 14] = id_range(31494);
-/// The catacomb and necropolis monsters 21208–21255.
-const KILL_NPCS: [i32; 48] = id_range(21208);
+/// The catacomb and necropolis monsters that carry fragments.
+#[rustfmt::skip]
+const KILL_NPCS: [i32; 43] = [
+    21144, 21156, 21208, 21209, 21210, 21211, 21213, 21214, 21215, 21217,
+    21218, 21219, 21221, 21222, 21223, 21224, 21225, 21226, 21227, 21228,
+    21229, 21230, 21231, 21236, 21237, 21238, 21239, 21240, 21241, 21242,
+    21243, 21244, 21245, 21246, 21247, 21248, 21249, 21250, 21251, 21252,
+    21253, 21254, 21255,
+];
 
 pub struct Q00634InSearchOfFragmentsOfDimension;
 

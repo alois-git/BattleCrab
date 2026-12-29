@@ -86,7 +86,10 @@ impl QuestScript for Q00655AGrandPlanForTamingWildBeasts {
                 }
             }
             state::STARTED => {
-                if ctx.quest_items_count(STONE) < 10 {
+                if !crate::game_loop::hall_siege::flag_war::wild_beast_registration_open(ctx.world) {
+                    htmltext = "35627-07.htm".into();
+                    ctx.exit_quest(true, false);
+                } else if ctx.quest_items_count(STONE) < 10 {
                     htmltext = "35627-02.htm".into();
                 } else {
                     ctx.take_items(STONE, 10);

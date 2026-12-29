@@ -143,6 +143,7 @@ const RELIC_DROPS: [(i32, i32, i64, i64); 124] = [
 
 /// Imperial Tomb monsters 21396–21437 and 21798–21800, and the treasure
 /// chests 18120–18256.
+const SEPULCHER_NPCS: std::ops::RangeInclusive<i32> = 18120..=18256;
 const KILL_NPCS: [i32; 182] = {
     let mut ids = [0; 182];
     let mut i = 0;
@@ -256,6 +257,10 @@ impl QuestScript for Q00619RelicsOfTheOldEmpire {
         let drop = RELIC_DROPS.iter().find(|d| d.0 == npc_id).copied();
         ctx.retarget(member);
         let Some((_, below, high, low)) = drop else {
+            // Victims, charms, statues and the reward chest of the sepulchers.
+            if SEPULCHER_NPCS.contains(&npc_id) {
+                return;
+            }
             ctx.give_item_randomly(RELICS, 1, 0, 1.0, true);
             if ctx.roll(100) < 30 {
                 ctx.give_item_randomly(ENTRANCE, 1, 0, 1.0, true);

@@ -6,18 +6,44 @@ use crate::model::quest::state;
 
 // NPC
 const MYSTERIOUS_WIZARD: i32 = 31522;
-// Monsters
-const VAMPIRES: [i32; 14] = [21568, 21573, 21582, 21585, 21586, 21587, 21588, 21589, 21590, 21591, 21592, 21593, 21594, 21595];
-const UNDEADS: [i32; 12] = [21547, 21548, 21549, 21551, 21552, 21555, 21556, 21562, 21571, 21576, 21577, 21579];
-const KILL_NPCS: [i32; 26] = {
-    let mut ids = [0; 26];
+/// Monster and its drop chance of 1000 (C4): vampires give hearts, undead brains.
+const HEARTS: [(i32, i32); 15] = [
+    (21568, 377),
+    (21569, 359),
+    (21573, 389),
+    (21582, 408),
+    (21585, 407),
+    (21586, 486),
+    (21587, 401),
+    (21588, 410),
+    (21589, 410),
+    (21590, 410),
+    (21591, 491),
+    (21592, 410),
+    (21593, 413),
+    (21594, 433),
+    (21595, 410),
+];
+const BRAINS: [(i32, i32); 13] = [
+    (21547, 471),
+    (21548, 396),
+    (21549, 488),
+    (21550, 498),
+    (21551, 442),
+    (21552, 532),
+    (21555, 448),
+    (21556, 473),
+    (21562, 464),
+    (21571, 547),
+    (21576, 499),
+    (21577, 499),
+    (21579, 514),
+];
+const KILL_NPCS: [i32; HEARTS.len() + BRAINS.len()] = {
+    let mut ids = [0; HEARTS.len() + BRAINS.len()];
     let mut i = 0;
-    while i < 14 {
-        ids[i] = VAMPIRES[i];
-        i += 1;
-    }
-    while i < 26 {
-        ids[i] = UNDEADS[i - 14];
+    while i < ids.len() {
+        ids[i] = if i < HEARTS.len() { HEARTS[i].0 } else { BRAINS[i - HEARTS.len()].0 };
         i += 1;
     }
     ids
@@ -95,26 +121,28 @@ impl QuestScript for Q00632NecromancersRequest {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(-1, 3) else {
-            return;
-        };
-        ctx.retarget(member);
-        if !ctx.is_started() {
-            return;
-        }
-        // An undead gives a zombie brain 1 in 3; failing that it can still
-        // give a vampire heart, as in Java.
-        if UNDEADS.contains(&ctx.npc_id) && ctx.roll(100) < 33 {
-            ctx.give_items(ZOMBIE_BRAIN, 1);
-            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-            return;
-        }
-        if ctx.is_cond(1) && ctx.roll_bool() {
-            ctx.give_items(VAMPIRE_HEART, 1);
-            if ctx.quest_items_count(VAMPIRE_HEART) < 200 {
+        let npc_id = ctx.npc_id;
+        if let Some(&(_, chance)) = BRAINS.iter().find(|m| m.0 == npc_id) {
+            let Some(member) = ctx.random_party_member_state(-1, 3) else {
+                return;
+            };
+            ctx.retarget(member);
+            if ctx.is_started() && ctx.roll(1000) < chance {
+                ctx.give_items(ZOMBIE_BRAIN, 1);
                 ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-            } else {
-                ctx.set_cond(2, true);
+            }
+        } else if let Some(&(_, chance)) = HEARTS.iter().find(|m| m.0 == npc_id) {
+            let Some(member) = ctx.random_party_member_state(1, 3) else {
+                return;
+            };
+            ctx.retarget(member);
+            if ctx.roll(1000) < chance {
+                ctx.give_items(VAMPIRE_HEART, 1);
+                if ctx.quest_items_count(VAMPIRE_HEART) < 200 {
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                } else {
+                    ctx.set_cond(2, true);
+                }
             }
         }
     }

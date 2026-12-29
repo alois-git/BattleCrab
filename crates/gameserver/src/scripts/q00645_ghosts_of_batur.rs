@@ -12,31 +12,7 @@ const GOAL: i64 = 180;
 const MIN_LEVEL: i32 = 23;
 /// Reward bypass "0".."5": item and count.
 const REWARDS: [(i32, i64); 6] = [(1878, 18), (1879, 7), (1880, 4), (1881, 6), (1882, 10), (1883, 2)];
-/// Monster and its drop chance per mille.
-const MOBS: [(i32, i32); 9] = [
-    (22007, 828),
-    (22009, 922),
-    (22010, 984),
-    (22011, 1000),
-    (22012, 1000),
-    (22013, 1000),
-    (22014, 1000),
-    (22015, 1000),
-    (22016, 1000),
-];
-const KILL_NPCS: [i32; 9] = {
-    let mut ids = [0; 9];
-    let mut i = 0;
-    while i < 9 {
-        ids[i] = MOBS[i].0;
-        i += 1;
-    }
-    ids
-};
-
-fn chance_of(npc_id: i32) -> i32 {
-    MOBS.iter().find(|m| m.0 == npc_id).map_or(0, |m| m.1)
-}
+const KILL_NPCS: [i32; 9] = [22007, 22009, 22010, 22011, 22012, 22013, 22014, 22015, 22016];
 
 pub struct Q00645GhostsOfBatur;
 
@@ -104,22 +80,17 @@ impl QuestScript for Q00645GhostsOfBatur {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(1, 3) else {
+        let Some(member) = ctx.random_party_member_where(|ctx| ctx.is_cond(1)) else {
             return;
         };
-        if ctx.roll(1000) >= chance_of(ctx.npc_id) {
-            return;
-        }
         ctx.retarget(member);
-        // The chiefs (22011 on) drop two goods 1 in 8.
-        let count = if ctx.npc_id >= 22011 && ctx.roll(1000) < 125 { 2 } else { 1 };
-        let owned = ctx.quest_items_count(ITEM);
-        if owned + count >= GOAL {
-            ctx.give_items(ITEM, GOAL - owned);
-            ctx.set_cond(2, true);
-        } else {
-            ctx.give_items(ITEM, count);
-            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+        if ctx.roll(100) < 75 {
+            ctx.give_items(ITEM, 1);
+            if ctx.quest_items_count(ITEM) < GOAL {
+                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+            } else {
+                ctx.set_cond(2, true);
+            }
         }
     }
 }

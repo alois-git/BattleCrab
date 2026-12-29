@@ -1,8 +1,8 @@
 //! Tragedy in von Hellmann Forest (22) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00022_TragedyInVonHellmannForest/Q00022_TragedyInVonHellmannForest.java`.
 //!
-//! Java's `private static int _tifarenOwner` / `Npc _soulWellNpc` are the
-//! [`TIFAREN_OWNER`] / [`SOUL_WELL_NPC`] statics (object ids, 0 = none).
+//! The Ghost of Priest and the Soul of the Well exist once for all players. Their
+//! timers belong to the NPC alone, so they also leave when their player is gone.
 
 use std::sync::atomic::{AtomicI32, Ordering};
 
@@ -41,21 +41,21 @@ const LIDIAS_HEART_MIN_LEVEL: i32 = 64;
 const PRIEST_LOC: (i32, i32, i32) = (38354, -49777, -1128);
 const SOUL_WELL_LOC: (i32, i32, i32) = (34706, -54590, -2054);
 
-/// Java `_tifarenOwner` (player object id, 0 = free).
-static TIFAREN_OWNER: AtomicI32 = AtomicI32::new(0);
-/// Java `_soulWellNpc` (object id, 0 = null).
-static SOUL_WELL_NPC: AtomicI32 = AtomicI32::new(0);
+/// `player` of a timer that must run on without a player.
+const NO_PLAYER: i32 = 0;
 
-/// `_soulWellNpc`, read as `null` (and cleared) once its NPC is no longer in
-/// this world: the static outlives a world, so a stale id must not block the
-/// next spawn.
-fn soul_well_npc(ctx: &QuestCtx) -> i32 {
-    let oid = SOUL_WELL_NPC.load(Ordering::Relaxed);
-    if oid != 0 && ctx.object_pos(oid).is_none() {
-        SOUL_WELL_NPC.store(0, Ordering::Relaxed);
-        return 0;
-    }
-    oid
+/// Object ids, 0 before the first spawn. They can name an NPC that is gone.
+static PRIEST_GHOST_NPC: AtomicI32 = AtomicI32::new(0);
+static SOUL_WELL_NPC: AtomicI32 = AtomicI32::new(0);
+/// The player who called the ghost, valid while the ghost is there.
+static PRIEST_GHOST_CALLER: AtomicI32 = AtomicI32::new(0);
+
+fn is_alive(ctx: &QuestCtx, npc: &AtomicI32) -> bool {
+    !ctx.is_oid_dead(npc.load(Ordering::Relaxed))
+}
+
+fn priest_ghost_caller(ctx: &QuestCtx) -> Option<i32> {
+    is_alive(ctx, &PRIEST_GHOST_NPC).then(|| PRIEST_GHOST_CALLER.load(Ordering::Relaxed))
 }
 
 pub struct Q00022TragedyInVonHellmannForest;
@@ -154,13 +154,14 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
             "31334-13.htm" => {
                 let cond = ctx.cond();
                 if (5..=7).contains(&cond) && ctx.has_quest_items(&[CROSS_OF_EINHASAD]) {
-                    if TIFAREN_OWNER.load(Ordering::Relaxed) == 0 {
+                    if priest_ghost_caller(ctx).is_none() {
                         let player = ctx.player;
-                        TIFAREN_OWNER.store(player, Ordering::Relaxed);
                         let (x, y, z) = PRIEST_LOC;
                         if let Some(ghost2) = ctx.add_spawn(GHOST_OF_PRIEST, x, y, z, 0, true, 0) {
+                            PRIEST_GHOST_NPC.store(ghost2, Ordering::Relaxed);
+                            PRIEST_GHOST_CALLER.store(player, Ordering::Relaxed);
                             ctx.set_script_value_of(ghost2, player);
-                            ctx.start_script_timer("DESPAWN_GHOST2", 1000 * 120, ghost2, player, false);
+                            ctx.start_script_timer("DESPAWN_GHOST2", 1000 * 120, ghost2, NO_PLAYER, false);
                             let text = format!("Did you call me, {}?", ctx.player_name());
                             ctx.broadcast_npc_text(ghost2, &text);
                         }
@@ -183,13 +184,11 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
                 }
             }
             "31528-08.htm" => {
-                let (npc, player) = (ctx.npc, ctx.player);
-                if ctx.has_script_timer("DESPAWN_GHOST2", npc, player)
-                    && ctx.npc_script_value() == player
-                {
-                    ctx.cancel_script_timer("DESPAWN_GHOST2", npc, player);
+                let npc = ctx.npc;
+                if ctx.npc_script_value() == ctx.player {
+                    ctx.cancel_script_timer("DESPAWN_GHOST2", npc, NO_PLAYER);
                     ctx.set_npc_script_value(0);
-                    ctx.start_script_timer("DESPAWN_GHOST2", 1000 * 3, npc, player, false);
+                    ctx.start_script_timer("DESPAWN_GHOST2", 1000 * 3, npc, NO_PLAYER, false);
                     ctx.set_cond(8, true);
                     htmltext = Some(event.to_string());
                 }
@@ -221,13 +220,13 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
                 }
             }
             "31527-02.htm" => {
-                if ctx.is_cond(10) && soul_well_npc(ctx) == 0 {
+                if ctx.is_cond(10) && !is_alive(ctx, &SOUL_WELL_NPC) {
                     let (x, y, z) = SOUL_WELL_LOC;
                     if let Some(well) = ctx.add_spawn(SOUL_OF_WELL, x, y, z, 0, true, 0) {
                         SOUL_WELL_NPC.store(well, Ordering::Relaxed);
                         let player = ctx.player;
-                        ctx.start_script_timer("activateSoulOfWell", 90000, well, player, false);
-                        ctx.start_script_timer("despawnSoulOfWell", 120000, well, player, false);
+                        ctx.start_script_timer("activateSoulOfWell", 90000, well, NO_PLAYER, false);
+                        ctx.start_script_timer("despawnSoulOfWell", 120000, well, NO_PLAYER, false);
                         ctx.npc_attack(well, player);
                     }
 
@@ -264,13 +263,8 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
     }
 
     fn on_timer(&self, ctx: &mut QuestCtx, event: &str) {
-        if !ctx.has_qs() {
-            return;
-        }
-
         match event {
             "DESPAWN_GHOST2" => {
-                TIFAREN_OWNER.store(0, Ordering::Relaxed);
                 if ctx.npc_script_value() != 0 {
                     ctx.npc_say_text("I_M_CONFUSED_MAYBE_IT_S_TIME_TO_GO_BACK");
                 }
@@ -283,10 +277,6 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
             }
             "despawnSoulOfWell" => {
                 // If the player fails to proceed the quest in 2 minutes, the soul is unspawned.
-                if !ctx.is_oid_dead(ctx.npc) {
-                    SOUL_WELL_NPC.store(0, Ordering::Relaxed);
-                }
-
                 ctx.delete_npc();
             }
             _ => {}
@@ -310,7 +300,7 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
                     if ctx.has_quest_items(&[CROSS_OF_EINHASAD]) {
                         htmltext = if !ctx.has_quest_items(&[LOST_SKULL_OF_ELF]) {
                             "31334-09.htm"
-                        } else if TIFAREN_OWNER.load(Ordering::Relaxed) == 0 {
+                        } else if priest_ghost_caller(ctx).is_none() {
                             "31334-10.htm"
                         } else {
                             "31334-11.htm"
@@ -320,14 +310,13 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
                 }
                 6 | 7 => {
                     if ctx.has_quest_items(&[CROSS_OF_EINHASAD]) {
-                        let owner = TIFAREN_OWNER.load(Ordering::Relaxed);
-                        if owner == 0 {
-                            htmltext = "31334-17.htm".into();
-                        } else if owner == ctx.player {
-                            htmltext = "31334-15.htm".into();
-                        } else {
-                            htmltext = "31334-16.htm".into();
-                            ctx.set_cond(6, false);
+                        match priest_ghost_caller(ctx) {
+                            None => htmltext = "31334-17.htm".into(),
+                            Some(caller) if caller == ctx.player => htmltext = "31334-15.htm".into(),
+                            Some(_) => {
+                                htmltext = "31334-16.htm".into();
+                                ctx.set_cond(6, false);
+                            }
                         }
                     }
                 }
@@ -375,7 +364,6 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
                 }
                 15 => htmltext = "31328-12.htm".into(),
                 16 => {
-                    ctx.add_exp_and_sp(345966, 31578);
                     ctx.exit_quest(false, false);
                     htmltext = if ctx.player_level() >= LIDIAS_HEART_MIN_LEVEL {
                         "31328-20.htm"
@@ -470,19 +458,16 @@ impl QuestScript for Q00022TragedyInVonHellmannForest {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let killer = ctx.player;
-        if ctx.in_party_range(killer, true) {
-            if ctx.npc_id == SOUL_OF_WELL {
-                SOUL_WELL_NPC.store(0, Ordering::Relaxed);
-            } else if ctx.has_qs()
-                && ctx.is_cond(4)
-                && ctx.has_quest_items(&[CROSS_OF_EINHASAD])
-                && !ctx.has_quest_items(&[LOST_SKULL_OF_ELF])
-                && ctx.roll(100) < 10
-            {
-                ctx.give_items(LOST_SKULL_OF_ELF, 1);
-                ctx.set_cond(5, true);
-            }
+        if ctx.npc_id != SOUL_OF_WELL
+            && ctx.in_party_range(ctx.player, true)
+            && ctx.has_qs()
+            && ctx.is_cond(4)
+            && ctx.has_quest_items(&[CROSS_OF_EINHASAD])
+            && !ctx.has_quest_items(&[LOST_SKULL_OF_ELF])
+            && ctx.roll(100) < 10
+        {
+            ctx.give_items(LOST_SKULL_OF_ELF, 1);
+            ctx.set_cond(5, true);
         }
     }
 }

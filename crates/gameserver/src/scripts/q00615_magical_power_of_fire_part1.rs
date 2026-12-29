@@ -41,7 +41,7 @@ pub const QUEST: StolenTotemQuest = StolenTotemQuest {
     starter: 31378,
     shaman: 31379,
     box_npc: 31559,
-    eye: 31684,
+    eye: 31685,
     attack_npcs: &ENEMIES,
     stolen_totem: 7242,
     totem: 7243,

@@ -1,14 +1,11 @@
 //! Runaway Youth (651) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00651_RunawayYouth/Q00651_RunawayYouth.java`.
 //!
-//! Ivan runs off on an escape scroll and reappears at another of 3
-//! spots; Java's `_currentPosition` field (shared by all players) is a
-//! static atomic here.
+//! Ivan runs off on an escape scroll (see [`runaway`](super::runaway)).
 
+use super::runaway::Runaway;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
-
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 // NPCs
 const IVAN: i32 = 32014;
@@ -17,17 +14,21 @@ const BATIDAE: i32 = 31989;
 const SCROLL_OF_ESCAPE: i32 = 736;
 const ESCAPE_SKILL: i32 = 2013;
 const ESCAPE_HIT_TIME_MS: i32 = 3500;
-const APPARITION_DELAY_MS: u64 = 4000;
 const MIN_LEVEL: i32 = 26;
-/// Where IVAN can reappear `(x, y, z, heading)`; the first is the
-/// load-time spawn.
-const SPAWNS: [(i32, i32, i32, i32); 3] = [
-    (118600, -161235, -1119, 0),
-    (108380, -150268, -2376, 0),
-    (123254, -148126, -3425, 0),
-];
-/// Java `_currentPosition`.
-static CURRENT_POSITION: AtomicUsize = AtomicUsize::new(0);
+const RUNAWAY: Runaway = Runaway {
+    npc_id: IVAN,
+    escape_ms: 4000,
+    away_spread_minutes: 10,
+    places: &[
+        (104000, -156496, -1968),
+        (108912, -150000, -2416),
+        (107888, -144688, -3660),
+        (123248, -147680, -3520),
+        (118176, -161008, -1072),
+        (120880, -156720, -1673),
+        (117024, -150304, -2320),
+    ],
+};
 
 pub struct Q00651RunawayYouth;
 
@@ -57,8 +58,7 @@ impl QuestScript for Q00651RunawayYouth {
     }
 
     fn on_load(&self, ctx: &mut QuestCtx) {
-        let (x, y, z, heading) = SPAWNS[0];
-        ctx.add_spawn(IVAN, x, y, z, heading, false, 0);
+        RUNAWAY.appear(ctx);
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -67,33 +67,25 @@ impl QuestScript for Q00651RunawayYouth {
             return Some(htmltext);
         }
         if event == "32014-04.htm" {
-            if ctx.has_quest_items(&[SCROLL_OF_ESCAPE]) {
+            if RUNAWAY.is_leaving(ctx) {
+                htmltext = "32014-06.htm".into();
+                ctx.exit_quest(true, false);
+            } else if ctx.has_quest_items(&[SCROLL_OF_ESCAPE]) {
                 ctx.start_quest();
                 ctx.take_items(SCROLL_OF_ESCAPE, 1);
-                let (npc, player) = (ctx.npc, ctx.player);
+                let npc = ctx.npc;
                 ctx.broadcast_npc_self_cast(npc, ESCAPE_SKILL, 1, ESCAPE_HIT_TIME_MS);
-                ctx.start_script_timer("apparition_npc", APPARITION_DELAY_MS, npc, player, false);
+                RUNAWAY.leave(ctx);
                 htmltext = "32014-03.htm".into();
             } else {
-                
                 ctx.exit_quest(true, false);
             }
         }
         Some(htmltext)
     }
 
-    fn on_timer(&self, ctx: &mut QuestCtx, event: &str) {
-        if event == "apparition_npc" {
-            // Never the same spot twice in a row.
-            let mut chance = ctx.roll(3) as usize;
-            while chance == CURRENT_POSITION.load(Ordering::Relaxed) {
-                chance = ctx.roll(3) as usize;
-            }
-            CURRENT_POSITION.store(chance, Ordering::Relaxed);
-            ctx.delete_npc();
-            let (x, y, z, heading) = SPAWNS[chance];
-            ctx.add_spawn(IVAN, x, y, z, heading, false, 0);
-        }
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        RUNAWAY.on_timer(ctx, name);
     }
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {

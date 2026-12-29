@@ -585,6 +585,16 @@ fn ketra_teleport_opens_the_list_of_the_alliance_level() {
     };
 
     assert_eq!(teleport_page(&mut world), None, "no alliance");
+    world.objects.add_components(
+        &5001,
+        crate::model::components::social::Quests(std::collections::HashMap::from([(
+            "Q00605_AllianceWithKetraOrcs".to_string(),
+            crate::model::quest::QuestState {
+                state: crate::model::quest::state::STARTED,
+                vars: std::collections::HashMap::from([("cond".to_string(), "2".to_string())]),
+            },
+        )])),
+    );
     give_test_item(&mut world, 5001, MARK_4, 1);
     assert_eq!(teleport_page(&mut world), None, "CT_0 has no list4");
     give_test_item(&mut world, 5001, MARK_1, 1);
@@ -809,7 +819,7 @@ fn taming_a_beast_may_give_the_jewel_of_bring_up_with_love() {
         .unwrap();
     let quest = quests.0.entry(QUEST.into()).or_default();
     quest.state = model::quest::state::STARTED;
-    world.force_rolls([5, 4]);
+    world.force_rolls([6, 5]);
     tame(&mut world, 5001);
     assert_eq!(item_count(&world, 5001, JEWEL), 0);
     tame(&mut world, 5001);

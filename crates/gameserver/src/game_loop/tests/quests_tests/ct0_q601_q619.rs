@@ -1,6 +1,7 @@
 //! Tests of the CT_0 quests Q601–Q619. Same patterns as
 //! `ct0_q222_q263.rs`: real bypasses, pages compared with the shipped files.
 
+use super::ct0_batch1b::has_timer;
 use super::ct0_q222_q263::{event_page, give, kill_with, quest_rows, setup, talk_page};
 use super::*;
 
@@ -189,6 +190,40 @@ fn q00606_and_q00607_ketra_war_and_courage() {
 }
 
 #[test]
+fn a_varka_pays_a_badge_or_a_mane_never_both() {
+    const ALLIANCE: &str = "Q00605_AllianceWithKetraOrcs";
+    const WAR: &str = "Q00606_BattleAgainstVarkaSilenos";
+    const RECRUIT: i32 = 21350;
+    let (mut w, _rx, _) = setup(74, &items([7216, 7233], &[]), &[]);
+    seed_started(&mut w, PLAYER, ALLIANCE, 1);
+    seed_started(&mut w, PLAYER, WAR, 1);
+    let (heads, tails, success) = (0, 1, 0);
+    let badges_and_manes = |w: &World| (item_count(w, PLAYER, 7216), item_count(w, PLAYER, 7233));
+    kill_with(&mut w, RECRUIT, &[tails, success]);
+    kill_with(&mut w, RECRUIT, &[heads, success]);
+    assert_eq!(badges_and_manes(&w), (1, 1));
+    // With all the badges he needs, there is nothing left to toss for.
+    give(&mut w, 7216, 99);
+    kill_with(&mut w, RECRUIT, &[success]);
+    assert_eq!(badges_and_manes(&w), (100, 2));
+}
+
+#[test]
+fn q00615_draws_asefas_eye_and_only_by_the_players_own_hit() {
+    const Q: &str = "Q00615_MagicalPowerOfFirePart1";
+    const ASEFAS_EYE: i32 = 31685;
+    let (mut w, _rx, _) = setup(74, &items([7242], &[]), &[]);
+    seed_started(&mut w, PLAYER, Q, 2);
+    register_npc(&mut w, ASEFAS_EYE, "Folk", 70);
+    register_npc(&mut w, 21324, "Monster", 70);
+    add_test_npc(&mut w, NPC_OID + 50, 21324, "Monster", 70, 30, 0, 0);
+    quests::notify_attack(&mut w, PLAYER, NPC_OID + 50, 21324, None, true);
+    assert!(npcs_of(&mut w, ASEFAS_EYE).is_empty(), "a summon's hit does not count");
+    quests::notify_attack(&mut w, PLAYER, NPC_OID + 50, 21324, None, false);
+    assert_eq!(npcs_of(&mut w, ASEFAS_EYE).len(), 1);
+}
+
+#[test]
 fn q00609_stealing_the_green_totem() {
     const Q: &str = "Q00609_MagicalPowerOfWaterPart1";
     let (mut w, mut rx, n) = setup(74, &items([7237], &[1661, 7238, 7081, 7212]), &[31371, 31372, 31561]);
@@ -237,10 +272,52 @@ fn q00610_summoning_ashutar() {
     assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 7238)), (Some(2), 0));
     kill_oid(&mut w, ashutar[0], &[0]);
     assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 7239)), (Some(3), 1), "his heart");
-    assert!(w.global_vars.contains_key("Q00610_respawn"));
+    assert!(npcs_of(&mut w, 31560).is_empty());
+    assert!(has_timer(&w, Q, "spawn_npc", 0, 0), "the totem is on its way back");
+    assert_eq!(hours_until_global_time(&w, "Q00610_respawn"), 36, "counted from the summon");
     talk_page!(w, rx, asefa, Q, "31372-04.html");
     event_page!(w, rx, asefa, Q, "give_heart", "31372-06.html");
     assert!(done(&w, Q));
+}
+
+/// Whole hours from now, rounded, until the time a global variable holds.
+pub(super) fn hours_until_global_time(world: &World, name: &str) -> i64 {
+    const HOUR_MS: i64 = 3_600_000;
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    let time_ms: i64 = world.global_vars[name].parse().unwrap();
+    (time_ms - now_ms + HOUR_MS / 2) / HOUR_MS
+}
+
+#[test]
+fn q00610_a_failed_summon_does_not_bring_the_totem_back_early() {
+    const Q: &str = "Q00610_MagicalPowerOfWaterPart2";
+    const ASHUTAR: i32 = 25316;
+    const TOTEM: i32 = 31560;
+    let (mut w, mut rx, n) = setup(75, &items([7238, 7239], &[]), &[TOTEM]);
+    register_npc(&mut w, ASHUTAR, "RaidBoss", 75);
+    seed_started(&mut w, PLAYER, Q, 1);
+    give(&mut w, 7238, 1);
+    talk_page!(w, rx, n[0], Q, "31560-01.html");
+    event_page!(w, rx, n[0], Q, "spawn_totem", "31560-02.html");
+    advance_ticks(&mut w, 20 * 60 * 10 + 1);
+    assert!(npcs_of(&mut w, ASHUTAR).is_empty(), "he leaves after 20 minutes");
+    assert!(npcs_of(&mut w, TOTEM).is_empty());
+    assert!(has_timer(&w, Q, "spawn_npc", 0, 0));
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2), "he can be called again without a totem item");
+}
+
+#[test]
+fn q00619_sepulcher_victims_and_statues_give_nothing() {
+    const Q: &str = "Q00619_RelicsOfTheOldEmpire";
+    let (mut w, _rx, _) = setup(74, &items([7254], &[7075]), &[]);
+    seed_started(&mut w, PLAYER, Q, 1);
+    for npc_id in [18150, 18196, 18231, 18256] {
+        kill_with(&mut w, npc_id, &[0, 0]);
+    }
+    assert_eq!((item_count(&w, PLAYER, 7254), item_count(&w, PLAYER, 7075)), (0, 0));
 }
 
 #[test]

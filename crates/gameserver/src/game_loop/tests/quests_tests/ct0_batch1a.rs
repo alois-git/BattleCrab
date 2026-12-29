@@ -314,7 +314,7 @@ fn travel_items(world: &mut World, (item, name): (i32, &str)) {
             (item, name, true),
             (7570, "Mark of Traveler", false),
             (7559, "Scroll of Escape: Giran", false),
-            (7126, "Scroll of Escape: Giran", false),
+            (7559, "Scroll of Escape: Giran Castle Town", false),
         ],
     );
 }
@@ -462,7 +462,7 @@ fn q00009_orc_visits_the_city() {
     assert_eq!(talk(&mut world, &mut rx, tanapi, Q9), Some(page(Q9, "30571-01a.htm", tanapi)));
     assert_eq!(talk(&mut world, &mut rx, tamil, Q9), Some(page(Q9, "30576-00.htm", tamil)));
     event(&mut world, &mut rx, Q9, "30576-01.htm");
-    assert_eq!((item_count(&world, PLAYER, 7570), item_count(&world, PLAYER, 7126)), (1, 1));
+    assert_eq!((item_count(&world, PLAYER, 7570), item_count(&world, PLAYER, 7559)), (1, 1));
     assert!(quest_completed(&world, PLAYER, Q9));
 }
 
@@ -524,7 +524,7 @@ fn q00010_non_dwarf_is_refused() {
 // Q00011 / Q00012 Secret Meetings
 // ---------------------------------------------------------------------------
 
-fn secret_meeting(q: &'static str, box_id: i32, contact: i32, receiver: i32) {
+fn secret_meeting(q: &'static str, box_id: i32, contact: i32, receiver: i32, exp_reward: i64) {
     let (mut world, mut rx) = world_with_player(74);
     add_quest_items(&mut world, &[(box_id, "Munitions Box", true)]);
     let n = folks(&mut world, &[31296, contact, receiver]);
@@ -547,7 +547,7 @@ fn secret_meeting(q: &'static str, box_id: i32, contact: i32, receiver: i32) {
     assert_eq!(talk(&mut world, &mut rx, r, q), Some(page(q, &format!("{receiver}-01.htm"), r)));
     event(&mut world, &mut rx, q, &format!("{receiver}-02.htm"));
     assert_eq!(item_count(&world, PLAYER, box_id), 0);
-    assert_eq!(player_exp(&world), exp + 79761);
+    assert_eq!(player_exp(&world), exp + exp_reward);
     assert!(quest_completed(&world, PLAYER, q));
 
     let (mut world, mut rx) = world_with_player(73);
@@ -559,12 +559,12 @@ fn secret_meeting(q: &'static str, box_id: i32, contact: i32, receiver: i32) {
 
 #[test]
 fn q00011_secret_meeting_with_ketra_orcs() {
-    secret_meeting("Q00011_SecretMeetingWithKetraOrcs", 7231, 31256, 31371);
+    secret_meeting("Q00011_SecretMeetingWithKetraOrcs", 7231, 31256, 31371, 79787);
 }
 
 #[test]
 fn q00012_secret_meeting_with_varka_silenos() {
-    secret_meeting("Q00012_SecretMeetingWithVarkaSilenos", 7232, 31258, 31378);
+    secret_meeting("Q00012_SecretMeetingWithVarkaSilenos", 7232, 31258, 31378, 79761);
 }
 
 // ---------------------------------------------------------------------------

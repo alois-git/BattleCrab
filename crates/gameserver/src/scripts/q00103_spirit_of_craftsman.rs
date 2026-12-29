@@ -8,6 +8,13 @@ use crate::model::quest::state;
 const KARROD: i32 = 30307;
 const CECKTINON: i32 = 30132;
 const HARNE: i32 = 30144;
+// Monsters
+const MARSH_ZOMBIE: i32 = 20015;
+const MARSH_ZOMBIE_LORD: i32 = 20020;
+const DOOM_SOLDIER: i32 = 20455;
+const SKELETON_HUNTER: i32 = 20517;
+const SKELETON_HUNTER_ARCHER: i32 = 20518;
+const DROP_CHANCE: f64 = 0.3;
 // Items
 const KARROD_LETTER: i32 = 968;
 const CECKTINON_VOUCHER_1: i32 = 969;
@@ -21,8 +28,6 @@ const BONE_FRAGMENT: i32 = 1107;
 const SPIRITSHOT_NO_GRADE: i32 = 2509;
 const SOULSHOT_NO_GRADE: i32 = 1835;
 const BLOODSABER: i32 = 975;
-const SPIRITSHOT_FOR_BEGINNERS: i32 = 5790;
-const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 const LESSER_HEALING_POT: i32 = 1060;
 const ECHO_BATTLE: i32 = 4412;
 const ECHO_LOVE: i32 = 4413;
@@ -30,8 +35,6 @@ const ECHO_SOLITUDE: i32 = 4414;
 const ECHO_FEAST: i32 = 4415;
 const ECHO_CELEBRATION: i32 = 4416;
 
-/// `PlayerVariables.NEWBIE_SHOTS_RECEIVED`.
-const NEWBIE_SHOTS_RECEIVED: &str = "NEWBIE_SHOTS_RECEIVED";
 /// `Race.DARK_ELF`.
 const DARK_ELF: i32 = 2;
 
@@ -63,7 +66,13 @@ impl QuestScript for Q00103SpiritOfCraftsman {
     }
 
     fn kill_npcs(&self) -> &[i32] {
-        &[20015, 20020, 20455, 20517, 20518]
+        &[
+            MARSH_ZOMBIE,
+            MARSH_ZOMBIE_LORD,
+            DOOM_SOLDIER,
+            SKELETON_HUNTER,
+            SKELETON_HUNTER_ARCHER,
+        ]
     }
 
     fn quest_items(&self) -> &[i32] {
@@ -129,32 +138,7 @@ impl QuestScript for Q00103SpiritOfCraftsman {
                                 ctx.give_items(SOULSHOT_NO_GRADE, 1000);
                             }
 
-                            // Give newbie reward if player is eligible
-                            if ctx.is_newbie() {
-                                let mut new_player_rewards_received =
-                                    ctx.player_var_int(NEWBIE_SHOTS_RECEIVED, 0);
-                                if new_player_rewards_received < 2 {
-                                    ctx.tutorial_show_question_mark(26);
-                                    if ctx.is_mage_class() {
-                                        ctx.play_tutorial_voice("tutorial_voice_027");
-                                        ctx.give_items(SPIRITSHOT_FOR_BEGINNERS, 3000);
-                                        new_player_rewards_received += 1;
-                                        ctx.set_player_var_int(
-                                            NEWBIE_SHOTS_RECEIVED,
-                                            new_player_rewards_received,
-                                        );
-                                    } else {
-                                        ctx.play_tutorial_voice("tutorial_voice_026");
-                                        ctx.give_items(SOULSHOT_FOR_BEGINNERS, 7000);
-                                        new_player_rewards_received += 1;
-                                        ctx.set_player_var_int(
-                                            NEWBIE_SHOTS_RECEIVED,
-                                            new_player_rewards_received,
-                                        );
-                                    }
-                                }
-                            }
-
+                            ctx.reward_beginner_shots(7000, 0);
                             ctx.give_items(ECHO_BATTLE, 10);
                             ctx.give_items(ECHO_LOVE, 10);
                             ctx.give_items(ECHO_SOLITUDE, 10);
@@ -218,26 +202,19 @@ impl QuestScript for Q00103SpiritOfCraftsman {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        let Some(member) = ctx.random_party_member_state(-1, 3) else {
+        if !ctx.has_qs() || !ctx.is_started() || !ctx.in_party_range(ctx.player, true) {
             return;
-        };
-        // The helper picks the party member that gets the drop, so every step
-        // below has to address that same player.
-        ctx.retarget(member);
+        }
         match ctx.npc_id {
-            20015 | 20020 => {
-                if ctx.has_quest_items(&[PRESERVING_OIL]) && ctx.roll(10) < 5 {
-                    ctx.give_items(ZOMBIE_HEAD, 1);
+            MARSH_ZOMBIE | MARSH_ZOMBIE_LORD => {
+                if ctx.is_cond(6) && ctx.give_item_randomly(ZOMBIE_HEAD, 1, 1, DROP_CHANCE, false) {
                     ctx.take_items(PRESERVING_OIL, -1);
                     ctx.set_cond(7, true);
                 }
             }
-            20517 | 20518 | 20455 => {
-                if ctx.has_quest_items(&[CECKTINON_VOUCHER_2])
-                    && ctx.give_item_randomly(BONE_FRAGMENT, 1, 10, 1.0, true)
-                {
-                    ctx.set_cond(4, true);
+            DOOM_SOLDIER | SKELETON_HUNTER | SKELETON_HUNTER_ARCHER => {
+                if ctx.is_cond(3) && ctx.give_item_randomly(BONE_FRAGMENT, 1, 10, DROP_CHANCE, true) {
+                    ctx.set_cond(4, false);
                 }
             }
             _ => {}

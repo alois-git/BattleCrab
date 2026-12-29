@@ -17,6 +17,16 @@ fn seed_completed(world: &mut World, quest: &str) {
     q.0.entry(quest.to_string()).or_default().state = state::COMPLETED;
 }
 
+/// The player has given `quest` up.
+fn forget_quest(world: &mut World, quest: &str) {
+    world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap()
+        .0
+        .remove(quest);
+}
+
 /// Set a quest variable on the test player's `quest`.
 fn seed_var(world: &mut World, quest: &str, var: &str, value: &str) {
     let q = world
@@ -65,7 +75,7 @@ fn pos(world: &World, oid: i32) -> Option<(i32, i32, i32)> {
     crate::game_loop::space::position::pos_of(world, oid)
 }
 
-fn has_timer(world: &World, quest: &'static str, name: &str, npc: i32, player: i32) -> bool {
+pub(super) fn has_timer(world: &World, quest: &'static str, name: &str, npc: i32, player: i32) -> bool {
     world
         .script_timers
         .contains_key(&(quest, name.to_string(), npc, player))
@@ -130,7 +140,7 @@ fn q00021_level_gate_and_start() {
     assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q21), Some(page(Q21, "31522-05.htm", NPC_OID)));
 }
 
-/// Tombstone → the Duke rises (one for the server, despawn timer); Duke →
+/// Tombstone → the Duke rises (one for the server); Duke →
 /// the Page spawns and walks its eight timed legs, then asks for the
 /// bookcase; the bookshelf removes both and their timers.
 #[test]
@@ -154,7 +164,6 @@ fn q00021_duke_page_walk_and_bookshelf() {
     assert_eq!(dukes.len(), 1);
     let duke = dukes[0];
     assert_eq!(pos(&world, duke), Some((51432, -54570, -3136)));
-    assert!(has_timer(&world, Q21, "dukeDespawn", duke, PLAYER));
 
     // Cond 2: the tombstone re-calls the Duke only when there is none.
     assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q21), Some(page(Q21, "31523-04.htm", NPC_OID)));
@@ -169,7 +178,6 @@ fn q00021_duke_page_walk_and_bookshelf() {
     let pg = pages[0];
     assert_eq!(pos(&world, pg), Some((51608, -54520, -3168)));
     assert!(has_timer(&world, Q21, "1", pg, PLAYER));
-    assert!(has_timer(&world, Q21, "pageDespawn", pg, PLAYER));
 
     // The Duke at cond 3 sends the player to the (single) Page.
     assert_eq!(talk(&mut world, &mut rx, duke, Q21), Some(page(Q21, "31524-07.htm", duke)));
@@ -194,11 +202,40 @@ fn q00021_duke_page_walk_and_bookshelf() {
     assert_eq!(quest_cond(&world, PLAYER, Q21), Some(5));
     assert!(npcs_of(&mut world, PAGE).is_empty());
     assert!(npcs_of(&mut world, DUKE).is_empty());
-    assert!(world.script_timers.is_empty(), "9, pageDespawn and dukeDespawn cancelled");
+    assert!(world.script_timers.is_empty(), "9 cancelled");
     assert_eq!(
         talk(&mut world, &mut rx, NPC_OID + 1, Q21),
         Some(page(Q21, "31526-10.htm", NPC_OID + 1))
     );
+}
+
+#[test]
+fn q00021_the_ghosts_leave_also_when_their_caller_gives_the_quest_up() {
+    let _q21_statics = lock_q21_statics();
+    const DUKE: i32 = 31524;
+    const PAGE: i32 = 31525;
+    let (mut world, mut rx) = world_with_player(63);
+    register_npc(&mut world, DUKE, "Folk", 70);
+    register_npc(&mut world, PAGE, "Folk", 70);
+    let tombstone = NPC_OID;
+    add_test_npc(&mut world, tombstone, 31523, "Folk", 70, 50, 0, 0);
+    let call_both = |world: &mut World, rx: &mut Rx| {
+        seed_started(world, PLAYER, Q21, 1);
+        talk(world, rx, tombstone, Q21);
+        event(world, rx, Q21, "31523-03.htm");
+        let duke = npcs_of(world, DUKE)[0];
+        move_next_to_player(world, duke);
+        talk(world, rx, duke, Q21);
+        event(world, rx, Q21, "31524-06.htm");
+        assert_eq!(npcs_of(world, PAGE).len(), 1);
+    };
+    call_both(&mut world, &mut rx);
+    forget_quest(&mut world, Q21);
+    advance_ticks(&mut world, 1201);
+    assert!(npcs_of(&mut world, PAGE).is_empty(), "the Page leaves after 120 s");
+    advance_ticks(&mut world, 1800);
+    assert!(npcs_of(&mut world, DUKE).is_empty(), "the Duke leaves after 300 s");
+    call_both(&mut world, &mut rx);
 }
 
 /// The Page walk's chat: the greeting on spawn and the bookcase line.
@@ -289,6 +326,13 @@ fn q00021_bishops_then_innocentin_complete() {
 
 const Q22: &str = "Q00022_TragedyInVonHellmannForest";
 
+/// The Ghost of Priest and the Soul of the Well are process-wide statics.
+static Q22_STATICS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn lock_q22_statics() -> std::sync::MutexGuard<'static, ()> {
+    Q22_STATICS.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 fn q22_items(world: &mut World) {
     add_quest_items(
         world,
@@ -359,10 +403,45 @@ fn q00022_skull_drop_chance() {
     assert_eq!(quest_cond(&world, PLAYER, Q22), Some(5));
 }
 
-/// The priest's ghost: one summoner at a time (`_tifarenOwner`), bound to
-/// the player by its script value, released by its despawn timer.
+#[test]
+fn q00022_ghost_and_soul_leave_also_when_their_caller_gives_the_quest_up() {
+    let _q22_statics = lock_q22_statics();
+    const GHOST: i32 = 31528;
+    const SOUL: i32 = 27217;
+    let (mut world, mut rx) = world_with_player(63);
+    q22_items(&mut world);
+    register_npc(&mut world, GHOST, "Folk", 70);
+    register_npc(&mut world, SOUL, "Monster", 65);
+    let (tifaren, well) = (NPC_OID, NPC_OID + 1);
+    add_test_npc(&mut world, tifaren, 31334, "Folk", 70, 50, 0, 0);
+    add_test_npc(&mut world, well, 31527, "Folk", 70, 50, 20, 0);
+    inventory::add_inventory_item(&mut world, PLAYER, 7141, 1).unwrap();
+    inventory::add_inventory_item(&mut world, PLAYER, 7144, 1).unwrap();
+    let call_both = |world: &mut World, rx: &mut Rx| {
+        inventory::add_inventory_item(world, PLAYER, 7142, 1).unwrap();
+        seed_started(world, PLAYER, Q22, 5);
+        assert_eq!(talk(world, rx, tifaren, Q22), Some(page(Q22, "31334-10.htm", tifaren)));
+        event(world, rx, Q22, "31334-12.htm");
+        event(world, rx, Q22, "31334-13.htm");
+        assert_eq!(npcs_of(world, GHOST).len(), 1);
+        set_quest_cond(world, PLAYER, Q22, 10);
+        talk(world, rx, well, Q22);
+        event(world, rx, Q22, "31527-02.htm");
+        assert_eq!(npcs_of(world, SOUL).len(), 1);
+    };
+    call_both(&mut world, &mut rx);
+    forget_quest(&mut world, Q22);
+    advance_ticks(&mut world, 1201);
+    assert!(npcs_of(&mut world, GHOST).is_empty());
+    assert!(npcs_of(&mut world, SOUL).is_empty());
+    call_both(&mut world, &mut rx);
+}
+
+/// The priest's ghost: one summoner at a time, bound to the player by its
+/// script value, gone after its despawn timer.
 #[test]
 fn q00022_ghost_of_priest_owner_and_despawn() {
+    let _q22_statics = lock_q22_statics();
     const GHOST: i32 = 31528;
     let (mut world, mut rx) = world_with_player(63);
     q22_items(&mut world);
@@ -386,7 +465,7 @@ fn q00022_ghost_of_priest_owner_and_despawn() {
     let (gx, gy, _) = pos(&world, ghost).unwrap();
     assert!((gx - 38354).abs() <= 100 && (gy + 49777).abs() <= 100, "random offset spawn");
     assert_eq!(script_value(&world, ghost), PLAYER);
-    assert!(has_timer(&world, Q22, "DESPAWN_GHOST2", ghost, PLAYER));
+    assert!(has_timer(&world, Q22, "DESPAWN_GHOST2", ghost, 0));
     // The owner is this player.
     assert_eq!(talk(&mut world, &mut rx, tifaren, Q22), Some(page(Q22, "31334-15.htm", tifaren)));
     // A second call while owned → 14, cond 6.
@@ -422,6 +501,7 @@ fn q00022_ghost_of_priest_owner_and_despawn() {
 /// timer removes it.
 #[test]
 fn q00022_soul_of_well_attack_and_timers() {
+    let _q22_statics = lock_q22_statics();
     const SOUL: i32 = 27217;
     let (mut world, mut rx) = world_with_player(63);
     q22_items(&mut world);
@@ -440,8 +520,8 @@ fn q00022_soul_of_well_attack_and_timers() {
     let souls = npcs_of(&mut world, SOUL);
     assert_eq!(souls.len(), 1);
     let soul = souls[0];
-    assert!(has_timer(&world, Q22, "activateSoulOfWell", soul, PLAYER));
-    assert!(has_timer(&world, Q22, "despawnSoulOfWell", soul, PLAYER));
+    assert!(has_timer(&world, Q22, "activateSoulOfWell", soul, 0));
+    assert!(has_timer(&world, Q22, "despawnSoulOfWell", soul, 0));
     // One soul at a time.
     assert_eq!(
         event(&mut world, &mut rx, Q22, "31527-02.htm"),
@@ -506,10 +586,6 @@ fn q00022_report_box_and_reward() {
     assert_eq!(quest_cond(&world, PLAYER, Q22), Some(15));
     event(&mut world, &mut rx, Q22, "31328-19.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q22), Some(16));
-    // The reward XP must not re-derive the fixture's level from 0 exp.
-    world.data.experience = crate::data::ExperienceData::load_from(crate::data::DIST_GAME);
-    let lvl63 = world.data.experience.exp_for_level(63);
-    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().exp = lvl63;
     let exp = world.objects.get_component::<Player>(&PLAYER).unwrap().exp;
     // Still 63: Lidia's Heart needs 64.
     assert_eq!(
@@ -517,7 +593,7 @@ fn q00022_report_box_and_reward() {
         Some(page(Q22, "31328-21.htm", innocentin))
     );
     assert!(quest_completed(&world, PLAYER, Q22));
-    assert!(world.objects.get_component::<Player>(&PLAYER).unwrap().exp > exp);
+    assert_eq!(world.objects.get_component::<Player>(&PLAYER).unwrap().exp, exp, "no XP");
 }
 
 // ---------------------------------------------------------------------------
@@ -599,18 +675,15 @@ fn q00023_ghost_and_tomb_digger_timers() {
     let ghosts = npcs_of(&mut world, GHOST);
     assert_eq!(ghosts.len(), 1);
     assert_eq!(pos(&world, ghosts[0]), Some((51432, -54570, -3136)));
-    assert!(has_timer(&world, Q23, "ghost_cleanup", 0, PLAYER));
     assert_eq!(talk(&mut world, &mut rx, tomb, Q23), Some(page(Q23, "31523-03.htm", tomb)));
     event(&mut world, &mut rx, Q23, "31523-02.htm");
     assert_eq!(npcs_of(&mut world, GHOST).len(), 1, "no second ghost");
 
-    advance_ticks(&mut world, 581);
+    advance_ticks(&mut world, 2990);
+    assert_eq!(npcs_of(&mut world, GHOST).len(), 1);
+    advance_ticks(&mut world, 20);
+    assert!(npcs_of(&mut world, GHOST).is_empty(), "gone after 300 s");
     assert_eq!(talk(&mut world, &mut rx, tomb, Q23), Some(page(Q23, "31523-01.htm", tomb)));
-    advance_ticks(&mut world, 30);
-    assert!(
-        !world.objects.has_component::<model::npc::Npc>(&ghosts[0]),
-        "addSpawn despawn delay 60 s"
-    );
 
     // Ghost's story told: cond 7, dig.
     set_quest_cond(&mut world, PLAYER, Q23, 7);
@@ -672,6 +745,23 @@ fn q24_items(world: &mut World) {
             (7156, "Suspicious Totem", true),
         ],
     );
+}
+
+#[test]
+fn q00024_the_killer_must_be_near_to_get_the_totem() {
+    const TOTEM: i32 = 7151;
+    const BONE_SNATCHER: i32 = 21557;
+    let (mut world, _rx) = world_with_player(65);
+    add_quest_items(&mut world, &[(TOTEM, "Suspicious Totem Doll", true)]);
+    seed_started(&mut world, PLAYER, Q24, 9);
+    for (monster, distance, totems) in [(NPC_OID + 1, 5000, 0), (NPC_OID + 2, 50, 1)] {
+        add_test_npc(&mut world, monster, BONE_SNATCHER, "Monster", 60, distance, 0, 0);
+        world.force_roll(9);
+        npc::npc_do_die(&mut world, monster, PLAYER);
+        world.clear_forced_rolls();
+        assert_eq!(item_count(&world, PLAYER, TOTEM), totems);
+    }
+    assert_eq!(quest_cond(&world, PLAYER, Q24), Some(10));
 }
 
 #[test]
@@ -836,68 +926,139 @@ fn q00025_start_gate_and_wizard_totem() {
     );
 }
 
-/// Opening the sealed box calls Triol on the player; killing it hands over
-/// the totem doll and moves the box to its "step 2" page.
+/// Q024 leaves its Suspicious Totem Doll in the player's bag.
 #[test]
-fn q00025_triol_spawn_and_kill() {
-    const TRIOL: i32 = 27218;
+fn q00025_the_totem_of_q024_is_enough() {
     let (mut world, mut rx) = world_with_player(66);
     q25_items(&mut world);
-    register_npc(&mut world, TRIOL, "Monster", 66);
-    let shelf = NPC_OID;
-    add_test_npc(&mut world, shelf, 31535, "Folk", 70, 50, 0, 0);
+    let (benedict, agripel) = (NPC_OID, NPC_OID + 1);
+    add_test_npc(&mut world, benedict, 31349, "Folk", 70, 50, 0, 0);
+    add_test_npc(&mut world, agripel, 31348, "Folk", 70, 50, 20, 0);
+    seed_completed(&mut world, Q24);
+    inventory::add_inventory_item(&mut world, PLAYER, 7156, 1).unwrap();
+    talk(&mut world, &mut rx, benedict, Q25);
+    event(&mut world, &mut rx, Q25, "31349-02.htm");
+    assert_eq!(
+        event(&mut world, &mut rx, Q25, "31349-03.htm"),
+        Some(page(Q25, "31349-05.htm", benedict))
+    );
+    for link in ["31349-06.htm", "31349-07.htm", "31349-10.htm"] {
+        event(&mut world, &mut rx, Q25, link);
+    }
+    assert_eq!(quest_cond(&world, PLAYER, Q25), Some(4));
+    assert_eq!(talk(&mut world, &mut rx, agripel, Q25), Some(page(Q25, "31348-01.htm", agripel)));
+}
+
+const PAWN: i32 = 27218;
+
+/// Three bookshelves next to the player, who searches from cond 6 on.
+fn q25_bookshelves() -> (World, Rx, [i32; 3]) {
+    let (mut world, rx) = world_with_player(66);
+    q25_items(&mut world);
+    let pawn = crate::data::dist::npcs().get(PAWN).unwrap().clone();
+    world.data.npc_data.insert_for_test(pawn);
+    let shelves = [NPC_OID, NPC_OID + 1, NPC_OID + 2];
+    for (i, &shelf) in shelves.iter().enumerate() {
+        add_test_npc(&mut world, shelf, 31533 + i as i32, "Folk", 70, 50, 20 * i as i32, 0);
+    }
     seed_started(&mut world, PLAYER, Q25, 6);
+    inventory::add_inventory_item(&mut world, PLAYER, 7157, 1).unwrap();
+    (world, rx, shelves)
+}
 
-    assert_eq!(talk(&mut world, &mut rx, shelf, Q25), Some(page(Q25, "31535-01.htm", shelf)));
-    assert_eq!(
-        event(&mut world, &mut rx, Q25, "31535-03.htm"),
-        Some(page(Q25, "31535-03.htm", shelf))
-    );
-    assert_eq!(quest_cond(&world, PLAYER, Q25), Some(7));
-    assert_eq!(quest_var_int(&world, PLAYER, Q25, "step"), 1);
-    let triols = npcs_of(&mut world, TRIOL);
-    assert_eq!(triols.len(), 1);
-    assert_eq!(pos(&world, triols[0]), Some((59712, -47568, -2712)));
-    // Step 1: the button does nothing more.
-    event(&mut world, &mut rx, Q25, "31535-03.htm");
-    assert_eq!(npcs_of(&mut world, TRIOL).len(), 1);
-
-    drain(&mut rx);
-    kill_mob(&mut world, NPC_OID + 5, TRIOL, 66, 0);
-    assert_eq!(quest_cond(&world, PLAYER, Q25), Some(8));
-    assert_eq!(item_count(&world, PLAYER, 7158), 1);
-    assert_eq!(quest_var_int(&world, PLAYER, Q25, "step"), 2);
-    assert!(
-        npc_says(&drain(&mut rx)).contains(
-            &"You've ended my immortal life! You're protected by the feudal lord, aren't you?"
-                .to_string()
-        )
-    );
-    assert_eq!(
-        event(&mut world, &mut rx, Q25, "31535-03.htm"),
-        Some(page(Q25, "31535-04.htm", shelf))
-    );
+fn q25_break_lock(world: &mut World, rx: &mut Rx, shelf: i32) -> Option<String> {
+    let npc_id = 31533 + shelf - NPC_OID;
+    assert_eq!(talk(world, rx, shelf, Q25), Some(page(Q25, &format!("{npc_id}-01.htm"), shelf)));
+    event(world, rx, Q25, &format!("{npc_id}-02.htm"))
 }
 
 #[test]
-fn q00025_coffin_dress_and_reward() {
+fn q00025_the_box_is_in_the_last_shelf_and_the_pawn_can_be_called_again() {
+    let (mut world, mut rx, [first, second, third]) = q25_bookshelves();
+    let nothing = |shelf| Some(page(Q25, "31533-02.htm", shelf));
+    assert_eq!(q25_break_lock(&mut world, &mut rx, third), nothing(third));
+    assert_eq!(q25_break_lock(&mut world, &mut rx, first), nothing(first));
+    assert_eq!(talk(&mut world, &mut rx, third, Q25), nothing(third));
+    let box_shelf = second;
+    let box_page = Some(page(Q25, "31535-02.htm", box_shelf));
+    assert_eq!(q25_break_lock(&mut world, &mut rx, box_shelf), box_page);
+    assert_eq!(talk(&mut world, &mut rx, third, Q25), nothing(third));
+
+    assert_eq!(talk(&mut world, &mut rx, box_shelf, Q25), box_page);
+    assert_eq!(
+        event(&mut world, &mut rx, Q25, "31535-03.htm"),
+        Some(page(Q25, "31535-03.htm", box_shelf))
+    );
+    assert_eq!(quest_cond(&world, PLAYER, Q25), Some(7));
+    let pawns = npcs_of(&mut world, PAWN);
+    assert_eq!(pawns.len(), 1);
+    assert_eq!(pos(&world, pawns[0]), Some((50055, -47020, -3396)));
+    talk(&mut world, &mut rx, box_shelf, Q25);
+    assert_eq!(
+        event(&mut world, &mut rx, Q25, "31535-03.htm"),
+        Some(page(Q25, "31535-07.htm", box_shelf))
+    );
+
+    advance_ticks(&mut world, 1201);
+    assert!(npcs_of(&mut world, PAWN).is_empty(), "gone after 120 s");
+    talk(&mut world, &mut rx, box_shelf, Q25);
+    event(&mut world, &mut rx, Q25, "31535-03.htm");
+    let pawn = npcs_of(&mut world, PAWN)[0];
+
+    // Another player's hit gives nothing, the caller's gives the doll. The pawn never dies.
+    let _rx2 = ingame_player(&mut world, 2, 3002, 10, 0, 0);
+    seed_started(&mut world, 3002, Q25, 7);
+    game_loop::combat::npc_receive_damage(&mut world, pawn, 3002, 1_000_000.0, true);
+    assert_eq!(item_count(&world, 3002, 7158), 0);
+    assert_eq!(npcs_of(&mut world, PAWN).len(), 1);
+    game_loop::combat::npc_receive_damage(&mut world, pawn, PLAYER, 1.0, true);
+    assert_eq!(quest_cond(&world, PLAYER, Q25), Some(8));
+    assert_eq!(item_count(&world, PLAYER, 7158), 1);
+    assert!(npcs_of(&mut world, PAWN).is_empty());
+
+    talk(&mut world, &mut rx, box_shelf, Q25);
+    assert_eq!(
+        event(&mut world, &mut rx, Q25, "31535-03.htm"),
+        Some(page(Q25, "31535-04.htm", box_shelf))
+    );
+    event(&mut world, &mut rx, Q25, "31535-05.htm");
+    assert_eq!(quest_cond(&world, PLAYER, Q25), Some(9));
+    assert_eq!((item_count(&world, PLAYER, 7066), item_count(&world, PLAYER, 7157)), (1, 0));
+}
+
+/// Players whose pawn was lost in the old script stand at cond 7 without the variable.
+#[test]
+fn q00025_players_who_lost_the_pawn_earlier_can_call_it_at_the_third_shelf() {
+    let (mut world, mut rx, [_, _, third]) = q25_bookshelves();
+    set_quest_cond(&mut world, PLAYER, Q25, 7);
+    seed_var(&mut world, Q25, "step", "1");
+    assert_eq!(talk(&mut world, &mut rx, third, Q25), Some(page(Q25, "31535-02.htm", third)));
+    event(&mut world, &mut rx, Q25, "31535-03.htm");
+    assert_eq!(npcs_of(&mut world, PAWN).len(), 1);
+}
+
+#[test]
+fn q00025_the_coffin_can_be_dug_out_again() {
     const COFFIN: i32 = 31536;
     let (mut world, mut rx) = world_with_player(66);
     q25_items(&mut world);
     register_npc(&mut world, COFFIN, "Folk", 70);
-    let (tomb, lidia, wizard) = (NPC_OID, NPC_OID + 1, NPC_OID + 2);
+    let (tomb, lidia) = (NPC_OID, NPC_OID + 1);
     add_test_npc(&mut world, tomb, 31531, "Folk", 70, 50, 0, 0);
     add_test_npc(&mut world, lidia, 31532, "Folk", 70, 50, 20, 0);
-    add_test_npc(&mut world, wizard, 31522, "Folk", 70, 50, 40, 0);
     seed_started(&mut world, PLAYER, Q25, 11);
-    inventory::add_inventory_item(&mut world, PLAYER, 7063, 1).unwrap();
 
-    assert_eq!(talk(&mut world, &mut rx, tomb, Q25), Some(page(Q25, "31531-01.htm", tomb)));
+    for _ in 0..2 {
+        assert_eq!(talk(&mut world, &mut rx, tomb, Q25), Some(page(Q25, "31531-01.htm", tomb)));
+        event(&mut world, &mut rx, Q25, "31531-02.htm");
+        assert_eq!(quest_cond(&world, PLAYER, Q25), Some(12));
+        assert_eq!(npcs_of(&mut world, COFFIN).len(), 1);
+        advance_ticks(&mut world, 201);
+        assert!(npcs_of(&mut world, COFFIN).is_empty(), "gone after 20 s");
+    }
+    talk(&mut world, &mut rx, tomb, Q25);
     event(&mut world, &mut rx, Q25, "31531-02.htm");
-    assert_eq!(quest_cond(&world, PLAYER, Q25), Some(12));
-    let coffins = npcs_of(&mut world, COFFIN);
-    assert_eq!(coffins.len(), 1);
-    let coffin = coffins[0];
+    let coffin = npcs_of(&mut world, COFFIN)[0];
     assert_eq!(pos(&world, coffin), Some((60104, -35820, -664)));
     move_next_to_player(&mut world, coffin);
     assert_eq!(talk(&mut world, &mut rx, coffin, Q25), Some(page(Q25, "31536-01.htm", coffin)));
@@ -908,34 +1069,54 @@ fn q00025_coffin_dress_and_reward() {
     assert_eq!(talk(&mut world, &mut rx, lidia, Q25), Some(page(Q25, "31532-07.htm", lidia)));
     assert_eq!(quest_cond(&world, PLAYER, Q25), Some(14));
     assert_eq!(item_count(&world, PLAYER, 7155), 0);
-
-    // Final choice at Lidia: earring + two rings.
-    set_quest_cond(&mut world, PLAYER, Q25, 18);
-    assert_eq!(talk(&mut world, &mut rx, lidia, Q25), Some(page(Q25, "31532-21.htm", lidia)));
-    let exp = world.objects.get_component::<Player>(&PLAYER).unwrap().exp;
-    event(&mut world, &mut rx, Q25, "31532-20.htm");
-    assert!(quest_completed(&world, PLAYER, Q25));
-    assert_eq!(item_count(&world, PLAYER, 874), 1);
-    assert_eq!(item_count(&world, PLAYER, 905), 2);
-    assert_eq!(item_count(&world, PLAYER, 936), 0);
-    assert_eq!(item_count(&world, PLAYER, 7063), 0);
-    assert!(world.objects.get_component::<Player>(&PLAYER).unwrap().exp > exp);
-    assert_eq!(talk(&mut world, &mut rx, wizard, Q25), Some(already_completed(&world)));
+    // She cries four times before she answers.
+    assert_eq!(talk(&mut world, &mut rx, lidia, Q25), Some(page(Q25, "31532-08.htm", lidia)));
+    let mut link = "31532-09.htm";
+    for _ in 0..4 {
+        assert_eq!(event(&mut world, &mut rx, Q25, link), Some(page(Q25, "31532-10.htm", lidia)));
+        link = "31532-11.htm";
+    }
+    assert_eq!(event(&mut world, &mut rx, Q25, link), Some(page(Q25, "31532-11.htm", lidia)));
 }
 
+/// Agripel lets the player choose who gets the last visit; both ends pay.
 #[test]
-fn q00025_wizard_reward_necklace() {
-    let (mut world, mut rx) = world_with_player(66);
-    q25_items(&mut world);
-    let wizard = NPC_OID;
-    add_test_npc(&mut world, wizard, 31522, "Folk", 70, 50, 0, 0);
-    seed_started(&mut world, PLAYER, Q25, 18);
-    assert_eq!(talk(&mut world, &mut rx, wizard, Q25), Some(page(Q25, "31522-14.htm", wizard)));
-    event(&mut world, &mut rx, Q25, "31522-15.htm");
-    assert!(quest_completed(&world, PLAYER, Q25));
-    assert_eq!(item_count(&world, PLAYER, 874), 1);
-    assert_eq!(item_count(&world, PLAYER, 936), 1);
-    assert_eq!(item_count(&world, PLAYER, 905), 0);
+fn q00025_both_ends_can_be_chosen_and_pay() {
+    const EARRING: i32 = 874;
+    const RINGS: (i32, i64) = (905, 2);
+    const NECKLACE: (i32, i64) = (936, 1);
+    for (choice, end_npc, first_page, last_link, jewel) in [
+        ("31348-15.htm", 31532, "31532-19.htm", "31532-20.htm", RINGS),
+        ("31348-16.htm", 31522, "31522-14.htm", "31522-15.htm", NECKLACE),
+    ] {
+        let (mut world, mut rx) = world_with_player(66);
+        q25_items(&mut world);
+        world.data.experience = crate::data::ExperienceData::load_from(crate::data::DIST_GAME);
+        let level_exp = world.data.experience.exp_for_level(66);
+        world.objects.get_component_mut::<Player>(&PLAYER).unwrap().exp = level_exp;
+        let (agripel, end) = (NPC_OID, NPC_OID + 1);
+        add_test_npc(&mut world, agripel, 31348, "Folk", 70, 50, 0, 0);
+        add_test_npc(&mut world, end, end_npc, "Folk", 70, 50, 20, 0);
+        seed_started(&mut world, PLAYER, Q25, 16);
+        inventory::add_inventory_item(&mut world, PLAYER, 7158, 1).unwrap();
+        inventory::add_inventory_item(&mut world, PLAYER, 7063, 1).unwrap();
+
+        assert_eq!(talk(&mut world, &mut rx, agripel, Q25), Some(page(Q25, "31348-09.htm", agripel)));
+        for i in 10..=14 {
+            event(&mut world, &mut rx, Q25, &format!("31348-{i}.htm"));
+        }
+        assert_eq!(item_count(&world, PLAYER, 7158), 0);
+        event(&mut world, &mut rx, Q25, choice);
+        assert_eq!(talk(&mut world, &mut rx, end, Q25), Some(page(Q25, first_page, end)));
+        event(&mut world, &mut rx, Q25, last_link);
+        assert!(quest_completed(&world, PLAYER, Q25), "{choice}");
+        assert_eq!(item_count(&world, PLAYER, EARRING), 1);
+        assert_eq!(item_count(&world, PLAYER, jewel.0), jewel.1);
+        assert_eq!(item_count(&world, PLAYER, RINGS.0) + item_count(&world, PLAYER, NECKLACE.0), jewel.1);
+        assert_eq!(item_count(&world, PLAYER, 7063), 0);
+        let exp = world.objects.get_component::<Player>(&PLAYER).unwrap().exp;
+        assert_eq!(exp - level_exp, 1_607_062);
+    }
 }
 
 // ---------------------------------------------------------------------------

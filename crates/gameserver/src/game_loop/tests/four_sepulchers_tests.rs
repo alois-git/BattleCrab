@@ -416,6 +416,9 @@ fn the_boss_leaves_a_goblet_for_each_member_who_needs_one() {
 
     let goblets = PARTY.map(|member| item_count(&world, member, CONQUEROR_GOBLET));
     assert_eq!(goblets, [1, 0, 1, 0]);
+    let quests = world.objects.get_component::<crate::model::components::social::Quests>(&LEADER);
+    let four_goblets = &quests.unwrap().0["Q00620_FourGoblets"];
+    assert_eq!(four_goblets.get_int("halisha_defeated"), 1, "Wigoth opens his boxes now");
     assert_eq!(npc_count(&mut world, TELEPORTER), 1);
     assert_eq!(npc_count(&mut world, 18256), 58, "the reward chests");
 }

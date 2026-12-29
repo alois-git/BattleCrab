@@ -70,6 +70,14 @@ impl QuestCtx<'_> {
         crate::game_loop::space::visibility::visible_creatures(self.world, origin).contains(&target)
     }
 
+    /// `npc.getScriptValue()` of any NPC, 0 when it is gone.
+    pub fn script_value_of(&self, npc_oid: i32) -> i32 {
+        self.world
+            .objects
+            .get_component::<crate::model::npc::Npc>(&npc_oid)
+            .map_or(0, |npc| npc.script_value)
+    }
+
     /// `npc.setScriptValue(value)` on any NPC (a spawned one, not the ctx
     /// NPC — that is [`set_npc_script_value`](Self::set_npc_script_value)).
     pub fn set_script_value_of(&mut self, npc_oid: i32, value: i32) {

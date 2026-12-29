@@ -38,17 +38,23 @@ const PAGE_LOCS: [(i32, i32, i32); 7] = [
     (52024, -51262, -3096),
 ];
 
+/// How long the ghosts stay, also when the player who called them is gone.
+const DUKE_LIFE_MS: u64 = 300_000;
+const PAGE_LIFE_MS: u64 = 120_000;
+
 /// Java `_duke` (object id, 0 = null).
 static DUKE: AtomicI32 = AtomicI32::new(0);
 /// Java `_page` (object id, 0 = null).
 static PAGE: AtomicI32 = AtomicI32::new(0);
 
-/// The live handle in `slot`. A handle whose NPC is no longer in this world
-/// reads as `null` (and is cleared): the statics outlive a world, so a stale
-/// id must not block the next spawn.
-fn handle(ctx: &QuestCtx, slot: &AtomicI32) -> i32 {
+/// The ghost in `slot`, or 0 (and `slot` is cleared) when it is gone. Its object id
+/// may belong to another NPC by then.
+fn handle(ctx: &QuestCtx, slot: &AtomicI32, npc_id: i32) -> i32 {
     let oid = slot.load(Ordering::Relaxed);
-    if oid != 0 && ctx.object_pos(oid).is_none() {
+    let is_still_there = (ctx.world.objects)
+        .get_component::<crate::model::npc::Npc>(&oid)
+        .is_some_and(|npc| npc.npc_id == npc_id);
+    if oid != 0 && !is_still_there {
         slot.store(0, Ordering::Relaxed);
         return 0;
     }
@@ -59,19 +65,17 @@ pub struct Q00021HiddenTruth;
 
 impl Q00021HiddenTruth {
     fn spawn_the_duke(ctx: &mut QuestCtx) {
-        if handle(ctx, &DUKE) == 0
-            && let Some(duke) = ctx.add_spawn(VON_HELLMAN_DUKE, 51432, -54570, -3136, 0, false, 0)
+        if handle(ctx, &DUKE, VON_HELLMAN_DUKE) == 0
+            && let Some(duke) = ctx.add_spawn(VON_HELLMAN_DUKE, 51432, -54570, -3136, 0, false, DUKE_LIFE_MS)
         {
             DUKE.store(duke, Ordering::Relaxed);
             ctx.broadcast_npc_text(duke, "Who awoke me?");
-            let player = ctx.player;
-            ctx.start_script_timer("dukeDespawn", 300000, duke, player, false);
         }
     }
 
     fn spawn_the_page(ctx: &mut QuestCtx) {
-        if handle(ctx, &PAGE) == 0
-            && let Some(page) = ctx.add_spawn(VON_HELLMAN_PAGE, 51608, -54520, -3168, 0, false, 0)
+        if handle(ctx, &PAGE, VON_HELLMAN_PAGE) == 0
+            && let Some(page) = ctx.add_spawn(VON_HELLMAN_PAGE, 51608, -54520, -3168, 0, false, PAGE_LIFE_MS)
         {
             PAGE.store(page, Ordering::Relaxed);
             let text = format!(
@@ -81,7 +85,6 @@ impl Q00021HiddenTruth {
             ctx.broadcast_npc_text(page, &text);
             let player = ctx.player;
             ctx.start_script_timer("1", 4000, page, player, false);
-            ctx.start_script_timer("pageDespawn", 120000, page, player, false);
         }
     }
 }
@@ -183,7 +186,7 @@ impl QuestScript for Q00021HiddenTruth {
         }
 
         let player = ctx.player;
-        let page = handle(ctx, &PAGE);
+        let page = handle(ctx, &PAGE, VON_HELLMAN_PAGE);
         // Walk step `n` (timers "1".."7"): move to PAGE_LOCS[n - 1], then arm
         // the next step.
         let walk = |ctx: &mut QuestCtx, step: usize, next: &str, delay: u64| {
@@ -221,19 +224,6 @@ impl QuestScript for Q00021HiddenTruth {
                 if page != 0 {
                     ctx.broadcast_npc_text(page, "I'm confused! Maybe it's time to go back.");
                 }
-            }
-            "dukeDespawn" => {
-                let duke = handle(ctx, &DUKE);
-                if duke != 0 {
-                    ctx.delete_npc_oid(duke);
-                }
-                DUKE.store(0, Ordering::Relaxed);
-            }
-            "pageDespawn" => {
-                if page != 0 {
-                    ctx.delete_npc_oid(page);
-                }
-                PAGE.store(0, Ordering::Relaxed);
             }
             _ => {}
         }
@@ -296,17 +286,15 @@ impl QuestScript for Q00021HiddenTruth {
                             ctx.set_cond(5, true);
 
                             let player = ctx.player;
-                            let page = handle(ctx, &PAGE);
+                            let page = handle(ctx, &PAGE, VON_HELLMAN_PAGE);
                             if page != 0 {
                                 ctx.cancel_script_timer("9", page, player);
-                                ctx.cancel_script_timer("pageDespawn", page, player);
                                 ctx.delete_npc_oid(page);
                                 PAGE.store(0, Ordering::Relaxed);
                             }
 
-                            let duke = handle(ctx, &DUKE);
+                            let duke = handle(ctx, &DUKE, VON_HELLMAN_DUKE);
                             if duke != 0 {
-                                ctx.cancel_script_timer("dukeDespawn", duke, player);
                                 ctx.delete_npc_oid(duke);
                                 DUKE.store(0, Ordering::Relaxed);
                             }

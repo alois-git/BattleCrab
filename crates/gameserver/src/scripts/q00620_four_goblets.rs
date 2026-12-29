@@ -7,6 +7,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 
+const NAME: &str = "Q00620_FourGoblets";
 // NPCs
 const GHOST_OF_WIGOTH_1: i32 = 31452;
 const NAMELESS_SPIRIT: i32 = 31453;
@@ -32,16 +33,105 @@ const RCP_REWARDS: [i32; 10] = [6881, 6883, 6885, 6887, 6891, 6893, 6895, 6897, 
 const PILGRIMS_TEMPLE: (i32, i32, i32) = (169590, -90218, -2914);
 const FOUR_SEPULCHERS: (i32, i32, i32) = (178298, -84574, -7216);
 const IMPERIAL_TOMB: (i32, i32, i32) = (186942, -75602, -2834);
-/// The sepulcher chests 18120–18256.
-const KILL_NPCS: [i32; 137] = {
-    let mut ids = [0; 137];
+/// Monster and how many sealed boxes 100 of them drop: 151 is one box and, 51 times
+/// in 100, a second.
+const BOXES_PER_100_KILLS: [(i32, i32); 79] = [
+    (18120, 151),
+    (18121, 144),
+    (18122, 110),
+    (18123, 151),
+    (18124, 144),
+    (18125, 110),
+    (18126, 151),
+    (18127, 144),
+    (18128, 110),
+    (18129, 151),
+    (18130, 144),
+    (18131, 110),
+    (18132, 154),
+    (18133, 142),
+    (18134, 107),
+    (18135, 142),
+    (18136, 142),
+    (18137, 106),
+    (18138, 141),
+    (18139, 139),
+    (18140, 141),
+    (18141, 90),
+    (18142, 90),
+    (18143, 90),
+    (18144, 90),
+    (18145, 76),
+    (18146, 78),
+    (18147, 73),
+    (18148, 85),
+    (18149, 75),
+    (18166, 108),
+    (18167, 107),
+    (18168, 110),
+    (18169, 106),
+    (18170, 107),
+    (18171, 111),
+    (18172, 106),
+    (18173, 117),
+    (18174, 145),
+    (18175, 110),
+    (18176, 117),
+    (18177, 145),
+    (18178, 110),
+    (18179, 117),
+    (18180, 145),
+    (18181, 110),
+    (18182, 117),
+    (18183, 145),
+    (18184, 110),
+    (18185, 146),
+    (18186, 147),
+    (18187, 142),
+    (18188, 107),
+    (18189, 142),
+    (18190, 142),
+    (18191, 106),
+    (18192, 141),
+    (18193, 139),
+    (18194, 141),
+    (18195, 108),
+    (18212, 450),
+    (18213, 450),
+    (18214, 450),
+    (18215, 450),
+    (18216, 450),
+    (18217, 450),
+    (18218, 450),
+    (18219, 450),
+    (18220, 147),
+    (18221, 151),
+    (18222, 143),
+    (18223, 107),
+    (18224, 144),
+    (18225, 143),
+    (18226, 106),
+    (18227, 182),
+    (18228, 136),
+    (18229, 141),
+    (18230, 58),
+];
+const KILL_NPCS: [i32; 79] = {
+    let mut ids = [0; 79];
     let mut i = 0;
-    while i < 137 {
-        ids[i] = 18120 + i as i32;
+    while i < 79 {
+        ids[i] = BOXES_PER_100_KILLS[i].0;
         i += 1;
     }
     ids
 };
+/// Quest variable: the Shadow of Halisha has died in this visit to the sepulchers.
+const HALISHA_DEFEATED: &str = "halisha_defeated";
+
+/// Sets or clears it for the player of `ctx`, whatever script `ctx` belongs to.
+pub(super) fn set_halisha_defeated(ctx: &mut QuestCtx, defeated: bool) {
+    ctx.set_other_quest_var(NAME, HALISHA_DEFEATED, i32::from(defeated).to_string());
+}
 
 /// One draw from a sealed box: below `chance` of 1000 it pays; another roll
 /// of 1000 then picks the first row it is below (cut, item, count).
@@ -182,7 +272,7 @@ impl QuestScript for Q00620FourGoblets {
     }
 
     fn name(&self) -> &'static str {
-        "Q00620_FourGoblets"
+        NAME
     }
 
     fn description(&self) -> &'static str {
@@ -206,7 +296,7 @@ impl QuestScript for Q00620FourGoblets {
     }
 
     fn quest_items(&self) -> &[i32] {
-        &[SEALED_BOX, USED_GRAVE_PASS, GOBLET_OF_ALECTIA, GOBLET_OF_TISHAS, GOBLET_OF_MEKARA, GOBLET_OF_MORIGUL]
+        &[SEALED_BOX, USED_GRAVE_PASS]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -227,6 +317,10 @@ impl QuestScript for Q00620FourGoblets {
             "31453-13.htm" => {
                 if ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
                     ctx.start_quest();
+                    if ctx.has_quest_items(&[ANTIQUE_BROOCH]) {
+                        ctx.set_cond(2, false);
+                        htmltext = "31453-19.htm".into();
+                    }
                 }
             }
             "31453-16.htm" => {
@@ -263,12 +357,13 @@ impl QuestScript for Q00620FourGoblets {
             "31919-06.htm" => {
                 if ctx.has_quest_items(&[SEALED_BOX]) {
                     ctx.take_items(SEALED_BOX, 1);
-                    htmltext = if open_box(ctx) {
-                        "31919-03.htm"
-                    } else if ctx.roll_bool() {
-                        "31919-04.htm"
-                    } else {
+                    let box_crumbles = ctx.roll_bool();
+                    htmltext = if box_crumbles {
                         "31919-05.htm"
+                    } else if open_box(ctx) {
+                        "31919-03.htm"
+                    } else {
+                        "31919-04.htm"
                     }
                     .into();
                 }
@@ -303,7 +398,7 @@ impl QuestScript for Q00620FourGoblets {
                 2 => htmltext = "31453-17.htm".into(),
                 _ => {}
             },
-            GHOST_OF_WIGOTH_2 => {
+            GHOST_OF_WIGOTH_2 if ctx.get_int(HALISHA_DEFEATED) == 1 => {
                 let mut index = if ctx.has_quest_items(&GOBLETS) { 4 } else { 0 };
                 let boxes = ctx.has_quest_items(&[SEALED_BOX]);
                 let relics = ctx.quest_items_count(RELIC) >= 1000;
@@ -315,6 +410,7 @@ impl QuestScript for Q00620FourGoblets {
                 };
                 htmltext = format!("31454-0{index}.htm");
             }
+            GHOST_OF_WIGOTH_2 => {}
             _ => htmltext = format!("{npc_id}-01.htm"),
         }
         Some(htmltext)
@@ -324,9 +420,14 @@ impl QuestScript for Q00620FourGoblets {
         let Some(member) = ctx.random_party_member_state(-1, 3) else {
             return;
         };
-        if ctx.roll(10) < 3 {
+        let Some(&(_, per_100_kills)) = BOXES_PER_100_KILLS.iter().find(|m| m.0 == ctx.npc_id) else {
+            return;
+        };
+        let has_one_more = ctx.roll(100) < per_100_kills % 100;
+        let count = i64::from(per_100_kills / 100 + i32::from(has_one_more));
+        if count > 0 {
             ctx.retarget(member);
-            ctx.give_items(SEALED_BOX, 1);
+            ctx.give_items(SEALED_BOX, count);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }
     }

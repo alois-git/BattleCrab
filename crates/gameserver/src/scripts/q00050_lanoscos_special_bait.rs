@@ -110,7 +110,7 @@ impl QuestScript for Q00050LanoscosSpecialBait {
             return;
         };
         ctx.retarget(party_member);
-        if ctx.quest_items_count(ESSENCE_OF_WIND) < 100 && ctx.roll(100) < 33 {
+        if ctx.quest_items_count(ESSENCE_OF_WIND) < 100 && ctx.roll(100) < 50 {
             ctx.give_items(ESSENCE_OF_WIND, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }

@@ -50,6 +50,7 @@ pub const QUEST: AllianceQuest = AllianceQuest {
     npc: 31371,
     drops: &DROPS,
     kill_npcs: &KILL_NPCS,
+    war: &super::q00606_battle_against_varka_silenos::QUEST,
     badges: [7216, 7217, 7218],
     valor: 7219,
     wisdom: 7220,

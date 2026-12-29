@@ -138,12 +138,37 @@ impl<'w> QuestCtx<'w> {
             .filter(|&member| self.has_active_subclass(member))
             .filter(|&member| self.qs_of(member).is_some_and(|qs| qs.is_cond(cond)))
             .collect();
-        let picked = match candidates.as_slice() {
-            [] => return None,
-            [only] => *only,
-            several => several[self.roll(several.len() as i32) as usize],
-        };
+        let picked = self.pick_one(&candidates)?;
         self.near_npc(picked).then_some(picked)
+    }
+
+    /// One of them, each with the same chance; no roll without a choice.
+    fn pick_one(&self, candidates: &[i32]) -> Option<i32> {
+        match candidates {
+            [] => None,
+            [only] => Some(*only),
+            several => Some(several[self.roll(several.len() as i32) as usize]),
+        }
+    }
+
+    /// The party members (or the solo player) in party range of the NPC who pass
+    /// `test`, which sees the ctx pointed at each of them in turn.
+    pub fn party_near_npc_where(&mut self, test: impl Fn(&Self) -> bool) -> Vec<i32> {
+        let killer = self.player;
+        let mut members = self.party_of(killer).unwrap_or_else(|| vec![killer]);
+        members.retain(|&member| {
+            self.retarget(member);
+            test(self) && self.near_npc(member)
+        });
+        self.retarget(killer);
+        members
+    }
+
+    /// aCis `getRandomPartyMember`: one of [`Self::party_near_npc_where`], the killer
+    /// having no better chance than the others.
+    pub fn random_party_member_where(&mut self, test: impl Fn(&Self) -> bool) -> Option<i32> {
+        let candidates = self.party_near_npc_where(test);
+        self.pick_one(&candidates)
     }
 
     /// Q336's own `getRandomPlayerFromParty(Coin)`: the killer counts twice

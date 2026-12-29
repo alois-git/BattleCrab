@@ -548,16 +548,18 @@ fn saga_attacker_and_defender_survive_any_hit() {
     }
 }
 
-/// The 62 NPCs of the last fights, and four that nobody can attack.
+/// The 62 NPCs of the last fights, Triol's Pawn of Q025, which leaves at 30 HP, and
+/// four that nobody can attack.
 #[test]
 fn only_npcs_nobody_has_to_kill_are_undying() {
     const NOT_ATTACKABLE: [i32; 4] = [13003, 13005, 29025, 80000];
+    const TRIOLS_PAWN: i32 = 27218;
     const ATTACKERS: [std::ops::RangeInclusive<i32>; 4] =
         [27254..=27256, 27262..=27265, 27273..=27285, 27302..=27312];
     let undying: Vec<_> = crate::data::dist::npcs().iter().filter(|t| t.undying).collect();
-    assert_eq!(undying.len(), 62 + NOT_ATTACKABLE.len());
+    assert_eq!(undying.len(), 62 + 1 + NOT_ATTACKABLE.len());
     for t in undying {
-        let is_attacker = ATTACKERS.iter().any(|ids| ids.contains(&t.id));
+        let is_attacker = t.id == TRIOLS_PAWN || ATTACKERS.iter().any(|ids| ids.contains(&t.id));
         assert!(is_attacker || !t.attackable, "npc {}", t.id);
     }
 }

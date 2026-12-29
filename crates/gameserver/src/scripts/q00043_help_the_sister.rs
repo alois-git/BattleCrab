@@ -150,7 +150,7 @@ impl QuestScript for Q00043HelpTheSister {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if ctx.has_qs() && ctx.is_cond(2) {
+        if ctx.has_qs() && ctx.is_cond(2) && ctx.in_party_range(ctx.player, true) {
             ctx.give_items(MAP_PIECE, 1);
             if ctx.quest_items_count(MAP_PIECE) >= 30 {
                 ctx.set_cond(3, true);

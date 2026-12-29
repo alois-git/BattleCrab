@@ -1140,8 +1140,8 @@ Quests Q355 to Q604, from aCis and C4:
 - Q356: the pouches in the bag decide, not the step, so the full reward can be reached.
   Asking for adena only pays 44,000 (20 %), 20,950 (50 %) or 10,400 (30 %), as in C4.
 - Q420: a new Deluxe Fairy Stone can be made after the first one broke.
-- Q604: the altar calls Daimon again, for free, when he left before he was killed. The
-  altar waits 12 to 36 hours after a kill.
+- Q604: the altar leaves with every summon and is back 36 hours later. It then calls
+  Daimon again, for free, for a player who did not get his essence.
 - In a party, every started member has the same chance to get the item. CT_0 counted the
   killer three times.
 - Q355, Q357, Q360, Q370, Q372, Q376, Q377, Q386, Q504: drop chances of aCis. Q355 pays
@@ -1161,6 +1161,32 @@ Quests Q355 to Q604, from aCis and C4:
 - The musicians Kantabilon and Octavia put a music score into an echo crystal for
   200 adena (`echo_crystals.rs`). The player keeps the score.
 
+Quests 1 to 103 and 605 to 688, from aCis unless noted (2026-12-29):
+
+- Q021, Q022, Q023, Q025: the ghosts, the soul, Triol's Pawn and the coffin have a
+  life of their own. They leave also when their caller logs out or gives the quest up.
+- Q025: the three bookshelves count and the box is in the last one opened. The pawn
+  and the coffin can be called again. The pawn cannot die: it gives its doll at 30 HP
+  to the player who called it. CT_0 could not reach either of the two ends.
+- Q022 gives no XP. Q025 gives 1,607,062 XP.
+- Q610, Q616, Q625: the altar or table leaves with every summon and is back 36 hours
+  after it, also when the boss was not killed. The time survives a restart (it does
+  not in aCis). In Q625 a member who did not call the boss pays with his own food.
+- Q605/Q606, Q611/Q612: a kill pays one nearby party member a badge or a trophy. When
+  he can use both, a coin decides. aCis pays trophies only to who has the alliance
+  quest; here the war quest is enough, as in C4.
+- Killing an ally: only allied party members lose a mark level and the six quests of
+  the tribe. They are enemies until they take Q605 or Q611 again. The raid bosses
+  cost nothing.
+- Q620: sealed boxes by monster, 0.58 to 4.5 per kill. Ghost of Wigoth 2 helps only
+  after Halisha has died in this visit. Leaving the quest keeps the goblets.
+- Q632, Q647: drops as in C4. Q647 gives every party member a roll.
+- Q642 to Q645: drops of aCis (tissue 33 %, egg 1 %, bones 75 %, orc goods 50 %,
+  cursed goods 75 %).
+- Q651, Q652, Q653: the runaway is back after about one hour (`scripts/runaway.rs`).
+- Q655 ends when the registration for the siege is over.
+- Q662: 40 gem monsters, all at our 35 % (Blood Queen 50 %).
+
 Kept CT_0 bugs:
 
 - Q233: Orim checks the sum of the three trophies (>= 30) but takes 10 of
@@ -1177,10 +1203,6 @@ Kept CT_0 bugs:
   are swapped in CT_0's data.
 - Q627: choosing a reward without the Gem of Saints serves `31518-7.htm`,
   which CT_0 does not ship.
-- Q635: the way back reads `COORD[id]` with `id` = gatekeeper − 31493
-  (1–15) over a 14-row table, so a player returns to the necropolis after
-  theirs, and the last two gatekeepers' players are not sent back (Java
-  throws; the port does nothing).
 
 Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
 `onDeath` is not ported (no quest death hook; CT_0 throws there anyway, as
@@ -1192,8 +1214,7 @@ tests the held suit, not the held number.
 Q624 checks the party member's own three counts for cond 2 (Java reads the
 killer's other two). Q635 sends nothing for `TELEPORT` (Java sends the word
 as a chat message). Q640 and Q642 ignore a reward index past their table
-(Java throws, Q642 after taking the items). Q620's chest boxes, Q636's mark
-and Q651/Q653's runaways are as in Java; Q636's zone entry needed a quest
+(Java throws, Q642 after taking the items). Q636's zone entry needed a quest
 `on_enter_zone` hook (`QuestScript::enter_zones`, fired edge-triggered from
 `revalidate_zone`).
 Q501 refuses an offering while the clan leader is offline. Q503 gives the online
@@ -1600,8 +1621,10 @@ CT_0 `Player._newbie` is ported: `characters.newbie` (migration
 `m20261219_000002_ct0_newbie`, which marks each account's oldest character), set
 at creation when the account has no character yet, loaded into `Player.newbie`.
 `game_loop::character::is_newbie` = `AltNewCharAlwaysIsNewbie` (Character.ini,
-retail False) or the flag; it gates the quests' beginner shots and the newbie
-buffer (`SupportMagicNovice.htm`). The rest of CT_0 `SupportMagic` (per-level
+retail False) or the flag; it only gates the newbie buffer (`SupportMagicNovice.htm`).
+The beginner shots of the starting quests (Q101, Q103 to Q108, Q257, Q260, Q265, Q273,
+Q293) follow aCis instead: every character of level 6 to 25 before the second class
+change gets them, once per quest (`QuestCtx::reward_beginner_shots`). The rest of CT_0 `SupportMagic` (per-level
 buff ranges) is not re-ported yet.
 
 ## Combat review 6: monsters

@@ -85,13 +85,13 @@ impl QuestScript for Q00623TheFinestFood {
                 ctx.take_items(item, -1);
             }
             let luck = ctx.roll(100);
-            if luck < 11 {
+            if luck < 12 {
                 ctx.give_adena(25000, true);
                 ctx.give_items(6849, 1);
-            } else if luck < 23 {
+            } else if luck < 24 {
                 ctx.give_adena(65000, true);
                 ctx.give_items(6847, 1);
-            } else if luck < 33 {
+            } else if luck < 34 {
                 ctx.give_adena(25000, true);
                 ctx.give_items(6851, 1);
             } else {
