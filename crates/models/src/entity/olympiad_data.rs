@@ -8,10 +8,8 @@ pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: i32,
     pub current_cycle: i32,
-    pub period: i32,
-    pub olympiad_end: i64,
-    pub validation_end: i64,
-    pub next_weekly_change: i64,
+    pub season_start: i64,
+    pub weekly_bonuses_given: i32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

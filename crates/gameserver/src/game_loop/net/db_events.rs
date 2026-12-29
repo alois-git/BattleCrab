@@ -394,27 +394,11 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             crate::game_loop::upkeep::custom_mail::apply_loaded(world, rows);
         }
         DbEvent::OlympiadLoaded {
-            current_cycle,
-            period,
-            olympiad_end,
-            validation_end,
-            next_weekly_change,
+            season,
             nobles,
             eom,
         } => {
-            crate::game_loop::olympiad::apply_loaded(
-                world,
-                current_cycle,
-                period,
-                olympiad_end,
-                validation_end,
-                next_weekly_change,
-                nobles,
-                eom,
-            );
-            // `Olympiad.init` + `scheduleWeeklyChange`: arm the window and
-            // weekly-refresh schedules now the persisted state is in place.
-            crate::game_loop::olympiad::schedule_at_boot(world);
+            crate::game_loop::olympiad::apply_loaded(world, season, nobles, eom);
         }
         DbEvent::SevenSignsLoaded {
             status,
@@ -440,6 +424,9 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             fights,
         } => {
             crate::game_loop::olympiad::apply_heroes_loaded(world, heroes, diary, fights);
+            // A season that ended while the server was down ends now, and that
+            // needs the old heroes.
+            crate::game_loop::olympiad::schedule_at_boot(world);
         }
         DbEvent::HeroRecordsLoaded {
             char_id,

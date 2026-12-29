@@ -2,6 +2,7 @@
 
 use super::super::HeroRow;
 use super::super::OlympiadNobleRow;
+use super::super::SavedOlympiadSeason;
 use super::super::warn_err;
 use models::entity;
 use models::sea_orm::ActiveValue::Set;
@@ -11,30 +12,22 @@ use models::sea_orm::{ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter};
 
 pub(super) async fn save_olympiad(
     db: &DatabaseConnection,
-    current_cycle: i32,
-    period: i32,
-    olympiad_end: i64,
-    validation_end: i64,
-    next_weekly_change: i64,
+    season: SavedOlympiadSeason,
     nobles: Vec<OlympiadNobleRow>,
 ) {
     warn_err(
         entity::olympiad_data::Entity::insert(entity::olympiad_data::ActiveModel {
             id: Set(0),
-            current_cycle: Set(current_cycle),
-            period: Set(period),
-            olympiad_end: Set(olympiad_end),
-            validation_end: Set(validation_end),
-            next_weekly_change: Set(next_weekly_change),
+            current_cycle: Set(season.cycle),
+            season_start: Set(season.start_ms),
+            weekly_bonuses_given: Set(season.weekly_bonuses_given),
         })
         .on_conflict(
             OnConflict::column(entity::olympiad_data::Column::Id)
                 .update_columns([
                     entity::olympiad_data::Column::CurrentCycle,
-                    entity::olympiad_data::Column::Period,
-                    entity::olympiad_data::Column::OlympiadEnd,
-                    entity::olympiad_data::Column::ValidationEnd,
-                    entity::olympiad_data::Column::NextWeeklyChange,
+                    entity::olympiad_data::Column::SeasonStart,
+                    entity::olympiad_data::Column::WeeklyBonusesGiven,
                 ])
                 .to_owned(),
         )

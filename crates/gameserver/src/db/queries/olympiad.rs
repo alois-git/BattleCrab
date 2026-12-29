@@ -4,6 +4,7 @@ use super::super::DbEvent;
 use super::super::HeroRow;
 use super::super::OlympiadEomRow;
 use super::super::OlympiadNobleRow;
+use super::super::SavedOlympiadSeason;
 use super::character_load::characters_by_id;
 use models::entity;
 
@@ -14,7 +15,7 @@ use models::sea_orm::{ColumnTrait, Condition, EntityTrait, QueryFilter, QueryOrd
 /// filter (`NpcData.getTemplate != null`) runs on the game thread, which owns
 /// the datapack; here we just read the table.
 /// `Olympiad.load` — the single `olympiad_data` row (defaults if absent: cycle
-/// 1, period 0) plus every `olympiad_nobles` record.
+/// 1, no start yet) plus every `olympiad_nobles` record.
 pub(crate) async fn load_olympiad(db: &DatabaseConnection) -> DbEvent {
     let data = entity::olympiad_data::Entity::find()
         .filter(entity::olympiad_data::Column::Id.eq(0))
@@ -22,17 +23,18 @@ pub(crate) async fn load_olympiad(db: &DatabaseConnection) -> DbEvent {
         .await
         .ok()
         .flatten();
-    let (current_cycle, period, olympiad_end, validation_end, next_weekly_change) = match &data {
-        Some(r) => (
-            r.current_cycle,
-            r.period,
-            r.olympiad_end,
-            r.validation_end,
-            r.next_weekly_change,
-        ),
-        // Java's defaults for a database with no olympiad row yet.
-        None => (1, 0, 0, 0, 0),
-    };
+    let season = data.map_or(
+        SavedOlympiadSeason {
+            cycle: 1,
+            start_ms: 0,
+            weekly_bonuses_given: 0,
+        },
+        |r| SavedOlympiadSeason {
+            cycle: r.current_cycle,
+            start_ms: r.season_start,
+            weekly_bonuses_given: r.weekly_bonuses_given,
+        },
+    );
     let noble_rows = entity::olympiad_nobles::Entity::find()
         .all(db)
         .await
@@ -41,27 +43,24 @@ pub(crate) async fn load_olympiad(db: &DatabaseConnection) -> DbEvent {
     let chars = characters_by_id(db, noble_rows.iter().map(|r| r.char_id)).await;
     let nobles = noble_rows
         .into_iter()
-        .map(|r| OlympiadNobleRow {
-            char_id: r.char_id,
-            name: chars
-                .iter()
-                .find(|c| c.char_id == r.char_id)
-                .map(|c| c.char_name.clone())
-                .unwrap_or_default(),
-            class_id: r.class_id,
-            points: r.olympiad_points,
-            comp_done: r.competitions_done,
-            comp_won: r.competitions_won,
-            comp_lost: r.competitions_lost,
-            comp_drawn: r.competitions_drawn,
+        // Nobles stay from season to season, but a deleted character must not
+        // become a hero.
+        .filter_map(|r| {
+            let character = chars.iter().find(|c| c.char_id == r.char_id)?;
+            Some(OlympiadNobleRow {
+                char_id: r.char_id,
+                name: character.char_name.clone(),
+                class_id: r.class_id,
+                points: r.olympiad_points,
+                comp_done: r.competitions_done,
+                comp_won: r.competitions_won,
+                comp_lost: r.competitions_lost,
+                comp_drawn: r.competitions_drawn,
+            })
         })
         .collect();
     DbEvent::OlympiadLoaded {
-        current_cycle,
-        period,
-        olympiad_end,
-        validation_end,
-        next_weekly_change,
+        season,
         nobles,
         eom: load_olympiad_eom(db).await,
     }

@@ -33,12 +33,14 @@ pub struct OlympiadMatch {
     /// being ported in.
     pub disconnected_a: bool,
     pub disconnected_b: bool,
-    /// `_aborted`: the port in failed, so no result is recorded.
-    pub aborted: bool,
     /// Wall-clock start of the fight, for the fight log.
     pub start_ms: i64,
     /// Game tick at which an undecided fight ends (`OlympiadBattle`).
     pub deadline_tick: u64,
+    /// The damage each fighter did to the other. When the time runs out, the
+    /// one who did more wins.
+    pub damage_by_a: f64,
+    pub damage_by_b: f64,
     /// Where each fighter stood before the port in, to send them back.
     pub return_a: (i32, i32, i32),
     pub return_b: (i32, i32, i32),
@@ -47,6 +49,14 @@ pub struct OlympiadMatch {
 impl OlympiadMatch {
     pub fn has(&self, object_id: i32) -> bool {
         self.player_a == object_id || self.player_b == object_id
+    }
+
+    /// Whether this fighter was ported into the stadium and has not left the
+    /// game since.
+    pub fn is_fighting_in_arena(&self, object_id: i32) -> bool {
+        self.in_arena
+            && ((self.player_a == object_id && !self.disconnected_a)
+                || (self.player_b == object_id && !self.disconnected_b))
     }
 
     /// CT_0 `getTitle`: "one / two", the match list's player column.
@@ -90,23 +100,20 @@ pub const OLYMPIAD_MANAGER_NPC: i32 = 31688;
 /// `OlympiadManager` registration queues), held on `World`.
 #[derive(Debug, Default)]
 pub struct OlympiadState {
-    /// 0 = competition period (matches run); 1 = validation period (heroes
-    /// crowned, no registration). Java `Olympiad._period`.
-    pub period: i32,
-    /// The monthly cycle number (Java `_currentCycle`).
+    /// The number of the season (Java `_currentCycle`).
     pub current_cycle: i32,
     /// Whether the daily competition window is open (Java `_inCompPeriod`).
     pub in_comp_period: bool,
     /// The game tick at which the current competition window closes; the
     /// "registration closed" gate compares against it.
     pub comp_end_tick: u64,
-    /// Persisted wall-clock milestones (Java `olympiad_data`): the current
-    /// month's end, the validation-period end, and the next weekly refresh.
-    /// Loaded/saved as-is; the window scheduler (a later slice) consumes them.
-    pub olympiad_end: i64,
-    pub validation_end: i64,
-    pub next_weekly_change: i64,
-    /// Every noble who has ever registered, by character object id.
+    pub registration_end_announced: bool,
+    pub season_start_ms: i64,
+    pub weekly_bonuses_given: i32,
+    /// A GM ended the season. It ends once no match is running.
+    pub end_requested: bool,
+    /// Every noble who has ever registered, by character object id. They stay
+    /// from season to season.
     pub nobles: HashMap<i32, NobleStats>,
     /// Object ids waiting for a non-classed match, in join order.
     pub non_class_registers: Vec<i32>,
@@ -115,8 +122,10 @@ pub struct OlympiadState {
     /// The matches currently running, one per busy stadium (Java the
     /// `OlympiadGameManager._tasks` with an attached game).
     pub matches: Vec<OlympiadMatch>,
-    /// Match-maker sweeps in a row without enough nobles waiting.
-    pub idle_sweeps: u32,
+    /// When the nobles waiting for each kind of match were last told that
+    /// their games may be delayed.
+    pub last_classed_delay_notice_tick: u64,
+    pub last_non_classed_delay_notice_tick: u64,
     /// Everyone currently in a running match (Java `isInCompetition`): they
     /// can't register or unregister while fighting.
     pub in_competition: HashSet<i32>,

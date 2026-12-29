@@ -64,6 +64,10 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
     if !opcode_allowed(world.clients.get(&client_id), opcode) {
         return;
     }
+    if is_refused_to_spectators(opcode) && is_spectator(world, client_id) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        return;
+    }
     // Java calls the flood protector from inside each of 31 packet handlers;
     // this port has one dispatch site, so the check is table-driven here
     // (`flood::action_for_opcode`). Extended (`0xD0`) packets are charged in
@@ -890,6 +894,96 @@ fn opcode_allowed(session: Option<&ClientSession>, opcode: u8) -> bool {
         cop::LOGOUT | cop::REQUEST_PLEDGE_CREST => lobby || in_game,
         cop::ENTER_WORLD => matches!(session, ClientSession::Entering(_)),
         cop::EX_PACKET => true,
+/// A spectator of an Olympiad match, or at a Broadcasting Tower.
+fn is_spectator(world: &World, client_id: u32) -> bool {
+    world.player_oid(client_id).is_some_and(|player| {
+        super::super::olympiad::is_observing(world, player)
+            || super::super::space::observation::is_observing(world, player)
+    })
+}
+
+/// A spectator can look around, chat, leave the observer mode and log out. aCis
+/// refuses everything here (`GamePacketHandler`).
+fn is_refused_to_spectators(opcode: u8) -> bool {
+    matches!(
+        opcode,
+        cop::ATTACK_REQUEST
+            | cop::REQUEST_ITEM_LIST
+            | cop::REQUEST_UN_EQUIP_ITEM
+            | cop::REQUEST_DROP_ITEM
+            | cop::USE_ITEM
+            | cop::TRADE_REQUEST
+            | cop::ADD_TRADE_ITEM
+            | cop::TRADE_DONE
+            | cop::REQUEST_SOCIAL_ACTION
+            | cop::CHANGE_MOVE_TYPE2
+            | cop::CHANGE_WAIT_TYPE2
+            | cop::REQUEST_SELL_ITEM
+            | cop::REQUEST_BUY_ITEM
+            | cop::REQUEST_JOIN_PARTY
+            | cop::REQUEST_ANSWER_JOIN_PARTY
+            | cop::REQUEST_WITH_DRAWAL_PARTY
+            | cop::REQUEST_OUST_PARTY_MEMBER
+            | cop::REQUEST_MAGIC_SKILL_USE
+            | cop::REQUEST_SHORT_CUT_REG
+            | cop::REQUEST_SHORT_CUT_DEL
+            | cop::CANNOT_MOVE_ANYMORE
+            | cop::REQUEST_GET_ON_VEHICLE
+            | cop::REQUEST_GET_OFF_VEHICLE
+            | cop::ANSWER_TRADE_REQUEST
+            | cop::REQUEST_ACTION_USE
+            | cop::REQUEST_RESTART
+            | cop::START_ROTATING
+            | cop::FINISH_ROTATING
+            | cop::REQUEST_ENCHANT_ITEM
+            | cop::REQUEST_DESTROY_ITEM
+            | cop::REQUEST_MOVE_TO_LOCATION_IN_VEHICLE
+            | cop::CANNOT_MOVE_ANYMORE_IN_VEHICLE
+            | cop::REQUEST_ACQUIRE_SKILL_INFO
+            | cop::REQUEST_ACQUIRE_SKILL
+            | cop::REQUEST_PARTY_MATCH_CONFIG
+            | cop::REQUEST_PARTY_MATCH_LIST
+            | cop::REQUEST_PARTY_MATCH_DETAIL
+            | cop::REQUEST_CRYSTALLIZE_ITEM
+            | cop::REQUEST_PRIVATE_STORE_MANAGE_SELL
+            | cop::SET_PRIVATE_STORE_LIST_SELL
+            | cop::REQUEST_PRIVATE_STORE_QUIT_SELL
+            | cop::SET_PRIVATE_STORE_MSG_SELL
+            | cop::REQUEST_PRIVATE_STORE_BUY
+            | cop::REQUEST_CHANGE_PET_NAME
+            | cop::REQUEST_PET_USE_ITEM
+            | cop::REQUEST_GIVE_ITEM_TO_PET
+            | cop::REQUEST_GET_ITEM_FROM_PET
+            | cop::REQUEST_PET_GET_ITEM
+            | cop::REQUEST_PRIVATE_STORE_MANAGE_BUY
+            | cop::SET_PRIVATE_STORE_LIST_BUY
+            | cop::REQUEST_PRIVATE_STORE_QUIT_BUY
+            | cop::SET_PRIVATE_STORE_MSG_BUY
+            | cop::REQUEST_PRIVATE_STORE_SELL
+            | cop::MULTI_SELL_CHOOSE
+            | cop::BYPASS_USER_CMD
+            | cop::REQUEST_RECIPE_BOOK_OPEN
+            | cop::REQUEST_RECIPE_BOOK_DESTROY
+            | cop::REQUEST_RECIPE_ITEM_MAKE_INFO
+            | cop::REQUEST_RECIPE_ITEM_MAKE_SELF
+            | cop::REQUEST_RECIPE_SHOP_MESSAGE_SET
+            | cop::REQUEST_RECIPE_SHOP_LIST_SET
+            | cop::REQUEST_RECIPE_SHOP_MANAGE_QUIT
+            | cop::REQUEST_RECIPE_SHOP_MAKE_INFO
+            | cop::REQUEST_RECIPE_SHOP_MAKE_ITEM
+            | cop::REQUEST_RECIPE_SHOP_MANAGE_PREV
+            | cop::REQUEST_EVALUATE
+            | cop::REQUEST_HENNA_ITEM_LIST
+            | cop::REQUEST_HENNA_ITEM_INFO
+            | cop::REQUEST_HENNA_EQUIP
+            | cop::REQUEST_HENNA_REMOVE_LIST
+            | cop::REQUEST_HENNA_ITEM_REMOVE_INFO
+            | cop::REQUEST_HENNA_REMOVE
+            | cop::REQUEST_BUY_PROCURE
+            | cop::REQUEST_BUY_SEED
+    )
+}
+
         _ => in_game,
     }
 }

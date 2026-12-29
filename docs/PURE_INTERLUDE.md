@@ -1469,6 +1469,20 @@ The `olympiad-gaps` branch added `OlympiadEnchantLimit`, the hero fight
 history (`_match`), the rest of `Hero.java` (diary loading and reset, words
 saved on shutdown, boss kills in the diary, all-time `heroes` rows, hero
 items taken at the round end) and dropped `olympiad_nobles.competitions_done_week`.
+Follows aCis since the systems review:
+
+- **Season** — a month, from the 1st at 00:00 to the next 1st at 00:00 on the
+  server's own clock. The next season starts at once; there is no validation
+  period. Heroes need 9 matches.
+- **Matches** — from 18:00 for 6 hours, 6 minutes each. When the time runs out
+  the fighter who dealt more damage wins. A draw costs both a fifth of their
+  points (a third in class matches). At least 1 point moves.
+- **Passes** — from 50 points, at most 1000, 300 more for a hero.
+- **Dying in a match** is not an ordinary death: no way to town, no lost
+  experience. Escape, summons to another place, trade, blessed spiritshots and
+  cubics from others are refused or removed.
+- Weekly points missed while the server was down are given at the next start.
+
 
 Different from CT_0: the Monument of Heroes' `HeroReceive` re-checks the
 `HeroClaim` conditions (crowned, unclaimed, main class, level 76). CT_0 claims

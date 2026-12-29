@@ -110,6 +110,11 @@ pub(crate) fn check_cast(
     {
         return Err(Refusal(None));
     }
+    if crate::game_loop::olympiad::in_match(world, caster_oid) && is_forbidden_in_match(skill) {
+        return Err(Refusal(Some(RefusalLine::Sm(
+            sm_ids::YOU_CANNOT_USE_THAT_SKILL_IN_A_GRAND_OLYMPIAD_GAMES_MATCH,
+        ))));
+    }
     // The official C4 server checks the siege rules on the cast's target. For
     // Mass Resurrection that is the caster.
     let resurrects = skill
@@ -1222,6 +1227,19 @@ fn possess_holything(
         return Err(Refusal(None));
     }
     Ok(())
+}
+
+/// The skills that would lead out of an Olympiad match, or raise a fighter.
+fn is_forbidden_in_match(skill: &skill::Skill) -> bool {
+    use skill::effects::SkillEffect;
+    skill.effects.iter().any(|effect| {
+        matches!(
+            effect,
+            SkillEffect::Escape { .. }
+                | SkillEffect::Teleport { .. }
+                | SkillEffect::Resurrection { .. }
+        )
+    })
 }
 
 /// `OpCallPcSkillCondition` — Summon Friend's caster-side gate.

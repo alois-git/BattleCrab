@@ -70,6 +70,9 @@ pub struct ActiveCubic {
     /// The cubic cannot act before this tick.
     pub ready_at_tick: u64,
     pub uses: i32,
+    /// Given by a party member (Mass Summon Cubic). It does not enter an Olympiad
+    /// match.
+    pub is_from_other_player: bool,
     pub chances: CubicChances,
 }
 
@@ -90,8 +93,9 @@ impl Cubics {
 /// cubic the player already has **refuses outright if the existing one is a
 /// higher level** ("What do we do in such case?" in the Java, which returns);
 /// otherwise it replaces it.
-pub(crate) fn summon_cubic(
+pub(crate) fn give_cubic(
     world: &mut World,
+    giver_oid: i32,
     owner_oid: i32,
     cubic_id: i32,
     cubic_level: i32,
@@ -151,6 +155,7 @@ pub(crate) fn summon_cubic(
         expires_at_tick: world.tick + (template.duration.max(0) as u64) * TICKS_PER_SECOND,
         ready_at_tick: world.tick,
         uses: 0,
+        is_from_other_player: giver_oid != owner_oid,
         chances,
     };
     if world.objects.get_component::<Cubics>(&owner_oid).is_none() {
@@ -162,6 +167,18 @@ pub(crate) fn summon_cubic(
 
     schedule_timer(world, owner_oid, &active, &template);
     broadcast_cubic_change(world, owner_oid);
+}
+
+/// [`give_cubic`] to oneself.
+#[cfg(test)]
+pub(crate) fn summon_cubic(
+    world: &mut World,
+    owner_oid: i32,
+    cubic_id: i32,
+    cubic_level: i32,
+    chances: CubicChances,
+) {
+    give_cubic(world, owner_oid, owner_oid, cubic_id, cubic_level, chances);
 }
 
 /// The next heal check of a Life Cubic; for the others, the end of their time.
@@ -229,6 +246,15 @@ pub(crate) fn remove_cubic(world: &mut World, owner_oid: i32, cubic_id: i32) {
         world.objects.despawn(&caster);
     }
     broadcast_cubic_change(world, owner_oid);
+}
+
+/// Entering an Olympiad match.
+pub(crate) fn remove_cubics_given_by_others(world: &mut World, owner_oid: i32) {
+    for cubic in cubics_of(world, owner_oid) {
+        if cubic.is_from_other_player {
+            remove_cubic(world, owner_oid, cubic.id);
+        }
+    }
 }
 
 /// The owner died or changed class.

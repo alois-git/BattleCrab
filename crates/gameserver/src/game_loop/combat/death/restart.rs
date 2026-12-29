@@ -30,7 +30,8 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    if !helpers::is_dead(world, object_id) {
+    if !helpers::is_dead(world, object_id) || crate::game_loop::olympiad::in_match(world, object_id)
+    {
         return;
     }
     // Case 4, "fixed": a GM revives in place with all the lost exp back

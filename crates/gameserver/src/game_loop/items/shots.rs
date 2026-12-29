@@ -220,6 +220,24 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
     if is_dead(world, object_id) {
         return;
     }
+    let is_refused_in_match = enable
+        && crate::game_loop::olympiad::in_match(world, object_id)
+        && world
+            .data
+            .item_data
+            .get(item_id)
+            .is_some_and(|shot| super::conditions::is_oly_restricted(world, shot));
+    if is_refused_in_match {
+        send_to_client(
+            world,
+            client_id,
+            server_packets::system_message_with(
+                sm_ids::YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_GAMES_MATCH,
+                &[],
+            ),
+        );
+        return;
+    }
     // The item must be in the inventory, and be a player shot we handle.
     let handler = {
         let Some(inv) = world.objects.get_component::<Inventory>(&object_id) else {

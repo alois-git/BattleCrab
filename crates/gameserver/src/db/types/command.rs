@@ -4,6 +4,7 @@
 use super::super::ItemRow;
 use super::rows::{
     FreightItemRow, GroundItemRow, HeroRow, ManorProcureRow, ManorProductionRow, OlympiadNobleRow,
+    SavedOlympiadSeason,
 };
 use super::save::{NewCharacter, PlayerSaveData};
 
@@ -485,11 +486,7 @@ pub enum DbCommand {
     /// `Olympiad.saveOlympiadStatus` + `saveNobleData` — upsert the single
     /// `olympiad_data` row and every `olympiad_nobles` record.
     SaveOlympiad {
-        current_cycle: i32,
-        period: i32,
-        olympiad_end: i64,
-        validation_end: i64,
-        next_weekly_change: i64,
+        season: SavedOlympiadSeason,
         nobles: Vec<OlympiadNobleRow>,
     },
     /// `SevenSigns.saveSevenSignsStatus` — upsert the single status row.

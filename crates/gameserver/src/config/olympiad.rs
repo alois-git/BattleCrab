@@ -31,8 +31,6 @@ pub struct OlympiadConfig {
     pub battle_ms: i64,
     /// `OlympiadWPeriod` — the weekly point refresh interval.
     pub weekly_period_ms: i64,
-    /// `OlympiadVPeriod` — the validation window after a round closes.
-    pub validation_period_ms: i64,
     /// `OlympiadStartPoints` — what a new noble starts with.
     pub start_points: i32,
     /// `OlympiadWeeklyPoints` — added to every noble each week.
@@ -85,12 +83,11 @@ impl Default for OlympiadConfig {
     fn default() -> Self {
         Self {
             enabled: true,
-            start_hour: 20,
+            start_hour: 18,
             start_minute: 0,
-            comp_period_ms: 14_400_000,
-            battle_ms: 180_000,
+            comp_period_ms: 21_600_000,
+            battle_ms: 360_000,
             weekly_period_ms: 604_800_000,
-            validation_period_ms: 86_400_000,
             start_points: 18,
             weekly_points: 3,
             classed_participants: 5,
@@ -101,7 +98,7 @@ impl Default for OlympiadConfig {
             nonclassed_reward_count: 30,
             comp_reward_item: 6651,
             gate_passes_per_point: 1000,
-            hero_points: 100,
+            hero_points: 300,
             max_points: 10,
             log_fights: false,
             show_monthly_winners: true,
@@ -131,7 +128,6 @@ impl OlympiadConfig {
             comp_period_ms: p.get_long("OlympiadCPeriod", d.comp_period_ms),
             battle_ms: p.get_long("OlympiadBattle", d.battle_ms),
             weekly_period_ms: p.get_long("OlympiadWPeriod", d.weekly_period_ms),
-            validation_period_ms: p.get_long("OlympiadVPeriod", d.validation_period_ms),
             start_points: p.get_int("OlympiadStartPoints", d.start_points),
             weekly_points: p.get_int("OlympiadWeeklyPoints", d.weekly_points),
             classed_participants: p.get_int("OlympiadClassedParticipants", d.classed_participants as i32).max(0)
@@ -173,6 +169,25 @@ impl OlympiadConfig {
             },
             period_multiplier: p.get_int("OlympiadPeriodMultiplier", d.period_multiplier),
             competition_days: int_list(p.get_string("OlympiadCompetitionDays", "1,2,3,4,5,6,7")),
+        }
+    }
+
+    /// The unit a season is counted in: a month, unless the custom period
+    /// settings are on.
+    pub fn season_unit(&self) -> OlympiadPeriod {
+        if self.use_custom_period_settings {
+            self.period
+        } else {
+            OlympiadPeriod::Month
+        }
+    }
+
+    /// How many units (see [`Self::season_unit`]) a season lasts.
+    pub fn season_length(&self) -> i64 {
+        if self.use_custom_period_settings {
+            i64::from(self.period_multiplier.max(1))
+        } else {
+            1
         }
     }
 

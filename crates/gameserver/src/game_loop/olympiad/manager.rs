@@ -31,7 +31,14 @@ pub(crate) fn is_olympiad_manager(world: &World, npc: i32) -> bool {
         .is_some_and(|t| t.type_name == "OlympiadManager")
 }
 
-fn send_page(world: &World, client_id: u32, player: i32, npc: i32, file: &str, fill: &[(&str, String)]) {
+fn send_page(
+    world: &World,
+    client_id: u32,
+    player: i32,
+    npc: i32,
+    file: &str,
+    fill: &[(&str, String)],
+) {
     let path = format!("{}{HTML_DIR}{file}", world.data.root);
     let Some(mut html) = crate::data::htm_cache::read_htm_for(world, player, path) else {
         return;
@@ -45,7 +52,13 @@ fn send_page(world: &World, client_id: u32, player: i32, npc: i32, file: &str, f
 
 /// `OlympiadManager.onBypassFeedback`. Returns `false` for a command that is
 /// not one of the manager's, to fall through to the ordinary NPC links.
-pub(crate) fn npc_bypass(world: &mut World, client_id: u32, player: i32, npc: i32, command: &str) -> bool {
+pub(crate) fn npc_bypass(
+    world: &mut World,
+    client_id: u32,
+    player: i32,
+    npc: i32,
+    command: &str,
+) -> bool {
     if let Some(rest) = command.strip_prefix("OlympiadDesc") {
         // `noble_desc<n><suffix>.htm`; `noble_desc0.htm` is the main page.
         let rest = rest.trim();
@@ -102,7 +115,11 @@ fn noble_menu(world: &mut World, client_id: u32, player: i32, npc: i32, arg: &st
                     n.to_string()
                 }
             };
-            let team = if display > 0 { format!("Fewer than {display}") } else { "0".to_string() };
+            let team = if display > 0 {
+                format!("Fewer than {display}")
+            } else {
+                "0".to_string()
+            };
             send_page(
                 world,
                 client_id,
@@ -118,13 +135,20 @@ fn noble_menu(world: &mut World, client_id: u32, player: i32, npc: i32, arg: &st
         }
         3 => {
             let points = world.olympiad.nobles.get(&player).map_or(0, |n| n.points);
-            send_page(world, client_id, player, npc, "noble_points1.htm", &[("%points%", points.to_string())]);
+            send_page(
+                world,
+                client_id,
+                player,
+                npc,
+                "noble_points1.htm",
+                &[("%points%", points.to_string())],
+            );
         }
         4 => {
-            super::register(world, player, CompetitionType::NonClassed);
+            register(world, client_id, player, npc, CompetitionType::NonClassed);
         }
         5 => {
-            super::register(world, player, CompetitionType::Classed);
+            register(world, client_id, player, npc, CompetitionType::Classed);
         }
         6 => {
             let file = if unclaimed_passes(world, player) > 0 {
@@ -135,20 +159,42 @@ fn noble_menu(world: &mut World, client_id: u32, player: i32, npc: i32, arg: &st
             send_page(world, client_id, player, npc, file, &[]);
         }
         7 | 8 => {
-            let list = if arg == "7" { NOBLE_MULTISELL } else { HERO_MULTISELL };
-            crate::game_loop::commerce::multisell::separate_and_send(world, client_id, player, Some(npc), list, false);
+            let list = if arg == "7" {
+                NOBLE_MULTISELL
+            } else {
+                HERO_MULTISELL
+            };
+            crate::game_loop::commerce::multisell::separate_and_send(
+                world,
+                client_id,
+                player,
+                Some(npc),
+                list,
+                false,
+            );
         }
         9 => {
             // `getLastNobleOlympiadPoints`: the noble's points at the end of
             // the last round.
-            let name = world.objects.get_component::<Player>(&player).map(|p| p.name.clone()).unwrap_or_default();
+            let name = world
+                .objects
+                .get_component::<Player>(&player)
+                .map(|p| p.name.clone())
+                .unwrap_or_default();
             let points = world
                 .olympiad
                 .eom_nobles
                 .iter()
                 .find(|n| n.name == name)
                 .map_or(0, |n| n.points);
-            send_page(world, client_id, player, npc, "noble_points2.htm", &[("%points%", points.to_string())]);
+            send_page(
+                world,
+                client_id,
+                player,
+                npc,
+                "noble_points2.htm",
+                &[("%points%", points.to_string())],
+            );
         }
         10 => {
             let passes = unclaimed_passes(world, player);
@@ -168,6 +214,12 @@ fn noble_menu(world: &mut World, client_id: u32, player: i32, npc: i32, arg: &st
             }
         }
         other => tracing::warn!("Olympiad System: Could not send packet for request {other}"),
+    }
+}
+
+fn register(world: &mut World, client_id: u32, player: i32, npc: i32, kind: CompetitionType) {
+    if super::register(world, player, kind) == super::Registration::NoPoints {
+        send_page(world, client_id, player, npc, "noble_nopoints1.htm", &[]);
     }
 }
 
@@ -191,8 +243,16 @@ fn olympiad_menu(world: &mut World, client_id: u32, player: i32, npc: i32, arg: 
                     (format!("%title{}%", i + 1), title)
                 })
                 .collect();
-            let fill: Vec<(&str, String)> = fill.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
-            send_page(world, client_id, player, npc, "olympiad_observe1.htm", &fill);
+            let fill: Vec<(&str, String)> =
+                fill.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
+            send_page(
+                world,
+                client_id,
+                player,
+                npc,
+                "olympiad_observe1.htm",
+                &fill,
+            );
         }
         "2" => {
             let Ok(class_id) = tail.parse::<i32>() else {
@@ -211,7 +271,8 @@ fn olympiad_menu(world: &mut World, client_id: u32, player: i32, npc: i32, arg: 
                 fill.push((format!("%place{index}%"), place));
                 fill.push((format!("%rank{index}%"), name));
             }
-            let fill: Vec<(&str, String)> = fill.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
+            let fill: Vec<(&str, String)> =
+                fill.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
             send_page(world, client_id, player, npc, "olympiad_ranking.htm", &fill);
         }
         "3" => {

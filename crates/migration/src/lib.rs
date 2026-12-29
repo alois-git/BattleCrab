@@ -39,6 +39,7 @@ mod m20261228_000002_drop_fame;
 mod m20261228_000010_unnamed_pets;
 mod m20261228_000020_festival_records;
 mod m20261228_000040_running_castle_sieges;
+mod m20261229_000040_olympiad_calendar_seasons;
 
 pub struct Migrator;
 
@@ -66,6 +67,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261228_000010_unnamed_pets::Migration),
             Box::new(m20261228_000020_festival_records::Migration),
             Box::new(m20261228_000040_running_castle_sieges::Migration),
+            Box::new(m20261229_000040_olympiad_calendar_seasons::Migration),
         ]
     }
 }

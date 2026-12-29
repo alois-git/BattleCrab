@@ -160,16 +160,9 @@ pub enum ScheduledTask {
     BoatMove {
         boat_object_id: i32,
     },
-    /// Olympiad (G25): the daily competition window opens (18:00 on a
-    /// competition day) — registration/matches allowed until it closes.
-    OlympiadCompStart,
-    /// Olympiad: the competition window closes (6 h later); schedule the next.
-    OlympiadCompEnd,
-    /// Olympiad: the weekly refresh — add weekly points + reset weekly matches.
-    OlympiadWeeklyChange,
-    /// Olympiad: the match-making sweep (Java `OlympiadGameManager`, every 30 s
-    /// while the window is open) — pair waiting nobles into stadium matches.
-    OlympiadGameManager,
+    /// Olympiad: look at the clock every second and do what is due (match hours,
+    /// new matches, weekly points, the end of the season).
+    OlympiadTick,
     /// Olympiad: the pre-fight ceremony step (Java `OlympiadGameTask`'s teleport
     /// + battle countdowns) — announce, teleport, or start the fight.
     OlympiadCountdown {
@@ -181,15 +174,6 @@ pub enum ScheduledTask {
     OlympiadMatchTick {
         arena: usize,
     },
-    /// Olympiad: ten minutes before the window closes, tell everyone the
-    /// registration period has ended.
-    OlympiadRegistrationEnd,
-    /// Olympiad: the monthly round ends (Java `OlympiadEndTask`) — enter the
-    /// validation period and crown the new heroes.
-    OlympiadEnd,
-    /// Olympiad: the validation period ends (Java `ValidationEndTask`) — start a
-    /// new cycle's competition period.
-    OlympiadValidationEnd,
     /// Instances (G27): tear down an instance if it is still empty after its
     /// `<time empty>` grace period.
     /// `Instance.onDeath`'s eject task: expel a player still dead inside an
@@ -205,7 +189,7 @@ pub enum ScheduledTask {
     /// player's live look task or the task is stale.
     FishingLookForFish {
         player_object_id: i32,
-        seq: u64,
+        cast_seq: u64,
     },
     /// CT_0 `Fishing.run`: one second of the fishing mini-game.
     FishingCombatTick {

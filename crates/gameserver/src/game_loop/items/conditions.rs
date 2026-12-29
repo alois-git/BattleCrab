@@ -447,8 +447,16 @@ fn category_id(world: &World, who: &Effector) -> Option<i32> {
 }
 
 /// `ItemTemplate.isOlyRestrictedItem()` — the flag OR the config list.
-fn is_oly_restricted(world: &World, template: &ItemTemplate) -> bool {
+/// The blessed spiritshots of players, and those of their pets and servitors.
+fn is_blessed_spiritshot(template: &ItemTemplate) -> bool {
+    const BLESSED_BEAST_SPIRITSHOT: i32 = 6647;
+    template.handler == crate::data::item_data::kinds::ItemHandler::BlessedSpiritShot
+        || template.item_id == BLESSED_BEAST_SPIRITSHOT
+}
+
+pub(super) fn is_oly_restricted(world: &World, template: &ItemTemplate) -> bool {
     template.is_oly_restricted
+        || (world.cfg.olympiad.disable_blessed_spiritshots && is_blessed_spiritshot(template))
         || world
             .cfg
             .olympiad
