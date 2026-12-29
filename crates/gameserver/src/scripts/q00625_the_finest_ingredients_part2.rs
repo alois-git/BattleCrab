@@ -17,8 +17,6 @@ const DYES: [(i32, i32); 6] = [(167, 4589), (334, 4590), (501, 4591), (668, 4592
 const BUMBALUMP_LOC: (i32, i32, i32) = (158240, -121536, -2222);
 const BUMBALUMP_RESPAWN_TIME: &str = "ICICLE_EMPEROR_BUMBALUMP_RESPAWN_TIME";
 const BUMBALUMP_STAY_MS: u64 = 1000 * 1200;
-/// Yeti's Table leaves with every summon and is back after this time (its spawn line).
-const TABLE_RETURN_MS: i64 = 36 * 60 * 60 * 1000;
 const BUMBALUMP_LEAVES: &str = "BUMBALUMP_LEAVES";
 const MIN_LEVEL: i32 = 73;
 
@@ -33,8 +31,7 @@ fn summon_bumbalump(ctx: &mut QuestCtx) {
     if let Some(boss) = ctx.add_spawn(ICICLE_EMPEROR_BUMBALUMP, x, y, z, 0, false, 0) {
         ctx.start_script_timer(BUMBALUMP_LEAVES, BUMBALUMP_STAY_MS, boss, 0, false);
         ctx.broadcast_npc_text(boss, "I smell something delicious...");
-        ctx.set_global(BUMBALUMP_RESPAWN_TIME, ctx.wall_clock_ms() + TABLE_RETURN_MS);
-        ctx.remove_npc_until_respawn();
+        ctx.altar_leaves_after_summon(BUMBALUMP_RESPAWN_TIME);
     }
 }
 

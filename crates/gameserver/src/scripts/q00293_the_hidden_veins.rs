@@ -16,11 +16,8 @@ const CHRYSOLITE_ORE: i32 = 1488;
 const TORN_MAP_FRAGMENT: i32 = 1489;
 const HIDDEN_VEIN_MAP: i32 = 1490;
 // Reward
-const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 const RACE_DWARF: i32 = 4;
 const MIN_LEVEL: i32 = 6;
-/// `PlayerVariables.NEWBIE_SHOTS_RECEIVED`.
-const NEWBIE_SHOTS_RECEIVED: &str = "NEWBIE_SHOTS_RECEIVED";
 
 pub struct Q00293TheHiddenVeins;
 
@@ -141,15 +138,6 @@ fn filaur_talk(ctx: &mut QuestCtx) -> &'static str {
     ctx.take_items(CHRYSOLITE_ORE, -1);
     ctx.take_items(HIDDEN_VEIN_MAP, -1);
     ctx.give_adena(reward, true);
-    // Give newbie reward if player is eligible.
-    if ctx.is_newbie() && ctx.get_int("Reward") == 0 {
-        let received = ctx.player_var_int(NEWBIE_SHOTS_RECEIVED, 0);
-        if received < 1 {
-            ctx.give_items(SOULSHOT_FOR_BEGINNERS, 6000);
-            ctx.play_tutorial_voice("tutorial_voice_026");
-            ctx.set_var("Reward", "1");
-            ctx.set_player_var_int(NEWBIE_SHOTS_RECEIVED, received + 1);
-        }
-    }
+    ctx.reward_beginner_shots(6000, 0);
     page
 }

@@ -32,8 +32,6 @@ const BAT_DIAGRAM: i32 = 1570;
 const STAR_DIAMOND: i32 = 1571;
 // Rewards
 const SILVERSMITH_HAMMER: i32 = 1511;
-const SPIRITSHOT_FOR_BEGINNERS: i32 = 5790;
-const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 const ECHO_BATTLE: i32 = 4412;
 const ECHO_LOVE: i32 = 4413;
 const ECHO_SOLITUDE: i32 = 4414;
@@ -52,8 +50,6 @@ fn goblin_drop_chance(npc_id: i32) -> f64 {
     }
 }
 
-/// `PlayerVariables.NEWBIE_SHOTS_RECEIVED`.
-const NEWBIE_SHOTS_RECEIVED: &str = "NEWBIE_SHOTS_RECEIVED";
 /// `Race.DWARF`.
 const DWARF: i32 = 4;
 
@@ -175,31 +171,7 @@ impl QuestScript for Q00108JumbleTumbleDiamondFuss {
                             ctx.give_items(SILVERSMITH_HAMMER, 1);
                             ctx.give_items(LESSER_HEALING_POTION, 100);
 
-                            // Give newbie reward if player is eligible
-                            if ctx.is_newbie() {
-                                let mut new_player_rewards_received =
-                                    ctx.player_var_int(NEWBIE_SHOTS_RECEIVED, 0);
-                                if new_player_rewards_received < 2 {
-                                    ctx.tutorial_show_question_mark(26);
-                                    if ctx.is_mage_class() {
-                                        ctx.play_tutorial_voice("tutorial_voice_027");
-                                        ctx.give_items(SPIRITSHOT_FOR_BEGINNERS, 3000);
-                                        new_player_rewards_received += 1;
-                                        ctx.set_player_var_int(
-                                            NEWBIE_SHOTS_RECEIVED,
-                                            new_player_rewards_received,
-                                        );
-                                    } else {
-                                        ctx.play_tutorial_voice("tutorial_voice_026");
-                                        ctx.give_items(SOULSHOT_FOR_BEGINNERS, 7000);
-                                        new_player_rewards_received += 1;
-                                        ctx.set_player_var_int(
-                                            NEWBIE_SHOTS_RECEIVED,
-                                            new_player_rewards_received,
-                                        );
-                                    }
-                                }
-                            }
+                            ctx.reward_beginner_shots(7000, 3000);
 
                             ctx.give_items(ECHO_BATTLE, 10);
                             ctx.give_items(ECHO_LOVE, 10);

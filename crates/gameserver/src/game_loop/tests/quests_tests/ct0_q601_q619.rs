@@ -96,18 +96,21 @@ fn q00603_and_q00604_daimon_the_white_eyed() {
     let daimon = npcs_of(&mut w, 25290);
     assert_eq!(daimon.len(), 1, "Daimon is called");
     assert_eq!(quest_cond(&w, PLAYER, Q2), Some(2));
-    talk_page!(w, rx, altar, Q2, "31541-03.html");
+    let altar_time = "DAIMON_THE_WHITE_EYED_RESPAWN_TIME";
+    assert!(npcs_of(&mut w, 31541).is_empty(), "the altar goes with the summon");
+    assert_eq!(hours_until_global_time(&w, altar_time), 36);
     advance_ticks(&mut w, 12_001);
     assert!(npcs_of(&mut w, 25290).is_empty(), "he leaves after 20 minutes");
-    talk_page!(w, rx, altar, Q2, "31541-02.html");
+
+    w.global_vars.insert(altar_time.into(), "1".into());
+    let new_altar = NPC_OID + 20;
+    add_test_npc(&mut w, new_altar, 31541, "Folk", 70, 50, 0, 0);
+    talk_page!(w, rx, new_altar, Q2, "31541-02.html");
     let daimon = npcs_of(&mut w, 25290);
     assert_eq!(daimon.len(), 1, "called again without a crystal");
     kill_oid(&mut w, daimon[0], &[0]);
     assert_eq!((quest_cond(&w, PLAYER, Q2), item_count(&w, PLAYER, 7194)), (Some(3), 1), "his essence");
-    assert!(
-        w.global_vars.contains_key("DAIMON_THE_WHITE_EYED_RESPAWN_TIME"),
-        "the next summon waits"
-    );
+    assert_eq!(hours_until_global_time(&w, altar_time), 36);
     talk_page!(w, rx, eye, Q2, "31683-06.html");
     w.force_rolls([166]);
     event_page!(w, rx, eye, Q2, "31683-07.html", "31683-07.html");

@@ -16,7 +16,6 @@ const LETTER_TO_DARKELF: i32 = 1556;
 const LETTER_TO_ELF: i32 = 1558;
 // Rewards
 const BUTCHER_SWORD: i32 = 1510;
-const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 const ECHO_BATTLE: i32 = 4412;
 const ECHO_LOVE: i32 = 4413;
 const ECHO_SOLITUDE: i32 = 4414;
@@ -26,8 +25,6 @@ const LESSER_HEALING_POTION: i32 = 1060;
 // Monster
 const BARANKAS_MESSENGER: i32 = 27041;
 
-/// `PlayerVariables.NEWBIE_SHOTS_RECEIVED`.
-const NEWBIE_SHOTS_RECEIVED: &str = "NEWBIE_SHOTS_RECEIVED";
 /// `Race.ORC`.
 const ORC: i32 = 3;
 
@@ -147,21 +144,7 @@ impl QuestScript for Q00107MercilessPunishment {
                             ctx.give_items(BUTCHER_SWORD, 1);
                             ctx.give_items(LESSER_HEALING_POTION, 100);
 
-                            // Give newbie reward if player is eligible
-                            if ctx.is_newbie() {
-                                let mut new_player_rewards_received =
-                                    ctx.player_var_int(NEWBIE_SHOTS_RECEIVED, 0);
-                                if new_player_rewards_received < 2 {
-                                    ctx.tutorial_show_question_mark(26);
-                                    ctx.play_tutorial_voice("tutorial_voice_026");
-                                    ctx.give_items(SOULSHOT_FOR_BEGINNERS, 7000);
-                                    new_player_rewards_received += 1;
-                                    ctx.set_player_var_int(
-                                        NEWBIE_SHOTS_RECEIVED,
-                                        new_player_rewards_received,
-                                    );
-                                }
-                            }
+                            ctx.reward_beginner_shots(7000, 0);
 
                             ctx.give_items(ECHO_BATTLE, 10);
                             ctx.give_items(ECHO_LOVE, 10);

@@ -12,12 +12,8 @@ const IMP_ELDER: i32 = 20005;
 // Item
 const SHACKLE: i32 = 1368;
 // Newbie Items
-const SPIRITSHOT_FOR_BEGINNERS: i32 = 5790;
-const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 const RACE_DARK_ELF: i32 = 2;
 const MIN_LEVEL: i32 = 6;
-/// `PlayerVariables.NEWBIE_SHOTS_RECEIVED`.
-const NEWBIE_SHOTS_RECEIVED: &str = "NEWBIE_SHOTS_RECEIVED";
 
 pub struct Q00265BondsOfSlavery;
 
@@ -96,22 +92,7 @@ impl QuestScript for Q00265BondsOfSlavery {
                     }
                     ctx.take_items(SHACKLE, -1);
                     ctx.give_adena(reward, true);
-                    // Give newbie reward if player is eligible.
-                    if ctx.is_newbie() && ctx.get_int("Reward") == 0 {
-                        let received = ctx.player_var_int(NEWBIE_SHOTS_RECEIVED, 0);
-                        if received < 1 {
-                            ctx.tutorial_show_question_mark(26);
-                            ctx.set_var("Reward", "1");
-                            if ctx.is_mage_class() {
-                                ctx.play_tutorial_voice("tutorial_voice_027");
-                                ctx.give_items(SPIRITSHOT_FOR_BEGINNERS, 3000);
-                            } else {
-                                ctx.play_tutorial_voice("tutorial_voice_026");
-                                ctx.give_items(SOULSHOT_FOR_BEGINNERS, 6000);
-                            }
-                            ctx.set_player_var_int(NEWBIE_SHOTS_RECEIVED, received + 1);
-                        }
-                    }
+                    ctx.reward_beginner_shots(6000, 3000);
                 }
             }
             _ => {}

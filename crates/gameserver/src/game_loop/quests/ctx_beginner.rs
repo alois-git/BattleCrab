@@ -9,8 +9,8 @@ const RACE_ORC: i32 = 3;
 
 impl QuestCtx<'_> {
     /// Any character of level 6 to 25 before the second class change (aCis
-    /// `Player.isNewbie(true)`). Not the same as [`is_newbie`](Self::is_newbie),
-    /// the first character of an account.
+    /// `Player.isNewbie(true)`). The newbie buffer has another rule: it only helps
+    /// the first character of an account (`character::is_newbie`).
     pub fn is_beginner(&self) -> bool {
         BEGINNER_LEVELS.contains(&self.player_level()) && self.player_class_level() <= 1
     }

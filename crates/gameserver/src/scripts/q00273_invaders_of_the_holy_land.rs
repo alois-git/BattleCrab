@@ -14,11 +14,8 @@ const RAKECLAW_IMP_CHIEFTAIN: i32 = 20313;
 const BLACK_SOULSTONE: i32 = 1475;
 const RED_SOULSTONE: i32 = 1476;
 // Reward
-const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 const RACE_ORC: i32 = 3;
 const MIN_LEVEL: i32 = 6;
-/// `PlayerVariables.NEWBIE_SHOTS_RECEIVED`.
-const NEWBIE_SHOTS_RECEIVED: &str = "NEWBIE_SHOTS_RECEIVED";
 
 pub struct Q00273InvadersOfTheHolyLand;
 
@@ -99,16 +96,7 @@ impl QuestScript for Q00273InvadersOfTheHolyLand {
                     ctx.take_items(BLACK_SOULSTONE, -1);
                     ctx.take_items(RED_SOULSTONE, -1);
                     ctx.give_adena(reward, true);
-                    // Give newbie reward if player is eligible.
-                    if ctx.is_newbie() && ctx.get_int("Reward") == 0 {
-                        let received = ctx.player_var_int(NEWBIE_SHOTS_RECEIVED, 0);
-                        if received < 1 {
-                            ctx.give_items(SOULSHOT_FOR_BEGINNERS, 6000);
-                            ctx.play_tutorial_voice("tutorial_voice_026");
-                            ctx.set_var("Reward", "1");
-                            ctx.set_player_var_int(NEWBIE_SHOTS_RECEIVED, received + 1);
-                        }
-                    }
+                    ctx.reward_beginner_shots(6000, 0);
                 }
             }
             _ => {}

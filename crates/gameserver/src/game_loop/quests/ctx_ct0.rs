@@ -243,14 +243,6 @@ impl<'w> QuestCtx<'w> {
         self.in_range_of_npc(oid, range, include_z)
     }
 
-    /// `player.isNewbie()` — CT_0: `AltNewCharAlwaysIsNewbie || _newbie`,
-    /// `_newbie` being "first character created on the account" (the
-    /// `characters.newbie` column).
-    ///
-    pub fn is_newbie(&self) -> bool {
-        crate::game_loop::character::is_newbie(self.world, self.player)
-    }
-
     /// `quest.getDescription()` — the `super(id, "…")` title.
     pub fn quest_description(&self) -> &'static str {
         self.script.description()

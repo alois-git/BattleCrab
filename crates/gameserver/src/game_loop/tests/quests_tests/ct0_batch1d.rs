@@ -11,7 +11,6 @@ const DWARF: i32 = 4;
 /// `PlayerClass` ordinals used below.
 const ELVEN_MYSTIC: i32 = 25;
 
-const NEWBIE_SHOTS_RECEIVED: &str = "NEWBIE_SHOTS_RECEIVED";
 const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 const SPIRITSHOT_FOR_BEGINNERS: i32 = 5790;
 const LESSER_HEALING_POT: i32 = 1060;
@@ -20,14 +19,6 @@ const ADENA: i32 = 57;
 
 fn player_exp(world: &World) -> i64 {
     world.objects.get_component::<Player>(&PLAYER).unwrap().exp
-}
-
-fn newbie_shots(world: &World) -> i32 {
-    crate::game_loop::helpers::player_var_int(world, PLAYER, NEWBIE_SHOTS_RECEIVED, 0)
-}
-
-fn set_newbie_shots(world: &mut World, n: i32) {
-    crate::game_loop::helpers::set_player_var_int(world, PLAYER, NEWBIE_SHOTS_RECEIVED, n);
 }
 
 /// Place `ids` as Folk NPCs `NPC_OID`, `NPC_OID + 1`, … in talk range; their oids.
@@ -42,8 +33,8 @@ fn folks(world: &mut World, ids: &[i32]) -> Vec<i32> {
         .collect()
 }
 
-/// The reward items every newbie quest of this range hands out.
-fn add_newbie_reward_items(world: &mut World) {
+/// The reward items every beginner quest of this range hands out.
+fn add_beginner_reward_items(world: &mut World) {
     add_quest_items(
         world,
         &[
@@ -91,7 +82,7 @@ const Q101: &str = "Q00101_SwordOfSolidarity";
 fn q101_world(level: i32, race: i32) -> (World, Rx, i32, i32) {
     let (mut world, rx) = world_with_player(level);
     set_level_race(&mut world, PLAYER, level, race);
-    add_newbie_reward_items(&mut world);
+    add_beginner_reward_items(&mut world);
     add_quest_items(
         &mut world,
         &[
@@ -109,7 +100,7 @@ fn q101_world(level: i32, race: i32) -> (World, Rx, i32, i32) {
 }
 
 #[test]
-fn q00101_full_chain_with_the_newbie_soulshots() {
+fn q00101_full_chain_with_the_beginner_soulshots() {
     let (mut world, mut rx, roien, altran) = q101_world(9, HUMAN);
     assert_eq!(talk(&mut world, &mut rx, roien, Q101), Some(page(Q101, "30008-02.htm", roien)));
     assert_eq!(event(&mut world, &mut rx, Q101, "30008-03.htm"), Some(page(Q101, "30008-03.htm", roien)));
@@ -149,7 +140,7 @@ fn q00101_full_chain_with_the_newbie_soulshots() {
     assert!(sound_names(&pkts).contains(&"ItemSound.quest_finish".to_string()));
     assert_eq!(item_count(&world, PLAYER, 738), 1, "sword");
     assert_eq!(item_count(&world, PLAYER, LESSER_HEALING_POT), 100);
-    assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 7000, "fighter newbie shots");
+    assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 7000, "fighter shots");
     assert_eq!(item_count(&world, PLAYER, SPIRITSHOT_FOR_BEGINNERS), 0);
     assert_echoes(&world);
     assert_eq!(item_count(&world, PLAYER, 739), 0);
@@ -193,7 +184,7 @@ fn any_character_of_level_6_to_25_before_the_second_class_change_is_a_beginner()
 fn second_characters_get_beginner_shots_and_other_quests_do_not_use_them_up() {
     let shots = q101_beginner_soulshots(|w| {
         w.objects.get_component_mut::<Player>(&PLAYER).unwrap().newbie = false;
-        set_newbie_shots(w, 2);
+        crate::game_loop::helpers::set_player_var_int(w, PLAYER, "BEGINNER_SHOTS_GIVEN_103", 1);
     });
     assert_eq!(shots, 7000);
 }
@@ -244,7 +235,7 @@ fn q102_world(level: i32, race: i32) -> (World, Rx, Vec<i32>) {
     // `isMageClass()` reads CategoryData's MAGE_GROUP.
     world.data.categories = crate::data::CategoryData::load_from(crate::data::DIST_GAME);
     set_level_race(&mut world, PLAYER, level, race);
-    add_newbie_reward_items(&mut world);
+    add_beginner_reward_items(&mut world);
     add_quest_items(
         &mut world,
         &[
@@ -348,7 +339,7 @@ const Q103: &str = "Q00103_SpiritOfCraftsman";
 fn q00103_full_chain_to_the_bloodsaber() {
     let (mut world, mut rx) = world_with_player(11);
     set_level_race(&mut world, PLAYER, 11, DARK_ELF);
-    add_newbie_reward_items(&mut world);
+    add_beginner_reward_items(&mut world);
     add_quest_items(
         &mut world,
         &[
@@ -446,7 +437,7 @@ const Q104: &str = "Q00104_SpiritOfMirrors";
 #[test]
 fn q00104_wand_kills_and_the_reward() {
     let (mut world, mut rx) = world_with_player(10);
-    add_newbie_reward_items(&mut world);
+    add_beginner_reward_items(&mut world);
     add_quest_items(
         &mut world,
         &[
@@ -521,7 +512,7 @@ const Q105: &str = "Q00105_SkirmishWithOrcs";
 fn q00105_random_orders_pick_the_chief() {
     let (mut world, mut rx) = world_with_player(10);
     set_level_race(&mut world, PLAYER, 10, ELF);
-    add_newbie_reward_items(&mut world);
+    add_beginner_reward_items(&mut world);
     let mut items: Vec<(i32, &str, bool)> = (1836..=1845).map(|id| (id, "Kendell item", true)).collect();
     items.extend([(981, "Red Sunset Sword", false), (754, "Red Sunset Staff", false)]);
     add_quest_items(&mut world, &items);
@@ -581,7 +572,7 @@ const Q106: &str = "Q00106_ForgottenTruth";
 fn q00106_full_chain_to_the_eldritch_dagger() {
     let (mut world, mut rx) = world_with_player(10);
     set_level_race(&mut world, PLAYER, 10, DARK_ELF);
-    add_newbie_reward_items(&mut world);
+    add_beginner_reward_items(&mut world);
     add_quest_items(
         &mut world,
         &[
@@ -630,7 +621,7 @@ fn q00106_mystics_get_beginner_spiritshots() {
     // `is_mage_class` reads the class categories.
     world.data.categories = crate::data::CategoryData::load_from(crate::data::DIST_GAME);
     world.objects.get_component_mut::<Player>(&PLAYER).unwrap().class_id = 38;
-    add_newbie_reward_items(&mut world);
+    add_beginner_reward_items(&mut world);
     add_quest_items(&mut world, &[(988, "Kartia's Translation", true), (989, "Eldritch Dagger", false)]);
     let thifiell = folks(&mut world, &[30358])[0];
     seed_started(&mut world, PLAYER, Q106, 4);
@@ -661,7 +652,7 @@ const Q107: &str = "Q00107_MercilessPunishment";
 fn q107_world() -> (World, Rx, i32, i32) {
     let (mut world, rx) = world_with_player(12);
     set_level_race(&mut world, PLAYER, 12, ORC);
-    add_newbie_reward_items(&mut world);
+    add_beginner_reward_items(&mut world);
     let mut items: Vec<(i32, &str, bool)> = (1553..=1558).map(|id| (id, "Hatos item", true)).collect();
     items.push((1510, "Butcher's Sword", false));
     add_quest_items(&mut world, &items);
@@ -702,7 +693,6 @@ fn q00107_three_messengers_then_the_butcher_sword() {
         assert_eq!(item_count(&world, PLAYER, id), 0, "{id}");
     }
     assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), 7000);
-    assert_eq!(newbie_shots(&world), 1);
     assert_echoes(&world);
     assert!(quest_completed(&world, PLAYER, Q107));
 }
@@ -739,7 +729,7 @@ const Q108: &str = "Q00108_JumbleTumbleDiamondFuss";
 fn q00108_full_chain_to_the_silversmith_hammer() {
     let (mut world, mut rx) = world_with_player(10);
     set_level_race(&mut world, PLAYER, 10, DWARF);
-    add_newbie_reward_items(&mut world);
+    add_beginner_reward_items(&mut world);
     let mut items: Vec<(i32, &str, bool)> = (1559..=1571).map(|id| (id, "Gouph item", true)).collect();
     items.push((1511, "Silversmith Hammer", false));
     add_quest_items(&mut world, &items);

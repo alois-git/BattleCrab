@@ -2,10 +2,9 @@
 //! `dist/game/data/scripts/quests/Q00604_DaimonTheWhiteEyedPart2/Q00604_DaimonTheWhiteEyedPart2.java`.
 //!
 //! The summon crystal calls Daimon the White-Eyed at his altar; he leaves
-//! after 20 minutes. If he left or somebody else killed him, the altar calls him
-//! again for free. Everyone nearby in the killer's party who was on the quest
-//! gets his essence. A killed Daimon cannot be called again for 12 to 36 hours
-//! (global variable `DAIMON_THE_WHITE_EYED_RESPAWN_TIME`).
+//! after 20 minutes. The altar goes with every summon and is back 36 hours later,
+//! as in aCis. A player who called him before calls him again for free. Everyone
+//! nearby in the killer's party who was on the quest gets his essence.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 
@@ -32,7 +31,9 @@ fn daimon_present(ctx: &QuestCtx) -> bool {
 
 fn summon_daimon(ctx: &mut QuestCtx) {
     let (x, y, z) = DAIMON_LOC;
-    ctx.add_spawn(DAIMON_THE_WHITE_EYED, x, y, z, 0, false, 0);
+    if ctx.add_spawn(DAIMON_THE_WHITE_EYED, x, y, z, 0, false, 0).is_some() {
+        ctx.altar_leaves_after_summon(DAIMON_RESPAWN_TIME);
+    }
 }
 
 pub struct Q00604DaimonTheWhiteEyedPart2;
@@ -192,6 +193,5 @@ impl QuestScript for Q00604DaimonTheWhiteEyedPart2 {
             }
         }
         ctx.retarget(killer);
-        ctx.set_quest_raid_respawn(DAIMON_RESPAWN_TIME, 43_200_000, 129_600_000);
     }
 }

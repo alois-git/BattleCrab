@@ -497,7 +497,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00018_meeting_with_the_golden_ram::Q00018MeetingWithTheGoldenRam),
         Arc::new(q00019_go_to_the_pastureland::Q00019GoToThePastureland),
         Arc::new(q00020_bring_up_with_love::Q00020BringUpWithLove),
-        Arc::new(q00021_hidden_truth::Q00021HiddenTruth),
+        Arc::new(q00021_hidden_truth::Q00021HiddenTruth::default()),
         Arc::new(q00022_tragedy_in_von_hellmann_forest::Q00022TragedyInVonHellmannForest),
         Arc::new(q00023_lidias_heart::Q00023LidiasHeart),
         Arc::new(q00024_inhabitants_of_the_forest_of_the_dead::Q00024InhabitantsOfTheForestOfTheDead),

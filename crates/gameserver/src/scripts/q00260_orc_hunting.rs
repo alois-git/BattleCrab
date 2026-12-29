@@ -17,12 +17,8 @@ const KABOO_ORC_FIGHTER_LIEUTENANT: i32 = 20473;
 const ORC_AMULET: i32 = 1114;
 const ORC_NECKLACE: i32 = 1115;
 // Newbie Items
-const SPIRITSHOT_FOR_BEGINNERS: i32 = 5790;
-const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 
 const RACE_ELF: i32 = 1;
-/// `PlayerVariables.NEWBIE_SHOTS_RECEIVED`.
-const NEWBIE_SHOTS_RECEIVED: &str = "NEWBIE_SHOTS_RECEIVED";
 
 pub struct Q00260OrcHunting;
 
@@ -103,22 +99,7 @@ impl QuestScript for Q00260OrcHunting {
                     ctx.take_items(ORC_AMULET, -1);
                     ctx.take_items(ORC_NECKLACE, -1);
                     ctx.give_adena(reward, true);
-                    // Give newbie reward if player is eligible.
-                    if ctx.is_newbie() && ctx.get_int("Reward") == 0 {
-                        let received = ctx.player_var_int(NEWBIE_SHOTS_RECEIVED, 0);
-                        if received < 1 {
-                            ctx.tutorial_show_question_mark(26);
-                            ctx.set_var("Reward", "1");
-                            if ctx.is_mage_class() {
-                                ctx.play_tutorial_voice("tutorial_voice_027");
-                                ctx.give_items(SPIRITSHOT_FOR_BEGINNERS, 3000);
-                            } else {
-                                ctx.play_tutorial_voice("tutorial_voice_026");
-                                ctx.give_items(SOULSHOT_FOR_BEGINNERS, 6000);
-                            }
-                            ctx.set_player_var_int(NEWBIE_SHOTS_RECEIVED, received + 1);
-                        }
-                    }
+                    ctx.reward_beginner_shots(6000, 3000);
                 }
             }
             _ => {}

@@ -2996,8 +2996,7 @@ fn q00257_the_guard_is_busy() {
     talk_page!(w, rx, n[0], Q, "30039-07.htm");
     assert_eq!(adena_of(&w, PLAYER) - adena, 1100);
     assert_eq!(item_count(&w, PLAYER, 5789), 6000);
-    // Quitting takes the mark; a new run gives no shots again
-    // (`NEWBIE_SHOTS_RECEIVED` is a player variable).
+    // Quitting takes the mark. A new run gives no shots again.
     event_page!(w, rx, n[0], Q, "30039-05.htm", "30039-05.htm");
     assert_eq!((item_count(&w, PLAYER, 1084), quest_started(&w, PLAYER, Q)), (0, false));
     talk_page!(w, rx, n[0], Q, "30039-02.htm");

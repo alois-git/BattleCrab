@@ -15,7 +15,7 @@ const DROPS: [(i32, i32); 15] = [
     (21357, 529), // Varka Silenos Priest
     (21358, 529), // Varka Silenos Warrior
     (21360, 539), // Varka Silenos Medium
-    (21362, 539), // Varka Silenos Officer
+    (21362, 548), // Varka Silenos Officer
     (21364, 558), // Varka Silenos Seer
     (21365, 568), // Varka Silenos Great Magus
     (21366, 568), // Varka Silenos General

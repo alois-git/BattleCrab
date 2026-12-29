@@ -1,10 +1,5 @@
 //! Hidden Truth (21) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00021_HiddenTruth/Q00021_HiddenTruth.java`.
-//!
-//! Java's `private Npc _duke` / `_page` fields (one Duke and one Page for the
-//! whole server) are the [`DUKE`] / [`PAGE`] statics: an object id, 0 for
-//! `null`. Scripts are `Send + Sync` singletons built as unit structs, so a
-//! mutable script field becomes an atomic.
 
 use std::sync::atomic::{AtomicI32, Ordering};
 
@@ -42,11 +37,6 @@ const PAGE_LOCS: [(i32, i32, i32); 7] = [
 const DUKE_LIFE_MS: u64 = 300_000;
 const PAGE_LIFE_MS: u64 = 120_000;
 
-/// Java `_duke` (object id, 0 = null).
-static DUKE: AtomicI32 = AtomicI32::new(0);
-/// Java `_page` (object id, 0 = null).
-static PAGE: AtomicI32 = AtomicI32::new(0);
-
 /// The ghost in `slot`, or 0 (and `slot` is cleared) when it is gone. Its object id
 /// may belong to another NPC by then.
 fn handle(ctx: &QuestCtx, slot: &AtomicI32, npc_id: i32) -> i32 {
@@ -61,23 +51,28 @@ fn handle(ctx: &QuestCtx, slot: &AtomicI32, npc_id: i32) -> i32 {
     oid
 }
 
-pub struct Q00021HiddenTruth;
+/// The object ids of the ghosts, 0 for none. All players share them.
+#[derive(Default)]
+pub struct Q00021HiddenTruth {
+    duke: AtomicI32,
+    page: AtomicI32,
+}
 
 impl Q00021HiddenTruth {
-    fn spawn_the_duke(ctx: &mut QuestCtx) {
-        if handle(ctx, &DUKE, VON_HELLMAN_DUKE) == 0
+    fn spawn_the_duke(&self, ctx: &mut QuestCtx) {
+        if handle(ctx, &self.duke, VON_HELLMAN_DUKE) == 0
             && let Some(duke) = ctx.add_spawn(VON_HELLMAN_DUKE, 51432, -54570, -3136, 0, false, DUKE_LIFE_MS)
         {
-            DUKE.store(duke, Ordering::Relaxed);
+            self.duke.store(duke, Ordering::Relaxed);
             ctx.broadcast_npc_text(duke, "Who awoke me?");
         }
     }
 
-    fn spawn_the_page(ctx: &mut QuestCtx) {
-        if handle(ctx, &PAGE, VON_HELLMAN_PAGE) == 0
+    fn spawn_the_page(&self, ctx: &mut QuestCtx) {
+        if handle(ctx, &self.page, VON_HELLMAN_PAGE) == 0
             && let Some(page) = ctx.add_spawn(VON_HELLMAN_PAGE, 51608, -54520, -3168, 0, false, PAGE_LIFE_MS)
         {
-            PAGE.store(page, Ordering::Relaxed);
+            self.page.store(page, Ordering::Relaxed);
             let text = format!(
                 "My master has instructed me to be your guide, {}.",
                 ctx.player_name()
@@ -143,13 +138,13 @@ impl QuestScript for Q00021HiddenTruth {
             "31523-03.htm" => {
                 if ctx.is_cond(1) {
                     ctx.set_cond(2, true);
-                    Self::spawn_the_duke(ctx);
+                    self.spawn_the_duke(ctx);
                 }
             }
             "31524-06.htm" => {
                 if ctx.is_cond(2) {
                     ctx.set_cond(3, true);
-                    Self::spawn_the_page(ctx);
+                    self.spawn_the_page(ctx);
                 }
             }
             "31526-08.htm" => {
@@ -186,7 +181,7 @@ impl QuestScript for Q00021HiddenTruth {
         }
 
         let player = ctx.player;
-        let page = handle(ctx, &PAGE, VON_HELLMAN_PAGE);
+        let page = handle(ctx, &self.page, VON_HELLMAN_PAGE);
         // Walk step `n` (timers "1".."7"): move to PAGE_LOCS[n - 1], then arm
         // the next step.
         let walk = |ctx: &mut QuestCtx, step: usize, next: &str, delay: u64| {
@@ -253,7 +248,7 @@ impl QuestScript for Q00021HiddenTruth {
                             htmltext = "31523-01.htm".into();
                         } else if cond == 2 || cond == 3 {
                             htmltext = "31523-04.htm".into();
-                            Self::spawn_the_duke(ctx);
+                            self.spawn_the_duke(ctx);
                         } else if cond > 3 {
                             htmltext = "31523-04.htm".into();
                         }
@@ -263,7 +258,7 @@ impl QuestScript for Q00021HiddenTruth {
                             htmltext = "31524-01.htm".into();
                         } else if cond == 3 {
                             htmltext = "31524-07.htm".into();
-                            Self::spawn_the_page(ctx);
+                            self.spawn_the_page(ctx);
                         } else if cond > 3 {
                             htmltext = "31524-07a.htm".into();
                         }
@@ -286,17 +281,17 @@ impl QuestScript for Q00021HiddenTruth {
                             ctx.set_cond(5, true);
 
                             let player = ctx.player;
-                            let page = handle(ctx, &PAGE, VON_HELLMAN_PAGE);
+                            let page = handle(ctx, &self.page, VON_HELLMAN_PAGE);
                             if page != 0 {
                                 ctx.cancel_script_timer("9", page, player);
                                 ctx.delete_npc_oid(page);
-                                PAGE.store(0, Ordering::Relaxed);
+                                self.page.store(0, Ordering::Relaxed);
                             }
 
-                            let duke = handle(ctx, &DUKE, VON_HELLMAN_DUKE);
+                            let duke = handle(ctx, &self.duke, VON_HELLMAN_DUKE);
                             if duke != 0 {
                                 ctx.delete_npc_oid(duke);
-                                DUKE.store(0, Ordering::Relaxed);
+                                self.duke.store(0, Ordering::Relaxed);
                             }
                         } else if cond == 5 {
                             htmltext = "31526-10.htm".into();

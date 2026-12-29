@@ -10,14 +10,9 @@ const ORC_AMULET: i32 = 752;
 const ORC_NECKLACE: i32 = 1085;
 const WEREWOLF_FANG: i32 = 1086;
 // Newbie Items
-const SPIRITSHOT_FOR_BEGINNERS: i32 = 5790;
-const SOULSHOT_FOR_BEGINNERS: i32 = 5789;
 
 const GILBERT: i32 = 30039;
 const MONSTERS: [i32; 9] = [20006, 20093, 20096, 20098, 20130, 20131, 20132, 20342, 20343];
-const RACE_ORC: i32 = 3;
-/// `PlayerVariables.NEWBIE_SHOTS_RECEIVED`.
-const NEWBIE_SHOTS_RECEIVED: &str = "NEWBIE_SHOTS_RECEIVED";
 
 pub struct Q00257TheGuardIsBusy;
 
@@ -88,22 +83,7 @@ impl QuestScript for Q00257TheGuardIsBusy {
                     ctx.take_items(ORC_NECKLACE, -1);
                     ctx.take_items(WEREWOLF_FANG, -1);
                     ctx.give_adena(reward, true);
-                    // Give newbie reward if player is eligible.
-                    if ctx.is_newbie() && ctx.get_int("Reward") == 0 {
-                        let received = ctx.player_var_int(NEWBIE_SHOTS_RECEIVED, 0);
-                        if received < 1 {
-                            ctx.tutorial_show_question_mark(26);
-                            ctx.set_var("Reward", "1");
-                            if ctx.is_mage_class() && ctx.player_race() != RACE_ORC {
-                                ctx.play_tutorial_voice("tutorial_voice_027");
-                                ctx.give_items(SPIRITSHOT_FOR_BEGINNERS, 3000);
-                            } else {
-                                ctx.play_tutorial_voice("tutorial_voice_026");
-                                ctx.give_items(SOULSHOT_FOR_BEGINNERS, 6000);
-                            }
-                            ctx.set_player_var_int(NEWBIE_SHOTS_RECEIVED, received + 1);
-                        }
-                    }
+                    ctx.reward_beginner_shots(6000, 3000);
                 }
             }
             _ => {}

@@ -5,6 +5,8 @@
 use super::QuestCtx;
 use crate::game_loop::upkeep::global_vars;
 
+const ALTAR_RETURN_MS: i64 = 36 * 60 * 60 * 1000;
+
 impl<'w> QuestCtx<'w> {
     /// `System.currentTimeMillis()`.
     pub fn wall_clock_ms(&self) -> i64 {
@@ -35,17 +37,11 @@ impl<'w> QuestCtx<'w> {
         true
     }
 
-    /// The quests' kill bookkeeping: the next summon is allowed after a
-    /// random delay between `min_ms` and `max_ms`, each scaled by the raid
-    /// respawn multipliers (`RaidMin/MaxRespawnMultiplier`). Returns that
-    /// delay.
-    pub fn set_quest_raid_respawn(&mut self, respawn_var: &str, min_ms: i64, max_ms: i64) -> i64 {
-        let min = (min_ms as f64 * self.world.cfg.npc.raid_min_respawn_multiplier) as i32;
-        let max = (max_ms as f64 * self.world.cfg.npc.raid_max_respawn_multiplier) as i32;
-        let delay = self.roll_range(min, max) as i64;
-        let at = self.wall_clock_ms() + delay;
-        self.set_global(respawn_var, at);
-        delay
+    /// The altar that called a raid boss leaves at once. It is back after the
+    /// respawn time of its spawn line, whatever happens to the boss.
+    pub fn altar_leaves_after_summon(&mut self, respawn_var: &str) {
+        self.set_global(respawn_var, self.wall_clock_ms() + ALTAR_RETURN_MS);
+        self.remove_npc_until_respawn();
     }
 
     /// `player.getAllActiveQuests().size()`: the player's started quests.
