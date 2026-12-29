@@ -53,7 +53,7 @@ fn q00306_crystal_of_fire_and_ice() {
     give(&mut w, 1020, 8);
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, n[0], Q, "30004-05.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 600 + 5000, "10 shards and the bonus");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 300 + 5000, "10 shards and the bonus");
     event_page!(w, rx, n[0], Q, "30004-06.htm", "30004-06.htm");
     assert!(done(&w, Q));
 }
@@ -196,16 +196,16 @@ fn q00326_vanquish_remnants() {
     talk_page!(w, rx, n[0], Q, "30435-02.htm");
     event_page!(w, rx, n[0], Q, "30435-03.htm", "30435-03.htm");
     talk_page!(w, rx, n[0], Q, "30435-04.htm");
-    kill_with(&mut w, 20053, &[32]);
-    kill_with(&mut w, 20436, &[15]);
-    kill_with(&mut w, 20066, &[12]);
+    kill_with(&mut w, 20053, &[49]);
+    kill_with(&mut w, 20436, &[43]);
+    kill_with(&mut w, 20066, &[48]);
     assert_eq!(
         (item_count(&w, PLAYER, 1359), item_count(&w, PLAYER, 1360), item_count(&w, PLAYER, 1361)),
         (1, 1, 0)
     );
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, n[0], Q, "30435-05.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 125);
+    assert_eq!(adena_of(&w, PLAYER) - adena, 46 + 52);
     give(&mut w, 1361, 100);
     talk_page!(w, rx, n[0], Q, "30435-06.htm");
     assert_eq!(item_count(&w, PLAYER, 1369), 1, "the Black Lion Mark at 100 badges");
@@ -283,7 +283,7 @@ fn q00328_sense_for_business() {
     assert_eq!(item_count(&w, PLAYER, 1348), 1);
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, n[0], Q, "30436-05.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 30 + 2000 + 75);
+    assert_eq!(adena_of(&w, PLAYER) - adena, 25 + 1000 + 60);
     event_page!(w, rx, n[0], Q, "30436-06.htm", "30436-06.htm");
 }
 
@@ -320,6 +320,6 @@ fn q00331_arrow_of_vengeance() {
     give(&mut w, 1453, 10);
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, n[0], Q, "30125-05.htm");
-    assert_eq!(adena_of(&w, PLAYER) - adena, 80 + 900 + 100 + 3100);
+    assert_eq!(adena_of(&w, PLAYER) - adena, 78 + 880 + 92 + 3100);
     talk_page!(w, rx, n[0], Q, "30125-04.htm");
 }

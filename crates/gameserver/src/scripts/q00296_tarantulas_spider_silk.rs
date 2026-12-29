@@ -103,7 +103,7 @@ impl QuestScript for Q00296TarantulasSpiderSilk {
                     } else {
                         htmltext = "30519-05.htm".into();
                         ctx.take_items(TARANTULA_SPIDER_SILK, -1);
-                        let mut reward = count * 20;
+                        let mut reward = count * 30;
                         if !ctx.alt_villages_rep_quest_reward() && count >= 10 {
                             reward += 2000;
                         }

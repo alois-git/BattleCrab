@@ -20,6 +20,11 @@ const BARREL_OF_LEAGUE: i32 = 4298;
 const BILL_OF_IASON_HEINE: i32 = 4407;
 const MIN_LEVEL: i32 = 32;
 
+/// What Iason Heine pays for fangs or barrels.
+fn goods_price(count: i64) -> i64 {
+    count * 20 + if count >= 10 { 3880 } else { 0 }
+}
+
 pub struct Q00351BlackSwan;
 
 impl QuestScript for Q00351BlackSwan {
@@ -72,7 +77,7 @@ impl QuestScript for Q00351BlackSwan {
                 if lizard_fangs > 0 {
                     htmltext = "30969-02.htm".into();
                     ctx.take_items(LIZARD_FANG, -1);
-                    ctx.give_adena(lizard_fangs * 20, true);
+                    ctx.give_adena(goods_price(lizard_fangs), true);
                 }
             }
             "30969-03a.htm" => {
@@ -81,6 +86,7 @@ impl QuestScript for Q00351BlackSwan {
                     htmltext = "30969-03.htm".into();
                     ctx.take_items(BARREL_OF_LEAGUE, -1);
                     ctx.reward_items(BILL_OF_IASON_HEINE, barrels);
+                    ctx.give_adena(goods_price(barrels), true);
                     if ctx.is_cond(1) {
                         ctx.set_cond(2, true);
                     }
@@ -126,10 +132,10 @@ impl QuestScript for Q00351BlackSwan {
         if random < 3 {
             ctx.give_items(LIZARD_FANG, if random < 2 { 1 } else { 2 });
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-            if ctx.roll_bool() {
+            if ctx.roll(100) < 5 {
                 ctx.give_items(BARREL_OF_LEAGUE, 1);
             }
-        } else if ctx.roll(10) < if ctx.npc_id > TASABA_LIZARDMAN_SHAMAN { 3 } else { 4 } {
+        } else if ctx.roll(100) < if matches!(ctx.npc_id, TASABA_LIZARDMAN_SHAMAN | TASABA_LIZARDMAN_SHAMAN_2) { 3 } else { 4 } {
             ctx.give_items(BARREL_OF_LEAGUE, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }

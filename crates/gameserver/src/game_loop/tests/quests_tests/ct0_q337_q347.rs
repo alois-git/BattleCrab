@@ -64,6 +64,47 @@ fn q00337_audience_with_the_land_dragon() {
 }
 
 #[test]
+fn q00337_the_blood_queens_followers_leave_after_three_minutes() {
+    const Q: &str = "Q00337_AudienceWithTheLandDragon";
+    let (mut w, _rx, _) = setup(50, &items([3857], &[]), &[]);
+    register_npc(&mut w, 27171, "Monster", 50);
+    seed_started(&mut w, PLAYER, Q, 1);
+    let quests = w.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
+    quests.0.get_mut(Q).unwrap().vars.insert("drop1".into(), "1".into());
+    kill_with(&mut w, 18001, &[]);
+    assert_eq!(npcs_of(&mut w, 27171).len(), 8);
+    advance_ticks(&mut w, 1_790);
+    assert_eq!(npcs_of(&mut w, 27171).len(), 8);
+    advance_ticks(&mut w, 20);
+    assert!(npcs_of(&mut w, 27171).is_empty());
+}
+
+/// A party member at the right step, whose killer has no quest, gets nothing.
+#[test]
+fn q00340_to_q00347_pay_the_killer_only() {
+    for (quest, cond, monster, item, drop_roll) in [
+        ("Q00340_SubjugationOfLizardmen", 1, 20008, 4255, 0),
+        ("Q00341_HuntingForWildBeasts", 1, 20203, 4259, 0),
+        ("Q00343_UnderTheShadowOfTheIvoryTower", 1, 20563, 4364, 1),
+        ("Q00345_MethodToRaiseTheDead", 1, 20789, 4274, 0),
+        ("Q00347_GoGetTheCalculator", 5, 20540, 4286, 0),
+    ] {
+        let (mut w, _rx, _) = setup(40, &items([item], &[]), &[]);
+        set_class(&mut w, 11);
+        let _member_rx = ingame_player(&mut w, 2, 3002, 0, 0, 0);
+        w.objects.get_component_mut::<Player>(&3002).unwrap().class_id = 11;
+        make_party(&mut w, &[PLAYER, 3002], LootRule::FindersKeepers);
+        seed_started(&mut w, 3002, quest, cond);
+        kill_with(&mut w, monster, &[drop_roll; 3]);
+        w.clear_forced_rolls();
+        assert_eq!(item_count(&w, 3002, item), 0, "{quest}");
+        seed_started(&mut w, PLAYER, quest, cond);
+        kill_with(&mut w, monster, &[drop_roll]);
+        assert_eq!((item_count(&w, PLAYER, item), item_count(&w, 3002, item)), (1, 0), "{quest}");
+    }
+}
+
+#[test]
 fn q00338_alligator_hunter() {
     const Q: &str = "Q00338_AlligatorHunter";
     let (mut w, mut rx, n) = setup(40, &items([4337], &[]), &[30892]);
@@ -220,7 +261,9 @@ fn q00345_method_to_raise_the_dead() {
     talk_page!(w, rx, dorothy, Q, "30970-01.htm");
     event_page!(w, rx, dorothy, Q, "30970-03.htm", "30970-03.htm");
     kill_with(&mut w, 20789, &[7]);
-    assert_eq!((item_count(&w, PLAYER, 4275), item_count(&w, PLAYER, 4280)), (1, 1), "a thigh bone and a piece");
+    assert_eq!((item_count(&w, PLAYER, 4275), item_count(&w, PLAYER, 4280)), (1, 0), "a thigh bone");
+    kill_with(&mut w, 20789, &[7]);
+    assert_eq!((item_count(&w, PLAYER, 4275), item_count(&w, PLAYER, 4280)), (1, 1), "a useless piece the second time");
     kill_with(&mut w, 20791, &[49]);
     kill_with(&mut w, 20791, &[50]);
     assert_eq!(item_count(&w, PLAYER, 4280), 2);
@@ -241,11 +284,11 @@ fn q00345_method_to_raise_the_dead() {
     event_page!(w, rx, xenovia, Q, "30912-04.htm", "30912-03.htm");
     assert_eq!((item_count(&w, PLAYER, 4281), quest_cond(&w, PLAYER, Q)), (1, Some(3)));
     talk_page!(w, rx, jar, Q, "30973-01.htm");
-    w.force_rolls([2]);
+    w.force_rolls([80]);
     event_page!(w, rx, jar, Q, "30973-04.htm", "30973-02c.htm");
     assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 4274)), (Some(7), 0));
     let adena = adena_of(&w, PLAYER);
-    w.force_rolls([10]);
+    w.force_rolls([7]);
     talk_page!(w, rx, dorothy, Q, "30970-10.htm");
     assert_eq!((adena_of(&w, PLAYER) - adena, item_count(&w, PLAYER, 4407)), (3040, 5));
     assert!(done(&w, Q));

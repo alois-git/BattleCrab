@@ -82,7 +82,7 @@ impl QuestScript for Q00306CrystalOfFireAndIce {
                     htmltext = "30004-05.htm".into();
                     ctx.take_items(FLAME_SHARD, -1);
                     ctx.take_items(ICE_SHARD, -1);
-                    let mut reward = total_items * 60;
+                    let mut reward = total_items * 30;
                     if !ctx.alt_villages_rep_quest_reward() && total_items >= 10 {
                         reward += 5000;
                     }

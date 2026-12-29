@@ -87,7 +87,7 @@ fn q00334_the_wishing_potion() {
     event_page!(w, rx, matild, Q, "30738-03.htm", "30738-03.htm");
     assert_eq!(item_count(&w, PLAYER, 3678), 1);
     talk_page!(w, rx, matild, Q, "30738-04.htm");
-    kill_with(&mut w, 27139, &[0, 50]);
+    kill_with(&mut w, 27139, &[0]);
     assert_eq!((item_count(&w, PLAYER, 3679), quest_cond(&w, PLAYER, Q)), (1, Some(2)));
     talk_page!(w, rx, matild, Q, "30738-05.htm");
     event_page!(w, rx, matild, Q, "30738-06.htm", "30738-06.htm");
@@ -95,9 +95,9 @@ fn q00334_the_wishing_potion() {
     for &item in &ingredients[..7] {
         give(&mut w, item, 1);
     }
-    kill_with(&mut w, 20249, &[25, 99]);
-    assert_eq!(item_count(&w, PLAYER, 3691), 0, "25% missed");
-    kill_with(&mut w, 20249, &[24, 99]);
+    kill_with(&mut w, 20249, &[10]);
+    assert_eq!(item_count(&w, PLAYER, 3691), 0, "10% missed");
+    kill_with(&mut w, 20249, &[9]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(4), "all eight ingredients");
     talk_page!(w, rx, matild, Q, "30738-08.htm");
     event_page!(w, rx, matild, Q, "30738-10.htm", "30738-10.htm");
@@ -122,7 +122,7 @@ fn q00334_the_wishing_potion() {
 #[test]
 fn q00334_wishes_summon_monsters() {
     const Q: &str = "Q00334_TheWishingPotion";
-    let (mut w, mut rx, n) = setup(30, &items([], &[3467, 3470, 3682, 3683]), &[30738]);
+    let (mut w, mut rx, n) = setup(30, &items([], &[3467, 3682, 3683]), &[30738]);
     for id in [27135, 27136, 30742] {
         register_npc(&mut w, id, "Summoned", 30);
     }
@@ -138,10 +138,70 @@ fn q00334_wishes_summon_monsters() {
     w.force_rolls([49]);
     event_page!(w, rx, n[0], Q, "30738-16.htm", "30738-16.htm");
     assert_eq!(npcs_of(&mut w, 27136).len(), 3, "three succubi");
-    kill_with(&mut w, 27135, &[9, 4]);
-    assert_eq!(item_count(&w, PLAYER, 3470), 5, "a Grima's gold bars");
-    kill_with(&mut w, 27136, &[2]);
-    assert_eq!(item_count(&w, PLAYER, 3683), 1, "a forbidden love scroll");
+    kill_with(&mut w, 27135, &[0]);
+    assert_eq!(adena_of(&w, PLAYER), 0, "a Grima pays the wish of wealth only");
+    kill_with(&mut w, 27136, &[28]);
+    kill_with(&mut w, 27136, &[27]);
+    kill_with(&mut w, 27136, &[0]);
+    assert_eq!(item_count(&w, PLAYER, 3683), 1, "one forbidden love scroll for one wish");
+    w.clear_forced_rolls();
+    give(&mut w, 3467, 1);
+    talk_page!(w, rx, n[0], Q, "30738-11.htm");
+    w.force_rolls([32]);
+    event_page!(w, rx, n[0], Q, "30738-17.htm", "30738-17.htm");
+    kill_with(&mut w, 27135, &[33]);
+    kill_with(&mut w, 27135, &[32, 1]);
+    assert_eq!(adena_of(&w, PLAYER), 900_000);
+    kill_with(&mut w, 27135, &[]);
+    assert_eq!(adena_of(&w, PLAYER), 900_000, "one reward for one wish");
+    advance_ticks(&mut w, 2_010);
+    assert!(npcs_of(&mut w, 27135).is_empty() && npcs_of(&mut w, 27136).is_empty(), "they leave after 200 s");
+}
+
+#[test]
+fn q00334_rupina_pays_only_the_one_who_wished() {
+    const Q: &str = "Q00334_TheWishingPotion";
+    let (mut w, mut rx, n) = setup(30, &items([], &[3467, 3682, 931, 1979, 1980, 2952, 2953]), &[30738, 30742]);
+    seed_started(&mut w, PLAYER, Q, 0);
+    let gifts = |w: &World| [931, 1979, 1980, 2952, 2953].map(|item| item_count(w, PLAYER, item));
+    talk(&mut w, &mut rx, n[1], Q);
+    assert_eq!(gifts(&w), [0; 5]);
+    give(&mut w, 3467, 1);
+    give(&mut w, 3682, 1);
+    talk_page!(w, rx, n[0], Q, "30738-11.htm");
+    w.force_rolls([50]);
+    event_page!(w, rx, n[0], Q, "30738-16.htm", "30738-16.htm");
+    w.force_rolls([4, 1]);
+    talk_page!(w, rx, n[1], Q, "30742-02.htm");
+    assert_eq!(gifts(&w), [0, 0, 1, 0, 0]);
+}
+
+#[test]
+fn q00334_the_kings_pay_a_demon_part_or_call_the_next_one() {
+    const Q: &str = "Q00334_TheWishingPotion";
+    let kings = [27153, 27154, 27155, 27138];
+    let (mut w, _rx, _) = setup(30, &items([], &[1979, 1980, 2952, 2953]), &[]);
+    for king in kings {
+        register_npc(&mut w, king, "King", 30);
+    }
+    w.objects.get_component_mut::<crate::model::components::space::Position>(&PLAYER).unwrap().x = 10;
+    seed_started(&mut w, PLAYER, Q, 0);
+    let make_wish = |w: &mut World| {
+        let quests = w.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
+        quests.0.get_mut(Q).unwrap().vars.insert("wish".into(), "3".into());
+    };
+    make_wish(&mut w);
+    for pair in kings.windows(2) {
+        kill_with(&mut w, pair[0], &[0]);
+        assert_eq!(npcs_of(&mut w, pair[1]).len(), 1, "{} follows {}", pair[1], pair[0]);
+    }
+    kill_with(&mut w, 27138, &[]);
+    assert_eq!(adena_of(&w, PLAYER), 1_406_956);
+    kill_with(&mut w, 27138, &[]);
+    assert_eq!(adena_of(&w, PLAYER), 1_406_956, "one reward for one wish");
+    make_wish(&mut w);
+    kill_with(&mut w, 27153, &[1, 0]);
+    assert_eq!(item_count(&w, PLAYER, 1979), 1, "a part of the Demon set");
 }
 
 /// CT_0 never creates Q335's state; the port does, see its module doc.
@@ -185,6 +245,39 @@ fn q00335_the_song_of_the_hunter() {
     talk_page!(w, rx, cybellin, Q, "30746_04.htm");
 }
 
+#[test]
+fn q00335_some_monsters_drop_several_items() {
+    const Q: &str = "Q00335_TheSongOfTheHunter";
+    let (mut w, _rx, _) = setup(45, &items([3692, 3732, 3735, 3774, 3777], &[]), &[]);
+    seed_started(&mut w, PLAYER, Q, 2);
+    give(&mut w, 3692, 1);
+    give(&mut w, 3732, 1);
+    kill_with(&mut w, 20550, &[49]);
+    kill_with(&mut w, 20550, &[50]);
+    assert_eq!(item_count(&w, PLAYER, 3774), 3, "1 or 2 basilisk claws");
+    give(&mut w, 3774, 96);
+    kill_with(&mut w, 20550, &[49]);
+    assert_eq!(item_count(&w, PLAYER, 3774), 100, "never more than asked for");
+    inventory::take_items(&mut w, 1, PLAYER, 3732, 1);
+    give(&mut w, 3735, 1);
+    kill_with(&mut w, 20554, &[99]);
+    assert_eq!(item_count(&w, PLAYER, 3777), 2, "2 skulls from a Grandis");
+}
+
+#[test]
+fn q00335_tor_never_offers_the_same_request_twice() {
+    const Q: &str = "Q00335_TheSongOfTheHunter";
+    let (mut w, mut rx, n) = setup(45, &items([3692], &[]), &[30745]);
+    seed_started(&mut w, PLAYER, Q, 2);
+    give(&mut w, 3692, 1);
+    talk(&mut w, &mut rx, n[0], Q);
+    w.force_rolls([4, 4, 2, 1, 3, 5, 6, 7, 8, 9]);
+    let list = event(&mut w, &mut rx, Q, "30745-list1").expect("Tor's list");
+    for index in 5..10 {
+        assert!(list.contains(&format!("30745-request-{}", 3727 + index)), "{list}");
+    }
+}
+
 /// Kept CT_0 bug: Tor hands out any request id, listed or not (Java only
 /// accepts the links of a page it served).
 #[test]
@@ -215,16 +308,16 @@ fn q00336_coins_of_magic() {
     event_page!(w, rx, bernard, Q, "2", "union_president_bernard_q0336_03.html");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     // Kaldis's coin: the killer counts twice in the pick.
-    kill_with(&mut w, 20644, &[1, 63]);
+    kill_with(&mut w, 20644, &[1, 1]);
     assert_eq!(item_count(&w, PLAYER, 3812), 0);
-    kill_with(&mut w, 20645, &[0, 62, 0]);
+    kill_with(&mut w, 20645, &[0, 0, 0]);
     assert_eq!((item_count(&w, PLAYER, 3812), quest_cond(&w, PLAYER, Q)), (1, Some(3)));
     talk_page!(w, rx, sorint, Q, "warehouse_keeper_sorint_q0336_07.html");
     assert_eq!((item_count(&w, PLAYER, 3815), item_count(&w, PLAYER, 3811)), (1, 0), "rank 3 membership");
     talk_page!(w, rx, sorint, Q, "warehouse_keeper_sorint_q0336_10.html");
     talk_page!(w, rx, pano, Q, "pano_q0336_54.html");
     // Coin drops at memo 3.
-    kill_with(&mut w, 20674, &[0, 209, 0]);
+    kill_with(&mut w, 20674, &[0, 0, 0]);
     assert_eq!(item_count(&w, PLAYER, 3482), 1, "a gold wyvern from a doom knight");
     // Hagger trades 10 unicorns for a werewolf at choice 31.
     talk_page!(w, rx, hagger, Q, "hagger_q0336_01.html");
@@ -254,7 +347,7 @@ fn q00336_coins_of_magic() {
 fn q00336_the_guessing_game() {
     const Q: &str = "Q00336_CoinsOfMagic";
     let coins: Vec<i32> = (3472..=3498).collect();
-    let (mut w, mut rx, n) = setup(40, &items([3813, 3814, 3815], &coins), &[30183]);
+    let (mut w, mut rx, n) = setup(40, &items([3813, 3814, 3815], &coins), &[30183, 30078]);
     seed_started(&mut w, PLAYER, Q, 4);
     give(&mut w, 3813, 1);
     let hagger = n[0];
@@ -274,4 +367,14 @@ fn q00336_the_guessing_game() {
     event_page!(w, rx, hagger, Q, "17", "hagger_q0336_18.html");
     event_page!(w, rx, hagger, Q, "19", "hagger_q0336_20.html");
     assert_eq!(item_count(&w, PLAYER, 3494), 1, "choice 21 wins a silver golem");
+    // Pano's third stake is won back as a Blood Dragon.
+    talk_page!(w, rx, n[1], Q, "pano_q0336_01.html");
+    event_page!(w, rx, n[1], Q, "1", "pano_q0336_02.html");
+    give(&mut w, 3474, 100);
+    w.force_rolls([0, 1, 2]);
+    event_page!(w, rx, n[1], Q, "8", "pano_q0336_11.html");
+    for guess in ["15", "17", "19"] {
+        event(&mut w, &mut rx, Q, guess);
+    }
+    assert_eq!((item_count(&w, PLAYER, 3477), item_count(&w, PLAYER, 3493)), (1, 0));
 }

@@ -18,6 +18,10 @@ const GLASS_SHARD: i32 = 1336;
 const EMERALD: i32 = 1337;
 const BLUE_ONYX: i32 = 1338;
 const ONYX: i32 = 1339;
+const RECIPE_SPIRITSHOT_D: i32 = 3032;
+const RECIPE_LEATHER_BOOTS: i32 = 2176;
+const HEALING_POTION: i32 = 1061;
+const LESSER_HEALING_POTION: i32 = 1060;
 const RACE_ELF: i32 = 1;
 const MIN_LEVEL: i32 = 3;
 
@@ -99,15 +103,19 @@ impl QuestScript for Q00266PleasOfPixies {
                     htmltext = "31852-05.htm".into();
                     ctx.take_items(PREDATOR_FANG, -1);
                     let n = ctx.roll(100);
-                    if n < 10 {
+                    if n < 2 {
                         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_JACKPOT);
                         ctx.reward_items(EMERALD, 1);
-                    } else if n < 30 {
+                        ctx.reward_items(RECIPE_SPIRITSHOT_D, 1);
+                    } else if n < 20 {
                         ctx.reward_items(BLUE_ONYX, 1);
-                    } else if n < 60 {
+                        ctx.reward_items(RECIPE_LEATHER_BOOTS, 1);
+                    } else if n < 45 {
                         ctx.reward_items(ONYX, 1);
+                        ctx.reward_items(HEALING_POTION, 1);
                     } else {
                         ctx.reward_items(GLASS_SHARD, 1);
+                        ctx.reward_items(LESSER_HEALING_POTION, 1);
                     }
                     ctx.exit_quest(true, true);
                 }
@@ -133,8 +141,7 @@ impl QuestScript for Q00266PleasOfPixies {
             }
             RED_BEAR => {
                 if ctx.roll(10) < 6 {
-                    let count = if ctx.roll(3) == 0 { 1 } else { 2 };
-                    give_fangs(ctx, count);
+                    give_fangs(ctx, 1);
                 }
             }
             ELDER_RED_BEAR => give_fangs(ctx, 2),

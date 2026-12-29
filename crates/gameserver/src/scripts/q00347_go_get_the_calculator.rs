@@ -139,10 +139,9 @@ impl QuestScript for Q00347GoGetTheCalculator {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_cond(5) else {
+        if !ctx.has_qs() || !ctx.is_cond(5) {
             return;
-        };
-        ctx.retarget(member);
+        }
         if ctx.roll_bool() && ctx.quest_items_count(GEMSTONE_BEAST_CRYSTAL) < 10 {
             ctx.give_items(GEMSTONE_BEAST_CRYSTAL, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

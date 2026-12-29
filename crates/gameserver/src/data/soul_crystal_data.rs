@@ -50,6 +50,8 @@ pub struct LevelingInfo {
     pub skill_needed: bool,
     /// Percent chance (`Rnd.get(100) <= chance`) that the crystal levels.
     pub chance: i32,
+    /// Rolled once per kill for the whole party, before any crystal's own `chance`.
+    pub kill_chance_per_mille: Option<i32>,
 }
 
 /// A Soul Crystal item: its stage and the item it becomes when it levels.
@@ -165,6 +167,7 @@ impl SoulCrystalData {
                                     .unwrap_or_default(),
                                 skill_needed: attr("skill").map(|s| s == "true").unwrap_or(false),
                                 chance: num("chance").unwrap_or(5),
+                                kill_chance_per_mille: num("killChancePerMille"),
                             };
                             let map = self.npc_info.entry(npc_id).or_default();
                             // `maxLevel="N"` → levels 0..=N; `levelList="a,b,c"`

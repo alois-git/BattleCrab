@@ -48,6 +48,7 @@
 														</xs:restriction>
 													</xs:simpleType>
 												</xs:attribute>
+												<xs:attribute name="killChancePerMille" type="xs:positiveInteger" />
 												<xs:attribute name="levelList" type="xs:normalizedString" />
 												<xs:attribute name="maxLevel">
 													<xs:simpleType>

@@ -64,24 +64,24 @@ const MIN_LEVEL: i32 = 24;
 const DISHES: [i32; 5] = [1442, 1443, 1444, 1445, 1446];
 const REVIEWS: [i32; 5] = [1447, 1448, 1449, 1450, 1451];
 
-/// Per review: adena, recipe, exp.
-const REVIEW_REWARDS: [(i64, Option<i32>, i64); 5] = [
-    (7500, None, 6000),
-    (9000, None, 7000),
-    (5800, Some(JONAS_SALAD_RECIPE), 9000),
-    (6800, Some(JONAS_SAUCE_RECIPE), 10500),
-    (7800, Some(JONAS_STEAK_RECIPE), 12000),
+/// Per review: adena and recipe.
+const REVIEW_REWARDS: [(i64, Option<i32>); 5] = [
+    (10_000, None),
+    (14_870, None),
+    (6_490, Some(JONAS_SALAD_RECIPE)),
+    (12_220, Some(JONAS_SAUCE_RECIPE)),
+    (16_540, Some(JONAS_STEAK_RECIPE)),
 ];
 
 /// Of 100: (first cut, second cut). Bees: nectar, then royal jelly.
 /// Mandragoras: red root, then white root.
 const CHANCES: [(i32, i32, i32); 6] = [
-    (BLOODY_BEE, 92, 100),
-    (STINGER_WASP, 80, 95),
+    (BLOODY_BEE, 80, 84),
+    (STINGER_WASP, 92, 100),
     (MANDRAGORA_SPROUT_2, 70, 77),
     (MANDRAGORA_SPROUT, 70, 77),
-    (MANDRAGORA_SAPLING, 87, 96),
-    (MANDRAGORA_BLOSSOM, 77, 85),
+    (MANDRAGORA_SAPLING, 77, 85),
+    (MANDRAGORA_BLOSSOM, 87, 96),
 ];
 
 /// The ingredients Jonas takes for the dish.
@@ -158,13 +158,12 @@ impl Q00330AdeptOfTaste {
             return Some("30469-06.htm".into());
         }
         let grade = REVIEWS.iter().position(|&review| ctx.has_quest_items(&[review]))?;
-        let (adena, recipe, exp) = REVIEW_REWARDS[grade];
+        let (adena, recipe) = REVIEW_REWARDS[grade];
         ctx.take_items(REVIEWS[grade], -1);
         ctx.give_adena(adena, true);
         if let Some(recipe) = recipe {
             ctx.give_items(recipe, 1);
         }
-        ctx.add_exp_and_sp(exp, 0);
         ctx.exit_quest(true, true);
         Some(format!("30469-06t{}.htm", grade + 1))
     }
@@ -182,9 +181,9 @@ impl Q00330AdeptOfTaste {
         ctx.has_at_least_one_quest_item(&REVIEWS).then(|| "30461-04.htm".into())
     }
 
-    /// Sonia or Glyvka: a book, then 40 roots / 20 mosses of both kinds; the
-    /// white / brown ones make the special ingredient, the plain one is
-    /// chosen on the `-05` page.
+    /// Sonia or Glyvka: a book, then 40 roots or 20 mosses, both kinds counted
+    /// together. Only white roots or brown mosses make the special ingredient;
+    /// from a mix the player asks for the plain one on page `-03`, or hunts on.
     fn talk_botanist(
         ctx: &mut QuestCtx,
         npc_id: i32,
@@ -203,7 +202,7 @@ impl Q00330AdeptOfTaste {
             give_book(ctx, book);
             return page("01");
         }
-        if ctx.quest_items_count(plain) < need || ctx.quest_items_count(special) < need {
+        if ctx.quest_items_count_sum(&[plain, special]) < need {
             page("02")
         } else if ctx.quest_items_count(special) >= need {
             exchange(ctx, &[book, plain, special], special_result);

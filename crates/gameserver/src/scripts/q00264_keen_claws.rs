@@ -12,11 +12,11 @@ const WOLF: i32 = 20456;
 // Item
 const WOLF_CLAW: i32 = 1367;
 // Rewards
-const LEATHER_SANDALS: i32 = 36;
-const WOODEN_HELMET: i32 = 43;
-const STOCKINGS: i32 = 462;
-const HEALING_POTION: i32 = 1061;
-const SHORT_GLOVES: i32 = 48;
+const RED_SOUL_CRYSTAL_STAGE_4: i32 = 4633;
+const SPIRITSHOT_PACK_NO_GRADE: i32 = 5140;
+const POTION_OF_ALACRITY: i32 = 735;
+const SCROLL_OF_RESURRECTION: i32 = 737;
+const HASTE_POTION: i32 = 734;
 const CLOTH_SHOES: i32 = 35;
 const MIN_LEVEL: i32 = 3;
 
@@ -77,21 +77,22 @@ impl QuestScript for Q00264KeenClaws {
                     ctx.take_items(WOLF_CLAW, -1);
                     let n = ctx.roll(17);
                     if n == 0 {
-                        ctx.give_items(WOODEN_HELMET, 1);
+                        ctx.give_items(RED_SOUL_CRYSTAL_STAGE_4, 1);
                         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_JACKPOT);
                     } else if n < 2 {
-                        ctx.give_adena(1000, true);
+                        ctx.give_adena(2000, true);
                     } else if n < 5 {
-                        ctx.give_items(LEATHER_SANDALS, 1);
+                        ctx.give_items(SPIRITSHOT_PACK_NO_GRADE, 1);
                     } else if n < 8 {
-                        ctx.give_items(STOCKINGS, 1);
+                        ctx.give_items(POTION_OF_ALACRITY, 1);
                         ctx.give_adena(50, true);
                     } else if n < 11 {
-                        ctx.give_items(HEALING_POTION, 1);
+                        ctx.give_items(SCROLL_OF_RESURRECTION, 1);
                     } else if n < 14 {
-                        ctx.give_items(SHORT_GLOVES, 1);
+                        ctx.give_items(HASTE_POTION, 1);
                     } else {
                         ctx.give_items(CLOTH_SHOES, 1);
+                        ctx.give_adena(50, true);
                     }
                     ctx.exit_quest(true, true);
                 }
@@ -105,8 +106,16 @@ impl QuestScript for Q00264KeenClaws {
         if !ctx.has_qs() || !ctx.is_cond(1) {
             return;
         }
-        let per_roll = if ctx.roll_bool() { 1 } else { 2 };
-        let count = per_roll * if ctx.npc_id == GOBLIN { 2 } else { 1 };
+        let count = if ctx.npc_id == GOBLIN {
+            if ctx.roll(2) == 0 {
+                return;
+            }
+            if ctx.roll(2) == 0 { 2 } else { 4 }
+        } else if ctx.roll(5) < 4 {
+            1
+        } else {
+            2
+        };
         ctx.give_items(WOLF_CLAW, count);
         if ctx.quest_items_count(WOLF_CLAW) >= 50 {
             ctx.set_cond(2, true);

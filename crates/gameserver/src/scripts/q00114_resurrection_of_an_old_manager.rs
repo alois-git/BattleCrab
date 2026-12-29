@@ -1,6 +1,8 @@
 //! Resurrection of an Old Manager (114) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00114_ResurrectionOfAnOldManager/Q00114_ResurrectionOfAnOldManager.java`.
 
+use std::sync::atomic::{AtomicI32, Ordering};
+
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
 
@@ -26,7 +28,14 @@ const Q00121_PAVEL_THE_GIANT: &str = "Q00121_PavelTheGiant";
 /// `ExShowScreenMessage.TOP_CENTER`.
 const TOP_CENTER: i32 = 2;
 
-pub struct Q00114ResurrectionOfAnOldManager;
+const GOLEM_LOC: (i32, i32, i32) = (96977, -110625, -3322);
+const GOLEM_STAY_MS: u64 = 300_000;
+
+#[derive(Default)]
+pub struct Q00114ResurrectionOfAnOldManager {
+    /// The object id of the golem, which is shared by all players.
+    golem: AtomicI32,
+}
 
 impl QuestScript for Q00114ResurrectionOfAnOldManager {
     fn id(&self) -> i32 {
@@ -71,7 +80,6 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
             "32041-02.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 49 {
                     ctx.start_quest();
-                    ctx.set_var("golemSpawned", "0");
                 }
             }
             "32041-06.htm" => {
@@ -106,8 +114,10 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
                 }
             }
             "32041-25.htm" => {
-                if ctx.is_cond(16) {
+                // 9: Wendy told of her past, 12: the golem fell, 16: she got the Starstone.
+                if [9, 12, 16].contains(&ctx.cond()) {
                     ctx.set_cond(17, true);
+                    ctx.set_var("talk", "0");
                     ctx.give_items(DETECTOR, 1);
                 }
             }
@@ -123,7 +133,7 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
                 }
             }
             "32041-32.htm" => {
-                if ctx.is_cond(20) {
+                if ctx.is_cond(19) {
                     ctx.set_cond(21, true);
                     ctx.give_items(LETTER, 1);
                 }
@@ -140,7 +150,6 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
             }
             "32046-06.htm" => {
                 if ctx.is_cond(27) {
-                    ctx.add_exp_and_sp(410358, 32060);
                     ctx.exit_quest(false, true);
                 }
             }
@@ -203,22 +212,13 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
                 }
             }
             "32047-15a.htm" => {
-                if ctx.get_int("golemSpawned") == 0 {
-                    // Java dereferences the spawn unchecked; a refused spawn
-                    // (no template) is skipped here.
-                    if let Some(golem) = ctx.add_spawn(GOLEM, 96977, -110625, -3322, 0, true, 0) {
-                        let name = ctx.player_name();
-                        ctx.broadcast_npc_text(
-                            golem,
-                            &format!("You, {name}, you attacked Wendy. Prepare to die!"),
-                        );
-                        let player = ctx.player;
-                        ctx.npc_attack(golem, player);
-                        ctx.set_var("golemSpawned", "1");
-                        ctx.start_script_timer("golemDespawn", 900000, golem, player, false);
-                    }
-                } else {
+                if !ctx.is_oid_dead(self.golem.load(Ordering::Relaxed)) {
                     htmltext = "32047-19a.htm".into();
+                } else if let Some(golem) = ctx.spawn_unless_alive(&self.golem, GOLEM, GOLEM_LOC, GOLEM_STAY_MS) {
+                    let name = ctx.player_name();
+                    ctx.broadcast_npc_text(golem, &format!("You, {name}, you attacked Wendy. Prepare to die!"));
+                    let player = ctx.player;
+                    ctx.npc_attack(golem, player);
                 }
             }
             "32047-17a.htm" => {
@@ -230,7 +230,8 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
                 ctx.set_var("talk", "2");
             }
             "32047-23.htm" => {
-                if ctx.is_cond(12) {
+                // 6: after telling Yumi the truth, 7: after speaking up for Wendy.
+                if ctx.is_cond(6) || ctx.is_cond(7) {
                     ctx.set_cond(13, true);
                     ctx.set_var("talk", "0");
                 }
@@ -244,26 +245,16 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
             "32047-30.htm" => {
                 ctx.set_var("talk", "2");
             }
-            "32047-33.htm" => {
-                let cond = ctx.cond();
-                if cond == 7 {
-                    ctx.set_cond(8, true);
-                    ctx.set_var("talk", "0");
-                } else if cond == 8 {
-                    ctx.set_cond(9, true);
-                    htmltext = "32047-34.htm".into();
-                }
-            }
             "32047-34.htm" => {
-                if ctx.is_cond(8) {
+                if ctx.is_cond(6) || ctx.is_cond(8) {
                     ctx.set_cond(9, true);
+                    ctx.set_var("talk", "0");
                 }
             }
             "32047-38.htm" => {
-                if ctx.is_started() {
-                    if ctx.quest_items_count(ADENA) >= 3000 {
+                if ctx.is_cond(20) {
+                    if ctx.take_exactly(ADENA, 3000) {
                         ctx.set_cond(26, true);
-                        ctx.take_items(ADENA, 3000);
                         ctx.give_items(STARSTONE_2, 1);
                     } else {
                         htmltext = "32047-39.htm".into();
@@ -292,15 +283,6 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
         }
 
         Some(htmltext)
-    }
-
-    fn on_timer(&self, ctx: &mut QuestCtx, event: &str) {
-        if !ctx.has_qs() {
-            return;
-        }
-        if event == "golemDespawn" {
-            ctx.unset("golemSpawned");
-        }
     }
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
@@ -367,11 +349,13 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
                     }
                     WENDY => {
                         if cond == 2 {
-                            if talk == 0 && ctx.get_int("talk1") == 0 {
-                                htmltext = "32047-01.htm".into();
-                            } else if talk == 1 && ctx.get_int("talk1") == 1 {
-                                htmltext = "32047-04.htm".into();
+                            let has_asked_everything = talk == 1 && ctx.get_int("talk1") == 1;
+                            htmltext = if has_asked_everything {
+                                "32047-04.htm"
+                            } else {
+                                "32047-01.htm"
                             }
+                            .into();
                         } else if cond == 3 {
                             htmltext = "32047-09.htm".into();
                         } else if cond == 4 || cond == 5 {
@@ -379,11 +363,13 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
                         } else if cond == 6 {
                             let choice = ctx.get_int("choice");
                             if choice == 1 {
-                                if talk == 0 {
-                                    htmltext = "32047-10.htm".into();
-                                } else if talk == 1 {
-                                    htmltext = "32047-20.htm".into();
+                                let is_telling_her_past = talk == 2;
+                                htmltext = if is_telling_her_past {
+                                    "32047-30.htm"
+                                } else {
+                                    "32047-10.htm"
                                 }
+                                .into();
                             } else if choice == 2 {
                                 htmltext = "32047-10a.htm".into();
                             } else if choice == 3 {
@@ -484,6 +470,5 @@ impl QuestScript for Q00114ResurrectionOfAnOldManager {
         }
         ctx.npc_say_text("This enemy is far too powerful for me to fight. I must withdraw!");
         ctx.set_cond(11, true);
-        ctx.unset("golemSpawned");
     }
 }

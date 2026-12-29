@@ -87,9 +87,9 @@ impl QuestScript for Q00345MethodToRaiseTheDead {
             }
             "30973-04.htm" => {
                 if ctx.is_cond(3) {
-                    let (cond, page) = match ctx.roll(3) {
-                        0 => (6, "30973-02a.htm"),
-                        1 => (6, "30973-02b.htm"),
+                    let (cond, page) = match ctx.roll(100) {
+                        ..40 => (6, "30973-02a.htm"),
+                        40..80 => (6, "30973-02b.htm"),
                         _ => (7, "30973-02c.htm"),
                     };
                     ctx.set_cond(cond, true);
@@ -142,7 +142,7 @@ impl QuestScript for Q00345MethodToRaiseTheDead {
                             if cond == 7 {
                                 htmltext = "30970-10.htm".into();
                                 ctx.give_adena(3040 + amount, true);
-                                if ctx.roll(100) < 10 {
+                                if ctx.roll(100) < 7 {
                                     ctx.give_items(IMPERIAL_DIAMOND, 1);
                                 } else {
                                     ctx.give_items(BILL_OF_IASON_HEINE, 5);
@@ -173,18 +173,15 @@ impl QuestScript for Q00345MethodToRaiseTheDead {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_cond(1) else {
+        if !ctx.has_qs() || !ctx.is_cond(1) {
             return;
-        };
-        ctx.retarget(member);
+        }
         let chance = ctx.roll(100);
         if chance < 25 {
             let bone = VICTIM_ARM_BONE + chance / 5;
-            if !ctx.has_quest_items(&[bone]) {
-                ctx.give_items(bone, 1);
-                ctx.give_items(USELESS_BONE_PIECES, 1);
-                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-            }
+            let is_new_bone = !ctx.has_quest_items(&[bone]);
+            ctx.give_items(if is_new_bone { bone } else { USELESS_BONE_PIECES }, 1);
+            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         } else if chance < 50 {
             ctx.give_items(USELESS_BONE_PIECES, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

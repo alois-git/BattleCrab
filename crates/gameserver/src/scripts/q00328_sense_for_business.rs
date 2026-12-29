@@ -92,7 +92,7 @@ impl QuestScript for Q00328SenseForBusiness {
                     ctx.take_items(MONSTER_EYE_LENS, -1);
                     ctx.take_items(BASILISK_GIZZARD, -1);
                     let bonus = if all >= 10 { 618 } else { 0 };
-                    ctx.give_adena(30 * carcasses + 2000 * lenses + 75 * gizzards + bonus, true);
+                    ctx.give_adena(25 * carcasses + 1000 * lenses + 60 * gizzards + bonus, true);
                 }
             }
             _ => {}

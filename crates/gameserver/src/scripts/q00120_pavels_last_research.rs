@@ -14,8 +14,9 @@ const STONES: i32 = 32046;
 const WENDY: i32 = 32047;
 // Items
 const EAR_BINDING: i32 = 854;
-const REPORT: i32 = 8058;
-const REPORT2: i32 = 8059;
+const LOCKED_REPORT: i32 = 8058;
+/// The Key of Enigma turns the locked report into this one (skill 2260).
+const OPENED_REPORT: i32 = 8059;
 const ENIGMA: i32 = 8060;
 const FLOWER: i32 = 8290;
 const HEART: i32 = 8291;
@@ -66,7 +67,7 @@ impl QuestScript for Q00120PavelsLastResearch {
         &[BOOKSHELF, STONES, WEATHER1, WEATHER2, WEATHER3, WENDY, YUMI]
     }
     fn quest_items(&self) -> &[i32] {
-        &[FLOWER, REPORT, REPORT2, ENIGMA, HEART, NECKLACE]
+        &[FLOWER, LOCKED_REPORT, OPENED_REPORT, ENIGMA, HEART, NECKLACE]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -79,7 +80,10 @@ impl QuestScript for Q00120PavelsLastResearch {
                 Self::step(ctx, 2, 3);
             }
             "32041-04.htm" => {
-                Self::step(ctx, 3, 4);
+                // Yumi offers both answers at step 2.
+                if ctx.is_cond(2) || ctx.is_cond(3) {
+                    ctx.set_cond(4, true);
+                }
             }
             "32041-12.htm" => {
                 Self::step(ctx, 7, 8);
@@ -99,8 +103,6 @@ impl QuestScript for Q00120PavelsLastResearch {
                 if ctx.is_cond(25) && ctx.has_quest_items(&[NECKLACE]) {
                     ctx.take_items(NECKLACE, -1);
                     ctx.give_items(EAR_BINDING, 1);
-                    ctx.give_adena(174160, true);
-                    ctx.add_exp_and_sp(766070, 60581);
                     ctx.exit_quest(false, true);
                 }
             }
@@ -206,7 +208,7 @@ impl QuestScript for Q00120PavelsLastResearch {
             }
             "32045-02.htm" => {
                 if Self::step(ctx, 14, 15) {
-                    ctx.give_items(REPORT2, 1);
+                    ctx.give_items(LOCKED_REPORT, 1);
                     let (npc, player) = (ctx.npc, ctx.player);
                     ctx.cast_visual_at(npc, player, 5073, 5, 1500);
                 }
@@ -251,7 +253,10 @@ impl QuestScript for Q00120PavelsLastResearch {
                 }
             }
             "32047-06.htm" => {
-                Self::step(ctx, 4, 5);
+                // Wendy can be asked before Yumi, and after either answer to her.
+                if (2..=4).contains(&ctx.cond()) {
+                    ctx.set_cond(5, true);
+                }
             }
             "32047-10.htm" => {
                 if ctx.is_cond(6) && ctx.has_quest_items(&[FLOWER]) {
@@ -378,7 +383,7 @@ impl QuestScript for Q00120PavelsLastResearch {
                 8 => "32041-13.htm",
                 15 => "32041-14.htm",
                 16 => {
-                    if ctx.quest_items_count(REPORT2) == 0 {
+                    if ctx.quest_items_count(OPENED_REPORT) == 0 {
                         "32041-17.htm"
                     } else {
                         "32041-18.htm"

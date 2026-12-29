@@ -1,18 +1,15 @@
 //! The Other Side of Truth (115) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00115_TheOtherSideOfTruth/Q00115_TheOtherSideOfTruth.java`.
 
-use crate::game_loop::quests::{QuestCtx, QuestScript};
+use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
 
 // NPCs
 const MISA: i32 = 32018;
 const SUSPICIOUS: i32 = 32019;
 const RAFFORTY: i32 = 32020;
-const SCULPTURE1: i32 = 32021;
 const KIERRE: i32 = 32022;
-const SCULPTURE2: i32 = 32077;
-const SCULPTURE3: i32 = 32078;
-const SCULPTURE4: i32 = 32079;
+const SCULPTURES: [i32; 4] = [32021, 32077, 32078, 32079];
 // Items
 const LETTER: i32 = 8079;
 const LETTER2: i32 = 8080;
@@ -22,17 +19,45 @@ const REPORT: i32 = 8082;
 pub struct Q00115TheOtherSideOfTruth;
 
 impl Q00115TheOtherSideOfTruth {
-    /// The cond 8 / 11 / 12 branches every sculpture shares.
-    fn sculpture_late(ctx: &mut QuestCtx, cond: i32, htmltext: &mut String) {
-        if cond == 8 {
-            *htmltext = "Sculpture-04.htm".into();
-        } else if cond == 11 {
-            ctx.give_items(TABLET, 1);
-            ctx.set_cond(12, true);
-            *htmltext = "Sculpture-07.htm".into();
-        } else if cond == 12 {
-            *htmltext = "Sculpture-08.htm".into();
+    fn is_searched(ctx: &QuestCtx, sculpture: i32) -> bool {
+        ctx.get_int(&sculpture.to_string()) == 1
+    }
+
+    fn mark_searched(ctx: &mut QuestCtx) {
+        ctx.set_var(&ctx.npc_id.to_string(), "1");
+    }
+
+    /// How many of the sculptures other than this one are searched. The first two
+    /// hide nothing, the third has the tablet under it, the fourth the writing.
+    fn others_searched(ctx: &QuestCtx) -> usize {
+        SCULPTURES
+            .into_iter()
+            .filter(|&sculpture| sculpture != ctx.npc_id && Self::is_searched(ctx, sculpture))
+            .count()
+    }
+
+    /// Whether this sculpture has the tablet under it, still to be taken or left.
+    fn has_tablet(ctx: &QuestCtx) -> bool {
+        ctx.is_cond(7) && !Self::is_searched(ctx, ctx.npc_id) && Self::others_searched(ctx) == 2
+    }
+
+    fn search_sculpture(ctx: &mut QuestCtx) -> &'static str {
+        if Self::others_searched(ctx) == 3 {
+            "Sculpture-06.htm"
+        } else if Self::is_searched(ctx, ctx.npc_id) {
+            "Sculpture-02.htm"
+        } else if Self::has_tablet(ctx) {
+            "Sculpture-03.htm"
+        } else {
+            Self::mark_searched(ctx);
+            "Sculpture-01.htm"
         }
+    }
+
+    fn finish(ctx: &mut QuestCtx) {
+        ctx.exit_quest(false, true);
+        ctx.give_adena(115673, true);
+        ctx.add_exp_and_sp(493595, 40442);
     }
 }
 
@@ -54,7 +79,7 @@ impl QuestScript for Q00115TheOtherSideOfTruth {
     }
     fn talk_npcs(&self) -> &[i32] {
         &[
-            RAFFORTY, MISA, SCULPTURE1, SCULPTURE2, SCULPTURE3, SCULPTURE4, KIERRE,
+            RAFFORTY, MISA, SCULPTURES[0], SCULPTURES[1], SCULPTURES[2], SCULPTURES[3], KIERRE,
         ]
     }
     fn quest_items(&self) -> &[i32] {
@@ -111,15 +136,18 @@ impl QuestScript for Q00115TheOtherSideOfTruth {
                         ctx.set_cond(11, true);
                         htmltext = "32020-19.htm".into();
                     } else {
-                        ctx.exit_quest(false, true);
-                        ctx.give_adena(115673, true);
-                        ctx.add_exp_and_sp(493595, 40442);
+                        Self::finish(ctx);
                     }
                 }
             }
             "32020-19.htm" => {
                 if ctx.is_cond(10) {
-                    ctx.set_cond(11, true);
+                    if ctx.has_quest_items(&[TABLET]) {
+                        htmltext = "32020-21.htm".into();
+                        Self::finish(ctx);
+                    } else {
+                        ctx.set_cond(11, true);
+                    }
                 }
             }
             "32022-02.htm" => {
@@ -136,13 +164,15 @@ impl QuestScript for Q00115TheOtherSideOfTruth {
                 }
             }
             "Sculpture-04.htm" => {
-                ctx.set_var("talk", "1");
-                htmltext = "Sculpture-05.htm".into();
-                let key = ctx.npc_id.to_string();
-                ctx.set_var(&key, "1");
+                if Self::has_tablet(ctx) {
+                    Self::mark_searched(ctx);
+                    ctx.give_items(TABLET, 1);
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                }
+                htmltext = "Sculpture-09.htm".into();
             }
             "Sculpture-04a.htm" => {
-                if ctx.is_cond(7) {
+                if ctx.is_cond(7) && Self::others_searched(ctx) == 3 {
                     ctx.set_cond(8, true);
                     if let Some(man) =
                         ctx.add_spawn(SUSPICIOUS, 117890, -126478, -2584, 0, false, 4000)
@@ -152,16 +182,12 @@ impl QuestScript for Q00115TheOtherSideOfTruth {
                         ctx.start_script_timer("1", 3700, man, player, false);
                     }
                     htmltext = "Sculpture-04.htm".into();
-                    if ctx.get_int(&SCULPTURE1.to_string()) == 0
-                        && ctx.get_int(&SCULPTURE2.to_string()) == 0
-                    {
-                        ctx.give_items(TABLET, 1);
-                    }
                 }
             }
             "Sculpture-05.htm" => {
-                let key = ctx.npc_id.to_string();
-                ctx.set_var(&key, "1");
+                if Self::has_tablet(ctx) {
+                    Self::mark_searched(ctx);
+                }
             }
             _ => {}
         }
@@ -216,9 +242,7 @@ impl QuestScript for Q00115TheOtherSideOfTruth {
                 htmltext = "32020-20.htm".into();
             } else if cond == 12 {
                 htmltext = "32020-18.htm".into();
-                ctx.exit_quest(false, true);
-                ctx.give_adena(115673, true);
-                ctx.add_exp_and_sp(493595, 40442);
+                Self::finish(ctx);
             }
         } else if npc_id == MISA {
             if cond == 1 {
@@ -232,28 +256,17 @@ impl QuestScript for Q00115TheOtherSideOfTruth {
             } else if cond == 7 {
                 htmltext = "32018-05.htm".into();
             }
-        } else if npc_id == SCULPTURE1 || npc_id == SCULPTURE2 {
+        } else if SCULPTURES.contains(&npc_id) {
             if cond == 7 {
-                if ctx.get_int(&npc_id.to_string()) == 1 {
-                    htmltext = "Sculpture-02.htm".into();
-                } else if ctx.get_int("talk") == 1 {
-                    htmltext = "Sculpture-06.htm".into();
-                } else {
-                    htmltext = "Sculpture-03.htm".into();
-                }
-            } else {
-                Self::sculpture_late(ctx, cond, &mut htmltext);
-            }
-        } else if npc_id == SCULPTURE3 || npc_id == SCULPTURE4 {
-            if cond == 7 {
-                if ctx.get_int(&npc_id.to_string()) == 1 {
-                    htmltext = "Sculpture-02.htm".into();
-                } else {
-                    htmltext = "Sculpture-01.htm".into();
-                    ctx.set_var(&npc_id.to_string(), "1");
-                }
-            } else {
-                Self::sculpture_late(ctx, cond, &mut htmltext);
+                htmltext = Self::search_sculpture(ctx).into();
+            } else if (8..=10).contains(&cond) {
+                htmltext = "Sculpture-04.htm".into();
+            } else if cond == 11 {
+                ctx.give_items(TABLET, 1);
+                ctx.set_cond(12, true);
+                htmltext = "Sculpture-07.htm".into();
+            } else if cond == 12 {
+                htmltext = "Sculpture-08.htm".into();
             }
         } else if npc_id == KIERRE {
             if cond == 8 {

@@ -89,11 +89,10 @@ impl QuestScript for Q00341HuntingForWildBeasts {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_cond(1) else {
+        if !ctx.has_qs() || !ctx.is_cond(1) {
             return;
-        };
+        }
         let chance = chance(ctx.npc_id);
-        ctx.retarget(member);
         if ctx.quest_items_count(BEAR_SKIN) < 20 && ctx.roll(1_000_000) < chance {
             ctx.give_items(BEAR_SKIN, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

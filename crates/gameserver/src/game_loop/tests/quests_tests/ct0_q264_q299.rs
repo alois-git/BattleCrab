@@ -23,14 +23,16 @@ fn done(world: &World, quest: &str) -> bool {
 #[test]
 fn q00264_keen_claws() {
     const Q: &str = "Q00264_KeenClaws";
-    let (mut w, mut rx, n) = setup(2, &items([1367], &[36, 43, 462, 1061, 48, 35]), &[30136]);
+    let (mut w, mut rx, n) = setup(2, &items([1367], &[4633, 5140, 735, 737, 734, 35]), &[30136]);
     talk_page!(w, rx, n[0], Q, "30136-01.htm");
     set_level(&mut w, 3);
     talk_page!(w, rx, n[0], Q, "30136-02.htm");
     event_page!(w, rx, n[0], Q, "30136-03.htm", "30136-03.htm");
     kill_with(&mut w, 20003, &[0]);
-    assert_eq!(item_count(&w, PLAYER, 1367), 2, "a goblin's claw counts twice");
-    kill_with(&mut w, 20456, &[1]);
+    assert_eq!(item_count(&w, PLAYER, 1367), 0, "a goblin has claws half of the time");
+    kill_with(&mut w, 20003, &[1, 0]);
+    assert_eq!(item_count(&w, PLAYER, 1367), 2, "2 or 4 from a goblin");
+    kill_with(&mut w, 20456, &[4]);
     assert_eq!(item_count(&w, PLAYER, 1367), 4);
     talk_page!(w, rx, n[0], Q, "30136-04.htm");
     give(&mut w, 1367, 45);
@@ -38,7 +40,7 @@ fn q00264_keen_claws() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     w.force_rolls([0]);
     talk_page!(w, rx, n[0], Q, "30136-05.htm");
-    assert_eq!((item_count(&w, PLAYER, 43), item_count(&w, PLAYER, 1367)), (1, 0), "the jackpot helmet");
+    assert_eq!((item_count(&w, PLAYER, 4633), item_count(&w, PLAYER, 1367)), (1, 0), "the red soul crystal");
     assert!(done(&w, Q));
 }
 
@@ -67,23 +69,23 @@ fn q00265_bonds_of_slavery() {
 #[test]
 fn q00266_pleas_of_pixies() {
     const Q: &str = "Q00266_PleasOfPixies";
-    let (mut w, mut rx, n) = setup(3, &items([1334], &[1336, 1337, 1338, 1339]), &[31852]);
+    let (mut w, mut rx, n) = setup(3, &items([1334], &[1336, 1337, 1338, 1339, 3032, 2176, 1061, 1060]), &[31852]);
     talk_page!(w, rx, n[0], Q, "31852-00.htm");
     set_race(&mut w, ELF);
     talk_page!(w, rx, n[0], Q, "31852-02.htm");
     event_page!(w, rx, n[0], Q, "31852-03.htm", "31852-03.htm");
     kill_with(&mut w, 20525, &[1]);
     assert_eq!(item_count(&w, PLAYER, 1334), 3, "2 to 3 fangs");
-    kill_with(&mut w, 20534, &[5, 0]);
+    kill_with(&mut w, 20534, &[5]);
     assert_eq!(item_count(&w, PLAYER, 1334), 4);
     kill_with(&mut w, 20530, &[8]);
     assert_eq!(item_count(&w, PLAYER, 1334), 4, "80% missed");
     give(&mut w, 1334, 94);
     kill_with(&mut w, 20537, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
-    w.force_rolls([9]);
+    w.force_rolls([1]);
     talk_page!(w, rx, n[0], Q, "31852-05.htm");
-    assert_eq!(item_count(&w, PLAYER, 1337), 1, "an emerald");
+    assert_eq!([1337, 3032].map(|item| item_count(&w, PLAYER, item)), [1, 1], "an emerald and a recipe");
     assert!(done(&w, Q));
 }
 
@@ -271,6 +273,10 @@ fn q00292_brigands_sweep() {
     give(&mut w, 1487, 1);
     talk_page!(w, rx, balanki, Q, "30533-02.htm");
     talk_page!(w, rx, spiron, Q, "30532-04.htm");
+    give(&mut w, 1487, 1);
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, spiron, Q, "30532-10.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 1120, "the contract alone is paid too");
     event_page!(w, rx, spiron, Q, "30532-06.htm", "30532-06.htm");
     assert!(done(&w, Q));
 }
@@ -295,6 +301,15 @@ fn q00293_the_hidden_veins() {
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, filaur, Q, "30535-09.htm");
     assert_eq!(adena_of(&w, PLAYER) - adena, 505);
+    for (ores, maps, page) in [(9, 1, "30535-09.htm"), (10, 10, "30535-09.htm"), (0, 10, "30535-08.htm")] {
+        if ores > 0 {
+            give(&mut w, 1488, ores);
+        }
+        give(&mut w, 1490, maps);
+        let adena = adena_of(&w, PLAYER);
+        talk_page!(w, rx, filaur, Q, page);
+        assert_eq!(adena_of(&w, PLAYER) - adena, ores * 5 + maps * 500 + 2000, "one bonus from 10 items");
+    }
 }
 
 #[test]
@@ -346,7 +361,9 @@ fn q00296_tarantulas_spider_silk() {
     w.force_rolls([3]);
     event_page!(w, rx, nathan, Q, "30548-02.htm", "30548-03.htm");
     assert_eq!(item_count(&w, PLAYER, 1493), 19);
+    let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, mion, Q, "30519-05.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 19 * 30 + 2000);
     event_page!(w, rx, mion, Q, "30519-06.htm", "30519-06.htm");
     assert!(done(&w, Q));
 }
@@ -373,16 +390,19 @@ fn q00298_lizardmens_conspiracy() {
     assert!(done(&w, Q));
 }
 
-/// Kept CT_0 bug: the chosen party member's gem goes to the killer.
 #[test]
-fn q00298_kept_bug_the_killer_gets_the_members_gem() {
+fn q00298_the_member_with_the_quest_gets_the_gem() {
     const Q: &str = "Q00298_LizardmensConspiracy";
     let (mut w, _rx, _n) = setup(25, &items([7182, 7183, 7184], &[]), &[]);
     let _rx2 = ingame_player(&mut w, 2, 3002, 25, 0, 0);
     make_party(&mut w, &[PLAYER, 3002], LootRule::FindersKeepers);
     seed_started(&mut w, 3002, Q, 2);
-    kill_with(&mut w, 20926, &[0, 0]);
-    assert_eq!((item_count(&w, PLAYER, 7184), item_count(&w, 3002, 7184)), (1, 0));
+    kill_with(&mut w, 20926, &[0]);
+    assert_eq!((item_count(&w, PLAYER, 7184), item_count(&w, 3002, 7184)), (0, 1));
+    // The killer counts once when both have the quest.
+    seed_started(&mut w, PLAYER, Q, 2);
+    kill_with(&mut w, 20926, &[1, 0]);
+    assert_eq!((item_count(&w, PLAYER, 7184), item_count(&w, 3002, 7184)), (0, 2));
 }
 
 #[test]
@@ -407,8 +427,8 @@ fn q00299_gather_ingredients_for_pie() {
     talk_page!(w, rx, bright, Q, "30466-0.htm");
     event_page!(w, rx, bright, Q, "30466-1.htm", "30466-1.htm");
     talk_page!(w, rx, emily, Q, "30620-6.htm");
-    w.force_rolls([70]);
+    w.force_rolls([40]);
     event_page!(w, rx, emily, Q, "30620-7a.htm", "30620-7.htm");
-    assert_eq!(item_count(&w, PLAYER, 1865), 50, "30%: the varnish");
+    assert_eq!(item_count(&w, PLAYER, 1865), 50, "40% adena, then 15% for each material");
     assert!(done(&w, Q));
 }

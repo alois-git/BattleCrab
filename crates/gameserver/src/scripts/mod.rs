@@ -668,7 +668,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00111_elrokian_hunters_proof::Q00111ElrokianHuntersProof),
         Arc::new(q00112_walk_of_fate::Q00112WalkOfFate),
         Arc::new(q00113_status_of_the_beacon_tower::Q00113StatusOfTheBeaconTower),
-        Arc::new(q00114_resurrection_of_an_old_manager::Q00114ResurrectionOfAnOldManager),
+        Arc::new(q00114_resurrection_of_an_old_manager::Q00114ResurrectionOfAnOldManager::default()),
         Arc::new(q00235_mimirs_elixir::Q00235MimirsElixir),
         Arc::new(q00222_test_of_the_duelist::Q00222TestOfTheDuelist),
         Arc::new(q00223_test_of_the_champion::Q00223TestOfTheChampion),

@@ -141,7 +141,7 @@ fn spiron_talk(ctx: &mut QuestCtx) -> &'static str {
     let suspicious_memos = ctx.quest_items_count(SUSPICIOUS_MEMO);
     let count_all = goblin_necklaces + goblin_pendants + goblin_lord_pendants;
     let has_contract = ctx.has_quest_items(&[SUSPICIOUS_CONTRACT]);
-    if count_all == 0 {
+    if count_all == 0 && suspicious_memos == 0 && !has_contract {
         return "30532-04.htm";
     }
     let page = if has_contract {
@@ -164,6 +164,8 @@ fn spiron_talk(ctx: &mut QuestCtx) -> &'static str {
     if !ctx.alt_villages_rep_quest_reward() && count_all >= 10 {
         reward += 1000;
     }
-    ctx.give_adena(reward, true);
+    if reward > 0 {
+        ctx.give_adena(reward, true);
+    }
     page
 }

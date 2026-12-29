@@ -25,6 +25,7 @@ mod ct0_q662_q663;
 mod ct0_q222_q263;
 mod ct0_reference;
 mod engine;
+mod quest_walks;
 mod quest_window;
 mod shops;
 mod trials;

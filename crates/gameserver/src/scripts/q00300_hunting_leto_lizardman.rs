@@ -2,8 +2,8 @@
 //! `dist/game/data/scripts/quests/Q00300_HuntingLetoLizardman/Q00300_HuntingLetoLizardman.java`.
 //!
 //! Reference port for the repeatable party kill-collect shape (see
-//! `docs/pure-interlude/quest_port_brief.md`): `getRandomPartyMemberState(
-//! player, 1, 3, npc)` picks who is credited, the ctx is retargeted onto
+//! `docs/pure-interlude/quest_port_brief.md`): `random_nearby_party_member(
+//! Some(1))` picks who is credited, the ctx is retargeted onto
 //! them, then 60 bracelets → cond 2 → a random turn-in reward and a
 //! repeatable exit.
 
@@ -89,9 +89,9 @@ impl QuestScript for Q00300HuntingLetoLizardman {
             htmltext = "30126-06.htm".into();
             ctx.take_items(BRACELET, -1);
 
-            match ctx.roll(3) {
-                0 => ctx.give_adena(30000, true),
-                1 => ctx.reward_items(1867, 50),
+            match ctx.roll(100) {
+                ..50 => ctx.give_adena(30000, true),
+                50..75 => ctx.reward_items(1867, 50),
                 _ => ctx.reward_items(1872, 50),
             }
 
@@ -129,7 +129,7 @@ impl QuestScript for Q00300HuntingLetoLizardman {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(1, 3) else {
+        let Some(member) = ctx.random_nearby_party_member(Some(1)) else {
             return;
         };
 

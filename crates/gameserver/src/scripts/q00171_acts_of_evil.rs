@@ -37,6 +37,8 @@ fn chances(npc_id: i32) -> i32 {
     }
 }
 
+const SUPPORT_TROOP_STAY_MS: u64 = 200_000;
+
 pub struct Q00171ActsOfEvil;
 
 impl QuestScript for Q00171ActsOfEvil {
@@ -268,17 +270,19 @@ impl QuestScript for Q00171ActsOfEvil {
                         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                         // Support troops arrive with the fifth mold and now and then from the tenth on.
                         if count + 1 == 5 || (count + 1 >= 10 && ctx.roll(100) < 25) {
-                            // `addSpawn(27190, member.getX/Y/Z(), member.getHeading(), false, 0)`.
-                            ctx.add_spawn_at_object(SUPPORT_TROOP, member, false, 0);
+                            let npc = ctx.npc;
+                            if let Some(troop) = ctx.add_spawn_at_object(SUPPORT_TROOP, npc, false, SUPPORT_TROOP_STAY_MS) {
+                                ctx.npc_set_running(troop);
+                                ctx.npc_attack(troop, member);
+                            }
                         }
                     }
                 }
             }
             20062 | 20064 => {
-                let Some(member) = ctx.random_party_member_cond(5) else {
+                if !ctx.has_qs() || !ctx.is_cond(5) {
                     return;
-                };
-                ctx.retarget(member);
+                }
                 if !ctx.has_quest_items(&[RANGER_REPORT_1]) {
                     ctx.give_items(RANGER_REPORT_1, 1);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
@@ -296,10 +300,9 @@ impl QuestScript for Q00171ActsOfEvil {
                 }
             }
             20438 => {
-                let Some(member) = ctx.random_party_member_cond(6) else {
+                if !ctx.has_qs() || !ctx.is_cond(6) {
                     return;
-                };
-                ctx.retarget(member);
+                }
                 if ctx.roll(100) < 10
                     && !ctx.has_quest_items(&[WEAPON_TRADE_CONTRACT, ATTACK_DIRECTIVES])
                 {

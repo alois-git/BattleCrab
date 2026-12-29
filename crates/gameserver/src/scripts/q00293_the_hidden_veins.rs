@@ -135,13 +135,8 @@ fn filaur_talk(ctx: &mut QuestCtx) -> &'static str {
         "30535-05.htm"
     };
     let mut reward = chrysolite_ores * 5 + hidden_vein_maps * 500;
-    if !ctx.alt_villages_rep_quest_reward() {
-        if chrysolite_ores >= 10 {
-            reward += 2000;
-        }
-        if hidden_vein_maps >= 10 {
-            reward += 2000;
-        }
+    if !ctx.alt_villages_rep_quest_reward() && chrysolite_ores + hidden_vein_maps >= 10 {
+        reward += 2000;
     }
     ctx.take_items(CHRYSOLITE_ORE, -1);
     ctx.take_items(HIDDEN_VEIN_MAP, -1);

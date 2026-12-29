@@ -33,14 +33,13 @@ fn q00330_adept_of_taste() {
     kill_with(&mut w, 20154, &[69]);
     kill_with(&mut w, 20154, &[70]);
     assert_eq!((item_count(&w, PLAYER, 1422), item_count(&w, PLAYER, 1423)), (1, 1));
-    give(&mut w, 1422, 39);
     give(&mut w, 1423, 39);
     talk_page!(w, rx, sonia, Q, "30062-06.htm");
     assert_eq!(item_count(&w, PLAYER, 1425), 1, "white sap");
     talk_page!(w, rx, sonia, Q, "30062-07.htm");
     // Jacob: plain honey from the page.
     talk_page!(w, rx, jacob, Q, "30073-01.htm");
-    kill_with(&mut w, 20204, &[91]);
+    kill_with(&mut w, 20204, &[79]);
     assert_eq!(item_count(&w, PLAYER, 1427), 1, "nectar");
     event_page!(w, rx, jacob, Q, "30073-05.htm", "30073-05.htm");
     assert_eq!((item_count(&w, PLAYER, 1429), item_count(&w, PLAYER, 1426)), (1, 0), "honey");
@@ -68,7 +67,7 @@ fn q00330_adept_of_taste() {
     talk_page!(w, rx, mirien, Q, "30461-04.htm");
     let adena = adena_of(&w, PLAYER);
     talk_page!(w, rx, jonas, Q, "30469-06t3.htm");
-    assert_eq!((adena_of(&w, PLAYER) - adena, item_count(&w, PLAYER, 1455)), (5800, 1), "the salad recipe");
+    assert_eq!((adena_of(&w, PLAYER) - adena, item_count(&w, PLAYER, 1455)), (6490, 1), "the salad recipe");
     assert!(done(&w, Q));
 }
 

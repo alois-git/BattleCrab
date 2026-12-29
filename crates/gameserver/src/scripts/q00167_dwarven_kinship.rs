@@ -60,7 +60,7 @@ impl QuestScript for Q00167DwarvenKinship {
             "30255-04.htm" => {
                 if ctx.is_cond(1) && ctx.has_quest_items(&[CARLON_LETTER]) {
                     ctx.take_items(CARLON_LETTER, -1);
-                    ctx.give_adena(3000, true);
+                    ctx.give_adena(15_000, true);
                     ctx.exit_quest(false, true);
                 }
             }

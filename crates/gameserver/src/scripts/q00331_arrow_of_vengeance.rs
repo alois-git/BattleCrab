@@ -80,7 +80,7 @@ impl QuestScript for Q00331ArrowOfVengeance {
                     ctx.take_items(HARPY_FEATHER, -1);
                     ctx.take_items(MEDUSA_VENOM, -1);
                     ctx.take_items(WYRM_TOOTH, -1);
-                    let mut reward = harpy_feather * 80 + medusa_venom * 90 + wyrm_tooth * 100;
+                    let mut reward = harpy_feather * 78 + medusa_venom * 88 + wyrm_tooth * 92;
                     if all > 10 {
                         reward += 3100;
                     }
