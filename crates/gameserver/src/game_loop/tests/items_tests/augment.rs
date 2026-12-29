@@ -10,9 +10,14 @@ const LONGSWORD: i32 = 135;
 const LIFE_STONE_46: i32 = 8723;
 const GEMSTONE_D: i32 = 2130;
 const PLAYER: i32 = 9900;
+const SMITH: i32 = NPC_OID;
+
+/// No skill, no glow, no base stat, yellow, then the first of every choice:
+/// the options 1 and 7281.
+const FIRST_STATS: [i32; 8] = [99, 99, 99, 100, 0, 0, 0, 0];
 
 /// A level-46 player holding a Samurai Longsword, a level-46 life stone,
-/// `gemstones` Gemstone D and `adena`, with CT_0's item and augmentation
+/// `gemstones` Gemstone D and `adena`, who has just spoken to a smith, with CT_0's item and augmentation
 /// tables loaded. Returns the weapon, life stone and gemstone object ids.
 fn augment_world(
     gemstones: i64,
@@ -25,6 +30,9 @@ fn augment_world(
     world.id_pool = 0x4000_0000..0x4000_0200;
     let mut rx = ingame_player_access(&mut world, 1, PLAYER, 0);
     set_level(&mut world, PLAYER, 46);
+    add_test_npc(&mut world, SMITH, 30678, "Folk", 70, 0, 0, 0);
+    let last_npc = crate::model::components::player::LastFolkNpc(SMITH);
+    world.objects.add_components(&PLAYER, last_npc);
     // A level-46 character's B-grade expertise: an augment bonus only works
     // within it (CT_0 `refreshExpertisePenalty`).
     world
@@ -91,9 +99,7 @@ fn count_of(world: &World, item_id: i32) -> i64 {
 #[test]
 fn refine_stamps_the_retail_roll_and_consumes_the_stone_and_gemstones() {
     let (mut world, mut rx, weapon, stone, gem) = augment_world(20, 0);
-    // Retail roll: r = 9999 takes the first variation-1 row (id 1), c = 0
-    // lands in the 55% category, r = 9999 takes its first row (id 7281).
-    world.force_rolls([9999, 0, 9999]);
+    world.force_rolls(FIRST_STATS);
     on_packet(
         &mut world,
         1,
@@ -177,12 +183,14 @@ fn refine_fails_when_the_player_is_below_the_life_stone_level() {
         ),
     );
 
+    let pkts = drain(&mut rx);
     assert_eq!(
-        ex_ints(
-            &drain(&mut rx),
-            server_packets::opcodes::EX_VARIATION_RESULT
-        ),
+        ex_ints(&pkts, server_packets::opcodes::EX_VARIATION_RESULT),
         [0, 0, 0]
+    );
+    assert!(
+        ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
+            .contains(&server_packets::sm_ids::THE_LEVEL_OF_THE_HARDENER_IS_TOO_HIGH_TO_BE_USED)
     );
     assert_eq!(count_of(&world, LIFE_STONE_46), 1, "nothing consumed");
 }
@@ -214,7 +222,7 @@ fn refining_a_worn_weapon_takes_it_off_first() {
     let (mut world, mut rx, weapon, stone, gem) = augment_world(20, 0);
     items::handle_use_item(&mut world, 1, &use_item_body(weapon));
     drain(&mut rx);
-    world.force_rolls([9999, 0, 9999]);
+    world.force_rolls(FIRST_STATS);
     on_packet(
         &mut world,
         1,
@@ -453,6 +461,10 @@ fn refine_cancel_charges_the_price_and_strips_the_augmentation() {
         ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::S1_ADENA_DISAPPEARED)
     );
+    assert!(has_sm(
+        &pkts,
+        server_packets::sm_ids::AUGMENTATION_HAS_BEEN_SUCCESSFULLY_REMOVED_FROM_YOUR_S1
+    ));
     assert_eq!(augmentation_of(&world, weapon), None);
     assert_eq!(count_of(&world, 57), 300_000 - 210_000);
 }
@@ -669,7 +681,7 @@ fn refine_packet(weapon: i32, stone: i32, gem: i32) -> Vec<u8> {
 #[test]
 fn a_weapon_can_be_augmented_and_then_enchanted_with_the_scroll_used_before() {
     let (mut world, _rx, weapon, stone, gem) = world_with_an_open_enchant_window();
-    world.force_rolls([9999, 0, 9999]);
+    world.force_rolls(FIRST_STATS);
     on_packet(&mut world, 1, refine_packet(weapon, stone, gem));
     assert_eq!(augmentation_of(&world, weapon), Some((7281 << 16) + 1));
     assert_eq!(count_of(&world, LIFE_STONE_46), 0);
@@ -699,4 +711,81 @@ fn a_weapon_broken_by_an_enchant_cannot_be_augmented_and_costs_nothing_more() {
     assert_eq!(count_of(&world, LONGSWORD), 0);
     assert_eq!(count_of(&world, LIFE_STONE_46), 1);
     assert_eq!(count_of(&world, GEMSTONE_D), 20);
+}
+
+fn refine_fails(world: &mut World, rx: &mut UnboundedReceiver<bytes::Bytes>, packet: Vec<u8>) {
+    on_packet(world, 1, packet);
+    assert_eq!(
+        ex_ints(&drain(rx), server_packets::opcodes::EX_VARIATION_RESULT),
+        [0, 0, 0]
+    );
+    assert_eq!(count_of(world, LIFE_STONE_46), 1);
+}
+
+#[test]
+fn the_smith_must_be_near() {
+    let (mut world, mut rx, weapon, stone, gem) = augment_world(20, 0);
+    world
+        .objects
+        .get_component_mut::<Position>(&PLAYER)
+        .unwrap()
+        .x = 1000;
+    refine_fails(&mut world, &mut rx, refine_packet(weapon, stone, gem));
+}
+
+#[test]
+fn a_stunned_player_cannot_augment() {
+    let (mut world, mut rx, weapon, stone, gem) = augment_world(20, 0);
+    let mut stun = crate::game_loop::tests::test_buff();
+    stun.effect_flags = crate::model::skill::effect_flag::BLOCK_ACTIONS;
+    let buffs = crate::model::components::skills::Buffs(vec![stun]);
+    world.objects.add_components(&PLAYER, buffs);
+    refine_fails(&mut world, &mut rx, refine_packet(weapon, stone, gem));
+}
+
+/// A top stone gives a skill far more often than a plain one: 60 % and 15 %.
+#[test]
+fn the_grade_of_the_stone_sets_the_chance_of_a_skill() {
+    const TOP_LIFE_STONE_46: i32 = 8753;
+    const FIRST_SKILL_OPTION: i32 = 14_561;
+    let is_skill_rolled = |stone_id: i32| {
+        let (mut world, _rx, weapon, plain_stone, gem) = augment_world(20, 0);
+        inventory::add_inventory_item(&mut world, PLAYER, TOP_LIFE_STONE_46, 1).unwrap();
+        let stone = if stone_id == LIFE_STONE_46 {
+            plain_stone
+        } else {
+            item_oid(&world, PLAYER, stone_id)
+        };
+        world.force_rolls([59, 99, 50, 0, 0, 0, 0, 0]);
+        on_packet(&mut world, 1, refine_packet(weapon, stone, gem));
+        augmentation_of(&world, weapon).unwrap() >> 16 >= FIRST_SKILL_OPTION
+    };
+    assert!(is_skill_rolled(TOP_LIFE_STONE_46));
+    assert!(!is_skill_rolled(LIFE_STONE_46));
+}
+
+/// The price goes by the crystals of the plain weapon, not by its enchant.
+#[test]
+fn the_removal_price_ignores_the_enchant() {
+    const KATANA: i32 = 74;
+    let (mut world, mut rx, ..) = augment_world(20, 0);
+    inventory::add_inventory_item(&mut world, PLAYER, KATANA, 1).unwrap();
+    let katana = item_oid(&world, PLAYER, KATANA);
+    let inventory = world.objects.get_component_mut::<Inventory>(&PLAYER);
+    let inventory = inventory.unwrap();
+    inventory.set_augmentation(katana, 1);
+    inventory.set_item_enchant(katana, 16);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CONFIRM_CANCEL_ITEM,
+            &one_oid_body(katana),
+        ),
+    );
+    let fields = ex_ints(
+        &drain(&mut rx),
+        server_packets::opcodes::EX_PUT_ITEM_RESULT_FOR_VARIATION_CANCEL,
+    );
+    assert_eq!(fields[4], 115_000);
 }

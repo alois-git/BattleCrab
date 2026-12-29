@@ -2,10 +2,12 @@
 //! spectator flags.
 
 use super::matches::{STADIUMS, olympiad_user_info};
-use crate::game_loop::helpers::{send_npc_html, send_sm_bare_to_client};
 use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::{send_npc_html, send_sm_bare_to_client};
+use crate::game_loop::party::LeaveType;
 use crate::game_loop::space::position::pos_of;
-use crate::model::components::player::OlympiadObserver;
+use crate::model::components::player::{AdminFlags, OlympiadObserver};
+use crate::model::components::social::PartyRef;
 use crate::model::olympiad::OlympiadMatch;
 use crate::network::server_packets::{self as sp, sm_ids};
 use crate::world::World;
@@ -58,7 +60,11 @@ pub(crate) fn enter_observer(world: &mut World, client_id: u32, player_oid: i32,
         return;
     };
     if !world.olympiad.in_comp_period {
-        send_sm_bare_to_client(world, client_id, sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
+        send_sm_bare_to_client(
+            world,
+            client_id,
+            sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS,
+        );
         return;
     }
     if world.olympiad.is_registered(player_oid) || world.olympiad.is_in_competition(player_oid) {
@@ -74,27 +80,35 @@ pub(crate) fn enter_observer(world: &mut World, client_id: u32, player_oid: i32,
         .get_component::<crate::model::Player>(&player_oid)
         .is_some_and(|p| p.registered_on_event)
     {
-        send_sm_bare_to_client(world, client_id, sm_ids::YOU_HAVE_ALREADY_BEEN_REGISTERED_IN_A_WAITING_LIST_OF_AN_EVENT);
+        send_sm_bare_to_client(
+            world,
+            client_id,
+            sm_ids::YOU_HAVE_ALREADY_BEEN_REGISTERED_IN_A_WAITING_LIST_OF_AN_EVENT,
+        );
         return;
     }
     // On first entry, remember where to return to (Java `setLastLocation`);
     // a switch tells the client the old stadium's match is over for it.
     let already = world.objects.has_component::<OlympiadObserver>(&player_oid);
     if !already {
-        let return_pos = pos_of(world, player_oid).unwrap_or((x, y, z));
-        world
-            .objects
-            .add_components(&player_oid, OlympiadObserver { return_pos, arena });
+        begin_observing(world, client_id, player_oid, arena, (x, y, z));
     } else {
         send_to_client(world, client_id, sp::ex_olympiad_match_end());
-        if let Some(o) = world.objects.get_component_mut::<OlympiadObserver>(&player_oid) {
+        if let Some(o) = world
+            .objects
+            .get_component_mut::<OlympiadObserver>(&player_oid)
+        {
             o.arena = arena;
         }
     }
     crate::game_loop::death::teleport_player(world, player_oid, x, y, z);
-    send_to_client(world, client_id, sp::ex_olympiad_mode(sp::olympiad_mode::SPECTATOR));
+    send_to_client(
+        world,
+        client_id,
+        sp::ex_olympiad_mode(sp::olympiad_mode::SPECTATOR),
+    );
     // The observer mode makes the spectator invulnerable and invisible.
-    set_observer_flags(world, player_oid, true);
+    set_observer_flags(world, player_oid, (true, true));
     // `handleSpectatorEnter`: show both fighters if their fight is on.
     if let Some(m) = arena_match(world, arena).filter(|m| m.started).cloned() {
         for (oid, side) in [(m.player_a, 1), (m.player_b, 2)] {
@@ -105,13 +119,52 @@ pub(crate) fn enter_observer(world: &mut World, client_id: u32, player_oid: i32,
     }
 }
 
-/// Toggle the spectator's invulnerable + invisible flags (Java the observer
-/// mode's `setInvul`/`setInvisible`), adding the `AdminFlags` component on first
-/// use and preserving any other flags already set (e.g. a GM's).
-fn set_observer_flags(world: &mut World, player_oid: i32, on: bool) {
+/// Remember the spectator's place and flags, and leave everything behind that
+/// could take part in the match.
+fn begin_observing(
+    world: &mut World,
+    client_id: u32,
+    player_oid: i32,
+    arena: i32,
+    stadium: (i32, i32, i32),
+) {
+    let return_pos = pos_of(world, player_oid).unwrap_or(stadium);
+    let flags = world
+        .objects
+        .get_component::<AdminFlags>(&player_oid)
+        .copied()
+        .unwrap_or_default();
+    let summons = [
+        crate::game_loop::servitor::servitor_of(world, player_oid),
+        crate::game_loop::servitor::pet_of(world, player_oid),
+    ];
+    for summon in summons.into_iter().flatten() {
+        crate::game_loop::servitor::unsummon_summon(world, player_oid, summon);
+    }
+    if let Some(party) = world
+        .objects
+        .get_component::<PartyRef>(&player_oid)
+        .map(|r| r.0)
+    {
+        crate::game_loop::party::remove_party_member(world, party, player_oid, LeaveType::Left);
+    }
+    crate::game_loop::character::sit_stand::stand_up(world, player_oid);
+    crate::game_loop::combat::target::set_target(world, client_id, player_oid, None);
+    world.objects.add_components(
+        &player_oid,
+        OlympiadObserver {
+            return_pos,
+            arena,
+            was_invul: flags.invul,
+            was_hidden: flags.hidden,
+        },
+    );
+}
+
+fn set_observer_flags(world: &mut World, player_oid: i32, (is_invul, is_hidden): (bool, bool)) {
     crate::game_loop::helpers::update_admin_flags(world, player_oid, |f| {
-        f.invul = on;
-        f.hidden = on;
+        f.invul = is_invul;
+        f.hidden = is_hidden;
     });
 }
 
@@ -128,8 +181,7 @@ pub(crate) fn leave_observer(world: &mut World, client_id: u32, player_oid: i32)
     world
         .objects
         .remove_component::<OlympiadObserver>(&player_oid);
-    // Clear the spectator's invul + invisible (Java restores the normal state).
-    set_observer_flags(world, player_oid, false);
+    set_observer_flags(world, player_oid, (observer.was_invul, observer.was_hidden));
     send_to_client(
         world,
         client_id,

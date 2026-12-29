@@ -8,7 +8,7 @@ use super::CreateResult;
 use super::rows::{
     ClanHallBidRow, ClanHallRow, CursedWeaponRow, CustomMailRow, GroundItemRow, HeroRow,
     ManorProcureRow, ManorProductionRow, OlympiadEomRow, OlympiadNobleRow, ResidenceFunctionRow,
-    SiegeClanRow,
+    SavedOlympiadSeason, SiegeClanRow,
 };
 
 /// DB thread → game thread (drained in tick step 2).
@@ -159,11 +159,7 @@ pub enum DbEvent {
     /// `olympiad_data` (the single id=0 row) + all `olympiad_nobles`
     /// (Java `Olympiad.load`), loaded once at boot.
     OlympiadLoaded {
-        current_cycle: i32,
-        period: i32,
-        olympiad_end: i64,
-        validation_end: i64,
-        next_weekly_change: i64,
+        season: SavedOlympiadSeason,
         nobles: Vec<OlympiadNobleRow>,
         /// The last completed cycle's snapshot (`olympiad_nobles_eom`) — what
         /// the Olympiad Manager's class leaderboard shows.

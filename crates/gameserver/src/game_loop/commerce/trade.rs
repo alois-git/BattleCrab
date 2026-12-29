@@ -72,6 +72,17 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
         send_to_client(world, client_id, sp::action_failed());
         return;
     }
+    if [from, target]
+        .into_iter()
+        .any(|oid| crate::game_loop::olympiad::in_match(world, oid))
+    {
+        crate::game_loop::helpers::send_message_to_player(
+            world,
+            from,
+            "You cannot trade during Olympiad.",
+        );
+        return;
+    }
     // `//tradeoff`: the partner refuses all trades (Java `getTradeRefusal`).
     if world
         .objects

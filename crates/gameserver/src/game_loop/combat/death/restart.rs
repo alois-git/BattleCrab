@@ -30,7 +30,8 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    if !helpers::is_dead(world, object_id) {
+    if !helpers::is_dead(world, object_id) || crate::game_loop::olympiad::in_match(world, object_id)
+    {
         return;
     }
     // Case 4, "fixed": a GM revives in place with all the lost exp back
@@ -451,6 +452,7 @@ pub(crate) fn teleport_player(world: &mut World, player_oid: i32, x: i32, y: i32
     // Java grounds the z on the geodata (`GeoEngine.getHeight`, non-flying)
     // and then lifts it "a bit" (`z += 5`).
     let z = world.geo.get_height(x, y, z) + 5;
+    crate::game_loop::activities::fishing::stop_fishing(world, player_oid);
     crate::game_loop::servitor::tamed_beast::dismiss_beasts_of(world, player_oid);
     // `Player.teleToLocation`: a teleport takes the player off their boat.
     world

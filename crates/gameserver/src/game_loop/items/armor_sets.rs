@@ -289,7 +289,7 @@ pub(crate) fn refresh_armor_sets(world: &mut World, oid: i32) {
     // has to be re-composed even when the granted skills are unchanged (a
     // 3-piece set staying complete while a 4th piece is swapped changes
     // nothing; completing a `<stats>` set changes STR without changing skills).
-    let stats_changed = refresh_set_base_stats(world, oid);
+    let stats_changed = refresh_base_stats(world, oid);
     if !skills_changed && !stats_changed {
         return;
     }
@@ -302,10 +302,10 @@ pub(crate) fn refresh_armor_sets(world: &mut World, oid: i32) {
     }
 }
 
-/// Re-compose `BaseStats` from the class template plus hennas plus set bonuses.
+/// Re-compose `BaseStats` from the class template, hennas, sets and augmentations.
 /// Returns whether the value actually moved, so the caller can skip a redundant
 /// stat recompute and `UserInfo`.
-fn refresh_set_base_stats(world: &mut World, oid: i32) -> bool {
+pub(crate) fn refresh_base_stats(world: &mut World, oid: i32) -> bool {
     let Some(new_base) = crate::model::stat_finalize::compose_base_stats(world, oid) else {
         return false;
     };

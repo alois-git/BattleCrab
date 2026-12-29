@@ -462,24 +462,8 @@ pub(crate) async fn run(
                 residence_id,
                 func_id,
             } => residences::remove_residence_function(&db, residence_id, func_id).await,
-            DbCommand::SaveOlympiad {
-                current_cycle,
-                period,
-                olympiad_end,
-                validation_end,
-                next_weekly_change,
-                nobles,
-            } => {
-                olympiad::save_olympiad(
-                    &db,
-                    current_cycle,
-                    period,
-                    olympiad_end,
-                    validation_end,
-                    next_weekly_change,
-                    nobles,
-                )
-                .await
+            DbCommand::SaveOlympiad { season, nobles } => {
+                olympiad::save_olympiad(&db, season, nobles).await
             }
             DbCommand::SaveSevenSignsStatus { status } => {
                 seven_signs::save_status(&db, status).await

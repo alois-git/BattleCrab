@@ -75,7 +75,16 @@ pub(crate) fn compose_base_stats(world: &crate::world::World, oid: i32) -> Optio
         .unwrap_or_default();
     let hs = world.data.hennas.stat_sums(&slots);
     let sets = game_loop::items::armor_sets::set_stat_sums(world, oid);
-    Some(compose_base_stats_from(&t, &hs, &sets))
+    let mut base = compose_base_stats_from(&t, &hs, &sets);
+    if let Some(options) = world
+        .objects
+        .get_component::<components::skills::OptionBaseStats>(&oid)
+    {
+        for &(stat, amount) in options.0.values() {
+            base.add(stat, amount);
+        }
+    }
+    Some(base)
 }
 
 /// [`compose_base_stats`]'s arithmetic, for the login path that has the three

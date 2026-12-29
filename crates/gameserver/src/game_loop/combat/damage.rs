@@ -719,6 +719,7 @@ pub(crate) fn player_receive_damage_ex(
     if flags.invul {
         return;
     }
+    crate::game_loop::olympiad::count_damage(world, attacker_oid, player_oid, damage);
     let mut died = false;
     let (cp_after, hp_after) = {
         let Some((mut vitals, mut pvitals)) = world

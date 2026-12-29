@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="utf-8"?>
+<list>
+	<lure id="1" lureItemId="6519" revisionNumber="1.1" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="155"/>
+			<set fishType="UGLY" value="130"/>
+			<set fishType="WIDE" value="114"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="2" lureItemId="6520" revisionNumber="1.3" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="155"/>
+			<set fishType="UGLY" value="130"/>
+			<set fishType="WIDE" value="114"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="3" lureItemId="6521" revisionNumber="1.5" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="155"/>
+			<set fishType="UGLY" value="130"/>
+			<set fishType="WIDE" value="114"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="4" lureItemId="6522" revisionNumber="1.1" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="130"/>
+			<set fishType="UGLY" value="114"/>
+			<set fishType="WIDE" value="155"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="5" lureItemId="6523" revisionNumber="1.3" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="130"/>
+			<set fishType="UGLY" value="114"/>
+			<set fishType="WIDE" value="155"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="6" lureItemId="6524" revisionNumber="1.5" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="130"/>
+			<set fishType="UGLY" value="114"/>
+			<set fishType="WIDE" value="155"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="7" lureItemId="6525" revisionNumber="1.1" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="114"/>
+			<set fishType="UGLY" value="155"/>
+			<set fishType="WIDE" value="130"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="8" lureItemId="6526" revisionNumber="1.3" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="114"/>
+			<set fishType="UGLY" value="155"/>
+			<set fishType="WIDE" value="130"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="9" lureItemId="6527" revisionNumber="1.5" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="114"/>
+			<set fishType="UGLY" value="155"/>
+			<set fishType="WIDE" value="130"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="10" lureItemId="6528" revisionNumber="1.0" lengthBonus="3000.0" lengthRateBonus="20.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="133"/>
+			<set fishType="UGLY" value="133"/>
+			<set fishType="WIDE" value="133"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="11" lureItemId="7610" revisionNumber="1.0" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="0"/>
+			<set fishType="UGLY" value="0"/>
+			<set fishType="WIDE" value="0"/>
+			<set fishType="FISH_BOX" value="100"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="12" lureItemId="7611" revisionNumber="1.0" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="0"/>
+			<set fishType="UGLY" value="0"/>
+			<set fishType="WIDE" value="0"/>
+			<set fishType="FISH_BOX" value="100"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="13" lureItemId="7612" revisionNumber="1.0" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="0"/>
+			<set fishType="UGLY" value="0"/>
+			<set fishType="WIDE" value="0"/>
+			<set fishType="FISH_BOX" value="100"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="14" lureItemId="7613" revisionNumber="1.0" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="0"/>
+			<set fishType="UGLY" value="0"/>
+			<set fishType="WIDE" value="0"/>
+			<set fishType="FISH_BOX" value="100"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="15" lureItemId="7807" revisionNumber="1.1" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="114"/>
+			<set fishType="EASY_SWIFT" value="155"/>
+			<set fishType="EASY_UGLY" value="130"/>
+			<set fishType="SWIFT" value="0"/>
+			<set fishType="UGLY" value="0"/>
+			<set fishType="WIDE" value="0"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="16" lureItemId="7808" revisionNumber="1.1" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="155"/>
+			<set fishType="EASY_SWIFT" value="130"/>
+			<set fishType="EASY_UGLY" value="114"/>
+			<set fishType="SWIFT" value="0"/>
+			<set fishType="UGLY" value="0"/>
+			<set fishType="WIDE" value="0"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="17" lureItemId="7809" revisionNumber="1.1" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="130"/>
+			<set fishType="EASY_SWIFT" value="114"/>
+			<set fishType="EASY_UGLY" value="155"/>
+			<set fishType="SWIFT" value="0"/>
+			<set fishType="UGLY" value="0"/>
+			<set fishType="WIDE" value="0"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="18" lureItemId="8505" revisionNumber="1.1" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NIGHT_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="HARD_SWIFT" value="155"/>
+			<set fishType="HARD_UGLY" value="130"/>
+			<set fishType="HARD_WIDE" value="114"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="19" lureItemId="8506" revisionNumber="1.3" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NIGHT_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="HARD_SWIFT" value="155"/>
+			<set fishType="HARD_UGLY" value="130"/>
+			<set fishType="HARD_WIDE" value="114"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="20" lureItemId="8507" revisionNumber="1.5" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NIGHT_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="HARD_SWIFT" value="155"/>
+			<set fishType="HARD_UGLY" value="130"/>
+			<set fishType="HARD_WIDE" value="114"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="21" lureItemId="8508" revisionNumber="1.1" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NIGHT_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="HARD_SWIFT" value="130"/>
+			<set fishType="HARD_UGLY" value="114"/>
+			<set fishType="HARD_WIDE" value="155"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="22" lureItemId="8509" revisionNumber="1.3" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NIGHT_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="HARD_SWIFT" value="130"/>
+			<set fishType="HARD_UGLY" value="114"/>
+			<set fishType="HARD_WIDE" value="155"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="23" lureItemId="8510" revisionNumber="1.5" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NIGHT_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="HARD_SWIFT" value="130"/>
+			<set fishType="HARD_UGLY" value="114"/>
+			<set fishType="HARD_WIDE" value="155"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="24" lureItemId="8511" revisionNumber="1.1" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NIGHT_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="HARD_SWIFT" value="114"/>
+			<set fishType="HARD_UGLY" value="155"/>
+			<set fishType="HARD_WIDE" value="130"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="25" lureItemId="8512" revisionNumber="1.3" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NIGHT_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="HARD_SWIFT" value="114"/>
+			<set fishType="HARD_UGLY" value="155"/>
+			<set fishType="HARD_WIDE" value="130"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="26" lureItemId="8513" revisionNumber="1.5" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NIGHT_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="HARD_SWIFT" value="114"/>
+			<set fishType="HARD_UGLY" value="155"/>
+			<set fishType="HARD_WIDE" value="130"/>
+			<set fishType="FISH_BOX" value="0"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="27" lureItemId="8548" revisionNumber="1.5" lengthBonus="0.0" lengthRateBonus="0.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="SWIFT" value="125"/>
+			<set fishType="UGLY" value="125"/>
+			<set fishType="WIDE" value="125"/>
+			<set fishType="HS_FISH" value="125"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="28" lureItemId="8484" revisionNumber="1.0" lengthBonus="3000.0" lengthRateBonus="20.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="SWIFT" value="133"/>
+			<set fishType="UGLY" value="133"/>
+			<set fishType="WIDE" value="133"/>
+			<set fishType="FISH_BOX" value="101"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="29" lureItemId="8485" revisionNumber="1.0" lengthBonus="3000.0" lengthRateBonus="20.0" lureType="NIGHT_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="0"/>
+			<set fishType="EASY_SWIFT" value="0"/>
+			<set fishType="EASY_UGLY" value="0"/>
+			<set fishType="HARD_SWIFT" value="133"/>
+			<set fishType="HARD_UGLY" value="133"/>
+			<set fishType="HARD_WIDE" value="133"/>
+		</fishGroupPreference>
+	</lure>
+	<lure id="30" lureItemId="8486" revisionNumber="1.0" lengthBonus="3000.0" lengthRateBonus="20.0" lureType="NORMAL_LURE">
+		<fishGroupPreference>
+			<set fishType="EASY_WIDE" value="133"/>
+			<set fishType="EASY_SWIFT" value="133"/>
+			<set fishType="EASY_UGLY" value="133"/>
+			<set fishType="HARD_SWIFT" value="0"/>
+			<set fishType="HARD_UGLY" value="0"/>
+			<set fishType="HARD_WIDE" value="0"/>
+		</fishGroupPreference>
+	</lure>
+</list>

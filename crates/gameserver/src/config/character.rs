@@ -376,9 +376,9 @@ pub struct CharacterConfig {
     /// `AugmentationBlackList` — the same idea for `AbstractRefinePacket`'s
     /// target check, which is its last gate.
     pub augmentation_black_list: Vec<i32>,
-    /// `RetailLikeAugmentation` — **True**: `AugmentationData` rolls from
-    /// `retailchances.xml`; off, it rolls the skill-map / stat-block algorithm
-    /// driven by the skill, glow and base-stat chances below.
+    /// `RetailLikeAugmentation` — off as in aCis, so the skill, glow and
+    /// base-stat chances below count. On, `AugmentationData` rolls from
+    /// `retailchances.xml`, with the same skill chance for every stone grade.
     pub retail_like_augmentation: bool,
     /// `RetailLikeAugmentation{No,Mid,High,Top}GradeChance`, indexed by life
     /// stone grade: the yellow / blue / purple / red percentages of the second
@@ -745,7 +745,7 @@ impl Default for CharacterConfig {
             disconnect_after_death: false,
             enchant_black_list: Vec::new(),
             augmentation_black_list: Vec::new(),
-            retail_like_augmentation: true,
+            retail_like_augmentation: false,
             retail_like_augmentation_grade_chance: [[55, 35, 7, 3]; 4],
             augmentation_skill_chance: [15, 30, 45, 60],
             augmentation_glow_chance: [0, 40, 70, 100],

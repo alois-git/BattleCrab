@@ -366,7 +366,10 @@ pub(crate) fn accept_summon_request(
     else {
         return false;
     };
-    if accepted && req.summoner_object_id == requester_id {
+    let is_in_match = [target_oid, req.summoner_object_id]
+        .into_iter()
+        .any(|oid| crate::game_loop::olympiad::in_match(world, oid));
+    if accepted && req.summoner_object_id == requester_id && !is_in_match {
         crate::game_loop::death::teleport_player(world, target_oid, req.x, req.y, req.z);
     }
     true

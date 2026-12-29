@@ -188,6 +188,9 @@ pub struct Observing {
 pub struct OlympiadObserver {
     pub return_pos: (i32, i32, i32),
     pub arena: i32,
+    /// The GM flags from before, given back at the end.
+    pub was_invul: bool,
+    pub was_hidden: bool,
 }
 
 /// Marks an HQ flag planted by **skill 326 "Build Advanced Headquarters"**

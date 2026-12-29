@@ -284,14 +284,12 @@ fn arm_trigger(world: &mut World, kind: OptionSkillType, chance: f64) {
         );
 }
 
-/// `ATTACK` fires on an ordinary hit and **not** on a critical; `CRITICAL` is
-/// the exact mirror. Java writes them as one `if` with that split, so getting it
-/// wrong makes every crit fire the wrong proc.
+/// `ATTACK` fires on every hit, `CRITICAL` only on a critical one.
 #[test]
-fn attack_and_critical_procs_split_on_criticality() {
+fn a_critical_hit_rolls_the_attack_and_the_critical_procs() {
     for (kind, crit, expect) in [
         (OptionSkillType::Attack, false, true),
-        (OptionSkillType::Attack, true, false),
+        (OptionSkillType::Attack, true, true),
         (OptionSkillType::Critical, true, true),
         (OptionSkillType::Critical, false, false),
     ] {
@@ -674,5 +672,140 @@ async fn deleting_a_character_removes_its_items_and_augments() {
         count("SELECT COUNT(*) AS n FROM item_augmentations WHERE \"itemId\" = 9002").await,
         1
     );
-    assert_eq!(count("SELECT COUNT(*) AS n FROM item_augmentations").await, 1);
+    assert_eq!(
+        count("SELECT COUNT(*) AS n FROM item_augmentations").await,
+        1
+    );
+}
+
+/// The fighter reads that the skill was activated, and it must reload before it
+/// is activated again.
+#[test]
+fn an_activated_skill_is_announced_and_reloads() {
+    let (mut world, ..) = augment_world();
+    let mut rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
+    add_test_npc(&mut world, MOB_OID, MOB_ID, "Monster", 5, 60, 0, 0);
+    let mut proc = world.data.skill_data.get(PROC, 1).unwrap().clone();
+    proc.reuse_delay = 30_000;
+    proc.static_reuse = true;
+    world.data.skill_data.insert_for_test(proc);
+    arm_trigger(&mut world, OptionSkillType::Attack, 100.0);
+
+    let mut hit_and_count_messages = |world: &mut World| {
+        drain(&mut rx);
+        combat::handle_attack_hit(world, PLAYER, MOB_OID, 1, false, false, 0);
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
+            .into_iter()
+            .filter(|&id| id == server_packets::sm_ids::S1_HAS_BEEN_ACTIVATED)
+            .count()
+    };
+    assert_eq!(hit_and_count_messages(&mut world), 1);
+    assert_eq!(hit_and_count_messages(&mut world), 0, "reloading");
+    world.tick += 301;
+    assert_eq!(hit_and_count_messages(&mut world), 1);
+}
+
+const CARRIER: i32 = 9912;
+
+/// Wears a weapon whose augmentation may cast [`PROC`] when its wearer is hit.
+fn wear_a_defensive_augmentation(on_attacker: bool) -> World {
+    let (mut world, ..) = augment_world();
+    let mut rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
+    world.id_pool = 0x4200_0000..0x4200_0100;
+    add_test_npc(&mut world, MOB_OID, MOB_ID, "Monster", 5, 60, 0, 0);
+    world.data.skill_data.insert_for_test(Skill {
+        id: CARRIER,
+        operate_type: crate::model::skill::target::OperateType::Passive,
+        effects: vec![SkillEffect::TriggerSkillByDamage {
+            min_damage: 1,
+            chance: 100,
+            skill_id: PROC,
+            skill_level: 1,
+            hp_percent: 100,
+            attacker_playable_only: false,
+            on_attacker,
+        }],
+        ..Default::default()
+    });
+    world.data.options.insert_for_test(OptionEntry {
+        id: 4005,
+        passive_skills: vec![(CARRIER, 1)],
+        ..Default::default()
+    });
+    equip_augmented(&mut world, &mut rx, [4005, 0]);
+    world
+}
+
+#[test]
+fn a_hit_on_the_wearer_activates_the_defensive_augmentation() {
+    for on_attacker in [false, true] {
+        let mut world = wear_a_defensive_augmentation(on_attacker);
+        assert_eq!(known_skill_level(&world, PLAYER, CARRIER), Some(1));
+        combat::apply_attack_damage(&mut world, MOB_OID, PLAYER, 1.0, false, None);
+        assert_eq!(has_buff(&world, PLAYER, PROC), !on_attacker);
+        assert_eq!(has_buff(&world, MOB_OID, PROC), on_attacker);
+    }
+}
+
+#[test]
+fn a_defensive_augmentation_stops_when_the_weapon_is_taken_off() {
+    let mut world = wear_a_defensive_augmentation(false);
+    items::handle_use_item(&mut world, CID, &use_item_body(9501));
+    assert_eq!(known_skill_level(&world, PLAYER, CARRIER), None);
+    combat::apply_attack_damage(&mut world, MOB_OID, PLAYER, 1.0, false, None);
+    assert!(!has_buff(&world, PLAYER, PROC));
+}
+
+/// The 31 defensive skills, 3207 to 3237, all name a skill that exists, and
+/// know whom it is for.
+#[test]
+fn the_dist_defensive_augmentations_are_read_in_full() {
+    let skills = crate::data::dist::skills_owned();
+    let mut on_attacker_ids = Vec::new();
+    for carrier_id in 3207..=3237 {
+        let carrier = skills.get(carrier_id, 10).expect("the carrier");
+        let Some(SkillEffect::TriggerSkillByDamage {
+            skill_id,
+            skill_level,
+            on_attacker,
+            ..
+        }) = carrier.effects.first()
+        else {
+            panic!("{carrier_id} has no trigger");
+        };
+        assert!(
+            skills.get(*skill_id, *skill_level).is_some(),
+            "{carrier_id}"
+        );
+        if *on_attacker {
+            on_attacker_ids.push(carrier_id);
+        }
+    }
+    let expected: Vec<i32> = std::iter::once(3220).chain(3225..=3237).collect();
+    assert_eq!(on_attacker_ids, expected);
+}
+
+#[test]
+fn a_worn_augmentation_raises_a_base_stat() {
+    use crate::model::components::stats::BaseStats;
+    let (mut world, ..) = augment_world();
+    let mut rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
+    world.id_pool = 0x4200_0000..0x4200_0100;
+    world.data.options = crate::data::option_data::OptionData::load_from(crate::data::DIST_GAME);
+    const STR_PLUS_ONE: i32 = 16341;
+    let str_of = |world: &World| {
+        world
+            .objects
+            .get_component::<BaseStats>(&PLAYER)
+            .unwrap()
+            .str_
+    };
+    let bare = crate::model::stat_finalize::compose_base_stats(&world, PLAYER)
+        .unwrap()
+        .str_;
+
+    let weapon = equip_augmented(&mut world, &mut rx, [0, STR_PLUS_ONE]);
+    assert_eq!(str_of(&world), bare + 1);
+    items::handle_use_item(&mut world, CID, &use_item_body(weapon));
+    assert_eq!(str_of(&world), bare);
 }

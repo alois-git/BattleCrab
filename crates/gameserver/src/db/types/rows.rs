@@ -168,6 +168,15 @@ pub struct ResidenceFunctionRow {
     pub expiration: i64,
 }
 
+/// The `olympiad_data` row: the Olympiad season that is running.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SavedOlympiadSeason {
+    pub cycle: i32,
+    /// 0 when the server has not saved a start yet.
+    pub start_ms: i64,
+    pub weekly_bonuses_given: i32,
+}
+
 /// One `olympiad_nobles` row — a noble's persisted Olympiad record.
 #[derive(Debug, Clone)]
 pub struct OlympiadNobleRow {

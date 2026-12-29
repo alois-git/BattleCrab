@@ -36,8 +36,8 @@ pub struct LearningClass(pub i32);
 #[derive(Component, Debug, Clone, Default)]
 pub struct ClanSkills(pub HashMap<i32, i32>);
 
-/// Active skills granted by the **augment options** on currently-equipped
-/// items (skill_id → level), Java's `Options.apply` → `addSkill(skill, false)`
+/// Active and passive skills granted by the **augment options** on
+/// currently-equipped items (skill_id → level), Java's `Options.apply` → `addSkill(skill, false)`
 /// set.
 ///
 /// **Transient**, for the same reason [`ClanSkills`] is: Java's `store = false`
@@ -49,6 +49,11 @@ pub struct ClanSkills(pub HashMap<i32, i32>);
 /// makes an augment active actually castable. Player-only.
 #[derive(Component, Debug, Clone, Default)]
 pub struct OptionSkills(pub HashMap<i32, i32>);
+
+/// STR, CON, INT or MEN of the augmentation options in effect, by option id.
+/// Never stored: it follows the worn weapon. Player-only.
+#[derive(Component, Debug, Clone, Default)]
+pub struct OptionBaseStats(pub HashMap<i32, (crate::model::stats::BaseStat, i32)>);
 
 /// The Seal of Strife skill a signed-up player holds during the seal
 /// validation (The Victor of War or The Vanquished of War), never stored.

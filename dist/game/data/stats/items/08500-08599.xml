@@ -702,6 +702,7 @@
 		<set name="weight" val="100" />
 		<set name="price" val="1500" />
 		<set name="is_stackable" val="true" />
+		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
 		<skills>
 			<skill id="2271" level="1" /> <!-- Item - Hot Spring Fish -->
@@ -718,6 +719,7 @@
 		<set name="weight" val="3" />
 		<set name="price" val="200" />
 		<set name="is_stackable" val="true" />
+		<set name="is_oly_restricted" val="true" />
 	</item>
 	<item id="8549" type="EtcItem" name="Bruin Lizardman Blood">
 		<!-- Blood obtained by slaying a Bruin Lizardman. -->

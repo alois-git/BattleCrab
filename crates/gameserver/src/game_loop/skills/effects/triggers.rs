@@ -1,11 +1,15 @@
 use super::apply_skill_effects;
+use crate::game_loop::helpers::send_sm_to_player;
 use crate::game_loop::items::cursed_weapon::blocks_support_skill;
+use crate::game_loop::skills::cast::{is_reloading, set_item_skill_reuse};
 use crate::game_loop::skills::skill_by_id;
 use crate::model::Player;
 use crate::model::components::skills::Buffs;
 use crate::model::components::stats::Vitals;
 use crate::model::skill::Skill;
 use crate::model::skill::effects::SkillEffect;
+use crate::model::skill::target::OperateType;
+use crate::network::server_packets::{SmParam, sm_ids};
 use crate::world::World;
 
 fn known_buffs(buffs: &Buffs) -> Vec<(i32, i32)> {
@@ -16,17 +20,31 @@ fn known_buffs(buffs: &Buffs) -> Vec<(i32, i32)> {
         .map(|a| (a.skill_id, a.skill_level))
         .collect()
 }
-/// `TriggerSkillByDamage`'s `onDamageReceivedEvent` — the mirror of
-/// [`fire_attack_triggers`], evaluated for every hit the **bearer takes**.
+
+/// The passive skills that can hold a trigger: learned ones, those of an armor
+/// set, and those of the augmentation of the worn weapon.
+fn known_passives(world: &World, oid: i32) -> Vec<(i32, i32)> {
+    use crate::model::components::skills::{OptionSkills, SkillBook};
+    let book = world.objects.get_component::<SkillBook>(&oid);
+    let options = world.objects.get_component::<OptionSkills>(&oid);
+    std::iter::chain(
+        book.into_iter().flat_map(|book| &book.0),
+        options.into_iter().flat_map(|options| &options.0),
+    )
+    .map(|(&skill_id, &level)| (skill_id, level))
+    .filter(|&(skill_id, level)| {
+        let skill = world.data.skill_data.get(skill_id, level);
+        skill.is_some_and(|skill| skill.operate_type == OperateType::Passive)
+    })
+    .collect()
+}
+
+/// `TriggerSkillByDamage`: each hit the bearer takes may cast a skill, on the
+/// bearer or on the attacker. The carrier is a buff (Mirage) or a passive skill
+/// (an armor set, the augmentation of a weapon).
 ///
-/// Same subscription-versus-scan trade as the attack side: Java attaches a
-/// listener when the carrying buff starts, this port scans the victim's skill
-/// book at damage time.
-///
-/// Java's gates in order: not a DoT tick, no self-hits, the attacker level
-/// window, the damage floor, the chance roll, the `hpPercent` **upper** bound
-/// on the bearer's HP share, and the `attackerType` narrowing (Mirage takes
-/// `Playable`, so a mob hitting you never sets it off).
+/// It does not fire on damage over time, on damage from oneself, on a dead
+/// bearer, or while the skill is reloading. The bearer is the caster.
 pub(crate) fn fire_damage_received_triggers(
     world: &mut World,
     victim_oid: i32,
@@ -38,20 +56,18 @@ pub(crate) fn fire_damage_received_triggers(
     if is_dot || victim_oid == attacker_oid {
         return;
     }
-    // Java attaches the listener to the **buff**, so the carriers here are the
-    // bearer's live effects — not their skill book. That is the opposite of
-    // `fire_attack_triggers`, whose carriers are passives folded into
-    // `StatModifiers` and therefore absent from the buff list; knowing Mirage
-    // and being under it are different things.
-    let Some(buffs) = world.objects.get_component::<Buffs>(&victim_oid) else {
+    if crate::game_loop::helpers::is_dead(world, victim_oid) {
         return;
-    };
-    let known: Vec<(i32, i32)> = known_buffs(buffs);
+    }
+    let mut carriers = known_passives(world, victim_oid);
+    if let Some(buffs) = world.objects.get_component::<Buffs>(&victim_oid) {
+        carriers.extend(known_buffs(buffs));
+    }
 
     let attacker_is_playable = crate::game_loop::helpers::is_playable(world, attacker_oid);
 
     let mut fired: Vec<(i32, i32, bool)> = Vec::new();
-    for (skill_id, skill_level) in known {
+    for (skill_id, skill_level) in carriers {
         let Some(carrier) = skill_by_id(world, skill_id, skill_level) else {
             continue;
         };
@@ -102,15 +118,16 @@ pub(crate) fn fire_damage_received_triggers(
         let Some(trigger) = skill_by_id(world, trigger_id, trigger_level) else {
             continue;
         };
-        // `targetType`: ENEMY casts back at whoever hit you, SELF on yourself.
+        if is_reloading(world, victim_oid, &trigger) {
+            continue;
+        }
+        set_item_skill_reuse(world, victim_oid, &trigger);
         let target = if on_attacker {
             attacker_oid
         } else {
             victim_oid
         };
-        // Java's `triggerCast(event.getAttacker(), target, skill)` — note the
-        // *attacker* is the caster of the counter-trigger, not the bearer.
-        cast_trigger_on(world, attacker_oid, &[target], &trigger);
+        cast_trigger_on(world, victim_oid, &[target], &trigger);
     }
 }
 
@@ -274,9 +291,7 @@ pub(crate) fn fire_attack_triggers(
 /// permissive way re-casts an equal-level buff and resets its duration on every
 /// swing, which reads as "the buff never expires" rather than as a bug.
 ///
-/// `SkillCaster.triggerCast`: no cast time, no MP, no reuse. The caster is
-/// passed in because it is not always the bearer — the counter-trigger fires
-/// with the *attacker* as caster.
+/// `SkillCaster.triggerCast`: no cast time, no MP, no reuse.
 fn cast_trigger_on(world: &mut World, caster_oid: i32, targets: &[i32], trigger: &Skill) {
     for &t in targets {
         let already = world.objects.get_component::<Buffs>(&t).is_some_and(|b| {
@@ -307,14 +322,15 @@ fn attacker_weapon_allowed(world: &World, attacker_oid: i32, mask: u32) -> bool 
 /// Java writes the same loop twice with different predicates, so this takes the
 /// predicate as `want`:
 ///
-/// - `Creature.onHitTarget` (auto-attack): `ATTACK` on a **non-critical** hit,
-///   `CRITICAL` on a critical one — so the two are mutually exclusive there and
-///   a crit never fires an `ATTACK` proc.
+/// - an ordinary hit: `ATTACK`, and also `CRITICAL` when it is critical (aCis);
 /// - `SkillCaster` (a finished cast, `!skill.isStatic()`): `MAGIC` when the cast
 ///   skill is magic, `ATTACK` when it is physical.
 ///
 /// `ATTACK` therefore fires from both sites, which is Java's shape and not a
 /// duplicate: a physical *skill* and a plain swing are different events.
+///
+/// The fighter reads that the skill was activated. A skill that is still
+/// reloading does not fire.
 ///
 /// The roll is Java's `Rnd.get(100) < chance` — an integer roll against a
 /// `double` chance, so a `chance` of 1.0 is a 1-in-100 proc, not 1-in-1.
@@ -349,9 +365,20 @@ fn fire_option_triggers(
         let Some(skill) = skill_by_id(world, skill_id, skill_level) else {
             continue;
         };
-        // `SkillCaster.triggerCast(this, target, skill, null, false)` — the
-        // trigger lands on whoever was hit / was the cast's target, not the
-        // bearer.
+        if is_reloading(world, caster_oid, &skill) {
+            continue;
+        }
+        set_item_skill_reuse(world, caster_oid, &skill);
+        send_sm_to_player(
+            world,
+            caster_oid,
+            sm_ids::S1_HAS_BEEN_ACTIVATED,
+            &[SmParam::SkillName {
+                id: skill.id,
+                level: skill.level,
+            }],
+        );
+        // The trigger lands on whoever was hit or was the target of the cast.
         if !blocks_support_skill(world, caster_oid, target_oid, &skill) {
             apply_skill_effects(world, caster_oid, target_oid, &skill);
         }
@@ -366,12 +393,10 @@ pub(crate) fn fire_option_attack_triggers(
     crit: bool,
 ) {
     use crate::data::option_data::OptionSkillType;
-    fire_option_triggers(world, attacker_oid, target_oid, |kind| {
-        if crit {
-            kind == OptionSkillType::Critical
-        } else {
-            kind == OptionSkillType::Attack
-        }
+    fire_option_triggers(world, attacker_oid, target_oid, |kind| match kind {
+        OptionSkillType::Attack => true,
+        OptionSkillType::Critical => crit,
+        OptionSkillType::Magic => false,
     });
 }
 

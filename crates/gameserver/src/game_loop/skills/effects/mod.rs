@@ -441,7 +441,7 @@ pub(crate) fn apply_effect_part(
                 }
             }
             SkillEffect::SummonCubic { cubic_id, cubic_level, chances } => {
-                crate::game_loop::skills::cubic::summon_cubic(world, target_oid, *cubic_id, *cubic_level, *chances);
+                crate::game_loop::skills::cubic::give_cubic(world, caster_oid, target_oid, *cubic_id, *cubic_level, *chances);
             }
             SkillEffect::SummonNpc { npc_id, npc_count, despawn_delay } => {
                 summon_npc(world, target_oid, skill, *npc_id, *npc_count, *despawn_delay);
@@ -742,10 +742,7 @@ pub(crate) fn apply_effect_part(
             // `Escape.instant()` → `teleToLocation(TeleportWhereType)`. Players
             // only — nothing else carries the effect.
             SkillEffect::Escape { dest } => {
-                if world
-                    .objects
-                    .has_component::<crate::model::Player>(&target_oid)
-                {
+                if may_escape(world, caster_oid, target_oid) {
                     escape_to(world, target_oid, *dest);
                 }
             }
@@ -753,10 +750,7 @@ pub(crate) fn apply_effect_part(
             // destination Scrolls of Escape; players only, since nothing else
             // carries the effect.
             SkillEffect::Teleport { x, y, z } => {
-                if world
-                    .objects
-                    .has_component::<crate::model::Player>(&target_oid)
-                {
+                if may_escape(world, caster_oid, target_oid) {
                     crate::game_loop::death::teleport_player(world, target_oid, *x, *y, *z);
                 }
             }
@@ -1010,6 +1004,7 @@ pub(crate) fn apply_effect_part(
         {
             crate::game_loop::skills::cast::abort_cast(world, target_oid);
             crate::game_loop::character::sit_stand::interrupt_rest(world, target_oid);
+            crate::game_loop::activities::fishing::stop_fishing(world, target_oid);
             if let Some(caster_at) = maybe_position(world, caster_oid) {
                 let source = FearSource { x: caster_at.x, y: caster_at.y };
                 world.objects.add_components(&target_oid, source);
@@ -1055,6 +1050,16 @@ fn set_skill(world: &mut World, player_oid: i32, skill_id: i32, skill_level: i32
     // A granted passive has to start contributing now, not at the next login.
     crate::game_loop::stats::passive_skills::recompute_conditioned_passives(world, player_oid);
     refresh_skill_list(world, player_oid);
+}
+
+/// No escape skill takes anybody out of an Olympiad match.
+fn may_escape(world: &World, caster_oid: i32, target_oid: i32) -> bool {
+    use crate::game_loop::olympiad::in_match;
+    world
+        .objects
+        .has_component::<crate::model::Player>(&target_oid)
+        && !in_match(world, caster_oid)
+        && !in_match(world, target_oid)
 }
 
 /// `MapRegionManager.getTeleToLocation(player, where)` for the destinations

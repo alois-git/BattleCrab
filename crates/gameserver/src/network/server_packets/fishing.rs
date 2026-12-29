@@ -7,12 +7,14 @@ use super::opcodes;
 
 /// Port of CT_0 `serverpackets/ExFishingStart` — the bob lands at `bait`.
 /// Broadcast so onlookers see it. `fish_type` is the hooked fish's group and
-/// `night_lure` whether a night lure is in use.
+/// `night_lure` whether a night lure is in use. The ranking button opens the
+/// Fishing Championship.
 pub fn ex_fishing_start(
     player_object_id: i32,
     fish_type: i32,
     bait: (i32, i32, i32),
     night_lure: bool,
+    has_ranking_button: bool,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
@@ -23,7 +25,7 @@ pub fn ex_fishing_start(
     w.write_i32(bait.1);
     w.write_i32(bait.2);
     w.write_u8(u8::from(night_lure));
-    w.write_u8(0); // show fish rank result button
+    w.write_u8(u8::from(has_ranking_button));
     w.into_bytes()
 }
 

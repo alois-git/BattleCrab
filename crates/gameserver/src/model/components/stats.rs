@@ -221,6 +221,20 @@ pub struct BaseStats {
     pub men: i32,
 }
 
+impl BaseStats {
+    pub(crate) fn add(&mut self, stat: crate::model::stats::BaseStat, amount: i32) {
+        use crate::model::stats::BaseStat;
+        *match stat {
+            BaseStat::Str => &mut self.str_,
+            BaseStat::Dex => &mut self.dex,
+            BaseStat::Con => &mut self.con,
+            BaseStat::Int => &mut self.int_,
+            BaseStat::Wit => &mut self.wit,
+            BaseStat::Men => &mut self.men,
+        } += amount;
+    }
+}
+
 /// Java `CreatureStat`'s two modifier maps — buffs/gear push entries here;
 /// `recalculate_stats` folds them into `CombatStats`/`Speeds`.
 #[derive(Component, Debug, Clone, Default)]

@@ -3,8 +3,8 @@
 //! to a targeted NPC opens its chat window.
 
 use crate::game_loop::combat::pvp;
-use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::{components, npc};
@@ -171,11 +171,17 @@ pub(crate) fn handle_action(world: &mut World, client_id: u32, body: &[u8]) {
     };
     let shift = pkt.action_id == 1;
 
-    // `Action.runImpl`: a spectator clicks nothing. The Broadcasting Tower's
-    // free-look camera would otherwise let a viewer target and act on whatever
-    // it is pointed at.
-    if crate::game_loop::space::observation::is_observing(world, object_id) {
-        helpers::send_action_failed(world, client_id);
+    // A spectator, in a stadium or at a Broadcasting Tower, cannot act on what
+    // the camera is pointed at.
+    if crate::game_loop::space::observation::is_observing(world, object_id)
+        || crate::game_loop::olympiad::is_observing(world, object_id)
+    {
+        helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            server_packets::sm_ids::OBSERVERS_CANNOT_PARTICIPATE,
+            &[],
+        );
         return;
     }
 

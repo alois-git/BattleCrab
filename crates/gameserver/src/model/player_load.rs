@@ -158,6 +158,7 @@ impl PlayerData {
                     components::skills::ClanSkills::default(),
                     components::skills::OptionSkills::default(),
                     components::skills::OptionTriggers::default(),
+                    components::skills::OptionBaseStats::default(),
                     self.skill_enchants,
                     self.henna,
                     self.recipe_book,

@@ -226,27 +226,21 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::BoatMove { boat_object_id } => {
                 boats::handle_move(world, boat_object_id);
             }
-            ScheduledTask::OlympiadCompStart => olympiad::handle_comp_start(world),
-            ScheduledTask::OlympiadCompEnd => olympiad::handle_comp_end(world),
-            ScheduledTask::OlympiadRegistrationEnd => olympiad::handle_registration_end(world),
-            ScheduledTask::OlympiadWeeklyChange => olympiad::handle_weekly_change(world),
-            ScheduledTask::OlympiadGameManager => olympiad::handle_game_manager(world),
+            ScheduledTask::OlympiadTick => olympiad::handle_tick(world),
             ScheduledTask::OlympiadCountdown { arena, step } => {
                 olympiad::handle_countdown(world, arena, step)
             }
             ScheduledTask::OlympiadMatchTick { arena } => olympiad::handle_match_tick(world, arena),
-            ScheduledTask::OlympiadEnd => olympiad::handle_olympiad_end(world),
-            ScheduledTask::OlympiadValidationEnd => olympiad::handle_validation_end(world),
             ScheduledTask::InstanceEjectDead { player_object_id } => {
                 instances::handle_eject_dead(world, player_object_id);
             }
             ScheduledTask::InstanceEmptyCheck { instance_id } => {
                 instances::handle_empty_check(world, instance_id)
             }
-            ScheduledTask::FishingLookForFish {
+            ScheduledTask::FishingWaitOver {
                 player_object_id,
-                seq,
-            } => fishing::handle_look_for_fish(world, player_object_id, seq),
+                cast_seq,
+            } => fishing::handle_wait_over(world, player_object_id, cast_seq),
             ScheduledTask::FishingCombatTick {
                 player_object_id,
                 seq,

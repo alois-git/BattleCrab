@@ -27,7 +27,7 @@ pub(crate) use request::{
     handle_request_magic_skill_use, handle_request_magic_skill_use_ground, op_exist_npc_around,
     use_item_skill_on, use_magic, use_magic_on,
 };
-pub(crate) use reuse::{check_skill_reuse, set_item_skill_reuse, set_skill_reuse};
+pub(crate) use reuse::{check_skill_reuse, is_reloading, set_item_skill_reuse, set_skill_reuse};
 pub(crate) use start::{
     CastOrigin, begin_cast, has_skill_reagent, start_casting, stop_casting, take_skill_reagent,
 };

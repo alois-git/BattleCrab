@@ -83,7 +83,7 @@
 			<item id="57" count="173000" /> <!-- Adena -->
 		</skill>
 		<skill skillName="Fishing Expertise" skillId="1315" skillLevel="27" getLevel="79" learnedByNpc="true">
-			<item id="57" count="185000" /> <!-- Adena -->
+			<item id="57" count="200000" /> <!-- Adena -->
 		</skill>
 		<skill skillName="Reeling" skillId="1314" skillLevel="1" getLevel="1" learnedByNpc="true">
 			<item id="57" count="10" /> <!-- Adena -->
@@ -164,7 +164,7 @@
 			<item id="57" count="173000" /> <!-- Adena -->
 		</skill>
 		<skill skillName="Reeling" skillId="1314" skillLevel="27" getLevel="79" learnedByNpc="true">
-			<item id="57" count="185000" /> <!-- Adena -->
+			<item id="57" count="200000" /> <!-- Adena -->
 		</skill>
 		<skill skillName="Pumping" skillId="1313" skillLevel="1" getLevel="1" learnedByNpc="true">
 			<item id="57" count="10" /> <!-- Adena -->
@@ -245,7 +245,7 @@
 			<item id="57" count="173000" /> <!-- Adena -->
 		</skill>
 		<skill skillName="Pumping" skillId="1313" skillLevel="27" getLevel="79" learnedByNpc="true">
-			<item id="57" count="185000" /> <!-- Adena -->
+			<item id="57" count="200000" /> <!-- Adena -->
 		</skill>
 		<skill skillName="Expand Storage" skillId="1371" skillLevel="1" getLevel="10" learnedByNpc="true">
 			<item id="7609" count="4000" /> <!-- Proof of Catching a Fish -->

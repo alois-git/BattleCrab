@@ -165,6 +165,8 @@ fn route_bypass(
         // The hero fight history (Java `Hero.showHeroFights`):
         // `_match?class=<classId>&page=<n>`.
         crate::game_loop::olympiad::show_hero_fights(world, client_id, args);
+    } else if command.starts_with("refresh_fishing") {
+        crate::game_loop::activities::fishing::championship::show_this_week(world, object_id);
     } else if command.starts_with("manor_menu_select") {
         // The chamberlain's manor.html buttons (Java `RequestBypassToServer`'s
         // `manor_menu_select` branch → `OnNpcManorBypass`). The folk NPC and

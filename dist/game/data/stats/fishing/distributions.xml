@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<list>
+	<distribution id="1">
+		<defaultFishing>
+			<set fishType="EASY_WIDE" value="10"/>
+			<set fishType="EASY_SWIFT" value="10"/>
+			<set fishType="EASY_UGLY" value="10"/>
+			<set fishType="WIDE" value="10"/>
+			<set fishType="SWIFT" value="10"/>
+			<set fishType="UGLY" value="10"/>
+			<set fishType="FISH_BOX" value="1"/>
+		</defaultFishing>
+		<nightFishing>
+			<set fishType="EASY_WIDE" value="10"/>
+			<set fishType="EASY_SWIFT" value="10"/>
+			<set fishType="EASY_UGLY" value="10"/>
+			<set fishType="WIDE" value="10"/>
+			<set fishType="SWIFT" value="10"/>
+			<set fishType="UGLY" value="10"/>
+			<set fishType="HARD_WIDE" value="10"/>
+			<set fishType="HARD_SWIFT" value="10"/>
+			<set fishType="HARD_UGLY" value="10"/>
+			<set fishType="FISH_BOX" value="5"/>
+		</nightFishing>
+	</distribution>
+	<distribution id="2">
+		<defaultFishing>
+			<set fishType="EASY_WIDE" value="15"/>
+			<set fishType="EASY_SWIFT" value="15"/>
+			<set fishType="EASY_UGLY" value="15"/>
+			<set fishType="WIDE" value="15"/>
+			<set fishType="SWIFT" value="15"/>
+			<set fishType="UGLY" value="15"/>
+			<set fishType="FISH_BOX" value="5"/>
+		</defaultFishing>
+		<nightFishing>
+			<set fishType="EASY_WIDE" value="10"/>
+			<set fishType="EASY_SWIFT" value="10"/>
+			<set fishType="EASY_UGLY" value="10"/>
+			<set fishType="WIDE" value="10"/>
+			<set fishType="SWIFT" value="10"/>
+			<set fishType="UGLY" value="10"/>
+			<set fishType="HARD_WIDE" value="10"/>
+			<set fishType="HARD_SWIFT" value="10"/>
+			<set fishType="HARD_UGLY" value="10"/>
+			<set fishType="FISH_BOX" value="5"/>
+		</nightFishing>
+	</distribution>
+	<distribution id="3">
+		<defaultFishing>
+			<set fishType="EASY_WIDE" value="15"/>
+			<set fishType="EASY_SWIFT" value="15"/>
+			<set fishType="EASY_UGLY" value="15"/>
+			<set fishType="WIDE" value="15"/>
+			<set fishType="SWIFT" value="15"/>
+			<set fishType="UGLY" value="15"/>
+			<set fishType="FISH_BOX" value="5"/>
+		</defaultFishing>
+		<nightFishing>
+			<set fishType="EASY_WIDE" value="10"/>
+			<set fishType="EASY_SWIFT" value="10"/>
+			<set fishType="EASY_UGLY" value="10"/>
+			<set fishType="WIDE" value="10"/>
+			<set fishType="SWIFT" value="10"/>
+			<set fishType="UGLY" value="10"/>
+			<set fishType="HARD_WIDE" value="10"/>
+			<set fishType="HARD_SWIFT" value="10"/>
+			<set fishType="HARD_UGLY" value="10"/>
+			<set fishType="FISH_BOX" value="5"/>
+		</nightFishing>
+	</distribution>
+	<distribution id="4">
+		<defaultFishing>
+			<set fishType="EASY_WIDE" value="14"/>
+			<set fishType="EASY_SWIFT" value="14"/>
+			<set fishType="EASY_UGLY" value="14"/>
+			<set fishType="WIDE" value="14"/>
+			<set fishType="SWIFT" value="14"/>
+			<set fishType="UGLY" value="14"/>
+			<set fishType="FISH_BOX" value="5"/>
+			<set fishType="HS_FISH" value="5"/>
+		</defaultFishing>
+		<nightFishing>
+			<set fishType="EASY_WIDE" value="9"/>
+			<set fishType="EASY_SWIFT" value="9"/>
+			<set fishType="EASY_UGLY" value="9"/>
+			<set fishType="WIDE" value="9"/>
+			<set fishType="SWIFT" value="9"/>
+			<set fishType="UGLY" value="9"/>
+			<set fishType="HARD_WIDE" value="9"/>
+			<set fishType="HARD_SWIFT" value="9"/>
+			<set fishType="HARD_UGLY" value="9"/>
+			<set fishType="HS_FISH" value="9"/>
+			<set fishType="FISH_BOX" value="5"/>
+		</nightFishing>
+	</distribution>
+</list>

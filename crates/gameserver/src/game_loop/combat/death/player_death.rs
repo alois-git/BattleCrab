@@ -1,6 +1,6 @@
 use super::die_options;
-use super::level_for_exp;
 use super::item_drop::drop_player_items;
+use super::level_for_exp;
 use super::set_level;
 use crate::game_loop::helpers::send_sm_to_player;
 use crate::game_loop::net::broadcast;
@@ -17,6 +17,10 @@ use crate::world::World;
 /// `Player.doDie`: mark dead, stop everything, apply the XP penalty,
 /// broadcast `Die` with the to-village flag.
 pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32) {
+    if crate::game_loop::olympiad::in_match(world, player_oid) {
+        crate::game_loop::olympiad::fighter_falls(world, player_oid);
+        return;
+    }
     // Every consequence of this death is Java's `killer.getActingPlayer()`, not
     // "the killer object": a kill landed by someone's **summon** carries the
     // same PK counter, karma, clan-war credit and exp-penalty relief as one
@@ -58,6 +62,7 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // packets via the seq mismatch).
     crate::game_loop::skills::cast::abort_cast(world, player_oid);
     crate::game_loop::skills::cubic::remove_all_cubics(world, player_oid);
+    crate::game_loop::activities::fishing::stop_fishing(world, player_oid);
 
     crate::game_loop::seven_signs::rift::on_player_died(world, player_oid);
 

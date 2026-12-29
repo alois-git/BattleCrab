@@ -10,11 +10,9 @@
 //! skill id so they can be removed again and never collide with a real skill.
 //!
 //! Also applied: the option's **passive skills**, whose own stat effects are
-//! folded the same way (a passive skill is a stat pump with no icon).
-//!
-//! Also applied, since G15.5: the option's **active** skills (Java `addSkill`
-//! → they appear on the skill bar) and its **activation** skills
-//! (`attack_skill` / `magic_skill` / `critical_skill` → `addTriggerSkill`).
+//! folded the same way, its **active** skills (both appear in the skill list),
+//! its **activation** skills (`attack_skill` / `magic_skill` /
+//! `critical_skill`) and its STR, CON, INT or MEN.
 //!
 //! Both live in their own transient components rather than the
 //! [`crate::model::components::skills::SkillBook`], because Java grants them with
@@ -25,7 +23,7 @@
 
 use crate::game_loop::admin::refresh_skill_list;
 use crate::game_loop::stats::context::with_stat_ctx;
-use crate::model::components::skills::{OptionSkills, OptionTriggers};
+use crate::model::components::skills::{OptionBaseStats, OptionSkills, OptionTriggers};
 use crate::model::inventory::Inventory;
 use crate::model::skill::BuffSlot;
 use crate::model::skill::active_buff::ActiveBuff;
@@ -119,16 +117,17 @@ fn item_bonus_active(world: &World, player_oid: i32, item_object_id: i32) -> boo
         .get_component::<crate::model::components::skills::Buffs>(&player_oid);
     let skills = world.objects.get_component::<OptionSkills>(&player_oid);
     let triggers = world.objects.get_component::<OptionTriggers>(&player_oid);
+    let base_stats = world.objects.get_component::<OptionBaseStats>(&player_oid);
     option_ids_of(world, player_oid, item_object_id)
         .into_iter()
         .any(|option_id| {
             let buff_id = option_buff_id(option_id);
             buffs.is_some_and(|b| b.0.iter().any(|x| x.skill_id == buff_id))
+                || base_stats.is_some_and(|b| b.0.contains_key(&option_id))
                 || world.data.options.get(option_id).is_some_and(|entry| {
                     entry
-                        .active_skills
-                        .iter()
-                        .any(|(id, _)| skills.is_some_and(|s| s.0.contains_key(id)))
+                        .granted_skills()
+                        .any(|(id, _)| skills.is_some_and(|s| s.0.contains_key(&id)))
                         || entry
                             .triggers
                             .iter()
@@ -158,6 +157,7 @@ fn apply_option(world: &mut World, player_oid: i32, option_id: i32) {
     // `<active_skill>` rows on this dist, and plenty of options carry nothing
     // else), so they must not sit behind the `effects.is_empty()` bail below.
     apply_option_skills(world, player_oid, option_id);
+    set_option_base_stat(world, player_oid, option_id, true);
 
     let Some(effects) = option_effects(world, option_id) else {
         return;
@@ -191,9 +191,36 @@ fn apply_option(world: &mut World, player_oid: i32, option_id: i32) {
 /// `Options.remove(player)` — drop this option's contribution and rebuild.
 fn remove_option(world: &mut World, player_oid: i32, option_id: i32) {
     remove_option_skills(world, player_oid, option_id);
+    set_option_base_stat(world, player_oid, option_id, false);
     let skill_id = option_buff_id(option_id);
     with_stat_ctx(world, player_oid, |ctx| ctx.remove(skill_id));
     crate::game_loop::skills::effects::recompute_max_vitals(world, player_oid);
+}
+
+fn set_option_base_stat(world: &mut World, player_oid: i32, option_id: i32, in_effect: bool) {
+    let Some(base_stat) = world
+        .data
+        .options
+        .get(option_id)
+        .and_then(|entry| entry.base_stat)
+    else {
+        return;
+    };
+    let Some(base_stats) = world
+        .objects
+        .get_component_mut::<OptionBaseStats>(&player_oid)
+    else {
+        return;
+    };
+    if in_effect {
+        base_stats.0.insert(option_id, base_stat);
+    } else {
+        base_stats.0.remove(&option_id);
+    }
+    if crate::game_loop::items::armor_sets::refresh_base_stats(world, player_oid) {
+        crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, player_oid);
+        crate::game_loop::character::player_info::send_user_info(world, player_oid);
+    }
 }
 
 /// An option's stat contributions: its own `<effects>` plus the effects of the
@@ -220,10 +247,10 @@ fn option_effects(world: &World, option_id: i32) -> Option<Vec<StatModifierEffec
     Some(effects)
 }
 
-/// `Options.apply`'s skill half — the active skills and the activation
-/// (trigger) skills.
+/// `Options.apply`'s skill half — the active and passive skills and the
+/// activation (trigger) skills.
 ///
-/// Java grants the actives with `addSkill(skill, false)`; the `false` is
+/// Java grants the skills with `addSkill(skill, false)`; the `false` is
 /// `store`, so they never reach `character_skills`. That distinction is
 /// load-bearing here, where the whole [`crate::model::components::skills::SkillBook`]
 /// is persisted: they go into [`OptionSkills`] instead.
@@ -237,13 +264,13 @@ fn apply_option_skills(world: &mut World, player_oid: i32, option_id: i32) {
     let Some(entry) = world.data.options.get(option_id) else {
         return;
     };
-    let actives = entry.active_skills.clone();
+    let granted: Vec<(i32, i32)> = entry.granted_skills().collect();
     let triggers = entry.triggers.clone();
-    if actives.is_empty() && triggers.is_empty() {
+    if granted.is_empty() && triggers.is_empty() {
         return;
     }
     if let Some(skills) = world.objects.get_component_mut::<OptionSkills>(&player_oid) {
-        for &(skill_id, level) in &actives {
+        for &(skill_id, level) in &granted {
             skills.0.insert(skill_id, level);
         }
     }
@@ -272,13 +299,13 @@ fn remove_option_skills(world: &mut World, player_oid: i32, option_id: i32) {
     let Some(entry) = world.data.options.get(option_id) else {
         return;
     };
-    let actives = entry.active_skills.clone();
+    let granted: Vec<(i32, i32)> = entry.granted_skills().collect();
     let triggers = entry.triggers.clone();
-    if actives.is_empty() && triggers.is_empty() {
+    if granted.is_empty() && triggers.is_empty() {
         return;
     }
     if let Some(skills) = world.objects.get_component_mut::<OptionSkills>(&player_oid) {
-        for (skill_id, _) in &actives {
+        for (skill_id, _) in &granted {
             skills.0.remove(skill_id);
         }
     }

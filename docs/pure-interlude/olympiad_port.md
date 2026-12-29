@@ -1,5 +1,10 @@
 # Olympiad re-port from CT_0
 
+> Since the systems review the rules follow aCis: the season calendar, the match
+> hours and length, the points of a draw, the damage decision, the passes and
+> what a fighter may do. See "Olympiad and heroes" in `docs/PURE_INTERLUDE.md`.
+> Where this page says otherwise, it tells what CT_0 does.
+
 The Olympiad in `game_loop/olympiad/` was ported from Mobius Classic. CT_0
 (`java/org/l2jmobius/gameserver/mechanics/olympiad/`, `Hero.java`, the
 `OlympiadManager` NPC type in `entity/actor/instance/`) differs in rules,
@@ -70,14 +75,7 @@ config and pages. This file records the re-port, done on the
 - **CT_0 bug fixed**: `OlympiadGameManager` picks the second fighter with an
   index from the list before the first was removed, which can go out of
   range; the port draws from the list as it is after the first removal.
-- **As in CT_0**: no damage tie-break (`addDamage` is never called), so a
-  fight that runs out with both alive is a draw; the hero bonus on gate
-  passes only counts claimed heroes, and at the round end a new crown is not
-  claimed yet, so it never applies.
 - **The gate-pass message** says "earned" where CT_0 says "obtained".
-- **Hero pages are kept UTC**, like the rest of the port: the diary hour,
-  the fight date and the "before this month" cut of the fight history use
-  UTC where CT_0 uses the server's zone.
 
 ## Closed on the `olympiad-gaps` branch
 

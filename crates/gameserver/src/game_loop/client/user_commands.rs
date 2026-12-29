@@ -126,9 +126,20 @@ fn loc(world: &World, client_id: u32, object_id: i32) {
 
 /// Port of `usercommandhandlers/Unstuck.java`: cast the escape skill and let
 /// its `Escape TOWN` effect do the teleport on landing. Skipped guards
-/// (systems don't exist): jail, faction, olympiad, mute, observer, combat
+/// (systems don't exist): jail, faction, mute, combat
 /// flag, `isMovementDisabled` beyond death.
 fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
+    if crate::game_loop::olympiad::in_match(world, object_id)
+        || crate::game_loop::olympiad::is_observing(world, object_id)
+        || crate::game_loop::space::observation::is_observing(world, object_id)
+    {
+        helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            sm_ids::AT_THE_CURRENT_TIME_THE_UNSTUCK_COMMAND_CANNOT_BE_USED_PLEASE_SEND_IN_A_PETITION,
+        );
+        return;
+    }
     // `isCastingNow || isAlikeDead || cannotEscape` → refuse silently (Java returns false).
     if world.objects.has_component::<Casting>(&object_id)
         || helpers::is_dead(world, object_id)

@@ -929,8 +929,12 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         | "admin_server_list_type" => admin_server_status(world, client_id, command, &args),
         // Olympiad manual controls (`AdminAdmin`).
         "admin_endolympiad" => {
-            super::olympiad::handle_olympiad_end(world);
-            send_message(world, client_id, "Heroes formed.");
+            let text = if super::olympiad::request_season_end(world) {
+                "Heroes formed."
+            } else {
+                "The season ends when the running matches are over."
+            };
+            send_message(world, client_id, text);
         }
         "admin_saveolymp" => {
             super::olympiad::save_all(world);

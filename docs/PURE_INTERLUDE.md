@@ -670,6 +670,20 @@ rule is used instead (scripts `raid_boss_standard`, `raid_boss_party`,
   (`m20261222_000011_drop_item_variations`).
 - Not ported: the `OnPlayerAugment` event (no listener in CT_0).
 
+Follows aCis since the systems review:
+
+- **Roll** — `RetailLikeAugmentation = False`: a skill comes with 15, 30, 45 or
+  60 % by the grade of the life stone, else STR, CON, INT or MEN + 1 with 1 %.
+  That bonus now works.
+- **Skills on being hit** (3207–3237, and the Apella armor sets) work: the
+  wearer casts them, on itself or on the attacker, and they reload.
+- **Skills on a hit or a cast** announce themselves (`S1_HAS_BEEN_ACTIVATED`)
+  and reload. A critical hit rolls the attack skills as well.
+- **Removal price** — by the crystals of the plain weapon; the enchant does not
+  count.
+- **Conditions** — the smith must be near, and a stunned, sleeping or fleeing
+  player is refused.
+
 ## Recommendations (backlog #11, branch `ct0-followups`)
 
 CT_0 `Recommendations` replaces Classic's reco bonus:
@@ -714,21 +728,22 @@ CT_0's fishing replaces the Classic auto-fish (`ExRequestAutoFish`, its
 
 - **Cast** (`Fishing` effect, skill 1312) — `AllowFishing`/GM check, a second
   cast cancels, rod/lure/boat/store/water checks with CT_0's messages, the bob
-  90–250 units ahead (then 250 → 90 retried) on a Fishing + Water zone at the
-  water's surface (line of sight and geo height when geodata is loaded), one
+  300 units ahead on a Fishing + Water zone, 10 above the water's surface (line
+  of sight and geo height when geodata is loaded), one
   lure spent, `ExFishingStart`, the player immobilized. A lure is hooked by
   using it with a rod in hand; taking the rod off unhooks it.
-- **Bite** (`LookingForFishTask`) — fish level/grade/group from the lure (CT_0
-  lure lists and night lures, hot-springs lure 8548, Fishing Potion 2274 read
-  from the buff level), a check every `waitTime` after the first 10 s,
-  `guts > roll` starts the fight; the timeout ends the fishing.
-- **Fight** — `ExFishingStartCombat`, a 1 s tick (`ExFishingHpRegen`, mode
-  switches, deceptive fish for upper-grade lures), Pumping 1313 / Reeling 1314
-  damage `(rod damage + fishingExpertise + power) × level × 0.1`, doubled by a
-  fishing shot (6535–6540, grade-checked, consumed per move), the 5 % penalty
-  when Fishing Expertise 1315 is more than two levels below the move. Win → the
-  fish (with the championship hook) or, by `fishingMonsters.xml`, a monster
-  that attacks the fisher (WarriorFishingBlock); time out / hp doubled → lost.
+- **Bite** (aCis) — `data/stats/fishing/fishingPlaces.xml` says which fish
+  live at a place, `distributions.xml` how often each group bites by day and by
+  night, `lures.xml` what a lure attracts and how fast. One bite after about
+  20 s, faster with a better lure; 1 cast in 20 finds nothing. After 60 casts at
+  one spot only 1 cast in 10 gets a bite.
+- **Fight** (aCis) — `ExFishingStartCombat`, a 1 s tick (`ExFishingHpRegen`,
+  mode switches, deceptive fish), Pumping 1313 / Reeling 1314, 1 in 20 resisted,
+  half damage with a rod above the fisher's grade, doubled by a fishing shot
+  (6535–6540, grade-checked, consumed per move). Win → the fish, or 1 in 20 a
+  monster that attacks the fisher, never below level 6; time out / hp doubled →
+  lost.
+- **End** — death, a teleport, fear and logout end the fishing.
 - **Refused while fishing** — non-fishing skills, items other than fishing
   shots, duel, sit/stand, private stores, sell buffs, pick up, augment,
   olympiad registration, user commands, the actions CT_0 refuses.
@@ -737,21 +752,14 @@ CT_0's fishing replaces the Classic auto-fish (`ExRequestAutoFish`, its
   the championship pages.
 - **Fishing Championship** — `FishingChampionshipManager` with its General.ini
   keys (`AltFishChampionshipEnabled` and rewards, CT_0 defaults), the weekly
-  end on Tuesday 19:00, `RequestExFishRanking`, persistence in
-  `fishing_championship` and the `fishChampionshipEnd` global var (saved at the
-  end of a week and at shutdown).
-- Kept CT_0 bugs: the lure factor lists keep CT_0's order (8507/8510/8513 in
-  the ×100 list); below level 6 a won fight brings in nothing (the fish is given
-  only in the monster-table branch); WarriorFishingBlock replaces `$s1!` (not
-  `$s1`) and keys its despawn cancel on the killer; the championship table text
-  starts with `null`; the champion screen is sent with object id 0; fishing
-  does not end on death, logout or teleport; a duplicate name in the saved
-  ranking aborts the rest of the save; rewards claimed are persisted only at
-  the next save.
+  end on Monday 12:00 on the server's own clock, `RequestExFishRanking`,
+  persistence in `fishing_championship` and the `fishChampionshipEnd` global
+  var. About 1 fish in 10 counts, 3 in 10 with a prize lure, and one player can
+  win several places. A claimed prize is saved at once, with the player.
 - Different: a FISHING learn must be the next level of the skill and allowed
   for the race (CT_0 checks neither; a lower level could replace a higher one);
-  the fishing skill list is in document order (Java: hash order); the
-  championship calendar is UTC; Pumping/Reeling with a rod that has no
+  the fishing skill list is in document order (Java: hash order);
+  Pumping/Reeling with a rod that has no
   `fishingRods.xml` row does nothing (Java NPE); the Fishing Potion's
   `ChangeFishingMastery` effect is not a handler (its level is read from the
   buff); arrows/bolts are not part of the lure unhook.
@@ -1472,6 +1480,20 @@ Different from CT_0: the Monument of Heroes' `HeroReceive` re-checks the
 `HeroClaim` conditions (crowned, unclaimed, main class, level 76). CT_0 claims
 with no check, and its `receive_hero.htm` stays a valid page after the claim,
 so every repeat added `HeroPoints` clan reputation.
+
+Follows aCis since the systems review:
+
+- **Season** — a month, from the 1st at 00:00 to the next 1st at 00:00 on the
+  server's own clock. The next season starts at once; there is no validation
+  period. Heroes need 9 matches.
+- **Matches** — from 18:00 for 6 hours, 6 minutes each. When the time runs out
+  the fighter who dealt more damage wins. A draw costs both a fifth of their
+  points (a third in class matches). At least 1 point moves.
+- **Passes** — from 50 points, at most 1000, 300 more for a hero.
+- **Dying in a match** is not an ordinary death: no way to town, no lost
+  experience. Escape, summons to another place, trade, blessed spiritshots and
+  cubics from others are refused or removed.
+- Weekly points missed while the server was down are given at the next start.
 
 ## Item transfers
 
