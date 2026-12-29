@@ -2,7 +2,7 @@
 //! `dist/game/data/scripts/quests/Q00020_BringUpWithLove/Q00020_BringUpWithLove.java`.
 //!
 //! The Jewel of Innocence (and cond 2) comes from taming a beast:
-//! `ai/areas/BeastFarm/FeedableBeasts.java` gives it (5 %) to a feeder who
+//! `ai/areas/BeastFarm/FeedableBeasts.java` gives it (6 %) to a feeder who
 //! has this quest; `Tunatun.java` also hands his whip to anyone holding it.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -19,7 +19,7 @@ pub(crate) fn on_beast_tamed(world: &mut World, player: i32) {
     let Some(mut ctx) = QuestCtx::for_player(world, player, Q00020BringUpWithLove.name()) else {
         return;
     };
-    if ctx.has_qs() && ctx.roll(100) < 5 && ctx.quest_items_count(JEWEL_OF_INNOCENCE) == 0 {
+    if ctx.has_qs() && ctx.roll(100) < 6 && ctx.quest_items_count(JEWEL_OF_INNOCENCE) == 0 {
         ctx.give_items(JEWEL_OF_INNOCENCE, 1);
         ctx.set_cond(2, false);
     }

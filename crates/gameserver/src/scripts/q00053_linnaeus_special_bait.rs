@@ -110,7 +110,7 @@ impl QuestScript for Q00053LinnaeusSpecialBait {
             return;
         };
         ctx.retarget(party_member);
-        if ctx.quest_items_count(CRIMSON_DRAKE_HEART) < 100 && ctx.roll(100) < 33 {
+        if ctx.quest_items_count(CRIMSON_DRAKE_HEART) < 100 && ctx.roll(100) < 50 {
             ctx.give_items(CRIMSON_DRAKE_HEART, 1);
             ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }

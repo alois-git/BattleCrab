@@ -10,7 +10,7 @@ const TANAPI: i32 = 30571;
 const TAMIL: i32 = 30576;
 // Rewards
 const MARK_OF_TRAVELER: i32 = 7570;
-const SOE_GIRAN: i32 = 7126;
+const SOE_GIRAN: i32 = 7559;
 const ORC: i32 = 3; // Race.ORC
 
 pub struct Q00009IntoTheCityOfHumans;

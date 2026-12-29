@@ -62,7 +62,7 @@ impl QuestScript for Q00011SecretMeetingWithKetraOrcs {
             "31371-02.htm" => {
                 if ctx.is_cond(2) && ctx.has_quest_items(&[MUNITIONS_BOX]) {
                     ctx.take_items(MUNITIONS_BOX, -1);
-                    ctx.add_exp_and_sp(79761, 0);
+                    ctx.add_exp_and_sp(79787, 0);
                     ctx.exit_quest(false, true);
                 }
             }

@@ -682,6 +682,19 @@ fn q00038_full_chain_drop_boundary_and_random_reward() {
     assert!(quest_completed(&world, PLAYER, Q));
 }
 
+#[test]
+fn q00038_a_party_member_can_get_the_drop() {
+    const Q: &str = "Q00038_DragonFangs";
+    const FEATHER: i32 = 7173;
+    let (mut world, _rx) = world_with_player(19);
+    add_quest_items(&mut world, &[(FEATHER, "Feather Ornament", true)]);
+    let _rx2 = ingame_player(&mut world, 2, 3002, 10, 0, 0);
+    make_party(&mut world, &[PLAYER, 3002], LootRule::FindersKeepers);
+    seed_started(&mut world, 3002, Q, 1);
+    kill_mob(&mut world, NPC_OID + 10, 21100, 30, 0);
+    assert_eq!((item_count(&world, PLAYER, FEATHER), item_count(&world, 3002, FEATHER)), (0, 1));
+}
+
 // ---------------------------------------------------------------------------
 // Q00039 Red-Eyed Invaders
 // ---------------------------------------------------------------------------
@@ -723,11 +736,13 @@ fn q00039_two_droplists_and_the_fishing_reward() {
     event(&mut world, &mut rx, Q, "30332-1.htm");
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(2));
 
-    // First droplist (chance 1.0): Maille lizardman → black necklace; cond 3
+    // First droplist (chance 0.5): Maille lizardman → black necklace; cond 3
     // once it reaches 100 while the red ones are at 100 too.
     give(&mut world, 7179, 100);
     give(&mut world, 7178, 98);
-    kill_mob(&mut world, NPC_OID + 10, 20919, 50, 999_999);
+    kill_mob(&mut world, NPC_OID + 10, 20919, 50, 500_001);
+    assert_eq!(item_count(&world, PLAYER, 7178), 98);
+    kill_mob(&mut world, NPC_OID + 10, 20919, 50, 500_000);
     assert_eq!(item_count(&world, PLAYER, 7178), 99);
     // The Araneid is not on the first droplist (and the player is not at cond 4).
     kill_plain(&mut world, NPC_OID + 11, 20925);
@@ -872,6 +887,10 @@ fn run_pet_ticket_quest(q: &PetTicketQuest) {
     kill_plain(&mut world, NPC_OID + 10, q.mobs[0]);
     assert_eq!(item_count(&world, PLAYER, q.piece), 29);
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(2));
+    let far_away = NPC_OID + 13;
+    add_test_npc(&mut world, far_away, q.mobs[0], "Monster", 40, 5000, 0, 0);
+    npc::npc_do_die(&mut world, far_away, PLAYER);
+    assert_eq!(item_count(&world, PLAYER, q.piece), 29, "out of party range");
     kill_plain(&mut world, NPC_OID + 11, q.mobs[q.mobs.len() - 1]);
     assert_eq!(item_count(&world, PLAYER, q.piece), 30);
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(3));
@@ -1135,7 +1154,7 @@ fn q00049_the_road_home_chain() {
 // ---------------------------------------------------------------------------
 
 #[allow(non_snake_case)] // `Q`, as in the other quest tests
-fn run_bait_quest(name: &'static str, npc_id: i32, mob: i32, item: i32, lure: i32, min_level: i32) {
+fn run_bait_quest(name: &'static str, npc_id: i32, mob: i32, item: i32, lure: i32, min_level: i32, chance: i32) {
     let Q = name;
     let (mut world, mut rx) = world_with_player(min_level - 1);
     add_quest_items(
@@ -1161,11 +1180,13 @@ fn run_bait_quest(name: &'static str, npc_id: i32, mob: i32, item: i32, lure: i3
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(1));
     assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(p("05.htm")));
 
-    // getRandom(100) < 33; the 100th → cond 2.
+    // The 100th → cond 2.
     give(&mut world, item, 98);
-    kill_mob(&mut world, NPC_OID + 10, mob, 40, 33);
-    assert_eq!(item_count(&world, PLAYER, item), 98);
-    kill_mob(&mut world, NPC_OID + 11, mob, 40, 32);
+    if chance < 100 {
+        kill_mob(&mut world, NPC_OID + 10, mob, 40, chance);
+        assert_eq!(item_count(&world, PLAYER, item), 98);
+    }
+    kill_mob(&mut world, NPC_OID + 11, mob, 40, chance - 1);
     assert_eq!(item_count(&world, PLAYER, item), 99);
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(1));
     kill_mob(&mut world, NPC_OID + 12, mob, 40, 0);
@@ -1184,22 +1205,22 @@ fn run_bait_quest(name: &'static str, npc_id: i32, mob: i32, item: i32, lure: i3
 
 #[test]
 fn q00050_lanoscos_special_bait_chain() {
-    run_bait_quest("Q00050_LanoscosSpecialBait", 31570, 21026, 7621, 7610, 27);
+    run_bait_quest("Q00050_LanoscosSpecialBait", 31570, 21026, 7621, 7610, 27, 50);
 }
 
 #[test]
 fn q00051_o_fulles_special_bait_chain() {
-    run_bait_quest("Q00051_OFullesSpecialBait", 31572, 20552, 7622, 7611, 36);
+    run_bait_quest("Q00051_OFullesSpecialBait", 31572, 20552, 7622, 7611, 36, 100);
 }
 
 #[test]
 fn q00052_willies_special_bait_chain() {
-    run_bait_quest("Q00052_WilliesSpecialBait", 31574, 20573, 7623, 7612, 48);
+    run_bait_quest("Q00052_WilliesSpecialBait", 31574, 20573, 7623, 7612, 48, 50);
 }
 
 #[test]
 fn q00053_linnaeus_special_bait_chain() {
-    run_bait_quest("Q00053_LinnaeusSpecialBait", 31577, 20670, 7624, 7613, 60);
+    run_bait_quest("Q00053_LinnaeusSpecialBait", 31577, 20670, 7624, 7613, 60, 50);
 }
 
 /// `getRandomPartyMember(player, 1)`: the killer has no quest, the party

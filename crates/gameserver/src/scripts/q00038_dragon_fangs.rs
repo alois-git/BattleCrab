@@ -185,15 +185,12 @@ impl QuestScript for Q00038DragonFangs {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
-            return;
-        }
-
         let npc_id = ctx.npc_id;
         let Some(&(_, droplist)) = DROPLIST.iter().find(|(id, _)| *id == npc_id) else {
             return;
         };
-        if ctx.is_cond(droplist[0]) {
+        if let Some(member) = ctx.random_party_member_where(|ctx| ctx.is_cond(droplist[0])) {
+            ctx.retarget(member);
             let item_id = droplist[1];
             let amount = i64::from(droplist[2]);
             let chance = droplist[3];

@@ -809,7 +809,7 @@ fn taming_a_beast_may_give_the_jewel_of_bring_up_with_love() {
         .unwrap();
     let quest = quests.0.entry(QUEST.into()).or_default();
     quest.state = model::quest::state::STARTED;
-    world.force_rolls([5, 4]);
+    world.force_rolls([6, 5]);
     tame(&mut world, 5001);
     assert_eq!(item_count(&world, 5001, JEWEL), 0);
     tame(&mut world, 5001);
