@@ -569,7 +569,6 @@ fn spawn_npc_entity(
         kill_credits: Default::default(),
         crest_clan_id,
         sweep_items: None,
-        seed_id: 0,
         seeder_object_id: 0,
         seeded: false,
         harvest_item: None,

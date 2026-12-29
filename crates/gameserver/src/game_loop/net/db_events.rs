@@ -301,9 +301,6 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 procure.len()
             );
             world.manor = manor;
-            // Set the initial period mode from the wall clock and arm the
-            // first daily mode change (Java `CastleManorManager` init).
-            crate::game_loop::manor::schedule_manor_at_boot(world);
         }
         DbEvent::ClanHallsLoaded { rows } => {
             // Start from the static defs, then overlay persisted ownership.
@@ -529,6 +526,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 crate::game_loop::clans::schedule_clan_dissolve(world, clan_id, due);
             }
             crate::game_loop::siege::resume_interrupted_sieges(world);
+            crate::game_loop::manor::schedule_manor_at_boot(world);
             // Clans are the last boot-load data (static datapack already
             // loaded synchronously at startup); release the login-link task
             // to connect now that the world is fully populated.

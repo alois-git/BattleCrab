@@ -4260,7 +4260,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="2188" level="1" /> <!-- Golden Spice -->
 			<skill id="2189" level="1" /> <!-- Crystal Spice -->
@@ -4374,7 +4374,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4032" level="6" /> <!-- NPC Strike -->
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
@@ -4469,7 +4469,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
@@ -4565,7 +4565,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
@@ -4660,7 +4660,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
 			<skill id="4157" level="6" /> <!-- NPC Blaze - Magic -->
@@ -4756,7 +4756,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4032" level="6" /> <!-- NPC Strike -->
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
@@ -4868,7 +4868,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
@@ -4982,7 +4982,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
@@ -5097,7 +5097,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
 			<skill id="4157" level="6" /> <!-- NPC Blaze - Magic -->
@@ -5211,7 +5211,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4073" level="6" /> <!-- Shock -->
 			<skill id="4074" level="2" /> <!-- NPC Haste -->
@@ -5281,7 +5281,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4232" level="6" /> <!-- NPC AE Strike -->
@@ -5352,7 +5352,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4072" level="6" /> <!-- Shock -->
@@ -5422,7 +5422,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -5493,7 +5493,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4073" level="6" /> <!-- Shock -->
 			<skill id="4074" level="2" /> <!-- NPC Haste -->
@@ -5580,7 +5580,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4232" level="6" /> <!-- NPC AE Strike -->
@@ -5670,7 +5670,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4072" level="6" /> <!-- Shock -->
@@ -5760,7 +5760,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -5838,7 +5838,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
 			<skill id="4408" level="12" /> <!-- HP Increase (4x) -->
@@ -5905,7 +5905,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -5988,7 +5988,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="2188" level="1" /> <!-- Golden Spice -->
 			<skill id="2189" level="1" /> <!-- Crystal Spice -->
@@ -6104,7 +6104,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4032" level="6" /> <!-- NPC Strike -->
 			<skill id="4099" level="2" /> <!-- NPC Berserk -->
@@ -6199,7 +6199,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4099" level="2" /> <!-- NPC Berserk -->
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
@@ -6295,7 +6295,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4099" level="2" /> <!-- NPC Berserk -->
@@ -6390,7 +6390,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4099" level="2" /> <!-- NPC Berserk -->
 			<skill id="4157" level="6" /> <!-- NPC Blaze - Magic -->
@@ -6486,7 +6486,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4032" level="6" /> <!-- NPC Strike -->
 			<skill id="4099" level="2" /> <!-- NPC Berserk -->
@@ -6601,7 +6601,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4099" level="2" /> <!-- NPC Berserk -->
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
@@ -6714,7 +6714,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4099" level="2" /> <!-- NPC Berserk -->
@@ -6829,7 +6829,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4099" level="2" /> <!-- NPC Berserk -->
 			<skill id="4157" level="6" /> <!-- NPC Blaze - Magic -->
@@ -6945,7 +6945,7 @@
 			</speed>
 			<hitTime>470</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4073" level="6" /> <!-- Shock -->
 			<skill id="4074" level="2" /> <!-- NPC Haste -->
@@ -7015,7 +7015,7 @@
 			</speed>
 			<hitTime>470</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4232" level="6" /> <!-- NPC AE Strike -->
@@ -7086,7 +7086,7 @@
 			</speed>
 			<hitTime>470</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4072" level="6" /> <!-- Shock -->
@@ -7156,7 +7156,7 @@
 			</speed>
 			<hitTime>470</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -7227,7 +7227,7 @@
 			</speed>
 			<hitTime>470</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4073" level="6" /> <!-- Shock -->
 			<skill id="4074" level="2" /> <!-- NPC Haste -->
@@ -7311,7 +7311,7 @@
 			</speed>
 			<hitTime>470</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4232" level="6" /> <!-- NPC AE Strike -->
@@ -7401,7 +7401,7 @@
 			</speed>
 			<hitTime>470</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4072" level="6" /> <!-- Shock -->
@@ -7489,7 +7489,7 @@
 			</speed>
 			<hitTime>470</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -7569,7 +7569,7 @@
 			</speed>
 			<hitTime>460</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
 			<skill id="4408" level="12" /> <!-- HP Increase (4x) -->
@@ -7636,7 +7636,7 @@
 			</speed>
 			<hitTime>460</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -7719,7 +7719,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="2188" level="1" /> <!-- Golden Spice -->
 			<skill id="2189" level="1" /> <!-- Crystal Spice -->
@@ -7828,7 +7828,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4032" level="6" /> <!-- NPC Strike -->
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
@@ -7923,7 +7923,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
@@ -8019,7 +8019,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
@@ -8114,7 +8114,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
 			<skill id="4157" level="6" /> <!-- NPC Blaze - Magic -->
@@ -8210,7 +8210,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4032" level="6" /> <!-- NPC Strike -->
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
@@ -8319,7 +8319,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
@@ -8428,7 +8428,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
@@ -8543,7 +8543,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4092" level="1" /> <!-- NPC Puma Spirit Totem -->
 			<skill id="4157" level="6" /> <!-- NPC Blaze - Magic -->
@@ -8660,7 +8660,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4073" level="6" /> <!-- Shock -->
 			<skill id="4074" level="2" /> <!-- NPC Haste -->
@@ -8730,7 +8730,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4232" level="6" /> <!-- NPC AE Strike -->

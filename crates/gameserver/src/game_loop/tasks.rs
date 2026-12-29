@@ -431,9 +431,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::ManorModeChange => {
                 manor::advance_manor_mode(world);
             }
-            ScheduledTask::ManorAutosave => {
-                manor::handle_autosave(world);
-            }
             ScheduledTask::InventoryEnable { object_id } => {
                 // Java's task sets the flag false unconditionally, so a second
                 // window opened inside the window is unblocked by the *first*

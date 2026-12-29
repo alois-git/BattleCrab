@@ -308,80 +308,50 @@ fn feed_mount(world: &mut World, _client_id: u32, object_id: i32, item_object_id
 /// `QueuedAction::UseItem` and replayed when the cast ends — the port's
 /// equivalent of Java's `_queuedSkill` (an immediate-effect item, a potion,
 /// never raced: its branch bypasses `Casting` entirely).
-/// Port of `handlers/itemhandlers/Seed.useItem` — sow a manor seed on the
-/// player's targeted monster: validate the target, flag the mob with the seed
-/// (`Attackable.setSeeded(seed, player)`), then cast the item's Sow skill (which
-/// runs [`skills::effects`]'s `Sow`). The item is consumed by
-/// the skill cast, as with any `<skills>` item.
-///
-/// The sow-location gate (`seed.getCastleId() == target.getTaxCastle()`) is
-/// honored, `THIS_SEED_MAY_NOT_BE_SOWN_HERE` included.
+/// Sows a seed on the targeted monster. The seed belongs to the cast, so two
+/// players can sow the same monster at the same time.
 fn use_seed_item(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
-    use crate::model::npc::Npc;
-    use crate::network::server_packets::sm_ids;
-
     if !world.cfg.general.allow_manor {
         return;
     }
-    let item_id = inventory::item_id_of(world, object_id, item_object_id);
-    let Some(item_id) = item_id else {
+    let Some(item_id) = inventory::item_id_of(world, object_id, item_object_id) else {
         return;
     };
-    let send = |world: &World, sm: i16| {
-        helpers::send_to_client(
-            world,
-            client_id,
-            server_packets::system_message_with(sm, &[]),
-        );
-    };
+    match sowable_target(world, object_id, item_id) {
+        Ok(monster) => cast_item_skills_on(world, client_id, object_id, item_object_id, monster),
+        Err(message_id) => {
+            helpers::send_sm_and_action_failed(world, client_id, message_id, &[]);
+        }
+    }
+}
 
-    // The seeded target is the player's current target.
-    let Some(target_oid) = crate::game_loop::combat::target::current(world, object_id)
-        .filter(|oid| crate::game_loop::combat::is_npc_oid(*oid))
-    else {
-        send(world, sm_ids::INVALID_TARGET);
-        return;
-    };
-    // Must be a live, `canBeSown` monster that isn't already seeded.
-    let can_be_sown = npc::npc_template(world, target_oid).is_some_and(|t| t.can_be_sown);
-    let dead = world
-        .objects
-        .get_component::<crate::model::components::stats::Vitals>(&target_oid)
-        .map(|v| v.dead)
-        .unwrap_or(true);
-    let already_seeded = world
-        .objects
-        .get_component::<Npc>(&target_oid)
-        .map(|n| n.seeded)
-        .unwrap_or(false);
-    if !can_be_sown || dead {
-        // Java: THE_TARGET_IS_UNAVAILABLE_FOR_SEEDING / INVALID_TARGET.
-        send(world, sm_ids::INVALID_TARGET);
-        return;
-    }
-    if already_seeded {
-        helpers::send_action_failed(world, client_id);
-        return;
-    }
-    // The seed must be in the catalogue (Java `getSeed(itemId)`)…
-    let Some(seed_castle) = world.data.manor.seed_by_id(item_id).map(|s| s.castle_id) else {
-        return;
-    };
-    // …and it may only be sown inside its own castle's territory (Java
-    // `(taxCastle == null) || (seed.getCastleId() != taxCastle.getResidenceId())`).
-    if crate::game_loop::siege::treasury::npc_tax_castle(world, target_oid) != Some(seed_castle) {
-        send(world, sm_ids::THIS_SEED_MAY_NOT_BE_SOWN_HERE);
-        return;
-    }
+/// The targeted monster, or the message that says why this seed cannot be sown on it.
+fn sowable_target(world: &World, object_id: i32, seed_id: i32) -> Result<i32, i16> {
+    use crate::model::npc::Npc;
+    use crate::network::server_packets::sm_ids;
 
-    // Flag the mob (Java `setSeeded(seed, player)` — sets seed + seeder, not the
-    // seeded state; the Sow effect sets that on success).
-    if let Some(npc) = world.objects.get_component_mut::<Npc>(&target_oid) {
-        npc.seed_id = item_id;
-        npc.seeder_object_id = object_id;
+    let target = crate::game_loop::combat::target::current(world, object_id)
+        .filter(|&oid| npc::npc_template(world, oid).is_some_and(|t| t.can_be_sown))
+        .ok_or(sm_ids::THE_TARGET_IS_UNAVAILABLE_FOR_SEEDING)?;
+    let seeds_castle_id = world.data.manor.seed_by_id(seed_id).map(|s| s.castle_id);
+    match crate::game_loop::siege::treasury::npc_tax_castle(world, target) {
+        None => return Err(sm_ids::THE_TARGET_IS_UNAVAILABLE_FOR_SEEDING),
+        castle_id if castle_id != seeds_castle_id => {
+            return Err(sm_ids::THIS_SEED_MAY_NOT_BE_SOWN_HERE);
+        }
+        Some(_) => {}
     }
-    // Cast the item's Sow skill (consumes the seed, applies the `Sow` effect).
-    use_item_skills(world, client_id, object_id, item_object_id);
+    if helpers::is_dead(world, target) {
+        return Err(sm_ids::INVALID_TARGET);
+    }
+    let is_seeded = world
+        .objects
+        .get_component::<Npc>(&target)
+        .is_some_and(|n| n.seeded);
+    if is_seeded {
+        return Err(sm_ids::THE_SEED_HAS_BEEN_SOWN);
+    }
+    Ok(target)
 }
 
 /// `handlers/itemhandlers/Harvester`: harvests the targeted corpse. The
@@ -576,7 +546,7 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
                 object_id,
                 &skill,
                 target_oid,
-                CastOrigin::Item,
+                CastOrigin::Item { item_object_id },
             );
         }
         used = true;
@@ -595,8 +565,10 @@ fn handler_takes_item(
     immediate_effect: bool,
 ) -> bool {
     use crate::data::item_data::kinds::ActionType;
-    matches!(default_action, ActionType::Capsule | ActionType::SkillReduce)
-        && !skill_uses_up_an_item
+    matches!(
+        default_action,
+        ActionType::Capsule | ActionType::SkillReduce
+    ) && !skill_uses_up_an_item
         && immediate_effect
 }
 

@@ -579,10 +579,6 @@ pub enum ScheduledTask {
     /// advances APPROVED → MAINTENANCE → MODIFIABLE → APPROVED on the wall
     /// clock, rolls the production/procure period, and re-arms the next change.
     ManorModeChange,
-    /// `CastleManorManager`'s autosave (`ThreadPool.scheduleAtFixedRate(this::
-    /// storeMe, rate, rate)`), armed only when `AltManorSaveAllActions` is off
-    /// — with it on, every action writes and the timer is never scheduled.
-    ManorAutosave,
     /// `InventoryEnableTask` — 1500 ms after a shop/warehouse/wear window
     /// opened, inventory refreshes are answered again.
     InventoryEnable {

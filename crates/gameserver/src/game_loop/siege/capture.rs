@@ -154,6 +154,7 @@ pub(crate) fn leave_castle_without_owner(world: &mut World, castle_id: i32) {
         replace_battlefield_npcs(world, castle_id);
     }
     super::treasury::reset_finances(world, castle_id);
+    crate::game_loop::manor::clear_plans(world, castle_id);
 }
 
 /// A dissolved clan leaves its castle and every siege.

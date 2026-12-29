@@ -64,11 +64,7 @@ impl CropProcure {
     }
 }
 
-/// Java `enums/ManorMode` — the manor's period phase. Ordinals match Java (the
-/// mode is driven by a wall-clock schedule at boot; the scheduler + period
-/// rollover are not ported yet, so the mode stays at its default). `APPROVED`
-/// is the Java field default (`_mode = ManorMode.APPROVED`): the settled state
-/// where the manor sells/buys but the setup is locked.
+/// What part of the manor's day it is (see [`crate::game_loop::manor`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ManorMode {
     Disabled,
@@ -76,6 +72,24 @@ pub enum ManorMode {
     Maintenance,
     #[default]
     Approved,
+}
+
+impl ManorMode {
+    /// The name under which the mode is saved.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Disabled => "Disabled",
+            Self::Modifiable => "Modifiable",
+            Self::Maintenance => "Maintenance",
+            Self::Approved => "Approved",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Modifiable, Self::Maintenance, Self::Approved]
+            .into_iter()
+            .find(|mode| mode.name() == name)
+    }
 }
 
 /// Per-castle manor production/procure lists for the current and next period

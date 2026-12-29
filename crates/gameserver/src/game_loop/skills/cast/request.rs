@@ -251,7 +251,9 @@ fn cast_or_walk_into_range(
 
     let (ctrl, shift) = match source {
         CastSource::KnownSkill { ctrl, shift } => (ctrl, shift),
-        CastSource::Item { .. } => (false, false),
+        // A player cannot force the use of an item, and a seed is a harmless skill
+        // on a monster.
+        CastSource::Item { .. } => (true, false),
     };
 
     // `Player.useMagic`'s `isOutOfControl()` term. No Interlude skill sets
@@ -316,8 +318,7 @@ fn cast_or_walk_into_range(
             helpers::send_action_failed(world, client_id);
             return;
         }
-        let feigns_death =
-            skill.effect_flags() & crate::model::skill::effect_flag::FAKE_DEATH != 0;
+        let feigns_death = skill.effect_flags() & crate::model::skill::effect_flag::FAKE_DEATH != 0;
         if feigns_death && crate::game_loop::skills::effects::has_just_stood_up(world, object_id) {
             helpers::send_action_failed(world, client_id);
             return;
@@ -670,7 +671,7 @@ fn cast_or_walk_into_range(
     }
 
     let origin = match source {
-        CastSource::Item { .. } => CastOrigin::Item,
+        CastSource::Item { item_object_id } => CastOrigin::Item { item_object_id },
         CastSource::KnownSkill { ctrl: true, .. } => CastOrigin::ForcedSkill,
         CastSource::KnownSkill { ctrl: false, .. } => CastOrigin::Skill,
     };

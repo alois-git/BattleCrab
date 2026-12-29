@@ -12,14 +12,8 @@
 //! plus the `RequestSetSeed`/`RequestSetCrop` write path back into the
 //! next-period state ([`handle_request_set_seed`]/[`handle_request_set_crop`]).
 //!
-//! The setup path is gated to the manor's **modifiable** period. The wall-clock
-//! period scheduler ([`schedule_manor_at_boot`] + [`advance_manor_mode`]) drives
-//! the mode through APPROVED → MAINTENANCE → MODIFIABLE → APPROVED on the daily
-//! `AltManor*` cutover times, runs the production rollover **and its economic
-//! settlement** (crops sold are paid into the owner clan's warehouse, unspent
-//! crop reservations return to the castle treasury, the next period is gated on
-//! and charged to that treasury, and the state is written back with
-//! `storeMe`).
+//! What happens at which time of the day is in [`schedule`], and what the castle
+//! pays and gets for it in [`settlement`].
 //!
 //! The player-facing Manor Manager trader is [`handle_request_buy_seed`]
 //! (`RequestBuySeed`, buy seeds from a castle's current production) and
@@ -34,7 +28,7 @@ use crate::game_loop::time::{MILLIS_PER_DAY, MILLIS_PER_HOUR, MILLIS_PER_MINUTE}
 #[cfg(test)]
 use crate::model::manor::ManorMode;
 #[cfg(test)]
-use schedule::{ModeTimes, boot_mode, next_mode_change_millis};
+use schedule::{ModeTimes, mode_at, next_mode_change_millis};
 
 use tracing::warn;
 
@@ -352,7 +346,7 @@ pub(crate) use packets::{
     handle_request_set_seed,
 };
 
-pub(crate) use persist::{arm_autosave, handle_autosave, save_all_on_shutdown};
+pub(crate) use persist::clear_plans;
 
 pub(crate) use schedule::{advance_manor_mode, next_mode_change_at, schedule_manor_at_boot};
 
@@ -401,63 +395,55 @@ mod tests {
         assert_eq!(chamberlain_castle_id(30001), None);
     }
 
-    // The dist cutover times: refresh 20:00, maintenance 6 min, approve 04:30.
-    const DIST_TIMES: ModeTimes = ModeTimes {
-        refresh_h: 20,
-        refresh_m: 0,
-        maintenance_m: 6,
-        approve_h: 4,
-        approve_m: 30,
+    const TIMES: ModeTimes = ModeTimes {
+        approved: 6 * 60,
+        maintenance: 20 * 60,
+        modifiable: 20 * 60 + 6,
     };
 
-    fn at(day: i64, hour: i32, min: i32) -> i64 {
-        day * MILLIS_PER_DAY + hour as i64 * MILLIS_PER_HOUR + min as i64 * MILLIS_PER_MINUTE
+    fn at(day: i64, hour: i64, minute: i64) -> i64 {
+        day * MILLIS_PER_DAY + hour * MILLIS_PER_HOUR + minute * MILLIS_PER_MINUTE
     }
 
     #[test]
-    fn boot_mode_matches_java_windows() {
-        let d = 20_000;
-        // Daytime (04:30–20:00) is the settled, approved period.
-        assert_eq!(boot_mode(at(d, 10, 0), DIST_TIMES), ManorMode::Approved);
-        assert_eq!(boot_mode(at(d, 4, 45), DIST_TIMES), ManorMode::Approved);
-        // Overnight (past 20:06, before 04:30) is the editable period.
-        assert_eq!(boot_mode(at(d, 2, 0), DIST_TIMES), ManorMode::Modifiable);
-        assert_eq!(boot_mode(at(d, 4, 15), DIST_TIMES), ManorMode::Modifiable);
-        assert_eq!(boot_mode(at(d, 20, 10), DIST_TIMES), ManorMode::Modifiable);
-        // The 6-minute maintenance window right at refresh time.
-        assert_eq!(boot_mode(at(d, 20, 3), DIST_TIMES), ManorMode::Maintenance);
-        // Java quirk (kept verbatim): late evening with min < 6 guesses APPROVED;
-        // the immediate-fire cascade corrects it.
-        assert_eq!(boot_mode(at(d, 22, 0), DIST_TIMES), ManorMode::Approved);
+    fn the_clock_tells_the_mode() {
+        for (hour, minute, expected) in [
+            (0, 0, ManorMode::Modifiable),
+            (5, 59, ManorMode::Modifiable),
+            (6, 0, ManorMode::Approved),
+            (19, 59, ManorMode::Approved),
+            (20, 0, ManorMode::Maintenance),
+            (20, 5, ManorMode::Maintenance),
+            (20, 6, ManorMode::Modifiable),
+            (21, 3, ManorMode::Modifiable),
+            (23, 0, ManorMode::Modifiable),
+        ] {
+            let mode = mode_at(at(20_000, hour, minute), TIMES);
+            assert_eq!(mode, expected, "{hour}:{minute}");
+        }
     }
 
     #[test]
-    fn next_mode_change_times() {
-        let d = 20_000;
-        // APPROVED → today's refresh (20:00), even when already past (cascade).
-        assert_eq!(
-            next_mode_change_millis(ManorMode::Approved, at(d, 10, 0), DIST_TIMES),
-            at(d, 20, 0)
-        );
-        assert_eq!(
-            next_mode_change_millis(ManorMode::Approved, at(d, 21, 0), DIST_TIMES),
-            at(d, 20, 0),
-            "a past refresh time is returned as-is to fire immediately"
-        );
-        // MAINTENANCE → refresh + maintenance (20:06).
-        assert_eq!(
-            next_mode_change_millis(ManorMode::Maintenance, at(d, 20, 3), DIST_TIMES),
-            at(d, 20, 6)
-        );
-        // MODIFIABLE → next approve time (04:30), +1 day when already past.
-        assert_eq!(
-            next_mode_change_millis(ManorMode::Modifiable, at(d, 2, 0), DIST_TIMES),
-            at(d, 4, 30)
-        );
-        assert_eq!(
-            next_mode_change_millis(ManorMode::Modifiable, at(d, 5, 0), DIST_TIMES),
-            at(d + 1, 4, 30),
-            "a past approve time rolls to tomorrow"
-        );
+    fn a_mode_ends_at_the_next_change() {
+        let day = 20_000;
+        for (mode, now, end) in [
+            (ManorMode::Approved, at(day, 10, 0), at(day, 20, 0)),
+            (ManorMode::Maintenance, at(day, 20, 3), at(day, 20, 6)),
+            (ManorMode::Modifiable, at(day, 2, 0), at(day, 6, 0)),
+            (ManorMode::Modifiable, at(day, 21, 0), at(day + 1, 6, 0)),
+            (ManorMode::Modifiable, at(day, 6, 0), at(day + 1, 6, 0)),
+        ] {
+            assert_eq!(next_mode_change_millis(mode, now, TIMES), end);
+        }
+    }
+
+    /// Two hours east of Greenwich, 20:00 is 18:00 UTC.
+    #[test]
+    fn the_manor_follows_the_clock_of_the_server() {
+        crate::game_loop::time::set_test_zone_offset(2 * MILLIS_PER_HOUR);
+        let day = 20_000;
+        assert_eq!(mode_at(at(day, 18, 0), TIMES), ManorMode::Maintenance);
+        let end = next_mode_change_millis(ManorMode::Approved, at(day, 10, 0), TIMES);
+        assert_eq!(end, at(day, 18, 0));
     }
 }

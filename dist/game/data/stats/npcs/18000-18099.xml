@@ -107,7 +107,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4002" level="6" /> <!-- NPC HP Drain -->
 			<skill id="4035" level="6" /> <!-- Poison -->
@@ -160,7 +160,7 @@
 			</speed>
 			<hitTime>370</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4416" level="4" /> <!-- Animals -->
 		</skillList>
@@ -254,7 +254,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4002" level="6" /> <!-- NPC HP Drain -->
 			<skill id="4046" level="6" /> <!-- Sleep -->
@@ -297,7 +297,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4002" level="6" /> <!-- NPC HP Drain -->
 			<skill id="4047" level="6" /> <!-- Hold -->
@@ -337,7 +337,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4047" level="7" /> <!-- Hold -->
 			<skill id="4071" level="5" /> <!-- Resist Bow Weapons -->

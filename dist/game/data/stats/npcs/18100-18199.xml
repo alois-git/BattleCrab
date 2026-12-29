@@ -909,7 +909,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -961,7 +961,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1012,7 +1012,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1063,7 +1063,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1115,7 +1115,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1166,7 +1166,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1217,7 +1217,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1269,7 +1269,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1320,7 +1320,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1371,7 +1371,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1423,7 +1423,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1474,7 +1474,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1521,7 +1521,7 @@
 			</speed>
 			<hitTime>590</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4071" level="5" /> <!-- Resist Bow Weapons -->
 			<skill id="4285" level="5" /> <!-- Resist Sleep Attacks -->
@@ -1565,7 +1565,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4408" level="14" /> <!-- HP Increase (6x) -->
 			<skill id="4412" level="17" /> <!-- Very Strong P. Def. -->
@@ -1604,7 +1604,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4285" level="5" /> <!-- Resist Sleep Attacks -->
 			<skill id="4408" level="14" /> <!-- HP Increase (6x) -->
@@ -1644,7 +1644,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4032" level="9" /> <!-- NPC Strike -->
 			<skill id="4408" level="14" /> <!-- HP Increase (6x) -->
@@ -1685,7 +1685,7 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4091" level="1" /> <!-- NPC Ogre Spirit Totem -->
 			<skill id="4408" level="14" /> <!-- HP Increase (6x) -->
@@ -1726,7 +1726,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4160" level="9" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4285" level="5" /> <!-- Resist Sleep Attacks -->
@@ -1768,7 +1768,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4160" level="9" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4408" level="14" /> <!-- HP Increase (6x) -->
@@ -1811,7 +1811,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4160" level="9" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4408" level="14" /> <!-- HP Increase (6x) -->
@@ -1853,7 +1853,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4033" level="9" /> <!-- NPC Burn -->
 			<skill id="4160" level="9" /> <!-- NPC Aura Burn - Magic -->
@@ -1896,7 +1896,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4285" level="5" /> <!-- Resist Sleep Attacks -->
 			<skill id="4287" level="5" /> <!-- Resist Hold Attacks -->
@@ -1941,7 +1941,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4285" level="5" /> <!-- Resist Sleep Attacks -->
 			<skill id="4287" level="5" /> <!-- Resist Hold Attacks -->
@@ -1986,7 +1986,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4285" level="5" /> <!-- Resist Sleep Attacks -->
 			<skill id="4287" level="5" /> <!-- Resist Hold Attacks -->
@@ -2031,7 +2031,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4285" level="5" /> <!-- Resist Sleep Attacks -->
 			<skill id="4287" level="5" /> <!-- Resist Hold Attacks -->
@@ -2075,7 +2075,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4031" level="3" /> <!-- NPC Clan Aegis -->
 			<skill id="4155" level="9" /> <!-- NPC Twister - Magic -->
@@ -2117,7 +2117,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4032" level="9" /> <!-- NPC Strike -->
 			<skill id="4285" level="5" /> <!-- Resist Sleep Attacks -->
@@ -2158,7 +2158,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4155" level="9" /> <!-- NPC Twister - Magic -->
 			<skill id="4160" level="9" /> <!-- NPC Aura Burn - Magic -->
@@ -2199,7 +2199,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4074" level="2" /> <!-- NPC Haste -->
 			<skill id="4285" level="5" /> <!-- Resist Sleep Attacks -->
@@ -2239,7 +2239,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4408" level="12" /> <!-- HP Increase (4x) -->
 			<skill id="4416" level="12" /> <!-- Bugs -->
@@ -2278,7 +2278,7 @@
 				<run ground="100" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="14" /> <!-- Humans -->
 			<skill id="4697" level="9" /> <!-- NPC Monster Hate -->
@@ -2312,7 +2312,7 @@
 				<run ground="100" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="14" /> <!-- Humans -->
 			<skill id="4697" level="9" /> <!-- NPC Monster Hate -->
@@ -2346,7 +2346,7 @@
 				<run ground="100" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="14" /> <!-- Humans -->
 			<skill id="4697" level="9" /> <!-- NPC Monster Hate -->
@@ -2380,7 +2380,7 @@
 				<run ground="100" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="14" /> <!-- Humans -->
 			<skill id="4697" level="9" /> <!-- NPC Monster Hate -->
@@ -2414,7 +2414,7 @@
 				<run ground="100" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="14" /> <!-- Humans -->
 			<skill id="4697" level="9" /> <!-- NPC Monster Hate -->
@@ -2448,7 +2448,7 @@
 				<run ground="100" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="14" /> <!-- Humans -->
 			<skill id="4697" level="9" /> <!-- NPC Monster Hate -->
@@ -2482,7 +2482,7 @@
 				<run ground="100" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="14" /> <!-- Humans -->
 			<skill id="4697" level="9" /> <!-- NPC Monster Hate -->
@@ -2516,7 +2516,7 @@
 				<run ground="100" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="14" /> <!-- Humans -->
 			<skill id="4697" level="9" /> <!-- NPC Monster Hate -->
@@ -2553,7 +2553,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -2598,7 +2598,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -2643,7 +2643,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -2688,7 +2688,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -2733,7 +2733,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -2778,7 +2778,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -2823,7 +2823,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -2868,7 +2868,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
 			<skill id="4318" level="1" /> <!-- Ultimate Buff -->
@@ -2915,7 +2915,7 @@
 			</speed>
 			<hitTime>710</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -2957,7 +2957,7 @@
 			</speed>
 			<hitTime>710</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3001,7 +3001,7 @@
 			</speed>
 			<hitTime>710</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3045,7 +3045,7 @@
 			</speed>
 			<hitTime>710</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4091" level="1" /> <!-- NPC Ogre Spirit Totem -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -3087,7 +3087,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3131,7 +3131,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3174,7 +3174,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3708,7 +3708,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4073" level="9" /> <!-- Shock -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3758,7 +3758,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4073" level="9" /> <!-- Shock -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3806,7 +3806,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4033" level="9" /> <!-- NPC Burn -->
 			<skill id="4036" level="9" /> <!-- Poison -->
@@ -3853,7 +3853,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4033" level="9" /> <!-- NPC Burn -->
 			<skill id="4071" level="5" /> <!-- Resist Bow Weapons -->
@@ -3899,7 +3899,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3941,7 +3941,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3983,7 +3983,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4032" level="9" /> <!-- NPC Strike -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -4027,7 +4027,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4091" level="1" /> <!-- NPC Ogre Spirit Totem -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -4071,7 +4071,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4160" level="9" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -4115,7 +4115,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4160" level="9" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -4161,7 +4161,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4160" level="9" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -4206,7 +4206,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4033" level="9" /> <!-- NPC Burn -->
 			<skill id="4160" level="9" /> <!-- NPC Aura Burn - Magic -->
@@ -4248,7 +4248,7 @@
 			</speed>
 			<hitTime>350</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4408" level="14" /> <!-- HP Increase (6x) -->
 			<skill id="4416" level="12" /> <!-- Bugs -->

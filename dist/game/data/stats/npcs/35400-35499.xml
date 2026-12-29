@@ -301,6 +301,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4071" level="3" /> <!-- Resist Bow Weapons -->
@@ -334,6 +335,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4071" level="3" /> <!-- Resist Bow Weapons -->
@@ -367,6 +369,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4071" level="3" /> <!-- Resist Bow Weapons -->
@@ -405,7 +408,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4034" level="6" /> <!-- Decrease Speed -->
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
@@ -448,7 +451,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4071" level="3" /> <!-- Resist Bow Weapons -->
@@ -493,7 +496,7 @@
 			</speed>
 			<hitTime>800</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4071" level="3" /> <!-- Resist Bow Weapons -->
@@ -538,7 +541,7 @@
 			</speed>
 			<hitTime>210</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4071" level="3" /> <!-- Resist Bow Weapons -->
@@ -583,7 +586,7 @@
 			</speed>
 			<hitTime>170</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4030" level="3" /> <!-- NPC Clan Might -->
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
@@ -627,7 +630,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4071" level="3" /> <!-- Resist Bow Weapons -->
@@ -995,7 +998,7 @@
 			</speed>
 			<hitTime>650</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4416" level="6" /> <!-- Humanoids -->
 		</skillList>
@@ -1021,7 +1024,7 @@
 			</speed>
 			<hitTime>650</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4416" level="6" /> <!-- Humanoids -->
 		</skillList>
@@ -1047,7 +1050,7 @@
 			</speed>
 			<hitTime>260</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4416" level="6" /> <!-- Humanoids -->
 		</skillList>
@@ -1073,7 +1076,7 @@
 			</speed>
 			<hitTime>260</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4416" level="6" /> <!-- Humanoids -->
 		</skillList>
@@ -1099,7 +1102,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4416" level="6" /> <!-- Humanoids -->
 		</skillList>

@@ -1142,7 +1142,7 @@
 			</speed>
 			<hitTime>600</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" canMove="false" />
+		<status undying="false" canMove="false" />
 		<skillList>
 			<skill id="4416" level="2" /> <!-- Magic Creatures -->
 			<skill id="4408" level="16" /> <!-- HP Increase (8x) -->
@@ -1178,7 +1178,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="1" /> <!-- Undead -->
 			<skill id="4408" level="13" /> <!-- HP Increase (5x) -->
@@ -1224,7 +1224,7 @@
 			</speed>
 			<hitTime>740</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="9" /> <!-- Demons -->
 			<skill id="4408" level="12" /> <!-- HP Increase (4x) -->
@@ -1268,7 +1268,7 @@
 			</speed>
 			<hitTime>710</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="1" /> <!-- Undead -->
 			<skill id="4408" level="12" /> <!-- HP Increase (4x) -->
@@ -1314,7 +1314,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="1" /> <!-- Undead -->
 			<skill id="4408" level="12" /> <!-- HP Increase (4x) -->
@@ -1358,7 +1358,7 @@
 			</speed>
 			<hitTime>430</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="1" /> <!-- Undead -->
 			<skill id="4408" level="12" /> <!-- HP Increase (4x) -->
@@ -1396,7 +1396,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" canMove="false" />
+		<status undying="false" canMove="false" />
 		<skillList>
 			<skill id="4416" level="9" /> <!-- Demons -->
 			<skill id="4408" level="13" /> <!-- HP Increase (5x) -->
@@ -1732,7 +1732,7 @@
 			</speed>
 			<hitTime>370</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4416" level="13" /> <!-- Fairies -->
 		</skillList>

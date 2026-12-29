@@ -1374,6 +1374,15 @@ crash loses 10 seconds at most. The row is removed when the siege ends.
 
 ## Clan-hall sieges
 
+## Castle manor
+
+The rules are those of aCis, with these differences:
+- The state of the manor and the time of its last change are saved, as on C4. A step that
+  was missed while the server was down is made up at the next boot, and only once.
+- The plans are saved with each change of the lord and with each sale.
+- The areas of the castles are those of C4.
+- The adena reserved for crops that nobody sold comes back untaxed (aCis taxes it).
+
 The conquerable halls (`game_loop/hall_siege/`): Devastated Castle,
 Fortress of Resistance and Fortress of the Dead are won on a boss; Bandit
 Stronghold and Wild Beast Reserve in a flag war (`hall_siege/flag_war.rs`);
@@ -1589,7 +1598,6 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
 - Ground items carry no augmentation: an augmented item dropped (or scattered
   on a PK death) while `AltAllowAugmentTrade` is on loses its augment.
   Freight rows written for an offline recipient carry none either.
-- `RequestProcureCropList`'s weight and slot checks.
 - Classic NPC scripts whose html folder does not exist in CT_0 (their NPCs are
   silent): OlyBuffer,
   ClanHallAuctioneer, ClanHallDoorManager, ClanHallManager, the Mammons,

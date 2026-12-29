@@ -24,7 +24,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -88,7 +88,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -152,7 +152,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -223,7 +223,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -301,7 +301,7 @@
 			</speed>
 			<hitTime>670</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -378,7 +378,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4067" level="5" /> <!-- NPC Mortal Blow -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -464,7 +464,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -542,7 +542,7 @@
 			</speed>
 			<hitTime>800</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -622,7 +622,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -702,7 +702,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4157" level="5" /> <!-- NPC Blaze - Magic -->
 			<skill id="4160" level="5" /> <!-- NPC Aura Burn - Magic -->
@@ -790,7 +790,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4046" level="5" /> <!-- Sleep -->
 			<skill id="4065" level="5" /> <!-- NPC Heal -->
@@ -872,7 +872,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4160" level="5" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4257" level="5" /> <!-- NPC Hydroblast - Magic -->
@@ -963,7 +963,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1041,7 +1041,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -1118,7 +1118,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1195,7 +1195,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4117" level="5" /> <!-- Paralysis -->
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
@@ -1271,7 +1271,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4095" level="1" /> <!-- Damage Shield -->
 			<skill id="4119" level="3" /> <!-- Decrease Accuracy -->
@@ -1342,7 +1342,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="2" /> <!-- Magic Creatures -->
 		</skillList>
@@ -1417,7 +1417,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4032" level="5" /> <!-- NPC Strike -->
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
@@ -1494,7 +1494,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1580,7 +1580,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1662,7 +1662,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1743,7 +1743,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -1820,7 +1820,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1889,7 +1889,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -1958,7 +1958,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -2050,7 +2050,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -2131,7 +2131,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -2209,7 +2209,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4067" level="6" /> <!-- NPC Mortal Blow -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -2291,7 +2291,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -2366,7 +2366,7 @@
 			</speed>
 			<hitTime>800</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -2446,7 +2446,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -2530,7 +2530,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4157" level="6" /> <!-- NPC Blaze - Magic -->
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
@@ -2612,7 +2612,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4046" level="6" /> <!-- Sleep -->
 			<skill id="4065" level="6" /> <!-- NPC Heal -->
@@ -2693,7 +2693,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4160" level="6" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4257" level="6" /> <!-- NPC Hydroblast - Magic -->
@@ -2777,7 +2777,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -2850,7 +2850,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -2925,7 +2925,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3003,7 +3003,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4117" level="6" /> <!-- Paralysis -->
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
@@ -3082,7 +3082,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4095" level="1" /> <!-- Damage Shield -->
 			<skill id="4119" level="3" /> <!-- Decrease Accuracy -->
@@ -3156,7 +3156,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="2" /> <!-- Magic Creatures -->
 		</skillList>
@@ -3228,7 +3228,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4032" level="6" /> <!-- NPC Strike -->
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
@@ -3306,7 +3306,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3381,7 +3381,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3463,7 +3463,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3547,7 +3547,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -3621,7 +3621,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3690,7 +3690,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3759,7 +3759,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3838,7 +3838,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3921,7 +3921,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="1" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -3998,7 +3998,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4067" level="7" /> <!-- NPC Mortal Blow -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -4073,7 +4073,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -4148,7 +4148,7 @@
 			</speed>
 			<hitTime>800</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -4232,7 +4232,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -4308,7 +4308,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4157" level="7" /> <!-- NPC Blaze - Magic -->
 			<skill id="4160" level="7" /> <!-- NPC Aura Burn - Magic -->
@@ -4390,7 +4390,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4046" level="7" /> <!-- Sleep -->
 			<skill id="4065" level="7" /> <!-- NPC Heal -->
@@ -4466,7 +4466,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4160" level="8" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4257" level="8" /> <!-- NPC Hydroblast - Magic -->
@@ -4546,7 +4546,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -4621,7 +4621,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -4702,7 +4702,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -4780,7 +4780,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4117" level="7" /> <!-- Paralysis -->
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
@@ -4854,7 +4854,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4095" level="1" /> <!-- Damage Shield -->
 			<skill id="4119" level="3" /> <!-- Decrease Accuracy -->
@@ -4923,7 +4923,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="2" /> <!-- Magic Creatures -->
 		</skillList>
@@ -4998,7 +4998,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4032" level="8" /> <!-- NPC Strike -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -5071,7 +5071,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -5144,7 +5144,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -5222,7 +5222,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -5299,7 +5299,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -5373,7 +5373,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -5441,7 +5441,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -5509,7 +5509,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -5582,7 +5582,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -5662,7 +5662,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -5728,7 +5728,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4067" level="9" /> <!-- NPC Mortal Blow -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -5796,7 +5796,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -5871,7 +5871,7 @@
 			</speed>
 			<hitTime>800</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -5947,7 +5947,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -6021,7 +6021,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4157" level="9" /> <!-- NPC Blaze - Magic -->
 			<skill id="4160" level="9" /> <!-- NPC Aura Burn - Magic -->
@@ -6096,7 +6096,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4046" level="9" /> <!-- Sleep -->
 			<skill id="4065" level="9" /> <!-- NPC Heal -->
@@ -6169,7 +6169,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4160" level="1" /> <!-- NPC Aura Burn - Magic -->
 			<skill id="4257" level="1" /> <!-- NPC Hydroblast - Magic -->
@@ -6246,7 +6246,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -6320,7 +6320,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -6395,7 +6395,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -6468,7 +6468,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4117" level="9" /> <!-- Paralysis -->
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
@@ -6543,7 +6543,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4095" level="1" /> <!-- Damage Shield -->
 			<skill id="4119" level="3" /> <!-- Decrease Accuracy -->
@@ -6618,7 +6618,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4416" level="2" /> <!-- Magic Creatures -->
 		</skillList>
@@ -6687,7 +6687,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4032" level="1" /> <!-- NPC Strike -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -6762,7 +6762,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -6838,7 +6838,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -6918,7 +6918,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -7000,7 +7000,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
@@ -7078,7 +7078,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -7144,7 +7144,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -7210,7 +7210,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -7285,7 +7285,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
@@ -7354,7 +7354,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4275" level="2" /> <!-- Sacred Attack Weak Point -->
 			<skill id="4278" level="1" /> <!-- Dark Attack -->
