@@ -14,12 +14,11 @@
 //! - Fee consumption sends `InventoryUpdate` but not Java's
 //!   `destroyItemByItemId` "disappeared" system message — none of the ported
 //!   consume paths (quest takes, buy) send those yet.
-//! - The Mon/Tue window is evaluated in **UTC**, like the port's other
-//!   wall-clock work (`daily_tasks`), where Java uses server-local time.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::clans::clan_of_or_zero;
 use crate::game_loop::helpers::{is_dead, send_message, send_npc_html, send_to_client};
+use crate::game_loop::time::{MILLIS_PER_HOUR, local_weekday, wall_clock};
 use tracing::warn;
 
 use crate::data::item_data::ADENA_ID;
@@ -131,8 +130,7 @@ fn should_pay_fee(
 }
 
 /// `TeleportHolder.calculateFee`: free below the level cap (unless a subclass is
-/// active), and **half price from 20:00 on Monday and Tuesday** — Java's
-/// `Calendar` branch, evaluated in UTC here.
+/// active), and **half price from 20:00 on Monday and Tuesday**.
 fn calculate_fee(
     world: &World,
     level: i32,
@@ -166,14 +164,14 @@ pub(crate) fn calculate_fee_at(
     loc.fee_count
 }
 
-/// Java's `(hour >= 20) && (dayOfWeek >= MONDAY && dayOfWeek <= TUESDAY)` —
-/// the 20:00–24:00 Monday/Tuesday discount. Epoch day 0 (1970-01-01) was a
-/// Thursday, so `((days + 4) % 7)` is 0 = Sunday … 1 = Monday, 2 = Tuesday.
+/// Teleports cost half on Mondays and Tuesdays from 20:00 to midnight.
 pub(crate) fn is_half_price_window(now_millis: i64) -> bool {
-    let days = now_millis.div_euclid(86_400_000);
-    let weekday = (days + 4).rem_euclid(7);
-    let hour = now_millis.div_euclid(3_600_000).rem_euclid(24);
-    hour >= 20 && (weekday == 1 || weekday == 2)
+    const MONDAY: i64 = 1;
+    const TUESDAY: i64 = 2;
+    let hour = wall_clock(now_millis)
+        .div_euclid(MILLIS_PER_HOUR)
+        .rem_euclid(24);
+    hour >= 20 && matches!(local_weekday(now_millis), MONDAY | TUESDAY)
 }
 
 /// Java `Player.isSubClassActive()` — the character is playing a subclass, not

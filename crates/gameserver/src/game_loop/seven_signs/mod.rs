@@ -2,13 +2,10 @@
 //! two-week cycle of a competition week and a seal validation week, each
 //! ending Monday at 18:00 with a 15-minute period in between. The state lives
 //! in [`crate::model::seven_signs`].
-//!
-//! Times are UTC, like the rest of the port's schedules; Java uses the server's
-//! local time.
 
 pub(crate) mod castles;
-pub(crate) mod festival;
 pub(crate) mod dungeons;
+pub(crate) mod festival;
 pub(crate) mod npc_pages;
 pub(crate) mod priests;
 pub(crate) mod rift;
@@ -16,6 +13,7 @@ pub(crate) mod spawns;
 
 use crate::db::DbCommand;
 use crate::game_loop::helpers;
+use crate::game_loop::time::{local_weekday, utc_from_wall_clock, wall_clock};
 use crate::model::Player;
 use crate::model::components::skills::SealOfStrifeSkill;
 use crate::model::seven_signs::{Cabal, Period, Seal, SevenSignsState, SignsPlayer};
@@ -33,9 +31,8 @@ const MS_PER_DAY: i64 = 24 * MS_PER_HOUR;
 const MS_PER_WEEK: i64 = 7 * MS_PER_DAY;
 /// Each period change falls on a Monday at 18:00.
 const PERIOD_START_HOUR: i64 = 18;
-/// Day of week with 0 = Sunday; the epoch, 1970-01-01, was a Thursday.
+/// Day of week with 0 = Sunday.
 const MONDAY: i64 = 1;
-const EPOCH_DAY_OF_WEEK: i64 = 4;
 /// The length of the two short periods (Java `PERIOD_MINOR_LENGTH`).
 const MINOR_PERIOD_MS: i64 = 15 * MS_PER_MINUTE;
 /// Java `DailyResetManager.onSave`'s 30-minute global save.
@@ -142,15 +139,16 @@ fn next_change_was_missed(state: &SevenSignsState, now_ms: i64) -> bool {
 
 /// The most recent Monday 18:00 at or before `now_ms`.
 fn last_monday_evening_ms(now_ms: i64) -> i64 {
-    let day_start = now_ms - now_ms.rem_euclid(MS_PER_DAY);
-    let days_since_monday = (day_of_week(now_ms) - MONDAY).rem_euclid(7);
+    let wall_ms = wall_clock(now_ms);
+    let day_start = wall_ms - wall_ms.rem_euclid(MS_PER_DAY);
+    let days_since_monday = (local_weekday(now_ms) - MONDAY).rem_euclid(7);
     let monday_evening =
         day_start - days_since_monday * MS_PER_DAY + PERIOD_START_HOUR * MS_PER_HOUR;
-    if monday_evening > now_ms {
+    utc_from_wall_clock(if monday_evening > wall_ms {
         monday_evening - MS_PER_WEEK
     } else {
         monday_evening
-    }
+    })
 }
 
 /// Java `setCalendarForNextPeriodChange` from `from_ms`: 15 minutes on for a
@@ -161,9 +159,10 @@ pub(crate) fn next_period_change_ms(period: Period, from_ms: i64) -> i64 {
     if period.is_minor() {
         return from_ms + MINOR_PERIOD_MS;
     }
-    let ms_of_day = from_ms.rem_euclid(MS_PER_DAY);
-    let day_start = from_ms - ms_of_day;
-    let days_after_monday = day_of_week(from_ms) - MONDAY;
+    let wall_ms = wall_clock(from_ms);
+    let ms_of_day = wall_ms.rem_euclid(MS_PER_DAY);
+    let day_start = wall_ms - ms_of_day;
+    let days_after_monday = local_weekday(from_ms) - MONDAY;
     let mut days = if days_after_monday < 0 {
         -days_after_monday
     } else {
@@ -172,14 +171,12 @@ pub(crate) fn next_period_change_ms(period: Period, from_ms: i64) -> i64 {
     if days == 7 && ms_of_day < PERIOD_START_HOUR * MS_PER_HOUR {
         days = 0;
     }
-    day_start
-        + days * MS_PER_DAY
-        + PERIOD_START_HOUR * MS_PER_HOUR
-        + ms_of_day.rem_euclid(MS_PER_MINUTE)
-}
-
-fn day_of_week(ms: i64) -> i64 {
-    (ms.div_euclid(MS_PER_DAY) + EPOCH_DAY_OF_WEEK).rem_euclid(7)
+    utc_from_wall_clock(
+        day_start
+            + days * MS_PER_DAY
+            + PERIOD_START_HOUR * MS_PER_HOUR
+            + ms_of_day.rem_euclid(MS_PER_MINUTE),
+    )
 }
 
 fn schedule_period_change(world: &mut World, delay_ms: i64) {

@@ -32,7 +32,7 @@
 //! under its own config key, as its own feature, argued on its own merits — not
 //! as a stand-in for a detector whose condition cannot arise here.
 
-use crate::game_loop::time::{MILLIS_PER_DAY, MILLIS_PER_HOUR, MILLIS_PER_MINUTE};
+use crate::game_loop::time::{MILLIS_PER_DAY, MILLIS_PER_HOUR, MILLIS_PER_MINUTE, wall_clock};
 use tracing::info;
 
 use crate::scheduler::ScheduledTask;
@@ -117,7 +117,8 @@ pub(crate) fn schedule_server_restart(world: &mut World) {
     if !cfg.server_restart_schedule_enabled {
         return;
     }
-    let now = commons::util::now_millis();
+    // The schedule is in local time.
+    let now = wall_clock(commons::util::now_millis());
     let Some(delay_ms) =
         next_restart_delay_ms(now, &cfg.server_restart_schedule, &cfg.server_restart_days)
     else {

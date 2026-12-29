@@ -214,11 +214,10 @@ pub(crate) fn add_premium_time(world: &mut World, account: &str, duration_millis
     new_end
 }
 
-/// Format a UTC epoch-millis timestamp as `dd.MM.yyyy HH:mm` (Java uses
-/// `SimpleDateFormat` in the server's local zone; UTC here, as no time-zone crate
-/// is pulled in — a documented cosmetic deviation).
+/// `dd.MM.yyyy HH:mm` on the server's clock.
 pub(crate) fn format_datetime(millis: i64) -> String {
-    let (year, month, day, hour, minute, _) = commons::util::civil_from_millis(millis);
+    let (year, month, day, hour, minute, _) =
+        commons::util::civil_from_millis(crate::game_loop::time::wall_clock(millis));
     format!("{day:02}.{month:02}.{year:04} {hour:02}:{minute:02}")
 }
 

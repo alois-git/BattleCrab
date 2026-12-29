@@ -1,9 +1,9 @@
 //! When the festivals start. Every hall opens at minutes 0, 20 and 40 of each
-//! hour, and parties enter during the two minutes before. The clock is UTC,
-//! like the Seven Signs periods.
+//! hour, and parties enter during the two minutes before.
 
 use super::run;
 use crate::game_loop::npc;
+use crate::game_loop::time::wall_clock;
 use crate::world::World;
 
 const MS_PER_MINUTE: i64 = 60_000;
@@ -37,7 +37,7 @@ pub(crate) fn registration(world: &World) -> Registration {
         return Registration::Closed;
     }
     let minute = world.now_millis().div_euclid(MS_PER_MINUTE);
-    let minute_of_slot = minute.rem_euclid(SLOT_MINUTES);
+    let minute_of_slot = minute_of_slot(minute);
     let next_opening_minute = minute - minute_of_slot + SLOT_MINUTES;
     if !has_time_for_a_festival(world, next_opening_minute) {
         Registration::Closed
@@ -46,6 +46,13 @@ pub(crate) fn registration(world: &World) -> Registration {
     } else {
         Registration::OpensInMinutes(REGISTRATION_MINUTE - minute_of_slot)
     }
+}
+
+/// Minutes since the server's clock last showed minute 0, 20 or 40.
+fn minute_of_slot(minute: i64) -> i64 {
+    wall_clock(minute * MS_PER_MINUTE)
+        .div_euclid(MS_PER_MINUTE)
+        .rem_euclid(SLOT_MINUTES)
 }
 
 fn competition_left_ms(world: &World, minute: i64) -> i64 {
@@ -73,7 +80,7 @@ pub(super) fn check(world: &mut World) {
 }
 
 fn act_on_minute(world: &mut World, minute: i64) {
-    match minute.rem_euclid(SLOT_MINUTES) {
+    match minute_of_slot(minute) {
         0 if has_time_for_a_festival(world, minute) => {
             shout_from_the_first_guides(world, STARTING);
             run::open_all_rooms(world, minute * MS_PER_MINUTE);
@@ -81,7 +88,11 @@ fn act_on_minute(world: &mut World, minute: i64) {
         13 => shout_from_the_first_guides(world, CLOSING_SOON),
         16 => {
             let has_next_slot = competition_left_ms(world, minute) >= SLOT_MINUTES * MS_PER_MINUTE;
-            let text = if has_next_slot { PREPARE_FOR_NEXT } else { LAST_FESTIVAL_ENDING };
+            let text = if has_next_slot {
+                PREPARE_FOR_NEXT
+            } else {
+                LAST_FESTIVAL_ENDING
+            };
             shout_from_the_first_guides(world, text);
         }
         REGISTRATION_MINUTE => {

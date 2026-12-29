@@ -472,7 +472,7 @@ fn only_a_blow_that_lands_spends_the_soulshot() {
     charge_soulshot(&mut world);
 
     pin_swing_damage(&mut world, PLAYER);
-    combat::do_auto_attack(&mut world, PLAYER, wolf);
+    swing_and_hit(&mut world, PLAYER, wolf);
     assert_eq!(first_hit(&mut rx).1 & SOULSHOT, SOULSHOT);
     combat::abort_attack(&mut world, PLAYER);
     advance_ticks(&mut world, 30);

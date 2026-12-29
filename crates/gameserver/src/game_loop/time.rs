@@ -23,6 +23,30 @@ pub(crate) fn utc_from_wall_clock(wall_millis: i64) -> i64 {
     utc_from_wall_clock_in(wall_millis, zone_offset)
 }
 
+/// The next moment, later than `utc_millis`, when the server's wall clock shows this time
+/// of day.
+pub(crate) fn next_local_time_of_day(utc_millis: i64, time_of_day_ms: i64) -> i64 {
+    let wall = wall_clock(utc_millis);
+    let midnight = wall - wall.rem_euclid(MILLIS_PER_DAY);
+    (0..=2)
+        .map(|days| utc_from_wall_clock(midnight + days * MILLIS_PER_DAY + time_of_day_ms))
+        .find(|&moment| moment > utc_millis)
+        .unwrap_or(utc_millis + MILLIS_PER_DAY)
+}
+
+/// Ticks until a daily task that just ran is due again. A task can run a moment early,
+/// so the search starts an hour later to skip the time of day that it ran for.
+pub(crate) fn ticks_until_next_daily_run(now_millis: i64, time_of_day_ms: i64) -> u64 {
+    let next_run = next_local_time_of_day(now_millis + MILLIS_PER_HOUR, time_of_day_ms);
+    crate::scheduler::ms_to_ticks(next_run - now_millis)
+}
+
+/// The weekday on the server's wall clock, 0 for Sunday to 6 for Saturday.
+pub(crate) fn local_weekday(utc_millis: i64) -> i64 {
+    // 1970-01-01 was a Thursday.
+    (wall_clock(utc_millis).div_euclid(MILLIS_PER_DAY) + 4).rem_euclid(7)
+}
+
 fn utc_from_wall_clock_in(wall_millis: i64, offset_at: impl Fn(i64) -> i64) -> i64 {
     // The offset depends on the moment we are looking for. The first guess can be on the
     // wrong side of a summer time change, so the offset is read again at that guess.
@@ -90,5 +114,35 @@ mod tests {
                 "{hours_from_change} h from the change"
             );
         }
+    }
+
+    #[test]
+    fn a_daily_time_follows_the_local_clock() {
+        set_test_zone_offset(2 * MILLIS_PER_HOUR);
+        let one_o_clock = 13 * MILLIS_PER_HOUR;
+        let eleven_utc = 11 * MILLIS_PER_HOUR;
+        assert_eq!(next_local_time_of_day(0, one_o_clock), eleven_utc);
+        assert_eq!(
+            next_local_time_of_day(eleven_utc, one_o_clock),
+            eleven_utc + MILLIS_PER_DAY
+        );
+    }
+
+    #[test]
+    fn a_daily_task_that_ran_early_is_not_due_again_the_same_day() {
+        let half_past_six = 6 * MILLIS_PER_HOUR + 30 * MILLIS_PER_MINUTE;
+        let ran_at = half_past_six - 100;
+        assert_eq!(
+            ticks_until_next_daily_run(ran_at, half_past_six),
+            crate::scheduler::ms_to_ticks(MILLIS_PER_DAY + 100)
+        );
+    }
+
+    #[test]
+    fn the_weekday_changes_at_local_midnight() {
+        let late_thursday_utc = 23 * MILLIS_PER_HOUR;
+        assert_eq!(local_weekday(late_thursday_utc), 4);
+        set_test_zone_offset(2 * MILLIS_PER_HOUR);
+        assert_eq!(local_weekday(late_thursday_utc), 5);
     }
 }

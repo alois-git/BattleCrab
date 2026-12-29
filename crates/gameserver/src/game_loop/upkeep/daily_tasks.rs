@@ -1,41 +1,33 @@
 //! The wall-clock daily reset (Java `instancemanager/DailyTaskManager.onReset`,
 //! G33): fired at 06:30 each day, it runs the vitality
 //! refill (weekly-full on Wednesday, else the daily add), for online **and**
-//! offline characters, then reschedules itself 24 h out.
-//!
-//! The port computes 06:30 in **UTC** (not server-local like Java's `Calendar`),
-//! so "Wednesday" here is UTC-Wednesday — consistent with the reco reset this
-//! generalises.
+//! offline characters, then reschedules itself for the next day.
 
-use crate::game_loop::time::MILLIS_PER_DAY;
+use crate::game_loop::time::{local_weekday, next_local_time_of_day, ticks_until_next_daily_run};
 use crate::scheduler::ScheduledTask;
 use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 
-/// 24 h between resets, in 100 ms ticks.
-const DAILY_RESET_PERIOD: u64 = 864_000;
 /// 06:30, as milliseconds past midnight.
 const DAILY_RESET_MS_OF_DAY: i64 = (6 * 3600 + 30 * 60) * 1000;
-/// UTC weekday of the weekly (full) vitality refill. Epoch day 0 (1970-01-01)
-/// was a Thursday, so `(epoch_day + 4) % 7` yields 0=Sun..6=Sat; Wednesday = 3
-/// (Java `Calendar.WEDNESDAY`).
-const WEEKLY_VITALITY_WEEKDAY: i64 = 3;
+/// The day of the weekly (full) vitality refill, with 0 for Sunday.
+const WEDNESDAY: i64 = 3;
 
-/// Whether `now` (unix millis) falls on a UTC Wednesday.
 fn is_weekly_reset_day(now: i64) -> bool {
-    ((now / MILLIS_PER_DAY) + 4).rem_euclid(7) == WEEKLY_VITALITY_WEEKDAY
+    local_weekday(now) == WEDNESDAY
 }
 
 /// `ScheduledTask::DailyReset` → Java `DailyTaskManager.onReset`: run each daily
-/// sub-reset, then re-arm 24 h out.
+/// sub-reset, then re-arm for the next day.
 pub(crate) fn handle_daily_reset(world: &mut World) {
     // Wednesday → clan-leader transfers + full vitality; any other day → the
     // daily vitality add (Java's `Calendar.DAY_OF_WEEK == WEDNESDAY` branch).
     run_reset(world, is_weekly_reset_day(commons::util::now_millis()));
 
+    let ticks = ticks_until_next_daily_run(commons::util::now_millis(), DAILY_RESET_MS_OF_DAY);
     world
         .scheduler
-        .schedule(world.tick + DAILY_RESET_PERIOD, ScheduledTask::DailyReset);
+        .schedule(world.tick + ticks, ScheduledTask::DailyReset);
 }
 
 /// The sub-resets themselves, with the weekday decided by the caller — split
@@ -83,7 +75,7 @@ fn clan_leader_apply(world: &mut World) {
 
 /// The midnight a castle tax rate set at `now` takes effect.
 pub(crate) fn next_midnight_millis(now: i64) -> i64 {
-    (now.div_euclid(MILLIS_PER_DAY) + 1) * MILLIS_PER_DAY
+    next_local_time_of_day(now, 0)
 }
 
 pub(crate) fn schedule_castle_tax_change(world: &mut World) {
@@ -100,7 +92,7 @@ pub(crate) fn handle_castle_tax_change(world: &mut World) {
     schedule_castle_tax_change(world);
 }
 
-/// Schedule the first `DailyReset` for the next 06:30 UTC (Java
+/// Schedule the first `DailyReset` for the next 06:30 (Java
 /// `DailyTaskManager`'s constructor). Called once at game-loop start.
 ///
 /// Java's boot "catch-up" is **not** ported, because as written it cannot fire.
@@ -117,12 +109,7 @@ pub(crate) fn handle_castle_tax_change(world: &mut World) {
 /// (below) so the value is there if a later chronicle fixes the comparison.
 pub(crate) fn schedule_initial_daily_reset(world: &mut World) {
     let now = commons::util::now_millis();
-    let ms_of_day = now.rem_euclid(MILLIS_PER_DAY);
-    let mut delay_ms = DAILY_RESET_MS_OF_DAY - ms_of_day;
-    if delay_ms < 0 {
-        delay_ms += MILLIS_PER_DAY;
-    }
-    let delay_ticks = ms_to_ticks(delay_ms);
+    let delay_ticks = ms_to_ticks(next_local_time_of_day(now, DAILY_RESET_MS_OF_DAY) - now);
     world
         .scheduler
         .schedule(world.tick + delay_ticks, ScheduledTask::DailyReset);
@@ -131,6 +118,7 @@ pub(crate) fn schedule_initial_daily_reset(world: &mut World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game_loop::time::MILLIS_PER_DAY;
 
     #[test]
     fn wednesday_is_the_weekly_reset_day() {

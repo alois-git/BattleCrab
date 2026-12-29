@@ -114,7 +114,8 @@ pub(crate) fn arm_schedule(world: &mut World, name: &'static str, index: usize, 
         tracing::warn!("Events: bad schedule pattern [{pattern}], ignored.");
         return;
     };
-    let now = commons::util::now_millis();
+    // The patterns are in local time.
+    let now = crate::game_loop::time::wall_clock(commons::util::now_millis());
     let Some(delay_ms) = parsed.delay_from(now) else {
         tracing::warn!("Events: schedule pattern [{pattern}] never fires, ignored.");
         return;
@@ -137,7 +138,12 @@ pub(crate) fn arm_schedule(world: &mut World, name: &'static str, index: usize, 
 
 /// A schedule slot fired: start the event and re-arm for the next occurrence
 /// (Java re-adds the timer with `getDelayToNextFromNow() + 1000`).
-pub(crate) fn on_schedule_fired(world: &mut World, name: &'static str, index: usize, pattern: String) {
+pub(crate) fn on_schedule_fired(
+    world: &mut World,
+    name: &'static str,
+    index: usize,
+    pattern: String,
+) {
     start(world, name);
     arm_schedule(world, name, index, &pattern);
 }

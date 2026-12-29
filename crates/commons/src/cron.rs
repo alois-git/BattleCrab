@@ -10,8 +10,8 @@
 //! patterns separated by `|`; nothing in this datapack uses them, so they parse
 //! as an error here rather than being silently mis-read.
 //!
-//! **Times are evaluated in UTC**, where Java uses the server's local zone —
-//! the same convention the rest of this port's wall-clock work follows.
+//! This module knows no time zone: the caller passes times on the server's own
+//! clock (`game_loop::time::wall_clock`).
 
 /// One parsed field of a pattern.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -125,7 +125,7 @@ fn civil_fields(millis: i64) -> (u32, u32, u32, u32) {
     (month as u32, day as u32, hour as u32, minute as u32)
 }
 
-/// Day of week in UTC, `0` = Sunday (epoch day 0 was a Thursday).
+/// Day of week, `0` = Sunday (epoch day 0 was a Thursday).
 fn day_of_week(millis: i64) -> u32 {
     let days = millis.div_euclid(86_400_000);
     ((days + 4).rem_euclid(7)) as u32

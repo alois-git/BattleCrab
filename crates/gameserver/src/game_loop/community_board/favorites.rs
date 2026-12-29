@@ -100,6 +100,7 @@ pub(super) fn del_favorite(world: &mut World, client_id: u32, object_id: i32, co
 /// Java `SimpleDateFormat("yyyy-MM-dd HH:mm:ss")` on `favAddDate` — the display
 /// string stored verbatim (matches SQL `CURRENT_TIMESTAMP` too).
 pub(super) fn format_fav_date(millis: i64) -> String {
-    let (year, month, day, hour, minute, second) = commons::util::civil_from_millis(millis);
+    let (year, month, day, hour, minute, second) =
+        commons::util::civil_from_millis(crate::game_loop::time::wall_clock(millis));
     format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}")
 }

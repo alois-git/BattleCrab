@@ -135,9 +135,14 @@ pub(super) fn show_page(
 fn render_page(world: &World, key: RoomKey, npc: i32, player: i32, page: &str) -> String {
     let path = format!("{}{HTML_DIR}{page}.htm", world.data.root);
     let html = crate::data::htm_cache::read_htm_for(world, player, path)
-        .unwrap_or_else(|| format!("<html><body>Missing page:<br>{HTML_DIR}{page}.htm</body></html>"))
+        .unwrap_or_else(|| {
+            format!("<html><body>Missing page:<br>{HTML_DIR}{page}.htm</body></html>")
+        })
         .replace("%objectId%", &npc.to_string())
-        .replace("%minPartyMembers%", &world.cfg.feature.festival_min_players.to_string());
+        .replace(
+            "%minPartyMembers%",
+            &world.cfg.feature.festival_min_players.to_string(),
+        );
     match page {
         "level_too_high" => {
             let lowest_refused_level = super::level_limit(key.festival_id).unwrap_or(0) + 1;
@@ -160,7 +165,10 @@ fn render_page(world: &World, key: RoomKey, npc: i32, player: i32, page: &str) -
             html.replace("%festival%", festival_name(key.festival_id))
                 .replace("%dawnRecord%", &describe_record(Some(&dawn)))
                 .replace("%duskRecord%", &describe_record(Some(&dusk)))
-                .replace("%bestSide%", best_ever.map_or("None", |record| record.cabal.name()))
+                .replace(
+                    "%bestSide%",
+                    best_ever.map_or("None", |record| record.cabal.name()),
+                )
                 .replace("%bestRecord%", &describe_record(best_ever))
         }
         "statistics" => html.replace("%statistics%", &statistics_rows(world)),
@@ -186,24 +194,10 @@ pub(crate) fn next_registration_text(world: &World) -> String {
     format!("<font color=\"FF0000\">{text}</font>")
 }
 
-/// `year/month/day` in UTC, like the period changes.
+/// `year/month/day` on the server's clock.
 fn record_date(millis: i64) -> String {
-    const MS_PER_DAY: i64 = 86_400_000;
-    // Howard Hinnant's days-to-civil conversion.
-    let days = millis.div_euclid(MS_PER_DAY) + 719_468;
-    let era = days.div_euclid(146_097);
-    let day_of_era = days - era * 146_097;
-    let year_of_era =
-        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let shifted_month = (5 * day_of_year + 2) / 153;
-    let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
-    let month = if shifted_month < 10 {
-        shifted_month + 3
-    } else {
-        shifted_month - 9
-    };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    let (year, month, day, ..) =
+        commons::util::civil_from_millis(crate::game_loop::time::wall_clock(millis));
     format!("{year}/{month}/{day}")
 }
 

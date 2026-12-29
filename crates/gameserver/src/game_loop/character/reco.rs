@@ -8,18 +8,17 @@
 //! is `character_recommends`, written as it changes.
 
 use crate::game_loop::helpers::send_sm_to_player as send_sm;
-use crate::game_loop::time::MILLIS_PER_DAY;
+use crate::game_loop::time::{
+    MILLIS_PER_DAY, MILLIS_PER_HOUR, next_local_time_of_day, ticks_until_next_daily_run, wall_clock,
+};
 use crate::model::Player;
 use crate::network::server_packets::sm_ids;
 use crate::scheduler::ScheduledTask;
 use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 
-const MILLIS_PER_HOUR: i64 = 3_600_000;
 /// CT_0's recommendation day starts at 13:00.
 const RESTART_HOUR: i64 = 13;
-/// 24 h between online restarts, in 100 ms ticks.
-const RECOMMEND_RESET_PERIOD_TICKS: u64 = 864_000;
 
 /// Java `Player.setRecomHave`/`setRecomLeft`: clamp to `0..=255`.
 pub(crate) fn clamp_reco(value: i32) -> i32 {
@@ -96,7 +95,7 @@ pub(crate) fn restart(world: &mut World, player_oid: i32, now_millis: i64) {
     };
     p.rec_left = left;
     p.rec_have = (p.rec_have - have_lost).max(0);
-    let hour = now_millis.rem_euclid(MILLIS_PER_DAY) / MILLIS_PER_HOUR;
+    let hour = wall_clock(now_millis).rem_euclid(MILLIS_PER_DAY) / MILLIS_PER_HOUR;
     let mut stamp = now_millis + (RESTART_HOUR - hour) * MILLIS_PER_HOUR;
     if hour < RESTART_HOUR {
         stamp -= MILLIS_PER_DAY;
@@ -129,14 +128,11 @@ pub(crate) fn check_on_enter_world(world: &mut World, player_oid: i32) {
     }
 }
 
-/// Arm the first `RecommendReset` for the next 13:00 UTC (CT_0
+/// Arm the first `RecommendReset` for the next 13:00 (CT_0
 /// `DailyResetManager`, `TimeUtil.getNextTime(13, 0)`).
 pub(crate) fn schedule_recommend_reset(world: &mut World) {
     let now = commons::util::now_millis();
-    let mut delay_ms = RESTART_HOUR * MILLIS_PER_HOUR - now.rem_euclid(MILLIS_PER_DAY);
-    if delay_ms < 0 {
-        delay_ms += MILLIS_PER_DAY;
-    }
+    let delay_ms = next_local_time_of_day(now, RESTART_HOUR * MILLIS_PER_HOUR) - now;
     world.scheduler.schedule(
         world.tick + ms_to_ticks(delay_ms),
         ScheduledTask::RecommendReset,
@@ -153,10 +149,10 @@ pub(crate) fn handle_recommend_reset(world: &mut World) {
         restart(world, oid, now);
         update_user_info(world, oid);
     }
-    world.scheduler.schedule(
-        world.tick + RECOMMEND_RESET_PERIOD_TICKS,
-        ScheduledTask::RecommendReset,
-    );
+    let ticks = ticks_until_next_daily_run(now, RESTART_HOUR * MILLIS_PER_HOUR);
+    world
+        .scheduler
+        .schedule(world.tick + ticks, ScheduledTask::RecommendReset);
 }
 
 /// CT_0 `RequestEvaluate` (`readInt()` target id, ignored — the player's

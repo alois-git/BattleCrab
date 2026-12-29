@@ -4,8 +4,8 @@
 //! the two-phase draw, and prize claim.
 
 use crate::data::item_data::ADENA_ID;
-use crate::game_loop::helpers::{send_action_failed, send_npc_html};
 use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::{send_action_failed, send_npc_html};
 use crate::game_loop::time::MILLIS_PER_MINUTE;
 use commons::util::rnd;
 use tracing::info;
@@ -94,7 +94,7 @@ pub(crate) fn open_round(world: &mut World) {
     );
 
     // Next Sunday 19:00. Java rolls to *next* week when today is already Sunday;
-    // `next_siege_millis` gives the next Sunday strictly after now (in UTC, like
+    // `next_siege_millis` gives the next Sunday strictly after now (as in
     // the siege schedule) — the boot-on-Sunday edge aside, the same slot.
     let enddate = crate::game_loop::siege::next_siege_millis(now, DRAW_WEEKDAY, DRAW_HOUR);
     world.lottery.enddate = enddate;
@@ -649,7 +649,10 @@ fn page(world: &World, viewer_oid: i32, npc_id: i32, page: i32) -> String {
     .replace("%prize2%", &g.alt_lottery_2and1_number_prize.to_string())
     // Java `DateFormat.getDateInstance().format(getEndDate())` —
     // `commons::util::format_date` gives the same calendar date.
-    .replace("%enddate%", &commons::util::format_date(g_enddate))
+    .replace(
+        "%enddate%",
+        &commons::util::format_date(crate::game_loop::time::wall_clock(g_enddate)),
+    )
 }
 
 fn send_html(world: &World, client_id: u32, npc_oid: i32, content: String) {

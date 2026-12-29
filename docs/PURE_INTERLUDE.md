@@ -491,8 +491,8 @@ The festival follows the official C4 server instead of CT_0. All rules and
 their sources are in `docs/pure-interlude/c4_festival_spec.md`. What differs
 from CT_0:
 
-- **Clock** — the halls open at minutes 0, 20 and 40 of every hour (UTC, like
-  the Seven Signs periods), with or without a party. CT_0 runs a cycle that
+- **Clock** — the halls open at minutes 0, 20 and 40 of every hour (local
+  time, like the Seven Signs periods), with or without a party. CT_0 runs a cycle that
   starts with the server. The last festival opens at least 18 minutes before
   the competition ends.
 - **Entering** — a party enters during the two minutes before an opening. The
@@ -691,8 +691,6 @@ CT_0 `Recommendations` replaces Classic's reco bonus:
 - **Kept from CT_0** — the stamp keeps the minutes of the moment of the
   restart (`Calendar.set(HOUR_OF_DAY, 13)`); a character away for days gets
   one restart, not one per day; offline characters are not touched at 13:00.
-- **Different** — 13:00 is UTC (as the port's other daily resets), CT_0 uses
-  the server's local time.
 
 ## Pets and zones (backlog #16, branch `ct0-followups`)
 
@@ -1614,6 +1612,14 @@ the CT_0 source.
 | `game_loop::tests::skills_tests::targeting::queued_far_retarget_with_real_datapack_timings` | CT_0 Wind Strike reuse is 6000 ms > its 4000 ms cast, and no CT_0 player TARGET magic skill reuses faster than it casts; the queue flow stays covered by the synthetic-timing test above | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::real_dist_carriers_parse` | CT_0 has no TriggerSkillByAttack carrier (205/209 carry none) and no skills 5603/5604 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::the_triggered_skills_carry_real_effects` | skill 5603 (Dagger Mastery trigger buff) does not exist in CT_0 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
+
+## Clock (2026-12-29)
+Everything with a time of day follows the server's local time, as in aCis: Seven Signs and
+the festival, the scheduled restart, the 06:30 and 13:00 resets, the lottery, the events and
+the cheaper teleports on Monday and Tuesday evening. The zone is the one of the operating
+system or of the `TZ` variable. A server that ran in UTC before shifts these times by its
+offset. Moments are still stored in UTC. The helpers are in `game_loop/time.rs`; unit tests
+run in UTC unless they call `set_test_zone_offset`.
 
 ## Help for beginners
 
