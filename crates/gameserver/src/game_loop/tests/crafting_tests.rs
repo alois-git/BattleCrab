@@ -721,8 +721,10 @@ fn refill_maker_mp(world: &mut World) {
 /// The numbers after the opcode of a packet that holds only ints.
 fn ints_of(packet: &[u8]) -> Vec<i32> {
     packet[1..]
-        .chunks_exact(4)
-        .map(|c| i32::from_le_bytes(c.try_into().unwrap()))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|int_bytes| i32::from_le_bytes(*int_bytes))
         .collect()
 }
 

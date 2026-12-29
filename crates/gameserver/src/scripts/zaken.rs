@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use crate::game_loop::combat::death;
+use crate::game_loop::grand_boss;
 use crate::game_loop::npc::bosses::common::in_boss_zone;
 use crate::game_loop::npc::{self, ai, cast, doors, minions};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
@@ -46,6 +47,10 @@ const MAX_CHECKS_ON_ONE_TARGET: i32 = 5;
 const FAR_AWAY: f64 = 1500.0;
 const SCATTER_RANGE: f64 = 250.0;
 const SAME_DECK_HEIGHT: i32 = 100;
+/// At night Zaken comes to a member of his crew who is hurt less than this, in
+/// one of so many hits.
+const LIGHT_DAMAGE: f64 = 10.0;
+const HITS_PER_VISIT: i32 = 450;
 const MAX_NEARBY_PLAYERS: usize = 5;
 const ROOM_SIZE: i32 = 650;
 const FULL_TURN: i32 = 65536;
@@ -257,10 +262,12 @@ fn most_hated(ctx: &QuestCtx) -> Option<i32> {
 }
 
 fn is_attacking(ctx: &QuestCtx) -> bool {
-    ctx.world
-        .objects
-        .get_component::<NpcAi>(&ctx.npc)
-        .is_some_and(|ai| ai.intention == NpcIntention::Attack)
+    has_attack_intention(ctx.world, ctx.npc)
+}
+
+fn has_attack_intention(world: &World, npc: i32) -> bool {
+    let ai = world.objects.get_component::<NpcAi>(&npc);
+    ai.is_some_and(|ai| ai.intention == NpcIntention::Attack)
 }
 
 fn attack_most_hated(ctx: &mut QuestCtx) {
@@ -371,7 +378,8 @@ fn change_target_after_a_while(ctx: &mut QuestCtx) {
     }
 }
 
-/// The skills Zaken uses on somebody who attacks him or comes near.
+/// The skills Zaken uses on somebody who attacks him, comes near or casts a
+/// spell near him.
 fn cast_random_skill(ctx: &mut QuestCtx) {
     let (zaken, player) = (ctx.npc, ctx.player);
     let is_target = most_hated(ctx) == Some(player);
@@ -382,7 +390,7 @@ fn cast_random_skill(ctx: &mut QuestCtx) {
         4..=7 => cast_at(ctx, player, ABSORB_HP_MP),
         8..=14 if !is_target => {
             if distance_3d(ctx.world, zaken, player).is_some_and(|d| d <= 100.0) {
-                cast_at(ctx, player, DUAL_SWORD_RANGE_ATTACK);
+                cast_on_self(ctx, DUAL_SWORD_RANGE_ATTACK);
             }
         }
         _ => {}
@@ -436,6 +444,9 @@ impl QuestScript for Zaken {
         &[]
     }
     fn attack_npcs(&self) -> &[i32] {
+        &[ZAKEN, DOLL_BLADER, VALE_MASTER, ZOMBIE_CAPTAIN, ZOMBIE]
+    }
+    fn skill_see_npcs(&self) -> &[i32] {
         &[ZAKEN]
     }
     fn kill_npcs(&self) -> &[i32] {
@@ -447,8 +458,6 @@ impl QuestScript for Zaken {
     fn aggro_enter_npcs(&self) -> &[i32] {
         &[ZAKEN]
     }
-    // CT_0 also lets Zaken come when his crew calls for help. Nobody calls him:
-    // neither he nor they have a clan.
 
     fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
         None
@@ -493,7 +502,25 @@ impl QuestScript for Zaken {
     }
 
     fn on_attack(&self, ctx: &mut QuestCtx) {
-        on_attack_at(ctx, game_time_minutes() / 60);
+        let hour = game_time_minutes() / 60;
+        if ctx.npc_id == ZAKEN {
+            on_attack_at(ctx, hour);
+        } else {
+            on_crew_attacked_at(ctx, hour, ctx.attack_damage());
+        }
+    }
+
+    fn on_skill_see(&self, ctx: &mut QuestCtx, skill_id: i32) {
+        let (zaken, caster) = (ctx.npc, ctx.killing_playable());
+        let effect_point = crate::game_loop::skills::skill_by_id(ctx.world, skill_id, 1)
+            .map_or(0, |skill| skill.effect_point);
+        if effect_point > 0 {
+            let hate = f64::from(effect_point) / ctx.npc_max_hp(zaken) * 1500.0;
+            minions::add_hate(ctx.world, zaken, caster, hate);
+        }
+        if ctx.roll(12) == 0 {
+            cast_random_skill(ctx);
+        }
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
@@ -552,6 +579,23 @@ impl QuestScript for Zaken {
         if ctx.roll(15) == 0 {
             cast_random_skill(ctx);
         }
+    }
+}
+
+pub(crate) fn on_crew_attacked_at(ctx: &mut QuestCtx, hour: i32, damage: f64) {
+    let Some(zaken) = ctx.world.zaken.zaken else {
+        return;
+    };
+    let has_time = is_night(hour)
+        && grand_boss::is_alive(ctx.world, ZAKEN)
+        && !has_attack_intention(ctx.world, zaken);
+    if !has_time || damage >= LIGHT_DAMAGE || ctx.roll(HITS_PER_VISIT) != 0 {
+        return;
+    }
+    if let Some(place) = ctx.object_pos(ctx.npc) {
+        ctx.world.zaken.destination = place;
+        ai::stop_npc(ctx.world, zaken);
+        cast::do_cast(ctx.world, zaken, Some(zaken), INSTANT_MOVE, 1);
     }
 }
 

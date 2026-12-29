@@ -837,7 +837,7 @@ fn the_dist_ships_day_night_templates_and_non_default_groups() {
         .iter()
         .filter(|t| t.ai.as_deref() == Some("DayNightSpawns"))
         .count();
-    assert_eq!(day_night, 68, "DayNightSpawns templates");
+    assert_eq!(day_night, 69, "DayNightSpawns templates");
     // Only 27 templates have both a `dayTime` and a `nightTime` group.
     let phase_groups = spawns
         .spawns
@@ -845,7 +845,7 @@ fn the_dist_ships_day_night_templates_and_non_default_groups() {
         .flat_map(|t| &t.groups)
         .filter(|g| matches!(g.name.as_deref(), Some("dayTime") | Some("nightTime")))
         .count();
-    assert_eq!(phase_groups, 95, "dayTime + nightTime groups");
+    assert_eq!(phase_groups, 96, "dayTime + nightTime groups");
     let non_default = spawns
         .spawns
         .iter()
@@ -853,7 +853,8 @@ fn the_dist_ships_day_night_templates_and_non_default_groups() {
         .filter(|g| !g.spawn_by_default)
         .count();
     assert_eq!(
-        non_default, 142,
+        non_default,
+        145,
         "groups a script owns rather than the boot pass"
     );
     assert!(

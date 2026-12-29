@@ -97,11 +97,16 @@ fn npc_respawn_delay(world: &World) -> u64 {
         .pending_for_test()
         .into_iter()
         .find_map(|(tick, task)| {
-            matches!(task, crate::scheduler::ScheduledTask::NpcRespawn { .. })
-                .then_some(tick - world.tick)
+            use crate::scheduler::ScheduledTask;
+            matches!(
+                task,
+                ScheduledTask::NpcRespawn { .. } | ScheduledTask::BossRespawn { .. }
+            )
+            .then_some(tick - world.tick)
         })
         .expect("a respawn was scheduled")
 }
+
 /// `DBSpawnManager.updateStatus`: `respawnMinDelay = getRespawnMinDelay() *
 /// RAID_MIN_RESPAWN_MULTIPLIER` (and the same for max) *before* the window is
 /// rolled — so halving the multipliers halves the wait. Only the DB-backed
@@ -293,13 +298,8 @@ fn killing_a_boss_banks_its_absolute_respawn_time() {
     let oid = live_boss(&mut world).expect("spawned");
     let _ = drain_db(&mut db); // discard the spawn-time insert
 
-    // Kill it and run the corpse through to decay.
-    {
-        let v = world.objects.get_component_mut::<Vitals>(&oid).unwrap();
-        v.cur_hp = 0.0;
-        v.dead = true;
-    }
-    crate::game_loop::npc::handle_npc_decay(&mut world, oid);
+    // The corpse still lies there, so a crash now must not bring the boss back.
+    crate::game_loop::npc::npc_do_die(&mut world, oid, 0);
 
     let cmds = drain_db(&mut db);
     let banked = cmds.iter().find_map(|c| match c {
@@ -381,10 +381,103 @@ fn real_dist_flags_raid_bosses_as_db_save() {
         .flat_map(|g| g.npcs.iter())
         .filter(|d| d.db_save)
         .count();
-    // CT_0's RaidbossSpawns.xml has 215 `dbSave="true"` lines, 26 of them
-    // inside comments: 189 live ones, and none in any other spawn file.
-    assert_eq!(
-        db_save_count, 189,
-        "expected the dist's 189 dbSave raid-boss spawns"
-    );
+    // 190 bosses with one line each. Uruka has 10 and Eilhalder 5, one of which is
+    // drawn for every appearance.
+    assert_eq!(db_save_count, 205);
+}
+
+#[test]
+fn the_corpse_and_the_stored_time_agree() {
+    let (mut world, mut db, _l) = boss_world();
+    world.data.spawn_data.spawns[0].groups[0].npcs[0].respawn_random_secs = 3600;
+    game_loop::npc::spawn_all(&mut world);
+    crate::game_loop::boss_respawn::resolve_boot(&mut world, Vec::new());
+    let boss = live_boss(&mut world).unwrap();
+    drain_db(&mut db);
+    crate::game_loop::npc::npc_do_die(&mut world, boss, 0);
+    let stored_delay = |db: &mut db::CmdRx| {
+        drain_db(db)
+            .into_iter()
+            .find_map(|command| match command {
+                db::DbCommand::StoreNpcRespawn { respawn_time, .. } => Some(respawn_time),
+                _ => None,
+            })
+            .expect("stored")
+            - now_ms()
+    };
+    let at_death = stored_delay(&mut db);
+    crate::game_loop::npc::handle_npc_decay(&mut world, boss);
+    let at_decay = stored_delay(&mut db);
+    let corpse_ms = i64::from(world.cfg.npc.default_corpse_time) * 1000;
+    assert!((at_death - corpse_ms - at_decay).abs() < 2000);
+    let timer_ms = npc_respawn_delay(&world) as i64 * 100;
+    assert!((timer_ms - at_decay).abs() < 2000);
+}
+
+/// Eilhalder von Hellmann, as `RaidbossSpawns.xml` has him.
+fn night_boss_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
+    let (mut world, db, l) = boss_world();
+    let template = &mut world.data.spawn_data.spawns[0];
+    template.ai = Some("DayNightSpawns".to_string());
+    template.groups[0].name = Some("nightTime".to_string());
+    template.groups[0].spawn_by_default = false;
+    crate::game_loop::boss_respawn::resolve_boot(&mut world, Vec::new());
+    (world, db, l)
+}
+
+/// The game day starts at midnight and has four real hours; the night ends after one.
+const NIGHT_MS: i64 = 0;
+const DAY_MS: i64 = 2 * 3_600_000;
+
+fn set_time(world: &mut World, now_ms: i64) {
+    world.forced_now_millis = Some(now_ms);
+    crate::game_loop::npc::spawn_scripts::on_day_night_change(world, now_ms == NIGHT_MS);
+}
+
+#[test]
+fn a_night_boss_appears_only_at_night() {
+    let (mut world, _db, _l) = night_boss_world();
+    set_time(&mut world, DAY_MS);
+    assert!(live_boss(&mut world).is_none());
+    set_time(&mut world, NIGHT_MS);
+    assert!(live_boss(&mut world).is_some());
+    set_time(&mut world, DAY_MS);
+    assert!(live_boss(&mut world).is_none(), "daybreak takes him away");
+}
+
+#[test]
+fn a_killed_night_boss_does_not_return_with_the_next_daybreak_or_night() {
+    let (mut world, _db, _l) = night_boss_world();
+    set_time(&mut world, NIGHT_MS);
+    let boss = live_boss(&mut world).unwrap();
+    crate::game_loop::npc::npc_do_die(&mut world, boss, 0);
+    crate::game_loop::npc::handle_npc_decay(&mut world, boss);
+    for now in [DAY_MS, NIGHT_MS] {
+        set_time(&mut world, now);
+        assert!(live_boss(&mut world).is_none(), "he returns after 24 hours");
+    }
+    const A_DAY_LATER_AT_NIGHT_MS: i64 = NIGHT_MS + 24 * 3_600_000 + 60_000;
+    world.forced_now_millis = Some(A_DAY_LATER_AT_NIGHT_MS);
+    crate::game_loop::npc::spawn_scripts::on_day_night_change(&mut world, true);
+    assert!(live_boss(&mut world).is_some());
+}
+
+#[test]
+fn a_night_boss_stays_until_his_fight_is_over() {
+    let (mut world, _db, _l) = night_boss_world();
+    set_time(&mut world, NIGHT_MS);
+    let boss = live_boss(&mut world).unwrap();
+    let mut attackers = AggroList::default();
+    attackers.0.insert(5001, Default::default());
+    world.objects.add_components(&boss, attackers);
+    set_time(&mut world, DAY_MS);
+    assert!(live_boss(&mut world).is_some());
+    world
+        .objects
+        .get_component_mut::<AggroList>(&boss)
+        .unwrap()
+        .0
+        .clear();
+    advance_ticks(&mut world, 30 * 10);
+    assert!(live_boss(&mut world).is_none());
 }

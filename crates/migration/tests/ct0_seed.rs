@@ -12,7 +12,8 @@ use sea_orm_migration::sea_orm::{DatabaseConnection, SqlxSqliteConnector};
 use sqlx::sqlite::SqlitePoolOptions;
 use sqlx::{Row, SqlitePool};
 
-/// Every seeded table and its CT_0 row count.
+/// Every seeded table and its CT_0 row count. Lilith and Anakim have left the
+/// two `random_spawn` tables since.
 const SEEDED: &[(&str, i64)] = &[
     ("castle", 9),
     ("clanhall", 38),
@@ -25,8 +26,8 @@ const SEEDED: &[(&str, i64)] = &[
     ("seven_signs_festival", 10),
     ("dimensional_rift", 56),
     ("clanhall_siege_guards", 727),
-    ("random_spawn", 124),
-    ("random_spawn_loc", 151),
+    ("random_spawn", 122),
+    ("random_spawn_loc", 149),
     ("herb_droplist_groups", 101),
 ];
 
@@ -119,7 +120,7 @@ async fn a_fresh_database_holds_ct0s_static_rows() {
     .await
     .unwrap();
     assert_eq!(antharas.get::<i64, _>(0), 185_708);
-    assert_eq!(antharas.get::<f64, _>(4), 17_850_000.0);
+    assert_eq!(antharas.get::<f64, _>(4), 0.0, "0 stands for full health");
     assert_eq!(antharas.get::<i64, _>(5), 0);
     assert_eq!(
         count(

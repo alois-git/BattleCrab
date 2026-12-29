@@ -9,7 +9,7 @@
 		</parameters>
 		<race>BUG</race>
 		<sex>FEMALE</sex>
-		<acquire exp="2179535.76" sp="140740" />
+		<acquire exp="2179535.76" sp="140740" raidPoints="1680" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="96596" hpRegen="208" mp="300.8" mpRegen="2.1" />
 			<attack physical="105" magical="8" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -236,11 +236,11 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="2041407.15" sp="153786" />
+		<acquire exp="2041407.15" sp="153786" raidPoints="1508" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
-			<vitals hp="102887" hpRegen="441.65" mp="575" mpRegen="1.53" />
-			<attack physical="130.005" magical="124.425" random="7" critical="8" accuracy="-3.75" attackSpeed="247.42" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="426.7242" magical="264.42" evasion="-18" />
+			<vitals hp="261551.926" hpRegen="441.65" mp="1708.8" mpRegen="20" />
+			<attack physical="722.31" magical="1398.68" random="30" critical="4" accuracy="-3.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="1602" magical="293" evasion="-18" />
 			<speed>
 				<walk ground="50" />
 				<run ground="110" />
@@ -253,7 +253,7 @@
 		</skillList>
 		<corpseTime>10</corpseTime>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="BALANCED" aggroRange="2000" clanHelpRange="4500" isAggressive="false">
+		<ai type="BALANCED" aggroRange="1000" clanHelpRange="4500" isAggressive="false">
 			<clanList>
 				<clan>CURMA_CORE</clan>
 			</clanList>
@@ -586,7 +586,7 @@
 		</parameters>
 		<race>ELEMENTAL</race>
 		<sex>FEMALE</sex>
-		<acquire exp="2041407.15" sp="153786" />
+		<acquire exp="2041407.15" sp="153786" raidPoints="1508" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="261551.926" hpRegen="441.65" mp="1708.8" mpRegen="20" />
 			<attack physical="722.31" magical="1398.68" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -811,11 +811,11 @@
 	<npc id="29019" level="79" type="GrandBoss" name="Antharas">
 		<race>DRAGON</race>
 		<sex>MALE</sex>
-		<acquire exp="262720918.2" sp="29116376" />
+		<acquire exp="262720918.2" sp="29116376" raidPoints="30780" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
-			<vitals hp="7500000" hpRegen="1100" mp="18000" mpRegen="99" />
-			<attack physical="3260" magical="2550" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="3840" magical="825" evasion="-18" />
+			<vitals hp="5000000" hpRegen="1000" mp="9999" mpRegen="0" />
+			<attack physical="3260" magical="1700" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
+			<defence physical="3200" magical="400" evasion="-18" />
 			<speed>
 				<walk ground="50" />
 				<run ground="186" />
@@ -1000,11 +1000,11 @@
 	<npc id="29020" level="75" type="GrandBoss" name="Baium">
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="10253400.41" sp="1081544" />
+		<acquire exp="10253400.41" sp="1081544" raidPoints="13008" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
-			<vitals hp="1709400" hpRegen="750" mp="18000" mpRegen="99" />
-			<attack physical="3374.18" magical="2200" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="3300" magical="2200" />
+			<vitals hp="332293" hpRegen="281" mp="1507.8" mpRegen="3" />
+			<attack physical="1646" magical="278" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
+			<defence physical="3831" magical="1264" />
 			<speed>
 				<walk ground="80" />
 				<run ground="120" />
@@ -1100,7 +1100,7 @@
 	<npc id="29022" level="60" type="GrandBoss" name="Zaken">
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
-		<acquire exp="4879745.892" sp="423589" />
+		<acquire exp="4879745.892" sp="423589" raidPoints="10448" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="360722" hpRegen="346.8" mp="180000" mpRegen="100" />
 			<attack physical="3616" magical="1520" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1405,11 +1405,11 @@
 	<npc id="29028" level="85" type="GrandBoss" name="Valakas">
 		<race>DRAGON</race>
 		<sex>MALE</sex>
-		<acquire exp="284286178" sp="27215401" />
+		<acquire exp="284286178" sp="27215401" raidPoints="30780" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
-			<vitals hp="7500000" hpRegen="1000" mp="1800000" mpRegen="1000" />
-			<attack physical="16100.987186868" magical="6669.68793416566" random="50" critical="1" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="4369.85701721731" magical="1186.4623698258" evasion="3" />
+			<vitals hp="6500000" hpRegen="1000" mp="9999" mpRegen="99" />
+			<attack physical="3400" magical="2065.331" random="30" critical="4" accuracy="9" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
+			<defence physical="3065" magical="471" evasion="3" />
 			<speed>
 				<walk ground="120" />
 				<run ground="300" />
@@ -1611,13 +1611,13 @@
 			<height normal="335" />
 		</collision>
 	</npc>
-	<npc id="29029" level="85" type="Monster" name="Elderly Lavasaurus" title="Family of Valakas">
+	<npc id="29029" level="84" type="Monster" name="Elderly Lavasaurus" title="Family of Valakas">
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
-			<vitals hp="4129.70213428133" hpRegen="67.0069943268003" mp="1980.30304497258" mpRegen="3.96" />
-			<attack physical="2670.3603804899" magical="812.454942994962" random="10" critical="8" accuracy="0" attackSpeed="253" reuseDelay="1500" type="BOW" range="1100" distance="10" width="0" />
-			<defence physical="388.150473598966" magical="284.031666989471" evasion="-1" />
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="3050.730117" hpRegen="49.5" mp="1759.626" mpRegen="3.96" />
+			<attack physical="2088.743919" magical="635.498614" random="10" critical="8" accuracy="0" attackSpeed="253" reuseDelay="1500" type="BOW" range="1100" distance="10" width="0" />
+			<defence physical="361.631288" magical="264.626082" evasion="-1" />
 			<speed>
 				<walk ground="1" />
 				<run ground="1" />
@@ -2231,13 +2231,13 @@
 			<height normal="42" />
 		</collision>
 	</npc>
-	<npc id="29045" level="90" type="GrandBoss" name="Frintezza">
+	<npc id="29045" level="85" type="GrandBoss" name="Frintezza">
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<stats str="60" int="76" dex="73" wit="43" con="57" men="80">
-			<vitals hp="428076.229929773" hpRegen="2484.3" mp="23423.9034583234" mpRegen="3.15" />
-			<attack physical="2641.63342970569" magical="971.856593649426" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="4218.55484265502" magical="3093.6078479881" />
+			<vitals hp="332640.1039" hpRegen="2484.3" mp="21242.34" mpRegen="3.15" />
+			<attack physical="2156.500573" magical="793.376276" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
+			<defence physical="3980.531698" magical="2919.057488" />
 			<speed>
 				<walk ground="30" />
 				<run ground="31" />
@@ -2247,6 +2247,7 @@
 		<skillList>
 			<skill id="4416" level="6" /> <!-- Humanoids -->
 			<skill id="4045" level="1" /> <!-- Full Magic Attack Resistance -->
+			<skill id="4256" level="1" /> <!-- 100% stun resistance -->
 		</skillList>
 		<corpseTime>15</corpseTime>
 		<exCrtEffect>true</exCrtEffect>
@@ -2265,9 +2266,9 @@
 		<sex>MALE</sex>
 		<equipment rhand="8204" /> <!-- rhand: Monster Only (Follower of Frintezza Calibur) -->
 		<stats str="60" int="76" dex="73" wit="43" con="57" men="80">
-			<vitals hp="1554518.0975573" hpRegen="155.43" mp="11026.9882971101" mpRegen="109" />
-			<attack physical="3135.90530099925" magical="1442.51644402476" random="10" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="1342.97453242915" magical="2089.07149518896" />
+			<vitals hp="770000" hpRegen="50" mp="10000" mpRegen="99" />
+			<attack physical="2000" magical="920" random="10" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="990" magical="1540" />
 			<speed>
 				<walk ground="240" />
 				<run ground="111" />
@@ -2277,10 +2278,13 @@
 		<skillList>
 			<skill id="4416" level="9" /> <!-- Demons -->
 			<skill id="4045" level="1" /> <!-- Full Magic Attack Resistance -->
+			<skill id="4071" level="4" /> <!-- Resist Bow Weapons -->
+			<skill id="4415" level="1" /> <!-- Dual-Sword Weapons -->
+			<skill id="5078" level="1" /> <!-- Frintezza Critical Power -->
 		</skillList>
 		<corpseTime>7</corpseTime>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="BALANCED" aggroRange="2000" clanHelpRange="300">
+		<ai type="BALANCED" aggroRange="3000" clanHelpRange="300">
 			<skill primaryId="5014" />
 			<clanList>
 				<clan>FRINTESSA</clan>
@@ -2295,11 +2299,11 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="8222" /> <!-- rhand: Monster Only (Follower of Frintezza Tran Calibur) -->
-		<acquire exp="111550355" sp="9525390" />
+		<acquire exp="111550355" sp="9525390" raidPoints="13528" />
 		<stats str="60" int="76" dex="73" wit="43" con="57" men="80">
-			<vitals hp="2042432.67633202" hpRegen="155.43" mp="23156.6754239312" mpRegen="109" />
-			<attack physical="8890.29152833288" magical="8989.0725799934" random="10" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="1566.80362116734" magical="2193.5250699484" />
+			<vitals hp="1155000" hpRegen="50" mp="21000" mpRegen="99" />
+			<attack physical="5670" magical="5733" random="10" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="1155" magical="1617" />
 			<speed>
 				<walk ground="250" />
 				<run ground="155" />
@@ -2310,9 +2314,12 @@
 		<skillList>
 			<skill id="4416" level="9" /> <!-- Demons -->
 			<skill id="4045" level="1" /> <!-- Full Magic Attack Resistance -->
+			<skill id="4071" level="4" /> <!-- Resist Bow Weapons -->
+			<skill id="4415" level="1" /> <!-- Dual-Sword Weapons -->
+			<skill id="5078" level="1" /> <!-- Frintezza Critical Power -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="BALANCED" aggroRange="2000" clanHelpRange="300" isAggressive="false">
+		<ai type="BALANCED" aggroRange="3000" clanHelpRange="300" isAggressive="false">
 			<skill primaryId="5014" shortRangeId="5019" shortRangeChance="10" />
 			<clanList>
 				<clan>FRINTESSA</clan>
@@ -2473,13 +2480,13 @@
 			<height normal="112.8" />
 		</collision>
 	</npc>
-	<npc id="29048" level="85" type="Monster" name="Evil Spirit">
+	<npc id="29048" level="84" type="Monster" name="Evil Spirit">
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
-			<vitals hp="82844.5126642967" hpRegen="1.03" mp="2177.28986625269" mpRegen="1.03" />
-			<attack physical="1637.21079615435" magical="1151.5428303933" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="1637.38608949103" magical="1091.59072648368" evasion="3" />
+			<vitals hp="64375" hpRegen="1.03" mp="1974.51" mpRegen="1.03" />
+			<attack physical="1044.17107" magical="734.42449" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
+			<defence physical="1545" magical="1030" evasion="3" />
 			<speed>
 				<walk ground="10" />
 				<run ground="1" />
@@ -2493,7 +2500,7 @@
 		</skillList>
 		<corpseTime>7</corpseTime>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="CORPSE" clanHelpRange="300" isAggressive="true" aggroRange="1000">
+		<ai type="CORPSE" clanHelpRange="300" isAggressive="true" aggroRange="0">
 			<clanList>
 				<clan>FRINTESSA</clan>
 			</clanList>
@@ -2503,13 +2510,13 @@
 			<height normal="100" />
 		</collision>
 	</npc>
-	<npc id="29049" level="85" type="Monster" name="Evil Spirit">
+	<npc id="29049" level="84" type="Monster" name="Evil Spirit">
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
-			<vitals hp="82844.5126642967" hpRegen="1.03" mp="2177.28986625269" mpRegen="1.03" />
-			<attack physical="1637.21079615435" magical="1151.5428303933" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="1637.38608949103" magical="1091.59072648368" evasion="3" />
+			<vitals hp="64375" hpRegen="1.03" mp="1974.51" mpRegen="1.03" />
+			<attack physical="1044.17107" magical="734.42449" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
+			<defence physical="1545" magical="1030" evasion="3" />
 			<speed>
 				<walk ground="10" />
 				<run ground="1" />
@@ -2523,7 +2530,7 @@
 		</skillList>
 		<corpseTime>7</corpseTime>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="CORPSE" clanHelpRange="300" isAggressive="true" aggroRange="1000">
+		<ai type="CORPSE" clanHelpRange="300" isAggressive="true" aggroRange="0">
 			<clanList>
 				<clan>FRINTESSA</clan>
 			</clanList>
@@ -2533,13 +2540,13 @@
 			<height normal="100" />
 		</collision>
 	</npc>
-	<npc id="29050" level="85" type="Monster" name="Breath of Halisha">
+	<npc id="29050" level="84" type="Monster" name="Breath of Halisha">
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
-			<vitals hp="12996.4412419667" hpRegen="1.01" mp="20560.2695810843" mpRegen="3.03" />
-			<attack physical="1556.78628597682" magical="1073.71405840992" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="642.236873936287" magical="428.157916018841" evasion="1" />
+			<vitals hp="10098.99" hpRegen="1.01" mp="18645.408" mpRegen="3.03" />
+			<attack physical="992.878379" magical="684.787295" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
+			<defence physical="606" magical="404" evasion="1" />
 			<speed>
 				<walk ground="30" />
 				<run ground="200" />
@@ -2556,7 +2563,7 @@
 		</skillList>
 		<corpseTime>7</corpseTime>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="BALANCED" aggroRange="1000" clanHelpRange="300">
+		<ai type="BALANCED" aggroRange="1500" clanHelpRange="300">
 			<clanList>
 				<clan>FRINTESSA</clan>
 			</clanList>
@@ -2566,13 +2573,13 @@
 			<height normal="40" grown="50" />
 		</collision>
 	</npc>
-	<npc id="29051" level="85" type="Monster" name="Breath of Halisha">
+	<npc id="29051" level="84" type="Monster" name="Breath of Halisha">
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
-			<vitals hp="12996.4412419667" hpRegen="1.01" mp="20560.2695810843" mpRegen="3.03" />
-			<attack physical="1556.78628597682" magical="1073.71405840992" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="642.236873936287" magical="428.157916018841" evasion="1" />
+			<vitals hp="10098.99" hpRegen="1.01" mp="18645.408" mpRegen="3.03" />
+			<attack physical="992.878379" magical="684.787295" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
+			<defence physical="606" magical="404" evasion="1" />
 			<speed>
 				<walk ground="30" />
 				<run ground="200" />
@@ -2589,7 +2596,7 @@
 		</skillList>
 		<corpseTime>7</corpseTime>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="BALANCED" aggroRange="1000" clanHelpRange="300">
+		<ai type="BALANCED" aggroRange="1500" clanHelpRange="300">
 			<clanList>
 				<clan>FRINTESSA</clan>
 			</clanList>
@@ -2599,13 +2606,13 @@
 			<height normal="40" />
 		</collision>
 	</npc>
-	<npc id="29052" level="99" type="Monster" name="Follower Dummy">
+	<npc id="29052" level="84" type="Monster" name="Follower Dummy">
 		<race>ETC</race>
 		<sex>MALE</sex>
-		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
-			<vitals hp="253165" hpRegen="13.43" mp="9999" mpRegen="3.09" />
-			<attack physical="4500" magical="3240" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="3000" magical="2820" evasion="1" />
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="3077.176565" hpRegen="8.585" mp="1865.268" mpRegen="3.03" />
+			<attack physical="992.878379" magical="684.787295" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
+			<defence physical="3646.896021" magical="2667.148269" evasion="1" />
 			<speed>
 				<walk ground="10" />
 				<run ground="1" />
@@ -2628,13 +2635,13 @@
 			<height normal="35" />
 		</collision>
 	</npc>
-	<npc id="29053" level="99" type="Monster" name="Follower Dummy">
+	<npc id="29053" level="84" type="Monster" name="Follower Dummy">
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
-			<vitals hp="253165" hpRegen="13.43" mp="9999" mpRegen="3.09" />
-			<attack physical="4500" magical="3240" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
-			<defence physical="3000" magical="2820" />
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="3077.176565" hpRegen="8.585" mp="1865.268" mpRegen="3.03" />
+			<attack physical="992.878379" magical="684.787295" random="10" critical="4" accuracy="5" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
+			<defence physical="3646.896021" magical="2667.148269" />
 			<speed>
 				<walk ground="10" />
 				<run ground="1" />
@@ -2665,7 +2672,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="8203" lhand="8203" /> <!-- rhand: Monster Only (Venom Sword) lhand: Monster Only (Venom Sword) -->
-		<acquire exp="2499950.662" sp="1757872" />
+		<acquire exp="2499950.662" sp="1757872" raidPoints="5288" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="568382.4" hpRegen="357" mp="4071.06" mpRegen="8.1" />
 			<attack physical="4510" magical="3279" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="DUAL" range="40" distance="80" width="120" />
@@ -2751,7 +2758,7 @@
 		</parameters>
 		<race>ELEMENTAL</race>
 		<sex>FEMALE</sex>
-		<acquire exp="1610847.733" sp="371722" />
+		<acquire exp="1610847.733" sp="371722" raidPoints="1264" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="79149.92" hpRegen="147.5576413" mp="1036.8" mpRegen="2.4" />
 			<attack physical="1277.936184" magical="434.6017877" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2936,7 +2943,7 @@
 		</parameters>
 		<race>BEAST</race>
 		<sex>MALE</sex>
-		<acquire exp="1749006.986" sp="397080" />
+		<acquire exp="1749006.986" sp="397080" raidPoints="1092" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="66183.96803" hpRegen="124.2191592" mp="1007" mpRegen="2.4" />
 			<attack physical="1063.76651" magical="313.7963651" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3015,8 +3022,8 @@
 	<npc id="29062" level="80" type="RaidBoss" name="High Priestess van Halter" title="Raid Boss">
 		<parameters>
 			<minions name="Privates">
-				<npc id="29063" count="2" respawnTime="360" weightPoint="1" />
-				<npc id="29064" count="2" respawnTime="360" weightPoint="1" />
+				<npc id="29063" count="3" respawnTime="360" weightPoint="1" />
+				<npc id="29064" count="1" respawnTime="360" weightPoint="1" />
 			</minions>
 			<param name="RaidSpawnMusic" value="Rm03_A" />
 			<param name="doSummonNPC" value="1" />
@@ -3025,7 +3032,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="8208" /> <!-- rhand: Monster Only (Heretic Private Staff) -->
-		<acquire exp="2915972.603" sp="2380617" />
+		<acquire exp="2915972.603" sp="2380617" raidPoints="5032" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="115708.195" hpRegen="364.87" mp="2051.19" mpRegen="3.21" />
 			<attack physical="3134.565" magical="1241.64405" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3161,7 +3168,7 @@
 			<height normal="28.4" />
 		</collision>
 	</npc>
-	<npc id="29065" level="80" type="RaidBoss" name="Sailren" title="Sealed Evil Power">
+	<npc id="29065" level="87" type="RaidBoss" name="Sailren" title="Sealed Evil Power">
 		<parameters>
 			<param name="RootingManage" value="0" />
 			<skill name="SelfRangeCancel_a" id="5118" level="1" /> <!-- Cancel Sailren Use -->
@@ -3171,11 +3178,11 @@
 		</parameters>
 		<race>BEAST</race>
 		<sex>MALE</sex>
-		<acquire exp="5403727.344" sp="592766" />
-		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
-			<vitals hp="253165" hpRegen="13.43" mp="9999" mpRegen="3.09" />
-			<attack physical="1822.5" magical="1020.6" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
-			<defence physical="810" magical="1269" />
+		<acquire exp="5403727.344" sp="592766" raidPoints="2100" />
+		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
+			<vitals hp="689061.2782" hpRegen="264.82407" mp="2051.19" mpRegen="3.21" />
+			<attack physical="3316.127594" magical="1426.648745" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
+			<defence physical="1185.643995" magical="578.3992" />
 			<speed>
 				<walk ground="41" />
 				<run ground="185" />
@@ -3189,6 +3196,10 @@
 			<skill id="5180" level="1" /> <!-- Lv. 80 Raid Boss -->
 			<skill id="4416" level="3" /> <!-- Beast -->
 			<skill id="4045" level="1" /> <!-- Full Magic Attack Resistance -->
+			<skill id="5117" level="1" /> <!-- Stun -->
+			<skill id="5118" level="1" /> <!-- Cancel Sailren Use -->
+			<skill id="5122" level="1" /> <!-- Sailren Use Might -->
+			<skill id="5143" level="1" /> <!-- Sailren Use Blow -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<ai type="BALANCED" aggroRange="1000" clanHelpRange="300" isAggressive="false" />
@@ -3220,11 +3231,11 @@
 		</parameters>
 		<race>DRAGON</race>
 		<sex>MALE</sex>
-		<acquire exp="262720918.2" sp="29116376" />
+		<acquire exp="262720918.2" sp="29116376" raidPoints="30780" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
-			<vitals hp="6100000" hpRegen="1100" mp="1800000" mpRegen="1000" />
-			<attack physical="3260" magical="2550" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="3456" magical="862.5" />
+			<vitals hp="5000000" hpRegen="1000" mp="9999" mpRegen="0" />
+			<attack physical="3260" magical="1700" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="3200" magical="400" />
 			<speed>
 				<walk ground="50" />
 				<run ground="186" />
@@ -3421,11 +3432,11 @@
 		</parameters>
 		<race>DRAGON</race>
 		<sex>MALE</sex>
-		<acquire exp="354676030" sp="39307416" />
+		<acquire exp="354676030" sp="39307416" raidPoints="34984" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
-			<vitals hp="6800000" hpRegen="1100" mp="1800000" mpRegen="1000" />
-			<attack physical="3260" magical="2550" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="3456" magical="862.5" />
+			<vitals hp="5500000" hpRegen="1000" mp="9999" mpRegen="0" />
+			<attack physical="3260" magical="1700" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="3200" magical="400" />
 			<speed>
 				<walk ground="50" />
 				<run ground="186" />
@@ -3619,17 +3630,17 @@
 			<height normal="300" />
 		</collision>
 	</npc>
-	<npc id="29068" level="85" type="GrandBoss" name="Antharas">
+	<npc id="29068" level="79" type="GrandBoss" name="Antharas">
 		<parameters>
 			<param name="ultra_respawn_time" value="3" />
 		</parameters>
 		<race>DRAGON</race>
 		<sex>MALE</sex>
-		<acquire exp="446624683" sp="49497740" />
+		<acquire exp="446624683" sp="49497740" raidPoints="38248" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
-			<vitals hp="7500000" hpRegen="1100" mp="1800000" mpRegen="1000" />
-			<attack physical="3260" magical="2550" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="3456" magical="862.5" />
+			<vitals hp="6000000" hpRegen="1000" mp="9999" mpRegen="0" />
+			<attack physical="3260" magical="1700" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="3200" magical="400" />
 			<speed>
 				<walk ground="50" />
 				<run ground="186" />
@@ -3823,7 +3834,7 @@
 			<height normal="300" />
 		</collision>
 	</npc>
-	<npc id="29069" level="85" type="Monster" name="Behemoth Dragon">
+	<npc id="29069" level="78" type="Monster" name="Behemoth Dragon">
 		<parameters>
 			<param name="RootingManage" value="0" />
 			<skill name="PhysicalSpecial" id="5095" level="1" /> <!-- Antharas Subordinate Melee Attack -->
@@ -3831,10 +3842,10 @@
 		</parameters>
 		<race>DRAGON</race>
 		<sex>MALE</sex>
-		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
-			<vitals hp="401551.696720203" hpRegen="76.71" mp="1809" mpRegen="3" />
-			<attack physical="3584.56902102981" magical="1386.66000087809" random="30" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="1071.29474264312" magical="522.626863116263" evasion="-18" />
+		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
+			<vitals hp="147097.6508" hpRegen="56.66842" mp="1607.4" mpRegen="3" />
+			<attack physical="2803.833819" magical="1084.639236" random="30" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="998.10183" magical="486.92" evasion="-18" />
 			<speed>
 				<walk ground="180" />
 				<run ground="180" />
@@ -3866,13 +3877,13 @@
 			<height normal="54" />
 		</collision>
 	</npc>
-	<npc id="29070" level="85" type="Monster" name="Dragon Bomber">
+	<npc id="29070" level="78" type="Monster" name="Dragon Bomber">
 		<race>FAIRY</race>
 		<sex>MALE</sex>
-		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
-			<vitals hp="1353.6766" hpRegen="8.5" mp="1809" mpRegen="3" />
-			<attack physical="1094.11758465172" magical="4902.24" random="30" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="357.098247547707" magical="261.308998696584" />
+		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
+			<vitals hp="1000" hpRegen="8.5" mp="1607.4" mpRegen="3" />
+			<attack physical="855.81387" magical="584.40994" random="30" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="332.70061" magical="243.45587" />
 			<speed>
 				<walk ground="200" />
 				<run ground="250" />
@@ -3883,7 +3894,7 @@
 			<skill id="4416" level="10" /> <!-- Dragons -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="BALANCED" aggroRange="100" clanHelpRange="300" />
+		<ai type="BALANCED" aggroRange="1000" clanHelpRange="300" />
 		<dropLists>
 			<drop>
 				<group chance="100">
@@ -4064,13 +4075,13 @@
 			<height normal="28" />
 		</collision>
 	</npc>
-	<npc id="29076" level="85" type="Monster" name="Dragon Bomber">
+	<npc id="29076" level="78" type="Monster" name="Dragon Bomber">
 		<race>FAIRY</race>
 		<sex>MALE</sex>
-		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
-			<vitals hp="1353.6766" hpRegen="8.5" mp="1809" mpRegen="3" />
-			<attack physical="1094.11758465172" magical="4902.24" random="30" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
-			<defence physical="357.098247547707" magical="261.308998696584" />
+		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
+			<vitals hp="1000" hpRegen="8.5" mp="1607.4" mpRegen="3" />
+			<attack physical="855.81387" magical="584.40994" random="30" critical="4" accuracy="5" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="332.70061" magical="243.45587" />
 			<speed>
 				<walk ground="200" />
 				<run ground="250" />
@@ -4081,7 +4092,7 @@
 			<skill id="4416" level="10" /> <!-- Dragons -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="BALANCED" aggroRange="200" clanHelpRange="300" />
+		<ai type="BALANCED" aggroRange="1000" clanHelpRange="300" />
 		<dropLists>
 			<drop>
 				<group chance="100">
@@ -4989,7 +5000,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="5885016.731" sp="1455305" />
+		<acquire exp="5885016.731" sp="1455305" raidPoints="3888" />
 		<stats str="80" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="961780.70191152" hpRegen="369.61370264709" mp="2051.19" mpRegen="3.21" />
 			<attack physical="6129.55481158677" magical="4888.35447858044" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -5037,7 +5048,7 @@
 	<npc id="29096" level="80" type="RaidBoss" name="Lord of Splendor Anays" title="Raid Boss">
 		<parameters>
 			<minions name="Privates">
-				<npc id="29098" count="2" respawnTime="360" weightPoint="1" /> <!-- Splendor Worshiper -->
+				<npc id="29098" count="3" respawnTime="360" weightPoint="1" /> <!-- Splendor Worshiper -->
 				<npc id="29097" count="2" respawnTime="360" weightPoint="1" /> <!-- Disciple of Splendor -->
 			</minions>
 			<param name="RaidSpawnMusic" value="Rm02_A" />
@@ -5046,7 +5057,7 @@
 		<race>FAIRY</race>
 		<sex>MALE</sex>
 		<equipment rhand="8214" /> <!-- rhand: Monster Only (Solina Priest Pole) -->
-		<acquire exp="8827525.096" sp="2036475" />
+		<acquire exp="8827525.096" sp="2036475" raidPoints="3888" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="480890.35095576" hpRegen="147.845481058836" mp="2051.19" mpRegen="3.21" />
 			<attack physical="3064.77740579339" magical="1222.08861964511" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />

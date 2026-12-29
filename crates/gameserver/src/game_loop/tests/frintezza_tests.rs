@@ -107,7 +107,7 @@ fn talk(tomb: &mut Tomb) -> String {
 /// Everyone who entered goes on to Frintezza's hall.
 fn walk_to_the_hall(world: &mut World) {
     let (x, y, z) = HALL_CENTER;
-    for player in MEMBERS.into_iter().chain([LEADER]) {
+    for player in MEMBERS.into_iter().chain([LEADER, LOW_LEVEL]) {
         teleport_player(world, player, x, y, z);
     }
 }
@@ -177,10 +177,10 @@ fn last_form_world() -> Tomb {
     let mut tomb = fight_world();
     let world = &mut tomb.world;
     let scarlet_1 = scarlet(world, WEAK_SCARLET);
-    set_hp_ratio(world, scarlet_1, 0.7);
+    set_hp_ratio(world, scarlet_1, 0.59);
     hit(world, scarlet_1, 10.0);
     advance_ticks(world, 200);
-    set_hp_ratio(world, scarlet_1, 0.4);
+    set_hp_ratio(world, scarlet_1, 0.2);
     hit(world, scarlet_1, 10.0);
     advance_ticks(world, 600);
     tomb
@@ -235,7 +235,7 @@ fn the_channel_enters_and_the_first_room_fills() {
     for player in MEMBERS.into_iter().chain([LEADER]) {
         assert!(is_in_tomb(world, player), "{player} entered");
     }
-    assert!(!is_in_tomb(world, LOW_LEVEL));
+    assert!(is_in_tomb(world, LOW_LEVEL), "no level is asked");
     assert!(!is_in_tomb(world, FAR_AWAY));
 
     assert!(npcs_of(world, HALL_ALARM_DEVICE).is_empty());
@@ -373,9 +373,137 @@ fn after_the_scene_scarlet_fights_and_the_evil_spirits_call_breaths() {
             .has_component::<model::components::combat::Immobilized>(&frintezza)
     );
     assert_eq!(living(world, EVIL_SPIRIT).len(), 2);
-    let breaths = living(world, BREATH_OF_HALISHA).len();
-    advance_ticks(world, 20 * TICKS_PER_SECOND);
-    assert!(living(world, BREATH_OF_HALISHA).len() > breaths);
+}
+
+#[test]
+fn each_evil_spirit_has_at_most_four_or_two_breaths_and_replaces_the_dead() {
+    const OTHER_BREATH_OF_HALISHA: i32 = 29051;
+    let mut tomb = fight_world();
+    let world = &mut tomb.world;
+    let breaths = |world: &mut World| {
+        [BREATH_OF_HALISHA, OTHER_BREATH_OF_HALISHA].map(|id| living(world, id).len())
+    };
+    let hit_scarlet = |world: &mut World| {
+        let scarlet_1 = scarlet(world, WEAK_SCARLET);
+        hit(world, scarlet_1, 1.0);
+    };
+    advance_ticks(world, 35 * TICKS_PER_SECOND);
+    assert_eq!(breaths(world), [2, 2], "those of the scene");
+    advance_ticks(world, 15 * TICKS_PER_SECOND);
+    assert_eq!(breaths(world), [4, 4]);
+    hit_scarlet(world);
+    advance_ticks(world, 5 * TICKS_PER_MINUTE);
+    assert_eq!(breaths(world), [8, 4]);
+
+    let killed = living(world, BREATH_OF_HALISHA)[0];
+    kill(world, killed, LEADER);
+    advance_ticks(world, 19 * TICKS_PER_SECOND);
+    assert_eq!(breaths(world), [7, 4]);
+    advance_ticks(world, 2 * TICKS_PER_SECOND);
+    assert_eq!(breaths(world), [8, 4]);
+}
+
+#[test]
+fn an_alarm_device_opens_the_way_or_calls_helpers() {
+    let mut tomb = rooms_world();
+    let world = &mut tomb.world;
+    let alarms = npcs_of(world, HALL_ALARM_DEVICE);
+    for (alarm, too_high, helper) in [(0, 10, 18329), (1, 20, 18333)] {
+        world.force_rolls([too_high]);
+        kill(world, alarms[alarm], LEADER);
+        world.clear_forced_rolls();
+        assert_eq!(npcs_of(world, helper).len(), 10);
+    }
+    advance_ticks(world, 2);
+    assert!(npcs_of(world, DARK_CHOIR_PLAYER).is_empty());
+
+    world.force_rolls([29]);
+    kill(world, alarms[2], LEADER);
+    world.clear_forced_rolls();
+    advance_ticks(world, 2);
+    assert_eq!(npcs_of(world, DARK_CHOIR_PLAYER).len(), 4);
+    assert!(npcs_of(world, HALL_ALARM_DEVICE).is_empty());
+}
+
+#[test]
+fn the_channel_reads_how_much_time_is_left() {
+    let mut tomb = tomb_with_channel();
+    talk(&mut tomb);
+    let mut shown = |ticks: u64, minutes: &str| {
+        drain(&mut tomb.rx);
+        advance_ticks(&mut tomb.world, ticks);
+        let text = format!("{minutes} minute(s) are remaining.");
+        let bytes: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        let mut packets = drain(&mut tomb.rx).into_iter();
+        packets.any(|packet| packet.windows(bytes.len()).any(|part| part == bytes))
+    };
+    assert!(shown(1, "35"));
+    assert!(shown(5 * TICKS_PER_MINUTE, "30"));
+}
+
+#[test]
+fn items_of_an_earlier_attempt_are_taken_away() {
+    const DEWDROP_OF_DESTRUCTION: i32 = 8556;
+    let mut tomb = tomb_with_channel();
+    add_quest_items(
+        &mut tomb.world,
+        &[(DEWDROP_OF_DESTRUCTION, "Dewdrop of Destruction", false)],
+    );
+    give_item(&mut tomb.world, MEMBERS[0], 7002, DEWDROP_OF_DESTRUCTION, 3);
+    talk(&mut tomb);
+    let left = count_of_item(&tomb.world, MEMBERS[0], DEWDROP_OF_DESTRUCTION);
+    assert_eq!(left, 0);
+}
+
+#[test]
+fn scarlet_uses_one_skill_after_the_other() {
+    const CHARGE: i32 = 5015;
+    const SWING: i32 = 5014;
+    let mut tomb = fight_world();
+    let world = &mut tomb.world;
+    let scarlet_1 = scarlet(world, WEAK_SCARLET);
+    let (x, y, z) = place_of(world, scarlet_1);
+    teleport_player(world, LEADER, x + 60, y, z);
+    advance_world(world, 1);
+    let mut casts = Vec::new();
+    for _ in 0..60 * TICKS_PER_SECOND {
+        crate::game_loop::npc::minions::add_hate(world, scarlet_1, LEADER, 1.0);
+        world
+            .objects
+            .get_component_mut::<Vitals>(&LEADER)
+            .unwrap()
+            .cur_hp = 1.0e9;
+        advance_world(world, 1);
+        casts.extend(cast_of(world, scarlet_1).map(|(skill, _)| skill));
+    }
+    for skill in [CHARGE, SWING] {
+        assert!(casts.contains(&skill), "{skill} is missing");
+    }
+}
+
+#[test]
+fn before_her_first_change_frintezza_heals_or_strengthens_or_only_plays() {
+    let mut tomb = fight_world();
+    let world = &mut tomb.world;
+    let frintezza = living(world, FRINTEZZA)[0];
+    let mut song_after = |rolls: [i32; 5]| {
+        drain(&mut tomb.rx);
+        world.force_rolls(rolls);
+        let script = world.quests.by_name("Frintezza").unwrap();
+        let mut ctx = quests::QuestCtx::for_npc(world, frintezza, "Frintezza").unwrap();
+        script.on_timer(&mut ctx, "songs_play");
+        world.clear_forced_rolls();
+        let packets = drain(&mut tomb.rx);
+        let names = ["Healing Rhapsody", "Power Concerto", "Rondo of Solitude"];
+        names.into_iter().find(|name| {
+            let bytes: Vec<u8> = name.encode_utf16().flat_map(u16::to_le_bytes).collect();
+            let mut packets = packets.iter();
+            packets.any(|packet| packet.windows(bytes.len()).any(|part| part == bytes))
+        })
+    };
+    assert_eq!(song_after([1999, 0, 0, 0, 0]), Some("Healing Rhapsody"));
+    assert_eq!(song_after([2000, 1999, 0, 0, 0]), Some("Power Concerto"));
+    assert_eq!(song_after([2000, 2000, 0, 0, 0]), Some("Rondo of Solitude"));
 }
 
 #[test]
@@ -391,13 +519,17 @@ fn frintezza_cannot_be_hurt() {
 }
 
 #[test]
-fn scarlet_changes_form_at_three_quarters_and_half_of_her_health() {
+fn scarlet_changes_form_at_sixty_and_twenty_percent_of_her_health() {
     let mut tomb = fight_world();
     let world = &mut tomb.world;
     let scarlet_1 = scarlet(world, WEAK_SCARLET);
-    set_hp_ratio(world, scarlet_1, 0.7);
+    set_hp_ratio(world, scarlet_1, 0.59);
     hit(world, scarlet_1, 10.0);
     advance_ticks(world, 200);
+    set_hp_ratio(world, scarlet_1, 0.21);
+    hit(world, scarlet_1, 10.0);
+    advance_ticks(world, 600);
+    assert!(living(world, STRONG_SCARLET).is_empty());
 
     let looks = world
         .objects
@@ -407,12 +539,15 @@ fn scarlet_changes_form_at_three_quarters_and_half_of_her_health() {
     assert_eq!(looks.weapon_id, Some(7903));
     assert_eq!(looks.collision_radius, Some(54.0));
 
-    set_hp_ratio(world, scarlet_1, 0.4);
+    set_hp_ratio(world, scarlet_1, 0.2);
     hit(world, scarlet_1, 10.0);
     advance_ticks(world, 600);
     assert!(living(world, WEAK_SCARLET).is_empty());
     let scarlet_2 = scarlet(world, STRONG_SCARLET);
     assert!(!is_invul(world, scarlet_2));
+    let looter =
+        crate::game_loop::party::command_channel::leader_with_loot_rights(world, scarlet_2);
+    assert_eq!(looter, Some(LEADER));
 }
 
 #[test]
@@ -453,7 +588,10 @@ fn a_disrupting_arrow_stops_the_song() {
     let mut tomb = fight_world();
     let world = &mut tomb.world;
     let frintezza = living(world, FRINTEZZA)[0];
-    advance_ticks(world, 20 * TICKS_PER_SECOND);
+    world.force_roll(0);
+    let script = world.quests.by_name("Frintezza").unwrap();
+    let mut ctx = quests::QuestCtx::for_npc(world, frintezza, "Frintezza").unwrap();
+    script.on_timer(&mut ctx, "songs_play");
     let has_timer = |world: &World, name: &str| {
         let mut timers = world.script_timers.keys();
         timers.any(|(script, timer, ..)| *script == "Frintezza" && timer == name)

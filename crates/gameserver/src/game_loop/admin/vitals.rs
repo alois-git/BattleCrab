@@ -148,6 +148,7 @@ fn res_creature(world: &mut World, target: i32) {
             v.cur_hp = v.max_hp as f64;
             v.max_hp
         };
+        crate::game_loop::boss_respawn::on_boss_revived(world, target);
         broadcast::broadcast_near_region(world, region, &server_packets::revive(target));
         broadcast::broadcast_near_region(
             world,

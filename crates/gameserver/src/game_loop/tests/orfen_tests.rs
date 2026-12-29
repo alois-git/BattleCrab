@@ -168,13 +168,10 @@ fn a_wounded_orfen_flees_to_her_nest_until_she_is_healed() {
     );
 }
 
-#[test]
-fn riba_iren_heals_a_badly_wounded_orfen() {
-    let ((mut world, _db, _link), orfen) = orfen_world();
-    let _rx = player_from_orfen(&mut world, 100);
+fn add_riba_iren(world: &mut World) -> i32 {
     let riba = NPC_OID + 5000;
     add_test_npc(
-        &mut world,
+        world,
         riba,
         RIBA_IREN,
         "Monster",
@@ -188,6 +185,14 @@ fn riba_iren_heals_a_badly_wounded_orfen() {
         .get_component_mut::<Vitals>(&riba)
         .unwrap()
         .cur_mp = 1000.0;
+    riba
+}
+
+#[test]
+fn riba_iren_heals_a_badly_wounded_orfen() {
+    let ((mut world, _db, _link), orfen) = orfen_world();
+    let _rx = player_from_orfen(&mut world, 100);
+    let riba = add_riba_iren(&mut world);
     let call = |world: &mut World, roll: i32| {
         world.force_roll(roll);
         quests::notify_faction_call(world, riba, orfen, PLAYER, false);
@@ -200,4 +205,42 @@ fn riba_iren_heals_a_badly_wounded_orfen() {
     set_hp_ratio(&mut world, orfen, 0.4);
     assert_eq!(call(&mut world, 9), None);
     assert_eq!(call(&mut world, 8), Some((4516, orfen)));
+}
+
+#[test]
+fn orfen_does_not_flee_before_she_has_lost_half_her_health() {
+    let ((mut world, _db, _link), orfen) = orfen_world();
+    let _rx = player_from_orfen(&mut world, 100);
+    set_hp_ratio(&mut world, orfen, 0.51);
+    let max_hp = world
+        .objects
+        .get_component::<Vitals>(&orfen)
+        .unwrap()
+        .max_hp;
+    let tenth_of_her_health = f64::from(max_hp) / 10.0;
+
+    quests::notify_attack_with_damage(
+        &mut world,
+        PLAYER,
+        orfen,
+        ORFEN,
+        None,
+        false,
+        tenth_of_her_health,
+    );
+    assert_eq!(place_of(&world, orfen), LAIR);
+}
+
+#[test]
+fn a_badly_wounded_riba_iren_heals_herself_when_hit() {
+    let ((mut world, _db, _link), _orfen) = orfen_world();
+    let _rx = player_from_orfen(&mut world, 100);
+    let riba = add_riba_iren(&mut world);
+
+    set_hp_ratio(&mut world, riba, 0.6);
+    quests::notify_attack(&mut world, PLAYER, riba, RIBA_IREN, None, false);
+    assert_eq!(cast_of(&world, riba), None);
+    set_hp_ratio(&mut world, riba, 0.4);
+    quests::notify_attack(&mut world, PLAYER, riba, RIBA_IREN, None, false);
+    assert_eq!(cast_of(&world, riba), Some((4516, riba)));
 }

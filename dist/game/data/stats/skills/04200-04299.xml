@@ -1067,8 +1067,8 @@
 	</skill>
 	<skill id="4221" toLevel="1" name="Deadly Dual-Sword Weapon: Range Attack">
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectRange>100</affectRange>
 		<coolTime>1500</coolTime>

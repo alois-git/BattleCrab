@@ -23,7 +23,7 @@ pub(super) fn turn_on_traps(world: &mut World, castle_id: i32) {
     let bought_zone_ids: Vec<i32> = flame_towers(world, castle_id)
         .iter()
         .enumerate()
-        .filter(|(_, tower)| standing_towers.iter().any(|s| *s == tower.spawn))
+        .filter(|(_, tower)| standing_towers.contains(&tower.spawn))
         .flat_map(|(index, tower)| {
             let level = super::treasury::trap_upgrade_level(world, castle_id, index as i32);
             tower.trap_zones_at_level(level)

@@ -22,7 +22,10 @@
 //! the override rides a per-instance [`SpawnActivity`] component applied by
 //! [`apply_spawn_ai`] at spawn time.
 
-use crate::model::npc::Npc;
+use super::boss_respawn;
+use crate::game_loop::time::TICKS_PER_SECOND;
+use crate::model::npc::{AggroList, Npc};
+use crate::scheduler::ScheduledTask;
 use crate::world::World;
 
 /// `ai="DayNightSpawns"`.
@@ -46,7 +49,7 @@ fn is_night_group(group_name: Option<&str>) -> Option<bool> {
 /// Java `onSpawnActivate` — the templates activate at boot, so the half that
 /// matches the current phase is placed and the other stays empty.
 pub(crate) fn activate_at_boot(world: &mut World) {
-    let night = crate::game_loop::upkeep::game_time::is_night_at(commons::util::now_millis());
+    let night = crate::game_loop::upkeep::game_time::is_night_at(world.now_millis());
     let placed = apply_phase(world, night, false);
     tracing::info!(
         "DayNightSpawns: {} phase active, {placed} NPCs placed.",
@@ -104,8 +107,15 @@ fn apply_phase(world: &mut World, night: bool, despawn_stale: bool) -> usize {
 fn spawn_group(world: &mut World, spawn_idx: usize, group_idx: usize) -> Vec<i32> {
     let mut placed = Vec::new();
     for npc_idx in crate::game_loop::npc::lines_to_place(world, spawn_idx, group_idx) {
-        let count = world.data.spawn_data.spawns[spawn_idx].groups[group_idx].npcs[npc_idx].count;
-        for _ in 0..count {
+        let line = &world.data.spawn_data.spawns[spawn_idx].groups[group_idx].npcs[npc_idx];
+        if line.db_save {
+            placed.extend(boss_respawn::place_or_wait(
+                world,
+                (spawn_idx, group_idx, npc_idx),
+            ));
+            continue;
+        }
+        for _ in 0..line.count {
             if let Some(oid) =
                 crate::game_loop::npc::spawn_one(world, spawn_idx, group_idx, npc_idx)
             {
@@ -247,31 +257,69 @@ fn groups_named(world: &World, name: &str) -> Vec<(usize, usize)> {
 /// goes, including corpses waiting to decay. Their pending respawns are left
 /// to [`respawn_is_in_phase`], which refuses to place an out-of-phase group.
 fn despawn_group(world: &mut World, spawn_idx: usize, group_idx: usize) {
-    let mut victims: Vec<(i32, (i32, i32))> = Vec::new();
-    world
-        .objects
-        .for_each_mut::<(&Npc, &crate::model::components::space::RegionCell)>(|(npc, region)| {
-            if npc.spawn_ref.0 == spawn_idx && npc.spawn_ref.1 == group_idx {
-                victims.push((npc.object_id, region.0));
-            }
-        });
-    for (oid, region) in victims {
-        crate::game_loop::npc::despawn_npc(world, oid, region);
+    let mut victims: Vec<Npc> = Vec::new();
+    world.objects.for_each_mut::<&Npc>(|npc| {
+        if npc.spawn_ref.0 == spawn_idx && npc.spawn_ref.1 == group_idx {
+            victims.push(npc.clone());
+        }
+    });
+    for npc in victims {
+        let is_living_boss = boss_respawn::is_db_saved(world, npc.spawn_ref)
+            && !crate::game_loop::helpers::is_dead(world, npc.object_id);
+        if is_living_boss {
+            withdraw_boss_after_fight(world, npc.object_id);
+        } else {
+            crate::game_loop::npc::despawn_npc_by_oid(world, npc.object_id);
+        }
     }
+}
+
+const BOSS_FIGHT_CHECK_TICKS: u64 = 30 * TICKS_PER_SECOND;
+
+/// A raid boss whose time is over leaves once nobody fights him any more.
+pub(crate) fn withdraw_boss_after_fight(world: &mut World, boss_oid: i32) {
+    let Some(npc) = world.objects.get_component::<Npc>(&boss_oid) else {
+        return;
+    };
+    let (spawn_idx, group_idx, _) = npc.spawn_ref;
+    if may_group_stand(world, spawn_idx, group_idx)
+        || crate::game_loop::helpers::is_dead(world, boss_oid)
+    {
+        return;
+    }
+    let is_fighting = world
+        .objects
+        .get_component::<AggroList>(&boss_oid)
+        .is_some_and(|aggro| !aggro.0.is_empty());
+    if is_fighting {
+        world.scheduler.schedule(
+            world.tick + BOSS_FIGHT_CHECK_TICKS,
+            ScheduledTask::BossWithdrawal { boss_oid },
+        );
+    } else {
+        boss_respawn::withdraw(world, boss_oid);
+    }
+}
+
+/// Whether an NPC of this group may appear now: a script has not switched the
+/// group off, and it is its time of the day.
+pub(crate) fn may_group_stand(world: &World, spawn_idx: usize, group_idx: usize) -> bool {
+    !world.stopped_spawn_groups.contains(&(spawn_idx, group_idx))
+        && respawn_is_in_phase(world, spawn_idx, group_idx)
 }
 
 /// The respawn guard: a mob killed just before its phase ended must not walk
 /// back out of the ground during the other half of the day (Java's
 /// `despawnAll` stops the spawns outright; here the scheduled respawn task
 /// survives the despawn, so it is filtered when it fires).
-pub(crate) fn respawn_is_in_phase(world: &World, spawn_idx: usize, group_idx: usize) -> bool {
+fn respawn_is_in_phase(world: &World, spawn_idx: usize, group_idx: usize) -> bool {
     let Some(template) = world.data.spawn_data.spawns.get(spawn_idx) else {
         return true;
     };
     if template.ai.as_deref() != Some(DAY_NIGHT_AI) {
         return true;
     }
-    let night = crate::game_loop::upkeep::game_time::is_night_at(commons::util::now_millis());
+    let night = crate::game_loop::upkeep::game_time::is_night_at(world.now_millis());
     let group_name = template
         .groups
         .get(group_idx)

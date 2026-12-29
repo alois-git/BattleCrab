@@ -322,6 +322,27 @@ pub(crate) fn lines_to_place(
     }
 }
 
+/// A group that picks one line draws a new one for every respawn.
+pub(crate) fn line_to_respawn(
+    world: &World,
+    spawn_idx: usize,
+    group_idx: usize,
+    npc_idx: usize,
+) -> usize {
+    let picks_one_line = world
+        .data
+        .spawn_data
+        .spawns
+        .get(spawn_idx)
+        .and_then(|template| template.groups.get(group_idx))
+        .is_some_and(|group| group.picks_one_line);
+    if picks_one_line {
+        lines_to_place(world, spawn_idx, group_idx).start
+    } else {
+        npc_idx
+    }
+}
+
 /// `Spawn.doSpawn` → `initializeNpc` for one placement. Returns the placed
 /// NPC's object id (respawns need it to broadcast `NpcInfo`).
 ///
@@ -384,6 +405,7 @@ pub(crate) fn spawn_one(
     // (the script-chosen named groups count themselves the same way).
     minions::spawn_minions(world, oid);
     announce_boss_spawn(world, oid);
+    play_raid_music(world, oid);
     Some(oid)
 }
 
@@ -421,6 +443,7 @@ pub(crate) fn spawn_npc_at(
     if let Some(oid) = oid {
         minions::spawn_minions(world, oid);
         announce_boss_spawn(world, oid);
+        play_raid_music(world, oid);
     }
     oid
 }
@@ -810,6 +833,27 @@ fn announce_boss_spawn(world: &World, object_id: i32) {
     world.broadcast_to_all_online(&screen);
 }
 
+/// Players this near hear the music of a raid boss who appears.
+const RAID_MUSIC_RANGE: f64 = 8000.0;
+
+fn play_raid_music(world: &World, boss_oid: i32) {
+    let Some(template) = npc_template(world, boss_oid) else {
+        return;
+    };
+    let (Some(music), Some(pos)) = (
+        template.ai_params.get("RaidSpawnMusic"),
+        maybe_position(world, boss_oid),
+    ) else {
+        return;
+    };
+    let packet = server_packets::play_sound_at(music, boss_oid, pos.x, pos.y, pos.z);
+    for player in world.in_game_player_oids() {
+        if crate::geo::distance::within_2d(world, boss_oid, player, RAID_MUSIC_RANGE) {
+            crate::game_loop::helpers::send_to_player(world, player, packet.clone());
+        }
+    }
+}
+
 /// `Npc/Attackable.doDie`: mark dead, hand out rewards, broadcast `Die`,
 /// schedule the decay task.
 pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
@@ -854,13 +898,15 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
     if let Some(npc) = world.objects.get_component::<Npc>(&npc_oid) {
         let npc_id = npc.npc_id;
         grand_boss::on_grand_boss_killed(world, npc_id);
-        if npc_id == antharas::ANTHARAS {
+        if antharas::is_antharas(npc_id) {
             antharas::on_boss_killed(world, npc_oid);
         }
         if npc_id == baium::BAIUM {
             baium::on_boss_killed(world, npc_oid);
         }
     }
+
+    boss_respawn::on_boss_died(world, npc_oid, corpse_secs);
 
     // `Pet.doDie`: the exp penalty, the owner's warning and the state capture.
     // No-op for every NPC that is not a pet.
@@ -1017,9 +1063,13 @@ pub(crate) fn handle_npc_decay(world: &mut World, npc_oid: i32) {
     // A `dbSave` boss's row is written from its *spawn* position, which the
     // despawn below drops along with the entity — so read it first.
     let corpse_pos = maybe_position(world, npc_oid);
+    let drawn_boss_delay_secs = world
+        .objects
+        .get_component::<boss_respawn::DrawnRespawnDelay>(&npc_oid)
+        .map(|delay| delay.secs);
     despawn_npc(world, npc_oid, region);
     spawn_scripts::call_reinforcements(world, &npc);
-    schedule_respawn(world, &npc, corpse_pos);
+    schedule_respawn(world, &npc, corpse_pos, drawn_boss_delay_secs);
 }
 
 /// Removes a living NPC and lets its spawn replace it later, as after a kill.
@@ -1029,51 +1079,41 @@ pub(crate) fn remove_and_respawn(world: &mut World, npc_oid: i32) {
     };
     let pos = maybe_position(world, npc_oid);
     despawn_npc_by_oid(world, npc_oid);
-    schedule_respawn(world, &npc, pos);
+    schedule_respawn(world, &npc, pos, None);
 }
 
+/// `Spawn.decreaseCount`: the NPC returns if its spawn line has a respawn time.
 fn schedule_respawn(
     world: &mut World,
     npc: &Npc,
     removed_at: Option<crate::model::components::space::Position>,
+    drawn_boss_delay_secs: Option<i32>,
 ) {
-    let db_saved = boss_respawn::is_db_saved(world, npc.spawn_ref);
-    // `Spawn.decreaseCount`: respawn only when the spawn line asked for it
-    // (`_doRespawn = respawnMinDelay > 0`), with the ± random spread.
-    if npc.respawn_secs > 0 {
-        let mut min = (npc.respawn_secs - npc.respawn_random_secs).max(0);
-        let mut max = npc.respawn_secs + npc.respawn_random_secs;
-        // `DBSpawnManager.updateStatus` scales the window before rolling it:
-        // `respawnMinDelay = getRespawnMinDelay() * RAID_MIN_RESPAWN_MULTIPLIER`
-        // and the same for max. Only the DB-backed bosses go through that
-        // manager — an ordinary spawn line's respawn is `Spawn.decreaseCount`,
-        // which never sees the multipliers. Both are 1.0 on this dist.
-        if db_saved {
-            min = (f64::from(min) * world.cfg.npc.raid_min_respawn_multiplier) as i32;
-            max = (f64::from(max) * world.cfg.npc.raid_max_respawn_multiplier) as i32;
-            max = max.max(min);
-        }
-        let delay_secs = if max > min {
-            min + world.roll(max - min + 1)
-        } else {
-            min
-        };
-        let (spawn_idx, group_idx, npc_idx) = npc.spawn_ref;
-        world.scheduler.schedule(
-            world.tick + delay_secs as u64 * 10,
-            ScheduledTask::NpcRespawn {
-                spawn_idx,
-                group_idx,
-                npc_idx,
-            },
-        );
-        // `DBSpawnManager.updateStatus(npc, true)`: bank the absolute due time
-        // so a restart inside the (up to 24 h + 12 h random) window resumes the
-        // wait instead of handing the boss back immediately.
-        if db_saved && let Some(pos) = removed_at {
-            boss_respawn::persist_death_at(world, npc.npc_id, pos, delay_secs);
-        }
+    if npc.respawn_secs <= 0 {
+        return;
     }
+    if boss_respawn::is_db_saved(world, npc.spawn_ref) {
+        if let Some(removed_at) = removed_at {
+            boss_respawn::schedule_return(world, npc, removed_at, drawn_boss_delay_secs);
+        }
+        return;
+    }
+    let min = (npc.respawn_secs - npc.respawn_random_secs).max(0);
+    let max = npc.respawn_secs + npc.respawn_random_secs;
+    let delay_secs = if max > min {
+        min + world.roll(max - min + 1)
+    } else {
+        min
+    };
+    let (spawn_idx, group_idx, npc_idx) = npc.spawn_ref;
+    world.scheduler.schedule(
+        world.tick + delay_secs as u64 * 10,
+        ScheduledTask::NpcRespawn {
+            spawn_idx,
+            group_idx,
+            npc_idx,
+        },
+    );
 }
 
 /// Remove an NPC from the world: despawn the entity, drop it from the region
@@ -1127,23 +1167,10 @@ pub(crate) fn handle_npc_respawn(
     // A `dayTime`/`nightTime` mob killed near the end of its phase must not
     // climb back out during the other half of the day (Java's `despawnAll`
     // stops the spawn outright; here the scheduled task outlives the despawn).
-    if !spawn_scripts::respawn_is_in_phase(world, spawn_idx, group_idx)
-        || world.stopped_spawn_groups.contains(&(spawn_idx, group_idx))
-    {
+    if !spawn_scripts::may_group_stand(world, spawn_idx, group_idx) {
         return;
     }
-    let picks_one_line = world
-        .data
-        .spawn_data
-        .spawns
-        .get(spawn_idx)
-        .and_then(|template| template.groups.get(group_idx))
-        .is_some_and(|group| group.picks_one_line);
-    let npc_idx = if picks_one_line {
-        lines_to_place(world, spawn_idx, group_idx).start
-    } else {
-        npc_idx
-    };
+    let npc_idx = line_to_respawn(world, spawn_idx, group_idx, npc_idx);
     let Some(object_id) = spawn_one(world, spawn_idx, group_idx, npc_idx) else {
         return;
     };

@@ -108,13 +108,27 @@ pub(crate) fn find_spawned(world: &World, npc_id: i32) -> Option<i32> {
     world.npcs_with_id(npc_id).first().copied()
 }
 
+/// The NPC a boss is now. Only Antharas has several.
+fn current_npc_id(world: &World, boss_id: i32) -> i32 {
+    if boss_id == ANTHARAS {
+        antharas::current_npc_id(world)
+    } else {
+        boss_id
+    }
+}
+
 pub(crate) fn is_alive(world: &World, boss_id: i32) -> bool {
     status(world, boss_id) == Some(ALIVE)
 }
 
 /// A grand boss died: mark it dead, roll the respawn window, persist, and arm
 /// the timer.
-pub(crate) fn on_grand_boss_killed(world: &mut World, boss_id: i32) {
+pub(crate) fn on_grand_boss_killed(world: &mut World, npc_id: i32) {
+    let boss_id = if antharas::is_antharas(npc_id) {
+        ANTHARAS
+    } else {
+        npc_id
+    };
     let Some(window) = world.cfg.grand_boss.window_for(boss_id) else {
         return;
     };
@@ -235,7 +249,7 @@ pub(crate) fn resolve_at_boot(world: &mut World) {
 }
 
 /// Place the boss at its stored location with its stored vitals.
-fn spawn_from_record(world: &mut World, boss_id: i32) {
+pub(crate) fn spawn_from_record(world: &mut World, boss_id: i32) {
     let Some(b) = world.grand_bosses.get(&boss_id).cloned() else {
         return;
     };
@@ -257,7 +271,8 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
         (place, heading) = (antharas::RESTING_PLACE, 0);
     }
     let (x, y, z) = place;
-    let Some(oid) = crate::game_loop::npc::spawn_npc_at(world, boss_id, x, y, z, heading) else {
+    let npc_id = current_npc_id(world, boss_id);
+    let Some(oid) = crate::game_loop::npc::spawn_npc_at(world, npc_id, x, y, z, heading) else {
         return;
     };
     // The stock spawn roar, common to the four simple scripts' `spawnBoss`.
@@ -274,8 +289,11 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
         _ => {}
     }
     // A stored HP of 0 means "was never wounded" (a fresh respawn), so only a
-    // positive value overrides the template's full vitals.
+    // positive value overrides the template's full vitals. A resting Antharas is
+    // always healthy: his record holds the health of the form that fought.
+    let keeps_wounds = boss_id != ANTHARAS || npc_id != ANTHARAS;
     if b.current_hp > 0.0
+        && keeps_wounds
         && let Some(v) = world
             .objects
             .get_component_mut::<crate::model::components::stats::Vitals>(&oid)
@@ -320,7 +338,7 @@ pub(crate) fn store_all(world: &mut World) {
 pub(crate) fn store_place_and_health(world: &mut World, boss_id: i32) {
     use crate::model::components::space::Position;
     use crate::model::components::stats::Vitals;
-    let Some(oid) = find_alive(world, boss_id) else {
+    let Some(oid) = find_alive(world, current_npc_id(world, boss_id)) else {
         return;
     };
     let place = world.objects.get_component::<Position>(&oid).copied();

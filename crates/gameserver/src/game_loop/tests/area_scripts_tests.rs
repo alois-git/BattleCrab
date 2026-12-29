@@ -311,54 +311,6 @@ fn pagan_keys_honor_auto_loot() {
     assert_eq!(item_count(&world, 5001, ANTEROOM_KEY), 1, "auto-looted");
 }
 
-/// Eilhalder von Hellmann: night spawns him, daybreak despawns him — unless
-/// he is mid-fight, in which case the 30 s retry keeps checking.
-#[test]
-fn eilhalder_walks_at_night_and_vanishes_by_day() {
-    let (mut world, _db, _l) = combat_test_world();
-    use crate::game_loop::npc::area::{self, EILHALDER};
-    world
-        .data
-        .npc_data
-        .insert_for_test(crate::data::npc_data::default_template(EILHALDER));
-
-    area::eilhalder_on_day_night_change(&mut world, true);
-    assert_eq!(npc_count(&mut world, EILHALDER), 1, "night: he walks");
-
-    area::eilhalder_on_day_night_change(&mut world, false);
-    assert_eq!(npc_count(&mut world, EILHALDER), 0, "day: gone");
-
-    // Night again, but this time he is fighting at daybreak.
-    area::eilhalder_on_day_night_change(&mut world, true);
-    let oid = find_npc_object_id(&mut world, EILHALDER).unwrap();
-    let mut aggro = AggroList::default();
-    aggro.0.insert(
-        5001,
-        model::npc::AggroInfo {
-            hate: 100.0,
-            damage: 0.0,
-            ..Default::default()
-        },
-    );
-    world.objects.add_components(&oid, aggro);
-    area::eilhalder_on_day_night_change(&mut world, false);
-    assert_eq!(npc_count(&mut world, EILHALDER), 1, "fighting: he stays");
-
-    // Fight over → the retry removes him.
-    world
-        .objects
-        .get_component_mut::<AggroList>(&oid)
-        .unwrap()
-        .0
-        .clear();
-    area::handle_eilhalder_despawn_retry(&mut world);
-    assert_eq!(
-        npc_count(&mut world, EILHALDER),
-        0,
-        "retry finishes the job"
-    );
-}
-
 /// Hot Springs: each proc casts the disease one level above what the victim
 /// already carries.
 #[test]

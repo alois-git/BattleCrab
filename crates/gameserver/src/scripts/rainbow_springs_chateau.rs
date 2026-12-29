@@ -267,14 +267,13 @@ impl QuestScript for RainbowSpringsChateau {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        let reply = match ctx.npc_id {
+        match ctx.npc_id {
             rs::MESSENGER => Self::messenger_event(ctx, event),
             rs::CARETAKER => Self::caretaker_event(ctx, event),
             _ if event == "getItem" => Self::get_item(ctx),
             _ if event == "seeItem" => Self::see_item(ctx),
             _ => Some(event.to_string()),
-        };
-        reply
+        }
     }
 
     fn on_skill_see(&self, ctx: &mut QuestCtx, skill_id: i32) {

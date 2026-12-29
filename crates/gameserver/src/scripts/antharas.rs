@@ -7,13 +7,16 @@ use crate::game_loop::helpers::is_gm;
 use crate::game_loop::npc::bosses::combat::{ANTI_STRIDER, strider_needs_debuff};
 use crate::game_loop::npc::bosses::common::{AdminOrder, in_boss_zone};
 use crate::game_loop::npc::bosses::threats::{
-    Threats, is_in_combat, lost_quarters, weighted_damage,
+    Threats, danger_of_sight, is_behind, is_in_combat, is_in_tail_reach, is_playable,
+    lost_quarters, weighted_damage,
 };
 use crate::game_loop::npc::{self, ai, cast, minions};
+use crate::game_loop::party::command_channel;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::skills::abnormal::has_buff;
 use crate::game_loop::space::zones::{broadcast_to_zone, players_in_zone};
 use crate::game_loop::time::TICKS_PER_SECOND;
+use crate::game_loop::upkeep::global_vars;
 use crate::geo::distance::{distance_3d, within_3d};
 use crate::model::Player;
 use crate::model::components::combat::Casting;
@@ -24,7 +27,16 @@ use crate::network::server_packets::{
 };
 use crate::world::World;
 
+/// Antharas between the fights. His record in `grandboss_data` has this id too.
 pub(crate) const ANTHARAS: i32 = 29019;
+const WEAK_ANTHARAS: i32 = 29066;
+const NORMAL_ANTHARAS: i32 = 29067;
+const STRONG_ANTHARAS: i32 = 29068;
+const MIN_PLAYERS_FOR_NORMAL_ANTHARAS: usize = 300;
+const MIN_PLAYERS_FOR_STRONG_ANTHARAS: usize = 400;
+/// The global variable with the form he fights in, for a restart in the fight.
+const FORM_VAR: &str = "AntharasForm";
+const CHANNEL_MEMBERS_FOR_LOOT_RIGHTS: usize = 225;
 const BEHEMOTH: i32 = 29069;
 const HEART_OF_WARDING: i32 = 13001;
 const TELEPORT_CUBE: i32 = 31859;
@@ -43,7 +55,7 @@ const JUMP: (i32, i32) = (4106, 1);
 const TAIL: (i32, i32) = (4107, 1);
 const FEAR: (i32, i32) = (4108, 1);
 const CURSE: (i32, i32) = (4109, 1);
-const MOUTH: (i32, i32) = (4110, 2);
+const MOUTH: (i32, i32) = (4110, 1);
 const BREATH: (i32, i32) = (4111, 1);
 const NORMAL_ATTACK: (i32, i32) = (4112, 1);
 const NORMAL_ATTACK_EX: (i32, i32) = (4113, 1);
@@ -60,9 +72,11 @@ const CUBE_PLACE: (i32, i32, i32) = (177615, 114941, -7709);
 const CHEATER_EXIT: (i32, i32, i32) = (80464, 152294, -3534);
 
 const MINUTE_MS: u64 = 60_000;
+const WAIT_AFTER_RESTART_MS: u64 = 10 * MINUTE_MS;
 const CUBE_LIFETIME_MS: u64 = 15 * MINUTE_MS;
 const MAX_TICKS_WITHOUT_ATTACK: u64 = 15 * 60 * TICKS_PER_SECOND;
-const TICKS_BETWEEN_BEHEMOTHS: u64 = 90 * 60 * TICKS_PER_SECOND;
+const TICKS_BETWEEN_BEHEMOTHS: u64 = 240 * 60 * TICKS_PER_SECOND;
+const MAX_TARGET_DISTANCE: f64 = 9000.0;
 const HERO_SIGHT_RANGE: f64 = 4000.0;
 
 /// The fight timers. They stop when the raid gives up and when Antharas dies.
@@ -137,6 +151,33 @@ fn status_of(world: &World) -> i32 {
     grand_boss::status(world, ANTHARAS).unwrap_or(status::DEAD)
 }
 
+pub(crate) fn is_antharas(npc_id: i32) -> bool {
+    [ANTHARAS, WEAK_ANTHARAS, NORMAL_ANTHARAS, STRONG_ANTHARAS].contains(&npc_id)
+}
+
+/// The NPC he is now: he rests as one and fights as one of three others.
+pub(crate) fn current_npc_id(world: &World) -> i32 {
+    if !is_in_fight(world) {
+        return ANTHARAS;
+    }
+    let form = global_vars::get_i64(world, FORM_VAR, i64::from(NORMAL_ANTHARAS)) as i32;
+    if is_antharas(form) {
+        form
+    } else {
+        NORMAL_ANTHARAS
+    }
+}
+
+fn form_against(player_count: usize) -> i32 {
+    if player_count >= MIN_PLAYERS_FOR_STRONG_ANTHARAS {
+        STRONG_ANTHARAS
+    } else if player_count >= MIN_PLAYERS_FOR_NORMAL_ANTHARAS {
+        NORMAL_ANTHARAS
+    } else {
+        WEAK_ANTHARAS
+    }
+}
+
 fn is_in_fight(world: &World) -> bool {
     status_of(world) == status::IN_FIGHT
 }
@@ -183,14 +224,14 @@ pub(crate) fn on_boss_spawned(world: &mut World, antharas: i32) {
         ..Default::default()
     };
     let status = status_of(world);
-    let wait_ms = world.cfg.grand_boss.antharas_wait_minutes.max(0) as u64 * MINUTE_MS;
     let Some(mut ctx) = script_ctx(world, antharas) else {
         return;
     };
     ctx.set_npc_can_return_to_spawn_point(antharas, false);
-    ctx.start_script_timer("SET_REGEN", MINUTE_MS, antharas, 0, false);
     match status {
-        status::WAITING => ctx.start_script_timer("SPAWN_ANTHARAS", wait_ms, 0, 0, false),
+        status::WAITING => {
+            ctx.start_script_timer("SPAWN_ANTHARAS", WAIT_AFTER_RESTART_MS, 0, 0, false);
+        }
         status::IN_FIGHT => start_fight_checks(&mut ctx),
         _ => {}
     }
@@ -206,6 +247,7 @@ fn start_fight_checks(ctx: &mut QuestCtx) {
     let antharas = ctx.npc;
     ctx.start_script_timer("CHECK_ATTACK", MINUTE_MS, antharas, 0, false);
     ctx.start_script_timer("SPAWN_MINION", MINUTE_MS, antharas, 0, false);
+    ctx.start_script_timer("SET_REGEN", MINUTE_MS, antharas, 0, false);
 }
 
 pub(crate) fn on_boss_killed(world: &mut World, antharas: i32) {
@@ -254,18 +296,34 @@ fn enter_nest(ctx: &mut QuestCtx) -> Option<String> {
     None
 }
 
-/// `spawnAntharas`: he comes to the nest and the camera shows him.
+/// He comes to the nest, as strong as the raid is large, and the camera shows
+/// him.
 fn start_fight(world: &mut World) {
-    let Some(antharas) = grand_boss::find_alive(world, ANTHARAS) else {
+    let Some(resting) = grand_boss::find_alive(world, ANTHARAS) else {
+        return;
+    };
+    let players = players_in_zone(world, NEST_ZONE);
+    let (x, y, z) = FIGHT_PLACE;
+    let form = form_against(players.len());
+    let Some(antharas) = npc::spawn_npc_at(world, form, x, y, z, FIGHT_HEADING) else {
         return;
     };
     set_core_ai_disabled(world, antharas, true);
-    let (x, y, z) = FIGHT_PLACE;
-    npc::relocate_npc(world, antharas, x, y, z, FIGHT_HEADING);
+    npc::introduce_npc(world, antharas);
+    npc::despawn_npc_by_oid(world, resting);
+    global_vars::set(world, FORM_VAR, form);
     grand_boss::set_status(world, ANTHARAS, status::IN_FIGHT);
+    grand_boss::store_place_and_health(world, ANTHARAS);
     world.antharas.last_attack_tick = world.tick;
+    command_channel::grant_loot_rights_in_lair(
+        world,
+        antharas,
+        &players,
+        CHANNEL_MEMBERS_FOR_LOOT_RIGHTS,
+    );
     show_to_nest(world, &play_sound("BS02_A"));
     if let Some(mut ctx) = script_ctx(world, antharas) {
+        ctx.set_npc_can_return_to_spawn_point(antharas, false);
         ctx.start_script_timer("CAMERA_1", 23, antharas, 0, false);
     }
 }
@@ -285,9 +343,10 @@ fn start_moving(ctx: &mut QuestCtx) {
         let threat = format!("{name}!!!! You cannot hope to defeat me with your meager strength.");
         show_to_nest(ctx.world, &ex_show_screen_message(&threat, 2, 4000));
     }
+    start_fight_checks(ctx);
+    regenerate(ctx);
     let (x, y, z) = FIRST_STEPS;
     ctx.npc_move_to(antharas, x, y, z);
-    start_fight_checks(ctx);
 }
 
 fn hero_in_sight(world: &World, antharas: i32) -> Option<String> {
@@ -302,6 +361,7 @@ fn regenerate(ctx: &mut QuestCtx) {
     let antharas = ctx.npc;
     let skill_id = REGENERATION_BY_LOST_QUARTERS[lost_quarters(ctx)];
     if !has_buff(ctx.world, antharas, skill_id) {
+        ai::stop_npc(ctx.world, antharas);
         cast::do_cast(ctx.world, antharas, Some(antharas), skill_id, 1);
     }
     ctx.start_script_timer("SET_REGEN", MINUTE_MS, antharas, 0, false);
@@ -323,11 +383,8 @@ fn check_attack(ctx: &mut QuestCtx) {
     ctx.start_script_timer("CHECK_ATTACK", MINUTE_MS, antharas, 0, false);
 }
 
-/// CT_0 bug, kept: `SET_REGEN` stops with the other timers and starts again only
-/// with the next Antharas, so in a second fight he does not regenerate.
 fn give_up_fight(ctx: &mut QuestCtx, players_to_move: Vec<i32>) {
     let antharas = ctx.npc;
-    grand_boss::set_status(ctx.world, ANTHARAS, status::ALIVE);
     for timer in FIGHT_TIMERS {
         ctx.cancel_script_timer(timer, antharas, 0);
     }
@@ -336,14 +393,13 @@ fn give_up_fight(ctx: &mut QuestCtx, players_to_move: Vec<i32>) {
             ctx.delete_npc_oid(oid);
         }
     }
+    // He can be out of the nest for a moment.
+    ctx.delete_npc_oid(antharas);
     for player in players_to_move {
         exit_nest(ctx.world, player);
     }
-    let (x, y, z) = RESTING_PLACE;
-    npc::relocate_npc(ctx.world, antharas, x, y, z, 0);
-    ai::clear_aggro(ctx.world, antharas);
-    ai::set_active_intention(ctx.world, antharas);
-    ctx.world.antharas = AntharasState::default();
+    grand_boss::set_status(ctx.world, ANTHARAS, status::ALIVE);
+    grand_boss::spawn_from_record(ctx.world, ANTHARAS);
 }
 
 fn spawn_behemoth(ctx: &mut QuestCtx) {
@@ -365,22 +421,30 @@ fn clear_zone(ctx: &mut QuestCtx) {
     }
 }
 
-/// `refreshAiParams`.
-fn remember_attacker(ctx: &mut QuestCtx, damage: i64) {
-    let hate = damage + i64::from(ctx.roll(3000));
+fn remember_threat(ctx: &mut QuestCtx, creature: i32, danger: i64) {
+    let hate = danger + i64::from(ctx.roll(3000));
     let threats = &mut ctx.world.antharas.threats;
-    threats.remember(ctx.player, hate, damage + 1000);
+    threats.remember(creature, hate, danger + 1000);
+}
+
+/// Somebody hit him before the fight: everyone in the nest has to leave.
+fn throw_out(ctx: &mut QuestCtx, attacker: i32) {
+    const SCATTER: i32 = 100;
+    let mut players = players_in_zone(ctx.world, NEST_ZONE);
+    if !players.contains(&attacker) {
+        players.push(attacker);
+    }
+    for player in players {
+        let (x, y, z) = CHEATER_EXIT;
+        let x = x + ctx.roll_range(-SCATTER, SCATTER);
+        let y = y + ctx.roll_range(-SCATTER, SCATTER);
+        death::teleport_player(ctx.world, player, x, y, z);
+    }
 }
 
 fn pick_target(ctx: &mut QuestCtx) -> Option<i32> {
     let mut threats = ctx.world.antharas.threats;
-    threats.forget_unreachable(ctx.world, ctx.npc);
-    let [first, second, third] = threats.0;
-    let mut most_hated = if first.hate > second.hate { 0 } else { 1 };
-    if third.hate > threats.0[most_hated].hate {
-        most_hated = 2;
-    }
-    let target = threats.take_target(ctx.world, most_hated);
+    let target = threats.next_target(ctx.world, ctx.npc, MAX_TARGET_DISTANCE);
     ctx.world.antharas.threats = threats;
     target
 }
@@ -419,22 +483,13 @@ fn cast_at(ctx: &mut QuestCtx, target: i32, (skill_id, level): (i32, i32)) {
     cast::do_cast(ctx.world, antharas, Some(target), skill_id, level);
 }
 
-/// CT_0 bug, kept: the tail and the curse should hit those behind Antharas, but
-/// the direction is taken on the map. He hits those to the west of him, however
-/// he is turned.
-fn is_to_the_west(direction: f64, max_degrees_off: f64) -> bool {
-    (direction - 180.0).abs() < max_degrees_off
-}
-
 fn pick_skill(ctx: &QuestCtx, target: i32) -> ((i32, i32), CastOn) {
     let antharas = ctx.npc;
     let lost_quarters = lost_quarters(ctx);
     let distance = distance_3d(ctx.world, antharas, target).unwrap_or(f64::MAX);
-    let direction = direction_to(ctx, target);
-    let is_in_tail_reach = (distance < 1423.0 && is_to_the_west(direction, 8.0))
-        || (distance < 802.0 && is_to_the_west(direction, 14.0));
-    let is_in_curse_reach = (distance < 850.0 && is_to_the_west(direction, 30.0))
-        || (distance < 425.0 && is_to_the_west(direction, 90.0));
+    let is_in_tail_reach = is_in_tail_reach(ctx.world, antharas, target);
+    let is_in_curse_reach = (distance < 850.0 && is_behind(ctx.world, antharas, target, 30.0))
+        || (distance < 425.0 && is_behind(ctx.world, antharas, target, 90.0));
     let meteor_percent = [3, 5, 7, 10][lost_quarters];
 
     if lost_quarters == 3 && ctx.roll(100) < 30 {
@@ -450,32 +505,19 @@ fn pick_skill(ctx: &QuestCtx, target: i32) -> ((i32, i32), CastOn) {
     } else if ctx.roll(100) < 6 {
         (BREATH, CastOn::Target)
     } else if ctx.roll_bool() {
-        (NORMAL_ATTACK_EX, CastOn::Target)
+        (NORMAL_ATTACK, CastOn::Target)
     } else if ctx.roll(100) < 5 {
         let fear = if ctx.roll_bool() { FEAR } else { SHORT_FEAR };
         (fear, CastOn::Target)
     } else {
-        (NORMAL_ATTACK, CastOn::Target)
+        (NORMAL_ATTACK_EX, CastOn::Target)
     }
-}
-
-/// `calculateDirectionTo`, in degrees from 0 to 360. 180 is west.
-fn direction_to(ctx: &QuestCtx, target: i32) -> f64 {
-    let (Some((x, y, _)), Some((target_x, target_y, _))) =
-        (ctx.object_pos(ctx.npc), ctx.object_pos(target))
-    else {
-        return 0.0;
-    };
-    f64::from(target_y - y)
-        .atan2(f64::from(target_x - x))
-        .to_degrees()
-        .rem_euclid(360.0)
 }
 
 /// The buttons of `//grandboss`. Returns what the GM is told.
 pub(crate) fn obey_admin(world: &mut World, order: AdminOrder) -> &'static str {
     let status = status_of(world);
-    let antharas = grand_boss::find_alive(world, ANTHARAS).unwrap_or(0);
+    let antharas = grand_boss::find_alive(world, current_npc_id(world)).unwrap_or(0);
     match order {
         AdminOrder::SkipWaiting if status == status::WAITING => {
             if let Some(mut ctx) = script_ctx(world, 0) {
@@ -531,10 +573,13 @@ impl QuestScript for Antharas {
         &[HEART_OF_WARDING]
     }
     fn attack_npcs(&self) -> &[i32] {
-        &[ANTHARAS]
+        &[ANTHARAS, WEAK_ANTHARAS, NORMAL_ANTHARAS, STRONG_ANTHARAS]
     }
     fn spell_finished_npcs(&self) -> &[i32] {
-        &[ANTHARAS]
+        &[WEAK_ANTHARAS, NORMAL_ANTHARAS, STRONG_ANTHARAS]
+    }
+    fn creature_see_npcs(&self) -> &[i32] {
+        &[WEAK_ANTHARAS, NORMAL_ANTHARAS, STRONG_ANTHARAS]
     }
 
     fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
@@ -582,17 +627,28 @@ impl QuestScript for Antharas {
     }
 
     fn on_spell_finished(&self, ctx: &mut QuestCtx, _skill_id: i32) {
-        // CT_0's script hears nothing of the skills Antharas casts on himself.
-        if ctx.player != 0 {
-            let antharas = ctx.npc;
-            ctx.start_script_timer("MANAGE_SKILL", 1000, antharas, 0, false);
+        let antharas = ctx.npc;
+        ctx.start_script_timer("MANAGE_SKILL", 1000, antharas, 0, false);
+    }
+
+    /// Whoever he sees can become his next target, above all a healer.
+    fn on_creature_see(&self, ctx: &mut QuestCtx, creature: i32) {
+        if !is_in_fight(ctx.world) || !is_playable(ctx.world, creature) {
+            return;
         }
+        let danger = danger_of_sight(ctx);
+        remember_threat(ctx, creature, danger);
+        cast_next_skill(ctx);
     }
 
     fn on_attack(&self, ctx: &mut QuestCtx) {
         let player = ctx.player;
+        if !is_in_fight(ctx.world) {
+            throw_out(ctx, player);
+            return;
+        }
         ctx.world.antharas.last_attack_tick = ctx.world.tick;
-        if !in_boss_zone(ctx.world, NEST_ZONE, player) || !is_in_fight(ctx.world) {
+        if !in_boss_zone(ctx.world, NEST_ZONE, player) {
             let (x, y, z) = CHEATER_EXIT;
             death::teleport_player(ctx.world, player, x, y, z);
         }
@@ -600,7 +656,7 @@ impl QuestScript for Antharas {
             cast_at(ctx, player, (ANTI_STRIDER, 1));
         }
         let damage = weighted_damage(ctx);
-        remember_attacker(ctx, damage);
+        remember_threat(ctx, player, damage);
         cast_next_skill(ctx);
     }
 }

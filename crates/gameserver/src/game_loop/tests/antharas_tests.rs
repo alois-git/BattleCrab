@@ -12,6 +12,8 @@ use crate::game_loop::quests::{self, QuestCtx};
 use crate::model::components::combat::Casting;
 use crate::scripts::antharas::{self, ANTHARAS, RESTING_PLACE, status};
 
+const WEAK_ANTHARAS: i32 = 29066;
+const NORMAL_ANTHARAS: i32 = 29067;
 const BEHEMOTH: i32 = 29069;
 const HEART_OF_WARDING: i32 = 13001;
 const TELEPORT_CUBE: i32 = 31859;
@@ -39,12 +41,17 @@ fn resting_world() -> (BossWorld, i32) {
 
 /// The fight has begun, and a player stands in the nest.
 fn fight_world() -> (BossWorld, i32, UnboundedReceiver<bytes::Bytes>) {
-    let ((mut world, db, link), antharas) = resting_world();
+    let ((mut world, db, link), _resting) = resting_world();
     let rx = player_at(&mut world, CID, PLAYER, IN_THE_NEST);
     grand_boss::set_status(&mut world, ANTHARAS, status::WAITING);
     antharas::obey_admin(&mut world, AdminOrder::SkipWaiting);
     advance_ticks(&mut world, MOVIE_TICKS);
+    let antharas = fighting_antharas(&world);
     ((world, db, link), antharas, rx)
+}
+
+fn fighting_antharas(world: &World) -> i32 {
+    grand_boss::find_alive(world, WEAK_ANTHARAS).unwrap()
 }
 
 fn player_at(
@@ -79,7 +86,8 @@ fn click(world: &mut World, npc_oid: i32, event: &str) {
 }
 
 fn hit(world: &mut World, player: i32, antharas: i32, damage: f64) {
-    quests::notify_attack_with_damage(world, player, antharas, ANTHARAS, None, false, damage);
+    let npc_id = crate::game_loop::npc::npc_id_of(world, antharas).unwrap();
+    quests::notify_attack_with_damage(world, player, antharas, npc_id, None, false, damage);
 }
 
 fn stop_cast(world: &mut World, antharas: i32) {
@@ -132,8 +140,8 @@ fn the_heart_of_warding_refuses_until_a_portal_stone_can_be_used() {
 }
 
 #[test]
-fn antharas_comes_20_minutes_after_the_first_player_enters() {
-    let ((mut world, _db, _link), antharas) = resting_world();
+fn antharas_comes_30_minutes_after_the_first_player_enters() {
+    let ((mut world, _db, _link), resting) = resting_world();
     let _rx = player_at(&mut world, CID, PLAYER, FAR_FROM_THE_NEST);
     let heart = heart_of_warding(&mut world);
     give_item(&mut world, PLAYER, 7001, PORTAL_STONE, 2);
@@ -148,21 +156,75 @@ fn antharas_comes_20_minutes_after_the_first_player_enters() {
     assert!(is_in_nest_entrance(&world, PLAYER));
     assert_eq!(count_of_item(&world, PLAYER, PORTAL_STONE), 0);
 
-    advance_ticks(&mut world, 10 * TICKS_PER_MINUTE - 1);
+    advance_ticks(&mut world, 20 * TICKS_PER_MINUTE - 1);
     assert_eq!(status_of(&world), status::WAITING);
     advance_ticks(&mut world, 1);
     assert_eq!(status_of(&world), status::IN_FIGHT);
-    let (x, y, _) = place_of(&world, antharas);
+    assert!(!world.objects.has_component::<Vitals>(&resting));
+    let (x, y, _) = place_of(&world, fighting_antharas(&world));
     assert_eq!((x, y), (FIGHT_PLACE.0, FIGHT_PLACE.1));
 }
 
 #[test]
+fn a_larger_raid_meets_a_stronger_antharas() {
+    let form_against = |player_count: i32| {
+        let ((mut world, _db, _link), _resting) = resting_world();
+        let _receivers: Vec<_> = (0..player_count)
+            .map(|index| player_at(&mut world, index as u32 + 1, 5000 + index, IN_THE_NEST))
+            .collect();
+        grand_boss::set_status(&mut world, ANTHARAS, status::WAITING);
+        antharas::obey_admin(&mut world, AdminOrder::SkipWaiting);
+        let form = antharas::current_npc_id(&world);
+        assert!(grand_boss::find_alive(&world, form).is_some());
+        form
+    };
+    assert_eq!(form_against(299), 29066);
+    assert_eq!(form_against(300), 29067);
+    assert_eq!(form_against(400), 29068);
+}
+
+/// A wipe, and the next raid comes.
+#[test]
+fn antharas_regenerates_in_his_second_fight_too() {
+    let ((mut world, _db, _link), _first, _rx) = fight_world();
+    antharas::obey_admin(&mut world, AdminOrder::AbortFight);
+    let (x, y, z) = IN_THE_NEST;
+    teleport_player(&mut world, PLAYER, x, y, z);
+    grand_boss::set_status(&mut world, ANTHARAS, status::WAITING);
+    antharas::obey_admin(&mut world, AdminOrder::SkipWaiting);
+    advance_ticks(&mut world, MOVIE_TICKS + 50);
+    let antharas = fighting_antharas(&world);
+    assert!(crate::game_loop::abnormal::has_buff(&world, antharas, 4125));
+    assert!(has_timer(&world, "SET_REGEN"));
+}
+
+#[test]
+fn antharas_remembers_the_healer_he_sees() {
+    const HEALER: i32 = 9002;
+    let ((mut world, _db, _link), antharas) = fight_with_attackers(&[(9001, 5.0)]);
+    let _rx = player_at(&mut world, 77, HEALER, IN_THE_NEST);
+    world.data.categories = crate::data::CategoryData::load_from(crate::data::DIST_GAME);
+    let bishop = 16;
+    let healer = world.objects.get_component_mut::<Player>(&HEALER);
+    healer.unwrap().class_id = bishop;
+    set_hp_ratio(&mut world, antharas, 0.2);
+    let script = world.quests.by_name("Antharas").unwrap();
+    world.force_rolls([0, 99, 0]);
+    stop_cast(&mut world, antharas);
+    let mut ctx = QuestCtx::for_npc(&mut world, antharas, "Antharas").unwrap();
+    ctx.player = HEALER;
+    script.on_creature_see(&mut ctx, HEALER);
+    assert_eq!(cast_of(&world, antharas), Some((4110, HEALER)));
+}
+
+#[test]
 fn the_camera_shows_antharas_before_he_moves() {
-    let ((mut world, _db, _link), antharas) = resting_world();
+    let ((mut world, _db, _link), _resting) = resting_world();
     let mut rx = player_at(&mut world, CID, PLAYER, IN_THE_NEST);
     grand_boss::set_status(&mut world, ANTHARAS, status::WAITING);
     drain(&mut rx);
     antharas::obey_admin(&mut world, AdminOrder::SkipWaiting);
+    let antharas = fighting_antharas(&world);
     assert_eq!(sound_names(&drain(&mut rx)), ["BS02_A"]);
 
     // The first number after the object id: the camera force, or the action.
@@ -221,10 +283,10 @@ fn the_skills_depend_on_health_and_on_where_the_target_stands() {
         (1.0, EAST, &[99, 2], 5093),
         (1.0, EAST, &[0, 2], 5093),
         (1.0, EAST, &[99, 3, 5], 4111),
-        (1.0, EAST, &[99, 3, 6, 0], 4113),
+        (1.0, EAST, &[99, 3, 6, 0], 4112),
         (1.0, EAST, &[99, 3, 6, 1, 4, 0], 4108),
         (1.0, EAST, &[99, 3, 6, 1, 4, 1], 5092),
-        (1.0, EAST, &[99, 3, 6, 1, 5], 4112),
+        (1.0, EAST, &[99, 3, 6, 1, 5], 4113),
         (1.0, WEST, &[79], 4107),
         (0.7, EAST, &[99, 9], 4106),
         (0.7, EAST, &[99, 10, 4], 5093),
@@ -322,13 +384,21 @@ fn seven_times_in_ten_antharas_turns_to_another_attacker() {
 }
 
 #[test]
-fn who_hits_antharas_outside_the_fight_is_sent_away() {
+fn who_hits_antharas_before_the_fight_empties_the_nest() {
+    const FRIEND: i32 = 9993;
     let ((mut world, _db, _link), antharas) = resting_world();
     let _rx = player_at(&mut world, CID, PLAYER, IN_THE_NEST);
+    let _friend_rx = player_at(&mut world, 2, FRIEND, IN_THE_NEST);
     hit(&mut world, PLAYER, antharas, 10.0);
-    let (x, y, _) = place_of(&world, PLAYER);
-    assert_eq!((x, y), CHEATER_EXIT);
+    for player in [PLAYER, FRIEND] {
+        let (x, y, _) = place_of(&world, player);
+        let (exit_x, exit_y) = CHEATER_EXIT;
+        assert!((x - exit_x).abs() <= 100 && (y - exit_y).abs() <= 100);
+    }
+}
 
+#[test]
+fn who_hits_antharas_from_outside_the_nest_is_sent_away() {
     let ((mut world, _db, _link), antharas, _rx) = fight_world();
     hit(&mut world, PLAYER, antharas, 10.0);
     let (x, y, _) = place_of(&world, PLAYER);
@@ -353,7 +423,7 @@ fn the_weaker_antharas_is_the_stronger_he_regenerates() {
 }
 
 #[test]
-fn below_half_of_his_health_a_behemoth_comes_every_90_minutes() {
+fn below_half_of_his_health_a_behemoth_comes_every_4_hours() {
     let ((mut world, _db, _link), antharas, _rx) = fight_world();
     let mut behemoths_after = |health: f64, minutes: u64| {
         world.tick += minutes * TICKS_PER_MINUTE;
@@ -363,7 +433,7 @@ fn below_half_of_his_health_a_behemoth_comes_every_90_minutes() {
     };
     assert_eq!(behemoths_after(0.5, 0), 0);
     assert_eq!(behemoths_after(0.49, 0), 1);
-    assert_eq!(behemoths_after(0.49, 89), 1);
+    assert_eq!(behemoths_after(0.49, 239), 1);
     assert_eq!(behemoths_after(0.49, 1), 2);
 }
 
@@ -383,7 +453,9 @@ fn the_raid_is_sent_away_after_15_minutes_without_an_attack() {
     assert_eq!(status_of(&world), status::ALIVE);
     assert!(is_near_giran(&world, PLAYER));
     assert_eq!(npc_count(&mut world, BEHEMOTH), 0);
-    let (x, y, _) = place_of(&world, antharas);
+    assert_eq!(grand_boss::find_alive(&world, WEAK_ANTHARAS), None);
+    let resting = grand_boss::find_alive(&world, ANTHARAS).unwrap();
+    let (x, y, _) = place_of(&world, resting);
     assert_eq!((x, y), (RESTING_PLACE.0, RESTING_PLACE.1));
     for timer in ["CHECK_ATTACK", "SPAWN_MINION", "SET_REGEN"] {
         assert!(!has_timer(&world, timer), "{timer} goes on");
@@ -445,7 +517,7 @@ fn nobody_escapes_from_the_nest_during_the_fight() {
 #[test]
 fn antharas_obeys_a_gm_only_at_the_right_moment() {
     use AdminOrder::*;
-    let ((mut world, _db, _link), antharas) = resting_world();
+    let ((mut world, _db, _link), _resting) = resting_world();
     let _rx = player_at(&mut world, CID, PLAYER, IN_THE_NEST);
     world.data.admin = crate::data::AdminData::load_from(crate::data::DIST_GAME);
     let _gm_rx = ingame_player_access(&mut world, 2, 9993, 100);
@@ -460,6 +532,7 @@ fn antharas_obeys_a_gm_only_at_the_right_moment() {
     grand_boss::set_status(&mut world, ANTHARAS, status::WAITING);
     antharas::obey_admin(&mut world, SkipWaiting);
     assert_eq!(status_of(&world), status::IN_FIGHT);
+    let antharas = fighting_antharas(&world);
     set_hp_ratio(&mut world, antharas, 0.4);
     fire_timer(&mut world, antharas, "SPAWN_MINION");
     antharas::obey_admin(&mut world, DespawnMinions);
@@ -502,7 +575,9 @@ fn a_restart_resumes_what_antharas_was_doing() {
         record.respawn_time = respawn_time;
         record.current_hp = 4242.0;
         let (mut world, _db, _link) = world_booted_with(record);
-        let antharas = find_npc_object_id(&mut world, ANTHARAS);
+        let antharas = [ANTHARAS, NORMAL_ANTHARAS]
+            .into_iter()
+            .find_map(|npc_id| find_npc_object_id(&mut world, npc_id));
         let place = antharas.map(|oid| place_of(&world, oid));
         (world, place.map(|(x, y, _)| (x, y)))
     };
@@ -511,7 +586,10 @@ fn a_restart_resumes_what_antharas_was_doing() {
     let (world, place) = boot(status::ALIVE, 0);
     assert_eq!(place, resting_place);
     let antharas = grand_boss::find_alive(&world, ANTHARAS).unwrap();
-    assert_eq!(nvit(&world, antharas).cur_hp, 4242.0);
+    assert!(
+        nvit(&world, antharas).cur_hp > 4242.0,
+        "he rests in full health"
+    );
     assert!(!has_timer(&world, "SPAWN_ANTHARAS") && !has_timer(&world, "CHECK_ATTACK"));
 
     let (world, place) = boot(status::WAITING, 0);
@@ -520,6 +598,8 @@ fn a_restart_resumes_what_antharas_was_doing() {
 
     let (world, place) = boot(status::IN_FIGHT, 0);
     assert_eq!(place, Some((IN_THE_NEST.0, IN_THE_NEST.1)));
+    let antharas = grand_boss::find_alive(&world, NORMAL_ANTHARAS).unwrap();
+    assert_eq!(nvit(&world, antharas).cur_hp, 4242.0);
     assert!(has_timer(&world, "CHECK_ATTACK") && has_timer(&world, "SPAWN_MINION"));
 
     let an_hour_from_now = commons::util::now_millis() + 3_600_000;

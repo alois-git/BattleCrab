@@ -36,6 +36,7 @@ pub struct GrandBossConfig {
     pub queen_ant: RespawnWindow,
     pub zaken: RespawnWindow,
     pub frintezza: RespawnWindow,
+    pub sailren: RespawnWindow,
 }
 
 impl Default for GrandBossConfig {
@@ -43,13 +44,13 @@ impl Default for GrandBossConfig {
         Self {
             antharas: RespawnWindow {
                 interval_hours: 264,
-                random_hours: 8,
+                random_hours: 72,
             },
-            antharas_wait_minutes: 20,
+            antharas_wait_minutes: 30,
             antharas_recognizes_hero: true,
             valakas: RespawnWindow {
                 interval_hours: 264,
-                random_hours: 8,
+                random_hours: 72,
             },
             valakas_wait_minutes: 20,
             valakas_recognizes_hero: true,
@@ -76,7 +77,11 @@ impl Default for GrandBossConfig {
             },
             frintezza: RespawnWindow {
                 interval_hours: 48,
-                random_hours: 8,
+                random_hours: 24,
+            },
+            sailren: RespawnWindow {
+                interval_hours: 36,
+                random_hours: 24,
             },
         }
     }
@@ -110,6 +115,7 @@ impl GrandBossConfig {
             queen_ant: w("QueenAnt", d.queen_ant),
             zaken: w("Zaken", d.zaken),
             frintezza: w("Frintezza", d.frintezza),
+            sailren: w("Sailren", d.sailren),
         }
     }
 

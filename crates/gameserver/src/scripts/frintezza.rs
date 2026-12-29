@@ -11,6 +11,7 @@ use crate::game_loop::helpers::{self, is_dead};
 use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::bosses::common::{in_boss_zone_strict, send_to_town};
 use crate::game_loop::npc::{self, ai, cast};
+use crate::game_loop::party::command_channel;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::space::zones::{broadcast_to_zone, players_in_zone};
 use crate::game_loop::time::TICKS_PER_SECOND;
@@ -25,6 +26,10 @@ use crate::network::server_packets::{
 use crate::world::World;
 
 pub(crate) const FRINTEZZA: i32 = 29045;
+pub(crate) fn is_scarlet(npc_id: i32) -> bool {
+    [WEAK_SCARLET, STRONG_SCARLET].contains(&npc_id)
+}
+
 const WEAK_SCARLET: i32 = 29046;
 const STRONG_SCARLET: i32 = 29047;
 const EVIL_SPIRIT_A: i32 = 29048;
@@ -63,9 +68,11 @@ const MONSTERS: [i32; 19] = [
 ];
 
 const MAGIC_FORCE_FIELD_REMOVAL_SCROLL: i32 = 8073;
-const MIN_LEVEL: i32 = 74;
-const MAX_PLAYERS_INSIDE: usize = 45;
-const ENTRY_RANGE: f64 = 700.0;
+/// Left from an earlier attempt.
+const ITEMS_OF_THE_TOMB: [i32; 2] = [8192, 8556];
+const MAX_DISTANCE_FROM_PARTY_LEADER: f64 = 1000.0;
+/// When the players read how much time is left for the rooms.
+const MINUTES_LEFT_SHOWN: [u64; 11] = [35, 30, 25, 20, 15, 10, 5, 4, 3, 2, 1];
 
 pub(crate) mod status {
     /// Nobody is inside.
@@ -101,20 +108,36 @@ const ENTRANCES: [(i32, i32, i32); 6] = [
 ];
 
 const SONG_NAMES: [&str; 6] = [
-    "",
+    "Rondo of Solitude",
     "Frintezza's Healing Rhapsody",
     "Frintezza's Rampaging Opus",
     "Frintezza's Power Concerto",
     "Frintezza's Plagued Concerto",
     "Frintezza's Psycho Symphony",
 ];
-const SONG_CAST_MS: [u64; 6] = [0, 32_000, 32_000, 32_000, 31_000, 35_000];
-const SONG_REPLAY_MS: [u64; 6] = [0, 36_000, 36_000, 36_000, 35_000, 39_000];
+const SONG_CAST_MS: [u64; 6] = [34_000, 32_000, 32_000, 32_000, 31_000, 35_000];
+const SONG_REPLAY_MS: [u64; 6] = [38_000, 36_000, 36_000, 36_000, 35_000, 39_000];
 const SONG_PLAYER_CHANCES: [i32; 6] = [0, 100, 100, 100, 80, 50];
 /// The skill a song gives the monsters: Greater Heal, Wind Walk, Haste and
 /// Angelic Icon. Psycho Symphony gives none.
 const SONG_MONSTER_SKILLS: [(i32, i32); 6] =
     [(0, 0), (1217, 33), (1204, 2), (1086, 2), (406, 3), (0, 0)];
+const HEALING_RHAPSODY: usize = 1;
+const RAMPAGING_OPUS: usize = 2;
+const POWER_CONCERTO: usize = 3;
+const PLAGUED_CONCERTO: usize = 4;
+const PSYCHO_SYMPHONY: usize = 5;
+/// The order in which the chances of [`song_chances`] are asked. When none
+/// succeeds he plays a melody without effect.
+const SONGS_BY_CHANCE: [usize; 5] = [
+    HEALING_RHAPSODY,
+    POWER_CONCERTO,
+    PSYCHO_SYMPHONY,
+    RAMPAGING_OPUS,
+    PLAGUED_CONCERTO,
+];
+const MELODY_ONLY: usize = 0;
+const TICKS_UNTIL_PLAGUE: u64 = 15 * TICKS_PER_MINUTE;
 const SONG_TICK_MS: u64 = 9000;
 const SONG_SKILL: i32 = 5007;
 const SONG_PLAYER_SKILL: i32 = 5008;
@@ -127,20 +150,88 @@ const DISRUPTING_ARROW: i32 = 2234;
 /// Scarlet's weapon after her first change.
 const SCARLET_SECOND_WEAPON: i32 = 7903;
 
-/// Skill id, level and the time Scarlet needs for it.
-const SCARLET_SKILLS: [(i32, i32, u64); 11] = [
-    (5015, 1, 5000),
-    (5015, 4, 5000),
-    (5015, 2, 5000),
-    (5015, 5, 5000),
-    (5018, 1, 10_000),
-    (5016, 1, 5000),
-    (5015, 3, 5000),
-    (5015, 6, 5000),
-    (5018, 2, 10_000),
-    (5019, 1, 10_000),
-    (5016, 1, 5000),
+/// Where Scarlet can use her charge.
+const CHARGE_ZONE: i32 = 5015;
+
+/// Skill id and level.
+type ScarletSkill = (i32, i32);
+
+/// What Scarlet does in one phase. The chances are in ten thousandths and asked
+/// one after the other. When none succeeds she swings her weapon.
+struct ScarletPhase {
+    /// Down to this part of her health.
+    min_health_ratio: f64,
+    charge_all: ScarletSkill,
+    charge: ScarletSkill,
+    magic_circle: ScarletSkill,
+    swing: ScarletSkill,
+    charge_all_chance: i32,
+    /// Two charges and then a charge at all.
+    charge_series_chance: i32,
+    yoke_chance: i32,
+    magic_circle_chance: i32,
+    drain_chance: i32,
+}
+
+const DRAIN: ScarletSkill = (5019, 1);
+
+const FIRST_FORM: [ScarletPhase; 1] = [ScarletPhase {
+    min_health_ratio: 0.0,
+    charge_all: (5015, 4),
+    charge: (5015, 1),
+    magic_circle: (5018, 1),
+    swing: (5014, 1),
+    charge_all_chance: 2000,
+    charge_series_chance: 0,
+    yoke_chance: 500,
+    magic_circle_chance: 0,
+    drain_chance: 0,
+}];
+
+const fn second_form_phase(min_health_ratio: f64, chances: [i32; 3]) -> ScarletPhase {
+    ScarletPhase {
+        min_health_ratio,
+        charge_all: (5015, 5),
+        charge: (5015, 2),
+        magic_circle: (5018, 1),
+        swing: (5014, 2),
+        charge_all_chance: 2000,
+        charge_series_chance: chances[0],
+        yoke_chance: chances[1],
+        magic_circle_chance: chances[2],
+        drain_chance: 0,
+    }
+}
+
+const SECOND_FORM: [ScarletPhase; 2] = [
+    second_form_phase(0.5, [500, 500, 500]),
+    second_form_phase(0.0, [1500, 1500, 1000]),
 ];
+
+const fn last_form_phase(min_health_ratio: f64, chances: [i32; 3]) -> ScarletPhase {
+    ScarletPhase {
+        min_health_ratio,
+        charge_all: (5015, 6),
+        charge: (5015, 3),
+        magic_circle: (5018, 2),
+        swing: (5014, 1),
+        charge_all_chance: 2000,
+        charge_series_chance: 1000,
+        yoke_chance: chances[0],
+        magic_circle_chance: chances[1],
+        drain_chance: chances[2],
+    }
+}
+
+const LAST_FORM: [ScarletPhase; 5] = [
+    last_form_phase(0.75, [1000, 0, 0]),
+    last_form_phase(0.5, [750, 500, 500]),
+    last_form_phase(0.25, [750, 1000, 500]),
+    last_form_phase(0.1, [1000, 1000, 1000]),
+    last_form_phase(0.0, [500, 500, 0]),
+];
+
+const SCARLET_ACTS_MS: u64 = 1000;
 
 const TICKS_PER_MINUTE: u64 = 60 * TICKS_PER_SECOND;
 const MAX_TICKS_WITHOUT_ATTACK: u64 = 15 * TICKS_PER_MINUTE;
@@ -172,6 +263,16 @@ const ROOM1_MOBS: [MobPlace; 18] = [
     (18332, 174576, -76122, -5107, 31176),
     (18332, 174600, -75841, -5134, 35927),
 ];
+const ALARM_DEVICES: u32 = 4;
+/// Percent, for the first, second and third device destroyed. The fourth one
+/// always opens the way.
+const CHANCES_TO_OPEN_THE_WAY: [i32; 3] = [10, 20, 30];
+/// Who comes when a device does not open the way: Hall Keeper Captains, Suicidal
+/// Soldiers and Guards.
+const HELPERS_BY_DEVICE: [i32; 3] = [18329, 18333, 18331];
+const HELPERS_PER_DEVICE: usize = 10;
+const ROOM1_CENTER: (i32, i32, i32) = (174_108, -76_036, -5072);
+
 const ROOM2_CHOIR_PLAYERS: [MobPlace; 4] = [
     (18339, 173892, -81592, -5123, 50849),
     (18339, 173958, -81820, -5123, 7459),
@@ -276,6 +377,11 @@ const BREATH_PLACES: [(i32, i32, i32, i32); 4] = [
     (172608, -88702, -5100, 64817),
     (172634, -87165, -5100, 57730),
 ];
+const FIRST_HELPER_MS: u64 = 45_000;
+const NEXT_HELPER_MS: u64 = 20_000;
+const HELPER_RETURNS_MS: u64 = 20_000;
+/// Helpers of each Evil Spirit, with the one who is there from the start.
+const MAX_HELPERS: [usize; 4] = [4, 2, 2, 4];
 const FRINTEZZA_PLACE: (i32, i32, i32, i32) = (174240, -89805, -5022, 16048);
 const SCARLET_PLACE: (i32, i32, i32, i32) = (174232, -88020, -5110, 16384);
 const PORTRAIT_DUMMY_PLACES: [(i32, i32, i32, i32); 2] = [
@@ -298,6 +404,11 @@ pub struct FrintezzaState {
     song: usize,
     song_end_tick: u64,
     yoke_used: bool,
+    /// Skills left of the series of charges Scarlet has begun.
+    charges_left: u8,
+    last_form_since_tick: u64,
+    /// The command channel let in.
+    channel: Option<u32>,
     morphing: bool,
     second_form: bool,
     third_form: bool,
@@ -308,7 +419,10 @@ pub struct FrintezzaState {
     players_inside: Vec<i32>,
     room1_mobs: Vec<i32>,
     room2_mobs: Vec<i32>,
-    minions: Vec<i32>,
+    /// With the place of their Evil Spirit in `evil_spirits`.
+    helpers: Vec<(i32, usize)>,
+    helpers_called: [usize; 4],
+    helpers_killed: usize,
     frintezza: i32,
     weak_scarlet: i32,
     strong_scarlet: i32,
@@ -631,12 +745,24 @@ fn command_channel_refusal(ctx: &mut QuestCtx) -> Option<String> {
     None
 }
 
+fn take_items_of_the_tomb(ctx: &mut QuestCtx, player: i32) {
+    if let Some(mut member) = QuestCtx::for_player(ctx.world, player, Frintezza.name()) {
+        for item in ITEMS_OF_THE_TOMB {
+            member.take_items(item, -1);
+        }
+    }
+}
+
 fn start_rooms(ctx: &mut QuestCtx) {
     let guide = ctx.npc;
     set_status(ctx.world, status::WAITING);
     after(ctx, "close", 0, 0);
     after(ctx, "room1_spawn", 5000, 0);
     after(ctx, "room_final", ROOMS_TIME_LIMIT_MS, guide);
+    for minutes in MINUTES_LEFT_SHOWN {
+        let elapsed_ms = ROOMS_TIME_LIMIT_MS - minutes * 60_000;
+        after(ctx, &format!("minutes_left_{minutes}"), elapsed_ms, 0);
+    }
     ctx.start_script_timer("frintezza_despawn", 60_000, guide, 0, true);
     state(ctx).last_attack_tick = ctx.world.tick;
 }
@@ -648,26 +774,29 @@ fn bring_in(ctx: &mut QuestCtx, player: i32) {
     death::teleport_player(ctx.world, player, x, y, z);
 }
 
+/// Who is too far from the leader of their party stays outside.
 fn bring_in_command_channel(ctx: &mut QuestCtx) {
-    let guide = ctx.npc;
+    let channel = command_channel::channel_of(ctx.world, ctx.player);
+    state(ctx).channel = channel;
     let parties = ctx.led_command_channel(ctx.player).unwrap_or_default();
     for members in parties {
-        for member in members {
-            let level = helpers::level_of(ctx.world, member).unwrap_or(0);
-            if level < MIN_LEVEL
-                || !crate::geo::distance::within_3d(ctx.world, guide, member, ENTRY_RANGE)
-            {
-                continue;
-            }
-            if ctx.world.frintezza.players_inside.len() > MAX_PLAYERS_INSIDE {
-                let full = "The number of challenges have been full, so can not enter.";
-                helpers::send_message_to_player(ctx.world, member, full);
-                break;
-            }
+        let Some(&leader) = members.first() else {
+            continue;
+        };
+        let is_near = |&member: &i32| {
+            crate::geo::distance::within_3d(
+                ctx.world,
+                leader,
+                member,
+                MAX_DISTANCE_FROM_PARTY_LEADER,
+            )
+        };
+        let near_members: Vec<i32> = members.iter().copied().filter(is_near).collect();
+        for member in near_members {
             bring_in(ctx, member);
         }
-        if ctx.world.frintezza.players_inside.len() > MAX_PLAYERS_INSIDE {
-            break;
+        for member in members {
+            take_items_of_the_tomb(ctx, member);
         }
         // CT_0 never uses the first entrance again.
         let next = ctx.world.frintezza.entrance + 1;
@@ -687,6 +816,8 @@ fn clean(state: &mut FrintezzaState) {
     state.killed_alarms = 0;
     state.killed_choir_players = 0;
     state.killed_choir_captains = 0;
+    state.charges_left = 0;
+    state.channel = None;
     state.players_inside.clear();
 }
 
@@ -767,6 +898,8 @@ fn spawn_frintezza_and_breaths(ctx: &mut QuestCtx) {
     let s = state(ctx);
     s.frintezza = frintezza;
     s.breaths = breaths;
+    s.helpers.extend(breaths.into_iter().zip(0..));
+    s.helpers_called = [1; 4];
 }
 
 fn spawn_evil_spirits(ctx: &mut QuestCtx) {
@@ -815,7 +948,7 @@ fn start_fight(ctx: &mut QuestCtx) {
     }
     for spirit in ctx.world.frintezza.evil_spirits {
         if spirit != 0 {
-            after(ctx, "spawn_minion", 20_000, spirit);
+            after(ctx, "spawn_minion", FIRST_HELPER_MS, spirit);
         }
     }
 }
@@ -859,7 +992,7 @@ fn first_change_done(ctx: &mut QuestCtx) {
     let song_delay = 10_000 + ctx.roll(10_000) as u64;
     after(ctx, "songs_play", song_delay, frintezza);
     let skill_delay = 10_000 + ctx.roll(10_000) as u64;
-    after(ctx, "skill02", skill_delay, scarlet);
+    after(ctx, "scarlet_acts", skill_delay, scarlet);
 }
 
 /// `morph_06`: Scarlet is replaced by a copy that cannot fight, to die in the
@@ -882,7 +1015,13 @@ fn replace_weak_scarlet(ctx: &mut QuestCtx) {
 fn spawn_strong_scarlet(ctx: &mut QuestCtx) {
     let place = ctx.world.frintezza.scarlet_place;
     let scarlet = spawn_held(ctx, STRONG_SCARLET, place, true);
-    state(ctx).strong_scarlet = scarlet;
+    let now = ctx.world.tick;
+    let s = state(ctx);
+    s.strong_scarlet = scarlet;
+    s.last_form_since_tick = now;
+    if let Some(channel) = s.channel {
+        command_channel::grant_loot_rights(ctx.world, scarlet, channel);
+    }
     let angle = ctx.world.frintezza.angle;
     camera(ctx.world, scarlet, 450, angle, 12, 500, 14_000);
     after(ctx, "morph_14", 3000, scarlet);
@@ -903,7 +1042,29 @@ fn second_change_done(ctx: &mut QuestCtx) {
     let song_delay = 10_000 + ctx.roll(10_000) as u64;
     after(ctx, "songs_play", song_delay, frintezza);
     let skill_delay = 10_000 + ctx.roll(10_000) as u64;
-    after(ctx, "skill03", skill_delay, scarlet);
+    after(ctx, "scarlet_acts", skill_delay, scarlet);
+}
+
+/// In ten thousandths, for [`SONGS_BY_CHANCE`].
+fn song_chances(ctx: &QuestCtx) -> [i32; 5] {
+    let s = &ctx.world.frintezza;
+    let is_late = ctx.world.tick - s.last_form_since_tick > TICKS_UNTIL_PLAGUE;
+    if s.strong_scarlet != 0 {
+        match hp_ratio(ctx.world, s.strong_scarlet) {
+            ratio if ratio >= 0.75 => [0, 1500, 625, 2500, 0],
+            ratio if ratio >= 0.5 => [1500, 0, 625, 3000, 0],
+            ratio if ratio >= 0.25 && is_late => [0, 1500, 0, 3000, 1500],
+            ratio if ratio >= 0.1 && is_late => [1500, 0, 625, 3000, 1500],
+            ratio if ratio >= 0.1 => [1500, 0, 1500, 3000, 0],
+            _ => [1500, 1500, 0, 3000, 0],
+        }
+    } else if !s.second_form {
+        [2000, 2000, 0, 0, 0]
+    } else if hp_ratio(ctx.world, s.weak_scarlet) >= 0.5 {
+        [1500, 1500, 1000, 2000, 0]
+    } else {
+        [1000, 2000, 1000, 2000, 0]
+    }
 }
 
 fn play_song(ctx: &mut QuestCtx) {
@@ -911,10 +1072,15 @@ fn play_song(ctx: &mut QuestCtx) {
     if !is_alive(ctx.world, frintezza) || ctx.world.frintezza.morphing {
         return;
     }
-    let song = (1 + ctx.roll(5)) as usize;
+    let chances = song_chances(ctx);
+    let song = SONGS_BY_CHANCE
+        .into_iter()
+        .zip(chances)
+        .find(|&(_, chance)| ctx.roll(10_000) < chance)
+        .map_or(MELODY_ONLY, |(song, _)| song);
     state(ctx).song = song;
     // Psycho Symphony waits while a Disrupting Arrow holds Frintezza.
-    if song == 5 && ctx.is_affected_by_skill(frintezza, DISRUPTING_ARROW) {
+    if song == PSYCHO_SYMPHONY && ctx.is_affected_by_skill(frintezza, DISRUPTING_ARROW) {
         after(ctx, "songs_play", 10_000, frintezza);
         return;
     }
@@ -924,14 +1090,20 @@ fn play_song(ctx: &mut QuestCtx) {
         ctx.world,
         frintezza,
         frintezza,
-        (SONG_SKILL, song as i32),
+        if song == MELODY_ONLY {
+            (MELODY, 1)
+        } else {
+            (SONG_SKILL, song as i32)
+        },
         cast_ms,
     );
     show_to_tomb(
         ctx.world,
         &ex_show_screen_message(SONG_NAMES[song], 2, 3000),
     );
-    after(ctx, "songs_effect", SONG_TICK_MS, frintezza);
+    if song != MELODY_ONLY {
+        after(ctx, "songs_effect", SONG_TICK_MS, frintezza);
+    }
     after(ctx, "songs_play", SONG_REPLAY_MS[song], frintezza);
 }
 
@@ -998,13 +1170,7 @@ fn float_yoked(ctx: &mut QuestCtx) {
 }
 
 fn stop_attacks(ctx: &mut QuestCtx) {
-    for timer in [
-        "skill01",
-        "skill02",
-        "skill03",
-        "songs_play",
-        "songs_effect",
-    ] {
+    for timer in ["scarlet_acts", "songs_play", "songs_effect"] {
         ctx.cancel_script_timers(timer);
     }
     let frintezza = ctx.world.frintezza.frintezza;
@@ -1041,74 +1207,151 @@ fn watch_death(ctx: &mut QuestCtx) {
     }
 }
 
-/// `skill01` to `skill03`: Scarlet's skills in her three forms.
-fn cast_scarlet_skill(ctx: &mut QuestCtx, form: usize) {
+/// Scarlet uses one skill after the other.
+fn scarlet_acts(ctx: &mut QuestCtx) {
+    let scarlet = ctx.npc;
     let s = &ctx.world.frintezza;
-    let scarlet = if form == 3 {
-        s.strong_scarlet
-    } else {
-        s.weak_scarlet
-    };
-    let form_now = match (s.second_form, s.third_form) {
-        (false, false) => 1,
-        (true, false) => 2,
-        (true, true) => 3,
-        _ => 0,
-    };
-    if !is_alive(ctx.world, scarlet) || form_now != form || s.morphing {
+    let is_there = [s.weak_scarlet, s.strong_scarlet].contains(&scarlet);
+    if !is_there || !is_alive(ctx.world, scarlet) || s.morphing {
         return;
     }
-    let yoke_used = s.yoke_used;
-    let skill = match form {
-        1 => ctx.roll(2) as usize,
-        2 if yoke_used => 2 + ctx.roll(3) as usize,
-        2 => 2 + ctx.roll(4) as usize,
-        _ if yoke_used => 6 + ctx.roll(4) as usize,
-        _ => 6 + ctx.roll(5) as usize,
-    };
-    let (id, level, cast_ms) = SCARLET_SKILLS[skill];
-    ai::stop_npc(ctx.world, scarlet);
-    let target = ctx
-        .world
-        .objects
-        .get_component::<AggroList>(&scarlet)
-        .and_then(|aggro| aggro.most_hated());
-    cast::do_cast(ctx.world, scarlet, target, id, level);
-    let timer = ["skill01", "skill02", "skill03"][form - 1];
-    let delay = cast_ms + 5000 + ctx.roll(10_000) as u64;
-    let npc = ctx.npc;
-    after(ctx, timer, delay, npc);
-    let yoke = if form == 2 { 5 } else { 10 };
-    if form >= 2 && skill == yoke {
-        state(ctx).yoke_used = true;
-        let float_delay = if form == 2 { 4000 } else { 3000 };
-        let caster = if form == 2 { scarlet } else { npc };
-        after(ctx, "float_effect", float_delay, caster);
+    after(ctx, "scarlet_acts", SCARLET_ACTS_MS, scarlet);
+    let aggro = ctx.world.objects.get_component::<AggroList>(&scarlet);
+    let target = aggro.and_then(|aggro| aggro.most_hated());
+    if is_casting(ctx.world, scarlet) || target.is_none() {
+        return;
+    }
+    let skill = pick_scarlet_skill(ctx, scarlet);
+    if !cast_scarlet_skill(ctx, scarlet, target, skill) {
+        let swing = scarlet_phase(ctx, scarlet).swing;
+        cast_scarlet_skill(ctx, scarlet, target, swing);
     }
 }
 
-fn spawn_minion(ctx: &mut QuestCtx) {
+fn scarlet_phase(ctx: &QuestCtx, scarlet: i32) -> &'static ScarletPhase {
+    let s = &ctx.world.frintezza;
+    let phases: &[ScarletPhase] = if s.third_form {
+        &LAST_FORM
+    } else if s.second_form {
+        &SECOND_FORM
+    } else {
+        &FIRST_FORM
+    };
+    let health = hp_ratio(ctx.world, scarlet);
+    let current = phases.iter().find(|phase| health > phase.min_health_ratio);
+    current.unwrap_or(&phases[phases.len() - 1])
+}
+
+fn pick_scarlet_skill(ctx: &mut QuestCtx, scarlet: i32) -> ScarletSkill {
+    let phase = scarlet_phase(ctx, scarlet);
+    let can_charge = in_boss_zone_strict(ctx.world, CHARGE_ZONE, scarlet);
+    let charges_left = std::mem::take(&mut state(ctx).charges_left);
+    let succeeds = |chance: i32| ctx.roll(10_000) < chance;
+    if charges_left > 0 && can_charge {
+        state(ctx).charges_left = charges_left - 1;
+        if charges_left == 1 {
+            phase.charge_all
+        } else {
+            phase.charge
+        }
+    } else if succeeds(phase.charge_all_chance) && can_charge {
+        phase.charge_all
+    } else if succeeds(phase.charge_series_chance) && can_charge {
+        state(ctx).charges_left = 2;
+        phase.charge
+    } else if succeeds(phase.yoke_chance) && !ctx.world.frintezza.yoke_used {
+        (YOKE_OF_SCARLET, 1)
+    } else if succeeds(phase.magic_circle_chance) {
+        phase.magic_circle
+    } else if succeeds(phase.drain_chance) {
+        DRAIN
+    } else {
+        phase.swing
+    }
+}
+
+/// Whether she began. Out of reach she runs on to her target.
+fn cast_scarlet_skill(
+    ctx: &mut QuestCtx,
+    scarlet: i32,
+    target: Option<i32>,
+    (skill_id, level): ScarletSkill,
+) -> bool {
+    let skill = crate::game_loop::skills::skill_by_id(ctx.world, skill_id, level);
+    let range = skill.map_or(0, |skill| skill.cast_range);
+    let is_in_range = range <= 0
+        || target.is_some_and(|target| {
+            let range = f64::from(range);
+            crate::geo::distance::within_3d_collision(ctx.world, scarlet, target, range)
+        });
+    if !is_in_range {
+        return false;
+    }
+    ai::stop_npc(ctx.world, scarlet);
+    cast::do_cast(ctx.world, scarlet, target, skill_id, level);
+    let has_begun = is_casting(ctx.world, scarlet);
+    if has_begun && skill_id == YOKE_OF_SCARLET {
+        state(ctx).yoke_used = true;
+        after(ctx, "float_effect", 3500, scarlet);
+    }
+    has_begun
+}
+
+/// Calls the helpers of an Evil Spirit one by one until it has all of them.
+fn call_next_helper(ctx: &mut QuestCtx) {
     let spirit = ctx.npc;
-    let frintezza = ctx.world.frintezza.frintezza;
-    if !is_alive(ctx.world, spirit) || !is_alive(ctx.world, frintezza) {
+    let Some(slot) = slot_of_spirit(ctx, spirit) else {
+        return;
+    };
+    if ctx.world.frintezza.helpers_called[slot] >= MAX_HELPERS[slot] {
         return;
     }
-    let Some(npc_id) = npc::npc_id_of(ctx.world, spirit) else {
+    state(ctx).helpers_called[slot] += 1;
+    call_helper(ctx);
+    after(ctx, "spawn_minion", NEXT_HELPER_MS, spirit);
+}
+
+fn slot_of_spirit(ctx: &QuestCtx, spirit: i32) -> Option<usize> {
+    let mut spirits = ctx.world.frintezza.evil_spirits.iter();
+    spirits.position(|&oid| oid == spirit && oid != 0)
+}
+
+fn call_helper(ctx: &mut QuestCtx) {
+    let spirit = ctx.npc;
+    let frintezza = ctx.world.frintezza.frintezza;
+    let slot = slot_of_spirit(ctx, spirit)
+        .filter(|_| is_alive(ctx.world, spirit) && is_alive(ctx.world, frintezza));
+    let (Some(slot), Some(spirit_id)) = (slot, npc::npc_id_of(ctx.world, spirit)) else {
         return;
     };
     let place = ctx.npc_location(spirit).unwrap_or_default();
-    let minion = spawn(ctx, npc_id + 2, place);
-    if minion != 0 {
-        state(ctx).minions.push(minion);
-        after(ctx, "action", 200, minion);
+    let helper = spawn(ctx, spirit_id + 2, place);
+    if helper != 0 {
+        state(ctx).helpers.push((helper, slot));
+        after(ctx, "action", 200, helper);
     }
-    after(ctx, "spawn_minion", 18_000, spirit);
 }
 
-fn delete_minions(ctx: &mut QuestCtx) {
-    let minions = std::mem::take(&mut state(ctx).minions);
-    for minion in minions {
-        delete(ctx, minion);
+/// Another one comes in its place, as long as the Evil Spirit lives.
+fn on_helper_killed(ctx: &mut QuestCtx) {
+    let killed = ctx.npc;
+    let s = state(ctx);
+    let Some(index) = s.helpers.iter().position(|&(helper, _)| helper == killed) else {
+        return;
+    };
+    let (_, slot) = s.helpers.swap_remove(index);
+    s.helpers_killed += 1;
+    let (spirit, timer) = (
+        s.evil_spirits[slot],
+        format!("helper_returns_{}", s.helpers_killed),
+    );
+    after(ctx, &timer, HELPER_RETURNS_MS, spirit);
+}
+
+fn delete_helpers(ctx: &mut QuestCtx) {
+    let helpers = std::mem::take(&mut state(ctx).helpers);
+    for (helper, _) in helpers {
+        delete(ctx, helper);
     }
 }
 
@@ -1131,7 +1374,8 @@ fn give_up_if_idle(ctx: &mut QuestCtx) {
         return;
     }
     oust_all_players(ctx.world);
-    for timer in ["loc_check", "room_final", "spawn_minion"] {
+    stop_room_clock(ctx);
+    for timer in ["loc_check", "spawn_minion"] {
         ctx.cancel_script_timers(timer);
     }
     for timer in [
@@ -1155,14 +1399,14 @@ fn on_scarlet_attacked(ctx: &mut QuestCtx) {
     let (second, third, morphing) = (s.second_form, s.third_form, s.morphing);
     let frintezza = s.frintezza;
     let hp = hp_ratio(ctx.world, scarlet);
-    if ctx.npc_id == WEAK_SCARLET && !second && !third && !morphing && hp < 0.75 && fighting {
+    if ctx.npc_id == WEAK_SCARLET && !second && !third && !morphing && hp < 0.6 && fighting {
         after(ctx, "attack_stop", 0, frintezza);
         let s = state(ctx);
         (s.second_form, s.morphing) = (true, true);
         after(ctx, "stop_pc", 1000, 0);
         after(ctx, "stop_npc", 1000, scarlet);
         after(ctx, "morph_01", 1100, scarlet);
-    } else if ctx.npc_id == WEAK_SCARLET && second && !third && !morphing && hp < 0.5 && fighting {
+    } else if ctx.npc_id == WEAK_SCARLET && second && !third && !morphing && hp <= 0.2 && fighting {
         after(ctx, "attack_stop", 0, frintezza);
         let s = state(ctx);
         (s.third_form, s.morphing) = (true, true);
@@ -1220,17 +1464,8 @@ fn on_strong_scarlet_killed(ctx: &mut QuestCtx) {
 }
 
 fn on_room_monster_killed(ctx: &mut QuestCtx) {
-    let mob = ctx.npc;
     match ctx.npc_id {
-        HALL_ALARM_DEVICE => {
-            state(ctx).killed_alarms += 1;
-            if ctx.world.frintezza.killed_alarms == 4 {
-                after(ctx, "room1_del", 100, 0);
-                after(ctx, "room2_spawn", 100, 0);
-                set_doors(ctx.world, ROOM1_EXIT_DOORS, true);
-                set_doors(ctx.world, FIRST_DOORS, true);
-            }
-        }
+        HALL_ALARM_DEVICE => on_alarm_destroyed(ctx),
         DARK_CHOIR_PLAYER => {
             state(ctx).killed_choir_players += 1;
             if ctx.world.frintezza.killed_choir_players == 2 {
@@ -1248,7 +1483,7 @@ fn on_room_monster_killed(ctx: &mut QuestCtx) {
                 });
                 if on_the_way.count() == 0 {
                     after(ctx, "room2_del", 100, 0);
-                    ctx.cancel_script_timers("room_final");
+                    stop_room_clock(ctx);
                 } else {
                     set_doors(ctx.world, SECOND_DOORS, true);
                     after(ctx, "room2_spawn2", 1000, 0);
@@ -1260,12 +1495,56 @@ fn on_room_monster_killed(ctx: &mut QuestCtx) {
             if ctx.world.frintezza.killed_choir_captains == 8 {
                 after(ctx, "room2_del", 100, 0);
                 set_doors(ctx.world, ROOM2_EXIT_DOORS, true);
-                ctx.cancel_script_timers("room_final");
+                stop_room_clock(ctx);
             }
         }
         _ => {}
     }
-    let _ = mob;
+}
+
+fn on_alarm_destroyed(ctx: &mut QuestCtx) {
+    let destroyed_before = ctx.world.frintezza.killed_alarms;
+    if destroyed_before >= ALARM_DEVICES {
+        return;
+    }
+    let slot = destroyed_before as usize;
+    let opens = CHANCES_TO_OPEN_THE_WAY
+        .get(slot)
+        .is_none_or(|&chance| ctx.roll(100) < chance);
+    if !opens {
+        state(ctx).killed_alarms += 1;
+        call_room1_helpers(ctx, HELPERS_BY_DEVICE[slot]);
+        return;
+    }
+    state(ctx).killed_alarms = ALARM_DEVICES;
+    npc::say::npc_shout_text(ctx.world, ctx.npc, "De-activate the alarm.");
+    after(ctx, "room1_del", 100, 0);
+    after(ctx, "room2_spawn", 100, 0);
+    set_doors(ctx.world, ROOM1_EXIT_DOORS, true);
+    set_doors(ctx.world, FIRST_DOORS, true);
+}
+
+/// They appear anywhere in the first room, a square standing on its corner.
+fn call_room1_helpers(ctx: &mut QuestCtx, npc_id: i32) {
+    const HALF_SIDE: i32 = 450;
+    let (center_x, center_y, z) = ROOM1_CENTER;
+    for _ in 0..HELPERS_PER_DEVICE {
+        let (a, b) = (
+            ctx.roll_range(-HALF_SIDE, HALF_SIDE),
+            ctx.roll_range(-HALF_SIDE, HALF_SIDE),
+        );
+        let helper = spawn(ctx, npc_id, (center_x + a - b, center_y + a + b, z, 0));
+        if helper != 0 {
+            state(ctx).room1_mobs.push(helper);
+        }
+    }
+}
+
+fn stop_room_clock(ctx: &mut QuestCtx) {
+    ctx.cancel_script_timers("room_final");
+    for minutes in MINUTES_LEFT_SHOWN {
+        ctx.cancel_script_timers(&format!("minutes_left_{minutes}"));
+    }
 }
 
 pub struct Frintezza;
@@ -1506,7 +1785,7 @@ impl QuestScript for Frintezza {
                 let song_delay = 10_000 + ctx.roll(10_000) as u64;
                 after(ctx, "songs_play", song_delay, frintezza);
                 let skill_delay = 10_000 + ctx.roll(10_000) as u64;
-                after(ctx, "skill01", skill_delay, weak_scarlet);
+                after(ctx, "scarlet_acts", skill_delay, weak_scarlet);
             }
             "camera_23" => start_fight(ctx),
             "stop_pc" => hold_tomb(ctx),
@@ -1593,22 +1872,27 @@ impl QuestScript for Frintezza {
             "stop_effect" => end_yoke(ctx),
             "attack_stop" => stop_attacks(ctx),
             "check_hp" => watch_death(ctx),
-            "skill01" => cast_scarlet_skill(ctx, 1),
-            "skill02" => cast_scarlet_skill(ctx, 2),
-            "skill03" => cast_scarlet_skill(ctx, 3),
+            "scarlet_acts" => scarlet_acts(ctx),
             "float_effect" => float_yoked(ctx),
             "action" => social(ctx.world, npc, 1),
             "bomber" => state(ctx).breath_exploded = false,
             "room_final" => fail_rooms(ctx),
             "frintezza_despawn" => give_up_if_idle(ctx),
-            "minions_despawn" => delete_minions(ctx),
-            "spawn_minion" => spawn_minion(ctx),
+            "minions_despawn" => delete_helpers(ctx),
+            "spawn_minion" => call_next_helper(ctx),
             "spawn_cubes" => {
                 let (x, y, z, heading) = CUBE_PLACE;
                 ctx.add_spawn(TELEPORT_CUBE, x, y, z, heading, false, CUBE_LIFETIME_MS);
             }
             "remove_players" => oust_all_players(ctx.world),
-            _ => {}
+            _ => {
+                if let Some(minutes) = name.strip_prefix("minutes_left_") {
+                    let left = format!("{minutes} minute(s) are remaining.");
+                    show_to_tomb(ctx.world, &ex_show_screen_message(&left, 2, 10_000));
+                } else if name.starts_with("helper_returns_") {
+                    call_helper(ctx);
+                }
+            }
         }
     }
 
@@ -1650,6 +1934,7 @@ impl QuestScript for Frintezza {
         match ctx.npc_id {
             FRINTEZZA => {}
             STRONG_SCARLET => on_strong_scarlet_killed(ctx),
+            BREATH_OF_HALISHA_A | BREATH_OF_HALISHA_B => on_helper_killed(ctx),
             _ => on_room_monster_killed(ctx),
         }
     }

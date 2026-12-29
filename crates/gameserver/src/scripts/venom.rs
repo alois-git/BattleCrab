@@ -1,8 +1,7 @@
 //! CT_0 `ai/areas/Rune/RuneCastle/Venom`: Venom (Benom), the demon kept in
-//! the dungeon under Rune Castle. Massymore lets players into his prison in
-//! the 24 hours before Rune's siege. During the siege Venom teleports his
-//! attackers around the castle; once the control towers fall he takes the
-//! throne. Killed, he stays dead (and Massymore away) until the siege ends.
+//! the dungeon under Rune Castle. Massymore lets players into his prison while
+//! no siege is on. During the siege Venom teleports his attackers around the
+//! castle; once a control tower falls he takes the throne. Killed, he stays dead (and Massymore away) until the siege ends.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::space::Position;
@@ -16,7 +15,6 @@ const DUNGEON_KEEPER: i32 = 35506;
 const STATUS_VAR: &str = "VenomStatus";
 const ALIVE: i64 = 0;
 const DEAD: i64 = 1;
-const PRISON_OPENS_BEFORE_SIEGE_MS: i64 = 24 * 3_600_000;
 
 const TARGET_TELEPORTS: [(i32, i32, i32); 12] = [
     (12860, -49158, 976),
@@ -34,10 +32,10 @@ const TARGET_TELEPORTS: [(i32, i32, i32); 12] = [
 ];
 const TARGET_TELEPORT_SPREADS: [i32; 12] =
     [650, 100, 100, 100, 100, 650, 200, 200, 200, 200, 200, 650];
-const THRONE: (i32, i32, i32) = (11025, -49152, -537);
+const THRONE: (i32, i32, i32) = (11563, -49152, -537);
 const DUNGEON: (i32, i32, i32) = (11882, -49216, -3008);
 const PRISON_ENTRANCE: (i32, i32, i32) = (12589, -49044, -3008);
-const CUBE: (i32, i32, i32) = (12047, -49211, -3009);
+const CUBE: (i32, i32, i32) = (12589, -49044, -3008);
 
 const VENOM_STRIKE: i32 = 4993;
 const SONIC_STORM: i32 = 4994;
@@ -45,9 +43,12 @@ const VENOM_TELEPORT: i32 = 4995;
 const RANGE_TELEPORT: i32 = 4996;
 const TELEPORT_HOME: i32 = 4222;
 
-const TOWER_CHECK_PERIOD_MS: u64 = 30_000;
+const TOWER_CHECK_PERIOD_MS: u64 = 5_000;
 const RAID_CHECK_PERIOD_MS: u64 = 10_000;
-const CUBE_LIFETIME_MS: u64 = 120_000;
+const CUBE_LIFETIME_MS: u64 = 20 * 60_000;
+/// He uses a skill in one of so many hits.
+const HITS_PER_TELEPORT: i32 = 625;
+const HITS_PER_ATTACK_SKILL: i32 = 250;
 const MAX_MARKED_TARGETS: usize = 10;
 const RANGE_TELEPORT_RADIUS: i64 = 250;
 
@@ -58,6 +59,7 @@ struct VenomState {
     /// Where `raid_check` brings Venom back to.
     home: (i32, i32, i32),
     siege_under_way: bool,
+    standing_towers: i32,
     /// Players who came into his aggro range during the siege; Range
     /// Teleport can take them along.
     marked_targets: Vec<i32>,
@@ -133,14 +135,11 @@ impl QuestScript for Venom {
                 );
             }
             DUNGEON_KEEPER => {
-                let now_ms = ctx.wall_clock_ms();
-                let siege_ms = crate::game_loop::siege::siege_start_millis(ctx.world, RUNE_CASTLE);
-                if now_ms > siege_ms - PRISON_OPENS_BEFORE_SIEGE_MS && now_ms < siege_ms {
-                    let (x, y, z) = PRISON_ENTRANCE;
-                    ctx.teleport_to(x, y, z);
-                } else {
+                if is_siege_in_progress(ctx) {
                     return Some("35506-02.html".into());
                 }
+                let (x, y, z) = PRISON_ENTRANCE;
+                ctx.teleport_to(x, y, z);
             }
             _ => {}
         }
@@ -150,12 +149,10 @@ impl QuestScript for Venom {
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
         match name {
             "tower_check" => {
-                let towers_left = ctx
-                    .world
-                    .sieges
-                    .get(&RUNE_CASTLE)
-                    .map_or(0, |siege| siege.control_tower_count);
-                if towers_left <= 1 {
+                let towers_left = standing_towers(ctx);
+                let towers_before =
+                    std::mem::replace(&mut self.state().standing_towers, towers_left);
+                if towers_left < towers_before {
                     self.move_venom(ctx, MoveTo::Throne);
                     let massymore = self.state().massymore;
                     crate::game_loop::npc::say::npc_shout_text(
@@ -194,6 +191,7 @@ impl QuestScript for Venom {
         let venom = {
             let mut state = self.state();
             state.siege_under_way = true;
+            state.standing_towers = standing_towers(ctx);
             state.venom
         };
         if is_alive(ctx, venom) {
@@ -296,17 +294,17 @@ impl QuestScript for Venom {
                 .objects
                 .has_component::<crate::model::components::combat::Casting>(&venom)
         };
-        if siege_under_way && ctx.roll(100) < 25 {
+        if siege_under_way && ctx.roll(HITS_PER_TELEPORT) == 0 {
             ctx.npc_cast(venom, attacker, VENOM_TELEPORT, 1);
         } else if siege_under_way
             && ctx.npc_current_hp(venom) < ctx.npc_max_hp(venom) / 3.0
-            && ctx.roll(100) < 25
+            && ctx.roll(HITS_PER_TELEPORT) == 0
             && !casting(ctx)
         {
             ctx.npc_cast(venom, attacker, RANGE_TELEPORT, 1);
-        } else if distance > 300.0 && ctx.roll(100) < 10 && !casting(ctx) {
+        } else if distance > 300.0 && ctx.roll(HITS_PER_ATTACK_SKILL) == 0 && !casting(ctx) {
             ctx.npc_cast(venom, attacker, VENOM_STRIKE, 1);
-        } else if ctx.roll(100) < 10 && !casting(ctx) {
+        } else if ctx.roll(HITS_PER_ATTACK_SKILL) == 0 && !casting(ctx) {
             ctx.npc_cast(venom, attacker, SONIC_STORM, 1);
         }
     }
@@ -318,12 +316,7 @@ impl QuestScript for Venom {
             ctx.npc,
             "It's not over yet... It won't be... over... like this... Never...",
         );
-        let siege_under_way = ctx
-            .world
-            .sieges
-            .get(&RUNE_CASTLE)
-            .is_some_and(|siege| siege.in_progress);
-        if !siege_under_way {
+        if !is_siege_in_progress(ctx) {
             let (x, y, z) = CUBE;
             if let Some(cube) = ctx.add_spawn(TELEPORT_CUBE, x, y, z, 0, false, 0) {
                 ctx.start_script_timer("cube_despawn", CUBE_LIFETIME_MS, cube, 0, false);
@@ -331,6 +324,16 @@ impl QuestScript for Venom {
         }
         ctx.cancel_script_timer("raid_check", ctx.npc, 0);
     }
+}
+
+fn is_siege_in_progress(ctx: &QuestCtx) -> bool {
+    let siege = ctx.world.sieges.get(&RUNE_CASTLE);
+    siege.is_some_and(|siege| siege.in_progress)
+}
+
+fn standing_towers(ctx: &QuestCtx) -> i32 {
+    let siege = ctx.world.sieges.get(&RUNE_CASTLE);
+    siege.map_or(0, |siege| siege.control_tower_count)
 }
 
 enum MoveTo {

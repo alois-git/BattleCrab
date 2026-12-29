@@ -20,6 +20,8 @@ pub struct GroundItem {
     /// Expiry is lazy (checked at pickup) instead of Java's scheduled task.
     pub owner_id: i32,
     pub owner_until_tick: u64,
+    /// The loot of a command channel is only for the party of its leader.
+    pub only_for_owners_party: bool,
     /// Java `Item._dropTime`, wall-clock ms — **`-1` means protected**, i.e.
     /// never auto-destroyed (`item.setProtected(dropTime == -1)`).
     ///

@@ -67,7 +67,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="80" /> <!-- rhand: Tallum Blade -->
-		<acquire exp="3775960.823" sp="557272" />
+		<acquire exp="3775960.823" sp="557272" raidPoints="2032" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="325022.397859132" hpRegen="99.9316106802954" mp="1884.48" mpRegen="3.12" />
 			<attack physical="1504.01905217385" magical="322.556104854345" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -184,7 +184,7 @@
 		</parameters>
 		<race>BEAST</race>
 		<sex>MALE</sex>
-		<acquire exp="3775960.823" sp="557272" />
+		<acquire exp="3775960.823" sp="557272" raidPoints="2132" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="689061.278161977" hpRegen="264.824069962994" mp="2051.19" mpRegen="3.21" />
 			<attack physical="3099.18466694754" magical="1426.64874503057" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -247,7 +247,7 @@
 		</parameters>
 		<race>ELEMENTAL</race>
 		<sex>MALE</sex>
-		<acquire exp="2643172.576" sp="390090" />
+		<acquire exp="2643172.576" sp="390090" raidPoints="1492" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="240490.391893436" hpRegen="82.1549499734545" mp="2051.19" mpRegen="3.21" />
 			<attack physical="919.753931716379" magical="309.854019612594" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -379,7 +379,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="6716" /> <!-- rhand: Monster Only(Silenos Shaman) -->
-		<acquire exp="3775960.823" sp="557272" />
+		<acquire exp="3775960.823" sp="557272" raidPoints="1896" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="300327.053710865" hpRegen="92.3387631310317" mp="1674.8" mpRegen="3" />
 			<attack physical="1445.33274686674" magical="280.52213944732" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -496,7 +496,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="2500" /> <!-- rhand: Dark Legion's Edge -->
-		<acquire exp="3775960.823" sp="557272" />
+		<acquire exp="3775960.823" sp="557272" raidPoints="2032" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="325022.397859132" hpRegen="99.9316106802954" mp="1884.48" mpRegen="3.12" />
 			<attack physical="1504.01905217385" magical="322.556104854345" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -617,7 +617,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="2500" /> <!-- rhand: Dark Legion's Edge -->
-		<acquire exp="3775960.823" sp="557272" />
+		<acquire exp="3775960.823" sp="557272" raidPoints="2132" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="689061.278161977" hpRegen="264.824069962994" mp="2051.19" mpRegen="3.21" />
 			<attack physical="3099.18466694754" magical="1426.64874503057" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -688,7 +688,7 @@
 		</parameters>
 		<race>ELEMENTAL</race>
 		<sex>FEMALE</sex>
-		<acquire exp="2643172.576" sp="390090" />
+		<acquire exp="2643172.576" sp="390090" raidPoints="1492" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="240490.391893436" hpRegen="82.1549499734545" mp="2051.19" mpRegen="3.21" />
 			<attack physical="919.753931716379" magical="309.854019612594" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -807,7 +807,7 @@
 		</parameters>
 		<race>DRAGON</race>
 		<sex>MALE</sex>
-		<acquire exp="5437588.812" sp="1219007" />
+		<acquire exp="5437588.812" sp="1219007" raidPoints="3768" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="462603.417571805" hpRegen="142.22332528493" mp="1939.14" mpRegen="3.15" />
 			<attack physical="2807.84035814098" magical="1145.14415159579" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -946,7 +946,7 @@
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
 		<equipment rhand="6723" /> <!-- rhand: Monster Only(Vampire Warrior) -->
-		<acquire exp="4512324.627" sp="757636" />
+		<acquire exp="4512324.627" sp="757636" raidPoints="2652" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="350517.310357172" hpRegen="112.374447843527" mp="1219.8" mpRegen="2.7" />
 			<attack physical="1885.06250586742" magical="624.886061285576" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1081,7 +1081,7 @@
 		<race>DIVINE</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="6717" /> <!-- rhand: Monster Only(Einhasad Warrior) -->
-		<acquire exp="4596479.211" sp="802604" />
+		<acquire exp="4596479.211" sp="802604" raidPoints="2884" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="373386.071242416" hpRegen="117.68436242886" mp="1345.8" mpRegen="2.7" />
 			<attack physical="2154.88111713047" magical="717.403871261232" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -1207,7 +1207,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="5113017.548" sp="815421" />
+		<acquire exp="5113017.548" sp="815421" raidPoints="2940" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="378515.569000767" hpRegen="118.846913053688" mp="1377.8" mpRegen="3" />
 			<attack physical="2218.75550083933" magical="795.420449310881" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1410,7 +1410,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="1673031.363" sp="68097" />
+		<acquire exp="1673031.363" sp="68097" raidPoints="263" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="81413.3464621354" hpRegen="46.8125016943997" mp="300.96" mpRegen="1.5" />
 			<attack physical="94.8599943076772" magical="14.7084115800642" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1465,7 +1465,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="1370325.552" sp="114239" />
+		<acquire exp="1370325.552" sp="114239" raidPoints="411" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="128864.779150678" hpRegen="67.7297049407161" mp="447.96" mpRegen="1.8" />
 			<attack physical="226.005912729696" magical="48.7999361067281" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1525,7 +1525,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="1586608.131" sp="189699" />
+		<acquire exp="1586608.131" sp="189699" raidPoints="593" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="207715.744743993" hpRegen="101.830256959529" mp="692.4" mpRegen="2.1" />
 			<attack physical="464.466362543078" magical="158.437647988608" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1596,7 +1596,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="1843815.331" sp="257493" />
+		<acquire exp="1843815.331" sp="257493" raidPoints="820" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="296249.601689099" hpRegen="137.414906534199" mp="977.4" mpRegen="2.4" />
 			<attack physical="822.283847118733" magical="388.653480410427" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1665,7 +1665,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="2044016.647" sp="324825" />
+		<acquire exp="2044016.647" sp="324825" raidPoints="1058" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="363785.271768595" hpRegen="160.661813888535" mp="1282.4" mpRegen="2.7" />
 			<attack physical="1269.93205526796" magical="659.985595188552" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1729,7 +1729,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="2504377.693" sp="380180" />
+		<acquire exp="2504377.693" sp="380180" raidPoints="1282" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="410724.290197009" hpRegen="175.808199429551" mp="1607.4" mpRegen="3" />
 			<attack physical="1662.16594596409" magical="941.257306822256" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -1780,7 +1780,7 @@
 			<height normal="90" grown="109" />
 		</collision>
 	</npc>
-	<npc id="25339" level="80" type="Monster" name="Shadow of Halisha" title="Ruler of Sepulcher">
+	<npc id="25339" level="80" type="RaidBoss" name="Shadow of Halisha" title="Ruler of Sepulcher">
 		<parameters>
 			<minions name="Privates">
 				<npc id="25340" count="2" respawnTime="360" weightPoint="1" /> <!-- Knight of Shadow -->
@@ -1792,7 +1792,7 @@
 		<race>DEMONIC</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="6720" /> <!-- rhand: Monster Only(Shadow of Halisha) -->
-		<acquire exp="2643172.576" sp="390090" />
+		<acquire exp="2643172.576" sp="390090" raidPoints="1352" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="213848.930921219" hpRegen="73.0538466979355" mp="1725.888" mpRegen="3.03" />
 			<attack physical="866.449808979738" magical="251.110457495066" random="10" critical="8" accuracy="0" attackSpeed="253" reuseDelay="1500" type="BOW" range="1100" distance="10" width="0" />
@@ -1905,7 +1905,7 @@
 			<height normal="35" />
 		</collision>
 	</npc>
-	<npc id="25342" level="80" type="Monster" name="Shadow of Halisha" title="Ruler of Sepulcher">
+	<npc id="25342" level="80" type="RaidBoss" name="Shadow of Halisha" title="Ruler of Sepulcher">
 		<parameters>
 			<minions name="Privates">
 				<npc id="25343" count="1" respawnTime="360" weightPoint="1" /> <!-- Knight of Shadow -->
@@ -1918,7 +1918,7 @@
 		<race>DEMONIC</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="6720" /> <!-- rhand: Monster Only(Shadow of Halisha) -->
-		<acquire exp="2643172.576" sp="390090" />
+		<acquire exp="2643172.576" sp="390090" raidPoints="1352" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="213848.930921219" hpRegen="73.0538466979355" mp="1725.888" mpRegen="3.03" />
 			<attack physical="866.449808979738" magical="251.110457495066" random="10" critical="8" accuracy="0" attackSpeed="253" reuseDelay="1500" type="BOW" range="1100" distance="10" width="0" />
@@ -2059,7 +2059,7 @@
 			<height normal="34" />
 		</collision>
 	</npc>
-	<npc id="25346" level="80" type="Monster" name="Shadow of Halisha" title="Ruler of Sepulcher">
+	<npc id="25346" level="80" type="RaidBoss" name="Shadow of Halisha" title="Ruler of Sepulcher">
 		<parameters>
 			<minions name="Privates">
 				<npc id="25347" count="3" respawnTime="360" weightPoint="1" /> <!-- Knight of Shadow -->
@@ -2071,7 +2071,7 @@
 		<race>DEMONIC</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="6720" /> <!-- rhand: Monster Only(Shadow of Halisha) -->
-		<acquire exp="2643172.576" sp="390090" />
+		<acquire exp="2643172.576" sp="390090" raidPoints="1352" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="213848.930921219" hpRegen="73.0538466979355" mp="1725.888" mpRegen="3.03" />
 			<attack physical="866.449808979738" magical="251.110457495066" random="10" critical="8" accuracy="0" attackSpeed="253" reuseDelay="1500" type="BOW" range="1100" distance="10" width="0" />
@@ -2187,7 +2187,7 @@
 			<height normal="40" grown="48" />
 		</collision>
 	</npc>
-	<npc id="25349" level="80" type="Monster" name="Shadow of Halisha" title="Ruler of Sepulcher">
+	<npc id="25349" level="80" type="RaidBoss" name="Shadow of Halisha" title="Ruler of Sepulcher">
 		<parameters>
 			<minions name="Privates">
 				<npc id="25350" count="3" respawnTime="360" weightPoint="1" /> <!-- Knight of Shadow -->
@@ -2201,7 +2201,7 @@
 		<race>DEMONIC</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="6720" /> <!-- rhand: Monster Only(Shadow of Halisha) -->
-		<acquire exp="2643172.576" sp="390090" />
+		<acquire exp="2643172.576" sp="390090" raidPoints="1352" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="213848.930921219" hpRegen="73.0538466979355" mp="1725.888" mpRegen="3.03" />
 			<attack physical="866.449808979738" magical="251.110457495066" random="10" critical="8" accuracy="0" attackSpeed="253" reuseDelay="1500" type="BOW" range="1100" distance="10" width="0" />
@@ -2331,7 +2331,7 @@
 		</parameters>
 		<race>BEAST</race>
 		<sex>MALE</sex>
-		<acquire exp="2308288.111" sp="111484" />
+		<acquire exp="2308288.111" sp="111484" raidPoints="416" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="53690.0336885106" hpRegen="21.714038575401" mp="329.4" mpRegen="1.5" />
 			<attack physical="111.218777383212" magical="7.21487767094488" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2420,7 +2420,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="1912394.618" sp="144137" />
+		<acquire exp="1912394.618" sp="144137" raidPoints="520" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="69449.5684546156" hpRegen="26.794392073316" mp="402.6" mpRegen="1.8" />
 			<attack physical="163.695648646951" magical="12.9299967753255" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -2548,7 +2548,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="216" /> <!-- rhand: Dirk -->
-		<acquire exp="2646357.446" sp="60367" />
+		<acquire exp="2646357.446" sp="60367" raidPoints="248" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="37886.4853669374" hpRegen="16.8269664693931" mp="205.2" mpRegen="1.5" />
 			<attack physical="53.1275788089434" magical="3.16860505219161" random="10" critical="8" accuracy="0" attackSpeed="253" type="DAGGER" range="40" distance="80" width="120" />
@@ -2664,7 +2664,7 @@
 		</parameters>
 		<race>BUG</race>
 		<sex>MALE</sex>
-		<acquire exp="2487617.953" sp="84828" />
+		<acquire exp="2487617.953" sp="84828" raidPoints="340" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="45036.2099497452" hpRegen="18.9709885888547" mp="273" mpRegen="1.5" />
 			<attack physical="80.5847458431164" magical="5.07203897395622" random="10" critical="8" accuracy="0" attackSpeed="253" type="DAGGER" range="40" distance="80" width="120" />
@@ -2753,7 +2753,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="291" /> <!-- rhand: Trident -->
-		<acquire exp="2690116.96" sp="69902" />
+		<acquire exp="2690116.96" sp="69902" raidPoints="284" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="40330.25972324" hpRegen="17.5347470979605" mp="231.96" mpRegen="1.5" />
 			<attack physical="62.85327646485" magical="3.96218033323786" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2876,7 +2876,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="93" /> <!-- rhand: Winged Spear -->
-		<acquire exp="2487617.953" sp="84828" />
+		<acquire exp="2487617.953" sp="84828" raidPoints="340" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="90072.4198994903" hpRegen="47.4274714721366" mp="273" mpRegen="1.5" />
 			<attack physical="161.169491686233" magical="20.2881558958249" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -2932,7 +2932,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="2" /> <!-- rhand: Long Sword -->
-		<acquire exp="2690116.96" sp="69902" />
+		<acquire exp="2690116.96" sp="69902" raidPoints="284" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="40330.25972324" hpRegen="17.5347470979605" mp="231.96" mpRegen="1.5" />
 			<attack physical="62.85327646485" magical="3.96218033323786" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3052,7 +3052,7 @@
 		</parameters>
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
-		<acquire exp="2541012.481" sp="79280" />
+		<acquire exp="2541012.481" sp="79280" raidPoints="320" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="43316.3085364372" hpRegen="18.4385313667577" mp="259.2" mpRegen="1.5" />
 			<attack physical="74.2223188804512" magical="4.67967242276365" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3179,7 +3179,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="3041766.482" sp="59634" />
+		<acquire exp="3041766.482" sp="59634" raidPoints="232" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="73694.3721507883" hpRegen="41.3500808058837" mp="192" mpRegen="1.2" />
 			<attack physical="97.6503288577427" magical="9.52955003556756" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -3240,7 +3240,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="2646357.446" sp="60367" />
+		<acquire exp="2646357.446" sp="60367" raidPoints="248" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="37886.4853669374" hpRegen="16.8269664693931" mp="205.2" mpRegen="1.5" />
 			<attack physical="53.1275788089434" magical="3.16860505219161" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -3325,7 +3325,7 @@
 		</parameters>
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
-		<acquire exp="3041766.482" sp="59634" />
+		<acquire exp="3041766.482" sp="59634" raidPoints="232" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="36847.1860753942" hpRegen="16.5400323223535" mp="192" mpRegen="1.2" />
 			<attack physical="48.8251644288713" magical="2.38238750889189" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -3453,7 +3453,7 @@
 		</parameters>
 		<race>BEAST</race>
 		<sex>MALE</sex>
-		<acquire exp="3041766.482" sp="59634" />
+		<acquire exp="3041766.482" sp="59634" raidPoints="232" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="36847.1860753942" hpRegen="16.5400323223535" mp="192" mpRegen="1.2" />
 			<attack physical="48.8251644288713" magical="2.38238750889189" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3538,7 +3538,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>FEMALE</sex>
-		<acquire exp="2646357.446" sp="60367" />
+		<acquire exp="2646357.446" sp="60367" raidPoints="248" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="37886.4853669374" hpRegen="16.8269664693931" mp="205.2" mpRegen="1.5" />
 			<attack physical="53.1275788089434" magical="3.16860505219161" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -3651,7 +3651,7 @@
 		<race>UNDEAD</race>
 		<sex>MALE</sex>
 		<equipment rhand="75" /> <!-- rhand: Caliburs -->
-		<acquire exp="1918616.992" sp="135504" />
+		<acquire exp="1918616.992" sp="135504" raidPoints="496" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="65791.6741786232" hpRegen="25.6128307622386" mp="387.72" mpRegen="1.8" />
 			<attack physical="151.742801059792" magical="12.040611940131" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3748,7 +3748,7 @@
 		</parameters>
 		<race>DEMONIC</race>
 		<sex>MALE</sex>
-		<acquire exp="1916441.539" sp="153260" />
+		<acquire exp="1916441.539" sp="153260" raidPoints="540" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="73380.9239757113" hpRegen="28.0640450927111" mp="417.6" mpRegen="1.8" />
 			<attack physical="176.455636850148" magical="14.03993239503" random="10" critical="4" accuracy="4.75" attackSpeed="253" type="FIST" range="40" distance="80" width="120" />
@@ -3881,7 +3881,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="70" /> <!-- rhand: Claymore -->
-		<acquire exp="1912394.618" sp="144137" />
+		<acquire exp="1912394.618" sp="144137" raidPoints="520" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="69449.5684546156" hpRegen="26.794392073316" mp="402.6" mpRegen="1.8" />
 			<attack physical="163.695648646951" magical="12.9299967753255" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -3988,7 +3988,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="127" /> <!-- rhand: Crimson Sword -->
-		<acquire exp="1932559.832" sp="127255" />
+		<acquire exp="1932559.832" sp="127255" raidPoints="476" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="124796.293042188" hpRegen="61.2927353271519" mp="372.96" mpRegen="1.8" />
 			<attack physical="281.115059392479" magical="44.7780251490961" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -4053,7 +4053,7 @@
 		<race>BUG</race>
 		<sex>FEMALE</sex>
 		<equipment rhand="129" /> <!-- rhand: Sword of Revolution -->
-		<acquire exp="1962691.908" sp="119633" />
+		<acquire exp="1962691.908" sp="119633" raidPoints="456" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="59258.1847978112" hpRegen="23.5043088957683" mp="358.32" mpRegen="1.8" />
 			<attack physical="130.100600458143" magical="10.4063066607834" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
@@ -4143,7 +4143,7 @@
 		<race>HUMANOID</race>
 		<sex>MALE</sex>
 		<equipment rhand="88" /> <!-- rhand: Morning Star -->
-		<acquire exp="1957607.932" sp="163199" />
+		<acquire exp="1957607.932" sp="163199" raidPoints="588" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="164178.104890834" hpRegen="77.1817182682516" mp="447.96" mpRegen="1.8" />
 			<attack physical="409.108437293568" magical="64.5907593251196" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -4207,7 +4207,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="2085509.669" sp="229987" />
+		<acquire exp="2085509.669" sp="229987" raidPoints="764" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="121183.101253532" hpRegen="43.342559280568" mp="610.8" mpRegen="2.1" />
 			<attack physical="333.674474509607" magical="35.7320100968747" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />
@@ -4350,7 +4350,7 @@
 		</parameters>
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
-		<acquire exp="1912394.618" sp="144137" />
+		<acquire exp="1912394.618" sp="144137" raidPoints="520" />
 		<stats str="60" int="76" dex="73" wit="70" con="57" men="80">
 			<vitals hp="69449.5684546156" hpRegen="26.794392073316" mp="402.6" mpRegen="1.8" />
 			<attack physical="163.695648646951" magical="12.9299967753255" random="50" critical="1" accuracy="9" attackSpeed="253" type="BLUNT" range="40" distance="80" width="120" />

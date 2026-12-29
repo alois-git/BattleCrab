@@ -469,9 +469,10 @@ pub enum ScheduledTask {
     DayNightCheck {
         was_night: bool,
     },
-    /// Eilhalder von Hellmann's daybreak despawn retry — he only vanishes
-    /// once out of combat (Java's 30 s `"despawn"` timer).
-    EilhalderDespawnRetry,
+    /// A raid boss whose time is over is asked again whether he still fights.
+    BossWithdrawal {
+        boss_oid: i32,
+    },
     /// Forge of the Gods: the 15 s `"refresh"` beat that resets the
     /// Lavasaurus escalation counter; reschedules itself.
     FogRefresh,

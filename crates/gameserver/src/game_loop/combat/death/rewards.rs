@@ -11,7 +11,7 @@ use crate::game_loop::combat::pvp::acting_player;
 use crate::game_loop::helpers::client_for_player;
 use crate::game_loop::helpers::{send_sm_to_client, send_to_client};
 use crate::game_loop::items::ground_items::{
-    DropSource, LOOT_PROTECTION_TICKS, reserve_for, spawn_ground_item,
+    DropSource, LOOT_PROTECTION_TICKS, LootProtection, protect_loot, spawn_ground_item,
 };
 use crate::game_loop::party::command_channel;
 use crate::game_loop::space::position::region_cell_of;
@@ -74,13 +74,15 @@ pub(crate) fn calculate_rewards(world: &mut World, npc_oid: i32, killer_oid: i32
 
     // The owner of a pet or summon counts as the killer.
     let killer_oid = acting_player(world, killer_oid);
-    crate::game_loop::npc::raid_points::on_raid_boss_killed(world, npc_oid, killer_oid);
+    crate::game_loop::npc::raid_points::on_raid_boss_killed(world, npc_oid);
     record_boss_kill_in_diaries(world, npc_oid, killer_oid);
 
     let killer_is_player = world.objects.has_component::<Player>(&killer_oid);
-    let looter = shares
-        .top_dealer
-        .map(|(player_oid, _)| player_oid)
+    if killer_is_player {
+        crate::game_loop::npc::raid_points::announce_success(world, npc_oid);
+    }
+    let looter = command_channel::leader_with_loot_rights(world, npc_oid)
+        .or(shares.top_dealer.map(|(player_oid, _)| player_oid))
         .or(killer_is_player.then_some(killer_oid));
     if let Some(looter) = looter {
         fill_sweep_loot(world, &kill, looter);
@@ -150,7 +152,7 @@ fn hand_out_drops(world: &mut World, kill: &Kill, looter: i32) {
     );
     let party_id = party_of(world, looter);
     let is_raid = crate::game_loop::raid_curse::gives_raid_curse(world, kill.npc_oid);
-    let (owner_oid, protection_ticks) = loot_owner(world, kill.npc_oid, looter, is_raid);
+    let protection = loot_protection(world, kill.npc_oid, looter, is_raid);
     let Position { x, y, z, .. } = kill.corpse;
     for (item_id, count) in drops {
         if !auto_loots(world, item_id, is_raid) {
@@ -165,7 +167,7 @@ fn hand_out_drops(world: &mut World, kill: &Kill, looter: i32) {
                 kill.npc_oid,
                 DropSource::Npc,
             );
-            reserve_for(world, ground_oid, owner_oid, protection_ticks);
+            protect_loot(world, ground_oid, protection);
         } else if let Some(party_id) = party_id {
             crate::game_loop::party::distribute_item(
                 world,
@@ -181,23 +183,21 @@ fn hand_out_drops(world: &mut World, kill: &Kill, looter: i32) {
     }
 }
 
-/// Who may pick up a drop first, and for how many ticks. The loot of a raid
-/// belongs to the leader of the command channel that earned it.
-fn loot_owner(world: &World, npc_oid: i32, looter: i32, is_raid: bool) -> (i32, u64) {
-    if !is_raid {
-        return (looter, LOOT_PROTECTION_TICKS);
-    }
-    let channel = command_channel::loot_rights_cc(world, npc_oid)
-        .and_then(|channel_id| world.command_channels.get(&channel_id));
-    match channel {
-        Some(channel) => (
-            channel.leader,
-            world.cfg.character.raid_loot_rights_interval * TICKS_PER_SECOND,
-        ),
-        None => (
-            looter,
-            world.cfg.npc.raid_drop_protection_seconds * TICKS_PER_SECOND,
-        ),
+/// Who may pick up a drop first. The loot of a raid belongs to the party of the
+/// leader of the command channel that earned it, not to the whole channel.
+fn loot_protection(world: &World, npc_oid: i32, looter: i32, is_raid: bool) -> LootProtection {
+    let channel_leader = command_channel::leader_with_loot_rights(world, npc_oid);
+    let ticks = if !is_raid {
+        LOOT_PROTECTION_TICKS
+    } else if channel_leader.is_some() {
+        world.cfg.character.raid_loot_rights_interval * TICKS_PER_SECOND
+    } else {
+        world.cfg.npc.raid_drop_protection_seconds * TICKS_PER_SECOND
+    };
+    LootProtection {
+        owner_oid: channel_leader.unwrap_or(looter),
+        ticks,
+        only_for_owners_party: channel_leader.is_some(),
     }
 }
 

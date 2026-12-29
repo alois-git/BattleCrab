@@ -42,6 +42,8 @@ mod m20261228_000040_running_castle_sieges;
 mod m20261229_000010_garrison_in_datapack;
 mod m20261229_000020_clan_hall_auctions;
 mod m20261229_000021_clan_hall_sieges;
+mod m20261229_000030_necropolis_bosses;
+mod m20261229_000031_grand_boss_health;
 mod m20261229_000040_olympiad_calendar_seasons;
 
 pub struct Migrator;
@@ -73,6 +75,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20261229_000010_garrison_in_datapack::Migration),
             Box::new(m20261229_000020_clan_hall_auctions::Migration),
             Box::new(m20261229_000021_clan_hall_sieges::Migration),
+            Box::new(m20261229_000030_necropolis_bosses::Migration),
+            Box::new(m20261229_000031_grand_boss_health::Migration),
             Box::new(m20261229_000040_olympiad_calendar_seasons::Migration),
         ]
     }

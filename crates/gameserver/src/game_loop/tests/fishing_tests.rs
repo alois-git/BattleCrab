@@ -683,8 +683,10 @@ fn html_text(packets: &[Vec<u8>]) -> String {
 
 fn utf16_units(bytes: &[u8]) -> Vec<u16> {
     let units = bytes
-        .chunks_exact(2)
-        .map(|b| u16::from_le_bytes([b[0], b[1]]));
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|unit_bytes| u16::from_le_bytes(*unit_bytes));
     units.take_while(|&unit| unit != 0).collect()
 }
 

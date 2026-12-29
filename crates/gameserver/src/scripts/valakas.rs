@@ -10,33 +10,105 @@ use crate::game_loop::grand_boss;
 use crate::game_loop::helpers::{self, is_dead};
 use crate::game_loop::npc::bosses::combat::{ANTI_STRIDER, strider_needs_debuff};
 use crate::game_loop::npc::bosses::common::in_boss_zone_strict;
+use crate::game_loop::npc::bosses::threats::{
+    Threats, danger_of_sight, degrees_from_front, is_behind, is_in_tail_reach, is_playable,
+    lost_quarters, weighted_damage,
+};
 use crate::game_loop::npc::{self, ai, cast};
+use crate::game_loop::party::command_channel;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::game_loop::space::visible_creatures;
 use crate::game_loop::space::zones::{broadcast_to_zone, players_in_zone};
 use crate::game_loop::time::TICKS_PER_SECOND;
+use crate::game_loop::upkeep::global_vars;
 use crate::model::Player;
 use crate::model::components::combat::Casting;
 use crate::model::components::player::AdminFlags;
 use crate::model::components::skills::Buffs;
-use crate::model::components::summons::ServitorOf;
 use crate::network::server_packets::{
     ex_show_screen_message, play_music, social_action, special_camera,
 };
+use crate::scripts::mob_behaviours::add_attack_desire;
 use crate::world::World;
 
 pub(crate) const VALAKAS: i32 = 29028;
 const TELEPORT_CUBE: i32 = 31759;
 const REGENERATION: i32 = 4691;
 const LAVA_SKIN: i32 = 4680;
+const LEFT_CLAW: i32 = 4681;
+const RIGHT_CLAW: i32 = 4682;
+const BREATH: i32 = 4683;
+const BREATH_UPWARDS: i32 = 4684;
+const REAR_STRIKE: i32 = 4685;
+const GET_READY_FOR_REAR_STRIKE: i32 = 4687;
+const REAR_SHOCK: i32 = 4688;
+const FEAR: i32 = 4689;
+const METEORS: i32 = 4690;
 
-const REGULAR_SKILLS: [i32; 4] = [4681, 4682, 4683, 4689];
-const LOW_HP_SKILLS: [i32; 5] = [4681, 4682, 4683, 4689, 4690];
-const CROWD_SKILLS: [i32; 7] = [4683, 4684, 4685, 4686, 4688, 4689, 4690];
-const CROWD_RANGE: f64 = 1200.0;
-const CROWD_SIZE: usize = 20;
-const MIN_SKILL_RANGE: i32 = 600;
+/// Chances of his skills in percent. He rolls for one after another.
+struct SkillChances {
+    meteors: i32,
+    fear: i32,
+    rear_strike: i32,
+    rear_shock: i32,
+    breath: i32,
+    /// Against somebody who stands above him.
+    meteors_upwards: i32,
+    fear_upwards: i32,
+}
+const CHANCES_BY_LOST_QUARTERS: [SkillChances; 4] = [
+    SkillChances {
+        meteors: 0,
+        fear: 10,
+        rear_strike: 5,
+        rear_shock: 10,
+        breath: 15,
+        meteors_upwards: 0,
+        fear_upwards: 10,
+    },
+    SkillChances {
+        meteors: 0,
+        fear: 5,
+        rear_strike: 5,
+        rear_shock: 10,
+        breath: 15,
+        meteors_upwards: 0,
+        fear_upwards: 5,
+    },
+    SkillChances {
+        meteors: 5,
+        fear: 10,
+        rear_strike: 10,
+        rear_shock: 10,
+        breath: 20,
+        meteors_upwards: 5,
+        fear_upwards: 10,
+    },
+    SkillChances {
+        meteors: 20,
+        fear: 15,
+        rear_strike: 15,
+        rear_shock: 10,
+        breath: 35,
+        meteors_upwards: 20,
+        fear_upwards: 15,
+    },
+];
+
+const MAX_TARGET_DISTANCE: f64 = 5000.0;
+/// So much higher, somebody stands above him.
+const HEIGHT_OF_VALAKAS: i32 = 200;
+const RANGE_OF_SKILLS_AROUND_HIM: i32 = 600;
 const WANDER_RANGE: i32 = 1400;
+const FLIGHT_TICKS: u64 = 20 * TICKS_PER_SECOND;
+const FLIGHT_REACH: f64 = 100.0;
+const CHANNEL_MEMBERS_FOR_LOOT_RIGHTS: usize = 99;
+
+const LAVASAURUS: i32 = 29029;
+const MAGMA_ATTACK: i32 = 4607;
+const LAVASAURUS_IDLE_CHECK_MS: u64 = 60_000;
+
+/// The global variable with [`players_entered`], for a restart during the wait.
+const PLAYERS_ENTERED_VAR: &str = "ValakasPlayersEntered";
 
 pub(crate) mod status {
     pub(crate) const DORMANT: i32 = 0;
@@ -65,13 +137,186 @@ const CUBE_PLACES: [(i32, i32, i32); 15] = [
     (215456, -117328, -1392),
     (213200, -118160, -1424),
 ];
+/// On the ledge around the lair.
+const INNER_LAVASAURUS_PLACES: [(i32, i32, i32); 86] = [
+    (211936, -117568, -1264),
+    (212224, -117696, -1264),
+    (212484, -117860, -1264),
+    (212800, -118080, -1199),
+    (213124, -118088, -1280),
+    (213424, -118160, -1264),
+    (213732, -118192, -1248),
+    (214656, -117792, -1183),
+    (214916, -117552, -1264),
+    (215104, -117344, -1280),
+    (215364, -117248, -1264),
+    (215440, -117072, -1248),
+    (215512, -116868, -1264),
+    (215560, -116736, -1264),
+    (215684, -116616, -1232),
+    (215824, -116464, -1199),
+    (215956, -116304, -1199),
+    (216048, -116128, -1240),
+    (216112, -115904, -1228),
+    (214000, -118240, -1251),
+    (214160, -118240, -1248),
+    (216208, -115680, -1252),
+    (216288, -115440, -1232),
+    (216288, -115120, -1244),
+    (216352, -114816, -1199),
+    (216328, -114472, -1199),
+    (216288, -114128, -1199),
+    (216248, -113760, -1256),
+    (216172, -113476, -1244),
+    (216144, -113232, -1254),
+    (215904, -113088, -1228),
+    (215840, -112688, -1248),
+    (215728, -112384, -1199),
+    (215480, -112288, -1248),
+    (215260, -112192, -1264),
+    (215184, -111920, -1261),
+    (214896, -111712, -1264),
+    (214640, -111520, -1199),
+    (214400, -111472, -1392),
+    (214176, -111408, -1264),
+    (213944, -111360, -1248),
+    (213728, -111216, -1264),
+    (213464, -111160, -1264),
+    (213288, -111328, -1248),
+    (213132, -111504, -1264),
+    (212928, -111608, -1280),
+    (212680, -111632, -1264),
+    (212492, -111392, -1199),
+    (212240, -111264, -1258),
+    (211996, -111308, -1251),
+    (211744, -111412, -1248),
+    (211472, -111392, -1248),
+    (211272, -111512, -1232),
+    (211268, -111768, -1199),
+    (211296, -112048, -1280),
+    (211120, -112072, -1264),
+    (210868, -112184, -1276),
+    (210608, -112292, -1248),
+    (210200, -112576, -1280),
+    (210055, -112568, -1264),
+    (209880, -112924, -1312),
+    (209744, -113216, -1309),
+    (209528, -113404, -1312),
+    (209616, -113712, -1323),
+    (209656, -114044, -1328),
+    (209760, -114240, -1328),
+    (209880, -114472, -1312),
+    (209792, -114752, -1296),
+    (209728, -115008, -1296),
+    (209824, -115232, -1296),
+    (209948, -115504, -1280),
+    (210128, -115760, -1280),
+    (210228, -116064, -1248),
+    (210448, -116272, -1248),
+    (210660, -116416, -1248),
+    (210800, -116624, -1199),
+    (210588, -116772, -1199),
+    (210720, -117072, -1232),
+    (210912, -117248, -1216),
+    (211104, -117408, -1223),
+    (211252, -117552, -1227),
+    (211488, -117632, -1199),
+    (214256, -118240, -1248),
+    (214432, -118176, -1242),
+    (214640, -118064, -1183),
+    (214704, -117976, -1244),
+];
+/// Behind the ledge.
+const OUTER_LAVASAURUS_PLACES: [(i32, i32, i32); 64] = [
+    (212256, -118096, -1280),
+    (212576, -118272, -1280),
+    (212896, -118384, -1289),
+    (213200, -118400, -1296),
+    (213584, -118496, -1276),
+    (213872, -118448, -1264),
+    (214224, -118416, -1285),
+    (214480, -118416, -1270),
+    (214704, -118304, -1274),
+    (214960, -118048, -1264),
+    (215424, -117984, -1255),
+    (215264, -117568, -1264),
+    (215824, -117504, -1248),
+    (215600, -117648, -1255),
+    (215728, -117056, -1258),
+    (216000, -116752, -1248),
+    (216160, -116320, -1264),
+    (216384, -116000, -1264),
+    (216368, -115696, -1288),
+    (216512, -115312, -1284),
+    (216496, -114976, -1289),
+    (216496, -114560, -1242),
+    (216592, -114224, -1277),
+    (216464, -113984, -1289),
+    (216416, -113616, -1285),
+    (216352, -113216, -1280),
+    (216192, -112944, -1259),
+    (216112, -112560, -1280),
+    (215904, -112288, -1264),
+    (215680, -111936, -1248),
+    (215408, -111888, -1271),
+    (215440, -111488, -1258),
+    (214976, -111440, -1264),
+    (214672, -111136, -1280),
+    (214304, -111248, -1280),
+    (214032, -110848, -1264),
+    (213440, -110768, -1260),
+    (213760, -110640, -1240),
+    (213056, -111104, -1273),
+    (212672, -111008, -1264),
+    (212256, -111088, -1280),
+    (211920, -111168, -1287),
+    (211504, -111200, -1283),
+    (210912, -111536, -1264),
+    (211008, -111888, -1280),
+    (210528, -111728, -1275),
+    (210320, -112160, -1272),
+    (209888, -112048, -1291),
+    (209904, -112528, -1296),
+    (209536, -112880, -1328),
+    (209280, -113280, -1328),
+    (209296, -113696, -1344),
+    (209280, -114016, -1344),
+    (209360, -114272, -1338),
+    (209376, -114512, -1322),
+    (209376, -114752, -1306),
+    (209456, -115104, -1296),
+    (209296, -115520, -1264),
+    (209600, -115680, -1273),
+    (209600, -116048, -1264),
+    (209856, -116128, -1272),
+    (209648, -116352, -1264),
+    (209952, -116336, -1264),
+    (210112, -116416, -1264),
+];
+/// Where he flies to when he is hurt.
+const FLIGHT_PLACES: [(i32, i32, i32); 11] = [
+    (212496, -114480, -1636),
+    (213360, -114144, -1636),
+    (213424, -114816, -1636),
+    (212560, -115264, -1636),
+    (212896, -114592, -1636),
+    (215488, -115216, -1648),
+    (215424, -113984, -1636),
+    (211792, -112112, -1636),
+    (210608, -112816, -1636),
+    (211520, -116816, -1636),
+    (212608, -117280, -1636),
+];
 const HIDING_PLACE: (i32, i32, i32) = (220963, -104895, -1620);
-const EJECTED_ATTACKER_PLACE: (i32, i32, i32) = (150037, -57255, -2976);
+const LAIR_EXIT: (i32, i32, i32) = (150037, -57255, -2976);
 const LAIR_CENTER: (i32, i32, i32) = (212852, -114842, -1632);
 /// Where he waits after a fight nobody finished.
 const RESTING_PLACE: (i32, i32, i32) = (-105200, -253104, -15264);
 
+const LAIR_EXIT_SPREAD: i32 = 150;
+
 const MINUTE_MS: u64 = 60_000;
+const WAIT_AFTER_RESTART_MS: u64 = 10 * MINUTE_MS;
 const MAX_TICKS_WITHOUT_ATTACK: u64 = 15 * 60 * TICKS_PER_SECOND;
 const REGEN_TICK_MS: u64 = MINUTE_MS;
 const SKILL_TICK_MS: u64 = 2000;
@@ -191,9 +436,33 @@ const DEATH: [SceneStep; 8] = [
 #[derive(Debug, Default)]
 pub struct ValakasState {
     last_attack_tick: u64,
-    target: i32,
-    /// Players let into the lair. CT_0's teleporter keeps this count.
-    pub(crate) players_entered: u32,
+    threats: Threats,
+    /// The skill he uses next, and on whom. He may have to walk to them first.
+    next_skill: Option<(i32, i32)>,
+    flight: Option<Flight>,
+    damage_from_above: f64,
+    damage_from_below: f64,
+    /// Until he is ready to strike back at those behind him.
+    damage_from_all_sides: f64,
+    damage_from_behind: f64,
+    is_ready_for_rear_strike: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Flight {
+    place: (i32, i32, i32),
+    end_tick: u64,
+}
+
+/// Players let into the lair for this fight.
+pub(crate) fn players_entered(world: &World) -> u32 {
+    global_vars::get_i64(world, PLAYERS_ENTERED_VAR, 0).max(0) as u32
+}
+
+pub(crate) fn set_players_entered(world: &mut World, count: u32) {
+    if players_entered(world) != count {
+        global_vars::set(world, PLAYERS_ENTERED_VAR, count);
+    }
 }
 
 fn status_of(world: &World) -> i32 {
@@ -250,18 +519,27 @@ fn script_ctx(world: &mut World, npc: i32) -> Option<QuestCtx<'_>> {
     QuestCtx::for_npc(world, npc, Valakas.name())
 }
 
+fn throw_out(world: &mut World, player: i32) {
+    let (x, y, z) = LAIR_EXIT;
+    let (x, y) = (
+        x + world.roll(LAIR_EXIT_SPREAD),
+        y + world.roll(LAIR_EXIT_SPREAD),
+    );
+    death::teleport_player(world, player, x, y, z);
+}
+
 fn oust_all_players(world: &mut World) {
     for player in players_in_zone(world, LAIR_ZONE) {
-        crate::game_loop::npc::bosses::common::send_to_town(world, player);
+        throw_out(world, player);
     }
 }
 
 /// He came back or the server started. CT_0's constructor and `onSpawn`.
 pub(crate) fn on_boss_spawned(world: &mut World, valakas: i32) {
     let status = status_of(world);
-    let wait_ms = world.cfg.grand_boss.valakas_wait_minutes.max(0) as u64 * MINUTE_MS;
+    world.valakas = ValakasState::default();
     if status == status::DORMANT {
-        world.valakas.players_entered = 0;
+        set_players_entered(world, 0);
     }
     let Some(mut ctx) = script_ctx(world, valakas) else {
         return;
@@ -280,7 +558,12 @@ pub(crate) fn on_boss_spawned(world: &mut World, valakas: i32) {
     set_invul(ctx.world, valakas, true);
     set_idle(ctx.world, valakas);
     if status == status::WAITING {
-        after(&mut ctx, "VALAKAS_START_ENCOUNTER", wait_ms, valakas);
+        after(
+            &mut ctx,
+            "VALAKAS_START_ENCOUNTER",
+            WAIT_AFTER_RESTART_MS,
+            valakas,
+        );
     }
 }
 
@@ -322,12 +605,19 @@ fn start_fight(ctx: &mut QuestCtx) {
     grand_boss::set_status(ctx.world, VALAKAS, status::FIGHTING);
     grand_boss::store_place_and_health(ctx.world, VALAKAS);
     set_invul(ctx.world, valakas, false);
+    ctx.world.valakas.last_attack_tick = ctx.world.tick;
+    let players = players_in_zone(ctx.world, LAIR_ZONE);
+    command_channel::grant_loot_rights_in_lair(
+        ctx.world,
+        valakas,
+        &players,
+        CHANNEL_MEMBERS_FOR_LOOT_RIGHTS,
+    );
     every(ctx, "VALAKAS_REGEN_TICK", REGEN_TICK_MS, valakas);
     every(ctx, "VALAKAS_SKILL_TICK", SKILL_TICK_MS, valakas);
     if !ctx.world.cfg.grand_boss.valakas_recognizes_hero {
         return;
     }
-    let players = players_in_zone(ctx.world, LAIR_ZONE);
     let hero = players.into_iter().find_map(|oid| {
         let player = ctx.world.objects.get_component::<Player>(&oid)?;
         player.is_hero.then(|| player.name.clone())
@@ -354,116 +644,121 @@ fn regenerate(ctx: &mut QuestCtx) {
         give_up_fight(ctx);
         return;
     }
-    let (hp, max_hp) = helpers::hp_pair(ctx.world, valakas).unwrap_or((1.0, 1.0));
     let current = regen_level(ctx.world, valakas);
-    let wanted = if hp < max_hp / 4.0 {
-        4
-    } else if hp < max_hp * 2.0 / 4.0 {
-        3
-    } else if hp < max_hp * 3.0 / 4.0 {
-        2
-    } else {
-        1
-    };
+    let wanted = lost_quarters(ctx) as i32 + 1;
     if current != wanted {
+        ai::stop_npc(ctx.world, valakas);
         cast::do_cast(ctx.world, valakas, Some(valakas), REGENERATION, wanted);
     }
 }
 
-/// Fifteen minutes without an attack.
+/// Fifteen minutes without an attack. He keeps his wounds.
 fn give_up_fight(ctx: &mut QuestCtx) {
     let valakas = ctx.npc;
     set_idle(ctx.world, valakas);
     let (x, y, z) = RESTING_PLACE;
     npc::relocate_npc(ctx.world, valakas, x, y, z, 0);
     grand_boss::set_status(ctx.world, VALAKAS, status::DORMANT);
-    helpers::restore_hp_mp(ctx.world, valakas);
     grand_boss::store_place_and_health(ctx.world, VALAKAS);
     oust_all_players(ctx.world);
     ctx.cancel_script_timer("VALAKAS_REGEN_TICK", valakas, 0);
     ctx.cancel_script_timer("VALAKAS_SKILL_TICK", valakas, 0);
-    ctx.world.valakas.players_entered = 0;
+    set_players_entered(ctx.world, 0);
+    ctx.world.valakas = ValakasState::default();
 }
 
-fn is_valid_target(world: &World, valakas: i32, oid: i32) -> bool {
-    let objects = &world.objects;
-    let is_playable =
-        objects.has_component::<Player>(&oid) || objects.has_component::<ServitorOf>(&oid);
-    let is_hidden = objects
-        .get_component::<AdminFlags>(&oid)
-        .is_some_and(|flags| flags.hidden);
-    let near = match (
-        crate::game_loop::space::position::region_cell_of(world, valakas),
-        crate::game_loop::space::position::region_cell_of(world, oid),
-    ) {
-        (Some(a), Some(b)) => crate::world::regions_adjacent(a, b),
-        _ => false,
-    };
-    is_playable && !is_hidden && !is_dead(world, oid) && near
+fn remember_threat(ctx: &mut QuestCtx, creature: i32, danger: i64) {
+    let hate = danger + i64::from(ctx.roll(3000));
+    let threats = &mut ctx.world.valakas.threats;
+    threats.remember(creature, hate, danger + 1000);
 }
 
-fn random_target(ctx: &mut QuestCtx) -> i32 {
+fn pick_target(ctx: &mut QuestCtx) -> Option<i32> {
+    let mut threats = ctx.world.valakas.threats;
+    let target = threats.next_target(ctx.world, ctx.npc, MAX_TARGET_DISTANCE);
+    ctx.world.valakas.threats = threats;
+    target
+}
+
+fn is_above(ctx: &QuestCtx, target: i32) -> bool {
+    let height = |oid| ctx.object_pos(oid).map_or(0, |(_, _, z)| z);
+    height(target) >= height(ctx.npc) + HEIGHT_OF_VALAKAS
+}
+
+fn pick_skill(ctx: &QuestCtx, target: i32) -> i32 {
     let valakas = ctx.npc;
-    let candidates: Vec<i32> = visible_creatures(ctx.world, valakas)
-        .into_iter()
-        .filter(|&oid| is_valid_target(ctx.world, valakas, oid))
-        .collect();
-    if candidates.is_empty() {
-        return 0;
+    let chances = &CHANCES_BY_LOST_QUARTERS[lost_quarters(ctx)];
+    if is_above(ctx, target) {
+        return if ctx.roll(100) < chances.meteors_upwards {
+            METEORS
+        } else if ctx.roll(100) < chances.fear_upwards {
+            FEAR
+        } else {
+            BREATH_UPWARDS
+        };
     }
-    candidates[ctx.roll(candidates.len() as i32) as usize]
-}
-
-fn pick<const N: usize>(ctx: &QuestCtx, skills: [i32; N]) -> i32 {
-    skills[ctx.roll(N as i32) as usize]
-}
-
-fn pick_skill(ctx: &mut QuestCtx) -> i32 {
-    let valakas = ctx.npc;
-    let (hp, max_hp) = helpers::hp_pair(ctx.world, valakas).unwrap_or((1.0, 1.0));
-    let hp_percent = (hp / max_hp * 100.0) as i32;
-    let has_lava_skin = crate::game_loop::abnormal::has_buff(ctx.world, valakas, LAVA_SKIN);
-    if hp_percent < 75 && ctx.roll(150) == 0 && !has_lava_skin {
-        return LAVA_SKIN;
-    }
-    let near = ctx.world.in_game_player_oids().filter(|&oid| {
-        oid != valakas && crate::geo::distance::within_3d(ctx.world, valakas, oid, CROWD_RANGE)
-    });
-    if near.count() >= CROWD_SIZE {
-        return pick(ctx, CROWD_SKILLS);
-    }
-    if hp_percent > 50 {
-        pick(ctx, REGULAR_SKILLS)
+    let is_in_tail_reach = is_in_tail_reach(ctx.world, valakas, target);
+    let can_strike_back = is_in_tail_reach && ctx.world.valakas.is_ready_for_rear_strike;
+    let direction = degrees_from_front(ctx.world, valakas, target);
+    if ctx.roll(100) < chances.meteors {
+        METEORS
+    } else if ctx.roll(100) < chances.fear {
+        FEAR
+    } else if ctx.roll(100) < chances.rear_strike && can_strike_back {
+        REAR_STRIKE
+    } else if ctx.roll(100) < chances.rear_shock && is_in_tail_reach {
+        REAR_SHOCK
+    } else if ctx.roll(100) < chances.breath {
+        BREATH
+    } else if direction > 0.0 && direction <= 180.0 {
+        RIGHT_CLAW
     } else {
-        pick(ctx, LOW_HP_SKILLS)
+        LEFT_CLAW
     }
 }
 
-/// `callSkillAI`.
-fn use_skill(ctx: &mut QuestCtx) {
+fn act(ctx: &mut QuestCtx) {
     let valakas = ctx.npc;
-    if is_invul(ctx.world, valakas) || ctx.world.objects.has_component::<Casting>(&valakas) {
+    if status_of(ctx.world) != status::FIGHTING
+        || is_dead(ctx.world, valakas)
+        || is_invul(ctx.world, valakas)
+        || ctx.world.objects.has_component::<Casting>(&valakas)
+        || is_in_flight(ctx)
+    {
         return;
     }
-    let target = ctx.world.valakas.target;
-    if target == 0 || !is_valid_target(ctx.world, valakas, target) || ctx.roll(10) == 0 {
-        ctx.world.valakas.target = random_target(ctx);
+    let planned = ctx.world.valakas.next_skill.take();
+    let still_possible = planned.filter(|&(_, target)| {
+        !is_dead(ctx.world, target)
+            && crate::geo::distance::within_3d(ctx.world, valakas, target, MAX_TARGET_DISTANCE)
+    });
+    let next = still_possible.or_else(|| {
+        let target = pick_target(ctx)?;
+        Some((pick_skill(ctx, target), target))
+    });
+    match next {
+        Some((skill_id, target)) => cast_or_come_nearer(ctx, skill_id, target),
+        None => wander(ctx),
     }
-    let target = ctx.world.valakas.target;
-    if target == 0 {
-        if ctx.roll(10) == 0
-            && let Some((x, y, z)) = ctx.object_pos(valakas)
-        {
-            let dx = ctx.roll_range(-WANDER_RANGE, WANDER_RANGE);
-            let dy = ctx.roll_range(-WANDER_RANGE, WANDER_RANGE);
-            ctx.npc_move_to(valakas, x + dx, y + dy, z);
-        }
-        return;
+}
+
+fn wander(ctx: &mut QuestCtx) {
+    let valakas = ctx.npc;
+    if ctx.roll(10) == 0
+        && let Some((x, y, z)) = ctx.object_pos(valakas)
+    {
+        let dx = ctx.roll_range(-WANDER_RANGE, WANDER_RANGE);
+        let dy = ctx.roll_range(-WANDER_RANGE, WANDER_RANGE);
+        ctx.npc_move_to(valakas, x + dx, y + dy, z);
     }
-    let skill_id = pick_skill(ctx);
+}
+
+fn cast_or_come_nearer(ctx: &mut QuestCtx, skill_id: i32, target: i32) {
+    let valakas = ctx.npc;
     let skill_range = crate::game_loop::skills::skill_by_id(ctx.world, skill_id, 1)
-        .map_or(0, |skill| skill.cast_range)
-        .max(MIN_SKILL_RANGE);
+        .map(|skill| skill.cast_range)
+        .filter(|&range| range > 0)
+        .unwrap_or(RANGE_OF_SKILLS_AROUND_HIM);
     let in_range = crate::geo::distance::within_3d_collision(
         ctx.world,
         valakas,
@@ -474,7 +769,135 @@ fn use_skill(ctx: &mut QuestCtx) {
         set_idle(ctx.world, valakas);
         cast::do_cast(ctx.world, valakas, Some(target), skill_id, 1);
     } else if let Some((x, y, z)) = ctx.object_pos(target) {
+        ctx.world.valakas.next_skill = Some((skill_id, target));
         ctx.npc_move_to(valakas, x, y, z);
+    }
+}
+
+/// Goes on with the flight. When it is over he makes his skin harder.
+fn is_in_flight(ctx: &mut QuestCtx) -> bool {
+    let valakas = ctx.npc;
+    let Some(Flight { place, end_tick }) = ctx.world.valakas.flight else {
+        return false;
+    };
+    let (x, y, z) = place;
+    let has_arrived = ctx.object_pos(valakas).is_some_and(|(at_x, at_y, _)| {
+        f64::from(at_x - x).hypot(f64::from(at_y - y)) <= FLIGHT_REACH
+    });
+    if has_arrived || ctx.world.tick >= end_tick {
+        ctx.world.valakas.flight = None;
+        set_idle(ctx.world, valakas);
+        cast::do_cast(ctx.world, valakas, Some(valakas), LAVA_SKIN, 1);
+    } else {
+        ctx.npc_move_to(valakas, x, y, z);
+    }
+    true
+}
+
+fn squared_distance((x, y, z): (i32, i32, i32), (to_x, to_y, to_z): (i32, i32, i32)) -> i64 {
+    [to_x - x, to_y - y, to_z - z]
+        .map(|difference| i64::from(difference).pow(2))
+        .iter()
+        .sum()
+}
+
+fn nearest_places<const N: usize>(
+    places: &[(i32, i32, i32)],
+    from: (i32, i32, i32),
+) -> [(i32, i32, i32); N] {
+    let mut sorted = places.to_vec();
+    sorted.sort_by_key(|&place| squared_distance(place, from));
+    std::array::from_fn(|index| sorted[index])
+}
+
+/// After losing three to five percent of his health he flies to another place,
+/// sooner when most of the damage comes from above.
+fn count_damage_until_flight(ctx: &mut QuestCtx, from_above: bool, damage: f64) {
+    let valakas = ctx.npc;
+    if ctx.world.valakas.flight.is_some() {
+        return;
+    }
+    let state = &mut ctx.world.valakas;
+    if from_above {
+        state.damage_from_above += damage;
+    } else {
+        state.damage_from_below += damage;
+    }
+    let (above, below) = (state.damage_from_above, state.damage_from_below);
+    let lost_percent = ((above + below) * 100.0 / ctx.npc_max_hp(valakas)).floor();
+    let is_time = lost_percent > 5.0 || (lost_percent > 3.0 && above > below * 2.0);
+    let Some(place) = ctx.object_pos(valakas).filter(|_| is_time) else {
+        return;
+    };
+    let nearest: [_; 3] = nearest_places(&FLIGHT_PLACES, place);
+    let mut choice = ctx.roll(3);
+    if choice == 2 {
+        choice = ctx.roll(3);
+    }
+    let state = &mut ctx.world.valakas;
+    (state.damage_from_above, state.damage_from_below) = (0.0, 0.0);
+    state.next_skill = None;
+    state.flight = Some(Flight {
+        place: nearest[choice as usize],
+        end_tick: ctx.world.tick + FLIGHT_TICKS,
+    });
+    ai::clear_aggro(ctx.world, valakas);
+}
+
+/// When most of the damage comes from behind he gets ready to strike back.
+fn count_damage_from_behind(ctx: &mut QuestCtx, attacker: i32, damage: f64) {
+    let valakas = ctx.npc;
+    if ctx.world.valakas.is_ready_for_rear_strike {
+        return;
+    }
+    let is_behind = is_behind(ctx.world, valakas, attacker, 30.0);
+    let state = &mut ctx.world.valakas;
+    state.damage_from_all_sides += damage;
+    if is_behind {
+        state.damage_from_behind += damage;
+    }
+    let (all, behind) = (state.damage_from_all_sides, state.damage_from_behind);
+    let lost_percent = (all * 100.0 / ctx.npc_max_hp(valakas)).floor();
+    if lost_percent > 1.0 && behind > all - behind {
+        let state = &mut ctx.world.valakas;
+        state.is_ready_for_rear_strike = true;
+        state.next_skill = Some((GET_READY_FOR_REAR_STRIKE, valakas));
+    }
+}
+
+/// Two in a hundred hits from above bring one or two Lavasauruses on the ledge
+/// and as many behind it, next to the attacker.
+fn call_lavasauruses(ctx: &mut QuestCtx, attacker: i32) {
+    if ctx.roll(100) >= 2 {
+        return;
+    }
+    let Some(attacker_place) = ctx.object_pos(attacker) else {
+        return;
+    };
+    let places: [&[(i32, i32, i32)]; 2] = [&INNER_LAVASAURUS_PLACES, &OUTER_LAVASAURUS_PLACES];
+    for places in places {
+        let [nearest, second] = nearest_places(places, attacker_place);
+        spawn_lavasaurus(ctx, nearest, attacker);
+        if ctx.roll(100) < 50 {
+            spawn_lavasaurus(ctx, second, attacker);
+        }
+    }
+}
+
+fn spawn_lavasaurus(ctx: &mut QuestCtx, (x, y, z): (i32, i32, i32), attacker: i32) {
+    if let Some(lavasaurus) = ctx.add_spawn(LAVASAURUS, x, y, z, 0, false, 0) {
+        add_attack_desire(ctx, lavasaurus, attacker);
+        cast::do_cast(ctx.world, lavasaurus, Some(attacker), MAGMA_ATTACK, 1);
+        after(ctx, "LAVASAURUS_IDLE", LAVASAURUS_IDLE_CHECK_MS, lavasaurus);
+    }
+}
+
+fn remove_idle_lavasaurus(ctx: &mut QuestCtx) {
+    let lavasaurus = ctx.npc;
+    if ctx.npc_is_attacking(lavasaurus) {
+        after(ctx, "LAVASAURUS_IDLE", LAVASAURUS_IDLE_CHECK_MS, lavasaurus);
+    } else {
+        ctx.delete_npc_oid(lavasaurus);
     }
 }
 
@@ -525,6 +948,10 @@ impl QuestScript for Valakas {
         &[VALAKAS]
     }
 
+    fn creature_see_npcs(&self) -> &[i32] {
+        &[VALAKAS]
+    }
+
     fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
         None
     }
@@ -540,7 +967,8 @@ impl QuestScript for Valakas {
         match name {
             "VALAKAS_START_ENCOUNTER" => start_encounter(ctx),
             "VALAKAS_REGEN_TICK" => regenerate(ctx),
-            "VALAKAS_SKILL_TICK" => use_skill(ctx),
+            "VALAKAS_SKILL_TICK" | "VALAKAS_NEXT_SKILL" => act(ctx),
+            "LAVASAURUS_IDLE" => remove_idle_lavasaurus(ctx),
             "VALAKAS_BROADCAST_SPAWN" => {
                 show_to_lair(ctx.world, &play_music("BS03_A"));
                 show_to_lair(ctx.world, &social_action(valakas, 3));
@@ -562,13 +990,8 @@ impl QuestScript for Valakas {
     }
 
     fn on_spell_finished(&self, ctx: &mut QuestCtx, _skill_id: i32) {
-        // Like Antharas's, CT_0's script hears nothing of the skills he casts
-        // on himself.
-        if ctx.player == 0 {
-            return;
-        }
         let valakas = ctx.npc;
-        after(ctx, "VALAKAS_SKILL_TICK", 1000, valakas);
+        after(ctx, "VALAKAS_NEXT_SKILL", 1000, valakas);
         if !in_boss_zone_strict(ctx.world, GROUND_ZONE, valakas) {
             let (x, y, z) = LAIR_CENTER;
             npc::relocate_npc(ctx.world, valakas, x, y, z, 0);
@@ -581,21 +1004,42 @@ impl QuestScript for Valakas {
             return;
         }
         if !in_boss_zone_strict(ctx.world, LAIR_ZONE, attacker) {
-            death::player_do_die(ctx.world, attacker, attacker);
+            throw_out(ctx.world, attacker);
             return;
         }
         if is_invul(ctx.world, valakas) {
             return;
         }
         if status_of(ctx.world) != status::FIGHTING {
-            let (x, y, z) = EJECTED_ATTACKER_PLACE;
-            death::teleport_player(ctx.world, attacker, x, y, z);
+            throw_out(ctx.world, attacker);
             return;
         }
         if strider_needs_debuff(ctx.world, attacker) {
             cast::do_cast(ctx.world, valakas, Some(attacker), ANTI_STRIDER, 1);
         }
         ctx.world.valakas.last_attack_tick = ctx.world.tick;
+        let damage = ctx.attack_damage();
+        let from_above = is_above(ctx, attacker);
+        if from_above {
+            call_lavasauruses(ctx, attacker);
+        }
+        count_damage_until_flight(ctx, from_above, damage);
+        if !from_above {
+            count_damage_from_behind(ctx, attacker, damage);
+        }
+        let danger = weighted_damage(ctx);
+        remember_threat(ctx, attacker, danger);
+        act(ctx);
+    }
+
+    /// Whoever he sees can become his next target, above all a healer. He also
+    /// remembers those he sees while he arrives.
+    fn on_creature_see(&self, ctx: &mut QuestCtx, creature: i32) {
+        if is_playable(ctx.world, creature) && status_of(ctx.world) != status::DORMANT {
+            let danger = danger_of_sight(ctx);
+            remember_threat(ctx, creature, danger);
+            act(ctx);
+        }
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {

@@ -15,7 +15,7 @@ const STATUE: i32 = 32109;
 const MOVIE_NPC: i32 = 32110;
 const VELOCIRAPTOR: i32 = 22218;
 const PTEROSAUR: i32 = 22199;
-const TREX: i32 = 22217;
+const TREX: i32 = 22215;
 const TELEPORT_CUBE: i32 = 32107;
 const GAZKH: i32 = 8784;
 
@@ -221,7 +221,7 @@ fn kills_from_outside_the_nest_do_not_count() {
 }
 
 #[test]
-fn sailrens_death_leaves_a_cube_and_locks_the_nest_for_an_hour() {
+fn sailrens_death_leaves_a_cube_and_locks_the_nest_for_12_to_60_hours() {
     let (mut nest, sailren) = sailren_fight();
     let world = &mut nest.world;
     advance_ticks(world, 25 * TICKS_PER_SECOND);
@@ -229,10 +229,11 @@ fn sailrens_death_leaves_a_cube_and_locks_the_nest_for_an_hour() {
 
     assert_eq!(npcs_of(world, TELEPORT_CUBE).len(), 1);
     let respawn_ms = crate::game_loop::upkeep::global_vars::get_i64(world, RESPAWN_VAR, 0);
-    assert!((respawn_ms - now_ms() - 3_600_000).abs() < 10_000);
+    let hours = (respawn_ms - now_ms()) / 3_600_000;
+    assert!((11..=60).contains(&hours), "{hours}");
     assert!(!world.sailren.fighting);
 
-    advance_ticks(world, 5 * TICKS_PER_MINUTE + 1);
+    advance_ticks(world, 15 * TICKS_PER_MINUTE + 1);
     assert!(!is_in_nest(world, LEADER));
     assert!(!is_in_nest(world, MEMBER));
     assert!(npcs_of(world, TELEPORT_CUBE).is_empty());
@@ -270,29 +271,45 @@ fn ten_minutes_without_an_attack_end_the_attempt() {
     );
 }
 
+/// The whole party died and went to town.
 #[test]
-fn an_empty_nest_waits_for_the_time_limit() {
+fn an_empty_nest_is_free_again_after_ten_minutes() {
     let mut nest = fight();
     let world = &mut nest.world;
+    let (x, y, z) = STATUE_PLACE;
     for player in [LEADER, MEMBER] {
-        teleport_player(
-            world,
-            player,
-            STATUE_PLACE.0,
-            STATUE_PLACE.1,
-            STATUE_PLACE.2,
-        );
+        teleport_player(world, player, x, y, z);
     }
-    advance_ticks(world, 50 * TICKS_PER_MINUTE);
-    assert!(world.sailren.fighting);
-    assert_eq!(npcs_of(world, VELOCIRAPTOR).len(), 3);
-    advance_ticks(world, 4 * TICKS_PER_MINUTE);
+    advance_ticks(world, 13 * TICKS_PER_MINUTE);
     assert!(!world.sailren.fighting);
     assert!(npcs_of(world, VELOCIRAPTOR).is_empty());
+    give_item(world, LEADER, 7002, GAZKH, 1);
+    assert_eq!(ask_to_enter(&mut nest, CID), "");
+    assert!(is_in_nest(&nest.world, LEADER));
 }
 
 #[test]
-fn the_cube_sends_players_to_town() {
+fn a_player_cannot_end_the_fight_of_another_party() {
+    let mut nest = fight();
+    let statue = nest.statue;
+    let (x, y, z) = STATUE_PLACE;
+    teleport_player(&mut nest.world, MEMBER, x, y, z);
+    bypass(&mut nest, MEMBER_CID, statue, "TIME_OUT");
+    assert!(nest.world.sailren.fighting);
+    assert!(is_in_nest(&nest.world, LEADER));
+}
+
+#[test]
+fn a_stranger_in_the_nest_has_to_leave_when_a_party_enters() {
+    let mut nest = self::nest();
+    let _rx = ingame_player(&mut nest.world, 4, 9995, 27549, -6638, -2008);
+    ask_to_enter(&mut nest, CID);
+    assert!(!is_in_nest(&nest.world, 9995));
+    assert!(is_in_nest(&nest.world, LEADER));
+}
+
+#[test]
+fn the_cube_sends_players_out_of_the_nest() {
     let (mut nest, _) = sailren_fight();
     let (x, y, z) = (27644, -6638, -2008);
     let cube = spawn_npc_at(&mut nest.world, TELEPORT_CUBE, x, y, z, 0).unwrap();

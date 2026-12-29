@@ -41,6 +41,7 @@ use crate::game_loop::npc::bosses::boss_respawn;
 use crate::game_loop::npc::bosses::grand_boss;
 use crate::game_loop::npc::doors;
 use crate::game_loop::npc::minions;
+use crate::game_loop::npc::spawn_scripts;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
 use npc::ai;
@@ -163,8 +164,8 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::DayNightCheck { was_night } => {
                 area::handle_day_night_check(world, was_night);
             }
-            ScheduledTask::EilhalderDespawnRetry => {
-                area::handle_eilhalder_despawn_retry(world);
+            ScheduledTask::BossWithdrawal { boss_oid } => {
+                spawn_scripts::withdraw_boss_after_fight(world, boss_oid);
             }
             ScheduledTask::FogRefresh => area::handle_fog_refresh(world),
             ScheduledTask::TamedBeastMeal { beast_oid } => {
