@@ -2239,12 +2239,14 @@ fn q242_at_the_fallen_unicorn() -> (World, Rx) {
     register_npc(&mut w, 31746, "Folk", 40);
     register_npc(&mut w, 31747, "Folk", 40);
     w.data.spawn_data.spawns = vec![SpawnTemplate {
+        banned_territories: Vec::new(),
         file: "Test.xml".into(),
         name: None,
         ai: None,
         parameters: Default::default(),
         territories: Vec::new(),
         groups: vec![SpawnGroup {
+            picks_one_line: false,
             name: None,
             spawn_by_default: true,
             territories: Vec::new(),

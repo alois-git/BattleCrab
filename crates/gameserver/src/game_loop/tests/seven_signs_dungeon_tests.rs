@@ -220,6 +220,7 @@ fn from_inside_only_a_signed_player_can_be_summoned() {
 fn guard_world(period: Period) -> Dungeon {
     let mut dungeon = Dungeon::new(period);
     let template = crate::data::spawn_data::SpawnTemplate {
+        banned_territories: Vec::new(),
         name: Some("ssq13_2420_ssq01".into()),
         file: "test.xml".into(),
         ai: None,

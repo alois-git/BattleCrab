@@ -3,7 +3,7 @@
 //! randomize inside, scoped to what this dist's `data/spawns/**` actually
 //! uses: fixed-location spawns, `count`, `respawnTime`/`respawnRandom`
 //! (sec/min/hour), `chaseRange` and `<territories>` on the spawn or group. Unused-by-data
-//! features are not ported: `zone=`/`banned_territory`/`<locations>`/
+//! features are not ported: `zone=`/`<locations>`/
 //! `<minions>`/`respawnPattern` (0 occurrences each), `<parameters>`
 //! (consumed by AI scripts only, G11). `dbSave` raid persistence
 //! (`DBSpawnManager`) is ported — see [`crate::game_loop::boss_respawn`].
@@ -32,6 +32,8 @@ pub struct SpawnTemplate {
     /// `disableRandomWalk` / `disableRandomAnimation` are used on this dist.
     pub parameters: std::collections::HashMap<String, String>,
     pub territories: Vec<Territory>,
+    /// `<banned_territory>`: random spawn points never fall inside these.
+    pub banned_territories: Vec<Territory>,
     pub groups: Vec<SpawnGroup>,
 }
 
@@ -45,6 +47,9 @@ pub struct SpawnGroup {
     /// a `false` group is **not** placed by the boot pass — its owning script
     /// spawns it (the day/night halves). 95 groups on this dist.
     pub spawn_by_default: bool,
+    /// `selection="random"`: only one of the group's lines is placed at a time,
+    /// and a new one is drawn for every respawn.
+    pub picks_one_line: bool,
     pub territories: Vec<Territory>,
     pub npcs: Vec<NpcSpawnDef>,
 }
@@ -144,6 +149,11 @@ impl Territory {
             ZoneForm::Cuboid { x1, x2, y1, y2 } => (*x1, *x2, *y1, *y2),
             ZoneForm::Cylinder { x, y, rad } => (x - rad, x + rad, y - rad, y + rad),
         }
+    }
+
+    /// Whether the point is inside the shape and its height band.
+    pub fn contains(&self, x: i32, y: i32, z: i32) -> bool {
+        (self.min_z..=self.max_z).contains(&z) && self.contains_2d(x, y)
     }
 
     /// 2D containment (`ZoneForm.isInsideZone` minus the z band, which the
@@ -368,7 +378,7 @@ fn parse_file(path: &std::path::Path, rel_path: &str, out: &mut Vec<SpawnTemplat
                             s.groups.push(g);
                         }
                     }
-                    "territory" => finish_territory(
+                    "territory" | "banned_territory" => finish_territory(
                         &mut cur_territory,
                         &mut cur_spawn,
                         &mut cur_group,
@@ -389,6 +399,7 @@ fn parse_file(path: &std::path::Path, rel_path: &str, out: &mut Vec<SpawnTemplat
                     ai: attr_str(&e, "ai"),
                     parameters: std::collections::HashMap::new(),
                     territories: Vec::new(),
+                    banned_territories: Vec::new(),
                     groups: Vec::new(),
                 });
             }
@@ -399,12 +410,14 @@ fn parse_file(path: &std::path::Path, rel_path: &str, out: &mut Vec<SpawnTemplat
                     spawn_by_default: attr_str(&e, "spawnByDefault")
                         .map(|v| v != "false")
                         .unwrap_or(true),
+                    picks_one_line: attr_str(&e, "selection").as_deref() == Some("random"),
                     territories: Vec::new(),
                     npcs: Vec::new(),
                 });
             }
-            "territory" => {
+            tag @ ("territory" | "banned_territory") => {
                 cur_territory = Some(PendingTerritory {
+                    is_banned: tag == "banned_territory",
                     shape: attr_str(&e, "shape").unwrap_or_else(|| "NPoly".to_string()),
                     min_z: attr_i32(&e, "minZ").unwrap_or(0),
                     max_z: attr_i32(&e, "maxZ").unwrap_or(0),
@@ -471,6 +484,7 @@ fn parse_file(path: &std::path::Path, rel_path: &str, out: &mut Vec<SpawnTemplat
                         .get_or_insert_with(|| SpawnGroup {
                             name: None,
                             spawn_by_default: true,
+                            picks_one_line: false,
                             territories: Vec::new(),
                             npcs: Vec::new(),
                         })
@@ -485,6 +499,7 @@ fn parse_file(path: &std::path::Path, rel_path: &str, out: &mut Vec<SpawnTemplat
 
 /// A `<territory>` mid-parse, before its `<node>` children are complete.
 struct PendingTerritory {
+    is_banned: bool,
     shape: String,
     min_z: i32,
     max_z: i32,
@@ -500,6 +515,7 @@ fn finish_territory(
     in_group: bool,
 ) {
     let Some(PendingTerritory {
+        is_banned,
         shape,
         min_z,
         max_z,
@@ -515,7 +531,11 @@ fn finish_territory(
         return;
     };
     let territory = Territory { form, min_z, max_z };
-    if in_group {
+    if is_banned {
+        if let Some(s) = spawn.as_mut() {
+            s.banned_territories.push(territory);
+        }
+    } else if in_group {
         if let Some(g) = group.as_mut() {
             g.territories.push(territory);
         }
@@ -564,6 +584,11 @@ mod tests {
             (83396, 147904, -3404, 16384)
         );
         assert_eq!(first.respawn_secs, 60);
+
+        let random_groups = data.spawns.iter().flat_map(|s| &s.groups).filter(|g| g.picks_one_line).count();
+        assert_eq!(random_groups, 1064, "treasure boxes, the Wasteland and three smaller files");
+        let banned_areas: usize = data.spawns.iter().map(|s| s.banned_territories.len()).sum();
+        assert_eq!(banned_areas, 61);
 
         // At least one template carries territories with a polygon.
         assert!(

@@ -158,12 +158,14 @@ fn respawnall_shows_the_new_npcs_to_a_player_standing_there() {
         .spawn_data
         .spawns
         .push(crate::data::spawn_data::SpawnTemplate {
+            banned_territories: Vec::new(),
             file: "test/respawnall.xml".to_string(),
             name: Some("test-respawnall".to_string()),
             ai: None,
             parameters: Default::default(),
             territories: Vec::new(),
             groups: vec![crate::data::spawn_data::SpawnGroup {
+                picks_one_line: false,
                 name: None,
                 spawn_by_default: true,
                 territories: Vec::new(),

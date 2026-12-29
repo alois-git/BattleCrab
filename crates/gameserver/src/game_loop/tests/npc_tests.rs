@@ -444,6 +444,7 @@ fn gm_npc_info_names_the_spawn_file() {
     // under test has to sit past it for the "unreferenced" half to mean
     // anything — an unrelated template holds that slot.
     world.data.spawn_data.spawns.push(SpawnTemplate {
+        banned_territories: Vec::new(),
         file: "Other/Filler.xml".to_string(),
         name: None,
         ai: None,
@@ -453,12 +454,14 @@ fn gm_npc_info_names_the_spawn_file() {
     });
     let template_idx = world.data.spawn_data.spawns.len();
     world.data.spawn_data.spawns.push(SpawnTemplate {
+        banned_territories: Vec::new(),
         file: "Giran/Giran.xml".to_string(),
         name: Some("Giran".to_string()),
         ai: None,
         parameters: Default::default(),
         territories: Vec::new(),
         groups: vec![SpawnGroup {
+            picks_one_line: false,
             name: Some("dayTime".to_string()),
             spawn_by_default: true,
             territories: Vec::new(),

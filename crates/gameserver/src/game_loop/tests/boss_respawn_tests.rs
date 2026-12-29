@@ -26,10 +26,12 @@ fn boss_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         .spawn_data
         .spawns
         .push(crate::data::spawn_data::SpawnTemplate {
+            banned_territories: Vec::new(),
             file: "test/boss.xml".to_string(),
             ai: None,
             parameters: Default::default(),
             groups: vec![crate::data::spawn_data::SpawnGroup {
+                picks_one_line: false,
                 name: None,
                 spawn_by_default: true,
                 npcs: vec![crate::data::spawn_data::NpcSpawnDef {

@@ -3326,6 +3326,7 @@ fn day_night_test_template(day_npc: i32, night_npc: i32) -> SpawnTemplate {
         db_save: false,
     };
     SpawnTemplate {
+        banned_territories: Vec::new(),
         file: "test/day-night.xml".to_string(),
         name: Some("test-day-night".to_string()),
         ai: Some("DayNightSpawns".to_string()),
@@ -3333,12 +3334,14 @@ fn day_night_test_template(day_npc: i32, night_npc: i32) -> SpawnTemplate {
         territories: Vec::new(),
         groups: vec![
             SpawnGroup {
+                picks_one_line: false,
                 name: Some("dayTime".to_string()),
                 spawn_by_default: false,
                 territories: Vec::new(),
                 npcs: vec![line(day_npc)],
             },
             SpawnGroup {
+                picks_one_line: false,
                 name: Some("nightTime".to_string()),
                 spawn_by_default: false,
                 territories: Vec::new(),

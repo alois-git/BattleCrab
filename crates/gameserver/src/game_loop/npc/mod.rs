@@ -253,10 +253,7 @@ pub fn spawn_all(world: &mut World) -> usize {
             if !world.data.spawn_data.spawns[spawn_idx].groups[group_idx].spawn_by_default {
                 continue;
             }
-            for npc_idx in 0..world.data.spawn_data.spawns[spawn_idx].groups[group_idx]
-                .npcs
-                .len()
-            {
+            for npc_idx in lines_to_place(world, spawn_idx, group_idx) {
                 let (count, ok) = {
                     let template = &world.data.spawn_data.spawns[spawn_idx];
                     let def = &template.groups[group_idx].npcs[npc_idx];
@@ -309,6 +306,17 @@ fn spawnable(world: &World, def: &NpcSpawnDef) -> bool {
         return false;
     }
     SPAWNABLE_TYPES.contains(&t.type_name.as_str())
+}
+
+/// The lines of a group that are placed together: all of them, or a single random one.
+pub(crate) fn lines_to_place(world: &World, spawn_idx: usize, group_idx: usize) -> std::ops::Range<usize> {
+    let group = &world.data.spawn_data.spawns[spawn_idx].groups[group_idx];
+    if group.picks_one_line && !group.npcs.is_empty() {
+        let line = rnd::get(group.npcs.len() as i32) as usize;
+        line..line + 1
+    } else {
+        0..group.npcs.len()
+    }
 }
 
 /// `Spawn.doSpawn` → `initializeNpc` for one placement. Returns the placed
@@ -613,8 +621,10 @@ fn spawn_npc_entity(
     world.objects.contains_id(&object_id).then_some(object_id)
 }
 
-/// `NpcSpawnTemplate.getSpawnLocation`, minus the unused zone/banned-territory
-/// paths: fixed location if declared, else a random point in a group
+/// How often a spawn point is drawn again when it falls inside a banned area.
+const MAX_SPAWN_POINT_TRIES: usize = 100;
+
+/// `NpcSpawnTemplate.getSpawnLocation`, minus the unused zone path: fixed location if declared, else a random point in a group
 /// territory, else in a spawn-template territory. Returns `(x, y, z, heading)`
 /// with `heading == -1` meaning "randomize".
 fn resolve_location(
@@ -635,9 +645,16 @@ fn resolve_location(
         return None;
     };
     let territory = &territories[rnd::get(territories.len() as i32) as usize];
-    let (x, y) = random_point_2d(rng, territory)?;
-    let z = geo.get_height(x, y, territory.mid_z());
-    Some((x, y, z, -1))
+    let mut point = None;
+    for _ in 0..MAX_SPAWN_POINT_TRIES {
+        let (x, y) = random_point_2d(rng, territory)?;
+        let z = geo.get_height(x, y, territory.mid_z());
+        point = Some((x, y, z, -1));
+        if !template.banned_territories.iter().any(|banned| banned.contains(x, y, z)) {
+            break;
+        }
+    }
+    point
 }
 
 /// `ZoneForm.getRandomPoint`: uniform in the bounding box, rejection-sampled
@@ -1096,6 +1113,14 @@ pub(crate) fn handle_npc_respawn(
     {
         return;
     }
+    let picks_one_line = world.data.spawn_data.spawns.get(spawn_idx)
+        .and_then(|template| template.groups.get(group_idx))
+        .is_some_and(|group| group.picks_one_line);
+    let npc_idx = if picks_one_line {
+        lines_to_place(world, spawn_idx, group_idx).start
+    } else {
+        npc_idx
+    };
     let Some(object_id) = spawn_one(world, spawn_idx, group_idx, npc_idx) else {
         return;
     };

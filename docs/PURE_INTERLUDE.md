@@ -1989,5 +1989,13 @@ These follow aCis, checked against two C4 packs.
   another list in each town. The C-grade shadow coupon buys the weapons of aCis
   and C4. Shadow weapons and the goods of the Seven Signs priests pay the castle
   tax. The castle crop exchanges and the pet weapons keep our trades, which are
-  exactly those of C4. The clan traders keep the finished Apella armor, where
-  aCis sells the sealed one.
+  exactly those of C4. The clan traders sell the sealed Apella armor, as in aCis; the
+  Blacksmith of Mammon unseals it for ancient adena.
+
+## Spawn groups and areas (2026-12-29)
+
+- **Random groups** — a group marked `selection="random"` places one of its lines
+  at a time and draws a new one for every respawn. Every line used to be placed,
+  so there were about 4.6 times too many treasure boxes and 3 times too many
+  monsters in the Wasteland.
+- **Banned areas** — random spawn points avoid the `<banned_territory>` shapes.

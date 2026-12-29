@@ -358,12 +358,14 @@ fn dead_monster_decays_and_respawns() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
     world.data.spawn_data = crate::data::SpawnData {
         spawns: vec![crate::data::spawn_data::SpawnTemplate {
+            banned_territories: Vec::new(),
             file: "test/combat.xml".to_string(),
             ai: None,
             parameters: Default::default(),
             name: None,
             territories: vec![],
             groups: vec![crate::data::spawn_data::SpawnGroup {
+                picks_one_line: false,
                 name: None,
                 spawn_by_default: true,
                 territories: vec![],

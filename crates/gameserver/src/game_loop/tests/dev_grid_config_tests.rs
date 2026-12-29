@@ -126,12 +126,14 @@ fn alt_dev_no_spawns_places_nothing() {
             .spawn_data
             .spawns
             .push(crate::data::spawn_data::SpawnTemplate {
+                banned_territories: Vec::new(),
                 file: "test/dev.xml".to_string(),
                 name: None,
                 ai: None,
                 parameters: Default::default(),
                 territories: vec![],
                 groups: vec![crate::data::spawn_data::SpawnGroup {
+                    picks_one_line: false,
                     name: None,
                     spawn_by_default: true,
                     territories: vec![],

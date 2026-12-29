@@ -93,12 +93,14 @@ fn add_spawn_line(world: &mut World, npc_id: i32, respawn_secs: i32) -> usize {
         db_save: false,
     };
     world.data.spawn_data.spawns.push(SpawnTemplate {
+        banned_territories: Vec::new(),
         file: "Test.xml".to_string(),
         name: None,
         ai: None,
         parameters: Default::default(),
         territories: Vec::new(),
         groups: vec![SpawnGroup {
+            picks_one_line: false,
             name: None,
             spawn_by_default: true,
             territories: Vec::new(),
@@ -565,4 +567,64 @@ fn a_raid_minion_rolls_for_a_switch_every_minion_chaos_time() {
         Some(1_120_000),
         "and the next check is another 60 s away"
     );
+}
+
+// ---------------------------------------------------------------------------
+// Which lines of the spawn files are placed, and where.
+
+/// Two lines in one group. The territory is 1000 units wide and its western half is banned.
+fn add_two_line_group(world: &mut World, picks_one_line: bool) -> usize {
+    use crate::data::spawn_data::{Territory, ZoneForm};
+    let area = |max_x: i32| Territory {
+        form: ZoneForm::Cuboid { x1: 0, x2: max_x, y1: 0, y2: 1000 },
+        min_z: -500,
+        max_z: 500,
+    };
+    let spawn_idx = add_spawn_line(world, MINION_ID, 60);
+    let template = &mut world.data.spawn_data.spawns[spawn_idx];
+    template.territories = vec![area(1000)];
+    template.banned_territories = vec![area(500)];
+    let group = &mut template.groups[0];
+    group.picks_one_line = picks_one_line;
+    group.npcs[0].loc = None;
+    group.npcs.push(group.npcs[0].clone());
+    spawn_idx
+}
+
+fn npcs_of_spawn(world: &mut World, spawn_idx: usize) -> Vec<(i32, i32)> {
+    let mut found = Vec::new();
+    world
+        .objects
+        .for_each_mut::<(&Npc, &crate::model::components::space::Position)>(|(npc, position)| {
+            if npc.spawn_template == Some(spawn_idx) {
+                found.push((npc.object_id, position.x));
+            }
+        });
+    found
+}
+
+#[test]
+fn a_random_group_places_one_line_at_a_time() {
+    let (mut world, _db, _l) = minion_world();
+    let whole_group = add_two_line_group(&mut world, false);
+    let random_group = add_two_line_group(&mut world, true);
+    crate::game_loop::npc::spawn_all(&mut world);
+    assert_eq!(npcs_of_spawn(&mut world, whole_group).len(), 2);
+    assert_eq!(npcs_of_spawn(&mut world, random_group).len(), 1);
+
+    let (oid, _) = npcs_of_spawn(&mut world, random_group)[0];
+    crate::game_loop::npc::despawn_npc_by_oid(&mut world, oid);
+    crate::game_loop::npc::handle_npc_respawn(&mut world, random_group, 0, 0);
+    assert_eq!(npcs_of_spawn(&mut world, random_group).len(), 1);
+}
+
+#[test]
+fn nothing_spawns_inside_a_banned_area() {
+    let (mut world, _db, _l) = minion_world();
+    let spawn_idx = add_two_line_group(&mut world, false);
+    world.data.spawn_data.spawns[spawn_idx].groups[0].npcs[0].count = 60;
+    crate::game_loop::npc::spawn_all(&mut world);
+    let placed = npcs_of_spawn(&mut world, spawn_idx);
+    assert_eq!(placed.len(), 61);
+    assert!(placed.iter().all(|&(_, x)| x > 500), "{placed:?}");
 }

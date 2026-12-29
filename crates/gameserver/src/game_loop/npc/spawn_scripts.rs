@@ -103,10 +103,7 @@ fn apply_phase(world: &mut World, night: bool, despawn_stale: bool) -> usize {
 /// object ids so the caller can show them to nearby players.
 fn spawn_group(world: &mut World, spawn_idx: usize, group_idx: usize) -> Vec<i32> {
     let mut placed = Vec::new();
-    let lines = world.data.spawn_data.spawns[spawn_idx].groups[group_idx]
-        .npcs
-        .len();
-    for npc_idx in 0..lines {
+    for npc_idx in crate::game_loop::npc::lines_to_place(world, spawn_idx, group_idx) {
         let count = world.data.spawn_data.spawns[spawn_idx].groups[group_idx].npcs[npc_idx].count;
         for _ in 0..count {
             if let Some(oid) =
